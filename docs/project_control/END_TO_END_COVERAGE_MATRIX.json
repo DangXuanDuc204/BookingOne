@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T00:40:13+07:00",
+  "generated_at": "2026-12-06T01:28:47+07:00",
   "test_run_id": "BC170_E2E_20261205",
   "scenarios": [
     {
@@ -51,5 +51,17 @@
       "probes_blocked": "100%",
       "status": "PASS"
     }
-  ]
+  ],
+  "bc171_targeted_4role_qa": {
+    "test_run_id": "BC171_TARGETED_4ROLE_QA_20261206",
+    "QA_CUSTOMER": "7/7 PASS",
+    "QA_HOTEL_ADMIN": "8/8 PASS",
+    "QA_OPERATOR": "8/8 PASS",
+    "QA_ADMIN_SUPER": "9/9 PASS",
+    "total": "32/32 PASS",
+    "vnpay_internal_rollback_closure": "3/3 PASS (Criterion 9 + Return guard + IPN HMAC/Amount/Idempotency, 0 DB pollution)",
+    "vnpay_live_external_s2s": "BLOCKED_EXTERNAL (localhost IPN offline; VNPAY Sandbox QueryDR API returns HTTP 200 vnp_ResponseCode=99 server-side)",
+    "smtp_live_audit": "PASS (EMAIL_LOG 20/20 sent, 6 BC170 live emails, live STARTTLS/AUTH verified)",
+    "oauth_audit": "PASS_INTERNAL (302 redirect + CSRF state + cancel/tamper guards) / BLOCKED_EXTERNAL (interactive Google login)"
+  }
 }

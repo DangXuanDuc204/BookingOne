@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-06T00:40:13+07:00",
-  "test_run_id": "BC170_E2E_20261205",
+  "generated_at": "2026-12-06T01:28:47+07:00",
+  "test_run_id": "BC171_TARGETED_4ROLE_QA_20261206",
   "qa_director_verdict": "QA_ACCEPTED_WITH_EXTERNAL_BLOCKERS",
   "gates_summary": {
-    "total": 30,
+    "total_gates": 30,
     "PASS": 27,
     "PASS_WITH_DOCUMENTED_LIMITATION": 1,
     "BLOCKED_EXTERNAL": 2,
@@ -63,6 +63,45 @@
       "severity": "P3",
       "status": "FIXED_AND_RETESTED",
       "desc": "Replace hardcoded BC168 live row counts in test_bc165_ai_suite.py:617-628 with dynamic live consistency checks -> 51/51 pytest PASS (caught by QA_DIRECTOR)"
+    }
+  ],
+  "owner_acceptance_status": "NOT_OWNER_ACCEPTED",
+  "vnpay_classification": {
+    "sandbox_gateway_and_return": "PASS_SANDBOX_GATEWAY",
+    "internal_callback_and_rollback_closure": "PASS_MOCK_CALLBACK_ROLLBACK",
+    "live_public_ipn_and_querydr_s2s": "BLOCKED_EXTERNAL"
+  },
+  "bc170_12_discrepancies_resolved": "12/12 CLOSED_VERIFIED (including DISC-07 FULL_FUNCTION_INVENTORY.json & DISC-08 PRODUCT_PROGRESS.json synchronized in finalization)",
+  "bc171_fixes_and_improvements": [
+    {
+      "id": "BC171-FIX-01",
+      "severity": "P1",
+      "status": "FIXED_AND_VERIFIED",
+      "desc": "Wire VNPAY 2.1.0 server-to-server queryVnpayTransactionDr() into vnpay-return.php + Criterion 9 late_reconciliation_required propagation & dat-phong-thanh-cong.php UI"
+    },
+    {
+      "id": "BC171-FIX-02",
+      "severity": "P1",
+      "status": "FIXED_AND_VERIFIED",
+      "desc": "Fix mobile 390x844 US MM/DD/YYYY date clash (.bo-date-vi-wrap DD/MM/YYYY), eliminate 200px map whitespace (200px->57px), compact mobile Chat FAB (44x44) across tim-kiem.php, index.php, destination-map-picker.php, footer.php"
+    },
+    {
+      "id": "BC171-FIX-03",
+      "severity": "P2",
+      "status": "FIXED_AND_VERIFIED",
+      "desc": "Add honest statistical_reference_vnd (is_ml_prediction=false) to Flask /api/price-model-status & upgrade DEF-BC170-03 pytest to exact live MySQL SQL cross-check (52/52 PASSED)"
+    },
+    {
+      "id": "BC171-FIX-04",
+      "severity": "P2",
+      "status": "FIXED_AND_VERIFIED",
+      "desc": "Diagnose & optimize 3 BC169-skipped misnamed-extension JPEGs (anh1.png, phong1.png, phong3.png) saving 4,076.3 KB (-78.1%) with zero DB path changes"
+    },
+    {
+      "id": "BC171-FIX-05",
+      "severity": "P3",
+      "status": "FIXED_AND_VERIFIED",
+      "desc": "Fix cancelled booking PMS label on chi-tiet-don-dat-phong.php ('Đang chờ khách sạn xác nhận' -> 'Không áp dụng (đơn đã hủy)') caught by BC171 visual QA on #655"
     }
   ]
 }

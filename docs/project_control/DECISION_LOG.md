@@ -17,3 +17,9 @@
 
 ## DEC-05 — Trạng thái Hồ sơ Học thuật BC168 (`docs/thesis_final/`)
 - **Trạng thái:** `DRAFT_BASELINE_PENDING_PRODUCT_FINALIZATION` (tạm dừng 100% theo Mục XIX cho đến khi Chủ dự án trực tiếp nghiệm thu và xác nhận `OWNER_ACCEPTED`).
+
+## BC171 Decisions (2026-12-06T01:28:47+07:00)
+- **DEC-BC171-01 (VNPAY QueryDR & Classification Honesty):** Wired official VNPAY 2.1.0 `queryVnpayTransactionDr()` into `vnpay-return.php` with Criterion 9 `late_reconciliation_required` handling (never marking paid from Return URL alone, never reviving `#655`). Proved via 5 read-only probes that VNPAY Sandbox `merchant_webapi/api/transaction` returns HTTP 200 `vnp_ResponseCode=99` server-side before HMAC/lookup even on historical-paid TX `#375` and dummy 8-char TMN -> classified live external S2S honestly as `BLOCKED_EXTERNAL` while internal rollback closure is `PASS_MOCK_CALLBACK_ROLLBACK`.
+- **DEC-BC171-02 (Honest Statistical VND Reference Price):** Kept VND ML model strictly `CHUA_DU_DU_LIEU` (`model_ready=false`) and immutable BC164 SHA-256 report; added live read-only `statistical_reference_vnd` (`is_ml_prediction=false`, min/median/max from `GIA_PHONG`) + upgraded `DEF-BC170-03` pytest to exact live MySQL SQL cross-check (`52/52 PASSED`).
+- **DEC-BC171-03 (Misnamed `.png` JPEG Optimization):** Diagnosed BC169's 3 skipped PNGs (`anh1.png`, `phong1.png`, `phong3.png`) as JPEG payloads carrying `.png` extensions; optimized in-place as JPEG (`max 1600px, q=84`) after ACL backup, saving `4,076.3 KB` (`-78.1%`) with zero DB path breakage.
+- **DEC-BC171-04 (Inventory & Progress Honesty):** Separated 2 misplaced BC170 audit records (`CUST-AUDIT-01/02`) out of `FULL_FUNCTION_INVENTORY.json` (true inventory = `56` functions: `54` `PASS_E2E_VERIFIED`, `2` `PASS_PARTIAL_EXTERNAL_BLOCKED`) and fixed stale `delta_software_pct` in `PRODUCT_PROGRESS.json` (`92.12% -> 93.19%`).

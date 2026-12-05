@@ -1120,14 +1120,32 @@ function queryVnpayTransactionDr(PDO $db, int $bookingId, string $txnRef = '', s
         ];
         $ipnLike['vnp_SecureHash'] = signVnpayParams($ipnLike, (string)$cfg['hash_secret']);
         $sync = processVnpayIpn($db, $ipnLike, $cfg);
+        if (!empty($sync['late_callback_guarded']) || !empty($sync['reconciliation_required'])) {
+            return [
+                'ok'                      => true,
+                'status'                  => 'late_reconciliation_required',
+                'late_callback_guarded'   => true,
+                'reconciliation_required' => true,
+                'reconcile_source'        => 'vnpay_querydr_api',
+                'vnp_resp_code'           => $respCode,
+                'vnp_tx_status'           => $txStatus,
+                'vnp_trans_no'            => $vnpTransNo,
+                'txn_ref'                 => $txnRef,
+                'message'                 => 'VNPAY QueryDR xác nhận giao dịch thành công nhưng đơn đã quá hạn/hủy — đã ghi nhận cảnh báo đối soát & hoàn tiền (Criterion 9), không hồi sinh đơn.',
+            ];
+        }
+        $isConfirmed = (($sync['RspCode'] ?? '') === '00' || ($sync['RspCode'] ?? '') === '02');
         return [
-            'ok'            => (($sync['RspCode'] ?? '') === '00' || ($sync['RspCode'] ?? '') === '02'),
-            'status'        => 'confirmed',
-            'vnp_resp_code' => $respCode,
-            'vnp_tx_status' => $txStatus,
-            'vnp_trans_no'  => $vnpTransNo,
-            'txn_ref'       => $txnRef,
-            'message'       => 'VNPAY QueryDR xác nhận giao dịch thành công (TransNo: ' . ($vnpTransNo ?: 'N/A') . ').',
+            'ok'               => $isConfirmed,
+            'status'           => $isConfirmed ? 'confirmed' : 'sync_failed',
+            'reconcile_source' => 'vnpay_querydr_api',
+            'vnp_resp_code'    => $respCode,
+            'vnp_tx_status'    => $txStatus,
+            'vnp_trans_no'     => $vnpTransNo,
+            'txn_ref'          => $txnRef,
+            'message'          => $isConfirmed
+                ? ('VNPAY QueryDR xác nhận giao dịch thành công (TransNo: ' . ($vnpTransNo ?: 'N/A') . ').')
+                : ('VNPAY QueryDR trả 00 nhưng đồng bộ nội bộ trả mã ' . (string)($sync['RspCode'] ?? '99') . '.'),
         ];
     }
 

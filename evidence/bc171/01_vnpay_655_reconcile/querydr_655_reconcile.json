@@ -1,0 +1,96 @@
+{
+    "test_name": "BC171 Live Server-to-Server VNPAY QueryDR Reconciliation on Booking #655 \/ TX #512",
+    "endpoint": "https:\/\/sandbox.vnpayment.vn\/merchant_webapi\/api\/transaction",
+    "executed_at": "2026-12-06T01:06:52+07:00",
+    "finished_at": "2026-12-06T01:06:52+07:00",
+    "before": {
+        "datphong_655": {
+            "Ma_Dat_Phong": "655",
+            "Ma_Don_Dat_Phong": "BK20261206E2B170",
+            "Trang_Thai_Dat_Phong": "da_huy",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Da_Giai_Phong_Giu_Cho": "1",
+            "Tong_Tien": "771933.00",
+            "Ly_Do_Giai_Phong": "Tự động hủy & giải phóng tồn phòng do quá thời hạn giữ chỗ (06\/12\/2026 00:42) chưa xác nhận\/thanh toán",
+            "Ngay_Cap_Nhat": "2026-12-06 00:43:02"
+        },
+        "thanhtoan_latest": {
+            "Ma_Thanh_Toan": "512",
+            "Ma_Dat_Phong": "655",
+            "So_Tien": "192983.00",
+            "Trang_Thai": "that_bai",
+            "Cong_Thanh_Toan": "vnpay",
+            "Vnp_Create_Date": "20261206001306",
+            "Ngay_Thanh_Toan": "2026-12-06 00:13:06",
+            "Noi_Dung": "Dat coc 25% don BK20261206E2B170 qua VNPay Sandbox (192.983 VND) | Het han giu cho phong (Auto-expired)",
+            "Ma_Giao_Dich_Masked": "VNP655******************D53E"
+        },
+        "phong_ton_770": {
+            "Ma_Phong_Ton": "770",
+            "Ma_Loai_Phong": "1",
+            "Ngay_Luu_Tru": "2026-12-20",
+            "Tong_So_Phong": "8",
+            "So_Phong_Da_Dat": "0",
+            "So_Phong_Giu_Cho": "0",
+            "So_Phong_Da_Xac_Nhan": "0",
+            "So_Phong_Bao_Tri": "0",
+            "So_Phong_Con_Trong": "8",
+            "Dung_Ban": "0",
+            "Nguon_Cap_Nhat": "admin_manual",
+            "Nguoi_Cap_Nhat": "614",
+            "Thoi_Gian_Cap_Nhat": "2026-12-06 00:43:02"
+        }
+    },
+    "querydr_result": {
+        "ok": false,
+        "reason": "querydr_not_found_or_error",
+        "vnp_resp_code": "99",
+        "vnp_tx_status": "",
+        "message": "VNPAY QueryDR trả mã 99 (Unexpected error) — giao dịch chưa hoàn tất trên VNPAY.",
+        "txn_ref_masked": "VNP655******************D53E"
+    },
+    "after": {
+        "datphong_655": {
+            "Ma_Dat_Phong": "655",
+            "Ma_Don_Dat_Phong": "BK20261206E2B170",
+            "Trang_Thai_Dat_Phong": "da_huy",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Da_Giai_Phong_Giu_Cho": "1",
+            "Tong_Tien": "771933.00",
+            "Ly_Do_Giai_Phong": "Tự động hủy & giải phóng tồn phòng do quá thời hạn giữ chỗ (06\/12\/2026 00:42) chưa xác nhận\/thanh toán",
+            "Ngay_Cap_Nhat": "2026-12-06 00:43:02"
+        },
+        "thanhtoan_latest": {
+            "Ma_Thanh_Toan": "512",
+            "Ma_Dat_Phong": "655",
+            "So_Tien": "192983.00",
+            "Trang_Thai": "that_bai",
+            "Cong_Thanh_Toan": "vnpay",
+            "Vnp_Create_Date": "20261206001306",
+            "Ngay_Thanh_Toan": "2026-12-06 00:13:06",
+            "Noi_Dung": "Dat coc 25% don BK20261206E2B170 qua VNPay Sandbox (192.983 VND) | Het han giu cho phong (Auto-expired)",
+            "Ma_Giao_Dich_Masked": "VNP655******************D53E"
+        },
+        "phong_ton_770": {
+            "Ma_Phong_Ton": "770",
+            "Ma_Loai_Phong": "1",
+            "Ngay_Luu_Tru": "2026-12-20",
+            "Tong_So_Phong": "8",
+            "So_Phong_Da_Dat": "0",
+            "So_Phong_Giu_Cho": "0",
+            "So_Phong_Da_Xac_Nhan": "0",
+            "So_Phong_Bao_Tri": "0",
+            "So_Phong_Con_Trong": "8",
+            "Dung_Ban": "0",
+            "Nguon_Cap_Nhat": "admin_manual",
+            "Nguoi_Cap_Nhat": "614",
+            "Thoi_Gian_Cap_Nhat": "2026-12-06 00:43:02"
+        }
+    },
+    "criterion_9_assertions": {
+        "booking_655_remained_da_huy": true,
+        "phong_ton_770_unchanged": true,
+        "phong_ton_770_booked_and_held_zero": true,
+        "no_silent_revive": true
+    }
+}

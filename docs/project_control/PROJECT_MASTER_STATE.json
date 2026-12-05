@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T00:40:13+07:00",
+  "updated_at": "2026-12-06T01:28:47+07:00",
   "phase": "BC170_5AI_ROLEPLAY_ACCEPTANCE_COMPLETE",
   "test_run_id": "BC170_E2E_20261205",
   "project_status": "READY_FOR_OWNER_ACCEPTANCE",
@@ -24,5 +24,40 @@
   "vnpay_gateway_status": "PASS_SANDBOX_GATEWAY",
   "vnpay_live_ipn_status": "BLOCKED_EXTERNAL",
   "backup_manifest": "backups/bc170_before_full_product_completion/backup_manifest_bc170.json",
-  "sole_pdf_report": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo\\170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf"
+  "sole_pdf_report": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo\\170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
+  "active_phase": "BC171_COMPLETED_AWAITING_OWNER_ACCEPTANCE",
+  "overall_status": "QA_ACCEPTED_WITH_EXTERNAL_BLOCKERS",
+  "owner_acceptance": "NOT_OWNER_ACCEPTED",
+  "software_progress_pct": 93.19,
+  "software_progress_baseline_pct": 87.23,
+  "qa_gates_30": {
+    "total_gates": 30,
+    "PASS": 27,
+    "PASS_WITH_DOCUMENTED_LIMITATION": 1,
+    "BLOCKED_EXTERNAL": 2,
+    "FAIL": 0
+  },
+  "pytest_status": "52/52 PASSED (exact live MySQL SQL cross-check)",
+  "database_state": {
+    "name": "ql_datphongkhachsan",
+    "databases_count": 14,
+    "test_demo_databases": 0,
+    "tables": 60,
+    "views": 3,
+    "fks": 74,
+    "datphong_total": 132,
+    "datphong_non_cancelled": 102,
+    "thanhtoan_total": 131,
+    "email_log_total": 20,
+    "email_log_sent": 20,
+    "booking_655_status": "da_huy (auto-cancelled 00:43:02 after hold expiry, PHONG_TON #770=0/8)"
+  },
+  "thesis_final_status": "PAUSED_DRAFT_BASELINE_PENDING_PRODUCT_FINALIZATION (0 diff)",
+  "open_external_or_owner_blockers": [
+    "G10: Live public VNPAY IPN webhook & Sandbox QueryDR S2S (vnp_ResponseCode=99 server-side on Sandbox WebAPI)",
+    "G20: VND ML price training data (CHUA_DU_DU_LIEU; honest statistical_reference_vnd added)",
+    "G25: Commercial Go-Live / real revenue (0 VND commercial scope, separated from thesis defense)",
+    "OA-07: Owner verification of cash bookings #3/#4 & cash TX #3/#4",
+    "Interactive Google OAuth live human login consent"
+  ]
 }

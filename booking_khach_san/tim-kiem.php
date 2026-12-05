@@ -548,8 +548,8 @@ include 'includes/navbar.php';
 #customerDestPickerWrap .dest-map-picker-info{min-width:0;flex:1 1 200px}
 #customerDestPickerWrap .dest-map-picker-actions{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
 @media (max-width:480px){
-  #customerDestPickerWrap .dest-map-picker-bar{flex-direction:column;align-items:stretch}
-  #customerDestPickerWrap .dest-map-picker-info{flex:1 1 auto;width:100%}
+  #customerDestPickerWrap .dest-map-picker-bar{flex-direction:column;align-items:stretch;gap:10px !important;padding:12px !important}
+  #customerDestPickerWrap .dest-map-picker-info{flex:0 0 auto !important;width:100%}
   #customerDestPickerWrap .dest-map-picker-actions{width:100%;justify-content:flex-start}
 }
 .tvl-search-shell .search-field label{flex-wrap:wrap;row-gap:2px}
@@ -619,9 +619,13 @@ if ($tinhThanhId > 0) {
                         <i class="fa-regular fa-calendar"></i> <span style="white-space:nowrap">Nhận phòng</span>
                         <span data-bo-vn-date-for="ls_checkin" style="margin-left:auto;text-transform:none;letter-spacing:0;font-size:11px;font-weight:700;color:#0284c7;white-space:nowrap"><?= e(boFormatVnDate($displayCheckin)) ?></span>
                     </label>
-                    <input type="date" id="ls_checkin" name="checkin"
-                           value="<?= e($displayCheckin) ?>"
-                           min="<?= e($todayIso) ?>" required>
+                    <div class="bo-date-vi-wrap">
+                        <span class="bo-date-vi-display" aria-hidden="true"><?= e(boFormatVnDate($displayCheckin)) ?></span>
+                        <i class="fa-regular fa-calendar bo-date-vi-icon" aria-hidden="true"></i>
+                        <input type="date" id="ls_checkin" name="checkin" class="bo-date-vi-input"
+                               value="<?= e($displayCheckin) ?>"
+                               min="<?= e($todayIso) ?>" required>
+                    </div>
                 </div>
 
                 <!-- Trả phòng -->
@@ -631,9 +635,13 @@ if ($tinhThanhId > 0) {
                         <span data-bo-vn-date-for="ls_checkout" style="margin-left:auto;text-transform:none;letter-spacing:0;font-size:11px;font-weight:700;color:#0284c7;white-space:nowrap"><?= e(boFormatVnDate($displayCheckout)) ?></span>
                         <span id="lsNightsPill" data-bo-nights-badge="1" style="text-transform:none;letter-spacing:0;font-size:10.5px;font-weight:700;color:#0369a1;background:#e0f2fe;padding:1px 6px;border-radius:999px;white-space:nowrap"><?= max(1, boComputeNights($displayCheckin, $displayCheckout)) ?> đêm</span>
                     </label>
-                    <input type="date" id="ls_checkout" name="checkout"
-                           value="<?= e($displayCheckout) ?>"
-                           min="<?= e($minCheckoutIso) ?>" required>
+                    <div class="bo-date-vi-wrap">
+                        <span class="bo-date-vi-display" aria-hidden="true"><?= e(boFormatVnDate($displayCheckout)) ?></span>
+                        <i class="fa-regular fa-calendar bo-date-vi-icon" aria-hidden="true"></i>
+                        <input type="date" id="ls_checkout" name="checkout" class="bo-date-vi-input"
+                               value="<?= e($displayCheckout) ?>"
+                               min="<?= e($minCheckoutIso) ?>" required>
+                    </div>
                 </div>
 
                 <input type="hidden" name="dest_lat"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lat']) : '' ?>">

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T00:40:13+07:00",
+  "generated_at": "2026-12-06T01:28:47+07:00",
   "source_outline": "4_DangXuanDuc.docx (reused from RTM_BC168.json without modifying docs/thesis_final/)",
   "total_requirements": 42,
   "rtm_summary": {
@@ -30,5 +30,6 @@
       }
     }
   },
-  "bc170_e2e_verified_note": "All 4 roles, VNPAY Sandbox gateway, AI Hybrid, MapLibre, Consultation workflow, Admin pagination, and RBAC/IDOR verified live in real Chrome browser E2E."
+  "bc170_e2e_verified_note": "All 4 roles, VNPAY Sandbox gateway, AI Hybrid, MapLibre, Consultation workflow, Admin pagination, and RBAC/IDOR verified live in real Chrome browser E2E.",
+  "bc171_verified_note": "42 RTM requirements (37 mandatory + 5 extended) re-verified without modifying docs/thesis_final/; BC171 added honest statistical_reference_vnd (non-ML), QueryDR S2S wiring + Criterion 9 UI, mobile DD/MM/YYYY & map whitespace fixes, 52/52 exact SQL pytest, live SMTP/OAuth guard checks, and 32/32 4-role Chrome verification."
 }

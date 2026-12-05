@@ -18,6 +18,31 @@ if (!empty($res['booking_id'])) {
         $pm = 'vnpay_deposit';
     }
 
+    // [BC171] Khi Return URL báo 00 nhưng IPN chưa về (vd: localhost chưa có tunnel),
+    // tự động gọi VNPAY QueryDR server-to-server chính thức — TUYỆT ĐỐI không tự xác nhận từ Return URL.
+    if (($res['status'] ?? '') === 'pending_ipn' && (string)($res['code'] ?? '') === '00' && function_exists('queryVnpayTransactionDr')) {
+        $qRes = queryVnpayTransactionDr(
+            $db,
+            $bookingId,
+            (string)($res['txn_ref'] ?? ''),
+            (string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1')
+        );
+        if (($qRes['status'] ?? '') === 'confirmed' && !empty($qRes['ok'])) {
+            $res['status']           = 'confirmed';
+            $res['reconcile_source'] = (string)($qRes['reconcile_source'] ?? 'vnpay_querydr_api');
+            $stDp->execute([':id' => $bookingId]);
+            $dpRow = $stDp->fetch(PDO::FETCH_ASSOC) ?: [];
+            $paySt = (string)($dpRow['Trang_Thai_Thanh_Toan'] ?? '');
+            $csCoc = (string)($dpRow['Chinh_Sach_Coc_Ap_Dung'] ?? '');
+            $pm    = (in_array($paySt, ['cho_xac_nhan_coc', 'dat_coc'], true) || in_array($csCoc, ['deposit_percent', 'deposit_fixed'], true))
+                ? 'vnpay_deposit'
+                : 'vnpay_full';
+        } elseif (($qRes['status'] ?? '') === 'late_reconciliation_required') {
+            $res['status'] = 'late_reconciliation_required';
+        }
+        // Trường hợp QueryDR thất bại hoặc trả mã khác 00: giữ nguyên pending_ipn an toàn.
+    }
+
     if (($res['status'] ?? '') === 'confirmed' && (string)($res['code'] ?? '') === '00' && in_array($paySt, ['dat_coc', 'da_thanh_toan'], true) && function_exists('sendBookingConfirmationEmail')) {
         try {
             $emailType = ($paySt === 'da_thanh_toan') ? 'payment_full' : 'payment_deposit';
@@ -27,11 +52,15 @@ if (!empty($res['booking_id'])) {
         }
     }
 
-    header('Location: ' . BASE_URL . 'dat-phong-thanh-cong.php?booking_id=' . $bookingId
+    $redirectUrl = BASE_URL . 'dat-phong-thanh-cong.php?booking_id=' . $bookingId
         . '&pm=' . urlencode($pm)
         . '&vnpay_status=' . urlencode((string)$res['status'])
         . '&vnpay_code=' . urlencode((string)($res['code'] ?? ''))
-        . '&txn_ref=' . urlencode((string)($res['txn_ref'] ?? '')));
+        . '&txn_ref=' . urlencode((string)($res['txn_ref'] ?? ''));
+    if (!empty($res['reconcile_source'])) {
+        $redirectUrl .= '&reconcile_source=' . urlencode((string)$res['reconcile_source']);
+    }
+    header('Location: ' . $redirectUrl);
     exit;
 }
 

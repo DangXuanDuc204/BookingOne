@@ -158,6 +158,8 @@ include 'includes/navbar.php';
             <p>Mã xác nhận từ Khách sạn (PMS):
                 <?php if (!empty($dp['Ma_Xac_Nhan_Khach_San'])): ?>
                     <strong style="color:#0369a1;background:#e0f2fe;padding:2px 8px;border-radius:6px"><?= e($dp['Ma_Xac_Nhan_Khach_San']) ?></strong>
+                <?php elseif (($dp['Trang_Thai_Dat_Phong'] ?? '') === 'da_huy'): ?>
+                    <span style="color:#64748b;font-weight:600">Không áp dụng (đơn đã hủy)</span>
                 <?php else: ?>
                     <span style="color:#d97706;font-weight:600">Đang chờ khách sạn xác nhận &amp; cấp mã</span>
                 <?php endif; ?>

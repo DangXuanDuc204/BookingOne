@@ -296,6 +296,102 @@ def _compute_file_sha256(file_path: str) -> Optional[str]:
         return None
 
 
+def _compute_weighted_median(price_counts: List[Tuple[float, int]]) -> Optional[float]:
+    """Tính trung vị (median) thống kê mô tả chính xác từ danh sách cặp (giá, số_dòng) đã sắp tăng dần."""
+    valid = [(float(p), int(c)) for p, c in price_counts if p is not None and float(p) > 0 and int(c) > 0]
+    if not valid:
+        return None
+    valid.sort(key=lambda x: x[0])
+    total = sum(c for _, c in valid)
+    if total <= 0:
+        return None
+    mid1 = (total + 1) // 2
+    mid2 = (total + 2) // 2
+    v1: Optional[float] = None
+    v2: Optional[float] = None
+    acc = 0
+    for price, cnt in valid:
+        acc += cnt
+        if v1 is None and acc >= mid1:
+            v1 = price
+        if v2 is None and acc >= mid2:
+            v2 = price
+            break
+    if v1 is None or v2 is None:
+        return None
+    return round((v1 + v2) / 2.0, 2)
+
+
+def _build_statistical_reference_vnd(live_stats: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    [BC171] Tạo khối giá tham khảo thống kê mô tả từ lịch giá niêm yết công khai GIA_PHONG.
+    Tuyệt đối KHÔNG phải dự đoán Machine Learning và KHÔNG thay thế giá Checkout theo ngày.
+    """
+    label = "Giá tham khảo thống kê từ lịch giá niêm yết (không phải dự đoán Machine Learning)"
+    method = "descriptive_statistics_listed_gia_phong"
+    if not live_stats.get("available"):
+        return {
+            "available": False,
+            "is_ml_prediction": False,
+            "method": method,
+            "label": label,
+            "distinct_room_types": None,
+            "distinct_listed_prices": None,
+            "min_vnd": None,
+            "median_vnd": None,
+            "max_vnd": None,
+            "disclaimer": (
+                "Không thể truy vấn bảng giá công khai GIA_PHONG tại thời điểm kiểm tra; "
+                "không suy diễn giá tham khảo thống kê và KHÔNG phải dự đoán Machine Learning."
+            ),
+        }
+
+    min_vnd = _to_float_or_none(live_stats.get("gia_phong_public_min_vnd"))
+    median_vnd = _to_float_or_none(live_stats.get("gia_phong_public_median_vnd"))
+    max_vnd = _to_float_or_none(live_stats.get("gia_phong_public_max_vnd"))
+    distinct_room_types = _to_int_or_none(live_stats.get("gia_phong_public_distinct_room_types"))
+    distinct_listed_prices = _to_int_or_none(live_stats.get("gia_phong_public_distinct_prices"))
+    has_stats = (
+        min_vnd is not None
+        and median_vnd is not None
+        and max_vnd is not None
+        and (distinct_listed_prices or 0) > 0
+    )
+    if not has_stats:
+        return {
+            "available": False,
+            "is_ml_prediction": False,
+            "method": method,
+            "label": label,
+            "distinct_room_types": distinct_room_types,
+            "distinct_listed_prices": distinct_listed_prices,
+            "min_vnd": None,
+            "median_vnd": None,
+            "max_vnd": None,
+            "disclaimer": (
+                "Chưa có dữ liệu giá niêm yết công khai hợp lệ trong GIA_PHONG để tính thống kê mô tả; "
+                "KHÔNG phải dự đoán Machine Learning."
+            ),
+        }
+
+    return {
+        "available": True,
+        "is_ml_prediction": False,
+        "method": method,
+        "label": label,
+        "distinct_room_types": distinct_room_types,
+        "distinct_listed_prices": distinct_listed_prices,
+        "min_vnd": round(min_vnd, 2),
+        "median_vnd": round(median_vnd, 2),
+        "max_vnd": round(max_vnd, 2),
+        "disclaimer": (
+            "Đây là thống kê mô tả (min/median/max) tính trực tiếp chỉ đọc từ lịch giá niêm yết công khai "
+            "GIA_PHONG (bookingone_ai_ro), KHÔNG phải dự đoán Machine Learning, KHÔNG quy đổi từ mô hình EUR "
+            "và KHÔNG thay thế giá Checkout thực tế theo ngày."
+        ),
+    }
+
+
 def load_live_price_runtime_stats_from_mysql(
     host: Optional[str] = None,
     database: Optional[str] = None,
@@ -348,6 +444,7 @@ def load_live_price_runtime_stats_from_mysql(
     sql_gp = (
         "SELECT "
         "COUNT(*) AS gia_phong_public_total_rows, "
+        "COUNT(DISTINCT lp.Ma_Loai_Phong) AS gia_phong_public_distinct_room_types, "
         "COUNT(DISTINCT COALESCE(gp.Gia_Khuyen_Mai, gp.Gia_Moi_Dem)) AS gia_phong_public_distinct_prices, "
         "SUM(CASE WHEN gp.Ngay_Ap_Dung >= CURDATE() "
         "AND gp.Ngay_Ap_Dung < DATE_ADD(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) "
@@ -358,6 +455,20 @@ def load_live_price_runtime_stats_from_mysql(
         "WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 "
         "AND k.Trang_Thai = 'active' "
         "AND lp.Trang_Thai = 'active'"
+    )
+    sql_gp_prices = (
+        "SELECT "
+        "COALESCE(gp.Gia_Khuyen_Mai, gp.Gia_Moi_Dem) AS eff_price, "
+        "COUNT(*) AS row_cnt "
+        "FROM GIA_PHONG gp "
+        "JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = gp.Ma_Loai_Phong "
+        "JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San "
+        "WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 "
+        "AND k.Trang_Thai = 'active' "
+        "AND lp.Trang_Thai = 'active' "
+        "AND COALESCE(gp.Gia_Khuyen_Mai, gp.Gia_Moi_Dem) > 0 "
+        "GROUP BY COALESCE(gp.Gia_Khuyen_Mai, gp.Gia_Moi_Dem) "
+        "ORDER BY eff_price ASC"
     )
 
     raw_rows: Optional[Dict[str, Any]] = None
@@ -385,7 +496,9 @@ def load_live_price_runtime_stats_from_mysql(
                 dpp_row = cur.fetchone() or {}
                 cur.execute(sql_gp)
                 gp_row = cur.fetchone() or {}
-        raw_rows = {"meta": meta_row, "dp": dp_row, "dpp": dpp_row, "gp": gp_row}
+                cur.execute(sql_gp_prices)
+                gp_price_rows = cur.fetchall() or []
+        raw_rows = {"meta": meta_row, "dp": dp_row, "dpp": dpp_row, "gp": gp_row, "gp_prices": gp_price_rows}
     except ImportError:
         php_bin = DEFAULT_PHP_CLI if os.path.exists(DEFAULT_PHP_CLI) else "php"
         php_script = (
@@ -396,7 +509,8 @@ def load_live_price_runtime_stats_from_mysql(
             "'meta' => $pdo->query(" + json.dumps(sql_meta) + ")->fetch() ?: [],"
             "'dp' => $pdo->query(" + json.dumps(sql_dp) + ")->fetch() ?: [],"
             "'dpp' => $pdo->query(" + json.dumps(sql_dpp) + ")->fetch() ?: [],"
-            "'gp' => $pdo->query(" + json.dumps(sql_gp) + ")->fetch() ?: []"
+            "'gp' => $pdo->query(" + json.dumps(sql_gp) + ")->fetch() ?: [],"
+            "'gp_prices' => $pdo->query(" + json.dumps(sql_gp_prices) + ")->fetchAll() ?: []"
             "];"
             "echo json_encode($out, JSON_UNESCAPED_UNICODE);"
         )
@@ -414,6 +528,17 @@ def load_live_price_runtime_stats_from_mysql(
     dp = (raw_rows or {}).get("dp") or {}
     dpp = (raw_rows or {}).get("dpp") or {}
     gp = (raw_rows or {}).get("gp") or {}
+    gp_prices_raw = (raw_rows or {}).get("gp_prices") or []
+    price_counts: List[Tuple[float, int]] = []
+    for row in gp_prices_raw:
+        p_val = _to_float_or_none(row.get("eff_price"))
+        c_val = _to_int_or_none(row.get("row_cnt"))
+        if p_val is not None and p_val > 0 and c_val is not None and c_val > 0:
+            price_counts.append((p_val, c_val))
+    price_counts.sort(key=lambda x: x[0])
+    gp_min_vnd = round(price_counts[0][0], 2) if price_counts else None
+    gp_max_vnd = round(price_counts[-1][0], 2) if price_counts else None
+    gp_median_vnd = _compute_weighted_median(price_counts)
 
     return {
         "available": True,
@@ -428,8 +553,12 @@ def load_live_price_runtime_stats_from_mysql(
         "operational_valid_bookings": int(dp.get("operational_valid_bookings") or 0),
         "verified_commercial_paid_rows": int(dp.get("verified_commercial_paid_rows") or 0),
         "gia_phong_public_total_rows": int(gp.get("gia_phong_public_total_rows") or 0),
+        "gia_phong_public_distinct_room_types": int(gp.get("gia_phong_public_distinct_room_types") or 0),
         "gia_phong_public_distinct_prices": int(gp.get("gia_phong_public_distinct_prices") or 0),
         "gia_phong_public_future_365d_rows": int(gp.get("gia_phong_public_future_365d_rows") or 0),
+        "gia_phong_public_min_vnd": gp_min_vnd,
+        "gia_phong_public_median_vnd": gp_median_vnd,
+        "gia_phong_public_max_vnd": gp_max_vnd,
         "note": "Thống kê vận hành trực tiếp truy vấn chỉ đọc từ MySQL (bookingone_ai_ro); tách bạch hoàn toàn khỏi ảnh chụp nghiên cứu BC164.",
     }
 
@@ -447,8 +576,12 @@ def _build_unavailable_live_runtime_stats(reason: str = "database_unavailable") 
         "operational_valid_bookings": None,
         "verified_commercial_paid_rows": None,
         "gia_phong_public_total_rows": None,
+        "gia_phong_public_distinct_room_types": None,
         "gia_phong_public_distinct_prices": None,
         "gia_phong_public_future_365d_rows": None,
+        "gia_phong_public_min_vnd": None,
+        "gia_phong_public_median_vnd": None,
+        "gia_phong_public_max_vnd": None,
         "error_code": reason,
         "fallback_note": (
             "Không thể truy vấn thống kê runtime trực tiếp từ MySQL tại thời điểm kiểm tra; "
@@ -1286,6 +1419,8 @@ def create_app(
                 ),
             }
 
+            statistical_reference_vnd = _build_statistical_reference_vnd(live_stats)
+
             return jsonify({
                 "success": True,
                 "readiness": readiness,
@@ -1304,6 +1439,7 @@ def create_app(
                     "usable_for_vnd": False,
                     "reason": "Huấn luyện trên dữ liệu khách sạn Bồ Đào Nha 2015-2017 (đơn vị EUR), không áp dụng cho giá VNĐ Việt Nam.",
                 },
+                "statistical_reference_vnd": statistical_reference_vnd,
                 "research_snapshot": research_snapshot,
                 "live_runtime_stats": live_stats,
                 "vnd_dataset": {

@@ -27,6 +27,8 @@ import csv
 import hashlib
 import json
 import py_compile
+import shutil
+import subprocess
 import sys
 from datetime import timedelta
 from pathlib import Path
@@ -577,11 +579,90 @@ def test_bc165_ml_benchmark_readonly_reproduction_and_vnd_chua_du_du_lieu():
 LOCKED_VND_QUALITY_REPORT_SHA256 = "c85b7fa68f445b56ebe9ff931b46c10eb4b2b4bda29c6b0b4c3f044638f29446"
 
 
+def _query_independent_live_sql_stats() -> Dict[str, Any]:
+    """
+    [BC171 DEF-BC170-03] Truy vấn CHỈ ĐỌC độc lập qua mysql.exe trên ql_datphongkhachsan
+    để đối chiếu CHÍNH XÁC từng con số với /api/price-model-status (thay thế ngưỡng >= 130 lỏng lẻo).
+    """
+    mysql_candidates = [
+        Path(r"C:\xampp\mysql\bin\mysql.exe"),
+        Path(shutil.which("mysql") or ""),
+    ]
+    mysql_bin = next((str(p) for p in mysql_candidates if str(p) and p.is_file()), None)
+    assert mysql_bin is not None, "mysql.exe not found for independent SQL cross-check"
+
+    sql = (
+        "SET time_zone = '+07:00'; "
+        "SELECT "
+        "(SELECT COUNT(*) FROM DATPHONG dp JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San) AS datphong_total, "
+        "(SELECT SUM(CASE WHEN dp.Trang_Thai_Dat_Phong <> 'da_huy' THEN 1 ELSE 0 END) "
+        " FROM DATPHONG dp JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS non_cancelled, "
+        "(SELECT SUM(CASE WHEN COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 "
+        " AND COALESCE(k.Ten_Khach_San, '') NOT LIKE '[Demo]%' "
+        " AND COALESCE(dp.Ma_Don_Dat_Phong, '') NOT LIKE 'R73-DEMO-%' "
+        " AND COALESCE(dp.Moi_Truong_Du_Lieu, '') NOT IN ('historical_demo', 'demo', 'seed') "
+        " AND dp.Trang_Thai_Dat_Phong <> 'da_huy' THEN 1 ELSE 0 END) "
+        " FROM DATPHONG dp JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San) AS operational_valid, "
+        "(SELECT COUNT(*) FROM GIA_PHONG gp "
+        " JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = gp.Ma_Loai_Phong "
+        " JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San "
+        " WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 AND k.Trang_Thai = 'active' AND lp.Trang_Thai = 'active') AS gp_total, "
+        "(SELECT COUNT(DISTINCT lp.Ma_Loai_Phong) FROM GIA_PHONG gp "
+        " JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = gp.Ma_Loai_Phong "
+        " JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San "
+        " WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 AND k.Trang_Thai = 'active' AND lp.Trang_Thai = 'active') AS gp_distinct_room_types, "
+        "(SELECT COUNT(DISTINCT COALESCE(gp.Gia_Khuyen_Mai, gp.Gia_Moi_Dem)) FROM GIA_PHONG gp "
+        " JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = gp.Ma_Loai_Phong "
+        " JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San "
+        " WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 AND k.Trang_Thai = 'active' AND lp.Trang_Thai = 'active') AS gp_distinct, "
+        "(SELECT SUM(CASE WHEN gp.Ngay_Ap_Dung >= CURDATE() AND gp.Ngay_Ap_Dung < DATE_ADD(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) "
+        " FROM GIA_PHONG gp "
+        " JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = gp.Ma_Loai_Phong "
+        " JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San "
+        " WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 AND k.Trang_Thai = 'active' AND lp.Trang_Thai = 'active') AS gp_future_365d, "
+        "(SELECT MIN(COALESCE(gp.Gia_Khuyen_Mai, gp.Gia_Moi_Dem)) FROM GIA_PHONG gp "
+        " JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = gp.Ma_Loai_Phong "
+        " JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San "
+        " WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 AND k.Trang_Thai = 'active' AND lp.Trang_Thai = 'active' "
+        " AND COALESCE(gp.Gia_Khuyen_Mai, gp.Gia_Moi_Dem) > 0) AS gp_min_vnd, "
+        "(SELECT MAX(COALESCE(gp.Gia_Khuyen_Mai, gp.Gia_Moi_Dem)) FROM GIA_PHONG gp "
+        " JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = gp.Ma_Loai_Phong "
+        " JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San "
+        " WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 AND k.Trang_Thai = 'active' AND lp.Trang_Thai = 'active' "
+        " AND COALESCE(gp.Gia_Khuyen_Mai, gp.Gia_Moi_Dem) > 0) AS gp_max_vnd;"
+    )
+    proc = subprocess.run(
+        [mysql_bin, "-h", "127.0.0.1", "-u", "root", "ql_datphongkhachsan", "-N", "-B", "-e", sql],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=10,
+        check=True,
+    )
+    lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
+    assert len(lines) == 1, f"Unexpected mysql output: {proc.stdout!r}"
+    cols = lines[0].split("\t")
+    assert len(cols) == 9, f"Unexpected column count: {cols!r}"
+    return {
+        "datphong_total": int(cols[0]),
+        "non_cancelled": int(cols[1]),
+        "operational_valid": int(cols[2]),
+        "gp_total": int(cols[3]),
+        "gp_distinct_room_types": int(cols[4]),
+        "gp_distinct": int(cols[5]),
+        "gp_future_365d": int(cols[6]),
+        "gp_min_vnd": round(float(cols[7]), 2),
+        "gp_max_vnd": round(float(cols[8]), 2),
+    }
+
+
 def test_bc168_obs02_price_model_status_separates_research_snapshot_and_live_runtime():
     report_path = PROJECT_ROOT / "data" / "bookingone_vnd_price_quality_report.json"
     assert report_path.is_file()
     actual_sha256 = hashlib.sha256(report_path.read_bytes()).hexdigest()
     assert actual_sha256 == LOCKED_VND_QUALITY_REPORT_SHA256
+
+    sql_actual = _query_independent_live_sql_stats()
 
     app = create_app(catalog_loader=build_test_bookable_catalog)
     client = app.test_client()
@@ -608,29 +689,58 @@ def test_bc168_obs02_price_model_status_separates_research_snapshot_and_live_run
     assert snap["booking_price_rows_non_cancelled"] == 103
     assert snap["verified_commercial_paid_rows"] == 0
 
-    # Explicit live_runtime_stats queried from ql_datphongkhachsan via bookingone_ai_ro
+    # [BC171 DEF-BC170-03] Independent live SQL cross-check asserting EXACT equality
     live = body["live_runtime_stats"]
     assert live["available"] is True
     assert live["source"] == "live_mysql_bookingone_ai_ro"
     assert live["database_name"] == "ql_datphongkhachsan"
     assert str(live["checked_at"]).endswith("+07:00")
-    assert isinstance(live["datphong_total"], int) and live["datphong_total"] >= 130
-    assert isinstance(live["booking_price_rows_non_cancelled"], int) and 102 <= live["booking_price_rows_non_cancelled"] <= live["datphong_total"]
-    assert isinstance(live["operational_valid_bookings"], int) and live["operational_valid_bookings"] >= 5
+    assert live["datphong_total"] == sql_actual["datphong_total"]
+    assert live["booking_price_rows_non_cancelled"] == sql_actual["non_cancelled"]
+    assert live["operational_valid_bookings"] == sql_actual["operational_valid"]
     assert live["verified_commercial_paid_rows"] == 0
-    assert isinstance(live["gia_phong_public_total_rows"], int) and live["gia_phong_public_total_rows"] >= 2202
-    assert isinstance(live["gia_phong_public_distinct_prices"], int) and live["gia_phong_public_distinct_prices"] >= 6
-    assert isinstance(live["gia_phong_public_future_365d_rows"], int) and live["gia_phong_public_future_365d_rows"] >= 2160
+    assert live["gia_phong_public_total_rows"] == sql_actual["gp_total"]
+    assert live["gia_phong_public_distinct_prices"] == sql_actual["gp_distinct"]
+    assert live["gia_phong_public_future_365d_rows"] == sql_actual["gp_future_365d"]
 
     # Ensure vnd_dataset dynamically mirrors live runtime rather than hardcoding frozen snapshot 103
     vd = body["vnd_dataset"]
-    assert vd["booking_price_rows_non_cancelled"] == live["booking_price_rows_non_cancelled"]
+    assert vd["booking_price_rows_non_cancelled"] == sql_actual["non_cancelled"]
     assert vd["research_snapshot_booking_price_rows_non_cancelled"] == 103
     assert vd["snapshot_sha256"] == LOCKED_VND_QUALITY_REPORT_SHA256
     assert vd["verified_commercial_paid_rows"] == 0
 
     # Re-verify locked research JSON untouched after endpoint call
     assert hashlib.sha256(report_path.read_bytes()).hexdigest() == LOCKED_VND_QUALITY_REPORT_SHA256
+
+
+def test_bc171_statistical_reference_vnd_is_honest_descriptive_non_ml():
+    sql_actual = _query_independent_live_sql_stats()
+
+    app = create_app(catalog_loader=build_test_bookable_catalog)
+    client = app.test_client()
+    resp = client.get("/api/price-model-status")
+    assert resp.status_code == 200
+    body = resp.get_json()
+
+    # Invariance of ML readiness, checkout source, and EUR exclusion
+    assert body["readiness"] == "CHUA_DU_DU_LIEU"
+    assert body["model_ready"] is False
+    assert body["checkout_price_source"] == "mysql_gia_phong"
+    assert body["legacy_eur_model"]["usable_for_vnd"] is False
+
+    # Honest statistical reference price summary from live public GIA_PHONG
+    stat = body["statistical_reference_vnd"]
+    assert stat["available"] is True
+    assert stat["is_ml_prediction"] is False
+    assert stat["method"] == "descriptive_statistics_listed_gia_phong"
+    assert stat["label"] == "Giá tham khảo thống kê từ lịch giá niêm yết (không phải dự đoán Machine Learning)"
+    assert stat["distinct_room_types"] == sql_actual["gp_distinct_room_types"]
+    assert stat["distinct_listed_prices"] == sql_actual["gp_distinct"]
+    assert stat["min_vnd"] == sql_actual["gp_min_vnd"]
+    assert stat["max_vnd"] == sql_actual["gp_max_vnd"]
+    assert stat["min_vnd"] <= stat["median_vnd"] <= stat["max_vnd"]
+    assert "KHÔNG phải dự đoán Machine Learning" in stat["disclaimer"]
 
 
 def test_bc168_obs02_price_model_status_db_unavailable_safe_fallback():

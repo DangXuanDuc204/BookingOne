@@ -184,14 +184,22 @@ $heroNights = max(1, (int)round((strtotime($defaultCheckout) - strtotime($defaul
                 </div>
                 <div class="search-field">
                     <label for="checkin"><i class="fa-regular fa-calendar"></i> <span style="white-space:nowrap">Nhận phòng</span></label>
-                    <input type="date" id="checkin" name="checkin" value="<?= e($defaultCheckin) ?>" min="<?= date('Y-m-d') ?>">
+                    <div class="bo-date-vi-wrap">
+                        <span class="bo-date-vi-display" aria-hidden="true"><?= e(date('d/m/Y', strtotime($defaultCheckin))) ?></span>
+                        <i class="fa-regular fa-calendar bo-date-vi-icon" aria-hidden="true"></i>
+                        <input type="date" id="checkin" name="checkin" class="bo-date-vi-input" value="<?= e($defaultCheckin) ?>" min="<?= date('Y-m-d') ?>">
+                    </div>
                 </div>
                 <div class="search-field">
                     <label for="checkout">
                         <i class="fa-regular fa-calendar-check"></i> <span style="white-space:nowrap">Trả phòng</span>
                         <span class="tv-nights-pill" id="tvNightsPill" style="white-space:nowrap"><?= $heroNights ?> đêm</span>
                     </label>
-                    <input type="date" id="checkout" name="checkout" value="<?= e($defaultCheckout) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
+                    <div class="bo-date-vi-wrap">
+                        <span class="bo-date-vi-display" aria-hidden="true"><?= e(date('d/m/Y', strtotime($defaultCheckout))) ?></span>
+                        <i class="fa-regular fa-calendar bo-date-vi-icon" aria-hidden="true"></i>
+                        <input type="date" id="checkout" name="checkout" class="bo-date-vi-input" value="<?= e($defaultCheckout) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
+                    </div>
                 </div>
                 <input type="hidden" name="dest_lat"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lat']) : '' ?>">
                 <input type="hidden" name="dest_lng"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lng']) : '' ?>">

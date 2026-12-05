@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-06T00:40:13+07:00",
-  "test_run_id": "BC170_E2E_20261205",
-  "total_functions_in_scope": 58,
-  "functions_tested_in_browser_e2e": 58,
-  "functions_passed": 58,
-  "functions_with_external_blocker": 2,
-  "external_blockers_note": "Live Public VNPAY IPN webhook (G10 Quick Tunnel offline) & VND ML Commercial dataset/Go-Live (G20/G25)",
-  "functions": [
+  "generated_at": "2026-12-06T01:28:47+07:00",
+  "test_run_id": "BC171_TARGETED_4ROLE_QA_20261206",
+  "disc07_correction_note": "Corrected BC170 over-stamping: separated 2 misplaced audit defects (CUST-AUDIT-01, CUST-AUDIT-02) from actual functional inventory (56 real functions = 20 CUST + 14 HADM + 12 OPER + 10 SADM) and replaced uniform ACCEPTED with honest per-row statuses.",
+  "total_functions_in_scope": 56,
+  "functions_pass_e2e_verified": 54,
+  "functions_pass_partial_external_blocked": 2,
+  "functions_failed": 0,
+  "resolved_audit_items_separated": [
     {
       "id": "CUST-AUDIT-01",
       "severity": "P2",
@@ -16,7 +16,10 @@
       "reproducible": true,
       "recommendation": "Load booking.js globally (or in footer.php) and add data-bo-double-submit-guard to transactional/auth POST forms (especially cancel, extend, refund, register, review, profile, contact).",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "ACCEPTED",
+      "item_type": "RESOLVED_AUDIT_DEFECT_NOT_A_FUNCTION",
+      "resolved_in": "BC170",
+      "reverified_in": "BC171"
     },
     {
       "id": "CUST-AUDIT-02",
@@ -27,8 +30,13 @@
       "reproducible": true,
       "recommendation": "Optionally normalize ' - ' to ' – ' on the 4 auth pages.",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
-    },
+      "qa_status": "ACCEPTED",
+      "item_type": "RESOLVED_AUDIT_DEFECT_NOT_A_FUNCTION",
+      "resolved_in": "BC170",
+      "reverified_in": "BC171"
+    }
+  ],
+  "functions": [
     {
       "id": "CUST-01",
       "name": "Homepage & Discovery",
@@ -37,7 +45,9 @@
       "outline_ref": "3.1.1",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Re-verified live in BC171 real Chrome (390x844 mobile emulation + 1440x900 desktop: Vietnamese DD/MM/YYYY dates, map whitespace fix, #655 honest cancelled PMS label, registration validation, ho-so.php CSRF, AI UI, checkout prefill)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "CUST-02",
@@ -47,7 +57,9 @@
       "outline_ref": "3.1.2",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170 4-role Chrome E2E + BC171 regression checks",
+      "evidence_ref": "evidence/bc171/06_independent_qa/bc170_archived_traces/qa_customer_trace.json"
     },
     {
       "id": "CUST-03",
@@ -57,7 +69,9 @@
       "outline_ref": "3.1.2",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Re-verified live in BC171 real Chrome (390x844 mobile emulation + 1440x900 desktop: Vietnamese DD/MM/YYYY dates, map whitespace fix, #655 honest cancelled PMS label, registration validation, ho-so.php CSRF, AI UI, checkout prefill)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "CUST-04",
@@ -67,7 +81,9 @@
       "outline_ref": "3.1.3",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Re-verified live in BC171 real Chrome (390x844 mobile emulation + 1440x900 desktop: Vietnamese DD/MM/YYYY dates, map whitespace fix, #655 honest cancelled PMS label, registration validation, ho-so.php CSRF, AI UI, checkout prefill)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "CUST-05",
@@ -77,7 +93,9 @@
       "outline_ref": "3.1.4",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170 4-role Chrome E2E + BC171 regression checks",
+      "evidence_ref": "evidence/bc171/06_independent_qa/bc170_archived_traces/qa_customer_trace.json"
     },
     {
       "id": "CUST-06",
@@ -87,7 +105,9 @@
       "outline_ref": "3.1.5",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Re-verified live in BC171 real Chrome (390x844 mobile emulation + 1440x900 desktop: Vietnamese DD/MM/YYYY dates, map whitespace fix, #655 honest cancelled PMS label, registration validation, ho-so.php CSRF, AI UI, checkout prefill)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "CUST-07",
@@ -97,7 +117,9 @@
       "outline_ref": "3.1.5",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170 4-role Chrome E2E + BC171 regression checks",
+      "evidence_ref": "evidence/bc171/06_independent_qa/bc170_archived_traces/qa_customer_trace.json"
     },
     {
       "id": "CUST-08",
@@ -107,7 +129,9 @@
       "outline_ref": "3.1.5",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170 4-role Chrome E2E + BC171 regression checks",
+      "evidence_ref": "evidence/bc171/06_independent_qa/bc170_archived_traces/qa_customer_trace.json"
     },
     {
       "id": "CUST-09",
@@ -117,7 +141,9 @@
       "outline_ref": "3.1.6",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_PARTIAL_EXTERNAL_BLOCKED",
+      "bc171_verification_detail": "PASS_SANDBOX_GATEWAY (#655/#512) + PASS_RETURN_URL + PASS_MOCK_CALLBACK_ROLLBACK (3/3 internal closure & Criterion 9); Live Public IPN & Sandbox QueryDR S2S (vnp_ResponseCode=99) = BLOCKED_EXTERNAL",
+      "evidence_ref": "evidence/bc171/01_vnpay_655_reconcile/vnpay_internal_closure_and_probe.json"
     },
     {
       "id": "CUST-10",
@@ -127,7 +153,9 @@
       "outline_ref": "3.1.7",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Re-verified live in BC171 real Chrome (390x844 mobile emulation + 1440x900 desktop: Vietnamese DD/MM/YYYY dates, map whitespace fix, #655 honest cancelled PMS label, registration validation, ho-so.php CSRF, AI UI, checkout prefill)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "CUST-11",
@@ -137,7 +165,9 @@
       "outline_ref": "3.1.7",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_PARTIAL_EXTERNAL_BLOCKED",
+      "bc171_verification_detail": "PASS_INTERNAL (google-login.php 302 redirect + cryptographic CSRF state + google-callback.php cancel/tampered-state/missing-code guards); Live interactive Google login consent = BLOCKED_EXTERNAL",
+      "evidence_ref": "evidence/bc171/04_oauth_smtp_and_uncovered/oauth_flow_audit.json"
     },
     {
       "id": "CUST-12",
@@ -147,7 +177,9 @@
       "outline_ref": "3.1.8",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Re-verified live in BC171 real Chrome (390x844 mobile emulation + 1440x900 desktop: Vietnamese DD/MM/YYYY dates, map whitespace fix, #655 honest cancelled PMS label, registration validation, ho-so.php CSRF, AI UI, checkout prefill)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "CUST-13",
@@ -157,7 +189,9 @@
       "outline_ref": "3.1.8",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170 4-role Chrome E2E + BC171 regression checks",
+      "evidence_ref": "evidence/bc171/06_independent_qa/bc170_archived_traces/qa_customer_trace.json"
     },
     {
       "id": "CUST-14",
@@ -167,7 +201,9 @@
       "outline_ref": "3.1.8",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170 4-role Chrome E2E + BC171 regression checks",
+      "evidence_ref": "evidence/bc171/06_independent_qa/bc170_archived_traces/qa_customer_trace.json"
     },
     {
       "id": "CUST-15",
@@ -177,7 +213,9 @@
       "outline_ref": "3.1.9",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170 4-role Chrome E2E + BC171 regression checks",
+      "evidence_ref": "evidence/bc171/06_independent_qa/bc170_archived_traces/qa_customer_trace.json"
     },
     {
       "id": "CUST-16",
@@ -187,7 +225,9 @@
       "outline_ref": "3.1.10",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Re-verified live in BC171 real Chrome (390x844 mobile emulation + 1440x900 desktop: Vietnamese DD/MM/YYYY dates, map whitespace fix, #655 honest cancelled PMS label, registration validation, ho-so.php CSRF, AI UI, checkout prefill)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "CUST-17",
@@ -197,7 +237,9 @@
       "outline_ref": "3.1.11",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170 4-role Chrome E2E + BC171 regression checks",
+      "evidence_ref": "evidence/bc171/06_independent_qa/bc170_archived_traces/qa_customer_trace.json"
     },
     {
       "id": "CUST-18",
@@ -207,7 +249,9 @@
       "outline_ref": "3.1.12",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170 4-role Chrome E2E + BC171 regression checks",
+      "evidence_ref": "evidence/bc171/06_independent_qa/bc170_archived_traces/qa_customer_trace.json"
     },
     {
       "id": "CUST-19",
@@ -217,7 +261,9 @@
       "outline_ref": "3.1.13",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170 4-role Chrome E2E + BC171 regression checks",
+      "evidence_ref": "evidence/bc171/06_independent_qa/bc170_archived_traces/qa_customer_trace.json"
     },
     {
       "id": "CUST-20",
@@ -227,7 +273,9 @@
       "outline_ref": "3.1.14",
       "status": "ACTIVE_VERIFIED",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170 4-role Chrome E2E + BC171 regression checks",
+      "evidence_ref": "evidence/bc171/06_independent_qa/bc170_archived_traces/qa_customer_trace.json"
     },
     {
       "id": "HADM-01",
@@ -237,7 +285,9 @@
       "auth": "isHotelAdmin() + hotel scope",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "HADM-02",
@@ -247,7 +297,9 @@
       "auth": "requireInventoryManager() + Ma_Khach_San scope",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "HADM-03",
@@ -257,7 +309,9 @@
       "auth": "requireInventoryManager() + Ma_Khach_San scope",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "HADM-04",
@@ -267,7 +321,9 @@
       "auth": "requireInventoryManager() + Ma_Khach_San scope",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "HADM-05",
@@ -277,7 +333,9 @@
       "auth": "requireInventoryManager() + Ma_Khach_San scope",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "HADM-06",
@@ -287,7 +345,9 @@
       "auth": "requireInventoryManager() + Ma_Khach_San scope",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "HADM-07",
@@ -297,7 +357,9 @@
       "auth": "requireInventoryManager() + Ma_Khach_San scope",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "HADM-08",
@@ -307,7 +369,9 @@
       "auth": "requireInventoryManager() + Ma_Khach_San scope",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "HADM-09",
@@ -317,7 +381,9 @@
       "auth": "isHotelAdmin() + Ma_Khach_San scope",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "HADM-10",
@@ -327,7 +393,9 @@
       "auth": "isHotelAdmin() + Ma_Khach_San scope (Read-only)",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "HADM-11",
@@ -337,7 +405,9 @@
       "auth": "isHotelAdmin() + Ma_Khach_San scope",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "HADM-12",
@@ -347,7 +417,9 @@
       "auth": "isHotelAdmin() + partner/hotel ownership check",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "HADM-13",
@@ -357,7 +429,9 @@
       "auth": "requireInventoryManager() + Ma_Khach_San scope",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "HADM-14",
@@ -367,7 +441,9 @@
       "auth": "hotel_admin + userCanManageHotel()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Hotel Admin Chrome QA (KS #1..#4 scope, inventory/pricing/rooms/services/reviews/bookings/commissions + strict RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "OPER-01",
@@ -377,7 +453,9 @@
       "auth": "isOperator()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Operator Chrome QA (consultation #65, support, moderation, refunds, commissions, pagination ?page=9999 clamp + strict Super Admin RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "OPER-02",
@@ -387,7 +465,9 @@
       "auth": "canAccessOperations()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Operator Chrome QA (consultation #65, support, moderation, refunds, commissions, pagination ?page=9999 clamp + strict Super Admin RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "OPER-03",
@@ -397,7 +477,9 @@
       "auth": "requireOperatorOrAdmin()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Operator Chrome QA (consultation #65, support, moderation, refunds, commissions, pagination ?page=9999 clamp + strict Super Admin RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "OPER-04",
@@ -407,7 +489,9 @@
       "auth": "canAccessOperations()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Operator Chrome QA (consultation #65, support, moderation, refunds, commissions, pagination ?page=9999 clamp + strict Super Admin RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "OPER-05",
@@ -417,7 +501,9 @@
       "auth": "requireOperatorOrAdmin()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Operator Chrome QA (consultation #65, support, moderation, refunds, commissions, pagination ?page=9999 clamp + strict Super Admin RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "OPER-06",
@@ -427,7 +513,9 @@
       "auth": "canAccessOperations()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Operator Chrome QA (consultation #65, support, moderation, refunds, commissions, pagination ?page=9999 clamp + strict Super Admin RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "OPER-07",
@@ -437,7 +525,9 @@
       "auth": "requireOperatorOrAdmin()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Operator Chrome QA (consultation #65, support, moderation, refunds, commissions, pagination ?page=9999 clamp + strict Super Admin RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "OPER-08",
@@ -447,7 +537,9 @@
       "auth": "requireOperatorOrAdmin()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Operator Chrome QA (consultation #65, support, moderation, refunds, commissions, pagination ?page=9999 clamp + strict Super Admin RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "OPER-09",
@@ -457,7 +549,9 @@
       "auth": "canAccessOperations() (Read-only)",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Operator Chrome QA (consultation #65, support, moderation, refunds, commissions, pagination ?page=9999 clamp + strict Super Admin RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "OPER-10",
@@ -467,7 +561,9 @@
       "auth": "requireOperatorOrAdmin()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Operator Chrome QA (consultation #65, support, moderation, refunds, commissions, pagination ?page=9999 clamp + strict Super Admin RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "OPER-11",
@@ -477,7 +573,9 @@
       "auth": "canAccessOperations()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Operator Chrome QA (consultation #65, support, moderation, refunds, commissions, pagination ?page=9999 clamp + strict Super Admin RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "OPER-12",
@@ -487,7 +585,9 @@
       "auth": "requireOperatorOrAdmin()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Operator Chrome QA (consultation #65, support, moderation, refunds, commissions, pagination ?page=9999 clamp + strict Super Admin RBAC block)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "SADM-01",
@@ -497,7 +597,9 @@
       "auth": "isAdmin()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Super Admin Chrome QA (6 .ha-pagination modules page=1 & page=9999, phan-loai-du-lieu, danh-muc, vnpay-sandbox-test, binary PDF/XLSX)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "SADM-02",
@@ -507,7 +609,9 @@
       "auth": "requireAdminStrict()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Super Admin Chrome QA (6 .ha-pagination modules page=1 & page=9999, phan-loai-du-lieu, danh-muc, vnpay-sandbox-test, binary PDF/XLSX)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "SADM-03",
@@ -517,7 +621,9 @@
       "auth": "requireInventoryManager() (full scope for admin)",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Super Admin Chrome QA (6 .ha-pagination modules page=1 & page=9999, phan-loai-du-lieu, danh-muc, vnpay-sandbox-test, binary PDF/XLSX)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "SADM-04",
@@ -527,7 +633,9 @@
       "auth": "requireAdminStrict()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Super Admin Chrome QA (6 .ha-pagination modules page=1 & page=9999, phan-loai-du-lieu, danh-muc, vnpay-sandbox-test, binary PDF/XLSX)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "SADM-05",
@@ -537,7 +645,9 @@
       "auth": "requireInventoryManager()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Super Admin Chrome QA (6 .ha-pagination modules page=1 & page=9999, phan-loai-du-lieu, danh-muc, vnpay-sandbox-test, binary PDF/XLSX)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "SADM-06",
@@ -547,7 +657,9 @@
       "auth": "requireInventoryManager()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Super Admin Chrome QA (6 .ha-pagination modules page=1 & page=9999, phan-loai-du-lieu, danh-muc, vnpay-sandbox-test, binary PDF/XLSX)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "SADM-07",
@@ -557,7 +669,9 @@
       "auth": "requireAdminStrict() + canExecuteVnpaySandboxPayment()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Super Admin Chrome QA (6 .ha-pagination modules page=1 & page=9999, phan-loai-du-lieu, danh-muc, vnpay-sandbox-test, binary PDF/XLSX)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "SADM-08",
@@ -567,7 +681,9 @@
       "auth": "requireAdminStrict()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Super Admin Chrome QA (6 .ha-pagination modules page=1 & page=9999, phan-loai-du-lieu, danh-muc, vnpay-sandbox-test, binary PDF/XLSX)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "SADM-09",
@@ -577,7 +693,9 @@
       "auth": "requireAdminStrict()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Super Admin Chrome QA (6 .ha-pagination modules page=1 & page=9999, phan-loai-du-lieu, danh-muc, vnpay-sandbox-test, binary PDF/XLSX)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     },
     {
       "id": "SADM-10",
@@ -587,7 +705,9 @@
       "auth": "requireOperatorOrAdmin() / isAdmin()",
       "status": "OK",
       "qa_tested_browser": true,
-      "qa_status": "ACCEPTED"
+      "qa_status": "PASS_E2E_VERIFIED",
+      "bc171_verification_detail": "Verified live in BC170+BC171 Super Admin Chrome QA (6 .ha-pagination modules page=1 & page=9999, phan-loai-du-lieu, danh-muc, vnpay-sandbox-test, binary PDF/XLSX)",
+      "evidence_ref": "evidence/bc171/05_roleplay_qa/bc171_4role_chrome_qa_results.json"
     }
   ]
 }

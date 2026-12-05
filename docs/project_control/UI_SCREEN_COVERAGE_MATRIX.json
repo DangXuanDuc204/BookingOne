@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T00:40:13+07:00",
+  "generated_at": "2026-12-06T01:28:47+07:00",
   "viewports_verified": [
     "360x800",
     "390x844",
@@ -7,7 +7,7 @@
     "1024x768",
     "1440x900"
   ],
-  "total_real_screenshots": 45,
+  "total_real_screenshots": 62,
   "screenshots_by_folder": {
     "01_customer": 15,
     "02_hotel_admin": 9,
@@ -65,5 +65,26 @@
     "evidence/bc170/07_before_after/after_def02_checkout_prefill.png"
   ],
   "horizontal_overflow_defects_open": 0,
-  "severe_console_errors_open": 0
+  "severe_console_errors_open": 0,
+  "bc170_real_screenshots": 45,
+  "bc171_real_screenshots": 17,
+  "bc171_screenshots": [
+    "evidence/bc171/02_ui_before_after/after_mobile390_search_date_map.png",
+    "evidence/bc171/02_ui_before_after/before_mobile390_search_date_map.png",
+    "evidence/bc171/05_roleplay_qa/01_cust_mobile390_home_date.png",
+    "evidence/bc171/05_roleplay_qa/02_cust_mobile390_search_verified.png",
+    "evidence/bc171/05_roleplay_qa/03_cust_register_validation.png",
+    "evidence/bc171/05_roleplay_qa/04_cust_profile_ho_so.png",
+    "evidence/bc171/05_roleplay_qa/05_cust_booking_655_cancelled_honest.png",
+    "evidence/bc171/05_roleplay_qa/06_cust_ai_recommendations.png",
+    "evidence/bc171/05_roleplay_qa/07_cust_checkout_guard.png",
+    "evidence/bc171/05_roleplay_qa/08_hadm_ton_phong_inventory.png",
+    "evidence/bc171/05_roleplay_qa/09_hadm_gia_phong_rooms.png",
+    "evidence/bc171/05_roleplay_qa/10_hadm_bookings_655_honest.png",
+    "evidence/bc171/05_roleplay_qa/11_ops_pagination_edge_9999.png",
+    "evidence/bc171/05_roleplay_qa/12_ops_hoan_tien.png",
+    "evidence/bc171/05_roleplay_qa/13_sadm_dat_phong_pagination_9999.png",
+    "evidence/bc171/05_roleplay_qa/14_sadm_phan_loai_du_lieu.png",
+    "evidence/bc171/05_roleplay_qa/15_sadm_vnpay_sandbox_tool.png"
+  ]
 }

@@ -22,14 +22,14 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
 #customerDestPickerWrap #selectedDestBadge{display:inline-block;margin-top:3px;max-width:100%;white-space:normal;overflow-wrap:break-word;vertical-align:middle}
 #customerDestPickerWrap .dest-map-picker-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%}
 @media (max-width:480px){
-  #customerDestPickerWrap .dest-map-picker-bar{flex-direction:column;align-items:stretch}
-  #customerDestPickerWrap .dest-map-picker-info{flex:1 1 auto;width:100%}
+  #customerDestPickerWrap .dest-map-picker-bar{flex-direction:column;align-items:stretch;gap:10px !important;padding:12px !important}
+  #customerDestPickerWrap .dest-map-picker-info{flex:0 0 auto !important;width:100%}
   #customerDestPickerWrap .dest-map-picker-actions{width:100%;justify-content:flex-start}
 }
 </style>
 <div class="dest-map-picker-wrap" id="customerDestPickerWrap" style="margin-top:10px;text-align:left">
     <div class="dest-map-picker-bar" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,0.96);border:1px solid #cbd5e1;border-radius:12px;padding:9px 14px">
-        <div class="dest-map-picker-info" style="display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 200px">
+        <div class="dest-map-picker-info" style="display:flex;align-items:center;gap:10px;min-width:0">
             <span style="width:32px;height:32px;border-radius:8px;background:#e0f2fe;color:#0284c7;display:inline-flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">
                 <i class="fa-solid fa-map-pin"></i>
             </span>

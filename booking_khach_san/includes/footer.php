@@ -100,6 +100,68 @@
 <script src="<?= asset('assets/js/bookingone-date-utils.js') ?>?v=<?= filemtime(__DIR__ . '/../assets/js/bookingone-date-utils.js') ?>"></script>
 
 <?php require_once __DIR__ . '/chat-widget.php'; ?>
+<style>
+.bo-date-vi-wrap{position:relative;display:flex;align-items:center;width:100%;background:#fff;border-radius:10px}
+.bo-date-vi-wrap .bo-date-vi-display{position:absolute;inset:0;display:flex;align-items:center;padding:0 36px 0 12px;font-size:14px;font-weight:600;color:#0f172a;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
+.bo-date-vi-wrap .bo-date-vi-icon{position:absolute;right:12px;color:#475569;font-size:14px;pointer-events:none;z-index:1}
+.bo-date-vi-wrap input[type="date"].bo-date-vi-input{position:relative;z-index:2;width:100%;color:transparent !important;-webkit-text-fill-color:transparent !important;background:transparent !important;cursor:pointer;caret-color:transparent}
+.bo-date-vi-wrap input[type="date"].bo-date-vi-input::-webkit-datetime-edit,
+.bo-date-vi-wrap input[type="date"].bo-date-vi-input::-webkit-datetime-edit-fields-wrapper,
+.bo-date-vi-wrap input[type="date"].bo-date-vi-input::-webkit-datetime-edit-text,
+.bo-date-vi-wrap input[type="date"].bo-date-vi-input::-webkit-datetime-edit-month-field,
+.bo-date-vi-wrap input[type="date"].bo-date-vi-input::-webkit-datetime-edit-day-field,
+.bo-date-vi-wrap input[type="date"].bo-date-vi-input::-webkit-datetime-edit-year-field{color:transparent !important;-webkit-text-fill-color:transparent !important}
+.bo-date-vi-wrap input[type="date"].bo-date-vi-input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+@media (max-width:640px){
+  .quick-chat-widget{bottom:12px !important;right:12px !important}
+  .quick-chat-button{width:44px !important;height:44px !important;padding:0 !important}
+  .quick-chat-button .qcb-icon{font-size:18px !important}
+  body{padding-bottom:64px}
+}
+</style>
+<script>
+(function () {
+    'use strict';
+    function fmtVn(iso) {
+        if (!iso || typeof iso !== 'string') return '';
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+        return m ? (m[3] + '/' + m[2] + '/' + m[1]) : iso;
+    }
+    function syncWrap(wrap) {
+        if (!wrap) return;
+        var inp = wrap.querySelector('input[type="date"]');
+        var disp = wrap.querySelector('.bo-date-vi-display');
+        if (inp && disp) disp.textContent = fmtVn(inp.value);
+    }
+    function syncAll(root) {
+        (root || document).querySelectorAll('.bo-date-vi-wrap').forEach(syncWrap);
+    }
+    function init() {
+        document.querySelectorAll('.bo-date-vi-wrap').forEach(function (wrap) {
+            var inp = wrap.querySelector('input[type="date"]');
+            if (!inp) return;
+            syncWrap(wrap);
+            var onUpdate = function () {
+                var scope = inp.closest('form') || document;
+                syncAll(scope);
+                setTimeout(function () { syncAll(scope); }, 0);
+            };
+            inp.addEventListener('input', onUpdate);
+            inp.addEventListener('change', onUpdate);
+            inp.addEventListener('click', function () {
+                if (typeof inp.showPicker === 'function') {
+                    try { inp.showPicker(); } catch (e) {}
+                }
+            });
+        });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>
 <script>
 (function () {
     'use strict';

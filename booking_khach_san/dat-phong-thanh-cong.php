@@ -117,48 +117,70 @@ $pmConfig = [
         'pay_note_color' => '#1e40af',
     ],
     'vnpay_deposit' => [
-        'icon'        => ($payInfo['status'] === 'dat_coc') ? 'fa-circle-check' : ((in_array($vnpayStatus, ['cancelled', 'failed', 'amount_mismatch', 'invalid_signature'], true)) ? 'fa-circle-xmark' : 'fa-building-columns'),
-        'icon_color'  => ($payInfo['status'] === 'dat_coc') ? '#16a34a' : (in_array($vnpayStatus, ['cancelled', 'failed', 'amount_mismatch', 'invalid_signature'], true) ? '#dc2626' : '#1d4ed8'),
-        'icon_bg'     => ($payInfo['status'] === 'dat_coc') ? '#f0fdf4' : (in_array($vnpayStatus, ['cancelled', 'failed', 'amount_mismatch', 'invalid_signature'], true) ? '#fef2f2' : '#eef2ff'),
-        'title'       => ($payInfo['status'] === 'dat_coc')
-            ? ('Đã đặt cọc thành công (' . $depVnShort . ')!')
-            : (($vnpayStatus === 'cancelled')
-                ? 'Đã hủy giao dịch đặt cọc VNPAY'
-                : (in_array($vnpayStatus, ['failed', 'amount_mismatch', 'invalid_signature'], true)
-                    ? 'Giao dịch đặt cọc VNPAY chưa thành công'
-                    : ('Đơn đặt phòng đang chờ ' . $depVnShort . ' qua VNPAY'))),
-        'subtitle'    => ($payInfo['status'] === 'dat_coc')
-            ? ('VNPAY IPN đã xác thực khoản ' . $depVnShort . '. Vui lòng thanh toán phần còn lại đúng thời hạn.')
-            : (($vnpayStatus === 'pending_ipn')
-                ? 'Trình duyệt đã quay lại từ VNPAY Sandbox và đang chờ xác nhận IPN từ máy chủ VNPAY (hệ thống không tự đánh dấu đã cọc tại Return URL).'
-                : (in_array($vnpayStatus, ['cancelled', 'failed'], true)
-                    ? 'Đơn đặt phòng vẫn giữ nguyên trạng thái Chưa đặt cọc. Bạn có thể thử lại an toàn bằng mã giao dịch mới bên dưới.'
-                    : 'Trạng thái thanh toán hiện tại: ' . $payInfo['label'] . '.')),
+        'icon'        => ($vnpayStatus === 'late_reconciliation_required')
+            ? 'fa-triangle-exclamation'
+            : (($payInfo['status'] === 'dat_coc') ? 'fa-circle-check' : ((in_array($vnpayStatus, ['cancelled', 'failed', 'amount_mismatch', 'invalid_signature'], true)) ? 'fa-circle-xmark' : 'fa-building-columns')),
+        'icon_color'  => ($vnpayStatus === 'late_reconciliation_required')
+            ? '#b45309'
+            : (($payInfo['status'] === 'dat_coc') ? '#16a34a' : (in_array($vnpayStatus, ['cancelled', 'failed', 'amount_mismatch', 'invalid_signature'], true) ? '#dc2626' : '#1d4ed8')),
+        'icon_bg'     => ($vnpayStatus === 'late_reconciliation_required')
+            ? '#fef3c7'
+            : (($payInfo['status'] === 'dat_coc') ? '#f0fdf4' : (in_array($vnpayStatus, ['cancelled', 'failed', 'amount_mismatch', 'invalid_signature'], true) ? '#fef2f2' : '#eef2ff')),
+        'title'       => ($vnpayStatus === 'late_reconciliation_required')
+            ? 'Thanh toán đến sau khi hết hạn giữ chỗ — Đã ghi nhận đối soát'
+            : (($payInfo['status'] === 'dat_coc')
+                ? ('Đã đặt cọc thành công (' . $depVnShort . ')!')
+                : (($vnpayStatus === 'cancelled')
+                    ? 'Đã hủy giao dịch đặt cọc VNPAY'
+                    : (in_array($vnpayStatus, ['failed', 'amount_mismatch', 'invalid_signature'], true)
+                        ? 'Giao dịch đặt cọc VNPAY chưa thành công'
+                        : ('Đơn đặt phòng đang chờ ' . $depVnShort . ' qua VNPAY')))),
+        'subtitle'    => ($vnpayStatus === 'late_reconciliation_required')
+            ? 'Giao dịch VNPAY đã được xác nhận sau thời điểm đơn hết hạn giữ chỗ và tự động hủy. Bằng chứng thanh toán đã được chuyển cho Quản trị viên đối soát và hoàn tiền.'
+            : (($payInfo['status'] === 'dat_coc')
+                ? ('Hệ thống đã xác thực server-to-server khoản ' . $depVnShort . ' qua VNPAY (IPN/QueryDR). Vui lòng thanh toán phần còn lại đúng thời hạn.')
+                : (($vnpayStatus === 'pending_ipn')
+                    ? 'Trình duyệt đã quay lại từ VNPAY Sandbox và đang chờ xác nhận server-to-server từ máy chủ VNPAY (hệ thống không tự đánh dấu đã cọc tại Return URL).'
+                    : (in_array($vnpayStatus, ['cancelled', 'failed'], true)
+                        ? 'Đơn đặt phòng vẫn giữ nguyên trạng thái Chưa đặt cọc. Bạn có thể thử lại an toàn bằng mã giao dịch mới bên dưới.'
+                        : 'Trạng thái thanh toán hiện tại: ' . $payInfo['label'] . '.'))),
         'status_text' => $payInfo['label'],
         'status_icon' => $payInfo['icon'],
-        'status_color'=> ($payInfo['status'] === 'dat_coc') ? '#16a34a' : '#1d4ed8',
+        'status_color'=> ($vnpayStatus === 'late_reconciliation_required') ? '#b45309' : (($payInfo['status'] === 'dat_coc') ? '#16a34a' : '#1d4ed8'),
         'pay_note'    => null,
-        'pay_note_bg' => '#eef2ff',
-        'pay_note_color' => '#1e3a8a',
+        'pay_note_bg' => ($vnpayStatus === 'late_reconciliation_required') ? '#fffbeb' : '#eef2ff',
+        'pay_note_color' => ($vnpayStatus === 'late_reconciliation_required') ? '#92400e' : '#1e3a8a',
     ],
     'vnpay_full' => [
-        'icon'        => ($payInfo['status'] === 'da_thanh_toan') ? 'fa-circle-check' : (($payInfo['status'] === 'that_bai') ? 'fa-circle-xmark' : 'fa-credit-card'),
-        'icon_color'  => ($payInfo['status'] === 'that_bai') ? '#dc2626' : '#0e7490',
-        'icon_bg'     => ($payInfo['status'] === 'that_bai') ? '#fef2f2' : '#ecfeff',
-        'title'       => ($payInfo['status'] === 'da_thanh_toan') ? 'Thanh toán VNPay thành công!' : (($payInfo['status'] === 'that_bai') ? 'Thanh toán VNPay thất bại' : 'Đơn đặt phòng đang chờ thanh toán VNPay'),
-        'subtitle'    => ($payInfo['status'] === 'da_thanh_toan')
-            ? 'VNPay IPN đã xác nhận thanh toán đầy đủ cho đơn đặt phòng của bạn.'
-            : (($vnpayStatus === 'pending_ipn')
-                ? 'Giao dịch đã trở về từ VNPay và đang chờ xác nhận IPN từ máy chủ.'
-                : 'Hệ thống chỉ ghi nhận thanh toán khi nhận được xác thực IPN hợp lệ từ VNPay.'),
+        'icon'        => ($vnpayStatus === 'late_reconciliation_required')
+            ? 'fa-triangle-exclamation'
+            : (($payInfo['status'] === 'da_thanh_toan') ? 'fa-circle-check' : (($payInfo['status'] === 'that_bai') ? 'fa-circle-xmark' : 'fa-credit-card')),
+        'icon_color'  => ($vnpayStatus === 'late_reconciliation_required')
+            ? '#b45309'
+            : (($payInfo['status'] === 'that_bai') ? '#dc2626' : (($payInfo['status'] === 'da_thanh_toan') ? '#16a34a' : '#0e7490')),
+        'icon_bg'     => ($vnpayStatus === 'late_reconciliation_required')
+            ? '#fef3c7'
+            : (($payInfo['status'] === 'that_bai') ? '#fef2f2' : (($payInfo['status'] === 'da_thanh_toan') ? '#f0fdf4' : '#ecfeff')),
+        'title'       => ($vnpayStatus === 'late_reconciliation_required')
+            ? 'Thanh toán đến sau khi hết hạn giữ chỗ — Đã ghi nhận đối soát'
+            : (($payInfo['status'] === 'da_thanh_toan') ? 'Thanh toán VNPay thành công!' : (($payInfo['status'] === 'that_bai') ? 'Thanh toán VNPay thất bại' : 'Đơn đặt phòng đang chờ thanh toán VNPay')),
+        'subtitle'    => ($vnpayStatus === 'late_reconciliation_required')
+            ? 'Giao dịch VNPAY đã được xác nhận sau thời điểm đơn hết hạn giữ chỗ và tự động hủy. Bằng chứng thanh toán đã được chuyển cho Quản trị viên đối soát và hoàn tiền.'
+            : (($payInfo['status'] === 'da_thanh_toan')
+                ? 'Hệ thống đã xác thực server-to-server thanh toán đầy đủ cho đơn đặt phòng của bạn qua VNPAY (IPN/QueryDR).'
+                : (($vnpayStatus === 'pending_ipn')
+                    ? 'Giao dịch đã trở về từ VNPay và đang chờ xác nhận server-to-server từ máy chủ VNPAY.'
+                    : 'Hệ thống chỉ ghi nhận thanh toán khi nhận được xác thực server-to-server hợp lệ từ VNPay.')),
         'status_text' => $payInfo['label'],
         'status_icon' => $payInfo['icon'],
-        'status_color'=> '#0e7490',
-        'pay_note'    => ($payInfo['status'] === 'da_thanh_toan')
-            ? '<i class="fa-solid fa-circle-check"></i> Đã thanh toán đủ <strong>' . formatPrice($daThanhToan) . '</strong> qua VNPay.'
-            : '<i class="fa-solid fa-clock"></i> Trạng thái: <strong>' . e($payInfo['label']) . '</strong>. Số tiền còn phải thanh toán: <strong>' . formatPrice($conLai) . '</strong>.',
-        'pay_note_bg' => '#ecfeff',
-        'pay_note_color' => '#155e75',
+        'status_color'=> ($vnpayStatus === 'late_reconciliation_required') ? '#b45309' : (($payInfo['status'] === 'da_thanh_toan') ? '#16a34a' : '#0e7490'),
+        'pay_note'    => ($vnpayStatus === 'late_reconciliation_required')
+            ? '<i class="fa-solid fa-triangle-exclamation"></i> Đơn đã hết hạn giữ chỗ trước khi VNPAY xác nhận giao dịch. Bằng chứng thanh toán đã được lưu để Quản trị viên đối soát và hoàn tiền.'
+            : (($payInfo['status'] === 'da_thanh_toan')
+                ? '<i class="fa-solid fa-circle-check"></i> Đã thanh toán đủ <strong>' . formatPrice($daThanhToan) . '</strong> qua VNPay (xác thực server-to-server).'
+                : '<i class="fa-solid fa-clock"></i> Trạng thái: <strong>' . e($payInfo['label']) . '</strong>. Số tiền còn phải thanh toán: <strong>' . formatPrice($conLai) . '</strong>.'),
+        'pay_note_bg' => ($vnpayStatus === 'late_reconciliation_required') ? '#fffbeb' : '#ecfeff',
+        'pay_note_color' => ($vnpayStatus === 'late_reconciliation_required') ? '#92400e' : '#155e75',
     ],
 ];
 $cfg = $pmConfig[$paymentMethod];
@@ -371,7 +393,10 @@ include 'includes/navbar.php';
             Không thể khởi tạo giao dịch VNPAY (mã: <code><?= e($vnpayError) ?></code>). Trạng thái đơn được giữ nguyên.
         <?php elseif ($vnpayStatus === 'confirmed'): ?>
             <i class="fa-solid fa-circle-check" style="color:#16a34a"></i>
-            <strong><?= $conLai <= 0.01 ? 'Thanh toán thành công' : 'Thanh toán đặt cọc thành công' ?></strong> — Giao dịch VNPAY <code><?= e($vnpayTxnRef) ?></code> đã được xác thực hợp lệ qua IPN.
+            <strong><?= $conLai <= 0.01 ? 'Thanh toán thành công' : 'Thanh toán đặt cọc thành công' ?></strong> — Giao dịch VNPAY <code><?= e($vnpayTxnRef) ?></code> đã được xác thực hợp lệ server-to-server (IPN/QueryDR). Số tiền đã xác nhận: <strong><?= formatPrice($daThanhToan) ?></strong> (Trạng thái: <strong><?= e($payInfo['label']) ?></strong>).
+        <?php elseif ($vnpayStatus === 'late_reconciliation_required'): ?>
+            <i class="fa-solid fa-triangle-exclamation" style="color:#b45309"></i>
+            <strong>Thanh toán đến sau khi hết hạn giữ chỗ (Chờ đối soát &amp; hoàn tiền)</strong> — Giao dịch VNPAY <code><?= e($vnpayTxnRef) ?></code> đã được máy chủ VNPAY xác nhận, nhưng đơn đặt phòng đã quá hạn giữ chỗ và tự động hủy trước đó. Hệ thống <strong>không tự hồi sinh đơn đã hủy</strong>; bằng chứng giao dịch đã được ghi nhận để Quản trị viên/Vận hành đối soát và hoàn tiền cho bạn.
         <?php elseif ($vnpayStatus === 'pending_ipn'): ?>
             <i class="fa-solid fa-hourglass-half" style="color:#d97706"></i>
             <strong>Đang xác minh thanh toán</strong> — Trình duyệt đã quay lại từ VNPAY Sandbox (mã <code><?= e($vnpayTxnRef) ?></code>), đang chờ IPN thật từ máy chủ VNPAY xác nhận giao dịch.

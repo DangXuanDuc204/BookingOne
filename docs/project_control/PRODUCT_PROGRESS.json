@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-06T00:40:13+07:00",
+  "generated_at": "2026-12-06T01:28:47+07:00",
   "scope": "SOFTWARE_PRODUCT_ONLY (Academic Word/UML/ERD/Slides strictly excluded per Section XX)",
   "fixed_weights_total_pct": 100.0,
   "baseline_before_bc169_software_pct": 87.23,
-  "current_software_pct": 92.12,
+  "current_software_pct": 93.19,
   "groups_count": 22,
   "groups": [
     {
@@ -11,18 +11,18 @@
       "name": "Customer UX/UI",
       "weight_pct": 6.0,
       "baseline_pct": 82,
-      "current_pct": 94,
-      "weighted_score": 5.64,
-      "evidence": "Đóng vai Customer thực tế trên 5 viewport (360/390/768/1024/1440px): sửa xong AI-MAP-02 mobile badge wrap, DEF-BC170-02 prefill email/tên Checkout, global double-submit guard 16 form + chuẩn hóa dấu gạch tiêu đề Auth"
+      "current_pct": 97,
+      "weighted_score": 5.82,
+      "evidence": "BC171 sửa dứt điểm lỗi lịch US MM/DD/YYYY -> DD/MM/YYYY trên index/tim-kiem, triệt tiêu khoảng trắng 200px->57px khung bản đồ mobile 390x844, thu gọn Chat FAB 44x44 & sửa nhãn PMS đơn đã hủy 'Không áp dụng (đơn đã hủy)' (ảnh BEFORE/AFTER thật)."
     },
     {
       "id": "SG-02",
       "name": "Giao diện quản trị (3 cổng)",
       "weight_pct": 5.0,
       "baseline_pct": 92,
-      "current_pct": 95,
-      "weighted_score": 4.75,
-      "evidence": "Đóng vai Hotel Admin, Operator, Admin Tổng thực tế trên Chrome: sửa xong DEF-BC170-01 khóa double-submit 111 form admin + ADM-02 phân trang thật 6 trang quản trị"
+      "current_pct": 96,
+      "weighted_score": 4.8,
+      "evidence": "BC171 kiểm chứng bổ sung biên phân trang ?page=1 & ?page=9999 trên cả 6 phân hệ quản trị .ha-pagination, 0 lỗi console/PHP, 0px tràn ngang trên Hotel Admin/Operator/Admin Tổng."
     },
     {
       "id": "SG-03",
@@ -65,9 +65,9 @@
       "name": "AI gợi ý phòng (Hybrid)",
       "weight_pct": 5.0,
       "baseline_pct": 88,
-      "current_pct": 94,
-      "weighted_score": 4.7,
-      "evidence": "Đã sửa T-AI-01 hậu lọc radius_km trả status_code=no_candidates & thông báo trung thực khi rỗng; mở rộng top_k trước lọc bán kính; 51/51 pytest PASS"
+      "current_pct": 96,
+      "weighted_score": 4.8,
+      "evidence": "BC171 đối soát 12/12 kịch bản AI sống với MySQL trực tiếp, chuẩn hóa tài liệu trọng số Hybrid (0.40/0.25/0.20/0.15) và nâng cấp DEF-BC170-03 sang đối chiếu SQL chính xác tuyệt đối: 52/52 pytest PASSED."
     },
     {
       "id": "SG-08",
@@ -83,27 +83,27 @@
       "name": "Machine Learning dự đoán giá",
       "weight_pct": 4.0,
       "baseline_pct": 70,
-      "current_pct": 70,
-      "weighted_score": 2.8,
-      "evidence": "Kaggle EUR XGBoost MAE 26.02 EUR + OBS-02 tách snapshot 103 vs live 102; VND trung thực CHUA_DU_DU_LIEU (giới hạn dữ liệu thật)"
+      "current_pct": 74,
+      "weighted_score": 2.96,
+      "evidence": "BC171 bổ sung statistical_reference_vnd (min 429,030 / median 1,425,000 / max 3,200,000 VNĐ, is_ml_prediction=false) trực tiếp từ GIA_PHONG; giữ trung thực VND ML CHUA_DU_DU_LIEU & SHA-256 khóa bất biến."
     },
     {
       "id": "SG-10",
       "name": "Bản đồ & Định vị",
       "weight_pct": 5.0,
       "baseline_pct": 86,
-      "current_pct": 94,
-      "weighted_score": 4.7,
-      "evidence": "MapLibre 24 marker, fallback OSM, đồng bộ khoảng cách đường chim bay & sửa xong mobile 390px #selectedDestBadge không chồng nút"
+      "current_pct": 96,
+      "weighted_score": 4.8,
+      "evidence": "BC171 tối ưu khung vị trí ghim bản đồ mobile 390x844 (.dest-map-picker-bar 261px->124px, .dest-map-picker-info 200px->57px), đưa kết quả tìm kiếm & nút Xem bản đồ lên trên nếp gấp màn hình."
     },
     {
       "id": "SG-11",
       "name": "Hình ảnh & Catalog",
       "weight_pct": 5.0,
       "baseline_pct": 80,
-      "current_pct": 92,
-      "weighted_score": 4.6,
-      "evidence": "Đã tối ưu 121/124 ảnh quá khổ (448.37 MB -> 53.27 MB, tiết kiệm -395.10 MB / -88.12%); 1,455/1,455 ảnh CSDL toàn vẹn; giữ backup ACL đầy đủ"
+      "current_pct": 95,
+      "weighted_score": 4.75,
+      "evidence": "BC171 xác định nguyên nhân & tối ưu nốt 3 ảnh JPEG mang đuôi .png bị bỏ qua từ BC169 (anh1.png, phong1.png, phong3.png), tiết kiệm thêm 4,076.3 KB (-78.1%) mà không vỡ đường dẫn CSDL."
     },
     {
       "id": "SG-12",
@@ -128,9 +128,9 @@
       "name": "Thanh toán (VNPAY Sandbox)",
       "weight_pct": 5.0,
       "baseline_pct": 85,
-      "current_pct": 88,
-      "weighted_score": 4.4,
-      "evidence": "Thanh toán thật thành công qua cổng VNPAY Sandbox chính thức (PASS_SANDBOX_GATEWAY #655/#512); Live public IPN bị chặn ngoài do Quick Tunnel offline (G10 BLOCKED_EXTERNAL)"
+      "current_pct": 90,
+      "weighted_score": 4.5,
+      "evidence": "BC171 tích hợp gọi VNPAY QueryDR 2.1.0 tự động vào vnpay-return.php + luồng Criterion 9, xác minh rollback 3/3 (Return/IPN/Criterion 9) & chứng minh VNPAY Sandbox QueryDR trả mã 99 từ máy chủ ngoài (BLOCKED_EXTERNAL)."
     },
     {
       "id": "SG-15",
@@ -146,9 +146,9 @@
       "name": "Google OAuth & SMTP",
       "weight_pct": 4.0,
       "baseline_pct": 80,
-      "current_pct": 80,
-      "weighted_score": 3.2,
-      "evidence": "OAuth & SMTP chạy tốt trong phạm vi cục bộ (EMAIL_LOG 14/14 sent); phụ thuộc credential sản xuất bên ngoài"
+      "current_pct": 85,
+      "weighted_score": 3.4,
+      "evidence": "BC171 xác minh EMAIL_LOG 20/20 sent (6 email SMTP sống BC170) + bắt tay STARTTLS/AUTH smtp.gmail.com:587 sống không spam + xác minh redirect/CSRF state/chặn lỗi google-callback.php; giới hạn còn lại là đăng nhập Google tương tác & credential thương mại."
     },
     {
       "id": "SG-17",
@@ -200,14 +200,16 @@
       "name": "Trải nghiệm sử dụng xuyên suốt",
       "weight_pct": 3.0,
       "baseline_pct": 84,
-      "current_pct": 95,
-      "weighted_score": 2.85,
-      "evidence": "Xác minh liên thông thật 4 vai trò trên cùng đơn #655/#656 & tư vấn #65 với 45/45 screenshot Chrome thật, 0 lỗi console, 51/51 pytest"
+      "current_pct": 96,
+      "weighted_score": 2.88,
+      "evidence": "BC171 bổ sung 32/32 kiểm tra Chrome 4 vai trò (17 ảnh thật mới, tổng 62 ảnh BC170+BC171), 52/52 pytest SQL chính xác, 0 ô nhiễm CSDL, kiểm định độc lập QA_DIRECTOR 27 PASS / 1 LIMITATION / 2 BLOCKED_EXTERNAL / 0 FAIL."
     }
   ],
-  "delta_software_pct": 3.55,
-  "anti_inflation_note": "Giữ nguyên 22 trọng số cố định (100%, không trộn hồ sơ học thuật). Không ép 100% do giới hạn thật: ML giá VNĐ CHUA_DU_DU_LIEU (70%), Live Public VNPAY IPN BLOCKED_EXTERNAL (88%), OAuth/SMTP cục bộ (80%), OA-07 #3/#4 chờ chủ dự án (90%), XAMPP bind cục bộ (90%).",
+  "delta_software_pct": 1.07,
+  "anti_inflation_note": "Giữ nguyên 22 trọng số cố định (100%, không trộn hồ sơ học thuật). Không ép 100% do giới hạn thật có chứng cứ: ML giá VNĐ CHUA_DU_DU_LIEU (74%), VNPAY Sandbox IPN/QueryDR S2S BLOCKED_EXTERNAL (90%), OAuth tương tác & SMTP sản xuất (85%), OA-07 #3/#4 chờ chủ dự án (90%), XAMPP bind cục bộ (90%).",
   "bc169_software_pct": 90.78,
-  "delta_from_bc169_pct": 1.34,
-  "delta_from_baseline_pct": 4.89
+  "delta_from_bc169_pct": 2.41,
+  "delta_from_baseline_pct": 5.96,
+  "bc170_software_pct": 92.12,
+  "delta_from_bc170_pct": 1.07
 }
