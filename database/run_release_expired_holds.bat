@@ -2,10 +2,12 @@
 setlocal EnableExtensions DisableDelayedExpansion
 
 REM ============================================================================
-REM BookingOne [BC165 Section 8] - Hardened Release Expired Holds Runner
-REM Task: \BookingOne_ReleaseExpiredHolds (STAYS Disabled until Owner approves OA-02/OA-03).
-REM Defaults: --dry-run --acquire-lock --max-orders=50 --source=windows_task_scheduler
-REM Safe read-only preview by default; --apply MUST ONLY be passed after Owner approval.
+REM BookingOne [BC165 Section 8 / BC167 OA-02] - Hardened Release Expired Holds Runner
+REM Task: \BookingOne_ReleaseExpiredHolds
+REM Manual default (no args): --dry-run --acquire-lock --max-orders=50 --source=windows_task_scheduler
+REM Safe read-only preview by default; explicit --apply arguments (e.g. from Owner-approved
+REM Task Scheduler OA-02 after OA-03) are cleanly forwarded with ZERO secrets in arguments.
+REM DB credentials are loaded securely from storage_secure_config/db_runtime.local.env (bookingone_app).
 REM Enforces all 9 BC165 Section 8 safety criteria via includes/booking-hold-functions.php.
 REM ============================================================================
 
@@ -35,20 +37,22 @@ set "HAS_SRC_FLAG=0"
 set "IS_HELP=0"
 
 for %%A in (%*) do (
-    if /I "%%~A"=="--apply" set "HAS_MODE_FLAG=1"
-    if /I "%%~A"=="--dry-run" set "HAS_MODE_FLAG=1"
-    if /I "%%~A"=="--acquire-lock" set "HAS_LOCK_FLAG=1"
-    if /I "%%~A"=="--no-lock" set "HAS_LOCK_FLAG=1"
-    if /I "%%~A"=="--max-orders" set "HAS_MAX_FLAG=1"
-    if /I "%%~A"=="--limit" set "HAS_MAX_FLAG=1"
-    if /I "%%~A"=="--source" set "HAS_SRC_FLAG=1"
-    if /I "%%~A"=="--help" (
-        set "HAS_MODE_FLAG=1"
-        set "IS_HELP=1"
-    )
-    if /I "%%~A"=="-h" (
-        set "HAS_MODE_FLAG=1"
-        set "IS_HELP=1"
+    for /f "tokens=1 delims==" %%K in ("%%~A") do (
+        if /I "%%~K"=="--apply" set "HAS_MODE_FLAG=1"
+        if /I "%%~K"=="--dry-run" set "HAS_MODE_FLAG=1"
+        if /I "%%~K"=="--acquire-lock" set "HAS_LOCK_FLAG=1"
+        if /I "%%~K"=="--no-lock" set "HAS_LOCK_FLAG=1"
+        if /I "%%~K"=="--max-orders" set "HAS_MAX_FLAG=1"
+        if /I "%%~K"=="--limit" set "HAS_MAX_FLAG=1"
+        if /I "%%~K"=="--source" set "HAS_SRC_FLAG=1"
+        if /I "%%~K"=="--help" (
+            set "HAS_MODE_FLAG=1"
+            set "IS_HELP=1"
+        )
+        if /I "%%~K"=="-h" (
+            set "HAS_MODE_FLAG=1"
+            set "IS_HELP=1"
+        )
     )
 )
 

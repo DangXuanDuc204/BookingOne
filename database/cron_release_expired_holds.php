@@ -18,7 +18,8 @@
  * Security:
  *   - Strictly CLI-only (HTTP requests receive 403 Forbidden).
  *   - Defaults to SAFE --dry-run mode (0 DB writes) unless --apply is explicitly passed.
- *   - Windows Task Scheduler \BookingOne_ReleaseExpiredHolds remains Disabled until Owner approves OA-02/OA-03.
+ *   - Windows Task Scheduler \BookingOne_ReleaseExpiredHolds executes safe --apply under Owner-approved OA-02 (after OA-03).
+ *   - Uses least-privilege DB user (bookingone_app via secure config outside webroot; refuses root).
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -138,7 +139,7 @@ if ($showHelp) {
         'usage'            => 'php database/cron_release_expired_holds.php [--dry-run|--apply] [--max-orders=50] [--acquire-lock] [--source=windows_task_scheduler] [--hotel-id=2] [--booking-id=465] [--idempotency-key=KEY] [--reference-now="YYYY-MM-DD HH:MM:SS"] [--ipn-grace-minutes=20] [--skip-file-log]',
         'default'          => 'dry-run (safe read-only preview), --max-orders=50 (hard cap 50), GET_LOCK enabled, protected bookings skipped',
         'override_policy'  => 'Protected override strictly requires: --apply --booking-id=<SINGLE_ID> --allow-protected-override --owner-approval=<REF> --reason="<>=8 chars>" (NEVER allowed in batch mode)',
-        'scheduler_policy' => '\\BookingOne_ReleaseExpiredHolds remains Disabled until explicit Owner approval of OA-02/OA-03',
+        'scheduler_policy' => '\\BookingOne_ReleaseExpiredHolds runs safe --apply --acquire-lock --max-orders=50 --source=windows_task_scheduler under Owner-approved OA-02 (after OA-03); manual invocations without flags default to --dry-run',
         'safety_criteria'  => boGetHoldReleaseSafetyCriteriaSpec(),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . PHP_EOL;
     exit(0);
@@ -173,6 +174,10 @@ if ($allowProtectedOverride) {
 
 if ($triggerSource === '') {
     $triggerSource = $dryRun ? 'cli_dry_run' : ($allowProtectedOverride ? 'cli_single_owner_override' : 'cli_scheduler');
+}
+
+if (strtolower(trim((string)DB_USER)) === 'root') {
+    $emitError('forbidden_db_user', 'Từ chối kết nối CSDL bằng tài khoản root — bắt buộc sử dụng tài khoản tối thiểu (bookingone_app).', 2);
 }
 
 $dsn = sprintf('mysql:host=%s;dbname=%s;charset=%s', DB_HOST, DB_NAME, DB_CHARSET);
@@ -214,6 +219,8 @@ $logPayload = [
     'task'                      => 'BookingOne_ReleaseExpiredHolds',
     'mode'                      => $dryRun ? 'dry_run' : 'apply',
     'db_name'                   => DB_NAME,
+    'db_user'                   => DB_USER,
+    'db_env_source'             => defined('BOOKINGONE_DB_ENV_SOURCE') ? BOOKINGONE_DB_ENV_SOURCE : 'unknown',
     'trigger_source'            => $triggerSource,
     'run_id'                    => $res['run_id'] ?? null,
     'status'                    => $status,
@@ -233,7 +240,7 @@ $logPayload = [
     'reconciling_skipped_count' => (int)($res['reconciling_skipped_count'] ?? 0),
     'protected_booking_ids'     => boGetProtectedBookingHoldIds(),
     'rollback_payload_count'    => count((array)($res['rollback_payload'] ?? [])),
-    'scheduler_policy'          => '\\BookingOne_ReleaseExpiredHolds remains Disabled until explicit Owner approval of OA-02/OA-03',
+    'scheduler_policy'          => '\\BookingOne_ReleaseExpiredHolds runs safe --apply --acquire-lock --max-orders=50 --source=windows_task_scheduler under Owner-approved OA-02 (after OA-03); manual invocations without flags default to --dry-run',
     'duration_ms'               => $durationMs,
     'exit_code'                 => $exitCode,
     'message'                   => $res['message'] ?? '',

@@ -1,25 +1,27 @@
-# HANDOFF — BookingOne (Chốt Bảo vệ Đồ án BC166)
+# HANDOFF — BookingOne (Chốt Vận hành & Bảo vệ Đồ án BC167)
 
 ## 1. Trạng thái
-- **Hệ thống chính:** `D:\Do_An_Tot_Nghiep\BookingOne` (Apache `:80`, MariaDB `:3306` DB `ql_datphongkhachsan`, Flask AI `:5000`, đồng bộ `+07:00`).
-- **Kết luận 2 nhóm (`AUDIT_APPROVED` `20/20`):** Nhóm A = **`READY_FOR_THESIS_DEFENSE_WITH_DOCUMENTED_LOCAL_LIMITATIONS`**; Nhóm B = **`COMMERCIAL_GOLIVE_BLOCKED`** (doanh thu thương mại `0đ`, `VNPAY_ALLOW_PRODUCTION=0`).
-- **Git nội bộ:** Nhánh `main`, chốt commit BC166 sạch (`0` remote, `0` bí mật/PII, `0` BOM); bằng chứng Commit SHA lưu tại `scratch/bc166/agent07/git_commit_bc166.json`.
+- **Hệ thống chính:** `D:\Do_An_Tot_Nghiep\BookingOne` (Apache `:80`, MariaDB `:3306` DB `ql_datphongkhachsan` gồm `60` bảng vật lý + `3` view, Flask AI `:5000`, đồng bộ `+07:00`).
+- **Kết luận 2 nhóm (`AUDIT_APPROVED` `20/20`, `0 FAIL`, `0 NOT_VERIFIED`, `auditor_zero_db_mutation=true`):** Nhóm A = **`READY_FOR_THESIS_DEFENSE_WITH_DOCUMENTED_LOCAL_LIMITATIONS`** (`0` chặn đồ án); Nhóm B = **`COMMERCIAL_GOLIVE_BLOCKED`** (`10` chặn thương mại giảm từ `14`, `commercial_verified=0đ`, `VNPAY_ALLOW_PRODUCTION=0`).
+- **Git & Báo cáo duy nhất BC167:** Nhánh `main`, commit nội bộ sạch (`0` remote, `0` bí mật/PII, `0` BOM), siêu dữ liệu commit lưu tại `scratch/bc167/agent07/git_commit_bc167.json`. PDF báo cáo duy nhất: `D:\Do_An_Tot_Nghiep\tổng hợp các thống kê báo cáo\167_Swarm_Kich_Hoat_Van_Hanh_Theo_Phe_Duyet_Va_Chot_Phien_Ban_Bao_Ve_BookingOne.pdf`.
 
 ## 2. Đã xong
-- **Tài liệu phát hành & AI:** `docs/RELEASE_GUIDE_BOOKINGONE_BC166.md`, `docs/release_manifest_bc166.json` (SHA-256 scripts/migrations/models/datasets), `docs/AI_THESIS_ALIGNMENT_BC166.md`, `database/migrations_bc166/README_BC166_MIGRATIONS.md`.
-- **Bảo mật & CSDL tối thiểu (LIVE Phase G/H):** `14/14` `NGUOIDUNG` lên `bcrypt` (`0` legacy; `#1..#5` cần Chủ dự án xoay mật khẩu `>=14` ký tự), gỡ plaintext fallback `includes/auth.php`, `session_regenerate_id` + `AuthPwdFp` (`ho-so.php`), chặn `@test.local` ngoài local; PHP chạy `bookingone_app`, Flask chạy `bookingone_ai_ro` chỉ đọc (`26/26` PASS, `root`/`pma` nguyên vẹn); khóa `exclude_booking_id` bằng `X-BookingOne-Internal-Token` (`HTTP 403`).
-- **Kiểm định độc lập & Đối khớp tự động:** Agent 08 `AUDIT_APPROVED` (`20/20` tiêu chí, `55/55` security probes, `20/20` ảnh PII-masked, `185/185` `php -l`, `63/63` `py_compile`, `9/9` `node --check`, `47/47` `pytest`, `0` biến đổi DB); Agent 04 `172/172` (`22/22` kịch bản); Agent 07 reconciler `12/12 RECONCILED` & PII Guard v2 `18/18` self-test PASS (`0` lỗi trên tài liệu).
-- **Lịch cuốn chiếu, Hold, Tài chính & Backup:** `ExtendRollingCalendar` (`Ready`, `PASS_LIVE_DRY_RUN`), `ReleaseExpiredHolds` (`Disabled`, `9/9` tiêu chí), tài chính 6 phạm vi khớp tuyệt đối (`14` vận hành, `18/18` export, `POL-02` ex-VAT `136k`/`19.8k`, `6` đơn bảo vệ nguyên vẹn); sao lưu ACL `backups/bc166_before_final_release/backup_manifest_bc166.json`.
+- **Thực thi 5 hạng mục Chủ dự án phê duyệt (BC167 Phase D–G):**
+  - `OA-01 = LIVE_APPLY_NOOP`: `\BookingOne_ExtendRollingCalendar` (`Ready`, `--apply --acquire-lock --days=365 --max-rows=3000 --room-types=1,2,3,4,5,6`, Run 1/2 `RC=0`, phủ `365d` `2026-12-05..2027-12-04`, `2027-12-05=NULL`).
+  - `OA-03 = PASS_DEPLOYED_DATA`: Đóng kiểm toán `#465 -> da_huy`, `TX #401 -> that_bai`, trả tồn `PHONG_TON #835 = 4/0/0/0/4`, `HUY_DATPHONG #150` (`0đ`), `LICH_SU_GIU_PHONG #276`, `HOA_HONG_DON #41787 -> da_huy_hoac_hoan` (lặp lại `409`).
+  - `OA-02 = LIVE_APPLY_NOOP`: `\BookingOne_ReleaseExpiredHolds` bật **sau `OA-03`** (`Ready`, `--apply --acquire-lock --max-orders=50 --source=windows_task_scheduler`), quét sống `PT5M` đều `completed`, bảo toàn `#429` (`paid_protected=1`).
+  - `OA-07 = NEED_OWNER_CONFIRMATION`: Giữ nguyên 100% đơn `#3/#4` & `TX #3/#4` (`cash`, `5.280.000đ`) vì thiếu xác nhận trực tiếp từ Chủ dự án về việc không thu tiền mặt ngoài hệ thống.
+  - `OA-13 = PASS_DEPLOYED_DATA`: Đóng kiểm toán tư vấn `#62/#63/#64` & dịch vụ `#18 -> tu_choi`, `3` bản ghi `LICH_SU_YEU_CAU_DAT_PHONG`, `0` email (`EMAIL_LOG=14`).
+- **Tài chính, Cảnh báo, Bảo mật & Tài liệu phát hành:** Đối soát `6/6` phạm vi & `18/18` export (`operational`: GMV `15.740.000đ`, Net Paid `5.378.000đ`, Receivable `10.362.000đ = 3.388.000đ + 6.974.000đ`); cảnh báo sống Admin Tổng `15->13`, Operator `9->7`, Hotel Admin `7->6`; hồi quy `177/177 PASS` + `pytest 47/47` + `10/10` ảnh PII-masked; phát hành `docs/RELEASE_GUIDE_BOOKINGONE_BC167.md`, `docs/release_manifest_bc167.json` (giữ nguyên `docs/AI_THESIS_ALIGNMENT_BC166.md`), backup ACL `backups/bc167_before_owner_approved_operations/backup_manifest_bc167.json`.
 
 ## 3. Bước tiếp theo
-- **Hoàn thiện báo cáo khóa luận tốt nghiệp:** Dùng `docs/AI_THESIS_ALIGNMENT_BC166.md` & `docs/RELEASE_GUIDE_BOOKINGONE_BC166.md` cập nhật số liệu chương Thực nghiệm & Đánh giá (đối chiếu `4_DangXuanDuc.docx`).
-- **Biểu đồ thiết kế (UML & ERD):** Chốt sơ đồ Use Case 4 vai trò, Sequence kiểm soát `#96` 2 chiều / VNPAY IPN, và ERD 35 bảng `ql_datphongkhachsan`.
-- **Slide & Kịch bản bảo vệ:** Dựng slide từ mục 8 của `docs/RELEASE_GUIDE_BOOKINGONE_BC166.md` và diễn tập demo 4 vai trò (`10–12` phút), giữ nguyên 6 đơn bảo vệ.
+- **Hoàn thiện Khóa luận tốt nghiệp:** Dùng `docs/RELEASE_GUIDE_BOOKINGONE_BC167.md` & `docs/AI_THESIS_ALIGNMENT_BC166.md` cập nhật chương Thiết kế (UML 4 vai trò, Activity, Sequence `#96`/VNPAY IPN, ERD `60` bảng vật lý = `39` lõi + `21` kiểm toán/hỗ trợ + `3` view) và chương Thực nghiệm (`4_DangXuanDuc.docx`).
+- **Slide & Diễn tập bảo vệ:** Dựng slide từ mục 7–8 `docs/RELEASE_GUIDE_BOOKINGONE_BC167.md` + `10` ảnh PII-masked BC167, diễn tập demo 4 vai trò (`10–12` phút), giữ nguyên `#2/#3/#4/#427/#429`.
 
 ## 4. Chờ chủ dự án quyết định
-- **Ma trận `OA-01..OA-17` (`17/17`, `0` chặn đồ án, `14` chặn thương mại):** Chuyển `ExtendRollingCalendar` sang `--apply` (`OA-01`), bật `ReleaseExpiredHolds` (`OA-02/03`), xử lý 6 đơn bảo vệ (`OA-04..07`), ký hợp đồng & hoa hồng `POL-02` (`OA-08..10`), duyệt 5 KS pending & `DOITAC #39` (`OA-11/12`), đóng tư vấn `#62..#64` (`OA-13`), xoay vòng mật khẩu `#1..#5` & kết nối VNPAY/SMTP/OAuth thương mại (`OA-14..17`).
+- **Xác nhận `OA-07` (`NEED_OWNER_CONFIRMATION`):** Chủ dự án xác nhận bằng văn bản rằng `#3/#4` (`TX #3/#4` tiền mặt `5.280.000đ`) không thu tiền thực tế ngoài hệ thống nếu muốn đóng sổ qua `rejectManagedBooking()`.
+- **`10/17` hạng mục chặn thương mại Go-Live còn lại (`owner_approval_matrix_bc167.json`):** `OA-04` (`#429`), `OA-06` (`#2`), `OA-07` (`#3/#4`), `OA-08` (Hợp đồng `0`), `OA-09` (Hoa hồng `0`), `OA-10` (`POL-02`), `OA-12` (`DOITAC #39`), `OA-14` (`16` ảnh bản quyền), `OA-16` (`VNPAY_ALLOW_PRODUCTION=0`), `OA-17` (SMTP/OAuth/Maps sản xuất & xoay vòng `SEC-01..SEC-07`).
 
 ## 5. Bẫy đã gặp
-- **Chênh lệch đếm BC165 (đã đối khớp `12/12`):** `S01..S16`=`128` (`134` lỗi gõ); Hold=`13` `C1..C9`+`2` (`SIM34/INV`)=`15`; UI=`144` Admin+`12` subviews+`19` Customer=`175`; Export=`18` tổ hợp PHP vs `17` URL HTTP `audit_03`; Temporal=`71,699`->`71,707` (`+8` dòng audit `mig_bc165_01`).
-- **Tài chính `POL-02` & Hoàn tiền:** `POL-02` tính trên giá **ex-VAT** (lệch `136.000đ` GMV và `19.800đ` cọc so với 10% gross); `HOANTIEN=0` trong khi `19` dòng `THANHTOAN.Trang_Thai='hoan_tien'` (`89,66M`) thuộc kho lịch sử; `OA-05`=`#427`, `OA-06`=`#2`.
-- **An toàn môi trường:** Không tạo DB test/demo phụ; không gán `PASS_LIVE_AUTOMATION` cho tác vụ `--dry-run`/`Disabled`; chạy `pytest -p no:cacheprovider` tránh bẩn repo.
+- **ERD `35` vs `60` bảng:** BC166 Agent 08 chỉ băm tập con `35` bảng; CSDL thực tế `ql_datphongkhachsan` có đủ **`60` BASE TABLE + `3` VIEW** (`view_datphong_gan_day`, `view_doanh_thu_ngay`, `view_khachsan_gia_thap_nhat`) — phải dùng bộ `60+3` trong khóa luận.
+- **Chống suy diễn `OA-07` & log cũ `OA-01`:** Không suy diễn `cho_thanh_toan` trong DB là bằng chứng không thu tiền mặt ngoài hệ thống (`OA-07` giữ `NEED_OWNER_CONFIRMATION`); `rolling_calendar_scheduler.log` có `4` dòng `key=value` cũ trước BC164 + `26/26` dòng JSONL mới hợp lệ; Flask `/api/price-model-status` cache đếm cũ `103` vs SQL `102` (tự cập nhật khi restart, `CHUA_DU_DU_LIEU` không đổi).

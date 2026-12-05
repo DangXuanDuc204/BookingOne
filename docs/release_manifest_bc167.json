@@ -1,0 +1,566 @@
+{
+  "manifest_version": "BC167-1.0-final-release",
+  "generated_at": "2026-12-05T20:41:21+07:00",
+  "release_verdict": {
+    "group_a_thesis_defense": "READY_FOR_THESIS_DEFENSE_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
+    "group_b_commercial_golive": "COMMERCIAL_GOLIVE_BLOCKED",
+    "independent_audit_verdict": "AUDIT_APPROVED",
+    "thesis_blockers_count": 0,
+    "commercial_blockers_count": 10,
+    "commercial_blockers_before_bc167": 14
+  },
+  "project": "BookingOne — Hệ thống Đặt phòng Khách sạn & Gợi ý Thông minh",
+  "repo_root": "D:\\Do_An_Tot_Nghiep\\BookingOne",
+  "git": {
+    "branch": "main",
+    "parent_baseline_commit_sha": "35ed29d7210cfd93b58a838c6e20613a458ae811",
+    "parent_baseline_commit_short": "35ed29d",
+    "commit_record_external_proof": "scratch/bc167/agent07/git_commit_bc167.json",
+    "remotes_count": 0,
+    "tracked_files_pre_commit": 1908,
+    "modified_product_scripts_in_bc167": [
+      "database/cron_release_expired_holds.php",
+      "database/run_release_expired_holds.bat"
+    ]
+  },
+  "official_runtime": {
+    "database_name": "ql_datphongkhachsan",
+    "timezone": "Asia/Ho_Chi_Minh (+07:00)",
+    "apache_port": 80,
+    "mariadb_port": 3306,
+    "flask_ai_port": 5000,
+    "versions": {
+      "python": "3.13.1",
+      "php": "PHP 8.0.30 (cli) (built: Sep  1 2023 14:15:38) ( ZTS Visual C++ 2019 x64 )",
+      "mysql_cli": "C:\\xampp\\mysql\\bin\\mysql.exe  Ver 15.1 Distrib 10.4.32-MariaDB, for Win64 (AMD64), source revision c4143f909528e3fab0677a28631d10389354c491",
+      "apache": "Server version: Apache/2.4.58 (Win64)",
+      "node": "v22.14.0",
+      "py_flask": "3.1.1",
+      "py_xgboost": "3.4.1",
+      "py_scikit_learn": "1.6.1",
+      "py_pandas": "2.2.3",
+      "py_numpy": "2.2.3"
+    }
+  },
+  "bc167_live_operations_record": {
+    "backup_before_mutation": {
+      "manifest_path": "backups/bc167_before_owner_approved_operations/backup_manifest_bc167.json",
+      "created_at": "2026-12-05T19:57:47+07:00",
+      "acl_restricted": true,
+      "sql_dump_bytes": 4342905,
+      "sql_dump_sha256": "ab8cff7a583209530b0baebee250e1d5b68f1845527a749d0b98d1ae573e1a03",
+      "has_dump_completed": true
+    },
+    "owner_approved_oa_execution": {
+      "OA-01": {
+        "status": "LIVE_APPLY_NOOP",
+        "task_name": "\\BookingOne_ExtendRollingCalendar",
+        "state": "Ready",
+        "arguments": "--apply --acquire-lock --days=365 --max-rows=3000 --room-types=1,2,3,4,5,6",
+        "run1_exit_code": 0,
+        "run2_exit_code": 0,
+        "total_rows_added": 0,
+        "horizon": "2026-12-05..2027-12-04 (365d, 2027-12-05=NULL)"
+      },
+      "OA-03": {
+        "status": "PASS_DEPLOYED_DATA",
+        "executed_at": "2026-12-05 20:07:41",
+        "dp465_status": "da_huy",
+        "tx401_status": "that_bai",
+        "phong_ton_835_after": {
+          "Tong": 4,
+          "Da_Dat": 0,
+          "Giu_Cho": 0,
+          "Da_Xac_Nhan": 0,
+          "Con_Trong": 4
+        },
+        "huy_datphong_id": 150,
+        "lich_su_giu_phong_id": 276,
+        "hoa_hong_don_id": 41787,
+        "repeat_call_http_status": 409
+      },
+      "OA-02": {
+        "status": "LIVE_APPLY_NOOP",
+        "activated_after_oa03": true,
+        "task_name": "\\BookingOne_ReleaseExpiredHolds",
+        "state": "Ready",
+        "arguments": "--apply --acquire-lock --max-orders=50 --source=windows_task_scheduler",
+        "repetition_interval": "PT5M",
+        "live_run_rc": 0,
+        "paid_protected_count": 1
+      },
+      "OA-07": {
+        "status": "NEED_OWNER_CONFIRMATION",
+        "authorized_to_close_in_bc167": false,
+        "untouched_orders": [
+          3,
+          4
+        ],
+        "untouched_cash_tx": [
+          3,
+          4
+        ],
+        "overdue_receivable_retained_vnd": 5280000
+      },
+      "OA-13": {
+        "status": "PASS_DEPLOYED_DATA",
+        "executed_at": "2026-12-05T20:08:04+07:00",
+        "closed_request_ids": [
+          62,
+          63,
+          64
+        ],
+        "closed_service_ids": [
+          18
+        ],
+        "audit_logs_created": 3,
+        "email_log_count_unchanged": 14
+      }
+    }
+  },
+  "erd_schema_taxonomy_ql_datphongkhachsan": {
+    "base_table_count": 60,
+    "view_count": 3,
+    "total_objects": 63,
+    "bc166_vs_bc167_reconciliation_note": "BC166 Agent 08 fingerprinted a 35-table core subset (BC166-20); full physical schema in ql_datphongkhachsan contains exactly 60 BASE TABLEs (39 Core Business/Domain + 21 Audit/History/Security/Operational Support) and 3 VIEWs.",
+    "core_business_domain_tables_count": 39,
+    "core_business_domain_tables": [
+      "anh_khachsan",
+      "anh_loai_phong",
+      "cam_nang_du_lich",
+      "cau_hinh_hoa_hong",
+      "chi_tiet_quyet_toan_hoa_hong",
+      "chinhsach_khachsan",
+      "danhgia",
+      "datphong",
+      "datphong_dichvu",
+      "datphong_gia_phong",
+      "datphong_phong",
+      "dichvu",
+      "doitac",
+      "don_vi_hanh_chinh",
+      "gia_phong",
+      "hoa_hong_don",
+      "hoantien",
+      "hop_dong_doi_tac",
+      "huy_datphong",
+      "khach_o",
+      "khachsan",
+      "khachsan_dichvu",
+      "khachsan_tiennghi",
+      "khuyenmai",
+      "ky_quyet_toan_hoa_hong",
+      "loai_phong",
+      "loai_phong_dichvu",
+      "loai_phong_tiennghi",
+      "ma_giam_gia",
+      "nguoidung",
+      "phong_ton",
+      "tai_lieu_doitac",
+      "thanhtoan",
+      "tiennghi",
+      "tinh_thanh",
+      "yeu_cau_dat_phong",
+      "yeu_cau_dat_phong_dichvu",
+      "yeu_cau_hop_tac",
+      "yeuthich_khachsan"
+    ],
+    "audit_history_security_ops_tables_count": 21,
+    "audit_history_security_ops_tables": [
+      "email_log",
+      "khachsan_da_xem",
+      "lich_su_chay_tac_vu_giu_phong",
+      "lich_su_chinh_sach_thanh_toan",
+      "lich_su_gia_phong",
+      "lich_su_giu_phong",
+      "lich_su_ho_tro_don",
+      "lich_su_hoa_hong",
+      "lich_su_kiem_duyet_khachsan",
+      "lich_su_kiem_duyet_loai_phong",
+      "lich_su_phan_loai_du_lieu",
+      "lich_su_quan_tri_tai_khoan",
+      "lich_su_quyet_toan_hoa_hong",
+      "lich_su_ton_phong",
+      "lich_su_xac_minh_doitac",
+      "lich_su_yeu_cau_dat_phong",
+      "lich_su_yeu_cau_hop_tac",
+      "password_reset_rate_limit",
+      "password_reset_tokens",
+      "phancong_admin_khachsan",
+      "ung_vien_khach_san"
+    ],
+    "views_count": 3,
+    "views": [
+      "view_datphong_gan_day",
+      "view_doanh_thu_ngay",
+      "view_khachsan_gia_thap_nhat"
+    ]
+  },
+  "post_bc167_financial_and_audit_proof": {
+    "operational_summary": {
+      "bookings": 14,
+      "valid_bookings": 5,
+      "cancelled_count": 9,
+      "valid_gmv_vnd": 15740000,
+      "net_collected_vnd": 5378000,
+      "pending_receivable_vnd": 10362000,
+      "active_receivable_vnd": 3388000,
+      "overdue_receivable_vnd": 6974000,
+      "commercial_verified_vnd": 0
+    },
+    "all_scope_summary": {
+      "bookings": 130,
+      "valid_bookings": 102,
+      "cancelled_count": 28,
+      "valid_gmv_vnd": 575224000,
+      "net_collected_vnd": 323578000,
+      "pending_receivable_vnd": 251646000
+    },
+    "pol02_10pct_simulation_ex_vat_post_oa03": {
+      "live_configured_rate_rows": 0,
+      "commissionable_gross_vnd": 14600000,
+      "expected_commission_vnd": 1460000,
+      "expected_vs_gmv_tax_diff_vnd": 114000,
+      "commissionable_net_paid_ex_vat_vnd": 5180000,
+      "cash_basis_recognized_vnd": 518000,
+      "cash_basis_vs_net_paid_tax_diff_vnd": 19800,
+      "post_checkout_recognized_vnd": 0
+    },
+    "alerts_delta": {
+      "super_admin": "15 -> 13",
+      "operator": "9 -> 7",
+      "hotel_admin": "7 -> 6"
+    },
+    "agent04_invariants": "32/32 PASS, 6/6 scopes, 18/18 exports",
+    "agent05_06_regression": "177/177 PASS, pytest 47/47, zero_db_mutation=True",
+    "agent08_independent_audit": {
+      "verdict": "AUDIT_APPROVED",
+      "criteria_total": 20,
+      "status_counts": {
+        "PASS_DEPLOYED_DATA": 7,
+        "LIVE_APPLY_NOOP": 2,
+        "PASS_FUNCTIONAL": 7,
+        "PASS_ROLLBACK_TEST": 1,
+        "NEED_OWNER_CONFIRMATION": 1,
+        "APPROVED_NOT_EXECUTED": 2
+      },
+      "fail_count": 0,
+      "not_verified_count": 0,
+      "auditor_zero_db_mutation": true,
+      "before_60_tables_sha256": "88f9e14dcd5a01dc16e830a085fdec86d39720171fd79e1d71ff0fdecae3335f",
+      "after_60_tables_sha256": "88f9e14dcd5a01dc16e830a085fdec86d39720171fd79e1d71ff0fdecae3335f",
+      "fresh_pii_masked_screenshots": 10
+    }
+  },
+  "security_and_pii_guarantees": {
+    "contains_secrets": false,
+    "contains_raw_passwords": false,
+    "contains_raw_sql_dumps": false,
+    "contains_raw_customer_pii": false,
+    "vnpay_allow_production": 0
+  },
+  "key_scripts": [
+    {
+      "path": "start_bookingone.ps1",
+      "size_bytes": 26785,
+      "sha256": "b9ef83737b8f9296fd3e202e9d28b9041994267c58beba09307e541922dc54e3"
+    },
+    {
+      "path": "booking_khach_san/config/database.php",
+      "size_bytes": 4421,
+      "sha256": "e6b900371948163a8ba834bfb723f9fb64bd6262f0a6228c85d810e2a14bf88d"
+    },
+    {
+      "path": "booking_khach_san/includes/auth.php",
+      "size_bytes": 19656,
+      "sha256": "9b9bf538564226548eaee945435d62eab8198be2fda06d5067df91c774b08c55"
+    },
+    {
+      "path": "booking_khach_san/includes/commission-functions.php",
+      "size_bytes": 83064,
+      "sha256": "2fbcc1a815cdabd83aedd6d5e8abfc1b4ac31e7cd7b57e666b0e9224b02a1722"
+    },
+    {
+      "path": "booking_khach_san/includes/booking-hold-functions.php",
+      "size_bytes": 95343,
+      "sha256": "126461a6d68a9f9434f69fe196dfd95174120d08190da8034c4a4622e01db084"
+    },
+    {
+      "path": "booking_khach_san/includes/vnpay-functions.php",
+      "size_bytes": 76453,
+      "sha256": "76dcf4e39a22b4e0e28d5851894ce3171a87a6c026ffe10246d4846915aa1e51"
+    },
+    {
+      "path": "booking_khach_san/ho-so.php",
+      "size_bytes": 9481,
+      "sha256": "cba1fbc5cac4c5550701aa6e1f53e13fc859722774c57d0d997a6b25925616b0"
+    },
+    {
+      "path": "booking_khach_san/cron_extend_rolling_calendar.php",
+      "size_bytes": 30215,
+      "sha256": "30f4ced26be8186db1712f4ab1af74baa4903ba8e5a059214d25c2fbd94a6717"
+    },
+    {
+      "path": "database/install_rolling_calendar_task.ps1",
+      "size_bytes": 15762,
+      "sha256": "130b7934dd3ba5f47eeebe56316e500774c8fdef0614e64424b6f2633566af12"
+    },
+    {
+      "path": "database/run_extend_rolling_calendar.bat",
+      "size_bytes": 5973,
+      "sha256": "85b1774d5f8da80e14425ca979bef5a530d6c0f2b1b789e057baf9e4d941e81b"
+    },
+    {
+      "path": "database/cron_release_expired_holds.php",
+      "size_bytes": 13388,
+      "sha256": "9dbf84b589cf2b0b169e29c16c30abd0171c93725daa954aa043d56476733810"
+    },
+    {
+      "path": "database/run_release_expired_holds.bat",
+      "size_bytes": 2627,
+      "sha256": "41d249882758b730e46a61acb707e1877f9987a3e9b5f16b08c1cdb78214cc6c"
+    },
+    {
+      "path": "database/migrations_bc166/README_BC166_MIGRATIONS.md",
+      "size_bytes": 3338,
+      "sha256": "f698ce471344a3ace7ba638c64a33a98023368f643c1af23d74bfb0642e024d3"
+    },
+    {
+      "path": "BookingOne_AI/src/api_goi_y.py",
+      "size_bytes": 54064,
+      "sha256": "a6f573a26afa3c8657c25a633dd5eb4a9e3021b9087ce6e8154f8022a37ff75a"
+    },
+    {
+      "path": "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+      "size_bytes": 87020,
+      "sha256": "f3d1397524917c848d0051add8eb3d1c04de157a6fb8837f4b5d37816e514b19"
+    },
+    {
+      "path": "BookingOne_AI/src/goi_y_dich_vu.py",
+      "size_bytes": 53470,
+      "sha256": "9ea8ee7fbf4ca193b6d35bd7bd0a0b61c0689ddc2eaf912c922caa4454366eb9"
+    }
+  ],
+  "migrations_catalog_bc161_to_bc166": {
+    "count_sql_files": 29,
+    "bc166_readme": "database/migrations_bc166/README_BC166_MIGRATIONS.md",
+    "files": [
+      {
+        "path": "database/migrations_bc161/mig_01_bl05_view_main.sql",
+        "size_bytes": 3942,
+        "sha256": "0ef8592901b1d5ffb5409904e82807a2bb66c7268eb2e3055aef5c7b614aa4dd"
+      },
+      {
+        "path": "database/migrations_bc161/mig_02_utf8_and_orphans_main.sql",
+        "size_bytes": 4663,
+        "sha256": "a1fbde4dd1af91fc74cd6ab362059b1627f9b204a218ae7c9e656b267753eb0b"
+      },
+      {
+        "path": "database/migrations_bc161/mig_02b_archival_recovery_and_hold_orphans.sql",
+        "size_bytes": 2810,
+        "sha256": "986d6804d5a68e5da1c50c3c3eedbde2f178d0feb1afdded8f7e004eac9b4e42"
+      },
+      {
+        "path": "database/migrations_bc161/mig_03_main_90day_pricing.sql",
+        "size_bytes": 8631,
+        "sha256": "ce61e9db3b502c366953a436f052b3eed032b6cb11e5980371f0f6aa9a8e03df"
+      },
+      {
+        "path": "database/migrations_bc161/mig_04_hotel_coords_and_media_main.sql",
+        "size_bytes": 12539,
+        "sha256": "6548b1e3ae9fcf4f473e1348ac8a6db182b378d08b8229acfa0235d4cc084cf0"
+      },
+      {
+        "path": "database/migrations_bc161/ref_bc159_data_approval_preview.sql",
+        "size_bytes": 4612,
+        "sha256": "15254ce7b553ed52ea3eb2cae929d7fcce40e54d3fc0381ae0278497ef04b688"
+      },
+      {
+        "path": "database/migrations_bc161/ref_bl05_view_khachsan_gia_thap_nhat.sql",
+        "size_bytes": 3389,
+        "sha256": "c088ca05a220ed83903f8da6a325bd6235059401a3a20b37b7a6f1ae62751394"
+      },
+      {
+        "path": "database/migrations_bc161/ref_readonly_audit_queries_bc160.sql",
+        "size_bytes": 14013,
+        "sha256": "9e528187b4b8b793265345c0290b8fdac07372ca72fd55f9d19ebb5cdedf80ea"
+      },
+      {
+        "path": "database/migrations_bc161/rollback_01_bl05_view_main.sql",
+        "size_bytes": 1536,
+        "sha256": "769bf7e83ff0e1042cc322b291473d2bca207c37bfbb471b38ef2c5b6c69ca72"
+      },
+      {
+        "path": "database/migrations_bc161/rollback_02_utf8_and_orphans_main.sql",
+        "size_bytes": 1918,
+        "sha256": "e9c08b3789587d1678306abc9ee0031506407b84da2918e396b7a3873d814c9d"
+      },
+      {
+        "path": "database/migrations_bc161/rollback_02b_archival_recovery_and_hold_orphans.sql",
+        "size_bytes": 3297,
+        "sha256": "9b37de9410f9ab1e234f750be57f00db81c149b46d969f9bfbf9de21ab80ffa4"
+      },
+      {
+        "path": "database/migrations_bc161/rollback_03_main_90day_pricing.sql",
+        "size_bytes": 2484,
+        "sha256": "6e2586c1272cd676ec6ed73a0cd5f62e690aa816d38052fed82c5c24a9e6a195"
+      },
+      {
+        "path": "database/migrations_bc161/rollback_04_hotel_coords_and_media_main.sql",
+        "size_bytes": 2959,
+        "sha256": "32775e061a33d6f438674a1850cf60f890265fdd4444551ffc2560eee5f2782b"
+      },
+      {
+        "path": "database/migrations_bc162/mig_bc162_02_rolling_365d_pricing_and_stock.sql",
+        "size_bytes": 13285,
+        "sha256": "1d7059eeb755d9c21bf504493cd0bc688cae2afb7f0b1565adbc009d032411c0"
+      },
+      {
+        "path": "database/migrations_bc162/mig_bc162_03_services_and_ratings_main.sql",
+        "size_bytes": 18648,
+        "sha256": "37322d1e8f20e6ad9f88139d9a0ec7a669a1871195fc8ff7895716eafaa40464"
+      },
+      {
+        "path": "database/migrations_bc162/rollback_bc162_02_rolling_365d_pricing_and_stock.sql",
+        "size_bytes": 4224,
+        "sha256": "13cc28b4b27e257ecff5e26f6b0e7bbcd09819ec60ba6873ab66ba1a0e7dccb0"
+      },
+      {
+        "path": "database/migrations_bc162/rollback_bc162_03_services_and_ratings_main.sql",
+        "size_bytes": 2666,
+        "sha256": "cbebf3f6845e84170c0326e37bdd6da80882a30ee81a5d4e6d588030d791ed9f"
+      },
+      {
+        "path": "database/migrations_bc163/mig_bc163_01_data_classification_and_safe_cleanup.sql",
+        "size_bytes": 8655,
+        "sha256": "4392d24aafa76d5c5b5c25f3e725a0c5db986c5551970e4b5ab35732dc7d17c4"
+      },
+      {
+        "path": "database/migrations_bc163/mig_bc163_02_catalog_coupons_utf8_cleanup.sql",
+        "size_bytes": 3198,
+        "sha256": "57c57d1602d6662b16cac6a3e7f4b333fa950e11bd6901074eb9d0f36df962a6"
+      },
+      {
+        "path": "database/migrations_bc163/mig_bc163_03_cancelled_order_pending_tx_cleanup.sql",
+        "size_bytes": 1987,
+        "sha256": "af5a3265cd15a1f7f803fe82cf8a5086dca4fcd4999b1642c5b250e328aed575"
+      },
+      {
+        "path": "database/migrations_bc163/rollback_bc163_01_data_classification_and_safe_cleanup.sql",
+        "size_bytes": 5589,
+        "sha256": "d7b6cd1cca64c98ac6bc03622d57a4ad5e4fa77986cb3c604eaaa9f5c4f812ff"
+      },
+      {
+        "path": "database/migrations_bc163/rollback_bc163_02_catalog_coupons_utf8_cleanup.sql",
+        "size_bytes": 2220,
+        "sha256": "66a291e0c79788ca52b6d37ce8d19ac94164a6b78279c20c39ae02aa3d8bf142"
+      },
+      {
+        "path": "database/migrations_bc163/rollback_bc163_03_cancelled_order_pending_tx_cleanup.sql",
+        "size_bytes": 1016,
+        "sha256": "bd7a219c1e2f8ac388ba84e1fc54ac685ccd87214ffd4ff7ec9bad11fd83ab57"
+      },
+      {
+        "path": "database/migrations_bc164/mig_bc164_01_archive_12_unused_demo_services.sql",
+        "size_bytes": 2258,
+        "sha256": "4d91b4c30dc46c233aa6728a3ab0f42f325d1a28af195445fb690b68bc32f9e5"
+      },
+      {
+        "path": "database/migrations_bc164/mig_bc164_02_quarantine_invalid_reviews_and_sync_ratings.sql",
+        "size_bytes": 6784,
+        "sha256": "4cd446c5666bdbff7de93b24031dd7a3c7218058f6a68e4ed96e83c457d7d37f"
+      },
+      {
+        "path": "database/migrations_bc164/rollback_bc164_01_archive_12_unused_demo_services.sql",
+        "size_bytes": 4276,
+        "sha256": "60a25758312750184cf80535bd4ca2287016ff96aca6a24b6830d0d3be1f43dc"
+      },
+      {
+        "path": "database/migrations_bc164/rollback_bc164_02_quarantine_invalid_reviews_and_sync_ratings.sql",
+        "size_bytes": 2897,
+        "sha256": "09456648d7eaec6b6b4e7b8dbf368af0f4998fd66d87100bddb5dc6935ca4bf3"
+      },
+      {
+        "path": "database/migrations_bc165/mig_bc165_01_normalize_operational_provenance.sql",
+        "size_bytes": 7303,
+        "sha256": "51782d7c90f35414b37b5075b3deeb0580489247b067a37cbc39e9c0ada98b9b"
+      },
+      {
+        "path": "database/migrations_bc165/rollback_bc165_01_normalize_operational_provenance.sql",
+        "size_bytes": 2558,
+        "sha256": "497caa3bee1ea32244f7f78f0777c8accdad91c854807e816df87339f0f44de3"
+      }
+    ]
+  },
+  "ai_models_catalog": {
+    "gitignored": true,
+    "count": 7,
+    "files": [
+      {
+        "path": "BookingOne_AI/models/baseline_model.joblib",
+        "size_bytes": 5514,
+        "sha256": "ad1fc4fd594ba811ccdb5492c7e80ebc4004e7536c4c2b096f8398838a8ea3b5"
+      },
+      {
+        "path": "BookingOne_AI/models/bookingone_price_metrics.json",
+        "size_bytes": 1259,
+        "sha256": "c8598686fb788a3be2ba5994da731fda530963426b97c030084f33d3f96d50aa"
+      },
+      {
+        "path": "BookingOne_AI/models/bookingone_price_model.joblib",
+        "size_bytes": 115131651,
+        "sha256": "c62bd701046a7bb4f07c0d1b04f0410944a4cf2ba0a3ab7fa1e0c7967118f7de"
+      },
+      {
+        "path": "BookingOne_AI/models/v162/adr_xgboost_bc162.joblib",
+        "size_bytes": 794016,
+        "sha256": "a44ab1ff3daf2e996450e35086c56b610bbfd48455506fb3d8eddffff836f1d6"
+      },
+      {
+        "path": "BookingOne_AI/models/v82_7/adr_baseline_mean_v82_7.joblib",
+        "size_bytes": 5514,
+        "sha256": "f4fece75361eecb0af42099d06f30d18ddad5f44f84cb918908c195afd1b4479"
+      },
+      {
+        "path": "BookingOne_AI/models/v82_7/adr_hist_gradient_boosting_v82_7.joblib",
+        "size_bytes": 667738,
+        "sha256": "23919c303432e43a217466c0c82c324696750c3cefb4efdc9bd4ebeb0b25b231"
+      },
+      {
+        "path": "BookingOne_AI/models/v82_7/adr_random_forest_v82_7.joblib",
+        "size_bytes": 89171795,
+        "sha256": "d3c0652fc8970245c3f8c0f2898438b6cf3abfd405aad5c68f757ace58dc5527"
+      }
+    ]
+  },
+  "ai_datasets_catalog": {
+    "gitignored_csv": true,
+    "count": 3,
+    "files": [
+      {
+        "path": "BookingOne_AI/data/bookingone_vnd_price_dataset.csv",
+        "size_bytes": 518117,
+        "sha256": "256d8dcd3ef7ec4d2c4b73fabb15ff343ea51a161e4c48a3d08ac411a43dada8"
+      },
+      {
+        "path": "BookingOne_AI/data/bookingone_vnd_price_quality_report.json",
+        "size_bytes": 9833,
+        "sha256": "c85b7fa68f445b56ebe9ff931b46c10eb4b2b4bda29c6b0b4c3f044638f29446"
+      },
+      {
+        "path": "BookingOne_AI/data/hotel_bookings.csv",
+        "size_bytes": 16855599,
+        "sha256": "7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06"
+      }
+    ]
+  },
+  "verification_artifacts": {
+    "reconciler_script": "scratch/bc167/agent07/reconcile_bc167_metrics.py",
+    "reconciler_output": "scratch/bc167/agent07/reconcile_bc167_output.json",
+    "pii_guard_v2_script": "scratch/bc166/agent07/pii_and_report_guard_bc166.py",
+    "release_guide": "docs/RELEASE_GUIDE_BOOKINGONE_BC167.md",
+    "ai_thesis_alignment_untouched": "docs/AI_THESIS_ALIGNMENT_BC166.md",
+    "handoff_doc": "HANDOFF.md",
+    "sole_bc167_pdf_report": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo\\167_Swarm_Kich_Hoat_Van_Hanh_Theo_Phe_Duyet_Va_Chot_Phien_Ban_Bao_Ve_BookingOne.pdf"
+  }
+}
