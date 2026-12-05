@@ -50,6 +50,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'confi
         $linkPassword = (string)($_POST['link_password'] ?? '');
         if ($linkPassword === '') {
             $error = 'Vui lòng nhập mật khẩu tài khoản hiện tại để xác nhận liên kết.';
+        } elseif (isTestLocalLoginBlocked((string)($pendingGoogleLink['email'] ?? ''))) {
+            unset($_SESSION['pending_google_link']);
+            $pendingGoogleLink = null;
+            http_response_code(403);
+            $error = 'Tài khoản thử nghiệm (@test.local) bị chặn trong chế độ Production.';
         } else {
             $db = (new Database())->getConnection();
             $linkRes = confirmGoogleAccountLinkWithPassword($db, $linkPassword);
@@ -89,19 +94,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'confi
             $error = 'Email hoặc mật khẩu không đúng.';
         } elseif ($user['Trang_Thai'] !== 'active') {
             $error = 'Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ.';
+        } elseif (isTestLocalLoginBlocked((string)$user['Email'])) {
+            http_response_code(403);
+            $error = 'Tài khoản thử nghiệm (@test.local) bị chặn trong chế độ Production.';
         } elseif (!verifyPassword($password, $user['Mat_Khau_Hash'])) {
             $error = 'Email hoặc mật khẩu không đúng.';
         } else {
             loginUser($user);
-            if (isAdmin() || isOperator() || isHotelAdmin()) {
+            if (!isLoggedIn()) {
+                http_response_code(403);
+                $error = 'Không thể khởi tạo phiên đăng nhập theo chính sách bảo mật hiện hành.';
+            } elseif (isAdmin() || isOperator() || isHotelAdmin()) {
                 $dest = (!empty($redirect) && strpos($redirect, BASE_URL . 'admin/') === 0) ? $redirect : (BASE_URL . 'admin/index.php');
                 header('Location: ' . $dest);
+                exit;
             } elseif (!empty($redirect) && strpos($redirect, BASE_URL) === 0 && strpos($redirect, BASE_URL . 'admin/') !== 0) {
                 header('Location: ' . $redirect);
+                exit;
             } else {
                 header('Location: ' . BASE_URL . 'index.php');
+                exit;
             }
-            exit;
         }
     }
 }

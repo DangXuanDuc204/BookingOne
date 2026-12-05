@@ -5,29 +5,199 @@
  */
 if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
-function syncCurrentSessionWithDatabase(): void {
+function computeAuthPasswordFingerprint(string $passwordHash): string {
+    if ($passwordHash === '') {
+        return '';
+    }
+    return hash('sha256', 'bo_auth_pwd_v1|' . $passwordHash);
+}
+
+function isTestLocalEmail(string $email): bool {
+    $normalized = strtolower(trim($email));
+    return $normalized !== '' && str_ends_with($normalized, '@test.local');
+}
+
+/**
+ * [BC166 SEC-02] Reads non-secret runtime environment flags (APP_ENV, VNPAY_ALLOW_PRODUCTION)
+ * from outside-webroot storage_secure_config/vnpay_merchant.local.env and process env.
+ * Fail-closed: missing or unrecognized APP_ENV defaults to 'production'.
+ *
+ * @param array<string, mixed>|null $override Optional override for deterministic testing.
+ * @return array{app_env: string, vnpay_allow_production: bool}
+ */
+function getAuthSecurityRuntimeFlags(?array $override = null): array {
+    $fileAppEnv = '';
+    $fileAllowProd = false;
+
+    $secPath = dirname(__DIR__, 2) . '/storage_secure_config/vnpay_merchant.local.env';
+    if (is_file($secPath) && is_readable($secPath)) {
+        $lines = @file($secPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (is_array($lines)) {
+            foreach ($lines as $line) {
+                $line = trim($line);
+                if ($line === '' || str_starts_with($line, '#') || strpos($line, '=') === false) {
+                    continue;
+                }
+                [$k, $v] = explode('=', $line, 2);
+                $k = trim($k);
+                $v = trim($v, " \t\n\r\0\x0B\"'");
+                if ($k === 'APP_ENV' && $v !== '') {
+                    $fileAppEnv = strtolower($v);
+                } elseif ($k === 'VNPAY_ALLOW_PRODUCTION') {
+                    $fileAllowProd = ($v === '1' || strtolower($v) === 'true');
+                }
+            }
+        }
+    }
+
+    $envAppEnvRaw = getenv('APP_ENV');
+    $envAppEnv = ($envAppEnvRaw !== false && trim((string)$envAppEnvRaw) !== '')
+        ? strtolower(trim((string)$envAppEnvRaw))
+        : (isset($_ENV['APP_ENV']) && trim((string)$_ENV['APP_ENV']) !== '' ? strtolower(trim((string)$_ENV['APP_ENV'])) : '');
+
+    $envAllowProdRaw = getenv('VNPAY_ALLOW_PRODUCTION');
+    if ($envAllowProdRaw === false && isset($_ENV['VNPAY_ALLOW_PRODUCTION'])) {
+        $envAllowProdRaw = (string)$_ENV['VNPAY_ALLOW_PRODUCTION'];
+    }
+    $envAllowProd = ($envAllowProdRaw !== false && (trim((string)$envAllowProdRaw) === '1' || strtolower(trim((string)$envAllowProdRaw)) === 'true'));
+
+    if ($override !== null) {
+        if (array_key_exists('APP_ENV', $override)) {
+            $appEnv = strtolower(trim((string)$override['APP_ENV']));
+        } elseif (array_key_exists('app_env', $override)) {
+            $appEnv = strtolower(trim((string)$override['app_env']));
+        } else {
+            $appEnv = $envAppEnv !== '' ? $envAppEnv : ($fileAppEnv !== '' ? $fileAppEnv : 'production');
+        }
+
+        if (array_key_exists('VNPAY_ALLOW_PRODUCTION', $override)) {
+            $raw = $override['VNPAY_ALLOW_PRODUCTION'];
+            $allowProd = ($raw === true || $raw === 1 || $raw === '1' || strtolower(trim((string)$raw)) === 'true');
+        } elseif (array_key_exists('vnpay_allow_production', $override)) {
+            $raw = $override['vnpay_allow_production'];
+            $allowProd = ($raw === true || $raw === 1 || $raw === '1' || strtolower(trim((string)$raw)) === 'true');
+        } else {
+            $allowProd = ($fileAllowProd || $envAllowProd);
+        }
+    } else {
+        // Fail-closed precedence: if either source explicitly sets production or VNPAY_ALLOW_PRODUCTION=1, enforce production guard
+        if ($envAppEnv === 'production' || $envAppEnv === 'prod' || $fileAppEnv === 'production' || $fileAppEnv === 'prod') {
+            $appEnv = 'production';
+        } elseif ($envAppEnv !== '') {
+            $appEnv = $envAppEnv;
+        } elseif ($fileAppEnv !== '') {
+            $appEnv = $fileAppEnv;
+        } else {
+            $appEnv = 'production';
+        }
+        $allowProd = ($fileAllowProd || $envAllowProd);
+    }
+
+    if ($appEnv === '') {
+        $appEnv = 'production';
+    }
+
+    return [
+        'app_env'                => $appEnv,
+        'vnpay_allow_production' => $allowProd,
+    ];
+}
+
+/**
+ * [BC166 SEC-02] Fail-closed guard: @test.local accounts are strictly allowed ONLY in explicit
+ * local/dev mode (APP_ENV in {local, development, dev}) AND VNPAY_ALLOW_PRODUCTION == 0.
+ * Whenever VNPAY_ALLOW_PRODUCTION == 1 or APP_ENV == 'production' (or unknown/unset), returns true (BLOCKED).
+ */
+function shouldBlockTestLocalAccounts(?array $override = null): bool {
+    $flags = getAuthSecurityRuntimeFlags($override);
+    if (!empty($flags['vnpay_allow_production'])) {
+        return true;
+    }
+    return !in_array($flags['app_env'], ['local', 'development', 'dev'], true);
+}
+
+function isTestLocalLoginBlocked(string $email, ?array $override = null): bool {
+    if (!isTestLocalEmail($email)) {
+        return false;
+    }
+    return shouldBlockTestLocalAccounts($override);
+}
+
+function invalidateCurrentSession(): void {
+    $_SESSION = [];
+    if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
+        session_regenerate_id(true);
+    }
+}
+
+function resolveUserPasswordFingerprint(int $uid, ?string $knownHash = null): string {
+    if ($knownHash !== null && $knownHash !== '') {
+        return computeAuthPasswordFingerprint($knownHash);
+    }
+    if ($uid > 0 && class_exists('Database')) {
+        try {
+            $db = (new Database())->getConnection();
+            $st = $db->prepare('SELECT Mat_Khau_Hash FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :id LIMIT 1');
+            $st->execute([':id' => $uid]);
+            $hashVal = (string)($st->fetchColumn() ?: '');
+            if ($hashVal !== '') {
+                return computeAuthPasswordFingerprint($hashVal);
+            }
+        } catch (Throwable $e) {
+            // Không làm gián đoạn nếu DB tạm thời chưa sẵn sàng
+        }
+    }
+    return '';
+}
+
+function syncCurrentSessionWithDatabase(bool $force = false): void {
     static $syncedForUid = null;
     $uid = (int)($_SESSION['UserId'] ?? 0);
-    if ($uid <= 0 || $syncedForUid === $uid || !class_exists('Database')) {
+    if ($uid <= 0 || (!$force && $syncedForUid === $uid) || !class_exists('Database')) {
         return;
     }
     $syncedForUid = $uid;
     try {
         $db = (new Database())->getConnection();
-        $st = $db->prepare('SELECT Ho_Ten, Vai_Tro, Trang_Thai FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :id LIMIT 1');
+        $st = $db->prepare('SELECT Ho_Ten, Email, Vai_Tro, Trang_Thai, Mat_Khau_Hash FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :id LIMIT 1');
         $st->execute([':id' => $uid]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
         if (!$row) {
+            $syncedForUid = null;
+            invalidateCurrentSession();
             return;
         }
         if (($row['Trang_Thai'] ?? '') !== 'active') {
-            $_SESSION = [];
+            $syncedForUid = null;
+            invalidateCurrentSession();
             return;
         }
-        $_SESSION['UserRole'] = $row['Vai_Tro'];
-        $_SESSION['vai_tro']  = $row['Vai_Tro'];
-        $_SESSION['UserName'] = $row['Ho_Ten'];
-        $_SESSION['ho_ten']   = $row['Ho_Ten'];
+        $dbEmail = (string)($row['Email'] ?? ($_SESSION['UserEmail'] ?? ''));
+        if (isTestLocalLoginBlocked($dbEmail)) {
+            $syncedForUid = null;
+            invalidateCurrentSession();
+            return;
+        }
+        $dbPwdFp = computeAuthPasswordFingerprint((string)($row['Mat_Khau_Hash'] ?? ''));
+        $sessPwdFp = $_SESSION['AuthPwdFp'] ?? null;
+        if (is_string($sessPwdFp) && $sessPwdFp !== '') {
+            if ($dbPwdFp === '' || !hash_equals($sessPwdFp, $dbPwdFp)) {
+                // [BC166 SEC-01] Password changed since session issuance -> invalidate prior session immediately
+                $syncedForUid = null;
+                invalidateCurrentSession();
+                return;
+            }
+        } elseif (PHP_SAPI !== 'cli') {
+            // Fail-closed in web runtime: sessions without valid AuthPwdFp must re-authenticate
+            $syncedForUid = null;
+            invalidateCurrentSession();
+            return;
+        }
+        $_SESSION['UserRole']  = $row['Vai_Tro'];
+        $_SESSION['vai_tro']   = $row['Vai_Tro'];
+        $_SESSION['UserName']  = $row['Ho_Ten'];
+        $_SESSION['ho_ten']    = $row['Ho_Ten'];
+        $_SESSION['UserEmail'] = $dbEmail;
     } catch (Throwable $e) {
         // Không làm gián đoạn nếu DB tạm thời chưa sẵn sàng
     }
@@ -248,15 +418,51 @@ function requireAdminStrict(): void {
 }
 
 function loginUser(array $user): void {
-    session_regenerate_id(true);
-    $_SESSION['UserId']    = $user['Ma_Nguoi_Dung'];
-    $_SESSION['UserName']  = $user['Ho_Ten'];
-    $_SESSION['UserEmail'] = $user['Email'];
-    $_SESSION['UserRole']  = $user['Vai_Tro'];
+    $email = (string)($user['Email'] ?? '');
+    if (isTestLocalLoginBlocked($email)) {
+        invalidateCurrentSession();
+        return;
+    }
+    if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
+        session_regenerate_id(true);
+    }
+    $uid = (int)($user['Ma_Nguoi_Dung'] ?? 0);
+    $knownHash = (isset($user['Mat_Khau_Hash']) && is_string($user['Mat_Khau_Hash'])) ? $user['Mat_Khau_Hash'] : null;
+    $pwdFp = resolveUserPasswordFingerprint($uid, $knownHash);
+
+    $_SESSION['UserId']              = $user['Ma_Nguoi_Dung'];
+    $_SESSION['UserName']            = $user['Ho_Ten'];
+    $_SESSION['UserEmail']           = $email;
+    $_SESSION['UserRole']            = $user['Vai_Tro'];
     // Alias cho navbar cũ
-    $_SESSION['user_id']   = $user['Ma_Nguoi_Dung'];
-    $_SESSION['ho_ten']    = $user['Ho_Ten'];
-    $_SESSION['vai_tro']   = $user['Vai_Tro'];
+    $_SESSION['user_id']             = $user['Ma_Nguoi_Dung'];
+    $_SESSION['ho_ten']              = $user['Ho_Ten'];
+    $_SESSION['vai_tro']             = $user['Vai_Tro'];
+    // [BC166 SEC-01] Non-secret password hash fingerprint to invalidate prior sessions on password change
+    $_SESSION['AuthPwdFp']           = $pwdFp;
+    $_SESSION['AuthSessionIssuedAt'] = time();
+    // Rotate CSRF token on authentication boundary
+    $_SESSION['csrf_token']          = bin2hex(random_bytes(32));
+}
+
+/**
+ * [BC166 SEC-01] Refreshes the active session immediately after the logged-in user changes their password:
+ * - Rotates session ID via session_regenerate_id(true)
+ * - Updates AuthPwdFp to the new password hash fingerprint (all prior/other sessions holding old AuthPwdFp become invalid)
+ * - Rotates CSRF token while preserving authenticated user identity & RBAC role.
+ */
+function refreshSessionAfterPasswordChange(string $newPasswordHash, bool $rotateCsrf = true): void {
+    if (empty($_SESSION['UserId'])) {
+        return;
+    }
+    if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
+        session_regenerate_id(true);
+    }
+    $_SESSION['AuthPwdFp']           = computeAuthPasswordFingerprint($newPasswordHash);
+    $_SESSION['AuthSessionIssuedAt'] = time();
+    if ($rotateCsrf) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
 }
 
 function logoutUser(): void {
@@ -265,10 +471,14 @@ function logoutUser(): void {
         $p = session_get_cookie_params();
         setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
     }
-    session_destroy();
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_destroy();
+    }
 }
 
 function verifyPassword(string $input, string $stored): bool {
-    if (password_verify($input, $stored)) return true;
-    return $input === $stored; // fallback plain text demo
+    if ($input === '' || $stored === '') {
+        return false;
+    }
+    return password_verify($input, $stored);
 }

@@ -330,7 +330,7 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
         'category'       => 'commission',
         'category_label' => 'Loại trừ đơn hủy',
         'title'          => 'Đã loại trừ ' . (int)$sum['cancelled_count'] . ' đơn đã hủy (' . formatPrice($scopeCancelBase) . ') khỏi cơ sở tính hoa hồng hợp lệ',
-        'cause'          => 'Cơ sở tính hoa hồng hợp lệ là ' . formatPrice($scopeValidBase) . ' trên ' . (int)$sum['valid_count'] . ' đơn hợp lệ (Tiền phòng trước thuế + Dịch vụ − Giảm giá, không cộng thêm vào giá khách trả). Nguyên tắc ghi nhận hiện hành tuân thủ cơ sở thực thu ròng (chờ phê duyệt chính sách nếu chuyển sang mốc hoàn tất lưu trú).',
+        'cause'          => 'Cơ sở tính hoa hồng hợp lệ là ' . formatPrice($scopeValidBase) . ' trên ' . (int)$sum['valid_count'] . ' đơn hợp lệ (Tiền phòng trước thuế + Dịch vụ − Giảm giá, loại trừ thuế VAT 10% và không cộng thêm vào giá khách trả). Nguyên tắc ghi nhận hiện hành tính theo tỷ lệ thực thu ròng trên cơ sở doanh thu trước thuế VAT (chờ phê duyệt chính sách nếu chuyển sang mốc hoàn tất lưu trú).',
         'count'          => (int)$sum['cancelled_count'],
     ];
 }
@@ -355,7 +355,7 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
             <p>
                 Tài khoản: <strong><?= e(currentUserName()) ?></strong> (<?= e($roleLabelTxt) ?>) ·
                 Phạm vi dữ liệu: <strong><?= e((string)$scopeMeta['label']) ?></strong> ·
-                Cơ sở tính: Tiền phòng trước thuế + Dịch vụ − Giảm giá (không cộng thêm vào giá khách trả).
+                Cơ sở tính: Tiền phòng trước thuế + Dịch vụ − Giảm giá (loại trừ thuế VAT 10%, không cộng thêm vào giá khách trả).
             </p>
         </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -380,7 +380,7 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
     <!-- 5-Metric Commission Financial Strip -->
     <section class="ha-grad-grid-5">
         <div class="ha-grad-kpi ha-grad--blue">
-            <div class="ha-grad-lbl">Cơ sở tính hợp lệ</div>
+            <div class="ha-grad-lbl">Cơ sở tính hợp lệ (trước VAT)</div>
             <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($scopeValidBase) ?></div>
             <div class="ha-grad-sub"><?= (int)$sum['valid_count'] ?> hợp lệ / <?= (int)$sum['count'] ?> đơn (<?= (int)$sum['cancelled_count'] ?> hủy)</div>
         </div>
@@ -579,7 +579,7 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
                     : (BASE_URL . 'admin/ho-tro-don/?q=' . urlencode((string)$row['Ma_Don_Dat_Phong']));
                 $flowDesc = match ($stCode) {
                     'du_dieu_kien'      => 'Đơn đã thanh toán đủ — Nền tảng ghi nhận hoa hồng thực nhận và đối soát chuyển phần còn lại cho khách sạn.',
-                    'du_kien_dat_coc'   => 'Đơn đã đặt cọc / thanh toán một phần — Hoa hồng thực nhận tính theo tỷ lệ tiền đã thực thu ròng.',
+                    'du_kien_dat_coc'   => 'Đơn đã đặt cọc / thanh toán một phần — Hoa hồng thực nhận tính trên doanh thu tính hoa hồng trước thuế VAT theo tỷ lệ thực thu ròng (loại trừ phần thuế VAT trong tiền cọc).',
                     'chua_du_dieu_kien' => 'Đơn chưa phát sinh thanh toán thành công — Chỉ theo dõi hoa hồng dự kiến, chưa đủ điều kiện quyết toán.',
                     'da_huy_hoac_hoan'  => 'Đơn đã hủy hoặc hoàn toàn bộ — Loại trừ khỏi cơ sở tính hoa hồng hợp lệ (0 ₫).',
                     default             => 'Khách sạn chưa có tỷ lệ hoa hồng hiệu lực tại thời điểm đặt — Không tự gán tỷ lệ giả định.',

@@ -1,6 +1,12 @@
 Options -Indexes
 
-<FilesMatch "(^\.env|^\.git|^\.ht|\.(sql|bak|log|ini|zip|tar|gz|sh|bat|ps1)$|^composer\.(json|lock)$)">
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # [BC166 SEC-03/04] Deny direct HTTP access to internal PHP library/config directories
+    RewriteRule ^(includes|classes|config|admin/includes)/ - [F,L,NC]
+</IfModule>
+
+<FilesMatch "(^\.env|^\.git|^\.ht|\.(sql|bak|log|ini|zip|tar|gz|sh|bat|ps1|pem|key)$|^composer\.(json|lock)$)">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

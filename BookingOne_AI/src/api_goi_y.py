@@ -15,10 +15,11 @@ Endpoints:
 
 from __future__ import annotations
 
+import hmac
 import logging
 import os
 import sys
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
@@ -79,9 +80,95 @@ DEFAULT_ALLOWED_ORIGINS: List[str] = [
     "http://127.0.0.1",
 ]
 
+INTERNAL_API_TOKEN_HEADER = "X-BookingOne-Internal-Token"
+INTERNAL_API_TOKEN_ENV_KEY = "BOOKINGONE_INTERNAL_API_TOKEN"
+
 
 class DatabaseConnectionError(RuntimeError):
     """Lỗi kết nối hoặc truy vấn cơ sở dữ liệu MySQL."""
+
+
+def _resolve_internal_api_token(override: Optional[str] = None) -> str:
+    """
+    Nạp mã xác thực nội bộ server-to-server dùng để ủy quyền tham số `exclude_booking_id`.
+    Fail-closed: nếu chưa cấu hình token hợp lệ (rỗng), trả về "" để chặn mọi `exclude_booking_id > 0`.
+    Thứ tự ưu tiên:
+    1. Tham số `internal_api_token` truyền tường minh vào `create_app()` (phục vụ kiểm thử/nhúng).
+    2. Biến môi trường `BOOKINGONE_INTERNAL_API_TOKEN`.
+    3. File ngoài webroot `storage_secure_config/ai_internal_token.local.env`.
+    """
+    if override is not None:
+        return str(override).strip()
+    env_tok = os.getenv(INTERNAL_API_TOKEN_ENV_KEY, "").strip()
+    if env_tok:
+        return env_tok
+    repo_root = os.path.dirname(PROJECT_ROOT)
+    token_file = os.path.join(repo_root, "storage_secure_config", "ai_internal_token.local.env")
+    if os.path.isfile(token_file):
+        try:
+            with open(token_file, "r", encoding="utf-8") as fh:
+                for raw_line in fh:
+                    line = raw_line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    if k.strip() == INTERNAL_API_TOKEN_ENV_KEY:
+                        return v.strip().strip('"').strip("'")
+        except OSError:
+            pass
+    return ""
+
+
+def _parse_and_authorize_exclude_booking_id(
+    payload: Dict[str, Any],
+    endpoint: str,
+    expected_token: str,
+) -> Tuple[int, Optional[Tuple[Any, int]]]:
+    """
+    [BC166 Security Hardening] Kiểm tra và xác thực tham số `exclude_booking_id`.
+    - Bỏ qua hoặc `0`: hợp lệ cho mọi client công khai (`exclude_booking_id = 0`).
+    - Không phải số nguyên hoặc `< 0`: trả HTTP 400 (`invalid_exclude_booking_id`).
+    - `> 0`: CHỈ cho phép khi request nội bộ cung cấp header `X-BookingOne-Internal-Token`
+      khớp constant-time (`hmac.compare_digest`) với token cấu hình phía server.
+      Mọi client công khai / thiếu header / sai token / server chưa cấu hình token
+      đều bị chặn fail-closed với HTTP 403 (`unauthorized_exclude_booking_id`).
+    """
+    raw_excl = payload.get("exclude_booking_id", 0)
+    if raw_excl is None or str(raw_excl).strip() == "":
+        return 0, None
+
+    parsed_excl = _to_int_or_none(raw_excl)
+    if parsed_excl is None or parsed_excl < 0:
+        return 0, (
+            jsonify({
+                "success": False,
+                "error_code": "invalid_exclude_booking_id",
+                "message": "exclude_booking_id phải là số nguyên >= 0.",
+            }),
+            400,
+        )
+
+    if parsed_excl == 0:
+        return 0, None
+
+    provided_token = (request.headers.get(INTERNAL_API_TOKEN_HEADER) or "").strip()
+    if not expected_token or not provided_token or not hmac.compare_digest(provided_token, expected_token):
+        logger.warning(
+            "Blocked unauthorized exclude_booking_id=%d on %s (missing/invalid %s)",
+            parsed_excl,
+            endpoint,
+            INTERNAL_API_TOKEN_HEADER,
+        )
+        return 0, (
+            jsonify({
+                "success": False,
+                "error_code": "unauthorized_exclude_booking_id",
+                "message": "Tham số exclude_booking_id chỉ được phép dùng từ yêu cầu nội bộ đã xác thực quyền sở hữu đơn đặt phòng.",
+            }),
+            403,
+        )
+
+    return parsed_excl, None
 
 
 def _resolve_allowed_origins(override: Optional[List[str]] = None) -> List[str]:
@@ -194,12 +281,14 @@ def create_app(
     allowed_origins: Optional[List[str]] = None,
     service_catalog_loader: Optional[Callable[[], Dict[str, Any]]] = None,
     price_quality_loader: Optional[Callable[[], Dict[str, Any]]] = None,
+    internal_api_token: Optional[str] = None,
 ) -> Flask:
     """
     Factory khởi tạo Flask app cho Hybrid Recommendation API.
     """
     app = Flask(__name__)
     origins = _resolve_allowed_origins(allowed_origins)
+    expected_internal_token = _resolve_internal_api_token(internal_api_token)
 
     # Giới hạn CORS theo origin website BookingOne, không mở '*' tùy tiện
     CORS(
@@ -354,13 +443,11 @@ def create_app(
         if rooms_req is None or rooms_req < 1:
             return jsonify({"success": False, "error_code": "invalid_rooms", "message": "rooms phải là số nguyên >= 1."}), 400
 
-        raw_exclude_bk = payload.get("exclude_booking_id", 0)
-        exclude_booking_id = 0
-        if raw_exclude_bk is not None and str(raw_exclude_bk).strip() != "":
-            parsed_excl = _to_int_or_none(raw_exclude_bk)
-            if parsed_excl is None or parsed_excl < 0:
-                return jsonify({"success": False, "error_code": "invalid_exclude_booking_id", "message": "exclude_booking_id phải là số nguyên >= 0."}), 400
-            exclude_booking_id = parsed_excl
+        exclude_booking_id, excl_err = _parse_and_authorize_exclude_booking_id(
+            payload, "/api/service-recommendations", expected_internal_token
+        )
+        if excl_err is not None:
+            return excl_err
 
         raw_checkout = payload.get("checkout_date")
         if raw_checkout is None:
@@ -497,13 +584,11 @@ def create_app(
         if rooms_req is None or rooms_req < 1:
             return jsonify({"success": False, "error_code": "invalid_rooms", "message": "rooms phải là số nguyên >= 1."}), 400
 
-        raw_excl = payload.get("exclude_booking_id", 0)
-        exclude_booking_id = 0
-        if raw_excl is not None and str(raw_excl).strip() != "":
-            parsed_excl = _to_int_or_none(raw_excl)
-            if parsed_excl is None or parsed_excl < 0:
-                return jsonify({"success": False, "error_code": "invalid_exclude_booking_id", "message": "exclude_booking_id phải là số nguyên >= 0."}), 400
-            exclude_booking_id = parsed_excl
+        exclude_booking_id, excl_err = _parse_and_authorize_exclude_booking_id(
+            payload, "/api/room-availability", expected_internal_token
+        )
+        if excl_err is not None:
+            return excl_err
 
         try:
             catalog = _load_catalog_safe()
@@ -751,17 +836,11 @@ def create_app(
                     "message": f"Tọa độ điểm đến không hợp lệ: {coord_check['thong_bao']}",
                 }), 400
 
-        excl_bk_raw = payload.get("exclude_booking_id", 0)
-        excl_bk_id = 0
-        if excl_bk_raw is not None and str(excl_bk_raw).strip() != "":
-            parsed_excl_bk = _to_int_or_none(excl_bk_raw)
-            if parsed_excl_bk is None or parsed_excl_bk < 0:
-                return jsonify({
-                    "success": False,
-                    "error_code": "invalid_exclude_booking_id",
-                    "message": "Tham số exclude_booking_id phải là số nguyên >= 0.",
-                }), 400
-            excl_bk_id = parsed_excl_bk
+        excl_bk_id, excl_err = _parse_and_authorize_exclude_booking_id(
+            payload, "/api/recommendations", expected_internal_token
+        )
+        if excl_err is not None:
+            return excl_err
 
         # 4. Nạp dữ liệu thực từ MySQL và gọi trực tiếp HybridRoomRecommender
         try:

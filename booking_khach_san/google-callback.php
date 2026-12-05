@@ -42,7 +42,7 @@ if (empty($profileRes['ok'])) {
 $db  = (new Database())->getConnection();
 $res = processGoogleAuthenticatedProfile($db, $profileRes['profile']);
 
-if (($res['status'] ?? '') === 'logged_in') {
+if (($res['status'] ?? '') === 'logged_in' && isLoggedIn()) {
     $redirectAfter = sanitizeGoogleOAuthRedirect((string)($_SESSION['google_oauth_redirect'] ?? ''));
     unset($_SESSION['google_oauth_redirect']);
     if ($redirectAfter === '') {

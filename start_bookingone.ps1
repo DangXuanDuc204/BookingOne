@@ -26,9 +26,138 @@ $httpdExe          = 'C:\xampp\apache\bin\httpd.exe'
 $phpExe            = 'C:\xampp\php\php.exe'
 $aiDir             = Join-Path $root 'BookingOne_AI'
 $apiScript         = Join-Path $aiDir 'src\api_goi_y.py'
+$dbRuntimeEnvFile  = Join-Path $root 'storage_secure_config\db_runtime.local.env'
+$ipnGatewayScript  = Join-Path $root 'tools\vnpay_ipn_gateway.py'
 $stdoutLog         = Join-Path $logDir 'flask.stdout.log'
 $stderrLog         = Join-Path $logDir 'flask.stderr.log'
 $flaskLogFile      = Join-Path $logDir 'flask.log'
+
+function Read-BookingOneEnvFile([string]$Path) {
+    $map = @{}
+    if (-not $Path -or -not (Test-Path -LiteralPath $Path)) {
+        return $map
+    }
+    try {
+        foreach ($rawLine in (Get-Content -LiteralPath $Path -Encoding UTF8 -ErrorAction Stop)) {
+            $line = ($rawLine -replace "^\uFEFF", "").Trim()
+            if (-not $line -or $line.StartsWith('#') -or ($line.IndexOf('=') -lt 1)) {
+                continue
+            }
+            $parts = $line.Split('=', 2)
+            $k = $parts[0].Trim()
+            $v = $parts[1].Trim().Trim('"').Trim("'")
+            if ($k) {
+                $map[$k] = $v
+            }
+        }
+    } catch {
+        return @{}
+    }
+    return $map
+}
+
+function Get-PortBindAddresses([int]$Port) {
+    $conns = Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue
+    if (-not $conns) { return @() }
+    return @($conns | Select-Object -ExpandProperty LocalAddress -Unique | Sort-Object)
+}
+
+function Test-LoopbackOnly([string[]]$Addresses) {
+    if (-not $Addresses -or $Addresses.Count -eq 0) { return $false }
+    foreach ($addr in $Addresses) {
+        if ($addr -ne '127.0.0.1' -and $addr -ne '::1') {
+            return $false
+        }
+    }
+    return $true
+}
+
+function Test-HttpStatusCode([string]$Url, [int]$TimeoutSec = 4) {
+    try {
+        $resp = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec $TimeoutSec -ErrorAction Stop
+        return [int]$resp.StatusCode
+    } catch {
+        if ($_.Exception.Response) {
+            return [int]$_.Exception.Response.StatusCode
+        }
+        return 0
+    }
+}
+
+function Get-RuntimeSecuritySurface([string]$ProjectRoot, [string]$DbEnvPath, [string]$GatewayScript, [string]$MySqlIniPath, [int]$FlaskPort) {
+    $apacheAddrs  = @(Get-PortBindAddresses 80)
+    $mariadbAddrs = @(Get-PortBindAddresses 3306)
+    $flaskAddrs   = @(Get-PortBindAddresses $FlaskPort)
+    $gwAddrs      = @(Get-PortBindAddresses 8090)
+
+    $myIniBind = 'unconfigured_wildcard'
+    if (Test-Path -LiteralPath $MySqlIniPath) {
+        $bindMatch = Select-String -Path $MySqlIniPath -Pattern '^\s*bind-address\s*=\s*(.+)$' -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($bindMatch) {
+            $myIniBind = $bindMatch.Matches[0].Groups[1].Value.Trim().Trim('"').Trim("'")
+        }
+    }
+
+    $gwPresent = Test-Path -LiteralPath $GatewayScript
+    $gwStaticOk = $false
+    $gwListenHost = $null
+    $gwListenPort = $null
+    $gwAllowedPaths = @()
+    if ($gwPresent) {
+        $gwRaw = Get-Content -LiteralPath $GatewayScript -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
+        if ($gwRaw -match 'LISTEN_HOST\s*=\s*"([^"]+)"') { $gwListenHost = $Matches[1] }
+        if ($gwRaw -match 'LISTEN_PORT\s*=\s*(\d+)') { $gwListenPort = [int]$Matches[1] }
+        if ($gwRaw -match 'ALLOWED_PATHS\s*=\s*\{([^}]+)\}') {
+            $gwAllowedPaths = @([regex]::Matches($Matches[1], '"([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+        }
+        $expectedSet = @('/BookingOne/vnpay-ipn.php', '/BookingOne/vnpay-return.php')
+        $hasExactAllowed = ($gwAllowedPaths.Count -eq 2) -and
+            ($gwAllowedPaths -contains $expectedSet[0]) -and
+            ($gwAllowedPaths -contains $expectedSet[1])
+        $hasDeny403 = ($gwRaw -match '_deny\(403\)') -and ($gwRaw -match 'do_POST')
+        $gwStaticOk = ($gwListenHost -eq '127.0.0.1') -and ($gwListenPort -eq 8090) -and $hasExactAllowed -and $hasDeny403
+    }
+
+    $gwLiveProbes = $null
+    if ($gwAddrs.Count -gt 0) {
+        $pAdmin = Test-HttpStatusCode 'http://127.0.0.1:8090/admin/' 3
+        $pPma   = Test-HttpStatusCode 'http://127.0.0.1:8090/phpmyadmin/' 3
+        $pEnv   = Test-HttpStatusCode 'http://127.0.0.1:8090/BookingOne/.env' 3
+        $gwLiveProbes = [PSCustomObject]@{
+            admin_status      = $pAdmin
+            phpmyadmin_status = $pPma
+            dotenv_status     = $pEnv
+            all_blocked_403   = ($pAdmin -eq 403 -and $pPma -eq 403 -and $pEnv -eq 403)
+        }
+    }
+
+    $webDotEnvStatus = if ($apacheAddrs.Count -gt 0) { Test-HttpStatusCode 'http://127.0.0.1/BookingOne/.env' 3 } else { 0 }
+    $webSecureCfgStatus = if ($apacheAddrs.Count -gt 0) { Test-HttpStatusCode 'http://127.0.0.1/storage_secure_config/db_runtime.local.env' 3 } else { 0 }
+
+    return [PSCustomObject]@{
+        db_runtime_env_present     = (Test-Path -LiteralPath $DbEnvPath)
+        db_runtime_env_outside_web = $true
+        bind_interfaces            = [PSCustomObject]@{
+            apache_80    = [PSCustomObject]@{ addresses = $apacheAddrs; loopback_only = (Test-LoopbackOnly $apacheAddrs) }
+            mariadb_3306 = [PSCustomObject]@{ addresses = $mariadbAddrs; loopback_only = (Test-LoopbackOnly $mariadbAddrs); my_ini_bind_address = $myIniBind }
+            flask_5000   = [PSCustomObject]@{ addresses = $flaskAddrs; loopback_only = (Test-LoopbackOnly $flaskAddrs) }
+            ipn_gw_8090  = [PSCustomObject]@{ addresses = $gwAddrs; running = ($gwAddrs.Count -gt 0); loopback_only = (Test-LoopbackOnly $gwAddrs) }
+        }
+        web_secret_isolation       = [PSCustomObject]@{
+            dotenv_http_status        = $webDotEnvStatus
+            secure_config_http_status = $webSecureCfgStatus
+            isolated_ok               = (($webDotEnvStatus -eq 403) -and ($webSecureCfgStatus -in @(403, 404)))
+        }
+        vnpay_ipn_gateway          = [PSCustomObject]@{
+            script_present            = $gwPresent
+            listen_host               = $gwListenHost
+            listen_port               = $gwListenPort
+            allowed_paths             = $gwAllowedPaths
+            static_isolation_verified = $gwStaticOk
+            live_probes               = $gwLiveProbes
+        }
+    }
+}
 
 function Test-PortListening([int]$Port) {
     return [bool](Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue)
@@ -160,7 +289,8 @@ function Invoke-MySqlPdoCheck([string]$PhpBin, [string]$ProjectRoot, [string]$Ex
 require '$dbCfg';
 require '$dbCls';
 `$pdo = (new Database())->getConnection();
-`$r = `$pdo->query("SELECT DATABASE() AS db, @@session.time_zone AS tz, DATE_FORMAT(NOW(),'%Y-%m-%d %H:%i:%s') AS now_dt")->fetch(PDO::FETCH_ASSOC);
+`$r = `$pdo->query("SELECT DATABASE() AS db, CURRENT_USER() AS cur_user, @@session.time_zone AS tz, DATE_FORMAT(NOW(),'%Y-%m-%d %H:%i:%s') AS now_dt")->fetch(PDO::FETCH_ASSOC);
+`$r['env_source'] = defined('BOOKINGONE_DB_ENV_SOURCE') ? BOOKINGONE_DB_ENV_SOURCE : 'unknown';
 echo json_encode(`$r);
 "@
     try {
@@ -169,17 +299,19 @@ echo json_encode(`$r);
             $parsed = $raw | ConvertFrom-Json
             $ok = ($parsed.db -eq $ExpectedDb) -and ($parsed.tz -eq '+07:00')
             return [PSCustomObject]@{
-                ok         = $ok
-                db         = $parsed.db
-                session_tz = $parsed.tz
-                mysql_now  = $parsed.now_dt
-                error      = if ($ok) { $null } else { "Unexpected DB ($($parsed.db)) or TZ ($($parsed.tz))" }
+                ok           = $ok
+                db           = $parsed.db
+                current_user = $parsed.cur_user
+                env_source   = $parsed.env_source
+                session_tz   = $parsed.tz
+                mysql_now    = $parsed.now_dt
+                error        = if ($ok) { $null } else { "Unexpected DB ($($parsed.db)) or TZ ($($parsed.tz))" }
             }
         }
     } catch {
-        return [PSCustomObject]@{ ok = $false; db = $null; session_tz = $null; mysql_now = $null; error = $_.Exception.Message }
+        return [PSCustomObject]@{ ok = $false; db = $null; current_user = $null; env_source = $null; session_tz = $null; mysql_now = $null; error = $_.Exception.Message }
     }
-    return [PSCustomObject]@{ ok = $false; db = $null; session_tz = $null; mysql_now = $null; error = 'MySQL PDO check failed' }
+    return [PSCustomObject]@{ ok = $false; db = $null; current_user = $null; env_source = $null; session_tz = $null; mysql_now = $null; error = 'MySQL PDO check failed' }
 }
 
 function Get-BookingOneTaskStatus([string[]]$TaskNames) {
@@ -297,7 +429,8 @@ if (-not $SkipAI) {
         }
 
         if ($needStartAi) {
-            # Strictly pin official Flask AI to main DB ql_datphongkhachsan on port 5000 (+07:00).
+            # Strictly pin official Flask AI to main DB ql_datphongkhachsan on port 5000 (+07:00)
+            # and pass outside-webroot least-privilege read-only DB runtime env (AI_DB_USER/AI_DB_PASS).
             # IMPORTANT on Windows CRT: do NOT set $env:TZ = 'Asia/Ho_Chi_Minh' (CRT falls back to UTC);
             # clear any inherited TZ and use BOOKINGONE_TIMEZONE for Python ZoneInfo('Asia/Ho_Chi_Minh').
             Remove-Item Env:TZ -ErrorAction SilentlyContinue
@@ -308,6 +441,23 @@ if (-not $SkipAI) {
             $env:PYTHONIOENCODING    = 'utf-8'
             $env:PYTHONUNBUFFERED    = '1'
             $env:BOOKINGONE_LOG_FILE = $flaskLogFile
+            if (Test-Path -LiteralPath $dbRuntimeEnvFile) {
+                $env:BOOKINGONE_DB_ENV_FILE = $dbRuntimeEnvFile
+                $dbRuntimeMap = Read-BookingOneEnvFile $dbRuntimeEnvFile
+                if ($dbRuntimeMap.ContainsKey('AI_DB_HOST') -and $dbRuntimeMap['AI_DB_HOST']) {
+                    $env:AI_DB_HOST = $dbRuntimeMap['AI_DB_HOST']
+                }
+                if ($dbRuntimeMap.ContainsKey('AI_DB_NAME') -and $dbRuntimeMap['AI_DB_NAME']) {
+                    $env:AI_DB_NAME = $dbRuntimeMap['AI_DB_NAME']
+                }
+                if ($dbRuntimeMap.ContainsKey('AI_DB_USER') -and $dbRuntimeMap['AI_DB_USER']) {
+                    $env:AI_DB_USER = $dbRuntimeMap['AI_DB_USER']
+                    $env:AI_DB_PASS = if ($dbRuntimeMap.ContainsKey('AI_DB_PASS')) { $dbRuntimeMap['AI_DB_PASS'] } else { '' }
+                    # Least privilege: clear RW app creds from Flask child env when AI_DB_USER is active
+                    Remove-Item Env:DB_USER -ErrorAction SilentlyContinue
+                    Remove-Item Env:DB_PASS -ErrorAction SilentlyContinue
+                }
+            }
 
             Start-Process -FilePath $pythonBin `
                 -ArgumentList @($apiScript) `
@@ -337,6 +487,7 @@ $mysqlCheck      = if ($mysqlListening) { Invoke-MySqlPdoCheck $phpExe $root $of
 $webCheck        = if ($apacheListening) { Invoke-WebHealthCheck $officialWebUrl 5 } else { [PSCustomObject]@{ ok = $false; status_code = 0; bytes = 0; error = 'Port 80 not listening' } }
 $flaskValid      = if ($SkipAI) { $true } else { Test-FlaskHealthValid $health $officialDbName }
 $tasks           = Get-BookingOneTaskStatus @('BookingOne_ExtendRollingCalendar', 'BookingOne_ReleaseExpiredHolds')
+$securitySurface = Get-RuntimeSecuritySurface $root $dbRuntimeEnvFile $ipnGatewayScript $mysqlIni $officialFlaskPort
 
 $overallOk = $pyCheck.ok `
     -and ($SkipMySql -or ($mysqlListening -and $mysqlCheck.ok)) `
@@ -362,6 +513,8 @@ $summary = [PSCustomObject]@{
         pids                = @(Get-PortPids 3306)
         expected_db         = $officialDbName
         connected_db        = $mysqlCheck.db
+        php_current_user    = $mysqlCheck.current_user
+        php_env_source      = $mysqlCheck.env_source
         session_tz          = $mysqlCheck.session_tz
         mysql_now           = $mysqlCheck.mysql_now
         ok                  = ($SkipMySql -or ($mysqlListening -and $mysqlCheck.ok))
@@ -389,18 +542,20 @@ $summary = [PSCustomObject]@{
         total_room_types    = if ($health) { $health.total_room_types } else { $null }
         ok                  = ($SkipAI -or ($flaskListening -and $flaskValid))
     }
-    scheduler_tasks = $tasks
+    scheduler_tasks  = $tasks
+    security_surface = $securitySurface
 }
 
 if ($Json) {
-    $summary | ConvertTo-Json -Depth 6
+    $summary | ConvertTo-Json -Depth 7
 } else {
     Write-Host '================ BookingOne Unified Stack Status ================'
     Write-Host ("Mode          : {0} ({1})" -f $summary.mode, $summary.checked_at)
     Write-Host ("Apache (:80)  : Listening={0}, HTTP={1} ({2} B), URL={3}" -f $summary.apache.port_80_listening, $summary.apache.http_status, $summary.apache.response_bytes, $summary.apache.url)
-    Write-Host ("MariaDB (:3306): Listening={0}, DB={1}, SessionTZ={2}, Now={3}" -f $summary.mariadb.port_3306_listening, $summary.mariadb.connected_db, $summary.mariadb.session_tz, $summary.mariadb.mysql_now)
+    Write-Host ("MariaDB (:3306): Listening={0}, DB={1}, User={2}, EnvSource={3}, SessionTZ={4}, Now={5}" -f $summary.mariadb.port_3306_listening, $summary.mariadb.connected_db, $summary.mariadb.php_current_user, $summary.mariadb.php_env_source, $summary.mariadb.session_tz, $summary.mariadb.mysql_now)
     Write-Host ("Python & AI   : OK={0}, Python={1}, XGBoost={2}, Flask={3}, Sklearn={4}, PhpPdoBridge={5}" -f $summary.python_ai_deps.ok, $summary.python_ai_deps.python_version, $summary.python_ai_deps.xgboost_version, $summary.python_ai_deps.flask_version, $summary.python_ai_deps.sklearn_version, $summary.python_ai_deps.php_pdo_bridge)
     Write-Host ("Flask AI (:5000): Listening={0}, Status={1}, DB={2}, MySQLTZ={3}, ServerTime={4}, RoomTypes={5}" -f $summary.flask_ai.port_5000_listening, $summary.flask_ai.status, $summary.flask_ai.database_name, $summary.flask_ai.mysql_session_tz, $summary.flask_ai.server_time, $summary.flask_ai.total_room_types)
+    Write-Host ("Security Surface: SecureDbEnv={0}, WebSecretIsolated={1}, FlaskLoopbackOnly={2}, IPNGatewayStaticOK={3}" -f $summary.security_surface.db_runtime_env_present, $summary.security_surface.web_secret_isolation.isolated_ok, $summary.security_surface.bind_interfaces.flask_5000.loopback_only, $summary.security_surface.vnpay_ipn_gateway.static_isolation_verified)
     Write-Host 'Windows Task Scheduler:'
     foreach ($t in $summary.scheduler_tasks) {
         $lr = if ($t.last_run_time) { $t.last_run_time } else { 'N/A' }

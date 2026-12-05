@@ -56,14 +56,15 @@ def get_business_today_ymd() -> str:
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
 
-def _load_bookingone_env() -> None:
-    env_path = os.path.abspath(
-        os.path.join(os.path.dirname(__file__), "..", "..", "booking_khach_san", ".env")
-    )
-    if not os.path.isfile(env_path):
-        return
+_DB_ENV_SOURCE: str = "process_env"
+
+
+def _parse_env_file(env_path: str) -> Dict[str, str]:
+    parsed: Dict[str, str] = {}
+    if not env_path or not os.path.isfile(env_path):
+        return parsed
     try:
-        with open(env_path, "r", encoding="utf-8") as f:
+        with open(env_path, "r", encoding="utf-8-sig") as f:
             for raw in f:
                 line = raw.strip()
                 if not line or line.startswith("#") or "=" not in line:
@@ -71,19 +72,59 @@ def _load_bookingone_env() -> None:
                 k, v = line.split("=", 1)
                 k = k.strip()
                 v = v.strip().strip('"').strip("'")
-                if k and k not in os.environ:
-                    os.environ[k] = v
+                if k:
+                    parsed[k] = v
     except OSError:
         pass
+    return parsed
+
+
+def _load_bookingone_env() -> None:
+    """
+    Nạp biến môi trường kết nối CSDL cho AI (ưu tiên tài khoản chỉ đọc `AI_DB_USER`/`AI_DB_PASS`):
+    1. Biến môi trường tiến trình đã đặt sẵn (không bị ghi đè).
+    2. File bảo mật ngoài webroot `storage_secure_config/db_runtime.local.env` (hoặc `BOOKINGONE_DB_ENV_FILE`).
+    3. Fallback an toàn sang `booking_khach_san/.env`.
+    """
+    global _DB_ENV_SOURCE
+    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    override_path = os.getenv("BOOKINGONE_DB_ENV_FILE", "").strip()
+    secure_path = override_path or os.path.join(project_root, "storage_secure_config", "db_runtime.local.env")
+    fallback_path = os.path.join(project_root, "booking_khach_san", ".env")
+
+    had_explicit_user = bool(os.getenv("AI_DB_USER", "").strip() or os.getenv("DB_USER", "").strip())
+
+    # 1. File bảo mật ngoài webroot (ưu tiên AI_DB_* và DB_HOST/DB_NAME)
+    secure_vars = _parse_env_file(secure_path)
+    if secure_vars:
+        ai_keys = ("AI_DB_HOST", "AI_DB_NAME", "AI_DB_USER", "AI_DB_PASS", "DB_HOST", "DB_NAME")
+        loaded_ai = False
+        for k in ai_keys:
+            if k in secure_vars and k not in os.environ:
+                os.environ[k] = secure_vars[k]
+                if k == "AI_DB_USER" and secure_vars[k]:
+                    loaded_ai = True
+        # Chỉ fallback DB_USER/DB_PASS từ file ngoài webroot nếu AI_DB_USER không được khai báo
+        if not os.getenv("AI_DB_USER", "").strip():
+            for k in ("DB_USER", "DB_PASS"):
+                if k in secure_vars and k not in os.environ:
+                    os.environ[k] = secure_vars[k]
+        if not had_explicit_user and (loaded_ai or secure_vars.get("DB_USER")):
+            _DB_ENV_SOURCE = "secure_outside_webroot"
+
+    # 2. Fallback an toàn sang booking_khach_san/.env (nếu chưa có AI_DB_USER và DB_USER)
+    if not os.getenv("AI_DB_USER", "").strip() and not os.getenv("DB_USER", "").strip():
+        fallback_vars = _parse_env_file(fallback_path)
+        for k in ("AI_DB_HOST", "AI_DB_NAME", "AI_DB_USER", "AI_DB_PASS", "DB_HOST", "DB_NAME", "DB_USER", "DB_PASS"):
+            if k in fallback_vars and k not in os.environ:
+                os.environ[k] = fallback_vars[k]
+        if fallback_vars.get("AI_DB_USER") or fallback_vars.get("DB_USER"):
+            _DB_ENV_SOURCE = "webroot_env_fallback"
 
 
 _load_bookingone_env()
 
 DEFAULT_PHP_CLI = r"C:\xampp\php\php.exe"
-DEFAULT_DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
-DEFAULT_DB_NAME = os.getenv("DB_NAME", "ql_datphongkhachsan")
-DEFAULT_DB_USER = os.getenv("DB_USER", "bookingone_app")
-DEFAULT_DB_PASS = os.getenv("DB_PASS", "")
 
 
 def _resolve_db_config(
@@ -92,13 +133,52 @@ def _resolve_db_config(
     user: Optional[str] = None,
     password: Optional[str] = None,
 ) -> Tuple[str, str, str, str]:
-    """Đọc cấu hình MySQL ưu tiên tham số truyền vào, sau đó biến môi trường hiện hành."""
-    return (
-        host if host is not None else os.getenv("DB_HOST", DEFAULT_DB_HOST),
-        database if database is not None else os.getenv("DB_NAME", DEFAULT_DB_NAME),
-        user if user is not None else os.getenv("DB_USER", DEFAULT_DB_USER),
-        password if password is not None else os.getenv("DB_PASS", DEFAULT_DB_PASS),
+    """
+    Đọc cấu hình MySQL cho BookingOne_AI (chỉ đọc):
+    - Ưu tiên tham số truyền vào, sau đó `AI_DB_USER`/`AI_DB_PASS` (tài khoản chỉ đọc `bookingone_ai_ro`),
+      và chỉ fallback sang `DB_USER`/`DB_PASS` khi `AI_DB_USER` chưa được cấu hình.
+    """
+    resolved_host = (
+        host
+        if host is not None
+        else (os.getenv("AI_DB_HOST", "").strip() or os.getenv("DB_HOST", "").strip() or "127.0.0.1")
     )
+    resolved_db = (
+        database
+        if database is not None
+        else (os.getenv("AI_DB_NAME", "").strip() or os.getenv("DB_NAME", "").strip() or "ql_datphongkhachsan")
+    )
+    ai_user = os.getenv("AI_DB_USER", "").strip()
+    if user is not None:
+        resolved_user = user
+        if password is not None:
+            resolved_pass = password
+        elif ai_user and user == ai_user:
+            resolved_pass = os.getenv("AI_DB_PASS", "")
+        else:
+            resolved_pass = os.getenv("DB_PASS", "")
+    elif ai_user:
+        resolved_user = ai_user
+        resolved_pass = password if password is not None else os.getenv("AI_DB_PASS", "")
+    else:
+        resolved_user = os.getenv("DB_USER", "").strip() or "bookingone_ai_ro"
+        resolved_pass = password if password is not None else os.getenv("DB_PASS", "")
+    return (resolved_host, resolved_db, resolved_user, resolved_pass)
+
+
+DEFAULT_DB_HOST, DEFAULT_DB_NAME, DEFAULT_DB_USER, DEFAULT_DB_PASS = _resolve_db_config()
+
+
+def get_db_runtime_identity() -> Dict[str, Any]:
+    """Trả về siêu dữ liệu kết nối DB đã che mật khẩu (không bao giờ trả mật khẩu)."""
+    db_host, db_name, db_user, db_pass = _resolve_db_config()
+    return {
+        "db_host": db_host,
+        "db_name": db_name,
+        "db_user": db_user,
+        "password_configured": bool(db_pass),
+        "env_source": _DB_ENV_SOURCE,
+    }
 
 
 def _parse_date(date_str: Optional[str]) -> Optional[datetime]:
@@ -583,7 +663,8 @@ def load_bookingone_catalog_from_mysql(
     sql_rooms_no_td = " ".join(sql_rooms.replace("__THANG_DIEM_EXPR__", thang_diem_expr_fallback).split())
     php_bin = DEFAULT_PHP_CLI if os.path.exists(DEFAULT_PHP_CLI) else "php"
     php_script = (
-        "$pdo = new PDO('mysql:host=' . $argv[1] . ';dbname=' . $argv[2] . ';charset=utf8mb4', $argv[3], $argv[4], "
+        "$dbPass = getenv('BOOKINGONE_BRIDGE_DB_PASS'); if ($dbPass === false) { $dbPass = ''; }"
+        "$pdo = new PDO('mysql:host=' . $argv[1] . ';dbname=' . $argv[2] . ';charset=utf8mb4', $argv[3], $dbPass, "
         "[PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);"
         "$pdo->exec(\"SET time_zone = '+07:00'\");"
         "$meta = $pdo->query(\"SELECT DATABASE() AS db_name, @@session.time_zone AS session_tz, "
@@ -610,13 +691,21 @@ def load_bookingone_catalog_from_mysql(
         "];"
         "echo json_encode($out, JSON_UNESCAPED_UNICODE);"
     )
-    proc = subprocess.run(
-        [php_bin, "-r", php_script, db_host, db_name, db_user, db_pass],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=True,
-    )
+    bridge_env = os.environ.copy()
+    bridge_env["BOOKINGONE_BRIDGE_DB_PASS"] = db_pass
+    try:
+        proc = subprocess.run(
+            [php_bin, "-r", php_script, db_host, db_name, db_user],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env=bridge_env,
+            check=True,
+        )
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(
+            f"MySQL catalog bridge failed (db={db_name}, user={db_user}, exit_code={exc.returncode})"
+        ) from None
     return json.loads(proc.stdout)
 
 

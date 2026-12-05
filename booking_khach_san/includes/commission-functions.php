@@ -30,10 +30,10 @@ function getCommissionPol02PolicyMeta(?string $mode = null): array
     $all = [
         COMMISSION_POL02_CASH_BASIS => [
             'mode'                   => COMMISSION_POL02_CASH_BASIS,
-            'label'                  => 'POL-02A: Cash-Basis (Ghi nhận theo tiền thực thu ròng)',
-            'recognition_trigger'    => 'Tỷ lệ thuận với tiền thực thu ròng (net_paid / effective_total) trên đơn hợp lệ (chưa hủy / chưa hoàn toàn bộ).',
-            'deposit_treatment'      => 'Ghi nhận một phần theo tỷ lệ đặt cọc đã thu thành công (du_kien_dat_coc); chịu rủi ro điều chỉnh/hoàn trả nếu khách hủy trước check-in.',
-            'uncompleted_paid_rule'  => 'Đơn đã thanh toán đủ 100% nhưng chưa trả phòng (da_xac_nhan) được ghi nhận đủ du_dieu_kien.',
+            'label'                  => 'POL-02A: Cash-Basis (Ghi nhận theo tỷ lệ thực thu trên cơ sở tính trước thuế VAT)',
+            'recognition_trigger'    => 'Tính trên cơ sở doanh thu trước thuế VAT (Co_So_Tinh = Tiền phòng trước thuế + Dịch vụ − Giảm giá, loại trừ thuế VAT 10%), nhân tỷ lệ thực thu ròng (net_paid / effective_total) trên đơn hợp lệ (chưa hủy / chưa hoàn toàn bộ).',
+            'deposit_treatment'      => 'Ghi nhận một phần trên cơ sở tính trước thuế VAT theo tỷ lệ đặt cọc đã thu thành công (du_kien_dat_coc, loại trừ phần thuế VAT trong tiền cọc); chịu rủi ro điều chỉnh/hoàn trả nếu khách hủy trước check-in.',
+            'uncompleted_paid_rule'  => 'Đơn đã thanh toán đủ 100% nhưng chưa trả phòng (da_xac_nhan) được ghi nhận đủ du_dieu_kien trên cơ sở tính trước thuế VAT.',
             'cancelled_order_rule'   => 'Đơn da_huy luôn trả về 0đ dự kiến & 0đ thực nhận (BUG-FIN-02); tiền giữ lại được tách thành nghĩa vụ hoàn trả.',
             'is_current_default'     => true,
         ],
@@ -158,8 +158,8 @@ function evaluateBookingCommissionByPol02Mode(array $metrics, ?float $ratePct, s
         $ratio    = min(1.0, $netPaid / $effectiveTong);
         $thucNhan = round($duKien * $ratio, 2);
         $expl     = $mode === COMMISSION_POL02_POST_CHECKOUT
-            ? 'Đã trả phòng nhưng mới thu một phần — ghi nhận tỷ lệ theo thực thu ròng.'
-            : 'Đã đặt cọc / thanh toán một phần — ghi nhận tỷ lệ theo net_paid / effective_total (chưa đủ điều kiện chốt kỳ quyết toán).';
+            ? 'Đã trả phòng nhưng mới thu một phần — ghi nhận trên cơ sở tính trước thuế VAT theo tỷ lệ thực thu ròng (Co_So_Tinh × net_paid / effective_total).'
+            : 'Đã đặt cọc / thanh toán một phần — ghi nhận trên cơ sở tính trước thuế VAT theo tỷ lệ net_paid / effective_total (loại trừ phần VAT trong tiền cọc; chưa đủ điều kiện chốt kỳ quyết toán).';
     } else {
         $status   = 'du_dieu_kien';
         $thucNhan = $duKien;
@@ -202,16 +202,26 @@ function compareCommissionPol02Scenarios(PDO $db, array $bookingIds, float $scen
     $cleanIds = array_values(array_unique(array_filter(array_map('intval', $bookingIds), static fn(int $v): bool => $v > 0)));
     $items = [];
     $totals = [
-        'scenario_rate_pct'              => round($scenarioRatePct, 2),
-        'live_configured_rate_rows'      => (int)$db->query('SELECT COUNT(*) FROM CAU_HINH_HOA_HONG')->fetchColumn(),
-        'live_operational_commission_vnd'=> 0.0,
-        'is_comparative_simulation_only' => true,
-        'never_persisted_to_db'          => true,
-        'expected_commission_vnd'        => 0.0,
-        'cash_basis_recognized_vnd'      => 0.0,
-        'post_checkout_recognized_vnd'   => 0.0,
-        'timing_delta_vnd'               => 0.0,
-        'cash_basis_clawback_risk_vnd'   => 0.0,
+        'scenario_rate_pct'                  => round($scenarioRatePct, 2),
+        'live_configured_rate_rows'          => (int)$db->query('SELECT COUNT(*) FROM CAU_HINH_HOA_HONG')->fetchColumn(),
+        'live_operational_commission_vnd'    => 0.0,
+        'is_comparative_simulation_only'     => true,
+        'never_persisted_to_db'              => true,
+        'valid_gmv_vnd'                      => 0.0,
+        'commissionable_gross_vnd'           => 0.0,
+        'excluded_tax_vat_gross_vnd'         => 0.0,
+        'net_paid_incl_vat_vnd'              => 0.0,
+        'commissionable_net_paid_ex_vat_vnd' => 0.0,
+        'excluded_vat_in_net_paid_vnd'       => 0.0,
+        'expected_commission_vnd'            => 0.0,
+        'naive_gmv_commission_vnd'           => 0.0,
+        'expected_vs_gmv_tax_diff_vnd'       => 0.0,
+        'cash_basis_recognized_vnd'          => 0.0,
+        'naive_net_paid_commission_vnd'      => 0.0,
+        'cash_basis_vs_net_paid_tax_diff_vnd'=> 0.0,
+        'post_checkout_recognized_vnd'       => 0.0,
+        'timing_delta_vnd'                   => 0.0,
+        'cash_basis_clawback_risk_vnd'       => 0.0,
     ];
 
     foreach ($cleanIds as $bid) {
@@ -223,12 +233,16 @@ function compareCommissionPol02Scenarios(PDO $db, array $bookingIds, float $scen
         }
         $stSvc = $db->prepare('SELECT COALESCE(SUM(Thanh_Tien), 0) FROM DATPHONG_DICHVU WHERE Ma_Dat_Phong = :id');
         $stSvc->execute([':id' => $bid]);
-        $svcAmt = (float)$stSvc->fetchColumn();
+        $svcAmt = round((float)$stSvc->fetchColumn(), 2);
 
-        $coSo = round(max(0.0, (float)$dp['Tam_Tinh'] + $svcAmt - (float)($dp['So_Tien_Giam'] ?? 0)), 2);
-        $paid = getConfirmedPaidAmount($db, $bid);
+        $tamTinh    = round((float)($dp['Tam_Tinh'] ?? 0), 2);
+        $soTienGiam = round((float)($dp['So_Tien_Giam'] ?? 0), 2);
+        $tongTien   = round((float)$dp['Tong_Tien'], 2);
+        $coSo       = round(max(0.0, $tamTinh + $svcAmt - $soTienGiam), 2);
+        $exclTaxVat = round(max(0.0, $tongTien - $coSo), 2);
+        $paid       = getConfirmedPaidAmount($db, $bid);
         $refSummary = getRefundObligationSummary($db, $bid);
-        $netPaid = round(max(0.0, $paid - $refSummary['total_refunded']), 2);
+        $netPaid    = round(max(0.0, $paid - $refSummary['total_refunded']), 2);
         $livePendRef = getPendingRefundExposureForBooking($db, $bid);
         $pendAmt = array_key_exists($bid, $syntheticPendingRefunds)
             ? round(max(0.0, (float)$syntheticPendingRefunds[$bid]), 2)
@@ -238,7 +252,7 @@ function compareCommissionPol02Scenarios(PDO $db, array $bookingIds, float $scen
             'booking_status'        => (string)$dp['Trang_Thai_Dat_Phong'],
             'payment_status'        => (string)$dp['Trang_Thai_Thanh_Toan'],
             'co_so_tinh'            => $coSo,
-            'tong_tien'             => (float)$dp['Tong_Tien'],
+            'tong_tien'             => $tongTien,
             'net_paid'              => $netPaid,
             'giam_nghia_vu'         => (float)$refSummary['giam_nghia_vu'],
             'pending_refund_amount' => $pendAmt,
@@ -248,7 +262,22 @@ function compareCommissionPol02Scenarios(PDO $db, array $bookingIds, float $scen
         $postEval = evaluateBookingCommissionByPol02Mode($m, $scenarioRatePct, COMMISSION_POL02_POST_CHECKOUT);
         $liveEval = evaluateBookingCommissionByPol02Mode($m, null, COMMISSION_POL02_CASH_BASIS);
 
+        $isValidOrder = ((string)$dp['Trang_Thai_Dat_Phong'] !== 'da_huy') && !(((string)$dp['Trang_Thai_Thanh_Toan'] === 'hoan_tien') && $netPaid <= 0.01);
+        $effectiveTong = round(max(0.0, $tongTien - (float)$refSummary['giam_nghia_vu']), 2);
+        $effectiveCoSo = round(max(0.0, $coSo - (float)$refSummary['giam_nghia_vu']), 2);
+        $payRatio = ($isValidOrder && $effectiveTong > 0.0) ? min(1.0, $netPaid / $effectiveTong) : 0.0;
+        $commNetPaidExVat = $isValidOrder ? round($effectiveCoSo * $payRatio, 2) : 0.0;
+        $vatInNetPaid     = $isValidOrder ? round(max(0.0, $netPaid - $commNetPaidExVat), 2) : 0.0;
+
         $delta = round($cashEval['thuc_nhan'] - $postEval['thuc_nhan'], 2);
+        if ($isValidOrder) {
+            $totals['valid_gmv_vnd']                      = round($totals['valid_gmv_vnd'] + $tongTien, 2);
+            $totals['commissionable_gross_vnd']           = round($totals['commissionable_gross_vnd'] + $coSo, 2);
+            $totals['excluded_tax_vat_gross_vnd']         = round($totals['excluded_tax_vat_gross_vnd'] + $exclTaxVat, 2);
+            $totals['net_paid_incl_vat_vnd']              = round($totals['net_paid_incl_vat_vnd'] + $netPaid, 2);
+            $totals['commissionable_net_paid_ex_vat_vnd'] = round($totals['commissionable_net_paid_ex_vat_vnd'] + $commNetPaidExVat, 2);
+            $totals['excluded_vat_in_net_paid_vnd']       = round($totals['excluded_vat_in_net_paid_vnd'] + $vatInNetPaid, 2);
+        }
         $totals['expected_commission_vnd']      = round($totals['expected_commission_vnd'] + $cashEval['du_kien'], 2);
         $totals['cash_basis_recognized_vnd']    = round($totals['cash_basis_recognized_vnd'] + $cashEval['thuc_nhan'], 2);
         $totals['post_checkout_recognized_vnd'] = round($totals['post_checkout_recognized_vnd'] + $postEval['thuc_nhan'], 2);
@@ -256,22 +285,34 @@ function compareCommissionPol02Scenarios(PDO $db, array $bookingIds, float $scen
         $totals['cash_basis_clawback_risk_vnd'] = round($totals['cash_basis_clawback_risk_vnd'] + $cashEval['clawback_exposure_vnd'], 2);
 
         $items[] = [
-            'ma_dat_phong'           => $bid,
-            'ma_don'                 => (string)$dp['Ma_Don_Dat_Phong'],
-            'ma_khach_san'           => (int)$dp['Ma_Khach_San'],
-            'booking_status'         => (string)$dp['Trang_Thai_Dat_Phong'],
-            'payment_status'         => (string)$dp['Trang_Thai_Thanh_Toan'],
-            'stay_dates'             => (string)$dp['Ngay_Nhan_Phong'] . '..' . (string)$dp['Ngay_Tra_Phong'],
-            'co_so_tinh_vnd'         => $coSo,
-            'tong_tien_vnd'          => round((float)$dp['Tong_Tien'], 2),
-            'net_paid_vnd'           => $netPaid,
-            'pending_refund_used_vnd'=> $pendAmt,
-            'live_db_unconfigured'   => $liveEval,
-            'pol02_cash_basis'       => $cashEval,
-            'pol02_post_checkout'    => $postEval,
-            'recognized_delta_vnd'   => $delta,
+            'ma_dat_phong'               => $bid,
+            'ma_don'                     => (string)$dp['Ma_Don_Dat_Phong'],
+            'ma_khach_san'               => (int)$dp['Ma_Khach_San'],
+            'booking_status'             => (string)$dp['Trang_Thai_Dat_Phong'],
+            'payment_status'             => (string)$dp['Trang_Thai_Thanh_Toan'],
+            'stay_dates'                 => (string)$dp['Ngay_Nhan_Phong'] . '..' . (string)$dp['Ngay_Tra_Phong'],
+            'tam_tinh_vnd'               => $tamTinh,
+            'tien_dich_vu_vnd'           => $svcAmt,
+            'so_tien_giam_vnd'           => $soTienGiam,
+            'excluded_tax_vat_vnd'       => $exclTaxVat,
+            'co_so_tinh_vnd'             => $coSo,
+            'tong_tien_vnd'              => $tongTien,
+            'net_paid_vnd'               => $netPaid,
+            'pay_ratio'                  => round($payRatio, 6),
+            'vat_inside_net_paid_vnd'    => $vatInNetPaid,
+            'commissionable_net_paid_vnd'=> $commNetPaidExVat,
+            'pending_refund_used_vnd'    => $pendAmt,
+            'live_db_unconfigured'       => $liveEval,
+            'pol02_cash_basis'           => $cashEval,
+            'pol02_post_checkout'        => $postEval,
+            'recognized_delta_vnd'       => $delta,
         ];
     }
+
+    $totals['naive_gmv_commission_vnd']            = round($totals['valid_gmv_vnd'] * ($scenarioRatePct / 100.0), 2);
+    $totals['expected_vs_gmv_tax_diff_vnd']        = round($totals['naive_gmv_commission_vnd'] - $totals['expected_commission_vnd'], 2);
+    $totals['naive_net_paid_commission_vnd']       = round($totals['net_paid_incl_vat_vnd'] * ($scenarioRatePct / 100.0), 2);
+    $totals['cash_basis_vs_net_paid_tax_diff_vnd'] = round($totals['naive_net_paid_commission_vnd'] - $totals['cash_basis_recognized_vnd'], 2);
 
     return [
         'summary' => $totals,

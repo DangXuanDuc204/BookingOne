@@ -52,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $hash = password_hash($pwNew, PASSWORD_DEFAULT);
             $db->prepare("UPDATE NGUOIDUNG SET Mat_Khau_Hash=:pw, Ngay_Cap_Nhat=NOW() WHERE Ma_Nguoi_Dung=:uid")
                ->execute([':pw'=>$hash, ':uid'=>$uid]);
+            refreshSessionAfterPasswordChange($hash);
             $msgOk = 'Đổi mật khẩu thành công.';
         }
     }

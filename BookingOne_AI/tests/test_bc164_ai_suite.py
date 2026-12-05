@@ -228,7 +228,12 @@ def test_bc164_96_api_service_and_hybrid_aggregate_exhaustion_and_exclude():
     cat["inventory"] = inv_rows
     svc_cat = _build_bc164_service_fixture(inv_rows, active_lc)
 
-    app = create_app(catalog_loader=lambda: cat, service_catalog_loader=lambda: svc_cat)
+    internal_tok = "bc166-test-internal-token-svc-901"
+    app = create_app(
+        catalog_loader=lambda: cat,
+        service_catalog_loader=lambda: svc_cat,
+        internal_api_token=internal_tok,
+    )
     client = app.test_client()
 
     # 1. /api/service-recommendations MUST reject #96 when raw=2 is exhausted by active booking #901 (2 rooms)
@@ -245,11 +250,34 @@ def test_bc164_96_api_service_and_hybrid_aggregate_exhaustion_and_exclude():
     assert rej_96["holding_booking_ids"] == [901]
     assert rej_96["aggregate_capacity_exhausted"] is True
 
-    # 2. Passing exclude_booking_id=901 restores 2 remaining slots -> #96 becomes available
-    r_excl = client.post("/api/service-recommendations", json={
+    # 2a. [BC166 Security] Public/unauthenticated or wrong-token exclude_booking_id=901 MUST be rejected HTTP 403
+    r_unauth = client.post("/api/service-recommendations", json={
         "hotel_id": 1, "room_type_id": 1, "adults": 2, "nights": 2, "rooms": 1,
         "checkout_date": "2026-12-20", "exclude_booking_id": 901,
     })
+    assert r_unauth.status_code == 403
+    assert r_unauth.get_json()["error_code"] == "unauthorized_exclude_booking_id"
+
+    r_wrong_tok = client.post(
+        "/api/service-recommendations",
+        json={
+            "hotel_id": 1, "room_type_id": 1, "adults": 2, "nights": 2, "rooms": 1,
+            "checkout_date": "2026-12-20", "exclude_booking_id": 901,
+        },
+        headers={"X-BookingOne-Internal-Token": "wrong-token"},
+    )
+    assert r_wrong_tok.status_code == 403
+    assert r_wrong_tok.get_json()["error_code"] == "unauthorized_exclude_booking_id"
+
+    # 2b. Authorized internal caller passing X-BookingOne-Internal-Token + exclude_booking_id=901 restores 2 slots
+    r_excl = client.post(
+        "/api/service-recommendations",
+        json={
+            "hotel_id": 1, "room_type_id": 1, "adults": 2, "nights": 2, "rooms": 1,
+            "checkout_date": "2026-12-20", "exclude_booking_id": 901,
+        },
+        headers={"X-BookingOne-Internal-Token": internal_tok},
+    )
     assert r_excl.status_code == 200
     j_excl = r_excl.get_json()
     svc_96 = [s for s in j_excl["ranked_services"] if s["service_id"] == 96]
