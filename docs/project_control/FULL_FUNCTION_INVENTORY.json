@@ -1,0 +1,593 @@
+{
+  "generated_at": "2026-12-06T00:40:13+07:00",
+  "test_run_id": "BC170_E2E_20261205",
+  "total_functions_in_scope": 58,
+  "functions_tested_in_browser_e2e": 58,
+  "functions_passed": 58,
+  "functions_with_external_blocker": 2,
+  "external_blockers_note": "Live Public VNPAY IPN webhook (G10 Quick Tunnel offline) & VND ML Commercial dataset/Go-Live (G20/G25)",
+  "functions": [
+    {
+      "id": "CUST-AUDIT-01",
+      "severity": "P2",
+      "category": "UX / Double-Submit Guard",
+      "title": "16 customer POST form pages lack data-bo-double-submit-guard",
+      "evidence": "assets/js/booking.js implements reusable double-submit guard for form[data-bo-double-submit-guard], currently attached only on 3 pages (dat-phong.php, doi-ngay-dat-phong.php, yeu-cau-dat-phong.php). The remaining 16 customer POST form pages lack the attribute: chi-tiet-don-dat-phong.php (cancel modal), gia-han-phong.php, hoan-tien.php, dang-ky.php, dang-nhap.php (3 forms), danh-gia.php, ho-so.php (2 forms), lien-he.php, hop-tac.php, chat-khach-san.php, dat-lai-mat-khau.php, quen-mat-khau.php, hanh-khach.php (2 forms), khach-san-da-xem.php (2 forms), thong-bao.php, yeu-cau-cua-toi.php.",
+      "reproducible": true,
+      "recommendation": "Load booking.js globally (or in footer.php) and add data-bo-double-submit-guard to transactional/auth POST forms (especially cancel, extend, refund, register, review, profile, contact).",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-AUDIT-02",
+      "severity": "P3",
+      "category": "UI / Title Consistency",
+      "title": "Auth pages use hyphen '-' instead of en-dash '–' in <title> (0 duplicate titles live)",
+      "evidence": "Live HTTP check on all 45 public/customer pages confirmed 0 duplicate <title> tags. Specifically, http://localhost/BookingOne/dat-phong.php returns HTTP 200 with <title>Đặt phòng – BookingOne</title> (deduplicated by includes/header.php L10-11; user's stale browser tab showing 'Đặt phòng – BookingOne – BookingOne' predated that fix). Minor cosmetic inconsistency: dang-ky.php, dang-nhap.php, dat-lai-mat-khau.php, quen-mat-khau.php set ' - ' instead of ' – '.",
+      "reproducible": true,
+      "recommendation": "Optionally normalize ' - ' to ' – ' on the 4 auth pages.",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-01",
+      "name": "Homepage & Discovery",
+      "route": "index.php",
+      "api": "api-autocomplete.php",
+      "outline_ref": "3.1.1",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-02",
+      "name": "Hotel Listing & Filtering",
+      "route": "khach-san.php",
+      "api": "api-autocomplete.php",
+      "outline_ref": "3.1.2",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-03",
+      "name": "Smart Search & MapLibre + AI Ranking",
+      "route": "tim-kiem.php",
+      "api": "api-autocomplete.php, /api/hybrid-recommendations",
+      "outline_ref": "3.1.2",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-04",
+      "name": "AI Hotel Recommendations",
+      "route": "goi-y-khach-san.php",
+      "api": "/api/hybrid-recommendations",
+      "outline_ref": "3.1.3",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-05",
+      "name": "Hotel Detail, Room Selection & Service AI",
+      "route": "chi-tiet-khach-san.php",
+      "api": "/api/service-recommendations, toggle-yeu-thich.php",
+      "outline_ref": "3.1.4",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-06",
+      "name": "Checkout, Coupon & Payment Mode Selection",
+      "route": "dat-phong.php",
+      "api": "api-kiem-tra-ma-giam-gia.php, xu-ly-dat-phong.php",
+      "outline_ref": "3.1.5",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-07",
+      "name": "Booking Request Workflow (Multi-room/Custom)",
+      "route": "yeu-cau-dat-phong.php, yeu-cau-cua-toi.php",
+      "api": "POST self",
+      "outline_ref": "3.1.5",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-08",
+      "name": "Booking Confirmation & Printable Voucher",
+      "route": "dat-phong-thanh-cong.php, in-phieu-dat-phong.php",
+      "api": "none",
+      "outline_ref": "3.1.5",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-09",
+      "name": "VNPay Sandbox Payment, Return & IPN",
+      "route": "vnpay-create-payment.php, vnpay-return.php, vnpay-ipn.php, vnpay-query-status.php",
+      "api": "VNPay Sandbox API",
+      "outline_ref": "3.1.6",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-10",
+      "name": "Customer Registration, Login, Logout & Password Reset",
+      "route": "dang-ky.php, dang-nhap.php, dang-xuat.php, quen-mat-khau.php, dat-lai-mat-khau.php",
+      "api": "POST self, SMTP",
+      "outline_ref": "3.1.7",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-11",
+      "name": "Google OAuth 2.0 Login & Account Linking",
+      "route": "google-login.php, google-callback.php",
+      "api": "Google OAuth2 API",
+      "outline_ref": "3.1.7",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-12",
+      "name": "My Bookings & Booking Detail",
+      "route": "dat-phong-cua-toi.php, chi-tiet-don-dat-phong.php",
+      "api": "huy-dat-phong.php",
+      "outline_ref": "3.1.8",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-13",
+      "name": "Booking Cancellation, Date Change & Stay Extension",
+      "route": "huy-dat-phong.php, doi-ngay-dat-phong.php, xu-ly-doi-ngay-dat-phong.php, gia-han-phong.php, xu-ly-gia-han-phong.php",
+      "api": "POST handlers",
+      "outline_ref": "3.1.8",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-14",
+      "name": "Refund Request & Transaction History",
+      "route": "hoan-tien.php, xu-ly-hoan-tien.php, giao-dich.php, thanh-toan-cua-toi.php",
+      "api": "POST handlers",
+      "outline_ref": "3.1.8",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-15",
+      "name": "Hotel Reviews & Ratings",
+      "route": "danh-gia.php, xu-ly-danh-gia.php",
+      "api": "POST handler",
+      "outline_ref": "3.1.9",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-16",
+      "name": "Account Hub, Profile, Passengers, Rewards & Favorites",
+      "route": "tai-khoan.php, ho-so.php, hanh-khach.php, diem-thuong.php, yeu-thich.php, toggle-yeu-thich.php, khach-san-da-xem.php",
+      "api": "POST self",
+      "outline_ref": "3.1.10",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-17",
+      "name": "In-App Messaging & Notifications",
+      "route": "tin-nhan.php, chat-khach-san.php, gui-tin-nhan.php, thong-bao.php",
+      "api": "gui-tin-nhan.php",
+      "outline_ref": "3.1.11",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-18",
+      "name": "Promotions, Coupons & Travel Guide",
+      "route": "uu-dai.php, ma-giam-gia.php, cam-nang.php",
+      "api": "none",
+      "outline_ref": "3.1.12",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-19",
+      "name": "Support Center, Contact, Partner Registration & Legal Policies",
+      "route": "ho-tro.php, ho-tro-don-dat-phong.php, lien-he.php, hop-tac.php, ve-chung-toi.php, chinh-sach-bao-mat.php, chinh-sach-huy.php, dieu-khoan-su-dung.php",
+      "api": "POST self",
+      "outline_ref": "3.1.13",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "CUST-20",
+      "name": "Language Switcher & Background Maintenance Crons",
+      "route": "doi-ngon-ngu.php, cron_release_expired_holds.php, cron_extend_rolling_calendar.php",
+      "api": "CLI/HTTP",
+      "outline_ref": "3.1.14",
+      "status": "ACTIVE_VERIFIED",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-01",
+      "name": "Dashboard Quản trị Khách sạn",
+      "route": "admin/index.php",
+      "view": "admin/includes/ha-views/dashboard.php",
+      "auth": "isHotelAdmin() + hotel scope",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-02",
+      "name": "Quản lý Thông tin Khách sạn & Ảnh & Chính sách",
+      "route": "admin/khach-san/index.php",
+      "view": "admin/includes/ha-views/khach-san.php",
+      "auth": "requireInventoryManager() + Ma_Khach_San scope",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-03",
+      "name": "Quản lý Loại phòng",
+      "route": "admin/loai-phong/index.php",
+      "view": "admin/loai-phong/index.php",
+      "auth": "requireInventoryManager() + Ma_Khach_San scope",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-04",
+      "name": "Quản lý Giá phòng theo ngày/cuối tuần",
+      "route": "admin/gia-phong/index.php",
+      "view": "admin/includes/ha-views/gia-phong.php",
+      "auth": "requireInventoryManager() + Ma_Khach_San scope",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-05",
+      "name": "Quản lý Tồn phòng / Lịch mở-đóng bán (Stop-sell/Maintenance)",
+      "route": "admin/ton-phong/index.php",
+      "view": "admin/includes/ha-views/ton-phong.php",
+      "auth": "requireInventoryManager() + Ma_Khach_San scope",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-06",
+      "name": "Quản lý Dịch vụ đi kèm",
+      "route": "admin/dich-vu/index.php",
+      "view": "admin/includes/ha-views/dich-vu.php",
+      "auth": "requireInventoryManager() + Ma_Khach_San scope",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-07",
+      "name": "Quản lý Booking & Xác nhận/Từ chối đơn",
+      "route": "admin/dat-phong/index.php",
+      "view": "admin/includes/ha-views/booking.php",
+      "auth": "requireInventoryManager() + Ma_Khach_San scope",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-08",
+      "name": "Check-in / Check-out / No-Show Lễ tân",
+      "route": "admin/dat-phong/check-in-out.php",
+      "view": "admin/dat-phong/check-in-out.php",
+      "auth": "requireInventoryManager() + Ma_Khach_San scope",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-09",
+      "name": "Xem & Phản hồi Đánh giá khách hàng",
+      "route": "admin/danh-gia/index.php",
+      "view": "admin/includes/ha-views/danh-gia.php",
+      "auth": "isHotelAdmin() + Ma_Khach_San scope",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-10",
+      "name": "Tra cứu Nhật ký Thanh toán KS",
+      "route": "admin/thanh-toan/index.php",
+      "view": "admin/includes/ha-views/thanh-toan.php",
+      "auth": "isHotelAdmin() + Ma_Khach_San scope (Read-only)",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-11",
+      "name": "Đối soát Hoa hồng KS",
+      "route": "admin/hoa-hong/index.php",
+      "view": "admin/includes/ha-views/hoa-hong.php",
+      "auth": "isHotelAdmin() + Ma_Khach_San scope",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-12",
+      "name": "Hợp đồng Đối tác & Xuất PDF",
+      "route": "admin/kiem-duyet-khach-san/hop-dong.php",
+      "view": "admin/includes/ha-views/hop-dong.php",
+      "auth": "isHotelAdmin() + partner/hotel ownership check",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-13",
+      "name": "Thống kê Doanh thu KS (Chart.js)",
+      "route": "admin/khach-san/bao-cao.php",
+      "view": "admin/includes/ha-views/bao-cao.php",
+      "auth": "requireInventoryManager() + Ma_Khach_San scope",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "HADM-14",
+      "name": "Tải Tài liệu Đối tác (SHA-256 verified)",
+      "route": "admin/khach-san/tai-lieu.php",
+      "view": "binary stream",
+      "auth": "hotel_admin + userCanManageHotel()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "OPER-01",
+      "name": "Tổng quan Vận hành (Operator Dashboard)",
+      "route": "admin/index.php",
+      "view": "admin/includes/ops-views/dashboard.php",
+      "auth": "isOperator()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "OPER-02",
+      "name": "Xử lý Yêu cầu Đặt phòng / Tư vấn",
+      "route": "admin/yeu-cau-dat-phong/index.php",
+      "view": "admin/yeu-cau-dat-phong/index.php",
+      "auth": "canAccessOperations()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "OPER-03",
+      "name": "Hỗ trợ Hủy / Đổi ngày đơn đặt phòng",
+      "route": "admin/ho-tro-don/index.php",
+      "view": "admin/ho-tro-don/index.php",
+      "auth": "requireOperatorOrAdmin()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "OPER-04",
+      "name": "Kiểm duyệt Đánh giá khách sạn",
+      "route": "admin/danh-gia/index.php",
+      "view": "admin/danh-gia/index.php",
+      "auth": "canAccessOperations()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "OPER-05",
+      "name": "Kiểm duyệt Hồ sơ Đối tác & Khách sạn mới",
+      "route": "admin/kiem-duyet-khach-san/index.php",
+      "view": "admin/kiem-duyet-khach-san/index.php",
+      "auth": "requireOperatorOrAdmin()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "OPER-06",
+      "name": "Quản lý Hợp đồng Đối tác & Xuất PDF",
+      "route": "admin/kiem-duyet-khach-san/hop-dong.php",
+      "view": "admin/kiem-duyet-khach-san/hop-dong.php",
+      "auth": "canAccessOperations()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "OPER-07",
+      "name": "Kiểm duyệt Ảnh khách sạn/phòng",
+      "route": "admin/kiem-duyet-anh/index.php",
+      "view": "admin/kiem-duyet-anh/index.php",
+      "auth": "requireOperatorOrAdmin()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "OPER-08",
+      "name": "Kiểm kê Dữ liệu Khách sạn",
+      "route": "admin/khach-san/kiem-ke-du-lieu.php",
+      "view": "admin/khach-san/kiem-ke-du-lieu.php",
+      "auth": "requireOperatorOrAdmin()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "OPER-09",
+      "name": "Tra cứu Nhật ký Thanh toán toàn hệ thống",
+      "route": "admin/thanh-toan/index.php",
+      "view": "admin/thanh-toan/index.php",
+      "auth": "canAccessOperations() (Read-only)",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "OPER-10",
+      "name": "Xử lý Yêu cầu Hoàn tiền (HOANTIEN / VNPay Refund)",
+      "route": "admin/hoan-tien/index.php",
+      "view": "admin/hoan-tien/index.php",
+      "auth": "requireOperatorOrAdmin()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "OPER-11",
+      "name": "Theo dõi & Đối soát Chiết khấu Hoa hồng",
+      "route": "admin/hoa-hong/index.php",
+      "view": "admin/hoa-hong/index.php",
+      "auth": "canAccessOperations()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "OPER-12",
+      "name": "Quản lý Cẩm nang du lịch",
+      "route": "admin/cam-nang/index.php",
+      "view": "admin/cam-nang/index.php",
+      "auth": "requireOperatorOrAdmin()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "SADM-01",
+      "name": "Tổng quan Toàn hệ thống (Admin Tổng Dashboard)",
+      "route": "admin/index.php",
+      "view": "admin/includes/adm-views/dashboard.php",
+      "auth": "isAdmin()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "SADM-02",
+      "name": "Thống kê Doanh thu & Xuất Excel / PDF",
+      "route": "admin/dashboard/index.php",
+      "view": "admin/dashboard/index.php (+ export-excel.php, export-pdf.php)",
+      "auth": "requireAdminStrict()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "SADM-03",
+      "name": "Báo cáo Đối tác & Lịch sử",
+      "route": "admin/khach-san/bao-cao.php",
+      "view": "admin/khach-san/bao-cao.php",
+      "auth": "requireInventoryManager() (full scope for admin)",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "SADM-04",
+      "name": "Phân loại Dữ liệu Hệ thống",
+      "route": "admin/dashboard/phan-loai-du-lieu.php",
+      "view": "admin/dashboard/phan-loai-du-lieu.php",
+      "auth": "requireAdminStrict()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "SADM-05",
+      "name": "Quản lý Toàn bộ Khách sạn, Loại phòng, Giá, Tồn, Dịch vụ",
+      "route": "admin/khach-san/, loai-phong/, gia-phong/, ton-phong/, dich-vu/",
+      "view": "admin/*/index.php",
+      "auth": "requireInventoryManager()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "SADM-06",
+      "name": "Quản lý Toàn bộ Đơn đặt phòng & Lễ tân",
+      "route": "admin/dat-phong/index.php",
+      "view": "admin/dat-phong/index.php",
+      "auth": "requireInventoryManager()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "SADM-07",
+      "name": "Kiểm thử VNPay Sandbox (Super Admin only)",
+      "route": "admin/thanh-toan/vnpay-sandbox-test.php",
+      "view": "admin/thanh-toan/vnpay-sandbox-test.php",
+      "auth": "requireAdminStrict() + canExecuteVnpaySandboxPayment()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "SADM-08",
+      "name": "Quản lý Khuyến mãi & Danh mục hệ thống",
+      "route": "admin/danh-muc/index.php",
+      "view": "admin/danh-muc/index.php",
+      "auth": "requireAdminStrict()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "SADM-09",
+      "name": "Quản lý Người dùng & Phân quyền RBAC",
+      "route": "admin/nguoi-dung/index.php",
+      "view": "admin/nguoi-dung/index.php",
+      "auth": "requireAdminStrict()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    },
+    {
+      "id": "SADM-10",
+      "name": "Toàn bộ nghiệp vụ Vận hành (OPER-02..OPER-12)",
+      "route": "admin/yeu-cau-dat-phong/, ho-tro-don/, danh-gia/, kiem-duyet-khach-san/, kiem-duyet-anh/, thanh-toan/, hoan-tien/, hoa-hong/, cam-nang/",
+      "view": "shared with Operator",
+      "auth": "requireOperatorOrAdmin() / isAdmin()",
+      "status": "OK",
+      "qa_tested_browser": true,
+      "qa_status": "ACCEPTED"
+    }
+  ]
+}

@@ -172,8 +172,9 @@ $partnerHotels        = [];
 $activeScopeHid       = 0;
 $partnerScopeProfiles = [];
 
+$contracts = [];
 if ($isOpsOrAdmin) {
-    $contracts = $db->query("SELECT * FROM HOP_DONG_DOI_TAC ORDER BY Ma_Hop_Dong DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
+    // Admin/Operator KPI & paginated listing queries are executed below (after hotel_admin early exit)
 } else {
     $partnerHotels = getManageableHotelsForPartner($db, $userId, $userRole);
     $partnerHids   = array_map(static fn($h) => (int)$h['Ma_Khach_San'], $partnerHotels);
@@ -228,7 +229,9 @@ if ($isOpsOrAdmin) {
         ")->fetchAll(PDO::FETCH_ASSOC);
     }
 }
-$hdCoverMap = getHotelCoverImageMap($db, array_map(static fn($c) => (int)($c['Ma_Khach_San'] ?? 0), $contracts));
+$hdCoverMap = !empty($contracts)
+    ? getHotelCoverImageMap($db, array_map(static fn($c) => (int)($c['Ma_Khach_San'] ?? 0), $contracts))
+    : [];
 
 $pageTitle = (isHotelAdmin() ? 'Hợp đồng đối tác' : 'Hợp đồng Hợp tác Đối tác') . ' – ' . SITE_NAME;
 include __DIR__ . '/../includes/admin-shell-top.php';
@@ -256,7 +259,6 @@ try {
         SELECT Ma_Khach_San, Ten_Khach_San, Ma_Doi_Tac
         FROM   KHACHSAN
         ORDER  BY (Ma_Doi_Tac IS NULL) ASC, Ma_Khach_San ASC
-        LIMIT  250
     ")->fetchAll(PDO::FETCH_ASSOC);
 } catch (Throwable $e) {
 }
@@ -273,8 +275,10 @@ if (!in_array($filterLifecycle, $validLifecycles, true)) {
 }
 $searchQ = trim((string)($_GET['q'] ?? ''));
 
+// KPI toàn bộ hợp đồng (KHÔNG bị cắt bởi LIMIT 50)
+$allContractMetaRows = $db->query("SELECT Ma_Hop_Dong, Trang_Thai_Hop_Dong, Ngay_Bat_Dau, Ngay_Ket_Thuc FROM HOP_DONG_DOI_TAC ORDER BY Ma_Hop_Dong DESC")->fetchAll(PDO::FETCH_ASSOC);
 $contractStats = [
-    'total'                 => count($contracts),
+    'total'                 => count($allContractMetaRows),
     'ban_thao'              => 0,
     'cho_doi_tac_ky'        => 0,
     'doi_tac_da_chap_thuan' => 0,
@@ -284,8 +288,7 @@ $contractStats = [
     'expired'               => 0,
 ];
 $contractLifecycles = [];
-$contractDocMap     = [];
-foreach ($contracts as $ci) {
+foreach ($allContractMetaRows as $ci) {
     $cidItem = (int)$ci['Ma_Hop_Dong'];
     $cst = (string)($ci['Trang_Thai_Hop_Dong'] ?? '');
     if (isset($contractStats[$cst])) {
@@ -301,6 +304,58 @@ foreach ($contracts as $ci) {
     if (!empty($lc['is_expired']) && $cst !== 'tu_choi') {
         $contractStats['expired']++;
     }
+}
+$contractAuditLogs = getPartnerContractAuditLogs($db, 20);
+
+// Truy vấn phân trang SQL chuẩn cho danh sách hợp đồng hợp tác
+$page    = max(1, (int)($_GET['page'] ?? 1));
+$perPage = 25;
+$cWhere  = ['1=1'];
+$cParams = [];
+if ($filterStatus !== '') {
+    $cWhere[]       = 'Trang_Thai_Hop_Dong = :st';
+    $cParams[':st'] = $filterStatus;
+}
+if ($searchQ !== '') {
+    $cWhere[]       = '(So_Hop_Dong LIKE :q1 OR Ten_Phap_Nhan LIKE :q2 OR Ten_Khach_San LIKE :q3 OR COALESCE(Ma_So_Thue, "") LIKE :q4 OR Email_Doi_Tac LIKE :q5 OR Ten_Nguoi_Dai_Dien LIKE :q6)';
+    $qLike          = '%' . $searchQ . '%';
+    $cParams[':q1'] = $qLike;
+    $cParams[':q2'] = $qLike;
+    $cParams[':q3'] = $qLike;
+    $cParams[':q4'] = $qLike;
+    $cParams[':q5'] = $qLike;
+    $cParams[':q6'] = $qLike;
+}
+$cWhereSql = implode(' AND ', $cWhere);
+
+if ($filterLifecycle === '') {
+    $stCnt = $db->prepare("SELECT COUNT(*) FROM HOP_DONG_DOI_TAC WHERE {$cWhereSql}");
+    $stCnt->execute($cParams);
+    $totalRows  = (int)$stCnt->fetchColumn();
+    $totalPages = max(1, (int)ceil($totalRows / $perPage));
+    $page       = min($page, $totalPages);
+    $offset     = ($page - 1) * $perPage;
+
+    $stList = $db->prepare("SELECT * FROM HOP_DONG_DOI_TAC WHERE {$cWhereSql} ORDER BY Ma_Hop_Dong DESC LIMIT {$perPage} OFFSET {$offset}");
+    $stList->execute($cParams);
+    $filteredContracts = $stList->fetchAll(PDO::FETCH_ASSOC);
+} else {
+    $stList = $db->prepare("SELECT * FROM HOP_DONG_DOI_TAC WHERE {$cWhereSql} ORDER BY Ma_Hop_Dong DESC");
+    $stList->execute($cParams);
+    $matchedContracts = array_values(array_filter(
+        $stList->fetchAll(PDO::FETCH_ASSOC),
+        static fn(array $c): bool => ($contractLifecycles[(int)$c['Ma_Hop_Dong']]['code'] ?? '') === $filterLifecycle
+    ));
+    $totalRows         = count($matchedContracts);
+    $totalPages        = max(1, (int)ceil($totalRows / $perPage));
+    $page              = min($page, $totalPages);
+    $offset            = ($page - 1) * $perPage;
+    $filteredContracts = array_slice($matchedContracts, $offset, $perPage);
+}
+
+$contractDocMap = [];
+foreach ($filteredContracts as $ci) {
+    $cidItem = (int)$ci['Ma_Hop_Dong'];
     $contractDocMap[$cidItem] = getContractSupportingDocumentSummary(
         $db,
         !empty($ci['Ma_Khach_San']) ? (int)$ci['Ma_Khach_San'] : null,
@@ -308,35 +363,9 @@ foreach ($contracts as $ci) {
         !empty($ci['Ma_Yeu_Cau']) ? (int)$ci['Ma_Yeu_Cau'] : null
     );
 }
-$contractAuditLogs = getPartnerContractAuditLogs($db, 20);
-
-$filteredContracts = $contracts;
-if ($filterStatus !== '') {
-    $filteredContracts = array_values(array_filter(
-        $filteredContracts,
-        static fn(array $c): bool => (string)($c['Trang_Thai_Hop_Dong'] ?? '') === $filterStatus
-    ));
-}
-if ($filterLifecycle !== '') {
-    $filteredContracts = array_values(array_filter(
-        $filteredContracts,
-        static fn(array $c): bool => ($contractLifecycles[(int)$c['Ma_Hop_Dong']]['code'] ?? '') === $filterLifecycle
-    ));
-}
-if ($searchQ !== '') {
-    $needle = mb_strtolower($searchQ, 'UTF-8');
-    $filteredContracts = array_values(array_filter($filteredContracts, static function (array $c) use ($needle): bool {
-        $hay = implode(' ', [
-            (string)($c['So_Hop_Dong'] ?? ''),
-            (string)($c['Ten_Phap_Nhan'] ?? ''),
-            (string)($c['Ten_Khach_San'] ?? ''),
-            (string)($c['Ma_So_Thue'] ?? ''),
-            (string)($c['Email_Doi_Tac'] ?? ''),
-            (string)($c['Ten_Nguoi_Dai_Dien'] ?? ''),
-        ]);
-        return mb_stripos($hay, $needle, 0, 'UTF-8') !== false;
-    }));
-}
+$hdCoverMap = !empty($filteredContracts)
+    ? getHotelCoverImageMap($db, array_map(static fn($c) => (int)($c['Ma_Khach_San'] ?? 0), $filteredContracts))
+    : [];
 
 $partnersWithoutContractNo = 0;
 $partnersWithEncodingIssue = 0;
@@ -580,7 +609,7 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
     <section class="ha-card">
         <div class="ha-card-head">
             <div>
-                <h2 class="ha-card-title">Danh sách hợp đồng hợp tác (<?= count($filteredContracts) ?><?= count($filteredContracts) !== count($contracts) ? (' / ' . count($contracts)) : '' ?>)</h2>
+                <h2 class="ha-card-title">Danh sách hợp đồng hợp tác (<?= number_format($totalRows) ?><?= $totalRows !== (int)$contractStats['total'] ? (' / ' . (int)$contractStats['total']) : '' ?>)</h2>
                 <p class="ha-card-sub">Theo dõi trạng thái chấp thuận đối tác, đối chiếu mã toàn vẹn SHA-256, xác minh hiệu lực và xuất bản PDF.</p>
             </div>
             <?php if (!isAdmin()): ?>
@@ -773,6 +802,47 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
                     <?php endforeach; ?>
                 </tbody>
             </table>
+        </div>
+        <?php
+        $pgFrom = $totalRows > 0 ? ($offset + 1) : 0;
+        $pgTo   = min($totalRows, $offset + count($filteredContracts));
+        $pgParams = array_filter([
+            'status'    => $filterStatus,
+            'lifecycle' => $filterLifecycle,
+            'q'         => $searchQ,
+        ], static fn($v) => $v !== '' && $v !== 0);
+        $pgBuildUrl = static function (int $p) use ($pgParams): string {
+            $q = $pgParams;
+            $q['page'] = $p;
+            return BASE_URL . 'admin/kiem-duyet-khach-san/hop-dong.php?' . http_build_query($q);
+        };
+        ?>
+        <div class="ha-pagination">
+            <div>Hiển thị <strong><?= number_format($pgFrom) ?>–<?= number_format($pgTo) ?></strong> / <strong><?= number_format($totalRows) ?></strong> bản ghi &bull; Trang <strong><?= $page ?></strong> / <strong><?= $totalPages ?></strong></div>
+            <?php if ($totalPages > 1): ?>
+            <div class="ha-page-links">
+                <?php if ($page > 1): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($page - 1)) ?>" aria-label="Trang trước"><i class="fa-solid fa-chevron-left"></i></a>
+                <?php endif; ?>
+                <?php
+                $pgStart = max(1, $page - 2);
+                $pgEnd   = min($totalPages, $page + 2);
+                if ($pgStart > 1): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl(1)) ?>">1</a>
+                <?php if ($pgStart > 2): ?><span class="ha-page-link" style="pointer-events:none;border-color:transparent">…</span><?php endif; ?>
+                <?php endif;
+                for ($i = $pgStart; $i <= $pgEnd; $i++): ?>
+                <a class="ha-page-link<?= $i === $page ? ' is-active' : '' ?>" href="<?= e($pgBuildUrl($i)) ?>"><?= $i ?></a>
+                <?php endfor;
+                if ($pgEnd < $totalPages): ?>
+                <?php if ($pgEnd < $totalPages - 1): ?><span class="ha-page-link" style="pointer-events:none;border-color:transparent">…</span><?php endif; ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($totalPages)) ?>"><?= $totalPages ?></a>
+                <?php endif; ?>
+                <?php if ($page < $totalPages): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($page + 1)) ?>" aria-label="Trang sau"><i class="fa-solid fa-chevron-right"></i></a>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
     </section>

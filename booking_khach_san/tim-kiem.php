@@ -512,13 +512,6 @@ foreach ($ketQua as $tkCountRow) {
     $tierCounts[$tKey]++;
 }
 
-// Phân trang cho danh sách thẻ hiển thị (giữ nguyên toàn bộ $ketQua cho MapLibre payload)
-$searchPerPage    = 20;
-$searchTotalPages = max(1, (int)ceil($tongKetQua / $searchPerPage));
-$searchPageNum    = max(1, min($searchTotalPages, (int)($_GET['page'] ?? 1)));
-$searchOffset     = ($searchPageNum - 1) * $searchPerPage;
-$ketQuaTrang      = array_slice($ketQua, $searchOffset, $searchPerPage);
-
 // Đồng bộ tóm tắt đánh giá hợp lệ sau lưu trú từ bảng DANHGIA (1 truy vấn gộp, 0 N+1)
 if (!empty($ketQua)) {
     $tkRatingSummaries = boFetchHotelRatingSummaries($db, array_column($ketQua, 'Ma_Khach_San'));
@@ -530,6 +523,13 @@ if (!empty($ketQua)) {
     }
     unset($tkItemRow);
 }
+
+// Phân trang cho danh sách thẻ hiển thị (giữ nguyên toàn bộ $ketQua cho MapLibre payload)
+$searchPerPage    = 20;
+$searchTotalPages = max(1, (int)ceil($tongKetQua / $searchPerPage));
+$searchPageNum    = max(1, min($searchTotalPages, (int)($_GET['page'] ?? 1)));
+$searchOffset     = ($searchPageNum - 1) * $searchPerPage;
+$ketQuaTrang      = array_slice($ketQua, $searchOffset, $searchPerPage);
 
 // ── Page meta ─────────────────────────────────────────────────────────────────
 $pageTitle = $keyword
@@ -544,8 +544,14 @@ include 'includes/navbar.php';
 <link rel="stylesheet" href="<?= asset('assets/vendor/maplibre/maplibre-gl.css') ?>?v=<?= filemtime(__DIR__ . '/assets/vendor/maplibre/maplibre-gl.css') ?>">
 <link rel="stylesheet" href="<?= asset('assets/css/map-tvlk.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/map-tvlk.css') ?>">
 <style>
-#customerDestPickerWrap #selectedDestBadge{display:inline-block;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
-#customerDestPickerWrap [style*="min-width:220px"]{min-width:0!important}
+#customerDestPickerWrap #selectedDestBadge{display:inline-block;margin-top:3px;max-width:100%;white-space:normal;overflow-wrap:break-word;vertical-align:middle}
+#customerDestPickerWrap .dest-map-picker-info{min-width:0;flex:1 1 200px}
+#customerDestPickerWrap .dest-map-picker-actions{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+@media (max-width:480px){
+  #customerDestPickerWrap .dest-map-picker-bar{flex-direction:column;align-items:stretch}
+  #customerDestPickerWrap .dest-map-picker-info{flex:1 1 auto;width:100%}
+  #customerDestPickerWrap .dest-map-picker-actions{width:100%;justify-content:flex-start}
+}
 .tvl-search-shell .search-field label{flex-wrap:wrap;row-gap:2px}
 .bo-pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding:12px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}
 .bo-pagination__info{font-size:13px;font-weight:600;color:#475569;white-space:nowrap}

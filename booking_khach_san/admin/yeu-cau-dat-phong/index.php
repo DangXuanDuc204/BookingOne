@@ -433,14 +433,25 @@ if ($dateTo !== '') {
     $params[':dt']  = $dateTo;
 }
 
+$page    = max(1, (int)($_GET['page'] ?? 1));
+$perPage = 25;
+
+$whereSql = $where ? (' WHERE ' . implode(' AND ', $where)) : '';
+$stCnt = $db->prepare("SELECT COUNT(*) FROM YEU_CAU_DAT_PHONG y JOIN KHACHSAN k ON k.Ma_Khach_San = y.Ma_Khach_San" . $whereSql);
+$stCnt->execute($params);
+$totalRows  = (int)$stCnt->fetchColumn();
+$totalPages = max(1, (int)ceil($totalRows / $perPage));
+$page       = min($page, $totalPages);
+$offset     = ($page - 1) * $perPage;
+
 $sql = "SELECT y.*, COALESCE(lp.Ten_Loai_Phong, 'Tư vấn lưu trú cấp khách sạn') AS Ten_Loai_Phong,
                k.Ten_Khach_San, u_proc.Ho_Ten AS Ten_Nguoi_Xu_Ly
         FROM YEU_CAU_DAT_PHONG y
         LEFT JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = y.Ma_Loai_Phong
         JOIN KHACHSAN k ON k.Ma_Khach_San = y.Ma_Khach_San
         LEFT JOIN NGUOIDUNG u_proc ON u_proc.Ma_Nguoi_Dung = y.Nguoi_Xu_Ly"
-     . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
-     . " ORDER BY FIELD(y.Trang_Thai,'cho_xu_ly','dang_lien_he','cho_khach_san_xac_nhan','da_xac_nhan','tu_choi','da_huy'), y.Ngay_Tao DESC LIMIT 200";
+     . $whereSql
+     . " ORDER BY FIELD(y.Trang_Thai,'cho_xu_ly','dang_lien_he','cho_khach_san_xac_nhan','da_xac_nhan','tu_choi','da_huy'), y.Ngay_Tao DESC LIMIT {$perPage} OFFSET {$offset}";
 $st = $db->prepare($sql);
 $st->execute($params);
 $rows = $st->fetchAll(PDO::FETCH_ASSOC);
@@ -500,7 +511,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <div class="adm-stat-card">
             <div style="font-size:12px;font-weight:700;color:#64748b">Tổng yêu cầu trong phạm vi</div>
             <div style="font-size:26px;font-weight:900;color:#0f172a;margin:4px 0"><?= number_format($scopeTotal) ?></div>
-            <div style="font-size:12px;color:#64748b">Hiển thị theo lọc: <?= number_format(count($rows)) ?></div>
+            <div style="font-size:12px;color:#64748b">Khớp bộ lọc: <?= number_format($totalRows) ?></div>
         </div>
         <div class="adm-stat-card">
             <div style="font-size:12px;font-weight:700;color:#c2410c">Đang mở cần xử lý</div>
@@ -764,6 +775,52 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         </div>
         <?php endif; ?>
     </section>
-    <?php endforeach; endif; ?>
+    <?php endforeach; ?>
+    <?php
+    $pgFrom = $totalRows > 0 ? ($offset + 1) : 0;
+    $pgTo   = min($totalRows, $offset + count($rows));
+    $pgParams = array_filter([
+        'status'    => $filterSt,
+        'q'         => $searchQ,
+        'date_from' => $dateFrom,
+        'date_to'   => $dateTo,
+        'id'        => $focusId > 0 ? $focusId : '',
+    ], static fn($v) => $v !== '' && $v !== 0);
+    $pgBuildUrl = static function (int $p) use ($pgParams): string {
+        $q = $pgParams;
+        $q['page'] = $p;
+        return BASE_URL . 'admin/yeu-cau-dat-phong/?' . http_build_query($q);
+    };
+    ?>
+    <section class="ha-card ha-card--tight">
+        <div class="ha-pagination" style="margin-top:0;padding-top:0;border-top:0">
+            <div>Hiển thị <strong><?= number_format($pgFrom) ?>–<?= number_format($pgTo) ?></strong> / <strong><?= number_format($totalRows) ?></strong> bản ghi &bull; Trang <strong><?= $page ?></strong> / <strong><?= $totalPages ?></strong></div>
+            <?php if ($totalPages > 1): ?>
+            <div class="ha-page-links">
+                <?php if ($page > 1): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($page - 1)) ?>" aria-label="Trang trước"><i class="fa-solid fa-chevron-left"></i></a>
+                <?php endif; ?>
+                <?php
+                $pgStart = max(1, $page - 2);
+                $pgEnd   = min($totalPages, $page + 2);
+                if ($pgStart > 1): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl(1)) ?>">1</a>
+                <?php if ($pgStart > 2): ?><span class="ha-page-link" style="pointer-events:none;border-color:transparent">…</span><?php endif; ?>
+                <?php endif;
+                for ($i = $pgStart; $i <= $pgEnd; $i++): ?>
+                <a class="ha-page-link<?= $i === $page ? ' is-active' : '' ?>" href="<?= e($pgBuildUrl($i)) ?>"><?= $i ?></a>
+                <?php endfor;
+                if ($pgEnd < $totalPages): ?>
+                <?php if ($pgEnd < $totalPages - 1): ?><span class="ha-page-link" style="pointer-events:none;border-color:transparent">…</span><?php endif; ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($totalPages)) ?>"><?= $totalPages ?></a>
+                <?php endif; ?>
+                <?php if ($page < $totalPages): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($page + 1)) ?>" aria-label="Trang sau"><i class="fa-solid fa-chevron-right"></i></a>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+        </div>
+    </section>
+    <?php endif; ?>
 </div>
 <?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

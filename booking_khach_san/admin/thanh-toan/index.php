@@ -63,8 +63,13 @@ $ledgerFilters = [
     'to_date'   => $toDate,
 ];
 
-$rows = [];
-$summary = getPaymentLedgerReconciliationSummary($db, $allowedHotelIds, $ledgerFilters);
+$rows       = [];
+$summary    = getPaymentLedgerReconciliationSummary($db, $allowedHotelIds, $ledgerFilters);
+$page       = max(1, (int)($_GET['page'] ?? 1));
+$perPage    = 25;
+$totalRows  = 0;
+$totalPages = 1;
+$offset     = 0;
 
 if (!empty($allowedHotelIds)) {
     $scopeIds = ($filterHotel > 0 && in_array($filterHotel, $allowedHotelIds, true))
@@ -97,6 +102,20 @@ if (!empty($allowedHotelIds)) {
         $params[':td'] = $toDate;
     }
 
+    $whereSql = implode(' AND ', $where);
+    $stCount  = $db->prepare("
+        SELECT COUNT(*)
+        FROM   THANHTOAN tt
+        JOIN   DATPHONG dp ON dp.Ma_Dat_Phong = tt.Ma_Dat_Phong
+        JOIN   KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
+        WHERE  {$whereSql}
+    ");
+    $stCount->execute($params);
+    $totalRows  = (int)$stCount->fetchColumn();
+    $totalPages = max(1, (int)ceil($totalRows / $perPage));
+    $page       = min($page, $totalPages);
+    $offset     = ($page - 1) * $perPage;
+
     $stmt = $db->prepare("
         SELECT tt.*, dp.Ma_Don_Dat_Phong, dp.Tong_Tien AS Tong_Tien_Don, dp.Trang_Thai_Dat_Phong,
                dp.Trang_Thai_Thanh_Toan AS Don_Trang_Thai_TT, dp.Chinh_Sach_Coc_Ap_Dung, dp.Ty_Le_Coc_Ap_Dung, dp.So_Tien_Can_Coc,
@@ -108,9 +127,9 @@ if (!empty($allowedHotelIds)) {
         FROM   THANHTOAN tt
         JOIN   DATPHONG dp ON dp.Ma_Dat_Phong = tt.Ma_Dat_Phong
         JOIN   KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
-        WHERE  " . implode(' AND ', $where) . "
+        WHERE  {$whereSql}
         ORDER  BY tt.Ma_Thanh_Toan DESC
-        LIMIT  100
+        LIMIT  {$perPage} OFFSET {$offset}
     ");
     $stmt->execute($params);
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -403,8 +422,8 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
     <section class="ha-card">
         <div class="ha-card-head">
             <div>
-                <h2 class="ha-card-title">Danh sách giao dịch thanh toán (<?= count($rows) ?><?= (int)$summary['count'] > count($rows) ? (' / ' . (int)$summary['count']) : '' ?>)</h2>
-                <p class="ha-card-sub">KPI tổng hợp đầy đủ toàn bộ <?= number_format((int)$summary['count']) ?> giao dịch khớp bộ lọc; bảng hiển thị tối đa 100 giao dịch mới nhất.</p>
+                <h2 class="ha-card-title">Danh sách giao dịch thanh toán (<?= number_format($totalRows) ?>)</h2>
+                <p class="ha-card-sub">KPI tổng hợp đầy đủ toàn bộ <?= number_format((int)$summary['count']) ?> giao dịch khớp bộ lọc; phân trang <?= $perPage ?> giao dịch mỗi trang.</p>
             </div>
             <span class="ha-badge ha-badge--slate"><i class="fa-solid fa-lock"></i> Sổ đối soát chỉ đọc</span>
         </div>
@@ -497,6 +516,50 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
                     <?php endforeach; ?>
                 </tbody>
             </table>
+        </div>
+        <?php
+        $pgFrom = $totalRows > 0 ? ($offset + 1) : 0;
+        $pgTo   = min($totalRows, $offset + count($rows));
+        $pgParams = array_filter([
+            'hotel_id'  => $filterHotel > 0 ? $filterHotel : '',
+            'gateway'   => $filterGateway,
+            'status'    => $filterStatus,
+            'from_date' => $fromDate,
+            'to_date'   => $toDate,
+            'q'         => $searchQ,
+        ], static fn($v) => $v !== '' && $v !== 0);
+        $pgBuildUrl = static function (int $p) use ($pgParams): string {
+            $q = $pgParams;
+            $q['page'] = $p;
+            return BASE_URL . 'admin/thanh-toan/?' . http_build_query($q);
+        };
+        ?>
+        <div class="ha-pagination">
+            <div>Hiển thị <strong><?= number_format($pgFrom) ?>–<?= number_format($pgTo) ?></strong> / <strong><?= number_format($totalRows) ?></strong> bản ghi &bull; Trang <strong><?= $page ?></strong> / <strong><?= $totalPages ?></strong></div>
+            <?php if ($totalPages > 1): ?>
+            <div class="ha-page-links">
+                <?php if ($page > 1): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($page - 1)) ?>" aria-label="Trang trước"><i class="fa-solid fa-chevron-left"></i></a>
+                <?php endif; ?>
+                <?php
+                $pgStart = max(1, $page - 2);
+                $pgEnd   = min($totalPages, $page + 2);
+                if ($pgStart > 1): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl(1)) ?>">1</a>
+                <?php if ($pgStart > 2): ?><span class="ha-page-link" style="pointer-events:none;border-color:transparent">…</span><?php endif; ?>
+                <?php endif;
+                for ($i = $pgStart; $i <= $pgEnd; $i++): ?>
+                <a class="ha-page-link<?= $i === $page ? ' is-active' : '' ?>" href="<?= e($pgBuildUrl($i)) ?>"><?= $i ?></a>
+                <?php endfor;
+                if ($pgEnd < $totalPages): ?>
+                <?php if ($pgEnd < $totalPages - 1): ?><span class="ha-page-link" style="pointer-events:none;border-color:transparent">…</span><?php endif; ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($totalPages)) ?>"><?= $totalPages ?></a>
+                <?php endif; ?>
+                <?php if ($page < $totalPages): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($page + 1)) ?>" aria-label="Trang sau"><i class="fa-solid fa-chevron-right"></i></a>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
     </section>

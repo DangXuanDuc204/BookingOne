@@ -119,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'confi
     }
 }
 
-$pageTitle = 'Đăng nhập - ' . SITE_NAME;
+$pageTitle = 'Đăng nhập – ' . SITE_NAME;
 include 'includes/header.php';
 ?>
 <div class="auth-page">

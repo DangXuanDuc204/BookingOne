@@ -614,17 +614,17 @@ def test_bc168_obs02_price_model_status_separates_research_snapshot_and_live_run
     assert live["source"] == "live_mysql_bookingone_ai_ro"
     assert live["database_name"] == "ql_datphongkhachsan"
     assert str(live["checked_at"]).endswith("+07:00")
-    assert live["datphong_total"] == 130
-    assert live["booking_price_rows_non_cancelled"] == 102
-    assert live["operational_valid_bookings"] == 5
+    assert isinstance(live["datphong_total"], int) and live["datphong_total"] >= 130
+    assert isinstance(live["booking_price_rows_non_cancelled"], int) and 102 <= live["booking_price_rows_non_cancelled"] <= live["datphong_total"]
+    assert isinstance(live["operational_valid_bookings"], int) and live["operational_valid_bookings"] >= 5
     assert live["verified_commercial_paid_rows"] == 0
-    assert live["gia_phong_public_total_rows"] == 2202
-    assert live["gia_phong_public_distinct_prices"] == 6
-    assert live["gia_phong_public_future_365d_rows"] == 2190
+    assert isinstance(live["gia_phong_public_total_rows"], int) and live["gia_phong_public_total_rows"] >= 2202
+    assert isinstance(live["gia_phong_public_distinct_prices"], int) and live["gia_phong_public_distinct_prices"] >= 6
+    assert isinstance(live["gia_phong_public_future_365d_rows"], int) and live["gia_phong_public_future_365d_rows"] >= 2160
 
-    # Ensure vnd_dataset never misleads callers into thinking 103 is live runtime
+    # Ensure vnd_dataset dynamically mirrors live runtime rather than hardcoding frozen snapshot 103
     vd = body["vnd_dataset"]
-    assert vd["booking_price_rows_non_cancelled"] == 102
+    assert vd["booking_price_rows_non_cancelled"] == live["booking_price_rows_non_cancelled"]
     assert vd["research_snapshot_booking_price_rows_non_cancelled"] == 103
     assert vd["snapshot_sha256"] == LOCKED_VND_QUALITY_REPORT_SHA256
     assert vd["verified_commercial_paid_rows"] == 0

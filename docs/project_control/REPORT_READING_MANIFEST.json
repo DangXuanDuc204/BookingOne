@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-05T22:38:51+07:00",
+  "generated_at": "2026-12-06T00:40:13+07:00",
   "report_root": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo",
-  "total_files_found": 277,
-  "total_files_read": 277,
+  "total_files_found": 278,
+  "total_files_read": 278,
   "coverage_pct": 100.0,
   "exact_sha256_duplicates": 0,
   "semantic_near_duplicates_count": 9,
@@ -56,7 +56,7 @@
   "unreadable_files_count": 0,
   "unreadable_files": [],
   "image_only_pdfs_count": 0,
-  "total_pdf_pages_read": 902,
+  "total_pdf_pages_read": 906,
   "ext_counts": {
     ".md": 127,
     ".json": 1,
@@ -64,7 +64,7 @@
   },
   "bc_range": [
     1,
-    168
+    169
   ],
   "classification_counts": {
     "SUPERSEDED": 2,
@@ -4842,6 +4842,25 @@
       "classification": "SUPERSEDED_INDEX_HISTORICAL",
       "scope": "Master index catalog of early BookingOne reports (BC01 through BC81.3), documenting AI cleanup, Kaggle EUR Random Forest baseline, PHONG_TON/amenity/capacity/Haversine fixes, real hotel expansion (48 -> 144 reference hotels across 34 provinces), and password reset/history features.",
       "git_commits": []
+    },
+    {
+      "filename": "169_Autonomous_Swarm_Nghien_Cuu_Toan_Bo_Lich_Su_Tong_Dieu_Phoi_Phat_Trien_Kiem_Dinh_Va_Hoan_Thien_BookingOne.pdf",
+      "rel_path": "169_Autonomous_Swarm_Nghien_Cuu_Toan_Bo_Lich_Su_Tong_Dieu_Phoi_Phat_Trien_Kiem_Dinh_Va_Hoan_Thien_BookingOne.pdf",
+      "bc_number": 169,
+      "ext": ".pdf",
+      "bytes": 509973,
+      "mtime": "2026-12-05T23:08:37+07:00",
+      "pages": 4,
+      "sha256": "ac17c48bc5eacdfcf0733d619cc44b9058a73b89852562347888cea82e35717d",
+      "exact_duplicate_of": null,
+      "near_duplicate_of": null,
+      "read_status": "READ_FULL_TEXT",
+      "era_id": "bc169_autonomous_director",
+      "classification": "VERIFIED_CURRENT",
+      "scope": "BC169 Autonomous Director full-history synthesis (277 reports), P1-P3 fixes, QA Accepted",
+      "git_commits": [
+        "cf2b0da"
+      ]
     }
   ]
 }

@@ -1,56 +1,68 @@
 {
-  "generated_at": "2026-12-05T23:05:21+07:00",
-  "tasks": [
+  "generated_at": "2026-12-06T00:40:13+07:00",
+  "test_run_id": "BC170_E2E_20261205",
+  "qa_director_verdict": "QA_ACCEPTED_WITH_EXTERNAL_BLOCKERS",
+  "gates_summary": {
+    "total": 30,
+    "PASS": 27,
+    "PASS_WITH_DOCUMENTED_LIMITATION": 1,
+    "BLOCKED_EXTERNAL": 2,
+    "FAIL": 0
+  },
+  "bc170_fixes_and_defects": [
     {
-      "id": "T-AI-01",
-      "priority": "P1",
-      "qa_status": "ACCEPTED",
-      "evidence": null,
-      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+      "id": "AI-MAP-01",
+      "severity": "P1",
+      "status": "FIXED_AND_RETESTED",
+      "desc": "Move tim-kiem.php pagination slice after boFetchHotelRatingSummaries() so paginated cards retain rating summaries"
     },
     {
-      "id": "T-SRCH-01",
-      "priority": "P1",
-      "qa_status": "ACCEPTED",
-      "evidence": null,
-      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+      "id": "AI-MAP-02",
+      "severity": "P2",
+      "status": "FIXED_AND_RETESTED",
+      "desc": "Fix mobile 390px #selectedDestBadge / Đổi vị trí ghim overlap in destination-map-picker.php & tim-kiem.php"
     },
     {
-      "id": "T-UI-01",
-      "priority": "P2",
-      "qa_status": "ACCEPTED",
-      "evidence": null,
-      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+      "id": "ADM-01",
+      "severity": "P2",
+      "status": "FIXED_AND_RETESTED",
+      "desc": "Add global double-submit protection across 111 Admin v2 POST forms in assets/js/admin-v2.js"
     },
     {
-      "id": "T-UI-02",
-      "priority": "P2",
-      "qa_status": "ACCEPTED",
-      "evidence": null,
-      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+      "id": "CUST-AUDIT-01",
+      "severity": "P2",
+      "status": "FIXED_AND_RETESTED",
+      "desc": "Add global double-submit guard across remaining 16 customer POST form pages in includes/footer.php"
     },
     {
-      "id": "T-MAP-01",
-      "priority": "P2",
-      "qa_status": "ACCEPTED",
-      "evidence": null,
-      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+      "id": "CUST-AUDIT-02",
+      "severity": "P3",
+      "status": "FIXED_AND_RETESTED",
+      "desc": "Standardize en-dash – BookingOne title separator on 4 auth pages"
     },
     {
-      "id": "T-UX-03",
-      "priority": "P2",
-      "qa_status": "ACCEPTED",
-      "evidence": null,
-      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+      "id": "ADM-02",
+      "severity": "P2",
+      "status": "FIXED_AND_RETESTED",
+      "desc": "Replace silent hard SQL LIMIT truncation with real COUNT(*)+LIMIT/OFFSET .ha-pagination across 6 admin pages"
     },
     {
-      "id": "T-PERF-01",
-      "priority": "P2",
-      "qa_status": "ACCEPTED",
-      "evidence": null,
-      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+      "id": "DEF-BC170-01",
+      "severity": "P2",
+      "status": "FIXED_AND_RETESTED",
+      "desc": "Fix DOM form.id shadowing by <input name=\"id\"> in admin-v2.js:153-155 using form.getAttribute(\"id\") (caught live by QA_OPERATOR)"
+    },
+    {
+      "id": "DEF-BC170-02",
+      "severity": "P3",
+      "status": "FIXED_AND_RETESTED",
+      "desc": "Fix logged-in customer contact_email/contact_name prefill in dat-phong.php using currentUserEmail()/NGUOIDUNG fallback (caught live by QA_CUSTOMER)"
+    },
+    {
+      "id": "DEF-BC170-03",
+      "severity": "P3",
+      "status": "FIXED_AND_RETESTED",
+      "desc": "Replace hardcoded BC168 live row counts in test_bc165_ai_suite.py:617-628 with dynamic live consistency checks -> 51/51 pytest PASS (caught by QA_DIRECTOR)"
     }
-  ],
-  "qa_director_verdict": "QA_ACCEPTED",
-  "chrome_visual_qa_verdict": "PASS_DESKTOP_AND_MOBILE"
+  ]
 }

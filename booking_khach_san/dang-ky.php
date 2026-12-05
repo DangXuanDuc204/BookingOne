@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$pageTitle = 'Đăng ký - ' . SITE_NAME;
+$pageTitle = 'Đăng ký – ' . SITE_NAME;
 include 'includes/header.php';
 ?>
 <div class="auth-page">

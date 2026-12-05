@@ -164,11 +164,45 @@ if (!empty($_GET['ai_svc'])) {
     }
 }
 
-// Thông tin user nếu đã đăng nhập
-$isLoggedIn   = isset($_SESSION['user_id']);
-$defaultName  = $_SESSION['ho_ten']       ?? '';
-$defaultEmail = $_SESSION['email']        ?? '';
-$defaultPhone = $_SESSION['so_dien_thoai'] ?? '';
+// Thông tin user nếu đã đăng nhập (BC170 DEF-BC170-02: đồng bộ UserId/UserEmail/UserName + fallback NGUOIDUNG + tôn trọng $_POST)
+$isLoggedIn   = isLoggedIn();
+$defaultName  = $isLoggedIn ? trim((string)(currentUserName() ?: ($_SESSION['ho_ten'] ?? ''))) : '';
+$defaultEmail = $isLoggedIn ? trim((string)(currentUserEmail() ?: ($_SESSION['email'] ?? ''))) : '';
+$defaultPhone = $isLoggedIn ? trim((string)($_SESSION['so_dien_thoai'] ?? $_SESSION['UserPhone'] ?? '')) : '';
+
+if ($isLoggedIn && ($defaultName === '' || $defaultEmail === '' || $defaultPhone === '')) {
+    $uid = currentUserId();
+    if ($uid > 0) {
+        try {
+            $stUser = $db->prepare('SELECT Ho_Ten, Email, So_Dien_Thoai FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :uid LIMIT 1');
+            $stUser->execute([':uid' => $uid]);
+            $uRow = $stUser->fetch(PDO::FETCH_ASSOC);
+            if ($uRow) {
+                if ($defaultName === '' && !empty($uRow['Ho_Ten'])) {
+                    $defaultName = trim((string)$uRow['Ho_Ten']);
+                }
+                if ($defaultEmail === '' && !empty($uRow['Email'])) {
+                    $defaultEmail = trim((string)$uRow['Email']);
+                }
+                if ($defaultPhone === '' && !empty($uRow['So_Dien_Thoai'])) {
+                    $defaultPhone = trim((string)$uRow['So_Dien_Thoai']);
+                }
+            }
+        } catch (Throwable $e) {
+            // Không gián đoạn form nếu truy vấn hồ sơ phụ gặp lỗi
+        }
+    }
+}
+
+if (isset($_POST['contact_name']) && is_string($_POST['contact_name'])) {
+    $defaultName = trim($_POST['contact_name']);
+}
+if (isset($_POST['contact_email']) && is_string($_POST['contact_email'])) {
+    $defaultEmail = trim($_POST['contact_email']);
+}
+if (isset($_POST['contact_phone']) && is_string($_POST['contact_phone'])) {
+    $defaultPhone = trim($_POST['contact_phone']);
+}
 
 $pageTitle = 'Đặt phòng – ' . SITE_NAME;
 include 'includes/header.php';

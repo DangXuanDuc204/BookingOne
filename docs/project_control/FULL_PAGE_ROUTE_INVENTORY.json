@@ -1,0 +1,1845 @@
+{
+  "generated_at": "2026-12-05T23:44:56+07:00",
+  "git_baseline": "cf2b0dac81109cc950bf6b0c09d8c72ec033f0a0",
+  "total_php_files_scanned": 169,
+  "total_flask_endpoints": 0,
+  "header_title_tags_found": [
+    {
+      "file": "in-phieu-dat-phong.php",
+      "tag": "<title>Phiếu đặt phòng <?= e($dp['Ma_Don_Dat_Phong']) ?></title>"
+    },
+    {
+      "file": "admin/dashboard/export-pdf.php",
+      "tag": "<title>Báo cáo doanh thu BookingOne</title>"
+    },
+    {
+      "file": "admin/includes/admin-shell-top.php",
+      "tag": "<title><?= e($_admTitle) ?></title>"
+    },
+    {
+      "file": "admin/kiem-duyet-khach-san/export-hop-dong-pdf.php",
+      "tag": "<title>Hợp đồng Hợp tác BookingOne <?= e($hd['So_Hop_Dong']) ?></title>"
+    },
+    {
+      "file": "includes/auth.php",
+      "tag": "<title>403 – Không có quyền truy cập | {$safeSite}</title>"
+    },
+    {
+      "file": "includes/header.php",
+      "tag": "<title><?= e($resolvedPageTitle) ?></title>"
+    }
+  ],
+  "flask_endpoints": [],
+  "php_routes": [
+    {
+      "route": "api-autocomplete.php",
+      "role_area": "api_endpoint",
+      "bytes": 2849,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "api-kiem-tra-ma-giam-gia.php",
+      "role_area": "api_endpoint",
+      "bytes": 2683,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "cam-nang.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 8558,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "chat-khach-san.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 4843,
+      "page_titles": [
+        "Chat – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "chi-tiet-don-dat-phong.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 38931,
+      "page_titles": [
+        "Chi tiết đặt phòng – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "chi-tiet-khach-san.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 100574,
+      "page_titles": [
+        "Không tìm thấy khách sạn"
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "chinh-sach-bao-mat.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 5090,
+      "page_titles": [
+        "Chính sách bảo mật – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "chinh-sach-huy.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 8893,
+      "page_titles": [
+        "Chính sách hủy phòng – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "cron_extend_rolling_calendar.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 30215,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "cron_release_expired_holds.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 6726,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "dang-ky.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 6001,
+      "page_titles": [
+        "Đăng ký - "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "dang-nhap.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 12288,
+      "page_titles": [
+        "Đăng nhập - "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "dang-xuat.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 167,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "danh-gia.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 12478,
+      "page_titles": [
+        "Đánh giá khách sạn – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "dat-lai-mat-khau.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 7557,
+      "page_titles": [
+        "Đặt lại mật khẩu - "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "dat-phong-cua-toi.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 10523,
+      "page_titles": [
+        "Đặt phòng của tôi – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "dat-phong-thanh-cong.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 28293,
+      "page_titles": [
+        "Đặt phòng thành công – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "dat-phong.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 57225,
+      "page_titles": [
+        "Đặt phòng – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "diem-thuong.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 5095,
+      "page_titles": [
+        "Điểm thưởng – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "dieu-khoan-su-dung.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 5022,
+      "page_titles": [
+        "Điều khoản sử dụng – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "doi-ngay-dat-phong.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 14157,
+      "page_titles": [
+        "Đổi ngày đặt phòng – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "doi-ngon-ngu.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 485,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "gia-han-phong.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 11946,
+      "page_titles": [
+        "Gia hạn phòng – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "giao-dich.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 5706,
+      "page_titles": [
+        "Danh sách giao dịch – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "goi-y-khach-san.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 46779,
+      "page_titles": [
+        "Gợi ý phòng thông minh (AI Hybrid) – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "google-callback.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 2513,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "google-login.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 600,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "gui-tin-nhan.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 2334,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "hanh-khach.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 5838,
+      "page_titles": [
+        "Hành khách đã lưu – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "ho-so.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 9481,
+      "page_titles": [
+        "Hồ sơ cá nhân – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "ho-tro-don-dat-phong.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 6347,
+      "page_titles": [
+        "Hỗ trợ đặt phòng – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "ho-tro.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 9201,
+      "page_titles": [
+        "Trung tâm hỗ trợ – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "hoan-tien.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 11771,
+      "page_titles": [
+        "Hoàn tiền – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "hop-tac.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 55555,
+      "page_titles": [
+        "Hợp tác với chúng tôi – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "huy-dat-phong.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 1418,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "in-phieu-dat-phong.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 8106,
+      "page_titles": [],
+      "raw_title_tags": [
+        "Phiếu đặt phòng <?= e($dp['Ma_Don_Dat_Phong']) ?>"
+      ],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "index.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 38434,
+      "page_titles": [
+        "Trang chủ - Khám phá & đặt phòng khách sạn tại Việt Nam"
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "khach-san-da-xem.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 9464,
+      "page_titles": [
+        "Khách sạn đã xem – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "khach-san.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 56766,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "lien-he.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 6967,
+      "page_titles": [
+        "Liên hệ – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "ma-giam-gia.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 6520,
+      "page_titles": [
+        "Mã giảm giá – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "quen-mat-khau.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 8762,
+      "page_titles": [
+        "Quên mật khẩu - "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "router.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 891,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "tai-khoan.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 8010,
+      "page_titles": [
+        "Tài khoản của tôi – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "thanh-toan-cua-toi.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 5506,
+      "page_titles": [
+        "Thanh toán của tôi – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "thong-bao.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 11399,
+      "page_titles": [
+        "Thông báo – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "tim-kiem.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 65394,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "tin-nhan.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 3038,
+      "page_titles": [
+        "Tin nhắn – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "toggle-yeu-thich.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 2492,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "uu-dai.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 6183,
+      "page_titles": [
+        "Ưu đãi khách sạn – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "ve-chung-toi.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 5795,
+      "page_titles": [
+        "Về chúng tôi – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "vnpay-create-payment.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 3050,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "vnpay-ipn.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 3382,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "vnpay-query-status.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 1539,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "vnpay-return.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 2858,
+      "page_titles": [
+        "Kết quả thanh toán VNPay – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "xu-ly-danh-gia.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 6695,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "xu-ly-dat-phong.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 33555,
+      "page_titles": [
+        "Lỗi đặt phòng"
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "xu-ly-doi-ngay-dat-phong.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 1496,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "xu-ly-gia-han-phong.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 6309,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "xu-ly-hoan-tien.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 931,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "yeu-cau-cua-toi.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 12057,
+      "page_titles": [
+        "Yêu cầu đặt phòng của tôi – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "yeu-cau-dat-phong.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 36347,
+      "page_titles": [
+        "Gửi yêu cầu đặt phòng – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "yeu-thich.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 4778,
+      "page_titles": [
+        "Khách sạn yêu thích – "
+      ],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/dang-nhap.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 472,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/dang-xuat.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 429,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 17183,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/cam-nang/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 19065,
+      "page_titles": [
+        "Quản lý Cẩm nang du lịch – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/danh-gia/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 35173,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/danh-muc/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 84754,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/dashboard/export-excel.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 1878,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/dashboard/export-pdf.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 2222,
+      "page_titles": [],
+      "raw_title_tags": [
+        "Báo cáo doanh thu BookingOne"
+      ],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/dashboard/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 50168,
+      "page_titles": [
+        "Thống kê doanh thu toàn hệ thống – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/dashboard/phan-loai-du-lieu.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 28471,
+      "page_titles": [
+        "Phân loại dữ liệu giao dịch – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/dat-phong/check-in-out.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 31573,
+      "page_titles": [
+        "Check-in / Check-out – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/dat-phong/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 59046,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/dich-vu/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 57234,
+      "page_titles": [
+        "Quản lý dịch vụ đi kèm – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/gia-phong/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 43162,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/ho-tro-don/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 68574,
+      "page_titles": [
+        "Hỗ trợ hủy & đổi ngày đơn đặt phòng – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/hoa-hong/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 51847,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/hoan-tien/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 46216,
+      "page_titles": [
+        "Yêu cầu hủy & hoàn tiền – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/admin-shell-bottom.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 3369,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/admin-shell-top.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 32836,
+      "page_titles": [],
+      "raw_title_tags": [
+        "<?= e($_admTitle) ?>"
+      ],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/check-login.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 538,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/footer.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 313,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/header.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 313,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/sidebar.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 313,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/adm-views/dashboard.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 62164,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/ha-views/bao-cao.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 20470,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/ha-views/booking.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 40774,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/ha-views/danh-gia.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 16206,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/ha-views/dashboard.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 41217,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/ha-views/dich-vu.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 22368,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/ha-views/gia-phong.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 43256,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/ha-views/hoa-hong.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 15998,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/ha-views/hop-dong.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 10459,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/ha-views/khach-san.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 37852,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/ha-views/thanh-toan.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 15838,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/ha-views/ton-phong.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 34093,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/includes/ops-views/dashboard.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 44975,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/khach-san/bao-cao.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 53551,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/khach-san/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 118254,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/khach-san/kiem-ke-du-lieu.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 19934,
+      "page_titles": [
+        "Kiểm kê dữ liệu khách sạn & loại phòng – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/khach-san/tai-lieu.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 4018,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/kiem-duyet-anh/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 25191,
+      "page_titles": [
+        "Kiểm duyệt ảnh khách sạn – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/kiem-duyet-khach-san/export-hop-dong-pdf.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 10251,
+      "page_titles": [],
+      "raw_title_tags": [
+        "Hợp đồng Hợp tác BookingOne <?= e($hd['So_Hop_Dong']) ?>"
+      ],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/kiem-duyet-khach-san/hop-dong.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 60663,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/kiem-duyet-khach-san/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 84584,
+      "page_titles": [
+        "Quản lý đối tác & Kiểm duyệt khách sạn – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/loai-phong/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 52809,
+      "page_titles": [
+        "Quản lý loại phòng – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/nguoi-dung/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 35668,
+      "page_titles": [
+        "Quản lý tài khoản & phân quyền – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/thanh-toan/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 30481,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/thanh-toan/vnpay-sandbox-test.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 21952,
+      "page_titles": [
+        "Kiểm thử VNPay Sandbox API 2.1.0 – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/ton-phong/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 42979,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "admin/yeu-cau-dat-phong/index.php",
+      "role_area": "admin_or_operator_or_hotel_admin",
+      "bytes": 45510,
+      "page_titles": [
+        "Yêu cầu đặt phòng – "
+      ],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "ajax/search-destinations.php",
+      "role_area": "customer_public_or_auth",
+      "bytes": 6933,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "api/service-recommendations.php",
+      "role_area": "api_endpoint",
+      "bytes": 1339,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "classes/Database.php",
+      "role_area": "internal_module",
+      "bytes": 1246,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "classes/Hotel.php",
+      "role_area": "internal_module",
+      "bytes": 1231,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "config/config.php",
+      "role_area": "internal_module",
+      "bytes": 4705,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "config/database.php",
+      "role_area": "internal_module",
+      "bytes": 4421,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/admin-alerts-functions.php",
+      "role_area": "internal_module",
+      "bytes": 130540,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/admin-v2-helpers.php",
+      "role_area": "internal_module",
+      "bytes": 70153,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/auth.php",
+      "role_area": "internal_module",
+      "bytes": 19656,
+      "page_titles": [],
+      "raw_title_tags": [
+        "403 – Không có quyền truy cập | {$safeSite}"
+      ],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/booking-hold-functions.php",
+      "role_area": "internal_module",
+      "bytes": 95343,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/booking-management-functions.php",
+      "role_area": "internal_module",
+      "bytes": 71814,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/booking-ops-functions.php",
+      "role_area": "internal_module",
+      "bytes": 118930,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/booking-request-functions.php",
+      "role_area": "internal_module",
+      "bytes": 21843,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/catalog-functions.php",
+      "role_area": "internal_module",
+      "bytes": 20835,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/chat-widget.php",
+      "role_area": "internal_module",
+      "bytes": 9884,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/commission-functions.php",
+      "role_area": "internal_module",
+      "bytes": 83064,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/contract-functions.php",
+      "role_area": "internal_module",
+      "bytes": 80174,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/coupon-functions.php",
+      "role_area": "internal_module",
+      "bytes": 6072,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/dashboard-export-functions.php",
+      "role_area": "internal_module",
+      "bytes": 16520,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/dashboard-functions.php",
+      "role_area": "internal_module",
+      "bytes": 8815,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/dashboard-revenue-functions.php",
+      "role_area": "internal_module",
+      "bytes": 30059,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/data-classification-functions.php",
+      "role_area": "internal_module",
+      "bytes": 578,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/data-scope-functions.php",
+      "role_area": "internal_module",
+      "bytes": 53641,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/datetime-functions.php",
+      "role_area": "internal_module",
+      "bytes": 18818,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/deposit-policy-functions.php",
+      "role_area": "internal_module",
+      "bytes": 31718,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/destination-map-picker.php",
+      "role_area": "internal_module",
+      "bytes": 18487,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/destination-picker-assets.php",
+      "role_area": "internal_module",
+      "bytes": 551,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/filter-price-box.php",
+      "role_area": "internal_module",
+      "bytes": 2226,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/footer.php",
+      "role_area": "internal_module",
+      "bytes": 5592,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/functions.php",
+      "role_area": "internal_module",
+      "bytes": 85948,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/google-oauth.php",
+      "role_area": "internal_module",
+      "bytes": 17651,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": true,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/guest-room-picker.php",
+      "role_area": "internal_module",
+      "bytes": 5521,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/ha-ui-helpers.php",
+      "role_area": "internal_module",
+      "bytes": 87406,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/header.php",
+      "role_area": "internal_module",
+      "bytes": 1860,
+      "page_titles": [],
+      "raw_title_tags": [
+        "<?= e($resolvedPageTitle) ?>"
+      ],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/hotel-card.php",
+      "role_area": "internal_module",
+      "bytes": 9081,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/hotel-management-functions.php",
+      "role_area": "internal_module",
+      "bytes": 129269,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/hotel-moderation-functions.php",
+      "role_area": "internal_module",
+      "bytes": 16760,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/inventory-functions.php",
+      "role_area": "internal_module",
+      "bytes": 174226,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/listing-ui-helpers.php",
+      "role_area": "internal_module",
+      "bytes": 5582,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/mail-functions.php",
+      "role_area": "internal_module",
+      "bytes": 34726,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/navbar.php",
+      "role_area": "internal_module",
+      "bytes": 21018,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/near-me-bar.php",
+      "role_area": "internal_module",
+      "bytes": 7545,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/partner-onboarding-functions.php",
+      "role_area": "internal_module",
+      "bytes": 30971,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/payment-functions.php",
+      "role_area": "internal_module",
+      "bytes": 50434,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/price-functions.php",
+      "role_area": "internal_module",
+      "bytes": 92319,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/rating-functions.php",
+      "role_area": "internal_module",
+      "bytes": 28152,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/refund-functions.php",
+      "role_area": "internal_module",
+      "bytes": 39777,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/room-card-8215.php",
+      "role_area": "internal_module",
+      "bytes": 10076,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/room-card.php",
+      "role_area": "internal_module",
+      "bytes": 18566,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/search-demand-functions.php",
+      "role_area": "internal_module",
+      "bytes": 33807,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/search-form.php",
+      "role_area": "internal_module",
+      "bytes": 4020,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": true,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/service-functions.php",
+      "role_area": "internal_module",
+      "bytes": 123535,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/travel-guide-functions.php",
+      "role_area": "internal_module",
+      "bytes": 12757,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/user-management-functions.php",
+      "role_area": "internal_module",
+      "bytes": 13947,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/user-sidebar.php",
+      "role_area": "internal_module",
+      "bytes": 7346,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    },
+    {
+      "route": "includes/vnpay-functions.php",
+      "role_area": "internal_module",
+      "bytes": 76453,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false
+    }
+  ]
+}

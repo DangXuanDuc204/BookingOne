@@ -103,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$pageTitle = 'Đặt lại mật khẩu - ' . SITE_NAME;
+$pageTitle = 'Đặt lại mật khẩu – ' . SITE_NAME;
 include 'includes/header.php';
 ?>
 <div class="auth-page">

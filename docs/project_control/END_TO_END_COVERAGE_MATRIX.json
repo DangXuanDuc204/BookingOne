@@ -1,0 +1,55 @@
+{
+  "generated_at": "2026-12-06T00:40:13+07:00",
+  "test_run_id": "BC170_E2E_20261205",
+  "scenarios": [
+    {
+      "id": "SCEN-A",
+      "name": "Customer -> VNPAY Sandbox Deposit -> Hotel Admin -> Operator -> Super Admin Reconciliation",
+      "booking_id": 655,
+      "booking_code": "BK20261206E2B170",
+      "tx_id": 512,
+      "tx_ref": "VNP655_***_54D53E",
+      "gateway_status": "PASS_SANDBOX_GATEWAY",
+      "ipn_status": "BLOCKED_EXTERNAL",
+      "cross_role_parity": "PASS"
+    },
+    {
+      "id": "SCEN-B",
+      "name": "Customer VNPAY Full -> Reschedule (doi-ngay-dat-phong.php) -> Cancel (huy-dat-phong.php) -> Stock Restored",
+      "booking_id": 656,
+      "booking_code": "BK202612062B1C4E",
+      "gateway_status": "PASS_SANDBOX_GATEWAY",
+      "stock_restored": true,
+      "status": "PASS"
+    },
+    {
+      "id": "SCEN-C",
+      "name": "Customer Consultation Request -> Operator Processing & Audit Trail -> Super Admin Reconciled",
+      "consult_id": 65,
+      "consult_code": "YCLU9KTL68",
+      "final_status": "tu_choi",
+      "audit_logs": 2,
+      "status": "PASS"
+    },
+    {
+      "id": "SCEN-D",
+      "name": "AI Hybrid Recommendation + MapLibre Pin + Straight-Line Distance + Rating Summary & Checkout Prefill",
+      "flask_status": "200_healthy",
+      "pytest": "51/51_PASSED",
+      "status": "PASS_WITH_DOCUMENTED_LIMITATION"
+    },
+    {
+      "id": "SCEN-E",
+      "name": "Hotel Admin Pricing/Inventory Parity + Unpaid-Confirm Guard + Admin Pagination (6 modules)",
+      "phong_ton_12_20": "Da_Dat=1, Con_Trong=7",
+      "phong_ton_12_22_24": "Da_Dat=0, Con_Trong=8",
+      "status": "PASS"
+    },
+    {
+      "id": "SCEN-F",
+      "name": "4-Role RBAC & IDOR Scope Isolation (Customer->Admin 403, Hotel Admin->KS#171 403/404, Operator->Users 403)",
+      "probes_blocked": "100%",
+      "status": "PASS"
+    }
+  ]
+}

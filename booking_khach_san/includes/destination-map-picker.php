@@ -17,26 +17,36 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
         ? 'Gần địa điểm đã chọn'
         : ($initPlaceStr !== '' ? $initPlaceStr : 'Gần địa điểm đã chọn'));
 ?>
+<style>
+#customerDestPickerWrap .dest-map-picker-info{min-width:0;flex:1 1 200px}
+#customerDestPickerWrap #selectedDestBadge{display:inline-block;margin-top:3px;max-width:100%;white-space:normal;overflow-wrap:break-word;vertical-align:middle}
+#customerDestPickerWrap .dest-map-picker-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%}
+@media (max-width:480px){
+  #customerDestPickerWrap .dest-map-picker-bar{flex-direction:column;align-items:stretch}
+  #customerDestPickerWrap .dest-map-picker-info{flex:1 1 auto;width:100%}
+  #customerDestPickerWrap .dest-map-picker-actions{width:100%;justify-content:flex-start}
+}
+</style>
 <div class="dest-map-picker-wrap" id="customerDestPickerWrap" style="margin-top:10px;text-align:left">
-    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,0.96);border:1px solid #cbd5e1;border-radius:12px;padding:9px 14px">
-        <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:220px">
+    <div class="dest-map-picker-bar" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,0.96);border:1px solid #cbd5e1;border-radius:12px;padding:9px 14px">
+        <div class="dest-map-picker-info" style="display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 200px">
             <span style="width:32px;height:32px;border-radius:8px;background:#e0f2fe;color:#0284c7;display:inline-flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">
                 <i class="fa-solid fa-map-pin"></i>
             </span>
-            <div style="font-size:13px;line-height:1.4;color:#1e293b">
-                <div style="font-weight:700;color:#0f172a">
-                    Vị trí tìm kiếm:
-                    <span id="selectedDestBadge" style="margin-left:6px;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;<?= $hasValidDest ? 'background:#dcfce7;color:#15803d;' : 'background:#f1f5f9;color:#64748b;' ?>">
+            <div style="font-size:13px;line-height:1.4;color:#1e293b;min-width:0;flex:1">
+                <div style="font-weight:700;color:#0f172a;display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:2px">
+                    <span>Vị trí tìm kiếm:</span>
+                    <span id="selectedDestBadge" style="display:inline-block;margin-top:3px;max-width:100%;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;line-height:1.3;<?= $hasValidDest ? 'background:#dcfce7;color:#15803d;' : 'background:#f1f5f9;color:#64748b;' ?>">
                         <?= $hasValidDest ? e($displayLabel) : 'Chưa chọn ghim bản đồ' ?>
                     </span>
                 </div>
-                <div id="selectedDestSummaryLine" style="color:#64748b;font-size:12px;margin-top:1px">
+                <div id="selectedDestSummaryLine" style="color:#64748b;font-size:12px;margin-top:2px;overflow-wrap:break-word">
                     <?= $hasValidDest ? ((defined('GOOGLE_MAPS_API_KEY') && GOOGLE_MAPS_API_KEY !== '') ? 'Đang lọc và sắp xếp theo khoảng cách di chuyển.' : 'Đang lọc và sắp xếp theo Khoảng cách đường thẳng.') : 'Tùy chọn: ghim điểm đến trên bản đồ BookingOne để tìm khách sạn gần nhất.' ?>
                 </div>
             </div>
         </div>
 
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="dest-map-picker-actions" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0;max-width:100%">
             <button type="button" id="btnToggleDestMap"
                     style="background:#0194f3;color:#fff;border:none;border-radius:8px;padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
                 <i class="fa-solid fa-map-location-dot"></i>

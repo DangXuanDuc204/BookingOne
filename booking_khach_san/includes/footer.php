@@ -100,5 +100,117 @@
 <script src="<?= asset('assets/js/bookingone-date-utils.js') ?>?v=<?= filemtime(__DIR__ . '/../assets/js/bookingone-date-utils.js') ?>"></script>
 
 <?php require_once __DIR__ . '/chat-widget.php'; ?>
+<script>
+(function () {
+    'use strict';
+    var lockedForms = [];
+
+    function getSubmitButtons(form, extraBtn) {
+        var list = Array.prototype.slice.call(
+            form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]')
+        );
+        if (extraBtn && list.indexOf(extraBtn) === -1) list.push(extraBtn);
+        return list;
+    }
+
+    function unlockForm(form) {
+        if (!form) return;
+        if (form._boCustUnlockTimer) {
+            clearTimeout(form._boCustUnlockTimer);
+            form._boCustUnlockTimer = null;
+        }
+        form.removeAttribute('data-bo-cust-submitting');
+        form.removeAttribute('aria-busy');
+        form.querySelectorAll('input[data-bo-submitter-mirror="1"]').forEach(function (el) {
+            if (el.parentNode) el.parentNode.removeChild(el);
+        });
+        var btns = form._boCustLockedBtns || getSubmitButtons(form);
+        btns.forEach(function (btn) {
+            if (!btn || btn.dataset.boCustGuard !== '1') return;
+            if (btn.tagName === 'INPUT') {
+                if (typeof btn.dataset.boCustOrigVal === 'string') btn.value = btn.dataset.boCustOrigVal;
+            } else if (typeof btn.dataset.boCustOrigHtml === 'string') {
+                btn.innerHTML = btn.dataset.boCustOrigHtml;
+            }
+            btn.disabled = btn.dataset.boCustOrigDis === '1';
+            btn.removeAttribute('aria-disabled');
+            btn.removeAttribute('aria-busy');
+            delete btn.dataset.boCustGuard;
+        });
+        form._boCustLockedBtns = null;
+        form._boCustLastSubmitter = null;
+        var idx = lockedForms.indexOf(form);
+        if (idx !== -1) lockedForms.splice(idx, 1);
+    }
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[type="submit"], button:not([type]), input[type="submit"]');
+        if (!btn) return;
+        var form = btn.form || btn.closest('form');
+        if (form) form._boCustLastSubmitter = btn;
+    });
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || form.tagName !== 'FORM') return;
+        if ((form.getAttribute('method') || '').toLowerCase() !== 'post') return;
+        if (form.hasAttribute('data-bo-double-submit-guard') || form.dataset.boDoubleSubmitAttached === '1') return;
+        if (form.getAttribute('data-no-lock') === '1') return;
+        if ((form.getAttribute('target') || '').toLowerCase() === '_blank') return;
+        if (e.defaultPrevented) return;
+        if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
+        if (form.getAttribute('data-bo-cust-submitting') === '1') {
+            e.preventDefault();
+            return;
+        }
+
+        form.setAttribute('data-bo-cust-submitting', '1');
+        form.setAttribute('aria-busy', 'true');
+
+        var submitter = e.submitter || form._boCustLastSubmitter || null;
+        form.querySelectorAll('input[data-bo-submitter-mirror="1"]').forEach(function (el) {
+            if (el.parentNode) el.parentNode.removeChild(el);
+        });
+        if (submitter && submitter.name && !submitter.disabled) {
+            var mirror = document.createElement('input');
+            mirror.type = 'hidden';
+            mirror.name = submitter.name;
+            mirror.value = submitter.value || '';
+            mirror.setAttribute('data-bo-submitter-mirror', '1');
+            form.appendChild(mirror);
+        }
+
+        var buttons = getSubmitButtons(form, submitter);
+        var primaryBtn = (submitter && buttons.indexOf(submitter) !== -1) ? submitter : (buttons[0] || null);
+        form._boCustLockedBtns = buttons;
+
+        buttons.forEach(function (btn) {
+            if (btn.dataset.boCustGuard === '1') return;
+            btn.dataset.boCustGuard = '1';
+            btn.dataset.boCustOrigDis = btn.disabled ? '1' : '0';
+            if (btn.tagName === 'INPUT') {
+                btn.dataset.boCustOrigVal = btn.value;
+                if (btn === primaryBtn) btn.value = 'Đang xử lý...';
+            } else {
+                btn.dataset.boCustOrigHtml = btn.innerHTML;
+                if (btn === primaryBtn) {
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Đang xử lý...';
+                }
+            }
+            btn.disabled = true;
+            btn.setAttribute('aria-disabled', 'true');
+            btn.setAttribute('aria-busy', 'true');
+        });
+
+        if (lockedForms.indexOf(form) === -1) lockedForms.push(form);
+        if (form._boCustUnlockTimer) clearTimeout(form._boCustUnlockTimer);
+        form._boCustUnlockTimer = setTimeout(function () { unlockForm(form); }, 12000);
+    });
+
+    window.addEventListener('pageshow', function () {
+        lockedForms.slice().forEach(unlockForm);
+    });
+})();
+</script>
 </body>
 </html>

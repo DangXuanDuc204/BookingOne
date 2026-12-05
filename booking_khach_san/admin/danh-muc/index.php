@@ -242,6 +242,11 @@ $dvhcList     = [];
 $couponUsageMap = [];
 $kmCodesMap   = [];
 $items        = [];
+$page         = max(1, (int)($_GET['page'] ?? 1));
+$perPage      = 25;
+$totalRows    = 0;
+$totalPages   = 1;
+$offset       = 0;
 
 if ($tab === 'tinh_thanh') {
     try {
@@ -264,14 +269,23 @@ if ($tab === 'tinh_thanh') {
         $where[]         = 't.Ma_DVHC = :dvhc';
         $params[':dvhc'] = $dvhcFilter;
     }
+    $whereSql = implode(' AND ', $where);
+    $stCnt = $db->prepare("SELECT COUNT(*) FROM TINH_THANH t LEFT JOIN DON_VI_HANH_CHINH d ON d.Ma_DVHC = t.Ma_DVHC WHERE {$whereSql}");
+    $stCnt->execute($params);
+    $totalRows  = (int)$stCnt->fetchColumn();
+    $totalPages = max(1, (int)ceil($totalRows / $perPage));
+    $page       = min($page, $totalPages);
+    $offset     = ($page - 1) * $perPage;
+
     $st = $db->prepare("
         SELECT t.*, d.Ten_DVHC, d.Loai AS Loai_DVHC,
                (SELECT COUNT(*) FROM KHACHSAN k WHERE k.Ma_Tinh_Thanh = t.Ma_Tinh_Thanh) AS So_Tham_Chieu,
                (SELECT COUNT(*) FROM KHACHSAN k2 WHERE k2.Ma_Tinh_Thanh = t.Ma_Tinh_Thanh AND k2.Trang_Thai IN ('active','reference') AND COALESCE(k2.An_Danh_Muc_Chinh,0) = 0) AS So_KS_Cong_Khai
         FROM   TINH_THANH t
         LEFT JOIN DON_VI_HANH_CHINH d ON d.Ma_DVHC = t.Ma_DVHC
-        WHERE  " . implode(' AND ', $where) . "
+        WHERE  {$whereSql}
         ORDER  BY t.Ma_Tinh_Thanh ASC
+        LIMIT  {$perPage} OFFSET {$offset}
     ");
     $st->execute($params);
     $items = $st->fetchAll(PDO::FETCH_ASSOC);
@@ -290,14 +304,23 @@ if ($tab === 'tinh_thanh') {
         $where[]         = 'tn.Loai_Tien_Nghi = :loai';
         $params[':loai'] = $loaiFilter;
     }
+    $whereSql = implode(' AND ', $where);
+    $stCnt = $db->prepare("SELECT COUNT(*) FROM TIENNGHI tn WHERE {$whereSql}");
+    $stCnt->execute($params);
+    $totalRows  = (int)$stCnt->fetchColumn();
+    $totalPages = max(1, (int)ceil($totalRows / $perPage));
+    $page       = min($page, $totalPages);
+    $offset     = ($page - 1) * $perPage;
+
     $st = $db->prepare("
         SELECT tn.*,
                (SELECT COUNT(*) FROM KHACHSAN_TIENNGHI kt WHERE kt.Ma_Tien_Nghi = tn.Ma_Tien_Nghi) AS Ref_KS,
                (SELECT COUNT(*) FROM LOAI_PHONG_TIENNGHI lpt WHERE lpt.Ma_Tien_Nghi = tn.Ma_Tien_Nghi) AS Ref_LP,
                (SELECT COUNT(*) FROM DICHVU dv WHERE dv.Ma_Tien_Nghi_Lien_Ket = tn.Ma_Tien_Nghi) AS Ref_DV
         FROM   TIENNGHI tn
-        WHERE  " . implode(' AND ', $where) . "
+        WHERE  {$whereSql}
         ORDER  BY tn.Loai_Tien_Nghi ASC, tn.Ma_Tien_Nghi ASC
+        LIMIT  {$perPage} OFFSET {$offset}
     ");
     $st->execute($params);
     $items = $st->fetchAll(PDO::FETCH_ASSOC);
@@ -328,13 +351,22 @@ if ($tab === 'tinh_thanh') {
         $where[] = 'km.Ngay_Ket_Thuc < :d1';
         $params[':d1'] = $todayYmd;
     }
+    $whereSql = implode(' AND ', $where);
+    $stCnt = $db->prepare("SELECT COUNT(*) FROM KHUYENMAI km WHERE {$whereSql}");
+    $stCnt->execute($params);
+    $totalRows  = (int)$stCnt->fetchColumn();
+    $totalPages = max(1, (int)ceil($totalRows / $perPage));
+    $page       = min($page, $totalPages);
+    $offset     = ($page - 1) * $perPage;
+
     $st = $db->prepare("
         SELECT km.*,
                (SELECT COUNT(*) FROM MA_GIAM_GIA mg WHERE mg.Ma_Khuyen_Mai = km.Ma_Khuyen_Mai) AS So_Tham_Chieu,
                (SELECT COUNT(*) FROM MA_GIAM_GIA mg2 WHERE mg2.Ma_Khuyen_Mai = km.Ma_Khuyen_Mai AND mg2.Trang_Thai = 'active') AS So_Ma_Hoat_Dong
         FROM   KHUYENMAI km
-        WHERE  " . implode(' AND ', $where) . "
+        WHERE  {$whereSql}
         ORDER  BY km.Ma_Khuyen_Mai DESC
+        LIMIT  {$perPage} OFFSET {$offset}
     ");
     $st->execute($params);
     $items = $st->fetchAll(PDO::FETCH_ASSOC);
@@ -387,6 +419,20 @@ if ($tab === 'tinh_thanh') {
         $where[] = 'mg.So_Luong IS NOT NULL AND mg.So_Luong > 0 AND mg.So_Lan_Da_Dung >= mg.So_Luong';
     }
 
+    $whereSql = implode(' AND ', $where);
+    $stCnt = $db->prepare("
+        SELECT COUNT(*)
+        FROM   MA_GIAM_GIA mg
+        LEFT JOIN KHUYENMAI km ON km.Ma_Khuyen_Mai = mg.Ma_Khuyen_Mai
+        LEFT JOIN KHACHSAN ks  ON ks.Ma_Khach_San  = mg.Ma_Khach_San
+        WHERE  {$whereSql}
+    ");
+    $stCnt->execute($params);
+    $totalRows  = (int)$stCnt->fetchColumn();
+    $totalPages = max(1, (int)ceil($totalRows / $perPage));
+    $page       = min($page, $totalPages);
+    $offset     = ($page - 1) * $perPage;
+
     $st = $db->prepare("
         SELECT mg.*,
                km.Ten_Khuyen_Mai, km.Ngay_Bat_Dau, km.Ngay_Ket_Thuc, km.Trang_Thai AS KM_Trang_Thai,
@@ -394,28 +440,34 @@ if ($tab === 'tinh_thanh') {
         FROM   MA_GIAM_GIA mg
         LEFT JOIN KHUYENMAI km ON km.Ma_Khuyen_Mai = mg.Ma_Khuyen_Mai
         LEFT JOIN KHACHSAN ks  ON ks.Ma_Khach_San  = mg.Ma_Khach_San
-        WHERE  " . implode(' AND ', $where) . "
+        WHERE  {$whereSql}
         ORDER  BY mg.Ma_Giam_Gia DESC
+        LIMIT  {$perPage} OFFSET {$offset}
     ");
     $st->execute($params);
     $items = $st->fetchAll(PDO::FETCH_ASSOC);
 
-    // Load real coupon usage history from DATPHONG (honest live query)
-    try {
-        $stUse = $db->query("
-            SELECT dp.Ma_Dat_Phong, dp.Ma_Don_Dat_Phong, dp.Ma_Giam_Gia, dp.Ma_Code_Giam_Gia,
-                   dp.So_Tien_Giam, dp.Tong_Tien, dp.Trang_Thai_Dat_Phong, dp.Ngay_Tao,
-                   dp.Ten_Nguoi_Lien_He, ks.Ten_Khach_San
-            FROM   DATPHONG dp
-            LEFT JOIN KHACHSAN ks ON ks.Ma_Khach_San = dp.Ma_Khach_San
-            WHERE  dp.Ma_Giam_Gia IS NOT NULL
-            ORDER  BY dp.Ma_Dat_Phong DESC
-            LIMIT  200
-        ");
-        foreach ($stUse->fetchAll(PDO::FETCH_ASSOC) as $ur) {
-            $couponUsageMap[(int)$ur['Ma_Giam_Gia']][] = $ur;
+    // Load real coupon usage history from DATPHONG scoped to the current page's coupons (no silent global LIMIT 200)
+    if (!empty($items)) {
+        $pageCouponIds = array_values(array_unique(array_map(static fn(array $r): int => (int)$r['Ma_Giam_Gia'], $items)));
+        if (!empty($pageCouponIds)) {
+            $couponIn = implode(',', $pageCouponIds);
+            try {
+                $stUse = $db->query("
+                    SELECT dp.Ma_Dat_Phong, dp.Ma_Don_Dat_Phong, dp.Ma_Giam_Gia, dp.Ma_Code_Giam_Gia,
+                           dp.So_Tien_Giam, dp.Tong_Tien, dp.Trang_Thai_Dat_Phong, dp.Ngay_Tao,
+                           dp.Ten_Nguoi_Lien_He, ks.Ten_Khach_San
+                    FROM   DATPHONG dp
+                    LEFT JOIN KHACHSAN ks ON ks.Ma_Khach_San = dp.Ma_Khach_San
+                    WHERE  dp.Ma_Giam_Gia IN ({$couponIn})
+                    ORDER  BY dp.Ma_Dat_Phong DESC
+                ");
+                foreach ($stUse->fetchAll(PDO::FETCH_ASSOC) as $ur) {
+                    $couponUsageMap[(int)$ur['Ma_Giam_Gia']][] = $ur;
+                }
+            } catch (Throwable $e) {
+            }
         }
-    } catch (Throwable $e) {
     }
 }
 
@@ -683,7 +735,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <div class="ha-card-head">
             <div>
                 <h2 class="ha-card-title">Danh sách <?= admEscape($curMeta['label']) ?></h2>
-                <p class="ha-card-sub">Hiển thị <strong><?= count($items) ?></strong> / <?= (int)$tabCounts[$tab] ?> bản ghi trong hệ thống.</p>
+                <p class="ha-card-sub">Khớp bộ lọc <strong><?= number_format($totalRows) ?></strong> / <?= (int)$tabCounts[$tab] ?> bản ghi trong hệ thống (<?= $perPage ?> bản ghi/trang).</p>
             </div>
             <button type="button" class="ha-btn ha-btn--soft-blue ha-btn--sm" onclick="catOpenCreateModal()">
                 <i class="fa-solid fa-plus"></i> <?= admEscape($curMeta['add_label']) ?>
@@ -1086,6 +1138,52 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <?php endforeach; ?>
                 </tbody>
             </table>
+        </div>
+        <?php
+        $pgFrom = $totalRows > 0 ? ($offset + 1) : 0;
+        $pgTo   = min($totalRows, $offset + count($items));
+        $pgParams = array_filter([
+            'tab'        => $tab,
+            'keyword'    => $keyword,
+            'status'     => $status,
+            'loai'       => $loaiFilter,
+            'time_state' => $timeFilter,
+            'scope'      => $scopeFilter,
+            'km_id'      => $kmFilter > 0 ? $kmFilter : '',
+            'dvhc_id'    => $dvhcFilter > 0 ? $dvhcFilter : '',
+        ], static fn($v) => $v !== '' && $v !== 0);
+        $pgBuildUrl = static function (int $p) use ($pgParams): string {
+            $q = $pgParams;
+            $q['page'] = $p;
+            return BASE_URL . 'admin/danh-muc/?' . http_build_query($q);
+        };
+        ?>
+        <div class="ha-pagination">
+            <div>Hiển thị <strong><?= number_format($pgFrom) ?>–<?= number_format($pgTo) ?></strong> / <strong><?= number_format($totalRows) ?></strong> bản ghi &bull; Trang <strong><?= $page ?></strong> / <strong><?= $totalPages ?></strong></div>
+            <?php if ($totalPages > 1): ?>
+            <div class="ha-page-links">
+                <?php if ($page > 1): ?>
+                <a class="ha-page-link" href="<?= admEscape($pgBuildUrl($page - 1)) ?>" aria-label="Trang trước"><i class="fa-solid fa-chevron-left"></i></a>
+                <?php endif; ?>
+                <?php
+                $pgStart = max(1, $page - 2);
+                $pgEnd   = min($totalPages, $page + 2);
+                if ($pgStart > 1): ?>
+                <a class="ha-page-link" href="<?= admEscape($pgBuildUrl(1)) ?>">1</a>
+                <?php if ($pgStart > 2): ?><span class="ha-page-link" style="pointer-events:none;border-color:transparent">…</span><?php endif; ?>
+                <?php endif;
+                for ($i = $pgStart; $i <= $pgEnd; $i++): ?>
+                <a class="ha-page-link<?= $i === $page ? ' is-active' : '' ?>" href="<?= admEscape($pgBuildUrl($i)) ?>"><?= $i ?></a>
+                <?php endfor;
+                if ($pgEnd < $totalPages): ?>
+                <?php if ($pgEnd < $totalPages - 1): ?><span class="ha-page-link" style="pointer-events:none;border-color:transparent">…</span><?php endif; ?>
+                <a class="ha-page-link" href="<?= admEscape($pgBuildUrl($totalPages)) ?>"><?= $totalPages ?></a>
+                <?php endif; ?>
+                <?php if ($page < $totalPages): ?>
+                <a class="ha-page-link" href="<?= admEscape($pgBuildUrl($page + 1)) ?>" aria-label="Trang sau"><i class="fa-solid fa-chevron-right"></i></a>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
     </section>

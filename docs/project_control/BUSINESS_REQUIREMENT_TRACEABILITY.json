@@ -1,0 +1,34 @@
+{
+  "generated_at": "2026-12-06T00:40:13+07:00",
+  "source_outline": "4_DangXuanDuc.docx (reused from RTM_BC168.json without modifying docs/thesis_final/)",
+  "total_requirements": 42,
+  "rtm_summary": {
+    "total_requirements": 42,
+    "by_category": {
+      "MANDATORY_OUTLINE": 37,
+      "EXTENDED_IMPLEMENTATION": 5
+    },
+    "by_verification_status": {
+      "MET_FULL": 27,
+      "MET_WITH_SUBSTITUTION": 7,
+      "MET_LOCAL_SANDBOX": 5,
+      "PARTIAL_DATA_LIMITED": 3
+    },
+    "transparent_substitutions": [
+      "Native PHP 8.0.30 + PDO (khớp Mục 5.2 'hoặc PHP thuần', khác ghi chú 'Laravel Framework' tại Mục 6).",
+      "MapLibre GL JS + OpenFreeMap + Nominatim + Haversine (R = 6,371 km) thay thế Google Maps JavaScript API & Distance Matrix API có phí.",
+      "Dự đoán giá ML: Kaggle EUR ADR benchmark đã kiểm chứng (XGBoost Test MAE=26.0158 EUR, RMSE=33.7573 EUR, R²=0.5815); mô hình giá VNĐ giữ trung thực CHUA_DU_DU_LIEU; giá Checkout luôn lấy 100% từ MySQL GIA_PHONG."
+    ],
+    "thesis_vs_commercial_boundary": {
+      "thesis_defense_blockers": 0,
+      "commercial_golive_blockers": 10,
+      "commercial_zero_tables": {
+        "HOP_DONG_DOI_TAC": 0,
+        "CAU_HINH_HOA_HONG": 0,
+        "VNPAY_ALLOW_PRODUCTION": 0,
+        "commercial_verified_bookings": 0
+      }
+    }
+  },
+  "bc170_e2e_verified_note": "All 4 roles, VNPAY Sandbox gateway, AI Hybrid, MapLibre, Consultation workflow, Admin pagination, and RBAC/IDOR verified live in real Chrome browser E2E."
+}

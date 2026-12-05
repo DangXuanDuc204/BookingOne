@@ -123,10 +123,81 @@ $filters = [
     'from_date' => trim((string)($_GET['from_date'] ?? '')),
     'to_date'   => trim((string)($_GET['to_date'] ?? '')),
     'status'    => trim((string)($_GET['status'] ?? '')),
-    'limit'     => $isCsvExport ? 500 : 100,
+    'limit'     => 1,
 ];
 $reportData     = getCommissionReportData($db, $allowedHotelIds, $filters);
 $settlementData = getCommissionSettlementPeriods($db, $allowedHotelIds, $filters);
+
+// Phân trang chuẩn SQL cho danh sách đối soát hoa hồng theo đơn (KPI từ $reportData['summary'] giữ nguyên toàn tập dữ liệu)
+$page       = max(1, (int)($_GET['page'] ?? 1));
+$perPage    = 25;
+$totalRows  = 0;
+$totalPages = 1;
+$offset     = 0;
+$filteredCommissionRows = [];
+
+if (!empty($allowedHotelIds)) {
+    $commScopeIds = ($rawFilterHotel > 0 && in_array($rawFilterHotel, $allowedHotelIds, true))
+        ? [$rawFilterHotel]
+        : array_map('intval', $allowedHotelIds);
+    $commInPh   = implode(',', $commScopeIds);
+    $dpScopeSql = boBuildBookingScopeWhere('dp', 'k', $dataScope);
+    $commWhere  = ["hhd.Ma_Khach_San IN ({$commInPh})", $dpScopeSql];
+    $commParams = [];
+
+    if ($filters['from_date'] !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $filters['from_date'])) {
+        $commWhere[]        = 'DATE(dp.Ngay_Tao) >= :fd';
+        $commParams[':fd']  = $filters['from_date'];
+    }
+    if ($filters['to_date'] !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $filters['to_date'])) {
+        $commWhere[]        = 'DATE(dp.Ngay_Tao) <= :td';
+        $commParams[':td']  = $filters['to_date'];
+    }
+    if (in_array($filters['status'], ['chua_cau_hinh', 'chua_du_dieu_kien', 'du_kien_dat_coc', 'du_dieu_kien', 'da_huy_hoac_hoan'], true)) {
+        $commWhere[]        = 'hhd.Trang_Thai_Ghi_Nhan = :st';
+        $commParams[':st']  = $filters['status'];
+    }
+    if ($searchQ !== '') {
+        $commWhere[]        = '(dp.Ma_Don_Dat_Phong LIKE :q1 OR k.Ten_Khach_San LIKE :q2 OR COALESCE(dt.Ten_Doi_Tac, "") LIKE :q3)';
+        $qLike              = '%' . $searchQ . '%';
+        $commParams[':q1']  = $qLike;
+        $commParams[':q2']  = $qLike;
+        $commParams[':q3']  = $qLike;
+    }
+
+    $commWhereSql = implode(' AND ', $commWhere);
+    $stCommCount = $db->prepare("
+        SELECT COUNT(*)
+        FROM   HOA_HONG_DON hhd
+        JOIN   DATPHONG dp ON dp.Ma_Dat_Phong = hhd.Ma_Dat_Phong
+        JOIN   KHACHSAN k  ON k.Ma_Khach_San  = hhd.Ma_Khach_San
+        LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac  = k.Ma_Doi_Tac
+        WHERE  {$commWhereSql}
+    ");
+    $stCommCount->execute($commParams);
+    $totalRows  = (int)$stCommCount->fetchColumn();
+    $totalPages = max(1, (int)ceil($totalRows / $perPage));
+    $page       = min($page, $totalPages);
+    $offset     = ($page - 1) * $perPage;
+
+    $commLimitSql = $isCsvExport ? '' : "LIMIT {$perPage} OFFSET {$offset}";
+    $stCommRows = $db->prepare("
+        SELECT hhd.*, dp.Ma_Don_Dat_Phong, dp.Tong_Tien, dp.Trang_Thai_Dat_Phong, dp.Trang_Thai_Thanh_Toan,
+               dp.Ngay_Tao, dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong,
+               dp.Moi_Truong_Du_Lieu, dp.Nguon_Du_Lieu_Giao_Dich, dp.Trang_Thai_Xac_Minh_Du_Lieu,
+               k.Ten_Khach_San, COALESCE(k.An_Danh_Muc_Chinh, 0) AS Hotel_An_Danh_Muc_Chinh, k.Trang_Thai AS Hotel_Trang_Thai
+        FROM   HOA_HONG_DON hhd
+        JOIN   DATPHONG dp ON dp.Ma_Dat_Phong = hhd.Ma_Dat_Phong
+        JOIN   KHACHSAN k  ON k.Ma_Khach_San  = hhd.Ma_Khach_San
+        LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac  = k.Ma_Doi_Tac
+        WHERE  {$commWhereSql}
+        ORDER  BY hhd.Ma_Dat_Phong DESC
+        {$commLimitSql}
+    ");
+    $stCommRows->execute($commParams);
+    $filteredCommissionRows = $stCommRows->fetchAll(PDO::FETCH_ASSOC);
+    $reportData['rows']     = $filteredCommissionRows;
+}
 
 // Live booking counts per 6 scopes for pill switcher tabs (Admin/Operator)
 $commScopeCounts = [];
@@ -165,20 +236,6 @@ if (!empty($allowedHotelIds)) {
         }
     } catch (Throwable $e) {
     }
-}
-
-$filteredCommissionRows = $reportData['rows'];
-if ($searchQ !== '' && !empty($filteredCommissionRows)) {
-    $needle = mb_strtolower($searchQ, 'UTF-8');
-    $filteredCommissionRows = array_values(array_filter($filteredCommissionRows, static function (array $row) use ($needle, $hotelPartnerMap): bool {
-        $partnerName = $hotelPartnerMap[(int)($row['Ma_Khach_San'] ?? 0)] ?? '';
-        $hay = implode(' ', [
-            (string)($row['Ma_Don_Dat_Phong'] ?? ''),
-            (string)($row['Ten_Khach_San'] ?? ''),
-            $partnerName,
-        ]);
-        return mb_stripos($hay, $needle, 0, 'UTF-8') !== false;
-    }));
 }
 
 if ($isCsvExport) {
@@ -224,20 +281,30 @@ if ($isCsvExport) {
 }
 
 // Tỷ lệ hiệu lực hiện tại & lịch sử thay đổi (đồng bộ đúng phạm vi khách sạn đang lọc — SEC-06)
-$ratesList = [];
-$rateHistory = [];
+$ratesList       = [];
+$rateHistory     = [];
+$ratesPage       = max(1, (int)($_GET['rates_page'] ?? 1));
+$ratesPerPage    = 25;
+$ratesTotalRows  = 0;
+$ratesTotalPages = 1;
+$ratesOffset     = 0;
 if (!empty($allowedHotelIds)) {
     $scopeIdsForMeta = ($rawFilterHotel > 0 && in_array($rawFilterHotel, $allowedHotelIds, true))
         ? [$rawFilterHotel]
         : array_map('intval', $allowedHotelIds);
     $inPh = implode(',', $scopeIdsForMeta);
+    $ratesTotalRows  = (int)$db->query("SELECT COUNT(*) FROM CAU_HINH_HOA_HONG c WHERE c.Ma_Khach_San IN ({$inPh})")->fetchColumn();
+    $ratesTotalPages = max(1, (int)ceil($ratesTotalRows / $ratesPerPage));
+    $ratesPage       = min($ratesPage, $ratesTotalPages);
+    $ratesOffset     = ($ratesPage - 1) * $ratesPerPage;
+
     $ratesList = $db->query("
         SELECT c.*, k.Ten_Khach_San
         FROM   CAU_HINH_HOA_HONG c
         JOIN   KHACHSAN k ON k.Ma_Khach_San = c.Ma_Khach_San
         WHERE  c.Ma_Khach_San IN ({$inPh})
         ORDER  BY c.Ngay_Hieu_Luc DESC, c.Ma_Cau_Hinh DESC
-        LIMIT  50
+        LIMIT  {$ratesPerPage} OFFSET {$ratesOffset}
     ")->fetchAll(PDO::FETCH_ASSOC);
 
     $rateHistory = $db->query("
@@ -496,7 +563,7 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
                 <h2 class="ha-card-title"><i class="fa-solid fa-sliders" style="color:#2563eb;margin-right:6px"></i>Cấu hình tỷ lệ hoa hồng theo khách sạn</h2>
                 <p class="ha-card-sub">Giới hạn chính sách 0,1%–50%, chặn chồng lấn khoảng ngày hiệu lực trên cùng khách sạn; không ghi đè snapshot lịch sử các đơn đã khóa.</p>
             </div>
-            <span class="ha-badge ha-badge--blue"><?= count($ratesList) ?> cấu hình đã lưu</span>
+            <span class="ha-badge ha-badge--blue"><?= number_format($ratesTotalRows) ?> cấu hình đã lưu</span>
         </div>
         <form method="POST" action="<?= BASE_URL ?>admin/hoa-hong/" class="adm-filter-bar adm-filter-bar--auto">
             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
@@ -545,10 +612,10 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
     <section class="ha-card">
         <div class="ha-card-head">
             <div>
-                <h2 class="ha-card-title">Bản ghi đối soát hoa hồng theo đơn (<?= count($filteredCommissionRows) ?><?= (int)$sum['count'] > count($filteredCommissionRows) ? (' / ' . (int)$sum['count']) : '' ?>)</h2>
+                <h2 class="ha-card-title">Bản ghi đối soát hoa hồng theo đơn (<?= number_format($totalRows) ?>)</h2>
                 <p class="ha-card-sub">Hiển thị tách biệt giá trị thanh toán, tỷ lệ áp dụng, hoa hồng nền tảng và phần chuyển đối tác khách sạn.</p>
             </div>
-            <span class="ha-badge ha-badge--slate">Hiển thị tối đa 100 đơn mới nhất</span>
+            <span class="ha-badge ha-badge--slate">Trang <?= $page ?> / <?= $totalPages ?> · <?= $perPage ?> đơn/trang</span>
         </div>
 
         <?php if (empty($filteredCommissionRows)): ?>
@@ -636,6 +703,50 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
                 </div>
             </article>
             <?php endforeach; ?>
+        </div>
+        <?php
+        $pgFrom = $totalRows > 0 ? ($offset + 1) : 0;
+        $pgTo   = min($totalRows, $offset + count($filteredCommissionRows));
+        $pgParams = array_filter([
+            'scope'     => $dataScope,
+            'hotel_id'  => $filters['hotel_id'] > 0 ? $filters['hotel_id'] : '',
+            'from_date' => $filters['from_date'],
+            'to_date'   => $filters['to_date'],
+            'status'    => $filters['status'],
+            'q'         => $searchQ,
+        ], static fn($v) => $v !== '' && $v !== 0);
+        $pgBuildUrl = static function (int $p) use ($pgParams): string {
+            $q = $pgParams;
+            $q['page'] = $p;
+            return BASE_URL . 'admin/hoa-hong/?' . http_build_query($q);
+        };
+        ?>
+        <div class="ha-pagination">
+            <div>Hiển thị <strong><?= number_format($pgFrom) ?>–<?= number_format($pgTo) ?></strong> / <strong><?= number_format($totalRows) ?></strong> bản ghi &bull; Trang <strong><?= $page ?></strong> / <strong><?= $totalPages ?></strong></div>
+            <?php if ($totalPages > 1): ?>
+            <div class="ha-page-links">
+                <?php if ($page > 1): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($page - 1)) ?>" aria-label="Trang trước"><i class="fa-solid fa-chevron-left"></i></a>
+                <?php endif; ?>
+                <?php
+                $pgStart = max(1, $page - 2);
+                $pgEnd   = min($totalPages, $page + 2);
+                if ($pgStart > 1): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl(1)) ?>">1</a>
+                <?php if ($pgStart > 2): ?><span class="ha-page-link" style="pointer-events:none;border-color:transparent">…</span><?php endif; ?>
+                <?php endif;
+                for ($i = $pgStart; $i <= $pgEnd; $i++): ?>
+                <a class="ha-page-link<?= $i === $page ? ' is-active' : '' ?>" href="<?= e($pgBuildUrl($i)) ?>"><?= $i ?></a>
+                <?php endfor;
+                if ($pgEnd < $totalPages): ?>
+                <?php if ($pgEnd < $totalPages - 1): ?><span class="ha-page-link" style="pointer-events:none;border-color:transparent">…</span><?php endif; ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($totalPages)) ?>"><?= $totalPages ?></a>
+                <?php endif; ?>
+                <?php if ($page < $totalPages): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($page + 1)) ?>" aria-label="Trang sau"><i class="fa-solid fa-chevron-right"></i></a>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
     </section>
@@ -777,7 +888,7 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
     <div class="ha-grid-2">
         <section class="ha-card">
             <div class="ha-card-head">
-                <h2 class="ha-card-title">Danh sách cấu hình tỷ lệ hiện hành (<?= count($ratesList) ?>)</h2>
+                <h2 class="ha-card-title">Danh sách cấu hình tỷ lệ hiện hành (<?= number_format($ratesTotalRows) ?>)</h2>
             </div>
             <?php if (empty($ratesList)): ?>
                 <div class="ha-empty" style="padding:22px 12px">
@@ -827,6 +938,44 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
                     </tbody>
                 </table>
             </div>
+            <?php if ($ratesTotalRows > 0):
+                $rpFrom = $ratesOffset + 1;
+                $rpTo   = min($ratesTotalRows, $ratesOffset + count($ratesList));
+                $rpParams = array_filter([
+                    'scope'     => $dataScope,
+                    'hotel_id'  => $filters['hotel_id'] > 0 ? $filters['hotel_id'] : '',
+                    'from_date' => $filters['from_date'],
+                    'to_date'   => $filters['to_date'],
+                    'status'    => $filters['status'],
+                    'q'         => $searchQ,
+                    'page'      => $page > 1 ? $page : '',
+                ], static fn($v) => $v !== '' && $v !== 0);
+                $rpBuildUrl = static function (int $p) use ($rpParams): string {
+                    $q = $rpParams;
+                    $q['rates_page'] = $p;
+                    return BASE_URL . 'admin/hoa-hong/?' . http_build_query($q);
+                };
+            ?>
+            <div class="ha-pagination">
+                <div>Hiển thị <strong><?= number_format($rpFrom) ?>–<?= number_format($rpTo) ?></strong> / <strong><?= number_format($ratesTotalRows) ?></strong> bản ghi &bull; Trang <strong><?= $ratesPage ?></strong> / <strong><?= $ratesTotalPages ?></strong></div>
+                <?php if ($ratesTotalPages > 1): ?>
+                <div class="ha-page-links">
+                    <?php if ($ratesPage > 1): ?>
+                    <a class="ha-page-link" href="<?= e($rpBuildUrl($ratesPage - 1)) ?>" aria-label="Trang trước"><i class="fa-solid fa-chevron-left"></i></a>
+                    <?php endif; ?>
+                    <?php
+                    $rpStart = max(1, $ratesPage - 2);
+                    $rpEnd   = min($ratesTotalPages, $ratesPage + 2);
+                    for ($i = $rpStart; $i <= $rpEnd; $i++): ?>
+                    <a class="ha-page-link<?= $i === $ratesPage ? ' is-active' : '' ?>" href="<?= e($rpBuildUrl($i)) ?>"><?= $i ?></a>
+                    <?php endfor; ?>
+                    <?php if ($ratesPage < $ratesTotalPages): ?>
+                    <a class="ha-page-link" href="<?= e($rpBuildUrl($ratesPage + 1)) ?>" aria-label="Trang sau"><i class="fa-solid fa-chevron-right"></i></a>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
             <?php endif; ?>
         </section>
 

@@ -1,0 +1,292 @@
+{
+  "report_type": "BC170_INDEPENDENT_QA_30_GATES",
+  "generated_at": "2026-12-05T17:35:59.114220+00:00",
+  "auditor": "qa-director-170",
+  "strict_independence_enforced": true,
+  "product_code_edits": 0,
+  "db_mutations": 0,
+  "overall_verdict": "QA_ACCEPTED_WITH_EXTERNAL_BLOCKERS",
+  "product_acceptance_verdict": "QA_ACCEPTED",
+  "commercial_golive_verdict": "COMMERCIAL_GOLIVE_BLOCKED",
+  "vnpay_classification": {
+    "sandbox_gateway_and_return": "PASS_SANDBOX_GATEWAY",
+    "live_public_ipn_webhook": "BLOCKED_EXTERNAL"
+  },
+  "retest_outcomes": {
+    "DEF-BC170-01": {
+      "status": "FIXED_AND_RETESTED",
+      "summary": "0 TypeError console errors; DOM form.id shadowed by INPUT handled safely via form.getAttribute('id'); btn.disabled=true, aria-busy='true', second submit blocked."
+    },
+    "DEF-BC170-02": {
+      "status": "FIXED_AND_RETESTED",
+      "summary": "dat-phong.php cleanly prefills contact_email='r782_cust@[test-domain]' and contact_name='Test customer'; 0 console errors; screenshot saved to evidence/bc170/07_before_after/after_def02_checkout_prefill.png."
+    },
+    "DEF-BC170-03": {
+      "status": "FIXED_AND_RETESTED",
+      "summary": "BookingOne_AI/tests/test_bc165_ai_suite.py L617-628 updated to dynamic live-consistency assertions (frozen BC164 snapshot SHA-256 & verified_commercial_paid_rows==0 kept strict); backup verified; py_compile OK, 0 BOM; pytest 51/51 PASSED in 15.99s."
+    }
+  },
+  "new_defects_identified": [
+    {
+      "defect_id": "DEF-BC170-03",
+      "severity": "P3",
+      "category": "Test Brittleness (Non-Product)",
+      "file": "BookingOne_AI/tests/test_bc165_ai_suite.py:617-627",
+      "test_name": "test_bc168_obs02_price_model_status_separates_research_snapshot_and_live_runtime",
+      "details": "Test hardcodes BC168 exact live MySQL row counts (datphong_total==130, booking_price_rows_non_cancelled==102, operational_valid_bookings==5, gia_phong_public_future_365d_rows==2190), causing 1/51 pytest failure after legitimate BC170 E2E bookings #655/#656 (actual: 132, 103, 6) and midnight rollover to 2026-12-06 (actual: 2184). Flask /api/price-model-status runtime is 100% accurate.",
+      "recommended_fix": "Update hardcoded equality assertions at lines 617-627 to assert dynamic SQL parity or lower-bound/range invariants (e.g. >=130, >=102, >=5, >=2100) while keeping verified_commercial_paid_rows==0 and frozen snapshot SHA-256 strict, then re-run pytest to 51/51 PASSED.",
+      "status": "FIXED_AND_RETESTED",
+      "retest_verification": "Independent re-verification passed: backup present, py_compile OK, 0 BOM, python -m pytest -q -p no:cacheprovider -> 51 passed in 15.99s."
+    }
+  ],
+  "summary_counts": {
+    "total_gates": 30,
+    "PASS": 27,
+    "PASS_WITH_DOCUMENTED_LIMITATION": 1,
+    "BLOCKED_EXTERNAL": 2,
+    "FAIL": 0
+  },
+  "gates": [
+    {
+      "gate_id": "G01",
+      "domain": "Governance & Backup",
+      "title": "Pre-Change ACL-Restricted Backup Snapshot",
+      "status": "PASS",
+      "evidence": "D:/Do_An_Tot_Nghiep/BookingOne/backups/bc170_before_full_product_completion/",
+      "note": "17 pre-change files snapshotted (incl. test_bc165_ai_suite.py); icacls confirms SYSTEM/Administrators/dangx only (no Users/Everyone)."
+    },
+    {
+      "gate_id": "G02",
+      "domain": "Code & Static Integrity",
+      "title": "PHP Lint, JS Syntax Check & UTF-8 BOM Hygiene",
+      "status": "PASS",
+      "evidence": "evidence/bc170/08_independent_qa/qa_director_30_gates_bc170.json",
+      "note": "php -l 14/14 BC170-modified PHP files = 0 errors; node --check admin-v2.js & booking.js = 0 errors; 0 UTF-8 BOM across all 16 snapshotted files; 0 bare form.id references."
+    },
+    {
+      "gate_id": "G03",
+      "domain": "Customer UX & Responsive",
+      "title": "Public Homepage Multi-Viewport Rendering (1440/768/390/360)",
+      "status": "PASS",
+      "evidence": "evidence/bc170/01_customer/01_home_desktop_1440.png; 02_home_mobile_390.png; 02b_home_mobile_360.png; 02c_home_tablet_768.png",
+      "note": "4 viewports verified via real Chrome; 0px horizontal overflow, 0 console SEVERE errors, clean <title>, 'ban do truc tuyen' copy intact."
+    },
+    {
+      "gate_id": "G04",
+      "domain": "Customer Search & Catalog",
+      "title": "Search Sorting, Price Filter & Verified Rating Cards (AI-MAP-01)",
+      "status": "PASS",
+      "evidence": "evidence/bc170/06_ai_and_map/00_search_gia_tang.png",
+      "note": "tim-kiem.php?sort=gia_tang lists 4 priced hotels first with verified rating summaries (AI-MAP-01), pagination Trang 1 / 7, max_price=1000000 count 126."
+    },
+    {
+      "gate_id": "G05",
+      "domain": "MapLibre & Mobile Map UX",
+      "title": "Interactive MapLibre View & Mobile 390px Destination Badge (AI-MAP-02)",
+      "status": "PASS",
+      "evidence": "evidence/bc170/06_ai_and_map/01_search_maplibre.png; 02_mobile_390_map_picker.png",
+      "note": "MapLibre canvas with 24 markers rendered; mobile 390px #selectedDestBadge wraps cleanly (badge_overflows=false, scrollWidth=390, 5 km Haversine distance)."
+    },
+    {
+      "gate_id": "G06",
+      "domain": "Customer Hotel Detail",
+      "title": "Hotel Detail Layout, Scroll-Spy & Mobile Responsiveness",
+      "status": "PASS",
+      "evidence": "evidence/bc170/01_customer/03_hotel1_detail_desktop.png; 04_hotel1_detail_mobile390.png",
+      "note": "KS #1 displays 14:00/12:00, #services ('Dich vu di kem tai khach san'), sticky scroll-spy #rooms -> 'Phong', 0px overflow on Desktop & 390px."
+    },
+    {
+      "gate_id": "G07",
+      "domain": "Customer Auth & Orders",
+      "title": "Customer Login, Profile, Order History, Invoice & Logout",
+      "status": "PASS",
+      "evidence": "evidence/bc170/01_customer/05_profile.png; 07_invoice.png; 08_order_history.png",
+      "note": "r782_cust@[test-domain] login/profile/order history/invoice (#655) and clean session logout verified in headless Chrome."
+    },
+    {
+      "gate_id": "G08",
+      "domain": "Defect Rework Retest",
+      "title": "DEF-BC170-02 Checkout Contact Email & Name Prefill Retest",
+      "status": "PASS",
+      "evidence": "evidence/bc170/07_before_after/after_def02_checkout_prefill.png",
+      "note": "Independent Chrome retest on dat-phong.php (2026-12-26..27) verified contact_email='r782_cust@[test-domain]', contact_name='Test customer', title='Dat phong - BookingOne', 0 console SEVERE errors, 0 overflow (FIXED_AND_RETESTED)."
+    },
+    {
+      "gate_id": "G09",
+      "domain": "VNPAY Sandbox Gateway",
+      "title": "Live VNPAY Sandbox Checkout, NCB Card & Return URL (PASS_SANDBOX_GATEWAY)",
+      "status": "PASS",
+      "evidence": "evidence/bc170/05_vnpay_sandbox/01_vnpay_sandbox_gateway.png; 01b_vnpay_ncb_form.png; 02_vnpay_return.png",
+      "note": "PASS_SANDBOX_GATEWAY: Booking #655 (BK20261206E2B170, TX #512 VNP655_***_54D53E) completed live sandbox.vnpayment.vn redirect with NCB test card 970419***2198 (0 CAPTCHA), returned vnpay_code=00 cleanly to localhost Return URL with 0 duplicate TX."
+    },
+    {
+      "gate_id": "G10",
+      "domain": "VNPAY Public IPN Webhook",
+      "title": "Live Public VNPAY IPN Endpoint Reachability",
+      "status": "BLOCKED_EXTERNAL",
+      "evidence": "scratch/bc170/qa_director_170_report.json (step4_ipn_and_regression.vnpay_ipn_probe)",
+      "note": "BLOCKED_EXTERNAL (strictly separated from PASS_SANDBOX_GATEWAY): 5s probe of https://missouri-spice-sectors-meetings.trycloudflare.com/BookingOne/vnpay-ipn.php failed with URLError [Errno 11001] getaddrinfo failed because ephemeral Cloudflare Quick Tunnel is offline. Requires persistent public HTTPS domain/tunnel for live server-to-server IPN."
+    },
+    {
+      "gate_id": "G11",
+      "domain": "Booking Lifecycle",
+      "title": "Reschedule & Cancellation Flow with Stock Release",
+      "status": "PASS",
+      "evidence": "evidence/bc170/01_customer/08b_branch_b_detail.png; 08c_branch_b_rescheduled.png; 08d_branch_b_cancelled.png",
+      "note": "Booking #656 (BK202612062B1C4E) rescheduled 2026-12-22..23 -> 2026-12-23..24 (date_changed=1), then cancelled via huy-dat-phong.php -> Trang_Thai_Dat_Phong='da_huy', Da_Giai_Phong_Giu_Cho=1, TX #513 marked 'that_bai'."
+    },
+    {
+      "gate_id": "G12",
+      "domain": "Consultation Workflow",
+      "title": "Reference-Hotel Consultation Submit & Operator State Transitions",
+      "status": "PASS",
+      "evidence": "evidence/bc170/01_customer/09_consultation_submitted.png; 03_operator/04_consultation_65_open.png; 03_operator/05_consultation_65_processed.png",
+      "note": "Consultation #65 (YCLU9KTL68, KS #298 / LP #595) created by customer and processed by Operator #1065 (cho_xu_ly -> dang_lien_he -> tu_choi) with 2 verified audit rows (#41, #42) in lich_su_yeu_cau_dat_phong."
+    },
+    {
+      "gate_id": "G13",
+      "domain": "Hotel Admin Portal",
+      "title": "Hotel Admin Scoped Dashboard, Booking Parity & Unpaid-Confirm Guard",
+      "status": "PASS",
+      "evidence": "evidence/bc170/02_hotel_admin/01_hotel_admin_dashboard.png; 05_bookings_list_655_656.png; 06_booking_655_detail.png; 07_booking_656_cancelled.png",
+      "note": "r782_hotel@[test-domain] (#1066, KS #1..#4): 0px overflow on 1440/1024/768, 0 valid-route SEVERE errors; #655 & #656 parity confirmed; confirm button strictly blocked/hidden on pending-IPN unpaid #655."
+    },
+    {
+      "gate_id": "G14",
+      "domain": "Inventory Reconciliation",
+      "title": "PHONG_TON LP #1 Stock Hold & Cancel Release Parity",
+      "status": "PASS",
+      "evidence": "evidence/bc170/02_hotel_admin/03_pricing_inventory.png; 09_runtime_and_sql/sql_reconciliation_bc170.json",
+      "note": "UI & SQL exact match on LP #1 (Tong_So_Phong=8): 2026-12-20 So_Phong_Da_Dat=1 / Con_Trong=7 (#655 hold), 2026-12-22..24 So_Phong_Da_Dat=0 / Con_Trong=8 (restored after #656 cancel)."
+    },
+    {
+      "gate_id": "G15",
+      "domain": "Operator Portal",
+      "title": "Operator Dashboard, Moderation/Contracts & Cross-Role Parity",
+      "status": "PASS",
+      "evidence": "evidence/bc170/03_operator/01_operator_dashboard.png; 02_moderation_contracts.png; 03_operator_bookings_parity.png",
+      "note": "r782_ops@[test-domain] (#1065): 0px overflow on 1440/1024; #655 & #656 reconciled identically in /admin/thanh-toan/ and /admin/ho-tro-don/."
+    },
+    {
+      "gate_id": "G16",
+      "domain": "Defect Rework Retest",
+      "title": "DEF-BC170-01 Admin v2 Double-Submit Guard with <input name='id'> Shadowing",
+      "status": "PASS",
+      "evidence": "scratch/bc170/qa_director_170_report.json (retest_def01)",
+      "note": "Independent Chrome retest on /admin/yeu-cau-dat-phong/index.php with synthetic POST form containing <input name='id' value='65'> confirmed DOM form.id shadowed by INPUT, 0 TypeError console errors, btn.disabled=true, aria-busy='true', data-ha-submitting='1', second submit prevented (FIXED_AND_RETESTED)."
+    },
+    {
+      "gate_id": "G17",
+      "domain": "Admin Pagination (ADM-02)",
+      "title": "SQL COUNT + LIMIT/OFFSET .ha-pagination Across 6 Admin Modules",
+      "status": "PASS",
+      "evidence": "evidence/bc170/04_admin_super/04_payments_pagination_655.png; 05_commissions_pagination.png; 06_catalog_pagination.png; 02_hotel_admin/04_reports_pagination.png",
+      "note": "Verified real .ha-pagination bars on thanh-toan (1-25/131), hoa-hong (1-25/132), danh-muc (4 tabs), yeu-cau-dat-phong (1-4/4), clean empty state on hop-dong (0 rows), and Admin-Tong branch on bao-cao."
+    },
+    {
+      "gate_id": "G18",
+      "domain": "Super Admin Portal",
+      "title": "Super Admin Dashboard, Charts, Modules & Binary PDF/XLSX Exports",
+      "status": "PASS",
+      "evidence": "evidence/bc170/04_admin_super/01_super_admin_dashboard.png; 02_super_admin_tablet768.png; 07_users_rbac_and_audit.png",
+      "note": "r782_adm@[test-domain] (#614): 0 SEVERE console errors, 0 overflow on 1440/768, Chart.js rendered, export-pdf.php (3,625 B, %PDF magic) & export-excel.php (3,526 B, XLSX PK magic) HTTP 200 verified."
+    },
+    {
+      "gate_id": "G19",
+      "domain": "AI Integration Runtime",
+      "title": "Live Flask :5000 Hybrid Recommendations & Read-Only MySQL Connection",
+      "status": "PASS",
+      "evidence": "evidence/bc170/06_ai_and_map/03_ai_recommendations.png; scratch/bc170/qa_director_170_report.json",
+      "note": "Flask 127.0.0.1:5000 HTTP 200 live via bookingone_ai_ro@localhost on ql_datphongkhachsan (+07:00); search AI recommendation UI rendered cleanly in Chrome."
+    },
+    {
+      "gate_id": "G20",
+      "domain": "AI Price Model Honesty",
+      "title": "VND Random Forest Readiness Disclosure & Snapshot/Runtime Separation",
+      "status": "PASS_WITH_DOCUMENTED_LIMITATION",
+      "evidence": "scratch/bc170/qa_director_170_report.json (step4_ipn_and_regression.flask_price_model_status)",
+      "note": "Truthfully discloses readiness='CHUA_DU_DU_LIEU', model_ready=false, checkout_price_source='mysql_gia_phong', snapshot_vs_runtime_separated=true, legacy EUR model usable_for_vnd=false; awaiting sufficient real commercial VND market samples (>=200 price points, >=20 public hotels, >=10 verified commercial paid orders)."
+    },
+    {
+      "gate_id": "G21",
+      "domain": "AI Automated Test Suite",
+      "title": "BookingOne_AI Pytest Regression Suite (51 Tests)",
+      "status": "PASS",
+      "evidence": "scratch/bc170/qa_director_170_report.json (step4_ipn_and_regression.pytest)",
+      "note": "DEF-BC170-03 FIXED_AND_RETESTED: BookingOne_AI/tests/test_bc165_ai_suite.py L617-628 updated to dynamic live consistency (frozen BC164 SHA-256 & verified_commercial_paid_rows==0 strictly preserved); backup verified, py_compile OK, 0 BOM, python -m pytest -q -p no:cacheprovider -> 51/51 PASSED in 15.99s."
+    },
+    {
+      "gate_id": "G22",
+      "domain": "Cross-Role SQL Parity",
+      "title": "End-to-End 4-Role SQL Reconciliation (#655, #656, #512, #65)",
+      "status": "PASS",
+      "evidence": "evidence/bc170/09_runtime_and_sql/sql_reconciliation_bc170.json",
+      "note": "Read-only MySQL reconciliation confirms 100% parity across Customer, Hotel Admin, Operator & Super Admin for #655 (BK20261206E2B170, 771,933 VND, service #93), TX #512 (VNP655_***_54D53E, 192,983 VND, 0 dups), #656 (BK202612062B1C4E, da_huy), and Consultation #65 (YCLU9KTL68, tu_choi, 2 logs by #1065)."
+    },
+    {
+      "gate_id": "G23",
+      "domain": "Protected Data Integrity",
+      "title": "OA-07 (#3/#4 & Cash TX #3/#4), Legacy #2/#427/#429 & Owner Accounts Untouched",
+      "status": "PASS",
+      "evidence": "evidence/bc170/09_runtime_and_sql/sql_reconciliation_bc170.json",
+      "note": "Verified DATPHONG #2/#3/#4/#427/#429 and cash THANHTOAN #3/#4 completely unmodified; zero mutations to Owner accounts #1..#5."
+    },
+    {
+      "gate_id": "G24",
+      "domain": "Database & Schema Integrity",
+      "title": "MySQL Server Hygiene (14 DBs) & Schema Counts (60 Tables, 3 Views, 74 FKs)",
+      "status": "PASS",
+      "evidence": "evidence/bc170/09_runtime_and_sql/sql_reconciliation_bc170.json",
+      "note": "14 MySQL DBs total (0 BookingOne test/demo DBs); ql_datphongkhachsan contains exactly 60 BASE TABLEs, 3 VIEWs, and 74 FOREIGN KEY constraints."
+    },
+    {
+      "gate_id": "G25",
+      "domain": "Commercial Go-Live Boundary",
+      "title": "Commercial Verified Paid Revenue Separation & Go-Live Gate",
+      "status": "BLOCKED_EXTERNAL",
+      "evidence": "evidence/bc170/09_runtime_and_sql/sql_reconciliation_bc170.json; 04_admin_super/04_payments_pagination_655.png",
+      "note": "BLOCKED_EXTERNAL: verified_commercial_paid_rows=0 (0 VND) cleanly isolated from VNPAY Sandbox (2,178,000 VND) and historical Demo (318,200,000 VND). Commercial Go-Live remains blocked externally awaiting owner production merchant credentials, public HTTPS domain/IPN, and verified commercial partner contracts."
+    },
+    {
+      "gate_id": "G26",
+      "domain": "Security, RBAC & IDOR",
+      "title": "Strict Cross-Role & Cross-Hotel Access Control Enforcement",
+      "status": "PASS",
+      "evidence": "evidence/bc170/02_hotel_admin/08_idor_isolation_proof.png; 09_idor_nguoi_dung_blocked.png; 03_operator/06_role_isolation_blocked.png",
+      "note": "Customer /admin/ -> 403; Hotel Admin KS #171 -> 403/404 & /admin/nguoi-dung/ -> 403; Operator /admin/nguoi-dung/, /admin/danh-muc/, /admin/dat-phong/ -> 403; 0 unauthorized leaks."
+    },
+    {
+      "gate_id": "G27",
+      "domain": "Background Automation",
+      "title": "Windows Scheduled Tasks Operational Readiness",
+      "status": "PASS",
+      "evidence": "evidence/bc170/09_runtime_and_sql/sql_reconciliation_bc170.json (scheduled_tasks)",
+      "note": "BookingOne_ExtendRollingCalendar & BookingOne_ReleaseExpiredHolds both State=Ready, configured with --apply --acquire-lock, LastTaskResult=0, NumberOfMissedRuns=0."
+    },
+    {
+      "gate_id": "G28",
+      "domain": "Visual Evidence Audit",
+      "title": "Pillow Verification of All 45 Real Chrome Screenshots Across 7 Folders",
+      "status": "PASS",
+      "evidence": "D:/Do_An_Tot_Nghiep/BookingOne/evidence/bc170/",
+      "note": "45/45 PNGs passed Image.open().verify() with non-zero bytes & dimensions: 01_customer=15, 02_hotel_admin=9, 03_operator=6, 04_admin_super=7, 05_vnpay_sandbox=3, 06_ai_and_map=4, 07_before_after=1."
+    },
+    {
+      "gate_id": "G29",
+      "domain": "PII & Secret Hygiene",
+      "title": "Zero Password, HashSecret, Full Card, OTP or Personal Phone Exposure",
+      "status": "PASS",
+      "evidence": "scratch/bc170/qa_director_170_report.json (step1_traces_and_screenshots.traces)",
+      "note": "Verified 0 occurrences of personal phone, full NCB card number, OTP, HashSecret, or _qa_pass.secret across all 4 role traces, SQL reconciliation JSON, retest screenshot, and QA Director reports."
+    },
+    {
+      "gate_id": "G30",
+      "domain": "Academic Baseline Governance",
+      "title": "Thesis Draft Baseline Untouched (DRAFT_BASELINE_PENDING_PRODUCT_FINALIZATION)",
+      "status": "PASS",
+      "evidence": "scratch/bc170/qa_director_170_report.json (step4_ipn_and_regression.docs_thesis_final_diff)",
+      "note": "git diff --name-only docs/thesis_final is EMPTY; academic thesis baseline preserved untouched."
+    }
+  ],
+  "updated_at": "2026-12-05T17:37:54.606132+00:00"
+}

@@ -92,6 +92,11 @@ $monthlySeries  = [];
 $auditLogs      = [];
 $coverMap       = [];
 $isCsvExport    = (($_GET['export'] ?? '') === 'csv' && $scopeError === '');
+$page           = max(1, (int)($_GET['page'] ?? 1));
+$perPage        = 25;
+$totalRows      = 0;
+$totalPages     = 1;
+$offset         = 0;
 
 if (!empty($targetIds)) {
     $inSql = implode(',', array_map('intval', $targetIds));
@@ -321,8 +326,7 @@ if (!empty($targetIds)) {
         $summary['avg_rating']   = round((float)$stRev['avg_sc'], 1);
     }
 
-    // Breakdown theo khách sạn (đồng bộ 6 phạm vi, không giới hạn 60 khi xuất CSV)
-    $bkLimitSql = $isCsvExport ? '' : 'LIMIT 60';
+    // Breakdown theo khách sạn (đồng bộ 6 phạm vi; xuất CSV không phân trang, bảng hiển thị phân trang chuẩn)
     $dp2Scope = boBuildBookingScopeWhere('dp2', 'k', $dataScope);
     $tt2Scope = boBuildPaymentScopeWhere('tt2', 'dp2', 'k', $dataScope);
     $dp3Scope = boBuildBookingScopeWhere('dp3', 'k', $dataScope);
@@ -334,6 +338,12 @@ if (!empty($targetIds)) {
     $htg2Scope = boBuildRefundScopeWhere('htg2', 'dp6', 'k', $dataScope);
     $htr2Scope = boBuildRefundScopeWhere('htr2', 'dp6', 'k', $dataScope);
     $outerHotelFilter = ($rawHotelId > 0) ? "k.Ma_Khach_San IN ({$inSql})" : "k.Ma_Khach_San IN ({$inSql}) AND {$ksScopeSql}";
+
+    $totalRows  = (int)$db->query("SELECT COUNT(*) FROM KHACHSAN k WHERE {$outerHotelFilter}")->fetchColumn();
+    $totalPages = max(1, (int)ceil($totalRows / $perPage));
+    $page       = min($page, $totalPages);
+    $offset     = ($page - 1) * $perPage;
+    $bkLimitSql = $isCsvExport ? '' : "LIMIT {$perPage} OFFSET {$offset}";
 
     $stBk = $db->prepare("
         SELECT k.Ma_Khach_San, k.Ten_Khach_San, k.Trang_Thai, k.So_Sao,
@@ -824,8 +834,8 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
     <section class="ha-card">
         <div class="ha-card-head">
             <div>
-                <h2 class="ha-card-title"><i class="fa-solid fa-table-list" style="color:#2563eb;margin-right:6px"></i>Thống kê chi tiết theo từng khách sạn (<?= count($hotelBreakdown) ?>)</h2>
-                <p class="ha-card-sub">Hiển thị tối đa 60 khách sạn xếp theo thực thu cao nhất (xuất CSV bao gồm đầy đủ toàn bộ khách sạn trong phạm vi).</p>
+                <h2 class="ha-card-title"><i class="fa-solid fa-table-list" style="color:#2563eb;margin-right:6px"></i>Thống kê chi tiết theo từng khách sạn (<?= number_format($totalRows) ?>)</h2>
+                <p class="ha-card-sub">Xếp theo thực thu cao nhất, phân trang <?= $perPage ?> khách sạn mỗi trang (xuất CSV bao gồm đầy đủ toàn bộ khách sạn trong phạm vi).</p>
             </div>
         </div>
         <div class="ha-table-wrap">
@@ -871,6 +881,48 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
                     <?php endforeach; ?>
                 </tbody>
             </table>
+        </div>
+        <?php
+        $pgFrom = $totalRows > 0 ? ($offset + 1) : 0;
+        $pgTo   = min($totalRows, $offset + count($hotelBreakdown));
+        $pgParams = array_filter([
+            'scope'     => $dataScope,
+            'hotel_id'  => $rawHotelId > 0 ? $rawHotelId : '',
+            'from_date' => $fromDate,
+            'to_date'   => $toDate,
+        ], static fn($v) => $v !== '' && $v !== 0);
+        $pgBuildUrl = static function (int $p) use ($pgParams): string {
+            $q = $pgParams;
+            $q['page'] = $p;
+            return BASE_URL . 'admin/khach-san/bao-cao.php?' . http_build_query($q);
+        };
+        ?>
+        <div class="ha-pagination">
+            <div>Hiển thị <strong><?= number_format($pgFrom) ?>–<?= number_format($pgTo) ?></strong> / <strong><?= number_format($totalRows) ?></strong> bản ghi &bull; Trang <strong><?= $page ?></strong> / <strong><?= $totalPages ?></strong></div>
+            <?php if ($totalPages > 1): ?>
+            <div class="ha-page-links">
+                <?php if ($page > 1): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($page - 1)) ?>" aria-label="Trang trước"><i class="fa-solid fa-chevron-left"></i></a>
+                <?php endif; ?>
+                <?php
+                $pgStart = max(1, $page - 2);
+                $pgEnd   = min($totalPages, $page + 2);
+                if ($pgStart > 1): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl(1)) ?>">1</a>
+                <?php if ($pgStart > 2): ?><span class="ha-page-link" style="pointer-events:none;border-color:transparent">…</span><?php endif; ?>
+                <?php endif;
+                for ($i = $pgStart; $i <= $pgEnd; $i++): ?>
+                <a class="ha-page-link<?= $i === $page ? ' is-active' : '' ?>" href="<?= e($pgBuildUrl($i)) ?>"><?= $i ?></a>
+                <?php endfor;
+                if ($pgEnd < $totalPages): ?>
+                <?php if ($pgEnd < $totalPages - 1): ?><span class="ha-page-link" style="pointer-events:none;border-color:transparent">…</span><?php endif; ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($totalPages)) ?>"><?= $totalPages ?></a>
+                <?php endif; ?>
+                <?php if ($page < $totalPages): ?>
+                <a class="ha-page-link" href="<?= e($pgBuildUrl($page + 1)) ?>" aria-label="Trang sau"><i class="fa-solid fa-chevron-right"></i></a>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
         </div>
     </section>
 
