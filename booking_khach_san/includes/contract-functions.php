@@ -14,9 +14,114 @@
  *   - TUYỆT ĐỐI không tự động ký thay đối tác hay tự động xác minh hiệu lực.
  */
 
-const CONTRACT_COMMISSION_MIN_PCT = 0.01;
-const CONTRACT_COMMISSION_MAX_PCT = 50.0;
-const CONTRACT_EXPIRING_WARN_DAYS = 30;
+const CONTRACT_COMMISSION_MIN_PCT  = 0.01;
+const CONTRACT_COMMISSION_MAX_PCT  = 50.0;
+const CONTRACT_EXPIRING_WARN_DAYS  = 30;
+const CONTRACT_INTERNAL_THESIS_TAG = '[BAN_THAO_NOI_BO_DO_AN]';
+
+/**
+ * [BC165] Nhận diện bản thảo hợp đồng nội bộ đồ án (chỉ phục vụ quản trị/kiểm thử nội bộ,
+ * tuyệt đối không được kích hoạt thương mại hoặc giả mạo chữ ký đối tác).
+ */
+function isInternalThesisContractDraft(array $contractRow): bool
+{
+    $soHd  = strtoupper(trim((string)($contractRow['So_Hop_Dong'] ?? '')));
+    $terms = (string)($contractRow['Dieu_Khoan_Bo_Sung'] ?? '');
+    if (strpos($terms, CONTRACT_INTERNAL_THESIS_TAG) !== false) {
+        return true;
+    }
+    if (str_starts_with($soHd, 'HD-NOIBO-') || str_starts_with($soHd, 'HD-THESIS-')) {
+        return true;
+    }
+    return false;
+}
+
+/**
+ * [BC165] Soạn bản thảo hợp đồng nội bộ đồ án với dữ liệu hợp lệ do Admin/Vận hành cung cấp.
+ * - Luôn giữ ở trạng thái 'ban_thao' (chặn gửi ký thương mại, chặn tự ký, chặn kích hoạt thương mại).
+ * - Tính SHA-256 toàn vẹn nội dung và ghi nhật ký LICH_SU_XAC_MINH_DOITAC.
+ */
+function createInternalThesisContractDraft(PDO $db, int $actorId, string $actorRole, array $input): array
+{
+    if ($actorId <= 0 || !in_array($actorRole, ['admin', 'super_admin', 'operator'], true)) {
+        return ['success' => false, 'http_status' => 403, 'reason' => 'forbidden', 'message' => 'Chỉ Quản trị viên hoặc Nhân viên vận hành mới được soạn bản thảo hợp đồng nội bộ.'];
+    }
+    if (!empty($input['send_to_partner']) || !empty($input['auto_sign']) || !empty($input['auto_verify'])) {
+        return [
+            'success'     => false,
+            'http_status' => 409,
+            'reason'      => 'internal_thesis_draft_commercial_activation_blocked',
+            'message'     => 'Bản thảo hợp đồng nội bộ đồ án chỉ được lưu ở trạng thái Bản thảo (ban_thao) — tuyệt đối không được gửi ký, giả mạo chữ ký đối tác hoặc kích hoạt thương mại.',
+        ];
+    }
+
+    $prepared = $input;
+    $prepared['send_to_partner'] = false;
+    $rawSoHd = trim((string)($prepared['so_hop_dong'] ?? ''));
+    if ($rawSoHd === '') {
+        $prepared['so_hop_dong'] = 'HD-NOIBO-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5));
+    } elseif (!str_starts_with(strtoupper($rawSoHd), 'HD-NOIBO-')) {
+        $prepared['so_hop_dong'] = 'HD-NOIBO-' . $rawSoHd;
+    }
+    $rawTerms = trim((string)($prepared['dieu_khoan_bo_sung'] ?? ''));
+    if (strpos($rawTerms, CONTRACT_INTERNAL_THESIS_TAG) === false) {
+        $tagNote = CONTRACT_INTERNAL_THESIS_TAG . ' Bản thảo nội bộ phục vụ quản trị & bảo vệ đồ án — không có hiệu lực thương mại và không thay thế chữ ký pháp nhân đối tác.';
+        $prepared['dieu_khoan_bo_sung'] = $rawTerms !== '' ? ($tagNote . "\n" . $rawTerms) : $tagNote;
+    }
+
+    $res = createOrUpdatePartnerContractDraft($db, $actorId, $actorRole, $prepared);
+    if (!empty($res['success'])) {
+        $res['is_internal_thesis_draft'] = true;
+        $res['commercial_activation_allowed'] = false;
+    }
+    return $res;
+}
+
+/**
+ * [BC165] Đánh giá tính đủ điều kiện kích hoạt thương mại Bước 6 của một bản ghi hợp đồng.
+ */
+function evaluateContractCommercialActivationEligibility(PDO $db, array $contractRow, ?string $referenceToday = null): array
+{
+    $blockers = [];
+    $isInternal = isInternalThesisContractDraft($contractRow);
+    if ($isInternal) {
+        $blockers[] = 'internal_thesis_draft_blocked';
+    }
+    $status = (string)($contractRow['Trang_Thai_Hop_Dong'] ?? '');
+    if ($status !== 'da_xac_minh') {
+        $blockers[] = 'contract_not_admin_verified';
+    }
+    if (empty($contractRow['Ngay_Doi_Tac_Ky']) || empty($contractRow['Nguoi_Ky_Doi_Tac'])) {
+        $blockers[] = 'partner_signature_missing';
+    }
+    $life = evaluateContractDateLifecycle($contractRow, $referenceToday);
+    if (!empty($life['is_expired']) || $life['code'] === 'rejected' || $life['code'] === 'unscheduled') {
+        $blockers[] = 'contract_date_lifecycle_' . (string)$life['code'];
+    }
+    $storedHash = trim((string)($contractRow['Noi_Dung_Snapshot_Hash'] ?? ''));
+    $hashValid  = ($storedHash !== '' && hash_equals($storedHash, buildContractSnapshotHash($contractRow)));
+    if (!$hashValid) {
+        $blockers[] = 'snapshot_hash_invalid';
+    }
+    $docSummary = getContractSupportingDocumentSummary(
+        $db,
+        !empty($contractRow['Ma_Khach_San']) ? (int)$contractRow['Ma_Khach_San'] : null,
+        !empty($contractRow['Ma_Doi_Tac']) ? (int)$contractRow['Ma_Doi_Tac'] : null,
+        !empty($contractRow['Ma_Yeu_Cau']) ? (int)$contractRow['Ma_Yeu_Cau'] : null
+    );
+    if (empty($docSummary['has_verified_docs'])) {
+        $blockers[] = 'verified_legal_documents_missing';
+    }
+
+    return [
+        'eligible_for_commercial_activation' => empty($blockers),
+        'is_internal_thesis_draft'           => $isInternal,
+        'hash_valid'                         => $hashValid,
+        'lifecycle'                          => $life,
+        'document_verification'              => $docSummary,
+        'blockers'                           => $blockers,
+    ];
+}
 
 function getPartnerContractStatusMeta(string $status): array
 {
@@ -1135,6 +1240,15 @@ function sendPartnerContractToSign(PDO $db, int $actorId, string $actorRole, int
             if ($startedTx) $db->rollBack();
             return ['success' => false, 'http_status' => 409, 'message' => 'Chỉ gửi được hợp đồng đang ở trạng thái Bản thảo.'];
         }
+        if (isInternalThesisContractDraft($hd)) {
+            if ($startedTx) $db->rollBack();
+            return [
+                'success'     => false,
+                'http_status' => 409,
+                'reason'      => 'internal_thesis_draft_cannot_send_commercial',
+                'message'     => 'Bản thảo nội bộ đồ án (' . CONTRACT_INTERNAL_THESIS_TAG . ') chỉ phục vụ quản trị/kiểm thử nội bộ — không được gửi vào luồng ký kết thương mại.',
+            ];
+        }
         if ((string)($hd['Ngay_Ket_Thuc'] ?? '') < $today) {
             if ($startedTx) $db->rollBack();
             return ['success' => false, 'http_status' => 409, 'reason' => 'contract_already_expired', 'message' => 'Bản thảo hợp đồng đã quá ngày kết thúc hiệu lực. Vui lòng chỉnh sửa ngày trước khi gửi đối tác.'];
@@ -1303,6 +1417,15 @@ function adminVerifySignedContract(PDO $db, int $adminId, string $adminRole, int
         if ((string)$hd['Trang_Thai_Hop_Dong'] !== 'doi_tac_da_chap_thuan' || empty($hd['Ngay_Doi_Tac_Ky'])) {
             if ($startedTx) $db->rollBack();
             return ['success' => false, 'http_status' => 409, 'message' => 'Không thể xác minh khi Đối tác chưa chấp thuận & ký kết hợp đồng (chống giả mạo xác nhận pháp lý).'];
+        }
+        if (isInternalThesisContractDraft($hd)) {
+            if ($startedTx) $db->rollBack();
+            return [
+                'success'     => false,
+                'http_status' => 409,
+                'reason'      => 'internal_thesis_draft_commercial_activation_blocked',
+                'message'     => 'Bản thảo nội bộ đồ án (' . CONTRACT_INTERNAL_THESIS_TAG . ') tuyệt đối không được xác minh kích hoạt hợp đồng thương mại hoặc cập nhật DOITAC.Trang_Thai_Xac_Minh.',
+            ];
         }
         if ((string)($hd['Ngay_Ket_Thuc'] ?? '') < $today) {
             if ($startedTx) $db->rollBack();

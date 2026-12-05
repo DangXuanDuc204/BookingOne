@@ -118,18 +118,24 @@ function checkRoomAvailability(
     string $checkin,
     string $checkout,
     int $rooms = 1,
-    bool $lockForUpdate = false
+    bool $lockForUpdate = false,
+    int $excludeBookingId = 0
 ): array {
     $dates = getStayDates($checkin, $checkout);
 
     if ($roomTypeId <= 0 || $rooms <= 0 || empty($dates)) {
         return [
-            'available'     => false,
-            'min_available' => 0,
-            'blocking_date' => $checkin,
-            'dates_checked' => 0,
-            'missing_dates' => [],
-            'reason'        => 'invalid_input',
+            'available'                               => false,
+            'min_available'                           => 0,
+            'raw_min_available'                       => 0,
+            'blocking_date'                           => $checkin,
+            'dates_checked'                           => 0,
+            'missing_dates'                           => [],
+            'late_checkout_by_date'                   => [],
+            'late_checkout_reserved_on_blocking_date' => 0,
+            'late_checkout_blocked'                   => false,
+            'reason'                                  => 'invalid_input',
+            'message'                                 => 'Thông tin kiểm tra tồn phòng không hợp lệ.',
         ];
     }
 
@@ -147,33 +153,48 @@ function checkRoomAvailability(
         $meta = $stMeta->fetch(PDO::FETCH_ASSOC);
         if (!$meta) {
             return [
-                'available'     => false,
-                'min_available' => 0,
-                'blocking_date' => $checkin,
-                'dates_checked' => count($dates),
-                'missing_dates' => [],
-                'reason'        => 'room_not_found',
+                'available'                               => false,
+                'min_available'                           => 0,
+                'raw_min_available'                       => 0,
+                'blocking_date'                           => $checkin,
+                'dates_checked'                           => count($dates),
+                'missing_dates'                           => [],
+                'late_checkout_by_date'                   => [],
+                'late_checkout_reserved_on_blocking_date' => 0,
+                'late_checkout_blocked'                   => false,
+                'reason'                                  => 'room_not_found',
+                'message'                                 => 'Không tìm thấy loại phòng.',
             ];
         }
         $ksStatus = (string)($meta['KS_Trang_Thai'] ?? '');
         if ($ksStatus !== 'active') {
             return [
-                'available'     => false,
-                'min_available' => 0,
-                'blocking_date' => $checkin,
-                'dates_checked' => count($dates),
-                'missing_dates' => [],
-                'reason'        => $ksStatus === 'reference' ? 'reference_hotel' : 'hotel_inactive',
+                'available'                               => false,
+                'min_available'                           => 0,
+                'raw_min_available'                       => 0,
+                'blocking_date'                           => $checkin,
+                'dates_checked'                           => count($dates),
+                'missing_dates'                           => [],
+                'late_checkout_by_date'                   => [],
+                'late_checkout_reserved_on_blocking_date' => 0,
+                'late_checkout_blocked'                   => false,
+                'reason'                                  => $ksStatus === 'reference' ? 'reference_hotel' : 'hotel_inactive',
+                'message'                                 => $ksStatus === 'reference' ? 'Khách sạn ở chế độ tham khảo.' : 'Khách sạn hiện không hoạt động.',
             ];
         }
         if ((string)($meta['LP_Trang_Thai'] ?? '') !== 'active') {
             return [
-                'available'     => false,
-                'min_available' => 0,
-                'blocking_date' => $checkin,
-                'dates_checked' => count($dates),
-                'missing_dates' => [],
-                'reason'        => 'room_inactive',
+                'available'                               => false,
+                'min_available'                           => 0,
+                'raw_min_available'                       => 0,
+                'blocking_date'                           => $checkin,
+                'dates_checked'                           => count($dates),
+                'missing_dates'                           => [],
+                'late_checkout_by_date'                   => [],
+                'late_checkout_reserved_on_blocking_date' => 0,
+                'late_checkout_blocked'                   => false,
+                'reason'                                  => 'room_inactive',
+                'message'                                 => 'Loại phòng hiện ngừng hoạt động.',
             ];
         }
 
@@ -192,7 +213,8 @@ function checkRoomAvailability(
               AND  (COALESCE(k.An_Danh_Muc_Chinh, 0) = 1 OR COALESCE(pt.Nguon_Cap_Nhat, 'legacy_seed') != 'legacy_seed')
             ORDER  BY pt.Ngay_Luu_Tru ASC
         ";
-        if ($lockForUpdate && $db->inTransaction()) {
+        $useLock = ($lockForUpdate && $db->inTransaction());
+        if ($useLock) {
             $sql .= " FOR UPDATE";
         }
 
@@ -216,21 +238,43 @@ function checkRoomAvailability(
             }
         }
 
-        $minAvailable = PHP_INT_MAX;
-        $blockingDate = null;
-        $available    = true;
-        $missingDates = [];
-        $reason       = 'ok';
+        // [BC165 — CHIỀU NGƯỢC / DIRECTION 2A] Đếm suất phòng đang giữ Trả phòng muộn 15:00 (#96)
+        // (gồm DATPHONG_DICHVU + Suite LOAI_PHONG_DICHVU) trả phòng trùng các đêm lưu trú [checkin, checkout).
+        // Sử dụng LOCK IN SHARE MODE khi đang trong transaction FOR UPDATE để tránh stale MVCC snapshot.
+        if (!function_exists('boCountActiveLateCheckoutRoomsByDates') && is_file(__DIR__ . '/service-functions.php')) {
+            require_once __DIR__ . '/service-functions.php';
+        }
+        $lcBatch = function_exists('boCountActiveLateCheckoutRoomsByDates')
+            ? boCountActiveLateCheckoutRoomsByDates($db, $roomTypeId, $dates, max(0, $excludeBookingId), $useLock)
+            : [];
+
+        $minAvailable         = PHP_INT_MAX;
+        $rawMinAvailable      = PHP_INT_MAX;
+        $blockingDate         = null;
+        $available            = true;
+        $missingDates         = [];
+        $reason               = 'ok';
+        $blockingMessage      = '';
+        $blockingLcReserved   = 0;
+        $lateCheckoutByDate   = [];
 
         foreach ($dates as $date) {
+            $lcReserved = (int)($lcBatch[$date]['existing_late_checkout_rooms'] ?? 0);
+            if ($lcReserved > 0) {
+                $lateCheckoutByDate[$date] = $lcReserved;
+            }
+
             if (!isset($rowMap[$date])) {
                 // Thiếu dữ liệu tồn phòng cho đêm này -> không tự gán mặc định, không cho đặt
-                $available      = false;
-                $minAvailable   = 0;
-                $missingDates[] = $date;
+                $available       = false;
+                $minAvailable    = 0;
+                $rawMinAvailable = 0;
+                $missingDates[]  = $date;
                 if ($blockingDate === null) {
-                    $blockingDate = $date;
-                    $reason       = 'missing_data';
+                    $blockingDate       = $date;
+                    $reason             = 'missing_data';
+                    $blockingLcReserved = $lcReserved;
+                    $blockingMessage    = 'Thiếu dữ liệu tồn phòng cho ngày ' . date('d/m/Y', strtotime($date)) . '.';
                 }
                 continue;
             }
@@ -243,23 +287,43 @@ function checkRoomAvailability(
             $conTrong = max(0, (int)$row['So_Phong_Con_Trong']);
 
             // Đảm bảo tồn phòng thực tế không vượt quá (Tong_So_Phong - So_Phong_Da_Dat - So_Phong_Bao_Tri)
-            $effectiveAvail = ($dungBan === 1) ? 0 : max(0, min($conTrong, $tong - $daDat - $baoTri));
+            $rawAvail       = ($dungBan === 1) ? 0 : max(0, min($conTrong, $tong - $daDat - $baoTri));
+            // [BC165] Bảo vệ 2 chiều #96: trừ suất phòng đã cam kết trả phòng muộn 15:00 vào ngày $date
+            $effectiveAvail = ($dungBan === 1) ? 0 : max(0, $rawAvail - $lcReserved);
 
+            if ($rawAvail < $rawMinAvailable) {
+                $rawMinAvailable = $rawAvail;
+            }
             if ($effectiveAvail < $minAvailable) {
                 $minAvailable = $effectiveAvail;
             }
 
+            $dLabel = date('d/m/Y', strtotime($date));
             if ($dungBan === 1) {
                 $available = false;
                 if ($blockingDate === null) {
-                    $blockingDate = $date;
-                    $reason       = 'stop_sell';
+                    $blockingDate       = $date;
+                    $reason             = 'stop_sell';
+                    $blockingLcReserved = $lcReserved;
+                    $blockingMessage    = 'Loại phòng đang tạm dừng bán vào ngày ' . $dLabel . '.';
+                }
+            } elseif ($rawAvail < $rooms) {
+                $available = false;
+                if ($blockingDate === null) {
+                    $blockingDate       = $date;
+                    $reason             = ($rawAvail === 0) ? 'out_of_stock' : 'insufficient_rooms';
+                    $blockingLcReserved = $lcReserved;
+                    $blockingMessage    = 'Ngày ' . $dLabel . ' chỉ còn ' . $rawAvail . ' phòng trống (cần ' . $rooms . ' phòng).';
                 }
             } elseif ($effectiveAvail < $rooms) {
                 $available = false;
                 if ($blockingDate === null) {
-                    $blockingDate = $date;
-                    $reason       = ($effectiveAvail === 0) ? 'out_of_stock' : 'insufficient_rooms';
+                    $blockingDate       = $date;
+                    $reason             = 'late_checkout_turnover_reserved';
+                    $blockingLcReserved = $lcReserved;
+                    $blockingMessage    = 'Ngày ' . $dLabel . ' còn ' . $rawAvail . ' phòng trống nhưng đã cam kết '
+                        . $lcReserved . ' phòng giữ dịch vụ Trả phòng muộn 15:00 (#96) → chỉ còn '
+                        . $effectiveAvail . ' phòng khả dụng cho lượt nhận phòng 14:00 (không đủ ' . $rooms . ' phòng yêu cầu).';
                 }
             }
         }
@@ -267,25 +331,38 @@ function checkRoomAvailability(
         if ($minAvailable === PHP_INT_MAX) {
             $minAvailable = 0;
         }
+        if ($rawMinAvailable === PHP_INT_MAX) {
+            $rawMinAvailable = 0;
+        }
 
         return [
-            'available'     => $available,
-            'min_available' => $minAvailable,
-            'blocking_date' => $blockingDate,
-            'dates_checked' => count($dates),
-            'missing_dates' => $missingDates,
-            'reason'        => $available ? 'ok' : $reason,
+            'available'                               => $available,
+            'min_available'                           => $minAvailable,
+            'raw_min_available'                       => $rawMinAvailable,
+            'blocking_date'                           => $blockingDate,
+            'dates_checked'                           => count($dates),
+            'missing_dates'                           => $missingDates,
+            'late_checkout_by_date'                   => $lateCheckoutByDate,
+            'late_checkout_reserved_on_blocking_date' => $blockingLcReserved,
+            'late_checkout_blocked'                   => (!$available && $reason === 'late_checkout_turnover_reserved'),
+            'reason'                                  => $available ? 'ok' : $reason,
+            'message'                                 => $available ? 'Đủ phòng trống cho toàn bộ các đêm đã chọn.' : $blockingMessage,
         ];
 
     } catch (Exception $e) {
         error_log('[inventory] checkRoomAvailability error: ' . $e->getMessage());
         return [
-            'available'     => false,
-            'min_available' => 0,
-            'blocking_date' => $checkin,
-            'dates_checked' => count($dates),
-            'missing_dates' => [],
-            'reason'        => 'db_error',
+            'available'                               => false,
+            'min_available'                           => 0,
+            'raw_min_available'                       => 0,
+            'blocking_date'                           => $checkin,
+            'dates_checked'                           => count($dates),
+            'missing_dates'                           => [],
+            'late_checkout_by_date'                   => [],
+            'late_checkout_reserved_on_blocking_date' => 0,
+            'late_checkout_blocked'                   => false,
+            'reason'                                  => 'db_error',
+            'message'                                 => 'Lỗi hệ thống khi kiểm tra tồn phòng.',
         ];
     }
 }
@@ -303,8 +380,14 @@ function checkRoomAvailability(
  * @param int    $rooms       Số phòng đặt
  * @return bool  true nếu tất cả các đêm đều cập nhật thành công
  */
-function decreaseInventory(PDO $db, int $roomTypeId, string $checkin, string $checkout, int $rooms = 1): bool
-{
+function decreaseInventory(
+    PDO $db,
+    int $roomTypeId,
+    string $checkin,
+    string $checkout,
+    int $rooms = 1,
+    int $excludeBookingId = 0
+): bool {
     $dates = getStayDates($checkin, $checkout);
     if ($roomTypeId <= 0 || $rooms <= 0 || empty($dates)) {
         return false;
@@ -316,14 +399,16 @@ function decreaseInventory(PDO $db, int $roomTypeId, string $checkin, string $ch
             $db->beginTransaction();
         }
 
-        // Khóa dòng (FOR UPDATE) và kiểm tra đủ phòng cho toàn bộ các đêm
-        $availCheck = checkRoomAvailability($db, $roomTypeId, $checkin, $checkout, $rooms, true);
+        // Khóa dòng (FOR UPDATE) và kiểm tra đủ phòng trên TẤT CẢ các đêm (đã trừ quỹ Trả phòng muộn #96)
+        $availCheck = checkRoomAvailability($db, $roomTypeId, $checkin, $checkout, $rooms, true, $excludeBookingId);
         if (!$availCheck['available']) {
             if ($ownTransaction && $db->inTransaction()) {
                 $db->rollBack();
             }
             return false;
         }
+
+        $lcByDate = (array)($availCheck['late_checkout_by_date'] ?? []);
 
         $stmt = $db->prepare("
             UPDATE PHONG_TON
@@ -333,22 +418,24 @@ function decreaseInventory(PDO $db, int $roomTypeId, string $checkin, string $ch
             WHERE Ma_Loai_Phong      = :rid
               AND Ngay_Luu_Tru       = :date
               AND Dung_Ban           = 0
-              AND So_Phong_Con_Trong >= :rooms3
-              AND (So_Phong_Da_Dat + COALESCE(So_Phong_Bao_Tri, 0) + :rooms4) <= Tong_So_Phong
+              AND So_Phong_Con_Trong >= :min_avail
+              AND (So_Phong_Da_Dat + COALESCE(So_Phong_Bao_Tri, 0) + :min_used) <= Tong_So_Phong
         ");
 
         foreach ($dates as $date) {
+            $lcReserved       = max(0, (int)($lcByDate[$date] ?? 0));
+            $requiredMinAvail = $rooms + $lcReserved;
             $stmt->execute([
                 ':rooms1'     => $rooms,
                 ':rooms_hold' => $rooms,
                 ':rooms2'     => $rooms,
                 ':rid'        => $roomTypeId,
                 ':date'       => $date,
-                ':rooms3'     => $rooms,
-                ':rooms4'     => $rooms,
+                ':min_avail'  => $requiredMinAvail,
+                ':min_used'   => $requiredMinAvail,
             ]);
             if ($stmt->rowCount() === 0) {
-                error_log('[inventory] decreaseInventory guard failed for room=' . $roomTypeId . ' date=' . $date);
+                error_log('[inventory] decreaseInventory guard failed for room=' . $roomTypeId . ' date=' . $date . ' lc_reserved=' . $lcReserved);
                 if ($ownTransaction && $db->inTransaction()) {
                     $db->rollBack();
                 }
@@ -538,10 +625,10 @@ function calculateCancelRefund(string $checkinDate, float $tongTien): array
  *   'has_data' => bool,
  * ]
  */
-function getInventorySummary(PDO $db, int $roomTypeId, string $checkin, string $checkout): array
+function getInventorySummary(PDO $db, int $roomTypeId, string $checkin, string $checkout, int $excludeBookingId = 0): array
 {
     $dates  = getStayDates($checkin, $checkout);
-    $result = ['dates' => [], 'min_available' => PHP_INT_MAX, 'has_data' => false];
+    $result = ['dates' => [], 'min_available' => PHP_INT_MAX, 'raw_min_available' => PHP_INT_MAX, 'has_data' => false];
 
     if (empty($dates)) return $result;
 
@@ -569,20 +656,47 @@ function getInventorySummary(PDO $db, int $roomTypeId, string $checkin, string $
             $rowMap[$r['Ngay_Luu_Tru']] = $r;
         }
 
+        if (!function_exists('boCountActiveLateCheckoutRoomsByDates') && is_file(__DIR__ . '/service-functions.php')) {
+            require_once __DIR__ . '/service-functions.php';
+        }
+        $lcBatch = function_exists('boCountActiveLateCheckoutRoomsByDates')
+            ? boCountActiveLateCheckoutRoomsByDates($db, $roomTypeId, $dates, max(0, $excludeBookingId), false)
+            : [];
+
         foreach ($dates as $date) {
+            $lcReserved = (int)($lcBatch[$date]['existing_late_checkout_rooms'] ?? 0);
             if (isset($rowMap[$date])) {
                 $r = $rowMap[$date];
                 $tong = max(0, (int)$r['Tong_So_Phong']);
                 $booked = max(0, (int)$r['So_Phong_Da_Dat']);
                 $maint = max(0, (int)($r['So_Phong_Bao_Tri'] ?? 0));
-                $avail = (int)$r['Dung_Ban'] ? 0 : max(0, min((int)$r['So_Phong_Con_Trong'], $tong - $booked - $maint));
-                $result['dates'][] = ['date' => $date, 'available' => $avail, 'total' => $tong, 'missing' => false, 'stopped' => (int)$r['Dung_Ban'] === 1];
+                $rawAvail = (int)$r['Dung_Ban'] ? 0 : max(0, min((int)$r['So_Phong_Con_Trong'], $tong - $booked - $maint));
+                $avail = (int)$r['Dung_Ban'] ? 0 : max(0, $rawAvail - $lcReserved);
+                $result['dates'][] = [
+                    'date'                   => $date,
+                    'available'              => $avail,
+                    'raw_available'          => $rawAvail,
+                    'late_checkout_reserved' => $lcReserved,
+                    'total'                  => $tong,
+                    'missing'                => false,
+                    'stopped'                => (int)$r['Dung_Ban'] === 1,
+                ];
                 if ($avail < $result['min_available']) $result['min_available'] = $avail;
+                if ($rawAvail < $result['raw_min_available']) $result['raw_min_available'] = $rawAvail;
                 $result['has_data'] = true;
             } else {
                 // Thiếu dữ liệu tồn phòng cho đêm này → không tự gán mặc định, coi available = 0
-                $result['dates'][] = ['date' => $date, 'available' => 0, 'total' => 0, 'missing' => true, 'stopped' => false];
+                $result['dates'][] = [
+                    'date'                   => $date,
+                    'available'              => 0,
+                    'raw_available'          => 0,
+                    'late_checkout_reserved' => $lcReserved,
+                    'total'                  => 0,
+                    'missing'                => true,
+                    'stopped'                => false,
+                ];
                 $result['min_available'] = 0;
+                $result['raw_min_available'] = 0;
             }
         }
 
@@ -591,6 +705,7 @@ function getInventorySummary(PDO $db, int $roomTypeId, string $checkin, string $
     }
 
     if ($result['min_available'] === PHP_INT_MAX) $result['min_available'] = 0;
+    if ($result['raw_min_available'] === PHP_INT_MAX) $result['raw_min_available'] = 0;
     return $result;
 }
 
@@ -611,10 +726,11 @@ function checkRoomAvailabilityExtend(
     int    $roomTypeId,
     string $oldCheckout,
     string $newCheckout,
-    int    $rooms = 1
+    int    $rooms = 1,
+    int    $excludeBookingId = 0
 ): array {
     // Chỉ kiểm tra từ old_checkout đến new_checkout (không tính new_checkout)
-    return checkRoomAvailability($db, $roomTypeId, $oldCheckout, $newCheckout, $rooms);
+    return checkRoomAvailability($db, $roomTypeId, $oldCheckout, $newCheckout, $rooms, false, $excludeBookingId);
 }
 
 // ── 8. checkRoomCapacity & checkRoomCapacityById ─────────────────────────────
@@ -1003,42 +1119,58 @@ function getRoomInventoryCalendar(PDO $db, int $roomTypeId, string $startDate, s
         $existing[$row['Ngay_Luu_Tru']] = $row;
     }
 
+    if (!function_exists('boCountActiveLateCheckoutRoomsByDates') && is_file(__DIR__ . '/service-functions.php')) {
+        require_once __DIR__ . '/service-functions.php';
+    }
+    $lcBatch = function_exists('boCountActiveLateCheckoutRoomsByDates')
+        ? boCountActiveLateCheckoutRoomsByDates($db, $roomTypeId, $dates, 0, false)
+        : [];
+
     $calendar = [];
     foreach ($dates as $d) {
+        $lcReserved = (int)($lcBatch[$d]['existing_late_checkout_rooms'] ?? 0);
+        $lcIds      = (array)($lcBatch[$d]['booking_ids'] ?? []);
         if (isset($existing[$d])) {
             $r = $existing[$d];
+            $rawAvail = ((int)$r['Dung_Ban'] === 1) ? 0 : max(0, (int)$r['So_Phong_Con_Trong']);
             $calendar[] = [
-                'ngay'                 => $d,
-                'has_record'           => true,
-                'ma_phong_ton'         => (int)$r['Ma_Phong_Ton'],
-                'tong_so_phong'        => (int)$r['Tong_So_Phong'],
-                'so_phong_da_dat'      => (int)$r['So_Phong_Da_Dat'],
-                'so_phong_giu_cho'     => (int)$r['So_Phong_Giu_Cho'],
-                'so_phong_da_xac_nhan' => (int)$r['So_Phong_Da_Xac_Nhan'],
-                'so_phong_bao_tri'     => (int)$r['So_Phong_Bao_Tri'],
-                'so_phong_con_trong'   => (int)$r['So_Phong_Con_Trong'],
-                'dung_ban'             => (int)$r['Dung_Ban'],
-                'nguon_cap_nhat'       => (string)$r['Nguon_Cap_Nhat'],
-                'nguoi_cap_nhat_id'    => $r['Nguoi_Cap_Nhat'] !== null ? (int)$r['Nguoi_Cap_Nhat'] : null,
-                'ten_nguoi_cap_nhat'   => $r['Ten_Nguoi_Cap_Nhat'] ?? null,
-                'email_nguoi_cap_nhat' => $r['Email_Nguoi_Cap_Nhat'] ?? null,
-                'thoi_gian_cap_nhat'   => $r['Thoi_Gian_Cap_Nhat'],
-                'trang_thai_ban'       => ((int)$r['Dung_Ban'] === 1) ? 'stopped' : 'open',
+                'ngay'                           => $d,
+                'has_record'                     => true,
+                'ma_phong_ton'                   => (int)$r['Ma_Phong_Ton'],
+                'tong_so_phong'                  => (int)$r['Tong_So_Phong'],
+                'so_phong_da_dat'                => (int)$r['So_Phong_Da_Dat'],
+                'so_phong_giu_cho'               => (int)$r['So_Phong_Giu_Cho'],
+                'so_phong_da_xac_nhan'           => (int)$r['So_Phong_Da_Xac_Nhan'],
+                'so_phong_bao_tri'               => (int)$r['So_Phong_Bao_Tri'],
+                'so_phong_con_trong'             => (int)$r['So_Phong_Con_Trong'],
+                'late_checkout_reserved_rooms'   => $lcReserved,
+                'late_checkout_booking_ids'      => $lcIds,
+                'effective_available_for_arrival'=> ((int)$r['Dung_Ban'] === 1) ? 0 : max(0, $rawAvail - $lcReserved),
+                'dung_ban'                       => (int)$r['Dung_Ban'],
+                'nguon_cap_nhat'                 => (string)$r['Nguon_Cap_Nhat'],
+                'nguoi_cap_nhat_id'              => $r['Nguoi_Cap_Nhat'] !== null ? (int)$r['Nguoi_Cap_Nhat'] : null,
+                'ten_nguoi_cap_nhat'             => $r['Ten_Nguoi_Cap_Nhat'] ?? null,
+                'email_nguoi_cap_nhat'           => $r['Email_Nguoi_Cap_Nhat'] ?? null,
+                'thoi_gian_cap_nhat'             => $r['Thoi_Gian_Cap_Nhat'],
+                'trang_thai_ban'                 => ((int)$r['Dung_Ban'] === 1) ? 'stopped' : 'open',
             ];
         } else {
             $calendar[] = [
-                'ngay'                 => $d,
-                'has_record'           => false,
-                'ma_phong_ton'         => null,
-                'tong_so_phong'        => null,
-                'so_phong_da_dat'      => null,
-                'so_phong_giu_cho'     => 0,
-                'so_phong_da_xac_nhan' => 0,
-                'so_phong_con_trong'   => null,
-                'dung_ban'             => null,
-                'nguon_cap_nhat'       => null,
-                'thoi_gian_cap_nhat'   => null,
-                'trang_thai_ban'       => 'uninitialized',
+                'ngay'                           => $d,
+                'has_record'                     => false,
+                'ma_phong_ton'                   => null,
+                'tong_so_phong'                  => null,
+                'so_phong_da_dat'                => null,
+                'so_phong_giu_cho'               => 0,
+                'so_phong_da_xac_nhan'           => 0,
+                'so_phong_con_trong'             => null,
+                'late_checkout_reserved_rooms'   => $lcReserved,
+                'late_checkout_booking_ids'      => $lcIds,
+                'effective_available_for_arrival'=> 0,
+                'dung_ban'                       => null,
+                'nguon_cap_nhat'                 => null,
+                'thoi_gian_cap_nhat'             => null,
+                'trang_thai_ban'                 => 'uninitialized',
             ];
         }
     }
@@ -1171,8 +1303,33 @@ function manageRoomInventoryRange(PDO $db, int $userId, string $role, array $inp
         }
     }
 
+    $ownTx = !$db->inTransaction();
+    $useSp = false;
+    $rollbackRange = static function () use ($db, &$ownTx, &$useSp): void {
+        if ($ownTx && $db->inTransaction()) {
+            $db->rollBack();
+            $ownTx = false;
+        } elseif ($useSp && $db->inTransaction()) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT bo_inv_range_sp');
+                $db->exec('RELEASE SAVEPOINT bo_inv_range_sp');
+            } catch (Throwable $spErr) {
+            }
+            $useSp = false;
+        }
+    };
+
     try {
-        $db->beginTransaction();
+        if ($ownTx) {
+            $db->beginTransaction();
+        } else {
+            $db->exec('SAVEPOINT bo_inv_range_sp');
+            $useSp = true;
+        }
+
+        if (!function_exists('boAssertInventoryUpdateRespectsLateCheckout') && is_file(__DIR__ . '/service-functions.php')) {
+            require_once __DIR__ . '/service-functions.php';
+        }
 
         $stmtLock = $db->prepare("
             SELECT Ma_Phong_Ton, Ngay_Luu_Tru, Tong_So_Phong, So_Phong_Da_Dat, COALESCE(So_Phong_Bao_Tri, 0) AS So_Phong_Bao_Tri, So_Phong_Con_Trong, Dung_Ban
@@ -1221,8 +1378,9 @@ function manageRoomInventoryRange(PDO $db, int $userId, string $role, array $inp
             )
         ");
 
-        $createdCount = 0;
-        $updatedCount = 0;
+        $createdCount           = 0;
+        $updatedCount           = 0;
+        $protectedLcStopDates   = [];
 
         foreach ($dates as $d) {
             $cur = $existingByDate[$d] ?? null;
@@ -1235,7 +1393,7 @@ function manageRoomInventoryRange(PDO $db, int $userId, string $role, array $inp
                 $booked = $cur ? (int)$cur['So_Phong_Da_Dat'] : 0;
                 $maint  = $requestedMaint;
                 if ($requestedTotal < $booked) {
-                    $db->rollBack();
+                    $rollbackRange();
                     return [
                         'success'     => false,
                         'http_status' => 400,
@@ -1245,7 +1403,7 @@ function manageRoomInventoryRange(PDO $db, int $userId, string $role, array $inp
                     ];
                 }
                 if ($booked + $maint > $requestedTotal) {
-                    $db->rollBack();
+                    $rollbackRange();
                     return [
                         'success'     => false,
                         'http_status' => 400,
@@ -1255,6 +1413,24 @@ function manageRoomInventoryRange(PDO $db, int $userId, string $role, array $inp
                     ];
                 }
                 $avail = $requestedTotal - $booked - $maint;
+
+                // [BC165 — DIRECTION 2B] Chặn giảm phòng còn trống thấp hơn số phòng đã cam kết Trả phòng muộn 15:00 (#96)
+                if (function_exists('boAssertInventoryUpdateRespectsLateCheckout')) {
+                    $lcGuard = boAssertInventoryUpdateRespectsLateCheckout($db, $roomTypeId, $d, $avail, 0, 0, true);
+                    if (empty($lcGuard['ok'])) {
+                        $rollbackRange();
+                        return [
+                            'success'                       => false,
+                            'http_status'                   => 409,
+                            'reason'                        => 'below_committed_late_checkout',
+                            'blocking_date'                 => $d,
+                            'committed_late_checkout_rooms' => (int)($lcGuard['committed_late_checkout_rooms'] ?? 0),
+                            'committed_booking_ids'         => (array)($lcGuard['committed_booking_ids'] ?? []),
+                            'message'                       => (string)$lcGuard['message'],
+                        ];
+                    }
+                }
+
                 if ($cur) {
                     $stmtUpdate->execute([
                         ':tong'     => $requestedTotal,
@@ -1291,11 +1467,42 @@ function manageRoomInventoryRange(PDO $db, int $userId, string $role, array $inp
                     ':note' => mb_substr(implode(' | ', $noteParts), 0, 255, 'UTF-8'),
                 ]);
             } elseif ($action === 'stop_sell') {
+                $stopNoteParts = ['stop_sell'];
                 if ($cur) {
                     $tong   = (int)$cur['Tong_So_Phong'];
                     $booked = (int)$cur['So_Phong_Da_Dat'];
                     $maint  = (int)($cur['So_Phong_Bao_Tri'] ?? 0);
                     $avail  = max(0, $tong - $booked - $maint);
+                } else {
+                    $tong  = $physicalMax;
+                    $booked = 0;
+                    $maint = 0;
+                    $avail = $physicalMax;
+                }
+
+                // [BC165 — DIRECTION 2B] Bảo vệ quỹ phòng quay vòng #96 khi dừng bán
+                if (function_exists('boAssertInventoryUpdateRespectsLateCheckout')) {
+                    $lcGuard = boAssertInventoryUpdateRespectsLateCheckout($db, $roomTypeId, $d, $avail, 1, 0, true);
+                    if (empty($lcGuard['ok'])) {
+                        $rollbackRange();
+                        return [
+                            'success'                       => false,
+                            'http_status'                   => 409,
+                            'reason'                        => 'below_committed_late_checkout',
+                            'blocking_date'                 => $d,
+                            'committed_late_checkout_rooms' => (int)($lcGuard['committed_late_checkout_rooms'] ?? 0),
+                            'committed_booking_ids'         => (array)($lcGuard['committed_booking_ids'] ?? []),
+                            'message'                       => (string)$lcGuard['message'],
+                        ];
+                    }
+                    if (!empty($lcGuard['stop_sell_protects_late_checkout'])) {
+                        $cLc = (int)$lcGuard['committed_late_checkout_rooms'];
+                        $stopNoteParts[] = "bao_ve_tra_muon_96:{$cLc}";
+                        $protectedLcStopDates[$d] = $cLc;
+                    }
+                }
+
+                if ($cur) {
                     $stmtUpdate->execute([
                         ':tong'     => $tong,
                         ':bao_tri'  => $maint,
@@ -1307,8 +1514,6 @@ function manageRoomInventoryRange(PDO $db, int $userId, string $role, array $inp
                     ]);
                     $updatedCount++;
                 } else {
-                    $tong  = $physicalMax;
-                    $avail = $physicalMax;
                     $stmtInsert->execute([
                         ':rid'      => $roomTypeId,
                         ':ngay'     => $d,
@@ -1325,11 +1530,12 @@ function manageRoomInventoryRange(PDO $db, int $userId, string $role, array $inp
                     ':rid' => $roomTypeId, ':ngay' => $d,
                     ':t_pre' => $tPre, ':t_post' => $tong,
                     ':a_pre' => $aPre, ':a_post' => $avail,
-                    ':db_post' => 1, ':src' => $sourceTag, ':uid' => $userId, ':role' => $role, ':note' => 'stop_sell',
+                    ':db_post' => 1, ':src' => $sourceTag, ':uid' => $userId, ':role' => $role,
+                    ':note' => mb_substr(implode(' | ', $stopNoteParts), 0, 255, 'UTF-8'),
                 ]);
             } elseif ($action === 'reopen_sell') {
                 if (!$cur) {
-                    $db->rollBack();
+                    $rollbackRange();
                     return [
                         'success'     => false,
                         'http_status' => 400,
@@ -1341,7 +1547,7 @@ function manageRoomInventoryRange(PDO $db, int $userId, string $role, array $inp
                 $booked = (int)$cur['So_Phong_Da_Dat'];
                 $maint  = (int)($cur['So_Phong_Bao_Tri'] ?? 0);
                 if ($booked + $maint > $tong) {
-                    $db->rollBack();
+                    $rollbackRange();
                     return [
                         'success'     => false,
                         'http_status' => 400,
@@ -1350,6 +1556,23 @@ function manageRoomInventoryRange(PDO $db, int $userId, string $role, array $inp
                     ];
                 }
                 $avail  = $tong - $booked - $maint;
+
+                if (function_exists('boAssertInventoryUpdateRespectsLateCheckout')) {
+                    $lcGuard = boAssertInventoryUpdateRespectsLateCheckout($db, $roomTypeId, $d, $avail, 0, 0, true);
+                    if (empty($lcGuard['ok'])) {
+                        $rollbackRange();
+                        return [
+                            'success'                       => false,
+                            'http_status'                   => 409,
+                            'reason'                        => 'below_committed_late_checkout',
+                            'blocking_date'                 => $d,
+                            'committed_late_checkout_rooms' => (int)($lcGuard['committed_late_checkout_rooms'] ?? 0),
+                            'committed_booking_ids'         => (array)($lcGuard['committed_booking_ids'] ?? []),
+                            'message'                       => (string)$lcGuard['message'],
+                        ];
+                    }
+                }
+
                 $stmtUpdate->execute([
                     ':tong'     => $tong,
                     ':bao_tri'  => $maint,
@@ -1369,35 +1592,45 @@ function manageRoomInventoryRange(PDO $db, int $userId, string $role, array $inp
             }
         }
 
-        $db->commit();
+        if ($ownTx) {
+            $db->commit();
+            $ownTx = false;
+        } elseif ($useSp) {
+            $db->exec('RELEASE SAVEPOINT bo_inv_range_sp');
+            $useSp = false;
+        }
 
         $actionLabel = match ($action) {
             'open_sell'   => 'Mở bán / Cập nhật số phòng (' . $requestedTotal . ' phòng)',
             'stop_sell'   => 'Dừng bán',
             'reopen_sell' => 'Mở bán lại',
         };
+        $lcNoteMsg = '';
+        if (!empty($protectedLcStopDates)) {
+            $lcNoteMsg = ' (Đã bảo toàn quỹ phòng dự phòng cho các suất Trả phòng muộn 15:00 #96 đang có trên ' . count($protectedLcStopDates) . ' ngày.)';
+        }
 
         return [
-            'success'        => true,
-            'http_status'    => 200,
-            'reason'         => 'ok',
-            'affected_dates' => count($dates),
-            'created_count'  => $createdCount,
-            'updated_count'  => $updatedCount,
-            'message'        => sprintf(
-                '%s thành công cho %d ngày (%s đến %s): thêm mới %d ngày, cập nhật %d ngày.',
+            'success'                      => true,
+            'http_status'                  => 200,
+            'reason'                       => 'ok',
+            'affected_dates'               => count($dates),
+            'created_count'                => $createdCount,
+            'updated_count'                => $updatedCount,
+            'late_checkout_protected_dates'=> $protectedLcStopDates,
+            'message'                      => sprintf(
+                '%s thành công cho %d ngày (%s đến %s): thêm mới %d ngày, cập nhật %d ngày.%s',
                 $actionLabel,
                 count($dates),
                 date('d/m/Y', strtotime($startDate)),
                 date('d/m/Y', strtotime($endDate)),
                 $createdCount,
-                $updatedCount
+                $updatedCount,
+                $lcNoteMsg
             ),
         ];
     } catch (Exception $e) {
-        if ($db->inTransaction()) {
-            $db->rollBack();
-        }
+        $rollbackRange();
         error_log('[inventory-manage] error: ' . $e->getMessage());
         return [
             'success'     => false,
@@ -1449,8 +1682,33 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
         $permCache[(int)$rid] = $perm['room'];
     }
 
+    $ownTx = !$db->inTransaction();
+    $useSp = false;
+    $rollbackGrid = static function () use ($db, &$ownTx, &$useSp): void {
+        if ($ownTx && $db->inTransaction()) {
+            $db->rollBack();
+            $ownTx = false;
+        } elseif ($useSp && $db->inTransaction()) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT bo_inv_grid_sp');
+                $db->exec('RELEASE SAVEPOINT bo_inv_grid_sp');
+            } catch (Throwable $spErr) {
+            }
+            $useSp = false;
+        }
+    };
+
     try {
-        $db->beginTransaction();
+        if ($ownTx) {
+            $db->beginTransaction();
+        } else {
+            $db->exec('SAVEPOINT bo_inv_grid_sp');
+            $useSp = true;
+        }
+
+        if (!function_exists('boAssertInventoryUpdateRespectsLateCheckout') && is_file(__DIR__ . '/service-functions.php')) {
+            require_once __DIR__ . '/service-functions.php';
+        }
 
         $sourceTag = in_array($role, ['hotel_admin', 'doi_tac'], true) ? 'partner_portal' : 'admin_manual';
         $stLock = $db->prepare("
@@ -1498,7 +1756,7 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
             foreach ($dateMap as $rawDate => $cell) {
                 $d = trim((string)$rawDate);
                 if (!validateStrictYmdDate($d) || !is_array($cell)) {
-                    $db->rollBack();
+                    $rollbackGrid();
                     return ['success' => false, 'http_status' => 400, 'reason' => 'invalid_date', 'message' => "Ngày lưu trú không hợp lệ ({$d}) tại {$roomName}. Đã hoàn tác toàn bộ thay đổi."];
                 }
                 $dLabel = date('d/m/Y', strtotime($d));
@@ -1506,7 +1764,7 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
                 // Chặn tuyệt đối mọi trường chỉ đọc do client tự chèn vào request POST
                 foreach (['so_phong_da_dat', 'da_dat', 'booked', 'so_phong_giu_cho', 'so_phong_da_xac_nhan'] as $roKey) {
                     if (array_key_exists($roKey, $cell) && trim((string)$cell[$roKey]) !== '') {
-                        $db->rollBack();
+                        $rollbackGrid();
                         return [
                             'success'     => false,
                             'http_status' => 400,
@@ -1527,7 +1785,7 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
 
                 if ($rawTong === '') {
                     if ($cur) {
-                        $db->rollBack();
+                        $rollbackGrid();
                         return [
                             'success'     => false,
                             'http_status' => 400,
@@ -1536,7 +1794,7 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
                         ];
                     }
                     if ($dungBan === 1 || ($rawBlock !== '' && $rawBlock !== '0')) {
-                        $db->rollBack();
+                        $rollbackGrid();
                         return [
                             'success'     => false,
                             'http_status' => 400,
@@ -1552,7 +1810,7 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
                 }
 
                 if (!preg_match('/^\d+$/', $rawTong) || !preg_match('/^\d+$/', $rawBlock)) {
-                    $db->rollBack();
+                    $rollbackGrid();
                     return [
                         'success'     => false,
                         'http_status' => 400,
@@ -1564,7 +1822,7 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
                 $block = (int)$rawBlock;
 
                 if ($physicalMax <= 0) {
-                    $db->rollBack();
+                    $rollbackGrid();
                     return [
                         'success'     => false,
                         'http_status' => 400,
@@ -1573,7 +1831,7 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
                     ];
                 }
                 if ($tong < 1 || $tong > $physicalMax) {
-                    $db->rollBack();
+                    $rollbackGrid();
                     return [
                         'success'     => false,
                         'http_status' => 400,
@@ -1582,7 +1840,7 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
                     ];
                 }
                 if ($tong < $booked) {
-                    $db->rollBack();
+                    $rollbackGrid();
                     return [
                         'success'     => false,
                         'http_status' => 400,
@@ -1591,7 +1849,7 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
                     ];
                 }
                 if ($booked + $block > $tong) {
-                    $db->rollBack();
+                    $rollbackGrid();
                     return [
                         'success'     => false,
                         'http_status' => 400,
@@ -1601,6 +1859,28 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
                 }
 
                 $avail = $tong - $booked - $block;
+
+                // [BC165 — DIRECTION 2B] Chặn giảm phòng còn trống thấp hơn số phòng đã cam kết Trả phòng muộn 15:00 (#96)
+                $lcStopNote = '';
+                if (function_exists('boAssertInventoryUpdateRespectsLateCheckout')) {
+                    $lcGuard = boAssertInventoryUpdateRespectsLateCheckout($db, (int)$rid, $d, $avail, $dungBan, 0, true);
+                    if (empty($lcGuard['ok'])) {
+                        $rollbackGrid();
+                        return [
+                            'success'                       => false,
+                            'http_status'                   => 409,
+                            'reason'                        => 'below_committed_late_checkout',
+                            'room_type_id'                  => (int)$rid,
+                            'blocking_date'                 => $d,
+                            'committed_late_checkout_rooms' => (int)($lcGuard['committed_late_checkout_rooms'] ?? 0),
+                            'committed_booking_ids'         => (array)($lcGuard['committed_booking_ids'] ?? []),
+                            'message'                       => "{$roomName} — " . (string)$lcGuard['message'],
+                        ];
+                    }
+                    if (!empty($lcGuard['stop_sell_protects_late_checkout'])) {
+                        $lcStopNote = 'bao_ve_tra_muon_96:' . (int)$lcGuard['committed_late_checkout_rooms'];
+                    }
+                }
 
                 // Bỏ qua các ô đã tồn tại và không có thay đổi để giữ lịch sử gọn sạch
                 if (
@@ -1637,6 +1917,9 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
                 if ($dungBan !== $dbPre || $dungBan === 1) {
                     $noteParts[] = $dungBan === 1 ? 'dung_ban:1' : 'mo_lai:0';
                 }
+                if ($lcStopNote !== '') {
+                    $noteParts[] = $lcStopNote;
+                }
 
                 $stLog->execute([
                     ':rid' => $rid, ':ngay' => $d, ':t_pre' => $tPre, ':t_post' => $tong,
@@ -1648,15 +1931,19 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
             }
         }
 
-        $db->commit();
+        if ($ownTx) {
+            $db->commit();
+            $ownTx = false;
+        } elseif ($useSp) {
+            $db->exec('RELEASE SAVEPOINT bo_inv_grid_sp');
+            $useSp = false;
+        }
         if ($changedCount === 0) {
             return ['success' => true, 'http_status' => 200, 'changed_count' => 0, 'message' => 'Không có thay đổi nào cần lưu trên lịch tồn phòng.'];
         }
         return ['success' => true, 'http_status' => 200, 'changed_count' => $changedCount, 'message' => "Đã lưu thành công {$changedCount} ô lịch tồn phòng và ghi nhật ký thay đổi."];
     } catch (Exception $e) {
-        if ($db->inTransaction()) {
-            $db->rollBack();
-        }
+        $rollbackGrid();
         error_log('[inventory-planner-grid] error: ' . $e->getMessage());
         return ['success' => false, 'http_status' => 500, 'reason' => 'db_error', 'message' => 'Lỗi hệ thống khi lưu lịch tồn phòng.'];
     }
@@ -1820,10 +2107,11 @@ function evaluateRoomTypeBookability(
         $base['reason'] = $r;
         $base['mode']   = ($r === 'missing_data') ? 'consultation_only' : 'unavailable';
         $base['message'] = match ($r) {
-            'stop_sell'          => 'Loại phòng đang tạm dừng bán trong khoảng ngày đã chọn.',
-            'missing_data'       => 'Loại phòng chưa có dữ liệu tồn kho cho toàn bộ các đêm đã chọn.',
-            'insufficient_rooms' => 'Số phòng trống (' . $base['min_available'] . ') không đủ cho yêu cầu ' . $rooms . ' phòng.',
-            default              => 'Loại phòng đã hết phòng trống trong khoảng ngày đã chọn.',
+            'stop_sell'                       => 'Loại phòng đang tạm dừng bán trong khoảng ngày đã chọn.',
+            'missing_data'                    => 'Loại phòng chưa có dữ liệu tồn kho cho toàn bộ các đêm đã chọn.',
+            'late_checkout_turnover_reserved' => (string)($availInfo['message'] ?? 'Phòng trống đã được cam kết giữ suất Trả phòng muộn 15:00 (#96) cho đơn trả phòng cùng ngày.'),
+            'insufficient_rooms'              => 'Số phòng trống (' . $base['min_available'] . ') không đủ cho yêu cầu ' . $rooms . ' phòng.',
+            default                           => 'Loại phòng đã hết phòng trống trong khoảng ngày đã chọn.',
         };
         return $base;
     }

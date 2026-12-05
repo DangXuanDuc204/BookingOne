@@ -4,8 +4,12 @@ Flask REST API cho hệ tư vấn Hybrid Recommendation của BookingOne.
 Endpoints:
 - GET  /api/health                  : Kiểm tra trạng thái API, kết nối MySQL và `database_name` thực tế từ `SELECT DATABASE()`.
 - POST /api/recommendations         : Gọi trực tiếp `HybridRoomRecommender` từ `goi_y_ket_hop.py`
-                                      để gợi ý Top-N loại phòng theo điểm tổng hợp Hybrid (0.40/0.25/0.20/0.15).
-- POST /api/service-recommendations : Xếp hạng dịch vụ phụ trợ đã xác minh của đúng một khách sạn (Rule-Based ServiceRecommender).
+                                      để gợi ý Top-N loại phòng theo điểm tổng hợp Hybrid (0.40/0.25/0.20/0.15),
+                                      tích hợp bảo vệ tồn phòng 2 chiều `#96` (Chiều 2: trừ suất giữ trả phòng muộn 15:00).
+- POST /api/room-availability       : Kiểm tra tồn phòng khả dụng 2 chiều `#96` cho từng loại phòng & khoảng ngày
+                                      (đồng bộ 100% với PHP `checkRoomAvailability()` Chiều 2A).
+- POST /api/service-recommendations : Xếp hạng dịch vụ phụ trợ đã xác minh của đúng một khách sạn (Rule-Based ServiceRecommender),
+                                      tích hợp kiểm tra quỹ suất luân chuyển `#96` Chiều 1.
 - GET  /api/price-model-status      : Báo cáo trạng thái sẵn sàng dữ liệu giá phòng VNĐ (giá Checkout luôn đọc trực tiếp từ MySQL `GIA_PHONG`).
 """
 
@@ -29,6 +33,9 @@ from src.goi_y_dich_vu import ServiceRecommender, load_service_catalog_from_mysq
 from src.goi_y_ket_hop import HybridRoomRecommender
 from src.goi_y_theo_noi_dung import (
     BUSINESS_TZ_NAME,
+    ContentBasedRoomRecommender,
+    _enumerate_stay_nights,
+    _normalize_text,
     _parse_date,
     _to_float_or_none,
     _to_int_or_none,
@@ -154,6 +161,11 @@ def _format_recommendation_item(
         "actual_price_vnd": item.get("gia_thuc_te_vnd"),
         "estimated_total_vnd": item.get("tong_tien_du_kien_vnd"),
         "nightly_prices": item.get("chi_tiet_gia_tung_dem", []),
+        "min_available_rooms": item.get("ton_phong_toi_thieu"),
+        "raw_min_available_rooms": item.get("ton_phong_tho_toi_thieu"),
+        "late_checkout_reserved_by_date": item.get("phong_giu_tra_muon_96_theo_ngay", {}),
+        "late_checkout_reserved_max": item.get("phong_giu_tra_muon_96_toi_da", 0),
+        "late_checkout_holding_booking_ids": item.get("don_giu_tra_muon_96_ids", []),
         "distance_km": item.get("khoang_cach_km"),
         "distance_type": item.get("loai_khoang_cach"),
         "distance_label": item.get("nhan_loai_khoang_cach"),
@@ -453,6 +465,160 @@ def create_app(
             "rejected_services": result.get("dich_vu_loai_bo", []),
         }), (200 if result.get("hop_le") else 400)
 
+    @app.post("/api/room-availability")
+    def check_room_availability_endpoint():
+        """
+        Kiểm tra tồn phòng khả dụng 2 chiều `#96` (BC165 Chiều 2A) cho một `room_type_id` trên `[checkin, checkout)`,
+        đồng bộ 100% quy tắc với PHP `includes/inventory-functions.php::checkRoomAvailability()`.
+        """
+        try:
+            payload = request.get_json(force=False, silent=False)
+        except BadRequest:
+            return jsonify({"success": False, "error_code": "invalid_json", "message": "Dữ liệu gửi lên phải là JSON hợp lệ."}), 400
+        if not isinstance(payload, dict):
+            return jsonify({"success": False, "error_code": "invalid_payload", "message": "Body phải là JSON object."}), 400
+
+        room_type_id = _to_int_or_none(payload.get("room_type_id", payload.get("ma_loai_phong")))
+        if room_type_id is None or room_type_id <= 0:
+            return jsonify({"success": False, "error_code": "invalid_room_type_id", "message": "room_type_id phải là số nguyên dương."}), 400
+
+        checkin_raw = payload.get("checkin", payload.get("ngay_nhan"))
+        checkout_raw = payload.get("checkout", payload.get("ngay_tra"))
+        if checkin_raw is None or str(checkin_raw).strip() == "" or checkout_raw is None or str(checkout_raw).strip() == "":
+            return jsonify({"success": False, "error_code": "missing_required_fields", "message": "Thiếu checkin hoặc checkout (YYYY-MM-DD)."}), 400
+
+        checkin = str(checkin_raw).strip()
+        checkout = str(checkout_raw).strip()
+        stay_nights, date_err = _enumerate_stay_nights(checkin, checkout)
+        if date_err or not stay_nights:
+            return jsonify({"success": False, "error_code": "invalid_dates", "message": date_err or "Khoảng ngày không hợp lệ."}), 400
+
+        rooms_req = _to_int_or_none(payload.get("rooms", payload.get("so_phong", 1)))
+        if rooms_req is None or rooms_req < 1:
+            return jsonify({"success": False, "error_code": "invalid_rooms", "message": "rooms phải là số nguyên >= 1."}), 400
+
+        raw_excl = payload.get("exclude_booking_id", 0)
+        exclude_booking_id = 0
+        if raw_excl is not None and str(raw_excl).strip() != "":
+            parsed_excl = _to_int_or_none(raw_excl)
+            if parsed_excl is None or parsed_excl < 0:
+                return jsonify({"success": False, "error_code": "invalid_exclude_booking_id", "message": "exclude_booking_id phải là số nguyên >= 0."}), 400
+            exclude_booking_id = parsed_excl
+
+        try:
+            catalog = _load_catalog_safe()
+            cb = ContentBasedRoomRecommender(catalog_data=catalog)
+        except DatabaseConnectionError:
+            return jsonify({
+                "success": False,
+                "error_code": "database_unavailable",
+                "message": "Không thể kết nối cơ sở dữ liệu hệ thống. Vui lòng thử lại sau.",
+            }), 503
+        except Exception as exc:
+            logger.error("Room availability load error: %s", type(exc).__name__)
+            return jsonify({"success": False, "error_code": "internal_error", "message": "Lỗi xử lý nội bộ hệ thống."}), 500
+
+        room_row = next((r for r in cb.rooms if r["_ma_loai_phong"] == room_type_id), None)
+        base_resp: Dict[str, Any] = {
+            "success": True,
+            "bidirectional_96_protection": True,
+            "room_type_id": room_type_id,
+            "checkin": checkin,
+            "checkout": checkout,
+            "rooms_requested": rooms_req,
+            "exclude_booking_id": exclude_booking_id,
+        }
+
+        if room_row is None:
+            return jsonify(base_resp | {
+                "available": False,
+                "min_available": 0,
+                "raw_min_available": 0,
+                "blocking_date": checkin,
+                "dates_checked": len(stay_nights),
+                "missing_dates": [],
+                "reason": "room_not_found",
+                "late_checkout_reserved_on_blocking_date": 0,
+                "late_checkout_by_date": {},
+                "late_checkout_holding_booking_ids": [],
+                "late_checkout_blocked": False,
+                "message": "Không tìm thấy loại phòng.",
+            }), 200
+
+        if int(room_row.get("An_Danh_Muc_Chinh") or 0) == 1:
+            return jsonify(base_resp | {
+                "available": False,
+                "min_available": 0,
+                "raw_min_available": 0,
+                "blocking_date": checkin,
+                "dates_checked": len(stay_nights),
+                "missing_dates": [],
+                "reason": "hotel_inactive",
+                "late_checkout_reserved_on_blocking_date": 0,
+                "late_checkout_by_date": {},
+                "late_checkout_holding_booking_ids": [],
+                "late_checkout_blocked": False,
+                "message": "Khách sạn Demo đã ẩn khỏi danh mục đặt phòng công khai.",
+            }), 200
+
+        ks_status = _normalize_text(room_row.get("KS_Trang_Thai") or "active")
+        lp_status = _normalize_text(room_row.get("LP_Trang_Thai") or "active")
+        if ks_status != "active":
+            return jsonify(base_resp | {
+                "available": False,
+                "min_available": 0,
+                "raw_min_available": 0,
+                "blocking_date": checkin,
+                "dates_checked": len(stay_nights),
+                "missing_dates": [],
+                "reason": "reference_hotel" if ks_status == "reference" else "hotel_inactive",
+                "late_checkout_reserved_on_blocking_date": 0,
+                "late_checkout_by_date": {},
+                "late_checkout_holding_booking_ids": [],
+                "late_checkout_blocked": False,
+                "message": "Khách sạn không mở đặt phòng trực tuyến.",
+            }), 200
+        if lp_status != "active":
+            return jsonify(base_resp | {
+                "available": False,
+                "min_available": 0,
+                "raw_min_available": 0,
+                "blocking_date": checkin,
+                "dates_checked": len(stay_nights),
+                "missing_dates": [],
+                "reason": "room_inactive",
+                "late_checkout_reserved_on_blocking_date": 0,
+                "late_checkout_by_date": {},
+                "late_checkout_holding_booking_ids": [],
+                "late_checkout_blocked": False,
+                "message": "Loại phòng đang tạm ngừng hoạt động.",
+            }), 200
+
+        today_ymd = get_business_today_ymd()
+        if catalog.get("source_type") == "mysql" and checkin < today_ymd:
+            return jsonify(base_resp | {
+                "available": False,
+                "min_available": 0,
+                "raw_min_available": 0,
+                "blocking_date": checkin,
+                "dates_checked": len(stay_nights),
+                "missing_dates": [],
+                "reason": "past_checkin_date",
+                "late_checkout_reserved_on_blocking_date": 0,
+                "late_checkout_by_date": {},
+                "late_checkout_holding_booking_ids": [],
+                "late_checkout_blocked": False,
+                "message": f"Ngày nhận phòng ({checkin}) nằm trong quá khứ (< {today_ymd}).",
+            }), 200
+
+        ev = cb.evaluate_room_availability(
+            ma_loai_phong=room_type_id,
+            stay_nights=stay_nights,
+            so_phong=rooms_req,
+            exclude_booking_id=exclude_booking_id,
+        )
+        return jsonify(base_resp | ev), 200
+
     @app.post("/api/recommendations")
     def get_recommendations():
         # 1. Kiểm tra JSON đầu vào
@@ -585,10 +751,27 @@ def create_app(
                     "message": f"Tọa độ điểm đến không hợp lệ: {coord_check['thong_bao']}",
                 }), 400
 
+        excl_bk_raw = payload.get("exclude_booking_id", 0)
+        excl_bk_id = 0
+        if excl_bk_raw is not None and str(excl_bk_raw).strip() != "":
+            parsed_excl_bk = _to_int_or_none(excl_bk_raw)
+            if parsed_excl_bk is None or parsed_excl_bk < 0:
+                return jsonify({
+                    "success": False,
+                    "error_code": "invalid_exclude_booking_id",
+                    "message": "Tham số exclude_booking_id phải là số nguyên >= 0.",
+                }), 400
+            excl_bk_id = parsed_excl_bk
+
         # 4. Nạp dữ liệu thực từ MySQL và gọi trực tiếp HybridRoomRecommender
         try:
             catalog = _load_catalog_safe()
-            recommender = HybridRoomRecommender(catalog_data=catalog)
+            catalog_for_req = (
+                dict(catalog, exclude_booking_id=excl_bk_id)
+                if excl_bk_id > 0
+                else catalog
+            )
+            recommender = HybridRoomRecommender(catalog_data=catalog_for_req)
             req_mode = str(payload.get("mode", "auto")).strip().lower()
             if req_mode not in ("auto", "bookable", "reference"):
                 req_mode = "auto"
@@ -630,8 +813,6 @@ def create_app(
             }), 400
 
         rooms_cnt = _to_int_or_none(rooms) or 1
-        excl_bk_raw = payload.get("exclude_booking_id", 0)
-        excl_bk_id = max(0, _to_int_or_none(excl_bk_raw) or 0) if excl_bk_raw is not None and str(excl_bk_raw).strip() != "" else 0
         service_catalog = _load_service_catalog_safe()
         has_any_service_data = bool(service_catalog.get("services")) and bool(service_catalog.get("hotel_services"))
         service_recommender = ServiceRecommender(service_catalog=service_catalog)
@@ -671,10 +852,18 @@ def create_app(
         budget_float = _to_float_or_none(budget) if budget is not None and str(budget).strip() != "" else None
         total_stay_budget = round(budget_float * max(1, nights_cnt) * max(1, rooms_cnt), 2) if (budget_float is not None and budget_float > 0) else None
 
+        late_checkout_blocked_rooms = [
+            x for x in result.get("loai_bo_chi_tiet", [])
+            if isinstance(x, dict) and x.get("late_checkout_blocked")
+        ]
+
         return jsonify({
             "success": True,
             "status_code": result.get("ma_loi", "ok"),
             "recommendation_mode": result.get("che_do_goi_y", "bookable"),
+            "bidirectional_96_protection": True,
+            "exclude_booking_id": excl_bk_id,
+            "late_checkout_blocked_rooms": late_checkout_blocked_rooms,
             "server_time": get_business_now().isoformat(timespec="seconds"),
             "server_date": get_business_today_ymd(),
             "server_timezone": BUSINESS_TZ_NAME,

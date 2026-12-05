@@ -480,8 +480,11 @@ function getPaymentDataClassMeta(array $row): array
     if ($env === 'production' && $ver === 'da_xac_minh') {
         return ['mode' => 'actual', 'label' => 'Production xác minh', 'bg' => '#dcfce7', 'fg' => '#166534'];
     }
-    if (in_array($env, ['staging', 'test', 'simulation'], true) || in_array($src, ['test', 'fixture', 'simulation'], true)) {
+    if (in_array($env, ['sandbox', 'staging', 'test', 'simulation'], true) || in_array($src, ['sandbox', 'vnpay_sandbox', 'test', 'fixture', 'simulation'], true)) {
         return ['mode' => 'test', 'label' => 'Kiểm thử / Sandbox', 'bg' => '#e0f2fe', 'fg' => '#0369a1'];
+    }
+    if ($env === 'internal_thesis' || in_array($src, ['website_internal', 'website_cash'], true)) {
+        return ['mode' => 'internal_thesis', 'label' => 'Nội bộ đồ án (chưa xác minh)', 'bg' => '#ede9fe', 'fg' => '#5b21b6'];
     }
     return ['mode' => 'historical', 'label' => 'Lịch sử (chưa xác minh)', 'bg' => '#fef3c7', 'fg' => '#92400e'];
 }
@@ -607,10 +610,12 @@ function getPaymentLedgerReconciliationSummary(PDO $db, array $allowedHotelIds, 
             'test'       => ['collected' => 0.0, 'cnt' => 0],
         ],
         'receivables'                 => [
-            'total'        => 0.0,
-            'upcoming'     => 0.0,
-            'overdue'      => 0.0,
-            'bookings_cnt' => 0,
+            'total'          => 0.0,
+            'upcoming'       => 0.0,
+            'overdue'        => 0.0,
+            'bookings_cnt'   => 0,
+            'upcoming_cnt'   => 0,
+            'overdue_cnt'    => 0,
         ],
     ];
 
@@ -623,7 +628,29 @@ function getPaymentLedgerReconciliationSummary(PDO $db, array $allowedHotelIds, 
     $scopeIds    = ($filterHotel > 0 && in_array($filterHotel, $cleanIds, true)) ? [$filterHotel] : $cleanIds;
     $inPh        = implode(',', $scopeIds);
 
-    $where  = ["dp.Ma_Khach_San IN ({$inPh})"];
+    $rawScope   = isset($filters['scope']) ? trim((string)$filters['scope']) : '';
+    $useScope   = ($rawScope !== '');
+    $dataScope  = 'all';
+    $dpScopeSql = '1=1';
+    $ttScopeSql = '1=1';
+    $htScopeSql = '1=1';
+    $tpScopeSql = '1=1';
+    $tp2ScopeSql = '1=1';
+    $htgScopeSql = '1=1';
+    $htrScopeSql = '1=1';
+    if ($useScope) {
+        require_once __DIR__ . '/data-scope-functions.php';
+        $dataScope   = boNormalizeDataScope($rawScope, 'operational');
+        $dpScopeSql  = boBuildBookingScopeWhere('dp', 'k', $dataScope);
+        $ttScopeSql  = boBuildPaymentScopeWhere('tt', 'dp', 'k', $dataScope);
+        $htScopeSql  = boBuildRefundScopeWhere('ht', 'dp', 'k', $dataScope);
+        $tpScopeSql  = boBuildPaymentScopeWhere('tp', 'dp', 'k', $dataScope);
+        $tp2ScopeSql = boBuildPaymentScopeWhere('tp2', 'dp', 'k', $dataScope);
+        $htgScopeSql = boBuildRefundScopeWhere('htg', 'dp', 'k', $dataScope);
+        $htrScopeSql = boBuildRefundScopeWhere('htr', 'dp', 'k', $dataScope);
+    }
+
+    $where  = ["dp.Ma_Khach_San IN ({$inPh})", $dpScopeSql, $ttScopeSql];
     $params = [];
 
     $filterStatus = trim((string)($filters['status'] ?? ''));
@@ -659,7 +686,7 @@ function getPaymentLedgerReconciliationSummary(PDO $db, array $allowedHotelIds, 
     $hasRefProof   = "EXISTS (SELECT 1 FROM HOANTIEN ht WHERE ht.Ma_Dat_Phong = tt.Ma_Dat_Phong AND ht.Trang_Thai = 'da_hoan_tien')";
     $isExpiredExpr = "((dp.Thoi_Han_Giu_Cho IS NOT NULL AND dp.Thoi_Han_Giu_Cho < NOW()) OR (dp.Thoi_Han_Thanh_Toan_Coc IS NOT NULL AND dp.Thoi_Han_Thanh_Toan_Coc < NOW()) OR dp.Ngay_Tra_Phong < CURDATE())";
     $actualExpr    = "(COALESCE(tt.Moi_Truong_Du_Lieu,'')='production' AND COALESCE(tt.Trang_Thai_Xac_Minh_Du_Lieu,'')='da_xac_minh')";
-    $testExpr      = "(COALESCE(tt.Moi_Truong_Du_Lieu,'') IN ('staging','test','simulation') OR COALESCE(tt.Nguon_Du_Lieu_Giao_Dich,'') IN ('test','fixture','simulation'))";
+    $testExpr      = "(COALESCE(tt.Moi_Truong_Du_Lieu,'') IN ('sandbox','staging','test','simulation') OR COALESCE(tt.Nguon_Du_Lieu_Giao_Dich,'') IN ('sandbox','vnpay_sandbox','test','fixture','simulation'))";
 
     $sql = "
         SELECT
@@ -708,6 +735,7 @@ function getPaymentLedgerReconciliationSummary(PDO $db, array $allowedHotelIds, 
             SUM(CASE WHEN tt.Trang_Thai='thanh_cong' AND NOT {$actualExpr} AND NOT {$testExpr} THEN 1 ELSE 0 END) AS ok_hist_cnt
         FROM THANHTOAN tt
         JOIN DATPHONG dp ON dp.Ma_Dat_Phong = tt.Ma_Dat_Phong
+        JOIN KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
         WHERE {$whereSql}
     ";
     $st = $db->prepare($sql);
@@ -721,6 +749,7 @@ function getPaymentLedgerReconciliationSummary(PDO $db, array $allowedHotelIds, 
             SELECT tt.Ma_Dat_Phong, MAX(tt.So_Tien) AS max_amt
             FROM THANHTOAN tt
             JOIN DATPHONG dp ON dp.Ma_Dat_Phong = tt.Ma_Dat_Phong
+            JOIN KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
             WHERE {$whereSql}
               AND tt.Trang_Thai = 'cho_thanh_toan'
               AND dp.Trang_Thai_Dat_Phong != 'da_huy'
@@ -732,8 +761,8 @@ function getPaymentLedgerReconciliationSummary(PDO $db, array $allowedHotelIds, 
     $stDedup->execute($params);
     $pendingActiveDedup = round((float)$stDedup->fetchColumn(), 2);
 
-    // Verified completed refunds in HOANTIEN for the same hotel/date scope
-    $refWhere  = ["dp.Ma_Khach_San IN ({$inPh})", "ht.Trang_Thai = 'da_hoan_tien'"];
+    // Verified completed refunds in HOANTIEN for the same hotel/date/scope
+    $refWhere  = ["dp.Ma_Khach_San IN ({$inPh})", "ht.Trang_Thai = 'da_hoan_tien'", $dpScopeSql, $htScopeSql];
     $refParams = [];
     if ($fromDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fromDate)) {
         $refWhere[]       = 'DATE(COALESCE(ht.Ngay_Hoan_Thanh, ht.Ngay_Xu_Ly, ht.Ngay_Yeu_Cau)) >= :rfd';
@@ -747,6 +776,7 @@ function getPaymentLedgerReconciliationSummary(PDO $db, array $allowedHotelIds, 
         SELECT COUNT(*) AS cnt, COALESCE(SUM(ht.So_Tien_Hoan_Thuc_Te), 0) AS total_amt
         FROM HOANTIEN ht
         JOIN DATPHONG dp ON dp.Ma_Dat_Phong = ht.Ma_Dat_Phong
+        JOIN KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
         WHERE " . implode(' AND ', $refWhere)
     );
     $stRef->execute($refParams);
@@ -755,7 +785,7 @@ function getPaymentLedgerReconciliationSummary(PDO $db, array $allowedHotelIds, 
     $verifiedRefCnt = (int)($refRow['cnt'] ?? 0);
 
     // Real remaining receivables on valid (non-cancelled) bookings in scope
-    $recWhere  = ["dp.Ma_Khach_San IN ({$inPh})", "dp.Trang_Thai_Dat_Phong != 'da_huy'"];
+    $recWhere  = ["dp.Ma_Khach_San IN ({$inPh})", "dp.Trang_Thai_Dat_Phong != 'da_huy'", $dpScopeSql];
     $recParams = [];
     if ($fromDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fromDate)) {
         $recWhere[]        = 'DATE(dp.Ngay_Tao) >= :bfd';
@@ -770,22 +800,25 @@ function getPaymentLedgerReconciliationSummary(PDO $db, array $allowedHotelIds, 
             COALESCE(SUM(t.rem_amt), 0) AS total_rec,
             COALESCE(SUM(CASE WHEN t.is_overdue = 0 THEN t.rem_amt ELSE 0 END), 0) AS upcoming_rec,
             COALESCE(SUM(CASE WHEN t.is_overdue = 1 THEN t.rem_amt ELSE 0 END), 0) AS overdue_rec,
-            SUM(CASE WHEN t.rem_amt > 0.01 THEN 1 ELSE 0 END) AS rec_bk_cnt
+            SUM(CASE WHEN t.rem_amt > 0.01 THEN 1 ELSE 0 END) AS rec_bk_cnt,
+            SUM(CASE WHEN t.rem_amt > 0.01 AND t.is_overdue = 0 THEN 1 ELSE 0 END) AS upcoming_cnt,
+            SUM(CASE WHEN t.rem_amt > 0.01 AND t.is_overdue = 1 THEN 1 ELSE 0 END) AS overdue_cnt
         FROM (
             SELECT
                 dp.Ma_Dat_Phong,
                 GREATEST(0,
                     dp.Tong_Tien
-                    - COALESCE((SELECT SUM(htg.So_Tien_Hoan_Thuc_Te) FROM HOANTIEN htg WHERE htg.Ma_Dat_Phong = dp.Ma_Dat_Phong AND htg.Trang_Thai = 'da_hoan_tien' AND htg.Loai_Hoan_Tien = 'boi_thuong_uu_dai'), 0)
+                    - COALESCE((SELECT SUM(htg.So_Tien_Hoan_Thuc_Te) FROM HOANTIEN htg WHERE htg.Ma_Dat_Phong = dp.Ma_Dat_Phong AND htg.Trang_Thai = 'da_hoan_tien' AND htg.Loai_Hoan_Tien = 'boi_thuong_uu_dai' AND {$htgScopeSql}), 0)
                     - GREATEST(0,
-                        COALESCE((SELECT SUM(tp.So_Tien) FROM THANHTOAN tp WHERE tp.Ma_Dat_Phong = dp.Ma_Dat_Phong AND tp.Trang_Thai = 'thanh_cong'), 0)
-                        - COALESCE((SELECT SUM(htr.So_Tien_Hoan_Thuc_Te) FROM HOANTIEN htr WHERE htr.Ma_Dat_Phong = dp.Ma_Dat_Phong AND htr.Trang_Thai = 'da_hoan_tien'), 0)
+                        COALESCE((SELECT SUM(tp.So_Tien) FROM THANHTOAN tp WHERE tp.Ma_Dat_Phong = dp.Ma_Dat_Phong AND tp.Trang_Thai = 'thanh_cong' AND {$tpScopeSql}), 0)
+                        - COALESCE((SELECT SUM(htr.So_Tien_Hoan_Thuc_Te) FROM HOANTIEN htr WHERE htr.Ma_Dat_Phong = dp.Ma_Dat_Phong AND htr.Trang_Thai = 'da_hoan_tien' AND {$htrScopeSql}), 0)
                     )
                 ) AS rem_amt,
                 CASE WHEN dp.Ngay_Tra_Phong < CURDATE()
-                       OR (dp.Trang_Thai_Dat_Phong = 'cho_xac_nhan' AND dp.Thoi_Han_Giu_Cho IS NOT NULL AND dp.Thoi_Han_Giu_Cho < NOW() AND COALESCE((SELECT SUM(tp2.So_Tien) FROM THANHTOAN tp2 WHERE tp2.Ma_Dat_Phong = dp.Ma_Dat_Phong AND tp2.Trang_Thai = 'thanh_cong'), 0) <= 0.01)
+                       OR (dp.Trang_Thai_Dat_Phong = 'cho_xac_nhan' AND dp.Thoi_Han_Giu_Cho IS NOT NULL AND dp.Thoi_Han_Giu_Cho < NOW() AND COALESCE((SELECT SUM(tp2.So_Tien) FROM THANHTOAN tp2 WHERE tp2.Ma_Dat_Phong = dp.Ma_Dat_Phong AND tp2.Trang_Thai = 'thanh_cong' AND {$tp2ScopeSql}), 0) <= 0.01)
                      THEN 1 ELSE 0 END AS is_overdue
             FROM DATPHONG dp
+            JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
             WHERE " . implode(' AND ', $recWhere) . "
         ) t
     ");
@@ -834,10 +867,12 @@ function getPaymentLedgerReconciliationSummary(PDO $db, array $allowedHotelIds, 
             'test'       => ['collected' => round((float)($agg['ok_test_sum'] ?? 0), 2),   'cnt' => (int)($agg['ok_test_cnt'] ?? 0)],
         ],
         'receivables'                 => [
-            'total'        => round((float)($recRow['total_rec'] ?? 0), 2),
-            'upcoming'     => round((float)($recRow['upcoming_rec'] ?? 0), 2),
-            'overdue'      => round((float)($recRow['overdue_rec'] ?? 0), 2),
-            'bookings_cnt' => (int)($recRow['rec_bk_cnt'] ?? 0),
+            'total'          => round((float)($recRow['total_rec'] ?? 0), 2),
+            'upcoming'       => round((float)($recRow['upcoming_rec'] ?? 0), 2),
+            'overdue'        => round((float)($recRow['overdue_rec'] ?? 0), 2),
+            'bookings_cnt'   => (int)($recRow['rec_bk_cnt'] ?? 0),
+            'upcoming_cnt'   => (int)($recRow['upcoming_cnt'] ?? 0),
+            'overdue_cnt'    => (int)($recRow['overdue_cnt'] ?? 0),
         ],
     ];
 }

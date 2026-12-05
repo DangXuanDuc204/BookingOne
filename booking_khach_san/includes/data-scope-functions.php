@@ -205,6 +205,104 @@ if (!function_exists('boGetDataScopeMeta')) {
     }
 }
 
+if (!function_exists('boGetPhysicalEnvMeta')) {
+    /**
+     * [BC165] Maps a physical DB provenance value (`Moi_Truong_Du_Lieu`) to its canonical
+     * Vietnamese display metadata and inferred application-layer scope, making the distinction
+     * between physical DB tags (`NULL`, `staging`, `internal_thesis`, `historical_demo`, etc.)
+     * and canonical 6-scope partitions explicit across audit UI and reports.
+     *
+     * @param mixed $env
+     * @return array{key: string, label: string, badge_class: string, mapped_scope: string}
+     */
+    function boGetPhysicalEnvMeta($env): array
+    {
+        $raw = is_string($env) ? strtolower(trim($env)) : '';
+        if ($raw === '' || $raw === 'null' || $raw === '<null>' || $raw === 'chua_phan_loai') {
+            return [
+                'key'          => 'null',
+                'label'        => 'Chưa gắn nhãn vật lý',
+                'badge_class'  => 'ha-badge--slate',
+                'mapped_scope' => 'internal_thesis',
+            ];
+        }
+
+        $map = [
+            'production' => [
+                'key'          => 'production',
+                'label'        => 'Thương mại thực tế',
+                'badge_class'  => 'ha-badge--cyan',
+                'mapped_scope' => 'commercial_verified',
+            ],
+            'internal_thesis' => [
+                'key'          => 'internal_thesis',
+                'label'        => 'Nội bộ đồ án',
+                'badge_class'  => 'ha-badge--blue',
+                'mapped_scope' => 'internal_thesis',
+            ],
+            'sandbox' => [
+                'key'          => 'sandbox',
+                'label'        => 'Sandbox VNPAY',
+                'badge_class'  => 'ha-badge--amber',
+                'mapped_scope' => 'sandbox',
+            ],
+            'staging' => [
+                'key'          => 'staging',
+                'label'        => 'Thử nghiệm Staging',
+                'badge_class'  => 'ha-badge--amber',
+                'mapped_scope' => 'sandbox',
+            ],
+            'test' => [
+                'key'          => 'test',
+                'label'        => 'Kiểm thử nội bộ',
+                'badge_class'  => 'ha-badge--amber',
+                'mapped_scope' => 'sandbox',
+            ],
+            'simulation' => [
+                'key'          => 'simulation',
+                'label'        => 'Dữ liệu mô phỏng',
+                'badge_class'  => 'ha-badge--amber',
+                'mapped_scope' => 'sandbox',
+            ],
+            'historical_demo' => [
+                'key'          => 'historical_demo',
+                'label'        => 'Lịch sử mẫu',
+                'badge_class'  => 'ha-badge--slate',
+                'mapped_scope' => 'historical_demo',
+            ],
+            'demo' => [
+                'key'          => 'demo',
+                'label'        => 'Dữ liệu mẫu',
+                'badge_class'  => 'ha-badge--slate',
+                'mapped_scope' => 'historical_demo',
+            ],
+            'seed' => [
+                'key'          => 'seed',
+                'label'        => 'Dữ liệu khởi tạo mẫu',
+                'badge_class'  => 'ha-badge--slate',
+                'mapped_scope' => 'historical_demo',
+            ],
+            'quarantined' => [
+                'key'          => 'quarantined',
+                'label'        => 'Đã cách ly',
+                'badge_class'  => 'ha-badge--red',
+                'mapped_scope' => 'historical_demo',
+            ],
+        ];
+
+        if (isset($map[$raw])) {
+            return $map[$raw];
+        }
+
+        return [
+            'key'          => $raw,
+            'label'        => 'Khác (' . $raw . ')',
+            'badge_class'  => 'ha-badge--slate',
+            'mapped_scope' => 'operational',
+        ];
+    }
+}
+
 if (!function_exists('boBuildHotelScopeWhere')) {
     /**
      * Builds a safe SQL WHERE fragment for KHACHSAN under the requested BC163 data scope.

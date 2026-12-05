@@ -63,6 +63,7 @@ $admStats = [
     'bookings_total'          => (int)($kpi['bookings_total'] ?? 0),
     'bookings_pending'        => (int)($kpi['bookings_pending'] ?? 0),
     'bookings_prod_verified'  => 0,
+    'bookings_internal_thesis'=> 0,
     'bookings_historical'     => 0,
     'bookings_staging'        => 0,
     'bookings_cancelled'      => 0,
@@ -151,22 +152,33 @@ try {
         }
     }
 
-    // 3. Bookings breakdown (Verified Commercial vs Historical vs Staging)
+    // 3. Bookings breakdown (Canonical 4-way disjoint: Commercial Verified + Sandbox/Staging + Internal Thesis + Historical Demo)
     $bRow = $db->query("
         SELECT
             COUNT(*) AS total_dp,
-            COALESCE(SUM(Trang_Thai_Dat_Phong = 'cho_xac_nhan'), 0) AS pending_dp,
-            COALESCE(SUM(Trang_Thai_Dat_Phong = 'da_huy'), 0) AS cancelled_dp,
-            COALESCE(SUM(COALESCE(Moi_Truong_Du_Lieu,'') = 'production' AND COALESCE(Trang_Thai_Xac_Minh_Du_Lieu,'') = 'da_xac_minh'), 0) AS prod_dp,
-            COALESCE(SUM(COALESCE(Moi_Truong_Du_Lieu,'') IN ('staging','test','simulation') OR COALESCE(Nguon_Du_Lieu_Giao_Dich,'') IN ('test','fixture','simulation')), 0) AS test_dp
-        FROM DATPHONG
+            COALESCE(SUM(dp.Trang_Thai_Dat_Phong = 'cho_xac_nhan'), 0) AS pending_dp,
+            COALESCE(SUM(dp.Trang_Thai_Dat_Phong = 'da_huy'), 0) AS cancelled_dp,
+            COALESCE(SUM(COALESCE(dp.Moi_Truong_Du_Lieu,'') = 'production' AND COALESCE(dp.Trang_Thai_Xac_Minh_Du_Lieu,'') = 'da_xac_minh'), 0) AS prod_dp,
+            COALESCE(SUM(
+                COALESCE(dp.Moi_Truong_Du_Lieu,'') IN ('sandbox','vnpay_sandbox','staging','test','simulation')
+                OR COALESCE(dp.Nguon_Du_Lieu_Giao_Dich,'') IN ('vnpay_sandbox','sandbox','test','fixture','simulation')
+            ), 0) AS test_dp,
+            COALESCE(SUM(
+                k.Trang_Thai = 'active' AND COALESCE(k.An_Danh_Muc_Chinh,0) = 0
+                AND dp.Ma_Don_Dat_Phong NOT LIKE 'R73-DEMO-%'
+                AND COALESCE(dp.Moi_Truong_Du_Lieu,'') NOT IN ('production','sandbox','vnpay_sandbox','staging','test','simulation','historical_demo','demo','seed')
+                AND COALESCE(dp.Nguon_Du_Lieu_Giao_Dich,'') NOT IN ('vnpay_sandbox','sandbox','test','fixture','simulation','demo','seed')
+            ), 0) AS internal_dp
+        FROM DATPHONG dp
+        JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
     ")->fetch(PDO::FETCH_ASSOC) ?: [];
-    $admStats['bookings_total']         = (int)($bRow['total_dp'] ?? 0);
-    $admStats['bookings_pending']       = (int)($bRow['pending_dp'] ?? 0);
-    $admStats['bookings_cancelled']     = (int)($bRow['cancelled_dp'] ?? 0);
-    $admStats['bookings_prod_verified'] = (int)($bRow['prod_dp'] ?? 0);
-    $admStats['bookings_staging']       = (int)($bRow['test_dp'] ?? 0);
-    $admStats['bookings_historical']    = max(0, $admStats['bookings_total'] - $admStats['bookings_prod_verified'] - $admStats['bookings_staging']);
+    $admStats['bookings_total']           = (int)($bRow['total_dp'] ?? 0);
+    $admStats['bookings_pending']         = (int)($bRow['pending_dp'] ?? 0);
+    $admStats['bookings_cancelled']       = (int)($bRow['cancelled_dp'] ?? 0);
+    $admStats['bookings_prod_verified']   = (int)($bRow['prod_dp'] ?? 0);
+    $admStats['bookings_staging']         = (int)($bRow['test_dp'] ?? 0);
+    $admStats['bookings_internal_thesis'] = (int)($bRow['internal_dp'] ?? 0);
+    $admStats['bookings_historical']      = max(0, $admStats['bookings_total'] - $admStats['bookings_prod_verified'] - $admStats['bookings_staging'] - $admStats['bookings_internal_thesis']);
 
     // 4. Payments, Verified Commercial Revenue & Refunds
     $pRow = $db->query("

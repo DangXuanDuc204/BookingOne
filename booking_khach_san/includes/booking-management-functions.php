@@ -24,6 +24,9 @@ if (is_file(__DIR__ . '/coupon-functions.php')) {
 if (is_file(__DIR__ . '/data-scope-functions.php')) {
     require_once __DIR__ . '/data-scope-functions.php';
 }
+if (is_file(__DIR__ . '/booking-hold-functions.php')) {
+    require_once __DIR__ . '/booking-hold-functions.php';
+}
 
 function formatBookingAmountSafe(float $amount): string
 {
@@ -141,7 +144,7 @@ function evaluateBookingLifecycleState(
     $isUnpaid         = in_array($payStatus, ['chua_thanh_toan', 'cho_xac_nhan_coc', 'that_bai'], true) && $confirmedPaid <= 0.01;
     $holdRaw          = trim((string)($dp['Thoi_Han_Giu_Cho'] ?? ''));
     $holdExpiresTs    = $holdRaw !== '' ? strtotime($holdRaw) : false;
-    $isHoldExpired    = ($holdExpiresTs !== false && $holdExpiresTs <= $now);
+    $isHoldExpired    = ($holdExpiresTs !== false && $holdExpiresTs < $now);
     $alreadyReleased  = ((int)($dp['Da_Giai_Phong_Giu_Cho'] ?? 0) === 1);
     $hasHotelConf     = trim((string)($dp['Ma_Xac_Nhan_Khach_San'] ?? '')) !== '';
 
@@ -302,9 +305,11 @@ function evaluateBookingLifecycleState(
 
     $isOverdue = $isExpiredUnpaidHold || $isPastStayPending || $isPastStayConfirmed || $isOverdueInHouse;
     $bookingIdVal = (int)($dp['Ma_Dat_Phong'] ?? 0);
-    $isProtectedBooking = function_exists('isProtectedBookingHoldId')
-        ? isProtectedBookingHoldId($bookingIdVal)
-        : in_array($bookingIdVal, [2, 3, 4, 427, 429, 465], true);
+    $isProtectedBooking = function_exists('boIsProtectedBookingHoldId')
+        ? boIsProtectedBookingHoldId($bookingIdVal)
+        : (function_exists('isProtectedBookingHoldId')
+            ? isProtectedBookingHoldId($bookingIdVal)
+            : in_array($bookingIdVal, [2, 3, 4, 427, 429, 465], true));
     $protectedHoldNote = $isProtectedBooking
         ? 'Đơn #' . $bookingIdVal . ' thuộc danh sách bảo vệ — không quét/giải phóng tự động; chỉ Quản trị viên mới được ghi đè kèm lý do.'
         : '';
@@ -1063,7 +1068,8 @@ function rejectManagedBooking(
     int $userId,
     string $role,
     int $bookingId,
-    string $rejectReason = ''
+    string $rejectReason = '',
+    array $options = []
 ): array {
     if ($userId <= 0 || !in_array($role, ['admin', 'super_admin', 'hotel_admin', 'doi_tac'], true)) {
         return ['success' => false, 'http_status' => 403, 'message' => 'Bạn không có quyền từ chối đơn đặt phòng.'];
@@ -1073,26 +1079,47 @@ function rejectManagedBooking(
         return ['success' => false, 'http_status' => 400, 'message' => 'Vui lòng nhập lý do từ chối đơn (tối thiểu 4 ký tự).'];
     }
 
-    $startedTx = false;
+    $skipEmail   = !empty($options['skip_email']);
+    $skipFileLog = !empty($options['skip_file_log']);
+
+    $startedTx    = false;
+    $useSavepoint = false;
+    $spName       = 'bo_reject_bk_' . $bookingId;
+    $rollbackStep = static function () use ($db, &$startedTx, &$useSavepoint, $spName): void {
+        if ($startedTx && $db->inTransaction()) {
+            $db->rollBack();
+            $startedTx = false;
+        } elseif ($useSavepoint && $db->inTransaction()) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT ' . $spName);
+                $db->exec('RELEASE SAVEPOINT ' . $spName);
+            } catch (Throwable $spErr) {
+            }
+            $useSavepoint = false;
+        }
+    };
     try {
         if (!$db->inTransaction()) {
             $db->beginTransaction();
             $startedTx = true;
+        } else {
+            $db->exec('SAVEPOINT ' . $spName);
+            $useSavepoint = true;
         }
         $st = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1 FOR UPDATE');
         $st->execute([':id' => $bookingId]);
         $dp = $st->fetch(PDO::FETCH_ASSOC);
         if (!$dp) {
-            if ($startedTx) $db->rollBack();
+            $rollbackStep();
             return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy đơn đặt phòng.'];
         }
         $perm = userCanManageHotel($db, $userId, $role, (int)$dp['Ma_Khach_San']);
         if (empty($perm['allowed'])) {
-            if ($startedTx) $db->rollBack();
+            $rollbackStep();
             return ['success' => false, 'http_status' => $perm['http_status'], 'message' => $perm['message']];
         }
         if ((string)$dp['Trang_Thai_Dat_Phong'] !== 'cho_xac_nhan') {
-            if ($startedTx) $db->rollBack();
+            $rollbackStep();
             return ['success' => false, 'http_status' => 409, 'message' => 'Chỉ từ chối được đơn đang ở trạng thái Chờ xác nhận.'];
         }
 
@@ -1200,31 +1227,37 @@ function rejectManagedBooking(
         }
         if ($startedTx) {
             $db->commit();
+        } elseif ($useSavepoint) {
+            $db->exec('RELEASE SAVEPOINT ' . $spName);
         }
 
-        logBookingLifecycleAuditEvent([
-            'action'       => 'reject_booking',
-            'booking_id'   => $bookingId,
-            'booking_code' => (string)($dp['Ma_Don_Dat_Phong'] ?? ''),
-            'hotel_id'     => (int)($dp['Ma_Khach_San'] ?? 0),
-            'from_status'  => 'cho_xac_nhan',
-            'to_status'    => 'da_huy',
-            'actor_id'     => $userId,
-            'actor_role'   => $role,
-            'paid_amount'  => $paidAmount,
-            'refund_id'    => $createdRefundId,
-            'note'         => $rejectReason,
-        ]);
+        if (!$skipFileLog) {
+            logBookingLifecycleAuditEvent([
+                'action'       => 'reject_booking',
+                'booking_id'   => $bookingId,
+                'booking_code' => (string)($dp['Ma_Don_Dat_Phong'] ?? ''),
+                'hotel_id'     => (int)($dp['Ma_Khach_San'] ?? 0),
+                'from_status'  => 'cho_xac_nhan',
+                'to_status'    => 'da_huy',
+                'actor_id'     => $userId,
+                'actor_role'   => $role,
+                'paid_amount'  => $paidAmount,
+                'refund_id'    => $createdRefundId,
+                'note'         => $rejectReason,
+            ]);
+        }
 
-        try {
-            if (!function_exists('sendBookingConfirmationEmail') && is_file(__DIR__ . '/mail-functions.php')) {
-                require_once __DIR__ . '/mail-functions.php';
+        if (!$skipEmail) {
+            try {
+                if (!function_exists('sendBookingConfirmationEmail') && is_file(__DIR__ . '/mail-functions.php')) {
+                    require_once __DIR__ . '/mail-functions.php';
+                }
+                if (function_exists('sendBookingConfirmationEmail')) {
+                    sendBookingConfirmationEmail($db, $bookingId, 'hotel_rejected', 'hotel_rejected_' . $bookingId);
+                }
+            } catch (Throwable $mailErr) {
+                // Không làm hỏng thao tác từ chối đơn
             }
-            if (function_exists('sendBookingConfirmationEmail')) {
-                sendBookingConfirmationEmail($db, $bookingId, 'hotel_rejected', 'hotel_rejected_' . $bookingId);
-            }
-        } catch (Throwable $mailErr) {
-            // Không làm hỏng thao tác từ chối đơn
         }
 
         $refundHint = $paidAmount > 0.01
@@ -1237,9 +1270,7 @@ function rejectManagedBooking(
             'message'     => 'Đã từ chối đơn ' . $dp['Ma_Don_Dat_Phong'] . ' và giải phóng tồn phòng.' . $refundHint,
         ];
     } catch (Throwable $e) {
-        if ($startedTx && $db->inTransaction()) {
-            $db->rollBack();
-        }
+        $rollbackStep();
         return ['success' => false, 'http_status' => 500, 'message' => 'Không thể từ chối đơn đặt phòng.'];
     }
 }
@@ -1270,15 +1301,19 @@ function releaseManagedExpiredBookingHoldById(PDO $db, int $userId, string $role
         return ['success' => false, 'http_status' => $perm['http_status'] ?? 403, 'message' => $perm['message'] ?? 'Bạn không có quyền thao tác trên khách sạn này.'];
     }
 
-    if (!function_exists('releaseSingleExpiredBookingHold') && is_file(__DIR__ . '/booking-ops-functions.php')) {
+    if (!function_exists('boReleaseSingleExpiredBookingHold') && is_file(__DIR__ . '/booking-hold-functions.php')) {
+        require_once __DIR__ . '/booking-hold-functions.php';
+    }
+    if (!function_exists('boReleaseSingleExpiredBookingHold') && !function_exists('releaseSingleExpiredBookingHold') && is_file(__DIR__ . '/booking-ops-functions.php')) {
         require_once __DIR__ . '/booking-ops-functions.php';
     }
-    if (!function_exists('releaseSingleExpiredBookingHold')) {
+    if (!function_exists('boReleaseSingleExpiredBookingHold') && !function_exists('releaseSingleExpiredBookingHold')) {
         return ['success' => false, 'http_status' => 500, 'message' => 'Không tìm thấy dịch vụ giải phóng giữ chỗ.'];
     }
 
-    $allowOverride  = !empty($options['allow_protected_override']);
-    $overrideReason = trim((string)($options['override_reason'] ?? ''));
+    $allowOverride    = !empty($options['allow_protected_override']);
+    $overrideReason   = trim((string)($options['override_reason'] ?? ''));
+    $ownerApprovalRef = trim((string)($options['owner_approval_ref'] ?? ''));
     if ($allowOverride && !in_array($role, ['admin', 'super_admin'], true)) {
         return ['success' => false, 'http_status' => 403, 'message' => 'Chỉ Quản trị viên Tổng mới có quyền ghi đè khóa bảo vệ đơn đặt phòng.'];
     }
@@ -1286,25 +1321,33 @@ function releaseManagedExpiredBookingHoldById(PDO $db, int $userId, string $role
         return ['success' => false, 'http_status' => 400, 'message' => 'Vui lòng nhập lý do ghi đè khóa bảo vệ (tối thiểu 8 ký tự).'];
     }
 
-    $res = releaseSingleExpiredBookingHold($db, $bookingId, $userId, $role, [
+    $releaseOpts = array_merge($options, [
         'allow_protected_override' => $allowOverride,
+        'single_id_explicit'       => true,
         'override_reason'          => $overrideReason,
+        'owner_approval_ref'       => $ownerApprovalRef,
         'capture_rollback'         => true,
     ]);
+    $res = function_exists('boReleaseSingleExpiredBookingHold')
+        ? boReleaseSingleExpiredBookingHold($db, $bookingId, $userId, $role, $releaseOpts)
+        : releaseSingleExpiredBookingHold($db, $bookingId, $userId, $role, $releaseOpts);
     if (!empty($res['released'])) {
-        logBookingLifecycleAuditEvent([
-            'action'               => 'release_expired_hold_single',
-            'booking_id'           => $bookingId,
-            'booking_code'         => (string)($dp['Ma_Don_Dat_Phong'] ?? ''),
-            'hotel_id'             => (int)($dp['Ma_Khach_San'] ?? 0),
-            'from_status'          => 'cho_xac_nhan',
-            'to_status'            => 'da_huy',
-            'actor_id'             => $userId,
-            'actor_role'           => $role,
-            'released_rooms'       => (int)($res['released_rooms'] ?? 0),
-            'protected_overridden' => !empty($res['protected_overridden']),
-            'override_reason'      => $allowOverride ? $overrideReason : '',
-        ]);
+        if (empty($options['skip_file_log'])) {
+            logBookingLifecycleAuditEvent([
+                'action'               => 'release_expired_hold_single',
+                'booking_id'           => $bookingId,
+                'booking_code'         => (string)($dp['Ma_Don_Dat_Phong'] ?? ''),
+                'hotel_id'             => (int)($dp['Ma_Khach_San'] ?? 0),
+                'from_status'          => 'cho_xac_nhan',
+                'to_status'            => 'da_huy',
+                'actor_id'             => $userId,
+                'actor_role'           => $role,
+                'released_rooms'       => (int)($res['released_rooms'] ?? 0),
+                'protected_overridden' => !empty($res['protected_overridden']),
+                'owner_approval_ref'   => $allowOverride ? $ownerApprovalRef : '',
+                'override_reason'      => $allowOverride ? $overrideReason : '',
+            ]);
+        }
         return [
             'success'        => true,
             'http_status'    => 200,
@@ -1342,7 +1385,10 @@ function releaseManagedExpiredBookingHoldsScoped(
         return ['success' => false, 'http_status' => 403, 'message' => 'Bạn không có quyền quét giữ chỗ quá hạn.'];
     }
 
-    if (!function_exists('executeControlledExpiredHoldRelease') && is_file(__DIR__ . '/booking-ops-functions.php')) {
+    if (!function_exists('boExecuteControlledExpiredHoldRelease') && is_file(__DIR__ . '/booking-hold-functions.php')) {
+        require_once __DIR__ . '/booking-hold-functions.php';
+    }
+    if (!function_exists('boExecuteControlledExpiredHoldRelease') && !function_exists('executeControlledExpiredHoldRelease') && is_file(__DIR__ . '/booking-ops-functions.php')) {
         require_once __DIR__ . '/booking-ops-functions.php';
     }
 
@@ -1369,11 +1415,15 @@ function releaseManagedExpiredBookingHoldsScoped(
         $triggerSource = 'hotel_admin_manual';
     }
 
-    return executeControlledExpiredHoldRelease($db, array_merge($options, [
+    $execOpts = array_merge($options, [
         'trigger_source' => $options['trigger_source'] ?? $triggerSource,
         'actor_id'       => $userId,
         'actor_role'     => $role,
         'hotel_ids'      => $scopeIds,
+        'max_orders'     => max(1, min(50, $limit)),
         'limit'          => max(1, min(50, $limit)),
-    ]));
+    ]);
+    return function_exists('boExecuteControlledExpiredHoldRelease')
+        ? boExecuteControlledExpiredHoldRelease($db, $execOpts)
+        : executeControlledExpiredHoldRelease($db, $execOpts);
 }

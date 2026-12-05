@@ -1,17 +1,28 @@
 <?php
 /**
  * admin/dashboard/phan-loai-du-lieu.php
- * [BC159] Admin v2 upgrade — Phân loại & Đối chiếu Nguồn Dữ liệu Giao dịch.
- * Fixes 10-staging misgrouping bug: splits cleanly into Production xác minh / R73-DEMO / Lịch sử 05/2026 / Kiểm thử Staging.
+ * [BC159 / BC165] Phân loại & Đối chiếu Nguồn Dữ liệu Giao dịch (Admin Tổng).
+ *
+ * BC165 Reconciliation Upgrade:
+ *   - Uses canonical 6-scope SQL builders from includes/data-scope-functions.php
+ *     so the 4-way disjoint partition (commercial_verified + sandbox + internal_thesis + historical_demo === all)
+ *     and operational subset (internal_thesis + sandbox + commercial_verified) match Dashboard/Reports/API 100%.
+ *   - Explicitly separates Application-Layer Canonical Scope vs Physical DB Provenance tags
+ *     (Moi_Truong_Du_Lieu / Nguon_Du_Lieu_Giao_Dich / Trang_Thai_Xac_Minh_Du_Lieu).
+ *   - Supports canonical environments in manual audited reclassification while blocking promotion of
+ *     hidden/demo/R73-DEMO records to commercial_verified.
  */
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../includes/auth.php';
+require_once __DIR__ . '/../../includes/data-scope-functions.php';
 
 requireAdminStrict();
 
 $db  = (new Database())->getConnection();
 $ok  = '';
 $err = '';
+
+$allowedManualEnvs = ['production', 'internal_thesis', 'sandbox', 'staging', 'test', 'simulation', 'historical_demo'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
@@ -20,12 +31,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $id     = (int)($_POST['booking_id'] ?? 0);
         $source = trim((string)($_POST['source'] ?? ''));
-        $env    = trim((string)($_POST['environment'] ?? ''));
-        $status = trim((string)($_POST['verify_status'] ?? ''));
+        $env    = strtolower(trim((string)($_POST['environment'] ?? '')));
+        $status = strtolower(trim((string)($_POST['verify_status'] ?? '')));
         $ref    = trim((string)($_POST['reference'] ?? ''));
         $reason = trim((string)($_POST['reason'] ?? ''));
 
-        if ($id < 1 || !in_array($env, ['production', 'staging', 'test', 'simulation'], true) || !in_array($status, ['chua_xac_minh', 'da_xac_minh', 'tu_choi'], true) || $source === '' || $reason === '') {
+        if ($id < 1 || !in_array($env, $allowedManualEnvs, true) || !in_array($status, ['chua_xac_minh', 'da_xac_minh', 'tu_choi'], true) || $source === '' || $reason === '') {
             http_response_code(400);
             $err = 'Thiếu hoặc sai dữ liệu phân loại.';
         } elseif ($env === 'production' && $status === 'da_xac_minh' && $ref === '') {
@@ -34,12 +45,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             try {
                 $db->beginTransaction();
-                $q = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = ? FOR UPDATE');
+                $q = $db->prepare('
+                    SELECT dp.*, COALESCE(k.An_Danh_Muc_Chinh, 0) AS Hotel_An_Danh_Muc_Chinh, k.Trang_Thai AS Hotel_Trang_Thai
+                    FROM DATPHONG dp
+                    LEFT JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+                    WHERE dp.Ma_Dat_Phong = ?
+                    FOR UPDATE
+                ');
                 $q->execute([$id]);
                 $old = $q->fetch(PDO::FETCH_ASSOC);
                 if (!$old) {
                     throw new RuntimeException('Không tìm thấy đơn đặt phòng #' . $id . '.');
                 }
+
+                $isHiddenOrDemoOrder = ((int)($old['Hotel_An_Danh_Muc_Chinh'] ?? 0) === 1)
+                    || str_starts_with(strtoupper((string)($old['Ma_Don_Dat_Phong'] ?? '')), 'R73-DEMO-');
+                if ($env === 'production' && $status === 'da_xac_minh' && $isHiddenOrDemoOrder) {
+                    throw new RuntimeException('Không được phép nâng đơn thuộc khách sạn mẫu ẩn hoặc R73-DEMO thành dữ liệu thương mại xác minh.');
+                }
+
                 $up = $db->prepare("
                     UPDATE DATPHONG
                     SET Nguon_Du_Lieu_Giao_Dich = ?,
@@ -74,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ');
                 $log->execute([
-                    'DATPHONG',
+                    'datphong',
                     $id,
                     $old['Nguon_Du_Lieu_Giao_Dich'],
                     $source,
@@ -91,6 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($db->inTransaction()) {
                     $db->rollBack();
                 }
+                http_response_code(400);
                 $err = 'Không thể phân loại dữ liệu: ' . $e->getMessage();
             }
         }
@@ -98,27 +123,75 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $totalBookingsAll = (int)$db->query('SELECT COUNT(*) FROM DATPHONG')->fetchColumn();
+$scopeOptions     = boGetDataScopeOptions();
 
-// Accurate 4-way classification SQL (fixes prior 10-staging misgrouping)
-$auditBreakdown = $db->query("
+// [BC165] Table 1: Canonical 6-Scope Reconciliation (4-way disjoint partition + operational + all)
+$canonicalScopeKeys = ['commercial_verified', 'sandbox', 'internal_thesis', 'historical_demo', 'operational', 'all'];
+$canonicalRows      = [];
+foreach ($canonicalScopeKeys as $scKey) {
+    $dpWhere = boBuildBookingScopeWhere('dp', 'k', $scKey);
+    $ttWhere = boBuildPaymentScopeWhere('tt', 'dp', 'k', $scKey);
+
+    $bStat = $db->query("
+        SELECT
+            COUNT(*) AS so_don,
+            COALESCE(SUM(dp.Trang_Thai_Dat_Phong != 'da_huy'), 0) AS so_don_hop_le,
+            COALESCE(SUM(dp.Trang_Thai_Dat_Phong = 'da_huy'), 0) AS so_don_huy,
+            COALESCE(SUM(dp.Tong_Tien), 0) AS tong_gia_tri_don,
+            COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dp.Tong_Tien ELSE 0 END), 0) AS gmv_hop_le
+        FROM DATPHONG dp
+        JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+        WHERE {$dpWhere}
+    ")->fetch(PDO::FETCH_ASSOC) ?: [];
+
+    $tStat = $db->query("
+        SELECT
+            COUNT(*) AS so_tx,
+            COALESCE(SUM(CASE WHEN tt.Trang_Thai = 'thanh_cong' THEN tt.So_Tien ELSE 0 END), 0) AS thuc_thu
+        FROM THANHTOAN tt
+        JOIN DATPHONG dp ON dp.Ma_Dat_Phong = tt.Ma_Dat_Phong
+        JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+        WHERE {$ttWhere}
+    ")->fetch(PDO::FETCH_ASSOC) ?: [];
+
+    $canonicalRows[$scKey] = [
+        'key'             => $scKey,
+        'meta'            => $scopeOptions[$scKey],
+        'so_don'          => (int)($bStat['so_don'] ?? 0),
+        'so_don_hop_le'   => (int)($bStat['so_don_hop_le'] ?? 0),
+        'so_don_huy'      => (int)($bStat['so_don_huy'] ?? 0),
+        'tong_gia_tri'    => (float)($bStat['tong_gia_tri_don'] ?? 0.0),
+        'gmv_hop_le'      => (float)($bStat['gmv_hop_le'] ?? 0.0),
+        'so_tx'           => (int)($tStat['so_tx'] ?? 0),
+        'thuc_thu'        => (float)($tStat['thuc_thu'] ?? 0.0),
+        'is_summary_row'  => in_array($scKey, ['operational', 'all'], true),
+    ];
+}
+
+$disjointSumOrders = $canonicalRows['commercial_verified']['so_don']
+    + $canonicalRows['sandbox']['so_don']
+    + $canonicalRows['internal_thesis']['so_don']
+    + $canonicalRows['historical_demo']['so_don'];
+$disjointExactMatch = ($disjointSumOrders === $canonicalRows['all']['so_don']);
+
+// [BC165] Table 2: Physical DB Provenance Matrix (distinguishing physical DB tags vs inferred app scope)
+$physicalBreakdown = $db->query("
     SELECT
-        CASE
-            WHEN COALESCE(dp.Moi_Truong_Du_Lieu,'') = 'production' AND COALESCE(dp.Trang_Thai_Xac_Minh_Du_Lieu,'') = 'da_xac_minh'
-                THEN 'Đơn thương mại Production đã xác minh'
-            WHEN COALESCE(dp.Moi_Truong_Du_Lieu,'') IN ('staging','test','simulation') OR COALESCE(dp.Nguon_Du_Lieu_Giao_Dich,'') IN ('test','fixture','simulation')
-                THEN 'Đơn kiểm thử / Thử nghiệm (Staging & Sandbox)'
-            WHEN dp.Ma_Don_Dat_Phong LIKE 'R73-DEMO-%'
-                THEN 'Đơn dữ liệu mẫu R73-DEMO (Khởi tạo 19/11/2026)'
-            ELSE 'Đơn lịch sử khởi tạo ban đầu (Tháng 05/2026)'
-        END AS Nhom_Du_Lieu,
-        COALESCE(dp.Moi_Truong_Du_Lieu, 'historical') AS Moi_Truong_Key,
-        COALESCE(dp.Trang_Thai_Xac_Minh_Du_Lieu, 'chua_xac_minh') AS Trang_Thai_Xac_Minh,
-        COUNT(*) AS So_Don,
-        COALESCE(SUM(dp.Tong_Tien), 0) AS Tong_Gia_Tri_Don,
-        COALESCE(SUM(dp.Trang_Thai_Dat_Phong = 'da_huy'), 0) AS So_Don_Huy
+        COALESCE(k.An_Danh_Muc_Chinh, 0) AS is_hidden_ks,
+        CASE WHEN dp.Ma_Don_Dat_Phong LIKE 'R73-DEMO-%' THEN 'R73-DEMO' ELSE 'STANDARD' END AS code_group,
+        dp.Moi_Truong_Du_Lieu AS raw_env,
+        dp.Nguon_Du_Lieu_Giao_Dich AS raw_src,
+        COALESCE(dp.Trang_Thai_Xac_Minh_Du_Lieu, 'chua_xac_minh') AS raw_verif,
+        COUNT(*) AS so_don,
+        COALESCE(SUM(dp.Trang_Thai_Dat_Phong = 'da_huy'), 0) AS so_don_huy,
+        COALESCE(SUM(dp.Tong_Tien), 0) AS tong_gia_tri_don,
+        COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dp.Tong_Tien ELSE 0 END), 0) AS gmv_hop_le,
+        MIN(dp.Ma_Dat_Phong) AS min_id,
+        MAX(dp.Ma_Dat_Phong) AS max_id
     FROM DATPHONG dp
-    GROUP BY Nhom_Du_Lieu, Moi_Truong_Key, Trang_Thai_Xac_Minh
-    ORDER BY So_Don DESC
+    JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+    GROUP BY is_hidden_ks, code_group, raw_env, raw_src, raw_verif
+    ORDER BY is_hidden_ks ASC, min_id ASC
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 $recentLogs = [];
@@ -127,7 +200,7 @@ try {
         SELECT l.*, u.Ho_Ten AS Ten_Nguoi_Thuc_Hien
         FROM LICH_SU_PHAN_LOAI_DU_LIEU l
         LEFT JOIN NGUOIDUNG u ON u.Ma_Nguoi_Dung = l.Nguoi_Thuc_Hien
-        ORDER BY l.Ngay_Thuc_Hien DESC
+        ORDER BY l.Ngay_Thuc_Hien DESC, l.Ma_Lich_Su DESC
         LIMIT 20
     ")->fetchAll(PDO::FETCH_ASSOC);
 } catch (Throwable $e) {
@@ -140,6 +213,10 @@ include __DIR__ . '/../includes/admin-shell-top.php';
 $fmtMoney = static fn($v): string => function_exists('admFormatMoney') ? admFormatMoney($v) : formatPrice((float)$v);
 $fmtNum   = static fn($v): string => function_exists('admFormatNumber') ? admFormatNumber($v) : number_format((float)$v, 0, ',', '.');
 $fmtDT    = static fn(?string $v): string => function_exists('admFormatDateTime') ? admFormatDateTime($v) : ($v ? date('d/m/Y H:i', strtotime($v)) : '—');
+$renderPhysicalEnvBadge = static function (?string $env): string {
+    $m = boGetPhysicalEnvMeta($env);
+    return '<span class="ha-badge ' . e($m['badge_class']) . '">' . e($m['label']) . '</span>';
+};
 ?>
 
 <div class="ha-page">
@@ -148,7 +225,7 @@ $fmtDT    = static fn(?string $v): string => function_exists('admFormatDateTime'
             <span class="ha-eyebrow"><i class="fa-solid fa-layer-group"></i> KIỂM TOÁN NGUỒN DỮ LIỆU · QUẢN TRỊ TỔNG</span>
             <h1>Phân loại &amp; Đối chiếu Nguồn Dữ liệu Giao dịch</h1>
             <p>
-                Không sửa đổi số tiền hoặc trạng thái nghiệp vụ gốc · Không tự động nâng dữ liệu lịch sử/thử nghiệm thành thương mại xác minh · Mọi thay đổi được lưu vết kiểm toán.
+                Phân tách minh bạch 6 phạm vi ứng dụng chuẩn hóa và nhãn vật lý trong MySQL · Không sửa số tiền/trạng thái nghiệp vụ gốc · Không tự động nâng dữ liệu nội bộ/thử nghiệm/lịch sử thành thương mại xác minh.
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -168,42 +245,117 @@ $fmtDT    = static fn(?string $v): string => function_exists('admFormatDateTime'
         <?php if ($err !== ''): ?><div class="ha-alert ha-alert--error"><i class="fa-solid fa-circle-exclamation"></i><div><?= e($err) ?></div></div><?php endif; ?>
     <?php endif; ?>
 
-    <!-- Bảng đối chiếu tổng hợp -->
+    <!-- Bảng 1: Đối chiếu 4 tập rời nhau & phạm vi vận hành chuẩn hóa -->
     <section class="ha-card">
         <div class="ha-card-head">
             <div>
-                <h2 class="ha-card-title"><i class="fa-solid fa-database" style="color:#2563eb;margin-right:6px"></i> Bảng Đối chiếu Toàn bộ <?= $fmtNum($totalBookingsAll) ?> Đơn Đặt phòng Hiện có</h2>
-                <p class="ha-card-sub">Phân nhóm trung thực theo môi trường nguồn dữ liệu và trạng thái xác minh hiện tại trong MySQL.</p>
+                <h2 class="ha-card-title"><i class="fa-solid fa-scale-balanced" style="color:#2563eb;margin-right:6px"></i> Đối chiếu 6 Phạm vi Dữ liệu Chuẩn hóa (<?= $fmtNum($totalBookingsAll) ?> Đơn · 0 trùng lặp)</h2>
+                <p class="ha-card-sub">
+                    Phân vùng 4 tập rời nhau: Thương mại xác minh (<?= $fmtNum($canonicalRows['commercial_verified']['so_don']) ?>) + Sandbox VNPAY (<?= $fmtNum($canonicalRows['sandbox']['so_don']) ?>) + Nội bộ đồ án (<?= $fmtNum($canonicalRows['internal_thesis']['so_don']) ?>) + Lịch sử mẫu (<?= $fmtNum($canonicalRows['historical_demo']['so_don']) ?>) = <strong><?= $fmtNum($disjointSumOrders) ?> / <?= $fmtNum($totalBookingsAll) ?></strong> đơn <?= $disjointExactMatch ? '· Khớp tuyệt đối' : '· Cần kiểm tra lệch phân vùng' ?>.
+                </p>
             </div>
         </div>
         <div class="ha-table-wrap">
             <table class="adm-table adm-table--dense">
                 <thead>
                     <tr>
-                        <th>Nhóm căn cứ dữ liệu</th>
-                        <th>Môi trường</th>
+                        <th>Phạm vi chuẩn hóa</th>
                         <th style="text-align:right">Số đơn</th>
+                        <th style="text-align:right">Đơn hợp lệ / Hủy</th>
+                        <th style="text-align:right">GMV đơn hợp lệ</th>
                         <th style="text-align:right">Tổng giá trị đơn</th>
-                        <th style="text-align:right">Đơn đã hủy</th>
-                        <th>Trạng thái xác minh</th>
+                        <th style="text-align:right">Số GD thanh toán</th>
+                        <th style="text-align:right">Thực thu thành công</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($auditBreakdown as $ab): ?>
-                    <tr>
-                        <td><strong><?= e((string)$ab['Nhom_Du_Lieu']) ?></strong></td>
+                    <?php foreach ($canonicalRows as $row): ?>
+                    <tr<?= $row['is_summary_row'] ? ' style="background:#f8fafc;font-weight:700"' : '' ?>>
                         <td>
-                            <?= function_exists('admRenderStatusBadge')
-                                ? admRenderStatusBadge('data_env', (string)$ab['Moi_Truong_Key'])
-                                : '<span class="ha-badge ha-badge--slate">' . e((string)$ab['Moi_Truong_Key']) . '</span>' ?>
+                            <span class="ha-badge <?= e((string)$row['meta']['badge_class']) ?>"><?= e((string)$row['meta']['label']) ?></span>
                         </td>
-                        <td style="text-align:right"><strong><?= $fmtNum($ab['So_Don']) ?></strong></td>
-                        <td style="text-align:right;font-weight:700"><?= $fmtMoney($ab['Tong_Gia_Tri_Don']) ?></td>
-                        <td style="text-align:right;color:#dc2626"><?= $fmtNum($ab['So_Don_Huy']) ?></td>
+                        <td style="text-align:right"><strong><?= $fmtNum($row['so_don']) ?></strong></td>
+                        <td style="text-align:right">
+                            <span style="color:#047857;font-weight:700"><?= $fmtNum($row['so_don_hop_le']) ?></span>
+                            / <span style="color:#dc2626"><?= $fmtNum($row['so_don_huy']) ?></span>
+                        </td>
+                        <td style="text-align:right;font-weight:700"><?= $fmtMoney($row['gmv_hop_le']) ?></td>
+                        <td style="text-align:right;color:#475569"><?= $fmtMoney($row['tong_gia_tri']) ?></td>
+                        <td style="text-align:right"><?= $fmtNum($row['so_tx']) ?></td>
+                        <td style="text-align:right;font-weight:700;color:#0f172a"><?= $fmtMoney($row['thuc_thu']) ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Bảng 2: Phân tách nhãn vật lý trong DB vs phạm vi suy luận ứng dụng -->
+    <section class="ha-card">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title"><i class="fa-solid fa-database" style="color:#2563eb;margin-right:6px"></i> Chi tiết Nhãn Vật lý MySQL &amp; Ánh xạ Phạm vi Ứng dụng</h2>
+                <p class="ha-card-sub">Đối chiếu trực tiếp các thuộc tính phân loại lưu trữ (môi trường dữ liệu, nguồn giao dịch, trạng thái xác minh) và trạng thái hiển thị khách sạn.</p>
+            </div>
+        </div>
+        <div class="ha-table-wrap">
+            <table class="adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th>Nhóm vật lý &amp; Dải ID</th>
+                        <th>Môi trường vật lý DB</th>
+                        <th>Nguồn giao dịch DB</th>
+                        <th>Phạm vi ứng dụng</th>
+                        <th style="text-align:right">Số đơn (Hủy)</th>
+                        <th style="text-align:right">GMV hợp lệ</th>
+                        <th>Xác minh</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($physicalBreakdown as $pb):
+                        $probeRow = [
+                            'Ma_Dat_Phong'               => (int)$pb['min_id'],
+                            'Ma_Don_Dat_Phong'           => ($pb['code_group'] === 'R73-DEMO') ? 'R73-DEMO-000' : 'BK000',
+                            'Moi_Truong_Du_Lieu'         => $pb['raw_env'],
+                            'Nguon_Du_Lieu_Giao_Dich'    => $pb['raw_src'],
+                            'Trang_Thai_Xac_Minh_Du_Lieu'=> $pb['raw_verif'],
+                            'An_Danh_Muc_Chinh'          => (int)$pb['is_hidden_ks'],
+                            'Hotel_Trang_Thai'           => 'active',
+                        ];
+                        $appClass = boClassifyDataRecordSource($probeRow);
+                        $srcHumanMap = [
+                            'website_internal'  => 'Website nội bộ đồ án',
+                            'website_cash'      => 'Đặt phòng trực tiếp (tiền mặt)',
+                            'website'           => 'Website đặt phòng',
+                            'vnpay_sandbox'     => 'Cổng VNPAY Sandbox',
+                            'vnpay_production'  => 'Cổng VNPAY thực tế',
+                            'seed_r73_demo'     => 'Dữ liệu mẫu lịch sử R73',
+                            'seed_hidden_hotel' => 'Khách sạn mẫu ẩn',
+                            'legacy_seed_review'=> 'Đánh giá khởi tạo cũ',
+                        ];
+                        $rawSrcKey = strtolower(trim((string)($pb['raw_src'] ?? '')));
+                        $rawSrcLabel = ($rawSrcKey === '') ? 'Chưa gắn nguồn' : ($srcHumanMap[$rawSrcKey] ?? 'Nguồn hệ thống khác');
+                    ?>
+                    <tr>
+                        <td>
+                            <strong><?= (int)$pb['is_hidden_ks'] === 1 ? 'Khách sạn mẫu ẩn (KS #5..#50)' : 'Khách sạn công khai (KS #1..#4)' ?></strong>
+                            <div style="font-size:11.5px;color:#64748b">
+                                ID #<?= (int)$pb['min_id'] ?><?= (int)$pb['max_id'] !== (int)$pb['min_id'] ? (' .. #' . (int)$pb['max_id']) : '' ?>
+                                <?= $pb['code_group'] === 'R73-DEMO' ? ' · Mã mẫu R73' : '' ?>
+                            </div>
+                        </td>
+                        <td><?= $renderPhysicalEnvBadge($pb['raw_env'] !== null ? (string)$pb['raw_env'] : null) ?></td>
+                        <td><?= e($rawSrcLabel) ?></td>
+                        <td><span class="ha-badge <?= e((string)$appClass['badge_class']) ?>"><?= e((string)$appClass['scope_label']) ?></span></td>
+                        <td style="text-align:right">
+                            <strong><?= $fmtNum($pb['so_don']) ?></strong>
+                            <span style="color:#dc2626">(<?= $fmtNum($pb['so_don_huy']) ?>)</span>
+                        </td>
+                        <td style="text-align:right;font-weight:700"><?= $fmtMoney($pb['gmv_hop_le']) ?></td>
                         <td>
                             <?= function_exists('admRenderStatusBadge')
-                                ? admRenderStatusBadge('data_verify', (string)$ab['Trang_Thai_Xac_Minh'])
-                                : '<span class="ha-badge ha-badge--amber">' . e((string)$ab['Trang_Thai_Xac_Minh']) . '</span>' ?>
+                                ? admRenderStatusBadge('data_verify', (string)$pb['raw_verif'])
+                                : '<span class="ha-badge ha-badge--amber">' . e((string)$pb['raw_verif']) . '</span>' ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -229,15 +381,18 @@ $fmtDT    = static fn(?string $v): string => function_exists('admFormatDateTime'
                 </div>
                 <div>
                     <label class="ha-label" for="plSource">Nguồn dữ liệu *</label>
-                    <input id="plSource" name="source" type="text" required placeholder="VD: website, partner_api, legacy_import..." class="ha-input">
+                    <input id="plSource" name="source" type="text" required placeholder="VD: nguồn đặt phòng nội bộ, cổng thử nghiệm, đối soát ngân hàng..." class="ha-input">
                 </div>
                 <div>
                     <label class="ha-label" for="plEnv">Môi trường dữ liệu *</label>
                     <select id="plEnv" name="environment" class="ha-select">
-                        <option value="production">Thương mại thực tế (Production)</option>
-                        <option value="staging" selected>Môi trường thử nghiệm (Staging)</option>
-                        <option value="test">Dữ liệu kiểm thử (Test)</option>
-                        <option value="simulation">Dữ liệu mô phỏng (Simulation)</option>
+                        <option value="internal_thesis">Nội bộ đồ án</option>
+                        <option value="sandbox" selected>Sandbox VNPAY</option>
+                        <option value="staging">Môi trường thử nghiệm</option>
+                        <option value="test">Dữ liệu kiểm thử</option>
+                        <option value="simulation">Dữ liệu mô phỏng</option>
+                        <option value="historical_demo">Lịch sử mẫu</option>
+                        <option value="production">Thương mại thực tế</option>
                     </select>
                 </div>
                 <div>
@@ -290,11 +445,25 @@ $fmtDT    = static fn(?string $v): string => function_exists('admFormatDateTime'
                     <?php foreach ($recentLogs as $lg): ?>
                     <tr>
                         <td class="adm-nowrap"><?= e($fmtDT((string)($lg['Ngay_Thuc_Hien'] ?? ''))) ?></td>
-                        <td class="adm-nowrap"><strong>#<?= (int)$lg['Ma_Doi_Tuong'] ?></strong></td>
+                        <td class="adm-nowrap">
+                            <?php
+                                $objTypeMap = [
+                                    'datphong'  => 'Đơn đặt phòng',
+                                    'thanhtoan' => 'Giao dịch thanh toán',
+                                    'danhgia'   => 'Đánh giá',
+                                    'khachsan'  => 'Khách sạn',
+                                    'hoantien'  => 'Hoàn tiền',
+                                ];
+                                $objKey = strtolower(trim((string)($lg['Loai_Doi_Tuong'] ?? 'datphong')));
+                                $objLabel = $objTypeMap[$objKey] ?? 'Bản ghi';
+                            ?>
+                            <span style="font-size:11px;color:#64748b"><?= e($objLabel) ?></span>
+                            <strong>#<?= (int)$lg['Ma_Doi_Tuong'] ?></strong>
+                        </td>
                         <td>
-                            <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('data_env', (string)($lg['Moi_Truong_Cu'] ?? 'chua_phan_loai')) : e((string)$lg['Moi_Truong_Cu']) ?>
+                            <?= $renderPhysicalEnvBadge(isset($lg['Moi_Truong_Cu']) ? (string)$lg['Moi_Truong_Cu'] : null) ?>
                             →
-                            <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('data_env', (string)($lg['Moi_Truong_Moi'] ?? 'chua_phan_loai')) : e((string)$lg['Moi_Truong_Moi']) ?>
+                            <?= $renderPhysicalEnvBadge(isset($lg['Moi_Truong_Moi']) ? (string)$lg['Moi_Truong_Moi'] : null) ?>
                         </td>
                         <td>
                             <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('data_verify', (string)($lg['Trang_Thai_Cu'] ?? 'chua_xac_minh')) : e((string)$lg['Trang_Thai_Cu']) ?>
@@ -302,7 +471,7 @@ $fmtDT    = static fn(?string $v): string => function_exists('admFormatDateTime'
                             <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('data_verify', (string)($lg['Trang_Thai_Moi'] ?? 'chua_xac_minh')) : e((string)$lg['Trang_Thai_Moi']) ?>
                         </td>
                         <td style="white-space:normal;word-break:break-word"><?= e((string)($lg['Ly_Do'] ?? '')) ?></td>
-                        <td><?= e((string)($lg['Ten_Nguoi_Thuc_Hien'] ?? ('#' . (int)$lg['Nguoi_Thuc_Hien']))) ?></td>
+                        <td><?= e((string)($lg['Ten_Nguoi_Thuc_Hien'] ?? ($lg['Nguoi_Thuc_Hien'] !== null ? ('#' . (int)$lg['Nguoi_Thuc_Hien']) : 'Hệ thống (Migration)'))) ?></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>

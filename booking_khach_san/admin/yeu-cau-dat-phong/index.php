@@ -14,6 +14,161 @@ if (is_file(__DIR__ . '/../../includes/admin-v2-helpers.php')) {
     require_once __DIR__ . '/../../includes/admin-v2-helpers.php';
 }
 
+if (!function_exists('boCloseExpiredConsultationRequest')) {
+    /**
+     * [BC165] Đóng nội bộ có kiểm toán cho yêu cầu tư vấn đã qua ngày trả phòng (Ngay_Tra < today).
+     * - Chuyển YEU_CAU_DAT_PHONG.Trang_Thai -> 'tu_choi' (tuyệt đối KHÔNG đánh dấu 'da_xac_nhan' / tư vấn thành công).
+     * - Bắt buộc có lý do quá hạn lưu trú (>= 5 ký tự) và ghi LICH_SU_YEU_CAU_DAT_PHONG.
+     * - Đồng bộ đóng toàn bộ YEU_CAU_DAT_PHONG_DICHVU đang 'cho_xac_nhan' đi kèm sang 'tu_choi'.
+     * - Tuyệt đối KHÔNG gửi email cho khách hàng (internal audit close only).
+     */
+    function boCloseExpiredConsultationRequest(
+        PDO $db,
+        int $reqId,
+        int $actorId,
+        string $actorRole,
+        ?array $allowedHotelIds,
+        string $expiryReason,
+        ?string $referenceToday = null
+    ): array {
+        if ($actorId <= 0 || !in_array($actorRole, ['admin', 'super_admin', 'operator', 'hotel_admin'], true)) {
+            return ['success' => false, 'http_status' => 403, 'reason' => 'forbidden', 'message' => 'Bạn không có quyền đóng yêu cầu tư vấn quá hạn.'];
+        }
+        if ($reqId <= 0) {
+            return ['success' => false, 'http_status' => 400, 'reason' => 'invalid_request_id', 'message' => 'Mã yêu cầu không hợp lệ.'];
+        }
+        $cleanReason = trim(preg_replace('/\s+/', ' ', $expiryReason) ?? '');
+        if ($cleanReason === '' || mb_strlen($cleanReason, 'UTF-8') < 5) {
+            return [
+                'success'     => false,
+                'http_status' => 400,
+                'reason'      => 'missing_expiry_reason',
+                'message'     => 'Vui lòng nhập lý do đóng do quá hạn lưu trú (tối thiểu 5 ký tự) để lưu nhật ký kiểm toán.',
+            ];
+        }
+
+        $today = ($referenceToday !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($referenceToday)))
+            ? trim($referenceToday)
+            : date('Y-m-d');
+
+        $startedTx = false;
+        try {
+            if (!$db->inTransaction()) {
+                $db->beginTransaction();
+                $startedTx = true;
+            }
+            $stLock = $db->prepare('SELECT Ma_Yeu_Cau, Ma_Tra_Cuu, Ma_Khach_San, Ngay_Nhan, Ngay_Tra, Trang_Thai FROM YEU_CAU_DAT_PHONG WHERE Ma_Yeu_Cau = :id LIMIT 1 FOR UPDATE');
+            $stLock->execute([':id' => $reqId]);
+            $locked = $stLock->fetch(PDO::FETCH_ASSOC);
+            if (!$locked) {
+                if ($startedTx) $db->rollBack();
+                return ['success' => false, 'http_status' => 404, 'reason' => 'not_found', 'message' => 'Không tìm thấy yêu cầu đặt phòng.'];
+            }
+            if ($allowedHotelIds !== null && !in_array((int)$locked['Ma_Khach_San'], $allowedHotelIds, true)) {
+                if ($startedTx) $db->rollBack();
+                return ['success' => false, 'http_status' => 403, 'reason' => 'hotel_out_of_scope', 'message' => 'Bạn không có quyền xử lý yêu cầu của khách sạn ngoài phạm vi được giao.'];
+            }
+            if (!in_array((string)$locked['Trang_Thai'], brOpenStatuses(), true)) {
+                if ($startedTx) $db->rollBack();
+                return ['success' => false, 'http_status' => 409, 'reason' => 'already_closed', 'message' => 'Yêu cầu đã ở trạng thái cuối, không thể đóng lại.'];
+            }
+            $checkoutDate = substr((string)($locked['Ngay_Tra'] ?? ''), 0, 10);
+            if ($checkoutDate === '' || $checkoutDate >= $today) {
+                if ($startedTx) $db->rollBack();
+                return [
+                    'success'     => false,
+                    'http_status' => 409,
+                    'reason'      => 'not_past_checkout',
+                    'message'     => 'Chỉ được dùng thao tác "Đóng do quá hạn lưu trú" cho yêu cầu có ngày trả phòng đã qua (' . ($checkoutDate ?: 'N/A') . ' < ' . $today . ').',
+                ];
+            }
+
+            $prefix = '[Đóng do quá hạn lưu trú] ';
+            $fullNote = (stripos($cleanReason, '[Đóng do quá hạn lưu trú]') === 0)
+                ? mb_substr($cleanReason, 0, 500, 'UTF-8')
+                : mb_substr($prefix . $cleanReason, 0, 500, 'UTF-8');
+
+            $up = $db->prepare("
+                UPDATE YEU_CAU_DAT_PHONG
+                SET Trang_Thai = 'tu_choi',
+                    Ghi_Chu_Xu_Ly = :nt,
+                    Nguon_Xac_Nhan = 'dong_qua_han_luu_tru_noi_bo',
+                    Nguoi_Xu_Ly = :u,
+                    Ngay_Xu_Ly = NOW()
+                WHERE Ma_Yeu_Cau = :id AND Trang_Thai = :old_st
+            ");
+            $up->execute([
+                ':nt'     => $fullNote,
+                ':u'      => $actorId,
+                ':id'     => $reqId,
+                ':old_st' => (string)$locked['Trang_Thai'],
+            ]);
+            if ($up->rowCount() !== 1) {
+                if ($startedTx) $db->rollBack();
+                return ['success' => false, 'http_status' => 409, 'reason' => 'concurrent_update', 'message' => 'Yêu cầu vừa được cập nhật bởi phiên khác. Vui lòng tải lại trang.'];
+            }
+
+            // Đồng bộ đóng toàn bộ dịch vụ đi kèm đang 'cho_xac_nhan' sang 'tu_choi' (nội bộ, không gửi email)
+            $upSvc = $db->prepare("
+                UPDATE YEU_CAU_DAT_PHONG_DICHVU
+                SET Trang_Thai = 'tu_choi',
+                    Nguoi_Xu_Ly = :u,
+                    Ngay_Xu_Ly = NOW(),
+                    Ghi_Chu_Xu_Ly = :g
+                WHERE Ma_Yeu_Cau = :id AND Trang_Thai = 'cho_xac_nhan'
+            ");
+            $upSvc->execute([
+                ':u'  => $actorId,
+                ':g'  => mb_substr('[Đóng do quá hạn lưu trú] Đóng đồng bộ kèm yêu cầu #' . $reqId . ' (nội bộ — không gửi email khách)', 0, 255, 'UTF-8'),
+                ':id' => $reqId,
+            ]);
+            $closedServicesCount = $upSvc->rowCount();
+
+            $auditNote = $fullNote . ($closedServicesCount > 0 ? " | Đã đóng kèm {$closedServicesCount} dịch vụ đi kèm sang Từ chối | Không gửi email khách" : ' | Không gửi email khách');
+            $db->prepare('
+                INSERT INTO LICH_SU_YEU_CAU_DAT_PHONG
+                    (Ma_Yeu_Cau, Trang_Thai_Cu, Trang_Thai_Moi, Nguon_Xac_Nhan, Bang_Chung_Xac_Nhan, Ghi_Chu, Nguoi_Thuc_Hien, Vai_Tro_Thuc_Hien)
+                VALUES
+                    (:id, :old, :new, :nx, :bc, :gc, :u, :role)
+            ')->execute([
+                ':id'   => $reqId,
+                ':old'  => (string)$locked['Trang_Thai'],
+                ':new'  => 'tu_choi',
+                ':nx'   => 'dong_qua_han_luu_tru_noi_bo',
+                ':bc'   => 'Ngay_Tra=' . $checkoutDate . ' < ' . $today,
+                ':gc'   => mb_substr($auditNote, 0, 500, 'UTF-8'),
+                ':u'    => $actorId,
+                ':role' => $actorRole,
+            ]);
+
+            if ($startedTx) {
+                $db->commit();
+            }
+            $svcMsg = $closedServicesCount > 0 ? " và đóng kèm {$closedServicesCount} dịch vụ đi kèm sang Từ chối" : '';
+            return [
+                'success'               => true,
+                'http_status'           => 200,
+                'request_id'            => $reqId,
+                'old_status'            => (string)$locked['Trang_Thai'],
+                'new_status'            => 'tu_choi',
+                'closed_services_count' => $closedServicesCount,
+                'email_sent'            => false,
+                'audit_note'            => $fullNote,
+                'message'               => "Đã đóng yêu cầu #{$reqId} do quá hạn lưu trú (Không thể đáp ứng){$svcMsg}, lưu nhật ký kiểm toán nội bộ (không gửi email cho khách).",
+            ];
+        } catch (Throwable $e) {
+            if ($startedTx && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            return ['success' => false, 'http_status' => 500, 'reason' => 'db_error', 'message' => 'Lỗi hệ thống khi đóng yêu cầu quá hạn lưu trú.'];
+        }
+    }
+}
+
+if (defined('BO_YCDP_FUNCTIONS_ONLY') && BO_YCDP_FUNCTIONS_ONLY === true) {
+    return;
+}
+
 if (!isLoggedIn()) {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' || isApiOrJsonRequest()) {
         http_response_code(401);
@@ -99,6 +254,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 header('Location: ' . BASE_URL . 'admin/yeu-cau-dat-phong/');
                 exit;
             }
+        } elseif (($_POST['request_action'] ?? '') === 'close_expired') {
+            $expId     = (int)($_POST['id'] ?? 0);
+            $expReason = (string)($_POST['expiry_reason'] ?? '');
+            $expRes    = boCloseExpiredConsultationRequest($db, $expId, $userId, $userRole, $allowedIds, $expReason);
+            if (!empty($expRes['success'])) {
+                $flash = (string)$expRes['message'];
+            } else {
+                http_response_code((int)($expRes['http_status'] ?? 400));
+                $flashErr = (string)($expRes['message'] ?? 'Không thể đóng yêu cầu quá hạn.');
+            }
         } else {
             $id     = (int)($_POST['id'] ?? 0);
             $newSt  = (string)($_POST['trang_thai'] ?? '');
@@ -106,9 +271,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nguon  = mb_substr(trim((string)($_POST['nguon_xac_nhan'] ?? '')), 0, 255, 'UTF-8');
             $bangCh = mb_substr(trim((string)($_POST['bang_chung_xac_nhan'] ?? '')), 0, 500, 'UTF-8');
             $allowedTargets = ['dang_lien_he', 'cho_khach_san_xac_nhan', 'da_xac_nhan', 'tu_choi'];
-            $row = $db->prepare('SELECT Ma_Yeu_Cau, Ma_Khach_San, Trang_Thai FROM YEU_CAU_DAT_PHONG WHERE Ma_Yeu_Cau = :id');
+            $row = $db->prepare('SELECT Ma_Yeu_Cau, Ma_Khach_San, Ngay_Tra, Trang_Thai FROM YEU_CAU_DAT_PHONG WHERE Ma_Yeu_Cau = :id');
             $row->execute([':id' => $id]);
             $req = $row->fetch(PDO::FETCH_ASSOC);
+            $reqIsPastCheckout = $req && !empty($req['Ngay_Tra']) && substr((string)$req['Ngay_Tra'], 0, 10) < date('Y-m-d');
             if (!$req) {
                 http_response_code(404);
                 $flashErr = 'Không tìm thấy yêu cầu.';
@@ -121,6 +287,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif (!in_array($req['Trang_Thai'], brOpenStatuses(), true)) {
                 http_response_code(409);
                 $flashErr = 'Yêu cầu đã ở trạng thái cuối, không thể thay đổi.';
+            } elseif ($newSt === 'da_xac_nhan' && $reqIsPastCheckout) {
+                http_response_code(409);
+                $flashErr = 'Không thể đánh dấu "Đã được khách sạn xác nhận" cho yêu cầu có ngày lưu trú đã qua. Vui lòng dùng thao tác "Đóng do quá hạn lưu trú" hoặc hướng dẫn khách tạo yêu cầu mới.';
             } elseif ($newSt === 'da_xac_nhan' && ($nguon === '' || $bangCh === '')) {
                 http_response_code(400);
                 $flashErr = 'Chỉ được chuyển sang "Đã được khách sạn xác nhận" khi nhập đầy đủ Nguồn xác nhận và Bằng chứng xác nhận.';
@@ -489,6 +658,38 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php endif; ?>
 
         <?php if ($isOpen): ?>
+        <?php if ($isPast):
+            $pendingLinkedSvcs = array_values(array_filter(
+                $serviceByReq[$reqId] ?? [],
+                static fn(array $sv): bool => ((string)($sv['Trang_Thai'] ?? '')) === 'cho_xac_nhan'
+            ));
+            $pendingSvcIdsTxt = implode(', ', array_map(static fn(array $sv): string => '#' . (int)$sv['Ma_Yeu_Cau_Dich_Vu'], $pendingLinkedSvcs));
+        ?>
+        <form method="POST" action="<?= BASE_URL ?>admin/yeu-cau-dat-phong/<?= $filterSt !== '' ? ('?status=' . urlencode($filterSt)) : '' ?>"
+              style="padding:12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;margin-bottom:10px">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+            <input type="hidden" name="request_action" value="close_expired">
+            <input type="hidden" name="id" value="<?= $reqId ?>">
+            <div style="font-size:12.5px;font-weight:800;color:#991b1b;margin-bottom:6px">
+                <i class="fa-solid fa-calendar-xmark"></i> Đóng do quá hạn lưu trú (Nội bộ — không đánh dấu tư vấn thành công, không gửi email khách)
+            </div>
+            <div style="font-size:12px;color:#7f1d1d;margin-bottom:8px">
+                Ngày trả phòng (<?= e(!empty($r['Ngay_Tra']) ? date('d/m/Y', strtotime((string)$r['Ngay_Tra'])) : '—') ?>) đã qua. Thao tác này chuyển yêu cầu #<?= $reqId ?> sang <strong>Không thể đáp ứng</strong>, ghi nhật ký kiểm toán yêu cầu<?= !empty($pendingLinkedSvcs) ? (' và đồng thời đóng ' . count($pendingLinkedSvcs) . ' dịch vụ đi kèm đang chờ (' . e($pendingSvcIdsTxt) . ') sang <strong>Từ chối dịch vụ</strong>') : '' ?>.
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+                <div style="flex:1 1 320px">
+                    <label class="ha-label" style="color:#991b1b">Lý do đóng do quá hạn lưu trú (bắt buộc)</label>
+                    <input type="text" name="expiry_reason" required minlength="5" maxlength="450" class="ha-input"
+                           placeholder="VD: Ngày lưu trú đã qua (quá hạn), đóng nội bộ theo xác nhận vận hành — không gửi email khách">
+                </div>
+                <div>
+                    <button type="submit" class="ha-btn" style="background:#b91c1c;color:#fff;border-color:#b91c1c">
+                        <i class="fa-solid fa-box-archive"></i> Đóng do quá hạn lưu trú
+                    </button>
+                </div>
+            </div>
+        </form>
+        <?php endif; ?>
         <form method="POST" action="<?= BASE_URL ?>admin/yeu-cau-dat-phong/<?= $filterSt !== '' ? ('?status=' . urlencode($filterSt)) : '' ?>"
               style="padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0">
             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
@@ -502,8 +703,10 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <select name="trang_thai" class="ha-select">
                         <option value="dang_lien_he" <?= $r['Trang_Thai'] === 'cho_xu_ly' ? 'selected' : '' ?>>Đang liên hệ</option>
                         <option value="cho_khach_san_xac_nhan" <?= $r['Trang_Thai'] === 'dang_lien_he' ? 'selected' : '' ?>>Chờ khách sạn xác nhận</option>
+                        <?php if (!$isPast): ?>
                         <option value="da_xac_nhan">Đã được khách sạn xác nhận</option>
-                        <option value="tu_choi">Không thể đáp ứng</option>
+                        <?php endif; ?>
+                        <option value="tu_choi" <?= $isPast ? 'selected' : '' ?>>Không thể đáp ứng</option>
                     </select>
                 </div>
                 <div>

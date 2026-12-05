@@ -17,8 +17,373 @@ require_once __DIR__ . '/payment-functions.php';
 require_once __DIR__ . '/hotel-management-functions.php';
 require_once __DIR__ . '/data-scope-functions.php';
 
-const COMMISSION_RATE_MIN_PCT = 0.01; // > 0%
-const COMMISSION_RATE_MAX_PCT = 50.0; // <= 50% theo chính sách sàn BookingOne
+const COMMISSION_RATE_MIN_PCT       = 0.01; // > 0%
+const COMMISSION_RATE_MAX_PCT       = 50.0; // <= 50% theo chính sách sàn BookingOne
+const COMMISSION_POL02_CASH_BASIS   = 'cash_basis_net_paid';
+const COMMISSION_POL02_POST_CHECKOUT = 'post_checkout_accrual';
+
+/**
+ * [BC165] Danh mục chính sách ghi nhận hoa hồng POL-02 được hệ thống hỗ trợ.
+ */
+function getCommissionPol02PolicyMeta(?string $mode = null): array
+{
+    $all = [
+        COMMISSION_POL02_CASH_BASIS => [
+            'mode'                   => COMMISSION_POL02_CASH_BASIS,
+            'label'                  => 'POL-02A: Cash-Basis (Ghi nhận theo tiền thực thu ròng)',
+            'recognition_trigger'    => 'Tỷ lệ thuận với tiền thực thu ròng (net_paid / effective_total) trên đơn hợp lệ (chưa hủy / chưa hoàn toàn bộ).',
+            'deposit_treatment'      => 'Ghi nhận một phần theo tỷ lệ đặt cọc đã thu thành công (du_kien_dat_coc); chịu rủi ro điều chỉnh/hoàn trả nếu khách hủy trước check-in.',
+            'uncompleted_paid_rule'  => 'Đơn đã thanh toán đủ 100% nhưng chưa trả phòng (da_xac_nhan) được ghi nhận đủ du_dieu_kien.',
+            'cancelled_order_rule'   => 'Đơn da_huy luôn trả về 0đ dự kiến & 0đ thực nhận (BUG-FIN-02); tiền giữ lại được tách thành nghĩa vụ hoàn trả.',
+            'is_current_default'     => true,
+        ],
+        COMMISSION_POL02_POST_CHECKOUT => [
+            'mode'                   => COMMISSION_POL02_POST_CHECKOUT,
+            'label'                  => 'POL-02B: Post-Checkout Accrual (Ghi nhận sau khi trả phòng da_tra_phong)',
+            'recognition_trigger'    => 'Chỉ ghi nhận hoa hồng thực nhận khi đơn đã hoàn tất lưu trú (Trang_Thai_Dat_Phong = da_tra_phong) VÀ đã thu tiền ròng > 0.',
+            'deposit_treatment'      => 'Tiền cọc giữ ở mức dự kiến (thuc_nhan = 0đ) cho tới khi hoàn tất check-out, loại bỏ hoàn toàn rủi ro thu hồi (clawback) khi hủy trước nhận phòng.',
+            'uncompleted_paid_rule'  => 'Đơn đã thanh toán 100% nhưng chưa trả phòng (vd #2 da_xac_nhan) có thuc_nhan = 0đ đến khi xác nhận da_tra_phong.',
+            'cancelled_order_rule'   => 'Đơn da_huy luôn trả về 0đ dự kiến & 0đ thực nhận; tiền giữ lại là nghĩa vụ hoàn trả.',
+            'is_current_default'     => false,
+        ],
+    ];
+    if ($mode !== null && isset($all[$mode])) {
+        return $all[$mode];
+    }
+    return $all;
+}
+
+/**
+ * [BC165] Đọc phơi nhiễm yêu cầu hoàn tiền đang mở (cho_xu_ly / da_chap_thuan) của một đơn (chỉ đọc).
+ */
+function getPendingRefundExposureForBooking(PDO $db, int $bookingId): array
+{
+    if ($bookingId <= 0) {
+        return ['pending_refund_count' => 0, 'pending_refund_amount' => 0.0];
+    }
+    $st = $db->prepare("
+        SELECT COUNT(*) AS cnt, COALESCE(SUM(So_Tien_De_Nghi), 0) AS amt
+        FROM   HOANTIEN
+        WHERE  Ma_Dat_Phong = :id
+          AND  Trang_Thai IN ('cho_xu_ly', 'da_chap_thuan')
+    ");
+    $st->execute([':id' => $bookingId]);
+    $row = $st->fetch(PDO::FETCH_ASSOC) ?: [];
+    return [
+        'pending_refund_count'  => (int)($row['cnt'] ?? 0),
+        'pending_refund_amount' => round((float)($row['amt'] ?? 0), 2),
+    ];
+}
+
+/**
+ * [BC165] Hàm tính thuần (side-effect-free) hoa hồng theo chế độ POL-02:
+ *   - cash_basis_net_paid
+ *   - post_checkout_accrual (chỉ ghi nhận khi Trang_Thai_Dat_Phong === 'da_tra_phong')
+ */
+function evaluateBookingCommissionByPol02Mode(array $metrics, ?float $ratePct, string $policyMode = COMMISSION_POL02_CASH_BASIS): array
+{
+    $mode               = ($policyMode === COMMISSION_POL02_POST_CHECKOUT) ? COMMISSION_POL02_POST_CHECKOUT : COMMISSION_POL02_CASH_BASIS;
+    $bookingStatus      = (string)($metrics['booking_status'] ?? '');
+    $paymentStatus      = (string)($metrics['payment_status'] ?? '');
+    $coSoTinh           = round(max(0.0, (float)($metrics['co_so_tinh'] ?? 0)), 2);
+    $tongTien           = round(max(0.0, (float)($metrics['tong_tien'] ?? 0)), 2);
+    $netPaid            = round(max(0.0, (float)($metrics['net_paid'] ?? 0)), 2);
+    $giamNghiaVu        = round(max(0.0, (float)($metrics['giam_nghia_vu'] ?? 0)), 2);
+    $pendingRefundAmt   = round(max(0.0, (float)($metrics['pending_refund_amount'] ?? 0)), 2);
+    $effectiveCoSo      = round(max(0.0, $coSoTinh - $giamNghiaVu), 2);
+    $effectiveTong      = round(max(0.0, $tongTien - $giamNghiaVu), 2);
+    $isCancelledBooking = ($bookingStatus === 'da_huy');
+    $isFullyRefunded    = ($paymentStatus === 'hoan_tien' && $netPaid <= 0.01);
+    $refundObligation   = $isCancelledBooking ? $netPaid : 0.0;
+
+    if ($isCancelledBooking || $isFullyRefunded) {
+        return [
+            'policy_mode'              => $mode,
+            'rate_pct'                 => $ratePct,
+            'du_kien'                  => 0.0,
+            'thuc_nhan'                => 0.0,
+            'status'                   => 'da_huy_hoac_hoan',
+            'refund_obligation'        => $refundObligation,
+            'pending_refund_amount'    => $pendingRefundAmt,
+            'clawback_exposure_vnd'    => 0.0,
+            'post_pending_refund_rec'  => 0.0,
+            'settlement_eligible'      => false,
+            'explanation'              => 'Đơn đã hủy hoặc hoàn toàn bộ — hoa hồng dự kiến & thực nhận = 0đ (BUG-FIN-02).',
+        ];
+    }
+
+    if ($ratePct === null) {
+        return [
+            'policy_mode'              => $mode,
+            'rate_pct'                 => null,
+            'du_kien'                  => 0.0,
+            'thuc_nhan'                => 0.0,
+            'status'                   => 'chua_cau_hinh',
+            'refund_obligation'        => 0.0,
+            'pending_refund_amount'    => $pendingRefundAmt,
+            'clawback_exposure_vnd'    => 0.0,
+            'post_pending_refund_rec'  => 0.0,
+            'settlement_eligible'      => false,
+            'explanation'              => 'Chưa cấu hình tỷ lệ hoa hồng hiệu lực — không tự gán tỷ lệ giả định.',
+        ];
+    }
+
+    $duKien = round($effectiveCoSo * ($ratePct / 100.0), 2);
+
+    if ($mode === COMMISSION_POL02_POST_CHECKOUT) {
+        if ($bookingStatus !== 'da_tra_phong') {
+            $status = ($netPaid > 0.01) ? 'du_kien_dat_coc' : 'chua_du_dieu_kien';
+            return [
+                'policy_mode'              => $mode,
+                'rate_pct'                 => $ratePct,
+                'du_kien'                  => $duKien,
+                'thuc_nhan'                => 0.0,
+                'status'                   => $status,
+                'refund_obligation'        => 0.0,
+                'pending_refund_amount'    => $pendingRefundAmt,
+                'clawback_exposure_vnd'    => 0.0,
+                'post_pending_refund_rec'  => 0.0,
+                'settlement_eligible'      => false,
+                'explanation'              => "Chưa trả phòng (trạng thái '{$bookingStatus}' != 'da_tra_phong') — giữ thuc_nhan = 0đ, không phát sinh rủi ro thu hồi trước check-out.",
+            ];
+        }
+    }
+
+    if ($netPaid <= 0.0 && $effectiveTong > 0.0) {
+        $status   = 'chua_du_dieu_kien';
+        $thucNhan = 0.0;
+        $expl     = 'Chưa phát sinh thanh toán ròng — thuc_nhan = 0đ.';
+    } elseif ($effectiveTong > 0.0 && ($netPaid + 0.01) < $effectiveTong) {
+        $status   = 'du_kien_dat_coc';
+        $ratio    = min(1.0, $netPaid / $effectiveTong);
+        $thucNhan = round($duKien * $ratio, 2);
+        $expl     = $mode === COMMISSION_POL02_POST_CHECKOUT
+            ? 'Đã trả phòng nhưng mới thu một phần — ghi nhận tỷ lệ theo thực thu ròng.'
+            : 'Đã đặt cọc / thanh toán một phần — ghi nhận tỷ lệ theo net_paid / effective_total (chưa đủ điều kiện chốt kỳ quyết toán).';
+    } else {
+        $status   = 'du_dieu_kien';
+        $thucNhan = $duKien;
+        $expl     = $mode === COMMISSION_POL02_POST_CHECKOUT
+            ? 'Đã trả phòng (da_tra_phong) và thanh toán đủ — đủ điều kiện quyết toán.'
+            : 'Đã thanh toán đủ 100% trên đơn hợp lệ — đủ điều kiện quyết toán theo Cash-Basis (kể cả khi chưa check-out).';
+    }
+
+    $netAfterPending = round(max(0.0, $netPaid - $pendingRefundAmt), 2);
+    if ($pendingRefundAmt > 0.01 && $thucNhan > 0.0) {
+        $postRatio = ($effectiveTong > 0.0) ? min(1.0, $netAfterPending / $effectiveTong) : 0.0;
+        $postPendingRec = round($duKien * $postRatio, 2);
+        $clawbackExp = round(max(0.0, $thucNhan - $postPendingRec), 2);
+    } else {
+        $postPendingRec = $thucNhan;
+        $clawbackExp    = 0.0;
+    }
+
+    return [
+        'policy_mode'              => $mode,
+        'rate_pct'                 => $ratePct,
+        'du_kien'                  => $duKien,
+        'thuc_nhan'                => $thucNhan,
+        'status'                   => $status,
+        'refund_obligation'        => 0.0,
+        'pending_refund_amount'    => $pendingRefundAmt,
+        'clawback_exposure_vnd'    => $clawbackExp,
+        'post_pending_refund_rec'  => $postPendingRec,
+        'settlement_eligible'      => ($status === 'du_dieu_kien' && $pendingRefundAmt <= 0.01),
+        'explanation'              => $expl,
+    ];
+}
+
+/**
+ * [BC165] So sánh định lượng chỉ đọc giữa POL-02 Cash-Basis vs Post-Checkout Accrual trên tập đơn cho trước.
+ * Tuyệt đối KHÔNG ghi DB và KHÔNG tự gán tỷ lệ thương mại thật (chỉ dùng tỷ lệ kịch bản mô phỏng để đối chiếu).
+ */
+function compareCommissionPol02Scenarios(PDO $db, array $bookingIds, float $scenarioRatePct = 10.0, array $syntheticPendingRefunds = []): array
+{
+    $cleanIds = array_values(array_unique(array_filter(array_map('intval', $bookingIds), static fn(int $v): bool => $v > 0)));
+    $items = [];
+    $totals = [
+        'scenario_rate_pct'              => round($scenarioRatePct, 2),
+        'live_configured_rate_rows'      => (int)$db->query('SELECT COUNT(*) FROM CAU_HINH_HOA_HONG')->fetchColumn(),
+        'live_operational_commission_vnd'=> 0.0,
+        'is_comparative_simulation_only' => true,
+        'never_persisted_to_db'          => true,
+        'expected_commission_vnd'        => 0.0,
+        'cash_basis_recognized_vnd'      => 0.0,
+        'post_checkout_recognized_vnd'   => 0.0,
+        'timing_delta_vnd'               => 0.0,
+        'cash_basis_clawback_risk_vnd'   => 0.0,
+    ];
+
+    foreach ($cleanIds as $bid) {
+        $st = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1');
+        $st->execute([':id' => $bid]);
+        $dp = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$dp) {
+            continue;
+        }
+        $stSvc = $db->prepare('SELECT COALESCE(SUM(Thanh_Tien), 0) FROM DATPHONG_DICHVU WHERE Ma_Dat_Phong = :id');
+        $stSvc->execute([':id' => $bid]);
+        $svcAmt = (float)$stSvc->fetchColumn();
+
+        $coSo = round(max(0.0, (float)$dp['Tam_Tinh'] + $svcAmt - (float)($dp['So_Tien_Giam'] ?? 0)), 2);
+        $paid = getConfirmedPaidAmount($db, $bid);
+        $refSummary = getRefundObligationSummary($db, $bid);
+        $netPaid = round(max(0.0, $paid - $refSummary['total_refunded']), 2);
+        $livePendRef = getPendingRefundExposureForBooking($db, $bid);
+        $pendAmt = array_key_exists($bid, $syntheticPendingRefunds)
+            ? round(max(0.0, (float)$syntheticPendingRefunds[$bid]), 2)
+            : $livePendRef['pending_refund_amount'];
+
+        $m = [
+            'booking_status'        => (string)$dp['Trang_Thai_Dat_Phong'],
+            'payment_status'        => (string)$dp['Trang_Thai_Thanh_Toan'],
+            'co_so_tinh'            => $coSo,
+            'tong_tien'             => (float)$dp['Tong_Tien'],
+            'net_paid'              => $netPaid,
+            'giam_nghia_vu'         => (float)$refSummary['giam_nghia_vu'],
+            'pending_refund_amount' => $pendAmt,
+        ];
+
+        $cashEval = evaluateBookingCommissionByPol02Mode($m, $scenarioRatePct, COMMISSION_POL02_CASH_BASIS);
+        $postEval = evaluateBookingCommissionByPol02Mode($m, $scenarioRatePct, COMMISSION_POL02_POST_CHECKOUT);
+        $liveEval = evaluateBookingCommissionByPol02Mode($m, null, COMMISSION_POL02_CASH_BASIS);
+
+        $delta = round($cashEval['thuc_nhan'] - $postEval['thuc_nhan'], 2);
+        $totals['expected_commission_vnd']      = round($totals['expected_commission_vnd'] + $cashEval['du_kien'], 2);
+        $totals['cash_basis_recognized_vnd']    = round($totals['cash_basis_recognized_vnd'] + $cashEval['thuc_nhan'], 2);
+        $totals['post_checkout_recognized_vnd'] = round($totals['post_checkout_recognized_vnd'] + $postEval['thuc_nhan'], 2);
+        $totals['timing_delta_vnd']             = round($totals['timing_delta_vnd'] + $delta, 2);
+        $totals['cash_basis_clawback_risk_vnd'] = round($totals['cash_basis_clawback_risk_vnd'] + $cashEval['clawback_exposure_vnd'], 2);
+
+        $items[] = [
+            'ma_dat_phong'           => $bid,
+            'ma_don'                 => (string)$dp['Ma_Don_Dat_Phong'],
+            'ma_khach_san'           => (int)$dp['Ma_Khach_San'],
+            'booking_status'         => (string)$dp['Trang_Thai_Dat_Phong'],
+            'payment_status'         => (string)$dp['Trang_Thai_Thanh_Toan'],
+            'stay_dates'             => (string)$dp['Ngay_Nhan_Phong'] . '..' . (string)$dp['Ngay_Tra_Phong'],
+            'co_so_tinh_vnd'         => $coSo,
+            'tong_tien_vnd'          => round((float)$dp['Tong_Tien'], 2),
+            'net_paid_vnd'           => $netPaid,
+            'pending_refund_used_vnd'=> $pendAmt,
+            'live_db_unconfigured'   => $liveEval,
+            'pol02_cash_basis'       => $cashEval,
+            'pol02_post_checkout'    => $postEval,
+            'recognized_delta_vnd'   => $delta,
+        ];
+    }
+
+    return [
+        'summary' => $totals,
+        'orders'  => $items,
+    ];
+}
+
+/**
+ * [BC165] Ghi nhận lựa chọn chính sách POL-02 nội bộ có ngày hiệu lực (effective_from >= today) và nhật ký kiểm toán.
+ * - BẮT BUỘC không hồi tố (zero retroactivity): chặn ngày hiệu lực trong quá khứ (< today) và không sửa bất kỳ
+ *   snapshot HOA_HONG_DON hoặc kỳ KY_QUYET_TOAN_HOA_HONG nào phát sinh trước ngày hiệu lực.
+ */
+function selectInternalCommissionPol02Policy(
+    PDO $db,
+    int $actorId,
+    string $actorRole,
+    string $newMode,
+    string $effectiveFrom,
+    string $reason,
+    array $targetHotelIds = [],
+    ?string $referenceToday = null
+): array {
+    if ($actorId <= 0 || !in_array($actorRole, ['admin', 'super_admin'], true)) {
+        return ['success' => false, 'http_status' => 403, 'reason' => 'forbidden', 'message' => 'Chỉ Quản trị viên (Admin Tổng) mới có quyền chọn chính sách ghi nhận hoa hồng POL-02.'];
+    }
+    if (!in_array($newMode, [COMMISSION_POL02_CASH_BASIS, COMMISSION_POL02_POST_CHECKOUT], true)) {
+        return ['success' => false, 'http_status' => 400, 'reason' => 'invalid_policy_mode', 'message' => 'Chế độ chính sách POL-02 không hợp lệ (chỉ chấp nhận cash_basis_net_paid hoặc post_checkout_accrual).'];
+    }
+    $effDt = parseStrictCommissionIsoDate($effectiveFrom);
+    if ($effDt === null) {
+        return ['success' => false, 'http_status' => 400, 'reason' => 'invalid_effective_date', 'message' => 'Ngày hiệu lực chính sách POL-02 không hợp lệ theo lịch thực (YYYY-MM-DD).'];
+    }
+    $tz = new DateTimeZone('Asia/Ho_Chi_Minh');
+    $today = ($referenceToday !== null && parseStrictCommissionIsoDate($referenceToday) !== null)
+        ? trim($referenceToday)
+        : (new DateTimeImmutable('now', $tz))->format('Y-m-d');
+    if ($effectiveFrom < $today) {
+        return [
+            'success'     => false,
+            'http_status' => 400,
+            'reason'      => 'retroactive_effective_date_blocked',
+            'message'     => "Không cho phép áp dụng hồi tố chính sách POL-02 (Ngày hiệu lực {$effectiveFrom} < hôm nay {$today}). Chính sách chỉ áp dụng cho đơn từ ngày hiệu lực trở đi.",
+        ];
+    }
+    $cleanReason = trim(preg_replace('/\s+/', ' ', $reason) ?? '');
+    if ($cleanReason === '' || mb_strlen($cleanReason, 'UTF-8') < 5) {
+        return ['success' => false, 'http_status' => 400, 'reason' => 'missing_reason', 'message' => 'Vui lòng nhập căn cứ / lý do thay đổi chính sách POL-02 (tối thiểu 5 ký tự).'];
+    }
+
+    $cleanHotels = array_values(array_unique(array_filter(array_map('intval', $targetHotelIds), static fn(int $v): bool => $v > 0)));
+    if (empty($cleanHotels)) {
+        $cleanHotels = array_map('intval', $db->query("SELECT Ma_Khach_San FROM KHACHSAN WHERE Trang_Thai = 'active' AND COALESCE(An_Danh_Muc_Chinh,0) = 0 ORDER BY Ma_Khach_San ASC")->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    $startedTx = false;
+    try {
+        if (!$db->inTransaction()) {
+            $db->beginTransaction();
+            $startedTx = true;
+        }
+
+        // Kiểm kê snapshot & kỳ quyết toán trước ngày hiệu lực để khẳng định bảo toàn tuyệt đối (zero retroactivity)
+        $stProtSnap = $db->prepare('SELECT COUNT(*) FROM HOA_HONG_DON h JOIN DATPHONG dp ON dp.Ma_Dat_Phong = h.Ma_Dat_Phong WHERE DATE(dp.Ngay_Tao) < :eff');
+        $stProtSnap->execute([':eff' => $effectiveFrom]);
+        $protectedSnapshots = (int)$stProtSnap->fetchColumn();
+
+        $stProtSettle = $db->prepare('SELECT COUNT(*) FROM KY_QUYET_TOAN_HOA_HONG WHERE Den_Ngay < :eff OR Trang_Thai = \'da_quyet_toan\'');
+        $stProtSettle->execute([':eff' => $effectiveFrom]);
+        $protectedSettlements = (int)$stProtSettle->fetchColumn();
+
+        $auditInserted = 0;
+        $auditNote = mb_substr("[POL-02] Chọn chính sách {$newMode} | Hiệu lực từ {$effectiveFrom} | Không hồi tố | {$cleanReason}", 0, 255, 'UTF-8');
+        $insHist = $db->prepare("
+            INSERT INTO LICH_SU_HOA_HONG (Ma_Khach_San, Ty_Le_Cu, Ty_Le_Moi, Ngay_Hieu_Luc, Ma_Nguoi_Thuc_Hien, Ghi_Chu, Ngay_Thay_Doi)
+            VALUES (:hid, :old_r, :new_r, :ngay, :uid, :note, NOW())
+        ");
+        foreach ($cleanHotels as $hid) {
+            $curRate = findEffectiveCommissionRate($db, $hid, $effectiveFrom);
+            $insHist->execute([
+                ':hid'   => $hid,
+                ':old_r' => $curRate,
+                ':new_r' => $curRate ?? 0.00,
+                ':ngay'  => $effectiveFrom,
+                ':uid'   => $actorId,
+                ':note'  => $auditNote,
+            ]);
+            $auditInserted++;
+        }
+
+        if ($startedTx) {
+            $db->commit();
+        }
+        return [
+            'success'                      => true,
+            'http_status'                  => 200,
+            'policy_mode'                  => $newMode,
+            'effective_from'               => $effectiveFrom,
+            'zero_retroactivity_enforced'  => true,
+            'retroactive_rows_modified'    => 0,
+            'protected_pre_effective_rows' => $protectedSnapshots,
+            'protected_settlement_periods' => $protectedSettlements,
+            'audit_logs_recorded'          => $auditInserted,
+            'audit_note'                   => $auditNote,
+            'message'                      => "Đã ghi nhận lựa chọn chính sách POL-02 ({$newMode}) hiệu lực từ {$effectiveFrom} (không hồi tố, bảo toàn {$protectedSnapshots} snapshot cũ, ghi {$auditInserted} bản ghi audit).",
+        ];
+    } catch (Throwable $e) {
+        if ($startedTx && $db->inTransaction()) {
+            $db->rollBack();
+        }
+        return ['success' => false, 'http_status' => 500, 'reason' => 'db_error', 'message' => 'Lỗi hệ thống khi ghi nhận lựa chọn chính sách POL-02.'];
+    }
+}
 
 /**
  * Kiểm tra chuỗi ngày ISO YYYY-MM-DD hợp lệ theo lịch thực (chặn 2027-02-29, 2026-02-30, 0000-00-00...).
@@ -522,7 +887,7 @@ function findEffectiveCommissionRate(PDO $db, int $hotelId, string $bookingDate)
  * Đồng bộ snapshot HOA_HONG_DON cho 1 đơn đặt phòng (idempotent qua UNIQUE uk_hhd_dp).
  * Bảo toàn Ty_Le_Hoa_Hong đã chốt trước đó nếu có; phản ánh thay đổi giá trị đơn, hủy, hoàn tiền.
  */
-function syncBookingCommissionSnapshot(PDO $db, int $bookingId): ?array
+function syncBookingCommissionSnapshot(PDO $db, int $bookingId, ?string $policyMode = null): ?array
 {
     $st = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1');
     $st->execute([':id' => $bookingId]);
@@ -555,44 +920,28 @@ function syncBookingCommissionSnapshot(PDO $db, int $bookingId): ?array
     $giamNghiaVu   = $refundSummary['giam_nghia_vu'];
     $netPaid       = round(max(0.0, $confirmedPaid - $refundedAmt), 2);
     $tongTien      = round((float)$dp['Tong_Tien'], 2);
-    $effectiveCoSo = round(max(0.0, $coSoTinh - $giamNghiaVu), 2);
-    $effectiveTong = round(max(0.0, $tongTien - $giamNghiaVu), 2);
 
     $bookingStatus      = (string)($dp['Trang_Thai_Dat_Phong'] ?? '');
     $paymentStatus      = (string)($dp['Trang_Thai_Thanh_Toan'] ?? '');
     $isCancelledBooking = ($bookingStatus === 'da_huy');
-    $isFullyRefunded    = ($paymentStatus === 'hoan_tien' && $netPaid <= 0.01);
-    // [BC161 / BUG-FIN-02] Đơn đã hủy (da_huy) — kể cả trường hợp tạm giữ tiền đã thu chờ hoàn trả bắt buộc
-    // (vd: IPN muộn hết phòng [NGOAI_LE_THANH_TOAN_MUON] hoặc hủy sau thanh toán chưa kịp chi hoàn) —
-    // tuyệt đối KHÔNG được đánh dấu du_dieu_kien hay ghi nhận hoa hồng/quyết toán đối tác.
-    // Khoản tiền thu ròng trên đơn hủy được tách riêng là nghĩa vụ hoàn trả (refund_obligation),
-    // trong khi hoa hồng dự kiến & thực nhận = 0 và trạng thái = da_huy_hoac_hoan để đồng nhất
-    // 100% giữa Dashboard, Báo cáo Khách sạn (bao-cao.php) và Đối soát/Quyết toán Hoa hồng.
-    $refundObligation   = $isCancelledBooking ? $netPaid : 0.0;
+    $activePolicyMode   = ($policyMode === COMMISSION_POL02_POST_CHECKOUT)
+        ? COMMISSION_POL02_POST_CHECKOUT
+        : COMMISSION_POL02_CASH_BASIS;
 
-    if ($isCancelledBooking || $isFullyRefunded) {
-        $status   = 'da_huy_hoac_hoan';
-        $duKien   = 0.0;
-        $thucNhan = 0.0;
-    } elseif ($rate === null) {
-        $duKien   = 0.0;
-        $thucNhan = 0.0;
-        $status   = 'chua_cau_hinh';
-    } else {
-        $duKien = round($effectiveCoSo * ($rate / 100.0), 2);
+    $eval = evaluateBookingCommissionByPol02Mode([
+        'booking_status'        => $bookingStatus,
+        'payment_status'        => $paymentStatus,
+        'co_so_tinh'            => $coSoTinh,
+        'tong_tien'             => $tongTien,
+        'net_paid'              => $netPaid,
+        'giam_nghia_vu'         => $giamNghiaVu,
+        'pending_refund_amount' => 0.0,
+    ], $rate, $activePolicyMode);
 
-        if ($netPaid <= 0.0 && $effectiveTong > 0.0) {
-            $status   = 'chua_du_dieu_kien';
-            $thucNhan = 0.0;
-        } elseif ($effectiveTong > 0.0 && ($netPaid + 0.01) < $effectiveTong) {
-            $status   = 'du_kien_dat_coc';
-            $ratio    = min(1.0, $netPaid / $effectiveTong);
-            $thucNhan = round($duKien * $ratio, 2);
-        } else {
-            $status   = 'du_dieu_kien';
-            $thucNhan = $duKien;
-        }
-    }
+    $status           = (string)$eval['status'];
+    $duKien           = (float)$eval['du_kien'];
+    $thucNhan         = (float)$eval['thuc_nhan'];
+    $refundObligation = (float)$eval['refund_obligation'];
 
     $up = $db->prepare("
         INSERT INTO HOA_HONG_DON (
@@ -622,6 +971,7 @@ function syncBookingCommissionSnapshot(PDO $db, int $bookingId): ?array
     return [
         'booking_id'                => $bookingId,
         'booking_status'            => $bookingStatus,
+        'policy_mode'               => $activePolicyMode,
         'rate'                      => $rate,
         'co_so'                     => $coSoTinh,
         'du_kien'                   => $duKien,

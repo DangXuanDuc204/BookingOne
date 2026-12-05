@@ -27,11 +27,14 @@ from src.goi_y_theo_noi_dung import (
     DEFAULT_DB_PASS,
     DEFAULT_DB_USER,
     DEFAULT_PHP_CLI,
+    SQL_ACTIVE_LATE_CHECKOUT_BOOKINGS,
     _normalize_text,
     _parse_date,
     _resolve_db_config,
     _to_float_or_none,
     _to_int_or_none,
+    compute_effective_raw_available,
+    count_active_late_checkout_rooms,
 )
 
 LATE_CHECKOUT_SERVICE_ID = 96
@@ -75,7 +78,9 @@ def load_service_catalog_from_mysql(
     sql_ks_amenities = "SELECT Ma_Khach_San, Ma_Tien_Nghi FROM KHACHSAN_TIENNGHI"
     sql_lp_amenities = "SELECT Ma_Loai_Phong, Ma_Tien_Nghi FROM LOAI_PHONG_TIENNGHI"
     sql_inventory = """
-        SELECT pt.Ma_Loai_Phong, pt.Ngay_Luu_Tru, pt.So_Phong_Con_Trong, pt.Dung_Ban
+        SELECT pt.Ma_Loai_Phong, pt.Ngay_Luu_Tru, pt.Tong_So_Phong, pt.So_Phong_Da_Dat,
+               COALESCE(pt.So_Phong_Bao_Tri, 0) AS So_Phong_Bao_Tri,
+               pt.So_Phong_Con_Trong, pt.Dung_Ban
         FROM   PHONG_TON pt
         JOIN   LOAI_PHONG lp ON lp.Ma_Loai_Phong = pt.Ma_Loai_Phong
         JOIN   KHACHSAN k    ON k.Ma_Khach_San   = lp.Ma_Khach_San
@@ -88,75 +93,7 @@ def load_service_catalog_from_mysql(
           AND  (COALESCE(k.An_Danh_Muc_Chinh, 0) = 1 OR COALESCE(pt.Nguon_Cap_Nhat, 'legacy_seed') <> 'legacy_seed')
         ORDER  BY pt.Ma_Loai_Phong ASC, pt.Ngay_Luu_Tru ASC
     """
-    sql_active_late_checkout = """
-        SELECT dpp.Ma_Loai_Phong,
-               DATE_FORMAT(dp.Ngay_Tra_Phong, '%Y-%m-%d') AS Checkout_Date,
-               dp.Ma_Dat_Phong,
-               dp.Trang_Thai_Dat_Phong,
-               GREATEST(1, COALESCE(dpp.So_Luong_Phong, 1)) AS So_Luong_Phong,
-               CASE
-                   WHEN EXISTS (
-                       SELECT 1
-                       FROM   DATPHONG_DICHVU dpdv
-                       LEFT JOIN DICHVU dv ON dv.Ma_Dich_Vu = dpdv.Ma_Dich_Vu
-                       WHERE  dpdv.Ma_Dat_Phong = dp.Ma_Dat_Phong
-                         AND  (
-                             dpdv.Ma_Dich_Vu = 96
-                             OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%trả phòng muộn%'
-                             OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%tra phong muon%'
-                             OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%late check%'
-                         )
-                   ) THEN 1 ELSE 0
-               END AS Has_Explicit_96,
-               CASE
-                   WHEN EXISTS (
-                       SELECT 1
-                       FROM   LOAI_PHONG_DICHVU lpdv
-                       LEFT JOIN DICHVU dv ON dv.Ma_Dich_Vu = lpdv.Ma_Dich_Vu
-                       WHERE  lpdv.Ma_Loai_Phong = dpp.Ma_Loai_Phong
-                         AND  lpdv.Bao_Gom_Trong_Gia_Phong = 1
-                         AND  lpdv.Trang_Thai = 'active'
-                         AND  (
-                             lpdv.Ma_Dich_Vu = 96
-                             OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%trả phòng muộn%'
-                             OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%tra phong muon%'
-                             OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%late check%'
-                         )
-                   ) THEN 1 ELSE 0
-               END AS Has_Suite_Included_96
-        FROM   DATPHONG dp
-        JOIN   DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
-        WHERE  dp.Trang_Thai_Dat_Phong NOT IN ('da_huy', 'da_tra_phong')
-          AND  (
-              EXISTS (
-                  SELECT 1
-                  FROM   DATPHONG_DICHVU dpdv
-                  LEFT JOIN DICHVU dv ON dv.Ma_Dich_Vu = dpdv.Ma_Dich_Vu
-                  WHERE  dpdv.Ma_Dat_Phong = dp.Ma_Dat_Phong
-                    AND  (
-                        dpdv.Ma_Dich_Vu = 96
-                        OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%trả phòng muộn%'
-                        OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%tra phong muon%'
-                        OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%late check%'
-                    )
-              )
-              OR EXISTS (
-                  SELECT 1
-                  FROM   LOAI_PHONG_DICHVU lpdv
-                  LEFT JOIN DICHVU dv ON dv.Ma_Dich_Vu = lpdv.Ma_Dich_Vu
-                  WHERE  lpdv.Ma_Loai_Phong = dpp.Ma_Loai_Phong
-                    AND  lpdv.Bao_Gom_Trong_Gia_Phong = 1
-                    AND  lpdv.Trang_Thai = 'active'
-                    AND  (
-                        lpdv.Ma_Dich_Vu = 96
-                        OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%trả phòng muộn%'
-                        OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%tra phong muon%'
-                        OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%late check%'
-                    )
-              )
-          )
-        ORDER  BY dpp.Ma_Loai_Phong ASC, dp.Ngay_Tra_Phong ASC, dp.Ma_Dat_Phong ASC
-    """
+    sql_active_late_checkout = SQL_ACTIVE_LATE_CHECKOUT_BOOKINGS
 
     try:
         import pymysql  # type: ignore
@@ -270,70 +207,16 @@ def count_existing_late_checkout_rooms(
 ) -> Tuple[int, List[int], int, int]:
     """
     Đếm tổng số phòng đang giữ dịch vụ Trả phòng muộn 15:00 (#96) trên đúng cặp
-    `(room_type_id, checkout_date)` từ các đơn đặt phòng còn hiệu lực
-    (`Trang_Thai_Dat_Phong NOT IN ('da_huy', 'da_tra_phong')`, loại trừ `exclude_booking_id`),
-    bao gồm CẢ đơn đặt rõ trong `DATPHONG_DICHVU` (#96) VÀ đơn Suite đã bao gồm `#96`
-    trong `LOAI_PHONG_DICHVU` (`Bao_Gom_Trong_Gia_Phong = 1`, chống đếm trùng cùng một đơn).
-
-    Trả về `(total_existing_rooms, holding_booking_ids, explicit_rooms, suite_included_rooms)`.
+    `(room_type_id, checkout_date)` bằng hàm dùng chung `count_active_late_checkout_rooms()`
+    (đồng bộ 100% cả Chiều 1 lẫn Chiều 2 với PHP `boCountActiveLateCheckoutRooms()`).
     """
-    rid = _to_int_or_none(room_type_id)
-    co_clean = str(checkout_date or "").strip()
-    excl = max(0, _to_int_or_none(exclude_booking_id) or 0)
-    if rid is None or rid <= 0 or not co_clean:
-        return 0, [], 0, 0
-
-    if active_late_checkout_bookings is not None:
-        total_rooms = 0
-        explicit_rooms = 0
-        suite_rooms = 0
-        holding_ids: List[int] = []
-        seen_booking_room: Set[Tuple[int, int]] = set()
-
-        for row in active_late_checkout_bookings:
-            row_lp = _to_int_or_none(row.get("Ma_Loai_Phong", row.get("room_type_id")))
-            row_co = str(row.get("Checkout_Date") or row.get("Ngay_Tra_Phong") or row.get("checkout_date") or "").strip()[:10]
-            if row_lp != rid or row_co != co_clean:
-                continue
-
-            status_norm = _normalize_text(row.get("Trang_Thai_Dat_Phong", row.get("status", "")))
-            if status_norm in ("da_huy", "da_tra_phong"):
-                continue
-
-            bk_id = _to_int_or_none(row.get("Ma_Dat_Phong", row.get("booking_id"))) or 0
-            if excl > 0 and bk_id == excl:
-                continue
-
-            if bk_id > 0:
-                dedup_key = (bk_id, row_lp)
-                if dedup_key in seen_booking_room:
-                    continue
-                seen_booking_room.add(dedup_key)
-
-            rooms_held = max(1, _to_int_or_none(row.get("So_Luong_Phong", row.get("rooms", 1))) or 1)
-            total_rooms += rooms_held
-            if bk_id > 0:
-                holding_ids.append(bk_id)
-
-            has_explicit = bool(int(row.get("Has_Explicit_96") or 0))
-            has_suite = bool(int(row.get("Has_Suite_Included_96") or 0))
-            if has_explicit:
-                explicit_rooms += rooms_held
-            if has_suite and not has_explicit:
-                suite_rooms += rooms_held
-
-        return total_rooms, sorted(holding_ids), explicit_rooms, suite_rooms
-
-    if late_checkout_usage_map is not None:
-        if (rid, co_clean) in late_checkout_usage_map:
-            cnt = max(0, _to_int_or_none(late_checkout_usage_map[(rid, co_clean)]) or 0)
-            return cnt, [], cnt, 0
-        by_date = late_checkout_usage_map.get(rid)
-        if isinstance(by_date, dict) and co_clean in by_date:
-            cnt = max(0, _to_int_or_none(by_date[co_clean]) or 0)
-            return cnt, [], cnt, 0
-
-    return 0, [], 0, 0
+    return count_active_late_checkout_rooms(
+        room_type_id=room_type_id,
+        target_date=checkout_date,
+        active_late_checkout_bookings=active_late_checkout_bookings,
+        late_checkout_usage_map=late_checkout_usage_map,
+        exclude_booking_id=exclude_booking_id,
+    )
 
 
 def evaluate_late_checkout_availability(
@@ -559,10 +442,12 @@ def evaluate_late_checkout_availability(
         "checkout_date": co_clean,
         "rooms_requested": req_rooms,
         "exclude_booking_id": excl_id,
+        "available_turnover_rooms": raw_avail_cnt,
         "raw_turnover_rooms_available": raw_avail_cnt,
         "existing_late_checkout_rooms": existing_cnt,
         "explicit_late_checkout_rooms": explicit_cnt,
         "suite_included_late_checkout_rooms": suite_cnt,
+        "existing_late_checkout_bookings": len(holding_ids),
         "holding_booking_ids": holding_ids,
         "remaining_turnover_slots": remaining_slots,
         "turnover_rooms_available": remaining_slots,
@@ -716,13 +601,14 @@ class ServiceRecommender:
         for inv in self.catalog.get("inventory", []):
             lp_id = _to_int_or_none(inv.get("Ma_Loai_Phong"))
             ngay = str(inv.get("Ngay_Luu_Tru") or "").strip()
-            avail = _to_int_or_none(inv.get("So_Phong_Con_Trong"))
-            dung_ban = _to_int_or_none(inv.get("Dung_Ban"))
             if lp_id is not None and ngay:
-                self.inventory_map.setdefault(lp_id, {})[ngay] = (
-                    avail if avail is not None else -1,
-                    dung_ban if dung_ban is not None else 0,
-                )
+                raw_unstopped, dung_ban = compute_effective_raw_available(inv)
+                lp_inv = self.inventory_map.setdefault(lp_id, {})
+                if ngay not in lp_inv:
+                    lp_inv[ngay] = (raw_unstopped, dung_ban)
+                else:
+                    prev_av, prev_db = lp_inv[ngay]
+                    lp_inv[ngay] = (min(prev_av, raw_unstopped), max(prev_db, dung_ban))
 
         self.active_late_checkout_bookings: List[Dict[str, Any]] = [
             dict(row) for row in self.catalog.get("active_late_checkout_bookings", [])

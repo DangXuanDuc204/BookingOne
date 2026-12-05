@@ -331,28 +331,33 @@ if ($idempotencyKey !== null) {
 try {
     $db->beginTransaction();
 
-    // Khóa bản ghi PHONG_TON (SELECT ... FOR UPDATE) và kiểm tra đủ phòng trên TẤT CẢ các đêm
-    $availCheck = checkRoomAvailability($db, $roomId, $checkin, $checkout, $rooms, true);
+    // Khóa bản ghi PHONG_TON (SELECT ... FOR UPDATE) và kiểm tra đủ phòng trên TẤT CẢ các đêm (BC165: bảo vệ 2 chiều #96)
+    $availCheck = checkRoomAvailability($db, $roomId, $checkin, $checkout, $rooms, true, 0);
     if (!$availCheck['available']) {
         $db->rollBack();
+        $availErrMsg = (($availCheck['reason'] ?? '') === 'late_checkout_turnover_reserved' && !empty($availCheck['message']))
+            ? (string)$availCheck['message']
+            : 'Không đủ phòng trống cho toàn bộ các đêm bạn chọn. Vui lòng thử lại.';
         $q = http_build_query([
-            'hotel_id' => $hotelId, 'room_id' => $roomId,
+            'hotel_id' => $hotelId, 'room_id'  => $roomId,
             'checkin'  => $checkin, 'checkout' => $checkout,
-            'guests'   => $guests,  'rooms'    => $rooms,
-            'error'    => 'Không đủ phòng trống cho toàn bộ các đêm bạn chọn. Vui lòng thử lại.',
+            'guests'   => $guests,  'children' => $children,
+            'rooms'    => $rooms,
+            'error'    => $availErrMsg,
         ]);
         header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
         exit;
     }
 
-    // Trừ tồn phòng ngay trong transaction (atomic guard)
-    if (!decreaseInventory($db, $roomId, $checkin, $checkout, $rooms)) {
+    // Trừ tồn phòng ngay trong transaction (atomic guard bảo vệ cả quỹ Trả phòng muộn #96)
+    if (!decreaseInventory($db, $roomId, $checkin, $checkout, $rooms, 0)) {
         $db->rollBack();
         $q = http_build_query([
-            'hotel_id' => $hotelId, 'room_id' => $roomId,
+            'hotel_id' => $hotelId, 'room_id'  => $roomId,
             'checkin'  => $checkin, 'checkout' => $checkout,
-            'guests'   => $guests,  'rooms'    => $rooms,
-            'error'    => 'Không đủ phòng trống (đã có khách khác đặt trước). Vui lòng thử lại.',
+            'guests'   => $guests,  'children' => $children,
+            'rooms'    => $rooms,
+            'error'    => 'Không đủ phòng trống (đã có khách khác đặt trước hoặc quỹ phòng đã cam kết trả phòng muộn 15:00). Vui lòng thử lại.',
         ]);
         header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
         exit;

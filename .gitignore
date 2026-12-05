@@ -1,5 +1,5 @@
 # ============================================================================
-# BookingOne — Strict Secret-Free Local Git Ignore Rules (BC164)
+# BookingOne — Strict Secret-Free Local Git Ignore Rules (BC164/BC165)
 # ZERO secrets, .env, backups, DB dumps, ML binaries, logs, cache, or uploads!
 # ============================================================================
 
@@ -24,12 +24,13 @@ tools/*.exe
 *.tar.gz
 *.pdf
 
-# 3. Database Dumps (Exclude all *.sql EXCEPT tracked BC161-BC164 migrations)
+# 3. Database Dumps (Exclude all *.sql EXCEPT tracked BC161-BC165 migrations)
 *.sql
 !database/migrations_bc161/*.sql
 !database/migrations_bc162/*.sql
 !database/migrations_bc163/*.sql
 !database/migrations_bc164/*.sql
+!database/migrations_bc165/*.sql
 !database/migrations_bc16*/**/*.sql
 
 # 4. Runtime Logs, Temp, Cache, Sessions & User/Test Uploads

@@ -37,11 +37,56 @@ function executeBookingCancellation(PDO $db, int $actorId, string $actorRole, in
         $lyDo = $isSupportMode ? 'Hỗ trợ hủy đơn theo yêu cầu khách hàng' : 'Khách hủy';
     }
 
-    $startedTx = false;
+    $startedTx    = false;
+    $useSavepoint = false;
+    $rollbackCancel = static function () use ($db, &$startedTx, &$useSavepoint): void {
+        if ($startedTx && $db->inTransaction()) {
+            $db->rollBack();
+            $startedTx = false;
+        } elseif ($useSavepoint && $db->inTransaction()) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT bo_cancel_booking_sp');
+                $db->exec('RELEASE SAVEPOINT bo_cancel_booking_sp');
+            } catch (Throwable $spErr) {
+            }
+            $useSavepoint = false;
+        }
+    };
     try {
         if (!$db->inTransaction()) {
             $db->beginTransaction();
             $startedTx = true;
+        } else {
+            $db->exec('SAVEPOINT bo_cancel_booking_sp');
+            $useSavepoint = true;
+        }
+
+        // [BC165] Pre-read không khóa để khóa Level 1 (PHONG_TON theo Ngay_Luu_Tru ASC) trước Level 2 (DATPHONG) chống deadlock
+        $stPreCancel = $db->prepare("
+            SELECT dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong, dpp.Ma_Loai_Phong
+            FROM   DATPHONG dp
+            LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
+            WHERE  dp.Ma_Dat_Phong = :id
+            LIMIT  1
+        ");
+        $stPreCancel->execute([':id' => $bookingId]);
+        $preCancel = $stPreCancel->fetch(PDO::FETCH_ASSOC);
+        if ($preCancel && !empty($preCancel['Ma_Loai_Phong']) && !empty($preCancel['Ngay_Nhan_Phong']) && !empty($preCancel['Ngay_Tra_Phong'])) {
+            $stLockCancelTon = $db->prepare("
+                SELECT Ma_Phong_Ton
+                FROM   PHONG_TON
+                WHERE  Ma_Loai_Phong = :rid
+                  AND  Ngay_Luu_Tru >= :ci
+                  AND  Ngay_Luu_Tru <= :co
+                ORDER  BY Ngay_Luu_Tru ASC
+                FOR UPDATE
+            ");
+            $stLockCancelTon->execute([
+                ':rid' => (int)$preCancel['Ma_Loai_Phong'],
+                ':ci'  => (string)$preCancel['Ngay_Nhan_Phong'],
+                ':co'  => (string)$preCancel['Ngay_Tra_Phong'],
+            ]);
+            $stLockCancelTon->fetchAll(PDO::FETCH_COLUMN);
         }
 
         $st = $db->prepare("
@@ -56,22 +101,22 @@ function executeBookingCancellation(PDO $db, int $actorId, string $actorRole, in
         $dp = $st->fetch(PDO::FETCH_ASSOC);
 
         if (!$dp) {
-            if ($startedTx) $db->rollBack();
+            $rollbackCancel();
             return ['success' => false, 'http_status' => 404, 'reason' => 'not_found', 'message' => 'Không tìm thấy đơn đặt phòng.'];
         }
 
         if (!$isSupportMode && (int)($dp['Ma_Nguoi_Dung'] ?? 0) !== $actorId) {
-            if ($startedTx) $db->rollBack();
+            $rollbackCancel();
             return ['success' => false, 'http_status' => 403, 'reason' => 'forbidden', 'message' => 'Bạn không có quyền hủy đơn đặt phòng này.'];
         }
 
         $curStatus = (string)$dp['Trang_Thai_Dat_Phong'];
         if ($curStatus === 'da_huy') {
-            if ($startedTx) $db->rollBack();
+            $rollbackCancel();
             return ['success' => false, 'http_status' => 409, 'reason' => 'already_cancelled', 'message' => 'Đơn đặt phòng đã được hủy trước đó (chống hoàn kho 2 lần).'];
         }
         if (!in_array($curStatus, ['cho_xac_nhan', 'da_xac_nhan'], true)) {
-            if ($startedTx) $db->rollBack();
+            $rollbackCancel();
             return ['success' => false, 'http_status' => 409, 'reason' => 'cannot_cancel', 'message' => "Không thể hủy đơn ở trạng thái '{$curStatus}' (ví dụ đã nhận/trả phòng)."];
         }
 
@@ -180,6 +225,10 @@ function executeBookingCancellation(PDO $db, int $actorId, string $actorRole, in
 
         if ($startedTx) {
             $db->commit();
+            $startedTx = false;
+        } elseif ($useSavepoint) {
+            $db->exec('RELEASE SAVEPOINT bo_cancel_booking_sp');
+            $useSavepoint = false;
         }
 
         // [BC83.3] Đồng bộ snapshot hoa hồng nền tảng HOA_HONG_DON sau khi hủy đơn
@@ -218,9 +267,7 @@ function executeBookingCancellation(PDO $db, int $actorId, string $actorRole, in
             'message'                      => 'Đã hủy đơn ' . $dp['Ma_Don_Dat_Phong'] . ' và hoàn trả tồn phòng từng đêm.' . ($couponRestored ? ' Đã hoàn lại 1 lượt sử dụng mã giảm giá.' : '') . ($cancelledPendingDiff ? ' Đã hủy yêu cầu hoàn chênh lệch đổi ngày đang chờ.' : '') . $notePaid,
         ];
     } catch (Throwable $e) {
-        if ($startedTx && $db->inTransaction()) {
-            $db->rollBack();
-        }
+        $rollbackCancel();
         return ['success' => false, 'http_status' => 500, 'reason' => 'cancel_failed', 'message' => 'Không thể hủy đơn đặt phòng.'];
     }
 }
@@ -279,6 +326,37 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
             $useSavepoint = true;
         }
 
+        // [BC165] Pre-read không khóa để khóa Level 1 (PHONG_TON hợp nhất cũ+mới+newCheckout theo Ngay_Luu_Tru ASC)
+        // trước Level 2 (DATPHONG FOR UPDATE), loại bỏ hoàn toàn nguy cơ deadlock khi đặt/đổi ngày đồng thời.
+        $stPreDc = $db->prepare("
+            SELECT dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong, dpp.Ma_Loai_Phong
+            FROM   DATPHONG dp
+            LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
+            WHERE  dp.Ma_Dat_Phong = :id
+            LIMIT  1
+        ");
+        $stPreDc->execute([':id' => $bookingId]);
+        $preDc = $stPreDc->fetch(PDO::FETCH_ASSOC);
+        if ($preDc && !empty($preDc['Ma_Loai_Phong'])) {
+            $minLockDate = min((string)($preDc['Ngay_Nhan_Phong'] ?: $newCheckin), $newCheckin);
+            $maxLockDate = max((string)($preDc['Ngay_Tra_Phong'] ?: $newCheckout), $newCheckout);
+            $stPreLockTon = $db->prepare("
+                SELECT Ma_Phong_Ton
+                FROM   PHONG_TON
+                WHERE  Ma_Loai_Phong = :rid
+                  AND  Ngay_Luu_Tru >= :d_min
+                  AND  Ngay_Luu_Tru <= :d_max
+                ORDER  BY Ngay_Luu_Tru ASC
+                FOR UPDATE
+            ");
+            $stPreLockTon->execute([
+                ':rid'   => (int)$preDc['Ma_Loai_Phong'],
+                ':d_min' => $minLockDate,
+                ':d_max' => $maxLockDate,
+            ]);
+            $stPreLockTon->fetchAll(PDO::FETCH_COLUMN);
+        }
+
         $st = $db->prepare("
             SELECT dp.*, dpp.Ma_Dat_Phong_Phong, dpp.Ma_Loai_Phong, dpp.So_Luong_Phong, dpp.Gia_Moi_Dem
             FROM   DATPHONG dp
@@ -326,12 +404,26 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
             return ['success' => false, 'http_status' => 400, 'reason' => 'missing_price', 'message' => (string)($priceCalc['message'] ?? 'Ngày mới chưa đủ lịch giá phòng hợp lệ.')];
         }
 
-        // 2. Hoàn trả tạm tồn ngày cũ, khóa & kiểm tra tồn ngày mới
+        // 2. Hoàn trả tạm tồn ngày cũ, khóa & kiểm tra tồn ngày mới (BC165: bảo vệ Chiều 2 #96 và loại trừ chính $bookingId)
         // [BC160 / BUG-BK-03] Giữ đồng bộ đúng cột So_Phong_Da_Xac_Nhan / So_Phong_Giu_Cho khi đổi ngày đơn đã xác nhận
         $wasConfirmedByHotel = ($curStatus !== 'cho_xac_nhan') || !empty($dp['Ma_Xac_Nhan_Khach_San']);
         increaseInventory($db, $rtId, $oldCheckin, $oldCheckout, $soPhongDb, $wasConfirmedByHotel);
-        $availNew = checkRoomAvailability($db, $rtId, $newCheckin, $newCheckout, $soPhongDb, true);
-        if (empty($availNew['available']) || !decreaseInventory($db, $rtId, $newCheckin, $newCheckout, $soPhongDb)) {
+        $availNew = checkRoomAvailability($db, $rtId, $newCheckin, $newCheckout, $soPhongDb, true, $bookingId);
+        if (empty($availNew['available'])) {
+            $rollbackStep();
+            if (($availNew['reason'] ?? '') === 'late_checkout_turnover_reserved') {
+                return [
+                    'success'      => false,
+                    'http_status'  => 409,
+                    'reason'       => 'late_checkout_turnover_reserved',
+                    'availability' => $availNew,
+                    'message'      => 'Không thể đổi sang khoảng ngày mới do trùng quỹ phòng Trả phòng muộn 15:00 (#96): '
+                        . (string)($availNew['message'] ?? 'Không đủ phòng khả dụng cho lượt nhận phòng 14:00.'),
+                ];
+            }
+            return ['success' => false, 'http_status' => 409, 'reason' => 'no_room', 'availability' => $availNew, 'message' => 'Khoảng ngày mới không đủ phòng trống.'];
+        }
+        if (!decreaseInventory($db, $rtId, $newCheckin, $newCheckout, $soPhongDb, $bookingId)) {
             $rollbackStep();
             return ['success' => false, 'http_status' => 409, 'reason' => 'no_room', 'message' => 'Khoảng ngày mới không đủ phòng trống.'];
         }
@@ -1149,6 +1241,10 @@ function releaseSingleExpiredBookingHold(PDO $db, int $bookingId, ?int $actorId 
 
         if ($startedTx) {
             $db->commit();
+            $startedTx = false;
+        } elseif ($useSavepoint) {
+            $db->exec('RELEASE SAVEPOINT bo_cancel_booking_sp');
+            $useSavepoint = false;
         }
 
         require_once __DIR__ . '/commission-functions.php';
@@ -2064,6 +2160,10 @@ function handleLatePaymentException(
 
         if ($startedTx) {
             $db->commit();
+            $startedTx = false;
+        } elseif ($useSavepoint) {
+            $db->exec('RELEASE SAVEPOINT bo_cancel_booking_sp');
+            $useSavepoint = false;
         }
         return [
             'success'   => true,
@@ -2262,6 +2362,10 @@ function executeNoShowHandling(
 
         if ($startedTx) {
             $db->commit();
+            $startedTx = false;
+        } elseif ($useSavepoint) {
+            $db->exec('RELEASE SAVEPOINT bo_cancel_booking_sp');
+            $useSavepoint = false;
         }
         require_once __DIR__ . '/commission-functions.php';
         if (function_exists('syncBookingCommissionSnapshot')) {

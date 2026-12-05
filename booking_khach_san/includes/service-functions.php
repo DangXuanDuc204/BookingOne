@@ -426,6 +426,600 @@ function boAssertLateCheckoutCapacityWithLock(
 }
 
 /**
+ * [BC165] Đếm hàng loạt số phòng đang hoạt động ĐÃ GIỮ dịch vụ Trả phòng muộn 15:00 (#96)
+ * trên nhiều ngày cùng lúc cho 1 Ma_Loai_Phong trong 1 truy vấn duy nhất (0 N+1).
+ * Bao gồm CẢ đơn đặt tường minh trong DATPHONG_DICHVU VÀ đơn hạng Suite có sẵn trong LOAI_PHONG_DICHVU
+ * (Bao_Gom_Trong_Gia_Phong = 1, Trang_Thai = 'active'), chống đếm trùng trên cùng đơn.
+ * Khi $forUpdate = true, sử dụng LOCK IN SHARE MODE để buộc InnoDB đọc hiện tại (current read).
+ *
+ * @param string[] $dates Danh sách ngày YYYY-MM-DD
+ * @return array<string, array<string, mixed>>
+ */
+function boCountActiveLateCheckoutRoomsByDates(
+    PDO $db,
+    int $roomTypeId,
+    array $dates,
+    int $excludeBookingId = 0,
+    bool $forUpdate = false
+): array {
+    $cleanDates = [];
+    foreach ($dates as $rawDate) {
+        $d = trim((string)$rawDate);
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) {
+            $cleanDates[$d] = $d;
+        }
+    }
+    ksort($cleanDates, SORT_STRING);
+
+    $map = [];
+    foreach ($cleanDates as $d) {
+        $map[$d] = [
+            'existing_late_checkout_rooms'       => 0,
+            'explicit_late_checkout_rooms'       => 0,
+            'suite_included_late_checkout_rooms' => 0,
+            'existing_late_checkout_bookings'    => 0,
+            'booking_ids'                        => [],
+        ];
+    }
+    if ($roomTypeId <= 0 || empty($cleanDates)) {
+        return $map;
+    }
+
+    $params = [
+        ':lc_sid1' => LATE_CHECKOUT_SERVICE_ID,
+        ':lc_sid2' => LATE_CHECKOUT_SERVICE_ID,
+        ':rid'     => $roomTypeId,
+    ];
+    $ph = [];
+    $idx = 0;
+    foreach ($cleanDates as $d) {
+        $k = ':d_' . $idx++;
+        $ph[] = $k;
+        $params[$k] = $d;
+    }
+    $excludeSql = '';
+    if ($excludeBookingId > 0) {
+        $excludeSql             = ' AND dp.Ma_Dat_Phong <> :exclude_bid';
+        $params[':exclude_bid'] = $excludeBookingId;
+    }
+    $lockSql = $forUpdate ? ' LOCK IN SHARE MODE' : '';
+
+    $st = $db->prepare("
+        SELECT dp.Ma_Dat_Phong,
+               DATE_FORMAT(dp.Ngay_Tra_Phong, '%Y-%m-%d') AS Checkout_Date,
+               GREATEST(1, COALESCE(dpp.So_Luong_Phong, 1)) AS So_Luong_Phong,
+               EXISTS (
+                   SELECT 1
+                   FROM   DATPHONG_DICHVU dpdv
+                   LEFT JOIN DICHVU dv ON dv.Ma_Dich_Vu = dpdv.Ma_Dich_Vu
+                   WHERE  dpdv.Ma_Dat_Phong = dp.Ma_Dat_Phong
+                     AND  (
+                          dpdv.Ma_Dich_Vu = :lc_sid1
+                          OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%trả phòng muộn%'
+                          OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%tra phong muon%'
+                          OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%late check-out%'
+                          OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%late checkout%'
+                     )
+               ) AS has_explicit,
+               EXISTS (
+                   SELECT 1
+                   FROM   LOAI_PHONG_DICHVU lpdv
+                   LEFT JOIN DICHVU dv2 ON dv2.Ma_Dich_Vu = lpdv.Ma_Dich_Vu
+                   WHERE  lpdv.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+                     AND  lpdv.Trang_Thai = 'active'
+                     AND  lpdv.Bao_Gom_Trong_Gia_Phong = 1
+                     AND  (
+                          lpdv.Ma_Dich_Vu = :lc_sid2
+                          OR LOWER(COALESCE(dv2.Ten_Dich_Vu, '')) LIKE '%trả phòng muộn%'
+                          OR LOWER(COALESCE(dv2.Ten_Dich_Vu, '')) LIKE '%tra phong muon%'
+                          OR LOWER(COALESCE(dv2.Ten_Dich_Vu, '')) LIKE '%late check-out%'
+                          OR LOWER(COALESCE(dv2.Ten_Dich_Vu, '')) LIKE '%late checkout%'
+                     )
+               ) AS has_suite_included
+        FROM   DATPHONG dp
+        JOIN   DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
+        WHERE  dpp.Ma_Loai_Phong = :rid
+          AND  dp.Ngay_Tra_Phong IN (" . implode(',', $ph) . ")
+          AND  dp.Trang_Thai_Dat_Phong NOT IN ('da_huy', 'da_tra_phong'){$excludeSql}
+        ORDER  BY dp.Ngay_Tra_Phong ASC, dp.Ma_Dat_Phong ASC{$lockSql}
+    ");
+    $st->execute($params);
+    $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+
+    $seenByDate = [];
+    foreach ($rows as $row) {
+        $d = (string)($row['Checkout_Date'] ?? '');
+        if (!isset($map[$d])) {
+            continue;
+        }
+        $hasExplicit = ((int)($row['has_explicit'] ?? 0) === 1);
+        $hasSuite    = ((int)($row['has_suite_included'] ?? 0) === 1);
+        if (!$hasExplicit && !$hasSuite) {
+            continue;
+        }
+        $bid      = (int)($row['Ma_Dat_Phong'] ?? 0);
+        $roomsCnt = max(1, (int)($row['So_Luong_Phong'] ?? 1));
+        if ($bid > 0 && isset($seenByDate[$d][$bid])) {
+            continue;
+        }
+        if ($bid > 0) {
+            $seenByDate[$d][$bid] = true;
+            $map[$d]['booking_ids'][] = $bid;
+        }
+
+        $map[$d]['existing_late_checkout_rooms'] += $roomsCnt;
+        if ($hasExplicit) {
+            $map[$d]['explicit_late_checkout_rooms'] += $roomsCnt;
+        } else {
+            $map[$d]['suite_included_late_checkout_rooms'] += $roomsCnt;
+        }
+    }
+
+    foreach ($map as $d => &$entry) {
+        $entry['existing_late_checkout_bookings'] = count($entry['booking_ids']);
+    }
+    unset($entry);
+
+    return $map;
+}
+
+/**
+ * [BC165 — CHIỀU NGƯỢC / DIRECTION 2A] Kiểm định sức chứa khả dụng thực tế cho khách NHẬN PHÒNG / LƯU TRÚ
+ * vào ngày $date sau khi trừ các suất phòng đã cam kết Trả phòng muộn 15:00 (#96, gồm DATPHONG_DICHVU & Suite LOAI_PHONG_DICHVU):
+ *   effective_available_rooms(D) = max(0, raw_available_rooms(D) - active_late_checkout_rooms_on_date(D, excludeBookingId)).
+ * Yêu cầu effective_available_rooms(D) >= $roomsRequested (và Dung_Ban == 0).
+ */
+function boEvaluateArrivalCapacityWithLateCheckout(
+    PDO $db,
+    int $roomTypeId,
+    string $date,
+    int $roomsRequested = 1,
+    int $excludeBookingId = 0,
+    bool $forUpdate = false
+): array {
+    $roomsNeeded = max(1, $roomsRequested);
+    $dClean      = trim($date);
+    $excludeId   = max(0, $excludeBookingId);
+
+    $base = [
+        'ok'                                 => false,
+        'available'                          => false,
+        'http_status'                        => 409,
+        'reason'                             => 'invalid_date',
+        'room_type_id'                       => $roomTypeId,
+        'date'                               => $dClean,
+        'rooms_requested'                    => $roomsNeeded,
+        'exclude_booking_id'                 => $excludeId,
+        'raw_available_rooms'                => 0,
+        'active_late_checkout_rooms'         => 0,
+        'explicit_late_checkout_rooms'       => 0,
+        'suite_included_late_checkout_rooms' => 0,
+        'active_late_checkout_booking_ids'   => [],
+        'effective_available_rooms'          => 0,
+        'late_checkout_blocked'              => false,
+        'stop_sell'                          => false,
+        'for_update_locked'                  => false,
+        'message'                            => '',
+    ];
+
+    if ($roomTypeId <= 0 || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $dClean, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+        $base['http_status'] = 400;
+        $base['message']     = 'Ngày lưu trú hoặc loại phòng không hợp lệ để kiểm tra sức chứa quay vòng.';
+        return $base;
+    }
+
+    $useLock = ($forUpdate && $db->inTransaction());
+    $lockSql = $useLock ? ' FOR UPDATE' : '';
+    $st = $db->prepare("
+        SELECT Tong_So_Phong, So_Phong_Da_Dat, COALESCE(So_Phong_Bao_Tri, 0) AS So_Phong_Bao_Tri,
+               So_Phong_Con_Trong, Dung_Ban
+        FROM   PHONG_TON
+        WHERE  Ma_Loai_Phong = :rid
+          AND  Ngay_Luu_Tru  = :d
+        LIMIT  1{$lockSql}
+    ");
+    $st->execute([':rid' => $roomTypeId, ':d' => $dClean]);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+    $dLabel = $m[3] . '/' . $m[2] . '/' . $m[1];
+
+    if (!$row) {
+        $base['reason']  = 'missing_data';
+        $base['message'] = 'Chưa có dữ liệu tồn phòng cho ngày ' . $dLabel . '.';
+        return $base;
+    }
+
+    $tong     = max(0, (int)($row['Tong_So_Phong'] ?? 0));
+    $booked   = max(0, (int)($row['So_Phong_Da_Dat'] ?? 0));
+    $maint    = max(0, (int)($row['So_Phong_Bao_Tri'] ?? 0));
+    $conTrong = max(0, (int)($row['So_Phong_Con_Trong'] ?? 0));
+    $stopSell = ((int)($row['Dung_Ban'] ?? 0) === 1);
+    $rawAvail = $stopSell ? 0 : max(0, min($conTrong, $tong - $booked - $maint));
+
+    $lcAgg   = boCountActiveLateCheckoutRooms($db, $roomTypeId, $dClean, $excludeId, $useLock);
+    $lcRooms = (int)$lcAgg['existing_late_checkout_rooms'];
+    $effAvail = $stopSell ? 0 : max(0, $rawAvail - $lcRooms);
+
+    $base['raw_available_rooms']                = $rawAvail;
+    $base['active_late_checkout_rooms']         = $lcRooms;
+    $base['explicit_late_checkout_rooms']       = (int)$lcAgg['explicit_late_checkout_rooms'];
+    $base['suite_included_late_checkout_rooms'] = (int)$lcAgg['suite_included_late_checkout_rooms'];
+    $base['active_late_checkout_booking_ids']   = (array)$lcAgg['booking_ids'];
+    $base['effective_available_rooms']          = $effAvail;
+    $base['stop_sell']                          = $stopSell;
+    $base['for_update_locked']                  = $useLock;
+
+    if ($stopSell) {
+        $base['reason']  = 'stop_sell';
+        $base['message'] = 'Loại phòng đang tạm dừng bán (Dung_Ban = 1) vào ngày ' . $dLabel . '.';
+        return $base;
+    }
+    if ($rawAvail < $roomsNeeded) {
+        $base['reason']  = ($rawAvail === 0) ? 'out_of_stock' : 'insufficient_rooms';
+        $base['message'] = 'Ngày ' . $dLabel . ' chỉ còn ' . $rawAvail . ' phòng trống (cần ' . $roomsNeeded . ' phòng).';
+        return $base;
+    }
+    if ($effAvail < $roomsNeeded) {
+        $base['reason']                = 'late_checkout_turnover_reserved';
+        $base['late_checkout_blocked'] = true;
+        $base['message']               = 'Ngày ' . $dLabel . ' còn ' . $rawAvail . ' phòng trống nhưng đã cam kết '
+            . $lcRooms . ' phòng giữ suất Trả phòng muộn ' . LATE_CHECKOUT_TARGET_TIME . ' (#96) → chỉ còn '
+            . $effAvail . ' phòng khả dụng cho lượt nhận phòng 14:00 (không đủ ' . $roomsNeeded . ' phòng yêu cầu).';
+        return $base;
+    }
+
+    $base['ok']          = true;
+    $base['available']   = true;
+    $base['http_status'] = 200;
+    $base['reason']      = 'ok';
+    $base['message']     = 'Đủ sức chứa nhận phòng ngày ' . $dLabel . ' (khả dụng ' . $effAvail . '/' . $rawAvail . ' phòng sau khi bảo vệ ' . $lcRooms . ' suất trả phòng muộn 15:00).';
+    return $base;
+}
+
+/**
+ * [BC165 — CHIỀU NGƯỢC / DIRECTION 2B] Bảo vệ quỹ phòng quay vòng Trả phòng muộn 15:00 (#96)
+ * khi Hotel Admin / Admin cập nhật tồn phòng, tăng phòng bảo trì hoặc dừng bán trên ngày $date:
+ * Tuyệt đối chặn (HTTP 409) mọi thao tác làm So_Phong_Con_Trong(D) giảm xuống thấp hơn
+ * tổng số phòng đang giữ #96 (DATPHONG_DICHVU + Suite LOAI_PHONG_DICHVU) trả phòng vào ngày D.
+ */
+function boAssertInventoryUpdateRespectsLateCheckout(
+    PDO $db,
+    int $roomTypeId,
+    string $date,
+    int $proposedAvailableRooms,
+    int $proposedStopSell = 0,
+    int $excludeBookingId = 0,
+    bool $forUpdate = true
+): array {
+    $dClean = trim($date);
+    $useLock = ($forUpdate && $db->inTransaction());
+    $lcAgg = boCountActiveLateCheckoutRooms($db, $roomTypeId, $dClean, max(0, $excludeBookingId), $useLock);
+    $committed = (int)$lcAgg['existing_late_checkout_rooms'];
+    $ids = (array)$lcAgg['booking_ids'];
+    $dLabel = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $dClean, $m)
+        ? ($m[3] . '/' . $m[2] . '/' . $m[1])
+        : $dClean;
+
+    if ($committed > 0 && $proposedAvailableRooms < $committed) {
+        $idText = !empty($ids) ? (' (đơn #' . implode(', #', $ids) . ')') : '';
+        return [
+            'ok'                                 => false,
+            'http_status'                        => 409,
+            'reason'                             => 'below_committed_late_checkout',
+            'date'                               => $dClean,
+            'proposed_available_rooms'           => $proposedAvailableRooms,
+            'committed_late_checkout_rooms'      => $committed,
+            'explicit_late_checkout_rooms'       => (int)$lcAgg['explicit_late_checkout_rooms'],
+            'suite_included_late_checkout_rooms' => (int)$lcAgg['suite_included_late_checkout_rooms'],
+            'committed_booking_ids'              => $ids,
+            'stop_sell_protects_late_checkout'   => false,
+            'message'                            => 'Ngày ' . $dLabel . ': Không thể giảm số phòng còn trống xuống '
+                . $proposedAvailableRooms . ' vì đang có ' . $committed . ' phòng cam kết Trả phòng muộn '
+                . LATE_CHECKOUT_TARGET_TIME . ' (#96)' . $idText
+                . ' cần tối thiểu ' . $committed . ' phòng dự phòng quay vòng. Đã hoàn tác toàn bộ thay đổi.',
+        ];
+    }
+
+    return [
+        'ok'                                 => true,
+        'http_status'                        => 200,
+        'reason'                             => 'ok',
+        'date'                               => $dClean,
+        'proposed_available_rooms'           => $proposedAvailableRooms,
+        'committed_late_checkout_rooms'      => $committed,
+        'explicit_late_checkout_rooms'       => (int)$lcAgg['explicit_late_checkout_rooms'],
+        'suite_included_late_checkout_rooms' => (int)$lcAgg['suite_included_late_checkout_rooms'],
+        'committed_booking_ids'              => $ids,
+        'stop_sell_protects_late_checkout'   => ($proposedStopSell === 1 && $committed > 0),
+        'message'                            => ($proposedStopSell === 1 && $committed > 0)
+            ? ('Dừng bán ngày ' . $dLabel . ' đã bảo toàn ' . $proposedAvailableRooms . ' phòng trống cho ' . $committed . ' suất Trả phòng muộn 15:00 (#96) hiện có.')
+            : 'Hợp lệ.',
+    ];
+}
+
+/**
+ * [BC165] Bổ sung dịch vụ Trả phòng muộn 15:00 (#96) vào đơn đặt phòng đang hiệu lực với khóa nguyên tử FOR UPDATE
+ * (Level 1 PHONG_TON -> Level 2 DATPHONG chống deadlock) và kiểm định đầy đủ quỹ quay vòng Chiều 1.
+ */
+function boAddLateCheckoutServiceToBooking(
+    PDO $db,
+    int $bookingId,
+    int $serviceId = LATE_CHECKOUT_SERVICE_ID
+): array {
+    if ($bookingId <= 0 || $serviceId <= 0) {
+        return ['ok' => false, 'http_status' => 400, 'reason' => 'invalid_input', 'message' => 'Thông tin đơn đặt phòng hoặc dịch vụ không hợp lệ.'];
+    }
+
+    $ownTx = !$db->inTransaction();
+    $useSp = false;
+    $rollbackFn = static function () use ($db, &$ownTx, &$useSp): void {
+        if ($ownTx && $db->inTransaction()) {
+            $db->rollBack();
+            $ownTx = false;
+        } elseif ($useSp && $db->inTransaction()) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT bo_add_lc96_sp');
+                $db->exec('RELEASE SAVEPOINT bo_add_lc96_sp');
+            } catch (Throwable $e) {
+            }
+            $useSp = false;
+        }
+    };
+
+    try {
+        if ($ownTx) {
+            $db->beginTransaction();
+        } else {
+            $db->exec('SAVEPOINT bo_add_lc96_sp');
+            $useSp = true;
+        }
+
+        // Pre-read không khóa để khóa Level 1 (PHONG_TON) trước Level 2 (DATPHONG) chống deadlock
+        $stPre = $db->prepare('
+            SELECT dp.Ma_Khach_San, dp.Ngay_Tra_Phong, dpp.Ma_Loai_Phong
+            FROM   DATPHONG dp
+            JOIN   DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
+            WHERE  dp.Ma_Dat_Phong = :bid
+            LIMIT  1
+        ');
+        $stPre->execute([':bid' => $bookingId]);
+        $pre = $stPre->fetch(PDO::FETCH_ASSOC);
+        if (!$pre) {
+            $rollbackFn();
+            return ['ok' => false, 'http_status' => 404, 'reason' => 'booking_not_found', 'message' => 'Không tìm thấy đơn đặt phòng.'];
+        }
+
+        $preRid = (int)($pre['Ma_Loai_Phong'] ?? 0);
+        $preCo  = (string)($pre['Ngay_Tra_Phong'] ?? '');
+        if ($preRid > 0 && $preCo !== '') {
+            $stLockTon = $db->prepare('SELECT Ma_Phong_Ton FROM PHONG_TON WHERE Ma_Loai_Phong = :rid AND Ngay_Luu_Tru = :d LIMIT 1 FOR UPDATE');
+            $stLockTon->execute([':rid' => $preRid, ':d' => $preCo]);
+            $stLockTon->fetchColumn();
+        }
+
+        // Level 2: khóa dòng DATPHONG
+        $stDp = $db->prepare('
+            SELECT dp.Ma_Dat_Phong, dp.Ma_Khach_San, dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong,
+                   dp.Trang_Thai_Dat_Phong, dp.Tong_Tien,
+                   dpp.Ma_Loai_Phong, GREATEST(1, COALESCE(dpp.So_Luong_Phong, 1)) AS So_Luong_Phong
+            FROM   DATPHONG dp
+            JOIN   DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
+            WHERE  dp.Ma_Dat_Phong = :bid
+            LIMIT  1
+            FOR UPDATE
+        ');
+        $stDp->execute([':bid' => $bookingId]);
+        $dp = $stDp->fetch(PDO::FETCH_ASSOC);
+        if (!$dp) {
+            $rollbackFn();
+            return ['ok' => false, 'http_status' => 404, 'reason' => 'booking_not_found', 'message' => 'Không tìm thấy đơn đặt phòng.'];
+        }
+
+        if (!in_array((string)$dp['Trang_Thai_Dat_Phong'], ['cho_xac_nhan', 'da_xac_nhan', 'da_nhan_phong'], true)) {
+            $rollbackFn();
+            return ['ok' => false, 'http_status' => 409, 'reason' => 'booking_not_active', 'message' => 'Chỉ có thể bổ sung dịch vụ Trả phòng muộn cho đơn đặt phòng đang hiệu lực.'];
+        }
+
+        $hotelId  = (int)$dp['Ma_Khach_San'];
+        $rtId     = (int)$dp['Ma_Loai_Phong'];
+        $rooms    = max(1, (int)$dp['So_Luong_Phong']);
+        $checkout = (string)$dp['Ngay_Tra_Phong'];
+
+        if (boBookingHasExplicitLateCheckout($db, $bookingId)) {
+            $rollbackFn();
+            return ['ok' => false, 'http_status' => 409, 'reason' => 'already_has_late_checkout', 'message' => 'Đơn đặt phòng này đã có dịch vụ Trả phòng muộn (#96).'];
+        }
+        if (boRoomTypeIncludesLateCheckout($db, $rtId)) {
+            $rollbackFn();
+            return ['ok' => false, 'http_status' => 409, 'reason' => 'included_service_cannot_be_billed', 'message' => 'Hạng phòng này đã bao gồm sẵn quyền lợi Trả phòng muộn 15:00 trong giá phòng, không thu phí trùng.'];
+        }
+
+        $stCfg = $db->prepare("
+            SELECT ksdv.Gia_Dich_Vu, ksdv.Mien_Phi, ksdv.Bao_Gom_Trong_Gia_Phong,
+                   dv.Ten_Dich_Vu, dv.Don_Vi_Tinh
+            FROM   KHACHSAN_DICHVU ksdv
+            JOIN   DICHVU dv ON dv.Ma_Dich_Vu = ksdv.Ma_Dich_Vu
+            WHERE  ksdv.Ma_Khach_San = :hid
+              AND  ksdv.Ma_Dich_Vu   = :sid
+              AND  ksdv.Trang_Thai   = 'active'
+              AND  ksdv.Trang_Thai_Xac_Minh = 'da_xac_minh'
+              AND  dv.Trang_Thai     = 'active'
+              AND  dv.Trang_Thai_Xac_Minh = 'da_xac_minh'
+            LIMIT  1
+        ");
+        $stCfg->execute([':hid' => $hotelId, ':sid' => $serviceId]);
+        $cfg = $stCfg->fetch(PDO::FETCH_ASSOC);
+        if (!$cfg) {
+            $rollbackFn();
+            return ['ok' => false, 'http_status' => 404, 'reason' => 'service_not_eligible', 'message' => 'Khách sạn chưa mở dịch vụ Trả phòng muộn (#96) đã xác minh.'];
+        }
+
+        $cap = boAssertLateCheckoutCapacityWithLock($db, $rtId, $checkout, $rooms, $bookingId);
+        if (empty($cap['ok'])) {
+            $rollbackFn();
+            return [
+                'ok'                         => false,
+                'http_status'                => 409,
+                'reason'                     => (string)($cap['reason'] ?? 'insufficient_turnover_buffer'),
+                'late_checkout_availability' => $cap,
+                'message'                    => (string)($cap['message'] ?? 'Không đủ suất phòng dự phòng quay vòng cho dịch vụ Trả phòng muộn 15:00 (#96).'),
+            ];
+        }
+
+        $isFree    = ((int)$cfg['Mien_Phi'] === 1 || (int)$cfg['Bao_Gom_Trong_Gia_Phong'] === 1);
+        $unitPrice = $isFree ? 0.0 : round(max(0.0, (float)$cfg['Gia_Dich_Vu']), 2);
+        $lineTotal = round($unitPrice * $rooms, 2);
+
+        $db->prepare("
+            INSERT INTO DATPHONG_DICHVU (Ma_Dat_Phong, Ma_Dich_Vu, So_Luong, Don_Gia, Thanh_Tien, Ghi_Chu)
+            VALUES (:bid, :sid, :qty, :price, :total, :note)
+        ")->execute([
+            ':bid'   => $bookingId,
+            ':sid'   => $serviceId,
+            ':qty'   => $rooms,
+            ':price' => $unitPrice,
+            ':total' => $lineTotal,
+            ':note'  => $isFree ? 'Miễn phí' : ('Bổ sung trả phòng muộn 15:00 (' . (string)$cfg['Don_Vi_Tinh'] . ')'),
+        ]);
+
+        if ($lineTotal > 0.0) {
+            $db->prepare('UPDATE DATPHONG SET Tong_Tien = Tong_Tien + :add_amt, Ngay_Cap_Nhat = NOW() WHERE Ma_Dat_Phong = :bid')
+               ->execute([':add_amt' => $lineTotal, ':bid' => $bookingId]);
+        }
+
+        if ($ownTx) {
+            $db->commit();
+            $ownTx = false;
+        } elseif ($useSp) {
+            $db->exec('RELEASE SAVEPOINT bo_add_lc96_sp');
+            $useSp = false;
+        }
+
+        return [
+            'ok'                         => true,
+            'http_status'                => 200,
+            'reason'                     => 'ok',
+            'booking_id'                 => $bookingId,
+            'service_id'                 => $serviceId,
+            'rooms'                      => $rooms,
+            'line_total'                 => $lineTotal,
+            'late_checkout_availability' => $cap,
+            'message'                    => 'Đã bổ sung dịch vụ Trả phòng muộn 15:00 (#96) cho đơn #' . $bookingId . '.',
+        ];
+    } catch (Throwable $e) {
+        $rollbackFn();
+        return ['ok' => false, 'http_status' => 500, 'reason' => 'db_error', 'message' => 'Lỗi hệ thống khi bổ sung dịch vụ Trả phòng muộn.'];
+    }
+}
+
+/**
+ * [BC165] Hủy dịch vụ Trả phòng muộn 15:00 (#96) khỏi đơn đặt phòng đang hiệu lực (giải phóng ngay
+ * suất quay vòng ngày trả phòng cho cả Chiều 1 lẫn Chiều 2).
+ */
+function boCancelLateCheckoutServiceFromBooking(
+    PDO $db,
+    int $bookingId,
+    int $serviceId = LATE_CHECKOUT_SERVICE_ID
+): array {
+    if ($bookingId <= 0 || $serviceId <= 0) {
+        return ['ok' => false, 'http_status' => 400, 'reason' => 'invalid_input', 'message' => 'Thông tin đơn đặt phòng hoặc dịch vụ không hợp lệ.'];
+    }
+
+    $ownTx = !$db->inTransaction();
+    $useSp = false;
+    $rollbackFn = static function () use ($db, &$ownTx, &$useSp): void {
+        if ($ownTx && $db->inTransaction()) {
+            $db->rollBack();
+            $ownTx = false;
+        } elseif ($useSp && $db->inTransaction()) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT bo_cancel_lc96_sp');
+                $db->exec('RELEASE SAVEPOINT bo_cancel_lc96_sp');
+            } catch (Throwable $e) {
+            }
+            $useSp = false;
+        }
+    };
+
+    try {
+        if ($ownTx) {
+            $db->beginTransaction();
+        } else {
+            $db->exec('SAVEPOINT bo_cancel_lc96_sp');
+            $useSp = true;
+        }
+
+        $stPre = $db->prepare('
+            SELECT dp.Ngay_Tra_Phong, dpp.Ma_Loai_Phong
+            FROM   DATPHONG dp
+            LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
+            WHERE  dp.Ma_Dat_Phong = :bid
+            LIMIT  1
+        ');
+        $stPre->execute([':bid' => $bookingId]);
+        $pre = $stPre->fetch(PDO::FETCH_ASSOC);
+        if (!$pre) {
+            $rollbackFn();
+            return ['ok' => false, 'http_status' => 404, 'reason' => 'booking_not_found', 'message' => 'Không tìm thấy đơn đặt phòng.'];
+        }
+        if (!empty($pre['Ma_Loai_Phong']) && !empty($pre['Ngay_Tra_Phong'])) {
+            $stLock = $db->prepare('SELECT Ma_Phong_Ton FROM PHONG_TON WHERE Ma_Loai_Phong = :rid AND Ngay_Luu_Tru = :d LIMIT 1 FOR UPDATE');
+            $stLock->execute([':rid' => (int)$pre['Ma_Loai_Phong'], ':d' => (string)$pre['Ngay_Tra_Phong']]);
+            $stLock->fetchColumn();
+        }
+
+        $stDp = $db->prepare('SELECT Ma_Dat_Phong, Trang_Thai_Dat_Phong, Tong_Tien FROM DATPHONG WHERE Ma_Dat_Phong = :bid LIMIT 1 FOR UPDATE');
+        $stDp->execute([':bid' => $bookingId]);
+        $dp = $stDp->fetch(PDO::FETCH_ASSOC);
+        if (!$dp) {
+            $rollbackFn();
+            return ['ok' => false, 'http_status' => 404, 'reason' => 'booking_not_found', 'message' => 'Không tìm thấy đơn đặt phòng.'];
+        }
+        if (!in_array((string)$dp['Trang_Thai_Dat_Phong'], ['cho_xac_nhan', 'da_xac_nhan', 'da_nhan_phong'], true)) {
+            $rollbackFn();
+            return ['ok' => false, 'http_status' => 409, 'reason' => 'booking_not_active', 'message' => 'Không thể hủy dịch vụ trên đơn đã hủy hoặc đã trả phòng.'];
+        }
+
+        $stSum = $db->prepare('SELECT COALESCE(SUM(Thanh_Tien), 0) AS amt, COUNT(*) AS cnt FROM DATPHONG_DICHVU WHERE Ma_Dat_Phong = :bid AND Ma_Dich_Vu = :sid');
+        $stSum->execute([':bid' => $bookingId, ':sid' => $serviceId]);
+        $sumRow = $stSum->fetch(PDO::FETCH_ASSOC);
+        if ((int)($sumRow['cnt'] ?? 0) === 0) {
+            $rollbackFn();
+            return ['ok' => false, 'http_status' => 404, 'reason' => 'service_not_attached', 'message' => 'Đơn đặt phòng không có dịch vụ Trả phòng muộn (#96) tường minh để hủy.'];
+        }
+
+        $removedAmt = round(max(0.0, (float)($sumRow['amt'] ?? 0.0)), 2);
+        $db->prepare('DELETE FROM DATPHONG_DICHVU WHERE Ma_Dat_Phong = :bid AND Ma_Dich_Vu = :sid')
+           ->execute([':bid' => $bookingId, ':sid' => $serviceId]);
+
+        if ($removedAmt > 0.0) {
+            $db->prepare('UPDATE DATPHONG SET Tong_Tien = GREATEST(0, Tong_Tien - :sub_amt), Ngay_Cap_Nhat = NOW() WHERE Ma_Dat_Phong = :bid')
+               ->execute([':sub_amt' => $removedAmt, ':bid' => $bookingId]);
+        }
+
+        if ($ownTx) {
+            $db->commit();
+            $ownTx = false;
+        } elseif ($useSp) {
+            $db->exec('RELEASE SAVEPOINT bo_cancel_lc96_sp');
+            $useSp = false;
+        }
+
+        return [
+            'ok'             => true,
+            'http_status'    => 200,
+            'reason'         => 'ok',
+            'booking_id'     => $bookingId,
+            'service_id'     => $serviceId,
+            'removed_amount' => $removedAmt,
+            'message'        => 'Đã hủy dịch vụ Trả phòng muộn 15:00 (#96) khỏi đơn #' . $bookingId . ' và giải phóng ngay suất phòng quay vòng.',
+        ];
+    } catch (Throwable $e) {
+        $rollbackFn();
+        return ['ok' => false, 'http_status' => 500, 'reason' => 'db_error', 'message' => 'Lỗi hệ thống khi hủy dịch vụ Trả phòng muộn.'];
+    }
+}
+
+/**
  * Kiểm tra dịch vụ có thuộc dữ liệu thử nghiệm/mẫu (Demo/Test) hoặc lỗi mất dấu '?' hay không.
  * Tuyệt đối không cho phép xác minh hoặc đổi tên gian lận các bản ghi này.
  */

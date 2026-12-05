@@ -572,7 +572,7 @@ $fmtInvSrc = static function (?string $src): string {
                 <input type="number" id="bulkMaintRooms" name="so_phong_bao_tri" min="0" max="<?= (int)$selectedRoom['So_Luong_Phong'] ?>" value="0" class="ha-input">
             </div>
             <div style="grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-                <span style="font-size:12px;color:#64748b"><i class="fa-solid fa-shield-halved"></i> Không thể giảm tổng phòng bán xuống thấp hơn (Đã đặt + Bảo trì) hoặc vượt quá <?= (int)$selectedRoom['So_Luong_Phong'] ?> phòng thực tế.</span>
+                <span style="font-size:12px;color:#64748b"><i class="fa-solid fa-shield-halved"></i> Không thể giảm tổng phòng bán xuống thấp hơn (Đã đặt + Bảo trì), không giảm phòng còn trống thấp hơn số phòng cam kết Trả phòng muộn 15:00 (#96), và không vượt quá <?= (int)$selectedRoom['So_Luong_Phong'] ?> phòng thực tế.</span>
                 <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-floppy-disk"></i> Áp dụng lịch tồn phòng</button>
             </div>
         </form>
@@ -634,6 +634,11 @@ $fmtInvSrc = static function (?string $src): string {
                         <td style="text-align:center">
                             <?php if ($row['has_record']): ?>
                                 <strong style="font-size:14px;color:<?= ($row['so_phong_con_trong'] > 0 && $row['dung_ban'] === 0) ? '#15803d' : '#64748b' ?>"><?= (int)$row['so_phong_con_trong'] ?></strong>
+                                <?php if ((int)($row['late_checkout_reserved_rooms'] ?? 0) > 0): ?>
+                                <div style="font-size:10.8px;color:#b45309;font-weight:600" title="Số phòng đang cam kết Trả phòng muộn 15:00 (#96) trả phòng trong ngày này — bảo vệ quay vòng 2 chiều">
+                                    Giữ #96: <?= (int)$row['late_checkout_reserved_rooms'] ?> · Nhận 14h: <?= (int)($row['effective_available_for_arrival'] ?? 0) ?>
+                                </div>
+                                <?php endif; ?>
                             <?php else: ?>—<?php endif; ?>
                         </td>
                         <td>

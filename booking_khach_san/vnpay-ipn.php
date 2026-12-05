@@ -63,7 +63,7 @@ if (($res['RspCode'] ?? '') === '00' && (string)($_GET['vnp_ResponseCode'] ?? ''
         $dpRow = $stDp->fetch(PDO::FETCH_ASSOC);
         $paySt = (string)($dpRow['Trang_Thai_Thanh_Toan'] ?? '');
         $dpEnv = strtolower((string)($dpRow['Moi_Truong_Du_Lieu'] ?? ''));
-        if (!in_array($dpEnv, ['test', 'staging', 'simulation', 'sandbox'], true) && in_array($paySt, ['dat_coc', 'da_thanh_toan'], true)) {
+        if (!in_array($dpEnv, ['test', 'staging', 'simulation', 'sandbox', 'historical_demo', 'demo', 'seed'], true) && in_array($paySt, ['dat_coc', 'da_thanh_toan'], true)) {
             $emailType = ($paySt === 'da_thanh_toan') ? 'payment_full' : 'payment_deposit';
             sendBookingConfirmationEmail($db, $bid, $emailType, (string)($res['txn_ref'] ?? ''));
         }

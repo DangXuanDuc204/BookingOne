@@ -615,15 +615,51 @@ function processVnpayIpn(PDO $db, array $inputParams, ?array $config = null): ar
         $vnpTransNo   = trim((string)($inputParams['vnp_TransactionNo'] ?? ''));
         $vnpBankCode  = trim((string)($inputParams['vnp_BankCode'] ?? ''));
 
+        if (is_file(__DIR__ . '/booking-hold-functions.php')) {
+            require_once __DIR__ . '/booking-hold-functions.php';
+        }
+
+        $isLateAfterHoldRelease = ($respCode === '00' && $txStatusCode === '00')
+            && function_exists('boIsBookingHoldExpiredOrReleasedForLateCallback')
+            && boIsBookingHoldExpiredOrReleasedForLateCallback($dp, $tx);
+
         $isLateAfterAutoExpire = (($tx['Trang_Thai'] ?? '') === 'that_bai')
             && $respCode === '00' && $txStatusCode === '00'
             && (($dp['Trang_Thai_Dat_Phong'] ?? '') === 'da_huy')
             && (int)($dp['Da_Giai_Phong_Giu_Cho'] ?? 0) === 1
-            && strpos((string)($tx['Noi_Dung'] ?? ''), 'Auto-expired') !== false;
+            && (
+                strpos((string)($tx['Noi_Dung'] ?? ''), 'Auto-expired') !== false
+                || $isLateAfterHoldRelease
+            );
 
         if (($tx['Trang_Thai'] ?? '') !== 'cho_thanh_toan' && !$isLateAfterAutoExpire) {
             if ($startedTx) $db->rollBack();
             return ['RspCode' => '02', 'Message' => 'Order already confirmed'];
+        }
+
+        // [BC165 Section 8 Criterion 9] Paid callback arriving after hold expiry/release:
+        // preserve da_huy & PHONG_TON (NEVER silently overwrite), record verified payment proof + DB & JSONL reconciliation alerts.
+        if ($isLateAfterHoldRelease && function_exists('boGuardLateVnpayCallbackAfterHoldRelease')) {
+            $guardOpts = [];
+            if (array_key_exists('suppress_file_log', $cfg) && !empty($cfg['suppress_file_log'])) {
+                $guardOpts['write_file_log'] = false;
+            }
+            $guardRes = boGuardLateVnpayCallbackAfterHoldRelease($db, $bookingId, $tx, $dp, $inputParams, $guardOpts);
+            if (function_exists('syncBookingCommissionSnapshot')) {
+                syncBookingCommissionSnapshot($db, $bookingId);
+            }
+            if ($startedTx) {
+                $db->commit();
+            }
+            return [
+                'RspCode'                  => (string)($guardRes['rsp_code'] ?? '00'),
+                'Message'                  => 'Confirm Success (Late callback logged for reconciliation)',
+                'booking_id'               => $bookingId,
+                'txn_ref'                  => $txnRef,
+                'late_callback_guarded'    => !empty($guardRes['guarded']),
+                'silent_overwrite_blocked' => !empty($guardRes['silent_overwrite_blocked']),
+                'reconciliation_required'  => !empty($guardRes['reconciliation_required']),
+            ];
         }
 
         if ($respCode === '00' && $txStatusCode === '00') {

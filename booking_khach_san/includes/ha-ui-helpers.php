@@ -338,7 +338,10 @@ if (!function_exists('haGetDataEnvLabel')) {
         $key = strtolower(trim($env));
         return match ($key) {
             'production', 'prod' => 'Thương mại thực tế',
+            'internal_thesis'    => 'Nội bộ đồ án',
+            'sandbox'            => 'Thử nghiệm Sandbox',
             'staging'            => 'Môi trường thử nghiệm',
+            'historical_demo'    => 'Lịch sử mẫu',
             'demo', 'seed'       => 'Dữ liệu mẫu',
             'historical'         => 'Dữ liệu lịch sử',
             'test'               => 'Dữ liệu kiểm thử',

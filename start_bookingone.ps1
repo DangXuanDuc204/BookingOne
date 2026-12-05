@@ -126,7 +126,7 @@ function Test-FlaskHealthValid($Health, [string]$ExpectedDb) {
     if (-not $Health) { return $false }
     if ($Health.status -ne 'healthy') { return $false }
     if ($Health.database_name -ne $ExpectedDb) { return $false }
-    if ($Health.mysql_session_tz -and $Health.mysql_session_tz -ne '+07:00') { return $false }
+    if (-not $Health.mysql_session_tz -or $Health.mysql_session_tz -ne '+07:00') { return $false }
     return $true
 }
 
@@ -212,7 +212,7 @@ function Get-BookingOneTaskStatus([string[]]$TaskNames) {
     return $results
 }
 
-function Stop-FlaskOnPort([int]$Port) {
+function Stop-FlaskOnPort([int]$Port, [int]$WaitReleaseSec = 6) {
     $pids = Get-PortPids $Port
     foreach ($pidToStop in $pids) {
         $proc = Get-Process -Id $pidToStop -ErrorAction SilentlyContinue
@@ -220,7 +220,10 @@ function Stop-FlaskOnPort([int]$Port) {
             Stop-Process -Id $pidToStop -Force -ErrorAction SilentlyContinue
         }
     }
-    Start-Sleep -Seconds 1
+    $deadline = (Get-Date).AddSeconds($WaitReleaseSec)
+    while ((Test-PortListening $Port) -and ((Get-Date) -lt $deadline)) {
+        Start-Sleep -Milliseconds 250
+    }
 }
 
 $pythonBin = Resolve-PythonExecutable
@@ -296,7 +299,8 @@ if (-not $SkipAI) {
         if ($needStartAi) {
             # Strictly pin official Flask AI to main DB ql_datphongkhachsan on port 5000 (+07:00).
             # IMPORTANT on Windows CRT: do NOT set $env:TZ = 'Asia/Ho_Chi_Minh' (CRT falls back to UTC);
-            # use BOOKINGONE_TIMEZONE for Python ZoneInfo('Asia/Ho_Chi_Minh').
+            # clear any inherited TZ and use BOOKINGONE_TIMEZONE for Python ZoneInfo('Asia/Ho_Chi_Minh').
+            Remove-Item Env:TZ -ErrorAction SilentlyContinue
             $env:DB_HOST             = '127.0.0.1'
             $env:DB_NAME             = $officialDbName
             $env:FLASK_PORT          = [string]$officialFlaskPort

@@ -128,13 +128,16 @@ if (empty($errors)) {
         $warningPhong = $priceCalc['message'];
     }
 
-    // Kiểm tra tồn phòng trên TẤT CẢ các đêm dùng inventory-functions
+    // Kiểm tra tồn phòng trên TẤT CẢ các đêm dùng inventory-functions (BC165: đã trừ quỹ Trả phòng muộn 15:00 #96)
     $availCheck = checkRoomAvailability($db, $roomId, $checkin, $checkout, $rooms);
     $hotelDepositPolicy = getHotelDepositPolicy($db, $hotelId);
 
     if (!$availCheck['available'] && $warningPhong === '') {
         if (($availCheck['reason'] ?? '') === 'missing_data') {
             $warningPhong = 'Loại phòng này chưa có dữ liệu tồn phòng (hoặc chưa mở bán) cho toàn bộ các đêm bạn chọn.';
+        } elseif (($availCheck['reason'] ?? '') === 'late_checkout_turnover_reserved') {
+            $warningPhong = (string)($availCheck['message']
+                ?? ('Loại phòng này chỉ còn ' . (int)$availCheck['min_available'] . ' phòng khả dụng cho lượt nhận phòng 14:00 sau khi bảo vệ các suất Trả phòng muộn 15:00 (#96).'));
         } elseif ($availCheck['min_available'] === 0) {
             $warningPhong = 'Loại phòng này đã hết phòng trong khoảng ngày bạn chọn.';
         } else {
@@ -215,7 +218,7 @@ include 'includes/navbar.php';
 </div>
 
 <?php if ($warningPhong): ?>
-<div class="booking-warning">
+<div class="booking-warning"<?= (!empty($availCheck['late_checkout_blocked'])) ? ' data-late-checkout-arrival-blocked="1" data-effective-available="' . (int)($availCheck['min_available'] ?? 0) . '" data-raw-available="' . (int)($availCheck['raw_min_available'] ?? 0) . '" data-late-checkout-reserved="' . (int)($availCheck['late_checkout_reserved_on_blocking_date'] ?? 0) . '"' : '' ?>>
     <i class="fa-solid fa-triangle-exclamation"></i> <?= e($warningPhong) ?>
 </div>
 <?php endif; ?>
