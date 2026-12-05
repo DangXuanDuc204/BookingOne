@@ -1,0 +1,317 @@
+﻿/* ============================================================
+   RESPONSIVE – booking_khach_san
+   ============================================================ */
+
+/* Tablet 1024 */
+@media (max-width:1024px) {
+    .hotels-grid       { grid-template-columns:repeat(2,1fr) }
+    .destinations-grid { grid-template-columns:repeat(2,1fr) }
+    .why-grid          { grid-template-columns:repeat(2,1fr) }
+    .footer-grid       { grid-template-columns:1fr 1fr; gap:32px }
+    .ptypes-grid       { grid-template-columns:repeat(3,1fr) }
+    .rooms-grid        { grid-template-columns:repeat(2,1fr) }
+    .testimonials-grid { grid-template-columns:repeat(2,1fr) }
+    .blog-grid         { grid-template-columns:1fr 1fr }
+    .blog-card--featured { grid-column:1/-1 }
+    .search-box { grid-template-columns:1fr 1fr; gap:12px }
+    .search-box .btn-search { grid-column:1/-1; width:100% }
+    .listing-search-form { grid-template-columns:1fr 1fr }
+    .listing-search-form .btn-search { grid-column:1/-1; width:100% }
+    .detail-content-layout { grid-template-columns:minmax(0,1fr) 280px }
+    .room-selection-card { grid-template-columns:1fr }
+    .room-info-panel { border-right:none; border-bottom:1px solid #e5e7eb; min-width:0 }
+    .room-options-panel { min-width:0; width:100% }
+    .room-options-table { width:100%; min-width:0 }
+}
+
+/* Tablet 992 – chi tiết khách sạn */
+@media (max-width:992px) {
+    .detail-content-layout { grid-template-columns:1fr }
+    .detail-sidebar { order:-1 }
+    .booking-sticky-box { position:static }
+    .room-selection-card { grid-template-columns:1fr }
+    .room-info-panel { border-right:none; border-bottom:1px solid #e5e7eb; min-width:0 }
+    .room-options-panel { min-width:0; width:100% }
+    .room-options-wrap { width:100%; max-width:100% }
+    .room-options-table { width:100%; min-width:0; table-layout:auto }
+}
+
+/* Mobile 768 */
+@media (max-width:768px) {
+    .header-nav,.header-right { display:none }
+    .hamburger { display:flex }
+    .header-nav {
+        position:fixed; top:var(--header-h); left:0; right:0;
+        background:#fff; flex-direction:column; align-items:stretch;
+        padding:8px 16px 12px; box-shadow:0 4px 20px rgba(0,0,0,.10);
+        border-top:1px solid #e5e7eb; z-index:999; gap:2px;
+    }
+    .header-nav.open { display:flex }
+    .header-right {
+        position:fixed; top:calc(var(--header-h) + 220px); left:0; right:0;
+        background:#fff; flex-direction:column; align-items:stretch;
+        padding:8px 16px 16px; z-index:999; gap:8px;
+        border-top:1px solid #e5e7eb;
+        /* Khi tv-dropdown mở thì header-right không được che */
+    }
+    .header-right.open { display:flex }
+    /* Khi dropdown tài khoản mở, ẩn header-right để không che */
+    body.tv-dropdown-open .header-right { display: none !important; }
+    .header-divider { display:none }
+    .lang-wrap { width:100% }
+    .lang-btn { width:100%; justify-content:center; border-radius:8px }
+    .lang-dropdown { left:0; right:0; min-width:unset }
+    .header-auth { flex-direction:column; width:100%; gap:8px }
+    .header-auth .btn { width:100%; justify-content:center; border-radius:8px }
+    .user-menu-btn { width:100%; justify-content:center; border-radius:8px }
+    .user-dropdown { left:0; right:0; position:static; box-shadow:none; border:1px solid #e5e7eb; margin-top:4px }
+
+    .hero { min-height:420px; padding-top:56px; padding-bottom:110px }
+    .hero-title { font-size:26px }
+    .hero-desc { font-size:15px }
+    .hero-stats { padding:10px 16px }
+    .hero-stat { padding:0 14px }
+    .hero-stat strong { font-size:18px }
+
+    .search-box { grid-template-columns:1fr; padding:16px; border-radius:14px; margin:0 12px }
+    .search-wrap { margin-top:-44px }
+    .listing-search-form { grid-template-columns:1fr }
+    .listing-search-card { padding:14px; border-radius:14px }
+    .listing-page-heading h1 { font-size:22px }
+
+    .promo-grid { grid-template-columns:1fr }
+    .destinations-grid { grid-template-columns:repeat(2,1fr) }
+    .hotels-grid { grid-template-columns:repeat(2,1fr) }
+    .why-grid { grid-template-columns:repeat(2,1fr) }
+    .rooms-grid { grid-template-columns:1fr 1fr }
+    .testimonials-grid { grid-template-columns:1fr }
+    .blog-grid { grid-template-columns:1fr }
+    .blog-card--featured { grid-column:auto }
+    .footer-grid { grid-template-columns:1fr; gap:28px }
+    .footer-bottom .container { flex-direction:column; text-align:center }
+    .rating-summary { flex-direction:column; gap:20px; max-width:100% }
+    .cta-content h2 { font-size:24px }
+    .cta-btns { flex-direction:column; align-items:center }
+    .cta-btns .btn { width:100%; max-width:320px }
+    .section { padding:48px 0 }
+
+    /* Chi tiết */
+    .hotel-gallery-grid { grid-template-columns:1fr; height:auto; border-radius:10px }
+    .gallery-main { height:220px; border-radius:10px 10px 0 0 }
+    .gallery-thumbs { grid-template-columns:repeat(4,1fr); grid-template-rows:1fr; height:72px }
+    .gallery-thumb:nth-child(1) { border-radius:0 }
+    .gallery-thumb:nth-child(4) { border-radius:0 0 10px 0 }
+    .detail-header-card { flex-direction:column }
+    .hotel-price-box { width:100% }
+    .price-box-inner { min-width:unset }
+    .overview-grid { grid-template-columns:1fr }
+    .amenities-grid { grid-template-columns:repeat(2,1fr) }
+    .policy-grid { grid-template-columns:1fr }
+    .hotel-list-layout { grid-template-columns: minmax(0, 1fr); }
+    .hotel-list-layout .filter-sidebar { position:static; max-width:100%; min-width:0; }
+    .hotel-results, .hotel-list, .hcard-list { min-width:0; max-width:100%; }
+    .hcard { grid-template-columns: minmax(0, 1fr); width:100%; max-width:100%; }
+    .hcard__img-wrap { width:100%; height:200px; }
+    .hcard__body { padding:14px 16px; min-width:0; }
+    .hcard__name, .hcard__addr, .hcard__desc { overflow-wrap:anywhere; word-break:break-word; }
+    .hcard__footer { flex-direction:column; align-items:stretch; gap:10px; }
+    .hcard__price-action { flex-direction:row; align-items:center; justify-content:space-between; width:100%; flex-wrap:wrap; gap:8px; }
+    .hcard__price { text-align:left; }
+    .hcard__price-action .btn { min-height:40px; padding:9px 16px; display:inline-flex; align-items:center; justify-content:center; }
+    .results-topbar { flex-direction:column; gap:12px }
+    .results-sort { width:100% }
+    .results-sort .sort-select { width:100% }
+
+    /* Chi tiết khách sạn — #rooms mobile vertical card layout (không tràn ngang) */
+    .tvd-layout, .tvd-main, .tvd-card, .room-list, .room-selection-card, .room-info-panel, .room-options-panel {
+        min-width: 0;
+        max-width: 100%;
+    }
+    .room-info-panel { padding: 14px; }
+    .room-image-wrap img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        border-radius: 8px;
+    }
+    .room-options-panel { padding: 12px 14px; }
+    .room-options-table,
+    .room-options-table tbody,
+    .room-options-table tr.room-option-row {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+    .room-options-table colgroup,
+    .room-options-table thead {
+        display: none;
+    }
+    .room-options-table tr.room-option-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .room-options-table td {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        text-align: left !important;
+        width: 100% !important;
+        padding: 8px 0;
+        border-bottom: 1px dashed #e2e8f0;
+        font-size: 13.5px;
+    }
+    .room-options-table td:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+    }
+    .room-qty-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 10px;
+    }
+    .room-qty-select {
+        width: auto !important;
+        min-width: 112px;
+        min-height: 38px;
+        font-size: 14px !important;
+    }
+    .choose-room-btn {
+        display: flex !important;
+        width: 100% !important;
+        justify-content: center;
+        align-items: center;
+        min-height: 42px;
+        font-size: 14px !important;
+    }
+}
+
+/* Mobile 480 */
+@media (max-width:480px) {
+    .destinations-grid { grid-template-columns:1fr 1fr; gap:10px }
+    .hotels-grid { grid-template-columns:1fr }
+    .why-grid { grid-template-columns:1fr }
+    .rooms-grid { grid-template-columns:1fr }
+    .ptypes-grid { grid-template-columns:repeat(2,1fr) }
+    .hero-title { font-size:22px }
+    .hero-stats { flex-direction:column; gap:8px }
+    .hero-stat-divider { width:60px; height:1px }
+    .search-box { margin:0 8px }
+    .section { padding:36px 0 }
+    .section-title { font-size:20px }
+    .footer-top { padding:36px 0 24px }
+    .gallery-main { height:180px }
+    .gallery-thumbs { height:60px }
+    .amenities-grid { grid-template-columns:1fr 1fr }
+}
+
+@media (max-width: 380px) {
+    .hcard__img-wrap { height:170px; }
+    .hcard__price-action { flex-direction:column; align-items:stretch; }
+    .hcard__price-action .btn { width:100%; }
+    .hcard__price .price-val { font-size:18px; }
+}
+
+body { overflow-x: hidden }
+/* KHÔNG đặt overflow-x:hidden trên .container – gây clip nội dung */
+
+/* ── Booking flow responsive ──────────────────────────────── */
+@media (max-width: 992px) {
+    .booking-layout { grid-template-columns: 1fr; }
+    .booking-sidebar { order: -1; }
+    .booking-summary-card { position: static; }
+}
+@media (max-width: 600px) {
+    .booking-form-grid { grid-template-columns: 1fr; }
+    .bf-field--full { grid-column: auto; }
+    .booking-hotel-info, .booking-room-info { flex-direction: column; }
+    .booking-hotel-img, .booking-room-img { width: 100%; height: 160px; }
+    .success-detail-grid { grid-template-columns: 1fr; }
+    .success-actions { flex-direction: column; align-items: stretch; }
+    .success-actions .btn { justify-content: center; }
+    .booking-success-card { padding: 24px 16px; }
+    .bs-dates { flex-direction: column; gap: 6px; }
+}
+
+/* ── User area responsive ─────────────────────────────────── */
+@media (max-width: 992px) {
+    .user-layout { grid-template-columns: minmax(0, 1fr); }
+    .user-sidebar { position:static; min-width:0; max-width:100%; overflow:hidden; }
+    .user-menu { flex-direction:row; overflow-x:auto; gap:4px; scrollbar-width:none; }
+    .user-menu::-webkit-scrollbar { display:none; }
+    .user-menu-link { white-space:nowrap; flex-shrink:0; }
+    .user-menu-divider { display:none; }
+    .user-stat-grid { grid-template-columns:repeat(2,1fr); }
+    .quick-links { grid-template-columns:repeat(2,1fr); }
+    .favorite-grid { grid-template-columns:repeat(2,1fr); }
+    .bd-info-grid { grid-template-columns:repeat(2,1fr); }
+    .profile-info-grid { grid-template-columns:repeat(2,1fr); }
+    .pf-grid { grid-template-columns:1fr; }
+}
+
+@media (max-width: 600px) {
+    .user-stat-grid { grid-template-columns:1fr 1fr; }
+    .quick-links { grid-template-columns:repeat(2,1fr); }
+    .favorite-grid { grid-template-columns:1fr; }
+    .booking-history-card { grid-template-columns:90px 1fr; }
+    .bhc-img { height:100%; }
+    .bd-info-grid { grid-template-columns:1fr 1fr; }
+    .profile-info-grid { grid-template-columns:1fr; }
+    .coupon-card { grid-template-columns:80px 1fr; }
+    .coupon-discount { font-size:18px; }
+    .booking-action-bar { flex-direction:column; align-items:stretch; }
+    .booking-action-bar .btn { justify-content:center; }
+    .ai-rec-card { grid-template-columns: 1fr !important; }
+    .ai-rec-card > div:last-child { padding: 14px !important; }
+}
+
+/* ── Traveloka account dropdown mobile ───────────────────── */
+@media (max-width: 768px) {
+    .tv-dropdown {
+        position: fixed;
+        top: var(--header-h);
+        right: 0;
+        left: 0;
+        width: 100%;
+        border-radius: 0 0 16px 16px;
+        max-height: calc(100vh - var(--header-h));
+        overflow-y: auto;
+        /* Đảm bảo dropdown nằm TRÊN header-right */
+        z-index: 3000;
+    }
+    /* Đảm bảo link trong dropdown click được */
+    .tv-dropdown .tv-dd-item,
+    .tv-dropdown a {
+        position: relative;
+        z-index: 3001;
+        pointer-events: auto !important;
+    }
+    .tv-account-info { display: none; }
+    .tv-chevron { display: none; }
+    .tv-account-btn { padding: 4px; border-radius: 50%; }
+}
+@media (max-width: 480px) {
+    .tv-dd-menu { max-height: none; }
+}
+
+/* ── Filter sidebar responsive ───────────────────────────── */
+@media (max-width: 992px) {
+    .filter-amenity-grid { grid-template-columns: repeat(3, 1fr) }
+    .filter-active-tags  { display: none } /* ẩn trên mobile để tiết kiệm space */
+}
+@media (max-width: 768px) {
+    .filter-amenity-grid { grid-template-columns: repeat(2, 1fr) }
+    .fat-tag             { font-size: 11px; padding: 2px 8px }
+    .results-topbar      { flex-direction: column; gap: 10px }
+    .results-sort        { width: 100% }
+    .results-sort .sort-select { width: 100% }
+    .results-heading h2  { font-size: 17px }
+    .filter-apply-btn    { position: sticky; bottom: 0; z-index: 10; box-shadow: 0 -2px 12px rgba(0,0,0,.08) }
+}
+@media (max-width: 480px) {
+    .filter-amenity-chip { font-size: 11px; padding: 6px 7px; gap: 4px }
+    .filter-amenity-chip i { font-size: 11px }
+}

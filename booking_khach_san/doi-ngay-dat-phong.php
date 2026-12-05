@@ -1,0 +1,301 @@
+<?php
+require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/inventory-functions.php';
+requireLogin();
+
+$db  = (new Database())->getConnection();
+$uid = currentUserId();
+$id  = (int)($_GET['id'] ?? 0);
+
+if ($id <= 0) { header('Location: ' . BASE_URL . 'dat-phong-cua-toi.php'); exit; }
+
+// ── Lấy đơn + chi tiết phòng ─────────────────────────────────────────────────
+$stmt = $db->prepare("
+    SELECT dp.*, k.Ten_Khach_San, tt.Ten_Tinh_Thanh,
+           dpp.Gia_Moi_Dem, dpp.So_Luong_Phong, dpp.Ma_Loai_Phong,
+           dpp.Ma_Dat_Phong_Phong, lp.Ten_Loai_Phong
+    FROM DATPHONG dp
+    JOIN KHACHSAN k    ON k.Ma_Khach_San    = dp.Ma_Khach_San
+    JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh  = k.Ma_Tinh_Thanh
+    LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
+    LEFT JOIN LOAI_PHONG lp      ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+    WHERE dp.Ma_Dat_Phong = :id AND dp.Ma_Nguoi_Dung = :uid
+    LIMIT 1
+");
+$stmt->execute([':id' => $id, ':uid' => $uid]);
+$dp = $stmt->fetch();
+
+// ── Kiểm tra quyền & trạng thái ──────────────────────────────────────────────
+// Chỉ cho đổi ngày khi pending (cho_xac_nhan) hoặc confirmed (da_xac_nhan)
+$allowChange = ['cho_xac_nhan', 'da_xac_nhan'];
+if (!$dp || !in_array($dp['Trang_Thai_Dat_Phong'], $allowChange)) {
+    header('Location: ' . BASE_URL . 'chi-tiet-don-dat-phong.php?id=' . $id . '&error=cannot_change_date');
+    exit;
+}
+
+$soPhong    = max(1, (int)($dp['So_Luong_Phong'] ?? 1));
+$roomTypeId = (int)($dp['Ma_Loai_Phong'] ?? 0);
+$giaDem     = (float)($dp['Gia_Moi_Dem'] ?? 0);
+
+// Ngày tối thiểu: hôm nay (không cho chọn ngày quá khứ)
+$today       = date('Y-m-d');
+$minCheckin  = $today;
+$minCheckout = date('Y-m-d', strtotime($today . ' +1 day'));
+
+// Kiểm tra tồn phòng cho ngày hiện tại (để hiển thị cảnh báo nếu cần)
+$availWarning = '';
+
+$errorMsg = '';
+if (isset($_GET['error'])) {
+    $errorMsg = match($_GET['error']) {
+        'invalid'           => 'Ngày không hợp lệ. Vui lòng chọn lại.',
+        'no_room'           => 'Không đủ phòng trống cho khoảng ngày mới bạn chọn. Booking cũ được giữ nguyên.',
+        'failed'            => 'Đổi ngày thất bại. Vui lòng thử lại.',
+        'cannot_change_date'=> 'Đơn đặt phòng này không thể đổi ngày.',
+        default             => 'Có lỗi xảy ra.',
+    };
+}
+
+$pageTitle = 'Đổi ngày đặt phòng – ' . SITE_NAME;
+include 'includes/header.php';
+include 'includes/navbar.php';
+?>
+<div class="user-page">
+<div class="container">
+<div class="user-layout">
+<?php include 'includes/user-sidebar.php'; ?>
+<main class="user-content">
+
+    <div class="user-page-header">
+        <h1><i class="fa-solid fa-calendar-days"></i> Đổi ngày đặt phòng</h1>
+    </div>
+
+    <?php if ($errorMsg): ?>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:14px 18px;margin-bottom:20px;color:#dc2626;display:flex;align-items:center;gap:10px">
+        <i class="fa-solid fa-circle-exclamation"></i> <?= e($errorMsg) ?>
+    </div>
+    <?php endif; ?>
+
+    <!-- Thông tin đặt phòng hiện tại -->
+    <div class="user-card">
+        <h3 class="user-card-title"><i class="fa-solid fa-hotel"></i> Thông tin đặt phòng hiện tại</h3>
+        <div class="bd-info-grid">
+            <div class="bd-info-item">
+                <span>Khách sạn</span>
+                <strong><?= e($dp['Ten_Khach_San']) ?></strong>
+            </div>
+            <div class="bd-info-item">
+                <span>Loại phòng</span>
+                <strong><?= e($dp['Ten_Loai_Phong'] ?? '—') ?></strong>
+            </div>
+            <div class="bd-info-item">
+                <span>Ngày nhận phòng hiện tại</span>
+                <strong style="color:#0194f3"><?= dateVN($dp['Ngay_Nhan_Phong']) ?></strong>
+            </div>
+            <div class="bd-info-item">
+                <span>Ngày trả phòng hiện tại</span>
+                <strong style="color:#0194f3"><?= dateVN($dp['Ngay_Tra_Phong']) ?></strong>
+            </div>
+            <div class="bd-info-item">
+                <span>Số đêm hiện tại</span>
+                <strong><?= (int)$dp['So_Dem'] ?> đêm</strong>
+            </div>
+            <div class="bd-info-item">
+                <span>Số phòng</span>
+                <strong><?= $soPhong ?> phòng</strong>
+            </div>
+            <div class="bd-info-item">
+                <span>Giá/phòng/đêm</span>
+                <strong><?= formatPrice($giaDem) ?></strong>
+            </div>
+            <div class="bd-info-item">
+                <span>Tổng tiền hiện tại</span>
+                <strong><?= formatPrice($dp['Tong_Tien']) ?></strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form đổi ngày -->
+    <div class="user-card">
+        <h3 class="user-card-title"><i class="fa-solid fa-calendar-days"></i> Chọn ngày mới</h3>
+
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 16px;margin-bottom:20px;font-size:13px;color:#92400e;display:flex;align-items:flex-start;gap:8px">
+            <i class="fa-solid fa-triangle-exclamation" style="margin-top:1px;flex-shrink:0"></i>
+            <span>
+                Hệ thống sẽ hoàn tồn kho ngày cũ và kiểm tra tồn kho ngày mới.
+                Nếu không đủ phòng cho ngày mới, booking cũ sẽ được <strong>giữ nguyên</strong>.
+            </span>
+        </div>
+
+        <form method="POST" action="<?= BASE_URL ?>xu-ly-doi-ngay-dat-phong.php" id="changeDateForm">
+            <input type="hidden" name="csrf_token"    value="<?= e(generateCsrfToken()) ?>">
+            <input type="hidden" name="booking_id"    value="<?= $id ?>">
+            <input type="hidden" name="old_checkin"   value="<?= e($dp['Ngay_Nhan_Phong']) ?>">
+            <input type="hidden" name="old_checkout"  value="<?= e($dp['Ngay_Tra_Phong']) ?>">
+            <input type="hidden" name="room_type_id"  value="<?= $roomTypeId ?>">
+            <input type="hidden" name="so_phong"      value="<?= $soPhong ?>">
+            <input type="hidden" name="gia_moi_dem"   value="<?= $giaDem ?>">
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+                <!-- Ngày nhận phòng mới -->
+                <div>
+                    <label style="display:block;font-weight:600;color:#374151;margin-bottom:6px;font-size:14px">
+                        Ngày nhận phòng mới <span style="color:#ef4444">*</span>
+                    </label>
+                    <input type="date" name="new_checkin" id="newCheckin"
+                           min="<?= $minCheckin ?>"
+                           value="<?= $dp['Ngay_Nhan_Phong'] >= $today ? e($dp['Ngay_Nhan_Phong']) : $today ?>"
+                           required
+                           style="width:100%;height:46px;padding:0 14px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;outline:none;cursor:pointer">
+                </div>
+                <!-- Ngày trả phòng mới -->
+                <div>
+                    <label style="display:block;font-weight:600;color:#374151;margin-bottom:6px;font-size:14px">
+                        Ngày trả phòng mới <span style="color:#ef4444">*</span>
+                    </label>
+                    <input type="date" name="new_checkout" id="newCheckout"
+                           min="<?= $minCheckout ?>"
+                           value="<?= e($dp['Ngay_Tra_Phong']) ?>"
+                           required
+                           style="width:100%;height:46px;padding:0 14px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;outline:none;cursor:pointer">
+                </div>
+            </div>
+
+            <!-- Bảng so sánh & tính tiền -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+
+                <!-- Cũ -->
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px">
+                    <div style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">
+                        Hiện tại
+                    </div>
+                    <div style="font-size:13px;color:#64748b;margin-bottom:4px">
+                        <?= dateVN($dp['Ngay_Nhan_Phong']) ?> → <?= dateVN($dp['Ngay_Tra_Phong']) ?>
+                    </div>
+                    <div style="font-size:13px;color:#64748b;margin-bottom:8px">
+                        <?= (int)$dp['So_Dem'] ?> đêm
+                    </div>
+                    <div style="font-size:16px;font-weight:700;color:#1e293b">
+                        <?= formatPrice($dp['Tong_Tien']) ?>
+                    </div>
+                </div>
+
+                <!-- Mới -->
+                <div style="background:#e6f3fe;border:1.5px solid #93c5fd;border-radius:12px;padding:16px">
+                    <div style="font-size:11px;font-weight:700;color:#0194f3;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">
+                        Sau khi đổi
+                    </div>
+                    <div style="font-size:13px;color:#1e40af;margin-bottom:4px" id="newDateRange">
+                        Chọn ngày mới
+                    </div>
+                    <div style="font-size:13px;color:#1e40af;margin-bottom:8px" id="newNights">—</div>
+                    <div style="font-size:16px;font-weight:700;color:#0194f3" id="newTotal">—</div>
+                </div>
+            </div>
+
+            <!-- Chênh lệch tiền -->
+            <div id="diffRow" style="display:none;padding:12px 16px;border-radius:10px;margin-bottom:20px;font-size:14px;font-weight:600;text-align:center"></div>
+
+            <div class="booking-action-bar">
+                <a href="<?= BASE_URL ?>chi-tiet-don-dat-phong.php?id=<?= $id ?>"
+                   class="btn btn-outline-primary">
+                    <i class="fa-solid fa-arrow-left"></i> Quay lại
+                </a>
+                <button type="submit" class="btn btn-primary" id="submitChange">
+                    <i class="fa-solid fa-calendar-days"></i> Xác nhận đổi ngày
+                </button>
+            </div>
+        </form>
+    </div>
+
+</main>
+</div>
+</div>
+</div>
+
+<script>
+(function () {
+    var giaDem      = <?= $giaDem ?>;
+    var soPhong     = <?= $soPhong ?>;
+    var tongCu      = <?= (float)$dp['Tong_Tien'] ?>;
+    var thuePct     = 0.10; // 10% thuế
+
+    var checkinEl   = document.getElementById('newCheckin');
+    var checkoutEl  = document.getElementById('newCheckout');
+    var rangeEl     = document.getElementById('newDateRange');
+    var nightsEl    = document.getElementById('newNights');
+    var totalEl     = document.getElementById('newTotal');
+    var diffEl      = document.getElementById('diffRow');
+
+    function formatVND(n) {
+        return n.toLocaleString('vi-VN') + ' ₫';
+    }
+
+    function formatDateVN(str) {
+        if (!str) return '';
+        var p = str.split('-');
+        return p[2] + '/' + p[1] + '/' + p[0];
+    }
+
+    function update() {
+        var ci = checkinEl.value;
+        var co = checkoutEl.value;
+        if (!ci || !co || co <= ci) {
+            rangeEl.textContent = 'Ngày không hợp lệ';
+            nightsEl.textContent = '—';
+            totalEl.textContent  = '—';
+            diffEl.style.display = 'none';
+            return;
+        }
+
+        var d1 = new Date(ci), d2 = new Date(co);
+        var nights = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+        if (nights < 1) nights = 1;
+
+        var tienPhong = giaDem * soPhong * nights;
+        var thue      = Math.round(tienPhong * thuePct);
+        var tongMoi   = tienPhong + thue;
+        var diff      = tongMoi - tongCu;
+
+        rangeEl.textContent  = formatDateVN(ci) + ' → ' + formatDateVN(co);
+        nightsEl.textContent = nights + ' đêm';
+        totalEl.textContent  = formatVND(tongMoi);
+
+        diffEl.style.display = 'block';
+        if (diff > 0) {
+            diffEl.style.background = '#fef3c7';
+            diffEl.style.color      = '#92400e';
+            diffEl.style.border     = '1px solid #fde68a';
+            diffEl.textContent      = 'Phụ thu thêm: +' + formatVND(diff);
+        } else if (diff < 0) {
+            diffEl.style.background = '#f0fdf4';
+            diffEl.style.color      = '#15803d';
+            diffEl.style.border     = '1px solid #bbf7d0';
+            diffEl.textContent      = 'Giảm: ' + formatVND(diff);
+        } else {
+            diffEl.style.background = '#f8fafc';
+            diffEl.style.color      = '#64748b';
+            diffEl.style.border     = '1px solid #e2e8f0';
+            diffEl.textContent      = 'Tổng tiền không thay đổi';
+        }
+    }
+
+    // Khi đổi checkin → tự điều chỉnh min checkout
+    checkinEl.addEventListener('change', function () {
+        var d = new Date(checkinEl.value);
+        d.setDate(d.getDate() + 1);
+        var minCo = d.toISOString().split('T')[0];
+        checkoutEl.min = minCo;
+        if (checkoutEl.value <= checkinEl.value) {
+            checkoutEl.value = minCo;
+        }
+        update();
+    });
+
+    checkoutEl.addEventListener('change', update);
+    update();
+})();
+</script>
+
+<?php include 'includes/footer.php'; ?>

@@ -1,0 +1,70 @@
+# ============================================================================
+# BookingOne — Strict Secret-Free Local Git Ignore Rules (BC164)
+# ZERO secrets, .env, backups, DB dumps, ML binaries, logs, cache, or uploads!
+# ============================================================================
+
+# 1. Secrets & Local Environment Configurations (NEVER COMMIT)
+.env
+.env.*
+*.env
+*.local.env
+*.secret*
+!.env.example
+!booking_khach_san/.env.example
+storage_secure_config/
+storage_secure_partner_docs/
+
+# 2. Backups, Archives, Executables & Generated PDF Reports
+backups/
+database/backups/
+tools/*.exe
+*.bak
+*.zip
+*.7z
+*.tar.gz
+*.pdf
+
+# 3. Database Dumps (Exclude all *.sql EXCEPT tracked BC161-BC164 migrations)
+*.sql
+!database/migrations_bc161/*.sql
+!database/migrations_bc162/*.sql
+!database/migrations_bc163/*.sql
+!database/migrations_bc164/*.sql
+!database/migrations_bc16*/**/*.sql
+
+# 4. Runtime Logs, Temp, Cache, Sessions & User/Test Uploads
+storage/logs/
+runtime_logs/
+database/logs/
+*.log
+tmp/
+cache/
+sessions/
+booking_khach_san/.codex_tmp_csv_check/
+booking_khach_san/uploads/
+
+# 5. Python & AI/ML Caches, Models & Raw Datasets
+__pycache__/
+*.py[cod]
+.pytest_cache/
+BookingOne_AI/models/
+BookingOne_AI/data/*.csv
+*.joblib
+*.pkl
+
+# 6. Historical One-Off Import Batches & Legacy R79-R86 Audit/Report Scripts
+# (Contains historical scrape dumps and ephemeral test passwords; 0 runtime deps)
+data_import_batch*/
+database/wikimedia_pool/
+database/r79_*.py
+database/r8*.py
+database/r8*.php
+database/r82_18_official_pages_extract.txt
+database/generate_report_*.py
+
+# 7. OS & Editor Metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

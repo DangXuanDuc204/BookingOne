@@ -1,0 +1,2020 @@
+<?php
+/**
+ * functions.php
+ * Các hàm tiện ích dùng chung toàn dự án
+ */
+
+// ─── Thư mục gốc vật lý của project ────────────────────────────────────────
+if (!defined('ROOT_PATH')) {
+    define('ROOT_PATH', rtrim(str_replace('\\', '/', dirname(__DIR__)), '/'));
+}
+
+// ─── Bảng map đường dẫn ảnh cũ → thư mục mới ───────────────────────────────
+// Dùng để chuẩn hoá đường dẫn SQL lưu sai thư mục
+const IMAGE_DIR_MAP = [
+    'assets/images/hotels/'  => 'assets/images/properties/',
+    'assets/images/hotel/'   => 'assets/images/properties/',
+    'assets/images/banner/'  => 'assets/images/banners/',
+    'assets/images/room/'    => 'assets/images/rooms/',
+];
+
+// ─── Ảnh mặc định theo type ──────────────────────────────────────────────────
+const IMAGE_DEFAULTS = [
+    'banner'   => 'assets/images/banners/default-banner.jpg',
+    'property' => 'assets/images/properties/default-property.jpg',
+    'room'     => 'assets/images/rooms/default-room.jpg',
+];
+
+// ─── Thư mục đích theo type ──────────────────────────────────────────────────
+const IMAGE_TYPE_DIR = [
+    'banner'   => 'assets/images/banners/',
+    'property' => 'assets/images/properties/',
+    'room'     => 'assets/images/rooms/',
+];
+
+// ────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Escape HTML để tránh XSS
+ */
+function e(?string $str): string
+{
+    return htmlspecialchars((string)$str, ENT_QUOTES, 'UTF-8');
+}
+
+/**
+ * Định dạng giá tiền VNĐ
+ * Ví dụ: 1200000 → "1.200.000 ₫"
+ */
+function formatPrice($price): string
+{
+    if ($price === null || $price === '') return '—';
+    return number_format((float)$price, 0, ',', '.') . ' ₫';
+}
+
+/**
+ * Redirect đến URL và dừng script
+ */
+function redirect(string $url): void
+{
+    header('Location: ' . $url);
+    exit;
+}
+
+/**
+ * Tạo URL đầy đủ từ đường dẫn tương đối
+ * Ví dụ: asset('assets/css/style.css') → BASE_URL . 'assets/css/style.css'
+ */
+function asset(string $path): string
+{
+    return rtrim(BASE_URL, '/') . '/' . ltrim($path, '/');
+}
+
+/**
+ * Chuẩn hoá và trả về URL ảnh đúng thư mục thực tế.
+ *
+ * Xử lý:
+ *  - Map đường dẫn cũ (hotels/ → properties/, banner/ → banners/, ...)
+ *  - Nếu file tồn tại → trả về asset URL
+ *  - Nếu không tồn tại → thử tìm chỉ theo tên file trong thư mục đúng type
+ *  - Nếu vẫn không có → trả về ảnh default theo type
+ *
+ * @param string|null $path  Đường dẫn lưu trong DB
+ * @param string      $type  'banner' | 'property' | 'room'
+ */
+function imageUrl(?string $path, string $type = 'property'): string
+{
+    $default = IMAGE_DEFAULTS[$type] ?? IMAGE_DEFAULTS['property'];
+
+    if (empty($path)) {
+        return asset($default);
+    }
+
+    // Chuẩn hoá dấu gạch chéo
+    $path = str_replace('\\', '/', trim($path));
+
+    // Bước 0: Nếu đường dẫn gốc tồn tại thực tế trên đĩa → trả về trực tiếp
+    $directPhysical = ROOT_PATH . '/' . ltrim($path, '/');
+    if (is_file($directPhysical)) {
+        return asset(ltrim($path, '/'));
+    }
+
+    // Bước 1: Map thư mục cũ → thư mục mới
+    foreach (IMAGE_DIR_MAP as $old => $new) {
+        if (strpos($path, $old) === 0) {
+            $path = $new . substr($path, strlen($old));
+            break;
+        }
+    }
+
+    // Bước 2: Kiểm tra file tồn tại theo đường dẫn đã map
+    $physicalPath = ROOT_PATH . '/' . ltrim($path, '/');
+    if (file_exists($physicalPath)) {
+        return asset($path);
+    }
+
+    // Bước 3: Thử tìm chỉ theo tên file trong thư mục đúng type
+    $filename  = basename($path);
+    $targetDir = IMAGE_TYPE_DIR[$type] ?? IMAGE_TYPE_DIR['property'];
+    $tryPath   = $targetDir . $filename;
+    $tryPhysical = ROOT_PATH . '/' . $tryPath;
+
+    if (file_exists($tryPhysical)) {
+        return asset($tryPath);
+    }
+
+    // Bước 4: Trả về ảnh default
+    return asset($default);
+}
+
+/**
+ * Tìm ảnh phù hợp cho khách sạn dựa theo tên/slug/thành phố.
+ * Ưu tiên: ảnh DB → ảnh local theo tên → ảnh theo thành phố → default
+ *
+ * @param string|null $dbPath     Đường dẫn ảnh từ DB (ANH_KHACHSAN)
+ * @param string      $tenKS      Tên khách sạn (dùng để tìm ảnh local)
+ * @param string      $tinhThanh  Tên tỉnh/thành (fallback theo khu vực)
+ * @param string      $loaiHinh   Loại hình (hotel/resort/villa...)
+ */
+function imageUrlKhachSan(?string $dbPath, string $tenKS = '', string $tinhThanh = '', string $loaiHinh = ''): string
+{
+    // Bước 1: Thử ảnh từ DB
+    if (!empty($dbPath)) {
+        $url = imageUrl($dbPath, 'property');
+        // Nếu không phải default thì dùng
+        if (strpos($url, 'default-property') === false) {
+            return $url;
+        }
+    }
+
+    // Bước 2: Tìm ảnh local theo slug tên khách sạn
+    $slug = _makeSlugKS($tenKS);
+    $dir  = ROOT_PATH . '/assets/images/properties/';
+
+    // Thử tên file khớp slug + _1.jpg
+    $candidates = [
+        $slug . '_1.jpg',
+        $slug . '_hotel_1.jpg',
+        $slug . '_1.png',
+    ];
+    foreach ($candidates as $f) {
+        if (file_exists($dir . $f)) {
+            return asset('assets/images/properties/' . $f);
+        }
+    }
+
+    // Bước 3: Không mượn ảnh của khách sạn khác theo từ khóa chung;
+    // chỉ fallback theo tỉnh/thành đối với mô hình/danh mục không phải reference.
+    if (strtolower(trim($loaiHinh)) !== 'reference' && strpos($tenKS, 'The Reverie') === false && strpos($tenKS, 'Four Seasons') === false) {
+        $cityImg = _cityFallbackImage($tinhThanh);
+        if ($cityImg) return asset('assets/images/properties/' . $cityImg);
+    }
+
+    return asset('assets/images/properties/default-property.jpg');
+}
+
+/**
+ * Tìm ảnh phù hợp cho điểm đến (TINH_THANH).
+ */
+function imageUrlDiemDen(?string $dbPath, string $tenTinh = ''): string
+{
+    // Bước 1: Thử ảnh DB
+    if (!empty($dbPath)) {
+        $url = imageUrl($dbPath, 'property');
+        if (strpos($url, 'default-property') === false) {
+            return $url;
+        }
+    }
+
+    // Bước 2: Tìm ảnh local theo tên tỉnh
+    $cityImg = _cityFallbackImage($tenTinh);
+    if ($cityImg) return asset('assets/images/properties/' . $cityImg);
+
+    return asset('assets/images/properties/default-property.jpg');
+}
+
+/**
+ * Tìm ảnh phòng phù hợp theo tên phòng / khách sạn.
+ */
+function imageUrlPhong(?string $dbPath, string $tenPhong = '', string $tenKS = ''): string
+{
+    if (!empty($dbPath)) {
+        $url = imageUrl($dbPath, 'room');
+        if (strpos($url, 'default-room') === false) {
+            return $url;
+        }
+    }
+
+    $dir  = ROOT_PATH . '/assets/images/rooms/';
+    $slug = _makeSlugKS($tenKS);
+
+    // Chỉ khớp file ảnh riêng khi có tên khách sạn rõ ràng (không mượn ảnh của khách sạn khác theo từ khóa chung)
+    if ($slug !== '') {
+        $loaiSlug = _makeSlugKS($tenPhong);
+        $candidates = [
+            $slug . '_' . $loaiSlug . '.jpg',
+            $slug . '_standard.jpg',
+            $slug . '_superior.jpg',
+            $slug . '_deluxe.jpg',
+        ];
+        foreach ($candidates as $f) {
+            if (file_exists($dir . $f)) {
+                return asset('assets/images/rooms/' . $f);
+            }
+        }
+    }
+
+    return asset('assets/images/rooms/default-room.jpg');
+}
+
+// ── Private helpers ──────────────────────────────────────────────────────────
+
+/** Chuyển tên khách sạn → slug đơn giản để tìm file */
+function _makeSlugKS(string $name): string
+{
+    $name = mb_strtolower($name, 'UTF-8');
+    // Bỏ dấu tiếng Việt
+    $map = [
+        'à'=>'a','á'=>'a','ả'=>'a','ã'=>'a','ạ'=>'a',
+        'ă'=>'a','ắ'=>'a','ặ'=>'a','ằ'=>'a','ẳ'=>'a','ẵ'=>'a',
+        'â'=>'a','ấ'=>'a','ầ'=>'a','ẩ'=>'a','ẫ'=>'a','ậ'=>'a',
+        'è'=>'e','é'=>'e','ẻ'=>'e','ẽ'=>'e','ẹ'=>'e',
+        'ê'=>'e','ế'=>'e','ề'=>'e','ể'=>'e','ễ'=>'e','ệ'=>'e',
+        'ì'=>'i','í'=>'i','ỉ'=>'i','ĩ'=>'i','ị'=>'i',
+        'ò'=>'o','ó'=>'o','ỏ'=>'o','õ'=>'o','ọ'=>'o',
+        'ô'=>'o','ố'=>'o','ồ'=>'o','ổ'=>'o','ỗ'=>'o','ộ'=>'o',
+        'ơ'=>'o','ớ'=>'o','ờ'=>'o','ở'=>'o','ỡ'=>'o','ợ'=>'o',
+        'ù'=>'u','ú'=>'u','ủ'=>'u','ũ'=>'u','ụ'=>'u',
+        'ư'=>'u','ứ'=>'u','ừ'=>'u','ử'=>'u','ữ'=>'u','ự'=>'u',
+        'ỳ'=>'y','ý'=>'y','ỷ'=>'y','ỹ'=>'y','ỵ'=>'y',
+        'đ'=>'d',
+    ];
+    $name = strtr($name, $map);
+    $name = preg_replace('/[^a-z0-9\s_]/', '', $name);
+    $name = preg_replace('/[\s]+/', '_', trim($name));
+    return $name;
+}
+
+/** Trích từ khóa ngắn từ tên để tìm file ảnh */
+function _extractKeywordsKS(string $text): array
+{
+    $text = _makeSlugKS($text);
+    // Tách từ, lấy từ dài >= 4 ký tự
+    $words = preg_split('/[_\s]+/', $text);
+    $kws = [];
+    foreach ($words as $w) {
+        if (strlen($w) >= 4) $kws[] = $w;
+    }
+    return array_unique($kws);
+}
+
+/**
+ * Trả về tên file ảnh fallback theo tên tỉnh/thành.
+ * Map dựa trên ảnh thực tế có trong assets/images/properties/
+ */
+function _cityFallbackImage(string $tenTinh): string
+{
+    $t = mb_strtolower($tenTinh, 'UTF-8');
+    // Hà Nội
+    if (strpos($t, 'n') !== false && (strpos($t, 'h') !== false) && (strpos($t, 'i') !== false || strpos($t, 'oi') !== false)) {
+        if (strpos($t, 'ha') !== false || strpos($t, 'hà') !== false) {
+            return 'hanoi_hotel_1.jpg';
+        }
+    }
+    if (strpos($t, 'hanoi') !== false || strpos($t, 'ha noi') !== false || strpos($t, 'hà nội') !== false) return 'hanoi_hotel_1.jpg';
+    if (strpos($t, 'hcm') !== false || strpos($t, 'hồ chí minh') !== false || strpos($t, 'ho chi minh') !== false || strpos($t, 'sài gòn') !== false || strpos($t, 'saigon') !== false) return 'saigon_hotel_1.jpg';
+    if (strpos($t, 'đà nẵng') !== false || strpos($t, 'da nang') !== false || strpos($t, 'danang') !== false) return 'danang_hotel_1.jpg';
+    if (strpos($t, 'đà lạt') !== false || strpos($t, 'da lat') !== false || strpos($t, 'dalat') !== false) return 'ngu_hanh_son_garden_hotel_1.jpg';
+    if (strpos($t, 'nha trang') !== false) return 'my_khe_ocean_hotel_1.jpg';
+    if (strpos($t, 'phú quốc') !== false || strpos($t, 'phu quoc') !== false) return 'saigon_riverside_boutique_hotel_1.jpg';
+    if (strpos($t, 'vũng tàu') !== false || strpos($t, 'vung tau') !== false) return 'ben_thanh_avenue_hotel_1.jpg';
+    if (strpos($t, 'hội an') !== false || strpos($t, 'hoi an') !== false) return 'old_quarter_lantern_hotel_1.jpg';
+    if (strpos($t, 'huế') !== false || strpos($t, 'hue') !== false) return 'hanoi_heritage_boutique_hotel_1.jpg';
+    if (strpos($t, 'hải phòng') !== false || strpos($t, 'hai phong') !== false) return 'west_lake_emerald_hotel_1.jpg';
+    if (strpos($t, 'cần thơ') !== false || strpos($t, 'can tho') !== false) return 'thao_dien_garden_hotel_1.jpg';
+    return '';
+}
+
+function dateVN(?string $date): string
+{
+    if (empty($date)) return '';
+    $ts = strtotime($date);
+    if ($ts === false) return $date;
+    return date('d/m/Y', $ts);
+}
+
+/**
+ * Tính số đêm giữa ngày nhận phòng và ngày trả phòng
+ * Trả về 0 nếu dữ liệu không hợp lệ
+ */
+function calculateNights(string $checkin, string $checkout): int
+{
+    $in  = strtotime($checkin);
+    $out = strtotime($checkout);
+    if ($in === false || $out === false || $out <= $in) return 0;
+    return (int)(($out - $in) / 86400);
+}
+
+/**
+ * Kiểm tra request hiện tại có phải POST không
+ */
+function isPost(): bool
+{
+    return $_SERVER['REQUEST_METHOD'] === 'POST';
+}
+
+/**
+ * Tạo mã đặt phòng ngẫu nhiên
+ * Ví dụ: BK-20260507-A3F9
+ */
+function generateBookingCode(): string
+{
+    $date   = date('Ymd');
+    $random = strtoupper(substr(bin2hex(random_bytes(2)), 0, 4));
+    return 'BK-' . $date . '-' . $random;
+}
+
+/**
+ * Kiểm tra tính hợp lệ của tọa độ khách sạn:
+ *  - Cho phép cả hai cùng NULL (chưa có tọa độ xác thực).
+ *  - Không cho phép chỉ có 1 trong 2 trường (Vi_Do hoặc Kinh_Do bị thiếu).
+ *  - Không cho phép chuỗi rỗng, ký tự chữ, boolean, mảng, NaN/INF.
+ *  - Vĩ độ (Vi_Do) bắt buộc trong khoảng [-90, 90].
+ *  - Kinh độ (Kinh_Do) bắt buộc trong khoảng [-180, 180].
+ *
+ * @param mixed $viDo
+ * @param mixed $kinhDo
+ * @return array [
+ *   'valid'   => bool,
+ *   'is_null' => bool,
+ *   'vi_do'   => float|null,
+ *   'kinh_do' => float|null,
+ *   'reason'  => string,
+ *   'message' => string,
+ * ]
+ */
+function validateHotelCoordinates($viDo, $kinhDo): array
+{
+    if ($viDo === null && $kinhDo === null) {
+        return [
+            'valid'   => true,
+            'is_null' => true,
+            'vi_do'   => null,
+            'kinh_do' => null,
+            'reason'  => 'null_allowed',
+            'message' => 'Tọa độ đang để trống (NULL).',
+        ];
+    }
+
+    if ($viDo === null || $kinhDo === null) {
+        return [
+            'valid'   => false,
+            'is_null' => false,
+            'vi_do'   => null,
+            'kinh_do' => null,
+            'reason'  => 'partial_null',
+            'message' => 'Phải cung cấp đầy đủ cả Vĩ độ (Vi_Do) và Kinh độ (Kinh_Do) hoặc để NULL cả hai.',
+        ];
+    }
+
+    if (is_bool($viDo) || is_bool($kinhDo) || is_array($viDo) || is_array($kinhDo) || is_object($viDo) || is_object($kinhDo)) {
+        return [
+            'valid'   => false,
+            'is_null' => false,
+            'vi_do'   => null,
+            'kinh_do' => null,
+            'reason'  => 'invalid_type',
+            'message' => 'Kiểu dữ liệu tọa độ không hợp lệ.',
+        ];
+    }
+
+    $strLat = trim((string)$viDo);
+    $strLng = trim((string)$kinhDo);
+
+    if ($strLat === '' || $strLng === '') {
+        return [
+            'valid'   => false,
+            'is_null' => false,
+            'vi_do'   => null,
+            'kinh_do' => null,
+            'reason'  => 'empty_string',
+            'message' => 'Tọa độ không được là chuỗi rỗng.',
+        ];
+    }
+
+    $numRegex = '/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/';
+    if (!preg_match($numRegex, $strLat) || !preg_match($numRegex, $strLng)) {
+        return [
+            'valid'   => false,
+            'is_null' => false,
+            'vi_do'   => null,
+            'kinh_do' => null,
+            'reason'  => 'non_numeric',
+            'message' => 'Vĩ độ và Kinh độ phải là số thực hợp lệ.',
+        ];
+    }
+
+    $lat = (float)$strLat;
+    $lng = (float)$strLng;
+
+    if (!is_finite($lat) || !is_finite($lng)) {
+        return [
+            'valid'   => false,
+            'is_null' => false,
+            'vi_do'   => null,
+            'kinh_do' => null,
+            'reason'  => 'non_finite',
+            'message' => 'Giá trị tọa độ không hợp lệ.',
+        ];
+    }
+
+    if ($lat < -90.0 || $lat > 90.0) {
+        return [
+            'valid'   => false,
+            'is_null' => false,
+            'vi_do'   => null,
+            'kinh_do' => null,
+            'reason'  => 'lat_out_of_range',
+            'message' => 'Vĩ độ (Vi_Do = ' . $strLat . ') nằm ngoài phạm vi hợp lệ [-90, 90].',
+        ];
+    }
+
+    if ($lng < -180.0 || $lng > 180.0) {
+        return [
+            'valid'   => false,
+            'is_null' => false,
+            'vi_do'   => null,
+            'kinh_do' => null,
+            'reason'  => 'lng_out_of_range',
+            'message' => 'Kinh độ (Kinh_Do = ' . $strLng . ') nằm ngoài phạm vi hợp lệ [-180, 180].',
+        ];
+    }
+
+    return [
+        'valid'   => true,
+        'is_null' => false,
+        'vi_do'   => round($lat, 7),
+        'kinh_do' => round($lng, 7),
+        'reason'  => 'ok',
+        'message' => 'Tọa độ hợp lệ trong khoảng [-90, 90] và [-180, 180].',
+    ];
+}
+
+/**
+ * Đối chiếu tọa độ với địa chỉ và tỉnh/thành của khách sạn.
+ *  - Kiểm tra địa chỉ có cụ thể để xác minh vị trí không (không chấp nhận địa chỉ chung chung chỉ có tên Quận/Phường/Thành phố).
+ *  - Kiểm tra tọa độ có nằm trong phạm vi địa lý của tỉnh/thành phố của khách sạn hay không.
+ */
+function verifyHotelAddressAndCoordinates(?string $diaChi, ?string $tenTinhThanh, $viDo, $kinhDo): array
+{
+    $coordCheck = validateHotelCoordinates($viDo, $kinhDo);
+    if (!$coordCheck['valid'] || $coordCheck['is_null']) {
+        return [
+            'verified'         => false,
+            'coord_valid'      => $coordCheck['valid'],
+            'is_null'          => $coordCheck['is_null'],
+            'address_specific' => false,
+            'region_matched'   => false,
+            'reason'           => $coordCheck['is_null'] ? 'null_coordinates' : $coordCheck['reason'],
+            'message'          => $coordCheck['message'],
+        ];
+    }
+
+    $lat = (float)$coordCheck['vi_do'];
+    $lng = (float)$coordCheck['kinh_do'];
+    $addr = trim((string)$diaChi);
+    $city = mb_strtolower(trim((string)$tenTinhThanh), 'UTF-8');
+
+    // Kiểm tra địa chỉ có số nhà / vị trí cụ thể hay chỉ là địa chỉ mô phỏng chung chung (Quận, Phường, Tên đường không số)
+    $hasHouseNumber = (bool)preg_match('/^\d+[A-Za-z0-9\/\-]*\s+\S+/u', $addr)
+        || (bool)preg_match('/(?:số|so|lô|lo|km)\s*\d+/iu', $addr);
+
+    // Khung tọa độ (bounding box) của các tỉnh/thành phố trong hệ thống
+    $cityBounds = [
+        'hồ chí minh' => ['min_lat' => 10.35, 'max_lat' => 11.16, 'min_lng' => 106.35, 'max_lng' => 107.05],
+        'hà nội'      => ['min_lat' => 20.55, 'max_lat' => 21.40, 'min_lng' => 105.28, 'max_lng' => 106.05],
+        'đà nẵng'     => ['min_lat' => 15.90, 'max_lat' => 16.25, 'min_lng' => 107.90, 'max_lng' => 108.35],
+        'đà lạt'      => ['min_lat' => 11.80, 'max_lat' => 12.05, 'min_lng' => 108.30, 'max_lng' => 108.60],
+        'nha trang'   => ['min_lat' => 12.10, 'max_lat' => 12.40, 'min_lng' => 109.05, 'max_lng' => 109.30],
+        'phú quốc'    => ['min_lat' => 9.90,  'max_lat' => 10.45, 'min_lng' => 103.80, 'max_lng' => 104.15],
+        'vũng tàu'    => ['min_lat' => 10.30, 'max_lat' => 10.50, 'min_lng' => 107.00, 'max_lng' => 107.25],
+    ];
+
+    $regionMatched = true;
+    foreach ($cityBounds as $cityKey => $box) {
+        if (mb_strpos($city, $cityKey) !== false || mb_strpos(mb_strtolower($addr, 'UTF-8'), $cityKey) !== false) {
+            if ($lat < $box['min_lat'] || $lat > $box['max_lat'] || $lng < $box['min_lng'] || $lng > $box['max_lng']) {
+                $regionMatched = false;
+            }
+            break;
+        }
+    }
+
+    if (!$regionMatched) {
+        return [
+            'verified'         => false,
+            'coord_valid'      => true,
+            'is_null'          => false,
+            'address_specific' => $hasHouseNumber,
+            'region_matched'   => false,
+            'reason'           => 'address_region_mismatch',
+            'message'          => 'Tọa độ (' . $lat . ', ' . $lng . ') không khớp với khu vực địa chỉ "' . $addr . ' (' . $tenTinhThanh . ')".',
+        ];
+    }
+
+    if (!$hasHouseNumber) {
+        return [
+            'verified'         => false,
+            'coord_valid'      => true,
+            'is_null'          => false,
+            'address_specific' => false,
+            'region_matched'   => true,
+            'reason'           => 'unverifiable_generic_address',
+            'message'          => 'Địa chỉ "' . $addr . '" là địa chỉ mô phỏng/chung chung (thiếu số nhà cụ thể), không thể xác minh vị trí chính xác để gán tọa độ.',
+        ];
+    }
+
+    return [
+        'verified'         => true,
+        'coord_valid'      => true,
+        'is_null'          => false,
+        'address_specific' => true,
+        'region_matched'   => true,
+        'vi_do'            => $coordCheck['vi_do'],
+        'kinh_do'          => $coordCheck['kinh_do'],
+        'reason'           => 'ok',
+        'message'          => 'Tọa độ hợp lệ và khớp với khu vực địa chỉ khách sạn.',
+    ];
+}
+
+/**
+ * Cập nhật tọa độ khách sạn vào bảng KHACHSAN sau khi kiểm tra hợp lệ.
+ *
+ * @param PDO   $db
+ * @param int   $hotelId
+ * @param mixed $viDo
+ * @param mixed $kinhDo
+ * @param bool  $requireAddressVerification  Bắt buộc đối chiếu với địa chỉ khách sạn trước khi lưu
+ * @return array ['success' => bool, 'reason' => string, 'message' => string]
+ */
+function updateHotelCoordinates(
+    PDO $db,
+    int $hotelId,
+    $viDo,
+    $kinhDo,
+    bool $requireAddressVerification = true
+): array {
+    if ($hotelId <= 0) {
+        return ['success' => false, 'reason' => 'invalid_hotel_id', 'message' => 'Mã khách sạn không hợp lệ.'];
+    }
+
+    $coordCheck = validateHotelCoordinates($viDo, $kinhDo);
+    if (!$coordCheck['valid']) {
+        return [
+            'success' => false,
+            'reason'  => $coordCheck['reason'],
+            'message' => $coordCheck['message'],
+        ];
+    }
+
+    try {
+        $stmt = $db->prepare("
+            SELECT k.Ma_Khach_San, k.Ten_Khach_San, k.Dia_Chi, tt.Ten_Tinh_Thanh
+            FROM   KHACHSAN k
+            LEFT JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
+            WHERE  k.Ma_Khach_San = :id
+            LIMIT  1
+        ");
+        $stmt->execute([':id' => $hotelId]);
+        $hotel = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$hotel) {
+            return ['success' => false, 'reason' => 'not_found', 'message' => 'Không tìm thấy khách sạn.'];
+        }
+
+        if (!$coordCheck['is_null'] && $requireAddressVerification) {
+            $verify = verifyHotelAddressAndCoordinates(
+                $hotel['Dia_Chi'] ?? '',
+                $hotel['Ten_Tinh_Thanh'] ?? '',
+                $viDo,
+                $kinhDo
+            );
+            if (!$verify['verified']) {
+                return [
+                    'success' => false,
+                    'reason'  => $verify['reason'],
+                    'message' => $verify['message'],
+                ];
+            }
+        }
+
+        $upd = $db->prepare("
+            UPDATE KHACHSAN
+            SET Vi_Do   = :lat,
+                Kinh_Do = :lng
+            WHERE Ma_Khach_San = :id
+        ");
+        $upd->execute([
+            ':lat' => $coordCheck['is_null'] ? null : (string)$coordCheck['vi_do'],
+            ':lng' => $coordCheck['is_null'] ? null : (string)$coordCheck['kinh_do'],
+            ':id'  => $hotelId,
+        ]);
+
+        return [
+            'success' => true,
+            'reason'  => 'ok',
+            'vi_do'   => $coordCheck['vi_do'],
+            'kinh_do' => $coordCheck['kinh_do'],
+            'message' => 'Cập nhật tọa độ khách sạn thành công.',
+        ];
+    } catch (Exception $e) {
+        return [
+            'success' => false,
+            'reason'  => 'db_rejected',
+            'message' => 'Database từ chối lưu tọa độ: ' . $e->getMessage(),
+        ];
+    }
+}
+
+/**
+ * Đăng ký thông tin đối tác và khách sạn mới kèm vị trí trên bản đồ.
+ *
+ * Quy tắc:
+ *  - Kiểm tra tọa độ bằng validateHotelCoordinates() và verifyHotelAddressAndCoordinates().
+ *  - Không bỏ qua ràng buộc MySQL (Trigger kiểm tra [-90, 90] và [-180, 180]).
+ *  - Khách sạn đăng ký mới luôn được lưu với Trang_Thai = 'pending' (chờ duyệt),
+ *    tuyệt đối KHÔNG coi là khách sạn đã xác thực ('active') trên website.
+ *  - Nếu vị trí chưa được đối tác xác nhận hoặc địa chỉ chưa đủ cụ thể (thiếu số nhà),
+ *    hệ thống đánh dấu rõ trạng thái vị trí "CHƯA XÁC MINH - Chờ duyệt".
+ */
+function registerPartnerHotelWithLocation(PDO $db, array $input): array
+{
+    $name            = trim((string)($input['partner_name']  ?? ''));
+    $email           = trim((string)($input['partner_email'] ?? ''));
+    $phone           = trim((string)($input['partner_phone'] ?? ''));
+    $hotelName       = trim((string)($input['hotel_name']    ?? ''));
+    $cityInput       = trim((string)($input['city']          ?? ''));
+    $address         = trim((string)($input['address']       ?? ''));
+    $numRooms        = max(0, (int)($input['num_rooms']      ?? 0));
+    $note            = trim((string)($input['note']          ?? ''));
+    $rawViDo         = isset($input['vi_do'])   ? trim((string)$input['vi_do'])   : '';
+    $rawKinhDo       = isset($input['kinh_do']) ? trim((string)$input['kinh_do']) : '';
+    $confirmLocation = !empty($input['confirm_location']);
+    $locationSource  = trim((string)($input['location_source'] ?? ''));
+
+    $errors = [];
+    if ($name === '')  $errors[] = 'Vui lòng nhập họ và tên người liên hệ.';
+    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Email liên hệ không hợp lệ.';
+    if ($phone === '') $errors[] = 'Vui lòng nhập số điện thoại.';
+    if ($hotelName === '') $errors[] = 'Vui lòng nhập tên khách sạn.';
+    if ($cityInput === '') $errors[] = 'Vui lòng chọn tỉnh/thành phố.';
+    if ($address === '')   $errors[] = 'Vui lòng nhập hoặc chọn địa chỉ khách sạn trên bản đồ.';
+
+    // 1. Kiểm tra tọa độ qua hàm PHP đã xây dựng
+    $viDoArg   = ($rawViDo === '' && $rawKinhDo === '') ? null : ($rawViDo === '' ? null : $rawViDo);
+    $kinhDoArg = ($rawViDo === '' && $rawKinhDo === '') ? null : ($rawKinhDo === '' ? null : $rawKinhDo);
+
+    $coordCheck = validateHotelCoordinates($viDoArg, $kinhDoArg);
+    if (!$coordCheck['valid']) {
+        $errors[] = $coordCheck['message'];
+    }
+
+    // 2. Xác định tỉnh/thành trong bảng TINH_THANH
+    $tinhRow = null;
+    if ($cityInput !== '') {
+        $stmtTinh = $db->query("SELECT Ma_Tinh_Thanh, Ten_Tinh_Thanh FROM TINH_THANH WHERE Trang_Thai = 'active' ORDER BY Ma_Tinh_Thanh");
+        $allTinh  = $stmtTinh->fetchAll(PDO::FETCH_ASSOC);
+        $cityNorm = _makeSlugKS($cityInput);
+        foreach ($allTinh as $t) {
+            if (is_numeric($cityInput) && (int)$cityInput === (int)$t['Ma_Tinh_Thanh']) {
+                $tinhRow = $t;
+                break;
+            }
+            $tSlug = _makeSlugKS($t['Ten_Tinh_Thanh']);
+            if ($cityNorm === $tSlug || strpos($tSlug, $cityNorm) !== false || strpos($cityNorm, $tSlug) !== false) {
+                $tinhRow = $t;
+                break;
+            }
+            if ((strpos($cityNorm, 'hcm') !== false || strpos($cityNorm, 'sai_gon') !== false) && strpos($tSlug, 'ho_chi_minh') !== false) {
+                $tinhRow = $t;
+                break;
+            }
+        }
+        if (!$tinhRow) {
+            $errors[] = 'Tỉnh/Thành phố "' . $cityInput . '" không có trong danh mục hỗ trợ.';
+        }
+    }
+
+    // 3. Đối chiếu tọa độ với địa chỉ và tỉnh/thành phố
+    $locationVerificationStatus = 'missing_coordinates_pending';
+    $locationStatusLabel        = 'Chưa có tọa độ – Chờ xác minh & duyệt';
+    $viDoToSave                 = null;
+    $kinhDoToSave               = null;
+
+    if (empty($errors) && $tinhRow && !$coordCheck['is_null']) {
+        $addrVerify = verifyHotelAddressAndCoordinates(
+            $address,
+            $tinhRow['Ten_Tinh_Thanh'],
+            $coordCheck['vi_do'],
+            $coordCheck['kinh_do']
+        );
+
+        if (!$addrVerify['region_matched']) {
+            // Tọa độ nằm lệch khỏi khu vực Tỉnh/Thành phố đã chọn -> chặn lưu
+            $errors[] = $addrVerify['message'];
+        } else {
+            $viDoToSave   = (string)$coordCheck['vi_do'];
+            $kinhDoToSave = (string)$coordCheck['kinh_do'];
+
+            if ($addrVerify['verified'] && $confirmLocation) {
+                $locationVerificationStatus = 'partner_confirmed_pending_review';
+                $locationStatusLabel        = 'Đã ghim & đối tác xác nhận tọa độ – Chờ Admin duyệt thực tế';
+            } elseif (!$addrVerify['address_specific']) {
+                $locationVerificationStatus = 'unverified_generic_address_pending';
+                $locationStatusLabel        = 'Địa chỉ chưa có số nhà cụ thể – Vị trí đánh dấu CHỜ DUYỆT (chưa xác thực)';
+            } else {
+                $locationVerificationStatus = 'unconfirmed_by_partner_pending';
+                $locationStatusLabel        = 'Đối tác chưa tích xác nhận vị trí – Đánh dấu CHỜ DUYỆT (chưa xác thực)';
+            }
+        }
+    }
+
+    if (!empty($errors)) {
+        return [
+            'success' => false,
+            'errors'  => $errors,
+            'reason'  => !$coordCheck['valid'] ? $coordCheck['reason'] : 'validation_failed',
+        ];
+    }
+
+    // 4. Lưu vào MySQL trong Transaction (NGUOIDUNG -> DOITAC -> KHACHSAN với Trang_Thai = 'pending')
+    try {
+        $db->beginTransaction();
+
+        // Tìm hoặc tạo user đối tác trong NGUOIDUNG
+        $userId = isset($_SESSION['user_id']) && (int)$_SESSION['user_id'] > 0 ? (int)$_SESSION['user_id'] : 0;
+        if ($userId <= 0) {
+            $stmtU = $db->prepare("SELECT Ma_Nguoi_Dung FROM NGUOIDUNG WHERE Email = :email LIMIT 1");
+            $stmtU->execute([':email' => $email]);
+            $userId = (int)($stmtU->fetchColumn() ?: 0);
+        }
+        if ($userId <= 0) {
+            $insU = $db->prepare("
+                INSERT INTO NGUOIDUNG (Ho_Ten, Email, So_Dien_Thoai, Mat_Khau_Hash, Vai_Tro, Trang_Thai)
+                VALUES (:ten, :email, :phone, :pw, 'hotel_admin', 'active')
+            ");
+            $insU->execute([
+                ':ten'   => $name,
+                ':email' => $email,
+                ':phone' => $phone,
+                ':pw'    => password_hash(bin2hex(random_bytes(8)), PASSWORD_BCRYPT),
+            ]);
+            $userId = (int)$db->lastInsertId();
+        }
+
+        // Tạo bản ghi DOITAC với Trang_Thai = 'inactive' (chờ duyệt)
+        $ghiChuDoiTac = trim(sprintf(
+            "[ĐĂNG KÝ HỢP TÁC - CHỜ DUYỆT] SĐT: %s | Số phòng dự kiến: %d | Nguồn vị trí: %s | Trạng thái vị trí: %s (%s)%s",
+            $phone,
+            $numRooms,
+            $locationSource !== '' ? $locationSource : 'manual',
+            $locationVerificationStatus,
+            $locationStatusLabel,
+            $note !== '' ? ' | Ghi chú: ' . $note : ''
+        ));
+
+        $insDT = $db->prepare("
+            INSERT INTO DOITAC (Ma_Nguoi_Dung, Ten_Doi_Tac, Ten_Cong_Ty, Dia_Chi, Ghi_Chu, Trang_Thai)
+            VALUES (:uid, :ten_dt, :cong_ty, :dia_chi, :ghi_chu, 'inactive')
+        ");
+        $insDT->execute([
+            ':uid'     => $userId,
+            ':ten_dt'  => $name,
+            ':cong_ty' => $hotelName,
+            ':dia_chi' => $address,
+            ':ghi_chu' => $ghiChuDoiTac,
+        ]);
+        $maDoiTac = (int)$db->lastInsertId();
+
+        // Tạo bản ghi KHACHSAN với Trang_Thai = 'pending' (chờ duyệt, KHÔNG hiển thị như KS đã xác thực)
+        $baseSlug = str_replace('_', '-', _makeSlugKS($hotelName));
+        if ($baseSlug === '') {
+            $baseSlug = 'khach-san-doi-tac';
+        }
+        $uniqueSlug = $baseSlug . '-pending-' . strtolower(substr(bin2hex(random_bytes(3)), 0, 6));
+
+        $moTaChiTiet = trim(($note !== '' ? $note . "\n" : '') . '[' . $locationStatusLabel . ']');
+
+        $insKS = $db->prepare("
+            INSERT INTO KHACHSAN (
+                Ma_Doi_Tac, Ma_Tinh_Thanh, Ten_Khach_San, Slug, Dia_Chi,
+                Mo_Ta_Ngan, Mo_Ta_Chi_Tiet, Loai_Hinh, So_Sao,
+                Vi_Do, Kinh_Do, Trang_Thai, Noi_Bat
+            ) VALUES (
+                :ma_dt, :ma_tinh, :ten_ks, :slug, :dia_chi,
+                :mo_ta_ngan, :mo_ta_ct, 'Khách sạn', 3,
+                :vi_do, :kinh_do, 'pending', 0
+            )
+        ");
+        $insKS->execute([
+            ':ma_dt'      => $maDoiTac,
+            ':ma_tinh'    => (int)$tinhRow['Ma_Tinh_Thanh'],
+            ':ten_ks'     => $hotelName,
+            ':slug'       => $uniqueSlug,
+            ':dia_chi'    => $address,
+            ':mo_ta_ngan' => 'Khách sạn đối tác đăng ký mới (Đang chờ kiểm duyệt & xác minh vị trí).',
+            ':mo_ta_ct'   => $moTaChiTiet,
+            ':vi_do'      => $viDoToSave,
+            ':kinh_do'    => $kinhDoToSave,
+        ]);
+        $maKhachSan = (int)$db->lastInsertId();
+
+        $db->commit();
+
+        return [
+            'success'                    => true,
+            'hotel_id'                   => $maKhachSan,
+            'partner_id'                 => $maDoiTac,
+            'hotel_name'                 => $hotelName,
+            'city_name'                  => $tinhRow['Ten_Tinh_Thanh'],
+            'address'                    => $address,
+            'vi_do'                      => $viDoToSave,
+            'kinh_do'                    => $kinhDoToSave,
+            'hotel_status'               => 'pending',
+            'partner_status'             => 'inactive',
+            'location_verification_code' => $locationVerificationStatus,
+            'location_status_label'      => $locationStatusLabel,
+        ];
+    } catch (Exception $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        return [
+            'success' => false,
+            'errors'  => ['Lỗi lưu dữ liệu đăng ký đối tác: ' . $e->getMessage()],
+            'reason'  => 'db_error',
+        ];
+    }
+}
+
+/**
+ * Xử lý, kiểm tra tính hợp lệ và đồng bộ tọa độ điểm đến do khách hàng chọn trên bản đồ.
+ *
+ * Hỗ trợ:
+ *  - Đọc tham số từ URL GET/POST ('dest_lat', 'dest_lng', 'dest_place', 'dest_source').
+ *  - Kiểm tra vĩ độ [-90, 90] và kinh độ [-180, 180] thông qua validateHotelCoordinates().
+ *  - Từ chối rõ ràng tọa độ sai định dạng, vượt giới hạn hoặc thiếu 1 chiều tọa độ.
+ *  - Cho phép xóa vị trí đã chọn khi truyền 'clear_dest=1'.
+ *  - Đồng bộ vào $_SESSION['customer_destination'] để giữ vị trí xuyên suốt phiên tìm kiếm.
+ *
+ * @param array $params      Thường là $_GET hoặc $_REQUEST
+ * @param bool  $useSession  Có đồng bộ / khôi phục từ $_SESSION['customer_destination'] hay không
+ * @return array [
+ *   'has_destination' => bool,
+ *   'valid'           => bool,
+ *   'is_null'         => bool,
+ *   'dest_lat'        => float|null,
+ *   'dest_lng'        => float|null,
+ *   'dest_place'      => string,
+ *   'dest_source'     => string,
+ *   'error_reason'    => string,
+ *   'error_message'   => string,
+ * ]
+ */
+function resolveCustomerDestination(array $params, bool $useSession = true): array
+{
+    if (!empty($params['clear_dest'])) {
+        if ($useSession && isset($_SESSION['customer_destination'])) {
+            unset($_SESSION['customer_destination']);
+        }
+        return [
+            'has_destination' => false,
+            'valid'           => true,
+            'is_null'         => true,
+            'dest_lat'        => null,
+            'dest_lng'        => null,
+            'dest_place'      => '',
+            'dest_source'     => '',
+            'error_reason'    => 'cleared',
+            'error_message'   => '',
+        ];
+    }
+
+    $hasLatKey = array_key_exists('dest_lat', $params);
+    $hasLngKey = array_key_exists('dest_lng', $params);
+    $rawLat    = $hasLatKey ? trim((string)$params['dest_lat']) : '';
+    $rawLng    = $hasLngKey ? trim((string)$params['dest_lng']) : '';
+    $rawPlace  = isset($params['dest_place']) ? trim((string)$params['dest_place']) : '';
+    $rawSource = isset($params['dest_source']) ? trim((string)$params['dest_source']) : '';
+
+    // Nếu trên URL có truyền ít nhất 1 giá trị khác rỗng cho dest_lat hoặc dest_lng
+    if ($rawLat !== '' || $rawLng !== '') {
+        $latArg = $rawLat === '' ? null : $rawLat;
+        $lngArg = $rawLng === '' ? null : $rawLng;
+        $check  = validateHotelCoordinates($latArg, $lngArg);
+
+        if (!$check['valid']) {
+            return [
+                'has_destination' => false,
+                'valid'           => false,
+                'is_null'         => false,
+                'dest_lat'        => null,
+                'dest_lng'        => null,
+                'dest_place'      => $rawPlace,
+                'dest_source'     => $rawSource,
+                'error_reason'    => $check['reason'],
+                'error_message'   => 'Tọa độ điểm đến không hợp lệ: ' . $check['message'],
+            ];
+        }
+
+        $placeLabel = $rawPlace !== ''
+            ? $rawPlace
+            : sprintf('Vị trí đã chọn (%.6f, %.6f)', (float)$check['vi_do'], (float)$check['kinh_do']);
+        $sourceLabel = $rawSource !== '' ? $rawSource : 'url_param';
+
+        $destData = [
+            'has_destination' => true,
+            'valid'           => true,
+            'is_null'         => false,
+            'dest_lat'        => (float)$check['vi_do'],
+            'dest_lng'        => (float)$check['kinh_do'],
+            'dest_place'      => $placeLabel,
+            'dest_source'     => $sourceLabel,
+            'error_reason'    => 'ok',
+            'error_message'   => '',
+        ];
+
+        if ($useSession) {
+            $_SESSION['customer_destination'] = [
+                'dest_lat'    => $destData['dest_lat'],
+                'dest_lng'    => $destData['dest_lng'],
+                'dest_place'  => $destData['dest_place'],
+                'dest_source' => $destData['dest_source'],
+            ];
+        }
+
+        return $destData;
+    }
+
+    // Nếu URL truyền dest_lat='' & dest_lng='' (submit form trống tọa độ), không tự lấy session cũ
+    // Trừ khi người dùng chuyển trang qua link nội bộ mà chưa truyền tham số dest_lat/dest_lng
+    if (!$hasLatKey && !$hasLngKey && $useSession && !empty($_SESSION['customer_destination'])) {
+        $sess = $_SESSION['customer_destination'];
+        $checkSess = validateHotelCoordinates($sess['dest_lat'] ?? null, $sess['dest_lng'] ?? null);
+        if ($checkSess['valid'] && !$checkSess['is_null']) {
+            return [
+                'has_destination' => true,
+                'valid'           => true,
+                'is_null'         => false,
+                'dest_lat'        => (float)$checkSess['vi_do'],
+                'dest_lng'        => (float)$checkSess['kinh_do'],
+                'dest_place'      => (string)($sess['dest_place'] ?? ''),
+                'dest_source'     => (string)($sess['dest_source'] ?? 'session'),
+                'error_reason'    => 'ok',
+                'error_message'   => '',
+            ];
+        }
+    }
+
+    return [
+        'has_destination' => false,
+        'valid'           => true,
+        'is_null'         => true,
+        'dest_lat'        => null,
+        'dest_lng'        => null,
+        'dest_place'      => '',
+        'dest_source'     => '',
+        'error_reason'    => 'null_allowed',
+        'error_message'   => '',
+    ];
+}
+
+/**
+ * Bổ sung các tham số tọa độ điểm đến hợp lệ vào mảng query params để giữ tọa độ khi chuyển trang.
+ */
+function appendDestinationParamsToArray(array $queryParams, ?array $destState): array
+{
+    if (!empty($destState) && !empty($destState['has_destination']) && !empty($destState['valid'])) {
+        $queryParams['dest_lat']   = (string)$destState['dest_lat'];
+        $queryParams['dest_lng']   = (string)$destState['dest_lng'];
+        if (!empty($destState['dest_place'])) {
+            $queryParams['dest_place'] = (string)$destState['dest_place'];
+        }
+        if (!empty($destState['dest_source'])) {
+            $queryParams['dest_source'] = (string)$destState['dest_source'];
+        }
+    }
+    return $queryParams;
+}
+
+/**
+ * Kết nối và gọi trực tiếp module Python `BookingOne_AI/src/tinh_khoang_cach.py`
+ * qua giao diện JSON stdin/stdout (proc_open).
+ * Tuyệt đối KHÔNG viết lại công thức Haversine trong PHP.
+ */
+function callPythonHaversineModule(array $payload): array
+{
+    $scriptPath = dirname(ROOT_PATH) . DIRECTORY_SEPARATOR . 'BookingOne_AI' . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'tinh_khoang_cach.py';
+    if (!file_exists($scriptPath)) {
+        return [
+            'hop_le'    => false,
+            'ma_loi'    => 'missing_python_module',
+            'thong_bao' => 'Không tìm thấy module Python tinh_khoang_cach.py.',
+        ];
+    }
+
+    $candidates = [
+        'C:\\Users\\dangx\\AppData\\Local\\Programs\\Python\\Python313\\python.exe',
+        'python',
+    ];
+    $pythonBin = 'python';
+    foreach ($candidates as $bin) {
+        if ($bin !== 'python' && file_exists($bin)) {
+            $pythonBin = $bin;
+            break;
+        }
+    }
+
+    $descriptors = [
+        0 => ['pipe', 'r'],
+        1 => ['pipe', 'w'],
+        2 => ['pipe', 'w'],
+    ];
+
+    $cmd = [$pythonBin, $scriptPath];
+    $process = @proc_open($cmd, $descriptors, $pipes, dirname($scriptPath));
+    if (!is_resource($process)) {
+        return [
+            'hop_le'    => false,
+            'ma_loi'    => 'proc_open_failed',
+            'thong_bao' => 'Không thể khởi chạy tiến trình Python tinh_khoang_cach.py.',
+        ];
+    }
+
+    $jsonInput = json_encode($payload, JSON_UNESCAPED_UNICODE);
+    fwrite($pipes[0], $jsonInput !== false ? $jsonInput : '{}');
+    fclose($pipes[0]);
+
+    $stdout = stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[2]);
+
+    proc_close($process);
+
+    if ($stdout === false || trim($stdout) === '') {
+        return [
+            'hop_le'    => false,
+            'ma_loi'    => 'empty_python_output',
+            'thong_bao' => 'Module Python không trả về kết quả JSON. ' . trim((string)$stderr),
+        ];
+    }
+
+    $decoded = json_decode($stdout, true);
+    if (!is_array($decoded)) {
+        return [
+            'hop_le'    => false,
+            'ma_loi'    => 'invalid_python_json',
+            'thong_bao' => 'Kết quả trả về từ module Python không đúng định dạng JSON.',
+        ];
+    }
+
+    return $decoded;
+}
+
+/**
+ * Tính khoảng cách từ điểm đến của khách hàng (dest_lat, dest_lng) tới danh sách khách sạn
+ * bằng cách gọi trực tiếp `BookingOne_AI/src/tinh_khoang_cach.py`, gắn thông tin khoảng cách
+ * vào từng khách sạn và hỗ trợ sắp xếp khách sạn từ gần nhất đến xa nhất.
+ *
+ * Quy tắc:
+ *  - Tái sử dụng 100% module `BookingOne_AI/src/tinh_khoang_cach.py`.
+ *  - Nếu khách sạn thiếu tọa độ (Vi_Do/Kinh_Do là NULL hoặc không hợp lệ), gắn rõ
+ *    `Nhan_Khoang_Cach = 'Chưa có thông tin khoảng cách'`, tuyệt đối không tự tạo số km giả.
+ *  - Nếu khách hàng chưa chọn điểm đến (hoặc tọa độ điểm đến không hợp lệ), không tính số km giả.
+ *  - Khi $sortByDistanceAsc = true và có điểm đến hợp lệ, các khách sạn có tọa độ hợp lệ được
+ *    sắp xếp tăng dần từ gần nhất đến xa nhất (theo kết quả của module Python), các khách sạn
+ *    thiếu tọa độ được xếp ở cuối danh sách.
+ *
+ * @param array      $hotels             Danh sách khách sạn từ MySQL
+ * @param array|null $destState          Kết quả từ resolveCustomerDestination()
+ * @param bool       $sortByDistanceAsc  Có sắp xếp tăng dần theo khoảng cách hay không
+ * @param int        $precision          Số chữ số thập phân làm tròn km (mặc định 2)
+ * @return array Danh sách khách sạn đã gắn thông tin khoảng cách (và đã sắp xếp nếu yêu cầu)
+ */
+/**
+ * Tính khoảng cách đường bộ thực tế qua Google Routes API (computeRouteMatrix) khi có GOOGLE_MAPS_API_KEY hợp lệ.
+ * Nếu chưa cấu hình API key, tuyệt đối không giả lập khoảng cách đường bộ và trả về trạng thái fallback Haversine.
+ */
+function calculateGoogleRoutesDistances(
+    float $destLat,
+    float $destLng,
+    array $validHotels,
+    ?string $apiKeyOverride = null,
+    ?callable $httpTransport = null
+): array {
+    $apiKey = $apiKeyOverride !== null
+        ? trim($apiKeyOverride)
+        : (defined('GOOGLE_MAPS_API_KEY') ? trim((string)GOOGLE_MAPS_API_KEY) : '');
+
+    if ($apiKey === '') {
+        return ['ok' => false, 'reason' => 'missing_api_key', 'distances' => []];
+    }
+    if (empty($validHotels)) {
+        return ['ok' => false, 'reason' => 'empty_hotels', 'distances' => []];
+    }
+
+    $batch = array_slice(array_values($validHotels), 0, 25);
+    $destinations = [];
+    foreach ($batch as $h) {
+        $destinations[] = [
+            'waypoint' => [
+                'location' => [
+                    'latLng' => [
+                        'latitude'  => (float)$h['Vi_Do'],
+                        'longitude' => (float)$h['Kinh_Do'],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    $payload = json_encode([
+        'origins' => [[
+            'waypoint' => [
+                'location' => [
+                    'latLng' => [
+                        'latitude'  => $destLat,
+                        'longitude' => $destLng,
+                    ],
+                ],
+            ],
+        ]],
+        'destinations' => $destinations,
+        'travelMode'   => 'DRIVE',
+    ], JSON_UNESCAPED_UNICODE);
+
+    $httpCode = 0;
+    $rawResp  = false;
+    $errMsg   = '';
+
+    if ($httpTransport !== null) {
+        $tRes     = $httpTransport('https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix', $payload, $apiKey);
+        $httpCode = (int)($tRes['http_code'] ?? 0);
+        $rawResp  = $tRes['body'] ?? false;
+        $errMsg   = (string)($tRes['error'] ?? '');
+    } elseif (function_exists('curl_init')) {
+        $ch = curl_init('https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix');
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT        => 5,
+            CURLOPT_HTTPHEADER     => [
+                'Content-Type: application/json',
+                'X-Goog-Api-Key: ' . $apiKey,
+                'X-Goog-FieldMask: originIndex,destinationIndex,status,condition,distanceMeters,duration',
+            ],
+        ]);
+        $rawResp  = curl_exec($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $errMsg   = (string)curl_error($ch);
+        curl_close($ch);
+    } else {
+        return ['ok' => false, 'reason' => 'curl_missing', 'distances' => []];
+    }
+
+    if ($rawResp === false || $httpCode < 200 || $httpCode >= 300) {
+        return ['ok' => false, 'reason' => 'api_error', 'http_code' => $httpCode, 'message' => $errMsg, 'distances' => []];
+    }
+
+    $rows = json_decode((string)$rawResp, true);
+    if (!is_array($rows)) {
+        return ['ok' => false, 'reason' => 'invalid_json', 'distances' => []];
+    }
+
+    $distances = [];
+    foreach ($rows as $entry) {
+        if (!is_array($entry) || !isset($entry['destinationIndex'])) {
+            continue;
+        }
+        $dIdx = (int)$entry['destinationIndex'];
+        if (!isset($batch[$dIdx])) {
+            continue;
+        }
+        $rowIdx    = (int)$batch[$dIdx]['_row_idx'];
+        $condition = (string)($entry['condition'] ?? '');
+        if ($condition !== 'ROUTE_EXISTS' || !isset($entry['distanceMeters'])) {
+            $distances[$rowIdx] = ['ok' => false, 'reason' => 'no_route'];
+            continue;
+        }
+        $km = round(((float)$entry['distanceMeters']) / 1000.0, 2);
+        $durSec = isset($entry['duration']) ? (int)rtrim((string)$entry['duration'], 's') : null;
+        $distances[$rowIdx] = [
+            'ok'               => true,
+            'km'               => $km,
+            'duration_minutes' => $durSec !== null ? (int)max(1, round($durSec / 60)) : null,
+        ];
+    }
+
+    return ['ok' => true, 'reason' => 'ok', 'distances' => $distances];
+}
+
+function attachAndSortHotelsByDistance(
+    array $hotels,
+    ?array $destState,
+    bool $sortByDistanceAsc = false,
+    int $precision = 2,
+    array $options = []
+): array {
+    if (empty($hotels)) {
+        return [];
+    }
+
+    $hasValidDest = !empty($destState) && !empty($destState['has_destination']) && !empty($destState['valid']);
+
+    // Trường hợp khách hàng CHƯA chọn điểm đến hoặc tọa độ điểm đến sai
+    if (!$hasValidDest) {
+        foreach ($hotels as &$h) {
+            $coordCheck = validateHotelCoordinates($h['Vi_Do'] ?? null, $h['Kinh_Do'] ?? null);
+            $h['Khoang_Cach_Km']       = null;
+            $h['Thu_Hang_Khoang_Cach'] = null;
+            if ($coordCheck['is_null'] || !$coordCheck['valid']) {
+                $h['Trang_Thai_Khoang_Cach'] = 'missing_hotel_coordinates';
+                $h['Nhan_Khoang_Cach']       = 'Chưa có thông tin khoảng cách';
+                $h['Ghi_Chu_Khoang_Cach']    = 'Khách sạn chưa cập nhật tọa độ xác thực.';
+            } else {
+                $h['Trang_Thai_Khoang_Cach'] = 'no_destination_selected';
+                $h['Nhan_Khoang_Cach']       = 'Chưa chọn điểm đến để tính khoảng cách';
+                $h['Ghi_Chu_Khoang_Cach']    = 'Chọn điểm đến trên bản đồ để xem khoảng cách đường chim bay.';
+            }
+        }
+        unset($h);
+        return $hotels;
+    }
+
+    // Chuẩn bị danh sách rút gọn gửi sang module Python tinh_khoang_cach.py
+    $minimalHotels = [];
+    foreach ($hotels as $idx => $h) {
+        $minimalHotels[] = [
+            '_row_idx'     => $idx,
+            'Ma_Khach_San' => (int)($h['Ma_Khach_San'] ?? ($idx + 1)),
+            'Vi_Do'        => $h['Vi_Do'] ?? null,
+            'Kinh_Do'      => $h['Kinh_Do'] ?? null,
+        ];
+    }
+
+    $pyResult = callPythonHaversineModule([
+        'mode'                 => 'list',
+        'vi_do_diem_den'       => $destState['dest_lat'],
+        'kinh_do_diem_den'     => $destState['dest_lng'],
+        'danh_sach_khach_san'  => $minimalHotels,
+        'so_chu_so_thap_phan' => $precision,
+    ]);
+
+    if (empty($pyResult['hop_le'])) {
+        foreach ($hotels as &$h) {
+            $h['Khoang_Cach_Km']         = null;
+            $h['Thu_Hang_Khoang_Cach']   = null;
+            $h['Trang_Thai_Khoang_Cach'] = 'calculation_error';
+            $h['Nhan_Khoang_Cach']       = 'Chưa có thông tin khoảng cách';
+            $h['Ghi_Chu_Khoang_Cach']    = $pyResult['thong_bao'] ?? 'Không thể tính khoảng cách.';
+        }
+        unset($h);
+        return $hotels;
+    }
+
+    // Ánh xạ kết quả từ module Python về từng bản ghi khách sạn theo _row_idx
+    $validByRowIdx = [];
+    foreach (($pyResult['danh_sach_hop_le'] ?? []) as $vItem) {
+        $rIdx = (int)$vItem['_row_idx'];
+        $validByRowIdx[$rIdx] = $vItem;
+    }
+
+    $routingRes = calculateGoogleRoutesDistances(
+        (float)$destState['dest_lat'],
+        (float)$destState['dest_lng'],
+        $pyResult['danh_sach_hop_le'] ?? [],
+        $options['google_api_key'] ?? null,
+        $options['routing_transport'] ?? null
+    );
+    $roadByRowIdx = $routingRes['distances'] ?? [];
+
+    foreach ($hotels as $idx => &$h) {
+        if (isset($validByRowIdx[$idx])) {
+            $vItem  = $validByRowIdx[$idx];
+            $distKm = (float)$vItem['khoang_cach_km'];
+            $road   = $roadByRowIdx[$idx] ?? null;
+
+            if (is_array($road) && !empty($road['ok'])) {
+                $roadKm = round((float)$road['km'], $precision);
+                $h['Khoang_Cach_Km']            = $roadKm;
+                $h['Khoang_Cach_Duong_Bo_Km']   = $roadKm;
+                $h['Khoang_Cach_Duong_Thang_Km']= $distKm;
+                $h['Thoi_Gian_Di_Chuyen_Phut']  = $road['duration_minutes'] ?? null;
+                $h['Loai_Khoang_Cach']          = 'road';
+                $h['Nhan_Loai_Khoang_Cach']     = 'Khoảng cách đường bộ (Google Routes)';
+                $h['Thu_Hang_Khoang_Cach']      = (int)($vItem['thu_hang_khoang_cach'] ?? 0);
+                $h['Trang_Thai_Khoang_Cach']    = 'valid';
+                $h['Nhan_Khoang_Cach']          = number_format($roadKm, $precision, '.', '') . ' km';
+                $h['Ghi_Chu_Khoang_Cach']       = 'Khoảng cách đường bộ thực tế (Google Routes API)';
+            } else {
+                $noRouteReason = (is_array($road) && ($road['reason'] ?? '') === 'no_route')
+                    ? 'Không có tuyến đường bộ — hiển thị khoảng cách đường thẳng'
+                    : 'Khoảng cách đường thẳng (Haversine)';
+                $h['Khoang_Cach_Km']            = $distKm;
+                $h['Khoang_Cach_Duong_Bo_Km']   = null;
+                $h['Khoang_Cach_Duong_Thang_Km']= $distKm;
+                $h['Thoi_Gian_Di_Chuyen_Phut']  = null;
+                $h['Loai_Khoang_Cach']          = 'straight_line';
+                $h['Nhan_Loai_Khoang_Cach']     = 'Khoảng cách đường thẳng';
+                $h['Thu_Hang_Khoang_Cach']      = (int)($vItem['thu_hang_khoang_cach'] ?? 0);
+                $h['Trang_Thai_Khoang_Cach']    = 'valid';
+                $h['Nhan_Khoang_Cach']          = number_format($distKm, $precision, '.', '') . ' km';
+                $h['Ghi_Chu_Khoang_Cach']       = $noRouteReason;
+            }
+        } else {
+            $h['Khoang_Cach_Km']            = null;
+            $h['Khoang_Cach_Duong_Bo_Km']   = null;
+            $h['Khoang_Cach_Duong_Thang_Km']= null;
+            $h['Thoi_Gian_Di_Chuyen_Phut']  = null;
+            $h['Loai_Khoang_Cach']          = null;
+            $h['Nhan_Loai_Khoang_Cach']     = null;
+            $h['Thu_Hang_Khoang_Cach']      = null;
+            $h['Trang_Thai_Khoang_Cach']    = 'missing_hotel_coordinates';
+            $h['Nhan_Khoang_Cach']          = 'Chưa có thông tin khoảng cách';
+            $h['Ghi_Chu_Khoang_Cach']       = 'Khách sạn chưa có tọa độ xác thực';
+        }
+    }
+    unset($h);
+
+    // Nếu người dùng chọn sắp xếp "Gần điểm đến nhất (khoang_cach)",
+    // sắp xếp theo đúng khoảng cách cuối cùng tăng dần (đường bộ nếu có, ngược lại đường thẳng),
+    // các khách sạn thiếu tọa độ (Khoang_Cach_Km === null) xếp phía sau.
+    if ($sortByDistanceAsc) {
+        $withCoords = [];
+        $withoutCoords = [];
+        foreach ($hotels as $h) {
+            if (($h['Trang_Thai_Khoang_Cach'] ?? '') === 'valid' && $h['Khoang_Cach_Km'] !== null) {
+                $withCoords[] = $h;
+            } else {
+                $withoutCoords[] = $h;
+            }
+        }
+        usort($withCoords, static fn($a, $b) => (float)$a['Khoang_Cach_Km'] <=> (float)$b['Khoang_Cach_Km']);
+        return array_merge($withCoords, $withoutCoords);
+    }
+
+    return $hotels;
+}
+
+/**
+ * Tính khoảng cách từ điểm đến của khách hàng đến 1 khách sạn cụ thể (dùng cho trang chi tiết).
+ */
+function calculateSingleHotelDistance(array $hotelRow, ?array $destState, int $precision = 2): array
+{
+    $enriched = attachAndSortHotelsByDistance([$hotelRow], $destState, false, $precision);
+    return $enriched[0] ?? $hotelRow;
+}
+
+/**
+ * Gửi HTTP POST JSON tới Flask Hybrid Recommendation API (`/api/recommendations`).
+ * Địa chỉ và timeout được cấu hình tập trung tại `config/config.php`.
+ *
+ * @param array       $payload        Dữ liệu tiêu chí khách hàng gửi lên Flask API
+ * @param string|null $apiBaseUrl     Ghi đè URL khi kiểm thử (mặc định dùng FLASK_RECOMMENDATION_API_URL)
+ * @param int         $timeoutSeconds Timeout tính bằng giây (mặc định dùng FLASK_API_TIMEOUT_SECONDS)
+ * @return array ['ok' => bool, 'http_status' => int, 'error_code' => string, 'message' => string, 'data' => array|null]
+ */
+function callFlaskRecommendationApi(
+    array $payload,
+    ?string $apiBaseUrl = null,
+    int $timeoutSeconds = 0
+): array {
+    $baseUrl = $apiBaseUrl !== null && trim($apiBaseUrl) !== ''
+        ? rtrim(trim($apiBaseUrl), '/')
+        : (defined('FLASK_RECOMMENDATION_API_URL') ? FLASK_RECOMMENDATION_API_URL : 'http://127.0.0.1:5000');
+
+    $timeout = $timeoutSeconds > 0
+        ? $timeoutSeconds
+        : (defined('FLASK_API_TIMEOUT_SECONDS') ? (int)FLASK_API_TIMEOUT_SECONDS : 8);
+
+    $endpoint = $baseUrl . '/api/recommendations';
+    $jsonBody = json_encode($payload, JSON_UNESCAPED_UNICODE);
+    if ($jsonBody === false) {
+        return [
+            'ok'          => false,
+            'http_status' => 0,
+            'error_code'  => 'json_encode_failed',
+            'message'     => 'Không thể đóng gói dữ liệu yêu cầu JSON.',
+            'data'        => null,
+        ];
+    }
+
+    $rawResponse = false;
+    $httpStatus  = 0;
+    $connError   = '';
+
+    if (function_exists('curl_init')) {
+        $ch = curl_init($endpoint);
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $jsonBody,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER     => [
+                'Content-Type: application/json; charset=utf-8',
+                'Accept: application/json',
+            ],
+            CURLOPT_CONNECTTIMEOUT => min(3, $timeout),
+            CURLOPT_TIMEOUT        => $timeout,
+        ]);
+        $rawResponse = curl_exec($ch);
+        $httpStatus  = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        if ($rawResponse === false) {
+            $connError = curl_error($ch);
+        }
+        curl_close($ch);
+    } else {
+        $context = stream_context_create([
+            'http' => [
+                'method'        => 'POST',
+                'header'        => "Content-Type: application/json; charset=utf-8\r\nAccept: application/json\r\n",
+                'content'       => $jsonBody,
+                'timeout'       => $timeout,
+                'ignore_errors' => true,
+            ],
+        ]);
+        $rawResponse = @file_get_contents($endpoint, false, $context);
+        if (isset($http_response_header) && is_array($http_response_header)) {
+            foreach ($http_response_header as $hdr) {
+                if (preg_match('#^HTTP/\S+\s+(\d{3})#', $hdr, $m)) {
+                    $httpStatus = (int)$m[1];
+                    break;
+                }
+            }
+        }
+        if ($rawResponse === false) {
+            $connError = 'Không thể kết nối tới máy chủ Flask API.';
+        }
+    }
+
+    if ($rawResponse === false || $httpStatus === 0) {
+        return [
+            'ok'          => false,
+            'http_status' => 0,
+            'error_code'  => 'flask_connection_failed',
+            'message'     => 'Hệ thống gợi ý AI (Flask API) hiện không phản hồi hoặc chưa được khởi động. Vui lòng thử lại sau.'
+                . ($connError !== '' ? ' (' . $connError . ')' : ''),
+            'data'        => null,
+        ];
+    }
+
+    $decoded = json_decode((string)$rawResponse, true);
+    if (!is_array($decoded)) {
+        return [
+            'ok'          => false,
+            'http_status' => $httpStatus,
+            'error_code'  => 'invalid_api_response',
+            'message'     => 'Phản hồi từ hệ thống gợi ý AI không đúng định dạng JSON (HTTP ' . $httpStatus . ').',
+            'data'        => null,
+        ];
+    }
+
+    if ($httpStatus !== 200 || empty($decoded['success'])) {
+        return [
+            'ok'          => false,
+            'http_status' => $httpStatus,
+            'error_code'  => (string)($decoded['error_code'] ?? 'api_error'),
+            'message'     => (string)($decoded['message'] ?? ('Hệ thống gợi ý AI trả về lỗi HTTP ' . $httpStatus . '.')),
+            'data'        => $decoded,
+        ];
+    }
+
+    return [
+        'ok'          => true,
+        'http_status' => 200,
+        'error_code'  => (string)($decoded['status_code'] ?? 'ok'),
+        'message'     => (string)($decoded['message'] ?? ''),
+        'data'        => $decoded,
+    ];
+}
+
+/** Xếp hạng một tập khách sạn đã hard-filter bằng một lần gọi Flask theo lô. */
+function rankHotelsWithHybrid(array $hotels, array $criteria): array
+{
+    if (!$hotels) return ['active' => false, 'hotels' => [], 'scores' => [], 'error' => 'empty_candidates'];
+    $payload = [
+        'checkin' => (string)(($criteria['checkin'] ?? '') ?: date('Y-m-d', strtotime('+1 day'))),
+        'checkout' => (string)(($criteria['checkout'] ?? '') ?: date('Y-m-d', strtotime('+2 days'))),
+        'adults' => max(1, (int)($criteria['adults'] ?? 2)),
+        'children' => max(0, (int)($criteria['children'] ?? 0)),
+        'rooms' => max(1, (int)($criteria['rooms'] ?? 1)),
+        'city' => trim((string)($criteria['city'] ?? '')) ?: null,
+        'dest_lat' => $criteria['dest_lat'] ?? null,
+        'dest_lng' => $criteria['dest_lng'] ?? null,
+        'required_amenities' => $criteria['required_amenities'] ?? [],
+        'preferred_amenities' => $criteria['preferred_amenities'] ?? [],
+        // Yêu cầu toàn bộ kết quả hợp lệ; top_n chỉ giới hạn output API.
+        'top_n' => 1000,
+        'mode' => (string)($criteria['mode'] ?? 'auto'),
+    ];
+    $res = callFlaskRecommendationApi($payload, null, 15);
+    if (!$res['ok']) return ['active' => false, 'hotels' => $hotels, 'scores' => [], 'error' => $res['error_code']];
+    $allowed = [];
+    foreach ($hotels as $h) $allowed[(int)$h['Ma_Khach_San']] = $h;
+    $ranked = [];
+    $scores = [];
+    $items = [];
+    foreach (($res['data']['recommendations'] ?? []) as $item) {
+        $hid = (int)($item['hotel_id'] ?? 0);
+        $rid = (int)($item['room_type_id'] ?? 0);
+        if ($hid && isset($allowed[$hid]) && $rid) {
+            $items[$rid] = $item;
+        }
+        if ($hid && isset($allowed[$hid]) && !isset($scores[$hid])) {
+            $row = $allowed[$hid];
+            $row['_hybrid_score'] = (float)($item['hybrid_score'] ?? 0);
+            $row['_hybrid_reason'] = (string)($item['reason'] ?? 'Đáp ứng các tiêu chí đã chọn.');
+            $ranked[] = $row; $scores[$hid] = $row['_hybrid_score'];
+        }
+    }
+    // Bảo toàn tìm kiếm: khách sạn công khai không có recommendation room hợp lệ
+    // vẫn hiển thị như fallback, không gắn nhãn AI và không tuyên bố phù hợp.
+    foreach ($hotels as $h) {
+        $hid = (int)$h['Ma_Khach_San'];
+        if (!isset($scores[$hid])) {
+            $h['_hybrid_score'] = null;
+            $h['_hybrid_reason'] = '';
+            $ranked[] = $h;
+        }
+    }
+    return ['active' => true, 'hotels' => $ranked, 'scores' => $scores, 'items' => $items, 'error' => null, 'api' => $res['data']];
+}
+
+/**
+ * Lấy trạng thái mô hình Random Forest dự đoán giá phòng VNĐ (chỉ hiển thị thông tin, KHÔNG dùng cho Checkout).
+ */
+function getVndPriceModelStatus(): array
+{
+    $baseUrl  = defined('FLASK_RECOMMENDATION_API_URL') ? FLASK_RECOMMENDATION_API_URL : 'http://127.0.0.1:5000';
+    $endpoint = rtrim($baseUrl, '/') . '/api/price-model-status';
+
+    $raw = false;
+    $code = 0;
+    if (function_exists('curl_init')) {
+        $ch = curl_init($endpoint);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 2,
+            CURLOPT_TIMEOUT        => 3,
+            CURLOPT_HTTPHEADER     => ['Accept: application/json'],
+        ]);
+        $raw = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+    }
+
+    if ($raw !== false && $code === 200) {
+        $dec = json_decode((string)$raw, true);
+        if (is_array($dec) && !empty($dec['success'])) {
+            $dec['source'] = 'flask_api';
+            return $dec;
+        }
+    }
+
+    $localReport = dirname(ROOT_PATH) . '/BookingOne_AI/data/bookingone_vnd_price_quality_report.json';
+    if (is_file($localReport) && is_readable($localReport)) {
+        $q = json_decode((string)file_get_contents($localReport), true);
+        if (is_array($q)) {
+            return [
+                'success'               => true,
+                'source'                => 'local_quality_report',
+                'readiness'             => (string)($q['readiness'] ?? 'CHUA_DU_DU_LIEU'),
+                'model_ready'           => false,
+                'checkout_price_source' => 'mysql_gia_phong',
+                'message'               => 'Dữ liệu giá phòng VNĐ thực tế chưa đủ ngưỡng tối thiểu để huấn luyện Random Forest; giá Checkout luôn dùng bảng giá thực tế GIA_PHONG.',
+                'vnd_dataset'           => $q,
+            ];
+        }
+    }
+
+    return [
+        'success'               => false,
+        'source'                => 'unavailable',
+        'readiness'             => 'CHUA_DU_DU_LIEU',
+        'model_ready'           => false,
+        'checkout_price_source' => 'mysql_gia_phong',
+        'message'               => 'Chưa kích hoạt mô hình Random Forest VNĐ. Giá phòng luôn lấy trực tiếp từ MySQL GIA_PHONG.',
+    ];
+}
+
+/**
+ * Rút gọn lý do Hybrid từ Backend thành 1–2 lý do tiếng Việt ngắn gọn,
+ * ẩn công thức điểm số, trọng số và chuỗi kỹ thuật (Price=N/A, Distance=N/A) trên card công khai.
+ */
+function formatPublicHybridReason(string $rawReason): string
+{
+    $text = trim($rawReason);
+    if ($text === '') {
+        return '';
+    }
+    // Cắt bỏ phần "Điểm Hybrid=..." và phần giải thích phân bổ lại trọng số kỹ thuật
+    $text = preg_replace('/\s*Điểm\s+Hybrid\s*=.*$/iu', '', $text);
+    $text = preg_replace('/\s*Khách sạn đặt theo yêu cầu,\s*chưa có giá cố định\/tọa độ điểm đến.*$/iu', '', (string)$text);
+    $parts = array_values(array_filter(array_map('trim', explode(';', (string)$text))));
+    $clean = [];
+    foreach ($parts as $p) {
+        if (stripos($p, 'Price=N/A') !== false || stripos($p, 'Distance=N/A') !== false) {
+            continue;
+        }
+        if ($p === 'Khách sạn thật đã xác minh (hỗ trợ gửi yêu cầu đặt phòng)') {
+            continue;
+        }
+        $clean[] = rtrim($p, '. ');
+        if (count($clean) >= 2) {
+            break;
+        }
+    }
+    if (!$clean) {
+        return 'Phù hợp với nhu cầu tìm kiếm và sức chứa đã chọn';
+    }
+    return implode(' · ', $clean);
+}
+
+/**
+ * Ghi log phân biệt luồng AI (Flask) với PHP fallback vào storage_secure_config/ai_recommendation_runtime.log.
+ */
+function logAiRuntimeEvent(string $flow, string $source, string $detail = '', array $meta = []): void
+{
+    $logDir = dirname(ROOT_PATH) . DIRECTORY_SEPARATOR . 'storage_secure_config';
+    if (!is_dir($logDir)) {
+        return;
+    }
+    $entry = [
+        'ts'     => date('c'),
+        'flow'   => $flow,
+        'source' => $source, // 'AI' | 'fallback'
+        'detail' => $detail,
+        'meta'   => $meta,
+    ];
+    @file_put_contents($logDir . DIRECTORY_SEPARATOR . 'ai_recommendation_runtime.log', json_encode($entry, JSON_UNESCAPED_UNICODE) . PHP_EOL, FILE_APPEND | LOCK_EX);
+}
+
+/**
+ * Đồng bộ kết quả xếp hạng và lý do gợi ý từ Flask Hybrid AI (`/api/recommendations`)
+ * với danh sách khách sạn đã lọc điều kiện đặt/tồn phòng/giá VNĐ thực tế từ MySQL.
+ * Khi Flask tắt, timeout, trả JSON lỗi hoặc rỗng, tự động fallback về danh sách PHP MySQL hợp lệ.
+ */
+function enrichSearchResultsWithFlaskAi(array $hotels, array $criteria, ?callable $flaskCaller = null): array
+{
+    if (empty($hotels)) {
+        return ['hotels' => [], 'source' => 'fallback', 'reason' => 'empty_mysql_candidates'];
+    }
+
+    $payload = [
+        'checkin'            => (string)($criteria['checkin'] ?? date('Y-m-d', strtotime('+1 day'))),
+        'checkout'           => (string)($criteria['checkout'] ?? date('Y-m-d', strtotime('+2 days'))),
+        'adults'             => max(1, (int)($criteria['adults'] ?? 2)),
+        'children'           => max(0, (int)($criteria['children'] ?? 0)),
+        'rooms'              => max(1, (int)($criteria['rooms'] ?? 1)),
+        'budget'             => (!empty($criteria['max_price']) && (float)$criteria['max_price'] > 0) ? (float)$criteria['max_price'] : null,
+        'city'               => trim((string)($criteria['city'] ?? '')),
+        'dest_lat'           => isset($criteria['dest_lat']) ? $criteria['dest_lat'] : null,
+        'dest_lng'           => isset($criteria['dest_lng']) ? $criteria['dest_lng'] : null,
+        'radius_km'          => (!empty($criteria['radius_km']) && (float)$criteria['radius_km'] > 0) ? (float)$criteria['radius_km'] : null,
+        'required_amenities' => !empty($criteria['required_amenities']) && is_array($criteria['required_amenities']) ? array_values($criteria['required_amenities']) : [],
+        'top_n'              => 50,
+    ];
+
+    $apiRes = $flaskCaller !== null
+        ? $flaskCaller($payload)
+        : callFlaskRecommendationApi($payload, null, 2);
+
+    $recs = (is_array($apiRes) && !empty($apiRes['ok']) && is_array($apiRes['data']['recommendations'] ?? null))
+        ? $apiRes['data']['recommendations']
+        : [];
+
+    if (empty($recs)) {
+        $reason = is_array($apiRes) ? (string)($apiRes['error_code'] ?? 'empty_recommendations') : 'invalid_response';
+        foreach ($hotels as &$h) {
+            $h['_ai_source'] = 'fallback';
+        }
+        unset($h);
+        logAiRuntimeEvent('room_search', 'fallback', $reason, ['candidates' => count($hotels)]);
+        return ['hotels' => $hotels, 'source' => 'fallback', 'reason' => $reason];
+    }
+
+    $aiByHotel = [];
+    foreach ($recs as $pos => $item) {
+        if (!is_array($item) || empty($item['bookable'])) {
+            continue;
+        }
+        $hid = (int)($item['hotel_id'] ?? 0);
+        if ($hid <= 0 || isset($aiByHotel[$hid])) {
+            continue;
+        }
+        $aiByHotel[$hid] = [
+            'rank'         => (int)($item['rank'] ?? ($pos + 1)),
+            'hybrid_score' => isset($item['hybrid_score']) ? (float)$item['hybrid_score'] : null,
+            'reason'       => trim((string)($item['reason'] ?? '')),
+        ];
+    }
+
+    if (empty($aiByHotel)) {
+        foreach ($hotels as &$h) {
+            $h['_ai_source'] = 'fallback';
+        }
+        unset($h);
+        logAiRuntimeEvent('room_search', 'fallback', 'no_bookable_ai_match', ['candidates' => count($hotels)]);
+        return ['hotels' => $hotels, 'source' => 'fallback', 'reason' => 'no_bookable_ai_match'];
+    }
+
+    $matchedCount = 0;
+    foreach ($hotels as $idx => &$h) {
+        $hid = (int)($h['Ma_Khach_San'] ?? 0);
+        $h['_orig_idx'] = $idx;
+        if (isset($aiByHotel[$hid])) {
+            $h['_hybrid_score']  = $aiByHotel[$hid]['hybrid_score'];
+            $h['_hybrid_reason'] = $aiByHotel[$hid]['reason'];
+            $h['_ai_rank']       = $aiByHotel[$hid]['rank'];
+            $h['_ai_source']     = 'AI';
+            $matchedCount++;
+        } else {
+            $h['_ai_rank']   = PHP_INT_MAX;
+            $h['_ai_source'] = 'mysql_unranked';
+        }
+    }
+    unset($h);
+
+    if (($criteria['sort_by'] ?? 'de_xuat') === 'de_xuat' && $matchedCount > 0) {
+        $tierOrder = ['A' => 1, 'B' => 2, 'C' => 3];
+        usort($hotels, static function ($a, $b) use ($tierOrder) {
+            $ta = $tierOrder[$a['_demand_eval']['tier'] ?? 'C'] ?? 9;
+            $tb = $tierOrder[$b['_demand_eval']['tier'] ?? 'C'] ?? 9;
+            if ($ta !== $tb) return $ta <=> $tb;
+            $ra = (int)($a['_ai_rank'] ?? PHP_INT_MAX);
+            $rb = (int)($b['_ai_rank'] ?? PHP_INT_MAX);
+            if ($ra !== $rb) return $ra <=> $rb;
+            return ((int)($a['_orig_idx'] ?? 0)) <=> ((int)($b['_orig_idx'] ?? 0));
+        });
+    }
+
+    logAiRuntimeEvent('room_search', 'AI', 'flask_hybrid_ranked', ['candidates' => count($hotels), 'matched' => $matchedCount]);
+    return ['hotels' => $hotels, 'source' => 'AI', 'matched_count' => $matchedCount];
+}
+
+/**
+ * Chuẩn hóa chuỗi tìm kiếm không dấu phục vụ đối chiếu điểm đến / địa danh.
+ */
+function normalizeSearchAscii(string $text): string
+{
+    $s = mb_strtolower(trim($text), 'UTF-8');
+    $map = [
+        'á'=>'a','à'=>'a','ả'=>'a','ã'=>'a','ạ'=>'a','ă'=>'a','ắ'=>'a','ằ'=>'a','ẳ'=>'a','ẵ'=>'a','ặ'=>'a',
+        'â'=>'a','ấ'=>'a','ầ'=>'a','ẩ'=>'a','ẫ'=>'a','ậ'=>'a','đ'=>'d',
+        'é'=>'e','è'=>'e','ẻ'=>'e','ẽ'=>'e','ẹ'=>'e','ê'=>'e','ế'=>'e','ề'=>'e','ể'=>'e','ễ'=>'e','ệ'=>'e',
+        'í'=>'i','ì'=>'i','ỉ'=>'i','ĩ'=>'i','ị'=>'i',
+        'ó'=>'o','ò'=>'o','ỏ'=>'o','õ'=>'o','ọ'=>'o','ô'=>'o','ố'=>'o','ồ'=>'o','ổ'=>'o','ỗ'=>'o','ộ'=>'o',
+        'ơ'=>'o','ớ'=>'o','ờ'=>'o','ở'=>'o','ỡ'=>'o','ợ'=>'o',
+        'ú'=>'u','ù'=>'u','ủ'=>'u','ũ'=>'u','ụ'=>'u','ư'=>'u','ứ'=>'u','ừ'=>'u','ử'=>'u','ữ'=>'u','ự'=>'u',
+        'ý'=>'y','ỳ'=>'y','ỷ'=>'y','ỹ'=>'y','ỵ'=>'y',
+    ];
+    $s = strtr($s, $map);
+    $s = preg_replace('/[^a-z0-9\s]+/', ' ', $s);
+    return trim((string)preg_replace('/\s+/', ' ', (string)$s));
+}
+
+/**
+ * Xác định phạm vi điểm đến khi tìm theo từ khóa:
+ * Phân biệt rõ khu vực đô thị (VD: TP. Hồ Chí Minh Ma_Tinh_Thanh=1) với ĐVHC sáp nhập (Ma_DVHC=2 gồm BR-VT/Hồ Tràm),
+ * đồng thời hỗ trợ tìm không dấu và địa danh du lịch (Hồ Tràm, Phú Quốc, Đà Nẵng...).
+ */
+function resolveDestinationKeywordScope(PDO $db, string $keyword): array
+{
+    $norm = normalizeSearchAscii($keyword);
+    if ($norm === '') {
+        return ['matched_tinh_id' => 0, 'matched_tinh_name' => '', 'matched_dvhc_id' => 0, 'ascii_keyword' => ''];
+    }
+    $rows = $db->query("SELECT Ma_Tinh_Thanh, Ten_Tinh_Thanh, Ma_DVHC FROM TINH_THANH WHERE Trang_Thai='active'")->fetchAll(PDO::FETCH_ASSOC);
+    $aliases = [
+        'hcm' => 1, 'tp hcm' => 1, 'tphcm' => 1, 'sai gon' => 1, 'saigon' => 1, 'ho chi minh' => 1, 'tp ho chi minh' => 1, 'thanh pho ho chi minh' => 1,
+    ];
+    if (isset($aliases[$norm])) {
+        foreach ($rows as $r) {
+            if ((int)$r['Ma_Tinh_Thanh'] === $aliases[$norm]) {
+                return [
+                    'matched_tinh_id'   => (int)$r['Ma_Tinh_Thanh'],
+                    'matched_tinh_name' => (string)$r['Ten_Tinh_Thanh'],
+                    'matched_dvhc_id'   => (int)($r['Ma_DVHC'] ?? 0),
+                    'ascii_keyword'     => $norm,
+                ];
+            }
+        }
+    }
+    foreach ($rows as $r) {
+        $tNorm = normalizeSearchAscii((string)$r['Ten_Tinh_Thanh']);
+        if ($tNorm !== '' && ($norm === $tNorm || (strlen($norm) >= 4 && (strpos($tNorm, $norm) !== false || strpos($norm, $tNorm) !== false)))) {
+            return [
+                'matched_tinh_id'   => (int)$r['Ma_Tinh_Thanh'],
+                'matched_tinh_name' => (string)$r['Ten_Tinh_Thanh'],
+                'matched_dvhc_id'   => (int)($r['Ma_DVHC'] ?? 0),
+                'ascii_keyword'     => $norm,
+            ];
+        }
+    }
+    return ['matched_tinh_id' => 0, 'matched_tinh_name' => '', 'matched_dvhc_id' => 0, 'ascii_keyword' => $norm];
+}
+
+function boGeoHaversineKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+{
+    $r = 6371.0;
+    $p1 = deg2rad($lat1);
+    $p2 = deg2rad($lat2);
+    $dp = deg2rad($lat2 - $lat1);
+    $dl = deg2rad($lng2 - $lng1);
+    $a = sin($dp / 2) ** 2 + cos($p1) * cos($p2) * sin($dl / 2) ** 2;
+    return 2.0 * $r * asin(min(1.0, sqrt($a)));
+}
+
+function boGeoPointInRing(float $lat, float $lng, array $ring): bool
+{
+    $inside = false;
+    $n = count($ring);
+    if ($n < 3) {
+        return false;
+    }
+    $j = $n - 1;
+    for ($i = 0; $i < $n; $i++) {
+        $xi = (float)$ring[$i][0];
+        $yi = (float)$ring[$i][1];
+        $xj = (float)$ring[$j][0];
+        $yj = (float)$ring[$j][1];
+        if ((($yi > $lat) !== ($yj > $lat))) {
+            $denom = ($yj - $yi);
+            if (abs($denom) < 1e-15) {
+                $denom = 1e-15;
+            }
+            if ($lng < ($xj - $xi) * ($lat - $yi) / $denom + $xi) {
+                $inside = !$inside;
+            }
+        }
+        $j = $i;
+    }
+    return $inside;
+}
+
+function boGeoDistPointToSegmentKm(float $lat, float $lng, float $x1, float $y1, float $x2, float $y2): float
+{
+    $dx = $x2 - $x1;
+    $dy = $y2 - $y1;
+    $lenSq = $dx * $dx + $dy * $dy;
+    $t = ($lenSq > 0.0) ? max(0.0, min(1.0, (($lng - $x1) * $dx + ($lat - $y1) * $dy) / $lenSq)) : 0.0;
+    $px = $x1 + $t * $dx;
+    $py = $y1 + $t * $dy;
+    $dLatKm = ($lat - $py) * 111.32;
+    $dLngKm = ($lng - $px) * 111.32 * cos(deg2rad($lat));
+    return hypot($dLatKm, $dLngKm);
+}
+
+/**
+ * Kiểm tra tọa độ khách sạn theo ranh giới lãnh thổ Việt Nam (GeoJSON MultiPolygon + hải đảo)
+ * và đối chiếu mức độ phù hợp với Tỉnh/Thành phố đã chọn.
+ */
+function validateVietnamHotelLocation(float $lat, float $lng, int $maTinhThanh = 0, string $diaChi = ''): array
+{
+    static $boundaryFeatures = null;
+    static $provinceMap = null;
+
+    if ($boundaryFeatures === null) {
+        $gjPath = dirname(__DIR__) . '/assets/data/vietnam-boundary.geojson';
+        $raw = is_file($gjPath) ? @file_get_contents($gjPath) : false;
+        $gj = is_string($raw) ? json_decode($raw, true) : null;
+        $boundaryFeatures = is_array($gj['features'] ?? null) ? $gj['features'] : [];
+    }
+    if ($provinceMap === null) {
+        $provPath = dirname(__DIR__) . '/assets/data/vietnam-provinces.json';
+        $rawP = is_file($provPath) ? @file_get_contents($provPath) : false;
+        $pm = is_string($rawP) ? json_decode($rawP, true) : null;
+        $provinceMap = is_array($pm) ? $pm : [];
+    }
+
+    if (empty($boundaryFeatures)) {
+        return [
+            'valid'          => false,
+            'in_vietnam'     => false,
+            'province_match' => false,
+            'needs_review'   => true,
+            'warning'        => '',
+            'message'        => 'Không thể tải dữ liệu ranh giới Việt Nam để xác thực tọa độ.',
+        ];
+    }
+
+    $inVietnam = false;
+    $minBorderDistKm = 99999.0;
+
+    foreach ($boundaryFeatures as $feat) {
+        $geom = $feat['geometry'] ?? null;
+        if (!is_array($geom)) {
+            continue;
+        }
+        $polys = (($geom['type'] ?? '') === 'Polygon')
+            ? [$geom['coordinates'] ?? []]
+            : ($geom['coordinates'] ?? []);
+
+        foreach ($polys as $poly) {
+            if (empty($poly[0]) || !is_array($poly[0])) {
+                continue;
+            }
+            if (boGeoPointInRing($lat, $lng, $poly[0])) {
+                $inHole = false;
+                for ($h = 1, $hc = count($poly); $h < $hc; $h++) {
+                    if (boGeoPointInRing($lat, $lng, $poly[$h])) {
+                        $inHole = true;
+                        break;
+                    }
+                }
+                if (!$inHole) {
+                    $inVietnam = true;
+                    $minBorderDistKm = 0.0;
+                    break 2;
+                }
+            }
+            $ring = $poly[0];
+            for ($i = 0, $rc = count($ring) - 1; $i < $rc; $i++) {
+                $d = boGeoDistPointToSegmentKm(
+                    $lat, $lng,
+                    (float)$ring[$i][0], (float)$ring[$i][1],
+                    (float)$ring[$i + 1][0], (float)$ring[$i + 1][1]
+                );
+                if ($d < $minBorderDistKm) {
+                    $minBorderDistKm = $d;
+                }
+            }
+        }
+    }
+
+    // Cho phép dung sai ven biển/hải đảo <= 2.5 km cho các resort sát bờ biển; ngoài ra từ chối
+    if (!$inVietnam && $minBorderDistKm <= 2.5) {
+        $inVietnam = true;
+    }
+
+    if (!$inVietnam) {
+        return [
+            'valid'          => false,
+            'in_vietnam'     => false,
+            'province_match' => false,
+            'needs_review'   => true,
+            'border_dist_km' => round($minBorderDistKm, 2),
+            'warning'        => '',
+            'message'        => sprintf(
+                'Tọa độ (%.6f, %.6f) nằm ngoài lãnh thổ Việt Nam (cách ranh giới ~%.1f km). Hệ thống từ chối lưu vị trí này.',
+                $lat, $lng, $minBorderDistKm
+            ),
+        ];
+    }
+
+    $provinceMatch = true;
+    $warning = '';
+    $message = 'Tọa độ nằm trong ranh giới Việt Nam (chưa xác minh tự động đến số nhà, cần kiểm duyệt địa chỉ thực tế).';
+
+    if ($maTinhThanh > 0 && isset($provinceMap[(string)$maTinhThanh])) {
+        $pInfo = $provinceMap[(string)$maTinhThanh];
+        $pName = (string)($pInfo['name'] ?? 'tỉnh/thành đã chọn');
+        $pLat = (float)($pInfo['lat'] ?? 0);
+        $pLng = (float)($pInfo['lng'] ?? 0);
+        $pRad = (float)($pInfo['radius_km'] ?? 60);
+        $distProv = round(boGeoHaversineKm($lat, $lng, $pLat, $pLng), 1);
+
+        if ($distProv > $pRad) {
+            $provinceMatch = false;
+            $warning = sprintf(
+                'Cảnh báo: Tọa độ (%.6f, %.6f) nằm trong Việt Nam nhưng cách trung tâm %s ~%.1f km (vượt bán kính %s km) và chưa xác minh khớp địa chỉ "%s". Yêu cầu kiểm duyệt trước khi công khai.',
+                $lat, $lng, $pName, $distProv, (string)$pRad, trim($diaChi)
+            );
+            $message = $warning;
+        } else {
+            $message = sprintf(
+                'Tọa độ thuộc ranh giới Việt Nam, khu vực %s (~%.1f km từ trung tâm; chưa xác minh tự động theo địa chỉ "%s", cần kiểm duyệt).',
+                $pName, $distProv, trim($diaChi)
+            );
+        }
+    } else {
+        $provinceMatch = false;
+        $warning = 'Không thể xác minh tự động tọa độ với Tỉnh/Thành phố đã chọn. Yêu cầu kiểm duyệt vị trí.';
+        $message = $warning;
+    }
+
+    return [
+        'valid'          => true,
+        'in_vietnam'     => true,
+        'province_match' => $provinceMatch,
+        'needs_review'   => true,
+        'border_dist_km' => round($minBorderDistKm, 2),
+        'warning'        => $warning,
+        'message'        => $message,
+    ];
+}
+
+require_once __DIR__ . '/search-demand-functions.php';

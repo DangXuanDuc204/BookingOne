@@ -1,0 +1,126 @@
+<?php
+require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/auth.php';
+
+if (isLoggedIn()) { header('Location: ' . BASE_URL . 'index.php'); exit; }
+
+$error = '';
+$old   = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $old = [
+        'ho_ten'        => trim($_POST['ho_ten']        ?? ''),
+        'email'         => trim($_POST['email']          ?? ''),
+        'so_dien_thoai' => trim($_POST['so_dien_thoai']  ?? ''),
+    ];
+    $pw  = trim($_POST['password']  ?? '');
+    $pw2 = trim($_POST['password2'] ?? '');
+
+    if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
+        http_response_code(403);
+        $error = 'Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ. Vui lòng tải lại trang và thử lại.';
+    } elseif (empty($old['ho_ten']))                                    $error = 'Vui lòng nhập họ tên.';
+    elseif (empty($old['email']) || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) $error = 'Email không hợp lệ.';
+    elseif (strlen($pw) < 6)                                      $error = 'Mật khẩu tối thiểu 6 ký tự.';
+    elseif ($pw !== $pw2)                                         $error = 'Mật khẩu nhập lại không khớp.';
+    else {
+        $db = (new Database())->getConnection();
+        $chk = $db->prepare("SELECT Ma_Nguoi_Dung FROM NGUOIDUNG WHERE Email=:e LIMIT 1");
+        $chk->execute([':e' => $old['email']]);
+        if ($chk->fetchColumn()) {
+            $error = 'Email này đã được sử dụng.';
+        } else {
+            $hash = password_hash($pw, PASSWORD_DEFAULT);
+            $ins  = $db->prepare("INSERT INTO NGUOIDUNG(Ho_Ten,Email,So_Dien_Thoai,Mat_Khau_Hash,Vai_Tro,Trang_Thai,Ngay_Tao,Ngay_Cap_Nhat) VALUES(:ht,:em,:sdt,:pw,'customer','active',NOW(),NOW())");
+            $ins->execute([':ht'=>$old['ho_ten'],':em'=>$old['email'],':sdt'=>$old['so_dien_thoai'],':pw'=>$hash]);
+            $newId = (int)$db->lastInsertId();
+            try {
+                if (is_file(__DIR__ . '/includes/mail-functions.php')) {
+                    require_once __DIR__ . '/includes/mail-functions.php';
+                    if (function_exists('sendRegistrationWelcomeEmail')) {
+                        sendRegistrationWelcomeEmail($old['email'], $old['ho_ten']);
+                    }
+                }
+            } catch (Throwable $mailErr) {}
+            loginUser(['Ma_Nguoi_Dung'=>$newId,'Ho_Ten'=>$old['ho_ten'],'Email'=>$old['email'],'Vai_Tro'=>'customer']);
+            header('Location: ' . BASE_URL . 'index.php');
+            exit;
+        }
+    }
+}
+
+$pageTitle = 'Đăng ký - ' . SITE_NAME;
+include 'includes/header.php';
+?>
+<div class="auth-page">
+<div class="auth-card auth-card--wide">
+  <a href="<?= BASE_URL ?>" class="auth-logo">
+    <i class="fa-solid fa-hotel"></i><span>Booking<strong>One</strong></span>
+  </a>
+  <h1 class="auth-title">Tạo tài khoản</h1>
+  <p class="auth-desc">Đăng ký để lưu khách sạn yêu thích và quản lý chuyến đi dễ dàng hơn</p>
+
+  <?php if ($error): ?>
+  <div class="auth-alert auth-alert--error"><i class="fa-solid fa-circle-exclamation"></i> <?= e($error) ?></div>
+  <?php endif; ?>
+
+  <form method="POST" action="<?= BASE_URL ?>dang-ky.php" class="auth-form">
+    <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+    <div class="auth-field">
+      <label for="ho_ten">Họ và tên <span class="req">*</span></label>
+      <div class="auth-input-wrap">
+        <i class="fa-solid fa-user"></i>
+        <input type="text" id="ho_ten" name="ho_ten" placeholder="Nguyễn Văn A"
+               value="<?= e($old['ho_ten'] ?? '') ?>" required>
+      </div>
+    </div>
+    <div class="auth-field">
+      <label for="email">Email <span class="req">*</span></label>
+      <div class="auth-input-wrap">
+        <i class="fa-solid fa-envelope"></i>
+        <input type="email" id="email" name="email" placeholder="email@example.com"
+               value="<?= e($old['email'] ?? '') ?>" required autocomplete="email">
+      </div>
+    </div>
+    <div class="auth-field">
+      <label for="so_dien_thoai">Số điện thoại</label>
+      <div class="auth-input-wrap">
+        <i class="fa-solid fa-phone"></i>
+        <input type="tel" id="so_dien_thoai" name="so_dien_thoai" placeholder="0901234567"
+               value="<?= e($old['so_dien_thoai'] ?? '') ?>">
+      </div>
+    </div>
+    <div class="auth-field">
+      <label for="password">Mật khẩu <span class="req">*</span></label>
+      <div class="auth-input-wrap">
+        <i class="fa-solid fa-lock"></i>
+        <input type="password" id="password" name="password" placeholder="Tối thiểu 6 ký tự"
+               required autocomplete="new-password">
+        <button type="button" class="auth-toggle-pw" onclick="togglePw('password',this)">
+          <i class="fa-regular fa-eye"></i>
+        </button>
+      </div>
+    </div>
+    <div class="auth-field">
+      <label for="password2">Nhập lại mật khẩu <span class="req">*</span></label>
+      <div class="auth-input-wrap">
+        <i class="fa-solid fa-lock"></i>
+        <input type="password" id="password2" name="password2" placeholder="Nhập lại mật khẩu"
+               required autocomplete="new-password">
+        <button type="button" class="auth-toggle-pw" onclick="togglePw('password2',this)">
+          <i class="fa-regular fa-eye"></i>
+        </button>
+      </div>
+    </div>
+    <button type="submit" class="auth-submit">
+      <i class="fa-solid fa-user-plus"></i> Tạo tài khoản
+    </button>
+  </form>
+  <div class="auth-links">Đã có tài khoản? <a href="<?= BASE_URL ?>dang-nhap.php">Đăng nhập</a></div>
+</div>
+</div>
+<script>
+function togglePw(id,btn){var i=document.getElementById(id),ic=btn.querySelector('i');
+i.type=i.type==='password'?'text':'password';ic.className=i.type==='text'?'fa-regular fa-eye-slash':'fa-regular fa-eye';}
+</script>
+<?php include 'includes/footer.php'; ?>

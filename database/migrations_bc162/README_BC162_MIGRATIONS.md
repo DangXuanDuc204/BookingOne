@@ -1,0 +1,5 @@
+# BookingOne BC162 Official Main Migrations (`ql_datphongkhachsan`)
+
+- `mig_bc162_01_date_fixes.sql`: **NOT REQUIRED** — Agent 01 audited all 112 date/datetime/timestamp columns in `ql_datphongkhachsan` with 0 provably corrupted non-historical date rows.
+- `mig_bc162_02_rolling_365d_pricing_and_stock.sql` (Rollback: `rollback_bc162_02_rolling_365d_pricing_and_stock.sql`): Extends `GIA_PHONG` and `PHONG_TON` for active public bookable `LP #1..#6` to `[CURDATE(), CURDATE()+364]` (`2026-12-05..2027-12-04`) with 0 overwrites, 0% unapproved weekend surcharge, and 1:1 audit logs.
+- `mig_bc162_03_services_and_ratings_main.sql` (Rollback: `rollback_bc162_03_services_and_ratings_main.sql`): Adds `DANHGIA.Thang_Diem`, reconciles stale `KHACHSAN` `#1..#8` rating caches to active `DANHGIA` ground truth (0 fabricated reviews), quarantines 16 `(Demo)` `KHACHSAN_DICHVU` links on `KS #1..#4` (0 deletes), and configures 6 internal operational services (`DICHVU #93..#98`, 22 `KHACHSAN_DICHVU` links, 2 Suite `LOAI_PHONG_DICHVU` overrides).

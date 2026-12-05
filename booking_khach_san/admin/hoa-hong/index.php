@@ -1,0 +1,877 @@
+<?php
+/**
+ * admin/hoa-hong/index.php
+ * Quản lý Chiết khấu Hoa hồng nền tảng:
+ * - operator & admin: cấu hình tỷ lệ, xem lịch sử và báo cáo hoa hồng toàn sàn
+ * - hotel_admin: chỉ xem thông tin tỷ lệ & hoa hồng của khách sạn mình quản lý (HTTP 403 nếu POST)
+ * - customer / guest: bị chặn
+ */
+require_once __DIR__ . '/../../config/config.php';
+require_once __DIR__ . '/../../includes/auth.php';
+require_once __DIR__ . '/../../includes/commission-functions.php';
+require_once __DIR__ . '/../../includes/hotel-management-functions.php';
+require_once __DIR__ . '/../../includes/data-scope-functions.php';
+
+if (!isLoggedIn()) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        http_response_code(401);
+        echo 'Vui lòng đăng nhập.';
+        exit;
+    }
+    header('Location: ' . BASE_URL . 'dang-nhap.php');
+    exit;
+}
+
+$userId     = currentUserId();
+$userRole   = currentUserRole();
+$canEdit    = canAccessOperations(); // operator hoặc admin (cấu hình tỷ lệ)
+$canSettle  = in_array($userRole, ['admin', 'super_admin'], true); // chỉ admin tạo & xác nhận quyết toán
+$canView    = $canEdit || isHotelAdmin();
+
+if (!$canView) {
+    renderBookingOne403Page('Bạn không có quyền truy cập chức năng quản lý chiết khấu hoa hồng.');
+}
+
+$db   = (new Database())->getConnection();
+$csrf = generateCsrfToken();
+
+$actionSuccess = '';
+$actionError   = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $postAction = trim((string)($_POST['action'] ?? 'save_rate'));
+    if (!$canEdit) {
+        http_response_code(403);
+        $actionError = 'Đối tác chỉ được xem thông tin hoa hồng, không được phép chỉnh sửa hoặc quyết toán.';
+    } elseif (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+        http_response_code(403);
+        $actionError = 'Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ. Thao tác bị từ chối.';
+    } else {
+        if ($postAction === 'create_settlement') {
+            $res = createCommissionSettlementPeriod($db, $userId, $userRole, $_POST);
+        } elseif ($postAction === 'confirm_payout') {
+            $res = confirmCommissionSettlementPayout(
+                $db,
+                $userId,
+                $userRole,
+                (int)($_POST['ma_ky_quyet_toan'] ?? 0),
+                (string)($_POST['ma_chung_tu'] ?? ''),
+                (string)($_POST['ghi_chu'] ?? '')
+            );
+        } elseif ($postAction === 'cancel_settlement') {
+            $res = cancelCommissionSettlementPeriod(
+                $db,
+                $userId,
+                $userRole,
+                (int)($_POST['ma_ky_quyet_toan'] ?? 0),
+                (string)($_POST['ghi_chu'] ?? '')
+            );
+        } elseif ($postAction === 'deactivate_rate') {
+            $res = deactivateCommissionRate(
+                $db,
+                $userId,
+                $userRole,
+                (int)($_POST['ma_cau_hinh'] ?? 0),
+                trim((string)($_POST['ghi_chu'] ?? ''))
+            );
+        } else {
+            $res = saveCommissionRate($db, $userId, $userRole, $_POST);
+        }
+
+        if (!empty($res['success'])) {
+            $actionSuccess = $res['message'];
+        } else {
+            if (!empty($res['http_status']) && (int)$res['http_status'] >= 400) {
+                http_response_code((int)$res['http_status']);
+            }
+            $actionError = $res['message'] ?? 'Không thể thực hiện thao tác hoa hồng.';
+        }
+    }
+}
+
+$hotels = $canEdit
+    ? getManageableHotelsForPartner($db, $userId, 'admin')
+    : getManageableHotelsForPartner($db, $userId, $userRole);
+$allowedHotelIds = array_map(static fn(array $h): int => (int)$h['Ma_Khach_San'], $hotels);
+$activeScopeHid  = isHotelAdmin() ? resolvePartnerActiveHotelScope($hotels) : 0;
+
+$rawFilterHotel = isset($_GET['switch_hotel_id'])
+    ? (int)$_GET['switch_hotel_id']
+    : (isset($_GET['hotel_id']) ? (int)$_GET['hotel_id'] : $activeScopeHid);
+if ($rawFilterHotel > 0 && !in_array($rawFilterHotel, $allowedHotelIds, true)) {
+    if (($_GET['export'] ?? '') === 'csv') {
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=UTF-8');
+        echo '403 Forbidden - Khong co quyen xuat bao cao hoa hong khach san nay.';
+        exit;
+    }
+    renderBookingOne403Page('Bạn không có quyền xem dữ liệu hoa hồng của khách sạn #' . $rawFilterHotel . ' (ngoài phạm vi được phân công).', BASE_URL . 'admin/hoa-hong/', 'Quay về Hoa hồng');
+}
+
+$searchQ     = trim((string)($_GET['q'] ?? ''));
+$isCsvExport = (($_GET['export'] ?? '') === 'csv');
+$scopeOptions = boGetDataScopeOptions();
+$dataScope    = boNormalizeDataScope(
+    is_string($_GET['scope'] ?? null) ? $_GET['scope'] : null,
+    'operational'
+);
+$scopeMeta = $scopeOptions[$dataScope];
+
+$filters = [
+    'scope'     => $dataScope,
+    'hotel_id'  => $rawFilterHotel,
+    'from_date' => trim((string)($_GET['from_date'] ?? '')),
+    'to_date'   => trim((string)($_GET['to_date'] ?? '')),
+    'status'    => trim((string)($_GET['status'] ?? '')),
+    'limit'     => $isCsvExport ? 500 : 100,
+];
+$reportData     = getCommissionReportData($db, $allowedHotelIds, $filters);
+$settlementData = getCommissionSettlementPeriods($db, $allowedHotelIds, $filters);
+
+// Live booking counts per 6 scopes for pill switcher tabs (Admin/Operator)
+$commScopeCounts = [];
+if ($canEdit && !empty($allowedHotelIds)) {
+    $allInScopeH = implode(',', array_map('intval', $allowedHotelIds));
+    foreach (array_keys($scopeOptions) as $scKey) {
+        try {
+            $scWhere = boBuildBookingScopeWhere('dp', 'k', $scKey);
+            $commScopeCounts[$scKey] = (int)$db->query("
+                SELECT COUNT(*)
+                FROM HOA_HONG_DON hhd
+                JOIN DATPHONG dp ON dp.Ma_Dat_Phong = hhd.Ma_Dat_Phong
+                JOIN KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
+                WHERE hhd.Ma_Khach_San IN ({$allInScopeH})
+                  AND {$scWhere}
+            ")->fetchColumn();
+        } catch (Throwable $e) {
+            $commScopeCounts[$scKey] = 0;
+        }
+    }
+}
+
+// Map đối tác theo khách sạn (chỉ đọc) phục vụ hiển thị Hình 5.30 & xuất CSV
+$hotelPartnerMap = [];
+if (!empty($allowedHotelIds)) {
+    $allInPh = implode(',', array_map('intval', $allowedHotelIds));
+    try {
+        $stPm = $db->query("
+            SELECT k.Ma_Khach_San, dt.Ten_Doi_Tac
+            FROM   KHACHSAN k
+            LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = k.Ma_Doi_Tac
+            WHERE  k.Ma_Khach_San IN ({$allInPh})
+        ");
+        foreach ($stPm->fetchAll(PDO::FETCH_ASSOC) as $pmRow) {
+            $hotelPartnerMap[(int)$pmRow['Ma_Khach_San']] = trim((string)($pmRow['Ten_Doi_Tac'] ?? ''));
+        }
+    } catch (Throwable $e) {
+    }
+}
+
+$filteredCommissionRows = $reportData['rows'];
+if ($searchQ !== '' && !empty($filteredCommissionRows)) {
+    $needle = mb_strtolower($searchQ, 'UTF-8');
+    $filteredCommissionRows = array_values(array_filter($filteredCommissionRows, static function (array $row) use ($needle, $hotelPartnerMap): bool {
+        $partnerName = $hotelPartnerMap[(int)($row['Ma_Khach_San'] ?? 0)] ?? '';
+        $hay = implode(' ', [
+            (string)($row['Ma_Don_Dat_Phong'] ?? ''),
+            (string)($row['Ten_Khach_San'] ?? ''),
+            $partnerName,
+        ]);
+        return mb_stripos($hay, $needle, 0, 'UTF-8') !== false;
+    }));
+}
+
+if ($isCsvExport) {
+    header('Content-Type: text/csv; charset=UTF-8');
+    header('X-Content-Type-Options: nosniff');
+    header('Content-Disposition: attachment; filename="Bao_Cao_Hoa_Hong_' . $dataScope . '_' . date('Ymd_His') . '.csv"');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF");
+    fputcsv($out, [
+        'Pham_Vi_Du_Lieu',
+        'Ma_Don_Dat_Phong',
+        'Ma_Khach_San',
+        'Ten_Khach_San',
+        'Doi_Tac',
+        'Ngay_Dat',
+        'Trang_Thai_Don',
+        'Co_So_Tinh_VND',
+        'Ty_Le_Hoa_Hong_Pct',
+        'Hoa_Hong_Du_Kien_VND',
+        'Hoa_Hong_Thuc_Nhan_VND',
+        'Trang_Thai_Ghi_Nhan',
+    ]);
+    foreach ($filteredCommissionRows as $row) {
+        $cm = getCommissionStatusMeta((string)($row['Trang_Thai_Ghi_Nhan'] ?? ''));
+        $pName = $hotelPartnerMap[(int)($row['Ma_Khach_San'] ?? 0)] ?? '';
+        fputcsv($out, [
+            (string)$scopeMeta['label'],
+            (string)($row['Ma_Don_Dat_Phong'] ?? ''),
+            (int)($row['Ma_Khach_San'] ?? 0),
+            (string)($row['Ten_Khach_San'] ?? ''),
+            $pName !== '' ? $pName : 'Chưa liên kết đối tác',
+            !empty($row['Ngay_Tao']) ? date('d/m/Y', strtotime((string)$row['Ngay_Tao'])) : '',
+            (string)($row['Trang_Thai_Dat_Phong'] ?? ''),
+            (float)($row['Co_So_Tinh'] ?? 0),
+            $row['Ty_Le_Hoa_Hong'] !== null ? number_format((float)$row['Ty_Le_Hoa_Hong'], 2, '.', '') : '',
+            (float)($row['Tien_Hoa_Hong_Du_Kien'] ?? 0),
+            (float)($row['Tien_Hoa_Hong_Thuc_Nhan'] ?? 0),
+            $cm['label'],
+        ]);
+    }
+    fclose($out);
+    exit;
+}
+
+// Tỷ lệ hiệu lực hiện tại & lịch sử thay đổi (đồng bộ đúng phạm vi khách sạn đang lọc — SEC-06)
+$ratesList = [];
+$rateHistory = [];
+if (!empty($allowedHotelIds)) {
+    $scopeIdsForMeta = ($rawFilterHotel > 0 && in_array($rawFilterHotel, $allowedHotelIds, true))
+        ? [$rawFilterHotel]
+        : array_map('intval', $allowedHotelIds);
+    $inPh = implode(',', $scopeIdsForMeta);
+    $ratesList = $db->query("
+        SELECT c.*, k.Ten_Khach_San
+        FROM   CAU_HINH_HOA_HONG c
+        JOIN   KHACHSAN k ON k.Ma_Khach_San = c.Ma_Khach_San
+        WHERE  c.Ma_Khach_San IN ({$inPh})
+        ORDER  BY c.Ngay_Hieu_Luc DESC, c.Ma_Cau_Hinh DESC
+        LIMIT  50
+    ")->fetchAll(PDO::FETCH_ASSOC);
+
+    $rateHistory = $db->query("
+        SELECT l.*, k.Ten_Khach_San, u.Ho_Ten AS Ten_Nguoi_Thuc_Hien
+        FROM   LICH_SU_HOA_HONG l
+        JOIN   KHACHSAN k ON k.Ma_Khach_San = l.Ma_Khach_San
+        JOIN   NGUOIDUNG u ON u.Ma_Nguoi_Dung = l.Ma_Nguoi_Thuc_Hien
+        WHERE  l.Ma_Khach_San IN ({$inPh})
+        ORDER  BY l.Ma_Lich_Su DESC
+        LIMIT  30
+    ")->fetchAll(PDO::FETCH_ASSOC);
+}
+
+$pageTitle = (isHotelAdmin() ? 'Đối soát hoa hồng' : 'Đối soát & Quản lý hoa hồng') . ' – ' . SITE_NAME;
+include __DIR__ . '/../includes/admin-shell-top.php';
+if (isHotelAdmin()) {
+    include __DIR__ . '/../includes/ha-views/hoa-hong.php';
+    include __DIR__ . '/../includes/admin-shell-bottom.php';
+    exit;
+}
+
+// Tiền thực thu theo từng đơn hiển thị (chỉ đọc) để hiển thị thẻ đối soát Hình 5.30
+$bookingPaidMap = [];
+if (!empty($filteredCommissionRows)) {
+    $dispBookingIds = array_values(array_unique(array_map(static fn($x) => (int)$x['Ma_Dat_Phong'], $filteredCommissionRows)));
+    if (!empty($dispBookingIds)) {
+        $bIn = implode(',', $dispBookingIds);
+        try {
+            $stBp = $db->query("
+                SELECT Ma_Dat_Phong, COALESCE(SUM(So_Tien), 0) AS paid_sum
+                FROM   THANHTOAN
+                WHERE  Ma_Dat_Phong IN ({$bIn}) AND Trang_Thai = 'thanh_cong'
+                GROUP  BY Ma_Dat_Phong
+            ");
+            foreach ($stBp->fetchAll(PDO::FETCH_ASSOC) as $bp) {
+                $bookingPaidMap[(int)$bp['Ma_Dat_Phong']] = round((float)$bp['paid_sum'], 2);
+            }
+        } catch (Throwable $e) {
+        }
+    }
+}
+
+$sum                     = $reportData['summary'];
+$scopeValidBase          = (float)($sum['co_so_tinh_valid'] ?? 0);
+$scopeCancelBase         = (float)($sum['co_so_tinh_cancelled'] ?? 0);
+$scopePaidAmt            = (float)($sum['scope_paid_amt'] ?? 0);
+$scopeRefAmt             = (float)($sum['scope_refunded_amt'] ?? 0);
+$cancelledUnrefundedCnt  = (int)($sum['cancelled_unrefunded_count'] ?? 0);
+$cancelledUnrefundedCash = (float)($sum['cancelled_unrefunded_cash'] ?? 0);
+$commEst                 = (float)($sum['du_kien'] ?? 0);
+$commAct                 = (float)($sum['thuc_nhan'] ?? 0);
+// [BC162 / BUG-FIN-02] Tách tuyệt đối nghĩa vụ hoàn tiền trên đơn đã hủy ra khỏi phần ước tính chuyển khách sạn
+$scopeValidNetPaid       = max(0.0, ($scopePaidAmt - $scopeRefAmt) - $cancelledUnrefundedCash);
+$partnerNetEst           = max(0.0, $scopeValidNetPaid - $commAct);
+$cfgHotels               = (int)($sum['configured_hotels_count'] ?? 0);
+$totScopeHotels          = (int)($sum['total_scope_hotels_count'] ?? 0);
+$unconfHotels            = max(0, $totScopeHotels - $cfgHotels);
+$missValidCnt            = (int)($sum['missing_rate_valid_count'] ?? 0);
+$roleLabelTxt            = function_exists('admGetRoleLabel') ? admGetRoleLabel($userRole) : ($userRole === 'operator' ? 'Vận hành' : 'Admin Tổng');
+$histCommInfo            = getHistoricalCommissionAuditExplanation($db);
+
+$commAlerts = [];
+if ($cancelledUnrefundedCnt > 0 && $cancelledUnrefundedCash > 0.01) {
+    $commAlerts[] = [
+        'key'            => 'commission.cancelled_unrefunded_cash',
+        'severity'       => 'action',
+        'category'       => 'commission',
+        'category_label' => 'Nghĩa vụ hoàn tiền',
+        'title'          => $cancelledUnrefundedCnt . ' đơn đã hủy còn giữ ' . formatPrice($cancelledUnrefundedCash) . ' chờ hoàn trả (KHÔNG chuyển khách sạn, hoa hồng = 0 ₫)',
+        'cause'          => 'Khoản tiền thu thành công trên đơn đã hủy là nghĩa vụ hoàn trả bắt buộc cho khách hàng, được loại trừ hoàn toàn khỏi hoa hồng thực nhận, phần chuyển khách sạn và mọi kỳ quyết toán.',
+        'count'          => $cancelledUnrefundedCnt,
+    ];
+}
+if ($unconfHotels > 0) {
+    $commAlerts[] = [
+        'key'            => 'commission.unconfigured_hotels',
+        'severity'       => 'missing_data',
+        'category'       => 'commission',
+        'category_label' => 'Cấu hình tỷ lệ',
+        'title'          => $unconfHotels . '/' . $totScopeHotels . ' khách sạn chưa có cấu hình tỷ lệ hoa hồng hiện hành',
+        'cause'          => ($missValidCnt > 0 ? "Có {$missValidCnt} đơn hợp lệ chưa có tỷ lệ hiệu lực (đang ghi nhận 0 ₫). " : '')
+            . ($commEst > 0 ? 'Số liệu dự kiến (' . formatPrice($commEst) . ') và thực nhận (' . formatPrice($commAct) . ') hiện đến từ snapshot lịch sử đã chốt cố định ' . ($histCommInfo['r73_locked_rate_pct'] !== null ? number_format((float)$histCommInfo['r73_locked_rate_pct'], 0) . '% trên ' . (int)$histCommInfo['r73_valid_count'] . ' đơn lịch sử cũ' : 'trên đơn cũ') . ' trong khi bảng cấu hình hiện hành có ' . (int)$histCommInfo['cau_hinh_active_count'] . ' bản ghi; hệ thống không tự gán tỷ lệ giả định cho đơn mới.' : 'Hệ thống không tự áp tỷ lệ giả định khi chưa có thỏa thuận hợp đồng.'),
+        'count'          => $missValidCnt > 0 ? $missValidCnt : $unconfHotels,
+    ];
+}
+if ((int)($sum['cancelled_count'] ?? 0) > 0) {
+    $commAlerts[] = [
+        'key'            => 'commission.cancelled_excluded',
+        'severity'       => 'info',
+        'category'       => 'commission',
+        'category_label' => 'Loại trừ đơn hủy',
+        'title'          => 'Đã loại trừ ' . (int)$sum['cancelled_count'] . ' đơn đã hủy (' . formatPrice($scopeCancelBase) . ') khỏi cơ sở tính hoa hồng hợp lệ',
+        'cause'          => 'Cơ sở tính hoa hồng hợp lệ là ' . formatPrice($scopeValidBase) . ' trên ' . (int)$sum['valid_count'] . ' đơn hợp lệ (Tiền phòng trước thuế + Dịch vụ − Giảm giá, không cộng thêm vào giá khách trả). Nguyên tắc ghi nhận hiện hành tuân thủ cơ sở thực thu ròng (chờ phê duyệt chính sách nếu chuyển sang mốc hoàn tất lưu trú).',
+        'count'          => (int)$sum['cancelled_count'],
+    ];
+}
+
+$exportQuery = http_build_query([
+    'scope'     => $dataScope,
+    'hotel_id'  => $filters['hotel_id'],
+    'from_date' => $filters['from_date'],
+    'to_date'   => $filters['to_date'],
+    'status'    => $filters['status'],
+    'q'         => $searchQ,
+    'export'    => 'csv',
+]);
+$hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filters['to_date'] !== '' || $filters['status'] !== '' || $searchQ !== '' || $dataScope !== 'operational');
+?>
+<div class="ha-page">
+    <!-- Hero Header (Hình 5.30) -->
+    <section class="ha-page-hero">
+        <div>
+            <span class="ha-eyebrow"><i class="fa-solid fa-percent"></i> ĐỐI SOÁT HOA HỒNG · PHẠM VI: <?= e(mb_strtoupper((string)$scopeMeta['label'], 'UTF-8')) ?></span>
+            <h1>Quản lý tiền chuyển khách sạn &amp; công nợ hoa hồng</h1>
+            <p>
+                Tài khoản: <strong><?= e(currentUserName()) ?></strong> (<?= e($roleLabelTxt) ?>) ·
+                Phạm vi dữ liệu: <strong><?= e((string)$scopeMeta['label']) ?></strong> ·
+                Cơ sở tính: Tiền phòng trước thuế + Dịch vụ − Giảm giá (không cộng thêm vào giá khách trả).
+            </p>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:14px;padding:10px 16px;text-align:right">
+                <div style="font-size:11px;font-weight:700;color:#047857">Hoa hồng thực nhận</div>
+                <div style="font-size:20px;font-weight:900;color:#059669"><?= formatPrice($commAct) ?></div>
+                <div style="font-size:11px;color:#065f46">Dự kiến: <?= formatPrice($commEst) ?></div>
+            </div>
+            <a href="<?= BASE_URL ?>admin/hoa-hong/?<?= e($exportQuery) ?>" class="ha-btn ha-btn--emerald ha-btn--sm">
+                <i class="fa-solid fa-file-csv"></i> Xuất báo cáo CSV
+            </a>
+        </div>
+    </section>
+
+    <?php if (function_exists('admRenderFlashBanner')): ?>
+        <?= admRenderFlashBanner($actionSuccess, $actionError) ?>
+    <?php else: ?>
+        <?php if ($actionSuccess !== ''): ?><div class="ha-alert ha-alert--success"><i class="fa-solid fa-circle-check"></i><span><?= e($actionSuccess) ?></span></div><?php endif; ?>
+        <?php if ($actionError !== ''): ?><div class="ha-alert ha-alert--error"><i class="fa-solid fa-circle-exclamation"></i><span><?= e($actionError) ?></span></div><?php endif; ?>
+    <?php endif; ?>
+
+    <!-- 5-Metric Commission Financial Strip -->
+    <section class="ha-grad-grid-5">
+        <div class="ha-grad-kpi ha-grad--blue">
+            <div class="ha-grad-lbl">Cơ sở tính hợp lệ</div>
+            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($scopeValidBase) ?></div>
+            <div class="ha-grad-sub"><?= (int)$sum['valid_count'] ?> hợp lệ / <?= (int)$sum['count'] ?> đơn (<?= (int)$sum['cancelled_count'] ?> hủy)</div>
+        </div>
+        <div class="ha-grad-kpi ha-grad--emerald">
+            <div class="ha-grad-lbl">Thực thu theo bộ lọc</div>
+            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($scopePaidAmt) ?></div>
+            <div class="ha-grad-sub">Đã hoàn xác nhận: <?= formatPrice($scopeRefAmt) ?></div>
+        </div>
+        <div class="ha-grad-kpi ha-grad--cyan">
+            <div class="ha-grad-lbl">Hoa hồng dự kiến</div>
+            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($commEst) ?></div>
+            <div class="ha-grad-sub">Thiếu tỷ lệ (đơn hợp lệ): <?= (int)$missValidCnt ?> đơn</div>
+        </div>
+        <div class="ha-grad-kpi ha-grad--orange">
+            <div class="ha-grad-lbl">Hoa hồng thực nhận</div>
+            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($commAct) ?></div>
+            <div class="ha-grad-sub">KS cấu hình tỷ lệ: <?= $cfgHotels ?>/<?= $totScopeHotels ?></div>
+        </div>
+        <div class="ha-grad-kpi ha-grad--teal">
+            <div class="ha-grad-lbl">Phần chuyển KS (ước tính)</div>
+            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($partnerNetEst) ?></div>
+            <div class="ha-grad-sub">Chờ chi kỳ: <?= formatPrice($settlementData['pending_payout_total']) ?></div>
+        </div>
+    </section>
+
+    <?php if (!empty($commAlerts)): ?>
+        <?php if (function_exists('admRenderAlertStack')): ?>
+            <?= admRenderAlertStack($commAlerts, ['max_visible' => 3, 'heading' => 'Ghi chú cấu hình & đối soát hoa hồng']) ?>
+        <?php elseif (function_exists('haRenderAlertStack')): ?>
+            <?= haRenderAlertStack($commAlerts, ['max_visible' => 3, 'heading' => 'Ghi chú cấu hình & đối soát hoa hồng']) ?>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <!-- 6-Scope Switcher Tabs (BC163) -->
+    <div class="ha-pill-tabs" role="tablist" aria-label="Phạm vi dữ liệu hoa hồng">
+        <?php foreach ($scopeOptions as $scKey => $scInfo):
+            $scUrl = BASE_URL . 'admin/hoa-hong/?' . http_build_query([
+                'scope'     => $scKey,
+                'hotel_id'  => $filters['hotel_id'],
+                'from_date' => $filters['from_date'],
+                'to_date'   => $filters['to_date'],
+                'status'    => $filters['status'],
+                'q'         => $searchQ,
+            ]);
+            $isActSc = ($dataScope === $scKey);
+        ?>
+        <a href="<?= e($scUrl) ?>" class="ha-pill-tab <?= $isActSc ? 'is-active' : '' ?>" title="<?= e((string)$scInfo['description']) ?>">
+            <span><?= e((string)$scInfo['short_label']) ?></span>
+            <span class="ha-badge <?= $isActSc ? 'ha-badge--blue' : 'ha-badge--slate' ?>"><?= number_format((int)($commScopeCounts[$scKey] ?? 0)) ?> đơn</span>
+        </a>
+        <?php endforeach; ?>
+    </div>
+
+    <!-- Filter Bar (Hình 5.30) -->
+    <section class="ha-card ha-card--tight">
+        <form method="GET" action="<?= BASE_URL ?>admin/hoa-hong/" class="adm-filter-bar adm-filter-bar--auto">
+            <div class="adm-filter-field">
+                <label class="ha-label">Phạm vi dữ liệu</label>
+                <select name="scope" class="ha-select">
+                    <?php foreach ($scopeOptions as $scKey => $scInfo): ?>
+                    <option value="<?= e($scKey) ?>" <?= $dataScope === $scKey ? 'selected' : '' ?>><?= e((string)$scInfo['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Từ khóa</label>
+                <input type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Mã đơn, khách sạn, đối tác...">
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Khách sạn</label>
+                <select name="hotel_id" class="ha-select">
+                    <option value="0">Tất cả khách sạn (<?= count($hotels) ?>)</option>
+                    <?php foreach ($hotels as $h): ?>
+                    <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $filters['hotel_id'] ? 'selected' : '' ?>>
+                        #<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?>
+                    </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Trạng thái ghi nhận</label>
+                <select name="status" class="ha-select">
+                    <option value="">Tất cả trạng thái</option>
+                    <?php foreach (['chua_cau_hinh', 'chua_du_dieu_kien', 'du_kien_dat_coc', 'du_dieu_kien', 'da_huy_hoac_hoan'] as $sc):
+                        $sm = getCommissionStatusMeta($sc);
+                    ?>
+                    <option value="<?= e($sc) ?>" <?= $filters['status'] === $sc ? 'selected' : '' ?>><?= e($sm['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Từ ngày</label>
+                <input type="date" name="from_date" class="ha-input" value="<?= e($filters['from_date']) ?>">
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Đến ngày</label>
+                <input type="date" name="to_date" class="ha-input" value="<?= e($filters['to_date']) ?>">
+            </div>
+            <div class="adm-filter-actions">
+                <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-filter"></i> Lọc</button>
+                <?php if ($hasFilters): ?>
+                <a href="<?= BASE_URL ?>admin/hoa-hong/" class="ha-btn ha-btn--soft">Xóa</a>
+                <?php endif; ?>
+            </div>
+        </form>
+    </section>
+
+    <?php if ($canEdit): ?>
+    <!-- Rate Configuration Card (Operator & Admin Tổng) -->
+    <section class="ha-card">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title"><i class="fa-solid fa-sliders" style="color:#2563eb;margin-right:6px"></i>Cấu hình tỷ lệ hoa hồng theo khách sạn</h2>
+                <p class="ha-card-sub">Giới hạn chính sách 0,1%–50%, chặn chồng lấn khoảng ngày hiệu lực trên cùng khách sạn; không ghi đè snapshot lịch sử các đơn đã khóa.</p>
+            </div>
+            <span class="ha-badge ha-badge--blue"><?= count($ratesList) ?> cấu hình đã lưu</span>
+        </div>
+        <form method="POST" action="<?= BASE_URL ?>admin/hoa-hong/" class="adm-filter-bar adm-filter-bar--auto">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+            <input type="hidden" name="action" value="save_rate">
+            <div class="adm-filter-field" style="min-width:210px">
+                <label class="ha-label">Khách sạn *</label>
+                <select name="ma_khach_san" required class="ha-select">
+                    <?php foreach ($hotels as $h): ?>
+                    <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $filters['hotel_id'] ? 'selected' : '' ?>>
+                        #<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?>
+                    </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Tỷ lệ (0,1–50%) *</label>
+                <input type="number" name="ty_le_phan_tram" step="0.1" min="0.1" max="50" required placeholder="VD: 12.0" class="ha-input">
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Hiệu lực từ ngày *</label>
+                <input type="date" name="ngay_hieu_luc" required value="<?= date('Y-m-d') ?>" class="ha-input">
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Hiệu lực đến ngày (tùy chọn)</label>
+                <input type="date" name="hieu_luc_den" class="ha-input">
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Trạng thái áp dụng</label>
+                <select name="trang_thai" class="ha-select">
+                    <option value="active">Đang áp dụng</option>
+                    <option value="inactive">Ngưng áp dụng</option>
+                </select>
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Ghi chú hợp đồng</label>
+                <input type="text" name="ghi_chu" placeholder="VD: Phụ lục hợp đồng Q4/2026" class="ha-input">
+            </div>
+            <div class="adm-filter-actions">
+                <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-floppy-disk"></i> Lưu tỷ lệ</button>
+            </div>
+        </form>
+    </section>
+    <?php endif; ?>
+
+    <!-- Commission Reconciliation Cards (Nhóm 9 Hình 5.30 Layout) -->
+    <section class="ha-card">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title">Bản ghi đối soát hoa hồng theo đơn (<?= count($filteredCommissionRows) ?><?= (int)$sum['count'] > count($filteredCommissionRows) ? (' / ' . (int)$sum['count']) : '' ?>)</h2>
+                <p class="ha-card-sub">Hiển thị tách biệt giá trị thanh toán, tỷ lệ áp dụng, hoa hồng nền tảng và phần chuyển đối tác khách sạn.</p>
+            </div>
+            <span class="ha-badge ha-badge--slate">Hiển thị tối đa 100 đơn mới nhất</span>
+        </div>
+
+        <?php if (empty($filteredCommissionRows)): ?>
+            <?php if (function_exists('admRenderEmptyState')): ?>
+                <?= admRenderEmptyState('Không có bản ghi đối soát hoa hồng nào phù hợp', 'Thử mở rộng khoảng thời gian hoặc đặt lại bộ lọc khách sạn/trạng thái.', 'fa-percent', $hasFilters ? 'Xóa bộ lọc' : '', $hasFilters ? (BASE_URL . 'admin/hoa-hong/') : '') ?>
+            <?php else: ?>
+                <div class="ha-empty"><i class="fa-solid fa-percent"></i><div>Không có dữ liệu phù hợp.</div></div>
+            <?php endif; ?>
+        <?php else: ?>
+        <div style="display:flex;flex-direction:column;gap:12px">
+            <?php foreach ($filteredCommissionRows as $row):
+                $bid       = (int)$row['Ma_Dat_Phong'];
+                $hid       = (int)$row['Ma_Khach_San'];
+                $stCode    = (string)$row['Trang_Thai_Ghi_Nhan'];
+                $cm        = getCommissionStatusMeta($stCode);
+                $partnerNm = $hotelPartnerMap[$hid] ?? '';
+                $baseVal   = (float)$row['Co_So_Tinh'];
+                $paidVal   = $bookingPaidMap[$bid] ?? 0.0;
+                $hhEst     = (float)$row['Tien_Hoa_Hong_Du_Kien'];
+                $hhAct     = (float)$row['Tien_Hoa_Hong_Thuc_Nhan'];
+                $rateTxt   = $row['Ty_Le_Hoa_Hong'] !== null ? number_format((float)$row['Ty_Le_Hoa_Hong'], 1) . '%' : 'Chưa cấu hình';
+                $isCancel  = ((string)($row['Trang_Thai_Dat_Phong'] ?? '') === 'da_huy');
+                $toHotel   = $isCancel ? 0.0 : max(0.0, $paidVal - $hhAct);
+                $cancelRefundDue = ($isCancel && $paidVal > 0.01) ? $paidVal : 0.0;
+                $dtOrder   = function_exists('admFormatDateTime') ? admFormatDateTime((string)($row['Ngay_Tao'] ?? '')) : (string)($row['Ngay_Tao'] ?? '—');
+                $detailUrl = isAdmin()
+                    ? (BASE_URL . 'admin/dat-phong/?view_id=' . $bid)
+                    : (BASE_URL . 'admin/ho-tro-don/?q=' . urlencode((string)$row['Ma_Don_Dat_Phong']));
+                $flowDesc = match ($stCode) {
+                    'du_dieu_kien'      => 'Đơn đã thanh toán đủ — Nền tảng ghi nhận hoa hồng thực nhận và đối soát chuyển phần còn lại cho khách sạn.',
+                    'du_kien_dat_coc'   => 'Đơn đã đặt cọc / thanh toán một phần — Hoa hồng thực nhận tính theo tỷ lệ tiền đã thực thu ròng.',
+                    'chua_du_dieu_kien' => 'Đơn chưa phát sinh thanh toán thành công — Chỉ theo dõi hoa hồng dự kiến, chưa đủ điều kiện quyết toán.',
+                    'da_huy_hoac_hoan'  => 'Đơn đã hủy hoặc hoàn toàn bộ — Loại trừ khỏi cơ sở tính hoa hồng hợp lệ (0 ₫).',
+                    default             => 'Khách sạn chưa có tỷ lệ hoa hồng hiệu lực tại thời điểm đặt — Không tự gán tỷ lệ giả định.',
+                };
+            ?>
+            <article class="adm-recon-card" <?= $isCancel ? 'style="opacity:0.84"' : '' ?>>
+                <div class="adm-recon-head">
+                    <div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                            <a href="<?= e($detailUrl) ?>" style="font-weight:800;font-size:14.5px;color:#2563eb;text-decoration:none"><?= e((string)$row['Ma_Don_Dat_Phong']) ?></a>
+                            <?php if (function_exists('admRenderStatusBadge')): ?>
+                                <?= admRenderStatusBadge('booking', (string)($row['Trang_Thai_Dat_Phong'] ?? '')) ?>
+                            <?php endif; ?>
+                        </div>
+                        <div style="font-weight:700;color:#0f172a;font-size:13.5px;margin-top:3px">#<?= $hid ?> · <?= e((string)$row['Ten_Khach_San']) ?></div>
+                        <div style="font-size:12px;color:#64748b">
+                            <i class="fa-regular fa-building"></i> <?= e($partnerNm !== '' ? $partnerNm : 'Chưa liên kết hồ sơ đối tác') ?>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                        <?php if (function_exists('admRenderStatusBadge')): ?>
+                            <?= admRenderStatusBadge('commission', $stCode) ?>
+                        <?php else: ?>
+                            <span class="ha-badge" style="background:<?= e($cm['bg']) ?>;color:<?= e($cm['fg']) ?>"><?= e($cm['label']) ?></span>
+                        <?php endif; ?>
+                        <a href="<?= e($detailUrl) ?>" class="ha-btn ha-btn--sm ha-btn--outline">Chi tiết</a>
+                    </div>
+                </div>
+
+                <div class="adm-recon-banner">
+                    <i class="fa-solid fa-circle-info" style="color:#0284c7;margin-right:6px"></i><?= e($flowDesc) ?>
+                </div>
+
+                <div class="adm-recon-metrics">
+                    <div class="adm-recon-metric">
+                        <span>Cơ sở tính / Đã thanh toán</span>
+                        <strong><?= formatPrice($baseVal) ?></strong>
+                        <small style="color:#64748b">Thực thu: <?= formatPrice($paidVal) ?></small>
+                    </div>
+                    <div class="adm-recon-metric">
+                        <span>Tỷ lệ hoa hồng / <?= $cancelRefundDue > 0.01 ? 'Nghĩa vụ hoàn khách' : 'Chuyển KS' ?></span>
+                        <strong><?= e($rateTxt) ?></strong>
+                        <?php if ($cancelRefundDue > 0.01): ?>
+                        <small style="color:#dc2626;font-weight:700">Chờ hoàn khách: <?= formatPrice($cancelRefundDue) ?></small>
+                        <?php else: ?>
+                        <small style="color:#334155">Chuyển KS (ước tính): <?= formatPrice($toHotel) ?></small>
+                        <?php endif; ?>
+                    </div>
+                    <div class="adm-recon-metric">
+                        <span>Hoa hồng dự kiến / Thực nhận</span>
+                        <strong style="color:#059669"><?= formatPrice($hhAct) ?></strong>
+                        <small style="color:#0284c7">Dự kiến: <?= formatPrice($hhEst) ?> · Ngày đặt: <?= e($dtOrder) ?></small>
+                    </div>
+                </div>
+            </article>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+    </section>
+
+    <!-- Kỳ đối soát & Quyết toán hoa hồng -->
+    <section class="ha-card">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title"><i class="fa-solid fa-file-invoice-dollar" style="color:#2563eb;margin-right:6px"></i>Đối soát &amp; Quyết toán hoa hồng theo kỳ</h2>
+                <p class="ha-card-sub">
+                    Chờ chi trả: <strong style="color:#d97706"><?= formatPrice($settlementData['pending_payout_total']) ?></strong> ·
+                    Đã quyết toán: <strong style="color:#059669"><?= formatPrice($settlementData['settled_total']) ?></strong>
+                </p>
+            </div>
+            <?php if (!$canSettle): ?>
+            <span class="ha-badge ha-badge--slate"><i class="fa-solid fa-lock"></i> Chỉ Admin Tổng được tạo &amp; xác nhận quyết toán</span>
+            <?php endif; ?>
+        </div>
+
+        <?php if ($canSettle): ?>
+        <form method="POST" action="<?= BASE_URL ?>admin/hoa-hong/" class="adm-filter-bar adm-filter-bar--auto" style="background:#f8fafc;padding:12px 14px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:16px">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+            <input type="hidden" name="action" value="create_settlement">
+            <div class="adm-filter-field" style="min-width:210px">
+                <label class="ha-label">Khách sạn đối soát *</label>
+                <select name="ma_khach_san" required class="ha-select">
+                    <?php foreach ($hotels as $h): ?>
+                    <option value="<?= (int)$h['Ma_Khach_San'] ?>">#<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Từ ngày *</label>
+                <input type="date" name="tu_ngay" value="<?= date('Y-m-01') ?>" required class="ha-input">
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Đến ngày *</label>
+                <input type="date" name="den_ngay" value="<?= date('Y-m-d') ?>" required class="ha-input">
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Ghi chú kỳ</label>
+                <input type="text" name="ghi_chu" placeholder="VD: Đối soát tháng <?= date('m/Y') ?>" class="ha-input">
+            </div>
+            <div class="adm-filter-actions">
+                <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-plus"></i> Tạo kỳ đối soát</button>
+            </div>
+        </form>
+        <?php endif; ?>
+
+        <?php if (empty($settlementData['periods'])): ?>
+            <?php if (function_exists('admRenderEmptyState')): ?>
+                <?= admRenderEmptyState('Chưa có kỳ đối soát quyết toán nào', $canSettle ? 'Chọn khách sạn và khoảng ngày phía trên để tạo kỳ quyết toán từ các đơn đủ điều kiện.' : 'Các kỳ quyết toán do Admin Tổng khởi tạo và xác nhận chi trả sẽ hiển thị tại đây.', 'fa-file-invoice-dollar') ?>
+            <?php else: ?>
+                <div class="ha-empty"><i class="fa-solid fa-file-invoice-dollar"></i><div>Chưa có kỳ đối soát quyết toán nào.</div></div>
+            <?php endif; ?>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="ha-table adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th>Kỳ &amp; Khách sạn</th>
+                        <th style="text-align:center">Số đơn</th>
+                        <th style="text-align:right">Doanh thu thuần</th>
+                        <th style="text-align:right">Hoa hồng quyết toán</th>
+                        <th>Trạng thái &amp; Chứng từ</th>
+                        <?php if ($canSettle): ?><th class="adm-col-actions">Xác nhận chi trả</th><?php endif; ?>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($settlementData['periods'] as $per):
+                        $sm  = getSettlementStatusMeta((string)$per['Trang_Thai']);
+                        $pid = (int)$per['Ma_Ky_Quyet_Toan'];
+                        $dets = $settlementData['details_by_period'][$pid] ?? [];
+                        $rangeTxt = function_exists('admFormatDateRange')
+                            ? admFormatDateRange($per['Tu_Ngay'] ?? null, $per['Den_Ngay'] ?? null)
+                            : ((string)$per['Tu_Ngay'] . ' → ' . (string)$per['Den_Ngay']);
+                        $paidAt = !empty($per['Ngay_Xac_Nhan_Chuyen_Tien'])
+                            ? (function_exists('admFormatDateTime') ? admFormatDateTime((string)$per['Ngay_Xac_Nhan_Chuyen_Tien']) : (string)$per['Ngay_Xac_Nhan_Chuyen_Tien'])
+                            : '';
+                    ?>
+                    <tr>
+                        <td>
+                            <strong>Kỳ #<?= $pid ?></strong> · <?= e((string)$per['Ten_Khach_San']) ?>
+                            <div style="font-size:11.5px;color:#64748b"><?= e($rangeTxt) ?></div>
+                            <?php if (!empty($dets)): ?>
+                            <div style="font-size:11px;color:#475569;margin-top:3px">
+                                Đơn: <?= e(implode(', ', array_map(static fn($x) => $x['Ma_Don_Dat_Phong'] . ' (' . number_format((float)$x['Ty_Le_Hoa_Hong_Snapshot'], 1) . '%)', $dets))) ?>
+                            </div>
+                            <?php endif; ?>
+                        </td>
+                        <td style="text-align:center;font-weight:700"><?= (int)$per['So_Don_Hop_Le'] ?></td>
+                        <td style="text-align:right">
+                            <div style="font-weight:800;white-space:nowrap"><?= formatPrice((float)$per['Doanh_Thu_Thuan']) ?></div>
+                            <div style="font-size:11px;color:#64748b;white-space:nowrap">Thu <?= formatPrice((float)$per['Tong_Thu_Hop_Le']) ?> − Hoàn <?= formatPrice((float)$per['Tong_Hoan_Thuc_Te']) ?></div>
+                        </td>
+                        <td style="text-align:right;font-weight:800;color:#059669;white-space:nowrap"><?= formatPrice((float)$per['Tong_Hoa_Hong_Phai_Quyet_Toan']) ?></td>
+                        <td>
+                            <?php if (function_exists('admRenderStatusBadge')): ?>
+                                <?= admRenderStatusBadge('settlement', (string)$per['Trang_Thai']) ?>
+                            <?php else: ?>
+                                <span class="ha-badge" style="background:<?= e($sm['bg']) ?>;color:<?= e($sm['fg']) ?>"><?= e($sm['label']) ?></span>
+                            <?php endif; ?>
+                            <?php if (!empty($per['Ma_Chung_Tu_Chuyen_Tien'])): ?>
+                            <div style="font-size:11.5px;color:#166534;margin-top:4px">
+                                Chứng từ: <strong><?= e((string)$per['Ma_Chung_Tu_Chuyen_Tien']) ?></strong><?= $paidAt !== '' ? (' · ' . e($paidAt)) : '' ?>
+                            </div>
+                            <?php endif; ?>
+                        </td>
+                        <?php if ($canSettle): ?>
+                        <td class="adm-col-actions">
+                            <?php if (in_array((string)$per['Trang_Thai'], ['nhap', 'cho_xac_nhan_chi'], true)): ?>
+                            <form method="POST" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+                                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                <input type="hidden" name="action" value="confirm_payout">
+                                <input type="hidden" name="ma_ky_quyet_toan" value="<?= $pid ?>">
+                                <input type="text" name="ma_chung_tu" placeholder="Mã chứng từ..." required class="ha-input" style="width:128px;padding:5px 8px;font-size:12px">
+                                <button type="submit" class="ha-btn ha-btn--emerald ha-btn--sm">Xác nhận chi</button>
+                            </form>
+                            <form method="POST" style="display:inline" data-adm-confirm="Bạn muốn hủy kỳ quyết toán #<?= $pid ?> và giải phóng các đơn liên quan?" data-adm-confirm-title="Hủy kỳ quyết toán" data-adm-confirm-tone="danger">
+                                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                <input type="hidden" name="action" value="cancel_settlement">
+                                <input type="hidden" name="ma_ky_quyet_toan" value="<?= $pid ?>">
+                                <button type="submit" class="ha-btn ha-btn--soft-danger ha-btn--sm">Hủy kỳ</button>
+                            </form>
+                            <?php else: ?>
+                            <span style="color:#64748b;font-size:12px">—</span>
+                            <?php endif; ?>
+                        </td>
+                        <?php endif; ?>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
+    </section>
+
+    <!-- Cấu hình hiện hành & Lịch sử thay đổi tỷ lệ -->
+    <div class="ha-grid-2">
+        <section class="ha-card">
+            <div class="ha-card-head">
+                <h2 class="ha-card-title">Danh sách cấu hình tỷ lệ hiện hành (<?= count($ratesList) ?>)</h2>
+            </div>
+            <?php if (empty($ratesList)): ?>
+                <div class="ha-empty" style="padding:22px 12px">
+                    <i class="fa-solid fa-sliders"></i>
+                    <div>Chưa có khách sạn nào được cấu hình tỷ lệ hoa hồng hiện hành.</div>
+                </div>
+            <?php else: ?>
+            <div class="ha-table-wrap">
+                <table class="ha-table adm-table adm-table--dense">
+                    <thead>
+                        <tr><th>Khách sạn</th><th>Tỷ lệ</th><th>Kỳ hiệu lực</th><th>Trạng thái</th><?php if ($canEdit): ?><th class="adm-col-actions">Thao tác</th><?php endif; ?></tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($ratesList as $rl):
+                            $effStartFmt = function_exists('admFormatDate') ? admFormatDate((string)($rl['Ngay_Hieu_Luc'] ?? '')) : (string)($rl['Ngay_Hieu_Luc'] ?? '—');
+                            $effEndRaw   = extractCommissionEffectiveEndDate($rl);
+                            $effEndFmt   = $effEndRaw !== null ? (function_exists('admFormatDate') ? admFormatDate($effEndRaw) : $effEndRaw) : 'Không giới hạn';
+                            $cleanNote   = stripCommissionMetadataFromNote($rl['Ghi_Chu'] ?? null);
+                            $isAct       = ((string)($rl['Trang_Thai'] ?? '') === 'active');
+                        ?>
+                        <tr>
+                            <td>
+                                <strong>#<?= (int)$rl['Ma_Khach_San'] ?> · <?= e((string)$rl['Ten_Khach_San']) ?></strong>
+                                <?php if ($cleanNote !== ''): ?>
+                                <div style="font-size:11.2px;color:#64748b"><?= e($cleanNote) ?></div>
+                                <?php endif; ?>
+                            </td>
+                            <td><strong style="color:#0284c7"><?= number_format((float)$rl['Ty_Le_Phan_Tram'], 1) ?>%</strong></td>
+                            <td style="white-space:nowrap;font-size:12px"><?= e($effStartFmt) ?> → <?= e($effEndFmt) ?></td>
+                            <td><span class="ha-badge <?= $isAct ? 'ha-badge--green' : 'ha-badge--slate' ?>"><?= $isAct ? 'Đang áp dụng' : 'Ngưng áp dụng' ?></span></td>
+                            <?php if ($canEdit): ?>
+                            <td class="adm-col-actions">
+                                <?php if ($isAct): ?>
+                                <form method="POST" style="display:inline;margin:0" data-adm-confirm="Ngưng áp dụng cấu hình hoa hồng #<?= (int)$rl['Ma_Cau_Hinh'] ?> của khách sạn #<?= (int)$rl['Ma_Khach_San'] ?>?" data-adm-confirm-title="Ngưng áp dụng tỷ lệ" data-adm-confirm-tone="danger">
+                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="action" value="deactivate_rate">
+                                    <input type="hidden" name="ma_cau_hinh" value="<?= (int)$rl['Ma_Cau_Hinh'] ?>">
+                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-danger">Ngưng</button>
+                                </form>
+                                <?php else: ?>
+                                <span style="color:#64748b;font-size:12px">—</span>
+                                <?php endif; ?>
+                            </td>
+                            <?php endif; ?>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php endif; ?>
+        </section>
+
+        <section class="ha-card">
+            <div class="ha-card-head">
+                <h2 class="ha-card-title">Lịch sử thay đổi tỷ lệ hoa hồng (<?= count($rateHistory) ?>)</h2>
+            </div>
+            <?php if (empty($rateHistory)): ?>
+                <div class="ha-empty" style="padding:22px 12px">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <div>Chưa phát sinh lịch sử điều chỉnh tỷ lệ hoa hồng.</div>
+                </div>
+            <?php else: ?>
+            <div class="ha-table-wrap">
+                <table class="ha-table adm-table adm-table--dense">
+                    <thead>
+                        <tr><th>Thời điểm &amp; KS</th><th>Tỷ lệ</th><th>Người thực hiện</th></tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($rateHistory as $rh):
+                            $chgFmt = function_exists('admFormatDateTime') ? admFormatDateTime((string)($rh['Ngay_Thay_Doi'] ?? '')) : (string)($rh['Ngay_Thay_Doi'] ?? '—');
+                            $effFmt = function_exists('admFormatDate') ? admFormatDate((string)($rh['Ngay_Hieu_Luc'] ?? '')) : (string)($rh['Ngay_Hieu_Luc'] ?? '—');
+                        ?>
+                        <tr>
+                            <td>
+                                <strong><?= e((string)$rh['Ten_Khach_San']) ?></strong>
+                                <div style="font-size:11.2px;color:#64748b"><?= e($chgFmt) ?> · Hiệu lực <?= e($effFmt) ?></div>
+                            </td>
+                            <td style="white-space:nowrap">
+                                <?= $rh['Ty_Le_Cu'] !== null ? number_format((float)$rh['Ty_Le_Cu'], 1) . '%' : 'Mới' ?> → <strong><?= number_format((float)$rh['Ty_Le_Moi'], 1) ?>%</strong>
+                            </td>
+                            <td>
+                                <div style="font-weight:600"><?= e((string)$rh['Ten_Nguoi_Thuc_Hien']) ?></div>
+                                <?php if (!empty($rh['Ghi_Chu'])): ?>
+                                <div style="font-size:11.2px;color:#64748b"><?= e((string)$rh['Ghi_Chu']) ?></div>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php endif; ?>
+        </section>
+    </div>
+</div>
+
+<?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

@@ -1,0 +1,843 @@
+"""
+Flask REST API cho hệ tư vấn Hybrid Recommendation của BookingOne.
+
+Endpoints:
+- GET  /api/health                  : Kiểm tra trạng thái API, kết nối MySQL và `database_name` thực tế từ `SELECT DATABASE()`.
+- POST /api/recommendations         : Gọi trực tiếp `HybridRoomRecommender` từ `goi_y_ket_hop.py`
+                                      để gợi ý Top-N loại phòng theo điểm tổng hợp Hybrid (0.40/0.25/0.20/0.15).
+- POST /api/service-recommendations : Xếp hạng dịch vụ phụ trợ đã xác minh của đúng một khách sạn (Rule-Based ServiceRecommender).
+- GET  /api/price-model-status      : Báo cáo trạng thái sẵn sàng dữ liệu giá phòng VNĐ (giá Checkout luôn đọc trực tiếp từ MySQL `GIA_PHONG`).
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import sys
+from typing import Any, Callable, Dict, List, Optional
+
+from flask import Flask, jsonify, request
+from flask_cors import CORS
+from werkzeug.exceptions import BadRequest
+
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+from src.goi_y_dich_vu import ServiceRecommender, load_service_catalog_from_mysql
+from src.goi_y_ket_hop import HybridRoomRecommender
+from src.goi_y_theo_noi_dung import (
+    BUSINESS_TZ_NAME,
+    _parse_date,
+    _to_float_or_none,
+    _to_int_or_none,
+    get_business_now,
+    get_business_today_ymd,
+    load_bookingone_catalog_from_mysql,
+)
+from src.tinh_khoang_cach import kiem_tra_toa_do
+
+
+class _BusinessTzFormatter(logging.Formatter):
+    """Định dạng timestamp log theo múi giờ chuẩn Asia/Ho_Chi_Minh (+07:00)."""
+
+    def formatTime(self, record, datefmt=None):
+        dt = get_business_now()
+        if datefmt:
+            return dt.strftime(datefmt)
+        return dt.isoformat(timespec="seconds")
+
+
+logger = logging.getLogger("bookingone.recommendation_api")
+if not logger.handlers:
+    _fmt = _BusinessTzFormatter("[%(asctime)s] %(levelname)s %(name)s: %(message)s")
+    _sh = logging.StreamHandler()
+    _sh.setFormatter(_fmt)
+    logger.setLevel(logging.INFO)
+    logger.addHandler(_sh)
+    logger.propagate = False
+    _log_file = os.getenv("BOOKINGONE_LOG_FILE", "").strip()
+    if _log_file:
+        try:
+            os.makedirs(os.path.dirname(os.path.abspath(_log_file)), exist_ok=True)
+            _fh = logging.FileHandler(_log_file, encoding="utf-8")
+            _fh.setFormatter(_fmt)
+            logger.addHandler(_fh)
+        except OSError:
+            pass
+
+DEFAULT_ALLOWED_ORIGINS: List[str] = [
+    "http://localhost",
+    "http://127.0.0.1",
+]
+
+
+class DatabaseConnectionError(RuntimeError):
+    """Lỗi kết nối hoặc truy vấn cơ sở dữ liệu MySQL."""
+
+
+def _resolve_allowed_origins(override: Optional[List[str]] = None) -> List[str]:
+    if override is not None:
+        return override
+    env_val = os.getenv("BOOKINGONE_ALLOWED_ORIGINS", "").strip()
+    if env_val:
+        origins = [o.strip() for o in env_val.split(",") if o.strip() and o.strip() != "*"]
+        if origins:
+            return origins
+    return list(DEFAULT_ALLOWED_ORIGINS)
+
+
+def _format_service_item(svc: Dict[str, Any]) -> Dict[str, Any]:
+    """Chuẩn hóa cấu trúc JSON trả về cho từng dịch vụ đi kèm."""
+    is_included = bool(svc.get("bao_gom_trong_gia_phong", False))
+    is_free = bool(svc.get("la_mien_phi", False))
+    if is_included:
+        pricing_type = "included"
+    elif is_free:
+        pricing_type = "free"
+    elif svc.get("gia_vnd") is None:
+        pricing_type = "unknown"
+    else:
+        pricing_type = "paid"
+
+    score_val = svc.get("diem_phu_hop")
+    return {
+        "service_id": svc.get("ma_dich_vu"),
+        "service_name": svc.get("ten_dich_vu"),
+        "description": svc.get("mo_ta", ""),
+        "service_category": svc.get("loai_dich_vu"),
+        "price_vnd": svc.get("gia_vnd"),
+        "unit": svc.get("don_vi_tinh"),
+        "pricing_type": pricing_type,
+        "is_free": is_free,
+        "is_paid": (pricing_type == "paid"),
+        "included_in_room_rate": is_included,
+        "score": score_val if score_val is not None else 0.0,
+        "suitability_score": score_val,
+        "score_components": svc.get("diem_thanh_phan"),
+        "service_provenance": svc.get("service_provenance", "verified_catalog"),
+        "provenance_label": svc.get("provenance_label", "Đã xác minh danh mục"),
+        "is_internal_service": bool(svc.get("is_internal_service", False)),
+        "verification_source_url": svc.get("nguon_xac_minh_url"),
+        "availability_status": svc.get("availability_status", "available"),
+        "policy_disclosure": svc.get("policy_disclosure"),
+        "turnover_check": svc.get("turnover_check"),
+        "unit_pricing": svc.get("unit_pricing"),
+        "reason": svc.get("ly_do_goi_y", svc.get("ly_do", "")),
+    }
+
+
+def _format_recommendation_item(
+    item: Dict[str, Any],
+    service_rec: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Chuẩn hóa cấu trúc JSON trả về cho từng loại phòng gợi ý."""
+    dtp = item.get("diem_thanh_phan", {})
+    svc_payload = service_rec or {}
+    rec_services = [_format_service_item(s) for s in svc_payload.get("goi_y_dich_vu", [])]
+    included_services = [_format_service_item(s) for s in svc_payload.get("dich_vu_da_bao_gom", [])]
+    is_bookable = bool(item.get("bookable", True))
+    return {
+        "rank": item.get("thu_hang"),
+        "hotel_id": item.get("ma_khach_san"),
+        "hotel_name": item.get("ten_khach_san"),
+        "city": item.get("ten_tinh_thanh"),
+        "room_type_id": item.get("ma_loai_phong"),
+        "room_type_name": item.get("ten_loai_phong"),
+        "hotel_status": item.get("trang_thai_ks", "active"),
+        "bookable": is_bookable,
+        "booking_channel": item.get(
+            "kenh_dat_phong",
+            "online_booking" if is_bookable else "reference_consultation_only",
+        ),
+        "actual_price_vnd": item.get("gia_thuc_te_vnd"),
+        "estimated_total_vnd": item.get("tong_tien_du_kien_vnd"),
+        "nightly_prices": item.get("chi_tiet_gia_tung_dem", []),
+        "distance_km": item.get("khoang_cach_km"),
+        "distance_type": item.get("loai_khoang_cach"),
+        "distance_label": item.get("nhan_loai_khoang_cach"),
+        "has_verified_coordinates": item.get("co_toa_do_xac_minh"),
+        "rating_scale": item.get("thang_diem_danh_gia"),
+        "verified_review_count": item.get("so_danh_gia_xac_thuc"),
+        "catalog_review_count": item.get("so_danh_gia_danh_muc"),
+        "rating_audit_note": item.get("ghi_chu_danh_gia"),
+        "content_score": dtp.get("content_score"),
+        "price_score": dtp.get("price_score"),
+        "distance_score": dtp.get("distance_score"),
+        "amenity_score": dtp.get("amenity_score"),
+        "hybrid_score": item.get("diem_tong_hop"),
+        "applied_weights": item.get("trong_so_ap_dung"),
+        "matched_amenities": item.get("tien_nghi_khop", []),
+        "reason": item.get("giai_thich_ket_hop", ""),
+        "service_status": svc_payload.get("ma_loi", "no_services_configured"),
+        "service_message": svc_payload.get("thong_bao", ""),
+        "recommended_services": rec_services,
+        "included_services": included_services,
+    }
+
+
+def create_app(
+    catalog_loader: Optional[Callable[[], Dict[str, Any]]] = None,
+    allowed_origins: Optional[List[str]] = None,
+    service_catalog_loader: Optional[Callable[[], Dict[str, Any]]] = None,
+    price_quality_loader: Optional[Callable[[], Dict[str, Any]]] = None,
+) -> Flask:
+    """
+    Factory khởi tạo Flask app cho Hybrid Recommendation API.
+    """
+    app = Flask(__name__)
+    origins = _resolve_allowed_origins(allowed_origins)
+
+    # Giới hạn CORS theo origin website BookingOne, không mở '*' tùy tiện
+    CORS(
+        app,
+        resources={
+            r"/api/*": {
+                "origins": origins,
+                "methods": ["GET", "POST", "OPTIONS"],
+                "allow_headers": ["Content-Type", "Authorization"],
+            }
+        },
+    )
+
+    loader = catalog_loader or load_bookingone_catalog_from_mysql
+    svc_loader = service_catalog_loader or load_service_catalog_from_mysql
+
+    def _load_catalog_safe() -> Dict[str, Any]:
+        try:
+            data = loader()
+            if not isinstance(data, dict) or "rooms" not in data:
+                raise DatabaseConnectionError("Cấu trúc dữ liệu danh mục không hợp lệ.")
+            return data
+        except DatabaseConnectionError:
+            raise
+        except Exception as exc:
+            logger.error("MySQL catalog load failed: %s", type(exc).__name__)
+            raise DatabaseConnectionError("Không thể kết nối cơ sở dữ liệu hệ thống.") from exc
+
+    def _load_service_catalog_safe(raise_on_error: bool = False) -> Dict[str, Any]:
+        empty_cat = {
+            "services": [],
+            "hotel_services": [],
+            "room_services": [],
+            "hotel_amenities": [],
+            "room_amenities": [],
+            "active_late_checkout_bookings": [],
+        }
+        try:
+            data = svc_loader()
+            if not isinstance(data, dict):
+                return dict(empty_cat)
+            return data
+        except DatabaseConnectionError:
+            if raise_on_error:
+                raise
+            return dict(empty_cat)
+        except Exception as exc:
+            if raise_on_error:
+                logger.error("MySQL service catalog load failed: %s", type(exc).__name__)
+                raise DatabaseConnectionError("Không thể kết nối cơ sở dữ liệu dịch vụ hệ thống.") from exc
+            logger.warning("Service catalog load skipped (%s)", type(exc).__name__)
+            return dict(empty_cat)
+
+    @app.errorhandler(404)
+    def handle_not_found(_exc):
+        return jsonify({
+            "success": False,
+            "error_code": "not_found",
+            "message": "Endpoint không tồn tại.",
+        }), 404
+
+    @app.errorhandler(405)
+    def handle_method_not_allowed(_exc):
+        return jsonify({
+            "success": False,
+            "error_code": "method_not_allowed",
+            "message": "Phương thức HTTP không được hỗ trợ cho endpoint này.",
+        }), 405
+
+    @app.get("/api/health")
+    def health_check():
+        now_dt = get_business_now()
+        try:
+            catalog = _load_catalog_safe()
+            return jsonify({
+                "status": "healthy",
+                "service": "BookingOne Hybrid Recommendation API",
+                "database": "connected",
+                "database_name": catalog.get("database_name"),
+                "server_time": now_dt.isoformat(timespec="seconds"),
+                "server_date": now_dt.strftime("%Y-%m-%d"),
+                "server_timezone": BUSINESS_TZ_NAME,
+                "mysql_session_tz": catalog.get("mysql_session_tz"),
+                "mysql_now": catalog.get("mysql_now"),
+                "mysql_curdate": catalog.get("mysql_curdate"),
+                "api_port": int(os.getenv("FLASK_PORT", "5000")),
+                "total_room_types": len(catalog.get("rooms", [])),
+                "total_amenities": len(catalog.get("amenities", [])),
+            }), 200
+        except DatabaseConnectionError:
+            return jsonify({
+                "status": "unhealthy",
+                "service": "BookingOne Hybrid Recommendation API",
+                "database": "unavailable",
+                "database_name": None,
+                "server_time": now_dt.isoformat(timespec="seconds"),
+                "server_timezone": BUSINESS_TZ_NAME,
+                "mysql_session_tz": None,
+                "error_code": "database_unavailable",
+                "message": "Không thể kết nối cơ sở dữ liệu hệ thống. Vui lòng thử lại sau.",
+            }), 503
+        except Exception as exc:
+            logger.error("Unexpected health check error: %s", type(exc).__name__)
+            return jsonify({
+                "status": "unhealthy",
+                "error_code": "internal_error",
+                "message": "Lỗi xử lý nội bộ hệ thống.",
+            }), 500
+
+    @app.post("/api/service-recommendations")
+    def get_service_recommendations():
+        """
+        Endpoint duy nhất xếp hạng dịch vụ phụ trợ đã xác minh của đúng một khách sạn,
+        không chạy lại Hybrid chọn phòng. Tương thích ngược 100% với cả PHP checkout
+        (`booking-request-functions.php` đọc `score` & `reason`) và JSON client đọc `suitability_score`.
+        """
+        try:
+            payload = request.get_json(force=False, silent=False)
+        except BadRequest:
+            return jsonify({"success": False, "error_code": "invalid_json", "message": "Dữ liệu gửi lên phải là JSON hợp lệ."}), 400
+        if not isinstance(payload, dict):
+            return jsonify({"success": False, "error_code": "invalid_payload", "message": "Body phải là JSON object."}), 400
+
+        hotel_id = _to_int_or_none(payload.get("hotel_id"))
+        if hotel_id is None or hotel_id <= 0:
+            return jsonify({"success": False, "error_code": "invalid_hotel_id", "message": "hotel_id không hợp lệ."}), 400
+
+        raw_room_id = payload.get("room_type_id")
+        room_type_id = None
+        if raw_room_id is not None and str(raw_room_id).strip() != "":
+            room_type_id = _to_int_or_none(raw_room_id)
+            if room_type_id is None or room_type_id <= 0:
+                return jsonify({"success": False, "error_code": "invalid_room_type_id", "message": "room_type_id phải là số nguyên dương."}), 400
+
+        raw_adults = payload.get("adults", 2)
+        adults = _to_int_or_none(raw_adults)
+        if adults is None or adults < 1:
+            return jsonify({"success": False, "error_code": "invalid_adults", "message": "adults phải là số nguyên >= 1."}), 400
+
+        raw_children = payload.get("children", 0)
+        children = _to_int_or_none(raw_children)
+        if children is None or children < 0:
+            return jsonify({"success": False, "error_code": "invalid_children", "message": "children phải là số nguyên >= 0."}), 400
+
+        raw_nights = payload.get("nights", 1)
+        nights = _to_int_or_none(raw_nights)
+        if nights is None or nights < 1:
+            return jsonify({"success": False, "error_code": "invalid_nights", "message": "nights phải là số nguyên >= 1."}), 400
+
+        raw_rooms = payload.get("rooms", payload.get("so_phong", 1))
+        rooms_req = _to_int_or_none(raw_rooms)
+        if rooms_req is None or rooms_req < 1:
+            return jsonify({"success": False, "error_code": "invalid_rooms", "message": "rooms phải là số nguyên >= 1."}), 400
+
+        raw_exclude_bk = payload.get("exclude_booking_id", 0)
+        exclude_booking_id = 0
+        if raw_exclude_bk is not None and str(raw_exclude_bk).strip() != "":
+            parsed_excl = _to_int_or_none(raw_exclude_bk)
+            if parsed_excl is None or parsed_excl < 0:
+                return jsonify({"success": False, "error_code": "invalid_exclude_booking_id", "message": "exclude_booking_id phải là số nguyên >= 0."}), 400
+            exclude_booking_id = parsed_excl
+
+        raw_checkout = payload.get("checkout_date")
+        if raw_checkout is None:
+            raw_checkout = payload.get("checkout")
+        if raw_checkout is None:
+            raw_checkout = payload.get("ngay_tra_phong")
+        checkout_date = None
+        if raw_checkout is not None and str(raw_checkout).strip() != "":
+            checkout_date = str(raw_checkout).strip()
+            if _parse_date(checkout_date) is None:
+                return jsonify({
+                    "success": False,
+                    "error_code": "invalid_checkout_date",
+                    "message": "checkout_date phải là ngày lịch hợp lệ định dạng YYYY-MM-DD.",
+                }), 400
+
+        raw_top_k = payload.get("top_k", 5)
+        top_k = _to_int_or_none(raw_top_k)
+        if top_k is None or top_k < 1 or top_k > 20:
+            return jsonify({"success": False, "error_code": "invalid_top_k", "message": "top_k phải là số nguyên trong khoảng [1, 20]."}), 400
+
+        service_budget = None
+        raw_svc_budget = payload.get("service_budget")
+        if raw_svc_budget is not None and str(raw_svc_budget).strip() != "":
+            service_budget = _to_float_or_none(raw_svc_budget)
+            if service_budget is None or service_budget < 0:
+                return jsonify({"success": False, "error_code": "invalid_service_budget", "message": "service_budget phải là số không âm."}), 400
+
+        trip_type = payload.get("trip_type")
+        if trip_type is not None and not isinstance(trip_type, str):
+            return jsonify({"success": False, "error_code": "invalid_trip_type", "message": "trip_type phải là chuỗi ký tự."}), 400
+
+        needs_raw = payload.get("service_needs")
+        if isinstance(needs_raw, str):
+            needs = [x.strip() for x in needs_raw.split(",") if x.strip()]
+        elif isinstance(needs_raw, list):
+            needs = [str(x).strip() for x in needs_raw if str(x).strip()]
+        elif needs_raw is None:
+            needs = []
+        else:
+            return jsonify({"success": False, "error_code": "invalid_service_needs", "message": "service_needs phải là chuỗi hoặc mảng."}), 400
+
+        try:
+            catalog = _load_service_catalog_safe(raise_on_error=True)
+            result = ServiceRecommender(service_catalog=catalog).recommend_services(
+                ma_khach_san=hotel_id,
+                ma_loai_phong=room_type_id,
+                so_nguoi_lon=adults,
+                so_tre_em=children,
+                so_dem=nights,
+                ngan_sach_dich_vu=service_budget,
+                loai_chuyen_di=str(trip_type or ""),
+                nhu_cau_dich_vu=needs,
+                top_k=top_k,
+                ngay_tra=checkout_date,
+                so_phong=rooms_req,
+                exclude_booking_id=exclude_booking_id,
+            )
+        except DatabaseConnectionError:
+            return jsonify({
+                "success": False,
+                "error_code": "database_unavailable",
+                "message": "Không thể kết nối cơ sở dữ liệu hệ thống. Vui lòng thử lại sau.",
+            }), 503
+        except Exception as exc:
+            logger.error("Service recommendation error: %s", type(exc).__name__)
+            return jsonify({
+                "success": False,
+                "error_code": "internal_error",
+                "message": "Lỗi hệ thống gợi ý dịch vụ.",
+            }), 500
+
+        ranked_formatted = [
+            _format_service_item(x) | {
+                "rank": x.get("thu_hang"),
+                "score": x.get("diem_phu_hop", 0.0),
+                "applied_weights": x.get("trong_so_ap_dung"),
+            }
+            for x in result.get("goi_y_dich_vu", [])
+        ]
+        return jsonify({
+            "success": bool(result.get("hop_le")),
+            "status": result.get("ma_loi"),
+            "message": result.get("thong_bao", ""),
+            "algorithm": result.get("thuat_toan", "rule_based_service_scoring"),
+            "hotel_id": hotel_id,
+            "room_type_id": room_type_id,
+            "input": {
+                "adults": adults,
+                "children": children,
+                "nights": nights,
+                "rooms": rooms_req,
+                "checkout_date": checkout_date,
+                "exclude_booking_id": exclude_booking_id,
+                "service_budget": service_budget,
+                "trip_type": trip_type,
+                "service_needs": needs,
+            },
+            "eligible_service_count": len(ranked_formatted),
+            "ranked_services": ranked_formatted,
+            "included_services": [_format_service_item(x) for x in result.get("dich_vu_da_bao_gom", [])],
+            "rejected_services": result.get("dich_vu_loai_bo", []),
+        }), (200 if result.get("hop_le") else 400)
+
+    @app.post("/api/recommendations")
+    def get_recommendations():
+        # 1. Kiểm tra JSON đầu vào
+        try:
+            payload = request.get_json(force=False, silent=False)
+        except BadRequest:
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_json",
+                "message": "Dữ liệu gửi lên phải là JSON hợp lệ (Content-Type: application/json).",
+            }), 400
+
+        if not isinstance(payload, dict):
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_payload",
+                "message": "Body JSON phải là một đối tượng (JSON object).",
+            }), 400
+
+        # 2. Kiểm tra các trường bắt buộc
+        required_fields = ("checkin", "checkout", "adults")
+        missing_fields = [
+            f for f in required_fields
+            if f not in payload or payload[f] is None or str(payload[f]).strip() == ""
+        ]
+        if missing_fields:
+            return jsonify({
+                "success": False,
+                "error_code": "missing_required_fields",
+                "missing_fields": missing_fields,
+                "message": f"Thiếu trường bắt buộc: {', '.join(missing_fields)}.",
+            }), 400
+
+        # 3. Kiểm tra & ánh xạ tham số
+        checkin = str(payload["checkin"]).strip()
+        checkout = str(payload["checkout"]).strip()
+        adults = payload.get("adults")
+        children = payload.get("children", 0)
+        rooms = payload.get("rooms", 1)
+        budget = payload.get("budget")
+        required_amenities = payload.get("required_amenities")
+        preferred_amenities = payload.get("preferred_amenities")
+        dest_lat = payload.get("dest_lat")
+        dest_lng = payload.get("dest_lng")
+        top_n_raw = payload.get("top_n", 5)
+        weights = payload.get("weights")
+        city = payload.get("city")
+        total_guests = _to_int_or_none(payload.get("total_guests"))
+        guest_structure_known = bool(payload.get("guest_structure_known", True))
+        service_budget_raw = payload.get("service_budget")
+        trip_type = payload.get("trip_type")
+        service_needs_raw = payload.get("service_needs")
+        top_k_services_raw = payload.get("top_k_services", 5)
+
+        if total_guests is not None and total_guests > 0 and not guest_structure_known:
+            return jsonify({
+                "success": False,
+                "status_code": "needs_guest_structure",
+                "error_code": "needs_guest_structure",
+                "message": "Vui lòng cho biết số người lớn và trẻ em để kiểm tra sức chứa chính xác.",
+                "guest_constraints": {"total_guests": total_guests, "guest_structure_known": False},
+                "recommendations": [],
+            }), 422
+
+        top_n = _to_int_or_none(top_n_raw)
+        # top_n là giới hạn số kết quả trả về, không phải giới hạn số ứng viên được chấm.
+        # Cho phép đủ lớn để PHP yêu cầu toàn bộ tập hợp lệ hiện tại (495 room types).
+        if top_n is None or top_n < 1 or top_n > 1000:
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_top_n",
+                "message": "Tham số top_n phải là số nguyên trong khoảng [1, 1000].",
+            }), 400
+
+        top_k_services = _to_int_or_none(top_k_services_raw)
+        if top_k_services is None or top_k_services < 1 or top_k_services > 20:
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_top_k_services",
+                "message": "Tham số top_k_services phải là số nguyên trong khoảng [1, 20].",
+            }), 400
+
+        service_budget = None
+        if service_budget_raw is not None and str(service_budget_raw).strip() != "":
+            service_budget = _to_float_or_none(service_budget_raw)
+            if service_budget is None or service_budget < 0:
+                return jsonify({
+                    "success": False,
+                    "error_code": "invalid_service_budget",
+                    "message": "Ngân sách dịch vụ (service_budget) phải là số không âm.",
+                }), 400
+
+        if trip_type is not None and not isinstance(trip_type, str):
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_trip_type",
+                "message": "Tham số trip_type phải là chuỗi ký tự.",
+            }), 400
+
+        if service_needs_raw is not None and not isinstance(service_needs_raw, (list, str)):
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_service_needs",
+                "message": "Tham số service_needs phải là danh sách (array) hoặc chuỗi phân tách dấu phẩy.",
+            }), 400
+        if isinstance(service_needs_raw, str):
+            parsed_service_needs: Optional[List[str]] = [s.strip() for s in service_needs_raw.split(",") if s.strip()]
+        elif isinstance(service_needs_raw, list):
+            parsed_service_needs = [str(s).strip() for s in service_needs_raw if str(s).strip()]
+        else:
+            parsed_service_needs = None
+
+        for field_name, field_val in (("required_amenities", required_amenities), ("preferred_amenities", preferred_amenities)):
+            if field_val is not None and not isinstance(field_val, (list, str)):
+                return jsonify({
+                    "success": False,
+                    "error_code": "invalid_amenity_format",
+                    "message": f"Tham số {field_name} phải là danh sách (array) hoặc chuỗi phân tách dấu phẩy.",
+                }), 400
+
+        # Kiểm tra tọa độ điểm đến nếu người dùng có truyền lên
+        has_lat = dest_lat is not None and str(dest_lat).strip() != ""
+        has_lng = dest_lng is not None and str(dest_lng).strip() != ""
+        if has_lat or has_lng:
+            coord_check = kiem_tra_toa_do(dest_lat if has_lat else None, dest_lng if has_lng else None)
+            if not coord_check["hop_le"]:
+                return jsonify({
+                    "success": False,
+                    "error_code": f"invalid_destination_{coord_check['ma_loi']}",
+                    "message": f"Tọa độ điểm đến không hợp lệ: {coord_check['thong_bao']}",
+                }), 400
+
+        # 4. Nạp dữ liệu thực từ MySQL và gọi trực tiếp HybridRoomRecommender
+        try:
+            catalog = _load_catalog_safe()
+            recommender = HybridRoomRecommender(catalog_data=catalog)
+            req_mode = str(payload.get("mode", "auto")).strip().lower()
+            if req_mode not in ("auto", "bookable", "reference"):
+                req_mode = "auto"
+            result = recommender.recommend(
+                ngay_nhan=checkin,
+                ngay_tra=checkout,
+                so_nguoi_lon=adults,
+                so_tre_em=children,
+                so_phong=rooms,
+                ngan_sach=budget,
+                tien_nghi_mong_muon=preferred_amenities,
+                tien_nghi_bat_buoc=required_amenities,
+                vi_do_diem_den=dest_lat if has_lat else None,
+                kinh_do_diem_den=dest_lng if has_lng else None,
+                tinh_thanh=city,
+                trong_so=weights,
+                top_k=top_n,
+                che_do=req_mode,
+            )
+        except DatabaseConnectionError:
+            return jsonify({
+                "success": False,
+                "error_code": "database_unavailable",
+                "message": "Không thể kết nối cơ sở dữ liệu hệ thống. Vui lòng thử lại sau.",
+            }), 503
+        except Exception as exc:
+            logger.error("Unexpected recommendation error: %s", type(exc).__name__)
+            return jsonify({
+                "success": False,
+                "error_code": "internal_error",
+                "message": "Lỗi xử lý nội bộ hệ thống.",
+            }), 500
+
+        if not result.get("hop_le"):
+            return jsonify({
+                "success": False,
+                "error_code": result.get("ma_loi", "invalid_request"),
+                "message": result.get("thong_bao", "Tham số yêu cầu không hợp lệ."),
+            }), 400
+
+        rooms_cnt = _to_int_or_none(rooms) or 1
+        excl_bk_raw = payload.get("exclude_booking_id", 0)
+        excl_bk_id = max(0, _to_int_or_none(excl_bk_raw) or 0) if excl_bk_raw is not None and str(excl_bk_raw).strip() != "" else 0
+        service_catalog = _load_service_catalog_safe()
+        has_any_service_data = bool(service_catalog.get("services")) and bool(service_catalog.get("hotel_services"))
+        service_recommender = ServiceRecommender(service_catalog=service_catalog)
+        services_by_room = service_recommender.recommend_for_hybrid_result(
+            hybrid_result=result,
+            so_nguoi_lon=adults,
+            so_tre_em=children,
+            ngan_sach_dich_vu=service_budget,
+            loai_chuyen_di=trip_type,
+            nhu_cau_dich_vu=parsed_service_needs,
+            top_k_services=top_k_services,
+            ngay_tra=checkout,
+            so_phong=rooms_cnt,
+            inventory_map=recommender.content_recommender.inventory_map,
+            exclude_booking_id=excl_bk_id,
+        )
+
+        radius_km = _to_float_or_none(payload.get("radius_km"))
+        raw_items = list(result.get("goi_y", []))
+        if radius_km is not None and radius_km > 0 and has_lat and has_lng:
+            raw_items = [
+                it for it in raw_items
+                if it.get("khoang_cach_km") is not None and float(it["khoang_cach_km"]) <= radius_km
+            ]
+            for new_rank, it in enumerate(raw_items, start=1):
+                it["thu_hang"] = new_rank
+
+        formatted_items = [
+            _format_recommendation_item(
+                it,
+                services_by_room.get(int(it["ma_loai_phong"])) if it.get("ma_loai_phong") is not None else None,
+            )
+            for it in raw_items
+        ]
+
+        nights_cnt = int(result.get("so_dem", 0) or 0)
+        budget_float = _to_float_or_none(budget) if budget is not None and str(budget).strip() != "" else None
+        total_stay_budget = round(budget_float * max(1, nights_cnt) * max(1, rooms_cnt), 2) if (budget_float is not None and budget_float > 0) else None
+
+        return jsonify({
+            "success": True,
+            "status_code": result.get("ma_loi", "ok"),
+            "recommendation_mode": result.get("che_do_goi_y", "bookable"),
+            "server_time": get_business_now().isoformat(timespec="seconds"),
+            "server_date": get_business_today_ymd(),
+            "server_timezone": BUSINESS_TZ_NAME,
+            "service_status": "ok" if has_any_service_data else "no_services_configured",
+            "message": result.get("thong_bao", ""),
+            "algorithm": result.get("thuat_toan", ""),
+            "nights": nights_cnt,
+            "budget_unit": "per_night",
+            "total_stay_budget_vnd": total_stay_budget,
+            "configured_weights": result.get("trong_so_cau_hinh"),
+            "has_valid_destination": result.get("co_diem_den_hop_le", False),
+            "requested_city": city,
+            "hard_filter": {"destination": bool(city), "destination_value": city, "applied_before_ranking": bool(city)},
+            "guest_constraints": {
+                "adults": _to_int_or_none(adults),
+                "children": _to_int_or_none(children) or 0,
+                "total_guests": _to_int_or_none(payload.get("total_guests")),
+                "guest_structure_known": bool(payload.get("guest_structure_known", True)),
+            },
+            "total_initial_rooms": result.get("tong_ung_vien_ban_dau", 0),
+            "total_valid_candidates": result.get("so_ung_vien_hop_le", 0),
+            "total_returned": len(formatted_items),
+            "recommendations": formatted_items,
+        }), 200
+
+    @app.get("/api/price-model-status")
+    def price_model_status():
+        import json as _json
+
+        quality_path = os.path.join(PROJECT_ROOT, "data", "bookingone_vnd_price_quality_report.json")
+        vnd_model_path = os.path.join(PROJECT_ROOT, "models", "bookingone_price_model_vnd.joblib")
+        eur_model_path = os.path.join(PROJECT_ROOT, "models", "bookingone_price_model.joblib")
+
+        try:
+            if price_quality_loader is not None:
+                quality = price_quality_loader()
+            elif os.path.isfile(quality_path):
+                with open(quality_path, "r", encoding="utf-8") as f:
+                    quality = _json.load(f)
+                if "verified_commercial_paid_rows" not in quality:
+                    try:
+                        from src.xay_dung_du_lieu_gia_vnd import (
+                            build_vnd_price_dataset,
+                            fetch_raw_price_sources_from_mysql,
+                        )
+                        _, live_quality = build_vnd_price_dataset(fetch_raw_price_sources_from_mysql())
+                        quality = live_quality
+                    except Exception:
+                        pass
+            else:
+                return jsonify({
+                    "success": False,
+                    "readiness": "CHUA_CO_BAO_CAO_DU_LIEU",
+                    "model_ready": False,
+                    "checkout_price_source": "mysql_gia_phong",
+                    "error_code": "quality_report_missing",
+                    "message": "Chưa có báo cáo chất lượng dữ liệu giá VNĐ.",
+                }), 404
+
+            readiness = str(quality.get("readiness", "CHUA_DU_DU_LIEU"))
+            vnd_model_exists = os.path.isfile(vnd_model_path)
+            model_ready = (readiness in ("DU_DIEU_KIEN_HUAN_LUYEN", "DU_DU_LIEU")) and vnd_model_exists
+            verified_comm_paid = int(quality.get("verified_commercial_paid_rows", 0))
+            legacy_unverified_paid = int(quality.get("legacy_unverified_public_paid_rows", 0))
+            sandbox_paid = int(quality.get("sandbox_paid_rows", 0))
+            hist_demo_any_paid = int(quality.get("historical_demo_any_paid_rows", 0))
+            paid_rows_terminology = quality.get("paid_rows_terminology") or {
+                "verified_commercial_paid_rows": {
+                    "count": verified_comm_paid,
+                    "collected_vnd": (quality.get("payment_source_breakdown") or {}).get("commercial_verified", {}).get("collected_vnd", 0.0),
+                    "booking_ids": (quality.get("payment_source_breakdown") or {}).get("commercial_verified", {}).get("booking_ids", []),
+                    "eligible_for_vnd_ml_readiness": True,
+                    "alias": "real_paid_booking_rows",
+                    "definition": "Đơn thương mại xác minh (Moi_Truong_Du_Lieu='production' AND Trang_Thai_Xac_Minh_Du_Lieu='da_xac_minh', khớp 100% Tài chính 0 đ).",
+                },
+                "legacy_unverified_public_paid_rows": {
+                    "count": legacy_unverified_paid,
+                    "collected_vnd": (quality.get("payment_source_breakdown") or {}).get("internal_thesis_unverified", {}).get("collected_vnd", 0.0),
+                    "booking_ids": (quality.get("payment_source_breakdown") or {}).get("internal_thesis_unverified", {}).get("booking_ids", []),
+                    "eligible_for_vnd_ml_readiness": False,
+                    "definition": "Đơn công khai nội bộ cũ chưa xác minh thương mại (VD: #2 BK002, env=NULL, chua_xac_minh); tách riêng khỏi thương mại.",
+                },
+                "sandbox_paid_rows": {
+                    "count": sandbox_paid,
+                    "collected_vnd": (quality.get("payment_source_breakdown") or {}).get("sandbox", {}).get("collected_vnd", 0.0),
+                    "booking_ids": (quality.get("payment_source_breakdown") or {}).get("sandbox", {}).get("booking_ids", []),
+                    "eligible_for_vnd_ml_readiness": False,
+                    "definition": "Đơn đặt cọc VNPAY Sandbox staging (VD: #427 đã xác nhận, #429 chờ xác nhận); tách riêng khỏi thương mại.",
+                },
+                "historical_demo_any_paid_rows": {
+                    "count": hist_demo_any_paid,
+                    "collected_vnd": (quality.get("payment_source_breakdown") or {}).get("historical_demo", {}).get("collected_vnd", 0.0),
+                    "eligible_for_vnd_ml_readiness": False,
+                    "definition": "Đơn lịch sử mẫu của 46 khách sạn Demo ẩn (KS #5..#50, An_Danh_Muc_Chinh=1); loại khỏi sẵn sàng ML.",
+                },
+            }
+
+            return jsonify({
+                "success": True,
+                "readiness": readiness,
+                "model_ready": model_ready,
+                "checkout_price_source": "mysql_gia_phong",
+                "finance_alignment_verified": "verified_commercial_paid_rows" in quality,
+                "message": (
+                    "Mô hình Random Forest VNĐ đã sẵn sàng tham khảo."
+                    if model_ready
+                    else "Dữ liệu giá phòng VNĐ thực tế chưa đủ ngưỡng tối thiểu để huấn luyện Random Forest; giá Checkout luôn dùng bảng giá thực tế GIA_PHONG."
+                ),
+                "legacy_eur_model": {
+                    "available": os.path.isfile(eur_model_path),
+                    "currency": "EUR",
+                    "usable_for_vnd": False,
+                    "reason": "Huấn luyện trên dữ liệu khách sạn Bồ Đào Nha 2015-2017 (đơn vị EUR), không áp dụng cho giá VNĐ Việt Nam.",
+                },
+                "vnd_dataset": {
+                    "finance_source_alignment_version": quality.get("finance_source_alignment_version", "BC164"),
+                    "anti_inflation_guard_active": bool(quality.get("anti_inflation_guard_active", True)),
+                    "flat_schedule_inflation_ratio": quality.get("flat_schedule_inflation_ratio", 0.0),
+                    "internal_flat_schedule_duplicate_rows": quality.get("internal_flat_schedule_duplicate_rows", 0),
+                    "real_dates_with_price_variation": quality.get("real_dates_with_price_variation", 0),
+                    "total_rows_combined": quality.get("total_rows_combined", 0),
+                    "catalog_price_rows": quality.get("catalog_price_rows", 0),
+                    "real_catalog_price_rows": quality.get("real_catalog_price_rows", 0),
+                    "real_distinct_hotels": quality.get("real_distinct_hotels", 0),
+                    "real_distinct_room_types": quality.get("real_distinct_room_types", 0),
+                    "real_distinct_price_points": quality.get("real_distinct_price_points", 0),
+                    "booking_price_rows_non_cancelled": quality.get("booking_price_rows_non_cancelled", 0),
+                    "paid_booking_rows": quality.get("paid_booking_rows", 0),
+                    "verified_commercial_paid_rows": verified_comm_paid,
+                    "real_paid_booking_rows": verified_comm_paid,
+                    "sandbox_paid_rows": sandbox_paid,
+                    "sandbox_confirmed_paid_rows": quality.get("sandbox_confirmed_paid_rows", 0),
+                    "sandbox_pending_confirm_paid_rows": quality.get("sandbox_pending_confirm_paid_rows", 0),
+                    "sandbox_fully_paid_rows": quality.get("sandbox_fully_paid_rows", 0),
+                    "legacy_unverified_public_paid_rows": legacy_unverified_paid,
+                    "historical_demo_paid_rows": quality.get("historical_demo_paid_rows", 0),
+                    "historical_demo_deposit_paid_rows": quality.get("historical_demo_deposit_paid_rows", 0),
+                    "historical_demo_any_paid_rows": hist_demo_any_paid,
+                    "payment_source_breakdown": quality.get("payment_source_breakdown"),
+                    "paid_rows_terminology": paid_rows_terminology,
+                    "distinct_hotels": quality.get("distinct_hotels", 0),
+                    "distinct_room_types": quality.get("distinct_room_types", 0),
+                    "distinct_catalog_dates": quality.get("distinct_catalog_dates", 0),
+                    "currency_unit": quality.get("currency_unit", "VND"),
+                    "insufficiency_reasons": quality.get("insufficiency_reasons", []),
+                },
+            }), 200
+        except Exception as exc:
+            logger.error("Price model status error: %s", type(exc).__name__)
+            return jsonify({
+                "success": False,
+                "readiness": "LOI_MO_HINH",
+                "model_ready": False,
+                "checkout_price_source": "mysql_gia_phong",
+                "error_code": "model_status_error",
+                "message": "Không thể đọc trạng thái mô hình dự đoán giá VNĐ.",
+            }), 503
+
+    return app
+
+
+app = create_app()
+
+if __name__ == "__main__":
+    port = int(os.getenv("FLASK_PORT", "5000"))
+    app.run(host="127.0.0.1", port=port, debug=False)

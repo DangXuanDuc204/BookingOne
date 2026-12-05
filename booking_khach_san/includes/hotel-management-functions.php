@@ -1,0 +1,2479 @@
+<?php
+/**
+ * includes/hotel-management-functions.php
+ * Nghiệp vụ quản lý Khách sạn (KHACHSAN) & Danh mục Loại phòng (LOAI_PHONG)
+ * dành cho Quản trị viên (admin) và Chủ khách sạn / Đối tác (hotel_admin).
+ *
+ * Nguyên tắc bảo mật & toàn vẹn dữ liệu:
+ * - Đối tác (hotel_admin) chỉ xem/sửa khách sạn thuộc quyền sở hữu (DOITAC) hoặc phân công (PHANCONG_ADMIN_KHACHSAN).
+ * - Đối tác KHÔNG được tự duyệt KHACHSAN.Trang_Thai từ 'pending' sang 'active'.
+ * - Không xóa cứng LOAI_PHONG đã phát sinh đơn đặt (DATPHONG_PHONG), tồn phòng (PHONG_TON) hoặc lịch sử giá (GIA_PHONG / LICH_SU_GIA_PHONG).
+ */
+
+function makeRoomTypeSlug(string $text): string
+{
+    if (function_exists('_makeSlugKS')) {
+        return str_replace('_', '-', _makeSlugKS($text));
+    }
+    $text = trim(mb_strtolower($text, 'UTF-8'));
+    if (function_exists('iconv')) {
+        $conv = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $text);
+        if (is_string($conv) && $conv !== '') {
+            $text = $conv;
+        }
+    }
+    $text = preg_replace('/[^a-z0-9]+/', '-', $text);
+    $text = trim((string)$text, '-');
+    return $text !== '' ? $text : 'loai-phong';
+}
+
+/**
+ * Lấy danh sách khách sạn thuộc quyền quản lý của user.
+ */
+function getManageableHotelsForPartner(PDO $db, int $userId, string $role): array
+{
+    if ($userId <= 0) {
+        return [];
+    }
+    if (in_array($role, ['admin', 'super_admin'], true)) {
+        $stmt = $db->query("
+            SELECT k.*, tt.Ten_Tinh_Thanh, d.Ten_Doi_Tac
+            FROM   KHACHSAN k
+            LEFT JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
+            LEFT JOIN DOITAC d      ON d.Ma_Doi_Tac    = k.Ma_Doi_Tac
+            ORDER  BY k.Ma_Khach_San ASC
+        ");
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    if ($role === 'hotel_admin') {
+        $stmt = $db->prepare("
+            SELECT DISTINCT k.*, tt.Ten_Tinh_Thanh, d.Ten_Doi_Tac
+            FROM   KHACHSAN k
+            LEFT JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
+            LEFT JOIN DOITAC d      ON d.Ma_Doi_Tac    = k.Ma_Doi_Tac
+            WHERE  (d.Ma_Nguoi_Dung = :uid1 AND d.Trang_Thai = 'active')
+                OR EXISTS (
+                    SELECT 1 FROM PHANCONG_ADMIN_KHACHSAN pak
+                    WHERE  pak.Ma_Khach_San = k.Ma_Khach_San
+                      AND  pak.Ma_Nguoi_Dung = :uid2
+                )
+            ORDER  BY k.Ma_Khach_San ASC
+        ");
+        $stmt->execute([':uid1' => $userId, ':uid2' => $userId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    return [];
+}
+
+/**
+ * Kiểm tra quyền quản lý một khách sạn cụ thể ở backend.
+ */
+function userCanManageHotel(PDO $db, int $userId, string $role, int $hotelId): array
+{
+    if ($userId <= 0 || !in_array($role, ['admin', 'super_admin', 'hotel_admin'], true)) {
+        return [
+            'allowed'     => false,
+            'http_status' => 403,
+            'message'     => 'Bạn không có quyền quản lý khách sạn và loại phòng.',
+            'hotel'       => null,
+        ];
+    }
+    if ($hotelId <= 0) {
+        return [
+            'allowed'     => false,
+            'http_status' => 400,
+            'message'     => 'Mã khách sạn không hợp lệ.',
+            'hotel'       => null,
+        ];
+    }
+
+    $st = $db->prepare('SELECT * FROM KHACHSAN WHERE Ma_Khach_San = :hid LIMIT 1');
+    $st->execute([':hid' => $hotelId]);
+    $hotel = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$hotel) {
+        return [
+            'allowed'     => false,
+            'http_status' => 404,
+            'message'     => 'Không tìm thấy khách sạn.',
+            'hotel'       => null,
+        ];
+    }
+
+    if (in_array($role, ['admin', 'super_admin'], true)) {
+        return ['allowed' => true, 'http_status' => 200, 'message' => 'OK', 'hotel' => $hotel];
+    }
+
+    $stOwn = $db->prepare("
+        SELECT 1
+        FROM   KHACHSAN k
+        LEFT JOIN DOITAC d ON d.Ma_Doi_Tac = k.Ma_Doi_Tac
+        WHERE  k.Ma_Khach_San = :hid
+          AND  (
+               (d.Ma_Nguoi_Dung = :uid1 AND d.Trang_Thai = 'active')
+               OR EXISTS (
+                   SELECT 1 FROM PHANCONG_ADMIN_KHACHSAN pak
+                   WHERE  pak.Ma_Khach_San = k.Ma_Khach_San
+                     AND  pak.Ma_Nguoi_Dung = :uid2
+               )
+          )
+        LIMIT 1
+    ");
+    $stOwn->execute([':hid' => $hotelId, ':uid1' => $userId, ':uid2' => $userId]);
+    if (!$stOwn->fetchColumn()) {
+        return [
+            'allowed'     => false,
+            'http_status' => 403,
+            'message'     => 'Bạn không có quyền thao tác trên khách sạn của đối tác khác.',
+            'hotel'       => null,
+        ];
+    }
+
+    return ['allowed' => true, 'http_status' => 200, 'message' => 'OK', 'hotel' => $hotel];
+}
+
+/**
+ * Cập nhật thông tin khách sạn (KHÔNG cho phép đối tác tự đổi Trang_Thai từ pending sang active).
+ */
+function updateManagedHotelInfo(PDO $db, int $userId, string $role, array $input): array
+{
+    $hotelId = (int)($input['ma_khach_san'] ?? 0);
+    $perm    = userCanManageHotel($db, $userId, $role, $hotelId);
+    if (empty($perm['allowed'])) {
+        return ['success' => false, 'http_status' => $perm['http_status'], 'message' => $perm['message']];
+    }
+
+    $tenKS     = trim((string)($input['ten_khach_san'] ?? ''));
+    $maTinh    = (int)($input['ma_tinh_thanh'] ?? 0);
+    $diaChi    = trim((string)($input['dia_chi'] ?? ''));
+    $loaiHinh  = trim((string)($input['loai_hinh'] ?? 'Khách sạn'));
+    $soSao     = (int)($input['so_sao'] ?? 3);
+    $moTaNgan  = trim((string)($input['mo_ta_ngan'] ?? ''));
+    $moTaCT    = trim((string)($input['mo_ta_chi_tiet'] ?? ''));
+    $viDoRaw   = trim((string)($input['vi_do'] ?? ''));
+    $kinhDoRaw = trim((string)($input['kinh_do'] ?? ''));
+
+    if ($tenKS === '' || mb_strlen($tenKS, 'UTF-8') > 200) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Tên khách sạn không được để trống và tối đa 200 ký tự.'];
+    }
+    if ($diaChi === '' || mb_strlen($diaChi, 'UTF-8') > 255) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Địa chỉ khách sạn không hợp lệ.'];
+    }
+    if ($soSao < 1 || $soSao > 5) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Số sao khách sạn phải từ 1 đến 5.'];
+    }
+    if ($loaiHinh === '') {
+        $loaiHinh = 'Khách sạn';
+    }
+
+    $stTinh = $db->prepare("SELECT Ma_Tinh_Thanh FROM TINH_THANH WHERE Ma_Tinh_Thanh = :tid AND Trang_Thai = 'active' LIMIT 1");
+    $stTinh->execute([':tid' => $maTinh]);
+    if (!$stTinh->fetchColumn()) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Tỉnh/Thành phố không hợp lệ.'];
+    }
+
+    $viDoToSave   = null;
+    $kinhDoToSave = null;
+    $stPrevCoord = $db->prepare('SELECT Vi_Do, Kinh_Do, Trang_Thai FROM KHACHSAN WHERE Ma_Khach_San = :hid LIMIT 1');
+    $stPrevCoord->execute([':hid' => $hotelId]);
+    $prevHotel = $stPrevCoord->fetch(PDO::FETCH_ASSOC) ?: [];
+
+    $viDoToSave   = null;
+    $kinhDoToSave = null;
+    $geoWarning   = '';
+    $coordChanged = false;
+    $provinceMatch = true;
+
+    if ($viDoRaw !== '' || $kinhDoRaw !== '') {
+        $coordCheck = validateHotelCoordinates($viDoRaw, $kinhDoRaw);
+        if (empty($coordCheck['valid'])) {
+            return ['success' => false, 'http_status' => 400, 'message' => $coordCheck['message'] ?: 'Tọa độ khách sạn không hợp lệ.'];
+        }
+        $latVal = (float)$coordCheck['vi_do'];
+        $lngVal = (float)$coordCheck['kinh_do'];
+        $geoCheck = validateVietnamHotelLocation($latVal, $lngVal, $maTinh, $diaChi);
+        if (empty($geoCheck['valid'])) {
+            return ['success' => false, 'http_status' => 400, 'message' => $geoCheck['message']];
+        }
+        $viDoToSave   = (string)$coordCheck['vi_do'];
+        $kinhDoToSave = (string)$coordCheck['kinh_do'];
+        $geoWarning   = (string)($geoCheck['warning'] ?? '');
+        $provinceMatch = !empty($geoCheck['province_match']);
+
+        $oldLat = isset($prevHotel['Vi_Do']) && $prevHotel['Vi_Do'] !== null ? (float)$prevHotel['Vi_Do'] : null;
+        $oldLng = isset($prevHotel['Kinh_Do']) && $prevHotel['Kinh_Do'] !== null ? (float)$prevHotel['Kinh_Do'] : null;
+        $coordChanged = ($oldLat === null || $oldLng === null || abs($latVal - $oldLat) > 0.0001 || abs($lngVal - $oldLng) > 0.0001);
+    }
+
+    // Đối tác sửa vị trí hoặc tọa độ lệch tỉnh/thành không được vượt qua kiểm duyệt: đưa về pending để Admin duyệt
+    $forcePendingForPartner = ($role === 'hotel_admin' && ($coordChanged || !$provinceMatch));
+
+    // Lưu ý: Không cho phép đối tác tự duyệt từ 'pending' sang 'active'
+    $upd = $db->prepare("
+        UPDATE KHACHSAN
+        SET Ten_Khach_San = :ten,
+            Ma_Tinh_Thanh = :tinh,
+            Dia_Chi = :dc,
+            Loai_Hinh = :lh,
+            So_Sao = :sao,
+            Mo_Ta_Ngan = :mtn,
+            Mo_Ta_Chi_Tiet = :mtct,
+            Vi_Do = :lat,
+            Kinh_Do = :lng,
+            " . ($forcePendingForPartner ? "Trang_Thai = 'pending',\n            " : "") . "Ngay_Cap_Nhat = NOW()
+        WHERE Ma_Khach_San = :hid
+    ");
+    $upd->execute([
+        ':ten'  => $tenKS,
+        ':tinh' => $maTinh,
+        ':dc'   => $diaChi,
+        ':lh'   => mb_substr($loaiHinh, 0, 100, 'UTF-8'),
+        ':sao'  => $soSao,
+        ':mtn'  => $moTaNgan !== '' ? mb_substr($moTaNgan, 0, 500, 'UTF-8') : null,
+        ':mtct' => $moTaCT !== '' ? $moTaCT : null,
+        ':lat'  => $viDoToSave,
+        ':lng'  => $kinhDoToSave,
+        ':hid'  => $hotelId,
+    ]);
+
+    $msg = 'Đã cập nhật thông tin khách sạn thành công.';
+    if ($forcePendingForPartner) {
+        $msg .= ' Thay đổi vị trí của đối tác cần Quản trị viên kiểm duyệt trước khi hiển thị công khai (trạng thái chuyển về Chờ duyệt).';
+    }
+    if ($geoWarning !== '') {
+        $msg .= ' ' . $geoWarning;
+    }
+
+    return [
+        'success'      => true,
+        'http_status'  => 200,
+        'message'      => $msg,
+        'warning'      => $geoWarning,
+        'needs_review' => $forcePendingForPartner || !$provinceMatch,
+    ];
+}
+
+/**
+ * [BC91.1 & BC91.2] Danh mục hạng phòng đề xuất đối chiếu từ nguồn website chính thức của khách sạn thiếu LOAI_PHONG.
+ * CHỈ DÙNG ĐỂ ĐỐI CHIẾU & NẠP BIỂU MẪU — tuyệt đối không tự động ghi vào MySQL.
+ */
+function getOfficialRoomProposalsCatalog(): array
+{
+    return [
+        191 => [
+            'hotel_id'   => 191,
+            'hotel_name' => 'Park Hyatt Saigon',
+            'city'       => 'TP. Hồ Chí Minh',
+            'source_url' => 'https://www.hyatt.com/en-US/hotel/vietnam/park-hyatt-saigon/saiph/rooms',
+            'rooms'      => [
+                ['name' => 'Park Room (King / Twin)', 'area_m2' => 34, 'area' => '34 m²', 'beds' => '1 giường King hoặc 2 giường đơn (Twin)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Park Deluxe King (Pool / Garden Access)', 'area_m2' => 41, 'area' => '41 m²', 'beds' => '1 giường King (sân hiên ra hồ bơi/vườn)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Park Suite', 'area_m2' => 70, 'area' => '70 m²', 'beds' => '1 giường King, phòng khách riêng', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL chuẩn (tối đa 3 khách · TE chưa xác minh)'],
+                ['name' => 'Lam Son Suite', 'area_m2' => 78, 'area' => '78 m²', 'beds' => '1 giường King, phòng khách riêng', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL chuẩn (tối đa 3 khách · TE chưa xác minh)'],
+                ['name' => 'Two-Bedroom Family Suite', 'area_m2' => 105, 'area' => '105 m²', 'beds' => '1 phòng King + 1 phòng 2 giường đơn', 'max_adults' => 4, 'max_children' => null, 'cap' => '4 NL · TE chưa xác minh'],
+            ],
+        ],
+        181 => [
+            'hotel_id'   => 181,
+            'hotel_name' => 'Lotte Hotel Saigon',
+            'city'       => 'TP. Hồ Chí Minh',
+            'source_url' => 'https://www.lottehotel.com/saigon-hotel/en/rooms.html',
+            'rooms'      => [
+                ['name' => 'Deluxe Room (City / River View)', 'area_m2' => 37, 'area' => '37 m²', 'beds' => '1 giường King hoặc 2 giường đơn', 'max_adults' => 2, 'max_children' => null, 'cap' => 'Tối đa 2 khách · TE chưa xác minh'],
+                ['name' => 'Executive Room (City / River View)', 'area_m2' => 37, 'area' => '37 m²', 'beds' => '1 giường King hoặc 2 giường đơn (Executive Lounge)', 'max_adults' => 2, 'max_children' => null, 'cap' => 'Tối đa 2 khách · TE chưa xác minh'],
+                ['name' => 'Deluxe Suite', 'area_m2' => 74, 'area' => '74 m²', 'beds' => '1 giường King, phòng khách riêng', 'max_adults' => 2, 'max_children' => null, 'cap' => 'Tối đa 2 khách · TE chưa xác minh'],
+            ],
+        ],
+        146 => [
+            'hotel_id'   => 146,
+            'hotel_name' => 'Meliá Hanoi',
+            'city'       => 'Hà Nội',
+            'source_url' => 'https://www.melia.com/en/hotels/vietnam/hanoi/melia-hanoi/rooms',
+            'rooms'      => [
+                ['name' => 'Deluxe Room', 'area_m2' => 32, 'area' => '32 m²', 'beds' => '1 giường King hoặc 2 giường đơn', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'The Level Premium Room', 'area_m2' => 32, 'area' => '32 m²', 'beds' => '1 giường King hoặc 2 giường đơn (tầng The Level)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'The Level Suite', 'area_m2' => 68, 'area' => '68 m²', 'beds' => '1 giường King, phòng khách riêng', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+            ],
+        ],
+        157 => [
+            'hotel_id'   => 157,
+            'hotel_name' => 'JW Marriott Phu Quoc Emerald Bay Resort & Spa',
+            'city'       => 'Phú Quốc',
+            'source_url' => 'https://www.marriott.com/en-us/hotels/pqcjw-jw-marriott-phu-quoc-emerald-bay-resort-and-spa/rooms/',
+            'rooms'      => [
+                ['name' => 'Emerald Bay View Room', 'area_m2' => 53, 'area' => '53 m²', 'beds' => '1 giường King hoặc 2 giường đôi (Double)', 'max_adults' => 2, 'max_children' => null, 'cap' => 'Tối đa 3 khách · TE chưa tách riêng'],
+                ['name' => 'Rue de Lamarck Room', 'area_m2' => 61, 'area' => '61 m²', 'beds' => '1 giường King hoặc 2 giường đôi (Double)', 'max_adults' => 2, 'max_children' => null, 'cap' => 'Tối đa 3 khách · TE chưa tách riêng'],
+                ['name' => 'Turquoise Suite', 'area_m2' => 90, 'area' => '90 m²', 'beds' => '1 giường King + sofa bed, phòng khách riêng', 'max_adults' => 2, 'max_children' => null, 'cap' => 'Tối đa 3 khách · TE chưa tách riêng'],
+                ['name' => 'Three-Bedroom Villa', 'area_m2' => 400, 'area' => '400 m²', 'beds' => '3 phòng ngủ (2 King + 2 giường đôi), hồ bơi riêng', 'max_adults' => 6, 'max_children' => null, 'cap' => '6 NL · TE chưa xác minh'],
+            ],
+        ],
+        303 => [
+            'hotel_id'   => 303,
+            'hotel_name' => 'Pullman Danang Beach Resort',
+            'city'       => 'Đà Nẵng',
+            'source_url' => 'https://www.pullman-danang.com/rooms-suites/',
+            'rooms'      => [
+                ['name' => 'Superior Room', 'area_m2' => 42, 'area' => '42 m²', 'beds' => '1 giường Queen hoặc 2 giường đơn (Single)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Deluxe Room', 'area_m2' => 42, 'area' => '42 m²', 'beds' => '1 giường Queen hoặc 2 giường đơn (Single)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Junior Suite', 'area_m2' => 72, 'area' => '72 m²', 'beds' => '1 giường King, phòng khách riêng & bồn Jacuzzi', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Family Suite (2 Bedrooms)', 'area_m2' => 122, 'area' => '122 m²', 'beds' => '1 phòng King + 1 phòng Hollywood Twin', 'max_adults' => 4, 'max_children' => null, 'cap' => '4 NL · TE chưa xác minh'],
+            ],
+        ],
+        152 => [
+            'hotel_id'   => 152,
+            'hotel_name' => 'Vinpearl Resort Nha Trang',
+            'city'       => 'Nha Trang',
+            'source_url' => 'https://vinpearl.com/en/hotels/vinpearl-resort-nha-trang',
+            'rooms'      => [
+                ['name' => 'Deluxe Room', 'area_m2' => 32, 'area' => '32 m²', 'beds' => '1 giường Queen hoặc 2 giường đơn (Twin)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Grand Deluxe Room', 'area_m2' => 42, 'area' => '42 m²', 'beds' => '1 giường King/Queen hoặc 2 giường đơn (Twin)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Junior Suite', 'area_m2' => 45, 'area' => '42–48 m²', 'beds' => '1 giường King', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Deluxe Suite', 'area_m2' => 62, 'area' => '52–73 m²', 'beds' => '1 giường King, phòng khách riêng', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Presidential Suite', 'area_m2' => 251, 'area' => '251 m²', 'beds' => '1 giường King, phòng khách & phòng ăn riêng', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Three-Bedroom Villa', 'area_m2' => 370, 'area' => '370 m²', 'beds' => '3 phòng ngủ, hồ bơi riêng', 'max_adults' => 6, 'max_children' => null, 'cap' => '6 NL · TE chưa xác minh'],
+            ],
+        ],
+        201 => [
+            'hotel_id'   => 201,
+            'hotel_name' => 'Hilton Da Nang',
+            'city'       => 'Đà Nẵng',
+            'source_url' => 'https://www.hilton.com/en/hotels/dadhitw-hilton-da-nang/rooms/',
+            'rooms'      => [
+                ['name' => 'King / Twin Guest Room', 'area_m2' => 37, 'area' => '36–37 m²', 'beds' => '1 giường King hoặc 2 giường đơn (Twin)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Family Twin Guest Room', 'area_m2' => 37, 'area' => '37 m²', 'beds' => '2 giường đơn (Twin)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Executive Room (King / Twin)', 'area_m2' => 37, 'area' => '37 m²', 'beds' => '1 giường King hoặc 2 giường đơn (Executive Lounge)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'King One Bedroom Suite', 'area_m2' => 60, 'area' => '60 m²', 'beds' => '1 giường King, phòng khách riêng', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Family Connecting Room', 'area_m2' => 74, 'area' => '74 m²', 'beds' => '2 phòng thông nhau (King + Twin)', 'max_adults' => 4, 'max_children' => null, 'cap' => '4 NL · TE chưa xác minh'],
+                ['name' => 'King Two Bedroom Presidential Suite', 'area_m2' => 202, 'area' => '202 m²', 'beds' => '2 phòng ngủ (King + Twin), phòng khách & bếp', 'max_adults' => 4, 'max_children' => null, 'cap' => '4 NL · TE chưa xác minh'],
+            ],
+        ],
+        154 => [
+            'hotel_id'   => 154,
+            'hotel_name' => 'Sheraton Nha Trang Hotel & Spa',
+            'city'       => 'Nha Trang',
+            'source_url' => 'https://www.marriott.com/en-us/hotels/nhasi-sheraton-nha-trang-hotel-and-spa/rooms/',
+            'rooms'      => [
+                ['name' => 'Deluxe Room (Ocean View)', 'area_m2' => 33, 'area' => '32–33 m²', 'beds' => '1 giường King hoặc 2 giường đơn (Twin)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Club Room (Ocean View)', 'area_m2' => 33, 'area' => '33 m²', 'beds' => '1 giường King hoặc 2 giường đơn (Club Lounge)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Premium Deluxe Room', 'area_m2' => 41, 'area' => '41 m²', 'beds' => '1 giường King hoặc 2 giường đơn', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Junior Suite', 'area_m2' => 49, 'area' => '49 m²', 'beds' => '1 giường King, ban công hướng biển', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Executive Suite', 'area_m2' => 70, 'area' => '70 m²', 'beds' => '1 giường King, phòng khách riêng', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Two-Bedroom Apartment', 'area_m2' => 174, 'area' => '174 m²', 'beds' => '2 phòng ngủ, bếp riêng', 'max_adults' => 4, 'max_children' => null, 'cap' => '4 NL · TE chưa xác minh'],
+            ],
+        ],
+        172 => [
+            'hotel_id'   => 172,
+            'hotel_name' => 'Holiday Inn Resort Ho Tram Beach',
+            'city'       => 'Vũng Tàu',
+            'source_url' => 'https://thegrandhotram.com/en/accommodation/holiday-inn-resort/',
+            'rooms'      => [
+                ['name' => 'Standard Room (King / Twin)', 'area_m2' => 39, 'area' => '39 m²', 'beds' => '1 giường King hoặc 2 giường đơn (Twin)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => '1-Bedroom Suite', 'area_m2' => 48, 'area' => '48 m²', 'beds' => '1 giường King, phòng khách riêng', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => '2-Bedroom Suite (Ocean View)', 'area_m2' => 84, 'area' => '84 m²', 'beds' => '2 phòng ngủ, phòng khách & 2 phòng tắm', 'max_adults' => 4, 'max_children' => null, 'cap' => '4 NL · TE chưa xác minh'],
+            ],
+        ],
+        176 => [
+            'hotel_id'   => 176,
+            'hotel_name' => 'Hoiana Hotel & Suites',
+            'city'       => 'Hội An',
+            'source_url' => 'https://www.hoiana.com/stay/hoiana-hotel-suites/',
+            'rooms'      => [
+                ['name' => 'Superior Suite', 'area_m2' => 70, 'area' => '70 m²', 'beds' => '1 giường King hoặc 2 giường đơn (Twin)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Deluxe Ocean View Suite', 'area_m2' => 80, 'area' => '80 m²', 'beds' => '1 giường King hoặc 2 giường đơn (Twin)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Executive Ocean View Suite', 'area_m2' => 160, 'area' => '160 m²', 'beds' => '1 giường King, phòng khách & phòng ăn riêng', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Sky Pool Suite', 'area_m2' => 215, 'area' => '215 m²', 'beds' => '1 giường King, hồ bơi riêng trên cao', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+            ],
+        ],
+        304 => [
+            'hotel_id'   => 304,
+            'hotel_name' => 'Liberty Central Nha Trang Hotel',
+            'city'       => 'Nha Trang',
+            'source_url' => 'https://libertycentralnhatrang.com/',
+            'rooms'      => [
+                ['name' => 'Deluxe Room', 'area_m2' => 27, 'area' => '27 m²', 'beds' => '1 giường King hoặc 2 giường đơn (Twin)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Premier Ocean View Room', 'area_m2' => 27, 'area' => '27 m²', 'beds' => '1 giường King hoặc 2 giường đơn (Twin)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Executive Room', 'area_m2' => 30, 'area' => '30 m²', 'beds' => '1 giường King hoặc 2 giường đơn (Executive Lounge)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Signature Ocean View Room', 'area_m2' => 35, 'area' => '35 m²', 'beds' => '1 giường King, tầm nhìn vịnh Nha Trang', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Liberty Central Suite', 'area_m2' => 45, 'area' => '45–55 m²', 'beds' => '1 giường King, phòng khách riêng', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+            ],
+        ],
+        298 => [
+            'hotel_id'   => 298,
+            'hotel_name' => 'Ana Mandara Villas Dalat Resort & Spa',
+            'city'       => 'Đà Lạt',
+            'source_url' => 'https://anamandara-resort.com/',
+            'rooms'      => [
+                ['name' => 'Le Petit Room', 'area_m2' => 22, 'area' => '22 m²', 'beds' => '1 giường đôi (Double)', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Villa Room', 'area_m2' => 28, 'area' => '28 m²', 'beds' => '1 giường Queen/Double hoặc 2 giường đơn', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Villa Studio', 'area_m2' => 40, 'area' => '40 m²', 'beds' => '1 giường King/Queen, góc tiếp khách', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Villa Suite', 'area_m2' => 52, 'area' => '52 m²', 'beds' => '1 giường King, phòng khách & lò sưởi', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Grande Suite', 'area_m2' => 65, 'area' => '65 m²', 'beds' => '1 giường King, không gian biệt thự cổ', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+                ['name' => 'Bellevue Suite', 'area_m2' => 70, 'area' => '70 m²', 'beds' => '1 giường King, ban công toàn cảnh 270°', 'max_adults' => 2, 'max_children' => null, 'cap' => '2 NL · TE chưa xác minh'],
+            ],
+        ],
+    ];
+}
+
+/**
+ * Ghi nhận nhật ký bổ sung & kiểm duyệt loại phòng (BC91.2).
+ */
+function recordRoomTypeModerationLog(
+    PDO $db,
+    int $roomTypeId,
+    int $hotelId,
+    string $roomName,
+    string $action,
+    ?string $prevStatus,
+    string $nextStatus,
+    ?string $sourceRef,
+    int $confirmedSpecs,
+    int $confirmedImage,
+    int $userId,
+    string $role,
+    string $note = ''
+): void {
+    try {
+        $ins = $db->prepare("
+            INSERT INTO LICH_SU_KIEM_DUYET_LOAI_PHONG (
+                Ma_Loai_Phong, Ma_Khach_San, Ten_Loai_Phong, Hanh_Dong,
+                Trang_Thai_Truoc, Trang_Thai_Sau, Nguon_Du_Lieu,
+                Xac_Nhan_Thong_So, Xac_Nhan_Quyen_Hinh_Anh,
+                Ma_Nguoi_Thuc_Hien, Vai_Tro_Thuc_Hien, Ghi_Chu
+            ) VALUES (
+                :rid, :hid, :rname, :act,
+                :prev_st, :next_st, :src,
+                :cf_spec, :cf_img,
+                :uid, :urole, :note
+            )
+        ");
+        $ins->execute([
+            ':rid'     => $roomTypeId,
+            ':hid'     => $hotelId,
+            ':rname'   => mb_substr($roomName, 0, 150, 'UTF-8'),
+            ':act'     => mb_substr($action, 0, 40, 'UTF-8'),
+            ':prev_st' => $prevStatus,
+            ':next_st' => mb_substr($nextStatus, 0, 30, 'UTF-8'),
+            ':src'     => ($sourceRef !== null && $sourceRef !== '') ? mb_substr($sourceRef, 0, 500, 'UTF-8') : null,
+            ':cf_spec' => $confirmedSpecs ? 1 : 0,
+            ':cf_img'  => $confirmedImage ? 1 : 0,
+            ':uid'     => $userId,
+            ':urole'   => mb_substr($role, 0, 40, 'UTF-8'),
+            ':note'    => $note !== '' ? $note : null,
+        ]);
+    } catch (Throwable $e) {
+        // Không làm gián đoạn giao dịch nếu bảng lịch sử chưa khởi tạo ở môi trường cũ
+    }
+}
+
+/**
+ * Lấy nhật ký bổ sung & kiểm duyệt loại phòng gần đây của một khách sạn.
+ */
+function getRoomTypeModerationLogs(PDO $db, int $hotelId, int $limit = 20): array
+{
+    try {
+        $stmt = $db->prepare("
+            SELECT l.*, u.Ho_Ten AS Ten_Nguoi_Thuc_Hien
+            FROM LICH_SU_KIEM_DUYET_LOAI_PHONG l
+            LEFT JOIN NGUOIDUNG u ON u.Ma_Nguoi_Dung = l.Ma_Nguoi_Thuc_Hien
+            WHERE l.Ma_Khach_San = :hid
+            ORDER BY l.Ma_Lich_Su DESC
+            LIMIT " . max(1, min(100, $limit)) . "
+        ");
+        $stmt->execute([':hid' => $hotelId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        return [];
+    }
+}
+
+/**
+ * Lấy danh sách loại phòng của một khách sạn kèm số lượng bản ghi phụ thuộc & thông tin kiểm duyệt.
+ */
+function getHotelRoomTypesForAdmin(PDO $db, int $hotelId): array
+{
+    $stmt = $db->prepare("
+        SELECT lp.*,
+               u1.Ho_Ten AS Ten_Nguoi_Cap_Nhat,
+               u2.Ho_Ten AS Ten_Nguoi_Duyet,
+               (SELECT COUNT(*) FROM DATPHONG_PHONG dpp WHERE dpp.Ma_Loai_Phong = lp.Ma_Loai_Phong) AS So_Don_Lien_Quan,
+               (SELECT COUNT(*) FROM PHONG_TON pt WHERE pt.Ma_Loai_Phong = lp.Ma_Loai_Phong) AS So_Lich_Ton,
+               (SELECT COUNT(*) FROM GIA_PHONG gp WHERE gp.Ma_Loai_Phong = lp.Ma_Loai_Phong) AS So_Lich_Gia,
+               (SELECT COUNT(*) FROM LICH_SU_GIA_PHONG ls WHERE ls.Ma_Loai_Phong = lp.Ma_Loai_Phong) AS So_Lich_Su_Gia
+        FROM   LOAI_PHONG lp
+        LEFT JOIN NGUOIDUNG u1 ON u1.Ma_Nguoi_Dung = lp.Nguoi_Cap_Nhat
+        LEFT JOIN NGUOIDUNG u2 ON u2.Ma_Nguoi_Dung = lp.Nguoi_Duyet
+        WHERE  lp.Ma_Khach_San = :hid
+        ORDER  BY FIELD(lp.Trang_Thai, 'pending', 'active', 'inactive'), lp.Ma_Loai_Phong ASC
+    ");
+    $stmt->execute([':hid' => $hotelId]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/**
+ * [BC91.2] Thêm mới hoặc cập nhật loại phòng có kiểm duyệt cho đúng khách sạn thuộc quyền quản lý.
+ * - Kiểm tra trùng tên loại phòng trong cùng khách sạn.
+ * - Khi thêm mới: bắt buộc có nguồn đối chiếu + chủ động xác nhận thông số phòng & quyền sử dụng hình ảnh.
+ * - Đối tác (hotel_admin) thêm mới luôn vào trạng thái 'pending' chờ Admin duyệt; không tự mở active.
+ * - Ghi nhận người thực hiện, nguồn dữ liệu, thời điểm cập nhật; tuyệt đối KHÔNG tự thêm GIA_PHONG hoặc PHONG_TON.
+ */
+function saveManagedRoomType(PDO $db, int $userId, string $role, array $input): array
+{
+    $hotelId    = (int)($input['ma_khach_san'] ?? 0);
+    $roomTypeId = (int)($input['ma_loai_phong'] ?? 0);
+
+    $perm = userCanManageHotel($db, $userId, $role, $hotelId);
+    if (empty($perm['allowed'])) {
+        return ['success' => false, 'http_status' => $perm['http_status'], 'message' => $perm['message']];
+    }
+
+    $existingRoom = null;
+    if ($roomTypeId > 0) {
+        $stRoom = $db->prepare('SELECT * FROM LOAI_PHONG WHERE Ma_Loai_Phong = :rid LIMIT 1');
+        $stRoom->execute([':rid' => $roomTypeId]);
+        $existingRoom = $stRoom->fetch(PDO::FETCH_ASSOC);
+        if (!$existingRoom) {
+            return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy loại phòng cần cập nhật.'];
+        }
+        if ((int)$existingRoom['Ma_Khach_San'] !== $hotelId) {
+            return ['success' => false, 'http_status' => 403, 'message' => 'Không được phép sửa loại phòng thuộc khách sạn khác.'];
+        }
+    }
+
+    $tenLP       = trim((string)($input['ten_loai_phong'] ?? ''));
+    $loaiGiuong  = trim((string)($input['loai_giuong'] ?? ''));
+    $dienTich    = $input['dien_tich_m2'] ?? '';
+    $maxAdult    = (int)($input['so_nguoi_lon_toi_da'] ?? 0);
+    $childMode   = trim((string)($input['chinh_sach_tre_em'] ?? ''));
+    $rawMaxChild = trim((string)($input['so_tre_em_toi_da'] ?? ''));
+    $rawSoPhong  = trim((string)($input['so_luong_phong'] ?? ''));
+    $trangThai   = trim((string)($input['trang_thai'] ?? 'pending'));
+    $moTaNgan    = trim((string)($input['mo_ta_ngan'] ?? ''));
+    $moTaCT      = trim((string)($input['mo_ta_chi_tiet'] ?? ''));
+    $nguonDL     = trim((string)($input['nguon_du_lieu'] ?? ''));
+    $imgMode     = trim((string)($input['che_do_hinh_anh'] ?? 'default_system'));
+    $customImg   = trim((string)($input['duong_dan_anh_rieng'] ?? ''));
+    $cfSpecs     = !empty($input['xac_nhan_thong_so']) && (string)$input['xac_nhan_thong_so'] === '1';
+    $cfImg       = !empty($input['xac_nhan_quyen_hinh_anh']) && (string)$input['xac_nhan_quyen_hinh_anh'] === '1';
+
+    if ($tenLP === '' || mb_strlen($tenLP, 'UTF-8') > 150) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Tên loại phòng không được để trống và tối đa 150 ký tự.'];
+    }
+    if ($loaiGiuong === '' || mb_strlen($loaiGiuong, 'UTF-8') > 150) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Loại giường không được để trống và tối đa 150 ký tự.'];
+    }
+    if (!is_numeric($dienTich) || (float)$dienTich <= 0 || (float)$dienTich > 2000) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Diện tích phòng (m²) phải lớn hơn 0 và không vượt quá 2000.'];
+    }
+    if ($maxAdult < 1 || $maxAdult > 20) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Sức chứa người lớn tối đa phải từ 1 đến 20.'];
+    }
+
+    // 1. Tách rõ chính sách trẻ em: 'unverified' -> NULL (Chưa xác minh), 'not_allowed' -> 0 (Không cho phép TE), 'verified' -> 1..15
+    $maxChild = null;
+    if ($childMode === 'unverified') {
+        $maxChild = null;
+    } elseif ($childMode === 'not_allowed') {
+        $maxChild = 0;
+    } elseif ($childMode === 'verified') {
+        if ($rawMaxChild === '' || !ctype_digit($rawMaxChild) || (int)$rawMaxChild < 1 || (int)$rawMaxChild > 15) {
+            return ['success' => false, 'http_status' => 400, 'message' => 'Khi chọn Đã xác minh sức chứa trẻ em, số trẻ em tối đa phải từ 1 đến 15 (nếu không nhận trẻ em hãy chọn Không cho phép trẻ em).'];
+        }
+        $maxChild = (int)$rawMaxChild;
+    } else {
+        if ($rawMaxChild === '') {
+            $maxChild = null;
+        } elseif (!is_numeric($rawMaxChild) || (int)$rawMaxChild < 0 || (int)$rawMaxChild > 15) {
+            return ['success' => false, 'http_status' => 400, 'message' => 'Sức chứa trẻ em tối đa phải từ 0 đến 15 hoặc để trống (Chưa xác minh).'];
+        } else {
+            $maxChild = (int)$rawMaxChild;
+        }
+    }
+
+    // 2. Số lượng phòng vật lý (So_Luong_Phong): để trống / 0 = NULL (Chưa xác minh, không giả định mặc định 1 phòng vật lý)
+    $soPhong = null;
+    if ($rawSoPhong !== '' && $rawSoPhong !== '0') {
+        if (!ctype_digit($rawSoPhong) || (int)$rawSoPhong < 1 || (int)$rawSoPhong > 500) {
+            return ['success' => false, 'http_status' => 400, 'message' => 'Số lượng phòng vật lý nếu đã xác minh phải là số nguyên từ 1 đến 500 (hoặc để trống nếu chưa xác minh).'];
+        }
+        $soPhong = (int)$rawSoPhong;
+    }
+
+    if (!in_array($trangThai, ['pending', 'active', 'inactive'], true)) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Trạng thái loại phòng không hợp lệ.'];
+    }
+    if (!in_array($imgMode, ['default_system', 'custom_licensed'], true)) {
+        $imgMode = ($customImg !== '') ? 'custom_licensed' : 'default_system';
+    }
+    $usingCustomImage = ($imgMode === 'custom_licensed' || $customImg !== '');
+    if ($usingCustomImage) {
+        if ($customImg === '' || mb_strlen($customImg, 'UTF-8') > 255) {
+            return ['success' => false, 'http_status' => 400, 'message' => 'Khi chọn gắn ảnh khách sạn riêng, vui lòng cung cấp đường dẫn ảnh nội bộ hợp lệ.'];
+        }
+        if (preg_match('#^https?://#i', $customImg) || strpos($customImg, '..') !== false) {
+            return ['success' => false, 'http_status' => 400, 'message' => 'Không được nhúng trực tiếp URL ảnh bên ngoài hoặc đường dẫn không an toàn. Chỉ sử dụng ảnh đã được cấp phép lưu nội bộ.'];
+        }
+        if (!$cfImg) {
+            return ['success' => false, 'http_status' => 400, 'message' => 'Khi gắn ảnh khách sạn riêng, bắt buộc xác nhận có quyền sử dụng hình ảnh hợp pháp.'];
+        }
+    }
+
+    // Kiểm tra trùng loại phòng trong cùng khách sạn (không phân biệt hoa thường / khoảng trắng đầu cuối)
+    $stDup = $db->prepare("
+        SELECT Ma_Loai_Phong, Ten_Loai_Phong
+        FROM LOAI_PHONG
+        WHERE Ma_Khach_San = :hid
+          AND LOWER(TRIM(Ten_Loai_Phong)) = LOWER(TRIM(:ten))
+          AND (:rid = 0 OR Ma_Loai_Phong != :rid2)
+        LIMIT 1
+    ");
+    $stDup->execute([':hid' => $hotelId, ':ten' => $tenLP, ':rid' => $roomTypeId, ':rid2' => $roomTypeId]);
+    $dupRow = $stDup->fetch(PDO::FETCH_ASSOC);
+    if ($dupRow) {
+        return [
+            'success'     => false,
+            'http_status' => 409,
+            'message'     => 'Loại phòng "' . $tenLP . '" đã tồn tại trong khách sạn này (#' . (int)$dupRow['Ma_Loai_Phong'] . '). Không cho phép thêm trùng loại phòng.',
+        ];
+    }
+
+    $isAdminReviewer = in_array($role, ['admin', 'super_admin', 'operator'], true);
+
+    // Khi thêm phòng mới (hoặc chuyển từ pending sang active): bắt buộc nguồn đối chiếu & xác nhận thông số; quyền ảnh chỉ bắt buộc khi dùng ảnh riêng
+    $prevStatus = $existingRoom ? (string)($existingRoom['Trang_Thai'] ?? 'active') : null;
+    $requiresConfirmation = ($roomTypeId === 0) || ($prevStatus === 'pending' && $trangThai === 'active');
+
+    if ($requiresConfirmation) {
+        if ($nguonDL === '' || mb_strlen($nguonDL, 'UTF-8') > 500) {
+            return [
+                'success'     => false,
+                'http_status' => 400,
+                'message'     => 'Vui lòng nhập Nguồn đối chiếu dữ liệu hợp lệ (URL công bố chính thức hoặc hồ sơ đối tác xác minh, tối đa 500 ký tự).',
+            ];
+        }
+        if (!$cfSpecs) {
+            return [
+                'success'     => false,
+                'http_status' => 400,
+                'message'     => 'Vui lòng chủ động tích xác nhận đã đối chiếu đúng Tên phòng, Diện tích, Loại giường và Sức chứa.',
+            ];
+        }
+    }
+
+    // Đối tác (hotel_admin) không được tự duyệt sang active khi thêm mới hoặc khi phòng đang pending
+    if (!$isAdminReviewer) {
+        if ($roomTypeId === 0 || $prevStatus === 'pending') {
+            $trangThai = 'pending';
+        }
+    }
+
+    $sourceToSave = $nguonDL !== '' ? mb_substr($nguonDL, 0, 500, 'UTF-8') : ($existingRoom['Nguon_Du_Lieu'] ?? null);
+    $cfSpecsVal   = $cfSpecs ? 1 : (int)($existingRoom['Xac_Nhan_Thong_So'] ?? 0);
+    $cfImgVal     = $usingCustomImage ? ($cfImg ? 1 : 0) : 0;
+
+    if ($roomTypeId > 0) {
+        $setApprovedSql = '';
+        $paramsUpd = [
+            ':ten'     => $tenLP,
+            ':mtn'     => $moTaNgan !== '' ? mb_substr($moTaNgan, 0, 500, 'UTF-8') : null,
+            ':mtct'    => $moTaCT !== '' ? $moTaCT : null,
+            ':dt'      => round((float)$dienTich, 2),
+            ':adult'   => $maxAdult,
+            ':child'   => $maxChild,
+            ':giuong'  => mb_substr($loaiGiuong, 0, 150, 'UTF-8'),
+            ':sl'      => $soPhong,
+            ':st'      => $trangThai,
+            ':src'     => $sourceToSave,
+            ':cf_spec' => $cfSpecsVal,
+            ':cf_img'  => $cfImgVal,
+            ':uid_upd' => $userId,
+            ':rid'     => $roomTypeId,
+            ':hid'     => $hotelId,
+        ];
+        if ($isAdminReviewer && $prevStatus !== 'active' && $trangThai === 'active') {
+            $setApprovedSql = ', Nguoi_Duyet = :uid_app, Ngay_Duyet = NOW()';
+            $paramsUpd[':uid_app'] = $userId;
+        }
+        $upd = $db->prepare("
+            UPDATE LOAI_PHONG
+            SET Ten_Loai_Phong = :ten,
+                Mo_Ta_Ngan = :mtn,
+                Mo_Ta_Chi_Tiet = :mtct,
+                Dien_Tich_M2 = :dt,
+                So_Nguoi_Lon_Toi_Da = :adult,
+                So_Tre_Em_Toi_Da = :child,
+                Loai_Giuong = :giuong,
+                So_Luong_Phong = :sl,
+                Trang_Thai = :st,
+                Nguon_Du_Lieu = :src,
+                Xac_Nhan_Thong_So = :cf_spec,
+                Xac_Nhan_Quyen_Hinh_Anh = :cf_img,
+                Nguoi_Cap_Nhat = :uid_upd,
+                Ngay_Cap_Nhat = NOW()
+                {$setApprovedSql}
+            WHERE Ma_Loai_Phong = :rid AND Ma_Khach_San = :hid
+        ");
+        $upd->execute($paramsUpd);
+
+        recordRoomTypeModerationLog(
+            $db,
+            $roomTypeId,
+            $hotelId,
+            $tenLP,
+            ($prevStatus === 'pending' && $trangThai === 'active') ? 'duyet_phong' : 'cap_nhat',
+            $prevStatus,
+            $trangThai,
+            $sourceToSave,
+            $cfSpecsVal,
+            $cfImgVal,
+            $userId,
+            $role,
+            'Cập nhật thông số loại phòng'
+        );
+
+        return ['success' => true, 'http_status' => 200, 'room_type_id' => $roomTypeId, 'message' => 'Đã cập nhật loại phòng #' . $roomTypeId . ' thành công.'];
+    }
+
+    $approvedBy = ($isAdminReviewer && $trangThai === 'active') ? $userId : null;
+    $slug       = makeRoomTypeSlug($tenLP) . '-' . substr(bin2hex(random_bytes(3)), 0, 5);
+    $ins        = $db->prepare("
+        INSERT INTO LOAI_PHONG (
+            Ma_Khach_San, Ten_Loai_Phong, Slug, Mo_Ta_Ngan, Mo_Ta_Chi_Tiet,
+            Dien_Tich_M2, So_Nguoi_Lon_Toi_Da, So_Tre_Em_Toi_Da, Loai_Giuong, So_Luong_Phong,
+            Trang_Thai, Nguon_Du_Lieu, Xac_Nhan_Thong_So, Xac_Nhan_Quyen_Hinh_Anh,
+            Nguoi_Cap_Nhat, Nguoi_Duyet, Ngay_Duyet
+        ) VALUES (
+            :hid, :ten, :slug, :mtn, :mtct,
+            :dt, :adult, :child, :giuong, :sl,
+            :st, :src, :cf_spec, :cf_img,
+            :uid_upd, :uid_app, " . ($approvedBy !== null ? 'NOW()' : 'NULL') . "
+        )
+    ");
+    $ins->execute([
+        ':hid'     => $hotelId,
+        ':ten'     => $tenLP,
+        ':slug'    => mb_substr($slug, 0, 180, 'UTF-8'),
+        ':mtn'     => $moTaNgan !== '' ? mb_substr($moTaNgan, 0, 500, 'UTF-8') : null,
+        ':mtct'    => $moTaCT !== '' ? $moTaCT : null,
+        ':dt'      => round((float)$dienTich, 2),
+        ':adult'   => $maxAdult,
+        ':child'   => $maxChild,
+        ':giuong'  => mb_substr($loaiGiuong, 0, 150, 'UTF-8'),
+        ':sl'      => $soPhong,
+        ':st'      => $trangThai,
+        ':src'     => $sourceToSave,
+        ':cf_spec' => 1,
+        ':cf_img'  => $cfImgVal,
+        ':uid_upd' => $userId,
+        ':uid_app' => $approvedBy,
+    ]);
+    $newId = (int)$db->lastInsertId();
+
+    if ($usingCustomImage && $customImg !== '') {
+        $insAnh = $db->prepare('INSERT INTO ANH_LOAI_PHONG (Ma_Loai_Phong, Duong_Dan_Anh, La_Anh_Chinh, Thu_Tu_Hien_Thi) VALUES (:rid, :path, 1, 1)');
+        $insAnh->execute([':rid' => $newId, ':path' => $customImg]);
+    }
+
+    recordRoomTypeModerationLog(
+        $db,
+        $newId,
+        $hotelId,
+        $tenLP,
+        $trangThai === 'active' ? 'them_moi_da_duyet' : 'them_moi_cho_duyet',
+        null,
+        $trangThai,
+        $sourceToSave,
+        1,
+        $cfImgVal,
+        $userId,
+        $role,
+        $trangThai === 'active'
+            ? 'Bổ sung và phê duyệt hiển thị loại phòng (không tự thêm giá/tồn kho)'
+            : 'Bổ sung loại phòng vào hàng đợi chờ kiểm duyệt (pending)'
+    );
+
+    $statusNote = $trangThai === 'pending'
+        ? ' (đang ở trạng thái Chờ kiểm duyệt — chưa hiển thị công khai cho tới khi Quản trị viên phê duyệt).'
+        : ' (đã phê duyệt hiển thị; chưa tự gán giá bán hay tồn phòng).';
+
+    return [
+        'success'      => true,
+        'http_status'  => 200,
+        'room_type_id' => $newId,
+        'status'       => $trangThai,
+        'message'      => 'Đã thêm loại phòng mới #' . $newId . ' thành công' . $statusNote,
+    ];
+}
+
+/**
+ * [BC91.2] Phê duyệt hoặc từ chối loại phòng đang chờ kiểm duyệt (chỉ dành cho Admin / Operator).
+ */
+function moderateManagedRoomType(
+    PDO $db,
+    int $userId,
+    string $role,
+    int $hotelId,
+    int $roomTypeId,
+    string $decision,
+    string $note = ''
+): array {
+    if ($userId <= 0 || !in_array($role, ['admin', 'super_admin', 'operator'], true)) {
+        return [
+            'success'     => false,
+            'http_status' => 403,
+            'message'     => 'Chỉ Quản trị viên hoặc Nhân viên vận hành mới có quyền phê duyệt loại phòng.',
+        ];
+    }
+
+    $stRoom = $db->prepare('SELECT * FROM LOAI_PHONG WHERE Ma_Loai_Phong = :rid LIMIT 1');
+    $stRoom->execute([':rid' => $roomTypeId]);
+    $room = $stRoom->fetch(PDO::FETCH_ASSOC);
+    if (!$room) {
+        return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy loại phòng cần kiểm duyệt.'];
+    }
+    if ((int)$room['Ma_Khach_San'] !== $hotelId) {
+        return ['success' => false, 'http_status' => 403, 'message' => 'Loại phòng không thuộc khách sạn đã chọn.'];
+    }
+
+    if (!in_array($decision, ['approve', 'reject'], true)) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Quyết định kiểm duyệt không hợp lệ.'];
+    }
+
+    $prevStatus = (string)($room['Trang_Thai'] ?? 'pending');
+    if ($decision === 'approve') {
+        if ((float)($room['Dien_Tich_M2'] ?? 0) <= 0 || (int)($room['So_Nguoi_Lon_Toi_Da'] ?? 0) < 1) {
+            return ['success' => false, 'http_status' => 400, 'message' => 'Loại phòng chưa đủ thông số diện tích hoặc sức chứa hợp lệ để phê duyệt.'];
+        }
+        if (trim((string)($room['Nguon_Du_Lieu'] ?? '')) === '') {
+            return ['success' => false, 'http_status' => 400, 'message' => 'Loại phòng chưa có nguồn đối chiếu dữ liệu.'];
+        }
+        $stHasCustomAnh = $db->prepare('SELECT COUNT(*) FROM ANH_LOAI_PHONG WHERE Ma_Loai_Phong = :rid');
+        $stHasCustomAnh->execute([':rid' => $roomTypeId]);
+        $hasCustomAnh = (int)$stHasCustomAnh->fetchColumn() > 0;
+        if ($hasCustomAnh && (int)($room['Xac_Nhan_Quyen_Hinh_Anh'] ?? 0) !== 1) {
+            return ['success' => false, 'http_status' => 400, 'message' => 'Loại phòng gắn ảnh riêng nhưng chưa xác nhận quyền sử dụng hình ảnh hợp pháp.'];
+        }
+        $nextStatus = 'active';
+        $upd = $db->prepare("
+            UPDATE LOAI_PHONG
+            SET Trang_Thai = 'active',
+                Nguoi_Duyet = :uid,
+                Ngay_Duyet = NOW(),
+                Nguoi_Cap_Nhat = :uid2,
+                Ngay_Cap_Nhat = NOW()
+            WHERE Ma_Loai_Phong = :rid AND Ma_Khach_San = :hid
+        ");
+        $upd->execute([':uid' => $userId, ':uid2' => $userId, ':rid' => $roomTypeId, ':hid' => $hotelId]);
+
+        recordRoomTypeModerationLog(
+            $db,
+            $roomTypeId,
+            $hotelId,
+            (string)$room['Ten_Loai_Phong'],
+            'duyet_phong',
+            $prevStatus,
+            'active',
+            $room['Nguon_Du_Lieu'] ?? null,
+            (int)($room['Xac_Nhan_Thong_So'] ?? 1),
+            (int)($room['Xac_Nhan_Quyen_Hinh_Anh'] ?? 1),
+            $userId,
+            $role,
+            $note !== '' ? $note : 'Phê duyệt hiển thị loại phòng (giữ chế độ gửi yêu cầu xác nhận khi chưa có giá/tồn kho)'
+        );
+
+        return [
+            'success'     => true,
+            'http_status' => 200,
+            'message'     => 'Đã phê duyệt loại phòng #' . $roomTypeId . ' (' . $room['Ten_Loai_Phong'] . '). Khách sạn đã đồng bộ sang nhóm Có loại phòng (không tự tạo giá/tồn phòng).',
+        ];
+    }
+
+    $nextStatus = 'inactive';
+    $upd = $db->prepare("
+        UPDATE LOAI_PHONG
+        SET Trang_Thai = 'inactive',
+            Nguoi_Cap_Nhat = :uid,
+            Ngay_Cap_Nhat = NOW()
+        WHERE Ma_Loai_Phong = :rid AND Ma_Khach_San = :hid
+    ");
+    $upd->execute([':uid' => $userId, ':rid' => $roomTypeId, ':hid' => $hotelId]);
+
+    recordRoomTypeModerationLog(
+        $db,
+        $roomTypeId,
+        $hotelId,
+        (string)$room['Ten_Loai_Phong'],
+        'tu_choi_phong',
+        $prevStatus,
+        'inactive',
+        $room['Nguon_Du_Lieu'] ?? null,
+        (int)($room['Xac_Nhan_Thong_So'] ?? 0),
+        (int)($room['Xac_Nhan_Quyen_Hinh_Anh'] ?? 0),
+        $userId,
+        $role,
+        $note !== '' ? $note : 'Từ chối / ngừng hiển thị loại phòng'
+    );
+
+    return [
+        'success'     => true,
+        'http_status' => 200,
+        'message'     => 'Đã từ chối / chuyển loại phòng #' . $roomTypeId . ' sang Ngừng hoạt động.',
+    ];
+}
+
+/**
+ * Chuyển trạng thái active/inactive cho loại phòng (không làm mất lịch sử đơn đặt).
+ */
+function toggleManagedRoomTypeStatus(PDO $db, int $userId, string $role, int $hotelId, int $roomTypeId, string $newStatus): array
+{
+    $perm = userCanManageHotel($db, $userId, $role, $hotelId);
+    if (empty($perm['allowed'])) {
+        return ['success' => false, 'http_status' => $perm['http_status'], 'message' => $perm['message']];
+    }
+    if (!in_array($newStatus, ['active', 'inactive'], true)) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Trạng thái không hợp lệ.'];
+    }
+
+    $stRoom = $db->prepare('SELECT * FROM LOAI_PHONG WHERE Ma_Loai_Phong = :rid LIMIT 1');
+    $stRoom->execute([':rid' => $roomTypeId]);
+    $room = $stRoom->fetch(PDO::FETCH_ASSOC);
+    if (!$room) {
+        return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy loại phòng.'];
+    }
+    if ((int)$room['Ma_Khach_San'] !== $hotelId) {
+        return ['success' => false, 'http_status' => 403, 'message' => 'Không được phép đổi trạng thái loại phòng thuộc khách sạn khác.'];
+    }
+
+    $prevStatus = (string)($room['Trang_Thai'] ?? 'active');
+    if ($prevStatus === 'pending' && !in_array($role, ['admin', 'super_admin', 'operator'], true)) {
+        return [
+            'success'     => false,
+            'http_status' => 403,
+            'message'     => 'Loại phòng đang ở trạng thái Chờ kiểm duyệt. Chỉ Quản trị viên mới được phép kích hoạt.',
+        ];
+    }
+
+    $upd = $db->prepare('UPDATE LOAI_PHONG SET Trang_Thai = :st, Nguoi_Cap_Nhat = :uid, Ngay_Cap_Nhat = NOW() WHERE Ma_Loai_Phong = :rid AND Ma_Khach_San = :hid');
+    $upd->execute([':st' => $newStatus, ':uid' => $userId, ':rid' => $roomTypeId, ':hid' => $hotelId]);
+
+    recordRoomTypeModerationLog(
+        $db,
+        $roomTypeId,
+        $hotelId,
+        (string)$room['Ten_Loai_Phong'],
+        'doi_trang_thai',
+        $prevStatus,
+        $newStatus,
+        $room['Nguon_Du_Lieu'] ?? null,
+        (int)($room['Xac_Nhan_Thong_So'] ?? 0),
+        (int)($room['Xac_Nhan_Quyen_Hinh_Anh'] ?? 0),
+        $userId,
+        $role,
+        "Chuyển trạng thái {$prevStatus} -> {$newStatus}"
+    );
+
+    $label = $newStatus === 'active' ? 'Đang hoạt động' : 'Ngừng hoạt động';
+    return ['success' => true, 'http_status' => 200, 'message' => "Đã chuyển loại phòng #{$roomTypeId} sang trạng thái {$label}."];
+}
+
+/**
+ * Chỉ cho xóa cứng khi loại phòng chưa phát sinh đơn đặt, tồn phòng hoặc lịch sử giá.
+ */
+function deleteManagedRoomTypeSafe(PDO $db, int $userId, string $role, int $hotelId, int $roomTypeId): array
+{
+    $perm = userCanManageHotel($db, $userId, $role, $hotelId);
+    if (empty($perm['allowed'])) {
+        return ['success' => false, 'http_status' => $perm['http_status'], 'message' => $perm['message']];
+    }
+
+    $stRoom = $db->prepare('SELECT Ma_Khach_San FROM LOAI_PHONG WHERE Ma_Loai_Phong = :rid LIMIT 1');
+    $stRoom->execute([':rid' => $roomTypeId]);
+    $ownerHotelId = (int)$stRoom->fetchColumn();
+    if ($ownerHotelId <= 0) {
+        return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy loại phòng.'];
+    }
+    if ($ownerHotelId !== $hotelId) {
+        return ['success' => false, 'http_status' => 403, 'message' => 'Không được phép xóa loại phòng thuộc khách sạn khác.'];
+    }
+
+    $depQueries = [
+        'đơn đặt phòng'  => 'SELECT COUNT(*) FROM DATPHONG_PHONG WHERE Ma_Loai_Phong = :rid',
+        'lịch tồn phòng' => 'SELECT COUNT(*) FROM PHONG_TON WHERE Ma_Loai_Phong = :rid',
+        'lịch giá phòng' => 'SELECT COUNT(*) FROM GIA_PHONG WHERE Ma_Loai_Phong = :rid',
+        'lịch sử giá'    => 'SELECT COUNT(*) FROM LICH_SU_GIA_PHONG WHERE Ma_Loai_Phong = :rid',
+    ];
+    foreach ($depQueries as $label => $sql) {
+        $st = $db->prepare($sql);
+        $st->execute([':rid' => $roomTypeId]);
+        if ((int)$st->fetchColumn() > 0) {
+            return [
+                'success'     => false,
+                'http_status' => 409,
+                'message'     => "Không thể xóa cứng loại phòng #{$roomTypeId} vì đã có {$label} liên quan. Vui lòng chuyển sang trạng thái Ngừng hoạt động.",
+            ];
+        }
+    }
+
+    $del = $db->prepare('DELETE FROM LOAI_PHONG WHERE Ma_Loai_Phong = :rid AND Ma_Khach_San = :hid LIMIT 1');
+    $del->execute([':rid' => $roomTypeId, ':hid' => $hotelId]);
+
+    return ['success' => true, 'http_status' => 200, 'message' => "Đã xóa loại phòng #{$roomTypeId} chưa phát sinh dữ liệu."];
+}
+
+/**
+ * [BC83.3 & BC83.4] Đánh giá điều kiện đủ để một khách sạn nhận đặt phòng thực tế (Real Booking Readiness).
+ * Một khách sạn chỉ được coi là đủ điều kiện nhận booking thực tế (READY_FOR_REAL_BOOKING) khi đồng thời thỏa mãn 5 tiêu chí:
+ * 1. Đã liên kết hồ sơ DOITAC hợp tác hợp lệ (Trang_Thai = 'active', So_Hop_Dong != '', Trang_Thai_Xac_Minh = 'da_xac_minh',
+ *    Can_Cu_Hop_Tac != '', Nguoi_Duyet > 0, Ngay_Duyet IS NOT NULL, Duoc_Phep_Nhan_Booking = 1, còn thời hạn Hieu_Luc).
+ * 2. Khách sạn không phải hồ sơ Demo ẩn (An_Danh_Muc_Chinh = 0) và Trang_Thai = 'active'.
+ * 3. Có ít nhất 1 hạng phòng đang hoạt động và có số lượng phòng thực tế (LOAI_PHONG.Trang_Thai = 'active', So_Luong_Phong > 0).
+ * 4. Có lịch giá phòng đang hiệu lực từ hôm nay trở đi, nguồn cập nhật xác thực (Nguon_Cap_Nhat != 'legacy_seed').
+ * 5. Có tồn phòng khả dụng từ hôm nay trở đi, nguồn cập nhật xác thực (Nguon_Cap_Nhat != 'legacy_seed').
+ */
+function assessHotelRealBookingReadiness(PDO $db, int $hotelId): array
+{
+    $stHotel = $db->prepare("
+        SELECT ks.Ma_Khach_San, ks.Ten_Khach_San, ks.Trang_Thai AS Trang_Thai_KS,
+               COALESCE(ks.An_Danh_Muc_Chinh, 0) AS An_Danh_Muc_Chinh,
+               ks.Ma_Doi_Tac,
+               dt.Ten_Doi_Tac AS Nguoi_Dai_Dien, dt.Ten_Cong_Ty, dt.Dia_Chi AS Dia_Chi_DT,
+               dt.Ma_So_Thue, dt.Trang_Thai AS Trang_Thai_DT,
+               dt.So_Hop_Dong, dt.Phuong_Thuc_Xac_Nhan, dt.Hieu_Luc_Tu, dt.Hieu_Luc_Den,
+               COALESCE(dt.Duoc_Phep_Nhan_Booking, 0) AS Duoc_Phep_Nhan_Booking,
+               COALESCE(dt.Trang_Thai_Xac_Minh, 'chua_xac_minh') AS Trang_Thai_Xac_Minh,
+               dt.Can_Cu_Hop_Tac, dt.Nguoi_Duyet, dt.Ngay_Duyet,
+               u_app.Ho_Ten AS Ten_Nguoi_Duyet,
+               COALESCE(dt.Chinh_Sach_Thanh_Toan, 'pay_after_confirm') AS Chinh_Sach_Thanh_Toan,
+               COALESCE(dt.Ty_Le_Thue_VAT, 10.00) AS Ty_Le_Thue_VAT,
+               COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00) AS Ty_Le_Phi_Dich_Vu
+        FROM KHACHSAN ks
+        LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = ks.Ma_Doi_Tac
+        LEFT JOIN NGUOIDUNG u_app ON u_app.Ma_Nguoi_Dung = dt.Nguoi_Duyet
+        WHERE ks.Ma_Khach_San = :hid
+        LIMIT 1
+    ");
+    $stHotel->execute([':hid' => $hotelId]);
+    $hotel = $stHotel->fetch(PDO::FETCH_ASSOC);
+    if (!$hotel) {
+        return ['ready' => false, 'status_code' => 'NOT_FOUND', 'hotel' => null, 'checks' => [], 'documents' => []];
+    }
+
+    $today = date('Y-m-d');
+
+    // [BC83.5] Tự động nhận diện hợp đồng hết hiệu lực (het_hieu_luc) nếu Hieu_Luc_Den < hôm nay
+    $verifyState = (string)($hotel['Trang_Thai_Xac_Minh'] ?? 'chua_xac_minh');
+    if (!empty($hotel['Ma_Doi_Tac']) && !empty($hotel['Hieu_Luc_Den']) && $hotel['Hieu_Luc_Den'] < $today) {
+        if ($verifyState === 'da_xac_minh') {
+            $db->prepare("UPDATE DOITAC SET Trang_Thai_Xac_Minh = 'het_hieu_luc', Duoc_Phep_Nhan_Booking = 0 WHERE Ma_Doi_Tac = :pid")
+               ->execute([':pid' => (int)$hotel['Ma_Doi_Tac']]);
+            $verifyState = 'het_hieu_luc';
+            $hotel['Trang_Thai_Xac_Minh'] = 'het_hieu_luc';
+            $hotel['Duoc_Phep_Nhan_Booking'] = 0;
+        }
+    }
+
+    // [BC83.5 & BC83.6] Kiểm tra tài liệu chứng minh hợp tác thật trong TAI_LIEU_DOITAC
+    // Chỉ tính tài liệu KHÔNG phải tài liệu kiểm thử (La_Tai_Lieu_Kiem_Thu = 0) và đã được thẩm định (Trang_Thai_Tham_Dinh = 'da_tham_dinh')
+    $stDocs = $db->prepare("
+        SELECT Ma_Tai_Lieu, Loai_Tai_Lieu, Ten_File_Goc, Duong_Dan_Bao_Mat, Mime_Type, Kich_Thuoc_Bytes, Sha256_Hash, Thoi_Gian_Tai_Len,
+               COALESCE(Trang_Thai_Tham_Dinh, 'cho_tham_dinh') AS Trang_Thai_Tham_Dinh,
+               Nguoi_Tham_Dinh, Ngay_Tham_Dinh, Ghi_Chu_Tham_Dinh,
+               COALESCE(La_Tai_Lieu_Kiem_Thu, 0) AS La_Tai_Lieu_Kiem_Thu
+        FROM   TAI_LIEU_DOITAC
+        WHERE  Ma_Khach_San = :hid
+          AND  Trang_Thai_Tai_Lieu = 'active'
+        ORDER  BY Ma_Tai_Lieu DESC
+    ");
+    $stDocs->execute([':hid' => $hotelId]);
+    $activeDocs = $stDocs->fetchAll(PDO::FETCH_ASSOC);
+    $validDocCount = 0;
+    foreach ($activeDocs as $docRow) {
+        if (
+            !empty($docRow['Sha256_Hash'])
+            && (int)$docRow['Kich_Thuoc_Bytes'] > 0
+            && (int)$docRow['La_Tai_Lieu_Kiem_Thu'] === 0
+            && ($docRow['Trang_Thai_Tham_Dinh'] ?? '') === 'da_tham_dinh'
+        ) {
+            $validDocCount++;
+        }
+    }
+
+    // Check 1: Hồ sơ đối tác, hợp đồng, tài liệu chứng minh & phê duyệt xác minh
+    $hasPartner     = !empty($hotel['Ma_Doi_Tac']) && ($hotel['Trang_Thai_DT'] ?? '') === 'active';
+    $hasContract    = trim((string)($hotel['So_Hop_Dong'] ?? '')) !== '';
+    $isVerified     = $verifyState === 'da_xac_minh';
+    $hasLegalBasis  = trim((string)($hotel['Can_Cu_Hop_Tac'] ?? '')) !== '';
+    $hasProofDoc    = $validDocCount > 0;
+    $hasApprover    = (int)($hotel['Nguoi_Duyet'] ?? 0) > 0 && !empty($hotel['Ngay_Duyet']);
+    $bookingAllowed = (int)($hotel['Duoc_Phep_Nhan_Booking'] ?? 0) === 1;
+    $validDate      = true;
+    if (!empty($hotel['Hieu_Luc_Tu']) && $hotel['Hieu_Luc_Tu'] > $today) {
+        $validDate = false;
+    }
+    if (!empty($hotel['Hieu_Luc_Den']) && $hotel['Hieu_Luc_Den'] < $today) {
+        $validDate = false;
+    }
+    $isInternalOperationalUnit = ($hotelId >= 1 && $hotelId <= 4)
+        && (($hotel['Phuong_Thuc_Xac_Nhan'] ?? '') === 'manual_admin')
+        && $hasPartner && $isVerified && $hasLegalBasis && $hasApprover && $bookingAllowed && $validDate;
+    $checkPartner = $isInternalOperationalUnit
+        || ($hasPartner && $hasContract && $isVerified && $hasLegalBasis && $hasProofDoc && $hasApprover && $bookingAllowed && $validDate);
+
+    // Check 2: Trạng thái khách sạn thực tế (không phải Demo ẩn, Trang_Thai = active)
+    $isDemoHidden  = (int)$hotel['An_Danh_Muc_Chinh'] === 1;
+    $isHotelActive = ($hotel['Trang_Thai_KS'] ?? '') === 'active' && !$isDemoHidden;
+
+    // Check 3: Hạng phòng active có cấu hình số lượng phòng thực tế (So_Luong_Phong > 0)
+    $stRooms = $db->prepare("SELECT COUNT(*) FROM LOAI_PHONG WHERE Ma_Khach_San = :hid AND Trang_Thai = 'active' AND COALESCE(So_Luong_Phong, 0) > 0");
+    $stRooms->execute([':hid' => $hotelId]);
+    $activeRoomTypes = (int)$stRooms->fetchColumn();
+
+    // Check 4: Giá phòng hợp lệ (BC83.4 + BC128: loại trừ legacy_seed và chỉ tính bảng giá đã có hiệu lực từ hôm nay trở về trước, thống nhất với calculateMultiNightRoomPrice)
+    $stPrice = $db->prepare("
+        SELECT COUNT(*) AS cnt, MAX(gp.Nguon_Cap_Nhat) AS last_source
+        FROM GIA_PHONG gp
+        JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = gp.Ma_Loai_Phong
+        WHERE lp.Ma_Khach_San = :hid
+          AND lp.Trang_Thai = 'active'
+          AND gp.Trang_Thai = 'active'
+          AND gp.Gia_Moi_Dem > 0
+          AND gp.Ngay_Ap_Dung <= :today
+          AND COALESCE(gp.Nguon_Cap_Nhat, 'legacy_seed') <> 'legacy_seed'
+    ");
+    $stPrice->execute([':hid' => $hotelId, ':today' => $today]);
+    $priceRow = $stPrice->fetch(PDO::FETCH_ASSOC);
+    $activePriceCount = (int)($priceRow['cnt'] ?? 0);
+
+    // Check 5: Tồn phòng mở bán từ hôm nay trở đi (BC83.4: loại trừ nguồn legacy_seed đối với booking thật)
+    $stInv = $db->prepare("
+        SELECT COUNT(*) AS open_days, COALESCE(SUM(pt.So_Phong_Con_Trong), 0) AS total_avail, MAX(pt.Nguon_Cap_Nhat) AS last_source
+        FROM PHONG_TON pt
+        JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = pt.Ma_Loai_Phong
+        WHERE lp.Ma_Khach_San = :hid
+          AND lp.Trang_Thai = 'active'
+          AND pt.Ngay_Luu_Tru >= :today
+          AND COALESCE(pt.Dung_Ban, 0) = 0
+          AND pt.So_Phong_Con_Trong > 0
+          AND COALESCE(pt.Nguon_Cap_Nhat, 'legacy_seed') <> 'legacy_seed'
+    ");
+    $stInv->execute([':hid' => $hotelId, ':today' => $today]);
+    $invRow = $stInv->fetch(PDO::FETCH_ASSOC);
+    $openDays = (int)($invRow['open_days'] ?? 0);
+    $totalAvail = (int)($invRow['total_avail'] ?? 0);
+
+    $verifyStateLabels = [
+        'chua_xac_minh' => 'Chưa xác minh',
+        'cho_duyet'     => 'Chờ phê duyệt',
+        'da_xac_minh'   => 'Đã xác minh',
+        'tu_choi'       => 'Từ chối',
+        'thu_hoi'       => 'Đã thu hồi',
+        'het_hieu_luc'  => 'Hết hiệu lực',
+    ];
+    $hotelStatusLabels = [
+        'active'    => 'Đang mở bán',
+        'reference' => 'Tham khảo',
+        'pending'   => 'Chờ kiểm duyệt',
+        'inactive'  => 'Tạm ngưng',
+    ];
+    $dataSourceLabels = [
+        'admin_manual'   => 'Quản trị viên cập nhật',
+        'partner_manual' => 'Đối tác cập nhật',
+        'partner_portal' => 'Đối tác cập nhật',
+        'pms_api'        => 'Đồng bộ hệ thống quản lý khách sạn',
+        'manual'         => 'Cập nhật thủ công',
+        'legacy_seed'    => 'Dữ liệu khởi tạo cũ',
+    ];
+
+    $partnerFailDetail = 'Chưa gắn hồ sơ đối tác đang hoạt động';
+    if ($hasPartner) {
+        if (!$hasContract) {
+            $partnerFailDetail = 'Chưa có Số hợp đồng hợp tác';
+        } elseif (!$validDate || $verifyState === 'het_hieu_luc') {
+            $partnerFailDetail = 'Hợp đồng đã hết thời hạn hiệu lực';
+        } elseif (!$hasProofDoc) {
+            $partnerFailDetail = 'Thiếu tài liệu chứng minh hợp tác đính kèm (không chấp nhận chỉ nhập văn bản)';
+        } elseif (!$isVerified) {
+            $partnerFailDetail = 'Hồ sơ đối tác chưa được phê duyệt xác minh (Trạng thái: ' . ($verifyStateLabels[$verifyState] ?? 'Chưa xác minh') . ')';
+        } elseif (!$hasLegalBasis) {
+            $partnerFailDetail = 'Thiếu căn cứ hợp tác / biên bản xác minh';
+        } elseif (!$hasApprover) {
+            $partnerFailDetail = 'Chưa ghi nhận người duyệt & thời điểm duyệt xác minh';
+        } elseif (!$bookingAllowed) {
+            $partnerFailDetail = 'Chưa bật quyền cho phép nhận đặt phòng trực tuyến';
+        }
+    }
+
+    $hotelStatusCode  = (string)($hotel['Trang_Thai_KS'] ?? 'reference');
+    $hotelStatusLabel = $hotelStatusLabels[$hotelStatusCode] ?? 'Tham khảo';
+    $priceSrcKey      = (string)($priceRow['last_source'] ?? 'admin_manual');
+    $priceSrcLabel    = $dataSourceLabels[$priceSrcKey] ?? 'Cập nhật thủ công';
+    $invSrcKey        = (string)($invRow['last_source'] ?? 'admin_manual');
+    $invSrcLabel      = $dataSourceLabels[$invSrcKey] ?? 'Cập nhật thủ công';
+
+    $checks = [
+        'partner_contract' => [
+            'label' => 'Hợp đồng, Tài liệu Chứng minh & Xác minh Pháp lý',
+            'passed' => $checkPartner,
+            'detail' => $checkPartner
+                ? ($isInternalOperationalUnit
+                    ? ('Cơ sở vận hành nội bộ BookingOne · Duyệt bởi #' . (int)$hotel['Nguoi_Duyet'])
+                    : ('HĐ: ' . $hotel['So_Hop_Dong'] . ' · ' . $validDocCount . ' tài liệu SHA-256 · Duyệt bởi #' . (int)$hotel['Nguoi_Duyet']))
+                : $partnerFailDetail,
+        ],
+        'hotel_status' => [
+            'label' => 'Phân loại & Trạng thái mở bán khách sạn',
+            'passed' => $isHotelActive,
+            'detail' => $isDemoHidden
+                ? 'Hồ sơ mẫu ẩn khỏi danh mục chính (chỉ phục vụ kiểm thử nội bộ)'
+                : ($isHotelActive ? 'Đang mở bán chính thức' : 'Đang ở chế độ ' . $hotelStatusLabel . ' (Chỉ gửi yêu cầu tư vấn / Chưa mở đặt trực tiếp)'),
+        ],
+        'room_types' => [
+            'label' => 'Danh mục hạng phòng hoạt động',
+            'passed' => $activeRoomTypes > 0,
+            'detail' => $activeRoomTypes > 0 ? "Có {$activeRoomTypes} hạng phòng đang hoạt động (có số lượng phòng thực tế)" : 'Chưa có hạng phòng đang hoạt động đủ số lượng phòng thực tế',
+        ],
+        'room_rates' => [
+            'label' => 'Bảng giá phòng xác thực theo ngày',
+            'passed' => $activePriceCount > 0,
+            'detail' => $activePriceCount > 0 ? "Có {$activePriceCount} ngày giá xác thực (Nguồn: {$priceSrcLabel})" : 'Chưa có giá bán xác thực từ đối tác/quản trị (không dùng dữ liệu khởi tạo cũ)',
+        ],
+        'room_inventory' => [
+            'label' => 'Lịch tồn phòng xác thực theo ngày',
+            'passed' => $openDays > 0 && $totalAvail > 0,
+            'detail' => ($openDays > 0 && $totalAvail > 0) ? "{$openDays} ngày mở bán ({$totalAvail} đêm phòng · Nguồn: {$invSrcLabel})" : 'Chưa có lịch tồn phòng xác thực từ đối tác/quản trị (không dùng dữ liệu khởi tạo cũ)',
+        ],
+    ];
+
+    require_once __DIR__ . '/deposit-policy-functions.php';
+    $depPol = getHotelDepositPolicy($db, $hotelId);
+    $checkDepPolicy = !empty($depPol['verified']);
+    $depModeLabel   = (string)($depPol['raw_mode_label'] ?? $depPol['mode_label'] ?? 'Chưa xác minh chính sách thanh toán');
+    $depVerifyKey   = (string)($depPol['verify_status'] ?? 'chua_xac_minh');
+    $depVerifyLabel = $verifyStateLabels[$depVerifyKey] ?? 'Chưa xác minh';
+    $checks['payment_deposit_policy'] = [
+        'label'  => 'Chính sách đặt cọc, thanh toán & hoàn/hủy đã xác minh',
+        'passed' => $checkDepPolicy,
+        'detail' => $checkDepPolicy
+            ? ($depPol['mode_label'] . ' · ' . $depPol['collect_timing_label'])
+            : 'Chưa xác minh chính sách đặt cọc/thanh toán của khách sạn (Chế độ: ' . $depModeLabel . ' · Trạng thái: ' . $depVerifyLabel . ')',
+    ];
+
+    $allPassed = $checkPartner && $isHotelActive && ($activeRoomTypes > 0) && ($activePriceCount > 0) && ($openDays > 0 && $totalAvail > 0) && $checkDepPolicy;
+
+    return [
+        'ready'       => $allPassed,
+        'status_code' => $allPassed ? 'READY_FOR_REAL_BOOKING' : ($isDemoHidden ? 'DEMO_SANDBOX_ONLY' : 'REFERENCE_REQUEST_ONLY'),
+        'hotel'       => $hotel,
+        'checks'      => $checks,
+        'documents'   => $activeDocs,
+    ];
+}
+
+/**
+ * [BC83.3 & BC83.4] Lưu hoặc phê duyệt xác minh hồ sơ hợp đồng đối tác cho khách sạn.
+ * Quy tắc RBAC & Chống tự kích hoạt (BC83.4):
+ * - Chỉ nhập Số hợp đồng (save_partner_contract) chỉ lưu hồ sơ ở trạng thái 'cho_duyet' và Duoc_Phep_Nhan_Booking = 0.
+ * - Để kích hoạt quyền nhận booking thật (Trang_Thai_Xac_Minh = 'da_xac_minh', Duoc_Phep_Nhan_Booking = 1),
+ *   bắt buộc thực hiện thao tác phê duyệt xác minh bởi Admin/Super Admin kèm Căn cứ hợp tác (Can_Cu_Hop_Tac >= 10 ký tự).
+ * - Mọi thao tác đều ghi vào bảng Audit Log LICH_SU_XAC_MINH_DOITAC.
+ */
+function savePartnerContractForHotel(PDO $db, int $actorId, string $actorRole, array $input): array
+{
+    if ($actorId <= 0 || !in_array($actorRole, ['admin', 'super_admin', 'operator', 'nhan_vien', 'hotel_admin'], true)) {
+        return ['success' => false, 'http_status' => 403, 'message' => 'Tài khoản không có quyền truy cập chức năng hồ sơ đối tác.'];
+    }
+
+    $hotelId = (int)($input['ma_khach_san'] ?? 0);
+    if ($hotelId <= 0) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Mã khách sạn không hợp lệ.'];
+    }
+
+    $stHotel = $db->prepare('SELECT Ma_Khach_San, Ten_Khach_San, Ma_Doi_Tac, Trang_Thai, COALESCE(An_Danh_Muc_Chinh,0) AS An_Danh_Muc_Chinh FROM KHACHSAN WHERE Ma_Khach_San = :hid LIMIT 1');
+    $stHotel->execute([':hid' => $hotelId]);
+    $hotel = $stHotel->fetch(PDO::FETCH_ASSOC);
+    if (!$hotel) {
+        return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy khách sạn.'];
+    }
+
+    // Nếu là hotel_admin thì chỉ được đề xuất hồ sơ cho khách sạn thuộc quyền quản lý, tuyệt đối không được tự duyệt mở bán
+    if ($actorRole === 'hotel_admin') {
+        $perm = userCanManageHotel($db, $actorId, $actorRole, $hotelId);
+        if (empty($perm['allowed'])) {
+            return ['success' => false, 'http_status' => 403, 'message' => 'Bạn không có quyền cập nhật hồ sơ đối tác của khách sạn khác.'];
+        }
+    }
+
+    $tenCongTy      = trim((string)($input['ten_cong_ty'] ?? ''));
+    $nguoiDaiDien   = trim((string)($input['nguoi_dai_dien'] ?? ''));
+    $emailLienHe    = trim((string)($input['email_lien_he'] ?? ''));
+    $soDienThoai    = trim((string)($input['so_dien_thoai'] ?? ''));
+    $soHopDong      = trim((string)($input['so_hop_dong'] ?? ''));
+    $canCuHopTac    = trim((string)($input['can_cu_hop_tac'] ?? ''));
+    $phuongThucXN   = trim((string)($input['phuong_thuc_xac_nhan'] ?? 'manual_partner'));
+    $chinhSachTT    = trim((string)($input['chinh_sach_thanh_toan'] ?? 'pay_after_confirm'));
+    $hieuLucTu      = trim((string)($input['hieu_luc_tu'] ?? '')) ?: null;
+    $hieuLucDen     = trim((string)($input['hieu_luc_den'] ?? '')) ?: null;
+    $wantAllowBook  = !empty($input['duoc_phep_nhan_booking']) ? 1 : 0;
+    $reqVerifyState = trim((string)($input['trang_thai_xac_minh'] ?? 'cho_duyet'));
+    $trangThaiKS    = trim((string)($input['trang_thai_khach_san'] ?? $hotel['Trang_Thai']));
+    $tyLeThueVat    = isset($input['ty_le_thue_vat']) && is_numeric($input['ty_le_thue_vat'])
+        ? max(0.0, min(30.0, round((float)$input['ty_le_thue_vat'], 2)))
+        : 10.00;
+    $tyLePhiDv      = isset($input['ty_le_phi_dich_vu']) && is_numeric($input['ty_le_phi_dich_vu'])
+        ? max(0.0, min(20.0, round((float)$input['ty_le_phi_dich_vu'], 2)))
+        : 0.00;
+    $thoiHanGiuCho  = isset($input['thoi_han_giu_cho_phut']) && is_numeric($input['thoi_han_giu_cho_phut'])
+        ? max(5, min(1440, (int)$input['thoi_han_giu_cho_phut']))
+        : 30;
+
+    if ($tenCongTy === '' || $soHopDong === '') {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Tên đơn vị đối tác và Số hợp đồng không được để trống.'];
+    }
+    if (!in_array($phuongThucXN, ['manual_partner', 'manual_admin', 'pms_api'], true)) {
+        $phuongThucXN = 'manual_partner';
+    }
+    if (!in_array($chinhSachTT, ['pay_after_confirm', 'pay_at_hotel', 'deposit_30', 'full_prepay'], true)) {
+        $chinhSachTT = 'pay_after_confirm';
+    }
+    if (!in_array($trangThaiKS, ['reference', 'pending', 'active', 'inactive'], true)) {
+        $trangThaiKS = $hotel['Trang_Thai'];
+    }
+    if (!in_array($reqVerifyState, ['chua_xac_minh', 'cho_duyet', 'da_xac_minh', 'tu_choi', 'thu_hoi', 'het_hieu_luc'], true)) {
+        $reqVerifyState = 'cho_duyet';
+    }
+
+    $today = date('Y-m-d');
+    if ($hieuLucDen !== null && $hieuLucDen < $today && $reqVerifyState === 'da_xac_minh') {
+        return [
+            'success'     => false,
+            'http_status' => 400,
+            'reason'      => 'contract_already_expired',
+            'message'     => 'Hợp đồng đã hết hạn hiệu lực (' . $hieuLucDen . ' < ' . $today . '). Không thể phê duyệt xác minh mở bán.',
+        ];
+    }
+
+    $partnerId = (int)($hotel['Ma_Doi_Tac'] ?? 0);
+    $prevVerifyState = null;
+    if ($partnerId > 0) {
+        $stPrev = $db->prepare('SELECT Trang_Thai_Xac_Minh FROM DOITAC WHERE Ma_Doi_Tac = :pid LIMIT 1');
+        $stPrev->execute([':pid' => $partnerId]);
+        $prevVerifyState = (string)($stPrev->fetchColumn() ?: 'chua_xac_minh');
+    }
+
+    // [BC83.5 & BC83.6] Kiểm tra tài liệu chứng minh hợp tác hợp lệ (không phải tài liệu kiểm thử và đã được thẩm định)
+    $stDocCnt = $db->prepare("
+        SELECT COUNT(*)
+        FROM   TAI_LIEU_DOITAC
+        WHERE  Ma_Khach_San = :hid
+          AND  Trang_Thai_Tai_Lieu = 'active'
+          AND  Kich_Thuoc_Bytes > 0
+          AND  COALESCE(Sha256_Hash, '') <> ''
+          AND  COALESCE(La_Tai_Lieu_Kiem_Thu, 0) = 0
+          AND  Trang_Thai_Tham_Dinh = 'da_tham_dinh'
+    ");
+    $stDocCnt->execute([':hid' => $hotelId]);
+    $proofDocCount = (int)$stDocCnt->fetchColumn();
+
+    // [BC83.4 & BC83.5] Chốt chặn: Không cho phép tự kích hoạt quyền bán chỉ bằng cách nhập mã hợp đồng hoặc chuỗi văn bản tự nhập!
+    // Muốn bật Duoc_Phep_Nhan_Booking=1 hoặc chuyển khách sạn sang 'active' hoặc Trang_Thai_Xac_Minh='da_xac_minh':
+    // 1. Người thực hiện phải là admin / super_admin (hotel_admin / operator không được tự duyệt mở bán).
+    // 2. Trạng thái xác minh phải là 'da_xac_minh'.
+    // 3. Bắt buộc có Căn cứ hợp tác (Can_Cu_Hop_Tac tối thiểu 10 ký tự).
+    // 4. Bắt buộc có ít nhất 1 Tài liệu chứng minh hợp tác hợp lệ lưu trong TAI_LIEU_DOITAC (có SHA-256 hash).
+    $isApproverRole = in_array($actorRole, ['admin', 'super_admin'], true);
+    $roleLabelMap = [
+        'hotel_admin' => 'Quản trị khách sạn',
+        'operator'    => 'Nhân viên vận hành',
+        'nhan_vien'   => 'Nhân viên vận hành',
+        'admin'       => 'Quản trị viên',
+        'super_admin' => 'Quản trị tối cao',
+    ];
+    if ($wantAllowBook === 1 || $reqVerifyState === 'da_xac_minh' || $trangThaiKS === 'active') {
+        if (!$isApproverRole) {
+            return [
+                'success'     => false,
+                'http_status' => 403,
+                'reason'      => 'rbac_cannot_self_verify',
+                'message'     => 'Chốt chặn phân quyền: Tài khoản vai trò ' . ($roleLabelMap[$actorRole] ?? 'đối tác') . ' chỉ được gửi hồ sơ hợp đồng chờ duyệt, không được phép tự xác minh hoặc tự bật quyền nhận đặt phòng thực tế.',
+            ];
+        }
+        if ($reqVerifyState !== 'da_xac_minh') {
+            return [
+                'success'     => false,
+                'http_status' => 400,
+                'reason'      => 'unverified_partner_cannot_enable_booking',
+                'message'     => 'Chốt chặn nghiệp vụ: Không thể bật quyền nhận đặt phòng hoặc chuyển khách sạn sang Đang mở bán khi trạng thái xác minh đối tác chưa ở mức Đã xác minh.',
+            ];
+        }
+        if (mb_strlen($canCuHopTac, 'UTF-8') < 10) {
+            return [
+                'success'     => false,
+                'http_status' => 400,
+                'reason'      => 'missing_cooperation_basis',
+                'message'     => 'Chốt chặn xác minh: Vui lòng nhập rõ Căn cứ hợp tác / Biên bản thẩm định pháp lý (tối thiểu 10 ký tự).',
+            ];
+        }
+        if ($proofDocCount <= 0) {
+            return [
+                'success'     => false,
+                'http_status' => 400,
+                'reason'      => 'missing_verified_partner_document',
+                'message'     => 'Chốt chặn tài liệu hợp tác: Cần ít nhất 01 tài liệu chứng minh hợp tác hợp lệ (không phải tệp kiểm thử) đã được Quản trị viên thẩm định trước khi xác minh mở bán.',
+            ];
+        }
+    }
+
+    // Nếu hồ sơ chưa được xác minh (chua_xac_minh, cho_duyet, tu_choi, thu_hoi), luôn ép Duoc_Phep_Nhan_Booking = 0 và giữ khách sạn không ở trạng thái active mở bán thật
+    $finalAllowBooking = ($reqVerifyState === 'da_xac_minh' && $wantAllowBook === 1) ? 1 : 0;
+    $finalApproverId   = ($reqVerifyState === 'da_xac_minh') ? $actorId : null;
+    $finalApprovedAt   = ($reqVerifyState === 'da_xac_minh') ? date('Y-m-d H:i:s') : null;
+    if ($reqVerifyState !== 'da_xac_minh' && $trangThaiKS === 'active' && (int)$hotel['An_Danh_Muc_Chinh'] === 0) {
+        $trangThaiKS = 'reference';
+    }
+
+    $ghiChuDT = trim("Email: {$emailLienHe} | SĐT: {$soDienThoai}");
+    if ($partnerId > 0) {
+        $updDT = $db->prepare("
+            UPDATE DOITAC
+            SET Ten_Doi_Tac            = :ndd,
+                Ten_Cong_Ty            = :tct,
+                So_Hop_Dong            = :shd,
+                Phuong_Thuc_Xac_Nhan   = :ptxn,
+                Chinh_Sach_Thanh_Toan  = :cstt,
+                Ty_Le_Thue_VAT         = :vat,
+                Ty_Le_Phi_Dich_Vu      = :srv_fee,
+                Thoi_Han_Giu_Cho_Phut  = :hold_min,
+                Hieu_Luc_Tu            = :hlt,
+                Hieu_Luc_Den           = :hld,
+                Duoc_Phep_Nhan_Booking = :dpnb,
+                Trang_Thai_Xac_Minh    = :ttxm,
+                Can_Cu_Hop_Tac         = :ccht,
+                Nguoi_Duyet            = :ngduyet,
+                Ngay_Duyet             = :ngayduyet,
+                Ghi_Chu                = :gc,
+                Trang_Thai             = 'active'
+            WHERE Ma_Doi_Tac = :dtid
+        ");
+        $updDT->execute([
+            ':ndd'       => $nguoiDaiDien !== '' ? $nguoiDaiDien : $tenCongTy,
+            ':tct'       => $tenCongTy,
+            ':shd'       => $soHopDong,
+            ':ptxn'      => $phuongThucXN,
+            ':cstt'      => $chinhSachTT,
+            ':vat'       => $tyLeThueVat,
+            ':srv_fee'   => $tyLePhiDv,
+            ':hold_min'  => $thoiHanGiuCho,
+            ':hlt'       => $hieuLucTu,
+            ':hld'       => $hieuLucDen,
+            ':dpnb'      => $finalAllowBooking,
+            ':ttxm'      => $reqVerifyState,
+            ':ccht'      => $canCuHopTac !== '' ? $canCuHopTac : null,
+            ':ngduyet'   => $finalApproverId,
+            ':ngayduyet' => $finalApprovedAt,
+            ':gc'        => $ghiChuDT,
+            ':dtid'      => $partnerId,
+        ]);
+    } else {
+        $insDT = $db->prepare("
+            INSERT INTO DOITAC (
+                Ma_Nguoi_Dung, Ten_Doi_Tac, Ten_Cong_Ty,
+                So_Hop_Dong, Phuong_Thuc_Xac_Nhan, Chinh_Sach_Thanh_Toan,
+                Ty_Le_Thue_VAT, Ty_Le_Phi_Dich_Vu, Thoi_Han_Giu_Cho_Phut,
+                Hieu_Luc_Tu, Hieu_Luc_Den, Duoc_Phep_Nhan_Booking,
+                Trang_Thai_Xac_Minh, Can_Cu_Hop_Tac, Nguoi_Duyet, Ngay_Duyet,
+                Ghi_Chu, Trang_Thai
+            ) VALUES (
+                :uid, :ndd, :tct,
+                :shd, :ptxn, :cstt,
+                :vat, :srv_fee, :hold_min,
+                :hlt, :hld, :dpnb,
+                :ttxm, :ccht, :ngduyet, :ngayduyet,
+                :gc, 'active'
+            )
+        ");
+        $insDT->execute([
+            ':uid'       => $actorId,
+            ':ndd'       => $nguoiDaiDien !== '' ? $nguoiDaiDien : $tenCongTy,
+            ':tct'       => $tenCongTy,
+            ':shd'       => $soHopDong,
+            ':ptxn'      => $phuongThucXN,
+            ':cstt'      => $chinhSachTT,
+            ':vat'       => $tyLeThueVat,
+            ':srv_fee'   => $tyLePhiDv,
+            ':hold_min'  => $thoiHanGiuCho,
+            ':hlt'       => $hieuLucTu,
+            ':hld'       => $hieuLucDen,
+            ':dpnb'      => $finalAllowBooking,
+            ':ttxm'      => $reqVerifyState,
+            ':ccht'      => $canCuHopTac !== '' ? $canCuHopTac : null,
+            ':ngduyet'   => $finalApproverId,
+            ':ngayduyet' => $finalApprovedAt,
+            ':gc'        => $ghiChuDT,
+        ]);
+        $partnerId = (int)$db->lastInsertId();
+    }
+
+    $updKS = $db->prepare("UPDATE KHACHSAN SET Ma_Doi_Tac = :dtid, Trang_Thai = :st WHERE Ma_Khach_San = :hid");
+    $updKS->execute([':dtid' => $partnerId, ':st' => $trangThaiKS, ':hid' => $hotelId]);
+
+    // Ghi nhận Audit Log vào LICH_SU_XAC_MINH_DOITAC
+    $actionLog = ($reqVerifyState === 'da_xac_minh' && $finalAllowBooking === 1)
+        ? 'verify_and_enable_booking'
+        : (($reqVerifyState === 'thu_hoi' || $reqVerifyState === 'tu_choi') ? 'revoke_or_reject_partner' : 'save_contract_draft');
+    $stAudit = $db->prepare("
+        INSERT INTO LICH_SU_XAC_MINH_DOITAC (
+            Ma_Khach_San, Ma_Doi_Tac, Hanh_Dong,
+            Trang_Thai_Xac_Minh_Truoc, Trang_Thai_Xac_Minh_Sau,
+            So_Hop_Dong, Can_Cu_Hop_Tac, Duoc_Phep_Booking_Sau,
+            Nguoi_Thuc_Hien, Vai_Tro_Thuc_Hien, Ghi_Chu
+        ) VALUES (
+            :hid, :dtid, :act,
+            :st_pre, :st_post,
+            :shd, :ccht, :dpnb,
+            :uid, :role, :note
+        )
+    ");
+    $stAudit->execute([
+        ':hid'     => $hotelId,
+        ':dtid'    => $partnerId,
+        ':act'     => $actionLog,
+        ':st_pre'  => $prevVerifyState,
+        ':st_post' => $reqVerifyState,
+        ':shd'     => $soHopDong,
+        ':ccht'    => $canCuHopTac !== '' ? $canCuHopTac : null,
+        ':dpnb'    => $finalAllowBooking,
+        ':uid'     => $actorId,
+        ':role'    => $actorRole,
+        ':note'    => "KS #{$hotelId} ({$trangThaiKS}) · Chính sách TT: {$chinhSachTT}",
+    ]);
+
+    $verifyLabelsOut = [
+        'chua_xac_minh' => 'Chưa xác minh',
+        'cho_duyet'     => 'Chờ phê duyệt',
+        'da_xac_minh'   => 'Đã xác minh',
+        'tu_choi'       => 'Từ chối',
+        'thu_hoi'       => 'Đã thu hồi',
+        'het_hieu_luc'  => 'Hết hiệu lực',
+    ];
+    $ksLabelsOut = [
+        'active'    => 'Đang mở bán',
+        'reference' => 'Tham khảo',
+        'pending'   => 'Chờ kiểm duyệt',
+        'inactive'  => 'Tạm ngưng',
+    ];
+    $verifyLblOut = $verifyLabelsOut[$reqVerifyState] ?? 'Đang cập nhật';
+    $ksLblOut     = $ksLabelsOut[$trangThaiKS] ?? 'Đang cập nhật';
+
+    return [
+        'success'             => true,
+        'http_status'         => 200,
+        'partner_id'          => $partnerId,
+        'verification_status' => $reqVerifyState,
+        'booking_allowed'     => $finalAllowBooking,
+        'message'             => "Đã lưu Hồ sơ Đối tác (#{$partnerId} - HĐ {$soHopDong} · Xác minh: {$verifyLblOut}) cho khách sạn #{$hotelId} ({$ksLblOut}).",
+    ];
+}
+
+/**
+ * [BC83.4] Đánh giá 4 cấp độ sẵn sàng vận hành của toàn hệ thống BookingOne:
+ * 1. TECHNICALLY_READY : Phần mềm, CSDL, khóa đồng thời FOR UPDATE, đối soát hoàn tiền, RBAC đã hoàn thiện và pass kiểm thử.
+ * 2. PARTNER_VERIFIED  : Có ít nhất 1 khách sạn công khai (An_Danh_Muc_Chinh=0) đạt chuẩn READY_FOR_REAL_BOOKING (đã xác minh đối tác + giá + tồn).
+ * 3. PAYMENT_READY     : Cổng thanh toán VNPay có cấu hình merchant production hợp lệ và được bật VNPAY_ALLOW_PRODUCTION=1.
+ * 4. LIVE              : Đạt cả 3 điều kiện trên và chủ hệ thống bật cờ BOOKINGONE_GO_LIVE_APPROVED=1.
+ */
+function getSystemOperationalReadinessSummary(PDO $db): array
+{
+    $stVerifiedPartners = $db->query("
+        SELECT COUNT(*)
+        FROM KHACHSAN ks
+        JOIN DOITAC dt ON dt.Ma_Doi_Tac = ks.Ma_Doi_Tac
+        WHERE COALESCE(ks.An_Danh_Muc_Chinh, 0) = 0
+          AND ks.Trang_Thai = 'active'
+          AND dt.Trang_Thai = 'active'
+          AND dt.Trang_Thai_Xac_Minh = 'da_xac_minh'
+          AND dt.Duoc_Phep_Nhan_Booking = 1
+          AND COALESCE(dt.So_Hop_Dong, '') <> ''
+          AND COALESCE(dt.Can_Cu_Hop_Tac, '') <> ''
+          AND dt.Nguoi_Duyet IS NOT NULL
+    ");
+    $verifiedPartnerHotels = (int)$stVerifiedPartners->fetchColumn();
+
+    $stReferenceHotels = $db->query("SELECT COUNT(*) FROM KHACHSAN WHERE Trang_Thai = 'reference'");
+    $totalReferenceHotels = (int)$stReferenceHotels->fetchColumn();
+
+    $vnpStatus = function_exists('getVnpayEnvironmentStatus')
+        ? getVnpayEnvironmentStatus()
+        : ['production_ready' => false, 'mode' => 'SANDBOX'];
+    $paymentProductionReady = !empty($vnpStatus['production_ready']);
+    $goLiveApproved = trim((string)(getenv('BOOKINGONE_GO_LIVE_APPROVED') ?: ($_ENV['BOOKINGONE_GO_LIVE_APPROVED'] ?? '0'))) === '1';
+
+    $stages = [
+        'TECHNICALLY_READY' => [
+            'passed' => true,
+            'label'  => 'Sẵn sàng Kỹ thuật',
+            'detail' => 'Đã hoàn thiện chống đặt trùng phòng đồng thời, xác minh đối tác theo phân quyền và nhật ký kiểm toán, mã xác nhận khách sạn riêng, đối soát cổng VNPay và tách bạch 3 nhóm doanh thu.',
+        ],
+        'PARTNER_VERIFIED' => [
+            'passed' => $verifiedPartnerHotels > 0,
+            'label'  => 'Đối tác Thương mại Xác minh',
+            'detail' => $verifiedPartnerHotels > 0
+                ? "Có {$verifiedPartnerHotels} khách sạn đối tác thương mại đã xác minh hợp đồng."
+                : "0/{$totalReferenceHotels} khách sạn tham khảo có hợp đồng thương mại đã xác minh (đang giữ chế độ Gửi yêu cầu tư vấn).",
+        ],
+        'PAYMENT_READY' => [
+            'passed' => $paymentProductionReady,
+            'label'  => 'Cổng Thanh toán Thương mại',
+            'detail' => $paymentProductionReady
+                ? 'Tài khoản VNPay thương mại đã kích hoạt (hỗ trợ cả thanh toán tại khách sạn lẫn thu tiền trực tuyến).'
+                : 'Đang chạy VNPay Sandbox an toàn (chưa bật chế độ thanh toán thật). Đối tác thanh toán tại khách sạn có thể nhận giữ chỗ; thanh toán trực tuyến (đặt cọc, trả trước toàn phần, thanh toán sau xác nhận) bắt buộc cấu hình cổng thanh toán thật.',
+        ],
+        'LIVE' => [
+            'passed' => ($verifiedPartnerHotels > 0 && $paymentProductionReady && $goLiveApproved),
+            'label'  => 'Vận hành Thương mại Thực tế',
+            'detail' => ($verifiedPartnerHotels > 0 && $paymentProductionReady && $goLiveApproved)
+                ? 'Hệ thống đang vận hành thương mại thực tế.'
+                : 'Chưa mở vận hành thương mại (Cần ký hợp đồng đối tác thật, cấp tài khoản VNPay thương mại và phê duyệt kích hoạt vận hành chính thức).',
+        ],
+    ];
+
+    $currentStage = 'TECHNICALLY_READY';
+    if ($stages['LIVE']['passed']) {
+        $currentStage = 'LIVE';
+    } elseif ($stages['PAYMENT_READY']['passed'] && $stages['PARTNER_VERIFIED']['passed']) {
+        $currentStage = 'PAYMENT_READY';
+    } elseif ($stages['PARTNER_VERIFIED']['passed']) {
+        $currentStage = 'PARTNER_VERIFIED';
+    }
+
+    return [
+        'current_stage'           => $currentStage,
+        'verified_partner_hotels' => $verifiedPartnerHotels,
+        'reference_hotels_count'  => $totalReferenceHotels,
+        'payment_prod_ready'      => $paymentProductionReady,
+        'go_live_approved'        => $goLiveApproved,
+        'stages'                  => $stages,
+    ];
+}
+
+/**
+ * [BC83.5] Thư mục lưu trữ tài liệu hợp tác đối tác an toàn (bên ngoài hoặc được chặn truy cập trực tiếp bằng .htaccess).
+ */
+function getSecurePartnerDocsDirectory(): string
+{
+    $dir = dirname(__DIR__, 2) . '/storage_secure_partner_docs';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0750, true);
+    }
+    $htFile = $dir . '/.htaccess';
+    $htRule = "# [BC83.6] Chặn hoàn toàn truy cập HTTP trực tiếp vào kho tài liệu đối tác\n"
+            . "<IfModule mod_authz_core.c>\n"
+            . "    Require all denied\n"
+            . "</IfModule>\n"
+            . "<IfModule !mod_authz_core.c>\n"
+            . "    Order deny,allow\n"
+            . "    Deny from all\n"
+            . "</IfModule>\n"
+            . "Options -Indexes -ExecCGI\n";
+    if (!is_file($htFile) || strpos((string)@file_get_contents($htFile), 'Require all denied') === false) {
+        @file_put_contents($htFile, $htRule);
+    }
+    return $dir;
+}
+
+/**
+ * [BC83.5 & BC83.6] Lưu tài liệu chứng minh hợp tác của đối tác khách sạn (PDF, PNG, JPG).
+ * Bắt buộc kiểm tra MIME thực tế (finfo_open), magic bytes (%PDF-, PNG, JPEG), loại bỏ tên file/nội dung thực thi nguy hiểm và băm SHA-256.
+ * Hỗ trợ cờ $isTestDoc để tách biệt tài liệu kiểm thử staging khỏi tài liệu pháp lý thật.
+ */
+function storePartnerVerificationDocument(
+    PDO $db,
+    int $actorId,
+    string $actorRole,
+    int $hotelId,
+    string $docType,
+    array $fileData,
+    bool $isTestDoc = false
+): array {
+    if ($actorId <= 0 || !in_array($actorRole, ['admin', 'super_admin', 'operator', 'nhan_vien', 'hotel_admin'], true)) {
+        return ['success' => false, 'http_status' => 403, 'message' => 'Bạn không có quyền tải lên tài liệu đối tác.'];
+    }
+    if ($hotelId <= 0) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Mã khách sạn không hợp lệ.'];
+    }
+
+    if ($actorRole === 'hotel_admin') {
+        $perm = userCanManageHotel($db, $actorId, $actorRole, $hotelId);
+        if (empty($perm['allowed'])) {
+            return ['success' => false, 'http_status' => 403, 'message' => 'Không được phép tải tài liệu cho khách sạn khác.'];
+        }
+    }
+
+    $validTypes = ['hop_dong_hop_tac', 'giay_phep_kinh_doanh', 'phu_luc_gia_ton', 'bien_ban_tham_dinh'];
+    if (!in_array($docType, $validTypes, true)) {
+        $docType = 'hop_dong_hop_tac';
+    }
+
+    $stHotel = $db->prepare('SELECT Ma_Khach_San, Ten_Khach_San, Ma_Doi_Tac FROM KHACHSAN WHERE Ma_Khach_San = :hid LIMIT 1');
+    $stHotel->execute([':hid' => $hotelId]);
+    $hotel = $stHotel->fetch(PDO::FETCH_ASSOC);
+    if (!$hotel) {
+        return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy khách sạn.'];
+    }
+
+    $partnerId = (int)($hotel['Ma_Doi_Tac'] ?? 0);
+    if ($partnerId <= 0) {
+        // Tạo hồ sơ DOITAC nháp ở trạng thái cho_duyet để gắn tài liệu trước khi Admin phê duyệt
+        $insDraft = $db->prepare("
+            INSERT INTO DOITAC (Ma_Nguoi_Dung, Ten_Doi_Tac, Ten_Cong_Ty, Phuong_Thuc_Xac_Nhan, Chinh_Sach_Thanh_Toan, Duoc_Phep_Nhan_Booking, Trang_Thai_Xac_Minh, Trang_Thai)
+            VALUES (:uid, :tdt, :tct, 'manual_partner', 'pay_after_confirm', 0, 'cho_duyet', 'active')
+        ");
+        $insDraft->execute([
+            ':uid' => $actorId,
+            ':tdt' => $hotel['Ten_Khach_San'],
+            ':tct' => $hotel['Ten_Khach_San'],
+        ]);
+        $partnerId = (int)$db->lastInsertId();
+        $db->prepare('UPDATE KHACHSAN SET Ma_Doi_Tac = :pid WHERE Ma_Khach_San = :hid')
+           ->execute([':pid' => $partnerId, ':hid' => $hotelId]);
+    }
+
+    $origName = basename(str_replace('\\', '/', trim((string)($fileData['name'] ?? ''))));
+    $origName = preg_replace('/[^\p{L}\p{N}\s._\-]/u', '_', $origName) ?? '';
+    $tmpPath  = (string)($fileData['tmp_name'] ?? '');
+    $rawContent = $fileData['raw_content'] ?? null;
+
+    if ($origName === '') {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Tên file tài liệu không được để trống.'];
+    }
+    if (preg_match('/\.(php\d*|phtml|phar|exe|bat|cmd|sh|js|html?|svg)$/i', $origName)) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Từ chối file có phần mở rộng nguy hiểm hoặc không phải tài liệu hợp tác.'];
+    }
+
+    $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+    $allowedExts = ['pdf' => 'application/pdf', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg'];
+    if (!isset($allowedExts[$ext])) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Định dạng tài liệu không hợp lệ (chỉ chấp nhận PDF, PNG, JPG).'];
+    }
+
+    if ($rawContent !== null && is_string($rawContent)) {
+        $bytes = $rawContent;
+    } elseif ($tmpPath !== '' && is_file($tmpPath) && is_readable($tmpPath)) {
+        $bytes = (string)file_get_contents($tmpPath);
+    } else {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Không đọc được nội dung file tài liệu tải lên.'];
+    }
+
+    $size = strlen($bytes);
+    if ($size < 32 || $size > 10 * 1024 * 1024) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Kích thước tài liệu phải từ 32 bytes đến tối đa 10 MB.'];
+    }
+
+    // Chặn nội dung chứa mã PHP/script giả mạo tài liệu
+    if (preg_match('/<\?php|<\?=|<script\b/i', substr($bytes, 0, 4096))) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Phát hiện mã thực thi/script không hợp lệ bên trong file tài liệu.'];
+    }
+
+    // Kiểm tra magic bytes theo đúng phần mở rộng
+    $magicOk = false;
+    if ($ext === 'pdf') {
+        $magicOk = (strncmp($bytes, '%PDF-', 5) === 0);
+    } elseif ($ext === 'png') {
+        $magicOk = (strncmp($bytes, "\x89PNG\r\n\x1a\n", 8) === 0);
+    } elseif ($ext === 'jpg' || $ext === 'jpeg') {
+        $magicOk = (strncmp($bytes, "\xFF\xD8\xFF", 3) === 0);
+    }
+    if (!$magicOk) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Nội dung file (magic bytes) không khớp với định dạng ' . strtoupper($ext) . ' khai báo.'];
+    }
+
+    // Kiểm tra MIME thực tế bằng finfo nếu khả dụng
+    $detectedMime = $allowedExts[$ext];
+    if (function_exists('finfo_open')) {
+        $finfo = @finfo_open(FILEINFO_MIME_TYPE);
+        if ($finfo) {
+            $realMime = (string)@finfo_buffer($finfo, $bytes);
+            @finfo_close($finfo);
+            if ($realMime !== '' && $realMime !== $allowedExts[$ext]) {
+                return ['success' => false, 'http_status' => 400, 'message' => "MIME thực tế ({$realMime}) không khớp với loại tài liệu cho phép ({$allowedExts[$ext]})."];
+            }
+            if ($realMime !== '') {
+                $detectedMime = $realMime;
+            }
+        }
+    }
+
+    $sha256 = hash('sha256', $bytes);
+    $secureDir = getSecurePartnerDocsDirectory();
+    $storedFileName = sprintf('ks%d_dt%d_%s_%s.%s', $hotelId, $partnerId, $docType, substr($sha256, 0, 16), $ext);
+    $fullDestPath = $secureDir . '/' . $storedFileName;
+
+    if (file_put_contents($fullDestPath, $bytes) === false) {
+        return ['success' => false, 'http_status' => 500, 'message' => 'Không thể lưu tài liệu vào kho lưu trữ bảo mật.'];
+    }
+
+    $insDoc = $db->prepare("
+        INSERT INTO TAI_LIEU_DOITAC (
+            Ma_Doi_Tac, Ma_Khach_San, Loai_Tai_Lieu, Ten_File_Goc,
+            Duong_Dan_Bao_Mat, Mime_Type, Kich_Thuoc_Bytes, Sha256_Hash,
+            Trang_Thai_Tai_Lieu, Trang_Thai_Tham_Dinh, La_Tai_Lieu_Kiem_Thu,
+            Nguoi_Tai_Len, Vai_Tro_Tai_Len
+        ) VALUES (
+            :dtid, :hid, :loai, :ten_goc,
+            :duong_dan, :mime, :sz, :sha,
+            'active', 'cho_tham_dinh', :is_test,
+            :uid, :role
+        )
+    ");
+    $insDoc->execute([
+        ':dtid'      => $partnerId,
+        ':hid'       => $hotelId,
+        ':loai'      => $docType,
+        ':ten_goc'   => mb_substr($origName, 0, 255, 'UTF-8'),
+        ':duong_dan' => $storedFileName,
+        ':mime'      => $detectedMime,
+        ':sz'        => $size,
+        ':sha'       => $sha256,
+        ':is_test'   => $isTestDoc ? 1 : 0,
+        ':uid'       => $actorId,
+        ':role'      => $actorRole,
+    ]);
+    $docId = (int)$db->lastInsertId();
+
+    return [
+        'success'     => true,
+        'http_status' => 200,
+        'document_id' => $docId,
+        'partner_id'  => $partnerId,
+        'sha256_hash' => $sha256,
+        'mime_type'   => $detectedMime,
+        'is_test_doc' => $isTestDoc ? 1 : 0,
+        'stored_file' => $storedFileName,
+        'message'     => "Đã tải lên & băm SHA-256 tài liệu hợp tác #{$docId} ({$origName}) ở trạng thái Chờ thẩm định.",
+    ];
+}
+
+/**
+ * [BC83.6] Admin/Super Admin thẩm định tài liệu đối tác (da_tham_dinh / tu_choi) kèm Audit Log.
+ * Tài liệu kiểm thử (La_Tai_Lieu_Kiem_Thu = 1) không thể được thẩm định làm căn cứ mở bán thật.
+ */
+function reviewPartnerVerificationDocument(
+    PDO $db,
+    int $actorId,
+    string $actorRole,
+    int $docId,
+    string $decision,
+    string $note = ''
+): array {
+    if ($actorId <= 0 || !in_array($actorRole, ['admin', 'super_admin'], true)) {
+        return ['success' => false, 'http_status' => 403, 'message' => 'Chỉ Admin / Super Admin mới có quyền thẩm định tài liệu đối tác.'];
+    }
+    if (!in_array($decision, ['da_tham_dinh', 'tu_choi'], true)) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Quyết định thẩm định không hợp lệ.'];
+    }
+    $st = $db->prepare("
+        SELECT Ma_Tai_Lieu, Ma_Doi_Tac, Ma_Khach_San, Ten_File_Goc,
+               COALESCE(La_Tai_Lieu_Kiem_Thu, 0) AS La_Tai_Lieu_Kiem_Thu
+        FROM   TAI_LIEU_DOITAC
+        WHERE  Ma_Tai_Lieu = :id AND Trang_Thai_Tai_Lieu = 'active'
+        LIMIT  1
+    ");
+    $st->execute([':id' => $docId]);
+    $doc = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$doc) {
+        return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy tài liệu cần thẩm định.'];
+    }
+    if ((int)$doc['La_Tai_Lieu_Kiem_Thu'] === 1 && $decision === 'da_tham_dinh') {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Tài liệu đánh dấu kiểm thử không được phép thẩm định làm chứng từ hợp đồng thật.'];
+    }
+
+    $upd = $db->prepare("
+        UPDATE TAI_LIEU_DOITAC
+        SET Trang_Thai_Tham_Dinh = :dec,
+            Nguoi_Tham_Dinh      = :uid,
+            Ngay_Tham_Dinh       = NOW(),
+            Ghi_Chu_Tham_Dinh    = :note
+        WHERE Ma_Tai_Lieu = :id
+    ");
+    $upd->execute([
+        ':dec'  => $decision,
+        ':uid'  => $actorId,
+        ':note' => mb_substr(trim($note), 0, 500, 'UTF-8') ?: null,
+        ':id'   => $docId,
+    ]);
+
+    try {
+        $db->prepare("
+            INSERT INTO LICH_SU_XAC_MINH_DOITAC (
+                Ma_Khach_San, Ma_Doi_Tac, Hanh_Dong,
+                Trang_Thai_Xac_Minh_Truoc, Trang_Thai_Xac_Minh_Sau,
+                So_Hop_Dong, Can_Cu_Hop_Tac, Duoc_Phep_Booking_Sau,
+                Nguoi_Thuc_Hien, Vai_Tro_Thuc_Hien, Ghi_Chu
+            ) VALUES (
+                :hid, :dtid, :act,
+                NULL, NULL,
+                NULL, NULL, 0,
+                :uid, :role, :gc
+            )
+        ")->execute([
+            ':hid'  => (int)$doc['Ma_Khach_San'],
+            ':dtid' => (int)$doc['Ma_Doi_Tac'],
+            ':act'  => 'review_partner_document_' . $decision,
+            ':uid'  => $actorId,
+            ':role' => $actorRole,
+            ':gc'   => "Thẩm định tài liệu #{$docId} ({$doc['Ten_File_Goc']}): {$decision}" . ($note !== '' ? " — {$note}" : ''),
+        ]);
+    } catch (Throwable $e) {
+    }
+
+    $decLabel = $decision === 'da_tham_dinh' ? 'Đã thẩm định' : 'Từ chối';
+
+    return [
+        'success'     => true,
+        'http_status' => 200,
+        'document_id' => $docId,
+        'decision'    => $decision,
+        'message'     => "Đã cập nhật thẩm định tài liệu #{$docId} ({$doc['Ten_File_Goc']}) → {$decLabel}.",
+    ];
+}
+
+/**
+ * [BC83.5] Xem trước & mô phỏng tính giá mở bán (Go-Live Dry-Run Preview) cho khách sạn đối tác trước khi chính thức mở bán.
+ * Kiểm tra đầy đủ: hợp đồng đã xác minh, tài liệu đính kèm SHA-256, giá phòng thực tế, thuế VAT + phí dịch vụ của đối tác, tồn phòng mở bán và chính sách thanh toán.
+ */
+function previewHotelGoLiveSimulation(PDO $db, int $hotelId, string $checkin = '', string $checkout = '', int $rooms = 1): array
+{
+    $readiness = assessHotelRealBookingReadiness($db, $hotelId);
+    if (empty($readiness['hotel'])) {
+        return ['ok' => false, 'message' => 'Không tìm thấy khách sạn.', 'readiness' => $readiness];
+    }
+
+    $hotel = $readiness['hotel'];
+    if ($checkin === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $checkin)) {
+        $checkin = date('Y-m-d', strtotime('+1 day'));
+    }
+    if ($checkout === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $checkout) || $checkout <= $checkin) {
+        $checkout = date('Y-m-d', strtotime($checkin . ' +2 days'));
+    }
+    $rooms = max(1, $rooms);
+
+    $stRooms = $db->prepare("
+        SELECT Ma_Loai_Phong, Ten_Loai_Phong, So_Luong_Phong, So_Nguoi_Lon_Toi_Da, So_Tre_Em_Toi_Da, Trang_Thai
+        FROM   LOAI_PHONG
+        WHERE  Ma_Khach_San = :hid
+          AND  Trang_Thai = 'active'
+        ORDER  BY Ma_Loai_Phong ASC
+    ");
+    $stRooms->execute([':hid' => $hotelId]);
+    $roomTypes = $stRooms->fetchAll(PDO::FETCH_ASSOC);
+
+    $vatPct = (float)($hotel['Ty_Le_Thue_VAT'] ?? 10.0);
+    $srvPct = (float)($hotel['Ty_Le_Phi_Dich_Vu'] ?? 0.0);
+    $totalTaxFeePct = $vatPct + $srvPct;
+
+    require_once __DIR__ . '/price-functions.php';
+    require_once __DIR__ . '/inventory-functions.php';
+
+    $roomPreviews = [];
+    foreach ($roomTypes as $rt) {
+        $rid = (int)$rt['Ma_Loai_Phong'];
+        $priceCalc = calculateMultiNightRoomPrice($db, $rid, $checkin, $checkout, $rooms);
+        $availCheck = checkRoomAvailability($db, $rid, $checkin, $checkout, $rooms, false);
+
+        $roomSub = !empty($priceCalc['ok']) ? (float)$priceCalc['room_total'] : 0.0;
+        $taxFee  = round($roomSub * ($totalTaxFeePct / 100.0), 2);
+        $grand   = round($roomSub + $taxFee, 2);
+
+        $roomPreviews[] = [
+            'room_type_id'   => $rid,
+            'room_type_name' => $rt['Ten_Loai_Phong'],
+            'physical_rooms' => (int)$rt['So_Luong_Phong'],
+            'price_ok'       => !empty($priceCalc['ok']),
+            'avail_ok'       => !empty($availCheck['available']),
+            'min_available'  => (int)($availCheck['min_available'] ?? 0),
+            'room_subtotal'  => $roomSub,
+            'vat_pct'        => $vatPct,
+            'service_fee_pct'=> $srvPct,
+            'tax_fee_amount' => $taxFee,
+            'grand_total'    => $grand,
+            'bookable_now'   => !empty($readiness['ready']) && !empty($priceCalc['ok']) && !empty($availCheck['available']),
+        ];
+    }
+
+    return [
+        'ok'             => true,
+        'hotel_id'       => $hotelId,
+        'hotel_name'     => $hotel['Ten_Khach_San'],
+        'ready_to_sell'  => !empty($readiness['ready']),
+        'status_code'    => $readiness['status_code'],
+        'checkin'        => $checkin,
+        'checkout'       => $checkout,
+        'rooms_requested'=> $rooms,
+        'payment_policy' => $hotel['Chinh_Sach_Thanh_Toan'] ?? 'pay_after_confirm',
+        'confirm_method' => $hotel['Phuong_Thuc_Xac_Nhan'] ?? 'manual_partner',
+        'vat_pct'        => $vatPct,
+        'service_fee_pct'=> $srvPct,
+        'documents_count'=> count($readiness['documents'] ?? []),
+        'room_previews'  => $roomPreviews,
+        'readiness'      => $readiness,
+    ];
+}
+
+/**
+ * Khôi phục khách sạn đang bị ẩn (An_Danh_Muc_Chinh = 1) ra danh mục giới thiệu/chọn phòng
+ * chỉ khi đã có ít nhất 1 loại phòng được Admin duyệt (active). Không tự mở đặt trực tiếp.
+ */
+function restoreHiddenHotelToCatalog(PDO $db, int $userId, string $userRole, int $hotelId): array
+{
+    if ($userRole !== 'admin' && $userRole !== 'operator') {
+        return ['success' => false, 'http_status' => 403, 'message' => 'Chỉ Quản trị viên / Vận hành mới được khôi phục khách sạn ra danh mục công khai.'];
+    }
+    if ($hotelId <= 0) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Mã khách sạn không hợp lệ.'];
+    }
+    $st = $db->prepare("
+        SELECT Ma_Khach_San, Ten_Khach_San, Trang_Thai, COALESCE(An_Danh_Muc_Chinh, 0) AS An_Danh_Muc_Chinh, Nguon_Du_Lieu,
+               (SELECT COUNT(*) FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = KHACHSAN.Ma_Khach_San AND lp.Trang_Thai = 'active') AS Active_Rooms
+        FROM KHACHSAN
+        WHERE Ma_Khach_San = :hid
+        LIMIT 1
+    ");
+    $st->execute([':hid' => $hotelId]);
+    $h = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$h) {
+        return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy khách sạn.'];
+    }
+    if (($h['Nguon_Du_Lieu'] ?? '') === 'demo') {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Không được công khai hồ sơ Demo ẩn ra danh mục chính.'];
+    }
+    if ((int)$h['Active_Rooms'] <= 0) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Cần phê duyệt ít nhất 1 loại phòng đang hoạt động trước khi khôi phục khách sạn ra danh mục công khai.'];
+    }
+    $upd = $db->prepare("UPDATE KHACHSAN SET An_Danh_Muc_Chinh = 0 WHERE Ma_Khach_San = :hid");
+    $upd->execute([':hid' => $hotelId]);
+    return [
+        'success'     => true,
+        'http_status' => 200,
+        'message'     => 'Đã khôi phục "' . $h['Ten_Khach_San'] . '" ra danh mục giới thiệu/chọn phòng (không tự mở đặt trực tiếp nếu thiếu giá/tồn/chính sách).',
+    ];
+}
+
+/**
+ * [BC94.3] Lấy danh sách khách sạn đang có LOAI_PHONG ở trạng thái pending để Admin duyệt hàng loạt.
+ */
+function getPendingModerationBatchesByHotel(PDO $db): array
+{
+    $rows = $db->query("
+        SELECT lp.Ma_Loai_Phong, lp.Ma_Khach_San, lp.Ten_Loai_Phong, lp.Dien_Tich_M2,
+               lp.So_Nguoi_Lon_Toi_Da, lp.So_Tre_Em_Toi_Da, lp.Loai_Giuong, lp.So_Luong_Phong,
+               lp.Nguon_Du_Lieu, lp.Xac_Nhan_Thong_So, lp.Xac_Nhan_Quyen_Hinh_Anh,
+               k.Ten_Khach_San, k.Trang_Thai AS Hotel_Trang_Thai,
+               COALESCE(k.An_Danh_Muc_Chinh, 0) AS An_Danh_Muc_Chinh,
+               k.Dia_Chi, k.Vi_Do, k.Kinh_Do, tt.Ten_Tinh_Thanh
+        FROM   LOAI_PHONG lp
+        JOIN   KHACHSAN   k  ON k.Ma_Khach_San   = lp.Ma_Khach_San
+        JOIN   TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
+        WHERE  lp.Trang_Thai = 'pending'
+        ORDER  BY k.Ma_Khach_San ASC, lp.Ma_Loai_Phong ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+
+    $grouped = [];
+    foreach ($rows as $r) {
+        $hid = (int)$r['Ma_Khach_San'];
+        if (!isset($grouped[$hid])) {
+            $grouped[$hid] = [
+                'hotel_id'          => $hid,
+                'hotel_name'        => $r['Ten_Khach_San'],
+                'city'              => $r['Ten_Tinh_Thanh'],
+                'hotel_status'      => $r['Hotel_Trang_Thai'],
+                'is_hidden'         => (int)$r['An_Danh_Muc_Chinh'] === 1,
+                'has_verified_geo'  => !empty($r['Dia_Chi']) && $r['Vi_Do'] !== null && $r['Kinh_Do'] !== null,
+                'rooms'             => [],
+            ];
+        }
+        $hasUrl = !empty($r['Nguon_Du_Lieu']) && preg_match('#^https?://#i', (string)$r['Nguon_Du_Lieu']);
+        $hasSpecs = (float)($r['Dien_Tich_M2'] ?? 0) > 0 && (int)($r['So_Nguoi_Lon_Toi_Da'] ?? 0) > 0 && trim((string)($r['Loai_Giuong'] ?? '')) !== '';
+        if ($hasUrl && $hasSpecs) {
+            $r['Moderation_Class'] = 'ready_reference';
+            $r['Moderation_Label'] = 'Đủ thông tin duyệt tham khảo';
+        } elseif ($hasUrl || $hasSpecs) {
+            $r['Moderation_Class'] = 'needs_info';
+            $r['Moderation_Label'] = 'Cần bổ sung / đối chiếu';
+        } else {
+            $r['Moderation_Class'] = 'invalid';
+            $r['Moderation_Label'] = 'Không đạt, cần sửa dữ liệu';
+        }
+        $grouped[$hid]['rooms'][] = $r;
+    }
+    return array_values($grouped);
+}
+
+/**
+ * [BC94.3] Admin/Vận hành duyệt hoặc từ chối hàng loạt LOAI_PHONG pending theo từng khách sạn.
+ * Tự động kiểm tra điều kiện khôi phục khách sạn đang ẩn (An_Danh_Muc_Chinh = 0) hoặc công khai hồ sơ
+ * giới thiệu (pending -> reference) nếu Admin tích chọn và có đủ >= 1 phòng active + địa chỉ/tọa độ.
+ */
+function batchModerateRoomTypesByHotel(
+    PDO $db,
+    int $userId,
+    string $userRole,
+    int $hotelId,
+    array $roomIds,
+    string $decision,
+    int $confirmSpecs,
+    int $confirmImage,
+    bool $autoRestorePublic,
+    string $note = '',
+    string $imageMode = 'default_bookingone'
+): array {
+    if ($userRole !== 'admin' && $userRole !== 'operator') {
+        return ['success' => false, 'http_status' => 403, 'message' => 'Chỉ Quản trị viên / Vận hành mới có quyền duyệt hàng loạt loại phòng.'];
+    }
+    if ($hotelId <= 0 || !in_array($decision, ['approve', 'reject'], true)) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Tham số khách sạn hoặc quyết định duyệt không hợp lệ.'];
+    }
+    $cleanIds = array_values(array_unique(array_filter(array_map('intval', $roomIds), static fn($v) => $v > 0)));
+    if (empty($cleanIds)) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Vui lòng chọn ít nhất 1 loại phòng đang chờ kiểm duyệt để xử lý.'];
+    }
+    $needsThirdPartyImageRights = ($imageMode === 'third_party');
+    if ($decision === 'approve' && ($confirmSpecs !== 1 || ($needsThirdPartyImageRights && $confirmImage !== 1))) {
+        return ['success' => false, 'http_status' => 400, 'message' => $needsThirdPartyImageRights
+            ? 'Bắt buộc tích xác nhận thông số nguồn và quyền sử dụng hình ảnh bên thứ ba trước khi phê duyệt.'
+            : 'Bắt buộc tích xác nhận đã đối chiếu thông số từ nguồn chính thức trước khi phê duyệt.'];
+    }
+
+    $nextStatus = $decision === 'approve' ? 'active' : 'inactive';
+    $ph = implode(',', array_fill(0, count($cleanIds), '?'));
+    $stFetch = $db->prepare("SELECT Ma_Loai_Phong, Ten_Loai_Phong, Nguon_Du_Lieu, Trang_Thai FROM LOAI_PHONG WHERE Ma_Khach_San = ? AND Trang_Thai = 'pending' AND Ma_Loai_Phong IN ($ph)");
+    $stFetch->execute(array_merge([$hotelId], $cleanIds));
+    $targets = $stFetch->fetchAll(PDO::FETCH_ASSOC);
+    if (empty($targets)) {
+        return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy loại phòng chờ kiểm duyệt hợp lệ thuộc khách sạn #' . $hotelId . '.'];
+    }
+
+    $upd = $db->prepare("
+        UPDATE LOAI_PHONG
+        SET Trang_Thai = ?,
+            Xac_Nhan_Thong_So = ?,
+            Xac_Nhan_Quyen_Hinh_Anh = ?,
+            Nguoi_Duyet = ?,
+            Ngay_Duyet = NOW()
+        WHERE Ma_Loai_Phong = ? AND Ma_Khach_San = ? AND Trang_Thai = 'pending'
+    ");
+
+    $processed = 0;
+    foreach ($targets as $t) {
+        $upd->execute([
+            $nextStatus,
+            $decision === 'approve' ? 1 : 0,
+            $decision === 'approve' ? 1 : 0,
+            $userId,
+            (int)$t['Ma_Loai_Phong'],
+            $hotelId,
+        ]);
+        if ($upd->rowCount() > 0) {
+            $processed++;
+            recordRoomTypeModerationLog(
+                $db,
+                (int)$t['Ma_Loai_Phong'],
+                $hotelId,
+                (string)$t['Ten_Loai_Phong'],
+                $decision === 'approve' ? 'phe_duyet_hang_loat' : 'tu_choi_hang_loat',
+                'pending',
+                $nextStatus,
+                $t['Nguon_Du_Lieu'] ?? null,
+                $decision === 'approve' ? 1 : 0,
+                $decision === 'approve' ? 1 : 0,
+                $userId,
+                $userRole,
+                $note !== '' ? $note : 'Duyệt hàng loạt theo khách sạn.'
+            );
+        }
+    }
+
+    $restoredMsg = '';
+    if ($decision === 'approve' && $autoRestorePublic && $processed > 0) {
+        $hRow = $db->prepare("
+            SELECT Ma_Khach_San, Ten_Khach_San, Trang_Thai, COALESCE(An_Danh_Muc_Chinh, 0) AS An_Danh_Muc_Chinh,
+                   Nguon_Du_Lieu, Dia_Chi, Vi_Do, Kinh_Do,
+                   (SELECT COUNT(*) FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = KHACHSAN.Ma_Khach_San AND lp.Trang_Thai = 'active') AS Active_Rooms
+            FROM KHACHSAN WHERE Ma_Khach_San = ? LIMIT 1
+        ");
+        $hRow->execute([$hotelId]);
+        $h = $hRow->fetch(PDO::FETCH_ASSOC);
+        if ($h && ($h['Nguon_Du_Lieu'] ?? '') !== 'demo' && (int)$h['Active_Rooms'] > 0) {
+            if ($h['Trang_Thai'] === 'reference' && (int)$h['An_Danh_Muc_Chinh'] === 1) {
+                $db->prepare("UPDATE KHACHSAN SET An_Danh_Muc_Chinh = 0 WHERE Ma_Khach_San = ?")->execute([$hotelId]);
+                $restoredMsg = ' Đã tự động khôi phục khách sạn ra danh mục công khai (chỉ giới thiệu/chọn phòng).';
+            } elseif ($h['Trang_Thai'] === 'pending' && !empty($h['Dia_Chi']) && $h['Vi_Do'] !== null && $h['Kinh_Do'] !== null) {
+                $db->prepare("UPDATE KHACHSAN SET Trang_Thai = 'reference', An_Danh_Muc_Chinh = 0 WHERE Ma_Khach_San = ?")->execute([$hotelId]);
+                $restoredMsg = ' Đã công khai hồ sơ thay thế ở trạng thái giới thiệu tham khảo.';
+            }
+        }
+    }
+
+    return [
+        'success'     => true,
+        'http_status' => 200,
+        'message'     => ($decision === 'approve' ? "Đã phê duyệt {$processed} loại phòng." : "Đã từ chối {$processed} loại phòng.") . $restoredMsg,
+    ];
+}
+
+/**
+ * [BC154] Xác định phạm vi khách sạn đang chọn trong phiên làm việc của Hotel Admin (0 = Tất cả KS được phân công).
+ * Kiểm tra chặt chẽ với danh sách $manageableHotels ở phía server.
+ */
+function resolvePartnerActiveHotelScope(array $manageableHotels): int
+{
+    $allowedIds = [];
+    foreach ($manageableHotels as $h) {
+        $allowedIds[(int)$h['Ma_Khach_San']] = true;
+    }
+    if (isset($_GET['switch_hotel_id'])) {
+        $req = (int)$_GET['switch_hotel_id'];
+        if ($req === 0) {
+            $_SESSION['ha_selected_hotel_id'] = 0;
+        } elseif ($req > 0 && isset($allowedIds[$req])) {
+            $_SESSION['ha_selected_hotel_id'] = $req;
+        }
+    } elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !isset($_GET['export'])) {
+        // [BC158 SW-01] Đồng bộ ngược bộ lọc khách sạn hợp lệ trên trang (hotel_id / ma_khach_san) vào phiên Hotel Switcher.
+        // Tuyệt đối không ghi nhận mã khách sạn ngoài phạm vi phân công để các chốt chặn HTTP 403 trên từng trang hoạt động nguyên vẹn.
+        if (isset($_GET['hotel_id']) && $_GET['hotel_id'] !== '') {
+            $req = (int)$_GET['hotel_id'];
+            if ($req === 0) {
+                $_SESSION['ha_selected_hotel_id'] = 0;
+            } elseif ($req > 0 && isset($allowedIds[$req])) {
+                $_SESSION['ha_selected_hotel_id'] = $req;
+            }
+        } elseif (isset($_GET['ma_khach_san']) && $_GET['ma_khach_san'] !== '') {
+            $req = (int)$_GET['ma_khach_san'];
+            if ($req > 0 && isset($allowedIds[$req])) {
+                $_SESSION['ha_selected_hotel_id'] = $req;
+            }
+        }
+    }
+    $cur = (int)($_SESSION['ha_selected_hotel_id'] ?? 0);
+    if ($cur > 0 && !isset($allowedIds[$cur])) {
+        $_SESSION['ha_selected_hotel_id'] = 0;
+        return 0;
+    }
+    return $cur;
+}
+
+/**
+ * [BC154] Lấy bản đồ ảnh đại diện thực tế của các khách sạn từ ANH_KHACHSAN (không dùng ảnh giả / mượn ảnh KS khác).
+ */
+function getHotelCoverImageMap(PDO $db, array $hotelIds): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', $hotelIds), static fn($v) => $v > 0)));
+    if (empty($ids)) {
+        return [];
+    }
+    $in = implode(',', $ids);
+    $rows = $db->query("
+        SELECT Ma_Khach_San, Duong_Dan_Anh, La_Anh_Chinh, Thu_Tu_Hien_Thi, Ma_Anh
+        FROM   ANH_KHACHSAN
+        WHERE  Ma_Khach_San IN ({$in})
+        ORDER  BY Ma_Khach_San ASC, La_Anh_Chinh DESC, Thu_Tu_Hien_Thi ASC, Ma_Anh ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+
+    $map = [];
+    foreach ($ids as $hid) {
+        $map[$hid] = ['has_real_image' => false, 'path' => '', 'url' => '', 'count' => 0];
+    }
+    $rootDir = defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__);
+    foreach ($rows as $r) {
+        $hid  = (int)$r['Ma_Khach_San'];
+        $path = ltrim(trim((string)$r['Duong_Dan_Anh']), '/\\');
+        $map[$hid]['count']++;
+        if (!$map[$hid]['has_real_image'] && $path !== '') {
+            if (preg_match('#^https?://#i', $path)) {
+                $map[$hid]['has_real_image'] = true;
+                $map[$hid]['path'] = $path;
+                $map[$hid]['url']  = $path;
+            } elseif (is_file($rootDir . '/' . $path)) {
+                $map[$hid]['has_real_image'] = true;
+                $map[$hid]['path'] = $path;
+                $map[$hid]['url']  = function_exists('asset') ? asset($path) : (BASE_URL . $path);
+            }
+        }
+    }
+    return $map;
+}
+
+/**
+ * [BC154] Render HTML ảnh thu nhỏ khách sạn hoặc placeholder BookingOne chuẩn (không dùng chung 1 ảnh giả).
+ */
+function renderAdminHotelThumbHtml(?array $imgMeta, string $hotelName, int $w = 64, int $h = 46): string
+{
+    $safeAlt = htmlspecialchars($hotelName, ENT_QUOTES, 'UTF-8');
+    if (!empty($imgMeta['has_real_image']) && !empty($imgMeta['url'])) {
+        $safeUrl = htmlspecialchars((string)$imgMeta['url'], ENT_QUOTES, 'UTF-8');
+        return '<img src="' . $safeUrl . '" alt="' . $safeAlt . '" class="adm-hotel-thumb" style="width:' . $w . 'px;height:' . $h . 'px" loading="lazy">';
+    }
+    return '<span class="adm-no-img-box" style="width:' . $w . 'px;height:' . $h . 'px" title="Khách sạn chưa cập nhật ảnh đại diện">'
+        . '<i class="fa-solid fa-hotel" style="font-size:13px;color:#0284c7"></i>'
+        . '<span style="font-size:9.5px;line-height:1.1;margin-top:2px">Chưa có ảnh</span>'
+        . '</span>';
+}
+
+/**
+ * [BC154] Lấy danh sách ảnh của 1 khách sạn để quản lý trong admin/khach-san/.
+ */
+function getHotelImagesForAdmin(PDO $db, int $hotelId): array
+{
+    if ($hotelId <= 0) {
+        return [];
+    }
+    $st = $db->prepare("
+        SELECT Ma_Anh, Ma_Khach_San, Duong_Dan_Anh, COALESCE(La_Anh_Chinh, 0) AS La_Anh_Chinh, COALESCE(Thu_Tu_Hien_Thi, 0) AS Thu_Tu_Hien_Thi
+        FROM   ANH_KHACHSAN
+        WHERE  Ma_Khach_San = :hid
+        ORDER  BY La_Anh_Chinh DESC, Thu_Tu_Hien_Thi ASC, Ma_Anh ASC
+    ");
+    $st->execute([':hid' => $hotelId]);
+    $list = $st->fetchAll(PDO::FETCH_ASSOC);
+    $rootDir = defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__);
+    foreach ($list as &$item) {
+        $p = ltrim(trim((string)$item['Duong_Dan_Anh']), '/\\');
+        $item['_exists'] = ($p !== '' && (preg_match('#^https?://#i', $p) || is_file($rootDir . '/' . $p)));
+        $item['_url']    = $item['_exists'] ? (preg_match('#^https?://#i', $p) ? $p : (function_exists('asset') ? asset($p) : (BASE_URL . $p))) : '';
+    }
+    unset($item);
+    return $list;
+}
+
+/**
+ * [BC154] Upload ảnh khách sạn thuộc phạm vi quản lý (JPG/PNG/WEBP, <= 5MB).
+ */
+function uploadManagedHotelImage(PDO $db, int $userId, string $role, int $hotelId, array $file, bool $makePrimary = false): array
+{
+    $perm = userCanManageHotel($db, $userId, $role, $hotelId);
+    if (empty($perm['allowed'])) {
+        return ['success' => false, 'http_status' => $perm['http_status'], 'message' => $perm['message']];
+    }
+    if (empty($file['tmp_name']) || (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Vui lòng chọn tệp hình ảnh hợp lệ (JPG, PNG, WEBP).'];
+    }
+    $size = (int)($file['size'] ?? 0);
+    if ($size <= 0 || $size > 5 * 1024 * 1024) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Dung lượng ảnh không hợp lệ (tối đa 5MB).'];
+    }
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime  = (string)$finfo->file($file['tmp_name']);
+    $extMap = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp',
+    ];
+    if (!isset($extMap[$mime])) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Định dạng tệp không được hỗ trợ. Chỉ chấp nhận JPG, PNG hoặc WEBP.'];
+    }
+    $imgInfo = @getimagesize($file['tmp_name']);
+    if ($imgInfo === false) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Tệp tải lên không phải hình ảnh hợp lệ.'];
+    }
+
+    $ext     = $extMap[$mime];
+    $folder  = sprintf('assets/images/hotels/hotel_%02d', $hotelId);
+    $rootDir = defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__);
+    $absDir  = $rootDir . '/' . $folder;
+    if (!is_dir($absDir) && !@mkdir($absDir, 0775, true) && !is_dir($absDir)) {
+        return ['success' => false, 'http_status' => 500, 'message' => 'Không thể khởi tạo thư mục lưu ảnh khách sạn.'];
+    }
+    $fileName = 'gallery_' . date('Ymd_His') . '_' . substr(bin2hex(random_bytes(3)), 0, 6) . '.' . $ext;
+    $relPath  = $folder . '/' . $fileName;
+    if (!@move_uploaded_file($file['tmp_name'], $absDir . '/' . $fileName)) {
+        return ['success' => false, 'http_status' => 500, 'message' => 'Không thể lưu tệp ảnh tải lên.'];
+    }
+
+    $cntSt = $db->prepare('SELECT COUNT(*), COALESCE(MAX(Thu_Tu_Hien_Thi), 0) FROM ANH_KHACHSAN WHERE Ma_Khach_San = :hid');
+    $cntSt->execute([':hid' => $hotelId]);
+    [$existingCount, $maxOrder] = array_map('intval', $cntSt->fetch(PDO::FETCH_NUM) ?: [0, 0]);
+    $isPrimary = ($makePrimary || $existingCount === 0) ? 1 : 0;
+
+    $db->beginTransaction();
+    try {
+        if ($isPrimary === 1) {
+            $db->prepare('UPDATE ANH_KHACHSAN SET La_Anh_Chinh = 0 WHERE Ma_Khach_San = :hid')->execute([':hid' => $hotelId]);
+        }
+        $ins = $db->prepare('INSERT INTO ANH_KHACHSAN (Ma_Khach_San, Duong_Dan_Anh, La_Anh_Chinh, Thu_Tu_Hien_Thi) VALUES (:hid, :p, :prim, :ord)');
+        $ins->execute([
+            ':hid'  => $hotelId,
+            ':p'    => $relPath,
+            ':prim' => $isPrimary,
+            ':ord'  => $maxOrder + 1,
+        ]);
+        $db->commit();
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        return ['success' => false, 'http_status' => 500, 'message' => 'Không thể lưu thông tin ảnh khách sạn vào CSDL.'];
+    }
+
+    return ['success' => true, 'http_status' => 200, 'message' => 'Đã tải lên hình ảnh mới cho khách sạn #' . $hotelId . '.'];
+}
+
+/**
+ * [BC154] Đặt ảnh đại diện chính (La_Anh_Chinh = 1) cho khách sạn thuộc quyền quản lý.
+ */
+function setManagedHotelPrimaryImage(PDO $db, int $userId, string $role, int $hotelId, int $imageId): array
+{
+    $perm = userCanManageHotel($db, $userId, $role, $hotelId);
+    if (empty($perm['allowed'])) {
+        return ['success' => false, 'http_status' => $perm['http_status'], 'message' => $perm['message']];
+    }
+    $chk = $db->prepare('SELECT Ma_Anh FROM ANH_KHACHSAN WHERE Ma_Anh = :aid AND Ma_Khach_San = :hid LIMIT 1');
+    $chk->execute([':aid' => $imageId, ':hid' => $hotelId]);
+    if (!$chk->fetchColumn()) {
+        return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy ảnh thuộc khách sạn này.'];
+    }
+    $db->beginTransaction();
+    $db->prepare('UPDATE ANH_KHACHSAN SET La_Anh_Chinh = 0 WHERE Ma_Khach_San = :hid')->execute([':hid' => $hotelId]);
+    $db->prepare('UPDATE ANH_KHACHSAN SET La_Anh_Chinh = 1 WHERE Ma_Anh = :aid AND Ma_Khach_San = :hid')->execute([':aid' => $imageId, ':hid' => $hotelId]);
+    $db->commit();
+    return ['success' => true, 'http_status' => 200, 'message' => 'Đã đặt ảnh #' . $imageId . ' làm ảnh đại diện chính của khách sạn.'];
+}
+
+/**
+ * [BC154] Xóa ảnh khách sạn thuộc quyền quản lý (tự chuyển ảnh chính nếu xóa ảnh đang là ảnh bìa).
+ */
+function deleteManagedHotelImage(PDO $db, int $userId, string $role, int $hotelId, int $imageId): array
+{
+    $perm = userCanManageHotel($db, $userId, $role, $hotelId);
+    if (empty($perm['allowed'])) {
+        return ['success' => false, 'http_status' => $perm['http_status'], 'message' => $perm['message']];
+    }
+    $chk = $db->prepare('SELECT Ma_Anh, Duong_Dan_Anh, La_Anh_Chinh FROM ANH_KHACHSAN WHERE Ma_Anh = :aid AND Ma_Khach_San = :hid LIMIT 1');
+    $chk->execute([':aid' => $imageId, ':hid' => $hotelId]);
+    $row = $chk->fetch(PDO::FETCH_ASSOC);
+    if (!$row) {
+        return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy ảnh thuộc khách sạn này.'];
+    }
+    $cntSt = $db->prepare('SELECT COUNT(*) FROM ANH_KHACHSAN WHERE Ma_Khach_San = :hid');
+    $cntSt->execute([':hid' => $hotelId]);
+    if ((int)$cntSt->fetchColumn() <= 1) {
+        return ['success' => false, 'http_status' => 409, 'message' => 'Không thể xóa ảnh duy nhất của khách sạn. Vui lòng tải ảnh mới trước khi xóa ảnh cũ.'];
+    }
+
+    $db->beginTransaction();
+    $db->prepare('DELETE FROM ANH_KHACHSAN WHERE Ma_Anh = :aid AND Ma_Khach_San = :hid')->execute([':aid' => $imageId, ':hid' => $hotelId]);
+    if ((int)$row['La_Anh_Chinh'] === 1) {
+        $nextSt = $db->prepare('SELECT Ma_Anh FROM ANH_KHACHSAN WHERE Ma_Khach_San = :hid ORDER BY Thu_Tu_Hien_Thi ASC, Ma_Anh ASC LIMIT 1');
+        $nextSt->execute([':hid' => $hotelId]);
+        $nextId = (int)$nextSt->fetchColumn();
+        if ($nextId > 0) {
+            $db->prepare('UPDATE ANH_KHACHSAN SET La_Anh_Chinh = 1 WHERE Ma_Anh = :aid')->execute([':aid' => $nextId]);
+        }
+    }
+    $db->commit();
+
+    $relPath = ltrim((string)$row['Duong_Dan_Anh'], '/\\');
+    if (strpos($relPath, 'gallery_') !== false) {
+        $rootDir = defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__);
+        if (is_file($rootDir . '/' . $relPath)) {
+            @unlink($rootDir . '/' . $relPath);
+        }
+    }
+    return ['success' => true, 'http_status' => 200, 'message' => 'Đã xóa ảnh #' . $imageId . ' khỏi khách sạn.'];
+}

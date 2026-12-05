@@ -1,0 +1,824 @@
+<?php
+/**
+ * [BC157] admin/loai-phong/index.php
+ * Quản lý Loại phòng trực quan cho Hotel Admin (theo Hình 5.19 Nhóm 9).
+ * Tái sử dụng 100% nghiệp vụ saveManagedRoomType(), toggleManagedRoomTypeStatus(),
+ * deleteManagedRoomTypeSafe() và kiểm tra phạm vi khách sạn hiện có.
+ */
+require_once __DIR__ . '/../../config/config.php';
+require_once __DIR__ . '/../../includes/auth.php';
+require_once __DIR__ . '/../../includes/hotel-management-functions.php';
+require_once __DIR__ . '/../../includes/ha-ui-helpers.php';
+if (is_file(__DIR__ . '/../../includes/inventory-functions.php')) {
+    require_once __DIR__ . '/../../includes/inventory-functions.php';
+}
+if (is_file(__DIR__ . '/../../includes/price-functions.php')) {
+    require_once __DIR__ . '/../../includes/price-functions.php';
+}
+
+requireInventoryManager();
+
+$db       = (new Database())->getConnection();
+$userId   = currentUserId();
+$userRole = currentUserRole();
+$csrf     = generateCsrfToken();
+
+$manageableHotels = getManageableHotelsForPartner($db, $userId, $userRole);
+$hotelsById       = [];
+foreach ($manageableHotels as $_h) {
+    $hotelsById[(int)$_h['Ma_Khach_San']] = $_h;
+}
+
+$activeScopeHid = ($userRole === 'hotel_admin') ? resolvePartnerActiveHotelScope($manageableHotels) : 0;
+$rawHotelId     = isset($_GET['switch_hotel_id'])
+    ? (int)$_GET['switch_hotel_id']
+    : (isset($_GET['hotel_id']) ? (int)$_GET['hotel_id'] : $activeScopeHid);
+
+if ($rawHotelId > 0 && !isset($hotelsById[$rawHotelId])) {
+    renderBookingOne403Page('Bạn không có quyền truy cập loại phòng của khách sạn #' . $rawHotelId . ' (ngoài phạm vi được phân công).', BASE_URL . 'admin/loai-phong/', 'Quay về Quản lý loại phòng');
+}
+
+$actionSuccess = '';
+$actionError   = '';
+$isAdminReviewer = in_array($userRole, ['admin', 'super_admin', 'operator'], true);
+
+// ── POST Handlers (reuse existing safe backend logic + room photo upload) ───
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
+        http_response_code(403);
+        $actionError = 'Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ.';
+    } else {
+        $act = trim((string)($_POST['action'] ?? ''));
+        $res = ['success' => false, 'http_status' => 400, 'message' => 'Thao tác không hợp lệ.'];
+
+        if ($act === 'save_room_type') {
+            $res = saveManagedRoomType($db, $userId, $userRole, $_POST);
+        } elseif ($act === 'toggle_room_status') {
+            $res = toggleManagedRoomTypeStatus($db, $userId, $userRole, (int)($_POST['ma_khach_san'] ?? 0), (int)($_POST['ma_loai_phong'] ?? 0), trim((string)($_POST['new_status'] ?? '')));
+        } elseif ($act === 'delete_room_type') {
+            $res = deleteManagedRoomTypeSafe($db, $userId, $userRole, (int)($_POST['ma_khach_san'] ?? 0), (int)($_POST['ma_loai_phong'] ?? 0));
+        } elseif ($act === 'upload_room_image') {
+            $hid = (int)($_POST['ma_khach_san'] ?? 0);
+            $rid = (int)($_POST['ma_loai_phong'] ?? 0);
+            $perm = userCanManageHotel($db, $userId, $userRole, $hid);
+            if (empty($perm['allowed'])) {
+                $res = ['success' => false, 'http_status' => 403, 'message' => $perm['message']];
+            } else {
+                $stOwnR = $db->prepare('SELECT Ma_Loai_Phong FROM LOAI_PHONG WHERE Ma_Loai_Phong = :rid AND Ma_Khach_San = :hid LIMIT 1');
+                $stOwnR->execute([':rid' => $rid, ':hid' => $hid]);
+                if (!$stOwnR->fetchColumn()) {
+                    $res = ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy loại phòng thuộc khách sạn này.'];
+                } else {
+                    $file = $_FILES['room_image_file'] ?? [];
+                    $err  = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
+                    $size = (int)($file['size'] ?? 0);
+                    $tmp  = (string)($file['tmp_name'] ?? '');
+                    if ($err !== UPLOAD_ERR_OK || !is_uploaded_file($tmp)) {
+                        $res = ['success' => false, 'http_status' => 400, 'message' => 'Vui lòng chọn tệp ảnh hợp lệ.'];
+                    } elseif ($size <= 0 || $size > 5 * 1024 * 1024) {
+                        $res = ['success' => false, 'http_status' => 400, 'message' => 'Kích thước ảnh không được vượt quá 5MB.'];
+                    } else {
+                        $imgInfo = @getimagesize($tmp);
+                        $mime = (string)($imgInfo['mime'] ?? '');
+                        $extMap = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+                        if (!$imgInfo || !isset($extMap[$mime])) {
+                            $res = ['success' => false, 'http_status' => 400, 'message' => 'Chỉ chấp nhận tệp ảnh JPG, PNG hoặc WEBP thực tế.'];
+                        } else {
+                            $dirRel = 'assets/images/rooms/room_' . str_pad((string)$rid, 3, '0', STR_PAD_LEFT);
+                            $dirAbs = __DIR__ . '/../../' . $dirRel;
+                            if (!is_dir($dirAbs)) {
+                                @mkdir($dirAbs, 0775, true);
+                            }
+                            $fname  = 'upload_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.' . $extMap[$mime];
+                            $relUrl = $dirRel . '/' . $fname;
+                            if (@move_uploaded_file($tmp, $dirAbs . '/' . $fname)) {
+                                $setPrim = !empty($_POST['la_anh_chinh']) ? 1 : 0;
+                                if ($setPrim === 1) {
+                                    $db->prepare('UPDATE ANH_LOAI_PHONG SET La_Anh_Chinh = 0 WHERE Ma_Loai_Phong = :rid')->execute([':rid' => $rid]);
+                                }
+                                $db->prepare('INSERT INTO ANH_LOAI_PHONG (Ma_Loai_Phong, Duong_Dan_Anh, La_Anh_Chinh, Thu_Tu_Hien_Thi) VALUES (:rid, :p, :prim, 0)')
+                                   ->execute([':rid' => $rid, ':p' => $relUrl, ':prim' => $setPrim]);
+                                $res = ['success' => true, 'http_status' => 200, 'message' => 'Đã tải lên ảnh mới cho loại phòng #' . $rid . '.'];
+                            } else {
+                                $res = ['success' => false, 'http_status' => 500, 'message' => 'Không thể lưu tệp ảnh lên máy chủ.'];
+                            }
+                        }
+                    }
+                }
+            }
+        } elseif ($act === 'set_primary_room_image') {
+            $hid = (int)($_POST['ma_khach_san'] ?? 0);
+            $rid = (int)($_POST['ma_loai_phong'] ?? 0);
+            $imgId = (int)($_POST['ma_anh'] ?? 0);
+            $perm = userCanManageHotel($db, $userId, $userRole, $hid);
+            if (empty($perm['allowed'])) {
+                $res = ['success' => false, 'http_status' => 403, 'message' => $perm['message']];
+            } else {
+                // [SEC-01] Verify room type belongs to authorized hotel and image belongs to room type
+                $stOwnR = $db->prepare('SELECT Ma_Loai_Phong FROM LOAI_PHONG WHERE Ma_Loai_Phong = :rid AND Ma_Khach_San = :hid LIMIT 1');
+                $stOwnR->execute([':rid' => $rid, ':hid' => $hid]);
+                if (!$stOwnR->fetchColumn()) {
+                    $res = ['success' => false, 'http_status' => 403, 'message' => 'Loại phòng #' . $rid . ' không thuộc khách sạn #' . $hid . ' hoặc ngoài phạm vi được phân công.'];
+                } else {
+                    $stImgOwn = $db->prepare('SELECT Ma_Anh FROM ANH_LOAI_PHONG WHERE Ma_Anh = :aid AND Ma_Loai_Phong = :rid LIMIT 1');
+                    $stImgOwn->execute([':aid' => $imgId, ':rid' => $rid]);
+                    if (!$stImgOwn->fetchColumn()) {
+                        $res = ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy ảnh #' . $imgId . ' thuộc loại phòng #' . $rid . '.'];
+                    } else {
+                        try {
+                            $db->beginTransaction();
+                            $db->prepare('UPDATE ANH_LOAI_PHONG SET La_Anh_Chinh = 0 WHERE Ma_Loai_Phong = :rid')->execute([':rid' => $rid]);
+                            $db->prepare('UPDATE ANH_LOAI_PHONG SET La_Anh_Chinh = 1 WHERE Ma_Anh = :aid AND Ma_Loai_Phong = :rid')->execute([':aid' => $imgId, ':rid' => $rid]);
+                            $db->commit();
+                            $res = ['success' => true, 'http_status' => 200, 'message' => 'Đã cập nhật ảnh đại diện chính cho loại phòng #' . $rid . '.'];
+                        } catch (Throwable $e) {
+                            if ($db->inTransaction()) {
+                                $db->rollBack();
+                            }
+                            $res = ['success' => false, 'http_status' => 500, 'message' => 'Không thể cập nhật ảnh đại diện chính lúc này.'];
+                        }
+                    }
+                }
+            }
+        } elseif ($act === 'delete_room_image') {
+            $hid = (int)($_POST['ma_khach_san'] ?? 0);
+            $rid = (int)($_POST['ma_loai_phong'] ?? 0);
+            $imgId = (int)($_POST['ma_anh'] ?? 0);
+            $perm = userCanManageHotel($db, $userId, $userRole, $hid);
+            if (empty($perm['allowed'])) {
+                $res = ['success' => false, 'http_status' => 403, 'message' => $perm['message']];
+            } else {
+                // [SEC-01] Verify room type belongs to authorized hotel and image belongs to room type
+                $stOwnR = $db->prepare('SELECT Ma_Loai_Phong FROM LOAI_PHONG WHERE Ma_Loai_Phong = :rid AND Ma_Khach_San = :hid LIMIT 1');
+                $stOwnR->execute([':rid' => $rid, ':hid' => $hid]);
+                if (!$stOwnR->fetchColumn()) {
+                    $res = ['success' => false, 'http_status' => 403, 'message' => 'Loại phòng #' . $rid . ' không thuộc khách sạn #' . $hid . ' hoặc ngoài phạm vi được phân công.'];
+                } else {
+                    $stImg = $db->prepare('SELECT Ma_Anh, Duong_Dan_Anh, COALESCE(La_Anh_Chinh, 0) AS La_Anh_Chinh FROM ANH_LOAI_PHONG WHERE Ma_Anh = :aid AND Ma_Loai_Phong = :rid LIMIT 1');
+                    $stImg->execute([':aid' => $imgId, ':rid' => $rid]);
+                    $imgRow = $stImg->fetch(PDO::FETCH_ASSOC);
+                    if (!$imgRow) {
+                        $res = ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy ảnh #' . $imgId . ' thuộc loại phòng #' . $rid . '.'];
+                    } else {
+                        $stCnt = $db->prepare('SELECT COUNT(*) FROM ANH_LOAI_PHONG WHERE Ma_Loai_Phong = :rid');
+                        $stCnt->execute([':rid' => $rid]);
+                        if ((int)$stCnt->fetchColumn() <= 1) {
+                            $res = ['success' => false, 'http_status' => 400, 'message' => 'Không thể xóa ảnh cuối cùng của loại phòng.'];
+                        } else {
+                            $relPath = (string)$imgRow['Duong_Dan_Anh'];
+                            $wasPrimary = ((int)$imgRow['La_Anh_Chinh'] === 1);
+                            try {
+                                $db->beginTransaction();
+                                $db->prepare('DELETE FROM ANH_LOAI_PHONG WHERE Ma_Anh = :aid AND Ma_Loai_Phong = :rid')->execute([':aid' => $imgId, ':rid' => $rid]);
+                                if ($wasPrimary) {
+                                    $stNext = $db->prepare('SELECT Ma_Anh FROM ANH_LOAI_PHONG WHERE Ma_Loai_Phong = :rid ORDER BY Thu_Tu_Hien_Thi ASC, Ma_Anh ASC LIMIT 1');
+                                    $stNext->execute([':rid' => $rid]);
+                                    $nextId = (int)$stNext->fetchColumn();
+                                    if ($nextId > 0) {
+                                        $db->prepare('UPDATE ANH_LOAI_PHONG SET La_Anh_Chinh = 1 WHERE Ma_Anh = :aid AND Ma_Loai_Phong = :rid')->execute([':aid' => $nextId, ':rid' => $rid]);
+                                    }
+                                }
+                                $db->commit();
+                                if ($relPath !== '' && strpos($relPath, 'upload_') !== false) {
+                                    $abs = __DIR__ . '/../../' . ltrim($relPath, '/');
+                                    if (is_file($abs)) @unlink($abs);
+                                }
+                                $res = ['success' => true, 'http_status' => 200, 'message' => 'Đã xóa ảnh #' . $imgId . ' khỏi loại phòng.'];
+                            } catch (Throwable $e) {
+                                if ($db->inTransaction()) {
+                                    $db->rollBack();
+                                }
+                                $res = ['success' => false, 'http_status' => 500, 'message' => 'Không thể xóa ảnh loại phòng lúc này.'];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!empty($res['success'])) {
+            $actionSuccess = (string)$res['message'];
+        } else {
+            if ((int)($res['http_status'] ?? 0) === 403) {
+                renderBookingOne403Page((string)($res['message'] ?? 'Bạn không có quyền thực hiện thao tác này.'), BASE_URL . 'admin/loai-phong/', 'Quay về Quản lý loại phòng');
+            }
+            if (!empty($res['http_status']) && (int)$res['http_status'] >= 400) {
+                http_response_code((int)$res['http_status']);
+            }
+            $actionError = (string)($res['message'] ?? 'Không thể xử lý yêu cầu.');
+        }
+    }
+}
+
+$filterQ      = trim((string)($_GET['q'] ?? ''));
+$filterStatus = trim((string)($_GET['status'] ?? ''));
+$targetHids   = $rawHotelId > 0 ? [$rawHotelId] : array_keys($hotelsById);
+
+$allRooms     = [];
+$roomImagesMap = [];
+$roomAmenitiesMap = [];
+$roomRefPriceMap  = [];
+$hotelCoverMap = !empty($targetHids) ? getHotelCoverImageMap($db, $targetHids) : [];
+
+if (!empty($targetHids)) {
+    foreach ($targetHids as $hid) {
+        $list = getHotelRoomTypesForAdmin($db, (int)$hid);
+        foreach ($list as $item) {
+            $item['_hotel_name'] = (string)($hotelsById[(int)$hid]['Ten_Khach_San'] ?? ('KS #' . $hid));
+            $allRooms[] = $item;
+        }
+    }
+
+    $ridList = array_map(static fn($r) => (int)$r['Ma_Loai_Phong'], $allRooms);
+    if (!empty($ridList)) {
+        $ridSql = implode(',', $ridList);
+
+        // Images from ANH_LOAI_PHONG (with local file hash for duplicate detection)
+        $stImgs = $db->query("SELECT * FROM ANH_LOAI_PHONG WHERE Ma_Loai_Phong IN ($ridSql) ORDER BY La_Anh_Chinh DESC, Thu_Tu_Hien_Thi ASC, Ma_Anh ASC");
+        foreach ($stImgs->fetchAll(PDO::FETCH_ASSOC) as $im) {
+            $rid = (int)$im['Ma_Loai_Phong'];
+            $rel = ltrim((string)$im['Duong_Dan_Anh'], '/');
+            $abs = __DIR__ . '/../../' . $rel;
+            $exists = is_file($abs);
+            $im['_url']    = BASE_URL . $rel;
+            $im['_exists'] = $exists;
+            $im['_hash']   = $exists ? (@md5_file($abs) ?: '') : '';
+            $roomImagesMap[$rid][] = $im;
+        }
+
+        // Amenities from LOAI_PHONG_TIENNGHI
+        $stTn = $db->query("
+            SELECT lpt.Ma_Loai_Phong, tn.Ten_Tien_Nghi
+            FROM LOAI_PHONG_TIENNGHI lpt
+            JOIN TIENNGHI tn ON tn.Ma_Tien_Nghi = lpt.Ma_Tien_Nghi
+            WHERE lpt.Ma_Loai_Phong IN ($ridSql)
+            ORDER BY tn.Ten_Tien_Nghi ASC
+        ");
+        foreach ($stTn->fetchAll(PDO::FETCH_ASSOC) as $tr) {
+            $roomAmenitiesMap[(int)$tr['Ma_Loai_Phong']][] = (string)$tr['Ten_Tien_Nghi'];
+        }
+
+        // Effective price snapshot synced with Pricing engine (Agent 01 hook or safe 3-state fallback)
+        $todayStr = date('Y-m-d');
+        if (function_exists('getRoomEffectivePriceSnapshot')) {
+            $roomRefPriceMap = getRoomEffectivePriceSnapshot($db, $ridList, $todayStr);
+        } else {
+            $stPr = $db->query("
+                SELECT gp.Ma_Loai_Phong,
+                       COALESCE(gp.Gia_Khuyen_Mai, gp.Gia_Moi_Dem) AS Gia_Thuc_Te,
+                       gp.Gia_Moi_Dem, gp.Ngay_Ap_Dung
+                FROM GIA_PHONG gp
+                WHERE gp.Ma_Loai_Phong IN ($ridSql)
+                  AND gp.Trang_Thai = 'active'
+                  AND gp.Ngay_Ap_Dung <= '$todayStr'
+                ORDER BY gp.Ngay_Ap_Dung DESC, gp.Ma_Gia DESC
+            ");
+            foreach ($stPr->fetchAll(PDO::FETCH_ASSOC) as $pr) {
+                $rid = (int)$pr['Ma_Loai_Phong'];
+                if (!isset($roomRefPriceMap[$rid])) {
+                    $effDate = (string)$pr['Ngay_Ap_Dung'];
+                    $roomRefPriceMap[$rid] = [
+                        'effective_price'     => (float)$pr['Gia_Thuc_Te'],
+                        'listed_price'        => (float)$pr['Gia_Moi_Dem'],
+                        'effective_from_date' => $effDate,
+                        'pricing_mode'        => ($effDate === $todayStr) ? 'explicit' : 'inherited',
+                    ];
+                }
+            }
+        }
+    }
+}
+
+// Detect duplicate primary room photos & rooms missing dedicated photos (transparent DATA_REQUIRED diagnostics)
+$primaryHashGroups = [];
+$roomsMissingOwnPhoto = [];
+foreach ($allRooms as $_rChk) {
+    $_rid = (int)$_rChk['Ma_Loai_Phong'];
+    $_prim = null;
+    foreach (($roomImagesMap[$_rid] ?? []) as $_im) {
+        if (!empty($_im['_exists'])) {
+            $_prim = $_im;
+            break;
+        }
+    }
+    if (!$_prim) {
+        $roomsMissingOwnPhoto[] = (string)$_rChk['Ten_Loai_Phong'];
+    } elseif (!empty($_prim['_hash'])) {
+        $primaryHashGroups[$_prim['_hash']][] = [
+            'rid'   => $_rid,
+            'hid'   => (int)$_rChk['Ma_Khach_San'],
+            'name'  => (string)$_rChk['Ten_Loai_Phong'],
+            'hotel' => (string)$_rChk['_hotel_name'],
+        ];
+    }
+}
+$duplicateRoomPeerMap = [];
+$duplicateGroupSummary = [];
+foreach ($primaryHashGroups as $_hVal => $_grp) {
+    if (count($_grp) > 1) {
+        $names = array_map(static fn($x) => $x['name'] . ' (KS #' . $x['hid'] . ')', $_grp);
+        $duplicateGroupSummary[] = implode(', ', $names);
+        foreach ($_grp as $_gItem) {
+            $others = array_values(array_filter($_grp, static fn($x) => $x['rid'] !== $_gItem['rid']));
+            $duplicateRoomPeerMap[$_gItem['rid']] = array_map(static fn($x) => $x['name'], $others);
+        }
+    }
+}
+
+$roomPageAlerts = [];
+if (!empty($duplicateGroupSummary)) {
+    $roomPageAlerts[] = [
+        'key'      => 'rooms.duplicate_primary_photos',
+        'severity' => 'missing_data',
+        'category' => 'rooms',
+        'title'    => 'Phát hiện ' . count($duplicateRoomPeerMap) . ' hạng phòng đang dùng trùng ảnh đại diện',
+        'cause'    => 'Các hạng phòng dùng chung cùng tệp ảnh: ' . implode(' | ', $duplicateGroupSummary) . '. Nên tải ảnh thực tế riêng cho từng hạng phòng để tránh gây nhầm lẫn cho khách.',
+        'count'    => count($duplicateRoomPeerMap),
+    ];
+}
+if (!empty($roomsMissingOwnPhoto)) {
+    $roomPageAlerts[] = [
+        'key'      => 'rooms.missing_own_photos',
+        'severity' => 'missing_data',
+        'category' => 'rooms',
+        'title'    => 'Có ' . count($roomsMissingOwnPhoto) . ' hạng phòng chưa có ảnh riêng',
+        'cause'    => 'Hệ thống hiển thị khung giữ chỗ chuẩn (không lấy nhầm ảnh sảnh khách sạn). Vui lòng tải ảnh thật bằng nút "Ảnh" trên từng thẻ phòng.',
+        'count'    => count($roomsMissingOwnPhoto),
+    ];
+}
+
+$cntAll = count($allRooms);
+$cntAct = 0;
+$cntOff = 0;
+foreach ($allRooms as $r) {
+    if (($r['Trang_Thai'] ?? '') === 'active') $cntAct++;
+    else $cntOff++;
+}
+
+$filteredRooms = array_values(array_filter($allRooms, static function (array $r) use ($filterQ, $filterStatus): bool {
+    if ($filterStatus !== '' && (string)($r['Trang_Thai'] ?? '') !== $filterStatus) {
+        return false;
+    }
+    if ($filterQ !== '') {
+        $hay = mb_strtolower(($r['Ten_Loai_Phong'] ?? '') . ' ' . ($r['Loai_Giuong'] ?? '') . ' ' . ($r['Mo_Ta_Ngan'] ?? '') . ' ' . ($r['_hotel_name'] ?? ''), 'UTF-8');
+        if (mb_strpos($hay, mb_strtolower($filterQ, 'UTF-8')) === false) {
+            return false;
+        }
+    }
+    return true;
+}));
+
+$editRoomId = (int)($_GET['edit_room_id'] ?? 0);
+$editingRoom = null;
+if ($editRoomId > 0) {
+    foreach ($allRooms as $r) {
+        if ((int)$r['Ma_Loai_Phong'] === $editRoomId) {
+            $editingRoom = $r;
+            break;
+        }
+    }
+    if (!$editingRoom) {
+        renderBookingOne403Page('Bạn không có quyền chỉnh sửa loại phòng #' . $editRoomId . ' (ngoài phạm vi khách sạn được phân công).', BASE_URL . 'admin/loai-phong/', 'Quay về Quản lý loại phòng');
+    }
+}
+
+$imgRoomId = (int)($_GET['img_room_id'] ?? 0);
+$imgRoom   = null;
+if ($imgRoomId > 0) {
+    foreach ($allRooms as $r) {
+        if ((int)$r['Ma_Loai_Phong'] === $imgRoomId) {
+            $imgRoom = $r;
+            break;
+        }
+    }
+    if (!$imgRoom) {
+        renderBookingOne403Page('Bạn không có quyền quản lý hình ảnh loại phòng #' . $imgRoomId . ' (ngoài phạm vi khách sạn được phân công).', BASE_URL . 'admin/loai-phong/', 'Quay về Quản lý loại phòng');
+    }
+}
+
+$defaultFormHotelId = $editingRoom ? (int)$editingRoom['Ma_Khach_San'] : ($rawHotelId > 0 ? $rawHotelId : (!empty($manageableHotels) ? (int)$manageableHotels[0]['Ma_Khach_San'] : 0));
+
+$pageTitle = 'Quản lý loại phòng – ' . SITE_NAME;
+include __DIR__ . '/../includes/admin-shell-top.php';
+?>
+<div class="ha-page">
+    <!-- Hero Header (Hinh 5.19) -->
+    <section class="ha-page-hero">
+        <div>
+            <span class="ha-eyebrow"><i class="fa-solid fa-bed"></i> HẠNG PHÒNG KHÁCH SẠN</span>
+            <h1>Quản lý loại phòng</h1>
+            <p>Xem, thêm, sửa, quản lý hình ảnh thực tế và trạng thái bán của các loại phòng. Giá phòng và tồn phòng được điều phối tại các mục riêng.</p>
+        </div>
+        <?php if (!empty($manageableHotels)): ?>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="ha-btn ha-btn--primary" data-ha-modal-open="haRoomFormModal">
+                <i class="fa-solid fa-plus"></i> Thêm loại phòng
+            </button>
+        </div>
+        <?php endif; ?>
+    </section>
+
+    <?php if ($actionSuccess !== ''): ?>
+    <div class="ha-alert ha-alert--success"><i class="fa-solid fa-circle-check"></i><span><?= e($actionSuccess) ?></span></div>
+    <?php endif; ?>
+    <?php if ($actionError !== ''): ?>
+    <div class="ha-alert ha-alert--error"><i class="fa-solid fa-circle-exclamation"></i><span><?= e($actionError) ?></span></div>
+    <?php endif; ?>
+    <?php if (!empty($roomPageAlerts)): ?>
+    <?= haRenderAlertStack($roomPageAlerts, ['max_visible' => 2]) ?>
+    <?php endif; ?>
+
+    <?php if (empty($manageableHotels)): ?>
+    <div class="ha-card ha-empty">
+        <i class="fa-solid fa-bed"></i>
+        <p style="margin:0">Tài khoản chưa được phân công khách sạn nào.</p>
+    </div>
+    <?php else: ?>
+
+    <!-- 2-Column Workspace (Hinh 5.19: Filter Left + Visual Cards Right) -->
+    <div class="ha-split-2col">
+        <!-- Left Filter Card -->
+        <aside class="ha-card ha-card--tight">
+            <span class="ha-eyebrow" style="margin-bottom:6px">BỘ LỌC</span>
+            <h2 class="ha-card-title" style="margin-bottom:12px">Lọc loại phòng</h2>
+
+            <form method="GET" action="<?= BASE_URL ?>admin/loai-phong/" style="display:flex;flex-direction:column;gap:11px">
+                <div>
+                    <label class="ha-label">Khách sạn</label>
+                    <select name="hotel_id" class="ha-select">
+                        <option value="0">Tất cả KS được giao (<?= count($manageableHotels) ?>)</option>
+                        <?php foreach ($manageableHotels as $h): ?>
+                        <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $rawHotelId ? 'selected' : '' ?>>
+                            #<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?>
+                        </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label">Từ khóa</label>
+                    <input type="text" name="q" class="ha-input" placeholder="Tên phòng, loại giường, mô tả..." value="<?= e($filterQ) ?>">
+                </div>
+                <div>
+                    <label class="ha-label">Trạng thái</label>
+                    <select name="status" class="ha-select">
+                        <option value="">Tất cả</option>
+                        <option value="active" <?= $filterStatus === 'active' ? 'selected' : '' ?>>Đang hoạt động</option>
+                        <option value="pending" <?= $filterStatus === 'pending' ? 'selected' : '' ?>>Chờ kiểm duyệt</option>
+                        <option value="inactive" <?= $filterStatus === 'inactive' ? 'selected' : '' ?>>Ngừng hoạt động</option>
+                    </select>
+                </div>
+                <button type="submit" class="ha-btn ha-btn--navy" style="width:100%">
+                    <i class="fa-solid fa-magnifying-glass"></i> Lọc loại phòng
+                </button>
+            </form>
+
+            <!-- Summary Counters (Hinh 5.19 bottom left) -->
+            <div style="margin-top:16px;padding-top:14px;border-top:1px solid #edf2f7;display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#475569">
+                    <span>TẤT CẢ</span>
+                    <span class="ha-badge ha-badge--blue"><?= $cntAll ?></span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#475569">
+                    <span>ĐANG HOẠT ĐỘNG</span>
+                    <span class="ha-badge ha-badge--green"><?= $cntAct ?></span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#475569">
+                    <span>CHỜ DUYỆT / NGỪNG</span>
+                    <span class="ha-badge ha-badge--slate"><?= $cntOff ?></span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right Visual Room Type Cards -->
+        <div>
+            <div class="ha-card ha-card--tight" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+                <div>
+                    <span class="ha-eyebrow" style="margin-bottom:4px">DANH SÁCH</span>
+                    <h2 class="ha-card-title">Các loại phòng đang quản lý (<?= count($filteredRooms) ?>)</h2>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <a href="<?= BASE_URL ?>admin/gia-phong/" class="ha-btn ha-btn--sm ha-btn--soft-blue"><i class="fa-solid fa-tags"></i> Quản lý giá</a>
+                    <a href="<?= BASE_URL ?>admin/ton-phong/" class="ha-btn ha-btn--sm ha-btn--soft-blue"><i class="fa-solid fa-calendar-days"></i> Quản lý tồn</a>
+                </div>
+            </div>
+
+            <?php if (empty($filteredRooms)): ?>
+            <div class="ha-card ha-empty">
+                <i class="fa-solid fa-bed"></i>
+                <div style="font-weight:700;color:#334155;margin-bottom:4px">Không có loại phòng nào phù hợp bộ lọc</div>
+                <div style="font-size:12.8px">Hãy thử xóa bộ lọc hoặc thêm loại phòng mới.</div>
+            </div>
+            <?php else: ?>
+                <?php foreach ($filteredRooms as $rt):
+                    $rid     = (int)$rt['Ma_Loai_Phong'];
+                    $hid     = (int)$rt['Ma_Khach_San'];
+                    $hasDeps = ((int)$rt['So_Don_Lien_Quan'] + (int)$rt['So_Lich_Ton'] + (int)$rt['So_Lich_Gia'] + (int)$rt['So_Lich_Su_Gia']) > 0;
+                    $rtSt    = (string)($rt['Trang_Thai'] ?? 'active');
+                    $isAct   = $rtSt === 'active';
+                    $isPend  = $rtSt === 'pending';
+                    $imgs    = $roomImagesMap[$rid] ?? [];
+                    $primImg = null;
+                    foreach ($imgs as $_im) {
+                        if (!empty($_im['_exists'])) { $primImg = $_im; break; }
+                    }
+                    $tns     = $roomAmenitiesMap[$rid] ?? [];
+                    $refPr   = $roomRefPriceMap[$rid] ?? null;
+                    $dupPeers = $duplicateRoomPeerMap[$rid] ?? [];
+                    $codeTag = 'LP' . str_pad((string)$rid, 3, '0', STR_PAD_LEFT);
+                    $effPriceVal = null;
+                    $effPriceMode = 'missing';
+                    $effPriceDate = '';
+                    if (is_array($refPr)) {
+                        $effPriceVal  = $refPr['gia_thuc_te'] ?? ($refPr['effective_price'] ?? ($refPr['Gia_Thuc_Te'] ?? null));
+                        $effPriceMode = (string)($refPr['pricing_mode'] ?? ($effPriceVal !== null ? 'inherited' : 'missing'));
+                        $effPriceDate = (string)($refPr['effective_from_date'] ?? ($refPr['Ngay_Ap_Dung'] ?? ''));
+                        if ($effPriceVal === null || (float)$effPriceVal <= 0) {
+                            $effPriceMode = 'missing';
+                        }
+                    }
+                ?>
+                <article class="ha-rt-card">
+                    <!-- Real Room Photo Thumbnail (NEVER disguise hotel lobby photo as room photo) -->
+                    <div class="ha-rt-thumb" style="<?= $primImg ? '' : 'background:transparent;border:0;padding:0' ?>">
+                        <?php if ($primImg): ?>
+                            <img src="<?= e($primImg['_url']) ?>" alt="<?= e($rt['Ten_Loai_Phong']) ?>">
+                            <?php if (!empty($dupPeers)): ?>
+                            <span class="ha-rt-dup-tag" title="Ảnh đại diện đang trùng với: <?= e(implode(', ', $dupPeers)) ?> — nên tải ảnh riêng">
+                                <i class="fa-solid fa-clone"></i> Trùng ảnh
+                            </span>
+                            <?php endif; ?>
+                            <span class="ha-rt-code-tag"><?= e($codeTag) ?></span>
+                        <?php else: ?>
+                            <?= haRenderMissingImagePlaceholder('Chưa có ảnh phòng', $codeTag, 'md') ?>
+                        <?php endif; ?>
+                    </div>
+
+                    <!-- Room Specs & Metrics -->
+                    <div style="min-width:0">
+                        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+                            <h3 style="margin:0;font-size:16.5px;font-weight:800;color:#0f172a"><?= e($rt['Ten_Loai_Phong']) ?></h3>
+                            <?= haRenderEntityStatusBadge($rtSt, 'room') ?>
+                            <span class="ha-badge ha-badge--slate">#<?= $hid ?> · <?= e($rt['_hotel_name']) ?></span>
+                        </div>
+
+                        <div class="ha-spec-chips">
+                            <span class="ha-spec-chip"><i class="fa-solid fa-bed" style="color:#2563eb"></i> <?= e((string)($rt['Loai_Giuong'] ?: 'Chưa rõ giường')) ?></span>
+                            <span class="ha-spec-chip"><i class="fa-solid fa-user" style="color:#0284c7"></i> <?= (int)$rt['So_Nguoi_Lon_Toi_Da'] ?> người lớn</span>
+                            <span class="ha-spec-chip"><i class="fa-solid fa-child" style="color:#06b6d4"></i> <?= ($rt['So_Tre_Em_Toi_Da'] === null) ? 'TE chưa xác minh' : ((int)$rt['So_Tre_Em_Toi_Da'] . ' trẻ em') ?></span>
+                            <span class="ha-spec-chip"><i class="fa-solid fa-ruler-combined" style="color:#7c3aed"></i> <?= number_format((float)$rt['Dien_Tich_M2'], 0) ?> m²</span>
+                            <span class="ha-spec-chip"><i class="fa-solid fa-door-closed" style="color:#059669"></i> <?= ((int)$rt['So_Luong_Phong'] > 0) ? ((int)$rt['So_Luong_Phong'] . ' phòng') : 'SL chưa xác minh' ?></span>
+                        </div>
+
+                        <div class="ha-rt-stats">
+                            <div class="ha-rt-stat">
+                                <div class="ha-field-lbl">Giá hiệu lực hôm nay</div>
+                                <?php if ($effPriceMode === 'explicit' && $effPriceVal !== null): ?>
+                                    <div style="font-size:14px;font-weight:800;color:#059669"><?= formatPrice((float)$effPriceVal) ?></div>
+                                    <div style="font-size:11px;color:#047857;margin-top:2px">Lịch ngày <?= e(haFormatDate($effPriceDate)) ?></div>
+                                <?php elseif ($effPriceMode === 'inherited' && $effPriceVal !== null): ?>
+                                    <div style="font-size:14px;font-weight:800;color:#b45309"><?= formatPrice((float)$effPriceVal) ?></div>
+                                    <div style="font-size:10.8px;color:#92400e;margin-top:2px">
+                                        Kế thừa từ <?= e(haFormatDate($effPriceDate)) ?> ·
+                                        <a href="<?= BASE_URL ?>admin/gia-phong/?hotel_id=<?= $hid ?>&room_type_id=<?= $rid ?>" style="color:#2563eb;font-weight:700;text-decoration:none">Cập nhật giá</a>
+                                    </div>
+                                <?php else: ?>
+                                    <div style="font-size:12.4px;font-weight:800;color:#dc2626">Chưa cấu hình giá bán</div>
+                                    <div style="font-size:10.8px;margin-top:2px">
+                                        <a href="<?= BASE_URL ?>admin/gia-phong/?hotel_id=<?= $hid ?>&room_type_id=<?= $rid ?>" style="color:#2563eb;font-weight:700;text-decoration:none">Thiết lập ngay →</a>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                            <div class="ha-rt-stat">
+                                <div class="ha-field-lbl">Tiện nghi (<?= count($tns) ?>)</div>
+                                <div style="font-size:12px;font-weight:700;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="<?= e(implode(', ', $tns)) ?>">
+                                    <?= !empty($tns) ? e(implode(', ', array_slice($tns, 0, 3))) : 'Chưa gắn tiện nghi' ?>
+                                </div>
+                            </div>
+                            <div class="ha-rt-stat">
+                                <div class="ha-field-lbl">Ảnh &amp; Dữ liệu liên kết</div>
+                                <div style="font-size:12.5px;font-weight:800;color:#0f172a">
+                                    <?= count($imgs) ?> ảnh · <?= (int)$rt['So_Don_Lien_Quan'] > 0 ? ((int)$rt['So_Don_Lien_Quan'] . ' đơn đặt') : 'Chưa có đơn' ?>
+                                </div>
+                            </div>
+                        </div>
+
+                        <?php if (!empty($rt['Mo_Ta_Ngan'])): ?>
+                        <div style="margin-top:9px;padding:8px 11px;border-radius:9px;background:#f8fafc;border:1px solid #edf2f7;font-size:12.4px;color:#475569">
+                            <?= e((string)$rt['Mo_Ta_Ngan']) ?>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <!-- Right Action Column -->
+                    <div class="ha-rt-actions" style="display:flex;flex-direction:column;gap:7px">
+                        <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>&edit_room_id=<?= $rid ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue" style="width:100%">
+                            <i class="fa-solid fa-pen"></i> Sửa
+                        </a>
+                        <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>&img_room_id=<?= $rid ?>" class="ha-btn ha-btn--sm ha-btn--outline" style="width:100%">
+                            <i class="fa-regular fa-images"></i> Ảnh (<?= count($imgs) ?>)
+                        </a>
+                        <?php if (!$isPend || $isAdminReviewer): ?>
+                        <form method="POST" action="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>">
+                            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                            <input type="hidden" name="action" value="toggle_room_status">
+                            <input type="hidden" name="ma_khach_san" value="<?= $hid ?>">
+                            <input type="hidden" name="ma_loai_phong" value="<?= $rid ?>">
+                            <input type="hidden" name="new_status" value="<?= $isAct ? 'inactive' : 'active' ?>">
+                            <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft" style="width:100%">
+                                <?= $isAct ? 'Ngừng bán' : 'Kích hoạt' ?>
+                            </button>
+                        </form>
+                        <?php endif; ?>
+                        <?php if (!$hasDeps): ?>
+                        <form method="POST" action="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>">
+                            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                            <input type="hidden" name="action" value="delete_room_type">
+                            <input type="hidden" name="ma_khach_san" value="<?= $hid ?>">
+                            <input type="hidden" name="ma_loai_phong" value="<?= $rid ?>">
+                            <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-danger" style="width:100%" data-ha-confirm-title="Xóa loại phòng" data-ha-confirm="Xóa loại phòng chưa có dữ liệu liên kết '<?= e($rt['Ten_Loai_Phong']) ?>'?">
+                                <i class="fa-regular fa-trash-can"></i> Xóa
+                            </button>
+                        </form>
+                        <?php else: ?>
+                        <div style="font-size:10.8px;color:#94a3b8;text-align:center;padding:3px" title="Loại phòng đã có lịch giá, tồn phòng hoặc đơn đặt — bảo vệ toàn vẹn dữ liệu">
+                            <i class="fa-solid fa-lock"></i> Đã khóa xóa
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                </article>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- Modal: Add / Edit Room Type -->
+    <?php
+        $fRoom = $editingRoom ?: [];
+        $curRoomSt = (string)($editingRoom['Trang_Thai'] ?? 'pending');
+        $rawChild = $fRoom['So_Tre_Em_Toi_Da'] ?? null;
+        $childPol = ($rawChild === null || $rawChild === '') ? 'unverified' : ((int)$rawChild === 0 ? 'not_allowed' : 'verified');
+    ?>
+    <div class="ha-modal-backdrop <?= $editingRoom ? 'is-open' : '' ?>" id="haRoomFormModal" role="dialog" aria-modal="true">
+        <div class="ha-modal ha-modal--lg">
+            <div class="ha-modal-head">
+                <h3><?= $editingRoom ? ('Chỉnh sửa loại phòng #' . (int)$editingRoom['Ma_Loai_Phong']) : 'Thêm loại phòng mới' ?></h3>
+                <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>" class="ha-modal-close" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" data-ha-modal-close="haRoomFormModal">&times;</a>
+            </div>
+            <form method="POST" action="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>">
+                <div class="ha-modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                    <input type="hidden" name="action" value="save_room_type">
+                    <input type="hidden" name="ma_loai_phong" value="<?= (int)($editingRoom['Ma_Loai_Phong'] ?? 0) ?>">
+
+                    <div>
+                        <label class="ha-label">Khách sạn áp dụng *</label>
+                        <select name="ma_khach_san" class="ha-select" required>
+                            <?php foreach ($manageableHotels as $h): ?>
+                            <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $defaultFormHotelId ? 'selected' : '' ?>>
+                                #<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?>
+                            </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="ha-label">Tên loại phòng *</label>
+                        <input type="text" name="ten_loai_phong" class="ha-input" required maxlength="150" value="<?= e((string)($fRoom['Ten_Loai_Phong'] ?? '')) ?>">
+                    </div>
+                    <div>
+                        <label class="ha-label">Loại giường *</label>
+                        <input type="text" name="loai_giuong" class="ha-input" required maxlength="150" value="<?= e((string)($fRoom['Loai_Giuong'] ?? '1 giường đôi')) ?>">
+                    </div>
+                    <div>
+                        <label class="ha-label">Diện tích (m²) *</label>
+                        <input type="number" name="dien_tich_m2" class="ha-input" step="0.5" min="1" max="2000" required value="<?= e((string)($fRoom['Dien_Tich_M2'] ?? '28')) ?>">
+                    </div>
+                    <div>
+                        <label class="ha-label">Người lớn tối đa *</label>
+                        <input type="number" name="so_nguoi_lon_toi_da" class="ha-input" min="1" max="20" required value="<?= e((string)($fRoom['So_Nguoi_Lon_Toi_Da'] ?? '2')) ?>">
+                    </div>
+                    <div>
+                        <label class="ha-label">Chính sách trẻ em *</label>
+                        <select name="chinh_sach_tre_em" class="ha-select" onchange="var i=document.getElementById('haModChild'); i.disabled=(this.value!=='verified'); if(i.disabled) i.value='';">
+                            <option value="unverified" <?= $childPol === 'unverified' ? 'selected' : '' ?>>Chưa xác minh</option>
+                            <option value="not_allowed" <?= $childPol === 'not_allowed' ? 'selected' : '' ?>>Không nhận trẻ em (0)</option>
+                            <option value="verified" <?= $childPol === 'verified' ? 'selected' : '' ?>>Đã xác minh số TE</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="ha-label">Số trẻ em tối đa</label>
+                        <input type="number" id="haModChild" name="so_tre_em_toi_da" class="ha-input" min="1" max="15" value="<?= $childPol === 'verified' ? (int)$rawChild : '' ?>" <?= $childPol !== 'verified' ? 'disabled' : '' ?>>
+                    </div>
+                    <div>
+                        <label class="ha-label">Số phòng vật lý</label>
+                        <input type="number" name="so_luong_phong" class="ha-input" min="1" max="500" value="<?= ((int)($fRoom['So_Luong_Phong'] ?? 0) > 0) ? (int)$fRoom['So_Luong_Phong'] : '' ?>" placeholder="Để trống nếu chưa xác minh">
+                    </div>
+                    <div style="grid-column:1/-1">
+                        <label class="ha-label">Nguồn đối chiếu dữ liệu *</label>
+                        <input type="text" name="nguon_du_lieu" class="ha-input" <?= !$editingRoom ? 'required' : '' ?> maxlength="500" value="<?= e((string)($fRoom['Nguon_Du_Lieu'] ?? 'Hồ sơ đối tác khách sạn BookingOne')) ?>">
+                    </div>
+                    <div style="grid-column:1/-1">
+                        <label class="ha-label">Mô tả ngắn</label>
+                        <input type="text" name="mo_ta_ngan" class="ha-input" maxlength="500" value="<?= e((string)($fRoom['Mo_Ta_Ngan'] ?? '')) ?>">
+                    </div>
+                    <input type="hidden" name="che_do_hinh_anh" value="default_system">
+                    <?php if (!$isAdminReviewer && (!$editingRoom || $curRoomSt === 'pending')): ?>
+                    <input type="hidden" name="trang_thai" value="pending">
+                    <?php else: ?>
+                    <input type="hidden" name="trang_thai" value="<?= e($curRoomSt) ?>">
+                    <?php endif; ?>
+                    <div style="grid-column:1/-1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+                        <label style="display:flex;align-items:flex-start;gap:8px;font-size:12.6px;color:#334155;cursor:pointer">
+                            <input type="checkbox" name="xac_nhan_thong_so" value="1" <?= (!$editingRoom || $curRoomSt === 'pending') ? 'required' : 'checked' ?> style="margin-top:3px">
+                            <span>Tôi xác nhận thông số Tên loại phòng, Diện tích, Loại giường và Sức chứa khớp thực tế khách sạn.</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="ha-modal-foot">
+                    <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>" class="ha-btn ha-btn--soft" data-ha-modal-close="haRoomFormModal">Hủy</a>
+                    <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-floppy-disk"></i> Lưu loại phòng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Room Image Management (ANH_LOAI_PHONG) -->
+    <?php if ($imgRoom):
+        $mRid = (int)$imgRoom['Ma_Loai_Phong'];
+        $mHid = (int)$imgRoom['Ma_Khach_San'];
+        $mImgs = $roomImagesMap[$mRid] ?? [];
+    ?>
+    <div class="ha-modal-backdrop is-open" id="haRoomImgModal" role="dialog" aria-modal="true">
+        <div class="ha-modal ha-modal--lg">
+            <div class="ha-modal-head">
+                <h3>Hình ảnh loại phòng: <?= e($imgRoom['Ten_Loai_Phong']) ?> (#<?= $mRid ?>)</h3>
+                <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>" class="ha-modal-close" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">&times;</a>
+            </div>
+            <div class="ha-modal-body">
+                <form method="POST" enctype="multipart/form-data" action="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>&img_room_id=<?= $mRid ?>"
+                      style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                    <input type="hidden" name="action" value="upload_room_image">
+                    <input type="hidden" name="ma_khach_san" value="<?= $mHid ?>">
+                    <input type="hidden" name="ma_loai_phong" value="<?= $mRid ?>">
+                    <input type="file" name="room_image_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:12.5px" onchange="previewRoomUpload(this)">
+                    <label style="font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px"><input type="checkbox" name="la_anh_chinh" value="1"> Đặt ảnh chính</label>
+                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary"><i class="fa-solid fa-upload"></i> Tải ảnh lên</button>
+                    <div id="roomUploadPreview" style="display:none;width:100%;align-items:center;gap:10px;padding:8px;background:#fff;border:1.5px dashed #2563eb;border-radius:8px">
+                        <img id="roomUploadPreviewImg" src="<?= e(haGetTransparentImagePlaceholderUri()) ?>" alt="Xem trước ảnh phòng" style="width:96px;height:64px;object-fit:cover;border-radius:6px">
+                        <div id="roomUploadPreviewMeta" style="font-size:12px;color:#334155"></div>
+                    </div>
+                </form>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px">
+                    <?php foreach ($mImgs as $mi):
+                        $isP = ((int)$mi['La_Anh_Chinh'] === 1);
+                    ?>
+                    <div style="border:<?= $isP ? '2px solid #2563eb' : '1px solid #e2e8f0' ?>;border-radius:10px;overflow:hidden">
+                        <div style="height:110px;background:#f1f5f9;position:relative">
+                            <?php if (!empty($mi['_exists'])): ?>
+                                <img src="<?= e($mi['_url']) ?>" alt="Ảnh phòng #<?= (int)$mi['Ma_Anh'] ?>" style="width:100%;height:100%;object-fit:cover;display:block">
+                            <?php else: ?>
+                                <?= haRenderMissingImagePlaceholder('Tệp ảnh không tồn tại', '', 'sm') ?>
+                            <?php endif; ?>
+                            <?php if ($isP): ?><span class="ha-badge ha-badge--blue" style="position:absolute;top:6px;left:6px">Ảnh chính</span><?php endif; ?>
+                        </div>
+                        <div style="padding:8px;display:flex;gap:6px;flex-wrap:wrap">
+                            <?php if (!$isP): ?>
+                            <form method="POST" action="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>&img_room_id=<?= $mRid ?>">
+                                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                <input type="hidden" name="action" value="set_primary_room_image">
+                                <input type="hidden" name="ma_khach_san" value="<?= $mHid ?>">
+                                <input type="hidden" name="ma_loai_phong" value="<?= $mRid ?>">
+                                <input type="hidden" name="ma_anh" value="<?= (int)$mi['Ma_Anh'] ?>">
+                                <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-blue">Ảnh chính</button>
+                            </form>
+                            <?php endif; ?>
+                            <?php if (count($mImgs) > 1): ?>
+                            <form method="POST" action="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>&img_room_id=<?= $mRid ?>">
+                                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                <input type="hidden" name="action" value="delete_room_image">
+                                <input type="hidden" name="ma_khach_san" value="<?= $mHid ?>">
+                                <input type="hidden" name="ma_loai_phong" value="<?= $mRid ?>">
+                                <input type="hidden" name="ma_anh" value="<?= (int)$mi['Ma_Anh'] ?>">
+                                <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-danger" data-ha-confirm-title="Xóa ảnh phòng" data-ha-confirm="Xóa hình ảnh này khỏi loại phòng?">Xóa</button>
+                            </form>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+    function previewRoomUpload(inp) {
+        var b = document.getElementById('roomUploadPreview'), im = document.getElementById('roomUploadPreviewImg'), m = document.getElementById('roomUploadPreviewMeta');
+        if (!inp.files || !inp.files[0]) { if (b) b.style.display = 'none'; return; }
+        var f = inp.files[0], r = new FileReader();
+        r.onload = function (ev) { im.src = ev.target.result; m.textContent = f.name + ' (' + Math.round(f.size / 1024) + ' KB)'; b.style.display = 'flex'; };
+        r.readAsDataURL(f);
+    }
+    </script>
+    <?php endif; ?>
+    <?php endif; ?>
+</div>
+<?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

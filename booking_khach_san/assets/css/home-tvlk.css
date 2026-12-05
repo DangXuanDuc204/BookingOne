@@ -1,0 +1,935 @@
+/* [BC86.1.1] BookingOne Homepage — Streamlined Traveloka-style Layout, Carousels, Promos & Guides */
+body {
+    background: #ffffff;
+    overflow-x: hidden;
+}
+
+/* ── 1. Contained Rounded Hero Banner + Floating Search Card ── */
+.tv-hero-shell {
+    background: linear-gradient(180deg, #eef6ff 0%, #f8fbff 55%, #ffffff 100%);
+    padding: 18px 0 28px;
+}
+
+.tv-hero-banner {
+    position: relative;
+    border-radius: 22px;
+    overflow: hidden;
+    min-height: 290px;
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: flex-end;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+}
+
+.tv-hero-banner__scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, rgba(7, 25, 54, 0.88) 0%, rgba(7, 25, 54, 0.56) 54%, rgba(7, 25, 54, 0.18) 100%);
+}
+
+.tv-hero-banner__content {
+    position: relative;
+    z-index: 2;
+    padding: 36px 40px 92px;
+    color: #ffffff;
+    max-width: 720px;
+}
+
+.tv-hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+}
+
+.tv-hero-title {
+    margin: 0 0 8px;
+    font-size: clamp(24px, 3vw, 35px);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+}
+
+.tv-hero-sub {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.tv-search-float {
+    position: relative;
+    z-index: 20;
+    max-width: 1180px;
+    margin: -68px auto 0;
+    background: #ffffff;
+    border-radius: 20px;
+    border: 1px solid #dbe4ee;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.12);
+    padding: 18px 20px 14px;
+}
+
+.tv-search-float .search-box.tv-search-grid {
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    display: grid;
+    grid-template-columns: 2.15fr 1.15fr 1.15fr 1.55fr 148px;
+    gap: 12px;
+    align-items: end;
+    max-width: 100%;
+}
+
+.tv-search-float .search-field input[type="text"],
+.tv-search-float .search-field input[type="date"],
+.tv-search-float .bo-grp-display {
+    height: 52px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.tv-search-float .search-field input:focus {
+    border-color: var(--bo-primary);
+    box-shadow: 0 0 0 3px rgba(1, 148, 243, 0.14);
+}
+
+.tv-nights-pill {
+    margin-left: auto;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.tv-search-float .btn-search {
+    height: 52px;
+    background: linear-gradient(135deg, #ff5e1f 0%, #ea580c 100%);
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 6px 16px rgba(255, 94, 31, 0.28);
+}
+.tv-search-float .btn-search:hover {
+    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(255, 94, 31, 0.34);
+}
+
+.tv-search-utils {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+}
+.tv-search-utils .bo-nearme-bar {
+    margin-top: 0;
+}
+.tv-search-utils .dest-map-picker-wrap {
+    margin-top: 0 !important;
+    flex: 1 1 360px;
+}
+
+/* ── 2. Compact 3-Card Trust Strip ── */
+.tv-trust-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.tv-trust-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #ffffff;
+    border: 1px solid var(--bo-border);
+    border-radius: 14px;
+    padding: 13px 16px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.tv-trust-card:hover {
+    border-color: #bfdbfe;
+    box-shadow: 0 6px 16px rgba(1, 148, 243, 0.08);
+}
+
+.tv-trust-card__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--bo-primary-soft);
+    color: var(--bo-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+.tv-trust-card__icon i {
+    position: static !important;
+    margin: 0 !important;
+    line-height: 1 !important;
+    font-size: 18px !important;
+}
+
+.tv-trust-card strong {
+    display: block;
+    font-size: 13.5px;
+    color: var(--bo-text);
+    font-weight: 700;
+}
+
+.tv-trust-card > div span {
+    display: block;
+    font-size: 12px;
+    color: var(--bo-muted);
+    margin-top: 2px;
+}
+
+/* ── 3. Section Architecture & Subtle Text Link ── */
+.tv-section { padding: 34px 0; }
+.tv-section--muted { background: var(--bo-bg); }
+
+.tv-sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.tv-sec-title {
+    margin: 0;
+    font-size: clamp(19px, 2.1vw, 24px);
+    font-weight: 800;
+    color: var(--bo-text);
+    letter-spacing: -0.015em;
+}
+
+.tv-sec-sub {
+    margin: 4px 0 0;
+    font-size: 13.8px;
+    color: var(--bo-muted);
+}
+
+.tv-sec-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--bo-primary);
+    text-decoration: none;
+    white-space: nowrap;
+}
+.tv-sec-link:hover {
+    color: var(--bo-primary-dark);
+    text-decoration: underline;
+}
+
+/* ── 4. Promotions / Vouchers Strip (Ưu đãi dành cho bạn) ── */
+.tv-promo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+}
+
+.tv-promo-card {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    border: 1px solid #dbeafe;
+    border-left: 4px solid var(--bo-primary);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 4px 16px rgba(1, 148, 243, 0.07);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.tv-promo-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(1, 148, 243, 0.12);
+}
+
+.tv-promo-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.tv-promo-badge {
+    display: inline-block;
+    background: #fff7ed;
+    color: #ea580c;
+    border: 1px solid #fed7aa;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.tv-promo-title {
+    margin: 0 0 4px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--bo-text);
+}
+
+.tv-promo-desc {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--bo-muted);
+    line-height: 1.45;
+}
+
+.tv-promo-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed #cbd5e1;
+}
+
+.tv-promo-code {
+    font-family: Consolas, monospace;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--bo-primary-dark);
+    background: var(--bo-primary-soft);
+    padding: 4px 10px;
+    border-radius: 6px;
+    letter-spacing: 0.04em;
+}
+
+.tv-copy-btn {
+    border: 1px solid var(--bo-primary);
+    background: #ffffff;
+    color: var(--bo-primary);
+    border-radius: 8px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.tv-copy-btn:hover,
+.tv-copy-btn.is-copied {
+    background: var(--bo-primary);
+    color: #ffffff;
+}
+
+/* ── 5. Destination Grid (Clean Name-Only Cards) ── */
+.tv-dest-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+}
+
+.tv-dest-card {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    display: block;
+    text-decoration: none;
+    box-shadow: var(--bo-shadow-sm);
+    background: #dbeafe;
+}
+
+.tv-dest-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+}
+
+.tv-dest-card:hover img {
+    transform: scale(1.06);
+}
+
+.tv-dest-card__overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.02) 38%, rgba(15, 23, 42, 0.82) 100%);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px;
+}
+
+.tv-dest-card__overlay h3 {
+    margin: 0;
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.25;
+}
+
+.tv-dest-card__meta {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.86);
+}
+
+.tv-dest-card__arrow {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(4px);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+.tv-dest-card:hover .tv-dest-card__arrow {
+    transform: translateX(3px);
+    background: var(--bo-primary);
+}
+
+/* ── 6. City Tabs & Horizontal Hotel Carousel ── */
+.tv-city-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.tv-city-tab {
+    border: 1.5px solid var(--bo-border);
+    background: #ffffff;
+    color: var(--bo-text-2);
+    border-radius: 999px;
+    padding: 7px 15px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+.tv-city-tab:hover {
+    border-color: var(--bo-primary);
+    color: var(--bo-primary);
+}
+.tv-city-tab.is-active {
+    background: var(--bo-primary);
+    border-color: var(--bo-primary);
+    color: #ffffff;
+}
+
+.tv-carousel-wrap {
+    position: relative;
+}
+
+.tv-hotels-carousel {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 48px) / 4);
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding: 4px 2px 10px;
+}
+.tv-hotels-carousel::-webkit-scrollbar { display: none; }
+
+.tv-carousel-btn {
+    position: absolute;
+    top: 42%;
+    transform: translateY(-50%);
+    z-index: 10;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--bo-text);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+}
+.tv-carousel-btn:hover {
+    background: var(--bo-primary);
+    border-color: var(--bo-primary);
+    color: #ffffff;
+}
+.tv-carousel-btn--prev { left: -14px; }
+.tv-carousel-btn--next { right: -14px; }
+
+.tv-hotels-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+/* Whole-card clickable Hotel Card (Minimal, No Clutter Buttons) */
+.tv-hotel-card {
+    background: #ffffff;
+    border: 1px solid var(--bo-border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    scroll-snap-align: start;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.tv-hotel-card:hover,
+.tv-hotel-card:focus-visible {
+    transform: translateY(-4px);
+    box-shadow: var(--bo-shadow-md);
+    border-color: #93c5fd;
+    outline: none;
+}
+
+.tv-hotel-card__media {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #e2e8f0;
+}
+
+.tv-hotel-card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.tv-hotel-card:hover .tv-hotel-card__media img {
+    transform: scale(1.05);
+}
+
+.tv-hotel-card__type {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(12, 31, 56, 0.78);
+    backdrop-filter: blur(4px);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+}
+
+.tv-hotel-card__badge-fit {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(1, 148, 243, 0.92);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+
+.tv-hotel-card__recent {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: #ffffff;
+    color: var(--bo-text);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+.tv-hotel-card__rooms {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #0f172a;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.tv-hotel-card__body {
+    padding: 13px 15px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex: 1;
+}
+
+.tv-hotel-card__meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.tv-hotel-card__loc {
+    font-size: 12px;
+    color: var(--bo-primary-dark);
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.tv-hotel-card__title {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--bo-text);
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 42px;
+}
+
+.tv-hotel-card__stars {
+    color: #f59e0b;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.tv-hotel-card__rating {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+}
+
+.tv-hotel-score {
+    background: #0194f3;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 11.5px;
+    padding: 2px 7px;
+    border-radius: 6px;
+}
+
+.tv-hotel-reviews {
+    color: var(--bo-muted);
+    font-weight: 500;
+}
+
+.tv-hotel-verified {
+    color: #0f766e;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.tv-hotel-card__foot {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.tv-hotel-price small {
+    display: block;
+    font-size: 11px;
+    color: var(--bo-muted);
+}
+
+.tv-hotel-price strong {
+    font-size: 15px;
+    font-weight: 800;
+    color: #ea580c;
+}
+
+.tv-hotel-price-note {
+    font-size: 12px;
+    color: var(--bo-muted);
+    font-weight: 600;
+}
+
+.tv-hotel-card__cta {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--bo-primary);
+    background: var(--bo-primary-soft);
+    padding: 5px 10px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tv-hotel-card:hover .tv-hotel-card__cta {
+    background: var(--bo-primary);
+    color: #ffffff;
+}
+
+/* ── 7. Property Types (Clean Image Cards) ── */
+.tv-types-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+}
+
+.tv-type-card {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    display: block;
+    text-decoration: none;
+    box-shadow: var(--bo-shadow-sm);
+}
+
+.tv-type-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+}
+
+.tv-type-card:hover img {
+    transform: scale(1.06);
+}
+
+.tv-type-card__overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.04) 45%, rgba(15, 23, 42, 0.82) 100%);
+    display: flex;
+    align-items: flex-end;
+    padding: 15px 17px;
+}
+
+.tv-type-card__overlay h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+/* ── 8. Travel Guide Cards (Cẩm nang du lịch) ── */
+.tv-guides-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.tv-guide-article-card {
+    background: #ffffff;
+    border: 1px solid var(--bo-border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tv-guide-article-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--bo-shadow-md);
+}
+
+.tv-guide-article-card img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+}
+
+.tv-guide-article-card__body {
+    padding: 13px 14px 15px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.tv-guide-article-card__meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--bo-muted);
+    margin-bottom: 6px;
+}
+
+.tv-guide-cat-pill {
+    color: var(--bo-primary-dark);
+    font-weight: 700;
+}
+
+.tv-guide-article-card h3 {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--bo-text);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.tv-guide-article-card p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--bo-muted);
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* ── 9. Booking Guide Steps ── */
+.tv-guide-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.tv-guide-card {
+    background: #ffffff;
+    border: 1px solid var(--bo-border);
+    border-radius: 14px;
+    padding: 18px 20px;
+}
+
+.tv-guide-step {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--bo-primary);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 13.5px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+}
+
+.tv-guide-card h3 {
+    margin: 0 0 5px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--bo-text);
+}
+
+.tv-guide-card p {
+    margin: 0;
+    font-size: 13.2px;
+    color: var(--bo-muted);
+    line-height: 1.5;
+}
+
+/* ── Responsive Breakpoints ── */
+@media (max-width: 1100px) {
+    .tv-search-float .search-box.tv-search-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+    .tv-search-float .search-field--dest,
+    .tv-search-float .btn-search {
+        grid-column: 1 / -1;
+    }
+    .tv-hotels-carousel { grid-auto-columns: calc((100% - 16px) / 2); }
+    .tv-hotels-grid { grid-template-columns: repeat(2, 1fr); }
+    .tv-guides-grid { grid-template-columns: repeat(2, 1fr); }
+    .tv-promo-grid { grid-template-columns: repeat(2, 1fr); }
+    .tv-dest-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 768px) {
+    .tv-carousel-btn { display: none; }
+    .tv-hero-shell { padding: 10px 0 20px; }
+    .tv-hero-banner { min-height: 195px; border-radius: 16px; }
+    .tv-hero-banner__content { padding: 18px 18px 46px; }
+    .tv-hero-eyebrow { font-size: 11px; padding: 4px 10px; margin-bottom: 8px; }
+    .tv-search-float { margin: -28px 0 0; padding: 14px; border-radius: 16px; }
+    .tv-search-float .search-box.tv-search-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    .tv-search-float .search-field--dest,
+    .tv-search-float .btn-search {
+        grid-column: auto;
+    }
+    .tv-search-utils {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .tv-search-utils .dest-map-picker-wrap {
+        flex: 1 1 auto;
+    }
+    .tv-trust-strip { grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+    .tv-promo-grid { grid-template-columns: 1fr; }
+    .tv-dest-grid {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 12px;
+        scrollbar-width: none;
+    }
+    .tv-dest-grid::-webkit-scrollbar { display: none; }
+    .tv-dest-card { flex: 0 0 76%; scroll-snap-align: start; }
+    .tv-hotels-carousel { grid-auto-columns: 82%; }
+    .tv-hotels-grid { grid-template-columns: 1fr; }
+    .tv-types-grid { grid-template-columns: 1fr; }
+    .tv-guides-grid { grid-template-columns: 1fr; }
+    .tv-guide-grid { grid-template-columns: 1fr; }
+    .tv-section { padding: 26px 0; }
+}

@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+*.local.env
+*.sql
+*.bak
+*.zip
+*.log

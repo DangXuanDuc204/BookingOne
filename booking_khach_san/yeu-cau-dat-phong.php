@@ -1,0 +1,475 @@
+<?php
+require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/booking-request-functions.php';
+
+$roomId  = (int)($_GET['room'] ?? $_POST['room'] ?? 0);
+$hotelId = (int)($_GET['hotel'] ?? $_POST['hotel'] ?? 0);
+if (!isLoggedIn()) {
+    $back = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(array_filter([
+        'room' => $roomId, 'hotel' => $hotelId, 'checkin' => $_GET['checkin'] ?? '', 'checkout' => $_GET['checkout'] ?? '',
+        'adults' => $_GET['adults'] ?? '', 'children' => $_GET['children'] ?? '', 'child_ages' => $_GET['child_ages'] ?? '',
+        'room_mode' => $_GET['room_mode'] ?? '', 'rooms' => $_GET['rooms'] ?? '',
+    ], static fn($v) => $v !== '' && $v !== 0));
+    header('Location: ' . BASE_URL . 'dang-nhap.php?redirect=' . urlencode($back));
+    exit;
+}
+
+$db   = (new Database())->getConnection();
+$room = $roomId > 0 ? brFetchRoom($db, $roomId) : ($hotelId > 0 ? brFetchHotelForConsult($db, $hotelId) : null);
+$isConsultMode = $room && empty($room['Ma_Loai_Phong']);
+$verifiedServices = [];
+if ($room) {
+    $svc = $db->prepare("SELECT dv.Ma_Dich_Vu,dv.Ten_Dich_Vu,dv.Mo_Ta,ksd.Gia_Dich_Vu,ksd.Mien_Phi,ksd.Nguon_Xac_Minh_URL
+        FROM KHACHSAN_DICHVU ksd JOIN DICHVU dv ON dv.Ma_Dich_Vu=ksd.Ma_Dich_Vu
+        WHERE ksd.Ma_Khach_San=:h AND ksd.Trang_Thai='active' AND ksd.Trang_Thai_Xac_Minh='da_xac_minh' AND dv.Trang_Thai='active'
+        ORDER BY dv.Ten_Dich_Vu");
+    $svc->execute([':h'=>(int)$room['Ma_Khach_San']]); $verifiedServices=$svc->fetchAll();
+}
+$errors = [];
+$doneCode = '';
+$form = [
+    'checkin'  => (string)($_GET['checkin'] ?? date('Y-m-d', strtotime('+7 days'))),
+    'checkout' => (string)($_GET['checkout'] ?? date('Y-m-d', strtotime('+8 days'))),
+    'adults'   => (int)($_GET['adults'] ?? 2),
+    'children' => (int)($_GET['children'] ?? 0),
+    'rooms'    => (int)($_GET['rooms'] ?? 1),
+    'name'     => currentUserName(),
+    'email'    => currentUserEmail(),
+    'phone'    => '',
+    'note'     => '',
+];
+$tripTypeInit = trim((string)($_GET['trip_type'] ?? $_POST['trip_type'] ?? ''));
+$needsInitRaw = $_GET['service_needs'] ?? $_POST['service_needs'] ?? [];
+$needsInit = is_array($needsInitRaw) ? array_values(array_filter(array_map('trim', $needsInitRaw))) : array_values(array_filter(array_map('trim', explode(',', (string)$needsInitRaw))));
+
+if ($room && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
+        http_response_code(403);
+        $errors[] = 'Phiên làm việc không hợp lệ (CSRF). Vui lòng tải lại trang và thử lại.';
+    } else {
+        $v = brValidateInput($_POST, $room);
+        $form = $v['data'];
+        $errors = $v['errors'];
+        if (!$errors) {
+            try {
+                $res = brCreateRequest($db, currentUserId(), $room, $form, $_POST['services'] ?? []);
+                if ($res['ok']) {
+                    $doneCode = $res['code'];
+                } else {
+                    $errors[] = $res['error'];
+                }
+            } catch (Throwable $e) {
+                $errors[] = 'Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau.';
+            }
+        }
+    }
+}
+
+$pageTitle = 'Gửi yêu cầu đặt phòng – ' . SITE_NAME;
+include 'includes/header.php';
+include 'includes/navbar.php';
+?>
+<div class="tvl-checkout-page">
+<div class="container">
+<style>
+.br-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.br-chip{border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.br-chip:hover{border-color:#0194f3;color:#0264c8;background:#e8f5fe}
+</style>
+<?php if (!$room): ?>
+    <div class="user-empty">
+        <i class="fa-solid fa-door-closed"></i>
+        <p>Hạng phòng không tồn tại hoặc khách sạn chưa nhận yêu cầu đặt phòng.</p>
+        <a href="<?= BASE_URL ?>khach-san.php" class="btn-tvl-orange">Xem danh sách khách sạn</a>
+    </div>
+<?php elseif ($doneCode !== ''): ?>
+    <div class="tvl-stepper">
+        <span class="tvl-step tvl-step--done"><i class="fa-solid fa-check"></i> 1. Chọn phòng</span>
+        <i class="fa-solid fa-chevron-right fa-xs" style="color:#94a3b8"></i>
+        <span class="tvl-step tvl-step--done"><i class="fa-solid fa-check"></i> 2. Gửi thông tin yêu cầu</span>
+        <i class="fa-solid fa-chevron-right fa-xs" style="color:#94a3b8"></i>
+        <span class="tvl-step tvl-step--active">3. Chờ khách sạn xác nhận</span>
+    </div>
+    <div class="tvl-checkout-card" style="border-color:#bae6fd;max-width:760px">
+        <h1 style="margin:0 0 8px;font-size:23px;color:#0264c8;font-weight:800"><i class="fa-solid fa-paper-plane"></i> Đã gửi yêu cầu đặt phòng thành công</h1>
+        <p style="color:#334155;line-height:1.65;margin-bottom:16px">
+            Yêu cầu của bạn đã được ghi nhận với mã tra cứu <strong id="requestCode" style="background:#e8f5fe;color:#0264c8;padding:3px 9px;border-radius:6px"><?= e($doneCode) ?></strong>.
+            Trạng thái hiện tại: <strong>Chờ khách sạn xác nhận</strong>.
+            BookingOne <strong>không thu tiền</strong> ở bước này; nhân viên và khách sạn sẽ kiểm tra phòng trống và phản hồi trực tiếp cho bạn.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <a class="btn-tvl-orange" href="<?= BASE_URL ?>yeu-cau-cua-toi.php"><i class="fa-solid fa-list-check"></i> Theo dõi trạng thái yêu cầu</a>
+            <a class="btn-tvl-outline" href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= (int)$room['Ma_Khach_San'] ?>">Quay lại khách sạn</a>
+        </div>
+    </div>
+<?php else:
+    $hotelThumbStmt = $db->prepare("SELECT Duong_Dan_Anh FROM ANH_KHACHSAN WHERE Ma_Khach_San = :id ORDER BY La_Anh_Chinh DESC, Thu_Tu_Hien_Thi ASC LIMIT 1");
+    $hotelThumbStmt->execute([':id' => (int)$room['Ma_Khach_San']]);
+    $hotelThumbRaw = (string)($hotelThumbStmt->fetchColumn() ?: '');
+    $hotelThumbUrl = imageUrlKhachSan($hotelThumbRaw, (string)$room['Ten_Khach_San']);
+    $roomThumbUrl = '';
+    if (!$isConsultMode) {
+        $roomThumbStmt = $db->prepare("SELECT Duong_Dan_Anh FROM ANH_LOAI_PHONG WHERE Ma_Loai_Phong = :rid ORDER BY La_Anh_Chinh DESC, Thu_Tu_Hien_Thi ASC LIMIT 1");
+        $roomThumbStmt->execute([':rid' => (int)$room['Ma_Loai_Phong']]);
+        $roomThumbRaw = (string)($roomThumbStmt->fetchColumn() ?: '');
+        $roomThumbUrl = imageUrlPhong($roomThumbRaw, (string)$room['Ten_Loai_Phong']);
+    }
+    $nightsInit = max(1, (int)round((strtotime($form['checkout']) - strtotime($form['checkin'])) / 86400));
+?>
+    <div class="tvl-stepper">
+        <a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= (int)$room['Ma_Khach_San'] ?>#rooms" class="tvl-step tvl-step--done"><i class="fa-solid fa-check"></i> 1. Chọn phòng</a>
+        <i class="fa-solid fa-chevron-right fa-xs" style="color:#94a3b8"></i>
+        <span class="tvl-step tvl-step--active">2. Thông tin đặt phòng</span>
+        <i class="fa-solid fa-chevron-right fa-xs" style="color:#94a3b8"></i>
+        <span class="tvl-step">3. Chờ khách sạn xác nhận</span>
+    </div>
+
+    <?php if ($errors): ?>
+    <div class="auth-alert auth-alert--error" style="margin-bottom:14px"><i class="fa-solid fa-circle-exclamation"></i>
+        <?= e(implode(' ', $errors)) ?></div>
+    <?php endif; ?>
+
+    <div class="tvl-checkout-grid">
+        <form method="POST" action="<?= BASE_URL ?>yeu-cau-dat-phong.php" id="bookingRequestForm" class="tvl-checkout-card" style="display:flex;flex-direction:column;gap:22px">
+            <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+            <?php if ($isConsultMode): ?>
+            <input type="hidden" name="hotel" value="<?= (int)$room['Ma_Khach_San'] ?>">
+            <?php else: ?>
+            <input type="hidden" name="room" value="<?= (int)$room['Ma_Loai_Phong'] ?>">
+            <?php endif; ?>
+
+            <div>
+                <h1 style="margin:0 0 8px;font-size:22px;font-weight:800;color:#0f172a">
+                    <?= $isConsultMode ? 'Liên hệ tư vấn đặt phòng' : 'Hoàn tất yêu cầu đặt phòng' ?>
+                </h1>
+                <div class="tvl-notice-strip">
+                    <i class="fa-solid fa-circle-info" style="color:#0194f3;margin-right:4px"></i>
+                    Chưa phát sinh giao dịch thanh toán ở bước này. Yêu cầu sau khi gửi sẽ ở trạng thái <strong>Chờ khách sạn xác nhận</strong> (giá và chính sách thanh toán áp dụng theo xác nhận của khách sạn).
+            </div>
+
+            <div>
+                <h2 class="tvl-section-title"><i class="fa-regular fa-calendar-days"></i> 1. Thời gian lưu trú &amp; số lượng</h2>
+                <div class="tvl-field-grid">
+                    <label class="tvl-field">Ngày nhận phòng<input type="date" name="checkin" id="brCheckin" value="<?= e($form['checkin']) ?>" min="<?= date('Y-m-d') ?>" required></label>
+                    <label class="tvl-field">Ngày trả phòng<input type="date" name="checkout" id="brCheckout" value="<?= e($form['checkout']) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" required></label>
+                    <label class="tvl-field">Người lớn<input type="number" name="adults" id="brAdults" value="<?= (int)$form['adults'] ?>" min="1" max="200" required></label>
+                    <label class="tvl-field">Trẻ em<input type="number" name="children" id="brChildren" value="<?= (int)$form['children'] ?>" min="0" max="50"></label>
+                    <label class="tvl-field">Số phòng<input type="number" name="rooms" id="brRooms" value="<?= (int)$form['rooms'] ?>" min="1" max="50" required></label>
+                    <div class="tvl-field" style="justify-content:flex-end">
+                        <span style="font-size:12px;color:#64748b">Tổng thời gian lưu trú</span>
+                        <div id="brNightsBadge" style="padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;color:#0264c8;font-weight:800"><?= $nightsInit ?> đêm</div>
+                    </div>
+                <div id="brCapLiveWarn" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:13px"></div>
+            </div>
+
+            <div>
+                <h2 class="tvl-section-title"><i class="fa-regular fa-address-card"></i> 2. Thông tin người liên hệ</h2>
+                <div class="tvl-field-grid">
+                    <label class="tvl-field" style="grid-column:1/-1">Họ tên người liên hệ<input type="text" name="name" value="<?= e($form['name']) ?>" maxlength="100" required placeholder="Nguyễn Văn A"></label>
+                    <label class="tvl-field">Email nhận phản hồi<input type="email" name="email" value="<?= e($form['email']) ?>" maxlength="150" required></label>
+                    <label class="tvl-field">Số điện thoại<input type="tel" name="phone" value="<?= e($form['phone']) ?>" maxlength="20" required placeholder="09xx xxx xxx"></label>
+            </div>
+
+            <div>
+                <h2 class="tvl-section-title"><i class="fa-regular fa-comment-dots"></i> 3. Yêu cầu đặc biệt (không bắt buộc)</h2>
+                <label class="tvl-field">
+                    <textarea name="note" id="brNote" rows="3" maxlength="500" placeholder="Ví dụ: Nhận phòng sớm, phòng tầng cao, không hút thuốc..."><?= e($form['note']) ?></textarea>
+                </label>
+                <div class="br-chips">
+                    <button type="button" class="br-chip" data-chip="Nhận phòng sớm">+ Nhận phòng sớm</button>
+                    <button type="button" class="br-chip" data-chip="Phòng tầng cao">+ Phòng tầng cao</button>
+                    <button type="button" class="br-chip" data-chip="Phòng không hút thuốc">+ Phòng không hút thuốc</button>
+                    <button type="button" class="br-chip" data-chip="Giường phụ / Nôi em bé">+ Giường phụ / Nôi em bé</button>
+            </div>
+
+            <?php if (!$isConsultMode && !empty($verifiedServices)):
+                $svcRec = brRecommendServicesForCheckout($db, (int)$room['Ma_Khach_San'], (int)$room['Ma_Loai_Phong'], (int)$form['adults'], (int)$form['children'], $nightsInit, $tripTypeInit, $needsInit, 2);
+                $postedServices = array_map('intval', (array)($_POST['services'] ?? []));
+            ?>
+            <div id="brServiceSection" data-hotel-id="<?= (int)$room['Ma_Khach_San'] ?>" data-room-id="<?= (int)$room['Ma_Loai_Phong'] ?>">
+                <h2 class="tvl-section-title"><i class="fa-solid fa-concierge-bell"></i> 4. Dịch vụ đi kèm tại khách sạn (tùy chọn)</h2>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
+                    <label style="font-size:12.5px;font-weight:700;color:#334155;display:flex;align-items:center;gap:6px">
+                        Chuyến đi:
+                        <select name="trip_type" id="brTripType" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff">
+                            <option value="" <?= $tripTypeInit === '' ? 'selected' : '' ?>>-- Chọn mục đích --</option>
+                            <option value="cong_tac" <?= $tripTypeInit === 'cong_tac' ? 'selected' : '' ?>>Công tác</option>
+                            <option value="nghi_duong" <?= $tripTypeInit === 'nghi_duong' ? 'selected' : '' ?>>Nghỉ dưỡng</option>
+                            <option value="gia_dinh" <?= $tripTypeInit === 'gia_dinh' ? 'selected' : '' ?>>Gia đình</option>
+                        </select>
+                    </label>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                        <span style="font-size:12px;font-weight:700;color:#475569">Ưu tiên:</span>
+                        <?php foreach (['spa' => 'Spa / Thư giãn', 'dua don san bay' => 'Đưa đón sân bay', 'an_uong' => 'Ăn uống', 'giat ui' => 'Giặt ủi'] as $nk => $nl):
+                            $isNeedActive = in_array($nk, $needsInit, true);
+                        ?>
+                        <button type="button" class="br-chip br-need-chip <?= $isNeedActive ? 'is-active' : '' ?>" data-need="<?= e($nk) ?>"
+                                style="<?= $isNeedActive ? 'background:#0194f3;color:#fff;border-color:#0194f3' : '' ?>"><?= e($nl) ?></button>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+
+                <div id="brSvcListsWrap">
+                    <?php if (!empty($svcRec['recommended'])): ?>
+                    <div style="margin-bottom:12px">
+                        <div style="font-size:13px;font-weight:800;color:#0264c8;margin-bottom:8px"><i class="fa-solid fa-wand-magic-sparkles"></i> Dịch vụ gợi ý phù hợp</div>
+                        <div style="display:flex;flex-direction:column;gap:8px">
+                            <?php foreach ($svcRec['recommended'] as $sv): $chk = in_array((int)$sv['service_id'], $postedServices, true); ?>
+                            <label style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 12px;border:1.5px solid #bae6fd;background:#f0f9ff;border-radius:10px;cursor:pointer">
+                                <span style="display:flex;gap:10px;align-items:flex-start">
+                                    <input type="checkbox" name="services[]" value="<?= (int)$sv['service_id'] ?>" <?= $chk ? 'checked' : '' ?> style="margin-top:3px">
+                                    <span>
+                                        <strong style="font-size:13.5px;color:#0f172a"><?= e($sv['service_name']) ?></strong>
+                                        <span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:#0194f3;color:#fff;font-size:11px;font-weight:700">Gợi ý phù hợp</span>
+                                        <div style="font-size:12px;color:#0369a1;margin-top:2px"><?= e($sv['reason']) ?></div>
+                                    </span>
+                                </span>
+                                <span style="font-size:12px;font-weight:700;color:#475569;white-space:nowrap"><?= e($sv['price_label']) ?></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($svcRec['others'])): ?>
+                    <div>
+                        <div style="font-size:13px;font-weight:700;color:#334155;margin-bottom:8px"><?= !empty($svcRec['recommended']) ? 'Các dịch vụ khác tại khách sạn' : 'Dịch vụ có tại khách sạn' ?></div>
+                        <div style="display:flex;flex-direction:column;gap:8px">
+                            <?php foreach ($svcRec['others'] as $sv): $chk = in_array((int)$sv['service_id'], $postedServices, true); ?>
+                            <label style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #e2e8f0;background:#fff;border-radius:10px;cursor:pointer">
+                                <span style="display:flex;gap:10px;align-items:flex-start">
+                                    <input type="checkbox" name="services[]" value="<?= (int)$sv['service_id'] ?>" <?= $chk ? 'checked' : '' ?> style="margin-top:3px">
+                                    <span>
+                                        <strong style="font-size:13.5px;color:#0f172a"><?= e($sv['service_name']) ?></strong>
+                                        <div style="font-size:12px;color:#64748b;margin-top:2px"><?= e($sv['reason']) ?></div>
+                                    </span>
+                                </span>
+                                <span style="font-size:12px;font-weight:700;color:#475569;white-space:nowrap"><?= e($sv['price_label']) ?></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                <div style="margin-top:8px;font-size:12px;color:#64748b">
+                    <i class="fa-solid fa-circle-info"></i> Các dịch vụ bạn chọn sẽ được gửi kèm yêu cầu để khách sạn xác nhận tình trạng và báo giá thực tế.
+            </div>
+            <?php endif; ?>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;padding-top:6px">
+                <button type="submit" class="btn-tvl-orange" id="btnSubmitRequest" style="padding:12px 24px;font-size:15px"><i class="fa-solid fa-paper-plane"></i> Gửi yêu cầu đặt phòng</button>
+                <a class="btn-tvl-outline" href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= (int)$room['Ma_Khach_San'] ?>#rooms">Quay lại chọn phòng</a>
+            </div>
+        </form>
+
+        <aside class="tvl-summary-card" id="tvlSummaryCard">
+            <div class="tvl-summary-compact-mobile">
+                <div class="tvl-summary-compact-info">
+                    <div class="tvl-summary-compact-hotel"><?= e($room['Ten_Khach_San']) ?></div>
+                    <div class="tvl-summary-compact-meta">
+                        <span><?= e($isConsultMode ? 'Tư vấn lưu trú' : ((int)$form['rooms'] . ' × ' . $room['Ten_Loai_Phong'])) ?></span>
+                        <span>· <?= (int)$form['adults'] ?> người lớn<?= $form['children'] > 0 ? ', ' . (int)$form['children'] . ' trẻ em' : '' ?></span>
+                        <span>· <?= date('d/m', strtotime($form['checkin'])) ?>–<?= date('d/m', strtotime($form['checkout'])) ?> (<?= $nightsInit ?> đêm)</span>
+                        <span class="tvl-summary-compact-price">· Giá cần xác nhận</span>
+                    </div>
+                </div>
+                <button type="button" class="tvl-summary-toggle-btn" id="tvlSummaryToggle" aria-expanded="false">
+                    Xem chi tiết
+                </button>
+            </div>
+
+            <div class="tvl-summary-full" id="tvlSummaryFull">
+            <h2 class="tvl-section-title" style="margin-bottom:14px"><i class="fa-solid fa-receipt"></i> Tóm tắt đặt phòng</h2>
+            <div style="display:flex;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid #f1f5f9">
+                <img src="<?= e($hotelThumbUrl) ?>" alt="<?= e($room['Ten_Khach_San']) ?>" style="width:68px;height:68px;border-radius:10px;object-fit:cover;flex-shrink:0">
+                <div>
+                    <div style="font-size:12px;color:#0194f3;font-weight:700"><?= e($room['Ten_Tinh_Thanh']) ?></div>
+                    <div style="font-size:15.5px;font-weight:800;color:#0f172a;line-height:1.35"><?= e($room['Ten_Khach_San']) ?></div>
+            </div>
+
+            <?php if ($isConsultMode): ?>
+            <div style="padding:14px 0;border-bottom:1px solid #f1f5f9">
+                <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#e8f5fe;color:#0264c8;font-size:12px;font-weight:700;margin-bottom:6px">Tư vấn lưu trú</span>
+                <p style="margin:0;font-size:13px;color:#475569;line-height:1.5">Nhân viên sẽ hỗ trợ kiểm tra phòng trống và báo giá trực tiếp cho bạn.</p>
+            </div>
+            <?php else: ?>
+            <div style="padding:14px 0;border-bottom:1px solid #f1f5f9">
+                <img src="<?= e($roomThumbUrl) ?>" alt="<?= e($room['Ten_Loai_Phong']) ?>" style="width:100%;height:145px;border-radius:10px;object-fit:cover;margin-bottom:10px">
+                <div id="brSummaryRoomQtyTitle" style="font-size:15px;font-weight:800;color:#0f172a;margin-bottom:6px"><?= (int)$form['rooms'] ?> × <?= e($room['Ten_Loai_Phong']) ?></div>
+                <div id="brSummaryGuestLine" style="font-size:12.5px;color:#0264c8;font-weight:700;margin-bottom:6px"><?= (int)$form['adults'] ?> người lớn<?= $form['children'] > 0 ? ', ' . (int)$form['children'] . ' trẻ em' : '' ?> · <?= (int)$form['rooms'] ?> phòng</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px 12px;font-size:12.5px;color:#475569">
+                    <?php if (!empty($room['Dien_Tich_M2'])): ?><span><i class="fa-solid fa-expand" style="color:#0194f3"></i> <?= (int)$room['Dien_Tich_M2'] ?> m²</span><?php endif; ?>
+                    <?php if (!empty($room['Loai_Giuong'])): ?><span><i class="fa-solid fa-bed" style="color:#0194f3"></i> <?= e($room['Loai_Giuong']) ?></span><?php endif; ?>
+                    <span><i class="fa-solid fa-user-group" style="color:#0194f3"></i> Tối đa <?= (int)$room['So_Nguoi_Lon_Toi_Da'] ?> người lớn/phòng</span>
+                </div>
+                <?php
+                $sumAmStmt = $db->prepare("SELECT t.Ten_Tien_Nghi FROM LOAI_PHONG_TIENNGHI lpt JOIN TIENNGHI t ON t.Ma_Tien_Nghi = lpt.Ma_Tien_Nghi WHERE lpt.Ma_Loai_Phong = :rid AND t.Trang_Thai = 'active' AND t.Loai_Tien_Nghi = 'room' ORDER BY t.Ma_Tien_Nghi ASC");
+                $sumAmStmt->execute([':rid' => (int)$room['Ma_Loai_Phong']]);
+                $sumAmList = $sumAmStmt->fetchAll(PDO::FETCH_COLUMN);
+                if (!empty($sumAmList)):
+                ?>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:10px">
+                    <?php foreach ($sumAmList as $amName): ?>
+                    <span style="font-size:11.5px;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#334155;font-weight:600"><i class="fa-solid fa-check" style="color:#059669"></i> <?= e($amName) ?></span>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
+            <div style="padding-top:14px;display:flex;flex-direction:column;gap:9px;font-size:13px;color:#334155">
+                <div style="display:flex;justify-content:space-between;align-items:center"><span>Báo giá phòng</span><strong style="color:#0264c8">Giá cần xác nhận</strong></div>
+                <div style="display:flex;justify-content:space-between;align-items:center"><span>Trạng thái sau khi gửi</span><strong style="color:#0369a1">Chờ khách sạn xác nhận</strong></div>
+                <div style="display:flex;justify-content:space-between;align-items:center"><span>Thanh toán</span><strong style="color:#059669">Chưa thu tiền trước</strong></div>
+            </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+    (function(){
+        const sumCard = document.getElementById('tvlSummaryCard');
+        const sumBtn = document.getElementById('tvlSummaryToggle');
+        if (sumCard && sumBtn) {
+            sumBtn.addEventListener('click', function(){
+                const open = sumCard.classList.toggle('is-expanded');
+                sumBtn.textContent = open ? 'Thu gọn' : 'Xem chi tiết';
+                sumBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+        }
+    })();
+    </script>
+
+    <script>
+    (function(){
+        const ci = document.getElementById('brCheckin');
+        const co = document.getElementById('brCheckout');
+        const nb = document.getElementById('brNightsBadge');
+        const note = document.getElementById('brNote');
+        function updateNights(){
+            if (!ci || !co || !nb) return;
+            const d1 = new Date(ci.value), d2 = new Date(co.value);
+            const diff = Math.round((d2 - d1) / 86400000);
+            nb.textContent = (diff > 0 ? diff : 1) + ' đêm';
+        }
+        if (ci) ci.addEventListener('change', updateNights);
+        if (co) co.addEventListener('change', updateNights);
+        document.querySelectorAll('.br-chip[data-chip]').forEach(function(btn){
+            btn.addEventListener('click', function(){
+                if (!note) return;
+                const val = btn.getAttribute('data-chip');
+                if (note.value.indexOf(val) === -1) {
+                    note.value = note.value.trim() ? (note.value.trim() + '; ' + val) : val;
+                }
+            });
+        });
+
+        // Live refresh Dịch vụ gợi ý phù hợp khi đổi chuyến đi / nhu cầu / ngày / số khách
+        const svcSec = document.getElementById('brServiceSection');
+        const tripSel = document.getElementById('brTripType');
+        const svcWrap = document.getElementById('brSvcListsWrap');
+        const adultsEl = document.getElementById('brAdults');
+        const childEl = document.getElementById('brChildren');
+        function escHtml(s){ return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+        async function refreshServices(){
+            if (!svcSec || !svcWrap) return;
+            const checkedIds = new Set(Array.from(svcWrap.querySelectorAll('input[name="services[]"]:checked')).map(el => el.value));
+            const needs = Array.from(document.querySelectorAll('.br-need-chip.is-active')).map(b => b.getAttribute('data-need'));
+            const d1 = ci ? new Date(ci.value) : null, d2 = co ? new Date(co.value) : null;
+            const nights = (d1 && d2 && d2 > d1) ? Math.round((d2 - d1) / 86400000) : 1;
+            const res = await fetch('<?= BASE_URL ?>api/service-recommendations.php', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    hotel_id: parseInt(svcSec.getAttribute('data-hotel-id'), 10),
+                    room_type_id: parseInt(svcSec.getAttribute('data-room-id'), 10),
+                    adults: adultsEl ? parseInt(adultsEl.value || '2', 10) : 2,
+                    children: childEl ? parseInt(childEl.value || '0', 10) : 0,
+                    nights: nights,
+                    trip_type: tripSel ? tripSel.value : '',
+                    service_needs: needs
+                })
+            });
+            const data = await res.json();
+            if (!data || !data.success) return;
+            let html = '';
+            if (data.recommended && data.recommended.length) {
+                html += '<div style="margin-bottom:12px"><div style="font-size:13px;font-weight:800;color:#0369a1;margin-bottom:8px"><i class="fa-solid fa-wand-magic-sparkles"></i> Dịch vụ gợi ý phù hợp</div><div style="display:flex;flex-direction:column;gap:8px">';
+                data.recommended.forEach(function(sv){
+                    const chk = checkedIds.has(String(sv.service_id)) ? 'checked' : '';
+                    html += '<label style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 12px;border:1.5px solid #bae6fd;background:#f0f9ff;border-radius:10px;cursor:pointer">'
+                         + '<span style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="services[]" value="' + sv.service_id + '" ' + chk + ' style="margin-top:3px">'
+                         + '<span><strong style="font-size:13.5px;color:#0f172a">' + escHtml(sv.service_name) + '</strong>'
+                         + '<span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:#0284c7;color:#fff;font-size:11px;font-weight:700">Gợi ý phù hợp</span>'
+                         + '<div style="font-size:12px;color:#0369a1;margin-top:2px">' + escHtml(sv.reason) + '</div></span></span>'
+                         + '<span style="font-size:12px;font-weight:700;color:#475569;white-space:nowrap">' + escHtml(sv.price_label) + '</span></label>';
+                });
+                html += '</div></div>';
+            }
+            if (data.others && data.others.length) {
+                html += '<div><div style="font-size:13px;font-weight:700;color:#334155;margin-bottom:8px">' + (data.recommended && data.recommended.length ? 'Các dịch vụ khác tại khách sạn' : 'Dịch vụ có tại khách sạn') + '</div><div style="display:flex;flex-direction:column;gap:8px">';
+                data.others.forEach(function(sv){
+                    const chk = checkedIds.has(String(sv.service_id)) ? 'checked' : '';
+                    html += '<label style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #e2e8f0;background:#fff;border-radius:10px;cursor:pointer">'
+                         + '<span style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="services[]" value="' + sv.service_id + '" ' + chk + ' style="margin-top:3px">'
+                         + '<span><strong style="font-size:13.5px;color:#0f172a">' + escHtml(sv.service_name) + '</strong>'
+                         + '<div style="font-size:12px;color:#64748b;margin-top:2px">' + escHtml(sv.reason) + '</div></span></span>'
+                         + '<span style="font-size:12px;font-weight:700;color:#475569;white-space:nowrap">' + escHtml(sv.price_label) + '</span></label>';
+                });
+                html += '</div></div>';
+            }
+            svcWrap.innerHTML = html;
+        }
+        document.querySelectorAll('.br-need-chip').forEach(function(btn){
+            btn.addEventListener('click', function(){
+                const act = btn.classList.toggle('is-active');
+                btn.style.background = act ? '#0284c7' : '#f8fafc';
+                btn.style.color = act ? '#fff' : '#334155';
+                btn.style.borderColor = act ? '#0284c7' : '#cbd5e1';
+                refreshServices();
+            });
+        });
+        [tripSel, ci, co, adultsEl, childEl].forEach(function(el){ if (el) el.addEventListener('change', refreshServices); });
+
+        // Live đồng bộ sức chứa & tóm tắt phòng khi đổi số người/số phòng trên biểu mẫu
+        const roomsEl = document.getElementById('brRooms');
+        const capWarnEl = document.getElementById('brCapLiveWarn');
+        const sumTitleEl = document.getElementById('brSummaryRoomQtyTitle');
+        const sumGuestEl = document.getElementById('brSummaryGuestLine');
+        const maxAPerRoom = <?= $isConsultMode ? 200 : max(1, (int)$room['So_Nguoi_Lon_Toi_Da']) ?>;
+        const childUnverified = <?= (!$isConsultMode && ($room['So_Tre_Em_Toi_Da'] ?? null) === null) ? 'true' : 'false' ?>;
+        const maxCPerRoom = <?= $isConsultMode ? 100 : (($room['So_Tre_Em_Toi_Da'] ?? null) === null ? 2 : max(0, (int)$room['So_Tre_Em_Toi_Da'])) ?>;
+        const roomTypeName = <?= json_encode($isConsultMode ? 'Tư vấn lưu trú' : (string)$room['Ten_Loai_Phong'], JSON_UNESCAPED_UNICODE) ?>;
+        function syncCapacityLive() {
+            if (!adultsEl || !roomsEl) return;
+            const a = Math.max(1, parseInt(adultsEl.value || '1', 10) || 1);
+            const c = childEl ? Math.max(0, parseInt(childEl.value || '0', 10) || 0) : 0;
+            const r = Math.max(1, parseInt(roomsEl.value || '1', 10) || 1);
+            if (sumTitleEl) sumTitleEl.textContent = r + ' × ' + roomTypeName;
+            if (sumGuestEl) sumGuestEl.textContent = a + ' người lớn' + (c > 0 ? ', ' + c + ' trẻ em' : '') + ' · ' + r + ' phòng';
+            if (!capWarnEl) return;
+            const needA = Math.ceil(a / maxAPerRoom);
+            const needC = (c > 0 && maxCPerRoom > 0) ? Math.ceil(c / maxCPerRoom) : (c > 0 ? 999 : 1);
+            const needR = Math.max(1, needA, needC);
+            if (a > maxAPerRoom * r || (!childUnverified && c > maxCPerRoom * r)) {
+                capWarnEl.style.display = 'block';
+                capWarnEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Số khách hiện tại (' + a + ' người lớn' + (c > 0 ? ', ' + c + ' trẻ em' : '') + ') vượt sức chứa của ' + r + ' phòng ' + escHtml(roomTypeName) + ' (tối đa ' + maxAPerRoom + ' NL, ' + (childUnverified ? 'TE cần xác nhận' : (maxCPerRoom + ' TE')) + '/phòng).'
+                    + (needC < 999 ? ' <button type="button" id="brBtnFixRooms" style="margin-left:6px;padding:3px 9px;border:none;border-radius:6px;background:#ff5e1f;color:#fff;font-weight:700;cursor:pointer">Đề xuất ' + needR + ' phòng</button>' : '');
+                const fixBtn = document.getElementById('brBtnFixRooms');
+                if (fixBtn) fixBtn.addEventListener('click', function(){ roomsEl.value = String(needR); syncCapacityLive(); });
+            } else if (childUnverified && c > 0) {
+                capWarnEl.style.display = 'block';
+                capWarnEl.innerHTML = '<i class="fa-solid fa-circle-info"></i> Chính sách trẻ em của hạng phòng <strong>' + escHtml(roomTypeName) + '</strong> chưa xác minh cố định từ nguồn công bố — yêu cầu của bạn sẽ được gửi để khách sạn kiểm tra và xác nhận.';
+            } else {
+                capWarnEl.style.display = 'none';
+                capWarnEl.innerHTML = '';
+            }
+        }
+        [adultsEl, childEl, roomsEl].forEach(function(el){ if (el) el.addEventListener('change', syncCapacityLive); });
+    })();
+    </script>
+<?php endif; ?>
+</div>
+</div>
+<?php include 'includes/footer.php'; ?>

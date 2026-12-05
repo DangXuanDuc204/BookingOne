@@ -1,0 +1,200 @@
+{
+  "generated_at": "2026-11-19T22:53:30+07:00",
+  "restored_10_hotels": [
+    20,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    32,
+    33
+  ],
+  "still_hidden_16_hotels": [
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    41,
+    42,
+    43,
+    44,
+    45,
+    47,
+    48,
+    49,
+    50
+  ],
+  "room_images_replaced": 0,
+  "room_images_pending_quota": 231,
+  "items": [
+    {
+      "hotel_id": 20,
+      "hotel_name": "[Demo] Đà Lạt Misty Pine Homestay",
+      "status": "ĐẠT (Cover mới riêng, đã gỡ ẩn)",
+      "sha256": "5e48aee95f499d82ce6ffb9eb1095ec741b448e452357ca2da0974918b319133",
+      "dhash": "1b3333392faf313b",
+      "an_danh_muc_chinh": 0
+    },
+    {
+      "hotel_id": 23,
+      "hotel_name": "[Demo] Trần Phú Seaview Resort",
+      "status": "ĐẠT (Cover mới riêng, đã gỡ ẩn)",
+      "sha256": "576538d2859480485cc19ae7c5301c18a1a6339020444c774b26bbe6487d7817",
+      "dhash": "10000272539c3637",
+      "an_danh_muc_chinh": 0
+    },
+    {
+      "hotel_id": 24,
+      "hotel_name": "[Demo] Nha Trang Bay Boutique",
+      "status": "ĐẠT (Cover mới riêng, đã gỡ ẩn)",
+      "sha256": "389b8824a7f8281aec585e6bee90519c9c276c9cdeab98946fd7b07718fbbaf6",
+      "dhash": "08278f90485f861e",
+      "an_danh_muc_chinh": 0
+    },
+    {
+      "hotel_id": 25,
+      "hotel_name": "[Demo] Bãi Sau Sunrise Hotel",
+      "status": "ĐẠT (Cover mới riêng, đã gỡ ẩn)",
+      "sha256": "d24d2cd5f2a8f4c431db080305d074c92a16096b6c48044484105d664e821482",
+      "dhash": "f3ffecdebb76ffb7",
+      "an_danh_muc_chinh": 0
+    },
+    {
+      "hotel_id": 26,
+      "hotel_name": "[Demo] Long Hải Cliffside Villa",
+      "status": "ĐẠT (Cover mới riêng, đã gỡ ẩn)",
+      "sha256": "236874316598323ade8d5de45660211d85ab066d4508c69ae97068bb7288b602",
+      "dhash": "1b0f1c34605b9b2c",
+      "an_danh_muc_chinh": 0
+    },
+    {
+      "hotel_id": 27,
+      "hotel_name": "[Demo] Dương Đông Pearl Resort",
+      "status": "ĐẠT (Cover mới riêng, đã gỡ ẩn)",
+      "sha256": "b603fa21bb3857a1ec7494375d5baae2e487396cb048a8514b34ebbf2ba42b58",
+      "dhash": "214f41411141411b",
+      "an_danh_muc_chinh": 0
+    },
+    {
+      "hotel_id": 28,
+      "hotel_name": "[Demo] Nam Đảo Coral Homestay",
+      "status": "ĐẠT (Cover mới riêng, đã gỡ ẩn)",
+      "sha256": "14157bdf6bd68a4453ff66de7be9129df6e4e95357fcbe8e5106c41ae64ba47f",
+      "dhash": "c7f3b4723f2e2c4f",
+      "an_danh_muc_chinh": 0
+    },
+    {
+      "hotel_id": 29,
+      "hotel_name": "[Demo] Sông Hương Imperial Hotel",
+      "status": "ĐẠT (Cover mới riêng, đã gỡ ẩn)",
+      "sha256": "47d1adaab140bb00410d54c6db59e6ad79651772ce38e229358a11e8b82fbaa5",
+      "dhash": "4948485b39292b2b",
+      "an_danh_muc_chinh": 0
+    },
+    {
+      "hotel_id": 30,
+      "hotel_name": "[Demo] Kinh Thành Garden Homestay",
+      "status": "ĐẠT (Cover mới riêng, đã gỡ ẩn)",
+      "sha256": "674c4b99c2ed337ea6c8a45a9517649acf8705afb4c7fbe76e8299ee25dc4417",
+      "dhash": "1b07c0b1a68f4f87",
+      "an_danh_muc_chinh": 0
+    },
+    {
+      "hotel_id": 32,
+      "hotel_name": "[Demo] An Bàng Beachfront Villa",
+      "status": "ĐẠT (Cover mới riêng, đã gỡ ẩn)",
+      "sha256": "aed4120f2b0e70de35725b5a95c309ae949685d381a2e6ac48b829cab3350203",
+      "dhash": "1d4dc9495919e63a",
+      "an_danh_muc_chinh": 0
+    },
+    {
+      "hotel_id": 33,
+      "hotel_name": "[Demo] Fansipan Cloud View Resort",
+      "status": "ĐẠT (Cover mới riêng, đã gỡ ẩn)",
+      "sha256": "74204c483f6c59969ae8233607abe16a5a8aa05bf3377d4e73f976a664033a5d",
+      "dhash": "731f0f233147152b",
+      "an_danh_muc_chinh": 0
+    },
+    {
+      "hotel_id": 34,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 35,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 36,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 37,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 38,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 39,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 41,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 42,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 43,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 44,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 45,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 47,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 48,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 49,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    },
+    {
+      "hotel_id": 50,
+      "status": "CHƯA ĐẠT (Giữ ẩn An_Danh_Muc_Chinh=1 do quota AI 429)",
+      "an_danh_muc_chinh": 1
+    }
+  ]
+}

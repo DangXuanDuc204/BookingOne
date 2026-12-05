@@ -1,0 +1,215 @@
+/* [BC140] Traveloka-inspired Booking Confirmation & Checkout UI */
+.booking-page {
+    background: #f4f7fb;
+    padding: 20px 0 64px;
+}
+
+/* ── Progress Stepper ── */
+.tvb-stepper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+.tvb-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #64748b;
+}
+.tvb-step__num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+}
+.tvb-step.is-done { color: #059669; }
+.tvb-step.is-done .tvb-step__num { background: #dcfce7; color: #15803d; }
+.tvb-step.is-active { color: #0194f3; }
+.tvb-step.is-active .tvb-step__num { background: #0194f3; color: #ffffff; }
+.tvb-step-sep {
+    flex: 1 1 20px;
+    max-width: 48px;
+    height: 2px;
+    background: #e2e8f0;
+}
+
+/* ── 2-Column Checkout Layout ── */
+.booking-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 370px;
+    gap: 22px;
+    align-items: start;
+}
+.booking-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 20px 22px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+}
+.booking-card-title {
+    margin: 0 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+/* ── Policy Banner & Payment Options ── */
+.tvb-policy-banner {
+    background: linear-gradient(180deg, #f0f9ff 0%, #f8fbff 100%);
+    border: 1px solid #bae6fd;
+    border-left: 4px solid #0194f3;
+    border-radius: 12px;
+    padding: 12px 15px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    color: #0f172a;
+}
+.tvb-policy-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.45;
+}
+.tvb-policy-row i { margin-top: 3px; flex-shrink: 0; }
+.payment-option {
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px;
+    transition: border-color 0.16s, background 0.16s, box-shadow 0.16s;
+}
+.payment-option--active {
+    border-color: #0194f3 !important;
+    background: #f0f9ff !important;
+    box-shadow: 0 4px 14px rgba(1, 148, 243, 0.1);
+}
+
+/* ── Right Sticky Summary Card ── */
+.booking-summary-card {
+    position: sticky;
+    top: 118px;
+    background: #ffffff;
+    border: 1px solid #dbe4ee;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+}
+.tvb-pay-split {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin: 10px 0 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+}
+.tvb-pay-split__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+.tvb-pay-split__row strong {
+    font-weight: 800;
+    white-space: nowrap;
+}
+.booking-submit-btn {
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 0;
+    background: linear-gradient(135deg, #ff5e1f 0%, #ea580c 100%);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 6px 18px rgba(255, 94, 31, 0.28);
+    transition: background 0.15s, transform 0.15s;
+}
+.booking-submit-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+    transform: translateY(-1px);
+}
+.booking-submit-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* ── Tablet & Mobile Responsive ── */
+@media (max-width: 960px) {
+    .booking-layout {
+        grid-template-columns: 1fr;
+    }
+    .booking-sidebar {
+        order: 2;
+    }
+    .booking-main {
+        order: 1;
+    }
+    .booking-summary-card {
+        position: static;
+    }
+    .booking-page {
+        padding-bottom: 92px;
+    }
+}
+
+@media (max-width: 600px) {
+    .tvb-stepper {
+        padding: 8px 12px;
+        gap: 6px;
+    }
+    .tvb-step { font-size: 12px; }
+    .tvb-step-sep { max-width: 18px; }
+    .booking-card,
+    .booking-summary-card {
+        padding: 15px;
+        border-radius: 14px;
+    }
+    .booking-hotel-info,
+    .booking-room-info {
+        flex-direction: column;
+    }
+    .booking-hotel-img,
+    .booking-room-img {
+        width: 100%;
+        height: 150px;
+    }
+    .payment-option {
+        flex-wrap: wrap;
+    }
+    .po-amount {
+        width: 100%;
+        text-align: left;
+        padding-left: 26px;
+    }
+}

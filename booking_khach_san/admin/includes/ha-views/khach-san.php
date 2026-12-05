@@ -1,0 +1,546 @@
+<?php
+/**
+ * [BC157] Hotel Admin Hotel Profile View (Inspired by Nhom 9 — Hinh 5.24)
+ * Preserves 100% of update_hotel, MapLibre picker, BC155 FileReader upload preview & CRUD,
+ * deposit policy & readiness checks from admin/khach-san/index.php.
+ */
+if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
+    http_response_code(403);
+    exit('403 Forbidden');
+}
+require_once __DIR__ . '/../../../includes/ha-ui-helpers.php';
+if (is_file(__DIR__ . '/../../../includes/rating-functions.php')) {
+    require_once __DIR__ . '/../../../includes/rating-functions.php';
+}
+
+// Fetch partner info, hotel amenities, check-in/out policy & active contract for selected hotel
+$partnerInfo    = null;
+$hotelAmenities = [];
+$hotelPolicyRow = null;
+$hotelContract  = null;
+
+if ($selectedHotel) {
+    $shid = (int)$selectedHotel['Ma_Khach_San'];
+    if (!empty($selectedHotel['Ma_Doi_Tac'])) {
+        $stDt = $db->prepare("
+            SELECT dt.*, nd.Ho_Ten AS Ten_Chu_TK, nd.Email AS Email_DT, nd.So_Dien_Thoai AS SDT_DT
+            FROM DOITAC dt
+            LEFT JOIN NGUOIDUNG nd ON nd.Ma_Nguoi_Dung = dt.Ma_Nguoi_Dung
+            WHERE dt.Ma_Doi_Tac = :dtid LIMIT 1
+        ");
+        $stDt->execute([':dtid' => (int)$selectedHotel['Ma_Doi_Tac']]);
+        $partnerInfo = $stDt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    $stTn = $db->prepare("
+        SELECT tn.Ten_Tien_Nghi, tn.Icon
+        FROM KHACHSAN_TIENNGHI ktn
+        JOIN TIENNGHI tn ON tn.Ma_Tien_Nghi = ktn.Ma_Tien_Nghi
+        WHERE ktn.Ma_Khach_San = :hid
+        ORDER BY tn.Ten_Tien_Nghi ASC
+    ");
+    $stTn->execute([':hid' => $shid]);
+    $hotelAmenities = $stTn->fetchAll(PDO::FETCH_ASSOC);
+
+    $stPol = $db->prepare("SELECT * FROM CHINHSACH_KHACHSAN WHERE Ma_Khach_San = :hid LIMIT 1");
+    $stPol->execute([':hid' => $shid]);
+    $hotelPolicyRow = $stPol->fetch(PDO::FETCH_ASSOC) ?: null;
+
+    $stHd = $db->prepare("SELECT * FROM HOP_DONG_DOI_TAC WHERE Ma_Khach_San = :hid ORDER BY Ma_Hop_Dong DESC LIMIT 1");
+    $stHd->execute([':hid' => $shid]);
+    $hotelContract = $stHd->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+
+$activeTab = trim((string)($_GET['tab'] ?? 'overview'));
+if (!in_array($activeTab, ['overview', 'edit', 'images', 'policy', 'readiness'], true)) {
+    $activeTab = 'overview';
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $pa = trim((string)($_POST['action'] ?? ''));
+    if (in_array($pa, ['upload_hotel_image', 'set_primary_hotel_image', 'delete_hotel_image'], true)) $activeTab = 'images';
+    elseif ($pa === 'save_deposit_policy') $activeTab = 'policy';
+    elseif ($pa === 'update_hotel') $activeTab = 'edit';
+}
+?>
+<div class="ha-page">
+    <?php if ($actionSuccess !== ''): ?>
+    <div class="ha-alert ha-alert--success"><i class="fa-solid fa-circle-check"></i><span><?= e($actionSuccess) ?></span></div>
+    <?php endif; ?>
+    <?php if ($actionError !== ''): ?>
+    <div class="ha-alert ha-alert--error"><i class="fa-solid fa-circle-exclamation"></i><span><?= e($actionError) ?></span></div>
+    <?php endif; ?>
+
+    <?php if (empty($manageableHotels)): ?>
+    <div class="ha-card ha-empty">
+        <i class="fa-solid fa-hotel"></i>
+        <p style="margin:0">Tài khoản của bạn hiện chưa có khách sạn nào được phân công.</p>
+    </div>
+    <?php elseif ($selectedHotel):
+        $hst      = $hotelStatusLabels[$selectedHotel['Trang_Thai']] ?? ['label' => $selectedHotel['Trang_Thai'], 'bg' => '#f1f5f9', 'fg' => '#334155'];
+        $selCover = $hotelCoverMap[$selectedHotelId] ?? null;
+    ?>
+
+    <!-- [SW-02] Single-hotel mode clarity banner when global switcher is in aggregate (0) mode -->
+    <?= haRenderSingleHotelModeNotice('Thông tin khách sạn', $selectedHotel, count($manageableHotels), (int)($activeScopeHotelId ?? 0)) ?>
+
+    <!-- Multi-hotel quick switch strip -->
+    <?php if (count($manageableHotels) > 1): ?>
+    <section class="ha-card ha-card--tight" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+        <div style="font-size:12.5px;font-weight:800;color:#475569">
+            <i class="fa-solid fa-building" style="color:#2563eb;margin-right:5px"></i> Khách sạn đang xem:
+        </div>
+        <div class="ha-pill-tabs">
+            <?php foreach ($manageableHotels as $mh):
+                $mhid = (int)$mh['Ma_Khach_San'];
+            ?>
+            <a href="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= $mhid ?>&switch_hotel_id=<?= $mhid ?>"
+               class="ha-pill-tab <?= $mhid === $selectedHotelId ? 'is-active' : '' ?>" style="padding:6px 12px;font-size:12.2px">
+                #<?= $mhid ?> · <?= e($mh['Ten_Khach_San']) ?>
+            </a>
+            <?php endforeach; ?>
+        </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- ═══ TOP PROFILE HERO CARD (Hinh 5.24) ═══ -->
+    <section class="ha-card">
+        <div class="ha-profile-top">
+            <div class="ha-profile-photo">
+                <?php if (!empty($selCover['has_real_image'])): ?>
+                    <img src="<?= e($selCover['url']) ?>" alt="<?= e($selectedHotel['Ten_Khach_San']) ?>">
+                    <span class="ha-profile-photo-cap">
+                        <i class="fa-regular fa-images"></i> Ảnh đại diện · <?= count($hotelImages) ?> ảnh
+                    </span>
+                <?php else: ?>
+                    <?= haRenderMissingImagePlaceholder('Chưa có ảnh đại diện khách sạn', '', 'lg') ?>
+                <?php endif; ?>
+            </div>
+
+            <div style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+                <div class="ha-field-grid-2">
+                    <div class="ha-field-box">
+                        <div class="ha-field-lbl">Mã khách sạn</div>
+                        <div class="ha-field-val">#<?= (int)$selectedHotel['Ma_Khach_San'] ?></div>
+                    </div>
+                    <div class="ha-field-box">
+                        <div class="ha-field-lbl">Tên khách sạn</div>
+                        <div class="ha-field-val"><?= e($selectedHotel['Ten_Khach_San']) ?></div>
+                    </div>
+                    <div class="ha-field-box">
+                        <div class="ha-field-lbl">Loại hình</div>
+                        <div class="ha-field-val"><?= e((string)($selectedHotel['Loai_Hinh'] ?? 'Khách sạn')) ?></div>
+                    </div>
+                    <div class="ha-field-box">
+                        <div class="ha-field-lbl">Số sao</div>
+                        <div class="ha-field-val" style="color:#d97706"><?= (int)($selectedHotel['So_Sao'] ?? 3) ?> ★</div>
+                    </div>
+                    <div class="ha-field-box">
+                        <div class="ha-field-lbl">Trạng thái</div>
+                        <div class="ha-field-val">
+                            <?= haRenderEntityStatusBadge((string)$selectedHotel['Trang_Thai'], 'hotel') ?>
+                        </div>
+                    </div>
+                    <div class="ha-field-box">
+                        <div class="ha-field-lbl">Ngày tạo</div>
+                        <div class="ha-field-val"><?= e(haFormatDateTime((string)($selectedHotel['Ngay_Tao'] ?? ''))) ?></div>
+                    </div>
+                    <div class="ha-field-box span-2">
+                        <div class="ha-field-lbl">Địa chỉ</div>
+                        <div class="ha-field-val"><?= e($selectedHotel['Dia_Chi']) ?></div>
+                    </div>
+                    <div class="ha-field-box">
+                        <div class="ha-field-lbl">Tỉnh / Thành phố</div>
+                        <div class="ha-field-val"><?= e((string)($selectedHotel['Ten_Tinh_Thanh'] ?? '—')) ?></div>
+                    </div>
+                    <?php
+                    $selRatingSum = function_exists('boResolveHotelCardRating')
+                        ? boResolveHotelCardRating($selectedHotel, $db)
+                        : [
+                            'has_reviews' => ((int)($selectedHotel['So_Luong_Danh_Gia'] ?? 0) > 0 && (float)($selectedHotel['Diem_Danh_Gia'] ?? 0) > 0),
+                            'total_count' => (int)($selectedHotel['So_Luong_Danh_Gia'] ?? 0),
+                            'primary_score' => (float)($selectedHotel['Diem_Danh_Gia'] ?? 0),
+                            'primary_scale' => ((float)($selectedHotel['Diem_Danh_Gia'] ?? 0) > 5.0) ? 10 : 5,
+                        ];
+                    $selRatingText = !empty($selRatingSum['has_reviews'])
+                        ? (haFormatHotelRatingLabel((float)$selRatingSum['primary_score'], (int)$selRatingSum['total_count'], $selRatingSum['primary_scale'] ?? null) . ' ★')
+                        : 'Chưa có đánh giá';
+                    ?>
+                    <div class="ha-field-box">
+                        <div class="ha-field-lbl">Đánh giá &amp; Loại phòng</div>
+                        <div class="ha-field-val"><?= e($selRatingText) ?> · <?= count($roomTypes) ?> loại phòng</div>
+                    </div>
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                    <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--primary"><i class="fa-solid fa-bed"></i> Quản lý loại phòng (<?= count($roomTypes) ?>)</a>
+                    <a href="<?= BASE_URL ?>admin/gia-phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue"><i class="fa-solid fa-tags"></i> Lịch giá</a>
+                    <a href="<?= BASE_URL ?>admin/ton-phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue"><i class="fa-solid fa-calendar-days"></i> Lịch tồn</a>
+                    <a href="<?= BASE_URL ?>admin/khach-san/bao-cao.php?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--outline"><i class="fa-solid fa-chart-line"></i> Doanh thu</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══ STRUCTURED TABS ═══ -->
+    <section class="ha-card">
+        <div class="ha-tabs">
+            <button type="button" class="ha-tab-btn <?= $activeTab === 'overview' ? 'is-active' : '' ?>" data-ha-tab="overview" data-ha-tab-group="hotelProfile">
+                <i class="fa-solid fa-circle-info"></i> Tổng quan &amp; Đối tác
+            </button>
+            <button type="button" class="ha-tab-btn <?= $activeTab === 'edit' ? 'is-active' : '' ?>" data-ha-tab="edit" data-ha-tab-group="hotelProfile">
+                <i class="fa-solid fa-pen-to-square"></i> Chỉnh sửa &amp; Bản đồ MapLibre
+            </button>
+            <button type="button" class="ha-tab-btn <?= $activeTab === 'images' ? 'is-active' : '' ?>" data-ha-tab="images" data-ha-tab-group="hotelProfile">
+                <i class="fa-regular fa-images"></i> Hình ảnh khách sạn (<?= count($hotelImages) ?>)
+            </button>
+            <button type="button" class="ha-tab-btn <?= $activeTab === 'policy' ? 'is-active' : '' ?>" data-ha-tab="policy" data-ha-tab-group="hotelProfile">
+                <i class="fa-solid fa-hand-holding-dollar"></i> Chính sách Đặt cọc &amp; Hủy
+            </button>
+            <button type="button" class="ha-tab-btn <?= $activeTab === 'readiness' ? 'is-active' : '' ?>" data-ha-tab="readiness" data-ha-tab-group="hotelProfile">
+                <i class="fa-solid fa-shield-halved"></i> Trạng thái Hồ sơ &amp; Hợp đồng
+            </button>
+        </div>
+
+        <!-- TAB 1: OVERVIEW & PARTNER INFO (Hinh 5.24 bottom 2-col) -->
+        <div data-ha-pane="overview" data-ha-tab-group="hotelProfile" style="<?= $activeTab === 'overview' ? '' : 'display:none' ?>">
+            <div class="ha-grid-2" style="margin-bottom:16px">
+                <div style="border:1px solid #e2e8f0;border-radius:14px;padding:16px">
+                    <span class="ha-eyebrow" style="margin-bottom:6px">MÔ TẢ</span>
+                    <h3 style="margin:0 0 10px;font-size:16px;font-weight:800">Giới thiệu khách sạn</h3>
+                    <div class="ha-field-box" style="margin-bottom:10px">
+                        <div class="ha-field-lbl">Mô tả ngắn</div>
+                        <div style="font-size:13.2px;color:#334155;line-height:1.55">
+                            <?= !empty($selectedHotel['Mo_Ta_Ngan']) ? e((string)$selectedHotel['Mo_Ta_Ngan']) : '<em>Chưa cập nhật mô tả ngắn.</em>' ?>
+                        </div>
+                    </div>
+                    <?php if (!empty($selectedHotel['Mo_Ta_Chi_Tiet'])): ?>
+                    <div class="ha-field-box">
+                        <div class="ha-field-lbl">Mô tả chi tiết</div>
+                        <div style="font-size:13px;color:#475569;line-height:1.55"><?= nl2br(e((string)$selectedHotel['Mo_Ta_Chi_Tiet'])) ?></div>
+                    </div>
+                    <?php endif; ?>
+                </div>
+
+                <div style="border:1px solid #e2e8f0;border-radius:14px;padding:16px">
+                    <span class="ha-eyebrow ha-eyebrow--purple" style="margin-bottom:6px">ĐỐI TÁC</span>
+                    <h3 style="margin:0 0 10px;font-size:16px;font-weight:800">Thông tin đối tác &amp; Hợp đồng</h3>
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                        <div class="ha-field-box">
+                            <div class="ha-field-lbl">Tên công ty / Đơn vị đối tác</div>
+                            <div class="ha-field-val"><?= e((string)($partnerInfo['Ten_Cong_Ty'] ?? ($partnerInfo['Ten_Doi_Tac'] ?? 'Phân công trực tiếp cho Hotel Admin'))) ?></div>
+                        </div>
+                        <div class="ha-field-box">
+                            <div class="ha-field-lbl">Email &amp; Số điện thoại liên hệ</div>
+                            <div class="ha-field-val">
+                                <?= e((string)($partnerInfo['Email_DT'] ?? currentUserEmail())) ?>
+                                <?= !empty($partnerInfo['SDT_DT']) ? ' · ' . e((string)$partnerInfo['SDT_DT']) : '' ?>
+                            </div>
+                        </div>
+                        <div class="ha-field-box">
+                            <div class="ha-field-lbl">Hợp đồng &amp; Giờ nhận/trả phòng</div>
+                            <div class="ha-field-val">
+                                <?php if ($hotelContract): ?>
+                                    HĐ <?= e((string)$hotelContract['So_Hop_Dong']) ?> <?= haRenderContractStatusBadge((string)$hotelContract['Trang_Thai_Hop_Dong']) ?>
+                                <?php else: ?>
+                                    Chưa gắn hợp đồng đối tác
+                                <?php endif; ?>
+                                <?php if ($hotelPolicyRow): ?>
+                                    <div style="font-size:12px;color:#475569;margin-top:3px">
+                                        Nhận phòng: <strong><?= e(substr((string)($hotelPolicyRow['Gio_Nhan_Phong'] ?? '14:00'), 0, 5)) ?></strong> ·
+                                        Trả phòng: <strong><?= e(substr((string)($hotelPolicyRow['Gio_Tra_Phong'] ?? '12:00'), 0, 5)) ?></strong>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="border:1px solid #e2e8f0;border-radius:14px;padding:16px">
+                <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:10px">
+                    <i class="fa-solid fa-sparkles" style="color:#2563eb;margin-right:5px"></i> Tiện nghi khách sạn (<?= count($hotelAmenities) ?>)
+                </div>
+                <?php if (empty($hotelAmenities)): ?>
+                    <p style="margin:0;color:#64748b;font-size:13px">Chưa cấu hình danh sách tiện nghi cho khách sạn này.</p>
+                <?php else: ?>
+                    <div class="ha-spec-chips" style="margin:0">
+                        <?php foreach ($hotelAmenities as $am): ?>
+                        <span class="ha-spec-chip"><i class="fa-solid fa-check" style="color:#10b981"></i> <?= e((string)$am['Ten_Tien_Nghi']) ?></span>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- TAB 2: EDIT PROFILE & MAPLIBRE COORDINATES -->
+        <div data-ha-pane="edit" data-ha-tab-group="hotelProfile" style="<?= $activeTab === 'edit' ? '' : 'display:none' ?>">
+            <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>&tab=edit" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" value="update_hotel">
+                <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+
+                <div>
+                    <label class="ha-label">Tên khách sạn *</label>
+                    <input type="text" name="ten_khach_san" class="ha-input" required maxlength="200" value="<?= e($selectedHotel['Ten_Khach_San']) ?>">
+                </div>
+                <div>
+                    <label class="ha-label">Tỉnh / Thành phố *</label>
+                    <select name="ma_tinh_thanh" class="ha-select">
+                        <?php foreach ($tinhList as $t): ?>
+                        <option value="<?= (int)$t['Ma_Tinh_Thanh'] ?>" <?= (int)$t['Ma_Tinh_Thanh'] === (int)$selectedHotel['Ma_Tinh_Thanh'] ? 'selected' : '' ?>><?= e($t['Ten_Tinh_Thanh']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label">Loại hình</label>
+                    <input type="text" name="loai_hinh" class="ha-input" maxlength="100" value="<?= e($selectedHotel['Loai_Hinh'] ?? 'Khách sạn') ?>">
+                </div>
+                <div>
+                    <label class="ha-label">Hạng sao (1–5)</label>
+                    <input type="number" name="so_sao" class="ha-input" min="1" max="5" value="<?= (int)($selectedHotel['So_Sao'] ?? 3) ?>">
+                </div>
+                <div style="grid-column:1/-1">
+                    <label class="ha-label">Địa chỉ *</label>
+                    <input type="text" name="dia_chi" class="ha-input" required maxlength="255" value="<?= e($selectedHotel['Dia_Chi']) ?>">
+                </div>
+                <div>
+                    <label class="ha-label" for="admInputViDo">Vĩ độ (Latitude)</label>
+                    <input type="text" id="admInputViDo" name="vi_do" class="ha-input" value="<?= e((string)($selectedHotel['Vi_Do'] ?? '')) ?>" placeholder="VD: 10.776900">
+                </div>
+                <div>
+                    <label class="ha-label" for="admInputKinhDo">Kinh độ (Longitude)</label>
+                    <input type="text" id="admInputKinhDo" name="kinh_do" class="ha-input" value="<?= e((string)($selectedHotel['Kinh_Do'] ?? '')) ?>" placeholder="VD: 106.700900">
+                </div>
+                <div style="grid-column:1/-1">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                        <span class="ha-label" style="margin:0"><i class="fa-solid fa-map-location-dot" style="color:#2563eb"></i> Vị trí MapLibre (nhấp hoặc kéo ghim)</span>
+                        <span id="admMapPickerStatus" style="font-size:12px;color:#0284c7;font-weight:700"></span>
+                    </div>
+                    <div id="admHotelMapPicker" style="width:100%;height:280px;border-radius:12px;border:1.5px solid #cbd5e1;overflow:hidden;background:#f1f5f9"></div>
+                </div>
+                <div style="grid-column:1/-1">
+                    <label class="ha-label">Mô tả ngắn</label>
+                    <input type="text" name="mo_ta_ngan" class="ha-input" maxlength="500" value="<?= e((string)($selectedHotel['Mo_Ta_Ngan'] ?? '')) ?>">
+                </div>
+                <div style="grid-column:1/-1">
+                    <label class="ha-label">Mô tả chi tiết</label>
+                    <textarea name="mo_ta_chi_tiet" class="ha-textarea" rows="3"><?= e((string)($selectedHotel['Mo_Ta_Chi_Tiet'] ?? '')) ?></textarea>
+                </div>
+                <div style="grid-column:1/-1;display:flex;justify-content:flex-end">
+                    <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-floppy-disk"></i> Lưu thông tin khách sạn</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- TAB 3: HOTEL IMAGES (Preserves 100% of BC155 FileReader Live Preview & CRUD) -->
+        <div id="hotelImagesCard" data-ha-pane="images" data-ha-tab-group="hotelProfile" style="<?= $activeTab === 'images' ? '' : 'display:none' ?>">
+            <form method="POST" enctype="multipart/form-data" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>&tab=images#hotelImagesCard"
+                  style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:16px">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" value="upload_hotel_image">
+                <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+                <input type="file" id="inpHotelImageFile" name="hotel_image_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:13px" onchange="previewHotelUploadImage(this)">
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#334155;cursor:pointer">
+                    <input type="checkbox" name="la_anh_chinh" value="1" <?= empty($hotelImages) ? 'checked' : '' ?>>
+                    <span>Đặt làm ảnh đại diện chính</span>
+                </label>
+                <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-upload"></i> Tải ảnh lên</button>
+                <div id="hotelUploadPreviewBox" style="display:none;width:100%;margin-top:8px;padding:10px;background:#fff;border:1.5px dashed #2563eb;border-radius:10px;align-items:center;gap:12px">
+                    <img id="hotelUploadPreviewImg" src="<?= e(haGetTransparentImagePlaceholderUri()) ?>" alt="Xem trước ảnh tải lên" style="width:128px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1">
+                    <div style="font-size:12.5px;color:#334155">
+                        <div style="font-weight:800;color:#2563eb"><i class="fa-solid fa-eye"></i> Xem trước ảnh trước khi lưu:</div>
+                        <div id="hotelUploadPreviewMeta" style="color:#475569;margin-top:2px"></div>
+                    </div>
+                </div>
+            </form>
+            <script>
+            function previewHotelUploadImage(inp) {
+                var box = document.getElementById('hotelUploadPreviewBox');
+                var img = document.getElementById('hotelUploadPreviewImg');
+                var meta = document.getElementById('hotelUploadPreviewMeta');
+                if (!box || !img || !inp.files || !inp.files[0]) { if (box) box.style.display = 'none'; return; }
+                var f = inp.files[0];
+                var reader = new FileReader();
+                reader.onload = function (ev) {
+                    img.src = ev.target.result;
+                    if (meta) meta.textContent = f.name + ' (' + Math.round(f.size / 1024) + ' KB · ' + (f.type || 'image') + ')';
+                    box.style.display = 'flex';
+                };
+                reader.readAsDataURL(f);
+            }
+            </script>
+
+            <?php if (empty($hotelImages)): ?>
+            <div class="ha-empty">
+                <i class="fa-regular fa-image"></i>
+                <div>Khách sạn hiện chưa có hình ảnh nào. Hãy tải ảnh đại diện ở biểu mẫu phía trên.</div>
+            </div>
+            <?php else: ?>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px">
+                <?php foreach ($hotelImages as $imgItem):
+                    $isPrim = ((int)$imgItem['La_Anh_Chinh'] === 1);
+                ?>
+                <div style="border:<?= $isPrim ? '2px solid #2563eb' : '1px solid #e2e8f0' ?>;border-radius:12px;overflow:hidden;background:#fff">
+                    <div style="position:relative;height:132px;background:#f1f5f9">
+                        <?php if (!empty($imgItem['_exists'])): ?>
+                            <img src="<?= e($imgItem['_url']) ?>" alt="Ảnh #<?= (int)$imgItem['Ma_Anh'] ?>" style="width:100%;height:100%;object-fit:cover;display:block">
+                        <?php else: ?>
+                            <?= haRenderMissingImagePlaceholder('Tệp ảnh không tồn tại', '', 'sm') ?>
+                        <?php endif; ?>
+                        <?php if ($isPrim): ?>
+                            <span class="ha-badge ha-badge--blue" style="position:absolute;top:8px;left:8px">Ảnh chính</span>
+                        <?php endif; ?>
+                    </div>
+                    <div style="padding:10px;font-size:11.8px;color:#475569">
+                        <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px"><code>#<?= (int)$imgItem['Ma_Anh'] ?></code> · <?= e(basename((string)$imgItem['Duong_Dan_Anh'])) ?></div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap">
+                            <?php if (!$isPrim): ?>
+                            <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>&tab=images#hotelImagesCard">
+                                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                <input type="hidden" name="action" value="set_primary_hotel_image">
+                                <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+                                <input type="hidden" name="ma_anh" value="<?= (int)$imgItem['Ma_Anh'] ?>">
+                                <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-blue">Đặt ảnh chính</button>
+                            </form>
+                            <?php endif; ?>
+                            <?php if (count($hotelImages) > 1): ?>
+                            <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>&tab=images#hotelImagesCard">
+                                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                <input type="hidden" name="action" value="delete_hotel_image">
+                                <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+                                <input type="hidden" name="ma_anh" value="<?= (int)$imgItem['Ma_Anh'] ?>">
+                                <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-danger" data-ha-confirm-title="Xóa ảnh khách sạn" data-ha-confirm="Xóa hình ảnh #<?= (int)$imgItem['Ma_Anh'] ?> khỏi khách sạn?">Xóa</button>
+                            </form>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+        </div>
+
+        <!-- TAB 4: DEPOSIT & CANCEL POLICY -->
+        <div id="depositPolicyCard" data-ha-pane="policy" data-ha-tab-group="hotelProfile" style="<?= $activeTab === 'policy' ? '' : 'display:none' ?>">
+            <?php if ($hotelDepPolicy):
+                $dpMode = (string)$hotelDepPolicy['mode'];
+            ?>
+            <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>&tab=policy"
+                  style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" value="save_deposit_policy">
+                <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+                <input type="hidden" name="trang_thai_xac_minh_chinh_sach" value="cho_duyet">
+
+                <div>
+                    <label class="ha-label">Chế độ đặt cọc / thanh toán *</label>
+                    <select name="loai_chinh_sach_thanh_toan" class="ha-select" onchange="var m=this.value; document.getElementById('haWrapPct').style.display=(m==='deposit_percent'?'block':'none'); document.getElementById('haWrapFix').style.display=(m==='deposit_fixed'?'block':'none');">
+                        <option value="unverified" <?= $dpMode === 'unverified' ? 'selected' : '' ?>>Chưa xác minh</option>
+                        <option value="no_deposit" <?= $dpMode === 'no_deposit' ? 'selected' : '' ?>>Không yêu cầu đặt cọc (0 đ)</option>
+                        <option value="deposit_percent" <?= $dpMode === 'deposit_percent' ? 'selected' : '' ?>>Đặt cọc theo % tổng đơn</option>
+                        <option value="deposit_fixed" <?= $dpMode === 'deposit_fixed' ? 'selected' : '' ?>>Đặt cọc cố định (VNĐ)</option>
+                        <option value="prepay_100" <?= $dpMode === 'prepay_100' ? 'selected' : '' ?>>Thanh toán trước 100%</option>
+                    </select>
+                </div>
+                <div id="haWrapPct" style="display:<?= $dpMode === 'deposit_percent' ? 'block' : 'none' ?>">
+                    <label class="ha-label">Tỷ lệ cọc (1–99%)</label>
+                    <input type="number" step="0.5" min="1" max="99" name="ty_le_coc" class="ha-input" value="<?= e($hotelDepPolicy['deposit_percent'] !== null ? (string)$hotelDepPolicy['deposit_percent'] : '') ?>">
+                </div>
+                <div id="haWrapFix" style="display:<?= $dpMode === 'deposit_fixed' ? 'block' : 'none' ?>">
+                    <label class="ha-label">Tiền cọc cố định (VNĐ)</label>
+                    <input type="number" step="1000" min="10000" name="so_tien_coc_co_dinh" class="ha-input" value="<?= e($hotelDepPolicy['deposit_fixed'] !== null ? (string)(int)$hotelDepPolicy['deposit_fixed'] : '') ?>">
+                </div>
+                <div>
+                    <label class="ha-label">Điều kiện thu tiền</label>
+                    <select name="dieu_kien_thu_tien" class="ha-select">
+                        <option value="after_hotel_confirm" <?= $hotelDepPolicy['collect_timing'] === 'after_hotel_confirm' ? 'selected' : '' ?>>Sau khi KS xác nhận</option>
+                        <option value="immediate_hold" <?= $hotelDepPolicy['collect_timing'] === 'immediate_hold' ? 'selected' : '' ?>>Thu ngay khi giữ chỗ</option>
+                        <option value="at_checkin" <?= $hotelDepPolicy['collect_timing'] === 'at_checkin' ? 'selected' : '' ?>>Thu khi nhận phòng</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label">Hạn thanh toán cọc (phút)</label>
+                    <input type="number" min="5" max="2880" name="thoi_han_thanh_toan_coc_phut" class="ha-input" value="<?= (int)$hotelDepPolicy['payment_deadline_minutes'] ?>">
+                </div>
+                <div>
+                    <label class="ha-label">Thanh toán phần còn lại</label>
+                    <select name="thoi_diem_thanh_toan_con_lai" class="ha-select">
+                        <option value="at_checkin" <?= $hotelDepPolicy['balance_timing'] === 'at_checkin' ? 'selected' : '' ?>>Khi nhận phòng</option>
+                        <option value="before_checkin_24h" <?= $hotelDepPolicy['balance_timing'] === 'before_checkin_24h' ? 'selected' : '' ?>>Trước check-in 24h</option>
+                        <option value="not_applicable" <?= $hotelDepPolicy['balance_timing'] === 'not_applicable' ? 'selected' : '' ?>>Không áp dụng</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label">Hủy miễn phí trước (giờ)</label>
+                    <div style="display:flex;gap:8px;align-items:center">
+                        <input type="checkbox" name="cho_phep_huy_mien_phi" value="1" <?= $hotelDepPolicy['free_cancel_allowed'] ? 'checked' : '' ?>>
+                        <input type="number" min="0" max="720" name="so_gio_truoc_checkin_mien_phi" class="ha-input" value="<?= (int)$hotelDepPolicy['free_cancel_hours'] ?>">
+                    </div>
+                </div>
+                <div>
+                    <label class="ha-label">% Hoàn tiền sau hạn</label>
+                    <input type="number" step="5" min="0" max="100" name="ty_le_hoan_sau_han" class="ha-input" value="<?= e((string)$hotelDepPolicy['late_refund_percent']) ?>">
+                </div>
+                <div style="grid-column:1/-1">
+                    <label class="ha-label">Mô tả chính sách hủy hiển thị cho khách</label>
+                    <input type="text" name="chinh_sach_huy" class="ha-input" maxlength="500" value="<?= e($hotelDepPolicy['cancel_text']) ?>">
+                </div>
+                <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+                    <span style="font-size:12.4px;color:#475569">Đang áp dụng: <strong><?= e($hotelDepPolicy['raw_mode_label'] ?? $hotelDepPolicy['mode_label']) ?></strong> · <?= e($hotelDepPolicy['cancel_summary']) ?></span>
+                    <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-floppy-disk"></i> Gửi cập nhật chính sách</button>
+                </div>
+            </form>
+            <?php endif; ?>
+        </div>
+
+        <!-- TAB 5: READINESS & CONTRACT STATUS -->
+        <div data-ha-pane="readiness" data-ha-tab-group="hotelProfile" style="<?= $activeTab === 'readiness' ? '' : 'display:none' ?>">
+            <?php if ($readiness): ?>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:14px">
+                <?php foreach ($readiness['checks'] as $ck): ?>
+                <div style="padding:12px;border-radius:12px;border:1px solid <?= $ck['passed'] ? '#bbf7d0' : '#fde68a' ?>;background:<?= $ck['passed'] ? '#f0fdf4' : '#fffbeb' ?>">
+                    <div style="font-size:12.5px;font-weight:800;color:<?= $ck['passed'] ? '#15803d' : '#b45309' ?>;margin-bottom:4px">
+                        <i class="fa-solid <?= $ck['passed'] ? 'fa-circle-check' : 'fa-triangle-exclamation' ?>"></i> <?= e($ck['label']) ?>
+                    </div>
+                    <div style="font-size:12px;color:#334155"><?= e($ck['detail']) ?></div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/hop-dong.php" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-file-contract"></i> Xem &amp; Ký hợp đồng đối tác</a>
+                <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--outline ha-btn--sm"><i class="fa-solid fa-bed"></i> Mở quản lý loại phòng</a>
+            </div>
+        </div>
+    </section>
+    <?php endif; ?>
+</div>
+
+<link rel="stylesheet" href="<?= asset('assets/vendor/maplibre/maplibre-gl.css') ?>?v=<?= filemtime(__DIR__ . '/../../../assets/vendor/maplibre/maplibre-gl.css') ?>">
+<script src="<?= asset('assets/vendor/maplibre/maplibre-gl.js') ?>?v=<?= filemtime(__DIR__ . '/../../../assets/vendor/maplibre/maplibre-gl.js') ?>"></script>
+<script src="<?= asset('assets/js/bookingone-map.js') ?>?v=<?= filemtime(__DIR__ . '/../../../assets/js/bookingone-map.js') ?>"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var mapInited = false;
+    function ensureMap() {
+        if (mapInited || !window.BookingOneMap || !document.getElementById('admHotelMapPicker')) return;
+        var pane = document.getElementById('admHotelMapPicker').closest('[data-ha-pane]');
+        if (pane && pane.style.display === 'none') return;
+        mapInited = true;
+        window.BookingOneMap.initCoordinatePicker({
+            mapId: 'admHotelMapPicker',
+            latInputId: 'admInputViDo',
+            lngInputId: 'admInputKinhDo',
+            statusId: 'admMapPickerStatus',
+            boundaryUrl: '<?= asset('assets/data/vietnam-boundary.geojson') ?>?v=<?= filemtime(__DIR__ . '/../../../assets/data/vietnam-boundary.geojson') ?>',
+            provincesUrl: '<?= asset('assets/data/vietnam-provinces.json') ?>?v=<?= filemtime(__DIR__ . '/../../../assets/data/vietnam-provinces.json') ?>'
+        });
+    }
+    ensureMap();
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('[data-ha-tab="edit"]')) {
+            setTimeout(ensureMap, 60);
+        }
+    });
+});
+</script>

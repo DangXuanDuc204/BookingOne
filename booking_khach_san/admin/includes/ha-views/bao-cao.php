@@ -1,0 +1,386 @@
+<?php
+/**
+ * [BC158] Hotel Admin Revenue & Statistics View (Inspired by Nhom 9 — Hinh 5.25)
+ * All KPIs, refund-netted combo revenue chart, localized gateway breakdown,
+ * data-classification VND breakdown & CSV export come directly from real SQL.
+ */
+if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
+    http_response_code(403);
+    exit('403 Forbidden');
+}
+
+if (!function_exists('haFormatDate') && is_file(__DIR__ . '/../../../includes/ha-ui-helpers.php')) {
+    require_once __DIR__ . '/../../../includes/ha-ui-helpers.php';
+}
+
+$payTxCount  = 0;
+$gatewayRows = [];
+
+if (!empty($targetIds)) {
+    $inSql = implode(',', array_map('intval', $targetIds));
+    $stGw = $db->prepare("
+        SELECT tt.Cong_Thanh_Toan, COUNT(*) AS cnt, COALESCE(SUM(tt.So_Tien), 0) AS total_amt
+        FROM THANHTOAN tt
+        JOIN DATPHONG dp ON dp.Ma_Dat_Phong = tt.Ma_Dat_Phong
+        WHERE dp.Ma_Khach_San IN ({$inSql})
+          AND tt.Trang_Thai = 'thanh_cong'
+          AND DATE(COALESCE(tt.Ngay_Thanh_Toan, dp.Ngay_Tao)) BETWEEN :f AND :t
+        GROUP BY tt.Cong_Thanh_Toan
+    ");
+    $stGw->execute([':f' => $fromDate, ':t' => $toDate]);
+    $gatewayRows = $stGw->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($gatewayRows as &$gr) {
+        $payTxCount += (int)$gr['cnt'];
+        $gr['gw_label'] = function_exists('haGetPaymentGatewayLabel')
+            ? haGetPaymentGatewayLabel((string)$gr['Cong_Thanh_Toan'])
+            : getPaymentGatewayLabel((string)$gr['Cong_Thanh_Toan']);
+    }
+    unset($gr);
+}
+
+$reportTitleScope = ($rawHotelId > 0 && isset($hotelsById[$rawHotelId]))
+    ? (string)$hotelsById[$rawHotelId]['Ten_Khach_San']
+    : ('Tổng hợp ' . count($manageableHotels) . ' khách sạn');
+
+$revAlerts = [];
+if ((int)$summary['unverified_refund_count'] > 0) {
+    $revAlerts[] = [
+        'key'          => 'revenue.unverified_refunds',
+        'severity'     => 'action',
+        'category'     => 'Hoàn tiền',
+        'title'        => (int)$summary['unverified_refund_count'] . ' giao dịch hoàn tiền lịch sử (' . formatPrice($summary['unverified_refund_sum']) . ') thiếu chứng từ xác nhận',
+        'cause'        => 'Hệ thống giữ nguyên bản ghi lịch sử, không tự tạo chứng từ giả và không trừ khoản chưa xác minh khỏi Thực thu thuần.',
+        'count'        => (int)$summary['unverified_refund_count'],
+        'action_label' => 'Tra cứu thanh toán',
+        'action_url'   => BASE_URL . 'admin/thanh-toan/?status=hoan_tien',
+    ];
+}
+if ($summary['orders_total'] > 0) {
+    $clsParts = [];
+    if ($classBreakdown['actual']['orders'] > 0 || $classBreakdown['actual']['collected'] > 0) {
+        $clsParts[] = 'Thương mại xác minh: ' . (int)$classBreakdown['actual']['orders'] . ' đơn / thực thu ' . formatPrice($classBreakdown['actual']['collected']);
+    }
+    if ($classBreakdown['historical']['orders'] > 0 || $classBreakdown['historical']['collected'] > 0) {
+        $clsParts[] = 'Dữ liệu lịch sử chưa xác minh: ' . (int)$classBreakdown['historical']['orders'] . ' đơn / thực thu ' . formatPrice($classBreakdown['historical']['collected']);
+    }
+    if ($classBreakdown['test']['orders'] > 0 || $classBreakdown['test']['collected'] > 0) {
+        $clsParts[] = 'Kiểm thử / VNPay Sandbox: ' . (int)$classBreakdown['test']['orders'] . ' đơn / thực thu ' . formatPrice($classBreakdown['test']['collected']);
+    }
+    if (!empty($clsParts)) {
+        $revAlerts[] = [
+            'key'      => 'revenue.data_classification',
+            'severity' => 'info',
+            'category' => 'Phân loại dữ liệu',
+            'title'    => 'Phân tách nguồn dữ liệu trong kỳ (không đánh đồng lịch sử / kiểm thử với thương mại)',
+            'cause'    => implode(' · ', $clsParts) . ($classBreakdown['actual']['collected'] <= 0 ? ' · Thương mại xác minh: 0 ₫.' : '.'),
+        ];
+    }
+}
+?>
+<div class="ha-page">
+    <!-- Header + Emerald Export CSV (Hinh 5.25) -->
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+        <div>
+            <h1 style="margin:0 0 4px;font-size:22px;font-weight:800;color:#0f172a">Doanh thu – <?= e($reportTitleScope) ?></h1>
+            <p style="margin:0;font-size:13.2px;color:#64748b">Theo dõi giá trị đơn hợp lệ, thực thu thuần (đã trừ hoàn tiền), công nợ còn phải thu, hoa hồng và nhật ký vận hành.</p>
+        </div>
+        <?php if (!empty($targetIds)): ?>
+        <a href="?hotel_id=<?= (int)$rawHotelId ?>&amp;from_date=<?= urlencode($fromDate) ?>&amp;to_date=<?= urlencode($toDate) ?><?= isset($dataScope) ? ('&amp;scope=' . urlencode((string)$dataScope)) : '' ?>&amp;export=csv" class="ha-btn ha-btn--emerald">
+            <i class="fa-solid fa-file-csv"></i> Xuất CSV
+        </a>
+        <?php endif; ?>
+    </div>
+
+    <?php if (empty($manageableHotels)): ?>
+    <div class="ha-card ha-empty">
+        <i class="fa-solid fa-chart-simple"></i>
+        <p style="margin:0">Tài khoản chưa được phân công khách sạn nào để lập báo cáo.</p>
+    </div>
+    <?php else: ?>
+
+    <?php if (isset($dataScope) && function_exists('admRenderDataScopeSwitcher')): ?>
+    <?= admRenderDataScopeSwitcher(
+        (string)$dataScope,
+        BASE_URL . 'admin/khach-san/bao-cao.php',
+        ['hotel_id' => (int)$rawHotelId, 'from_date' => $fromDate, 'to_date' => $toDate],
+        [],
+        'scope'
+    ) ?>
+    <?php endif; ?>
+
+    <!-- 5 Vibrant Gradient KPI Cards (Exact Hinh 5.25 Palette) -->
+    <section class="ha-grad-grid-5">
+        <div class="ha-grad-kpi ha-grad--blue">
+            <div class="ha-grad-lbl">Tổng giá trị đơn hợp lệ</div>
+            <div class="ha-grad-val" style="font-size:21px"><?= number_format($summary['gross_booking'], 0, ',', '.') ?></div>
+            <div class="ha-grad-sub">Còn phải thu: <?= formatPrice($summary['pending_receivable']) ?></div>
+        </div>
+        <div class="ha-grad-kpi ha-grad--orange">
+            <div class="ha-grad-lbl">Hoa hồng dự kiến</div>
+            <div class="ha-grad-val" style="font-size:21px"><?= number_format($summary['commission_est'], 0, ',', '.') ?></div>
+            <div class="ha-grad-sub">Thực nhận: <?= formatPrice($summary['commission_actual']) ?></div>
+        </div>
+        <div class="ha-grad-kpi ha-grad--emerald">
+            <div class="ha-grad-lbl">Thực thu thuần</div>
+            <div class="ha-grad-val" style="font-size:21px"><?= number_format($summary['net_collected'], 0, ',', '.') ?></div>
+            <div class="ha-grad-sub">Thu <?= formatPrice($summary['paid_total']) ?> − Hoàn <?= formatPrice($summary['refunded_total']) ?></div>
+        </div>
+        <div class="ha-grad-kpi ha-grad--teal">
+            <div class="ha-grad-lbl">Booking</div>
+            <div class="ha-grad-val"><?= number_format($summary['orders_valid']) ?> <span style="font-size:15px;opacity:.85">/ <?= number_format($summary['orders_total']) ?></span></div>
+            <div class="ha-grad-sub">Tỷ lệ hủy: <?= $summary['cancel_rate'] ?>%</div>
+        </div>
+        <div class="ha-grad-kpi ha-grad--violet">
+            <div class="ha-grad-lbl">Thanh toán thành công</div>
+            <div class="ha-grad-val"><?= number_format($payTxCount) ?></div>
+            <div class="ha-grad-sub"><?= (int)($summary['review_count'] ?? 0) > 0 ? ('Đánh giá: ' . number_format((float)$summary['avg_rating'], 1) . '/' . ((float)$summary['avg_rating'] > 5.0 ? '10' : '5') . ' ★') : 'Chưa có đánh giá' ?></div>
+        </div>
+    </section>
+
+    <!-- Data Classification & Refund Reconciliation Notices -->
+    <?php if (!empty($revAlerts) && function_exists('haRenderAlertStack')): ?>
+    <?= haRenderAlertStack($revAlerts, ['max_visible' => 3]) ?>
+    <?php endif; ?>
+
+    <!-- Filter Bar (Hinh 5.25) -->
+    <section class="ha-card ha-card--tight">
+        <form method="GET" action="<?= BASE_URL ?>admin/khach-san/bao-cao.php" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between">
+            <?php if (isset($dataScope)): ?>
+            <input type="hidden" name="scope" value="<?= e((string)$dataScope) ?>">
+            <?php endif; ?>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;flex:1">
+                <div style="min-width:210px">
+                    <label class="ha-label">Phạm vi khách sạn</label>
+                    <select name="hotel_id" class="ha-select">
+                        <option value="0" <?= $rawHotelId === 0 ? 'selected' : '' ?>>Tất cả KS được giao (<?= count($manageableHotels) ?>)</option>
+                        <?php foreach ($manageableHotels as $mh): ?>
+                        <option value="<?= (int)$mh['Ma_Khach_San'] ?>" <?= (int)$mh['Ma_Khach_San'] === $rawHotelId ? 'selected' : '' ?>>
+                            #<?= (int)$mh['Ma_Khach_San'] ?> · <?= e($mh['Ten_Khach_San']) ?>
+                        </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label">Từ ngày</label>
+                    <input type="date" name="from_date" class="ha-input" value="<?= e($fromDate) ?>">
+                </div>
+                <div>
+                    <label class="ha-label">Đến ngày</label>
+                    <input type="date" name="to_date" class="ha-input" value="<?= e($toDate) ?>">
+                </div>
+                <div style="display:flex;gap:8px">
+                    <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-filter"></i> Lọc</button>
+                    <a href="<?= BASE_URL ?>admin/khach-san/bao-cao.php" class="ha-btn ha-btn--soft">Xóa lọc</a>
+                </div>
+            </div>
+            <div class="ha-badge ha-badge--slate" style="padding:7px 12px">
+                <i class="fa-regular fa-calendar"></i>
+                <?= function_exists('haFormatDateRange') ? haFormatDateRange($fromDate, $toDate, ' – ') : (dateVN($fromDate) . ' – ' . dateVN($toDate)) ?>
+            </div>
+        </form>
+    </section>
+
+    <!-- Dual Charts Row (Hinh 5.25: Combo Revenue Chart + Payment Gateway Breakdown) -->
+    <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:18px" class="ha-rev-charts-grid">
+        <section class="ha-card">
+            <div class="ha-card-head">
+                <div>
+                    <h2 class="ha-card-title">Biểu đồ doanh thu &amp; thực thu thuần theo tháng</h2>
+                    <p class="ha-card-sub">So sánh tổng giá trị đơn hợp lệ (cột xanh) với thực thu thanh toán đã trừ hoàn tiền (đường xanh lá).</p>
+                </div>
+            </div>
+            <?php if (empty($monthlySeries)): ?>
+            <div class="ha-empty" style="padding:36px 12px">
+                <i class="fa-solid fa-chart-column"></i>
+                <div>Không có dữ liệu giao dịch trong khoảng thời gian đã chọn.</div>
+            </div>
+            <?php else: ?>
+            <div style="height:280px;position:relative">
+                <canvas id="haRevComboChart"></canvas>
+            </div>
+            <?php endif; ?>
+        </section>
+
+        <section class="ha-card">
+            <div class="ha-card-head">
+                <div>
+                    <h2 class="ha-card-title">Phân loại theo cổng thanh toán</h2>
+                    <p class="ha-card-sub">Các giao dịch thanh toán thành công trong kỳ.</p>
+                </div>
+            </div>
+            <?php if (empty($gatewayRows)): ?>
+            <div class="ha-empty" style="padding:36px 12px">
+                <i class="fa-solid fa-chart-pie"></i>
+                <div>Chưa có giao dịch thanh toán thành công trong kỳ.</div>
+            </div>
+            <?php else: ?>
+            <div style="height:220px;position:relative">
+                <canvas id="haGatewayPieChart"></canvas>
+            </div>
+            <div style="margin-top:10px;display:flex;flex-direction:column;gap:5px;font-size:12px">
+                <?php foreach ($gatewayRows as $gr): ?>
+                <div style="display:flex;justify-content:space-between;color:#334155">
+                    <strong><?= e((string)$gr['gw_label']) ?> (<?= (int)$gr['cnt'] ?> GD)</strong>
+                    <span style="color:#059669;font-weight:800"><?= formatPrice((float)$gr['total_amt']) ?></span>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+        </section>
+    </div>
+
+    <!-- Detailed Hotel Revenue Breakdown Table -->
+    <section class="ha-card">
+        <div class="ha-card-head">
+            <h2 class="ha-card-title">Chi tiết doanh thu theo khách sạn (<?= count($hotelBreakdown) ?>)</h2>
+        </div>
+        <div class="ha-table-wrap">
+            <table class="ha-table">
+                <thead>
+                    <tr>
+                        <th>Khách sạn</th>
+                        <th>Trạng thái</th>
+                        <th style="text-align:center">Booking hợp lệ / Tổng</th>
+                        <th style="text-align:right">Giá trị đơn</th>
+                        <th style="text-align:right">Thực thu thuần</th>
+                        <th style="text-align:right">Còn phải thu</th>
+                        <th style="text-align:right">Hoa hồng (DK / TN)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($hotelBreakdown as $hb):
+                        $hid  = (int)$hb['Ma_Khach_San'];
+                        $netH = max(0.0, (float)$hb['da_thu'] - (float)$hb['da_hoan']);
+                        $recH = (float)($hb['con_phai_thu'] ?? 0);
+                        $hhDk = (float)($hb['hoa_hong'] ?? 0);
+                        $hhTn = (float)($hb['hoa_hong_thuc_nhan'] ?? 0);
+                    ?>
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:10px">
+                                <?= renderAdminHotelThumbHtml($coverMap[$hid] ?? null, (string)$hb['Ten_Khach_San'], 46, 34) ?>
+                                <div>
+                                    <strong>#<?= $hid ?> · <?= e($hb['Ten_Khach_San']) ?></strong>
+                                    <div style="font-size:11.5px;color:#d97706"><?= (int)$hb['So_Sao'] ?> ★</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <?= function_exists('haRenderEntityStatusBadge') ? haRenderEntityStatusBadge((string)$hb['Trang_Thai'], 'hotel') : '<span class="ha-badge ha-badge--green">' . e($hb['Trang_Thai']) . '</span>' ?>
+                        </td>
+                        <td style="text-align:center"><strong><?= (int)$hb['don_hop_le'] ?></strong> / <?= (int)$hb['so_don'] ?></td>
+                        <td style="text-align:right;font-weight:700"><?= formatPrice((float)$hb['tong_gia_tri']) ?></td>
+                        <td style="text-align:right;font-weight:800;color:#059669"><?= formatPrice($netH) ?></td>
+                        <td style="text-align:right;font-weight:700;color:<?= $recH > 0 ? '#d97706' : '#64748b' ?>"><?= formatPrice($recH) ?></td>
+                        <td style="text-align:right;font-weight:700;color:#ea580c"><?= formatPrice($hhDk) ?> / <span style="color:#059669"><?= formatPrice($hhTn) ?></span></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Audit Logs Table -->
+    <section class="ha-card">
+        <div class="ha-card-head">
+            <h2 class="ha-card-title"><i class="fa-solid fa-clock-rotate-left" style="color:#2563eb;margin-right:6px"></i>Lịch sử thao tác Giá, Tồn phòng &amp; Chính sách (<?= count($auditLogs) ?>)</h2>
+        </div>
+        <?php if (empty($auditLogs)): ?>
+        <p style="margin:0;color:#64748b;font-size:13px">Chưa có lịch sử thao tác nào trong phạm vi khách sạn này.</p>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="ha-table">
+                <thead>
+                    <tr><th>Thời điểm</th><th>Loại thao tác</th><th>Khách sạn</th><th>Nội dung thay đổi</th><th>Người thực hiện</th></tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($auditLogs as $lg):
+                        $logTime = function_exists('haFormatDateTime') ? haFormatDateTime((string)$lg['Thoi_Gian']) : (string)$lg['Thoi_Gian'];
+                    ?>
+                    <tr>
+                        <td style="white-space:nowrap;font-size:12px"><?= e($logTime) ?></td>
+                        <td><span class="ha-badge ha-badge--blue"><?= e((string)$lg['Loai']) ?></span></td>
+                        <td style="font-weight:600">#<?= (int)$lg['Ma_Khach_San'] ?> · <?= e((string)$lg['Ten_Khach_San']) ?></td>
+                        <td style="font-size:12.5px"><?= e(function_exists('admFormatEmbeddedIsoDates') ? admFormatEmbeddedIsoDates((string)$lg['Chi_Tiet']) : (string)$lg['Chi_Tiet']) ?></td>
+                        <td style="font-size:12px"><?= e((string)$lg['Nguoi_Thuc_Hien']) ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
+    </section>
+    <?php endif; ?>
+</div>
+
+<style>
+@media (max-width: 1024px) {
+    .ha-rev-charts-grid { grid-template-columns: 1fr !important; }
+}
+</style>
+
+<?php if (!empty($monthlySeries) || !empty($gatewayRows)): ?>
+<script src="<?= BASE_URL ?>assets/js/vendor/chart.umd.min.js"></script>
+<script>
+(function () {
+    if (typeof Chart === 'undefined') return;
+    var rows = <?= json_encode($monthlySeries, JSON_UNESCAPED_UNICODE) ?>;
+    var c1 = document.getElementById('haRevComboChart');
+    if (c1 && rows.length) {
+        new Chart(c1, {
+            type: 'bar',
+            data: {
+                labels: rows.map(function (r) {
+                    var p = String(r.thang || '').split('-');
+                    return p.length === 2 ? (p[1] + '/' + p[0]) : r.thang;
+                }),
+                datasets: [
+                    {
+                        type: 'line',
+                        label: 'Thực thu thuần (₫)',
+                        data: rows.map(function (r) { return Number(r.thuc_thu); }),
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                        fill: true,
+                        tension: 0.35,
+                        borderWidth: 2.5
+                    },
+                    {
+                        type: 'bar',
+                        label: 'Tổng giá trị đơn hợp lệ (₫)',
+                        data: rows.map(function (r) { return Number(r.gia_tri_don); }),
+                        backgroundColor: 'rgba(59, 130, 246, 0.78)',
+                        borderRadius: 6,
+                        maxBarThickness: 42
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'top' } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    var gw = <?= json_encode($gatewayRows, JSON_UNESCAPED_UNICODE) ?>;
+    var c2 = document.getElementById('haGatewayPieChart');
+    if (c2 && gw.length) {
+        new Chart(c2, {
+            type: 'doughnut',
+            data: {
+                labels: gw.map(function (g) { return String(g.gw_label || g.Cong_Thanh_Toan || ''); }),
+                datasets: [{
+                    data: gw.map(function (g) { return Number(g.total_amt); }),
+                    backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+})();
+</script>
+<?php endif; ?>

@@ -1,0 +1,1234 @@
+"""
+Module gợi ý dịch vụ đi kèm (Ancillary Service Recommendation) cho hệ tư vấn BookingOne.
+
+Chức năng chính:
+1. Đọc cấu trúc và dữ liệu dịch vụ thực tế từ MySQL `QL_DatPhongKhachSan`:
+   `DICHVU`, `KHACHSAN_DICHVU`, `LOAI_PHONG_DICHVU`, `KHACHSAN_TIENNGHI`, `LOAI_PHONG_TIENNGHI`.
+2. Tái sử dụng kiến trúc `BookingOne_AI` và kết quả từ `HybridRoomRecommender`
+   (`recommend_for_hybrid_result`) mà không xây dựng lại thuật toán gợi ý phòng.
+3. Ưu tiên gợi ý bữa sáng, chỗ đậu xe và các dịch vụ phụ trợ thực sự có trong CSDL.
+4. Phân biệt rõ tiện nghi miễn phí / dịch vụ đã bao gồm trong giá phòng với dịch vụ có thu phí;
+   tuyệt đối không gợi ý bán trùng hoặc tính phí lặp dịch vụ đã bao gồm trong giá phòng.
+5. Không tự tạo dịch vụ hoặc giá giả khi CSDL chưa có dữ liệu.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import subprocess
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+
+from src.goi_y_theo_noi_dung import (
+    BUSINESS_TZ_OFFSET,
+    DEFAULT_DB_HOST,
+    DEFAULT_DB_NAME,
+    DEFAULT_DB_PASS,
+    DEFAULT_DB_USER,
+    DEFAULT_PHP_CLI,
+    _normalize_text,
+    _parse_date,
+    _resolve_db_config,
+    _to_float_or_none,
+    _to_int_or_none,
+)
+
+LATE_CHECKOUT_SERVICE_ID = 96
+LATE_CHECKOUT_POLICY_DISCLOSURE = (
+    "Tùy thuộc tình trạng phòng trống ngày trả phòng; "
+    "có thể trùng khung giờ nhận phòng 14:00 nếu hết phòng dự phòng"
+)
+
+
+def load_service_catalog_from_mysql(
+    host: Optional[str] = None,
+    database: Optional[str] = None,
+    user: Optional[str] = None,
+    password: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Đọc dữ liệu dịch vụ và tiện nghi liên kết thực tế từ MySQL `QL_DatPhongKhachSan` (chỉ đọc SELECT).
+    """
+    db_host, db_name, db_user, db_pass = _resolve_db_config(host, database, user, password)
+    sql_services = """
+        SELECT Ma_Dich_Vu, Ten_Dich_Vu, Mo_Ta, Loai_Dich_Vu, Don_Vi_Tinh,
+               Ma_Tien_Nghi_Lien_Ket, Trang_Thai, Nguon_Xac_Minh_URL,
+               Ngay_Xac_Minh, Trang_Thai_Xac_Minh
+        FROM   DICHVU
+        ORDER  BY Ma_Dich_Vu ASC
+    """
+    sql_ks_services = """
+        SELECT Ma_KS_Dich_Vu, Ma_Khach_San, Ma_Dich_Vu, Gia_Dich_Vu,
+               Mien_Phi, Bao_Gom_Trong_Gia_Phong, Ap_Dung_Tu_So_Nguoi, Trang_Thai,
+               Nguon_Xac_Minh_URL, Ngay_Xac_Minh, Trang_Thai_Xac_Minh
+        FROM   KHACHSAN_DICHVU
+        WHERE  Trang_Thai = 'active' AND Trang_Thai_Xac_Minh = 'da_xac_minh'
+        ORDER  BY Ma_Khach_San ASC, Ma_Dich_Vu ASC
+    """
+    sql_lp_services = """
+        SELECT Ma_LP_Dich_Vu, Ma_Loai_Phong, Ma_Dich_Vu, Gia_Dich_Vu,
+               Mien_Phi, Bao_Gom_Trong_Gia_Phong, Trang_Thai
+        FROM   LOAI_PHONG_DICHVU
+        ORDER  BY Ma_Loai_Phong ASC, Ma_Dich_Vu ASC
+    """
+    sql_ks_amenities = "SELECT Ma_Khach_San, Ma_Tien_Nghi FROM KHACHSAN_TIENNGHI"
+    sql_lp_amenities = "SELECT Ma_Loai_Phong, Ma_Tien_Nghi FROM LOAI_PHONG_TIENNGHI"
+    sql_inventory = """
+        SELECT pt.Ma_Loai_Phong, pt.Ngay_Luu_Tru, pt.So_Phong_Con_Trong, pt.Dung_Ban
+        FROM   PHONG_TON pt
+        JOIN   LOAI_PHONG lp ON lp.Ma_Loai_Phong = pt.Ma_Loai_Phong
+        JOIN   KHACHSAN k    ON k.Ma_Khach_San   = lp.Ma_Khach_San
+        WHERE  lp.Ma_Khach_San IN (
+                   SELECT DISTINCT ksd.Ma_Khach_San
+                   FROM   KHACHSAN_DICHVU ksd
+                   WHERE  ksd.Trang_Thai = 'active'
+                     AND  ksd.Trang_Thai_Xac_Minh = 'da_xac_minh'
+               )
+          AND  (COALESCE(k.An_Danh_Muc_Chinh, 0) = 1 OR COALESCE(pt.Nguon_Cap_Nhat, 'legacy_seed') <> 'legacy_seed')
+        ORDER  BY pt.Ma_Loai_Phong ASC, pt.Ngay_Luu_Tru ASC
+    """
+    sql_active_late_checkout = """
+        SELECT dpp.Ma_Loai_Phong,
+               DATE_FORMAT(dp.Ngay_Tra_Phong, '%Y-%m-%d') AS Checkout_Date,
+               dp.Ma_Dat_Phong,
+               dp.Trang_Thai_Dat_Phong,
+               GREATEST(1, COALESCE(dpp.So_Luong_Phong, 1)) AS So_Luong_Phong,
+               CASE
+                   WHEN EXISTS (
+                       SELECT 1
+                       FROM   DATPHONG_DICHVU dpdv
+                       LEFT JOIN DICHVU dv ON dv.Ma_Dich_Vu = dpdv.Ma_Dich_Vu
+                       WHERE  dpdv.Ma_Dat_Phong = dp.Ma_Dat_Phong
+                         AND  (
+                             dpdv.Ma_Dich_Vu = 96
+                             OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%trả phòng muộn%'
+                             OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%tra phong muon%'
+                             OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%late check%'
+                         )
+                   ) THEN 1 ELSE 0
+               END AS Has_Explicit_96,
+               CASE
+                   WHEN EXISTS (
+                       SELECT 1
+                       FROM   LOAI_PHONG_DICHVU lpdv
+                       LEFT JOIN DICHVU dv ON dv.Ma_Dich_Vu = lpdv.Ma_Dich_Vu
+                       WHERE  lpdv.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+                         AND  lpdv.Bao_Gom_Trong_Gia_Phong = 1
+                         AND  lpdv.Trang_Thai = 'active'
+                         AND  (
+                             lpdv.Ma_Dich_Vu = 96
+                             OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%trả phòng muộn%'
+                             OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%tra phong muon%'
+                             OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%late check%'
+                         )
+                   ) THEN 1 ELSE 0
+               END AS Has_Suite_Included_96
+        FROM   DATPHONG dp
+        JOIN   DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
+        WHERE  dp.Trang_Thai_Dat_Phong NOT IN ('da_huy', 'da_tra_phong')
+          AND  (
+              EXISTS (
+                  SELECT 1
+                  FROM   DATPHONG_DICHVU dpdv
+                  LEFT JOIN DICHVU dv ON dv.Ma_Dich_Vu = dpdv.Ma_Dich_Vu
+                  WHERE  dpdv.Ma_Dat_Phong = dp.Ma_Dat_Phong
+                    AND  (
+                        dpdv.Ma_Dich_Vu = 96
+                        OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%trả phòng muộn%'
+                        OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%tra phong muon%'
+                        OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%late check%'
+                    )
+              )
+              OR EXISTS (
+                  SELECT 1
+                  FROM   LOAI_PHONG_DICHVU lpdv
+                  LEFT JOIN DICHVU dv ON dv.Ma_Dich_Vu = lpdv.Ma_Dich_Vu
+                  WHERE  lpdv.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+                    AND  lpdv.Bao_Gom_Trong_Gia_Phong = 1
+                    AND  lpdv.Trang_Thai = 'active'
+                    AND  (
+                        lpdv.Ma_Dich_Vu = 96
+                        OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%trả phòng muộn%'
+                        OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%tra phong muon%'
+                        OR LOWER(COALESCE(dv.Ten_Dich_Vu, '')) LIKE '%late check%'
+                    )
+              )
+          )
+        ORDER  BY dpp.Ma_Loai_Phong ASC, dp.Ngay_Tra_Phong ASC, dp.Ma_Dat_Phong ASC
+    """
+
+    try:
+        import pymysql  # type: ignore
+
+        conn = pymysql.connect(
+            host=db_host,
+            user=db_user,
+            password=db_pass,
+            database=db_name,
+            charset="utf8mb4",
+            cursorclass=pymysql.cursors.DictCursor,
+        )
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute(f"SET time_zone = '{BUSINESS_TZ_OFFSET}'")
+                cur.execute("SELECT DATABASE() AS db_name, @@session.time_zone AS session_tz")
+                db_row = cur.fetchone() or {}
+                live_db_name = db_row.get("db_name")
+                mysql_session_tz = db_row.get("session_tz")
+                cur.execute(sql_services)
+                services = list(cur.fetchall())
+                cur.execute(sql_ks_services)
+                ks_services = list(cur.fetchall())
+                cur.execute(sql_lp_services)
+                lp_services = list(cur.fetchall())
+                cur.execute(sql_ks_amenities)
+                ks_amenities = list(cur.fetchall())
+                cur.execute(sql_lp_amenities)
+                lp_amenities = list(cur.fetchall())
+                cur.execute(sql_inventory)
+                inventory = list(cur.fetchall())
+                cur.execute(sql_active_late_checkout)
+                active_late_checkout = list(cur.fetchall())
+        return {
+            "database_name": live_db_name,
+            "mysql_session_tz": mysql_session_tz,
+            "services": services,
+            "hotel_services": ks_services,
+            "room_services": lp_services,
+            "hotel_amenities": ks_amenities,
+            "room_amenities": lp_amenities,
+            "inventory": inventory,
+            "active_late_checkout_bookings": active_late_checkout,
+        }
+    except ImportError:
+        pass
+
+    php_bin = DEFAULT_PHP_CLI if os.path.exists(DEFAULT_PHP_CLI) else "php"
+    php_script = (
+        "$pdo = new PDO('mysql:host=' . $argv[1] . ';dbname=' . $argv[2] . ';charset=utf8mb4', $argv[3], $argv[4], "
+        "[PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);"
+        "$pdo->exec(\"SET time_zone = '+07:00'\");"
+        "$meta = $pdo->query(\"SELECT DATABASE() AS db_name, @@session.time_zone AS session_tz\")->fetch(PDO::FETCH_ASSOC);"
+        "$out = ["
+        "'database_name' => $meta['db_name'] ?? null,"
+        "'mysql_session_tz' => $meta['session_tz'] ?? null,"
+        "'services' => $pdo->query(" + json.dumps(" ".join(sql_services.split())) + ")->fetchAll(PDO::FETCH_ASSOC),"
+        "'hotel_services' => $pdo->query(" + json.dumps(" ".join(sql_ks_services.split())) + ")->fetchAll(PDO::FETCH_ASSOC),"
+        "'room_services' => $pdo->query(" + json.dumps(" ".join(sql_lp_services.split())) + ")->fetchAll(PDO::FETCH_ASSOC),"
+        "'hotel_amenities' => $pdo->query(" + json.dumps(sql_ks_amenities) + ")->fetchAll(PDO::FETCH_ASSOC),"
+        "'room_amenities' => $pdo->query(" + json.dumps(sql_lp_amenities) + ")->fetchAll(PDO::FETCH_ASSOC),"
+        "'inventory' => $pdo->query(" + json.dumps(" ".join(sql_inventory.split())) + ")->fetchAll(PDO::FETCH_ASSOC),"
+        "'active_late_checkout_bookings' => $pdo->query(" + json.dumps(" ".join(sql_active_late_checkout.split())) + ")->fetchAll(PDO::FETCH_ASSOC)"
+        "];"
+        "echo json_encode($out, JSON_UNESCAPED_UNICODE);"
+    )
+    proc = subprocess.run(
+        [php_bin, "-r", php_script, db_host, db_name, db_user, db_pass],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    return json.loads(proc.stdout)
+
+
+def classify_service_provenance(src_url: Optional[str]) -> Tuple[str, str, bool]:
+    """
+    Phân loại nguồn xác minh dịch vụ đồng bộ 100% với PHP `classifyServiceProvenance()` (BC162):
+    - `internal://...` -> ('internal_operational', 'Dịch vụ nội bộ đồ án', True)
+    - `http(s)://...`  -> ('commercial_verified', 'Xác minh đối tác', False)
+    - còn lại          -> ('verified_catalog', 'Đã xác minh danh mục', False)
+    """
+    cleaned = str(src_url or "").strip()
+    low = cleaned.lower()
+    if low.startswith("internal://"):
+        return "internal_operational", "Dịch vụ nội bộ đồ án", True
+    if low.startswith("http://") or low.startswith("https://"):
+        return "commercial_verified", "Xác minh đối tác", False
+    return "verified_catalog", "Đã xác minh danh mục", False
+
+
+def is_late_checkout_service(ma_dich_vu: Optional[int], ten_dich_vu: str = "") -> bool:
+    """
+    Nhận diện dịch vụ Trả phòng muộn (Late Check-out #96) đồng bộ 100% với PHP `includes/service-functions.php` (BC163):
+    - `ma_dich_vu == 96`, HOẶC
+    - Tên chuẩn hóa chứa `'tra phong muon'` hoặc `'late check'`.
+    """
+    if ma_dich_vu is not None and int(ma_dich_vu) == LATE_CHECKOUT_SERVICE_ID:
+        return True
+    norm = _normalize_text(ten_dich_vu)
+    return ("tra phong muon" in norm) or ("late check" in norm)
+
+
+def count_existing_late_checkout_rooms(
+    room_type_id: Optional[int],
+    checkout_date: Optional[str],
+    active_late_checkout_bookings: Optional[Iterable[Dict[str, Any]]] = None,
+    late_checkout_usage_map: Optional[Dict[Any, Any]] = None,
+    exclude_booking_id: int = 0,
+) -> Tuple[int, List[int], int, int]:
+    """
+    Đếm tổng số phòng đang giữ dịch vụ Trả phòng muộn 15:00 (#96) trên đúng cặp
+    `(room_type_id, checkout_date)` từ các đơn đặt phòng còn hiệu lực
+    (`Trang_Thai_Dat_Phong NOT IN ('da_huy', 'da_tra_phong')`, loại trừ `exclude_booking_id`),
+    bao gồm CẢ đơn đặt rõ trong `DATPHONG_DICHVU` (#96) VÀ đơn Suite đã bao gồm `#96`
+    trong `LOAI_PHONG_DICHVU` (`Bao_Gom_Trong_Gia_Phong = 1`, chống đếm trùng cùng một đơn).
+
+    Trả về `(total_existing_rooms, holding_booking_ids, explicit_rooms, suite_included_rooms)`.
+    """
+    rid = _to_int_or_none(room_type_id)
+    co_clean = str(checkout_date or "").strip()
+    excl = max(0, _to_int_or_none(exclude_booking_id) or 0)
+    if rid is None or rid <= 0 or not co_clean:
+        return 0, [], 0, 0
+
+    if active_late_checkout_bookings is not None:
+        total_rooms = 0
+        explicit_rooms = 0
+        suite_rooms = 0
+        holding_ids: List[int] = []
+        seen_booking_room: Set[Tuple[int, int]] = set()
+
+        for row in active_late_checkout_bookings:
+            row_lp = _to_int_or_none(row.get("Ma_Loai_Phong", row.get("room_type_id")))
+            row_co = str(row.get("Checkout_Date") or row.get("Ngay_Tra_Phong") or row.get("checkout_date") or "").strip()[:10]
+            if row_lp != rid or row_co != co_clean:
+                continue
+
+            status_norm = _normalize_text(row.get("Trang_Thai_Dat_Phong", row.get("status", "")))
+            if status_norm in ("da_huy", "da_tra_phong"):
+                continue
+
+            bk_id = _to_int_or_none(row.get("Ma_Dat_Phong", row.get("booking_id"))) or 0
+            if excl > 0 and bk_id == excl:
+                continue
+
+            if bk_id > 0:
+                dedup_key = (bk_id, row_lp)
+                if dedup_key in seen_booking_room:
+                    continue
+                seen_booking_room.add(dedup_key)
+
+            rooms_held = max(1, _to_int_or_none(row.get("So_Luong_Phong", row.get("rooms", 1))) or 1)
+            total_rooms += rooms_held
+            if bk_id > 0:
+                holding_ids.append(bk_id)
+
+            has_explicit = bool(int(row.get("Has_Explicit_96") or 0))
+            has_suite = bool(int(row.get("Has_Suite_Included_96") or 0))
+            if has_explicit:
+                explicit_rooms += rooms_held
+            if has_suite and not has_explicit:
+                suite_rooms += rooms_held
+
+        return total_rooms, sorted(holding_ids), explicit_rooms, suite_rooms
+
+    if late_checkout_usage_map is not None:
+        if (rid, co_clean) in late_checkout_usage_map:
+            cnt = max(0, _to_int_or_none(late_checkout_usage_map[(rid, co_clean)]) or 0)
+            return cnt, [], cnt, 0
+        by_date = late_checkout_usage_map.get(rid)
+        if isinstance(by_date, dict) and co_clean in by_date:
+            cnt = max(0, _to_int_or_none(by_date[co_clean]) or 0)
+            return cnt, [], cnt, 0
+
+    return 0, [], 0, 0
+
+
+def evaluate_late_checkout_availability(
+    room_type_id: Optional[int],
+    checkout_date: Optional[str],
+    rooms_requested: int = 1,
+    inventory_map: Optional[Dict[int, Dict[str, Tuple[int, int]]]] = None,
+    has_inventory_data: bool = True,
+    existing_late_checkout_rooms: Optional[int] = None,
+    active_late_checkout_bookings: Optional[Iterable[Dict[str, Any]]] = None,
+    late_checkout_usage_map: Optional[Dict[Any, Any]] = None,
+    exclude_booking_id: int = 0,
+) -> Dict[str, Any]:
+    """
+    Kiểm tra quỹ phòng trống luân chuyển tổng hợp (aggregate turnover buffer) trên `PHONG_TON`
+    vào đúng `checkout_date` cho dịch vụ `#96 Trả phòng muộn đến 15:00` (trùng khung nhận phòng
+    chuẩn 14:00 với giờ trả chuẩn 12:00).
+
+    Đồng bộ 100% quy tắc BC164 với PHP `boEvaluateLateCheckoutAvailability()` & `boAssertLateCheckoutCapacityWithLock()`:
+    - Trừ tổng số phòng đang giữ `#96` trên `(room_type_id, checkout_date)` từ các đơn còn hiệu lực
+      (`Trang_Thai_Dat_Phong NOT IN ('da_huy', 'da_tra_phong')`, cả explicit `DATPHONG_DICHVU` và
+      Suite-included `LOAI_PHONG_DICHVU`, loại trừ `exclude_booking_id`) khỏi `PHONG_TON.So_Phong_Con_Trong`.
+    - `remaining_turnover_slots = max(0, So_Phong_Con_Trong - existing_late_checkout_rooms)`.
+    - Thiếu bản ghi `PHONG_TON` ngày trả phòng       -> `available=False`, `status='unavailable_for_dates'`, `reason='missing_turnover_inventory'`
+    - `Dung_Ban == 1`                                -> `available=False`, `status='unavailable_for_dates'`, `reason='checkout_date_stop_sell'`
+    - `remaining_turnover_slots < rooms_requested`   -> `available=False`, `status='unavailable_for_dates'`, `reason='insufficient_turnover_buffer'`
+    - `Dung_Ban == 0` & đủ `remaining_turnover_slots` -> `available=True`,  `status='available'`,             `reason='ok'`
+    """
+    req_rooms = max(1, int(rooms_requested or 1))
+    excl_id = max(0, _to_int_or_none(exclude_booking_id) or 0)
+    co_clean = str(checkout_date or "").strip()
+
+    if existing_late_checkout_rooms is not None:
+        existing_cnt = max(0, int(existing_late_checkout_rooms))
+        holding_ids: List[int] = []
+        explicit_cnt = existing_cnt
+        suite_cnt = 0
+    else:
+        existing_cnt, holding_ids, explicit_cnt, suite_cnt = count_existing_late_checkout_rooms(
+            room_type_id=room_type_id,
+            checkout_date=co_clean,
+            active_late_checkout_bookings=active_late_checkout_bookings,
+            late_checkout_usage_map=late_checkout_usage_map,
+            exclude_booking_id=excl_id,
+        )
+
+    if not co_clean or room_type_id is None or int(room_type_id) <= 0:
+        return {
+            "available": True,
+            "status": "date_unverified",
+            "reason": "checkout_date_not_provided",
+            "room_type_id": room_type_id,
+            "checkout_date": co_clean or None,
+            "rooms_requested": req_rooms,
+            "exclude_booking_id": excl_id,
+            "available_turnover_rooms": None,
+            "raw_turnover_rooms_available": None,
+            "existing_late_checkout_rooms": existing_cnt,
+            "explicit_late_checkout_rooms": explicit_cnt,
+            "suite_included_late_checkout_rooms": suite_cnt,
+            "existing_late_checkout_bookings": len(holding_ids),
+            "holding_booking_ids": holding_ids,
+            "remaining_turnover_slots": None,
+            "turnover_rooms_available": None,
+            "aggregate_capacity_exhausted": False,
+            "stop_sell": None,
+            "policy_disclosure": LATE_CHECKOUT_POLICY_DISCLOSURE,
+            "message": LATE_CHECKOUT_POLICY_DISCLOSURE,
+        }
+
+    if _parse_date(co_clean) is None:
+        return {
+            "available": False,
+            "status": "unavailable_for_dates",
+            "reason": "invalid_checkout_date",
+            "room_type_id": int(room_type_id),
+            "checkout_date": co_clean,
+            "rooms_requested": req_rooms,
+            "exclude_booking_id": excl_id,
+            "available_turnover_rooms": 0,
+            "raw_turnover_rooms_available": 0,
+            "existing_late_checkout_rooms": existing_cnt,
+            "explicit_late_checkout_rooms": explicit_cnt,
+            "suite_included_late_checkout_rooms": suite_cnt,
+            "existing_late_checkout_bookings": len(holding_ids),
+            "holding_booking_ids": holding_ids,
+            "remaining_turnover_slots": 0,
+            "turnover_rooms_available": 0,
+            "aggregate_capacity_exhausted": False,
+            "stop_sell": None,
+            "policy_disclosure": LATE_CHECKOUT_POLICY_DISCLOSURE,
+            "message": f"Ngày trả phòng ({co_clean}) không hợp lệ; không thể kiểm tra quỹ phòng trống luân chuyển.",
+        }
+
+    if not has_inventory_data:
+        return {
+            "available": True,
+            "status": "date_unverified",
+            "reason": "inventory_not_loaded",
+            "room_type_id": int(room_type_id),
+            "checkout_date": co_clean,
+            "rooms_requested": req_rooms,
+            "exclude_booking_id": excl_id,
+            "available_turnover_rooms": None,
+            "raw_turnover_rooms_available": None,
+            "existing_late_checkout_rooms": existing_cnt,
+            "explicit_late_checkout_rooms": explicit_cnt,
+            "suite_included_late_checkout_rooms": suite_cnt,
+            "existing_late_checkout_bookings": len(holding_ids),
+            "holding_booking_ids": holding_ids,
+            "remaining_turnover_slots": None,
+            "turnover_rooms_available": None,
+            "aggregate_capacity_exhausted": False,
+            "stop_sell": None,
+            "policy_disclosure": LATE_CHECKOUT_POLICY_DISCLOSURE,
+            "message": LATE_CHECKOUT_POLICY_DISCLOSURE,
+        }
+
+    inv = inventory_map or {}
+    room_inv = inv.get(int(room_type_id), {})
+    if co_clean not in room_inv:
+        return {
+            "available": False,
+            "status": "unavailable_for_dates",
+            "reason": "missing_turnover_inventory",
+            "room_type_id": int(room_type_id),
+            "checkout_date": co_clean,
+            "rooms_requested": req_rooms,
+            "exclude_booking_id": excl_id,
+            "available_turnover_rooms": 0,
+            "raw_turnover_rooms_available": 0,
+            "existing_late_checkout_rooms": existing_cnt,
+            "explicit_late_checkout_rooms": explicit_cnt,
+            "suite_included_late_checkout_rooms": suite_cnt,
+            "existing_late_checkout_bookings": len(holding_ids),
+            "holding_booking_ids": holding_ids,
+            "remaining_turnover_slots": 0,
+            "turnover_rooms_available": 0,
+            "aggregate_capacity_exhausted": False,
+            "stop_sell": None,
+            "policy_disclosure": LATE_CHECKOUT_POLICY_DISCLOSURE,
+            "message": (
+                f"Không thể đặt trả phòng muộn 15:00 vào ngày {co_clean} do chưa có dữ liệu tồn phòng "
+                f"luân chuyển (PHONG_TON). {LATE_CHECKOUT_POLICY_DISCLOSURE}."
+            ),
+        }
+
+    avail, dung_ban = room_inv[co_clean]
+    raw_avail_cnt = max(0, int(avail))
+    is_stop_sell = (int(dung_ban) == 1)
+    remaining_slots = 0 if is_stop_sell else max(0, raw_avail_cnt - existing_cnt)
+
+    if is_stop_sell:
+        return {
+            "available": False,
+            "status": "unavailable_for_dates",
+            "reason": "checkout_date_stop_sell",
+            "room_type_id": int(room_type_id),
+            "checkout_date": co_clean,
+            "rooms_requested": req_rooms,
+            "exclude_booking_id": excl_id,
+            "available_turnover_rooms": raw_avail_cnt,
+            "raw_turnover_rooms_available": raw_avail_cnt,
+            "existing_late_checkout_rooms": existing_cnt,
+            "explicit_late_checkout_rooms": explicit_cnt,
+            "suite_included_late_checkout_rooms": suite_cnt,
+            "existing_late_checkout_bookings": len(holding_ids),
+            "holding_booking_ids": holding_ids,
+            "remaining_turnover_slots": 0,
+            "turnover_rooms_available": 0,
+            "aggregate_capacity_exhausted": False,
+            "stop_sell": True,
+            "policy_disclosure": LATE_CHECKOUT_POLICY_DISCLOSURE,
+            "message": (
+                f"Không khả dụng trả phòng muộn 15:00 vào ngày {co_clean} do loại phòng đang dừng bán (Dung_Ban = 1). "
+                f"{LATE_CHECKOUT_POLICY_DISCLOSURE}."
+            ),
+        }
+
+    if remaining_slots < req_rooms:
+        agg_exhausted = (raw_avail_cnt >= req_rooms)
+        detail_hold = (
+            f" (tồn phòng {raw_avail_cnt}, đã có {existing_cnt} phòng đang giữ #96, còn {remaining_slots} suất trống)"
+            if existing_cnt > 0
+            else f" (chỉ còn {remaining_slots} phòng trống)"
+        )
+        return {
+            "available": False,
+            "status": "unavailable_for_dates",
+            "reason": "insufficient_turnover_buffer",
+            "room_type_id": int(room_type_id),
+            "checkout_date": co_clean,
+            "rooms_requested": req_rooms,
+            "exclude_booking_id": excl_id,
+            "available_turnover_rooms": raw_avail_cnt,
+            "raw_turnover_rooms_available": raw_avail_cnt,
+            "existing_late_checkout_rooms": existing_cnt,
+            "explicit_late_checkout_rooms": explicit_cnt,
+            "suite_included_late_checkout_rooms": suite_cnt,
+            "existing_late_checkout_bookings": len(holding_ids),
+            "holding_booking_ids": holding_ids,
+            "remaining_turnover_slots": remaining_slots,
+            "turnover_rooms_available": remaining_slots,
+            "aggregate_capacity_exhausted": agg_exhausted,
+            "stop_sell": False,
+            "policy_disclosure": LATE_CHECKOUT_POLICY_DISCLOSURE,
+            "message": (
+                f"Không khả dụng trả phòng muộn 15:00 vào ngày {co_clean} do không đủ quỹ phòng luân chuyển"
+                f"{detail_hold}, cần tối thiểu {req_rooms} phòng. {LATE_CHECKOUT_POLICY_DISCLOSURE}."
+            ),
+        }
+
+    hold_note = (
+        f"còn {remaining_slots} suất luân chuyển sau khi trừ {existing_cnt} phòng đã giữ #96 trên {raw_avail_cnt} phòng trống"
+        if existing_cnt > 0
+        else f"còn {remaining_slots} phòng trống luân chuyển"
+    )
+    return {
+        "available": True,
+        "status": "available",
+        "reason": "ok",
+        "room_type_id": int(room_type_id),
+        "checkout_date": co_clean,
+        "rooms_requested": req_rooms,
+        "exclude_booking_id": excl_id,
+        "raw_turnover_rooms_available": raw_avail_cnt,
+        "existing_late_checkout_rooms": existing_cnt,
+        "explicit_late_checkout_rooms": explicit_cnt,
+        "suite_included_late_checkout_rooms": suite_cnt,
+        "holding_booking_ids": holding_ids,
+        "remaining_turnover_slots": remaining_slots,
+        "turnover_rooms_available": remaining_slots,
+        "aggregate_capacity_exhausted": False,
+        "stop_sell": False,
+        "policy_disclosure": LATE_CHECKOUT_POLICY_DISCLOSURE,
+        "message": (
+            f"Khả dụng trả phòng muộn 15:00 ngày {co_clean} ({hold_note}). "
+            f"{LATE_CHECKOUT_POLICY_DISCLOSURE}."
+        ),
+    }
+
+
+def calculate_service_line_price(
+    unit_price_vnd: Optional[float],
+    unit: str,
+    quantity: int = 1,
+    nights: int = 1,
+    guests: int = 2,
+    rooms: int = 1,
+    is_free: bool = False,
+    is_included: bool = False,
+) -> Dict[str, Any]:
+    """
+    Tính giá dòng dịch vụ đồng bộ 100% với PHP `validateAndCalculateBookingServices()`
+    (`line_total = round(unit_price * qty, 2)`), đồng thời chuẩn hóa ước tính tham khảo theo từng đơn vị
+    (`lượt`, `kg`, `suất/ngày`, `ngày`/`đêm`, `người`, `phòng`, `gói`, `tour`) và chốt chống thu phí lặp
+    cho dịch vụ miễn phí / đã bao gồm trong giá phòng.
+    """
+    qty = max(1, int(quantity or 1))
+    n_nights = max(1, int(nights or 1))
+    n_guests = max(1, int(guests or 1))
+    n_rooms = max(1, int(rooms or 1))
+    norm_unit = _normalize_text(unit)
+
+    if ("suat" in norm_unit and ("ngay" in norm_unit or "dem" in norm_unit)) or ("nguoi" in norm_unit and ("ngay" in norm_unit or "dem" in norm_unit)):
+        pricing_mode = "per_guest_per_night"
+        suggested_qty = n_guests * n_nights
+    elif "phong" in norm_unit and ("ngay" in norm_unit or "dem" in norm_unit):
+        pricing_mode = "per_room_per_night"
+        suggested_qty = n_rooms * n_nights
+    elif "ngay" in norm_unit or "dem" in norm_unit:
+        pricing_mode = "per_night"
+        suggested_qty = n_nights
+    elif "nguoi" in norm_unit or "khach" in norm_unit:
+        pricing_mode = "per_guest"
+        suggested_qty = n_guests
+    elif "phong" in norm_unit:
+        pricing_mode = "per_room"
+        suggested_qty = n_rooms
+    elif "kg" in norm_unit:
+        pricing_mode = "per_kg"
+        suggested_qty = qty
+    elif "goi" in norm_unit or "tour" in norm_unit:
+        pricing_mode = "per_package"
+        suggested_qty = qty
+    else:
+        pricing_mode = "per_use"
+        suggested_qty = qty
+
+    if is_included or is_free:
+        return {
+            "unit": str(unit or "").strip(),
+            "pricing_mode": pricing_mode,
+            "effective_unit_price_vnd": 0.0,
+            "checkout_quantity": qty,
+            "checkout_line_total_vnd": 0.0,
+            "suggested_stay_quantity": suggested_qty,
+            "estimated_stay_total_vnd": 0.0,
+            "anti_double_charge_applied": bool(is_included),
+        }
+
+    if unit_price_vnd is None:
+        return {
+            "unit": str(unit or "").strip(),
+            "pricing_mode": pricing_mode,
+            "effective_unit_price_vnd": None,
+            "checkout_quantity": qty,
+            "checkout_line_total_vnd": None,
+            "suggested_stay_quantity": suggested_qty,
+            "estimated_stay_total_vnd": None,
+            "anti_double_charge_applied": False,
+        }
+
+    price = round(max(0.0, float(unit_price_vnd)), 2)
+    return {
+        "unit": str(unit or "").strip(),
+        "pricing_mode": pricing_mode,
+        "effective_unit_price_vnd": price,
+        "checkout_quantity": qty,
+        "checkout_line_total_vnd": round(price * qty, 2),
+        "suggested_stay_quantity": suggested_qty,
+        "estimated_stay_total_vnd": round(price * suggested_qty, 2),
+        "anti_double_charge_applied": False,
+    }
+
+
+def _is_breakfast_or_parking(ten_dich_vu: str, loai_dich_vu: str) -> Tuple[bool, bool]:
+    norm = _normalize_text(ten_dich_vu)
+    is_breakfast = ("bua sang" in norm) or ("an sang" in norm) or ("breakfast" in norm)
+    is_parking = ("dau xe" in norm) or ("do xe" in norm) or ("gui xe" in norm) or ("parking" in norm)
+    return is_breakfast, is_parking
+
+
+class ServiceRecommender:
+    """
+    Module gợi ý dịch vụ đi kèm cho khách sạn / loại phòng đã chọn.
+    Thiết kế độc lập để kết nối trực tiếp với Flask API và quy trình đặt dịch vụ (`DATPHONG_DICHVU`).
+    """
+
+    def __init__(self, service_catalog: Optional[Dict[str, Any]] = None) -> None:
+        self.catalog = service_catalog if service_catalog is not None else load_service_catalog_from_mysql()
+        self._build_indexes()
+
+    def _build_indexes(self) -> None:
+        self.services_by_id: Dict[int, Dict[str, Any]] = {}
+        for s in self.catalog.get("services", []):
+            sid = _to_int_or_none(s.get("Ma_Dich_Vu"))
+            if sid is not None:
+                self.services_by_id[sid] = dict(s)
+
+        self.hotel_services_by_ks: Dict[int, List[Dict[str, Any]]] = {}
+        for ks_s in self.catalog.get("hotel_services", []):
+            ks_id = _to_int_or_none(ks_s.get("Ma_Khach_San"))
+            if ks_id is not None:
+                self.hotel_services_by_ks.setdefault(ks_id, []).append(dict(ks_s))
+
+        self.room_services_map: Dict[Tuple[int, int], Dict[str, Any]] = {}
+        for lp_s in self.catalog.get("room_services", []):
+            lp_id = _to_int_or_none(lp_s.get("Ma_Loai_Phong"))
+            dv_id = _to_int_or_none(lp_s.get("Ma_Dich_Vu"))
+            if lp_id is not None and dv_id is not None:
+                self.room_services_map[(lp_id, dv_id)] = dict(lp_s)
+
+        self.hotel_amenities: Dict[int, Set[int]] = {}
+        for row in self.catalog.get("hotel_amenities", []):
+            ks_id = _to_int_or_none(row.get("Ma_Khach_San"))
+            am_id = _to_int_or_none(row.get("Ma_Tien_Nghi"))
+            if ks_id is not None and am_id is not None:
+                self.hotel_amenities.setdefault(ks_id, set()).add(am_id)
+
+        self.room_amenities: Dict[int, Set[int]] = {}
+        for row in self.catalog.get("room_amenities", []):
+            lp_id = _to_int_or_none(row.get("Ma_Loai_Phong"))
+            am_id = _to_int_or_none(row.get("Ma_Tien_Nghi"))
+            if lp_id is not None and am_id is not None:
+                self.room_amenities.setdefault(lp_id, set()).add(am_id)
+
+        self.has_inventory_data: bool = "inventory" in self.catalog
+        self.inventory_map: Dict[int, Dict[str, Tuple[int, int]]] = {}
+        for inv in self.catalog.get("inventory", []):
+            lp_id = _to_int_or_none(inv.get("Ma_Loai_Phong"))
+            ngay = str(inv.get("Ngay_Luu_Tru") or "").strip()
+            avail = _to_int_or_none(inv.get("So_Phong_Con_Trong"))
+            dung_ban = _to_int_or_none(inv.get("Dung_Ban"))
+            if lp_id is not None and ngay:
+                self.inventory_map.setdefault(lp_id, {})[ngay] = (
+                    avail if avail is not None else -1,
+                    dung_ban if dung_ban is not None else 0,
+                )
+
+        self.active_late_checkout_bookings: List[Dict[str, Any]] = [
+            dict(row) for row in self.catalog.get("active_late_checkout_bookings", [])
+            if isinstance(row, dict)
+        ]
+
+    def recommend_services(
+        self,
+        ma_khach_san: Any,
+        ma_loai_phong: Optional[Any] = None,
+        so_nguoi_lon: Any = 2,
+        so_tre_em: Any = 0,
+        so_dem: Any = 1,
+        ngan_sach_dich_vu: Optional[Any] = None,
+        loai_chuyen_di: Optional[str] = None,
+        nhu_cau_dich_vu: Optional[Iterable[str]] = None,
+        top_k: int = 5,
+        ngay_tra: Optional[str] = None,
+        so_phong: Any = 1,
+        inventory_map: Optional[Dict[int, Dict[str, Tuple[int, int]]]] = None,
+        exclude_booking_id: Any = 0,
+        active_late_checkout_bookings: Optional[Iterable[Dict[str, Any]]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Gợi ý dịch vụ phụ trợ phù hợp cho khách sạn / loại phòng đã chọn.
+        Tích hợp chốt kiểm tra quỹ phòng trống luân chuyển tổng hợp (`PHONG_TON` ngày trả phòng
+        trừ các đơn đang giữ `#96` cả explicit `DATPHONG_DICHVU` lẫn Suite-included `LOAI_PHONG_DICHVU`)
+        cho dịch vụ `#96 Trả phòng muộn đến 15:00` đồng bộ 100% với PHP Checkout BC164.
+        """
+        ks_id = _to_int_or_none(ma_khach_san)
+        lp_id = _to_int_or_none(ma_loai_phong) if ma_loai_phong is not None else None
+        adults = _to_int_or_none(so_nguoi_lon) or 2
+        children = max(0, _to_int_or_none(so_tre_em) or 0)
+        nights = max(1, _to_int_or_none(so_dem) or 1)
+        rooms_req = max(1, _to_int_or_none(so_phong) or 1)
+        excl_bk_id = max(0, _to_int_or_none(exclude_booking_id) or 0)
+        total_guests = adults + children
+        svc_budget = _to_float_or_none(ngan_sach_dich_vu) if ngan_sach_dich_vu is not None and str(ngan_sach_dich_vu).strip() != "" else None
+        eff_inventory_map = inventory_map if inventory_map is not None else self.inventory_map
+        eff_has_inventory = (inventory_map is not None) or self.has_inventory_data
+        eff_active_lc = (
+            active_late_checkout_bookings
+            if active_late_checkout_bookings is not None
+            else self.active_late_checkout_bookings
+        )
+
+        if ks_id is None or ks_id <= 0:
+            return {
+                "hop_le": False,
+                "ma_loi": "invalid_hotel_id",
+                "thong_bao": "Mã khách sạn không hợp lệ.",
+                "goi_y_dich_vu": [],
+                "dich_vu_da_bao_gom": [],
+                "dich_vu_loai_bo": [],
+            }
+
+        if svc_budget is not None and svc_budget < 0:
+            return {
+                "hop_le": False,
+                "ma_loi": "invalid_service_budget",
+                "thong_bao": "Ngân sách dịch vụ không được âm.",
+                "goi_y_dich_vu": [],
+                "dich_vu_da_bao_gom": [],
+                "dich_vu_loai_bo": [],
+            }
+
+        ks_links = self.hotel_services_by_ks.get(ks_id, [])
+        if not ks_links:
+            return {
+                "hop_le": True,
+                "ma_loi": "no_services_configured",
+                "thong_bao": f"Khách sạn #{ks_id} hiện chưa có dữ liệu dịch vụ đi kèm trong CSDL.",
+                "ma_khach_san": ks_id,
+                "ma_loai_phong": lp_id,
+                "goi_y_dich_vu": [],
+                "dich_vu_da_bao_gom": [],
+                "dich_vu_loai_bo": [],
+            }
+
+        existing_amenities = set(self.hotel_amenities.get(ks_id, set()))
+        if lp_id is not None:
+            existing_amenities |= set(self.room_amenities.get(lp_id, set()))
+
+        if isinstance(nhu_cau_dich_vu, str):
+            raw_needs: Iterable[Any] = [x.strip() for x in nhu_cau_dich_vu.split(",") if x.strip()]
+        else:
+            raw_needs = nhu_cau_dich_vu or []
+        need_tokens = [_normalize_text(x) for x in raw_needs if _normalize_text(x)]
+        trip_type = _normalize_text(loai_chuyen_di)
+
+        included_items: List[Dict[str, Any]] = []
+        rejected_items: List[Dict[str, Any]] = []
+        eligible_items: List[Dict[str, Any]] = []
+
+        for link in ks_links:
+            dv_id = _to_int_or_none(link.get("Ma_Dich_Vu"))
+            if dv_id is None or dv_id not in self.services_by_id:
+                continue
+
+            svc = self.services_by_id[dv_id]
+            ten_dv = str(svc.get("Ten_Dich_Vu") or "").strip()
+            mo_ta = str(svc.get("Mo_Ta") or "").strip()
+            loai_dv = str(svc.get("Loai_Dich_Vu") or "khac").strip()
+            don_vi = str(svc.get("Don_Vi_Tinh") or "").strip()
+
+            # Kiểm tra thiếu dữ liệu tên hoặc đơn vị tính
+            if not ten_dv or not don_vi:
+                rejected_items.append({
+                    "ma_dich_vu": dv_id,
+                    "ten_dich_vu": ten_dv or f"Dịch vụ #{dv_id}",
+                    "ly_do": "Thiếu tên dịch vụ hoặc đơn vị tính trong DICHVU.",
+                })
+                continue
+
+            # Kiểm tra trạng thái hoạt động & xác minh danh mục (chặn tuyệt đối dịch vụ chưa xác minh / Demo)
+            if _normalize_text(svc.get("Trang_Thai")) != "active" or _normalize_text(link.get("Trang_Thai")) != "active":
+                rejected_items.append({
+                    "ma_dich_vu": dv_id,
+                    "ten_dich_vu": ten_dv,
+                    "ly_do": "Dịch vụ đang tạm ngừng cung cấp (inactive).",
+                })
+                continue
+            svc_verif = _normalize_text(svc.get("Trang_Thai_Xac_Minh")) if svc.get("Trang_Thai_Xac_Minh") is not None else ""
+            link_verif = _normalize_text(link.get("Trang_Thai_Xac_Minh")) if link.get("Trang_Thai_Xac_Minh") is not None else ""
+            if (svc_verif and svc_verif != "da_xac_minh") or (link_verif and link_verif != "da_xac_minh"):
+                rejected_items.append({
+                    "ma_dich_vu": dv_id,
+                    "ten_dich_vu": ten_dv,
+                    "ly_do": "Dịch vụ chưa được xác minh (chua_xac_minh).",
+                })
+                continue
+
+            # Kiểm tra ghi đè ở cấp loại phòng (LOAI_PHONG_DICHVU) nếu có
+            lp_override = self.room_services_map.get((lp_id, dv_id)) if lp_id is not None else None
+            if lp_override and _normalize_text(lp_override.get("Trang_Thai")) != "active":
+                rejected_items.append({
+                    "ma_dich_vu": dv_id,
+                    "ten_dich_vu": ten_dv,
+                    "ly_do": "Dịch vụ không áp dụng cho loại phòng này (inactive).",
+                })
+                continue
+
+            # Kiểm tra điều kiện số người tối thiểu
+            min_guests = _to_int_or_none(link.get("Ap_Dung_Tu_So_Nguoi")) or 1
+            if total_guests < min_guests:
+                rejected_items.append({
+                    "ma_dich_vu": dv_id,
+                    "ten_dich_vu": ten_dv,
+                    "ly_do": f"Chỉ áp dụng từ {min_guests} khách trở lên (hiện tại {total_guests} khách).",
+                })
+                continue
+
+            # Xác định giá & trạng thái miễn phí / đã bao gồm trong giá phòng
+            raw_price = lp_override.get("Gia_Dich_Vu") if (lp_override and lp_override.get("Gia_Dich_Vu") is not None) else link.get("Gia_Dich_Vu")
+            is_free = bool(int(lp_override.get("Mien_Phi") or 0)) if lp_override else bool(int(link.get("Mien_Phi") or 0))
+            is_included_in_room = bool(int(lp_override.get("Bao_Gom_Trong_Gia_Phong") or 0)) if lp_override else bool(int(link.get("Bao_Gom_Trong_Gia_Phong") or 0))
+
+            # Phân biệt rõ dịch vụ nội bộ đồ án (internal://...) vs dịch vụ đối tác xác minh bên ngoài
+            # Đồng bộ 100% với PHP `classifyServiceProvenance()` (BC162)
+            src_url = str(link.get("Nguon_Xac_Minh_URL") or svc.get("Nguon_Xac_Minh_URL") or "").strip() or None
+            service_provenance, provenance_label, is_internal_service = classify_service_provenance(src_url)
+
+            # Kiểm tra liên kết tiện nghi miễn phí trong KHACHSAN_TIENNGHI / LOAI_PHONG_TIENNGHI
+            linked_am_id = _to_int_or_none(svc.get("Ma_Tien_Nghi_Lien_Ket"))
+            already_free_amenity = (linked_am_id is not None and linked_am_id in existing_amenities)
+
+            # Kiểm tra chốt luân chuyển phòng ngày trả phòng cho dịch vụ #96 Trả phòng muộn đến 15:00
+            is_late_checkout = is_late_checkout_service(dv_id, ten_dv)
+            turnover_eval: Optional[Dict[str, Any]] = None
+            if is_late_checkout:
+                turnover_eval = evaluate_late_checkout_availability(
+                    room_type_id=lp_id,
+                    checkout_date=ngay_tra,
+                    rooms_requested=rooms_req,
+                    inventory_map=eff_inventory_map,
+                    has_inventory_data=eff_has_inventory,
+                    active_late_checkout_bookings=eff_active_lc,
+                    exclude_booking_id=excl_bk_id,
+                )
+
+            if is_included_in_room or already_free_amenity:
+                inc_pricing = calculate_service_line_price(
+                    unit_price_vnd=0.0,
+                    unit=don_vi,
+                    quantity=1,
+                    nights=nights,
+                    guests=total_guests,
+                    rooms=rooms_req,
+                    is_free=True,
+                    is_included=True,
+                )
+                inc_entry: Dict[str, Any] = {
+                    "ma_dich_vu": dv_id,
+                    "ten_dich_vu": ten_dv,
+                    "mo_ta": mo_ta,
+                    "loai_dich_vu": loai_dv,
+                    "gia_vnd": 0.0,
+                    "don_vi_tinh": don_vi,
+                    "la_mien_phi": True,
+                    "bao_gom_trong_gia_phong": True,
+                    "nguon_xac_minh_url": src_url,
+                    "service_provenance": service_provenance,
+                    "provenance_label": provenance_label,
+                    "is_internal_service": is_internal_service,
+                    "availability_status": (turnover_eval["status"] if turnover_eval is not None else "available"),
+                    "policy_disclosure": (LATE_CHECKOUT_POLICY_DISCLOSURE if is_late_checkout else None),
+                    "turnover_check": turnover_eval,
+                    "unit_pricing": inc_pricing,
+                    "ly_do": (
+                        "Đã bao gồm miễn phí trong giá phòng / tiện nghi khách sạn — "
+                        "không tính phí trùng khi đặt phòng."
+                        + (f" ({LATE_CHECKOUT_POLICY_DISCLOSURE})" if is_late_checkout else "")
+                    ),
+                }
+                included_items.append(inc_entry)
+                continue
+
+            if is_late_checkout and turnover_eval is not None and not turnover_eval["available"]:
+                rejected_items.append({
+                    "ma_dich_vu": dv_id,
+                    "ten_dich_vu": ten_dv,
+                    "status": "unavailable_for_dates",
+                    "reason_code": turnover_eval["reason"],
+                    "checkout_date": turnover_eval["checkout_date"],
+                    "rooms_requested": turnover_eval["rooms_requested"],
+                    "raw_turnover_rooms_available": turnover_eval["raw_turnover_rooms_available"],
+                    "existing_late_checkout_rooms": turnover_eval["existing_late_checkout_rooms"],
+                    "remaining_turnover_slots": turnover_eval["remaining_turnover_slots"],
+                    "turnover_rooms_available": turnover_eval["turnover_rooms_available"],
+                    "holding_booking_ids": turnover_eval["holding_booking_ids"],
+                    "aggregate_capacity_exhausted": turnover_eval["aggregate_capacity_exhausted"],
+                    "policy_disclosure": LATE_CHECKOUT_POLICY_DISCLOSURE,
+                    "ly_do": turnover_eval["message"],
+                })
+                continue
+
+            gia_vnd = _to_float_or_none(raw_price)
+            if is_free:
+                gia_vnd = 0.0
+            elif gia_vnd is not None and gia_vnd < 0:
+                rejected_items.append({
+                    "ma_dich_vu": dv_id,
+                    "ten_dich_vu": ten_dv,
+                    "ly_do": "Đơn giá dịch vụ trong CSDL không hợp lệ.",
+                })
+                continue
+
+            effective_free = is_free or (gia_vnd == 0.0 and gia_vnd is not None)
+            unit_pricing = calculate_service_line_price(
+                unit_price_vnd=gia_vnd,
+                unit=don_vi,
+                quantity=1,
+                nights=nights,
+                guests=total_guests,
+                rooms=rooms_req,
+                is_free=effective_free,
+                is_included=False,
+            )
+
+            # Nếu dịch vụ thu phí vượt quá ngân sách dịch vụ quá nhiều? Không loại cứng trừ khi không hợp lệ,
+            # mà giảm Price Score rõ ràng để xếp hạng thấp hơn.
+            eligible_items.append({
+                "ma_dich_vu": dv_id,
+                "ten_dich_vu": ten_dv,
+                "mo_ta": mo_ta,
+                "loai_dich_vu": loai_dv,
+                "gia_vnd": round(float(gia_vnd), 2) if gia_vnd is not None else None,
+                "gia_xac_minh": gia_vnd is not None,
+                "don_vi_tinh": don_vi,
+                "la_mien_phi": effective_free,
+                "bao_gom_trong_gia_phong": False,
+                "ap_dung_tu_so_nguoi": min_guests,
+                "nguon_xac_minh_url": src_url,
+                "service_provenance": service_provenance,
+                "provenance_label": provenance_label,
+                "is_internal_service": is_internal_service,
+                "availability_status": (turnover_eval["status"] if turnover_eval is not None else "available"),
+                "policy_disclosure": (LATE_CHECKOUT_POLICY_DISCLOSURE if is_late_checkout else None),
+                "turnover_check": turnover_eval,
+                "unit_pricing": unit_pricing,
+            })
+
+        if not eligible_items:
+            return {
+                "hop_le": True,
+                "ma_loi": "no_eligible_services",
+                "thong_bao": (
+                    "Không có dịch vụ phụ trợ tính phí phù hợp cần gợi ý thêm "
+                    f"(có {len(included_items)} tiện nghi/dịch vụ đã bao gồm miễn phí trong phòng)."
+                ),
+                "ma_khach_san": ks_id,
+                "ma_loai_phong": lp_id,
+                "goi_y_dich_vu": [],
+                "dich_vu_da_bao_gom": included_items,
+                "dich_vu_loai_bo": rejected_items,
+            }
+
+        # Chấm điểm & xếp hạng các dịch vụ khả dụng
+        paid_prices = [x["gia_vnd"] for x in eligible_items if x["gia_vnd"] is not None and x["gia_vnd"] > 0]
+        min_p = min(paid_prices) if paid_prices else 0.0
+        max_p = max(paid_prices) if paid_prices else 0.0
+
+        scored: List[Dict[str, Any]] = []
+        for item in eligible_items:
+            ten_norm = _normalize_text(item["ten_dich_vu"])
+            loai_dv = _normalize_text(item["loai_dich_vu"])
+            gia = float(item["gia_vnd"]) if item["gia_vnd"] is not None else None
+            has_verified_price = gia is not None
+            is_breakfast, is_parking = _is_breakfast_or_parking(item["ten_dich_vu"], loai_dv)
+
+            # 1. Need Score (0.40) - ưu tiên nhu cầu khách hàng, bữa sáng và chỗ đậu xe
+            need_score = 0.45
+            matched_needs: List[str] = []
+            if need_tokens:
+                hits = [t for t in need_tokens if t in ten_norm or t in _normalize_text(item["mo_ta"]) or t == loai_dv]
+                if hits:
+                    need_score = 0.95
+                    matched_needs = hits
+                else:
+                    need_score = 0.30
+            if is_breakfast:
+                need_score = min(1.0, need_score + 0.30)
+            if is_parking:
+                need_score = min(1.0, need_score + 0.25)
+
+            if trip_type == "cong_tac":
+                if loai_dv == "di_chuyen":
+                    need_score = min(1.0, need_score + 0.30)
+                elif loai_dv == "tien_ich":
+                    need_score = min(1.0, need_score + 0.22)
+                elif loai_dv == "an_uong":
+                    need_score = min(1.0, need_score + 0.12)
+            elif trip_type == "nghi_duong":
+                if loai_dv == "thu_gian":
+                    need_score = min(1.0, need_score + 0.32)
+                elif loai_dv == "an_uong":
+                    need_score = min(1.0, need_score + 0.16)
+            elif trip_type == "gia_dinh" and children > 0:
+                if loai_dv == "an_uong":
+                    need_score = min(1.0, need_score + 0.18)
+                elif loai_dv == "di_chuyen":
+                    need_score = min(1.0, need_score + 0.12)
+
+            if nights >= 3 and loai_dv == "tien_ich":
+                need_score = min(1.0, need_score + 0.20)
+            elif nights >= 3 and loai_dv == "thu_gian":
+                need_score = min(1.0, need_score + 0.10)
+            elif nights == 1 and loai_dv == "di_chuyen":
+                need_score = min(1.0, need_score + 0.12)
+
+            # 2. Price Score (0.30)
+            if not has_verified_price:
+                price_score = None
+            elif item["la_mien_phi"] or gia == 0.0:
+                price_score = 1.0
+            elif svc_budget is not None:
+                if svc_budget == 0.0:
+                    price_score = 0.0
+                elif gia is not None and gia <= svc_budget:
+                    price_score = 1.0
+                else:
+                    over = ((gia or 0.0) - svc_budget) / max(svc_budget, 1.0)
+                    price_score = max(0.0, 1.0 - 1.25 * over)
+            else:
+                if max_p > min_p:
+                    price_score = 1.0 - 0.5 * (((gia or 0.0) - min_p) / (max_p - min_p))
+                else:
+                    price_score = 0.90
+
+            # 3. Availability & Applicability Score (0.15)
+            avail_score = 1.0 if total_guests >= item["ap_dung_tu_so_nguoi"] else 0.0
+
+            # 4. Context Score (0.15) - phù hợp thời gian lưu trú / bữa sáng / đậu xe
+            context_score = 0.65
+            if "ngay" in _normalize_text(item["don_vi_tinh"]) and nights >= 1:
+                context_score = 0.90
+            if is_breakfast or is_parking:
+                context_score = 1.0
+            if nights >= 3 and loai_dv in ("tien_ich", "thu_gian"):
+                context_score = min(1.0, context_score + 0.25)
+            if nights == 1 and loai_dv == "di_chuyen":
+                context_score = min(1.0, context_score + 0.25)
+            if children > 0 and loai_dv in ("an_uong", "di_chuyen"):
+                context_score = min(1.0, context_score + 0.15)
+
+            if price_score is None:
+                applied_weights = {"need": 0.55, "availability": 0.15, "context": 0.30}
+                final_score = 0.55 * need_score + 0.15 * avail_score + 0.30 * context_score
+            else:
+                applied_weights = {"need": 0.40, "price": 0.30, "availability": 0.15, "context": 0.15}
+                final_score = 0.40 * need_score + 0.30 * price_score + 0.15 * avail_score + 0.15 * context_score
+            final_score = round(min(1.0, max(0.0, final_score)), 4)
+
+            reasons: List[str] = []
+            if not has_verified_price:
+                reasons.append("Giá cần khách sạn xác nhận")
+            elif item["la_mien_phi"]:
+                reasons.append("Dịch vụ miễn phí tại khách sạn")
+            else:
+                reasons.append(f"Giá thực tế {int(round(gia or 0)):,} đ/{item['don_vi_tinh']}".replace(",", "."))
+                if svc_budget is not None:
+                    if (gia or 0.0) <= svc_budget:
+                        reasons.append(f"Phù hợp ngân sách dịch vụ ({int(round(svc_budget)):,} đ)".replace(",", "."))
+                    else:
+                        reasons.append(f"Vượt ngân sách dịch vụ ({int(round(svc_budget)):,} đ)".replace(",", "."))
+
+            if is_breakfast:
+                reasons.append("Ưu tiên gợi ý bữa sáng tiện lợi cho lưu trú")
+            if is_parking:
+                reasons.append("Ưu tiên gợi ý chỗ đậu xe an toàn")
+            if matched_needs:
+                reasons.append(f"Khớp nhu cầu khách hàng ({', '.join(matched_needs)})")
+            elif trip_type == "cong_tac" and loai_dv in ("di_chuyen", "tien_ich", "an_uong"):
+                reasons.append("Phù hợp chuyến công tác")
+            elif trip_type == "nghi_duong" and loai_dv in ("thu_gian", "an_uong"):
+                reasons.append("Phù hợp chuyến nghỉ dưỡng")
+            elif trip_type == "gia_dinh" and children > 0 and loai_dv in ("an_uong", "di_chuyen"):
+                reasons.append("Thuận tiện cho gia đình có trẻ nhỏ")
+            if nights >= 3 and loai_dv in ("tien_ich", "thu_gian"):
+                reasons.append("Hữu ích cho kỳ nghỉ từ 3 đêm")
+            if item.get("policy_disclosure"):
+                reasons.append(str(item["policy_disclosure"]))
+
+            enriched = dict(item)
+            enriched.update({
+                "diem_phu_hop": final_score,
+                "diem_thanh_phan": {
+                    "need_score": round(need_score, 4),
+                    "price_score": round(price_score, 4) if price_score is not None else None,
+                    "availability_score": round(avail_score, 4),
+                    "context_score": round(context_score, 4),
+                },
+                "trong_so_ap_dung": applied_weights,
+                "ly_do_goi_y": "; ".join(reasons) + ".",
+            })
+            scored.append(enriched)
+
+        scored.sort(key=lambda x: (-x["diem_phu_hop"], x["gia_vnd"] is None, x["gia_vnd"] if x["gia_vnd"] is not None else math.inf, x["ma_dich_vu"]))
+        limit = max(1, int(top_k)) if top_k else len(scored)
+        top_services = scored[:limit]
+        for idx, s_item in enumerate(top_services, start=1):
+            s_item["thu_hang"] = idx
+
+        return {
+            "hop_le": True,
+            "ma_loi": "ok",
+            "thong_bao": f"Đã gợi ý {len(top_services)} dịch vụ phù hợp cho khách sạn #{ks_id}.",
+            "thuat_toan": "rule_based_service_scoring",
+            "ma_khach_san": ks_id,
+            "ma_loai_phong": lp_id,
+            "goi_y_dich_vu": top_services,
+            "dich_vu_da_bao_gom": included_items,
+            "dich_vu_loai_bo": rejected_items,
+        }
+
+    def recommend_for_hybrid_result(
+        self,
+        hybrid_result: Dict[str, Any],
+        so_nguoi_lon: Any = 2,
+        so_tre_em: Any = 0,
+        ngan_sach_dich_vu: Optional[Any] = None,
+        loai_chuyen_di: Optional[str] = None,
+        nhu_cau_dich_vu: Optional[Iterable[str]] = None,
+        top_k_services: int = 3,
+        ngay_tra: Optional[str] = None,
+        so_phong: Any = 1,
+        inventory_map: Optional[Dict[int, Dict[str, Tuple[int, int]]]] = None,
+        exclude_booking_id: Any = 0,
+        active_late_checkout_bookings: Optional[Iterable[Dict[str, Any]]] = None,
+    ) -> Dict[int, Dict[str, Any]]:
+        """
+        Tái sử dụng trực tiếp đầu ra của `HybridRoomRecommender.recommend()` để gợi ý
+        dịch vụ đi kèm cho từng loại phòng được đề xuất (đồng bộ chốt luân chuyển tổng hợp `#96` ngày trả phòng).
+        """
+        so_dem = max(1, _to_int_or_none(hybrid_result.get("so_dem")) or 1)
+        by_room: Dict[int, Dict[str, Any]] = {}
+        for room_rec in hybrid_result.get("goi_y", []):
+            lp_id = int(room_rec["ma_loai_phong"])
+            ks_id = int(room_rec["ma_khach_san"])
+            by_room[lp_id] = self.recommend_services(
+                ma_khach_san=ks_id,
+                ma_loai_phong=lp_id,
+                so_nguoi_lon=so_nguoi_lon,
+                so_tre_em=so_tre_em,
+                so_dem=so_dem,
+                ngan_sach_dich_vu=ngan_sach_dich_vu,
+                loai_chuyen_di=loai_chuyen_di,
+                nhu_cau_dich_vu=nhu_cau_dich_vu,
+                top_k=top_k_services,
+                ngay_tra=ngay_tra,
+                so_phong=so_phong,
+                inventory_map=inventory_map,
+                exclude_booking_id=exclude_booking_id,
+                active_late_checkout_bookings=active_late_checkout_bookings,
+            )
+        return by_room
+
+
+__all__ = [
+    "LATE_CHECKOUT_SERVICE_ID",
+    "LATE_CHECKOUT_POLICY_DISCLOSURE",
+    "classify_service_provenance",
+    "is_late_checkout_service",
+    "count_existing_late_checkout_rooms",
+    "evaluate_late_checkout_availability",
+    "calculate_service_line_price",
+    "load_service_catalog_from_mysql",
+    "ServiceRecommender",
+]

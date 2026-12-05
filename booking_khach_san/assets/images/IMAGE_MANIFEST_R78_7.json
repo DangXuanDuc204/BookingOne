@@ -1,0 +1,77 @@
+{
+  "generated_at": "2026-11-19T23:03:00+07:00",
+  "new_hotel_covers_replaced": 0,
+  "still_hidden_15_hotels": [
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    41,
+    42,
+    43,
+    44,
+    45,
+    47,
+    48,
+    49,
+    50
+  ],
+  "room_images_replaced": 4,
+  "room_images_still_near_dup": 227,
+  "items": [
+    {
+      "room_type_id": 12,
+      "hotel_id": 8,
+      "room_name": "[Demo] Phòng Family Suite",
+      "anh_id": 23,
+      "old_path": "assets/images/rooms/room_012/main.jpg",
+      "new_path": "assets/images/rooms/room_012/r78_7_family.jpg",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Hotel_room_Hotel_Burgenland_in_Eisenstadt.JPG",
+      "license": "CC BY-SA 3.0",
+      "reason": "Family/Twin room (clean modern twin beds)",
+      "sha256": "a8e92576d1bb354cd35894016d546f52d51597530e0c9d1e04c9e3fbfb6f869f",
+      "status": "approved"
+    },
+    {
+      "room_type_id": 15,
+      "hotel_id": 9,
+      "room_name": "[Demo] Phòng Family Suite",
+      "anh_id": 29,
+      "old_path": "assets/images/rooms/room_015/main.jpg",
+      "new_path": "assets/images/rooms/room_015/r78_7_family.jpg",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Forest_Of_Hope_Guest_House.jpg",
+      "license": "CC BY-SA 4.0",
+      "reason": "Tropical bungalow twin-bed room (canopy beds)",
+      "sha256": "84dd50af86b856814e4dea5652927c3032c4d5976faeca5c7a4de2df999dd81c",
+      "status": "approved"
+    },
+    {
+      "room_type_id": 46,
+      "hotel_id": 20,
+      "room_name": "[Demo] Phòng Standard",
+      "anh_id": 91,
+      "old_path": "assets/images/rooms/room_046/main.jpg",
+      "new_path": "assets/images/rooms/room_046/r78_7_chalet.jpg",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Cozy_wooden_cabin_interior_with_seating_area_and_bedroom_space.jpg",
+      "license": "CC BY 2.0",
+      "reason": "Mountain/Homestay wooden cabin interior 1",
+      "sha256": "4d2ca1b74fe708f4bf572f6584b9a71d2064b790f97df05b41ae35bd4cc0a690",
+      "status": "approved"
+    },
+    {
+      "room_type_id": 47,
+      "hotel_id": 20,
+      "room_name": "[Demo] Phòng Deluxe View",
+      "anh_id": 93,
+      "old_path": "assets/images/rooms/room_047/main.jpg",
+      "new_path": "assets/images/rooms/room_047/r78_7_chalet.jpg",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Rustic_wood_cabin_interior_with_dining_table_kitchenette_and_bedroom_area.jpg",
+      "license": "CC BY 2.0",
+      "reason": "Mountain/Homestay wooden cabin interior 2",
+      "sha256": "6de27d807d2b976814abc83999f5b06ea81d9e158b4cb8451cea1babfdba2b7b",
+      "status": "approved"
+    }
+  ]
+}

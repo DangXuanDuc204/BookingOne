@@ -1,0 +1,568 @@
+<?php
+/**
+ * admin/nguoi-dung/index.php
+ * [BC159] Admin v2 upgrade — Quản lý Tài khoản & Phân quyền (Nhóm 9 Hình 5.29).
+ * Dành riêng cho Quản trị viên Tổng (requireAdminStrict).
+ * Bảo toàn 100% logic updateUserAccountByAdmin / deleteUserSafeByAdmin, tự chặn tự khóa / khóa Admin cuối cùng, và audit log.
+ */
+require_once __DIR__ . '/../../config/config.php';
+require_once __DIR__ . '/../../includes/auth.php';
+require_once __DIR__ . '/../../includes/user-management-functions.php';
+
+requireAdminStrict();
+
+$db        = (new Database())->getConnection();
+$actorId   = currentUserId();
+$actorRole = currentUserRole();
+$csrf      = generateCsrfToken();
+
+$actionSuccess = '';
+$actionError   = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $postedCsrf = $_POST['csrf_token'] ?? '';
+    if (!verifyCsrfToken($postedCsrf)) {
+        http_response_code(403);
+        $actionError = 'Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ. Thao tác bị từ chối.';
+    } else {
+        $action = trim((string)($_POST['action'] ?? 'update_user'));
+        if ($action === 'delete_user') {
+            $res = deleteUserSafeByAdmin($db, $actorId, $actorRole, (int)($_POST['target_user_id'] ?? 0));
+        } elseif ($action === 'quick_toggle_status') {
+            $tid    = (int)($_POST['target_user_id'] ?? 0);
+            $newSt  = trim((string)($_POST['trang_thai'] ?? ''));
+            $lyDo   = trim((string)($_POST['ly_do'] ?? ''));
+            $detail = $tid > 0 ? getUserDetailForAdmin($db, $tid) : null;
+            if (!$detail) {
+                $res = ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy tài khoản người dùng.'];
+            } else {
+                $uRec = $detail['user'];
+                $res = updateUserAccountByAdmin($db, $actorId, $actorRole, [
+                    'target_user_id'  => $tid,
+                    'ho_ten'          => (string)$uRec['Ho_Ten'],
+                    'so_dien_thoai'   => (string)($uRec['So_Dien_Thoai'] ?? ''),
+                    'vai_tro'         => (string)$uRec['Vai_Tro'],
+                    'trang_thai'      => $newSt,
+                    'assigned_hotels' => $detail['assigned_ids'],
+                    'ly_do'           => $lyDo,
+                ]);
+            }
+        } else {
+            $res = updateUserAccountByAdmin($db, $actorId, $actorRole, $_POST);
+        }
+        if (!empty($res['success'])) {
+            $actionSuccess = $res['message'];
+        } else {
+            if (!empty($res['http_status']) && (int)$res['http_status'] >= 400) {
+                http_response_code((int)$res['http_status']);
+            }
+            $actionError = $res['message'] ?? 'Không thể cập nhật tài khoản.';
+        }
+    }
+}
+
+$filters = [
+    'keyword' => is_string($_GET['keyword'] ?? null) ? trim((string)$_GET['keyword']) : '',
+    'role'    => is_string($_GET['role'] ?? null) ? trim((string)$_GET['role']) : '',
+    'status'  => is_string($_GET['status'] ?? null) ? trim((string)$_GET['status']) : '',
+];
+$users     = getUsersForAdmin($db, $filters);
+$allHotels = $db->query('SELECT Ma_Khach_San, Ten_Khach_San, Trang_Thai FROM KHACHSAN ORDER BY Ma_Khach_San ASC')->fetchAll(PDO::FETCH_ASSOC);
+
+// Real-time 4-role & status KPI counts across entire NGUOIDUNG table (Hình 5.29)
+$kpiUsers = [
+    'total'       => 0,
+    'admin'       => 0,
+    'operator'    => 0,
+    'hotel_admin' => 0,
+    'customer'    => 0,
+    'active'      => 0,
+    'locked'      => 0,
+    'inactive'    => 0,
+];
+foreach ($db->query('SELECT Vai_Tro, Trang_Thai, COUNT(*) AS cnt FROM NGUOIDUNG GROUP BY Vai_Tro, Trang_Thai')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+    $c = (int)$row['cnt'];
+    $kpiUsers['total'] += $c;
+    $rk = (string)$row['Vai_Tro'];
+    $sk = (string)$row['Trang_Thai'];
+    if (isset($kpiUsers[$rk])) $kpiUsers[$rk] += $c;
+    if (isset($kpiUsers[$sk])) $kpiUsers[$sk] += $c;
+}
+$activePct = $kpiUsers['total'] > 0 ? round(($kpiUsers['active'] / $kpiUsers['total']) * 100, 1) : 0.0;
+
+$editUid    = is_scalar($_REQUEST['edit_user_id'] ?? null) ? (int)$_REQUEST['edit_user_id'] : (is_scalar($_POST['target_user_id'] ?? null) ? (int)$_POST['target_user_id'] : 0);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && trim((string)($_POST['action'] ?? '')) !== 'update_user') {
+    $editUid = is_scalar($_GET['edit_user_id'] ?? null) ? (int)$_GET['edit_user_id'] : 0;
+}
+$editDetail = $editUid > 0 ? getUserDetailForAdmin($db, $editUid) : null;
+$auditLogs  = getUserAdminAuditHistory($db, 25);
+
+// Localized role options (zero raw enum codes in display labels)
+$roleLabelsVi = [
+    'customer'    => 'Khách hàng',
+    'hotel_admin' => 'Quản trị Khách sạn (Đối tác)',
+    'operator'    => 'Nhân viên Vận hành',
+    'admin'       => 'Quản trị viên Tổng',
+];
+$hotelStLabelsVi = [
+    'active'    => 'Mở bán',
+    'reference' => 'Tham khảo',
+    'pending'   => 'Chờ duyệt',
+    'inactive'  => 'Tạm ngưng',
+];
+
+$pageTitle = 'Quản lý tài khoản & phân quyền – ' . SITE_NAME;
+include __DIR__ . '/../includes/admin-shell-top.php';
+
+$fmtNum = static fn($v): string => function_exists('admFormatNumber') ? admFormatNumber($v) : number_format((float)$v, 0, ',', '.');
+$fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') ? admFormatDateTime($v) : ($v ? date('d/m/Y H:i', strtotime($v)) : '—');
+?>
+
+<div class="ha-page">
+    <!-- ═══ HEADER QUẢN LÝ TÀI KHOẢN (Nhóm 9 Hình 5.29) ═══ -->
+    <section class="ha-page-hero">
+        <div>
+            <span class="ha-eyebrow"><i class="fa-solid fa-users-gear"></i> QUẢN TRỊ TÀI KHOẢN &amp; PHÂN QUYỀN · TOÀN HỆ THỐNG</span>
+            <h1>Quản lý Tài khoản Người dùng</h1>
+            <p>
+                Theo dõi toàn bộ tài khoản theo 4 nhóm vai trò, kiểm soát trạng thái hoạt động, khóa/mở tài khoản an toàn và phân công đa khách sạn cho Quản trị Khách sạn.
+            </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <span class="ha-badge ha-badge--green"><i class="fa-solid fa-circle-dot"></i> Dữ liệu trực tiếp MySQL</span>
+            <a href="<?= BASE_URL ?>admin/" class="ha-btn ha-btn--soft ha-btn--sm">
+                <i class="fa-solid fa-arrow-left"></i> Tổng quan
+            </a>
+        </div>
+    </section>
+
+    <?php if (function_exists('admRenderFlashBanner')): ?>
+        <?= admRenderFlashBanner($actionSuccess, $actionError) ?>
+    <?php else: ?>
+        <?php if ($actionSuccess !== ''): ?><div class="ha-alert ha-alert--success"><i class="fa-solid fa-circle-check"></i><div><?= e($actionSuccess) ?></div></div><?php endif; ?>
+        <?php if ($actionError !== ''): ?><div class="ha-alert ha-alert--error"><i class="fa-solid fa-circle-exclamation"></i><div><?= e($actionError) ?></div></div><?php endif; ?>
+    <?php endif; ?>
+
+    <!-- ═══ BENTO KPI 3 KHỐI (Nhóm 9 Hình 5.29: Tổng TK | 4 Vai trò | Tình trạng hệ thống) ═══ -->
+    <section class="adm-bento-users">
+        <a href="<?= BASE_URL ?>admin/nguoi-dung/" class="ha-card ha-card--tight" style="text-decoration:none;display:flex;flex-direction:column;justify-content:space-between">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:12.5px;font-weight:700;color:#64748b">Tổng tài khoản</span>
+                <span style="width:34px;height:34px;border-radius:10px;background:#eff6ff;color:#2563eb;display:inline-flex;align-items:center;justify-content:center">
+                    <i class="fa-solid fa-users"></i>
+                </span>
+            </div>
+            <div style="font-size:32px;font-weight:900;color:#0f172a;line-height:1.15;margin:10px 0 4px"><?= $fmtNum($kpiUsers['total']) ?></div>
+            <div style="font-size:12px;color:#64748b">Toàn bộ người dùng trong hệ thống</div>
+        </a>
+
+        <div class="adm-bento-roles">
+            <a href="<?= BASE_URL ?>admin/nguoi-dung/?role=admin" class="ha-card ha-card--tight" style="text-decoration:none;<?= $filters['role'] === 'admin' ? 'border-color:#7c3aed;box-shadow:0 0 0 2px rgba(124,58,237,0.16)' : '' ?>">
+                <div style="font-size:11.8px;font-weight:700;color:#6d28d9">Admin Tổng</div>
+                <div style="font-size:22px;font-weight:900;color:#0f172a;margin-top:4px"><?= $fmtNum($kpiUsers['admin']) ?></div>
+                <div style="font-size:11px;color:#64748b">Quản trị toàn sàn</div>
+            </a>
+            <a href="<?= BASE_URL ?>admin/nguoi-dung/?role=operator" class="ha-card ha-card--tight" style="text-decoration:none;<?= $filters['role'] === 'operator' ? 'border-color:#d97706;box-shadow:0 0 0 2px rgba(217,119,6,0.16)' : '' ?>">
+                <div style="font-size:11.8px;font-weight:700;color:#b45309">Vận hành</div>
+                <div style="font-size:22px;font-weight:900;color:#0f172a;margin-top:4px"><?= $fmtNum($kpiUsers['operator']) ?></div>
+                <div style="font-size:11px;color:#64748b">Điều phối &amp; kiểm duyệt</div>
+            </a>
+            <a href="<?= BASE_URL ?>admin/nguoi-dung/?role=hotel_admin" class="ha-card ha-card--tight" style="text-decoration:none;<?= $filters['role'] === 'hotel_admin' ? 'border-color:#0284c7;box-shadow:0 0 0 2px rgba(2,132,199,0.16)' : '' ?>">
+                <div style="font-size:11.8px;font-weight:700;color:#0369a1">Quản trị KS</div>
+                <div style="font-size:22px;font-weight:900;color:#0f172a;margin-top:4px"><?= $fmtNum($kpiUsers['hotel_admin']) ?></div>
+                <div style="font-size:11px;color:#64748b">Đối tác khách sạn</div>
+            </a>
+            <a href="<?= BASE_URL ?>admin/nguoi-dung/?role=customer" class="ha-card ha-card--tight" style="text-decoration:none;<?= $filters['role'] === 'customer' ? 'border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,0.16)' : '' ?>">
+                <div style="font-size:11.8px;font-weight:700;color:#334155">Khách hàng</div>
+                <div style="font-size:22px;font-weight:900;color:#0f172a;margin-top:4px"><?= $fmtNum($kpiUsers['customer']) ?></div>
+                <div style="font-size:11px;color:#64748b">Đặt phòng trên sàn</div>
+            </a>
+        </div>
+
+        <div class="ha-card ha-card--tight adm-bento-health">
+            <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:10px">Tình trạng hoạt động</div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px">
+                <span style="color:#15803d;font-weight:700"><i class="fa-solid fa-circle" style="font-size:8px"></i> Đang hoạt động</span>
+                <strong><?= $fmtNum($kpiUsers['active']) ?></strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px">
+                <span style="color:#dc2626;font-weight:700"><i class="fa-solid fa-circle" style="font-size:8px"></i> Đang khóa</span>
+                <strong><?= $fmtNum($kpiUsers['locked']) ?></strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:10px">
+                <span style="color:#64748b;font-weight:700"><i class="fa-solid fa-circle" style="font-size:8px"></i> Tạm ngưng</span>
+                <strong><?= $fmtNum($kpiUsers['inactive']) ?></strong>
+            </div>
+            <div class="adm-progress-track">
+                <div class="adm-progress-fill" style="width:<?= $activePct ?>%"></div>
+            </div>
+            <div style="font-size:11.5px;color:#64748b;margin-top:6px"><?= $activePct ?>% tài khoản đang ở trạng thái hoạt động</div>
+        </div>
+    </section>
+
+    <!-- ═══ BỘ LỌC TRUY VẤN TÀI KHOẢN (Nhóm 9 Hình 5.29) ═══ -->
+    <section class="ha-card ha-card--tight">
+        <form method="GET" action="<?= BASE_URL ?>admin/nguoi-dung/" class="adm-filter-bar adm-filter-bar--4">
+            <div class="adm-filter-field">
+                <label class="ha-label" for="usrKeyword">Tìm kiếm họ tên, email hoặc SĐT</label>
+                <input id="usrKeyword" type="text" name="keyword" value="<?= e($filters['keyword']) ?>" placeholder="Nhập họ tên, email hoặc số điện thoại..." class="ha-input">
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label" for="usrRole">Lọc theo vai trò</label>
+                <select id="usrRole" name="role" class="ha-select">
+                    <option value="">Tất cả vai trò</option>
+                    <?php foreach ($roleLabelsVi as $rk => $rl): ?>
+                    <option value="<?= e($rk) ?>" <?= $filters['role'] === $rk ? 'selected' : '' ?>><?= e($rl) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label" for="usrStatus">Trạng thái tài khoản</label>
+                <select id="usrStatus" name="status" class="ha-select">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="active" <?= $filters['status'] === 'active' ? 'selected' : '' ?>>Đang hoạt động</option>
+                    <option value="locked" <?= $filters['status'] === 'locked' ? 'selected' : '' ?>>Đã khóa</option>
+                    <option value="inactive" <?= $filters['status'] === 'inactive' ? 'selected' : '' ?>>Tạm ngưng</option>
+                </select>
+            </div>
+            <div class="adm-filter-actions">
+                <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-filter"></i> Lọc</button>
+                <a href="<?= BASE_URL ?>admin/nguoi-dung/" class="ha-btn ha-btn--soft ha-btn--sm">Đặt lại</a>
+            </div>
+        </form>
+    </section>
+
+    <!-- ═══ FORM PHÂN QUYỀN & PHÂN CÔNG ĐA KHÁCH SẠN ═══ -->
+    <?php if ($editDetail):
+        $eu          = $editDetail['user'];
+        $assignedIds = $editDetail['assigned_ids'];
+        $euProv      = strtolower((string)($eu['Auth_Provider'] ?? 'local'));
+    ?>
+    <section class="ha-card" id="editUserCard" style="border:1.5px solid #93c5fd">
+        <div class="ha-card-head">
+            <div>
+                <span class="ha-eyebrow"><i class="fa-solid fa-user-pen"></i> CẬP NHẬT PHÂN QUYỀN &amp; PHẠM VI KHÁCH SẠN</span>
+                <h2 class="ha-card-title">
+                    Tài khoản #<?= (int)$eu['Ma_Nguoi_Dung'] ?> · <?= e($eu['Ho_Ten']) ?> (<?= e($eu['Email']) ?>)
+                </h2>
+            </div>
+            <span class="ha-badge <?= $euProv === 'google' ? 'ha-badge--red' : 'ha-badge--slate' ?>">
+                <i class="fa-<?= $euProv === 'google' ? 'brands fa-google' : 'solid fa-envelope' ?>"></i>
+                <?= $euProv === 'google' ? 'Đăng nhập Google' : 'Đăng nhập Email' ?>
+            </span>
+        </div>
+
+        <form method="POST" action="<?= BASE_URL ?>admin/nguoi-dung/?edit_user_id=<?= (int)$eu['Ma_Nguoi_Dung'] ?>" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+            <input type="hidden" name="action" value="update_user">
+            <input type="hidden" name="target_user_id" value="<?= (int)$eu['Ma_Nguoi_Dung'] ?>">
+
+            <div>
+                <label class="ha-label">Họ tên *</label>
+                <input type="text" name="ho_ten" required value="<?= e($eu['Ho_Ten']) ?>" class="ha-input">
+            </div>
+            <div>
+                <label class="ha-label">Số điện thoại</label>
+                <input type="text" name="so_dien_thoai" value="<?= e((string)($eu['So_Dien_Thoai'] ?? '')) ?>" class="ha-input">
+            </div>
+            <div>
+                <label class="ha-label">Vai trò hệ thống *</label>
+                <select name="vai_tro" class="ha-select">
+                    <?php foreach ($roleLabelsVi as $rk => $rl): ?>
+                    <option value="<?= e($rk) ?>" <?= $eu['Vai_Tro'] === $rk ? 'selected' : '' ?>><?= e($rl) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label class="ha-label">Trạng thái tài khoản *</label>
+                <select name="trang_thai" class="ha-select">
+                    <option value="active" <?= $eu['Trang_Thai'] === 'active' ? 'selected' : '' ?>>Đang hoạt động</option>
+                    <option value="locked" <?= $eu['Trang_Thai'] === 'locked' ? 'selected' : '' ?>>Khóa tài khoản</option>
+                    <option value="inactive" <?= $eu['Trang_Thai'] === 'inactive' ? 'selected' : '' ?>>Tạm ngưng</option>
+                </select>
+            </div>
+
+            <div style="grid-column:1 / -1">
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+                    <label class="ha-label" style="margin:0">
+                        Phân công khách sạn quản lý (<span id="assignedHotelCountBadge" style="color:#2563eb"><?= count($assignedIds) ?></span> khách sạn đang chọn — áp dụng cho vai trò Quản trị Khách sạn)
+                    </label>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                        <input type="text" id="hotelAssignFilterInput" placeholder="Tìm nhanh mã hoặc tên khách sạn..."
+                               oninput="filterHotelAssignList()" class="ha-input" style="padding:6px 10px;font-size:12.2px;width:220px">
+                        <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#475569;cursor:pointer">
+                            <input type="checkbox" id="chkOnlySelectedHotels" onchange="filterHotelAssignList()">
+                            <span>Chỉ hiện KS đã chọn</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="adm-assign-scroll" id="hotelAssignScrollBox">
+                    <?php foreach ($allHotels as $h):
+                        $isChk   = in_array((int)$h['Ma_Khach_San'], $assignedIds, true);
+                        $hStVi   = $hotelStLabelsVi[(string)$h['Trang_Thai']] ?? 'Khác';
+                    ?>
+                    <label class="adm-assign-item <?= $isChk ? 'is-checked' : '' ?>"
+                           data-search="<?= e(mb_strtolower('#' . (int)$h['Ma_Khach_San'] . ' ' . $h['Ten_Khach_San'] . ' ' . $hStVi, 'UTF-8')) ?>">
+                        <input type="checkbox" name="assigned_hotels[]" value="<?= (int)$h['Ma_Khach_San'] ?>"
+                               <?= $isChk ? 'checked' : '' ?> onchange="updateHotelAssignBadge(this)">
+                        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                            <strong>#<?= (int)$h['Ma_Khach_San'] ?></strong> · <?= e($h['Ten_Khach_San']) ?>
+                            <small style="color:#64748b">(<?= e($hStVi) ?>)</small>
+                        </span>
+                    </label>
+                    <?php endforeach; ?>
+                </div>
+                <script>
+                function updateHotelAssignBadge(cb) {
+                    if (cb && cb.closest('.adm-assign-item')) {
+                        cb.closest('.adm-assign-item').classList.toggle('is-checked', cb.checked);
+                    }
+                    var cnt = document.querySelectorAll('#hotelAssignScrollBox input[type="checkbox"]:checked').length;
+                    var b = document.getElementById('assignedHotelCountBadge');
+                    if (b) b.textContent = String(cnt);
+                }
+                function filterHotelAssignList() {
+                    var q = (document.getElementById('hotelAssignFilterInput') ? document.getElementById('hotelAssignFilterInput').value : '').trim().toLowerCase();
+                    var onlySel = !!(document.getElementById('chkOnlySelectedHotels') && document.getElementById('chkOnlySelectedHotels').checked);
+                    document.querySelectorAll('#hotelAssignScrollBox .adm-assign-item').forEach(function(lbl) {
+                        var cb = lbl.querySelector('input[type="checkbox"]');
+                        var text = lbl.getAttribute('data-search') || '';
+                        var matchQ = !q || text.indexOf(q) !== -1;
+                        var matchSel = !onlySel || (cb && cb.checked);
+                        lbl.style.display = (matchQ && matchSel) ? 'flex' : 'none';
+                    });
+                }
+                </script>
+            </div>
+
+            <div style="grid-column:1 / -1">
+                <label class="ha-label">Lý do thay đổi phân quyền / trạng thái * (Tối thiểu 5 ký tự)</label>
+                <input type="text" name="ly_do" required minlength="5" placeholder="VD: Cập nhật phạm vi quản lý khách sạn hoặc khóa tài khoản theo yêu cầu kiểm duyệt..." class="ha-input">
+            </div>
+
+            <div style="grid-column:1 / -1;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+                <a href="<?= BASE_URL ?>admin/nguoi-dung/" class="ha-btn ha-btn--soft ha-btn--sm">Đóng</a>
+                <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi phân quyền</button>
+            </div>
+        </form>
+    </section>
+    <?php endif; ?>
+
+    <!-- ═══ DANH SÁCH TÀI KHOẢN (Nhóm 9 Hình 5.29) ═══ -->
+    <section class="ha-card">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title">Danh sách Tài khoản (<?= count($users) ?>)</h2>
+                <p class="ha-card-sub">Quản lý thông tin liên hệ, phương thức đăng nhập, vai trò, trạng thái và phạm vi khách sạn được giao.</p>
+            </div>
+            <span class="ha-badge ha-badge--blue">Tổng hiển thị: <?= count($users) ?></span>
+        </div>
+
+        <?php if (empty($users)): ?>
+            <?= function_exists('admRenderEmptyState')
+                ? admRenderEmptyState('Không tìm thấy tài khoản phù hợp', 'Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc vai trò, trạng thái.', 'fa-users-slash', 'Xem tất cả tài khoản', BASE_URL . 'admin/nguoi-dung/')
+                : '<div class="ha-empty"><p>Không có tài khoản nào phù hợp.</p></div>' ?>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th style="width:62px">Mã</th>
+                        <th>Người dùng &amp; Liên hệ</th>
+                        <th style="width:110px">Đăng nhập</th>
+                        <th style="width:125px">Vai trò</th>
+                        <th style="width:120px">Trạng thái</th>
+                        <th style="width:125px">KS / Đơn</th>
+                        <th class="adm-col-actions" style="width:185px">Điều khiển</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($users as $u):
+                        $uid       = (int)$u['Ma_Nguoi_Dung'];
+                        $prov      = strtolower((string)($u['Auth_Provider'] ?? 'local'));
+                        $roleKey   = (string)$u['Vai_Tro'];
+                        $statusKey = (string)$u['Trang_Thai'];
+                        $isSelf    = ($uid === $actorId);
+                        $initial   = mb_strtoupper(mb_substr(trim((string)$u['Ho_Ten']), 0, 1, 'UTF-8'), 'UTF-8') ?: 'U';
+                    ?>
+                    <tr>
+                        <td><strong>#<?= $uid ?></strong></td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                                <span class="adm-avatar-circle"><?= e($initial) ?></span>
+                                <div style="min-width:0">
+                                    <div style="font-weight:800;color:#0f172a">
+                                        <?= e($u['Ho_Ten']) ?>
+                                        <?php if ($isSelf): ?><span class="ha-badge ha-badge--blue" style="margin-left:4px;font-size:10px;padding:1px 6px">Bạn</span><?php endif; ?>
+                                    </div>
+                                    <div style="font-size:11.8px;color:#64748b;word-break:break-word">
+                                        <?= e($u['Email']) ?><?= !empty($u['So_Dien_Thoai']) ? (' · ' . e((string)$u['So_Dien_Thoai'])) : '' ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <?php if ($prov === 'google'): ?>
+                                <span class="ha-badge ha-badge--red"><i class="fa-brands fa-google"></i> Google</span>
+                            <?php else: ?>
+                                <span class="ha-badge ha-badge--slate"><i class="fa-solid fa-envelope"></i> Email</span>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?= function_exists('admRenderRoleBadge')
+                                ? admRenderRoleBadge($roleKey)
+                                : '<span class="ha-badge ha-badge--blue">' . e($roleLabelsVi[$roleKey] ?? $roleKey) . '</span>' ?>
+                        </td>
+                        <td>
+                            <?= function_exists('admRenderStatusBadge')
+                                ? admRenderStatusBadge('user', $statusKey)
+                                : '<span class="ha-badge ha-badge--green">' . e($statusKey) . '</span>' ?>
+                        </td>
+                        <td class="adm-nowrap">
+                            <strong><?= (int)$u['So_KS_Phan_Cong'] ?></strong> KS · <?= (int)$u['So_Don_Dat'] ?> đơn
+                        </td>
+                        <td class="adm-col-actions">
+                            <div class="adm-actions-cell">
+                                <a href="<?= BASE_URL ?>admin/nguoi-dung/?edit_user_id=<?= $uid ?>#editUserCard" class="ha-btn ha-btn--outline ha-btn--sm">
+                                    <i class="fa-solid fa-pen"></i> Sửa
+                                </a>
+                                <?php if (!$isSelf): ?>
+                                    <?php $nextToggleSt = $statusKey === 'active' ? 'locked' : 'active'; ?>
+                                    <button type="button"
+                                            class="ha-btn ha-btn--sm <?= $statusKey === 'active' ? 'ha-btn--soft-amber' : 'ha-btn--emerald' ?>"
+                                            onclick="openQuickLockModal(<?= $uid ?>, <?= htmlspecialchars(json_encode((string)$u['Ho_Ten'], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>, '<?= $nextToggleSt ?>')">
+                                        <i class="fa-solid <?= $statusKey === 'active' ? 'fa-lock' : 'fa-lock-open' ?>"></i>
+                                        <?= $statusKey === 'active' ? 'Khóa' : 'Mở' ?>
+                                    </button>
+                                    <form method="POST" action="<?= BASE_URL ?>admin/nguoi-dung/" style="display:inline"
+                                          data-adm-confirm="Xác nhận xóa tài khoản #<?= $uid ?> (<?= e($u['Ho_Ten']) ?>)? Hệ thống sẽ tự động chặn nếu tài khoản đã có dữ liệu phát sinh.">
+                                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                        <input type="hidden" name="action" value="delete_user">
+                                        <input type="hidden" name="target_user_id" value="<?= $uid ?>">
+                                        <button type="submit" class="adm-icon-btn adm-icon-btn--red" title="Xóa tài khoản an toàn">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
+                            </div>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
+    </section>
+
+    <!-- ═══ LỊCH SỬ THAY ĐỔI TÀI KHOẢN & PHÂN QUYỀN ═══ -->
+    <section class="ha-card">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title"><i class="fa-solid fa-clock-rotate-left" style="color:#2563eb;margin-right:6px"></i> Lịch sử Thay đổi Tài khoản &amp; Phân quyền (<?= count($auditLogs) ?>)</h2>
+                <p class="ha-card-sub">Lưu vết đầy đủ mọi thao tác đổi vai trò, khóa/mở tài khoản và phân công khách sạn.</p>
+            </div>
+        </div>
+        <?php if (empty($auditLogs)): ?>
+            <?= function_exists('admRenderEmptyState')
+                ? admRenderEmptyState('Chưa có lịch sử quản trị tài khoản', 'Các thay đổi vai trò, trạng thái hoặc phân công khách sạn sẽ được ghi nhận tại đây.', 'fa-clock-rotate-left')
+                : '<div class="ha-empty"><p>Chưa có lịch sử quản trị tài khoản nào.</p></div>' ?>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th style="width:135px">Thời điểm</th>
+                        <th style="width:155px">Người thực hiện</th>
+                        <th>Tài khoản bị tác động</th>
+                        <th style="width:210px">Vai trò trước → sau</th>
+                        <th style="width:190px">Trạng thái trước → sau</th>
+                        <th>Lý do</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($auditLogs as $lg): ?>
+                    <tr>
+                        <td class="adm-nowrap"><?= e($fmtDT((string)$lg['Ngay_Thuc_Hien'])) ?></td>
+                        <td><strong><?= e($lg['Ten_Nguoi_Thuc_Hien']) ?></strong></td>
+                        <td>
+                            <strong><?= e($lg['Ten_Tai_Khoan']) ?></strong>
+                            <div style="font-size:11.5px;color:#64748b"><?= e($lg['Email_Tai_Khoan']) ?></div>
+                        </td>
+                        <td>
+                            <?= function_exists('admRenderRoleBadge') ? admRenderRoleBadge((string)$lg['Vai_Tro_Truoc']) : e((string)$lg['Vai_Tro_Truoc']) ?>
+                            →
+                            <?= function_exists('admRenderRoleBadge') ? admRenderRoleBadge((string)$lg['Vai_Tro_Sau']) : e((string)$lg['Vai_Tro_Sau']) ?>
+                        </td>
+                        <td>
+                            <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('user', (string)$lg['Trang_Thai_Truoc']) : e((string)$lg['Trang_Thai_Truoc']) ?>
+                            →
+                            <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('user', (string)$lg['Trang_Thai_Sau']) : e((string)$lg['Trang_Thai_Sau']) ?>
+                        </td>
+                        <td style="white-space:normal;word-break:break-word"><?= e((string)$lg['Ly_Do']) ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
+    </section>
+</div>
+
+<!-- Modal Khóa / Mở khóa nhanh có ghi lý do kiểm toán -->
+<div class="ha-modal-backdrop" id="admQuickLockModal" aria-hidden="true">
+    <div class="ha-modal" role="dialog" aria-modal="true" aria-labelledby="admQuickLockTitle">
+        <div class="ha-modal-head">
+            <h3 id="admQuickLockTitle" style="margin:0;font-size:16px;font-weight:800">Khóa / Mở khóa tài khoản</h3>
+            <button type="button" class="adm-icon-btn adm-icon-btn--slate" data-adm-modal-close="admQuickLockModal" aria-label="Đóng">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form method="POST" action="<?= BASE_URL ?>admin/nguoi-dung/">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+            <input type="hidden" name="action" value="quick_toggle_status">
+            <input type="hidden" name="target_user_id" id="qlTargetUserId" value="0">
+            <input type="hidden" name="trang_thai" id="qlTargetStatus" value="locked">
+            <div class="ha-modal-body">
+                <p id="qlSummaryText" style="margin:0 0 12px;font-size:13.4px;color:#334155"></p>
+                <label class="ha-label" for="qlReasonInput">Lý do thực hiện * (Tối thiểu 5 ký tự, lưu nhật ký kiểm toán)</label>
+                <input id="qlReasonInput" type="text" name="ly_do" required minlength="5" placeholder="Nhập lý do khóa hoặc mở khóa tài khoản..." class="ha-input">
+            </div>
+            <div class="ha-modal-foot">
+                <button type="button" class="ha-btn ha-btn--soft ha-btn--sm" data-adm-modal-close="admQuickLockModal">Hủy</button>
+                <button type="submit" id="qlSubmitBtn" class="ha-btn ha-btn--primary ha-btn--sm">Xác nhận</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openQuickLockModal(uid, name, nextStatus) {
+    var titleEl  = document.getElementById('admQuickLockTitle');
+    var sumEl    = document.getElementById('qlSummaryText');
+    var uidEl    = document.getElementById('qlTargetUserId');
+    var stEl     = document.getElementById('qlTargetStatus');
+    var btnEl    = document.getElementById('qlSubmitBtn');
+    var reasonEl = document.getElementById('qlReasonInput');
+    if (!uidEl || !stEl) return;
+    uidEl.value = String(uid);
+    stEl.value  = nextStatus;
+    if (reasonEl) reasonEl.value = '';
+    if (nextStatus === 'locked') {
+        if (titleEl) titleEl.textContent = 'Khóa tài khoản #' + uid;
+        if (sumEl)   sumEl.textContent   = 'Tài khoản "' + name + '" sẽ bị khóa đăng nhập ngay lập tức và ghi vào nhật ký kiểm toán.';
+        if (btnEl)   btnEl.textContent   = 'Xác nhận khóa tài khoản';
+    } else {
+        if (titleEl) titleEl.textContent = 'Mở khóa tài khoản #' + uid;
+        if (sumEl)   sumEl.textContent   = 'Khôi phục trạng thái Đang hoạt động cho tài khoản "' + name + '".';
+        if (btnEl)   btnEl.textContent   = 'Xác nhận mở khóa';
+    }
+    if (typeof window.admOpenModal === 'function') {
+        window.admOpenModal('admQuickLockModal');
+    } else {
+        var m = document.getElementById('admQuickLockModal');
+        if (m) m.classList.add('open');
+    }
+}
+</script>
+
+<?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

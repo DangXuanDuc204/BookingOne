@@ -1,0 +1,89 @@
+/* BookingOne Smart Guest & Room Picker (Report 88.1) */
+.bo-grp-field { position: relative; }
+.bo-grp-display {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    cursor: pointer; user-select: none; min-height: 38px;
+}
+.bo-grp-display span {
+    font-size: 13.5px; font-weight: 600; color: #0f172a;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px;
+}
+.bo-grp-dropdown {
+    position: absolute; top: calc(100% + 8px); right: 0; z-index: 1200;
+    width: min(390px, 92vw); background: #fff; border: 1px solid #cbd5e1;
+    border-radius: 14px; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+    padding: 14px; display: none; max-height: 78vh; overflow-y: auto;
+}
+.bo-grp-dropdown.is-open { display: block; }
+.bo-grp-modes {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    background: #f1f5f9; padding: 4px; border-radius: 10px; margin-bottom: 12px;
+}
+.bo-grp-mode-btn {
+    border: none; background: transparent; padding: 7px 8px; border-radius: 8px;
+    font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; transition: all .15s;
+}
+.bo-grp-mode-btn.is-active {
+    background: #0194f3; color: #fff; box-shadow: 0 2px 6px rgba(1, 148, 243, 0.25);
+}
+.bo-grp-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid #f1f5f9;
+}
+.bo-grp-row:last-of-type { border-bottom: none; }
+.bo-grp-info { display: flex; flex-direction: column; }
+.bo-grp-title { font-size: 13.5px; font-weight: 700; color: #0f172a; }
+.bo-grp-sub { font-size: 11.5px; color: #64748b; }
+.bo-grp-counter { display: flex; align-items: center; gap: 8px; }
+.bo-grp-cbtn {
+    width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #cbd5e1;
+    background: #fff; color: #0264c8; font-weight: 800; font-size: 15px;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.bo-grp-cbtn:hover { border-color: #0194f3; background: #eff6ff; }
+.bo-grp-cval { min-width: 24px; text-align: center; font-weight: 700; font-size: 14px; color: #0f172a; }
+.bo-grp-ages {
+    margin-top: 8px; padding: 10px; background: #f8fafc; border-radius: 10px;
+    border: 1px solid #e2e8f0;
+}
+.bo-grp-ages-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 6px;
+}
+.bo-grp-age-item label {
+    display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 3px;
+}
+.bo-grp-age-item select {
+    width: 100%; padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 6px;
+    font-size: 12px; background: #fff; color: #0f172a;
+}
+.bo-grp-alloc {
+    margin-top: 10px; padding: 10px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0;
+}
+.bo-grp-alloc-toggle {
+    background: none; border: none; color: #0264c8; font-size: 12px; font-weight: 700;
+    cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 5px;
+}
+.bo-grp-alloc-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.bo-grp-alloc-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: #fff; padding: 6px 8px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 12px;
+}
+.bo-grp-alloc-row input {
+    width: 44px; padding: 3px 5px; border: 1px solid #cbd5e1; border-radius: 5px;
+    text-align: center; font-size: 12px;
+}
+.bo-grp-warn {
+    margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12px; line-height: 1.4;
+    background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; display: none;
+}
+.bo-grp-warn.is-visible { display: block; }
+.bo-grp-apply {
+    width: 100%; margin-top: 10px; padding: 9px 14px; border: none; border-radius: 8px;
+    background: #0194f3; color: #fff; font-size: 13.5px; font-weight: 700; cursor: pointer;
+}
+.bo-grp-apply:hover { background: #0264c8; }
+
+@media (max-width: 640px) {
+    .bo-grp-dropdown { left: 0; right: auto; width: min(350px, 90vw); }
+    .bo-grp-display span { max-width: 100%; }
+}

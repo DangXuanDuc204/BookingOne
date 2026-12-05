@@ -1,0 +1,696 @@
+<?php
+// Legacy compatibility: the public AI form is retired in 82.10. Preserve safe search criteria.
+$legacy = [];
+foreach (['checkin','checkout','adults','children','rooms','budget','city','dest_lat','dest_lng','dest_place','keyword'] as $key) {
+    if (isset($_GET[$key]) && !is_array($_GET[$key]) && trim((string)$_GET[$key]) !== '') $legacy[$key] = trim((string)$_GET[$key]);
+}
+$target = 'tim-kiem.php' . ($legacy ? '?' . http_build_query($legacy) : '');
+header('Location: ' . $target, true, 302);
+exit;
+require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/auth.php';
+
+$db          = (new Database())->getConnection();
+$isLogged    = isLoggedIn();
+$destState   = resolveCustomerDestination($_GET);
+
+// ── Lấy danh sách tiện nghi thực tế từ MySQL TIENNGHI ─────────────────────────
+$stmtTN = $db->query("
+    SELECT Ma_Tien_Nghi, Ten_Tien_Nghi, Loai_Tien_Nghi
+    FROM   TIENNGHI
+    WHERE  Trang_Thai = 'active'
+    ORDER  BY Ma_Tien_Nghi ASC
+");
+$danhSachTienNghi = $stmtTN->fetchAll(PDO::FETCH_ASSOC);
+$tienNghiById = [];
+foreach ($danhSachTienNghi as $tnRow) {
+    $tienNghiById[(int)$tnRow['Ma_Tien_Nghi']] = $tnRow['Ten_Tien_Nghi'];
+}
+
+// ── Nhận tiêu chí từ form / URL GET ──────────────────────────────────────────
+$defaultCheckin  = date('Y-m-d', strtotime('+1 day'));
+$defaultCheckout = date('Y-m-d', strtotime('+2 days'));
+
+$checkin   = isset($_GET['checkin'])  && trim((string)$_GET['checkin'])  !== '' ? trim((string)$_GET['checkin'])  : $defaultCheckin;
+$checkout  = isset($_GET['checkout']) && trim((string)$_GET['checkout']) !== '' ? trim((string)$_GET['checkout']) : $defaultCheckout;
+$adults    = isset($_GET['adults'])   ? (int)$_GET['adults']   : (isset($_GET['guests']) ? (int)$_GET['guests'] : 2);
+$children  = isset($_GET['children']) ? (int)$_GET['children'] : 0;
+$rooms     = isset($_GET['rooms'])    ? (int)$_GET['rooms']    : 1;
+$rawBudget = isset($_GET['budget'])   ? trim((string)$_GET['budget']) : '';
+$budget    = ($rawBudget !== '' && is_numeric($rawBudget)) ? (float)$rawBudget : null;
+$topN      = isset($_GET['top_n'])    ? max(1, min(20, (int)$_GET['top_n'])) : 5;
+$tripDescription = trim((string)($_GET['trip_description'] ?? ''));
+$parsedNeeds = [];
+$parsedCity = '';
+$guestStructureKnown = false;
+$totalGuests = null;
+if ($tripDescription !== '') {
+    $normalizedTrip = mb_strtolower($tripDescription, 'UTF-8');
+    if (preg_match('/(\d+)\s*(người|nguoi)/u', $normalizedTrip, $m)) {
+        $totalGuests = max(1, min(20, (int)$m[1]));
+        $parsedNeeds[] = $totalGuests . ' khách (chưa rõ người lớn/trẻ em)';
+    }
+    $cityAliases = [
+        'da nang' => 'Đà Nẵng', 'đà nẵng' => 'Đà Nẵng',
+        'ha noi' => 'Hà Nội', 'hà nội' => 'Hà Nội',
+        'tp hcm' => 'TP. Hồ Chí Minh', 'tphcm' => 'TP. Hồ Chí Minh', 'sai gon' => 'TP. Hồ Chí Minh', 'sài gòn' => 'TP. Hồ Chí Minh',
+        'nha trang' => 'Nha Trang', 'phu quoc' => 'Phú Quốc', 'phú quốc' => 'Phú Quốc',
+        'da lat' => 'Đà Lạt', 'đà lạt' => 'Đà Lạt'
+    ];
+    foreach ($cityAliases as $needle => $canonical) {
+        if (mb_strpos($normalizedTrip, $needle, 0, 'UTF-8') !== false) { $parsedCity = $canonical; break; }
+    }
+    if (preg_match('/(\d+)\s*(đêm|dem)/u', $normalizedTrip, $m)) {
+        $parsedNeeds[] = $m[1] . ' đêm';
+    }
+    if (preg_match('/gia đình|gia dinh|trẻ em|tre em/u', $normalizedTrip)) $parsedTripType = 'gia_dinh';
+    elseif (preg_match('/cặp đôi|cap doi|tuần trăng mật|tuan trang mat/u', $normalizedTrip)) $parsedTripType = 'cap_doi';
+    elseif (preg_match('/công tác|cong tac|business/u', $normalizedTrip)) $parsedTripType = 'cong_tac';
+    elseif (preg_match('/nghỉ dưỡng|nghi duong|resort/u', $normalizedTrip)) $parsedTripType = 'nghi_duong';
+}
+$city = trim((string)($_GET['city'] ?? ''));
+if ($parsedCity !== '') $city = $parsedCity;
+
+// ── Tiêu chí gợi ý dịch vụ đi kèm (tùy chọn) ────────────────────────────────
+$rawServiceBudget = isset($_GET['service_budget']) ? trim((string)$_GET['service_budget']) : '';
+$serviceBudget    = ($rawServiceBudget !== '' && is_numeric($rawServiceBudget) && (float)$rawServiceBudget >= 0)
+    ? (float)$rawServiceBudget
+    : null;
+$tripType         = isset($_GET['trip_type']) ? trim((string)$_GET['trip_type']) : '';
+$validTripTypes   = ['cong_tac', 'nghi_duong', 'gia_dinh', 'cap_doi'];
+if (!in_array($tripType, $validTripTypes, true)) {
+    $tripType = '';
+}
+if (!empty($parsedTripType)) $tripType = $parsedTripType;
+$rawServiceNeeds  = isset($_GET['service_needs']) ? $_GET['service_needs'] : '';
+$serviceNeedsText = is_array($rawServiceNeeds)
+    ? implode(', ', array_map('trim', $rawServiceNeeds))
+    : trim((string)$rawServiceNeeds);
+$serviceNeedsList = [];
+if ($serviceNeedsText !== '') {
+    foreach (explode(',', $serviceNeedsText) as $sn) {
+        $snTrim = trim($sn);
+        if ($snTrim !== '') {
+            $serviceNeedsList[] = $snTrim;
+        }
+    }
+}
+$topKServices = isset($_GET['top_k_services']) ? max(1, min(20, (int)$_GET['top_k_services'])) : 5;
+
+$reqAmenityTokens = [];
+if (!empty($_GET['required_amenities'])) {
+    $rawReq = is_array($_GET['required_amenities'])
+        ? $_GET['required_amenities']
+        : explode(',', (string)$_GET['required_amenities']);
+    foreach ($rawReq as $v) {
+        $s = trim((string)$v);
+        if ($s !== '') $reqAmenityTokens[] = ctype_digit($s) ? (int)$s : $s;
+    }
+}
+
+$prefAmenityTokens = [];
+if (!empty($_GET['preferred_amenities'])) {
+    $rawPref = is_array($_GET['preferred_amenities'])
+        ? $_GET['preferred_amenities']
+        : explode(',', (string)$_GET['preferred_amenities']);
+    foreach ($rawPref as $v) {
+        $s = trim((string)$v);
+        if ($s !== '') $prefAmenityTokens[] = ctype_digit($s) ? (int)$s : $s;
+    }
+}
+if ($tripDescription !== '') {
+    $amenityKeywords = ['hồ bơi'=>'Hồ bơi', 'ho boi'=>'Hồ bơi', 'gần biển'=>'Gần biển', 'gan bien'=>'Gần biển', 'wifi'=>'Wifi miễn phí', 'spa'=>'Spa', 'bãi đỗ xe'=>'Chỗ để xe', 'bai do xe'=>'Chỗ để xe'];
+    foreach ($amenityKeywords as $needle => $amenityName) {
+        if (mb_strpos($normalizedTrip, $needle, 0, 'UTF-8') !== false && !in_array($amenityName, $prefAmenityTokens, true)) {
+            $prefAmenityTokens[] = $amenityName;
+            $parsedNeeds[] = $amenityName;
+        }
+    }
+}
+
+// ── Đóng gói payload JSON & Gọi Flask Hybrid Recommendation API ──────────────
+$apiPayload = [
+    'checkin'             => $checkin,
+    'checkout'            => $checkout,
+    'adults'              => $adults,
+    'children'            => $children,
+    'rooms'               => $rooms,
+    'budget'              => $budget,
+    'required_amenities'  => $reqAmenityTokens,
+    'preferred_amenities' => $prefAmenityTokens,
+    'dest_lat'            => $destState['has_destination'] ? $destState['dest_lat'] : null,
+    'dest_lng'            => $destState['has_destination'] ? $destState['dest_lng'] : null,
+    'top_n'               => $topN,
+    'service_budget'      => $serviceBudget,
+    'trip_type'           => $tripType !== '' ? $tripType : null,
+    'service_needs'       => !empty($serviceNeedsList) ? $serviceNeedsList : null,
+    'top_k_services'      => $topKServices,
+    'mode'                => 'auto',
+    'city'                => $city !== '' ? $city : null,
+    'trip_description'    => $tripDescription !== '' ? $tripDescription : null,
+    'total_guests'        => $totalGuests,
+    'guest_structure_known' => $guestStructureKnown,
+];
+
+$apiResult       = callFlaskRecommendationApi($apiPayload);
+$apiData         = $apiResult['data'] ?? null;
+$recommendations = ($apiResult['ok'] && is_array($apiData['recommendations'] ?? null))
+    ? $apiData['recommendations']
+    : [];
+
+// Lấy ảnh minh họa thực tế từ MySQL cho các hotel_id / room_type_id được Flask trả về
+$hotelImages = [];
+$roomImages  = [];
+if (!empty($recommendations)) {
+    $hIds = array_values(array_unique(array_map(fn($x) => (int)$x['hotel_id'], $recommendations)));
+    $rIds = array_values(array_unique(array_map(fn($x) => (int)$x['room_type_id'], $recommendations)));
+    if (!empty($hIds)) {
+        $phH = implode(',', array_fill(0, count($hIds), '?'));
+        $stH = $db->prepare("SELECT Ma_Khach_San, Duong_Dan_Anh FROM ANH_KHACHSAN WHERE Ma_Khach_San IN ($phH) AND La_Anh_Chinh = 1");
+        $stH->execute($hIds);
+        foreach ($stH->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $hotelImages[(int)$row['Ma_Khach_San']] = $row['Duong_Dan_Anh'];
+        }
+    }
+    if (!empty($rIds)) {
+        $phR = implode(',', array_fill(0, count($rIds), '?'));
+        $stR = $db->prepare("SELECT Ma_Loai_Phong, Duong_Dan_Anh FROM ANH_LOAI_PHONG WHERE Ma_Loai_Phong IN ($phR) AND La_Anh_Chinh = 1");
+        $stR->execute($rIds);
+        foreach ($stR->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $roomImages[(int)$row['Ma_Loai_Phong']] = $row['Duong_Dan_Anh'];
+        }
+    }
+}
+
+$pageTitle = 'Gợi ý phòng thông minh (AI Hybrid) – ' . SITE_NAME;
+include 'includes/header.php';
+include 'includes/navbar.php';
+?>
+<div class="user-page">
+<div class="container">
+<div class="<?= $isLogged ? 'user-layout' : '' ?>">
+<?php if ($isLogged) include 'includes/user-sidebar.php'; ?>
+
+<main class="<?= $isLogged ? 'user-content' : '' ?>">
+    <div class="user-page-header" style="margin-bottom:18px">
+        <h1><i class="fa-solid fa-wand-magic-sparkles" style="color:#0194f3"></i> Gợi ý phòng thông minh (AI Hybrid Recommendation)</h1>
+        <p>
+            Hệ tư vấn kết nối trực tiếp Flask Hybrid API (Content-Based Cosine Similarity 40% · Giá thực tế 25% · Khoảng cách Haversine 20% · Tiện nghi 15%)
+            trên dữ liệu sức chứa, tiện nghi và tồn kho thực tế từ MySQL.
+        </p>
+    </div>
+
+    <!-- ═══ FORM TIÊU CHÍ TƯ VẤN ═══ -->
+    <section style="background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:18px 20px;margin-bottom:20px;box-shadow:0 4px 14px rgba(15,23,42,0.04)">
+        <form method="GET" action="<?= BASE_URL ?>goi-y-khach-san.php" id="aiRecommendationForm">
+            <input type="hidden" name="dest_lat"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lat']) : '' ?>">
+            <input type="hidden" name="dest_lng"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lng']) : '' ?>">
+            <input type="hidden" name="dest_place"  value="<?= $destState['has_destination'] ? e((string)$destState['dest_place']) : '' ?>">
+            <input type="hidden" name="dest_source" value="<?= $destState['has_destination'] ? e((string)$destState['dest_source']) : '' ?>">
+
+            <div style="background:linear-gradient(135deg,#eff8ff,#f5f3ff);border:1.5px solid #bae6fd;border-radius:12px;padding:14px;margin-bottom:14px">
+                <label for="trip_description" style="font-size:14px;font-weight:800;color:#0f172a;display:block;margin-bottom:6px"><i class="fa-solid fa-message" style="color:#0284c7"></i> Mô tả chuyến đi của bạn</label>
+                <textarea id="trip_description" name="trip_description" rows="2" placeholder="Ví dụ: Gia đình 4 người đi Đà Nẵng 3 đêm, thích gần biển và có hồ bơi" style="width:100%;padding:11px 12px;border:1.5px solid #93c5fd;border-radius:9px;font:inherit;resize:vertical;box-sizing:border-box"><?= e($tripDescription) ?></textarea>
+                <small style="display:block;color:#475569;margin-top:6px">BookingOne chỉ tách tiêu chí có cấu trúc; nội dung này không được dùng để tạo hoặc thực thi SQL.</small>
+                <?php if ($parsedNeeds || $city !== ''): ?><div style="margin-top:7px;font-size:12.5px;color:#075985"><strong>Đã nhận diện:</strong> <?= e(implode(' · ', array_unique(array_merge($parsedNeeds, $city !== '' ? ['Điểm đến: '.$city] : [])))) ?></div><?php endif; ?>
+            </div>
+
+            <details <?= $tripDescription === '' ? 'open' : '' ?> style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:700;color:#334155;margin-bottom:10px">Tùy chọn nâng cao</summary>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px">
+                <div>
+                    <label for="ai_checkin" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
+                        <i class="fa-regular fa-calendar"></i> Nhận phòng
+                    </label>
+                    <input type="date" id="ai_checkin" name="checkin" value="<?= e($checkin) ?>" required
+                           style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;box-sizing:border-box">
+                </div>
+                <div>
+                    <label for="ai_checkout" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
+                        <i class="fa-regular fa-calendar-check"></i> Trả phòng
+                    </label>
+                    <input type="date" id="ai_checkout" name="checkout" value="<?= e($checkout) ?>" required
+                           style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;box-sizing:border-box">
+                </div>
+                <div>
+                    <label for="ai_adults" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
+                        <i class="fa-solid fa-user"></i> Người lớn
+                    </label>
+                    <input type="number" id="ai_adults" name="adults" min="1" max="20" value="<?= (int)$adults ?>" required
+                           style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;box-sizing:border-box">
+                </div>
+                <div>
+                    <label for="ai_children" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
+                        <i class="fa-solid fa-child"></i> Trẻ em
+                    </label>
+                    <input type="number" id="ai_children" name="children" min="0" max="10" value="<?= (int)$children ?>"
+                           style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;box-sizing:border-box">
+                </div>
+                <div>
+                    <label for="ai_rooms" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
+                        <i class="fa-solid fa-door-closed"></i> Số phòng
+                    </label>
+                    <input type="number" id="ai_rooms" name="rooms" min="1" max="10" value="<?= (int)$rooms ?>" required
+                           style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;box-sizing:border-box">
+                </div>
+                <div>
+                    <label for="ai_budget" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
+                        <i class="fa-solid fa-wallet"></i> Ngân sách (VNĐ/đêm · toàn kỳ)
+                    </label>
+                    <input type="number" id="ai_budget" name="budget" min="100000" step="50000"
+                           placeholder="VD: 1500000"
+                           value="<?= $budget !== null ? e((string)(int)$budget) : '' ?>"
+                           style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;box-sizing:border-box">
+                </div>
+                <div>
+                    <label for="ai_top_n" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
+                        <i class="fa-solid fa-list-ol"></i> Số gợi ý (Top-N)
+                    </label>
+                    <select id="ai_top_n" name="top_n"
+                            style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;background:#fff;box-sizing:border-box">
+                        <?php foreach ([3, 5, 8, 10] as $nOpt): ?>
+                        <option value="<?= $nOpt ?>" <?= $topN === $nOpt ? 'selected' : '' ?>>Top <?= $nOpt ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tiêu chí dịch vụ đi kèm (tùy chọn) -->
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px">
+                <div>
+                    <label for="ai_service_budget" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
+                        <i class="fa-solid fa-concierge-bell" style="color:#0284c7"></i> Ngân sách dịch vụ (VNĐ)
+                    </label>
+                    <input type="number" id="ai_service_budget" name="service_budget" min="0" step="50000"
+                           placeholder="VD: 200000"
+                           value="<?= $serviceBudget !== null ? e((string)(int)$serviceBudget) : '' ?>"
+                           style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;box-sizing:border-box;background:#fff">
+                </div>
+                <div>
+                    <label for="ai_trip_type" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
+                        <i class="fa-solid fa-suitcase"></i> Loại chuyến đi
+                    </label>
+                    <select id="ai_trip_type" name="trip_type"
+                            style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;background:#fff;box-sizing:border-box">
+                        <option value="" <?= $tripType === '' ? 'selected' : '' ?>>-- Tất cả --</option>
+                        <option value="cong_tac" <?= $tripType === 'cong_tac' ? 'selected' : '' ?>>Công tác</option>
+                        <option value="nghi_duong" <?= $tripType === 'nghi_duong' ? 'selected' : '' ?>>Nghỉ dưỡng</option>
+                        <option value="gia_dinh" <?= $tripType === 'gia_dinh' ? 'selected' : '' ?>>Gia đình</option>
+                        <option value="cap_doi" <?= $tripType === 'cap_doi' ? 'selected' : '' ?>>Cặp đôi</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="ai_service_needs" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
+                        <i class="fa-solid fa-utensils"></i> Nhu cầu dịch vụ
+                    </label>
+                    <input type="text" id="ai_service_needs" name="service_needs"
+                           placeholder="VD: bữa sáng, đậu xe, spa"
+                           value="<?= e($serviceNeedsText) ?>"
+                           style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;box-sizing:border-box;background:#fff">
+                </div>
+                <div>
+                    <label for="ai_top_k_services" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
+                        <i class="fa-solid fa-list"></i> Số dịch vụ/phòng
+                    </label>
+                    <select id="ai_top_k_services" name="top_k_services"
+                            style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;background:#fff;box-sizing:border-box">
+                        <?php foreach ([3, 5, 8] as $kOpt): ?>
+                        <option value="<?= $kOpt ?>" <?= $topKServices === $kOpt ? 'selected' : '' ?>>Tối đa <?= $kOpt ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tiện nghi bắt buộc & Tiện nghi mong muốn -->
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:14px">
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+                    <div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-bottom:6px">
+                        <i class="fa-solid fa-shield-check" style="color:#dc2626"></i> Tiện nghi BẮT BUỘC (Lọc cứng 100%)
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                        <?php foreach ($danhSachTienNghi as $tn):
+                            $tnId   = (int)$tn['Ma_Tien_Nghi'];
+                            $tnName = $tn['Ten_Tien_Nghi'];
+                            $checked = in_array($tnId, $reqAmenityTokens, true) || in_array($tnName, $reqAmenityTokens, true);
+                        ?>
+                        <label style="display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #cbd5e1;border-radius:16px;padding:3px 9px;font-size:12px;cursor:pointer">
+                            <input type="checkbox" name="required_amenities[]" value="<?= $tnId ?>" <?= $checked ? 'checked' : '' ?>>
+                            <span><?= e($tnName) ?></span>
+                        </label>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+                    <div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-bottom:6px">
+                        <i class="fa-solid fa-star" style="color:#0284c7"></i> Tiện nghi MONG MUỐN (Ưu tiên điểm AI)
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                        <?php foreach ($danhSachTienNghi as $tn):
+                            $tnId   = (int)$tn['Ma_Tien_Nghi'];
+                            $tnName = $tn['Ten_Tien_Nghi'];
+                            $checked = in_array($tnId, $prefAmenityTokens, true) || in_array($tnName, $prefAmenityTokens, true);
+                        ?>
+                        <label style="display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #cbd5e1;border-radius:16px;padding:3px 9px;font-size:12px;cursor:pointer">
+                            <input type="checkbox" name="preferred_amenities[]" value="<?= $tnId ?>" <?= $checked ? 'checked' : '' ?>>
+                            <span><?= e($tnName) ?></span>
+                        </label>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+                <button type="submit" class="btn btn-primary" style="padding:10px 22px;font-weight:600">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Nhận gợi ý AI Hybrid
+                </button>
+                <a href="<?= BASE_URL ?>goi-y-khach-san.php" style="font-size:13px;color:#64748b;text-decoration:none">
+                    <i class="fa-solid fa-rotate-left"></i> Đặt lại tiêu chí
+                </a>
+            </div>
+            </details>
+        </form>
+
+        <!-- Thành phần chọn điểm đến Google Maps -->
+        <?php
+        $keywordInputId = 'ai_keyword_unused';
+        include __DIR__ . '/includes/destination-map-picker.php';
+        ?>
+    </section>
+
+    <!-- ═══ HIỂN THỊ KẾT QUẢ TỪ FLASK HYBRID RECOMMENDATION API ═══ -->
+    <?php if (!$apiResult['ok']): ?>
+        <div id="aiApiErrorAlert" style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:12px;padding:18px 20px;color:#991b1b">
+            <div style="display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin-bottom:6px">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>Không thể lấy gợi ý từ hệ thống AI (HTTP <?= (int)$apiResult['http_status'] ?>)</span>
+            </div>
+            <p style="margin:0 0 8px;font-size:13.5px"><?= e($apiResult['message']) ?></p>
+            <small style="color:#7f1d1d">
+                Mã lỗi: <code><?= e($apiResult['error_code']) ?></code> ·
+                Website không hiển thị dữ liệu gợi ý giả hoặc thay thế bằng danh sách nổi bật khi hệ thống AI chưa sẵn sàng.
+            </small>
+        </div>
+
+    <?php elseif (empty($recommendations)): ?>
+        <div id="aiNoResultsAlert" style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:12px;padding:22px;text-align:center;color:#92400e;margin-bottom:18px">
+            <i class="fa-solid fa-calendar-xmark" style="font-size:28px;margin-bottom:8px;display:block"></i>
+            <h3 style="margin:0 0 6px;font-size:16px">Không tìm thấy loại phòng mở đặt trực tuyến phù hợp với tiêu chí đã chọn</h3>
+            <p style="margin:0 0 8px;font-size:13.5px"><?= e($apiResult['message'] ?: 'Không có phòng đáp ứng đầy đủ điều kiện sức chứa, tiện nghi bắt buộc và tồn kho PHONG_TON.') ?></p>
+            <small style="display:block;color:#78350f">
+                Lưu ý: Hệ thống đã ẩn toàn bộ dữ liệu Demo và chỉ kiểm tra tồn kho thực tế trong bảng <code>PHONG_TON</code> cho mọi đêm từ
+                <strong><?= e($checkin) ?></strong> đến trước <strong><?= e($checkout) ?></strong>.
+            </small>
+        </div>
+        <?php
+        $refWhere = ["k.Trang_Thai = 'reference'", "COALESCE(k.An_Danh_Muc_Chinh, 0) = 0"];
+        $refParams = [];
+        if (!empty($destState['has_destination']) && !empty($destState['dest_place'])) {
+            $refWhere[] = "(tt.Ten_Tinh_Thanh LIKE :dp OR k.Dia_Chi LIKE :dp2)";
+            $refParams[':dp'] = '%' . $destState['dest_place'] . '%';
+            $refParams[':dp2'] = '%' . $destState['dest_place'] . '%';
+        }
+        $stRef = $db->prepare("
+            SELECT k.Ma_Khach_San, k.Ten_Khach_San, k.Dia_Chi, k.So_Sao, k.Loai_Hinh, tt.Ten_Tinh_Thanh,
+                   (SELECT a.Duong_Dan_Anh FROM ANH_KHACHSAN a WHERE a.Ma_Khach_San = k.Ma_Khach_San AND a.La_Anh_Chinh = 1 ORDER BY a.Thu_Tu_Hien_Thi LIMIT 1) AS Anh_Chinh
+            FROM KHACHSAN k
+            JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
+            WHERE " . implode(' AND ', $refWhere) . "
+            ORDER BY k.So_Sao DESC, k.Ma_Khach_San ASC
+            LIMIT " . (int)$topN
+        );
+        $stRef->execute($refParams);
+        $refSuggestions = $stRef->fetchAll(PDO::FETCH_ASSOC);
+        if (!empty($refSuggestions)): ?>
+        <div style="margin-top:14px">
+            <h3 style="font-size:16px;font-weight:700;color:#0f172a;margin:0 0 12px">
+                <i class="fa-solid fa-hotel" style="color:#0284c7"></i> Gợi ý khách sạn thật đã xác minh
+            </h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px">
+                <?php foreach ($refSuggestions as $rs):
+                    $rImg = imageUrlKhachSan($rs['Anh_Chinh'] ?? '', $rs['Ten_Khach_San'], $rs['Ten_Tinh_Thanh'], $rs['Loai_Hinh'] ?? '');
+                ?>
+                <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden">
+                    <img src="<?= $rImg ?>" alt="<?= e($rs['Ten_Khach_San']) ?>" style="width:100%;height:140px;object-fit:cover;display:block">
+                    <div style="padding:12px">
+                        <div style="font-size:11.5px;color:#0284c7;font-weight:600"><?= e($rs['Ten_Tinh_Thanh']) ?> · <?= (int)$rs['So_Sao'] ?> sao</div>
+                        <div style="font-weight:700;font-size:14.5px;color:#0f172a;margin:3px 0"><?= e($rs['Ten_Khach_San']) ?></div>
+                        <div style="font-size:12px;color:#64748b;margin-bottom:10px"><?= e($rs['Dia_Chi']) ?></div>
+                        <a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= (int)$rs['Ma_Khach_San'] ?>#rooms" class="btn btn-outline-primary btn-sm">Xem phòng &amp; đặt</a>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <?php endif; ?>
+
+    <?php else: ?>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;font-size:13.5px;color:#334155">
+            <div>
+                <i class="fa-solid fa-circle-check" style="color:#16a34a"></i>
+                Tìm thấy <strong><?= (int)($apiData['total_valid_candidates'] ?? count($recommendations)) ?></strong> loại phòng đáp ứng điều kiện bắt buộc ·
+                Hiển thị <strong>Top <?= count($recommendations) ?></strong> theo <strong>Hybrid Score</strong> giảm dần.
+            </div>
+            <div>
+                <span style="background:#e0f2fe;color:#0369a1;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600">
+                    <?= e($apiData['algorithm'] ?? 'Hybrid Recommendation') ?>
+                </span>
+            </div>
+        </div>
+
+        <div class="ai-recommendations-list" style="display:flex;flex-direction:column;gap:16px">
+            <?php foreach ($recommendations as $item):
+                $hotelId   = (int)$item['hotel_id'];
+                $roomId    = (int)$item['room_type_id'];
+                $imgPath   = $roomImages[$roomId] ?? ($hotelImages[$hotelId] ?? null);
+                $imgUrl    = imageUrlKhachSan($imgPath, (string)$item['hotel_name'], (string)$item['city']);
+                $hybridPct = round(((float)$item['hybrid_score']) * 100, 1);
+
+                $detailParams = [
+                    'id'       => $hotelId,
+                    'checkin'  => $checkin,
+                    'checkout' => $checkout,
+                    'guests'   => $adults,
+                    'children' => $children,
+                    'rooms'    => $rooms,
+                ];
+                $detailParams = appendDestinationParamsToArray($detailParams, $destState);
+                $detailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query($detailParams) . '#rooms';
+
+                $bookParams = [
+                    'hotel_id' => $hotelId,
+                    'room_id'  => $roomId,
+                    'checkin'  => $checkin,
+                    'checkout' => $checkout,
+                    'guests'   => $adults,
+                    'children' => $children,
+                    'rooms'    => $rooms,
+                ];
+                $recSvcIds = [];
+                if (is_array($item['recommended_services'] ?? null)) {
+                    foreach ($item['recommended_services'] as $rs) {
+                        if (!empty($rs['service_id'])) {
+                            $recSvcIds[] = (int)$rs['service_id'];
+                        }
+                    }
+                }
+                if (!empty($recSvcIds)) {
+                    $bookParams['ai_svc'] = implode(',', $recSvcIds);
+                }
+                $bookUrl = BASE_URL . 'dat-phong.php?' . http_build_query($bookParams);
+            ?>
+            <article class="ai-rec-card" style="display:grid;grid-template-columns:230px 1fr;gap:16px;background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 12px rgba(15,23,42,0.05)">
+                <div style="position:relative;min-height:190px;background:#f1f5f9">
+                    <img src="<?= $imgUrl ?>" alt="<?= e($item['room_type_name']) ?>"
+                         style="width:100%;height:100%;object-fit:cover;display:block">
+                    <span style="position:absolute;top:10px;left:10px;background:#0194f3;color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px">
+                        #<?= (int)$item['rank'] ?> · Phù hợp <?= $hybridPct ?>%
+                    </span>
+                </div>
+
+                <div style="padding:14px 18px 14px 0;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+                    <div>
+                        <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px">
+                            <div>
+                                <div style="font-size:12px;color:#0284c7;font-weight:600">
+                                    <i class="fa-solid fa-location-dot"></i> <?= e($item['city']) ?> · Mã KS #<?= $hotelId ?> · Mã loại phòng #<?= $roomId ?>
+                                </div>
+                                <h3 style="margin:3px 0 2px;font-size:17px;color:#0f172a">
+                                    <a href="<?= e($detailUrl) ?>" style="color:inherit;text-decoration:none">
+                                        <?= e($item['hotel_name']) ?> – <?= e($item['room_type_name']) ?>
+                                    </a>
+                                </h3>
+                            </div>
+                            <div style="text-align:right">
+                                <?php if (!empty($item['bookable']) && $item['actual_price_vnd'] !== null): ?>
+                                <div style="font-size:18px;font-weight:800;color:#ff5e1f">
+                                    <?= formatPrice((float)$item['estimated_total_vnd']) ?>
+                                </div>
+                                <small style="color:#475569;display:block">
+                                    Tổng tiền phòng (<?= (int)($apiData['nights'] ?? 1) ?> đêm × <?= (int)$rooms ?> phòng)
+                                </small>
+                                <small style="color:#64748b">
+                                    TB: <strong><?= formatPrice((float)$item['actual_price_vnd']) ?>/đêm</strong>
+                                </small>
+                                <?php else: ?>
+                                <span style="display:inline-block;background:#e0f2fe;color:#0369a1;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700">
+                                    Nhận yêu cầu đặt phòng
+                                </span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <!-- Khoảng cách & Điểm thành phần Hybrid -->
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font-size:12px">
+                            <span style="background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;padding:3px 9px;border-radius:6px;font-weight:600">
+                                Hybrid Score: <?= number_format((float)$item['hybrid_score'], 4) ?>
+                            </span>
+                            <span style="background:#f8fafc;border:1px solid #e2e8f0;color:#334155;padding:3px 8px;border-radius:6px">
+                                Content: <?= number_format((float)$item['content_score'], 4) ?>
+                            </span>
+                            <span style="background:#f8fafc;border:1px solid #e2e8f0;color:#334155;padding:3px 8px;border-radius:6px">
+                                Price: <?= $item['price_score'] !== null ? number_format((float)$item['price_score'], 4) : 'N/A' ?>
+                            </span>
+                            <span style="background:#f8fafc;border:1px solid #e2e8f0;color:#334155;padding:3px 8px;border-radius:6px">
+                                Amenity: <?= number_format((float)$item['amenity_score'], 4) ?>
+                            </span>
+                            <?php if ($item['distance_km'] !== null): ?>
+                            <span style="background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;padding:3px 8px;border-radius:6px;font-weight:600">
+                                <i class="fa-solid fa-route"></i> <?= number_format((float)$item['distance_km'], 2) ?> km (đường chim bay) · Distance: <?= number_format((float)$item['distance_score'], 4) ?>
+                            </span>
+                            <?php else: ?>
+                            <span style="background:#f8fafc;border:1px dashed #cbd5e1;color:#64748b;padding:3px 8px;border-radius:6px">
+                                <i class="fa-solid fa-circle-info"></i> Chưa có thông tin khoảng cách
+                            </span>
+                            <?php endif; ?>
+                        </div>
+
+                        <!-- Tiện nghi khớp -->
+                        <?php if (!empty($item['matched_amenities'])): ?>
+                        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+                            <?php foreach ($item['matched_amenities'] as $amLabel): ?>
+                            <span style="background:#f1f5f9;color:#1e293b;font-size:11.5px;padding:2px 8px;border-radius:12px">
+                                <i class="fa-solid fa-check" style="color:#16a34a"></i> <?= e($amLabel) ?>
+                            </span>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php endif; ?>
+
+                        <!-- Lý do gợi ý -->
+                        <p style="margin:6px 0 0;font-size:12.5px;line-height:1.5;color:#475569;background:#f8fafc;padding:8px 10px;border-radius:8px;border-left:3px solid #0194f3">
+                            <strong>Lý do gợi ý:</strong> <?= e($item['reason']) ?>
+                        </p>
+
+                        <?php
+                        $recServices      = is_array($item['recommended_services'] ?? null) ? $item['recommended_services'] : [];
+                        $includedServices = is_array($item['included_services'] ?? null) ? $item['included_services'] : [];
+                        $svcStatus        = (string)($item['service_status'] ?? 'no_services_configured');
+                        $svcMessage       = (string)($item['service_message'] ?? '');
+                        ?>
+
+                        <!-- Dịch vụ đã bao gồm trong giá phòng (không hiển thị nút mua thêm) -->
+                        <?php if (!empty($includedServices)): ?>
+                        <div class="ai-included-services-box" style="margin-top:10px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:10px 12px">
+                            <div style="font-size:12.5px;font-weight:700;color:#5b21b6;margin-bottom:6px">
+                                <i class="fa-solid fa-gift"></i> Dịch vụ đã bao gồm trong giá phòng
+                            </div>
+                            <div style="display:flex;flex-direction:column;gap:6px">
+                                <?php foreach ($includedServices as $incSvc): ?>
+                                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #ede9fe;border-radius:8px;padding:7px 10px;font-size:12.5px">
+                                    <div>
+                                        <strong><?= e((string)($incSvc['service_name'] ?? '')) ?></strong>
+                                        <span style="background:#ede9fe;color:#5b21b6;font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px;margin-left:6px">
+                                            Đã bao gồm trong giá phòng
+                                        </span>
+                                        <?php if (!empty($incSvc['reason'])): ?>
+                                        <div style="font-size:11.5px;color:#64748b;margin-top:2px"><?= e((string)$incSvc['reason']) ?></div>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div style="font-size:12px;font-weight:700;color:#5b21b6">
+                                        0 đ / <?= e((string)($incSvc['unit'] ?? '')) ?>
+                                    </div>
+                                </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+
+                        <!-- Dịch vụ đi kèm được AI gợi ý -->
+                        <div class="ai-recommended-services-box" style="margin-top:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+                            <div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-bottom:6px">
+                                <i class="fa-solid fa-concierge-bell" style="color:#0284c7"></i> Dịch vụ đi kèm được AI gợi ý
+                            </div>
+                            <?php if (!empty($recServices)): ?>
+                            <div style="display:flex;flex-direction:column;gap:6px">
+                                <?php foreach ($recServices as $svc):
+                                    $isFreeSvc = !empty($svc['is_free']) || (($svc['pricing_type'] ?? '') === 'free');
+                                    $svcPrice  = (float)($svc['price_vnd'] ?? 0);
+                                    $svcScore  = (float)($svc['suitability_score'] ?? 0);
+                                ?>
+                                <div class="ai-service-item" style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:12.5px">
+                                    <div style="flex:1;min-width:210px">
+                                        <div>
+                                            <strong><?= e((string)($svc['service_name'] ?? '')) ?></strong>
+                                            <?php if ($isFreeSvc): ?>
+                                            <span style="background:#dbeafe;color:#1e40af;font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px;margin-left:6px">
+                                                Miễn phí
+                                            </span>
+                                            <?php else: ?>
+                                            <span style="background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px;margin-left:6px">
+                                                Thu phí
+                                            </span>
+                                            <?php endif; ?>
+                                            <span style="background:#ecfdf5;color:#047857;font-size:11px;font-weight:600;padding:2px 8px;border-radius:12px;margin-left:4px">
+                                                Phù hợp <?= number_format($svcScore * 100, 1) ?>% (<?= number_format($svcScore, 4) ?>)
+                                            </span>
+                                        </div>
+                                        <?php if (!empty($svc['reason'])): ?>
+                                        <div style="font-size:11.5px;color:#475569;margin-top:3px">
+                                            <?= e((string)$svc['reason']) ?>
+                                        </div>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div style="text-align:right;white-space:nowrap">
+                                        <div style="font-weight:800;color:<?= $isFreeSvc ? '#0284c7' : '#ff5e1f' ?>">
+                                            <?= $isFreeSvc ? 'Miễn phí (0 đ)' : formatPrice($svcPrice) ?>
+                                        </div>
+                                        <div style="font-size:11px;color:#64748b">/ <?= e((string)($svc['unit'] ?? '')) ?></div>
+                                    </div>
+                                </div>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php else: ?>
+                            <div class="ai-service-empty-notice" style="font-size:12px;color:#64748b;padding:4px 2px">
+                                <i class="fa-solid fa-circle-info"></i>
+                                <?php if ($svcMessage !== ''): ?>
+                                    <?= e($svcMessage) ?>
+                                <?php elseif ($svcStatus === 'no_eligible_services'): ?>
+                                    Hiện không có dịch vụ phụ trợ thu phí/miễn phí bổ sung nào phù hợp thêm cho loại phòng này.
+                                <?php else: ?>
+                                    Khách sạn hiện chưa cấu hình dịch vụ đi kèm trong cơ sở dữ liệu.
+                                <?php endif; ?>
+                            </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding-top:4px">
+                        <a href="<?= e($detailUrl . '#rooms') ?>" class="btn btn-outline btn-sm" style="border:1.5px solid #0194f3;color:#0194f3;padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:600">
+                            <i class="fa-solid fa-door-open"></i> Xem phòng &amp; đặt
+                        </a>
+                        <?php if (!empty($item['bookable']) && $item['actual_price_vnd'] !== null): ?>
+                        <a href="<?= e($bookUrl) ?>" class="btn btn-primary btn-sm" style="background:#ff5e1f;border-color:#ff5e1f;color:#fff;padding:7px 16px;border-radius:8px;text-decoration:none;font-weight:600">
+                            <i class="fa-solid fa-calendar-check"></i> Đặt ngay loại phòng này
+                        </a>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </article>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</main>
+</div>
+</div>
+</div>
+<?php include 'includes/footer.php'; ?>
