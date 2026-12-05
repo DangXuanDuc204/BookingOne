@@ -1,0 +1,29 @@
+%% Biểu đồ Use Case — Nhân viên Vận hành (Operator)
+flowchart LR
+  subgraph SYS["Phân hệ Vận hành Sàn BookingOne (Operator)"]
+    O1(["Điều phối Yêu cầu đặt phòng & Tư vấn toàn sàn"])
+    O2(["Đóng nội bộ yêu cầu quá hạn lưu trú (Audit)"])
+    O3(["Hỗ trợ Hủy đơn, Đổi ngày & Xử lý No-show"])
+    O4(["Tiếp nhận & Xử lý Yêu cầu Hoàn tiền (HOANTIEN)"])
+    O5(["Xử lý Ngoại lệ Thanh toán muộn sau hết hạn Hold"])
+    O6(["Cấu hình Tỷ lệ Hoa hồng & Xem báo cáo"])
+    O7(["Kiểm duyệt Ảnh khách sạn & Đánh giá vi phạm"])
+    O8(["Biên tập Cẩm nang du lịch (không được xóa)"])
+  end
+  OPER[/"Nhân viên Vận hành (operator)"/]
+  SMTP{{"Gmail SMTP (Email điều phối & hoàn tiền)"}}
+  VNPAY{{"VNPAY QueryDR (Đối soát giao dịch)"}}
+  OPER --- O1
+  OPER --- O2
+  OPER --- O3
+  OPER --- O4
+  OPER --- O5
+  OPER --- O6
+  OPER --- O7
+  OPER --- O8
+  SMTP --- O1
+  SMTP --- O3
+  SMTP --- O4
+  VNPAY --- O5
+  O1 -. "<<extend>>" .-> O2
+  O3 -. "<<extend>>" .-> O4

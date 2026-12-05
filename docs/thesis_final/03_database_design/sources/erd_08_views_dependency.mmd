@@ -1,0 +1,24 @@
+%% Physical SQL Views Dependency Graph — ql_datphongkhachsan (BC168)
+flowchart LR
+    subgraph BASE["6 Base Tables"]
+        datphong["datphong (Core)"]
+        khachsan["khachsan (Core)"]
+        thanhtoan["thanhtoan (Core)"]
+        tinh_thanh["tinh_thanh (Core)"]
+        loai_phong["loai_phong (Core)"]
+        gia_phong["gia_phong (Core)"]
+    end
+
+    subgraph VIEWS["3 Physical SQL Views"]
+        v1["view_datphong_gan_day (12 cols)"]
+        v2["view_doanh_thu_ngay (3 cols)"]
+        v3["view_khachsan_gia_thap_nhat (11 cols, BL-05)"]
+    end
+
+    datphong -->|"INNER JOIN"| v1
+    khachsan -->|"INNER JOIN"| v1
+    thanhtoan -->|"WHERE thanh_cong + GROUP BY date"| v2
+    khachsan -->|"INNER JOIN + active"| v3
+    tinh_thanh -->|"INNER JOIN"| v3
+    loai_phong -->|"Subquery active"| v3
+    gia_phong -->|"Subquery MIN price <= CURDATE()"| v3

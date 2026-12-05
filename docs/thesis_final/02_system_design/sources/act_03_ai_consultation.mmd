@@ -1,0 +1,28 @@
+%% Biểu đồ Hoạt động 03 — Tư vấn Gợi ý Phòng & Dịch vụ AI Hybrid
+flowchart TD
+  subgraph U["Khách hàng"]
+    S(("Start"))
+    A1["Nhập ngân sách, ngày lưu trú, tiện nghi & tọa độ điểm đến"]
+    A7["Xem Top-N kèm giải thích điểm & Chọn đặt phòng / tư vấn"]
+    E((("End")))
+  end
+  subgraph P["PHP Bridge (goi-y-khach-san.php)"]
+    A2["Gửi POST JSON /api/recommendations tới Flask :5000"]
+    A5["Phân bổ lại trọng số Distance cho Content/Price/Amenity"]
+  end
+  subgraph A["Flask Hybrid AI (:5000)"]
+    A3["Lọc cứng: sức chứa, GIA_PHONG, PHONG_TON & trừ suất #96"]
+    D1{"Đủ tọa độ xác minh?"}
+    A4["Chấm Hybrid 0.40/0.25/0.20/0.15 (Haversine km)"]
+    A6["Xếp hạng Top-N phòng + Rule-Based ServiceRecommender"]
+  end
+  S --> A1
+  A1 --> A2
+  A2 --> A3
+  A3 --> D1
+  D1 -->|"Có"| A4
+  D1 -->|"Thiếu tọa độ"| A5
+  A4 --> A6
+  A5 --> A6
+  A6 --> A7
+  A7 --> E

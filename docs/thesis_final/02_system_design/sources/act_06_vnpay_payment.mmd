@@ -1,0 +1,28 @@
+%% Biểu đồ Hoạt động 06 — Thanh toán trực tuyến VNPAY Sandbox & IPN Guard
+flowchart TD
+  subgraph U["Khách hàng"]
+    S(("Start"))
+    A6["vnpay-return.php chỉ đọc trạng thái từ CSDL hiển thị cho khách"]
+    E((("End")))
+  end
+  subgraph P["PHP VNPAY Engine"]
+    A1["Kiểm tra LIVE=OFF, quyền Sandbox, hết hạn Hold & số tiền còn lại"]
+    A2["Sinh vnp_TxnRef duy nhất, lưu THANHTOAN (cho_thanh_toan) & ký HMAC-SHA512"]
+    D1{"HMAC hợp lệ, đúng tiền & còn hạn Hold?"}
+    A5["Cập nhật THANHTOAN=thanh_cong, DATPHONG=dat_coc/da_thanh_toan & gửi Email"]
+  end
+  subgraph V["VNPAY Sandbox API v2.1.0"]
+    A3["Khách thanh toán trên cổng Sandbox (thẻ test NCB)"]
+    A4["Gửi IPN Server-to-Server (vnpay-ipn.php) & Return URL"]
+    E1["Nếu IPN muộn: Giữ nguyên da_huy + Ghi cảnh báo đối soát (Criterion 9)"]
+  end
+  S --> A1
+  A1 --> A2
+  A2 --> A3
+  A3 --> A4
+  A4 --> D1
+  D1 -->|"Hợp lệ & còn hạn"| A5
+  D1 -->|"Muộn / Lỗi"| E1
+  A5 --> A6
+  E1 --> A6
+  A6 --> E

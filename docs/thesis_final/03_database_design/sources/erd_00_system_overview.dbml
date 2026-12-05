@@ -1,0 +1,1050 @@
+// BookingOne Full Physical Schema — 60 Base Tables, 74 Physical FKs (BC168)
+Project BookingOne_Full_BC168 {
+  database_type: 'MySQL'
+  Note: 'ql_datphongkhachsan — 60 BASE TABLEs (39 Core + 21 Audit/Ops), 3 VIEWs, 74 Physical FKs'
+}
+
+TableGroup 01_users_auth_rbac {
+  nguoidung
+  phancong_admin_khachsan
+  password_reset_tokens
+  password_reset_rate_limit
+  lich_su_quan_tri_tai_khoan
+}
+
+TableGroup 02_hotels_rooms_amenities {
+  tinh_thanh
+  don_vi_hanh_chinh
+  khachsan
+  chinhsach_khachsan
+  anh_khachsan
+  loai_phong
+  anh_loai_phong
+  tiennghi
+  khachsan_tiennghi
+  loai_phong_tiennghi
+  yeuthich_khachsan
+  khachsan_da_xem
+  ung_vien_khach_san
+  cam_nang_du_lich
+}
+
+TableGroup 03_pricing_inventory_promos {
+  gia_phong
+  lich_su_gia_phong
+  phong_ton
+  lich_su_ton_phong
+  khuyenmai
+  ma_giam_gia
+}
+
+TableGroup 04_bookings_payments_refunds {
+  datphong
+  datphong_phong
+  datphong_gia_phong
+  khach_o
+  thanhtoan
+  huy_datphong
+  hoantien
+  danhgia
+}
+
+TableGroup 05_services_consultations {
+  dichvu
+  khachsan_dichvu
+  loai_phong_dichvu
+  datphong_dichvu
+  yeu_cau_dat_phong
+  yeu_cau_dat_phong_dichvu
+  lich_su_yeu_cau_dat_phong
+}
+
+TableGroup 06_partners_contracts_commissions {
+  doitac
+  tai_lieu_doitac
+  lich_su_xac_minh_doitac
+  yeu_cau_hop_tac
+  lich_su_yeu_cau_hop_tac
+  hop_dong_doi_tac
+  cau_hinh_hoa_hong
+  hoa_hong_don
+  lich_su_hoa_hong
+  ky_quyet_toan_hoa_hong
+  chi_tiet_quyet_toan_hoa_hong
+  lich_su_quyet_toan_hoa_hong
+}
+
+TableGroup 07_audit_scheduler_support {
+  lich_su_giu_phong
+  lich_su_chay_tac_vu_giu_phong
+  lich_su_phan_loai_du_lieu
+  lich_su_kiem_duyet_khachsan
+  lich_su_kiem_duyet_loai_phong
+  lich_su_chinh_sach_thanh_toan
+  lich_su_ho_tro_don
+  email_log
+}
+
+Table nguoidung {
+  Ma_Nguoi_Dung int(11) [pk, not null]
+  Ho_Ten varchar(100) [not null]
+  Email varchar(100) [not null, unique]
+  Google_Sub varchar(64) [unique]
+  Auth_Provider varchar(64) [not null]
+  So_Dien_Thoai varchar(20)
+  Mat_Khau_Hash varchar(255) [not null]
+  Vai_Tro varchar(64)
+  Anh_Dai_Dien varchar(255)
+  Trang_Thai varchar(64)
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+}
+
+Table phancong_admin_khachsan {
+  Ma_Phan_Cong int(11) [pk, not null]
+  Ma_Nguoi_Dung int(11) [not null]
+  Ma_Khach_San int(11) [not null]
+  Ngay_Phan_Cong datetime
+}
+
+Table password_reset_tokens {
+  Ma_Token int(11) [pk, not null]
+  Ma_Nguoi_Dung int(11) [not null]
+  Token_Hash char(64) [not null, unique]
+  Expires_At datetime [not null]
+  Used_At datetime
+  Request_IP varchar(45)
+  Created_At datetime [not null]
+}
+
+Table password_reset_rate_limit {
+  Ma_RL bigint(20) [pk, not null]
+  Ip_Hash char(64) [not null]
+  Created_At datetime [not null]
+}
+
+Table lich_su_quan_tri_tai_khoan {
+  Ma_Lich_Su_TK int(11) [pk, not null]
+  Ma_Nguoi_Thuc_Hien int(11) [not null]
+  Ma_Nguoi_Dung_Bi_Tac_Dong int(11) [not null]
+  Hanh_Dong varchar(60) [not null]
+  Vai_Tro_Truoc varchar(30)
+  Vai_Tro_Sau varchar(30)
+  Trang_Thai_Truoc varchar(30)
+  Trang_Thai_Sau varchar(30)
+  Ly_Do text [not null]
+  Ngay_Thuc_Hien datetime [not null]
+}
+
+Table tinh_thanh {
+  Ma_Tinh_Thanh int(11) [pk, not null]
+  Ten_Tinh_Thanh varchar(100) [not null]
+  Slug varchar(150) [not null, unique]
+  Hinh_Anh varchar(255)
+  Mo_Ta text
+  Trang_Thai varchar(30)
+  Ngay_Tao datetime
+  Ma_DVHC int(11)
+  Loai_Diem_Den varchar(30) [not null]
+}
+
+Table don_vi_hanh_chinh {
+  Ma_DVHC int(11) [pk, not null]
+  Ten_DVHC varchar(100) [not null, unique]
+  Slug varchar(120) [not null, unique]
+  Loai varchar(64) [not null]
+  Gom_Tu varchar(255)
+  Can_Cu_Phap_Ly varchar(120) [not null]
+}
+
+Table khachsan {
+  Ma_Khach_San int(11) [pk, not null]
+  Ma_Doi_Tac int(11)
+  Ma_Tinh_Thanh int(11) [not null]
+  Ten_Khach_San varchar(200) [not null]
+  Slug varchar(220) [not null, unique]
+  Dia_Chi varchar(255) [not null]
+  Mo_Ta_Ngan varchar(500)
+  Mo_Ta_Chi_Tiet text
+  Loai_Hinh varchar(100)
+  So_Sao int(11)
+  Diem_Danh_Gia decimal(3,1)
+  So_Luong_Danh_Gia int(11)
+  Vi_Do varchar(50)
+  Kinh_Do varchar(50)
+  Website_Nguon varchar(500)
+  Nguon_Du_Lieu varchar(255)
+  Trang_Thai varchar(64)
+  Noi_Bat tinyint(4)
+  An_Danh_Muc_Chinh tinyint(1) [not null]
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+}
+
+Table chinhsach_khachsan {
+  Ma_Chinh_Sach int(11) [pk, not null]
+  Ma_Khach_San int(11) [not null]
+  Gio_Nhan_Phong time
+  Gio_Tra_Phong time
+  Chinh_Sach_Tre_Em text
+  Chinh_Sach_Thu_Cung text
+  Chinh_Sach_Hut_Thuoc text
+  Chinh_Sach_Huy text
+  Quy_Dinh_Khac text
+  Loai_Chinh_Sach_Thanh_Toan varchar(64) [not null]
+  Ty_Le_Coc decimal(5,2)
+  So_Tien_Coc_Co_Dinh decimal(12,2)
+  Dieu_Kien_Thu_Tien varchar(64) [not null]
+  Thoi_Han_Thanh_Toan_Coc_Phut int(11) [not null]
+  Thoi_Diem_Thanh_Toan_Con_Lai varchar(64) [not null]
+  Cho_Phep_Huy_Mien_Phi tinyint(1) [not null]
+  So_Gio_Truoc_Checkin_Mien_Phi int(11) [not null]
+  Ty_Le_Hoan_Sau_Han decimal(5,2) [not null]
+  Trang_Thai_Xac_Minh_Chinh_Sach varchar(64) [not null]
+  Nguoi_Cap_Nhat_Chinh_Sach int(11)
+  Ngay_Cap_Nhat_Chinh_Sach datetime
+  Nguoi_Duyet_Chinh_Sach int(11)
+  Ngay_Duyet_Chinh_Sach datetime
+}
+
+Table anh_khachsan {
+  Ma_Anh int(11) [pk, not null]
+  Ma_Khach_San int(11) [not null]
+  Duong_Dan_Anh varchar(255) [not null]
+  La_Anh_Chinh tinyint(4)
+  Thu_Tu_Hien_Thi int(11)
+  Mo_Ta varchar(255)
+}
+
+Table loai_phong {
+  Ma_Loai_Phong int(11) [pk, not null]
+  Ma_Khach_San int(11) [not null]
+  Ten_Loai_Phong varchar(150) [not null]
+  Slug varchar(180) [not null]
+  Mo_Ta_Ngan varchar(500)
+  Mo_Ta_Chi_Tiet text
+  Dien_Tich_M2 decimal(6,2)
+  So_Nguoi_Lon_Toi_Da int(11)
+  So_Tre_Em_Toi_Da int(11)
+  Loai_Giuong varchar(150)
+  So_Luong_Phong int(11)
+  Trang_Thai varchar(64)
+  Nguon_Du_Lieu varchar(500)
+  Xac_Nhan_Thong_So tinyint(1) [not null]
+  Xac_Nhan_Quyen_Hinh_Anh tinyint(1) [not null]
+  Nguoi_Cap_Nhat int(11)
+  Nguoi_Duyet int(11)
+  Ngay_Duyet datetime
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+}
+
+Table anh_loai_phong {
+  Ma_Anh int(11) [pk, not null]
+  Ma_Loai_Phong int(11) [not null]
+  Duong_Dan_Anh varchar(255) [not null]
+  La_Anh_Chinh tinyint(4)
+  Thu_Tu_Hien_Thi int(11)
+  Mo_Ta varchar(255)
+}
+
+Table tiennghi {
+  Ma_Tien_Nghi int(11) [pk, not null]
+  Ten_Tien_Nghi varchar(120) [not null]
+  Icon varchar(100)
+  Loai_Tien_Nghi varchar(64)
+  Trang_Thai varchar(64)
+}
+
+Table khachsan_tiennghi {
+  Ma_Khach_San int(11) [pk, not null]
+  Ma_Tien_Nghi int(11) [pk, not null]
+}
+
+Table loai_phong_tiennghi {
+  Ma_Loai_Phong int(11) [pk, not null]
+  Ma_Tien_Nghi int(11) [pk, not null]
+}
+
+Table yeuthich_khachsan {
+  Ma_Nguoi_Dung int(11) [pk, not null]
+  Ma_Khach_San int(11) [pk, not null]
+  Ngay_Tao datetime
+}
+
+Table khachsan_da_xem {
+  Ma_Nguoi_Dung int(11) [pk, not null]
+  Ma_Khach_San int(11) [pk, not null]
+  Lan_Xem_Cuoi datetime [not null]
+}
+
+Table ung_vien_khach_san {
+  Ma_Ung_Vien int(11) [pk, not null]
+  Nguon varchar(40) [not null, unique]
+  Ma_Nguon varchar(40) [not null, unique]
+  Ten_Goc varchar(255) [not null]
+  Ten_Chuan_Hoa varchar(255) [not null]
+  Dia_Diem_Goc varchar(100) [not null]
+  Ma_Tinh_Thanh int(11)
+  Ma_Khach_San_Trung int(11)
+  Trang_Thai_Xac_Minh varchar(64) [not null]
+  Giay_Phep_Nguon varchar(60) [not null]
+  Ngay_Tao datetime [not null]
+}
+
+Table cam_nang_du_lich {
+  Ma_Bai_Viet int(11) [pk, not null]
+  Tieu_De varchar(255) [not null]
+  Slug varchar(255) [not null, unique]
+  Chuyen_Muc varchar(64) [not null]
+  Tom_Tat varchar(500) [not null]
+  Noi_Dung mediumtext [not null]
+  Anh_Dai_Dien varchar(255)
+  Nguon_Bai_Viet varchar(150) [not null]
+  Trang_Thai varchar(64) [not null]
+  Ngay_Xuat_Ban date
+  Nguoi_Tao int(11)
+  Ngay_Tao datetime [not null]
+  Ngay_Cap_Nhat datetime [not null]
+}
+
+Table gia_phong {
+  Ma_Gia_Phong int(11) [pk, not null]
+  Ma_Loai_Phong int(11) [not null, unique]
+  Ngay_Ap_Dung date [not null, unique]
+  Gia_Moi_Dem decimal(12,2) [not null]
+  Gia_Khuyen_Mai decimal(12,2)
+  Trang_Thai varchar(64)
+  Nguon_Cap_Nhat varchar(50)
+  Nguoi_Cap_Nhat int(11)
+  Thoi_Gian_Cap_Nhat datetime
+}
+
+Table lich_su_gia_phong {
+  Ma_Lich_Su int(11) [pk, not null]
+  Ma_Loai_Phong int(11) [not null]
+  Ngay_Ap_Dung date [not null]
+  Gia_Niem_Yet_Truoc decimal(12,2)
+  Gia_Khuyen_Mai_Truoc decimal(12,2)
+  Gia_Thuc_Te_Truoc decimal(12,2)
+  Gia_Niem_Yet_Sau decimal(12,2) [not null]
+  Gia_Khuyen_Mai_Sau decimal(12,2)
+  Gia_Thuc_Te_Sau decimal(12,2) [not null]
+  Loai_Ngay varchar(64) [not null]
+  Ma_Khuyen_Mai int(11)
+  Nguoi_Thuc_Hien int(11) [not null]
+  Vai_Tro_Thuc_Hien varchar(50) [not null]
+  Ghi_Chu varchar(255)
+  Thoi_Diem_Thay_Doi datetime [not null]
+}
+
+Table phong_ton {
+  Ma_Phong_Ton int(11) [pk, not null]
+  Ma_Loai_Phong int(11) [not null, unique]
+  Ngay_Luu_Tru date [not null, unique]
+  Tong_So_Phong int(11) [not null]
+  So_Phong_Da_Dat int(11) [not null]
+  So_Phong_Giu_Cho int(11) [not null]
+  So_Phong_Da_Xac_Nhan int(11) [not null]
+  So_Phong_Bao_Tri int(11) [not null]
+  So_Phong_Con_Trong int(11) [not null]
+  Dung_Ban tinyint(4)
+  Nguon_Cap_Nhat varchar(50)
+  Nguoi_Cap_Nhat int(11)
+  Thoi_Gian_Cap_Nhat datetime
+}
+
+Table lich_su_ton_phong {
+  Ma_Lich_Su_Ton bigint(20) [pk, not null]
+  Ma_Loai_Phong int(11) [not null]
+  Ngay_Luu_Tru date [not null]
+  Tong_So_Phong_Truoc int(11)
+  Tong_So_Phong_Sau int(11) [not null]
+  So_Phong_Trong_Truoc int(11)
+  So_Phong_Trong_Sau int(11) [not null]
+  Dung_Ban_Sau tinyint(4) [not null]
+  Nguon_Cap_Nhat varchar(50) [not null]
+  Nguoi_Thuc_Hien int(11) [not null]
+  Vai_Tro_Thuc_Hien varchar(50) [not null]
+  Ghi_Chu varchar(255)
+  Thoi_Diem_Thay_Doi datetime [not null]
+}
+
+Table khuyenmai {
+  Ma_Khuyen_Mai int(11) [pk, not null]
+  Ten_Khuyen_Mai varchar(200) [not null]
+  Mo_Ta text
+  Ngay_Bat_Dau date [not null]
+  Ngay_Ket_Thuc date [not null]
+  Trang_Thai varchar(64)
+}
+
+Table ma_giam_gia {
+  Ma_Giam_Gia int(11) [pk, not null]
+  Ma_Khuyen_Mai int(11)
+  Ma_Khach_San int(11)
+  Code varchar(50) [not null, unique]
+  Loai_Giam varchar(64)
+  Gia_Tri_Giam decimal(12,2) [not null]
+  Gia_Tri_Don_Toi_Thieu decimal(12,2)
+  So_Luong int(11)
+  So_Lan_Da_Dung int(11)
+  Trang_Thai varchar(64)
+}
+
+Table datphong {
+  Ma_Dat_Phong int(11) [pk, not null]
+  Ma_Don_Dat_Phong varchar(50) [not null, unique]
+  Ma_Xac_Nhan_Khach_San varchar(80)
+  Nguoi_Xac_Nhan_Khach_San int(11)
+  Ngay_Xac_Nhan_Khach_San datetime
+  Ghi_Chu_Xac_Nhan_Khach_San varchar(255)
+  Ma_Nguoi_Dung int(11)
+  Ma_Khach_San int(11) [not null]
+  Ngay_Nhan_Phong date [not null]
+  Ngay_Tra_Phong date [not null]
+  So_Dem int(11) [not null]
+  Tam_Tinh decimal(12,2)
+  Ma_Giam_Gia int(11)
+  Ma_Code_Giam_Gia varchar(50)
+  So_Tien_Giam decimal(12,2)
+  Tong_Tien decimal(12,2)
+  Chinh_Sach_Coc_Ap_Dung varchar(32)
+  Ty_Le_Coc_Ap_Dung decimal(5,2)
+  So_Tien_Can_Coc decimal(12,2)
+  Thoi_Han_Thanh_Toan_Coc datetime
+  Thoi_Diem_Thanh_Toan_Con_Lai varchar(40)
+  Snapshot_Chinh_Sach_Huy text
+  Trang_Thai_Dat_Phong varchar(64)
+  Trang_Thai_Thanh_Toan varchar(64)
+  Ten_Nguoi_Lien_He varchar(100) [not null]
+  Email_Lien_He varchar(100)
+  So_Dien_Thoai_Lien_He varchar(20) [not null]
+  Yeu_Cau_Dac_Biet text
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+  Thoi_Han_Giu_Cho datetime
+  Da_Giai_Phong_Giu_Cho tinyint(1) [not null]
+  Thoi_Gian_Giai_Phong datetime
+  Ly_Do_Giai_Phong varchar(255)
+  Idempotency_Key varchar(64) [unique]
+  Nguon_Du_Lieu_Giao_Dich varchar(32)
+  Moi_Truong_Du_Lieu varchar(24)
+  Trang_Thai_Xac_Minh_Du_Lieu varchar(24) [not null]
+  Ma_Tham_Chieu_Xac_Minh varchar(100)
+  Ngay_Xac_Minh_Du_Lieu datetime
+  Nguoi_Xac_Minh_Du_Lieu int(11)
+}
+
+Table datphong_phong {
+  Ma_Dat_Phong_Phong int(11) [pk, not null]
+  Ma_Dat_Phong int(11) [not null]
+  Ma_Loai_Phong int(11) [not null]
+  So_Luong_Phong int(11) [not null]
+  So_Nguoi_Lon int(11)
+  So_Tre_Em int(11)
+  Gia_Moi_Dem decimal(12,2) [not null]
+  Thanh_Tien decimal(12,2) [not null]
+}
+
+Table datphong_gia_phong {
+  Ma_Dat_Phong_Gia_Phong int(11) [pk, not null]
+  Ma_Dat_Phong_Phong int(11) [not null]
+  Ngay_Luu_Tru date [not null]
+  Gia_Moi_Dem decimal(12,2) [not null]
+}
+
+Table khach_o {
+  Ma_Khach_O int(11) [pk, not null]
+  Ma_Dat_Phong int(11) [not null]
+  Ho_Ten varchar(100) [not null]
+  So_Giay_To varchar(50)
+  Quoc_Tich varchar(100)
+  Ngay_Sinh date
+}
+
+Table thanhtoan {
+  Ma_Thanh_Toan int(11) [pk, not null]
+  Ma_Dat_Phong int(11) [not null]
+  Ma_Giao_Dich varchar(100) [unique]
+  Idempotency_Key varchar(64) [unique]
+  Cong_Thanh_Toan varchar(64)
+  So_Tien decimal(12,2) [not null]
+  Trang_Thai varchar(64)
+  Noi_Dung text
+  Ngay_Thanh_Toan datetime
+  Vnp_Create_Date char(14)
+  Nguon_Du_Lieu_Giao_Dich varchar(32)
+  Moi_Truong_Du_Lieu varchar(24)
+  Trang_Thai_Xac_Minh_Du_Lieu varchar(24) [not null]
+  Ma_Tham_Chieu_Xac_Minh varchar(100)
+  Ngay_Xac_Minh_Du_Lieu datetime
+  Nguoi_Xac_Minh_Du_Lieu int(11)
+}
+
+Table huy_datphong {
+  Ma_Huy int(11) [pk, not null]
+  Ma_Dat_Phong int(11) [not null]
+  Ma_Nguoi_Huy int(11)
+  Ly_Do_Huy text
+  So_Tien_Hoan decimal(12,2)
+  Ngay_Huy datetime
+}
+
+Table hoantien {
+  Ma_Hoan_Tien int(11) [pk, not null]
+  Ma_Dat_Phong int(11) [not null]
+  Ma_Nguoi_Yeu_Cau int(11) [not null]
+  So_Tien_Da_Thanh_Toan decimal(12,2) [not null]
+  So_Tien_De_Nghi decimal(12,2) [not null]
+  So_Tien_Hoan_Thuc_Te decimal(12,2) [not null]
+  Ly_Do varchar(100) [not null]
+  Loai_Hoan_Tien varchar(64) [not null]
+  Phuong_Thuc varchar(50) [not null]
+  Kenh_Hoan_Tien varchar(64) [not null]
+  Ghi_Chu text
+  Trang_Thai varchar(64) [not null]
+  Ma_Nguoi_Xu_Ly int(11)
+  Ly_Do_Xu_Ly text
+  Ma_Tham_Chieu_Hoan_Tien varchar(120)
+  Vnp_Request_Id varchar(32) [unique]
+  Ngay_Yeu_Cau datetime [not null]
+  Ngay_Xu_Ly datetime
+  Ngay_Hoan_Thanh datetime
+  Nguon_Du_Lieu_Giao_Dich varchar(32)
+  Moi_Truong_Du_Lieu varchar(24)
+  Trang_Thai_Xac_Minh_Du_Lieu varchar(24) [not null]
+  Ma_Tham_Chieu_Xac_Minh varchar(100)
+  Ngay_Xac_Minh_Du_Lieu datetime
+  Nguoi_Xac_Minh_Du_Lieu int(11)
+}
+
+Table danhgia {
+  Ma_Danh_Gia int(11) [pk, not null]
+  Ma_Nguoi_Dung int(11)
+  Ma_Khach_San int(11) [not null]
+  Ma_Dat_Phong int(11)
+  So_Diem int(11) [not null]
+  Thang_Diem tinyint(3) [not null]
+  Tieu_De varchar(200)
+  Noi_Dung text
+  Trang_Thai varchar(64)
+  Ngay_Tao datetime
+}
+
+Table dichvu {
+  Ma_Dich_Vu int(11) [pk, not null]
+  Ten_Dich_Vu varchar(150) [not null]
+  Mo_Ta text
+  Loai_Dich_Vu varchar(64) [not null]
+  Don_Vi_Tinh varchar(50) [not null]
+  Ma_Tien_Nghi_Lien_Ket int(11)
+  Trang_Thai varchar(64) [not null]
+  Ngay_Tao datetime [not null]
+  Nguon_Xac_Minh_URL varchar(500)
+  Ngay_Xac_Minh date
+  Trang_Thai_Xac_Minh varchar(64) [not null]
+}
+
+Table khachsan_dichvu {
+  Ma_KS_Dich_Vu int(11) [pk, not null]
+  Ma_Khach_San int(11) [not null, unique]
+  Ma_Dich_Vu int(11) [not null, unique]
+  Gia_Dich_Vu decimal(12,2)
+  Mien_Phi tinyint(1) [not null]
+  Bao_Gom_Trong_Gia_Phong tinyint(1) [not null]
+  Ap_Dung_Tu_So_Nguoi int(11) [not null]
+  Trang_Thai varchar(64) [not null]
+  Nguon_Xac_Minh_URL varchar(500)
+  Ngay_Xac_Minh date
+  Trang_Thai_Xac_Minh varchar(64) [not null]
+}
+
+Table loai_phong_dichvu {
+  Ma_LP_Dich_Vu int(11) [pk, not null]
+  Ma_Loai_Phong int(11) [not null, unique]
+  Ma_Dich_Vu int(11) [not null, unique]
+  Gia_Dich_Vu decimal(12,2)
+  Mien_Phi tinyint(1) [not null]
+  Bao_Gom_Trong_Gia_Phong tinyint(1) [not null]
+  Trang_Thai varchar(64) [not null]
+}
+
+Table datphong_dichvu {
+  Ma_DP_Dich_Vu int(11) [pk, not null]
+  Ma_Dat_Phong int(11) [not null]
+  Ma_Dich_Vu int(11) [not null]
+  So_Luong int(11) [not null]
+  Don_Gia decimal(12,2) [not null]
+  Thanh_Tien decimal(12,2) [not null]
+  Ghi_Chu varchar(255)
+}
+
+Table yeu_cau_dat_phong {
+  Ma_Yeu_Cau int(11) [pk, not null]
+  Ma_Tra_Cuu char(12) [not null, unique]
+  Ma_Nguoi_Dung int(11) [not null]
+  Ma_Khach_San int(11) [not null]
+  Ma_Loai_Phong int(11)
+  Loai_Yeu_Cau varchar(64) [not null]
+  Ngay_Nhan date [not null]
+  Ngay_Tra date [not null]
+  So_Nguoi_Lon int(11) [not null]
+  So_Tre_Em int(11) [not null]
+  So_Phong int(11) [not null]
+  Ho_Ten_Lien_He varchar(100) [not null]
+  Email_Lien_He varchar(150) [not null]
+  SDT_Lien_He varchar(20) [not null]
+  Ghi_Chu_Khach varchar(500)
+  Trang_Thai varchar(64) [not null]
+  Ghi_Chu_Xu_Ly varchar(500)
+  Nguon_Xac_Nhan varchar(255)
+  Bang_Chung_Xac_Nhan varchar(500)
+  Nguoi_Xu_Ly int(11)
+  Ngay_Xu_Ly datetime
+  Ngay_Tao datetime [not null]
+  Ngay_Cap_Nhat datetime [not null]
+}
+
+Table yeu_cau_dat_phong_dichvu {
+  Ma_Yeu_Cau_Dich_Vu int(11) [pk, not null]
+  Ma_Yeu_Cau int(11) [not null, unique]
+  Ma_Dich_Vu int(11) [not null, unique]
+  Trang_Thai varchar(64) [not null]
+  Ghi_Chu varchar(255)
+  Ngay_Tao datetime [not null]
+  Nguoi_Xu_Ly int(11)
+  Ngay_Xu_Ly datetime
+  Ghi_Chu_Xu_Ly varchar(255)
+}
+
+Table lich_su_yeu_cau_dat_phong {
+  Ma_Log bigint(20) [pk, not null]
+  Ma_Yeu_Cau int(11) [not null]
+  Trang_Thai_Cu varchar(40) [not null]
+  Trang_Thai_Moi varchar(40) [not null]
+  Nguon_Xac_Nhan varchar(255)
+  Bang_Chung_Xac_Nhan varchar(500)
+  Ghi_Chu varchar(500)
+  Nguoi_Thuc_Hien int(11) [not null]
+  Vai_Tro_Thuc_Hien varchar(40) [not null]
+  Ngay_Tao datetime [not null]
+}
+
+Table doitac {
+  Ma_Doi_Tac int(11) [pk, not null]
+  Ma_Nguoi_Dung int(11) [not null]
+  Ten_Doi_Tac varchar(150) [not null]
+  Ten_Cong_Ty varchar(200)
+  Dia_Chi varchar(255)
+  Ma_So_Thue varchar(50)
+  So_Hop_Dong varchar(80)
+  Phuong_Thuc_Xac_Nhan varchar(64) [not null]
+  Hieu_Luc_Tu date
+  Hieu_Luc_Den date
+  Duoc_Phep_Nhan_Booking tinyint(1) [not null]
+  Trang_Thai_Xac_Minh varchar(64) [not null]
+  Can_Cu_Hop_Tac varchar(255)
+  Nguoi_Duyet int(11)
+  Ngay_Duyet datetime
+  Chinh_Sach_Thanh_Toan varchar(64) [not null]
+  Ty_Le_Thue_VAT decimal(5,2) [not null]
+  Ty_Le_Phi_Dich_Vu decimal(5,2) [not null]
+  Thoi_Han_Giu_Cho_Phut int(11) [not null]
+  Ghi_Chu text
+  Trang_Thai varchar(64)
+  Ngay_Tao datetime
+}
+
+Table tai_lieu_doitac {
+  Ma_Tai_Lieu bigint(20) [pk, not null]
+  Ma_Doi_Tac int(11) [not null]
+  Ma_Khach_San int(11) [not null]
+  Loai_Tai_Lieu varchar(64) [not null]
+  Ten_File_Goc varchar(255) [not null]
+  Duong_Dan_Bao_Mat varchar(255) [not null]
+  Mime_Type varchar(100) [not null]
+  Kich_Thuoc_Bytes int(11) [not null]
+  Sha256_Hash char(64) [not null]
+  Trang_Thai_Tai_Lieu varchar(64) [not null]
+  Trang_Thai_Tham_Dinh varchar(64) [not null]
+  Nguoi_Tham_Dinh int(11)
+  Ngay_Tham_Dinh datetime
+  Ghi_Chu_Tham_Dinh varchar(255)
+  La_Tai_Lieu_Kiem_Thu tinyint(1) [not null]
+  Nguoi_Tai_Len int(11) [not null]
+  Vai_Tro_Tai_Len varchar(50) [not null]
+  Thoi_Gian_Tai_Len datetime [not null]
+}
+
+Table lich_su_xac_minh_doitac {
+  Ma_Log bigint(20) [pk, not null]
+  Ma_Khach_San int(11) [not null]
+  Ma_Doi_Tac int(11)
+  Hanh_Dong varchar(60) [not null]
+  Trang_Thai_Xac_Minh_Truoc varchar(32)
+  Trang_Thai_Xac_Minh_Sau varchar(32) [not null]
+  So_Hop_Dong varchar(80)
+  Can_Cu_Hop_Tac varchar(255)
+  Duoc_Phep_Booking_Sau tinyint(1) [not null]
+  Nguoi_Thuc_Hien int(11) [not null]
+  Vai_Tro_Thuc_Hien varchar(50) [not null]
+  Ghi_Chu varchar(255)
+  Thoi_Diem datetime [not null]
+}
+
+Table yeu_cau_hop_tac {
+  Ma_Yeu_Cau int(11) [pk, not null]
+  Ma_Ho_So varchar(32) [not null, unique]
+  Loai_Dang_Ky varchar(64) [not null]
+  Ma_Khach_San_Lien_Ket int(11)
+  Ma_Nguoi_Dung_Gui int(11)
+  Ten_Nguoi_Dai_Dien varchar(150) [not null]
+  Chuc_Vu_Dai_Dien varchar(100)
+  Email varchar(150) [not null]
+  So_Dien_Thoai varchar(30) [not null]
+  Ten_Khach_San varchar(255) [not null]
+  Ten_Phap_Nhan varchar(255) [not null]
+  Ma_So_Thue varchar(50)
+  Ma_Tinh_Thanh int(11) [not null]
+  Dia_Chi varchar(255) [not null]
+  So_Phong_Du_Kien int(11) [not null]
+  Vi_Do decimal(10,7)
+  Kinh_Do decimal(10,7)
+  Xac_Nhan_Vi_Tri tinyint(1) [not null]
+  Nguon_Vi_Tri varchar(50)
+  De_Nghi_Hop_Tac text
+  Chinh_Sach_Thanh_Toan_De_Xuat varchar(64) [not null]
+  Tai_Lieu_Dinh_Kem varchar(255)
+  Tai_Lieu_Ten_Goc varchar(255)
+  Tai_Lieu_Mime varchar(100)
+  Tai_Lieu_Size int(11) [not null]
+  Tai_Lieu_Sha256 char(64)
+  Trang_Thai varchar(64) [not null]
+  Phan_Hoi_Admin text
+  Nguoi_Xu_Ly int(11)
+  Thoi_Gian_Xu_Ly datetime
+  Ma_Doi_Tac_Tao int(11)
+  Ma_Khach_San_Tao int(11)
+  Ma_Tai_Khoan_Doi_Tac int(11)
+  Ip_Gui varchar(45)
+  Ngay_Tao datetime [not null]
+  Ngay_Cap_Nhat datetime [not null]
+}
+
+Table lich_su_yeu_cau_hop_tac {
+  Ma_Lich_Su bigint(20) [pk, not null]
+  Ma_Yeu_Cau int(11) [not null]
+  Trang_Thai_Truoc varchar(30)
+  Trang_Thai_Sau varchar(30) [not null]
+  Hanh_Dong varchar(60) [not null]
+  Noi_Dung text
+  Nguoi_Thuc_Hien int(11)
+  Vai_Tro_Thuc_Hien varchar(30)
+  Thoi_Gian datetime [not null]
+}
+
+Table hop_dong_doi_tac {
+  Ma_Hop_Dong int(11) [pk, not null]
+  Ma_Yeu_Cau int(11)
+  Ma_Doi_Tac int(11)
+  Ma_Khach_San int(11)
+  So_Hop_Dong varchar(80) [not null, unique]
+  Ten_Phap_Nhan varchar(255) [not null]
+  Ma_So_Thue varchar(50)
+  Ten_Nguoi_Dai_Dien varchar(150) [not null]
+  Chuc_Vu_Dai_Dien varchar(100)
+  Email_Doi_Tac varchar(150) [not null]
+  So_Dien_Thoai varchar(30) [not null]
+  Ten_Khach_San varchar(255) [not null]
+  Dia_Chi_Khach_San varchar(255) [not null]
+  Ty_Le_Hoa_Hong decimal(5,2) [not null]
+  Chinh_Sach_Thanh_Toan varchar(60) [not null]
+  Chinh_Sach_Huy_Mac_Dinh varchar(255) [not null]
+  Ngay_Bat_Dau date [not null]
+  Ngay_Ket_Thuc date [not null]
+  Dieu_Khoan_Bo_Sung text
+  Trang_Thai_Hop_Dong varchar(64) [not null]
+  Nguoi_Soan int(11)
+  Ngay_Soan datetime
+  Nguoi_Ky_Doi_Tac int(11)
+  Ten_Nguoi_Ky_Doi_Tac varchar(150)
+  Ngay_Doi_Tac_Ky datetime
+  Ip_Doi_Tac_Ky varchar(45)
+  Nguoi_Xac_Minh int(11)
+  Ngay_Xac_Minh datetime
+  Noi_Dung_Snapshot_Hash char(64)
+  Ngay_Tao datetime [not null]
+  Ngay_Cap_Nhat datetime [not null]
+}
+
+Table cau_hinh_hoa_hong {
+  Ma_Cau_Hinh int(11) [pk, not null]
+  Ma_Khach_San int(11) [not null, unique]
+  Ty_Le_Phan_Tram decimal(5,2) [not null]
+  Ngay_Hieu_Luc date [not null, unique]
+  Trang_Thai varchar(64) [not null]
+  Ma_Nguoi_Tao int(11) [not null]
+  Ghi_Chu varchar(255)
+  Ngay_Tao datetime [not null]
+}
+
+Table hoa_hong_don {
+  Ma_Hoa_Hong_Don int(11) [pk, not null]
+  Ma_Dat_Phong int(11) [not null, unique]
+  Ma_Khach_San int(11) [not null]
+  Ty_Le_Hoa_Hong decimal(5,2)
+  Co_So_Tinh decimal(12,2) [not null]
+  Tien_Hoa_Hong_Du_Kien decimal(12,2) [not null]
+  Tien_Hoa_Hong_Thuc_Nhan decimal(12,2) [not null]
+  Trang_Thai_Ghi_Nhan varchar(64) [not null]
+  Ngay_Cap_Nhat datetime [not null]
+}
+
+Table lich_su_hoa_hong {
+  Ma_Lich_Su int(11) [pk, not null]
+  Ma_Khach_San int(11) [not null]
+  Ty_Le_Cu decimal(5,2)
+  Ty_Le_Moi decimal(5,2) [not null]
+  Ngay_Hieu_Luc date [not null]
+  Ma_Nguoi_Thuc_Hien int(11) [not null]
+  Ghi_Chu varchar(255)
+  Ngay_Thay_Doi datetime [not null]
+}
+
+Table ky_quyet_toan_hoa_hong {
+  Ma_Ky_Quyet_Toan int(11) [pk, not null]
+  Ma_Khach_San int(11) [not null]
+  Tu_Ngay date [not null]
+  Den_Ngay date [not null]
+  So_Don_Hop_Le int(11) [not null]
+  Tong_Thu_Hop_Le decimal(14,2) [not null]
+  Tong_Hoan_Thuc_Te decimal(14,2) [not null]
+  Doanh_Thu_Thuan decimal(14,2) [not null]
+  Co_So_Tinh_Hoa_Hong decimal(14,2) [not null]
+  Tong_Hoa_Hong_Phai_Quyet_Toan decimal(14,2) [not null]
+  Trang_Thai varchar(64) [not null]
+  Ma_Chung_Tu_Chuyen_Tien varchar(100)
+  Ngay_Xac_Nhan_Chuyen_Tien datetime
+  Ghi_Chu varchar(255)
+  Ma_Nguoi_Tao int(11) [not null]
+  Ma_Nguoi_Xac_Nhan int(11)
+  Ngay_Tao datetime [not null]
+  Ngay_Cap_Nhat datetime [not null]
+}
+
+Table chi_tiet_quyet_toan_hoa_hong {
+  Ma_Chi_Tiet int(11) [pk, not null]
+  Ma_Ky_Quyet_Toan int(11) [not null]
+  Ma_Dat_Phong int(11) [not null]
+  Active_Booking_Lock int(11) [unique]
+  Ty_Le_Hoa_Hong_Snapshot decimal(5,2) [not null]
+  Tien_Thu_Hop_Le decimal(14,2) [not null]
+  Tien_Hoan_Thuc_Te decimal(14,2) [not null]
+  Doanh_Thu_Thuan decimal(14,2) [not null]
+  Co_So_Tinh decimal(14,2) [not null]
+  Tien_Hoa_Hong_Quyet_Toan decimal(14,2) [not null]
+  Trang_Thai_Hieu_Luc varchar(64) [not null]
+  Ngay_Tao datetime [not null]
+}
+
+Table lich_su_quyet_toan_hoa_hong {
+  Ma_Lich_Su int(11) [pk, not null]
+  Ma_Ky_Quyet_Toan int(11) [not null]
+  Hanh_Dong varchar(50) [not null]
+  Trang_Thai_Cu varchar(30)
+  Trang_Thai_Moi varchar(30) [not null]
+  Ma_Chung_Tu varchar(100)
+  Ma_Nguoi_Thuc_Hien int(11) [not null]
+  Ghi_Chu varchar(255)
+  Ngay_Thuc_Hien datetime [not null]
+}
+
+Table lich_su_giu_phong {
+  Ma_Log_Giu_Phong bigint(20) [pk, not null]
+  Ma_Dat_Phong int(11) [not null]
+  Ma_Khach_San int(11) [not null]
+  Ma_Loai_Phong int(11) [not null]
+  So_Luong_Phong int(11) [not null]
+  Hanh_Dong varchar(64) [not null]
+  Thoi_Han_Giu_Cho datetime
+  Trang_Thai_Truoc varchar(40)
+  Trang_Thai_Sau varchar(40) [not null]
+  Nguoi_Thuc_Hien int(11)
+  Vai_Tro_Thuc_Hien varchar(50) [not null]
+  Ghi_Chu varchar(255)
+  Thoi_Diem datetime [not null]
+}
+
+Table lich_su_chay_tac_vu_giu_phong {
+  Ma_Lan_Chay bigint(20) [pk, not null]
+  Nguon_Kich_Hoat varchar(50) [not null]
+  Thoi_Gian_Bat_Dau datetime [not null]
+  Thoi_Gian_Ket_Thuc datetime
+  Trang_Thai varchar(64) [not null]
+  So_Don_Quet int(11) [not null]
+  So_Don_Giai_Phong int(11) [not null]
+  So_Phong_Giai_Phong int(11) [not null]
+  Chi_Tiet_Loi text
+}
+
+Table lich_su_phan_loai_du_lieu {
+  Ma_Lich_Su bigint(20) [pk, not null]
+  Loai_Doi_Tuong varchar(24) [not null]
+  Ma_Doi_Tuong bigint(20) [not null]
+  Nguon_Cu varchar(32)
+  Nguon_Moi varchar(32)
+  Moi_Truong_Cu varchar(24)
+  Moi_Truong_Moi varchar(24)
+  Trang_Thai_Cu varchar(24)
+  Trang_Thai_Moi varchar(24)
+  Ly_Do varchar(255) [not null]
+  Nguoi_Thuc_Hien int(11)
+  Ngay_Thuc_Hien datetime [not null]
+}
+
+Table lich_su_kiem_duyet_khachsan {
+  Ma_Kiem_Duyet int(11) [pk, not null]
+  Ma_Khach_San int(11) [not null]
+  Ma_Nguoi_Duyet int(11) [not null]
+  Hanh_Dong varchar(64) [not null]
+  Trang_Thai_Truoc varchar(30) [not null]
+  Trang_Thai_Sau varchar(30) [not null]
+  Da_Xac_Minh_Thuc_Te tinyint(1) [not null]
+  Ly_Do text [not null]
+  Ngay_Xu_Ly datetime [not null]
+}
+
+Table lich_su_kiem_duyet_loai_phong {
+  Ma_Lich_Su int(11) [pk, not null]
+  Ma_Loai_Phong int(11) [not null]
+  Ma_Khach_San int(11) [not null]
+  Ten_Loai_Phong varchar(150) [not null]
+  Hanh_Dong varchar(40) [not null]
+  Trang_Thai_Truoc varchar(30)
+  Trang_Thai_Sau varchar(30) [not null]
+  Nguon_Du_Lieu varchar(500)
+  Xac_Nhan_Thong_So tinyint(1) [not null]
+  Xac_Nhan_Quyen_Hinh_Anh tinyint(1) [not null]
+  Ma_Nguoi_Thuc_Hien int(11) [not null]
+  Vai_Tro_Thuc_Hien varchar(40) [not null]
+  Ghi_Chu text
+  Ngay_Thuc_Hien datetime [not null]
+}
+
+Table lich_su_chinh_sach_thanh_toan {
+  Ma_Lich_Su int(11) [pk, not null]
+  Ma_Khach_San int(11) [not null]
+  Hanh_Dong varchar(40) [not null]
+  Chinh_Sach_Truoc text
+  Chinh_Sach_Sau text [not null]
+  Ma_Nguoi_Thuc_Hien int(11) [not null]
+  Vai_Tro_Thuc_Hien varchar(40) [not null]
+  Ghi_Chu varchar(500)
+  Ngay_Thuc_Hien datetime [not null]
+}
+
+Table lich_su_ho_tro_don {
+  Ma_Ho_Tro int(11) [pk, not null]
+  Ma_Dat_Phong int(11) [not null]
+  Ma_Nguoi_Thuc_Hien int(11) [not null]
+  Vai_Tro_Thuc_Hien varchar(30) [not null]
+  Thao_Tac varchar(64) [not null]
+  Ngay_Nhan_Truoc date
+  Ngay_Tra_Truoc date
+  Ngay_Nhan_Sau date
+  Ngay_Tra_Sau date
+  Tong_Tien_Truoc decimal(12,2) [not null]
+  Tong_Tien_Sau decimal(12,2) [not null]
+  Chenh_Lech_Tien decimal(12,2) [not null]
+  Da_Thanh_Toan decimal(12,2) [not null]
+  Ly_Do text [not null]
+  Ngay_Thuc_Hien datetime [not null]
+}
+
+Table email_log {
+  Ma_Email_Log int(11) [pk, not null]
+  Ma_Dat_Phong int(11) [not null]
+  Loai_Email varchar(40) [not null]
+  Khoa_Chong_Trung varchar(120) [not null, unique]
+  Email_Nhan varchar(150) [not null]
+  Tieu_De varchar(255) [not null]
+  Trang_Thai varchar(64) [not null]
+  Thong_Bao_Loi varchar(500)
+  Ngay_Gui datetime [not null]
+}
+
+Ref fk_anhks_khachsan: anh_khachsan.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_anhlp_loaiphong: anh_loai_phong.Ma_Loai_Phong > loai_phong.Ma_Loai_Phong
+Ref fk_chhh_ks: cau_hinh_hoa_hong.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_chhh_user: cau_hinh_hoa_hong.Ma_Nguoi_Tao > nguoidung.Ma_Nguoi_Dung
+Ref fk_chinhsach_khachsan: chinhsach_khachsan.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_ctqt_dp: chi_tiet_quyet_toan_hoa_hong.Ma_Dat_Phong > datphong.Ma_Dat_Phong
+Ref fk_ctqt_ky: chi_tiet_quyet_toan_hoa_hong.Ma_Ky_Quyet_Toan > ky_quyet_toan_hoa_hong.Ma_Ky_Quyet_Toan
+Ref fk_danhgia_datphong: danhgia.Ma_Dat_Phong > datphong.Ma_Dat_Phong
+Ref fk_danhgia_khachsan: danhgia.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_danhgia_nguoidung: danhgia.Ma_Nguoi_Dung > nguoidung.Ma_Nguoi_Dung
+Ref fk_datphong_khachsan: datphong.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_datphong_nguoidung: datphong.Ma_Nguoi_Dung > nguoidung.Ma_Nguoi_Dung
+Ref fk_dp_magiamgia: datphong.Ma_Giam_Gia > ma_giam_gia.Ma_Giam_Gia
+Ref fk_dpdv_datphong: datphong_dichvu.Ma_Dat_Phong > datphong.Ma_Dat_Phong
+Ref fk_dpdv_dichvu: datphong_dichvu.Ma_Dich_Vu > dichvu.Ma_Dich_Vu
+Ref fk_dpgp_dpp: datphong_gia_phong.Ma_Dat_Phong_Phong > datphong_phong.Ma_Dat_Phong_Phong
+Ref fk_dpp_datphong: datphong_phong.Ma_Dat_Phong > datphong.Ma_Dat_Phong
+Ref fk_dpp_loaiphong: datphong_phong.Ma_Loai_Phong > loai_phong.Ma_Loai_Phong
+Ref fk_dichvu_tiennghi: dichvu.Ma_Tien_Nghi_Lien_Ket > tiennghi.Ma_Tien_Nghi
+Ref fk_doitac_nguoidung: doitac.Ma_Nguoi_Dung > nguoidung.Ma_Nguoi_Dung
+Ref fk_email_log_datphong: email_log.Ma_Dat_Phong > datphong.Ma_Dat_Phong
+Ref fk_giaphong_loaiphong: gia_phong.Ma_Loai_Phong > loai_phong.Ma_Loai_Phong
+Ref fk_ht_dp: hoantien.Ma_Dat_Phong > datphong.Ma_Dat_Phong
+Ref fk_ht_proc_user: hoantien.Ma_Nguoi_Xu_Ly > nguoidung.Ma_Nguoi_Dung
+Ref fk_ht_req_user: hoantien.Ma_Nguoi_Yeu_Cau > nguoidung.Ma_Nguoi_Dung
+Ref fk_hhd_dp: hoa_hong_don.Ma_Dat_Phong > datphong.Ma_Dat_Phong
+Ref fk_hhd_ks: hoa_hong_don.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_huy_datphong: huy_datphong.Ma_Dat_Phong > datphong.Ma_Dat_Phong
+Ref fk_huy_nguoidung: huy_datphong.Ma_Nguoi_Huy > nguoidung.Ma_Nguoi_Dung
+Ref fk_khachsan_doitac: khachsan.Ma_Doi_Tac > doitac.Ma_Doi_Tac
+Ref fk_khachsan_tinhthanh: khachsan.Ma_Tinh_Thanh > tinh_thanh.Ma_Tinh_Thanh
+Ref fk_da_xem_hotel: khachsan_da_xem.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_da_xem_user: khachsan_da_xem.Ma_Nguoi_Dung > nguoidung.Ma_Nguoi_Dung
+Ref fk_ksdv_dichvu: khachsan_dichvu.Ma_Dich_Vu > dichvu.Ma_Dich_Vu
+Ref fk_ksdv_khachsan: khachsan_dichvu.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_kstn_khachsan: khachsan_tiennghi.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_kstn_tiennghi: khachsan_tiennghi.Ma_Tien_Nghi > tiennghi.Ma_Tien_Nghi
+Ref fk_khacho_datphong: khach_o.Ma_Dat_Phong > datphong.Ma_Dat_Phong
+Ref fk_kqthh_approver: ky_quyet_toan_hoa_hong.Ma_Nguoi_Xac_Nhan > nguoidung.Ma_Nguoi_Dung
+Ref fk_kqthh_creator: ky_quyet_toan_hoa_hong.Ma_Nguoi_Tao > nguoidung.Ma_Nguoi_Dung
+Ref fk_kqthh_ks: ky_quyet_toan_hoa_hong.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_lsgp_khuyenmai: lich_su_gia_phong.Ma_Khuyen_Mai > khuyenmai.Ma_Khuyen_Mai
+Ref fk_lsgp_loaiphong: lich_su_gia_phong.Ma_Loai_Phong > loai_phong.Ma_Loai_Phong
+Ref fk_lsgp_nguoidung: lich_su_gia_phong.Nguoi_Thuc_Hien > nguoidung.Ma_Nguoi_Dung
+Ref fk_lshh_ks: lich_su_hoa_hong.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_lshh_user: lich_su_hoa_hong.Ma_Nguoi_Thuc_Hien > nguoidung.Ma_Nguoi_Dung
+Ref fk_lshtd_dp: lich_su_ho_tro_don.Ma_Dat_Phong > datphong.Ma_Dat_Phong
+Ref fk_lshtd_user: lich_su_ho_tro_don.Ma_Nguoi_Thuc_Hien > nguoidung.Ma_Nguoi_Dung
+Ref fk_kdh_ks: lich_su_kiem_duyet_khachsan.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_kdh_user: lich_su_kiem_duyet_khachsan.Ma_Nguoi_Duyet > nguoidung.Ma_Nguoi_Dung
+Ref fk_lsqt_actor: lich_su_quan_tri_tai_khoan.Ma_Nguoi_Thuc_Hien > nguoidung.Ma_Nguoi_Dung
+Ref fk_lsqt_target: lich_su_quan_tri_tai_khoan.Ma_Nguoi_Dung_Bi_Tac_Dong > nguoidung.Ma_Nguoi_Dung
+Ref fk_lsqthh_ky: lich_su_quyet_toan_hoa_hong.Ma_Ky_Quyet_Toan > ky_quyet_toan_hoa_hong.Ma_Ky_Quyet_Toan
+Ref fk_lsqthh_user: lich_su_quyet_toan_hoa_hong.Ma_Nguoi_Thuc_Hien > nguoidung.Ma_Nguoi_Dung
+Ref fk_lsyc_req: lich_su_yeu_cau_dat_phong.Ma_Yeu_Cau > yeu_cau_dat_phong.Ma_Yeu_Cau
+Ref fk_loaiphong_khachsan: loai_phong.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_lpdv_dichvu: loai_phong_dichvu.Ma_Dich_Vu > dichvu.Ma_Dich_Vu
+Ref fk_lpdv_loaiphong: loai_phong_dichvu.Ma_Loai_Phong > loai_phong.Ma_Loai_Phong
+Ref fk_lptn_loaiphong: loai_phong_tiennghi.Ma_Loai_Phong > loai_phong.Ma_Loai_Phong
+Ref fk_lptn_tiennghi: loai_phong_tiennghi.Ma_Tien_Nghi > tiennghi.Ma_Tien_Nghi
+Ref fk_magiamgia_khuyenmai: ma_giam_gia.Ma_Khuyen_Mai > khuyenmai.Ma_Khuyen_Mai
+Ref fk_mgg_khachsan: ma_giam_gia.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_password_reset_user: password_reset_tokens.Ma_Nguoi_Dung > nguoidung.Ma_Nguoi_Dung
+Ref fk_pc_khachsan: phancong_admin_khachsan.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_pc_nguoidung: phancong_admin_khachsan.Ma_Nguoi_Dung > nguoidung.Ma_Nguoi_Dung
+Ref fk_phongton_loaiphong: phong_ton.Ma_Loai_Phong > loai_phong.Ma_Loai_Phong
+Ref fk_thanhtoan_datphong: thanhtoan.Ma_Dat_Phong > datphong.Ma_Dat_Phong
+Ref fk_yt_khachsan: yeuthich_khachsan.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_yt_nguoidung: yeuthich_khachsan.Ma_Nguoi_Dung > nguoidung.Ma_Nguoi_Dung
+Ref fk_yc_hotel: yeu_cau_dat_phong.Ma_Khach_San > khachsan.Ma_Khach_San
+Ref fk_yc_room: yeu_cau_dat_phong.Ma_Loai_Phong > loai_phong.Ma_Loai_Phong
+Ref fk_yc_user: yeu_cau_dat_phong.Ma_Nguoi_Dung > nguoidung.Ma_Nguoi_Dung
+Ref fk_ycdv_req: yeu_cau_dat_phong_dichvu.Ma_Yeu_Cau > yeu_cau_dat_phong.Ma_Yeu_Cau
+Ref fk_ycdv_service: yeu_cau_dat_phong_dichvu.Ma_Dich_Vu > dichvu.Ma_Dich_Vu

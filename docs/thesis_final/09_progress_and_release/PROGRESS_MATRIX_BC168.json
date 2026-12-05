@@ -1,0 +1,260 @@
+{
+  "document": "PROGRESS_MATRIX_BC168",
+  "project": "BookingOne — Website đặt phòng khách sạn trực tuyến tích hợp hệ tư vấn gợi ý chọn phòng và đặt dịch vụ",
+  "version": "BC168",
+  "git_baseline": "main@02384bf",
+  "generated_at": "2026-12-05T21:40:00+07:00",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "author_agent": "bc168-slides-demo",
+  "scale_definition": {
+    "discrete_milestones_pct": [0, 25, 50, 75, 100],
+    "0": "Chưa thực hiện",
+    "25": "Khởi tạo / bản sơ bộ hoặc tài liệu cũ chưa đối soát",
+    "50": "Hoàn thành một phần, còn thiếu kiểm chứng hoặc chuẩn hóa",
+    "75": "Hoàn thành phần lõi ở phạm vi đồ án, còn giới hạn dữ liệu/sandbox hoặc chờ rà soát học thuật",
+    "100": "Hoàn thành đầy đủ theo chuẩn nghiệm thu BC168 có bằng chứng kiểm chứng"
+  },
+  "groups": [
+    {
+      "group_id": "G1",
+      "group_name": "Sản phẩm phần mềm",
+      "group_weight_pct": 70.0,
+      "before_bc168_weighted_pct": 61.25,
+      "after_bc168_weighted_pct": 61.25,
+      "before_bc168_group_completion_pct": 87.5,
+      "after_bc168_group_completion_pct": 87.5,
+      "items": [
+        {
+          "item_id": "G1-01",
+          "name": "Kiến trúc hệ thống & 4 vai trò nghiệp vụ",
+          "weight_pct": 15.0,
+          "before_bc168_pct": 100,
+          "after_bc168_pct": 100,
+          "before_weighted_pct": 15.0,
+          "after_weighted_pct": 15.0,
+          "status_label": "MET_THESIS_SCOPE",
+          "evidence": "Kiến trúc 3 tầng PHP 8.0.30 + MariaDB 10.4.32 + Flask 3.1.1 (:5000); 4 vai trò (customer, hotel_admin 13 tuyến, operator 12 tuyến, admin 23 tuyến); MapLibre GL JS + OpenFreeMap + Nominatim + Haversine; giao diện responsive."
+        },
+        {
+          "item_id": "G1-02",
+          "name": "Nghiệp vụ cốt lõi & Tài chính",
+          "weight_pct": 15.0,
+          "before_bc168_pct": 75,
+          "after_bc168_pct": 75,
+          "before_weighted_pct": 11.25,
+          "after_weighted_pct": 11.25,
+          "status_label": "LOCAL_SANDBOX_AND_OWNER_PENDING",
+          "evidence": "Đặt phòng FOR UPDATE, VNPAY Sandbox IPN idempotent + chốt chặn C9, 6/6 phạm vi đối soát tài chính & 18/18 file xuất XLSX/PDF/CSV khớp 100%. Giữ mức 75% trung thực vì VNPAY/OAuth/SMTP chạy local sandbox và OA-07 (#3/#4, 5,280,000đ) vẫn ở trạng thái NEED_OWNER_CONFIRMATION."
+        },
+        {
+          "item_id": "G1-03",
+          "name": "CSDL & Toàn vẹn dữ liệu",
+          "weight_pct": 10.0,
+          "before_bc168_pct": 100,
+          "after_bc168_pct": 100,
+          "before_weighted_pct": 10.0,
+          "after_weighted_pct": 10.0,
+          "status_label": "VERIFIED_IMMUTABLE",
+          "evidence": "ql_datphongkhachsan gồm 60 BASE TABLEs (39 Core + 21 Audit/Ops), 3 VIEWs, 74 FKs vật lý, 204 indexes; 32/32 bất biến tài chính & tồn phòng PASS; 0 sai lệch SHA-256."
+        },
+        {
+          "item_id": "G1-04",
+          "name": "AI gợi ý & Thực nghiệm giá",
+          "weight_pct": 10.0,
+          "before_bc168_pct": 75,
+          "after_bc168_pct": 75,
+          "before_weighted_pct": 7.5,
+          "after_weighted_pct": 7.5,
+          "status_label": "DATA_LIMITED_VND",
+          "evidence": "Hybrid Recommender (0.40/0.25/0.20/0.15) + bảo vệ 2 chiều #96 + fail-closed HTTP 403 + 44q & IC-1..IC-5; Kaggle EUR XGBoost MAE 26.0158 EUR / R² 0.5815; BC168 đã khắc phục OBS-02 (tách research_snapshot 103 vs live_runtime_stats 102, 49/49 pytest). Giữ mức 75% trung thực do mô hình giá VNĐ là CHUA_DU_DU_LIEU (0/4 cổng sẵn sàng)."
+        },
+        {
+          "item_id": "G1-05",
+          "name": "Bảo mật & Phân quyền",
+          "weight_pct": 10.0,
+          "before_bc168_pct": 75,
+          "after_bc168_pct": 75,
+          "before_weighted_pct": 7.5,
+          "after_weighted_pct": 7.5,
+          "status_label": "LOCAL_HARDENED_NON_PUBLIC",
+          "evidence": "bcrypt 14/14 (0 plaintext fallback), 70/70 RBAC probes PASS, tách bookingone_app & bookingone_ai_ro, cấu hình ngoài webroot, NTFS ACL 3 principals trên backups & storage_secure_config, CSRF + AuthPwdFp. Giữ mức 75% trung thực do giới hạn XAMPP localhost (Apache 0.0.0.0:80, MariaDB [::]:3306) và tài khoản seed #1..#5 NEED_OWNER_RESET trước khi mở Internet."
+        },
+        {
+          "item_id": "G1-06",
+          "name": "Tự động hóa & Kiểm thử",
+          "weight_pct": 10.0,
+          "before_bc168_pct": 100,
+          "after_bc168_pct": 100,
+          "before_weighted_pct": 10.0,
+          "after_weighted_pct": 10.0,
+          "status_label": "VERIFIED_LIVE_NOOP",
+          "evidence": "Windows Task Scheduler sống --apply: BookingOne_ExtendRollingCalendar (365 ngày, LIVE_APPLY_NOOP) & BookingOne_ReleaseExpiredHolds (PT5M, 1,136/1,136 completed, paid_immune=1); hồi quy BC167 177/177 PASS (đã gồm 47 pytest) và BC168 49/49 pytest PASS."
+        }
+      ]
+    },
+    {
+      "group_id": "G2",
+      "group_name": "Hồ sơ thiết kế & Khóa luận",
+      "group_weight_pct": 20.0,
+      "before_bc168_weighted_pct": 3.75,
+      "after_bc168_weighted_pct": 19.25,
+      "before_bc168_group_completion_pct": 18.75,
+      "after_bc168_group_completion_pct": 96.25,
+      "items": [
+        {
+          "item_id": "G2-01",
+          "name": "RTM & Tài liệu yêu cầu",
+          "weight_pct": 4.0,
+          "before_bc168_pct": 25,
+          "after_bc168_pct": 100,
+          "before_weighted_pct": 1.0,
+          "after_weighted_pct": 4.0,
+          "status_label": "COMPLETED_BC168",
+          "evidence": "Hoàn tất RTM_BC168.{json,md,csv} đối chiếu 42 yêu cầu (27 MET_FULL, 7 MET_WITH_SUBSTITUTION, 5 MET_LOCAL_SANDBOX, 3 PARTIAL_DATA_LIMITED), 01_Chuc_Nang_He_Thong_BC168.{md,docx} và FOUR_ROLES_CATALOG_AND_LIMITATIONS_BC168.md."
+        },
+        {
+          "item_id": "G2-02",
+          "name": "25 UML & Đặc tả UC",
+          "weight_pct": 5.0,
+          "before_bc168_pct": 0,
+          "after_bc168_pct": 100,
+          "before_weighted_pct": 0.0,
+          "after_weighted_pct": 5.0,
+          "status_label": "COMPLETED_BC168",
+          "evidence": "25/25 sơ đồ UML (5 UC, 10 Activity, 9 Sequence, 1 Architecture) xuất đủ 100 tệp (.mmd, .puml, .svg, .png độ phân giải 1800–2220px) + USE_CASE_SPECIFICATIONS_BC168.md."
+        },
+        {
+          "item_id": "G2-03",
+          "name": "9 ERD & Data Dictionary",
+          "weight_pct": 5.0,
+          "before_bc168_pct": 25,
+          "after_bc168_pct": 100,
+          "before_weighted_pct": 1.25,
+          "after_weighted_pct": 5.0,
+          "status_label": "COMPLETED_BC168",
+          "evidence": "9/9 sơ đồ ERD (erd_00..erd_08) xuất đủ .dbml/.mmd/.svg/.png + DATA_DICTIONARY_BC168.md trích xuất trực tiếp từ information_schema (60 bảng, 3 views, 735 cột, 74 FKs)."
+        },
+        {
+          "item_id": "G2-04",
+          "name": "Chương thực nghiệm AI",
+          "weight_pct": 3.0,
+          "before_bc168_pct": 50,
+          "after_bc168_pct": 100,
+          "before_weighted_pct": 1.5,
+          "after_weighted_pct": 3.0,
+          "status_label": "COMPLETED_BC168",
+          "evidence": "AI_CHAPTER_AND_EXPERIMENTS_BC168.md (ví dụ tính tay LP#1..#6, 44q, IC-1..IC-5, Kaggle EUR, chống inflation GIA_PHONG) + 5 biểu đồ PNG + 5 bảng CSV + VERIFIED_REFERENCES_BC168.md."
+        },
+        {
+          "item_id": "G2-05",
+          "name": "Bản thảo khóa luận DOCX + Hướng dẫn",
+          "weight_pct": 3.0,
+          "before_bc168_pct": 0,
+          "after_bc168_pct": 75,
+          "before_weighted_pct": 0.0,
+          "after_weighted_pct": 2.25,
+          "status_label": "NEED_ACADEMIC_REVIEW",
+          "evidence": "Bản thảo khóa luận DOCX có bằng chứng & hướng dẫn vận hành/bảo mật/rollback (OPERATIONS_SECURITY_ROLLBACK_BC168.md) đã hoàn thiện ở mức 75% (NEED_ACADEMIC_REVIEW): chờ sinh viên bổ sung lời cảm ơn/cam đoan cá nhân, kiểm tra dàn trang in ấn TDMU và GVHD ký duyệt."
+        }
+      ]
+    },
+    {
+      "group_id": "G3",
+      "group_name": "Slide, Demo & Chuẩn bị bảo vệ",
+      "group_weight_pct": 10.0,
+      "before_bc168_weighted_pct": 0.0,
+      "after_bc168_weighted_pct": 10.0,
+      "before_bc168_group_completion_pct": 0.0,
+      "after_bc168_group_completion_pct": 100.0,
+      "items": [
+        {
+          "item_id": "G3-01",
+          "name": "Slide bảo vệ PPTX",
+          "weight_pct": 4.0,
+          "before_bc168_pct": 0,
+          "after_bc168_pct": 100,
+          "before_weighted_pct": 0.0,
+          "after_weighted_pct": 4.0,
+          "status_label": "COMPLETED_BC168",
+          "evidence": "BookingOne_Slide_Bao_Ve_BC168.pptx (15 slide chuẩn 16:9, nhúng sơ đồ UML/ERD/AI/UI sạch PII, có speaker notes) + SLIDE_SPEAKER_NOTES_AND_OUTLINE_BC168.md."
+        },
+        {
+          "item_id": "G3-02",
+          "name": "Kịch bản demo & Fallback",
+          "weight_pct": 3.0,
+          "before_bc168_pct": 0,
+          "after_bc168_pct": 100,
+          "before_weighted_pct": 0.0,
+          "after_weighted_pct": 3.0,
+          "status_label": "COMPLETED_BC168",
+          "evidence": "DEMO_SCRIPT_BC168.md kịch bản 10–12 phút chi tiết theo từng phút cho 4 vai trò, kiểm tra pre-demo, đối chứng Scheduler logs và phương án dự phòng sự cố (Flask/MariaDB/MapLibre/Internet)."
+        },
+        {
+          "item_id": "G3-03",
+          "name": "Ngân hàng Q&A phản biện",
+          "weight_pct": 3.0,
+          "before_bc168_pct": 0,
+          "after_bc168_pct": 100,
+          "before_weighted_pct": 0.0,
+          "after_weighted_pct": 3.0,
+          "status_label": "COMPLETED_BC168",
+          "evidence": "DEFENSE_QA_BANK_BC168.md gồm 46 câu hỏi & câu trả lời phản biện có bằng chứng mã nguồn/CSDL/thực nghiệm, phủ kín 20 chủ đề bắt buộc và 26 chủ đề mở rộng."
+        }
+      ]
+    }
+  ],
+  "mandatory_9_indices": {
+    "1_software_product_progress_pct": {
+      "label": "Tiến độ sản phẩm phần mềm",
+      "before_bc168_pct": 87.5,
+      "after_bc168_pct": 87.5,
+      "weighted_contribution_after": "61.25 / 70.00"
+    },
+    "2_thesis_manuscript_progress_pct": {
+      "label": "Tiến độ bản thảo khóa luận",
+      "before_bc168_pct": 0.0,
+      "after_bc168_pct": 75.0,
+      "status": "NEED_ACADEMIC_REVIEW"
+    },
+    "3_uml_erd_data_dictionary_progress_pct": {
+      "label": "Tiến độ hồ sơ UML / ERD / Data Dictionary",
+      "before_bc168_pct": 12.5,
+      "after_bc168_pct": 100.0,
+      "weighted_contribution_after": "10.00 / 10.00"
+    },
+    "4_ai_and_experiments_progress_pct": {
+      "label": "Tiến độ phần AI & thực nghiệm",
+      "before_bc168_pct": 69.23,
+      "after_bc168_pct": 80.77,
+      "breakdown": "Phần mềm AI (75% * 10% = 7.50%) + Chương thực nghiệm AI (100% * 3% = 3.00%) = 10.50 / 13.00 = 80.77%"
+    },
+    "5_slides_demo_qa_progress_pct": {
+      "label": "Tiến độ slide, kịch bản demo & Q&A",
+      "before_bc168_pct": 0.0,
+      "after_bc168_pct": 100.0,
+      "weighted_contribution_after": "10.00 / 10.00"
+    },
+    "6_overall_weighted_thesis_progress_pct": {
+      "label": "Tiến độ hoàn thiện đồ án tổng thể có trọng số",
+      "before_bc168_pct": 65.0,
+      "after_bc168_pct": 90.5,
+      "delta_pct": 25.5,
+      "anti_inflation_note": "Không thổi phồng lên 100% do 4 giới hạn trung thực: Bản thảo khóa luận 75% (NEED_ACADEMIC_REVIEW), AI giá VNĐ CHUA_DU_DU_LIEU (75%), Nghiệp vụ/Tài chính Local Sandbox & OA-07 (75%), Bảo mật môi trường XAMPP local (75%)."
+    },
+    "7_manuscript_submission_readiness": {
+      "label": "Mức độ sẵn sàng nộp khóa luận",
+      "status": "NEED_ACADEMIC_REVIEW"
+    },
+    "8_thesis_defense_readiness": {
+      "label": "Mức độ sẵn sàng bảo vệ đồ án",
+      "status": "READY_FOR_THESIS_DEFENSE_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
+      "thesis_defense_blockers": 0
+    },
+    "9_commercial_golive_readiness": {
+      "label": "Mức độ sẵn sàng thương mại hóa",
+      "status": "COMMERCIAL_GOLIVE_BLOCKED",
+      "commercial_golive_blockers": 10,
+      "separation_rule": "Tách riêng hoàn toàn khỏi điểm tiến độ đồ án (KHÔNG gộp vào chỉ số 1–8)."
+    }
+  }
+}

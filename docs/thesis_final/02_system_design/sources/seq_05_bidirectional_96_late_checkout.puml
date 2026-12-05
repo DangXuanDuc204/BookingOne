@@ -1,0 +1,20 @@
+@startuml
+autonumber
+title "Biểu đồ Tuần tự 05 — Cơ chế Bảo vệ Tồn phòng 2 Chiều cho Trả phòng muộn 15:00 (#96)"
+actor "Khách A (Trả muộn D)\n(Chiều 1: Đặt #96)" as U1
+actor "Khách B (Nhận phòng D)\n(Chiều 2: Đặt mới / AI)" as U2
+participant "service-functions.php\n(Engine #96)" as SVC
+database "MariaDB PHONG_TON\n(Ngày D (12:00-14:00 vs 15:00))" as DB
+opt Chiều 1: Khách A chọn dịch vụ Trả phòng muộn 15:00 (#96) ngày trả D
+U1 -> SVC : Yêu cầu thêm dịch vụ #96 cho ngày trả phòng D
+SVC -> DB : boEvaluateLateCheckoutAvailability(FOR UPDATE) ngày D
+DB --> SVC : remaining_turnover_slots = raw_avail - existing_lc_rooms
+SVC --> U1 : Nếu còn suất -> ghi DATPHONG_DICHVU (#96); hết suất -> HTTP 409
+end
+opt Chiều 2: Khách B tìm/đặt phòng nhận ngày D (PHP & Flask AI đồng bộ 100%)
+U2 -> SVC : checkRoomAvailability(checkin=D) / POST /api/room-availability
+SVC -> DB : boEvaluateArrivalCapacityWithLateCheckout(date=D, FOR UPDATE)
+DB --> SVC : effective_avail = max(0, raw_avail - active_late_checkout_rooms)
+SVC --> U2 : Nếu effective_avail < rooms -> Chặn (late_checkout_turnover_reserved)
+end
+@enduml

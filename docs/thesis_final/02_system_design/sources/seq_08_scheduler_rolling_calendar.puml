@@ -1,0 +1,20 @@
+@startuml
+autonumber
+title "Biểu đồ Tuần tự 08 — Tác vụ Định kỳ Gia hạn Lịch Rolling 365 ngày (Giá & Tồn phòng)"
+actor "Windows Scheduler\n(BookingOne_ExtendRolling)" as TASK
+participant "cron_extend_rolling\n(CLI-only PHP)" as CLI
+database "MariaDB :3306\n(GIA_PHONG / PHONG_TON)" as DB
+boundary "Audit Log JSONL\n(rolling_calendar_scheduler.log)" as LOG
+TASK -> CLI : Chạy php cron_extend_rolling_calendar.php --apply --days=365 --max-rows=3000
+CLI -> CLI : Kiểm tra PHP_SAPI === 'cli' (HTTP -> 403) & validate tham số
+CLI -> DB : SELECT GET_LOCK('bookingone_rolling_calendar_extend', 10)
+alt Lock thành công (lockVal == 1)
+CLI -> DB : Probe thiếu dòng Giá/Tồn -> phân bổ ngân sách max_rows (Water-filling)
+CLI -> DB : executeRollingPriceExtension() & executeRollingInventoryExtension() (0 ghi đè)
+CLI -> DB : boGetCalendarHealthDiagnostics() + SELECT RELEASE_LOCK()
+CLI -> LOG : Ghi 1 dòng JSONL cấu trúc (rows_added, deferred, calendar_health)
+CLI --> TASK : Exit code 0 + JSON summary
+else Lock đang bận (tiến trình khác đang chạy)
+CLI -> LOG : Ghi JSONL reason='lock_busy' & thoát an toàn (exit 1)
+end
+@enduml

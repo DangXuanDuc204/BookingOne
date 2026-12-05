@@ -15,9 +15,12 @@ Endpoints:
 
 from __future__ import annotations
 
+import hashlib
 import hmac
+import json
 import logging
 import os
+import subprocess
 import sys
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -34,10 +37,13 @@ from src.goi_y_dich_vu import ServiceRecommender, load_service_catalog_from_mysq
 from src.goi_y_ket_hop import HybridRoomRecommender
 from src.goi_y_theo_noi_dung import (
     BUSINESS_TZ_NAME,
+    BUSINESS_TZ_OFFSET,
+    DEFAULT_PHP_CLI,
     ContentBasedRoomRecommender,
     _enumerate_stay_nights,
     _normalize_text,
     _parse_date,
+    _resolve_db_config,
     _to_float_or_none,
     _to_int_or_none,
     get_business_now,
@@ -276,12 +282,188 @@ def _format_recommendation_item(
     }
 
 
+def _compute_file_sha256(file_path: str) -> Optional[str]:
+    """Tính mã băm SHA-256 (chỉ đọc) để chứng minh toàn vẹn tệp nghiên cứu bất biến."""
+    if not file_path or not os.path.isfile(file_path):
+        return None
+    try:
+        h = hashlib.sha256()
+        with open(file_path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(65536), b""):
+                h.update(chunk)
+        return h.hexdigest()
+    except OSError:
+        return None
+
+
+def load_live_price_runtime_stats_from_mysql(
+    host: Optional[str] = None,
+    database: Optional[str] = None,
+    user: Optional[str] = None,
+    password: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    [BC168 OBS-02] Truy vấn CHỈ ĐỌC (`SELECT`) thống kê runtime thời gian thực từ MySQL
+    thông qua tài khoản đặc quyền tối thiểu `bookingone_ai_ro` để tách bạch 100%
+    giữa ảnh chụp nghiên cứu đóng băng (`research_snapshot` BC164) và trạng thái
+    CSDL vận hành hiện hành (`live_runtime_stats`).
+    """
+    checked_at = get_business_now().isoformat(timespec="seconds")
+    db_host, db_name, db_user, db_pass = _resolve_db_config(host, database, user, password)
+
+    sql_meta = (
+        "SELECT DATABASE() AS database_name, "
+        "CURRENT_USER() AS db_user, "
+        "@@session.time_zone AS mysql_session_tz, "
+        "CURDATE() AS mysql_curdate"
+    )
+    sql_dp = (
+        "SELECT "
+        "COUNT(*) AS datphong_total, "
+        "SUM(CASE WHEN COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 "
+        "AND COALESCE(k.Ten_Khach_San, '') NOT LIKE '[Demo]%' "
+        "AND COALESCE(dp.Ma_Don_Dat_Phong, '') NOT LIKE 'R73-DEMO-%' "
+        "AND COALESCE(dp.Moi_Truong_Du_Lieu, '') NOT IN ('historical_demo', 'demo', 'seed') "
+        "AND dp.Trang_Thai_Dat_Phong <> 'da_huy' THEN 1 ELSE 0 END) AS operational_valid_bookings, "
+        "SUM(CASE WHEN dp.Trang_Thai_Dat_Phong <> 'da_huy' "
+        "AND COALESCE(dp.Moi_Truong_Du_Lieu, '') = 'production' "
+        "AND COALESCE(dp.Trang_Thai_Xac_Minh_Du_Lieu, '') = 'da_xac_minh' "
+        "AND EXISTS ("
+        "SELECT 1 FROM THANHTOAN tt "
+        "WHERE tt.Ma_Dat_Phong = dp.Ma_Dat_Phong "
+        "AND tt.Trang_Thai = 'thanh_cong' "
+        "AND COALESCE(tt.Moi_Truong_Du_Lieu, '') = 'production' "
+        "AND COALESCE(tt.Trang_Thai_Xac_Minh_Du_Lieu, '') = 'da_xac_minh'"
+        ") THEN 1 ELSE 0 END) AS verified_commercial_paid_rows "
+        "FROM DATPHONG dp "
+        "JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San"
+    )
+    sql_dpp = (
+        "SELECT "
+        "SUM(CASE WHEN dp.Trang_Thai_Dat_Phong <> 'da_huy' THEN 1 ELSE 0 END) "
+        "AS booking_price_rows_non_cancelled "
+        "FROM DATPHONG dp "
+        "JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong"
+    )
+    sql_gp = (
+        "SELECT "
+        "COUNT(*) AS gia_phong_public_total_rows, "
+        "COUNT(DISTINCT COALESCE(gp.Gia_Khuyen_Mai, gp.Gia_Moi_Dem)) AS gia_phong_public_distinct_prices, "
+        "SUM(CASE WHEN gp.Ngay_Ap_Dung >= CURDATE() "
+        "AND gp.Ngay_Ap_Dung < DATE_ADD(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) "
+        "AS gia_phong_public_future_365d_rows "
+        "FROM GIA_PHONG gp "
+        "JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = gp.Ma_Loai_Phong "
+        "JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San "
+        "WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 "
+        "AND k.Trang_Thai = 'active' "
+        "AND lp.Trang_Thai = 'active'"
+    )
+
+    raw_rows: Optional[Dict[str, Any]] = None
+    try:
+        import pymysql  # type: ignore
+
+        conn = pymysql.connect(
+            host=db_host,
+            user=db_user,
+            password=db_pass,
+            database=db_name,
+            charset="utf8mb4",
+            cursorclass=pymysql.cursors.DictCursor,
+            connect_timeout=3,
+            read_timeout=5,
+        )
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute(f"SET time_zone = '{BUSINESS_TZ_OFFSET}'")
+                cur.execute(sql_meta)
+                meta_row = cur.fetchone() or {}
+                cur.execute(sql_dp)
+                dp_row = cur.fetchone() or {}
+                cur.execute(sql_dpp)
+                dpp_row = cur.fetchone() or {}
+                cur.execute(sql_gp)
+                gp_row = cur.fetchone() or {}
+        raw_rows = {"meta": meta_row, "dp": dp_row, "dpp": dpp_row, "gp": gp_row}
+    except ImportError:
+        php_bin = DEFAULT_PHP_CLI if os.path.exists(DEFAULT_PHP_CLI) else "php"
+        php_script = (
+            "$pdo = new PDO('mysql:host=' . $argv[1] . ';dbname=' . $argv[2] . ';charset=utf8mb4', $argv[3], $argv[4], "
+            "[PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_TIMEOUT => 3]);"
+            "$pdo->exec(\"SET time_zone = '+07:00'\");"
+            "$out = ["
+            "'meta' => $pdo->query(" + json.dumps(sql_meta) + ")->fetch() ?: [],"
+            "'dp' => $pdo->query(" + json.dumps(sql_dp) + ")->fetch() ?: [],"
+            "'dpp' => $pdo->query(" + json.dumps(sql_dpp) + ")->fetch() ?: [],"
+            "'gp' => $pdo->query(" + json.dumps(sql_gp) + ")->fetch() ?: []"
+            "];"
+            "echo json_encode($out, JSON_UNESCAPED_UNICODE);"
+        )
+        proc = subprocess.run(
+            [php_bin, "-r", php_script, db_host, db_name, db_user, db_pass],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=6,
+            check=True,
+        )
+        raw_rows = json.loads(proc.stdout)
+
+    meta = (raw_rows or {}).get("meta") or {}
+    dp = (raw_rows or {}).get("dp") or {}
+    dpp = (raw_rows or {}).get("dpp") or {}
+    gp = (raw_rows or {}).get("gp") or {}
+
+    return {
+        "available": True,
+        "source": "live_mysql_bookingone_ai_ro",
+        "database_name": meta.get("database_name") or db_name,
+        "db_user": meta.get("db_user") or db_user,
+        "mysql_session_tz": meta.get("mysql_session_tz") or BUSINESS_TZ_OFFSET,
+        "mysql_curdate": str(meta.get("mysql_curdate")) if meta.get("mysql_curdate") is not None else get_business_today_ymd(),
+        "checked_at": checked_at,
+        "datphong_total": int(dp.get("datphong_total") or 0),
+        "booking_price_rows_non_cancelled": int(dpp.get("booking_price_rows_non_cancelled") or 0),
+        "operational_valid_bookings": int(dp.get("operational_valid_bookings") or 0),
+        "verified_commercial_paid_rows": int(dp.get("verified_commercial_paid_rows") or 0),
+        "gia_phong_public_total_rows": int(gp.get("gia_phong_public_total_rows") or 0),
+        "gia_phong_public_distinct_prices": int(gp.get("gia_phong_public_distinct_prices") or 0),
+        "gia_phong_public_future_365d_rows": int(gp.get("gia_phong_public_future_365d_rows") or 0),
+        "note": "Thống kê vận hành trực tiếp truy vấn chỉ đọc từ MySQL (bookingone_ai_ro); tách bạch hoàn toàn khỏi ảnh chụp nghiên cứu BC164.",
+    }
+
+
+def _build_unavailable_live_runtime_stats(reason: str = "database_unavailable") -> Dict[str, Any]:
+    """Cấu trúc dự phòng an toàn khi không truy vấn được MySQL thời gian thực (không lộ thông tin nhạy cảm)."""
+    return {
+        "available": False,
+        "source": "live_mysql_bookingone_ai_ro",
+        "database_name": None,
+        "mysql_session_tz": None,
+        "checked_at": get_business_now().isoformat(timespec="seconds"),
+        "datphong_total": None,
+        "booking_price_rows_non_cancelled": None,
+        "operational_valid_bookings": None,
+        "verified_commercial_paid_rows": None,
+        "gia_phong_public_total_rows": None,
+        "gia_phong_public_distinct_prices": None,
+        "gia_phong_public_future_365d_rows": None,
+        "error_code": reason,
+        "fallback_note": (
+            "Không thể truy vấn thống kê runtime trực tiếp từ MySQL tại thời điểm kiểm tra; "
+            "chỉ trả về ảnh chụp nghiên cứu đóng băng (research_snapshot) và KHÔNG suy diễn thành số liệu runtime."
+        ),
+    }
+
+
 def create_app(
     catalog_loader: Optional[Callable[[], Dict[str, Any]]] = None,
     allowed_origins: Optional[List[str]] = None,
     service_catalog_loader: Optional[Callable[[], Dict[str, Any]]] = None,
     price_quality_loader: Optional[Callable[[], Dict[str, Any]]] = None,
     internal_api_token: Optional[str] = None,
+    live_runtime_stats_loader: Optional[Callable[[], Dict[str, Any]]] = None,
 ) -> Flask:
     """
     Factory khởi tạo Flask app cho Hybrid Recommendation API.
@@ -304,6 +486,7 @@ def create_app(
 
     loader = catalog_loader or load_bookingone_catalog_from_mysql
     svc_loader = service_catalog_loader or load_service_catalog_from_mysql
+    runtime_stats_loader = live_runtime_stats_loader or load_live_price_runtime_stats_from_mysql
 
     def _load_catalog_safe() -> Dict[str, Any]:
         try:
@@ -970,18 +1153,17 @@ def create_app(
 
     @app.get("/api/price-model-status")
     def price_model_status():
-        import json as _json
-
         quality_path = os.path.join(PROJECT_ROOT, "data", "bookingone_vnd_price_quality_report.json")
         vnd_model_path = os.path.join(PROJECT_ROOT, "models", "bookingone_price_model_vnd.joblib")
         eur_model_path = os.path.join(PROJECT_ROOT, "models", "bookingone_price_model.joblib")
 
         try:
+            quality_sha256 = _compute_file_sha256(quality_path)
             if price_quality_loader is not None:
                 quality = price_quality_loader()
             elif os.path.isfile(quality_path):
                 with open(quality_path, "r", encoding="utf-8") as f:
-                    quality = _json.load(f)
+                    quality = json.load(f)
                 if "verified_commercial_paid_rows" not in quality:
                     try:
                         from src.xay_dung_du_lieu_gia_vnd import (
@@ -1002,6 +1184,14 @@ def create_app(
                     "message": "Chưa có báo cáo chất lượng dữ liệu giá VNĐ.",
                 }), 404
 
+            try:
+                live_stats = runtime_stats_loader()
+                if not isinstance(live_stats, dict):
+                    live_stats = _build_unavailable_live_runtime_stats("invalid_runtime_stats")
+            except Exception as live_exc:
+                logger.warning("Live runtime stats query failed (%s)", type(live_exc).__name__)
+                live_stats = _build_unavailable_live_runtime_stats("database_unavailable")
+
             readiness = str(quality.get("readiness", "CHUA_DU_DU_LIEU"))
             vnd_model_exists = os.path.isfile(vnd_model_path)
             model_ready = (readiness in ("DU_DIEU_KIEN_HUAN_LUYEN", "DU_DU_LIEU")) and vnd_model_exists
@@ -1009,6 +1199,12 @@ def create_app(
             legacy_unverified_paid = int(quality.get("legacy_unverified_public_paid_rows", 0))
             sandbox_paid = int(quality.get("sandbox_paid_rows", 0))
             hist_demo_any_paid = int(quality.get("historical_demo_any_paid_rows", 0))
+            snapshot_booking_rows_non_cancelled = int(quality.get("booking_price_rows_non_cancelled", 0))
+            live_booking_rows_non_cancelled = (
+                live_stats.get("booking_price_rows_non_cancelled")
+                if live_stats.get("available")
+                else None
+            )
             paid_rows_terminology = quality.get("paid_rows_terminology") or {
                 "verified_commercial_paid_rows": {
                     "count": verified_comm_paid,
@@ -1040,12 +1236,37 @@ def create_app(
                 },
             }
 
+            research_snapshot = {
+                "is_frozen_research_audit": True,
+                "snapshot_label": "BC164_FROZEN_DATASET_AUDIT",
+                "audit_version": quality.get("finance_source_alignment_version", "BC164"),
+                "source_file": "BookingOne_AI/data/bookingone_vnd_price_quality_report.json",
+                "source_sha256": quality_sha256,
+                "generated_at": quality.get("generated_at"),
+                "timezone": quality.get("timezone", BUSINESS_TZ_NAME),
+                "readiness": readiness,
+                "booking_price_rows_non_cancelled": snapshot_booking_rows_non_cancelled,
+                "catalog_price_rows": int(quality.get("catalog_price_rows", 0)),
+                "real_catalog_price_rows": int(quality.get("real_catalog_price_rows", 0)),
+                "real_distinct_price_points": int(quality.get("real_distinct_price_points", 0)),
+                "verified_commercial_paid_rows": verified_comm_paid,
+                "legacy_unverified_public_paid_rows": legacy_unverified_paid,
+                "sandbox_paid_rows": sandbox_paid,
+                "historical_demo_any_paid_rows": hist_demo_any_paid,
+                "note": (
+                    "Ảnh chụp kiểm toán dữ liệu nghiên cứu đóng băng từ BC164 (bất biến SHA-256, không sửa tệp JSON). "
+                    "Số liệu lịch sử trong research_snapshot (như booking_price_rows_non_cancelled=103 trước BC167 OA-03) "
+                    "KHÔNG phải trạng thái runtime hiện hành; vui lòng đọc live_runtime_stats cho số liệu MySQL trực tiếp."
+                ),
+            }
+
             return jsonify({
                 "success": True,
                 "readiness": readiness,
                 "model_ready": model_ready,
                 "checkout_price_source": "mysql_gia_phong",
                 "finance_alignment_verified": "verified_commercial_paid_rows" in quality,
+                "snapshot_vs_runtime_separated": True,
                 "message": (
                     "Mô hình Random Forest VNĐ đã sẵn sàng tham khảo."
                     if model_ready
@@ -1057,8 +1278,13 @@ def create_app(
                     "usable_for_vnd": False,
                     "reason": "Huấn luyện trên dữ liệu khách sạn Bồ Đào Nha 2015-2017 (đơn vị EUR), không áp dụng cho giá VNĐ Việt Nam.",
                 },
+                "research_snapshot": research_snapshot,
+                "live_runtime_stats": live_stats,
                 "vnd_dataset": {
+                    "data_scope": "frozen_research_snapshot_bc164_with_live_booking_count",
                     "finance_source_alignment_version": quality.get("finance_source_alignment_version", "BC164"),
+                    "snapshot_generated_at": quality.get("generated_at"),
+                    "snapshot_sha256": quality_sha256,
                     "anti_inflation_guard_active": bool(quality.get("anti_inflation_guard_active", True)),
                     "flat_schedule_inflation_ratio": quality.get("flat_schedule_inflation_ratio", 0.0),
                     "internal_flat_schedule_duplicate_rows": quality.get("internal_flat_schedule_duplicate_rows", 0),
@@ -1069,7 +1295,8 @@ def create_app(
                     "real_distinct_hotels": quality.get("real_distinct_hotels", 0),
                     "real_distinct_room_types": quality.get("real_distinct_room_types", 0),
                     "real_distinct_price_points": quality.get("real_distinct_price_points", 0),
-                    "booking_price_rows_non_cancelled": quality.get("booking_price_rows_non_cancelled", 0),
+                    "booking_price_rows_non_cancelled": live_booking_rows_non_cancelled,
+                    "research_snapshot_booking_price_rows_non_cancelled": snapshot_booking_rows_non_cancelled,
                     "paid_booking_rows": quality.get("paid_booking_rows", 0),
                     "verified_commercial_paid_rows": verified_comm_paid,
                     "real_paid_booking_rows": verified_comm_paid,

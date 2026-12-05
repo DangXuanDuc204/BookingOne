@@ -1,0 +1,19 @@
+%% Biểu đồ Tuần tự 06 — Thanh toán VNPAY Sandbox IPN & Chốt chặn Callback Muộn (Criterion 9)
+sequenceDiagram
+  autonumber
+  participant VNP as VNPAY Sandbox (Server-to-Server IPN)
+  participant IPN as vnpay-ipn.php (processVnpayIpn())
+  participant GRD as booking-hold-functions (Late Callback Guard)
+  participant DB as MariaDB + JSONL (THANHTOAN / DATPHONG)
+  VNP->>IPN: GET /vnpay-ipn.php?vnp_TxnRef=...&vnp_Amount=...&vnp_SecureHash=...
+  IPN->>IPN: verifyVnpaySignature(HMAC-SHA512) + Kiểm tra TmnCode
+  IPN->>DB: BEGIN + SELECT THANHTOAN & DATPHONG FOR UPDATE + Kiểm tra vnp_Amount
+  alt Đơn còn hạn giữ chỗ & chưa bị giải phóng
+    IPN->>DB: UPDATE THANHTOAN='thanh_cong', DATPHONG='dat_coc'/'da_thanh_toan'
+    IPN->>DB: Nếu đủ 100%: confirmHeldInventory() + cấp VNP-AUTO-... -> COMMIT
+    IPN-->>VNP: JSON {RspCode: '00', Message: 'Confirm Success'}
+  else IPN đến MUỘN sau khi Hold đã hết hạn / đã giải phóng (Criterion 9)
+    IPN->>GRD: boGuardLateVnpayCallbackAfterHoldRelease()
+    GRD->>DB: GIỮ NGUYÊN da_huy & PHONG_TON (0 ghi đè ngầm) + Lưu bằng chứng + Cảnh báo JSONL
+    IPN-->>VNP: JSON {RspCode: '00', Message: 'Late callback logged for reconciliation'}
+  end

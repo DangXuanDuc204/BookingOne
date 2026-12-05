@@ -1,0 +1,51 @@
+%% Biểu đồ Use Case Tổng quan Hệ thống BookingOne
+flowchart LR
+  subgraph SYS["Hệ thống Đặt phòng Khách sạn & Tư vấn AI BookingOne"]
+    UC1(["Đăng ký, Đăng nhập & Google OAuth"])
+    UC2(["Tìm kiếm, Lọc KS & Tư vấn AI Hybrid"])
+    UC3(["Đặt phòng trực tuyến & Dịch vụ (#96)"])
+    UC4(["Thanh toán cọc/100% qua VNPAY Sandbox"])
+    UC5(["Hủy đơn, Đổi ngày & Đánh giá lưu trú"])
+    UC6(["Gửi yêu cầu tư vấn KS tham khảo"])
+    UC7(["Quản lý KS, Loại phòng, Giá & Tồn kho"])
+    UC8(["Xác nhận đơn, Check-in/out & Dịch vụ KS"])
+    UC9(["Điều phối yêu cầu tư vấn, Hoàn tiền & Hỗ trợ"])
+    UC10(["Cấu hình Hoa hồng & Kiểm duyệt ảnh/cẩm nang"])
+    UC11(["Duyệt đối tác, Quản trị User & Danh mục"])
+    UC12(["Quyết toán Hoa hồng & Quản trị Hold/Cron"])
+  end
+  CUST[/"Khách hàng (customer / guest)"/]
+  HADM[/"Đối tác Khách sạn (hotel_admin)"/]
+  OPER[/"Nhân viên Vận hành (operator)"/]
+  ADMN[/"Admin Tổng (admin / super_admin)"/]
+  GOAUTH{{"Google OAuth 2.0 (google-callback.php)"}}
+  VNPAY{{"VNPAY Sandbox v2.1.0 (HMAC-SHA512 + IPN)"}}
+  SMTP{{"Gmail SMTP (mail-functions.php)"}}
+  FLASK{{"Flask Hybrid AI :5000 (api_goi_y.py)"}}
+  CUST --- UC1
+  CUST --- UC2
+  CUST --- UC3
+  CUST --- UC4
+  CUST --- UC5
+  CUST --- UC6
+  HADM --- UC1
+  HADM --- UC7
+  HADM --- UC8
+  OPER --- UC1
+  OPER --- UC9
+  OPER --- UC10
+  ADMN --- UC1
+  ADMN --- UC7
+  ADMN --- UC9
+  ADMN --- UC10
+  ADMN --- UC11
+  ADMN --- UC12
+  GOAUTH --- UC1
+  FLASK --- UC2
+  FLASK --- UC3
+  VNPAY --- UC4
+  SMTP --- UC3
+  SMTP --- UC4
+  SMTP --- UC9
+  UC3 -. "<<extend>>" .-> UC4
+  UC2 -. "<<extend>>" .-> UC3

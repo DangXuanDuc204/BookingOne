@@ -1,0 +1,39 @@
+%% Biểu đồ Use Case — Khách hàng (Customer / Guest)
+flowchart LR
+  subgraph SYS["Phân hệ Khách hàng BookingOne"]
+    C1(["Đăng ký, Đăng nhập & Đổi mật khẩu"])
+    C2(["Tìm kiếm, Lọc nâng cao & Bản đồ MapLibre"])
+    C3(["Nhận gợi ý phòng & dịch vụ AI Hybrid"])
+    C4(["Chọn phòng, Dịch vụ (#96) & Mã giảm giá"])
+    C5(["Tạo đơn đặt phòng & Giữ chỗ tạm thời"])
+    C6(["Thanh toán cọc/100% qua VNPAY Sandbox"])
+    C7(["Xem lịch sử đơn, Giao dịch & In phiếu"])
+    C8(["Tự hủy đơn, Đổi ngày & Yêu cầu hoàn tiền"])
+    C9(["Gửi yêu cầu tư vấn KS tham khảo (reference)"])
+    C10(["Đánh giá lưu trú, Yêu thích & Nhắn tin KS"])
+  end
+  CUST[/"Khách hàng (customer / guest)"/]
+  GOAUTH{{"Google OAuth 2.0 (SSO & Link account)"}}
+  FLASK{{"Flask AI :5000 (Hybrid 0.40/0.25/0.20/0.15)"}}
+  VNPAY{{"VNPAY Sandbox (IPN Server-to-Server)"}}
+  SMTP{{"Gmail SMTP (Xác nhận & Hoàn tiền)"}}
+  CUST --- C1
+  CUST --- C2
+  CUST --- C3
+  CUST --- C4
+  CUST --- C5
+  CUST --- C6
+  CUST --- C7
+  CUST --- C8
+  CUST --- C9
+  CUST --- C10
+  GOAUTH --- C1
+  FLASK --- C3
+  FLASK --- C4
+  VNPAY --- C6
+  SMTP --- C5
+  SMTP --- C6
+  SMTP --- C8
+  C5 -. "<<include>>" .-> C4
+  C5 -. "<<extend>>" .-> C6
+  C8 -. "<<extend>>" .-> C7

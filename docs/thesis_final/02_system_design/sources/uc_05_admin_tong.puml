@@ -1,0 +1,34 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+title "Biểu đồ Use Case — Quản trị viên Tổng (Admin Tổng)"
+
+actor "Admin Tổng" as ADMN
+rectangle "Windows Scheduler" as CRON <<external>>
+rectangle "VNPAY Sandbox" as VNPAY <<external>>
+rectangle "Gmail SMTP" as SMTP <<external>>
+rectangle "Phân hệ Quản trị Hệ thống BookingOne (Admin Tổng)" {
+  usecase "Xem Dashboard Doanh thu, KPI & Xuất báo cáo" as A1
+  usecase "Quản trị Người dùng, Vai trò RBAC & Khóa TK" as A2
+  usecase "Duyệt Hồ sơ Hợp tác (DOITAC) & Kiểm định 5 tiêu chí" as A3
+  usecase "Quản lý Danh mục Tỉnh thành, Tiện nghi, Loại hình" as A4
+  usecase "Tạo kỳ & Xác nhận Quyết toán Hoa hồng (Payout)" as A5
+  usecase "Giám sát & Ghi đè đơn lẻ Giải phóng Hold quá hạn" as A6
+  usecase "Quản trị Lịch Rolling 365 ngày (Giá & Tồn phòng)" as A7
+  usecase "Xóa bài Cẩm nang & Kế thừa toàn bộ quyền Operator/HA" as A8
+}
+ADMN --> A1
+ADMN --> A2
+ADMN --> A3
+ADMN --> A4
+ADMN --> A5
+ADMN --> A6
+ADMN --> A7
+ADMN --> A8
+CRON --> A6
+CRON --> A7
+VNPAY --> A1
+SMTP --> A3
+A3 ..> A7 : <<include>>
+A5 ..> A1 : <<extend>>
+@enduml

@@ -1,0 +1,16 @@
+@startuml
+title "Biểu đồ Hoạt động 05 — Đặt Dịch vụ phụ trợ & Kiểm soát Trả phòng muộn #96"
+|Khách hàng|
+start
+:Chọn dịch vụ đi kèm & số lượng (kèm hoặc sau khi đặt phòng);
+|Service Engine (service-functions.php)|
+:Xác minh dịch vụ thuộc đúng KS & đọc đơn giá từ MySQL;
+:Có dịch vụ Trả muộn #96 (15:00)??;
+|MariaDB (DICHVU / PHONG_TON)|
+:Khóa PHONG_TON ngày trả phòng & đếm quỹ quay vòng (Chiều 1);
+:Còn suất quay vòng??;
+:Ghi DATPHONG_DICHVU & cập nhật Tong_Tien + Thanh toán;
+|Khách hàng|
+:Chặn đặt dịch vụ #96 (HTTP 409) — báo hết suất quay vòng;
+stop
+@enduml

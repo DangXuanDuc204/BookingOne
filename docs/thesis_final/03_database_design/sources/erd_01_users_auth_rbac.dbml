@@ -1,0 +1,95 @@
+// Domain 1: Người dùng, Xác thực & Phân quyền (Users, Auth & RBAC)
+// Database: ql_datphongkhachsan (MariaDB 10.4.32) — BC168
+
+Project BookingOne_D1 {
+  database_type: 'MySQL'
+  Note: 'Domain 1: Người dùng, Xác thực & Phân quyền (Users, Auth & RBAC)'
+}
+
+Table nguoidung {
+  Ma_Nguoi_Dung int(11) [pk, increment, not null]
+  Ho_Ten varchar(100) [not null]
+  Email varchar(100) [not null, unique]
+  Google_Sub varchar(64) [unique]
+  Auth_Provider varchar(64) [not null]
+  So_Dien_Thoai varchar(20)
+  Mat_Khau_Hash varchar(255) [not null]
+  Vai_Tro varchar(64)
+  Anh_Dai_Dien varchar(255)
+  Trang_Thai varchar(64)
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+  Note: 'Tài khoản người dùng hệ thống (khách hàng, quản trị khách sạn, đối tác, vận hành, siêu quản trị).'
+}
+
+Table phancong_admin_khachsan {
+  Ma_Phan_Cong int(11) [pk, increment, not null]
+  Ma_Nguoi_Dung int(11) [not null]
+  Ma_Khach_San int(11) [not null]
+  Ngay_Phan_Cong datetime
+  Note: 'Phân công quyền quản trị khách sạn cụ thể cho tài khoản hotel_admin.'
+}
+
+Table password_reset_tokens {
+  Ma_Token int(11) [pk, increment, not null]
+  Ma_Nguoi_Dung int(11) [not null]
+  Token_Hash char(64) [not null, unique]
+  Expires_At datetime [not null]
+  Used_At datetime
+  Request_IP varchar(45)
+  Created_At datetime [not null]
+  Note: 'Mã token đặt lại mật khẩu có thời hạn (lưu dạng băm bảo mật).'
+}
+
+Table password_reset_rate_limit {
+  Ma_RL bigint(20) [pk, increment, not null]
+  Ip_Hash char(64) [not null]
+  Created_At datetime [not null]
+  Note: 'Giới hạn tần suất yêu cầu đặt lại mật khẩu theo địa chỉ IP băm để chống lạm dụng.'
+}
+
+Table lich_su_quan_tri_tai_khoan {
+  Ma_Lich_Su_TK int(11) [pk, increment, not null]
+  Ma_Nguoi_Thuc_Hien int(11) [not null]
+  Ma_Nguoi_Dung_Bi_Tac_Dong int(11) [not null]
+  Hanh_Dong varchar(60) [not null]
+  Vai_Tro_Truoc varchar(30)
+  Vai_Tro_Sau varchar(30)
+  Trang_Thai_Truoc varchar(30)
+  Trang_Thai_Sau varchar(30)
+  Ly_Do text [not null]
+  Ngay_Thuc_Hien datetime [not null]
+  Note: 'Nhật ký kiểm toán các thao tác khóa/mở khóa, đổi vai trò tài khoản quản trị.'
+}
+
+Table khachsan {
+  Ma_Khach_San int(11) [pk, increment, not null]
+  Ma_Doi_Tac int(11)
+  Ma_Tinh_Thanh int(11) [not null]
+  Ten_Khach_San varchar(200) [not null]
+  Slug varchar(220) [not null, unique]
+  Dia_Chi varchar(255) [not null]
+  Mo_Ta_Ngan varchar(500)
+  Mo_Ta_Chi_Tiet text
+  Loai_Hinh varchar(100)
+  So_Sao int(11)
+  Diem_Danh_Gia decimal(3,1)
+  So_Luong_Danh_Gia int(11)
+  Vi_Do varchar(50)
+  Kinh_Do varchar(50)
+  Website_Nguon varchar(500)
+  Nguon_Du_Lieu varchar(255)
+  Trang_Thai varchar(64)
+  Noi_Bat tinyint(4)
+  An_Danh_Muc_Chinh tinyint(1) [not null]
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+  Note: '[External Ref] Hồ sơ chi tiết khách sạn: tên, địa chỉ, tọa độ, xếp hạng sao, điểm đánh giá, trạng thái kiểm duyệt.'
+}
+
+// Physical Foreign Keys (InnoDB)
+Ref fk_lsqt_actor: lich_su_quan_tri_tai_khoan.Ma_Nguoi_Thuc_Hien > nguoidung.Ma_Nguoi_Dung [delete: restrict, update: restrict]
+Ref fk_lsqt_target: lich_su_quan_tri_tai_khoan.Ma_Nguoi_Dung_Bi_Tac_Dong > nguoidung.Ma_Nguoi_Dung [delete: restrict, update: restrict]
+Ref fk_password_reset_user: password_reset_tokens.Ma_Nguoi_Dung > nguoidung.Ma_Nguoi_Dung [delete: cascade, update: restrict]
+Ref fk_pc_khachsan: phancong_admin_khachsan.Ma_Khach_San > khachsan.Ma_Khach_San [delete: cascade, update: restrict]
+Ref fk_pc_nguoidung: phancong_admin_khachsan.Ma_Nguoi_Dung > nguoidung.Ma_Nguoi_Dung [delete: cascade, update: restrict]

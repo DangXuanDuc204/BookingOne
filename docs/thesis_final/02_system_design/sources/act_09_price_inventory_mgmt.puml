@@ -1,0 +1,18 @@
+@startuml
+title "Biểu đồ Hoạt động 09 — Quản lý Giá phòng, Lịch Tồn kho & Rolling 365 ngày"
+|Hotel Admin / Admin Tổng|
+start
+:Cập nhật thủ công hay Rolling CLI??;
+:Thủ công: Kiểm tra RBAC, phạm vi KS & boAssertInventoryUpdateRespectsLateCheckout(#96);
+|Pricing & Inventory Engine|
+:CLI Rolling: Lấy GET_LOCK, phân bổ ngân sách max_rows (water-filling);
+:Hợp lệ & không vi phạm phòng đã đặt/#96??;
+|MariaDB (GIA_PHONG / PHONG_TON)|
+:Cập nhật/INSERT GIA_PHONG & PHONG_TON (0 ghi đè giá tương lai ở Rolling);
+|Hotel Admin / Admin Tổng|
+:Từ chối HTTP 409 / Rollback an toàn;
+|MariaDB (GIA_PHONG / PHONG_TON)|
+:Ghi LICH_SU_TON_PHONG / JSONL rolling_calendar_scheduler.log & RELEASE_LOCK;
+|Hotel Admin / Admin Tổng|
+stop
+@enduml

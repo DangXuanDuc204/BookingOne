@@ -1,0 +1,593 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1819" height="1592" viewBox="0 0 1819 1592">
+<defs>
+  <style>
+    .title { font-family: "Segoe UI", Arial, sans-serif; font-size: 21px; font-weight: 700; fill: #0F172A; }
+    .subtitle { font-family: "Segoe UI", Arial, sans-serif; font-size: 12.5px; fill: #475569; }
+    .meta { font-family: "Segoe UI", Arial, sans-serif; font-size: 11.5px; fill: #334155; font-weight: 600; }
+    .tbl-name { font-family: "Consolas", "Courier New", monospace; font-size: 13px; font-weight: 700; fill: #FFFFFF; }
+    .tbl-name-ext { font-family: "Consolas", "Courier New", monospace; font-size: 12.5px; font-weight: 700; fill: #334155; }
+    .badge-txt { font-family: "Segoe UI", Arial, sans-serif; font-size: 10px; font-weight: 700; }
+    .col-name { font-family: "Consolas", "Courier New", monospace; font-size: 11.5px; fill: #1E293B; }
+    .col-pk { font-family: "Consolas", "Courier New", monospace; font-size: 11.5px; font-weight: 700; fill: #0F172A; }
+    .col-type { font-family: "Consolas", "Courier New", monospace; font-size: 10.5px; fill: #64748B; }
+    .col-more { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5px; font-style: italic; fill: #64748B; }
+    .sec-hdr { font-family: "Segoe UI", Arial, sans-serif; font-size: 12.5px; font-weight: 700; fill: #475569; }
+    .legend-txt { font-family: "Segoe UI", Arial, sans-serif; font-size: 11.5px; fill: #334155; }
+  </style>
+  <marker id="arrow-fk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#1E40AF"/>
+  </marker>
+  <marker id="dot-fk" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6">
+    <circle cx="4" cy="4" r="3" fill="#1E40AF"/>
+  </marker>
+  <marker id="arrow-log" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94A3B8"/>
+  </marker>
+  <filter id="shadow" x="-2%" y="-2%" width="104%" height="106%">
+    <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.08"/>
+  </filter>
+</defs>
+<rect x="0" y="0" width="1819" height="1592" fill="#FFFFFF"/>
+<rect x="0" y="0" width="1819" height="104" fill="#FFF1F2"/>
+<rect x="0" y="0" width="8" height="104" fill="#BE123C"/>
+<line x1="0" y1="104" x2="1819" y2="104" stroke="#BE123C" stroke-width="2"/>
+<text x="28" y="34" class="title">Domain 6: Đối tác, Hợp đồng &amp; Quyết toán Hoa hồng</text>
+<text x="28" y="57" class="subtitle">Quản lý hồ sơ pháp lý đối tác (KYC), tài liệu xác minh, yêu cầu hợp tác, hợp đồng đối tác, cấu hình tỷ lệ hoa hồng, hoa hồng theo đơn và kỳ quyết toán đối soát hoa hồng.</text>
+<text x="28" y="83" class="meta">CSDL: ql_datphongkhachsan (MariaDB 10.4.32)  |  Bảng trong domain: 12 (8 Core, 4 Audit/Ops)  |  Physical FKs: 14  |  Logical Relations: 8  |  Snapshot: BC168 (2026-12-05)</text>
+<rect x="44" y="1324" width="1731" height="188" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="58" y="1348" class="sec-hdr">Bảng tham chiếu từ Domain khác (External Referenced Tables — 3 bảng)</text>
+<path d="M 456.0 304.0 C 422.0 304.0, 438.0 304.0, 404.0 304.0" fill="none" stroke="#94A3B8" stroke-width="1.35" stroke-dasharray="5,4" marker-end="url(#arrow-log)" opacity="0.85"/>
+<path d="M 938.0 284.0 C 713.7 284.0, 628.3 304.0, 404.0 304.0" fill="none" stroke="#94A3B8" stroke-width="1.35" stroke-dasharray="5,4" marker-end="url(#arrow-log)" opacity="0.85"/>
+<path d="M 1386.0 304.0 C 973.6 304.0, 816.4 304.0, 404.0 304.0" fill="none" stroke="#94A3B8" stroke-width="1.35" stroke-dasharray="5,4" marker-end="url(#arrow-log)" opacity="0.85"/>
+<path d="M 1386.0 304.0 C 1136.5 304.0, 1041.5 1426.0, 792.0 1426.0" fill="none" stroke="#94A3B8" stroke-width="1.35" stroke-dasharray="5,4" marker-end="url(#arrow-log)" opacity="0.85"/>
+<path d="M 404.0 638.0 C 816.4 638.0, 973.6 304.0, 1386.0 304.0" fill="none" stroke="#94A3B8" stroke-width="1.35" stroke-dasharray="5,4" marker-end="url(#arrow-log)" opacity="0.85"/>
+<path d="M 456.0 698.0 C 422.0 698.0, 438.0 304.0, 404.0 304.0" fill="none" stroke="#94A3B8" stroke-width="1.35" stroke-dasharray="5,4" marker-end="url(#arrow-log)" opacity="0.85"/>
+<path d="M 671.0 872.0 C 671.0 1077.8, 619.0 1156.2, 619.0 1362.0" fill="none" stroke="#94A3B8" stroke-width="1.35" stroke-dasharray="5,4" marker-end="url(#arrow-log)" opacity="0.85"/>
+<path d="M 886.0 698.0 C 1096.0 698.0, 1176.0 304.0, 1386.0 304.0" fill="none" stroke="#94A3B8" stroke-width="1.35" stroke-dasharray="5,4" marker-end="url(#arrow-log)" opacity="0.85"/>
+<path d="M 1136.0 732.0 C 1136.0 996.6, 619.0 1097.4, 619.0 1362.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<path d="M 1136.0 732.0 C 1136.0 996.6, 989.5 1097.4, 989.5 1362.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<path d="M 938.0 1062.0 C 719.6 1062.0, 636.4 1426.0, 418.0 1426.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<path d="M 938.0 1062.0 C 904.0 1062.0, 920.0 1092.0, 886.0 1092.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<path d="M 224.0 478.0 C 224.0 849.3, 989.5 990.7, 989.5 1362.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<path d="M 1386.0 638.0 C 979.4 638.0, 824.6 1426.0, 418.0 1426.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<path d="M 1386.0 638.0 C 1136.5 638.0, 1041.5 1426.0, 792.0 1426.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<path d="M 886.0 1085.0 C 920.0 1085.0, 786.0 1419.0, 820.0 1419.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<path d="M 886.0 1099.0 C 920.0 1099.0, 786.0 1433.0, 820.0 1433.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<path d="M 671.0 1266.0 C 671.0 1306.3, 619.0 1321.7, 619.0 1362.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<path d="M 404.0 1022.0 C 438.0 1022.0, 412.0 1426.0, 446.0 1426.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<path d="M 404.0 1022.0 C 578.7 1022.0, 645.3 1426.0, 820.0 1426.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<path d="M 1386.0 1032.0 C 1176.0 1032.0, 1096.0 1092.0, 886.0 1092.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<path d="M 1386.0 1032.0 C 1290.7 1032.0, 1254.3 1426.0, 1159.0 1426.0" fill="none" stroke="#1E40AF" stroke-width="1.8" marker-start="url(#dot-fk)" marker-end="url(#arrow-fk)" opacity="0.88"/>
+<rect x="44" y="130" width="360" height="348" rx="6" fill="#FFFFFF" stroke="#BE123C" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 50 130 L 398 130 Q 404 130 404 136 L 404 168 L 44 168 L 44 136 Q 44 130 50 130 Z" fill="#BE123C"/>
+<text x="56" y="154" class="tbl-name">doitac</text>
+<rect x="324" y="139" width="72" height="20" rx="10" fill="#FFFFFF" opacity="0.95"/>
+<text x="360.0" y="152.5" text-anchor="middle" class="badge-txt" fill="#BE123C">CORE · 4</text>
+<rect x="52" y="172" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="64.0" y="183" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="82" y="183" class="col-pk">Ma_Doi_Tac</text>
+<text x="394" y="183" text-anchor="end" class="col-type">int(11)</text>
+<rect x="45" y="190" width="358" height="20" fill="#F8FAFC"/>
+<rect x="52" y="192" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="64.0" y="203" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="82" y="203" class="col-name">Ma_Nguoi_Dung</text>
+<text x="394" y="203" text-anchor="end" class="col-type">int(11)</text>
+<text x="56" y="223" class="col-name">Ten_Doi_Tac</text>
+<text x="394" y="223" text-anchor="end" class="col-type">varchar(150)</text>
+<rect x="45" y="230" width="358" height="20" fill="#F8FAFC"/>
+<text x="56" y="243" class="col-name">Ten_Cong_Ty</text>
+<text x="394" y="243" text-anchor="end" class="col-type">varchar(200)?</text>
+<text x="56" y="263" class="col-name">Dia_Chi</text>
+<text x="394" y="263" text-anchor="end" class="col-type">varchar(255)?</text>
+<rect x="45" y="270" width="358" height="20" fill="#F8FAFC"/>
+<text x="56" y="283" class="col-name">Ma_So_Thue</text>
+<text x="394" y="283" text-anchor="end" class="col-type">varchar(50)?</text>
+<text x="56" y="303" class="col-name">So_Hop_Dong</text>
+<text x="394" y="303" text-anchor="end" class="col-type">varchar(80)?</text>
+<rect x="45" y="310" width="358" height="20" fill="#F8FAFC"/>
+<text x="56" y="323" class="col-name">Phuong_Thuc_Xac_Nhan</text>
+<text x="394" y="323" text-anchor="end" class="col-type">enum(...)</text>
+<text x="56" y="343" class="col-name">Hieu_Luc_Tu</text>
+<text x="394" y="343" text-anchor="end" class="col-type">date?</text>
+<rect x="45" y="350" width="358" height="20" fill="#F8FAFC"/>
+<text x="56" y="363" class="col-name">Hieu_Luc_Den</text>
+<text x="394" y="363" text-anchor="end" class="col-type">date?</text>
+<text x="56" y="383" class="col-name">Duoc_Phep_Nhan_Booking</text>
+<text x="394" y="383" text-anchor="end" class="col-type">tinyint(1)</text>
+<rect x="45" y="390" width="358" height="20" fill="#F8FAFC"/>
+<text x="56" y="403" class="col-name">Trang_Thai_Xac_Minh</text>
+<text x="394" y="403" text-anchor="end" class="col-type">enum(...)</text>
+<text x="56" y="423" class="col-name">Can_Cu_Hop_Tac</text>
+<text x="394" y="423" text-anchor="end" class="col-type">varchar(255)?</text>
+<rect x="45" y="430" width="358" height="20" fill="#F8FAFC"/>
+<text x="56" y="443" class="col-name">Nguoi_Duyet</text>
+<text x="394" y="443" text-anchor="end" class="col-type">int(11)?</text>
+<text x="56" y="463" class="col-more">... +8 cột khác (xem DATA_DICTIONARY_BC168.md)</text>
+<rect x="456" y="130" width="430" height="348" rx="6" fill="#FFFFFF" stroke="#BE123C" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 462 130 L 880 130 Q 886 130 886 136 L 886 168 L 456 168 L 456 136 Q 456 130 462 130 Z" fill="#BE123C"/>
+<text x="468" y="154" class="tbl-name">tai_lieu_doitac</text>
+<rect x="806" y="139" width="72" height="20" rx="10" fill="#FFFFFF" opacity="0.95"/>
+<text x="842.0" y="152.5" text-anchor="middle" class="badge-txt" fill="#BE123C">CORE · 0</text>
+<rect x="464" y="172" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="476.0" y="183" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="494" y="183" class="col-pk">Ma_Tai_Lieu</text>
+<text x="876" y="183" text-anchor="end" class="col-type">bigint(20) unsigned</text>
+<rect x="457" y="190" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="203" class="col-name">Ma_Doi_Tac</text>
+<text x="876" y="203" text-anchor="end" class="col-type">int(11)</text>
+<text x="468" y="223" class="col-name">Ma_Khach_San</text>
+<text x="876" y="223" text-anchor="end" class="col-type">int(11)</text>
+<rect x="457" y="230" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="243" class="col-name">Loai_Tai_Lieu</text>
+<text x="876" y="243" text-anchor="end" class="col-type">enum(...)</text>
+<text x="468" y="263" class="col-name">Ten_File_Goc</text>
+<text x="876" y="263" text-anchor="end" class="col-type">varchar(255)</text>
+<rect x="457" y="270" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="283" class="col-name">Duong_Dan_Bao_Mat</text>
+<text x="876" y="283" text-anchor="end" class="col-type">varchar(255)</text>
+<text x="468" y="303" class="col-name">Mime_Type</text>
+<text x="876" y="303" text-anchor="end" class="col-type">varchar(100)</text>
+<rect x="457" y="310" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="323" class="col-name">Kich_Thuoc_Bytes</text>
+<text x="876" y="323" text-anchor="end" class="col-type">int(11) unsigned</text>
+<text x="468" y="343" class="col-name">Sha256_Hash</text>
+<text x="876" y="343" text-anchor="end" class="col-type">char(64)</text>
+<rect x="457" y="350" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="363" class="col-name">Trang_Thai_Tai_Lieu</text>
+<text x="876" y="363" text-anchor="end" class="col-type">enum(...)</text>
+<text x="468" y="383" class="col-name">Trang_Thai_Tham_Dinh</text>
+<text x="876" y="383" text-anchor="end" class="col-type">enum(...)</text>
+<rect x="457" y="390" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="403" class="col-name">Nguoi_Tham_Dinh</text>
+<text x="876" y="403" text-anchor="end" class="col-type">int(11)?</text>
+<text x="468" y="423" class="col-name">Ngay_Tham_Dinh</text>
+<text x="876" y="423" text-anchor="end" class="col-type">datetime?</text>
+<rect x="457" y="430" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="443" class="col-name">Ghi_Chu_Tham_Dinh</text>
+<text x="876" y="443" text-anchor="end" class="col-type">varchar(255)?</text>
+<text x="468" y="463" class="col-more">... +4 cột khác (xem DATA_DICTIONARY_BC168.md)</text>
+<rect x="938" y="130" width="396" height="308" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 944 130 L 1328 130 Q 1334 130 1334 136 L 1334 168 L 938 168 L 938 136 Q 938 130 944 130 Z" fill="#475569"/>
+<text x="950" y="154" class="tbl-name">lich_su_xac_minh_doitac</text>
+<rect x="1254" y="139" width="72" height="20" rx="10" fill="#FFFFFF" opacity="0.95"/>
+<text x="1290.0" y="152.5" text-anchor="middle" class="badge-txt" fill="#475569">AUDIT · 0</text>
+<rect x="946" y="172" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="958.0" y="183" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="976" y="183" class="col-pk">Ma_Log</text>
+<text x="1324" y="183" text-anchor="end" class="col-type">bigint(20) unsigned</text>
+<rect x="939" y="190" width="394" height="20" fill="#F8FAFC"/>
+<text x="950" y="203" class="col-name">Ma_Khach_San</text>
+<text x="1324" y="203" text-anchor="end" class="col-type">int(11)</text>
+<text x="950" y="223" class="col-name">Ma_Doi_Tac</text>
+<text x="1324" y="223" text-anchor="end" class="col-type">int(11)?</text>
+<rect x="939" y="230" width="394" height="20" fill="#F8FAFC"/>
+<text x="950" y="243" class="col-name">Hanh_Dong</text>
+<text x="1324" y="243" text-anchor="end" class="col-type">varchar(60)</text>
+<text x="950" y="263" class="col-name">Trang_Thai_Xac_Minh_Truoc</text>
+<text x="1324" y="263" text-anchor="end" class="col-type">varchar(32)?</text>
+<rect x="939" y="270" width="394" height="20" fill="#F8FAFC"/>
+<text x="950" y="283" class="col-name">Trang_Thai_Xac_Minh_Sau</text>
+<text x="1324" y="283" text-anchor="end" class="col-type">varchar(32)</text>
+<text x="950" y="303" class="col-name">So_Hop_Dong</text>
+<text x="1324" y="303" text-anchor="end" class="col-type">varchar(80)?</text>
+<rect x="939" y="310" width="394" height="20" fill="#F8FAFC"/>
+<text x="950" y="323" class="col-name">Can_Cu_Hop_Tac</text>
+<text x="1324" y="323" text-anchor="end" class="col-type">varchar(255)?</text>
+<text x="950" y="343" class="col-name">Duoc_Phep_Booking_Sau</text>
+<text x="1324" y="343" text-anchor="end" class="col-type">tinyint(1)</text>
+<rect x="939" y="350" width="394" height="20" fill="#F8FAFC"/>
+<text x="950" y="363" class="col-name">Nguoi_Thuc_Hien</text>
+<text x="1324" y="363" text-anchor="end" class="col-type">int(11)</text>
+<text x="950" y="383" class="col-name">Vai_Tro_Thuc_Hien</text>
+<text x="1324" y="383" text-anchor="end" class="col-type">varchar(50)</text>
+<rect x="939" y="390" width="394" height="20" fill="#F8FAFC"/>
+<text x="950" y="403" class="col-name">Ghi_Chu</text>
+<text x="1324" y="403" text-anchor="end" class="col-type">varchar(255)?</text>
+<text x="950" y="423" class="col-name">Thoi_Diem</text>
+<text x="1324" y="423" text-anchor="end" class="col-type">datetime</text>
+<rect x="1386" y="130" width="389" height="348" rx="6" fill="#FFFFFF" stroke="#BE123C" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1392 130 L 1769 130 Q 1775 130 1775 136 L 1775 168 L 1386 168 L 1386 136 Q 1386 130 1392 130 Z" fill="#BE123C"/>
+<text x="1398" y="154" class="tbl-name">yeu_cau_hop_tac</text>
+<rect x="1695" y="139" width="72" height="20" rx="10" fill="#FFFFFF" opacity="0.95"/>
+<text x="1731.0" y="152.5" text-anchor="middle" class="badge-txt" fill="#BE123C">CORE · 0</text>
+<rect x="1394" y="172" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="1406.0" y="183" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="1424" y="183" class="col-pk">Ma_Yeu_Cau</text>
+<text x="1765" y="183" text-anchor="end" class="col-type">int(11)</text>
+<rect x="1387" y="190" width="387" height="20" fill="#F8FAFC"/>
+<rect x="1394" y="192" width="24" height="15" rx="3" fill="#E0E7FF"/>
+<text x="1406.0" y="203" text-anchor="middle" class="badge-txt" fill="#3730A3">UQ</text>
+<text x="1424" y="203" class="col-name">Ma_Ho_So</text>
+<text x="1765" y="203" text-anchor="end" class="col-type">varchar(32)</text>
+<text x="1398" y="223" class="col-name">Loai_Dang_Ky</text>
+<text x="1765" y="223" text-anchor="end" class="col-type">enum(...)</text>
+<rect x="1387" y="230" width="387" height="20" fill="#F8FAFC"/>
+<text x="1398" y="243" class="col-name">Ma_Khach_San_Lien_Ket</text>
+<text x="1765" y="243" text-anchor="end" class="col-type">int(11)?</text>
+<text x="1398" y="263" class="col-name">Ma_Nguoi_Dung_Gui</text>
+<text x="1765" y="263" text-anchor="end" class="col-type">int(11)?</text>
+<rect x="1387" y="270" width="387" height="20" fill="#F8FAFC"/>
+<text x="1398" y="283" class="col-name">Ten_Nguoi_Dai_Dien</text>
+<text x="1765" y="283" text-anchor="end" class="col-type">varchar(150)</text>
+<text x="1398" y="303" class="col-name">Chuc_Vu_Dai_Dien</text>
+<text x="1765" y="303" text-anchor="end" class="col-type">varchar(100)?</text>
+<rect x="1387" y="310" width="387" height="20" fill="#F8FAFC"/>
+<text x="1398" y="323" class="col-name">Email</text>
+<text x="1765" y="323" text-anchor="end" class="col-type">varchar(150)</text>
+<text x="1398" y="343" class="col-name">So_Dien_Thoai</text>
+<text x="1765" y="343" text-anchor="end" class="col-type">varchar(30)</text>
+<rect x="1387" y="350" width="387" height="20" fill="#F8FAFC"/>
+<text x="1398" y="363" class="col-name">Ten_Khach_San</text>
+<text x="1765" y="363" text-anchor="end" class="col-type">varchar(255)</text>
+<text x="1398" y="383" class="col-name">Ten_Phap_Nhan</text>
+<text x="1765" y="383" text-anchor="end" class="col-type">varchar(255)</text>
+<rect x="1387" y="390" width="387" height="20" fill="#F8FAFC"/>
+<text x="1398" y="403" class="col-name">Ma_So_Thue</text>
+<text x="1765" y="403" text-anchor="end" class="col-type">varchar(50)?</text>
+<text x="1398" y="423" class="col-name">Ma_Tinh_Thanh</text>
+<text x="1765" y="423" text-anchor="end" class="col-type">int(11)</text>
+<rect x="1387" y="430" width="387" height="20" fill="#F8FAFC"/>
+<text x="1398" y="443" class="col-name">Dia_Chi</text>
+<text x="1765" y="443" text-anchor="end" class="col-type">varchar(255)</text>
+<text x="1398" y="463" class="col-more">... +22 cột khác (xem DATA_DICTIONARY_BC168.md)</text>
+<rect x="44" y="524" width="360" height="228" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 50 524 L 398 524 Q 404 524 404 530 L 404 562 L 44 562 L 44 530 Q 44 524 50 524 Z" fill="#475569"/>
+<text x="56" y="548" class="tbl-name">lich_su_yeu_cau_hop_tac</text>
+<rect x="324" y="533" width="72" height="20" rx="10" fill="#FFFFFF" opacity="0.95"/>
+<text x="360.0" y="546.5" text-anchor="middle" class="badge-txt" fill="#475569">AUDIT · 0</text>
+<rect x="52" y="566" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="64.0" y="577" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="82" y="577" class="col-pk">Ma_Lich_Su</text>
+<text x="394" y="577" text-anchor="end" class="col-type">bigint(20) unsigned</text>
+<rect x="45" y="584" width="358" height="20" fill="#F8FAFC"/>
+<text x="56" y="597" class="col-name">Ma_Yeu_Cau</text>
+<text x="394" y="597" text-anchor="end" class="col-type">int(11)</text>
+<text x="56" y="617" class="col-name">Trang_Thai_Truoc</text>
+<text x="394" y="617" text-anchor="end" class="col-type">varchar(30)?</text>
+<rect x="45" y="624" width="358" height="20" fill="#F8FAFC"/>
+<text x="56" y="637" class="col-name">Trang_Thai_Sau</text>
+<text x="394" y="637" text-anchor="end" class="col-type">varchar(30)</text>
+<text x="56" y="657" class="col-name">Hanh_Dong</text>
+<text x="394" y="657" text-anchor="end" class="col-type">varchar(60)</text>
+<rect x="45" y="664" width="358" height="20" fill="#F8FAFC"/>
+<text x="56" y="677" class="col-name">Noi_Dung</text>
+<text x="394" y="677" text-anchor="end" class="col-type">text?</text>
+<text x="56" y="697" class="col-name">Nguoi_Thuc_Hien</text>
+<text x="394" y="697" text-anchor="end" class="col-type">int(11)?</text>
+<rect x="45" y="704" width="358" height="20" fill="#F8FAFC"/>
+<text x="56" y="717" class="col-name">Vai_Tro_Thuc_Hien</text>
+<text x="394" y="717" text-anchor="end" class="col-type">varchar(30)?</text>
+<text x="56" y="737" class="col-name">Thoi_Gian</text>
+<text x="394" y="737" text-anchor="end" class="col-type">datetime</text>
+<rect x="456" y="524" width="430" height="348" rx="6" fill="#FFFFFF" stroke="#BE123C" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 462 524 L 880 524 Q 886 524 886 530 L 886 562 L 456 562 L 456 530 Q 456 524 462 524 Z" fill="#BE123C"/>
+<text x="468" y="548" class="tbl-name">hop_dong_doi_tac</text>
+<rect x="806" y="533" width="72" height="20" rx="10" fill="#FFFFFF" opacity="0.95"/>
+<text x="842.0" y="546.5" text-anchor="middle" class="badge-txt" fill="#BE123C">CORE · 0</text>
+<rect x="464" y="566" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="476.0" y="577" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="494" y="577" class="col-pk">Ma_Hop_Dong</text>
+<text x="876" y="577" text-anchor="end" class="col-type">int(11)</text>
+<rect x="457" y="584" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="597" class="col-name">Ma_Yeu_Cau</text>
+<text x="876" y="597" text-anchor="end" class="col-type">int(11)?</text>
+<text x="468" y="617" class="col-name">Ma_Doi_Tac</text>
+<text x="876" y="617" text-anchor="end" class="col-type">int(11)?</text>
+<rect x="457" y="624" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="637" class="col-name">Ma_Khach_San</text>
+<text x="876" y="637" text-anchor="end" class="col-type">int(11)?</text>
+<rect x="464" y="646" width="24" height="15" rx="3" fill="#E0E7FF"/>
+<text x="476.0" y="657" text-anchor="middle" class="badge-txt" fill="#3730A3">UQ</text>
+<text x="494" y="657" class="col-name">So_Hop_Dong</text>
+<text x="876" y="657" text-anchor="end" class="col-type">varchar(80)</text>
+<rect x="457" y="664" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="677" class="col-name">Ten_Phap_Nhan</text>
+<text x="876" y="677" text-anchor="end" class="col-type">varchar(255)</text>
+<text x="468" y="697" class="col-name">Ma_So_Thue</text>
+<text x="876" y="697" text-anchor="end" class="col-type">varchar(50)?</text>
+<rect x="457" y="704" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="717" class="col-name">Ten_Nguoi_Dai_Dien</text>
+<text x="876" y="717" text-anchor="end" class="col-type">varchar(150)</text>
+<text x="468" y="737" class="col-name">Chuc_Vu_Dai_Dien</text>
+<text x="876" y="737" text-anchor="end" class="col-type">varchar(100)?</text>
+<rect x="457" y="744" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="757" class="col-name">Email_Doi_Tac</text>
+<text x="876" y="757" text-anchor="end" class="col-type">varchar(150)</text>
+<text x="468" y="777" class="col-name">So_Dien_Thoai</text>
+<text x="876" y="777" text-anchor="end" class="col-type">varchar(30)</text>
+<rect x="457" y="784" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="797" class="col-name">Ten_Khach_San</text>
+<text x="876" y="797" text-anchor="end" class="col-type">varchar(255)</text>
+<text x="468" y="817" class="col-name">Dia_Chi_Khach_San</text>
+<text x="876" y="817" text-anchor="end" class="col-type">varchar(255)</text>
+<rect x="457" y="824" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="837" class="col-name">Ty_Le_Hoa_Hong</text>
+<text x="876" y="837" text-anchor="end" class="col-type">decimal(5,2)</text>
+<text x="468" y="857" class="col-more">... +17 cột khác (xem DATA_DICTIONARY_BC168.md)</text>
+<rect x="938" y="524" width="396" height="208" rx="6" fill="#FFFFFF" stroke="#BE123C" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 944 524 L 1328 524 Q 1334 524 1334 530 L 1334 562 L 938 562 L 938 530 Q 938 524 944 524 Z" fill="#BE123C"/>
+<text x="950" y="548" class="tbl-name">cau_hinh_hoa_hong</text>
+<rect x="1254" y="533" width="72" height="20" rx="10" fill="#FFFFFF" opacity="0.95"/>
+<text x="1290.0" y="546.5" text-anchor="middle" class="badge-txt" fill="#BE123C">CORE · 0</text>
+<rect x="946" y="566" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="958.0" y="577" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="976" y="577" class="col-pk">Ma_Cau_Hinh</text>
+<text x="1324" y="577" text-anchor="end" class="col-type">int(11)</text>
+<rect x="939" y="584" width="394" height="20" fill="#F8FAFC"/>
+<rect x="946" y="586" width="40" height="15" rx="3" fill="#DBEAFE"/>
+<text x="966.2" y="597" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK,UQ</text>
+<text x="992" y="597" class="col-name">Ma_Khach_San</text>
+<text x="1324" y="597" text-anchor="end" class="col-type">int(11)</text>
+<text x="950" y="617" class="col-name">Ty_Le_Phan_Tram</text>
+<text x="1324" y="617" text-anchor="end" class="col-type">decimal(5,2)</text>
+<rect x="939" y="624" width="394" height="20" fill="#F8FAFC"/>
+<rect x="946" y="626" width="24" height="15" rx="3" fill="#E0E7FF"/>
+<text x="958.0" y="637" text-anchor="middle" class="badge-txt" fill="#3730A3">UQ</text>
+<text x="976" y="637" class="col-name">Ngay_Hieu_Luc</text>
+<text x="1324" y="637" text-anchor="end" class="col-type">date</text>
+<text x="950" y="657" class="col-name">Trang_Thai</text>
+<text x="1324" y="657" text-anchor="end" class="col-type">enum(...)</text>
+<rect x="939" y="664" width="394" height="20" fill="#F8FAFC"/>
+<rect x="946" y="666" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="958.0" y="677" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="976" y="677" class="col-name">Ma_Nguoi_Tao</text>
+<text x="1324" y="677" text-anchor="end" class="col-type">int(11)</text>
+<text x="950" y="697" class="col-name">Ghi_Chu</text>
+<text x="1324" y="697" text-anchor="end" class="col-type">varchar(255)?</text>
+<rect x="939" y="704" width="394" height="20" fill="#F8FAFC"/>
+<text x="950" y="717" class="col-name">Ngay_Tao</text>
+<text x="1324" y="717" text-anchor="end" class="col-type">datetime</text>
+<rect x="1386" y="524" width="389" height="228" rx="6" fill="#FFFFFF" stroke="#BE123C" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1392 524 L 1769 524 Q 1775 524 1775 530 L 1775 562 L 1386 562 L 1386 530 Q 1386 524 1392 524 Z" fill="#BE123C"/>
+<text x="1398" y="548" class="tbl-name">hoa_hong_don</text>
+<rect x="1693" y="533" width="74" height="20" rx="10" fill="#FFFFFF" opacity="0.95"/>
+<text x="1730.0" y="546.5" text-anchor="middle" class="badge-txt" fill="#BE123C">CORE · 130</text>
+<rect x="1394" y="566" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="1406.0" y="577" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="1424" y="577" class="col-pk">Ma_Hoa_Hong_Don</text>
+<text x="1765" y="577" text-anchor="end" class="col-type">int(11)</text>
+<rect x="1387" y="584" width="387" height="20" fill="#F8FAFC"/>
+<rect x="1394" y="586" width="40" height="15" rx="3" fill="#DBEAFE"/>
+<text x="1414.2" y="597" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK,UQ</text>
+<text x="1440" y="597" class="col-name">Ma_Dat_Phong</text>
+<text x="1765" y="597" text-anchor="end" class="col-type">int(11)</text>
+<rect x="1394" y="606" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="1406.0" y="617" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="1424" y="617" class="col-name">Ma_Khach_San</text>
+<text x="1765" y="617" text-anchor="end" class="col-type">int(11)</text>
+<rect x="1387" y="624" width="387" height="20" fill="#F8FAFC"/>
+<text x="1398" y="637" class="col-name">Ty_Le_Hoa_Hong</text>
+<text x="1765" y="637" text-anchor="end" class="col-type">decimal(5,2)?</text>
+<text x="1398" y="657" class="col-name">Co_So_Tinh</text>
+<text x="1765" y="657" text-anchor="end" class="col-type">decimal(12,2)</text>
+<rect x="1387" y="664" width="387" height="20" fill="#F8FAFC"/>
+<text x="1398" y="677" class="col-name">Tien_Hoa_Hong_Du_Kien</text>
+<text x="1765" y="677" text-anchor="end" class="col-type">decimal(12,2)</text>
+<text x="1398" y="697" class="col-name">Tien_Hoa_Hong_Thuc_Nhan</text>
+<text x="1765" y="697" text-anchor="end" class="col-type">decimal(12,2)</text>
+<rect x="1387" y="704" width="387" height="20" fill="#F8FAFC"/>
+<text x="1398" y="717" class="col-name">Trang_Thai_Ghi_Nhan</text>
+<text x="1765" y="717" text-anchor="end" class="col-type">enum(...)</text>
+<text x="1398" y="737" class="col-name">Ngay_Cap_Nhat</text>
+<text x="1765" y="737" text-anchor="end" class="col-type">datetime</text>
+<rect x="44" y="918" width="360" height="208" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 50 918 L 398 918 Q 404 918 404 924 L 404 956 L 44 956 L 44 924 Q 44 918 50 918 Z" fill="#475569"/>
+<text x="56" y="942" class="tbl-name">lich_su_hoa_hong</text>
+<rect x="324" y="927" width="72" height="20" rx="10" fill="#FFFFFF" opacity="0.95"/>
+<text x="360.0" y="940.5" text-anchor="middle" class="badge-txt" fill="#475569">AUDIT · 0</text>
+<rect x="52" y="960" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="64.0" y="971" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="82" y="971" class="col-pk">Ma_Lich_Su</text>
+<text x="394" y="971" text-anchor="end" class="col-type">int(11)</text>
+<rect x="45" y="978" width="358" height="20" fill="#F8FAFC"/>
+<rect x="52" y="980" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="64.0" y="991" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="82" y="991" class="col-name">Ma_Khach_San</text>
+<text x="394" y="991" text-anchor="end" class="col-type">int(11)</text>
+<text x="56" y="1011" class="col-name">Ty_Le_Cu</text>
+<text x="394" y="1011" text-anchor="end" class="col-type">decimal(5,2)?</text>
+<rect x="45" y="1018" width="358" height="20" fill="#F8FAFC"/>
+<text x="56" y="1031" class="col-name">Ty_Le_Moi</text>
+<text x="394" y="1031" text-anchor="end" class="col-type">decimal(5,2)</text>
+<text x="56" y="1051" class="col-name">Ngay_Hieu_Luc</text>
+<text x="394" y="1051" text-anchor="end" class="col-type">date</text>
+<rect x="45" y="1058" width="358" height="20" fill="#F8FAFC"/>
+<rect x="52" y="1060" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="64.0" y="1071" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="82" y="1071" class="col-name">Ma_Nguoi_Thuc_Hien</text>
+<text x="394" y="1071" text-anchor="end" class="col-type">int(11)</text>
+<text x="56" y="1091" class="col-name">Ghi_Chu</text>
+<text x="394" y="1091" text-anchor="end" class="col-type">varchar(255)?</text>
+<rect x="45" y="1098" width="358" height="20" fill="#F8FAFC"/>
+<text x="56" y="1111" class="col-name">Ngay_Thay_Doi</text>
+<text x="394" y="1111" text-anchor="end" class="col-type">datetime</text>
+<rect x="456" y="918" width="430" height="348" rx="6" fill="#FFFFFF" stroke="#BE123C" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 462 918 L 880 918 Q 886 918 886 924 L 886 956 L 456 956 L 456 924 Q 456 918 462 918 Z" fill="#BE123C"/>
+<text x="468" y="942" class="tbl-name">ky_quyet_toan_hoa_hong</text>
+<rect x="806" y="927" width="72" height="20" rx="10" fill="#FFFFFF" opacity="0.95"/>
+<text x="842.0" y="940.5" text-anchor="middle" class="badge-txt" fill="#BE123C">CORE · 0</text>
+<rect x="464" y="960" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="476.0" y="971" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="494" y="971" class="col-pk">Ma_Ky_Quyet_Toan</text>
+<text x="876" y="971" text-anchor="end" class="col-type">int(11)</text>
+<rect x="457" y="978" width="428" height="20" fill="#F8FAFC"/>
+<rect x="464" y="980" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="476.0" y="991" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="494" y="991" class="col-name">Ma_Khach_San</text>
+<text x="876" y="991" text-anchor="end" class="col-type">int(11)</text>
+<text x="468" y="1011" class="col-name">Tu_Ngay</text>
+<text x="876" y="1011" text-anchor="end" class="col-type">date</text>
+<rect x="457" y="1018" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="1031" class="col-name">Den_Ngay</text>
+<text x="876" y="1031" text-anchor="end" class="col-type">date</text>
+<text x="468" y="1051" class="col-name">So_Don_Hop_Le</text>
+<text x="876" y="1051" text-anchor="end" class="col-type">int(11)</text>
+<rect x="457" y="1058" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="1071" class="col-name">Tong_Thu_Hop_Le</text>
+<text x="876" y="1071" text-anchor="end" class="col-type">decimal(14,2)</text>
+<text x="468" y="1091" class="col-name">Tong_Hoan_Thuc_Te</text>
+<text x="876" y="1091" text-anchor="end" class="col-type">decimal(14,2)</text>
+<rect x="457" y="1098" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="1111" class="col-name">Doanh_Thu_Thuan</text>
+<text x="876" y="1111" text-anchor="end" class="col-type">decimal(14,2)</text>
+<text x="468" y="1131" class="col-name">Co_So_Tinh_Hoa_Hong</text>
+<text x="876" y="1131" text-anchor="end" class="col-type">decimal(14,2)</text>
+<rect x="457" y="1138" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="1151" class="col-name">Tong_Hoa_Hong_Phai_Quyet_Toan</text>
+<text x="876" y="1151" text-anchor="end" class="col-type">decimal(14,2)</text>
+<text x="468" y="1171" class="col-name">Trang_Thai</text>
+<text x="876" y="1171" text-anchor="end" class="col-type">enum(...)</text>
+<rect x="457" y="1178" width="428" height="20" fill="#F8FAFC"/>
+<text x="468" y="1191" class="col-name">Ma_Chung_Tu_Chuyen_Tien</text>
+<text x="876" y="1191" text-anchor="end" class="col-type">varchar(100)?</text>
+<rect x="464" y="1200" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="476.0" y="1211" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="494" y="1211" class="col-name">Ma_Nguoi_Tao</text>
+<text x="876" y="1211" text-anchor="end" class="col-type">int(11)</text>
+<rect x="457" y="1218" width="428" height="20" fill="#F8FAFC"/>
+<rect x="464" y="1220" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="476.0" y="1231" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="494" y="1231" class="col-name">Ma_Nguoi_Xac_Nhan</text>
+<text x="876" y="1231" text-anchor="end" class="col-type">int(11)?</text>
+<text x="468" y="1251" class="col-more">... +4 cột khác (xem DATA_DICTIONARY_BC168.md)</text>
+<rect x="938" y="918" width="396" height="288" rx="6" fill="#FFFFFF" stroke="#BE123C" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 944 918 L 1328 918 Q 1334 918 1334 924 L 1334 956 L 938 956 L 938 924 Q 938 918 944 918 Z" fill="#BE123C"/>
+<text x="950" y="942" class="tbl-name">chi_tiet_quyet_toan_hoa_hong</text>
+<rect x="1254" y="927" width="72" height="20" rx="10" fill="#FFFFFF" opacity="0.95"/>
+<text x="1290.0" y="940.5" text-anchor="middle" class="badge-txt" fill="#BE123C">CORE · 0</text>
+<rect x="946" y="960" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="958.0" y="971" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="976" y="971" class="col-pk">Ma_Chi_Tiet</text>
+<text x="1324" y="971" text-anchor="end" class="col-type">int(11)</text>
+<rect x="939" y="978" width="394" height="20" fill="#F8FAFC"/>
+<rect x="946" y="980" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="958.0" y="991" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="976" y="991" class="col-name">Ma_Ky_Quyet_Toan</text>
+<text x="1324" y="991" text-anchor="end" class="col-type">int(11)</text>
+<rect x="946" y="1000" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="958.0" y="1011" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="976" y="1011" class="col-name">Ma_Dat_Phong</text>
+<text x="1324" y="1011" text-anchor="end" class="col-type">int(11)</text>
+<rect x="939" y="1018" width="394" height="20" fill="#F8FAFC"/>
+<rect x="946" y="1020" width="24" height="15" rx="3" fill="#E0E7FF"/>
+<text x="958.0" y="1031" text-anchor="middle" class="badge-txt" fill="#3730A3">UQ</text>
+<text x="976" y="1031" class="col-name">Active_Booking_Lock</text>
+<text x="1324" y="1031" text-anchor="end" class="col-type">int(11)?</text>
+<text x="950" y="1051" class="col-name">Ty_Le_Hoa_Hong_Snapshot</text>
+<text x="1324" y="1051" text-anchor="end" class="col-type">decimal(5,2)</text>
+<rect x="939" y="1058" width="394" height="20" fill="#F8FAFC"/>
+<text x="950" y="1071" class="col-name">Tien_Thu_Hop_Le</text>
+<text x="1324" y="1071" text-anchor="end" class="col-type">decimal(14,2)</text>
+<text x="950" y="1091" class="col-name">Tien_Hoan_Thuc_Te</text>
+<text x="1324" y="1091" text-anchor="end" class="col-type">decimal(14,2)</text>
+<rect x="939" y="1098" width="394" height="20" fill="#F8FAFC"/>
+<text x="950" y="1111" class="col-name">Doanh_Thu_Thuan</text>
+<text x="1324" y="1111" text-anchor="end" class="col-type">decimal(14,2)</text>
+<text x="950" y="1131" class="col-name">Co_So_Tinh</text>
+<text x="1324" y="1131" text-anchor="end" class="col-type">decimal(14,2)</text>
+<rect x="939" y="1138" width="394" height="20" fill="#F8FAFC"/>
+<text x="950" y="1151" class="col-name">Tien_Hoa_Hong_Quyet_Toan</text>
+<text x="1324" y="1151" text-anchor="end" class="col-type">decimal(14,2)</text>
+<text x="950" y="1171" class="col-name">Trang_Thai_Hieu_Luc</text>
+<text x="1324" y="1171" text-anchor="end" class="col-type">enum(...)</text>
+<rect x="939" y="1178" width="394" height="20" fill="#F8FAFC"/>
+<text x="950" y="1191" class="col-name">Ngay_Tao</text>
+<text x="1324" y="1191" text-anchor="end" class="col-type">datetime</text>
+<rect x="1386" y="918" width="389" height="228" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1392 918 L 1769 918 Q 1775 918 1775 924 L 1775 956 L 1386 956 L 1386 924 Q 1386 918 1392 918 Z" fill="#475569"/>
+<text x="1398" y="942" class="tbl-name">lich_su_quyet_toan_hoa_hong</text>
+<rect x="1695" y="927" width="72" height="20" rx="10" fill="#FFFFFF" opacity="0.95"/>
+<text x="1731.0" y="940.5" text-anchor="middle" class="badge-txt" fill="#475569">AUDIT · 0</text>
+<rect x="1394" y="960" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="1406.0" y="971" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="1424" y="971" class="col-pk">Ma_Lich_Su</text>
+<text x="1765" y="971" text-anchor="end" class="col-type">int(11)</text>
+<rect x="1387" y="978" width="387" height="20" fill="#F8FAFC"/>
+<rect x="1394" y="980" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="1406.0" y="991" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="1424" y="991" class="col-name">Ma_Ky_Quyet_Toan</text>
+<text x="1765" y="991" text-anchor="end" class="col-type">int(11)</text>
+<text x="1398" y="1011" class="col-name">Hanh_Dong</text>
+<text x="1765" y="1011" text-anchor="end" class="col-type">varchar(50)</text>
+<rect x="1387" y="1018" width="387" height="20" fill="#F8FAFC"/>
+<text x="1398" y="1031" class="col-name">Trang_Thai_Cu</text>
+<text x="1765" y="1031" text-anchor="end" class="col-type">varchar(30)?</text>
+<text x="1398" y="1051" class="col-name">Trang_Thai_Moi</text>
+<text x="1765" y="1051" text-anchor="end" class="col-type">varchar(30)</text>
+<rect x="1387" y="1058" width="387" height="20" fill="#F8FAFC"/>
+<text x="1398" y="1071" class="col-name">Ma_Chung_Tu</text>
+<text x="1765" y="1071" text-anchor="end" class="col-type">varchar(100)?</text>
+<rect x="1394" y="1080" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="1406.0" y="1091" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="1424" y="1091" class="col-name">Ma_Nguoi_Thuc_Hien</text>
+<text x="1765" y="1091" text-anchor="end" class="col-type">int(11)</text>
+<rect x="1387" y="1098" width="387" height="20" fill="#F8FAFC"/>
+<text x="1398" y="1111" class="col-name">Ghi_Chu</text>
+<text x="1765" y="1111" text-anchor="end" class="col-type">varchar(255)?</text>
+<text x="1398" y="1131" class="col-name">Ngay_Thuc_Hien</text>
+<text x="1765" y="1131" text-anchor="end" class="col-type">datetime</text>
+<rect x="58" y="1362" width="360" height="128" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5,3" filter="url(#shadow)"/>
+<path d="M 64 1362 L 412 1362 Q 418 1362 418 1368 L 418 1400 L 58 1400 L 58 1368 Q 58 1362 64 1362 Z" fill="#E2E8F0"/>
+<text x="70" y="1386" class="tbl-name-ext">datphong</text>
+<rect x="338" y="1371" width="72" height="20" rx="10" fill="#F8FAFC" opacity="0.95"/>
+<text x="374.0" y="1384.5" text-anchor="middle" class="badge-txt" fill="#475569">EXT · 130</text>
+<rect x="66" y="1404" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="78.0" y="1415" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="96" y="1415" class="col-pk">Ma_Dat_Phong</text>
+<text x="408" y="1415" text-anchor="end" class="col-type">int(11)</text>
+<rect x="59" y="1422" width="358" height="20" fill="#F8FAFC"/>
+<rect x="66" y="1424" width="24" height="15" rx="3" fill="#E0E7FF"/>
+<text x="78.0" y="1435" text-anchor="middle" class="badge-txt" fill="#3730A3">UQ</text>
+<text x="96" y="1435" class="col-name">Ma_Don_Dat_Phong</text>
+<text x="408" y="1435" text-anchor="end" class="col-type">varchar(50)</text>
+<text x="70" y="1455" class="col-name">Ma_Xac_Nhan_Khach_San</text>
+<text x="408" y="1455" text-anchor="end" class="col-type">varchar(80)?</text>
+<text x="70" y="1475" class="col-more">... +38 cột khác (xem DATA_DICTIONARY_BC168.md)</text>
+<rect x="446" y="1362" width="346" height="128" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5,3" filter="url(#shadow)"/>
+<path d="M 452 1362 L 786 1362 Q 792 1362 792 1368 L 792 1400 L 446 1400 L 446 1368 Q 446 1362 452 1362 Z" fill="#E2E8F0"/>
+<text x="458" y="1386" class="tbl-name-ext">khachsan</text>
+<rect x="712" y="1371" width="72" height="20" rx="10" fill="#F8FAFC" opacity="0.95"/>
+<text x="748.0" y="1384.5" text-anchor="middle" class="badge-txt" fill="#475569">EXT · 207</text>
+<rect x="454" y="1404" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="466.0" y="1415" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="484" y="1415" class="col-pk">Ma_Khach_San</text>
+<text x="782" y="1415" text-anchor="end" class="col-type">int(11)</text>
+<rect x="447" y="1422" width="344" height="20" fill="#F8FAFC"/>
+<rect x="454" y="1424" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="466.0" y="1435" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="484" y="1435" class="col-name">Ma_Doi_Tac</text>
+<text x="782" y="1435" text-anchor="end" class="col-type">int(11)?</text>
+<rect x="454" y="1444" width="24" height="15" rx="3" fill="#DBEAFE"/>
+<text x="466.0" y="1455" text-anchor="middle" class="badge-txt" fill="#1E40AF">FK</text>
+<text x="484" y="1455" class="col-name">Ma_Tinh_Thanh</text>
+<text x="782" y="1455" text-anchor="end" class="col-type">int(11)</text>
+<text x="458" y="1475" class="col-more">... +18 cột khác (xem DATA_DICTIONARY_BC168.md)</text>
+<rect x="820" y="1362" width="339" height="128" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5,3" filter="url(#shadow)"/>
+<path d="M 826 1362 L 1153 1362 Q 1159 1362 1159 1368 L 1159 1400 L 820 1400 L 820 1368 Q 820 1362 826 1362 Z" fill="#E2E8F0"/>
+<text x="832" y="1386" class="tbl-name-ext">nguoidung</text>
+<rect x="1079" y="1371" width="72" height="20" rx="10" fill="#F8FAFC" opacity="0.95"/>
+<text x="1115.0" y="1384.5" text-anchor="middle" class="badge-txt" fill="#475569">EXT · 14</text>
+<rect x="828" y="1404" width="24" height="15" rx="3" fill="#FEF3C7"/>
+<text x="840.0" y="1415" text-anchor="middle" class="badge-txt" fill="#92400E">PK</text>
+<text x="858" y="1415" class="col-pk">Ma_Nguoi_Dung</text>
+<text x="1149" y="1415" text-anchor="end" class="col-type">int(11)</text>
+<rect x="821" y="1422" width="337" height="20" fill="#F8FAFC"/>
+<text x="832" y="1435" class="col-name">Ho_Ten</text>
+<text x="1149" y="1435" text-anchor="end" class="col-type">varchar(100)</text>
+<rect x="828" y="1444" width="24" height="15" rx="3" fill="#E0E7FF"/>
+<text x="840.0" y="1455" text-anchor="middle" class="badge-txt" fill="#3730A3">UQ</text>
+<text x="858" y="1455" class="col-name">Email</text>
+<text x="1149" y="1455" text-anchor="end" class="col-type">varchar(100)</text>
+<text x="832" y="1475" class="col-more">... +9 cột khác (xem DATA_DICTIONARY_BC168.md)</text>
+<line x1="24" y1="1538" x2="1795" y2="1538" stroke="#E2E8F0" stroke-width="1.5"/>
+<rect x="28" y="1557" width="16" height="14" rx="3" fill="#BE123C"/>
+<text x="50" y="1568" class="legend-txt">Bảng Core Business</text>
+<rect x="195" y="1557" width="16" height="14" rx="3" fill="#475569"/>
+<text x="217" y="1568" class="legend-txt">Bảng Audit / History / Security / Ops</text>
+<rect x="460" y="1557" width="16" height="14" rx="3" fill="#E2E8F0" stroke="#94A3B8" stroke-dasharray="3,2"/>
+<text x="482" y="1568" class="legend-txt">Bảng tham chiếu ngoại domain (External)</text>
+<line x1="745" y1="1564" x2="785" y2="1564" stroke="#1E40AF" stroke-width="2" marker-end="url(#arrow-fk)"/>
+<text x="793" y="1568" class="legend-txt">Physical FK (InnoDB)</text>
+<line x1="940" y1="1564" x2="980" y2="1564" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrow-log)"/>
+<text x="988" y="1568" class="legend-txt">Logical Relation (App-level)</text>
+</svg>

@@ -1,0 +1,19 @@
+@startuml
+autonumber
+title "Biểu đồ Tuần tự 07 — Đổi ngày Lưu trú & Bất biến Khi Thất bại (Failure Invariance)"
+actor "Khách hàng\n(doi-ngay-dat-phong.php)" as CUST
+participant "booking-ops-functions\n(executeBookingDateChange())" as OPS
+database "MariaDB InnoDB\n(PHONG_TON / GIA / DATPHONG)" as DB
+CUST -> OPS : POST đổi ngày (booking_id, new_checkin, new_checkout, CSRF)
+OPS -> DB : BEGIN TX (hoặc SAVEPOINT bo_date_change_sp)
+OPS -> DB : Level 1 Lock: SELECT PHONG_TON (dải cũ+mới ORDER BY Ngay ASC) FOR UPDATE
+OPS -> DB : Level 2 Lock: SELECT DATPHONG FOR UPDATE (chống deadlock)
+OPS -> DB : calculateMultiNightRoomPrice(new_dates) + Hoàn tạm tồn cũ + checkRoomAvailability(exclude=id)
+alt Đủ giá GIA_PHONG & Đủ tồn PHONG_TON (không vướng #96)
+OPS -> DB : Trừ tồn ngày mới + UPDATE DATPHONG/Tong_Tien + syncCommission -> COMMIT
+OPS --> CUST : Redirect chi-tiet-don-dat-phong.php?date_changed=1
+else Thiếu giá / Hết phòng / Trùng quỹ Trả muộn #96
+OPS -> DB : ROLLBACK (hoặc ROLLBACK TO SAVEPOINT) — Bất biến 100% tồn cũ, ngày cũ, tiền cũ
+OPS --> CUST : Trả HTTP 409 / Redirect lỗi (không mất phòng cũ của khách)
+end
+@enduml

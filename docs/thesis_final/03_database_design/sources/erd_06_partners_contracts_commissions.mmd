@@ -1,0 +1,255 @@
+%% Domain 6: Đối tác, Hợp đồng & Quyết toán Hoa hồng
+%% Source: ql_datphongkhachsan (MariaDB 10.4.32) — BC168
+erDiagram
+    doitac {
+        int Ma_Doi_Tac PK
+        int Ma_Nguoi_Dung FK
+        varchar Ten_Doi_Tac
+        varchar Ten_Cong_Ty
+        varchar Dia_Chi
+        varchar Ma_So_Thue
+        varchar So_Hop_Dong
+        enum Phuong_Thuc_Xac_Nhan
+        date Hieu_Luc_Tu
+        date Hieu_Luc_Den
+        tinyint Duoc_Phep_Nhan_Booking
+        enum Trang_Thai_Xac_Minh
+        varchar Can_Cu_Hop_Tac
+        int Nguoi_Duyet
+        datetime Ngay_Duyet
+        enum Chinh_Sach_Thanh_Toan
+        decimal Ty_Le_Thue_VAT
+        decimal Ty_Le_Phi_Dich_Vu
+        int Thoi_Han_Giu_Cho_Phut
+        text Ghi_Chu
+        enum Trang_Thai
+        datetime Ngay_Tao
+    }
+    tai_lieu_doitac {
+        bigint_unsigned Ma_Tai_Lieu PK
+        int Ma_Doi_Tac
+        int Ma_Khach_San
+        enum Loai_Tai_Lieu
+        varchar Ten_File_Goc
+        varchar Duong_Dan_Bao_Mat
+        varchar Mime_Type
+        int_unsigned Kich_Thuoc_Bytes
+        char Sha256_Hash
+        enum Trang_Thai_Tai_Lieu
+        enum Trang_Thai_Tham_Dinh
+        int Nguoi_Tham_Dinh
+        datetime Ngay_Tham_Dinh
+        varchar Ghi_Chu_Tham_Dinh
+        tinyint La_Tai_Lieu_Kiem_Thu
+        int Nguoi_Tai_Len
+        varchar Vai_Tro_Tai_Len
+        datetime Thoi_Gian_Tai_Len
+    }
+    lich_su_xac_minh_doitac {
+        bigint_unsigned Ma_Log PK
+        int Ma_Khach_San
+        int Ma_Doi_Tac
+        varchar Hanh_Dong
+        varchar Trang_Thai_Xac_Minh_Truoc
+        varchar Trang_Thai_Xac_Minh_Sau
+        varchar So_Hop_Dong
+        varchar Can_Cu_Hop_Tac
+        tinyint Duoc_Phep_Booking_Sau
+        int Nguoi_Thuc_Hien
+        varchar Vai_Tro_Thuc_Hien
+        varchar Ghi_Chu
+        datetime Thoi_Diem
+    }
+    yeu_cau_hop_tac {
+        int Ma_Yeu_Cau PK
+        varchar Ma_Ho_So UK
+        enum Loai_Dang_Ky
+        int Ma_Khach_San_Lien_Ket
+        int Ma_Nguoi_Dung_Gui
+        varchar Ten_Nguoi_Dai_Dien
+        varchar Chuc_Vu_Dai_Dien
+        varchar Email
+        varchar So_Dien_Thoai
+        varchar Ten_Khach_San
+        varchar Ten_Phap_Nhan
+        varchar Ma_So_Thue
+        int Ma_Tinh_Thanh
+        varchar Dia_Chi
+        int So_Phong_Du_Kien
+        decimal Vi_Do
+        decimal Kinh_Do
+        tinyint Xac_Nhan_Vi_Tri
+        varchar Nguon_Vi_Tri
+        text De_Nghi_Hop_Tac
+        enum Chinh_Sach_Thanh_Toan_De_Xuat
+        varchar Tai_Lieu_Dinh_Kem
+        varchar Tai_Lieu_Ten_Goc
+        varchar Tai_Lieu_Mime
+        int Tai_Lieu_Size
+        char Tai_Lieu_Sha256
+        enum Trang_Thai
+        text Phan_Hoi_Admin
+        int Nguoi_Xu_Ly
+        datetime Thoi_Gian_Xu_Ly
+        int Ma_Doi_Tac_Tao
+        int Ma_Khach_San_Tao
+        int Ma_Tai_Khoan_Doi_Tac
+        varchar Ip_Gui
+        datetime Ngay_Tao
+        datetime Ngay_Cap_Nhat
+    }
+    lich_su_yeu_cau_hop_tac {
+        bigint_unsigned Ma_Lich_Su PK
+        int Ma_Yeu_Cau
+        varchar Trang_Thai_Truoc
+        varchar Trang_Thai_Sau
+        varchar Hanh_Dong
+        text Noi_Dung
+        int Nguoi_Thuc_Hien
+        varchar Vai_Tro_Thuc_Hien
+        datetime Thoi_Gian
+    }
+    hop_dong_doi_tac {
+        int Ma_Hop_Dong PK
+        int Ma_Yeu_Cau
+        int Ma_Doi_Tac
+        int Ma_Khach_San
+        varchar So_Hop_Dong UK
+        varchar Ten_Phap_Nhan
+        varchar Ma_So_Thue
+        varchar Ten_Nguoi_Dai_Dien
+        varchar Chuc_Vu_Dai_Dien
+        varchar Email_Doi_Tac
+        varchar So_Dien_Thoai
+        varchar Ten_Khach_San
+        varchar Dia_Chi_Khach_San
+        decimal Ty_Le_Hoa_Hong
+        varchar Chinh_Sach_Thanh_Toan
+        varchar Chinh_Sach_Huy_Mac_Dinh
+        date Ngay_Bat_Dau
+        date Ngay_Ket_Thuc
+        text Dieu_Khoan_Bo_Sung
+        enum Trang_Thai_Hop_Dong
+        int Nguoi_Soan
+        datetime Ngay_Soan
+        int Nguoi_Ky_Doi_Tac
+        varchar Ten_Nguoi_Ky_Doi_Tac
+        datetime Ngay_Doi_Tac_Ky
+        varchar Ip_Doi_Tac_Ky
+        int Nguoi_Xac_Minh
+        datetime Ngay_Xac_Minh
+        char Noi_Dung_Snapshot_Hash
+        datetime Ngay_Tao
+        datetime Ngay_Cap_Nhat
+    }
+    cau_hinh_hoa_hong {
+        int Ma_Cau_Hinh PK
+        int Ma_Khach_San FK,UK
+        decimal Ty_Le_Phan_Tram
+        date Ngay_Hieu_Luc UK
+        enum Trang_Thai
+        int Ma_Nguoi_Tao FK
+        varchar Ghi_Chu
+        datetime Ngay_Tao
+    }
+    hoa_hong_don {
+        int Ma_Hoa_Hong_Don PK
+        int Ma_Dat_Phong FK,UK
+        int Ma_Khach_San FK
+        decimal Ty_Le_Hoa_Hong
+        decimal Co_So_Tinh
+        decimal Tien_Hoa_Hong_Du_Kien
+        decimal Tien_Hoa_Hong_Thuc_Nhan
+        enum Trang_Thai_Ghi_Nhan
+        datetime Ngay_Cap_Nhat
+    }
+    lich_su_hoa_hong {
+        int Ma_Lich_Su PK
+        int Ma_Khach_San FK
+        decimal Ty_Le_Cu
+        decimal Ty_Le_Moi
+        date Ngay_Hieu_Luc
+        int Ma_Nguoi_Thuc_Hien FK
+        varchar Ghi_Chu
+        datetime Ngay_Thay_Doi
+    }
+    ky_quyet_toan_hoa_hong {
+        int Ma_Ky_Quyet_Toan PK
+        int Ma_Khach_San FK
+        date Tu_Ngay
+        date Den_Ngay
+        int So_Don_Hop_Le
+        decimal Tong_Thu_Hop_Le
+        decimal Tong_Hoan_Thuc_Te
+        decimal Doanh_Thu_Thuan
+        decimal Co_So_Tinh_Hoa_Hong
+        decimal Tong_Hoa_Hong_Phai_Quyet_Toan
+        enum Trang_Thai
+        varchar Ma_Chung_Tu_Chuyen_Tien
+        datetime Ngay_Xac_Nhan_Chuyen_Tien
+        varchar Ghi_Chu
+        int Ma_Nguoi_Tao FK
+        int Ma_Nguoi_Xac_Nhan FK
+        datetime Ngay_Tao
+        datetime Ngay_Cap_Nhat
+    }
+    chi_tiet_quyet_toan_hoa_hong {
+        int Ma_Chi_Tiet PK
+        int Ma_Ky_Quyet_Toan FK
+        int Ma_Dat_Phong FK
+        int Active_Booking_Lock UK
+        decimal Ty_Le_Hoa_Hong_Snapshot
+        decimal Tien_Thu_Hop_Le
+        decimal Tien_Hoan_Thuc_Te
+        decimal Doanh_Thu_Thuan
+        decimal Co_So_Tinh
+        decimal Tien_Hoa_Hong_Quyet_Toan
+        enum Trang_Thai_Hieu_Luc
+        datetime Ngay_Tao
+    }
+    lich_su_quyet_toan_hoa_hong {
+        int Ma_Lich_Su PK
+        int Ma_Ky_Quyet_Toan FK
+        varchar Hanh_Dong
+        varchar Trang_Thai_Cu
+        varchar Trang_Thai_Moi
+        varchar Ma_Chung_Tu
+        int Ma_Nguoi_Thuc_Hien FK
+        varchar Ghi_Chu
+        datetime Ngay_Thuc_Hien
+    }
+    datphong {
+        int Ma_Dat_Phong PK
+    }
+    khachsan {
+        int Ma_Khach_San PK
+    }
+    nguoidung {
+        int Ma_Nguoi_Dung PK
+    }
+
+    %% Physical Foreign Keys (InnoDB)
+    khachsan ||--o{ cau_hinh_hoa_hong : "Ma_Khach_San"
+    nguoidung ||--o{ cau_hinh_hoa_hong : "Ma_Nguoi_Tao"
+    datphong ||--o{ chi_tiet_quyet_toan_hoa_hong : "Ma_Dat_Phong"
+    ky_quyet_toan_hoa_hong ||--o{ chi_tiet_quyet_toan_hoa_hong : "Ma_Ky_Quyet_Toan"
+    nguoidung ||--o{ doitac : "Ma_Nguoi_Dung"
+    datphong ||--o{ hoa_hong_don : "Ma_Dat_Phong"
+    khachsan ||--o{ hoa_hong_don : "Ma_Khach_San"
+    nguoidung ||--o{ ky_quyet_toan_hoa_hong : "Ma_Nguoi_Xac_Nhan"
+    nguoidung ||--o{ ky_quyet_toan_hoa_hong : "Ma_Nguoi_Tao"
+    khachsan ||--o{ ky_quyet_toan_hoa_hong : "Ma_Khach_San"
+    khachsan ||--o{ lich_su_hoa_hong : "Ma_Khach_San"
+    nguoidung ||--o{ lich_su_hoa_hong : "Ma_Nguoi_Thuc_Hien"
+    ky_quyet_toan_hoa_hong ||--o{ lich_su_quyet_toan_hoa_hong : "Ma_Ky_Quyet_Toan"
+    nguoidung ||--o{ lich_su_quyet_toan_hoa_hong : "Ma_Nguoi_Thuc_Hien"
+
+    %% Logical Business Relations (App-level)
+    doitac ||..o{ tai_lieu_doitac : "Ma_Doi_Tac (logical)"
+    doitac ||..o{ lich_su_xac_minh_doitac : "Ma_Doi_Tac (logical)"
+    doitac ||..o{ yeu_cau_hop_tac : "Ma_Doi_Tac_Tao (logical)"
+    khachsan ||..o{ yeu_cau_hop_tac : "Ma_Khach_San_Tao (logical)"
+    yeu_cau_hop_tac ||..o{ lich_su_yeu_cau_hop_tac : "Ma_Yeu_Cau (logical)"
+    doitac ||..o{ hop_dong_doi_tac : "Ma_Doi_Tac (logical)"
+    khachsan ||..o{ hop_dong_doi_tac : "Ma_Khach_San (logical)"
+    yeu_cau_hop_tac ||..o{ hop_dong_doi_tac : "Ma_Yeu_Cau (logical)"

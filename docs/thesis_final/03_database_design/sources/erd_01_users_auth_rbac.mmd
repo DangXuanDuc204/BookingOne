@@ -1,0 +1,59 @@
+%% Domain 1: Người dùng, Xác thực & Phân quyền (Users, Auth & RBAC)
+%% Source: ql_datphongkhachsan (MariaDB 10.4.32) — BC168
+erDiagram
+    nguoidung {
+        int Ma_Nguoi_Dung PK
+        varchar Ho_Ten
+        varchar Email UK
+        varchar Google_Sub UK
+        enum Auth_Provider
+        varchar So_Dien_Thoai
+        varchar Mat_Khau_Hash
+        enum Vai_Tro
+        varchar Anh_Dai_Dien
+        enum Trang_Thai
+        datetime Ngay_Tao
+        datetime Ngay_Cap_Nhat
+    }
+    phancong_admin_khachsan {
+        int Ma_Phan_Cong PK
+        int Ma_Nguoi_Dung FK
+        int Ma_Khach_San FK
+        datetime Ngay_Phan_Cong
+    }
+    password_reset_tokens {
+        int Ma_Token PK
+        int Ma_Nguoi_Dung FK
+        char Token_Hash UK
+        datetime Expires_At
+        datetime Used_At
+        varchar Request_IP
+        datetime Created_At
+    }
+    password_reset_rate_limit {
+        bigint Ma_RL PK
+        char Ip_Hash
+        datetime Created_At
+    }
+    lich_su_quan_tri_tai_khoan {
+        int Ma_Lich_Su_TK PK
+        int Ma_Nguoi_Thuc_Hien FK
+        int Ma_Nguoi_Dung_Bi_Tac_Dong FK
+        varchar Hanh_Dong
+        varchar Vai_Tro_Truoc
+        varchar Vai_Tro_Sau
+        varchar Trang_Thai_Truoc
+        varchar Trang_Thai_Sau
+        text Ly_Do
+        datetime Ngay_Thuc_Hien
+    }
+    khachsan {
+        int Ma_Khach_San PK
+    }
+
+    %% Physical Foreign Keys (InnoDB)
+    nguoidung ||--o{ lich_su_quan_tri_tai_khoan : "Ma_Nguoi_Thuc_Hien"
+    nguoidung ||--o{ lich_su_quan_tri_tai_khoan : "Ma_Nguoi_Dung_Bi_Tac_Dong"
+    nguoidung ||--o{ password_reset_tokens : "Ma_Nguoi_Dung"
+    khachsan ||--o{ phancong_admin_khachsan : "Ma_Khach_San"
+    nguoidung ||--o{ phancong_admin_khachsan : "Ma_Nguoi_Dung"

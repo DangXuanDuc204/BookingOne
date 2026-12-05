@@ -1,0 +1,464 @@
+{
+  "document": "Requirements Traceability Matrix (RTM) — BookingOne BC168",
+  "generated_at": "2026-12-05T21:20:00+07:00",
+  "git_commit": "main@02384bf",
+  "student": {
+    "name": "Đặng Xuân Đức",
+    "student_id": "2224802010667",
+    "class": "D22CNTT04",
+    "cohort": "2022-2027",
+    "advisor": "Dương Thị Kim Chi",
+    "pii_note": "Số điện thoại cá nhân của sinh viên đã được ẩn/lược bỏ có chủ đích theo chính sách bảo mật 0 raw PII."
+  },
+  "thesis_title": "Xây dựng website BookingOne đặt phòng khách sạn trực tuyến tích hợp hệ tư vấn gợi ý chọn phòng và đặt dịch vụ",
+  "summary": {
+    "total_requirements": 42,
+    "by_category": {
+      "MANDATORY_OUTLINE": 37,
+      "EXTENDED_IMPLEMENTATION": 5
+    },
+    "by_verification_status": {
+      "MET_FULL": 27,
+      "MET_WITH_SUBSTITUTION": 7,
+      "MET_LOCAL_SANDBOX": 5,
+      "PARTIAL_DATA_LIMITED": 3
+    },
+    "transparent_substitutions": [
+      "Native PHP 8.0.30 + PDO (khớp Mục 5.2 'hoặc PHP thuần', khác ghi chú 'Laravel Framework' tại Mục 6).",
+      "MapLibre GL JS + OpenFreeMap + Nominatim + Haversine (R = 6,371 km) thay thế Google Maps JavaScript API & Distance Matrix API có phí.",
+      "Dự đoán giá ML: Kaggle EUR ADR benchmark đã kiểm chứng (XGBoost Test MAE=26.0158 EUR, RMSE=33.7573 EUR, R²=0.5815); mô hình giá VNĐ giữ trung thực CHUA_DU_DU_LIEU; giá Checkout luôn lấy 100% từ MySQL GIA_PHONG."
+    ],
+    "thesis_vs_commercial_boundary": {
+      "thesis_defense_blockers": 0,
+      "commercial_golive_blockers": 10,
+      "commercial_zero_tables": {
+        "HOP_DONG_DOI_TAC": 0,
+        "CAU_HINH_HOA_HONG": 0,
+        "VNPAY_ALLOW_PRODUCTION": 0,
+        "commercial_verified_bookings": 0
+      }
+    }
+  },
+  "requirements": [
+    {
+      "req_id": "REQ-01",
+      "outline_section": "Mục 3 (Mục tiêu 1)",
+      "original_requirement": "Xây dựng nền tảng website đặt phòng khách sạn trực tuyến BookingOne đóng vai trò là sàn giao dịch trung gian kết nối giữa các cơ sở lưu trú và khách hàng.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/index.php, khach-san.php, tim-kiem.php, chi-tiet-khach-san.php, dat-phong.php, xu-ly-dat-phong.php, hop-tac.php, admin/index.php",
+      "db_tables_or_ai_artifacts": "khachsan (207), loai_phong (557), doitac (4), datphong (130), thanhtoan (129), dichvu (46)",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Hoàn thành đầy đủ quy trình sàn trung gian ở phạm vi Đồ án tốt nghiệp (4 KS công khai hoạt động + 46 KS Demo lịch sử cách ly); chưa mở bán thương mại (commercial_verified = 0đ)."
+    },
+    {
+      "req_id": "REQ-02",
+      "outline_section": "Mục 3 (Mục tiêu 2)",
+      "original_requirement": "Thiết kế giao diện website hiện đại, thân thiện, chuẩn responsive hoạt động mượt mà trên máy tính, máy tính bảng và điện thoại di động.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/assets/css/design-system.css, style.css, responsive.css, home-tvlk.css, listing-tvlk.css, detail-tvlk.css, booking-tvlk.css, account-tvlk.css, admin-v2.css; includes/user-sidebar.php (mobile drawer), admin/includes/admin-shell-top.php",
+      "db_tables_or_ai_artifacts": "UI/UX Layer (Desktop/Tablet/Mobile responsive breakpoints + local Inter font & FontAwesome)",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Đáp ứng đầy đủ giao diện responsive cho cả 4 vai trò (Khách hàng, Hotel Admin, Operator, Admin Tổng) và drawer điều hướng di động."
+    },
+    {
+      "req_id": "REQ-03",
+      "outline_section": "Mục 3 (Mục tiêu 3 - Khách hàng)",
+      "original_requirement": "Khách hàng: Tìm kiếm phòng, định vị bản đồ chọn điểm đến để đo khoảng cách, nhận danh sách phòng gợi ý, chọn đặt phòng, chọn dịch vụ đi kèm và thực hiện đặt phòng.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/tim-kiem.php, goi-y-khach-san.php, chi-tiet-khach-san.php, dat-phong.php, xu-ly-dat-phong.php, api/service-recommendations.php, includes/destination-map-picker.php, assets/js/bookingone-map.js",
+      "db_tables_or_ai_artifacts": "khachsan, loai_phong, gia_phong, phong_ton, dichvu, khachsan_dichvu, datphong, datphong_phong, datphong_gia_phong, datphong_dichvu; Flask /api/recommendations & /api/service-recommendations",
+      "verification_status": "MET_WITH_SUBSTITUTION",
+      "honest_notes_or_limitations": "Thay thế minh bạch Google Maps/Distance Matrix API có phí bằng MapLibre GL JS + OpenFreeMap + Nominatim + công thức Haversine (R=6,371 km) chạy ổn định không tốn phí API."
+    },
+    {
+      "req_id": "REQ-04",
+      "outline_section": "Mục 3 (Mục tiêu 3 - Chủ khách sạn / Đối tác)",
+      "original_requirement": "Chủ khách sạn / Đối tác: Đăng ký thông tin đối tác, kê khai tọa độ/vị trí trên Google Maps, quản lý danh mục phòng, điều chỉnh giá theo thời điểm, số lượng phòng trống và theo dõi đơn đặt.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/hop-tac.php, admin/khach-san/index.php, admin/loai-phong/index.php, admin/gia-phong/index.php, admin/ton-phong/index.php, admin/dich-vu/index.php, admin/dat-phong/index.php, admin/dat-phong/check-in-out.php, admin/includes/ha-views/*",
+      "db_tables_or_ai_artifacts": "doitac, yeu_cau_hop_tac, phancong_admin_khachsan (7), khachsan (Vi_Do/Kinh_Do), loai_phong, gia_phong (2,332), phong_ton (25,712), lich_su_gia_phong, lich_su_ton_phong",
+      "verification_status": "MET_WITH_SUBSTITUTION",
+      "honest_notes_or_limitations": "Kê khai tọa độ thực hiện trên bản đồ tương tác MapLibre GL JS + OpenFreeMap (thay Google Maps JS API). Hotel Admin bị cô lập phạm vi dữ liệu nghiêm ngặt theo bảng phancong_admin_khachsan."
+    },
+    {
+      "req_id": "REQ-05",
+      "outline_section": "Mục 3 (Mục tiêu 3 - Nhân viên vận hành)",
+      "original_requirement": "Nhân viên vận hành: Kiểm duyệt thông tin đăng ký của các khách sạn (xác minh khách sạn có thật), hỗ trợ xử lý sự cố hủy/đổi phòng và quản lý mức chiết khấu hoa hồng của nền tảng.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/admin/includes/ops-views/dashboard.php, admin/kiem-duyet-khach-san/index.php, hop-dong.php, admin/kiem-duyet-anh/index.php, admin/yeu-cau-dat-phong/index.php, admin/ho-tro-don/index.php, admin/hoan-tien/index.php, admin/hoa-hong/index.php",
+      "db_tables_or_ai_artifacts": "lich_su_kiem_duyet_khachsan (10), lich_su_kiem_duyet_loai_phong (124), yeu_cau_dat_phong (3), huy_datphong (8), hoantien (0), cau_hinh_hoa_hong (0), hoa_hong_don (130), hop_dong_doi_tac (0)",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Chức năng kiểm duyệt, hỗ trợ hủy/đổi ngày, hoàn tiền, đối soát hoa hồng đã xây dựng đủ cho 12 tuyến Operator (RBAC chặn 403 ngoài quyền). Dữ liệu thương mại hiện để trống trung thực (HOP_DONG_DOI_TAC=0, CAU_HINH_HOA_HONG=0)."
+    },
+    {
+      "req_id": "REQ-06",
+      "outline_section": "Mục 3 (Mục tiêu 3 - Quản trị viên)",
+      "original_requirement": "Quản trị viên: Quản lý tài khoản, phân quyền sử dụng và quản lý các danh mục dùng chung trên website.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/admin/nguoi-dung/index.php, admin/danh-muc/index.php, admin/cam-nang/index.php, admin/dashboard/index.php, admin/dashboard/phan-loai-du-lieu.php, includes/user-management-functions.php, includes/catalog-functions.php",
+      "db_tables_or_ai_artifacts": "nguoidung (14), phancong_admin_khachsan (7), tinh_thanh (44), don_vi_hanh_chinh (34), tiennghi (32), dichvu (46), ma_giam_gia (18), khuyenmai (6), cam_nang_du_lich (4), lich_su_quan_tri_tai_khoan",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Admin Tổng có đầy đủ toàn quyền quản trị tài khoản (bcrypt 14/14), gán khách sạn cho Hotel Admin, quản lý danh mục tỉnh/thành, tiện nghi, dịch vụ, khuyến mãi, mã giảm giá và phân loại dữ liệu."
+    },
+    {
+      "req_id": "REQ-07",
+      "outline_section": "Mục 3 (Mục tiêu 4 - Google OAuth)",
+      "original_requirement": "Tích hợp dịch vụ tiện ích: Đăng nhập bằng Google (Google OAuth 2.0).",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/google-login.php, google-callback.php, includes/google-oauth.php",
+      "db_tables_or_ai_artifacts": "nguoidung (Email, Google OAuth state verification & session loginUser)",
+      "verification_status": "MET_LOCAL_SANDBOX",
+      "honest_notes_or_limitations": "Hoạt động ở môi trường localhost thử nghiệm; trước khi triển khai thương mại công khai cần cấu hình OAuth consent screen production và tên miền HTTPS chính thức (OA-17)."
+    },
+    {
+      "req_id": "REQ-08",
+      "outline_section": "Mục 3 (Mục tiêu 4 - VNPay Sandbox)",
+      "original_requirement": "Tích hợp thanh toán trực tuyến mô phỏng / VNPay Sandbox.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/vnpay-create-payment.php, vnpay-return.php, vnpay-ipn.php, vnpay-query-status.php, includes/vnpay-functions.php, admin/thanh-toan/vnpay-sandbox-test.php",
+      "db_tables_or_ai_artifacts": "thanhtoan (129), datphong (130); HMAC-SHA512 signature, idempotent RspCode=02, VNPAY_ALLOW_PRODUCTION=0 fail-closed",
+      "verification_status": "MET_LOCAL_SANDBOX",
+      "honest_notes_or_limitations": "Tích hợp đầy đủ VNPay API v2.1.0 (cả Return URL & IPN idempotent, chống phục sinh đơn đã hủy C9). Khóa fail-closed VNPAY_ALLOW_PRODUCTION=0 cho phạm vi đồ án (chưa ký hợp đồng merchant thật)."
+    },
+    {
+      "req_id": "REQ-09",
+      "outline_section": "Mục 3 (Mục tiêu 4 - Email SMTP)",
+      "original_requirement": "Tự động gửi email xác nhận đặt phòng / hóa đơn qua SMTP.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/includes/mail-functions.php, xu-ly-dat-phong.php, vnpay-ipn.php, vnpay-return.php, quen-mat-khau.php, dat-lai-mat-khau.php",
+      "db_tables_or_ai_artifacts": "email_log (14), password_reset_tokens, password_reset_rate_limit",
+      "verification_status": "MET_LOCAL_SANDBOX",
+      "honest_notes_or_limitations": "Gửi email xác nhận đơn đặt phòng, hóa đơn và đặt lại mật khẩu qua Gmail SMTP và ghi nhật ký vào bảng email_log; triển khai thương mại cần dịch vụ SMTP định danh tên miền riêng (SPF/DKIM/DMARC)."
+    },
+    {
+      "req_id": "REQ-10",
+      "outline_section": "Mục 3 (Trọng tâm kỹ thuật - Khoảng cách địa lý)",
+      "original_requirement": "Hệ tư vấn: Tự động đo khoảng cách thực tế từ vị trí mục tiêu (nơi công tác/du lịch) của khách đến các khách sạn (sử dụng Google Maps API).",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "BookingOne_AI/src/tinh_khoang_cach.py (HaversineDistanceCalculator), booking_khach_san/includes/destination-map-picker.php, assets/js/bookingone-map.js, includes/near-me-bar.php",
+      "db_tables_or_ai_artifacts": "khachsan (Vi_Do, Kinh_Do), tinh_thanh; công thức cầu lớn Haversine (R = 6,371.0 km) + điểm gần DistanceScore = 1/(1 + d_km/5.0)",
+      "verification_status": "MET_WITH_SUBSTITUTION",
+      "honest_notes_or_limitations": "Thay Google Maps Distance Matrix API có phí bằng Haversine (R=6,371 km) kết hợp MapLibre GL JS + OpenFreeMap + Nominatim geocoding. Đo khoảng cách đường chim bay chính xác, không đo khoảng cách tuyến đường thực tế có phí."
+    },
+    {
+      "req_id": "REQ-11",
+      "outline_section": "Mục 3 (Trọng tâm kỹ thuật - Dự đoán giá ML)",
+      "original_requirement": "Hệ tư vấn: Dự đoán giá phòng tham khảo dựa trên đặc trưng yêu cầu (số khách, số ngày, loại chuyến đi).",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "BookingOne_AI/src/xu_ly_du_lieu.py, benchmark_ml_bc162.py, huan_luyen_mo_hinh_gia.py, xay_dung_du_lieu_gia_vnd.py, api_goi_y.py (GET /api/price-model-status)",
+      "db_tables_or_ai_artifacts": "BookingOne_AI/data/hotel_bookings.csv (119,390 -> 117,181 sạch), models/v162/adr_xgboost_bc162.joblib, outputs/bc162_ml_benchmark.json, data/bookingone_vnd_price_quality_report.json",
+      "verification_status": "PARTIAL_DATA_LIMITED",
+      "honest_notes_or_limitations": "Benchmark học thuật Kaggle EUR ADR đã kiểm chứng (XGBoost Test MAE=26.0158 EUR, RMSE=33.7573 EUR, R²=0.5815, 0 data leakage). Riêng dự đoán giá VNĐ thực tế trả về trạng thái trung thực CHUA_DU_DU_LIEU (chỉ có 6 điểm giá độc lập trên 4 KS công khai, 0 biến động mùa vụ, 0 đơn thương mại xác minh); Checkout luôn dùng 100% giá thực MySQL GIA_PHONG."
+    },
+    {
+      "req_id": "REQ-12",
+      "outline_section": "Mục 3 (Trọng tâm kỹ thuật - Gợi ý phòng & dịch vụ)",
+      "original_requirement": "Hệ tư vấn: Gợi ý và xếp hạng danh sách loại phòng, dịch vụ đi kèm (chỗ đậu xe, gói ăn sáng) phù hợp nhất với tiêu chí Khoảng cách gần – Giá hợp lý – Tiện nghi phù hợp.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "BookingOne_AI/src/goi_y_theo_noi_dung.py, goi_y_ket_hop.py, goi_y_dich_vu.py, api_goi_y.py; booking_khach_san/goi-y-khach-san.php, api/service-recommendations.php, dat-phong.php",
+      "db_tables_or_ai_artifacts": "HybridRoomRecommender (0.40 Content + 0.25 Price + 0.20 Distance + 0.15 Amenity), ServiceRecommender (46 dịch vụ sạch / 37 active), eval_44q_bc165_post_bidir96.json",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Hoạt động hoàn chỉnh cả gợi ý phòng (Hybrid + Content-Based + Haversine) và gợi ý dịch vụ theo ngữ cảnh chuyến đi; đồng bộ 100% tồn kho thực PHONG_TON, giá GIA_PHONG và quy tắc trả phòng muộn #96. Minh bạch proxy circularity khi đánh giá ngoại tuyến 44 truy vấn."
+    },
+    {
+      "req_id": "REQ-13",
+      "outline_section": "Mục 4.1 (Nội dung 1-2)",
+      "original_requirement": "Khảo sát, phân tích quy trình kinh doanh đặt phòng khách sạn & dịch vụ đi kèm; phân tích yêu cầu và thiết kế kiến trúc hệ thống website BookingOne.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "docs/thesis_final/01_requirements/01_Chuc_Nang_He_Thong_BC168.md, RTM_BC168.md, FOUR_ROLES_CATALOG_AND_LIMITATIONS_BC168.md; docs/RELEASE_GUIDE_BOOKINGONE_BC167.md",
+      "db_tables_or_ai_artifacts": "Kiến trúc 3 tầng tách biệt: Web PHP/Apache (:80) <-> Flask AI Service (:5000) <-> MariaDB (:3306)",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Đặc tả chức năng đã được chuẩn hóa mới cho kiến trúc PHP/MySQL/Flask (thay thế hoàn toàn tài liệu tham khảo cũ ASP.NET MVC 5 mà vẫn giữ nguyên vẹn tệp gốc)."
+    },
+    {
+      "req_id": "REQ-14",
+      "outline_section": "Mục 4.1 (Nội dung 3)",
+      "original_requirement": "Thiết kế cơ sở dữ liệu quan hệ (MySQL) lưu trữ thông tin 4 nhóm người dùng, khách sạn, loại phòng, vị trí địa lý (vĩ độ, kinh độ), dịch vụ, đơn đặt phòng, thanh toán và đánh giá.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "database/migrations_bc162..bc166/*, booking_khach_san/config/database.php, classes/Database.php",
+      "db_tables_or_ai_artifacts": "CSDL ql_datphongkhachsan: 60 BASE TABLE (39 nghiệp vụ lõi + 21 kiểm toán/hỗ trợ) + 3 VIEW (SQL SECURITY INVOKER) + 74 Foreign Keys",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Vượt chuẩn cơ bản 27 bảng của đặc tả cũ lên 60 bảng vật lý + 3 View có nhật ký kiểm toán đầy đủ, toàn vẹn tham chiếu 74 khóa ngoại, đồng bộ múi giờ +07:00."
+    },
+    {
+      "req_id": "REQ-15",
+      "outline_section": "Mục 4.1 (Nội dung 5)",
+      "original_requirement": "Xây dựng các chức năng đăng ký, đăng nhập, đăng nhập bằng Google và phân quyền 04 nhóm người dùng.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/dang-ky.php, dang-nhap.php, dang-xuat.php, quen-mat-khau.php, dat-lai-mat-khau.php, google-login.php, google-callback.php, admin/dang-nhap.php, includes/auth.php",
+      "db_tables_or_ai_artifacts": "nguoidung (14/14 bcrypt), phancong_admin_khachsan (7), password_reset_tokens, password_reset_rate_limit",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "RBAC 4 vai trò (customer, hotel_admin, operator, admin/super_admin) đã kiểm thử 70/70 probes PASS với trang 403 chuẩn hóa, CSRF token và vô hiệu hóa phiên cũ khi đổi mật khẩu."
+    },
+    {
+      "req_id": "REQ-16",
+      "outline_section": "Mục 4.1 (Nội dung 6)",
+      "original_requirement": "Xây dựng chức năng cho Khách hàng: Tìm kiếm, tương tác bản đồ chọn điểm đến, xem phòng trống, lọc theo khoảng cách/giá, chọn dịch vụ phụ trợ, đặt phòng và xem lịch sử đơn đặt.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/tim-kiem.php, chi-tiet-khach-san.php, dat-phong.php, dat-phong-cua-toi.php, chi-tiet-don-dat-phong.php, huy-dat-phong.php, doi-ngay-dat-phong.php, gia-han-phong.php, hoan-tien.php, danh-gia.php, yeu-thich.php, in-phieu-dat-phong.php",
+      "db_tables_or_ai_artifacts": "datphong, datphong_phong, datphong_gia_phong, datphong_dichvu, huy_datphong, hoantien, danhgia, yeuthich_khachsan, khachsan_da_xem, yeu_cau_dat_phong",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Đầy đủ vòng đời khách hàng bao gồm đặt phòng, hủy/đổi ngày/gia hạn, yêu cầu hoàn tiền, in phiếu xác nhận, đánh giá sau lưu trú, yêu thích và theo dõi yêu cầu đặt phòng."
+    },
+    {
+      "req_id": "REQ-17",
+      "outline_section": "Mục 4.1 (Nội dung 7)",
+      "original_requirement": "Xây dựng chức năng cho Chủ khách sạn: Đăng ký thông tin, định vị địa điểm khách sạn trên bản đồ, quản lý bảng giá, cập nhật tồn phòng theo ngày và nhận thông báo đơn hàng.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/hop-tac.php, admin/khach-san/index.php, admin/loai-phong/index.php, admin/gia-phong/index.php, admin/ton-phong/index.php, admin/dat-phong/index.php, admin/dat-phong/check-in-out.php, admin/khach-san/bao-cao.php, admin/includes/ha-views/*",
+      "db_tables_or_ai_artifacts": "khachsan, loai_phong, gia_phong, phong_ton, datphong, lich_su_gia_phong, lich_su_ton_phong, phancong_admin_khachsan",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Có bộ chuyển đổi khách sạn (hotel switcher), badge cảnh báo đơn chờ xác nhận theo phạm vi KS được giao, bảng giá & tồn phòng theo ngày và báo cáo doanh thu riêng từng khách sạn."
+    },
+    {
+      "req_id": "REQ-18",
+      "outline_section": "Mục 4.1 (Nội dung 8)",
+      "original_requirement": "Xây dựng chức năng cho Nhân viên vận hành & Admin: Duyệt thông tin khách sạn thực tế, xử lý yêu cầu hủy/hoàn tiền, quản lý tỷ lệ chiết khấu hoa hồng và thống kê báo cáo.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/admin/kiem-duyet-khach-san/index.php, admin/kiem-duyet-anh/index.php, admin/ho-tro-don/index.php, admin/hoan-tien/index.php, admin/hoa-hong/index.php, admin/dashboard/index.php, export-excel.php, export-pdf.php",
+      "db_tables_or_ai_artifacts": "lich_su_kiem_duyet_khachsan, hoantien, hoa_hong_don, cau_hinh_hoa_hong, ky_quyet_toan_hoa_hong, view_doanh_thu_ngay",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Đầy đủ công cụ duyệt đối tác/KS, duyệt ảnh, xử lý hoàn tiền, mô phỏng đối soát hoa hồng POL-02 ex-VAT và xuất báo cáo XLSX/PDF/CSV khớp 6 phạm vi dữ liệu."
+    },
+    {
+      "req_id": "REQ-19",
+      "outline_section": "Mục 4.1 (Nội dung 10)",
+      "original_requirement": "Thu thập, làm sạch và xử lý bộ dữ liệu công khai Hotel Booking Demand (Kaggle).",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "BookingOne_AI/src/xu_ly_du_lieu.py, benchmark_ml_bc162.py",
+      "db_tables_or_ai_artifacts": "BookingOne_AI/data/hotel_bookings.csv (119,390 dòng gốc, 32 cột -> 117,181 dòng sạch; chia thời gian 70/15/15; 17 booking-time features, loại 6 cột leakage)",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Kiểm toán chống rò rỉ dữ liệu xác nhận leakage_feature_overlap_count = 0; giữ nguyên 40,165 dòng trùng theo chuẩn Kaggle gốc và công bố minh bạch trong tài liệu AI."
+    },
+    {
+      "req_id": "REQ-20",
+      "outline_section": "Mục 4.1 (Nội dung 11)",
+      "original_requirement": "Nghiên cứu và ứng dụng thư viện Python (Scikit-learn, Pandas, NumPy) để huấn luyện mô hình dự đoán giá và tính toán độ tương đồng gợi ý loại phòng/dịch vụ phù hợp.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "BookingOne_AI/src/benchmark_ml_bc162.py, goi_y_theo_noi_dung.py, goi_y_ket_hop.py, goi_y_dich_vu.py, eval_bc162_scientific.py",
+      "db_tables_or_ai_artifacts": "adr_xgboost_bc162.joblib, bc162_ml_benchmark.json/csv (Dummy, RF, HGB, XGBoost); pytest 47/47 PASS",
+      "verification_status": "PARTIAL_DATA_LIMITED",
+      "honest_notes_or_limitations": "Gợi ý phòng (Cosine Similarity + Hybrid) và gợi ý dịch vụ hoạt động đầy đủ trên MySQL thật; mô hình dự đoán giá đạt benchmark học thuật trên Kaggle EUR nhưng chưa đủ mẫu VNĐ thực tế để kích hoạt báo giá tự động (CHUA_DU_DU_LIEU)."
+    },
+    {
+      "req_id": "REQ-21",
+      "outline_section": "Mục 4.1 (Nội dung 12)",
+      "original_requirement": "Xây dựng API kết nối mô hình Machine Learning với hệ thống Website BookingOne.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "BookingOne_AI/src/api_goi_y.py (Flask 3.1.1 trên 127.0.0.1:5000); booking_khach_san/goi-y-khach-san.php, api/service-recommendations.php, dat-phong.php",
+      "db_tables_or_ai_artifacts": "5 REST endpoints: /api/health, /api/recommendations, /api/service-recommendations, /api/room-availability, /api/price-model-status; DB user bookingone_ai_ro (SELECT/SHOW VIEW only)",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "API chạy ổn định trên loopback 127.0.0.1:5000, kết nối MariaDB bằng tài khoản chỉ-đọc tối thiểu và bảo vệ tham số nội bộ bằng X-BookingOne-Internal-Token."
+    },
+    {
+      "req_id": "REQ-22",
+      "outline_section": "Mục 4.2 (Phạm vi triển khai)",
+      "original_requirement": "Website xây dựng ở quy mô mô phỏng hệ thống thực tế phục vụ đồ án tốt nghiệp; thanh toán ở môi trường thử nghiệm (Sandbox).",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "start_bookingone.ps1, booking_khach_san/.env, storage_secure_config/vnpay_merchant.local.env",
+      "db_tables_or_ai_artifacts": "APP_ENV=local, VNPAY_ALLOW_PRODUCTION=0, 6-scope finance alignment (operational=14 đơn, commercial_verified=0 đơn)",
+      "verification_status": "MET_LOCAL_SANDBOX",
+      "honest_notes_or_limitations": "Phân tách rạch ròi giữa sẵn sàng bảo vệ đồ án (0/17 chặn) và điều kiện thương mại Go-Live (10/17 chặn thương mại được ghi nhận minh bạch)."
+    },
+    {
+      "req_id": "REQ-23",
+      "outline_section": "Mục 5.1 (Phân tích thiết kế)",
+      "original_requirement": "Xây dựng các biểu đồ Use Case, Activity Diagram, Sequence Diagram, ERD và thiết kế cơ sở dữ liệu quan hệ.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "docs/thesis_final/02_architecture_uml/*, docs/thesis_final/03_database_erd/*",
+      "db_tables_or_ai_artifacts": "Biểu đồ Use Case 4 vai trò, Activity, Sequence (Checkout + #96 + VNPay IPN), ERD 39 bảng lõi + Data Dictionary 60 bảng + 3 View",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Đồng bộ 100% giữa sơ đồ UML/ERD trong bộ hồ sơ khóa luận BC168 với mã nguồn và lược đồ vật lý ql_datphongkhachsan."
+    },
+    {
+      "req_id": "REQ-24",
+      "outline_section": "Mục 5.1 (Dữ liệu & AI)",
+      "original_requirement": "Ứng dụng Random Forest, XGBoost dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API).",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "BookingOne_AI/src/benchmark_ml_bc162.py, goi_y_theo_noi_dung.py, goi_y_ket_hop.py, tinh_khoang_cach.py",
+      "db_tables_or_ai_artifacts": "RandomForest (MAE 26.9498 EUR), HistGradientBoosting (MAE 26.4039 EUR), XGBoost (MAE 26.0158 EUR, R² 0.5815), Cosine Similarity, Haversine",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Triển khai đầy đủ cả Random Forest, HistGradientBoosting và XGBoost; sử dụng Haversine đúng phương án đề cương nêu ('Haversine / Google Distance API')."
+    },
+    {
+      "req_id": "REQ-25",
+      "outline_section": "Mục 5.2 (Backend & Web Framework)",
+      "original_requirement": "Ngôn ngữ PHP, Python, JavaScript; Backend & Web Framework: PHP (Laravel Framework hoặc PHP thuần).",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/*.php, booking_khach_san/classes/*.php, booking_khach_san/includes/*.php, booking_khach_san/admin/**/*.php",
+      "db_tables_or_ai_artifacts": "Native PHP 8.0.30 + PDO prepared statements (kiến trúc mô-đun classes/ + includes/ + router.php)",
+      "verification_status": "MET_WITH_SUBSTITUTION",
+      "honest_notes_or_limitations": "Khớp hoàn toàn lựa chọn 'hoặc PHP thuần' tại Mục 5.2; khác với ghi chú 'Laravel Framework' tại Mục 6. Việc dùng Native PHP 8 + PDO giúp loại bỏ phụ thuộc nặng, kiểm soát trực tiếp giao dịch SQL/GET_LOCK và chạy tối ưu trên XAMPP."
+    },
+    {
+      "req_id": "REQ-26",
+      "outline_section": "Mục 5.2 (Frontend)",
+      "original_requirement": "Frontend: HTML5, CSS3, Bootstrap 5 / Tailwind CSS, JavaScript, AJAX.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/assets/css/*.css, booking_khach_san/assets/js/*.js, ajax/search-destinations.php, api-autocomplete.php, api-kiem-tra-ma-giam-gia.php, toggle-yeu-thich.php",
+      "db_tables_or_ai_artifacts": "Custom Design System CSS (design-system.css, admin-v2.css, *-tvlk.css) + Vanilla JS/AJAX + local FontAwesome/Inter",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Xây dựng hệ thống CSS thiết kế riêng (Design System) chuẩn Traveloka/OTA kết hợp Vanilla JS & AJAX, không phụ thuộc CDN ngoài khi trình diễn offline/localhost."
+    },
+    {
+      "req_id": "REQ-27",
+      "outline_section": "Mục 5.2 (CSDL & Môi trường Local)",
+      "original_requirement": "Cơ sở dữ liệu MySQL (quản lý qua phpMyAdmin); Môi trường chạy web local: XAMPP (Apache + MySQL).",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "start_bookingone.ps1, booking_khach_san/config/database.php, database/*.bat",
+      "db_tables_or_ai_artifacts": "XAMPP Apache/2.4.58 + PHP 8.0.30 + MariaDB 10.4.32 (tương thích MySQL), DB ql_datphongkhachsan",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Cả 3 dịch vụ Apache (:80), MariaDB (:3306), Flask AI (:5000) khởi động đồng bộ qua start_bookingone.ps1 với múi giờ thống nhất Asia/Ho_Chi_Minh (+07:00)."
+    },
+    {
+      "req_id": "REQ-28",
+      "outline_section": "Mục 5.2 (Bản đồ & Định vị)",
+      "original_requirement": "Bản đồ & Định vị: Google Maps JavaScript API & Distance Matrix API.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/assets/vendor/maplibre/maplibre-gl.js, maplibre-gl.css, assets/js/bookingone-map.js, includes/destination-map-picker.php, BookingOne_AI/src/tinh_khoang_cach.py",
+      "db_tables_or_ai_artifacts": "MapLibre GL JS + OpenFreeMap vector tiles (fallback OSM raster) + Nominatim geocoding + Haversine (R=6,371 km)",
+      "verification_status": "MET_WITH_SUBSTITUTION",
+      "honest_notes_or_limitations": "Thay thế minh bạch bằng ngăn xếp bản đồ mã nguồn mở miễn phí, không yêu cầu thẻ tín dụng Google Cloud Billing và tránh lỗi quota khi chấm thi/bảo vệ."
+    },
+    {
+      "req_id": "REQ-29",
+      "outline_section": "Mục 5.2 (Biểu đồ & Trực quan hóa)",
+      "original_requirement": "Biểu đồ & Trực quan hóa: Chart.js.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/assets/js/vendor/chart.umd.min.js, admin/dashboard/index.php, admin/includes/adm-views/dashboard.php, admin/includes/ha-views/dashboard.php, admin/khach-san/bao-cao.php",
+      "db_tables_or_ai_artifacts": "Chart.js UMD lưu cục bộ (không phụ thuộc CDN)",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Hiển thị trực quan biểu đồ doanh thu, đơn đặt phòng, tỷ lệ trạng thái và hoa hồng trên Dashboard Admin Tổng và Hotel Admin."
+    },
+    {
+      "req_id": "REQ-30",
+      "outline_section": "Mục 5.2 (Thư viện AI & API)",
+      "original_requirement": "Thư viện AI & API: Python (Pandas, NumPy, Scikit-learn, XGBoost), Flask API.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "BookingOne_AI/src/*.py, BookingOne_AI/requirements.txt",
+      "db_tables_or_ai_artifacts": "Python 3.13.1, Flask 3.1.1, XGBoost 3.4.1, scikit-learn 1.6.1, pandas, numpy",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Đúng 100% ngăn xếp thư viện khoa học dữ liệu và API như đề cương đề xuất."
+    },
+    {
+      "req_id": "REQ-31",
+      "outline_section": "Mục 6 (Sản phẩm 1)",
+      "original_requirement": "Website BookingOne hoàn chỉnh: Phát triển bằng PHP (Laravel Framework) & CSDL MySQL với giao diện hiện đại, responsive, chạy mượt mà trên môi trường thử nghiệm local.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/ (toàn bộ 90+ tệp PHP/JS/CSS), start_bookingone.ps1",
+      "db_tables_or_ai_artifacts": "Native PHP 8.0.30 + PDO + MariaDB 10.4.32 (ql_datphongkhachsan)",
+      "verification_status": "MET_WITH_SUBSTITUTION",
+      "honest_notes_or_limitations": "Xây dựng bằng PHP thuần (Native PHP 8 + PDO, nhất quán với Mục 5.2) thay vì Laravel Framework như ghi tắt ở Mục 6; chạy mượt mà trên local với 100% tính năng đầy đủ."
+    },
+    {
+      "req_id": "REQ-32",
+      "outline_section": "Mục 6 (Sản phẩm 2)",
+      "original_requirement": "Phân quyền người dùng: Cung cấp đầy đủ không gian làm việc và giao diện chuyên biệt cho 04 nhóm người dùng (Khách hàng, Chủ khách sạn đối tác, Nhân viên vận hành, Quản trị viên).",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/includes/user-sidebar.php, admin/includes/admin-shell-top.php, admin/includes/ha-views/*, admin/includes/ops-views/*, admin/includes/adm-views/*",
+      "db_tables_or_ai_artifacts": "RBAC 4 vai trò độc lập trong includes/auth.php + phancong_admin_khachsan",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Mỗi vai trò có giao diện, thanh điều hướng, bảng điều khiển và chốt chặn quyền (HTTP 403) riêng biệt."
+    },
+    {
+      "req_id": "REQ-33",
+      "outline_section": "Mục 6 (Sản phẩm 3)",
+      "original_requirement": "Chức năng định vị bản đồ: Khách hàng có thể chọn vị trí điểm đến trên Google Maps và hệ thống tự động đo khoảng cách thực tế đến các khách sạn.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/includes/destination-map-picker.php, assets/js/bookingone-map.js, goi-y-khach-san.php, tim-kiem.php, BookingOne_AI/src/tinh_khoang_cach.py",
+      "db_tables_or_ai_artifacts": "MapLibre GL JS + OpenFreeMap + Nominatim + Haversine (R=6,371 km)",
+      "verification_status": "MET_WITH_SUBSTITUTION",
+      "honest_notes_or_limitations": "Khách hàng ghim trực tiếp tọa độ điểm đến hoặc chọn địa điểm trên bản đồ tương tác MapLibre GL JS (thay Google Maps) để tính khoảng cách Haversine tới từng khách sạn."
+    },
+    {
+      "req_id": "REQ-34",
+      "outline_section": "Mục 6 (Sản phẩm 4)",
+      "original_requirement": "Hệ tư vấn thông minh: Mô hình AI dự đoán mức giá phòng tham khảo và xuất danh sách gợi ý loại phòng cùng các dịch vụ phụ trợ phù hợp nhất.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "BookingOne_AI/src/api_goi_y.py, goi_y_ket_hop.py, goi_y_dich_vu.py, benchmark_ml_bc162.py, xay_dung_du_lieu_gia_vnd.py",
+      "db_tables_or_ai_artifacts": "HybridRoomRecommender, ServiceRecommender, adr_xgboost_bc162.joblib (EUR), /api/price-model-status (CHUA_DU_DU_LIEU cho VND)",
+      "verification_status": "PARTIAL_DATA_LIMITED",
+      "honest_notes_or_limitations": "Danh sách gợi ý phòng và dịch vụ phụ trợ hoạt động đầy đủ theo thời gian thực. Phần dự đoán giá tham khảo được chứng minh học thuật trên Kaggle EUR và bảo vệ liêm chính bằng trạng thái CHUA_DU_DU_LIEU cho thị trường VNĐ."
+    },
+    {
+      "req_id": "REQ-35",
+      "outline_section": "Mục 6 (Sản phẩm 5)",
+      "original_requirement": "Hệ thống tiện ích: Đăng nhập bằng Google, đặt phòng, thanh toán qua VNPay Sandbox và tự động gửi email xác nhận đặt phòng/hóa đơn cho khách hàng.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/google-login.php, dat-phong.php, xu-ly-dat-phong.php, vnpay-create-payment.php, vnpay-return.php, vnpay-ipn.php, includes/mail-functions.php",
+      "db_tables_or_ai_artifacts": "datphong, thanhtoan, email_log; VNPay Sandbox + Gmail SMTP + Google OAuth 2.0",
+      "verification_status": "MET_LOCAL_SANDBOX",
+      "honest_notes_or_limitations": "Toàn bộ chuỗi tiện ích hoạt động đầy đủ ở chế độ Sandbox/Localhost phục vụ bảo vệ đồ án."
+    },
+    {
+      "req_id": "REQ-36",
+      "outline_section": "Mục 6 (Sản phẩm 6)",
+      "original_requirement": "Trang quản trị & Thống kê: Bảng điều khiển dành cho Admin và Nhân viên vận hành với các biểu đồ trực quan hóa doanh thu, thống kê đơn đặt phòng và quản lý chiết khấu hoa hồng.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "booking_khach_san/admin/dashboard/index.php, export-excel.php, export-pdf.php, admin/includes/adm-views/dashboard.php, ops-views/dashboard.php, admin/hoa-hong/index.php",
+      "db_tables_or_ai_artifacts": "Chart.js, 6 phạm vi tài chính (khớp 18/18 file xuất XLSX/PDF/CSV), hoa_hong_don (130), cau_hinh_hoa_hong (0)",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Có đầy đủ biểu đồ trực quan, bộ lọc 6 phạm vi dữ liệu, xuất XLSX/PDF/CSV và công cụ đối soát/mô phỏng hoa hồng POL-02."
+    },
+    {
+      "req_id": "REQ-37",
+      "outline_section": "Mục 6 (Sản phẩm 7)",
+      "original_requirement": "Bộ mã nguồn & Báo cáo: Toàn bộ source code website, CSDL MySQL (.sql), script Python huấn luyện mô hình AI, dịch vụ API và Báo cáo đồ án tốt nghiệp chi tiết.",
+      "category": "MANDATORY_OUTLINE",
+      "implemented_modules_and_paths": "D:\\Do_An_Tot_Nghiep\\BookingOne (Git main@02384bf), backups/bc167_before_owner_approved_operations/, BookingOne_AI/, docs/thesis_final/",
+      "db_tables_or_ai_artifacts": "Source code PHP + Python + SQL migrations (BC161..BC167) + Snapshot SQL + Bộ hồ sơ khóa luận BC168",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Đóng gói đầy đủ mã nguồn sạch (0 bí mật, 0 PII thô trong Git), tập lệnh vận hành và bộ tài liệu khóa luận hoàn chỉnh."
+    },
+    {
+      "req_id": "EXT-01",
+      "outline_section": "Mở rộng triển khai (Tồn kho & Dịch vụ)",
+      "original_requirement": "Đồng bộ kiểm soát sức chứa hai chiều cho dịch vụ Trả phòng muộn 15:00 (#96) giữa PHP Checkout và Flask AI nhằm chống bán vượt tồn phòng (overbooking turnover).",
+      "category": "EXTENDED_IMPLEMENTATION",
+      "implemented_modules_and_paths": "booking_khach_san/includes/service-functions.php, xu-ly-dat-phong.php, dat-phong.php; BookingOne_AI/src/goi_y_dich_vu.py, api_goi_y.py",
+      "db_tables_or_ai_artifacts": "phong_ton, datphong_dichvu (#96); X-BookingOne-Internal-Token fail-closed HTTP 403 cho exclude_booking_id > 0",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Đã kiểm chứng sống trên LP #3 ngày 2026-12-17 (raw=4, #427 giữ 1 suất turnover -> effective=3) và khóa fail-closed chống lạm dụng tham số từ bên ngoài."
+    },
+    {
+      "req_id": "EXT-02",
+      "outline_section": "Mở rộng triển khai (Tự động hóa Vận hành)",
+      "original_requirement": "Tự động hóa lịch cuốn chiếu 365 ngày (Rolling Calendar) và tác vụ giải phóng giữ chỗ quá hạn 15 phút (Expired Hold Release) có khóa GET_LOCK, bảo vệ đơn đã đặt cọc (C2) và chặn phục sinh đơn khi VNPay IPN đến muộn (C9).",
+      "category": "EXTENDED_IMPLEMENTATION",
+      "implemented_modules_and_paths": "database/cron_extend_rolling_calendar.php, cron_release_expired_holds.php, run_extend_rolling_calendar.bat, run_release_expired_holds.bat, booking_khach_san/includes/booking-hold-functions.php, vnpay-ipn.php",
+      "db_tables_or_ai_artifacts": "Windows Task Scheduler: BookingOne_ExtendRollingCalendar (02:15 hàng đêm) & BookingOne_ReleaseExpiredHolds (PT5M); lich_su_chay_tac_vu_giu_phong (1,135+ lượt), lich_su_giu_phong",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Đang vận hành sống ổn định ở chế độ --apply; thực tế đã giải phóng có kiểm toán đơn quá hạn #465 (OA-03) và bảo vệ tuyệt đối đơn đã cọc #429 (paid_protected=1)."
+    },
+    {
+      "req_id": "EXT-03",
+      "outline_section": "Mở rộng triển khai (Tài chính & Minh bạch)",
+      "original_requirement": "Hệ thống phân loại dữ liệu và đối soát tài chính 6 phạm vi (operational, internal_thesis, sandbox, historical_demo, commercial_verified, all) đồng nhất giữa giao diện web, báo cáo xuất XLSX/PDF/CSV và trạng thái ML.",
+      "category": "EXTENDED_IMPLEMENTATION",
+      "implemented_modules_and_paths": "booking_khach_san/includes/data-scope-functions.php, data-classification-functions.php, dashboard-revenue-functions.php, dashboard-export-functions.php, admin/dashboard/phan-loai-du-lieu.php",
+      "db_tables_or_ai_artifacts": "lich_su_phan_loai_du_lieu (242), datphong (Moi_Truong_Du_Lieu, Trang_Thai_Xac_Minh_Du_Lieu); 18/18 Export khớp 100%",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Tách bạch hoàn toàn 559.484.000đ lịch sử mẫu (historical_demo) khỏi 15.740.000đ vận hành hiện tại (operational) và 0đ thương mại đã xác minh (commercial_verified)."
+    },
+    {
+      "req_id": "EXT-04",
+      "outline_section": "Mở rộng triển khai (Bảo mật BC166)",
+      "original_requirement": "Gia cố bảo mật chiều sâu: 100% mật khẩu băm bcrypt (0 plaintext fallback), tài khoản CSDL tối thiểu (bookingone_app DML & bookingone_ai_ro SELECT-only), vô hiệu hóa phiên cũ khi đổi mật khẩu (AuthPwdFp), chặn truy cập /.env và tài khoản @test.local ở production.",
+      "category": "EXTENDED_IMPLEMENTATION",
+      "implemented_modules_and_paths": "booking_khach_san/includes/auth.php, config/database.php, .htaccess, storage_secure_config/vnpay_merchant.local.env",
+      "db_tables_or_ai_artifacts": "nguoidung (14/14 bcrypt), MariaDB users bookingone_app@localhost & bookingone_ai_ro@localhost, NTFS ACL",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Đạt chuẩn bảo mật đồ án; khi lên production thật vẫn cần xoay vòng các khóa SEC-01..SEC-07, cấp HTTPS công khai và giới hạn bind-address Apache/MariaDB."
+    },
+    {
+      "req_id": "EXT-05",
+      "outline_section": "Mở rộng triển khai (Liêm chính khoa học AI)",
+      "original_requirement": "Cổng chống thổi phồng dữ liệu lịch phẳng (Anti-Inflation Guard) cho ML VNĐ và kiểm định hệ tư vấn trên 44 truy vấn kết hợp 5 tiêu chí độc lập không tuần hoàn (IC-1..IC-5).",
+      "category": "EXTENDED_IMPLEMENTATION",
+      "implemented_modules_and_paths": "BookingOne_AI/src/xay_dung_du_lieu_gia_vnd.py, eval_bc162_scientific.py; docs/AI_THESIS_ALIGNMENT_BC166.md",
+      "db_tables_or_ai_artifacts": "bookingone_vnd_price_quality_report.json (loại 2,196 dòng lịch phẳng), eval_44q_bc165_post_bidir96.json (Track 1: 20q, Track 2: 24q; IC-5 Top-1 Pareto Hybrid = 57.14%)",
+      "verification_status": "MET_FULL",
+      "honest_notes_or_limitations": "Bảo vệ liêm chính học thuật: công bố minh bạch proxy circularity (Pearson r=0.9516 Track 1 / 0.8569 Track 2) và từ chối huấn luyện ML giả trên 6 điểm giá lặp 367 lần."
+    }
+  ]
+}

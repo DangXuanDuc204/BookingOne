@@ -1,0 +1,130 @@
+%% Domain 7: Nhật ký Kiểm toán, Tác vụ Giữ phòng & Hỗ trợ Vận hành
+%% Source: ql_datphongkhachsan (MariaDB 10.4.32) — BC168
+erDiagram
+    lich_su_giu_phong {
+        bigint_unsigned Ma_Log_Giu_Phong PK
+        int Ma_Dat_Phong
+        int Ma_Khach_San
+        int Ma_Loai_Phong
+        int So_Luong_Phong
+        enum Hanh_Dong
+        datetime Thoi_Han_Giu_Cho
+        varchar Trang_Thai_Truoc
+        varchar Trang_Thai_Sau
+        int Nguoi_Thuc_Hien
+        varchar Vai_Tro_Thuc_Hien
+        varchar Ghi_Chu
+        datetime Thoi_Diem
+    }
+    lich_su_chay_tac_vu_giu_phong {
+        bigint_unsigned Ma_Lan_Chay PK
+        varchar Nguon_Kich_Hoat
+        datetime Thoi_Gian_Bat_Dau
+        datetime Thoi_Gian_Ket_Thuc
+        enum Trang_Thai
+        int So_Don_Quet
+        int So_Don_Giai_Phong
+        int So_Phong_Giai_Phong
+        text Chi_Tiet_Loi
+    }
+    lich_su_phan_loai_du_lieu {
+        bigint_unsigned Ma_Lich_Su PK
+        varchar Loai_Doi_Tuong
+        bigint_unsigned Ma_Doi_Tuong
+        varchar Nguon_Cu
+        varchar Nguon_Moi
+        varchar Moi_Truong_Cu
+        varchar Moi_Truong_Moi
+        varchar Trang_Thai_Cu
+        varchar Trang_Thai_Moi
+        varchar Ly_Do
+        int Nguoi_Thuc_Hien
+        datetime Ngay_Thuc_Hien
+    }
+    lich_su_kiem_duyet_khachsan {
+        int Ma_Kiem_Duyet PK
+        int Ma_Khach_San FK
+        int Ma_Nguoi_Duyet FK
+        enum Hanh_Dong
+        varchar Trang_Thai_Truoc
+        varchar Trang_Thai_Sau
+        tinyint Da_Xac_Minh_Thuc_Te
+        text Ly_Do
+        datetime Ngay_Xu_Ly
+    }
+    lich_su_kiem_duyet_loai_phong {
+        int Ma_Lich_Su PK
+        int Ma_Loai_Phong
+        int Ma_Khach_San
+        varchar Ten_Loai_Phong
+        varchar Hanh_Dong
+        varchar Trang_Thai_Truoc
+        varchar Trang_Thai_Sau
+        varchar Nguon_Du_Lieu
+        tinyint Xac_Nhan_Thong_So
+        tinyint Xac_Nhan_Quyen_Hinh_Anh
+        int Ma_Nguoi_Thuc_Hien
+        varchar Vai_Tro_Thuc_Hien
+        text Ghi_Chu
+        datetime Ngay_Thuc_Hien
+    }
+    lich_su_chinh_sach_thanh_toan {
+        int Ma_Lich_Su PK
+        int Ma_Khach_San
+        varchar Hanh_Dong
+        text Chinh_Sach_Truoc
+        text Chinh_Sach_Sau
+        int Ma_Nguoi_Thuc_Hien
+        varchar Vai_Tro_Thuc_Hien
+        varchar Ghi_Chu
+        datetime Ngay_Thuc_Hien
+    }
+    lich_su_ho_tro_don {
+        int Ma_Ho_Tro PK
+        int Ma_Dat_Phong FK
+        int Ma_Nguoi_Thuc_Hien FK
+        varchar Vai_Tro_Thuc_Hien
+        enum Thao_Tac
+        date Ngay_Nhan_Truoc
+        date Ngay_Tra_Truoc
+        date Ngay_Nhan_Sau
+        date Ngay_Tra_Sau
+        decimal Tong_Tien_Truoc
+        decimal Tong_Tien_Sau
+        decimal Chenh_Lech_Tien
+        decimal Da_Thanh_Toan
+        text Ly_Do
+        datetime Ngay_Thuc_Hien
+    }
+    email_log {
+        int Ma_Email_Log PK
+        int Ma_Dat_Phong FK
+        varchar Loai_Email
+        varchar Khoa_Chong_Trung UK
+        varchar Email_Nhan
+        varchar Tieu_De
+        enum Trang_Thai
+        varchar Thong_Bao_Loi
+        datetime Ngay_Gui
+    }
+    datphong {
+        int Ma_Dat_Phong PK
+    }
+    khachsan {
+        int Ma_Khach_San PK
+    }
+    nguoidung {
+        int Ma_Nguoi_Dung PK
+    }
+
+    %% Physical Foreign Keys (InnoDB)
+    datphong ||--o{ email_log : "Ma_Dat_Phong"
+    datphong ||--o{ lich_su_ho_tro_don : "Ma_Dat_Phong"
+    nguoidung ||--o{ lich_su_ho_tro_don : "Ma_Nguoi_Thuc_Hien"
+    khachsan ||--o{ lich_su_kiem_duyet_khachsan : "Ma_Khach_San"
+    nguoidung ||--o{ lich_su_kiem_duyet_khachsan : "Ma_Nguoi_Duyet"
+
+    %% Logical Business Relations (App-level)
+    datphong ||..o{ lich_su_giu_phong : "Ma_Dat_Phong (logical)"
+    khachsan ||..o{ lich_su_giu_phong : "Ma_Khach_San (logical)"
+    khachsan ||..o{ lich_su_chinh_sach_thanh_toan : "Ma_Khach_San (logical)"

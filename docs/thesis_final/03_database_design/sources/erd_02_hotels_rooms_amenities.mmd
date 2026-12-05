@@ -1,0 +1,186 @@
+%% Domain 2: Địa giới, Khách sạn, Loại phòng, Tiện nghi & Nội dung
+%% Source: ql_datphongkhachsan (MariaDB 10.4.32) — BC168
+erDiagram
+    tinh_thanh {
+        int Ma_Tinh_Thanh PK
+        varchar Ten_Tinh_Thanh
+        varchar Slug UK
+        varchar Hinh_Anh
+        text Mo_Ta
+        varchar Trang_Thai
+        datetime Ngay_Tao
+        int Ma_DVHC
+        varchar Loai_Diem_Den
+    }
+    don_vi_hanh_chinh {
+        int Ma_DVHC PK
+        varchar Ten_DVHC UK
+        varchar Slug UK
+        enum Loai
+        varchar Gom_Tu
+        varchar Can_Cu_Phap_Ly
+    }
+    khachsan {
+        int Ma_Khach_San PK
+        int Ma_Doi_Tac FK
+        int Ma_Tinh_Thanh FK
+        varchar Ten_Khach_San
+        varchar Slug UK
+        varchar Dia_Chi
+        varchar Mo_Ta_Ngan
+        text Mo_Ta_Chi_Tiet
+        varchar Loai_Hinh
+        int So_Sao
+        decimal Diem_Danh_Gia
+        int So_Luong_Danh_Gia
+        varchar Vi_Do
+        varchar Kinh_Do
+        varchar Website_Nguon
+        varchar Nguon_Du_Lieu
+        enum Trang_Thai
+        tinyint Noi_Bat
+        tinyint An_Danh_Muc_Chinh
+        datetime Ngay_Tao
+        datetime Ngay_Cap_Nhat
+    }
+    chinhsach_khachsan {
+        int Ma_Chinh_Sach PK
+        int Ma_Khach_San FK
+        time Gio_Nhan_Phong
+        time Gio_Tra_Phong
+        text Chinh_Sach_Tre_Em
+        text Chinh_Sach_Thu_Cung
+        text Chinh_Sach_Hut_Thuoc
+        text Chinh_Sach_Huy
+        text Quy_Dinh_Khac
+        enum Loai_Chinh_Sach_Thanh_Toan
+        decimal Ty_Le_Coc
+        decimal So_Tien_Coc_Co_Dinh
+        enum Dieu_Kien_Thu_Tien
+        int Thoi_Han_Thanh_Toan_Coc_Phut
+        enum Thoi_Diem_Thanh_Toan_Con_Lai
+        tinyint Cho_Phep_Huy_Mien_Phi
+        int So_Gio_Truoc_Checkin_Mien_Phi
+        decimal Ty_Le_Hoan_Sau_Han
+        enum Trang_Thai_Xac_Minh_Chinh_Sach
+        int Nguoi_Cap_Nhat_Chinh_Sach
+        datetime Ngay_Cap_Nhat_Chinh_Sach
+        int Nguoi_Duyet_Chinh_Sach
+        datetime Ngay_Duyet_Chinh_Sach
+    }
+    anh_khachsan {
+        int Ma_Anh PK
+        int Ma_Khach_San FK
+        varchar Duong_Dan_Anh
+        tinyint La_Anh_Chinh
+        int Thu_Tu_Hien_Thi
+        varchar Mo_Ta
+    }
+    loai_phong {
+        int Ma_Loai_Phong PK
+        int Ma_Khach_San FK
+        varchar Ten_Loai_Phong
+        varchar Slug
+        varchar Mo_Ta_Ngan
+        text Mo_Ta_Chi_Tiet
+        decimal Dien_Tich_M2
+        int So_Nguoi_Lon_Toi_Da
+        int So_Tre_Em_Toi_Da
+        varchar Loai_Giuong
+        int So_Luong_Phong
+        enum Trang_Thai
+        varchar Nguon_Du_Lieu
+        tinyint Xac_Nhan_Thong_So
+        tinyint Xac_Nhan_Quyen_Hinh_Anh
+        int Nguoi_Cap_Nhat
+        int Nguoi_Duyet
+        datetime Ngay_Duyet
+        datetime Ngay_Tao
+        datetime Ngay_Cap_Nhat
+    }
+    anh_loai_phong {
+        int Ma_Anh PK
+        int Ma_Loai_Phong FK
+        varchar Duong_Dan_Anh
+        tinyint La_Anh_Chinh
+        int Thu_Tu_Hien_Thi
+        varchar Mo_Ta
+    }
+    tiennghi {
+        int Ma_Tien_Nghi PK
+        varchar Ten_Tien_Nghi
+        varchar Icon
+        enum Loai_Tien_Nghi
+        enum Trang_Thai
+    }
+    khachsan_tiennghi {
+        int Ma_Khach_San PK,FK
+        int Ma_Tien_Nghi PK,FK
+    }
+    loai_phong_tiennghi {
+        int Ma_Loai_Phong PK,FK
+        int Ma_Tien_Nghi PK,FK
+    }
+    yeuthich_khachsan {
+        int Ma_Nguoi_Dung PK,FK
+        int Ma_Khach_San PK,FK
+        datetime Ngay_Tao
+    }
+    khachsan_da_xem {
+        int Ma_Nguoi_Dung PK,FK
+        int Ma_Khach_San PK,FK
+        datetime Lan_Xem_Cuoi
+    }
+    ung_vien_khach_san {
+        int Ma_Ung_Vien PK
+        varchar Nguon UK
+        varchar Ma_Nguon UK
+        varchar Ten_Goc
+        varchar Ten_Chuan_Hoa
+        varchar Dia_Diem_Goc
+        int Ma_Tinh_Thanh
+        int Ma_Khach_San_Trung
+        enum Trang_Thai_Xac_Minh
+        varchar Giay_Phep_Nguon
+        datetime Ngay_Tao
+    }
+    cam_nang_du_lich {
+        int Ma_Bai_Viet PK
+        varchar Tieu_De
+        varchar Slug UK
+        enum Chuyen_Muc
+        varchar Tom_Tat
+        mediumtext Noi_Dung
+        varchar Anh_Dai_Dien
+        varchar Nguon_Bai_Viet
+        enum Trang_Thai
+        date Ngay_Xuat_Ban
+        int Nguoi_Tao
+        datetime Ngay_Tao
+        datetime Ngay_Cap_Nhat
+    }
+    doitac {
+        int Ma_Doi_Tac PK
+    }
+    nguoidung {
+        int Ma_Nguoi_Dung PK
+    }
+
+    %% Physical Foreign Keys (InnoDB)
+    khachsan ||--o{ anh_khachsan : "Ma_Khach_San"
+    loai_phong ||--o{ anh_loai_phong : "Ma_Loai_Phong"
+    khachsan ||--o{ chinhsach_khachsan : "Ma_Khach_San"
+    doitac ||--o{ khachsan : "Ma_Doi_Tac"
+    tinh_thanh ||--o{ khachsan : "Ma_Tinh_Thanh"
+    khachsan ||--o{ khachsan_da_xem : "Ma_Khach_San"
+    nguoidung ||--o{ khachsan_da_xem : "Ma_Nguoi_Dung"
+    khachsan ||--o{ khachsan_tiennghi : "Ma_Khach_San"
+    tiennghi ||--o{ khachsan_tiennghi : "Ma_Tien_Nghi"
+    khachsan ||--o{ loai_phong : "Ma_Khach_San"
+    loai_phong ||--o{ loai_phong_tiennghi : "Ma_Loai_Phong"
+    tiennghi ||--o{ loai_phong_tiennghi : "Ma_Tien_Nghi"
+    khachsan ||--o{ yeuthich_khachsan : "Ma_Khach_San"
+    nguoidung ||--o{ yeuthich_khachsan : "Ma_Nguoi_Dung"
+
+    %% Logical Business Relations (App-level)
+    khachsan ||..o{ ung_vien_khach_san : "Ma_Khach_San_Trung (logical)"

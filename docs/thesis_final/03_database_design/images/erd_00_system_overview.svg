@@ -1,0 +1,383 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1184" viewBox="0 0 1680 1184">
+<defs>
+  <style>
+    .title { font-family: "Segoe UI", Arial, sans-serif; font-size: 23px; font-weight: 700; fill: #0F172A; }
+    .subtitle { font-family: "Segoe UI", Arial, sans-serif; font-size: 13px; fill: #475569; }
+    .meta { font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; font-weight: 600; fill: #1E293B; }
+    .dom-hdr { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; font-weight: 700; fill: #FFFFFF; }
+    .dom-sub { font-family: "Segoe UI", Arial, sans-serif; font-size: 11px; fill: #E2E8F0; }
+    .tbl-row { font-family: "Consolas", "Courier New", monospace; font-size: 11.5px; fill: #0F172A; }
+    .tbl-rc { font-family: "Consolas", "Courier New", monospace; font-size: 11px; fill: #64748B; }
+    .pill { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.5px; font-weight: 700; }
+    .sec-title { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; font-weight: 700; fill: #0F172A; }
+    .flow-txt { font-family: "Segoe UI", Arial, sans-serif; font-size: 11.5px; fill: #1E293B; }
+    .stat-num { font-family: "Segoe UI", Arial, sans-serif; font-size: 20px; font-weight: 700; fill: #1D4ED8; }
+    .stat-lbl { font-family: "Segoe UI", Arial, sans-serif; font-size: 11.5px; fill: #475569; }
+  </style>
+  <filter id="shadow" x="-2%" y="-2%" width="104%" height="106%">
+    <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.08"/>
+  </filter>
+</defs>
+<rect x="0" y="0" width="1680" height="1184" fill="#FFFFFF"/>
+<rect x="0" y="0" width="1680" height="108" fill="#F1F5F9"/>
+<rect x="0" y="0" width="10" height="108" fill="#1D4ED8"/>
+<line x1="0" y1="108" x2="1680" y2="108" stroke="#CBD5E1" stroke-width="2"/>
+<text x="32" y="36" class="title">KIẾN TRÚC TỔNG THỂ CƠ SỞ DỮ LIỆU BOOKINGONE — 7 DOMAIN NGHIỆP VỤ (60 BẢNG + 3 VIEW)</text>
+<text x="32" y="60" class="subtitle">Hệ quản trị: MariaDB 10.4.32 (InnoDB, utf8mb4_unicode_ci)  |  CSDL: ql_datphongkhachsan  |  Git: main@02384bf  |  Snapshot: 2026-12-05 21:16:04 +07:00</text>
+<text x="32" y="86" class="meta">Phân loại chuẩn BC167/BC168: 39 Bảng Core Business/Domain + 21 Bảng Audit/History/Security/Ops = 60 BASE TABLEs  |  3 VIEWs  |  74 Physical Foreign Keys  |  735 Cột</text>
+<rect x="40" y="132" width="382" height="398" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.8" filter="url(#shadow)"/>
+<path d="M 48 132 L 414 132 Q 422 132 422 140 L 422 188 L 40 188 L 40 140 Q 40 132 48 132 Z" fill="#1D4ED8"/>
+<text x="54" y="156" class="dom-hdr">1. Users, Auth &amp; RBAC</text>
+<text x="54" y="175" class="dom-sub">5 bảng (1 Core, 4 Audit)  ·  4 Intra-domain FKs</text>
+<rect x="50" y="195" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="68" y="206" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="94" y="206" class="tbl-row">nguoidung</text>
+<text x="410" y="206" text-anchor="end" class="tbl-rc">14</text>
+<rect x="42" y="214" width="378" height="22" fill="#F8FAFC"/>
+<rect x="50" y="217" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="68" y="228" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="94" y="228" class="tbl-row">phancong_admin_khachsan</text>
+<text x="410" y="228" text-anchor="end" class="tbl-rc">7</text>
+<rect x="50" y="239" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="68" y="250" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="94" y="250" class="tbl-row">password_reset_tokens</text>
+<text x="410" y="250" text-anchor="end" class="tbl-rc">0</text>
+<rect x="42" y="258" width="378" height="22" fill="#F8FAFC"/>
+<rect x="50" y="261" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="68" y="272" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="94" y="272" class="tbl-row">password_reset_rate_limit</text>
+<text x="410" y="272" text-anchor="end" class="tbl-rc">0</text>
+<rect x="50" y="283" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="68" y="294" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="94" y="294" class="tbl-row">lich_su_quan_tri_tai_khoan</text>
+<text x="410" y="294" text-anchor="end" class="tbl-rc">0</text>
+<line x1="50" y1="504" x2="412" y2="504" stroke="#E2E8F0" stroke-width="1"/>
+<text x="54" y="521" class="tbl-rc">FK đi sang domain khác: 1  |  FK nhận từ domain khác: 17</text>
+<rect x="446" y="132" width="382" height="398" rx="8" fill="#FFFFFF" stroke="#047857" stroke-width="1.8" filter="url(#shadow)"/>
+<path d="M 454 132 L 820 132 Q 828 132 828 140 L 828 188 L 446 188 L 446 140 Q 446 132 454 132 Z" fill="#047857"/>
+<text x="460" y="156" class="dom-hdr">2. Hotels, Rooms &amp; Amenities</text>
+<text x="460" y="175" class="dom-sub">14 bảng (12 Core, 2 Audit)  ·  11 Intra-domain FKs</text>
+<rect x="456" y="195" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="206" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="206" class="tbl-row">tinh_thanh</text>
+<text x="816" y="206" text-anchor="end" class="tbl-rc">44</text>
+<rect x="448" y="214" width="378" height="22" fill="#F8FAFC"/>
+<rect x="456" y="217" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="228" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="228" class="tbl-row">don_vi_hanh_chinh</text>
+<text x="816" y="228" text-anchor="end" class="tbl-rc">34</text>
+<rect x="456" y="239" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="250" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="250" class="tbl-row">khachsan</text>
+<text x="816" y="250" text-anchor="end" class="tbl-rc">207</text>
+<rect x="448" y="258" width="378" height="22" fill="#F8FAFC"/>
+<rect x="456" y="261" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="272" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="272" class="tbl-row">chinhsach_khachsan</text>
+<text x="816" y="272" text-anchor="end" class="tbl-rc">98</text>
+<rect x="456" y="283" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="294" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="294" class="tbl-row">anh_khachsan</text>
+<text x="816" y="294" text-anchor="end" class="tbl-rc">536</text>
+<rect x="448" y="302" width="378" height="22" fill="#F8FAFC"/>
+<rect x="456" y="305" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="316" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="316" class="tbl-row">loai_phong</text>
+<text x="816" y="316" text-anchor="end" class="tbl-rc">557</text>
+<rect x="456" y="327" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="338" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="338" class="tbl-row">anh_loai_phong</text>
+<text x="816" y="338" text-anchor="end" class="tbl-rc">919</text>
+<rect x="448" y="346" width="378" height="22" fill="#F8FAFC"/>
+<rect x="456" y="349" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="360" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="360" class="tbl-row">tiennghi</text>
+<text x="816" y="360" text-anchor="end" class="tbl-rc">32</text>
+<rect x="456" y="371" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="382" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="382" class="tbl-row">khachsan_tiennghi</text>
+<text x="816" y="382" text-anchor="end" class="tbl-rc">1,390</text>
+<rect x="448" y="390" width="378" height="22" fill="#F8FAFC"/>
+<rect x="456" y="393" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="404" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="404" class="tbl-row">loai_phong_tiennghi</text>
+<text x="816" y="404" text-anchor="end" class="tbl-rc">1,304</text>
+<rect x="456" y="415" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="426" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="426" class="tbl-row">yeuthich_khachsan</text>
+<text x="816" y="426" text-anchor="end" class="tbl-rc">3</text>
+<rect x="448" y="434" width="378" height="22" fill="#F8FAFC"/>
+<rect x="456" y="437" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="474" y="448" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="500" y="448" class="tbl-row">khachsan_da_xem</text>
+<text x="816" y="448" text-anchor="end" class="tbl-rc">45</text>
+<rect x="456" y="459" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="474" y="470" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="500" y="470" class="tbl-row">ung_vien_khach_san</text>
+<text x="816" y="470" text-anchor="end" class="tbl-rc">560</text>
+<rect x="448" y="478" width="378" height="22" fill="#F8FAFC"/>
+<rect x="456" y="481" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="492" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="492" class="tbl-row">cam_nang_du_lich</text>
+<text x="816" y="492" text-anchor="end" class="tbl-rc">4</text>
+<line x1="456" y1="504" x2="818" y2="504" stroke="#E2E8F0" stroke-width="1"/>
+<text x="460" y="521" class="tbl-rc">FK đi sang domain khác: 3  |  FK nhận từ domain khác: 18</text>
+<rect x="852" y="132" width="382" height="398" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8" filter="url(#shadow)"/>
+<path d="M 860 132 L 1226 132 Q 1234 132 1234 140 L 1234 188 L 852 188 L 852 140 Q 852 132 860 132 Z" fill="#B45309"/>
+<text x="866" y="156" class="dom-hdr">3. Pricing, Inventory &amp; Promos</text>
+<text x="866" y="175" class="dom-sub">6 bảng (4 Core, 2 Audit)  ·  2 Intra-domain FKs</text>
+<rect x="862" y="195" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="880" y="206" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="906" y="206" class="tbl-row">gia_phong</text>
+<text x="1222" y="206" text-anchor="end" class="tbl-rc">2,332</text>
+<rect x="854" y="214" width="378" height="22" fill="#F8FAFC"/>
+<rect x="862" y="217" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="880" y="228" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="906" y="228" class="tbl-row">lich_su_gia_phong</text>
+<text x="1222" y="228" text-anchor="end" class="tbl-rc">2,190</text>
+<rect x="862" y="239" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="880" y="250" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="906" y="250" class="tbl-row">phong_ton</text>
+<text x="1222" y="250" text-anchor="end" class="tbl-rc">25,712</text>
+<rect x="854" y="258" width="378" height="22" fill="#F8FAFC"/>
+<rect x="862" y="261" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="880" y="272" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="906" y="272" class="tbl-row">lich_su_ton_phong</text>
+<text x="1222" y="272" text-anchor="end" class="tbl-rc">1,206</text>
+<rect x="862" y="283" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="880" y="294" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="906" y="294" class="tbl-row">khuyenmai</text>
+<text x="1222" y="294" text-anchor="end" class="tbl-rc">6</text>
+<rect x="854" y="302" width="378" height="22" fill="#F8FAFC"/>
+<rect x="862" y="305" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="880" y="316" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="906" y="316" class="tbl-row">ma_giam_gia</text>
+<text x="1222" y="316" text-anchor="end" class="tbl-rc">18</text>
+<line x1="862" y1="504" x2="1224" y2="504" stroke="#E2E8F0" stroke-width="1"/>
+<text x="866" y="521" class="tbl-rc">FK đi sang domain khác: 5  |  FK nhận từ domain khác: 1</text>
+<rect x="1258" y="132" width="382" height="398" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.8" filter="url(#shadow)"/>
+<path d="M 1266 132 L 1632 132 Q 1640 132 1640 140 L 1640 188 L 1258 188 L 1258 140 Q 1258 132 1266 132 Z" fill="#7C3AED"/>
+<text x="1272" y="156" class="dom-hdr">4. Bookings, Payments &amp; Refunds</text>
+<text x="1272" y="175" class="dom-sub">8 bảng (8 Core, 0 Audit)  ·  7 Intra-domain FKs</text>
+<rect x="1268" y="195" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="1286" y="206" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="1312" y="206" class="tbl-row">datphong</text>
+<text x="1628" y="206" text-anchor="end" class="tbl-rc">130</text>
+<rect x="1260" y="214" width="378" height="22" fill="#F8FAFC"/>
+<rect x="1268" y="217" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="1286" y="228" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="1312" y="228" class="tbl-row">datphong_phong</text>
+<text x="1628" y="228" text-anchor="end" class="tbl-rc">130</text>
+<rect x="1268" y="239" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="1286" y="250" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="1312" y="250" class="tbl-row">datphong_gia_phong</text>
+<text x="1628" y="250" text-anchor="end" class="tbl-rc">17</text>
+<rect x="1260" y="258" width="378" height="22" fill="#F8FAFC"/>
+<rect x="1268" y="261" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="1286" y="272" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="1312" y="272" class="tbl-row">khach_o</text>
+<text x="1628" y="272" text-anchor="end" class="tbl-rc">0</text>
+<rect x="1268" y="283" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="1286" y="294" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="1312" y="294" class="tbl-row">thanhtoan</text>
+<text x="1628" y="294" text-anchor="end" class="tbl-rc">129</text>
+<rect x="1260" y="302" width="378" height="22" fill="#F8FAFC"/>
+<rect x="1268" y="305" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="1286" y="316" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="1312" y="316" class="tbl-row">huy_datphong</text>
+<text x="1628" y="316" text-anchor="end" class="tbl-rc">8</text>
+<rect x="1268" y="327" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="1286" y="338" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="1312" y="338" class="tbl-row">hoantien</text>
+<text x="1628" y="338" text-anchor="end" class="tbl-rc">0</text>
+<rect x="1260" y="346" width="378" height="22" fill="#F8FAFC"/>
+<rect x="1268" y="349" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="1286" y="360" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="1312" y="360" class="tbl-row">danhgia</text>
+<text x="1628" y="360" text-anchor="end" class="tbl-rc">120</text>
+<line x1="1268" y1="504" x2="1630" y2="504" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1272" y="521" class="tbl-rc">FK đi sang domain khác: 9  |  FK nhận từ domain khác: 5</text>
+<rect x="40" y="566" width="382" height="354" rx="8" fill="#FFFFFF" stroke="#0E7490" stroke-width="1.8" filter="url(#shadow)"/>
+<path d="M 48 566 L 414 566 Q 422 566 422 574 L 422 622 L 40 622 L 40 574 Q 40 566 48 566 Z" fill="#0E7490"/>
+<text x="54" y="590" class="dom-hdr">5. Services &amp; Consultations</text>
+<text x="54" y="609" class="dom-sub">7 bảng (6 Core, 1 Audit)  ·  6 Intra-domain FKs</text>
+<rect x="50" y="629" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="68" y="640" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="94" y="640" class="tbl-row">dichvu</text>
+<text x="410" y="640" text-anchor="end" class="tbl-rc">46</text>
+<rect x="42" y="648" width="378" height="22" fill="#F8FAFC"/>
+<rect x="50" y="651" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="68" y="662" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="94" y="662" class="tbl-row">khachsan_dichvu</text>
+<text x="410" y="662" text-anchor="end" class="tbl-rc">423</text>
+<rect x="50" y="673" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="68" y="684" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="94" y="684" class="tbl-row">loai_phong_dichvu</text>
+<text x="410" y="684" text-anchor="end" class="tbl-rc">2</text>
+<rect x="42" y="692" width="378" height="22" fill="#F8FAFC"/>
+<rect x="50" y="695" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="68" y="706" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="94" y="706" class="tbl-row">datphong_dichvu</text>
+<text x="410" y="706" text-anchor="end" class="tbl-rc">0</text>
+<rect x="50" y="717" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="68" y="728" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="94" y="728" class="tbl-row">yeu_cau_dat_phong</text>
+<text x="410" y="728" text-anchor="end" class="tbl-rc">3</text>
+<rect x="42" y="736" width="378" height="22" fill="#F8FAFC"/>
+<rect x="50" y="739" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="68" y="750" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="94" y="750" class="tbl-row">yeu_cau_dat_phong_dichvu</text>
+<text x="410" y="750" text-anchor="end" class="tbl-rc">1</text>
+<rect x="50" y="761" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="68" y="772" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="94" y="772" class="tbl-row">lich_su_yeu_cau_dat_phong</text>
+<text x="410" y="772" text-anchor="end" class="tbl-rc">3</text>
+<line x1="50" y1="894" x2="412" y2="894" stroke="#E2E8F0" stroke-width="1"/>
+<text x="54" y="911" class="tbl-rc">FK đi sang domain khác: 7  |  FK nhận từ domain khác: 0</text>
+<rect x="446" y="566" width="382" height="354" rx="8" fill="#FFFFFF" stroke="#BE123C" stroke-width="1.8" filter="url(#shadow)"/>
+<path d="M 454 566 L 820 566 Q 828 566 828 574 L 828 622 L 446 622 L 446 574 Q 446 566 454 566 Z" fill="#BE123C"/>
+<text x="460" y="590" class="dom-hdr">6. Partners, Contracts &amp; Commissions</text>
+<text x="460" y="609" class="dom-sub">12 bảng (8 Core, 4 Audit)  ·  2 Intra-domain FKs</text>
+<rect x="456" y="629" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="640" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="640" class="tbl-row">doitac</text>
+<text x="816" y="640" text-anchor="end" class="tbl-rc">4</text>
+<rect x="448" y="648" width="378" height="22" fill="#F8FAFC"/>
+<rect x="456" y="651" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="662" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="662" class="tbl-row">tai_lieu_doitac</text>
+<text x="816" y="662" text-anchor="end" class="tbl-rc">0</text>
+<rect x="456" y="673" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="474" y="684" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="500" y="684" class="tbl-row">lich_su_xac_minh_doitac</text>
+<text x="816" y="684" text-anchor="end" class="tbl-rc">0</text>
+<rect x="448" y="692" width="378" height="22" fill="#F8FAFC"/>
+<rect x="456" y="695" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="706" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="706" class="tbl-row">yeu_cau_hop_tac</text>
+<text x="816" y="706" text-anchor="end" class="tbl-rc">0</text>
+<rect x="456" y="717" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="474" y="728" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="500" y="728" class="tbl-row">lich_su_yeu_cau_hop_tac</text>
+<text x="816" y="728" text-anchor="end" class="tbl-rc">0</text>
+<rect x="448" y="736" width="378" height="22" fill="#F8FAFC"/>
+<rect x="456" y="739" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="750" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="750" class="tbl-row">hop_dong_doi_tac</text>
+<text x="816" y="750" text-anchor="end" class="tbl-rc">0</text>
+<rect x="456" y="761" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="772" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="772" class="tbl-row">cau_hinh_hoa_hong</text>
+<text x="816" y="772" text-anchor="end" class="tbl-rc">0</text>
+<rect x="448" y="780" width="378" height="22" fill="#F8FAFC"/>
+<rect x="456" y="783" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="794" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="794" class="tbl-row">hoa_hong_don</text>
+<text x="816" y="794" text-anchor="end" class="tbl-rc">130</text>
+<rect x="456" y="805" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="474" y="816" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="500" y="816" class="tbl-row">lich_su_hoa_hong</text>
+<text x="816" y="816" text-anchor="end" class="tbl-rc">0</text>
+<rect x="448" y="824" width="378" height="22" fill="#F8FAFC"/>
+<rect x="456" y="827" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="838" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="838" class="tbl-row">ky_quyet_toan_hoa_hong</text>
+<text x="816" y="838" text-anchor="end" class="tbl-rc">0</text>
+<rect x="456" y="849" width="36" height="15" rx="3" fill="#DBEAFE"/>
+<text x="474" y="860" text-anchor="middle" class="pill" fill="#1E40AF">CORE</text>
+<text x="500" y="860" class="tbl-row">chi_tiet_quyet_toan_hoa_hong</text>
+<text x="816" y="860" text-anchor="end" class="tbl-rc">0</text>
+<rect x="448" y="868" width="378" height="22" fill="#F8FAFC"/>
+<rect x="456" y="871" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="474" y="882" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="500" y="882" class="tbl-row">lich_su_quyet_toan_hoa_hong</text>
+<text x="816" y="882" text-anchor="end" class="tbl-rc">0</text>
+<line x1="456" y1="894" x2="818" y2="894" stroke="#E2E8F0" stroke-width="1"/>
+<text x="460" y="911" class="tbl-rc">FK đi sang domain khác: 12  |  FK nhận từ domain khác: 1</text>
+<rect x="852" y="566" width="382" height="354" rx="8" fill="#FFFFFF" stroke="#334155" stroke-width="1.8" filter="url(#shadow)"/>
+<path d="M 860 566 L 1226 566 Q 1234 566 1234 574 L 1234 622 L 852 622 L 852 574 Q 852 566 860 566 Z" fill="#334155"/>
+<text x="866" y="590" class="dom-hdr">7. Audit, Scheduler &amp; Support</text>
+<text x="866" y="609" class="dom-sub">8 bảng (0 Core, 8 Audit)  ·  0 Intra-domain FKs</text>
+<rect x="862" y="629" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="880" y="640" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="906" y="640" class="tbl-row">lich_su_giu_phong</text>
+<text x="1222" y="640" text-anchor="end" class="tbl-rc">185</text>
+<rect x="854" y="648" width="378" height="22" fill="#F8FAFC"/>
+<rect x="862" y="651" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="880" y="662" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="906" y="662" class="tbl-row">lich_su_chay_tac_vu_giu_phong</text>
+<text x="1222" y="662" text-anchor="end" class="tbl-rc">1,135</text>
+<rect x="862" y="673" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="880" y="684" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="906" y="684" class="tbl-row">lich_su_phan_loai_du_lieu</text>
+<text x="1222" y="684" text-anchor="end" class="tbl-rc">242</text>
+<rect x="854" y="692" width="378" height="22" fill="#F8FAFC"/>
+<rect x="862" y="695" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="880" y="706" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="906" y="706" class="tbl-row">lich_su_kiem_duyet_khachsan</text>
+<text x="1222" y="706" text-anchor="end" class="tbl-rc">10</text>
+<rect x="862" y="717" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="880" y="728" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="906" y="728" class="tbl-row">lich_su_kiem_duyet_loai_phong</text>
+<text x="1222" y="728" text-anchor="end" class="tbl-rc">124</text>
+<rect x="854" y="736" width="378" height="22" fill="#F8FAFC"/>
+<rect x="862" y="739" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="880" y="750" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="906" y="750" class="tbl-row">lich_su_chinh_sach_thanh_toan</text>
+<text x="1222" y="750" text-anchor="end" class="tbl-rc">0</text>
+<rect x="862" y="761" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="880" y="772" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="906" y="772" class="tbl-row">lich_su_ho_tro_don</text>
+<text x="1222" y="772" text-anchor="end" class="tbl-rc">0</text>
+<rect x="854" y="780" width="378" height="22" fill="#F8FAFC"/>
+<rect x="862" y="783" width="36" height="15" rx="3" fill="#E2E8F0"/>
+<text x="880" y="794" text-anchor="middle" class="pill" fill="#475569">AUD</text>
+<text x="906" y="794" class="tbl-row">email_log</text>
+<text x="1222" y="794" text-anchor="end" class="tbl-rc">14</text>
+<line x1="862" y1="894" x2="1224" y2="894" stroke="#E2E8F0" stroke-width="1"/>
+<text x="866" y="911" class="tbl-rc">FK đi sang domain khác: 5  |  FK nhận từ domain khác: 0</text>
+<rect x="1258" y="566" width="382" height="354" rx="8" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.8" filter="url(#shadow)"/>
+<path d="M 1266 566 L 1632 566 Q 1640 566 1640 574 L 1640 622 L 1258 622 L 1258 574 Q 1258 566 1266 566 Z" fill="#0F172A"/>
+<text x="1272" y="590" class="dom-hdr">3 Physical SQL Views &amp; Đối soát Schema</text>
+<text x="1272" y="609" class="dom-sub">Tổng thể 63 đối tượng DB trong ql_datphongkhachsan</text>
+<rect x="1270" y="632" width="38" height="16" rx="3" fill="#FEF3C7"/>
+<text x="1289" y="644" text-anchor="middle" class="pill" fill="#92400E">VIEW</text>
+<text x="1316" y="644" class="tbl-row" font-weight="700">view_datphong_gan_day</text>
+<text x="1316" y="659" class="tbl-rc">datphong + khachsan (12 cột)</text>
+<rect x="1270" y="670" width="38" height="16" rx="3" fill="#FEF3C7"/>
+<text x="1289" y="682" text-anchor="middle" class="pill" fill="#92400E">VIEW</text>
+<text x="1316" y="682" class="tbl-row" font-weight="700">view_doanh_thu_ngay</text>
+<text x="1316" y="697" class="tbl-rc">thanhtoan GROUP BY date (3 cột)</text>
+<rect x="1270" y="708" width="38" height="16" rx="3" fill="#FEF3C7"/>
+<text x="1289" y="720" text-anchor="middle" class="pill" fill="#92400E">VIEW</text>
+<text x="1316" y="720" class="tbl-row" font-weight="700">view_khachsan_gia_thap_nhat</text>
+<text x="1316" y="735" class="tbl-rc">khachsan + tinh_thanh + loai_phong + gia_phong</text>
+<line x1="1270" y1="758" x2="1628" y2="758" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1272" y="778" class="flow-txt" font-weight="700">Đối soát phạm vi BC166 vs BC167/BC168:</text>
+<text x="1272" y="797" class="flow-txt">• BC166 (BC166-20): Fingerprint tập con 35 bảng lõi</text>
+<text x="1272" y="816" class="flow-txt">• BC167/BC168: Toàn bộ 60 BASE TABLEs + 3 VIEWs</text>
+<text x="1272" y="835" class="flow-txt">  - 39 bảng Core Business/Domain</text>
+<text x="1272" y="854" class="flow-txt">  - 21 bảng Audit / History / Security / Ops</text>
+<text x="1272" y="873" class="flow-txt">  - 74 Physical Foreign Keys (InnoDB)</text>
+<text x="1272" y="892" class="flow-txt">  - Tổng số bản ghi sống: 40,074 rows</text>
+<rect x="40" y="950" width="1600" height="178" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+<text x="56" y="976" class="sec-title">Ma trận Liên kết Khóa ngoại Vật lý Liên Domain (Cross-Domain Physical FKs: 42  |  Intra-Domain FKs: 32  |  Tổng = 74 FKs)</text>
+<text x="58" y="1004" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D6</tspan> (Partners, Contracts &amp; Commissions) → <tspan font-weight="700" fill="#047857">D1</tspan> (Users, Auth &amp; RBAC): <tspan font-weight="700">6 FK</tspan></text>
+<text x="590" y="1004" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D4</tspan> (Bookings, Payments &amp; Refunds) → <tspan font-weight="700" fill="#047857">D1</tspan> (Users, Auth &amp; RBAC): <tspan font-weight="700">5 FK</tspan></text>
+<text x="1120" y="1004" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D5</tspan> (Services &amp; Consultations) → <tspan font-weight="700" fill="#047857">D2</tspan> (Hotels, Rooms &amp; Amenities): <tspan font-weight="700">5 FK</tspan></text>
+<text x="58" y="1027" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D3</tspan> (Pricing, Inventory &amp; Promos) → <tspan font-weight="700" fill="#047857">D2</tspan> (Hotels, Rooms &amp; Amenities): <tspan font-weight="700">4 FK</tspan></text>
+<text x="590" y="1027" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D6</tspan> (Partners, Contracts &amp; Commissions) → <tspan font-weight="700" fill="#047857">D2</tspan> (Hotels, Rooms &amp; Amenities): <tspan font-weight="700">4 FK</tspan></text>
+<text x="1120" y="1027" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D4</tspan> (Bookings, Payments &amp; Refunds) → <tspan font-weight="700" fill="#047857">D2</tspan> (Hotels, Rooms &amp; Amenities): <tspan font-weight="700">3 FK</tspan></text>
+<text x="58" y="1050" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D2</tspan> (Hotels, Rooms &amp; Amenities) → <tspan font-weight="700" fill="#047857">D1</tspan> (Users, Auth &amp; RBAC): <tspan font-weight="700">2 FK</tspan></text>
+<text x="590" y="1050" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D6</tspan> (Partners, Contracts &amp; Commissions) → <tspan font-weight="700" fill="#047857">D4</tspan> (Bookings, Payments &amp; Refunds): <tspan font-weight="700">2 FK</tspan></text>
+<text x="1120" y="1050" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D7</tspan> (Audit, Scheduler &amp; Support) → <tspan font-weight="700" fill="#047857">D1</tspan> (Users, Auth &amp; RBAC): <tspan font-weight="700">2 FK</tspan></text>
+<text x="58" y="1073" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D7</tspan> (Audit, Scheduler &amp; Support) → <tspan font-weight="700" fill="#047857">D4</tspan> (Bookings, Payments &amp; Refunds): <tspan font-weight="700">2 FK</tspan></text>
+<text x="590" y="1073" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D1</tspan> (Users, Auth &amp; RBAC) → <tspan font-weight="700" fill="#047857">D2</tspan> (Hotels, Rooms &amp; Amenities): <tspan font-weight="700">1 FK</tspan></text>
+<text x="1120" y="1073" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D2</tspan> (Hotels, Rooms &amp; Amenities) → <tspan font-weight="700" fill="#047857">D6</tspan> (Partners, Contracts &amp; Commissions): <tspan font-weight="700">1 FK</tspan></text>
+<text x="58" y="1096" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D3</tspan> (Pricing, Inventory &amp; Promos) → <tspan font-weight="700" fill="#047857">D1</tspan> (Users, Auth &amp; RBAC): <tspan font-weight="700">1 FK</tspan></text>
+<text x="590" y="1096" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D4</tspan> (Bookings, Payments &amp; Refunds) → <tspan font-weight="700" fill="#047857">D3</tspan> (Pricing, Inventory &amp; Promos): <tspan font-weight="700">1 FK</tspan></text>
+<text x="1120" y="1096" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D5</tspan> (Services &amp; Consultations) → <tspan font-weight="700" fill="#047857">D1</tspan> (Users, Auth &amp; RBAC): <tspan font-weight="700">1 FK</tspan></text>
+<text x="58" y="1119" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D5</tspan> (Services &amp; Consultations) → <tspan font-weight="700" fill="#047857">D4</tspan> (Bookings, Payments &amp; Refunds): <tspan font-weight="700">1 FK</tspan></text>
+<text x="590" y="1119" class="flow-txt"><tspan font-weight="700" fill="#1D4ED8">D7</tspan> (Audit, Scheduler &amp; Support) → <tspan font-weight="700" fill="#047857">D2</tspan> (Hotels, Rooms &amp; Amenities): <tspan font-weight="700">1 FK</tspan></text>
+<text x="40" y="1166" class="tbl-rc">BookingOne Thesis Final Package (BC168) — Nguồn dữ liệu trực tiếp từ information_schema (ql_datphongkhachsan) — Không chứa PII / mật khẩu / bí mật.</text>
+</svg>

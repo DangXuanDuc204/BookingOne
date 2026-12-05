@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import copy
 import csv
+import hashlib
 import json
 import py_compile
 import sys
@@ -567,6 +568,105 @@ def test_bc165_ml_benchmark_readonly_reproduction_and_vnd_chua_du_du_lieu():
     assert vnd_audit["sandbox_paid_rows"] == 2
     assert vnd_audit["legacy_unverified_public_paid_rows"] == 1
     assert vnd_audit["historical_demo_any_paid_rows"] == 77
+
+
+# =============================================================================
+# 3b. [BC168 OBS-02] /api/price-model-status Research Snapshot vs Live Runtime
+# =============================================================================
+
+LOCKED_VND_QUALITY_REPORT_SHA256 = "c85b7fa68f445b56ebe9ff931b46c10eb4b2b4bda29c6b0b4c3f044638f29446"
+
+
+def test_bc168_obs02_price_model_status_separates_research_snapshot_and_live_runtime():
+    report_path = PROJECT_ROOT / "data" / "bookingone_vnd_price_quality_report.json"
+    assert report_path.is_file()
+    actual_sha256 = hashlib.sha256(report_path.read_bytes()).hexdigest()
+    assert actual_sha256 == LOCKED_VND_QUALITY_REPORT_SHA256
+
+    app = create_app(catalog_loader=build_test_bookable_catalog)
+    client = app.test_client()
+    resp = client.get("/api/price-model-status")
+    assert resp.status_code == 200
+    body = resp.get_json()
+
+    # Backward-compatible top-level keys & CHUA_DU_DU_LIEU invariance
+    assert body["success"] is True
+    assert body["readiness"] == "CHUA_DU_DU_LIEU"
+    assert body["model_ready"] is False
+    assert body["checkout_price_source"] == "mysql_gia_phong"
+    assert body["snapshot_vs_runtime_separated"] is True
+    assert "booking_price_rows_non_cancelled" not in body
+
+    # Explicit frozen BC164 research_snapshot
+    snap = body["research_snapshot"]
+    assert snap["is_frozen_research_audit"] is True
+    assert snap["snapshot_label"] == "BC164_FROZEN_DATASET_AUDIT"
+    assert snap["source_file"] == "BookingOne_AI/data/bookingone_vnd_price_quality_report.json"
+    assert snap["source_sha256"] == LOCKED_VND_QUALITY_REPORT_SHA256
+    assert snap["generated_at"] == "2026-12-05T16:52:42.432562+07:00"
+    assert snap["readiness"] == "CHUA_DU_DU_LIEU"
+    assert snap["booking_price_rows_non_cancelled"] == 103
+    assert snap["verified_commercial_paid_rows"] == 0
+
+    # Explicit live_runtime_stats queried from ql_datphongkhachsan via bookingone_ai_ro
+    live = body["live_runtime_stats"]
+    assert live["available"] is True
+    assert live["source"] == "live_mysql_bookingone_ai_ro"
+    assert live["database_name"] == "ql_datphongkhachsan"
+    assert str(live["checked_at"]).endswith("+07:00")
+    assert live["datphong_total"] == 130
+    assert live["booking_price_rows_non_cancelled"] == 102
+    assert live["operational_valid_bookings"] == 5
+    assert live["verified_commercial_paid_rows"] == 0
+    assert live["gia_phong_public_total_rows"] == 2202
+    assert live["gia_phong_public_distinct_prices"] == 6
+    assert live["gia_phong_public_future_365d_rows"] == 2190
+
+    # Ensure vnd_dataset never misleads callers into thinking 103 is live runtime
+    vd = body["vnd_dataset"]
+    assert vd["booking_price_rows_non_cancelled"] == 102
+    assert vd["research_snapshot_booking_price_rows_non_cancelled"] == 103
+    assert vd["snapshot_sha256"] == LOCKED_VND_QUALITY_REPORT_SHA256
+    assert vd["verified_commercial_paid_rows"] == 0
+
+    # Re-verify locked research JSON untouched after endpoint call
+    assert hashlib.sha256(report_path.read_bytes()).hexdigest() == LOCKED_VND_QUALITY_REPORT_SHA256
+
+
+def test_bc168_obs02_price_model_status_db_unavailable_safe_fallback():
+    def _failing_runtime_loader():
+        raise RuntimeError("simulated mysql connection refused")
+
+    app = create_app(
+        catalog_loader=build_test_bookable_catalog,
+        live_runtime_stats_loader=_failing_runtime_loader,
+    )
+    client = app.test_client()
+    resp = client.get("/api/price-model-status")
+    assert resp.status_code == 200
+    body = resp.get_json()
+
+    assert body["success"] is True
+    assert body["readiness"] == "CHUA_DU_DU_LIEU"
+    assert body["model_ready"] is False
+    assert body["checkout_price_source"] == "mysql_gia_phong"
+
+    # Frozen research snapshot still accurately labeled with 103
+    assert body["research_snapshot"]["is_frozen_research_audit"] is True
+    assert body["research_snapshot"]["booking_price_rows_non_cancelled"] == 103
+    assert body["research_snapshot"]["source_sha256"] == LOCKED_VND_QUALITY_REPORT_SHA256
+
+    # Live stats fail safely with None + fallback_note (NEVER masquerading 103 as live)
+    live = body["live_runtime_stats"]
+    assert live["available"] is False
+    assert live["source"] == "live_mysql_bookingone_ai_ro"
+    assert live["booking_price_rows_non_cancelled"] is None
+    assert live["datphong_total"] is None
+    assert str(live["checked_at"]).endswith("+07:00")
+    assert live.get("fallback_note")
+    assert "simulated mysql" not in json.dumps(body, ensure_ascii=False)
+    assert body["vnd_dataset"]["booking_price_rows_non_cancelled"] is None
+    assert body["vnd_dataset"]["research_snapshot_booking_price_rows_non_cancelled"] == 103
 
 
 # =============================================================================

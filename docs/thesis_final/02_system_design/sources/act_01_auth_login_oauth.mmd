@@ -1,0 +1,27 @@
+%% Biểu đồ Hoạt động 01 — Xác thực Đăng nhập & Google OAuth 2.0
+flowchart TD
+  subgraph U["Người dùng (Browser)"]
+    S(("Start"))
+    D1{"Chọn phương thức?"}
+    E1["Từ chối / Chuyển liên kết tài khoản"]
+    E((("End")))
+  end
+  subgraph P["PHP Auth & RBAC (auth.php)"]
+    A1["Kiểm tra CSRF, @test.local guard & password_verify()"]
+    D2{"Hợp lệ & Trang_Thai='active'?"}
+    A3["session_regenerate_id(true) + AuthPwdFp + Rotate CSRF"]
+    A4["Điều hướng theo RBAC (admin/index.php hoặc index.php)"]
+  end
+  subgraph G["Google OAuth / MariaDB"]
+    A2["Xác thực Google OAuth (CSRF state + code exchange)"]
+  end
+  S --> D1
+  D1 -->|"Email/Mật khẩu"| A1
+  D1 -->|"Google OAuth"| A2
+  A2 -->|"Profile verified"| D2
+  A1 --> D2
+  D2 -->|"Không"| E1
+  D2 -->|"Có"| A3
+  A3 --> A4
+  A4 --> E
+  E1 --> E

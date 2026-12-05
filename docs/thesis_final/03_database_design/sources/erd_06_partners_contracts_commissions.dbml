@@ -1,0 +1,350 @@
+// Domain 6: Đối tác, Hợp đồng & Quyết toán Hoa hồng
+// Database: ql_datphongkhachsan (MariaDB 10.4.32) — BC168
+
+Project BookingOne_D6 {
+  database_type: 'MySQL'
+  Note: 'Domain 6: Đối tác, Hợp đồng & Quyết toán Hoa hồng'
+}
+
+Table doitac {
+  Ma_Doi_Tac int(11) [pk, increment, not null]
+  Ma_Nguoi_Dung int(11) [not null]
+  Ten_Doi_Tac varchar(150) [not null]
+  Ten_Cong_Ty varchar(200)
+  Dia_Chi varchar(255)
+  Ma_So_Thue varchar(50)
+  So_Hop_Dong varchar(80)
+  Phuong_Thuc_Xac_Nhan varchar(64) [not null]
+  Hieu_Luc_Tu date
+  Hieu_Luc_Den date
+  Duoc_Phep_Nhan_Booking tinyint(1) [not null]
+  Trang_Thai_Xac_Minh varchar(64) [not null]
+  Can_Cu_Hop_Tac varchar(255)
+  Nguoi_Duyet int(11)
+  Ngay_Duyet datetime
+  Chinh_Sach_Thanh_Toan varchar(64) [not null]
+  Ty_Le_Thue_VAT decimal(5,2) [not null]
+  Ty_Le_Phi_Dich_Vu decimal(5,2) [not null]
+  Thoi_Han_Giu_Cho_Phut int(11) [not null]
+  Ghi_Chu text
+  Trang_Thai varchar(64)
+  Ngay_Tao datetime
+  Note: 'Hồ sơ đối tác khách sạn (pháp nhân, mã số thuế, người đại diện, trạng thái xác minh KYC).'
+}
+
+Table tai_lieu_doitac {
+  Ma_Tai_Lieu bigint(20) [pk, increment, not null]
+  Ma_Doi_Tac int(11) [not null]
+  Ma_Khach_San int(11) [not null]
+  Loai_Tai_Lieu varchar(64) [not null]
+  Ten_File_Goc varchar(255) [not null]
+  Duong_Dan_Bao_Mat varchar(255) [not null]
+  Mime_Type varchar(100) [not null]
+  Kich_Thuoc_Bytes int(11) [not null]
+  Sha256_Hash char(64) [not null]
+  Trang_Thai_Tai_Lieu varchar(64) [not null]
+  Trang_Thai_Tham_Dinh varchar(64) [not null]
+  Nguoi_Tham_Dinh int(11)
+  Ngay_Tham_Dinh datetime
+  Ghi_Chu_Tham_Dinh varchar(255)
+  La_Tai_Lieu_Kiem_Thu tinyint(1) [not null]
+  Nguoi_Tai_Len int(11) [not null]
+  Vai_Tro_Tai_Len varchar(50) [not null]
+  Thoi_Gian_Tai_Len datetime [not null]
+  Note: 'Kho tài liệu pháp lý/KYC của đối tác kèm hàm băm SHA-256 và trạng thái thẩm định.'
+}
+
+Table lich_su_xac_minh_doitac {
+  Ma_Log bigint(20) [pk, increment, not null]
+  Ma_Khach_San int(11) [not null]
+  Ma_Doi_Tac int(11)
+  Hanh_Dong varchar(60) [not null]
+  Trang_Thai_Xac_Minh_Truoc varchar(32)
+  Trang_Thai_Xac_Minh_Sau varchar(32) [not null]
+  So_Hop_Dong varchar(80)
+  Can_Cu_Hop_Tac varchar(255)
+  Duoc_Phep_Booking_Sau tinyint(1) [not null]
+  Nguoi_Thuc_Hien int(11) [not null]
+  Vai_Tro_Thuc_Hien varchar(50) [not null]
+  Ghi_Chu varchar(255)
+  Thoi_Diem datetime [not null]
+  Note: 'Nhật ký thẩm định, phê duyệt hoặc từ chối xác minh hồ sơ đối tác.'
+}
+
+Table yeu_cau_hop_tac {
+  Ma_Yeu_Cau int(11) [pk, increment, not null]
+  Ma_Ho_So varchar(32) [not null, unique]
+  Loai_Dang_Ky varchar(64) [not null]
+  Ma_Khach_San_Lien_Ket int(11)
+  Ma_Nguoi_Dung_Gui int(11)
+  Ten_Nguoi_Dai_Dien varchar(150) [not null]
+  Chuc_Vu_Dai_Dien varchar(100)
+  Email varchar(150) [not null]
+  So_Dien_Thoai varchar(30) [not null]
+  Ten_Khach_San varchar(255) [not null]
+  Ten_Phap_Nhan varchar(255) [not null]
+  Ma_So_Thue varchar(50)
+  Ma_Tinh_Thanh int(11) [not null]
+  Dia_Chi varchar(255) [not null]
+  So_Phong_Du_Kien int(11) [not null]
+  Vi_Do decimal(10,7)
+  Kinh_Do decimal(10,7)
+  Xac_Nhan_Vi_Tri tinyint(1) [not null]
+  Nguon_Vi_Tri varchar(50)
+  De_Nghi_Hop_Tac text
+  Chinh_Sach_Thanh_Toan_De_Xuat varchar(64) [not null]
+  Tai_Lieu_Dinh_Kem varchar(255)
+  Tai_Lieu_Ten_Goc varchar(255)
+  Tai_Lieu_Mime varchar(100)
+  Tai_Lieu_Size int(11) [not null]
+  Tai_Lieu_Sha256 char(64)
+  Trang_Thai varchar(64) [not null]
+  Phan_Hoi_Admin text
+  Nguoi_Xu_Ly int(11)
+  Thoi_Gian_Xu_Ly datetime
+  Ma_Doi_Tac_Tao int(11)
+  Ma_Khach_San_Tao int(11)
+  Ma_Tai_Khoan_Doi_Tac int(11)
+  Ip_Gui varchar(45)
+  Ngay_Tao datetime [not null]
+  Ngay_Cap_Nhat datetime [not null]
+  Note: 'Hồ sơ đăng ký hợp tác mở bán khách sạn mới trên nền tảng BookingOne.'
+}
+
+Table lich_su_yeu_cau_hop_tac {
+  Ma_Lich_Su bigint(20) [pk, increment, not null]
+  Ma_Yeu_Cau int(11) [not null]
+  Trang_Thai_Truoc varchar(30)
+  Trang_Thai_Sau varchar(30) [not null]
+  Hanh_Dong varchar(60) [not null]
+  Noi_Dung text
+  Nguoi_Thuc_Hien int(11)
+  Vai_Tro_Thuc_Hien varchar(30)
+  Thoi_Gian datetime [not null]
+  Note: 'Nhật ký xét duyệt và phản hồi hồ sơ đăng ký hợp tác.'
+}
+
+Table hop_dong_doi_tac {
+  Ma_Hop_Dong int(11) [pk, increment, not null]
+  Ma_Yeu_Cau int(11)
+  Ma_Doi_Tac int(11)
+  Ma_Khach_San int(11)
+  So_Hop_Dong varchar(80) [not null, unique]
+  Ten_Phap_Nhan varchar(255) [not null]
+  Ma_So_Thue varchar(50)
+  Ten_Nguoi_Dai_Dien varchar(150) [not null]
+  Chuc_Vu_Dai_Dien varchar(100)
+  Email_Doi_Tac varchar(150) [not null]
+  So_Dien_Thoai varchar(30) [not null]
+  Ten_Khach_San varchar(255) [not null]
+  Dia_Chi_Khach_San varchar(255) [not null]
+  Ty_Le_Hoa_Hong decimal(5,2) [not null]
+  Chinh_Sach_Thanh_Toan varchar(60) [not null]
+  Chinh_Sach_Huy_Mac_Dinh varchar(255) [not null]
+  Ngay_Bat_Dau date [not null]
+  Ngay_Ket_Thuc date [not null]
+  Dieu_Khoan_Bo_Sung text
+  Trang_Thai_Hop_Dong varchar(64) [not null]
+  Nguoi_Soan int(11)
+  Ngay_Soan datetime
+  Nguoi_Ky_Doi_Tac int(11)
+  Ten_Nguoi_Ky_Doi_Tac varchar(150)
+  Ngay_Doi_Tac_Ky datetime
+  Ip_Doi_Tac_Ky varchar(45)
+  Nguoi_Xac_Minh int(11)
+  Ngay_Xac_Minh datetime
+  Noi_Dung_Snapshot_Hash char(64)
+  Ngay_Tao datetime [not null]
+  Ngay_Cap_Nhat datetime [not null]
+  Note: 'Hợp đồng hợp tác thương mại giữa nền tảng và đối tác (tỷ lệ hoa hồng, hiệu lực, chữ ký/IP ký).'
+}
+
+Table cau_hinh_hoa_hong {
+  Ma_Cau_Hinh int(11) [pk, increment, not null]
+  Ma_Khach_San int(11) [not null, unique]
+  Ty_Le_Phan_Tram decimal(5,2) [not null]
+  Ngay_Hieu_Luc date [not null, unique]
+  Trang_Thai varchar(64) [not null]
+  Ma_Nguoi_Tao int(11) [not null]
+  Ghi_Chu varchar(255)
+  Ngay_Tao datetime [not null]
+  Note: 'Cấu hình tỷ lệ hoa hồng hiệu lực theo khách sạn và khoảng thời gian áp dụng.'
+}
+
+Table hoa_hong_don {
+  Ma_Hoa_Hong_Don int(11) [pk, increment, not null]
+  Ma_Dat_Phong int(11) [not null, unique]
+  Ma_Khach_San int(11) [not null]
+  Ty_Le_Hoa_Hong decimal(5,2)
+  Co_So_Tinh decimal(12,2) [not null]
+  Tien_Hoa_Hong_Du_Kien decimal(12,2) [not null]
+  Tien_Hoa_Hong_Thuc_Nhan decimal(12,2) [not null]
+  Trang_Thai_Ghi_Nhan varchar(64) [not null]
+  Ngay_Cap_Nhat datetime [not null]
+  Note: 'Bản ghi tính toán hoa hồng cho từng đơn đặt phòng (doanh thu thuần, tỷ lệ snapshot, tiền hoa hồng dự kiến/thực nhận).'
+}
+
+Table lich_su_hoa_hong {
+  Ma_Lich_Su int(11) [pk, increment, not null]
+  Ma_Khach_San int(11) [not null]
+  Ty_Le_Cu decimal(5,2)
+  Ty_Le_Moi decimal(5,2) [not null]
+  Ngay_Hieu_Luc date [not null]
+  Ma_Nguoi_Thuc_Hien int(11) [not null]
+  Ghi_Chu varchar(255)
+  Ngay_Thay_Doi datetime [not null]
+  Note: 'Nhật ký thay đổi cấu hình tỷ lệ hoa hồng theo khách sạn.'
+}
+
+Table ky_quyet_toan_hoa_hong {
+  Ma_Ky_Quyet_Toan int(11) [pk, increment, not null]
+  Ma_Khach_San int(11) [not null]
+  Tu_Ngay date [not null]
+  Den_Ngay date [not null]
+  So_Don_Hop_Le int(11) [not null]
+  Tong_Thu_Hop_Le decimal(14,2) [not null]
+  Tong_Hoan_Thuc_Te decimal(14,2) [not null]
+  Doanh_Thu_Thuan decimal(14,2) [not null]
+  Co_So_Tinh_Hoa_Hong decimal(14,2) [not null]
+  Tong_Hoa_Hong_Phai_Quyet_Toan decimal(14,2) [not null]
+  Trang_Thai varchar(64) [not null]
+  Ma_Chung_Tu_Chuyen_Tien varchar(100)
+  Ngay_Xac_Nhan_Chuyen_Tien datetime
+  Ghi_Chu varchar(255)
+  Ma_Nguoi_Tao int(11) [not null]
+  Ma_Nguoi_Xac_Nhan int(11)
+  Ngay_Tao datetime [not null]
+  Ngay_Cap_Nhat datetime [not null]
+  Note: 'Kỳ quyết toán đối soát hoa hồng định kỳ theo đối tác/khách sạn và trạng thái chuyển tiền.'
+}
+
+Table chi_tiet_quyet_toan_hoa_hong {
+  Ma_Chi_Tiet int(11) [pk, increment, not null]
+  Ma_Ky_Quyet_Toan int(11) [not null]
+  Ma_Dat_Phong int(11) [not null]
+  Active_Booking_Lock int(11) [unique]
+  Ty_Le_Hoa_Hong_Snapshot decimal(5,2) [not null]
+  Tien_Thu_Hop_Le decimal(14,2) [not null]
+  Tien_Hoan_Thuc_Te decimal(14,2) [not null]
+  Doanh_Thu_Thuan decimal(14,2) [not null]
+  Co_So_Tinh decimal(14,2) [not null]
+  Tien_Hoa_Hong_Quyet_Toan decimal(14,2) [not null]
+  Trang_Thai_Hieu_Luc varchar(64) [not null]
+  Ngay_Tao datetime [not null]
+  Note: 'Chi tiết từng đơn đặt phòng được tổng hợp vào kỳ quyết toán hoa hồng.'
+}
+
+Table lich_su_quyet_toan_hoa_hong {
+  Ma_Lich_Su int(11) [pk, increment, not null]
+  Ma_Ky_Quyet_Toan int(11) [not null]
+  Hanh_Dong varchar(50) [not null]
+  Trang_Thai_Cu varchar(30)
+  Trang_Thai_Moi varchar(30) [not null]
+  Ma_Chung_Tu varchar(100)
+  Ma_Nguoi_Thuc_Hien int(11) [not null]
+  Ghi_Chu varchar(255)
+  Ngay_Thuc_Hien datetime [not null]
+  Note: 'Nhật ký chuyển trạng thái và xác nhận chứng từ thanh toán kỳ quyết toán hoa hồng.'
+}
+
+Table datphong {
+  Ma_Dat_Phong int(11) [pk, increment, not null]
+  Ma_Don_Dat_Phong varchar(50) [not null, unique]
+  Ma_Xac_Nhan_Khach_San varchar(80)
+  Nguoi_Xac_Nhan_Khach_San int(11)
+  Ngay_Xac_Nhan_Khach_San datetime
+  Ghi_Chu_Xac_Nhan_Khach_San varchar(255)
+  Ma_Nguoi_Dung int(11)
+  Ma_Khach_San int(11) [not null]
+  Ngay_Nhan_Phong date [not null]
+  Ngay_Tra_Phong date [not null]
+  So_Dem int(11) [not null]
+  Tam_Tinh decimal(12,2)
+  Ma_Giam_Gia int(11)
+  Ma_Code_Giam_Gia varchar(50)
+  So_Tien_Giam decimal(12,2)
+  Tong_Tien decimal(12,2)
+  Chinh_Sach_Coc_Ap_Dung varchar(32)
+  Ty_Le_Coc_Ap_Dung decimal(5,2)
+  So_Tien_Can_Coc decimal(12,2)
+  Thoi_Han_Thanh_Toan_Coc datetime
+  Thoi_Diem_Thanh_Toan_Con_Lai varchar(40)
+  Snapshot_Chinh_Sach_Huy text
+  Trang_Thai_Dat_Phong varchar(64)
+  Trang_Thai_Thanh_Toan varchar(64)
+  Ten_Nguoi_Lien_He varchar(100) [not null]
+  Email_Lien_He varchar(100)
+  So_Dien_Thoai_Lien_He varchar(20) [not null]
+  Yeu_Cau_Dac_Biet text
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+  Thoi_Han_Giu_Cho datetime
+  Da_Giai_Phong_Giu_Cho tinyint(1) [not null]
+  Thoi_Gian_Giai_Phong datetime
+  Ly_Do_Giai_Phong varchar(255)
+  Idempotency_Key varchar(64) [unique]
+  Nguon_Du_Lieu_Giao_Dich varchar(32)
+  Moi_Truong_Du_Lieu varchar(24)
+  Trang_Thai_Xac_Minh_Du_Lieu varchar(24) [not null]
+  Ma_Tham_Chieu_Xac_Minh varchar(100)
+  Ngay_Xac_Minh_Du_Lieu datetime
+  Nguoi_Xac_Minh_Du_Lieu int(11)
+  Note: '[External Ref] Bảng giao dịch trung tâm lưu thông tin đơn đặt phòng, liên hệ, tổng tiền, trạng thái đơn, thanh toán và nguồn dữ liệu.'
+}
+
+Table khachsan {
+  Ma_Khach_San int(11) [pk, increment, not null]
+  Ma_Doi_Tac int(11)
+  Ma_Tinh_Thanh int(11) [not null]
+  Ten_Khach_San varchar(200) [not null]
+  Slug varchar(220) [not null, unique]
+  Dia_Chi varchar(255) [not null]
+  Mo_Ta_Ngan varchar(500)
+  Mo_Ta_Chi_Tiet text
+  Loai_Hinh varchar(100)
+  So_Sao int(11)
+  Diem_Danh_Gia decimal(3,1)
+  So_Luong_Danh_Gia int(11)
+  Vi_Do varchar(50)
+  Kinh_Do varchar(50)
+  Website_Nguon varchar(500)
+  Nguon_Du_Lieu varchar(255)
+  Trang_Thai varchar(64)
+  Noi_Bat tinyint(4)
+  An_Danh_Muc_Chinh tinyint(1) [not null]
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+  Note: '[External Ref] Hồ sơ chi tiết khách sạn: tên, địa chỉ, tọa độ, xếp hạng sao, điểm đánh giá, trạng thái kiểm duyệt.'
+}
+
+Table nguoidung {
+  Ma_Nguoi_Dung int(11) [pk, increment, not null]
+  Ho_Ten varchar(100) [not null]
+  Email varchar(100) [not null, unique]
+  Google_Sub varchar(64) [unique]
+  Auth_Provider varchar(64) [not null]
+  So_Dien_Thoai varchar(20)
+  Mat_Khau_Hash varchar(255) [not null]
+  Vai_Tro varchar(64)
+  Anh_Dai_Dien varchar(255)
+  Trang_Thai varchar(64)
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+  Note: '[External Ref] Tài khoản người dùng hệ thống (khách hàng, quản trị khách sạn, đối tác, vận hành, siêu quản trị).'
+}
+
+// Physical Foreign Keys (InnoDB)
+Ref fk_chhh_ks: cau_hinh_hoa_hong.Ma_Khach_San > khachsan.Ma_Khach_San [delete: cascade, update: restrict]
+Ref fk_chhh_user: cau_hinh_hoa_hong.Ma_Nguoi_Tao > nguoidung.Ma_Nguoi_Dung [delete: restrict, update: restrict]
+Ref fk_ctqt_dp: chi_tiet_quyet_toan_hoa_hong.Ma_Dat_Phong > datphong.Ma_Dat_Phong [delete: cascade, update: restrict]
+Ref fk_ctqt_ky: chi_tiet_quyet_toan_hoa_hong.Ma_Ky_Quyet_Toan > ky_quyet_toan_hoa_hong.Ma_Ky_Quyet_Toan [delete: cascade, update: restrict]
+Ref fk_doitac_nguoidung: doitac.Ma_Nguoi_Dung > nguoidung.Ma_Nguoi_Dung [delete: cascade, update: restrict]
+Ref fk_hhd_dp: hoa_hong_don.Ma_Dat_Phong > datphong.Ma_Dat_Phong [delete: cascade, update: restrict]
+Ref fk_hhd_ks: hoa_hong_don.Ma_Khach_San > khachsan.Ma_Khach_San [delete: cascade, update: restrict]
+Ref fk_kqthh_approver: ky_quyet_toan_hoa_hong.Ma_Nguoi_Xac_Nhan > nguoidung.Ma_Nguoi_Dung [delete: restrict, update: restrict]
+Ref fk_kqthh_creator: ky_quyet_toan_hoa_hong.Ma_Nguoi_Tao > nguoidung.Ma_Nguoi_Dung [delete: restrict, update: restrict]
+Ref fk_kqthh_ks: ky_quyet_toan_hoa_hong.Ma_Khach_San > khachsan.Ma_Khach_San [delete: cascade, update: restrict]
+Ref fk_lshh_ks: lich_su_hoa_hong.Ma_Khach_San > khachsan.Ma_Khach_San [delete: cascade, update: restrict]
+Ref fk_lshh_user: lich_su_hoa_hong.Ma_Nguoi_Thuc_Hien > nguoidung.Ma_Nguoi_Dung [delete: restrict, update: restrict]
+Ref fk_lsqthh_ky: lich_su_quyet_toan_hoa_hong.Ma_Ky_Quyet_Toan > ky_quyet_toan_hoa_hong.Ma_Ky_Quyet_Toan [delete: cascade, update: restrict]
+Ref fk_lsqthh_user: lich_su_quyet_toan_hoa_hong.Ma_Nguoi_Thuc_Hien > nguoidung.Ma_Nguoi_Dung [delete: restrict, update: restrict]

@@ -1,0 +1,27 @@
+%% Biểu đồ Hoạt động 10 — Giải phóng Giữ chỗ Quá hạn An toàn (9 Tiêu chí BC165)
+flowchart TD
+  subgraph C["CLI / Admin Trigger"]
+    S(("Start"))
+    A3["BỎ QUA AN TOÀN (Miễn nhiễm thanh toán, khóa #2,#3,#4,#427,#429,#465, 6 tín hiệu IPN)"]
+    EN((("End")))
+  end
+  subgraph E["Hold Release Engine (BC165)"]
+    A1["Kiểm tra CLI-only, lấy GET_LOCK('bookingone_release_holds_lock', 0)"]
+    D1{"Đã trả tiền / Bảo vệ / Đang IPN?"}
+    D2{"Chế độ --apply hay --dry-run?"}
+  end
+  subgraph D["MariaDB & JSONL Audit"]
+    A2["Quét đơn cho_xac_nhan, Thoi_Han_Giu_Cho < NOW(), Da_Giai_Phong=0 (Max 50)"]
+    A4["APPLY: FOR UPDATE -> Hoàn PHONG_TON, DATPHONG=da_huy, THANHTOAN=that_bai"]
+    A5["Ghi LICH_SU_GIU_PHONG + JSONL (mask PII, rollback_payload) -> RELEASE_LOCK"]
+  end
+  S --> A1
+  A1 --> A2
+  A2 --> D1
+  D1 -->|"Có (Tiêu chí 2,3,4)"| A3
+  D1 -->|"Đủ điều kiện"| D2
+  D2 -->|"--apply"| A4
+  D2 -->|"--dry-run (0 ghi DB)"| EN
+  A4 --> A5
+  A3 --> A5
+  A5 --> EN

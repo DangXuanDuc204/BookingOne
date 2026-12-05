@@ -1,0 +1,18 @@
+%% Biểu đồ Tuần tự 04 — Chống Bán vượt Tồn phòng bằng Row-Level Lock (SELECT ... FOR UPDATE)
+sequenceDiagram
+  autonumber
+  actor U1 as Phiên Khách A (Request T1)
+  actor U2 as Phiên Khách B (Request T2 (đồng thời))
+  participant PHP as xu-ly-dat-phong.php (PHP Workers)
+  participant DB as MariaDB InnoDB (PHONG_TON (Con_Trong=1))
+  U1->>PHP: POST đặt 1 phòng (T1)
+  U2->>PHP: POST đặt 1 phòng cùng ngày (T2)
+  PHP->>DB: [T1] BEGIN + SELECT ... FROM PHONG_TON ORDER BY Ngay_Luu_Tru ASC FOR UPDATE
+  PHP->>DB: [T2] BEGIN + SELECT ... FROM PHONG_TON ... FOR UPDATE (BỊ CHỜ KHÓA)
+  Note over DB: InnoDB khóa độc quyền hàng PHONG_TON cho T1; T2 phải chờ
+  DB-->>PHP: [T1] So_Phong_Con_Trong = 1 >= 1 (Đủ phòng)
+  PHP->>DB: [T1] UPDATE PHONG_TON (Con_Trong=0, Giu_Cho+=1) + INSERT DATPHONG -> COMMIT
+  PHP-->>U1: [T1] Thành công — cấp mã đơn BK... & Thoi_Han_Giu_Cho
+  DB-->>PHP: [T2] Giải phóng khóa -> đọc lại So_Phong_Con_Trong = 0 < 1
+  PHP->>DB: [T2] ROLLBACK (0 ghi DATPHONG, 0 bán vượt)
+  PHP-->>U2: [T2] Redirect lỗi: Không đủ phòng trống cho toàn bộ các đêm

@@ -1,0 +1,736 @@
+﻿Domain_ID,Domain_Title,Object_Type,Classification,Table_Name,Live_Rows,Ordinal,Column_Name,Data_Type,Is_Nullable,Default_Value,Constraints,Vietnamese_Business_Meaning
+D1,"1. Users, Auth & RBAC",BASE TABLE,Core Business/Domain,nguoidung,14,1,Ma_Nguoi_Dung,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại định danh tài khoản người dùng.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Core Business/Domain,nguoidung,14,2,Ho_Ten,varchar(100),NO,,-,Họ và tên người dùng/khách lưu trú.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Core Business/Domain,nguoidung,14,3,Email,varchar(100),NO,,UNIQUE,Địa chỉ email tài khoản/liên hệ (PII — cần che mờ trong báo cáo).
+D1,"1. Users, Auth & RBAC",BASE TABLE,Core Business/Domain,nguoidung,14,4,Google_Sub,varchar(64),YES,NULL,UNIQUE,Định danh duy nhất (subject ID) khi đăng nhập bằng Google OAuth.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Core Business/Domain,nguoidung,14,5,Auth_Provider,"enum('local','google','both')",NO,'local',-,"Nhà cung cấp xác thực (local, google...)."
+D1,"1. Users, Auth & RBAC",BASE TABLE,Core Business/Domain,nguoidung,14,6,So_Dien_Thoai,varchar(20),YES,NULL,-,Số điện thoại người dùng/đối tác (PII — che mờ trong báo cáo).
+D1,"1. Users, Auth & RBAC",BASE TABLE,Core Business/Domain,nguoidung,14,7,Mat_Khau_Hash,varchar(255),NO,,-,Mật khẩu đã băm bằng thuật toán an toàn (password_hash — không lưu mật khẩu gốc).
+D1,"1. Users, Auth & RBAC",BASE TABLE,Core Business/Domain,nguoidung,14,8,Vai_Tro,"enum('admin','hotel_admin','operator','customer')",YES,'customer',-,"Vai trò phân quyền RBAC (customer, hotel_admin, partner, operator, super_admin)."
+D1,"1. Users, Auth & RBAC",BASE TABLE,Core Business/Domain,nguoidung,14,9,Anh_Dai_Dien,varchar(255),YES,NULL,-,Đường dẫn tương đối ảnh đại diện.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Core Business/Domain,nguoidung,14,10,Trang_Thai,"enum('active','inactive','locked')",YES,'active',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Core Business/Domain,nguoidung,14,11,Ngay_Tao,datetime,YES,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Core Business/Domain,nguoidung,14,12,Ngay_Cap_Nhat,datetime,YES,current_timestamp(),-,Thời điểm cập nhật bản ghi gần nhất.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,phancong_admin_khachsan,7,1,Ma_Phan_Cong,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi phân công quản trị khách sạn.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,phancong_admin_khachsan,7,2,Ma_Nguoi_Dung,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Khóa chính/khóa ngoại định danh tài khoản người dùng.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,phancong_admin_khachsan,7,3,Ma_Khach_San,int(11),NO,,FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,phancong_admin_khachsan,7,4,Ngay_Phan_Cong,datetime,YES,current_timestamp(),-,Thời điểm phân công quản trị khách sạn.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,password_reset_tokens,0,1,Ma_Token,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi token đặt lại mật khẩu.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,password_reset_tokens,0,2,Ma_Nguoi_Dung,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Khóa chính/khóa ngoại định danh tài khoản người dùng.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,password_reset_tokens,0,3,Token_Hash,char(64),NO,,UNIQUE,Giá trị băm SHA-256 của token đặt lại mật khẩu.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,password_reset_tokens,0,4,Expires_At,datetime,NO,,-,Thời điểm hết hạn của token đặt lại mật khẩu.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,password_reset_tokens,0,5,Used_At,datetime,YES,NULL,-,Thời điểm token đặt lại mật khẩu đã được sử dụng.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,password_reset_tokens,0,6,Request_IP,varchar(45),YES,NULL,-,Địa chỉ IP gửi yêu cầu đặt lại mật khẩu.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,password_reset_tokens,0,7,Created_At,datetime,NO,current_timestamp(),-,Thời điểm tạo bản ghi.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,password_reset_rate_limit,0,1,Ma_RL,bigint(20),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi giới hạn tần suất (rate-limit).
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,password_reset_rate_limit,0,2,Ip_Hash,char(64),NO,,-,Giá trị băm của địa chỉ IP để giới hạn tần suất (rate-limit).
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,password_reset_rate_limit,0,3,Created_At,datetime,NO,current_timestamp(),-,Thời điểm tạo bản ghi.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,lich_su_quan_tri_tai_khoan,0,1,Ma_Lich_Su_TK,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi nhật ký quản trị tài khoản.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,lich_su_quan_tri_tai_khoan,0,2,Ma_Nguoi_Thuc_Hien,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Mã người thực hiện thao tác kiểm toán. (Tham chiếu `nguoidung.Ma_Nguoi_Dung`).
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,lich_su_quan_tri_tai_khoan,0,3,Ma_Nguoi_Dung_Bi_Tac_Dong,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Mã tài khoản người dùng chịu tác động quản trị. (Tham chiếu `nguoidung.Ma_Nguoi_Dung`).
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,lich_su_quan_tri_tai_khoan,0,4,Hanh_Dong,varchar(60),NO,,-,Loại hành động kiểm toán/nghiệp vụ được thực hiện.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,lich_su_quan_tri_tai_khoan,0,5,Vai_Tro_Truoc,varchar(30),YES,NULL,-,Vai trò người dùng trước khi thay đổi.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,lich_su_quan_tri_tai_khoan,0,6,Vai_Tro_Sau,varchar(30),YES,NULL,-,Vai trò người dùng sau khi thay đổi.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,lich_su_quan_tri_tai_khoan,0,7,Trang_Thai_Truoc,varchar(30),YES,NULL,-,Trạng thái trước thao tác kiểm toán.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,lich_su_quan_tri_tai_khoan,0,8,Trang_Thai_Sau,varchar(30),YES,NULL,-,Trạng thái sau thao tác kiểm toán.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,lich_su_quan_tri_tai_khoan,0,9,Ly_Do,text,NO,,-,Lý do thực hiện thao tác/thay đổi.
+D1,"1. Users, Auth & RBAC",BASE TABLE,Audit/History/Security/Ops,lich_su_quan_tri_tai_khoan,0,10,Ngay_Thuc_Hien,datetime,NO,current_timestamp(),-,Thời điểm thực hiện thao tác kiểm toán.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tinh_thanh,44,1,Ma_Tinh_Thanh,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại định danh tỉnh/thành phố.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tinh_thanh,44,2,Ten_Tinh_Thanh,varchar(100),NO,,-,Tên tỉnh/thành phố.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tinh_thanh,44,3,Slug,varchar(150),NO,,UNIQUE,Định danh URL thân thiện SEO (duy nhất).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tinh_thanh,44,4,Hinh_Anh,varchar(255),YES,NULL,-,Đường dẫn hình ảnh minh họa.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tinh_thanh,44,5,Mo_Ta,text,YES,NULL,-,Mô tả chi tiết đối tượng.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tinh_thanh,44,6,Trang_Thai,varchar(30),YES,'active',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tinh_thanh,44,7,Ngay_Tao,datetime,YES,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tinh_thanh,44,8,Ma_DVHC,int(11),YES,NULL,-,Khóa chính đơn vị hành chính.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tinh_thanh,44,9,Loai_Diem_Den,varchar(30),NO,'diem_du_lich',-,"Phân loại điểm đến (biển, núi, đô thị, di sản...)."
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,don_vi_hanh_chinh,34,1,Ma_DVHC,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính đơn vị hành chính.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,don_vi_hanh_chinh,34,2,Ten_DVHC,varchar(100),NO,,UNIQUE,Tên đơn vị hành chính.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,don_vi_hanh_chinh,34,3,Slug,varchar(120),NO,,UNIQUE,Định danh URL thân thiện SEO (duy nhất).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,don_vi_hanh_chinh,34,4,Loai,"enum('tinh','thanh_pho_trung_uong')",NO,'tinh',-,Phân loại đối tượng/bản ghi.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,don_vi_hanh_chinh,34,5,Gom_Tu,varchar(255),YES,NULL,-,Thông tin gộp đơn vị hành chính (nếu có).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,don_vi_hanh_chinh,34,6,Can_Cu_Phap_Ly,varchar(120),NO,'Nghi quyet 202/2025/QH15',-,Căn cứ pháp lý của hợp đồng/hồ sơ đối tác.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,1,Ma_Khach_San,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại định danh khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,2,Ma_Doi_Tac,int(11),YES,NULL,FK -> doitac.Ma_Doi_Tac,Khóa chính/khóa ngoại định danh đối tác khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,3,Ma_Tinh_Thanh,int(11),NO,,FK -> tinh_thanh.Ma_Tinh_Thanh,Khóa chính/khóa ngoại định danh tỉnh/thành phố.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,4,Ten_Khach_San,varchar(200),NO,,-,Tên khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,5,Slug,varchar(220),NO,,UNIQUE,Định danh URL thân thiện SEO (duy nhất).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,6,Dia_Chi,varchar(255),NO,,-,Địa chỉ chi tiết của khách sạn/đối tác.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,7,Mo_Ta_Ngan,varchar(500),YES,NULL,-,Mô tả tóm tắt hiển thị trên thẻ danh sách.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,8,Mo_Ta_Chi_Tiet,text,YES,NULL,-,Nội dung mô tả đầy đủ.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,9,Loai_Hinh,varchar(100),YES,'Khách sạn',-,"Loại hình lưu trú (khách sạn, resort, homestay, villa...)."
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,10,So_Sao,int(11),YES,3,-,Hạng sao tiêu chuẩn của khách sạn (1 đến 5 sao).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,11,Diem_Danh_Gia,"decimal(3,1)",YES,0.0,-,Điểm đánh giá trung bình (thang 5 hoặc thang 10).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,12,So_Luong_Danh_Gia,int(11),YES,0,-,Tổng số đánh giá hợp lệ của khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,13,Vi_Do,varchar(50),YES,NULL,-,Tọa độ vĩ độ địa lý (Latitude) của khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,14,Kinh_Do,varchar(50),YES,NULL,-,Tọa độ kinh độ địa lý (Longitude) của khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,15,Website_Nguon,varchar(500),YES,NULL,-,Trang web nguồn thu thập thông tin ứng viên khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,16,Nguon_Du_Lieu,varchar(255),YES,NULL,-,"Nguồn gốc xuất xứ dữ liệu (operational, seed, crawl, migration...)."
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,17,Trang_Thai,"enum('active','inactive','pending','reference')",YES,'active',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,18,Noi_Bat,tinyint(4),YES,0,-,Cờ đánh dấu nổi bật hiển thị ưu tiên trên trang chủ.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,19,An_Danh_Muc_Chinh,tinyint(1),NO,0,-,"Cờ ẩn khách sạn khỏi danh mục tìm kiếm chính (1 = ẩn, 0 = hiển thị)."
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,20,Ngay_Tao,datetime,YES,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan,207,21,Ngay_Cap_Nhat,datetime,YES,current_timestamp(),-,Thời điểm cập nhật bản ghi gần nhất.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,1,Ma_Chinh_Sach,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi chính sách khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,2,Ma_Khach_San,int(11),NO,,FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,3,Gio_Nhan_Phong,time,YES,'14:00:00',-,Giờ nhận phòng tiêu chuẩn (Check-in).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,4,Gio_Tra_Phong,time,YES,'12:00:00',-,Giờ trả phòng tiêu chuẩn (Check-out).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,5,Chinh_Sach_Tre_Em,text,YES,NULL,-,Quy định lưu trú và phụ thu dành cho trẻ em.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,6,Chinh_Sach_Thu_Cung,text,YES,NULL,-,Quy định về vật nuôi/thú cưng tại khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,7,Chinh_Sach_Hut_Thuoc,text,YES,NULL,-,Quy định về hút thuốc tại khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,8,Chinh_Sach_Huy,text,YES,NULL,-,Mô tả chi tiết chính sách hủy phòng.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,9,Quy_Dinh_Khac,text,YES,NULL,-,Các quy định lưu trú bổ sung khác của khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,10,Loai_Chinh_Sach_Thanh_Toan,"enum('unverified','no_deposit','deposit_percent','deposit_fixed','prepay_100')",NO,'unverified',-,"Loại hình chính sách thanh toán (toàn bộ, đặt cọc, tại khách sạn)."
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,11,Ty_Le_Coc,"decimal(5,2)",YES,NULL,-,Tỷ lệ phần trăm đặt cọc theo chính sách khách sạn (%).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,12,So_Tien_Coc_Co_Dinh,"decimal(12,2)",YES,NULL,-,Mức tiền cọc cố định nếu áp dụng (VNĐ).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,13,Dieu_Kien_Thu_Tien,"enum('after_hotel_confirm','immediate_hold','at_checkin')",NO,'after_hotel_confirm',-,Điều kiện và quy định thu tiền thanh toán.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,14,Thoi_Han_Thanh_Toan_Coc_Phut,int(11),NO,60,-,Thời lượng cho phép thanh toán cọc (phút).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,15,Thoi_Diem_Thanh_Toan_Con_Lai,"enum('at_checkin','before_checkin_24h','not_applicable')",NO,'at_checkin',-,Thời điểm phải thanh toán phần còn lại của đơn đặt cọc.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,16,Cho_Phep_Huy_Mien_Phi,tinyint(1),NO,1,-,"Cờ cho phép hủy miễn phí trong hạn quy định (1 = có, 0 = không)."
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,17,So_Gio_Truoc_Checkin_Mien_Phi,int(11),NO,72,-,Số giờ trước giờ nhận phòng cho phép hủy miễn phí.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,18,Ty_Le_Hoan_Sau_Han,"decimal(5,2)",NO,0.00,-,Tỷ lệ phần trăm hoàn tiền nếu hủy sau thời hạn miễn phí (%).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,19,Trang_Thai_Xac_Minh_Chinh_Sach,"enum('chua_xac_minh','cho_duyet','da_xac_minh')",NO,'chua_xac_minh',-,Trạng thái xác minh chính sách thanh toán khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,20,Nguoi_Cap_Nhat_Chinh_Sach,int(11),YES,NULL,-,Mã người cập nhật chính sách khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,21,Ngay_Cap_Nhat_Chinh_Sach,datetime,YES,NULL,-,Thời điểm cập nhật chính sách khách sạn gần nhất.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,22,Nguoi_Duyet_Chinh_Sach,int(11),YES,NULL,-,Mã quản trị viên phê duyệt chính sách thanh toán.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,chinhsach_khachsan,98,23,Ngay_Duyet_Chinh_Sach,datetime,YES,NULL,-,Thời điểm phê duyệt chính sách thanh toán.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,anh_khachsan,536,1,Ma_Anh,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính định danh ảnh.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,anh_khachsan,536,2,Ma_Khach_San,int(11),NO,,FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,anh_khachsan,536,3,Duong_Dan_Anh,varchar(255),NO,,-,Đường dẫn tệp ảnh lưu trên máy chủ.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,anh_khachsan,536,4,La_Anh_Chinh,tinyint(4),YES,0,-,"Cờ đánh dấu ảnh đại diện chính (1 = ảnh chính, 0 = ảnh phụ)."
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,anh_khachsan,536,5,Thu_Tu_Hien_Thi,int(11),YES,0,-,Thứ tự sắp xếp hiển thị trên giao diện.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,anh_khachsan,536,6,Mo_Ta,varchar(255),YES,NULL,-,Mô tả chi tiết đối tượng.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,1,Ma_Loai_Phong,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại định danh loại phòng.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,2,Ma_Khach_San,int(11),NO,,FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,3,Ten_Loai_Phong,varchar(150),NO,,-,Tên hạng phòng/loại phòng.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,4,Slug,varchar(180),NO,,-,Định danh URL thân thiện SEO (duy nhất).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,5,Mo_Ta_Ngan,varchar(500),YES,NULL,-,Mô tả tóm tắt hiển thị trên thẻ danh sách.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,6,Mo_Ta_Chi_Tiet,text,YES,NULL,-,Nội dung mô tả đầy đủ.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,7,Dien_Tich_M2,"decimal(6,2)",YES,NULL,-,Diện tích phòng tính theo mét vuông (m²).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,8,So_Nguoi_Lon_Toi_Da,int(11),YES,2,-,Sức chứa người lớn tối đa của loại phòng.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,9,So_Tre_Em_Toi_Da,int(11),YES,0,-,Sức chứa trẻ em tối đa của loại phòng.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,10,Loai_Giuong,varchar(150),YES,NULL,-,"Mô tả cấu hình giường ngủ (1 giường đôi, 2 giường đơn...)."
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,11,So_Luong_Phong,int(11),YES,0,-,Số lượng phòng đặt cho loại phòng này.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,12,Trang_Thai,"enum('pending','active','inactive')",YES,'pending',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,13,Nguon_Du_Lieu,varchar(500),YES,NULL,-,"Nguồn gốc xuất xứ dữ liệu (operational, seed, crawl, migration...)."
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,14,Xac_Nhan_Thong_So,tinyint(1),NO,0,-,Cờ xác nhận thông số kỹ thuật loại phòng đã kiểm duyệt.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,15,Xac_Nhan_Quyen_Hinh_Anh,tinyint(1),NO,0,-,Cờ xác nhận quyền sử dụng hình ảnh hợp pháp khi kiểm duyệt.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,16,Nguoi_Cap_Nhat,int(11),YES,NULL,-,Định danh người cập nhật bản ghi.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,17,Nguoi_Duyet,int(11),YES,NULL,-,Mã người phê duyệt.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,18,Ngay_Duyet,datetime,YES,NULL,-,Thời điểm phê duyệt hồ sơ/hợp đồng.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,19,Ngay_Tao,datetime,YES,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong,557,20,Ngay_Cap_Nhat,datetime,YES,current_timestamp(),-,Thời điểm cập nhật bản ghi gần nhất.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,anh_loai_phong,919,1,Ma_Anh,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính định danh ảnh.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,anh_loai_phong,919,2,Ma_Loai_Phong,int(11),NO,,FK -> loai_phong.Ma_Loai_Phong,Khóa chính/khóa ngoại định danh loại phòng.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,anh_loai_phong,919,3,Duong_Dan_Anh,varchar(255),NO,,-,Đường dẫn tệp ảnh lưu trên máy chủ.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,anh_loai_phong,919,4,La_Anh_Chinh,tinyint(4),YES,0,-,"Cờ đánh dấu ảnh đại diện chính (1 = ảnh chính, 0 = ảnh phụ)."
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,anh_loai_phong,919,5,Thu_Tu_Hien_Thi,int(11),YES,0,-,Thứ tự sắp xếp hiển thị trên giao diện.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,anh_loai_phong,919,6,Mo_Ta,varchar(255),YES,NULL,-,Mô tả chi tiết đối tượng.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tiennghi,32,1,Ma_Tien_Nghi,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại định danh tiện nghi.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tiennghi,32,2,Ten_Tien_Nghi,varchar(120),NO,,-,Tên tiện nghi.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tiennghi,32,3,Icon,varchar(100),YES,NULL,-,Tên biểu tượng (icon class) hiển thị trên giao diện.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tiennghi,32,4,Loai_Tien_Nghi,"enum('hotel','room')",YES,'hotel',-,"Nhóm tiện nghi (khách sạn, phòng, giải trí, an ninh...)."
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,tiennghi,32,5,Trang_Thai,"enum('active','inactive')",YES,'active',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan_tiennghi,1390,1,Ma_Khach_San,int(11),NO,,PK; FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,khachsan_tiennghi,1390,2,Ma_Tien_Nghi,int(11),NO,,PK; FK -> tiennghi.Ma_Tien_Nghi,Khóa chính/khóa ngoại định danh tiện nghi.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong_tiennghi,1304,1,Ma_Loai_Phong,int(11),NO,,PK; FK -> loai_phong.Ma_Loai_Phong,Khóa chính/khóa ngoại định danh loại phòng.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,loai_phong_tiennghi,1304,2,Ma_Tien_Nghi,int(11),NO,,PK; FK -> tiennghi.Ma_Tien_Nghi,Khóa chính/khóa ngoại định danh tiện nghi.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,yeuthich_khachsan,3,1,Ma_Nguoi_Dung,int(11),NO,,PK; FK -> nguoidung.Ma_Nguoi_Dung,Khóa chính/khóa ngoại định danh tài khoản người dùng.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,yeuthich_khachsan,3,2,Ma_Khach_San,int(11),NO,,PK; FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,yeuthich_khachsan,3,3,Ngay_Tao,datetime,YES,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,khachsan_da_xem,45,1,Ma_Nguoi_Dung,int(11),NO,,PK; FK -> nguoidung.Ma_Nguoi_Dung,Khóa chính/khóa ngoại định danh tài khoản người dùng.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,khachsan_da_xem,45,2,Ma_Khach_San,int(11),NO,,PK; FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,khachsan_da_xem,45,3,Lan_Xem_Cuoi,datetime,NO,current_timestamp(),-,Thời điểm gần nhất người dùng xem khách sạn này.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,ung_vien_khach_san,560,1,Ma_Ung_Vien,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi ứng viên khách sạn.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,ung_vien_khach_san,560,2,Nguon,varchar(40),NO,,UNIQUE,Nguồn phát sinh thay đổi/dữ liệu.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,ung_vien_khach_san,560,3,Ma_Nguon,varchar(40),NO,,UNIQUE,Mã định danh nguồn gốc dữ liệu bên ngoài.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,ung_vien_khach_san,560,4,Ten_Goc,varchar(255),NO,,-,Tên gốc của ứng viên khách sạn từ nguồn thu thập.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,ung_vien_khach_san,560,5,Ten_Chuan_Hoa,varchar(255),NO,,-,Tên khách sạn/đối tượng đã chuẩn hóa phục vụ so khớp trùng lặp.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,ung_vien_khach_san,560,6,Dia_Diem_Goc,varchar(100),NO,,-,Tên địa điểm gốc trước khi chuẩn hóa.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,ung_vien_khach_san,560,7,Ma_Tinh_Thanh,int(11),YES,NULL,-,Khóa chính/khóa ngoại định danh tỉnh/thành phố.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,ung_vien_khach_san,560,8,Ma_Khach_San_Trung,int(11),YES,NULL,-,Mã khách sạn bị phát hiện trùng lặp với ứng viên.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,ung_vien_khach_san,560,9,Trang_Thai_Xac_Minh,"enum('chua_xac_minh','da_co_trong_he_thong','da_xac_minh_nhap')",NO,'chua_xac_minh',-,Trạng thái xác minh KYC đối tác.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,ung_vien_khach_san,560,10,Giay_Phep_Nguon,varchar(60),NO,'CC BY-NC 4.0',-,Thông tin giấy phép/nguồn gốc dữ liệu ứng viên.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Audit/History/Security/Ops,ung_vien_khach_san,560,11,Ngay_Tao,datetime,NO,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,cam_nang_du_lich,4,1,Ma_Bai_Viet,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bài viết cẩm nang du lịch.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,cam_nang_du_lich,4,2,Tieu_De,varchar(255),NO,,-,"Tiêu đề email, đánh giá hoặc bài viết cẩm nang."
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,cam_nang_du_lich,4,3,Slug,varchar(255),NO,,UNIQUE,Định danh URL thân thiện SEO (duy nhất).
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,cam_nang_du_lich,4,4,Chuyen_Muc,"enum('diem_den','kinh_nghiem_chon_phong','meo_dat_phong','du_lich_gia_dinh')",NO,'diem_den',-,Chuyên mục phân loại bài viết cẩm nang du lịch.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,cam_nang_du_lich,4,5,Tom_Tat,varchar(500),NO,,-,Đoạn tóm tắt ngắn của bài viết cẩm nang du lịch.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,cam_nang_du_lich,4,6,Noi_Dung,mediumtext,NO,,-,"Nội dung chi tiết (đánh giá, bài viết cẩm nang, điều khoản)."
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,cam_nang_du_lich,4,7,Anh_Dai_Dien,varchar(255),YES,NULL,-,Đường dẫn tương đối ảnh đại diện.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,cam_nang_du_lich,4,8,Nguon_Bai_Viet,varchar(150),NO,'Biên tập BookingKS',-,Nguồn tham khảo bài viết cẩm nang du lịch.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,cam_nang_du_lich,4,9,Trang_Thai,"enum('nhap','xuat_ban')",NO,'nhap',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,cam_nang_du_lich,4,10,Ngay_Xuat_Ban,date,YES,NULL,-,Thời điểm xuất bản bài viết cẩm nang du lịch.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,cam_nang_du_lich,4,11,Nguoi_Tao,int(11),YES,NULL,-,Mã người khởi tạo bản ghi.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,cam_nang_du_lich,4,12,Ngay_Tao,datetime,NO,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D2,"2. Hotels, Rooms & Amenities",BASE TABLE,Core Business/Domain,cam_nang_du_lich,4,13,Ngay_Cap_Nhat,datetime,NO,current_timestamp(),-,Thời điểm cập nhật bản ghi gần nhất.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,gia_phong,2332,1,Ma_Gia_Phong,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại bản ghi giá phòng theo ngày.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,gia_phong,2332,2,Ma_Loai_Phong,int(11),NO,,FK -> loai_phong.Ma_Loai_Phong; UNIQUE,Khóa chính/khóa ngoại định danh loại phòng.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,gia_phong,2332,3,Ngay_Ap_Dung,date,NO,,UNIQUE,Ngày áp dụng mức giá phòng.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,gia_phong,2332,4,Gia_Moi_Dem,"decimal(12,2)",NO,,-,Giá niêm yết mỗi đêm của loại phòng (VNĐ).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,gia_phong,2332,5,Gia_Khuyen_Mai,"decimal(12,2)",YES,NULL,-,Giá phòng khuyến mãi mỗi đêm (VNĐ).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,gia_phong,2332,6,Trang_Thai,"enum('active','inactive')",YES,'active',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,gia_phong,2332,7,Nguon_Cap_Nhat,varchar(50),YES,'legacy_seed',-,"Nguồn cập nhật giá/tồn phòng (manual, rolling_cron, legacy_seed...)."
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,gia_phong,2332,8,Nguoi_Cap_Nhat,int(11),YES,NULL,-,Định danh người cập nhật bản ghi.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,gia_phong,2332,9,Thoi_Gian_Cap_Nhat,datetime,YES,current_timestamp(),-,Thời điểm cập nhật gần nhất.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,1,Ma_Lich_Su,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi lịch sử/kiểm toán.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,2,Ma_Loai_Phong,int(11),NO,,FK -> loai_phong.Ma_Loai_Phong,Khóa chính/khóa ngoại định danh loại phòng.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,3,Ngay_Ap_Dung,date,NO,,-,Ngày áp dụng mức giá phòng.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,4,Gia_Niem_Yet_Truoc,"decimal(12,2)",YES,NULL,-,Giá niêm yết trước khi cập nhật (VNĐ).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,5,Gia_Khuyen_Mai_Truoc,"decimal(12,2)",YES,NULL,-,Giá khuyến mãi trước khi cập nhật (VNĐ).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,6,Gia_Thuc_Te_Truoc,"decimal(12,2)",YES,NULL,-,Giá thực tế bán ra trước khi cập nhật (VNĐ).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,7,Gia_Niem_Yet_Sau,"decimal(12,2)",NO,,-,Giá niêm yết sau khi cập nhật (VNĐ).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,8,Gia_Khuyen_Mai_Sau,"decimal(12,2)",YES,NULL,-,Giá khuyến mãi sau khi cập nhật (VNĐ).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,9,Gia_Thuc_Te_Sau,"decimal(12,2)",NO,,-,Giá thực tế bán ra sau khi cập nhật (VNĐ).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,10,Loai_Ngay,"enum('ngay_thuong','cuoi_tuan')",NO,'ngay_thuong',-,"Phân loại ngày áp dụng giá (ngày thường, cuối tuần, ngày lễ)."
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,11,Ma_Khuyen_Mai,int(11),YES,NULL,FK -> khuyenmai.Ma_Khuyen_Mai,Khóa chính/khóa ngoại chương trình khuyến mãi.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,12,Nguoi_Thuc_Hien,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Mã người thực hiện thao tác. (Tham chiếu `nguoidung.Ma_Nguoi_Dung`).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,13,Vai_Tro_Thuc_Hien,varchar(50),NO,,-,Vai trò của người thực hiện thao tác kiểm toán.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,14,Ghi_Chu,varchar(255),YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_gia_phong,2190,15,Thoi_Diem_Thay_Doi,datetime,NO,current_timestamp(),-,Thời điểm thực hiện thay đổi.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,phong_ton,25712,1,Ma_Phong_Ton,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại bản ghi tồn phòng theo ngày.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,phong_ton,25712,2,Ma_Loai_Phong,int(11),NO,,FK -> loai_phong.Ma_Loai_Phong; UNIQUE,Khóa chính/khóa ngoại định danh loại phòng.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,phong_ton,25712,3,Ngay_Luu_Tru,date,NO,,UNIQUE,Ngày lưu trú cụ thể cho từng đêm trong snapshot giá.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,phong_ton,25712,4,Tong_So_Phong,int(11),NO,0,-,Tổng số lượng phòng vật lý của loại phòng trong ngày.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,phong_ton,25712,5,So_Phong_Da_Dat,int(11),NO,0,-,Tổng số phòng đã đặt trong ngày.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,phong_ton,25712,6,So_Phong_Giu_Cho,int(11),NO,0,-,Số phòng đang tạm giữ chỗ chờ thanh toán.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,phong_ton,25712,7,So_Phong_Da_Xac_Nhan,int(11),NO,0,-,Số phòng đã được xác nhận thanh toán/đặt phòng.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,phong_ton,25712,8,So_Phong_Bao_Tri,int(11),NO,0,-,Số phòng đang bảo trì không mở bán trong ngày.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,phong_ton,25712,9,So_Phong_Con_Trong,int(11),NO,0,-,Số phòng còn trống khả dụng (Tong - Da_Dat - Giu_Cho - Bao_Tri).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,phong_ton,25712,10,Dung_Ban,tinyint(4),YES,0,-,"Cờ tạm dừng bán phòng trong ngày (stop-sell: 1 = dừng bán, 0 = mở bán)."
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,phong_ton,25712,11,Nguon_Cap_Nhat,varchar(50),YES,'legacy_seed',-,"Nguồn cập nhật giá/tồn phòng (manual, rolling_cron, legacy_seed...)."
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,phong_ton,25712,12,Nguoi_Cap_Nhat,int(11),YES,NULL,-,Định danh người cập nhật bản ghi.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,phong_ton,25712,13,Thoi_Gian_Cap_Nhat,datetime,YES,current_timestamp(),-,Thời điểm cập nhật gần nhất.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_ton_phong,1206,1,Ma_Lich_Su_Ton,bigint(20) unsigned,NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi nhật ký biến động tồn phòng.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_ton_phong,1206,2,Ma_Loai_Phong,int(11),NO,,-,Khóa chính/khóa ngoại định danh loại phòng.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_ton_phong,1206,3,Ngay_Luu_Tru,date,NO,,-,Ngày lưu trú cụ thể cho từng đêm trong snapshot giá.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_ton_phong,1206,4,Tong_So_Phong_Truoc,int(11),YES,NULL,-,Tổng số phòng trước khi điều chỉnh tồn kho.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_ton_phong,1206,5,Tong_So_Phong_Sau,int(11),NO,,-,Tổng số phòng sau khi điều chỉnh tồn kho.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_ton_phong,1206,6,So_Phong_Trong_Truoc,int(11),YES,NULL,-,Số phòng trống trước khi biến động tồn kho.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_ton_phong,1206,7,So_Phong_Trong_Sau,int(11),NO,,-,Số phòng trống sau khi biến động tồn kho.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_ton_phong,1206,8,Dung_Ban_Sau,tinyint(4),NO,0,-,Trạng thái dừng bán sau khi thay đổi.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_ton_phong,1206,9,Nguon_Cap_Nhat,varchar(50),NO,'admin_manual',-,"Nguồn cập nhật giá/tồn phòng (manual, rolling_cron, legacy_seed...)."
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_ton_phong,1206,10,Nguoi_Thuc_Hien,int(11),NO,,-,Mã người thực hiện thao tác.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_ton_phong,1206,11,Vai_Tro_Thuc_Hien,varchar(50),NO,,-,Vai trò của người thực hiện thao tác kiểm toán.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_ton_phong,1206,12,Ghi_Chu,varchar(255),YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Audit/History/Security/Ops,lich_su_ton_phong,1206,13,Thoi_Diem_Thay_Doi,datetime,NO,current_timestamp(),-,Thời điểm thực hiện thay đổi.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,khuyenmai,6,1,Ma_Khuyen_Mai,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại chương trình khuyến mãi.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,khuyenmai,6,2,Ten_Khuyen_Mai,varchar(200),NO,,-,Tên chương trình khuyến mãi.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,khuyenmai,6,3,Mo_Ta,text,YES,NULL,-,Mô tả chi tiết đối tượng.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,khuyenmai,6,4,Ngay_Bat_Dau,date,NO,,-,Ngày bắt đầu hiệu lực chương trình khuyến mãi/mã giảm giá.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,khuyenmai,6,5,Ngay_Ket_Thuc,date,NO,,-,Ngày kết thúc hiệu lực chương trình khuyến mãi/hợp đồng.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,khuyenmai,6,6,Trang_Thai,"enum('active','inactive')",YES,'active',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,ma_giam_gia,18,1,Ma_Giam_Gia,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại mã giảm giá (voucher).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,ma_giam_gia,18,2,Ma_Khuyen_Mai,int(11),YES,NULL,FK -> khuyenmai.Ma_Khuyen_Mai,Khóa chính/khóa ngoại chương trình khuyến mãi.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,ma_giam_gia,18,3,Ma_Khach_San,int(11),YES,NULL,FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,ma_giam_gia,18,4,Code,varchar(50),NO,,UNIQUE,Mã định danh/mã giảm giá dạng chuỗi duy nhất.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,ma_giam_gia,18,5,Loai_Giam,"enum('phan_tram','so_tien')",YES,'phan_tram',-,Hình thức giảm giá (phan_tram hoặc so_tien_co_dinh).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,ma_giam_gia,18,6,Gia_Tri_Giam,"decimal(12,2)",NO,0.00,-,Mức giảm giá (số tiền VNĐ hoặc phần trăm tùy Loai_Giam).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,ma_giam_gia,18,7,Gia_Tri_Don_Toi_Thieu,"decimal(12,2)",YES,0.00,-,Giá trị đơn hàng tối thiểu để áp dụng mã giảm giá (VNĐ).
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,ma_giam_gia,18,8,So_Luong,int(11),YES,NULL,-,Số lượng dịch vụ hoặc phòng.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,ma_giam_gia,18,9,So_Lan_Da_Dung,int(11),YES,0,-,Số lượt mã giảm giá đã được sử dụng.
+D3,"3. Pricing, Inventory & Promos",BASE TABLE,Core Business/Domain,ma_giam_gia,18,10,Trang_Thai,"enum('active','inactive')",YES,'active',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,1,Ma_Dat_Phong,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,2,Ma_Don_Dat_Phong,varchar(50),NO,,UNIQUE,Mã đơn đặt phòng công khai hiển thị cho khách hàng (ví dụ: BK...).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,3,Ma_Xac_Nhan_Khach_San,varchar(80),YES,NULL,-,Mã xác nhận đặt phòng từ lễ tân/hệ thống khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,4,Nguoi_Xac_Nhan_Khach_San,int(11),YES,NULL,-,Mã người xác nhận đơn từ phía khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,5,Ngay_Xac_Nhan_Khach_San,datetime,YES,NULL,-,Thời điểm khách sạn xác nhận đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,6,Ghi_Chu_Xac_Nhan_Khach_San,varchar(255),YES,NULL,-,Ghi chú xác nhận tình trạng phòng từ phía khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,7,Ma_Nguoi_Dung,int(11),YES,NULL,FK -> nguoidung.Ma_Nguoi_Dung,Khóa chính/khóa ngoại định danh tài khoản người dùng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,8,Ma_Khach_San,int(11),NO,,FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,9,Ngay_Nhan_Phong,date,NO,,-,Ngày nhận phòng (Check-in) của đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,10,Ngay_Tra_Phong,date,NO,,-,Ngày trả phòng (Check-out) của đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,11,So_Dem,int(11),NO,,-,Số đêm lưu trú (Ngay_Tra_Phong - Ngay_Nhan_Phong).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,12,Tam_Tinh,"decimal(12,2)",YES,0.00,-,Tổng tiền tạm tính trước khi trừ giảm giá (VNĐ).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,13,Ma_Giam_Gia,int(11),YES,NULL,FK -> ma_giam_gia.Ma_Giam_Gia,Khóa chính/khóa ngoại mã giảm giá (voucher).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,14,Ma_Code_Giam_Gia,varchar(50),YES,NULL,-,Chuỗi mã giảm giá áp dụng trên đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,15,So_Tien_Giam,"decimal(12,2)",YES,0.00,-,Tổng số tiền giảm từ mã giảm giá/khuyến mãi (VNĐ).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,16,Tong_Tien,"decimal(12,2)",YES,0.00,-,Tổng giá trị thanh toán cuối cùng của đơn đặt phòng (VNĐ).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,17,Chinh_Sach_Coc_Ap_Dung,varchar(32),YES,NULL,-,Snapshot chính sách đặt cọc được áp dụng tại thời điểm đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,18,Ty_Le_Coc_Ap_Dung,"decimal(5,2)",YES,NULL,-,Tỷ lệ đặt cọc thực tế áp dụng trên đơn (%).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,19,So_Tien_Can_Coc,"decimal(12,2)",YES,NULL,-,Số tiền cọc tối thiểu cần thanh toán (VNĐ).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,20,Thoi_Han_Thanh_Toan_Coc,datetime,YES,NULL,-,Thời điểm hết hạn thanh toán tiền cọc.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,21,Thoi_Diem_Thanh_Toan_Con_Lai,varchar(40),YES,NULL,-,Thời điểm phải thanh toán phần còn lại của đơn đặt cọc.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,22,Snapshot_Chinh_Sach_Huy,text,YES,NULL,-,Bản chụp bất biến chính sách hủy tại thời điểm đặt đơn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,23,Trang_Thai_Dat_Phong,"enum('cho_xac_nhan','da_xac_nhan','da_nhan_phong','da_tra_phong','da_huy')",YES,'cho_xac_nhan',-,"Trạng thái vòng đời đơn đặt phòng (cho_xac_nhan, da_xac_nhan, da_nhan_phong, da_tra_phong, da_huy...)."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,24,Trang_Thai_Thanh_Toan,"enum('chua_thanh_toan','cho_xac_nhan_coc','dat_coc','da_thanh_toan','that_bai','hoan_tien')",YES,'chua_thanh_toan',-,"Trạng thái thanh toán của đơn (chua_thanh_toan, da_coc, da_thanh_toan, hoan_tien...)."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,25,Ten_Nguoi_Lien_He,varchar(100),NO,,-,Họ tên người liên hệ của đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,26,Email_Lien_He,varchar(100),YES,NULL,-,Địa chỉ email người liên hệ đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,27,So_Dien_Thoai_Lien_He,varchar(20),NO,,-,Số điện thoại liên hệ của đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,28,Yeu_Cau_Dac_Biet,text,YES,NULL,-,Yêu cầu đặc biệt của khách hàng khi đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,29,Ngay_Tao,datetime,YES,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,30,Ngay_Cap_Nhat,datetime,YES,current_timestamp(),-,Thời điểm cập nhật bản ghi gần nhất.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,31,Thoi_Han_Giu_Cho,datetime,YES,NULL,-,Thời điểm hết hạn giữ phòng chờ thanh toán.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,32,Da_Giai_Phong_Giu_Cho,tinyint(1),NO,0,-,Cờ đánh dấu đơn hết hạn đã được giải phóng phòng giữ chỗ.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,33,Thoi_Gian_Giai_Phong,datetime,YES,NULL,-,Thời điểm hoàn tất giải phóng giữ chỗ.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,34,Ly_Do_Giai_Phong,varchar(255),YES,NULL,-,"Lý do giải phóng giữ chỗ phòng (hết hạn thanh toán, hủy đơn...)."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,35,Idempotency_Key,varchar(64),YES,NULL,UNIQUE,Khóa chống xử lý trùng lặp giao dịch thanh toán/hoàn tiền.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,36,Nguon_Du_Lieu_Giao_Dich,varchar(32),YES,NULL,-,"Nguồn gốc giao dịch đặt phòng/thanh toán (web, sandbox, seed...)."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,37,Moi_Truong_Du_Lieu,varchar(24),YES,NULL,-,"Phân loại môi trường dữ liệu (operational, demo, seed, test) phục vụ tách bạch báo cáo."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,38,Trang_Thai_Xac_Minh_Du_Lieu,varchar(24),NO,'chua_xac_minh',-,Trạng thái xác minh độ chính xác dữ liệu khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,39,Ma_Tham_Chieu_Xac_Minh,varchar(100),YES,NULL,-,Mã tham chiếu hồ sơ xác minh.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,40,Ngay_Xac_Minh_Du_Lieu,datetime,YES,NULL,-,Thời điểm xác minh chất lượng dữ liệu khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong,130,41,Nguoi_Xac_Minh_Du_Lieu,int(11),YES,NULL,-,Mã người xác minh dữ liệu khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong_phong,130,1,Ma_Dat_Phong_Phong,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính dòng chi tiết loại phòng thuộc đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong_phong,130,2,Ma_Dat_Phong,int(11),NO,,FK -> datphong.Ma_Dat_Phong,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong_phong,130,3,Ma_Loai_Phong,int(11),NO,,FK -> loai_phong.Ma_Loai_Phong,Khóa chính/khóa ngoại định danh loại phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong_phong,130,4,So_Luong_Phong,int(11),NO,1,-,Số lượng phòng đặt cho loại phòng này.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong_phong,130,5,So_Nguoi_Lon,int(11),YES,1,-,Số lượng khách người lớn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong_phong,130,6,So_Tre_Em,int(11),YES,0,-,Số lượng trẻ em lưu trú.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong_phong,130,7,Gia_Moi_Dem,"decimal(12,2)",NO,,-,Giá niêm yết mỗi đêm của loại phòng (VNĐ).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong_phong,130,8,Thanh_Tien,"decimal(12,2)",NO,,-,Thành tiền dòng chi tiết phòng hoặc dịch vụ (VNĐ).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong_gia_phong,17,1,Ma_Dat_Phong_Gia_Phong,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi snapshot giá theo đêm của đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong_gia_phong,17,2,Ma_Dat_Phong_Phong,int(11),NO,,FK -> datphong_phong.Ma_Dat_Phong_Phong,Khóa chính dòng chi tiết loại phòng thuộc đơn đặt phòng. (Tham chiếu `datphong_phong.Ma_Dat_Phong_Phong`).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong_gia_phong,17,3,Ngay_Luu_Tru,date,NO,,-,Ngày lưu trú cụ thể cho từng đêm trong snapshot giá.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,datphong_gia_phong,17,4,Gia_Moi_Dem,"decimal(12,2)",NO,,-,Giá niêm yết mỗi đêm của loại phòng (VNĐ).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,khach_o,0,1,Ma_Khach_O,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính thông tin khách lưu trú.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,khach_o,0,2,Ma_Dat_Phong,int(11),NO,,FK -> datphong.Ma_Dat_Phong,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,khach_o,0,3,Ho_Ten,varchar(100),NO,,-,Họ và tên người dùng/khách lưu trú.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,khach_o,0,4,So_Giay_To,varchar(50),YES,NULL,-,Số giấy tờ tùy thân/pháp lý (CCCD/Hộ chiếu/GPKD).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,khach_o,0,5,Quoc_Tich,varchar(100),YES,NULL,-,Quốc tịch của khách lưu trú.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,khach_o,0,6,Ngay_Sinh,date,YES,NULL,-,Ngày sinh của khách lưu trú.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,1,Ma_Thanh_Toan,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại giao dịch thanh toán.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,2,Ma_Dat_Phong,int(11),NO,,FK -> datphong.Ma_Dat_Phong,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,3,Ma_Giao_Dich,varchar(100),YES,NULL,UNIQUE,Mã giao dịch từ cổng thanh toán hoặc hệ thống nội bộ.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,4,Idempotency_Key,varchar(64),YES,NULL,UNIQUE,Khóa chống xử lý trùng lặp giao dịch thanh toán/hoàn tiền.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,5,Cong_Thanh_Toan,"enum('cash','bank_transfer','momo','vnpay')",YES,'cash',-,"Cổng thanh toán thực hiện giao dịch (VNPay, nội bộ...)."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,6,So_Tien,"decimal(12,2)",NO,,-,Số tiền giao dịch thanh toán (VNĐ).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,7,Trang_Thai,"enum('cho_thanh_toan','thanh_cong','that_bai','hoan_tien')",YES,'cho_thanh_toan',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,8,Noi_Dung,text,YES,NULL,-,"Nội dung chi tiết (đánh giá, bài viết cẩm nang, điều khoản)."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,9,Ngay_Thanh_Toan,datetime,YES,current_timestamp(),-,Thời điểm ghi nhận giao dịch thanh toán.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,10,Vnp_Create_Date,char(14),YES,NULL,-,Chuỗi thời gian tạo giao dịch theo chuẩn VNPay (YYYYMMDDHHmmss).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,11,Nguon_Du_Lieu_Giao_Dich,varchar(32),YES,NULL,-,"Nguồn gốc giao dịch đặt phòng/thanh toán (web, sandbox, seed...)."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,12,Moi_Truong_Du_Lieu,varchar(24),YES,NULL,-,"Phân loại môi trường dữ liệu (operational, demo, seed, test) phục vụ tách bạch báo cáo."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,13,Trang_Thai_Xac_Minh_Du_Lieu,varchar(24),NO,'chua_xac_minh',-,Trạng thái xác minh độ chính xác dữ liệu khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,14,Ma_Tham_Chieu_Xac_Minh,varchar(100),YES,NULL,-,Mã tham chiếu hồ sơ xác minh.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,15,Ngay_Xac_Minh_Du_Lieu,datetime,YES,NULL,-,Thời điểm xác minh chất lượng dữ liệu khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,thanhtoan,129,16,Nguoi_Xac_Minh_Du_Lieu,int(11),YES,NULL,-,Mã người xác minh dữ liệu khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,huy_datphong,8,1,Ma_Huy,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi hủy đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,huy_datphong,8,2,Ma_Dat_Phong,int(11),NO,,FK -> datphong.Ma_Dat_Phong,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,huy_datphong,8,3,Ma_Nguoi_Huy,int(11),YES,NULL,FK -> nguoidung.Ma_Nguoi_Dung,Mã người dùng/quản trị viên thực hiện hủy đơn. (Tham chiếu `nguoidung.Ma_Nguoi_Dung`).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,huy_datphong,8,4,Ly_Do_Huy,text,YES,NULL,-,Lý do khách hàng hoặc quản trị viên hủy đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,huy_datphong,8,5,So_Tien_Hoan,"decimal(12,2)",YES,0.00,-,Số tiền hoàn theo chính sách (VNĐ).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,huy_datphong,8,6,Ngay_Huy,datetime,YES,current_timestamp(),-,Thời điểm hủy đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,1,Ma_Hoan_Tien,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính hồ sơ hoàn tiền.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,2,Ma_Dat_Phong,int(11),NO,,FK -> datphong.Ma_Dat_Phong,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,3,Ma_Nguoi_Yeu_Cau,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Mã người khởi tạo yêu cầu hoàn tiền/hỗ trợ. (Tham chiếu `nguoidung.Ma_Nguoi_Dung`).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,4,So_Tien_Da_Thanh_Toan,"decimal(12,2)",NO,0.00,-,Tổng số tiền khách đã thanh toán hợp lệ cho đơn (VNĐ).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,5,So_Tien_De_Nghi,"decimal(12,2)",NO,,-,Số tiền đề nghị hoàn (VNĐ).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,6,So_Tien_Hoan_Thuc_Te,"decimal(12,2)",NO,0.00,-,Số tiền thực tế đã hoàn cho khách hàng (VNĐ).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,7,Ly_Do,varchar(100),NO,,-,Lý do thực hiện thao tác/thay đổi.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,8,Loai_Hoan_Tien,"enum('huy_don','giam_gia_doi_ngay','boi_thuong_uu_dai','hoan_coc','thu_thua')",NO,'boi_thuong_uu_dai',-,Loại hoàn tiền (toàn phần hoặc một phần).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,9,Phuong_Thuc,varchar(50),NO,'chuyen_khoan',-,"Phương thức thanh toán (vnpay, tien_mat, chuyen_khoan...)."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,10,Kenh_Hoan_Tien,"enum('hoan_noi_bo','vnpay_chua_xac_nhan','vnpay_da_xac_nhan')",NO,'hoan_noi_bo',-,"Kênh thực hiện hoàn tiền (VNPay refund, chuyển khoản ngân hàng...)."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,11,Ghi_Chu,text,YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,12,Trang_Thai,"enum('cho_xu_ly','da_chap_thuan','tu_choi','da_hoan_tien')",NO,'cho_xu_ly',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,13,Ma_Nguoi_Xu_Ly,int(11),YES,NULL,FK -> nguoidung.Ma_Nguoi_Dung,Mã nhân sự vận hành xử lý yêu cầu. (Tham chiếu `nguoidung.Ma_Nguoi_Dung`).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,14,Ly_Do_Xu_Ly,text,YES,NULL,-,Lý do phê duyệt/từ chối/đóng yêu cầu.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,15,Ma_Tham_Chieu_Hoan_Tien,varchar(120),YES,NULL,-,Mã tham chiếu giao dịch hoàn tiền từ cổng thanh toán.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,16,Vnp_Request_Id,varchar(32),YES,NULL,UNIQUE,Mã định danh yêu cầu hoàn tiền gửi tới API VNPay.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,17,Ngay_Yeu_Cau,datetime,NO,current_timestamp(),-,Thời điểm gửi yêu cầu hoàn tiền.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,18,Ngay_Xu_Ly,datetime,YES,NULL,-,Thời điểm xử lý yêu cầu/hoàn tiền.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,19,Ngay_Hoan_Thanh,datetime,YES,NULL,-,Thời điểm hoàn tất xử lý hoàn tiền.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,20,Nguon_Du_Lieu_Giao_Dich,varchar(32),YES,NULL,-,"Nguồn gốc giao dịch đặt phòng/thanh toán (web, sandbox, seed...)."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,21,Moi_Truong_Du_Lieu,varchar(24),YES,NULL,-,"Phân loại môi trường dữ liệu (operational, demo, seed, test) phục vụ tách bạch báo cáo."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,22,Trang_Thai_Xac_Minh_Du_Lieu,varchar(24),NO,'chua_xac_minh',-,Trạng thái xác minh độ chính xác dữ liệu khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,23,Ma_Tham_Chieu_Xac_Minh,varchar(100),YES,NULL,-,Mã tham chiếu hồ sơ xác minh.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,24,Ngay_Xac_Minh_Du_Lieu,datetime,YES,NULL,-,Thời điểm xác minh chất lượng dữ liệu khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,hoantien,0,25,Nguoi_Xac_Minh_Du_Lieu,int(11),YES,NULL,-,Mã người xác minh dữ liệu khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,danhgia,120,1,Ma_Danh_Gia,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính đánh giá của khách hàng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,danhgia,120,2,Ma_Nguoi_Dung,int(11),YES,NULL,FK -> nguoidung.Ma_Nguoi_Dung,Khóa chính/khóa ngoại định danh tài khoản người dùng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,danhgia,120,3,Ma_Khach_San,int(11),NO,,FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,danhgia,120,4,Ma_Dat_Phong,int(11),YES,NULL,FK -> datphong.Ma_Dat_Phong,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,danhgia,120,5,So_Diem,int(11),NO,5,-,Điểm đánh giá khách hàng chấm cho đơn lưu trú.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,danhgia,120,6,Thang_Diem,tinyint(3) unsigned,NO,5,-,Thang điểm đánh giá (mặc định 5 hoặc 10).
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,danhgia,120,7,Tieu_De,varchar(200),YES,NULL,-,"Tiêu đề email, đánh giá hoặc bài viết cẩm nang."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,danhgia,120,8,Noi_Dung,text,YES,NULL,-,"Nội dung chi tiết (đánh giá, bài viết cẩm nang, điều khoản)."
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,danhgia,120,9,Trang_Thai,"enum('active','hidden')",YES,'active',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D4,"4. Bookings, Payments & Refunds",BASE TABLE,Core Business/Domain,danhgia,120,10,Ngay_Tao,datetime,YES,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,dichvu,46,1,Ma_Dich_Vu,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại định danh dịch vụ bổ trợ.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,dichvu,46,2,Ten_Dich_Vu,varchar(150),NO,,-,Tên dịch vụ bổ trợ.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,dichvu,46,3,Mo_Ta,text,YES,NULL,-,Mô tả chi tiết đối tượng.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,dichvu,46,4,Loai_Dich_Vu,"enum('an_uong','di_chuyen','thu_gian','tien_ich','khac')",NO,'khac',-,"Nhóm phân loại dịch vụ (ăn uống, đưa đón, spa, giải trí...)."
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,dichvu,46,5,Don_Vi_Tinh,varchar(50),NO,,-,"Đơn vị tính của dịch vụ (lượt, người, đêm, gói...)."
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,dichvu,46,6,Ma_Tien_Nghi_Lien_Ket,int(11),YES,NULL,FK -> tiennghi.Ma_Tien_Nghi,Mã tiện nghi liên kết tương ứng với dịch vụ.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,dichvu,46,7,Trang_Thai,"enum('active','inactive')",NO,'active',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,dichvu,46,8,Ngay_Tao,datetime,NO,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,dichvu,46,9,Nguon_Xac_Minh_URL,varchar(500),YES,NULL,-,Đường dẫn nguồn tham chiếu xác minh thông tin.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,dichvu,46,10,Ngay_Xac_Minh,date,YES,NULL,-,Thời điểm xác minh hồ sơ đối tác.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,dichvu,46,11,Trang_Thai_Xac_Minh,"enum('chua_xac_minh','da_xac_minh','cho_xac_nhan')",NO,'chua_xac_minh',-,Trạng thái xác minh KYC đối tác.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,khachsan_dichvu,423,1,Ma_KS_Dich_Vu,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính liên kết dịch vụ của khách sạn.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,khachsan_dichvu,423,2,Ma_Khach_San,int(11),NO,,FK -> khachsan.Ma_Khach_San; UNIQUE,Khóa chính/khóa ngoại định danh khách sạn.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,khachsan_dichvu,423,3,Ma_Dich_Vu,int(11),NO,,FK -> dichvu.Ma_Dich_Vu; UNIQUE,Khóa chính/khóa ngoại định danh dịch vụ bổ trợ.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,khachsan_dichvu,423,4,Gia_Dich_Vu,"decimal(12,2)",YES,NULL,-,Đơn giá áp dụng cho dịch vụ tại khách sạn/loại phòng (VNĐ).
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,khachsan_dichvu,423,5,Mien_Phi,tinyint(1),NO,0,-,"Cờ đánh dấu dịch vụ miễn phí (1 = miễn phí, 0 = có phí)."
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,khachsan_dichvu,423,6,Bao_Gom_Trong_Gia_Phong,tinyint(1),NO,0,-,"Cờ xác định dịch vụ đã bao gồm trong giá phòng (1 = có, 0 = tính riêng)."
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,khachsan_dichvu,423,7,Ap_Dung_Tu_So_Nguoi,int(11),NO,1,-,Số người tối thiểu để áp dụng dịch vụ/chính sách.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,khachsan_dichvu,423,8,Trang_Thai,"enum('active','inactive')",NO,'active',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,khachsan_dichvu,423,9,Nguon_Xac_Minh_URL,varchar(500),YES,NULL,-,Đường dẫn nguồn tham chiếu xác minh thông tin.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,khachsan_dichvu,423,10,Ngay_Xac_Minh,date,YES,NULL,-,Thời điểm xác minh hồ sơ đối tác.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,khachsan_dichvu,423,11,Trang_Thai_Xac_Minh,"enum('chua_xac_minh','da_xac_minh','cho_xac_nhan')",NO,'chua_xac_minh',-,Trạng thái xác minh KYC đối tác.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,loai_phong_dichvu,2,1,Ma_LP_Dich_Vu,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính liên kết dịch vụ của loại phòng.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,loai_phong_dichvu,2,2,Ma_Loai_Phong,int(11),NO,,FK -> loai_phong.Ma_Loai_Phong; UNIQUE,Khóa chính/khóa ngoại định danh loại phòng.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,loai_phong_dichvu,2,3,Ma_Dich_Vu,int(11),NO,,FK -> dichvu.Ma_Dich_Vu; UNIQUE,Khóa chính/khóa ngoại định danh dịch vụ bổ trợ.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,loai_phong_dichvu,2,4,Gia_Dich_Vu,"decimal(12,2)",YES,NULL,-,Đơn giá áp dụng cho dịch vụ tại khách sạn/loại phòng (VNĐ).
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,loai_phong_dichvu,2,5,Mien_Phi,tinyint(1),NO,0,-,"Cờ đánh dấu dịch vụ miễn phí (1 = miễn phí, 0 = có phí)."
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,loai_phong_dichvu,2,6,Bao_Gom_Trong_Gia_Phong,tinyint(1),NO,0,-,"Cờ xác định dịch vụ đã bao gồm trong giá phòng (1 = có, 0 = tính riêng)."
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,loai_phong_dichvu,2,7,Trang_Thai,"enum('active','inactive')",NO,'active',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,datphong_dichvu,0,1,Ma_DP_Dich_Vu,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính dịch vụ đi kèm trong đơn đặt phòng.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,datphong_dichvu,0,2,Ma_Dat_Phong,int(11),NO,,FK -> datphong.Ma_Dat_Phong,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,datphong_dichvu,0,3,Ma_Dich_Vu,int(11),NO,,FK -> dichvu.Ma_Dich_Vu,Khóa chính/khóa ngoại định danh dịch vụ bổ trợ.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,datphong_dichvu,0,4,So_Luong,int(11),NO,1,-,Số lượng dịch vụ hoặc phòng.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,datphong_dichvu,0,5,Don_Gia,"decimal(12,2)",NO,0.00,-,Đơn giá phòng hoặc dịch vụ (VNĐ).
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,datphong_dichvu,0,6,Thanh_Tien,"decimal(12,2)",NO,0.00,-,Thành tiền dòng chi tiết phòng hoặc dịch vụ (VNĐ).
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,datphong_dichvu,0,7,Ghi_Chu,varchar(255),YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,1,Ma_Yeu_Cau,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại yêu cầu tư vấn đặt phòng hoặc yêu cầu hợp tác.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,2,Ma_Tra_Cuu,char(12),NO,,UNIQUE,Mã tra cứu công khai hồ sơ yêu cầu hợp tác.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,3,Ma_Nguoi_Dung,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Khóa chính/khóa ngoại định danh tài khoản người dùng.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,4,Ma_Khach_San,int(11),NO,,FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,5,Ma_Loai_Phong,int(11),YES,NULL,FK -> loai_phong.Ma_Loai_Phong,Khóa chính/khóa ngoại định danh loại phòng.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,6,Loai_Yeu_Cau,"enum('chon_phong','tu_van_khach_san')",NO,'chon_phong',-,Loại yêu cầu hỗ trợ hoặc yêu cầu đặt phòng.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,7,Ngay_Nhan,date,NO,,-,Ngày nhận phòng dự kiến.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,8,Ngay_Tra,date,NO,,-,Ngày trả phòng dự kiến.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,9,So_Nguoi_Lon,int(11),NO,2,-,Số lượng khách người lớn.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,10,So_Tre_Em,int(11),NO,0,-,Số lượng trẻ em lưu trú.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,11,So_Phong,int(11),NO,1,-,Số lượng phòng dự kiến/đặt.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,12,Ho_Ten_Lien_He,varchar(100),NO,,-,Họ và tên người liên hệ.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,13,Email_Lien_He,varchar(150),NO,,-,Địa chỉ email người liên hệ đặt phòng.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,14,SDT_Lien_He,varchar(20),NO,,-,Số điện thoại người liên hệ (PII — che mờ trong báo cáo).
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,15,Ghi_Chu_Khach,varchar(500),YES,NULL,-,Ghi chú hoặc yêu cầu thêm từ khách hàng.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,16,Trang_Thai,"enum('cho_xu_ly','dang_lien_he','cho_khach_san_xac_nhan','da_xac_nhan','tu_choi','da_huy')",NO,'cho_xu_ly',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,17,Ghi_Chu_Xu_Ly,varchar(500),YES,NULL,-,Ghi chú của quản trị viên/vận hành trong quá trình xử lý.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,18,Nguon_Xac_Nhan,varchar(255),YES,NULL,-,Nguồn xác nhận đơn từ khách sạn.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,19,Bang_Chung_Xac_Nhan,varchar(500),YES,NULL,-,Thông tin/chứng từ bằng chứng xác nhận từ khách sạn hoặc đối tác.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,20,Nguoi_Xu_Ly,int(11),YES,NULL,-,Mã người xử lý yêu cầu.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,21,Ngay_Xu_Ly,datetime,YES,NULL,-,Thời điểm xử lý yêu cầu/hoàn tiền.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,22,Ngay_Tao,datetime,NO,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong,3,23,Ngay_Cap_Nhat,datetime,NO,current_timestamp(),-,Thời điểm cập nhật bản ghi gần nhất.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong_dichvu,1,1,Ma_Yeu_Cau_Dich_Vu,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính dịch vụ đi kèm trong yêu cầu tư vấn đặt phòng.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong_dichvu,1,2,Ma_Yeu_Cau,int(11),NO,,FK -> yeu_cau_dat_phong.Ma_Yeu_Cau; UNIQUE,Khóa chính/khóa ngoại yêu cầu tư vấn đặt phòng hoặc yêu cầu hợp tác.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong_dichvu,1,3,Ma_Dich_Vu,int(11),NO,,FK -> dichvu.Ma_Dich_Vu; UNIQUE,Khóa chính/khóa ngoại định danh dịch vụ bổ trợ.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong_dichvu,1,4,Trang_Thai,"enum('cho_xac_nhan','da_xac_nhan','tu_choi')",NO,'cho_xac_nhan',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong_dichvu,1,5,Ghi_Chu,varchar(255),YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong_dichvu,1,6,Ngay_Tao,datetime,NO,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong_dichvu,1,7,Nguoi_Xu_Ly,int(11),YES,NULL,-,Mã người xử lý yêu cầu.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong_dichvu,1,8,Ngay_Xu_Ly,datetime,YES,NULL,-,Thời điểm xử lý yêu cầu/hoàn tiền.
+D5,5. Services & Consultations,BASE TABLE,Core Business/Domain,yeu_cau_dat_phong_dichvu,1,9,Ghi_Chu_Xu_Ly,varchar(255),YES,NULL,-,Ghi chú của quản trị viên/vận hành trong quá trình xử lý.
+D5,5. Services & Consultations,BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_dat_phong,3,1,Ma_Log,bigint(20),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi nhật ký hệ thống.
+D5,5. Services & Consultations,BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_dat_phong,3,2,Ma_Yeu_Cau,int(11),NO,,FK -> yeu_cau_dat_phong.Ma_Yeu_Cau,Khóa chính/khóa ngoại yêu cầu tư vấn đặt phòng hoặc yêu cầu hợp tác.
+D5,5. Services & Consultations,BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_dat_phong,3,3,Trang_Thai_Cu,varchar(40),NO,,-,Trạng thái trước khi chuyển đổi.
+D5,5. Services & Consultations,BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_dat_phong,3,4,Trang_Thai_Moi,varchar(40),NO,,-,Trạng thái mới sau khi chuyển đổi.
+D5,5. Services & Consultations,BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_dat_phong,3,5,Nguon_Xac_Nhan,varchar(255),YES,NULL,-,Nguồn xác nhận đơn từ khách sạn.
+D5,5. Services & Consultations,BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_dat_phong,3,6,Bang_Chung_Xac_Nhan,varchar(500),YES,NULL,-,Thông tin/chứng từ bằng chứng xác nhận từ khách sạn hoặc đối tác.
+D5,5. Services & Consultations,BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_dat_phong,3,7,Ghi_Chu,varchar(500),YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D5,5. Services & Consultations,BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_dat_phong,3,8,Nguoi_Thuc_Hien,int(11),NO,,-,Mã người thực hiện thao tác.
+D5,5. Services & Consultations,BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_dat_phong,3,9,Vai_Tro_Thuc_Hien,varchar(40),NO,,-,Vai trò của người thực hiện thao tác kiểm toán.
+D5,5. Services & Consultations,BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_dat_phong,3,10,Ngay_Tao,datetime,NO,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,1,Ma_Doi_Tac,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại định danh đối tác khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,2,Ma_Nguoi_Dung,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Khóa chính/khóa ngoại định danh tài khoản người dùng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,3,Ten_Doi_Tac,varchar(150),NO,,-,Tên thương hiệu/tên hiển thị của đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,4,Ten_Cong_Ty,varchar(200),YES,NULL,-,Tên công ty/doanh nghiệp đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,5,Dia_Chi,varchar(255),YES,NULL,-,Địa chỉ chi tiết của khách sạn/đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,6,Ma_So_Thue,varchar(50),YES,NULL,-,Mã số thuế doanh nghiệp/đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,7,So_Hop_Dong,varchar(80),YES,NULL,-,Số hợp đồng đối tác duy nhất.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,8,Phuong_Thuc_Xac_Nhan,"enum('manual_partner','manual_admin','pms_api')",NO,'manual_partner',-,Phương thức xác nhận đặt phòng với khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,9,Hieu_Luc_Tu,date,YES,NULL,-,Ngày bắt đầu hiệu lực áp dụng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,10,Hieu_Luc_Den,date,YES,NULL,-,Ngày kết thúc hiệu lực áp dụng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,11,Duoc_Phep_Nhan_Booking,tinyint(1),NO,0,-,Cờ cho phép khách sạn/loại phòng nhận đơn đặt phòng thực tế.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,12,Trang_Thai_Xac_Minh,"enum('chua_xac_minh','cho_duyet','da_xac_minh','tu_choi','thu_hoi','het_hieu_luc')",NO,'chua_xac_minh',-,Trạng thái xác minh KYC đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,13,Can_Cu_Hop_Tac,varchar(255),YES,NULL,-,Căn cứ pháp lý hoặc thỏa thuận hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,14,Nguoi_Duyet,int(11),YES,NULL,-,Mã người phê duyệt.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,15,Ngay_Duyet,datetime,YES,NULL,-,Thời điểm phê duyệt hồ sơ/hợp đồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,16,Chinh_Sach_Thanh_Toan,"enum('pay_after_confirm','pay_at_hotel','deposit_30','full_prepay')",NO,'pay_after_confirm',-,"Chính sách thanh toán áp dụng (trả trước, đặt cọc, trả tại khách sạn)."
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,17,Ty_Le_Thue_VAT,"decimal(5,2)",NO,10.00,-,Tỷ lệ thuế giá trị gia tăng VAT (%).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,18,Ty_Le_Phi_Dich_Vu,"decimal(5,2)",NO,0.00,-,Tỷ lệ phí dịch vụ khách sạn (%).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,19,Thoi_Han_Giu_Cho_Phut,int(11),NO,30,-,Thời lượng giữ phòng tối đa (tính bằng phút).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,20,Ghi_Chu,text,YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,21,Trang_Thai,"enum('active','inactive')",YES,'active',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,doitac,4,22,Ngay_Tao,datetime,YES,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,1,Ma_Tai_Lieu,bigint(20) unsigned,NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi tài liệu pháp lý đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,2,Ma_Doi_Tac,int(11),NO,,-,Khóa chính/khóa ngoại định danh đối tác khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,3,Ma_Khach_San,int(11),NO,,-,Khóa chính/khóa ngoại định danh khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,4,Loai_Tai_Lieu,"enum('hop_dong_hop_tac','giay_phep_kinh_doanh','phu_luc_gia_ton','bien_ban_tham_dinh')",NO,'hop_dong_hop_tac',-,"Loại giấy tờ pháp lý đối tác (GPKD, CCCD, giấy ủy quyền...)."
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,5,Ten_File_Goc,varchar(255),NO,,-,Tên tệp gốc do người dùng tải lên.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,6,Duong_Dan_Bao_Mat,varchar(255),NO,,-,Đường dẫn lưu trữ bảo mật cho tài liệu pháp lý đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,7,Mime_Type,varchar(100),NO,,-,Định dạng MIME của tệp tài liệu tải lên.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,8,Kich_Thuoc_Bytes,int(11) unsigned,NO,0,-,Dung lượng tệp tài liệu tính bằng byte.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,9,Sha256_Hash,char(64),NO,,-,Giá trị băm SHA-256 kiểm toàn vẹn tệp tài liệu đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,10,Trang_Thai_Tai_Lieu,"enum('active','archived','revoked')",NO,'active',-,"Trạng thái thẩm định tài liệu đối tác (cho_duyet, hop_le, tu_choi)."
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,11,Trang_Thai_Tham_Dinh,"enum('cho_tham_dinh','da_tham_dinh','tu_choi')",NO,'cho_tham_dinh',-,Trạng thái thẩm định hồ sơ.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,12,Nguoi_Tham_Dinh,int(11),YES,NULL,-,Mã nhân sự thẩm định tài liệu.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,13,Ngay_Tham_Dinh,datetime,YES,NULL,-,Thời điểm thẩm định tài liệu đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,14,Ghi_Chu_Tham_Dinh,varchar(255),YES,NULL,-,Ghi chú của nhân viên thẩm định hồ sơ.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,15,La_Tai_Lieu_Kiem_Thu,tinyint(1),NO,0,-,Cờ phân biệt tài liệu phục vụ kiểm thử với tài liệu pháp lý thật.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,16,Nguoi_Tai_Len,int(11),NO,,-,Mã người dùng tải lên tài liệu.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,17,Vai_Tro_Tai_Len,varchar(50),NO,,-,Vai trò của người tải lên tài liệu.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,tai_lieu_doitac,0,18,Thoi_Gian_Tai_Len,datetime,NO,current_timestamp(),-,Thời điểm tải lên tài liệu đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_xac_minh_doitac,0,1,Ma_Log,bigint(20) unsigned,NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi nhật ký hệ thống.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_xac_minh_doitac,0,2,Ma_Khach_San,int(11),NO,,-,Khóa chính/khóa ngoại định danh khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_xac_minh_doitac,0,3,Ma_Doi_Tac,int(11),YES,NULL,-,Khóa chính/khóa ngoại định danh đối tác khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_xac_minh_doitac,0,4,Hanh_Dong,varchar(60),NO,,-,Loại hành động kiểm toán/nghiệp vụ được thực hiện.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_xac_minh_doitac,0,5,Trang_Thai_Xac_Minh_Truoc,varchar(32),YES,NULL,-,Trạng thái xác minh trước kiểm duyệt.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_xac_minh_doitac,0,6,Trang_Thai_Xac_Minh_Sau,varchar(32),NO,,-,Trạng thái xác minh sau kiểm duyệt.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_xac_minh_doitac,0,7,So_Hop_Dong,varchar(80),YES,NULL,-,Số hợp đồng đối tác duy nhất.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_xac_minh_doitac,0,8,Can_Cu_Hop_Tac,varchar(255),YES,NULL,-,Căn cứ pháp lý hoặc thỏa thuận hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_xac_minh_doitac,0,9,Duoc_Phep_Booking_Sau,tinyint(1),NO,0,-,Trạng thái cho phép nhận đặt phòng sau kiểm duyệt.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_xac_minh_doitac,0,10,Nguoi_Thuc_Hien,int(11),NO,,-,Mã người thực hiện thao tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_xac_minh_doitac,0,11,Vai_Tro_Thuc_Hien,varchar(50),NO,,-,Vai trò của người thực hiện thao tác kiểm toán.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_xac_minh_doitac,0,12,Ghi_Chu,varchar(255),YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_xac_minh_doitac,0,13,Thoi_Diem,datetime,NO,current_timestamp(),-,Thời điểm phát sinh sự kiện.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,1,Ma_Yeu_Cau,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại yêu cầu tư vấn đặt phòng hoặc yêu cầu hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,2,Ma_Ho_So,varchar(32),NO,,UNIQUE,Mã hồ sơ đăng ký hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,3,Loai_Dang_Ky,"enum('khach_san_hien_co','co_so_moi')",NO,'khach_san_hien_co',-,Hình thức đăng ký hợp tác (cá nhân/doanh nghiệp/chuỗi khách sạn).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,4,Ma_Khach_San_Lien_Ket,int(11),YES,NULL,-,Mã khách sạn liên kết với tài khoản/hồ sơ.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,5,Ma_Nguoi_Dung_Gui,int(11),YES,NULL,-,Mã người dùng gửi yêu cầu hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,6,Ten_Nguoi_Dai_Dien,varchar(150),NO,,-,Họ tên người đại diện pháp luật của đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,7,Chuc_Vu_Dai_Dien,varchar(100),YES,NULL,-,Chức vụ người đại diện pháp luật của đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,8,Email,varchar(150),NO,,-,Địa chỉ email tài khoản/liên hệ (PII — cần che mờ trong báo cáo).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,9,So_Dien_Thoai,varchar(30),NO,,-,Số điện thoại người dùng/đối tác (PII — che mờ trong báo cáo).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,10,Ten_Khach_San,varchar(255),NO,,-,Tên khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,11,Ten_Phap_Nhan,varchar(255),NO,,-,Tên pháp nhân đầy đủ của đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,12,Ma_So_Thue,varchar(50),YES,NULL,-,Mã số thuế doanh nghiệp/đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,13,Ma_Tinh_Thanh,int(11),NO,,-,Khóa chính/khóa ngoại định danh tỉnh/thành phố.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,14,Dia_Chi,varchar(255),NO,,-,Địa chỉ chi tiết của khách sạn/đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,15,So_Phong_Du_Kien,int(11),NO,0,-,Số lượng phòng dự kiến mở bán trong hồ sơ hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,16,Vi_Do,"decimal(10,7)",YES,NULL,-,Tọa độ vĩ độ địa lý (Latitude) của khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,17,Kinh_Do,"decimal(10,7)",YES,NULL,-,Tọa độ kinh độ địa lý (Longitude) của khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,18,Xac_Nhan_Vi_Tri,tinyint(1),NO,0,-,Cờ xác nhận tọa độ vị trí khách sạn đã kiểm duyệt.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,19,Nguon_Vi_Tri,varchar(50),YES,NULL,-,Nguồn xác định tọa độ địa lý khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,20,De_Nghi_Hop_Tac,text,YES,NULL,-,Nội dung đề nghị hợp tác của đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,21,Chinh_Sach_Thanh_Toan_De_Xuat,"enum('pay_at_hotel','pay_after_confirm','deposit_30','full_prepay')",NO,'pay_at_hotel',-,Chính sách thanh toán đề xuất trong hồ sơ hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,22,Tai_Lieu_Dinh_Kem,varchar(255),YES,NULL,-,Đường dẫn tài liệu đính kèm trong hồ sơ hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,23,Tai_Lieu_Ten_Goc,varchar(255),YES,NULL,-,Tên tệp gốc của tài liệu đính kèm.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,24,Tai_Lieu_Mime,varchar(100),YES,NULL,-,Định dạng MIME của tài liệu đính kèm.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,25,Tai_Lieu_Size,int(11),NO,0,-,Kích thước tài liệu đính kèm (bytes).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,26,Tai_Lieu_Sha256,char(64),YES,NULL,-,Mã băm SHA-256 kiểm toàn vẹn tài liệu đính kèm.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,27,Trang_Thai,"enum('moi_tiep_nhan','dang_xac_minh','can_bo_sung','da_duyet','tu_choi')",NO,'moi_tiep_nhan',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,28,Phan_Hoi_Admin,text,YES,NULL,-,Nội dung phản hồi chính thức từ quản trị viên.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,29,Nguoi_Xu_Ly,int(11),YES,NULL,-,Mã người xử lý yêu cầu.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,30,Thoi_Gian_Xu_Ly,datetime,YES,NULL,-,Thời điểm xử lý yêu cầu/sự kiện.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,31,Ma_Doi_Tac_Tao,int(11),YES,NULL,-,Mã đối tác được khởi tạo từ hồ sơ yêu cầu hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,32,Ma_Khach_San_Tao,int(11),YES,NULL,-,Mã khách sạn được tạo từ hồ sơ yêu cầu hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,33,Ma_Tai_Khoan_Doi_Tac,int(11),YES,NULL,-,Mã tài khoản người dùng gắn với đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,34,Ip_Gui,varchar(45),YES,NULL,-,Địa chỉ IP gửi yêu cầu hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,35,Ngay_Tao,datetime,NO,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,yeu_cau_hop_tac,0,36,Ngay_Cap_Nhat,datetime,NO,current_timestamp(),-,Thời điểm cập nhật bản ghi gần nhất.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_hop_tac,0,1,Ma_Lich_Su,bigint(20) unsigned,NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi lịch sử/kiểm toán.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_hop_tac,0,2,Ma_Yeu_Cau,int(11),NO,,-,Khóa chính/khóa ngoại yêu cầu tư vấn đặt phòng hoặc yêu cầu hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_hop_tac,0,3,Trang_Thai_Truoc,varchar(30),YES,NULL,-,Trạng thái trước thao tác kiểm toán.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_hop_tac,0,4,Trang_Thai_Sau,varchar(30),NO,,-,Trạng thái sau thao tác kiểm toán.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_hop_tac,0,5,Hanh_Dong,varchar(60),NO,,-,Loại hành động kiểm toán/nghiệp vụ được thực hiện.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_hop_tac,0,6,Noi_Dung,text,YES,NULL,-,"Nội dung chi tiết (đánh giá, bài viết cẩm nang, điều khoản)."
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_hop_tac,0,7,Nguoi_Thuc_Hien,int(11),YES,NULL,-,Mã người thực hiện thao tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_hop_tac,0,8,Vai_Tro_Thuc_Hien,varchar(30),YES,NULL,-,Vai trò của người thực hiện thao tác kiểm toán.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_yeu_cau_hop_tac,0,9,Thoi_Gian,datetime,NO,current_timestamp(),-,Mốc thời gian ghi nhận sự kiện.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,1,Ma_Hop_Dong,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính hợp đồng đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,2,Ma_Yeu_Cau,int(11),YES,NULL,-,Khóa chính/khóa ngoại yêu cầu tư vấn đặt phòng hoặc yêu cầu hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,3,Ma_Doi_Tac,int(11),YES,NULL,-,Khóa chính/khóa ngoại định danh đối tác khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,4,Ma_Khach_San,int(11),YES,NULL,-,Khóa chính/khóa ngoại định danh khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,5,So_Hop_Dong,varchar(80),NO,,UNIQUE,Số hợp đồng đối tác duy nhất.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,6,Ten_Phap_Nhan,varchar(255),NO,,-,Tên pháp nhân đầy đủ của đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,7,Ma_So_Thue,varchar(50),YES,NULL,-,Mã số thuế doanh nghiệp/đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,8,Ten_Nguoi_Dai_Dien,varchar(150),NO,,-,Họ tên người đại diện pháp luật của đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,9,Chuc_Vu_Dai_Dien,varchar(100),YES,NULL,-,Chức vụ người đại diện pháp luật của đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,10,Email_Doi_Tac,varchar(150),NO,,-,Địa chỉ email đại diện đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,11,So_Dien_Thoai,varchar(30),NO,,-,Số điện thoại người dùng/đối tác (PII — che mờ trong báo cáo).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,12,Ten_Khach_San,varchar(255),NO,,-,Tên khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,13,Dia_Chi_Khach_San,varchar(255),NO,,-,Địa chỉ khách sạn trong hồ sơ đăng ký hợp tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,14,Ty_Le_Hoa_Hong,"decimal(5,2)",NO,12.00,-,Tỷ lệ phần trăm hoa hồng nền tảng (%).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,15,Chinh_Sach_Thanh_Toan,varchar(60),NO,'deposit_percent',-,"Chính sách thanh toán áp dụng (trả trước, đặt cọc, trả tại khách sạn)."
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,16,Chinh_Sach_Huy_Mac_Dinh,varchar(255),NO,'Hủy miễn phí trước 72 giờ; sau hạn hoàn theo thỏa thuận đối tác',-,Chính sách hủy phòng mặc định của khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,17,Ngay_Bat_Dau,date,NO,,-,Ngày bắt đầu hiệu lực chương trình khuyến mãi/mã giảm giá.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,18,Ngay_Ket_Thuc,date,NO,,-,Ngày kết thúc hiệu lực chương trình khuyến mãi/hợp đồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,19,Dieu_Khoan_Bo_Sung,text,YES,NULL,-,Các điều khoản bổ sung trong hợp đồng đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,20,Trang_Thai_Hop_Dong,"enum('ban_thao','cho_doi_tac_ky','doi_tac_da_chap_thuan','da_xac_minh','tu_choi','het_hieu_luc')",NO,'ban_thao',-,"Trạng thái vòng đời hợp đồng đối tác (nhap, cho_ky, hieu_luc, het_han, cham_dut)."
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,21,Nguoi_Soan,int(11),YES,NULL,-,Mã quản trị viên soạn thảo hợp đồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,22,Ngay_Soan,datetime,YES,NULL,-,Thời điểm soạn thảo hợp đồng đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,23,Nguoi_Ky_Doi_Tac,int(11),YES,NULL,-,Họ tên/tài khoản người ký phía đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,24,Ten_Nguoi_Ky_Doi_Tac,varchar(150),YES,NULL,-,Họ tên người đại diện ký hợp đồng phía đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,25,Ngay_Doi_Tac_Ky,datetime,YES,NULL,-,Thời điểm đối tác ký xác nhận hợp đồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,26,Ip_Doi_Tac_Ky,varchar(45),YES,NULL,-,Địa chỉ IP ghi nhận khi đối tác xác nhận ký hợp đồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,27,Nguoi_Xac_Minh,int(11),YES,NULL,-,Mã quản trị viên xác minh đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,28,Ngay_Xac_Minh,datetime,YES,NULL,-,Thời điểm xác minh hồ sơ đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,29,Noi_Dung_Snapshot_Hash,char(64),YES,NULL,-,Hàm băm SHA-256 của toàn văn hợp đồng tại thời điểm ký để chống giả mạo.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,30,Ngay_Tao,datetime,NO,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hop_dong_doi_tac,0,31,Ngay_Cap_Nhat,datetime,NO,current_timestamp(),-,Thời điểm cập nhật bản ghi gần nhất.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,cau_hinh_hoa_hong,0,1,Ma_Cau_Hinh,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính cấu hình tỷ lệ hoa hồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,cau_hinh_hoa_hong,0,2,Ma_Khach_San,int(11),NO,,FK -> khachsan.Ma_Khach_San; UNIQUE,Khóa chính/khóa ngoại định danh khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,cau_hinh_hoa_hong,0,3,Ty_Le_Phan_Tram,"decimal(5,2)",NO,,-,Tỷ lệ giảm giá theo phần trăm (%).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,cau_hinh_hoa_hong,0,4,Ngay_Hieu_Luc,date,NO,,UNIQUE,Ngày hợp đồng bắt đầu có hiệu lực.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,cau_hinh_hoa_hong,0,5,Trang_Thai,"enum('active','inactive')",NO,'active',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,cau_hinh_hoa_hong,0,6,Ma_Nguoi_Tao,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Mã người dùng/quản trị viên khởi tạo bản ghi. (Tham chiếu `nguoidung.Ma_Nguoi_Dung`).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,cau_hinh_hoa_hong,0,7,Ghi_Chu,varchar(255),YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,cau_hinh_hoa_hong,0,8,Ngay_Tao,datetime,NO,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hoa_hong_don,130,1,Ma_Hoa_Hong_Don,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi tính hoa hồng theo đơn đặt phòng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hoa_hong_don,130,2,Ma_Dat_Phong,int(11),NO,,FK -> datphong.Ma_Dat_Phong; UNIQUE,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hoa_hong_don,130,3,Ma_Khach_San,int(11),NO,,FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hoa_hong_don,130,4,Ty_Le_Hoa_Hong,"decimal(5,2)",YES,NULL,-,Tỷ lệ phần trăm hoa hồng nền tảng (%).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hoa_hong_don,130,5,Co_So_Tinh,"decimal(12,2)",NO,0.00,-,Cơ sở tính toán hoa hồng (ví dụ: tổng tiền chưa VAT hoặc thực thu).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hoa_hong_don,130,6,Tien_Hoa_Hong_Du_Kien,"decimal(12,2)",NO,0.00,-,Tiền hoa hồng dự kiến dựa trên tổng giá trị đơn (VNĐ).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hoa_hong_don,130,7,Tien_Hoa_Hong_Thuc_Nhan,"decimal(12,2)",NO,0.00,-,Tiền hoa hồng thực nhận theo thực thu (VNĐ).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hoa_hong_don,130,8,Trang_Thai_Ghi_Nhan,"enum('chua_cau_hinh','chua_du_dieu_kien','du_kien_dat_coc','du_dieu_kien','da_huy_hoac_hoan')",NO,'chua_cau_hinh',-,Trạng thái ghi nhận doanh thu/hoa hồng của đơn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,hoa_hong_don,130,9,Ngay_Cap_Nhat,datetime,NO,current_timestamp(),-,Thời điểm cập nhật bản ghi gần nhất.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_hoa_hong,0,1,Ma_Lich_Su,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi lịch sử/kiểm toán.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_hoa_hong,0,2,Ma_Khach_San,int(11),NO,,FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_hoa_hong,0,3,Ty_Le_Cu,"decimal(5,2)",YES,NULL,-,Tỷ lệ hoa hồng trước khi thay đổi (%).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_hoa_hong,0,4,Ty_Le_Moi,"decimal(5,2)",NO,,-,Tỷ lệ hoa hồng sau khi thay đổi (%).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_hoa_hong,0,5,Ngay_Hieu_Luc,date,NO,,-,Ngày hợp đồng bắt đầu có hiệu lực.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_hoa_hong,0,6,Ma_Nguoi_Thuc_Hien,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Mã người thực hiện thao tác kiểm toán. (Tham chiếu `nguoidung.Ma_Nguoi_Dung`).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_hoa_hong,0,7,Ghi_Chu,varchar(255),YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_hoa_hong,0,8,Ngay_Thay_Doi,datetime,NO,current_timestamp(),-,Thời điểm phát sinh thay đổi trong bảng lịch sử.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,1,Ma_Ky_Quyet_Toan,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính/khóa ngoại kỳ quyết toán hoa hồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,2,Ma_Khach_San,int(11),NO,,FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,3,Tu_Ngay,date,NO,,-,Ngày bắt đầu kỳ quyết toán hoặc khoảng hiệu lực.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,4,Den_Ngay,date,NO,,-,Ngày kết thúc hiệu lực hoặc kỳ quyết toán.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,5,So_Don_Hop_Le,int(11),NO,0,-,Tổng số đơn hợp lệ trong kỳ quyết toán hoa hồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,6,Tong_Thu_Hop_Le,"decimal(14,2)",NO,0.00,-,Tổng số tiền thu hợp lệ trong kỳ quyết toán (VNĐ).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,7,Tong_Hoan_Thuc_Te,"decimal(14,2)",NO,0.00,-,Tổng số tiền hoàn thực tế trong kỳ quyết toán (VNĐ).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,8,Doanh_Thu_Thuan,"decimal(14,2)",NO,0.00,-,Doanh thu thuần làm cơ sở tính hoa hồng sau giảm trừ (VNĐ).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,9,Co_So_Tinh_Hoa_Hong,"decimal(14,2)",NO,0.00,-,Cơ sở tính hoa hồng quy định trong hợp đồng đối tác.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,10,Tong_Hoa_Hong_Phai_Quyet_Toan,"decimal(14,2)",NO,0.00,-,Tổng tiền hoa hồng phải quyết toán trong kỳ (VNĐ).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,11,Trang_Thai,"enum('nhap','cho_xac_nhan_chi','da_quyet_toan','da_huy')",NO,'nhap',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,12,Ma_Chung_Tu_Chuyen_Tien,varchar(100),YES,NULL,-,Mã chứng từ chuyển khoản thanh toán quyết toán hoa hồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,13,Ngay_Xac_Nhan_Chuyen_Tien,datetime,YES,NULL,-,Thời điểm xác nhận đã chuyển tiền quyết toán hoa hồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,14,Ghi_Chu,varchar(255),YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,15,Ma_Nguoi_Tao,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Mã người dùng/quản trị viên khởi tạo bản ghi. (Tham chiếu `nguoidung.Ma_Nguoi_Dung`).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,16,Ma_Nguoi_Xac_Nhan,int(11),YES,NULL,FK -> nguoidung.Ma_Nguoi_Dung,Mã người xác nhận giao dịch/quyết toán. (Tham chiếu `nguoidung.Ma_Nguoi_Dung`).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,17,Ngay_Tao,datetime,NO,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,ky_quyet_toan_hoa_hong,0,18,Ngay_Cap_Nhat,datetime,NO,current_timestamp(),-,Thời điểm cập nhật bản ghi gần nhất.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,chi_tiet_quyet_toan_hoa_hong,0,1,Ma_Chi_Tiet,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính dòng chi tiết quyết toán hoa hồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,chi_tiet_quyet_toan_hoa_hong,0,2,Ma_Ky_Quyet_Toan,int(11),NO,,FK -> ky_quyet_toan_hoa_hong.Ma_Ky_Quyet_Toan,Khóa chính/khóa ngoại kỳ quyết toán hoa hồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,chi_tiet_quyet_toan_hoa_hong,0,3,Ma_Dat_Phong,int(11),NO,,FK -> datphong.Ma_Dat_Phong,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,chi_tiet_quyet_toan_hoa_hong,0,4,Active_Booking_Lock,int(11),YES,NULL,UNIQUE,Cờ khóa bảo vệ đơn đang hoạt động khỏi thao tác trùng lặp.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,chi_tiet_quyet_toan_hoa_hong,0,5,Ty_Le_Hoa_Hong_Snapshot,"decimal(5,2)",NO,,-,Tỷ lệ hoa hồng được chụp cố định tại thời điểm tạo đơn (%).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,chi_tiet_quyet_toan_hoa_hong,0,6,Tien_Thu_Hop_Le,"decimal(14,2)",NO,0.00,-,Tổng số tiền thu hợp lệ của đơn dùng đối soát (VNĐ).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,chi_tiet_quyet_toan_hoa_hong,0,7,Tien_Hoan_Thuc_Te,"decimal(14,2)",NO,0.00,-,Tổng số tiền đã hoàn thực tế của đơn (VNĐ).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,chi_tiet_quyet_toan_hoa_hong,0,8,Doanh_Thu_Thuan,"decimal(14,2)",NO,0.00,-,Doanh thu thuần làm cơ sở tính hoa hồng sau giảm trừ (VNĐ).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,chi_tiet_quyet_toan_hoa_hong,0,9,Co_So_Tinh,"decimal(14,2)",NO,0.00,-,Cơ sở tính toán hoa hồng (ví dụ: tổng tiền chưa VAT hoặc thực thu).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,chi_tiet_quyet_toan_hoa_hong,0,10,Tien_Hoa_Hong_Quyet_Toan,"decimal(14,2)",NO,0.00,-,Tiền hoa hồng chốt đưa vào kỳ quyết toán (VNĐ).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,chi_tiet_quyet_toan_hoa_hong,0,11,Trang_Thai_Hieu_Luc,"enum('hieu_luc','da_thu_hoi')",NO,'hieu_luc',-,Trạng thái hiệu lực của cấu hình hoa hồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Core Business/Domain,chi_tiet_quyet_toan_hoa_hong,0,12,Ngay_Tao,datetime,NO,current_timestamp(),-,Thời điểm khởi tạo bản ghi.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_quyet_toan_hoa_hong,0,1,Ma_Lich_Su,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi lịch sử/kiểm toán.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_quyet_toan_hoa_hong,0,2,Ma_Ky_Quyet_Toan,int(11),NO,,FK -> ky_quyet_toan_hoa_hong.Ma_Ky_Quyet_Toan,Khóa chính/khóa ngoại kỳ quyết toán hoa hồng.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_quyet_toan_hoa_hong,0,3,Hanh_Dong,varchar(50),NO,,-,Loại hành động kiểm toán/nghiệp vụ được thực hiện.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_quyet_toan_hoa_hong,0,4,Trang_Thai_Cu,varchar(30),YES,NULL,-,Trạng thái trước khi chuyển đổi.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_quyet_toan_hoa_hong,0,5,Trang_Thai_Moi,varchar(30),NO,,-,Trạng thái mới sau khi chuyển đổi.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_quyet_toan_hoa_hong,0,6,Ma_Chung_Tu,varchar(100),YES,NULL,-,Số/mã chứng từ tài chính.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_quyet_toan_hoa_hong,0,7,Ma_Nguoi_Thuc_Hien,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Mã người thực hiện thao tác kiểm toán. (Tham chiếu `nguoidung.Ma_Nguoi_Dung`).
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_quyet_toan_hoa_hong,0,8,Ghi_Chu,varchar(255),YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D6,"6. Partners, Contracts & Commissions",BASE TABLE,Audit/History/Security/Ops,lich_su_quyet_toan_hoa_hong,0,9,Ngay_Thuc_Hien,datetime,NO,current_timestamp(),-,Thời điểm thực hiện thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_giu_phong,185,1,Ma_Log_Giu_Phong,bigint(20) unsigned,NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi nhật ký sự kiện giữ phòng.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_giu_phong,185,2,Ma_Dat_Phong,int(11),NO,,-,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_giu_phong,185,3,Ma_Khach_San,int(11),NO,,-,Khóa chính/khóa ngoại định danh khách sạn.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_giu_phong,185,4,Ma_Loai_Phong,int(11),NO,,-,Khóa chính/khóa ngoại định danh loại phòng.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_giu_phong,185,5,So_Luong_Phong,int(11),NO,1,-,Số lượng phòng đặt cho loại phòng này.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_giu_phong,185,6,Hanh_Dong,"enum('hold_created','hold_confirmed','hold_expired_released','hold_cancelled_released','hold_release_blocked')",NO,,-,Loại hành động kiểm toán/nghiệp vụ được thực hiện.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_giu_phong,185,7,Thoi_Han_Giu_Cho,datetime,YES,NULL,-,Thời điểm hết hạn giữ phòng chờ thanh toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_giu_phong,185,8,Trang_Thai_Truoc,varchar(40),YES,NULL,-,Trạng thái trước thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_giu_phong,185,9,Trang_Thai_Sau,varchar(40),NO,,-,Trạng thái sau thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_giu_phong,185,10,Nguoi_Thuc_Hien,int(11),YES,NULL,-,Mã người thực hiện thao tác.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_giu_phong,185,11,Vai_Tro_Thuc_Hien,varchar(50),NO,'system',-,Vai trò của người thực hiện thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_giu_phong,185,12,Ghi_Chu,varchar(255),YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_giu_phong,185,13,Thoi_Diem,datetime,NO,current_timestamp(),-,Thời điểm phát sinh sự kiện.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chay_tac_vu_giu_phong,1135,1,Ma_Lan_Chay,bigint(20) unsigned,NO,,PK; AUTO_INCREMENT,Khóa chính mỗi lần thực thi tác vụ tự động giải phóng giữ chỗ.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chay_tac_vu_giu_phong,1135,2,Nguon_Kich_Hoat,varchar(50),NO,'cli_scheduler',-,"Nguồn kích hoạt tác vụ giữ phòng (windows_task_scheduler, cli, web)."
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chay_tac_vu_giu_phong,1135,3,Thoi_Gian_Bat_Dau,datetime,NO,,-,Thời điểm bắt đầu thực thi tác vụ giữ phòng.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chay_tac_vu_giu_phong,1135,4,Thoi_Gian_Ket_Thuc,datetime,YES,NULL,-,Thời điểm kết thúc thực thi tác vụ giữ phòng.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chay_tac_vu_giu_phong,1135,5,Trang_Thai,"enum('running','completed','skipped_locked','failed')",NO,'running',-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chay_tac_vu_giu_phong,1135,6,So_Don_Quet,int(11),NO,0,-,Tổng số đơn được tác vụ giữ phòng kiểm tra trong lần chạy.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chay_tac_vu_giu_phong,1135,7,So_Don_Giai_Phong,int(11),NO,0,-,Số lượng đơn hết hạn đã được tác vụ giải phóng trong lần chạy.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chay_tac_vu_giu_phong,1135,8,So_Phong_Giai_Phong,int(11),NO,0,-,Tổng số phòng được hoàn trả về kho trống trong lần chạy tác vụ.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chay_tac_vu_giu_phong,1135,9,Chi_Tiet_Loi,text,YES,NULL,-,Thông tin chi tiết nhật ký chạy hoặc mô tả lỗi kỹ thuật.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_phan_loai_du_lieu,242,1,Ma_Lich_Su,bigint(20) unsigned,NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi lịch sử/kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_phan_loai_du_lieu,242,2,Loai_Doi_Tuong,varchar(24),NO,,-,Loại thực thể bị tác động trong nhật ký phân loại dữ liệu.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_phan_loai_du_lieu,242,3,Ma_Doi_Tuong,bigint(20) unsigned,NO,,-,Mã định danh bản ghi đối tượng trong nhật ký phân loại dữ liệu.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_phan_loai_du_lieu,242,4,Nguon_Cu,varchar(32),YES,NULL,-,Nguồn dữ liệu trước khi chuẩn hóa.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_phan_loai_du_lieu,242,5,Nguon_Moi,varchar(32),YES,NULL,-,Nguồn dữ liệu sau khi chuẩn hóa.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_phan_loai_du_lieu,242,6,Moi_Truong_Cu,varchar(24),YES,NULL,-,Nhãn phân loại môi trường dữ liệu trước khi thay đổi.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_phan_loai_du_lieu,242,7,Moi_Truong_Moi,varchar(24),YES,NULL,-,Nhãn phân loại môi trường dữ liệu sau khi thay đổi.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_phan_loai_du_lieu,242,8,Trang_Thai_Cu,varchar(24),YES,NULL,-,Trạng thái trước khi chuyển đổi.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_phan_loai_du_lieu,242,9,Trang_Thai_Moi,varchar(24),YES,NULL,-,Trạng thái mới sau khi chuyển đổi.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_phan_loai_du_lieu,242,10,Ly_Do,varchar(255),NO,,-,Lý do thực hiện thao tác/thay đổi.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_phan_loai_du_lieu,242,11,Nguoi_Thuc_Hien,int(11),YES,NULL,-,Mã người thực hiện thao tác.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_phan_loai_du_lieu,242,12,Ngay_Thuc_Hien,datetime,NO,current_timestamp(),-,Thời điểm thực hiện thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_khachsan,10,1,Ma_Kiem_Duyet,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi nhật ký kiểm duyệt.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_khachsan,10,2,Ma_Khach_San,int(11),NO,,FK -> khachsan.Ma_Khach_San,Khóa chính/khóa ngoại định danh khách sạn.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_khachsan,10,3,Ma_Nguoi_Duyet,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Mã quản trị viên phê duyệt. (Tham chiếu `nguoidung.Ma_Nguoi_Dung`).
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_khachsan,10,4,Hanh_Dong,"enum('approved','rejected','need_info')",NO,,-,Loại hành động kiểm toán/nghiệp vụ được thực hiện.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_khachsan,10,5,Trang_Thai_Truoc,varchar(30),NO,,-,Trạng thái trước thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_khachsan,10,6,Trang_Thai_Sau,varchar(30),NO,,-,Trạng thái sau thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_khachsan,10,7,Da_Xac_Minh_Thuc_Te,tinyint(1),NO,0,-,Cờ xác nhận khách sạn/dữ liệu đã được xác minh thực tế.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_khachsan,10,8,Ly_Do,text,NO,,-,Lý do thực hiện thao tác/thay đổi.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_khachsan,10,9,Ngay_Xu_Ly,datetime,NO,current_timestamp(),-,Thời điểm xử lý yêu cầu/hoàn tiền.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,1,Ma_Lich_Su,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi lịch sử/kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,2,Ma_Loai_Phong,int(11),NO,,-,Khóa chính/khóa ngoại định danh loại phòng.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,3,Ma_Khach_San,int(11),NO,,-,Khóa chính/khóa ngoại định danh khách sạn.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,4,Ten_Loai_Phong,varchar(150),NO,,-,Tên hạng phòng/loại phòng.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,5,Hanh_Dong,varchar(40),NO,,-,Loại hành động kiểm toán/nghiệp vụ được thực hiện.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,6,Trang_Thai_Truoc,varchar(30),YES,NULL,-,Trạng thái trước thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,7,Trang_Thai_Sau,varchar(30),NO,,-,Trạng thái sau thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,8,Nguon_Du_Lieu,varchar(500),YES,NULL,-,"Nguồn gốc xuất xứ dữ liệu (operational, seed, crawl, migration...)."
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,9,Xac_Nhan_Thong_So,tinyint(1),NO,0,-,Cờ xác nhận thông số kỹ thuật loại phòng đã kiểm duyệt.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,10,Xac_Nhan_Quyen_Hinh_Anh,tinyint(1),NO,0,-,Cờ xác nhận quyền sử dụng hình ảnh hợp pháp khi kiểm duyệt.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,11,Ma_Nguoi_Thuc_Hien,int(11),NO,,-,Mã người thực hiện thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,12,Vai_Tro_Thuc_Hien,varchar(40),NO,,-,Vai trò của người thực hiện thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,13,Ghi_Chu,text,YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_kiem_duyet_loai_phong,124,14,Ngay_Thuc_Hien,datetime,NO,current_timestamp(),-,Thời điểm thực hiện thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chinh_sach_thanh_toan,0,1,Ma_Lich_Su,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi lịch sử/kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chinh_sach_thanh_toan,0,2,Ma_Khach_San,int(11),NO,,-,Khóa chính/khóa ngoại định danh khách sạn.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chinh_sach_thanh_toan,0,3,Hanh_Dong,varchar(40),NO,,-,Loại hành động kiểm toán/nghiệp vụ được thực hiện.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chinh_sach_thanh_toan,0,4,Chinh_Sach_Truoc,text,YES,NULL,-,Nội dung/loại chính sách trước khi thay đổi.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chinh_sach_thanh_toan,0,5,Chinh_Sach_Sau,text,NO,,-,Nội dung/loại chính sách sau khi thay đổi.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chinh_sach_thanh_toan,0,6,Ma_Nguoi_Thuc_Hien,int(11),NO,,-,Mã người thực hiện thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chinh_sach_thanh_toan,0,7,Vai_Tro_Thuc_Hien,varchar(40),NO,,-,Vai trò của người thực hiện thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chinh_sach_thanh_toan,0,8,Ghi_Chu,varchar(500),YES,NULL,-,Ghi chú nghiệp vụ bổ sung.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_chinh_sach_thanh_toan,0,9,Ngay_Thuc_Hien,datetime,NO,current_timestamp(),-,Thời điểm thực hiện thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,1,Ma_Ho_Tro,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi nhật ký hỗ trợ đơn hàng.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,2,Ma_Dat_Phong,int(11),NO,,FK -> datphong.Ma_Dat_Phong,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,3,Ma_Nguoi_Thuc_Hien,int(11),NO,,FK -> nguoidung.Ma_Nguoi_Dung,Mã người thực hiện thao tác kiểm toán. (Tham chiếu `nguoidung.Ma_Nguoi_Dung`).
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,4,Vai_Tro_Thuc_Hien,varchar(30),NO,,-,Vai trò của người thực hiện thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,5,Thao_Tac,"enum('cancel','change_date')",NO,,-,Loại thao tác quản trị được ghi nhận.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,6,Ngay_Nhan_Truoc,date,YES,NULL,-,Ngày nhận phòng trước khi hỗ trợ đổi lịch.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,7,Ngay_Tra_Truoc,date,YES,NULL,-,Ngày trả phòng trước khi hỗ trợ đổi lịch.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,8,Ngay_Nhan_Sau,date,YES,NULL,-,Ngày nhận phòng sau khi hỗ trợ đổi lịch.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,9,Ngay_Tra_Sau,date,YES,NULL,-,Ngày trả phòng sau khi hỗ trợ đổi lịch.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,10,Tong_Tien_Truoc,"decimal(12,2)",NO,0.00,-,Tổng tiền đơn hàng trước khi điều chỉnh hỗ trợ (VNĐ).
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,11,Tong_Tien_Sau,"decimal(12,2)",NO,0.00,-,Tổng tiền đơn hàng sau khi điều chỉnh hỗ trợ (VNĐ).
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,12,Chenh_Lech_Tien,"decimal(12,2)",NO,0.00,-,Số tiền chênh lệch phát sinh sau điều chỉnh (VNĐ).
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,13,Da_Thanh_Toan,"decimal(12,2)",NO,0.00,-,Số tiền hoặc trạng thái đã thanh toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,14,Ly_Do,text,NO,,-,Lý do thực hiện thao tác/thay đổi.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,lich_su_ho_tro_don,0,15,Ngay_Thuc_Hien,datetime,NO,current_timestamp(),-,Thời điểm thực hiện thao tác kiểm toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,email_log,14,1,Ma_Email_Log,int(11),NO,,PK; AUTO_INCREMENT,Khóa chính bản ghi nhật ký gửi email.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,email_log,14,2,Ma_Dat_Phong,int(11),NO,,FK -> datphong.Ma_Dat_Phong,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,email_log,14,3,Loai_Email,varchar(40),NO,'booking_created',-,"Phân loại mẫu email gửi đi (xác nhận đơn, hủy đơn, quên mật khẩu...)."
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,email_log,14,4,Khoa_Chong_Trung,varchar(120),NO,,UNIQUE,Khóa nghiệp vụ chống tạo bản ghi trùng lặp.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,email_log,14,5,Email_Nhan,varchar(150),NO,,-,Địa chỉ email người nhận thông báo.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,email_log,14,6,Tieu_De,varchar(255),NO,,-,"Tiêu đề email, đánh giá hoặc bài viết cẩm nang."
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,email_log,14,7,Trang_Thai,"enum('sent','failed','skipped')",NO,,-,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,email_log,14,8,Thong_Bao_Loi,varchar(500),YES,NULL,-,Thông báo lỗi trả về từ máy chủ SMTP hoặc cổng thanh toán.
+D7,"7. Audit, Scheduler & Support",BASE TABLE,Audit/History/Security/Ops,email_log,14,9,Ngay_Gui,datetime,NO,current_timestamp(),-,Thời điểm gửi email hoặc gửi hồ sơ hợp tác.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_datphong_gan_day,,1,Ma_Dat_Phong,int(11),NO,,VIEW COLUMN,Khóa chính/khóa ngoại định danh đơn đặt phòng.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_datphong_gan_day,,2,Ma_Don_Dat_Phong,varchar(50),NO,,VIEW COLUMN,Mã đơn đặt phòng công khai hiển thị cho khách hàng (ví dụ: BK...).
+VIEWS,Physical SQL Views,VIEW,Physical View,view_datphong_gan_day,,3,Ten_Nguoi_Lien_He,varchar(100),NO,,VIEW COLUMN,Họ tên người liên hệ của đơn đặt phòng.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_datphong_gan_day,,4,Email_Lien_He,varchar(100),YES,,VIEW COLUMN,Địa chỉ email người liên hệ đặt phòng.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_datphong_gan_day,,5,So_Dien_Thoai_Lien_He,varchar(20),NO,,VIEW COLUMN,Số điện thoại liên hệ của đơn đặt phòng.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_datphong_gan_day,,6,Ten_Khach_San,varchar(200),NO,,VIEW COLUMN,Tên khách sạn.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_datphong_gan_day,,7,Ngay_Nhan_Phong,date,NO,,VIEW COLUMN,Ngày nhận phòng (Check-in) của đơn đặt phòng.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_datphong_gan_day,,8,Ngay_Tra_Phong,date,NO,,VIEW COLUMN,Ngày trả phòng (Check-out) của đơn đặt phòng.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_datphong_gan_day,,9,Tong_Tien,"decimal(12,2)",YES,,VIEW COLUMN,Tổng giá trị thanh toán cuối cùng của đơn đặt phòng (VNĐ).
+VIEWS,Physical SQL Views,VIEW,Physical View,view_datphong_gan_day,,10,Trang_Thai_Dat_Phong,"enum('cho_xac_nhan','da_xac_nhan','da_nhan_phong','da_tra_phong','da_huy')",YES,,VIEW COLUMN,"Trạng thái vòng đời đơn đặt phòng (cho_xac_nhan, da_xac_nhan, da_nhan_phong, da_tra_phong, da_huy...)."
+VIEWS,Physical SQL Views,VIEW,Physical View,view_datphong_gan_day,,11,Trang_Thai_Thanh_Toan,"enum('chua_thanh_toan','cho_xac_nhan_coc','dat_coc','da_thanh_toan','that_bai','hoan_tien')",YES,,VIEW COLUMN,"Trạng thái thanh toán của đơn (chua_thanh_toan, da_coc, da_thanh_toan, hoan_tien...)."
+VIEWS,Physical SQL Views,VIEW,Physical View,view_datphong_gan_day,,12,Ngay_Tao,datetime,YES,,VIEW COLUMN,Thời điểm khởi tạo bản ghi.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_doanh_thu_ngay,,1,Ngay,date,YES,,VIEW COLUMN,Ngày áp dụng tồn phòng hoặc ngày thống kê doanh thu.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_doanh_thu_ngay,,2,So_Giao_Dich,bigint(21),NO,,VIEW COLUMN,Tổng số giao dịch thanh toán thành công trong ngày.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_doanh_thu_ngay,,3,Doanh_Thu,"decimal(34,2)",YES,,VIEW COLUMN,Tổng doanh thu thanh toán thành công trong ngày (VNĐ).
+VIEWS,Physical SQL Views,VIEW,Physical View,view_khachsan_gia_thap_nhat,,1,Ma_Khach_San,int(11),NO,,VIEW COLUMN,Khóa chính/khóa ngoại định danh khách sạn.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_khachsan_gia_thap_nhat,,2,Ten_Khach_San,varchar(200),NO,,VIEW COLUMN,Tên khách sạn.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_khachsan_gia_thap_nhat,,3,Slug,varchar(220),NO,,VIEW COLUMN,Định danh URL thân thiện SEO (duy nhất).
+VIEWS,Physical SQL Views,VIEW,Physical View,view_khachsan_gia_thap_nhat,,4,Dia_Chi,varchar(255),NO,,VIEW COLUMN,Địa chỉ chi tiết của khách sạn/đối tác.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_khachsan_gia_thap_nhat,,5,So_Sao,int(11),YES,,VIEW COLUMN,Hạng sao tiêu chuẩn của khách sạn (1 đến 5 sao).
+VIEWS,Physical SQL Views,VIEW,Physical View,view_khachsan_gia_thap_nhat,,6,Diem_Danh_Gia,"decimal(3,1)",YES,,VIEW COLUMN,Điểm đánh giá trung bình (thang 5 hoặc thang 10).
+VIEWS,Physical SQL Views,VIEW,Physical View,view_khachsan_gia_thap_nhat,,7,So_Luong_Danh_Gia,int(11),YES,,VIEW COLUMN,Tổng số đánh giá hợp lệ của khách sạn.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_khachsan_gia_thap_nhat,,8,Noi_Bat,tinyint(4),YES,,VIEW COLUMN,Cờ đánh dấu nổi bật hiển thị ưu tiên trên trang chủ.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_khachsan_gia_thap_nhat,,9,Trang_Thai,"enum('active','inactive','pending','reference')",YES,,VIEW COLUMN,Trạng thái hiện tại của bản ghi theo vòng đời nghiệp vụ.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_khachsan_gia_thap_nhat,,10,Ten_Tinh_Thanh,varchar(100),NO,,VIEW COLUMN,Tên tỉnh/thành phố.
+VIEWS,Physical SQL Views,VIEW,Physical View,view_khachsan_gia_thap_nhat,,11,Gia_Thap_Nhat,"decimal(12,2)",YES,,VIEW COLUMN,Mức giá phòng thấp nhất hiện hành của khách sạn theo quy tắc BL-05 (VNĐ).

@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1135" viewBox="0 0 1440 1135">
+<defs>
+  <style>
+    .title { font-family: "Segoe UI", Arial, sans-serif; font-size: 21px; font-weight: 700; fill: #0F172A; }
+    .subtitle { font-family: "Segoe UI", Arial, sans-serif; font-size: 12.5px; fill: #475569; }
+    .hdr { font-family: "Consolas", "Courier New", monospace; font-size: 13.5px; font-weight: 700; fill: #FFFFFF; }
+    .sub-hdr { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5px; fill: #E2E8F0; }
+    .col-txt { font-family: "Consolas", "Courier New", monospace; font-size: 11.5px; fill: #1E293B; }
+    .col-type { font-family: "Consolas", "Courier New", monospace; font-size: 10.5px; fill: #64748B; }
+    .note-txt { font-family: "Segoe UI", Arial, sans-serif; font-size: 11px; font-style: italic; fill: #334155; }
+    .sec-lbl { font-family: "Segoe UI", Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #334155; }
+  </style>
+  <marker id="arr-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#334155"/>
+  </marker>
+  <filter id="shadow" x="-2%" y="-2%" width="104%" height="106%">
+    <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.08"/>
+  </filter>
+</defs>
+<rect x="0" y="0" width="1440" height="1135" fill="#FFFFFF"/>
+<rect x="0" y="0" width="1440" height="104" fill="#F8FAFC"/>
+<rect x="0" y="0" width="8" height="104" fill="#0F172A"/>
+<line x1="0" y1="104" x2="1440" y2="104" stroke="#0F172A" stroke-width="2"/>
+<text x="28" y="36" class="title">SƠ ĐỒ PHỤ THUỘC 3 PHYSICAL SQL VIEWS (VIEW DEPENDENCY GRAPH)</text>
+<text x="28" y="60" class="subtitle">Ánh xạ chính xác từ 6 bảng cơ sở (BASE TABLEs) sang 3 VIEW vật lý trong ql_datphongkhachsan (MariaDB 10.4.32, BC168)</text>
+<text x="28" y="84" class="subtitle">Views: view_datphong_gan_day (12 cột)  |  view_doanh_thu_ngay (3 cột)  |  view_khachsan_gia_thap_nhat (11 cột, chuẩn BL-05)</text>
+<text x="48" y="126" class="sec-lbl">BẢNG CƠ SỞ NGUỒN (6 BASE TABLEs)</text>
+<text x="760" y="126" class="sec-lbl">3 PHYSICAL SQL VIEWS TRONG CSDL</text>
+<path d="M 438 230.5 C 568 230.5, 630 279.3, 760 279.3" fill="none" stroke="#7C3AED" stroke-width="2.2" marker-end="url(#arr-v)" opacity="0.82"/>
+<path d="M 438 426.0 C 568 426.0, 630 364.7, 760 364.7" fill="none" stroke="#7C3AED" stroke-width="2.2" marker-end="url(#arr-v)" opacity="0.82"/>
+<path d="M 438 593.0 C 568 593.0, 630 596.0, 760 596.0" fill="none" stroke="#047857" stroke-width="2.2" marker-end="url(#arr-v)" opacity="0.82"/>
+<path d="M 438 426.0 C 568 426.0, 630 789.2, 760 789.2" fill="none" stroke="#1D4ED8" stroke-width="2.2" marker-end="url(#arr-v)" opacity="0.82"/>
+<path d="M 438 722.0 C 568 722.0, 630 836.4, 760 836.4" fill="none" stroke="#1D4ED8" stroke-width="2.2" marker-end="url(#arr-v)" opacity="0.82"/>
+<path d="M 438 841.5 C 568 841.5, 630 883.6, 760 883.6" fill="none" stroke="#1D4ED8" stroke-width="2.2" marker-end="url(#arr-v)" opacity="0.82"/>
+<path d="M 438 989.5 C 568 989.5, 630 930.8, 760 930.8" fill="none" stroke="#1D4ED8" stroke-width="2.2" marker-end="url(#arr-v)" opacity="0.82"/>
+<rect x="48" y="138" width="390" height="185" rx="6" fill="#FFFFFF" stroke="#334155" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 54 138 L 432 138 Q 438 138 438 144 L 438 174 L 48 174 L 48 144 Q 48 138 54 138 Z" fill="#334155"/>
+<text x="60" y="161" class="hdr">datphong</text>
+<text x="426" y="161" text-anchor="end" class="sub-hdr">Domain 4 (Core) · 130 rows</text>
+<text x="62" y="191" class="col-txt">• Ma_Dat_Phong (PK)</text>
+<text x="62" y="210" class="col-txt">• Ma_Don_Dat_Phong</text>
+<text x="62" y="229" class="col-txt">• Ma_Khach_San (FK)</text>
+<text x="62" y="248" class="col-txt">• Ten/Email/SDT_Lien_He</text>
+<text x="62" y="267" class="col-txt">• Ngay_Nhan/Tra_Phong</text>
+<text x="62" y="286" class="col-txt">• Tong_Tien, Trang_Thai_*</text>
+<text x="62" y="305" class="col-txt">• Ngay_Tao</text>
+<rect x="48" y="343" width="390" height="166" rx="6" fill="#FFFFFF" stroke="#334155" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 54 343 L 432 343 Q 438 343 438 349 L 438 379 L 48 379 L 48 349 Q 48 343 54 343 Z" fill="#334155"/>
+<text x="60" y="366" class="hdr">khachsan</text>
+<text x="426" y="366" text-anchor="end" class="sub-hdr">Domain 2 (Core) · 207 rows</text>
+<text x="62" y="396" class="col-txt">• Ma_Khach_San (PK)</text>
+<text x="62" y="415" class="col-txt">• Ma_Tinh_Thanh (FK)</text>
+<text x="62" y="434" class="col-txt">• Ten_Khach_San, Slug</text>
+<text x="62" y="453" class="col-txt">• Dia_Chi, So_Sao</text>
+<text x="62" y="472" class="col-txt">• Diem_Danh_Gia, Noi_Bat</text>
+<text x="62" y="491" class="col-txt">• Trang_Thai, An_Danh_Muc_Chinh</text>
+<rect x="48" y="529" width="390" height="128" rx="6" fill="#FFFFFF" stroke="#334155" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 54 529 L 432 529 Q 438 529 438 535 L 438 565 L 48 565 L 48 535 Q 48 529 54 529 Z" fill="#334155"/>
+<text x="60" y="552" class="hdr">thanhtoan</text>
+<text x="426" y="552" text-anchor="end" class="sub-hdr">Domain 4 (Core) · 129 rows</text>
+<text x="62" y="582" class="col-txt">• Ma_Thanh_Toan (PK)</text>
+<text x="62" y="601" class="col-txt">• Ngay_Thanh_Toan</text>
+<text x="62" y="620" class="col-txt">• So_Tien</text>
+<text x="62" y="639" class="col-txt">• Trang_Thai = &#x27;thanh_cong&#x27;</text>
+<rect x="48" y="677" width="390" height="90" rx="6" fill="#FFFFFF" stroke="#334155" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 54 677 L 432 677 Q 438 677 438 683 L 438 713 L 48 713 L 48 683 Q 48 677 54 677 Z" fill="#334155"/>
+<text x="60" y="700" class="hdr">tinh_thanh</text>
+<text x="426" y="700" text-anchor="end" class="sub-hdr">Domain 2 (Core) · 44 rows</text>
+<text x="62" y="730" class="col-txt">• Ma_Tinh_Thanh (PK)</text>
+<text x="62" y="749" class="col-txt">• Ten_Tinh_Thanh</text>
+<rect x="48" y="787" width="390" height="109" rx="6" fill="#FFFFFF" stroke="#334155" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 54 787 L 432 787 Q 438 787 438 793 L 438 823 L 48 823 L 48 793 Q 48 787 54 787 Z" fill="#334155"/>
+<text x="60" y="810" class="hdr">loai_phong</text>
+<text x="426" y="810" text-anchor="end" class="sub-hdr">Domain 2 (Core) · 557 rows</text>
+<text x="62" y="840" class="col-txt">• Ma_Loai_Phong (PK)</text>
+<text x="62" y="859" class="col-txt">• Ma_Khach_San (FK)</text>
+<text x="62" y="878" class="col-txt">• Trang_Thai = &#x27;active&#x27;</text>
+<rect x="48" y="916" width="390" height="147" rx="6" fill="#FFFFFF" stroke="#334155" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 54 916 L 432 916 Q 438 916 438 922 L 438 952 L 48 952 L 48 922 Q 48 916 54 916 Z" fill="#334155"/>
+<text x="60" y="939" class="hdr">gia_phong</text>
+<text x="426" y="939" text-anchor="end" class="sub-hdr">Domain 3 (Core) · 2,332 rows</text>
+<text x="62" y="969" class="col-txt">• Ma_Gia_Phong (PK)</text>
+<text x="62" y="988" class="col-txt">• Ma_Loai_Phong (FK)</text>
+<text x="62" y="1007" class="col-txt">• Ngay_Ap_Dung &lt;= CURDATE()</text>
+<text x="62" y="1026" class="col-txt">• Gia_Moi_Dem, Gia_Khuyen_Mai</text>
+<text x="62" y="1045" class="col-txt">• Nguon_Cap_Nhat, Trang_Thai</text>
+<rect x="760" y="138" width="630" height="332" rx="7" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2" filter="url(#shadow)"/>
+<path d="M 767 138 L 1383 138 Q 1390 138 1390 145 L 1390 186 L 760 186 L 760 145 Q 760 138 767 138 Z" fill="#7C3AED"/>
+<text x="774" y="161" class="hdr">view_datphong_gan_day</text>
+<text x="774" y="178" class="sub-hdr">INNER JOIN + ORDER BY  |  12 cột đầu ra  |  Phụ thuộc: datphong, khachsan</text>
+<text x="774" y="204" class="col-txt"> 1. Ma_Dat_Phong</text>
+<text x="1376" y="204" text-anchor="end" class="col-type">int(11)</text>
+<rect x="762" y="211" width="626" height="20" fill="#F8FAFC"/>
+<text x="774" y="224" class="col-txt"> 2. Ma_Don_Dat_Phong</text>
+<text x="1376" y="224" text-anchor="end" class="col-type">varchar(50)</text>
+<text x="774" y="244" class="col-txt"> 3. Ten_Nguoi_Lien_He</text>
+<text x="1376" y="244" text-anchor="end" class="col-type">varchar(100)</text>
+<rect x="762" y="251" width="626" height="20" fill="#F8FAFC"/>
+<text x="774" y="264" class="col-txt"> 4. Email_Lien_He</text>
+<text x="1376" y="264" text-anchor="end" class="col-type">varchar(100)</text>
+<text x="774" y="284" class="col-txt"> 5. So_Dien_Thoai_Lien_He</text>
+<text x="1376" y="284" text-anchor="end" class="col-type">varchar(20)</text>
+<rect x="762" y="291" width="626" height="20" fill="#F8FAFC"/>
+<text x="774" y="304" class="col-txt"> 6. Ten_Khach_San</text>
+<text x="1376" y="304" text-anchor="end" class="col-type">varchar(200)</text>
+<text x="774" y="324" class="col-txt"> 7. Ngay_Nhan_Phong</text>
+<text x="1376" y="324" text-anchor="end" class="col-type">date</text>
+<rect x="762" y="331" width="626" height="20" fill="#F8FAFC"/>
+<text x="774" y="344" class="col-txt"> 8. Ngay_Tra_Phong</text>
+<text x="1376" y="344" text-anchor="end" class="col-type">date</text>
+<text x="774" y="364" class="col-txt"> 9. Tong_Tien</text>
+<text x="1376" y="364" text-anchor="end" class="col-type">decimal(12,2)</text>
+<rect x="762" y="371" width="626" height="20" fill="#F8FAFC"/>
+<text x="774" y="384" class="col-txt">10. Trang_Thai_Dat_Phong</text>
+<text x="1376" y="384" text-anchor="end" class="col-type">enum(...)</text>
+<text x="774" y="404" class="col-txt">11. Trang_Thai_Thanh_Toan</text>
+<text x="1376" y="404" text-anchor="end" class="col-type">enum(...)</text>
+<rect x="762" y="411" width="626" height="20" fill="#F8FAFC"/>
+<text x="774" y="424" class="col-txt">12. Ngay_Tao</text>
+<text x="1376" y="424" text-anchor="end" class="col-type">datetime</text>
+<line x1="772" y1="442" x2="1378" y2="442" stroke="#E2E8F0" stroke-width="1"/>
+<text x="774" y="460" class="note-txt">Logic SQL: JOIN datphong dp ON dp.Ma_Khach_San = ks.Ma_Khach_San; ORDER BY dp.Ngay_Tao DESC</text>
+<rect x="760" y="502" width="630" height="152" rx="7" fill="#FFFFFF" stroke="#047857" stroke-width="2" filter="url(#shadow)"/>
+<path d="M 767 502 L 1383 502 Q 1390 502 1390 509 L 1390 550 L 760 550 L 760 509 Q 760 502 767 502 Z" fill="#047857"/>
+<text x="774" y="525" class="hdr">view_doanh_thu_ngay</text>
+<text x="774" y="542" class="sub-hdr">AGGREGATE (GROUP BY)  |  3 cột đầu ra  |  Phụ thuộc: thanhtoan</text>
+<text x="774" y="568" class="col-txt"> 1. Ngay</text>
+<text x="1376" y="568" text-anchor="end" class="col-type">date</text>
+<rect x="762" y="575" width="626" height="20" fill="#F8FAFC"/>
+<text x="774" y="588" class="col-txt"> 2. So_Giao_Dich</text>
+<text x="1376" y="588" text-anchor="end" class="col-type">bigint(21)</text>
+<text x="774" y="608" class="col-txt"> 3. Doanh_Thu</text>
+<text x="1376" y="608" text-anchor="end" class="col-type">decimal(34,2)</text>
+<line x1="772" y1="626" x2="1378" y2="626" stroke="#E2E8F0" stroke-width="1"/>
+<text x="774" y="644" class="note-txt">Logic SQL: WHERE Trang_Thai = &#x27;thanh_cong&#x27; GROUP BY CAST(Ngay_Thanh_Toan AS DATE)</text>
+<rect x="760" y="686" width="630" height="312" rx="7" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" filter="url(#shadow)"/>
+<path d="M 767 686 L 1383 686 Q 1390 686 1390 693 L 1390 734 L 760 734 L 760 693 Q 760 686 767 686 Z" fill="#1D4ED8"/>
+<text x="774" y="709" class="hdr">view_khachsan_gia_thap_nhat</text>
+<text x="774" y="726" class="sub-hdr">JOIN + SUBQUERY (BL-05)  |  11 cột đầu ra  |  Phụ thuộc: khachsan, tinh_thanh, loai_phong, gia_phong</text>
+<text x="774" y="752" class="col-txt"> 1. Ma_Khach_San</text>
+<text x="1376" y="752" text-anchor="end" class="col-type">int(11)</text>
+<rect x="762" y="759" width="626" height="20" fill="#F8FAFC"/>
+<text x="774" y="772" class="col-txt"> 2. Ten_Khach_San</text>
+<text x="1376" y="772" text-anchor="end" class="col-type">varchar(200)</text>
+<text x="774" y="792" class="col-txt"> 3. Slug</text>
+<text x="1376" y="792" text-anchor="end" class="col-type">varchar(220)</text>
+<rect x="762" y="799" width="626" height="20" fill="#F8FAFC"/>
+<text x="774" y="812" class="col-txt"> 4. Dia_Chi</text>
+<text x="1376" y="812" text-anchor="end" class="col-type">varchar(255)</text>
+<text x="774" y="832" class="col-txt"> 5. So_Sao</text>
+<text x="1376" y="832" text-anchor="end" class="col-type">int(11)</text>
+<rect x="762" y="839" width="626" height="20" fill="#F8FAFC"/>
+<text x="774" y="852" class="col-txt"> 6. Diem_Danh_Gia</text>
+<text x="1376" y="852" text-anchor="end" class="col-type">decimal(3,1)</text>
+<text x="774" y="872" class="col-txt"> 7. So_Luong_Danh_Gia</text>
+<text x="1376" y="872" text-anchor="end" class="col-type">int(11)</text>
+<rect x="762" y="879" width="626" height="20" fill="#F8FAFC"/>
+<text x="774" y="892" class="col-txt"> 8. Noi_Bat</text>
+<text x="1376" y="892" text-anchor="end" class="col-type">tinyint(4)</text>
+<text x="774" y="912" class="col-txt"> 9. Trang_Thai</text>
+<text x="1376" y="912" text-anchor="end" class="col-type">enum(...)</text>
+<rect x="762" y="919" width="626" height="20" fill="#F8FAFC"/>
+<text x="774" y="932" class="col-txt">10. Ten_Tinh_Thanh</text>
+<text x="1376" y="932" text-anchor="end" class="col-type">varchar(100)</text>
+<text x="774" y="952" class="col-txt">11. Gia_Thap_Nhat</text>
+<text x="1376" y="952" text-anchor="end" class="col-type">decimal(12,2)</text>
+<line x1="772" y1="970" x2="1378" y2="970" stroke="#E2E8F0" stroke-width="1"/>
+<text x="774" y="988" class="note-txt">Logic SQL: Lọc giá hiệu lực &lt;= CURDATE(), loại legacy_seed cho danh mục chính (BL-05)</text>
+</svg>

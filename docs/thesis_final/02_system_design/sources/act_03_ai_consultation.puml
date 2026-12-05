@@ -1,0 +1,19 @@
+@startuml
+title "Biểu đồ Hoạt động 03 — Tư vấn Gợi ý Phòng & Dịch vụ AI Hybrid"
+|Khách hàng|
+start
+:Nhập ngân sách, ngày lưu trú, tiện nghi & tọa độ điểm đến;
+|PHP Bridge (goi-y-khach-san.php)|
+:Gửi POST JSON /api/recommendations tới Flask :5000;
+|Flask Hybrid AI (:5000)|
+:Lọc cứng: sức chứa, GIA_PHONG, PHONG_TON & trừ suất #96;
+:Đủ tọa độ xác minh??;
+:Chấm Hybrid 0.40/0.25/0.20/0.15 (Haversine km);
+|PHP Bridge (goi-y-khach-san.php)|
+:Phân bổ lại trọng số Distance cho Content/Price/Amenity;
+|Flask Hybrid AI (:5000)|
+:Xếp hạng Top-N phòng + Rule-Based ServiceRecommender;
+|Khách hàng|
+:Xem Top-N kèm giải thích điểm & Chọn đặt phòng / tư vấn;
+stop
+@enduml

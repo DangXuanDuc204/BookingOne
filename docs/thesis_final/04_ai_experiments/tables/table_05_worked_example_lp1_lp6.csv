@@ -1,0 +1,7 @@
+﻿rank,lp_id,hotel_name,room_type_name,city,actual_price_vnd,stay_total_2n_vnd,area_m2,stars,max_adults,max_children,lat,lng,distance_km,am_matched_of_2,am_total,dot_u_r,norm_u,norm_r,content_score,price_score,distance_score,amenity_score,hybrid_score
+1,2,Saigon Central Hotel,Phòng Deluxe Double,TP. Hồ Chí Minh,1050000,2100000,32.0,4.0,2,1,10.775659,106.701424,0.51,1,9,6.190508,2.866675,4.334324,0.4982,1.0,0.9069,0.5,0.7057
+2,1,Saigon Central Hotel,Phòng Superior Twin,TP. Hồ Chí Minh,429030,858060,25.0,4.0,2,1,10.775659,106.701424,0.51,1,9,6.012581,2.866675,4.29708,0.4881,1.0,0.9069,0.5,0.7016
+3,5,Danang Beach Resort,Ocean Deluxe,Đà Nẵng,1600000,3200000,38.0,5.0,2,1,16.059400,108.246200,611.24,2,13,7.874424,2.866675,5.040185,0.545,0.9,0.0081,1.0,0.5946
+4,4,Hanoi Lake View Hotel,Lake View Room,Hà Nội,1250000,2500000,34.0,4.0,2,1,21.031399,105.854941,1144.28,1,9,6.247124,2.866675,4.346763,0.5013,1.0,0.0044,0.5,0.5264
+5,3,Saigon Luxury Palace,Luxury Suite,TP. Hồ Chí Minh,2200000,4400000,55.0,5.0,3,1,10.784369,106.684409,1.99,1,9,4.880606,2.866675,4.13423,0.4118,0.3,0.7157,0.5,0.4579
+6,6,Danang Beach Resort,Beach Suite,Đà Nẵng,3200000,6400000,60.0,5.0,3,1,16.059400,108.246200,611.24,2,13,5.447481,2.866675,4.813246,0.3948,0.0,0.0081,1.0,0.3095

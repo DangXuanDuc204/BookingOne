@@ -1,0 +1,32 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+title "Biểu đồ Use Case — Đối tác Khách sạn (Hotel Admin)"
+
+actor "Đối tác Khách sạn" as HADM
+rectangle "Gmail SMTP" as SMTP <<external>>
+rectangle "Phân hệ Quản trị Đối tác Khách sạn (Hotel Admin)" {
+  usecase "Cập nhật thông tin KS, Chính sách & Ảnh" as H1
+  usecase "Quản lý Loại phòng & Sức chứa tiêu chuẩn" as H2
+  usecase "Cập nhật Giá phòng theo ngày (GIA_PHONG)" as H3
+  usecase "Quản lý Tồn phòng, Bảo trì & Dừng bán" as H4
+  usecase "Quản lý Dịch vụ phụ trợ & Trả muộn #96" as H5
+  usecase "Xác nhận giữ phòng (Ma_Xac_Nhan_KS) & Check-in/out" as H6
+  usecase "Xử lý Yêu cầu tư vấn thuộc KS quản lý" as H7
+  usecase "Xem Đối soát Hoa hồng & Thanh toán (Read-only)" as H8
+  usecase "Xem & Phản hồi Đánh giá khách hàng" as H9
+}
+HADM --> H1
+HADM --> H2
+HADM --> H3
+HADM --> H4
+HADM --> H5
+HADM --> H6
+HADM --> H7
+HADM --> H8
+HADM --> H9
+SMTP --> H6
+SMTP --> H7
+H4 ..> H5 : <<include>>
+H6 ..> H8 : <<extend>>
+@enduml

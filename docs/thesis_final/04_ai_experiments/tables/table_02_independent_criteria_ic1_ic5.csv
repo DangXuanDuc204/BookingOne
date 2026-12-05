@@ -1,0 +1,5 @@
+﻿method,t1_ic1_cost_ndcg5,t1_ic2_prox_ndcg5,t1_ic3_space_ndcg5,t1_ic4_bundle_util5,t2_ic2_prox_ndcg5,t2_ic3_space_ndcg5,t2_ic4_bundle_ndcg5,t2_ic5_top1_pareto
+Price-Sort,1.0,0.6871,0.9997,0.6843,0.5918,0.2322,0.8189,0.0952
+Distance-Sort,0.7925,1.0,0.7571,0.6944,1.0,0.0694,0.6484,0.3333
+Content-Based,0.8105,0.8377,0.6337,0.6925,0.5996,0.361,0.5579,0.2381
+Hybrid,0.8326,0.959,0.6841,0.696,0.806,0.2149,0.8491,0.5714

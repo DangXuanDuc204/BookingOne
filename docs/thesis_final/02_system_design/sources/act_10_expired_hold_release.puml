@@ -1,0 +1,20 @@
+@startuml
+title "Biểu đồ Hoạt động 10 — Giải phóng Giữ chỗ Quá hạn An toàn (9 Tiêu chí BC165)"
+|CLI / Admin Trigger|
+start
+|Hold Release Engine (BC165)|
+:Kiểm tra CLI-only, lấy GET_LOCK('bookingone_release_holds_lock', 0);
+|MariaDB & JSONL Audit|
+:Quét đơn cho_xac_nhan, Thoi_Han_Giu_Cho < NOW(), Da_Giai_Phong=0 (Max 50);
+|Hold Release Engine (BC165)|
+:Đã trả tiền / Bảo vệ / Đang IPN??;
+|CLI / Admin Trigger|
+:BỎ QUA AN TOÀN (Miễn nhiễm thanh toán, khóa #2,#3,#4,#427,#429,#465, 6 tín hiệu IPN);
+|Hold Release Engine (BC165)|
+:Chế độ --apply hay --dry-run??;
+|MariaDB & JSONL Audit|
+:APPLY: FOR UPDATE -> Hoàn PHONG_TON, DATPHONG=da_huy, THANHTOAN=that_bai;
+:Ghi LICH_SU_GIU_PHONG + JSONL (mask PII, rollback_payload) -> RELEASE_LOCK;
+|CLI / Admin Trigger|
+stop
+@enduml

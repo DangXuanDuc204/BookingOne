@@ -1,0 +1,165 @@
+%% Domain 4: Đặt phòng, Thanh toán, Hủy, Hoàn tiền & Đánh giá
+%% Source: ql_datphongkhachsan (MariaDB 10.4.32) — BC168
+erDiagram
+    datphong {
+        int Ma_Dat_Phong PK
+        varchar Ma_Don_Dat_Phong UK
+        varchar Ma_Xac_Nhan_Khach_San
+        int Nguoi_Xac_Nhan_Khach_San
+        datetime Ngay_Xac_Nhan_Khach_San
+        varchar Ghi_Chu_Xac_Nhan_Khach_San
+        int Ma_Nguoi_Dung FK
+        int Ma_Khach_San FK
+        date Ngay_Nhan_Phong
+        date Ngay_Tra_Phong
+        int So_Dem
+        decimal Tam_Tinh
+        int Ma_Giam_Gia FK
+        varchar Ma_Code_Giam_Gia
+        decimal So_Tien_Giam
+        decimal Tong_Tien
+        varchar Chinh_Sach_Coc_Ap_Dung
+        decimal Ty_Le_Coc_Ap_Dung
+        decimal So_Tien_Can_Coc
+        datetime Thoi_Han_Thanh_Toan_Coc
+        varchar Thoi_Diem_Thanh_Toan_Con_Lai
+        text Snapshot_Chinh_Sach_Huy
+        enum Trang_Thai_Dat_Phong
+        enum Trang_Thai_Thanh_Toan
+        varchar Ten_Nguoi_Lien_He
+        varchar Email_Lien_He
+        varchar So_Dien_Thoai_Lien_He
+        text Yeu_Cau_Dac_Biet
+        datetime Ngay_Tao
+        datetime Ngay_Cap_Nhat
+        datetime Thoi_Han_Giu_Cho
+        tinyint Da_Giai_Phong_Giu_Cho
+        datetime Thoi_Gian_Giai_Phong
+        varchar Ly_Do_Giai_Phong
+        varchar Idempotency_Key UK
+        varchar Nguon_Du_Lieu_Giao_Dich
+        varchar Moi_Truong_Du_Lieu
+        varchar Trang_Thai_Xac_Minh_Du_Lieu
+        varchar Ma_Tham_Chieu_Xac_Minh
+        datetime Ngay_Xac_Minh_Du_Lieu
+        int Nguoi_Xac_Minh_Du_Lieu
+    }
+    datphong_phong {
+        int Ma_Dat_Phong_Phong PK
+        int Ma_Dat_Phong FK
+        int Ma_Loai_Phong FK
+        int So_Luong_Phong
+        int So_Nguoi_Lon
+        int So_Tre_Em
+        decimal Gia_Moi_Dem
+        decimal Thanh_Tien
+    }
+    datphong_gia_phong {
+        int Ma_Dat_Phong_Gia_Phong PK
+        int Ma_Dat_Phong_Phong FK
+        date Ngay_Luu_Tru
+        decimal Gia_Moi_Dem
+    }
+    khach_o {
+        int Ma_Khach_O PK
+        int Ma_Dat_Phong FK
+        varchar Ho_Ten
+        varchar So_Giay_To
+        varchar Quoc_Tich
+        date Ngay_Sinh
+    }
+    thanhtoan {
+        int Ma_Thanh_Toan PK
+        int Ma_Dat_Phong FK
+        varchar Ma_Giao_Dich UK
+        varchar Idempotency_Key UK
+        enum Cong_Thanh_Toan
+        decimal So_Tien
+        enum Trang_Thai
+        text Noi_Dung
+        datetime Ngay_Thanh_Toan
+        char Vnp_Create_Date
+        varchar Nguon_Du_Lieu_Giao_Dich
+        varchar Moi_Truong_Du_Lieu
+        varchar Trang_Thai_Xac_Minh_Du_Lieu
+        varchar Ma_Tham_Chieu_Xac_Minh
+        datetime Ngay_Xac_Minh_Du_Lieu
+        int Nguoi_Xac_Minh_Du_Lieu
+    }
+    huy_datphong {
+        int Ma_Huy PK
+        int Ma_Dat_Phong FK
+        int Ma_Nguoi_Huy FK
+        text Ly_Do_Huy
+        decimal So_Tien_Hoan
+        datetime Ngay_Huy
+    }
+    hoantien {
+        int Ma_Hoan_Tien PK
+        int Ma_Dat_Phong FK
+        int Ma_Nguoi_Yeu_Cau FK
+        decimal So_Tien_Da_Thanh_Toan
+        decimal So_Tien_De_Nghi
+        decimal So_Tien_Hoan_Thuc_Te
+        varchar Ly_Do
+        enum Loai_Hoan_Tien
+        varchar Phuong_Thuc
+        enum Kenh_Hoan_Tien
+        text Ghi_Chu
+        enum Trang_Thai
+        int Ma_Nguoi_Xu_Ly FK
+        text Ly_Do_Xu_Ly
+        varchar Ma_Tham_Chieu_Hoan_Tien
+        varchar Vnp_Request_Id UK
+        datetime Ngay_Yeu_Cau
+        datetime Ngay_Xu_Ly
+        datetime Ngay_Hoan_Thanh
+        varchar Nguon_Du_Lieu_Giao_Dich
+        varchar Moi_Truong_Du_Lieu
+        varchar Trang_Thai_Xac_Minh_Du_Lieu
+        varchar Ma_Tham_Chieu_Xac_Minh
+        datetime Ngay_Xac_Minh_Du_Lieu
+        int Nguoi_Xac_Minh_Du_Lieu
+    }
+    danhgia {
+        int Ma_Danh_Gia PK
+        int Ma_Nguoi_Dung FK
+        int Ma_Khach_San FK
+        int Ma_Dat_Phong FK
+        int So_Diem
+        tinyint_unsigned Thang_Diem
+        varchar Tieu_De
+        text Noi_Dung
+        enum Trang_Thai
+        datetime Ngay_Tao
+    }
+    khachsan {
+        int Ma_Khach_San PK
+    }
+    loai_phong {
+        int Ma_Loai_Phong PK
+    }
+    ma_giam_gia {
+        int Ma_Giam_Gia PK
+    }
+    nguoidung {
+        int Ma_Nguoi_Dung PK
+    }
+
+    %% Physical Foreign Keys (InnoDB)
+    datphong ||--o{ danhgia : "Ma_Dat_Phong"
+    khachsan ||--o{ danhgia : "Ma_Khach_San"
+    nguoidung ||--o{ danhgia : "Ma_Nguoi_Dung"
+    khachsan ||--o{ datphong : "Ma_Khach_San"
+    nguoidung ||--o{ datphong : "Ma_Nguoi_Dung"
+    ma_giam_gia ||--o{ datphong : "Ma_Giam_Gia"
+    datphong_phong ||--o{ datphong_gia_phong : "Ma_Dat_Phong_Phong"
+    datphong ||--o{ datphong_phong : "Ma_Dat_Phong"
+    loai_phong ||--o{ datphong_phong : "Ma_Loai_Phong"
+    datphong ||--o{ hoantien : "Ma_Dat_Phong"
+    nguoidung ||--o{ hoantien : "Ma_Nguoi_Xu_Ly"
+    nguoidung ||--o{ hoantien : "Ma_Nguoi_Yeu_Cau"
+    datphong ||--o{ huy_datphong : "Ma_Dat_Phong"
+    nguoidung ||--o{ huy_datphong : "Ma_Nguoi_Huy"
+    datphong ||--o{ khach_o : "Ma_Dat_Phong"
+    datphong ||--o{ thanhtoan : "Ma_Dat_Phong"

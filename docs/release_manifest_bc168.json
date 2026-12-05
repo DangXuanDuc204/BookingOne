@@ -1,0 +1,189 @@
+{
+  "release_id": "BC168",
+  "generated_at": "2026-12-05T21:51:50+07:00",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "project_root": "D:\\Do_An_Tot_Nghiep\\BookingOne",
+  "git_parent_commit": "02384bf0b020e3cac17cdd5d63b4763eb1dee1b1",
+  "git_branch": "main",
+  "git_remotes_count": 0,
+  "academic_identity": {
+    "university": "Trường Đại học Thủ Dầu Một — Viện Công nghệ số",
+    "student_name": "Đặng Xuân Đức",
+    "student_id": "2224802010667",
+    "class_name": "D22CNTT04",
+    "cohort": "2022-2027",
+    "advisor_name": "Dương Thị Kim Chi",
+    "personal_phone_redacted": true
+  },
+  "readiness_verdicts": {
+    "thesis_defense": "READY_FOR_THESIS_DEFENSE_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
+    "manuscript_submission": "NEED_ACADEMIC_REVIEW",
+    "commercial_golive": "COMMERCIAL_GOLIVE_BLOCKED",
+    "independent_audit": "AUDIT_APPROVED",
+    "independent_audit_summary": {}
+  },
+  "progress_matrix_summary": {
+    "software_product_pct": 87.5,
+    "thesis_manuscript_pct": 75.0,
+    "uml_erd_dictionary_pct": 100.0,
+    "ai_and_experiments_pct": 80.77,
+    "slides_demo_qa_pct": 100.0,
+    "overall_weighted_before_bc168_pct": 65.0,
+    "overall_weighted_after_bc168_pct": 90.5,
+    "overall_weighted_delta_pct": 25.5
+  },
+  "runtime_and_db_snapshot": {
+    "database_name": "ql_datphongkhachsan",
+    "mariadb_total_databases": 14,
+    "base_tables_total": 60,
+    "core_business_tables": 39,
+    "audit_security_ops_tables": 21,
+    "views_total": 3,
+    "physical_foreign_keys": 74,
+    "obs02_resolved": true,
+    "obs02_research_snapshot_rows": 103,
+    "obs02_live_runtime_rows": 102,
+    "obs02_locked_report_sha256": "c85b7fa68f445b56ebe9ff931b46c10eb4b2b4bda29c6b0b4c3f044638f29446",
+    "pytest_bc168_passed": "49/49",
+    "bc167_regression_reference": "177/177 PASS (already inclusive of 47 pytest; not double-counted)",
+    "oa07_status": "NEED_OWNER_CONFIRMATION"
+  },
+  "backup_reference": {
+    "backup_manifest_path": "backups/bc168_before_thesis_finalization/backup_manifest_bc168.json",
+    "acl_restricted": true
+  },
+  "thesis_final_package_stats": {
+    "total_files": 173,
+    "total_bytes": 24917168,
+    "files_per_folder": {
+      "01_requirements": 6,
+      "02_system_design": 102,
+      "03_database_design": 39,
+      "04_ai_experiments": 12,
+      "05_thesis_manuscript": 2,
+      "06_user_guides": 3,
+      "07_defense_slides": 2,
+      "08_demo_and_questions": 2,
+      "09_progress_and_release": 4
+    }
+  },
+  "sole_pdf_report_path": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo\\168_Swarm_Doi_Chieu_De_Cuong_Hoan_Thien_Ho_So_Va_Chot_Phien_Ban_Bao_Ve_BookingOne.pdf",
+  "artifacts_sha256": {
+    "BookingOne_AI/src/api_goi_y.py": {
+      "bytes": 65433,
+      "sha256": "309e913a3b3252282ec43163db461f943fdc9f26939cf1639c2afac044eeeb3e"
+    },
+    "BookingOne_AI/tests/test_bc165_ai_suite.py": {
+      "bytes": 33879,
+      "sha256": "b916a14172b0316bf04314ab6efea36dcd40357242d9921335b9ba7292861219"
+    },
+    "BookingOne_AI/data/bookingone_vnd_price_quality_report.json": {
+      "bytes": 9833,
+      "sha256": "c85b7fa68f445b56ebe9ff931b46c10eb4b2b4bda29c6b0b4c3f044638f29446"
+    },
+    "docs/thesis_final/01_requirements/RTM_BC168.md": {
+      "bytes": 37320,
+      "sha256": "0df8519b99f2778d8b15e2573feed5dd625b790c3e429bcbb677bc906e272457"
+    },
+    "docs/thesis_final/01_requirements/RTM_BC168.csv": {
+      "bytes": 31424,
+      "sha256": "6ab2d47d5622f345c613cab10710b36c9b821182c0a4d3a03855f9ab8fb16307"
+    },
+    "docs/thesis_final/01_requirements/RTM_BC168.json": {
+      "bytes": 44405,
+      "sha256": "65cbf2e1e534b1440f9e2bea011a87cce1321bb87aae53b1e54585582b5f8b39"
+    },
+    "docs/thesis_final/01_requirements/01_Chuc_Nang_He_Thong_BC168.md": {
+      "bytes": 21247,
+      "sha256": "dea1604537c55e2568b9b4063fad933c3d3f0efe7cd27df40aba2c5d45a1341d"
+    },
+    "docs/thesis_final/01_requirements/01_Chuc_Nang_He_Thong_BC168.docx": {
+      "bytes": 44654,
+      "sha256": "0fc5a6f9fda29d9bcfab17e256f6a22310a8bf9c4296560ab02a00ff4bd6844d"
+    },
+    "docs/thesis_final/01_requirements/FOUR_ROLES_CATALOG_AND_LIMITATIONS_BC168.md": {
+      "bytes": 12850,
+      "sha256": "123f9926f64a247db82beeb6015b48012f139eed21205ce607b807b104998cef"
+    },
+    "docs/thesis_final/02_system_design/02_SYSTEM_DESIGN_INDEX_BC168.md": {
+      "bytes": 9715,
+      "sha256": "2a78713874f46440c59739ece604e794d886797269f7d33871dbd0b7ea201276"
+    },
+    "docs/thesis_final/02_system_design/USE_CASE_SPECIFICATIONS_BC168.md": {
+      "bytes": 27525,
+      "sha256": "2271b7be57613387ebf44da070dbd0837e461d29d38f0e8e4b58fbb3d0502d18"
+    },
+    "docs/thesis_final/03_database_design/DATA_DICTIONARY_BC168.md": {
+      "bytes": 153049,
+      "sha256": "4b6878486e5df56ceb8734f96fd3d1dbe04fe51fbbe2233a5a9e8c48e733d514"
+    },
+    "docs/thesis_final/03_database_design/DATA_DICTIONARY_BC168.csv": {
+      "bytes": 143391,
+      "sha256": "70899a796aca2057d47d1c247a8a44b555a78722d98bdc30a35d93986816b313"
+    },
+    "docs/thesis_final/03_database_design/DATA_DICTIONARY_BC168.json": {
+      "bytes": 422138,
+      "sha256": "2cbeb91c58004731ae0e25a0a7d9ddb54efb83491d47cb28fe4f03e7be787a75"
+    },
+    "docs/thesis_final/04_ai_experiments/AI_CHAPTER_AND_EXPERIMENTS_BC168.md": {
+      "bytes": 40067,
+      "sha256": "104a87803ccc67dcd1743569724e0bb401f41040e5000d727463d78839f0e580"
+    },
+    "docs/thesis_final/04_ai_experiments/VERIFIED_REFERENCES_BC168.md": {
+      "bytes": 3670,
+      "sha256": "cd3c81fd7f549fd36b26bd3096014d62c0ac5a79674d4a58ebb76f01d80263f3"
+    },
+    "docs/thesis_final/05_thesis_manuscript/BookingOne_Khoa_Luan_Tot_Nghiep_Draft_BC168.docx": {
+      "bytes": 7509329,
+      "sha256": "05c1a3b35ab701e78f86cdd925bc826f212bf80a5257379cf499909841cf8238"
+    },
+    "docs/thesis_final/05_thesis_manuscript/THESIS_MANUSCRIPT_STATUS_AND_OUTLINE_MAP_BC168.md": {
+      "bytes": 8127,
+      "sha256": "f45a26bb8c70dcbf3104a8af27d2eeb0b867ea8059a216b7325f965e6ac54500"
+    },
+    "docs/thesis_final/06_user_guides/INSTALLATION_GUIDE_BC168.md": {
+      "bytes": 9805,
+      "sha256": "73db6cc04edb5321188e6a75edb1e2b8c9d5da3697fe6eb2b90f94bd84c6b291"
+    },
+    "docs/thesis_final/06_user_guides/USER_GUIDE_4_ROLES_BC168.md": {
+      "bytes": 10837,
+      "sha256": "66e10417d8d60bbea601f6eaf6c531e071c03a8c56483c0f07001d8ab78b1924"
+    },
+    "docs/thesis_final/06_user_guides/OPERATIONS_SECURITY_ROLLBACK_BC168.md": {
+      "bytes": 24093,
+      "sha256": "294c674bf2ad733e689543121df193b227d78ff60d3f758e6f0d00eb8785ae90"
+    },
+    "docs/thesis_final/07_defense_slides/BookingOne_Slide_Bao_Ve_BC168.pptx": {
+      "bytes": 4458990,
+      "sha256": "4a9810163667176745f871b9bd37ea7719981cdee9f2e168615b14e4759527bb"
+    },
+    "docs/thesis_final/07_defense_slides/SLIDE_SPEAKER_NOTES_AND_OUTLINE_BC168.md": {
+      "bytes": 18038,
+      "sha256": "2ef3a8bc3f1f78a196dbe9e32cc8a5140d38af8cb1044ed939582379956c4fd7"
+    },
+    "docs/thesis_final/08_demo_and_questions/DEMO_SCRIPT_BC168.md": {
+      "bytes": 12630,
+      "sha256": "44a5579aec5c07e3022b4198d33eea778a6e33c2f9730bf5a5fc7146f09587cc"
+    },
+    "docs/thesis_final/08_demo_and_questions/DEFENSE_QA_BANK_BC168.md": {
+      "bytes": 41924,
+      "sha256": "c865eedfb35924926c3852d3ce3a5c3d69363da67072ad9bdb6c526630feea68"
+    },
+    "docs/thesis_final/09_progress_and_release/PROGRESS_MATRIX_BC168.json": {
+      "bytes": 12668,
+      "sha256": "40c6bfc9ed120862148d3a0adb8abfc13192fd6c169abdbf50da3dfc5156fb9b"
+    },
+    "docs/thesis_final/09_progress_and_release/PROGRESS_MATRIX_BC168.md": {
+      "bytes": 9663,
+      "sha256": "bdefbfe6dfc48c11989ec45696b3193b3dd6ac0aee5ca88c9844699c867411f5"
+    },
+    "docs/thesis_final/09_progress_and_release/PROGRESS_MATRIX_BC168.csv": {
+      "bytes": 3555,
+      "sha256": "db0788dc4cc1d1cd43098b7a061cf5ffa36f7ff09bb881d69b97a3409aa0679c"
+    },
+    "docs/thesis_final/09_progress_and_release/RELEASE_SUMMARY_BC168.md": {
+      "bytes": 4662,
+      "sha256": "34c6eaf07a3c3e45c38c5a2c80d49f86a941ad87c943181f68cccbaadb1261fb"
+    }
+  }
+}

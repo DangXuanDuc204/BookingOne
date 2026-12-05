@@ -1,0 +1,44 @@
+// Physical SQL Views Dependency Representation (DBML) — BC168
+Project BookingOne_Views_BC168 {
+  database_type: 'MySQL'
+  Note: '3 Physical Views and their exact 6 Base Table dependencies'
+}
+
+Table view_datphong_gan_day {
+  Ma_Dat_Phong int(11)
+  Ma_Don_Dat_Phong varchar(50)
+  Ten_Nguoi_Lien_He varchar(100)
+  Email_Lien_He varchar(100)
+  So_Dien_Thoai_Lien_He varchar(20)
+  Ten_Khach_San varchar(200)
+  Ngay_Nhan_Phong date
+  Ngay_Tra_Phong date
+  Tong_Tien decimal(12,2)
+  Trang_Thai_Dat_Phong varchar(64)
+  Trang_Thai_Thanh_Toan varchar(64)
+  Ngay_Tao datetime
+  Note: 'VIEW tổng hợp danh sách đơn đặt phòng gần đây nhất kèm tên khách sạn (JOIN `datphong` & `khachsan`).'
+}
+
+Table view_doanh_thu_ngay {
+  Ngay date
+  So_Giao_Dich bigint(21)
+  Doanh_Thu decimal(34,2)
+  Note: 'VIEW thống kê số giao dịch và tổng doanh thu thanh toán thành công theo từng ngày (GROUP BY `thanhtoan`).'
+}
+
+Table view_khachsan_gia_thap_nhat {
+  Ma_Khach_San int(11)
+  Ten_Khach_San varchar(200)
+  Slug varchar(220)
+  Dia_Chi varchar(255)
+  So_Sao int(11)
+  Diem_Danh_Gia decimal(3,1)
+  So_Luong_Danh_Gia int(11)
+  Noi_Bat tinyint(4)
+  Trang_Thai varchar(64)
+  Ten_Tinh_Thanh varchar(100)
+  Gia_Thap_Nhat decimal(12,2)
+  Note: 'VIEW danh mục khách sạn kèm tỉnh thành và mức giá phòng thấp nhất hiện hành theo quy tắc BL-05 (`khachsan`, `tinh_thanh`, `loai_phong`, `gia_phong`).'
+}
+

@@ -1,0 +1,33 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+title "Biểu đồ Use Case — Nhân viên Vận hành (Operator)"
+
+actor "Nhân viên Vận hành" as OPER
+rectangle "Gmail SMTP" as SMTP <<external>>
+rectangle "VNPAY QueryDR" as VNPAY <<external>>
+rectangle "Phân hệ Vận hành Sàn BookingOne (Operator)" {
+  usecase "Điều phối Yêu cầu đặt phòng & Tư vấn toàn sàn" as O1
+  usecase "Đóng nội bộ yêu cầu quá hạn lưu trú (Audit)" as O2
+  usecase "Hỗ trợ Hủy đơn, Đổi ngày & Xử lý No-show" as O3
+  usecase "Tiếp nhận & Xử lý Yêu cầu Hoàn tiền (HOANTIEN)" as O4
+  usecase "Xử lý Ngoại lệ Thanh toán muộn sau hết hạn Hold" as O5
+  usecase "Cấu hình Tỷ lệ Hoa hồng & Xem báo cáo" as O6
+  usecase "Kiểm duyệt Ảnh khách sạn & Đánh giá vi phạm" as O7
+  usecase "Biên tập Cẩm nang du lịch (không được xóa)" as O8
+}
+OPER --> O1
+OPER --> O2
+OPER --> O3
+OPER --> O4
+OPER --> O5
+OPER --> O6
+OPER --> O7
+OPER --> O8
+SMTP --> O1
+SMTP --> O3
+SMTP --> O4
+VNPAY --> O5
+O1 ..> O2 : <<extend>>
+O3 ..> O4 : <<extend>>
+@enduml

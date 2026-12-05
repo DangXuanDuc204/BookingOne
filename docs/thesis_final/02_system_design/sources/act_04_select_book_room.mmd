@@ -1,0 +1,28 @@
+%% Biểu đồ Hoạt động 04 — Chọn phòng, Kiểm định & Tạo đơn Đặt phòng
+flowchart TD
+  subgraph U["Khách hàng"]
+    S(("Start"))
+    A1["Điền thông tin liên hệ, dịch vụ, coupon & chọn PT thanh toán"]
+    E1["ROLLBACK & Báo hết phòng / xung đột quay vòng #96"]
+    A6["Chuyển dat-phong-thanh-cong.php (hoặc khởi tạo VNPAY)"]
+    E((("End")))
+  end
+  subgraph P["PHP Checkout (xu-ly-dat-phong.php)"]
+    A2["Xác thực CSRF, 5 tiêu chí READY_FOR_REAL_BOOKING & chính sách cọc"]
+    A3["Tính lại giá từ GIA_PHONG, VAT/phí, sức chứa & Idempotency Key"]
+  end
+  subgraph D["MariaDB (Transaction)"]
+    A4["BEGIN TX -> Khóa PHONG_TON FOR UPDATE & kiểm tra 2 chiều #96"]
+    D1{"Đủ tồn phòng mọi đêm?"}
+    A5["Trừ PHONG_TON, INSERT DATPHONG/PHONG/DICHVU + Thoi_Han_Giu_Cho -> COMMIT"]
+  end
+  S --> A1
+  A1 --> A2
+  A2 --> A3
+  A3 --> A4
+  A4 --> D1
+  D1 -->|"Không"| E1
+  D1 -->|"Đủ phòng"| A5
+  A5 --> A6
+  A6 --> E
+  E1 --> E

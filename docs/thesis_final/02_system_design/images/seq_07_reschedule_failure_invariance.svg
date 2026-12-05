@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="917" height="762" viewBox="0 0 917 762">
+<defs>
+<style>text { font-family: Segoe UI, Inter, Arial, sans-serif; }</style>
+<filter id="shadow" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.08"/></filter>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/></marker>
+<marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0369a1"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c"/></marker>
+<marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#475569" stroke-width="1.6"/></marker>
+</defs>
+<rect width="917" height="762" fill="#ffffff"/>
+<rect x="0" y="0" width="917" height="74" fill="#0f172a"/>
+<rect x="0" y="70" width="917" height="4" fill="#0284c7"/>
+<text x="28" y="34" font-size="20" font-weight="700" fill="#ffffff">Biểu đồ Tuần tự 07 — Đổi ngày Lưu trú &amp; Bất biến Khi Thất bại (Failure Invariance)</text>
+<text x="28" y="57" font-size="13" fill="#bae6fd">Nguồn: xu-ly-doi-ngay-dat-phong.php -&gt; executeBookingDateChange() (Level-1 Lock + Savepoint Rollback)</text>
+<rect x="30" y="398" width="857" height="254" rx="6" fill="#f8fafc" fill-opacity="0.55" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5,3"/>
+<path d="M 30 398 L 88 398 L 88 414 L 78 421 L 30 421 Z" fill="#0369a1"/><text x="56" y="413" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">ALT</text><text x="98" y="414" font-size="11.5" font-weight="700" fill="#0f172a">[Đủ giá GIA_PHONG &amp; Đủ tồn PHONG_TON (không vướng #96)]</text>
+<line x1="30" y1="522" x2="887" y2="522" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5,4"/><text x="44" y="538" font-size="11.5" font-weight="700" fill="#b91c1c">[ELSE: Thiếu giá / Hết phòng / Trùng quỹ Trả muộn #96]</text>
+<line x1="183.5" y1="150" x2="183.5" y2="684" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6,5"/>
+<line x1="458.5" y1="150" x2="458.5" y2="684" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6,5"/>
+<line x1="733.5" y1="150" x2="733.5" y2="684" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6,5"/>
+<rect x="83.5" y="96.0" width="200.0" height="54" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="183.5" y="119.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Khách hàng</text>
+<text x="183.5" y="137.0" text-anchor="middle" font-size="10.5" fill="#475569">doi-ngay-dat-phong.php</text>
+<rect x="83.5" y="684.0" width="200.0" height="54" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="183.5" y="707.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Khách hàng</text>
+<text x="183.5" y="725.0" text-anchor="middle" font-size="10.5" fill="#475569">doi-ngay-dat-phong.php</text>
+<rect x="358.5" y="96.0" width="200.0" height="54" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="458.5" y="119.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">booking-ops-functions</text>
+<text x="458.5" y="137.0" text-anchor="middle" font-size="10.5" fill="#475569">executeBookingDateChange()</text>
+<rect x="358.5" y="684.0" width="200.0" height="54" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="458.5" y="707.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">booking-ops-functions</text>
+<text x="458.5" y="725.0" text-anchor="middle" font-size="10.5" fill="#475569">executeBookingDateChange()</text>
+<rect x="633.5" y="96.0" width="200.0" height="54" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="733.5" y="119.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">MariaDB InnoDB</text>
+<text x="733.5" y="137.0" text-anchor="middle" font-size="10.5" fill="#475569">PHONG_TON / GIA / DATPHONG</text>
+<rect x="633.5" y="684.0" width="200.0" height="54" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="733.5" y="707.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">MariaDB InnoDB</text>
+<text x="733.5" y="725.0" text-anchor="middle" font-size="10.5" fill="#475569">PHONG_TON / GIA / DATPHONG</text>
+<line x1="183.5" y1="176" x2="458.5" y2="176" stroke="#0f172a" stroke-width="1.7" marker-end="url(#arrow)"/>
+<rect x="191.5" y="155" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="321.0" y="167" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">1. POST đổi ngày (booking_id, new_checkin, new_checkout, CSRF)</text>
+<line x1="458.5" y1="222" x2="733.5" y2="222" stroke="#0f172a" stroke-width="1.7" marker-end="url(#arrow)"/>
+<rect x="466.5" y="201" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="596.0" y="213" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">2. BEGIN TX (hoặc SAVEPOINT bo_date_change_sp)</text>
+<line x1="458.5" y1="268" x2="733.5" y2="268" stroke="#0f172a" stroke-width="1.7" marker-end="url(#arrow)"/>
+<rect x="466.5" y="247" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="596.0" y="259" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">3. Level 1 Lock: SELECT PHONG_TON (dải cũ+mới ORDER BY Ngay ASC) FOR UPDATE</text>
+<line x1="458.5" y1="314" x2="733.5" y2="314" stroke="#0f172a" stroke-width="1.7" marker-end="url(#arrow)"/>
+<rect x="466.5" y="293" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="596.0" y="305" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">4. Level 2 Lock: SELECT DATPHONG FOR UPDATE (chống deadlock)</text>
+<line x1="458.5" y1="360" x2="733.5" y2="360" stroke="#0f172a" stroke-width="1.7" marker-end="url(#arrow)"/>
+<rect x="466.5" y="339" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="596.0" y="351" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">5. calculateMultiNightRoomPrice(new_dates) + Hoàn tạm tồn cũ + checkRoomAvailability(exclude=id)</text>
+<line x1="458.5" y1="436" x2="733.5" y2="436" stroke="#0f172a" stroke-width="1.7" marker-end="url(#arrow)"/>
+<rect x="466.5" y="415" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="596.0" y="427" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">6. Trừ tồn ngày mới + UPDATE DATPHONG/Tong_Tien + syncCommission -&gt; COMMIT</text>
+<line x1="458.5" y1="482" x2="183.5" y2="482" stroke="#475569" stroke-width="1.7" stroke-dasharray="6,4" marker-end="url(#arrow-open)"/>
+<rect x="191.5" y="461" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="321.0" y="473" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">7. Redirect chi-tiet-don-dat-phong.php?date_changed=1</text>
+<line x1="458.5" y1="556" x2="733.5" y2="556" stroke="#0f172a" stroke-width="1.7" marker-end="url(#arrow)"/>
+<rect x="466.5" y="535" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="596.0" y="547" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">8. ROLLBACK (hoặc ROLLBACK TO SAVEPOINT) — Bất biến 100% tồn cũ, ngày cũ, tiền cũ</text>
+<line x1="458.5" y1="602" x2="183.5" y2="602" stroke="#475569" stroke-width="1.7" stroke-dasharray="6,4" marker-end="url(#arrow-open)"/>
+<rect x="191.5" y="581" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="321.0" y="593" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">9. Trả HTTP 409 / Redirect lỗi (không mất phòng cũ của khách)</text>
+</svg>

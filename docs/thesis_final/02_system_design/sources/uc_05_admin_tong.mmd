@@ -1,0 +1,30 @@
+%% Biểu đồ Use Case — Quản trị viên Tổng (Admin Tổng)
+flowchart LR
+  subgraph SYS["Phân hệ Quản trị Hệ thống BookingOne (Admin Tổng)"]
+    A1(["Xem Dashboard Doanh thu, KPI & Xuất báo cáo"])
+    A2(["Quản trị Người dùng, Vai trò RBAC & Khóa TK"])
+    A3(["Duyệt Hồ sơ Hợp tác (DOITAC) & Kiểm định 5 tiêu chí"])
+    A4(["Quản lý Danh mục Tỉnh thành, Tiện nghi, Loại hình"])
+    A5(["Tạo kỳ & Xác nhận Quyết toán Hoa hồng (Payout)"])
+    A6(["Giám sát & Ghi đè đơn lẻ Giải phóng Hold quá hạn"])
+    A7(["Quản trị Lịch Rolling 365 ngày (Giá & Tồn phòng)"])
+    A8(["Xóa bài Cẩm nang & Kế thừa toàn bộ quyền Operator/HA"])
+  end
+  ADMN[/"Admin Tổng (admin / super_admin)"/]
+  CRON{{"Windows Scheduler (Rolling Calendar & Hold)"}}
+  VNPAY{{"VNPAY Sandbox (LIVE = OFF Guard)"}}
+  SMTP{{"Gmail SMTP (Thông báo hệ thống)"}}
+  ADMN --- A1
+  ADMN --- A2
+  ADMN --- A3
+  ADMN --- A4
+  ADMN --- A5
+  ADMN --- A6
+  ADMN --- A7
+  ADMN --- A8
+  CRON --- A6
+  CRON --- A7
+  VNPAY --- A1
+  SMTP --- A3
+  A3 -. "<<include>>" .-> A7
+  A5 -. "<<extend>>" .-> A1

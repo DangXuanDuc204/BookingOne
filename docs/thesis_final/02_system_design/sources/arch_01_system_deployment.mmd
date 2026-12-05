@@ -1,0 +1,30 @@
+%% Sơ đồ Kiến trúc Hệ thống & Triển khai (System Architecture & Deployment)
+flowchart TB
+  subgraph CLIENT["Client Tier (Browser)"]
+    WEB["Web UI: HTML5/CSS/JS + MapLibre GL JS"]
+  end
+  subgraph APP["Application Tier (Windows / Apache :80 & Flask :5000)"]
+    PHP["Apache + PHP 8.x Web App (DB User: bookingone_app)"]
+    AI["Python Flask Hybrid AI Service :5000 (DB User: bookingone_ai_ro)"]
+    CRON["Windows Task Scheduler CLI (cron_extend_rolling_calendar / cron_release_expired_holds)"]
+  end
+  subgraph DATA["Data & Storage Tier (MariaDB :3306 + Local Files)"]
+    DB[("MariaDB :3306 ql_datphongkhachsan")]
+    SEC["storage_secure_config/ (outside webroot) & runtime_logs/ JSONL"]
+  end
+  subgraph EXT["External Services"]
+    VNPAY["VNPAY Sandbox API v2.1.0 (HMAC-SHA512 + IPN)"]
+    OAUTH["Google OAuth 2.0 (OpenID Connect)"]
+    SMTP["Gmail SMTP (PHPMailer TLS)"]
+    MAP["MapLibre / OpenStreetMap Tiles"]
+  end
+  WEB -->|"HTTP :80 (Session + CSRF)"| PHP
+  WEB -->|"HTTPS Vector Tiles"| MAP
+  PHP -->|"REST JSON + X-BookingOne-Internal-Token"| AI
+  PHP -->|"PDO R/W (bookingone_app)"| DB
+  AI -->|"PyMySQL SELECT-only (bookingone_ai_ro)"| DB
+  CRON -->|"CLI PHP + GET_LOCK"| DB
+  PHP -->|"Read secrets / Write JSONL"| SEC
+  PHP <-->|"Checkout URL & Server-to-Server IPN"| VNPAY
+  PHP <-->|"OAuth State + Code Exchange"| OAUTH
+  PHP -->|"Confirmation & OTP Email"| SMTP

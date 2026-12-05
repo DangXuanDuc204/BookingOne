@@ -1,0 +1,27 @@
+%% Biểu đồ Hoạt động 09 — Quản lý Giá phòng, Lịch Tồn kho & Rolling 365 ngày
+flowchart TD
+  subgraph H["Hotel Admin / Admin Tổng"]
+    S(("Start"))
+    D1{"Cập nhật thủ công hay Rolling CLI?"}
+    A1["Thủ công: Kiểm tra RBAC, phạm vi KS & boAssertInventoryUpdateRespectsLateCheckout(#96)"]
+    E1["Từ chối HTTP 409 / Rollback an toàn"]
+    E((("End")))
+  end
+  subgraph P["Pricing & Inventory Engine"]
+    A2["CLI Rolling: Lấy GET_LOCK, phân bổ ngân sách max_rows (water-filling)"]
+    D2{"Hợp lệ & không vi phạm phòng đã đặt/#96?"}
+  end
+  subgraph D["MariaDB (GIA_PHONG / PHONG_TON)"]
+    A3["Cập nhật/INSERT GIA_PHONG & PHONG_TON (0 ghi đè giá tương lai ở Rolling)"]
+    A4["Ghi LICH_SU_TON_PHONG / JSONL rolling_calendar_scheduler.log & RELEASE_LOCK"]
+  end
+  S --> D1
+  D1 -->|"Giao diện Admin"| A1
+  D1 -->|"Task Scheduler CLI"| A2
+  A1 --> D2
+  A2 --> D2
+  D2 -->|"Vi phạm / Lock bận"| E1
+  D2 -->|"Hợp lệ"| A3
+  A3 --> A4
+  A4 --> E
+  E1 --> E

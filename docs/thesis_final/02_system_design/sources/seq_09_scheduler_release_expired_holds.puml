@@ -1,0 +1,20 @@
+@startuml
+autonumber
+title "Biểu đồ Tuần tự 09 — Tác vụ Giải phóng Giữ chỗ Quá hạn An toàn (BC165 9 Tiêu chí)"
+actor "CLI / Scheduler\n(Default --dry-run)" as CLI
+participant "booking-hold-functions\n(BC165 Safety Engine)" as ENG
+database "MariaDB :3306\n(DATPHONG / PHONG_TON)" as DB
+boundary "JSONL & DB Audit\n(expired_hold_release_audit)" as LOG
+CLI -> ENG : executeControlledExpiredHoldRelease(limit<=50, dry_run/apply)
+ENG -> DB : SELECT GET_LOCK('bookingone_release_holds_lock', 0) (Fail-fast 409 nếu bận)
+ENG -> DB : Quét đơn cho_xac_nhan, Thoi_Han_Giu_Cho < NOW(), Da_Giai_Phong=0
+ENG -> ENG : Lọc 4 lớp bảo vệ: (1) Đã cọc/trả -> Miễn nhiễm; (2) 6 tín hiệu IPN; (3) Khóa #2,#3,#4,#427,#429,#465
+alt Chế độ --apply & có đơn đủ điều kiện (tối đa 50 đơn)
+ENG -> DB : BEGIN + FOR UPDATE -> Hoàn PHONG_TON, DATPHONG=da_huy, THANHTOAN=that_bai
+ENG -> DB : INSERT HUY_DATPHONG + LICH_SU_GIU_PHONG + LICH_SU_CHAY_TAC_VU -> COMMIT
+ENG -> LOG : Ghi JSONL (masked PII + rollback_payload)
+else Chế độ --dry-run (mặc định)
+ENG --> CLI : Trả JSON preview (0 thay đổi DB)
+end
+ENG -> DB : FINALLY: SELECT RELEASE_LOCK('bookingone_release_holds_lock')
+@enduml

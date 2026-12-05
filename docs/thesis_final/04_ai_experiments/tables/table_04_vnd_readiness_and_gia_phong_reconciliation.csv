@@ -1,0 +1,8 @@
+﻿metric,actual,threshold_min,status,note
+Tổng dòng toàn bảng GIA_PHONG,2332,,INFO,"2,202 công khai + 130 Demo ẩn (An_Danh_Muc_Chinh=1)"
+Tổng dòng GIA_PHONG công khai (KS #1..#4),2202,,INFO,"2,190 tương lai (365 ngày x 6 LP) + 12 lịch sử (2 ngày x 6 LP)"
+Dòng lặp lịch phẳng bị loại (Anti-Inflation Guard),2196,,EXCLUDED,"2,202 - 6 = 2,196 (tỷ lệ thổi phồng 367.0x)"
+Cổng 1: Điểm giá độc lập thực sự (Distinct Base Prices),6,200,FAIL,Chỉ đạt 3.0% ngưỡng tối thiểu
+Cổng 2: Số khách sạn công khai có giá,4,20,FAIL,Chỉ đạt 20.0% ngưỡng tối thiểu
+Cổng 3: Số mốc ngày có biến động giá thực tế,0,12,FAIL,0/367 ngày có biến động giá mùa vụ/cuối tuần
+Cổng 4: Số đơn thương mại đã xác minh thanh toán,0,10,FAIL,"Tách riêng 1 đơn nội bộ (#2), 2 Sandbox (#427/#429), 77 Demo"

@@ -1,0 +1,21 @@
+@startuml
+autonumber
+title "Biểu đồ Tuần tự 03 — Luồng Tính điểm Hybrid Recommendation (0.40/0.25/0.20/0.15)"
+participant "api_goi_y.py\n(/api/recommendations)" as API
+participant "ContentBased\n(TF-IDF Cosine)" as CB
+participant "Haversine\n(tinh_khoang_cach.py)" as HAV
+participant "HybridScorer\n(goi_y_ket_hop.py)" as HYB
+participant "ServiceRecommender\n(Rule-Based + #96)" as SVC
+API -> HYB : validate_and_normalize_weights(0.40, 0.25, 0.20, 0.15)
+HYB -> CB : Lọc cứng: sức chứa, GIA_PHONG đủ đêm, PHONG_TON trừ #96
+CB --> HYB : Trả tập ứng viên hợp lệ + content_score [0..1]
+alt Có tọa độ điểm đến & tọa độ KS xác minh
+HYB -> HAV : Tính khoảng cách Haversine (km) & distance_score
+HAV --> HYB : Trả khoang_cach_km & distance_score
+else Thiếu tọa độ (Vi_Do/Kinh_Do NULL)
+HYB -> HYB : _redistribute_weights_without_distance() — 0 tạo km giả
+end
+HYB -> HYB : Tính price_score (GIA_PHONG), amenity_score & tổng hợp Hybrid Score
+API -> SVC : Xếp hạng dịch vụ phụ trợ đúng khách sạn + kiểm tra suất #96
+SVC --> API : Trả recommended_services & included_services
+@enduml

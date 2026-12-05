@@ -1,0 +1,19 @@
+@startuml
+title "Biểu đồ Hoạt động 02 — Tìm kiếm, Lọc khách sạn & Kiểm tra khả dụng"
+|Khách hàng|
+start
+:Nhập điểm đến, ngày nhận/trả, số khách & bộ lọc;
+|PHP Search Engine|
+:Kiểm tra boValidateStayDateRange() & chuẩn hóa bộ lọc;
+|MariaDB (KHACHSAN/GIA/TON)|
+:Truy vấn KHACHSAN active/reference, GIA_PHONG & PHONG_TON;
+|PHP Search Engine|
+:Tính tồn khả dụng hiệu dụng (trừ giữ chỗ #96) & khoảng cách;
+:Có khách sạn phù hợp??;
+|Khách hàng|
+:Hiển thị danh sách + Bản đồ MapLibre (Bookable vs Reference);
+|PHP Search Engine|
+:Gợi ý nới lỏng bộ lọc hoặc dùng Tư vấn AI;
+|Khách hàng|
+stop
+@enduml

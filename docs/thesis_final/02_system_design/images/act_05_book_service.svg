@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1128" height="992" viewBox="0 0 1128 992">
+<defs>
+<style>text { font-family: Segoe UI, Inter, Arial, sans-serif; }</style>
+<filter id="shadow" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.08"/></filter>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/></marker>
+<marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0369a1"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c"/></marker>
+<marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#475569" stroke-width="1.6"/></marker>
+</defs>
+<rect width="1128" height="992" fill="#ffffff"/>
+<rect x="0" y="0" width="1128" height="74" fill="#0f172a"/>
+<rect x="0" y="70" width="1128" height="4" fill="#0284c7"/>
+<text x="28" y="34" font-size="20" font-weight="700" fill="#ffffff">Biểu đồ Hoạt động 05 — Đặt Dịch vụ phụ trợ &amp; Kiểm soát Trả phòng muộn #96</text>
+<text x="28" y="57" font-size="13" fill="#bae6fd">Nguồn: includes/service-functions.php (validateAndCalculateBookingServices, boEvaluateLateCheckoutAvailability)</text>
+<rect x="24" y="92" width="360" height="872" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+<rect x="24" y="92" width="360" height="44" fill="#e0f2fe" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="204.0" y="119" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Khách hàng</text>
+<rect x="384" y="92" width="360" height="872" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+<rect x="384" y="92" width="360" height="44" fill="#dbeafe" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="564.0" y="119" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Service Engine (service-functions.php)</text>
+<rect x="744" y="92" width="360" height="872" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+<rect x="744" y="92" width="360" height="44" fill="#dcfce7" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="924.0" y="119" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">MariaDB (DICHVU / PHONG_TON)</text>
+<path d="M 204.0 192.0 L 204.0 248.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 204.0 304.0 L 204.0 325.0 L 564.0 325.0 L 564.0 346.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 564.0 402.0 L 564.0 441.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 669.0 472.0 L 924.0 472.0 L 924.0 542.0" fill="none" stroke="#15803d" stroke-width="1.7" marker-end="url(#arrow-green)"/>
+<rect x="764.5" y="453.0" width="64.0" height="16" rx="4" fill="#ffffff" opacity="0.93"/><text x="796.5" y="465.0" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">Có (#96)</text>
+<path d="M 669.0 472.0 L 924.0 472.0 L 924.0 738.0" fill="none" stroke="#b91c1c" stroke-width="1.7" marker-end="url(#arrow-red)"/>
+<rect x="745.0" y="453.0" width="103.0" height="16" rx="4" fill="#ffffff" opacity="0.93"/><text x="796.5" y="465.0" text-anchor="middle" font-size="11" font-weight="700" fill="#b91c1c">Dịch vụ thường</text>
+<path d="M 924.0 598.0 L 924.0 637.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 819.0 668.0 L 204.0 668.0 L 204.0 738.0" fill="none" stroke="#b91c1c" stroke-width="1.7" marker-end="url(#arrow-red)"/>
+<rect x="479.5" y="649.0" width="64.0" height="16" rx="4" fill="#ffffff" opacity="0.93"/><text x="511.5" y="661.0" text-anchor="middle" font-size="11" font-weight="700" fill="#b91c1c">Hết suất</text>
+<path d="M 924.0 699.0 L 924.0 738.0" fill="none" stroke="#15803d" stroke-width="1.7" marker-end="url(#arrow-green)"/>
+<rect x="928.0" y="709.5" width="64.0" height="16" rx="4" fill="#ffffff" opacity="0.93"/><text x="932.0" y="721.5" text-anchor="start" font-size="11" font-weight="700" fill="#15803d">Còn suất</text>
+<path d="M 924.0 794.0 L 924.0 821.0 L 204.0 821.0 L 204.0 848.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 204.0 794.0 L 204.0 848.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)"/>
+<circle cx="204.0" cy="178.0" r="13" fill="#0f172a"/>
+<rect x="82.0" y="248.0" width="244.0" height="56.0" rx="10" fill="#eff6ff" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="204.0" y="272.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Chọn dịch vụ đi kèm &amp; số lượng</text>
+<text x="204.0" y="287.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">(kèm hoặc sau khi đặt phòng)</text>
+<rect x="442.0" y="346.0" width="244.0" height="56.0" rx="10" fill="#eff6ff" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="564.0" y="370.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Xác minh dịch vụ thuộc đúng KS</text>
+<text x="564.0" y="385.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">&amp; đọc đơn giá từ MySQL</text>
+<polygon points="564.0,441.0 669.0,472.0 564.0,503.0 459.0,472.0" fill="#fefce8" stroke="#ca8a04" stroke-width="1.9" filter="url(#shadow)"/>
+<text x="564.0" y="469.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Có dịch vụ Trả muộn</text>
+<text x="564.0" y="483.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">#96 (15:00)?</text>
+<rect x="802.0" y="542.0" width="244.0" height="56.0" rx="10" fill="#eff6ff" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="924.0" y="566.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Khóa PHONG_TON ngày trả phòng</text>
+<text x="924.0" y="581.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">&amp; đếm quỹ quay vòng (Chiều 1)</text>
+<polygon points="924.0,637.0 1029.0,668.0 924.0,699.0 819.0,668.0" fill="#fefce8" stroke="#ca8a04" stroke-width="1.9" filter="url(#shadow)"/>
+<text x="924.0" y="672.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Còn suất quay vòng?</text>
+<rect x="82.0" y="738.0" width="244.0" height="56.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="204.0" y="762.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Chặn đặt dịch vụ #96 (HTTP</text>
+<text x="204.0" y="777.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">409) — báo hết suất quay vòng</text>
+<rect x="802.0" y="738.0" width="244.0" height="56.0" rx="10" fill="#eff6ff" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="924.0" y="762.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Ghi DATPHONG_DICHVU &amp; cập nhật</text>
+<text x="924.0" y="777.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Tong_Tien + Thanh toán</text>
+<circle cx="204.0" cy="864.0" r="15" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+<circle cx="204.0" cy="864.0" r="9" fill="#0f172a"/>
+</svg>

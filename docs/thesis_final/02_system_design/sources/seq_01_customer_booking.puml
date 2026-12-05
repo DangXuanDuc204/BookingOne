@@ -1,0 +1,20 @@
+@startuml
+autonumber
+title "Biểu đồ Tuần tự 01 — Luồng Đặt phòng Trực tuyến End-to-End của Khách hàng"
+actor "Khách hàng\n(Browser)" as CUST
+participant "xu-ly-dat-phong.php\n(Apache :80)" as PHP
+database "MariaDB :3306\n(ql_datphongkhachsan)" as DB
+boundary "Gmail SMTP\n(mail-functions.php)" as SMTP
+CUST -> PHP : POST dat-phong (CSRF, idempotency_key, services, coupon)
+PHP -> PHP : verifyCsrfToken() + boValidateStayDateRange() + checkRoomCapacity()
+PHP -> DB : Kiểm định 5 tiêu chí READY_FOR_REAL_BOOKING & Chính sách cọc
+DB --> PHP : Hợp lệ + Giá nhiều đêm GIA_PHONG + VAT/phí đối tác
+PHP -> DB : Kiểm tra Idempotency_Key (chống double-submit)
+group BEGIN TRANSACTION (Atomic Stock Lock)
+PHP -> DB : checkRoomAvailability(FOR UPDATE) + Bảo vệ 2 chiều #96
+PHP -> DB : decreaseInventory(PHONG_TON) + INSERT DATPHONG/PHONG/DICHVU
+PHP -> DB : Ghi LICH_SU_GIU_PHONG (hold_created) -> COMMIT
+end
+PHP -> SMTP : sendBookingConfirmationEmail() (nếu không phải môi trường test)
+PHP --> CUST : Redirect 302 dat-phong-thanh-cong.php (hoặc tạo link VNPAY)
+@enduml

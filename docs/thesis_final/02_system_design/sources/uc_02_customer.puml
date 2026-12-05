@@ -1,0 +1,43 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+title "Biểu đồ Use Case — Khách hàng (Customer / Guest)"
+
+actor "Khách hàng" as CUST
+rectangle "Google OAuth 2.0" as GOAUTH <<external>>
+rectangle "Flask AI :5000" as FLASK <<external>>
+rectangle "VNPAY Sandbox" as VNPAY <<external>>
+rectangle "Gmail SMTP" as SMTP <<external>>
+rectangle "Phân hệ Khách hàng BookingOne" {
+  usecase "Đăng ký, Đăng nhập & Đổi mật khẩu" as C1
+  usecase "Tìm kiếm, Lọc nâng cao & Bản đồ MapLibre" as C2
+  usecase "Nhận gợi ý phòng & dịch vụ AI Hybrid" as C3
+  usecase "Chọn phòng, Dịch vụ (#96) & Mã giảm giá" as C4
+  usecase "Tạo đơn đặt phòng & Giữ chỗ tạm thời" as C5
+  usecase "Thanh toán cọc/100% qua VNPAY Sandbox" as C6
+  usecase "Xem lịch sử đơn, Giao dịch & In phiếu" as C7
+  usecase "Tự hủy đơn, Đổi ngày & Yêu cầu hoàn tiền" as C8
+  usecase "Gửi yêu cầu tư vấn KS tham khảo (reference)" as C9
+  usecase "Đánh giá lưu trú, Yêu thích & Nhắn tin KS" as C10
+}
+CUST --> C1
+CUST --> C2
+CUST --> C3
+CUST --> C4
+CUST --> C5
+CUST --> C6
+CUST --> C7
+CUST --> C8
+CUST --> C9
+CUST --> C10
+GOAUTH --> C1
+FLASK --> C3
+FLASK --> C4
+VNPAY --> C6
+SMTP --> C5
+SMTP --> C6
+SMTP --> C8
+C5 ..> C4 : <<include>>
+C5 ..> C6 : <<extend>>
+C8 ..> C7 : <<extend>>
+@enduml

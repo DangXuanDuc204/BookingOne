@@ -1,0 +1,26 @@
+%% Biểu đồ Hoạt động 08 — Điều phối Yêu cầu Tư vấn Khách sạn Tham khảo
+flowchart TD
+  subgraph U["Khách hàng"]
+    S(("Start"))
+    A1["Gửi yêu cầu tư vấn KS reference (0 thu tiền, 0 trừ PHONG_TON)"]
+    E((("End")))
+  end
+  subgraph O["Operator / Hotel Admin"]
+    A3["Tiếp nhận, kiểm tra phạm vi KS & đối chiếu ngày trả phòng"]
+    D1{"Đã qua Ngay_Tra < Hôm nay?"}
+    A5["Liên hệ KS, cập nhật da_lien_he -> da_xac_nhan / tu_choi + bằng chứng"]
+  end
+  subgraph D["MariaDB & Gmail SMTP"]
+    A2["Lưu YEU_CAU_DAT_PHONG (moi) & cấp mã tra cứu Ma_Tra_Cuu"]
+    A4["Đóng quá hạn nội bộ -> tu_choi + Audit (KHÔNG gửi email khách)"]
+    A6["Ghi LICH_SU_YEU_CAU_DAT_PHONG & gửi Email kết quả cho khách"]
+  end
+  S --> A1
+  A1 --> A2
+  A2 --> A3
+  A3 --> D1
+  D1 -->|"Quá hạn (BC165)"| A4
+  D1 -->|"Còn hạn"| A5
+  A5 --> A6
+  A4 --> E
+  A6 --> E

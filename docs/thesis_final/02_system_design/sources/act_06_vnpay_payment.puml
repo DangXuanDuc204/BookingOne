@@ -1,0 +1,19 @@
+@startuml
+title "Biểu đồ Hoạt động 06 — Thanh toán trực tuyến VNPAY Sandbox & IPN Guard"
+|Khách hàng|
+start
+|PHP VNPAY Engine|
+:Kiểm tra LIVE=OFF, quyền Sandbox, hết hạn Hold & số tiền còn lại;
+:Sinh vnp_TxnRef duy nhất, lưu THANHTOAN (cho_thanh_toan) & ký HMAC-SHA512;
+|VNPAY Sandbox API v2.1.0|
+:Khách thanh toán trên cổng Sandbox (thẻ test NCB);
+:Gửi IPN Server-to-Server (vnpay-ipn.php) & Return URL;
+|PHP VNPAY Engine|
+:HMAC hợp lệ, đúng tiền & còn hạn Hold??;
+:Cập nhật THANHTOAN=thanh_cong, DATPHONG=dat_coc/da_thanh_toan & gửi Email;
+|VNPAY Sandbox API v2.1.0|
+:Nếu IPN muộn: Giữ nguyên da_huy + Ghi cảnh báo đối soát (Criterion 9);
+|Khách hàng|
+:vnpay-return.php chỉ đọc trạng thái từ CSDL hiển thị cho khách;
+stop
+@enduml

@@ -1,0 +1,17 @@
+@startuml
+title "Biểu đồ Hoạt động 04 — Chọn phòng, Kiểm định & Tạo đơn Đặt phòng"
+|Khách hàng|
+start
+:Điền thông tin liên hệ, dịch vụ, coupon & chọn PT thanh toán;
+|PHP Checkout (xu-ly-dat-phong.php)|
+:Xác thực CSRF, 5 tiêu chí READY_FOR_REAL_BOOKING & chính sách cọc;
+:Tính lại giá từ GIA_PHONG, VAT/phí, sức chứa & Idempotency Key;
+|MariaDB (Transaction)|
+:BEGIN TX -> Khóa PHONG_TON FOR UPDATE & kiểm tra 2 chiều #96;
+:Đủ tồn phòng mọi đêm??;
+:Trừ PHONG_TON, INSERT DATPHONG/PHONG/DICHVU + Thoi_Han_Giu_Cho -> COMMIT;
+|Khách hàng|
+:ROLLBACK & Báo hết phòng / xung đột quay vòng #96;
+:Chuyển dat-phong-thanh-cong.php (hoặc khởi tạo VNPAY);
+stop
+@enduml

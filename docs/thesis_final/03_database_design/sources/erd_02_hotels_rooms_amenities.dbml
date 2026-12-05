@@ -1,0 +1,251 @@
+// Domain 2: Địa giới, Khách sạn, Loại phòng, Tiện nghi & Nội dung
+// Database: ql_datphongkhachsan (MariaDB 10.4.32) — BC168
+
+Project BookingOne_D2 {
+  database_type: 'MySQL'
+  Note: 'Domain 2: Địa giới, Khách sạn, Loại phòng, Tiện nghi & Nội dung'
+}
+
+Table tinh_thanh {
+  Ma_Tinh_Thanh int(11) [pk, increment, not null]
+  Ten_Tinh_Thanh varchar(100) [not null]
+  Slug varchar(150) [not null, unique]
+  Hinh_Anh varchar(255)
+  Mo_Ta text
+  Trang_Thai varchar(30)
+  Ngay_Tao datetime
+  Ma_DVHC int(11)
+  Loai_Diem_Den varchar(30) [not null]
+  Note: 'Danh mục tỉnh/thành phố điểm đến phục vụ tìm kiếm, lọc và AI gợi ý.'
+}
+
+Table don_vi_hanh_chinh {
+  Ma_DVHC int(11) [pk, increment, not null]
+  Ten_DVHC varchar(100) [not null, unique]
+  Slug varchar(120) [not null, unique]
+  Loai varchar(64) [not null]
+  Gom_Tu varchar(255)
+  Can_Cu_Phap_Ly varchar(120) [not null]
+  Note: 'Danh mục đơn vị hành chính chuẩn hóa (tỉnh/thành/quận/huyện) theo cấu trúc địa lý.'
+}
+
+Table khachsan {
+  Ma_Khach_San int(11) [pk, increment, not null]
+  Ma_Doi_Tac int(11)
+  Ma_Tinh_Thanh int(11) [not null]
+  Ten_Khach_San varchar(200) [not null]
+  Slug varchar(220) [not null, unique]
+  Dia_Chi varchar(255) [not null]
+  Mo_Ta_Ngan varchar(500)
+  Mo_Ta_Chi_Tiet text
+  Loai_Hinh varchar(100)
+  So_Sao int(11)
+  Diem_Danh_Gia decimal(3,1)
+  So_Luong_Danh_Gia int(11)
+  Vi_Do varchar(50)
+  Kinh_Do varchar(50)
+  Website_Nguon varchar(500)
+  Nguon_Du_Lieu varchar(255)
+  Trang_Thai varchar(64)
+  Noi_Bat tinyint(4)
+  An_Danh_Muc_Chinh tinyint(1) [not null]
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+  Note: 'Hồ sơ chi tiết khách sạn: tên, địa chỉ, tọa độ, xếp hạng sao, điểm đánh giá, trạng thái kiểm duyệt.'
+}
+
+Table chinhsach_khachsan {
+  Ma_Chinh_Sach int(11) [pk, increment, not null]
+  Ma_Khach_San int(11) [not null]
+  Gio_Nhan_Phong time
+  Gio_Tra_Phong time
+  Chinh_Sach_Tre_Em text
+  Chinh_Sach_Thu_Cung text
+  Chinh_Sach_Hut_Thuoc text
+  Chinh_Sach_Huy text
+  Quy_Dinh_Khac text
+  Loai_Chinh_Sach_Thanh_Toan varchar(64) [not null]
+  Ty_Le_Coc decimal(5,2)
+  So_Tien_Coc_Co_Dinh decimal(12,2)
+  Dieu_Kien_Thu_Tien varchar(64) [not null]
+  Thoi_Han_Thanh_Toan_Coc_Phut int(11) [not null]
+  Thoi_Diem_Thanh_Toan_Con_Lai varchar(64) [not null]
+  Cho_Phep_Huy_Mien_Phi tinyint(1) [not null]
+  So_Gio_Truoc_Checkin_Mien_Phi int(11) [not null]
+  Ty_Le_Hoan_Sau_Han decimal(5,2) [not null]
+  Trang_Thai_Xac_Minh_Chinh_Sach varchar(64) [not null]
+  Nguoi_Cap_Nhat_Chinh_Sach int(11)
+  Ngay_Cap_Nhat_Chinh_Sach datetime
+  Nguoi_Duyet_Chinh_Sach int(11)
+  Ngay_Duyet_Chinh_Sach datetime
+  Note: 'Chính sách lưu trú, nhận/trả phòng, đặt cọc, thanh toán và hủy phòng của từng khách sạn.'
+}
+
+Table anh_khachsan {
+  Ma_Anh int(11) [pk, increment, not null]
+  Ma_Khach_San int(11) [not null]
+  Duong_Dan_Anh varchar(255) [not null]
+  La_Anh_Chinh tinyint(4)
+  Thu_Tu_Hien_Thi int(11)
+  Mo_Ta varchar(255)
+  Note: 'Thư viện hình ảnh giới thiệu khách sạn (gồm cờ ảnh chính và thứ tự hiển thị).'
+}
+
+Table loai_phong {
+  Ma_Loai_Phong int(11) [pk, increment, not null]
+  Ma_Khach_San int(11) [not null]
+  Ten_Loai_Phong varchar(150) [not null]
+  Slug varchar(180) [not null]
+  Mo_Ta_Ngan varchar(500)
+  Mo_Ta_Chi_Tiet text
+  Dien_Tich_M2 decimal(6,2)
+  So_Nguoi_Lon_Toi_Da int(11)
+  So_Tre_Em_Toi_Da int(11)
+  Loai_Giuong varchar(150)
+  So_Luong_Phong int(11)
+  Trang_Thai varchar(64)
+  Nguon_Du_Lieu varchar(500)
+  Xac_Nhan_Thong_So tinyint(1) [not null]
+  Xac_Nhan_Quyen_Hinh_Anh tinyint(1) [not null]
+  Nguoi_Cap_Nhat int(11)
+  Nguoi_Duyet int(11)
+  Ngay_Duyet datetime
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+  Note: 'Danh mục hạng phòng/loại phòng thuộc từng khách sạn (diện tích, giường, sức chứa, trạng thái).'
+}
+
+Table anh_loai_phong {
+  Ma_Anh int(11) [pk, increment, not null]
+  Ma_Loai_Phong int(11) [not null]
+  Duong_Dan_Anh varchar(255) [not null]
+  La_Anh_Chinh tinyint(4)
+  Thu_Tu_Hien_Thi int(11)
+  Mo_Ta varchar(255)
+  Note: 'Thư viện hình ảnh chi tiết cho từng loại phòng.'
+}
+
+Table tiennghi {
+  Ma_Tien_Nghi int(11) [pk, increment, not null]
+  Ten_Tien_Nghi varchar(120) [not null]
+  Icon varchar(100)
+  Loai_Tien_Nghi varchar(64)
+  Trang_Thai varchar(64)
+  Note: 'Danh mục tiện nghi chuẩn (Wifi, hồ bơi, bữa sáng, bãi đậu xe...) dùng chung toàn hệ thống.'
+}
+
+Table khachsan_tiennghi {
+  Ma_Khach_San int(11) [pk, not null]
+  Ma_Tien_Nghi int(11) [pk, not null]
+  Note: 'Bảng trung gian N-N ánh xạ tiện nghi thuộc khách sạn.'
+}
+
+Table loai_phong_tiennghi {
+  Ma_Loai_Phong int(11) [pk, not null]
+  Ma_Tien_Nghi int(11) [pk, not null]
+  Note: 'Bảng trung gian N-N ánh xạ tiện nghi thuộc loại phòng.'
+}
+
+Table yeuthich_khachsan {
+  Ma_Nguoi_Dung int(11) [pk, not null]
+  Ma_Khach_San int(11) [pk, not null]
+  Ngay_Tao datetime
+  Note: 'Danh sách khách sạn yêu thích (wishlist) của người dùng.'
+}
+
+Table khachsan_da_xem {
+  Ma_Nguoi_Dung int(11) [pk, not null]
+  Ma_Khach_San int(11) [pk, not null]
+  Lan_Xem_Cuoi datetime [not null]
+  Note: 'Lịch sử các khách sạn người dùng đã xem gần đây (hỗ trợ cá nhân hóa & gợi ý AI).'
+}
+
+Table ung_vien_khach_san {
+  Ma_Ung_Vien int(11) [pk, increment, not null]
+  Nguon varchar(40) [not null, unique]
+  Ma_Nguon varchar(40) [not null, unique]
+  Ten_Goc varchar(255) [not null]
+  Ten_Chuan_Hoa varchar(255) [not null]
+  Dia_Diem_Goc varchar(100) [not null]
+  Ma_Tinh_Thanh int(11)
+  Ma_Khach_San_Trung int(11)
+  Trang_Thai_Xac_Minh varchar(64) [not null]
+  Giay_Phep_Nguon varchar(60) [not null]
+  Ngay_Tao datetime [not null]
+  Note: 'Dữ liệu ứng viên khách sạn thu thập/sàng lọc trước khi duyệt đưa vào danh mục chính thức.'
+}
+
+Table cam_nang_du_lich {
+  Ma_Bai_Viet int(11) [pk, increment, not null]
+  Tieu_De varchar(255) [not null]
+  Slug varchar(255) [not null, unique]
+  Chuyen_Muc varchar(64) [not null]
+  Tom_Tat varchar(500) [not null]
+  Noi_Dung mediumtext [not null]
+  Anh_Dai_Dien varchar(255)
+  Nguon_Bai_Viet varchar(150) [not null]
+  Trang_Thai varchar(64) [not null]
+  Ngay_Xuat_Ban date
+  Nguoi_Tao int(11)
+  Ngay_Tao datetime [not null]
+  Ngay_Cap_Nhat datetime [not null]
+  Note: 'Bài viết cẩm nang du lịch, gợi ý điểm đến gắn theo tỉnh thành.'
+}
+
+Table doitac {
+  Ma_Doi_Tac int(11) [pk, increment, not null]
+  Ma_Nguoi_Dung int(11) [not null]
+  Ten_Doi_Tac varchar(150) [not null]
+  Ten_Cong_Ty varchar(200)
+  Dia_Chi varchar(255)
+  Ma_So_Thue varchar(50)
+  So_Hop_Dong varchar(80)
+  Phuong_Thuc_Xac_Nhan varchar(64) [not null]
+  Hieu_Luc_Tu date
+  Hieu_Luc_Den date
+  Duoc_Phep_Nhan_Booking tinyint(1) [not null]
+  Trang_Thai_Xac_Minh varchar(64) [not null]
+  Can_Cu_Hop_Tac varchar(255)
+  Nguoi_Duyet int(11)
+  Ngay_Duyet datetime
+  Chinh_Sach_Thanh_Toan varchar(64) [not null]
+  Ty_Le_Thue_VAT decimal(5,2) [not null]
+  Ty_Le_Phi_Dich_Vu decimal(5,2) [not null]
+  Thoi_Han_Giu_Cho_Phut int(11) [not null]
+  Ghi_Chu text
+  Trang_Thai varchar(64)
+  Ngay_Tao datetime
+  Note: '[External Ref] Hồ sơ đối tác khách sạn (pháp nhân, mã số thuế, người đại diện, trạng thái xác minh KYC).'
+}
+
+Table nguoidung {
+  Ma_Nguoi_Dung int(11) [pk, increment, not null]
+  Ho_Ten varchar(100) [not null]
+  Email varchar(100) [not null, unique]
+  Google_Sub varchar(64) [unique]
+  Auth_Provider varchar(64) [not null]
+  So_Dien_Thoai varchar(20)
+  Mat_Khau_Hash varchar(255) [not null]
+  Vai_Tro varchar(64)
+  Anh_Dai_Dien varchar(255)
+  Trang_Thai varchar(64)
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+  Note: '[External Ref] Tài khoản người dùng hệ thống (khách hàng, quản trị khách sạn, đối tác, vận hành, siêu quản trị).'
+}
+
+// Physical Foreign Keys (InnoDB)
+Ref fk_anhks_khachsan: anh_khachsan.Ma_Khach_San > khachsan.Ma_Khach_San [delete: cascade, update: restrict]
+Ref fk_anhlp_loaiphong: anh_loai_phong.Ma_Loai_Phong > loai_phong.Ma_Loai_Phong [delete: cascade, update: restrict]
+Ref fk_chinhsach_khachsan: chinhsach_khachsan.Ma_Khach_San > khachsan.Ma_Khach_San [delete: cascade, update: restrict]
+Ref fk_khachsan_doitac: khachsan.Ma_Doi_Tac > doitac.Ma_Doi_Tac [delete: set null, update: restrict]
+Ref fk_khachsan_tinhthanh: khachsan.Ma_Tinh_Thanh > tinh_thanh.Ma_Tinh_Thanh [delete: restrict, update: restrict]
+Ref fk_da_xem_hotel: khachsan_da_xem.Ma_Khach_San > khachsan.Ma_Khach_San [delete: cascade, update: restrict]
+Ref fk_da_xem_user: khachsan_da_xem.Ma_Nguoi_Dung > nguoidung.Ma_Nguoi_Dung [delete: cascade, update: restrict]
+Ref fk_kstn_khachsan: khachsan_tiennghi.Ma_Khach_San > khachsan.Ma_Khach_San [delete: cascade, update: restrict]
+Ref fk_kstn_tiennghi: khachsan_tiennghi.Ma_Tien_Nghi > tiennghi.Ma_Tien_Nghi [delete: cascade, update: restrict]
+Ref fk_loaiphong_khachsan: loai_phong.Ma_Khach_San > khachsan.Ma_Khach_San [delete: cascade, update: restrict]
+Ref fk_lptn_loaiphong: loai_phong_tiennghi.Ma_Loai_Phong > loai_phong.Ma_Loai_Phong [delete: cascade, update: restrict]
+Ref fk_lptn_tiennghi: loai_phong_tiennghi.Ma_Tien_Nghi > tiennghi.Ma_Tien_Nghi [delete: cascade, update: restrict]
+Ref fk_yt_khachsan: yeuthich_khachsan.Ma_Khach_San > khachsan.Ma_Khach_San [delete: cascade, update: restrict]
+Ref fk_yt_nguoidung: yeuthich_khachsan.Ma_Nguoi_Dung > nguoidung.Ma_Nguoi_Dung [delete: cascade, update: restrict]

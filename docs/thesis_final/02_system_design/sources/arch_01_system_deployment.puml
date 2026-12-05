@@ -1,0 +1,31 @@
+@startuml
+title "Sơ đồ Kiến trúc Hệ thống & Triển khai (System Architecture & Deployment)"
+node "Client Tier (Browser)" {
+  component "BookingOne Web UI\n(HTML/CSS/JS + MapLibre)" as WEB
+}
+node "Application Host (Windows)" {
+  component "Apache HTTP :80\nPHP 8.x (bookingone_app)" as PHP
+  component "Flask AI API :5000\nHybrid Recommender (bookingone_ai_ro)" as AI
+  component "Windows Task Scheduler\ncron_extend_rolling_calendar.php\ncron_release_expired_holds.php (Disabled)" as CRON
+  folder "storage_secure_config/\nruntime_logs/ JSONL" as SEC
+}
+node "Database Server (:3306)" {
+  database "MariaDB / MySQL\nql_datphongkhachsan" as DB
+}
+cloud "External Services" {
+  component "VNPAY Sandbox v2.1.0\n(HMAC-SHA512 + IPN)" as VNPAY
+  component "Google OAuth 2.0" as OAUTH
+  component "Gmail SMTP" as SMTP
+  component "MapLibre / OSM Tiles" as MAP
+}
+WEB --> PHP : HTTP :80 (CSRF + AuthPwdFp)
+WEB --> MAP : HTTPS Map Tiles
+PHP --> AI : HTTP :5000 (JSON + Internal Token)
+PHP --> DB : PDO R/W (bookingone_app)
+AI --> DB : SELECT-only (bookingone_ai_ro)
+CRON --> DB : CLI + MySQL GET_LOCK
+PHP --> SEC : Secrets outside webroot & JSONL
+PHP <--> VNPAY : Payment URL / IPN Callback
+PHP <--> OAUTH : OAuth 2.0 Code Flow
+PHP --> SMTP : Booking & Notification Emails
+@enduml

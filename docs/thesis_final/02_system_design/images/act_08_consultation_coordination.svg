@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1128" height="992" viewBox="0 0 1128 992">
+<defs>
+<style>text { font-family: Segoe UI, Inter, Arial, sans-serif; }</style>
+<filter id="shadow" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.08"/></filter>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/></marker>
+<marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0369a1"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c"/></marker>
+<marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#475569" stroke-width="1.6"/></marker>
+</defs>
+<rect width="1128" height="992" fill="#ffffff"/>
+<rect x="0" y="0" width="1128" height="74" fill="#0f172a"/>
+<rect x="0" y="70" width="1128" height="4" fill="#0284c7"/>
+<text x="28" y="34" font-size="20" font-weight="700" fill="#ffffff">Biểu đồ Hoạt động 08 — Điều phối Yêu cầu Tư vấn Khách sạn Tham khảo</text>
+<text x="28" y="57" font-size="13" fill="#bae6fd">Nguồn: yeu-cau-dat-phong.php, admin/yeu-cau-dat-phong/index.php (0 thu tiền, 0 trừ tồn, đóng quá hạn nội bộ BC165)</text>
+<rect x="24" y="92" width="360" height="872" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+<rect x="24" y="92" width="360" height="44" fill="#e0f2fe" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="204.0" y="119" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Khách hàng</text>
+<rect x="384" y="92" width="360" height="872" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+<rect x="384" y="92" width="360" height="44" fill="#f3e8ff" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="564.0" y="119" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Operator / Hotel Admin</text>
+<rect x="744" y="92" width="360" height="872" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+<rect x="744" y="92" width="360" height="44" fill="#dcfce7" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="924.0" y="119" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">MariaDB &amp; Gmail SMTP</text>
+<path d="M 204.0 192.0 L 204.0 248.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 204.0 304.0 L 204.0 325.0 L 924.0 325.0 L 924.0 346.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 924.0 402.0 L 924.0 423.0 L 564.0 423.0 L 564.0 444.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 564.0 500.0 L 564.0 539.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 669.0 570.0 L 924.0 570.0 L 924.0 640.0" fill="none" stroke="#b91c1c" stroke-width="1.7" marker-end="url(#arrow-red)"/>
+<rect x="741.8" y="551.0" width="109.5" height="16" rx="4" fill="#ffffff" opacity="0.93"/><text x="796.5" y="563.0" text-anchor="middle" font-size="11" font-weight="700" fill="#b91c1c">Quá hạn (BC165)</text>
+<path d="M 564.0 601.0 L 564.0 640.0" fill="none" stroke="#15803d" stroke-width="1.7" marker-end="url(#arrow-green)"/>
+<rect x="568.0" y="611.5" width="57.5" height="16" rx="4" fill="#ffffff" opacity="0.93"/><text x="572.0" y="623.5" text-anchor="start" font-size="11" font-weight="700" fill="#15803d">Còn hạn</text>
+<path d="M 564.0 696.0 L 564.0 717.0 L 924.0 717.0 L 924.0 738.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 924.0 696.0 L 924.0 772.0 L 204.0 772.0 L 204.0 848.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 924.0 794.0 L 924.0 821.0 L 204.0 821.0 L 204.0 848.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)"/>
+<circle cx="204.0" cy="178.0" r="13" fill="#0f172a"/>
+<rect x="82.0" y="248.0" width="244.0" height="56.0" rx="10" fill="#eff6ff" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="204.0" y="265.0" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Gửi yêu cầu tư vấn KS</text>
+<text x="204.0" y="280.0" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">reference (0 thu tiền, 0 trừ</text>
+<text x="204.0" y="295.0" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">PHONG_TON)</text>
+<rect x="802.0" y="346.0" width="244.0" height="56.0" rx="10" fill="#eff6ff" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="924.0" y="370.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Lưu YEU_CAU_DAT_PHONG (moi) &amp;</text>
+<text x="924.0" y="385.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">cấp mã tra cứu Ma_Tra_Cuu</text>
+<rect x="442.0" y="444.0" width="244.0" height="56.0" rx="10" fill="#eff6ff" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="564.0" y="468.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Tiếp nhận, kiểm tra phạm vi KS</text>
+<text x="564.0" y="483.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">&amp; đối chiếu ngày trả phòng</text>
+<polygon points="564.0,539.0 669.0,570.0 564.0,601.0 459.0,570.0" fill="#fefce8" stroke="#ca8a04" stroke-width="1.9" filter="url(#shadow)"/>
+<text x="564.0" y="567.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Đã qua Ngay_Tra &lt; Hôm</text>
+<text x="564.0" y="581.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">nay?</text>
+<rect x="802.0" y="640.0" width="244.0" height="56.0" rx="10" fill="#eff6ff" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="924.0" y="657.0" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Đóng quá hạn nội bộ -&gt; tu_choi</text>
+<text x="924.0" y="672.0" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">+ Audit (KHÔNG gửi email</text>
+<text x="924.0" y="687.0" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">khách)</text>
+<rect x="442.0" y="640.0" width="244.0" height="56.0" rx="10" fill="#eff6ff" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="564.0" y="657.0" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Liên hệ KS, cập nhật</text>
+<text x="564.0" y="672.0" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">da_lien_he -&gt; da_xac_nhan /</text>
+<text x="564.0" y="687.0" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">tu_choi + bằng chứng</text>
+<rect x="802.0" y="738.0" width="244.0" height="56.0" rx="10" fill="#eff6ff" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="924.0" y="762.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Ghi LICH_SU_YEU_CAU_DAT_PHONG</text>
+<text x="924.0" y="777.5" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">&amp; gửi Email kết quả cho khách</text>
+<circle cx="204.0" cy="864.0" r="15" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+<circle cx="204.0" cy="864.0" r="9" fill="#0f172a"/>
+</svg>

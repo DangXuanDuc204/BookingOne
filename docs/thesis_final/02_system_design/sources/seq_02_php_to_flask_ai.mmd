@@ -1,0 +1,19 @@
+%% Biểu đồ Tuần tự 02 — Tích hợp PHP BookingOne gọi Flask Hybrid AI API (:5000)
+sequenceDiagram
+  autonumber
+  actor CUST as Khách hàng (Browser)
+  participant PHP as goi-y-khach-san.php (PHP Bridge)
+  participant FLASK as Flask AI :5000 (api_goi_y.py)
+  participant DB as MariaDB :3306 (bookingone_ai_ro (RO))
+  CUST->>PHP: Gửi yêu cầu gợi ý (tỉnh thành, ngày, ngân sách, tiện nghi, tọa độ)
+  PHP->>FLASK: POST /api/recommendations (+ X-BookingOne-Internal-Token nếu có exclude_id)
+  FLASK->>FLASK: Xác thực CORS origin & _parse_and_authorize_exclude_booking_id()
+  FLASK->>DB: SELECT danh mục KS, LOAI_PHONG, GIA_PHONG, PHONG_TON, DICHVU (RO)
+  DB-->>FLASK: Trả dữ liệu thực MySQL (0 ghi dữ liệu)
+  FLASK->>FLASK: Chạy HybridRoomRecommender + ServiceRecommender + #96 turnover
+  alt Flask phản hồi HTTP 200 JSON
+    FLASK-->>PHP: JSON Top-N phòng (hybrid_score, nightly_prices, recommended_services)
+    PHP-->>CUST: Render thẻ gợi ý kèm giải thích điểm & nút Đặt phòng / Tư vấn
+  else Timeout / Lỗi kết nối :5000
+    PHP-->>CUST: Hiển thị thông báo lỗi an toàn + gợi ý tìm kiếm trực tiếp
+  end

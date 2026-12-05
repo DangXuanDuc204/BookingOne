@@ -1,0 +1,26 @@
+%% Biểu đồ Hoạt động 02 — Tìm kiếm, Lọc khách sạn & Kiểm tra khả dụng
+flowchart TD
+  subgraph U["Khách hàng"]
+    S(("Start"))
+    A1["Nhập điểm đến, ngày nhận/trả, số khách & bộ lọc"]
+    A5["Hiển thị danh sách + Bản đồ MapLibre (Bookable vs Reference)"]
+    E((("End")))
+  end
+  subgraph P["PHP Search Engine"]
+    A2["Kiểm tra boValidateStayDateRange() & chuẩn hóa bộ lọc"]
+    A4["Tính tồn khả dụng hiệu dụng (trừ giữ chỗ #96) & khoảng cách"]
+    D1{"Có khách sạn phù hợp?"}
+    E1["Gợi ý nới lỏng bộ lọc hoặc dùng Tư vấn AI"]
+  end
+  subgraph D["MariaDB (KHACHSAN/GIA/TON)"]
+    A3["Truy vấn KHACHSAN active/reference, GIA_PHONG & PHONG_TON"]
+  end
+  S --> A1
+  A1 --> A2
+  A2 --> A3
+  A3 --> A4
+  A4 --> D1
+  D1 -->|"Có"| A5
+  D1 -->|"Không"| E1
+  A5 --> E
+  E1 --> E

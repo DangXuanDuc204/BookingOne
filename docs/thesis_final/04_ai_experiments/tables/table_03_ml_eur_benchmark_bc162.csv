@@ -1,0 +1,5 @@
+﻿model,train_seconds,val_mae_eur,val_r2,test_mae_eur,test_mae_ci95_low,test_mae_ci95_high,test_rmse_eur,test_r2,test_mape_percent,test_infer_ms_per_row,train_test_r2_gap
+DummyRegressor (Mean),0.489,30.4775,-0.022,51.4849,50.7682,52.1002,69.6898,-0.7834,34.03,0.009536,0.7834
+"Random Forest (80 trees, d=20)",9.425,20.1468,0.5099,26.9498,26.6212,27.2835,34.9871,0.5505,22.34,0.039329,0.3818
+"HistGradientBoosting (180, lr=0.07)",6.5635,19.2659,0.5523,26.4039,26.0819,26.6928,34.1783,0.571,21.02,0.019638,0.2589
+"XGBoost (hist, 180, d=6)",1.6981,19.2702,0.5488,26.0158,25.6945,26.2944,33.7573,0.5815,20.45,0.010328,0.252

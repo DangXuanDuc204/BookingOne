@@ -1,0 +1,19 @@
+@startuml
+title "Biểu đồ Hoạt động 01 — Xác thực Đăng nhập & Google OAuth 2.0"
+|Người dùng (Browser)|
+start
+:Chọn phương thức??;
+|PHP Auth & RBAC (auth.php)|
+:Kiểm tra CSRF, @test.local guard & password_verify();
+|Google OAuth / MariaDB|
+:Xác thực Google OAuth (CSRF state + code exchange);
+|PHP Auth & RBAC (auth.php)|
+:Hợp lệ & Trang_Thai='active'??;
+:session_regenerate_id(true) + AuthPwdFp + Rotate CSRF;
+|Người dùng (Browser)|
+:Từ chối / Chuyển liên kết tài khoản;
+|PHP Auth & RBAC (auth.php)|
+:Điều hướng theo RBAC (admin/index.php hoặc index.php);
+|Người dùng (Browser)|
+stop
+@enduml

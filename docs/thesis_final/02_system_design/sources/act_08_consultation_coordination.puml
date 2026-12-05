@@ -1,0 +1,19 @@
+@startuml
+title "Biểu đồ Hoạt động 08 — Điều phối Yêu cầu Tư vấn Khách sạn Tham khảo"
+|Khách hàng|
+start
+:Gửi yêu cầu tư vấn KS reference (0 thu tiền, 0 trừ PHONG_TON);
+|MariaDB & Gmail SMTP|
+:Lưu YEU_CAU_DAT_PHONG (moi) & cấp mã tra cứu Ma_Tra_Cuu;
+|Operator / Hotel Admin|
+:Tiếp nhận, kiểm tra phạm vi KS & đối chiếu ngày trả phòng;
+:Đã qua Ngay_Tra < Hôm nay??;
+|MariaDB & Gmail SMTP|
+:Đóng quá hạn nội bộ -> tu_choi + Audit (KHÔNG gửi email khách);
+|Operator / Hotel Admin|
+:Liên hệ KS, cập nhật da_lien_he -> da_xac_nhan / tu_choi + bằng chứng;
+|MariaDB & Gmail SMTP|
+:Ghi LICH_SU_YEU_CAU_DAT_PHONG & gửi Email kết quả cho khách;
+|Khách hàng|
+stop
+@enduml

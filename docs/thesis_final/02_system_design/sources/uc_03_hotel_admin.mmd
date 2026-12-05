@@ -1,0 +1,28 @@
+%% Biểu đồ Use Case — Đối tác Khách sạn (Hotel Admin)
+flowchart LR
+  subgraph SYS["Phân hệ Quản trị Đối tác Khách sạn (Hotel Admin)"]
+    H1(["Cập nhật thông tin KS, Chính sách & Ảnh"])
+    H2(["Quản lý Loại phòng & Sức chứa tiêu chuẩn"])
+    H3(["Cập nhật Giá phòng theo ngày (GIA_PHONG)"])
+    H4(["Quản lý Tồn phòng, Bảo trì & Dừng bán"])
+    H5(["Quản lý Dịch vụ phụ trợ & Trả muộn #96"])
+    H6(["Xác nhận giữ phòng (Ma_Xac_Nhan_KS) & Check-in/out"])
+    H7(["Xử lý Yêu cầu tư vấn thuộc KS quản lý"])
+    H8(["Xem Đối soát Hoa hồng & Thanh toán (Read-only)"])
+    H9(["Xem & Phản hồi Đánh giá khách hàng"])
+  end
+  HADM[/"Đối tác Khách sạn (hotel_admin (scoped))"/]
+  SMTP{{"Gmail SMTP (Thông báo xác nhận)"}}
+  HADM --- H1
+  HADM --- H2
+  HADM --- H3
+  HADM --- H4
+  HADM --- H5
+  HADM --- H6
+  HADM --- H7
+  HADM --- H8
+  HADM --- H9
+  SMTP --- H6
+  SMTP --- H7
+  H4 -. "<<include>>" .-> H5
+  H6 -. "<<extend>>" .-> H8

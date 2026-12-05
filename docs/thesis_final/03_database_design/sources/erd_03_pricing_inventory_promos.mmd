@@ -1,0 +1,102 @@
+%% Domain 3: Giá phòng, Tồn phòng & Khuyến mãi (Pricing, Inventory & Promos)
+%% Source: ql_datphongkhachsan (MariaDB 10.4.32) — BC168
+erDiagram
+    gia_phong {
+        int Ma_Gia_Phong PK
+        int Ma_Loai_Phong FK,UK
+        date Ngay_Ap_Dung UK
+        decimal Gia_Moi_Dem
+        decimal Gia_Khuyen_Mai
+        enum Trang_Thai
+        varchar Nguon_Cap_Nhat
+        int Nguoi_Cap_Nhat
+        datetime Thoi_Gian_Cap_Nhat
+    }
+    lich_su_gia_phong {
+        int Ma_Lich_Su PK
+        int Ma_Loai_Phong FK
+        date Ngay_Ap_Dung
+        decimal Gia_Niem_Yet_Truoc
+        decimal Gia_Khuyen_Mai_Truoc
+        decimal Gia_Thuc_Te_Truoc
+        decimal Gia_Niem_Yet_Sau
+        decimal Gia_Khuyen_Mai_Sau
+        decimal Gia_Thuc_Te_Sau
+        enum Loai_Ngay
+        int Ma_Khuyen_Mai FK
+        int Nguoi_Thuc_Hien FK
+        varchar Vai_Tro_Thuc_Hien
+        varchar Ghi_Chu
+        datetime Thoi_Diem_Thay_Doi
+    }
+    phong_ton {
+        int Ma_Phong_Ton PK
+        int Ma_Loai_Phong FK,UK
+        date Ngay_Luu_Tru UK
+        int Tong_So_Phong
+        int So_Phong_Da_Dat
+        int So_Phong_Giu_Cho
+        int So_Phong_Da_Xac_Nhan
+        int So_Phong_Bao_Tri
+        int So_Phong_Con_Trong
+        tinyint Dung_Ban
+        varchar Nguon_Cap_Nhat
+        int Nguoi_Cap_Nhat
+        datetime Thoi_Gian_Cap_Nhat
+    }
+    lich_su_ton_phong {
+        bigint_unsigned Ma_Lich_Su_Ton PK
+        int Ma_Loai_Phong
+        date Ngay_Luu_Tru
+        int Tong_So_Phong_Truoc
+        int Tong_So_Phong_Sau
+        int So_Phong_Trong_Truoc
+        int So_Phong_Trong_Sau
+        tinyint Dung_Ban_Sau
+        varchar Nguon_Cap_Nhat
+        int Nguoi_Thuc_Hien
+        varchar Vai_Tro_Thuc_Hien
+        varchar Ghi_Chu
+        datetime Thoi_Diem_Thay_Doi
+    }
+    khuyenmai {
+        int Ma_Khuyen_Mai PK
+        varchar Ten_Khuyen_Mai
+        text Mo_Ta
+        date Ngay_Bat_Dau
+        date Ngay_Ket_Thuc
+        enum Trang_Thai
+    }
+    ma_giam_gia {
+        int Ma_Giam_Gia PK
+        int Ma_Khuyen_Mai FK
+        int Ma_Khach_San FK
+        varchar Code UK
+        enum Loai_Giam
+        decimal Gia_Tri_Giam
+        decimal Gia_Tri_Don_Toi_Thieu
+        int So_Luong
+        int So_Lan_Da_Dung
+        enum Trang_Thai
+    }
+    khachsan {
+        int Ma_Khach_San PK
+    }
+    loai_phong {
+        int Ma_Loai_Phong PK
+    }
+    nguoidung {
+        int Ma_Nguoi_Dung PK
+    }
+
+    %% Physical Foreign Keys (InnoDB)
+    loai_phong ||--o{ gia_phong : "Ma_Loai_Phong"
+    khuyenmai ||--o{ lich_su_gia_phong : "Ma_Khuyen_Mai"
+    loai_phong ||--o{ lich_su_gia_phong : "Ma_Loai_Phong"
+    nguoidung ||--o{ lich_su_gia_phong : "Nguoi_Thuc_Hien"
+    khuyenmai ||--o{ ma_giam_gia : "Ma_Khuyen_Mai"
+    khachsan ||--o{ ma_giam_gia : "Ma_Khach_San"
+    loai_phong ||--o{ phong_ton : "Ma_Loai_Phong"
+
+    %% Logical Business Relations (App-level)
+    loai_phong ||..o{ lich_su_ton_phong : "Ma_Loai_Phong (logical)"

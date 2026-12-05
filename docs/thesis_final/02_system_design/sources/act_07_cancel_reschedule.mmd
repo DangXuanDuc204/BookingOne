@@ -1,0 +1,27 @@
+%% Biểu đồ Hoạt động 07 — Hủy đơn & Đổi ngày lưu trú (Failure Invariance)
+flowchart TD
+  subgraph U["Khách hàng / Operator"]
+    S(("Start"))
+    D1{"Hủy đơn hay Đổi ngày?"}
+    E((("End")))
+  end
+  subgraph P["Booking Ops Engine"]
+    A1["executeBookingCancellation(): Kiểm tra quyền & tính tiền hoàn"]
+    A3["Hủy: Hoàn PHONG_TON, ghi HUY_DATPHONG & tạo HOANTIEN (nếu đã trả)"]
+    E1["ROLLBACK nguyên tử (0 thay đổi ngày cũ, tồn cũ, tiền cũ)"]
+  end
+  subgraph D["MariaDB (Transaction + Savepoint)"]
+    A2["Đổi ngày: Khóa Level 1 PHONG_TON (cũ+mới ASC) -> Level 2 DATPHONG"]
+    D2{"Ngày mới đủ giá & đủ tồn (#96)?"}
+    A4["Trừ tồn mới, cập nhật DATPHONG/Tong_Tien & đồng bộ Hoa hồng -> COMMIT"]
+  end
+  S --> D1
+  D1 -->|"Hủy đơn"| A1
+  D1 -->|"Đổi ngày"| A2
+  A1 --> A3
+  A2 --> D2
+  D2 -->|"Đủ điều kiện"| A4
+  D2 -->|"Thiếu giá / Hết phòng"| E1
+  A3 --> E
+  A4 --> E
+  E1 --> E

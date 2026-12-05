@@ -1,0 +1,55 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+title "Biểu đồ Use Case Tổng quan Hệ thống BookingOne"
+
+actor "Khách hàng" as CUST
+actor "Đối tác Khách sạn" as HADM
+actor "Nhân viên Vận hành" as OPER
+actor "Admin Tổng" as ADMN
+rectangle "Google OAuth 2.0" as GOAUTH <<external>>
+rectangle "VNPAY Sandbox v2.1.0" as VNPAY <<external>>
+rectangle "Gmail SMTP" as SMTP <<external>>
+rectangle "Flask Hybrid AI :5000" as FLASK <<external>>
+rectangle "Hệ thống Đặt phòng Khách sạn & Tư vấn AI BookingOne" {
+  usecase "Đăng ký, Đăng nhập & Google OAuth" as UC1
+  usecase "Tìm kiếm, Lọc KS & Tư vấn AI Hybrid" as UC2
+  usecase "Đặt phòng trực tuyến & Dịch vụ (#96)" as UC3
+  usecase "Thanh toán cọc/100% qua VNPAY Sandbox" as UC4
+  usecase "Hủy đơn, Đổi ngày & Đánh giá lưu trú" as UC5
+  usecase "Gửi yêu cầu tư vấn KS tham khảo" as UC6
+  usecase "Quản lý KS, Loại phòng, Giá & Tồn kho" as UC7
+  usecase "Xác nhận đơn, Check-in/out & Dịch vụ KS" as UC8
+  usecase "Điều phối yêu cầu tư vấn, Hoàn tiền & Hỗ trợ" as UC9
+  usecase "Cấu hình Hoa hồng & Kiểm duyệt ảnh/cẩm nang" as UC10
+  usecase "Duyệt đối tác, Quản trị User & Danh mục" as UC11
+  usecase "Quyết toán Hoa hồng & Quản trị Hold/Cron" as UC12
+}
+CUST --> UC1
+CUST --> UC2
+CUST --> UC3
+CUST --> UC4
+CUST --> UC5
+CUST --> UC6
+HADM --> UC1
+HADM --> UC7
+HADM --> UC8
+OPER --> UC1
+OPER --> UC9
+OPER --> UC10
+ADMN --> UC1
+ADMN --> UC7
+ADMN --> UC9
+ADMN --> UC10
+ADMN --> UC11
+ADMN --> UC12
+GOAUTH --> UC1
+FLASK --> UC2
+FLASK --> UC3
+VNPAY --> UC4
+SMTP --> UC3
+SMTP --> UC4
+SMTP --> UC9
+UC3 ..> UC4 : <<extend>>
+UC2 ..> UC3 : <<extend>>
+@enduml

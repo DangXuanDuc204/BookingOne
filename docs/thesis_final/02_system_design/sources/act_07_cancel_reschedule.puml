@@ -1,0 +1,19 @@
+@startuml
+title "Biểu đồ Hoạt động 07 — Hủy đơn & Đổi ngày lưu trú (Failure Invariance)"
+|Khách hàng / Operator|
+start
+:Hủy đơn hay Đổi ngày??;
+|Booking Ops Engine|
+:executeBookingCancellation(): Kiểm tra quyền & tính tiền hoàn;
+|MariaDB (Transaction + Savepoint)|
+:Đổi ngày: Khóa Level 1 PHONG_TON (cũ+mới ASC) -> Level 2 DATPHONG;
+|Booking Ops Engine|
+:Hủy: Hoàn PHONG_TON, ghi HUY_DATPHONG & tạo HOANTIEN (nếu đã trả);
+|MariaDB (Transaction + Savepoint)|
+:Ngày mới đủ giá & đủ tồn (#96)??;
+:Trừ tồn mới, cập nhật DATPHONG/Tong_Tien & đồng bộ Hoa hồng -> COMMIT;
+|Booking Ops Engine|
+:ROLLBACK nguyên tử (0 thay đổi ngày cũ, tồn cũ, tiền cũ);
+|Khách hàng / Operator|
+stop
+@enduml

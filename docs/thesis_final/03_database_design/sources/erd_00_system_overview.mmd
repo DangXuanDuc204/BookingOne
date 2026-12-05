@@ -1,0 +1,95 @@
+%% BookingOne System Overview — 7 Domains (60 Base Tables + 3 Views + 74 Physical FKs)
+flowchart TB
+    subgraph D1["1. Users, Auth & RBAC (5 bảng)"]
+        nguoidung["nguoidung (14)"]
+        phancong_admin_khachsan["phancong_admin_khachsan (7)"]
+        password_reset_tokens["password_reset_tokens (0)"]
+        password_reset_rate_limit["password_reset_rate_limit (0)"]
+        lich_su_quan_tri_tai_khoan["lich_su_quan_tri_tai_khoan (0)"]
+    end
+    subgraph D2["2. Hotels, Rooms & Amenities (14 bảng)"]
+        tinh_thanh["tinh_thanh (44)"]
+        don_vi_hanh_chinh["don_vi_hanh_chinh (34)"]
+        khachsan["khachsan (207)"]
+        chinhsach_khachsan["chinhsach_khachsan (98)"]
+        anh_khachsan["anh_khachsan (536)"]
+        loai_phong["loai_phong (557)"]
+        anh_loai_phong["anh_loai_phong (919)"]
+        tiennghi["tiennghi (32)"]
+        khachsan_tiennghi["khachsan_tiennghi (1,390)"]
+        loai_phong_tiennghi["loai_phong_tiennghi (1,304)"]
+        yeuthich_khachsan["yeuthich_khachsan (3)"]
+        khachsan_da_xem["khachsan_da_xem (45)"]
+        ung_vien_khach_san["ung_vien_khach_san (560)"]
+        cam_nang_du_lich["cam_nang_du_lich (4)"]
+    end
+    subgraph D3["3. Pricing, Inventory & Promos (6 bảng)"]
+        gia_phong["gia_phong (2,332)"]
+        lich_su_gia_phong["lich_su_gia_phong (2,190)"]
+        phong_ton["phong_ton (25,712)"]
+        lich_su_ton_phong["lich_su_ton_phong (1,206)"]
+        khuyenmai["khuyenmai (6)"]
+        ma_giam_gia["ma_giam_gia (18)"]
+    end
+    subgraph D4["4. Bookings, Payments & Refunds (8 bảng)"]
+        datphong["datphong (130)"]
+        datphong_phong["datphong_phong (130)"]
+        datphong_gia_phong["datphong_gia_phong (17)"]
+        khach_o["khach_o (0)"]
+        thanhtoan["thanhtoan (129)"]
+        huy_datphong["huy_datphong (8)"]
+        hoantien["hoantien (0)"]
+        danhgia["danhgia (120)"]
+    end
+    subgraph D5["5. Services & Consultations (7 bảng)"]
+        dichvu["dichvu (46)"]
+        khachsan_dichvu["khachsan_dichvu (423)"]
+        loai_phong_dichvu["loai_phong_dichvu (2)"]
+        datphong_dichvu["datphong_dichvu (0)"]
+        yeu_cau_dat_phong["yeu_cau_dat_phong (3)"]
+        yeu_cau_dat_phong_dichvu["yeu_cau_dat_phong_dichvu (1)"]
+        lich_su_yeu_cau_dat_phong["lich_su_yeu_cau_dat_phong (3)"]
+    end
+    subgraph D6["6. Partners, Contracts & Commissions (12 bảng)"]
+        doitac["doitac (4)"]
+        tai_lieu_doitac["tai_lieu_doitac (0)"]
+        lich_su_xac_minh_doitac["lich_su_xac_minh_doitac (0)"]
+        yeu_cau_hop_tac["yeu_cau_hop_tac (0)"]
+        lich_su_yeu_cau_hop_tac["lich_su_yeu_cau_hop_tac (0)"]
+        hop_dong_doi_tac["hop_dong_doi_tac (0)"]
+        cau_hinh_hoa_hong["cau_hinh_hoa_hong (0)"]
+        hoa_hong_don["hoa_hong_don (130)"]
+        lich_su_hoa_hong["lich_su_hoa_hong (0)"]
+        ky_quyet_toan_hoa_hong["ky_quyet_toan_hoa_hong (0)"]
+        chi_tiet_quyet_toan_hoa_hong["chi_tiet_quyet_toan_hoa_hong (0)"]
+        lich_su_quyet_toan_hoa_hong["lich_su_quyet_toan_hoa_hong (0)"]
+    end
+    subgraph D7["7. Audit, Scheduler & Support (8 bảng)"]
+        lich_su_giu_phong["lich_su_giu_phong (185)"]
+        lich_su_chay_tac_vu_giu_phong["lich_su_chay_tac_vu_giu_phong (1,135)"]
+        lich_su_phan_loai_du_lieu["lich_su_phan_loai_du_lieu (242)"]
+        lich_su_kiem_duyet_khachsan["lich_su_kiem_duyet_khachsan (10)"]
+        lich_su_kiem_duyet_loai_phong["lich_su_kiem_duyet_loai_phong (124)"]
+        lich_su_chinh_sach_thanh_toan["lich_su_chinh_sach_thanh_toan (0)"]
+        lich_su_ho_tro_don["lich_su_ho_tro_don (0)"]
+        email_log["email_log (14)"]
+    end
+
+    %% Cross-Domain Physical FK Aggregates
+    D1 -->|"1 FKs"| D2
+    D2 -->|"2 FKs"| D1
+    D2 -->|"1 FKs"| D6
+    D3 -->|"1 FKs"| D1
+    D3 -->|"4 FKs"| D2
+    D4 -->|"5 FKs"| D1
+    D4 -->|"3 FKs"| D2
+    D4 -->|"1 FKs"| D3
+    D5 -->|"1 FKs"| D1
+    D5 -->|"5 FKs"| D2
+    D5 -->|"1 FKs"| D4
+    D6 -->|"6 FKs"| D1
+    D6 -->|"4 FKs"| D2
+    D6 -->|"2 FKs"| D4
+    D7 -->|"2 FKs"| D1
+    D7 -->|"1 FKs"| D2
+    D7 -->|"2 FKs"| D4

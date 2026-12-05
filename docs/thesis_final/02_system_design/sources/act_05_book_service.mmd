@@ -1,0 +1,27 @@
+%% Biểu đồ Hoạt động 05 — Đặt Dịch vụ phụ trợ & Kiểm soát Trả phòng muộn #96
+flowchart TD
+  subgraph U["Khách hàng"]
+    ST(("Start"))
+    A1["Chọn dịch vụ đi kèm & số lượng (kèm hoặc sau khi đặt phòng)"]
+    E1["Chặn đặt dịch vụ #96 (HTTP 409) — báo hết suất quay vòng"]
+    EN((("End")))
+  end
+  subgraph S["Service Engine (service-functions.php)"]
+    A2["Xác minh dịch vụ thuộc đúng KS & đọc đơn giá từ MySQL"]
+    D1{"Có dịch vụ Trả muộn #96 (15:00)?"}
+  end
+  subgraph D["MariaDB (DICHVU / PHONG_TON)"]
+    A3["Khóa PHONG_TON ngày trả phòng & đếm quỹ quay vòng (Chiều 1)"]
+    D2{"Còn suất quay vòng?"}
+    A4["Ghi DATPHONG_DICHVU & cập nhật Tong_Tien + Thanh toán"]
+  end
+  ST --> A1
+  A1 --> A2
+  A2 --> D1
+  D1 -->|"Có (#96)"| A3
+  D1 -->|"Dịch vụ thường"| A4
+  A3 --> D2
+  D2 -->|"Hết suất"| E1
+  D2 -->|"Còn suất"| A4
+  A4 --> EN
+  E1 --> EN

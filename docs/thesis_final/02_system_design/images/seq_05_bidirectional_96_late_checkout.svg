@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1192" height="736" viewBox="0 0 1192 736">
+<defs>
+<style>text { font-family: Segoe UI, Inter, Arial, sans-serif; }</style>
+<filter id="shadow" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.08"/></filter>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/></marker>
+<marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0369a1"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c"/></marker>
+<marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#475569" stroke-width="1.6"/></marker>
+</defs>
+<rect width="1192" height="736" fill="#ffffff"/>
+<rect x="0" y="0" width="1192" height="74" fill="#0f172a"/>
+<rect x="0" y="70" width="1192" height="4" fill="#0284c7"/>
+<text x="28" y="34" font-size="20" font-weight="700" fill="#ffffff">Biểu đồ Tuần tự 05 — Cơ chế Bảo vệ Tồn phòng 2 Chiều cho Trả phòng muộn 15:00 (#96)</text>
+<text x="28" y="57" font-size="13" fill="#bae6fd">Nguồn: includes/service-functions.php (Chiều 1 &amp; Chiều 2) + BookingOne_AI/src/api_goi_y.py</text>
+<rect x="30" y="168" width="1132" height="226" rx="6" fill="#f8fafc" fill-opacity="0.55" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5,3"/>
+<path d="M 30 168 L 88 168 L 88 184 L 78 191 L 30 191 Z" fill="#0369a1"/><text x="56" y="183" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">OPT</text><text x="98" y="184" font-size="11.5" font-weight="700" fill="#0f172a">[Chiều 1: Khách A chọn dịch vụ Trả phòng muộn 15:00 (#96) ngày trả D]</text>
+<rect x="30" y="400" width="1132" height="226" rx="6" fill="#f8fafc" fill-opacity="0.55" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5,3"/>
+<path d="M 30 400 L 88 400 L 88 416 L 78 423 L 30 423 Z" fill="#0369a1"/><text x="56" y="415" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">OPT</text><text x="98" y="416" font-size="11.5" font-weight="700" fill="#0f172a">[Chiều 2: Khách B tìm/đặt phòng nhận ngày D (PHP &amp; Flask AI đồng bộ 100%)]</text>
+<line x1="183.5" y1="150" x2="183.5" y2="658" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6,5"/>
+<line x1="458.5" y1="150" x2="458.5" y2="658" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6,5"/>
+<line x1="733.5" y1="150" x2="733.5" y2="658" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6,5"/>
+<line x1="1008.5" y1="150" x2="1008.5" y2="658" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6,5"/>
+<rect x="83.5" y="96.0" width="200.0" height="54" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="183.5" y="119.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Khách A (Trả muộn D)</text>
+<text x="183.5" y="137.0" text-anchor="middle" font-size="10.5" fill="#475569">Chiều 1: Đặt #96</text>
+<rect x="83.5" y="658.0" width="200.0" height="54" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="183.5" y="681.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Khách A (Trả muộn D)</text>
+<text x="183.5" y="699.0" text-anchor="middle" font-size="10.5" fill="#475569">Chiều 1: Đặt #96</text>
+<rect x="358.5" y="96.0" width="200.0" height="54" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="458.5" y="119.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Khách B (Nhận phòng D)</text>
+<text x="458.5" y="137.0" text-anchor="middle" font-size="10.5" fill="#475569">Chiều 2: Đặt mới / AI</text>
+<rect x="358.5" y="658.0" width="200.0" height="54" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="458.5" y="681.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Khách B (Nhận phòng D)</text>
+<text x="458.5" y="699.0" text-anchor="middle" font-size="10.5" fill="#475569">Chiều 2: Đặt mới / AI</text>
+<rect x="633.5" y="96.0" width="200.0" height="54" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="733.5" y="119.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">service-functions.php</text>
+<text x="733.5" y="137.0" text-anchor="middle" font-size="10.5" fill="#475569">Engine #96</text>
+<rect x="633.5" y="658.0" width="200.0" height="54" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="733.5" y="681.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">service-functions.php</text>
+<text x="733.5" y="699.0" text-anchor="middle" font-size="10.5" fill="#475569">Engine #96</text>
+<rect x="908.5" y="96.0" width="200.0" height="54" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="1008.5" y="119.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">MariaDB PHONG_TON</text>
+<text x="1008.5" y="137.0" text-anchor="middle" font-size="10.5" fill="#475569">Ngày D (12:00-14:00 vs 15:00)</text>
+<rect x="908.5" y="658.0" width="200.0" height="54" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="1008.5" y="681.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">MariaDB PHONG_TON</text>
+<text x="1008.5" y="699.0" text-anchor="middle" font-size="10.5" fill="#475569">Ngày D (12:00-14:00 vs 15:00)</text>
+<line x1="183.5" y1="206" x2="733.5" y2="206" stroke="#0f172a" stroke-width="1.7" marker-end="url(#arrow)"/>
+<rect x="297.9" y="185" width="321.2" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="458.5" y="197" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">1. Yêu cầu thêm dịch vụ #96 cho ngày trả phòng D</text>
+<line x1="733.5" y1="252" x2="1008.5" y2="252" stroke="#0f172a" stroke-width="1.7" marker-end="url(#arrow)"/>
+<rect x="741.5" y="231" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="871.0" y="243" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">2. boEvaluateLateCheckoutAvailability(FOR UPDATE) ngày D</text>
+<line x1="1008.5" y1="298" x2="733.5" y2="298" stroke="#475569" stroke-width="1.7" stroke-dasharray="6,4" marker-end="url(#arrow-open)"/>
+<rect x="741.5" y="277" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="871.0" y="289" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">3. remaining_turnover_slots = raw_avail - existing_lc_rooms</text>
+<line x1="733.5" y1="344" x2="183.5" y2="344" stroke="#475569" stroke-width="1.7" stroke-dasharray="6,4" marker-end="url(#arrow-open)"/>
+<rect x="240.3" y="323" width="436.4" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="458.5" y="335" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">4. Nếu còn suất -&gt; ghi DATPHONG_DICHVU (#96); hết suất -&gt; HTTP 409</text>
+<line x1="458.5" y1="438" x2="733.5" y2="438" stroke="#0f172a" stroke-width="1.7" marker-end="url(#arrow)"/>
+<rect x="466.5" y="417" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="596.0" y="429" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">5. checkRoomAvailability(checkin=D) / POST /api/room-availability</text>
+<line x1="733.5" y1="484" x2="1008.5" y2="484" stroke="#0f172a" stroke-width="1.7" marker-end="url(#arrow)"/>
+<rect x="741.5" y="463" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="871.0" y="475" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">6. boEvaluateArrivalCapacityWithLateCheckout(date=D, FOR UPDATE)</text>
+<line x1="1008.5" y1="530" x2="733.5" y2="530" stroke="#475569" stroke-width="1.7" stroke-dasharray="6,4" marker-end="url(#arrow-open)"/>
+<rect x="741.5" y="509" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="871.0" y="521" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">7. effective_avail = max(0, raw_avail - active_late_checkout_rooms)</text>
+<line x1="733.5" y1="576" x2="458.5" y2="576" stroke="#475569" stroke-width="1.7" stroke-dasharray="6,4" marker-end="url(#arrow-open)"/>
+<rect x="466.5" y="555" width="259.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="596.0" y="567" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">8. Nếu effective_avail &lt; rooms -&gt; Chặn (late_checkout_turnover_reserved)</text>
+</svg>

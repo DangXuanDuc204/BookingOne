@@ -1,27 +1,28 @@
-# HANDOFF — BookingOne (Chốt Vận hành & Bảo vệ Đồ án BC167)
+# HANDOFF — BookingOne (Chốt Hồ sơ Thiết kế, Thực nghiệm AI & Phiên bản Bảo vệ BC168)
 
-## 1. Trạng thái
-- **Hệ thống chính:** `D:\Do_An_Tot_Nghiep\BookingOne` (Apache `:80`, MariaDB `:3306` DB `ql_datphongkhachsan` gồm `60` bảng vật lý + `3` view, Flask AI `:5000`, đồng bộ `+07:00`).
-- **Kết luận 2 nhóm (`AUDIT_APPROVED` `20/20`, `0 FAIL`, `0 NOT_VERIFIED`, `auditor_zero_db_mutation=true`):** Nhóm A = **`READY_FOR_THESIS_DEFENSE_WITH_DOCUMENTED_LOCAL_LIMITATIONS`** (`0` chặn đồ án); Nhóm B = **`COMMERCIAL_GOLIVE_BLOCKED`** (`10` chặn thương mại giảm từ `14`, `commercial_verified=0đ`, `VNPAY_ALLOW_PRODUCTION=0`).
-- **Git & Báo cáo duy nhất BC167:** Nhánh `main`, commit nội bộ sạch (`0` remote, `0` bí mật/PII, `0` BOM), siêu dữ liệu commit lưu tại `scratch/bc167/agent07/git_commit_bc167.json`. PDF báo cáo duy nhất: `D:\Do_An_Tot_Nghiep\tổng hợp các thống kê báo cáo\167_Swarm_Kich_Hoat_Van_Hanh_Theo_Phe_Duyet_Va_Chot_Phien_Ban_Bao_Ve_BookingOne.pdf`.
+## 1. Trạng thái phiên bản & Kiểm định
+- **Hệ thống chính duy nhất:** `D:\Do_An_Tot_Nghiep\BookingOne` (Apache `:80`, MariaDB `10.4.32` `:3306` DB `ql_datphongkhachsan` gồm `60` bảng [`39` core + `21` ops/audit] + `3` view + `74` FK, Flask AI `:5000` qua `bookingone_ai_ro`, đồng bộ `+07:00`, `14` DBs — `0` DB test/demo).
+- **Kiểm định độc lập (Agent 08):** **`AUDIT_APPROVED` (`20/20`: `19 PASS`, `1 PASS_WITH_NOTE [C03]`, `0 FAIL`)**, `pytest 49/49` (BC168 gồm 2 test `OBS-02`), hồi quy BC167 `177/177` (đã gồm `47 pytest`, không cộng gộp trùng lặp).
+- **Kết luận 3 tầng tách bạch:** Bảo vệ đồ án = **`READY_FOR_THESIS_DEFENSE_WITH_DOCUMENTED_LOCAL_LIMITATIONS`** (`0` chặn); Nộp bản thảo = **`NEED_ACADEMIC_REVIEW`**; Thương mại hóa = **`COMMERCIAL_GOLIVE_BLOCKED`** (`10/17` chặn, tách riêng).
+- **Git & Báo cáo duy nhất:** Nhánh `main`, commit nội bộ sạch nối tiếp `02384bf` (`0` remote, `0` push, `0` bí mật/PII/BOM; chi tiết tại `docs/release_manifest_bc168.json`). Báo cáo PDF duy nhất: `D:\Do_An_Tot_Nghiep\tổng hợp các thống kê báo cáo\168_Swarm_Doi_Chieu_De_Cuong_Hoan_Thien_Ho_So_Va_Chot_Phien_Ban_Bao_Ve_BookingOne.pdf`.
 
-## 2. Đã xong
-- **Thực thi 5 hạng mục Chủ dự án phê duyệt (BC167 Phase D–G):**
-  - `OA-01 = LIVE_APPLY_NOOP`: `\BookingOne_ExtendRollingCalendar` (`Ready`, `--apply --acquire-lock --days=365 --max-rows=3000 --room-types=1,2,3,4,5,6`, Run 1/2 `RC=0`, phủ `365d` `2026-12-05..2027-12-04`, `2027-12-05=NULL`).
-  - `OA-03 = PASS_DEPLOYED_DATA`: Đóng kiểm toán `#465 -> da_huy`, `TX #401 -> that_bai`, trả tồn `PHONG_TON #835 = 4/0/0/0/4`, `HUY_DATPHONG #150` (`0đ`), `LICH_SU_GIU_PHONG #276`, `HOA_HONG_DON #41787 -> da_huy_hoac_hoan` (lặp lại `409`).
-  - `OA-02 = LIVE_APPLY_NOOP`: `\BookingOne_ReleaseExpiredHolds` bật **sau `OA-03`** (`Ready`, `--apply --acquire-lock --max-orders=50 --source=windows_task_scheduler`), quét sống `PT5M` đều `completed`, bảo toàn `#429` (`paid_protected=1`).
-  - `OA-07 = NEED_OWNER_CONFIRMATION`: Giữ nguyên 100% đơn `#3/#4` & `TX #3/#4` (`cash`, `5.280.000đ`) vì thiếu xác nhận trực tiếp từ Chủ dự án về việc không thu tiền mặt ngoài hệ thống.
-  - `OA-13 = PASS_DEPLOYED_DATA`: Đóng kiểm toán tư vấn `#62/#63/#64` & dịch vụ `#18 -> tu_choi`, `3` bản ghi `LICH_SU_YEU_CAU_DAT_PHONG`, `0` email (`EMAIL_LOG=14`).
-- **Tài chính, Cảnh báo, Bảo mật & Tài liệu phát hành:** Đối soát `6/6` phạm vi & `18/18` export (`operational`: GMV `15.740.000đ`, Net Paid `5.378.000đ`, Receivable `10.362.000đ = 3.388.000đ + 6.974.000đ`); cảnh báo sống Admin Tổng `15->13`, Operator `9->7`, Hotel Admin `7->6`; hồi quy `177/177 PASS` + `pytest 47/47` + `10/10` ảnh PII-masked; phát hành `docs/RELEASE_GUIDE_BOOKINGONE_BC167.md`, `docs/release_manifest_bc167.json` (giữ nguyên `docs/AI_THESIS_ALIGNMENT_BC166.md`), backup ACL `backups/bc167_before_owner_approved_operations/backup_manifest_bc167.json`.
+## 2. Tiến độ trọng số (Trước BC168 → Sau BC168)
+- **Sản phẩm phần mềm (70%):** `87.50%` → `87.50%` (`61.25/70`); đã xử lý `OBS-02` (`/api/price-model-status` tách `research_snapshot 103` SHA-256 bất biến vs `live_runtime_stats 102`, `CHUA_DU_DU_LIEU`, Checkout dùng `mysql_gia_phong`).
+- **Hồ sơ thiết kế & Khóa luận (20%):** `18.75%` → `96.25%` (`19.25/20`): RTM `100%`, UML/ERD/Dictionary `100%`, Chương AI `100%` (tổng AI & thực nghiệm `80.77%`), Bản thảo khóa luận DOCX `75.00%` (`NEED_ACADEMIC_REVIEW`).
+- **Slide, Kịch bản Demo & Q&A (10%):** `0.00%` → `100.00%` (`10/10`).
+- **Tổng tiến độ trọng số đồ án:** **`65.00%` → `90.50%` (`+25.50%`)** — trung thực, không thổi phồng lên `100%` (chi tiết tại `docs/thesis_final/09_progress_and_release/PROGRESS_MATRIX_BC168.json`).
 
-## 3. Bước tiếp theo
-- **Hoàn thiện Khóa luận tốt nghiệp:** Dùng `docs/RELEASE_GUIDE_BOOKINGONE_BC167.md` & `docs/AI_THESIS_ALIGNMENT_BC166.md` cập nhật chương Thiết kế (UML 4 vai trò, Activity, Sequence `#96`/VNPAY IPN, ERD `60` bảng vật lý = `39` lõi + `21` kiểm toán/hỗ trợ + `3` view) và chương Thực nghiệm (`4_DangXuanDuc.docx`).
-- **Slide & Diễn tập bảo vệ:** Dựng slide từ mục 7–8 `docs/RELEASE_GUIDE_BOOKINGONE_BC167.md` + `10` ảnh PII-masked BC167, diễn tập demo 4 vai trò (`10–12` phút), giữ nguyên `#2/#3/#4/#427/#429`.
+## 3. Bộ hồ sơ khóa luận & thiết kế (`docs/thesis_final/`)
+- `01_requirements/`: RTM `42` yêu cầu (`27 MET_FULL`, `7 MET_WITH_SUBSTITUTION`, `5 MET_LOCAL_SANDBOX`, `3 PARTIAL_DATA_LIMITED`), `01_Chuc_Nang_He_Thong_BC168.md/.docx`, danh mục 4 vai trò (tài liệu gốc không bị ghi đè).
+- `02_system_design/` & `03_database_design/`: `25` sơ đồ UML (`100` tệp `.mmd/.puml/.svg/.png`) + `10` đặc tả UC; Từ điển CSDL `60` bảng + `3` view + `74` FK (`DATA_DICTIONARY_BC168.md/.csv/.json`) + `9` sơ đồ ERD (`36` tệp).
+- `04_ai_experiments/`: Chương 4 AI đầy đủ công thức, ví dụ tính tay `LP#1..#6`, `44` truy vấn, `IC-1..IC-5`, Kaggle EUR (`XGBoost MAE 26.0158 EUR / R² 0.5815`), VND `CHUA_DU_DU_LIEU`, `5` biểu đồ 300 DPI, `6` tài liệu tham khảo thật.
+- `05_thesis_manuscript/` & `06_user_guides/`: Bản thảo Word chỉnh sửa được `BookingOne_Khoa_Luan_Tot_Nghiep_Draft_BC168.docx` (`7.51 MB`, `21` hình) + 3 tài liệu Cài đặt, Sử dụng 4 vai trò và Vận hành/Bảo mật/Rollback chọn lọc.
+- `07_defense_slides/` & `08_demo_and_questions/`: `BookingOne_Slide_Bao_Ve_BC168.pptx` (`15` slide 16:9, `12` hình, `15/15` speaker notes), `DEMO_SCRIPT_BC168.md` (`10–12` phút + `5` fallback), `DEFENSE_QA_BANK_BC168.md` (`46` Q&A).
 
-## 4. Chờ chủ dự án quyết định
-- **Xác nhận `OA-07` (`NEED_OWNER_CONFIRMATION`):** Chủ dự án xác nhận bằng văn bản rằng `#3/#4` (`TX #3/#4` tiền mặt `5.280.000đ`) không thu tiền thực tế ngoài hệ thống nếu muốn đóng sổ qua `rejectManagedBooking()`.
-- **`10/17` hạng mục chặn thương mại Go-Live còn lại (`owner_approval_matrix_bc167.json`):** `OA-04` (`#429`), `OA-06` (`#2`), `OA-07` (`#3/#4`), `OA-08` (Hợp đồng `0`), `OA-09` (Hoa hồng `0`), `OA-10` (`POL-02`), `OA-12` (`DOITAC #39`), `OA-14` (`16` ảnh bản quyền), `OA-16` (`VNPAY_ALLOW_PRODUCTION=0`), `OA-17` (SMTP/OAuth/Maps sản xuất & xoay vòng `SEC-01..SEC-07`).
+## 4. Hạng mục cần Sinh viên / GVHD rà soát & Hạn chế trung thực
+- **Cần Sinh viên & GVHD (Dương Thị Kim Chi) thực hiện trước nộp chính thức:** Tự viết Lời cam đoan/Lời cảm ơn (đang để `[PLACEHOLDER]`), kiểm tra dàn trang in ấn quy chuẩn TDMU trong bản thảo DOCX, điền số điện thoại cá nhân bản nộp nội bộ (đã chủ động che trong kho mã/báo cáo), và ký duyệt học thuật.
+- **Hạn chế trung thực giữ nguyên:** `OA-07` (`#3/#4` & `TX #3/#4` tiền mặt `5.280.000đ`) vẫn `NEED_OWNER_CONFIRMATION`; mô hình giá VNĐ là `CHUA_DU_DU_LIEU`; VNPAY/OAuth/SMTP chạy Sandbox local; `10/17` hạng mục thương mại giữ trạng thái `COMMERCIAL_GOLIVE_BLOCKED`.
 
-## 5. Bẫy đã gặp
-- **ERD `35` vs `60` bảng:** BC166 Agent 08 chỉ băm tập con `35` bảng; CSDL thực tế `ql_datphongkhachsan` có đủ **`60` BASE TABLE + `3` VIEW** (`view_datphong_gan_day`, `view_doanh_thu_ngay`, `view_khachsan_gia_thap_nhat`) — phải dùng bộ `60+3` trong khóa luận.
-- **Chống suy diễn `OA-07` & log cũ `OA-01`:** Không suy diễn `cho_thanh_toan` trong DB là bằng chứng không thu tiền mặt ngoài hệ thống (`OA-07` giữ `NEED_OWNER_CONFIRMATION`); `rolling_calendar_scheduler.log` có `4` dòng `key=value` cũ trước BC164 + `26/26` dòng JSONL mới hợp lệ; Flask `/api/price-model-status` cache đếm cũ `103` vs SQL `102` (tự cập nhật khi restart, `CHUA_DU_DU_LIEU` không đổi).
+## 5. Vận hành nhanh & Bẫy đã phòng ngừa
+- **Khởi động hệ thống trình diễn:** Chạy `scripts/start_bookingone.ps1`, kiểm tra Apache `:80` (`http://localhost/BookingOne/`), MariaDB `:3306`, Flask `:5000` (`/api/health` = `200`, `/api/price-model-status` tách `103` vs `102`), và 2 Scheduled Task (`BookingOne_ExtendRollingCalendar` `365d LIVE_APPLY_NOOP`, `BookingOne_ReleaseExpiredHolds` `PT5M` `1,138/1,138 completed`, `paid_immune=1`).
+- **Quy tắc bảo vệ dữ liệu:** Không chạy `git reset --hard`, không sửa tay ảnh chụp nghiên cứu `bookingone_vnd_price_quality_report.json` (`SHA-256 c85b7fa6...`), không cộng gộp `47 pytest` vào `177` BC167, và chỉ dùng Selective Rollback trong `06_user_guides/OPERATIONS_SECURITY_ROLLBACK_BC168.md` khi phục hồi sự cố.

@@ -1,0 +1,19 @@
+%% Biểu đồ Tuần tự 01 — Luồng Đặt phòng Trực tuyến End-to-End của Khách hàng
+sequenceDiagram
+  autonumber
+  actor CUST as Khách hàng (Browser)
+  participant PHP as xu-ly-dat-phong.php (Apache :80)
+  participant DB as MariaDB :3306 (ql_datphongkhachsan)
+  participant SMTP as Gmail SMTP (mail-functions.php)
+  CUST->>PHP: POST dat-phong (CSRF, idempotency_key, services, coupon)
+  PHP->>PHP: verifyCsrfToken() + boValidateStayDateRange() + checkRoomCapacity()
+  PHP->>DB: Kiểm định 5 tiêu chí READY_FOR_REAL_BOOKING & Chính sách cọc
+  DB-->>PHP: Hợp lệ + Giá nhiều đêm GIA_PHONG + VAT/phí đối tác
+  PHP->>DB: Kiểm tra Idempotency_Key (chống double-submit)
+  opt BEGIN TRANSACTION (Atomic Stock Lock)
+    PHP->>DB: checkRoomAvailability(FOR UPDATE) + Bảo vệ 2 chiều #96
+    PHP->>DB: decreaseInventory(PHONG_TON) + INSERT DATPHONG/PHONG/DICHVU
+    PHP->>DB: Ghi LICH_SU_GIU_PHONG (hold_created) -> COMMIT
+  end
+  PHP->>SMTP: sendBookingConfirmationEmail() (nếu không phải môi trường test)
+  PHP-->>CUST: Redirect 302 dat-phong-thanh-cong.php (hoặc tạo link VNPAY)

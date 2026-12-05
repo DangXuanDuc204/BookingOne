@@ -1,0 +1,125 @@
+%% Domain 5: Dịch vụ đi kèm & Yêu cầu tư vấn đặt phòng
+%% Source: ql_datphongkhachsan (MariaDB 10.4.32) — BC168
+erDiagram
+    dichvu {
+        int Ma_Dich_Vu PK
+        varchar Ten_Dich_Vu
+        text Mo_Ta
+        enum Loai_Dich_Vu
+        varchar Don_Vi_Tinh
+        int Ma_Tien_Nghi_Lien_Ket FK
+        enum Trang_Thai
+        datetime Ngay_Tao
+        varchar Nguon_Xac_Minh_URL
+        date Ngay_Xac_Minh
+        enum Trang_Thai_Xac_Minh
+    }
+    khachsan_dichvu {
+        int Ma_KS_Dich_Vu PK
+        int Ma_Khach_San FK,UK
+        int Ma_Dich_Vu FK,UK
+        decimal Gia_Dich_Vu
+        tinyint Mien_Phi
+        tinyint Bao_Gom_Trong_Gia_Phong
+        int Ap_Dung_Tu_So_Nguoi
+        enum Trang_Thai
+        varchar Nguon_Xac_Minh_URL
+        date Ngay_Xac_Minh
+        enum Trang_Thai_Xac_Minh
+    }
+    loai_phong_dichvu {
+        int Ma_LP_Dich_Vu PK
+        int Ma_Loai_Phong FK,UK
+        int Ma_Dich_Vu FK,UK
+        decimal Gia_Dich_Vu
+        tinyint Mien_Phi
+        tinyint Bao_Gom_Trong_Gia_Phong
+        enum Trang_Thai
+    }
+    datphong_dichvu {
+        int Ma_DP_Dich_Vu PK
+        int Ma_Dat_Phong FK
+        int Ma_Dich_Vu FK
+        int So_Luong
+        decimal Don_Gia
+        decimal Thanh_Tien
+        varchar Ghi_Chu
+    }
+    yeu_cau_dat_phong {
+        int Ma_Yeu_Cau PK
+        char Ma_Tra_Cuu UK
+        int Ma_Nguoi_Dung FK
+        int Ma_Khach_San FK
+        int Ma_Loai_Phong FK
+        enum Loai_Yeu_Cau
+        date Ngay_Nhan
+        date Ngay_Tra
+        int So_Nguoi_Lon
+        int So_Tre_Em
+        int So_Phong
+        varchar Ho_Ten_Lien_He
+        varchar Email_Lien_He
+        varchar SDT_Lien_He
+        varchar Ghi_Chu_Khach
+        enum Trang_Thai
+        varchar Ghi_Chu_Xu_Ly
+        varchar Nguon_Xac_Nhan
+        varchar Bang_Chung_Xac_Nhan
+        int Nguoi_Xu_Ly
+        datetime Ngay_Xu_Ly
+        datetime Ngay_Tao
+        datetime Ngay_Cap_Nhat
+    }
+    yeu_cau_dat_phong_dichvu {
+        int Ma_Yeu_Cau_Dich_Vu PK
+        int Ma_Yeu_Cau FK,UK
+        int Ma_Dich_Vu FK,UK
+        enum Trang_Thai
+        varchar Ghi_Chu
+        datetime Ngay_Tao
+        int Nguoi_Xu_Ly
+        datetime Ngay_Xu_Ly
+        varchar Ghi_Chu_Xu_Ly
+    }
+    lich_su_yeu_cau_dat_phong {
+        bigint Ma_Log PK
+        int Ma_Yeu_Cau FK
+        varchar Trang_Thai_Cu
+        varchar Trang_Thai_Moi
+        varchar Nguon_Xac_Nhan
+        varchar Bang_Chung_Xac_Nhan
+        varchar Ghi_Chu
+        int Nguoi_Thuc_Hien
+        varchar Vai_Tro_Thuc_Hien
+        datetime Ngay_Tao
+    }
+    datphong {
+        int Ma_Dat_Phong PK
+    }
+    khachsan {
+        int Ma_Khach_San PK
+    }
+    loai_phong {
+        int Ma_Loai_Phong PK
+    }
+    nguoidung {
+        int Ma_Nguoi_Dung PK
+    }
+    tiennghi {
+        int Ma_Tien_Nghi PK
+    }
+
+    %% Physical Foreign Keys (InnoDB)
+    datphong ||--o{ datphong_dichvu : "Ma_Dat_Phong"
+    dichvu ||--o{ datphong_dichvu : "Ma_Dich_Vu"
+    tiennghi ||--o{ dichvu : "Ma_Tien_Nghi_Lien_Ket"
+    dichvu ||--o{ khachsan_dichvu : "Ma_Dich_Vu"
+    khachsan ||--o{ khachsan_dichvu : "Ma_Khach_San"
+    yeu_cau_dat_phong ||--o{ lich_su_yeu_cau_dat_phong : "Ma_Yeu_Cau"
+    dichvu ||--o{ loai_phong_dichvu : "Ma_Dich_Vu"
+    loai_phong ||--o{ loai_phong_dichvu : "Ma_Loai_Phong"
+    khachsan ||--o{ yeu_cau_dat_phong : "Ma_Khach_San"
+    loai_phong ||--o{ yeu_cau_dat_phong : "Ma_Loai_Phong"
+    nguoidung ||--o{ yeu_cau_dat_phong : "Ma_Nguoi_Dung"
+    yeu_cau_dat_phong ||--o{ yeu_cau_dat_phong_dichvu : "Ma_Yeu_Cau"
+    dichvu ||--o{ yeu_cau_dat_phong_dichvu : "Ma_Dich_Vu"

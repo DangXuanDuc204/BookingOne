@@ -1,0 +1,171 @@
+// Domain 3: Giá phòng, Tồn phòng & Khuyến mãi (Pricing, Inventory & Promos)
+// Database: ql_datphongkhachsan (MariaDB 10.4.32) — BC168
+
+Project BookingOne_D3 {
+  database_type: 'MySQL'
+  Note: 'Domain 3: Giá phòng, Tồn phòng & Khuyến mãi (Pricing, Inventory & Promos)'
+}
+
+Table gia_phong {
+  Ma_Gia_Phong int(11) [pk, increment, not null]
+  Ma_Loai_Phong int(11) [not null, unique]
+  Ngay_Ap_Dung date [not null, unique]
+  Gia_Moi_Dem decimal(12,2) [not null]
+  Gia_Khuyen_Mai decimal(12,2)
+  Trang_Thai varchar(64)
+  Nguon_Cap_Nhat varchar(50)
+  Nguoi_Cap_Nhat int(11)
+  Thoi_Gian_Cap_Nhat datetime
+  Note: 'Bảng giá phòng theo từng loại phòng và ngày áp dụng (hỗ trợ giá niêm yết, giá khuyến mãi, lịch cuốn 365 ngày).'
+}
+
+Table lich_su_gia_phong {
+  Ma_Lich_Su int(11) [pk, increment, not null]
+  Ma_Loai_Phong int(11) [not null]
+  Ngay_Ap_Dung date [not null]
+  Gia_Niem_Yet_Truoc decimal(12,2)
+  Gia_Khuyen_Mai_Truoc decimal(12,2)
+  Gia_Thuc_Te_Truoc decimal(12,2)
+  Gia_Niem_Yet_Sau decimal(12,2) [not null]
+  Gia_Khuyen_Mai_Sau decimal(12,2)
+  Gia_Thuc_Te_Sau decimal(12,2) [not null]
+  Loai_Ngay varchar(64) [not null]
+  Ma_Khuyen_Mai int(11)
+  Nguoi_Thuc_Hien int(11) [not null]
+  Vai_Tro_Thuc_Hien varchar(50) [not null]
+  Ghi_Chu varchar(255)
+  Thoi_Diem_Thay_Doi datetime [not null]
+  Note: 'Nhật ký kiểm toán mọi thay đổi giá niêm yết, giá khuyến mãi và nguồn cập nhật.'
+}
+
+Table phong_ton {
+  Ma_Phong_Ton int(11) [pk, increment, not null]
+  Ma_Loai_Phong int(11) [not null, unique]
+  Ngay_Luu_Tru date [not null, unique]
+  Tong_So_Phong int(11) [not null]
+  So_Phong_Da_Dat int(11) [not null]
+  So_Phong_Giu_Cho int(11) [not null]
+  So_Phong_Da_Xac_Nhan int(11) [not null]
+  So_Phong_Bao_Tri int(11) [not null]
+  So_Phong_Con_Trong int(11) [not null]
+  Dung_Ban tinyint(4)
+  Nguon_Cap_Nhat varchar(50)
+  Nguoi_Cap_Nhat int(11)
+  Thoi_Gian_Cap_Nhat datetime
+  Note: 'Tồn kho phòng theo ngày cho từng loại phòng (tổng, đã đặt, giữ chỗ, đã xác nhận, bảo trì, còn trống).'
+}
+
+Table lich_su_ton_phong {
+  Ma_Lich_Su_Ton bigint(20) [pk, increment, not null]
+  Ma_Loai_Phong int(11) [not null]
+  Ngay_Luu_Tru date [not null]
+  Tong_So_Phong_Truoc int(11)
+  Tong_So_Phong_Sau int(11) [not null]
+  So_Phong_Trong_Truoc int(11)
+  So_Phong_Trong_Sau int(11) [not null]
+  Dung_Ban_Sau tinyint(4) [not null]
+  Nguon_Cap_Nhat varchar(50) [not null]
+  Nguoi_Thuc_Hien int(11) [not null]
+  Vai_Tro_Thuc_Hien varchar(50) [not null]
+  Ghi_Chu varchar(255)
+  Thoi_Diem_Thay_Doi datetime [not null]
+  Note: 'Nhật ký biến động số lượng tồn phòng gắn với đơn đặt phòng hoặc điều chỉnh thủ công.'
+}
+
+Table khuyenmai {
+  Ma_Khuyen_Mai int(11) [pk, increment, not null]
+  Ten_Khuyen_Mai varchar(200) [not null]
+  Mo_Ta text
+  Ngay_Bat_Dau date [not null]
+  Ngay_Ket_Thuc date [not null]
+  Trang_Thai varchar(64)
+  Note: 'Chương trình khuyến mãi theo thời gian hiệu lực và phần trăm ưu đãi.'
+}
+
+Table ma_giam_gia {
+  Ma_Giam_Gia int(11) [pk, increment, not null]
+  Ma_Khuyen_Mai int(11)
+  Ma_Khach_San int(11)
+  Code varchar(50) [not null, unique]
+  Loai_Giam varchar(64)
+  Gia_Tri_Giam decimal(12,2) [not null]
+  Gia_Tri_Don_Toi_Thieu decimal(12,2)
+  So_Luong int(11)
+  So_Lan_Da_Dung int(11)
+  Trang_Thai varchar(64)
+  Note: 'Mã giảm giá (voucher/coupon) áp dụng toàn sàn hoặc riêng từng khách sạn với giới hạn lượt dùng.'
+}
+
+Table khachsan {
+  Ma_Khach_San int(11) [pk, increment, not null]
+  Ma_Doi_Tac int(11)
+  Ma_Tinh_Thanh int(11) [not null]
+  Ten_Khach_San varchar(200) [not null]
+  Slug varchar(220) [not null, unique]
+  Dia_Chi varchar(255) [not null]
+  Mo_Ta_Ngan varchar(500)
+  Mo_Ta_Chi_Tiet text
+  Loai_Hinh varchar(100)
+  So_Sao int(11)
+  Diem_Danh_Gia decimal(3,1)
+  So_Luong_Danh_Gia int(11)
+  Vi_Do varchar(50)
+  Kinh_Do varchar(50)
+  Website_Nguon varchar(500)
+  Nguon_Du_Lieu varchar(255)
+  Trang_Thai varchar(64)
+  Noi_Bat tinyint(4)
+  An_Danh_Muc_Chinh tinyint(1) [not null]
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+  Note: '[External Ref] Hồ sơ chi tiết khách sạn: tên, địa chỉ, tọa độ, xếp hạng sao, điểm đánh giá, trạng thái kiểm duyệt.'
+}
+
+Table loai_phong {
+  Ma_Loai_Phong int(11) [pk, increment, not null]
+  Ma_Khach_San int(11) [not null]
+  Ten_Loai_Phong varchar(150) [not null]
+  Slug varchar(180) [not null]
+  Mo_Ta_Ngan varchar(500)
+  Mo_Ta_Chi_Tiet text
+  Dien_Tich_M2 decimal(6,2)
+  So_Nguoi_Lon_Toi_Da int(11)
+  So_Tre_Em_Toi_Da int(11)
+  Loai_Giuong varchar(150)
+  So_Luong_Phong int(11)
+  Trang_Thai varchar(64)
+  Nguon_Du_Lieu varchar(500)
+  Xac_Nhan_Thong_So tinyint(1) [not null]
+  Xac_Nhan_Quyen_Hinh_Anh tinyint(1) [not null]
+  Nguoi_Cap_Nhat int(11)
+  Nguoi_Duyet int(11)
+  Ngay_Duyet datetime
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+  Note: '[External Ref] Danh mục hạng phòng/loại phòng thuộc từng khách sạn (diện tích, giường, sức chứa, trạng thái).'
+}
+
+Table nguoidung {
+  Ma_Nguoi_Dung int(11) [pk, increment, not null]
+  Ho_Ten varchar(100) [not null]
+  Email varchar(100) [not null, unique]
+  Google_Sub varchar(64) [unique]
+  Auth_Provider varchar(64) [not null]
+  So_Dien_Thoai varchar(20)
+  Mat_Khau_Hash varchar(255) [not null]
+  Vai_Tro varchar(64)
+  Anh_Dai_Dien varchar(255)
+  Trang_Thai varchar(64)
+  Ngay_Tao datetime
+  Ngay_Cap_Nhat datetime
+  Note: '[External Ref] Tài khoản người dùng hệ thống (khách hàng, quản trị khách sạn, đối tác, vận hành, siêu quản trị).'
+}
+
+// Physical Foreign Keys (InnoDB)
+Ref fk_giaphong_loaiphong: gia_phong.Ma_Loai_Phong > loai_phong.Ma_Loai_Phong [delete: cascade, update: restrict]
+Ref fk_lsgp_khuyenmai: lich_su_gia_phong.Ma_Khuyen_Mai > khuyenmai.Ma_Khuyen_Mai [delete: set null, update: restrict]
+Ref fk_lsgp_loaiphong: lich_su_gia_phong.Ma_Loai_Phong > loai_phong.Ma_Loai_Phong [delete: cascade, update: restrict]
+Ref fk_lsgp_nguoidung: lich_su_gia_phong.Nguoi_Thuc_Hien > nguoidung.Ma_Nguoi_Dung [delete: restrict, update: restrict]
+Ref fk_magiamgia_khuyenmai: ma_giam_gia.Ma_Khuyen_Mai > khuyenmai.Ma_Khuyen_Mai [delete: set null, update: restrict]
+Ref fk_mgg_khachsan: ma_giam_gia.Ma_Khach_San > khachsan.Ma_Khach_San [delete: set null, update: restrict]
+Ref fk_phongton_loaiphong: phong_ton.Ma_Loai_Phong > loai_phong.Ma_Loai_Phong [delete: cascade, update: restrict]

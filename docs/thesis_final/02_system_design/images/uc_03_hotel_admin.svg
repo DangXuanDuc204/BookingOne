@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1202" height="660" viewBox="0 0 1202 660">
+<defs>
+<style>text { font-family: Segoe UI, Inter, Arial, sans-serif; }</style>
+<filter id="shadow" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.08"/></filter>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/></marker>
+<marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0369a1"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c"/></marker>
+<marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#475569" stroke-width="1.6"/></marker>
+</defs>
+<rect width="1202" height="660" fill="#ffffff"/>
+<rect x="0" y="0" width="1202" height="74" fill="#0f172a"/>
+<rect x="0" y="70" width="1202" height="4" fill="#0284c7"/>
+<text x="28" y="34" font-size="20" font-weight="700" fill="#ffffff">Biểu đồ Use Case — Đối tác Khách sạn (Hotel Admin)</text>
+<text x="28" y="57" font-size="13" fill="#bae6fd">Phạm vi requireInventoryManager() giới hạn theo danh sách khách sạn được giao (HTTP 403 ngoài phạm vi)</text>
+<rect x="210" y="106" width="762" height="488" rx="14" fill="#f8fafc" stroke="#334155" stroke-width="2" filter="url(#shadow)"/>
+<rect x="210" y="106" width="762" height="38" rx="14" fill="#e2e8f0"/>
+<rect x="210" y="128" width="762" height="16" fill="#e2e8f0"/>
+<text x="591.0" y="131" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0f172a">Phân hệ Quản trị Đối tác Khách sạn (Hotel Admin)</text>
+<line x1="129.0" y1="350.0" x2="267.7" y2="214.0" stroke="#64748b" stroke-width="1.5" opacity="0.85"/>
+<line x1="129.0" y1="350.0" x2="267.7" y2="318.0" stroke="#64748b" stroke-width="1.5" opacity="0.85"/>
+<line x1="129.0" y1="350.0" x2="267.7" y2="422.0" stroke="#64748b" stroke-width="1.5" opacity="0.85"/>
+<line x1="129.0" y1="350.0" x2="267.7" y2="526.0" stroke="#64748b" stroke-width="1.5" opacity="0.85"/>
+<line x1="129.0" y1="350.0" x2="618.3" y2="203.6" stroke="#64748b" stroke-width="1.5" opacity="0.85"/>
+<line x1="129.0" y1="350.0" x2="618.3" y2="286.8" stroke="#64748b" stroke-width="1.5" opacity="0.85"/>
+<line x1="129.0" y1="350.0" x2="618.3" y2="370.0" stroke="#64748b" stroke-width="1.5" opacity="0.85"/>
+<line x1="129.0" y1="350.0" x2="618.3" y2="453.2" stroke="#64748b" stroke-width="1.5" opacity="0.85"/>
+<line x1="129.0" y1="350.0" x2="618.3" y2="536.4" stroke="#64748b" stroke-width="1.5" opacity="0.85"/>
+<line x1="1003.0" y1="350.0" x2="914.3" y2="286.8" stroke="#64748b" stroke-width="1.5" opacity="0.85"/>
+<line x1="1003.0" y1="350.0" x2="914.3" y2="370.0" stroke="#64748b" stroke-width="1.5" opacity="0.85"/>
+<line x1="508.3" y1="515.8" x2="673.7" y2="213.8" stroke="#0369a1" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow-blue)"/>
+<rect x="553.0" y="348.8" width="76" height="15" rx="4" fill="#ffffff" opacity="0.92"/><text x="591.0" y="359.8" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0369a1">&lt;&lt;include&gt;&gt;</text>
+<line x1="766.3" y1="318.3" x2="766.3" y2="421.7" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow-blue)"/>
+<rect x="728.3" y="354.0" width="76" height="15" rx="4" fill="#ffffff" opacity="0.92"/><text x="766.3" y="365.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#7c3aed">&lt;&lt;extend&gt;&gt;</text>
+<ellipse cx="415.7" cy="214.0" rx="148" ry="30" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="415.7" y="210.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">Cập nhật thông tin KS, Chính sách</text>
+<text x="415.7" y="225.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">&amp; Ảnh</text>
+<ellipse cx="415.7" cy="318.0" rx="148" ry="30" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="415.7" y="314.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">Quản lý Loại phòng &amp; Sức chứa tiêu</text>
+<text x="415.7" y="329.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">chuẩn</text>
+<ellipse cx="415.7" cy="422.0" rx="148" ry="30" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="415.7" y="418.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">Cập nhật Giá phòng theo ngày</text>
+<text x="415.7" y="433.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">(GIA_PHONG)</text>
+<ellipse cx="415.7" cy="526.0" rx="148" ry="30" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="415.7" y="522.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">Quản lý Tồn phòng, Bảo trì &amp; Dừng</text>
+<text x="415.7" y="537.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">bán</text>
+<ellipse cx="766.3" cy="203.6" rx="148" ry="30" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="766.3" y="200.1" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">Quản lý Dịch vụ phụ trợ &amp; Trả muộn</text>
+<text x="766.3" y="215.1" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">#96</text>
+<ellipse cx="766.3" cy="286.8" rx="148" ry="30" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="766.3" y="283.3" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">Xác nhận giữ phòng</text>
+<text x="766.3" y="298.3" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">(Ma_Xac_Nhan_KS) &amp; Check-in/out</text>
+<ellipse cx="766.3" cy="370.0" rx="148" ry="30" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="766.3" y="366.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">Xử lý Yêu cầu tư vấn thuộc KS quản</text>
+<text x="766.3" y="381.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">lý</text>
+<ellipse cx="766.3" cy="453.2" rx="148" ry="30" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="766.3" y="449.7" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">Xem Đối soát Hoa hồng &amp; Thanh toán</text>
+<text x="766.3" y="464.7" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">(Read-only)</text>
+<ellipse cx="766.3" cy="536.4" rx="148" ry="30" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8" filter="url(#shadow)"/>
+<text x="766.3" y="540.4" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">Xem &amp; Phản hồi Đánh giá khách hàng</text>
+<g class="actor">
+<circle cx="105.0" cy="326.0" r="11" fill="#e0f2fe" stroke="#0f766e" stroke-width="2.2"/>
+<line x1="105.0" y1="337.0" x2="105.0" y2="364.0" stroke="#0f766e" stroke-width="2.2"/>
+<line x1="89.0" y1="347.0" x2="121.0" y2="347.0" stroke="#0f766e" stroke-width="2.2"/>
+<line x1="105.0" y1="364.0" x2="92.0" y2="384.0" stroke="#0f766e" stroke-width="2.2"/>
+<line x1="105.0" y1="364.0" x2="118.0" y2="384.0" stroke="#0f766e" stroke-width="2.2"/>
+<text x="105.0" y="402.0" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Đối tác Khách sạn</text>
+<text x="105.0" y="418.0" text-anchor="middle" font-size="11" fill="#475569">hotel_admin (scoped)</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="1004.0" y="319.0" width="166" height="62" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.8"/>
+<text x="1087.0" y="337.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#c2410c">&lt;&lt;external system&gt;&gt;</text>
+<text x="1087.0" y="355.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Gmail SMTP</text>
+<text x="1087.0" y="370.0" text-anchor="middle" font-size="10.5" fill="#64748b">Thông báo xác nhận</text>
+</g>
+</svg>
