@@ -1,0 +1,371 @@
+{
+  "generated_at": "2026-12-05T22:38:51+07:00",
+  "milestones_count": 49,
+  "milestones": [
+    {
+      "date": "2026-10-27",
+      "reports": [
+        "BC1",
+        "BC2",
+        "BC4"
+      ],
+      "milestone": "Initial BookingOne_AI cleanup to Random Forest price prediction only (Kaggle hotel_bookings.csv, MAE 13.95 EUR, R2 0.8139); old recommender & Flask API deleted.",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "date": "2026-11-17",
+      "reports": [
+        "BC3",
+        "BC7",
+        "BC8",
+        "BC9",
+        "BC10"
+      ],
+      "milestone": "Comprehensive audit (BC3) followed by core PHP/MySQL integrity fixes: per-night PHONG_TON inventory + FOR UPDATE locking (BC7), relational amenity filters (BC8), room capacity enforcement (BC9), and KHACHSAN coordinate validation triggers (BC10).",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "date": "2026-11-17",
+      "reports": [
+        "BC11",
+        "BC12",
+        "BC13",
+        "BC14"
+      ],
+      "milestone": "Geolocation & distance subsystem: Google Maps pickers with fallback for partners (BC11) and customers (BC13), Python Haversine module (BC12), and PHP->Python distance calculation & sorting (BC14).",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "date": "2026-11-17",
+      "reports": [
+        "BC15",
+        "BC16",
+        "BC17",
+        "BC18",
+        "BC19",
+        "BC20",
+        "BC21",
+        "BC22"
+      ],
+      "milestone": "AI Room Recommendation rebuilt from scratch: Content-Based Cosine Similarity (BC15-16), Hybrid Recommender with NULL-coord weight redistribution (BC17), Flask REST API (BC18), PHP integration (BC19), admin inventory calendar (BC20), E2E test (BC21), and offline evaluation (BC22).",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "date": "2026-11-17",
+      "reports": [
+        "BC23",
+        "BC24",
+        "BC25",
+        "BC26",
+        "BC27",
+        "BC28"
+      ],
+      "milestone": "Accompanying Services subsystem: 4 new MySQL tables (DICHVU, KHACHSAN_DICHVU, LOAI_PHONG_DICHVU, DATPHONG_DICHVU), Python ServiceRecommender (BC23), admin CRUD (BC24), Flask API & PHP UI integration (BC25-26), checkout booking & transaction save (BC27), and E2E test (BC28).",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "date": "2026-11-18",
+      "reports": [
+        "BC29",
+        "BC30",
+        "BC31",
+        "BC32",
+        "BC33",
+        "BC34",
+        "BC35",
+        "BC36",
+        "BC37"
+      ],
+      "milestone": "Payment status ENUM standardization (BC29); RF price model ruled not ready & VND dataset insufficient (BC30-31); daily pricing + LICH_SU_GIA_PHONG (BC32) and multi-night price sync across checkout, AI, and search (BC33-35); Chromium E2E + mobile .hcard responsive fix (BC36-37).",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "date": "2026-11-18",
+      "reports": [
+        "BC38",
+        "BC39",
+        "BC40"
+      ],
+      "milestone": "External service integrations (code complete, mock-verified only): Google OAuth 2.0 (BC38), VNPay Sandbox HMAC-SHA512 + IPN (BC39), and SMTP email + EMAIL_LOG (BC40).",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "date": "2026-11-18",
+      "reports": [
+        "BC41",
+        "BC42",
+        "BC43",
+        "BC44",
+        "BC45",
+        "BC46",
+        "BC47",
+        "BC48",
+        "BC49",
+        "BC50",
+        "BC51",
+        "BC52"
+      ],
+      "milestone": "4-Role RBAC & Operations completion: gap audit (BC41), operator role (BC42), partner hotel/room & booking management (BC43-44), hotel moderation (BC45), MySQL HOANTIEN refund workflow (BC46), cancel/date-change support (BC47), commission management (BC48), admin user/dashboard/catalog modules (BC49-51), and full 4-role E2E (BC52).",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "date": "2026-11-18",
+      "reports": [
+        "BC53",
+        "BC54",
+        "BC55"
+      ],
+      "milestone": "Financial edge-case hardening: date-change payment difference handling (BC53), HOANTIEN.Loai_Hoan_Tien migration to prevent false debt after compensation/cancellation partial refunds (BC54), and multi-date-change stale refund auto-rejection + regression suite (BC55).",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "bc": "BC56–BC56.9",
+      "date": "2026-11-18",
+      "area": "Checkout Coupons, VNPay Sandbox & Gmail SMTP",
+      "summary": "Integrated coupon validation & pricing at checkout (`migration_report56_coupon_checkout.sql`, 5/5 PASS). Migrated VNPay Sandbox config from legacy `QLDatPhongKhachSan_PHP` into `.env` (hardened HTTP/Git protection, removed source dir), but live VNPay Sandbox returned `Error.html?code=71` due to unapproved/expired terminal. Completed live Gmail SMTP authentication and verified real email delivery in `56.9_Hoan_Tat_Gmail_SMTP.md`.",
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bc": "BC57–BC60",
+      "date": "2026-11-18",
+      "area": "Booking Lifecycle, Anti-Double-Refund & Deadlock Prevention",
+      "summary": "Hardened checkout edge cases: 100% coupon (`Tong_Tien=0`), date-change + cancel coupon usage restoration with race-condition locks (`consumeCouponUsage`/`restoreCouponUsageOnCancel`), anti-double-refund deductions, and standardized MySQL lock ordering (`DATPHONG -> HOANTIEN`) for approved-but-unpaid refunds. All regression suites passed.",
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bc": "BC61–BC64",
+      "date": "2026-11-18",
+      "area": "Master E2E, Admin Stub Cleanup & Offline Assets",
+      "summary": "Ran 4-role RBAC & Master E2E (`test_report61_master_e2e.py`). Resolved 6 empty 0-byte Admin stub files (BC62). Bundled Chart.js, Font Awesome, and Google Fonts locally so Dashboard and public site run 100% offline without external CDN failures (BC63–BC64).",
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bc": "BC65–BC67",
+      "date": "2026-11-18",
+      "area": "Google OAuth 2.0 Live, XAMPP/MySQL Least-Privilege & Google Maps Audit",
+      "summary": "Verified Google OAuth 2.0 Live on `http://localhost/BookingOne/` (BC65.1). Reorganized project under `BookingOne/` with XAMPP Alias, created least-privilege MySQL user `bookingone_app` and dedicated phpMyAdmin `Server[2]`, migrated PDO from `root` to `bookingone_app` (BC66–BC66.2). Fixed `.env` loading for `GOOGLE_MAPS_API_KEY` and verified Haversine fallback (BC67).",
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bc": "BC68–BC72.1",
+      "date": "2026-11-18 to 2026-11-19",
+      "area": "AI Recommendation Upgrade, RF VND Assessment, Commission Settlement & Full System Acceptance",
+      "summary": "Upgraded AI recommendation scoring & tests (32/32 PASS, BC68), seeded future demo inventory/services (BC69), audited legacy EUR Random Forest model and marked VND RF as `CHUA_DU_DU_LIEU` (no fake EUR->VND conversion, BC70). Implemented partner commission reconciliation & settlement (`KY_QUYET_TOAN_HOA_HONG`, BC71). Completed full system acceptance & fixed remaining payment admin + `TC01` issues (BC72–BC72.1).",
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bc": "BC73–BC75",
+      "date": "2026-11-19",
+      "area": "Data Expansion, 100% Form Coverage (68 Forms) & Image Sync",
+      "summary": "Expanded MySQL demo data to 50 hotels / 136 room types / 180 days inventory (BC73–BC73.2), achieved full interactive & form coverage across all 68 `<form>` elements including 13 previously missing forms (chat, review, room extension, passengers, contact, partner, password change) and fixed room-extension financial sync (BC73.3–BC73.6, 16/16 regression scripts PASS). Fixed `imageUrl()` and synced hotel images with license tracking (BC75).",
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bc": "BC77–BC79.9",
+      "date": "2026-11-19 to 2026-11-20",
+      "area": "Transition to 100% Real Vietnamese Hotels (`reference` Mode) & Visual Image Audit",
+      "summary": "Imported real hotel batches from Wikimedia Commons/Wikidata (BC77.1–BC77.2), audited & purged shared/wrong/duplicate demo images via SHA-256 & dHash (BC78–BC78.8), and pivoted BookingOne public catalog to 100% real Vietnamese hotels in `reference` mode (hiding all Demo hotels, BC79). Scaled real hotels from 20 -> 28 -> 39 -> 44 -> 48 across 22 provinces with dual-mode AI (`bookable` vs `reference`) and strict SQL-backed auditing (BC79.1–BC79.9).",
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bc": "BC80–BC81.8",
+      "date": "2026-11-20 to 2026-11-21",
+      "area": "UX Polish, Password Reset Security, Traveloka UI Redesign & 144 Real Hotels Nationwide",
+      "summary": "Fixed Vietnamese diacritics, `reference` visibility in Favorites & Recently Viewed, implemented secure DB-backed password reset & viewed-history deletion (BC80–BC80.3). Redesigned UI inspired by Traveloka, expanded real hotels to 144 across 100% (34/34) Vietnamese provinces/cities, implemented real hotel booking-request & admin confirmation workflow, removed 'THAM KHẢO' badge clutter, and purged unverified inferred room amenities down to 36 verified links (BC81.1–BC81.8).",
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bc": "BC82.2–BC82.19.1",
+      "date": "2026-11-21",
+      "area": "Traveloka Redesign Completion, Production Hybrid AI Integration & Service Recommender",
+      "summary": "Completed Traveloka redesign for Home, Listing, and Detail pages (BC82.2–BC82.5). Audited Kaggle/ViHoRec ML models (BC82.7). Embedded Hybrid Recommendation Engine directly into listing/search/room-selection (removed Top-50 API cap so ranking happens before pagination, fixed PHP warnings & mobile overflow, BC82.8–BC82.15.1). Added verified real hotel services & `ServiceRecommender` with full E2E booking-with-services & Admin processing (BC82.16.1–BC82.18). Finalized AI quality audit (20 independent scenarios: Hybrid beat Baseline on NDCG/Precision with 0.0% constraint violation, BC82.19–BC82.19.1).",
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bc": "BC83–83.6",
+      "date": "2026-11-21 to 2026-11-22",
+      "milestone": "Full website audit, 3-mode revenue dashboard (Actual/Historical/Test), 19 historical 'hoan_tien' reconciliation, 4-tier Go-Live readiness model (TECHNICALLY_READY), 10-thread FOR UPDATE anti-overbooking, Hold Expiration + CLI Cron (GET_LOCK), UNIQUE Idempotency_Key, SHA-256 partner doc vault.",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bc": "BC84–85",
+      "date": "2026-11-22",
+      "milestone": "Windows Task Scheduler BookingOne_ReleaseExpiredHolds activated; 5-state partner onboarding workflow (YEU_CAU_HOP_TAC); hotel_admin room/price/stock management portal + strict HTTP 403 RBAC; Freeze Post-R85 established (205 KS / 144 ref / 50 Demo / 120 ĐP / 120 TT / 0 HT / 24,506 PT / 401 KSDV).",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bc": "BC86–86.5",
+      "date": "2026-11-22",
+      "milestone": "Full Traveloka-inspired UI redesign across Customer (Home, Travel Guides CMS, Listing, Detail Mosaic/Lightbox, 2-col Checkout, Mobile UX) and all 18/18 Admin pages (unified Admin Shell).",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bc": "BC87–87.2.1",
+      "date": "2026-11-22 to 2026-11-23",
+      "milestone": "MapLibre GL JS (v4.7.1 local) + OpenFreeMap integration (0 billing), DOM Marker Clustering, 'Khách sạn gần tôi', Admin MapLibre picker, OSRM removed in favor of Google Maps URLs, BookingKS->BookingOne brand standardization, Vietnam GeoJSON MultiPolygon + island coordinate validation.",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bc": "BC88.1–89",
+      "date": "2026-11-23 to 2026-11-24",
+      "milestone": "Smart guest/room/child-age search (room_mode=auto, Tiers A/B/C/D), Booking Request E2E + FOR UPDATE concurrency lock + Customer/Notification sync, and Post-R89 Freeze (Demo/Pilot ready).",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bc": "BC90–92.1",
+      "date": "2026-11-24 to 2026-11-25",
+      "milestone": "VNPay Sandbox API 2.1.0 ([VNPAY_SANDBOX_TMN_REDACTED], secrets outside webroot, tunnel allowlist), 5-group hotel data audit + moderated official room proposals, 5-mode Deposit/Payment & Cancel/Refund policy with immutable order snapshots.",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bc": "BC93–94.7",
+      "date": "2026-11-26 to 2026-11-27",
+      "milestone": "Thesis outline alignment (6-step partner contract + PDF, maintenance inventory), Refund channel standardization (Kenh_Hoan_Tien), hiding 33 roomless reference hotels, batch moderating 62 official pending rooms (total 557 active rooms), and replacing all 55 exterior room photos with clean bedroom interiors.",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bc": "BC95–98",
+      "date": "2026-11-28",
+      "milestone": "Opening 4 internal BookingOne hotels (#1–#4) with 25/30/50/100% deposit policies for real UI E2E; VNPay Refund API hardening (BC96 GET_LOCK/Vnp_Create_Date/Vnp_Request_Id pre-commit + BC97 signed refund JSON verification) & IPN hardening (BC98).",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bc": "BC99–103",
+      "date": "2026-11-28",
+      "milestone": "Google Routes API + Haversine 'Khoảng cách đường thẳng' fallback, Nominatim coordinate verification (45/50 active), AI/ML audit (v82_7 chronological vs random split), fixing tim-kiem.php->Flask AI integration + /api/service-recommendations + location/radius filter sync.",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bc": "BC104–110",
+      "date": "2026-11-28 to 2026-11-29",
+      "milestone": "Image audit & deduplication (536 hotel / 919 room images), Mobile & Desktop #rooms table overflow fixes (0px across 320–1440px), Google OAuth 2.0 & SMTP Email hardening, and 4-role RBAC (53/53) + interactive Chrome E2E verification.",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "period": "BC111-BC113 (2026-11-29)",
+      "theme": "MapLibre GL Search Map Completion & Resilience",
+      "summary": "Fixed ?city= filter sync with MySQL, added verified price/distance popups and overlapping-pin spiderfy, resolved blank map background via isStyleLoaded()/areTilesLoaded() + OSM Raster fallback + 6.5s watchdog + retry, and verified 403/429/delay/Geolocation Deny & Allow via Chrome CDP.",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "period": "BC114-BC116 (2026-11-29)",
+      "theme": "Operator/Admin E2E, Inventory Sync & Real Binary Excel/PDF Exports",
+      "summary": "Verified Operator/Admin workflows and PHONG_TON sync on date-change/cancel/double-cancel; removed UTF-8 BOM from includes/auth.php and implemented real %PDF-1.4 binary export in admin/dashboard/export-pdf.php with 4-role RBAC.",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "period": "BC117-BC122 (2026-11-29)",
+      "theme": "4-Role Linked Booking Flow, Payment/Commission Guards, Auto-Expiry Scheduler & Late-Payment Refund Pipeline",
+      "summary": "Verified 4-role linked booking using existing MySQL accounts (#613/#1066/#1065/#614); blocked confirming unpaid/expired immediate_hold bookings (HTTP 409); registered & then safely disabled Windows Task Scheduler BookingOne_ReleaseExpiredHolds on prod DB; fixed released_rooms_count; built end-to-end Late Payment Exception -> HOANTIEN refund queue with FOR UPDATE concurrency lock.",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "period": "BC123-BC126 (2026-11-29)",
+      "theme": "Thesis Outline Audit & Honest Reporting Discipline",
+      "summary": "Audited 24 thesis requirements (95.8% code, 79.2% technical test pass after splitting external blockers, 54.2% production-ready); honestly proved via Win32 that agent Chrome Headed runs in an isolated WindowStation invisible to the user's desktop.",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "period": "BC127-BC129 (2026-11-29 to 2026-11-30)",
+      "theme": "OTA Business Standardization (Booking.com/Agoda) & Technical Freeze",
+      "summary": "Fixed 'all rooms unbookable' date bug (Ngay_Ap_Dung >= :today -> <= :today), standardized no_deposit/pay_at_hotel, after_hotel_confirm, and server-time-guarded No-Show (+2h grace), and published BC129 Master Technical Freeze (57 tables, 3 views, 74 FKs).",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "period": "BC130-BC133 (2026-11-30)",
+      "theme": "Full-Site Audit, 188-Image Verification, Mobile Polish & Image Moderation Backend Lock",
+      "summary": "Proved 188 missing gallery_1..4.jpg were intentional BC78.1 deletions (536/536 hotel & 919/919 room DB images intact); fixed mobile filter overflow in gia-phong/ton-phong; locked 221/221 applied moderation items in both UI and backend POST (HTTP 409).",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "period": "BC134-BC146 (2026-11-30)",
+      "theme": "Complete Traveloka-Style UI/UX Overhaul & Acceptance Across All 4 Portals",
+      "summary": "Upgraded and froze Header (BC135-136), Homepage (BC137), Listing/Search (BC138), Hotel Detail/Room Cards (BC139), Booking Confirmation Stepper (BC140), Customer Account (BC141), Hotel Admin (BC142), Operator (BC143), Super Admin (BC144), Master 4-Role Acceptance (BC145), and Cancelled Order Payment Status clarity (BC146).",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "period": "BC147-BC149 (2026-11-30)",
+      "theme": "Master 4-Role Compendium, Final Outline Reconciliation, VNPAY Return Email & AI Hybrid Test Fix",
+      "summary": "Published 24-page BC147 compendium; added Hotel Admin pending-booking bell/KPI; fixed VNPAY Return email trigger status mismatch ('confirmed') with IPN dedup (7/7 mock PASS); updated AI Hybrid TC00 assertion for bookable mode (8/8 PASS).",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "bc": "BC150-BC151",
+      "date": "2026-12-01",
+      "milestone": "Initial 14-item thesis acceptance audit; corrected completion metric to 57.1% PASS E2E / 28.6% PASS MOCK / 14.3% PARTIAL-BLOCKED; clarified 144 vs 146 reference hotels.",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "bc": "BC152-BC153",
+      "date": "2026-12-03",
+      "milestone": "Audited 27 admin PHP files against v17 spec; upgraded Hotel Admin dashboard in admin/index.php with 4 SQL-verified KPIs.",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "bc": "BC154-BC156",
+      "date": "2026-12-03",
+      "milestone": "System-wide 4-role E2E & RBAC audit (64 RBAC + 5 POST blocks, 5x12 Hotel Switcher, 25 responsive checkpoints); fixed 7 BC154 bugs + admin/dich-vu/ switcher sync.",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "bc": "BC157-BC159",
+      "date": "2026-12-04 to 2026-12-05",
+      "milestone": "Built Admin v2 Design System (Nhom 9 Figs 5.16-5.33) and upgraded all 3 admin roles (Hotel Admin 13, Operator 12, Super Admin 23 screens) via Native Swarm; 815/815 tests PASS.",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "bc": "BC160",
+      "date": "2026-12-05",
+      "milestone": "Data standardization & 6 booking/finance bug fixes tested on clone DB demo160 (last clone-DB cycle before Owner pivot).",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "bc": "BC161",
+      "date": "2026-12-05",
+      "milestone": "OWNER PIVOT: Eliminated all test/demo clone DBs; deployed mig_01..mig_04 directly onto single official DB ql_datphongkhachsan; fixed CSRF (SEC-NOTE-01), BUG-FIN-02/04, duplicate Flask route.",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "bc": "BC162",
+      "date": "2026-12-05",
+      "milestone": "Full-stack +07:00 timezone sync; mig_bc162_01..03 (365-day rolling calendar to 2027-12-04); XGBoost 3.4.1 benchmark (MAE 26.0158 EUR, R2 0.5815) & 44-query AI ablation.",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "bc": "BC163",
+      "date": "2026-12-05",
+      "milestone": "mig_bc163_01..03 separated 14 operational bookings from 116 historical demo bookings; cleaned 32 zero-FK orphans; registered RollingCalendar Task Scheduler (--dry-run); synced #96 guard PHP<->Flask.",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "bc": "BC164",
+      "date": "2026-12-05",
+      "milestone": "mig_bc164_01..02; formalized 17-item OA-01..OA-17 matrix & Group A vs Group B split; frozen AI price audit snapshot; local Git commits b02c8d0 -> 8b9cff6.",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "bc": "BC165",
+      "date": "2026-12-05",
+      "milestone": "mig_bc165_01 normalized operational provenance (4 internal_thesis + 10 sandbox = 14); bidirectional #96 guard on 11/11 paths; late VNPAY IPN lock; AI proxy circularity audit; commit main@c5f9c1d.",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "bc": "BC166",
+      "date": "2026-12-05",
+      "milestone": "Security hardening (mig_bc166_01..02): removed plaintext password fallback, 14/14 bcrypt, DB least privilege (bookingone_app / bookingone_ai_ro), Flask exclude_booking_id HTTP 403 fail-closed, NTFS ACLs, 12/12 reconciler; commit main@35ed29d.",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "bc": "BC167",
+      "date": "2026-12-05",
+      "milestone": "Live Owner-approved execution: OA-01 & OA-02 Schedulers --apply live, OA-03 released #465/TX #401/PT #835, OA-13 closed #62/#63/#64/#18; OA-07 held honestly; commercial blockers 14->10; 177/177 regr + 20/20 audit; commit main@02384bf.",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "bc": "BC168",
+      "date": "2026-12-05",
+      "milestone": "Fixed OBS-02 (+2 pytest -> 49/49); delivered 173-file docs/thesis_final/ (42-req RTM, 25 UML, 9 ERD 60+3, AI Ch4 + 6 refs, DOCX draft, 15-slide PPTX, demo script, 46 Q&A); weighted progress 65%->90.5%; 20/20 audit; commit main@1d58701.",
+      "era_id": "era4_bc150_168_misc"
+    }
+  ]
+}

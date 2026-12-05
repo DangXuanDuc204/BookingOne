@@ -1,0 +1,210 @@
+{
+  "generated_at": "2026-12-05T23:05:21+07:00",
+  "scope": "SOFTWARE_PRODUCT_ONLY (Academic Word/UML/ERD/Slides strictly excluded per Section XX)",
+  "fixed_weights_total_pct": 100.0,
+  "baseline_before_bc169_software_pct": 87.23,
+  "current_software_pct": 90.78,
+  "groups_count": 22,
+  "groups": [
+    {
+      "id": "SG-01",
+      "name": "Customer UX/UI",
+      "weight_pct": 6.0,
+      "baseline_pct": 82,
+      "current_pct": 92,
+      "weighted_score": 5.52,
+      "evidence": "Đã sửa trùng <title> toàn site, chồng lấn tuổi trẻ em 0–11, sticky nav/scroll-spy/mobile 390px trên chi tiết KS, giờ 14:00/12:00, label đăng nhập & double-submit guard (Chrome 0 lỗi, 0 overflow)"
+    },
+    {
+      "id": "SG-02",
+      "name": "Giao diện quản trị (3 cổng)",
+      "weight_pct": 5.0,
+      "baseline_pct": 92,
+      "current_pct": 92,
+      "weighted_score": 4.6,
+      "evidence": "Hotel Admin, Operator, Admin Tổng ổn định từ BC135–BC167; giữ nguyên nhận diện"
+    },
+    {
+      "id": "SG-03",
+      "name": "Chức năng Customer",
+      "weight_pct": 6.0,
+      "baseline_pct": 84,
+      "current_pct": 94,
+      "weighted_score": 5.64,
+      "evidence": "Đã sửa sort gia_tang/gia_giam đặt KS có giá thật lên trước, bộ đếm lọc khớp 100% (1+125=126), phân trang 20/trang giữ đủ 129 marker bản đồ & alias co_the_dat=1"
+    },
+    {
+      "id": "SG-04",
+      "name": "Chức năng Hotel Admin",
+      "weight_pct": 5.0,
+      "baseline_pct": 92,
+      "current_pct": 92,
+      "weighted_score": 4.6,
+      "evidence": "13 tuyến RBAC scope-guarded hoạt động đầy đủ"
+    },
+    {
+      "id": "SG-05",
+      "name": "Chức năng Operator",
+      "weight_pct": 5.0,
+      "baseline_pct": 90,
+      "current_pct": 90,
+      "weighted_score": 4.5,
+      "evidence": "12 tuyến duyệt đối tác, hợp đồng, tư vấn (#62..#64 đã xử lý BC167)"
+    },
+    {
+      "id": "SG-06",
+      "name": "Chức năng Admin Tổng",
+      "weight_pct": 5.0,
+      "baseline_pct": 92,
+      "current_pct": 92,
+      "weighted_score": 4.6,
+      "evidence": "23 tuyến đối soát tài chính 6 phạm vi, 18 export, audit log, dashboard cảnh báo"
+    },
+    {
+      "id": "SG-07",
+      "name": "AI gợi ý phòng (Hybrid)",
+      "weight_pct": 5.0,
+      "baseline_pct": 88,
+      "current_pct": 94,
+      "weighted_score": 4.7,
+      "evidence": "Đã sửa T-AI-01 hậu lọc radius_km trả status_code=no_candidates & thông báo trung thực khi rỗng; mở rộng top_k trước lọc bán kính; 51/51 pytest PASS"
+    },
+    {
+      "id": "SG-08",
+      "name": "AI gợi ý dịch vụ",
+      "weight_pct": 4.0,
+      "baseline_pct": 88,
+      "current_pct": 92,
+      "weighted_score": 3.68,
+      "evidence": "ServiceRecommender chạy ổn định + đã bổ sung khối xem trước Dịch vụ đi kèm tại khách sạn trên chi-tiet-khach-san.php"
+    },
+    {
+      "id": "SG-09",
+      "name": "Machine Learning dự đoán giá",
+      "weight_pct": 4.0,
+      "baseline_pct": 70,
+      "current_pct": 70,
+      "weighted_score": 2.8,
+      "evidence": "Kaggle EUR XGBoost MAE 26.02 EUR + OBS-02 tách snapshot 103 vs live 102; VND trung thực CHUA_DU_DU_LIEU (giới hạn dữ liệu thật)"
+    },
+    {
+      "id": "SG-10",
+      "name": "Bản đồ & Định vị",
+      "weight_pct": 5.0,
+      "baseline_pct": 86,
+      "current_pct": 92,
+      "weighted_score": 4.6,
+      "evidence": "Đã bổ sung OSM raster fallback + watchdog 6.5s + banner lỗi/thử lại cho destination-map-picker.php và sửa copy Google Maps -> bản đồ trực tuyến"
+    },
+    {
+      "id": "SG-11",
+      "name": "Hình ảnh & Catalog",
+      "weight_pct": 5.0,
+      "baseline_pct": 80,
+      "current_pct": 92,
+      "weighted_score": 4.6,
+      "evidence": "Đã tối ưu 121/124 ảnh quá khổ (448.37 MB -> 53.27 MB, tiết kiệm -395.10 MB / -88.12%); 1,455/1,455 ảnh CSDL toàn vẹn; giữ backup ACL đầy đủ"
+    },
+    {
+      "id": "SG-12",
+      "name": "Đặt phòng (Booking)",
+      "weight_pct": 5.0,
+      "baseline_pct": 92,
+      "current_pct": 95,
+      "weighted_score": 4.75,
+      "evidence": "FOR UPDATE, đổi ngày, hủy đơn, #96 + đã bổ sung khóa chống gửi kép BookingOneFormGuard có khôi phục bfcache cho dat-phong, doi-ngay, yeu-cau"
+    },
+    {
+      "id": "SG-13",
+      "name": "Tồn phòng (Inventory)",
+      "weight_pct": 5.0,
+      "baseline_pct": 96,
+      "current_pct": 96,
+      "weighted_score": 4.8,
+      "evidence": "Khóa hàng FOR UPDATE, Rolling Calendar 365 ngày & giải phóng giữ phòng PT5M verified"
+    },
+    {
+      "id": "SG-14",
+      "name": "Thanh toán (VNPAY Sandbox)",
+      "weight_pct": 5.0,
+      "baseline_pct": 85,
+      "current_pct": 85,
+      "weighted_score": 4.25,
+      "evidence": "VNPAY Sandbox 2.1.0, IPN idempotent, Criterion 9, Refund API BC96-97 verified; Production bị chặn đúng chính sách Sandbox"
+    },
+    {
+      "id": "SG-15",
+      "name": "Hóa đơn & Đối soát",
+      "weight_pct": 4.0,
+      "baseline_pct": 90,
+      "current_pct": 90,
+      "weighted_score": 3.6,
+      "evidence": "Xuất hóa đơn/XLSX/PDF nhị phân, 6/6 phạm vi đối soát khớp 100%; còn OA-07 #3/#4 chờ xác nhận tiền mặt chủ dự án"
+    },
+    {
+      "id": "SG-16",
+      "name": "Google OAuth & SMTP",
+      "weight_pct": 4.0,
+      "baseline_pct": 80,
+      "current_pct": 80,
+      "weighted_score": 3.2,
+      "evidence": "OAuth & SMTP chạy tốt trong phạm vi cục bộ (EMAIL_LOG 14/14 sent); phụ thuộc credential sản xuất bên ngoài"
+    },
+    {
+      "id": "SG-17",
+      "name": "Cơ sở dữ liệu (Database)",
+      "weight_pct": 5.0,
+      "baseline_pct": 96,
+      "current_pct": 96,
+      "weighted_score": 4.8,
+      "evidence": "ql_datphongkhachsan 60 bảng + 3 views + 74 FKs nhất quán, 0 DB test/demo"
+    },
+    {
+      "id": "SG-18",
+      "name": "Bảo mật & Phân quyền",
+      "weight_pct": 5.0,
+      "baseline_pct": 90,
+      "current_pct": 90,
+      "weighted_score": 4.5,
+      "evidence": "14/14 bcrypt, bookingone_app/bookingone_ai_ro, NTFS ACL, 70/70 RBAC; giới hạn bind XAMPP cục bộ & seed reset"
+    },
+    {
+      "id": "SG-19",
+      "name": "Hiệu năng (Performance)",
+      "weight_pct": 3.0,
+      "baseline_pct": 72,
+      "current_pct": 88,
+      "weighted_score": 2.64,
+      "evidence": "Giảm 395.10 MB ảnh cục bộ (-88.12%) + phân trang 20 thẻ/trang trên tim-kiem.php + dọn 8 tệp PHP 0-byte & thư mục rỗng .codex_tmp_csv_check/"
+    },
+    {
+      "id": "SG-20",
+      "name": "Tự động hóa & Vận hành",
+      "weight_pct": 3.0,
+      "baseline_pct": 96,
+      "current_pct": 96,
+      "weighted_score": 2.88,
+      "evidence": "2 Scheduled Tasks sống --apply (1,138+ lượt completed, 0 lỗi), start_bookingone.ps1"
+    },
+    {
+      "id": "SG-21",
+      "name": "Mức độ đáp ứng đề cương",
+      "weight_pct": 3.0,
+      "baseline_pct": 88,
+      "current_pct": 92,
+      "weighted_score": 2.76,
+      "evidence": "42 yêu cầu RTM đối chiếu sống; còn 3 giới hạn dữ liệu/sandbox được ghi nhận trung thực (VND CHUA_DU_DU_LIEU, Sandbox)"
+    },
+    {
+      "id": "SG-22",
+      "name": "Trải nghiệm sử dụng xuyên suốt",
+      "weight_pct": 3.0,
+      "baseline_pct": 84,
+      "current_pct": 92,
+      "weighted_score": 2.76,
+      "evidence": "Toàn luồng Desktop 1440x900 & Mobile 390x844 qua Chrome QA độc lập đạt 0 console error, 0 failed network, 0 overflow"
+    }
+  ],
+  "delta_software_pct": 3.55,
+  "anti_inflation_note": "Giữ nguyên trọng số cố định 22 nhóm (100%). Không ép 100% do các giới hạn trung thực: ML giá VNĐ CHUA_DU_DU_LIEU (70%), OAuth/SMTP/VNPAY Sandbox cục bộ (80–85%), OA-07 #3/#4 chờ chủ dự án (90%), bind XAMPP cục bộ (90%)."
+}

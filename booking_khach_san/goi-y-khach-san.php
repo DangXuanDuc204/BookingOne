@@ -675,7 +675,7 @@ include 'includes/navbar.php';
                     </div>
 
                     <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding-top:4px">
-                        <a href="<?= e($detailUrl . '#rooms') ?>" class="btn btn-outline btn-sm" style="border:1.5px solid #0194f3;color:#0194f3;padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:600">
+                        <a href="<?= e($detailUrl) ?>" class="btn btn-outline btn-sm" style="border:1.5px solid #0194f3;color:#0194f3;padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:600">
                             <i class="fa-solid fa-door-open"></i> Xem phòng &amp; đặt
                         </a>
                         <?php if (!empty($item['bookable']) && $item['actual_price_vnd'] !== null): ?>

@@ -1025,6 +1025,9 @@ def create_app(
         if excl_err is not None:
             return excl_err
 
+        radius_km = _to_float_or_none(payload.get("radius_km"))
+        radius_active = bool(radius_km is not None and radius_km > 0 and has_lat and has_lng)
+
         # 4. Nạp dữ liệu thực từ MySQL và gọi trực tiếp HybridRoomRecommender
         try:
             catalog = _load_catalog_safe()
@@ -1037,6 +1040,7 @@ def create_app(
             req_mode = str(payload.get("mode", "auto")).strip().lower()
             if req_mode not in ("auto", "bookable", "reference"):
                 req_mode = "auto"
+            query_top_k = max(top_n, len(catalog_for_req.get("rooms", []))) if radius_active else top_n
             result = recommender.recommend(
                 ngay_nhan=checkin,
                 ngay_tra=checkout,
@@ -1050,7 +1054,7 @@ def create_app(
                 kinh_do_diem_den=dest_lng if has_lng else None,
                 tinh_thanh=city,
                 trong_so=weights,
-                top_k=top_n,
+                top_k=query_top_k,
                 che_do=req_mode,
             )
         except DatabaseConnectionError:
@@ -1075,11 +1079,43 @@ def create_app(
             }), 400
 
         rooms_cnt = _to_int_or_none(rooms) or 1
+        raw_items = list(result.get("goi_y", []))
+        status_code = result.get("ma_loi", "ok")
+        response_message = result.get("thong_bao", "")
+        total_valid_candidates = int(result.get("so_ung_vien_hop_le", 0) or 0)
+
+        if radius_active:
+            pre_radius_count = len(raw_items)
+            filtered_items = [
+                it for it in raw_items
+                if it.get("khoang_cach_km") is not None and float(it["khoang_cach_km"]) <= radius_km
+            ]
+            total_valid_candidates = len(filtered_items)
+            raw_items = filtered_items[:top_n]
+            for new_rank, it in enumerate(raw_items, start=1):
+                it["thu_hang"] = new_rank
+
+            radius_label = f"{radius_km:g}"
+            if len(raw_items) == 0:
+                status_code = "no_candidates"
+                if pre_radius_count > 0:
+                    response_message = (
+                        f"Không tìm thấy loại phòng phù hợp trong bán kính {radius_label} km "
+                        "quanh điểm đến đã chọn. Vui lòng mở rộng bán kính hoặc bỏ bộ lọc khoảng cách."
+                    )
+            else:
+                status_code = "ok"
+                response_message = (
+                    f"Đã gợi ý {len(raw_items)}/{total_valid_candidates} loại phòng "
+                    f"trong bán kính {radius_label} km theo mô hình Hybrid."
+                )
+
         service_catalog = _load_service_catalog_safe()
         has_any_service_data = bool(service_catalog.get("services")) and bool(service_catalog.get("hotel_services"))
         service_recommender = ServiceRecommender(service_catalog=service_catalog)
+        hybrid_result_for_services = dict(result, goi_y=raw_items) if radius_active else result
         services_by_room = service_recommender.recommend_for_hybrid_result(
-            hybrid_result=result,
+            hybrid_result=hybrid_result_for_services,
             so_nguoi_lon=adults,
             so_tre_em=children,
             ngan_sach_dich_vu=service_budget,
@@ -1091,16 +1127,6 @@ def create_app(
             inventory_map=recommender.content_recommender.inventory_map,
             exclude_booking_id=excl_bk_id,
         )
-
-        radius_km = _to_float_or_none(payload.get("radius_km"))
-        raw_items = list(result.get("goi_y", []))
-        if radius_km is not None and radius_km > 0 and has_lat and has_lng:
-            raw_items = [
-                it for it in raw_items
-                if it.get("khoang_cach_km") is not None and float(it["khoang_cach_km"]) <= radius_km
-            ]
-            for new_rank, it in enumerate(raw_items, start=1):
-                it["thu_hang"] = new_rank
 
         formatted_items = [
             _format_recommendation_item(
@@ -1121,7 +1147,7 @@ def create_app(
 
         return jsonify({
             "success": True,
-            "status_code": result.get("ma_loi", "ok"),
+            "status_code": status_code,
             "recommendation_mode": result.get("che_do_goi_y", "bookable"),
             "bidirectional_96_protection": True,
             "exclude_booking_id": excl_bk_id,
@@ -1130,7 +1156,7 @@ def create_app(
             "server_date": get_business_today_ymd(),
             "server_timezone": BUSINESS_TZ_NAME,
             "service_status": "ok" if has_any_service_data else "no_services_configured",
-            "message": result.get("thong_bao", ""),
+            "message": response_message,
             "algorithm": result.get("thuat_toan", ""),
             "nights": nights_cnt,
             "budget_unit": "per_night",
@@ -1146,7 +1172,7 @@ def create_app(
                 "guest_structure_known": bool(payload.get("guest_structure_known", True)),
             },
             "total_initial_rooms": result.get("tong_ung_vien_ban_dau", 0),
-            "total_valid_candidates": result.get("so_ung_vien_hop_le", 0),
+            "total_valid_candidates": total_valid_candidates,
             "total_returned": len(formatted_items),
             "recommendations": formatted_items,
         }), 200

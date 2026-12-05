@@ -1,0 +1,126 @@
+{
+  "generated_at": "2026-12-05T22:38:51+07:00",
+  "oa_matrix_summary_from_bc167_bc168": {
+    "OA-01": "LIVE_APPLY_NOOP (Rolling Calendar 365d active)",
+    "OA-02": "LIVE_APPLY_NOOP (PT5M Hold Release active, paid_immune=1)",
+    "OA-03": "PASS_DEPLOYED_DATA (#465 cancelled, TX #401 failed, PT #835 restored)",
+    "OA-13": "PASS_DEPLOYED_DATA (#62/#63/#64 & #18 rejected, 0 emails)",
+    "OA-07": "NEED_OWNER_CONFIRMATION (#3/#4 & TX #3/#4 cash 5,280,000 VND UNTOUCHED)",
+    "OA-04_06_08_09_10_12_14_16_17": "COMMERCIAL_GOLIVE_BLOCKED (10/17 commercial blockers separated)"
+  },
+  "academic_freeze_directive": "DRAFT_BASELINE_PENDING_PRODUCT_FINALIZATION (keep docs/thesis_final/ BC168 untouched until owner accepts finalized software)",
+  "owner_decisions": [
+    {
+      "era_id": "era1_bc001_055",
+      "item": "NEVER fabricate fake coordinates for the 7 sample hotels in KHACHSAN (keep Vi_Do/Kinh_Do NULL until real street addresses are verified) - BC10, BC11, BC13, BC14, BC17."
+    },
+    {
+      "era_id": "era1_bc001_055",
+      "item": "NEVER fabricate fake service catalogs or prices in MySQL DICHVU/KHACHSAN_DICHVU; clean up all temporary test data after every test suite - BC23, BC24, BC26, BC28."
+    },
+    {
+      "era_id": "era1_bc001_055",
+      "item": "NEVER fabricate missing features or apply naive EUR->VND multiplier to force the Kaggle Random Forest model into production - BC30, BC31."
+    },
+    {
+      "era_id": "era1_bc001_055",
+      "item": "Distinguish transparently between HTTP/CLI/Mock tests vs real Chromium GUI browser tests vs live external API tests (Google Maps, Google OAuth, VNPay Sandbox, Gmail SMTP) - BC13, BC21, BC26, BC28, BC38, BC39, BC40, BC52."
+    },
+    {
+      "era_id": "era1_bc001_055",
+      "item": "Always back up MySQL DB and affected PHP files before making schema or code modifications - BC7-BC55."
+    },
+    {
+      "era_id": "era2a_bc056_082",
+      "item": "No secrets/passwords/API keys committed to Git or pasted into chat; `.env` must be blocked from HTTP via `.htaccess` (BC56.1–BC56.9, BC65, BC67)."
+    },
+    {
+      "era_id": "era2a_bc056_082",
+      "item": "Never fabricate room types, VND prices, inventory, or services for real hotels without verified sources (BC77.2, BC79, BC81.7, BC82.16)."
+    },
+    {
+      "era_id": "era2a_bc056_082",
+      "item": "Never bypass CAPTCHA, WAF, or bot-protection when collecting real hotel data/images; respect open licenses (CC0/CC BY-SA) or official hotel sites (BC78.1, BC79.4)."
+    },
+    {
+      "era_id": "era2a_bc056_082",
+      "item": "Never convert EUR Random Forest predictions into VND via exchange rates; display honest `CHUA_DU_DU_LIEU` status (BC70)."
+    },
+    {
+      "era_id": "era2a_bc056_082",
+      "item": "Keep manual refund confirmation (`confirm_manual_proof`) — never auto-mark refunds as `da_hoan_tien` (BC59, BC60)."
+    },
+    {
+      "era_id": "era2a_bc056_082",
+      "item": "Public website must show 100% real Vietnamese hotels covering all 34/34 administrative units, with Traveloka-inspired UX, preserving the search bar & Google Maps section, and without 'THAM KHẢO' clutter badges (BC79, BC81.2, BC81.5, BC82.2)."
+    },
+    {
+      "era_id": "era2a_bc056_082",
+      "item": "Every report table/count must be queried directly from MySQL (never hand-typed) and verified with real Chrome screenshots (BC79.5, BC82.16.3.1)."
+    },
+    {
+      "era_id": "era2b_bc083_110",
+      "item": "ZERO data fabrication: Never create fake prices, fake inventory, fake contracts, fake reviews, fake coordinates, or fake HOANTIEN records for 144 reference hotels."
+    },
+    {
+      "era_id": "era2b_bc083_110",
+      "item": "Preserve historical/Freeze data: Never reset DB or delete 120 historical DATPHONG / 120 THANHTOAN / 50 hidden Demo hotels (An_Danh_Muc_Chinh=1) / 24,506 PHONG_TON / 401 KHACHSAN_DICHVU; preserve #427, #429, #374, #375."
+    },
+    {
+      "era_id": "era2b_bc083_110",
+      "item": "Keep VNPAY_LIVE_ENABLED=false / VNPAY_ALLOW_PRODUCTION=0 and BOOKINGONE_GO_LIVE_APPROVED=0 until real merchant & commercial contracts exist; Return URL must NEVER mark payment as paid (IPN HMAC-SHA512 only)."
+    },
+    {
+      "era_id": "era2b_bc083_110",
+      "item": "Separate Kaggle EUR ADR research models from VND checkout prices (usable_for_vnd=false; checkout always reads MySQL GIA_PHONG); do not train VND price model with <200 real multi-date samples."
+    },
+    {
+      "era_id": "era2b_bc083_110",
+      "item": "Do NOT add 'Ảnh minh họa' badges to customer-facing hotel/room images (BC104)."
+    },
+    {
+      "era_id": "era2b_bc083_110",
+      "item": "Standardize brand name strictly to 'BookingOne' (0 'BookingKS' remaining, BC87.2)."
+    },
+    {
+      "era_id": "era2b_bc083_110",
+      "item": "Do NOT auto-approve pending rooms/hotels on behalf of Admin/Partner; only internal hotels #1–#4 are opened for direct Sandbox booking (BC95.2), keeping external hotels as reference."
+    },
+    {
+      "era_id": "era3_bc111_149",
+      "item": "Strictly preserve production DB ql_datphongkhachsan baseline (NGUOIDUNG=14, DATPHONG=128/129, THANHTOAN=127/128, orders #427 & #429, VNPAY Sandbox txns #374 & #375); run all write tests on isolated clone DBs (ql_datphongkhachsan_testXXX) and drop clones afterward (BC117-BC149)."
+    },
+    {
+      "era_id": "era3_bc111_149",
+      "item": "Keep VNPAY_LIVE_ENABLED = false / VNPAY_ALLOW_PRODUCTION = 0; never call live VNPAY, real VNPAY Refund API, or send real customer emails during dev/testing (BC111-BC149)."
+    },
+    {
+      "era_id": "era3_bc111_149",
+      "item": "Keep Windows Task Scheduler BookingOne_ReleaseExpiredHolds = Disabled on local prod DB to prevent unintended mutations to thesis demo data (BC121-BC149)."
+    },
+    {
+      "era_id": "era3_bc111_149",
+      "item": "Reuse existing active MySQL accounts (#613 Customer, #1066 Hotel Admin, #1065 Operator, #614 Admin) instead of creating dummy accounts on prod DB (BC117-BC145)."
+    },
+    {
+      "era_id": "era3_bc111_149",
+      "item": "Do NOT fabricate fake partner contracts, prices, inventory, or coordinates for the 125 reference hotels; keep 4 active bookable hotels (#1-#4) cleanly separated from 125 reference consultation-only hotels (BC111, BC123, BC127, BC148)."
+    },
+    {
+      "era_id": "era3_bc111_149",
+      "item": "Kaggle EUR price model (hotel_bookings.csv) is strictly research_only_not_VND_checkout — never use Kaggle predictions as checkout VND prices (BC148)."
+    },
+    {
+      "era_id": "era3_bc111_149",
+      "item": "Never inflate completion metrics: clearly distinguish PASS E2E, PASS MOCK, PARTIAL, and BLOCKED (BC123-BC126, BC147-BC148)."
+    },
+    {
+      "era_id": "era4_bc150_168_misc",
+      "item": "owner_directives"
+    },
+    {
+      "era_id": "era4_bc150_168_misc",
+      "item": "oa_matrix_status_post_bc168"
+    }
+  ]
+}

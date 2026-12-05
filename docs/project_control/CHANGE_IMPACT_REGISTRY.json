@@ -1,0 +1,65 @@
+{
+  "generated_at": "2026-12-05T22:49:26+07:00",
+  "planned_changes": [
+    {
+      "task_id": "T-AI-01",
+      "modules": [
+        "BookingOne_AI/src/api_goi_y.py",
+        "BookingOne_AI/tests/test_bc165_ai_suite.py"
+      ],
+      "backup_ref": "backups/bc169_before_autonomous_fixes/backup_manifest_bc169.json"
+    },
+    {
+      "task_id": "T-SRCH-01",
+      "modules": [
+        "booking_khach_san/tim-kiem.php"
+      ],
+      "backup_ref": "backups/bc169_before_autonomous_fixes/backup_manifest_bc169.json"
+    },
+    {
+      "task_id": "T-UI-01",
+      "modules": [
+        "booking_khach_san/includes/header.php"
+      ],
+      "backup_ref": "backups/bc169_before_autonomous_fixes/backup_manifest_bc169.json"
+    },
+    {
+      "task_id": "T-UI-02",
+      "modules": [
+        "booking_khach_san/index.php",
+        "booking_khach_san/tim-kiem.php",
+        "booking_khach_san/chi-tiet-khach-san.php",
+        "booking_khach_san/dang-nhap.php",
+        "booking_khach_san/goi-y-khach-san.php"
+      ],
+      "backup_ref": "backups/bc169_before_autonomous_fixes/backup_manifest_bc169.json"
+    },
+    {
+      "task_id": "T-MAP-01",
+      "modules": [
+        "booking_khach_san/includes/destination-map-picker.php"
+      ],
+      "backup_ref": "backups/bc169_before_autonomous_fixes/backup_manifest_bc169.json"
+    },
+    {
+      "task_id": "T-UX-03",
+      "modules": [
+        "booking_khach_san/dat-phong.php",
+        "booking_khach_san/huy-dat-phong.php",
+        "booking_khach_san/doi-ngay-dat-phong.php",
+        "booking_khach_san/yeu-cau-dat-phong.php",
+        "booking_khach_san/assets/js/booking.js"
+      ],
+      "backup_ref": "backups/bc169_before_autonomous_fixes/backup_manifest_bc169.json"
+    },
+    {
+      "task_id": "T-PERF-01",
+      "modules": [
+        "booking_khach_san/assets/images/",
+        "booking_khach_san/.codex_tmp_csv_check/",
+        "8 zero-byte PHP files (verified 0 refs)"
+      ],
+      "backup_ref": "backups/bc169_before_autonomous_fixes/backup_manifest_bc169.json"
+    }
+  ]
+}

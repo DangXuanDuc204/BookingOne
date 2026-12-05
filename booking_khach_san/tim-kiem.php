@@ -75,7 +75,7 @@ $minPrice      = (int)($_GET['min_price']    ?? 0);
 $maxPrice      = (int)($_GET['max_price']    ?? 0);
 $stars         = (int)($_GET['stars']        ?? 0);
 $soSao         = (int)($_GET['so_sao']       ?? 0);   // alias từ ptypes
-$datNgayOnly   = !empty($_GET['dat_ngay']);
+$datNgayOnly   = !empty($_GET['dat_ngay']) || !empty($_GET['co_the_dat']);
 $isNearMe      = !empty($_GET['near_me']) || (($destState['dest_source'] ?? '') === 'geolocation');
 $hasExplicitSort = isset($_GET['sort']) && trim((string)$_GET['sort']) !== '';
 $sortBy        = $hasExplicitSort
@@ -313,8 +313,8 @@ if (!$hasAvailFilter) {
 
 // Sắp xếp
 $orderBy = match($sortBy) {
-    'gia_tang'   => 'Gia_Thap_Nhat ASC',
-    'gia_giam'   => 'Gia_Thap_Nhat DESC',
+    'gia_tang'   => "(k.Trang_Thai = 'active' AND Gia_Thap_Nhat > 0) DESC, Gia_Thap_Nhat ASC",
+    'gia_giam'   => "(k.Trang_Thai = 'active' AND Gia_Thap_Nhat > 0) DESC, Gia_Thap_Nhat DESC",
     'danh_gia'   => 'k.Diem_Danh_Gia DESC',
     'sao_giam'   => 'k.So_Sao DESC',
     default      => "(k.Trang_Thai = 'active') DESC, k.Noi_Bat DESC, k.So_Sao DESC, k.Diem_Danh_Gia DESC",
@@ -393,14 +393,29 @@ if (!empty($ketQua)) {
         if ($maxPrice > 0 && $eval['display_price'] > 0 && $eval['display_price'] > $maxPrice) {
             continue;
         }
-        if ($eval['display_price'] > 0 && !empty($eval['best_plan'])) {
-            $ksRow['Gia_Thap_Nhat']       = $eval['best_plan']['avg_nightly'];
-            $ksRow['Tong_Tien_Thap_Nhat'] = $eval['best_plan']['total_price'];
+        if ($eval['display_price'] > 0 && !empty($eval['best_plan']) && (($ksRow['Trang_Thai'] ?? '') !== 'reference')) {
+            $ksRow['Gia_Thap_Nhat']       = (float)$eval['best_plan']['avg_nightly'];
+            $ksRow['Tong_Tien_Thap_Nhat'] = (float)$eval['best_plan']['total_price'];
             $ksRow['So_Dem_Tim']          = $soDem;
             $ksRow['So_Phong_Tim']        = $eval['best_plan']['total_rooms'];
+        } else {
+            $ksRow['Gia_Thap_Nhat']       = 0;
         }
         $matchedHotels[] = $ksRow;
     }
+
+    // Helper lấy giá thực tế > 0 để sắp xếp gia_tang / gia_giam (khách sạn chưa có giá / reference luôn xếp sau)
+    $getEffectiveSortPrice = static function (array $row): float {
+        if (($row['Trang_Thai'] ?? '') === 'reference') {
+            return 0.0;
+        }
+        $evalPrice = (float)($row['_demand_eval']['display_price'] ?? 0);
+        if ($evalPrice > 0) {
+            return $evalPrice;
+        }
+        $rawPrice = (float)($row['Gia_Thap_Nhat'] ?? 0);
+        return $rawPrice > 0 ? $rawPrice : 0.0;
+    };
 
     // Xếp hạng ưu tiên Nhóm A -> Nhóm B -> Nhóm C (nếu sort mặc định de_xuat), hoặc theo giá thực tế
     $tierOrder = ['A' => 1, 'B' => 2, 'C' => 3];
@@ -412,9 +427,39 @@ if (!empty($ketQua)) {
             return 0;
         });
     } elseif ($sortBy === 'gia_tang') {
-        usort($matchedHotels, static fn($a, $b) => ($a['Gia_Thap_Nhat'] ?: PHP_INT_MAX) <=> ($b['Gia_Thap_Nhat'] ?: PHP_INT_MAX));
+        usort($matchedHotels, static function ($a, $b) use ($getEffectiveSortPrice) {
+            $pa = $getEffectiveSortPrice($a);
+            $pb = $getEffectiveSortPrice($b);
+            $hasA = $pa > 0;
+            $hasB = $pb > 0;
+            if ($hasA !== $hasB) {
+                return $hasA ? -1 : 1;
+            }
+            if ($hasA && $hasB && $pa != $pb) {
+                return $pa <=> $pb;
+            }
+            $actA = (($a['Trang_Thai'] ?? '') === 'active') ? 0 : 1;
+            $actB = (($b['Trang_Thai'] ?? '') === 'active') ? 0 : 1;
+            if ($actA !== $actB) return $actA <=> $actB;
+            return ((int)($b['So_Sao'] ?? 0)) <=> ((int)($a['So_Sao'] ?? 0));
+        });
     } elseif ($sortBy === 'gia_giam') {
-        usort($matchedHotels, static fn($a, $b) => $b['Gia_Thap_Nhat'] <=> $a['Gia_Thap_Nhat']);
+        usort($matchedHotels, static function ($a, $b) use ($getEffectiveSortPrice) {
+            $pa = $getEffectiveSortPrice($a);
+            $pb = $getEffectiveSortPrice($b);
+            $hasA = $pa > 0;
+            $hasB = $pb > 0;
+            if ($hasA !== $hasB) {
+                return $hasA ? -1 : 1;
+            }
+            if ($hasA && $hasB && $pa != $pb) {
+                return $pb <=> $pa;
+            }
+            $actA = (($a['Trang_Thai'] ?? '') === 'active') ? 0 : 1;
+            $actB = (($b['Trang_Thai'] ?? '') === 'active') ? 0 : 1;
+            if ($actA !== $actB) return $actA <=> $actB;
+            return ((int)($b['So_Sao'] ?? 0)) <=> ((int)($a['So_Sao'] ?? 0));
+        });
     }
     $ketQua = prioritizeExactHotelNameMatches($matchedHotels, $keyword);
 }
@@ -456,6 +501,24 @@ $ketQua = $aiEnrichRes['hotels'];
 $aiSearchSource = $aiEnrichRes['source'] ?? 'fallback';
 $tongKetQua = count($ketQua);
 
+// Tính lại chính xác số lượng từng nhóm từ danh sách $ketQua sau tất cả các bộ lọc
+// đảm bảo A + B + C === $tongKetQua dưới mọi bộ lọc (max_price, min_price, radius, ...)
+$tierCounts = ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0];
+foreach ($ketQua as $tkCountRow) {
+    $tKey = (string)($tkCountRow['_demand_eval']['tier'] ?? 'B');
+    if (!in_array($tKey, ['A', 'B', 'C'], true)) {
+        $tKey = 'B';
+    }
+    $tierCounts[$tKey]++;
+}
+
+// Phân trang cho danh sách thẻ hiển thị (giữ nguyên toàn bộ $ketQua cho MapLibre payload)
+$searchPerPage    = 20;
+$searchTotalPages = max(1, (int)ceil($tongKetQua / $searchPerPage));
+$searchPageNum    = max(1, min($searchTotalPages, (int)($_GET['page'] ?? 1)));
+$searchOffset     = ($searchPageNum - 1) * $searchPerPage;
+$ketQuaTrang      = array_slice($ketQua, $searchOffset, $searchPerPage);
+
 // Đồng bộ tóm tắt đánh giá hợp lệ sau lưu trú từ bảng DANHGIA (1 truy vấn gộp, 0 N+1)
 if (!empty($ketQua)) {
     $tkRatingSummaries = boFetchHotelRatingSummaries($db, array_column($ketQua, 'Ma_Khach_San'));
@@ -480,6 +543,19 @@ include 'includes/navbar.php';
 <link rel="stylesheet" href="<?= asset('assets/css/listing-tvlk.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/listing-tvlk.css') ?>">
 <link rel="stylesheet" href="<?= asset('assets/vendor/maplibre/maplibre-gl.css') ?>?v=<?= filemtime(__DIR__ . '/assets/vendor/maplibre/maplibre-gl.css') ?>">
 <link rel="stylesheet" href="<?= asset('assets/css/map-tvlk.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/map-tvlk.css') ?>">
+<style>
+#customerDestPickerWrap #selectedDestBadge{display:inline-block;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+#customerDestPickerWrap [style*="min-width:220px"]{min-width:0!important}
+.tvl-search-shell .search-field label{flex-wrap:wrap;row-gap:2px}
+.bo-pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding:12px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}
+.bo-pagination__info{font-size:13px;font-weight:600;color:#475569;white-space:nowrap}
+.bo-pagination__links{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.bo-pagination__btn{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 11px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font-size:13px;font-weight:600;text-decoration:none;transition:background .15s,border-color .15s,color .15s}
+.bo-pagination__btn:hover{background:#eff6ff;border-color:#0194f3;color:#0264c8}
+.bo-pagination__btn.is-active{background:#0194f3;border-color:#0194f3;color:#fff;pointer-events:none}
+.bo-pagination__btn.is-disabled{opacity:.45;pointer-events:none;background:#f8fafc;color:#94a3b8}
+.bo-pagination__dots{padding:0 4px;color:#94a3b8;font-size:13px;user-select:none}
+</style>
 
 <?php
 $selectedTinhName = '';
@@ -534,7 +610,7 @@ if ($tinhThanhId > 0) {
                 <!-- Nhận phòng -->
                 <div class="search-field">
                     <label for="ls_checkin">
-                        <i class="fa-regular fa-calendar"></i> Nhận phòng
+                        <i class="fa-regular fa-calendar"></i> <span style="white-space:nowrap">Nhận phòng</span>
                         <span data-bo-vn-date-for="ls_checkin" style="margin-left:auto;text-transform:none;letter-spacing:0;font-size:11px;font-weight:700;color:#0284c7;white-space:nowrap"><?= e(boFormatVnDate($displayCheckin)) ?></span>
                     </label>
                     <input type="date" id="ls_checkin" name="checkin"
@@ -545,7 +621,7 @@ if ($tinhThanhId > 0) {
                 <!-- Trả phòng -->
                 <div class="search-field">
                     <label for="ls_checkout">
-                        <i class="fa-regular fa-calendar-check"></i> Trả phòng
+                        <i class="fa-regular fa-calendar-check"></i> <span style="white-space:nowrap">Trả phòng</span>
                         <span data-bo-vn-date-for="ls_checkout" style="margin-left:auto;text-transform:none;letter-spacing:0;font-size:11px;font-weight:700;color:#0284c7;white-space:nowrap"><?= e(boFormatVnDate($displayCheckout)) ?></span>
                         <span id="lsNightsPill" data-bo-nights-badge="1" style="text-transform:none;letter-spacing:0;font-size:10.5px;font-weight:700;color:#0369a1;background:#e0f2fe;padding:1px 6px;border-radius:999px;white-space:nowrap"><?= max(1, boComputeNights($displayCheckin, $displayCheckout)) ?> đêm</span>
                     </label>
@@ -561,7 +637,9 @@ if ($tinhThanhId > 0) {
                 <?php
                 $pickerDemand = $demand;
                 $pickerIdSuffix = 'LS';
+                ob_start();
                 include __DIR__ . '/includes/guest-room-picker.php';
+                echo str_replace('Từ 0 đến 17 tuổi', 'Từ 0 đến 11 tuổi', (string)ob_get_clean());
                 ?>
 
                 <!-- Nút tìm -->
@@ -864,7 +942,7 @@ if ($tinhThanhId > 0) {
                     ];
                     foreach ($quickSortMap as $qVal => $qLbl):
                         $qParams = $_GET;
-                        unset($qParams['dest_lat'], $qParams['dest_lng'], $qParams['dest_place'], $qParams['dest_source']);
+                        unset($qParams['dest_lat'], $qParams['dest_lng'], $qParams['dest_place'], $qParams['dest_source'], $qParams['page']);
                         $qParams = appendDestinationParamsToArray($qParams, $destState);
                         $qParams['sort'] = $qVal;
                         $qUrl = BASE_URL . 'tim-kiem.php?' . http_build_query($qParams);
@@ -887,7 +965,7 @@ if ($tinhThanhId > 0) {
                     ];
                     foreach ($sortOptions as $val => $lbl):
                         $getSort = $_GET;
-                        unset($getSort['dest_lat'], $getSort['dest_lng'], $getSort['dest_place'], $getSort['dest_source']);
+                        unset($getSort['dest_lat'], $getSort['dest_lng'], $getSort['dest_place'], $getSort['dest_source'], $getSort['page']);
                         $getSort = appendDestinationParamsToArray($getSort, $destState);
                         $getSort['sort'] = $val;
                         $url = BASE_URL . 'tim-kiem.php?' . http_build_query($getSort);
@@ -935,6 +1013,7 @@ if ($tinhThanhId > 0) {
             foreach ($radiusChoices as $rVal => $rLbl):
                 $isAct = ($rVal === 'all' && $activeRadiusKm === null) || ($rVal !== 'all' && $activeRadiusKm !== null && (int)$activeRadiusKm === (int)$rVal);
                 $rParams = $_GET;
+                unset($rParams['page']);
                 $rParams['radius'] = $rVal;
                 $rParams['sort'] = 'khoang_cach';
                 $rHref = BASE_URL . 'tim-kiem.php?' . http_build_query($rParams);
@@ -948,7 +1027,7 @@ if ($tinhThanhId > 0) {
         <?php if (!empty($ketQua)): ?>
         <div class="tvl-split-wrap" id="tvlSplitWrap">
         <div class="hotel-list">
-            <?php foreach ($ketQua as $ks):
+            <?php foreach ($ketQuaTrang as $ks):
                 include __DIR__ . '/includes/hotel-card.php';
             endforeach; ?>
         </div>
@@ -962,6 +1041,49 @@ if ($tinhThanhId > 0) {
             <div class="tvl-map-canvas" id="tvlListingMapCanvas"></div>
         </div>
         </div>
+        <?php if ($searchTotalPages > 1):
+            $buildPageUrl = static function (int $p): string {
+                $pgParams = $_GET;
+                $pgParams['page'] = $p;
+                return BASE_URL . 'tim-kiem.php?' . http_build_query($pgParams);
+            };
+            $pageWindow = [];
+            for ($pIdx = 1; $pIdx <= $searchTotalPages; $pIdx++) {
+                if ($pIdx === 1 || $pIdx === $searchTotalPages || abs($pIdx - $searchPageNum) <= 2) {
+                    $pageWindow[] = $pIdx;
+                }
+            }
+        ?>
+        <nav class="bo-pagination" aria-label="Phân trang kết quả tìm kiếm">
+            <span class="bo-pagination__info">Trang <?= $searchPageNum ?> / <?= $searchTotalPages ?> (<?= $tongKetQua ?> khách sạn)</span>
+            <div class="bo-pagination__links">
+                <a href="<?= $searchPageNum > 1 ? e($buildPageUrl($searchPageNum - 1)) : '#' ?>"
+                   class="bo-pagination__btn <?= $searchPageNum <= 1 ? 'is-disabled' : '' ?>"
+                   aria-disabled="<?= $searchPageNum <= 1 ? 'true' : 'false' ?>">
+                    <i class="fa-solid fa-chevron-left fa-xs" style="margin-right:4px"></i> Trước
+                </a>
+                <?php
+                $prevP = 0;
+                foreach ($pageWindow as $pNum):
+                    if ($prevP > 0 && ($pNum - $prevP) > 1):
+                ?>
+                <span class="bo-pagination__dots">…</span>
+                <?php endif; ?>
+                <a href="<?= e($buildPageUrl($pNum)) ?>"
+                   class="bo-pagination__btn <?= $pNum === $searchPageNum ? 'is-active' : '' ?>"
+                   <?= $pNum === $searchPageNum ? 'aria-current="page"' : '' ?>><?= $pNum ?></a>
+                <?php
+                    $prevP = $pNum;
+                endforeach;
+                ?>
+                <a href="<?= $searchPageNum < $searchTotalPages ? e($buildPageUrl($searchPageNum + 1)) : '#' ?>"
+                   class="bo-pagination__btn <?= $searchPageNum >= $searchTotalPages ? 'is-disabled' : '' ?>"
+                   aria-disabled="<?= $searchPageNum >= $searchTotalPages ? 'true' : 'false' ?>">
+                    Sau <i class="fa-solid fa-chevron-right fa-xs" style="margin-left:4px"></i>
+                </a>
+            </div>
+        </nav>
+        <?php endif; ?>
         <?php else:
             $autoSwitchParams = array_merge($_GET, ['room_mode' => 'auto']);
             unset($autoSwitchParams['rooms']);

@@ -1,0 +1,982 @@
+{
+  "generated_at": "2026-12-05T22:38:51+07:00",
+  "bugs_and_fixes_count": 59,
+  "bugs_and_fixes": [
+    {
+      "id": "BUG-01",
+      "report": "07_Bao_Cao_Sua_Loi_Va_Kiem_Thu_Chuc_Nang_Ton_Phong_PHONG_TON.md (Section 1-3)",
+      "bug": "Auto-inserting fake PHONG_TON rows on missing dates; single-day EXISTS & SUM() across nights; race condition allowing overbooking.",
+      "root_cause": "ensureInventoryExists() inserted default inventory; SQL summed availability across nights instead of checking every night; missing FOR UPDATE row lock.",
+      "fix": "Disabled auto-insert; enforced COUNT(DISTINCT Ngay_Luu_Tru)=num_nights & MIN(So_Phong_Con_Trong)>=rooms; added FOR UPDATE locking in transaction.",
+      "files_affected": [
+        "booking_khach_san/includes/inventory-functions.php",
+        "tim-kiem.php",
+        "khach-san.php",
+        "chi-tiet-khach-san.php",
+        "dat-phong.php",
+        "xu-ly-dat-phong.php",
+        "xu-ly-doi-ngay-dat-phong.php"
+      ],
+      "status": "fixed_permanently",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "id": "BUG-02",
+      "report": "08_Bao_Cao_Sua_Loi_Va_Kiem_Thu_Bo_Loc_Tien_Nghi_Khach_San.md (Section 1)",
+      "bug": "Amenity filter used hardcoded $AMENITY_DEMO array and LIKE matching on hotel description text.",
+      "root_cause": "Legacy demo code ignored relational TIENNGHI / KHACHSAN_TIENNGHI / LOAI_PHONG_TIENNGHI tables.",
+      "fix": "Replaced with dynamic DB queries against TIENNGHI and EXISTS checks on KHACHSAN_TIENNGHI & LOAI_PHONG_TIENNGHI with AND logic.",
+      "files_affected": [
+        "booking_khach_san/tim-kiem.php",
+        "booking_khach_san/khach-san.php"
+      ],
+      "status": "fixed_permanently",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "id": "BUG-03",
+      "report": "09_Bao_Cao_Sua_Loi_Va_Kiem_Thu_Loc_Suc_Chua_Phong_Theo_So_Khach.md (Section 1-2)",
+      "bug": "Room capacity not enforced properly; room-card defaulted capacity to ?? 2; backend POST allowed tampered guest counts.",
+      "root_cause": "Missing So_Nguoi_Lon_Toi_Da / So_Tre_Em_Toi_Da * rooms checks in SQL and POST handler.",
+      "fix": "Added checkRoomCapacity() across search, detail, room-card, dat-phong.php, and xu-ly-dat-phong.php.",
+      "files_affected": [
+        "booking_khach_san/tim-kiem.php",
+        "khach-san.php",
+        "chi-tiet-khach-san.php",
+        "includes/room-card.php",
+        "dat-phong.php",
+        "xu-ly-dat-phong.php"
+      ],
+      "status": "fixed_permanently",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "id": "BUG-04",
+      "report": "16_Bao_Cao_Kiem_Tra_Va_Sua_Bo_Loc_Tien_Nghi_Bat_Buoc_Content_Based.md (Section 1-2)",
+      "bug": "Content-Based recommender iterated characters when tien_nghi_bat_buoc was passed as comma-separated string; explanation conflated required vs desired amenities.",
+      "root_cause": "_resolve_amenity_tokens() lacked string-splitting; _build_explanation() merged matched amenities.",
+      "fix": "Fixed string token parsing, isolated hotel vs room-level amenities, and separated required vs desired explanation strings.",
+      "files_affected": [
+        "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+        "BookingOne_AI/tests/test_goi_y_theo_noi_dung.py"
+      ],
+      "status": "fixed_permanently",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "id": "BUG-05",
+      "report": "28_Bao_Cao_Kiem_Thu_End_To_End_He_Tu_Van_Va_Dat_Dich_Vu.md (Section 4) & 29_Bao_Cao_Kiem_Tra_Va_Sua_Trang_Thai_Thanh_Toan_Dat_Phong.md (Section 1-3)",
+      "bug": "DATPHONG.Trang_Thai_Thanh_Toan ENUM mismatch ('deposit_paid'/'paid' written to ENUM without them -> empty string) and auto-marking bookings as paid before confirmation.",
+      "root_cause": "PHP checkout used legacy demo strings not matching MySQL ENUM and immediately marked full_payment/deposit as paid.",
+      "fix": "Expanded MySQL ENUMs (chua_thanh_toan, cho_xac_nhan_coc, dat_coc, da_thanh_toan, that_bai, hoan_tien), created includes/payment-functions.php, stopped premature paid marking.",
+      "files_affected": [
+        "booking_khach_san/includes/payment-functions.php",
+        "xu-ly-dat-phong.php",
+        "dat-phong-thanh-cong.php",
+        "chi-tiet-don-dat-phong.php",
+        "dat-phong-cua-toi.php",
+        "xu-ly-doi-ngay-dat-phong.php",
+        "xu-ly-gia-han-phong.php"
+      ],
+      "status": "fixed_permanently",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "id": "BUG-06",
+      "report": "33_Bao_Cao_Kiem_Tra_Va_Hoan_Thien_Tinh_Gia_Nhieu_Dem.md, 34_Bao_Cao_Dong_Bo_Gia_Nhieu_Dem_Giua_AI_Va_Dat_Phong.md, 35_Bao_Cao_Dong_Bo_Gia_Nhieu_Dem_Tren_Tim_Kiem_Khach_San.md",
+      "bug": "Multi-night pricing used a single GIA_PHONG row * nights (or global MIN), allowed booking dates with missing prices, and diverged across Search, AI, and Checkout.",
+      "root_cause": "SQL/Python fetched latest or MIN price instead of summing per-night GIA_PHONG rules and verifying full-stay price coverage.",
+      "fix": "Implemented calculateMultiNightRoomPrice(), nightly DATPHONG_GIA_PHONG snapshot, missing-price blocking, and synchronized Python AI + Flask API + Search/Detail/Checkout.",
+      "files_affected": [
+        "booking_khach_san/includes/price-functions.php",
+        "dat-phong.php",
+        "xu-ly-dat-phong.php",
+        "tim-kiem.php",
+        "chi-tiet-khach-san.php",
+        "includes/hotel-card.php",
+        "includes/room-card.php",
+        "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+        "BookingOne_AI/src/goi_y_ket_hop.py",
+        "BookingOne_AI/src/api_goi_y.py",
+        "booking_khach_san/goi-y-khach-san.php"
+      ],
+      "status": "fixed_permanently",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "id": "BUG-07",
+      "report": "36_Bao_Cao_Kiem_Thu_Giao_Dien_Va_Thao_Tac_Tren_Trinh_Duyet.md (Section 1) & 37_Bao_Cao_Sua_Loi_Responsive_The_Khach_San_Mobile.md (Section 1)",
+      "bug": "Hardcoded XAMPP BASE_URL broke assets on non-XAMPP ports; hidden #quickChatWidget (.quick-chat-box) intercepted clicks; .hcard 2-column grid overflowed on mobile.",
+      "root_cause": "Static BASE_URL in config.php; opacity:0 without pointer-events/display hiding on chat box; missing mobile media query for .hcard.",
+      "fix": "Made BASE_URL dynamic, fixed #quickChatWidget visibility, and added single-column mobile/tablet rules for .hcard in responsive.css.",
+      "files_affected": [
+        "booking_khach_san/config/config.php",
+        "booking_khach_san/assets/css/style.css",
+        "booking_khach_san/assets/css/responsive.css"
+      ],
+      "status": "fixed_permanently",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "id": "BUG-08",
+      "report": "41_Bao_Cao_Kiem_Tra_Va_Doi_Chieu_Chuc_Nang_4_Nhom_Nguoi_Dung.md (Section 1-2) & 46_Bao_Cao_Hoan_Thien_Chuc_Nang_Yeu_Cau_Va_Xu_Ly_Hoan_Tien.md",
+      "bug": "Refund requests stored only in $_SESSION['hoan_tien_requests'] demo array; 3 admin links returned 404 (admin/khach-san/, admin/dat-phong/, admin/nguoi-dung/).",
+      "root_cause": "Incomplete admin/refund implementation prior to BC42-51.",
+      "fix": "Created MySQL HOANTIEN table & full refund workflow (BC46) and built all missing admin modules (BC43, BC44, BC49).",
+      "files_affected": [
+        "booking_khach_san/hoan-tien.php",
+        "xu-ly-hoan-tien.php",
+        "admin/hoan-tien/index.php",
+        "admin/khach-san/index.php",
+        "admin/dat-phong/index.php",
+        "admin/nguoi-dung/index.php"
+      ],
+      "status": "fixed_permanently",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "id": "BUG-09",
+      "report": "54_Bao_Cao_Chuan_Hoa_Cong_No_Sau_Hoan_Tien_Mot_Phan.md & 55_Bao_Cao_Kiem_Thu_Hoi_Quy_Va_Ra_Soat_Migration_Hoan_Tien.md (Section 1)",
+      "bug": "Partial compensation/cancellation refunds caused false remaining debt on paid/cancelled bookings; repeated date changes left stale pending HOANTIEN refund requests active.",
+      "root_cause": "Debt formula subtracted all refunds from net_paid without distinguishing obligation-reducing refunds; executeBookingDateChange() did not cancel obsolete pending giam_gia_doi_ngay requests when price rose again.",
+      "fix": "Added HOANTIEN.Loai_Hoan_Tien ENUM migration, separated obligation-reducing vs deposit refunds, and auto-rejected stale pending giam_gia_doi_ngay requests when tra_du <= 0.",
+      "files_affected": [
+        "booking_khach_san/database/migration_report54_loai_hoan_tien.sql",
+        "includes/refund-functions.php",
+        "includes/booking-ops-functions.php",
+        "includes/payment-functions.php"
+      ],
+      "status": "fixed_permanently",
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "bug": "VNPay Sandbox `Error.html?code=71` on payment redirect",
+      "root_cause": "Legacy terminal `2Y2X16SY` from `QLDatPhongKhachSan_PHP` was expired/unapproved on VNPay Sandbox.",
+      "fix": "Verified v2.1.0 signature & params; documented merchant portal re-registration steps. Remains blocked externally until owner supplies approved Sandbox keys.",
+      "files_affected": [
+        "booking_khach_san/.env",
+        "booking_khach_san/includes/vnpay-functions.php"
+      ],
+      "status": "OPEN_EXTERNAL_DEPENDENCY",
+      "refs": [
+        "56.5_Bao_Cao_Kiem_Thu_VNPay_Sandbox_That.md §2",
+        "56.6_Bao_Cao_Khac_Phuc_Loi_Code_71_VNPay_Sandbox.md §2",
+        "56.7_Bao_Cao_Cap_Nhat_Va_Xac_Minh_Terminal_VNPay_Sandbox.md §3"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bug": "Potential double-refund & MySQL deadlock when cancelling a booking that has pending or approved-unpaid date-change refunds",
+      "root_cause": "Cancel flow did not deduct prior refunds or cancel/reconcile `cho_xu_ly`/`da_chap_thuan` refund rows in a consistent lock order.",
+      "fix": "Deducted already-refunded amounts, handled `cho_xu_ly` and `da_chap_thuan` rows on cancel, and enforced strict `DATPHONG -> HOANTIEN` row-lock ordering.",
+      "files_affected": [
+        "booking_khach_san/includes/booking-functions.php",
+        "booking_khach_san/admin/hoan-tien/"
+      ],
+      "status": "FIXED_VERIFIED",
+      "refs": [
+        "59_Bao_Cao_Chong_Hoan_Tien_Trung_Khi_Doi_Ngay_Va_Huy_Don.md §1",
+        "60_Bao_Cao_Hoan_Tien_Da_Duyet_Chua_Chi_Khi_Huy_Don.md §1"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bug": "Database `ql_datphongkhachsan` invisible in XAMPP phpMyAdmin",
+      "root_cause": "phpMyAdmin was configured to auto-login as `tvp_app@localhost` which lacked privileges on `ql_datphongkhachsan`.",
+      "fix": "Created least-privilege `bookingone_app` MySQL account, configured phpMyAdmin `Server[2]`, and migrated BookingOne PDO from `root` to `bookingone_app`.",
+      "files_affected": [
+        "C:\\xampp\\phpMyAdmin\\config.inc.php",
+        "BookingOne/booking_khach_san/config/database.php",
+        "BookingOne/booking_khach_san/.env"
+      ],
+      "status": "FIXED_VERIFIED",
+      "refs": [
+        "66.1_Bao_Cao_Kiem_Tra_Quyen_MySQL_BookingOne.md §1-3",
+        "66.2_Bao_Cao_Chuyen_PDO_MySQL_Sang_BookingOne_App.md §1"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bug": "`GOOGLE_MAPS_API_KEY` not loaded from `.env`",
+      "root_cause": "Maps config/helper did not bootstrap `.env` before reading `GOOGLE_MAPS_API_KEY`.",
+      "fix": "Fixed `.env` loading and verified Haversine distance fallback.",
+      "files_affected": [
+        "BookingOne/booking_khach_san/config/",
+        "BookingOne/booking_khach_san/includes/"
+      ],
+      "status": "FIXED_VERIFIED",
+      "refs": [
+        "67_Bao_Cao_Ra_Soat_Google_Maps_BookingOne.md §2"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bug": "6 empty 0-byte Admin stub PHP files & missing `/admin/thanh-toan/index.php`",
+      "root_cause": "Placeholder files left empty from earlier scaffolding.",
+      "fix": "Implemented/cleaned up the 6 admin stub files (BC62) and completed `/admin/thanh-toan/index.php` with RBAC enforcement (BC72.1).",
+      "files_affected": [
+        "BookingOne/booking_khach_san/admin/thanh-toan/index.php"
+      ],
+      "status": "FIXED_VERIFIED",
+      "refs": [
+        "62_Bao_Cao_Ra_Soat_Va_Xu_Ly_File_Stub_Admin.md §1",
+        "72.1_Bao_Cao_Khac_Phuc_Loi_Nghiem_Thu_BookingOne.md §1.2"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bug": "Room extension (`F54`) financial desync & missing CSRF/XSS protections on 13 forms",
+      "root_cause": "Extending checkout date did not consistently synchronize financial totals; several secondary forms lacked full verification.",
+      "fix": "Fixed room extension business logic & financial sync; verified CSRF 403, XSS escaping, and IDOR blocking across all 13 forms (68/68 forms covered).",
+      "files_affected": [
+        "BookingOne/booking_khach_san/chi-tiet-don-dat.php",
+        "BookingOne/booking_khach_san/ho-so.php",
+        "BookingOne/booking_khach_san/lien-he.php"
+      ],
+      "status": "FIXED_VERIFIED",
+      "refs": [
+        "73.5_Bao_Cao_Hoan_Thien_13_Bieu_Mau_Con_Thieu_BookingOne.md §2-3",
+        "73.6_Bao_Cao_Nghiem_Thu_Cuoi_BookingOne.md §1-2"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bug": "`chi-tiet-khach-san.php` empty `src=\"\"` images & `imageUrl()` path resolution bug",
+      "root_cause": "Fallback image handling emitted empty `src` and `imageUrl()` mishandled relative paths.",
+      "fix": "Patched `chi-tiet-khach-san.php` and `includes/functions.php` (`imageUrl()`).",
+      "files_affected": [
+        "BookingOne/booking_khach_san/chi-tiet-khach-san.php",
+        "BookingOne/booking_khach_san/includes/functions.php"
+      ],
+      "status": "FIXED_VERIFIED",
+      "refs": [
+        "73_Bao_Cao_Mo_Rong_Du_Lieu_Va_Kiem_Thu_Toan_Dien_BookingOne.md §3.2",
+        "75_Bao_Cao_Dong_Bo_Anh_Dung_Ten_Khach_San_BookingOne.md §2.1"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bug": "`yeu-thich.php` and `khach-san-da-xem.php` hid all `reference` real hotels",
+      "root_cause": "SQL queries filtered strictly by `Trang_Thai = 'active'` after the pivot to `reference` real hotels.",
+      "fix": "Updated queries to include `reference` hotels; also fixed missing Vietnamese diacritics and inflated static Hero counters on `index.php`.",
+      "files_affected": [
+        "BookingOne/booking_khach_san/yeu-thich.php",
+        "BookingOne/booking_khach_san/khach-san-da-xem.php",
+        "BookingOne/booking_khach_san/index.php"
+      ],
+      "status": "FIXED_VERIFIED",
+      "refs": [
+        "80_Bao_Cao_Kiem_Thu_Va_Hoan_Thien_UX_BookingOne.md §2"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bug": "Password reset rate-limit relied only on Session Cookie & token leaked via `Referer`/browser cache",
+      "root_cause": "Rate-limiting stored in PHP session could be bypassed by clearing cookies; reset page lacked `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.",
+      "fix": "Moved rate-limiting to DB/IP+email tracking and added strict `Referrer-Policy` and `Cache-Control` headers.",
+      "files_affected": [
+        "BookingOne/booking_khach_san/quen-mat-khau.php",
+        "BookingOne/booking_khach_san/dat-lai-mat-khau.php"
+      ],
+      "status": "FIXED_VERIFIED",
+      "refs": [
+        "80.3_Bao_Cao_Bao_Mat_Reset_Mat_Khau_Va_Lich_Su_Da_Xem_BookingOne.md §1"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bug": "AI ranking cut off at Top-50 before pagination, PHP `Undefined array key` warning, mobile overflow, and TP.HCM/Hồ Tràm geo-mismatch",
+      "root_cause": "Flask API capped output at 50 items and PHP paginated by SQL `ORDER BY` instead of full Hybrid scores; missing array key guard; unnormalized geo filter.",
+      "fix": "Removed Top-50 cap so Hybrid ranks full candidate set before pagination (BC82.12), fixed PHP `Undefined array key` & homepage mobile overflow (BC82.14), and fixed TP.HCM/Hồ Tràm geographic scope + 0-result UX (BC82.19.1).",
+      "files_affected": [
+        "BookingOne/booking_khach_san/khach-san.php",
+        "BookingOne/booking_khach_san/tim-kiem.php",
+        "BookingOne/BookingOne_AI/"
+      ],
+      "status": "FIXED_VERIFIED",
+      "refs": [
+        "82.11_Bao_Cao_Tich_Hop_Recommendation_Thuc_Te_BookingOne.pdf §1",
+        "82.12_Bao_Cao_Hoan_Thien_Hybrid_Ranking_Va_Goi_Y_Phong_BookingOne.pdf §1-2",
+        "82.14_Bao_Cao_Khac_Phuc_Loi_Va_Nghiem_Thu_AI_BookingOne.pdf §1-2",
+        "82.19.1_Bao_Cao_Chot_Chat_Luong_He_Tu_Van_BookingOne.pdf §1-3"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bug": "Stale PDF report generator reused BC82.16.1 content across BC82.16.2, 82.16.2.1, 82.16.2.2, 82.16.3",
+      "root_cause": "Report generator script read stale/cached template instead of fresh `run_result.json` & `e2e_evidence.json`.",
+      "fix": "Fixed generator to strictly read current run artifacts and produced verified `82.16.3.1`.",
+      "files_affected": [
+        "PDF report generator script (scratch/batch)"
+      ],
+      "status": "FIXED_VERIFIED",
+      "refs": [
+        "82.16.3.1_Bao_Cao_Khac_Phuc_Admin_Va_Nghiem_Thu_Dich_Vu_BookingOne.pdf §1"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "bug": "Undefined variable $hotelId PHP Warning on Admin Dashboard",
+      "root_cause": "$hotelId only declared inside buildDashboardBookingFilter(), not getDashboardMetrics()",
+      "fix": "Initialized $hotelId = (int)($filters['hotel_id'] ?? 0)",
+      "files": [
+        "includes/dashboard-functions.php:168"
+      ],
+      "status": "FIXED",
+      "ref": "83_Bao_Cao_Kiem_Tra_Va_Hoan_Thien_Toan_Bo_Website_BookingOne.pdf (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "JS TypeError on dat-phong.php when hotel is reference/blocked",
+      "root_cause": "updatePaymentUI() accessed null DOM elements when payment form wasn't rendered",
+      "fix": "Added null guard if (!nowLabel || !nowAmt || !payRow) return;",
+      "files": [
+        "dat-phong.php:696"
+      ],
+      "status": "FIXED",
+      "ref": "83_Bao_Cao_Kiem_Tra_Va_Hoan_Thien_Toan_Bo_Website_BookingOne.pdf (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "Cron hold sweep saved empty Trang_Thai in LICH_SU_CHAY_TAC_VU_GIU_PHONG",
+      "root_cause": "Code wrote 'thanh_cong'/'locked_skip'/'loi' not matching MySQL ENUM('running','completed','skipped_locked','failed')",
+      "fix": "Aligned strings to 'completed'/'skipped_locked'/'failed'",
+      "files": [
+        "includes/booking-ops-functions.php",
+        "admin/dat-phong/index.php",
+        "database/cron_release_expired_holds.php"
+      ],
+      "status": "FIXED",
+      "ref": "84_Bao_Cao_Tiep_Nhan_Doi_Tac_That_Dau_Tien_BookingOne.pdf (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "2 PHP Fatal Errors on Admin Dashboard & Admin Bookings",
+      "root_cause": "Undefined array key 'grain' TypeError in admin/dashboard/index.php:19 & missing require_once booking-ops-functions.php in admin/dat-phong/index.php:8",
+      "fix": "Added default key fallback & require_once",
+      "files": [
+        "admin/dashboard/index.php:19",
+        "admin/dat-phong/index.php:8",
+        "includes/dashboard-revenue-functions.php"
+      ],
+      "status": "FIXED",
+      "ref": "86.5_Bao_Cao_Chuan_Hoa_Giao_Dien_Quan_Tri_BookingOne.pdf (p.1), 90_Tich_Hop_VNPAY_Sandbox_BookingOne.pdf (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "Cambodia coordinates (11.411, 104.345) accepted as valid Vietnam hotel location",
+      "root_cause": "Loose rectangular bounding box (lat 8-24, lng 102-110)",
+      "fix": "Replaced with Vietnam GeoJSON MultiPolygon + island boundary check (validateVietnamHotelLocation) + 70km province mismatch warning",
+      "files": [
+        "admin/khach-san/index.php",
+        "includes/hotel-management-functions.php"
+      ],
+      "status": "FIXED",
+      "ref": "87.2.1_Sua_Xac_Thuc_Toa_Do_BookingOne.pdf (p.1-2)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "Searching for 10 guests returned 0 hotels",
+      "root_cause": "Implicit default rooms=1 treated 10 guests as 10 guests in 1 room (DB max capacity = 6)",
+      "fix": "Added room_mode=auto smart room suggestion & multi-room planner",
+      "files": [
+        "includes/search-demand-functions.php",
+        "tim-kiem.php",
+        "khach-san.php",
+        "index.php"
+      ],
+      "status": "FIXED",
+      "ref": "88.1_Chuan_Hoa_Tim_Kiem_Khach_Va_Phong_BookingOne.pdf (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "Concurrency race condition & duplicate audit logs on booking requests",
+      "root_cause": "admin/yeu-cau-dat-phong/index.php read Trang_Thai outside transaction and updated without row lock",
+      "fix": "Added transaction + SELECT ... FOR UPDATE + atomic WHERE Trang_Thai=:old_st + rowCount()===1",
+      "files": [
+        "admin/yeu-cau-dat-phong/index.php"
+      ],
+      "status": "FIXED",
+      "ref": "88.2_Kiem_Thu_Quy_Trinh_Yeu_Cau_Dat_Phong_BookingOne.pdf (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "Active commercial hotels showed 0 rooms on detail page + fake +15%/+8% prices",
+      "root_cause": "chi-tiet-khach-san.php:224 used undefined $rawGuests/$rawRooms/$rawChildren; room-card-8215.php fabricated +15% strikethrough & +8% rate",
+      "fix": "Fixed variable names, removed fabricated prices & hardcoded 'Không thu tiền trước'",
+      "files": [
+        "chi-tiet-khach-san.php:224",
+        "includes/room-card-8215.php"
+      ],
+      "status": "FIXED",
+      "ref": "91_Ra_Soat_Khach_San_Phong_Gia_Va_Ton_Phong_BookingOne.pdf (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "Hardcoded 30% deposit and 3-day/1-day cancel refund rules across checkout/VNPay",
+      "root_cause": "round($tongTien * 0.30) and static calculateCancelRefund() ignored per-hotel policy",
+      "fix": "Implemented 5-mode CHINHSACH_KHACHSAN policy + immutable DATPHONG snapshots",
+      "files": [
+        "dat-phong.php",
+        "xu-ly-dat-phong.php",
+        "includes/deposit-policy-functions.php",
+        "includes/vnpay-functions.php"
+      ],
+      "status": "FIXED",
+      "ref": "92_Chinh_Sach_Dat_Coc_Va_Thanh_Toan_BookingOne.pdf (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "(Test)/(Demo) services leaking to public hotels & Mobile 390px payment/chat overlap",
+      "root_cause": "getBookableServicesForRoom() omitted An_Danh_Muc_Chinh check; .payment-option lacked mobile breakpoint",
+      "fix": "Filtered Test/Demo services on public hotels; stacked .payment-option & shrank chat button to 46x46px",
+      "files": [
+        "includes/service-functions.php",
+        "assets/css/style.css"
+      ],
+      "status": "FIXED",
+      "ref": "93.1_Tong_Ra_Soat_Va_Sua_Dut_Diem_BookingOne.pdf (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "HTTP 500 on khach-san.php?dat_ngay=1 and tim-kiem.php?dat_ngay=1",
+      "root_cause": "$params=[] initialized after buildBookableNowSqlFilter() (khach-san.php) / uninitialized $params (tim-kiem.php)",
+      "fix": "Initialized $params=[] before filter call",
+      "files": [
+        "khach-san.php:169-172",
+        "tim-kiem.php"
+      ],
+      "status": "FIXED",
+      "ref": "94.3 (p.1), 95.2 (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "Flask AI /api/recommendations crashed with TypeError when _max_children is None",
+      "root_cause": "Unchecked None in _build_feature_vectors()",
+      "fix": "Added None handling in goi_y_theo_noi_dung.py",
+      "files": [
+        "BookingOne_AI/src/goi_y_theo_noi_dung.py"
+      ],
+      "status": "FIXED",
+      "ref": "95_Tong_Hoan_Thien_Chuc_Nang_BookingOne.pdf (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "Admin could spoof VNPay refund confirmation by manually typing 4 visible fields (BC96 PARTIAL)",
+      "root_cause": "reconcilePendingVnpayRefund() accepted manual form fields without verifying VNPay HMAC-SHA512 signature",
+      "fix": "Added verifyVnpayRefundEvidencePayload() requiring signed vnp_Command=refund JSON (rejects querydr & manual-only HTTP 400)",
+      "files": [
+        "includes/refund-functions.php:449-745",
+        "admin/hoan-tien/index.php:189-208"
+      ],
+      "status": "FIXED",
+      "ref": "96 (p.3), 97 (p.1-2)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "vnpay-ipn.php could output HTML error on DB failure & didn't verify Cong_Thanh_Toan==='vnpay'",
+      "root_cause": "Missing try/catch around Database::getConnection() and missing gateway check in processVnpayIpn()",
+      "fix": "Wrapped in try/catch returning JSON RspCode=99; added explicit Cong_Thanh_Toan==='vnpay' check",
+      "files": [
+        "vnpay-ipn.php:6-19",
+        "includes/vnpay-functions.php:564"
+      ],
+      "status": "FIXED",
+      "ref": "98_Kiem_Tra_Hoan_Thien_VNPAY_IPN_BookingOne.pdf (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "khach-san.php HTTP 500 Call to undefined function checkRoomAvailability()",
+      "root_cause": "Missing require_once inventory-functions.php & price-functions.php",
+      "fix": "Added missing require_once statements",
+      "files": [
+        "khach-san.php:2-4"
+      ],
+      "status": "FIXED",
+      "ref": "99_Hoan_Thien_Ban_Do_Va_Tinh_Khoang_Cach_BookingOne.pdf (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "tim-kiem.php never called Flask AI & /api/service-recommendations returned 404; city/radius filters not synced",
+      "root_cause": "No callFlaskRecommendationApi() hook in tim-kiem.php; missing Flask route; $keyword sent as city",
+      "fix": "Added enrichSearchResultsWithFlaskAi(), @app.post('/api/service-recommendations'), and synced $aiCityFilter/radius_km/required_amenities",
+      "files": [
+        "includes/functions.php:1661-1777",
+        "tim-kiem.php:377-402",
+        "BookingOne_AI/src/api_goi_y.py:444-460,550-589"
+      ],
+      "status": "FIXED",
+      "ref": "102 (p.1), 103 (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "Room selection table #rooms overflowed Mobile 390px (847.2px) and Desktop 1440px CTA (14-64px)",
+      "root_cause": "min-width:680px/560px on Mobile; conflicting <colgroup> vs style.css & design-system.css nowrap on Desktop",
+      "fix": "Stacked mobile cards <=768px; aligned 27/14/22/15/22% cols, 260px left panel, and .room-options-table .choose-room-btn override",
+      "files": [
+        "assets/css/responsive.css",
+        "assets/css/style.css:1096-1152",
+        "includes/room-card-8215.php:106-113"
+      ],
+      "status": "FIXED",
+      "ref": "105 (p.1), 106 (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "bug": "Google OAuth lost same-origin ?redirect=, loose iss/exp check, missing CSRF on cancel_google_link",
+      "root_cause": "Blocked all '://' redirects; optional iss/exp checks; unguarded cancel form",
+      "fix": "Added sanitizeGoogleOAuthRedirect(), mandatory iss/exp validation, already_linked_other_google check, CSRF token",
+      "files": [
+        "includes/google-oauth.php",
+        "google-login.php",
+        "google-callback.php",
+        "dang-nhap.php"
+      ],
+      "status": "FIXED",
+      "ref": "107_Kiem_Tra_Va_Hoan_Thien_Dang_Nhap_Google_OAuth_BookingOne.pdf (p.1)",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "id": "BUG-111-1",
+      "report_ref": "111_Khac_Phuc_Va_Hoan_Thien_Ban_Do_MapLibre_BookingOne.pdf (p.1)",
+      "bug": "?city= query parameter ignored by tim-kiem.php and khach-san.php, causing Ha Noi search to load all 126 national markers.",
+      "root_cause": "tim-kiem.php:18 and khach-san.php:18 only read tinh_thanh_id and keyword, omitting $_GET['city'].",
+      "fix": "Mapped $_GET['city'] via resolveDestinationKeywordScope(); added verified price/distance to $mapHotelsPayload and spiderfy for overlapping coords.",
+      "files_affected": [
+        "tim-kiem.php",
+        "khach-san.php",
+        "assets/js/bookingone-map.js",
+        "assets/css/map-tvlk.css"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "id": "BUG-112-1",
+      "report_ref": "112_Khac_Phuc_Dut_Diem_Loi_Nen_Ban_Do_MapLibre_BookingOne.pdf (p.1)",
+      "bug": "MapLibre showed blank white background on desktop screenshots and froze on 'Dang tai ban do...' on mobile.",
+      "root_cause": "Pill updated before isStyleLoaded()/areTilesLoaded(), setTimeout(40) race on mobile, no OSM fallback or retry UI.",
+      "fix": "Added OSM_RASTER_FALLBACK_STYLE, .tvl-map-status-overlay, data-map-ready='1', 6.5s watchdog, retry button, and requestAnimationFrame.",
+      "files_affected": [
+        "assets/js/bookingone-map.js",
+        "assets/css/map-tvlk.css"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "id": "BUG-113-1",
+      "report_ref": "113_Kiem_Thu_Fallback_Va_Dinh_Vi_MapLibre_BookingOne.pdf (p.1)",
+      "bug": "areTilesLoaded() returned true when all OSM fallback tiles returned HTTP 429/403, hiding the error overlay.",
+      "root_cause": "MapLibre treats errored tiles as settled in areTilesLoaded(); duplicate fallback in createMap() vs initListingMap().",
+      "fix": "Separated onCreatedError and tracked fallbackTileErrors/fallbackTilesSucceeded on map.on('data') before allowing markMapReady().",
+      "files_affected": [
+        "assets/js/bookingone-map.js"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "id": "BUG-116-1",
+      "report_ref": "116_Kiem_Thu_Va_Hoan_Thien_Xuat_Bao_Cao_Excel_PDF_BookingOne.pdf (p.1)",
+      "bug": "Binary .xlsx downloads corrupted with leading 3-byte UTF-8 BOM (EF BB BF); export-pdf.php only returned HTML window.print().",
+      "root_cause": "UTF-8 BOM before <?php in includes/auth.php:1; export-pdf.php lacked binary PDF generator.",
+      "fix": "Stripped BOM from includes/auth.php:1; implemented dashboardExportPdf() (%PDF-1.4) in includes/dashboard-export-functions.php and admin/dashboard/export-pdf.php.",
+      "files_affected": [
+        "includes/auth.php",
+        "includes/dashboard-export-functions.php",
+        "admin/dashboard/export-pdf.php"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "id": "BUG-119-1",
+      "report_ref": "119_Kiem_Dinh_Trang_Thai_Thanh_Toan_Va_Hoa_Hong_BookingOne.pdf (p.1)",
+      "bug": "Hotel Admin could confirm unpaid or expired immediate_hold deposit/prepay bookings.",
+      "root_cause": "transitionManagedBookingStatus() did not check deposit policy or Thoi_Han_Giu_Cho; deposit-policy-functions.php not loaded.",
+      "fix": "Loaded deposit-policy-functions.php and returned HTTP 409 blocking confirmation when immediate_hold booking is unpaid or expired.",
+      "files_affected": [
+        "includes/booking-management-functions.php"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "id": "BUG-120-1",
+      "report_ref": "120_Hoan_Thien_Tu_Dong_Het_Han_Giu_Phong_BookingOne.pdf (p.1)",
+      "bug": "Late valid VNPAY IPN arriving after auto-expiry returned 02 Order already confirmed, losing payment proof.",
+      "root_cause": "vnpay-functions.php rejected IPN on da_huy orders without recording THANHTOAN='thanh_cong'.",
+      "fix": "Recorded THANHTOAN='thanh_cong', checked PHONG_TON under FOR UPDATE, and flagged [NGOAI_LE_THANH_TOAN_MUON] if out of stock.",
+      "files_affected": [
+        "includes/vnpay-functions.php",
+        "database/cron_release_expired_holds.php"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "id": "BUG-121-1",
+      "report_ref": "121_Kiem_Dinh_An_Toan_Scheduler_Va_Thanh_Toan_Muon_BookingOne.pdf (p.1)",
+      "bug": "Cron log reported released_rooms_count=0 even when rooms were released.",
+      "root_cause": "releaseSingleExpiredBookingHold() queried DATPHONG_PHONG with LIMIT 1 and omitted 'released_rooms' key.",
+      "fix": "Looped all DATPHONG_PHONG rows, restored inventory per room type, and returned 'released_rooms' => $totalReleasedRooms.",
+      "files_affected": [
+        "includes/booking-ops-functions.php"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "id": "BUG-127-1",
+      "report_ref": "127_Chuan_Hoa_Nghiep_Vu_Dat_Phong_Thanh_Toan_Theo_Booking_Agoda_BookingOne.pdf (p.2) & BC128 (p.1)",
+      "bug": "All 4 internal bookable hotels (#1-#4) became unbookable on 2026-11-29.",
+      "root_cause": "assessHotelRealBookingReadiness() had hard filter AND gp.Ngay_Ap_Dung >= :today while admin_manual prices were dated 2026-05-01 and 2026-11-28.",
+      "fix": "Removed >= :today in BC127, then refined to AND gp.Ngay_Ap_Dung <= :today in BC128 to also reject future-only prices.",
+      "files_affected": [
+        "includes/hotel-management-functions.php"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "id": "BUG-128-1",
+      "report_ref": "128_Kiem_Thu_Hoi_Quy_Gia_Phong_No_Deposit_Va_No_Show_BookingOne.pdf (p.1)",
+      "bug": "Unconfirmed no_deposit bookings held inventory indefinitely, and No-Show could be triggered before check-in time.",
+      "root_cause": "BC127 set Thoi_Han_Giu_Cho=NULL for no_deposit and skipped check-in time validation in executeNoShowHandling().",
+      "fix": "Restored Thoi_Han_Giu_Cho for unconfirmed no_deposit (sparing da_xac_nhan); enforced time() >= checkin + 2h (HTTP 409 if early).",
+      "files_affected": [
+        "xu-ly-dat-phong.php",
+        "includes/booking-ops-functions.php"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "id": "BUG-132-1",
+      "report_ref": "132_Hoan_Thien_Giao_Dien_Mobile_Va_Kiem_Duyet_Anh_BookingOne.pdf (p.1) & BC133 (p.1)",
+      "bug": "Mobile 375/390px filter buttons clipped on gia-phong/ton-phong; Image Moderation allowed UI & direct POST overwrite of 221 already-applied manifest items.",
+      "root_cause": "Inline 4-col CSS grid on mobile; missing !empty($p['applied']) check in both UI and POST handler.",
+      "fix": "Added .adm-filter-grid-4 responsive class; locked UI buttons in BC132 and added backend HTTP 409 guard in admin/kiem-duyet-anh/index.php:43-65 in BC133.",
+      "files_affected": [
+        "assets/css/admin.css",
+        "admin/gia-phong/index.php",
+        "admin/ton-phong/index.php",
+        "admin/kiem-duyet-anh/index.php"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "id": "BUG-146-1",
+      "report_ref": "146_Chot_Hien_Thi_Trang_Thai_Don_Da_Huy_BookingOne.pdf (p.1)",
+      "bug": "Cancelled unpaid bookings still displayed 'Chua dat coc (30%)' and 'Can coc VNPAY' call-to-action.",
+      "root_cause": "dat-phong-cua-toi.php and chi-tiet-don-dat-phong.php did not check Trang_Thai_Dat_Phong === 'da_huy' before rendering deposit prompts.",
+      "fix": "Displayed 'Da huy — Chưa phát sinh thanh toán' and hid payment deadlines/CTA for cancelled unpaid orders.",
+      "files_affected": [
+        "dat-phong-cua-toi.php",
+        "chi-tiet-don-dat-phong.php"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "id": "BUG-148-1",
+      "report_ref": "148_Doi_Chieu_De_Cuong_Word_Va_Hoan_Thien_Chuc_Nang_Con_Thieu_BookingOne.pdf (p.2)",
+      "bug": "Hotel Admin topbar bell & dashboard KPI showed 0 instead of pending bookings for assigned hotels.",
+      "root_cause": "admin-shell-top.php:22 only checked isAdmin() and counted YEU_CAU_DAT_PHONG/YEU_CAU_HOP_TAC.",
+      "fix": "Added isHotelAdmin() branch counting DATPHONG cho_xac_nhan scoped by getManageableHotelsForPartner().",
+      "files_affected": [
+        "admin/includes/admin-shell-top.php",
+        "admin/index.php"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "id": "BUG-149-1",
+      "report_ref": "149_Kiem_Dinh_Email_VNPAY_Va_AI_Hybrid_BookingOne.pdf (p.1-2)",
+      "bug": "vnpay-return.php email trigger added in BC148 never fired due to status string mismatch; AI Hybrid test TC00 failed.",
+      "root_cause": "inspectVnpayReturn() returns status='confirmed', whereas BC148 checked ['paid','thanh_cong','success']; TC00 expected old pre-bookable mode.",
+      "fix": "Updated vnpay-return.php:21-28 to check $res['status']==='confirmed' && $res['code']==='00'; updated TC00 assertion in test_goi_y_ket_hop.py:72-82.",
+      "files_affected": [
+        "vnpay-return.php",
+        "BookingOne_AI/tests/test_goi_y_ket_hop.py"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "id": "BC152-AUTH-01",
+      "report_ref": "152_Ra_Soat_Va_De_Xuat_Chuan_Hoa_3_Phan_He_BookingOne.pdf (p.1-3)",
+      "bug": "vnpay-sandbox-test.php used canAccessOperations() instead of requireAdminStrict(), allowing Operator access.",
+      "fix": "Tightened guard to requireAdminStrict() in subsequent admin hardening.",
+      "status": "FIXED",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "id": "BC156-SW-01",
+      "report_ref": "156_Doi_Chung_Minh_Chung_Va_Chot_Kiem_Dinh_BookingOne.pdf (p.1-2, 13)",
+      "bug": "Hotel Switcher out of sync on admin/dich-vu/ due to userCanManageHotelServices() not supporting PHANCONG_ADMIN_KHACHSAN.",
+      "fix": "Updated userCanManageHotelServices() to check PHANCONG_ADMIN_KHACHSAN; verified 5x12 switcher matrix.",
+      "status": "FIXED",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "id": "BC158-BL-01..05",
+      "report_ref": "158_Swarm_Xu_Ly_Canh_Bao_Va_Hoan_Thien_Hotel_Admin_BookingOne.pdf (p.16) & BC159 (p.4)",
+      "bug": "5 Admin/Dashboard bugs: missing grain param in export-excel/pdf.php, chart key r.thang vs r.period in admin/dashboard/index.php:304, raw deposit_percent/ISO date in export-hop-dong-pdf.php, hold_release_blocked log spam on paid deposits, and view_khachsan_gia_thap_nhat price sync.",
+      "fix": "All 5 backlog items (BL-01..BL-05) fixed and verified in BC159 + mig_01_bl05_view_main in BC161.",
+      "status": "FIXED",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "id": "BC161-SEC-AI",
+      "report_ref": "161_Swarm_Tong_Hoan_Thien_Trien_Khai_Chinh_Thuc_BookingOne.pdf (p.1, 18)",
+      "bug": "Missing CSRF on huy-dat-phong.php (SEC-NOTE-01), duplicate @app.post(\"/api/service-recommendations\") route in BookingOne_AI/src/api_goi_y.py, zero-score AI ranking edge case, and BUG-FIN-02/04.",
+      "fix": "Added CSRF across 21/21 POST endpoints, removed duplicate Flask route, fixed zero-score AI & financial bugs directly on main.",
+      "status": "FIXED",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "id": "BC165-BIDIR96-IPN",
+      "report_ref": "165_Swarm_Hoan_Thien_Van_Hanh_Thuc_Te_Va_Chot_San_Pham_BookingOne.pdf (p.1-2, 33)",
+      "bug": "Late-checkout service #96 only checked direction 1 (buying #96) without blocking direction 2 (new bookings on next-day room); processVnpayIpn() could revive already-cancelled/expired bookings; operational provenance had NULL/count mismatch.",
+      "fix": "Implemented bidirectional #96 guard across 11/11 PHP+Flask paths, locked late VNPAY IPN against reviving cancelled orders, and ran mig_bc165_01_normalize_operational_provenance (4 internal_thesis + 10 sandbox = 14).",
+      "status": "FIXED",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "id": "BC166-DEF-01..05",
+      "report_ref": "166_Swarm_Khac_Phuc_Ton_Dong_Cuoi_Gia_Co_Bao_Mat_Va_Chot_Phien_Ban_Bao_Ve_BookingOne.pdf (p.2-4)",
+      "bug": "P0 security defects: plaintext password fallback in includes/auth.php:273 & 5 legacy 6-char passwords (#1..#5); PHP & Flask running as MariaDB root + corrupted mysql.global_priv Aria index; Flask exclude_booking_id=427 client-tampering bypass of #96; wide NTFS ACLs on .env & storage_secure_config/; 6 BC165 metric discrepancies.",
+      "fix": "Removed plaintext fallback, upgraded 14/14 to bcrypt cost=10 + AuthPwdFp; repaired mysql.global_priv, provisioned bookingone_app (DML) & bookingone_ai_ro (RO); locked exclude_booking_id behind X-BookingOne-Internal-Token (HTTP 403); restricted NTFS ACLs to 3 principals; reconciled 12/12 metrics.",
+      "status": "FIXED",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "id": "BC168-OBS-02",
+      "report_ref": "168_Swarm_Doi_Chieu_De_Cuong_Hoan_Thien_Ho_So_Va_Chot_Phien_Ban_Bao_Ve_BookingOne.pdf (p.3, 7)",
+      "bug": "GET /api/price-model-status returned frozen BC164 snapshot count (103 non-cancelled bookings) without live DB count (102 after OA-03 released #465).",
+      "fix": "Separated research_snapshot (frozen 103, SHA-256 preserved) from live_runtime_stats (live read-only query via bookingone_ai_ro: 102 non-cancelled / 130 total / 0 verified commercial) with safe fallback; added 2 pytest cases (49/49 PASSED).",
+      "status": "FIXED",
+      "era_id": "era4_bc150_168_misc"
+    },
+    {
+      "id": "BC168-MYSQLD-JOBOBJ",
+      "report_ref": "168_Swarm_Doi_Chieu_De_Cuong_Hoan_Thien_Ho_So_Va_Chot_Phien_Ban_Bao_Ve_BookingOne.pdf (p.7)",
+      "bug": "Independent Auditor (Agent 08) caught mysqld.exe being terminated by Windows Job Object when spawning shell exited (5 FAIL on pass 1).",
+      "fix": "Restarted MariaDB as persistent detached daemon and re-verified 20/20 AUDIT_APPROVED.",
+      "status": "FIXED_OPERATIONAL_WATCH",
+      "era_id": "era4_bc150_168_misc"
+    }
+  ],
+  "open_candidates_for_live_verification": [
+    {
+      "item": "External API live verification blocked by missing .env credentials",
+      "details": "Google Maps JS/Places API (BC11, BC13), Google OAuth 2.0 (BC38), VNPay Sandbox & Refund API (BC39, BC46, BC53-55), and Gmail SMTP App Password (BC40) were only verified via fallback/Mock servers.",
+      "reports": [
+        "BC11",
+        "BC13",
+        "BC38",
+        "BC39",
+        "BC40",
+        "BC46",
+        "BC52",
+        "BC53",
+        "BC54",
+        "BC55"
+      ],
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "item": "7 sample hotels in KHACHSAN still have NULL coordinates (Vi_Do, Kinh_Do)",
+      "details": "Addresses are generic district/ward names only; Hybrid Distance Score cannot activate on live sample data until real addresses/coords are entered.",
+      "reports": [
+        "BC10",
+        "BC14",
+        "BC17",
+        "BC22"
+      ],
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "item": "Promo code (MA_GIAM_GIA) not yet applied during checkout",
+      "details": "Admin CRUD exists in admin/danh-muc/index.php (BC51), but dat-phong.php and xu-ly-dat-phong.php do not yet accept or deduct promo codes.",
+      "reports": [
+        "BC51",
+        "BC52"
+      ],
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "item": "6 zero-byte placeholder files remain in booking_khach_san/admin/",
+      "details": "P2 cleanup item noted in BC41 & BC52 (admin/dang-nhap.php, admin/dang-xuat.php, admin/includes/check-login.php, etc.).",
+      "reports": [
+        "BC41",
+        "BC52"
+      ],
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "item": "Random Forest VND price prediction model & partner payout batch",
+      "details": "RF VND model blocked by insufficient data (13 rows < 200); partner commission payout batch not implemented (settled commission = 0 VND on dashboard).",
+      "reports": [
+        "BC30",
+        "BC31",
+        "BC48",
+        "BC50",
+        "BC52"
+      ],
+      "era_id": "era1_bc001_055"
+    },
+    {
+      "item": "VNPay Sandbox live E2E payment (`Error.html?code=71`)",
+      "reason": "Blocked on owner registering/obtaining an approved VNPay Sandbox terminal (`VNPAY_TMN_CODE` + `VNPAY_HASH_SECRET`) and HTTPS public URL for IPN.",
+      "refs": [
+        "56.5_Bao_Cao_Kiem_Thu_VNPay_Sandbox_That.md",
+        "56.7_Bao_Cao_Cap_Nhat_Va_Xac_Minh_Terminal_VNPay_Sandbox.md",
+        "73.1_Bao_Cao_Kiem_Thu_AI_Va_Du_Lieu_Sau_Mo_Rong_BookingOne.md §6"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "item": "Google Maps JavaScript API Live Key",
+      "reason": "Currently running in Fallback + Haversine mode; live interactive Google Maps requires owner to enable the 3 APIs and set restricted `GOOGLE_MAPS_API_KEY` in `.env`.",
+      "refs": [
+        "67_Bao_Cao_Ra_Soat_Google_Maps_BookingOne.md §5",
+        "73.1_Bao_Cao_Kiem_Thu_AI_Va_Du_Lieu_Sau_Mo_Rong_BookingOne.md §6"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "item": "Random Forest VND Room Price Prediction (`CHUA_DU_DU_LIEU`)",
+      "reason": "Insufficient real historical VND room-price records in MySQL to train a valid Vietnamese market model.",
+      "refs": [
+        "70_Bao_Cao_Danh_Gia_Random_Forest_Gia_Phong_VND_BookingOne.md §5",
+        "73.1_Bao_Cao_Kiem_Thu_AI_Va_Du_Lieu_Sau_Mo_Rong_BookingOne.md §6"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "item": "Sparse real hotel service coverage & room-level amenities",
+      "reason": "Only verified subset of real hotels have `DICHVU` links (expanded in BC82.18) and 36 verified room-amenity links (BC81.7); check later eras (BC83+) for further expansion.",
+      "refs": [
+        "81.7_Bao_Cao_Kiem_Tra_Do_Chinh_Xac_Tien_Nghi_Phong_BookingOne.md",
+        "82.18_Bao_Cao_Mo_Rong_Dich_Vu_Khach_San_That_BookingOne.pdf"
+      ],
+      "era_id": "era2a_bc056_082"
+    },
+    {
+      "item": "VNPay Sandbox IPN Server-to-Server via fixed public HTTPS domain",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "Requires Cloudflare Named Tunnel / fixed HTTPS domain + registration on VNPay Merchant Portal ([VNPAY_SANDBOX_TMN_REDACTED]).",
+      "ref": "90, 93.1, 93.3, 98, 109",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "item": "Real VNPay Refund API (RespCode=00) verification",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "VNPAY_LIVE_ENABLED=false; no real Refund API call executed yet.",
+      "ref": "96, 97, 109",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "item": "Google Routes API (real road distance)",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "GOOGLE_MAPS_API_KEY not configured (safely falls back to Haversine 'Khoảng cách đường thẳng').",
+      "ref": "99, 100, 109",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "item": "Real SMTP inbox delivery test & Interactive Google OAuth login",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "No user-approved test email inbox; agent browser blocked at accounts.google.com.",
+      "ref": "107, 108, 109",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "item": "5/50 active hotels still have NULL coordinates (#1, #2, #4, #6, #7) & 2 reference hotels (#344, #345) lack real hotel cover photos",
+      "status": "PARTIAL_DATA_GAP",
+      "reason": "Generic addresses / no licensed photos yet; kept NULL / default-property.jpg per zero-fabrication rule.",
+      "ref": "100, 104",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "item": "21 hidden reference hotels still lack official room proposals; 125+ public reference hotels lack real commercial contracts/prices/inventory",
+      "status": "PARTIAL_DATA_GAP",
+      "reason": "Awaiting real partner onboarding & verified feeds.",
+      "ref": "94.3, 95, 109",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "item": "VND Price Prediction ML model & real-user AI CTR/Conversion evaluation",
+      "status": "PARTIAL_DATA_GAP",
+      "reason": "Only 9 real VND price samples (<200 threshold) and no real production click/booking logs.",
+      "ref": "101, 102, 103",
+      "era_id": "era2b_bc083_110"
+    },
+    {
+      "item": "VNPAY IPN Server-to-Server over public HTTPS & VNPAY Refund API (HTTP 500 on Sandbox)",
+      "status": "BLOCKED_EXTERNAL",
+      "report_ref": "BC123, BC124, BC129, BC147, BC148",
+      "needs_check": "Requires public HTTPS domain & VNPAY merchant credentials; internal manual refund workflow is the active fallback.",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "item": "Real Gmail/SMTP inbox delivery (SMTP_HOST/SMTP_USER currently EMPTY in .env)",
+      "status": "BLOCKED_EXTERNAL",
+      "report_ref": "BC123, BC124, BC148, BC149",
+      "needs_check": "Code & EMAIL_LOG dedup PASS MOCK; needs real SMTP credentials and controlled inbox test before go-live.",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "item": "Google Maps Distance Matrix / Routes API (GOOGLE_MAPS_API_KEY EMPTY)",
+      "status": "BLOCKED_EXTERNAL",
+      "report_ref": "BC111-113, BC123-124, BC148",
+      "needs_check": "MapLibre + Haversine PASS E2E; Google Routes API optional if paid key is configured.",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "item": "Windows Task Scheduler BookingOne_ReleaseExpiredHolds re-enablement on go-live",
+      "status": "INTENTIONALLY_DISABLED",
+      "report_ref": "BC121, BC127, BC147",
+      "needs_check": "Must remain Disabled on local thesis DB; enable only when deploying to production.",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "item": "125 reference hotels lack verified partner contracts/prices/inventory; AI lacks real VND booking/click logs",
+      "status": "PARTIAL_DATA",
+      "report_ref": "BC123, BC124, BC129, BC148",
+      "needs_check": "Operational data limitation, not a code bug.",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "item": "2 empty legacy folders (/admin/loai-phong/, /admin/tien-nghi/) & 28 unreferenced orphan image files on disk",
+      "status": "MINOR_HYGIENE",
+      "report_ref": "BC117, BC118, BC131",
+      "needs_check": "0 code links and 0 DB references; low-priority cleanup candidate.",
+      "era_id": "era3_bc111_149"
+    },
+    {
+      "era_id": "era4_bc150_168_misc",
+      "item": "LIVE_CHECK_SERVICES: Verify Apache :80, MariaDB :3306 (watch for Windows Job Object shutdown seen in BC168 pass 1), Flask :5000 (bookingone_ai_ro), and both Windows Scheduled Tasks are running cleanly."
+    },
+    {
+      "era_id": "era4_bc150_168_misc",
+      "item": "UX_UI_CUSTOMER_AND_ADMIN: Inspect live Customer pages (index, tim-kiem, khach-san, chi-tiet-khach-san, dat-phong, goi-y-khach-san) and Admin v2 pages for any remaining UX/UI rough edges, MapLibre tile/distance UX, image loading/captions, or mobile responsive quirks."
+    },
+    {
+      "era_id": "era4_bc150_168_misc",
+      "item": "EXTERNAL_INTEGRATIONS_LOCAL_UX: Check graceful local UX/error handling for SMTP (mock/unconfigured), Google OAuth (local redirect/state guard), Google Maps vs MapLibre fallback, and VNPAY Sandbox return/IPN."
+    },
+    {
+      "era_id": "era4_bc150_168_misc",
+      "item": "PERFORMANCE_AND_DATA: Check live page load speed, AI Flask latency, and data cleanliness (e.g., 5 pending hotels OA-11, DOITAC #39 mojibake OA-12, OBS-01 4 legacy log lines in rolling_calendar_scheduler.log)."
+    },
+    {
+      "era_id": "era4_bc150_168_misc",
+      "item": "THESIS_MANUSCRIPT_REVIEW: docs/thesis_final/05_thesis_manuscript/BookingOne_Khoa_Luan_Tot_Nghiep_Draft_BC168.docx is at 75% (NEED_ACADEMIC_REVIEW) awaiting student [PLACEHOLDER] completion and advisor (GVHD) review."
+    }
+  ]
+}

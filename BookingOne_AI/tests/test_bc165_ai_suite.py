@@ -670,6 +670,95 @@ def test_bc168_obs02_price_model_status_db_unavailable_safe_fallback():
 
 
 # =============================================================================
+# 3c. [T-AI-01] Post-hoc radius_km Filtering Status, Counts & Truthful Message
+# =============================================================================
+
+
+def test_t_ai_01_radius_km_empty_result_updates_status_and_message():
+    app = create_app(
+        catalog_loader=build_test_bookable_catalog,
+        service_catalog_loader=lambda: {"services": [], "hotel_services": []},
+    )
+    client = app.test_client()
+
+    resp = client.post("/api/recommendations", json={
+        "checkin": "2026-05-22",
+        "checkout": "2026-05-23",
+        "adults": 2,
+        "rooms": 1,
+        "dest_lat": 0.0,
+        "dest_lng": 0.0,
+        "radius_km": 10,
+        "top_n": 5,
+        "mode": "bookable",
+    })
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert body["success"] is True
+    assert body["recommendations"] == []
+    assert body["total_returned"] == 0
+    assert body["total_valid_candidates"] == 0
+    assert body["status_code"] != "ok"
+    assert body["status_code"] == "no_candidates"
+    assert "10 km" in body["message"]
+    assert "Không tìm thấy" in body["message"]
+    assert "Đã gợi ý" not in body["message"]
+
+
+def test_t_ai_01_radius_km_generous_and_subset_accurate_counts_and_message():
+    app = create_app(
+        catalog_loader=build_test_bookable_catalog,
+        service_catalog_loader=lambda: {"services": [], "hotel_services": []},
+    )
+    client = app.test_client()
+
+    # Valid HCM coordinates + generous radius_km=5000 covers all 8 geocoded rooms (LP #7 has NULL coords)
+    resp_gen = client.post("/api/recommendations", json={
+        "checkin": "2026-05-22",
+        "checkout": "2026-05-23",
+        "adults": 2,
+        "rooms": 1,
+        "dest_lat": 10.775,
+        "dest_lng": 106.701,
+        "radius_km": 5000,
+        "top_n": 5,
+        "mode": "bookable",
+    })
+    assert resp_gen.status_code == 200
+    body_gen = resp_gen.get_json()
+    assert body_gen["success"] is True
+    assert body_gen["status_code"] == "ok"
+    assert len(body_gen["recommendations"]) == 5
+    assert body_gen["total_returned"] == len(body_gen["recommendations"]) == 5
+    assert body_gen["total_valid_candidates"] == 8
+    assert "Đã gợi ý 5/8 loại phòng" in body_gen["message"]
+    assert "5000 km" in body_gen["message"]
+    assert [it["rank"] for it in body_gen["recommendations"]] == [1, 2, 3, 4, 5]
+
+    # Tight radius_km=10 around HCM keeps only the 3 HCM room types (LP #1, #2, #3)
+    resp_hcm = client.post("/api/recommendations", json={
+        "checkin": "2026-05-22",
+        "checkout": "2026-05-23",
+        "adults": 2,
+        "rooms": 1,
+        "dest_lat": 10.775,
+        "dest_lng": 106.701,
+        "radius_km": 10,
+        "top_n": 5,
+        "mode": "bookable",
+    })
+    assert resp_hcm.status_code == 200
+    body_hcm = resp_hcm.get_json()
+    assert body_hcm["success"] is True
+    assert body_hcm["status_code"] == "ok"
+    assert len(body_hcm["recommendations"]) == 3
+    assert body_hcm["total_returned"] == len(body_hcm["recommendations"]) == 3
+    assert body_hcm["total_valid_candidates"] == 3
+    assert "Đã gợi ý 3/3 loại phòng" in body_hcm["message"]
+    assert "10 km" in body_hcm["message"]
+
+
+# =============================================================================
 # 4. Code Hygiene: 100% py_compile & 0 UTF-8 BOM
 # =============================================================================
 

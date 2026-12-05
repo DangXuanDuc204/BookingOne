@@ -128,7 +128,7 @@ include 'includes/navbar.php';
             </span>
         </div>
 
-        <form method="POST" action="<?= BASE_URL ?>xu-ly-doi-ngay-dat-phong.php" id="changeDateForm">
+        <form method="POST" action="<?= BASE_URL ?>xu-ly-doi-ngay-dat-phong.php" id="changeDateForm" data-bo-double-submit-guard="1">
             <input type="hidden" name="csrf_token"    value="<?= e(generateCsrfToken()) ?>">
             <input type="hidden" name="booking_id"    value="<?= $id ?>">
             <input type="hidden" name="old_checkin"   value="<?= e($dp['Ngay_Nhan_Phong']) ?>">
@@ -298,4 +298,5 @@ include 'includes/navbar.php';
 })();
 </script>
 
+<script src="<?= asset('assets/js/booking.js') ?>?v=<?= filemtime(__DIR__ . '/assets/js/booking.js') ?>"></script>
 <?php include 'includes/footer.php'; ?>

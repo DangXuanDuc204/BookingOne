@@ -1,0 +1,115 @@
+{
+  "generated_at": "2026-12-05T22:38:51+07:00",
+  "status_taxonomy": [
+    "HISTORICAL_COMPLETED",
+    "VERIFIED_CURRENT",
+    "SUPERSEDED",
+    "FIXED_DO_NOT_REPEAT",
+    "REGRESSION_DETECTED",
+    "PARTIAL_IMPLEMENTATION",
+    "TEST_ONLY",
+    "PENDING_OWNER_DECISION",
+    "BLOCKED_EXTERNAL",
+    "OUT_OF_SCOPE",
+    "NOT_VERIFIED",
+    "OBSOLETE"
+  ],
+  "classification_summary": {
+    "SUPERSEDED": 2,
+    "HISTORICAL_COMPLETED": 27,
+    "OUT_OF_SCOPE": 1,
+    "FIXED_DO_NOT_REPEAT": 12,
+    "PARTIAL_IMPLEMENTATION": 2,
+    "BLOCKED_EXTERNAL": 5,
+    "TEST_ONLY": 4,
+    "PENDING_OWNER_DECISION": 2,
+    "COMPLETED_VERIFIED": 114,
+    "PARTIAL_OR_BLOCKED_EXTERNAL": 6,
+    "SUPERSEDED_BY_LATER_REPORT": 12,
+    "NEAR_DUPLICATE_EXPORT": 4,
+    "STALE_REUSED_GENERATOR_REPORT": 4,
+    "SUPERSEDED_BY_LATER_BC": 4,
+    "PARTIAL_EXTERNAL_BLOCKED": 15,
+    "PARTIAL_FIXED_IN_LATER_BC": 3,
+    "PARTIAL_HONEST_DATA_GAP": 1,
+    "PASS_E2E_WITH_BLOCKED_EXTERNAL": 2,
+    "PASS_E2E_WITH_PARTIAL_FALLBACK": 1,
+    "PASS_E2E_WITH_MOCK_REFUND": 1,
+    "PASS_E2E_WITH_PARTIAL_EXPORT": 1,
+    "PASS_E2E": 6,
+    "PASS_E2E_READ_ONLY": 1,
+    "PASS_E2E_AND_MOCK": 8,
+    "AUDIT_REPORT": 3,
+    "PASS_E2E_WITH_PARTIAL": 1,
+    "PASS_E2E_WITH_BLOCKED_UI_MIRROR": 1,
+    "FREEZE_DOCUMENTATION": 2,
+    "SUPERSEDED_BY_BC135": 1,
+    "PASS_E2E_FROZEN": 11,
+    "HISTORICAL_BASELINE_SUPERSEDED_BY_BC168": 1,
+    "HISTORICAL_VERIFICATION_SUPERSEDED": 1,
+    "PLANNING_AUDIT_IMPLEMENTED_IN_BC153_159": 1,
+    "IMPLEMENTED_SUPERSEDED_BY_ADMIN_V2": 1,
+    "SUPERSEDED_BY_BC155_156": 1,
+    "SUPERSEDED_BY_BC156": 1,
+    "HISTORICAL_QA_MILESTONE": 1,
+    "IMPLEMENTED_UI_MILESTONE": 1,
+    "IMPLEMENTED_SWARM_MILESTONE": 2,
+    "APPROACH_SUPERSEDED_BY_BC161_PIVOT": 1,
+    "PIVOT_MILESTONE_DIRECT_MAIN_DEPLOYMENT": 1,
+    "IMPLEMENTED_OPS_AND_AI_MILESTONE": 1,
+    "IMPLEMENTED_DATA_HYGIENE_MILESTONE": 1,
+    "IMPLEMENTED_OA_MATRIX_BASELINE": 1,
+    "IMPLEMENTED_PRODUCT_FREEZE_CANDIDATE": 1,
+    "SECURITY_HARDENING_RELEASE_GATE": 1,
+    "LIVE_OPS_ACTIVATION_RELEASE_GATE": 1,
+    "LATEST_AUTHORITATIVE_BASELINE": 1,
+    "SUPERSEDED_INDEX_HISTORICAL": 1
+  },
+  "notable_checkpoints": [
+    {
+      "bc": "BC1-BC55",
+      "status": "HISTORICAL_COMPLETED",
+      "note": "Rebuilt PHP core, PHONG_TON locking, Hybrid AI, Services, OAuth/VNPAY/SMTP foundations, 4-role RBAC."
+    },
+    {
+      "bc": "BC56-BC82",
+      "status": "HISTORICAL_COMPLETED",
+      "note": "Coupons, live SMTP/OAuth, offline assets, real VN hotel catalog scaling, Traveloka UI, Hybrid & Service AI."
+    },
+    {
+      "bc": "BC83-BC110",
+      "status": "HISTORICAL_COMPLETED",
+      "note": "MapLibre + GeoJSON, VNPAY 2.1.0 + Refund API (BC96-97), Smart search, 4-role RBAC 53/53 & Chrome E2E."
+    },
+    {
+      "bc": "BC111-BC149",
+      "status": "HISTORICAL_COMPLETED",
+      "note": "MapLibre fallback, binary XLSX/PDF, unpaid-confirm 409, OTA rules, 188-image verification, 4-portal Traveloka UI freeze."
+    },
+    {
+      "bc": "BC150-BC160",
+      "status": "SUPERSEDED",
+      "note": "Test/demo clone DB methodology explicitly rejected by Owner in BC161; DO NOT repeat demo/clone DB creation."
+    },
+    {
+      "bc": "BC161-BC165",
+      "status": "FIXED_DO_NOT_REPEAT",
+      "note": "Main-product-only pivot, data cleanup, rolling 365d calendar, #96 late-checkout guard, AI IC-1..IC-5 & VND honesty."
+    },
+    {
+      "bc": "BC166",
+      "status": "VERIFIED_CURRENT",
+      "note": "Security hardening (14/14 bcrypt, bookingone_app/bookingone_ai_ro, HTTP 403 exclude_booking_id, ACLs, main@35ed29d)."
+    },
+    {
+      "bc": "BC167",
+      "status": "VERIFIED_CURRENT",
+      "note": "Owner-approved OA-01/02/03/13 live, OA-07 held NEED_OWNER_CONFIRMATION, 177/177 PASS, 20/20 AUDIT_APPROVED, main@02384bf."
+    },
+    {
+      "bc": "BC168",
+      "status": "VERIFIED_CURRENT",
+      "note": "OBS-02 fixed (49/49 pytest), RTM 42 reqs, 173-file docs/thesis_final/ (PAUSED as DRAFT_BASELINE_PENDING_PRODUCT_FINALIZATION), 20/20 AUDIT_APPROVED, main@1d58701."
+    }
+  ]
+}

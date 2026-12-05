@@ -178,10 +178,10 @@ include 'includes/header.php';
       </div>
     </div>
     <div class="auth-field">
-      <label for="password">
-        Mật khẩu
+      <div class="auth-field-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <label for="password" style="margin:0">Mật khẩu</label>
         <a href="<?= BASE_URL ?>quen-mat-khau.php" class="auth-forgot">Quên mật khẩu?</a>
-      </label>
+      </div>
       <div class="auth-input-wrap">
         <i class="fa-solid fa-lock"></i>
         <input type="password" id="password" name="password" placeholder="Nhập mật khẩu"

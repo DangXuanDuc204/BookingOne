@@ -231,6 +231,25 @@ $stmtCS = $db->prepare("SELECT * FROM CHINHSACH_KHACHSAN WHERE Ma_Khach_San = :i
 $stmtCS->execute([':id' => $id]);
 $chinhSach = $stmtCS->fetch();
 
+// ── Dịch vụ đi kèm tại khách sạn (chỉ đọc để khách xem trước khi đặt phòng) ──
+$dichVuDiKem = [];
+try {
+    $stmtDV = $db->prepare("
+        SELECT dv.Ma_Dich_Vu, dv.Ten_Dich_Vu, dv.Don_Vi_Tinh, dv.Mo_Ta, dv.Loai_Dich_Vu,
+               ksdv.Gia_Dich_Vu, ksdv.Mien_Phi, ksdv.Bao_Gom_Trong_Gia_Phong
+        FROM   KHACHSAN_DICHVU ksdv
+        JOIN   DICHVU dv ON dv.Ma_Dich_Vu = ksdv.Ma_Dich_Vu
+        WHERE  ksdv.Ma_Khach_San = :id
+          AND  ksdv.Trang_Thai = 'active'
+          AND  dv.Trang_Thai = 'active'
+        ORDER  BY ksdv.Bao_Gom_Trong_Gia_Phong DESC, ksdv.Mien_Phi DESC, ksdv.Gia_Dich_Vu ASC, dv.Ten_Dich_Vu ASC
+    ");
+    $stmtDV->execute([':id' => $id]);
+    $dichVuDiKem = $stmtDV->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {
+    $dichVuDiKem = [];
+}
+
 // ── Đánh giá (đồng bộ trung thực theo DANHGIA hợp lệ sau lưu trú, tách bạch thang 1–5 và 1–10) ──
 $dgScaleSelect = boDanhGiaHasScaleColumn($db) ? ', dg.Thang_Diem' : '';
 $dgValidWhere  = boBuildValidReviewSqlPredicate('dg', 'dp');
@@ -399,6 +418,83 @@ include 'includes/navbar.php';
 <link rel="stylesheet" href="<?= asset('assets/css/detail-tvlk.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/detail-tvlk.css') ?>">
 <link rel="stylesheet" href="<?= asset('assets/vendor/maplibre/maplibre-gl.css') ?>?v=<?= filemtime(__DIR__ . '/assets/vendor/maplibre/maplibre-gl.css') ?>">
 <link rel="stylesheet" href="<?= asset('assets/css/map-tvlk.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/map-tvlk.css') ?>">
+<style>
+.tvd-tabs-wrap { max-width: 100%; overflow: hidden; }
+.tvd-tabs-wrap .container { max-width: 100%; }
+.tvd-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    white-space: nowrap;
+    max-width: 100%;
+}
+.tvd-tabs::-webkit-scrollbar { display: none; }
+.tvd-tab { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 640px) {
+    .tvd-tabs { gap: 4px; padding-right: 12px; }
+    .tvd-tab { padding: 11px 12px; font-size: 13.5px; }
+}
+.tvd-services-sub {
+    margin: -6px 0 14px;
+    font-size: 13px;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.tvd-services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px;
+}
+.tvd-service-item {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 11px 13px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+.tvd-service-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+.tvd-service-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.35;
+}
+.tvd-service-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.tvd-service-badge--inc { background: #ede9fe; color: #5b21b6; }
+.tvd-service-badge--free { background: #dcfce7; color: #166534; }
+.tvd-service-badge--paid { background: #e0f2fe; color: #0369a1; }
+.tvd-service-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #475569;
+    flex-wrap: wrap;
+}
+.tvd-service-price { font-weight: 700; color: #0f172a; }
+.tvd-service-note { font-size: 11.5px; color: #64748b; }
+.tvd-service-desc { font-size: 12px; color: #64748b; line-height: 1.45; margin: 0; }
+</style>
 
 <div class="tvd-page">
 
@@ -536,9 +632,12 @@ include 'includes/navbar.php';
     <div class="container">
         <nav class="tvd-tabs" id="detailTabs" aria-label="Điều hướng chi tiết">
             <a href="#overview"  class="tvd-tab active" data-target="overview">Tổng quan</a>
-            <a href="#rooms"     class="tvd-tab" data-target="rooms">Phòng</a>
             <a href="#location"  class="tvd-tab" data-target="location">Vị trí</a>
             <a href="#amenities" class="tvd-tab" data-target="amenities">Tiện nghi</a>
+            <a href="#rooms"     class="tvd-tab" data-target="rooms">Phòng</a>
+            <?php if (!empty($dichVuDiKem)): ?>
+            <a href="#services"  class="tvd-tab" data-target="services">Dịch vụ</a>
+            <?php endif; ?>
             <a href="#policies"  class="tvd-tab" data-target="policies">Chính sách</a>
             <?php if (!empty($danhGia) || !$isReferenceHotel): ?>
             <a href="#reviews"   class="tvd-tab" data-target="reviews">Đánh giá<?= !empty($danhGia) ? (' (' . (int)$hotelRatingSummary['total_count'] . ')') : '' ?></a>
@@ -1083,15 +1182,64 @@ include 'includes/navbar.php';
                     <?php endif; ?>
                 </section>
 
+                <!-- DỊCH VỤ ĐI KÈM TẠI KHÁCH SẠN (chỉ đọc) -->
+                <?php if (!empty($dichVuDiKem)): ?>
+                <section class="tvd-card" id="services">
+                    <h2 class="tvd-card-title">
+                        <i class="fa-solid fa-concierge-bell"></i> Dịch vụ đi kèm tại khách sạn
+                    </h2>
+                    <p class="tvd-services-sub">
+                        <i class="fa-solid fa-circle-info" style="color:#0194f3"></i>
+                        <span>Tham khảo trước các dịch vụ đi kèm hiện có — Chọn khi đặt phòng.</span>
+                    </p>
+                    <div class="tvd-services-grid">
+                        <?php foreach ($dichVuDiKem as $dv):
+                            $dvIncluded = !empty($dv['Bao_Gom_Trong_Gia_Phong']);
+                            $dvFree     = !$dvIncluded && (!empty($dv['Mien_Phi']) || (float)($dv['Gia_Dich_Vu'] ?? 0) <= 0);
+                            $dvPrice    = (float)($dv['Gia_Dich_Vu'] ?? 0);
+                            $dvUnit     = trim((string)($dv['Don_Vi_Tinh'] ?? 'lần'));
+                            $dvDesc     = trim((string)($dv['Mo_Ta'] ?? ''));
+                        ?>
+                        <div class="tvd-service-item">
+                            <div class="tvd-service-top">
+                                <span class="tvd-service-name"><?= e((string)$dv['Ten_Dich_Vu']) ?></span>
+                                <?php if ($dvIncluded): ?>
+                                <span class="tvd-service-badge tvd-service-badge--inc">Đã bao gồm</span>
+                                <?php elseif ($dvFree): ?>
+                                <span class="tvd-service-badge tvd-service-badge--free">Miễn phí</span>
+                                <?php else: ?>
+                                <span class="tvd-service-badge tvd-service-badge--paid">Tùy chọn</span>
+                                <?php endif; ?>
+                            </div>
+                            <div class="tvd-service-meta">
+                                <span class="tvd-service-price">
+                                    <?= ($dvIncluded || $dvFree) ? '0 ₫' : formatPrice($dvPrice) ?><?php if ($dvUnit !== ''): ?> / <?= e($dvUnit) ?><?php endif; ?>
+                                </span>
+                                <span class="tvd-service-note">Chọn khi đặt phòng</span>
+                            </div>
+                            <?php if ($dvDesc !== ''): ?>
+                            <p class="tvd-service-desc"><?= e($dvDesc) ?></p>
+                            <?php endif; ?>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+                <?php endif; ?>
+
                 <!-- CHÍNH SÁCH -->
                 <section class="tvd-card" id="policies">
                     <h2 class="tvd-card-title">
                         <i class="fa-solid fa-file-lines"></i> Chính sách lưu trú
                     </h2>
                     <?php if ($chinhSach):
+                        $fmtPolicyTime = static function ($raw): string {
+                            $t = trim((string)($raw ?? ''));
+                            $clean = preg_replace('/\b(\d{1,2}:\d{2}):\d{2}\b/', '$1', $t);
+                            return $clean !== null ? $clean : $t;
+                        };
                         $policies = [
-                            ['fa-solid fa-right-to-bracket',  'Nhận phòng',  trim((string)($chinhSach['Gio_Nhan_Phong']      ?? ''))],
-                            ['fa-solid fa-right-from-bracket','Trả phòng',   trim((string)($chinhSach['Gio_Tra_Phong']       ?? ''))],
+                            ['fa-solid fa-right-to-bracket',  'Nhận phòng',  $fmtPolicyTime($chinhSach['Gio_Nhan_Phong'] ?? '')],
+                            ['fa-solid fa-right-from-bracket','Trả phòng',   $fmtPolicyTime($chinhSach['Gio_Tra_Phong']  ?? '')],
                             ['fa-solid fa-ban',               'Hủy phòng',   trim((string)($chinhSach['Chinh_Sach_Huy']      ?? ''))],
                             ['fa-solid fa-child',             'Trẻ em',      trim((string)($chinhSach['Chinh_Sach_Tre_Em']   ?? ''))],
                             ['fa-solid fa-paw',               'Thú cưng',    trim((string)($chinhSach['Chinh_Sach_Thu_Cung'] ?? ''))],
@@ -1392,27 +1540,48 @@ document.querySelectorAll('.scroll-to-rooms').forEach(function(btn) {
     });
 });
 
-// Sticky Tab active on scroll & click
+// Sticky Tab active on scroll & click (aligned with DOM section order)
 (function() {
-    var tabs = document.querySelectorAll('.tvd-tab');
-    var sections = ['overview','rooms','location','amenities','policies','reviews'];
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.tvd-tab'));
+    var sections = ['overview','location','amenities','rooms','services','policies','reviews'].filter(function(id) {
+        return !!document.getElementById(id);
+    });
+    if (!tabs.length || !sections.length) return;
+    function setActiveTab(activeId) {
+        tabs.forEach(function(t) {
+            var isAct = t.dataset.target === activeId;
+            t.classList.toggle('active', isAct);
+            if (isAct && typeof t.scrollIntoView === 'function') {
+                var nav = t.parentElement;
+                if (nav && nav.scrollWidth > nav.clientWidth) {
+                    var targetLeft = t.offsetLeft - Math.max(0, (nav.clientWidth - t.offsetWidth) / 2);
+                    nav.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+                }
+            }
+        });
+    }
     function updateTab() {
-        var scrollY = window.scrollY + 170;
+        var scrollY = window.scrollY + 175;
         var active = sections[0];
         sections.forEach(function(id) {
             var el = document.getElementById(id);
-            if (el && el.offsetTop <= scrollY) active = id;
+            if (!el) return;
+            var top = el.getBoundingClientRect().top + window.scrollY;
+            if (top <= scrollY) active = id;
         });
-        tabs.forEach(function(t) {
-            t.classList.toggle('active', t.dataset.target === active);
-        });
+        setActiveTab(active);
     }
     window.addEventListener('scroll', updateTab, { passive: true });
+    updateTab();
     tabs.forEach(function(tab) {
         tab.addEventListener('click', function(e) {
             e.preventDefault();
-            var el = document.getElementById(tab.dataset.target);
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            var targetId = tab.dataset.target;
+            var el = document.getElementById(targetId);
+            if (el) {
+                setActiveTab(targetId);
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
         });
     });
 })();

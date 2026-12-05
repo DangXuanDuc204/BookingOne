@@ -61,6 +61,12 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
             <span style="font-size:13px;font-weight:700;color:#0f172a">Nhấp lên bản đồ BookingOne hoặc kéo ghim để chọn vị trí</span>
             <span id="destMapPickerStatus" style="font-size:12px;font-weight:600;color:#0369a1"></span>
         </div>
+        <div id="destMapFallbackBanner" role="status" aria-live="polite" style="display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;padding:7px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12px;line-height:1.4">
+            <span id="destMapFallbackBannerText"></span>
+            <button type="button" id="btnRetryDestMapTiles" style="display:none;padding:4px 9px;border:1px solid #f59e0b;background:#fff;color:#92400e;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer">
+                <i class="fa-solid fa-rotate-right"></i> Thử tải lại
+            </button>
+        </div>
         <div id="boCustomerMapPicker" style="width:100%;height:280px;border-radius:10px;border:1px solid #cbd5e1;overflow:hidden;background:#f1f5f9"></div>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px">
             <button type="button" id="btnCloseDestMapPanel" style="padding:7px 13px;border:1px solid #cbd5e1;background:#fff;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer">Đóng</button>
@@ -80,7 +86,45 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
     var btnClose  = document.getElementById('btnCloseDestMapPanel');
     var btnApply  = document.getElementById('btnApplyDestMapPin');
     var statusEl  = document.getElementById('destMapPickerStatus');
+    var bannerEl  = document.getElementById('destMapFallbackBanner');
+    var bannerTxt = document.getElementById('destMapFallbackBannerText');
+    var btnRetry  = document.getElementById('btnRetryDestMapTiles');
     if (!wrap || !form || !btnToggle || !panel) return;
+
+    var OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+    var OSM_RASTER_FALLBACK_STYLE = {
+        version: 8,
+        sources: {
+            osm: {
+                type: 'raster',
+                tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+                tileSize: 256,
+                attribution: '© OpenStreetMap contributors'
+            }
+        },
+        layers: [{ id: 'osm-tiles', type: 'raster', source: 'osm', minzoom: 0, maxzoom: 19 }]
+    };
+
+    function showBanner(msg, level, allowRetry) {
+        if (!bannerEl || !bannerTxt) return;
+        bannerTxt.textContent = msg;
+        if (level === 'info') {
+            bannerEl.style.background = '#f0f9ff';
+            bannerEl.style.borderColor = '#bae6fd';
+            bannerEl.style.color = '#0369a1';
+        } else {
+            bannerEl.style.background = '#fffbeb';
+            bannerEl.style.borderColor = '#fde68a';
+            bannerEl.style.color = '#92400e';
+        }
+        bannerEl.style.display = 'flex';
+        if (btnRetry) btnRetry.style.display = allowRetry ? 'inline-flex' : 'none';
+    }
+
+    function hideBanner() {
+        if (bannerEl) bannerEl.style.display = 'none';
+        if (btnRetry) btnRetry.style.display = 'none';
+    }
 
     function ensureH(name) {
         var el = form.querySelector('input[name="' + name + '"]');
@@ -94,20 +138,112 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
     }
 
     var mapInited = false;
+    var mapInstance = null;
+    var fallbackApplied = false;
+    var fallbackTilesSucceeded = 0;
+    var fallbackTileErrors = 0;
+    var loadTimer = null;
+    var retryTimer = null;
     var tempLat = parseFloat((ensureH('dest_lat').value || '').trim());
     var tempLng = parseFloat((ensureH('dest_lng').value || '').trim());
 
+    function clearTimers() {
+        if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; }
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+    }
+
+    function applyOsmFallback() {
+        if (!mapInstance || fallbackApplied) return false;
+        fallbackApplied = true;
+        fallbackTilesSucceeded = 0;
+        fallbackTileErrors = 0;
+        try {
+            mapInstance.setStyle(OSM_RASTER_FALLBACK_STYLE);
+            if (retryTimer) clearTimeout(retryTimer);
+            retryTimer = setTimeout(function () {
+                if (mapInstance && (!mapInstance.isStyleLoaded() || !mapInstance.areTilesLoaded()) && fallbackTilesSucceeded === 0) {
+                    showBanner('Không thể tải nền bản đồ từ nguồn chính (OpenFreeMap) và nguồn dự phòng (OpenStreetMap). Bạn vẫn có thể tìm kiếm theo tên địa điểm hoặc thử tải lại.', 'warn', true);
+                }
+            }, 8000);
+            return true;
+        } catch (err) {
+            showBanner('Không thể chuyển sang nền bản đồ dự phòng OpenStreetMap. Vui lòng thử lại hoặc nhập địa điểm tìm kiếm.', 'warn', true);
+            return false;
+        }
+    }
+
+    function scheduleWatchdog() {
+        clearTimers();
+        loadTimer = setTimeout(function () {
+            if (mapInstance && (!mapInstance.isStyleLoaded() || !mapInstance.areTilesLoaded())) {
+                if (!applyOsmFallback()) {
+                    showBanner('Không thể tải nền bản đồ lúc này. Vui lòng kiểm tra kết nối mạng hoặc nhập địa điểm tìm kiếm.', 'warn', true);
+                }
+            }
+        }, 6500);
+    }
+
     function initMapIfNeeded() {
-        if (mapInited || !window.maplibregl) return;
+        if (mapInited) {
+            if (mapInstance) mapInstance.resize();
+            return;
+        }
+        if (!window.maplibregl) {
+            showBanner('Không thể tải thư viện bản đồ. Vui lòng nhập trực tiếp tên địa điểm vào ô tìm kiếm.', 'warn', false);
+            return;
+        }
         mapInited = true;
+        fallbackApplied = false;
+        fallbackTilesSucceeded = 0;
+        fallbackTileErrors = 0;
+        hideBanner();
+
         var hasInit = Number.isFinite(tempLat) && Number.isFinite(tempLng) && tempLat >= 8 && tempLat <= 24 && tempLng >= 102 && tempLng <= 110;
-        var map = new maplibregl.Map({
-            container: 'boCustomerMapPicker',
-            style: 'https://tiles.openfreemap.org/styles/liberty',
-            center: hasInit ? [tempLng, tempLat] : [106.7009, 10.7769],
-            zoom: hasInit ? 13 : 5.5
+        try {
+            mapInstance = new maplibregl.Map({
+                container: 'boCustomerMapPicker',
+                style: OPENFREEMAP_STYLE,
+                center: hasInit ? [tempLng, tempLat] : [106.7009, 10.7769],
+                zoom: hasInit ? 13 : 5.5
+            });
+        } catch (err) {
+            mapInited = false;
+            showBanner('Trình duyệt không hỗ trợ WebGL để hiển thị bản đồ. Bạn vẫn có thể tìm kiếm theo tên địa điểm.', 'warn', false);
+            return;
+        }
+        mapInstance.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+
+        mapInstance.on('error', function () {
+            if (!fallbackApplied) {
+                applyOsmFallback();
+            } else {
+                fallbackTileErrors++;
+                if (fallbackTilesSucceeded === 0) {
+                    showBanner('Không thể tải nền bản đồ từ nguồn chính (OpenFreeMap) và nguồn dự phòng (OpenStreetMap). Bạn vẫn có thể tìm kiếm theo tên địa điểm hoặc thử tải lại.', 'warn', true);
+                }
+            }
         });
-        map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+        mapInstance.on('data', function (e) {
+            if (fallbackApplied && e && e.dataType === 'source' && e.tile && e.tile.state === 'loaded') {
+                fallbackTilesSucceeded++;
+                clearTimers();
+                hideBanner();
+            }
+        });
+        mapInstance.on('idle', function () {
+            if (!mapInstance) return;
+            if (mapInstance.isStyleLoaded() && mapInstance.areTilesLoaded()) {
+                if (fallbackApplied && fallbackTileErrors > 0 && fallbackTilesSucceeded === 0) {
+                    showBanner('Không thể tải nền bản đồ từ nguồn chính và dự phòng. Vui lòng thử tải lại hoặc tìm kiếm theo tên địa điểm.', 'warn', true);
+                } else {
+                    clearTimers();
+                    hideBanner();
+                }
+            }
+        });
+
+        scheduleWatchdog();
+
         var marker = null;
         function setPin(lat, lng) {
             if (lat < 8 || lat > 24 || lng < 102 || lng > 110) {
@@ -116,7 +252,7 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
             }
             tempLat = lat; tempLng = lng;
             if (!marker) {
-                marker = new maplibregl.Marker({ draggable: true, color: '#0194f3' }).setLngLat([lng, lat]).addTo(map);
+                marker = new maplibregl.Marker({ draggable: true, color: '#0194f3' }).setLngLat([lng, lat]).addTo(mapInstance);
                 marker.on('dragend', function () {
                     var p = marker.getLngLat();
                     setPin(p.lat, p.lng);
@@ -127,7 +263,27 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
             if (statusEl) statusEl.textContent = 'Đã chọn vị trí trên bản đồ BookingOne. Bấm "Áp dụng vị trí & tìm kiếm".';
         }
         if (hasInit) setPin(tempLat, tempLng);
-        map.on('click', function (ev) { setPin(ev.lngLat.lat, ev.lngLat.lng); });
+        mapInstance.on('click', function (ev) { setPin(ev.lngLat.lat, ev.lngLat.lng); });
+    }
+
+    if (btnRetry) {
+        btnRetry.addEventListener('click', function () {
+            if (!mapInstance) {
+                mapInited = false;
+                initMapIfNeeded();
+                return;
+            }
+            fallbackApplied = false;
+            fallbackTilesSucceeded = 0;
+            fallbackTileErrors = 0;
+            hideBanner();
+            try {
+                mapInstance.setStyle(OPENFREEMAP_STYLE);
+                scheduleWatchdog();
+            } catch (err) {
+                applyOsmFallback();
+            }
+        });
     }
 
     btnToggle.addEventListener('click', function () {
@@ -142,6 +298,9 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
                 var sc = document.createElement('script');
                 sc.src = <?= json_encode(asset('assets/vendor/maplibre/maplibre-gl.js')) ?>;
                 sc.onload = initMapIfNeeded;
+                sc.onerror = function () {
+                    showBanner('Không thể tải thư viện bản đồ. Bạn vẫn có thể tìm kiếm theo tên địa điểm.', 'warn', false);
+                };
                 document.body.appendChild(sc);
             } else {
                 setTimeout(initMapIfNeeded, 30);

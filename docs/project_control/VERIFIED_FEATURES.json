@@ -1,0 +1,56 @@
+{
+  "generated_at": "2026-12-05T22:38:51+07:00",
+  "baseline_commit": "1d587018f99678d4e345d66fa78296697714aa5d",
+  "verified_pillars": [
+    {
+      "id": "VF-01",
+      "module": "Auth & Security",
+      "status": "VERIFIED_CURRENT",
+      "source": "BC166-BC168",
+      "summary": "14/14 bcrypt (0 plaintext fallback), bookingone_app & bookingone_ai_ro least-privilege DB accounts, outside-webroot config, NTFS ACLs, CSRF + AuthPwdFp, 70/70 RBAC probes."
+    },
+    {
+      "id": "VF-02",
+      "module": "Core Booking & Concurrency",
+      "status": "VERIFIED_CURRENT",
+      "source": "BC88-BC167",
+      "summary": "FOR UPDATE stock locking, anti-double-booking, anti-double-refund, bidirectional #96 late-checkout protection, fail-closed HTTP 403 exclude_booking_id guard."
+    },
+    {
+      "id": "VF-03",
+      "module": "Payment VNPAY Sandbox & Refund",
+      "status": "VERIFIED_CURRENT",
+      "source": "BC90-BC167",
+      "summary": "VNPAY Sandbox 2.1.0, idempotent IPN + Criterion 9 late-callback guard, GET_LOCK Refund API hardening (BC96-BC97), 6/6 finance scopes & 18/18 XLSX/PDF/CSV exports reconciled."
+    },
+    {
+      "id": "VF-04",
+      "module": "AI Hybrid Room & Service Recommender",
+      "status": "VERIFIED_CURRENT",
+      "source": "BC82-BC168",
+      "summary": "Flask :5000 (bookingone_ai_ro), Hybrid 0.40/0.25/0.20/0.15 + Haversine + ServiceRecommender, 44q & IC-1..IC-5, OBS-02 fixed (research_snapshot 103 vs live_runtime_stats 102), 49/49 pytest."
+    },
+    {
+      "id": "VF-05",
+      "module": "MapLibre & Geolocation",
+      "status": "VERIFIED_CURRENT",
+      "source": "BC87-BC113",
+      "summary": "MapLibre GL JS + OpenFreeMap/OSM fallback + Nominatim + Vietnam GeoJSON MultiPolygon bounds + Haversine distance sync."
+    },
+    {
+      "id": "VF-06",
+      "module": "Automation & Schedulers",
+      "status": "VERIFIED_CURRENT",
+      "source": "BC162-BC168",
+      "summary": "BookingOne_ExtendRollingCalendar (365d LIVE_APPLY_NOOP) & BookingOne_ReleaseExpiredHolds (PT5M, 1,138+ completed, 0 failed, paid_immune=1)."
+    },
+    {
+      "id": "VF-07",
+      "module": "Database Integrity",
+      "status": "VERIFIED_CURRENT",
+      "source": "BC166-BC168",
+      "summary": "Single official ql_datphongkhachsan (60 BASE TABLEs = 39 core + 21 audit/ops, 3 VIEWs, 74 physical FKs, 14 MariaDB DBs, 0 test/demo DBs)."
+    }
+  ],
+  "do_not_repeat_count": 35
+}

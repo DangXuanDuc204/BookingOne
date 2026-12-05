@@ -131,7 +131,7 @@ include 'includes/navbar.php';
     <?php endif; ?>
 
     <div class="tvl-checkout-grid">
-        <form method="POST" action="<?= BASE_URL ?>yeu-cau-dat-phong.php" id="bookingRequestForm" class="tvl-checkout-card" style="display:flex;flex-direction:column;gap:22px">
+        <form method="POST" action="<?= BASE_URL ?>yeu-cau-dat-phong.php" id="bookingRequestForm" class="tvl-checkout-card" style="display:flex;flex-direction:column;gap:22px" data-bo-double-submit-guard="1">
             <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
             <?php if ($isConsultMode): ?>
             <input type="hidden" name="hotel" value="<?= (int)$room['Ma_Khach_San'] ?>">
@@ -472,4 +472,5 @@ include 'includes/navbar.php';
 <?php endif; ?>
 </div>
 </div>
+<script src="<?= asset('assets/js/booking.js') ?>?v=<?= filemtime(__DIR__ . '/assets/js/booking.js') ?>"></script>
 <?php include 'includes/footer.php'; ?>

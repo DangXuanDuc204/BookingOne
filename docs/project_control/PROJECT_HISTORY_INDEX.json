@@ -1,0 +1,54 @@
+{
+  "generated_at": "2026-12-05T22:38:51+07:00",
+  "git_baseline": "1d587018f99678d4e345d66fa78296697714aa5d",
+  "academic_docs_status": "DRAFT_BASELINE_PENDING_PRODUCT_FINALIZATION",
+  "eras": [
+    {
+      "era_id": "era1_bc001_055",
+      "files_assigned": 55,
+      "files_analyzed": 55,
+      "milestones_count": 9,
+      "bugs_count": 9,
+      "open_candidates_count": 5
+    },
+    {
+      "era_id": "era2a_bc056_082",
+      "files_assigned": 100,
+      "files_analyzed": 100,
+      "milestones_count": 9,
+      "bugs_count": 11,
+      "open_candidates_count": 4
+    },
+    {
+      "era_id": "era2b_bc083_110",
+      "files_assigned": 63,
+      "files_analyzed": 63,
+      "milestones_count": 10,
+      "bugs_count": 18,
+      "open_candidates_count": 7
+    },
+    {
+      "era_id": "era3_bc111_149",
+      "files_assigned": 39,
+      "files_analyzed": 39,
+      "milestones_count": 8,
+      "bugs_count": 13,
+      "open_candidates_count": 6
+    },
+    {
+      "era_id": "era4_bc150_168_misc",
+      "files_assigned": 20,
+      "files_analyzed": 20,
+      "milestones_count": 13,
+      "bugs_count": 8,
+      "open_candidates_count": 5
+    }
+  ],
+  "total_reports": 277,
+  "total_milestones": 49,
+  "total_bugs_and_fixes": 59,
+  "total_failed_or_superseded": 27,
+  "total_owner_decisions": 28,
+  "total_open_candidates_for_stage1_verification": 27,
+  "total_do_not_repeat_rules": 35
+}

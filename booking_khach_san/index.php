@@ -183,13 +183,13 @@ $heroNights = max(1, (int)round((strtotime($defaultCheckout) - strtotime($defaul
                     <?php include __DIR__ . '/includes/destination-picker-assets.php'; ?>
                 </div>
                 <div class="search-field">
-                    <label for="checkin"><i class="fa-regular fa-calendar"></i> Nhận phòng</label>
+                    <label for="checkin"><i class="fa-regular fa-calendar"></i> <span style="white-space:nowrap">Nhận phòng</span></label>
                     <input type="date" id="checkin" name="checkin" value="<?= e($defaultCheckin) ?>" min="<?= date('Y-m-d') ?>">
                 </div>
                 <div class="search-field">
                     <label for="checkout">
-                        <i class="fa-regular fa-calendar-check"></i> Trả phòng
-                        <span class="tv-nights-pill" id="tvNightsPill"><?= $heroNights ?> đêm</span>
+                        <i class="fa-regular fa-calendar-check"></i> <span style="white-space:nowrap">Trả phòng</span>
+                        <span class="tv-nights-pill" id="tvNightsPill" style="white-space:nowrap"><?= $heroNights ?> đêm</span>
                     </label>
                     <input type="date" id="checkout" name="checkout" value="<?= e($defaultCheckout) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
                 </div>
@@ -200,7 +200,9 @@ $heroNights = max(1, (int)round((strtotime($defaultCheckout) - strtotime($defaul
                 <?php
                 $pickerDemand = parseSearchDemand($_GET);
                 $pickerIdSuffix = '';
+                ob_start();
                 include __DIR__ . '/includes/guest-room-picker.php';
+                echo str_replace('Từ 0 đến 17 tuổi', 'Từ 0 đến 11 tuổi', (string)ob_get_clean());
                 ?>
                 <button type="submit" class="btn-search"><i class="fa-solid fa-magnifying-glass"></i> Tìm kiếm</button>
             </form>
@@ -570,7 +572,7 @@ $heroNights = max(1, (int)round((strtotime($defaultCheckout) - strtotime($defaul
             <div class="tv-guide-card">
                 <span class="tv-guide-step">1</span>
                 <h3>Tìm kiếm &amp; ghim điểm đến</h3>
-                <p>Nhập điểm đến, chọn ngày nhận/trả phòng hoặc ghim trực tiếp vị trí công tác trên Google Maps.</p>
+                <p>Nhập điểm đến, chọn ngày nhận/trả phòng hoặc ghim trực tiếp vị trí điểm đến trên bản đồ trực tuyến.</p>
             </div>
             <div class="tv-guide-card">
                 <span class="tv-guide-step">2</span>
@@ -665,6 +667,8 @@ $heroNights = max(1, (int)round((strtotime($defaultCheckout) - strtotime($defaul
 </script>
 <style>
 .search-field{position:relative}.bo-autocomplete{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 8px);background:#fff;border:1px solid #dbe4ee;border-radius:12px;box-shadow:0 14px 35px rgba(15,23,42,.18);max-height:320px;overflow:auto;padding:6px}.bo-autocomplete__item{width:100%;border:0;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:8px;color:#0f172a;cursor:pointer}.bo-autocomplete__item:hover,.bo-autocomplete__item.is-active{background:#eff8ff;color:#0369a1}.bo-autocomplete__item small{color:#64748b;white-space:nowrap}@media(max-width:600px){.bo-autocomplete{position:fixed;left:12px;right:12px;top:150px;max-height:55vh}}
+#customerDestPickerWrap #selectedDestBadge{display:inline-block;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+#customerDestPickerWrap [style*="min-width:220px"]{min-width:0!important}
 </style>
 
 <?php include 'includes/footer.php'; ?>

@@ -223,7 +223,7 @@ include 'includes/navbar.php';
 </div>
 <?php endif; ?>
 
-<form method="POST" action="<?= BASE_URL ?>xu-ly-dat-phong.php" id="bookingForm" data-bo-booking-date-guard="1">
+<form method="POST" action="<?= BASE_URL ?>xu-ly-dat-phong.php" id="bookingForm" data-bo-booking-date-guard="1" data-bo-double-submit-guard="1">
 <input type="hidden" name="csrf_token"      value="<?= e(generateCsrfToken()) ?>">
 <input type="hidden" name="idempotency_key" value="<?= e('IDEMP_' . bin2hex(random_bytes(16))) ?>">
 <!-- Hidden fields (không truyền tổng tiền / tiền cọc từ frontend; 100% tính tại backend) -->
@@ -947,4 +947,5 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
+<script src="<?= asset('assets/js/booking.js') ?>?v=<?= filemtime(__DIR__ . '/assets/js/booking.js') ?>"></script>
 <?php include 'includes/footer.php'; ?>

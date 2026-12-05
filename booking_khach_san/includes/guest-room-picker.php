@@ -55,7 +55,7 @@ $inAllocStr  = !empty($pd['room_alloc']) ? json_encode($pd['room_alloc'], JSON_U
         <div class="bo-grp-row">
             <div class="bo-grp-info">
                 <span class="bo-grp-title">Trẻ em</span>
-                <span class="bo-grp-sub">Từ 0 đến 17 tuổi</span>
+                <span class="bo-grp-sub">Từ 0 đến 11 tuổi</span>
             </div>
             <div class="bo-grp-counter">
                 <button type="button" class="bo-grp-cbtn" data-key="children" data-action="minus" aria-label="Giảm trẻ em">−</button>

@@ -1,0 +1,56 @@
+{
+  "generated_at": "2026-12-05T23:05:21+07:00",
+  "tasks": [
+    {
+      "id": "T-AI-01",
+      "priority": "P1",
+      "qa_status": "ACCEPTED",
+      "evidence": null,
+      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+    },
+    {
+      "id": "T-SRCH-01",
+      "priority": "P1",
+      "qa_status": "ACCEPTED",
+      "evidence": null,
+      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+    },
+    {
+      "id": "T-UI-01",
+      "priority": "P2",
+      "qa_status": "ACCEPTED",
+      "evidence": null,
+      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+    },
+    {
+      "id": "T-UI-02",
+      "priority": "P2",
+      "qa_status": "ACCEPTED",
+      "evidence": null,
+      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+    },
+    {
+      "id": "T-MAP-01",
+      "priority": "P2",
+      "qa_status": "ACCEPTED",
+      "evidence": null,
+      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+    },
+    {
+      "id": "T-UX-03",
+      "priority": "P2",
+      "qa_status": "ACCEPTED",
+      "evidence": null,
+      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+    },
+    {
+      "id": "T-PERF-01",
+      "priority": "P2",
+      "qa_status": "ACCEPTED",
+      "evidence": null,
+      "verified_by": "qa-director (read-only) + Chrome QA Visual & Flow Verifier"
+    }
+  ],
+  "qa_director_verdict": "QA_ACCEPTED",
+  "chrome_visual_qa_verdict": "PASS_DESKTOP_AND_MOBILE"
+}
