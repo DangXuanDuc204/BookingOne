@@ -1,8 +1,8 @@
 {
   "generated_at": "2026-12-06T00:40:13+07:00",
   "report_root": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo",
-  "total_files_found": 283,
-  "total_files_read": 283,
+  "total_files_found": 284,
+  "total_files_read": 284,
   "coverage_pct": 100.0,
   "exact_sha256_duplicates": 0,
   "semantic_near_duplicates_count": 9,
@@ -56,15 +56,15 @@
   "unreadable_files_count": 0,
   "unreadable_files": [],
   "image_only_pdfs_count": 0,
-  "total_pdf_pages_read": 966,
+  "total_pdf_pages_read": 990,
   "ext_counts": {
     ".json": 1,
     ".md": 127,
-    ".pdf": 155
+    ".pdf": 156
   },
   "bc_range": [
     1,
-    174
+    175
   ],
   "classification_counts": {
     "SUPERSEDED": 2,
@@ -75,7 +75,7 @@
     "BLOCKED_EXTERNAL": 5,
     "TEST_ONLY": 4,
     "PENDING_OWNER_DECISION": 2,
-    "COMPLETED_VERIFIED": 118,
+    "COMPLETED_VERIFIED": 119,
     "PARTIAL_OR_BLOCKED_EXTERNAL": 6,
     "SUPERSEDED_BY_LATER_REPORT": 12,
     "NEAR_DUPLICATE_EXPORT": 4,
@@ -4952,22 +4952,41 @@
       "near_duplicate_of": null,
       "read_status": "READ_FULL_TEXT",
       "era_id": "bc174_word_closure_infra_5ai_qa",
-      "classification": "LATEST_AUTHORITATIVE_BASELINE",
+      "classification": "COMPLETED_VERIFIED",
       "scope": "BC174 Authoritative Autonomous Swarm Checkpoint Report (WITH EXTERNAL BLOCKERS, NOT 100% / NOT_OWNER_ACCEPTED): 133/145 (91.72%) Word verified/fixed (closed WR-BOOK-016 async email retry queue & WR-POST-006 two-mode date-change approval; 0 NOT_IMPLEMENTED, 0 IMPL_NOT_VERIFIED, 0 FAIL), 28/42 Gates PASS (7 PARTIAL, 7 BLOCKED_EXTERNAL, 0 FAIL), 97.01% software progress, 10/10 BC173 discrepancies reconciled, 10/10 OAuth PKCE/JWKS gaps closed, VNPAY 7-tier & 17-probe audit, 33/54 OSM coords, QUAN_TRI_BAN_QUYEN_ANH (1,534 rows + HTTP 422 guard), site-wide CSP nonces, MariaDB 76 tables/256MB/loopback + AES-256-GCM encrypted DailyBackup, ZTS 128/128 HTTP 200 & 20/20 AB-BA 0 deadlocks, 4/4 schedulers, 16-file docs/production_readiness/ + 2025-2026 VN legal checklist, 198/198 php -l (0 BOM), 64/64 pytest, 95 BC174 Chrome PNGs (24 embedded in PDF), 9/9 retest PASS & PII Guard v2 PASS.",
       "git_commits": [
         "a55cc6a"
       ]
+    },
+    {
+      "filename": "175_Autonomous_Swarm_Hoan_Thien_UI_UX_Chuyen_Nghiep_4_Cong_Chuan_Hoa_Hinh_Anh_Tim_Kiem_AI_Va_Nghiem_Thu_BookingOne.pdf",
+      "rel_path": "175_Autonomous_Swarm_Hoan_Thien_UI_UX_Chuyen_Nghiep_4_Cong_Chuan_Hoa_Hinh_Anh_Tim_Kiem_AI_Va_Nghiem_Thu_BookingOne.pdf",
+      "bc_number": 175,
+      "ext": ".pdf",
+      "bytes": 4469627,
+      "mtime": "2026-12-07T00:20:58+07:00",
+      "pages": 24,
+      "sha256": "5dacb4da7c8719736980df7bf14f5ec93f27c09fc5b4885f9c44f5119354993b",
+      "exact_duplicate_of": null,
+      "near_duplicate_of": null,
+      "read_status": "READ_FULL_TEXT",
+      "era_id": "bc175_ui_ux_4portals_catalog_img_ai_5ai_qa",
+      "classification": "LATEST_AUTHORITATIVE_BASELINE",
+      "scope": "BC175 Authoritative Autonomous Swarm Checkpoint Report (PENDING_OWNER_REVIEW; WITH EXTERNAL BLOCKERS, NOT 100% / NOT_OWNER_ACCEPTED): Professional OTA UI/UX refinement across all 4 portals (9/9 Owner issues OWNER-01..09 PASS; UX-01..15 13 PASS / 2 PARTIAL [UX-07, UX-12] / 0 FAIL, mean 5.35 -> 9.51/10), unified --bo-* Design System (docs/DESIGN_SYSTEM.md, WCAG 2.2 AA tested criteria, 4:3 sitewide card framing, 72/72 8-VP + 21/21 zoom + 60/60 Admin 0px overflow), hard 5-tab taxonomy separation (108 Hotels / 20 Resorts / 1 Villa / 0 Homestay / 129 public; idx_ks_loai_hinh_public USED in EXPLAIN), image catalog & copy hygiene (1,552 tracked in QUAN_TRI_BAN_QUYEN_ANH & IMAGE_LICENSES.json v2.1, 13 -> 0 public room dup groups, 2 -> 0 zero-photo hotels, 18 4:3 placeholders, 0 commercial_verified + HTTP 422 guard, 0 customer tech/demo/env leaks), 6-step OTA AI hard filters + counterfactual diagnostics (77/77 pytest PASS; VND ML honestly CHUA_DU_DU_LIEU), 102/102 strict CSP script-src-attr none (legacyRoutes=[], 0 inline on*=, 199/199 core php -l + 1 root = 200/200, 0 BOM), 28/42 Gates PASS (7 PARTIAL, 7 BLOCKED_EXTERNAL, 0 FAIL), 133/145 (91.72%) Word verified/fixed, 97.06% 22-subsystem progress (+0.05%, zero group at 100%), Section XXV 6/6 reconciled incl. independent qa-sink TX #545 email retry proof, 155 BC175 Chrome PNGs (40 fitz-verified embedded in 24-page PDF), 25/25 Wave 3B retest PASS & PII Guard PASS (0/0).",
+      "git_commits": [
+        "27b2356"
+      ]
     }
   ],
-  "updated_at": "2026-12-06T19:48:23+07:00",
-  "last_bc_checked": "BC174",
+  "updated_at": "2026-12-07T00:22:28+07:00",
+  "last_bc_checked": "BC175",
   "incremental_check_bc171": {
     "unchanged_before_bc170": 278,
     "new_added": 1,
     "total_read": 279,
     "new_file": "170_Autonomous_Swarm_Hoan_Thien_Va_Nghiem_Thu_Dong_Vai_Toan_Bo_BookingOne.pdf"
   },
-  "disk_total_reports": 283,
+  "disk_total_reports": 284,
   "bc172_added_reports": [
     "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
     "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
@@ -4983,5 +5002,9 @@
   "bc174_added_reports": [
     "174_Autonomous_Swarm_Checkpoint_Khep_Kin_Word_Ha_Tang_Va_Kiem_Dinh_5_AI_Co_Chan_Ngoai_Vi_BookingOne.pdf"
   ],
-  "note_bc174": "Published and indexed BC174 authoritative PDF report (16 pages, 24 fitz-verified embedded images, SHA-256 verified, PII Guard v2 PASS 0/0, visual QA PASS) with all aggregate counts recomputed programmatically from files[] (283/283 on disk)."
+  "note_bc174": "Published and indexed BC174 authoritative PDF report (16 pages, 24 fitz-verified embedded images, SHA-256 verified, PII Guard v2 PASS 0/0, visual QA PASS) with all aggregate counts recomputed programmatically from files[] (283/283 on disk).",
+  "bc175_added_reports": [
+    "175_Autonomous_Swarm_Hoan_Thien_UI_UX_Chuyen_Nghiep_4_Cong_Chuan_Hoa_Hinh_Anh_Tim_Kiem_AI_Va_Nghiem_Thu_BookingOne.pdf"
+  ],
+  "note_bc175": "Published and indexed sole BC175 authoritative PDF report (24 pages, 4469627 bytes, 40 fitz-verified embedded images, SHA-256 5dacb4da7c871973..., PII Guard PASS 0/0, visual QA PASS) with all aggregate counts recomputed programmatically from files[] (284/284 on disk)."
 }
