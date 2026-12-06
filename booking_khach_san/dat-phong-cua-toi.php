@@ -24,11 +24,14 @@ $stmt = $db->prepare("
            (SELECT a.Duong_Dan_Anh FROM ANH_KHACHSAN a
             WHERE a.Ma_Khach_San = k.Ma_Khach_San AND a.La_Anh_Chinh = 1
             ORDER BY a.Thu_Tu_Hien_Thi LIMIT 1) AS Anh_KS,
-           (SELECT lp.Ten_Loai_Phong FROM DATPHONG_PHONG dpp
+           (SELECT GROUP_CONCAT(CONCAT(lp.Ten_Loai_Phong, ' ×', dpp.So_Luong_Phong) ORDER BY dpp.Ma_Loai_Phong ASC, dpp.Ma_Dat_Phong_Phong ASC SEPARATOR ', ')
+            FROM DATPHONG_PHONG dpp
             JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
-            WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong LIMIT 1) AS Ten_Phong,
-           (SELECT dpp.So_Luong_Phong FROM DATPHONG_PHONG dpp
-            WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong LIMIT 1) AS So_Phong,
+            WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Ten_Phong,
+           (SELECT COALESCE(SUM(dpp.So_Luong_Phong), 0) FROM DATPHONG_PHONG dpp
+            WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS So_Phong,
+           (SELECT COUNT(*) FROM DATPHONG_PHONG dpp
+            WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS So_Loai_Phong,
            (SELECT COUNT(*) FROM DANHGIA dg
             WHERE dg.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Da_Danh_Gia
     FROM DATPHONG dp
@@ -97,7 +100,7 @@ include 'includes/navbar.php';
                 ];
             }
             $canCancel  = in_array($dp['Trang_Thai_Dat_Phong'], ['cho_xac_nhan','da_xac_nhan'], true);
-            $canExtend  = in_array($dp['Trang_Thai_Dat_Phong'], ['da_xac_nhan','da_nhan_phong','da_tra_phong'], true);
+            $canExtend  = in_array($dp['Trang_Thai_Dat_Phong'], ['da_xac_nhan','da_nhan_phong'], true);
             $todayIso   = function_exists('boToday') ? boToday() : date('Y-m-d');
             $isCompleted = ((string)$dp['Trang_Thai_Dat_Phong'] === 'da_tra_phong')
                            && substr((string)($dp['Ngay_Tra_Phong'] ?? ''), 0, 10) <= $todayIso;
@@ -122,8 +125,13 @@ include 'includes/navbar.php';
                 </div>
                 <div class="bhc-meta">
                     <span><i class="fa-solid fa-hashtag"></i> <?= e($dp['Ma_Don_Dat_Phong']) ?></span>
-                    <?php if ($dp['Ten_Phong']): ?>
-                    <span><i class="fa-solid fa-door-open"></i> <?= e($dp['Ten_Phong']) ?> × <?= (int)$dp['So_Phong'] ?></span>
+                    <?php if (!empty($dp['Ten_Phong'])): ?>
+                    <span>
+                        <i class="fa-solid fa-door-open"></i> <?= e($dp['Ten_Phong']) ?>
+                        <?php if ((int)($dp['So_Loai_Phong'] ?? 1) > 1): ?>
+                        <em style="color:#0284c7;font-style:normal;font-weight:600"> (<?= (int)$dp['So_Loai_Phong'] ?> hạng · <?= (int)$dp['So_Phong'] ?> phòng)</em>
+                        <?php endif; ?>
+                    </span>
                     <?php endif; ?>
                 </div>
                 <div class="bhc-dates">

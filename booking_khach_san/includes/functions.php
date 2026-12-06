@@ -1525,9 +1525,15 @@ function calculateSingleHotelDistance(array $hotelRow, ?array $destState, int $p
     return $enriched[0] ?? $hotelRow;
 }
 
+// [BC173] Shared AI internal-auth headers, cache invalidation & outage telemetry helpers
+if (is_file(__DIR__ . '/ai-recommendation-functions.php')) {
+    require_once __DIR__ . '/ai-recommendation-functions.php';
+}
+
 /**
  * Gửi HTTP POST JSON tới Flask Hybrid Recommendation API (`/api/recommendations`).
  * Địa chỉ và timeout được cấu hình tập trung tại `config/config.php`.
+ * Tự động gắn `X-BookingOne-Internal-Token` và ghi telemetry sự cố (`WR-AI-007`).
  *
  * @param array       $payload        Dữ liệu tiêu chí khách hàng gửi lên Flask API
  * @param string|null $apiBaseUrl     Ghi đè URL khi kiểm thử (mặc định dùng FLASK_RECOMMENDATION_API_URL)
@@ -1539,9 +1545,11 @@ function callFlaskRecommendationApi(
     ?string $apiBaseUrl = null,
     int $timeoutSeconds = 0
 ): array {
-    $baseUrl = $apiBaseUrl !== null && trim($apiBaseUrl) !== ''
-        ? rtrim(trim($apiBaseUrl), '/')
-        : (defined('FLASK_RECOMMENDATION_API_URL') ? FLASK_RECOMMENDATION_API_URL : 'http://127.0.0.1:5000');
+    $baseUrl = function_exists('boGetAiApiBaseUrl')
+        ? boGetAiApiBaseUrl($apiBaseUrl)
+        : ($apiBaseUrl !== null && trim($apiBaseUrl) !== ''
+            ? rtrim(trim($apiBaseUrl), '/')
+            : (defined('FLASK_RECOMMENDATION_API_URL') ? FLASK_RECOMMENDATION_API_URL : 'http://127.0.0.1:5000'));
 
     $timeout = $timeoutSeconds > 0
         ? $timeoutSeconds
@@ -1559,6 +1567,16 @@ function callFlaskRecommendationApi(
         ];
     }
 
+    $reqHeaders = function_exists('boBuildAiInternalHeaders')
+        ? boBuildAiInternalHeaders([
+            'Content-Type: application/json; charset=utf-8',
+            'Accept: application/json',
+        ])
+        : [
+            'Content-Type: application/json; charset=utf-8',
+            'Accept: application/json',
+        ];
+
     $rawResponse = false;
     $httpStatus  = 0;
     $connError   = '';
@@ -1569,10 +1587,7 @@ function callFlaskRecommendationApi(
             CURLOPT_POST           => true,
             CURLOPT_POSTFIELDS     => $jsonBody,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER     => [
-                'Content-Type: application/json; charset=utf-8',
-                'Accept: application/json',
-            ],
+            CURLOPT_HTTPHEADER     => $reqHeaders,
             CURLOPT_CONNECTTIMEOUT => min(3, $timeout),
             CURLOPT_TIMEOUT        => $timeout,
         ]);
@@ -1583,10 +1598,16 @@ function callFlaskRecommendationApi(
         }
         curl_close($ch);
     } else {
+        $headerStr = function_exists('boBuildAiInternalHeaderString')
+            ? boBuildAiInternalHeaderString([
+                'Content-Type: application/json; charset=utf-8',
+                'Accept: application/json',
+            ])
+            : "Content-Type: application/json; charset=utf-8\r\nAccept: application/json\r\n";
         $context = stream_context_create([
             'http' => [
                 'method'        => 'POST',
-                'header'        => "Content-Type: application/json; charset=utf-8\r\nAccept: application/json\r\n",
+                'header'        => $headerStr,
                 'content'       => $jsonBody,
                 'timeout'       => $timeout,
                 'ignore_errors' => true,
@@ -1607,6 +1628,11 @@ function callFlaskRecommendationApi(
     }
 
     if ($rawResponse === false || $httpStatus === 0) {
+        if (function_exists('boLogAiOutageEvent')) {
+            boLogAiOutageEvent('flask_recommendations', 'flask_connection_failed', 0, [
+                'timeout_sec' => $timeout,
+            ]);
+        }
         return [
             'ok'          => false,
             'http_status' => 0,
@@ -1619,6 +1645,9 @@ function callFlaskRecommendationApi(
 
     $decoded = json_decode((string)$rawResponse, true);
     if (!is_array($decoded)) {
+        if (function_exists('boLogAiOutageEvent')) {
+            boLogAiOutageEvent('flask_recommendations', 'invalid_api_response', $httpStatus);
+        }
         return [
             'ok'          => false,
             'http_status' => $httpStatus,
@@ -1629,10 +1658,16 @@ function callFlaskRecommendationApi(
     }
 
     if ($httpStatus !== 200 || empty($decoded['success'])) {
+        $errCode = (string)($decoded['error_code'] ?? 'api_error');
+        if ($httpStatus >= 500 || $httpStatus === 401 || $httpStatus === 403) {
+            if (function_exists('boLogAiOutageEvent')) {
+                boLogAiOutageEvent('flask_recommendations', $errCode, $httpStatus);
+            }
+        }
         return [
             'ok'          => false,
             'http_status' => $httpStatus,
-            'error_code'  => (string)($decoded['error_code'] ?? 'api_error'),
+            'error_code'  => $errCode,
             'message'     => (string)($decoded['message'] ?? ('Hệ thống gợi ý AI trả về lỗi HTTP ' . $httpStatus . '.')),
             'data'        => $decoded,
         ];
@@ -1704,8 +1739,14 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
  */
 function getVndPriceModelStatus(): array
 {
-    $baseUrl  = defined('FLASK_RECOMMENDATION_API_URL') ? FLASK_RECOMMENDATION_API_URL : 'http://127.0.0.1:5000';
-    $endpoint = rtrim($baseUrl, '/') . '/api/price-model-status';
+    $baseUrl  = function_exists('boGetAiApiBaseUrl')
+        ? boGetAiApiBaseUrl()
+        : (defined('FLASK_RECOMMENDATION_API_URL') ? rtrim((string)FLASK_RECOMMENDATION_API_URL, '/') : 'http://127.0.0.1:5000');
+    $endpoint = $baseUrl . '/api/price-model-status';
+
+    $reqHeaders = function_exists('boBuildAiInternalHeaders')
+        ? boBuildAiInternalHeaders(['Accept: application/json'])
+        : ['Accept: application/json'];
 
     $raw = false;
     $code = 0;
@@ -1715,11 +1756,32 @@ function getVndPriceModelStatus(): array
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 2,
             CURLOPT_TIMEOUT        => 3,
-            CURLOPT_HTTPHEADER     => ['Accept: application/json'],
+            CURLOPT_HTTPHEADER     => $reqHeaders,
         ]);
         $raw = curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
+    } else {
+        $hdrStr = function_exists('boBuildAiInternalHeaderString')
+            ? boBuildAiInternalHeaderString(['Accept: application/json'])
+            : "Accept: application/json\r\n";
+        $ctx = stream_context_create([
+            'http' => [
+                'method'        => 'GET',
+                'header'        => $hdrStr,
+                'timeout'       => 3,
+                'ignore_errors' => true,
+            ],
+        ]);
+        $raw = @file_get_contents($endpoint, false, $ctx);
+        if (isset($http_response_header) && is_array($http_response_header)) {
+            foreach ($http_response_header as $hdr) {
+                if (preg_match('#^HTTP/\S+\s+(\d{3})#', (string)$hdr, $m)) {
+                    $code = (int)$m[1];
+                    break;
+                }
+            }
+        }
     }
 
     if ($raw !== false && $code === 200) {
@@ -1728,6 +1790,8 @@ function getVndPriceModelStatus(): array
             $dec['source'] = 'flask_api';
             return $dec;
         }
+    } elseif (function_exists('boLogAiOutageEvent')) {
+        boLogAiOutageEvent('price_model_status', $code === 0 ? 'flask_connection_failed' : ('http_' . $code), $code);
     }
 
     $localReport = dirname(ROOT_PATH) . '/BookingOne_AI/data/bookingone_vnd_price_quality_report.json';

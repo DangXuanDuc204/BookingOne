@@ -98,16 +98,24 @@ if (!empty($haManaged)) {
         // Unified, deduplicated, severity-tiered operational alerts across all domains (BC158)
         $haDashboardAlerts = haCollectDashboardAlerts($db, $haScopeIds, $haSelectedHotelId);
 
-        // Front desk upcoming arrivals / in-house preview (matches CICO: excludes past-stay confirmed bookings)
+        // Front desk upcoming arrivals / in-house preview (matches CICO: excludes past-stay confirmed bookings; aggregated for multi-room)
         $haDash['upcoming_frontdesk'] = $db->query("
             SELECT dp.Ma_Dat_Phong, dp.Ma_Don_Dat_Phong, dp.Ma_Khach_San, dp.Ten_Nguoi_Lien_He,
                    dp.So_Dien_Thoai_Lien_He, dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong,
                    dp.Trang_Thai_Dat_Phong, dp.Trang_Thai_Thanh_Toan, dp.Tong_Tien,
-                   ks.Ten_Khach_San, lp.Ten_Loai_Phong, dpp.So_Luong_Phong
+                   ks.Ten_Khach_San,
+                   (SELECT GROUP_CONCAT(CONCAT(lp2.Ten_Loai_Phong, ' ×', dpp2.So_Luong_Phong) ORDER BY dpp2.Ma_Loai_Phong ASC SEPARATOR ', ')
+                    FROM DATPHONG_PHONG dpp2
+                    JOIN LOAI_PHONG lp2 ON lp2.Ma_Loai_Phong = dpp2.Ma_Loai_Phong
+                    WHERE dpp2.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Room_Summary,
+                   (SELECT COALESCE(SUM(dpp3.So_Luong_Phong), 0)
+                    FROM DATPHONG_PHONG dpp3
+                    WHERE dpp3.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Total_Rooms,
+                   (SELECT COUNT(*)
+                    FROM DATPHONG_PHONG dpp4
+                    WHERE dpp4.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Room_Type_Count
             FROM DATPHONG dp
             JOIN KHACHSAN ks ON ks.Ma_Khach_San = dp.Ma_Khach_San
-            LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
-            LEFT JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
             WHERE dp.Ma_Khach_San IN ($idsSql)
               AND (
                   dp.Trang_Thai_Dat_Phong = 'da_nhan_phong'
@@ -481,7 +489,17 @@ $haHeroTitle = $haSelectedHotel
                             </td>
                             <td>
                                 <div style="font-weight:600;font-size:12px"><?= e((string)$uf['Ten_Khach_San']) ?></div>
-                                <div style="font-size:11.2px;color:#64748b"><?= e((string)($uf['Ten_Loai_Phong'] ?? 'Hạng phòng')) ?> × <?= (int)($uf['So_Luong_Phong'] ?? 1) ?></div>
+                                <?php
+                                $ufRoomSum = trim((string)($uf['Room_Summary'] ?? ''));
+                                $ufTotalRm = max(1, (int)($uf['Total_Rooms'] ?? 1));
+                                $ufTypeCnt = (int)($uf['Room_Type_Count'] ?? 1);
+                                ?>
+                                <div style="font-size:11.2px;color:#64748b">
+                                    <?= $ufRoomSum !== '' ? e($ufRoomSum) : ('Hạng phòng ×' . $ufTotalRm) ?>
+                                </div>
+                                <?php if ($ufTypeCnt > 1): ?>
+                                <span class="ha-badge ha-badge--blue" style="font-size:10px;padding:1px 6px;margin-top:2px">Nhiều hạng phòng · <?= $ufTotalRm ?>P</span>
+                                <?php endif; ?>
                             </td>
                             <td style="white-space:nowrap;font-size:11.6px;line-height:1.35">
                                 <div><?= e(haFormatDate((string)$uf['Ngay_Nhan_Phong'])) ?></div>

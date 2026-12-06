@@ -38,7 +38,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.api_goi_y import create_app
+from src.api_goi_y import _resolve_internal_api_token, create_app
 from src.goi_y_dich_vu import (
     LATE_CHECKOUT_POLICY_DISCLOSURE,
     ServiceRecommender,
@@ -235,11 +235,14 @@ def test_bc164_96_api_service_and_hybrid_aggregate_exhaustion_and_exclude():
         internal_api_token=internal_tok,
     )
     client = app.test_client()
+    auth_hdr = {"X-BookingOne-Internal-Token": internal_tok}
 
     # 1. /api/service-recommendations MUST reject #96 when raw=2 is exhausted by active booking #901 (2 rooms)
-    r_svc = client.post("/api/service-recommendations", json={
-        "hotel_id": 1, "room_type_id": 1, "adults": 2, "nights": 2, "rooms": 1, "checkout_date": "2026-12-20",
-    })
+    r_svc = client.post(
+        "/api/service-recommendations",
+        json={"hotel_id": 1, "room_type_id": 1, "adults": 2, "nights": 2, "rooms": 1, "checkout_date": "2026-12-20"},
+        headers=auth_hdr,
+    )
     assert r_svc.status_code == 200
     j_svc = r_svc.get_json()
     assert 96 not in [s["service_id"] for s in j_svc["ranked_services"]]
@@ -250,13 +253,13 @@ def test_bc164_96_api_service_and_hybrid_aggregate_exhaustion_and_exclude():
     assert rej_96["holding_booking_ids"] == [901]
     assert rej_96["aggregate_capacity_exhausted"] is True
 
-    # 2a. [BC166 Security] Public/unauthenticated or wrong-token exclude_booking_id=901 MUST be rejected HTTP 403
+    # 2a. [BC173 GATE 30 Security] Unauthenticated or wrong-token requests MUST be rejected HTTP 401
     r_unauth = client.post("/api/service-recommendations", json={
         "hotel_id": 1, "room_type_id": 1, "adults": 2, "nights": 2, "rooms": 1,
         "checkout_date": "2026-12-20", "exclude_booking_id": 901,
     })
-    assert r_unauth.status_code == 403
-    assert r_unauth.get_json()["error_code"] == "unauthorized_exclude_booking_id"
+    assert r_unauth.status_code == 401
+    assert r_unauth.get_json()["error_code"] == "unauthorized_internal_api"
 
     r_wrong_tok = client.post(
         "/api/service-recommendations",
@@ -266,8 +269,8 @@ def test_bc164_96_api_service_and_hybrid_aggregate_exhaustion_and_exclude():
         },
         headers={"X-BookingOne-Internal-Token": "wrong-token"},
     )
-    assert r_wrong_tok.status_code == 403
-    assert r_wrong_tok.get_json()["error_code"] == "unauthorized_exclude_booking_id"
+    assert r_wrong_tok.status_code == 401
+    assert r_wrong_tok.get_json()["error_code"] == "unauthorized_internal_api"
 
     # 2b. Authorized internal caller passing X-BookingOne-Internal-Token + exclude_booking_id=901 restores 2 slots
     r_excl = client.post(
@@ -276,7 +279,7 @@ def test_bc164_96_api_service_and_hybrid_aggregate_exhaustion_and_exclude():
             "hotel_id": 1, "room_type_id": 1, "adults": 2, "nights": 2, "rooms": 1,
             "checkout_date": "2026-12-20", "exclude_booking_id": 901,
         },
-        headers={"X-BookingOne-Internal-Token": internal_tok},
+        headers=auth_hdr,
     )
     assert r_excl.status_code == 200
     j_excl = r_excl.get_json()
@@ -286,16 +289,20 @@ def test_bc164_96_api_service_and_hybrid_aggregate_exhaustion_and_exclude():
     assert svc_96[0]["turnover_check"]["existing_late_checkout_rooms"] == 0
 
     # 3. Negative exclude_booking_id -> HTTP 400
-    r_bad_excl = client.post("/api/service-recommendations", json={
-        "hotel_id": 1, "room_type_id": 1, "checkout_date": "2026-12-20", "exclude_booking_id": -5,
-    })
+    r_bad_excl = client.post(
+        "/api/service-recommendations",
+        json={"hotel_id": 1, "room_type_id": 1, "checkout_date": "2026-12-20", "exclude_booking_id": -5},
+        headers=auth_hdr,
+    )
     assert r_bad_excl.status_code == 400
     assert r_bad_excl.get_json()["error_code"] == "invalid_exclude_booking_id"
 
     # 4. /api/recommendations (Hybrid) MUST also exclude #96 when aggregate capacity on checkout_date is exhausted
-    r_hyb = client.post("/api/recommendations", json={
-        "checkin": "2026-12-18", "checkout": "2026-12-20", "adults": 2, "rooms": 1, "mode": "bookable", "top_n": 5,
-    })
+    r_hyb = client.post(
+        "/api/recommendations",
+        json={"checkin": "2026-12-18", "checkout": "2026-12-20", "adults": 2, "rooms": 1, "mode": "bookable", "top_n": 5},
+        headers=auth_hdr,
+    )
     assert r_hyb.status_code == 200
     lp1 = r_hyb.get_json()["recommendations"][0]
     assert 96 not in [s["service_id"] for s in lp1["recommended_services"]]
@@ -357,6 +364,9 @@ def test_bc164_post_stay_review_eligibility_all_public_hotels_unrated():
 
     app = create_app(catalog_loader=lambda: cat, service_catalog_loader=load_service_catalog_from_mysql)
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
     resp = client.post("/api/recommendations", json={
         "checkin": ci, "checkout": co, "adults": 2, "children": 0, "rooms": 1, "mode": "bookable", "top_n": 20,
     })
@@ -409,6 +419,9 @@ def test_bc164_vnd_ml_terminology_consistency():
 
     app = create_app(catalog_loader=build_test_bookable_catalog, price_quality_loader=lambda: audit)
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
     resp = client.get("/api/price-model-status")
     assert resp.status_code == 200
     body = resp.get_json()

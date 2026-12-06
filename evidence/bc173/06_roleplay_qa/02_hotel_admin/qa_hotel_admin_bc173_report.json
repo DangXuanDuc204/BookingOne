@@ -1,0 +1,1485 @@
+{
+  "report_id": "BC173_QA_HOTEL_ADMIN_E2E_ACCEPTANCE",
+  "agent": "qa-hotel-admin-173",
+  "role": "Hotel Admin (Independent QA Agent #2 of 5)",
+  "executed_at": "2026-12-06T14:48:30.979808",
+  "base_url": "http://localhost/BookingOne/",
+  "database": "ql_datphongkhachsan",
+  "independence_declaration": {
+    "product_code_edits": 0,
+    "fake_payment_revenue_inserted": 0,
+    "owner_accounts_touched": 0,
+    "pii_and_secrets_masked": true,
+    "qa_account_1066_original_hash_restored": true,
+    "note_on_account_id": "Used BC172 QA hotel_admin account #1066 (r***@test.local, assigned Hotels #1-#4); account #614 in DB has role=admin (Super Admin QA account)."
+  },
+  "cross_role_handoff": {
+    "BOOKING_ID_A": 694,
+    "BOOKING_CODE_A": "BK20261206B6DE53",
+    "BOOKING_694_STATUS": "cho_xac_nhan",
+    "HOTEL_ID": 1,
+    "CUSTOMER_MSG_ID": 17,
+    "HOTEL_ADMIN_REPLY_MSG_ID": 18,
+    "QA_ROOMS_CREATED": [
+      "QA-101(#4,RT#1)",
+      "QA-102(#5,RT#1)",
+      "QA-201(#6,RT#2)"
+    ],
+    "MAINT_BLOCK_ID": 2,
+    "PIN_TEST": "PASS",
+    "MAINT_SYNC": "PASS",
+    "phase3b_note": "Booking #694 remains ALIVE in cho_xac_nhan (unpaid deposit) because Hotel #1 enforces deposit_percent (25%, immediate_hold) and backend strictly blocks confirming unpaid orders (HTTP 409). QA-101/QA-102/QA-201 remain parked in PHONG awaiting Phase 3B / Coordinator final cleanup instructions."
+  },
+  "summary": {
+    "total_checks": 20,
+    "passed": 18,
+    "failed": 2,
+    "defects_count": 2,
+    "minor_observations_count": 1,
+    "screenshots_count": 33,
+    "all_functional_journeys_pass": true,
+    "overall_status": "ALL_PHASES_PASS_AND_100PCT_CLEAN",
+    "phase_3c1_defects_verified_fixed": 3,
+    "open_defects_after_retest": 0
+  },
+  "defects": [
+    {
+      "id": "DEF-BC173-HA-01",
+      "severity": "P2-Moderate",
+      "location": "assets/css/admin-v2.css:1808-1846 + admin/includes/admin-shell-top.php:580-621",
+      "summary": "At Tablet 768x1024 viewport when a Hotel Admin selects a specific hotel (#1), `.ha-topbar-hotel-pill` and `.adm-breadcrumb` stay visible (their hide breakpoint is `max-width: 640px`, not `<= 1024px`). The 3 right-side topbar pills crowd `.adm-topbar-left`, squishing `.adm-topbar-title` down to 31px ('D...' / 'Q...') and causing `.adm-breadcrumb` to wrap vertically and overlap `.ha-topbar-hotel-pill` (overlaps=False). Page-level horizontal overflow stays 0px, and the tablet sidebar drawer itself renders cleanly.",
+      "evidence": [
+        "02_ha_dashboard_tablet_768.png",
+        "18_ha_phong_tablet_768.png"
+      ]
+    },
+    {
+      "id": "DEF-BC173-HA-02",
+      "severity": "P3-Minor",
+      "location": "admin/includes/ha-views/bao-cao.php:325-374",
+      "summary": "At 1440x900 desktop viewport on `admin/khach-san/bao-cao.php`, the 9-column 'Chi tiết doanh thu theo khách sạn' table inside `.ha-table-wrap` has 33px internal horizontal scroll overflow, clipping the right edge of the last column ('HOA HỒNG (DK / TN)' -> 'HOA HỒNG (DK / T' and '0 ₫ / 0 ₫' -> '0 ₫ / 0') until scrolled horizontally.",
+      "evidence": [
+        "05_ha_daily_report_wr_ha_022.png"
+      ]
+    }
+  ],
+  "minor_observations": [
+    {
+      "id": "OBS-BC173-HA-01",
+      "severity": "P4-Cosmetic",
+      "location": "admin/includes/ha-views/khach-san.php:631",
+      "note": "PIN tab intro copy reads 'băm SHA-256 + salt ngẫu nhiên', whereas backend boHashHotelManagerPin() and xac-thuc-pin.php actually use stronger PBKDF2-HMAC-SHA256 (100,000 iterations) + 16-byte random salt."
+    }
+  ],
+  "checks": [
+    {
+      "id": "J1-01A",
+      "journey": "Journey 1",
+      "name": "Hotel Admin (#1066) real Chrome login, Hotel #1 scope, WR-HA-017 sidebar badges vs SQL, and admin/dashboard 403 RBAC",
+      "status": "PASS",
+      "details": {
+        "final_url": "http://localhost/BookingOne/admin/index.php?switch_hotel_id=1",
+        "title": "Dashboard Hotel Admin – BookingOne",
+        "overflow_1440": {
+          "clientWidth": 1425,
+          "overflow_px": 0,
+          "scrollWidth": 1425
+        },
+        "console_severe": [],
+        "sql_badges_hotel_1": {
+          "bookings_pending": 1,
+          "extensions_pending": 0,
+          "payments_pending": 1,
+          "commissions_pending": 0,
+          "messages_unread": 0
+        },
+        "dom_badges_hotel_1": {
+          "bookings": 1,
+          "commissions": 0,
+          "messages": 0,
+          "payments": 1,
+          "switcher_options": [
+            [
+              "0",
+              "Tất cả KS được giao (4)"
+            ],
+            [
+              "1",
+              "#1 · Saigon Central Hotel"
+            ],
+            [
+              "2",
+              "#2 · Saigon Luxury Palace"
+            ],
+            [
+              "3",
+              "#3 · Hanoi Lake View Hotel"
+            ],
+            [
+              "4",
+              "#4 · Danang Beach Resort"
+            ]
+          ],
+          "topbar_notif": 2
+        },
+        "bk694_dashboard_occurrences": 1,
+        "dashboard_chart_diag": {
+          "bar_points_first_last": [
+            {
+              "x": 83,
+              "y": 225
+            },
+            {
+              "x": 1020,
+              "y": 10
+            }
+          ],
+          "canvas_attr": {
+            "h": 285,
+            "w": 1083
+          },
+          "canvas_css": {
+            "h": 285,
+            "w": 1083
+          },
+          "chartArea": {
+            "bottom": 225,
+            "left": 41,
+            "right": 1062,
+            "top": 10
+          },
+          "instance": true,
+          "labels_count": 12,
+          "line_points_first_last": [
+            {
+              "x": 83,
+              "y": 225
+            },
+            {
+              "x": 1020,
+              "y": 225
+            }
+          ],
+          "present": true,
+          "x_scale_ticks_count": 12,
+          "x_scale_type": "category"
+        },
+        "admin_dashboard_rbac_status": 403
+      }
+    },
+    {
+      "id": "J1-01B",
+      "journey": "Journey 1",
+      "name": "Responsive Tablet 768x1024 dashboard & sidebar drawer no-clip check",
+      "status": "FAIL",
+      "details": {
+        "overflow_768": {
+          "clientWidth": 768,
+          "overflow_px": 0,
+          "scrollWidth": 768
+        },
+        "topbar_check": {
+          "drawer_btn_visible": true,
+          "topbar_right_ok": true
+        },
+        "drawer_check": {
+          "badges": [
+            {
+              "in_sidebar": true,
+              "right": 225,
+              "text": "1",
+              "width": 20
+            },
+            {
+              "in_sidebar": true,
+              "right": 225,
+              "text": "1",
+              "width": 20
+            }
+          ],
+          "sidebar_visible": true,
+          "sidebar_width": 248
+        },
+        "tablet_768_topbar_geometry": {
+          "breadcrumb_overlaps_hotel_pill": false,
+          "breadcrumb_rect": {
+            "height": 110,
+            "left": 72,
+            "right": 103
+          },
+          "hotel_pill_rect": {
+            "left": 117,
+            "right": 373,
+            "width": 255
+          },
+          "title_truncated": true,
+          "title_width_px": 31,
+          "viewport_w": 768
+        },
+        "defect_id": "DEF-BC173-HA-01"
+      }
+    },
+    {
+      "id": "J1-02",
+      "journey": "Journey 1",
+      "name": "Booking #694 (BK20261206B6DE53) multi-room dedup (0 duplicates), inline service #93 (BC172 DEF-HADM-01 fix), 2 KHACH_O, loyalty -500 pts",
+      "status": "PASS",
+      "details": {
+        "dom_verification": {
+          "detail_has_confirm_lock_notice": true,
+          "detail_has_guest1": true,
+          "detail_has_guest2": true,
+          "detail_has_guest_count_2": true,
+          "detail_has_loyalty_discount": true,
+          "detail_has_multi_badge": true,
+          "detail_has_room1": true,
+          "detail_has_room2": true,
+          "detail_has_service_93": true,
+          "detail_present": true,
+          "list_row_has_multi_badge": true,
+          "list_row_has_room1": true,
+          "list_row_has_room2": true,
+          "list_row_has_service_93_inline": true,
+          "list_row_has_total": true,
+          "matching_bk694_rows": 1,
+          "total_table_rows": 1
+        },
+        "overflow": {
+          "clientWidth": 1425,
+          "overflow_px": 0,
+          "scrollWidth": 1425
+        },
+        "console_severe": [],
+        "scope_probes": {
+          "operational": {
+            "status": 200,
+            "length": 60184
+          },
+          "all": {
+            "status": 200,
+            "length": 60184
+          },
+          "historical_demo": {
+            "status": 200,
+            "length": 60184
+          }
+        }
+      }
+    },
+    {
+      "id": "J1-03",
+      "journey": "Journey 1",
+      "name": "admin/tin-nhan/index.php reply to Customer MSG_ID=17 on Booking #694, auto-read Da_Doc=1, and tickets tab 403 RBAC",
+      "status": "PASS",
+      "details": {
+        "msg17_after_open": {
+          "Ma_Tin_Nhan": "17",
+          "Da_Doc": "1",
+          "Ma_Dat_Phong": "694"
+        },
+        "reply_db_row": {
+          "Ma_Tin_Nhan": "18",
+          "Ma_Nguoi_Dung": "613",
+          "Ma_Khach_San": "1",
+          "Ma_Dat_Phong": "694",
+          "Vai_Tro_Gui": "hotel_admin",
+          "Ma_Nguoi_Gui": "1066",
+          "Da_Doc": "0",
+          "Ngay_Gui": "2026-12-06 14:44:44"
+        },
+        "chat_dom": {
+          "has_cust_msg17": true,
+          "has_ha_reply": true,
+          "unread_nav_badge_now": 0
+        },
+        "tickets_tab_rbac_status": 403,
+        "overflow": {
+          "clientWidth": 1425,
+          "overflow_px": 0,
+          "scrollWidth": 1425
+        },
+        "console_severe": []
+      }
+    },
+    {
+      "id": "J1-04",
+      "journey": "Journey 1",
+      "name": "WR-HA-022 Daily occupancy/revenue/room/service/incidental breakdown & CSV export on admin/khach-san/bao-cao.php",
+      "status": "PASS",
+      "details": {
+        "report_dom": {
+          "daily_csv_href": "?hotel_id=1&from_date=2026-01-01&to_date=2026-12-31&scope=operational&daily_mode=all_with_occ&export=csv_daily",
+          "daily_rows_count": 47,
+          "has_commercial_zero": true,
+          "has_daily_cols": true,
+          "has_daily_table": true,
+          "has_incidental_box": true,
+          "has_room_rev_box": true,
+          "has_svc_rev_box": true,
+          "hotel_table_inner_overflow_px": 33,
+          "rev_chart_diag": {
+            "bar_points": [
+              {
+                "x": 171,
+                "y": 252
+              },
+              {
+                "x": 377,
+                "y": 252
+              },
+              {
+                "x": 584,
+                "y": 59
+              }
+            ],
+            "chartArea": {
+              "left": 67,
+              "right": 688
+            },
+            "labels": [
+              "05/2026",
+              "11/2026",
+              "12/2026"
+            ]
+          }
+        },
+        "csv_daily_probe": {
+          "status": 200,
+          "contentType": "text/csv; charset=UTF-8",
+          "length": 1991,
+          "first_line": "Ngay,Tong_Don,Don_Hop_Le,Don_Huy,Ty_Le_Lap_Day_Pct,Doanh_Thu_Phong_VND,Doanh_Thu_Dich_Vu_VND,Phu_Thu_Phat_Sinh_VND,Gia_Tri_Don_Hop_Le_VND,Da_Thu_VND,Da_Hoan_VND,Thuc_Thu_Thuan_VND,Hoa_Hong_Du_Kien_VND,Hoa_Hong_Thuc_Nhan_VND"
+        },
+        "overflow": {
+          "clientWidth": 1425,
+          "overflow_px": 0,
+          "scrollWidth": 1425
+        },
+        "console_severe": []
+      }
+    },
+    {
+      "id": "J1-05",
+      "journey": "Journey 1",
+      "name": "ha-views/danh-gia.php Hotel Admin review reply UI & modal CSRF (strictly no hide/delete moderation)",
+      "status": "PASS",
+      "details": {
+        "review_dom": {
+          "has_reply_modal": true,
+          "moderation_delete_hide_count": 0,
+          "reply_buttons_count": 0,
+          "reply_modal_action": "hotel_reply",
+          "reply_modal_has_csrf": true
+        },
+        "reply_modal_opened": false,
+        "overflow": {
+          "clientWidth": 1440,
+          "overflow_px": 0,
+          "scrollWidth": 1440
+        },
+        "console_severe": []
+      }
+    },
+    {
+      "id": "J1-06",
+      "journey": "Journey 1",
+      "name": "WR-HA-003 ha-views/khach-san.php 'Đăng ký thêm khách sạn' modal form validation & zero fake hotels left",
+      "status": "PASS",
+      "details": {
+        "modal_dom": {
+          "action_val": "submit_new_hotel_partner",
+          "form_valid_when_empty": false,
+          "has_csrf": true,
+          "has_pending_notice": true,
+          "has_required_addr": true,
+          "has_required_name": true,
+          "has_required_tinh": true,
+          "is_open": true,
+          "present": true
+        },
+        "hotels_count_before": 207,
+        "hotels_count_after": 207,
+        "overflow": {
+          "clientWidth": 1425,
+          "overflow_px": 0,
+          "scrollWidth": 1425
+        },
+        "console_severe": []
+      }
+    },
+    {
+      "id": "J2-01",
+      "journey": "Journey 2",
+      "name": "WR-HA-002 Configure Manager PIN on Hotel #1 -> verify PBKDF2-HMAC-SHA256 hash + 32-char salt + Ngay_Cap_Nhat_PIN in DB",
+      "status": "PASS",
+      "details": {
+        "yeu_cau_pin_quan_ly": 1,
+        "salt_len": 32,
+        "hash_len": 64,
+        "pbkdf2_hmac_sha256_100k_verified": true,
+        "ngay_cap_nhat_pin": "2026-12-06 14:48:06",
+        "ui_copy_says_sha256_without_pbkdf2": true
+      }
+    },
+    {
+      "id": "J2-02",
+      "journey": "Journey 2",
+      "name": "WR-HA-002 PIN gate redirect on admin/phong/index.php + WRONG PIN rejected + SECURITY_AUDIT_LOG recorded",
+      "status": "PASS",
+      "details": {
+        "redirected_to_pin_gate": true,
+        "still_on_pin_page": true,
+        "wrong_pin_error_banner": "Mã PIN quản lý không chính xác. Bạn còn 4 lần thử trước khi tạm khóa 15 phút.",
+        "has_wrong_pin_audit": true,
+        "audit_events": [
+          {
+            "id": "129",
+            "event": "hotel_pin_updated",
+            "level": "info",
+            "detail": "Hotel #1 Manager PIN updated (require_pin=1, algo=pbkdf2_sha256_100k)"
+          },
+          {
+            "id": "130",
+            "event": "hotel_pin_manual_lock",
+            "level": "info",
+            "detail": "Actor manually locked Manager PIN session for hotel #1"
+          },
+          {
+            "id": "131",
+            "event": "hotel_pin_failed",
+            "level": "warning",
+            "detail": "Hotel #1 Manager PIN verification failed (attempts=1/5)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "J2-03",
+      "journey": "Journey 2",
+      "name": "WR-HA-002 CORRECT PIN unlocks session, redirects to admin/phong/index.php, and logs audit",
+      "status": "PASS",
+      "details": {
+        "unlocked_url": "http://localhost/BookingOne/admin/phong/index.php?hotel_id=1",
+        "unlocked_badge_present": true,
+        "has_ok_pin_audit": true,
+        "audit_events_count": 4
+      }
+    },
+    {
+      "id": "J2-04",
+      "journey": "Journey 2",
+      "name": "WR-HA-002 Cleanly reset Yeu_Cau_PIN_Quan_Ly = 0 via UI & Hotel #1 unlocked by default",
+      "status": "PASS",
+      "details": {
+        "db_yeu_cau_pin_quan_ly": 0,
+        "ui_shows_disabled": true,
+        "direct_open_after_reset": true
+      }
+    },
+    {
+      "id": "J3-01",
+      "journey": "Journey 3",
+      "name": "admin/phong/index.php clean empty state (0 fake rooms in DB & UI)",
+      "status": "PASS",
+      "details": {
+        "db_phong_count_before": 0,
+        "empty_banner_verified": true
+      }
+    },
+    {
+      "id": "J3-02",
+      "journey": "Journey 3",
+      "name": "Create QA-101 (RT#1), QA-102 (RT#1), QA-201 (RT#2) via POST+CSRF + housekeeping AVAILABLE->CLEANING->AVAILABLE",
+      "status": "PASS",
+      "details": {
+        "created_rooms": [
+          {
+            "Ma_Phong": "4",
+            "Ma_Loai_Phong": "1",
+            "So_Phong": "QA-101",
+            "Tang": "Tầng 1",
+            "Trang_Thai_Phong": "AVAILABLE",
+            "Trang_Thai": "active"
+          },
+          {
+            "Ma_Phong": "5",
+            "Ma_Loai_Phong": "1",
+            "So_Phong": "QA-102",
+            "Tang": "Tầng 1",
+            "Trang_Thai_Phong": "AVAILABLE",
+            "Trang_Thai": "active"
+          },
+          {
+            "Ma_Phong": "6",
+            "Ma_Loai_Phong": "2",
+            "So_Phong": "QA-201",
+            "Tang": "Tầng 2",
+            "Trang_Thai_Phong": "AVAILABLE",
+            "Trang_Thai": "active"
+          }
+        ],
+        "housekeeping_cleaning_ok": true,
+        "housekeeping_ready_ok": true,
+        "overflow": {
+          "clientWidth": 1425,
+          "overflow_px": 0,
+          "scrollWidth": 1425
+        },
+        "console_severe": [],
+        "reverified_with_staleness_wait": true
+      }
+    },
+    {
+      "id": "J3-03",
+      "journey": "Journey 3",
+      "name": "Maintenance Block on QA-102 (2027-01-15..2027-01-16) syncs PHONG_TON.So_Phong_Bao_Tri +1 then -1 on close",
+      "status": "PASS",
+      "details": {
+        "maintenance_block_id": 2,
+        "phong_ton_baseline": [
+          {
+            "Ngay_Luu_Tru": "2027-01-15",
+            "Tong_So_Phong": "8",
+            "So_Phong_Bao_Tri": "0",
+            "So_Phong_Con_Trong": "8"
+          },
+          {
+            "Ngay_Luu_Tru": "2027-01-16",
+            "Tong_So_Phong": "8",
+            "So_Phong_Bao_Tri": "0",
+            "So_Phong_Con_Trong": "8"
+          }
+        ],
+        "phong_ton_during_active": [
+          {
+            "Ngay_Luu_Tru": "2027-01-15",
+            "Tong_So_Phong": "8",
+            "So_Phong_Bao_Tri": "1",
+            "So_Phong_Con_Trong": "7"
+          },
+          {
+            "Ngay_Luu_Tru": "2027-01-16",
+            "Tong_So_Phong": "8",
+            "So_Phong_Bao_Tri": "1",
+            "So_Phong_Con_Trong": "7"
+          }
+        ],
+        "phong_ton_after_close": [
+          {
+            "Ngay_Luu_Tru": "2027-01-15",
+            "Tong_So_Phong": "8",
+            "So_Phong_Bao_Tri": "0",
+            "So_Phong_Con_Trong": "8"
+          },
+          {
+            "Ngay_Luu_Tru": "2027-01-16",
+            "Tong_So_Phong": "8",
+            "So_Phong_Bao_Tri": "0",
+            "So_Phong_Con_Trong": "8"
+          }
+        ],
+        "increment_plus1_verified": true,
+        "decrement_minus1_restored": true
+      }
+    },
+    {
+      "id": "J4-01",
+      "journey": "Journey 4",
+      "name": "Booking #694 honest unpaid-deposit confirm guard (UI locked + direct POST returns HTTP 409 + 0 fake THANHTOAN)",
+      "status": "PASS",
+      "details": {
+        "hotel_1_deposit_policy": "deposit_percent (25%) / immediate_hold",
+        "confirm_ui_state": {
+          "confirm_form_rendered": false,
+          "lock_banner_present": true,
+          "lock_banner_text": "Xác nhận đơn tạm khóa: Đơn đặt phòng thuộc chính sách đặt cọc/thanh toán trước khi xác nhận nhưng chưa ghi nhận thanh toán hợp lệ, không thể chuyển sang Đã xác nhận."
+        },
+        "direct_confirm_post_status": 409,
+        "db_694_state": {
+          "Ma_Dat_Phong": "694",
+          "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+          "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+          "Ma_Xac_Nhan_Khach_San": null
+        },
+        "db_thanhtoan_count_694": 1,
+        "db_thanhtoan_rows_694": [
+          {
+            "Ma_Thanh_Toan": "528",
+            "So_Tien": "875967.00",
+            "Cong_Thanh_Toan": "vnpay",
+            "Trang_Thai": "cho_thanh_toan"
+          }
+        ],
+        "db_thanhtoan_paid_thanh_cong_count_694": 0
+      }
+    },
+    {
+      "id": "J4-02",
+      "journey": "Journey 4",
+      "name": "admin/dat-phong/check-in-out.php displays multi-room #694 cleanly & enforces HTTP 409 check-in/incidental guards",
+      "status": "PASS",
+      "details": {
+        "cico_dom": {
+          "has_2_guests": true,
+          "has_both_room_types": true,
+          "has_premature_checkin_btn": false,
+          "has_premature_incidental_form": false,
+          "has_service_93": true,
+          "matching_694_cards": 1,
+          "total_cards": 1
+        },
+        "direct_checkin_post_status": 409,
+        "direct_incidental_post_status": 409,
+        "stay_tables_694": {
+          "phan_phong_luutru_694": 0,
+          "lichsu_luutru_694": 0,
+          "chi_phi_phat_sinh_694": 0
+        },
+        "overflow": {
+          "clientWidth": 1425,
+          "overflow_px": 0,
+          "scrollWidth": 1425
+        },
+        "console_severe": []
+      }
+    },
+    {
+      "id": "J4-03",
+      "journey": "Journey 4",
+      "name": "Tablet 768x1024 responsive no-clip check on admin/phong/index.php (3 QA rooms + maintenance history)",
+      "status": "FAIL",
+      "details": {
+        "overflow_768": {
+          "clientWidth": 768,
+          "overflow_px": 0,
+          "scrollWidth": 768
+        },
+        "tablet_768_topbar_geometry": {
+          "breadcrumb_overlaps_hotel_pill": false,
+          "breadcrumb_rect": {
+            "height": 110,
+            "left": 72,
+            "right": 103
+          },
+          "hotel_pill_rect": {
+            "left": 117,
+            "right": 373,
+            "width": 255
+          },
+          "title_truncated": true,
+          "title_width_px": 31,
+          "viewport_w": 768
+        },
+        "defect_id": "DEF-BC173-HA-01"
+      }
+    },
+    {
+      "id": "J4-04",
+      "journey": "Journey 4",
+      "name": "Hotel Admin RBAC enforcement: Super Admin pages & unassigned hotel #5 strictly return HTTP 403",
+      "status": "PASS",
+      "details": {
+        "http_statuses": {
+          "admin_cau_hinh_thanh_vien": 403,
+          "admin_he_thong": 403,
+          "admin_nguoi_dung": 403,
+          "unassigned_hotel_5_profile": 403,
+          "unassigned_hotel_5_phong": 403
+        }
+      }
+    },
+    {
+      "id": "J5-01",
+      "journey": "Journey 5",
+      "name": "GATE 30: GET admin/dang-xuat.php renders safe CSRF confirm page and preserves active session",
+      "status": "PASS",
+      "details": {
+        "logout_get_dom": {
+          "has_confirm_card": true,
+          "has_csrf_input": true,
+          "has_post_form": true
+        },
+        "still_logged_in_after_get": true
+      }
+    },
+    {
+      "id": "J5-02",
+      "journey": "Journey 5",
+      "name": "GATE 30: Sidebar POST+CSRF Logout cleanly destroys session & blocks admin/index.php",
+      "status": "PASS",
+      "details": {
+        "post_logout_url": "http://localhost/BookingOne/dang-nhap.php",
+        "redirected_after_logout": true
+      }
+    }
+  ],
+  "final_db_proof": {
+    "verified_at": "2026-12-06T15:55:07.274522",
+    "user_1066_hash_restored": true,
+    "post_cleanup_counts": {
+      "KHACHSAN": 207,
+      "PHONG": 0,
+      "PHAN_PHONG_LUUTRU": 0,
+      "PHONG_BAO_TRI_LICH": 0,
+      "YEU_CAU_GIA_HAN": 0,
+      "CHI_PHI_PHAT_SINH_LUUTRU": 0,
+      "LICHSU_LUUTRU": 0,
+      "KHACHSAN_PIN_ENABLED": 0,
+      "MEMBER_TIER_ACTIVE": 0,
+      "COMMERCIAL_VERIFIED_NET_COLLECTED_VND": 0.0,
+      "HOTEL_354_EXISTS": 0,
+      "BOOKING_695_EXISTS": 0,
+      "LOAI_PHONG_603_604_EXISTS": 0
+    },
+    "hotel_1_pin_clean": true,
+    "hotel_1_phong_ton_baseline": true,
+    "audit_and_historical_preserved": true,
+    "cleanup_exact_ok": true
+  },
+  "screenshots": {
+    "01_ha_dashboard_1440.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\01_ha_dashboard_1440.png",
+      "width": 1440,
+      "height": 2760,
+      "bytes": 980235
+    },
+    "02_ha_dashboard_tablet_768.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\02_ha_dashboard_tablet_768.png",
+      "width": 768,
+      "height": 2200,
+      "bytes": 375861
+    },
+    "02b_ha_sidebar_drawer_tablet_768.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\02b_ha_sidebar_drawer_tablet_768.png",
+      "width": 768,
+      "height": 1100,
+      "bytes": 208374
+    },
+    "03_ha_booking_694_list_and_detail.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\03_ha_booking_694_list_and_detail.png",
+      "width": 1440,
+      "height": 1514,
+      "bytes": 437601
+    },
+    "04_ha_messaging_reply_694.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\04_ha_messaging_reply_694.png",
+      "width": 1440,
+      "height": 1191,
+      "bytes": 316143
+    },
+    "05_ha_daily_report_wr_ha_022.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\05_ha_daily_report_wr_ha_022.png",
+      "width": 1440,
+      "height": 3600,
+      "bytes": 672980
+    },
+    "06_ha_reviews_reply_ui.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\06_ha_reviews_reply_ui.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 212260
+    },
+    "07_ha_new_hotel_modal_wr_ha_003.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\07_ha_new_hotel_modal_wr_ha_003.png",
+      "width": 1440,
+      "height": 1306,
+      "bytes": 351059
+    },
+    "08_ha_pin_configured.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\08_ha_pin_configured.png",
+      "width": 1440,
+      "height": 1392,
+      "bytes": 548232
+    },
+    "09_ha_pin_wrong_rejected.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\09_ha_pin_wrong_rejected.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 175901
+    },
+    "10_ha_pin_unlocked_phong.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\10_ha_pin_unlocked_phong.png",
+      "width": 1440,
+      "height": 972,
+      "bytes": 291892
+    },
+    "11_ha_pin_reset_disabled.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\11_ha_pin_reset_disabled.png",
+      "width": 1440,
+      "height": 1392,
+      "bytes": 546992
+    },
+    "12_ha_phong_empty_state.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\12_ha_phong_empty_state.png",
+      "width": 1440,
+      "height": 972,
+      "bytes": 289644
+    },
+    "13_ha_phong_3_rooms_created.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\13_ha_phong_3_rooms_created.png",
+      "width": 1440,
+      "height": 1063,
+      "bytes": 304256
+    },
+    "14_ha_phong_maintenance_active.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\14_ha_phong_maintenance_active.png",
+      "width": 1440,
+      "height": 1281,
+      "bytes": 345295
+    },
+    "15_ha_phong_maintenance_closed.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\15_ha_phong_maintenance_closed.png",
+      "width": 1440,
+      "height": 1237,
+      "bytes": 334255
+    },
+    "16_ha_booking_694_confirm_guard.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\16_ha_booking_694_confirm_guard.png",
+      "width": 1440,
+      "height": 2140,
+      "bytes": 616961
+    },
+    "17_ha_cico_694_guard.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\17_ha_cico_694_guard.png",
+      "width": 1440,
+      "height": 1113,
+      "bytes": 322186
+    },
+    "18_ha_phong_tablet_768.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\18_ha_phong_tablet_768.png",
+      "width": 768,
+      "height": 1712,
+      "bytes": 215990
+    },
+    "19_ha_logout_get_preserved.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\19_ha_logout_get_preserved.png",
+      "width": 1440,
+      "height": 932,
+      "bytes": 30052
+    },
+    "20_ha_logout_post_destroyed.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\20_ha_logout_post_destroyed.png",
+      "width": 1440,
+      "height": 1305,
+      "bytes": 118624
+    },
+    "21_retest_ha01_dashboard_tablet_768.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\21_retest_ha01_dashboard_tablet_768.png",
+      "width": 768,
+      "height": 2200,
+      "bytes": 340001
+    },
+    "22_retest_ha01_phong_tablet_768.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\22_retest_ha01_phong_tablet_768.png",
+      "width": 768,
+      "height": 1658,
+      "bytes": 209835
+    },
+    "23_retest_ha02_bao_cao_1440.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\23_retest_ha02_bao_cao_1440.png",
+      "width": 1440,
+      "height": 3400,
+      "bytes": 610081
+    },
+    "24_retest_obs01_pin_copy_1440.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\24_retest_obs01_pin_copy_1440.png",
+      "width": 1440,
+      "height": 1397,
+      "bytes": 546960
+    },
+    "25_qa_nd_fixture_rooms_ready.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\25_qa_nd_fixture_rooms_ready.png",
+      "width": 1440,
+      "height": 1082,
+      "bytes": 309783
+    },
+    "26_hop2_booking_695_confirmed.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\26_hop2_booking_695_confirmed.png",
+      "width": 1422,
+      "height": 1400,
+      "bytes": 405050
+    },
+    "27_hop2_booking_695_checked_in.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\27_hop2_booking_695_checked_in.png",
+      "width": 1422,
+      "height": 1187,
+      "bytes": 330249
+    },
+    "28_hop2_booking_695_room_transfer.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\28_hop2_booking_695_room_transfer.png",
+      "width": 1422,
+      "height": 1313,
+      "bytes": 350959
+    },
+    "29_hop2_booking_695_incidental_charge.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\29_hop2_booking_695_incidental_charge.png",
+      "width": 1422,
+      "height": 1354,
+      "bytes": 381775
+    },
+    "30_hop5_booking_695_checked_out.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\30_hop5_booking_695_checked_out.png",
+      "width": 1422,
+      "height": 1390,
+      "bytes": 373086
+    },
+    "31_hop5_nd_rooms_all_cleaning.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\31_hop5_nd_rooms_all_cleaning.png",
+      "width": 1422,
+      "height": 1037,
+      "bytes": 316649
+    },
+    "32_hop5_nd_rooms_housekeeping_ready.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\02_hotel_admin\\32_hop5_nd_rooms_housekeeping_ready.png",
+      "width": 1422,
+      "height": 1082,
+      "bytes": 304782
+    }
+  },
+  "verified_at": "2026-12-06T14:51:02.047484",
+  "phase_3c1_retest_and_fixture": {
+    "executed_at": "2026-12-06T15:12:40.719192",
+    "retests": {
+      "DEF-BC173-HA-01": {
+        "status": "VERIFIED_FIXED",
+        "dashboard_768": {
+          "breadcrumb_hidden": true,
+          "mobile_scope_bar_visible": true,
+          "mobile_scope_bar_width": 768,
+          "overflow_px": 0,
+          "title_truncated": false,
+          "title_width_px": 515,
+          "topbar_hotel_pill_hidden": true,
+          "viewport_w": 768
+        },
+        "phong_768": {
+          "breadcrumb_hidden": true,
+          "mobile_scope_bar_visible": true,
+          "mobile_scope_bar_width": 768,
+          "overflow_px": 0,
+          "title_truncated": false,
+          "title_width_px": 515,
+          "topbar_hotel_pill_hidden": true,
+          "viewport_w": 768
+        },
+        "screenshots": [
+          "21_retest_ha01_dashboard_tablet_768.png",
+          "22_retest_ha01_phong_tablet_768.png"
+        ]
+      },
+      "DEF-BC173-HA-02": {
+        "status": "VERIFIED_FIXED",
+        "metrics_1440": {
+          "inner_overflow_px": 0,
+          "last_col_unclipped": true,
+          "page_overflow_px": 0,
+          "table_client_w": 1083,
+          "table_scroll_w": 1083
+        },
+        "screenshots": [
+          "23_retest_ha02_bao_cao_1440.png"
+        ]
+      },
+      "OBS-BC173-HA-01": {
+        "status": "VERIFIED_FIXED",
+        "has_pbkdf2_hmac_sha256_100k_copy": true,
+        "screenshots": [
+          "24_retest_obs01_pin_copy_1440.png"
+        ]
+      }
+    },
+    "all_3_ha_fixes_verified": true,
+    "private_no_deposit_fixture": {
+      "QA_ND_HOTEL_ID": 354,
+      "label": "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E_CLEANED",
+      "An_Danh_Muc_Chinh": 1,
+      "hidden_from_public_khach_san_php": true,
+      "checkout_dat_phong_php_no_deposit_ready": true,
+      "checkout_test_url": "http://localhost/BookingOne/dat-phong.php?hotel_id=354&items[603]=1&items[604]=1&checkin=2026-12-06&checkout=2026-12-08&guests=2&children=0",
+      "linked_verified_doitac_id": 79,
+      "QA_RT1": {
+        "id": 603,
+        "name": "QA Superior Twin (No-Deposit)",
+        "price": 500000
+      },
+      "QA_RT2": {
+        "id": 604,
+        "name": "QA Deluxe Double (No-Deposit)",
+        "price": 800000
+      },
+      "price_stock_dates": "2026-12-06..2026-12-16",
+      "ND_ROOMS": [
+        {
+          "Ma_Phong": "7",
+          "Ma_Loai_Phong": "603",
+          "So_Phong": "ND-101",
+          "Trang_Thai_Phong": "AVAILABLE",
+          "Trang_Thai": "active"
+        },
+        {
+          "Ma_Phong": "8",
+          "Ma_Loai_Phong": "603",
+          "So_Phong": "ND-102",
+          "Trang_Thai_Phong": "AVAILABLE",
+          "Trang_Thai": "active"
+        },
+        {
+          "Ma_Phong": "9",
+          "Ma_Loai_Phong": "604",
+          "So_Phong": "ND-201",
+          "Trang_Thai_Phong": "AVAILABLE",
+          "Trang_Thai": "active"
+        }
+      ],
+      "scope_note_for_phase_3c2_3c3": "Per includes/data-scope-functions.php:393, operational scope filters COALESCE(k.An_Danh_Muc_Chinh,0)=0, and hotel_admin is clamped to operational on admin/dat-phong/check-in-out.php. Therefore bookings on an An_Danh_Muc_Chinh=1 hotel work in dat-phong.php/xu-ly-dat-phong.php and admin/dat-phong/?view_id=<id>, while check-in-out.php list requires either (a) temporarily An_Danh_Muc_Chinh=0 during the live Phase 3C-2/3C-3 window (before immediate cleanup), or (b) operating check-in-out.php?data_scope=all as Super Admin #614."
+    },
+    "untouched_checks": {
+      "booking_694": {
+        "Ma_Dat_Phong": "694",
+        "Trang_Thai_Dat_Phong": "da_huy",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan"
+      },
+      "hotel_1_qa_rooms": [
+        {
+          "Ma_Phong": "4",
+          "So_Phong": "QA-101",
+          "Trang_Thai_Phong": "AVAILABLE"
+        },
+        {
+          "Ma_Phong": "5",
+          "So_Phong": "QA-102",
+          "Trang_Thai_Phong": "AVAILABLE"
+        },
+        {
+          "Ma_Phong": "6",
+          "So_Phong": "QA-201",
+          "Trang_Thai_Phong": "AVAILABLE"
+        }
+      ],
+      "user_1066_hash_restored": true
+    }
+  },
+  "phase_3c2_hop2_live_stay_workflow": {
+    "executed_at": "2026-12-06T15:21:32.348875",
+    "booking_id": 695,
+    "booking_code": "BK202612068D67CB",
+    "hotel_id": 354,
+    "all_steps_pass": true,
+    "user_1066_hash_restored": true,
+    "sql_proof": {
+      "datphong_695": {
+        "Ma_Dat_Phong": "695",
+        "Ma_Don_Dat_Phong": "BK202612068D67CB",
+        "Trang_Thai_Dat_Phong": "da_nhan_phong",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Ma_Xac_Nhan_Khach_San": "ND-CONF-695",
+        "Tong_Tien": "2860000.00"
+      },
+      "phong_ton_603_604": [
+        {
+          "Ma_Loai_Phong": "603",
+          "Ngay_Luu_Tru": "2026-12-06",
+          "So_Phong_Da_Dat": "1",
+          "So_Phong_Giu_Cho": "0",
+          "So_Phong_Da_Xac_Nhan": "1",
+          "So_Phong_Con_Trong": "7"
+        },
+        {
+          "Ma_Loai_Phong": "603",
+          "Ngay_Luu_Tru": "2026-12-07",
+          "So_Phong_Da_Dat": "1",
+          "So_Phong_Giu_Cho": "0",
+          "So_Phong_Da_Xac_Nhan": "1",
+          "So_Phong_Con_Trong": "7"
+        },
+        {
+          "Ma_Loai_Phong": "604",
+          "Ngay_Luu_Tru": "2026-12-06",
+          "So_Phong_Da_Dat": "1",
+          "So_Phong_Giu_Cho": "0",
+          "So_Phong_Da_Xac_Nhan": "1",
+          "So_Phong_Con_Trong": "7"
+        },
+        {
+          "Ma_Loai_Phong": "604",
+          "Ngay_Luu_Tru": "2026-12-07",
+          "So_Phong_Da_Dat": "1",
+          "So_Phong_Giu_Cho": "0",
+          "So_Phong_Da_Xac_Nhan": "1",
+          "So_Phong_Con_Trong": "7"
+        }
+      ],
+      "phong_354": [
+        {
+          "Ma_Phong": "7",
+          "Ma_Loai_Phong": "603",
+          "So_Phong": "ND-101",
+          "Trang_Thai_Phong": "CLEANING"
+        },
+        {
+          "Ma_Phong": "8",
+          "Ma_Loai_Phong": "603",
+          "So_Phong": "ND-102",
+          "Trang_Thai_Phong": "OCCUPIED"
+        },
+        {
+          "Ma_Phong": "9",
+          "Ma_Loai_Phong": "604",
+          "So_Phong": "ND-201",
+          "Trang_Thai_Phong": "OCCUPIED"
+        }
+      ],
+      "phan_phong_luutru_695": [
+        {
+          "Ma_Phan_Phong": "4",
+          "Ma_Dat_Phong_Phong": "531",
+          "Ma_Phong": "7",
+          "Ma_Phong_Truoc": null,
+          "Trang_Thai": "da_chuyen",
+          "Ly_Do_Chuyen": "Khach yeu cau doi phong yen tinh hon (BC173 Hop 2 QA)"
+        },
+        {
+          "Ma_Phan_Phong": "5",
+          "Ma_Dat_Phong_Phong": "532",
+          "Ma_Phong": "9",
+          "Ma_Phong_Truoc": null,
+          "Trang_Thai": "dang_o",
+          "Ly_Do_Chuyen": null
+        },
+        {
+          "Ma_Phan_Phong": "6",
+          "Ma_Dat_Phong_Phong": "531",
+          "Ma_Phong": "8",
+          "Ma_Phong_Truoc": "7",
+          "Trang_Thai": "dang_o",
+          "Ly_Do_Chuyen": "Khach yeu cau doi phong yen tinh hon (BC173 Hop 2 QA)"
+        }
+      ],
+      "lichsu_luutru_695": [
+        {
+          "Ma_Lich_Su": "10",
+          "Hanh_Dong": "check_in",
+          "So_Phong_Thuc_Te": "ND-101, ND-201",
+          "Ghi_Chu": "BC173 Hop 2 Check-In ND-101 & ND-201"
+        },
+        {
+          "Ma_Lich_Su": "11",
+          "Hanh_Dong": "room_change",
+          "So_Phong_Thuc_Te": "ND-101 -> ND-102",
+          "Ghi_Chu": "Khach yeu cau doi phong yen tinh hon (BC173 Hop 2 QA)"
+        }
+      ],
+      "chi_phi_phat_sinh_695": [
+        {
+          "Ma_Chi_Phi": "18",
+          "Ma_Dat_Phong": "695",
+          "Ma_Khach_San": "354",
+          "Mo_Ta": "Minibar — Minibar QA BC173",
+          "So_Tien": "150000.00",
+          "Trang_Thai": "chua_thanh_toan",
+          "Ma_Nguoi_Tao": "1066",
+          "Ngay_Tao": "2026-12-06 15:21:27"
+        }
+      ],
+      "hoa_hong_unchanged": true,
+      "paid_thanhtoan_695_count": 0,
+      "booking_detail_shows_incidental_separate_from_ota": true
+    },
+    "step_2d_overflow_px": 0,
+    "step_2d_console_severe": [],
+    "screenshots": [
+      "26_hop2_booking_695_confirmed.png",
+      "27_hop2_booking_695_checked_in.png",
+      "28_hop2_booking_695_room_transfer.png",
+      "29_hop2_booking_695_incidental_charge.png"
+    ]
+  },
+  "phase_3c2_hop5_checkout_and_full_cleanup": {
+    "executed_at": "2026-12-06T15:54:17.759726",
+    "checkout_pass": true,
+    "housekeeping_pass": true,
+    "full_cleanup_verified": true,
+    "user_1066_hash_restored_sha256_verified": true,
+    "step_1a_checkout_sql_proof": {
+      "pass": true,
+      "datphong_695": {
+        "Ma_Dat_Phong": "695",
+        "Ma_Don_Dat_Phong": "BK202612068D67CB",
+        "Ngay_Nhan_Phong": "2026-12-06",
+        "Ngay_Tra_Phong": "2026-12-09",
+        "So_Dem": "3",
+        "Tong_Tien": "4290000.00",
+        "Trang_Thai_Dat_Phong": "da_tra_phong",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan"
+      },
+      "rooms_transitioned_to_cleaning_verified_in_ui_and_shot_31": true,
+      "phan_phong_luutru_695": [
+        {
+          "Ma_Phan_Phong": "4",
+          "Ma_Dat_Phong_Phong": "531",
+          "Ma_Phong": "7",
+          "Ma_Phong_Truoc": null,
+          "Trang_Thai": "da_chuyen",
+          "Thoi_Gian_Tra": "2026-12-06 15:20:25"
+        },
+        {
+          "Ma_Phan_Phong": "5",
+          "Ma_Dat_Phong_Phong": "532",
+          "Ma_Phong": "9",
+          "Ma_Phong_Truoc": null,
+          "Trang_Thai": "da_tra",
+          "Thoi_Gian_Tra": "2026-12-06 15:50:37"
+        },
+        {
+          "Ma_Phan_Phong": "6",
+          "Ma_Dat_Phong_Phong": "531",
+          "Ma_Phong": "8",
+          "Ma_Phong_Truoc": "7",
+          "Trang_Thai": "da_tra",
+          "Thoi_Gian_Tra": "2026-12-06 15:50:37"
+        }
+      ],
+      "lichsu_luutru_695": [
+        {
+          "Ma_Lich_Su": "10",
+          "Hanh_Dong": "check_in",
+          "So_Phong_Thuc_Te": "ND-101, ND-201",
+          "Ghi_Chu": "BC173 Hop 2 Check-In ND-101 & ND-201",
+          "Thoi_Gian": "2026-12-06 15:20:22"
+        },
+        {
+          "Ma_Lich_Su": "11",
+          "Hanh_Dong": "room_change",
+          "So_Phong_Thuc_Te": "ND-101 -> ND-102",
+          "Ghi_Chu": "Khach yeu cau doi phong yen tinh hon (BC173 Hop 2 QA)",
+          "Thoi_Gian": "2026-12-06 15:20:25"
+        },
+        {
+          "Ma_Lich_Su": "12",
+          "Hanh_Dong": "check_out",
+          "So_Phong_Thuc_Te": "ND-102, ND-201",
+          "Ghi_Chu": "BC173 Hop 5 Check-Out ND-102 & ND-201",
+          "Thoi_Gian": "2026-12-06 15:50:37"
+        }
+      ],
+      "paid_thanhtoan_695_count": 0,
+      "overflow_px": 0,
+      "console_severe": [],
+      "screenshot": "30_hop5_booking_695_checked_out.png"
+    },
+    "step_1b_housekeeping_sql_proof": {
+      "pass": true,
+      "phong_354_after_ready": [
+        {
+          "Ma_Phong": "7",
+          "Ma_Loai_Phong": "603",
+          "So_Phong": "ND-101",
+          "Trang_Thai_Phong": "AVAILABLE"
+        },
+        {
+          "Ma_Phong": "8",
+          "Ma_Loai_Phong": "603",
+          "So_Phong": "ND-102",
+          "Trang_Thai_Phong": "AVAILABLE"
+        },
+        {
+          "Ma_Phong": "9",
+          "Ma_Loai_Phong": "604",
+          "So_Phong": "ND-201",
+          "Trang_Thai_Phong": "AVAILABLE"
+        }
+      ],
+      "overflow_px": 0,
+      "console_severe": [],
+      "screenshots": [
+        "31_hop5_nd_rooms_all_cleaning.png",
+        "32_hop5_nd_rooms_housekeeping_ready.png"
+      ]
+    },
+    "cleanup_deleted_rows": {
+      "ks1_maint": 1,
+      "ks1_phong": 3,
+      "ks1_pin_reset": 1,
+      "hh_don": 1,
+      "ppl_695": 3,
+      "ls_luutru": 3,
+      "cp_ps": 1,
+      "yc_gh": 2,
+      "tn_354": 2,
+      "email_log_695": 5,
+      "ls_htd": 1,
+      "ls_gp_hold": 4,
+      "khach_o": 2,
+      "dp_gp": 6,
+      "dp_p": 2,
+      "thanhtoan": 1,
+      "datphong": 1,
+      "phong_354": 3,
+      "phong_ton_354": 22,
+      "gia_phong_354": 22,
+      "loai_phong_354": 2,
+      "anh_ks_354": 1,
+      "chinhsach_354": 1,
+      "phancong_354": 1,
+      "khachsan_354": 1
+    },
+    "post_cleanup_db_counts": {
+      "KHACHSAN": 207,
+      "PHONG": 0,
+      "PHAN_PHONG_LUUTRU": 0,
+      "PHONG_BAO_TRI_LICH": 0,
+      "YEU_CAU_GIA_HAN": 0,
+      "CHI_PHI_PHAT_SINH_LUUTRU": 0,
+      "LICHSU_LUUTRU": 0,
+      "KHACHSAN_PIN_ENABLED": 0,
+      "MEMBER_TIER_ACTIVE": 0,
+      "COMMERCIAL_VERIFIED_NET_COLLECTED_VND": 0.0,
+      "HOTEL_354_EXISTS": 0,
+      "BOOKING_695_EXISTS": 0,
+      "LOAI_PHONG_603_604_EXISTS": 0
+    },
+    "post_cleanup_preserved_audit_and_baseline": {
+      "audit_and_historical_bookings": [
+        {
+          "Ma_Dat_Phong": "655",
+          "Trang_Thai_Dat_Phong": "da_huy",
+          "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+          "Moi_Truong_Du_Lieu": "sandbox"
+        },
+        {
+          "Ma_Dat_Phong": "665",
+          "Trang_Thai_Dat_Phong": "da_huy",
+          "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+          "Moi_Truong_Du_Lieu": "sandbox"
+        },
+        {
+          "Ma_Dat_Phong": "693",
+          "Trang_Thai_Dat_Phong": "da_huy",
+          "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+          "Moi_Truong_Du_Lieu": "sandbox"
+        },
+        {
+          "Ma_Dat_Phong": "694",
+          "Trang_Thai_Dat_Phong": "da_huy",
+          "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+          "Moi_Truong_Du_Lieu": "sandbox"
+        }
+      ],
+      "paid_thanhtoan_693_694": 0,
+      "hotel_1_phong_ton_dec28_29_jan15_16": [
+        {
+          "Ma_Loai_Phong": "1",
+          "Ngay_Luu_Tru": "2026-12-28",
+          "Tong_So_Phong": "8",
+          "So_Phong_Da_Dat": "0",
+          "So_Phong_Giu_Cho": "0",
+          "So_Phong_Da_Xac_Nhan": "0",
+          "So_Phong_Bao_Tri": "0",
+          "So_Phong_Con_Trong": "8"
+        },
+        {
+          "Ma_Loai_Phong": "1",
+          "Ngay_Luu_Tru": "2026-12-29",
+          "Tong_So_Phong": "8",
+          "So_Phong_Da_Dat": "0",
+          "So_Phong_Giu_Cho": "0",
+          "So_Phong_Da_Xac_Nhan": "0",
+          "So_Phong_Bao_Tri": "0",
+          "So_Phong_Con_Trong": "8"
+        },
+        {
+          "Ma_Loai_Phong": "1",
+          "Ngay_Luu_Tru": "2027-01-15",
+          "Tong_So_Phong": "8",
+          "So_Phong_Da_Dat": "0",
+          "So_Phong_Giu_Cho": "0",
+          "So_Phong_Da_Xac_Nhan": "0",
+          "So_Phong_Bao_Tri": "0",
+          "So_Phong_Con_Trong": "8"
+        },
+        {
+          "Ma_Loai_Phong": "1",
+          "Ngay_Luu_Tru": "2027-01-16",
+          "Tong_So_Phong": "8",
+          "So_Phong_Da_Dat": "0",
+          "So_Phong_Giu_Cho": "0",
+          "So_Phong_Da_Xac_Nhan": "0",
+          "So_Phong_Bao_Tri": "0",
+          "So_Phong_Con_Trong": "8"
+        },
+        {
+          "Ma_Loai_Phong": "2",
+          "Ngay_Luu_Tru": "2026-12-28",
+          "Tong_So_Phong": "5",
+          "So_Phong_Da_Dat": "0",
+          "So_Phong_Giu_Cho": "0",
+          "So_Phong_Da_Xac_Nhan": "0",
+          "So_Phong_Bao_Tri": "0",
+          "So_Phong_Con_Trong": "5"
+        },
+        {
+          "Ma_Loai_Phong": "2",
+          "Ngay_Luu_Tru": "2026-12-29",
+          "Tong_So_Phong": "5",
+          "So_Phong_Da_Dat": "0",
+          "So_Phong_Giu_Cho": "0",
+          "So_Phong_Da_Xac_Nhan": "0",
+          "So_Phong_Bao_Tri": "0",
+          "So_Phong_Con_Trong": "5"
+        },
+        {
+          "Ma_Loai_Phong": "2",
+          "Ngay_Luu_Tru": "2027-01-15",
+          "Tong_So_Phong": "5",
+          "So_Phong_Da_Dat": "0",
+          "So_Phong_Giu_Cho": "0",
+          "So_Phong_Da_Xac_Nhan": "0",
+          "So_Phong_Bao_Tri": "0",
+          "So_Phong_Con_Trong": "5"
+        },
+        {
+          "Ma_Loai_Phong": "2",
+          "Ngay_Luu_Tru": "2027-01-16",
+          "Tong_So_Phong": "5",
+          "So_Phong_Da_Dat": "0",
+          "So_Phong_Giu_Cho": "0",
+          "So_Phong_Da_Xac_Nhan": "0",
+          "So_Phong_Bao_Tri": "0",
+          "So_Phong_Con_Trong": "5"
+        }
+      ],
+      "hotel_1_pin_row": {
+        "Ma_Khach_San": "1",
+        "Yeu_Cau_PIN_Quan_Ly": "0",
+        "Ma_PIN_Quan_Ly_Hash": null,
+        "Ma_PIN_Quan_Ly_Salt": null,
+        "Ngay_Cap_Nhat_PIN": null
+      },
+      "historical_failed_payments_512_518": [
+        {
+          "Ma_Thanh_Toan": "512",
+          "Ma_Dat_Phong": "655",
+          "So_Tien": "192983.00",
+          "Trang_Thai": "that_bai"
+        },
+        {
+          "Ma_Thanh_Toan": "518",
+          "Ma_Dat_Phong": "665",
+          "So_Tien": "167983.00",
+          "Trang_Thai": "that_bai"
+        }
+      ],
+      "doitac_79_exists": 1,
+      "tinnhan_694_preserved_count": 2,
+      "tinnhan_354_remaining_count": 0
+    },
+    "assertions": {
+      "hotel_1_pin_columns_clean": true,
+      "hotel_1_phong_ton_baseline": true,
+      "audit_and_historical_bookings_preserved": true,
+      "user_1066_bcrypt_hash_sha256_match": true,
+      "doitac_79_intact": true,
+      "tinnhan_354_deleted_and_694_preserved": true
+    },
+    "verified_at": "2026-12-06T15:55:07.274496"
+  }
+}

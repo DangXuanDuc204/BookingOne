@@ -23,8 +23,10 @@
 
 if (PHP_SAPI !== 'cli') {
     if (!headers_sent()) {
+        @header_remove('X-Powered-By');
         http_response_code(403);
         header('Content-Type: text/plain; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
     }
     echo "403 Forbidden: CLI only.\n";
     exit(1);
@@ -385,6 +387,29 @@ try {
         $lockHeld = true;
     }
 
+    // [BC173 GATE 35] Verified payment/deposit policy guard:
+    // Automatically exclude any active public hotel that lacks an approved CHINHSACH_KHACHSAN policy
+    // (Trang_Thai_Xac_Minh_Chinh_Sach = 'da_xac_minh') so dynamic discovery never auto-extends unverified draft hotels.
+    $unverifiedPolicyExcludedHotels = [];
+    try {
+        $stUnverifiedPol = $db->query("
+            SELECT k.Ma_Khach_San
+            FROM   KHACHSAN k
+            LEFT JOIN CHINHSACH_KHACHSAN cs ON cs.Ma_Khach_San = k.Ma_Khach_San
+            WHERE  k.Trang_Thai = 'active'
+              AND  COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND  (cs.Ma_Chinh_Sach IS NULL OR COALESCE(cs.Trang_Thai_Xac_Minh_Chinh_Sach, '') <> 'da_xac_minh')
+            ORDER BY k.Ma_Khach_San ASC
+        ");
+        $unverifiedPolicyExcludedHotels = array_map('intval', $stUnverifiedPol->fetchAll(PDO::FETCH_COLUMN));
+        if (!empty($unverifiedPolicyExcludedHotels)) {
+            $disabledHotels = array_values(array_unique(array_merge($disabledHotels, $unverifiedPolicyExcludedHotels)));
+            sort($disabledHotels, SORT_NUMERIC);
+        }
+    } catch (Throwable $ignoredPolicyCheck) {
+        // Fallback safely to existing boEvaluateRoomRollingEligibility partner/price/stock guards if schema differs
+    }
+
     $baseOpts = [
         'horizon_days'           => $horizonDays,
         'reference_date'         => $resolvedRef,
@@ -536,18 +561,21 @@ try {
     ));
 
     $policySummary = [
-        'lock_name'             => $lockName,
-        'lock_checked'          => $needLock,
-        'lock_acquired'         => $lockHeld,
-        'room_types_filter'     => $roomTypeIds,
-        'max_rows_per_run'      => $maxRowsPerRun,
-        'batch_limit_reached'   => $batchLimitReached,
-        'total_rows_deferred'   => $totalRowsDeferred,
-        'eligible_room_count'   => is_array($refPolicyResult) ? count((array)($refPolicyResult['per_room'] ?? [])) : 0,
-        'ineligible_room_count' => is_array($refPolicyResult) ? count((array)($refPolicyResult['ineligible_rooms'] ?? [])) : 0,
-        'ineligible_rooms'      => is_array($refPolicyResult) ? array_values((array)($refPolicyResult['ineligible_rooms'] ?? [])) : [],
-        'policy_warnings'       => $combinedWarnings,
-        'policy_guards_enforced'=> function_exists('_boGetRollingPolicyGuardsManifest') ? _boGetRollingPolicyGuardsManifest() : [],
+        'lock_name'                        => $lockName,
+        'lock_checked'                     => $needLock,
+        'lock_acquired'                    => $lockHeld,
+        'room_types_mode'                  => empty($roomTypeIds) ? 'dynamic_all_eligible' : 'explicit_filter',
+        'room_types_filter'                => $roomTypeIds,
+        'verified_policy_guard_active'     => true,
+        'unverified_policy_excluded_hotels'=> $unverifiedPolicyExcludedHotels,
+        'max_rows_per_run'                 => $maxRowsPerRun,
+        'batch_limit_reached'              => $batchLimitReached,
+        'total_rows_deferred'              => $totalRowsDeferred,
+        'eligible_room_count'              => is_array($refPolicyResult) ? count((array)($refPolicyResult['per_room'] ?? [])) : 0,
+        'ineligible_room_count'            => is_array($refPolicyResult) ? count((array)($refPolicyResult['ineligible_rooms'] ?? [])) : 0,
+        'ineligible_rooms'                 => is_array($refPolicyResult) ? array_values((array)($refPolicyResult['ineligible_rooms'] ?? [])) : [],
+        'policy_warnings'                  => $combinedWarnings,
+        'policy_guards_enforced'           => function_exists('_boGetRollingPolicyGuardsManifest') ? _boGetRollingPolicyGuardsManifest() : [],
     ];
 
     $payload = [

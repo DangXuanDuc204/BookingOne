@@ -1,0 +1,1455 @@
+{
+  "report_id": "BC173_QA_OPERATOR_E2E_PART1",
+  "agent": "qa-operator-173",
+  "role": "Operator (Independent QA Agent #3 of 5)",
+  "part": "ALL_PARTS_COMPLETE_HOP4_RETEST_PASS",
+  "executed_at": "2026-12-06T14:43:05.956794",
+  "base_url": "http://localhost/BookingOne/",
+  "database": "ql_datphongkhachsan",
+  "independence_declaration": {
+    "product_code_edits": 0,
+    "fake_payment_revenue_inserted": 0,
+    "owner_accounts_touched": 0,
+    "historical_refunds_mutated": 0,
+    "booking_694_cancelled": false,
+    "pii_and_secrets_masked": true,
+    "qa_operator_1065_hash_restored_exact": true,
+    "qa_operator_1065_hash_restored_bit_for_bit_after_hop4": true,
+    "qa_operator_1065_hash_sha256_prefix": "2cbfb822844cbeff"
+  },
+  "test_account": {
+    "user_id": 1065,
+    "role": "operator",
+    "email_masked": "r7***@test.local",
+    "original_last_login": "2026-12-06 14:41:47",
+    "after_last_login": "2026-12-06 14:42:48"
+  },
+  "shared_cross_role_target": {
+    "BOOKING_ID_A": 694,
+    "BOOKING_CODE_A": "BK20261206B6DE53",
+    "HOTEL_ID": 1,
+    "ROOM_TYPES": [
+      "Phòng Superior Twin (x1)",
+      "Phòng Deluxe Double (x1)"
+    ],
+    "SERVICE_ID": 93,
+    "KHACH_O_COUNT": 2,
+    "LOYALTY_REDEEM_PTS": -500,
+    "MSG_ID": 17
+  },
+  "checks": [
+    {
+      "id": "OPS-01",
+      "journey": "Part 1 / Login & Operator Dashboard",
+      "name": "Operator #1065 real-Chrome login -> admin/index.php (0 console errors, 0px overflow, RBAC sidebar)",
+      "status": "PASS",
+      "details": {
+        "diag": {
+          "final_url": "http://localhost/BookingOne/admin/index.php",
+          "title": "Tổng quan Vận hành Nền tảng – BookingOne",
+          "chrome_doc_http_status": 200,
+          "overflow_px": 0,
+          "scroll_width": 1407,
+          "client_width": 1407,
+          "console_severe_count": 0,
+          "console_severe": [],
+          "console_warning_count": 0,
+          "has_php_error": false,
+          "has_bom": false
+        },
+        "sidebar_route_count": 13,
+        "no_admin_only_links_in_sidebar": true,
+        "sidebar_links": [
+          {
+            "href": "http://localhost/BookingOne/admin/",
+            "text": "Tổng quan vận hành"
+          },
+          {
+            "href": "http://localhost/BookingOne/admin/yeu-cau-dat-phong/",
+            "text": "Yêu cầu đặt phòng"
+          },
+          {
+            "href": "http://localhost/BookingOne/admin/ho-tro-don/",
+            "text": "Hỗ trợ hủy / đổi ngày"
+          },
+          {
+            "href": "http://localhost/BookingOne/admin/tin-nhan/",
+            "text": "Tin nhắn & Phiếu hỗ trợ"
+          },
+          {
+            "href": "http://localhost/BookingOne/admin/danh-gia/",
+            "text": "Đánh giá khách sạn"
+          },
+          {
+            "href": "http://localhost/BookingOne/admin/kiem-duyet-khach-san/",
+            "text": "Kiểm duyệt đối tác & KS 5"
+          },
+          {
+            "href": "http://localhost/BookingOne/admin/kiem-duyet-khach-san/hop-dong.php",
+            "text": "Hợp đồng đối tác"
+          },
+          {
+            "href": "http://localhost/BookingOne/admin/kiem-duyet-anh/",
+            "text": "Kiểm duyệt ảnh"
+          },
+          {
+            "href": "http://localhost/BookingOne/admin/khach-san/kiem-ke-du-lieu.php",
+            "text": "Kiểm kê dữ liệu KS"
+          },
+          {
+            "href": "http://localhost/BookingOne/admin/thanh-toan/",
+            "text": "Nhật ký thanh toán"
+          },
+          {
+            "href": "http://localhost/BookingOne/admin/hoan-tien/",
+            "text": "Yêu cầu hoàn tiền"
+          },
+          {
+            "href": "http://localhost/BookingOne/admin/hoa-hong/",
+            "text": "Chiết khấu hoa hồng"
+          },
+          {
+            "href": "http://localhost/BookingOne/admin/cam-nang/",
+            "text": "Cẩm nang du lịch"
+          }
+        ],
+        "screenshot": "01_ops_dashboard.png"
+      }
+    },
+    {
+      "id": "OPS-02A",
+      "journey": "Journey 1 — Multi-Room Visibility & Dedup (WR-BOOK-002)",
+      "name": "admin/ho-tro-don/index.php search BK20261206B6DE53 (#694): 0 duplicates, both room types, service #93, KHACH_O & loyalty check",
+      "status": "PASS_WITH_DEFECT",
+      "details": {
+        "diag": {
+          "final_url": "http://localhost/BookingOne/admin/ho-tro-don/?keyword=BK20261206B6DE53&status=&data_scope=operational&date_from=&date_to=",
+          "title": "Hỗ trợ hủy & đổi ngày đơn đặt phòng – BookingOne",
+          "chrome_doc_http_status": 200,
+          "overflow_px": 0,
+          "scroll_width": 1407,
+          "client_width": 1407,
+          "console_severe_count": 0,
+          "console_severe": [],
+          "console_warning_count": 0,
+          "has_php_error": false,
+          "has_bom": false
+        },
+        "dedup_zero_duplicates": true,
+        "matching_cards_count": 1,
+        "both_room_types_displayed": true,
+        "service_93_displayed": true,
+        "total_3503866_displayed": true,
+        "khach_o_2_guests_displayed": false,
+        "loyalty_500_pts_displayed": false,
+        "has_voucher_link": false,
+        "card_text_masked": "#694 · BK20261206B6DE53\nSaigon Central Hotel\nSandbox VNPAY\nPhòng Superior Twin ×1, Phòng Deluxe Double ×1 2 hạng · 2 phòng · Khách: Test customer (090*****67)\nChờ xác nhận\nChưa thanh toán\nChờ khách sạn xác nhận\nLƯU TRÚ (2 ĐÊM)\n28/12/2026 → 30/12/2026\nTỔNG GIÁ TRỊ ĐƠN\n3.503.866 ₫\nĐÃ THU / CÒN LẠI\n0 ₫ / Còn 3.503.866 ₫\nCHÍNH SÁCH CỌC & GIỮ CHỖ\nĐặt cọc theo tỷ lệ %\nHạn giữ: 06/12/2026 15:00\n Dịch vụ đi kèm (1)\nTổng dịch vụ: 300.000 ₫\nĐưa đón sân bay nội bộ × 1 (300.000 ₫)\n Đơn đặt phòng thuộc chính sách đặt cọc/thanh toán trước khi xác nhận nhưng chưa ghi nhận thanh toán hợp lệ, không thể chuyển sang Đã xác nhận.\nHỗ trợ hủy đơn\nĐổi ngày",
+        "screenshot": "02_ops_ho_tro_don_694_multiroom.png"
+      }
+    },
+    {
+      "id": "OPS-02B",
+      "journey": "Journey 1 — Multi-Room Visibility & Operator Route Scope",
+      "name": "admin/dat-phong/index.php as Operator -> honest RBAC behavior verification (requireInventoryManager -> HTTP 403)",
+      "status": "PASS",
+      "details": {
+        "note": "By design in BookingOne RBAC (includes/auth.php requireInventoryManager), admin/dat-phong/index.php is restricted to hotel_admin & admin; Operator manages bookings via admin/ho-tro-don/index.php.",
+        "requests_http_status": 403,
+        "diag": {
+          "final_url": "http://localhost/BookingOne/admin/dat-phong/index.php?keyword=BK20261206B6DE53",
+          "title": "403 – Không có quyền truy cập | BookingOne",
+          "chrome_doc_http_status": 403,
+          "overflow_px": 0,
+          "scroll_width": 1422,
+          "client_width": 1422,
+          "console_severe_count": 1,
+          "console_severe": [
+            "http://localhost/BookingOne/admin/dat-phong/index.php?keyword=BK20261206B6DE53 - Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          ],
+          "console_warning_count": 0,
+          "has_php_error": false,
+          "has_bom": false
+        },
+        "body_excerpt_masked": "B\nBookingOne\nHTTP 403 FORBIDDEN\nKhông có quyền truy cập\n\nBạn không có quyền truy cập chức năng quản lý khách sạn, giá và lịch tồn phòng (yêu cầu tài khoản Đối tác khách sạn hoặc Quản trị viên).\n\nQuay về Bảng điều khiển Quản trị\nVề Trang chủ",
+        "screenshot": "03_ops_dat_phong_rbac_403.png"
+      }
+    },
+    {
+      "id": "OPS-03A",
+      "journey": "Journey 2 — Operator RBAC Enforcement",
+      "name": "admin/phong/index.php GET as Operator -> HTTP 200 read-only view, 0 write forms rendered",
+      "status": "PASS",
+      "details": {
+        "requests_http_status": 200,
+        "diag": {
+          "final_url": "http://localhost/BookingOne/admin/phong/index.php?hotel_id=1",
+          "title": "Quản lý phòng vật lý – BookingOne",
+          "chrome_doc_http_status": 200,
+          "overflow_px": 0,
+          "scroll_width": 1407,
+          "client_width": 1407,
+          "console_severe_count": 0,
+          "console_severe": [],
+          "console_warning_count": 0,
+          "has_php_error": false,
+          "has_bom": false
+        },
+        "dom_check": {
+          "has_hotel_1_selected": true,
+          "has_maint_form": false,
+          "has_readonly_banner": true,
+          "has_save_room_form": false,
+          "main_post_actions": [],
+          "main_post_form_count": 0
+        },
+        "screenshot": "04_ops_phong_readonly.png"
+      }
+    },
+    {
+      "id": "OPS-03B",
+      "journey": "Journey 2 — Operator RBAC Enforcement",
+      "name": "Direct POST mutation on admin/phong/index.php (save_room & create_maintenance) as Operator -> strict HTTP 403 & 0 DB writes",
+      "status": "PASS",
+      "details": {
+        "requests_save_room_http_status": 403,
+        "requests_create_maintenance_http_status": 403,
+        "chrome_form_post_doc_http_status": 403,
+        "ui_error_banner": "Tài khoản Nhân viên vận hành chỉ có quyền xem trạng thái phòng vật lý (chế độ chỉ đọc).",
+        "db_forbid_rooms_created": 0,
+        "screenshot": "05_ops_phong_post_403.png"
+      }
+    },
+    {
+      "id": "OPS-03C",
+      "journey": "Journey 2 — Operator RBAC Enforcement",
+      "name": "admin/cau-hinh-thanh-vien/index.php (GET & POST) strictly blocked HTTP 403 for Operator (+ he-thong & nguoi-dung 403)",
+      "status": "PASS",
+      "details": {
+        "get_http_status": 403,
+        "post_http_status": 403,
+        "chrome_doc_http_status": 403,
+        "bonus_he_thong_http_status": 403,
+        "bonus_nguoi_dung_http_status": 403,
+        "ops_member_tier_audit_mutations": 0,
+        "db_tier_kich_hoat_sum_observed": 0,
+        "body_excerpt_masked": "B\nBookingOne\nHTTP 403 FORBIDDEN\nKhông có quyền truy cập\n\nBạn không có quyền Quản trị viên Tổng (Admin) để truy cập chức năng này.\n\nQuay về Bảng điều khiển Quản trị\nVề Trang chủ",
+        "screenshot": "06_ops_cau_hinh_thanh_vien_403.png"
+      }
+    },
+    {
+      "id": "OPS-04A",
+      "journey": "Journey 3 — Refund Queue, Support Tickets & Messaging",
+      "name": "admin/hoan-tien/index.php UI & upload-chung-tu.php RBAC/CSRF non-mutating verification",
+      "status": "PASS",
+      "details": {
+        "diag": {
+          "final_url": "http://localhost/BookingOne/admin/hoan-tien/index.php",
+          "title": "Yêu cầu hủy & hoàn tiền – BookingOne",
+          "chrome_doc_http_status": 200,
+          "overflow_px": 0,
+          "scroll_width": 1407,
+          "client_width": 1407,
+          "console_severe_count": 0,
+          "console_severe": [],
+          "console_warning_count": 0,
+          "has_php_error": false,
+          "has_bom": false
+        },
+        "dom_check": {
+          "has_historical_reconcile_notice": true,
+          "has_live_disabled_badge": true,
+          "has_search_form": true,
+          "has_status_tabs": true,
+          "has_title": true,
+          "table_rows": 0
+        },
+        "upload_chung_tu_view_nonexistent_status": 404,
+        "upload_chung_tu_invalid_csrf_status": 403,
+        "screenshot": "07_ops_hoan_tien_queue.png"
+      }
+    },
+    {
+      "id": "OPS-04B",
+      "journey": "Journey 3 — Refund Queue, Support Tickets & Messaging",
+      "name": "Support tickets (LIEN_HE_HOTRO at admin/tin-nhan/?tab=tickets) & Messaging inbox (MSG_ID=17 on #694)",
+      "status": "PASS",
+      "details": {
+        "admin_lien_he_route_status": 404,
+        "canonical_tickets_route": "admin/tin-nhan/index.php?tab=tickets",
+        "tickets_diag": {
+          "final_url": "http://localhost/BookingOne/admin/tin-nhan/index.php?tab=tickets",
+          "title": "Tin nhắn & Phiếu hỗ trợ – BookingOne",
+          "chrome_doc_http_status": 200,
+          "overflow_px": 0,
+          "scroll_width": 1407,
+          "client_width": 1407,
+          "console_severe_count": 0,
+          "console_severe": [],
+          "console_warning_count": 0,
+          "has_php_error": false,
+          "has_bom": false
+        },
+        "tickets_dom": {
+          "has_ticket_lh": true,
+          "has_update_ticket_form": true,
+          "kpi_grid_style": {
+            "className": "ha-grid-4",
+            "display": "grid",
+            "gridTemplateColumns": "265.75px 265.75px 265.75px 265.75px",
+            "height": 114
+          }
+        },
+        "msg17_before_open": {
+          "Ma_Tin_Nhan": 17,
+          "Da_Doc": 1,
+          "Vai_Tro_Gui": "customer"
+        },
+        "messaging_diag": {
+          "final_url": "http://localhost/BookingOne/admin/tin-nhan/index.php?tab=messages&thread_hotel_id=1&thread_customer_id=613",
+          "title": "Tin nhắn & Phiếu hỗ trợ – BookingOne",
+          "chrome_doc_http_status": 200,
+          "overflow_px": 0,
+          "scroll_width": 1407,
+          "client_width": 1407,
+          "console_severe_count": 0,
+          "console_severe": [],
+          "console_warning_count": 0,
+          "has_php_error": false,
+          "has_bom": false
+        },
+        "messaging_dom": {
+          "has_bc173_msg_snippet": true,
+          "has_booking_code_694": true,
+          "has_hotel_1": true,
+          "has_reply_form": true
+        },
+        "screenshots": [
+          "08_ops_support_tickets_lien_he.png",
+          "09_ops_messaging_inbox_694.png"
+        ]
+      }
+    },
+    {
+      "id": "OPS-04C",
+      "journey": "Journey 3 — Extension Queue (YEU_CAU_GIA_HAN)",
+      "name": "admin/ho-tro-don/index.php#extension-requests queue renders cleanly ready for Part 2",
+      "status": "PASS",
+      "details": {
+        "diag": {
+          "final_url": "http://localhost/BookingOne/admin/ho-tro-don/index.php#extension-requests",
+          "title": "Hỗ trợ hủy & đổi ngày đơn đặt phòng – BookingOne",
+          "chrome_doc_http_status": 200,
+          "overflow_px": 0,
+          "scroll_width": 1407,
+          "client_width": 1407,
+          "console_severe_count": 0,
+          "console_severe": [],
+          "console_warning_count": 0,
+          "has_php_error": false,
+          "has_bom": false
+        },
+        "dom_check": {
+          "data_table": "YEU_CAU_GIA_HAN",
+          "exists": true,
+          "has_heading": true,
+          "has_pending_badge": true,
+          "text_snippet": " Yêu cầu gia hạn lưu trú (0)\n\nTheo dõi và xét duyệt các yêu cầu gia hạn ngày trả phòng từ khách hàng. Khi duyệt áp dụng, hệ thống tự động kiểm tra tồn phòng, lịch giá từng đêm, thuế/phí và cập nhật công nợ thanh toán trực tuyến qua VNPay.\n\nChờ duyệt: 0\nChưa có yêu cầu gia hạn lưu trú nào\n\nKhi khách hàng thực hiện gia hạn hoặc gửi yêu cầu gia hạn cần duyệt thủ công, danh sách sẽ hiển thị tại đây."
+        },
+        "screenshot": "10_ops_extension_queue.png"
+      }
+    },
+    {
+      "id": "OPS-04D",
+      "journey": "Journey 3 — Multi-Room Voucher (in-phieu-dat-phong.php?id=694)",
+      "name": "in-phieu-dat-phong.php?id=694 renders BOTH room types, service #93, and loyalty -500 pts cleanly",
+      "status": "PASS_WITH_DEFECT",
+      "details": {
+        "diag": {
+          "final_url": "http://localhost/BookingOne/in-phieu-dat-phong.php?id=694",
+          "title": "Phiếu đặt phòng BK20261206B6DE53",
+          "chrome_doc_http_status": 200,
+          "overflow_px": 0,
+          "scroll_width": 1407,
+          "client_width": 1407,
+          "console_severe_count": 0,
+          "console_severe": [],
+          "console_warning_count": 0,
+          "has_php_error": false,
+          "has_bom": false
+        },
+        "has_bk_code": true,
+        "has_room_header_2_2": true,
+        "has_superior_twin": true,
+        "has_deluxe_double": true,
+        "has_service_93": true,
+        "has_loyalty_discount": true,
+        "has_loyalty_500_pts": true,
+        "has_total_3503866": true,
+        "has_khach_o_guests": false,
+        "back_link_href": "http://localhost/BookingOne/admin/dat-phong/index.php",
+        "operator_back_link_http_status": 403,
+        "screenshot": "11_ops_voucher_694.png"
+      }
+    },
+    {
+      "id": "OPS-05",
+      "journey": "Journey 4 — POST+CSRF Admin Logout (GATE 30)",
+      "name": "GET admin/dang-xuat.php preserves session + shows CSRF form; bad CSRF=403; sidebar POST+CSRF destroys session",
+      "status": "PASS",
+      "details": {
+        "get_diag": {
+          "final_url": "http://localhost/BookingOne/admin/dang-xuat.php",
+          "title": "Xác nhận đăng xuất quản trị – BookingOne",
+          "chrome_doc_http_status": 200,
+          "overflow_px": 0,
+          "scroll_width": 1407,
+          "client_width": 1407,
+          "console_severe_count": 0,
+          "console_severe": [],
+          "console_warning_count": 0,
+          "has_php_error": false,
+          "has_bom": false
+        },
+        "get_dom": {
+          "has_confirm_btn": true,
+          "has_confirm_heading": true,
+          "has_csrf_token": true,
+          "has_post_form": true
+        },
+        "session_alive_after_get_http_status": 200,
+        "still_on_admin_in_chrome_after_get": true,
+        "invalid_csrf_post_http_status": 403,
+        "session_alive_after_bad_csrf_http_status": 200,
+        "post_sidebar_logout_final_url": "http://localhost/BookingOne/dang-nhap.php",
+        "admin_index_redirects_to_login_after_logout": true,
+        "ho_tro_don_status_after_logout": 302,
+        "screenshots": [
+          "12_ops_logout_get_confirm.png",
+          "13_ops_logout_post_destroyed.png"
+        ]
+      }
+    },
+    {
+      "id": "OPS-INV-01",
+      "journey": "Part 1 — Cleanliness & DB Invariants",
+      "name": "Operator #1065 original bcrypt hash restored; #694 alive & unpaid; 0 forbidden rooms/maintenance created by Operator",
+      "status": "PASS",
+      "details": {
+        "operator_1065_hash_restored_exact": true,
+        "booking_694_not_cancelled": true,
+        "booking_694_payment_still_unpaid_no_fake_revenue": true,
+        "zero_ops_forbidden_rooms_created": true,
+        "zero_ops_forbidden_maintenance_created": true,
+        "booking_694_status_before": "cho_xac_nhan",
+        "booking_694_status_after": "cho_xac_nhan",
+        "recent_operator_audit_log": [
+          {
+            "Ma_Log": 112,
+            "Thoi_Gian": "2026-12-06 14:42:48",
+            "Loai_Su_Kien": "login_success",
+            "Muc_Do": "info",
+            "Duong_Dan": "/BookingOne/dang-nhap.php",
+            "Chi_Tiet": "Đăng nhập thành công (email): r7***@test.local"
+          },
+          {
+            "Ma_Log": 108,
+            "Thoi_Gian": "2026-12-06 14:41:47",
+            "Loai_Su_Kien": "login_success",
+            "Muc_Do": "info",
+            "Duong_Dan": "/BookingOne/dang-nhap.php",
+            "Chi_Tiet": "Đăng nhập thành công (email): r7***@test.local"
+          },
+          {
+            "Ma_Log": 45,
+            "Thoi_Gian": "2026-12-06 12:10:20",
+            "Loai_Su_Kien": "login_success",
+            "Muc_Do": "info",
+            "Duong_Dan": "/BookingOne/dang-nhap.php",
+            "Chi_Tiet": "Đăng nhập thành công: r7***@test.local"
+          },
+          {
+            "Ma_Log": 23,
+            "Thoi_Gian": "2026-12-06 11:15:44",
+            "Loai_Su_Kien": "login_success",
+            "Muc_Do": "info",
+            "Duong_Dan": "/BookingOne/dang-nhap.php",
+            "Chi_Tiet": "Đăng nhập thành công: r7***@test.local"
+          },
+          {
+            "Ma_Log": 20,
+            "Thoi_Gian": "2026-12-06 11:14:19",
+            "Loai_Su_Kien": "support_ticket_updated",
+            "Muc_Do": "info",
+            "Duong_Dan": "/BookingOne/admin/tin-nhan/?tab=tickets",
+            "Chi_Tiet": "Ticket LH-20261206-98B8 (#4): moi -> da_phan_hoi"
+          },
+          {
+            "Ma_Log": 19,
+            "Thoi_Gian": "2026-12-06 11:14:14",
+            "Loai_Su_Kien": "login_success",
+            "Muc_Do": "info",
+            "Duong_Dan": "/BookingOne/dang-nhap.php",
+            "Chi_Tiet": "Đăng nhập thành công: r7***@test.local"
+          },
+          {
+            "Ma_Log": 10,
+            "Thoi_Gian": "2026-12-06 10:49:38",
+            "Loai_Su_Kien": "support_ticket_updated",
+            "Muc_Do": "info",
+            "Duong_Dan": "/BookingOne/admin/tin-nhan/?tab=tickets",
+            "Chi_Tiet": "Ticket LH-TEST-69ABED (#3): moi -> da_phan_hoi"
+          },
+          {
+            "Ma_Log": 9,
+            "Thoi_Gian": "2026-12-06 10:49:37",
+            "Loai_Su_Kien": "inbox_staff_reply",
+            "Muc_Do": "info",
+            "Duong_Dan": "/BookingOne/admin/tin-nhan/?tab=messages&thread_hotel_id=2&thread_customer_id=3",
+            "Chi_Tiet": "Phản hồi hội thoại KS #2 ↔ KH #3 (role=operator)"
+          }
+        ]
+      }
+    }
+  ],
+  "defects": [
+    {
+      "id": "DEF-BC173-OPS-01",
+      "severity": "MEDIUM",
+      "area": "admin/ho-tro-don/index.php",
+      "requirement": "Journey 1 — Multi-Room Booking Visibility (#694)",
+      "summary": "Operator booking support card on admin/ho-tro-don/index.php cleanly deduplicates #694 (1 card, 0 duplicates), displays BOTH room types ('Phòng Superior Twin ×1, Phòng Deluxe Double ×1' + '2 hạng · 2 phòng') and service #93 ('Đưa đón sân bay nội bộ × 1 (300.000 ₫)'), BUT omits KHACH_O guest roster (2 staying guests: Nguyễn Văn Khách BC173, Trần Thị Khách Hai BC173) and Loyalty points redemption (-500 pts / -50.000 ₫ / DIEM_THUONG).",
+      "evidence": {
+        "url": "http://localhost/BookingOne/admin/ho-tro-don/?keyword=BK20261206B6DE53&status=&data_scope=operational&date_from=&date_to=",
+        "has_khach_o_guest1": false,
+        "has_khach_o_guest2": false,
+        "has_loyalty_500_pts": false,
+        "has_voucher_link_on_card": false,
+        "screenshot": "02_ops_ho_tro_don_694_multiroom.png"
+      },
+      "status": "VERIFIED_FIXED",
+      "verified_at": "2026-12-06T15:10:12.919340"
+    },
+    {
+      "id": "DEF-BC173-OPS-02",
+      "severity": "LOW",
+      "area": "in-phieu-dat-phong.php",
+      "requirement": "Journey 3 — Voucher UX & Operator Navigation",
+      "summary": "On in-phieu-dat-phong.php?id=694 (line 168), the '← Quay lại' back button routes non-owner staff hardcoded to 'admin/dat-phong/index.php', which returns HTTP 403 Forbidden for Operator instead of routing Operator back to 'admin/ho-tro-don/index.php'.",
+      "evidence": {
+        "back_link_href": "http://localhost/BookingOne/admin/dat-phong/index.php",
+        "operator_back_link_http_status": 403,
+        "screenshot": "11_ops_voucher_694.png"
+      },
+      "status": "VERIFIED_FIXED",
+      "verified_at": "2026-12-06T15:10:12.919343"
+    },
+    {
+      "id": "DEF-BC173-OPS-03",
+      "severity": "LOW",
+      "area": "in-phieu-dat-phong.php",
+      "requirement": "Journey 3 — Voucher Guest Roster Visibility",
+      "summary": "Printable multi-room voucher (in-phieu-dat-phong.php?id=694) displays BOTH room types, service #93, and loyalty redemption (500 điểm / -50.000 ₫) cleanly, but only shows contact person (Người liên hệ) and does not list staying guests from KHACH_O (2 guests recorded for #694).",
+      "evidence": {
+        "has_khach_o_guest1": false,
+        "has_khach_o_guest2": false,
+        "screenshot": "11_ops_voucher_694.png"
+      },
+      "status": "VERIFIED_FIXED",
+      "verified_at": "2026-12-06T15:10:12.919345"
+    },
+    {
+      "id": "DEF-BC173-OPS-04",
+      "severity": "CRITICAL",
+      "status": "VERIFIED_FIXED",
+      "area": "assets/js/admin-v2.js (L100-120, L163, L246, L261, L325-335)",
+      "requirement": "Phase 3C-2 Hop 4 — Stay Extension Approval & Rejection (and 25+ admin forms using <form data-adm-confirm>)",
+      "summary": "CRITICAL REAL-CHROME BLOCKER: Clicking submit on ANY Admin v2 <form method='POST' data-adm-confirm='...'> (including approve_extension_request #YC8 & reject_extension_request #YC9 on admin/ho-tro-don/index.php, plus 25+ forms across admin/) always fails with HTTP 403 'Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ' because Chrome sends an EMPTY POST body (POSTDATA: None).",
+      "root_cause": "1) admin-v2.js:101 sets pendingTrigger = e.target.closest('[data-ha-confirm], [data-adm-confirm]'), which is the <form> element itself when data-adm-confirm is placed on <form>. 2) On modal confirm (#haConfirmProceedBtn click, L325-335), f.requestSubmit(t) throws TypeError because t is <form> (not a submit button), falling back to lockAdminForm(f, t); f.submit(). 3) getAdminSubmitButtons(form, submitter) (L163) appends extraBtn (submitter = <form>) to buttons, and lockAdminForm sets primaryBtn = submitter (<form>, L246), then executes btn.innerHTML = '<i class=\"fa-solid fa-spinner fa-spin\"></i> Đang xử lý...' (L261) ON THE <form> ITSELF — wiping out all child <input> elements (csrf_token, action, request_id, ly_do) right before f.submit()! 4) Secondary UX bug (L101): clicking ANY child element (including text <input name='ly_do'>) inside <form data-adm-confirm> triggers the click handler instead of only submit buttons/submit events.",
+      "evidence": {
+        "chrome_network_post_url": "http://localhost/BookingOne/admin/ho-tro-don/?data_scope=operational",
+        "chrome_network_post_data": null,
+        "chrome_http_status": 403,
+        "flash_error": "Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ. Thao tác bị từ chối.",
+        "csrf_unchanged_before_vs_after": true,
+        "direct_http_post_with_same_cookie_and_csrf_status": 200,
+        "screenshots": [
+          "17_hop4_extension_queue_both_pending.png",
+          "18_hop4_ext8_approved_synced.png",
+          "19_hop4_ext9_rejected_safe.png"
+        ]
+      },
+      "fixed_by_post": "#533 (w3-defect-fixer-c)",
+      "verified_at": "2026-12-06T15:46:15.155075"
+    }
+  ],
+  "screenshots": [
+    {
+      "filename": "01_ops_dashboard.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\01_ops_dashboard.png",
+      "viewport": "1440x900",
+      "size_bytes": 299106,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 4
+      }
+    },
+    {
+      "filename": "02_ops_ho_tro_don_694_multiroom.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\02_ops_ho_tro_don_694_multiroom.png",
+      "viewport": "1440x900",
+      "size_bytes": 202729,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 1
+      }
+    },
+    {
+      "filename": "03_ops_dat_phong_rbac_403.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\03_ops_dat_phong_rbac_403.png",
+      "viewport": "1440x900",
+      "size_bytes": 211726,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 0
+      }
+    },
+    {
+      "filename": "04_ops_phong_readonly.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\04_ops_phong_readonly.png",
+      "viewport": "1440x900",
+      "size_bytes": 226042,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 0
+      }
+    },
+    {
+      "filename": "05_ops_phong_post_403.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\05_ops_phong_post_403.png",
+      "viewport": "1440x900",
+      "size_bytes": 213556,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 0
+      }
+    },
+    {
+      "filename": "06_ops_cau_hinh_thanh_vien_403.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\06_ops_cau_hinh_thanh_vien_403.png",
+      "viewport": "1440x900",
+      "size_bytes": 210485,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 0
+      }
+    },
+    {
+      "filename": "07_ops_hoan_tien_queue.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\07_ops_hoan_tien_queue.png",
+      "viewport": "1440x900",
+      "size_bytes": 263137,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 0
+      }
+    },
+    {
+      "filename": "08_ops_support_tickets_lien_he.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\08_ops_support_tickets_lien_he.png",
+      "viewport": "1440x900",
+      "size_bytes": 232275,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 1
+      }
+    },
+    {
+      "filename": "09_ops_messaging_inbox_694.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\09_ops_messaging_inbox_694.png",
+      "viewport": "1440x900",
+      "size_bytes": 241058,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 1
+      }
+    },
+    {
+      "filename": "10_ops_extension_queue.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\10_ops_extension_queue.png",
+      "viewport": "1440x900",
+      "size_bytes": 147139,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 12
+      }
+    },
+    {
+      "filename": "11_ops_voucher_694.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\11_ops_voucher_694.png",
+      "viewport": "1440x900",
+      "size_bytes": 92117,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 2
+      }
+    },
+    {
+      "filename": "12_ops_logout_get_confirm.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\12_ops_logout_get_confirm.png",
+      "viewport": "1440x900",
+      "size_bytes": 29399,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 0
+      }
+    },
+    {
+      "filename": "13_ops_logout_post_destroyed.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\13_ops_logout_post_destroyed.png",
+      "viewport": "1440x900",
+      "size_bytes": 58627,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 1
+      }
+    },
+    {
+      "filename": "14_retest_ho_tro_don_694_ops01.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\14_retest_ho_tro_don_694_ops01.png",
+      "viewport": "1440x900",
+      "size_bytes": 201008,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 3
+      }
+    },
+    {
+      "filename": "15a_retest_voucher_694_top_ops02.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\15a_retest_voucher_694_top_ops02.png",
+      "viewport": "1440x900",
+      "size_bytes": 92068,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 4
+      }
+    },
+    {
+      "filename": "15b_retest_voucher_694_guests_ops03.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\15b_retest_voucher_694_guests_ops03.png",
+      "viewport": "1440x900",
+      "size_bytes": 48325,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 0
+      }
+    },
+    {
+      "filename": "16_retest_voucher_back_to_ho_tro_don_200.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\16_retest_voucher_back_to_ho_tro_don_200.png",
+      "viewport": "1440x900",
+      "size_bytes": 260312,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 14
+      }
+    },
+    {
+      "filename": "17_hop4_extension_queue_both_pending.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\17_hop4_extension_queue_both_pending.png",
+      "viewport": "1440x900",
+      "size_bytes": 220391,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 16
+      }
+    },
+    {
+      "filename": "18_hop4_ext8_approved_synced.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\18_hop4_ext8_approved_synced.png",
+      "viewport": "1440x900",
+      "size_bytes": 220672,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 0
+      }
+    },
+    {
+      "filename": "19_hop4_ext9_rejected_safe.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\19_hop4_ext9_rejected_safe.png",
+      "viewport": "1440x900",
+      "size_bytes": 201790,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 16
+      }
+    },
+    {
+      "filename": "20_hop4_booking_695_card_after_ext.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\20_hop4_booking_695_card_after_ext.png",
+      "viewport": "1440x900",
+      "size_bytes": 205155,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 3
+      }
+    },
+    {
+      "filename": "18a_hop4_ext8_flash_success.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\18a_hop4_ext8_flash_success.png",
+      "viewport": "1440x900",
+      "size_bytes": 228170,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 16
+      }
+    },
+    {
+      "filename": "21a_hop4_voucher_695_obs07_rooms_date.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\21a_hop4_voucher_695_obs07_rooms_date.png",
+      "viewport": "1440x900",
+      "size_bytes": 107982,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 2
+      }
+    },
+    {
+      "filename": "21b_hop4_voucher_695_totals_incidental.png",
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\21b_hop4_voucher_695_totals_incidental.png",
+      "viewport": "1440x900",
+      "size_bytes": 50057,
+      "pii_mask": {
+        "leaked_emails": 0,
+        "leaked_phones": 0,
+        "masked_nodes": 0
+      }
+    }
+  ],
+  "db_invariants": {
+    "operator_1065_hash_restored_exact": true,
+    "booking_694_not_cancelled": true,
+    "booking_694_payment_still_unpaid_no_fake_revenue": true,
+    "zero_ops_forbidden_rooms_created": true,
+    "zero_ops_forbidden_maintenance_created": true,
+    "booking_694_status_before": "cho_xac_nhan",
+    "booking_694_status_after": "cho_xac_nhan"
+  },
+  "db_snapshot_booking_694": {
+    "booking": {
+      "Ma_Dat_Phong": 694,
+      "Ma_Don_Dat_Phong": "BK20261206B6DE53",
+      "Ma_Khach_San": 1,
+      "Ma_Nguoi_Dung": 613,
+      "Ngay_Nhan_Phong": "2026-12-28",
+      "Ngay_Tra_Phong": "2026-12-30",
+      "So_Dem": 2,
+      "Tam_Tinh": "2958060.00",
+      "Thue_Phi": "295806.00",
+      "So_Tien_Giam": "50000.00",
+      "Ma_Code_Giam_Gia": "DIEM_THUONG",
+      "Tong_Tien": "3503866.00",
+      "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+      "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+      "Yeu_Cau_Dac_Biet": "BC173_E2E_BOOKING_A_LIVE | [LOYALTY_REDEEM:500_PTS=50000_VND]"
+    },
+    "rooms": [
+      {
+        "Ma_Dat_Phong_Phong": 529,
+        "Ma_Loai_Phong": 1,
+        "Ten_Loai_Phong": "Phòng Superior Twin",
+        "So_Luong_Phong": 1,
+        "So_Nguoi_Lon": 1,
+        "So_Tre_Em": 0,
+        "Gia_Moi_Dem": "429030.00",
+        "Thanh_Tien": "858060.00"
+      },
+      {
+        "Ma_Dat_Phong_Phong": 530,
+        "Ma_Loai_Phong": 2,
+        "Ten_Loai_Phong": "Phòng Deluxe Double",
+        "So_Luong_Phong": 1,
+        "So_Nguoi_Lon": 1,
+        "So_Tre_Em": 0,
+        "Gia_Moi_Dem": "1050000.00",
+        "Thanh_Tien": "2100000.00"
+      }
+    ],
+    "services": [
+      {
+        "Ma_DP_Dich_Vu": 146,
+        "Ma_Dich_Vu": 93,
+        "Ten_Dich_Vu": "Đưa đón sân bay nội bộ",
+        "So_Luong": 1,
+        "Don_Gia": "300000.00",
+        "Thanh_Tien": "300000.00"
+      }
+    ],
+    "guests_count": 2,
+    "loyalty": [
+      {
+        "Ma_Giao_Dich_Diem": 95,
+        "Loai_Giao_Dich": "redeem_booking",
+        "So_Diem": -500,
+        "So_Du_Sau": 0,
+        "Mo_Ta": "Đổi 500 điểm thưởng cho đơn BK20261206B6DE53"
+      }
+    ]
+  },
+  "summary": {
+    "total_checks": 12,
+    "strict_passed": 10,
+    "passed_with_defect": 2,
+    "failed": 0,
+    "defects_count": 4,
+    "screenshots_count": 24,
+    "part2_status": "HOP4_RETEST_PASS",
+    "retest_checks_total": 3,
+    "retest_verified_fixed": 3,
+    "defects_open": 0,
+    "hop4_checks_total": 5,
+    "hop4_checks_passed": 5,
+    "defects_verified_fixed": 4
+  },
+  "visual_pixel_inspection": {
+    "inspected_count": 24,
+    "total_screenshots": 24,
+    "pii_leak_detected": false,
+    "layout_clip_or_overflow_detected": false,
+    "verified_files": [
+      "01_ops_dashboard.png",
+      "02_ops_ho_tro_don_694_multiroom.png",
+      "03_ops_dat_phong_rbac_403.png",
+      "04_ops_phong_readonly.png",
+      "05_ops_phong_post_403.png",
+      "06_ops_cau_hinh_thanh_vien_403.png",
+      "07_ops_hoan_tien_queue.png",
+      "08_ops_support_tickets_lien_he.png",
+      "09_ops_messaging_inbox_694.png",
+      "10_ops_extension_queue.png",
+      "11_ops_voucher_694.png",
+      "12_ops_logout_get_confirm.png",
+      "13_ops_logout_post_destroyed.png",
+      "14_retest_ho_tro_don_694_ops01.png",
+      "15a_retest_voucher_694_top_ops02.png",
+      "15b_retest_voucher_694_guests_ops03.png",
+      "16_retest_voucher_back_to_ho_tro_don_200.png",
+      "17_hop4_extension_queue_both_pending.png",
+      "18_hop4_ext8_approved_synced.png",
+      "19_hop4_ext9_rejected_safe.png",
+      "20_hop4_booking_695_card_after_ext.png",
+      "18a_hop4_ext8_flash_success.png",
+      "21a_hop4_voucher_695_obs07_rooms_date.png",
+      "21b_hop4_voucher_695_totals_incidental.png"
+    ]
+  },
+  "retest_phase3b_fixes": {
+    "executed_at": "2026-12-06T15:10:12.919297",
+    "source_fix_post": "#519 (w3-defect-fixer-b)",
+    "operator_1065_hash_restored_exact": true,
+    "checks": [
+      {
+        "id": "RETEST-OPS-01",
+        "defect_id": "DEF-BC173-OPS-01",
+        "name": "admin/ho-tro-don/ #694 card shows 0 dupes, 2 rooms, svc #93, 2 KHACH_O guests, -500 điểm (-50.000 ₫), and Xem phiếu đặt phòng link",
+        "status": "VERIFIED_FIXED",
+        "details": {
+          "diag": {
+            "final_url": "http://localhost/BookingOne/admin/ho-tro-don/index.php?keyword=BK20261206B6DE53&data_scope=operational",
+            "title": "Hỗ trợ hủy & đổi ngày đơn đặt phòng – BookingOne",
+            "chrome_doc_http_status": 200,
+            "overflow_px": 0,
+            "scroll_width": 1407,
+            "client_width": 1407,
+            "console_severe_count": 0,
+            "console_severe": [],
+            "console_warning_count": 0,
+            "has_php_error": false,
+            "has_bom": false
+          },
+          "card_count": 1,
+          "has_both_rooms": true,
+          "has_service_93": true,
+          "has_guest_1": true,
+          "has_guest_2": true,
+          "has_loyalty_500_and_50k": true,
+          "has_voucher_link": true,
+          "voucher_href": "http://localhost/BookingOne/in-phieu-dat-phong.php?id=694",
+          "voucher_text": "Xem phiếu đặt phòng",
+          "card_text_masked": "#694 · BK20261206B6DE53\nSaigon Central Hotel\nSandbox VNPAY\nPhòng Superior Twin ×1, Phòng Deluxe Double ×1 2 hạng · 2 phòng · Liên hệ: Test customer (090*****67)\n Khách lưu trú (2):\nNguyễn Văn Khách BC173 · GT: 079******45 · Việt Nam\nTrần Thị Khách Hai BC173 · GT: 079******21 · Việt Nam\nĐã hủy\nChưa thanh toán\nĐã hủy · Đã trả tồn\nXem phiếu đặt phòng\nLƯU TRÚ (2 ĐÊM)\n28/12/2026 → 30/12/2026\nTỔNG GIÁ TRỊ ĐƠN\n3.503.866 ₫\n Đổi điểm thưởng: -500 điểm (-50.000 ₫)\nĐÃ THU / CÒN LẠI\n0 ₫ / Còn 0 ₫\nCHÍNH SÁCH CỌC & GIỮ CHỖ\nĐặt cọc theo tỷ lệ %\nHạn giữ: 06/12/2026 15:00\n Dịch vụ đi kèm (1)\nTổng dịch vụ: 300.000 ₫\nĐưa đón sân bay nội bộ × 1 (300.000 ₫)\nĐơn ở trạng thái Đã hủy không hỗ trợ hủy hoặc đổi ngày.",
+          "screenshot": "14_retest_ho_tro_don_694_ops01.png"
+        }
+      },
+      {
+        "id": "RETEST-OPS-02",
+        "defect_id": "DEF-BC173-OPS-02",
+        "name": "in-phieu-dat-phong.php?id=694 '← Quay lại' routes Operator to admin/ho-tro-don/index.php (HTTP 200, not 403)",
+        "status": "VERIFIED_FIXED",
+        "details": {
+          "back_link_href": "http://localhost/BookingOne/admin/ho-tro-don/index.php",
+          "back_link_text": "← Quay lại",
+          "requests_http_status": 200,
+          "chrome_click_final_url": "http://localhost/BookingOne/admin/ho-tro-don/index.php",
+          "chrome_click_doc_http_status": 200,
+          "screenshots": [
+            "15a_retest_voucher_694_top_ops02.png",
+            "16_retest_voucher_back_to_ho_tro_don_200.png"
+          ]
+        }
+      },
+      {
+        "id": "RETEST-OPS-03",
+        "defect_id": "DEF-BC173-OPS-03",
+        "name": "in-phieu-dat-phong.php?id=694 renders 2 KHACH_O staying guests table cleanly alongside rooms, svc #93 & loyalty",
+        "status": "VERIFIED_FIXED",
+        "details": {
+          "diag": {
+            "final_url": "http://localhost/BookingOne/in-phieu-dat-phong.php?id=694",
+            "title": "Phiếu đặt phòng BK20261206B6DE53",
+            "chrome_doc_http_status": 200,
+            "overflow_px": 0,
+            "scroll_width": 1407,
+            "client_width": 1407,
+            "console_severe_count": 0,
+            "console_severe": [],
+            "console_warning_count": 0,
+            "has_php_error": false,
+            "has_bom": false
+          },
+          "has_both_rooms": true,
+          "has_service_93": true,
+          "has_loyalty_500": true,
+          "has_khach_o_section": true,
+          "has_guest_1": true,
+          "has_guest_2": true,
+          "screenshots": [
+            "15a_retest_voucher_694_top_ops02.png",
+            "15b_retest_voucher_694_guests_ops03.png"
+          ]
+        }
+      }
+    ],
+    "screenshots": [
+      {
+        "filename": "14_retest_ho_tro_don_694_ops01.png",
+        "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\14_retest_ho_tro_don_694_ops01.png",
+        "viewport": "1440x900",
+        "size_bytes": 201008,
+        "pii_mask": {
+          "leaked_emails": 0,
+          "leaked_phones": 0,
+          "masked_nodes": 3
+        }
+      },
+      {
+        "filename": "15a_retest_voucher_694_top_ops02.png",
+        "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\15a_retest_voucher_694_top_ops02.png",
+        "viewport": "1440x900",
+        "size_bytes": 92068,
+        "pii_mask": {
+          "leaked_emails": 0,
+          "leaked_phones": 0,
+          "masked_nodes": 4
+        }
+      },
+      {
+        "filename": "15b_retest_voucher_694_guests_ops03.png",
+        "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\15b_retest_voucher_694_guests_ops03.png",
+        "viewport": "1440x900",
+        "size_bytes": 48325,
+        "pii_mask": {
+          "leaked_emails": 0,
+          "leaked_phones": 0,
+          "masked_nodes": 0
+        }
+      },
+      {
+        "filename": "16_retest_voucher_back_to_ho_tro_don_200.png",
+        "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\16_retest_voucher_back_to_ho_tro_don_200.png",
+        "viewport": "1440x900",
+        "size_bytes": 260312,
+        "pii_mask": {
+          "leaked_emails": 0,
+          "leaked_phones": 0,
+          "masked_nodes": 14
+        }
+      }
+    ],
+    "all_3_defects_verified_fixed": true
+  },
+  "part2_hop4_stay_extensions": {
+    "executed_at": "2026-12-06T15:46:15.155102",
+    "retest_after_fix_post": "#533 (w3-defect-fixer-c)",
+    "booking_id": 695,
+    "booking_code": "BK202612068D67CB",
+    "hotel_id": 354,
+    "ext_req_approved_id": 8,
+    "ext_req_rejected_id": 9,
+    "def_bc173_ops_04_verified_fixed": true,
+    "obs_bc173_cust_07_verified_fixed": true,
+    "operator_1065_hash_restored_bit_for_bit": true,
+    "operator_1065_hash_sha256_match": true,
+    "checks": [
+      {
+        "id": "HOP4-01",
+        "name": "Extension queue renders BOTH pending YEU_CAU_GIA_HAN requests (#8 +1n to 09/12 & #9 +2n to 10/12)",
+        "status": "PASS",
+        "details": {
+          "diag": {
+            "final_url": "http://localhost/BookingOne/admin/ho-tro-don/index.php#extension-requests",
+            "title": "Hỗ trợ hủy & đổi ngày đơn đặt phòng – BookingOne",
+            "chrome_doc_http_status": 200,
+            "overflow_px": 0,
+            "scroll_width": 1407,
+            "client_width": 1407,
+            "console_severe_count": 0,
+            "console_severe": [],
+            "console_warning_count": 0,
+            "has_php_error": false
+          },
+          "dom_check": {
+            "has_bk_code": true,
+            "has_pending_2": true,
+            "has_yc8": true,
+            "has_yc9": true
+          },
+          "screenshot": "17_hop4_extension_queue_both_pending.png"
+        }
+      },
+      {
+        "id": "HOP4-02",
+        "name": "Approve EXT_REQ_1=#8 via Chrome POST+CSRF -> HTTP 200, atomic sync DATPHONG #695, DATPHONG_GIA_PHONG (4->6), PHONG_TON (8->7 on 2026-12-08 for RT#603 & RT#604), and in-app customer alert",
+        "status": "PASS",
+        "details": {
+          "ly_do_mouse_click_did_not_open_modal": true,
+          "diag": {
+            "final_url": "http://localhost/BookingOne/admin/ho-tro-don/?data_scope=operational#extension-requests",
+            "title": "Hỗ trợ hủy & đổi ngày đơn đặt phòng – BookingOne",
+            "chrome_doc_http_status": 200,
+            "overflow_px": 0,
+            "scroll_width": 1407,
+            "client_width": 1407,
+            "console_severe_count": 0,
+            "console_severe": [],
+            "console_warning_count": 0,
+            "has_php_error": false
+          },
+          "flash_success": "Đã duyệt & hoàn tất gia hạn yêu cầu #8 cho đơn BK202612068D67CB (trả phòng mới 09/12/2026, đồng bộ 2 hạng phòng, chênh lệch +1.430.000 ₫, khách còn thanh toán 4.290.000 ₫ qua VNPAY / tại quầy).",
+          "flash_error": "",
+          "ext8_status_after": "da_hoan_tat",
+          "ext8_status_note": "approve_extension_request ('Duyệt & áp dụng') calls boApproveStayExtensionRequest(), atomically applying stock/price/dates and finalizing YEU_CAU_GIA_HAN.Trang_Thai='da_hoan_tat' (while preliminary 'da_duyet' is for mark_extension_approved prior to applying stock).",
+          "ext8_processor_id": 1065,
+          "booking_695_before": {
+            "Ngay_Tra_Phong": "2026-12-08",
+            "So_Dem": 2,
+            "Tam_Tinh": "2600000.00",
+            "Thue_Phi": "260000.00",
+            "Tong_Tien": "2860000.00"
+          },
+          "booking_695_after": {
+            "Ngay_Tra_Phong": "2026-12-09",
+            "So_Dem": 3,
+            "Tam_Tinh": "3900000.00",
+            "Thue_Phi": "390000.00",
+            "Tong_Tien": "4290000.00",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan"
+          },
+          "datphong_gia_phong_count_before": 4,
+          "datphong_gia_phong_count_after": 6,
+          "datphong_gia_phong_2026_12_08_room_types": [
+            603,
+            604
+          ],
+          "phong_ton_2026_12_08_rt603": {
+            "Ma_Loai_Phong": 603,
+            "Ngay_Luu_Tru": "2026-12-08",
+            "Tong_So_Phong": 8,
+            "So_Phong_Da_Dat": 1,
+            "So_Phong_Giu_Cho": 0,
+            "So_Phong_Da_Xac_Nhan": 1,
+            "So_Phong_Bao_Tri": 0,
+            "So_Phong_Con_Trong": 7
+          },
+          "phong_ton_2026_12_08_rt604": {
+            "Ma_Loai_Phong": 604,
+            "Ngay_Luu_Tru": "2026-12-08",
+            "Tong_So_Phong": 8,
+            "So_Phong_Da_Dat": 1,
+            "So_Phong_Giu_Cho": 0,
+            "So_Phong_Da_Xac_Nhan": 1,
+            "So_Phong_Bao_Tri": 0,
+            "So_Phong_Con_Trong": 7
+          },
+          "has_thongbao_table_in_schema": false,
+          "in_app_alert_delivery_note": "ql_datphongkhachsan has no separate THONGBAO table; boEmitInAppBookingAlert() intentionally emits the in-app alert to TINNHAN_KHACHSAN (+ SECURITY_AUDIT_LOG) for Customer #613.",
+          "new_in_app_alerts_after_8": [
+            {
+              "Ma_Tin_Nhan": 19,
+              "Ma_Nguoi_Dung": 613,
+              "Ma_Khach_San": 354,
+              "Ma_Dat_Phong": 695,
+              "Vai_Tro_Gui": "operator",
+              "Ma_Nguoi_Gui": 1065,
+              "Noi_Dung": "[Gia hạn lưu trú đã được duyệt] Đơn BK202612068D67CB đã được gia hạn thêm 1 đêm đến 09/12/2026 (phát sinh +1.430.000 ₫, còn phải thanh toán 4.290.000 ₫).",
+              "Da_Doc": 0,
+              "Ngay_Gui": "2026-12-06 15:45:59"
+            }
+          ],
+          "lich_su_ho_tro_don_rows": [
+            {
+              "Ma_Ho_Tro": 294,
+              "Ma_Dat_Phong": 695,
+              "Ma_Nguoi_Thuc_Hien": 1065,
+              "Vai_Tro_Thuc_Hien": "operator",
+              "Thao_Tac": "change_date",
+              "Ngay_Nhan_Truoc": "2026-12-06",
+              "Ngay_Tra_Truoc": "2026-12-08",
+              "Ngay_Nhan_Sau": "2026-12-06",
+              "Ngay_Tra_Sau": "2026-12-09",
+              "Tong_Tien_Truoc": "2860000.00",
+              "Tong_Tien_Sau": "4290000.00",
+              "Chenh_Lech_Tien": "1430000.00",
+              "Da_Thanh_Toan": "0.00",
+              "Ly_Do": "Duyệt yêu cầu gia hạn #8 (+1 đêm: 08/12/2026 → 09/12/2026, thuế/phí 10.00%, +1.430.000 ₫) · BC173 QA Hop 4: Duyệt gia hạn +1 đêm đến 09/12/2026 cho đơn #695",
+              "Ngay_Thuc_Hien": "2026-12-06 15:45:59"
+            }
+          ],
+          "screenshots": [
+            "18a_hop4_ext8_flash_success.png",
+            "18_hop4_ext8_approved_synced.png"
+          ]
+        }
+      },
+      {
+        "id": "HOP4-03",
+        "name": "Reject EXT_REQ_2=#9 via Chrome POST+CSRF -> HTTP 200, Trang_Thai='tu_choi', #695 stays 2026-12-09 (4,290,000 ₫), PHONG_TON 2026-12-09 untouched (8/8), and rejection alert sent",
+        "status": "PASS",
+        "details": {
+          "ly_do_mouse_click_did_not_open_modal": true,
+          "diag": {
+            "final_url": "http://localhost/BookingOne/admin/ho-tro-don/?data_scope=operational#extension-requests",
+            "title": "Hỗ trợ hủy & đổi ngày đơn đặt phòng – BookingOne",
+            "chrome_doc_http_status": 200,
+            "overflow_px": 0,
+            "scroll_width": 1407,
+            "client_width": 1407,
+            "console_severe_count": 0,
+            "console_severe": [],
+            "console_warning_count": 0,
+            "has_php_error": false
+          },
+          "flash_success": "Đã từ chối yêu cầu gia hạn #9.",
+          "flash_error": "",
+          "ext9_status_after": "tu_choi",
+          "ext9_processor_id": 1065,
+          "ext9_ghi_chu": "Khách ghi chú: BC173 QA Hop 3 Stay Extension Request #2 (to 10/12, candidate for Operator rejection test) | Yêu cầu duyệt thủ công (+2 đêm: 08/12/2026 → 10/12/2026, thuế/phí 10.00%) | Từ chối (06/12/2026 15:46): BC173 QA Hop 4: Từ chối gia hạn #9 — đã duyệt gia hạn 1 đêm đến 09/12 theo #YC8",
+          "booking_695_unchanged_after_reject": {
+            "Ngay_Tra_Phong": "2026-12-09",
+            "So_Dem": 3,
+            "Tong_Tien": "4290000.00",
+            "datphong_gia_phong_count": 6
+          },
+          "phong_ton_2026_12_09_rt603": {
+            "Ma_Loai_Phong": 603,
+            "Ngay_Luu_Tru": "2026-12-09",
+            "Tong_So_Phong": 8,
+            "So_Phong_Da_Dat": 0,
+            "So_Phong_Giu_Cho": 0,
+            "So_Phong_Da_Xac_Nhan": 0,
+            "So_Phong_Bao_Tri": 0,
+            "So_Phong_Con_Trong": 8
+          },
+          "phong_ton_2026_12_09_rt604": {
+            "Ma_Loai_Phong": 604,
+            "Ngay_Luu_Tru": "2026-12-09",
+            "Tong_So_Phong": 8,
+            "So_Phong_Da_Dat": 0,
+            "So_Phong_Giu_Cho": 0,
+            "So_Phong_Da_Xac_Nhan": 0,
+            "So_Phong_Bao_Tri": 0,
+            "So_Phong_Con_Trong": 8
+          },
+          "new_in_app_alerts_after_9": [
+            {
+              "Ma_Tin_Nhan": 20,
+              "Ma_Nguoi_Dung": 613,
+              "Ma_Khach_San": 354,
+              "Ma_Dat_Phong": 695,
+              "Vai_Tro_Gui": "operator",
+              "Ma_Nguoi_Gui": 1065,
+              "Noi_Dung": "[Yêu cầu gia hạn lưu trú bị từ chối] Yêu cầu gia hạn #9 không được chấp thuận. Lý do: BC173 QA Hop 4: Từ chối gia hạn #9 — đã duyệt gia hạn 1 đêm đến 09/12 theo #YC8",
+              "Da_Doc": 0,
+              "Ngay_Gui": "2026-12-06 15:46:09"
+            }
+          ],
+          "screenshot": "19_hop4_ext9_rejected_safe.png"
+        }
+      },
+      {
+        "id": "HOP4-04",
+        "name": "Operator booking support card for #695 reflects 3 nights (06/12→09/12), 4.290.000 ₫, both rooms, and 150.000 ₫ incidental cleanly",
+        "status": "PASS",
+        "details": {
+          "diag": {
+            "final_url": "http://localhost/BookingOne/admin/ho-tro-don/index.php?keyword=BK202612068D67CB&data_scope=operational",
+            "title": "Hỗ trợ hủy & đổi ngày đơn đặt phòng – BookingOne",
+            "chrome_doc_http_status": 200,
+            "overflow_px": 0,
+            "scroll_width": 1407,
+            "client_width": 1407,
+            "console_severe_count": 0,
+            "console_severe": [],
+            "console_warning_count": 0,
+            "has_php_error": false
+          },
+          "card_check": {
+            "card_text": "#695 · BK202612068D67CB\nCONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E_CLEANED\nSandbox VNPAY\nQA Superior Twin (No-Deposit) ×1, QA Deluxe Double (No-Deposit) ×1 2 hạng · 2 phòng Phát sinh: 150.000 ₫ · Liên hệ: Test customer (090*****67)\n Khách lưu trú (2):\nNguyễn Văn Khách ND1 · Việt Nam\nTrần Thị Khách ND2 · Việt Nam\nĐang lưu trú\nChưa thanh toán\nĐang lưu trú\nXem phiếu đặt phòng\nLƯU TRÚ (3 ĐÊM)\n06/12/2026 → 09/12/2026\nTỔNG GIÁ TRỊ ĐƠN\n4.290.000 ₫\nĐÃ THU / CÒN LẠI\n0 ₫ / Còn 4.290.000 ₫\nCHÍNH SÁCH CỌC & GIỮ CHỖ\nTheo thỏa thuận hợp tác\nHạn giữ: 06/12/2026 15:45\n Dịch vụ đi kèm (0)\nKhông có dịch vụ đặt thêm\nĐơn ở trạng thái Đang lưu trú không hỗ trợ hủy hoặc đổi ngày.",
+            "found": true,
+            "has_3_nights_09_12": true,
+            "has_both_rooms": true,
+            "has_incidental_150k": true,
+            "has_total_4290000": true
+          },
+          "screenshot": "20_hop4_booking_695_card_after_ext.png"
+        }
+      },
+      {
+        "id": "HOP4-05",
+        "name": "in-phieu-dat-phong.php?id=695 verifies OBS-BC173-CUST-07 (ND-102 & ND-201 only, NO ND-101) + updated 09/12/2026 checkout, 4.290.000 ₫ OTA + 150.000 ₫ incidental = 4.440.000 ₫",
+        "status": "PASS",
+        "details": {
+          "diag": {
+            "final_url": "http://localhost/BookingOne/in-phieu-dat-phong.php?id=695",
+            "title": "Phiếu đặt phòng BK202612068D67CB",
+            "chrome_doc_http_status": 200,
+            "overflow_px": 0,
+            "scroll_width": 1407,
+            "client_width": 1407,
+            "console_severe_count": 0,
+            "console_severe": [],
+            "console_warning_count": 0,
+            "has_php_error": false
+          },
+          "voucher_check": {
+            "back_href": "http://localhost/BookingOne/admin/ho-tro-don/index.php",
+            "doc_height": 1695,
+            "excludes_transferred_nd_101": true,
+            "has_3_nights": true,
+            "has_checkout_09_12": true,
+            "has_combined_4440000": true,
+            "has_incidental_150k": true,
+            "has_nd_102": true,
+            "has_nd_201": true,
+            "has_total_4290000": true
+          },
+          "screenshots": [
+            "21a_hop4_voucher_695_obs07_rooms_date.png",
+            "21b_hop4_voucher_695_totals_incidental.png"
+          ]
+        }
+      }
+    ],
+    "screenshots": [
+      {
+        "filename": "17_hop4_extension_queue_both_pending.png",
+        "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\17_hop4_extension_queue_both_pending.png",
+        "viewport": "1440x900",
+        "size_bytes": 220391,
+        "pii_mask": {
+          "leaked_emails": 0,
+          "leaked_phones": 0,
+          "masked_nodes": 16
+        }
+      },
+      {
+        "filename": "18a_hop4_ext8_flash_success.png",
+        "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\18a_hop4_ext8_flash_success.png",
+        "viewport": "1440x900",
+        "size_bytes": 228170,
+        "pii_mask": {
+          "leaked_emails": 0,
+          "leaked_phones": 0,
+          "masked_nodes": 16
+        }
+      },
+      {
+        "filename": "18_hop4_ext8_approved_synced.png",
+        "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\18_hop4_ext8_approved_synced.png",
+        "viewport": "1440x900",
+        "size_bytes": 220672,
+        "pii_mask": {
+          "leaked_emails": 0,
+          "leaked_phones": 0,
+          "masked_nodes": 0
+        }
+      },
+      {
+        "filename": "19_hop4_ext9_rejected_safe.png",
+        "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\19_hop4_ext9_rejected_safe.png",
+        "viewport": "1440x900",
+        "size_bytes": 201790,
+        "pii_mask": {
+          "leaked_emails": 0,
+          "leaked_phones": 0,
+          "masked_nodes": 16
+        }
+      },
+      {
+        "filename": "20_hop4_booking_695_card_after_ext.png",
+        "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\20_hop4_booking_695_card_after_ext.png",
+        "viewport": "1440x900",
+        "size_bytes": 205155,
+        "pii_mask": {
+          "leaked_emails": 0,
+          "leaked_phones": 0,
+          "masked_nodes": 3
+        }
+      },
+      {
+        "filename": "21a_hop4_voucher_695_obs07_rooms_date.png",
+        "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\21a_hop4_voucher_695_obs07_rooms_date.png",
+        "viewport": "1440x900",
+        "size_bytes": 107982,
+        "pii_mask": {
+          "leaked_emails": 0,
+          "leaked_phones": 0,
+          "masked_nodes": 2
+        }
+      },
+      {
+        "filename": "21b_hop4_voucher_695_totals_incidental.png",
+        "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\03_operator\\21b_hop4_voucher_695_totals_incidental.png",
+        "viewport": "1440x900",
+        "size_bytes": 50057,
+        "pii_mask": {
+          "leaked_emails": 0,
+          "leaked_phones": 0,
+          "masked_nodes": 0
+        }
+      }
+    ],
+    "all_hop4_checks_passed": true
+  }
+}

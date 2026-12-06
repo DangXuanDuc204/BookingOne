@@ -6,8 +6,17 @@ require_once __DIR__ . '/includes/inventory-functions.php';
 require_once __DIR__ . '/includes/price-functions.php';
 require_once __DIR__ . '/includes/payment-functions.php';
 require_once __DIR__ . '/includes/commission-functions.php';
+if (is_file(__DIR__ . '/includes/booking-ops-functions.php')) {
+    require_once __DIR__ . '/includes/booking-ops-functions.php';
+}
 if (is_file(__DIR__ . '/includes/service-functions.php')) {
     require_once __DIR__ . '/includes/service-functions.php';
+}
+if (is_file(__DIR__ . '/includes/deposit-policy-functions.php')) {
+    require_once __DIR__ . '/includes/deposit-policy-functions.php';
+}
+if (is_file(__DIR__ . '/includes/mail-functions.php')) {
+    require_once __DIR__ . '/includes/mail-functions.php';
 }
 requireLogin();
 
@@ -85,12 +94,12 @@ try {
         }
     }
 
-    // Luôn đọc Ma_Loai_Phong và So_Luong_Phong trực tiếp từ DATPHONG_PHONG (tuyệt đối không tin $_POST['room_type_id'])
+    // Luôn đọc Ma_Loai_Phong và So_Luong_Phong trực tiếp từ DATPHONG_PHONG theo thứ tự Ma_Loai_Phong ASC chống deadlock
     $stRooms = $db->prepare("
         SELECT Ma_Dat_Phong_Phong, Ma_Loai_Phong, Gia_Moi_Dem, So_Luong_Phong, Thanh_Tien
         FROM   DATPHONG_PHONG
         WHERE  Ma_Dat_Phong = :id
-        ORDER  BY Ma_Dat_Phong_Phong ASC
+        ORDER  BY Ma_Loai_Phong ASC, Ma_Dat_Phong_Phong ASC
         FOR UPDATE
     ");
     $stRooms->execute([':id' => $bid]);
@@ -220,9 +229,23 @@ try {
     $hasExplicitLateCheckout = function_exists('boBookingHasExplicitLateCheckout')
         && boBookingHasExplicitLateCheckout($db, $bid);
 
-    $tienGiaHan = 0.0;
-    $roomUpdates = [];
+    // [BC173 WR-BOOK-002] Khóa trước toàn bộ dòng PHONG_TON của tất cả hạng phòng theo thứ tự chuẩn
+    $roomTypeIdsExt = [];
+    foreach ($roomRows as $_rrId) {
+        $rtTmp = (int)($_rrId['Ma_Loai_Phong'] ?? 0);
+        if ($rtTmp > 0) {
+            $roomTypeIdsExt[] = $rtTmp;
+        }
+    }
+    $maxExtNight = date('Y-m-d', strtotime($newCheckout . ' -1 day'));
+    $maxLockDate = $hasExplicitLateCheckout ? $newCheckout : $maxExtNight;
+    if (function_exists('boOpsLockPhongTonSorted') && !empty($roomTypeIdsExt)) {
+        boOpsLockPhongTonSorted($db, $roomTypeIdsExt, $oldCheckoutDb, $maxLockDate);
+    }
 
+    // Pha 1: Kiểm tra toàn bộ giá + tồn phòng + quỹ Trả phòng muộn 15:00 (#96) cho MỌI hạng phòng trước khi trừ kho
+    $tienGiaHan  = 0.0;
+    $roomUpdates = [];
     foreach ($roomRows as $rRow) {
         $rtId    = (int)($rRow['Ma_Loai_Phong'] ?? 0);
         $soPhong = max(1, (int)($rRow['So_Luong_Phong'] ?? 1));
@@ -241,18 +264,12 @@ try {
         $roomExtTotal = round((float)($priceCalc['room_total'] ?? 0), 2);
 
         $availCheck = checkRoomAvailability($db, $rtId, $oldCheckoutDb, $newCheckout, $soPhong, true, $bid);
-        if (empty($availCheck['available']) || !decreaseInventory($db, $rtId, $oldCheckoutDb, $newCheckout, $soPhong, $bid)) {
+        if (empty($availCheck['available'])) {
             $db->rollBack();
             header('Location: ' . BASE_URL . 'gia-han-phong.php?id=' . $bid . '&error=no_room&suggested_checkout=' . urlencode($newCheckout));
             exit;
         }
 
-        // Bảo toàn đúng So_Phong_Da_Xac_Nhan vs So_Phong_Giu_Cho khi gia hạn đơn đã xác nhận / đang lưu trú
-        if ($isConfirmedBooking) {
-            confirmHeldInventory($db, $rtId, $oldCheckoutDb, $newCheckout, $soPhong);
-        }
-
-        // Kiểm tra quỹ phòng dự phòng quay vòng cho dịch vụ Trả phòng muộn 15:00 (#96) ở ngày trả phòng mới
         if ($hasExplicitLateCheckout && function_exists('boAssertLateCheckoutCapacityWithLock')) {
             $lcEval = boAssertLateCheckoutCapacityWithLock($db, $rtId, $newCheckout, $soPhong, $bid);
             if (empty($lcEval['ok'])) {
@@ -265,10 +282,23 @@ try {
         $tienGiaHan = round($tienGiaHan + $roomExtTotal, 2);
         $roomUpdates[] = [
             'dpp_id'            => (int)$rRow['Ma_Dat_Phong_Phong'],
+            'room_type_id'      => $rtId,
             'so_phong'          => $soPhong,
             'thanh_tien_moi'    => round((float)$rRow['Thanh_Tien'] + $roomExtTotal, 2),
             'nightly_breakdown' => (array)($priceCalc['nightly_breakdown'] ?? []),
         ];
+    }
+
+    // Pha 2: Trừ kho nguyên tử cho tất cả hạng phòng sau khi mọi kiểm tra đã đạt
+    foreach ($roomUpdates as $ruStock) {
+        if (!decreaseInventory($db, $ruStock['room_type_id'], $oldCheckoutDb, $newCheckout, $ruStock['so_phong'], $bid)) {
+            $db->rollBack();
+            header('Location: ' . BASE_URL . 'gia-han-phong.php?id=' . $bid . '&error=no_room&suggested_checkout=' . urlencode($newCheckout));
+            exit;
+        }
+        if ($isConfirmedBooking) {
+            confirmHeldInventory($db, $ruStock['room_type_id'], $oldCheckoutDb, $newCheckout, $ruStock['so_phong']);
+        }
     }
 
     $hasThuePhiCol = array_key_exists('Thue_Phi', $dp);
@@ -320,8 +350,16 @@ try {
         ':id'     => $bid,
     ];
     if ($hasThuePhiCol) {
-        $setClauses[]          = 'Thue_Phi              = :thue_phi';
+        $setClauses[]           = 'Thue_Phi              = :thue_phi';
         $updParams[':thue_phi'] = $thuePhiMoi;
+    }
+    if ($confirmedPaid <= 0.01 && array_key_exists('So_Tien_Can_Coc', $dp) && function_exists('calculateBookingDepositSummary')) {
+        $depPolicy = function_exists('getHotelDepositPolicy') ? getHotelDepositPolicy($db, (int)$dp['Ma_Khach_San']) : null;
+        if (is_array($depPolicy)) {
+            $depRecalc = calculateBookingDepositSummary($depPolicy, $tongMoi);
+            $setClauses[]            = 'So_Tien_Can_Coc       = :can_coc';
+            $updParams[':can_coc']   = round((float)($depRecalc['required_deposit'] ?? 0), 2);
+        }
     }
     $db->prepare('UPDATE DATPHONG SET ' . implode(', ', $setClauses) . ' WHERE Ma_Dat_Phong = :id')
        ->execute($updParams);
@@ -439,6 +477,39 @@ try {
     syncBookingCommissionSnapshot($db, $bid);
 
     $db->commit();
+
+    // 6. Phát thông báo trong ứng dụng & email xác nhận gia hạn (post-commit, không chặn chuyển hướng)
+    try {
+        if (function_exists('boEmitInAppBookingAlert')) {
+            boEmitInAppBookingAlert(
+                $db,
+                $bid,
+                (int)$dp['Ma_Khach_San'],
+                $uid,
+                'Gia hạn lưu trú thành công',
+                sprintf(
+                    'Đơn %s đã được gia hạn thêm %d đêm đến %s (chênh lệch +%s ₫).',
+                    (string)($dp['Ma_Don_Dat_Phong'] ?? ('#' . $bid)),
+                    $soNgayGiaHan,
+                    date('d/m/Y', strtotime($newCheckout)),
+                    number_format($priceDiff, 0, ',', '.')
+                ),
+                'booking_extended',
+                'operator',
+                $uid
+            );
+        }
+        if (function_exists('sendBookingNotificationEmail')) {
+            sendBookingNotificationEmail($db, $bid, 'booking_extended', [
+                'old_checkout' => $oldCheckoutDb,
+                'new_checkout' => $newCheckout,
+                'extra_nights' => $soNgayGiaHan,
+                'price_diff'   => $priceDiff,
+            ]);
+        }
+    } catch (Throwable $notifyErr) {
+        error_log('[extend] post-commit notification skipped: ' . $notifyErr->getMessage());
+    }
 
     $remainingAfter = max(0.0, round($tongMoi - $confirmedPaid, 2));
     $redirUrl = BASE_URL . 'chi-tiet-don-dat-phong.php?id=' . $bid . '&extended=1'

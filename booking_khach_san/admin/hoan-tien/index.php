@@ -17,6 +17,14 @@ $csrf          = generateCsrfToken();
 
 $actionSuccess = '';
 $actionError   = '';
+if (!empty($_SESSION['admin_refund_flash']) && is_array($_SESSION['admin_refund_flash'])) {
+    if (($_SESSION['admin_refund_flash']['type'] ?? '') === 'success') {
+        $actionSuccess = (string)($_SESSION['admin_refund_flash']['message'] ?? '');
+    } else {
+        $actionError = (string)($_SESSION['admin_refund_flash']['message'] ?? '');
+    }
+    unset($_SESSION['admin_refund_flash']);
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $postedCsrf = $_POST['csrf_token'] ?? '';
@@ -59,21 +67,66 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $actionError = $res['message'] ?? 'Không thể đối soát yêu cầu hoàn tiền.';
             }
         } else {
-            $res = processRefundDecision(
-                $db,
-                $processorId,
-                $processorRole,
-                (int)($_POST['ma_hoan_tien'] ?? 0),
-                $postAction,
-                $_POST
-            );
-            if (!empty($res['success'])) {
-                $actionSuccess = $res['message'];
-            } else {
-                if (!empty($res['http_status']) && (int)$res['http_status'] >= 400) {
-                    http_response_code((int)$res['http_status']);
+            $targetRefundId    = (int)($_POST['ma_hoan_tien'] ?? 0);
+            $decisionInput     = $_POST;
+            $uploadedProofPath = '';
+            $proofUploadErr    = '';
+
+            if ($postAction === 'complete_manual'
+                && isset($_FILES['proof_file'])
+                && is_array($_FILES['proof_file'])
+                && (int)($_FILES['proof_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE
+            ) {
+                $pErr = (int)($_FILES['proof_file']['error'] ?? UPLOAD_ERR_NO_FILE);
+                $pTmp = (string)($_FILES['proof_file']['tmp_name'] ?? '');
+                if ($pErr !== UPLOAD_ERR_OK || $pTmp === '' || !is_uploaded_file($pTmp)) {
+                    $proofUploadErr = 'Tệp ảnh chứng từ hoàn tiền tải lên không hợp lệ (chấp nhận JPG, PNG, WEBP tối đa 5MB).';
+                } else {
+                    $imgRes = boProcessAndStoreRefundProofImage($pTmp, $targetRefundId, 5 * 1024 * 1024);
+                    if (empty($imgRes['ok'])) {
+                        $proofUploadErr = (string)($imgRes['message'] ?? 'Không thể xử lý tệp ảnh chứng từ hoàn tiền.');
+                    } else {
+                        $decisionInput['anh_chung_tu']        = (string)$imgRes['filename'];
+                        $decisionInput['anh_chung_tu_sha256'] = (string)$imgRes['sha256'];
+                        $uploadedProofPath                    = (string)$imgRes['full_path'];
+                    }
                 }
-                $actionError = $res['message'] ?? 'Không thể xử lý yêu cầu hoàn tiền.';
+            }
+
+            if ($proofUploadErr !== '') {
+                http_response_code(400);
+                $actionError = $proofUploadErr;
+            } else {
+                $res = processRefundDecision(
+                    $db,
+                    $processorId,
+                    $processorRole,
+                    $targetRefundId,
+                    $postAction,
+                    $decisionInput
+                );
+                if (!empty($res['success'])) {
+                    if ($uploadedProofPath !== '' && function_exists('boLogSecurityAudit')) {
+                        boLogSecurityAudit(
+                            $db,
+                            'refund_proof_uploaded',
+                            'info',
+                            $processorId,
+                            $processorRole,
+                            "HOANTIEN #{$targetRefundId} (complete_manual) | File: " . basename($uploadedProofPath)
+                            . ' | SHA256: ' . substr((string)($decisionInput['anh_chung_tu_sha256'] ?? ''), 0, 16)
+                        );
+                    }
+                    $actionSuccess = $res['message'] . ($uploadedProofPath !== '' ? ' Đã đính kèm ảnh chứng từ bảo mật.' : '');
+                } else {
+                    if ($uploadedProofPath !== '' && is_file($uploadedProofPath)) {
+                        @unlink($uploadedProofPath);
+                    }
+                    if (!empty($res['http_status']) && (int)$res['http_status'] >= 400) {
+                        http_response_code((int)$res['http_status']);
+                    }
+                    $actionError = $res['message'] ?? 'Không thể xử lý yêu cầu hoàn tiền.';
+                }
             }
         }
     }
@@ -98,6 +151,7 @@ if ($searchQ !== '' && !empty($requests)) {
             (string)($item['Email_Nguoi_Yeu_Cau'] ?? ''),
             (string)($item['Orig_Ma_Giao_Dich'] ?? ''),
             (string)($item['Ma_Tham_Chieu_Hoan_Tien'] ?? ''),
+            (string)($item['Ma_Giao_Dich_Hoan'] ?? ''),
         ]);
         return mb_stripos($haystack, $needle, 0, 'UTF-8') !== false;
     }));
@@ -412,6 +466,13 @@ $hasFilters = ($statusFilter !== '' || $searchQ !== '');
                             <?php if ($isPendingVnpayReconcile): ?>
                             <div style="margin-top:4px"><span class="ha-badge ha-badge--amber" style="font-size:10px">Chờ đối soát API</span></div>
                             <?php endif; ?>
+                            <?php if (!empty($r['Anh_Chung_Tu'])): ?>
+                            <div style="margin-top:4px">
+                                <a href="<?= e(boGetRefundProofViewUrl($rid)) ?>" target="_blank" rel="noopener" class="ha-badge ha-badge--green" style="font-size:10px;text-decoration:none">
+                                    <i class="fa-solid fa-file-image"></i> Có ảnh chứng từ
+                                </a>
+                            </div>
+                            <?php endif; ?>
                         </td>
                         <td>
                             <a href="<?= e($bookingUrl) ?>" style="font-weight:800;color:#2563eb;text-decoration:none"><?= e((string)$r['Ma_Don_Dat_Phong']) ?></a>
@@ -541,8 +602,28 @@ $hasFilters = ($statusFilter !== '' || $searchQ !== '');
                     <?php if ($refTrace !== ''): ?>
                     <div style="font-size:11.5px;color:#475569;margin-top:3px;word-break:break-all">Chứng từ / Đối soát: <strong><?= e($refTrace) ?></strong></div>
                     <?php endif; ?>
+                    <?php if (!empty($r['Ma_Giao_Dich_Hoan'])): ?>
+                    <div style="font-size:11.5px;color:#0369a1;margin-top:2px;word-break:break-all">Mã GD hoàn tiền: <strong><?= e((string)$r['Ma_Giao_Dich_Hoan']) ?></strong></div>
+                    <?php endif; ?>
                 </div>
             </div>
+
+            <?php if (!empty($r['Anh_Chung_Tu'])): ?>
+            <div class="ha-field-box" style="background:#f0fdf4;border:1px solid #bbf7d0">
+                <div class="ha-field-lbl" style="color:#166534"><i class="fa-solid fa-file-shield"></i> Chứng từ hoàn tiền đã đính kèm (Lưu bảo mật ngoài webroot)</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px">
+                    <div style="font-size:12px;color:#15803d;word-break:break-all">
+                        <div>Tệp: <code><?= e((string)$r['Anh_Chung_Tu']) ?></code></div>
+                        <?php if (!empty($r['Anh_Chung_Tu_Sha256'])): ?>
+                        <div style="font-size:11px;color:#475569;margin-top:2px">SHA-256: <code><?= e(substr((string)$r['Anh_Chung_Tu_Sha256'], 0, 24)) ?>…</code></div>
+                        <?php endif; ?>
+                    </div>
+                    <a href="<?= e(boGetRefundProofViewUrl($rid)) ?>" target="_blank" rel="noopener" class="ha-btn ha-btn--emerald ha-btn--sm">
+                        <i class="fa-solid fa-image"></i> Xem chứng từ hoàn tiền
+                    </a>
+                </div>
+            </div>
+            <?php endif; ?>
 
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Lý do &amp; Chính sách tham chiếu</div>
@@ -666,7 +747,7 @@ $hasFilters = ($statusFilter !== '' || $searchQ !== '');
                 </div>
             </form>
             <?php elseif ((string)$r['Trang_Thai'] === 'da_chap_thuan'): ?>
-            <form method="POST" action="<?= BASE_URL ?>admin/hoan-tien/?status=<?= urlencode($statusFilter) ?>" style="display:flex;flex-direction:column;gap:10px;border-top:1px solid #e2e8f0;padding-top:12px">
+            <form method="POST" enctype="multipart/form-data" action="<?= BASE_URL ?>admin/hoan-tien/?status=<?= urlencode($statusFilter) ?>" style="display:flex;flex-direction:column;gap:10px;border-top:1px solid #e2e8f0;padding-top:12px">
                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="ma_hoan_tien" value="<?= $rid ?>">
                 <input type="hidden" name="kenh_hoan_tien" value="hoan_noi_bo">
@@ -678,6 +759,16 @@ $hasFilters = ($statusFilter !== '' || $searchQ !== '');
                     <div>
                         <label class="ha-label">Mã chứng từ / tham chiếu chi hoàn nội bộ *</label>
                         <input type="text" name="ma_tham_chieu" minlength="5" class="ha-input" placeholder="VD: UNC-20261205-001 (tối thiểu 5 ký tự)">
+                    </div>
+                </div>
+                <div class="ha-field-grid-2">
+                    <div>
+                        <label class="ha-label">Mã giao dịch hoàn tiền ngân hàng (tùy chọn)</label>
+                        <input type="text" name="ma_giao_dich_hoan" maxlength="100" value="<?= e((string)($r['Ma_Giao_Dich_Hoan'] ?? '')) ?>" class="ha-input" placeholder="VD: FT26340123456789">
+                    </div>
+                    <div>
+                        <label class="ha-label">Ảnh chứng từ / Ủy nhiệm chi (JPG/PNG/WEBP, tối đa 5MB)</label>
+                        <input type="file" name="proof_file" accept="image/jpeg,image/png,image/webp" class="ha-input" style="padding:6px 10px">
                     </div>
                 </div>
                 <div>
@@ -703,6 +794,33 @@ $hasFilters = ($statusFilter !== '' || $searchQ !== '');
                     <?php endif; ?>
                     <button type="submit" name="action" value="reject" class="ha-btn ha-btn--soft-danger ha-btn--sm" formnovalidate <?= $isSelfRequest ? 'disabled' : '' ?>>
                         <i class="fa-solid fa-ban"></i> Hủy / Từ chối
+                    </button>
+                </div>
+            </form>
+            <?php endif; ?>
+
+            <?php if (in_array((string)$r['Trang_Thai'], ['da_chap_thuan', 'da_hoan_tien'], true)): ?>
+            <form method="POST" enctype="multipart/form-data" action="<?= BASE_URL ?>admin/hoan-tien/upload-chung-tu.php" style="display:flex;flex-direction:column;gap:10px;border-top:1px dashed #cbd5e1;padding-top:12px">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                <input type="hidden" name="ma_hoan_tien" value="<?= $rid ?>">
+                <input type="hidden" name="status_filter" value="<?= e($statusFilter) ?>">
+                <div style="font-size:12.8px;font-weight:700;color:#0f172a">
+                    <i class="fa-solid fa-cloud-arrow-up" style="color:#0284c7"></i>
+                    <?= !empty($r['Anh_Chung_Tu']) ? 'Cập nhật / Thay thế ảnh chứng từ hoàn tiền' : 'Tải lên ảnh chứng từ hoàn tiền (Biên lai / Ủy nhiệm chi)' ?>
+                </div>
+                <div class="ha-field-grid-2">
+                    <div>
+                        <label class="ha-label">Mã giao dịch hoàn tiền (tùy chọn)</label>
+                        <input type="text" name="ma_giao_dich_hoan" maxlength="100" value="<?= e((string)($r['Ma_Giao_Dich_Hoan'] ?? '')) ?>" class="ha-input" placeholder="VD: FT26340123456789">
+                    </div>
+                    <div>
+                        <label class="ha-label">Chọn tệp ảnh chứng từ (JPG/PNG/WEBP ≤ 5MB) *</label>
+                        <input type="file" name="proof_file" accept="image/jpeg,image/png,image/webp" required class="ha-input" style="padding:6px 10px">
+                    </div>
+                </div>
+                <div>
+                    <button type="submit" class="ha-btn ha-btn--soft-blue ha-btn--sm">
+                        <i class="fa-solid fa-upload"></i> Lưu ảnh chứng từ bảo mật
                     </button>
                 </div>
             </form>

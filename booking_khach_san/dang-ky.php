@@ -11,6 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $old = [
         'ho_ten'        => trim((string)($_POST['ho_ten']        ?? '')),
         'email'         => trim((string)($_POST['email']         ?? '')),
+        'ten_dang_nhap' => trim((string)($_POST['ten_dang_nhap'] ?? '')),
         'so_dien_thoai' => trim((string)($_POST['so_dien_thoai'] ?? '')),
     ];
     $pw  = (string)($_POST['password']  ?? '');
@@ -39,40 +40,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Vui lòng nhập họ tên.';
         } elseif ($old['email'] === '' || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
             $error = 'Email không hợp lệ.';
+        } elseif ($old['ten_dang_nhap'] !== '' && !boIsValidUsername($old['ten_dang_nhap'])) {
+            $error = 'Tên đăng nhập không hợp lệ (3–60 ký tự gồm chữ không dấu, số, dấu chấm ".", gạch dưới "_" hoặc gạch ngang "-").';
         } elseif (strlen($pw) < 8 || trim($pw) === '') {
             $error = 'Mật khẩu tối thiểu 8 ký tự.';
         } elseif ($pw !== $pw2) {
             $error = 'Mật khẩu nhập lại không khớp.';
         } else {
             $db = (new Database())->getConnection();
-            $chk = $db->prepare("SELECT Ma_Nguoi_Dung FROM NGUOIDUNG WHERE Email=:e LIMIT 1");
+            $hasUsernameCol = boUserTableHasColumn($db, 'Ten_Dang_Nhap');
+            $chk = $db->prepare("SELECT Ma_Nguoi_Dung FROM NGUOIDUNG WHERE LOWER(Email)=LOWER(:e) LIMIT 1");
             $chk->execute([':e' => $old['email']]);
             if ($chk->fetchColumn()) {
                 $error = 'Email này đã được sử dụng.';
             } else {
-                $hash = password_hash($pw, PASSWORD_DEFAULT);
-                $ins  = $db->prepare("INSERT INTO NGUOIDUNG(Ho_Ten,Email,So_Dien_Thoai,Mat_Khau_Hash,Vai_Tro,Trang_Thai,Ngay_Tao,Ngay_Cap_Nhat) VALUES(:ht,:em,:sdt,:pw,'customer','active',NOW(),NOW())");
-                $ins->execute([':ht'=>$old['ho_ten'],':em'=>$old['email'],':sdt'=>$old['so_dien_thoai'],':pw'=>$hash]);
-                $newId = (int)$db->lastInsertId();
-                try {
-                    $db->prepare("UPDATE NGUOIDUNG SET Lan_Dang_Nhap_Cuoi = NOW() WHERE Ma_Nguoi_Dung = :uid")
-                       ->execute([':uid' => $newId]);
-                } catch (Throwable $e) {
-                    // Safe if Lan_Dang_Nhap_Cuoi is not yet present
+                $usernameTaken = false;
+                if ($hasUsernameCol && $old['ten_dang_nhap'] !== '') {
+                    $chkU = $db->prepare("SELECT Ma_Nguoi_Dung FROM NGUOIDUNG WHERE LOWER(Ten_Dang_Nhap)=LOWER(:u) LIMIT 1");
+                    $chkU->execute([':u' => $old['ten_dang_nhap']]);
+                    $usernameTaken = (bool)$chkU->fetchColumn();
                 }
-                boLogSecurityAudit($db, 'register_success', 'info', $newId, 'customer', 'Đăng ký tài khoản mới: ' . boMaskEmailForAudit($old['email']));
-                try {
-                    if (is_file(__DIR__ . '/includes/mail-functions.php')) {
-                        require_once __DIR__ . '/includes/mail-functions.php';
-                        if (function_exists('sendRegistrationWelcomeEmail')) {
-                            sendRegistrationWelcomeEmail($old['email'], $old['ho_ten']);
-                        }
+
+                if ($usernameTaken) {
+                    $error = 'Tên đăng nhập này đã được sử dụng. Vui lòng chọn tên đăng nhập khác.';
+                } else {
+                    $hash        = password_hash($pw, PASSWORD_DEFAULT);
+                    $usernameVal = ($old['ten_dang_nhap'] !== '') ? $old['ten_dang_nhap'] : null;
+
+                    if ($hasUsernameCol) {
+                        $ins = $db->prepare("INSERT INTO NGUOIDUNG(Ho_Ten,Email,Ten_Dang_Nhap,So_Dien_Thoai,Mat_Khau_Hash,Vai_Tro,Trang_Thai,Ngay_Tao,Ngay_Cap_Nhat) VALUES(:ht,:em,:tdn,:sdt,:pw,'customer','active',NOW(),NOW())");
+                        $ins->execute([':ht'=>$old['ho_ten'],':em'=>$old['email'],':tdn'=>$usernameVal,':sdt'=>$old['so_dien_thoai'],':pw'=>$hash]);
+                    } else {
+                        $ins = $db->prepare("INSERT INTO NGUOIDUNG(Ho_Ten,Email,So_Dien_Thoai,Mat_Khau_Hash,Vai_Tro,Trang_Thai,Ngay_Tao,Ngay_Cap_Nhat) VALUES(:ht,:em,:sdt,:pw,'customer','active',NOW(),NOW())");
+                        $ins->execute([':ht'=>$old['ho_ten'],':em'=>$old['email'],':sdt'=>$old['so_dien_thoai'],':pw'=>$hash]);
                     }
-                } catch (Throwable $mailErr) {}
-                loginUser(['Ma_Nguoi_Dung'=>$newId,'Ho_Ten'=>$old['ho_ten'],'Email'=>$old['email'],'Vai_Tro'=>'customer','Mat_Khau_Hash'=>$hash]);
-                $_SESSION['bo_last_activity'] = time();
-                header('Location: ' . BASE_URL . 'index.php');
-                exit;
+                    $newId = (int)$db->lastInsertId();
+                    try {
+                        $db->prepare("UPDATE NGUOIDUNG SET Lan_Dang_Nhap_Cuoi = NOW() WHERE Ma_Nguoi_Dung = :uid")
+                           ->execute([':uid' => $newId]);
+                    } catch (Throwable $e) {
+                        // Safe if Lan_Dang_Nhap_Cuoi is not yet present
+                    }
+                    boLogSecurityAudit($db, 'register_success', 'info', $newId, 'customer', 'Đăng ký tài khoản mới: ' . boMaskEmailForAudit($old['email']));
+                    try {
+                        if (is_file(__DIR__ . '/includes/mail-functions.php')) {
+                            require_once __DIR__ . '/includes/mail-functions.php';
+                            if (function_exists('sendRegistrationWelcomeEmail')) {
+                                sendRegistrationWelcomeEmail($old['email'], $old['ho_ten']);
+                            }
+                        }
+                    } catch (Throwable $mailErr) {}
+                    loginUser(['Ma_Nguoi_Dung'=>$newId,'Ho_Ten'=>$old['ho_ten'],'Email'=>$old['email'],'Ten_Dang_Nhap'=>$usernameVal ?? '','Vai_Tro'=>'customer','Mat_Khau_Hash'=>$hash]);
+                    $_SESSION['bo_last_activity'] = time();
+                    header('Location: ' . BASE_URL . 'index.php');
+                    exit;
+                }
             }
         }
     }
@@ -109,6 +131,14 @@ include 'includes/header.php';
         <i class="fa-solid fa-envelope"></i>
         <input type="email" id="email" name="email" placeholder="email@example.com"
                value="<?= e($old['email'] ?? '') ?>" required autocomplete="email">
+      </div>
+    </div>
+    <div class="auth-field">
+      <label for="ten_dang_nhap">Tên đăng nhập <span style="color:#64748b;font-weight:400;font-size:.82rem">(tùy chọn – dùng để đăng nhập thay Email)</span></label>
+      <div class="auth-input-wrap">
+        <i class="fa-solid fa-at"></i>
+        <input type="text" id="ten_dang_nhap" name="ten_dang_nhap" placeholder="VD: nguyenvana (3–60 ký tự)"
+               value="<?= e($old['ten_dang_nhap'] ?? '') ?>" minlength="3" maxlength="60" pattern="[a-zA-Z0-9._\-]{3,60}" autocomplete="username">
       </div>
     </div>
     <div class="auth-field">

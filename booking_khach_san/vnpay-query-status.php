@@ -2,6 +2,12 @@
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/vnpay-functions.php';
+if (is_file(__DIR__ . '/includes/rate-limit-functions.php')) {
+    require_once __DIR__ . '/includes/rate-limit-functions.php';
+}
+if (is_file(__DIR__ . '/includes/data-scope-functions.php')) {
+    require_once __DIR__ . '/includes/data-scope-functions.php';
+}
 
 $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 if (!in_array($method, ['POST', 'GET'], true)) {
@@ -77,12 +83,107 @@ if ($method === 'POST') {
     }
 }
 
-$clientIp = boNormalizeVnpayIpv4((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'));
-$res      = queryVnpayTransactionDr($db, $bookingId, $txnRef, $clientIp);
+$actorUid  = currentUserId();
+$actorRole = currentUserRole();
+$clientIp  = boNormalizeVnpayIpv4((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'));
+
+// [BC173 VNP-BC173-06] Giới hạn tần suất gọi VNPAY QueryDR theo từng đơn (tối đa 3 lần / 60 giây) và từng user (12 lần / 5 phút)
+$rlBlocked  = false;
+$retryAfter = 0;
+if (function_exists('boRateLimitCheck')) {
+    $rlBooking = boRateLimitCheck('vnpay_querydr_booking', $actorUid . '|' . $bookingId, 3, 60, true);
+    $rlUser    = !empty($rlBooking['allowed'])
+        ? boRateLimitCheck('vnpay_querydr_user', (string)$actorUid, 12, 300, true)
+        : ['allowed' => false, 'retry_after' => (int)($rlBooking['retry_after'] ?? 30)];
+    if (empty($rlBooking['allowed']) || empty($rlUser['allowed'])) {
+        $rlBlocked  = true;
+        $retryAfter = max(1, (int)($rlBooking['retry_after'] ?? 0), (int)($rlUser['retry_after'] ?? 0));
+    }
+}
+
+if ($rlBlocked) {
+    if (function_exists('boLogSecurityAudit')) {
+        boLogSecurityAudit(
+            $db,
+            'vnpay_querydr_rate_limited',
+            'warning',
+            $actorUid,
+            $actorRole,
+            'Rate-limited VNPAY QueryDR for booking_id=' . $bookingId . ' (retry_after=' . $retryAfter . 's)'
+        );
+    }
+    $rlMsg = 'Bạn thao tác kiểm tra trạng thái VNPAY quá nhanh. Vui lòng đợi ' . $retryAfter . ' giây rồi thử lại.';
+    $acceptHdr = strtolower((string)($_SERVER['HTTP_ACCEPT'] ?? ''));
+    if (str_contains($acceptHdr, 'application/json')) {
+        http_response_code(429);
+        header('Retry-After: ' . $retryAfter);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => false, 'reason' => 'rate_limited', 'retry_after' => $retryAfter, 'message' => $rlMsg], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        if (!isset($_SESSION['bo_qdr_flash']) || !is_array($_SESSION['bo_qdr_flash'])) {
+            $_SESSION['bo_qdr_flash'] = [];
+        }
+        $_SESSION['bo_qdr_flash'][$bookingId] = $rlMsg;
+    }
+    boGrantSessionBookingReceipt($bookingId);
+    if ($from === 'success') {
+        $paySt = (string)($dp['Trang_Thai_Thanh_Toan'] ?? '');
+        $csCoc = (string)($dp['Chinh_Sach_Coc_Ap_Dung'] ?? '');
+        $pm    = (in_array($paySt, ['cho_xac_nhan_coc', 'dat_coc'], true) || in_array($csCoc, ['deposit_percent', 'deposit_fixed'], true))
+            ? 'vnpay_deposit'
+            : 'vnpay_full';
+        header('Location: ' . BASE_URL . 'dat-phong-thanh-cong.php?booking_id=' . $bookingId
+            . '&pm=' . urlencode($pm)
+            . '&vnpay_status=rate_limited'
+            . '&txn_ref=' . urlencode($txnRef));
+    } else {
+        header('Location: ' . BASE_URL . 'chi-tiet-don-dat-phong.php?id=' . $bookingId
+            . '&vnpay_status=rate_limited'
+            . '&qdr_msg=' . urlencode($rlMsg));
+    }
+    exit;
+}
+
+$vnpCfg   = getVnpayConfig();
+$res      = queryVnpayTransactionDr($db, $bookingId, $txnRef, $clientIp, $vnpCfg);
 $msgText  = (string)($res['message'] ?? '');
 
 // Preserve Criterion 9 late_reconciliation_required cleanly — NEVER map it to 'confirmed'
 $stCode = boMapQueryDrResultToVnpayStatus($res);
+
+if ($stCode === 'confirmed' && function_exists('boEnsureVnpayRecordProvenance')) {
+    try {
+        boEnsureVnpayRecordProvenance($db, $bookingId, (string)($res['txn_ref'] ?? $txnRef), [
+            'payment_gateway' => 'vnpay',
+            'channel'         => 'vnpay_querydr_manual',
+            'vnpay_config'    => $vnpCfg,
+        ]);
+    } catch (Throwable $provErr) {
+        error_log('[BC173] vnpay-query-status provenance sync failed: ' . $provErr->getMessage());
+    }
+}
+
+// [BC173 VNP-BC173-06] Nhật ký kiểm toán có cấu trúc cho mỗi lượt gọi QueryDR (ngoài webroot, 0 PII/secret)
+try {
+    $qdrLogDir = dirname(__DIR__) . '/storage_secure_config';
+    if (is_dir($qdrLogDir)) {
+        $qdrLine = json_encode([
+            'ts'            => (new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh')))->format('c'),
+            'actor_id'      => $actorUid,
+            'actor_role'    => $actorRole,
+            'booking_id'    => $bookingId,
+            'txn_ref'       => (string)($res['txn_ref'] ?? $txnRef),
+            'mapped_status' => $stCode,
+            'vnp_resp_code' => (string)($res['vnp_resp_code'] ?? ''),
+            'vnp_tx_status' => (string)($res['vnp_tx_status'] ?? ''),
+            'reason'        => (string)($res['reason'] ?? ''),
+        ], JSON_UNESCAPED_UNICODE) . PHP_EOL;
+        @file_put_contents($qdrLogDir . '/vnpay_querydr_requests.log', $qdrLine, FILE_APPEND | LOCK_EX);
+    }
+} catch (Throwable $qdrLogErr) {
+}
 
 if (session_status() === PHP_SESSION_ACTIVE) {
     if (!isset($_SESSION['bo_qdr_flash']) || !is_array($_SESSION['bo_qdr_flash'])) {

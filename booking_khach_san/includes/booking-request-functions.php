@@ -488,17 +488,26 @@ function brRecommendServicesForCheckout(
     }
     $payload = json_encode($reqPayload, JSON_UNESCAPED_UNICODE);
 
-    $flaskBaseUrl = defined('FLASK_RECOMMENDATION_API_URL')
-        ? rtrim((string)FLASK_RECOMMENDATION_API_URL, '/')
-        : 'http://127.0.0.1:5000';
+    $flaskBaseUrl = function_exists('boGetAiApiBaseUrl')
+        ? boGetAiApiBaseUrl()
+        : (defined('FLASK_RECOMMENDATION_API_URL')
+            ? rtrim((string)FLASK_RECOMMENDATION_API_URL, '/')
+            : 'http://127.0.0.1:5000');
     $flaskTimeout = defined('FLASK_API_TIMEOUT_SECONDS')
         ? min(3.0, max(1.0, (float)FLASK_API_TIMEOUT_SECONDS))
         : 2.0;
 
+    if (!function_exists('boBuildAiInternalHeaderString') && is_file(__DIR__ . '/ai-recommendation-functions.php')) {
+        require_once __DIR__ . '/ai-recommendation-functions.php';
+    }
+    $svcHeaderStr = function_exists('boBuildAiInternalHeaderString')
+        ? boBuildAiInternalHeaderString(['Content-Type: application/json', 'Accept: application/json'])
+        : "Content-Type: application/json\r\nAccept: application/json\r\n";
+
     $ctx = stream_context_create([
         'http' => [
             'method' => 'POST',
-            'header' => "Content-Type: application/json\r\nAccept: application/json\r\n",
+            'header' => $svcHeaderStr,
             'content' => $payload,
             'timeout' => $flaskTimeout,
             'ignore_errors' => true,

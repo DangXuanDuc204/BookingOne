@@ -7,7 +7,14 @@ $db          = (new Database())->getConnection();
 $isLogged    = isLoggedIn();
 $destState   = resolveCustomerDestination($_GET);
 
-// ── Lấy danh sách tiện nghi thực tế từ MySQL TIENNGHI ─────────────────────────
+// ── Lấy danh sách tỉnh/thành & tiện nghi thực tế từ MySQL ────────────────────
+$stmtTT = $db->query("
+    SELECT Ma_Tinh_Thanh, Ten_Tinh_Thanh
+    FROM   TINH_THANH
+    ORDER  BY Ten_Tinh_Thanh ASC
+");
+$danhSachTinhThanh = $stmtTT->fetchAll(PDO::FETCH_ASSOC);
+
 $stmtTN = $db->query("
     SELECT Ma_Tien_Nghi, Ten_Tien_Nghi, Loai_Tien_Nghi
     FROM   TIENNGHI
@@ -24,10 +31,18 @@ foreach ($danhSachTienNghi as $tnRow) {
 $defaultCheckin  = date('Y-m-d', strtotime('+1 day'));
 $defaultCheckout = date('Y-m-d', strtotime('+2 days'));
 
-$checkin   = isset($_GET['checkin'])  && trim((string)$_GET['checkin'])  !== '' ? trim((string)$_GET['checkin'])  : $defaultCheckin;
-$checkout  = isset($_GET['checkout']) && trim((string)$_GET['checkout']) !== '' ? trim((string)$_GET['checkout']) : $defaultCheckout;
-$adults    = max(1, isset($_GET['adults']) ? (int)$_GET['adults'] : (isset($_GET['guests']) ? (int)$_GET['guests'] : 2));
-$children  = max(0, isset($_GET['children']) ? (int)$_GET['children'] : 0);
+$hasExplicitCheckin  = isset($_GET['checkin'])  && trim((string)$_GET['checkin'])  !== '';
+$hasExplicitCheckout = isset($_GET['checkout']) && trim((string)$_GET['checkout']) !== '';
+$hasExplicitAdults   = isset($_GET['adults'])   && trim((string)$_GET['adults'])   !== '';
+$hasExplicitChildren = isset($_GET['children']) && trim((string)$_GET['children']) !== '';
+$hasExplicitCity     = isset($_GET['city'])     && trim((string)$_GET['city'])     !== '';
+$manualDatesFlag     = isset($_GET['manual_dates'])  && (string)$_GET['manual_dates']  === '1';
+$manualGuestsFlag    = isset($_GET['manual_guests']) && (string)$_GET['manual_guests'] === '1';
+
+$checkin   = $hasExplicitCheckin  ? trim((string)$_GET['checkin'])  : $defaultCheckin;
+$checkout  = $hasExplicitCheckout ? trim((string)$_GET['checkout']) : $defaultCheckout;
+$adults    = max(1, $hasExplicitAdults ? (int)$_GET['adults'] : (isset($_GET['guests']) ? (int)$_GET['guests'] : 2));
+$children  = max(0, $hasExplicitChildren ? (int)$_GET['children'] : 0);
 $rooms     = max(1, isset($_GET['rooms']) ? (int)$_GET['rooms'] : 1);
 $rawBudget = isset($_GET['budget']) && trim((string)$_GET['budget']) !== ''
     ? trim((string)$_GET['budget'])
@@ -38,26 +53,80 @@ $tripDescription = trim((string)($_GET['trip_description'] ?? ''));
 $parsedNeeds = [];
 $parsedCity = '';
 $parsedTripType = '';
+$parsedNights = null;
+$parsedChildren = null;
 $guestStructureKnown = !isset($_GET['guest_structure_known']) || ((string)$_GET['guest_structure_known'] !== '0');
 $totalGuests = null;
 if ($tripDescription !== '') {
     $normalizedTrip = mb_strtolower($tripDescription, 'UTF-8');
-    if (preg_match('/(\d+)\s*(người|nguoi)/u', $normalizedTrip, $m)) {
+    $stripAccents = static function (string $s): string {
+        $s = mb_strtolower($s, 'UTF-8');
+        $map = [
+            'à'=>'a','á'=>'a','ạ'=>'a','ả'=>'a','ã'=>'a','â'=>'a','ầ'=>'a','ấ'=>'a','ậ'=>'a','ẩ'=>'a','ẫ'=>'a','ă'=>'a','ằ'=>'a','ắ'=>'a','ặ'=>'a','ẳ'=>'a','ẵ'=>'a',
+            'è'=>'e','é'=>'e','ẹ'=>'e','ẻ'=>'e','ẽ'=>'e','ê'=>'e','ề'=>'e','ế'=>'e','ệ'=>'e','ể'=>'e','ễ'=>'e',
+            'ì'=>'i','í'=>'i','ị'=>'i','ỉ'=>'i','ĩ'=>'i',
+            'ò'=>'o','ó'=>'o','ọ'=>'o','ỏ'=>'o','õ'=>'o','ô'=>'o','ồ'=>'o','ố'=>'o','ộ'=>'o','ổ'=>'o','ỗ'=>'o','ơ'=>'o','ờ'=>'o','ớ'=>'o','ợ'=>'o','ở'=>'o','ỡ'=>'o',
+            'ù'=>'u','ú'=>'u','ụ'=>'u','ủ'=>'u','ũ'=>'u','ư'=>'u','ừ'=>'u','ứ'=>'u','ự'=>'u','ử'=>'u','ữ'=>'u',
+            'ỳ'=>'y','ý'=>'y','ỵ'=>'y','ỷ'=>'y','ỹ'=>'y','đ'=>'d',
+        ];
+        return strtr($s, $map);
+    };
+    $asciiTrip = $stripAccents($tripDescription);
+
+    if (preg_match('/(\d+)\s*(người lớn|nguoi lon)/u', $normalizedTrip, $mAdult)) {
+        $parsedAdults = max(1, min(20, (int)$mAdult[1]));
+        $parsedNeeds[] = $parsedAdults . ' người lớn';
+        if (!$manualGuestsFlag || !$hasExplicitAdults) {
+            $adults = $parsedAdults;
+        }
+    }
+    if (preg_match('/(\d+)\s*(trẻ em|tre em|bé|be)/u', $normalizedTrip, $mChild)) {
+        $parsedChildren = max(0, min(10, (int)$mChild[1]));
+        $parsedNeeds[] = $parsedChildren . ' trẻ em';
+        if (!$manualGuestsFlag || !$hasExplicitChildren) {
+            $children = $parsedChildren;
+        }
+    }
+    if (preg_match('/(\d+)\s*(người|nguoi|khách|khach)/u', $normalizedTrip, $m)) {
         $totalGuests = max(1, min(20, (int)$m[1]));
         $parsedNeeds[] = $totalGuests . ' khách';
+        // [BC173 AI-UX-P2-01] Áp dụng số khách đã tách từ mô tả chuyến đi vào payload gửi Flask AI
+        if (!$manualGuestsFlag && ($adults + $children) !== $totalGuests) {
+            if ($parsedChildren !== null) {
+                $children = min($parsedChildren, max(0, $totalGuests - 1));
+                $adults   = max(1, $totalGuests - $children);
+            } else {
+                $adults   = $totalGuests;
+                $children = 0;
+            }
+        }
     }
+
     $cityAliases = [
-        'da nang' => 'Đà Nẵng', 'đà nẵng' => 'Đà Nẵng',
-        'ha noi' => 'Hà Nội', 'hà nội' => 'Hà Nội',
-        'tp hcm' => 'TP. Hồ Chí Minh', 'tphcm' => 'TP. Hồ Chí Minh', 'sai gon' => 'TP. Hồ Chí Minh', 'sài gòn' => 'TP. Hồ Chí Minh',
-        'nha trang' => 'Nha Trang', 'phu quoc' => 'Phú Quốc', 'phú quốc' => 'Phú Quốc',
-        'da lat' => 'Đà Lạt', 'đà lạt' => 'Đà Lạt'
+        'da nang' => 'Đà Nẵng', 'ha noi' => 'Hà Nội',
+        'tp hcm' => 'TP. Hồ Chí Minh', 'tphcm' => 'TP. Hồ Chí Minh', 'ho chi minh' => 'TP. Hồ Chí Minh', 'sai gon' => 'TP. Hồ Chí Minh',
+        'nha trang' => 'Nha Trang', 'phu quoc' => 'Phú Quốc', 'da lat' => 'Đà Lạt',
+        'vinh' => 'Nghệ An', 'nghe an' => 'Nghệ An', 'hoi an' => 'Quảng Nam', 'sapa' => 'Lào Cai', 'sa pa' => 'Lào Cai',
     ];
+    foreach ($danhSachTinhThanh as $ttRow) {
+        $ttName = trim((string)($ttRow['Ten_Tinh_Thanh'] ?? ''));
+        if ($ttName !== '') {
+            $cityAliases[$stripAccents($ttName)] = $ttName;
+        }
+    }
     foreach ($cityAliases as $needle => $canonical) {
-        if (mb_strpos($normalizedTrip, $needle, 0, 'UTF-8') !== false) { $parsedCity = $canonical; break; }
+        if ($needle !== '' && strpos($asciiTrip, $needle) !== false) {
+            $parsedCity = $canonical;
+            break;
+        }
     }
     if (preg_match('/(\d+)\s*(đêm|dem)/u', $normalizedTrip, $m)) {
-        $parsedNeeds[] = $m[1] . ' đêm';
+        $parsedNights = max(1, min(30, (int)$m[1]));
+        $parsedNeeds[] = $parsedNights . ' đêm';
+        // [BC173 AI-UX-P2-01] Áp dụng số đêm đã tách từ mô tả vào checkout khi người dùng chưa chỉnh tay ngày trả
+        if (!$manualDatesFlag && strtotime($checkin) !== false) {
+            $checkout = date('Y-m-d', strtotime($checkin . ' +' . $parsedNights . ' days'));
+        }
     }
     if (preg_match('/gia đình|gia dinh|trẻ em|tre em/u', $normalizedTrip)) $parsedTripType = 'gia_dinh';
     elseif (preg_match('/cặp đôi|cap doi|tuần trăng mật|tuan trang mat/u', $normalizedTrip)) $parsedTripType = 'cap_doi';
@@ -67,7 +136,7 @@ if ($tripDescription !== '') {
     elseif (preg_match('/một mình|mot minh|solo/u', $normalizedTrip)) $parsedTripType = 'mot_minh';
 }
 $city = trim((string)($_GET['city'] ?? ''));
-if ($parsedCity !== '') $city = $parsedCity;
+if ($city === '' && $parsedCity !== '') $city = $parsedCity;
 
 // ── Tiêu chí gợi ý dịch vụ đi kèm (tùy chọn) ────────────────────────────────
 $rawServiceBudget = isset($_GET['service_budget']) ? trim((string)$_GET['service_budget']) : '';
@@ -156,6 +225,47 @@ $apiData         = $apiResult['data'] ?? null;
 $recommendations = ($apiResult['ok'] && is_array($apiData['recommendations'] ?? null))
     ? $apiData['recommendations']
     : [];
+
+// [BC173 WR-AI-007] Ghi nhận telemetry có cấu trúc & dựng link fallback tim-kiem.php khi Flask AI không phản hồi
+$fallbackSearchParams = [
+    'checkin'  => $checkin,
+    'checkout' => $checkout,
+    'adults'   => $adults,
+    'guests'   => $adults,
+    'children' => $children,
+    'rooms'    => $rooms,
+];
+if ($city !== '') {
+    $fallbackSearchParams['keyword'] = $city;
+}
+if ($budget !== null && $budget > 0) {
+    $fallbackSearchParams['max_price'] = (int)$budget;
+}
+$fallbackSearchParams = appendDestinationParamsToArray($fallbackSearchParams, $destState);
+$fallbackSearchUrl = BASE_URL . 'tim-kiem.php?' . http_build_query($fallbackSearchParams);
+
+if (!$apiResult['ok']) {
+    if (function_exists('boLogAiOutageEvent')) {
+        boLogAiOutageEvent(
+            'ai_advisor',
+            (string)($apiResult['error_code'] ?? 'flask_unavailable'),
+            (int)($apiResult['http_status'] ?? 0),
+            [
+                'city'     => $city,
+                'checkin'  => $checkin,
+                'checkout' => $checkout,
+                'adults'   => $adults,
+                'children' => $children,
+                'rooms'    => $rooms,
+            ]
+        );
+    } elseif (function_exists('logAiRuntimeEvent')) {
+        logAiRuntimeEvent('ai_advisor', 'fallback', (string)($apiResult['error_code'] ?? 'flask_unavailable'), [
+            'http_status' => (int)($apiResult['http_status'] ?? 0),
+            'city'        => $city,
+        ]);
+    }
+}
 
 // Gọi /api/price-model-status để hiển thị khung giá tham khảo thống kê trung thực (is_ml_prediction = false)
 $vndPriceStatus = function_exists('getVndPriceModelStatus') ? getVndPriceModelStatus() : [];
@@ -258,10 +368,12 @@ include 'includes/navbar.php';
     <!-- ═══ FORM TIÊU CHÍ TƯ VẤN ═══ -->
     <section style="background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:18px 20px;margin-bottom:20px;box-shadow:0 4px 14px rgba(15,23,42,0.04)">
         <form method="GET" action="<?= BASE_URL ?>goi-y-khach-san.php" id="aiRecommendationForm">
-            <input type="hidden" name="dest_lat"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lat']) : '' ?>">
-            <input type="hidden" name="dest_lng"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lng']) : '' ?>">
-            <input type="hidden" name="dest_place"  value="<?= $destState['has_destination'] ? e((string)$destState['dest_place']) : '' ?>">
-            <input type="hidden" name="dest_source" value="<?= $destState['has_destination'] ? e((string)$destState['dest_source']) : '' ?>">
+            <input type="hidden" name="dest_lat"      value="<?= $destState['has_destination'] ? e((string)$destState['dest_lat']) : '' ?>">
+            <input type="hidden" name="dest_lng"      value="<?= $destState['has_destination'] ? e((string)$destState['dest_lng']) : '' ?>">
+            <input type="hidden" name="dest_place"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_place']) : '' ?>">
+            <input type="hidden" name="dest_source"   value="<?= $destState['has_destination'] ? e((string)$destState['dest_source']) : '' ?>">
+            <input type="hidden" name="manual_dates"  id="ai_manual_dates"  value="<?= $manualDatesFlag ? '1' : '0' ?>">
+            <input type="hidden" name="manual_guests" id="ai_manual_guests" value="<?= $manualGuestsFlag ? '1' : '0' ?>">
 
             <div style="background:linear-gradient(135deg,#eff8ff,#f5f3ff);border:1.5px solid #bae6fd;border-radius:12px;padding:14px;margin-bottom:14px">
                 <label for="trip_description" style="font-size:14px;font-weight:800;color:#0f172a;display:block;margin-bottom:6px"><i class="fa-solid fa-message" style="color:#0284c7"></i> Mô tả chuyến đi của bạn</label>
@@ -273,6 +385,20 @@ include 'includes/navbar.php';
             <details <?= $tripDescription === '' ? 'open' : '' ?> style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:700;color:#334155;margin-bottom:10px">Tùy chọn nâng cao</summary>
 
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px">
+                <div>
+                    <label for="ai_city" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
+                        <i class="fa-solid fa-city"></i> Tỉnh / Thành phố
+                    </label>
+                    <select id="ai_city" name="city"
+                            style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;background:#fff;box-sizing:border-box">
+                        <option value="" <?= $city === '' ? 'selected' : '' ?>>-- Toàn quốc --</option>
+                        <?php foreach ($danhSachTinhThanh as $tt):
+                            $ttLabel = (string)$tt['Ten_Tinh_Thanh'];
+                        ?>
+                        <option value="<?= e($ttLabel) ?>" <?= $city === $ttLabel ? 'selected' : '' ?>><?= e($ttLabel) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
                 <div>
                     <label for="ai_checkin" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
                         <i class="fa-regular fa-calendar"></i> Nhận phòng
@@ -310,7 +436,7 @@ include 'includes/navbar.php';
                 </div>
                 <div>
                     <label for="ai_budget" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
-                        <i class="fa-solid fa-wallet"></i> Ngân sách (VNĐ/đêm · toàn kỳ)
+                        <i class="fa-solid fa-wallet"></i> Ngân sách tối đa (VNĐ / phòng / đêm)
                     </label>
                     <input type="number" id="ai_budget" name="budget" min="100000" step="50000"
                            placeholder="VD: 1500000"
@@ -468,15 +594,31 @@ include 'includes/navbar.php';
 
     <!-- ═══ HIỂN THỊ KẾT QUẢ TỪ FLASK HYBRID RECOMMENDATION API ═══ -->
     <?php if (!$apiResult['ok']): ?>
-        <div id="aiApiErrorAlert" style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:12px;padding:18px 20px;color:#991b1b">
-            <div style="display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin-bottom:6px">
+        <div id="aiApiErrorAlert" style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:12px;padding:18px 20px;color:#92400e">
+            <div style="display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin-bottom:8px;color:#9a3412">
                 <i class="fa-solid fa-triangle-exclamation"></i>
-                <span>Không thể lấy gợi ý từ hệ thống AI (HTTP <?= (int)$apiResult['http_status'] ?>)</span>
+                <span>Hệ thống gợi ý AI tạm thời gián đoạn — Bạn vẫn có thể tìm &amp; đặt phòng trực tiếp</span>
             </div>
-            <p style="margin:0 0 8px;font-size:13.5px"><?= e($apiResult['message']) ?></p>
-            <small style="color:#7f1d1d">
-                Mã lỗi: <code><?= e($apiResult['error_code']) ?></code> ·
-                Website không hiển thị dữ liệu gợi ý giả hoặc thay thế bằng danh sách nổi bật khi hệ thống AI chưa sẵn sàng.
+            <p style="margin:0 0 10px;font-size:13.5px;color:#78350f;line-height:1.55">
+                Dịch vụ tư vấn AI hiện chưa phản hồi (HTTP <?= (int)$apiResult['http_status'] ?>).
+                <?= e($apiResult['message']) ?>
+                BookingOne không hiển thị điểm AI giả; bạn có thể chuyển sang trang tìm kiếm trực tiếp trên dữ liệu tồn phòng và bảng giá thực tế từ MariaDB với đầy đủ tiêu chí đã chọn.
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 8px">
+                <a href="<?= e($fallbackSearchUrl) ?>" id="aiFallbackSearchCta" class="btn btn-primary btn-sm"
+                   style="background:#0194f3;border-color:#0194f3;color:#fff;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:7px">
+                    <i class="fa-solid fa-magnifying-glass-location"></i>
+                    Tìm kiếm phòng trực tiếp với tiêu chí đã chọn<?= $city !== '' ? ' (' . e($city) . ')' : '' ?>
+                </a>
+                <a href="<?= e($_SERVER['REQUEST_URI'] ?? (BASE_URL . 'goi-y-khach-san.php')) ?>"
+                   style="border:1.5px solid #d97706;color:#92400e;background:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px">
+                    <i class="fa-solid fa-rotate-right"></i> Thử lại gợi ý AI
+                </a>
+            </div>
+            <small style="color:#92400e;display:block">
+                Mã trạng thái: <code><?= e($apiResult['error_code']) ?></code> ·
+                Ngày: <strong><?= e($checkin) ?></strong> → <strong><?= e($checkout) ?></strong> ·
+                Khách: <strong><?= (int)$adults ?></strong> người lớn<?= $children > 0 ? ', ' . (int)$children . ' trẻ em' : '' ?> · <?= (int)$rooms ?> phòng.
             </small>
         </div>
 
@@ -564,18 +706,9 @@ include 'includes/navbar.php';
                 $svcStatus        = (string)($item['service_status'] ?? 'no_services_configured');
                 $svcMessage       = (string)($item['service_message'] ?? '');
 
-                // Dịch vụ chọn sẵn mặc định (tối đa 3 dịch vụ gợi ý hàng đầu không vượt ngân sách dịch vụ)
+                // [BC173 AI-OPTIN-P1-01] TUYỆT ĐỐI KHÔNG tự động tích sẵn dịch vụ có phí mặc định và KHÔNG ghi đè service_budget=0.
+                // Người dùng chỉ được tính dịch vụ khi CHỦ ĐỘNG tích chọn trên giao diện (khi đó JS mới gắn ai_svc[] + ai_svc_confirmed=1).
                 $defaultCheckedSvcIds = [];
-                foreach ($recServices as $rs) {
-                    $rsId = (int)($rs['service_id'] ?? 0);
-                    if ($rsId > 0 && empty($rs['over_service_budget']) && count($defaultCheckedSvcIds) < 3) {
-                        $defaultCheckedSvcIds[] = $rsId;
-                    }
-                }
-                if (empty($defaultCheckedSvcIds) && !empty($recServices)) {
-                    $firstSid = (int)($recServices[0]['service_id'] ?? 0);
-                    if ($firstSid > 0) $defaultCheckedSvcIds[] = $firstSid;
-                }
 
                 $detailBaseParams = [
                     'id'       => $hotelId,
@@ -692,9 +825,13 @@ include 'includes/navbar.php';
                             <span style="background:#f8fafc;border:1px solid #e2e8f0;color:#334155;padding:3px 8px;border-radius:6px">
                                 Amenity: <?= number_format((float)$item['amenity_score'], 4) ?>
                             </span>
-                            <?php if ($item['distance_km'] !== null): ?>
+                            <?php if ($item['distance_km'] !== null && empty($item['is_estimated_coordinates'])): ?>
                             <span style="background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;padding:3px 8px;border-radius:6px;font-weight:600">
                                 <i class="fa-solid fa-route"></i> <?= number_format((float)$item['distance_km'], 2) ?> km (đường chim bay) · Distance: <?= number_format((float)$item['distance_score'], 4) ?>
+                            </span>
+                            <?php elseif (!empty($item['is_estimated_coordinates'])): ?>
+                            <span style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:3px 8px;border-radius:6px;font-weight:600" title="Tọa độ tham chiếu theo khu vực/tỉnh thành — không tính khoảng cách Haversine 0.0 km">
+                                <i class="fa-solid fa-map-pin"></i> Vị trí ước lượng theo khu vực
                             </span>
                             <?php else: ?>
                             <span style="background:#f8fafc;border:1px dashed #cbd5e1;color:#64748b;padding:3px 8px;border-radius:6px">
@@ -746,15 +883,15 @@ include 'includes/navbar.php';
                         </div>
                         <?php endif; ?>
 
-                        <!-- Dịch vụ đi kèm được AI gợi ý (cho phép tích chọn để mang thẳng sang Checkout) -->
+                        <!-- Dịch vụ đi kèm được AI gợi ý (tùy chọn chủ động — không tự động tích chọn) -->
                         <div class="ai-recommended-services-box" style="margin-top:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
                             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px">
                                 <div style="font-size:12.5px;font-weight:700;color:#0f172a">
-                                    <i class="fa-solid fa-concierge-bell" style="color:#0284c7"></i> Dịch vụ đi kèm được AI gợi ý (tích chọn để mang sang bước đặt phòng)
+                                    <i class="fa-solid fa-concierge-bell" style="color:#0284c7"></i> Dịch vụ đi kèm được AI gợi ý (tùy chọn — chỉ thêm vào đơn khi bạn chủ động tích chọn)
                                 </div>
                                 <?php if (!empty($recServices)): ?>
                                 <span class="ai-card-svc-count" style="font-size:11.5px;font-weight:700;color:#0369a1">
-                                    Đã chọn <?= count($defaultCheckedSvcIds) ?> dịch vụ
+                                    Đã chọn 0 dịch vụ (tùy chọn)
                                 </span>
                                 <?php endif; ?>
                             </div>
@@ -830,12 +967,12 @@ include 'includes/navbar.php';
                             <i class="fa-solid fa-door-open"></i> Xem chi tiết &amp; tùy chỉnh dịch vụ
                         </a>
                         <?php if (!empty($item['bookable']) && $item['actual_price_vnd'] !== null): ?>
-                        <a href="<?= e($bookUrl) ?>" class="btn btn-primary btn-sm ai-card-book-link" data-base="<?= e($bookBaseUrl) ?>" style="background:#ff5e1f;border-color:#ff5e1f;color:#fff;padding:7px 16px;border-radius:8px;text-decoration:none;font-weight:600">
-                            <i class="fa-solid fa-calendar-check"></i> Chọn phòng &amp; dịch vụ gợi ý
+                        <a href="<?= e($bookUrl) ?>" class="btn btn-primary btn-sm ai-card-book-link" data-base="<?= e($bookBaseUrl) ?>" data-label-empty="Chọn phòng ngay" data-label-selected="Chọn phòng &amp; {n} dịch vụ đã chọn" style="background:#ff5e1f;border-color:#ff5e1f;color:#fff;padding:7px 16px;border-radius:8px;text-decoration:none;font-weight:600">
+                            <i class="fa-solid fa-calendar-check"></i> <span class="ai-book-cta-text">Chọn phòng ngay</span>
                         </a>
                         <?php else: ?>
-                        <a href="<?= e($consultUrl) ?>" class="btn btn-primary btn-sm ai-card-book-link" data-base="<?= e($consultBaseUrl) ?>" style="background:#0284c7;border-color:#0284c7;color:#fff;padding:7px 16px;border-radius:8px;text-decoration:none;font-weight:600">
-                            <i class="fa-solid fa-paper-plane"></i> Gửi yêu cầu phòng &amp; dịch vụ gợi ý
+                        <a href="<?= e($consultUrl) ?>" class="btn btn-primary btn-sm ai-card-book-link" data-base="<?= e($consultBaseUrl) ?>" data-label-empty="Gửi yêu cầu đặt phòng" data-label-selected="Gửi yêu cầu phòng &amp; {n} dịch vụ đã chọn" style="background:#0284c7;border-color:#0284c7;color:#fff;padding:7px 16px;border-radius:8px;text-decoration:none;font-weight:600">
+                            <i class="fa-solid fa-paper-plane"></i> <span class="ai-book-cta-text">Gửi yêu cầu đặt phòng</span>
                         </a>
                         <?php endif; ?>
                     </div>
@@ -857,14 +994,31 @@ include 'includes/navbar.php';
                     }
                 });
                 var countEl = card.querySelector('.ai-card-svc-count');
-                if (countEl) countEl.textContent = 'Đã chọn ' + selected.length + ' dịch vụ';
-                var qs = selected.map(function(id){ return 'ai_svc[]=' + encodeURIComponent(id); }).join('&');
+                if (countEl) {
+                    countEl.textContent = selected.length > 0
+                        ? ('Đã chọn ' + selected.length + ' dịch vụ')
+                        : 'Đã chọn 0 dịch vụ (tùy chọn)';
+                }
+                // [BC173 AI-OPTIN-P1-01] Chỉ gắn ai_svc[] + ai_svc_confirmed=1 khi khách chủ động tích chọn dịch vụ
+                var qs = selected.length > 0
+                    ? (selected.map(function(id){ return 'ai_svc[]=' + encodeURIComponent(id); }).join('&') + '&ai_svc_confirmed=1')
+                    : '';
                 card.querySelectorAll('.ai-card-book-link, .ai-card-detail-link').forEach(function(link){
                     var base = link.getAttribute('data-base') || '';
                     if (!base) return;
                     var hash = link.getAttribute('data-hash') || '';
                     var url = base + (qs ? (base.indexOf('?') === -1 ? '?' : '&') + qs : '') + hash;
                     link.setAttribute('href', url);
+                    var ctaSpan = link.querySelector('.ai-book-cta-text');
+                    if (ctaSpan) {
+                        var lblEmpty = link.getAttribute('data-label-empty') || '';
+                        var lblSel   = link.getAttribute('data-label-selected') || '';
+                        if (selected.length > 0 && lblSel) {
+                            ctaSpan.textContent = lblSel.replace('{n}', String(selected.length));
+                        } else if (lblEmpty) {
+                            ctaSpan.textContent = lblEmpty;
+                        }
+                    }
                 });
             }
             document.querySelectorAll('.ai-rec-card[data-ai-card]').forEach(function(card){
@@ -876,6 +1030,27 @@ include 'includes/navbar.php';
         })();
         </script>
     <?php endif; ?>
+    <script>
+    (function(){
+        var ci = document.getElementById('ai_checkin');
+        var co = document.getElementById('ai_checkout');
+        var md = document.getElementById('ai_manual_dates');
+        var ad = document.getElementById('ai_adults');
+        var ch = document.getElementById('ai_children');
+        var mg = document.getElementById('ai_manual_guests');
+        var td = document.getElementById('trip_description');
+        if (ci && md) ci.addEventListener('change', function(){ md.value = '1'; });
+        if (co && md) co.addEventListener('change', function(){ md.value = '1'; });
+        if (ad && mg) ad.addEventListener('change', function(){ mg.value = '1'; });
+        if (ch && mg) ch.addEventListener('change', function(){ mg.value = '1'; });
+        if (td) {
+            td.addEventListener('input', function(){
+                if (md) md.value = '0';
+                if (mg) mg.value = '0';
+            });
+        }
+    })();
+    </script>
 </main>
 </div>
 </div>

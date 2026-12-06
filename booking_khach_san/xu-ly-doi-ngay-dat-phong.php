@@ -24,7 +24,13 @@ $newCheckout = trim($_POST['new_checkout'] ?? '');
 
 $res = executeBookingDateChange($db, $uid, $role, $bid, $newCheckin, $newCheckout, 'Khách tự đổi ngày', false);
 if (!empty($res['success'])) {
-    header('Location: ' . BASE_URL . 'chi-tiet-don-dat-phong.php?id=' . $bid . '&date_changed=1');
+    $balanceDue = round(max(0.0, (float)($res['con_thieu'] ?? 0)), 2);
+    $priceDiff  = round((float)($res['price_diff'] ?? $res['chenh_lech'] ?? 0), 2);
+    $redir = BASE_URL . 'chi-tiet-don-dat-phong.php?id=' . $bid . '&date_changed=1';
+    if ($balanceDue > 0.01 && $priceDiff > 0.01) {
+        $redir .= '&pay_balance=1';
+    }
+    header('Location: ' . $redir);
     exit;
 }
 
@@ -34,9 +40,12 @@ if (in_array($reason, ['cannot_change_date', 'forbidden', 'not_found'], true)) {
     exit;
 }
 $errMap = [
-    'invalid'       => 'invalid',
-    'no_room'       => 'no_room',
-    'missing_price' => 'no_room',
+    'invalid'                             => 'invalid',
+    'same_dates'                          => 'same_dates',
+    'no_room'                             => 'no_room',
+    'missing_price'                       => 'no_room',
+    'late_checkout_turnover_reserved'     => 'late_checkout_turnover_reserved',
+    'late_checkout_unavailable_for_dates' => 'late_checkout_unavailable_for_dates',
 ];
 header('Location: ' . BASE_URL . 'doi-ngay-dat-phong.php?id=' . $bid . '&error=' . ($errMap[$reason] ?? 'failed'));
 exit;

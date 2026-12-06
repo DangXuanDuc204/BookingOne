@@ -421,8 +421,11 @@ def count_active_late_checkout_rooms(
 
 
 DEFAULT_AI_CATALOG_TTL_SEC: float = 20.0
+DEFAULT_AI_CATALOG_SWR_SEC: float = 60.0
 _CATALOG_CACHE_LOCK = threading.Lock()
 _CATALOG_CACHE: Dict[Tuple[str, str, str], Tuple[float, Dict[str, Any]]] = {}
+_CATALOG_INFLIGHT: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
+_CATALOG_CACHE_EPOCH: int = 0
 
 
 def get_catalog_cache_ttl_sec() -> float:
@@ -442,10 +445,105 @@ def get_catalog_cache_ttl_sec() -> float:
         return DEFAULT_AI_CATALOG_TTL_SEC
 
 
+def get_catalog_cache_swr_sec() -> float:
+    """
+    Trả về cửa sổ Stale-While-Revalidate (giây) để phục vụ nhanh trong khi 1 luồng nền làm mới danh mục.
+    Cấu hình qua `BOOKINGONE_AI_CATALOG_SWR_SEC` (mặc định 60 giây; `0` để tắt SWR).
+    """
+    raw = os.getenv("BOOKINGONE_AI_CATALOG_SWR_SEC", "").strip()
+    if raw == "":
+        return DEFAULT_AI_CATALOG_SWR_SEC
+    try:
+        val = float(raw)
+        if math.isnan(val) or math.isinf(val):
+            return DEFAULT_AI_CATALOG_SWR_SEC
+        return max(0.0, val)
+    except ValueError:
+        return DEFAULT_AI_CATALOG_SWR_SEC
+
+
 def invalidate_bookingone_catalog_cache() -> None:
-    """Xóa ngay bộ đệm danh mục phòng trong bộ nhớ (an toàn đa luồng)."""
+    """Xóa ngay bộ đệm danh mục phòng trong bộ nhớ & tăng epoch để hủy tái sử dụng fetch cũ (an toàn đa luồng)."""
+    global _CATALOG_CACHE_EPOCH
     with _CATALOG_CACHE_LOCK:
+        _CATALOG_CACHE_EPOCH += 1
         _CATALOG_CACHE.clear()
+
+
+def ping_mysql_health(
+    host: Optional[str] = None,
+    database: Optional[str] = None,
+    user: Optional[str] = None,
+    password: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Kiểm tra kết nối MySQL siêu nhẹ (`SELECT 1`) phục vụ `/api/health` mà KHÔNG nạp toàn bộ danh mục 28k dòng.
+    """
+    db_host, db_name, db_user, db_pass = _resolve_db_config(host, database, user, password)
+    try:
+        import pymysql  # type: ignore
+
+        conn = pymysql.connect(
+            host=db_host,
+            user=db_user,
+            password=db_pass,
+            database=db_name,
+            charset="utf8mb4",
+            cursorclass=pymysql.cursors.DictCursor,
+            connect_timeout=2,
+            read_timeout=3,
+        )
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute(f"SET time_zone = '{BUSINESS_TZ_OFFSET}'")
+                cur.execute(
+                    "SELECT 1 AS ok, DATABASE() AS db_name, @@session.time_zone AS session_tz, "
+                    "DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS mysql_now, "
+                    "DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS mysql_curdate"
+                )
+                row = cur.fetchone() or {}
+        return {
+            "ok": bool(row.get("ok") == 1),
+            "database_name": row.get("db_name") or db_name,
+            "mysql_session_tz": row.get("session_tz") or BUSINESS_TZ_OFFSET,
+            "mysql_now": row.get("mysql_now"),
+            "mysql_curdate": row.get("mysql_curdate"),
+        }
+    except ImportError:
+        pass
+
+    php_bin = DEFAULT_PHP_CLI if os.path.exists(DEFAULT_PHP_CLI) else "php"
+    php_script = (
+        "$dbPass = getenv('AI_DB_PASS'); "
+        "if ($dbPass === false || $dbPass === '') { $dbPass = getenv('MYSQL_PWD'); } "
+        "if ($dbPass === false) { $dbPass = ''; } "
+        "$pdo = new PDO('mysql:host=' . $argv[1] . ';dbname=' . $argv[2] . ';charset=utf8mb4', $argv[3], $dbPass, "
+        "[PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 2]);"
+        "$pdo->exec(\"SET time_zone = '+07:00'\");"
+        "$r = $pdo->query(\"SELECT 1 AS ok, DATABASE() AS db_name, @@session.time_zone AS session_tz, "
+        "DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS mysql_now, DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS mysql_curdate\")->fetch(PDO::FETCH_ASSOC);"
+        "echo json_encode($r ?: [], JSON_UNESCAPED_UNICODE);"
+    )
+    bridge_env = os.environ.copy()
+    bridge_env["AI_DB_PASS"] = db_pass
+    bridge_env["MYSQL_PWD"] = db_pass
+    proc = subprocess.run(
+        [php_bin, "-r", php_script, db_host, db_name, db_user],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=bridge_env,
+        timeout=5,
+        check=True,
+    )
+    row = json.loads(proc.stdout or "{}")
+    return {
+        "ok": bool(int(row.get("ok") or 0) == 1),
+        "database_name": row.get("db_name") or db_name,
+        "mysql_session_tz": row.get("session_tz") or BUSINESS_TZ_OFFSET,
+        "mysql_now": row.get("mysql_now"),
+        "mysql_curdate": row.get("mysql_curdate"),
+    }
 
 
 def _fetch_bookingone_catalog_from_mysql(
@@ -476,6 +574,7 @@ def _fetch_bookingone_catalog_from_mysql(
             k.So_Luong_Danh_Gia,
             k.Vi_Do,
             k.Kinh_Do,
+            __GEO_ACC_EXPR__
             k.Trang_Thai AS KS_Trang_Thai,
             COALESCE(k.An_Danh_Muc_Chinh, 0) AS An_Danh_Muc_Chinh,
             CASE
@@ -616,6 +715,21 @@ def _fetch_bookingone_catalog_from_mysql(
           AND  TABLE_NAME = 'DANHGIA'
           AND  COLUMN_NAME = 'Thang_Diem'
     """
+    sql_check_geo_cols = """
+        SELECT COUNT(*) AS cnt
+        FROM   INFORMATION_SCHEMA.COLUMNS
+        WHERE  TABLE_SCHEMA = DATABASE()
+          AND  TABLE_NAME = 'KHACHSAN'
+          AND  COLUMN_NAME IN ('Toa_Do_Uoc_Luong', 'Muc_Do_Chinh_Xac_Toa_Do')
+    """
+    geo_acc_expr_present = """
+            COALESCE(k.Toa_Do_Uoc_Luong, 0) AS Toa_Do_Uoc_Luong,
+            COALESCE(k.Muc_Do_Chinh_Xac_Toa_Do, 'chua_xac_minh') AS Muc_Do_Chinh_Xac_Toa_Do,
+    """
+    geo_acc_expr_fallback = """
+            0 AS Toa_Do_Uoc_Luong,
+            'chua_xac_minh' AS Muc_Do_Chinh_Xac_Toa_Do,
+    """
 
     try:
         import pymysql  # type: ignore
@@ -647,9 +761,12 @@ def _fetch_bookingone_catalog_from_mysql(
                 mysql_utc = db_row.get("mysql_utc")
                 cur.execute(sql_check_thang_diem)
                 has_thang_diem = int((cur.fetchone() or {}).get("cnt") or 0) > 0
-                sql_rooms_exec = sql_rooms.replace(
-                    "__THANG_DIEM_EXPR__",
-                    thang_diem_expr_present if has_thang_diem else thang_diem_expr_fallback,
+                cur.execute(sql_check_geo_cols)
+                has_geo_cols = int((cur.fetchone() or {}).get("cnt") or 0) >= 2
+                sql_rooms_exec = (
+                    sql_rooms
+                    .replace("__THANG_DIEM_EXPR__", thang_diem_expr_present if has_thang_diem else thang_diem_expr_fallback)
+                    .replace("__GEO_ACC_EXPR__", geo_acc_expr_present if has_geo_cols else geo_acc_expr_fallback)
                 )
                 cur.execute(sql_rooms_exec)
                 rooms = list(cur.fetchall())
@@ -673,6 +790,7 @@ def _fetch_bookingone_catalog_from_mysql(
             "mysql_curdate": mysql_curdate,
             "mysql_utc": mysql_utc,
             "has_danhgia_thang_diem": has_thang_diem,
+            "has_khachsan_geo_accuracy": has_geo_cols,
             "rooms": rooms,
             "amenities": amenities,
             "hotel_amenities": hotel_am,
@@ -684,8 +802,10 @@ def _fetch_bookingone_catalog_from_mysql(
     except ImportError:
         pass
 
-    sql_rooms_with_td = " ".join(sql_rooms.replace("__THANG_DIEM_EXPR__", thang_diem_expr_present).split())
-    sql_rooms_no_td = " ".join(sql_rooms.replace("__THANG_DIEM_EXPR__", thang_diem_expr_fallback).split())
+    sql_rooms_with_td_geo = " ".join(sql_rooms.replace("__THANG_DIEM_EXPR__", thang_diem_expr_present).replace("__GEO_ACC_EXPR__", geo_acc_expr_present).split())
+    sql_rooms_no_td_geo = " ".join(sql_rooms.replace("__THANG_DIEM_EXPR__", thang_diem_expr_fallback).replace("__GEO_ACC_EXPR__", geo_acc_expr_present).split())
+    sql_rooms_with_td_nogeo = " ".join(sql_rooms.replace("__THANG_DIEM_EXPR__", thang_diem_expr_present).replace("__GEO_ACC_EXPR__", geo_acc_expr_fallback).split())
+    sql_rooms_no_td_nogeo = " ".join(sql_rooms.replace("__THANG_DIEM_EXPR__", thang_diem_expr_fallback).replace("__GEO_ACC_EXPR__", geo_acc_expr_fallback).split())
     php_bin = DEFAULT_PHP_CLI if os.path.exists(DEFAULT_PHP_CLI) else "php"
     php_script = (
         "$dbPass = getenv('AI_DB_PASS'); "
@@ -699,7 +819,8 @@ def _fetch_bookingone_catalog_from_mysql(
         "DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS mysql_curdate, "
         "DATE_FORMAT(UTC_TIMESTAMP(), '%Y-%m-%d %H:%i:%s') AS mysql_utc\")->fetch(PDO::FETCH_ASSOC);"
         "$hasTd = ((int)$pdo->query(" + json.dumps(" ".join(sql_check_thang_diem.split())) + ")->fetchColumn()) > 0;"
-        "$sqlRooms = $hasTd ? " + json.dumps(sql_rooms_with_td) + " : " + json.dumps(sql_rooms_no_td) + ";"
+        "$hasGeo = ((int)$pdo->query(" + json.dumps(" ".join(sql_check_geo_cols.split())) + ")->fetchColumn()) >= 2;"
+        "$sqlRooms = $hasGeo ? ($hasTd ? " + json.dumps(sql_rooms_with_td_geo) + " : " + json.dumps(sql_rooms_no_td_geo) + ") : ($hasTd ? " + json.dumps(sql_rooms_with_td_nogeo) + " : " + json.dumps(sql_rooms_no_td_nogeo) + ");"
         "$out = ["
         "'source_type' => 'mysql',"
         "'database_name' => $meta['db_name'] ?? null,"
@@ -708,6 +829,7 @@ def _fetch_bookingone_catalog_from_mysql(
         "'mysql_curdate' => $meta['mysql_curdate'] ?? null,"
         "'mysql_utc' => $meta['mysql_utc'] ?? null,"
         "'has_danhgia_thang_diem' => $hasTd,"
+        "'has_khachsan_geo_accuracy' => $hasGeo,"
         "'rooms' => $pdo->query($sqlRooms)->fetchAll(PDO::FETCH_ASSOC),"
         "'amenities' => $pdo->query(" + json.dumps(" ".join(sql_amenities.split())) + ")->fetchAll(PDO::FETCH_ASSOC),"
         "'hotel_amenities' => $pdo->query(" + json.dumps(sql_hotel_amenities) + ")->fetchAll(PDO::FETCH_ASSOC),"
@@ -738,6 +860,36 @@ def _fetch_bookingone_catalog_from_mysql(
     return json.loads(proc.stdout)
 
 
+def _run_catalog_singleflight_fetch(
+    cache_key: Tuple[str, str, str],
+    db_host: str,
+    db_name: str,
+    db_user: str,
+    db_pass: str,
+    inflight: Dict[str, Any],
+    ttl_sec: float,
+) -> Dict[str, Any]:
+    """Chạy đúng 1 truy vấn MySQL cho nhóm request singleflight, cập nhật cache nếu epoch không đổi và đánh thức mọi waiter."""
+    start_epoch = int(inflight["epoch"])
+    try:
+        fresh_data = _fetch_bookingone_catalog_from_mysql(db_host, db_name, db_user, db_pass)
+        inflight["result"] = fresh_data
+        with _CATALOG_CACHE_LOCK:
+            if ttl_sec > 0.0 and _CATALOG_CACHE_EPOCH == start_epoch:
+                _CATALOG_CACHE[cache_key] = (time.monotonic(), fresh_data)
+            if _CATALOG_INFLIGHT.get(cache_key) is inflight:
+                _CATALOG_INFLIGHT.pop(cache_key, None)
+        return fresh_data
+    except Exception as exc:
+        inflight["error"] = exc
+        with _CATALOG_CACHE_LOCK:
+            if _CATALOG_INFLIGHT.get(cache_key) is inflight:
+                _CATALOG_INFLIGHT.pop(cache_key, None)
+        raise
+    finally:
+        inflight["event"].set()
+
+
 def load_bookingone_catalog_from_mysql(
     host: Optional[str] = None,
     database: Optional[str] = None,
@@ -750,29 +902,75 @@ def load_bookingone_catalog_from_mysql(
     Đồng bộ quy tắc đặt phòng với PHP (`dat-phong.php`, `price-functions.php`, `inventory-functions.php`,
     `deposit-policy-functions.php`): loại bỏ `legacy_seed` đối với khách sạn công khai, kiểm tra
     chính sách đối tác/đặt cọc xác minh, và trả về `database_name` trực tiếp từ `SELECT DATABASE()`.
-    Ưu tiên driver Python (`pymysql`); nếu chưa cài đặt sẽ dùng PDO PHP CLI.
-    Tích hợp bộ đệm chỉ đọc đa luồng TTL ngắn trong bộ nhớ (`BOOKINGONE_AI_CATALOG_TTL_SEC`, mặc định 20s;
-    `0` để tắt; luôn bỏ qua bộ đệm khi `bypass_cache=True`).
+    [BC173 Performance] Hỗ trợ:
+    - Bộ đệm TTL ngắn (`BOOKINGONE_AI_CATALOG_TTL_SEC`, mặc định 20s; `0` để tắt).
+    - Per-key Singleflight coalescing (kể cả khi cold-miss hoặc `bypass_cache=True` đồng thời -> chỉ 1 truy vấn DB).
+    - Stale-While-Revalidate (`BOOKINGONE_AI_CATALOG_SWR_SEC`, mặc định 60s) tránh tụt hiệu năng khi TTL hết hạn.
     """
     db_host, db_name, db_user, db_pass = _resolve_db_config(host, database, user, password)
     ttl_sec = get_catalog_cache_ttl_sec()
+    swr_sec = get_catalog_cache_swr_sec()
     cache_key = (db_host, db_name, db_user)
 
-    if not bypass_cache and ttl_sec > 0.0:
-        with _CATALOG_CACHE_LOCK:
-            now_mono = time.monotonic()
-            entry = _CATALOG_CACHE.get(cache_key)
-            if entry is not None and (now_mono - entry[0]) < ttl_sec:
-                return entry[1]
-            fresh_data = _fetch_bookingone_catalog_from_mysql(db_host, db_name, db_user, db_pass)
-            _CATALOG_CACHE[cache_key] = (time.monotonic(), fresh_data)
-            return fresh_data
+    waiter_inflight: Optional[Dict[str, Any]] = None
+    leader_inflight: Optional[Dict[str, Any]] = None
+    bg_refresh_inflight: Optional[Dict[str, Any]] = None
+    stale_to_serve: Optional[Dict[str, Any]] = None
 
-    fresh_data = _fetch_bookingone_catalog_from_mysql(db_host, db_name, db_user, db_pass)
-    if ttl_sec > 0.0:
-        with _CATALOG_CACHE_LOCK:
-            _CATALOG_CACHE[cache_key] = (time.monotonic(), fresh_data)
-    return fresh_data
+    with _CATALOG_CACHE_LOCK:
+        now_mono = time.monotonic()
+        current_epoch = _CATALOG_CACHE_EPOCH
+        entry = _CATALOG_CACHE.get(cache_key)
+
+        if not bypass_cache and ttl_sec > 0.0 and entry is not None:
+            age = now_mono - entry[0]
+            if age < ttl_sec:
+                return entry[1]
+            if swr_sec > 0.0 and age < (ttl_sec + swr_sec):
+                # Phục vụ dữ liệu vừa hết hạn ngay lập tức và chỉ khởi chạy tối đa 1 luồng nền làm mới
+                stale_to_serve = entry[1]
+                existing_bg = _CATALOG_INFLIGHT.get(cache_key)
+                if existing_bg is None or existing_bg["epoch"] != current_epoch:
+                    bg_refresh_inflight = {
+                        "event": threading.Event(),
+                        "result": None,
+                        "error": None,
+                        "epoch": current_epoch,
+                    }
+                    _CATALOG_INFLIGHT[cache_key] = bg_refresh_inflight
+
+        if stale_to_serve is None:
+            existing = _CATALOG_INFLIGHT.get(cache_key)
+            if existing is not None and existing["epoch"] == current_epoch:
+                waiter_inflight = existing
+            else:
+                leader_inflight = {
+                    "event": threading.Event(),
+                    "result": None,
+                    "error": None,
+                    "epoch": current_epoch,
+                }
+                _CATALOG_INFLIGHT[cache_key] = leader_inflight
+
+    if stale_to_serve is not None:
+        if bg_refresh_inflight is not None:
+            def _bg_worker(infl: Dict[str, Any]) -> None:
+                try:
+                    _run_catalog_singleflight_fetch(cache_key, db_host, db_name, db_user, db_pass, infl, ttl_sec)
+                except Exception:
+                    pass
+
+            threading.Thread(target=_bg_worker, args=(bg_refresh_inflight,), daemon=True).start()
+        return stale_to_serve
+
+    if waiter_inflight is not None:
+        waiter_inflight["event"].wait()
+        if waiter_inflight["error"] is not None:
+            raise waiter_inflight["error"]
+        return waiter_inflight["result"]
+
+    assert leader_inflight is not None
+    return _run_catalog_singleflight_fetch(cache_key, db_host, db_name, db_user, db_pass, leader_inflight, ttl_sec)
 
 
 class ContentBasedRoomRecommender:
@@ -927,6 +1125,12 @@ class ContentBasedRoomRecommender:
                 if "Deposit_Policy_Verified" in r
                 else True
             )
+            # [BC173 Priority 6 Geo Honesty] Nhận diện tọa độ ước lượng tâm tỉnh/thành (Toa_Do_Uoc_Luong = 1)
+            room_norm["_toa_do_uoc_luong"] = bool(int(r.get("Toa_Do_Uoc_Luong") or 0))
+            room_norm["_muc_do_chinh_xac_toa_do"] = str(
+                r.get("Muc_Do_Chinh_Xac_Toa_Do")
+                or ("tinh_thanh" if room_norm["_toa_do_uoc_luong"] else "chua_xac_minh")
+            ).strip()
             room_norm["_hotel_amenity_ids"] = hotel_am_ids
             room_norm["_room_amenity_ids"] = room_am_ids
             room_norm["_amenity_ids"] = combined_am_ids
@@ -1891,12 +2095,15 @@ __all__ = [
     "BUSINESS_TZ_NAME",
     "BUSINESS_TZ_OFFSET",
     "DEFAULT_AI_CATALOG_TTL_SEC",
+    "DEFAULT_AI_CATALOG_SWR_SEC",
     "SQL_ACTIVE_LATE_CHECKOUT_BOOKINGS",
     "get_business_tz",
     "get_business_now",
     "get_business_today_ymd",
     "get_catalog_cache_ttl_sec",
+    "get_catalog_cache_swr_sec",
     "invalidate_bookingone_catalog_cache",
+    "ping_mysql_health",
     "compute_effective_raw_available",
     "count_active_late_checkout_rooms",
     "load_bookingone_catalog_from_mysql",

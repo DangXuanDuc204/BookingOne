@@ -34,7 +34,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.api_goi_y import create_app
+from src.api_goi_y import _resolve_internal_api_token, create_app
 from src.goi_y_dich_vu import ServiceRecommender, load_service_catalog_from_mysql
 from src.goi_y_ket_hop import (
     DEFAULT_HYBRID_WEIGHTS,
@@ -116,9 +116,17 @@ def test_no_duplicate_service_recommendations_route():
     assert len(rules) == 1, f"Duplicate POST /api/service-recommendations routes detected: {rules}"
 
 
+def _auth_client(app):
+    client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
+    return client
+
+
 def test_live_health_returns_runtime_select_database():
     app = create_app()
-    client = app.test_client()
+    client = _auth_client(app)
     resp = client.get("/api/health")
     assert resp.status_code == 200
     body = resp.get_json()
@@ -134,7 +142,7 @@ def test_health_and_endpoints_return_503_without_leaking_secrets_on_db_error():
         raise RuntimeError("Access denied for user 'root'@'127.0.0.1' secret_pwd_xyz")
 
     app = create_app(catalog_loader=_boom, service_catalog_loader=_boom)
-    client = app.test_client()
+    client = _auth_client(app)
 
     r_health = client.get("/api/health")
     assert r_health.status_code == 503
@@ -157,7 +165,7 @@ def test_api_error_handlers_400_404_405_422():
         catalog_loader=build_test_bookable_catalog,
         service_catalog_loader=_mock_service_catalog,
     )
-    client = app.test_client()
+    client = _auth_client(app)
 
     # 400 invalid JSON
     assert client.post("/api/recommendations", data="{bad", content_type="application/json").status_code == 400
@@ -363,7 +371,7 @@ def test_service_recommendations_endpoint_php_parity_and_anti_double_charge():
         catalog_loader=build_test_bookable_catalog,
         service_catalog_loader=_mock_service_catalog,
     )
-    client = app.test_client()
+    client = _auth_client(app)
 
     # KS #1, LP #1: DV #1 (Bữa sáng) is included in LP #1 -> MUST be in included_services, NOT ranked_services!
     # DV #5 is inactive -> MUST be in rejected_services!
@@ -481,7 +489,7 @@ def test_vnd_price_dataset_demo_detection_and_anti_540_flat_inflation():
 
 def test_price_model_status_endpoint_honest():
     app = create_app(catalog_loader=build_test_bookable_catalog)
-    client = app.test_client()
+    client = _auth_client(app)
     resp = client.get("/api/price-model-status")
     assert resp.status_code == 200
     body = resp.get_json()

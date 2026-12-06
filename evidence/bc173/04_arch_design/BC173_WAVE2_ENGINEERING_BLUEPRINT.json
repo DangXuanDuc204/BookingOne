@@ -1,0 +1,868 @@
+{
+  "metadata": {
+    "document_id": "BC173_WAVE2_ENGINEERING_BLUEPRINT",
+    "version": "1.0.0",
+    "generated_at_utc": "2026-12-06T06:15:00Z",
+    "architect_agent": "w1-arch-multiroom",
+    "board_assignment_seq": 477,
+    "project_root": "D:/Do_An_Tot_Nghiep/BookingOne",
+    "website_root": "D:/Do_An_Tot_Nghiep/BookingOne/booking_khach_san",
+    "database_name": "ql_datphongkhachsan",
+    "strict_read_only_attestation": {
+      "product_code_modified": false,
+      "database_modified": false,
+      "written_paths": [
+        "D:/Do_An_Tot_Nghiep/BookingOne/evidence/bc173/04_arch_design/BC173_WAVE2_ENGINEERING_BLUEPRINT.json"
+      ],
+      "secrets_or_pii_included": false
+    },
+    "hard_engineering_invariants": [
+      "Legacy single-room URL dat-phong.php?hotel_id=...&room_id=...&rooms=... MUST continue working 100% identically.",
+      "ALL multi-room PHONG_TON row locks MUST execute in strict deterministic order: ORDER BY Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE inside a single transaction to eliminate circular wait deadlocks.",
+      "NEVER fabricate or auto-seed fake physical room numbers (e.g. 101, 102) into PHONG for real hotels; all front-desk and booking flows MUST degrade gracefully when a hotel has 0 rows in PHONG.",
+      "NEVER hardcode unapproved commercial discount rates, tier cancellation refund percentages, or deposit rates; all tier benefits MUST live in admin-configurable CAU_HINH_HANG_THANH_VIEN with Kich_Hoat_Giam_Gia=0 and Kich_Hoat_Chinh_Sach_Huy=0 by default until explicitly enabled by Super Admin.",
+      "NEVER add POST handlers to admin/he-thong/index.php (intentionally read-only, returns 403 on POST); place Admin tier config in dedicated admin/cau-hinh-thanh-vien/index.php.",
+      "ZERO file overlap across Wave 2 workers: every product file belongs to at most ONE Wave 2 worker."
+    ]
+  },
+  "live_db_schema_readiness": {
+    "summary": {
+      "total_tables_and_views": 71,
+      "triggers": 0,
+      "stored_routines": 0,
+      "foreign_keys": 74,
+      "actual_booking_room_line_table": "datphong_phong",
+      "note_on_table_naming": "Live database uses datphong_phong (133 rows) and datphong_gia_phong (20 rows) rather than CHITIET_DATPHONG. All PHP queries reference DATPHONG_PHONG and DATPHONG_GIA_PHONG (case-insensitive on Windows MariaDB)."
+    },
+    "multiroom_schema_readiness": {
+      "status": "ALREADY_1_TO_N_READY_ZERO_DDL_NEEDED",
+      "datphong_phong": {
+        "row_count": 133,
+        "primary_key": "Ma_Dat_Phong_Phong",
+        "foreign_key_index": "NON-UNIQUE KEY fk_dpp_datphong (Ma_Dat_Phong) -> datphong(Ma_Dat_Phong) ON DELETE CASCADE",
+        "columns": [
+          "Ma_Dat_Phong_Phong int(11) PK AUTO_INCREMENT",
+          "Ma_Dat_Phong int(11) NOT NULL",
+          "Ma_Loai_Phong int(11) NOT NULL",
+          "So_Luong_Phong int(11) NOT NULL DEFAULT 1",
+          "So_Nguoi_Lon int(11) NOT NULL DEFAULT 2",
+          "So_Tre_Em int(11) NOT NULL DEFAULT 0",
+          "Gia_Moi_Dem decimal(15,2) NOT NULL",
+          "Thanh_Tien decimal(15,2) NOT NULL"
+        ],
+        "verdict": "Supports N distinct Ma_Loai_Phong rows per Ma_Dat_Phong natively with zero schema modification."
+      },
+      "datphong_gia_phong": {
+        "row_count": 20,
+        "primary_key": "Ma_Chi_Tiet_Gia",
+        "unique_key": "uk_dpgp_line_date (Ma_Dat_Phong_Phong, Ngay_Luu_Tru)",
+        "verdict": "Already keyed per Ma_Dat_Phong_Phong + Ngay_Luu_Tru, natively supporting per-night price snapshots across multiple room types in one booking."
+      },
+      "datphong": {
+        "row_count": 133,
+        "notable_existing_columns": [
+          "Tam_Tinh decimal(15,2)",
+          "So_Tien_Giam decimal(15,2)",
+          "Thue_Phi decimal(15,2) NOT NULL DEFAULT 0.00",
+          "Tong_Tien decimal(15,2)",
+          "Chinh_Sach_Coc_Ap_Dung varchar(32)",
+          "So_Tien_Can_Coc decimal(15,2)",
+          "Snapshot_Chinh_Sach_Huy text",
+          "Idempotency_Key varchar(64) UNIQUE",
+          "Thoi_Han_Giu_Cho datetime",
+          "Da_Giai_Phong_Giu_Cho tinyint(1)"
+        ]
+      },
+      "views_checked_safe_for_multiroom": [
+        "view_datphong_gan_day (does NOT join datphong_phong)",
+        "view_doanh_thu_ngay (does NOT join datphong_phong)",
+        "view_khachsan_gia_thap_nhat (aggregates loai_phong/gia_phong only)"
+      ]
+    },
+    "existing_wave4_tables_verified": {
+      "lichsu_luutru": {
+        "row_count": 0,
+        "columns": [
+          "Ma_Lich_Su_Luu_Tru",
+          "Ma_Dat_Phong",
+          "Ma_Khach_San",
+          "Hanh_Dong ENUM('check_in','check_out','note','room_change')",
+          "Thoi_Gian_Thuc_Hien",
+          "So_Phong_Thuc_Te varchar(40)",
+          "So_Khach_Thuc_Te",
+          "Ghi_Chu",
+          "Nguoi_Thuc_Hien"
+        ]
+      },
+      "chi_phi_phat_sinh_luutru": {
+        "row_count": 0,
+        "columns": [
+          "Ma_Chi_Phi",
+          "Ma_Dat_Phong",
+          "Ma_Khach_San",
+          "Loai_Chi_Phi",
+          "Mo_Ta",
+          "So_Tien",
+          "Trang_Thai_Thanh_Toan ENUM('chua_thu','da_thu_tai_quay','mien_phi')",
+          "Nguoi_Tao",
+          "Ngay_Tao"
+        ]
+      },
+      "yeu_cau_gia_han": {
+        "row_count": 0,
+        "columns": [
+          "Ma_Yeu_Cau_Gia_Han",
+          "Ma_Dat_Phong",
+          "Ma_Nguoi_Dung",
+          "Ngay_Tra_Phong_Cu",
+          "Ngay_Tra_Phong_Moi",
+          "So_Dem_Them",
+          "So_Tien_Du_Kien",
+          "Ly_Do",
+          "Trang_Thai ENUM('cho_duyet','da_duyet','tu_choi','da_huy')",
+          "Ghi_Chu_Xu_Ly",
+          "Nguoi_Xu_Ly",
+          "Ngay_Tao",
+          "Ngay_Xu_Ly"
+        ]
+      },
+      "khach_o": {
+        "row_count": 1,
+        "columns": ["Ma_Khach_O", "Ma_Dat_Phong", "Ho_Ten", "Loai_Khach", "Ngay_Sinh", "So_Giay_To", "Quoc_Tich", "Ghi_Chu"]
+      },
+      "hanh_khach_luu": {
+        "row_count": 0,
+        "columns": ["Ma_Hanh_Khach", "Ma_Nguoi_Dung", "Ho_Ten", "Danh_Xung", "Ngay_Sinh", "So_Giay_To", "Quoc_Tich", "So_Dien_Thoai", "Ngay_Tao"]
+      },
+      "email_otp_codes": {
+        "row_count": 0
+      }
+    },
+    "missing_tables_and_columns_to_add_in_wave2": {
+      "new_tables": [
+        "phong (physical room inventory per hotel & room type)",
+        "phan_phong_luutru (1:N physical room assignment & mid-stay room transfer log per datphong_phong line)",
+        "phong_bao_tri_lich (date-range maintenance / out-of-order block schedule synced safely with phong_ton.So_Phong_Bao_Tri)",
+        "lich_su_diem_thuong (normalized idempotent loyalty earn/redeem/cancel-refund ledger)",
+        "cau_hinh_hang_thanh_vien (admin-configurable member tier thresholds, opt-in discount & opt-in cancellation policy)"
+      ],
+      "new_columns_on_existing_tables": {
+        "nguoidung": [
+          "Ten_Dang_Nhap varchar(60) NULL UNIQUE (WR-AUTH-002)",
+          "Diem_Tich_Luy int(11) NOT NULL DEFAULT 0 (WR-AUTH-011 / WR-BOOK-015)",
+          "Cap_Thanh_Vien varchar(30) NOT NULL DEFAULT 'bronze' (WR-AUTH-011 / WR-BOOK-008)"
+        ],
+        "hoantien": [
+          "Anh_Chung_Tu varchar(255) NULL (WR-ADM-009)",
+          "Anh_Chung_Tu_Sha256 char(64) NULL (WR-ADM-009)"
+        ],
+        "khuyenmai": [
+          "Pham_Vi_Ap_Dung enum('toan_he_thong','khach_san') NOT NULL DEFAULT 'toan_he_thong' (WR-ADM-012)",
+          "Ma_Khach_San int(11) NULL (FK -> khachsan.Ma_Khach_San ON DELETE SET NULL) (WR-ADM-012)",
+          "Loai_Giam_Gia enum('percent','fixed') NOT NULL DEFAULT 'percent' (WR-ADM-012)",
+          "Gia_Tri_Giam decimal(15,2) NOT NULL DEFAULT 0.00 (WR-ADM-012)",
+          "Gia_Tri_Don_Toi_Thieu decimal(15,2) NOT NULL DEFAULT 0.00 (WR-ADM-012)"
+        ],
+        "khachsan_conditional_on_w1_word_reconciler": [
+          "Ma_PIN_Quan_Ly_Hash varchar(255) NULL (ONLY apply if w1-word-reconciler confirms WR-HA-002 is verbatim Word requirement)",
+          "Yeu_Cau_PIN_Quan_Ly tinyint(1) NOT NULL DEFAULT 0 (ONLY apply if WR-HA-002 confirmed)"
+        ]
+      }
+    }
+  },
+  "additive_sql_migrations": {
+    "policy": "100% additive, idempotent (guarded by INFORMATION_SCHEMA checks in run_bc173_migrations.php), zero DROP/TRUNCATE, zero fabricated room numbers, zero hardcoded active commercial discount rates.",
+    "scripts": [
+      {
+        "file": "booking_khach_san/migrations/bc173_01_physical_rooms.sql",
+        "purpose": "Physical room inventory, check-in room assignment/transfer history, and maintenance/OOO schedules",
+        "ddl": [
+          "CREATE TABLE IF NOT EXISTS PHONG (Ma_Phong INT(11) NOT NULL AUTO_INCREMENT, Ma_Khach_San INT(11) NOT NULL, Ma_Loai_Phong INT(11) NOT NULL, So_Phong VARCHAR(30) NOT NULL, Tang VARCHAR(20) NULL, Khu_Vuc VARCHAR(60) NULL, Trang_Thai_Phong ENUM('AVAILABLE','OCCUPIED','CLEANING','MAINTENANCE','OUT_OF_ORDER') NOT NULL DEFAULT 'AVAILABLE', Ghi_Chu VARCHAR(255) NULL, Trang_Thai ENUM('active','inactive') NOT NULL DEFAULT 'active', Ngay_Tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, Ngay_Cap_Nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, PRIMARY KEY (Ma_Phong), UNIQUE KEY uk_phong_hotel_number (Ma_Khach_San, So_Phong), KEY idx_phong_hotel_type_status (Ma_Khach_San, Ma_Loai_Phong, Trang_Thai_Phong, Trang_Thai), CONSTRAINT fk_phong_khachsan FOREIGN KEY (Ma_Khach_San) REFERENCES KHACHSAN (Ma_Khach_San) ON DELETE CASCADE, CONSTRAINT fk_phong_loaiphong FOREIGN KEY (Ma_Loai_Phong) REFERENCES LOAI_PHONG (Ma_Loai_Phong) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+          "CREATE TABLE IF NOT EXISTS PHAN_PHONG_LUUTRU (Ma_Phan_Phong INT(11) NOT NULL AUTO_INCREMENT, Ma_Dat_Phong INT(11) NOT NULL, Ma_Dat_Phong_Phong INT(11) NOT NULL, Ma_Phong INT(11) NOT NULL, Ma_Phong_Truoc INT(11) NULL, Trang_Thai ENUM('dang_gan','dang_o','da_chuyen','da_tra','da_huy') NOT NULL DEFAULT 'dang_o', Thoi_Gian_Nhan DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, Thoi_Gian_Tra DATETIME NULL, Ly_Do_Chuyen VARCHAR(255) NULL, Nguoi_Thuc_Hien INT(11) NULL, Ngay_Tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (Ma_Phan_Phong), KEY idx_ppl_booking (Ma_Dat_Phong, Trang_Thai), KEY idx_ppl_dpp (Ma_Dat_Phong_Phong, Trang_Thai), KEY idx_ppl_phong_active (Ma_Phong, Trang_Thai), CONSTRAINT fk_ppl_datphong FOREIGN KEY (Ma_Dat_Phong) REFERENCES DATPHONG (Ma_Dat_Phong) ON DELETE CASCADE, CONSTRAINT fk_ppl_dpp FOREIGN KEY (Ma_Dat_Phong_Phong) REFERENCES DATPHONG_PHONG (Ma_Dat_Phong_Phong) ON DELETE CASCADE, CONSTRAINT fk_ppl_phong FOREIGN KEY (Ma_Phong) REFERENCES PHONG (Ma_Phong) ON DELETE RESTRICT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+          "CREATE TABLE IF NOT EXISTS PHONG_BAO_TRI_LICH (Ma_Khoa_Bao_Tri INT(11) NOT NULL AUTO_INCREMENT, Ma_Phong INT(11) NOT NULL, Ma_Khach_San INT(11) NOT NULL, Ma_Loai_Phong INT(11) NOT NULL, Tu_Ngay DATE NOT NULL, Den_Ngay DATE NOT NULL, Loai_Khoa ENUM('MAINTENANCE','OUT_OF_ORDER') NOT NULL DEFAULT 'MAINTENANCE', Ly_Do VARCHAR(255) NOT NULL, Trang_Thai ENUM('active','completed','cancelled') NOT NULL DEFAULT 'active', Nguoi_Tao INT(11) NULL, Ngay_Tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, Ngay_Cap_Nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, PRIMARY KEY (Ma_Khoa_Bao_Tri), KEY idx_pbt_phong_dates (Ma_Phong, Trang_Thai, Tu_Ngay, Den_Ngay), KEY idx_pbt_type_dates (Ma_Loai_Phong, Trang_Thai, Tu_Ngay, Den_Ngay), CONSTRAINT fk_pbt_phong FOREIGN KEY (Ma_Phong) REFERENCES PHONG (Ma_Phong) ON DELETE CASCADE, CONSTRAINT fk_pbt_khachsan FOREIGN KEY (Ma_Khach_San) REFERENCES KHACHSAN (Ma_Khach_San) ON DELETE CASCADE, CONSTRAINT fk_pbt_loaiphong FOREIGN KEY (Ma_Loai_Phong) REFERENCES LOAI_PHONG (Ma_Loai_Phong) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;"
+        ]
+      },
+      {
+        "file": "booking_khach_san/migrations/bc173_02_loyalty_and_tier_config.sql",
+        "purpose": "Normalized loyalty ledger, user loyalty & optional username columns, and admin-configurable member tier policy table (opt-in disabled by default)",
+        "ddl": [
+          "ALTER TABLE NGUOIDUNG ADD COLUMN Ten_Dang_Nhap VARCHAR(60) NULL AFTER Email, ADD UNIQUE KEY uk_nguoidung_username (Ten_Dang_Nhap);",
+          "ALTER TABLE NGUOIDUNG ADD COLUMN Diem_Tich_Luy INT(11) NOT NULL DEFAULT 0 AFTER Trang_Thai, ADD COLUMN Cap_Thanh_Vien VARCHAR(30) NOT NULL DEFAULT 'bronze' AFTER Diem_Tich_Luy;",
+          "CREATE TABLE IF NOT EXISTS LICH_SU_DIEM_THUONG (Ma_Giao_Dich_Diem INT(11) NOT NULL AUTO_INCREMENT, Ma_Nguoi_Dung INT(11) NOT NULL, Ma_Dat_Phong INT(11) NULL, Loai_Giao_Dich ENUM('earn_booking','redeem_booking','refund_cancel','admin_adjust','migration_backfill') NOT NULL, So_Diem INT(11) NOT NULL, So_Du_Sau INT(11) NOT NULL, Mo_Ta VARCHAR(255) NOT NULL, Nguoi_Thuc_Hien INT(11) NULL, Ngay_Tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (Ma_Giao_Dich_Diem), UNIQUE KEY uk_lsdt_booking_type (Ma_Dat_Phong, Loai_Giao_Dich), KEY idx_lsdt_user_created (Ma_Nguoi_Dung, Ngay_Tao), CONSTRAINT fk_lsdt_user FOREIGN KEY (Ma_Nguoi_Dung) REFERENCES NGUOIDUNG (Ma_Nguoi_Dung) ON DELETE CASCADE, CONSTRAINT fk_lsdt_booking FOREIGN KEY (Ma_Dat_Phong) REFERENCES DATPHONG (Ma_Dat_Phong) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+          "CREATE TABLE IF NOT EXISTS CAU_HINH_HANG_THANH_VIEN (Ma_Hang VARCHAR(30) NOT NULL, Ten_Hien_Thi VARCHAR(80) NOT NULL, Thu_Tu INT(11) NOT NULL DEFAULT 1, Diem_Toi_Thieu INT(11) NOT NULL DEFAULT 0, Kich_Hoat_Giam_Gia TINYINT(1) NOT NULL DEFAULT 0, Ty_Le_Giam_Gia DECIMAL(5,2) NOT NULL DEFAULT 0.00, Giam_Toi_Da DECIMAL(15,2) NOT NULL DEFAULT 0.00, Kich_Hoat_Chinh_Sach_Huy TINYINT(1) NOT NULL DEFAULT 0, Gio_Huy_Mien_Phi_Them INT(11) NOT NULL DEFAULT 0, Ty_Le_Hoan_Tien_Uu_Dai DECIMAL(5,2) NULL, Mo_Ta_Quyen_Loi VARCHAR(255) NULL, Nguoi_Cap_Nhat INT(11) NULL, Ngay_Cap_Nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, PRIMARY KEY (Ma_Hang)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+          "INSERT IGNORE INTO CAU_HINH_HANG_THANH_VIEN (Ma_Hang, Ten_Hien_Thi, Thu_Tu, Diem_Toi_Thieu, Kich_Hoat_Giam_Gia, Ty_Le_Giam_Gia, Giam_Toi_Da, Kich_Hoat_Chinh_Sach_Huy, Gio_Huy_Mien_Phi_Them, Ty_Le_Hoan_Tien_Uu_Dai, Mo_Ta_Quyen_Loi) VALUES ('bronze','Thành viên Đồng',1,0,0,0.00,0.00,0,0,NULL,'Hạng mặc định tích điểm theo cấu hình hệ thống.'),('silver','Thành viên Bạc',2,500,0,0.00,0.00,0,0,NULL,'Tích lũy từ 500 điểm; ưu đãi kích hoạt khi Quản trị viên phê duyệt.'),('gold','Thành viên Vàng',3,2000,0,0.00,0.00,0,0,NULL,'Tích lũy từ 2.000 điểm; ưu đãi kích hoạt khi Quản trị viên phê duyệt.'),('platinum','Thành viên Bạch Kim',4,5000,0,0.00,0.00,0,0,NULL,'Tích lũy từ 5.000 điểm; ưu đãi kích hoạt khi Quản trị viên phê duyệt.');"
+        ],
+        "backfill_note": "run_bc173_migrations.php runs an idempotent backfill computing historical earned points (FLOOR(Tong_Tien/10000) for da_tra_phong + da_thanh_toan) minus redeemed points ([LOYALTY_REDEEM:Xpts] on non-cancelled bookings), writing earn_booking/redeem_booking rows via INSERT IGNORE and updating NGUOIDUNG.Diem_Tich_Luy & Cap_Thanh_Vien."
+      },
+      {
+        "file": "booking_khach_san/migrations/bc173_03_partial_closures.sql",
+        "purpose": "Refund proof voucher columns, promotion scope/discount columns, and conditional Manager PIN columns",
+        "ddl": [
+          "ALTER TABLE HOANTIEN ADD COLUMN Anh_Chung_Tu VARCHAR(255) NULL AFTER Ma_Tham_Chieu_Hoan_Tien, ADD COLUMN Anh_Chung_Tu_Sha256 CHAR(64) NULL AFTER Anh_Chung_Tu;",
+          "ALTER TABLE KHUYENMAI ADD COLUMN Pham_Vi_Ap_Dung ENUM('toan_he_thong','khach_san') NOT NULL DEFAULT 'toan_he_thong' AFTER Trang_Thai, ADD COLUMN Ma_Khach_San INT(11) NULL AFTER Pham_Vi_Ap_Dung, ADD COLUMN Loai_Giam_Gia ENUM('percent','fixed') NOT NULL DEFAULT 'percent' AFTER Ma_Khach_San, ADD COLUMN Gia_Tri_Giam DECIMAL(15,2) NOT NULL DEFAULT 0.00 AFTER Loai_Giam_Gia, ADD COLUMN Gia_Tri_Don_Toi_Thieu DECIMAL(15,2) NOT NULL DEFAULT 0.00 AFTER Gia_Tri_Giam, ADD KEY idx_km_khachsan (Ma_Khach_San), ADD CONSTRAINT fk_km_khachsan FOREIGN KEY (Ma_Khach_San) REFERENCES KHACHSAN (Ma_Khach_San) ON DELETE SET NULL;"
+        ],
+        "conditional_ddl_for_wr_ha_002": [
+          "ALTER TABLE KHACHSAN ADD COLUMN Ma_PIN_Quan_Ly_Hash VARCHAR(255) NULL, ADD COLUMN Yeu_Cau_PIN_Quan_Ly TINYINT(1) NOT NULL DEFAULT 0;"
+        ]
+      }
+    ]
+  },
+  "pillar_1_wr_book_002_multiroom_architecture": {
+    "goal": "Allow customers to book 2 or more distinct room types (each with independent quantity >= 1) in a single booking order (1 DATPHONG -> N DATPHONG_PHONG -> N*nights DATPHONG_GIA_PHONG), while keeping legacy single-room URL and all payment/voucher/cancel/modify/extend/4-role flows 100% backward-compatible.",
+    "url_and_post_contract": {
+      "legacy_single_room_preserved": "GET dat-phong.php?hotel_id=H&room_id=R&checkin=YYYY-MM-DD&checkout=YYYY-MM-DD&guests=G&children=C&rooms=Q (POST room_id=R&rooms=Q)",
+      "multi_room_query_format": "GET dat-phong.php?hotel_id=H&checkin=YYYY-MM-DD&checkout=YYYY-MM-DD&guests=G&children=C&items[rt1]=q1&items[rt2]=q2&ai_svc[]=s1",
+      "multi_room_post_format": "POST hotel_id=H&checkin=...&checkout=...&guests=G&children=C&items[rt1]=q1&items[rt2]=q2 (when items[] absent or empty, fallback transparently to single room_id + rooms)",
+      "normalization_helper": {
+        "file": "booking_khach_san/includes/multiroom-booking-functions.php",
+        "function": "boParseBookingRoomItems(array $source): array",
+        "rules": [
+          "If $source['items'] is non-empty array: cast keys to int room_type_id > 0 and values to int qty (clamped 1..10 per room type, total rooms across all types clamped <= 20, max 10 distinct room types per order).",
+          "Else if legacy $source['room_id'] > 0: return [ (int)$source['room_id'] => max(1, min(10, (int)($source['rooms'] ?? 1))) ].",
+          "ALWAYS ksort($items, SORT_NUMERIC) so EVERY downstream query, display, and lock processes room types in ascending Ma_Loai_Phong order."
+        ]
+      }
+    },
+    "combined_capacity_and_guest_allocation": {
+      "validation_formula": [
+        "All requested room_type_ids MUST belong to $hotelId and have Trang_Thai = 'active'.",
+        "totalMaxAdults = SUM(room.So_Nguoi_Lon_Toi_Da * qty) >= $guests.",
+        "totalMaxChildren = SUM(room.So_Tre_Em_Toi_Da * qty) >= $children.",
+        "Child policy integrity: If $children > 0, check room types with verified child capacity (So_Tre_Em_Toi_Da > 0 and not unverified policy); SUM(verified_child_cap * qty) >= $children.",
+        "totalRooms = SUM(qty) <= $guests is NOT required (allow booking extra rooms), but $guests >= 1."
+      ],
+      "guest_allocation_algorithm": {
+        "function": "boAllocateGuestsAcrossRooms(array $roomLines, int $totalAdults, int $totalChildren): array",
+        "behavior": "Deterministic greedy distribution sorted by Ma_Loai_Phong ASC: first guarantee at least 1 adult per room line if totalAdults >= count(roomLines), then fill remaining adults up to lineMaxAdults = So_Nguoi_Lon_Toi_Da * qty; distribute children up to lineMaxChildren = So_Tre_Em_Toi_Da * qty. Guarantees SUM(So_Nguoi_Lon) === $totalAdults and SUM(So_Tre_Em) === $totalChildren across DATPHONG_PHONG rows."
+      }
+    },
+    "deadlock_free_atomic_lock_protocol": {
+      "problem": "If Transaction A locks room_type 10 then 12 while Transaction B locks room_type 12 then 10 on overlapping nights, MariaDB InnoDB deadlocks (ERROR 1213).",
+      "solution": "Helper boLockPhongTonRowsSorted(PDO $db, array $roomItemsSortedAsc, string $checkin, string $checkout, bool $includeCheckoutDayForLateCheckout = false): array",
+      "exact_sql": "SELECT Ma_Phong_Ton, Ma_Loai_Phong, Ngay_Luu_Tru, Tong_So_Phong, So_Phong_Da_Dat, COALESCE(So_Phong_Bao_Tri,0) AS So_Phong_Bao_Tri, COALESCE(So_Phong_Giu_Cho,0) AS So_Phong_Giu_Cho, COALESCE(So_Phong_Da_Xac_Nhan,0) AS So_Phong_Da_Xac_Nhan, So_Phong_Con_Trong, Dung_Ban FROM PHONG_TON WHERE Ma_Loai_Phong IN (:r0, :r1, ...) AND Ngay_Luu_Tru >= :ci AND Ngay_Luu_Tru < :co_bound ORDER BY Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE",
+      "rules": [
+        "Set :co_bound = $includeCheckoutDayForLateCheckout ? date('Y-m-d', strtotime($checkout . ' +1 day')) : $checkout so Late Checkout #96 turnover day is locked in the SAME single pass.",
+        "Verify EVERY (Ma_Loai_Phong, night) pair exists, Dung_Ban = 0, and So_Phong_Con_Trong >= $qty BEFORE mutating a single row.",
+        "If Late Checkout #96 is selected: run boAssertLateCheckoutCapacityWithLock() for EVERY room line whose room type does NOT have Late Checkout included as free suite privilege.",
+        "Only after ALL room types pass availability + Late Checkout checks: call decreaseInventory() in Ma_Loai_Phong ASC order, insert 1 DATPHONG row, insert N DATPHONG_PHONG rows, insert N*nights DATPHONG_GIA_PHONG rows, insert N LICH_SU_GIU_PHONG rows, insert DATPHONG_DICHVU rows, insert KHACH_O rows, and record loyalty redemption in LICH_SU_DIEM_THUONG.",
+        "Apply the EXACT SAME sorted-lock rule (ORDER BY Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE) to ALL mutations: booking create, cancellation, date change, stay extension, expired hold release, reject booking, no-show release, and VNPAY late-IPN reacquisition."
+      ]
+    },
+    "pricing_services_coupon_deposit_breakdown": {
+      "room_subtotal": "Tam_Tinh = SUM over all room lines of (sum of per-night GIA_PHONG prices * line.qty). Store line.Gia_Moi_Dem = round(lineSubtotal / (soDem * line.qty), 2) and line.Thanh_Tien = lineSubtotal in DATPHONG_PHONG.",
+      "services": {
+        "new_functions_in_service_functions_php": [
+          "getBookableServicesForRooms(PDO $db, int $hotelId, array $roomItems, int $totalGuests, ?string $checkoutDate = null): array",
+          "validateAndCalculateBookingServicesMulti(PDO $db, int $hotelId, array $roomItems, int $soDem, int $totalGuests, array $selectedServiceIds, array $selectedQuantities, ?string $checkoutDate = null): array"
+        ],
+        "unit_pricing_rules": [
+          "per_night / moi_dem: qty = soDem * totalRooms (unless fixed per booking)",
+          "per_room / moi_phong: qty = totalRooms",
+          "per_guest / moi_khach: qty = totalGuests",
+          "per_stay / tron_goi / luot: qty = user-selected quantity (default 1)",
+          "Suite-included privilege: marked 'included (0 VND)' ONLY when included for ALL booked room types; if partially included across mixed room types, allow paid selection for the non-included rooms with transparent note.",
+          "Late Checkout #96: available ONLY when boEvaluateLateCheckoutAvailability() passes for EVERY non-included room type in $roomItems."
+        ]
+      },
+      "tax_and_fees": "Read hotel DOITAC.Ty_Le_Thue_VAT and DOITAC.Ty_Le_Phi_Dich_Vu (NEVER hardcode 10%). Compute Thue_Phi on taxable base consistently in dat-phong.php, xu-ly-dat-phong.php, api-kiem-tra-ma-giam-gia.php, doi-ngay-dat-phong.php, and executeBookingDateChange().",
+      "discount_order": [
+        "1. Coupon discount (KHUYENMAI — checking Pham_Vi_Ap_Dung / Ma_Khach_San / Gia_Tri_Don_Toi_Thieu / Loai_Giam_Gia / Gia_Tri_Giam).",
+        "2. Config-driven Member-Tier discount via boEvaluateTierDiscountForBooking() (0 VND unless Super Admin explicitly enabled Kich_Hoat_Giam_Gia=1 for user's tier).",
+        "3. Loyalty point redemption discount via boRedeemLoyaltyPointsForBooking() (1 pt = 1,000 VND, capped at min(available_points, floor(remaining_subtotal * 0.20 / 1000))).",
+        "Sum capped so Tong_Tien >= 0."
+      ],
+      "deposit_and_vnpay": "calculateBookingDepositDecision() already operates on DATPHONG.Tong_Tien + totalRooms + soDem and stays 100% compatible. VNPAY create/return/IPN operates on Ma_Dat_Phong & Tong_Tien; ONLY late-IPN reacquisition in includes/vnpay-functions.php:950 needs multi-room upgrade."
+    },
+    "exhaustive_single_room_touchpoint_audit": [
+      {
+        "file": "booking_khach_san/chi-tiet-khach-san.php",
+        "lines": "334-342, 750-980",
+        "current_single_room_assumption": "L334-342 hides (continue) any room type whose single-room capacity cannot cover $guests/$children in $effRooms, making it impossible to combine e.g. 1 Deluxe + 1 Family Suite.",
+        "required_change": "Keep single-room capacity match indicator badge, do NOT discard active bookable room types when hotel has 2+ room types; add sticky Multi-Room Cart summary bar (total rooms, total capacity vs requested guests, live estimated total, submit button to dat-phong.php?hotel_id=...&items[rt]=qty)."
+      },
+      {
+        "file": "booking_khach_san/includes/room-card-8215.php",
+        "lines": "1-240",
+        "current_single_room_assumption": "Only renders direct single-room anchor to dat-phong.php?hotel_id=...&room_id=...&rooms=...",
+        "required_change": "Preserve existing single-room 'Đặt ngay' link verbatim for backward compatibility AND add compact quantity stepper (0..min(10, avail)) + 'Thêm vào giỏ phòng' toggle wired to Multi-Room Cart JS."
+      },
+      {
+        "file": "booking_khach_san/dat-phong.php",
+        "lines": "14-83, 107, 134, 159, 638-706, 1071-1109",
+        "current_single_room_assumption": "Reads single $roomId/$rooms; calls calculateMultiNightRoomPrice(), checkRoomAvailability(), getBookableServicesForRoom() for 1 room type only.",
+        "required_change": "Parse rooms via boParseBookingRoomItems($_GET); validate & price all room lines via boValidateAndPriceMultiRoomItems(); pass $roomItems to getBookableServicesForRooms(); render itemized multi-room summary table + hidden inputs items[rt_id]=qty (and legacy room_id/rooms when count===1); wire saved passengers quick-fill + multi-guest KHACH_O rows + config-driven tier discount & loyalty preview."
+      },
+      {
+        "file": "booking_khach_san/xu-ly-dat-phong.php",
+        "lines": "32-37, 83-127, 153, 275-338, 387-433, 755-808",
+        "current_single_room_assumption": "Reads single $roomId/$rooms; locks/deducts 1 room type; inserts 1 DATPHONG_PHONG row, 1 room's DATPHONG_GIA_PHONG rows, 1 LICH_SU_GIU_PHONG row.",
+        "required_change": "Parse via boParseBookingRoomItems($_POST); run boLockPhongTonRowsSorted() across ALL room types + nights (+ checkout day if #96); validate availability & Late Checkout #96 for every line; deduct via decreaseInventory() in Ma_Loai_Phong ASC; allocate guests via boAllocateGuestsAcrossRooms(); insert N DATPHONG_PHONG, N*nights DATPHONG_GIA_PHONG, N LICH_SU_GIU_PHONG, multi-guest KHACH_O rows, and LICH_SU_DIEM_THUONG redemption."
+      },
+      {
+        "file": "booking_khach_san/api-kiem-tra-ma-giam-gia.php",
+        "lines": "26-59",
+        "current_single_room_assumption": "Accepts single room_id + rooms only AND hardcodes 0.10 tax rate.",
+        "required_change": "Accept items[] OR legacy room_id+rooms via boParseBookingRoomItems(); compute multi-room subtotal; read hotel VAT + service fee from DOITAC; enforce KHUYENMAI.{Pham_Vi_Ap_Dung, Ma_Khach_San, Gia_Tri_Don_Toi_Thieu, Loai_Giam_Gia, Gia_Tri_Giam}."
+      },
+      {
+        "file": "booking_khach_san/includes/service-functions.php",
+        "lines": "777-888, 951-968",
+        "current_single_room_assumption": "boAddLateCheckoutServiceToBooking() and boCancelLateCheckoutServiceFromBooking() fetch DATPHONG_PHONG with LIMIT 1.",
+        "required_change": "Add getBookableServicesForRooms() & validateAndCalculateBookingServicesMulti(); update boAddLateCheckoutServiceToBooking() and boCancelLateCheckoutServiceFromBooking() to iterate ALL DATPHONG_PHONG rows ordered by Ma_Loai_Phong ASC."
+      },
+      {
+        "file": "booking_khach_san/includes/booking-ops-functions.php",
+        "lines": "65-99, 170-194, 337-463, 670-687, 795-806, 1270-1341, 2065-2085, 2244, 2363",
+        "current_single_room_assumption": "CRITICAL STOCK LEAK: executeBookingCancellation() uses LEFT JOIN DATPHONG_PHONG LIMIT 1 (leaks room types 2..N!). CRITICAL CORRUPTION: executeBookingDateChange() uses LIMIT 1 (only reprices/moves room type #1!). ROW DUPLICATION: searchBookingsForOperations() & getLatePaymentExceptionBookings() use unaggregated LEFT JOIN DATPHONG_PHONG.",
+        "required_change": "In executeBookingCancellation() & executeBookingDateChange(): fetch ALL DATPHONG_PHONG rows ORDER BY Ma_Loai_Phong ASC, pre-lock PHONG_TON via boLockPhongTonRowsSorted(), loop increaseInventory()/decreaseInventory()/DATPHONG_PHONG update/DATPHONG_GIA_PHONG snapshot & logRoomHoldAudit() for every room line. Replace unaggregated LEFT JOIN DATPHONG_PHONG in searchBookingsForOperations() & getLatePaymentExceptionBookings() with correlated GROUP_CONCAT/SUM subqueries. Also extract shared boApproveStayExtensionRequest() and wire boRefundLoyaltyPointsOnCancel()."
+      },
+      {
+        "file": "booking_khach_san/includes/booking-management-functions.php",
+        "lines": "670-688, 746, 914, 1159",
+        "current_single_room_assumption": "ROW DUPLICATION: getManagedBookingsList() uses unaggregated LEFT JOIN DATPHONG_PHONG, duplicating multi-room orders in Admin, Hotel Admin, and Front Desk tables!",
+        "required_change": "Replace LEFT JOIN DATPHONG_PHONG in getManagedBookingsList() with correlated subqueries returning Room_Summary (GROUP_CONCAT), Total_Rooms (SUM), and Ten_Loai_Phong (alias of Room_Summary for backward compatibility). Add ORDER BY Ma_Loai_Phong ASC in transitionManagedBookingStatus() & rejectManagedBooking(). Enrich getManagedBookingDetail() with incidentals, guests (KHACH_O), and assigned_rooms (PHAN_PHONG_LUUTRU)."
+      },
+      {
+        "file": "booking_khach_san/includes/booking-hold-functions.php",
+        "lines": "1099-1240, 1871",
+        "current_single_room_assumption": "Already loops $allRoomRows but orders by Ma_Dat_Phong_Phong ASC (not Ma_Loai_Phong ASC), logs only 1st room in boLogRoomHoldAudit(), and L1871 uses LIMIT 1.",
+        "required_change": "Order by Ma_Loai_Phong ASC, pre-lock PHONG_TON sorted, log hold release per room line, call boRefundLoyaltyPointsOnCancel(), and fetch all room lines in late-IPN audit guard."
+      },
+      {
+        "file": "booking_khach_san/includes/vnpay-functions.php",
+        "lines": "950-1020",
+        "current_single_room_assumption": "CRITICAL LATE-IPN BUG: L950 uses LIMIT 1 on DATPHONG_PHONG when reacquiring stock after auto-expire!",
+        "required_change": "Fetch ALL DATPHONG_PHONG rows ORDER BY Ma_Loai_Phong ASC, lock ALL PHONG_TON rows sorted FOR UPDATE, check ALL room types have sufficient stock (if ANY fails, mark late-payment exception without partial deduction), then deduct ALL room types atomically."
+      },
+      {
+        "file": "booking_khach_san/includes/mail-functions.php",
+        "lines": "344-370, 523, 552, 761-808",
+        "current_single_room_assumption": "buildBookingEmailContent() uses LIMIT 1 on DATPHONG_PHONG; sendPartnerBookingNotificationEmail() omits room-line breakdown.",
+        "required_change": "Fetch ALL DATPHONG_PHONG rows ordered by Ma_Loai_Phong ASC; render full room-line list in HTML & plain text for both customer and partner emails; support partner events 'booking_rescheduled' & 'booking_extended'."
+      },
+      {
+        "file": "booking_khach_san/dat-phong-cua-toi.php",
+        "lines": "27-31, 100",
+        "current_single_room_assumption": "Correlated subqueries with LIMIT 1 show only 1st room type & 1st room qty; BONUS BUG L100 includes da_tra_phong in $canExtend.",
+        "required_change": "Replace LIMIT 1 subqueries with GROUP_CONCAT(CONCAT(lp.Ten_Loai_Phong, ' ×', dpp.So_Luong_Phong)) and SUM(dpp.So_Luong_Phong); remove da_tra_phong from $canExtend."
+      },
+      {
+        "file": "booking_khach_san/doi-ngay-dat-phong.php",
+        "lines": "15-25, 130-190",
+        "current_single_room_assumption": "LEFT JOIN DATPHONG_PHONG LIMIT 1 and hardcoded 10% tax in client JS estimate.",
+        "required_change": "Fetch all DATPHONG_PHONG lines, render every room type + qty, calculate JS preview across sum of all room lines using hotel's real DOITAC tax+fee percentage."
+      },
+      {
+        "file": "booking_khach_san/gia-han-phong.php",
+        "lines": "15-25, 45-120",
+        "current_single_room_assumption": "LEFT JOIN DATPHONG_PHONG LIMIT 1 for display, availability check, and estimated extra cost.",
+        "required_change": "Fetch all DATPHONG_PHONG lines, check extension availability across EVERY room line, and sum estimated extra cost across ALL room lines."
+      },
+      {
+        "file": "booking_khach_san/xu-ly-gia-han-phong.php",
+        "lines": "93",
+        "current_single_room_assumption": "Already loops all room lines, ordered by Ma_Dat_Phong_Phong ASC.",
+        "required_change": "Order by Ma_Loai_Phong ASC for consistency with sorted-lock invariant."
+      },
+      {
+        "file": "booking_khach_san/danh-gia.php",
+        "lines": "25-27",
+        "current_single_room_assumption": "Correlated subquery with LIMIT 1 for room name.",
+        "required_change": "Use GROUP_CONCAT multi-room summary."
+      },
+      {
+        "file": "booking_khach_san/admin/ho-tro-don/index.php",
+        "lines": "259, 684",
+        "current_single_room_assumption": "L684 unaggregated LEFT JOIN DATPHONG_PHONG duplicates rows in Operator support table; L259 orders by Ma_Dat_Phong_Phong ASC.",
+        "required_change": "Replace L684 join with correlated GROUP_CONCAT/SUM subqueries; delegate extension approval to shared boApproveStayExtensionRequest() with ORDER BY Ma_Loai_Phong ASC + So_Tien_Can_Coc sync + booking_extended email."
+      },
+      {
+        "file": "booking_khach_san/admin/includes/ha-views/dashboard.php",
+        "lines": "109",
+        "current_single_room_assumption": "Unaggregated LEFT JOIN DATPHONG_PHONG duplicates front-desk arrival/departure rows.",
+        "required_change": "Use correlated GROUP_CONCAT/SUM subqueries."
+      },
+      {
+        "file": "booking_khach_san/admin/includes/ha-views/danh-gia.php",
+        "lines": "59-61",
+        "current_single_room_assumption": "Overwrites $revRoomMap[$bid] with last room type instead of joining all room types.",
+        "required_change": "Collect into array per booking ID and implode(', ', ...)."
+      },
+      {
+        "file": "booking_khach_san/dat-phong-thanh-cong.php",
+        "lines": "402",
+        "current_single_room_assumption": "Already loops foreach ($rooms).",
+        "required_change": "Polish multi-room table presentation (room line subtotal + guest count per line)."
+      },
+      {
+        "file": "booking_khach_san/chi-tiet-don-dat-phong.php",
+        "lines": "209",
+        "current_single_room_assumption": "Already loops foreach ($rooms).",
+        "required_change": "Add multi-room line subtotals, assigned physical room badges, KHACH_O guest list, CHI_PHI_PHAT_SINH_LUUTRU incidental charges section, and WR-POST-006 VNPAY price-difference payment CTA."
+      },
+      {
+        "file": "booking_khach_san/in-phieu-dat-phong.php",
+        "lines": "31, 160",
+        "current_single_room_assumption": "Already loops foreach ($rooms). BONUS CRITICAL BUG at L31: calls userCanManageHotel($db, $uid, (int)$dp['Ma_Khach_San']) missing 4th $role arg AND treating returned array ['allowed'=>bool] as boolean!",
+        "required_change": "Fix L31 to !empty(userCanManageHotel($db, $uid, (int)$dp['Ma_Khach_San'], currentUserRole())['allowed']). Add multi-room line table + CHI_PHI_PHAT_SINH_LUUTRU incidental stay charges + combined settlement summary."
+      },
+      {
+        "file": "booking_khach_san/admin/dat-phong/index.php",
+        "lines": "612, 818-920",
+        "current_single_room_assumption": "Detail view already loops $detailData['rooms'], but list table inherits duplication from getManagedBookingsList() and detail omits incidentals/KHACH_O/assigned physical rooms.",
+        "required_change": "Render Room_Summary + Total_Rooms in list table; render incidentals, KHACH_O guest list, and PHAN_PHONG_LUUTRU assigned rooms in detail panel."
+      },
+      {
+        "file": "booking_khach_san/admin/includes/ha-views/booking.php",
+        "lines": "1-250",
+        "current_single_room_assumption": "Inherits duplication from getManagedBookingsList(); detail omits incidentals/guests/assigned rooms and Hotel Admin stay-extension approval panel.",
+        "required_change": "Render Room_Summary + Total_Rooms, incidentals, KHACH_O, assigned rooms, and Hotel Admin stay-extension approval panel calling boApproveStayExtensionRequest()."
+      }
+    ]
+  },
+  "pillar_2_physical_room_and_pin_architecture": {
+    "current_state": {
+      "physical_room_table_exists": false,
+      "front_desk_file": "booking_khach_san/admin/dat-phong/check-in-out.php",
+      "current_limitation": "Only accepts free-text so_phong_thuc_te saved into LICHSU_LUUTRU. Cannot track per-unit room status, prevent assigning the same physical room to two concurrent guests, handle structured room transfers, or sync maintenance blocks with PHONG_TON."
+    },
+    "zero_fake_data_and_graceful_fallback_rule": {
+      "rule": "NEVER auto-insert synthetic room numbers (101, 102, ...) for real hotels in migrations or code. Hotel Admin or Super Admin explicitly creates real room numbers per room type via admin/phong/index.php.",
+      "graceful_fallback": "At check-in (admin/dat-phong/check-in-out.php), query active PHONG rows for each booked Ma_Loai_Phong. If count > 0, render physical room selector(s) (1 selector per booked room unit across all DATPHONG_PHONG lines, showing AVAILABLE units and preventing double-assignment). If count === 0 for a room type, gracefully fall back to the existing optional free-text so_phong_thuc_te input so bookings are NEVER blocked."
+    },
+    "room_status_state_machine": {
+      "states": ["AVAILABLE", "OCCUPIED", "CLEANING", "MAINTENANCE", "OUT_OF_ORDER"],
+      "allowed_transitions": {
+        "AVAILABLE": ["OCCUPIED (via check-in or transfer-in)", "CLEANING (manual housekeeping)", "MAINTENANCE (via maintenance block)", "OUT_OF_ORDER (via OOO block)"],
+        "OCCUPIED": ["CLEANING (via check-out or transfer-out)", "AVAILABLE (only via check-in reversal/error correction by admin)"],
+        "CLEANING": ["AVAILABLE (housekeeping marked ready)", "MAINTENANCE (issue found during cleaning)", "OUT_OF_ORDER (major defect found)"],
+        "MAINTENANCE": ["AVAILABLE (block completed/cancelled)", "CLEANING (post-maintenance clean)", "OUT_OF_ORDER (escalated)"],
+        "OUT_OF_ORDER": ["MAINTENANCE (repair started)", "CLEANING (repair finished)", "AVAILABLE (block completed/cancelled)"]
+      }
+    },
+    "front_desk_lifecycle_integration": {
+      "check_in": [
+        "Supports single-room and multi-room bookings (N room types x qty slots).",
+        "Inside DB transaction: lock selected PHONG rows (ORDER BY Ma_Phong ASC FOR UPDATE), verify every selected room belongs to booking's Ma_Khach_San & matching Ma_Loai_Phong, Trang_Thai='active', Trang_Thai_Phong='AVAILABLE', and has no active PHAN_PHONG_LUUTRU (Trang_Thai='dang_o') or overlapping active PHONG_BAO_TRI_LICH.",
+        "Insert 1 PHAN_PHONG_LUUTRU row per assigned room unit (Trang_Thai='dang_o'), update PHONG.Trang_Thai_Phong='OCCUPIED', call transitionManagedBookingStatus(..., 'da_nhan_phong'), and insert LICHSU_LUUTRU row with comma-separated assigned room numbers in So_Phong_Thuc_Te."
+      ],
+      "room_transfer_during_stay": [
+        "Available only while DATPHONG.Trang_Thai_Dat_Phong = 'da_nhan_phong'.",
+        "Lock old & new PHONG rows (ORDER BY Ma_Phong ASC FOR UPDATE). Verify new room belongs to same Ma_Khach_San, Trang_Thai='active', Trang_Thai_Phong='AVAILABLE', no active stay/maintenance conflict (allow same room type by default, or explicit upgrade checkbox with reason logged — never mutating DATPHONG.Tong_Tien silently).",
+        "Mark old PHAN_PHONG_LUUTRU row Trang_Thai='da_chuyen', Thoi_Gian_Tra=NOW(), Ly_Do_Chuyen=:reason; insert new PHAN_PHONG_LUUTRU row (Trang_Thai='dang_o', Ma_Phong_Truoc=old_id); set old PHONG='CLEANING' and new PHONG='OCCUPIED'; insert LICHSU_LUUTRU(Hanh_Dong='room_change', So_Phong_Thuc_Te='old -> new')."
+      ],
+      "check_out": [
+        "Lock all active PHAN_PHONG_LUUTRU rows (Trang_Thai='dang_o') for the booking + their PHONG rows (ORDER BY Ma_Phong ASC FOR UPDATE).",
+        "Update PHAN_PHONG_LUUTRU set Trang_Thai='da_tra', Thoi_Gian_Tra=NOW(); update PHONG set Trang_Thai_Phong='CLEANING'; call transitionManagedBookingStatus(..., 'da_tra_phong'); log LICHSU_LUUTRU(Hanh_Dong='check_out')."
+      ],
+      "housekeeping_ready": "One-click button on admin/phong/index.php (and quick badge on check-in-out.php) transitions CLEANING -> AVAILABLE with CSRF + RBAC + audit."
+    },
+    "safe_phong_ton_maintenance_sync": {
+      "principle": "NEVER overwrite PHONG_TON.Tong_So_Phong from COUNT(PHONG), because a hotel may only have registered a subset of its physical room numbers. Instead, apply STRICT DELTA adjustments to PHONG_TON.So_Phong_Bao_Tri when creating/cancelling/completing a PHONG_BAO_TRI_LICH block!",
+      "create_block_algorithm": [
+        "Validate Tu_Ngay <= Den_Ngay (max 365 days range) and no overlapping active PHONG_BAO_TRI_LICH on the same Ma_Phong, and no active OCCUPIED stay overlapping today if Tu_Ngay <= CURDATE().",
+        "Begin transaction; lock PHONG row FOR UPDATE and lock PHONG_TON rows for (Ma_Loai_Phong, Ngay_Luu_Tru BETWEEN Tu_Ngay AND Den_Ngay) ORDER BY Ngay_Luu_Tru ASC FOR UPDATE.",
+        "For every date in [Tu_Ngay..Den_Ngay] that has a PHONG_TON row: verify (So_Phong_Con_Trong >= 1) AND verify boAssertInventoryUpdateRespectsLateCheckout($db, $roomTypeId, $date, $tongSoPhong, $newBaoTri, $dungBan) passes! If any date would make So_Phong_Con_Trong < 0 or break confirmed Late Checkout #96, rollback with clear Vietnamese error telling Hotel Admin which date has bookings.",
+        "Increment PHONG_TON.So_Phong_Bao_Tri = So_Phong_Bao_Tri + 1 and decrement So_Phong_Con_Trong = GREATEST(0, Tong_So_Phong - So_Phong_Da_Dat - (So_Phong_Bao_Tri + 1)), logging each affected date in LICH_SU_TON_PHONG.",
+        "Insert PHONG_BAO_TRI_LICH (Trang_Thai='active'). If CURDATE() BETWEEN Tu_Ngay AND Den_Ngay, set PHONG.Trang_Thai_Phong = Loai_Khoa ('MAINTENANCE' or 'OUT_OF_ORDER')."
+      ],
+      "cancel_or_complete_block_algorithm": [
+        "Begin transaction; lock PHONG_BAO_TRI_LICH FOR UPDATE + PHONG_TON rows for remaining unelapsed dates (>= GREATEST(Tu_Ngay, CURDATE()) AND <= Den_Ngay) ORDER BY Ngay_Luu_Tru ASC FOR UPDATE.",
+        "Decrement PHONG_TON.So_Phong_Bao_Tri = GREATEST(0, So_Phong_Bao_Tri - 1) and recompute So_Phong_Con_Trong = GREATEST(0, Tong_So_Phong - So_Phong_Da_Dat - newBaoTri); log LICH_SU_TON_PHONG.",
+        "Update PHONG_BAO_TRI_LICH.Trang_Thai = 'cancelled'/'completed'; if no other active block covers today and room is currently MAINTENANCE/OUT_OF_ORDER, transition PHONG.Trang_Thai_Phong = 'AVAILABLE' (or 'CLEANING' if requested)."
+      ]
+    },
+    "rbac_matrix": {
+      "super_admin_admin": "Full access to admin/phong/index.php & check-in-out.php across all hotels.",
+      "hotel_admin": "Full CRUD/status/maintenance/check-in/transfer/check-out strictly scoped to hotels returned by resolvePartnerActiveHotelScope() / userCanManageHotel().",
+      "operator": "Read-only view of physical room assignments in booking detail & support queue; CANNOT create/edit/block physical rooms.",
+      "customer": "Can view their own assigned room number(s) on chi-tiet-don-dat-phong.php after check-in; zero access to admin/phong/index.php (403)."
+    },
+    "conditional_manager_pin_plugin_wr_ha_002": {
+      "activation_gate": "IMPLEMENT ONLY IF w1-word-reconciler confirms WR-HA-002 (Hotel Manager PIN) is a genuine verbatim requirement from the Word specification. Keep disabled by default (Yeu_Cau_PIN_Quan_Ly = 0) so existing Hotel Admin workflows and automated tests NEVER break unexpectedly.",
+      "storage": "KHACHSAN.Ma_PIN_Quan_Ly_Hash = password_hash($pin6Digits, PASSWORD_BCRYPT) (6-digit numeric PIN; NEVER store plaintext or unsalted SHA-256). KHACHSAN.Yeu_Cau_PIN_Quan_Ly TINYINT(1) NOT NULL DEFAULT 0.",
+      "plug_in_points": [
+        {
+          "hook": "Setup / Change / Disable PIN UI",
+          "files": ["booking_khach_san/admin/includes/ha-views/khach-san.php", "booking_khach_san/admin/khach-san/index.php", "booking_khach_san/includes/hotel-management-functions.php"],
+          "behavior": "Hotel Admin (after verifying current account password + CSRF) can set/rotate a 6-digit Manager PIN and toggle Yeu_Cau_PIN_Quan_Ly=1/0 per managed hotel. Writes security audit event 'hotel_pin_updated'."
+        },
+        {
+          "hook": "Verification Gate & Rate Limit",
+          "files": ["booking_khach_san/admin/xac-thuc-pin.php", "booking_khach_san/includes/hotel-management-functions.php"],
+          "behavior": "boCheckHotelManagerPinGate($db, $hotelId, $userId, $role): bypassed for admin/super_admin, bypassed if Yeu_Cau_PIN_Quan_Ly=0, bypassed if $_SESSION['bo_hotel_pin_unlocked'][$hotelId] >= time() - 1800 (30-min sliding TTL). Otherwise redirects to admin/xac-thuc-pin.php?hotel_id=H&redirect=.... Rate-limited via boRateLimitCheck('hotel_manager_pin', $uid.'|'.$hotelId, 5, 900) (5 failures -> 15 min lockout + security audit log). Cleared immediately inside logoutUser() in includes/auth.php."
+        }
+      ]
+    }
+  },
+  "pillar_3_partial_implementation_closure_map": {
+    "post_bc172_wave4_baseline": {
+      "total_atomic_requirements": 145,
+      "pass_or_fixed": 108,
+      "remaining_partial_implementation": 22,
+      "remaining_not_implemented": 2,
+      "out_of_scope_for_this_track": {
+        "WR-SRCH-006": "Interactive map / marker clustering -> handled by w1-ai-map-media track.",
+        "WR-NFR-001": "Performance/load verification -> handled by Wave 3 QA track.",
+        "WR-NFR-002": "Production HTTPS/TLS deployment check -> handled by Wave 3 Infra/QA track.",
+        "WR-NFR-004": "Backup & restore operational drill -> handled by Wave 3 Infra/QA track."
+      }
+    },
+    "priority_2_items_a_through_h": {
+      "a_loyalty_earn_redeem_cancel_refund": {
+        "requirement_ids": ["WR-AUTH-011", "WR-BOOK-008", "WR-BOOK-015"],
+        "live_bugs_found": [
+          "diem-thuong.php computes points dynamically from completed bookings and NEVER subtracts redeemed points ([LOYALTY_REDEEM:Xpts]), disagreeing with dat-phong.php!",
+          "No normalized LICH_SU_DIEM_THUONG ledger; cancelling/rejecting/expiring a booking with redeemed points NEVER restores redeemed points!",
+          "ho-so.php does not display Cap_Thanh_Vien or Diem_Tich_Luy."
+        ],
+        "surgical_fix": {
+          "library": "booking_khach_san/includes/loyalty-functions.php",
+          "functions": [
+            "boGetUserLoyaltySummary(PDO $db, int $userId): array (reads NGUOIDUNG.Diem_Tich_Luy + CAU_HINH_HANG_THANH_VIEN tier + recent LICH_SU_DIEM_THUONG rows)",
+            "boAwardLoyaltyPointsForCompletedBooking(PDO $db, int $bookingId, ?int $actorId = null): array (idempotent via UNIQUE(Ma_Dat_Phong, Loai_Giao_Dich)='earn_booking'; triggers when Trang_Thai_Dat_Phong='da_tra_phong' AND Trang_Thai_Thanh_Toan='da_thanh_toan'; awards FLOOR(Tong_Tien/10000) pts; updates NGUOIDUNG.Diem_Tich_Luy & Cap_Thanh_Vien)",
+            "boRedeemLoyaltyPointsForBooking(PDO $db, int $userId, int $bookingId, int $points): array (locks NGUOIDUNG FOR UPDATE, checks Diem_Tich_Luy >= $points, inserts negative So_Diem row 'redeem_booking', decrements NGUOIDUNG.Diem_Tich_Luy)",
+            "boRefundLoyaltyPointsOnCancel(PDO $db, int $bookingId, ?int $actorId = null, string $reason = ''): array (checks existing 'redeem_booking' row or legacy [LOYALTY_REDEEM:Xpts] tag in Ghi_Chu; idempotently inserts positive 'refund_cancel' row and restores NGUOIDUNG.Diem_Tich_Luy)"
+          ],
+          "call_sites": [
+            "xu-ly-dat-phong.php (redeem inside booking transaction)",
+            "includes/booking-ops-functions.php executeBookingCancellation() & releaseSingleExpiredBookingHold() (refund_cancel inside cancel transaction)",
+            "includes/booking-management-functions.php rejectManagedBooking() (refund_cancel) & transitionManagedBookingStatus() on da_tra_phong (earn_booking)",
+            "includes/booking-hold-functions.php boReleaseSingleExpiredBookingHold() (refund_cancel)",
+            "includes/vnpay-functions.php (earn_booking if payment finishes an already checked-out stay)",
+            "diem-thuong.php & ho-so.php (UI rendering)"
+          ]
+        }
+      },
+      "b_config_driven_member_tier_discount_and_cancel_policy": {
+        "requirement_ids": ["WR-BOOK-008", "WR-POST-004"],
+        "commercial_safety_rule": "NEVER hardcode arbitrary 5%/10% tier discounts or unapproved refund percentages! CAU_HINH_HANG_THANH_VIEN ships with Kich_Hoat_Giam_Gia=0, Ty_Le_Giam_Gia=0.00, Kich_Hoat_Chinh_Sach_Huy=0, Gio_Huy_Mien_Phi_Them=0. Benefits apply ONLY when Super Admin explicitly configures and activates a tier in admin/cau-hinh-thanh-vien/index.php.",
+        "surgical_fix": {
+          "admin_page": "booking_khach_san/admin/cau-hinh-thanh-vien/index.php (Super Admin only, CSRF + audit log in LICH_SU_BAO_MAT)",
+          "checkout_hook": "boEvaluateTierDiscountForBooking($db, $userId, $taxableSubtotal) called in dat-phong.php & xu-ly-dat-phong.php -> returns 0 if Kich_Hoat_Giam_Gia=0, else calculates min(round(base * Ty_Le_Giam_Gia/100), Giam_Toi_Da).",
+          "cancel_policy_hook": "boEvaluateTierCancelPolicy($db, $userId) called inside calculateBookingCancelRefundByPolicy() in includes/deposit-policy-functions.php -> if Kich_Hoat_Chinh_Sach_Huy=1, extends free-cancel window by Gio_Huy_Mien_Phi_Them hours or uses configured Ty_Le_Hoan_Tien_Uu_Dai (taking max with hotel base policy so member is never worse off)."
+        }
+      },
+      "c_date_change_price_difference_payment_flow": {
+        "requirement_ids": ["WR-POST-006"],
+        "live_gap": "xu-ly-doi-ngay-dat-phong.php updates DATPHONG.Tong_Tien and redirects to chi-tiet-don-dat-phong.php?id=X&date_changed=1 without highlighting the additional price difference or direct VNPAY CTA; doi-ngay-dat-phong.php hardcodes 10% tax in JS.",
+        "surgical_fix": [
+          "xu-ly-doi-ngay-dat-phong.php: when result['con_thieu'] > 0.01, redirect to chi-tiet-don-dat-phong.php?id=X&date_changed=1&pay_balance=1&price_diff=... and send 'booking_rescheduled' email.",
+          "chi-tiet-don-dat-phong.php: render prominent 'Thanh toán phần chênh lệch đổi ngày' banner when pay_balance=1 or ($payInfo['con_lai'] > 0.01 && status not cancelled), submitting POST+CSRF directly to vnpay-create-payment.php with pay_type='full' (which already calculates exact remaining balance $payInfo['con_lai']!).",
+          "doi-ngay-dat-phong.php: render all booked room types & inject real hotel tax+fee rate into JS estimator."
+        ]
+      },
+      "d_refund_vouchers_proof_documents": {
+        "requirement_ids": ["WR-ADM-009"],
+        "live_gap": "HOANTIEN has only text Ma_Tham_Chieu_Hoan_Tien; admin/hoan-tien/index.php has no file upload for bank transfer receipt / refund voucher image.",
+        "surgical_fix": [
+          "Add HOANTIEN.Anh_Chung_Tu + Anh_Chung_Tu_Sha256 via migration.",
+          "Create booking_khach_san/admin/hoan-tien/upload-chung-tu.php mirroring admin/hoa-hong/upload-chung-tu.php (store outside webroot in storage_secure_partner_docs/refund_proofs/, validate MIME via finfo_file + getimagesize, re-encode via GD to strip EXIF/polyglots, max 5MB, compute SHA-256, serve via action=view&refund_id=ID with strict RBAC: admin/operator OR owning customer Ma_Nguoi_Dung).",
+          "Wire multipart file upload into admin/hoan-tien/index.php 'complete_manual' modal + add 'Xem chứng từ hoàn tiền' button in both admin/hoan-tien/index.php and customer hoan-tien.php + trigger sendBookingConfirmationEmail($db, $bookingId, 'refund_updated')."
+        ]
+      },
+      "e_stay_extension_sync": {
+        "requirement_ids": ["WR-ADM-014", "WR-POST-007"],
+        "live_state": "admin/ho-tro-don/index.php:214-466 ALREADY syncs DATPHONG, DATPHONG_PHONG, DATPHONG_GIA_PHONG, and PHONG_TON atomically on approve_extension_request!",
+        "remaining_gaps_to_close": [
+          "Extract transaction logic into shared boApproveStayExtensionRequest(PDO $db, int $reqId, int $actorId, string $actorRole, string $note, ?array $allowedHotelIds = null): array inside includes/booking-ops-functions.php.",
+          "Sort DATPHONG_PHONG & PHONG_TON locks by Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE.",
+          "Recompute So_Tien_Can_Coc if booking is still unpaid (chua_thanh_toan) so deposit policy stays consistent with new Tong_Tien.",
+          "Expose Hotel Admin approval queue for their own hotel's pending YEU_CAU_GIA_HAN requests in admin/includes/ha-views/booking.php + admin/dat-phong/index.php.",
+          "Invoke sendBookingConfirmationEmail($db, $bookingId, 'booking_extended') and sendPartnerBookingNotificationEmail($db, $bookingId, 'booking_extended').",
+          "Fix gia-han-phong.php multi-room availability & estimate."
+        ]
+      },
+      "f_incidental_stay_charges_invoice_settlement": {
+        "requirement_ids": ["WR-HA-019"],
+        "live_gap": "CHI_PHI_PHAT_SINH_LUUTRU is recorded and displayed ONLY inside admin/dat-phong/check-in-out.php; completely invisible in chi-tiet-don-dat-phong.php, in-phieu-dat-phong.php, admin/dat-phong/index.php, and admin/includes/ha-views/booking.php.",
+        "accounting_invariant": "Keep CHI_PHI_PHAT_SINH_LUUTRU SEPARATE from DATPHONG.Tong_Tien and OTA HOA_HONG_DON commission base (counter incidentals such as minibar/damage are settled at hotel desk, not OTA room commission). Present them as a clear itemized block 'Chi phí phát sinh tại khách sạn' with breakdown (Chưa thu / Đã thu tại quầy / Miễn phí) + 'Tổng thanh toán bao gồm phụ thu tại quầy'.",
+        "surgical_fix": [
+          "Add boGetBookingIncidentalCharges(PDO $db, int $bookingId): array returning ['items'=>[], 'total'=>float, 'paid_at_desk'=>float, 'unpaid'=>float, 'waived'=>float].",
+          "Include in getManagedBookingDetail() and render in chi-tiet-don-dat-phong.php, in-phieu-dat-phong.php, admin/dat-phong/index.php, and admin/includes/ha-views/booking.php."
+        ]
+      },
+      "g_partner_onboarding_force_password_change": {
+        "requirement_ids": ["WR-AUTH-004", "WR-ADM-004"],
+        "live_gap": "includes/partner-onboarding-functions.php:520 inserts new hotel_admin NGUOIDUNG WITHOUT Bat_Buoc_Doi_Mat_Khau=1 (even though PHANCONG_ADMIN_KHACHSAN at L597 and 24h PASSWORD_RESET_TOKENS at L615 are already implemented). Also dat-lai-mat-khau.php:94 does not clear Bat_Buoc_Doi_Mat_Khau=0 after reset.",
+        "surgical_fix": [
+          "includes/partner-onboarding-functions.php:520: add Bat_Buoc_Doi_Mat_Khau = 1 in INSERT INTO NGUOIDUNG (guarded by column check).",
+          "dat-lai-mat-khau.php:94: set Bat_Buoc_Doi_Mat_Khau = 0 in UPDATE NGUOIDUNG on successful token password reset."
+        ]
+      },
+      "h_remaining_admin_ha_auth_search_partials": [
+        {
+          "requirement_id": "WR-ADM-003",
+          "summary": "Super Admin direct 'Thêm mới khách sạn' form",
+          "files": ["booking_khach_san/admin/khach-san/index.php"],
+          "design": "Add POST action=create_hotel_admin (Super Admin/Admin only, CSRF): validates Ten_Khach_San, Ma_Tinh_Thanh, Ma_Doi_Tac, Dia_Chi, Loai_Hinh, So_Sao, Trang_Thai (default 'pending' or 'active' only if admin explicitly selects & partner verified), unique Slug generation, inserts KHACHSAN + audit log."
+        },
+        {
+          "requirement_id": "WR-ADM-012",
+          "summary": "Promotion scope (system-wide vs per-hotel), discount type (percent/fixed), min order value",
+          "files": ["booking_khach_san/admin/danh-muc/index.php", "booking_khach_san/includes/catalog-functions.php", "booking_khach_san/api-kiem-tra-ma-giam-gia.php", "booking_khach_san/xu-ly-dat-phong.php"],
+          "design": "Persist new KHUYENMAI columns in saveAdminPromotion() & admin/danh-muc/index.php UI; enforce Pham_Vi_Ap_Dung, Ma_Khach_San, Gia_Tri_Don_Toi_Thieu, Loai_Giam_Gia, Gia_Tri_Giam at coupon check & checkout (falling back cleanly to legacy Phan_Tram_Giam when Gia_Tri_Giam=0)."
+        },
+        {
+          "requirement_id": "WR-ADM-016",
+          "summary": "Admin dashboard cancel rate % display + new partners registered by month",
+          "files": ["booking_khach_san/admin/dashboard/index.php"],
+          "design": "Show already-computed $cancelRatePct explicitly on KPI card L392; add read-only query grouping DOITAC.Ngay_Tao & YEU_CAU_HOP_TAC.Ngay_Gui by YYYY-MM (last 12 months) and render 'Đối tác mới theo tháng' table + Chart.js bar series."
+        },
+        {
+          "requirement_id": "WR-HA-003",
+          "summary": "Hotel Admin submit additional hotel for Admin approval",
+          "files": ["booking_khach_san/admin/khach-san/index.php", "booking_khach_san/admin/includes/ha-views/khach-san.php"],
+          "design": "Add 'Đăng ký thêm cơ sở lưu trú' modal for Hotel Admin (action=submit_new_hotel_partner): creates KHACHSAN with Trang_Thai='pending' linked to current partner's Ma_Doi_Tac + assigns creator in PHANCONG_ADMIN_KHACHSAN; waits for Super Admin approval before public display."
+        },
+        {
+          "requirement_id": "WR-HA-017",
+          "summary": "Hotel Admin sidebar operational notification badges",
+          "files": ["booking_khach_san/admin/includes/admin-shell-top.php"],
+          "design": "Single lightweight aggregate query scoped to Hotel Admin's managed hotel IDs computing: pending_bookings_cnt (Trang_Thai_Dat_Phong='cho_xac_nhan'), pending_extensions_cnt (YEU_CAU_GIA_HAN.Trang_Thai='cho_duyet'), and open_commission_cnt (DOI_SOAT_HOA_HONG unpaid). Render non-intrusive pill badges next to corresponding sidebar links."
+        },
+        {
+          "requirement_id": "WR-HA-022",
+          "summary": "Hotel Admin daily revenue & commission breakdown table",
+          "files": ["booking_khach_san/admin/khach-san/bao-cao.php", "booking_khach_san/admin/includes/ha-views/bao-cao.php"],
+          "design": "Add DATE(dp.Ngay_Dat) breakdown query within [$fromDate..$toDate] scoped to active hotel(s): date, total bookings, valid bookings, room revenue, service revenue, net collected, expected/recognized commission; render responsive table in ha-views/bao-cao.php."
+        },
+        {
+          "requirement_id": "WR-AUTH-002",
+          "summary": "Login by Email OR Username",
+          "files": ["booking_khach_san/dang-nhap.php", "booking_khach_san/dang-ky.php", "booking_khach_san/ho-so.php"],
+          "design": "Keep input name='email' (change type='text', label='Email hoặc tên đăng nhập'). Accept valid email OR username regex /^[a-zA-Z0-9._-]{3,60}$/ matching NGUOIDUNG.Ten_Dang_Nhap (with column-existence guard). Allow setting optional Ten_Dang_Nhap during registration or in ho-so.php."
+        },
+        {
+          "requirement_id": "WR-AUTH-012 + WR-BOOK-010",
+          "summary": "Saved passengers quick-fill & multi-guest KHACH_O capture at checkout + front desk display",
+          "files": ["booking_khach_san/dat-phong.php", "booking_khach_san/xu-ly-dat-phong.php", "booking_khach_san/admin/dat-phong/check-in-out.php", "booking_khach_san/includes/booking-management-functions.php"],
+          "design": "Load logged-in user's HANH_KHACH_LUU rows in dat-phong.php as 1-click quick-fill buttons for both contact person and stay guest rows (guests_list[]); persist validated guests_list[] into KHACH_O inside xu-ly-dat-phong.php transaction; render KHACH_O guest list in front desk & booking detail."
+        },
+        {
+          "requirement_id": "WR-BOOK-016",
+          "summary": "Invoke reschedule/extension/refund email notifications + multi-room email formatting",
+          "files": ["booking_khach_san/includes/mail-functions.php", "booking_khach_san/xu-ly-doi-ngay-dat-phong.php", "booking_khach_san/admin/ho-tro-don/index.php", "booking_khach_san/admin/hoan-tien/index.php"],
+          "design": "mail-functions.php ALREADY has templates for booking_rescheduled, booking_extended, refund_updated (L416-433) and validated base URL; wire callers to invoke them with atomic dedup keys and upgrade buildBookingEmailContent() + sendPartnerBookingNotificationEmail() to list ALL DATPHONG_PHONG room lines."
+        },
+        {
+          "requirement_id": "WR-SRCH-013",
+          "summary": "Sold-out alternative room types & nearby available hotels suggestion",
+          "files": ["booking_khach_san/chi-tiet-khach-san.php", "booking_khach_san/tim-kiem.php"],
+          "design": "When requested dates have 0 bookable rooms at a hotel (chi-tiet-khach-san.php) or search returns 0 Group A/B results (tim-kiem.php), query up to 3 alternative available room dates (+1/+2/+7 days) or up to 4 active available hotels in the same Ma_Tinh_Thanh with live PHONG_TON availability and render actionable links."
+        }
+      ]
+    }
+  },
+  "wave2_worker_file_ownership_partition": {
+    "collision_guarantee": "STRICTLY DISJOINT — EVERY file path appears in AT MOST ONE Wave 2 worker's owned_files array.",
+    "execution_dag": {
+      "stage_0_run_first": ["w2-db-schema-migrations"],
+      "stage_1_run_in_parallel_after_stage_0": [
+        "w2-loyalty-tier-policy",
+        "w2-multiroom-checkout",
+        "w2-multiroom-ops-vnpay",
+        "w2-physical-rooms-frontdesk",
+        "w2-refund-proof-onboarding",
+        "w2-admin-ha-partials"
+      ],
+      "stage_2_integration_qa": [
+        "Run automated regression & concurrency suite verifying single-room legacy flow, multi-room 2+ room types E2E, concurrent sorted-lock deadlock test, physical room check-in/transfer/check-out/maintenance PHONG_TON sync, loyalty earn/redeem/cancel-refund, refund proof upload RBAC, and 4-role display parity."
+      ]
+    },
+    "cross_worker_frozen_contracts": {
+      "includes/loyalty-functions.php (owner: w2-loyalty-tier-policy)": [
+        "boGetMemberTierConfig(PDO $db): array",
+        "boGetUserLoyaltySummary(PDO $db, int $userId): array",
+        "boEvaluateTierDiscountForBooking(PDO $db, int $userId, float $taxableBase): array",
+        "boEvaluateTierCancelPolicy(PDO $db, int $userId): array",
+        "boAwardLoyaltyPointsForCompletedBooking(PDO $db, int $bookingId, ?int $actorId = null): array",
+        "boRedeemLoyaltyPointsForBooking(PDO $db, int $userId, int $bookingId, int $points): array",
+        "boRefundLoyaltyPointsOnCancel(PDO $db, int $bookingId, ?int $actorId = null, string $reason = ''): array"
+      ],
+      "includes/multiroom-booking-functions.php (owner: w2-multiroom-checkout)": [
+        "boParseBookingRoomItems(array $source): array",
+        "boValidateAndPriceMultiRoomItems(PDO $db, int $hotelId, array $roomItems, string $checkin, string $checkout, int $guests, int $children): array",
+        "boAllocateGuestsAcrossRooms(array $roomLines, int $totalAdults, int $totalChildren): array",
+        "boLockPhongTonRowsSorted(PDO $db, array $roomItemsSortedAsc, string $checkin, string $checkout, bool $includeCheckoutDay = false): array",
+        "boFormatBookingRoomsSummary(array $roomLines): string"
+      ],
+      "includes/booking-ops-functions.php (owner: w2-multiroom-ops-vnpay)": [
+        "boGetBookingIncidentalCharges(PDO $db, int $bookingId): array",
+        "boApproveStayExtensionRequest(PDO $db, int $reqId, int $actorId, string $actorRole, string $note, ?array $allowedHotelIds = null): array"
+      ],
+      "includes/physical-room-functions.php (owner: w2-physical-rooms-frontdesk)": [
+        "boGetHotelPhysicalRooms(PDO $db, int $hotelId, array $filters = []): array",
+        "boGetAvailablePhysicalRoomsForBooking(PDO $db, int $hotelId, int $roomTypeId, string $checkin, string $checkout): array",
+        "boAssignPhysicalRoomsAtCheckIn(PDO $db, int $bookingId, array $assignmentsByDppId, int $actorId): array",
+        "boTransferPhysicalRoomDuringStay(PDO $db, int $bookingId, int $oldRoomId, int $newRoomId, string $reason, int $actorId): array",
+        "boReleasePhysicalRoomsOnCheckOut(PDO $db, int $bookingId, int $actorId): array",
+        "boCreatePhysicalRoomMaintenanceBlock(PDO $db, int $roomId, string $fromDate, string $toDate, string $blockType, string $reason, int $actorId): array",
+        "boClosePhysicalRoomMaintenanceBlock(PDO $db, int $blockId, string $targetStatus, int $actorId): array"
+      ],
+      "includes/hotel-management-functions.php (owner: w2-physical-rooms-frontdesk)": [
+        "boSaveHotelManagerPin(PDO $db, int $hotelId, int $actorId, ?string $newPin, bool $enableFlag): array (conditional on WR-HA-002)",
+        "boCheckHotelManagerPinGate(PDO $db, int $hotelId, int $userId, string $role): array (conditional on WR-HA-002)"
+      ]
+    },
+    "cross_track_coordination_notes": [
+      "chi-tiet-khach-san.php and tim-kiem.php are assigned to w2-multiroom-checkout in this track. If the AI/Map/Media track (from w1-ai-map-media) ALSO needs changes to chi-tiet-khach-san.php or tim-kiem.php, coordinator MUST either sequence those 2 files or extract AI/Map/Media widgets into standalone includes/partials/*.php files so two workers NEVER edit chi-tiet-khach-san.php or tim-kiem.php simultaneously."
+    ],
+    "workers": [
+      {
+        "worker_id": "w2-db-schema-migrations",
+        "stage": 0,
+        "scope": "Idempotent additive DDL migrations + historical loyalty backfill (ZERO fake room numbers, ZERO active hardcoded commercial rates)",
+        "requirements_covered": ["WR-BOOK-002", "WR-AUTH-002", "WR-AUTH-011", "WR-BOOK-008", "WR-BOOK-015", "WR-POST-004", "WR-ADM-009", "WR-ADM-012", "PHYSICAL-ROOMS", "WR-HA-002-CONDITIONAL"],
+        "owned_files": [
+          "booking_khach_san/migrations/bc173_01_physical_rooms.sql",
+          "booking_khach_san/migrations/bc173_02_loyalty_and_tier_config.sql",
+          "booking_khach_san/migrations/bc173_03_partial_closures.sql",
+          "booking_khach_san/migrations/run_bc173_migrations.php"
+        ],
+        "new_files": [
+          "booking_khach_san/migrations/bc173_01_physical_rooms.sql",
+          "booking_khach_san/migrations/bc173_02_loyalty_and_tier_config.sql",
+          "booking_khach_san/migrations/bc173_03_partial_closures.sql",
+          "booking_khach_san/migrations/run_bc173_migrations.php"
+        ]
+      },
+      {
+        "worker_id": "w2-loyalty-tier-policy",
+        "stage": 1,
+        "depends_on": ["w2-db-schema-migrations"],
+        "scope": "Shared loyalty ledger & opt-in config-driven member-tier library, deposit/cancel tier policy hook, customer loyalty & profile UI, Admin member-tier config UI",
+        "requirements_covered": ["WR-AUTH-011", "WR-BOOK-008", "WR-BOOK-015", "WR-POST-004", "WR-AUTH-002-PROFILE"],
+        "owned_files": [
+          "booking_khach_san/includes/loyalty-functions.php",
+          "booking_khach_san/includes/deposit-policy-functions.php",
+          "booking_khach_san/diem-thuong.php",
+          "booking_khach_san/ho-so.php",
+          "booking_khach_san/admin/cau-hinh-thanh-vien/index.php"
+        ],
+        "new_files": [
+          "booking_khach_san/includes/loyalty-functions.php",
+          "booking_khach_san/admin/cau-hinh-thanh-vien/index.php"
+        ]
+      },
+      {
+        "worker_id": "w2-multiroom-checkout",
+        "stage": 1,
+        "depends_on": ["w2-db-schema-migrations"],
+        "scope": "WR-BOOK-002 multi-room cart UI, checkout, atomic sorted-lock booking create, multi-room services & Late Checkout #96, coupon API, saved passengers + KHACH_O capture, sold-out alternatives",
+        "requirements_covered": ["WR-BOOK-002", "WR-AUTH-012", "WR-BOOK-010", "WR-BOOK-008-CHECKOUT", "WR-ADM-012-CHECKOUT", "WR-SRCH-013"],
+        "owned_files": [
+          "booking_khach_san/includes/multiroom-booking-functions.php",
+          "booking_khach_san/includes/service-functions.php",
+          "booking_khach_san/chi-tiet-khach-san.php",
+          "booking_khach_san/includes/room-card-8215.php",
+          "booking_khach_san/dat-phong.php",
+          "booking_khach_san/xu-ly-dat-phong.php",
+          "booking_khach_san/api-kiem-tra-ma-giam-gia.php",
+          "booking_khach_san/tim-kiem.php"
+        ],
+        "new_files": [
+          "booking_khach_san/includes/multiroom-booking-functions.php"
+        ]
+      },
+      {
+        "worker_id": "w2-multiroom-ops-vnpay",
+        "stage": 1,
+        "depends_on": ["w2-db-schema-migrations"],
+        "scope": "WR-BOOK-002 core booking lifecycle libraries (cancel, date-change, hold-release, list-dedup, VNPAY late-IPN), customer post-booking pages, date-change price-diff CTA, stay extension shared helper, voucher incidentals & in-phieu-dat-phong.php auth bugfix",
+        "requirements_covered": ["WR-BOOK-002", "WR-POST-006", "WR-POST-007", "WR-ADM-014", "WR-HA-019", "WR-BOOK-015-HOOKS", "WR-BOOK-016-CALLERS"],
+        "owned_files": [
+          "booking_khach_san/includes/booking-ops-functions.php",
+          "booking_khach_san/includes/booking-hold-functions.php",
+          "booking_khach_san/includes/booking-management-functions.php",
+          "booking_khach_san/includes/vnpay-functions.php",
+          "booking_khach_san/dat-phong-thanh-cong.php",
+          "booking_khach_san/dat-phong-cua-toi.php",
+          "booking_khach_san/chi-tiet-don-dat-phong.php",
+          "booking_khach_san/in-phieu-dat-phong.php",
+          "booking_khach_san/doi-ngay-dat-phong.php",
+          "booking_khach_san/xu-ly-doi-ngay-dat-phong.php",
+          "booking_khach_san/gia-han-phong.php",
+          "booking_khach_san/xu-ly-gia-han-phong.php",
+          "booking_khach_san/danh-gia.php",
+          "booking_khach_san/admin/ho-tro-don/index.php"
+        ],
+        "new_files": []
+      },
+      {
+        "worker_id": "w2-physical-rooms-frontdesk",
+        "stage": 1,
+        "depends_on": ["w2-db-schema-migrations"],
+        "scope": "Physical room management module (CRUD, status board, maintenance SAFE PHONG_TON sync), upgraded front-desk check-in/transfer/check-out with multi-room & graceful fallback, and conditional Manager PIN gate",
+        "requirements_covered": ["PHYSICAL-ROOMS", "WR-HA-002-CONDITIONAL", "WR-BOOK-010-FRONTDESK"],
+        "owned_files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/admin/phong/index.php",
+          "booking_khach_san/admin/dat-phong/check-in-out.php",
+          "booking_khach_san/admin/xac-thuc-pin.php",
+          "booking_khach_san/includes/hotel-management-functions.php"
+        ],
+        "new_files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/admin/phong/index.php",
+          "booking_khach_san/admin/xac-thuc-pin.php"
+        ]
+      },
+      {
+        "worker_id": "w2-refund-proof-onboarding",
+        "stage": 1,
+        "depends_on": ["w2-db-schema-migrations"],
+        "scope": "Refund proof voucher upload & RBAC viewer, partner onboarding Bat_Buoc_Doi_Mat_Khau=1 + reset clear, username/email login, logout PIN cleanup, and multi-room customer+partner email formatting",
+        "requirements_covered": ["WR-ADM-009", "WR-AUTH-004", "WR-AUTH-002", "WR-BOOK-016"],
+        "owned_files": [
+          "booking_khach_san/admin/hoan-tien/upload-chung-tu.php",
+          "booking_khach_san/admin/hoan-tien/index.php",
+          "booking_khach_san/hoan-tien.php",
+          "booking_khach_san/includes/refund-functions.php",
+          "booking_khach_san/includes/partner-onboarding-functions.php",
+          "booking_khach_san/dat-lai-mat-khau.php",
+          "booking_khach_san/dang-nhap.php",
+          "booking_khach_san/dang-ky.php",
+          "booking_khach_san/includes/auth.php",
+          "booking_khach_san/includes/mail-functions.php"
+        ],
+        "new_files": [
+          "booking_khach_san/admin/hoan-tien/upload-chung-tu.php"
+        ]
+      },
+      {
+        "worker_id": "w2-admin-ha-partials",
+        "stage": 1,
+        "depends_on": ["w2-db-schema-migrations"],
+        "scope": "Admin & Hotel Admin 4-role multi-room display + incidentals + stay-extension approval + remaining partial ops (create hotel, HA add hotel, promo scope UI, dashboard cancel rate & new partners/month, HA daily report, HA sidebar badges, conditional PIN settings card)",
+        "requirements_covered": ["WR-BOOK-002-ADMIN-UI", "WR-ADM-003", "WR-ADM-012", "WR-ADM-016", "WR-HA-003", "WR-HA-017", "WR-HA-022", "WR-HA-019-ADMIN-UI", "WR-ADM-014-HA-UI"],
+        "owned_files": [
+          "booking_khach_san/admin/includes/admin-shell-top.php",
+          "booking_khach_san/admin/dat-phong/index.php",
+          "booking_khach_san/admin/includes/ha-views/booking.php",
+          "booking_khach_san/admin/includes/ha-views/dashboard.php",
+          "booking_khach_san/admin/includes/ha-views/danh-gia.php",
+          "booking_khach_san/admin/khach-san/index.php",
+          "booking_khach_san/admin/includes/ha-views/khach-san.php",
+          "booking_khach_san/admin/danh-muc/index.php",
+          "booking_khach_san/includes/catalog-functions.php",
+          "booking_khach_san/admin/dashboard/index.php",
+          "booking_khach_san/admin/khach-san/bao-cao.php",
+          "booking_khach_san/admin/includes/ha-views/bao-cao.php"
+        ],
+        "new_files": []
+      }
+    ]
+  },
+  "acceptance_and_concurrency_test_matrix": [
+    "TC-MR-01 (Backward Compat): Single-room GET dat-phong.php?hotel_id=H&room_id=R&rooms=1 -> create -> VNPAY sandbox -> voucher -> cancel restores exact PHONG_TON.",
+    "TC-MR-02 (Multi-Room E2E): 2 distinct room types (e.g. rtA x1 + rtB x2) for 2 nights -> 1 DATPHONG, 2 DATPHONG_PHONG, 4 DATPHONG_GIA_PHONG, exact PHONG_TON deduction on BOTH room types, exact VAT+fee+coupon+deposit math, zero row duplication across Customer/HA/Operator/Admin lists.",
+    "TC-MR-03 (Deadlock & Atomicity): Concurrent booking attempts locking (rtA, rtB) and (rtB, rtA) on last room -> zero InnoDB deadlock 1213, exactly 1 succeeds and 1 fails cleanly with 0 partial stock leak.",
+    "TC-MR-04 (Multi-Room Cancel & Date-Change & Late-IPN): Cancelling or rescheduling a 2-room-type order restores/moves BOTH room types atomically; late-IPN reacquisition fails cleanly without partial deduction if room type #2 is sold out.",
+    "TC-PR-01 (Zero Fake Rooms Graceful Fallback): Hotel with 0 rows in PHONG completes check-in/check-out smoothly via free-text fallback.",
+    "TC-PR-02 (Physical Room Full Lifecycle): Hotel Admin creates 2 room numbers -> check-in assigns specific rooms (status OCCUPIED) -> mid-stay transfer moves guest (old=CLEANING, new=OCCUPIED, LICHSU_LUUTRU logged) -> check-out sets CLEANING -> housekeeping marks AVAILABLE -> maintenance block increments PHONG_TON.So_Phong_Bao_Tri and blocks over-allocation; cancelling block restores exact delta.",
+    "TC-LOY-01 (Loyalty Full Cycle): Completed paid stay earns points in LICH_SU_DIEM_THUONG (idempotent on retry) -> checkout redeems points -> cancelling booking automatically restores redeemed points via refund_cancel; diem-thuong.php balance matches dat-phong.php and ho-so.php.",
+    "TC-TIER-01 (Commercial Safety): With default CAU_HINH_HANG_THANH_VIEN (Kich_Hoat=0), tier discount is 0 VND and cancel policy matches hotel base policy; after Super Admin enables tier in admin/cau-hinh-thanh-vien/index.php, checkout & cancel apply configured rules.",
+    "TC-PARTIAL-01 (Refund Proof, Date-Change Price-Diff, Incidentals, Onboarding, Auth): Refund proof uploads outside webroot and enforces RBAC (403 for other customer); date-change price-diff shows VNPAY CTA; incidentals appear on voucher & detail; partner approval sets Bat_Buoc_Doi_Mat_Khau=1 and password reset clears it; username/email login works; in-phieu-dat-phong.php Hotel Admin authorization check returns true/false properly."
+  ]
+}

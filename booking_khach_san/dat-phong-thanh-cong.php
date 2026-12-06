@@ -6,6 +6,9 @@ require_once __DIR__ . '/includes/vnpay-functions.php';
 require_once __DIR__ . '/includes/service-functions.php';
 require_once __DIR__ . '/includes/payment-functions.php';
 require_once __DIR__ . '/includes/deposit-policy-functions.php';
+if (is_file(__DIR__ . '/includes/booking-ops-functions.php')) {
+    require_once __DIR__ . '/includes/booking-ops-functions.php';
+}
 $db = (new Database())->getConnection();
 
 $bookingId     = (int)($_GET['booking_id'] ?? 0);
@@ -120,17 +123,54 @@ if ($bookingId > 0 && !empty($_SESSION['bo_qdr_flash'][$bookingId]) && is_string
     unset($_SESSION['bo_qdr_flash'][$bookingId]);
 }
 
-// Chi tiết phòng
+// Chi tiết phòng (đa loại phòng — sắp xếp cố định theo Ma_Loai_Phong ASC)
 $chiTietPhong = [];
+$tongSoPhongDat = 0;
 if ($datPhong) {
     $stmtP = $db->prepare("
         SELECT dpp.*, lp.Ten_Loai_Phong, lp.Loai_Giuong
         FROM   DATPHONG_PHONG dpp
         JOIN   LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
         WHERE  dpp.Ma_Dat_Phong = :id
+        ORDER  BY dpp.Ma_Loai_Phong ASC, dpp.Ma_Dat_Phong_Phong ASC
     ");
     $stmtP->execute([':id' => $bookingId]);
-    $chiTietPhong = $stmtP->fetchAll();
+    $chiTietPhong = $stmtP->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($chiTietPhong as $_ctp) {
+        $tongSoPhongDat += max(1, (int)($_ctp['So_Luong_Phong'] ?? 1));
+    }
+}
+
+// Chi phí phát sinh tại khách sạn (tách biệt khỏi DATPHONG.Tong_Tien & HOA_HONG_DON)
+$incidentalSummary = ($datPhong && function_exists('boGetBookingIncidentalCharges'))
+    ? boGetBookingIncidentalCharges($db, $bookingId)
+    : ['items' => [], 'count' => 0, 'total' => 0.0, 'gross_total' => 0.0, 'paid_at_desk' => 0.0, 'unpaid' => 0.0, 'waived' => 0.0];
+
+// Lịch sử điểm thưởng liên quan đến đơn (nếu có)
+$loyaltyRedeemedPts = (int)($datPhong['Diem_Thuong_Su_Dung'] ?? 0);
+$loyaltyDiscountAmt = round(max(0.0, (float)($datPhong['So_Tien_Giam_Diem'] ?? 0)), 2);
+$loyaltyEarnedPts   = 0;
+if ($datPhong) {
+    try {
+        $stLp = $db->prepare("
+            SELECT Loai_Giao_Dich, So_Diem
+            FROM   LICH_SU_DIEM_THUONG
+            WHERE  Ma_Dat_Phong = :id
+            ORDER  BY Ma_Giao_Dich_Diem ASC
+        ");
+        $stLp->execute([':id' => $bookingId]);
+        foreach ($stLp->fetchAll(PDO::FETCH_ASSOC) as $lpRow) {
+            $lpType = (string)($lpRow['Loai_Giao_Dich'] ?? '');
+            $lpPts  = (int)($lpRow['So_Diem'] ?? 0);
+            if ($lpType === 'earn_booking' && $lpPts > 0) {
+                $loyaltyEarnedPts += $lpPts;
+            } elseif ($lpType === 'redeem_booking' && $loyaltyRedeemedPts <= 0) {
+                $loyaltyRedeemedPts += abs($lpPts);
+            }
+        }
+    } catch (Throwable $lpErr) {
+        // Bỏ qua an toàn nếu bảng chưa đồng bộ
+    }
 }
 
 // Chi tiết dịch vụ đi kèm
@@ -395,16 +435,41 @@ include 'includes/navbar.php';
             <p class="sd-nights"><i class="fa-solid fa-moon"></i> <?= (int)$datPhong['So_Dem'] ?> đêm</p>
         </div>
 
-        <!-- Phòng -->
+        <!-- Phòng (hỗ trợ đầy đủ đặt nhiều loại phòng) -->
         <?php if (!empty($chiTietPhong)): ?>
-        <div class="success-detail-card">
-            <h3><i class="fa-solid fa-door-open"></i> Phòng đã đặt</h3>
-            <?php foreach ($chiTietPhong as $ct): ?>
-            <p class="sd-name"><?= e($ct['Ten_Loai_Phong']) ?></p>
-            <?php if (!empty($ct['Loai_Giuong'])): ?>
-            <p><i class="fa-solid fa-bed"></i> <?= e($ct['Loai_Giuong']) ?></p>
-            <?php endif; ?>
-            <p><i class="fa-solid fa-door-closed"></i> <?= (int)$ct['So_Luong_Phong'] ?> phòng</p>
+        <div class="success-detail-card"<?= count($chiTietPhong) > 1 ? ' style="grid-column:1 / -1"' : '' ?>>
+            <h3>
+                <i class="fa-solid fa-door-open"></i> Phòng đã đặt
+                <?php if (count($chiTietPhong) > 1): ?>
+                <span style="background:#e0f2fe;color:#0369a1;font-size:11px;padding:2px 8px;border-radius:999px;margin-left:6px;font-weight:700"><?= count($chiTietPhong) ?> hạng phòng · <?= $tongSoPhongDat ?> phòng</span>
+                <?php endif; ?>
+            </h3>
+            <?php foreach ($chiTietPhong as $idxCt => $ct):
+                $ctQty   = max(1, (int)($ct['So_Luong_Phong'] ?? 1));
+                $ctAdult = max(1, (int)($ct['So_Nguoi_Lon'] ?? 1));
+                $ctChild = max(0, (int)($ct['So_Tre_Em'] ?? 0));
+                $ctSub   = (float)($ct['Thanh_Tien'] ?? 0);
+                $ctRate  = (float)($ct['Gia_Moi_Dem'] ?? 0);
+            ?>
+            <div style="<?= $idxCt > 0 ? 'margin-top:10px;padding-top:10px;border-top:1px dashed #e2e8f0;' : '' ?>display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+                <div>
+                    <p class="sd-name" style="margin-bottom:3px"><?= e($ct['Ten_Loai_Phong']) ?> <span style="color:#0284c7;font-weight:700">× <?= $ctQty ?> phòng</span></p>
+                    <p style="font-size:13px;color:#475569;margin:2px 0">
+                        <?php if (!empty($ct['Loai_Giuong'])): ?>
+                        <i class="fa-solid fa-bed"></i> <?= e($ct['Loai_Giuong']) ?> ·
+                        <?php endif; ?>
+                        <i class="fa-solid fa-users"></i> <?= $ctAdult ?> người lớn<?= $ctChild > 0 ? (', ' . $ctChild . ' trẻ em') : '' ?>
+                    </p>
+                    <?php if ($ctRate > 0): ?>
+                    <p style="font-size:12.5px;color:#64748b;margin:2px 0">Giá TB: <?= formatPrice($ctRate) ?>/phòng/đêm</p>
+                    <?php endif; ?>
+                </div>
+                <?php if ($ctSub > 0): ?>
+                <div style="text-align:right;font-weight:700;color:#0f172a;font-size:14px">
+                    <?= formatPrice($ctSub) ?>
+                </div>
+                <?php endif; ?>
+            </div>
             <?php endforeach; ?>
         </div>
         <?php endif; ?>
@@ -477,6 +542,18 @@ include 'includes/navbar.php';
             <span style="font-weight:600;color:#16a34a">-<?= formatPrice($soTienGiam) ?></span>
         </div>
         <?php endif; ?>
+        <?php if ($loyaltyRedeemedPts > 0 || $loyaltyDiscountAmt > 0.01): ?>
+        <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
+            <span style="color:#7c3aed"><i class="fa-solid fa-coins"></i> Đổi điểm thưởng (<?= number_format($loyaltyRedeemedPts) ?> điểm)</span>
+            <span style="font-weight:600;color:#7c3aed"><?= $loyaltyDiscountAmt > 0.01 ? ('-' . formatPrice($loyaltyDiscountAmt)) : (number_format($loyaltyRedeemedPts) . ' điểm') ?></span>
+        </div>
+        <?php endif; ?>
+        <?php if ($loyaltyEarnedPts > 0): ?>
+        <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
+            <span style="color:#0284c7"><i class="fa-solid fa-award"></i> Điểm thưởng đã tích lũy</span>
+            <span style="font-weight:600;color:#0284c7">+<?= number_format($loyaltyEarnedPts) ?> điểm</span>
+        </div>
+        <?php endif; ?>
         <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
             <span style="color:#64748b">Trạng thái thanh toán</span>
             <span class="booking-status-badge <?= e($payInfo['class']) ?>"><?= e($payInfo['label']) ?></span>
@@ -517,6 +594,23 @@ include 'includes/navbar.php';
             <span style="font-weight:700;color:#1e293b">Số tiền còn lại</span>
             <span style="font-weight:700;font-size:18px;color:#ea580c"><?= formatPrice($conLai) ?></span>
         </div>
+        <?php if ((int)($incidentalSummary['count'] ?? 0) > 0): ?>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1">
+            <div style="font-size:12px;font-weight:700;color:#9a3412;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">
+                <i class="fa-solid fa-receipt"></i> Chi phí phát sinh tại khách sạn (<?= (int)$incidentalSummary['count'] ?> mục · tách khỏi tiền phòng OTA)
+            </div>
+            <?php foreach ($incidentalSummary['items'] as $incItem): ?>
+            <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px;color:#334155">
+                <span><?= e((string)$incItem['Mo_Ta']) ?> <em style="color:#64748b">(<?= e((string)$incItem['Trang_Thai_Label']) ?>)</em></span>
+                <strong><?= formatPrice((float)$incItem['So_Tien']) ?></strong>
+            </div>
+            <?php endforeach; ?>
+            <div style="display:flex;justify-content:space-between;padding:6px 0 0;font-size:13.5px;font-weight:700;color:#0f172a">
+                <span>Tổng chi phí phát sinh (Đã thu tại quầy: <?= formatPrice((float)$incidentalSummary['paid_at_desk']) ?> · Chưa thu: <?= formatPrice((float)$incidentalSummary['unpaid']) ?>)</span>
+                <span style="color:#b45309"><?= formatPrice((float)$incidentalSummary['total']) ?></span>
+            </div>
+        </div>
+        <?php endif; ?>
     </div>
 
     <!-- Ghi chú thanh toán -->
@@ -561,6 +655,9 @@ include 'includes/navbar.php';
         <?php elseif ($vnpayStatus === 'invalid_signature'): ?>
             <i class="fa-solid fa-shield-exclamation" style="color:#dc2626"></i>
             Chữ ký phản hồi VNPAY không hợp lệ. Hệ thống giữ nguyên trạng thái chưa đặt cọc.
+        <?php elseif ($vnpayStatus === 'rate_limited'): ?>
+            <i class="fa-solid fa-gauge-high" style="color:#b45309"></i>
+            <strong>Giới hạn tần suất kiểm tra giao dịch</strong> — <?= e($qdrFlashMsg !== '' ? $qdrFlashMsg : 'Bạn thao tác kiểm tra QueryDR quá nhanh. Vui lòng chờ vài giây rồi thử lại.') ?>
         <?php elseif ($vnpayStatus === 'failed' || $vnpayStatus === 'amount_mismatch'): ?>
             <i class="fa-solid fa-circle-xmark" style="color:#dc2626"></i>
             Giao dịch VNPAY không thành công (mã GD cũ: <code><?= e($vnpayTxnRef) ?></code>). Đơn giữ nguyên trạng thái <strong><?= e($payInfo['label']) ?></strong> — bạn có thể thử lại an toàn bằng mã giao dịch mới bên dưới.

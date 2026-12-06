@@ -13,6 +13,8 @@
 !booking_khach_san/.env.example
 storage_secure_config/
 storage_secure_partner_docs/
+config_secrets/
+storage_private/
 
 # 2. Backups, Archives, Executables & Generated PDF Reports
 backups/
@@ -32,6 +34,7 @@ tools/*.exe
 !database/migrations_bc164/*.sql
 !database/migrations_bc165/*.sql
 !database/migrations_bc16*/**/*.sql
+!database/bc173_*.sql
 
 # 4. Runtime Logs, Temp, Cache, Sessions & User/Test Uploads
 storage/logs/

@@ -22,6 +22,23 @@ function makeCatalogSlug(string $text): string
     return $text !== '' ? $text : 'danh-muc';
 }
 
+function boCatalogHasColumn(PDO $db, string $table, string $column): bool
+{
+    static $cache = [];
+    $key = strtolower($table) . '.' . strtolower($column);
+    if (array_key_exists($key, $cache)) {
+        return $cache[$key];
+    }
+    try {
+        $st = $db->prepare('SHOW COLUMNS FROM `' . str_replace('`', '', $table) . '` LIKE :col');
+        $st->execute([':col' => $column]);
+        $cache[$key] = (bool)$st->fetch(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        $cache[$key] = false;
+    }
+    return $cache[$key];
+}
+
 function getCatalogList(PDO $db, string $tab, string $keyword = '', string $status = ''): array
 {
     $params = [];
@@ -80,10 +97,14 @@ function getCatalogList(PDO $db, string $tab, string $keyword = '', string $stat
             $where[]       = 'km.Trang_Thai = :st';
             $params[':st'] = $status;
         }
+        $hasKmHotelCol = boCatalogHasColumn($db, 'KHUYENMAI', 'Ma_Khach_San');
+        $joinHotelSql  = $hasKmHotelCol ? 'LEFT JOIN KHACHSAN ks ON ks.Ma_Khach_San = km.Ma_Khach_San' : '';
+        $selHotelSql   = $hasKmHotelCol ? ', ks.Ten_Khach_San' : '';
         $st = $db->prepare("
-            SELECT km.*,
+            SELECT km.*{$selHotelSql},
                    (SELECT COUNT(*) FROM MA_GIAM_GIA mg WHERE mg.Ma_Khuyen_Mai = km.Ma_Khuyen_Mai) AS So_Tham_Chieu
             FROM   KHUYENMAI km
+            {$joinHotelSql}
             WHERE  " . implode(' AND ', $where) . "
             ORDER  BY km.Ma_Khuyen_Mai DESC
         ");
@@ -263,6 +284,107 @@ function handleCatalogAdminAction(PDO $db, string $actorRole, array $input): arr
             if (!in_array($stVal, ['active', 'inactive'], true)) {
                 $stVal = 'active';
             }
+
+            // [BC173 / WR-ADM-012] Extended promo scope, discount value, date scope & auto-apply support
+            $hasExtPromoCols = boCatalogHasColumn($db, 'KHUYENMAI', 'Pham_Vi_Ap_Dung')
+                && boCatalogHasColumn($db, 'KHUYENMAI', 'Loai_Giam_Gia')
+                && boCatalogHasColumn($db, 'KHUYENMAI', 'Gia_Tri_Giam');
+
+            if ($hasExtPromoCols) {
+                $phamViApDung = trim((string)($input['pham_vi_ap_dung'] ?? 'toan_he_thong'));
+                if (!in_array($phamViApDung, ['toan_he_thong', 'khach_san'], true)) {
+                    $phamViApDung = 'toan_he_thong';
+                }
+                $phamViNgay = trim((string)($input['pham_vi_ngay'] ?? 'booking_date'));
+                if (!in_array($phamViNgay, ['booking_date', 'check_in'], true)) {
+                    $phamViNgay = 'booking_date';
+                }
+                $hotelIdReq = (int)($input['ma_khach_san'] ?? 0);
+                $hotelIdVal = null;
+                if ($phamViApDung === 'khach_san') {
+                    if ($hotelIdReq <= 0) {
+                        return ['success' => false, 'http_status' => 400, 'message' => 'Vui lòng chọn khách sạn áp dụng khi chọn phạm vi theo khách sạn.'];
+                    }
+                    $stH = $db->prepare('SELECT Ma_Khach_San FROM KHACHSAN WHERE Ma_Khach_San = :hid LIMIT 1');
+                    $stH->execute([':hid' => $hotelIdReq]);
+                    if (!$stH->fetchColumn()) {
+                        return ['success' => false, 'http_status' => 400, 'message' => 'Khách sạn áp dụng không tồn tại trong hệ thống.'];
+                    }
+                    $hotelIdVal = $hotelIdReq;
+                }
+
+                $loaiGiamRaw = trim((string)($input['loai_giam_gia'] ?? 'percent'));
+                $loaiGiamGia = in_array($loaiGiamRaw, ['fixed', 'so_tien'], true) ? 'fixed' : 'percent';
+                $giaTriRaw   = $input['gia_tri_giam'] ?? '0';
+                $donMinRaw   = $input['gia_tri_don_toi_thieu'] ?? '0';
+                $tuDongAp    = !empty($input['tu_dong_ap_dung']) ? 1 : 0;
+
+                if (!is_numeric($giaTriRaw) || (float)$giaTriRaw < 0) {
+                    return ['success' => false, 'http_status' => 400, 'message' => 'Giá trị giảm khuyến mãi không được âm.'];
+                }
+                $giaTriGiam = round((float)$giaTriRaw, 2);
+                if ($loaiGiamGia === 'percent' && $giaTriGiam > 100.0) {
+                    return ['success' => false, 'http_status' => 400, 'message' => 'Giá trị giảm theo phần trăm không được vượt quá 100%.'];
+                }
+                if ($loaiGiamGia === 'fixed' && $giaTriGiam > 100000000.0) {
+                    return ['success' => false, 'http_status' => 400, 'message' => 'Giá trị giảm cố định tối đa 100.000.000 ₫.'];
+                }
+                if ($tuDongAp === 1 && $giaTriGiam <= 0.0) {
+                    return ['success' => false, 'http_status' => 400, 'message' => 'Chương trình bật Tự động áp dụng phải có Giá trị giảm lớn hơn 0.'];
+                }
+                if (!is_numeric($donMinRaw) || (float)$donMinRaw < 0) {
+                    return ['success' => false, 'http_status' => 400, 'message' => 'Giá trị đơn tối thiểu không được âm.'];
+                }
+                $donMinVal = round((float)$donMinRaw, 2);
+
+                $hasPhamViNgay = boCatalogHasColumn($db, 'KHUYENMAI', 'Pham_Vi_Ngay');
+                $hasTuDongCol  = boCatalogHasColumn($db, 'KHUYENMAI', 'Tu_Dong_Ap_Dung');
+
+                $extraSets = [
+                    'Pham_Vi_Ap_Dung = :pv',
+                    'Ma_Khach_San = :ks',
+                    'Loai_Giam_Gia = :lgg',
+                    'Gia_Tri_Giam = :gtg',
+                    'Gia_Tri_Don_Toi_Thieu = :dmin',
+                ];
+                $extraCols = ['Pham_Vi_Ap_Dung', 'Ma_Khach_San', 'Loai_Giam_Gia', 'Gia_Tri_Giam', 'Gia_Tri_Don_Toi_Thieu'];
+                $extraVals = [':pv', ':ks', ':lgg', ':gtg', ':dmin'];
+                $execParams = [
+                    ':ten'  => $ten,
+                    ':mt'   => $moTa !== '' ? $moTa : null,
+                    ':bd'   => $bd,
+                    ':kt'   => $kt,
+                    ':st'   => $stVal,
+                    ':pv'   => $phamViApDung,
+                    ':ks'   => $hotelIdVal,
+                    ':lgg'  => $loaiGiamGia,
+                    ':gtg'  => $giaTriGiam,
+                    ':dmin' => $donMinVal,
+                ];
+                if ($hasPhamViNgay) {
+                    $extraSets[] = 'Pham_Vi_Ngay = :pvn';
+                    $extraCols[] = 'Pham_Vi_Ngay';
+                    $extraVals[] = ':pvn';
+                    $execParams[':pvn'] = $phamViNgay;
+                }
+                if ($hasTuDongCol) {
+                    $extraSets[] = 'Tu_Dong_Ap_Dung = :td';
+                    $extraCols[] = 'Tu_Dong_Ap_Dung';
+                    $extraVals[] = ':td';
+                    $execParams[':td'] = $tuDongAp;
+                }
+
+                if ($id > 0) {
+                    $execParams[':id'] = $id;
+                    $db->prepare('UPDATE KHUYENMAI SET Ten_Khuyen_Mai = :ten, Mo_Ta = :mt, Ngay_Bat_Dau = :bd, Ngay_Ket_Thuc = :kt, Trang_Thai = :st, ' . implode(', ', $extraSets) . ' WHERE Ma_Khuyen_Mai = :id')
+                       ->execute($execParams);
+                    return ['success' => true, 'http_status' => 200, 'message' => "Đã cập nhật khuyến mãi #{$id}."];
+                }
+                $db->prepare('INSERT INTO KHUYENMAI (Ten_Khuyen_Mai, Mo_Ta, Ngay_Bat_Dau, Ngay_Ket_Thuc, Trang_Thai, ' . implode(', ', $extraCols) . ') VALUES (:ten, :mt, :bd, :kt, :st, ' . implode(', ', $extraVals) . ')')
+                   ->execute($execParams);
+                return ['success' => true, 'http_status' => 200, 'message' => 'Đã thêm chương trình khuyến mãi #' . (int)$db->lastInsertId() . '.'];
+            }
+
             if ($id > 0) {
                 $db->prepare('UPDATE KHUYENMAI SET Ten_Khuyen_Mai = :ten, Mo_Ta = :mt, Ngay_Bat_Dau = :bd, Ngay_Ket_Thuc = :kt, Trang_Thai = :st WHERE Ma_Khuyen_Mai = :id')
                    ->execute([':ten' => $ten, ':mt' => $moTa !== '' ? $moTa : null, ':bd' => $bd, ':kt' => $kt, ':st' => $stVal, ':id' => $id]);
@@ -342,21 +464,52 @@ function handleCatalogAdminAction(PDO $db, string $actorRole, array $input): arr
                 return ['success' => false, 'http_status' => 409, 'message' => 'Mã giảm giá đã tồn tại.'];
             }
 
+            $tuDongMgg = !empty($input['tu_dong_ap_dung']) ? 1 : 0;
+            $pvMgg     = trim((string)($input['pham_vi_ap_dung'] ?? 'booking_date'));
+            if (!in_array($pvMgg, ['booking_date', 'check_in'], true)) {
+                $pvMgg = 'booking_date';
+            }
+            $hasMggAuto = boCatalogHasColumn($db, 'MA_GIAM_GIA', 'Tu_Dong_Ap_Dung');
+            $hasMggPv   = boCatalogHasColumn($db, 'MA_GIAM_GIA', 'Pham_Vi_Ap_Dung');
+
             if ($id > 0) {
-                $db->prepare('UPDATE MA_GIAM_GIA SET Ma_Khuyen_Mai = :km, Code = :c, Loai_Giam = :loai, Gia_Tri_Giam = :gt, Gia_Tri_Don_Toi_Thieu = :dmin, So_Luong = :sl, Trang_Thai = :st WHERE Ma_Giam_Gia = :id')
-                   ->execute([
-                       ':km' => $kmId > 0 ? $kmId : null, ':c' => $code, ':loai' => $loai,
-                       ':gt' => round((float)$giaTri, 2), ':dmin' => round((float)$donMin, 2),
-                       ':sl' => $soLgVal, ':st' => $stVal, ':id' => $id,
-                   ]);
+                $sqlU = 'UPDATE MA_GIAM_GIA SET Ma_Khuyen_Mai = :km, Code = :c, Loai_Giam = :loai, Gia_Tri_Giam = :gt, Gia_Tri_Don_Toi_Thieu = :dmin, So_Luong = :sl, Trang_Thai = :st';
+                $prmU = [
+                    ':km' => $kmId > 0 ? $kmId : null, ':c' => $code, ':loai' => $loai,
+                    ':gt' => round((float)$giaTri, 2), ':dmin' => round((float)$donMin, 2),
+                    ':sl' => $soLgVal, ':st' => $stVal, ':id' => $id,
+                ];
+                if ($hasMggAuto) {
+                    $sqlU .= ', Tu_Dong_Ap_Dung = :td';
+                    $prmU[':td'] = $tuDongMgg;
+                }
+                if ($hasMggPv) {
+                    $sqlU .= ', Pham_Vi_Ap_Dung = :pv';
+                    $prmU[':pv'] = $pvMgg;
+                }
+                $sqlU .= ' WHERE Ma_Giam_Gia = :id';
+                $db->prepare($sqlU)->execute($prmU);
                 return ['success' => true, 'http_status' => 200, 'message' => "Đã cập nhật mã giảm giá #{$id}."];
             }
-            $db->prepare('INSERT INTO MA_GIAM_GIA (Ma_Khuyen_Mai, Code, Loai_Giam, Gia_Tri_Giam, Gia_Tri_Don_Toi_Thieu, So_Luong, Trang_Thai) VALUES (:km, :c, :loai, :gt, :dmin, :sl, :st)')
-               ->execute([
-                   ':km' => $kmId > 0 ? $kmId : null, ':c' => $code, ':loai' => $loai,
-                   ':gt' => round((float)$giaTri, 2), ':dmin' => round((float)$donMin, 2),
-                   ':sl' => $soLgVal, ':st' => $stVal,
-               ]);
+            $colsI = ['Ma_Khuyen_Mai', 'Code', 'Loai_Giam', 'Gia_Tri_Giam', 'Gia_Tri_Don_Toi_Thieu', 'So_Luong', 'Trang_Thai'];
+            $valsI = [':km', ':c', ':loai', ':gt', ':dmin', ':sl', ':st'];
+            $prmI  = [
+                ':km' => $kmId > 0 ? $kmId : null, ':c' => $code, ':loai' => $loai,
+                ':gt' => round((float)$giaTri, 2), ':dmin' => round((float)$donMin, 2),
+                ':sl' => $soLgVal, ':st' => $stVal,
+            ];
+            if ($hasMggAuto) {
+                $colsI[] = 'Tu_Dong_Ap_Dung';
+                $valsI[] = ':td';
+                $prmI[':td'] = $tuDongMgg;
+            }
+            if ($hasMggPv) {
+                $colsI[] = 'Pham_Vi_Ap_Dung';
+                $valsI[] = ':pv';
+                $prmI[':pv'] = $pvMgg;
+            }
+            $db->prepare('INSERT INTO MA_GIAM_GIA (' . implode(', ', $colsI) . ') VALUES (' . implode(', ', $valsI) . ')')
+               ->execute($prmI);
             return ['success' => true, 'http_status' => 200, 'message' => 'Đã thêm mã giảm giá mới #' . (int)$db->lastInsertId() . '.'];
         }
     }

@@ -30,6 +30,11 @@
         var el = id ? document.getElementById(id) : document.querySelector('.ha-modal-backdrop.is-open');
         if (!el) return;
         el.classList.remove('is-open');
+        if (el.id === 'haGlobalConfirmModal') {
+            if (pendingForm) pendingForm._haLastSubmitter = null;
+            pendingForm = null;
+            pendingTrigger = null;
+        }
         if (!document.querySelector('.ha-modal-backdrop.is-open')) {
             document.body.style.overflow = '';
         }
@@ -40,6 +45,11 @@
     document.addEventListener('click', function (e) {
         if (e.target && e.target.classList && e.target.classList.contains('ha-modal-backdrop')) {
             e.target.classList.remove('is-open');
+            if (e.target.id === 'haGlobalConfirmModal') {
+                if (pendingForm) pendingForm._haLastSubmitter = null;
+                pendingForm = null;
+                pendingTrigger = null;
+            }
             if (!document.querySelector('.ha-modal-backdrop.is-open')) {
                 document.body.style.overflow = '';
             }
@@ -97,50 +107,113 @@
     var pendingForm = null;
     var pendingTrigger = null;
 
+    function isAdminSubmitButton(el) {
+        if (!el || !el.tagName) return false;
+        var tag = el.tagName.toUpperCase();
+        if (tag === 'BUTTON') {
+            var bType = (el.getAttribute && el.getAttribute('type')) || '';
+            return bType === '' || bType.toLowerCase() === 'submit';
+        }
+        if (tag === 'INPUT') {
+            var iType = (el.getAttribute && el.getAttribute('type')) || el.type || '';
+            return iType.toLowerCase() === 'submit';
+        }
+        return false;
+    }
+
+    function isAdminButtonLike(el) {
+        if (!el || !el.tagName) return false;
+        var tag = el.tagName.toUpperCase();
+        if (tag === 'BUTTON') return true;
+        if (tag === 'INPUT') {
+            var iType = (el.getAttribute && el.getAttribute('type')) || el.type || '';
+            var lower = iType.toLowerCase();
+            return lower === 'submit' || lower === 'button';
+        }
+        return false;
+    }
+
+    function hasConfirmAttr(el) {
+        return !!(el && el.hasAttribute && (el.hasAttribute('data-ha-confirm') || el.hasAttribute('data-adm-confirm')));
+    }
+
+    function openAdminConfirmModal(form, confirmSource, submitterBtn) {
+        var titleEl = document.getElementById('haConfirmTitle');
+        var msgEl = document.getElementById('haConfirmMessage');
+        var okBtn = document.getElementById('haConfirmProceedBtn');
+        var titleTxt = confirmSource.getAttribute('data-ha-confirm-title') || confirmSource.getAttribute('data-adm-confirm-title') || 'Xác nhận thao tác';
+        var msgTxt = confirmSource.getAttribute('data-ha-confirm') || confirmSource.getAttribute('data-adm-confirm') || 'Bạn chắc chắn muốn thực hiện thao tác này?';
+        var tone = confirmSource.getAttribute('data-ha-confirm-tone') || confirmSource.getAttribute('data-adm-confirm-tone') || 'primary';
+
+        pendingForm = form;
+        pendingTrigger = (submitterBtn && submitterBtn !== form && isAdminSubmitButton(submitterBtn)) ? submitterBtn : null;
+
+        if (titleEl) titleEl.textContent = titleTxt;
+        if (msgEl) msgEl.textContent = msgTxt;
+        if (okBtn) {
+            restoreAdminConfirmBtn();
+            okBtn.disabled = false;
+            okBtn.classList.remove('ha-btn--primary', 'ha-btn--soft-danger', 'ha-btn--emerald');
+            okBtn.classList.add(tone === 'danger' ? 'ha-btn--soft-danger' : (tone === 'emerald' ? 'ha-btn--emerald' : 'ha-btn--primary'));
+        }
+        window.haOpenModal('haGlobalConfirmModal');
+    }
+
     document.addEventListener('click', function (e) {
+        if (!e.target || typeof e.target.closest !== 'function') return;
         var trig = e.target.closest('[data-ha-confirm], [data-adm-confirm]');
         if (!trig) return;
-        if (trig.getAttribute('data-ha-confirmed') === '1') {
-            trig.removeAttribute('data-ha-confirmed');
+
+        var form = null;
+        var confirmSource = trig;
+        var submitterBtn = null;
+
+        if (trig.tagName === 'FORM') {
+            // [DEF-BC173-OPS-04] When [data-ha-confirm]/[data-adm-confirm] is placed on <form>,
+            // NEVER intercept clicks on non-submit children (<input type="text">, <textarea>, <select>, <label>);
+            // ONLY intercept clicks on an actual submit button belonging to this form.
+            var clickedBtn = e.target.closest('button[type="submit"], button:not([type]), button[type=""], input[type="submit"]');
+            if (!clickedBtn || !isAdminSubmitButton(clickedBtn) || clickedBtn.disabled) {
+                return;
+            }
+            var btnForm = clickedBtn.form || clickedBtn.closest('form');
+            if (btnForm !== trig) {
+                return;
+            }
+            form = trig;
+            submitterBtn = clickedBtn;
+        } else {
+            if (trig.disabled) return;
+            form = trig.form || trig.closest('form');
+            if (!form) return;
+            submitterBtn = isAdminSubmitButton(trig) ? trig : null;
+        }
+
+        if (form.getAttribute('data-ha-submitting') === '1') {
+            e.preventDefault();
+            return;
+        }
+        if (form.getAttribute('data-ha-confirmed') === '1' || (submitterBtn && submitterBtn.getAttribute('data-ha-confirmed') === '1')) {
+            form.removeAttribute('data-ha-confirmed');
+            if (submitterBtn) submitterBtn.removeAttribute('data-ha-confirmed');
             return;
         }
         var modal = document.getElementById('haGlobalConfirmModal');
         if (!modal) return;
-        var form = trig.closest('form');
-        if (!form) return;
+
+        if (submitterBtn) {
+            form._haLastSubmitter = submitterBtn;
+        }
 
         // Run native HTML5 validation first (e.g. required reason fields) before opening confirm modal
-        if (typeof form.reportValidity === 'function' && !form.reportValidity()) {
+        var skipValidity = form.noValidate || (submitterBtn && submitterBtn.formNoValidate);
+        if (!skipValidity && typeof form.reportValidity === 'function' && !form.reportValidity()) {
             e.preventDefault();
             return;
         }
 
         e.preventDefault();
-        pendingForm = form;
-        pendingTrigger = trig;
-        var titleEl = document.getElementById('haConfirmTitle');
-        var msgEl = document.getElementById('haConfirmMessage');
-        var okBtn = document.getElementById('haConfirmProceedBtn');
-        var titleTxt = trig.getAttribute('data-ha-confirm-title') || trig.getAttribute('data-adm-confirm-title') || 'Xác nhận thao tác';
-        var msgTxt = trig.getAttribute('data-ha-confirm') || trig.getAttribute('data-adm-confirm') || 'Bạn chắc chắn muốn thực hiện thao tác này?';
-        var tone = trig.getAttribute('data-ha-confirm-tone') || trig.getAttribute('data-adm-confirm-tone') || 'primary';
-
-        if (titleEl) titleEl.textContent = titleTxt;
-        if (msgEl) msgEl.textContent = msgTxt;
-        if (okBtn) {
-            if (okBtn.dataset.haGuardApplied === '1') {
-                if (typeof okBtn.dataset.haOrigHtml === 'string') {
-                    okBtn.innerHTML = okBtn.dataset.haOrigHtml;
-                }
-                okBtn.disabled = false;
-                okBtn.removeAttribute('aria-disabled');
-                okBtn.removeAttribute('aria-busy');
-                delete okBtn.dataset.haGuardApplied;
-            }
-            okBtn.classList.remove('ha-btn--primary', 'ha-btn--soft-danger', 'ha-btn--emerald');
-            okBtn.classList.add(tone === 'danger' ? 'ha-btn--soft-danger' : (tone === 'emerald' ? 'ha-btn--emerald' : 'ha-btn--primary'));
-        }
-        window.haOpenModal('haGlobalConfirmModal');
+        openAdminConfirmModal(form, confirmSource, submitterBtn);
     });
 
     // Global Double-Submit Guard for Admin v2 POST forms & #haConfirmProceedBtn (BC170 ADM-01)
@@ -148,19 +221,19 @@
 
     function getAdminSubmitButtons(form, extraBtn) {
         var list = Array.prototype.slice.call(
-            form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]')
+            form.querySelectorAll('button[type="submit"], button:not([type]), button[type=""], input[type="submit"]')
         );
         var formId = (form.getAttribute && form.getAttribute('id')) || '';
         if (formId) {
             document.querySelectorAll('[form="' + formId.replace(/"/g, '\\"') + '"]').forEach(function (el) {
-                var tag = el.tagName;
-                var type = (el.getAttribute('type') || '').toLowerCase();
-                if ((tag === 'BUTTON' && (!type || type === 'submit')) || (tag === 'INPUT' && type === 'submit')) {
-                    if (list.indexOf(el) === -1) list.push(el);
+                if (isAdminSubmitButton(el) && list.indexOf(el) === -1) {
+                    list.push(el);
                 }
             });
         }
-        if (extraBtn && list.indexOf(extraBtn) === -1) {
+        // [DEF-BC173-OPS-04] Strictly accept ONLY real BUTTON or INPUT[type="submit"|"button"] elements;
+        // NEVER push a <form> or non-button element so lockAdminForm can never overwrite form.innerHTML.
+        if (extraBtn && extraBtn !== form && isAdminButtonLike(extraBtn) && list.indexOf(extraBtn) === -1) {
             list.push(extraBtn);
         }
         return list;
@@ -197,7 +270,7 @@
         });
         var btns = form._haLockedButtons || getAdminSubmitButtons(form);
         btns.forEach(function (btn) {
-            if (!btn || btn.dataset.haGuardApplied !== '1') return;
+            if (!isAdminButtonLike(btn) || btn.dataset.haGuardApplied !== '1') return;
             if (btn.tagName === 'INPUT') {
                 if (typeof btn.dataset.haOrigValue === 'string') {
                     btn.value = btn.dataset.haOrigValue;
@@ -229,25 +302,27 @@
         form.setAttribute('data-ha-submitting', '1');
         form.setAttribute('aria-busy', 'true');
 
+        var safeSubmitter = (submitter && submitter !== form && isAdminButtonLike(submitter)) ? submitter : null;
+
         // Preserve clicked submitter name/value in a hidden input BEFORE disabling it
         form.querySelectorAll('input[data-ha-submitter-mirror="1"]').forEach(function (el) {
             el.parentNode && el.parentNode.removeChild(el);
         });
-        if (submitter && submitter.name && !submitter.disabled) {
+        if (safeSubmitter && safeSubmitter.name && !safeSubmitter.disabled) {
             var mirror = document.createElement('input');
             mirror.type = 'hidden';
-            mirror.name = submitter.name;
-            mirror.value = submitter.value || '';
+            mirror.name = safeSubmitter.name;
+            mirror.value = safeSubmitter.value || '';
             mirror.setAttribute('data-ha-submitter-mirror', '1');
             form.appendChild(mirror);
         }
 
-        var buttons = getAdminSubmitButtons(form, submitter);
-        var primaryBtn = (submitter && buttons.indexOf(submitter) !== -1) ? submitter : (buttons[0] || null);
+        var buttons = getAdminSubmitButtons(form, safeSubmitter);
+        var primaryBtn = (safeSubmitter && buttons.indexOf(safeSubmitter) !== -1) ? safeSubmitter : (buttons[0] || null);
         form._haLockedButtons = buttons;
 
         buttons.forEach(function (btn) {
-            if (btn.dataset.haGuardApplied === '1') return;
+            if (!isAdminButtonLike(btn) || btn.dataset.haGuardApplied === '1') return;
             btn.dataset.haGuardApplied = '1';
             btn.dataset.haOrigDisabled = btn.disabled ? '1' : '0';
             if (btn.tagName === 'INPUT') {
@@ -276,8 +351,9 @@
     }
 
     document.addEventListener('click', function (e) {
-        var btn = e.target.closest('button[type="submit"], button:not([type]), input[type="submit"]');
-        if (!btn) return;
+        if (!e.target || typeof e.target.closest !== 'function') return;
+        var btn = e.target.closest('button[type="submit"], button:not([type]), button[type=""], input[type="submit"]');
+        if (!btn || !isAdminSubmitButton(btn) || btn.disabled) return;
         var form = btn.form || btn.closest('form');
         if (form) {
             form._haLastSubmitter = btn;
@@ -286,14 +362,46 @@
 
     document.addEventListener('submit', function (e) {
         var form = e.target;
-        if (!shouldLockAdminForm(form)) return;
+        if (!form || form.tagName !== 'FORM') return;
         if (e.defaultPrevented) return;
-        if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
+
+        var rawSubmitter = e.submitter || form._haLastSubmitter || null;
+        var submitter = (rawSubmitter && rawSubmitter !== form && isAdminSubmitButton(rawSubmitter)) ? rawSubmitter : null;
+
+        var wasConfirmed = form.getAttribute('data-ha-confirmed') === '1'
+            || (submitter && submitter.getAttribute('data-ha-confirmed') === '1');
+        if (wasConfirmed) {
+            form.removeAttribute('data-ha-confirmed');
+            if (submitter) submitter.removeAttribute('data-ha-confirmed');
+        } else {
+            // [DEF-BC173-OPS-04] Support native submit (e.g. Enter key in input) on <form data-adm-confirm>
+            var confirmSource = hasConfirmAttr(submitter) ? submitter : (hasConfirmAttr(form) ? form : null);
+            if (confirmSource) {
+                var modal = document.getElementById('haGlobalConfirmModal');
+                if (modal) {
+                    if (form.getAttribute('data-ha-submitting') === '1') {
+                        e.preventDefault();
+                        return;
+                    }
+                    var skipConfirmValidity = form.noValidate || (submitter && submitter.formNoValidate);
+                    if (!skipConfirmValidity && typeof form.reportValidity === 'function' && !form.reportValidity()) {
+                        e.preventDefault();
+                        return;
+                    }
+                    e.preventDefault();
+                    openAdminConfirmModal(form, confirmSource, submitter);
+                    return;
+                }
+            }
+        }
+
+        if (!shouldLockAdminForm(form)) return;
+        var skipLockValidity = form.noValidate || (submitter && submitter.formNoValidate);
+        if (!skipLockValidity && typeof form.checkValidity === 'function' && !form.checkValidity()) return;
         if (form.getAttribute('data-ha-submitting') === '1') {
             e.preventDefault();
             return;
         }
-        var submitter = e.submitter || form._haLastSubmitter || null;
         lockAdminForm(form, submitter);
     });
 
@@ -311,6 +419,21 @@
             pendingForm = null;
             pendingTrigger = null;
 
+            // [DEF-BC173-OPS-04] Only pass a real submit button belonging to f into requestSubmit(t)
+            var validSubmitter = (
+                t && t !== f
+                && isAdminSubmitButton(t)
+                && !t.disabled
+                && (t.form === f || (typeof f.contains === 'function' && f.contains(t)))
+            ) ? t : null;
+
+            var skipValidity = f.noValidate || (validSubmitter && validSubmitter.formNoValidate);
+            if (!skipValidity && typeof f.checkValidity === 'function' && !f.checkValidity()) {
+                window.haCloseModal('haGlobalConfirmModal');
+                if (typeof f.reportValidity === 'function') f.reportValidity();
+                return;
+            }
+
             confirmOk.dataset.haGuardApplied = '1';
             confirmOk.dataset.haOrigDisabled = confirmOk.disabled ? '1' : '0';
             confirmOk.dataset.haOrigHtml = confirmOk.innerHTML;
@@ -322,17 +445,36 @@
             confirmOk._haUnlockTimer = setTimeout(restoreAdminConfirmBtn, 12000);
 
             window.haCloseModal('haGlobalConfirmModal');
-            if (t && typeof f.requestSubmit === 'function') {
-                t.setAttribute('data-ha-confirmed', '1');
+            f.setAttribute('data-ha-confirmed', '1');
+            if (validSubmitter) {
+                validSubmitter.setAttribute('data-ha-confirmed', '1');
+            }
+            if (validSubmitter && typeof f.requestSubmit === 'function') {
                 try {
-                    f.requestSubmit(t);
+                    f.requestSubmit(validSubmitter);
+                    f.removeAttribute('data-ha-confirmed');
+                    validSubmitter.removeAttribute('data-ha-confirmed');
                     return;
                 } catch (err) {
-                    t.removeAttribute('data-ha-confirmed');
+                    validSubmitter.removeAttribute('data-ha-confirmed');
+                }
+            } else if (!validSubmitter && typeof f.requestSubmit === 'function') {
+                try {
+                    f.requestSubmit();
+                    f.removeAttribute('data-ha-confirmed');
+                    return;
+                } catch (err) {
+                    // fallback below
                 }
             }
-            lockAdminForm(f, t);
-            f.submit();
+            f.removeAttribute('data-ha-confirmed');
+            if (validSubmitter) validSubmitter.removeAttribute('data-ha-confirmed');
+            lockAdminForm(f, validSubmitter);
+            if (typeof HTMLFormElement !== 'undefined' && HTMLFormElement.prototype && typeof HTMLFormElement.prototype.submit === 'function') {
+                HTMLFormElement.prototype.submit.call(f);
+            } else {
+                f.submit();
+            }
         });
     }
 })();

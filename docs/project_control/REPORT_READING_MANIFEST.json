@@ -1,8 +1,8 @@
 {
   "generated_at": "2026-12-06T00:40:13+07:00",
   "report_root": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo",
-  "total_files_found": 278,
-  "total_files_read": 278,
+  "total_files_found": 281,
+  "total_files_read": 281,
   "coverage_pct": 100.0,
   "exact_sha256_duplicates": 0,
   "semantic_near_duplicates_count": 9,
@@ -56,15 +56,15 @@
   "unreadable_files_count": 0,
   "unreadable_files": [],
   "image_only_pdfs_count": 0,
-  "total_pdf_pages_read": 906,
+  "total_pdf_pages_read": 935,
   "ext_counts": {
-    ".md": 127,
     ".json": 1,
-    ".pdf": 149
+    ".md": 127,
+    ".pdf": 153
   },
   "bc_range": [
     1,
-    169
+    172
   ],
   "classification_counts": {
     "SUPERSEDED": 2,
@@ -75,7 +75,7 @@
     "BLOCKED_EXTERNAL": 5,
     "TEST_ONLY": 4,
     "PENDING_OWNER_DECISION": 2,
-    "COMPLETED_VERIFIED": 114,
+    "COMPLETED_VERIFIED": 116,
     "PARTIAL_OR_BLOCKED_EXTERNAL": 6,
     "SUPERSEDED_BY_LATER_REPORT": 12,
     "NEAR_DUPLICATE_EXPORT": 4,
@@ -114,8 +114,9 @@
     "IMPLEMENTED_PRODUCT_FREEZE_CANDIDATE": 1,
     "SECURITY_HARDENING_RELEASE_GATE": 1,
     "LIVE_OPS_ACTIVATION_RELEASE_GATE": 1,
-    "LATEST_AUTHORITATIVE_BASELINE": 1,
-    "SUPERSEDED_INDEX_HISTORICAL": 1
+    "LATEST_AUTHORITATIVE_BASELINE": 2,
+    "SUPERSEDED_INDEX_HISTORICAL": 1,
+    "VERIFIED_CURRENT": 1
   },
   "files": [
     {
@@ -4861,20 +4862,83 @@
       "git_commits": [
         "cf2b0da"
       ]
+    },
+    {
+      "filename": "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
+      "rel_path": "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
+      "bc_number": 170,
+      "ext": ".pdf",
+      "bytes": 1773650,
+      "mtime": "2026-12-06T00:43:21+07:00",
+      "pages": 4,
+      "sha256": "8e55fa120f8657de0b1dbd847c2986d3dfcf03c1c8f6be24d3776b21d52a0492",
+      "exact_duplicate_of": null,
+      "near_duplicate_of": null,
+      "read_status": "READ_FULL_TEXT",
+      "era_id": "bc170_4role_vnpay_sandbox",
+      "classification": "COMPLETED_VERIFIED",
+      "scope": "BC170 Autonomous Swarm product completion: 9 real defects fixed across 4 portals & live 5-AI Role-Play E2E + VNPAY Sandbox acceptance.",
+      "git_commits": [
+        "08b7c57"
+      ]
+    },
+    {
+      "filename": "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf",
+      "rel_path": "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf",
+      "bc_number": 171,
+      "ext": ".pdf",
+      "bytes": 1229172,
+      "mtime": "2026-12-06T01:32:44+07:00",
+      "pages": 10,
+      "sha256": "09703e9ec2b9235caa1ca339cf99a68de5f12eb0462bb0fbad774713ef6ec579",
+      "exact_duplicate_of": null,
+      "near_duplicate_of": null,
+      "read_status": "READ_FULL_TEXT",
+      "era_id": "bc171_vnpay_querydr_ai_mobile",
+      "classification": "COMPLETED_VERIFIED",
+      "scope": "BC171 Autonomous Swarm VNPAY QueryDR reconciliation + Criterion 9, mobile DD/MM/YYYY & map UX, honest statistical_reference_vnd + 52/52 SQL pytest, 32/32 4-role QA & independent QA_DIRECTOR audit.",
+      "git_commits": [
+        "d8f597d"
+      ]
+    },
+    {
+      "filename": "172_Bao_Cao_Tien_Do_Checkpoint_BC172_Doi_Chieu_145_Yeu_Cau_Word_Bao_Mat_AI_Hieu_Nang_Va_Nghiem_Thu_5_AI_BookingOne.pdf",
+      "rel_path": "172_Bao_Cao_Tien_Do_Checkpoint_BC172_Doi_Chieu_145_Yeu_Cau_Word_Bao_Mat_AI_Hieu_Nang_Va_Nghiem_Thu_5_AI_BookingOne.pdf",
+      "bc_number": 172,
+      "ext": ".pdf",
+      "bytes": 1498515,
+      "mtime": "2026-12-06T12:45:45+07:00",
+      "pages": 15,
+      "sha256": "00eff73cb16f228027ed6aa2e548afd913991dfe4525c5291db0eeb88d5628a1",
+      "exact_duplicate_of": null,
+      "near_duplicate_of": null,
+      "read_status": "READ_FULL_TEXT",
+      "era_id": "bc172_checkpoint_145_word_42_gates",
+      "classification": "LATEST_AUTHORITATIVE_BASELINE",
+      "scope": "BC172 Checkpoint progress report (NOT 100% completion claim): 145-req Word extraction, OWASP P0/P1 hardening, AI+Service E2E, Waitress 3.0.2 + TTL cache + 13 DB indexes, Wave 4 OTP/Profile/Loyalty/Incidental/Extension features & 5-AI independent QA (42 Mandatory Gates: 25 PASS / 12 PARTIAL / 5 BLOCKED_EXTERNAL / 0 FAIL).",
+      "git_commits": [
+        "6541838"
+      ]
     }
   ],
-  "updated_at": "2026-12-06T12:22:26+07:00",
-  "last_bc_checked": "BC172",
+  "updated_at": "2026-12-06T13:09:10+07:00",
+  "last_bc_checked": "BC173",
   "incremental_check_bc171": {
     "unchanged_before_bc170": 278,
     "new_added": 1,
     "total_read": 279,
     "new_file": "170_Autonomous_Swarm_Hoan_Thien_Va_Nghiem_Thu_Dong_Vai_Toan_Bo_BookingOne.pdf"
   },
-  "disk_total_reports": 280,
+  "disk_total_reports": 281,
   "bc172_added_reports": [
-    "170_Autonomous_Swarm_Hoan_Thien_Va_Nghiem_Thu_Dong_Vai_Toan_Bo_BookingOne.pdf",
+    "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
     "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
   ],
-  "note_bc172": "172_...pdf intentionally NOT exported yet per Section XXXI (FINAL_PDF_EXPORT_ELIGIBILITY=PROHIBITED while external/commercial blockers remain)."
+  "note_bc172": "Superseded in BC173: BC170, BC171, and BC172 checkpoint PDFs are now indexed in files[] with exact sizes, page counts, and SHA-256 checksums (281/281 on disk).",
+  "bc173_added_reports": [
+    "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
+    "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf",
+    "172_Bao_Cao_Tien_Do_Checkpoint_BC172_Doi_Chieu_145_Yeu_Cau_Word_Bao_Mat_AI_Hieu_Nang_Va_Nghiem_Thu_5_AI_BookingOne.pdf"
+  ],
+  "note_bc173": "Reconciled by w1-word-reconciler in BC173: appended BC170, BC171, and BC172 checkpoint PDFs with exact disk filenames, sizes, page counts, and SHA-256 checksums; corrected prior BC170 filename typo in bc172_added_reports and recomputed ext_counts/classification_counts/total_pdf_pages_read programmatically from files[]."
 }

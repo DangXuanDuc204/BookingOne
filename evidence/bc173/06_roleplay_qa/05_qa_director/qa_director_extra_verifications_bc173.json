@@ -1,0 +1,56 @@
+{
+  "wr_auth_014_rolled_back": {
+    "rolled_back_zero_writes": true,
+    "before_count": 0,
+    "after_count": 0,
+    "all_4_statuses_pass": true,
+    "statuses": {
+      "moi_tiep_nhan": {
+        "found_exact": true,
+        "admin_note_returned": true,
+        "status_meta_label": "Mới tiếp nhận",
+        "wrong_email_rejected": true,
+        "wrong_code_rejected": true
+      },
+      "can_bo_sung": {
+        "found_exact": true,
+        "admin_note_returned": true,
+        "status_meta_label": "Cần bổ sung hồ sơ",
+        "wrong_email_rejected": true,
+        "wrong_code_rejected": true
+      },
+      "da_duyet": {
+        "found_exact": true,
+        "admin_note_returned": true,
+        "status_meta_label": "Đã duyệt cấp quyền",
+        "wrong_email_rejected": true,
+        "wrong_code_rejected": true
+      },
+      "tu_choi": {
+        "found_exact": true,
+        "admin_note_returned": true,
+        "status_meta_label": "Từ chối",
+        "wrong_email_rejected": true,
+        "wrong_code_rejected": true
+      }
+    }
+  },
+  "wr_auth_014_live_chrome_lookup_ui": {
+    "has_lookup_form": true,
+    "has_not_found_feedback": true,
+    "overflow_px": 0
+  },
+  "wr_srch_013_live_chrome_alternatives": {
+    "alternatives_box_rendered": true,
+    "alternatives_text_excerpt": "Gợi ý khách sạn thay thế còn phòng trống (28/12/2026 → 29/12/2026)\nSaigon Luxury Palace\nTP. Hồ Chí Minh · Còn 4 phòng\nTừ 2.200.000 ₫/đêm\nDanang Beach Resort\nĐà Nẵng · Còn 6 phòng\nTừ 1.600.000 ₫/đêm\nSaigon Central Hotel\nTP. Hồ Chí Minh · Còn 8 phòng\nTừ 429.030 ₫/đêm\nHanoi Lake View Hotel\nHà Nội · Còn",
+    "overflow_px": 0
+  },
+  "shot_03b": {
+    "file": "03b_retest_sadm03_daily_backup_row_full.png",
+    "width": 1407,
+    "height": 520,
+    "bytes": 160422
+  },
+  "daily_backup_subsection_text": "GIÁM SÁT TÁC VỤ ĐỊNH KỲ (SCHEDULER)\nLịch chạy ReleaseExpiredHolds, ExtendRollingCalendar & DailyBackup\n\nNgưỡng cảnh báo trễ hạn giữ chỗ: > 15 phút · Chân trời tồn phòng hiện tại: 05/12/2027 · Chân trời giá phòng: 05/12/2027.\n\nReleaseExpiredHolds: Bình thường\nRollingCalendar: Đúng lịch\nDailyBackup: Đúng lịch\n1) 10 lượt gần nhất — BookingOne_ReleaseExpiredHolds (lich_su_chay_tac_vu_giu_phong)\nID\tNGUỒN KÍCH HOẠT\tBẮT ĐẦU\tKẾT THÚC\tTRẠNG THÁI\tKẾT QUẢ QUÉT\tGHI CHÚ\n#1368\tHệ thống tự động\t06/12/2026 16:03\t06/12/2026 16:03\tHoàn tất\t1 quét · 0 đơn · 0 phòng\tRun HOLD-20261206160301-c8a45a91 | max_orders=50 | protected=0, paid_immune=1, reconciling=0\n#1367\tHệ thống tự động\t06/12/2026 15:58\t06/12/2026 15:58\tHoàn tất\t1 quét · 0 đơn · 0 phòng\tRun HOLD-20261206155801-f38154f2 | max_orders=50 | protected=0, paid_immune=1, reconciling=0\n#1366\tHệ thống tự động\t06/12/2026 15:53\t06/12/2026 15:53\tHoàn tất\t1 quét · 0 đơn · 0 phòng\tRun HOLD-20261206155301-d6bc1878 | max_orders=50 | protected=0, paid_immune=1, reconciling=0\n#1365\tHệ thống tự động\t06/12/2026 15:48\t06/12/2026 15:48\tHoàn tất\t1 quét · 0 đơn · 0 phòng\tRun HOLD-20261206154801-165750f3 | max_orders=50 | protected=0, paid_immune=1, reconciling=0\n#1",
+  "account_614_hash_restored_sha256_match": true
+}

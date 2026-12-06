@@ -13,6 +13,10 @@ require_once __DIR__ . '/includes/data-scope-functions.php';
 require_once __DIR__ . '/includes/hotel-management-functions.php';
 require_once __DIR__ . '/includes/booking-ops-functions.php';
 require_once __DIR__ . '/includes/deposit-policy-functions.php';
+require_once __DIR__ . '/includes/multiroom-booking-functions.php';
+if (is_file(__DIR__ . '/includes/loyalty-functions.php')) {
+    require_once __DIR__ . '/includes/loyalty-functions.php';
+}
 $db = (new Database())->getConnection();
 
 // Chỉ chấp nhận POST
@@ -27,20 +31,21 @@ if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
     exit;
 }
 
-// ── Nhận & validate POST ─────────────────────────────────────────────────────
+// ── Nhận & validate POST (hỗ trợ cả đơn 1 loại phòng cũ room_id+rooms VÀ nhiều loại phòng items[rt]=qty / cartJson) ──
 $hotelId       = (int)($_POST['hotel_id']       ?? 0);
-$roomId        = (int)($_POST['room_id']        ?? 0);
-$checkin       = trim($_POST['checkin']         ?? '');
-$checkout      = trim($_POST['checkout']        ?? '');
+$roomItems     = boParseBookingRoomItems($_POST);
+$roomId        = !empty($roomItems) ? (int)array_key_first($roomItems) : (int)($_POST['room_id'] ?? 0);
+$checkin       = trim((string)($_POST['checkin']  ?? ''));
+$checkout      = trim((string)($_POST['checkout'] ?? ''));
 $rawGuests     = isset($_POST['adults']) ? (int)$_POST['adults'] : (isset($_POST['guests']) ? (int)$_POST['guests'] : 0);
 $rawChildren   = isset($_POST['children']) ? (int)$_POST['children'] : 0;
-$rawRooms      = isset($_POST['rooms']) ? (int)$_POST['rooms'] : 0;
+$rawRooms      = !empty($roomItems) ? array_sum($roomItems) : (isset($_POST['rooms']) ? (int)$_POST['rooms'] : 0);
 $guests        = max(1, $rawGuests);
 $children      = max(0, $rawChildren);
 $rooms         = max(1, $rawRooms);
-$contactName   = trim($_POST['contact_name']    ?? '');
-$contactEmail  = trim($_POST['contact_email']   ?? '');
-$contactPhone  = trim($_POST['contact_phone']   ?? '');
+$contactName   = trim((string)($_POST['contact_name']  ?? ''));
+$contactEmail  = trim((string)($_POST['contact_email'] ?? ''));
+$contactPhone  = trim((string)($_POST['contact_phone'] ?? ''));
 $guestIdNumber = trim((string)($_POST['so_giay_to'] ?? ($_POST['guest_id_number'] ?? '')));
 $guestNation   = trim((string)($_POST['quoc_tich'] ?? ($_POST['guest_nationality'] ?? 'Việt Nam')));
 if ($guestNation === '') {
@@ -54,33 +59,76 @@ if ($guestDobRaw !== '') {
         $guestDob = $guestDobRaw;
     }
 }
+
+// [WR-BOOK-010] Parse danh sách khách lưu trú (guests_list[]) để ghi đầy đủ vào KHACH_O
+$stayGuestsPayload = [];
+if (isset($_POST['guests_list']) && is_array($_POST['guests_list'])) {
+    foreach ($_POST['guests_list'] as $gRow) {
+        if (!is_array($gRow)) continue;
+        $gName = trim((string)($gRow['ho_ten'] ?? ''));
+        if ($gName === '') continue;
+        $gIdNo = trim((string)($gRow['so_giay_to'] ?? ''));
+        $gNat  = trim((string)($gRow['quoc_tich'] ?? 'Việt Nam'));
+        if ($gNat === '') $gNat = 'Việt Nam';
+        $gDobRaw = trim((string)($gRow['ngay_sinh'] ?? ''));
+        $gDob = null;
+        if ($gDobRaw !== '') {
+            $dObj = DateTime::createFromFormat('Y-m-d', $gDobRaw);
+            if ($dObj && $dObj->format('Y-m-d') === $gDobRaw && $gDobRaw <= boToday() && $gDobRaw >= '1900-01-01') {
+                $gDob = $gDobRaw;
+            }
+        }
+        $stayGuestsPayload[] = [
+            'ho_ten'     => mb_substr($gName, 0, 100, 'UTF-8'),
+            'so_giay_to' => $gIdNo !== '' ? mb_substr($gIdNo, 0, 50, 'UTF-8') : null,
+            'quoc_tich'  => mb_substr($gNat, 0, 100, 'UTF-8'),
+            'ngay_sinh'  => $gDob,
+        ];
+        if (count($stayGuestsPayload) >= 20) break;
+    }
+}
+if (empty($stayGuestsPayload) && $contactName !== '') {
+    $stayGuestsPayload[] = [
+        'ho_ten'     => mb_substr($contactName, 0, 100, 'UTF-8'),
+        'so_giay_to' => $guestIdNumber !== '' ? mb_substr($guestIdNumber, 0, 50, 'UTF-8') : null,
+        'quoc_tich'  => mb_substr($guestNation, 0, 100, 'UTF-8'),
+        'ngay_sinh'  => $guestDob,
+    ];
+}
+
 $specialReq       = trim((string)($_POST['special_request'] ?? ''));
 // Chặn khách tự chèn thẻ hệ thống [LOYALTY_REDEEM:...] từ phía client
 $specialReq       = trim((string)preg_replace('/\s*\|\s*\[LOYALTY_REDEEM:[^\]]*\]|\[LOYALTY_REDEEM:[^\]]*\]/i', '', $specialReq));
 $useLoyaltyPoints = isset($_POST['use_loyalty_points']) && (string)$_POST['use_loyalty_points'] === '1';
 $agreeTerms       = isset($_POST['agree_terms']);
-$paymentMethod  = trim($_POST['payment_method']  ?? 'pay_at_hotel');
+$paymentMethod  = trim((string)($_POST['payment_method']  ?? 'pay_at_hotel'));
 $couponCode     = trim((string)($_POST['coupon_code'] ?? ''));
 $rawIdempKey    = trim((string)($_POST['idempotency_key'] ?? ''));
 $idempotencyKey = ($rawIdempKey !== '' && preg_match('/^[A-Za-z0-9_\-\.]{8,64}$/', $rawIdempKey)) ? $rawIdempKey : null;
 
+$redirectWithError = static function (string $errMsg) use ($hotelId, $roomItems, $checkin, $checkout, $guests, $children): void {
+    $q = http_build_query(boBuildBookingQueryParams(
+        $hotelId,
+        $roomItems,
+        $checkin,
+        $checkout,
+        $guests,
+        $children,
+        ['error' => $errMsg]
+    ));
+    header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
+    exit;
+};
+
 // Validate payment_method — Đặt cọc / thanh toán trực tuyến chỉ dùng VNPAY Sandbox 2.1.0, không hỗ trợ chuyển khoản thủ công
 $validPayments = ['pay_at_hotel', 'vnpay_deposit', 'vnpay_full'];
 if (!in_array($paymentMethod, $validPayments, true)) {
-    $q = http_build_query([
-        'hotel_id' => $hotelId, 'room_id'  => $roomId,
-        'checkin'  => $checkin, 'checkout' => $checkout,
-        'guests'   => $guests,  'children' => $children,
-        'rooms'    => $rooms,
-        'error'    => 'Đặt cọc và thanh toán trực tuyến chỉ sử dụng cổng VNPAY Sandbox 2.1.0, không hỗ trợ chuyển khoản ngân hàng thủ công.',
-    ]);
-    header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
-    exit;
+    $redirectWithError('Đặt cọc và thanh toán trực tuyến chỉ sử dụng cổng VNPAY Sandbox 2.1.0, không hỗ trợ chuyển khoản ngân hàng thủ công.');
 }
 
 $errors = [];
-if ($hotelId  <= 0) $errors[] = 'Thiếu thông tin khách sạn.';
-if ($roomId   <= 0) $errors[] = 'Thiếu thông tin loại phòng.';
+if ($hotelId <= 0) $errors[] = 'Thiếu thông tin khách sạn.';
+if (empty($roomItems)) $errors[] = 'Thiếu thông tin loại phòng.';
 if ($rawGuests < 1) $errors[] = 'Số lượng người lớn phải từ 1 trở lên.';
 if ($rawChildren < 0) $errors[] = 'Số lượng trẻ em không hợp lệ.';
 if ($rawRooms < 1)  $errors[] = 'Số lượng phòng phải từ 1 trở lên.';
@@ -96,18 +144,23 @@ if (empty($contactPhone)) $errors[] = 'Vui lòng nhập số điện thoại.';
 if (!$agreeTerms)         $errors[] = 'Vui lòng đồng ý với điều khoản.';
 
 if (!empty($errors)) {
-    $q = http_build_query([
-        'hotel_id' => $hotelId, 'room_id' => $roomId,
-        'checkin'  => $checkin, 'checkout' => $checkout,
-        'guests'   => $guests,  'children' => $children,
-        'rooms'    => $rooms,
-        'error'    => implode('|', $errors),
-    ]);
-    header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
-    exit;
+    $redirectWithError(implode('|', $errors));
 }
 
-// ── Kiểm tra dịch vụ đi kèm tại backend (không tin giá client) ─────────────────
+// ── [WR-BOOK-002] Kiểm định sức chứa & tính lại giá nhiều đêm cho TẤT CẢ loại phòng từ live MariaDB GIA_PHONG + thuế thật DOITAC ──
+$soNgay    = (int)$stayDateValidation['nights'];
+$multiEval = boValidateAndPriceMultiRoomItems($db, $hotelId, $roomItems, $checkin, $checkout, $guests, $children);
+if (empty($multiEval['capacity_ok']) || empty($multiEval['pricing_ok'])) {
+    $redirectWithError((string)($multiEval['message'] ?? 'Thông tin phòng hoặc bảng giá không hợp lệ.'));
+}
+$roomLines = (array)$multiEval['lines'];
+$rooms     = (int)$multiEval['total_rooms'];
+$roomId    = (int)($roomLines[0]['ma_loai_phong'] ?? $roomId);
+$tienPhong = (float)$multiEval['room_subtotal'];
+$taxFeePct = (float)$multiEval['tax_fee_pct'];
+$thuePhi   = (float)$multiEval['tax_fee_amount'];
+
+// ── Kiểm tra dịch vụ đi kèm tại backend cho 1 hoặc nhiều loại phòng (không tin giá client) ──
 $selectedServiceIds = isset($_POST['selected_services']) && is_array($_POST['selected_services'])
     ? $_POST['selected_services']
     : [];
@@ -115,30 +168,23 @@ $serviceQuantities  = isset($_POST['service_qty']) && is_array($_POST['service_q
     ? $_POST['service_qty']
     : [];
 
-$svcValidation = validateAndCalculateBookingServices(
+$svcValidation = validateAndCalculateBookingServicesMulti(
     $db,
     $hotelId,
-    $roomId,
+    $roomItems,
+    $soNgay,
     $guests + $children,
     $selectedServiceIds,
     $serviceQuantities,
-    $checkout,
-    $rooms
+    $checkout
 );
-if (!$svcValidation['ok']) {
-    $q = http_build_query([
-        'hotel_id' => $hotelId, 'room_id'  => $roomId,
-        'checkin'  => $checkin, 'checkout' => $checkout,
-        'guests'   => $guests,  'children' => $children,
-        'rooms'    => $rooms,
-        'error'    => $svcValidation['message'],
-    ]);
-    header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
-    exit;
+if (empty($svcValidation['ok'])) {
+    $redirectWithError((string)($svcValidation['message'] ?? 'Dịch vụ đi kèm không hợp lệ.'));
 }
-$validatedServices = $svcValidation['items'];
-$tienDichVu        = (float)$svcValidation['services_subtotal'];
+$validatedServices       = (array)$svcValidation['items'];
+$tienDichVu              = (float)$svcValidation['services_subtotal'];
 $hasExplicitLateCheckout = !empty($svcValidation['has_late_checkout']);
+$lateCheckoutTargetRooms = (array)($svcValidation['late_checkout_target_rooms'] ?? []);
 if (!$hasExplicitLateCheckout && !empty($validatedServices) && function_exists('boIsLateCheckoutService')) {
     foreach ($validatedServices as $svcItemCheck) {
         if (!empty($svcItemCheck['is_late_checkout']) || boIsLateCheckoutService((int)($svcItemCheck['ma_dich_vu'] ?? 0), (string)($svcItemCheck['ten_dich_vu'] ?? ''))) {
@@ -148,39 +194,7 @@ if (!$hasExplicitLateCheckout && !empty($validatedServices) && function_exists('
     }
 }
 
-// ── Tính lại giá nhiều đêm từ MySQL GIA_PHONG ở server (không tin client) ───
-$soNgay    = $stayDateValidation['nights'];
-$priceCalc = calculateMultiNightRoomPrice($db, $roomId, $checkin, $checkout, $rooms);
-if (!$priceCalc['ok']) {
-    $q = http_build_query([
-        'hotel_id' => $hotelId, 'room_id'  => $roomId,
-        'checkin'  => $checkin, 'checkout' => $checkout,
-        'guests'   => $guests,  'children' => $children,
-        'rooms'    => $rooms,
-        'error'    => $priceCalc['message'],
-    ]);
-    header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
-    exit;
-}
-$giaHienTai       = (float)$priceCalc['avg_nightly_price'];
-$tienPhong        = (float)$priceCalc['room_total'];
-$nightlyBreakdown = $priceCalc['nightly_breakdown'];
-// [BC83.5] Tính thuế VAT & phí dịch vụ theo cấu hình của đối tác khách sạn (mặc định 10% nếu chưa cấu hình riêng)
-$taxFeePct = 10.0;
-$stHotelTax = $db->prepare("
-    SELECT COALESCE(dt.Ty_Le_Thue_VAT, 10.00) + COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00) AS total_tax_pct
-    FROM   KHACHSAN ks
-    LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = ks.Ma_Doi_Tac
-    WHERE  ks.Ma_Khach_San = :hid
-    LIMIT  1
-");
-$stHotelTax->execute([':hid' => $hotelId]);
-$rawTaxPct = $stHotelTax->fetchColumn();
-if ($rawTaxPct !== false && is_numeric($rawTaxPct)) {
-    $taxFeePct = max(0.0, min(50.0, (float)$rawTaxPct));
-}
-$thuePhi          = round($tienPhong * ($taxFeePct / 100.0));
-$tongTien         = $tienPhong + $tienDichVu + $thuePhi;
+$tongTien = $tienPhong + $tienDichVu + $thuePhi;
 
 // ── Xác định trạng thái ban đầu (chỉ dùng VNPAY Sandbox 2.1.0 hoặc trả tại KS khi không yêu cầu cọc) ──
 // Lưu ý: Không tự đánh dấu đã đặt cọc / đã thanh toán khi chưa có IPN VNPAY xác thực hợp lệ.
@@ -226,29 +240,13 @@ if (!$ksRow) {
 if ((int)$ksRow['An_Danh_Muc_Chinh'] === 0 && function_exists('assessHotelRealBookingReadiness')) {
     $readinessCheck = assessHotelRealBookingReadiness($db, $hotelId);
     if (empty($readinessCheck['ready'])) {
-        $q = http_build_query([
-            'hotel_id' => $hotelId, 'room_id'  => $roomId,
-            'checkin'  => $checkin, 'checkout' => $checkout,
-            'guests'   => $guests,  'children' => $children,
-            'rooms'    => $rooms,
-            'error'    => 'Khách sạn chưa hoàn tất xác minh hợp đồng đối tác hoặc chưa mở lịch giá/tồn phòng xác thực. Vui lòng sử dụng chức năng Gửi yêu cầu tư vấn.',
-        ]);
-        header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
-        exit;
+        $redirectWithError('Khách sạn chưa hoàn tất xác minh hợp đồng đối tác hoặc chưa mở lịch giá/tồn phòng xác thực. Vui lòng sử dụng chức năng Gửi yêu cầu tư vấn.');
     }
 }
 
 $hotelDepositPolicy = getHotelDepositPolicy($db, $hotelId);
 if ((int)$ksRow['An_Danh_Muc_Chinh'] === 0 && empty($hotelDepositPolicy['verified'])) {
-    $q = http_build_query([
-        'hotel_id' => $hotelId, 'room_id'  => $roomId,
-        'checkin'  => $checkin, 'checkout' => $checkout,
-        'guests'   => $guests,  'children' => $children,
-        'rooms'    => $rooms,
-        'error'    => 'Khách sạn chưa xác minh chính sách đặt cọc & thanh toán thương mại — hệ thống chưa mở đặt trực tiếp.',
-    ]);
-    header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
-    exit;
+    $redirectWithError('Khách sạn chưa xác minh chính sách đặt cọc & thanh toán thương mại — hệ thống chưa mở đặt trực tiếp.');
 }
 
 $polMode = (string)($hotelDepositPolicy['mode'] ?? 'unverified');
@@ -261,37 +259,7 @@ if ($polMode === 'no_deposit' && in_array($paymentMethod, ['deposit', 'vnpay_dep
     $policyPmError = 'Khách sạn yêu cầu đặt cọc giữ phòng theo chính sách đã xác minh.';
 }
 if ($policyPmError !== '') {
-    $q = http_build_query([
-        'hotel_id' => $hotelId, 'room_id'  => $roomId,
-        'checkin'  => $checkin, 'checkout' => $checkout,
-        'guests'   => $guests,  'children' => $children,
-        'rooms'    => $rooms,
-        'error'    => $policyPmError,
-    ]);
-    header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
-    exit;
-}
-
-$stmtLP = $db->prepare("SELECT * FROM LOAI_PHONG WHERE Ma_Loai_Phong = :rid AND Ma_Khach_San = :hid AND Trang_Thai = 'active' LIMIT 1");
-$stmtLP->execute([':rid' => $roomId, ':hid' => $hotelId]);
-$roomRow = $stmtLP->fetch(PDO::FETCH_ASSOC);
-if (!$roomRow) {
-    header('Location: ' . BASE_URL . 'khach-san.php');
-    exit;
-}
-
-// ── Kiểm tra lại sức chứa tại backend (ngăn người dùng sửa request vượt giới hạn) ──
-$capCheck = checkRoomCapacity($roomRow, $guests, $rooms, $children);
-if (!$capCheck['available']) {
-    $q = http_build_query([
-        'hotel_id' => $hotelId, 'room_id'  => $roomId,
-        'checkin'  => $checkin, 'checkout' => $checkout,
-        'guests'   => $guests,  'children' => $children,
-        'rooms'    => $rooms,
-        'error'    => $capCheck['message'],
-    ]);
-    header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
-    exit;
+    $redirectWithError($policyPmError);
 }
 
 // ── Tạo mã đặt phòng ─────────────────────────────────────────────────────────
@@ -379,72 +347,57 @@ try {
     ];
 }
 
-// ── Lưu database với transaction + khóa dòng PHONG_TON (chống race condition) ──
+// ── Lưu database với transaction + khóa dòng PHONG_TON theo thứ tự Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC (chống deadlock & race condition) ──
 try {
     $db->beginTransaction();
 
-    // Khóa bản ghi PHONG_TON (SELECT ... FOR UPDATE) và kiểm tra đủ phòng trên TẤT CẢ các đêm (BC165: bảo vệ 2 chiều #96)
-    $availCheck = checkRoomAvailability($db, $roomId, $checkin, $checkout, $rooms, true, 0);
-    if (!$availCheck['available']) {
+    // [WR-BOOK-002] Bước 1: Khóa single-pass TOÀN BỘ dòng PHONG_TON của tất cả loại phòng (+ ngày checkout nếu đặt #96) theo thứ tự Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE
+    $sortedLockRes = boLockPhongTonRowsSorted($db, $roomItems, $checkin, $checkout, $hasExplicitLateCheckout);
+    if (empty($sortedLockRes['ok'])) {
         $db->rollBack();
-        $availErrMsg = (($availCheck['reason'] ?? '') === 'late_checkout_turnover_reserved' && !empty($availCheck['message']))
-            ? (string)$availCheck['message']
-            : 'Không đủ phòng trống cho toàn bộ các đêm bạn chọn. Vui lòng thử lại.';
-        $q = http_build_query([
-            'hotel_id' => $hotelId, 'room_id'  => $roomId,
-            'checkin'  => $checkin, 'checkout' => $checkout,
-            'guests'   => $guests,  'children' => $children,
-            'rooms'    => $rooms,
-            'error'    => $availErrMsg,
-        ]);
-        header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
-        exit;
+        $redirectWithError('Không thể khóa dữ liệu tồn phòng cho các đêm bạn chọn. Vui lòng thử lại.');
     }
 
-    // Trừ tồn phòng ngay trong transaction (atomic guard bảo vệ cả quỹ Trả phòng muộn #96)
-    if (!decreaseInventory($db, $roomId, $checkin, $checkout, $rooms, 0)) {
-        $db->rollBack();
-        $q = http_build_query([
-            'hotel_id' => $hotelId, 'room_id'  => $roomId,
-            'checkin'  => $checkin, 'checkout' => $checkout,
-            'guests'   => $guests,  'children' => $children,
-            'rooms'    => $rooms,
-            'error'    => 'Không đủ phòng trống (đã có khách khác đặt trước hoặc quỹ phòng đã cam kết trả phòng muộn 15:00). Vui lòng thử lại.',
-        ]);
-        header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
-        exit;
-    }
+    // Bước 2: Kiểm định ĐẦY ĐỦ tồn phòng & Trả phòng muộn #96 cho TẤT CẢ loại phòng TRƯỚC KHI trừ bất kỳ dòng nào
+    foreach ($roomLines as $rLineCheck) {
+        $lineRid = (int)$rLineCheck['ma_loai_phong'];
+        $lineQty = (int)$rLineCheck['so_luong_phong'];
+        $lineName = (string)$rLineCheck['ten_loai_phong'];
 
-    // [BC164] Khóa hàng PHONG_TON ngày trả phòng (FOR UPDATE) & kiểm tra tổng suất quay vòng Trả phòng muộn #96 trong cùng transaction
-    if ($hasExplicitLateCheckout && function_exists('boAssertLateCheckoutCapacityWithLock')) {
-        $lateLockCheck = boAssertLateCheckoutCapacityWithLock($db, $roomId, $checkout, $rooms, 0);
-        if (empty($lateLockCheck['ok'])) {
+        $availCheck = checkRoomAvailability($db, $lineRid, $checkin, $checkout, $lineQty, true, 0);
+        if (!$availCheck['available']) {
             $db->rollBack();
-            $q = http_build_query([
-                'hotel_id' => $hotelId, 'room_id'  => $roomId,
-                'checkin'  => $checkin, 'checkout' => $checkout,
-                'guests'   => $guests,  'children' => $children,
-                'rooms'    => $rooms,
-                'error'    => (string)($lateLockCheck['message'] ?? 'Không còn đủ phòng dự phòng cho dịch vụ Trả phòng muộn 15:00 vào ngày trả phòng đã chọn.'),
-            ]);
-            header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
-            exit;
+            $availErrMsg = (($availCheck['reason'] ?? '') === 'late_checkout_turnover_reserved' && !empty($availCheck['message']))
+                ? ($lineName . ': ' . (string)$availCheck['message'])
+                : ($lineName . ': không đủ phòng trống cho toàn bộ các đêm bạn chọn. Vui lòng thử lại.');
+            $redirectWithError($availErrMsg);
+        }
+
+        if ($hasExplicitLateCheckout && isset($lateCheckoutTargetRooms[$lineRid]) && function_exists('boAssertLateCheckoutCapacityWithLock')) {
+            $lateLockCheck = boAssertLateCheckoutCapacityWithLock($db, $lineRid, $checkout, $lineQty, 0);
+            if (empty($lateLockCheck['ok'])) {
+                $db->rollBack();
+                $redirectWithError($lineName . ': ' . (string)($lateLockCheck['message'] ?? 'Không còn đủ phòng dự phòng cho dịch vụ Trả phòng muộn 15:00 vào ngày trả phòng đã chọn.'));
+            }
         }
     }
 
-    // Kiểm tra & tiêu thụ mã giảm giá trong transaction (FOR UPDATE chống race condition)
-    $couponRes = validateAndCalculateCoupon($db, $couponCode, $hotelId, $tienPhong, $tienDichVu, $thuePhi, true);
+    // Bước 3: Trừ tồn phòng nguyên tử theo đúng thứ tự Ma_Loai_Phong ASC
+    foreach ($roomLines as $rLineDeduct) {
+        $lineRid  = (int)$rLineDeduct['ma_loai_phong'];
+        $lineQty  = (int)$rLineDeduct['so_luong_phong'];
+        $lineName = (string)$rLineDeduct['ten_loai_phong'];
+        if (!decreaseInventory($db, $lineRid, $checkin, $checkout, $lineQty, 0)) {
+            $db->rollBack();
+            $redirectWithError($lineName . ': không đủ phòng trống (đã có khách khác đặt trước hoặc quỹ phòng đã cam kết trả phòng muộn 15:00). Vui lòng thử lại.');
+        }
+    }
+
+    // Bước 4: Kiểm tra & tiêu thụ mã giảm giá thủ công (hoặc khuyến mãi tự động WR-BOOK-007) trong transaction (FOR UPDATE chống race condition)
+    $couponRes = boValidateCouponExtended($db, $couponCode, $hotelId, $tienPhong, $tienDichVu, $thuePhi, $checkin, true);
     if (empty($couponRes['ok'])) {
         $db->rollBack();
-        $q = http_build_query([
-            'hotel_id' => $hotelId, 'room_id'  => $roomId,
-            'checkin'  => $checkin, 'checkout' => $checkout,
-            'guests'   => $guests,  'children' => $children,
-            'rooms'    => $rooms,
-            'error'    => (string)($couponRes['message'] ?? 'Mã giảm giá không hợp lệ.'),
-        ]);
-        header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
-        exit;
+        $redirectWithError((string)($couponRes['message'] ?? 'Mã giảm giá không hợp lệ.'));
     }
 
     $maGiamGiaId   = null;
@@ -457,159 +410,68 @@ try {
         $soTienGiam    = (float)$couponRes['discount'];
         if (!consumeCouponUsage($db, $maGiamGiaId)) {
             $db->rollBack();
-            $q = http_build_query([
-                'hotel_id' => $hotelId, 'room_id'  => $roomId,
-                'checkin'  => $checkin, 'checkout' => $checkout,
-                'guests'   => $guests,  'children' => $children,
-                'rooms'    => $rooms,
-                'error'    => 'Mã giảm giá vừa hết lượt sử dụng. Vui lòng thử lại.',
-            ]);
-            header('Location: ' . BASE_URL . 'dat-phong.php?' . $q);
-            exit;
+            $redirectWithError('Mã giảm giá vừa hết lượt sử dụng. Vui lòng thử lại.');
         }
     } else {
-        // [BC172 Wave 4 — GATE 22] Chỉ tự động áp dụng chiến dịch công khai có cờ auto-apply khi khách KHÔNG nhập mã thủ công (không cộng dồn)
-        $todayPromoTx = function_exists('boToday') ? boToday() : date('Y-m-d');
-        $mgAutoColTx  = $maGiamGiaCols['tu_dong_ap_dung'] ?? ($maGiamGiaCols['auto_apply'] ?? null);
-        if ($mgAutoColTx !== null) {
-            $stAutoMgTx = $db->prepare("
-                SELECT mg.Ma_Giam_Gia, mg.Code, mg.Loai_Giam, mg.Gia_Tri_Giam, mg.Gia_Tri_Don_Toi_Thieu
-                FROM MA_GIAM_GIA mg
-                LEFT JOIN KHUYENMAI km ON km.Ma_Khuyen_Mai = mg.Ma_Khuyen_Mai
-                WHERE mg.Trang_Thai = 'active'
-                  AND mg.`{$mgAutoColTx}` = 1
-                  AND (mg.Ma_Khach_San IS NULL OR mg.Ma_Khach_San = :hid)
-                  AND (mg.So_Luong IS NULL OR mg.So_Luong <= 0 OR mg.So_Lan_Da_Dung < mg.So_Luong)
-                  AND (mg.Ma_Khuyen_Mai IS NULL OR (km.Trang_Thai = 'active' AND km.Ngay_Bat_Dau <= :d1 AND km.Ngay_Ket_Thuc >= :d2))
-                ORDER BY mg.Ma_Khach_San DESC, mg.Gia_Tri_Giam DESC
-                FOR UPDATE
-            ");
-            $stAutoMgTx->execute([':hid' => $hotelId, ':d1' => $todayPromoTx, ':d2' => $todayPromoTx]);
-            $bestAutoRow  = null;
-            $bestAutoDisc = 0.0;
-            foreach ($stAutoMgTx->fetchAll(PDO::FETCH_ASSOC) as $ar) {
-                $minOrd = round(max(0.0, (float)($ar['Gia_Tri_Don_Toi_Thieu'] ?? 0)), 2);
-                if ($grossBeforeAllDiscounts + 0.01 < $minOrd) continue;
-                $loai = (string)($ar['Loai_Giam'] ?? 'phan_tram');
-                $val  = max(0.0, (float)($ar['Gia_Tri_Giam'] ?? 0));
-                $disc = ($loai === 'phan_tram')
-                    ? round($grossBeforeAllDiscounts * (min(100.0, $val) / 100.0))
-                    : round($val);
-                $disc = round(min($grossBeforeAllDiscounts, max(0.0, $disc)), 2);
-                if ($disc > $bestAutoDisc) {
-                    $bestAutoDisc = $disc;
-                    $bestAutoRow  = $ar;
-                }
-            }
-            if ($bestAutoRow !== null && $bestAutoDisc > 0.0) {
-                $candAutoId = (int)$bestAutoRow['Ma_Giam_Gia'];
+        // [WR-BOOK-007] Tự động áp dụng khuyến mãi tốt nhất khi khách KHÔNG nhập mã thủ công (hỗ trợ cả MA_GIAM_GIA.Tu_Dong_Ap_Dung=1 & KHUYENMAI.Tu_Dong_Ap_Dung=1 theo check_in/booking_date)
+        $autoPromoRes = boEvaluateAutoApplyPromotion($db, $hotelId, $grossBeforeAllDiscounts, $checkin, true);
+        if ($autoPromoRes !== null && (float)($autoPromoRes['discount'] ?? 0) > 0.0) {
+            if (($autoPromoRes['source'] ?? '') === 'ma_giam_gia_auto' && !empty($autoPromoRes['coupon_id'])) {
+                $candAutoId = (int)$autoPromoRes['coupon_id'];
                 if (consumeCouponUsage($db, $candAutoId)) {
                     $maGiamGiaId   = $candAutoId;
-                    $maCodeGiamGia = (string)$bestAutoRow['Code'];
-                    $soTienGiam    = $bestAutoDisc;
+                    $maCodeGiamGia = (string)$autoPromoRes['code'];
+                    $soTienGiam    = (float)$autoPromoRes['discount'];
                 }
-            }
-        } elseif (isset($khuyenMaiCols['gia_tri_giam']) && (isset($khuyenMaiCols['loai_giam_gia']) || isset($khuyenMaiCols['loai_giam']))) {
-            $kmTypeCol  = $khuyenMaiCols['loai_giam_gia'] ?? $khuyenMaiCols['loai_giam'];
-            $kmValCol   = $khuyenMaiCols['gia_tri_giam'];
-            $kmHotelCol = $khuyenMaiCols['ma_khach_san'] ?? null;
-            $kmMinCol   = $khuyenMaiCols['gia_tri_don_toi_thieu'] ?? null;
-            $whereHotel = $kmHotelCol !== null ? " AND (km.`{$kmHotelCol}` IS NULL OR km.`{$kmHotelCol}` = :hid)" : '';
-            $selMin     = $kmMinCol !== null ? "COALESCE(km.`{$kmMinCol}`, 0) AS Gia_Tri_Don_Toi_Thieu" : "0 AS Gia_Tri_Don_Toi_Thieu";
-            $stAutoKmTx = $db->prepare("
-                SELECT km.Ma_Khuyen_Mai, km.`{$kmTypeCol}` AS Loai_Giam, km.`{$kmValCol}` AS Gia_Tri_Giam, {$selMin}
-                FROM KHUYENMAI km
-                WHERE km.Trang_Thai = 'active'
-                  AND km.Ngay_Bat_Dau <= :d1
-                  AND km.Ngay_Ket_Thuc >= :d2
-                  AND km.`{$kmValCol}` > 0
-                  {$whereHotel}
-            ");
-            $kmTxParams = [':d1' => $todayPromoTx, ':d2' => $todayPromoTx];
-            if ($kmHotelCol !== null) $kmTxParams[':hid'] = $hotelId;
-            $stAutoKmTx->execute($kmTxParams);
-            $bestKmId   = 0;
-            $bestKmDisc = 0.0;
-            foreach ($stAutoKmTx->fetchAll(PDO::FETCH_ASSOC) as $kr) {
-                $minOrd = round(max(0.0, (float)($kr['Gia_Tri_Don_Toi_Thieu'] ?? 0)), 2);
-                if ($grossBeforeAllDiscounts + 0.01 < $minOrd) continue;
-                $loai = strtolower((string)($kr['Loai_Giam'] ?? 'phan_tram'));
-                $val  = max(0.0, (float)($kr['Gia_Tri_Giam'] ?? 0));
-                $disc = in_array($loai, ['phan_tram', 'percent'], true)
-                    ? round($grossBeforeAllDiscounts * (min(100.0, $val) / 100.0))
-                    : round($val);
-                $disc = round(min($grossBeforeAllDiscounts, max(0.0, $disc)), 2);
-                if ($disc > $bestKmDisc) {
-                    $bestKmDisc = $disc;
-                    $bestKmId   = (int)$kr['Ma_Khuyen_Mai'];
-                }
-            }
-            if ($bestKmId > 0 && $bestKmDisc > 0.0) {
-                $maCodeGiamGia = 'KM' . $bestKmId;
-                $soTienGiam    = $bestKmDisc;
+            } else {
+                $maCodeGiamGia = (string)($autoPromoRes['code'] ?? 'KM_AUTO');
+                $soTienGiam    = (float)$autoPromoRes['discount'];
             }
         }
     }
 
-    // [BC172 Wave 4 — WR-BOOK-008/015] Đổi Điểm thưởng BookingOne hoàn toàn tại server (không tin bất kỳ mức giảm nào từ client)
-    $loyaltyPointsUsed  = 0;
-    $loyaltyDiscountVnd = 0.0;
-    if ($useLoyaltyPoints && $userId !== null && $userId > 0) {
-        // Khóa hàng NGUOIDUNG trong transaction chống dùng trùng điểm khi gửi đồng thời
-        $stLockUser = $db->prepare('SELECT Ma_Nguoi_Dung FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :uid LIMIT 1 FOR UPDATE');
-        $stLockUser->execute([':uid' => $userId]);
-
-        $earnedLoyaltyPts = 0;
-        $stEarnTx = $db->prepare("
-            SELECT dp.Ma_Dat_Phong, dp.Tong_Tien,
-                   COALESCE(
-                       (SELECT SUM(t.So_Tien) FROM THANHTOAN t
-                        WHERE t.Ma_Dat_Phong = dp.Ma_Dat_Phong AND t.Trang_Thai = 'thanh_cong'),
-                       0
-                   ) AS Tong_Thanh_Toan_TT,
-                   COALESCE(
-                       (SELECT SUM(h.So_Tien_Hoan_Thuc_Te) FROM HOANTIEN h
-                        WHERE h.Ma_Dat_Phong = dp.Ma_Dat_Phong AND h.Trang_Thai = 'da_hoan_tien'),
-                       0
-                   ) AS Tong_Da_Hoan
-            FROM DATPHONG dp
-            WHERE dp.Ma_Nguoi_Dung = :uid
-              AND dp.Trang_Thai_Dat_Phong = 'da_tra_phong'
-              AND dp.Trang_Thai_Thanh_Toan = 'da_thanh_toan'
-        ");
-        $stEarnTx->execute([':uid' => $userId]);
-        foreach ($stEarnTx->fetchAll(PDO::FETCH_ASSOC) as $lr) {
-            $bookingTotal  = max(0.0, (float)($lr['Tong_Tien'] ?? 0));
-            $ttPaid        = max(0.0, (float)($lr['Tong_Thanh_Toan_TT'] ?? 0));
-            $refunded      = max(0.0, (float)($lr['Tong_Da_Hoan'] ?? 0));
-            $effectivePaid = ($ttPaid > 0.0) ? min($bookingTotal, $ttPaid) : $bookingTotal;
-            $netPaid       = max(0.0, $effectivePaid - $refunded);
-            $earnedLoyaltyPts += (int)floor($netPaid / 10000.0);
+    // Bước 5: [WR-BOOK-008] Giảm giá theo hạng thành viên cấu hình trong CAU_HINH_HANG_THANH_VIEN (0 ₫ trừ khi Admin kích hoạt Kich_Hoat_Giam_Gia=1)
+    $tierDiscountVnd = 0.0;
+    if ($userId !== null && $userId > 0) {
+        $baseAfterPromo = round(max(0.0, $grossBeforeAllDiscounts - $soTienGiam), 2);
+        if (function_exists('boEvaluateTierDiscountForBooking')) {
+            $tierEvalTx = boEvaluateTierDiscountForBooking($db, $userId, $baseAfterPromo);
+            $tierDiscountVnd = round(min($baseAfterPromo, max(0.0, (float)($tierEvalTx['discount'] ?? $tierEvalTx['discount_amount'] ?? $tierEvalTx['discount_vnd'] ?? 0.0))), 2);
+        } else {
+            $tierEvalTx = boFallbackEvaluateTierDiscount($db, $userId, $baseAfterPromo);
+            $tierDiscountVnd = round(min($baseAfterPromo, max(0.0, (float)($tierEvalTx['discount'] ?? 0.0))), 2);
         }
-
-        $redeemedLoyaltyPts = 0;
-        $stRedeemTx = $db->prepare("
-            SELECT Yeu_Cau_Dac_Biet
-            FROM DATPHONG
-            WHERE Ma_Nguoi_Dung = :uid
-              AND Trang_Thai_Dat_Phong <> 'da_huy'
-              AND Yeu_Cau_Dac_Biet LIKE '%[LOYALTY_REDEEM:%'
-        ");
-        $stRedeemTx->execute([':uid' => $userId]);
-        foreach ($stRedeemTx->fetchAll(PDO::FETCH_COLUMN) as $noteText) {
-            if (is_string($noteText) && preg_match_all('/\[LOYALTY_REDEEM:(\d+)_PTS=\d+_VND\]/', $noteText, $mPts)) {
-                foreach ($mPts[1] as $pVal) {
-                    $redeemedLoyaltyPts += (int)$pVal;
-                }
+        if ($tierDiscountVnd > 0.0) {
+            $soTienGiam = round($soTienGiam + $tierDiscountVnd, 2);
+            if ($maCodeGiamGia === null || $maCodeGiamGia === '') {
+                $maCodeGiamGia = 'TIER_' . strtoupper((string)($tierEvalTx['tier_code'] ?? 'MEMBER'));
             }
         }
+    }
 
-        $availLoyaltyPts       = max(0, $earnedLoyaltyPts - $redeemedLoyaltyPts);
+    // Bước 6: [WR-BOOK-015] Đổi Điểm thưởng BookingOne hoàn toàn tại server (khóa NGUOIDUNG FOR UPDATE, đồng bộ sổ cái LICH_SU_DIEM_THUONG sau khi tạo DATPHONG)
+    $loyaltyPointsUsed   = 0;
+    $loyaltyDiscountVnd  = 0.0;
+    $loyaltyPointVndRate = defined('BO_LOYALTY_REDEEM_VND_PER_POINT') ? max(1, (int)BO_LOYALTY_REDEEM_VND_PER_POINT) : 100;
+    $lockedUserPoints    = 0;
+    if ($useLoyaltyPoints && $userId !== null && $userId > 0) {
+        // Khóa hàng NGUOIDUNG trong transaction chống dùng trùng điểm khi gửi đồng thời
+        $stLockUser = $db->prepare('SELECT Ma_Nguoi_Dung, Diem_Tich_Luy FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :uid LIMIT 1 FOR UPDATE');
+        $stLockUser->execute([':uid' => $userId]);
+        $lockedUserRow    = $stLockUser->fetch(PDO::FETCH_ASSOC);
+        $lockedUserPoints = $lockedUserRow ? max(0, (int)($lockedUserRow['Diem_Tich_Luy'] ?? 0)) : 0;
+        if (function_exists('boRedeemLoyaltyPointsForBooking')) {
+            // Đồng bộ tuyệt đối với sổ cái LICH_SU_DIEM_THUONG mà boRedeemLoyaltyPointsForBooking() kiểm định
+            $stLedgerPts = $db->prepare('SELECT COALESCE(SUM(So_Diem), 0) FROM LICH_SU_DIEM_THUONG WHERE Ma_Nguoi_Dung = :uid FOR UPDATE');
+            $stLedgerPts->execute([':uid' => $userId]);
+            $lockedUserPoints = max(0, (int)$stLedgerPts->fetchColumn());
+        }
+
         $loyaltyRoomCapVnd     = (int)floor(max(0.0, $tienPhong) * 0.10);
         $remainingAfterPromo   = round(max(0.0, $grossBeforeAllDiscounts - $soTienGiam), 2);
-        $rawLoyaltyDiscountCap = min($availLoyaltyPts * 100, $loyaltyRoomCapVnd, (int)floor($remainingAfterPromo));
-        $loyaltyPointsUsed     = max(0, (int)floor($rawLoyaltyDiscountCap / 100));
-        $loyaltyDiscountVnd    = (float)($loyaltyPointsUsed * 100);
+        $rawLoyaltyDiscountCap = min($lockedUserPoints * $loyaltyPointVndRate, $loyaltyRoomCapVnd, (int)floor($remainingAfterPromo));
+        $loyaltyPointsUsed     = max(0, (int)floor($rawLoyaltyDiscountCap / $loyaltyPointVndRate));
+        $loyaltyDiscountVnd    = (float)($loyaltyPointsUsed * $loyaltyPointVndRate);
 
         if ($loyaltyPointsUsed > 0 && $loyaltyDiscountVnd > 0.0) {
             $soTienGiam = round($soTienGiam + $loyaltyDiscountVnd, 2);
@@ -623,7 +485,7 @@ try {
 
     // Tính toán tổng tiền, tiền cọc & số dư HOÀN TOÀN TẠI BACKEND (bỏ qua mọi tham số giá/cọc client gửi lên)
     $tongTien    = round(max(0.0, $grossBeforeAllDiscounts - $soTienGiam), 2);
-    $depCalc     = calculateDepositAmountsForTotal($tongTien, $hotelDepositPolicy);
+    $depCalc     = calculateDepositAmountsForTotal($tongTien, $hotelDepositPolicy, (int)$rooms, (int)$soNgay);
     $soTienCanCoc = (float)$depCalc['deposit_required'];
     $depShortLbl = $hotelDepositPolicy['mode_label'] ?? 'Đặt cọc';
 
@@ -752,22 +614,41 @@ try {
     $stmtDP->execute($dpParams);
     $maDatPhongId = (int)$db->lastInsertId();
 
-    logRoomHoldAudit(
-        $db,
-        $maDatPhongId,
-        $hotelId,
-        $roomId,
-        $rooms,
-        'hold_created',
-        $holdExpiresAt,
-        null,
-        $trangThaiDatPhong,
-        $userId,
-        $userId ? 'customer' : 'guest',
-        'Giữ chỗ tạo đơn mới ' . $maDatPhong . ' (Hết hạn: ' . $holdExpiresAt . ')'
-    );
+    // 1b. [WR-BOOK-015] Ghi sổ cái đổi điểm thưởng LICH_SU_DIEM_THUONG & trừ NGUOIDUNG.Diem_Tich_Luy nguyên tử trong transaction
+    if ($loyaltyPointsUsed > 0 && $userId !== null && $userId > 0 && $maDatPhongId > 0) {
+        if (function_exists('boRedeemLoyaltyPointsForBooking')) {
+            $redeemRes = boRedeemLoyaltyPointsForBooking($db, $userId, $maDatPhongId, $loyaltyPointsUsed);
+            if (empty($redeemRes['success']) && empty($redeemRes['ok'])) {
+                $db->rollBack();
+                $redirectWithError((string)($redeemRes['message'] ?? 'Không đủ điểm thưởng để đổi cho đơn này.'));
+            }
+        } else {
+            $stSubPts = $db->prepare('UPDATE NGUOIDUNG SET Diem_Tich_Luy = Diem_Tich_Luy - :pts WHERE Ma_Nguoi_Dung = :uid AND Diem_Tich_Luy >= :pts_chk');
+            $stSubPts->execute([':pts' => $loyaltyPointsUsed, ':uid' => $userId, ':pts_chk' => $loyaltyPointsUsed]);
+            if ($stSubPts->rowCount() !== 1) {
+                $db->rollBack();
+                $redirectWithError('Số dư điểm thưởng đã thay đổi, không đủ điểm để đổi. Vui lòng thử lại.');
+            }
+            $newBalanceAfter = max(0, $lockedUserPoints - $loyaltyPointsUsed);
+            $stLed = $db->prepare("
+                INSERT INTO LICH_SU_DIEM_THUONG (
+                    Ma_Nguoi_Dung, Ma_Dat_Phong, Loai_Giao_Dich, So_Diem, So_Du_Sau, Mo_Ta, Nguoi_Thuc_Hien
+                ) VALUES (
+                    :uid, :dp_id, 'redeem_booking', :so_diem, :so_du_sau, :mo_ta, :actor
+                )
+            ");
+            $stLed->execute([
+                ':uid'       => $userId,
+                ':dp_id'     => $maDatPhongId,
+                ':so_diem'   => -$loyaltyPointsUsed,
+                ':so_du_sau' => $newBalanceAfter,
+                ':mo_ta'     => 'Đổi ' . $loyaltyPointsUsed . ' điểm cho đơn ' . $maDatPhong . ' (-' . number_format($loyaltyDiscountVnd, 0, ',', '.') . ' ₫)',
+                ':actor'     => $userId,
+            ]);
+        }
+    }
 
-    // 2. Insert DATPHONG_PHONG
+    // 2. [WR-BOOK-002] Insert N dòng DATPHONG_PHONG, N*nights dòng DATPHONG_GIA_PHONG & N dòng LICH_SU_GIU_PHONG theo Ma_Loai_Phong ASC
     $sqlDPP = "
         INSERT INTO DATPHONG_PHONG (
             Ma_Dat_Phong, Ma_Loai_Phong,
@@ -780,30 +661,57 @@ try {
         )
     ";
     $stmtDPP = $db->prepare($sqlDPP);
-    $stmtDPP->execute([
-        ':dp_id'      => $maDatPhongId,
-        ':rid'        => $roomId,
-        ':so_phong'   => $rooms,
-        ':so_nguoi'   => $guests,
-        ':so_tre_em'  => $children,
-        ':gia'        => $giaHienTai,
-        ':thanh_tien' => $tienPhong,
-    ]);
-    $maDatPhongPhongId = (int)$db->lastInsertId();
 
-    // 2a. Lưu snapshot giá từng đêm vào DATPHONG_GIA_PHONG (bảo toàn giá đơn cũ)
-    if (!empty($nightlyBreakdown) && $maDatPhongPhongId > 0) {
-        $sqlDPGP = "
-            INSERT INTO DATPHONG_GIA_PHONG (Ma_Dat_Phong_Phong, Ngay_Luu_Tru, Gia_Moi_Dem)
-            VALUES (:dpp_id, :ngay, :gia)
-        ";
-        $stmtDPGP = $db->prepare($sqlDPGP);
-        foreach ($nightlyBreakdown as $nb) {
-            $stmtDPGP->execute([
-                ':dpp_id' => $maDatPhongPhongId,
-                ':ngay'   => $nb['ngay'],
-                ':gia'    => $nb['gia_thuc_te'],
-            ]);
+    $sqlDPGP = "
+        INSERT INTO DATPHONG_GIA_PHONG (Ma_Dat_Phong_Phong, Ngay_Luu_Tru, Gia_Moi_Dem)
+        VALUES (:dpp_id, :ngay, :gia)
+    ";
+    $stmtDPGP = $db->prepare($sqlDPGP);
+
+    foreach ($roomLines as $rLineSave) {
+        $lineRid   = (int)$rLineSave['ma_loai_phong'];
+        $lineQty   = (int)$rLineSave['so_luong_phong'];
+        $lineA     = (int)$rLineSave['so_nguoi_lon'];
+        $lineC     = (int)$rLineSave['so_tre_em'];
+        $lineAvg   = (float)$rLineSave['gia_moi_dem'];
+        $lineTotal = (float)$rLineSave['thanh_tien'];
+        $lineNb    = (array)($rLineSave['nightly_breakdown'] ?? []);
+
+        logRoomHoldAudit(
+            $db,
+            $maDatPhongId,
+            $hotelId,
+            $lineRid,
+            $lineQty,
+            'hold_created',
+            $holdExpiresAt,
+            null,
+            $trangThaiDatPhong,
+            $userId,
+            $userId ? 'customer' : 'guest',
+            'Giữ chỗ tạo đơn mới ' . $maDatPhong . ' (' . (string)$rLineSave['ten_loai_phong'] . ' ×' . $lineQty . ', Hết hạn: ' . $holdExpiresAt . ')'
+        );
+
+        $stmtDPP->execute([
+            ':dp_id'      => $maDatPhongId,
+            ':rid'        => $lineRid,
+            ':so_phong'   => $lineQty,
+            ':so_nguoi'   => $lineA,
+            ':so_tre_em'  => $lineC,
+            ':gia'        => $lineAvg,
+            ':thanh_tien' => $lineTotal,
+        ]);
+        $maDatPhongPhongId = (int)$db->lastInsertId();
+
+        // 2a. Lưu snapshot giá từng đêm vào DATPHONG_GIA_PHONG (bảo toàn giá đơn cũ cho từng loại phòng)
+        if (!empty($lineNb) && $maDatPhongPhongId > 0) {
+            foreach ($lineNb as $nb) {
+                $stmtDPGP->execute([
+                    ':dpp_id' => $maDatPhongPhongId,
+                    ':ngay'   => $nb['ngay'],
+                    ':gia'    => $nb['gia_thuc_te'],
+                ]);
+            }
         }
     }
 
@@ -829,32 +737,28 @@ try {
         }
     }
 
-    // 2c. [WR-BOOK-010] Lưu thông tin khách lưu trú chính vào KHACH_O (trong cùng transaction, đối chiếu cột phòng thủ)
-    if ($maDatPhongId > 0 && isset($khachOCols['ma_dat_phong'], $khachOCols['ho_ten'])) {
-        $koCols   = [$khachOCols['ma_dat_phong'], $khachOCols['ho_ten']];
-        $koVals   = [':dp_id', ':ho_ten'];
-        $koParams = [
-            ':dp_id'  => $maDatPhongId,
-            ':ho_ten' => mb_substr($contactName, 0, 100, 'UTF-8'),
-        ];
-        if (isset($khachOCols['so_giay_to'])) {
-            $koCols[]                = $khachOCols['so_giay_to'];
-            $koVals[]                = ':so_giay_to';
-            $koParams[':so_giay_to'] = $guestIdNumber !== '' ? mb_substr($guestIdNumber, 0, 50, 'UTF-8') : null;
-        }
-        if (isset($khachOCols['quoc_tich'])) {
-            $koCols[]               = $khachOCols['quoc_tich'];
-            $koVals[]               = ':quoc_tich';
-            $koParams[':quoc_tich'] = mb_substr($guestNation, 0, 100, 'UTF-8');
-        }
-        if (isset($khachOCols['ngay_sinh'])) {
-            $koCols[]               = $khachOCols['ngay_sinh'];
-            $koVals[]               = ':ngay_sinh';
-            $koParams[':ngay_sinh'] = $guestDob;
-        }
-        $sqlKO = 'INSERT INTO KHACH_O (' . implode(', ', $koCols) . ') VALUES (' . implode(', ', $koVals) . ')';
+    // 2c. [WR-BOOK-010] Lưu toàn bộ danh sách khách lưu trú vào KHACH_O (trong cùng transaction, đối chiếu cột phòng thủ)
+    if ($maDatPhongId > 0 && !empty($stayGuestsPayload) && isset($khachOCols['ma_dat_phong'], $khachOCols['ho_ten'])) {
+        $koCols = [$khachOCols['ma_dat_phong'], $khachOCols['ho_ten']];
+        $koVals = [':dp_id', ':ho_ten'];
+        $hasIdCol  = isset($khachOCols['so_giay_to']);
+        $hasNatCol = isset($khachOCols['quoc_tich']);
+        $hasDobCol = isset($khachOCols['ngay_sinh']);
+        if ($hasIdCol)  { $koCols[] = $khachOCols['so_giay_to']; $koVals[] = ':so_giay_to'; }
+        if ($hasNatCol) { $koCols[] = $khachOCols['quoc_tich'];  $koVals[] = ':quoc_tich'; }
+        if ($hasDobCol) { $koCols[] = $khachOCols['ngay_sinh'];  $koVals[] = ':ngay_sinh'; }
+        $sqlKO  = 'INSERT INTO KHACH_O (' . implode(', ', $koCols) . ') VALUES (' . implode(', ', $koVals) . ')';
         $stmtKO = $db->prepare($sqlKO);
-        $stmtKO->execute($koParams);
+        foreach ($stayGuestsPayload as $sgItem) {
+            $koParams = [
+                ':dp_id'  => $maDatPhongId,
+                ':ho_ten' => $sgItem['ho_ten'],
+            ];
+            if ($hasIdCol)  $koParams[':so_giay_to'] = $sgItem['so_giay_to'];
+            if ($hasNatCol) $koParams[':quoc_tich']  = $sgItem['quoc_tich'];
+            if ($hasDobCol) $koParams[':ngay_sinh']  = $sgItem['ngay_sinh'];
+            $stmtKO->execute($koParams);
+        }
     }
 
     // 3. Insert THANHTOAN (với VNPay, vnpay-create-payment.php sẽ tạo bản ghi kèm Ma_Giao_Dich vnp_TxnRef;
@@ -940,9 +844,13 @@ try {
         . '&pm=' . urlencode($paymentMethod));
     exit;
 
-} catch (Exception $e) {
+} catch (\Throwable $e) {
     if ($db->inTransaction()) {
         $db->rollBack();
+    }
+    error_log('[BookingOne][xu-ly-dat-phong] ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    if (!headers_sent()) {
+        http_response_code(500);
     }
     // Hiển thị lỗi thân thiện
     $pageTitle = 'Lỗi đặt phòng';

@@ -91,7 +91,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $newHash = password_hash($pw, PASSWORD_DEFAULT);
                         $uid     = (int)$locked['Ma_Nguoi_Dung'];
 
-                        $db->prepare("UPDATE NGUOIDUNG SET Mat_Khau_Hash = :hash, Ngay_Cap_Nhat = NOW() WHERE Ma_Nguoi_Dung = :uid")
+                        // [BC173 / WR-AUTH-004] Xóa cờ Bat_Buoc_Doi_Mat_Khau=0 và ghi nhận Ngay_Doi_Mat_Khau=NOW()
+                        $resetSetCols = ['Mat_Khau_Hash = :hash', 'Ngay_Cap_Nhat = NOW()'];
+                        if (function_exists('boUserTableHasColumn') && boUserTableHasColumn($db, 'Bat_Buoc_Doi_Mat_Khau')) {
+                            $resetSetCols[] = 'Bat_Buoc_Doi_Mat_Khau = 0';
+                        }
+                        if (function_exists('boUserTableHasColumn') && boUserTableHasColumn($db, 'Ngay_Doi_Mat_Khau')) {
+                            $resetSetCols[] = 'Ngay_Doi_Mat_Khau = NOW()';
+                        }
+                        $db->prepare('UPDATE NGUOIDUNG SET ' . implode(', ', $resetSetCols) . ' WHERE Ma_Nguoi_Dung = :uid')
                            ->execute([':hash' => $newHash, ':uid' => $uid]);
 
                         // Vô hiệu hóa token hiện tại và mọi token chưa dùng của tài khoản

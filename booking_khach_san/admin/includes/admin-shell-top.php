@@ -47,13 +47,16 @@ $_admIsActive = static function (string $needle) use ($_scriptNorm): string {
 $_admPendingNotif = 0;
 $_admNotifUrl = BASE_URL . 'admin/yeu-cau-dat-phong/';
 $_admShellCounts = [
-    'requests_open'    => 0,
-    'partners_pending' => 0,
-    'hotels_pending'   => 0,
-    'refunds_open'     => 0,
-    'bookings_pending' => 0,
-    'messages_unread'  => 0,
-    'tickets_open'     => 0,
+    'requests_open'       => 0,
+    'partners_pending'    => 0,
+    'hotels_pending'      => 0,
+    'refunds_open'        => 0,
+    'bookings_pending'    => 0,
+    'payments_pending'    => 0,
+    'commissions_pending' => 0,
+    'extensions_pending'  => 0,
+    'messages_unread'     => 0,
+    'tickets_open'        => 0,
 ];
 $_haShellManaged = [];
 $_haShellSelectedId = 0;
@@ -116,6 +119,19 @@ try {
                 require_once $hmPath;
                 $_haShellManaged = getManageableHotelsForPartner($db, currentUserId(), currentUserRole());
                 $_haShellSelectedId = resolvePartnerActiveHotelScope($_haShellManaged);
+                // [BC173 / WR-HA-002] Enforce Manager PIN gate when Hotel Admin selects a PIN-protected hotel (opt-in only; default 0)
+                if (
+                    $_haShellSelectedId > 0
+                    && strpos($_scriptNorm, 'xac-thuc-pin.php') === false
+                    && strpos($_scriptNorm, 'dang-xuat.php') === false
+                    && function_exists('boRequireHotelManagerPinOrRedirect')
+                ) {
+                    boRequireHotelManagerPinOrRedirect(
+                        $db,
+                        $_haShellSelectedId,
+                        (string)($_SERVER['REQUEST_URI'] ?? (BASE_URL . 'admin/'))
+                    );
+                }
                 if (!empty($_haShellManaged)) {
                     $allIds = array_map(static fn($h) => (int)$h['Ma_Khach_San'], $_haShellManaged);
                     $_haShellCoverMap = getHotelCoverImageMap($db, $allIds);
@@ -127,12 +143,57 @@ try {
                     }
                     $scopeIds = $_haShellSelectedId > 0 ? [$_haShellSelectedId] : $allIds;
                     $ids = implode(',', $scopeIds);
-                    $_admPendingNotif = (int)$db->query("SELECT COUNT(*) FROM DATPHONG WHERE Ma_Khach_San IN ($ids) AND Trang_Thai_Dat_Phong = 'cho_xac_nhan'")->fetchColumn();
-                    $_admNotifUrl = BASE_URL . 'admin/dat-phong/?status=cho_xac_nhan' . ($_haShellSelectedId > 0 ? '&hotel_id=' . $_haShellSelectedId : '');
+                    try {
+                        $_admShellCounts['bookings_pending'] = (int)$db->query("SELECT COUNT(*) FROM DATPHONG WHERE Ma_Khach_San IN ($ids) AND Trang_Thai_Dat_Phong = 'cho_xac_nhan'")->fetchColumn();
+                    } catch (Throwable $e) {
+                        $_admShellCounts['bookings_pending'] = 0;
+                    }
+                    try {
+                        $_admShellCounts['extensions_pending'] = (int)$db->query("SELECT COUNT(*) FROM YEU_CAU_GIA_HAN WHERE Ma_Khach_San IN ($ids) AND Trang_Thai = 'cho_duyet'")->fetchColumn();
+                    } catch (Throwable $e) {
+                        $_admShellCounts['extensions_pending'] = 0;
+                    }
+                    try {
+                        $_admShellCounts['payments_pending'] = (int)$db->query("
+                            SELECT COUNT(*) FROM (
+                                SELECT DISTINCT dp.Ma_Dat_Phong
+                                FROM DATPHONG dp
+                                LEFT JOIN THANHTOAN tt ON tt.Ma_Dat_Phong = dp.Ma_Dat_Phong AND tt.Trang_Thai = 'cho_thanh_toan'
+                                WHERE dp.Ma_Khach_San IN ($ids)
+                                  AND dp.Trang_Thai_Dat_Phong != 'da_huy'
+                                  AND (dp.Trang_Thai_Thanh_Toan = 'cho_xac_nhan_coc' OR tt.Ma_Thanh_Toan IS NOT NULL)
+                            ) t_pay_pend
+                        ")->fetchColumn();
+                    } catch (Throwable $e) {
+                        $_admShellCounts['payments_pending'] = 0;
+                    }
+                    try {
+                        $_admShellCounts['commissions_pending'] = (int)$db->query("
+                            SELECT COUNT(*)
+                            FROM KY_QUYET_TOAN_HOA_HONG
+                            WHERE Ma_Khach_San IN ($ids)
+                              AND Trang_Thai IN ('nhap', 'cho_xac_nhan_chi')
+                        ")->fetchColumn();
+                    } catch (Throwable $e) {
+                        $_admShellCounts['commissions_pending'] = 0;
+                    }
                     try {
                         $_admShellCounts['messages_unread'] = (int)$db->query("SELECT COUNT(*) FROM TINNHAN_KHACHSAN WHERE Ma_Khach_San IN ($ids) AND Vai_Tro_Gui = 'customer' AND Da_Doc = 0")->fetchColumn();
                     } catch (Throwable $e) {
                         $_admShellCounts['messages_unread'] = 0;
+                    }
+                    $_admPendingNotif = $_admShellCounts['bookings_pending']
+                        + $_admShellCounts['extensions_pending']
+                        + $_admShellCounts['payments_pending']
+                        + $_admShellCounts['commissions_pending'];
+                    if ($_admShellCounts['bookings_pending'] > 0 || $_admShellCounts['extensions_pending'] > 0) {
+                        $_admNotifUrl = BASE_URL . 'admin/dat-phong/?status=cho_xac_nhan' . ($_haShellSelectedId > 0 ? '&hotel_id=' . $_haShellSelectedId : '');
+                    } elseif ($_admShellCounts['payments_pending'] > 0) {
+                        $_admNotifUrl = BASE_URL . 'admin/thanh-toan/?status=cho_thanh_toan' . ($_haShellSelectedId > 0 ? '&hotel_id=' . $_haShellSelectedId : '');
+                    } elseif ($_admShellCounts['commissions_pending'] > 0) {
+                        $_admNotifUrl = BASE_URL . 'admin/hoa-hong/' . ($_haShellSelectedId > 0 ? '?hotel_id=' . $_haShellSelectedId : '');
+                    } else {
+                        $_admNotifUrl = BASE_URL . 'admin/dat-phong/' . ($_haShellSelectedId > 0 ? '?hotel_id=' . $_haShellSelectedId : '');
                     }
                 }
             }
@@ -247,6 +308,9 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 <a href="<?= BASE_URL ?>admin/loai-phong/" class="adm-nav-link <?= $_admIsActive('/admin/loai-phong/') ?>">
                     <i class="fa-solid fa-bed"></i><span>Quản lý loại phòng</span>
                 </a>
+                <a href="<?= BASE_URL ?>admin/phong/" class="adm-nav-link <?= $_admIsActive('/admin/phong/') ?>">
+                    <i class="fa-solid fa-door-closed"></i><span>Quản lý phòng vật lý</span>
+                </a>
             </div>
 
             <div class="adm-nav-group">
@@ -264,8 +328,12 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
 
             <div class="adm-nav-group">
                 <div class="adm-nav-group-title">Booking &amp; Lễ tân</div>
+                <?php $_haBkNavBadge = (int)$_admShellCounts['bookings_pending'] + (int)$_admShellCounts['extensions_pending']; ?>
                 <a href="<?= BASE_URL ?>admin/dat-phong/" class="adm-nav-link <?= ($_admIsActive('/admin/dat-phong/') && !$_admIsActive('check-in-out.php')) ? 'active' : '' ?>">
                     <i class="fa-solid fa-calendar-check"></i><span>Booking &amp; Đặt phòng</span>
+                    <?php if ($_haBkNavBadge > 0): ?>
+                        <span class="adm-nav-badge adm-nav-badge--amber" title="<?= (int)$_admShellCounts['bookings_pending'] ?> đơn chờ XN<?= $_admShellCounts['extensions_pending'] > 0 ? (' · ' . (int)$_admShellCounts['extensions_pending'] . ' yêu cầu gia hạn') : '' ?>"><?= $_haBkNavBadge ?></span>
+                    <?php endif; ?>
                 </a>
                 <a href="<?= BASE_URL ?>admin/dat-phong/check-in-out.php" class="adm-nav-link <?= $_admIsActive('check-in-out.php') ?>">
                     <i class="fa-solid fa-bell-concierge"></i><span>Check-in / Check-out</span>
@@ -285,9 +353,15 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 <div class="adm-nav-group-title">Tài chính &amp; Báo cáo</div>
                 <a href="<?= BASE_URL ?>admin/thanh-toan/" class="adm-nav-link <?= $_admIsActive('/admin/thanh-toan/') ?>">
                     <i class="fa-solid fa-credit-card"></i><span>Thanh toán</span>
+                    <?php if ($_admShellCounts['payments_pending'] > 0): ?>
+                        <span class="adm-nav-badge adm-nav-badge--amber" title="Giao dịch / đặt cọc chờ xử lý"><?= (int)$_admShellCounts['payments_pending'] ?></span>
+                    <?php endif; ?>
                 </a>
                 <a href="<?= BASE_URL ?>admin/hoa-hong/" class="adm-nav-link <?= $_admIsActive('/admin/hoa-hong/') ?>">
                     <i class="fa-solid fa-file-invoice-dollar"></i><span>Đối soát hoa hồng</span>
+                    <?php if ($_admShellCounts['commissions_pending'] > 0): ?>
+                        <span class="adm-nav-badge" title="Kỳ quyết toán hoa hồng cần xử lý"><?= (int)$_admShellCounts['commissions_pending'] ?></span>
+                    <?php endif; ?>
                 </a>
                 <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/hop-dong.php" class="adm-nav-link <?= $_admIsActive('hop-dong.php') ?>">
                     <i class="fa-solid fa-file-contract"></i><span>Hợp đồng đối tác</span>
@@ -437,6 +511,9 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 <a href="<?= BASE_URL ?>admin/ton-phong/" class="adm-nav-link <?= $_admIsActive('/admin/ton-phong/') ?>">
                     <i class="fa-solid fa-calendar-days"></i><span>Lịch tồn phòng</span>
                 </a>
+                <a href="<?= BASE_URL ?>admin/phong/" class="adm-nav-link <?= $_admIsActive('/admin/phong/') ?>">
+                    <i class="fa-solid fa-door-closed"></i><span>Quản lý phòng vật lý</span>
+                </a>
                 <a href="<?= BASE_URL ?>admin/dich-vu/" class="adm-nav-link <?= $_admIsActive('/admin/dich-vu/') ?>">
                     <i class="fa-solid fa-concierge-bell"></i><span>Dịch vụ đi kèm</span>
                 </a>
@@ -466,6 +543,9 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 <a href="<?= BASE_URL ?>admin/danh-muc/" class="adm-nav-link <?= $_admIsActive('/admin/danh-muc/') ?>">
                     <i class="fa-solid fa-ticket"></i><span>Khuyến mãi &amp; Danh mục</span>
                 </a>
+                <a href="<?= BASE_URL ?>admin/cau-hinh-thanh-vien/" class="adm-nav-link <?= $_admIsActive('/admin/cau-hinh-thanh-vien/') ?>">
+                    <i class="fa-solid fa-medal"></i><span>Cấu hình hạng thành viên</span>
+                </a>
                 <a href="<?= BASE_URL ?>admin/nguoi-dung/" class="adm-nav-link <?= $_admIsActive('/admin/nguoi-dung/') ?>">
                     <i class="fa-solid fa-users-gear"></i><span>Người dùng &amp; Phân quyền</span>
                 </a>
@@ -486,9 +566,13 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
             <a href="<?= BASE_URL ?>" class="adm-foot-link">
                 <i class="fa-solid fa-arrow-up-right-from-square"></i><span>Xem trang khách hàng</span>
             </a>
-            <a href="<?= BASE_URL ?>dang-xuat.php" class="adm-foot-link adm-foot-link--danger">
-                <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
-            </a>
+            <?php $_admLogoutCsrf = function_exists('generateCsrfToken') ? generateCsrfToken() : ''; ?>
+            <form method="POST" action="<?= BASE_URL ?>admin/dang-xuat.php" style="margin:0" data-no-lock="1">
+                <input type="hidden" name="csrf_token" value="<?= e($_admLogoutCsrf) ?>">
+                <button type="submit" class="adm-foot-link adm-foot-link--danger" style="width:100%;background:transparent;border:0;cursor:pointer;font:inherit;text-align:left">
+                    <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
+                </button>
+            </form>
         </div>
     </aside>
 
@@ -498,7 +582,7 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 <button type="button" class="adm-menu-btn" id="admDrawerToggle" aria-label="Mở menu quản trị">
                     <i class="fa-solid fa-bars"></i>
                 </button>
-                <div style="min-width:0">
+                <div class="adm-topbar-heading" style="min-width:0;flex:1">
                     <div class="adm-breadcrumb">
                         <a href="<?= BASE_URL ?>admin/"><?= e($_admRoleMeta['portal_name']) ?></a>
                         <span>/</span>
@@ -513,12 +597,12 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 ?>
                 <div class="adm-user-pill ha-topbar-hotel-pill" style="background:#f0f9ff;border-color:#bae6fd;color:#0369a1" title="Đang lọc theo khách sạn được chọn">
                     <?php if (!empty($_selCov['has_real_image'])): ?>
-                        <img src="<?= e($_selCov['url']) ?>" alt="" style="width:24px;height:24px;border-radius:6px;object-fit:cover">
+                        <img src="<?= e($_selCov['url']) ?>" alt="" style="width:24px;height:24px;border-radius:6px;object-fit:cover;flex-shrink:0">
                     <?php else: ?>
                         <i class="fa-solid fa-hotel"></i>
                     <?php endif; ?>
-                    <span class="adm-user-name">#<?= (int)$_haShellSelectedHotel['Ma_Khach_San'] ?> · <?= e(mb_substr((string)$_haShellSelectedHotel['Ten_Khach_San'], 0, 24, 'UTF-8')) ?></span>
-                    <a href="?switch_hotel_id=0" style="color:#0284c7;text-decoration:none;font-size:11px;font-weight:800" title="Xem tất cả khách sạn được giao">× Tất cả</a>
+                    <span class="adm-user-name ha-topbar-hotel-name">#<?= (int)$_haShellSelectedHotel['Ma_Khach_San'] ?> · <?= e(mb_substr((string)$_haShellSelectedHotel['Ten_Khach_San'], 0, 24, 'UTF-8')) ?></span>
+                    <a href="?switch_hotel_id=0" class="ha-topbar-hotel-reset" style="color:#0284c7;text-decoration:none;font-size:11px;font-weight:800" title="Xem tất cả khách sạn được giao">× Tất cả</a>
                 </div>
                 <?php endif; ?>
                 <?php if ($_admPendingNotif > 0): ?>

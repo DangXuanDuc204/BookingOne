@@ -1,0 +1,958 @@
+{
+  "audit_id": "BC173_QA_DIRECTOR_RUNTIME_SQL_RECONCILIATION",
+  "generated_at": "2026-12-06T16:14:42+07:00",
+  "auditor": "qa-director-173",
+  "independence_declaration": {
+    "product_code_edits": 0,
+    "database_writes_by_sql_audit": 0,
+    "sql_session_mode": "SET SESSION TRANSACTION READ ONLY (+07:00)",
+    "docs_thesis_final_diff": 0,
+    "pii_and_secrets_masked": true
+  },
+  "git_thesis_final_guard": {
+    "baseline_git_commit": "6541838",
+    "clean_zero_diff": true,
+    "output": ""
+  },
+  "php_lint_and_bom_all": {
+    "php_binary": "C:\\xampp\\php\\php.exe",
+    "total_php_files_checked": 184,
+    "passed": 184,
+    "failed_count": 0,
+    "failed": [],
+    "utf8_bom_count": 0,
+    "utf8_bom_files": [],
+    "pass": true
+  },
+  "pytest_bookingone_ai": {
+    "command": "python -m pytest -q -p no:cacheprovider",
+    "exit_code": 0,
+    "passed": 64,
+    "failed": 0,
+    "total": 64,
+    "duration_seconds": 12.47,
+    "summary_line": "64 passed in 11.42s",
+    "status": "PASS"
+  },
+  "live_http_security_and_ai_checks": {
+    "health_php": {
+      "status": 200,
+      "latency_ms": 134.69,
+      "server_header": "Apache",
+      "content_encoding": "gzip",
+      "payload": {
+        "status": "ok",
+        "db_ok": true,
+        "flask_ai_ok": true,
+        "scheduler_last_run": {
+          "release_expired_holds": "2026-12-06 15:58:01",
+          "rolling_calendar": "2026-12-06T13:22:22+07:00"
+        },
+        "app_tz": "Asia/Ho_Chi_Minh",
+        "timestamp": "2026-12-06T16:01:47+07:00"
+      },
+      "pass": true
+    },
+    "waitress_5000_health_unauth": {
+      "status": 200,
+      "server_header": "BookingOne-AI",
+      "x_frame_options": "DENY",
+      "x_content_type_options": "nosniff",
+      "cache_control": "no-store",
+      "payload": {
+        "authenticated": false,
+        "service": "BookingOne Hybrid Recommendation API",
+        "status": "healthy",
+        "version": "bc173"
+      },
+      "pass": true
+    },
+    "waitress_5000_health_auth": {
+      "status": 200,
+      "server_header": "BookingOne-AI",
+      "payload": {
+        "api_port": 5000,
+        "authenticated": true,
+        "catalog_cache_swr_sec": 60.0,
+        "catalog_cache_ttl_sec": 20.0,
+        "database": "connected",
+        "database_name": "ql_datphongkhachsan",
+        "mysql_curdate": "2026-12-06",
+        "mysql_now": "2026-12-06 16:01:01",
+        "mysql_session_tz": "+07:00",
+        "server_date": "2026-12-06",
+        "server_time": "2026-12-06T16:01:48+07:00",
+        "server_timezone": "Asia/Ho_Chi_Minh",
+        "service": "BookingOne Hybrid Recommendation API",
+        "status": "healthy",
+        "total_amenities": 32,
+        "total_room_types": 557,
+        "version": "bc173"
+      },
+      "pass": true
+    },
+    "waitress_5000_price_model_status": {
+      "unauth_status": 401,
+      "auth_status": 200,
+      "latency_ms": 93.34,
+      "readiness": "CHUA_DU_DU_LIEU",
+      "model_ready": false,
+      "checkout_price_source": "mysql_gia_phong",
+      "statistical_reference_is_ml_prediction": false,
+      "live_verified_commercial_paid": null,
+      "pass": true
+    },
+    "apache_security_headers_index": {
+      "status": 200,
+      "server": "Apache",
+      "server_is_apache_only": true,
+      "x_powered_by": null,
+      "x_powered_by_absent": true,
+      "content_encoding": "gzip",
+      "wire_bytes": 24789,
+      "decoded_bytes": 217820,
+      "x_frame_options": "SAMEORIGIN",
+      "x_content_type_options": "nosniff",
+      "referrer_policy": "strict-origin-when-cross-origin",
+      "permissions_policy": "camera=(), microphone=(), geolocation=(self)",
+      "csp_present": true,
+      "csp_has_unsafe_eval": false,
+      "csp_has_localhost_5000": false,
+      "pass": true
+    },
+    "blocked_paths_and_idor": {
+      "unauth_booking_success_2": 403,
+      "image_licenses_json": 403,
+      "webroot_dot_env": 403,
+      "assets_images_evil_php": 403,
+      "cron_release_expired_holds_webroot": 403,
+      "includes_physical_room_functions": 403,
+      "all_403": true
+    }
+  },
+  "live_warm_5run_latencies": {
+    "index_php": {
+      "runs_ms": [
+        143.72,
+        80.45,
+        75.44,
+        62.01,
+        90.52
+      ],
+      "median_ms": 80.45,
+      "min_ms": 62.01,
+      "max_ms": 143.72,
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "wire_bytes": 24789,
+      "decoded_bytes": 217820,
+      "content_encoding": "gzip"
+    },
+    "tim_kiem_php": {
+      "runs_ms": [
+        101.85,
+        94.31,
+        105.03,
+        109.11,
+        89.48
+      ],
+      "median_ms": 101.85,
+      "min_ms": 89.48,
+      "max_ms": 109.11,
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "wire_bytes": 36447,
+      "decoded_bytes": 339560,
+      "content_encoding": "gzip"
+    },
+    "goi_y_khach_san_php": {
+      "runs_ms": [
+        136.7,
+        134.33,
+        147.26,
+        137.92,
+        110.83
+      ],
+      "median_ms": 136.7,
+      "min_ms": 110.83,
+      "max_ms": 147.26,
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "wire_bytes": 21983,
+      "decoded_bytes": 206911,
+      "content_encoding": "gzip"
+    },
+    "health_php": {
+      "runs_ms": [
+        94.25,
+        94.77,
+        92.75,
+        78.1,
+        96.43
+      ],
+      "median_ms": 94.25,
+      "min_ms": 78.1,
+      "max_ms": 96.43,
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "wire_bytes": 185,
+      "decoded_bytes": 231,
+      "content_encoding": "gzip"
+    },
+    "ai_recommendations_auth": {
+      "runs_ms": [
+        26.21,
+        31.5,
+        31.03,
+        8.63,
+        21.59
+      ],
+      "median_ms": 26.21,
+      "min_ms": 8.63,
+      "max_ms": 31.5,
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "wire_bytes": 53964,
+      "decoded_bytes": 53964,
+      "content_encoding": null
+    },
+    "ai_price_model_status_auth": {
+      "runs_ms": [
+        78.14,
+        75.26,
+        79.62,
+        77.19,
+        77.2
+      ],
+      "median_ms": 77.2,
+      "min_ms": 75.26,
+      "max_ms": 79.62,
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "wire_bytes": 9611,
+      "decoded_bytes": 9611,
+      "content_encoding": null
+    }
+  },
+  "live_sql_audit_readonly": {
+    "mysql_version": "10.4.32-MariaDB",
+    "session_tz": "+07:00",
+    "innodb_buffer_pool_bytes": 16777216,
+    "innodb_buffer_pool_mb": 16,
+    "visible_dbs_app_user": [
+      "information_schema",
+      "ql_datphongkhachsan",
+      "test"
+    ],
+    "test_schema_tables": 0,
+    "schema_objects": {
+      "base_tables": 73,
+      "views": 3,
+      "foreign_keys": 90,
+      "distinct_indexes": 239
+    },
+    "table_counts": {
+      "KHACHSAN": 207,
+      "LOAI_PHONG": 557,
+      "PHONG": 0,
+      "PHAN_PHONG_LUUTRU": 0,
+      "PHONG_BAO_TRI_LICH": 0,
+      "YEU_CAU_GIA_HAN": 0,
+      "CHI_PHI_PHAT_SINH_LUUTRU": 0,
+      "LICHSU_LUUTRU": 0,
+      "DATPHONG": 135,
+      "DATPHONG_PHONG": 137,
+      "DATPHONG_DICHVU": 3,
+      "THANHTOAN": 134,
+      "NGUOIDUNG": 14,
+      "DOITAC": 4,
+      "HOP_DONG_DOI_TAC": 0,
+      "CAU_HINH_HOA_HONG": 0,
+      "HOANTIEN": 0,
+      "YEU_CAU_HOP_TAC": 0,
+      "TAI_LIEU_DOITAC": 0,
+      "LICH_SU_DIEM_THUONG": 25,
+      "CAU_HINH_HANG_THANH_VIEN": 4,
+      "EMAIL_OTP_CODES": 1,
+      "TINNHAN_KHACHSAN": 4,
+      "LIEN_HE_HOTRO": 1,
+      "SECURITY_AUDIT_LOG": 134,
+      "EMAIL_LOG": 33,
+      "PHONG_TON": 25718,
+      "KHACH_O": 4,
+      "YEUTHICH_KHACHSAN": 3
+    },
+    "pin_enabled_hotels": 0,
+    "member_tier_active_count": 0,
+    "member_tiers": [
+      {
+        "Ma_Hang": "bronze",
+        "Kich_Hoat": "0",
+        "Kich_Hoat_Giam_Gia": "0",
+        "Ty_Le_Giam_Gia": "0.00",
+        "Kich_Hoat_Chinh_Sach_Huy": "0"
+      },
+      {
+        "Ma_Hang": "gold",
+        "Kich_Hoat": "0",
+        "Kich_Hoat_Giam_Gia": "0",
+        "Ty_Le_Giam_Gia": "0.00",
+        "Kich_Hoat_Chinh_Sach_Huy": "0"
+      },
+      {
+        "Ma_Hang": "platinum",
+        "Kich_Hoat": "0",
+        "Kich_Hoat_Giam_Gia": "0",
+        "Ty_Le_Giam_Gia": "0.00",
+        "Kich_Hoat_Chinh_Sach_Huy": "0"
+      },
+      {
+        "Ma_Hang": "silver",
+        "Kich_Hoat": "0",
+        "Kich_Hoat_Giam_Gia": "0",
+        "Ty_Le_Giam_Gia": "0.00",
+        "Kich_Hoat_Chinh_Sach_Huy": "0"
+      }
+    ],
+    "estimated_coords_count": 54,
+    "khachsan_by_status": [
+      {
+        "Trang_Thai": "active",
+        "cnt": "50"
+      },
+      {
+        "Trang_Thai": "inactive",
+        "cnt": "6"
+      },
+      {
+        "Trang_Thai": "pending",
+        "cnt": "5"
+      },
+      {
+        "Trang_Thai": "reference",
+        "cnt": "146"
+      }
+    ],
+    "commercial_verified_truth": {
+      "valid_bookings": 0,
+      "commercial_verified_net_collected_vnd": 0
+    },
+    "protected_bookings_655_665_693_694": [
+      {
+        "Ma_Dat_Phong": "655",
+        "Ma_Don_Dat_Phong": "BK20261206E2B170",
+        "Ma_Khach_San": "1",
+        "Ngay_Nhan_Phong": "2026-12-20",
+        "Ngay_Tra_Phong": "2026-12-21",
+        "Tam_Tinh": "429030.00",
+        "Thue_Phi": "0.00",
+        "So_Tien_Giam": "0.00",
+        "Tong_Tien": "771933.00",
+        "Trang_Thai_Dat_Phong": "da_huy",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Da_Giai_Phong_Giu_Cho": "1",
+        "Moi_Truong_Du_Lieu": "sandbox"
+      },
+      {
+        "Ma_Dat_Phong": "665",
+        "Ma_Don_Dat_Phong": "BK20261206761F4B",
+        "Ma_Khach_San": "1",
+        "Ngay_Nhan_Phong": "2026-12-28",
+        "Ngay_Tra_Phong": "2026-12-29",
+        "Tam_Tinh": "429030.00",
+        "Thue_Phi": "42903.00",
+        "So_Tien_Giam": "0.00",
+        "Tong_Tien": "671933.00",
+        "Trang_Thai_Dat_Phong": "da_huy",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Da_Giai_Phong_Giu_Cho": "1",
+        "Moi_Truong_Du_Lieu": "sandbox"
+      },
+      {
+        "Ma_Dat_Phong": "693",
+        "Ma_Don_Dat_Phong": "BK20261206D45868",
+        "Ma_Khach_San": "1",
+        "Ngay_Nhan_Phong": "2027-01-06",
+        "Ngay_Tra_Phong": "2027-01-09",
+        "Tam_Tinh": "4437090.00",
+        "Thue_Phi": "443709.00",
+        "So_Tien_Giam": "50000.00",
+        "Tong_Tien": "4830799.00",
+        "Trang_Thai_Dat_Phong": "da_huy",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Da_Giai_Phong_Giu_Cho": "1",
+        "Moi_Truong_Du_Lieu": "sandbox"
+      },
+      {
+        "Ma_Dat_Phong": "694",
+        "Ma_Don_Dat_Phong": "BK20261206B6DE53",
+        "Ma_Khach_San": "1",
+        "Ngay_Nhan_Phong": "2026-12-28",
+        "Ngay_Tra_Phong": "2026-12-30",
+        "Tam_Tinh": "2958060.00",
+        "Thue_Phi": "295806.00",
+        "So_Tien_Giam": "50000.00",
+        "Tong_Tien": "3503866.00",
+        "Trang_Thai_Dat_Phong": "da_huy",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Da_Giai_Phong_Giu_Cho": "1",
+        "Moi_Truong_Du_Lieu": "sandbox"
+      }
+    ],
+    "protected_payments_512_518": [
+      {
+        "Ma_Thanh_Toan": "512",
+        "Ma_Dat_Phong": "655",
+        "So_Tien": "192983.00",
+        "Cong_Thanh_Toan": "vnpay",
+        "Trang_Thai": "that_bai"
+      },
+      {
+        "Ma_Thanh_Toan": "518",
+        "Ma_Dat_Phong": "665",
+        "So_Tien": "167983.00",
+        "Cong_Thanh_Toan": "vnpay",
+        "Trang_Thai": "that_bai"
+      }
+    ],
+    "owner_bookings_1_to_5": [
+      {
+        "Ma_Dat_Phong": "1",
+        "Ma_Don_Dat_Phong": "BK001",
+        "Tong_Tien": "429030.00",
+        "Trang_Thai_Dat_Phong": "da_huy",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+        "Moi_Truong_Du_Lieu": "internal_thesis",
+        "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+      },
+      {
+        "Ma_Dat_Phong": "2",
+        "Ma_Don_Dat_Phong": "BK002",
+        "Tong_Tien": "3200000.00",
+        "Trang_Thai_Dat_Phong": "da_xac_nhan",
+        "Trang_Thai_Thanh_Toan": "da_thanh_toan",
+        "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+        "Moi_Truong_Du_Lieu": "internal_thesis",
+        "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+      },
+      {
+        "Ma_Dat_Phong": "3",
+        "Ma_Don_Dat_Phong": "BK202605080A3A9C",
+        "Tong_Tien": "1760000.00",
+        "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+        "Moi_Truong_Du_Lieu": "internal_thesis",
+        "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+      },
+      {
+        "Ma_Dat_Phong": "4",
+        "Ma_Don_Dat_Phong": "BK202605110D7D20",
+        "Tong_Tien": "3520000.00",
+        "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+        "Moi_Truong_Du_Lieu": "internal_thesis",
+        "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+      },
+      {
+        "Ma_Dat_Phong": "5",
+        "Ma_Don_Dat_Phong": "BK202605111E9331",
+        "Tong_Tien": "9240000.00",
+        "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Nguon_Du_Lieu_Giao_Dich": "seed_hidden_hotel",
+        "Moi_Truong_Du_Lieu": "historical_demo",
+        "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+      }
+    ],
+    "oa07_transactions_3_4": [
+      {
+        "Ma_Thanh_Toan": "3",
+        "Ma_Dat_Phong": "3",
+        "Cong_Thanh_Toan": "cash",
+        "So_Tien": "1760000.00",
+        "Trang_Thai": "cho_thanh_toan",
+        "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+        "Moi_Truong_Du_Lieu": "internal_thesis",
+        "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+      },
+      {
+        "Ma_Thanh_Toan": "4",
+        "Ma_Dat_Phong": "4",
+        "Cong_Thanh_Toan": "cash",
+        "So_Tien": "3520000.00",
+        "Trang_Thai": "cho_thanh_toan",
+        "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+        "Moi_Truong_Du_Lieu": "internal_thesis",
+        "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+      }
+    ],
+    "hanging_stock_cancelled_unreleased": 0,
+    "hotel1_qa_dates_stock": [
+      {
+        "Ma_Phong_Ton": "770",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-20",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "8"
+      },
+      {
+        "Ma_Phong_Ton": "617",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-28",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "8"
+      },
+      {
+        "Ma_Phong_Ton": "698",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-29",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "8"
+      },
+      {
+        "Ma_Phong_Ton": "1265",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2027-01-05",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "8"
+      },
+      {
+        "Ma_Phong_Ton": "1346",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2027-01-06",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "8"
+      },
+      {
+        "Ma_Phong_Ton": "626",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2027-01-07",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "8"
+      },
+      {
+        "Ma_Phong_Ton": "707",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2027-01-08",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "8"
+      },
+      {
+        "Ma_Phong_Ton": "1274",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2027-01-15",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "8"
+      },
+      {
+        "Ma_Phong_Ton": "1355",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2027-01-16",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "8"
+      },
+      {
+        "Ma_Phong_Ton": "771",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-20",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "5"
+      },
+      {
+        "Ma_Phong_Ton": "618",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-28",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "5"
+      },
+      {
+        "Ma_Phong_Ton": "699",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-29",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "5"
+      },
+      {
+        "Ma_Phong_Ton": "1266",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2027-01-05",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "5"
+      },
+      {
+        "Ma_Phong_Ton": "1347",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2027-01-06",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "5"
+      },
+      {
+        "Ma_Phong_Ton": "627",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2027-01-07",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "5"
+      },
+      {
+        "Ma_Phong_Ton": "708",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2027-01-08",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "5"
+      },
+      {
+        "Ma_Phong_Ton": "1275",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2027-01-15",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "5"
+      },
+      {
+        "Ma_Phong_Ton": "1356",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2027-01-16",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Bao_Tri": "0",
+        "So_Phong_Con_Trong": "5"
+      }
+    ],
+    "scheduler_hold_runs": {
+      "total_runs": 1358,
+      "completed_runs": 1358,
+      "failed_runs": 0,
+      "latest_run_id": 1368,
+      "latest_end_time": "2026-12-06 16:03:01",
+      "status": "PASS"
+    },
+    "email_log_summary": {
+      "total": 33,
+      "sent": 33,
+      "failed": 0,
+      "by_type": {
+        "booking_created": 16,
+        "partner_booking_created": 7,
+        "booking_cancelled": 3,
+        "partner_booking_cancelled": 3,
+        "booking_rescheduled": 1,
+        "partner_booking_rescheduled": 1,
+        "hotel_rejected": 1,
+        "refund_updated": 1
+      },
+      "status": "PASS"
+    },
+    "db_image_paths_audit": {
+      "tables": {
+        "ANH_KHACHSAN": {
+          "column": "Duong_Dan_Anh",
+          "rows_checked": 536,
+          "broken_count": 0,
+          "broken_samples": []
+        },
+        "ANH_LOAI_PHONG": {
+          "column": "Duong_Dan_Anh",
+          "rows_checked": 919,
+          "broken_count": 0,
+          "broken_samples": []
+        },
+        "CAM_NANG_DU_LICH": {
+          "column": "Anh_Dai_Dien",
+          "rows_checked": 4,
+          "broken_count": 0,
+          "broken_samples": []
+        },
+        "TINH_THANH": {
+          "column": "Hinh_Anh",
+          "rows_checked": 23,
+          "broken_count": 0,
+          "broken_samples": []
+        },
+        "NGUOIDUNG": {
+          "column": "Anh_Dai_Dien",
+          "rows_checked": 5,
+          "broken_count": 0,
+          "broken_samples": []
+        }
+      },
+      "total_rows_checked": 1487,
+      "total_broken": 0
+    },
+    "qa_accounts_clean_check": [
+      {
+        "Ma_Nguoi_Dung": "613",
+        "Vai_Tro": "customer",
+        "Trang_Thai": "active",
+        "Bat_Buoc_Doi_Mat_Khau": "0",
+        "Diem_Tich_Luy": "500",
+        "Cap_Thanh_Vien": "silver",
+        "username_is_null": "1",
+        "avatar_is_null": "1"
+      },
+      {
+        "Ma_Nguoi_Dung": "614",
+        "Vai_Tro": "admin",
+        "Trang_Thai": "active",
+        "Bat_Buoc_Doi_Mat_Khau": "0",
+        "Diem_Tich_Luy": "0",
+        "Cap_Thanh_Vien": "bronze",
+        "username_is_null": "1",
+        "avatar_is_null": "1"
+      },
+      {
+        "Ma_Nguoi_Dung": "1065",
+        "Vai_Tro": "operator",
+        "Trang_Thai": "active",
+        "Bat_Buoc_Doi_Mat_Khau": "0",
+        "Diem_Tich_Luy": "0",
+        "Cap_Thanh_Vien": "bronze",
+        "username_is_null": "1",
+        "avatar_is_null": "1"
+      },
+      {
+        "Ma_Nguoi_Dung": "1066",
+        "Vai_Tro": "hotel_admin",
+        "Trang_Thai": "active",
+        "Bat_Buoc_Doi_Mat_Khau": "0",
+        "Diem_Tich_Luy": "0",
+        "Cap_Thanh_Vien": "bronze",
+        "username_is_null": "1",
+        "avatar_is_null": "1"
+      }
+    ],
+    "temp_fixtures_cleaned": {
+      "hotel_354_exists": 0,
+      "booking_695_exists": 0,
+      "loai_phong_603_604_exists": 0
+    },
+    "databases_server_audit": {
+      "server_data_dir_schema_count": 13,
+      "server_total_databases_incl_information_schema": 14,
+      "bookingone_test_demo_db_count": 0,
+      "least_privilege_app_user_visible": [
+        "information_schema",
+        "ql_datphongkhachsan",
+        "test"
+      ],
+      "default_empty_test_schema_tables": 0
+    }
+  },
+  "disk_images_audit": {
+    "total_disk_images": 1534,
+    "wrong_extension_count": 0,
+    "wrong_extension_files": [],
+    "oversized_gt_512kb_count": 50,
+    "public_db_referenced_gt_500kb_count": 0,
+    "public_cross_hotel_dup_room_md5_groups": 13,
+    "note": "0/1,487 broken DB image paths; 0 wrong-extension files across all 1,534 disk images; 0 public DB-referenced catalog images >500 KB (50 disk files >512 KB are unreferenced orphans/hidden/inactive demo assets); 13 cross-hotel duplicate room MD5 groups remain on illustrative reference hotels awaiting real partner-licensed photography.",
+    "oversized_gt_512kb_sample_count": 50
+  },
+  "scheduler_and_backup_live": {
+    "windows_scheduled_tasks": [
+      {
+        "TaskName": "BookingOne_DailyBackup",
+        "State": "Ready",
+        "LogonType": "Interactive",
+        "RunLevel": "Limited",
+        "Execute": "C:\\Windows\\System32\\wscript.exe",
+        "Arguments": "//B //NoLogo \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_hidden.vbs\" \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_daily_backup.bat\"",
+        "LastRunTime": "2026-12-06T13:22:21.0000000+07:00",
+        "LastTaskResult": 0,
+        "NextRunTime": "2026-12-07T03:00:00.0000000+07:00",
+        "NumberOfMissedRuns": 0
+      },
+      {
+        "TaskName": "BookingOne_ExtendRollingCalendar",
+        "State": "Ready",
+        "LogonType": "Interactive",
+        "RunLevel": "Limited",
+        "Execute": "C:\\Windows\\System32\\wscript.exe",
+        "Arguments": "//B //NoLogo \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_hidden.vbs\" \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_extend_rolling_calendar.bat\" --apply --acquire-lock --days=365 --max-rows=3000",
+        "LastRunTime": "2026-12-06T13:22:21.0000000+07:00",
+        "LastTaskResult": 0,
+        "NextRunTime": "2026-12-07T02:15:00.0000000+07:00",
+        "NumberOfMissedRuns": 0
+      },
+      {
+        "TaskName": "BookingOne_ReleaseExpiredHolds",
+        "State": "Ready",
+        "LogonType": "Interactive",
+        "RunLevel": "Limited",
+        "Execute": "C:\\Windows\\System32\\wscript.exe",
+        "Arguments": "//B //NoLogo \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_hidden.vbs\" \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_release_expired_holds.bat\" --apply --acquire-lock --max-orders=50 --source=windows_task_scheduler",
+        "LastRunTime": "2026-12-06T15:58:01.0000000+07:00",
+        "LastTaskResult": 0,
+        "NextRunTime": "2026-12-06T16:03:00.0000000+07:00",
+        "NumberOfMissedRuns": 0
+      }
+    ],
+    "all_3_tasks_registered_and_ready": true,
+    "latest_automated_daily_backup": {
+      "filename": "ql_datphongkhachsan_20261206_132222.sql",
+      "bytes": 4439041,
+      "sha256_computed": "6b113d34cd551d1ac12b4e69254e97b1aa62e14512246d4ee784f622b97391c5",
+      "sha256_sidecar_match": true,
+      "has_dump_completed_footer": true,
+      "total_automated_sql_files": 2
+    }
+  },
+  "runtime_stack_configuration_observed": {
+    "flask_wsgi_server": "Waitress (BookingOne-AI)",
+    "php_version": "8.0.30",
+    "php_zend_opcache_loaded": true,
+    "php_zend_opcache_enable": "1",
+    "php_expose_php": "",
+    "php_timezone": "Asia/Ho_Chi_Minh",
+    "apache_server_header": "Apache",
+    "apache_http_gzip_content_encoding": "gzip",
+    "mariadb_version": "10.4.32-MariaDB",
+    "mariadb_innodb_buffer_pool_mb": 16
+  },
+  "route_inventory_check": {
+    "inventory_json_php_count": 174,
+    "live_disk_php_count": 184,
+    "delta_bc173_new_php_files": 10,
+    "inventory_json_flask_endpoints": 5,
+    "live_flask_endpoints_actual": 6,
+    "note": "BC173 Wave 2 added new PHP files (includes/loyalty-functions.php, includes/multiroom-booking-functions.php, includes/physical-room-functions.php, includes/ai-recommendation-functions.php, admin/cau-hinh-thanh-vien/index.php, admin/phong/index.php, admin/xac-thuc-pin.php, admin/hoan-tien/upload-chung-tu.php, config/env-loader.php, etc.) and Flask endpoint POST /api/cache/invalidate. FULL_PAGE_ROUTE_INVENTORY.json still reflects BC172 baseline (174 PHP / 5 Flask) and is outside qa-director-173 owned write scope."
+  },
+  "bc173_roleplay_screenshots_on_disk_pre_director": {
+    "by_role": {
+      "01_customer": 40,
+      "02_hotel_admin": 33,
+      "03_operator": 24,
+      "04_admin_super": 25
+    },
+    "total": 122
+  },
+  "bc173_roleplay_screenshots_on_disk_total": {
+    "by_role": {
+      "01_customer": 40,
+      "02_hotel_admin": 33,
+      "03_operator": 24,
+      "04_admin_super": 25,
+      "05_qa_director": 5
+    },
+    "total": 127
+  },
+  "sadm_01_to_04_independent_visual_retest": {
+    "all_4_verified_fixed": true,
+    "account_614_hash_restored_sha256_match": true,
+    "retest_report": "evidence/bc173/06_roleplay_qa/05_qa_director/qa_director_sadm_retest_bc173.json",
+    "screenshots": [
+      "evidence/bc173/06_roleplay_qa/05_qa_director/01_retest_sadm01_dat_phong_hold_copy_1440.png",
+      "evidence/bc173/06_roleplay_qa/05_qa_director/02_retest_sadm02_dat_phong_694_points_detail_1440.png",
+      "evidence/bc173/06_roleplay_qa/05_qa_director/03_retest_sadm03_he_thong_daily_backup_1440.png",
+      "evidence/bc173/06_roleplay_qa/05_qa_director/03b_retest_sadm03_daily_backup_row_full.png",
+      "evidence/bc173/06_roleplay_qa/05_qa_director/04_retest_sadm04_he_thong_tablet768_nowrap.png"
+    ]
+  },
+  "extra_director_verifications": {
+    "wr_auth_014_rolled_back_4_statuses_pass": true,
+    "wr_auth_014_zero_db_writes": true,
+    "wr_auth_014_chrome_lookup_ui_ok": true,
+    "wr_srch_013_chrome_alternatives_box_ok": true
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "artifact": "w3_defect_fix_a_proof.json",
+  "agent": "w3-defect-fixer-a",
+  "project": "BookingOne BC173",
+  "completed_at": "2026-12-06T14:26:00+07:00",
+  "source_reports": [
+    "board#506 (w3-integ-perf-ai-qa)",
+    "board#507 (qa-customer-173)"
+  ],
+  "owned_files_edited": [
+    "booking_khach_san/xu-ly-dat-phong.php",
+    "booking_khach_san/dat-phong.php",
+    "booking_khach_san/index.php",
+    "booking_khach_san/tim-kiem.php",
+    "booking_khach_san/khach-san.php",
+    "booking_khach_san/includes/navbar.php",
+    "booking_khach_san/includes/user-sidebar.php",
+    "booking_khach_san/dang-xuat.php"
+  ],
+  "defects_fixed": [
+    {
+      "id": "DEF-BC173-CUST-00",
+      "severity": "P0-CRITICAL",
+      "file": "booking_khach_san/xu-ly-dat-phong.php",
+      "changes": [
+        "Replaced undefined $soDem at line 488 with (int)$soNgay (and explicit (int)$rooms) in calculateDepositAmountsForTotal($tongTien, $hotelDepositPolicy, (int)$rooms, (int)$soNgay); confirmed 0 remaining occurrences of $soDem across the entire file.",
+        "Upgraded transaction catch block at line 847 from catch (Exception $e) to catch (\\Throwable $e) with safe $db->inTransaction() rollback, internal error_log() recording, and HTTP 500 friendly error rendering."
+      ],
+      "verification": {
+        "soDem_occurrences_remaining": 0,
+        "calculateDepositAmountsForTotal_hotel1_2rooms_2nights": {
+          "ok": true,
+          "deposit_required": 740389,
+          "remaining_balance": 2221167,
+          "rooms": 2,
+          "nights": 2
+        },
+        "throwable_typeerror_rollback_test": {
+          "caught_type_error": true,
+          "tx_rolled_back": true,
+          "in_tx_after": false
+        },
+        "live_http_get_redirect": "302 -> khach-san.php",
+        "live_http_post_invalid_csrf": "403 Forbidden"
+      }
+    },
+    {
+      "id": "DEF-BC173-CUST-03",
+      "severity": "P1-HIGH",
+      "files": [
+        "booking_khach_san/index.php",
+        "booking_khach_san/tim-kiem.php",
+        "booking_khach_san/khach-san.php"
+      ],
+      "changes": [
+        "Added require_once __DIR__ . '/includes/auth.php'; immediately after config/config.php in index.php, tim-kiem.php, and khach-san.php.",
+        "Ensures isLoggedIn() and generateCsrfToken() are defined on all three public listing/home pages so hotel-card.php renders initial liked hearts and emits a valid 64-hex CSRF token for .tvl-hcard__fav-btn, and navbar.php emits a valid CSRF token for POST logout."
+      ],
+      "verification": {
+        "index_php_http": 200,
+        "tim_kiem_php_http": 200,
+        "tim_kiem_php_fav_btn_present": true,
+        "tim_kiem_php_card_csrf_64hex_present": true,
+        "khach_san_php_http": 200,
+        "khach_san_php_fav_btn_present": true,
+        "khach_san_php_card_csrf_64hex_present": true,
+        "double_session_start_warnings": 0
+      }
+    },
+    {
+      "id": "DEF-BC173-CUST-01",
+      "severity": "P2-MODERATE",
+      "files": [
+        "booking_khach_san/index.php",
+        "booking_khach_san/tim-kiem.php",
+        "booking_khach_san/khach-san.php"
+      ],
+      "changes": [
+        "Added if (isLoggedIn()) { enforceForcePasswordChangeIfRequired(); } at the top of index.php, tim-kiem.php, and khach-san.php before any HTML output."
+      ],
+      "verification": {
+        "shouldEnforceForcePasswordChange_flag_1": {
+          "index.php": true,
+          "tim-kiem.php": true,
+          "khach-san.php": true,
+          "ho-so.php": false,
+          "dang-xuat.php": false
+        },
+        "shouldEnforceForcePasswordChange_flag_0": {
+          "index.php": false,
+          "tim-kiem.php": false,
+          "khach-san.php": false
+        }
+      }
+    },
+    {
+      "id": "DEF-BC173-CUST-02",
+      "severity": "P3-MINOR",
+      "files": [
+        "booking_khach_san/tim-kiem.php",
+        "booking_khach_san/khach-san.php"
+      ],
+      "changes": [
+        "Included includes/near-me-bar.php inside a responsive .tvl-search-utils row alongside includes/destination-map-picker.php (matching index.php layout) on tim-kiem.php and khach-san.php."
+      ],
+      "verification": {
+        "index_php_btnNearMeSearch_present": true,
+        "tim_kiem_php_btnNearMeSearch_present": true,
+        "khach_san_php_btnNearMeSearch_present": true
+      }
+    },
+    {
+      "id": "DEF-BC173-CUST-05",
+      "severity": "P3-MINOR",
+      "files": [
+        "booking_khach_san/includes/navbar.php",
+        "booking_khach_san/includes/user-sidebar.php"
+      ],
+      "changes": [
+        "Replaced hardcoded 0 Điểm / 0 / Bronze Priority in navbar.php with live NGUOIDUNG.Diem_Tich_Luy & Cap_Thanh_Vien via single PK-indexed lookup cached in $GLOBALS['__boNavUserProfileCache'] (zero N+1, safe fallback to 0).",
+        "Reused the request-scoped cache in user-sidebar.php and rendered live points & tier compactly in .user-profile-mini.",
+        "Rendered validated, HTML-escaped user avatar <img> (checking local file existence under assets/images/ or strict https:// URL) in navbar .tv-avatar, .tv-dd-avatar, mobile drawer, and user-sidebar .upm-avatar."
+      ],
+      "verification": {
+        "sample_user_id": 613,
+        "db_points": 500,
+        "db_tier": "silver",
+        "cache_reused_by_sidebar": true,
+        "navbar_shows_live_points": true,
+        "navbar_no_hardcoded_0_diem": true,
+        "navbar_renders_real_avatar_img": true,
+        "navbar_logout_csrf_64hex_present": true,
+        "sidebar_renders_real_avatar_img": true,
+        "sidebar_shows_live_points": true
+      }
+    },
+    {
+      "id": "DEF-BC173-CUST-06",
+      "severity": "P3-MINOR",
+      "file": "booking_khach_san/dat-phong.php",
+      "changes": [
+        "Wrapped left payment-method radio title amounts in #optVnpayDepositTitleAmt and #optVnpayFullTitleAmt.",
+        "Updated recalculateBookingTotal() to dynamically sync #optVnpayDepositTitleAmt (TIEN_COC) and #optVnpayFullTitleAmt (TONG_TIEN) whenever loyalty points, optional services, or promo codes change.",
+        "Aligned updatePaymentUI() number rounding with fmtVND() (Math.round) and passed (int)$rooms, (int)$soNgay to calculateDepositAmountsForTotal()."
+      ],
+      "verification": {
+        "live_http_multiroom_checkout": 200,
+        "optVnpayDepositTitleAmt_present": true,
+        "optVnpayFullTitleAmt_present": true,
+        "recalculateBookingTotal_sync_js_present": true
+      }
+    },
+    {
+      "id": "DEF-BC173-BOM-01",
+      "severity": "P2",
+      "file": "booking_khach_san/dang-xuat.php",
+      "changes": [
+        "Stripped 3-byte UTF-8 BOM (EF BB BF) from booking_khach_san/dang-xuat.php."
+      ],
+      "verification": {
+        "bom_present": false,
+        "first_5_bytes_hex": "3C 3F 70 68 70",
+        "first_5_bytes_ascii": "<?php",
+        "live_http_guest_redirect": "302 -> index.php"
+      }
+    }
+  ],
+  "static_and_runtime_checks": {
+    "php_version": "8.0.30",
+    "php_lint_passed": 8,
+    "php_lint_total": 8,
+    "bom_free_count": 8,
+    "php_errors_log_delta_bytes": 0,
+    "db_pollution": 0
+  }
+}

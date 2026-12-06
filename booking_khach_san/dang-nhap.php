@@ -4,6 +4,10 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/google-oauth.php';
 
 if (isLoggedIn()) {
+    if (function_exists('isForcePasswordChangeRequired') && isForcePasswordChangeRequired()) {
+        header('Location: ' . BASE_URL . 'ho-so.php?force_pw=1');
+        exit;
+    }
     header('Location: ' . BASE_URL . ((isAdmin() || isOperator() || isHotelAdmin()) ? 'admin/index.php' : 'index.php'));
     exit;
 }
@@ -412,21 +416,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postAction === 'confirm_google_lin
         }
     }
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email       = trim((string)($_POST['email'] ?? ''));
+    $loginInput  = trim((string)($_POST['email'] ?? ($_POST['username'] ?? ($_POST['login_identifier'] ?? ''))));
     $rawPassword = (string)($_POST['password'] ?? '');
     $password    = $rawPassword;
+    $ident       = boNormalizeLoginIdentifier($loginInput);
 
     if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
         http_response_code(403);
         $error = 'Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ. Vui lòng tải lại trang và thử lại.';
-    } elseif ($email === '' || $password === '') {
-        $error = 'Vui lòng nhập đầy đủ email và mật khẩu.';
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $error = 'Email không hợp lệ.';
+    } elseif ($loginInput === '' || $password === '') {
+        $error = 'Vui lòng nhập đầy đủ email / tên đăng nhập và mật khẩu.';
+    } elseif (empty($ident['valid'])) {
+        $error = 'Email hoặc tên đăng nhập không hợp lệ (tên đăng nhập gồm 3–60 ký tự: chữ, số, ., _, -).';
     } else {
         $clientIp   = boGetClientIp();
-        $emailKey   = strtolower($email);
-        $rlPerAcct  = boRateLimitCheck('login', $clientIp . '|' . $emailKey, 10, 300);
+        $identKey   = (string)$ident['key'];
+        $maskedId   = boMaskLoginIdentifierForAudit($identKey);
+        $rlPerAcct  = boRateLimitCheck('login', $clientIp . '|' . $identKey, 10, 300);
         $rlPerIp    = $rlPerAcct['allowed'] ? boRateLimitCheck('login_ip', $clientIp, 30, 300) : $rlPerAcct;
 
         if (!$rlPerAcct['allowed'] || !$rlPerIp['allowed']) {
@@ -446,15 +452,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postAction === 'confirm_google_lin
                 'warning',
                 null,
                 null,
-                'Tạm khóa đăng nhập do vượt quá số lần thử cho ' . boMaskEmailForAudit($emailKey) . " (retry_after={$retrySec}s)"
+                'Tạm khóa đăng nhập do vượt quá số lần thử cho ' . $maskedId . " (retry_after={$retrySec}s)"
             );
             $error = "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau khoảng {$waitMin} phút.";
         } else {
-            $db          = (new Database())->getConnection();
-            $forceColSql = $hasForcePwColumn($db) ? ', Bat_Buoc_Doi_Mat_Khau' : '';
-            $stmt        = $db->prepare("SELECT Ma_Nguoi_Dung,Ho_Ten,Email,Mat_Khau_Hash,Vai_Tro,Trang_Thai{$forceColSql} FROM NGUOIDUNG WHERE Email=:e LIMIT 1");
-            $stmt->execute([':e' => $email]);
-            $user = $stmt->fetch();
+            $db   = (new Database())->getConnection();
+            $user = boFindUserByEmailOrUsername($db, (string)$ident['value'], true);
 
             $passwordMatches = false;
             if ($user) {
@@ -470,9 +473,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postAction === 'confirm_google_lin
                     'warning',
                     $user ? (int)$user['Ma_Nguoi_Dung'] : null,
                     $user ? (string)$user['Vai_Tro'] : null,
-                    'Đăng nhập thất bại cho ' . boMaskEmailForAudit($emailKey)
+                    'Đăng nhập thất bại (' . (string)$ident['type'] . ') cho ' . $maskedId
                 );
-                $error = 'Email hoặc mật khẩu không đúng.';
+                $error = 'Email / tên đăng nhập hoặc mật khẩu không đúng.';
             } elseif (($user['Trang_Thai'] ?? '') !== 'active') {
                 boLogSecurityAudit(
                     $db,
@@ -480,7 +483,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postAction === 'confirm_google_lin
                     'warning',
                     (int)$user['Ma_Nguoi_Dung'],
                     (string)$user['Vai_Tro'],
-                    'Tài khoản đã bị khóa thử đăng nhập: ' . boMaskEmailForAudit($emailKey)
+                    'Tài khoản đã bị khóa thử đăng nhập: ' . $maskedId
                 );
                 $error = 'Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ.';
             } elseif (isTestLocalLoginBlocked((string)$user['Email'])) {
@@ -508,7 +511,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postAction === 'confirm_google_lin
                     );
                     $error = 'Không thể khởi tạo phiên đăng nhập theo chính sách bảo mật hiện hành.';
                 } else {
-                    boRateLimitReset('login', $clientIp . '|' . $emailKey);
+                    boRateLimitReset('login', $clientIp . '|' . $identKey);
                     $_SESSION['bo_last_activity'] = time();
 
                     try {
@@ -524,7 +527,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postAction === 'confirm_google_lin
                         'info',
                         (int)$user['Ma_Nguoi_Dung'],
                         (string)$user['Vai_Tro'],
-                        'Đăng nhập thành công: ' . boMaskEmailForAudit((string)$user['Email'])
+                        'Đăng nhập thành công (' . (string)$ident['type'] . '): ' . boMaskEmailForAudit((string)$user['Email'])
                     );
 
                     $redirectAfterAuthSuccess($user, $redirect);
@@ -600,11 +603,11 @@ include 'includes/header.php';
     <form method="POST" action="<?= BASE_URL ?>dang-nhap.php<?= $redirect ? '?redirect='.urlencode($redirect) : '' ?>" class="auth-form">
       <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
       <div class="auth-field">
-        <label for="email">Email</label>
+        <label for="email">Email hoặc tên đăng nhập</label>
         <div class="auth-input-wrap">
-          <i class="fa-solid fa-envelope"></i>
-          <input type="email" id="email" name="email" placeholder="email@example.com"
-                 value="<?= e($_POST['email'] ?? '') ?>" required autocomplete="email">
+          <i class="fa-solid fa-user"></i>
+          <input type="text" id="email" name="email" placeholder="email@example.com hoặc tên đăng nhập"
+                 value="<?= e($_POST['email'] ?? '') ?>" required autocomplete="username">
         </div>
       </div>
       <div class="auth-field">

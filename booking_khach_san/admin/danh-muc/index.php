@@ -48,6 +48,11 @@ function saveCatalogCouponWithScope(PDO $db, string $actorRole, array $input): a
     $donMin  = $input['gia_tri_don_toi_thieu'] ?? '0';
     $soLg    = trim((string)($input['so_luong'] ?? ''));
     $stVal   = trim((string)($input['trang_thai'] ?? 'active'));
+    $tuDong  = !empty($input['tu_dong_ap_dung']) ? 1 : 0;
+    $pvNgay  = trim((string)($input['pham_vi_ap_dung'] ?? 'booking_date'));
+    if (!in_array($pvNgay, ['booking_date', 'check_in'], true)) {
+        $pvNgay = 'booking_date';
+    }
 
     if (!preg_match('/^[A-Z0-9_-]{3,50}$/', $code)) {
         return ['success' => false, 'http_status' => 400, 'message' => 'Mã giảm giá chỉ gồm chữ hoa, số, dấu gạch dưới (_) hoặc gạch ngang (-) dài 3–50 ký tự.'];
@@ -105,6 +110,9 @@ function saveCatalogCouponWithScope(PDO $db, string $actorRole, array $input): a
         return ['success' => false, 'http_status' => 409, 'message' => 'Mã giảm giá "' . $code . '" đã tồn tại.'];
     }
 
+    $hasMggAuto = function_exists('boCatalogHasColumn') && boCatalogHasColumn($db, 'MA_GIAM_GIA', 'Tu_Dong_Ap_Dung');
+    $hasMggPv   = function_exists('boCatalogHasColumn') && boCatalogHasColumn($db, 'MA_GIAM_GIA', 'Pham_Vi_Ap_Dung');
+
     if ($id > 0) {
         $stCur = $db->prepare('SELECT So_Lan_Da_Dung FROM MA_GIAM_GIA WHERE Ma_Giam_Gia = :id LIMIT 1');
         $stCur->execute([':id' => $id]);
@@ -116,19 +124,8 @@ function saveCatalogCouponWithScope(PDO $db, string $actorRole, array $input): a
             return ['success' => false, 'http_status' => 400, 'message' => 'Giới hạn số lượng (' . $soLgVal . ') không thể nhỏ hơn số lượt đã sử dụng (' . (int)$used . ').'];
         }
 
-        $upd = $db->prepare("
-            UPDATE MA_GIAM_GIA
-            SET    Ma_Khuyen_Mai = :km,
-                   Ma_Khach_San = :ks,
-                   Code = :code,
-                   Loai_Giam = :loai,
-                   Gia_Tri_Giam = :gt,
-                   Gia_Tri_Don_Toi_Thieu = :dmin,
-                   So_Luong = :sl,
-                   Trang_Thai = :st
-            WHERE  Ma_Giam_Gia = :id
-        ");
-        $upd->execute([
+        $updExtra = '';
+        $updParams = [
             ':km'   => $kmId > 0 ? $kmId : null,
             ':ks'   => $hotelIdVal,
             ':code' => $code,
@@ -138,15 +135,35 @@ function saveCatalogCouponWithScope(PDO $db, string $actorRole, array $input): a
             ':sl'   => $soLgVal,
             ':st'   => $stVal,
             ':id'   => $id,
-        ]);
+        ];
+        if ($hasMggAuto) {
+            $updExtra .= ', Tu_Dong_Ap_Dung = :td';
+            $updParams[':td'] = $tuDong;
+        }
+        if ($hasMggPv) {
+            $updExtra .= ', Pham_Vi_Ap_Dung = :pv';
+            $updParams[':pv'] = $pvNgay;
+        }
+
+        $upd = $db->prepare("
+            UPDATE MA_GIAM_GIA
+            SET    Ma_Khuyen_Mai = :km,
+                   Ma_Khach_San = :ks,
+                   Code = :code,
+                   Loai_Giam = :loai,
+                   Gia_Tri_Giam = :gt,
+                   Gia_Tri_Don_Toi_Thieu = :dmin,
+                   So_Luong = :sl,
+                   Trang_Thai = :st{$updExtra}
+            WHERE  Ma_Giam_Gia = :id
+        ");
+        $upd->execute($updParams);
         return ['success' => true, 'http_status' => 200, 'message' => 'Đã cập nhật mã giảm giá #' . $id . ' (' . $code . ').'];
     }
 
-    $ins = $db->prepare("
-        INSERT INTO MA_GIAM_GIA (Ma_Khuyen_Mai, Ma_Khach_San, Code, Loai_Giam, Gia_Tri_Giam, Gia_Tri_Don_Toi_Thieu, So_Luong, Trang_Thai)
-        VALUES (:km, :ks, :code, :loai, :gt, :dmin, :sl, :st)
-    ");
-    $ins->execute([
+    $insCols = ['Ma_Khuyen_Mai', 'Ma_Khach_San', 'Code', 'Loai_Giam', 'Gia_Tri_Giam', 'Gia_Tri_Don_Toi_Thieu', 'So_Luong', 'Trang_Thai'];
+    $insVals = [':km', ':ks', ':code', ':loai', ':gt', ':dmin', ':sl', ':st'];
+    $insParams = [
         ':km'   => $kmId > 0 ? $kmId : null,
         ':ks'   => $hotelIdVal,
         ':code' => $code,
@@ -155,7 +172,20 @@ function saveCatalogCouponWithScope(PDO $db, string $actorRole, array $input): a
         ':dmin' => round((float)$donMin, 2),
         ':sl'   => $soLgVal,
         ':st'   => $stVal,
-    ]);
+    ];
+    if ($hasMggAuto) {
+        $insCols[] = 'Tu_Dong_Ap_Dung';
+        $insVals[] = ':td';
+        $insParams[':td'] = $tuDong;
+    }
+    if ($hasMggPv) {
+        $insCols[] = 'Pham_Vi_Ap_Dung';
+        $insVals[] = ':pv';
+        $insParams[':pv'] = $pvNgay;
+    }
+
+    $ins = $db->prepare('INSERT INTO MA_GIAM_GIA (' . implode(', ', $insCols) . ') VALUES (' . implode(', ', $insVals) . ')');
+    $ins->execute($insParams);
     return ['success' => true, 'http_status' => 200, 'message' => 'Đã thêm mã giảm giá mới #' . (int)$db->lastInsertId() . ' (' . $code . ').'];
 }
 
@@ -329,16 +359,30 @@ if ($tab === 'tinh_thanh') {
     }
     unset($it);
 } elseif ($tab === 'khuyen_mai') {
+    $hotelsList = $db->query("
+        SELECT Ma_Khach_San, Ten_Khach_San, Trang_Thai, COALESCE(An_Danh_Muc_Chinh, 0) AS An_Danh_Muc_Chinh
+        FROM   KHACHSAN
+        ORDER  BY (Trang_Thai = 'active' AND COALESCE(An_Danh_Muc_Chinh, 0) = 0) DESC, Ma_Khach_San ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+
     $where  = ['1=1'];
     $params = [];
     if ($keyword !== '') {
-        $where[]        = '(km.Ten_Khuyen_Mai LIKE :kw1 OR COALESCE(km.Mo_Ta, "") LIKE :kw2)';
+        $where[]        = '(km.Ten_Khuyen_Mai LIKE :kw1 OR COALESCE(km.Mo_Ta, "") LIKE :kw2 OR COALESCE(ks.Ten_Khach_San, "") LIKE :kw3)';
         $params[':kw1'] = '%' . $keyword . '%';
         $params[':kw2'] = '%' . $keyword . '%';
+        $params[':kw3'] = '%' . $keyword . '%';
     }
     if (in_array($status, ['active', 'inactive'], true)) {
         $where[]       = 'km.Trang_Thai = :st';
         $params[':st'] = $status;
+    }
+    if ($scopeFilter === 'global') {
+        $where[] = "(COALESCE(km.Pham_Vi_Ap_Dung, 'toan_he_thong') = 'toan_he_thong' AND km.Ma_Khach_San IS NULL)";
+    } elseif ($scopeFilter === 'hotel') {
+        $where[] = "(km.Pham_Vi_Ap_Dung = 'khach_san' OR km.Ma_Khach_San IS NOT NULL)";
+    } elseif ($scopeFilter === 'auto_apply') {
+        $where[] = 'COALESCE(km.Tu_Dong_Ap_Dung, 0) = 1';
     }
     if ($timeFilter === 'running') {
         $where[] = 'km.Ngay_Bat_Dau <= :d1 AND km.Ngay_Ket_Thuc >= :d2';
@@ -352,7 +396,7 @@ if ($tab === 'tinh_thanh') {
         $params[':d1'] = $todayYmd;
     }
     $whereSql = implode(' AND ', $where);
-    $stCnt = $db->prepare("SELECT COUNT(*) FROM KHUYENMAI km WHERE {$whereSql}");
+    $stCnt = $db->prepare("SELECT COUNT(*) FROM KHUYENMAI km LEFT JOIN KHACHSAN ks ON ks.Ma_Khach_San = km.Ma_Khach_San WHERE {$whereSql}");
     $stCnt->execute($params);
     $totalRows  = (int)$stCnt->fetchColumn();
     $totalPages = max(1, (int)ceil($totalRows / $perPage));
@@ -361,9 +405,11 @@ if ($tab === 'tinh_thanh') {
 
     $st = $db->prepare("
         SELECT km.*,
+               ks.Ten_Khach_San,
                (SELECT COUNT(*) FROM MA_GIAM_GIA mg WHERE mg.Ma_Khuyen_Mai = km.Ma_Khuyen_Mai) AS So_Tham_Chieu,
                (SELECT COUNT(*) FROM MA_GIAM_GIA mg2 WHERE mg2.Ma_Khuyen_Mai = km.Ma_Khuyen_Mai AND mg2.Trang_Thai = 'active') AS So_Ma_Hoat_Dong
         FROM   KHUYENMAI km
+        LEFT JOIN KHACHSAN ks ON ks.Ma_Khach_San = km.Ma_Khach_San
         WHERE  {$whereSql}
         ORDER  BY km.Ma_Khuyen_Mai DESC
         LIMIT  {$perPage} OFFSET {$offset}
@@ -632,7 +678,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php
         $filterBarCls = match ($tab) {
             'ma_giam_gia' => 'adm-filter-bar adm-filter-bar--5',
-            'khuyen_mai', 'tien_nghi', 'tinh_thanh' => 'adm-filter-bar adm-filter-bar--3',
+            'khuyen_mai'  => 'adm-filter-bar adm-filter-bar--4',
+            'tien_nghi', 'tinh_thanh' => 'adm-filter-bar adm-filter-bar--3',
             default => 'adm-filter-bar adm-filter-bar--2',
         };
         ?>
@@ -646,6 +693,15 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </div>
 
             <?php if ($tab === 'khuyen_mai'): ?>
+            <div class="adm-filter-field">
+                <label class="ha-label" for="catKmScope">Phạm vi &amp; Áp dụng</label>
+                <select id="catKmScope" name="scope" class="ha-select">
+                    <option value="">Tất cả phạm vi</option>
+                    <option value="global"     <?= $scopeFilter === 'global'     ? 'selected' : '' ?>>Toàn hệ thống</option>
+                    <option value="hotel"      <?= $scopeFilter === 'hotel'      ? 'selected' : '' ?>>Theo khách sạn</option>
+                    <option value="auto_apply" <?= $scopeFilter === 'auto_apply' ? 'selected' : '' ?>>Tự động áp dụng</option>
+                </select>
+            </div>
             <div class="adm-filter-field">
                 <label class="ha-label" for="catTimeState">Hiệu lực thời gian</label>
                 <select id="catTimeState" name="time_state" class="ha-select">
@@ -756,7 +812,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <thead>
                     <?php if ($tab === 'khuyen_mai'): ?>
                     <tr>
-                        <th>Tiêu đề &amp; Mô tả</th>
+                        <th>Tiêu đề &amp; Ưu đãi</th>
+                        <th>Phạm vi áp dụng</th>
                         <th>Mã giảm giá gắn kèm</th>
                         <th class="adm-nowrap">Thời gian hiệu lực</th>
                         <th class="adm-nowrap">Trạng thái</th>
@@ -804,6 +861,13 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                             $kt = (string)($it['Ngay_Ket_Thuc'] ?? '');
                             $effectiveState = !$isAct ? 'inactive' : ($kt < $todayYmd ? 'expired' : ($bd > $todayYmd ? 'upcoming' : 'active'));
                             $linkedCodes = $kmCodesMap[$iid] ?? [];
+                            $kmPv   = (string)($it['Pham_Vi_Ap_Dung'] ?? 'toan_he_thong');
+                            $kmPvn  = (string)($it['Pham_Vi_Ngay'] ?? 'booking_date');
+                            $kmKsId = (int)($it['Ma_Khach_San'] ?? 0);
+                            $kmLgg  = (string)($it['Loai_Giam_Gia'] ?? 'percent');
+                            $kmGtg  = (float)($it['Gia_Tri_Giam'] ?? 0);
+                            $kmDmin = (float)($it['Gia_Tri_Don_Toi_Thieu'] ?? 0);
+                            $kmAuto = ((int)($it['Tu_Dong_Ap_Dung'] ?? 0) === 1);
                             $payloadKm = [
                                 'id'   => $iid,
                                 'ten'  => (string)$it['Ten_Khuyen_Mai'],
@@ -811,15 +875,46 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 'kt'   => $kt,
                                 'mota' => (string)($it['Mo_Ta'] ?? ''),
                                 'tt'   => (string)$it['Trang_Thai'],
+                                'pv'   => $kmPv,
+                                'pvn'  => $kmPvn,
+                                'ks'   => $kmKsId,
+                                'lgg'  => $kmLgg,
+                                'gtg'  => $kmGtg,
+                                'dmin' => $kmDmin,
+                                'auto' => $kmAuto ? 1 : 0,
                             ];
                         ?>
                         <td>
                             <div style="font-weight:800;color:#0f172a">
                                 <span style="color:#64748b;font-weight:700">#<?= $iid ?></span> · <?= admEscape($it['Ten_Khuyen_Mai']) ?>
                             </div>
+                            <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px">
+                                <?php if ($kmGtg > 0): ?>
+                                    <span class="ha-badge ha-badge--green" style="font-size:10.5px">
+                                        Giảm <?= $kmLgg === 'fixed' ? admFormatMoney($kmGtg) : (rtrim(rtrim(number_format($kmGtg, 2, '.', ''), '0'), '.') . '%') ?>
+                                    </span>
+                                <?php endif; ?>
+                                <?php if ($kmAuto): ?>
+                                    <span class="ha-badge ha-badge--purple" style="font-size:10.5px"><i class="fa-solid fa-bolt"></i> Tự động áp dụng</span>
+                                <?php endif; ?>
+                                <?php if ($kmDmin > 0): ?>
+                                    <span class="ha-badge ha-badge--slate" style="font-size:10.5px">Đơn từ <?= admFormatMoney($kmDmin) ?></span>
+                                <?php endif; ?>
+                            </div>
                             <?php if (!empty($it['Mo_Ta'])): ?>
-                            <div style="font-size:12px;color:#64748b;margin-top:2px"><?= admEscape($it['Mo_Ta']) ?></div>
+                            <div style="font-size:12px;color:#64748b;margin-top:3px"><?= admEscape($it['Mo_Ta']) ?></div>
                             <?php endif; ?>
+                        </td>
+                        <td>
+                            <?php if ($kmPv === 'khach_san' && $kmKsId > 0): ?>
+                                <div style="font-weight:700;color:#1e293b;font-size:11.8px">#<?= $kmKsId ?> · <?= admEscape((string)($it['Ten_Khach_San'] ?? 'Khách sạn')) ?></div>
+                            <?php else: ?>
+                                <span class="ha-badge ha-badge--blue"><i class="fa-solid fa-globe"></i> Toàn hệ thống</span>
+                            <?php endif; ?>
+                            <div style="font-size:11px;color:#64748b;margin-top:3px">
+                                <i class="fa-regular fa-calendar"></i>
+                                <?= $kmPvn === 'check_in' ? 'Theo ngày nhận phòng (check_in)' : 'Theo ngày đặt phòng (booking_date)' ?>
+                            </div>
                         </td>
                         <td>
                             <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">
@@ -909,6 +1004,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 'dmin' => (float)($it['Gia_Tri_Don_Toi_Thieu'] ?? 0),
                                 'sl'   => $soLg !== null ? (string)$soLg : '',
                                 'tt'   => (string)$it['Trang_Thai'],
+                                'auto' => ((int)($it['Tu_Dong_Ap_Dung'] ?? 0) === 1) ? 1 : 0,
+                                'pv'   => (string)($it['Pham_Vi_Ap_Dung'] ?? 'booking_date'),
                             ];
                             $usagePayload = [
                                 'id'   => $iid,
@@ -931,9 +1028,15 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                             ];
                         ?>
                         <td>
-                            <div><span class="adm-code-pill"><?= admEscape($it['Code']) ?></span></div>
+                            <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">
+                                <span class="adm-code-pill"><?= admEscape($it['Code']) ?></span>
+                                <?php if ((int)($it['Tu_Dong_Ap_Dung'] ?? 0) === 1): ?>
+                                    <span class="ha-badge ha-badge--purple" style="font-size:10px;padding:1px 6px"><i class="fa-solid fa-bolt"></i> Tự động</span>
+                                <?php endif; ?>
+                            </div>
                             <div style="font-size:11.2px;color:#64748b;margin-top:2px">
                                 <?= !empty($it['Ten_Khuyen_Mai']) ? admEscape($it['Ten_Khuyen_Mai']) : 'Độc lập (không gắn CT)' ?>
+                                · <?= ((string)($it['Pham_Vi_Ap_Dung'] ?? 'booking_date') === 'check_in') ? 'Theo ngày nhận phòng' : 'Theo ngày đặt' ?>
                             </div>
                         </td>
                         <td class="adm-nowrap">
@@ -1218,6 +1321,50 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <label class="ha-label" for="fKmKt">Ngày kết thúc *</label>
                     <input id="fKmKt" type="date" name="ngay_ket_thuc" required value="<?= admEscape(date('Y-m-d', strtotime('+30 days'))) ?>" class="ha-input">
                 </div>
+                <div>
+                    <label class="ha-label" for="fKmPv">Phạm vi áp dụng *</label>
+                    <select id="fKmPv" name="pham_vi_ap_dung" class="ha-select" onchange="var w=document.getElementById('fKmKsWrap'); if(w) w.style.display=(this.value==='khach_san'?'block':'none');">
+                        <option value="toan_he_thong">Toàn hệ thống (mọi khách sạn)</option>
+                        <option value="khach_san">Gắn với khách sạn cụ thể</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label" for="fKmPvn">Áp dụng thời hạn theo *</label>
+                    <select id="fKmPvn" name="pham_vi_ngay" class="ha-select">
+                        <option value="booking_date">Ngày đặt phòng (booking_date)</option>
+                        <option value="check_in">Ngày nhận phòng (check_in)</option>
+                    </select>
+                </div>
+                <div id="fKmKsWrap" style="grid-column:1 / -1;display:none">
+                    <label class="ha-label" for="fKmKs">Chọn khách sạn áp dụng</label>
+                    <select id="fKmKs" name="ma_khach_san" class="ha-select">
+                        <option value="0">-- Chọn khách sạn --</option>
+                        <?php foreach ($hotelsList as $hlKm): ?>
+                        <option value="<?= (int)$hlKm['Ma_Khach_San'] ?>">#<?= (int)$hlKm['Ma_Khach_San'] ?> · <?= admEscape($hlKm['Ten_Khach_San']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label" for="fKmLgg">Loại giảm giá</label>
+                    <select id="fKmLgg" name="loai_giam_gia" class="ha-select">
+                        <option value="percent">Phần trăm (%)</option>
+                        <option value="fixed">Số tiền cố định (₫)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label" for="fKmGtg">Giá trị giảm (% hoặc ₫)</label>
+                    <input id="fKmGtg" type="number" step="0.01" min="0" name="gia_tri_giam" value="0" class="ha-input" placeholder="VD: 10 hoặc 200000">
+                </div>
+                <div>
+                    <label class="ha-label" for="fKmDmin">Giá trị đơn tối thiểu (₫)</label>
+                    <input id="fKmDmin" type="number" step="1000" min="0" name="gia_tri_don_toi_thieu" value="0" class="ha-input">
+                </div>
+                <div style="display:flex;align-items:flex-end;padding-bottom:6px">
+                    <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.6px;font-weight:700;color:#4c1d95;cursor:pointer">
+                        <input id="fKmAuto" type="checkbox" name="tu_dong_ap_dung" value="1">
+                        <span>Tự động áp dụng khi đặt phòng</span>
+                    </label>
+                </div>
                 <div style="grid-column:1 / -1">
                     <label class="ha-label" for="fKmMoTa">Mô tả chi tiết</label>
                     <textarea id="fKmMoTa" name="mo_ta" rows="2" class="ha-textarea" placeholder="Điều kiện áp dụng, khu vực hoặc ghi chú chương trình..."></textarea>
@@ -1287,6 +1434,19 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <div>
                     <label class="ha-label" for="fMggSl">Giới hạn số lượng lượt dùng</label>
                     <input id="fMggSl" type="number" min="1" name="so_luong" class="ha-input" placeholder="Bỏ trống = không giới hạn">
+                </div>
+                <div>
+                    <label class="ha-label" for="fMggPv">Áp dụng thời hạn theo</label>
+                    <select id="fMggPv" name="pham_vi_ap_dung" class="ha-select">
+                        <option value="booking_date">Ngày đặt phòng (booking_date)</option>
+                        <option value="check_in">Ngày nhận phòng (check_in)</option>
+                    </select>
+                </div>
+                <div style="display:flex;align-items:flex-end;padding-bottom:6px">
+                    <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.6px;font-weight:700;color:#4c1d95;cursor:pointer">
+                        <input id="fMggAuto" type="checkbox" name="tu_dong_ap_dung" value="1">
+                        <span>Tự động áp dụng (không cần nhập mã)</span>
+                    </label>
                 </div>
 
                 <?php elseif ($tab === 'tinh_thanh'): ?>
@@ -1371,11 +1531,26 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         if (form) form.reset();
         setVal('fItemId', '0');
         setVal('fTrangThai', 'active');
+        if (currentTab === 'khuyen_mai') {
+            setVal('fKmPv', 'toan_he_thong');
+            setVal('fKmPvn', 'booking_date');
+            setVal('fKmKs', '0');
+            setVal('fKmLgg', 'percent');
+            setVal('fKmGtg', '0');
+            setVal('fKmDmin', '0');
+            var cbKmA = document.getElementById('fKmAuto');
+            if (cbKmA) cbKmA.checked = false;
+            var wrapKs = document.getElementById('fKmKsWrap');
+            if (wrapKs) wrapKs.style.display = 'none';
+        }
         if (currentTab === 'tien_nghi') setVal('fTnIcon', 'fa-solid fa-check');
         if (currentTab === 'ma_giam_gia') {
             setVal('fMggKm', '0');
             setVal('fMggKs', '0');
             setVal('fMggDmin', '0');
+            setVal('fMggPv', 'booking_date');
+            var cbMggA = document.getElementById('fMggAuto');
+            if (cbMggA) cbMggA.checked = false;
         }
         var titleEl = document.getElementById('catModalTitle');
         if (titleEl) titleEl.textContent = addTitle;
@@ -1391,6 +1566,16 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             setVal('fKmBd', d.bd);
             setVal('fKmKt', d.kt);
             setVal('fKmMoTa', d.mota);
+            setVal('fKmPv', d.pv || 'toan_he_thong');
+            setVal('fKmPvn', d.pvn || 'booking_date');
+            setVal('fKmKs', d.ks || 0);
+            setVal('fKmLgg', d.lgg || 'percent');
+            setVal('fKmGtg', d.gtg !== undefined ? d.gtg : 0);
+            setVal('fKmDmin', d.dmin !== undefined ? d.dmin : 0);
+            var cbKmA = document.getElementById('fKmAuto');
+            if (cbKmA) cbKmA.checked = Number(d.auto || 0) === 1;
+            var wrapKs = document.getElementById('fKmKsWrap');
+            if (wrapKs) wrapKs.style.display = ((d.pv || 'toan_he_thong') === 'khach_san') ? 'block' : 'none';
         } else if (currentTab === 'ma_giam_gia') {
             setVal('fMggCode', d.code);
             setVal('fMggKm', d.km || 0);
@@ -1399,6 +1584,9 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             setVal('fMggGt', d.gt);
             setVal('fMggDmin', d.dmin || 0);
             setVal('fMggSl', d.sl);
+            setVal('fMggPv', d.pv || 'booking_date');
+            var cbMggA = document.getElementById('fMggAuto');
+            if (cbMggA) cbMggA.checked = Number(d.auto || 0) === 1;
         } else if (currentTab === 'tinh_thanh') {
             setVal('fTtTen', d.ten);
             setVal('fTtSlug', d.slug);
@@ -1455,9 +1643,35 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     document.addEventListener('DOMContentLoaded', function () {
         <?php
         if ($tab === 'khuyen_mai') {
-            $autoEdit = ['id' => $editId, 'ten' => (string)$editItem['Ten_Khuyen_Mai'], 'bd' => (string)$editItem['Ngay_Bat_Dau'], 'kt' => (string)$editItem['Ngay_Ket_Thuc'], 'mota' => (string)($editItem['Mo_Ta'] ?? ''), 'tt' => (string)$editItem['Trang_Thai']];
+            $autoEdit = [
+                'id'   => $editId,
+                'ten'  => (string)$editItem['Ten_Khuyen_Mai'],
+                'bd'   => (string)$editItem['Ngay_Bat_Dau'],
+                'kt'   => (string)$editItem['Ngay_Ket_Thuc'],
+                'mota' => (string)($editItem['Mo_Ta'] ?? ''),
+                'tt'   => (string)$editItem['Trang_Thai'],
+                'pv'   => (string)($editItem['Pham_Vi_Ap_Dung'] ?? 'toan_he_thong'),
+                'pvn'  => (string)($editItem['Pham_Vi_Ngay'] ?? 'booking_date'),
+                'ks'   => (int)($editItem['Ma_Khach_San'] ?? 0),
+                'lgg'  => (string)($editItem['Loai_Giam_Gia'] ?? 'percent'),
+                'gtg'  => (float)($editItem['Gia_Tri_Giam'] ?? 0),
+                'dmin' => (float)($editItem['Gia_Tri_Don_Toi_Thieu'] ?? 0),
+                'auto' => ((int)($editItem['Tu_Dong_Ap_Dung'] ?? 0) === 1) ? 1 : 0,
+            ];
         } elseif ($tab === 'ma_giam_gia') {
-            $autoEdit = ['id' => $editId, 'code' => (string)$editItem['Code'], 'km' => (int)($editItem['Ma_Khuyen_Mai'] ?? 0), 'ks' => (int)($editItem['Ma_Khach_San'] ?? 0), 'loai' => (string)$editItem['Loai_Giam'], 'gt' => (float)$editItem['Gia_Tri_Giam'], 'dmin' => (float)($editItem['Gia_Tri_Don_Toi_Thieu'] ?? 0), 'sl' => $editItem['So_Luong'] !== null ? (string)(int)$editItem['So_Luong'] : '', 'tt' => (string)$editItem['Trang_Thai']];
+            $autoEdit = [
+                'id'   => $editId,
+                'code' => (string)$editItem['Code'],
+                'km'   => (int)($editItem['Ma_Khuyen_Mai'] ?? 0),
+                'ks'   => (int)($editItem['Ma_Khach_San'] ?? 0),
+                'loai' => (string)$editItem['Loai_Giam'],
+                'gt'   => (float)$editItem['Gia_Tri_Giam'],
+                'dmin' => (float)($editItem['Gia_Tri_Don_Toi_Thieu'] ?? 0),
+                'sl'   => $editItem['So_Luong'] !== null ? (string)(int)$editItem['So_Luong'] : '',
+                'tt'   => (string)$editItem['Trang_Thai'],
+                'auto' => ((int)($editItem['Tu_Dong_Ap_Dung'] ?? 0) === 1) ? 1 : 0,
+                'pv'   => (string)($editItem['Pham_Vi_Ap_Dung'] ?? 'booking_date'),
+            ];
         } elseif ($tab === 'tinh_thanh') {
             $autoEdit = ['id' => $editId, 'ten' => (string)$editItem['Ten_Tinh_Thanh'], 'slug' => (string)$editItem['Slug'], 'mota' => (string)($editItem['Mo_Ta'] ?? ''), 'tt' => (string)$editItem['Trang_Thai']];
         } else {

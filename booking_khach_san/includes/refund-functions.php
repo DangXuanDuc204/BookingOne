@@ -13,6 +13,359 @@ require_once __DIR__ . '/data-classification-functions.php';
 
 require_once __DIR__ . '/payment-functions.php';
 
+/**
+ * [BC173 / WR-ADM-009] Kiểm tra cột tồn tại trên bảng HOANTIEN (cache theo request).
+ */
+function boRefundTableHasColumn(PDO $db, string $columnName): bool
+{
+    static $cache = [];
+    $key = spl_object_id($db) . ':' . strtolower($columnName);
+    if (array_key_exists($key, $cache)) {
+        return $cache[$key];
+    }
+    try {
+        $st = $db->prepare('SHOW COLUMNS FROM HOANTIEN LIKE :col');
+        $st->execute([':col' => $columnName]);
+        $cache[$key] = (bool)$st->fetch(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        $cache[$key] = false;
+    }
+    return $cache[$key];
+}
+
+/**
+ * [BC173 / WR-ADM-009] Thư mục lưu ảnh chứng từ hoàn tiền NGOÀI webroot (storage_private/refund_proofs/).
+ */
+function boGetRefundProofStorageDir(): string
+{
+    $dir = dirname(__DIR__, 2) . '/storage_private/refund_proofs';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0750, true);
+    }
+    $htFile = $dir . '/.htaccess';
+    $htRule = "# [BC173 / WR-ADM-009] Deny all direct HTTP access to refund proof vouchers\n"
+        . "<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n"
+        . "<IfModule !mod_authz_core.c>\n    Order deny,allow\n    Deny from all\n</IfModule>\n"
+        . "Options -Indexes -ExecCGI\n";
+    if (is_dir($dir) && (!is_file($htFile) || strpos((string)@file_get_contents($htFile), 'Require all denied') === false)) {
+        @file_put_contents($htFile, $htRule);
+    }
+    return $dir;
+}
+
+/**
+ * [BC173 / WR-ADM-009] Kiểm tra tên file chứng từ hoàn tiền an toàn và phân giải đường dẫn thực tế ngoài webroot.
+ */
+function boResolveRefundProofFilePath(string $storedFilename, ?string $overrideDir = null): ?string
+{
+    $clean = basename(trim(str_replace('\\', '/', $storedFilename)));
+    if ($clean === '' || !preg_match('/^refund_ht(\d+)_\d{8}_\d{6}_[a-f0-9]{8}\.(jpg|png|webp)$/', $clean)) {
+        return null;
+    }
+
+    $candidates = [];
+    if ($overrideDir !== null && trim($overrideDir) !== '') {
+        $candidates[] = rtrim($overrideDir, '/\\') . DIRECTORY_SEPARATOR . $clean;
+    } else {
+        $candidates[] = boGetRefundProofStorageDir() . DIRECTORY_SEPARATOR . $clean;
+        $candidates[] = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage_secure_partner_docs'
+            . DIRECTORY_SEPARATOR . 'refund_proofs' . DIRECTORY_SEPARATOR . $clean;
+    }
+
+    foreach ($candidates as $path) {
+        if (is_file($path) && is_readable($path)) {
+            return $path;
+        }
+    }
+    return null;
+}
+
+/**
+ * [BC173 / WR-ADM-009] URL endpoint xem ảnh chứng từ hoàn tiền qua lớp kiểm soát RBAC.
+ */
+function boGetRefundProofViewUrl(int $refundId): string
+{
+    $base = defined('BASE_URL') ? BASE_URL : '/';
+    return $base . 'admin/hoan-tien/upload-chung-tu.php?action=view&id=' . max(0, $refundId);
+}
+
+/**
+ * [BC173 / WR-ADM-009] Xác thực, mã hóa lại pixel qua GD (xóa EXIF & polyglot) và lưu ảnh chứng từ hoàn tiền ngoài webroot.
+ *
+ * @return array{ok: bool, http_status?: int, message?: string, filename?: string, full_path?: string, sha256?: string, mime?: string, size?: int, width?: int, height?: int}
+ */
+function boProcessAndStoreRefundProofImage(string $srcPath, int $refundId, int $maxBytes = 5242880, ?string $targetDir = null): array
+{
+    if ($refundId <= 0) {
+        return ['ok' => false, 'http_status' => 400, 'message' => 'Mã yêu cầu hoàn tiền không hợp lệ.'];
+    }
+    if ($srcPath === '' || !is_file($srcPath) || !is_readable($srcPath)) {
+        return ['ok' => false, 'http_status' => 400, 'message' => 'Tệp ảnh chứng từ hoàn tiền không tồn tại hoặc không thể đọc.'];
+    }
+
+    $fileSize = @filesize($srcPath);
+    if ($fileSize === false || $fileSize <= 0 || $fileSize > $maxBytes) {
+        return ['ok' => false, 'http_status' => 400, 'message' => 'Dung lượng tệp chứng từ không hợp lệ (tối đa 5MB).'];
+    }
+
+    $extMap = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp',
+    ];
+
+    $finfoMime = '';
+    if (function_exists('finfo_open')) {
+        $fi = @finfo_open(FILEINFO_MIME_TYPE);
+        if ($fi !== false) {
+            $finfoMime = (string)@finfo_file($fi, $srcPath);
+            @finfo_close($fi);
+        }
+    }
+    $imgInfo = @getimagesize($srcPath);
+    $imgW    = (int)($imgInfo[0] ?? 0);
+    $imgH    = (int)($imgInfo[1] ?? 0);
+    $imgMime = (string)($imgInfo['mime'] ?? '');
+
+    if ($finfoMime === '' || !isset($extMap[$finfoMime])) {
+        return ['ok' => false, 'http_status' => 400, 'message' => 'Định dạng tệp không hợp lệ. Chỉ chấp nhận ảnh JPG, PNG hoặc WEBP thực tế.'];
+    }
+    if (!$imgInfo || $imgMime !== $finfoMime) {
+        return ['ok' => false, 'http_status' => 400, 'message' => 'Nội dung tệp không khớp định dạng ảnh hoặc tệp bị hỏng.'];
+    }
+    if ($imgW <= 0 || $imgH <= 0 || $imgW > 4096 || $imgH > 4096) {
+        return ['ok' => false, 'http_status' => 400, 'message' => 'Kích thước ảnh vượt quá giới hạn cho phép (tối đa 4096×4096 px).'];
+    }
+    if (!extension_loaded('gd')) {
+        return ['ok' => false, 'http_status' => 500, 'message' => 'Máy chủ chưa kích hoạt thư viện GD để mã hóa an toàn tệp ảnh.'];
+    }
+
+    $srcImg = match ($finfoMime) {
+        'image/jpeg' => function_exists('imagecreatefromjpeg') ? @imagecreatefromjpeg($srcPath) : false,
+        'image/png'  => function_exists('imagecreatefrompng') ? @imagecreatefrompng($srcPath) : false,
+        'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($srcPath) : false,
+        default      => false,
+    };
+    if ($srcImg === false) {
+        return ['ok' => false, 'http_status' => 400, 'message' => 'Không thể giải mã tệp ảnh chứng từ. Vui lòng xuất lại ảnh JPG, PNG hoặc WEBP hợp lệ.'];
+    }
+
+    $cleanImg = @imagecreatetruecolor($imgW, $imgH);
+    if ($cleanImg === false) {
+        @imagedestroy($srcImg);
+        return ['ok' => false, 'http_status' => 500, 'message' => 'Không thể khởi tạo bộ đệm xử lý ảnh trên máy chủ.'];
+    }
+    if ($finfoMime === 'image/png' || $finfoMime === 'image/webp') {
+        imagealphablending($cleanImg, false);
+        imagesavealpha($cleanImg, true);
+        $transparent = imagecolorallocatealpha($cleanImg, 0, 0, 0, 127);
+        imagefilledrectangle($cleanImg, 0, 0, $imgW, $imgH, $transparent);
+    }
+    imagecopy($cleanImg, $srcImg, 0, 0, 0, 0, $imgW, $imgH);
+    @imagedestroy($srcImg);
+
+    $storageDir = ($targetDir !== null && trim($targetDir) !== '')
+        ? rtrim($targetDir, '/\\')
+        : boGetRefundProofStorageDir();
+    if (!is_dir($storageDir) && !@mkdir($storageDir, 0750, true)) {
+        @imagedestroy($cleanImg);
+        return ['ok' => false, 'http_status' => 500, 'message' => 'Không thể khởi tạo thư mục lưu trữ bảo mật ngoài webroot.'];
+    }
+
+    $storedName = sprintf(
+        'refund_ht%d_%s_%s.%s',
+        $refundId,
+        date('Ymd_His'),
+        bin2hex(random_bytes(4)),
+        $extMap[$finfoMime]
+    );
+    $destPath = $storageDir . DIRECTORY_SEPARATOR . $storedName;
+
+    $savedOk = match ($finfoMime) {
+        'image/jpeg' => @imagejpeg($cleanImg, $destPath, 88),
+        'image/png'  => @imagepng($cleanImg, $destPath, 6),
+        'image/webp' => function_exists('imagewebp') ? @imagewebp($cleanImg, $destPath, 88) : false,
+        default      => false,
+    };
+    @imagedestroy($cleanImg);
+
+    if (!$savedOk || !is_file($destPath)) {
+        @unlink($destPath);
+        return ['ok' => false, 'http_status' => 500, 'message' => 'Không thể mã hóa và lưu tệp chứng từ vào kho lưu trữ bảo mật.'];
+    }
+
+    $storedSize = (int)@filesize($destPath);
+    $sha256     = (string)(@hash_file('sha256', $destPath) ?: '');
+    if ($storedSize <= 0 || $sha256 === '') {
+        @unlink($destPath);
+        return ['ok' => false, 'http_status' => 500, 'message' => 'Không thể tính mã băm SHA-256 cho tệp chứng từ.'];
+    }
+
+    return [
+        'ok'        => true,
+        'filename'  => $storedName,
+        'full_path' => $destPath,
+        'sha256'    => $sha256,
+        'mime'      => $finfoMime,
+        'size'      => $storedSize,
+        'width'     => $imgW,
+        'height'    => $imgH,
+    ];
+}
+
+/**
+ * [BC173 / WR-ADM-009] Kiểm soát RBAC xem ảnh chứng từ hoàn tiền:
+ * Chỉ cho phép Admin Tổng / Operator HOẶC chính Khách hàng sở hữu đơn đặt phòng của yêu cầu hoàn tiền đó.
+ * Mọi đối tượng khác (khách hàng khác, hotel_admin, khách vãng lai) trả 403.
+ *
+ * @return array{allowed: bool, http_status: int, message: string, refund?: array}
+ */
+function boCanUserViewRefundProof(PDO $db, int $refundId, int $userId, string $userRole): array
+{
+    if ($userId <= 0) {
+        return ['allowed' => false, 'http_status' => 401, 'message' => 'Vui lòng đăng nhập để xem chứng từ hoàn tiền.'];
+    }
+    if ($refundId <= 0) {
+        return ['allowed' => false, 'http_status' => 400, 'message' => 'Mã yêu cầu hoàn tiền không hợp lệ.'];
+    }
+
+    $stmt = $db->prepare("
+        SELECT ht.Ma_Hoan_Tien, ht.Ma_Dat_Phong, ht.Ma_Nguoi_Yeu_Cau,
+               ht.Anh_Chung_Tu, ht.Anh_Chung_Tu_Sha256, ht.Ma_Giao_Dich_Hoan,
+               ht.Trang_Thai, dp.Ma_Nguoi_Dung AS Booking_Owner_Id, dp.Ma_Don_Dat_Phong
+        FROM   HOANTIEN ht
+        JOIN   DATPHONG dp ON dp.Ma_Dat_Phong = ht.Ma_Dat_Phong
+        WHERE  ht.Ma_Hoan_Tien = :rid
+        LIMIT  1
+    ");
+    $stmt->execute([':rid' => $refundId]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$row) {
+        return ['allowed' => false, 'http_status' => 404, 'message' => 'Không tìm thấy yêu cầu hoàn tiền #' . $refundId . '.'];
+    }
+
+    $isPlatformStaff = in_array($userRole, ['admin', 'super_admin', 'operator'], true);
+    $isOwningCustomer = ((int)$row['Booking_Owner_Id'] === $userId) || ((int)$row['Ma_Nguoi_Yeu_Cau'] === $userId);
+
+    if (!$isPlatformStaff && !$isOwningCustomer) {
+        return [
+            'allowed'     => false,
+            'http_status' => 403,
+            'message'     => 'Bạn không có quyền xem chứng từ hoàn tiền của yêu cầu #' . $refundId . '.',
+        ];
+    }
+
+    return [
+        'allowed'     => true,
+        'http_status' => 200,
+        'message'     => 'OK',
+        'refund'      => $row,
+    ];
+}
+
+/**
+ * [BC173 / WR-ADM-009] Lưu metadata ảnh chứng từ hoàn tiền (Anh_Chung_Tu, Anh_Chung_Tu_Sha256, Ma_Giao_Dich_Hoan) vào HOANTIEN.
+ * Tuân thủ thứ tự khóa chuẩn DATPHONG -> HOANTIEN.
+ */
+function boSaveRefundProofMetadata(
+    PDO $db,
+    int $refundId,
+    string $storedFilename,
+    string $sha256,
+    string $maGiaoDichHoan = '',
+    int $actorId = 0,
+    string $actorRole = ''
+): array {
+    if ($refundId <= 0 || trim($storedFilename) === '' || !preg_match('/^[a-f0-9]{64}$/', strtolower($sha256))) {
+        return ['ok' => false, 'http_status' => 400, 'message' => 'Dữ liệu chứng từ hoàn tiền không hợp lệ.'];
+    }
+    if ($actorId <= 0 || !in_array($actorRole, ['operator', 'admin', 'super_admin'], true)) {
+        return ['ok' => false, 'http_status' => 403, 'message' => 'Bạn không có quyền cập nhật chứng từ hoàn tiền.'];
+    }
+
+    $hasImgCol   = boRefundTableHasColumn($db, 'Anh_Chung_Tu');
+    $hasShaCol   = boRefundTableHasColumn($db, 'Anh_Chung_Tu_Sha256');
+    $hasTxCol    = boRefundTableHasColumn($db, 'Ma_Giao_Dich_Hoan');
+    if (!$hasImgCol || !$hasShaCol) {
+        return ['ok' => false, 'http_status' => 500, 'message' => 'CSDL chưa có cột lưu ảnh chứng từ hoàn tiền (Anh_Chung_Tu).'];
+    }
+
+    $maGiaoDichHoan = mb_substr(trim($maGiaoDichHoan), 0, 100, 'UTF-8');
+    $oldFilename    = '';
+    $startedTx      = false;
+
+    try {
+        if (!$db->inTransaction()) {
+            $db->beginTransaction();
+            $startedTx = true;
+        }
+
+        // Khóa theo thứ tự chuẩn toàn hệ thống: DATPHONG -> HOANTIEN
+        $stFind = $db->prepare('SELECT Ma_Dat_Phong FROM HOANTIEN WHERE Ma_Hoan_Tien = :rid LIMIT 1');
+        $stFind->execute([':rid' => $refundId]);
+        $bookingId = (int)$stFind->fetchColumn();
+        if ($bookingId <= 0) {
+            if ($startedTx) $db->rollBack();
+            return ['ok' => false, 'http_status' => 404, 'message' => 'Không tìm thấy yêu cầu hoàn tiền #' . $refundId . '.'];
+        }
+
+        $stDp = $db->prepare('SELECT Ma_Dat_Phong FROM DATPHONG WHERE Ma_Dat_Phong = :bid LIMIT 1 FOR UPDATE');
+        $stDp->execute([':bid' => $bookingId]);
+        if (!$stDp->fetchColumn()) {
+            if ($startedTx) $db->rollBack();
+            return ['ok' => false, 'http_status' => 404, 'message' => 'Không tìm thấy đơn đặt phòng liên quan.'];
+        }
+
+        $stHt = $db->prepare('SELECT Ma_Hoan_Tien, Anh_Chung_Tu FROM HOANTIEN WHERE Ma_Hoan_Tien = :rid LIMIT 1 FOR UPDATE');
+        $stHt->execute([':rid' => $refundId]);
+        $htRow = $stHt->fetch(PDO::FETCH_ASSOC);
+        if (!$htRow) {
+            if ($startedTx) $db->rollBack();
+            return ['ok' => false, 'http_status' => 404, 'message' => 'Không tìm thấy yêu cầu hoàn tiền.'];
+        }
+        $oldFilename = trim((string)($htRow['Anh_Chung_Tu'] ?? ''));
+
+        $setSql = 'Anh_Chung_Tu = :img, Anh_Chung_Tu_Sha256 = :sha';
+        $params = [
+            ':img' => $storedFilename,
+            ':sha' => strtolower($sha256),
+            ':rid' => $refundId,
+        ];
+        if ($hasTxCol && $maGiaoDichHoan !== '') {
+            $setSql .= ', Ma_Giao_Dich_Hoan = :mgd';
+            $params[':mgd'] = $maGiaoDichHoan;
+        }
+
+        $db->prepare("UPDATE HOANTIEN SET {$setSql} WHERE Ma_Hoan_Tien = :rid")->execute($params);
+
+        if ($startedTx) {
+            $db->commit();
+        }
+
+        // Xóa tệp cũ chỉ sau khi DB đã commit thành công (không xóa nếu cùng tên)
+        if ($oldFilename !== '' && $oldFilename !== $storedFilename) {
+            $oldPath = boResolveRefundProofFilePath($oldFilename);
+            if ($oldPath !== null && is_file($oldPath)) {
+                @unlink($oldPath);
+            }
+        }
+
+        return [
+            'ok'         => true,
+            'http_status'=> 200,
+            'booking_id' => $bookingId,
+            'filename'   => $storedFilename,
+            'sha256'     => strtolower($sha256),
+            'message'    => 'Đã lưu ảnh chứng từ hoàn tiền cho yêu cầu #' . $refundId . '.',
+        ];
+    } catch (Throwable $e) {
+        if ($startedTx && $db->inTransaction()) {
+            $db->rollBack();
+        }
+        return ['ok' => false, 'http_status' => 500, 'message' => 'Lỗi hệ thống khi lưu thông tin chứng từ hoàn tiền.'];
+    }
+}
+
 function getRefundStatusMeta(string $status): array
 {
     return match ($status) {
@@ -390,6 +743,36 @@ function processRefundDecision(PDO $db, int $processorId, string $processorRole,
                 return ['success' => false, 'http_status' => 400, 'message' => 'Số tiền hoàn thực tế vượt quá số dư có thể hoàn.'];
             }
 
+            $proofFileName = trim((string)($input['anh_chung_tu'] ?? ''));
+            $proofSha256   = strtolower(trim((string)($input['anh_chung_tu_sha256'] ?? '')));
+            $maGiaoDichHoan = mb_substr(trim((string)($input['ma_giao_dich_hoan'] ?? '')), 0, 100, 'UTF-8');
+            if ($maGiaoDichHoan === '') {
+                $maGiaoDichHoan = mb_substr($refCode, 0, 100, 'UTF-8');
+            }
+
+            $extraSetSql = '';
+            $updParams = [
+                ':kenh'   => $kenhHoanTien,
+                ':amt'    => $actualAmt,
+                ':ref'    => mb_substr($refCode, 0, 120, 'UTF-8'),
+                ':pid'    => $processorId,
+                ':ly_do'  => $lyDoXuLy,
+                ':ly_do2' => $lyDoXuLy,
+                ':rid'    => $refundId,
+            ];
+            if ($proofFileName !== '' && preg_match('/^[a-f0-9]{64}$/', $proofSha256)
+                && boRefundTableHasColumn($db, 'Anh_Chung_Tu')
+                && boRefundTableHasColumn($db, 'Anh_Chung_Tu_Sha256')
+            ) {
+                $extraSetSql .= ", Anh_Chung_Tu = :proof_img, Anh_Chung_Tu_Sha256 = :proof_sha";
+                $updParams[':proof_img'] = $proofFileName;
+                $updParams[':proof_sha'] = $proofSha256;
+            }
+            if ($maGiaoDichHoan !== '' && boRefundTableHasColumn($db, 'Ma_Giao_Dich_Hoan')) {
+                $extraSetSql .= ", Ma_Giao_Dich_Hoan = :mgd_hoan";
+                $updParams[':mgd_hoan'] = $maGiaoDichHoan;
+            }
+
             $upd = $db->prepare("
                 UPDATE HOANTIEN
                 SET Trang_Thai = 'da_hoan_tien',
@@ -398,18 +781,10 @@ function processRefundDecision(PDO $db, int $processorId, string $processorRole,
                     Ma_Tham_Chieu_Hoan_Tien = :ref,
                     Ma_Nguoi_Xu_Ly = :pid,
                     Ly_Do_Xu_Ly = CASE WHEN :ly_do <> '' THEN :ly_do2 ELSE Ly_Do_Xu_Ly END,
-                    Ngay_Hoan_Thanh = NOW()
+                    Ngay_Hoan_Thanh = NOW(){$extraSetSql}
                 WHERE Ma_Hoan_Tien = :rid
             ");
-            $upd->execute([
-                ':kenh'   => $kenhHoanTien,
-                ':amt'    => $actualAmt,
-                ':ref'    => mb_substr($refCode, 0, 120, 'UTF-8'),
-                ':pid'    => $processorId,
-                ':ly_do'  => $lyDoXuLy,
-                ':ly_do2' => $lyDoXuLy,
-                ':rid'    => $refundId,
-            ]);
+            $upd->execute($updParams);
 
             // Đồng bộ lại DATPHONG.Trang_Thai_Thanh_Toan theo nghĩa vụ phải thu & số đã thanh toán ròng sau hoàn tiền;
             // giữ nguyên các dòng THANHTOAN gốc để bảo toàn lịch sử giao dịch.
@@ -596,12 +971,34 @@ function reconcilePendingVnpayRefund(PDO $db, int $processorId, string $processo
             $startedTx = true;
         }
 
+        // [BC173 / VNP-BC173-02] Thứ tự khóa chuẩn toàn hệ thống: DATPHONG -> HOANTIEN
+        // (khắc phục AB-BA deadlock với processRefundDecision(), vnpay-functions.php và executeBookingCancellation())
+        $stFind = $db->prepare('SELECT Ma_Dat_Phong FROM HOANTIEN WHERE Ma_Hoan_Tien = :id LIMIT 1');
+        $stFind->execute([':id' => $refundId]);
+        $bookingId = (int)$stFind->fetchColumn();
+        if ($bookingId <= 0) {
+            if ($startedTx) $db->rollBack();
+            return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy yêu cầu hoàn tiền.'];
+        }
+
+        $stDp = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1 FOR UPDATE');
+        $stDp->execute([':id' => $bookingId]);
+        $dp = $stDp->fetch(PDO::FETCH_ASSOC);
+        if (!$dp) {
+            if ($startedTx) $db->rollBack();
+            return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy đơn đặt phòng liên quan.'];
+        }
+
         $st = $db->prepare('SELECT * FROM HOANTIEN WHERE Ma_Hoan_Tien = :id LIMIT 1 FOR UPDATE');
         $st->execute([':id' => $refundId]);
         $ht = $st->fetch(PDO::FETCH_ASSOC);
         if (!$ht) {
             if ($startedTx) $db->rollBack();
             return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy yêu cầu hoàn tiền.'];
+        }
+        if ((int)$ht['Ma_Dat_Phong'] !== $bookingId) {
+            if ($startedTx) $db->rollBack();
+            return ['success' => false, 'http_status' => 409, 'message' => 'Dữ liệu liên kết đơn đặt phòng của yêu cầu hoàn tiền đã thay đổi.'];
         }
         if ((string)$ht['Trang_Thai'] === 'da_hoan_tien') {
             if ($startedTx) $db->rollBack();
@@ -621,15 +1018,6 @@ function reconcilePendingVnpayRefund(PDO $db, int $processorId, string $processo
         if (!$isPendingReconcile) {
             if ($startedTx) $db->rollBack();
             return ['success' => false, 'http_status' => 409, 'message' => 'Yêu cầu không ở trạng thái chờ đối soát VNPAY (INIT_API / PENDING_API / RESP_).'];
-        }
-
-        $bookingId = (int)$ht['Ma_Dat_Phong'];
-        $stDp = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1 FOR UPDATE');
-        $stDp->execute([':id' => $bookingId]);
-        $dp = $stDp->fetch(PDO::FETCH_ASSOC);
-        if (!$dp) {
-            if ($startedTx) $db->rollBack();
-            return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy đơn đặt phòng liên quan.'];
         }
 
         $elig = getRefundEligibilityForBooking($db, $dp);

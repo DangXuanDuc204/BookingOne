@@ -6,6 +6,89 @@ $userRole    = $_SESSION['UserRole'] ?? $_SESSION['vai_tro'] ?? '';
 $isAdminUser = in_array($userRole, ['admin', 'super_admin', 'operator', 'hotel_admin'], true);
 $avatarChar  = $userName ? mb_strtoupper(mb_substr($userName, 0, 1, 'UTF-8'), 'UTF-8') : 'U';
 
+// [BC173 DEF-BC173-CUST-05] Nạp live điểm thưởng, hạng thành viên & ảnh đại diện (1 query PK, cache theo request, zero N+1)
+$_navUid       = $isLoggedIn ? (int)($_SESSION['UserId'] ?? ($_SESSION['user_id'] ?? 0)) : 0;
+$_navUserPoints = 0;
+$_navTierLabel  = 'Thành viên Đồng';
+$_navTierIcon   = 'fa-medal';
+$_navAvatarUrl  = '';
+
+if ($_navUid > 0) {
+    if (isset($GLOBALS['__boNavUserProfileCache'][$_navUid]) && is_array($GLOBALS['__boNavUserProfileCache'][$_navUid])) {
+        $_navProfile = $GLOBALS['__boNavUserProfileCache'][$_navUid];
+    } else {
+        $_navProfile = [
+            'points'     => 0,
+            'tier_code'  => 'bronze',
+            'tier_label' => 'Thành viên Đồng',
+            'tier_icon'  => 'fa-medal',
+            'avatar_url' => '',
+        ];
+        try {
+            $_navDb = (isset($db) && $db instanceof PDO)
+                ? $db
+                : (class_exists('Database') ? (new Database())->getConnection() : null);
+            if ($_navDb instanceof PDO) {
+                $_navSt = $_navDb->prepare('SELECT Diem_Tich_Luy, Cap_Thanh_Vien, Anh_Dai_Dien FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :uid LIMIT 1');
+                $_navSt->execute([':uid' => $_navUid]);
+                $_navRow = $_navSt->fetch(PDO::FETCH_ASSOC);
+                if (is_array($_navRow)) {
+                    $_navPts = max(0, (int)($_navRow['Diem_Tich_Luy'] ?? 0));
+                    if (isset($loyaltySummary) && is_array($loyaltySummary) && isset($loyaltySummary['available_points']) && (int)($loyaltySummary['user_id'] ?? $_navUid) === $_navUid) {
+                        $_navPts = max(0, (int)$loyaltySummary['available_points']);
+                    }
+                    $_navProfile['points'] = $_navPts;
+
+                    $_navTierCode = strtolower(trim((string)($_navRow['Cap_Thanh_Vien'] ?? '')));
+                    if ($_navTierCode === '') {
+                        if ($_navPts >= 5000) {
+                            $_navTierCode = 'platinum';
+                        } elseif ($_navPts >= 2000) {
+                            $_navTierCode = 'gold';
+                        } elseif ($_navPts >= 500) {
+                            $_navTierCode = 'silver';
+                        } else {
+                            $_navTierCode = 'bronze';
+                        }
+                    }
+                    $_navProfile['tier_code'] = $_navTierCode;
+                    if (in_array($_navTierCode, ['platinum', 'diamond', 'kim_cuong', 'bach_kim'], true)) {
+                        $_navProfile['tier_label'] = 'Thành viên Bạch Kim';
+                        $_navProfile['tier_icon']  = 'fa-gem';
+                    } elseif (in_array($_navTierCode, ['gold', 'vang'], true)) {
+                        $_navProfile['tier_label'] = 'Thành viên Vàng';
+                        $_navProfile['tier_icon']  = 'fa-crown';
+                    } elseif (in_array($_navTierCode, ['silver', 'bac'], true)) {
+                        $_navProfile['tier_label'] = 'Thành viên Bạc';
+                        $_navProfile['tier_icon']  = 'fa-award';
+                    }
+
+                    $_navRawAvatar = trim((string)($_navRow['Anh_Dai_Dien'] ?? ''));
+                    if ($_navRawAvatar !== '') {
+                        $_navNormAv = ltrim(str_replace('\\', '/', $_navRawAvatar), '/');
+                        if (
+                            strpos($_navNormAv, '..') === false
+                            && preg_match('#^assets/images/[a-zA-Z0-9/._-]+$#', $_navNormAv)
+                            && is_file(__DIR__ . '/../' . $_navNormAv)
+                        ) {
+                            $_navProfile['avatar_url'] = function_exists('asset') ? asset($_navNormAv) : (BASE_URL . $_navNormAv);
+                        } elseif (preg_match('#^https://[^\s"\'<>]+$#i', $_navRawAvatar)) {
+                            $_navProfile['avatar_url'] = $_navRawAvatar;
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $_navErr) {
+            // Safe fallback: 0 điểm & avatar ký tự đầu
+        }
+        $GLOBALS['__boNavUserProfileCache'][$_navUid] = $_navProfile;
+    }
+    $_navUserPoints = max(0, (int)($_navProfile['points'] ?? 0));
+    $_navTierLabel  = (string)($_navProfile['tier_label'] ?? 'Thành viên Đồng');
+    $_navTierIcon   = (string)($_navProfile['tier_icon'] ?? 'fa-medal');
+    $_navAvatarUrl  = (string)($_navProfile['avatar_url'] ?? '');
+}
+
 // i18n đơn giản
 $lang = $_SESSION['lang'] ?? 'vi';
 $t = $lang === 'en' ? [
@@ -90,10 +173,10 @@ $t = $lang === 'en' ? [
                 <!-- ── Tài khoản kiểu Traveloka ── -->
                 <div class="tv-account-wrap" id="tvAccountWrap">
                     <button class="tv-account-btn" id="tvAccountBtn" type="button" aria-expanded="false">
-                        <div class="tv-avatar"><?= e($avatarChar) ?></div>
+                        <div class="tv-avatar"<?= $_navAvatarUrl !== '' ? ' style="overflow:hidden;padding:0"' : '' ?>><?php if ($_navAvatarUrl !== ''): ?><img src="<?= htmlspecialchars($_navAvatarUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($userName, ENT_QUOTES, 'UTF-8') ?>" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($avatarChar) ?><?php endif; ?></div>
                         <div class="tv-account-info">
                             <span class="tv-name"><?= e($userName) ?></span>
-                            <span class="tv-points"><i class="fa-solid fa-star fa-xs"></i> 0 Điểm</span>
+                            <span class="tv-points"><i class="fa-solid fa-star fa-xs"></i> <?= number_format($_navUserPoints, 0, ',', '.') ?> Điểm</span>
                         </div>
                         <i class="fa-solid fa-chevron-down tv-chevron" id="tvChevron"></i>
                     </button>
@@ -103,12 +186,12 @@ $t = $lang === 'en' ? [
 
                         <!-- Header dropdown -->
                         <div class="tv-dropdown-header">
-                            <div class="tv-dd-avatar"><?= e($avatarChar) ?></div>
+                            <div class="tv-dd-avatar"<?= $_navAvatarUrl !== '' ? ' style="overflow:hidden;padding:0"' : '' ?>><?php if ($_navAvatarUrl !== ''): ?><img src="<?= htmlspecialchars($_navAvatarUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($userName, ENT_QUOTES, 'UTF-8') ?>" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($avatarChar) ?><?php endif; ?></div>
                             <div class="tv-dd-info">
                                 <strong><?= e($userName) ?></strong>
                                 <span class="tv-member-badge">
-                                    <i class="fa-solid fa-medal"></i>
-                                    Thành viên Bronze Priority
+                                    <i class="fa-solid <?= htmlspecialchars($_navTierIcon, ENT_QUOTES, 'UTF-8') ?>"></i>
+                                    <?= htmlspecialchars($_navTierLabel, ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                             </div>
                         </div>
@@ -118,7 +201,7 @@ $t = $lang === 'en' ? [
                             <div class="tv-dd-points-inner">
                                 <i class="fa-solid fa-star"></i>
                                 <div>
-                                    <span class="tv-dd-pts-num">0</span>
+                                    <span class="tv-dd-pts-num"><?= number_format($_navUserPoints, 0, ',', '.') ?></span>
                                     <span class="tv-dd-pts-label">Điểm tích lũy</span>
                                 </div>
                                 <a href="<?= BASE_URL ?>tai-khoan.php" class="tv-dd-pts-link">Xem chi tiết</a>
@@ -193,10 +276,14 @@ $t = $lang === 'en' ? [
                                 <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
                             </a>
                             <div class="tv-dd-divider"></div>
-                            <a href="<?= BASE_URL ?>dang-xuat.php" class="tv-dd-item tv-dd-item--logout">
-                                <div class="tv-dd-icon" style="background:#fef2f2;color:#dc2626"><i class="fa-solid fa-right-from-bracket"></i></div>
-                                <span>Đăng xuất</span>
-                            </a>
+                            <?php $_navLogoutCsrf = function_exists('generateCsrfToken') ? generateCsrfToken() : ''; ?>
+                            <form method="POST" action="<?= BASE_URL ?>dang-xuat.php" style="margin:0">
+                                <input type="hidden" name="csrf_token" value="<?= e($_navLogoutCsrf) ?>">
+                                <button type="submit" class="tv-dd-item tv-dd-item--logout" style="width:100%;border:0;background:transparent;font:inherit;text-align:left;cursor:pointer">
+                                    <div class="tv-dd-icon" style="background:#fef2f2;color:#dc2626"><i class="fa-solid fa-right-from-bracket"></i></div>
+                                    <span>Đăng xuất</span>
+                                </button>
+                            </form>
                         </div>
 
                     </div><!-- /.tv-dropdown -->
@@ -309,10 +396,10 @@ $t = $lang === 'en' ? [
             <div class="bo-drawer-title">Tài khoản</div>
             <?php if ($isLoggedIn): ?>
                 <div class="bo-drawer-user">
-                    <div class="tv-avatar"><?= e($avatarChar) ?></div>
+                    <div class="tv-avatar"<?= $_navAvatarUrl !== '' ? ' style="overflow:hidden;padding:0"' : '' ?>><?php if ($_navAvatarUrl !== ''): ?><img src="<?= htmlspecialchars($_navAvatarUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($userName, ENT_QUOTES, 'UTF-8') ?>" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($avatarChar) ?><?php endif; ?></div>
                     <div>
                         <strong><?= e($userName) ?></strong>
-                        <span>Thành viên BookingOne</span>
+                        <span><?= htmlspecialchars($_navTierLabel, ENT_QUOTES, 'UTF-8') ?> · <?= number_format($_navUserPoints, 0, ',', '.') ?> Điểm</span>
                     </div>
                 </div>
                 <?php if ($isAdminUser): ?>
@@ -326,9 +413,12 @@ $t = $lang === 'en' ? [
                 <a href="<?= BASE_URL ?>ho-so.php" class="bo-drawer-link">
                     <i class="fa-solid fa-user-pen"></i><span>Hồ sơ cá nhân</span>
                 </a>
-                <a href="<?= BASE_URL ?>dang-xuat.php" class="bo-drawer-link bo-drawer-link--danger">
-                    <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
-                </a>
+                <form method="POST" action="<?= BASE_URL ?>dang-xuat.php" style="margin:0">
+                    <input type="hidden" name="csrf_token" value="<?= e($_navLogoutCsrf ?? (function_exists('generateCsrfToken') ? generateCsrfToken() : '')) ?>">
+                    <button type="submit" class="bo-drawer-link bo-drawer-link--danger" style="width:100%;border:0;background:transparent;font:inherit;text-align:left;cursor:pointer">
+                        <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
+                    </button>
+                </form>
             <?php else: ?>
                 <div class="bo-drawer-auth">
                     <a href="<?= BASE_URL ?>dang-nhap.php" class="btn btn-outline-primary"><?= $t['login'] ?></a>

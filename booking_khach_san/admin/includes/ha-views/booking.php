@@ -100,6 +100,83 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
     <?= haRenderAlertStack($bkAlertList, ['heading' => 'Cảnh báo vận hành đơn đặt phòng', 'max_visible' => 3]) ?>
     <?php endif; ?>
 
+    <!-- [BC173 / WR-ADM-014] Hàng đợi duyệt yêu cầu gia hạn lưu trú của Hotel Admin -->
+    <?php if (!empty($pendingExtensions)): ?>
+    <section class="ha-card" id="haExtensionQueue" style="border:1.5px solid #38bdf8;background:#f0f9ff">
+        <div class="ha-card-head">
+            <div>
+                <span class="ha-eyebrow"><i class="fa-solid fa-calendar-plus"></i> YÊU CẦU GIA HẠN LƯU TRÚ (WR-ADM-014)</span>
+                <h2 class="ha-card-title">Hàng đợi duyệt gia hạn phòng (<?= count($pendingExtensions) ?> yêu cầu)</h2>
+                <p class="ha-card-sub">Duyệt yêu cầu sẽ tự động kiểm tra &amp; trừ tồn phòng cho tất cả hạng phòng trong đơn, cập nhật ngày trả phòng và gửi thông báo cho khách.</p>
+            </div>
+            <span class="ha-badge ha-badge--blue"><?= count($pendingExtensions) ?> chờ xử lý</span>
+        </div>
+        <div class="ha-table-wrap">
+            <table class="ha-table ha-table--compact" style="background:#fff">
+                <thead>
+                    <tr>
+                        <th>Đơn &amp; Khách hàng</th>
+                        <th>Phòng &amp; Gia hạn</th>
+                        <th style="text-align:right">Phụ thu dự kiến</th>
+                        <th style="text-align:right">Xử lý yêu cầu</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($pendingExtensions as $pExt):
+                        $extReqId = (int)$pExt['Ma_Yeu_Cau'];
+                        $extBid   = (int)$pExt['Ma_Dat_Phong'];
+                    ?>
+                    <tr>
+                        <td>
+                            <a href="<?= BASE_URL ?>admin/dat-phong/?view_id=<?= $extBid ?><?= $rawHotelId > 0 ? ('&hotel_id=' . $rawHotelId) : '' ?>" style="font-weight:800;color:#1d4ed8;text-decoration:none">
+                                <?= e((string)$pExt['Ma_Don_Dat_Phong']) ?> (#<?= $extBid ?>)
+                            </a>
+                            <div style="font-size:11.6px;color:#334155"><strong><?= e((string)$pExt['Ten_Nguoi_Lien_He']) ?></strong> · <?= e((string)$pExt['So_Dien_Thoai_Lien_He']) ?></div>
+                            <div style="font-size:11px;color:#64748b"><?= e((string)$pExt['Ten_Khach_San']) ?></div>
+                        </td>
+                        <td>
+                            <div style="font-size:11.8px;font-weight:700;color:#0f172a"><?= e((string)($pExt['Room_Summary'] ?: 'Hạng phòng đã đặt')) ?></div>
+                            <div style="font-size:11.6px;color:#0369a1;margin-top:2px">
+                                <?= e(haFormatDate((string)$pExt['Ngay_Tra_Cu'])) ?> → <strong><?= e(haFormatDate((string)$pExt['Ngay_Tra_Moi'])) ?></strong>
+                                (+<?= (int)$pExt['So_Dem_Them'] ?> đêm)
+                            </div>
+                            <?php if (!empty($pExt['Ghi_Chu'])): ?>
+                            <div style="font-size:11px;color:#64748b;margin-top:2px"><?= e((string)$pExt['Ghi_Chu']) ?></div>
+                            <?php endif; ?>
+                        </td>
+                        <td style="text-align:right;white-space:nowrap;font-weight:800;color:#059669">
+                            <?= formatPrice((float)($pExt['Chi_Phi_Du_Kien'] ?? 0)) ?>
+                        </td>
+                        <td style="text-align:right">
+                            <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">
+                                <form method="POST" action="<?= BASE_URL ?>admin/dat-phong/<?= e($scopeQuerySuffix) ?>#haExtensionQueue" style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="action" value="approve_extension_request">
+                                    <input type="hidden" name="request_id" value="<?= $extReqId ?>">
+                                    <input type="text" name="ghi_chu_xu_ly" class="ha-input" style="width:140px;padding:4px 8px;font-size:11.5px" placeholder="Ghi chú duyệt...">
+                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--emerald" data-ha-confirm-title="Duyệt &amp; áp dụng gia hạn" data-ha-confirm="Xác nhận duyệt gia hạn #<?= $extReqId ?> cho đơn <?= e((string)$pExt['Ma_Don_Dat_Phong']) ?> đến <?= e(haFormatDate((string)$pExt['Ngay_Tra_Moi'])) ?>? Hệ thống sẽ tự động khóa &amp; trừ tồn phòng cho tất cả hạng phòng trong đơn.">
+                                        <i class="fa-solid fa-check"></i> Duyệt gia hạn
+                                    </button>
+                                </form>
+                                <form method="POST" action="<?= BASE_URL ?>admin/dat-phong/<?= e($scopeQuerySuffix) ?>#haExtensionQueue" style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="action" value="reject_extension_request">
+                                    <input type="hidden" name="request_id" value="<?= $extReqId ?>">
+                                    <input type="text" name="ghi_chu_xu_ly" required minlength="4" class="ha-input" style="width:140px;padding:4px 8px;font-size:11.5px;border-color:#fca5a5" placeholder="Lý do từ chối *">
+                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-danger">
+                                        <i class="fa-solid fa-xmark"></i> Từ chối
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <?php endif; ?>
+
     <!-- 4 Vibrant Gradient KPI Cards (Hinh 5.17) -->
     <section class="ha-grad-grid-4">
         <div class="ha-grad-kpi ha-grad--blue">
@@ -220,10 +297,38 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                     <strong><?= e($dp['Ten_Khach_San']) ?></strong>
                 </div>
                 <div style="font-size:12.4px;color:#334155">
-                    <?php foreach ($detailData['rooms'] as $rm): ?>
-                        <div>• <?= e($rm['Ten_Loai_Phong']) ?> × <strong><?= (int)$rm['So_Luong_Phong'] ?> phòng</strong></div>
+                    <?php
+                    $haDetRooms = !empty($detailData['rooms']) ? $detailData['rooms'] : ($dpRoomsMap[(int)$dp['Ma_Dat_Phong']] ?? []);
+                    $haDetTotalRooms = 0;
+                    foreach ($haDetRooms as $rm):
+                        $rmQty = max(1, (int)($rm['So_Luong_Phong'] ?? 1));
+                        $haDetTotalRooms += $rmQty;
+                    ?>
+                        <div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dashed #e2e8f0">
+                            <span>• <?= e($rm['Ten_Loai_Phong']) ?> × <strong><?= $rmQty ?> phòng</strong>
+                                <?php if (isset($rm['So_Nguoi_Lon'])): ?>
+                                    <span style="color:#64748b;font-size:11.2px">(<?= (int)$rm['So_Nguoi_Lon'] ?> NL<?= (int)($rm['So_Tre_Em'] ?? 0) > 0 ? (', ' . (int)$rm['So_Tre_Em'] . ' TE') : '' ?>)</span>
+                                <?php endif; ?>
+                            </span>
+                            <?php if (isset($rm['Thanh_Tien'])): ?>
+                            <strong style="white-space:nowrap"><?= formatPrice((float)$rm['Thanh_Tien']) ?></strong>
+                            <?php endif; ?>
+                        </div>
                     <?php endforeach; ?>
-                    <div>Thời gian: <strong><?= e(haFormatDateRange($dp['Ngay_Nhan_Phong'], $dp['Ngay_Tra_Phong'])) ?></strong> (<?= (int)$dp['So_Dem'] ?> đêm)</div>
+                    <?php if (count($haDetRooms) > 1): ?>
+                        <div style="margin:4px 0"><span class="ha-badge ha-badge--blue" style="font-size:10.5px"><i class="fa-solid fa-layer-group"></i> Đơn đa hạng phòng: <?= count($haDetRooms) ?> loại · <?= $haDetTotalRooms ?> phòng</span></div>
+                    <?php endif; ?>
+                    <?php if (!empty($detailAssignedRooms)): ?>
+                        <div style="margin:4px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center">
+                            <span style="font-size:11.5px;color:#475569">Phòng vật lý:</span>
+                            <?php foreach ($detailAssignedRooms as $ar): ?>
+                            <span class="ha-badge <?= ($ar['Trang_Thai'] ?? '') === 'dang_o' ? 'ha-badge--green' : 'ha-badge--slate' ?>" style="font-size:10.5px">
+                                <i class="fa-solid fa-door-closed"></i> P.<?= e((string)$ar['So_Phong']) ?><?= !empty($ar['Tang']) ? (' (T.' . e((string)$ar['Tang']) . ')') : '' ?>
+                            </span>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                    <div style="margin-top:4px">Thời gian: <strong><?= e(haFormatDateRange($dp['Ngay_Nhan_Phong'], $dp['Ngay_Tra_Phong'])) ?></strong> (<?= (int)$dp['So_Dem'] ?> đêm)</div>
                     <div>Giờ chuẩn KS: Nhận từ <strong><?= e($lc['checkin_time']) ?></strong> · Trả trước <strong><?= e($lc['checkout_time']) ?></strong></div>
                     <div>Mã xác nhận KS (PMS):
                         <?php if (!empty($dp['Ma_Xac_Nhan_Khach_San'])): ?>
@@ -309,6 +414,110 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
             <strong>Dịch vụ đi kèm:</strong>
             <?php foreach ($detailData['services'] as $sv): ?>
                 <span class="ha-spec-chip" style="margin-left:6px"><?= e($sv['Ten_Dich_Vu']) ?> × <?= (int)$sv['So_Luong'] ?> (<?= (float)$sv['Thanh_Tien'] == 0.0 ? 'Miễn phí' : formatPrice((float)$sv['Thanh_Tien']) ?>)</span>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+
+        <?php if (!empty($detailGuests)): ?>
+        <div style="margin-bottom:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+            <div style="font-size:12.4px;font-weight:800;color:#0f172a;margin-bottom:6px">
+                <i class="fa-solid fa-users" style="color:#0284c7;margin-right:5px"></i>Danh sách khách lưu trú (<?= count($detailGuests) ?> khách)
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+                <?php foreach ($detailGuests as $gItem): ?>
+                <span class="ha-spec-chip">
+                    <i class="fa-regular fa-id-card" style="color:#0284c7"></i>
+                    <?= e((string)$gItem['Ho_Ten']) ?>
+                    <?= !empty($gItem['So_Giay_To']) ? (' · GT: ' . e((string)$gItem['So_Giay_To'])) : '' ?>
+                    <?= !empty($gItem['Quoc_Tich']) ? (' · ' . e((string)$gItem['Quoc_Tich'])) : '' ?>
+                </span>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <?php if (!empty($detailIncidentals['items'])):
+            $haIncTotal  = (float)($detailIncidentals['total'] ?? 0);
+            $haIncPaid   = (float)($detailIncidentals['paid_at_desk'] ?? 0);
+            $haIncUnpaid = (float)($detailIncidentals['unpaid'] ?? 0);
+            $haIncWaived = (float)($detailIncidentals['waived'] ?? 0);
+        ?>
+        <div style="margin-bottom:14px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                <div style="font-size:12.8px;font-weight:800;color:#92400e">
+                    <i class="fa-solid fa-receipt" style="margin-right:5px"></i>Chi phí phát sinh tại khách sạn (<?= count($detailIncidentals['items']) ?> mục · Tách riêng ngoài hoa hồng OTA)
+                </div>
+                <div style="font-size:12px;color:#78350f">
+                    Đã thu tại quầy: <strong style="color:#15803d"><?= formatPrice($haIncPaid) ?></strong> ·
+                    Chưa thu: <strong style="color:#dc2626"><?= formatPrice($haIncUnpaid) ?></strong>
+                    <?php if ($haIncWaived > 0): ?> · Miễn phí: <strong><?= formatPrice($haIncWaived) ?></strong><?php endif; ?>
+                </div>
+            </div>
+            <div class="ha-table-wrap">
+                <table class="ha-table ha-table--compact" style="background:#fff">
+                    <thead>
+                        <tr><th>Mô tả phụ thu</th><th style="text-align:right">Số tiền</th><th>Trạng thái</th><th>Thời điểm</th></tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($detailIncidentals['items'] as $icRow):
+                            $icSt = (string)($icRow['Trang_Thai'] ?? 'chua_thanh_toan');
+                            $icBadge = ($icSt === 'da_thanh_toan' || $icSt === 'da_thu_tai_quay')
+                                ? '<span class="ha-badge ha-badge--green">Đã thu tại quầy</span>'
+                                : ($icSt === 'mien_phi' ? '<span class="ha-badge ha-badge--slate">Miễn phí</span>' : '<span class="ha-badge ha-badge--amber">Chưa thu</span>');
+                        ?>
+                        <tr>
+                            <td><?= e((string)($icRow['Mo_Ta'] ?? 'Phụ thu lưu trú')) ?></td>
+                            <td style="text-align:right;font-weight:700"><?= formatPrice((float)($icRow['So_Tien'] ?? 0)) ?></td>
+                            <td><?= $icBadge ?></td>
+                            <td style="white-space:nowrap;font-size:11.6px"><?= e(haFormatDateTime((string)($icRow['Ngay_Tao'] ?? ''))) ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <div style="margin-top:8px;padding-top:6px;border-top:1px dashed #fcd34d;display:flex;justify-content:space-between;font-size:12.6px;font-weight:800;color:#0f172a">
+                <span>Tổng thanh toán bao gồm phụ thu tại quầy (Đơn OTA + Phụ thu):</span>
+                <span><?= formatPrice($haTongTien + $haIncTotal) ?></span>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <?php if (!empty($detailExtensions)): ?>
+        <div style="margin-bottom:14px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:12px">
+            <div style="font-size:12.8px;font-weight:800;color:#0369a1;margin-bottom:8px">
+                <i class="fa-solid fa-calendar-plus" style="margin-right:5px"></i>Yêu cầu gia hạn lưu trú của đơn (<?= count($detailExtensions) ?>)
+            </div>
+            <?php foreach ($detailExtensions as $dExt):
+                $dExtSt = (string)($dExt['Trang_Thai'] ?? '');
+                $dExtCanAct = in_array($dExtSt, ['cho_duyet', 'da_duyet'], true);
+            ?>
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px;background:#fff;border:1px solid #e0f2fe;border-radius:8px;margin-bottom:6px;font-size:12.2px">
+                <div>
+                    <strong>#<?= (int)$dExt['Ma_Yeu_Cau'] ?></strong>:
+                    <?= e(haFormatDate((string)$dExt['Ngay_Tra_Cu'])) ?> → <strong><?= e(haFormatDate((string)$dExt['Ngay_Tra_Moi'])) ?></strong>
+                    (+<?= (int)$dExt['So_Dem_Them'] ?> đêm · Dự kiến <?= formatPrice((float)$dExt['Chi_Phi_Du_Kien']) ?>)
+                    <span class="ha-badge <?= $dExtSt === 'da_hoan_tat' ? 'ha-badge--green' : ($dExtSt === 'tu_choi' ? 'ha-badge--red' : 'ha-badge--amber') ?>" style="margin-left:4px"><?= e($dExtSt) ?></span>
+                    <?php if (!empty($dExt['Ghi_Chu'])): ?><div style="font-size:11.4px;color:#475569;margin-top:2px"><?= e((string)$dExt['Ghi_Chu']) ?></div><?php endif; ?>
+                </div>
+                <?php if ($dExtCanAct): ?>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                    <form method="POST" action="<?= e($detailActionUrl) ?>" style="display:inline-flex;gap:6px;align-items:center">
+                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                        <input type="hidden" name="action" value="approve_extension_request">
+                        <input type="hidden" name="request_id" value="<?= (int)$dExt['Ma_Yeu_Cau'] ?>">
+                        <input type="text" name="ghi_chu_xu_ly" class="ha-input" style="width:150px;padding:5px 8px" placeholder="Ghi chú duyệt...">
+                        <button type="submit" class="ha-btn ha-btn--emerald ha-btn--sm"><i class="fa-solid fa-check"></i> Duyệt &amp; áp dụng</button>
+                    </form>
+                    <form method="POST" action="<?= e($detailActionUrl) ?>" style="display:inline-flex;gap:6px;align-items:center">
+                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                        <input type="hidden" name="action" value="reject_extension_request">
+                        <input type="hidden" name="request_id" value="<?= (int)$dExt['Ma_Yeu_Cau'] ?>">
+                        <input type="text" name="ghi_chu_xu_ly" required minlength="4" class="ha-input" style="width:140px;padding:5px 8px" placeholder="Lý do từ chối *">
+                        <button type="submit" class="ha-btn ha-btn--soft-danger ha-btn--sm"><i class="fa-solid fa-xmark"></i> Từ chối</button>
+                    </form>
+                </div>
+                <?php endif; ?>
+            </div>
             <?php endforeach; ?>
         </div>
         <?php endif; ?>
@@ -523,12 +732,46 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                             <div style="font-size:10.8px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px" title="<?= e((string)($bk['Email_Lien_He'] ?? '')) ?>"><?= e((string)($bk['Email_Lien_He'] ?? '')) ?></div>
                             <div style="font-size:10.8px;color:#64748b"><?= e($bk['So_Dien_Thoai_Lien_He']) ?></div>
                         </td>
-                        <td style="max-width:215px">
+                        <td style="max-width:225px">
+                            <?php
+                            $haRowRooms = $dpRoomsMap[(int)$bk['Ma_Dat_Phong']] ?? [];
+                            if (!empty($haRowRooms)):
+                                $haRowTotalQty = 0;
+                                foreach ($haRowRooms as $_hr) {
+                                    $haRowTotalQty += max(1, (int)($_hr['So_Luong_Phong'] ?? 1));
+                                }
+                            ?>
+                            <div style="font-weight:700;color:#0f172a;font-size:11.8px;line-height:1.35">
+                                <?php foreach ($haRowRooms as $_hrIdx => $_hr): ?>
+                                    <div><?= e((string)$_hr['Ten_Loai_Phong']) ?> × <?= max(1, (int)($_hr['So_Luong_Phong'] ?? 1)) ?></div>
+                                <?php endforeach; ?>
+                                <?php if (count($haRowRooms) > 1): ?>
+                                    <span class="ha-badge ha-badge--blue" style="font-size:9.8px;padding:1px 5px;margin-top:2px">Đa phòng · <?= $haRowTotalQty ?>P</span>
+                                <?php endif; ?>
+                            </div>
+                            <?php else: ?>
                             <div style="font-weight:700;color:#0f172a;font-size:12px;line-height:1.3"><?= e((string)($bk['Ten_Loai_Phong'] ?? 'Hạng phòng')) ?> × <?= (int)($bk['So_Luong_Phong'] ?? 1) ?></div>
+                            <?php endif; ?>
                             <div style="font-size:11px;color:#334155;line-height:1.35;margin-top:2px">
                                 <div><?= e(haFormatDate($bk['Ngay_Nhan_Phong'])) ?></div>
                                 <div>→ <?= e(haFormatDate($bk['Ngay_Tra_Phong'])) ?> <span style="color:#64748b">(<?= (int)$bk['So_Dem'] ?>đ)</span></div>
                             </div>
+                            <?php
+                            $haRowAssigned = $dpAssignedRoomsMap[(int)$bk['Ma_Dat_Phong']] ?? [];
+                            $haRowInc      = $dpIncidentalsMap[(int)$bk['Ma_Dat_Phong']] ?? null;
+                            if (!empty($haRowAssigned) || ($haRowInc && $haRowInc['count'] > 0)):
+                            ?>
+                            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">
+                                <?php foreach ($haRowAssigned as $_hra): ?>
+                                <span class="ha-badge ha-badge--green" style="font-size:10px;padding:1px 6px"><i class="fa-solid fa-door-closed"></i> P.<?= e((string)$_hra['So_Phong']) ?></span>
+                                <?php endforeach; ?>
+                                <?php if ($haRowInc && $haRowInc['count'] > 0): ?>
+                                <span class="ha-badge ha-badge--amber" style="font-size:10px;padding:1px 6px" title="Phụ thu phát sinh tại khách sạn">
+                                    <i class="fa-solid fa-receipt"></i> Phụ thu: <?= formatPrice((float)$haRowInc['total']) ?>
+                                </span>
+                                <?php endif; ?>
+                            </div>
+                            <?php endif; ?>
                             <?php
                             $rowSvcs = $dpServicesMap[(int)$bk['Ma_Dat_Phong']] ?? [];
                             if (!empty($rowSvcs)):

@@ -3,6 +3,9 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/service-functions.php';
 require_once __DIR__ . '/includes/payment-functions.php';
+if (is_file(__DIR__ . '/includes/booking-ops-functions.php')) {
+    require_once __DIR__ . '/includes/booking-ops-functions.php';
+}
 requireLogin();
 
 $db  = (new Database())->getConnection();
@@ -28,11 +31,20 @@ $isOwner = ((int)($dp['Ma_Nguoi_Dung'] ?? 0) === $uid);
 $isStaffAllowed = isAdmin() || isOperator();
 if (!$isOwner && !$isStaffAllowed && isHotelAdmin()) {
     require_once __DIR__ . '/includes/hotel-management-functions.php';
-    $isStaffAllowed = function_exists('userCanManageHotel') && userCanManageHotel($db, $uid, (int)$dp['Ma_Khach_San']);
+    if (function_exists('userCanManageHotel')) {
+        $perm = userCanManageHotel($db, $uid, currentUserRole(), (int)$dp['Ma_Khach_San']);
+        $isStaffAllowed = is_array($perm) ? !empty($perm['allowed']) : (bool)$perm;
+    }
 }
 if (!$isOwner && !$isStaffAllowed) {
+    if (function_exists('boLogSecurityAudit')) {
+        boLogSecurityAudit($db, 'voucher_idor_blocked', 'warning', $uid, currentUserRole(), 'Blocked unauthorized access to in-phieu-dat-phong.php for booking_id=' . $id);
+    }
+    if (function_exists('renderBookingOne403Page')) {
+        renderBookingOne403Page('Bạn không có quyền xem hoặc in phiếu đặt phòng này.');
+    }
     http_response_code(403);
-    header('Location: ' . BASE_URL . 'dat-phong-cua-toi.php');
+    echo '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>403 Forbidden</title></head><body><h1>403 - Không có quyền truy cập</h1><p>Bạn không có quyền xem hoặc in phiếu đặt phòng này.</p></body></html>';
     exit;
 }
 
@@ -41,9 +53,67 @@ $stmtP = $db->prepare("
     FROM DATPHONG_PHONG dpp
     JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
     WHERE dpp.Ma_Dat_Phong = :id
+    ORDER BY dpp.Ma_Loai_Phong ASC, dpp.Ma_Dat_Phong_Phong ASC
 ");
 $stmtP->execute([':id' => $id]);
 $phongs = $stmtP->fetchAll(PDO::FETCH_ASSOC);
+$tongSoPhongVoucher = 0;
+foreach ($phongs as $_pv) {
+    $tongSoPhongVoucher += max(1, (int)($_pv['So_Luong_Phong'] ?? 1));
+}
+
+// Chi phí phát sinh tại khách sạn (WR-HA-019 — tách biệt khỏi DATPHONG.Tong_Tien & HOA_HONG_DON)
+$incidentalSummary = function_exists('boGetBookingIncidentalCharges')
+    ? boGetBookingIncidentalCharges($db, $id)
+    : ['items' => [], 'count' => 0, 'total' => 0.0, 'gross_total' => 0.0, 'paid_at_desk' => 0.0, 'unpaid' => 0.0, 'waived' => 0.0];
+
+// Phòng thực tế đã phân bổ (nếu có)
+$assignedRooms = [];
+try {
+    $stAsg = $db->prepare("
+        SELECT p.So_Phong, lp.Ten_Loai_Phong
+        FROM   PHAN_PHONG_LUUTRU ppl
+        JOIN   PHONG p ON p.Ma_Phong = ppl.Ma_Phong
+        LEFT JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = p.Ma_Loai_Phong
+        WHERE  ppl.Ma_Dat_Phong = :id
+          AND  ppl.Trang_Thai NOT IN ('da_huy', 'da_chuyen')
+        ORDER  BY ppl.Ma_Phan_Phong ASC
+    ");
+    $stAsg->execute([':id' => $id]);
+    $assignedRooms = $stAsg->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $asgErr) {
+    $assignedRooms = [];
+}
+
+// Danh sách khách lưu trú (KHACH_O — nếu có) [DEF-BC173-OPS-03]
+$stayingGuests = [];
+try {
+    $stGuests = $db->prepare('SELECT Ma_Khach_O, Ho_Ten, So_Giay_To, Quoc_Tich, Ngay_Sinh FROM KHACH_O WHERE Ma_Dat_Phong = :id ORDER BY Ma_Khach_O ASC');
+    $stGuests->execute([':id' => $id]);
+    $stayingGuests = $stGuests->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $gErr) {
+    $stayingGuests = [];
+}
+
+// Điểm thưởng áp dụng / tích lũy (nếu có)
+$loyaltyRedeemedPts = (int)($dp['Diem_Thuong_Su_Dung'] ?? 0);
+$loyaltyDiscountAmt = round(max(0.0, (float)($dp['So_Tien_Giam_Diem'] ?? 0)), 2);
+$loyaltyEarnedPts   = 0;
+try {
+    $stLp = $db->prepare('SELECT Loai_Giao_Dich, So_Diem FROM LICH_SU_DIEM_THUONG WHERE Ma_Dat_Phong = :id ORDER BY Ma_Giao_Dich_Diem ASC');
+    $stLp->execute([':id' => $id]);
+    foreach ($stLp->fetchAll(PDO::FETCH_ASSOC) as $lpRow) {
+        $lpType = (string)($lpRow['Loai_Giao_Dich'] ?? '');
+        $lpPts  = (int)($lpRow['So_Diem'] ?? 0);
+        if ($lpType === 'earn_booking' && $lpPts > 0) {
+            $loyaltyEarnedPts += $lpPts;
+        } elseif ($lpType === 'redeem_booking' && $loyaltyRedeemedPts <= 0) {
+            $loyaltyRedeemedPts += abs($lpPts);
+        }
+    }
+} catch (Throwable $lpErr) {
+    // Bỏ qua an toàn
+}
 
 // Dịch vụ đi kèm (DATPHONG_DICHVU)
 $chiTietDichVu = getBookingServicesByBookingId($db, $id);
@@ -101,11 +171,23 @@ body { font-family:'Segoe UI',sans-serif; font-size:14px; color:#0f172a; backgro
 </style>
 </head>
 <body>
+<?php
+// [DEF-BC173-OPS-02] Role-aware back URL: operator -> admin/ho-tro-don/index.php, admin/hotel_admin -> admin/dat-phong/index.php, customer -> dat-phong-cua-toi.php / chi-tiet-don-dat-phong.php
+if (isOperator() && !$isOwner) {
+    $voucherBackUrl = BASE_URL . 'admin/ho-tro-don/index.php';
+} elseif ((isAdmin() || isHotelAdmin()) && !$isOwner) {
+    $voucherBackUrl = BASE_URL . 'admin/dat-phong/index.php';
+} elseif ($isOwner) {
+    $voucherBackUrl = BASE_URL . 'dat-phong-cua-toi.php';
+} else {
+    $voucherBackUrl = BASE_URL . 'dat-phong-cua-toi.php';
+}
+?>
 <div class="no-print" style="text-align:center;margin-bottom:20px">
     <button onclick="window.print()" style="background:#0194f3;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-right:8px">
         🖨️ In phiếu
     </button>
-    <a href="<?= BASE_URL . ($isOwner ? 'chi-tiet-don-dat-phong.php?id=' . $id : 'admin/dat-phong/index.php') ?>" style="background:#f6f8fb;color:#374151;border:1px solid #e5e7eb;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none">
+    <a href="<?= e($voucherBackUrl) ?>" style="background:#f6f8fb;color:#374151;border:1px solid #e5e7eb;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none">
         ← Quay lại
     </a>
 </div>
@@ -156,17 +238,48 @@ body { font-family:'Segoe UI',sans-serif; font-size:14px; color:#0f172a; backgro
         </div>
         <?php if (!empty($phongs)): ?>
         <div class="section">
-            <div class="section-title">Phòng đã đặt</div>
-            <?php foreach ($phongs as $p): ?>
-            <div class="info-grid" style="margin-bottom:8px">
-                <div class="info-item"><span>Loại phòng</span><strong><?= e($p['Ten_Loai_Phong']) ?></strong></div>
-                <div class="info-item"><span>Số phòng</span><strong><?= (int)$p['So_Luong_Phong'] ?></strong></div>
-                <?php if (!empty($p['Loai_Giuong'])): ?>
-                <div class="info-item"><span>Loại giường</span><strong><?= e($p['Loai_Giuong']) ?></strong></div>
-                <?php endif; ?>
-                <div class="info-item"><span>Giá/đêm</span><strong><?= formatPrice($p['Gia_Moi_Dem']) ?></strong></div>
+            <div class="section-title">Phòng đã đặt (<?= count($phongs) ?> hạng · <?= $tongSoPhongVoucher ?> phòng)</div>
+            <table class="service-table">
+                <thead>
+                    <tr>
+                        <th>Hạng phòng</th>
+                        <th>SL &amp; Khách</th>
+                        <th>Giá TB/đêm</th>
+                        <th>Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($phongs as $p):
+                        $pQty   = max(1, (int)($p['So_Luong_Phong'] ?? 1));
+                        $pAdult = max(1, (int)($p['So_Nguoi_Lon'] ?? 1));
+                        $pChild = max(0, (int)($p['So_Tre_Em'] ?? 0));
+                    ?>
+                    <tr>
+                        <td>
+                            <strong><?= e((string)$p['Ten_Loai_Phong']) ?></strong>
+                            <?php if (!empty($p['Loai_Giuong'])): ?>
+                            <div style="font-size:11.5px;color:#64748b"><?= e((string)$p['Loai_Giuong']) ?></div>
+                            <?php endif; ?>
+                        </td>
+                        <td><?= $pQty ?> phòng · <?= $pAdult ?> NL<?= $pChild > 0 ? (', ' . $pChild . ' TE') : '' ?></td>
+                        <td><?= formatPrice((float)($p['Gia_Moi_Dem'] ?? 0)) ?></td>
+                        <td><strong><?= formatPrice((float)($p['Thanh_Tien'] ?? 0)) ?></strong></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+            <?php if (!empty($assignedRooms)): ?>
+            <div style="margin-top:8px;font-size:12.5px;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:6px 10px">
+                <strong>Phòng thực tế đã phân bổ:</strong>
+                <?php
+                $arLabels = [];
+                foreach ($assignedRooms as $ar) {
+                    $arLabels[] = 'Phòng ' . (string)$ar['So_Phong'] . (!empty($ar['Ten_Loai_Phong']) ? (' (' . (string)$ar['Ten_Loai_Phong'] . ')') : '');
+                }
+                echo e(implode(', ', $arLabels));
+                ?>
             </div>
-            <?php endforeach; ?>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
 
@@ -207,6 +320,31 @@ body { font-family:'Segoe UI',sans-serif; font-size:14px; color:#0f172a; backgro
                 <?php endif; ?>
             </div>
         </div>
+        <?php if (!empty($stayingGuests)): ?>
+        <div class="section">
+            <div class="section-title">Danh sách khách lưu trú (<?= count($stayingGuests) ?> khách)</div>
+            <table class="service-table">
+                <thead>
+                    <tr>
+                        <th style="width:40px">#</th>
+                        <th>Họ tên khách lưu trú</th>
+                        <th>Số giấy tờ (CCCD / Hộ chiếu)</th>
+                        <th style="text-align:left">Quốc tịch</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($stayingGuests as $gIdx => $sg): ?>
+                    <tr>
+                        <td><?= $gIdx + 1 ?></td>
+                        <td><strong><?= e((string)($sg['Ho_Ten'] ?? '')) ?></strong></td>
+                        <td><?= !empty($sg['So_Giay_To']) ? e((string)$sg['So_Giay_To']) : '—' ?></td>
+                        <td style="text-align:left"><?= !empty($sg['Quoc_Tich']) ? e((string)$sg['Quoc_Tich']) : '—' ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
         <div class="section">
             <div class="section-title">Chi tiết thanh toán &amp; thuế VAT</div>
             <div class="breakdown-list">
@@ -224,6 +362,18 @@ body { font-family:'Segoe UI',sans-serif; font-size:14px; color:#0f172a; backgro
                 <div class="breakdown-row">
                     <span>Giảm giá<?= !empty($dp['Ma_Code_Giam_Gia']) ? ' (' . e((string)$dp['Ma_Code_Giam_Gia']) . ')' : '' ?></span>
                     <strong style="color:#16a34a">-<?= formatPrice($soTienGiam) ?></strong>
+                </div>
+                <?php endif; ?>
+                <?php if ($loyaltyRedeemedPts > 0 || $loyaltyDiscountAmt > 0.01): ?>
+                <div class="breakdown-row">
+                    <span>Đổi điểm thưởng (<?= number_format($loyaltyRedeemedPts) ?> điểm)</span>
+                    <strong style="color:#7c3aed"><?= $loyaltyDiscountAmt > 0.01 ? ('-' . formatPrice($loyaltyDiscountAmt)) : (number_format($loyaltyRedeemedPts) . ' điểm') ?></strong>
+                </div>
+                <?php endif; ?>
+                <?php if ($loyaltyEarnedPts > 0): ?>
+                <div class="breakdown-row">
+                    <span>Điểm thưởng tích lũy</span>
+                    <strong style="color:#0284c7">+<?= number_format($loyaltyEarnedPts) ?> điểm</strong>
                 </div>
                 <?php endif; ?>
                 <div class="breakdown-row">
@@ -246,6 +396,33 @@ body { font-family:'Segoe UI',sans-serif; font-size:14px; color:#0f172a; backgro
                 <?php endif; ?>
             </div>
         </div>
+        <?php if ((int)($incidentalSummary['count'] ?? 0) > 0): ?>
+        <div class="section">
+            <div class="section-title">Chi phí phát sinh tại khách sạn (<?= (int)$incidentalSummary['count'] ?> mục · quyết toán riêng tại quầy)</div>
+            <table class="service-table">
+                <thead>
+                    <tr>
+                        <th>Nội dung phát sinh</th>
+                        <th>Trạng thái</th>
+                        <th>Số tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($incidentalSummary['items'] as $inc): ?>
+                    <tr>
+                        <td><strong><?= e((string)$inc['Mo_Ta']) ?></strong></td>
+                        <td><?= e((string)$inc['Trang_Thai_Label']) ?></td>
+                        <td><strong><?= formatPrice((float)$inc['So_Tien']) ?></strong></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+            <div class="total-row" style="background:#fff7ed;border:1px solid #fed7aa">
+                <span>Tổng chi phí lưu trú bao gồm phụ thu tại quầy (OTA <?= formatPrice($payInfo['tong_phai_thanh_toan']) ?> + Phát sinh <?= formatPrice((float)$incidentalSummary['total']) ?>)</span>
+                <strong style="color:#9a3412"><?= formatPrice(round($payInfo['tong_phai_thanh_toan'] + (float)$incidentalSummary['total'], 2)) ?></strong>
+            </div>
+        </div>
+        <?php endif; ?>
         <div class="footer-note">
             Phiếu đặt phòng này được cấp bởi <?= SITE_NAME ?> · <?= date('d/m/Y H:i') ?><br>
             Vui lòng xuất trình phiếu này khi nhận phòng

@@ -354,6 +354,18 @@ include 'includes/navbar.php';
                             <?php if (!empty($req['Ma_Tham_Chieu_Hoan_Tien'])): ?>
                             <br><span style="font-family:monospace">Ref: <?= e($req['Ma_Tham_Chieu_Hoan_Tien']) ?></span>
                             <?php endif; ?>
+                            <?php if (!empty($req['Ma_Giao_Dich_Hoan']) && (string)$req['Ma_Giao_Dich_Hoan'] !== (string)($req['Ma_Tham_Chieu_Hoan_Tien'] ?? '')): ?>
+                            <br><span style="font-family:monospace;color:#0369a1">Mã GD hoàn: <?= e((string)$req['Ma_Giao_Dich_Hoan']) ?></span>
+                            <?php endif; ?>
+                            <?php if (!empty($req['Anh_Chung_Tu'])): ?>
+                            <div style="margin-top:6px">
+                                <a href="<?= e(boGetRefundProofViewUrl((int)$req['Ma_Hoan_Tien'])) ?>"
+                                   target="_blank" rel="noopener"
+                                   style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:7px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:12px;font-weight:700;text-decoration:none">
+                                    <i class="fa-solid fa-file-image"></i> Xem chứng từ hoàn tiền
+                                </a>
+                            </div>
+                            <?php endif; ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>

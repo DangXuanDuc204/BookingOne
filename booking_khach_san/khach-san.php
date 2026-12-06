@@ -1,5 +1,9 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/auth.php';
+if (isLoggedIn()) {
+    enforceForcePasswordChangeIfRequired();
+}
 require_once __DIR__ . '/includes/inventory-functions.php';
 require_once __DIR__ . '/includes/price-functions.php';
 require_once __DIR__ . '/includes/listing-ui-helpers.php';
@@ -469,6 +473,16 @@ include 'includes/navbar.php';
 <link rel="stylesheet" href="<?= asset('assets/css/listing-tvlk.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/listing-tvlk.css') ?>">
 <link rel="stylesheet" href="<?= asset('assets/vendor/maplibre/maplibre-gl.css') ?>?v=<?= filemtime(__DIR__ . '/assets/vendor/maplibre/maplibre-gl.css') ?>">
 <link rel="stylesheet" href="<?= asset('assets/css/map-tvlk.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/map-tvlk.css') ?>">
+<style>
+.tvl-search-utils{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9}
+.tvl-search-utils .bo-nearme-bar{margin-top:0}
+.tvl-search-utils .bo-nearme-fallback{flex:1 0 100%;width:100%}
+.tvl-search-utils .dest-map-picker-wrap{margin-top:0 !important;flex:1 1 360px}
+@media (max-width:768px){
+  .tvl-search-utils{flex-direction:column;align-items:stretch}
+  .tvl-search-utils .dest-map-picker-wrap{flex:1 1 auto;width:100%}
+}
+</style>
 
 <?php
 $selectedTinhName = '';
@@ -555,10 +569,13 @@ if ($tinhThanhId > 0) {
                     <span>Tìm kiếm</span>
                 </button>
             </form>
-            <?php
-            $keywordInputId = 'ks_keyword';
-            include __DIR__ . '/includes/destination-map-picker.php';
-            ?>
+            <div class="tvl-search-utils">
+                <?php include __DIR__ . '/includes/near-me-bar.php'; ?>
+                <?php
+                $keywordInputId = 'ks_keyword';
+                include __DIR__ . '/includes/destination-map-picker.php';
+                ?>
+            </div>
         </div>
     </div>
 </section>

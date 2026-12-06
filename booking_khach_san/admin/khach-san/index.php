@@ -309,6 +309,321 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
             }
+        } elseif ($action === 'save_hotel_manager_pin') {
+            // [BC173 / WR-HA-002] Cấu hình PIN quản lý khách sạn (4–8 chữ số, mặc định tắt)
+            $targetHid  = (int)($_POST['ma_khach_san'] ?? 0);
+            $perm       = userCanManageHotel($db, $userId, $userRole, $targetHid);
+            if (empty($perm['allowed'])) {
+                $res = [
+                    'success'     => false,
+                    'http_status' => (int)($perm['http_status'] ?? 403),
+                    'message'     => (string)($perm['message'] ?? 'Bạn không có quyền cấu hình PIN quản lý cho khách sạn này.'),
+                ];
+            } else {
+                $requirePin  = !empty($_POST['yeu_cau_pin_quan_ly']);
+                $newPin      = trim((string)($_POST['ma_pin_quan_ly'] ?? ''));
+                $confirmPin  = trim((string)($_POST['ma_pin_quan_ly_confirm'] ?? ''));
+                $curPassword = (string)($_POST['current_password'] ?? '');
+
+                $stUserPw = $db->prepare('SELECT Mat_Khau_Hash FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :uid LIMIT 1');
+                $stUserPw->execute([':uid' => $userId]);
+                $storedHash = (string)($stUserPw->fetchColumn() ?: '');
+
+                $stPinCur = $db->prepare('SELECT Ma_PIN_Quan_Ly_Hash, Yeu_Cau_PIN_Quan_Ly FROM KHACHSAN WHERE Ma_Khach_San = :hid LIMIT 1');
+                $stPinCur->execute([':hid' => $targetHid]);
+                $curPinRow = $stPinCur->fetch(PDO::FETCH_ASSOC) ?: [];
+                $hasExistingPin = trim((string)($curPinRow['Ma_PIN_Quan_Ly_Hash'] ?? '')) !== '';
+
+                if ($curPassword === '' || $storedHash === '' || !password_verify($curPassword, $storedHash)) {
+                    $res = [
+                        'success'     => false,
+                        'http_status' => 403,
+                        'message'     => 'Mật khẩu tài khoản hiện tại không chính xác. Vui lòng xác nhận đúng mật khẩu để thay đổi cấu hình PIN.',
+                    ];
+                } elseif ($newPin !== '' && !preg_match('/^\d{4,8}$/', $newPin)) {
+                    $res = [
+                        'success'     => false,
+                        'http_status' => 400,
+                        'message'     => 'Mã PIN quản lý phải gồm từ 4 đến 8 chữ số (0–9).',
+                    ];
+                } elseif ($newPin !== '' && !hash_equals($newPin, $confirmPin)) {
+                    $res = [
+                        'success'     => false,
+                        'http_status' => 400,
+                        'message'     => 'Xác nhận mã PIN mới không khớp.',
+                    ];
+                } elseif ($requirePin && $newPin === '' && !$hasExistingPin) {
+                    $res = [
+                        'success'     => false,
+                        'http_status' => 400,
+                        'message'     => 'Khách sạn chưa có mã PIN. Vui lòng nhập mã PIN 4–8 chữ số khi bật yêu cầu xác thực PIN.',
+                    ];
+                } else {
+                    if (function_exists('boSetHotelManagerPin')) {
+                        $pinRes = boSetHotelManagerPin($db, $targetHid, $newPin, $requirePin, $userId, $userRole);
+                        $isOk   = !empty($pinRes['success']) || !empty($pinRes['ok']);
+                        $res = [
+                            'success'     => $isOk,
+                            'http_status' => $isOk ? 200 : (int)($pinRes['http_status'] ?? 400),
+                            'message'     => (string)($pinRes['message'] ?? ($isOk ? 'Đã cập nhật PIN quản lý khách sạn #' . $targetHid . '.' : 'Không thể cập nhật PIN quản lý.')),
+                        ];
+                    } else {
+                        try {
+                            if ($newPin !== '') {
+                                $salt = bin2hex(random_bytes(16));
+                                $hash = hash_pbkdf2('sha256', $newPin, $salt, 100000, 64);
+                                $db->prepare('
+                                    UPDATE KHACHSAN
+                                    SET Ma_PIN_Quan_Ly_Hash = :h,
+                                        Ma_PIN_Quan_Ly_Salt = :s,
+                                        Yeu_Cau_PIN_Quan_Ly = :req,
+                                        Ngay_Cap_Nhat_PIN   = NOW(),
+                                        Ngay_Cap_Nhat       = NOW()
+                                    WHERE Ma_Khach_San = :hid
+                                ')->execute([
+                                    ':h'   => $hash,
+                                    ':s'   => $salt,
+                                    ':req' => $requirePin ? 1 : 0,
+                                    ':hid' => $targetHid,
+                                ]);
+                            } else {
+                                $db->prepare('
+                                    UPDATE KHACHSAN
+                                    SET Yeu_Cau_PIN_Quan_Ly = :req,
+                                        Ngay_Cap_Nhat       = NOW()
+                                    WHERE Ma_Khach_San = :hid
+                                ')->execute([
+                                    ':req' => $requirePin ? 1 : 0,
+                                    ':hid' => $targetHid,
+                                ]);
+                            }
+                            if (function_exists('boLogSecurityAudit')) {
+                                boLogSecurityAudit(
+                                    $db,
+                                    'hotel_pin_updated',
+                                    'info',
+                                    $userId,
+                                    $userRole,
+                                    "KS #{$targetHid}: Yeu_Cau_PIN_Quan_Ly=" . ($requirePin ? '1' : '0') . ($newPin !== '' ? ' (rotated PIN)' : ' (toggle only)')
+                                );
+                            }
+                            $res = [
+                                'success'     => true,
+                                'http_status' => 200,
+                                'message'     => $requirePin
+                                    ? 'Đã bật bảo vệ PIN quản lý' . ($newPin !== '' ? ' và lưu mã PIN mới' : '') . ' cho khách sạn #' . $targetHid . '.'
+                                    : 'Đã tắt yêu cầu xác thực PIN quản lý cho khách sạn #' . $targetHid . '.',
+                            ];
+                        } catch (Throwable $pinErr) {
+                            error_log('[WR-HA-002] save_hotel_manager_pin error: ' . $pinErr->getMessage());
+                            $res = [
+                                'success'     => false,
+                                'http_status' => 500,
+                                'message'     => 'Lỗi hệ thống khi lưu cấu hình PIN quản lý.',
+                            ];
+                        }
+                    }
+                    if (!empty($res['success']) && $requirePin) {
+                        if (!isset($_SESSION['ha_pin_verified']) || !is_array($_SESSION['ha_pin_verified'])) {
+                            $_SESSION['ha_pin_verified'] = [];
+                        }
+                        $_SESSION['ha_pin_verified'][$targetHid] = time();
+                    }
+                }
+            }
+        } elseif ($action === 'create_hotel_admin' || $action === 'submit_new_hotel_partner') {
+            // [BC173 / WR-ADM-003 & WR-HA-003] Admin Tổng thêm mới KS trực tiếp / Hotel Admin đăng ký thêm cơ sở lưu trú (pending)
+            $isAdminCreate = ($action === 'create_hotel_admin');
+            if ($isAdminCreate && !in_array($userRole, ['admin', 'super_admin'], true)) {
+                $res = [
+                    'success'     => false,
+                    'http_status' => 403,
+                    'message'     => 'Chỉ Quản trị viên Tổng mới có quyền tạo mới khách sạn trực tiếp.',
+                ];
+            } elseif (!$isAdminCreate && !in_array($userRole, ['hotel_admin', 'admin', 'super_admin'], true)) {
+                $res = [
+                    'success'     => false,
+                    'http_status' => 403,
+                    'message'     => 'Bạn không có quyền đăng ký thêm cơ sở lưu trú.',
+                ];
+            } else {
+                $tenKs    = trim((string)($_POST['ten_khach_san'] ?? ''));
+                $maTinh   = (int)($_POST['ma_tinh_thanh'] ?? 0);
+                $diaChi   = trim((string)($_POST['dia_chi'] ?? ''));
+                $loaiHinh = trim((string)($_POST['loai_hinh'] ?? 'Khách sạn'));
+                if ($loaiHinh === '') {
+                    $loaiHinh = 'Khách sạn';
+                }
+                $soSao    = max(1, min(5, (int)($_POST['so_sao'] ?? 3)));
+                $moTaNgan = trim((string)($_POST['mo_ta_ngan'] ?? ''));
+                $viDoRaw  = trim((string)($_POST['vi_do'] ?? ''));
+                $kinhDoRaw = trim((string)($_POST['kinh_do'] ?? ''));
+                $viDoVal  = ($viDoRaw !== '' && is_numeric($viDoRaw) && (float)$viDoRaw >= -90 && (float)$viDoRaw <= 90) ? (string)round((float)$viDoRaw, 7) : null;
+                $kinhDoVal = ($kinhDoRaw !== '' && is_numeric($kinhDoRaw) && (float)$kinhDoRaw >= -180 && (float)$kinhDoRaw <= 180) ? (string)round((float)$kinhDoRaw, 7) : null;
+
+                $stTinhChk = $db->prepare("SELECT Ma_Tinh_Thanh FROM TINH_THANH WHERE Ma_Tinh_Thanh = :tid AND Trang_Thai = 'active' LIMIT 1");
+                $stTinhChk->execute([':tid' => $maTinh]);
+                $validTinh = (int)$stTinhChk->fetchColumn() > 0;
+
+                $maDoiTacVal = null;
+                $partnerInvalid = false;
+                if ($isAdminCreate) {
+                    $reqDoiTac = (int)($_POST['ma_doi_tac'] ?? 0);
+                    if ($reqDoiTac > 0) {
+                        $stDtChk = $db->prepare('SELECT Ma_Doi_Tac FROM DOITAC WHERE Ma_Doi_Tac = :did LIMIT 1');
+                        $stDtChk->execute([':did' => $reqDoiTac]);
+                        if ((int)$stDtChk->fetchColumn() > 0) {
+                            $maDoiTacVal = $reqDoiTac;
+                        } else {
+                            $partnerInvalid = true;
+                        }
+                    }
+                    $reqStatus = trim((string)($_POST['trang_thai'] ?? 'pending'));
+                    if (!in_array($reqStatus, ['pending', 'reference', 'inactive', 'active'], true)) {
+                        $reqStatus = 'pending';
+                    }
+                    $sourceTag = 'admin_created';
+                } else {
+                    // Hotel Admin: ALWAYS pending awaiting Admin approval, linked to partner's DOITAC
+                    $stMyDt = $db->prepare('SELECT Ma_Doi_Tac FROM DOITAC WHERE Ma_Nguoi_Dung = :uid ORDER BY Ma_Doi_Tac ASC LIMIT 1');
+                    $stMyDt->execute([':uid' => $userId]);
+                    $foundDt = (int)$stMyDt->fetchColumn();
+                    if ($foundDt > 0) {
+                        $maDoiTacVal = $foundDt;
+                    } else {
+                        foreach ($manageableHotels as $_mhItem) {
+                            if (!empty($_mhItem['Ma_Doi_Tac'])) {
+                                $maDoiTacVal = (int)$_mhItem['Ma_Doi_Tac'];
+                                break;
+                            }
+                        }
+                    }
+                    $reqStatus = 'pending';
+                    $sourceTag = 'partner_portal_submission';
+                }
+
+                if (mb_strlen($tenKs, 'UTF-8') < 3 || mb_strlen($tenKs, 'UTF-8') > 200) {
+                    $res = ['success' => false, 'http_status' => 400, 'message' => 'Tên khách sạn phải có từ 3 đến 200 ký tự.'];
+                } elseif (!$validTinh) {
+                    $res = ['success' => false, 'http_status' => 400, 'message' => 'Vui lòng chọn Tỉnh / Thành phố hợp lệ.'];
+                } elseif (mb_strlen($diaChi, 'UTF-8') < 5 || mb_strlen($diaChi, 'UTF-8') > 255) {
+                    $res = ['success' => false, 'http_status' => 400, 'message' => 'Địa chỉ khách sạn phải có từ 5 đến 255 ký tự.'];
+                } elseif ($partnerInvalid) {
+                    $res = ['success' => false, 'http_status' => 400, 'message' => 'Đối tác được chọn không tồn tại trong hệ thống.'];
+                } else {
+                    $slugBase = mb_strtolower($tenKs, 'UTF-8');
+                    $slugBase = str_replace(['đ', 'Đ'], 'd', $slugBase);
+                    if (function_exists('iconv')) {
+                        $convSlug = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $slugBase);
+                        if (is_string($convSlug) && $convSlug !== '') {
+                            $slugBase = $convSlug;
+                        }
+                    }
+                    $slugBase = trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower($slugBase)), '-');
+                    if ($slugBase === '') {
+                        $slugBase = 'khach-san';
+                    }
+                    $slugBase = substr($slugBase, 0, 180);
+                    $finalSlug = $slugBase;
+                    $slugIdx = 2;
+                    $stSlugChk = $db->prepare('SELECT Ma_Khach_San FROM KHACHSAN WHERE Slug = :sl LIMIT 1');
+                    while (true) {
+                        $stSlugChk->execute([':sl' => $finalSlug]);
+                        if (!$stSlugChk->fetchColumn()) {
+                            break;
+                        }
+                        $finalSlug = $slugBase . '-' . $slugIdx;
+                        $slugIdx++;
+                        if ($slugIdx > 50) {
+                            $finalSlug = $slugBase . '-' . bin2hex(random_bytes(3));
+                            break;
+                        }
+                    }
+
+                    try {
+                        $db->beginTransaction();
+                        $db->prepare("
+                            INSERT INTO KHACHSAN (
+                                Ma_Doi_Tac, Ma_Tinh_Thanh, Ten_Khach_San, Slug, Dia_Chi,
+                                Mo_Ta_Ngan, Loai_Hinh, So_Sao, Vi_Do, Kinh_Do,
+                                Nguon_Du_Lieu, Trang_Thai, Noi_Bat, An_Danh_Muc_Chinh
+                            ) VALUES (
+                                :dt, :tinh, :ten, :slug, :dc,
+                                :mtn, :lh, :sao, :vd, :kd,
+                                :src, :st, 0, 0
+                            )
+                        ")->execute([
+                            ':dt'   => $maDoiTacVal,
+                            ':tinh' => $maTinh,
+                            ':ten'  => $tenKs,
+                            ':slug' => $finalSlug,
+                            ':dc'   => $diaChi,
+                            ':mtn'  => $moTaNgan !== '' ? mb_substr($moTaNgan, 0, 500, 'UTF-8') : null,
+                            ':lh'   => mb_substr($loaiHinh, 0, 100, 'UTF-8'),
+                            ':sao'  => $soSao,
+                            ':vd'   => $viDoVal,
+                            ':kd'   => $kinhDoVal,
+                            ':src'  => $sourceTag,
+                            ':st'   => $reqStatus,
+                        ]);
+                        $newHotelId = (int)$db->lastInsertId();
+
+                        // Create default CHINHSACH_KHACHSAN
+                        $db->prepare("
+                            INSERT INTO CHINHSACH_KHACHSAN (
+                                Ma_Khach_San, Gio_Nhan_Phong, Gio_Tra_Phong,
+                                Loai_Chinh_Sach_Thanh_Toan, Trang_Thai_Xac_Minh_Chinh_Sach
+                            ) VALUES (:hid, '14:00:00', '12:00:00', 'unverified', 'chua_xac_minh')
+                        ")->execute([':hid' => $newHotelId]);
+
+                        if (!$isAdminCreate) {
+                            // Assign creator Hotel Admin so they can manage & complete profile while pending approval
+                            $db->prepare('INSERT IGNORE INTO PHANCONG_ADMIN_KHACHSAN (Ma_Nguoi_Dung, Ma_Khach_San) VALUES (:uid, :hid)')
+                               ->execute([':uid' => $userId, ':hid' => $newHotelId]);
+                        } elseif ($maDoiTacVal !== null && !empty($_POST['assign_partner_owner'])) {
+                            $stOwn = $db->prepare("SELECT Ma_Nguoi_Dung FROM DOITAC WHERE Ma_Doi_Tac = :did LIMIT 1");
+                            $stOwn->execute([':did' => $maDoiTacVal]);
+                            $ownerUid = (int)$stOwn->fetchColumn();
+                            if ($ownerUid > 0) {
+                                $db->prepare('INSERT IGNORE INTO PHANCONG_ADMIN_KHACHSAN (Ma_Nguoi_Dung, Ma_Khach_San) VALUES (:uid, :hid)')
+                                   ->execute([':uid' => $ownerUid, ':hid' => $newHotelId]);
+                            }
+                        }
+
+                        $db->commit();
+
+                        if (function_exists('boLogSecurityAudit')) {
+                            boLogSecurityAudit(
+                                $db,
+                                $isAdminCreate ? 'admin_hotel_created' : 'partner_hotel_submitted',
+                                'info',
+                                $userId,
+                                $userRole,
+                                "Created KHACHSAN #{$newHotelId} ({$tenKs}) status={$reqStatus}"
+                            );
+                        }
+
+                        $res = [
+                            'success'      => true,
+                            'http_status'  => 200,
+                            'new_hotel_id' => $newHotelId,
+                            'message'      => $isAdminCreate
+                                ? ('Đã thêm mới khách sạn #' . $newHotelId . ' (' . $tenKs . ') với trạng thái "' . $reqStatus . '".')
+                                : ('Đã gửi đăng ký cơ sở lưu trú mới #' . $newHotelId . ' (' . $tenKs . ') ở trạng thái Chờ kiểm duyệt (pending). Quản trị viên sẽ thẩm định trước khi mở bán công khai.'),
+                        ];
+                    } catch (Throwable $chErr) {
+                        if ($db->inTransaction()) {
+                            $db->rollBack();
+                        }
+                        error_log('[WR-ADM-003/WR-HA-003] create hotel error: ' . $chErr->getMessage());
+                        $res = [
+                            'success'     => false,
+                            'http_status' => 500,
+                            'message'     => 'Lỗi hệ thống khi tạo hồ sơ khách sạn mới. Vui lòng thử lại.',
+                        ];
+                    }
+                }
+            }
         }
 
         if (!empty($res['success'])) {
@@ -317,6 +632,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $hotelsById = [];
             foreach ($manageableHotels as $h) {
                 $hotelsById[(int)$h['Ma_Khach_San']] = $h;
+            }
+            if (!empty($res['new_hotel_id']) && isset($hotelsById[(int)$res['new_hotel_id']])) {
+                $selectedHotelId = (int)$res['new_hotel_id'];
             }
         } else {
             if ((int)($res['http_status'] ?? 0) === 403) {
@@ -628,6 +946,9 @@ if (!$selectedHotel) {
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="ha-btn ha-btn--emerald ha-btn--sm" data-adm-modal-open="admCreateHotelModal">
+                <i class="fa-solid fa-plus"></i> Thêm mới khách sạn
+            </button>
             <?php if ($selectedHotel): ?>
             <a href="<?= BASE_URL ?>admin/khach-san/" class="ha-btn ha-btn--primary ha-btn--sm">
                 <i class="fa-solid fa-list"></i> Danh sách <?= $fmtNum($dirSummary['total']) ?> khách sạn
@@ -1959,6 +2280,91 @@ if (!$selectedHotel) {
         <?php endif; ?>
     </section>
     <?php endif; ?>
+</div>
+
+<!-- [BC173 / WR-ADM-003] Modal Thêm mới Khách sạn (Admin Tổng) -->
+<div class="ha-modal-backdrop" id="admCreateHotelModal" role="dialog" aria-modal="true" aria-labelledby="admCreateHotelTitle">
+    <div class="ha-modal" style="max-width:660px">
+        <div class="ha-modal-head">
+            <h3 id="admCreateHotelTitle"><i class="fa-solid fa-hotel" style="color:#0284c7;margin-right:6px"></i>Thêm mới khách sạn (Admin Tổng)</h3>
+            <button type="button" class="ha-modal-close" data-adm-modal-close="admCreateHotelModal" aria-label="Đóng">&times;</button>
+        </div>
+        <form method="POST" action="<?= BASE_URL ?>admin/khach-san/">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+            <input type="hidden" name="action" value="create_hotel_admin">
+            <div class="ha-modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+                <div style="grid-column:1 / -1">
+                    <label class="ha-label" for="admNewHotelName">Tên khách sạn *</label>
+                    <input id="admNewHotelName" type="text" name="ten_khach_san" required minlength="3" maxlength="200" class="ha-input" placeholder="VD: BookingOne Heritage Hotel &amp; Spa">
+                </div>
+                <div>
+                    <label class="ha-label" for="admNewHotelTinh">Tỉnh / Thành phố *</label>
+                    <select id="admNewHotelTinh" name="ma_tinh_thanh" required class="ha-select">
+                        <option value="">-- Chọn tỉnh / thành phố --</option>
+                        <?php foreach ($tinhList as $tOpt): ?>
+                        <option value="<?= (int)$tOpt['Ma_Tinh_Thanh'] ?>"><?= e((string)$tOpt['Ten_Tinh_Thanh']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label" for="admNewHotelPartner">Đối tác sở hữu</label>
+                    <select id="admNewHotelPartner" name="ma_doi_tac" class="ha-select">
+                        <option value="0">Chưa gắn đối tác (nội bộ / tham khảo)</option>
+                        <?php foreach ($partnersAll as $ptOpt): ?>
+                        <option value="<?= (int)$ptOpt['Ma_Doi_Tac'] ?>">#<?= (int)$ptOpt['Ma_Doi_Tac'] ?> · <?= e((string)$ptOpt['Ten_Doi_Tac']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label" for="admNewHotelType">Loại hình lưu trú</label>
+                    <select id="admNewHotelType" name="loai_hinh" class="ha-select">
+                        <?php foreach (['Khách sạn', 'Resort', 'Khách sạn Boutique', 'Căn hộ dịch vụ', 'Homestay', 'Villa'] as $_lhOpt): ?>
+                        <option value="<?= e($_lhOpt) ?>"><?= e($_lhOpt) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label" for="admNewHotelStars">Hạng sao (1–5)</label>
+                    <input id="admNewHotelStars" type="number" name="so_sao" min="1" max="5" value="4" class="ha-input">
+                </div>
+                <div style="grid-column:1 / -1">
+                    <label class="ha-label" for="admNewHotelAddr">Địa chỉ đầy đủ *</label>
+                    <input id="admNewHotelAddr" type="text" name="dia_chi" required minlength="5" maxlength="255" class="ha-input" placeholder="Số nhà, tên đường, phường/xã, quận/huyện...">
+                </div>
+                <div>
+                    <label class="ha-label" for="admNewHotelLat">Vĩ độ (tùy chọn)</label>
+                    <input id="admNewHotelLat" type="text" name="vi_do" class="ha-input" placeholder="VD: 10.776900">
+                </div>
+                <div>
+                    <label class="ha-label" for="admNewHotelLng">Kinh độ (tùy chọn)</label>
+                    <input id="admNewHotelLng" type="text" name="kinh_do" class="ha-input" placeholder="VD: 106.700900">
+                </div>
+                <div>
+                    <label class="ha-label" for="admNewHotelStatus">Trạng thái khởi tạo</label>
+                    <select id="admNewHotelStatus" name="trang_thai" class="ha-select">
+                        <option value="pending" selected>Chờ kiểm duyệt (pending — khuyến nghị)</option>
+                        <option value="reference">Hồ sơ tham khảo (reference)</option>
+                        <option value="inactive">Tạm ngưng (inactive)</option>
+                        <option value="active">Đang mở bán (active)</option>
+                    </select>
+                </div>
+                <div style="display:flex;align-items:flex-end;padding-bottom:6px">
+                    <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.6px;font-weight:600;color:#334155;cursor:pointer">
+                        <input type="checkbox" name="assign_partner_owner" value="1" checked>
+                        <span>Tự động phân công cho chủ tài khoản đối tác</span>
+                    </label>
+                </div>
+                <div style="grid-column:1 / -1">
+                    <label class="ha-label" for="admNewHotelDesc">Mô tả ngắn</label>
+                    <textarea id="admNewHotelDesc" name="mo_ta_ngan" rows="2" maxlength="500" class="ha-textarea" placeholder="Giới thiệu ngắn gọn về cơ sở lưu trú..."></textarea>
+                </div>
+            </div>
+            <div class="ha-modal-foot">
+                <button type="button" class="ha-btn ha-btn--soft" data-adm-modal-close="admCreateHotelModal">Hủy</button>
+                <button type="submit" class="ha-btn ha-btn--emerald"><i class="fa-solid fa-plus"></i> Tạo mới khách sạn</button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <?php if ($selectedHotel): ?>

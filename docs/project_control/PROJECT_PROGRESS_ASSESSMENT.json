@@ -1,0 +1,303 @@
+{
+  "assessment_id": "BC173_PROJECT_PROGRESS_ASSESSMENT",
+  "generated_at": "2026-12-06T16:28:45+07:00",
+  "assessed_by": "qa-director-173",
+  "scope": "SOFTWARE_PRODUCT_ONLY (Academic Word/UML/ERD/Slides strictly excluded; docs/thesis_final/ PAUSED 0 diff)",
+  "fixed_weights_total_pct": 100.0,
+  "groups_count": 22,
+  "historical_progression": {
+    "baseline_before_bc169_pct": 87.23,
+    "bc169_pct": 90.78,
+    "bc170_pct": 92.12,
+    "bc171_pct": 93.19,
+    "bc172_pct": 95.15,
+    "bc173_pct": 96.52,
+    "delta_bc173_vs_bc172_pct": 1.37,
+    "delta_bc173_vs_baseline_pct": 9.29
+  },
+  "current_software_pct": 96.52,
+  "groups": [
+    {
+      "id": "SG-01",
+      "name": "Customer UX/UI",
+      "weight_pct": 6.0,
+      "baseline_pct": 82,
+      "bc172_pct": 98,
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 1,
+      "weighted_score": 5.94,
+      "evidence": "BC173: Killed AI opt-in dark pattern (0/21 pre-checked), added multi-room cart bar, saved-passenger chips, heart favorites on cards, Near Me parity, live navbar points & avatar, synced deposit radio, sold-out/zero-result alternatives & estimated-coord badges; 40 PNGs, 0px overflow."
+    },
+    {
+      "id": "SG-02",
+      "name": "Giao diện quản trị (3 cổng)",
+      "weight_pct": 5.0,
+      "baseline_pct": 92,
+      "bc172_pct": 98,
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 1,
+      "weighted_score": 4.95,
+      "evidence": "BC173: Fixed 768px HotelAdmin topbar (DEF-BC173-HA-01), HotelAdmin daily report table fit (HA-02), P1-Critical admin-v2.js confirm-modal submit bug (OPS-04), Operator multi-room card/voucher (OPS-01..03), SuperAdmin hold copy/points/DailyBackup/768px nowrap (SADM-01..04); 87 Admin PNGs."
+    },
+    {
+      "id": "SG-03",
+      "name": "Chức năng Customer",
+      "weight_pct": 6.0,
+      "baseline_pct": 84,
+      "bc172_pct": 98,
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 1,
+      "weighted_score": 5.94,
+      "evidence": "BC173: Closed multi-room cart (WR-BOOK-002), username login (WR-AUTH-002), persisted loyalty + profile card (WR-AUTH-011/BOOK-015), saved-passenger autofill (WR-AUTH-012), multi-guest KHACH_O (WR-BOOK-010), date-change VNPAY CTA, stay extensions, partner lookup (WR-AUTH-014), GPS Near Me & Favorites; WR-POST-006 immediate-apply queue caps at 99%."
+    },
+    {
+      "id": "SG-04",
+      "name": "Chức năng Hotel Admin",
+      "weight_pct": 5.0,
+      "baseline_pct": 92,
+      "bc172_pct": 97,
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 2,
+      "weighted_score": 4.95,
+      "evidence": "BC173: Closed Hotel Manager PIN PBKDF2 (WR-HA-002), Physical Rooms + Maintenance sync + Check-In/Transfer/Incidental/Check-Out/Housekeeping (#695), Add-hotel submission (WR-HA-003), Sidebar badges vs SQL (WR-HA-017), Daily breakdown report + CSV (WR-HA-022) & Stay extension queue (WR-ADM-014)."
+    },
+    {
+      "id": "SG-05",
+      "name": "Chức năng Operator",
+      "weight_pct": 5.0,
+      "baseline_pct": 90,
+      "bc172_pct": 96,
+      "current_pct": 98,
+      "delta_vs_bc172_pct": 2,
+      "weighted_score": 4.9,
+      "evidence": "BC173: Multi-room support card with KHACH_O, loyalty & voucher back-link (DEF-BC173-OPS-01..03), live Chrome Stay Extension Approve #YC8 & Reject #YC9 (DEF-BC173-OPS-04 fixed), read-only admin/phong/ with 403 write protection; 24 PNGs."
+    },
+    {
+      "id": "SG-06",
+      "name": "Chức năng Admin Tổng",
+      "weight_pct": 5.0,
+      "baseline_pct": 92,
+      "bc172_pct": 98,
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 1,
+      "weighted_score": 4.95,
+      "evidence": "BC173: Closed direct Create Hotel (WR-ADM-003), outside-webroot Refund Proof upload GD+RBAC (WR-ADM-009), Promo scope/auto-apply CRUD (WR-ADM-012), Dashboard cancel rate % & 12m partner growth (WR-ADM-016), Member-Tier config UI, partner force-PW (WR-AUTH-004), and 3-task Scheduler Monitor."
+    },
+    {
+      "id": "SG-07",
+      "name": "AI gợi ý phòng (Hybrid)",
+      "weight_pct": 5.0,
+      "baseline_pct": 88,
+      "bc172_pct": 98,
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 1,
+      "weighted_score": 4.95,
+      "evidence": "BC173: Waitress X-BookingOne-Internal-Token (401/200), Singleflight + 60s SWR + pre-warm + /api/cache/invalidate (12.3x faster cold burst), Toa_Do_Uoc_Luong geo honesty, WR-AI-007 closed-port outage fallback + telemetry, 14/14 diverse personas, 6/6 room types 0 VND drift, 64/64 pytest PASS."
+    },
+    {
+      "id": "SG-08",
+      "name": "AI gợi ý dịch vụ",
+      "weight_pct": 4.0,
+      "baseline_pct": 88,
+      "bc172_pct": 97,
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 2,
+      "weighted_score": 3.96,
+      "evidence": "BC173: Eliminated AI-OPTIN-P1-01 auto-check dark pattern (0/21 unsolicited), explicit opt-in ai_svc_confirmed=1, multi-room mixed-inclusion service billing + #96 Late Checkout lock verified live on #694 (DATPHONG_DICHVU #146)."
+    },
+    {
+      "id": "SG-09",
+      "name": "Machine Learning dự đoán giá",
+      "weight_pct": 4.0,
+      "baseline_pct": 70,
+      "bc172_pct": 74,
+      "current_pct": 74,
+      "delta_vs_bc172_pct": 0,
+      "weighted_score": 2.96,
+      "evidence": "Capped honestly at 74% (unchanged from BC172): VND ML model strictly CHUA_DU_DU_LIEU (model_ready=false, is_ml_prediction=false, 0 verified commercial paid rows — BLOCKED_EXTERNAL)."
+    },
+    {
+      "id": "SG-10",
+      "name": "Bản đồ & Định vị",
+      "weight_pct": 5.0,
+      "baseline_pct": 86,
+      "bc172_pct": 97,
+      "current_pct": 97,
+      "delta_vs_bc172_pct": 0,
+      "weighted_score": 4.85,
+      "evidence": "Capped honestly at 97%: GPS Near Me Chrome E2E (WR-SRCH-009), btnClear on goi-y-khach-san.php, and 54/54 province-centroid hotels flagged Toa_Do_Uoc_Luong=1 (0 bogus 0.0 km); 54 reference street coordinates & commercial map/routing API (WR-SRCH-008) remain open."
+    },
+    {
+      "id": "SG-11",
+      "name": "Hình ảnh & Catalog",
+      "weight_pct": 5.0,
+      "baseline_pct": 80,
+      "bc172_pct": 96,
+      "current_pct": 96,
+      "delta_vs_bc172_pct": 0,
+      "weighted_score": 4.8,
+      "evidence": "Capped honestly at 96%: 0/1,487 broken paths, 0 oversized public images, 0/1,534 wrong-ext (6/6 losslessly normalized), IMAGE_LICENSES.json 1,534/1,534 honestly reconciled; commercial partner photo licensing & 13 illustrative reference dup groups remain BLOCKED_EXTERNAL."
+    },
+    {
+      "id": "SG-12",
+      "name": "Đặt phòng (Booking)",
+      "weight_pct": 5.0,
+      "baseline_pct": 92,
+      "bc172_pct": 97,
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 2,
+      "weighted_score": 4.95,
+      "evidence": "BC173: Closed WR-BOOK-002 multi-room cart, WR-BOOK-007 auto-apply promo engine, WR-BOOK-008 opt-in tier discount engine, WR-BOOK-010 multi-guest KHACH_O, WR-BOOK-015 loyalty ledger, WR-POST-004 opt-in tier cancel policy, WR-POST-006 VNPAY price-diff CTA; WR-POST-006 approval queue caps at 99%."
+    },
+    {
+      "id": "SG-13",
+      "name": "Tồn phòng (Inventory)",
+      "weight_pct": 5.0,
+      "baseline_pct": 96,
+      "bc172_pct": 96,
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 3,
+      "weighted_score": 4.95,
+      "evidence": "BC173: Deadlock-free canonical multi-room FOR UPDATE (0 SQLSTATE 40001 across 6 AB-BA rounds + 3-worker oversell race), PHONG + PHAN_PHONG_LUUTRU + PHONG_BAO_TRI_LICH -> PHONG_TON sync, dynamic rolling calendar (1..6 removed), live multi-room #694 auto-expiry stock restoration."
+    },
+    {
+      "id": "SG-14",
+      "name": "Thanh toán (VNPAY Sandbox)",
+      "weight_pct": 5.0,
+      "baseline_pct": 85,
+      "bc172_pct": 92,
+      "current_pct": 93,
+      "delta_vs_bc172_pct": 1,
+      "weighted_score": 4.65,
+      "evidence": "BC173: Hardened VNP-BC173-01..08 (VNPAY_ALLOW_PRODUCTION, Vnp_Transaction_No/Vnp_Pay_Date, QueryDR rate-limit, IPN non-blocking JSON flush, refund OrderInfo & lock order); capped honestly at 93% due to external Sandbox QueryDR 99 / public HTTPS IPN / Prod VNPAY BLOCKED_EXTERNAL."
+    },
+    {
+      "id": "SG-15",
+      "name": "Hóa đơn & Đối soát",
+      "weight_pct": 4.0,
+      "baseline_pct": 90,
+      "bc172_pct": 90,
+      "current_pct": 92,
+      "delta_vs_bc172_pct": 2,
+      "weighted_score": 3.68,
+      "evidence": "BC173: Multi-room itemized voucher + KHACH_O + explicit loyalty (-500 điểm) + separate incidental summary + outside-webroot refund proof SHA-256 (WR-ADM-009); capped at 92% due to OA-07 #3/#4 cash owner decision & external VNPAY S2S."
+    },
+    {
+      "id": "SG-16",
+      "name": "Google OAuth & SMTP",
+      "weight_pct": 4.0,
+      "baseline_pct": 80,
+      "bc172_pct": 87,
+      "current_pct": 89,
+      "delta_vs_bc172_pct": 2,
+      "weighted_score": 3.56,
+      "evidence": "BC173: booking_rescheduled/booking_extended wired (EMAIL_LOG 33/33 sent), SMTP/OAuth secrets moved outside webroot, sandbox suppression; capped at 89% due to interactive Google OAuth (BLOCKED_EXTERNAL), personal Gmail SMTP & missing async SMTP retry queue."
+    },
+    {
+      "id": "SG-17",
+      "name": "Cơ sở dữ liệu (Database)",
+      "weight_pct": 5.0,
+      "baseline_pct": 96,
+      "bc172_pct": 98,
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 1,
+      "weighted_score": 4.95,
+      "evidence": "BC173: 4 additive idempotent migrations (+5 tables -> 73, +24 cols, +16 FKs -> 90, +26 indexes -> 239), 14 DBs / 0 test-demo, least-privilege verified, 0 DB pollution; local MariaDB 10.4 EOL / 16 MB buffer pool caps at 99%."
+    },
+    {
+      "id": "SG-18",
+      "name": "Bảo mật & Phân quyền",
+      "weight_pct": 5.0,
+      "baseline_pct": 90,
+      "bc172_pct": 96,
+      "current_pct": 98,
+      "delta_vs_bc172_pct": 2,
+      "weighted_score": 4.9,
+      "evidence": "BC173: Secrets outside webroot (config_secrets/ ACL), ServerTokens Prod, X-Powered-By stripped, CSP tightened, Waitress internal token 401/200, POST+CSRF logout (0 BOM), voucher 403 IDOR fix, refund proof outside webroot + GD, Manager PIN PBKDF2; capped at 98% due to EOL PHP/MariaDB, :: bind & CSP inline."
+    },
+    {
+      "id": "SG-19",
+      "name": "Hiệu năng (Performance)",
+      "weight_pct": 3.0,
+      "baseline_pct": 72,
+      "bc172_pct": 95,
+      "current_pct": 97,
+      "delta_vs_bc172_pct": 2,
+      "weighted_score": 2.91,
+      "evidence": "BC173: PHP Zend OPcache ON, Apache mod_deflate gzip ON (78.6%-89.7% reduction), AI Singleflight+SWR+pre-warm (12.3x faster cold burst), warm medians 26-137 ms; capped at 97% due to 16 MB MariaDB buffer pool & pending staging soak test."
+    },
+    {
+      "id": "SG-20",
+      "name": "Tự động hóa & Vận hành",
+      "weight_pct": 3.0,
+      "baseline_pct": 96,
+      "bc172_pct": 97,
+      "current_pct": 98,
+      "delta_vs_bc172_pct": 1,
+      "weighted_score": 2.94,
+      "evidence": "BC173: All 3 scheduled tasks registered & passing (DailyBackup registered + SHA-256/ACL + Admin UI row, RollingCalendar dynamic, ReleaseExpiredHolds 1,358/1,358), obsolete webroot cron 403; capped at 98% due to Interactive logon mode & pending offsite copy/restore drill."
+    },
+    {
+      "id": "SG-21",
+      "name": "Mức độ đáp ứng đề cương",
+      "weight_pct": 3.0,
+      "baseline_pct": 88,
+      "bc172_pct": 94,
+      "current_pct": 97,
+      "delta_vs_bc172_pct": 3,
+      "weighted_score": 2.91,
+      "evidence": "BC173: 131/145 (90.34%) Owner Word requirements verified/fixed (0 NOT_IMPLEMENTED, 0 IMPLEMENTED_NOT_VERIFIED, 0 FAIL; only 6 honest PARTIAL, 4 BLOCKED_EXTERNAL, 4 NEED_OWNER_DECISION), 100% auto-computed Master == Traceability sync."
+    },
+    {
+      "id": "SG-22",
+      "name": "Trải nghiệm sử dụng xuyên suốt",
+      "weight_pct": 3.0,
+      "baseline_pct": 84,
+      "bc172_pct": 98,
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 1,
+      "weighted_score": 2.97,
+      "evidence": "BC173: 5-AI Independent Acceptance across BOTH live #694 (multi-room + service + loyalty + auto-expiry) & controlled no-deposit #695 (5-hop full stay lifecycle -> 100% cleanup), 127 Chrome PNGs, 19/19 Wave-3 defects/observations fixed & retested."
+    }
+  ],
+  "anti_inflation_note": "22 fixed weights preserved identically (sum = 100.0%). Refused to inflate to 100% because real evidence-backed constraints remain: VND ML CHUA_DU_DU_LIEU (74%), Google OAuth/SMTP & async retry (89%), OA-07 #3/#4 cash reconciliation (92%), VNPAY S2S QueryDR 99/HTTPS IPN (93%), commercial photo licensing (96%), 54 reference street coords & commercial maps (97%), MariaDB 16 MB buffer pool & staging soak test (97%), Interactive scheduled tasks & off-host restore drill (98%), and local EOL PHP 8.0/MariaDB 10.4 (98%).",
+  "authoritative_bc173_metrics": {
+    "acceptance_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
+    "owner_acceptance": "NOT_OWNER_ACCEPTED",
+    "word_145_breakdown": {
+      "PASS_E2E_VERIFIED": 102,
+      "FIXED_AND_RETESTED": 29,
+      "PARTIAL_IMPLEMENTATION": 6,
+      "IMPLEMENTED_NOT_VERIFIED": 0,
+      "NOT_IMPLEMENTED": 0,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4,
+      "FAIL": 0
+    },
+    "word_145_verification_tiers": {
+      "LIVE_E2E_VERIFIED": 121,
+      "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E": 3,
+      "INTERNAL_TEST_ROLLBACK": 7,
+      "PARTIAL_IMPLEMENTATION": 6,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4
+    },
+    "word_145_verified_or_fixed_pct": 90.34,
+    "gates_42_counts": {
+      "PASS": 27,
+      "PARTIAL_IMPLEMENTATION": 9,
+      "BLOCKED_EXTERNAL": 6,
+      "NEED_OWNER_DECISION": 0,
+      "FAIL": 0
+    },
+    "gates_42_pass_pct": 64.29,
+    "php_lint_all": "184/184 PASS (0 UTF-8 BOM)",
+    "pytest_ai": "64/64 PASS",
+    "open_product_defects": 0,
+    "wave3_defects_and_observations_fixed": "19/19",
+    "screenshots_bc173": 127,
+    "technically_production_ready": false,
+    "commercial_golive_ready": false,
+    "docs_thesis_final_diff": 0
+  }
+}

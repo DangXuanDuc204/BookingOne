@@ -1,0 +1,285 @@
+{
+  "artifact": "w3_defect_fix_b_proof.json",
+  "agent": "w3-defect-fixer-b",
+  "project": "BookingOne BC173",
+  "phase": "Phase 3B Polish Defect Fixes",
+  "completed_at": "2026-12-06T15:08:00+07:00",
+  "source_reports": [
+    "board#515 (qa-operator-173)",
+    "board#516 (qa-admin-super-173)",
+    "board#517 (qa-hotel-admin-173)",
+    "board#518 (coordinator assignment)"
+  ],
+  "owned_files_edited": [
+    "booking_khach_san/assets/css/admin-v2.css",
+    "booking_khach_san/admin/includes/admin-shell-top.php",
+    "booking_khach_san/admin/ho-tro-don/index.php",
+    "booking_khach_san/in-phieu-dat-phong.php",
+    "booking_khach_san/admin/dat-phong/index.php",
+    "booking_khach_san/admin/he-thong/index.php",
+    "booking_khach_san/admin/includes/ha-views/bao-cao.php",
+    "booking_khach_san/admin/includes/ha-views/khach-san.php"
+  ],
+  "syntax_and_integrity_checks": {
+    "php_lint": {
+      "passed": 7,
+      "total": 7,
+      "errors": 0,
+      "files": [
+        "booking_khach_san/admin/includes/admin-shell-top.php",
+        "booking_khach_san/admin/ho-tro-don/index.php",
+        "booking_khach_san/in-phieu-dat-phong.php",
+        "booking_khach_san/admin/dat-phong/index.php",
+        "booking_khach_san/admin/he-thong/index.php",
+        "booking_khach_san/admin/includes/ha-views/bao-cao.php",
+        "booking_khach_san/admin/includes/ha-views/khach-san.php"
+      ]
+    },
+    "css_validation": {
+      "file": "booking_khach_san/assets/css/admin-v2.css",
+      "braces_balanced": true,
+      "open_braces": 529,
+      "close_braces": 529,
+      "comments_balanced": true,
+      "http_status": 200
+    },
+    "cli_render_php_warnings_or_fatals": 0,
+    "live_http_probes": {
+      "admin_v2_css": 200,
+      "in_phieu_dat_phong_unauth": 302,
+      "admin_ho_tro_don_unauth": 302,
+      "admin_dat_phong_unauth": 302,
+      "admin_he_thong_unauth": 302,
+      "php_errors_detected": 0
+    },
+    "db_pollution_check": {
+      "zero_writes_performed": true,
+      "NGUOIDUNG": 14,
+      "KHACHSAN": 207,
+      "DATPHONG": 135,
+      "PHONG": 3,
+      "KHACH_O": 4,
+      "LICH_SU_DIEM_THUONG": 25,
+      "HOANTIEN": 0,
+      "YEU_CAU_HOP_TAC": 0
+    }
+  },
+  "defects_fixed": [
+    {
+      "id": "DEF-BC173-HA-01",
+      "severity": "P2-Moderate",
+      "files": [
+        "booking_khach_san/assets/css/admin-v2.css",
+        "booking_khach_san/admin/includes/admin-shell-top.php"
+      ],
+      "changes": [
+        "Added .adm-topbar-heading wrapper class (flex:1; min-width:0), .ha-topbar-hotel-name ellipsis truncation, and single-line nowrap/ellipsis protection on .adm-breadcrumb so breadcrumb never wraps vertically.",
+        "Added <=1024px topbar spacing/max-width refinements and <=900px responsive rules (covering Tablet 768x1024) hiding .adm-breadcrumb, .adm-role-tag, and .ha-topbar-hotel-pill inside the topbar while displaying the dedicated full-width .ha-mobile-scope-bar cleanly underneath."
+      ],
+      "chrome_verification": {
+        "ha_dashboard_768x1024": {
+          "title_width_px": 503,
+          "title_truncated": false,
+          "breadcrumb_display": "none",
+          "breadcrumb_height_px": 0,
+          "hotel_pill_display": "none",
+          "mobile_scope_bar_display": "flex",
+          "mobile_scope_bar_width_px": 753,
+          "overflow_px": 0
+        },
+        "ha_phong_768x1024": {
+          "title_width_px": 503,
+          "title_truncated": false,
+          "breadcrumb_display": "none",
+          "mobile_scope_bar_display": "flex",
+          "overflow_px": 0
+        },
+        "ha_dashboard_1024x768": {
+          "title_width_px": 455,
+          "title_truncated": false,
+          "breadcrumb_height_px": 18,
+          "hotel_pill_width_px": 217,
+          "overflow_px": 0
+        },
+        "ha_dashboard_1440x900": {
+          "title_width_px": 611,
+          "title_truncated": false,
+          "breadcrumb_height_px": 18,
+          "hotel_pill_width_px": 253,
+          "overflow_px": 0
+        },
+        "ha_dashboard_390x844": {
+          "title_width_px": 275,
+          "title_truncated": false,
+          "mobile_scope_bar_display": "flex",
+          "overflow_px": 0
+        }
+      }
+    },
+    {
+      "id": "DEF-BC173-OPS-01",
+      "severity": "P2-Medium",
+      "files": [
+        "booking_khach_san/admin/ho-tro-don/index.php"
+      ],
+      "changes": [
+        "Batch-loaded KHACH_O staying guests ($opsGuestsMap) and LICH_SU_DIEM_THUONG point redemptions ($opsLoyaltyMap) for paged support booking cards with defensive try/catch.",
+        "Rendered staying guests badge strip alongside contact person when KHACH_O rows exist.",
+        "Rendered loyalty redemption line (e.g. 'Đổi điểm thưởng: -500 điểm (-50.000 ₫)') inside the booking value box when redeemed points or Ma_Code_Giam_Gia='DIEM_THUONG' applies.",
+        "Added 'Xem phiếu đặt phòng' button linking to in-phieu-dat-phong.php?id=<Ma_Dat_Phong> on every support card.",
+        "Also synchronized #controlled-hold-panel live 5-minute scheduler status check against lich_su_chay_tac_vu_giu_phong for consistency with admin/dat-phong/index.php."
+      ],
+      "chrome_verification": {
+        "booking_694_has_2_khach_o_guests": true,
+        "booking_694_has_loyalty_redemption_line": true,
+        "booking_694_voucher_link_present": true,
+        "booking_694_voucher_link_target": "in-phieu-dat-phong.php?id=694",
+        "stale_disabled_copy_removed": true,
+        "overflow_px": 0
+      }
+    },
+    {
+      "id": "DEF-BC173-OPS-02",
+      "severity": "P3-Low",
+      "files": [
+        "booking_khach_san/in-phieu-dat-phong.php"
+      ],
+      "changes": [
+        "Replaced hardcoded admin/dat-phong/index.php back URL with role-aware routing: operator -> admin/ho-tro-don/index.php, admin/hotel_admin -> admin/dat-phong/index.php, customer -> dat-phong-cua-toi.php."
+      ],
+      "chrome_verification": {
+        "operator_back_url_suffix": "admin/ho-tro-don/index.php",
+        "admin_back_url_suffix": "admin/dat-phong/index.php",
+        "hotel_admin_back_url_suffix": "admin/dat-phong/index.php",
+        "customer_back_url_suffix": "dat-phong-cua-toi.php"
+      }
+    },
+    {
+      "id": "DEF-BC173-OPS-03",
+      "severity": "P3-Low",
+      "files": [
+        "booking_khach_san/in-phieu-dat-phong.php"
+      ],
+      "changes": [
+        "Loaded KHACH_O staying guest rows for the booking via prepared PDO query.",
+        "Rendered printable 'Danh sách khách lưu trú (N khách)' table section (name, document number, nationality) when KHACH_O rows exist."
+      ],
+      "chrome_verification": {
+        "booking_694_guests_section_rendered": true,
+        "booking_694_all_2_guests_rendered": true,
+        "booking_694_document_numbers_rendered": true
+      }
+    },
+    {
+      "id": "DEF-BC173-SADM-01",
+      "severity": "P3-Low",
+      "files": [
+        "booking_khach_san/admin/dat-phong/index.php"
+      ],
+      "changes": [
+        "Replaced stale static copy ('đang tắt (chờ duyệt thương mại)') in #controlled-hold-panel with dynamic inspection of the latest run from $sweepHistory (lich_su_chay_tac_vu_giu_phong).",
+        "Truthfully displays live 'đang hoạt động tự động mỗi 5 phút' with latest run ID & elapsed minutes when active within 20 minutes, or warns accurately only if stale."
+      ],
+      "chrome_verification": {
+        "stale_disabled_copy_present": false,
+        "live_5min_active_copy_present": true,
+        "mentions_task_name": true
+      }
+    },
+    {
+      "id": "DEF-BC173-SADM-02",
+      "severity": "P3-Low",
+      "files": [
+        "booking_khach_san/admin/dat-phong/index.php"
+      ],
+      "changes": [
+        "Loaded LICH_SU_DIEM_THUONG entries for the selected detail booking ($detailLoyalty).",
+        "Updated detail pricing breakdown discount row to explicitly display redeemed point count alongside code and VND amount (e.g. 'Giảm giá (DIEM_THUONG · -500 điểm): -50.000 ₫')."
+      ],
+      "chrome_verification": {
+        "booking_694_explicit_points_label_present": true,
+        "booking_694_discount_vnd_present": true,
+        "overflow_px": 0
+      }
+    },
+    {
+      "id": "DEF-BC173-SADM-03",
+      "severity": "P3-Low",
+      "files": [
+        "booking_khach_san/admin/he-thong/index.php"
+      ],
+      "changes": [
+        "Added metadata-only scanner for backups/automated_daily/*.sql, companion .sql.sha256 files, and latest_backup_manifest.json (zero credentials/PII exposed) with live hash_file('sha256') integrity comparison.",
+        "Added 'DailyBackup: Đúng lịch / Cần kiểm tra (>26h)' header status badge and subsection '3) Tác vụ sao lưu CSDL hằng ngày — BookingOne_DailyBackup (backups/automated_daily/)' inside #sec-scheduler so all 3 scheduled tasks are explicitly visible."
+      ],
+      "chrome_verification": {
+        "has_release_expired_holds": true,
+        "has_extend_rolling_calendar": true,
+        "has_daily_backup": true,
+        "has_daily_backup_status_badge": true,
+        "has_sha256_match_badge": true,
+        "has_sql_dump_filename": true,
+        "overflow_1440_px": 0
+      }
+    },
+    {
+      "id": "DEF-BC173-SADM-04",
+      "severity": "P3-Low",
+      "files": [
+        "booking_khach_san/admin/he-thong/index.php",
+        "booking_khach_san/admin/dat-phong/index.php"
+      ],
+      "changes": [
+        "Added class='adm-nowrap' and min-width:56px to the ReleaseExpiredHolds table #ID header & data cells (and EMAIL_LOG + dat-phong hold sweep #ID columns) plus sensible min-width on the Notes column so #ID never wraps vertically at 768px tablet width."
+      ],
+      "chrome_verification": {
+        "viewport": "768x1024",
+        "has_adm_nowrap_class": true,
+        "computed_white_space": "nowrap",
+        "computed_min_width": "56px",
+        "cell_width_px": 56,
+        "strong_text_height_px": 16,
+        "single_line_no_vertical_wrap": true,
+        "overflow_768_px": 0
+      }
+    },
+    {
+      "id": "DEF-BC173-HA-02",
+      "severity": "P3-Low",
+      "files": [
+        "booking_khach_san/admin/includes/ha-views/bao-cao.php",
+        "booking_khach_san/assets/css/admin-v2.css"
+      ],
+      "changes": [
+        "Applied .ha-table--compact and dedicated .ha-table--hotel-rev styling (compact cell padding, crisp wrappable multi-line headers, tabular-nums numeric cells, compact 36x28 hotel thumbs, and stacked DK/TN commission figures) on the 9-column 'Chi tiết doanh thu theo khách sạn' table."
+      ],
+      "chrome_verification": {
+        "viewport": "1440x900",
+        "all_4_hotels_wrap_client_w": 1083,
+        "all_4_hotels_wrap_scroll_w": 1083,
+        "all_4_hotels_inner_overflow_px": 0,
+        "single_hotel_inner_overflow_px": 0,
+        "last_col_unclipped": true,
+        "page_overflow_px": 0
+      }
+    },
+    {
+      "id": "OBS-BC173-HA-01",
+      "severity": "P4-Cosmetic",
+      "files": [
+        "booking_khach_san/admin/includes/ha-views/khach-san.php"
+      ],
+      "changes": [
+        "Updated Manager PIN settings description from 'băm SHA-256 + salt ngẫu nhiên' to 'băm PBKDF2-HMAC-SHA256 (100.000 vòng) + salt ngẫu nhiên' to accurately match backend PBKDF2 cryptography."
+      ],
+      "chrome_verification": {
+        "has_pbkdf2_100k_copy": true,
+        "has_old_sha256_copy": false
+      }
+    }
+  ],
+  "privacy_and_security": {
+    "pii_in_proof": false,
+    "secrets_in_proof": false
+  }
+}

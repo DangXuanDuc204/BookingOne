@@ -34,7 +34,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.api_goi_y import create_app
+from src.api_goi_y import _resolve_internal_api_token, create_app
 from src.goi_y_dich_vu import (
     ServiceRecommender,
     classify_service_provenance,
@@ -80,6 +80,9 @@ def test_bc162_timezone_alignment_python_mysql_and_flask_health():
 
     app = create_app()
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
     resp = client.get("/api/health")
     assert resp.status_code == 200
     body = resp.get_json()
@@ -255,6 +258,9 @@ def test_bc162_service_provenance_and_demo_blocking():
     }
     app = create_app(catalog_loader=build_test_bookable_catalog, service_catalog_loader=lambda: mock_svc)
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
     resp = client.post("/api/service-recommendations", json={"hotel_id": 2, "room_type_id": 3, "adults": 2, "nights": 2})
     assert resp.status_code == 200
     body = resp.get_json()

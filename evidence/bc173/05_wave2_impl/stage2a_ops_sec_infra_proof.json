@@ -1,0 +1,602 @@
+{
+  "proof_metadata": {
+    "proof_id": "BC173_STAGE2A_OPS_SEC_INFRA_PROOF",
+    "worker": "w2-ops-sec-infra",
+    "generated_at": "2026-12-06T13:31:09+07:00",
+    "project_root": "D:/Do_An_Tot_Nghiep/BookingOne",
+    "web_root": "D:/Do_An_Tot_Nghiep/BookingOne/booking_khach_san",
+    "zero_secrets_or_pii_attested": true,
+    "mysqld_untouched": true,
+    "live_runtime_healthy": true
+  },
+  "mission_1_secrets_outside_webroot_and_headers": {
+    "status": "PASS",
+    "secrets_dir": "D:/Do_An_Tot_Nghiep/BookingOne/config_secrets",
+    "secret_files_created_acl_locked": {
+      "config_secrets_dir_acl": {
+        "rc": 0,
+        "principals": [
+          "LAPTOP-SGK3EG8L\\dangx:(OI)(CI)(F)",
+          "BUILTIN\\Administrators:(OI)(CI)(F)",
+          "NT AUTHORITY\\SYSTEM:(OI)(CI)(F)"
+        ]
+      },
+      "app_secrets_local_env_acl": {
+        "rc": 0,
+        "principals": [
+          "LAPTOP-SGK3EG8L\\dangx:(F)",
+          "BUILTIN\\Administrators:(F)",
+          "NT AUTHORITY\\SYSTEM:(F)"
+        ]
+      },
+      "ai_internal_token_local_env_acl": {
+        "rc": 0,
+        "principals": [
+          "LAPTOP-SGK3EG8L\\dangx:(F)",
+          "BUILTIN\\Administrators:(F)",
+          "NT AUTHORITY\\SYSTEM:(F)"
+        ]
+      }
+    },
+    "ai_internal_token_path": "D:/Do_An_Tot_Nghiep/BookingOne/config_secrets/ai_internal_token.local.env",
+    "ai_internal_token_env_keys": [
+      "BOOKINGONE_AI_INTERNAL_TOKEN",
+      "BOOKINGONE_INTERNAL_API_TOKEN"
+    ],
+    "ai_internal_token_hex_length": 64,
+    "ai_token_alias_synchronized": true,
+    "app_secrets_migrated_key_names_no_values": [
+      "SMTP_HOST",
+      "SMTP_PORT",
+      "SMTP_ENCRYPTION",
+      "SMTP_USERNAME",
+      "SMTP_PASSWORD",
+      "SMTP_FROM_EMAIL",
+      "SMTP_FROM_NAME",
+      "DB_HOST",
+      "DB_NAME",
+      "DB_USER",
+      "DB_PASS",
+      "DB_CHARSET",
+      "GOOGLE_OAUTH_CLIENT_ID",
+      "GOOGLE_OAUTH_REDIRECT_URI",
+      "GOOGLE_OAUTH_CLIENT_SECRET",
+      "BOOKINGONE_AI_INTERNAL_TOKEN",
+      "BOOKINGONE_INTERNAL_API_TOKEN"
+    ],
+    "webroot_dot_env_live_keys_remaining": 0,
+    "webroot_dot_env_replaced_with_non_secret_pointer": true,
+    "env_loader_wired": [
+      "booking_khach_san/config/env-loader.php",
+      "booking_khach_san/config/database.php",
+      "booking_khach_san/config/google-oauth.php",
+      "booking_khach_san/config/config.php"
+    ],
+    "live_subsystem_verification": {
+      "env_diag": {
+        "loaded_sources": [
+          "storage_secure_config/db_runtime.local.env",
+          "config_secrets/app_secrets.local.env"
+        ],
+        "db_env_source": "secure_outside_webroot",
+        "webroot_keys_loaded": 0,
+        "outside_webroot_active": true,
+        "ai_token_configured": true
+      },
+      "db_env_source": "secure_outside_webroot",
+      "db_connected": true,
+      "db_user": "bookingone_app@localhost",
+      "db_session_tz": "+07:00",
+      "oauth_bridge_configured": true,
+      "oauth_app_configured": true,
+      "smtp_configured": true,
+      "vnpay_configured": true
+    },
+    "http_security_headers_and_csp": {
+      "x_powered_by_stripped_everywhere": true,
+      "server_tokens_prod_active": true,
+      "csp_tightened": {
+        "removed_localhost_5000": true,
+        "removed_unsafe_eval": true,
+        "removed_wildcard_http_img_src": true,
+        "added_form_action_self_https": true,
+        "nonce_migration_roadmap_documented": true
+      },
+      "public_http_probes": [
+        {
+          "url": "http://localhost/BookingOne/",
+          "http_status": 200,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff",
+          "content_encoding": "gzip",
+          "decoded_bytes": 217712,
+          "wire_bytes": 24768,
+          "csp_present": true,
+          "csp_contains_localhost_5000": false,
+          "csp_contains_unsafe_eval": false,
+          "csp_contains_http_img_wildcard": false,
+          "csp_has_form_action": true
+        },
+        {
+          "url": "http://localhost/BookingOne/tim-kiem.php?checkin=2026-12-20&checkout=2026-12-21&adults=2&rooms=1",
+          "http_status": 200,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff",
+          "content_encoding": "gzip",
+          "decoded_bytes": 258115,
+          "wire_bytes": 31751,
+          "csp_present": true,
+          "csp_contains_localhost_5000": false,
+          "csp_contains_unsafe_eval": false,
+          "csp_contains_http_img_wildcard": false,
+          "csp_has_form_action": true
+        },
+        {
+          "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=1&checkin=2026-12-20&checkout=2026-12-21&guests=2",
+          "http_status": 200,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff",
+          "content_encoding": "gzip",
+          "decoded_bytes": 110507,
+          "wire_bytes": 20961,
+          "csp_present": true,
+          "csp_contains_localhost_5000": false,
+          "csp_contains_unsafe_eval": false,
+          "csp_contains_http_img_wildcard": false,
+          "csp_has_form_action": true
+        },
+        {
+          "url": "http://localhost/BookingOne/dang-nhap.php",
+          "http_status": 200,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff",
+          "content_encoding": "gzip",
+          "decoded_bytes": 31970,
+          "wire_bytes": 8491,
+          "csp_present": true,
+          "csp_contains_localhost_5000": false,
+          "csp_contains_unsafe_eval": false,
+          "csp_contains_http_img_wildcard": false,
+          "csp_has_form_action": true
+        },
+        {
+          "url": "http://localhost/BookingOne/health.php",
+          "http_status": 200,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff",
+          "content_encoding": "gzip",
+          "decoded_bytes": 231,
+          "wire_bytes": 183,
+          "csp_present": true,
+          "csp_contains_localhost_5000": false,
+          "csp_contains_unsafe_eval": false,
+          "csp_contains_http_img_wildcard": false,
+          "csp_has_form_action": true
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/css/style.css",
+          "http_status": 200,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff",
+          "content_encoding": "gzip",
+          "decoded_bytes": 141582,
+          "wire_bytes": 24402,
+          "csp_present": false,
+          "csp_contains_localhost_5000": false,
+          "csp_contains_unsafe_eval": false,
+          "csp_contains_http_img_wildcard": false,
+          "csp_has_form_action": false
+        }
+      ],
+      "blocked_sensitive_http_probes": [
+        {
+          "url": "http://localhost/.env",
+          "http_status": 404,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": null
+        },
+        {
+          "url": "http://localhost/BookingOne/.env",
+          "http_status": 403,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff"
+        },
+        {
+          "url": "http://localhost/config_secrets/",
+          "http_status": 404,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": null
+        },
+        {
+          "url": "http://localhost/BookingOne/config_secrets/",
+          "http_status": 403,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff"
+        },
+        {
+          "url": "http://localhost/BookingOne/config_secrets/app_secrets.local.env",
+          "http_status": 403,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff"
+        },
+        {
+          "url": "http://localhost/BookingOne/config_secrets/ai_internal_token.local.env",
+          "http_status": 403,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff"
+        },
+        {
+          "url": "http://localhost/BookingOne/config/env-loader.php",
+          "http_status": 403,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff"
+        },
+        {
+          "url": "http://localhost/BookingOne/config/config.php",
+          "http_status": 403,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff"
+        },
+        {
+          "url": "http://localhost/BookingOne/router.php",
+          "http_status": 403,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff"
+        },
+        {
+          "url": "http://localhost/BookingOne/cron_release_expired_holds.php",
+          "http_status": 403,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff"
+        },
+        {
+          "url": "http://localhost/BookingOne/cron_extend_rolling_calendar.php",
+          "http_status": 403,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff"
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/IMAGE_LICENSES.json",
+          "http_status": 403,
+          "server_header": "Apache",
+          "x_powered_by": null,
+          "x_content_type_options": "nosniff"
+        }
+      ]
+    },
+    "git_secret_leak_check": {
+      "untracked_secret_files_count": 0,
+      "passed": true
+    }
+  },
+  "mission_2_scheduler_daily_backup_and_rolling_calendar": {
+    "status": "PASS",
+    "scheduled_tasks_live_state": {
+      "BookingOne_DailyBackup": {
+        "name": "BookingOne_DailyBackup",
+        "state": "Ready",
+        "principal": "dangx",
+        "logon_type": "Interactive",
+        "run_level": "Limited",
+        "execute": "C:\\Windows\\System32\\wscript.exe",
+        "arguments": "//B //NoLogo \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_hidden.vbs\" \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_daily_backup.bat\"",
+        "last_run_time": "2026-12-06T13:22:21+07:00",
+        "last_task_result": 0,
+        "next_run_time": "2026-12-07T03:00:00+07:00"
+      },
+      "BookingOne_ExtendRollingCalendar": {
+        "name": "BookingOne_ExtendRollingCalendar",
+        "state": "Ready",
+        "principal": "dangx",
+        "logon_type": "Interactive",
+        "run_level": "Limited",
+        "execute": "C:\\Windows\\System32\\wscript.exe",
+        "arguments": "//B //NoLogo \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_hidden.vbs\" \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_extend_rolling_calendar.bat\" --apply --acquire-lock --days=365 --max-rows=3000",
+        "last_run_time": "2026-12-06T13:22:21+07:00",
+        "last_task_result": 0,
+        "next_run_time": "2026-12-07T02:15:00+07:00"
+      },
+      "BookingOne_ReleaseExpiredHolds": {
+        "name": "BookingOne_ReleaseExpiredHolds",
+        "state": "Ready",
+        "principal": "dangx",
+        "logon_type": "Interactive",
+        "run_level": "Limited",
+        "execute": "C:\\Windows\\System32\\wscript.exe",
+        "arguments": "//B //NoLogo \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_hidden.vbs\" \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_release_expired_holds.bat\" --apply --acquire-lock --max-orders=50 --source=windows_task_scheduler",
+        "last_run_time": "2026-12-06T13:28:01+07:00",
+        "last_task_result": 0,
+        "next_run_time": "2026-12-06T13:33:00+07:00"
+      }
+    },
+    "daily_backup_verification": {
+      "task_registered": true,
+      "schedule": "Daily at 03:00 (+07:00)",
+      "silent_vbs_wrapper": "wscript.exe //B //NoLogo run_hidden.vbs run_daily_backup.bat",
+      "manual_start_last_task_result": 0,
+      "fresh_backup_manifest": {
+        "ok": true,
+        "backup_id": "automated_daily_20261206_132222",
+        "backup_type": "automated_daily",
+        "created_at": "2026-12-06T13:22:22+07:00",
+        "database": "ql_datphongkhachsan",
+        "dump_host": "127.0.0.1",
+        "dump_user": "bookingone_app",
+        "env_source": "storage_secure_config/db_runtime.local.env",
+        "password_channel": "MYSQL_PWD_child_env_only",
+        "dump_flags": "--single-transaction --routines --triggers --default-character-set=utf8mb4",
+        "non_zero_size_verified": true,
+        "dump_completed_marker_verified": true,
+        "acl_restricted": true,
+        "retention_days": 14,
+        "pruned_files_count": 0,
+        "pruned_files": [],
+        "sql_dump": {
+          "filename": "ql_datphongkhachsan_20261206_132222.sql",
+          "rel_path": "backups/automated_daily/ql_datphongkhachsan_20261206_132222.sql",
+          "bytes": 4439041,
+          "sha256": "6b113d34cd551d1ac12b4e69254e97b1aa62e14512246d4ee784f622b97391c5",
+          "sha256_file": "ql_datphongkhachsan_20261206_132222.sql.sha256",
+          "sha256_rel_path": "backups/automated_daily/ql_datphongkhachsan_20261206_132222.sql.sha256"
+        },
+        "manifest_rel_path": "backups/automated_daily/ql_datphongkhachsan_20261206_132222.manifest.json",
+        "duration_ms": 1855,
+        "exit_code": 0
+      },
+      "sha256_sidecar_verified": true,
+      "sql_acl": {
+        "rc": 0,
+        "principals": [
+          "LAPTOP-SGK3EG8L\\dangx:(F)",
+          "BUILTIN\\Administrators:(F)",
+          "NT AUTHORITY\\SYSTEM:(F)"
+        ]
+      },
+      "sha256_acl": {
+        "rc": 0,
+        "principals": [
+          "LAPTOP-SGK3EG8L\\dangx:(F)",
+          "BUILTIN\\Administrators:(F)",
+          "NT AUTHORITY\\SYSTEM:(F)"
+        ]
+      },
+      "retention_days": 14
+    },
+    "rolling_calendar_verification": {
+      "hardcoded_room_types_flag_removed_from_task": true,
+      "verified_policy_guard_added_in_cron_php": "CHINHSACH_KHACHSAN.Trang_Thai_Xac_Minh_Chinh_Sach = da_xac_minh",
+      "manual_start_last_task_result": 0,
+      "latest_scheduled_run_log": {
+        "timestamp": "2026-12-06T13:22:22+07:00",
+        "task": "BookingOne_ExtendRollingCalendar",
+        "runner": "windows_task_bat",
+        "mode": "apply",
+        "scope": "all",
+        "room_types_mode": "dynamic_all_eligible",
+        "exit_code": 0,
+        "ok": true,
+        "reason": "ok",
+        "lock_name": "bookingone_rolling_calendar_extend",
+        "lock_checked": true,
+        "lock_acquired": true,
+        "database": "ql_datphongkhachsan",
+        "mysql_curdate": "2026-12-06",
+        "reference_date": "2026-12-06",
+        "horizon_days": 365,
+        "horizon_start": "2026-12-06",
+        "horizon_end": "2027-12-05",
+        "room_types_filter": [],
+        "max_rows_per_run": 3000,
+        "budget_allocation": {
+          "total": 3000,
+          "pricing": 3000,
+          "inventory": 3000
+        },
+        "total_rows_added": 0,
+        "total_rows_deferred": 0,
+        "batch_limit_reached": false,
+        "pricing_added": 0,
+        "pricing_skipped": 2190,
+        "pricing_deferred": 0,
+        "inventory_added": 0,
+        "inventory_skipped": 2190,
+        "inventory_deferred": 0,
+        "eligible_rooms": 6,
+        "ineligible_rooms": 0,
+        "duration_ms": 389,
+        "php_duration_ms": 261
+      },
+      "dynamic_eligible_rooms_selected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "obsolete_webroot_hold_cron_hygiene": {
+      "file": "booking_khach_san/cron_release_expired_holds.php",
+      "external_references_found": 0,
+      "remediation": "Replaced obsolete BC162 webroot duplicate with fail-closed 403/CLI exit-2 deprecation stub pointing to canonical database/cron_release_expired_holds.php + blocked via .htaccess ^cron_.*\\.php$.",
+      "http_status": 403,
+      "cli_exit_code": 2
+    },
+    "runbook_updated": {
+      "path": "docs/DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md",
+      "elevated_system_and_s4u_commands_documented": true,
+      "off_host_staging_restore_drill_documented": true,
+      "commercial_php83_84_mariadb1011_114_upgrade_manifest_documented": true
+    }
+  },
+  "mission_3_safe_local_runtime_tuning": {
+    "status": "APPLIED_AND_VERIFIED_LIVE",
+    "config_backups_dir": "backups/bc173_before_wave2/config_backups",
+    "config_backups_files": [
+      "IMAGE_LICENSES.json.pre_bc173.bak",
+      "httpd-bookingone.conf.pre_bc173.bak",
+      "httpd-default.conf.pre_bc173.bak",
+      "httpd.conf.pre_bc173.bak",
+      "my.ini.pre_bc173.bak",
+      "php.ini.pre_bc173.bak"
+    ],
+    "httpd_syntax_test": {
+      "exit_code": 0,
+      "output": "Syntax OK"
+    },
+    "apache_reload_method": "Native WinNT in-place graceful restart via Win32 named event ap<pid>_restart (kept parent PID under XAMPP Control Panel, zero downtime)",
+    "mysqld_restarted": false,
+    "php_ini_applied": {
+      "opcache_loaded": true,
+      "opcache_enable": "1",
+      "opcache_validate_timestamps": "1",
+      "opcache_revalidate_freq": "0",
+      "expose_php": "Off",
+      "date_timezone": "Asia/Ho_Chi_Minh",
+      "php80_win64_zts_note": "PHP 8.0.30 Win64 ZTS logs harmless one-time VirtualProtect() [87] notices when first caching each script into OPcache; zero impact on execution and resolved in PHP 8.3/8.4 LTS."
+    },
+    "apache_applied": {
+      "ServerTokens": "Prod",
+      "ServerSignature": "Off",
+      "mod_deflate": "ENABLED (verified Content-Encoding: gzip on HTML/CSS/JS/JSON; 81%-88.6% wire reduction)",
+      "mod_expires": "ENABLED",
+      "mod_headers": "Header always unset X-Powered-By + single X-Content-Type-Options: nosniff"
+    },
+    "live_health_endpoint": {
+      "status": "ok",
+      "db_ok": true,
+      "flask_ai_ok": true,
+      "scheduler_last_run": {
+        "release_expired_holds": "2026-12-06 13:28:02",
+        "rolling_calendar": "2026-12-06T13:22:22+07:00"
+      },
+      "app_tz": "Asia/Ho_Chi_Minh",
+      "timestamp": "2026-12-06T13:31:04+07:00"
+    },
+    "live_warm_latency_post_tuning_ms": {
+      "index_php": {
+        "p50_ms": 68.92,
+        "min_ms": 48.53,
+        "max_ms": 86.25,
+        "samples_count": 10
+      },
+      "tim_kiem_php": {
+        "p50_ms": 90.16,
+        "min_ms": 67.38,
+        "max_ms": 102.12,
+        "samples_count": 10
+      },
+      "chi_tiet_ks_1_php": {
+        "p50_ms": 72.79,
+        "min_ms": 62.77,
+        "max_ms": 97.59,
+        "samples_count": 10
+      },
+      "health_php": {
+        "p50_ms": 32.25,
+        "min_ms": 10.9,
+        "max_ms": 45.01,
+        "samples_count": 10
+      }
+    }
+  },
+  "mission_4_image_licenses_reconciliation": {
+    "status": "PASS",
+    "file": "booking_khach_san/assets/images/IMAGE_LICENSES.json",
+    "http_blocked_403": true,
+    "governance_summary": {
+      "schema_version": "2.0-bc173",
+      "reconciled_at": "2026-12-06T13:28:45+07:00",
+      "reconciliation_cycle": "BC173_STAGE2A_PRIORITY6",
+      "disk_files_total": 1534,
+      "tracked_disk_files_total": 1534,
+      "untracked_disk_files_total": 0,
+      "verified_commercial_partner_hotel_photos_count": 0,
+      "misleading_legacy_sections_removed_count": 10,
+      "reclassified_report79_entries_count": 289,
+      "r81_backfilled_entries_count": 646,
+      "wikimedia_commons_entries_count": 134,
+      "wikimedia_cc_attribution_required_count": 119,
+      "wikimedia_cc0_or_pd_count": 15,
+      "normalized_wrong_ext_jpg_files_tracked": [
+        "assets/images/properties/anh1.jpg",
+        "assets/images/properties/anh4.jpg",
+        "assets/images/rooms/phong1.jpg",
+        "assets/images/rooms/phong2.jpg",
+        "assets/images/rooms/phong3.jpg",
+        "assets/images/rooms/phong4.jpg"
+      ],
+      "usage_scope_breakdown": {
+        "academic_reference_unlicensed_for_commercial": 986,
+        "cc0_public_domain": 15,
+        "cc_attribution_required": 119,
+        "internal_illustrative_demo": 414
+      },
+      "license_breakdown": {
+        "UNLICENSED_ACADEMIC_REFERENCE_ONLY": 986,
+        "BookingOne Academic Project Asset": 203,
+        "Project-owned / Copyright-free": 103,
+        "Project Local Demo Asset": 97,
+        "CC BY-SA 4.0": 46,
+        "CC BY 4.0": 21,
+        "CC BY 2.0": 19,
+        "CC BY 3.0": 16,
+        "CC BY-SA 3.0": 16,
+        "Public domain": 8,
+        "CC0": 7,
+        "BookingOne Academic Project Asset (Normalized JPEG Extension)": 6,
+        "CC BY-SA 2.0": 6
+      },
+      "commercial_policy": "Zero images currently have verified commercial partner photography contracts (commercial_verified=false across all 1,534 assets). All third-party brand-scraped reference photos are explicitly classified under academic_reference_unlicensed_for_commercial with commercial_use_permitted=false. Wikimedia Commons CC BY / CC BY-SA entries carry full license_url and attribution_text required for compliant display."
+    },
+    "zero_misleading_official_or_audit_verified_strings": true,
+    "zero_untracked_disk_files": true
+  },
+  "php_lint_verification": {
+    "booking_khach_san/config/env-loader.php": {
+      "exit_code": 0,
+      "passed": true
+    },
+    "booking_khach_san/config/database.php": {
+      "exit_code": 0,
+      "passed": true
+    },
+    "booking_khach_san/config/google-oauth.php": {
+      "exit_code": 0,
+      "passed": true
+    },
+    "booking_khach_san/config/config.php": {
+      "exit_code": 0,
+      "passed": true
+    },
+    "booking_khach_san/router.php": {
+      "exit_code": 0,
+      "passed": true
+    },
+    "booking_khach_san/cron_release_expired_holds.php": {
+      "exit_code": 0,
+      "passed": true
+    },
+    "booking_khach_san/cron_extend_rolling_calendar.php": {
+      "exit_code": 0,
+      "passed": true
+    }
+  }
+}

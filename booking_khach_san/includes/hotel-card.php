@@ -11,6 +11,53 @@ if (!function_exists('boResolveHotelCardRating')) {
 $cardRating = boResolveHotelCardRating($ks, (isset($db) && $db instanceof PDO) ? $db : null);
 $cardIllusCaption = boGetHotelIllustrativeCaption($ks, (isset($db) && $db instanceof PDO) ? $db : null);
 
+// [BC173 WR-SRCH-014 & Geo Honesty] Nạp 1 lần / request danh sách khách sạn yêu thích & tọa độ ước lượng
+static $boCardFavMap = null;
+static $boCardEstCoordMap = null;
+static $boCardFavAssetsRendered = false;
+
+$cardHotelId = (int)$ks['Ma_Khach_San'];
+$cardIsLoggedIn = function_exists('isLoggedIn') && isLoggedIn();
+if ($boCardFavMap === null) {
+    $boCardFavMap = [];
+    if ($cardIsLoggedIn && isset($db) && $db instanceof PDO && function_exists('currentUserId')) {
+        $favUid = (int)currentUserId();
+        if ($favUid > 0) {
+            try {
+                $stFavAll = $db->prepare('SELECT Ma_Khach_San FROM YEUTHICH_KHACHSAN WHERE Ma_Nguoi_Dung = :uid');
+                $stFavAll->execute([':uid' => $favUid]);
+                foreach ($stFavAll->fetchAll(PDO::FETCH_COLUMN) as $favHid) {
+                    $boCardFavMap[(int)$favHid] = true;
+                }
+            } catch (Throwable $favErr) {
+                $boCardFavMap = [];
+            }
+        }
+    }
+}
+
+if (array_key_exists('Toa_Do_Uoc_Luong', $ks)) {
+    $cardIsEstimatedCoord = ((int)$ks['Toa_Do_Uoc_Luong'] === 1);
+} else {
+    if ($boCardEstCoordMap === null) {
+        $boCardEstCoordMap = [];
+        if (isset($db) && $db instanceof PDO) {
+            try {
+                $stEst = $db->query('SELECT Ma_Khach_San FROM KHACHSAN WHERE Toa_Do_Uoc_Luong = 1');
+                if ($stEst) {
+                    foreach ($stEst->fetchAll(PDO::FETCH_COLUMN) as $estHid) {
+                        $boCardEstCoordMap[(int)$estHid] = true;
+                    }
+                }
+            } catch (Throwable $estErr) {
+                $boCardEstCoordMap = [];
+            }
+        }
+    }
+    $cardIsEstimatedCoord = !empty($boCardEstCoordMap[$cardHotelId]);
+}
+$cardIsFavorite = !empty($boCardFavMap[$cardHotelId]);
+
 $anhKS = imageUrlKhachSan(
     $ks['Anh_Chinh'] ?? null,
     $ks['Ten_Khach_San'] ?? '',
@@ -57,10 +104,20 @@ $distKmVal  = $ks['Khoang_Cach_Km'] ?? null;
 
     <!-- Cột 2: Thông tin cốt lõi -->
     <div class="tvl-hcard__mid">
-        <div class="tvl-hcard__head-row">
-            <h3 class="tvl-hcard__title">
+        <div class="tvl-hcard__head-row" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+            <h3 class="tvl-hcard__title" style="flex:1;min-width:0">
                 <a href="<?= e($roomsHref) ?>"><?= e($ks['Ten_Khach_San']) ?></a>
             </h3>
+            <button type="button"
+                    class="tvl-hcard__fav-btn<?= $cardIsFavorite ? ' is-liked' : '' ?>"
+                    data-hotel-id="<?= $cardHotelId ?>"
+                    data-liked="<?= $cardIsFavorite ? '1' : '0' ?>"
+                    aria-pressed="<?= $cardIsFavorite ? 'true' : 'false' ?>"
+                    aria-label="<?= $cardIsFavorite ? 'Bỏ khỏi khách sạn yêu thích' : 'Lưu vào khách sạn yêu thích' ?>"
+                    title="<?= $cardIsFavorite ? 'Bỏ yêu thích' : 'Lưu yêu thích' ?>"
+                    style="flex-shrink:0;width:32px;height:32px;border-radius:999px;border:1px solid <?= $cardIsFavorite ? '#fecdd3' : '#e2e8f0' ?>;background:<?= $cardIsFavorite ? '#fff1f2' : '#fff' ?>;color:<?= $cardIsFavorite ? '#e11d48' : '#64748b' ?>;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s ease">
+                <i class="<?= $cardIsFavorite ? 'fa-solid' : 'fa-regular' ?> fa-heart" aria-hidden="true"></i>
+            </button>
         </div>
 
         <?php if ((int)($ks['So_Sao'] ?? 0) > 0): ?>
@@ -81,7 +138,14 @@ $distKmVal  = $ks['Khoang_Cach_Km'] ?? null;
             </span>
         </div>
 
-        <?php if ($distKmVal !== null && $distStatus === 'valid'): ?>
+        <?php if ($cardIsEstimatedCoord): ?>
+        <div class="tvl-hcard__est-coord" style="margin-top:4px">
+            <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:11.5px;font-weight:600"
+                  title="Tọa độ tham chiếu theo khu vực tỉnh/thành (không phải ghim chính xác từng số nhà)">
+                <i class="fa-solid fa-map-pin" aria-hidden="true"></i> Vị trí ước lượng theo khu vực
+            </span>
+        </div>
+        <?php elseif ($distKmVal !== null && $distStatus === 'valid'): ?>
         <div class="tvl-hcard__dist">
             <i class="fa-solid fa-route"></i>
             <span>Cách điểm đến <?= e($ks['Nhan_Khoang_Cach'] ?? (number_format((float)$distKmVal, 2, '.', '') . ' km')) ?> (<?= e($ks['Nhan_Loai_Khoang_Cach'] ?? 'Khoảng cách đường thẳng') ?>)</span>
@@ -167,3 +231,67 @@ $distKmVal  = $ks['Khoang_Cach_Km'] ?? null;
         </a>
     </div>
 </article>
+<?php if (!$boCardFavAssetsRendered):
+    $boCardFavAssetsRendered = true;
+    $boCardCsrfToken = function_exists('generateCsrfToken') ? generateCsrfToken() : '';
+?>
+<script>
+(function(){
+    if (window.__boHotelCardFavBound) return;
+    window.__boHotelCardFavBound = true;
+    var favEndpoint = <?= json_encode(BASE_URL . 'toggle-yeu-thich.php', JSON_UNESCAPED_SLASHES) ?>;
+    var loginUrl    = <?= json_encode(BASE_URL . 'dang-nhap.php', JSON_UNESCAPED_SLASHES) ?>;
+    var csrfToken   = <?= json_encode($boCardCsrfToken) ?>;
+
+    function applyFavBtnState(btn, liked) {
+        btn.setAttribute('data-liked', liked ? '1' : '0');
+        btn.setAttribute('aria-pressed', liked ? 'true' : 'false');
+        btn.setAttribute('title', liked ? 'Bỏ yêu thích' : 'Lưu yêu thích');
+        btn.setAttribute('aria-label', liked ? 'Bỏ khỏi khách sạn yêu thích' : 'Lưu vào khách sạn yêu thích');
+        btn.classList.toggle('is-liked', liked);
+        btn.style.borderColor = liked ? '#fecdd3' : '#e2e8f0';
+        btn.style.background  = liked ? '#fff1f2' : '#fff';
+        btn.style.color       = liked ? '#e11d48' : '#64748b';
+        var ico = btn.querySelector('i');
+        if (ico) {
+            ico.classList.toggle('fa-solid', liked);
+            ico.classList.toggle('fa-regular', !liked);
+        }
+    }
+
+    document.addEventListener('click', function(ev){
+        var btn = ev.target && ev.target.closest ? ev.target.closest('.tvl-hcard__fav-btn') : null;
+        if (!btn) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (btn.disabled) return;
+        var hid = btn.getAttribute('data-hotel-id');
+        if (!hid) return;
+        btn.disabled = true;
+        fetch(favEndpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-CSRF-Token': csrfToken
+            },
+            body: 'hotel_id=' + encodeURIComponent(hid) + '&csrf_token=' + encodeURIComponent(csrfToken)
+        }).then(function(resp){
+            if (resp.status === 401) {
+                window.location.href = loginUrl + '?redirect=' + encodeURIComponent(window.location.pathname + window.location.search);
+                return null;
+            }
+            return resp.json();
+        }).then(function(data){
+            if (data && data.success) {
+                var liked = !!data.liked;
+                document.querySelectorAll('.tvl-hcard__fav-btn[data-hotel-id="' + hid + '"]').forEach(function(el){
+                    applyFavBtnState(el, liked);
+                });
+            }
+        }).catch(function(){}).finally(function(){
+            btn.disabled = false;
+        });
+    });
+})();
+</script>
+<?php endif; ?>

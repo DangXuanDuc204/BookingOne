@@ -1,0 +1,175 @@
+{
+  "proof_id": "BC173_STAGE2B_W2_ADMIN_HA_PARTIALS_PROOF",
+  "generated_at": "2026-12-06T13:46:00+07:00",
+  "engineer_agent": "w2-admin-ha-partials",
+  "board_assignment_seq": 488,
+  "project_root": "D:/Do_An_Tot_Nghiep/BookingOne",
+  "website_root": "D:/Do_An_Tot_Nghiep/BookingOne/booking_khach_san",
+  "sole_database": "ql_datphongkhachsan",
+  "strict_ownership_attestation": {
+    "owned_files_count": 12,
+    "owned_files_edited_count": 12,
+    "non_owned_product_files_edited": 0,
+    "database_mutated_persistently": false,
+    "verified_commercial_revenue_preserved_vnd": 0,
+    "all_existing_hotels_pin_disabled_by_default": true,
+    "pii_or_secrets_included": false
+  },
+  "owned_files_verified": [
+    {
+      "path": "booking_khach_san/admin/includes/admin-shell-top.php",
+      "php_lint": "PASS",
+      "changes": [
+        "WR-HA-017: Added scoped Hotel Admin sidebar badges for pending Bookings+Extensions, pending Payments/Deposits, and actionable Commission settlement periods alongside existing unread messages badge and topbar bell count",
+        "Navigation: Added 'Quản lý phòng vật lý' (/admin/phong/) for Hotel Admin & Admin Tổng and 'Cấu hình hạng thành viên' (/admin/cau-hinh-thanh-vien/) for Admin Tổng",
+        "WR-NFR-002 / GATE 30: Converted admin sidebar logout link to POST+CSRF form targeting admin/dang-xuat.php preserving exact visual button styling",
+        "WR-HA-002: Hooked opt-in boRequireHotelManagerPinOrRedirect() guard (no-op when Yeu_Cau_PIN_Quan_Ly=0)"
+      ]
+    },
+    {
+      "path": "booking_khach_san/admin/dat-phong/index.php",
+      "php_lint": "PASS",
+      "changes": [
+        "WR-BOOK-002: Defensive Ma_Dat_Phong list dedup + batch multi-room DATPHONG_PHONG lines, services, assigned physical rooms (PHAN_PHONG_LUUTRU), and incidental charges",
+        "WR-HA-019: Enriched detail view with CHI_PHI_PHAT_SINH_LUUTRU incidental stay charges table + settlement summary strictly separated from OTA commission base, plus KHACH_O staying guest list and assigned physical room badges",
+        "WR-ADM-014: Added CSRF+RBAC approve_extension_request (delegating to boApproveStayExtensionRequest with atomic sorted-lock fallback) & reject_extension_request POST handlers + pending stay-extension approval queue"
+      ]
+    },
+    {
+      "path": "booking_khach_san/admin/includes/ha-views/booking.php",
+      "php_lint": "PASS",
+      "changes": [
+        "WR-BOOK-002: Multi-room itemized breakdown in Hotel Admin list table and detail panel with 'Đa phòng' badge and zero duplicate rows",
+        "WR-HA-019: Itemized CHI_PHI_PHAT_SINH_LUUTRU incidental charges panel + KHACH_O staying guest list + assigned physical room badges",
+        "WR-ADM-014: Exposed Hotel Admin stay-extension approval queue (#haExtensionQueue) & per-booking extension controls calling approve_extension_request / reject_extension_request"
+      ]
+    },
+    {
+      "path": "booking_khach_san/admin/includes/ha-views/dashboard.php",
+      "php_lint": "PASS",
+      "changes": [
+        "WR-BOOK-002: Replaced unaggregated LEFT JOIN DATPHONG_PHONG at L109 with correlated GROUP_CONCAT/SUM/COUNT subqueries eliminating row duplication on upcoming arrivals/in-house table"
+      ]
+    },
+    {
+      "path": "booking_khach_san/admin/includes/ha-views/danh-gia.php",
+      "php_lint": "PASS",
+      "changes": [
+        "WR-BOOK-002: Fixed $revRoomMap overwrite bug (L59-61) so multi-room bookings display all booked room types & quantities joined cleanly"
+      ]
+    },
+    {
+      "path": "booking_khach_san/admin/khach-san/index.php",
+      "php_lint": "PASS",
+      "changes": [
+        "WR-HA-002: Added CSRF + current-password-verified save_hotel_manager_pin POST handler calling boSetHotelManagerPin() (guarded by function_exists with PBKDF2-HMAC-SHA256 fallback)",
+        "WR-ADM-003: Added Super Admin direct 'Thêm mới khách sạn' modal (#admCreateHotelModal) and CSRF+RBAC create_hotel_admin POST handler inserting KHACHSAN + default CHINHSACH_KHACHSAN + audit log",
+        "WR-HA-003: Added CSRF+RBAC submit_new_hotel_partner POST handler allowing Hotel Admin to submit additional hotel properties (Trang_Thai='pending') linked to partner DOITAC + PHANCONG_ADMIN_KHACHSAN"
+      ]
+    },
+    {
+      "path": "booking_khach_san/admin/includes/ha-views/khach-san.php",
+      "php_lint": "PASS",
+      "changes": [
+        "WR-HA-002: Added 'PIN quản lý' tab & 'Cấu hình PIN quản lý khách sạn' card (#hotelManagerPinCard) with Yeu_Cau_PIN_Quan_Ly toggle, 4-8 digit PIN + confirmation, and current-password verification",
+        "WR-HA-003: Added 'Đăng ký thêm khách sạn' CTA button and modal (#haSubmitNewHotelModal) submitting pending hotel properties for Admin approval, plus quick link to Physical Rooms"
+      ]
+    },
+    {
+      "path": "booking_khach_san/includes/catalog-functions.php",
+      "php_lint": "PASS",
+      "changes": [
+        "WR-ADM-012 / WR-BOOK-007: Added boCatalogHasColumn() guard and extended KHUYENMAI + MA_GIAM_GIA save logic to validate and persist Pham_Vi_Ap_Dung, Pham_Vi_Ngay, Ma_Khach_San, Loai_Giam_Gia, Gia_Tri_Giam, Gia_Tri_Don_Toi_Thieu, and Tu_Dong_Ap_Dung"
+      ]
+    },
+    {
+      "path": "booking_khach_san/admin/danh-muc/index.php",
+      "php_lint": "PASS",
+      "changes": [
+        "WR-ADM-012 / WR-BOOK-007: Upgraded Khuyến mãi & Mã giảm giá filters, table badges, modals, and JS handlers to manage scope (toan_he_thong vs khach_san), date scope (booking_date vs check_in), discount type/value, min order, and Tu_Dong_Ap_Dung"
+      ]
+    },
+    {
+      "path": "booking_khach_san/admin/dashboard/index.php",
+      "php_lint": "PASS",
+      "changes": [
+        "WR-ADM-016: Displayed explicit cancellation rate % alongside success rate % on KPI card and added 12-month new partners & partner applications growth card (#admPartnerGrowthCard) with Chart.js bar chart & table while preserving all verified revenue figures untouched"
+      ]
+    },
+    {
+      "path": "booking_khach_san/admin/khach-san/bao-cao.php",
+      "php_lint": "PASS",
+      "changes": [
+        "WR-HA-022 / WR-HA-019: Added CHI_PHI_PHAT_SINH_LUUTRU incidental summary (strictly outside OTA GMV/Commission), daily bookings/occupancy/room/service/incidental/net-collected/commission SQL series, quick date-range presets, daily_mode filter, daily table (#admDailyBreakdownCard), and csv_daily export"
+      ]
+    },
+    {
+      "path": "booking_khach_san/admin/includes/ha-views/bao-cao.php",
+      "php_lint": "PASS",
+      "changes": [
+        "WR-HA-022 / WR-HA-019: Upgraded Room vs Service strip to 4-box Room vs Service vs Incidental breakdown, added quick date-range presets & daily_mode selector, and rendered daily revenue/occupancy breakdown table (#haDailyBreakdownCard) with CSV daily export"
+      ]
+    }
+  ],
+  "requirements_closed_or_advanced": [
+    "WR-BOOK-002 (Admin & Hotel Admin 4-role multi-room display & row-dedup)",
+    "WR-HA-019 (Incidental stay charges visible in Admin & Hotel Admin detail + reports)",
+    "WR-ADM-014 (Stay extension approval queue exposed to Hotel Admin & Admin Tổng via boApproveStayExtensionRequest)",
+    "WR-HA-017 (Hotel Admin sidebar badges for Bookings/Extensions, Payments/Deposits, Commissions, Messages)",
+    "WR-HA-002 (Hotel Manager PIN configuration card in ha-views/khach-san.php + shell gate hook)",
+    "WR-HA-003 (Hotel Admin submit additional hotel property in pending status)",
+    "WR-ADM-003 (Admin Tổng direct create hotel modal & POST handler)",
+    "WR-ADM-012 (Promotion scope, discount type/value, date scope & auto-apply management UI/CRUD)",
+    "WR-ADM-016 (Admin Tổng dashboard explicit cancel rate % & 12-month new partners growth)",
+    "WR-HA-022 (Hotel Admin & Admin daily revenue/occupancy + room/service/incidental breakdown & CSV export)",
+    "WR-NFR-002 (Admin sidebar CSRF POST logout form)"
+  ],
+  "verification_results": {
+    "php_lint_all_12_files": {
+      "passed": 12,
+      "failed": 0,
+      "status": "PASS"
+    },
+    "rolled_back_functional_and_contract_tests": {
+      "passed": 8,
+      "failed": 0,
+      "status": "PASS",
+      "checks": {
+        "wr_ha_017_sidebar_badges_sql": { "pass": true, "sample_live_counts": { "bookings_pending": 3, "extensions_pending": 0, "payments_pending": 2, "commissions_pending": 0, "messages_unread": 0 } },
+        "wr_book_002_multiroom_dedup_rolled_back": { "pass": true, "rows_returned": 1, "total_rooms": 3, "room_type_count": 2 },
+        "wr_adm_012_promo_scope_auto_apply_rolled_back": { "pass": true, "khuyenmai_cols_persisted": true, "ma_giam_gia_cols_persisted": true, "zero_auto_rejected": true },
+        "wr_ha_002_manager_pin_rolled_back": { "pass": true, "boSetHotelManagerPin_linked": true, "verify_ok": true, "wrong_pin_rejected": true, "toggle_off_works": true, "enabled_after_rollback": 0 },
+        "wr_ha_019_and_wr_adm_014_sibling_contracts": { "pass": true, "boGetBookingIncidentalCharges_linked": true, "boApproveStayExtensionRequest_linked": true, "sample_total_vnd": 200000 },
+        "wr_adm_003_and_wr_ha_003_create_hotel_rolled_back": { "pass": true, "created_status": "pending", "khachsan_count_preserved": 207 },
+        "wr_adm_016_dashboard_kpis_and_revenue_invariant": { "pass": true, "commercial_verified_net_collected": 0, "operational_cancel_rate_pct": 70.6, "partners_total": 4 },
+        "wr_ha_022_daily_and_incidental_report_sql": { "pass": true, "activity_days": 6, "occ_days": 46 }
+      }
+    },
+    "authenticated_cli_render_checks": {
+      "passed": 11,
+      "failed": 0,
+      "php_fatals": 0,
+      "php_warnings_or_notices": 0,
+      "status": "PASS",
+      "views_verified": [
+        "admin/dat-phong/index.php (admin + detail)",
+        "admin/dat-phong/index.php (hotel_admin + detail)",
+        "admin/index.php (hotel_admin dashboard)",
+        "admin/danh-gia/index.php (hotel_admin reviews)",
+        "admin/khach-san/index.php (admin directory + create modal)",
+        "admin/khach-san/index.php?tab=pin (hotel_admin profile + PIN card + add hotel modal)",
+        "admin/danh-muc/index.php?tab=khuyen_mai (admin promo scope + auto-apply)",
+        "admin/danh-muc/index.php?tab=ma_giam_gia (admin coupon auto-apply)",
+        "admin/dashboard/index.php (admin cancel rate % + partner growth)",
+        "admin/khach-san/bao-cao.php (admin daily + incidental report)",
+        "admin/khach-san/bao-cao.php (hotel_admin daily + incidental report)"
+      ]
+    },
+    "live_apache_http_smoke": {
+      "endpoints_checked": 11,
+      "admin_pages_302_auth_redirect_0_fatal": 5,
+      "partial_views_403_direct_block_0_fatal": 6,
+      "status": "PASS"
+    }
+  }
+}

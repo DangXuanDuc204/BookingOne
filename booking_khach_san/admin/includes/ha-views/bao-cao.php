@@ -163,25 +163,33 @@ if ($summary['orders_total'] > 0) {
         </div>
     </section>
 
-    <!-- [BC172 / AI-P1-02] Room vs Service Revenue Breakdown Strip -->
+    <!-- [BC172 + BC173 / WR-HA-022] Room vs Service vs Incidental Revenue Breakdown Strip -->
+    <?php
+    $haIncTotal = (float)($summary['incidental_total'] ?? 0.0);
+    $haIncPaid  = (float)($summary['incidental_paid'] ?? 0.0);
+    $haIncUnp   = (float)($summary['incidental_unpaid'] ?? 0.0);
+    ?>
     <section class="ha-card ha-card--tight">
-        <div class="ha-grid-3" style="gap:10px">
+        <div class="adm-stat-strip-4" style="gap:10px">
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Doanh thu Phòng (đơn hợp lệ)</div>
                 <div class="ha-field-val" style="font-size:17px;color:#0f172a"><?= formatPrice($haValidRoomRev) ?></div>
                 <div style="font-size:11.5px;color:#64748b">Còn phải thu: <?= formatPrice($summary['pending_receivable']) ?></div>
             </div>
             <div class="ha-field-box">
-                <div class="ha-field-lbl">Doanh thu Dịch vụ đi kèm (DATPHONG_DICHVU)</div>
+                <div class="ha-field-lbl">Doanh thu Dịch vụ đi kèm</div>
                 <div class="ha-field-val" style="font-size:17px;color:#0284c7"><?= formatPrice($haValidSvcRev) ?></div>
-                <div style="font-size:11.5px;color:#64748b"><?= number_format($haSvcOrderCnt) ?> đơn có dịch vụ đi kèm trong kỳ</div>
+                <div style="font-size:11.5px;color:#64748b"><?= number_format($haSvcOrderCnt) ?> đơn có dịch vụ (<?= $summary['gross_booking'] > 0 ? number_format(($haValidSvcRev / $summary['gross_booking']) * 100, 1) : '0.0' ?>% GMV)</div>
             </div>
             <div class="ha-field-box">
-                <div class="ha-field-lbl">Tỷ trọng Dịch vụ / GMV hợp lệ</div>
-                <div class="ha-field-val" style="font-size:17px;color:#059669">
-                    <?= $summary['gross_booking'] > 0 ? number_format(($haValidSvcRev / $summary['gross_booking']) * 100, 1) : '0.0' ?>%
-                </div>
-                <div style="font-size:11.5px;color:#64748b">Thương mại xác minh: <?= formatPrice($classBreakdown['actual']['collected'] ?? 0) ?></div>
+                <div class="ha-field-lbl">Phụ thu phát sinh tại quầy</div>
+                <div class="ha-field-val" style="font-size:17px;color:#b45309"><?= formatPrice($haIncTotal) ?></div>
+                <div style="font-size:11.5px;color:#64748b">Đã thu: <?= formatPrice($haIncPaid) ?> · Chưa thu: <?= formatPrice($haIncUnp) ?> (tách ngoài HH OTA)</div>
+            </div>
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Kỳ hoạt động &amp; Thương mại XN</div>
+                <div class="ha-field-val" style="font-size:17px;color:#059669"><?= number_format(count($dailySeries ?? [])) ?> ngày</div>
+                <div style="font-size:11.5px;color:#64748b">Thương mại XN: <?= formatPrice($classBreakdown['actual']['collected'] ?? 0) ?></div>
             </div>
         </div>
     </section>
@@ -217,6 +225,13 @@ if ($summary['orders_total'] > 0) {
                     <label class="ha-label">Đến ngày</label>
                     <input type="date" name="to_date" class="ha-input" value="<?= e($toDate) ?>">
                 </div>
+                <div>
+                    <label class="ha-label">Bảng chi tiết ngày</label>
+                    <select name="daily_mode" class="ha-select">
+                        <option value="activity" <?= ($dailyMode ?? 'activity') === 'activity' ? 'selected' : '' ?>>Ngày có đơn / GD</option>
+                        <option value="all_with_occ" <?= ($dailyMode ?? 'activity') === 'all_with_occ' ? 'selected' : '' ?>>Gồm ngày có tồn phòng</option>
+                    </select>
+                </div>
                 <div style="display:flex;gap:8px">
                     <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-filter"></i> Lọc</button>
                     <a href="<?= BASE_URL ?>admin/khach-san/bao-cao.php" class="ha-btn ha-btn--soft">Xóa lọc</a>
@@ -227,6 +242,30 @@ if ($summary['orders_total'] > 0) {
                 <?= function_exists('haFormatDateRange') ? haFormatDateRange($fromDate, $toDate, ' – ') : (dateVN($fromDate) . ' – ' . dateVN($toDate)) ?>
             </div>
         </form>
+        <?php
+        $haPresetRanges = [
+            'Hôm nay'   => [date('Y-m-d'), date('Y-m-d')],
+            '7 ngày'    => [date('Y-m-d', strtotime('-6 days')), date('Y-m-d')],
+            '30 ngày'   => [date('Y-m-d', strtotime('-29 days')), date('Y-m-d')],
+            'Tháng này' => [date('Y-m-01'), date('Y-m-t')],
+            'Năm nay'   => [date('Y-01-01'), date('Y-12-31')],
+        ];
+        ?>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9">
+            <span style="font-size:11.8px;font-weight:700;color:#64748b">Lọc nhanh theo kỳ:</span>
+            <?php foreach ($haPresetRanges as $_hpLbl => $_hpDates):
+                $_hpAct  = ($fromDate === $_hpDates[0] && $toDate === $_hpDates[1]);
+                $_hpHref = BASE_URL . 'admin/khach-san/bao-cao.php?' . http_build_query([
+                    'scope'      => $dataScope ?? 'operational',
+                    'hotel_id'   => (int)$rawHotelId,
+                    'from_date'  => $_hpDates[0],
+                    'to_date'    => $_hpDates[1],
+                    'daily_mode' => $dailyMode ?? 'activity',
+                ]);
+            ?>
+            <a href="<?= e($_hpHref) ?>" class="ha-btn ha-btn--sm <?= $_hpAct ? 'ha-btn--primary' : 'ha-btn--soft' ?>" style="padding:4px 10px;font-size:11.5px"><?= e($_hpLbl) ?></a>
+            <?php endforeach; ?>
+        </div>
     </section>
 
     <!-- Dual Charts Row (Hinh 5.25: Combo Revenue Chart + Payment Gateway Breakdown) -->
@@ -284,18 +323,18 @@ if ($summary['orders_total'] > 0) {
             <h2 class="ha-card-title">Chi tiết doanh thu theo khách sạn (<?= count($hotelBreakdown) ?>)</h2>
         </div>
         <div class="ha-table-wrap">
-            <table class="ha-table">
+            <table class="ha-table ha-table--compact ha-table--hotel-rev">
                 <thead>
                     <tr>
-                        <th>Khách sạn</th>
-                        <th>Trạng thái</th>
-                        <th style="text-align:center">Booking hợp lệ / Tổng</th>
-                        <th style="text-align:right">Doanh thu phòng</th>
-                        <th style="text-align:right">Doanh thu dịch vụ</th>
+                        <th style="min-width:155px">Khách sạn</th>
+                        <th style="width:94px">Trạng thái</th>
+                        <th style="text-align:center;width:74px">Đơn<br>(HL/Tổng)</th>
+                        <th style="text-align:right">Tiền phòng</th>
+                        <th style="text-align:right">Dịch vụ</th>
                         <th style="text-align:right">Giá trị đơn</th>
                         <th style="text-align:right">Thực thu thuần</th>
                         <th style="text-align:right">Còn phải thu</th>
-                        <th style="text-align:right">Hoa hồng (DK / TN)</th>
+                        <th style="text-align:right">Hoa hồng<br>(DK / TN)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -310,29 +349,102 @@ if ($summary['orders_total'] > 0) {
                     ?>
                     <tr>
                         <td>
-                            <div style="display:flex;align-items:center;gap:10px">
-                                <?= renderAdminHotelThumbHtml($coverMap[$hid] ?? null, (string)$hb['Ten_Khach_San'], 46, 34) ?>
-                                <div>
-                                    <strong>#<?= $hid ?> · <?= e($hb['Ten_Khach_San']) ?></strong>
-                                    <div style="font-size:11.5px;color:#d97706"><?= (int)$hb['So_Sao'] ?> ★</div>
+                            <div style="display:flex;align-items:center;gap:7px">
+                                <?= renderAdminHotelThumbHtml($coverMap[$hid] ?? null, (string)$hb['Ten_Khach_San'], 36, 28) ?>
+                                <div style="min-width:0;line-height:1.3">
+                                    <strong style="font-size:11.8px">#<?= $hid ?> · <?= e($hb['Ten_Khach_San']) ?></strong>
+                                    <div style="font-size:10.8px;color:#d97706"><?= (int)$hb['So_Sao'] ?> ★</div>
                                 </div>
                             </div>
                         </td>
                         <td>
                             <?= function_exists('haRenderEntityStatusBadge') ? haRenderEntityStatusBadge((string)$hb['Trang_Thai'], 'hotel') : '<span class="ha-badge ha-badge--green">' . e($hb['Trang_Thai']) . '</span>' ?>
                         </td>
-                        <td style="text-align:center"><strong><?= (int)$hb['don_hop_le'] ?></strong> / <?= (int)$hb['so_don'] ?></td>
-                        <td style="text-align:right"><?= formatPrice($rmValH) ?></td>
-                        <td style="text-align:right;color:#0284c7;font-weight:700"><?= formatPrice($svcValH) ?></td>
-                        <td style="text-align:right;font-weight:700"><?= formatPrice((float)$hb['tong_gia_tri']) ?></td>
-                        <td style="text-align:right;font-weight:800;color:#059669"><?= formatPrice($netH) ?></td>
-                        <td style="text-align:right;font-weight:700;color:<?= $recH > 0 ? '#d97706' : '#64748b' ?>"><?= formatPrice($recH) ?></td>
-                        <td style="text-align:right;font-weight:700;color:#ea580c"><?= formatPrice($hhDk) ?> / <span style="color:#059669"><?= formatPrice($hhTn) ?></span></td>
+                        <td class="ha-num-cell" style="text-align:center"><strong><?= (int)$hb['don_hop_le'] ?></strong> / <?= (int)$hb['so_don'] ?></td>
+                        <td class="ha-num-cell" style="text-align:right"><?= formatPrice($rmValH) ?></td>
+                        <td class="ha-num-cell" style="text-align:right;color:#0284c7;font-weight:700"><?= formatPrice($svcValH) ?></td>
+                        <td class="ha-num-cell" style="text-align:right;font-weight:700"><?= formatPrice((float)$hb['tong_gia_tri']) ?></td>
+                        <td class="ha-num-cell" style="text-align:right;font-weight:800;color:#059669"><?= formatPrice($netH) ?></td>
+                        <td class="ha-num-cell" style="text-align:right;font-weight:700;color:<?= $recH > 0 ? '#d97706' : '#64748b' ?>"><?= formatPrice($recH) ?></td>
+                        <td class="ha-num-cell" style="text-align:right;font-weight:700;color:#ea580c">
+                            <div><?= formatPrice($hhDk) ?></div>
+                            <div style="font-size:10.8px;color:#059669">/ <?= formatPrice($hhTn) ?></div>
+                        </td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
+    </section>
+
+    <!-- [BC173 / WR-HA-022] Daily Revenue, Occupancy & Room/Service/Incidental Breakdown Table -->
+    <section class="ha-card" id="haDailyBreakdownCard">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title"><i class="fa-solid fa-calendar-day" style="color:#0284c7;margin-right:6px"></i>Bảng chi tiết doanh thu &amp; công suất từng ngày (<?= number_format(count($dailySeries ?? [])) ?> ngày)</h2>
+                <p class="ha-card-sub">Chi tiết từng ngày trong khoảng lọc: số đơn, tỷ lệ lấp đầy phòng, tiền phòng, dịch vụ, phụ thu tại quầy, thực thu thuần và hoa hồng.</p>
+            </div>
+            <?php if (!empty($dailySeries)): ?>
+            <a href="?hotel_id=<?= (int)$rawHotelId ?>&amp;from_date=<?= urlencode($fromDate) ?>&amp;to_date=<?= urlencode($toDate) ?><?= isset($dataScope) ? ('&amp;scope=' . urlencode((string)$dataScope)) : '' ?>&amp;daily_mode=<?= urlencode($dailyMode ?? 'activity') ?>&amp;export=csv_daily" class="ha-btn ha-btn--soft-blue ha-btn--sm">
+                <i class="fa-solid fa-file-csv"></i> Xuất CSV theo ngày
+            </a>
+            <?php endif; ?>
+        </div>
+        <?php if (empty($dailySeries)): ?>
+        <div class="ha-empty" style="padding:24px 12px">
+            <i class="fa-regular fa-calendar-xmark"></i>
+            <div>Không phát sinh giao dịch hoặc đặt phòng từng ngày trong khoảng lọc đã chọn.</div>
+        </div>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="ha-table ha-table--compact">
+                <thead>
+                    <tr>
+                        <th>Ngày</th>
+                        <th style="text-align:center">Booking (HL / Tổng)</th>
+                        <th style="text-align:center">Công suất</th>
+                        <th style="text-align:right">Tiền phòng</th>
+                        <th style="text-align:right">Dịch vụ</th>
+                        <th style="text-align:right">Phụ thu quầy</th>
+                        <th style="text-align:right">Thực thu thuần</th>
+                        <th style="text-align:right">Hoa hồng (DK / TN)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach (array_slice($dailySeries, 0, 60) as $dr):
+                        $haDayLbl = function_exists('haFormatDate') ? haFormatDate((string)$dr['ngay']) : date('d/m/Y', strtotime((string)$dr['ngay']));
+                    ?>
+                    <tr>
+                        <td style="white-space:nowrap;font-weight:700"><?= e($haDayLbl) ?></td>
+                        <td style="text-align:center;white-space:nowrap">
+                            <strong><?= (int)$dr['don_hop_le'] ?></strong> / <?= (int)$dr['so_don'] ?>
+                            <?php if ((int)$dr['don_huy'] > 0): ?>
+                                <span style="color:#dc2626;font-size:11px">(<?= (int)$dr['don_huy'] ?> hủy)</span>
+                            <?php endif; ?>
+                        </td>
+                        <td style="text-align:center;white-space:nowrap">
+                            <?php if ($dr['ty_le_lap_day'] !== null): ?>
+                                <span class="ha-badge <?= $dr['ty_le_lap_day'] >= 70 ? 'ha-badge--green' : ($dr['ty_le_lap_day'] > 0 ? 'ha-badge--blue' : 'ha-badge--slate') ?>" title="<?= (int)$dr['phong_da_dat'] ?> / <?= (int)$dr['tong_phong_mo'] ?> phòng">
+                                    <?= number_format((float)$dr['ty_le_lap_day'], 1) ?>%
+                                </span>
+                            <?php else: ?>
+                                <span style="color:#94a3b8">—</span>
+                            <?php endif; ?>
+                        </td>
+                        <td style="text-align:right;white-space:nowrap"><?= formatPrice((float)$dr['phong_gia_tri']) ?></td>
+                        <td style="text-align:right;white-space:nowrap;color:#0284c7;font-weight:700"><?= formatPrice((float)$dr['dich_vu_gia_tri']) ?></td>
+                        <td style="text-align:right;white-space:nowrap;color:#b45309"><?= formatPrice((float)$dr['phu_thu_phat_sinh']) ?></td>
+                        <td style="text-align:right;white-space:nowrap;font-weight:800;color:#059669"><?= formatPrice((float)$dr['thuc_thu']) ?></td>
+                        <td style="text-align:right;white-space:nowrap;font-size:11.6px;color:#ea580c"><?= formatPrice((float)$dr['hoa_hong_dk']) ?> / <span style="color:#059669"><?= formatPrice((float)$dr['hoa_hong_tn']) ?></span></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if (count($dailySeries) > 60): ?>
+        <div style="font-size:11.8px;color:#64748b;margin-top:8px">Hiển thị 60 ngày gần nhất. Nhấn <strong>Xuất CSV theo ngày</strong> để tải đầy đủ <?= number_format(count($dailySeries)) ?> ngày.</div>
+        <?php endif; ?>
+        <?php endif; ?>
     </section>
 
     <!-- Audit Logs Table -->

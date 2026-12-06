@@ -514,17 +514,37 @@ function processPartnerApplication(
                        ->execute([$createdUser]);
                 }
             } else {
-                // Tạo tài khoản mới với mật khẩu ngẫu nhiên an toàn (tuyệt đối không lưu/log mật khẩu gốc);
-                // sẽ cấp token thiết lập mật khẩu dùng 1 lần gửi qua email cho đối tác.
-                $db->prepare("
-                    INSERT INTO NGUOIDUNG (Ho_Ten, Email, So_Dien_Thoai, Mat_Khau_Hash, Vai_Tro, Trang_Thai)
-                    VALUES (?, ?, ?, ?, 'hotel_admin', 'active')
-                ")->execute([
-                    $req['Ten_Nguoi_Dai_Dien'],
-                    $req['Email'],
-                    $req['So_Dien_Thoai'],
-                    password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT),
-                ]);
+                // [BC173 / WR-AUTH-004] Tạo tài khoản hotel_admin mới với mật khẩu tạm ngẫu nhiên an toàn
+                // và LUÔN bật Bat_Buoc_Doi_Mat_Khau = 1 để bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên;
+                // đồng thời cấp token thiết lập mật khẩu dùng 1 lần gửi qua email cho đối tác.
+                $hasForcePwCol = false;
+                try {
+                    $stFpCol = $db->query("SHOW COLUMNS FROM NGUOIDUNG LIKE 'Bat_Buoc_Doi_Mat_Khau'");
+                    $hasForcePwCol = (bool)$stFpCol->fetch(PDO::FETCH_ASSOC);
+                } catch (Throwable $colErr) {
+                    $hasForcePwCol = false;
+                }
+                if ($hasForcePwCol) {
+                    $db->prepare("
+                        INSERT INTO NGUOIDUNG (Ho_Ten, Email, So_Dien_Thoai, Mat_Khau_Hash, Vai_Tro, Trang_Thai, Bat_Buoc_Doi_Mat_Khau)
+                        VALUES (?, ?, ?, ?, 'hotel_admin', 'active', 1)
+                    ")->execute([
+                        $req['Ten_Nguoi_Dai_Dien'],
+                        $req['Email'],
+                        $req['So_Dien_Thoai'],
+                        password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT),
+                    ]);
+                } else {
+                    $db->prepare("
+                        INSERT INTO NGUOIDUNG (Ho_Ten, Email, So_Dien_Thoai, Mat_Khau_Hash, Vai_Tro, Trang_Thai)
+                        VALUES (?, ?, ?, ?, 'hotel_admin', 'active')
+                    ")->execute([
+                        $req['Ten_Nguoi_Dai_Dien'],
+                        $req['Email'],
+                        $req['So_Dien_Thoai'],
+                        password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT),
+                    ]);
+                }
                 $createdUser      = (int)$db->lastInsertId();
                 $isNewPartnerUser = true;
             }
@@ -731,6 +751,8 @@ function processPartnerApplication(
         'partner_id'               => $createdPartner,
         'hotel_id'                 => $createdHotel,
         'user_id'                  => $createdUser,
+        'is_new_partner_user'      => $isNewPartnerUser,
+        'force_password_change'    => $isNewPartnerUser,
         'onboarding_email_sent'    => $onboardingEmailDispatched,
         'message'                  => "Đã cập nhật hồ sơ {$req['Ma_Ho_So']} sang trạng thái {$targetStatus}.",
     ];

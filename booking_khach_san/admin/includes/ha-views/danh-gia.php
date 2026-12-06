@@ -56,8 +56,14 @@ if (!empty($allowedHotelIds)) {
         $bids = array_values(array_unique(array_filter(array_map(static fn($r) => (int)($r['Ma_Dat_Phong'] ?? 0), $reviews))));
         if (!empty($bids)) {
             $bIn = implode(',', $bids);
-            foreach ($db->query("SELECT dpp.Ma_Dat_Phong, lp.Ten_Loai_Phong FROM DATPHONG_PHONG dpp JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong WHERE dpp.Ma_Dat_Phong IN ($bIn)")->fetchAll(PDO::FETCH_ASSOC) as $br) {
-                $revRoomMap[(int)$br['Ma_Dat_Phong']] = (string)$br['Ten_Loai_Phong'];
+            $revRoomGroups = [];
+            foreach ($db->query("SELECT dpp.Ma_Dat_Phong, dpp.So_Luong_Phong, lp.Ten_Loai_Phong FROM DATPHONG_PHONG dpp JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong WHERE dpp.Ma_Dat_Phong IN ($bIn) ORDER BY dpp.Ma_Dat_Phong ASC, dpp.Ma_Loai_Phong ASC")->fetchAll(PDO::FETCH_ASSOC) as $br) {
+                $bKey = (int)$br['Ma_Dat_Phong'];
+                $rQty = max(1, (int)($br['So_Luong_Phong'] ?? 1));
+                $revRoomGroups[$bKey][] = (string)$br['Ten_Loai_Phong'] . ($rQty > 1 ? (' ×' . $rQty) : '');
+            }
+            foreach ($revRoomGroups as $bKey => $rLabels) {
+                $revRoomMap[$bKey] = implode(', ', array_values(array_unique($rLabels)));
             }
         }
     }

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/loyalty-functions.php';
 requireLogin();
 
 if (!function_exists('boProcessProfileAvatarFile')) {
@@ -98,7 +99,7 @@ if (!function_exists('boProcessProfileAvatarFile')) {
 $db  = (new Database())->getConnection();
 $uid = currentUserId();
 
-// Defensive column discovery for Wave 4 additive columns on NGUOIDUNG
+// Defensive column discovery for Wave 4 & BC173 additive columns on NGUOIDUNG
 $userCols = [];
 try {
     foreach ($db->query('SHOW COLUMNS FROM NGUOIDUNG')->fetchAll(PDO::FETCH_ASSOC) as $cRow) {
@@ -107,10 +108,12 @@ try {
 } catch (Throwable $e) {
     $userCols = [];
 }
-$hasNgaySinhCol = isset($userCols['ngay_sinh']);
-$hasDiaChiCol   = isset($userCols['dia_chi']);
-$hasForcePwCol  = isset($userCols['bat_buoc_doi_mat_khau']);
-$hasAvatarCol   = isset($userCols['anh_dai_dien']);
+$hasNgaySinhCol     = isset($userCols['ngay_sinh']);
+$hasDiaChiCol       = isset($userCols['dia_chi']);
+$hasForcePwCol      = isset($userCols['bat_buoc_doi_mat_khau']);
+$hasAvatarCol       = isset($userCols['anh_dai_dien']);
+$hasUsernameCol     = isset($userCols['ten_dang_nhap']);
+$hasNgayDoiMkCol    = isset($userCols['ngay_doi_mat_khau']);
 
 // Lấy thông tin user
 $stmt = $db->prepare("SELECT * FROM NGUOIDUNG WHERE Ma_Nguoi_Dung=:uid LIMIT 1");
@@ -128,12 +131,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         http_response_code(403);
         $msgErr = 'Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ.';
     } elseif ($_POST['action'] === 'update_profile') {
-        $hoTen     = trim((string)($_POST['ho_ten'] ?? ''));
-        $sdt       = trim((string)($_POST['so_dien_thoai'] ?? ''));
-        $sdtDigits = preg_replace('/\D+/', '', $sdt);
-        $ngaySinh  = trim((string)($_POST['ngay_sinh'] ?? ''));
-        $diaChiRaw = trim((string)($_POST['dia_chi'] ?? ''));
-        $diaChi    = trim((string)preg_replace('/[\r\n\0]+/', ' ', $diaChiRaw));
+        $hoTen       = trim((string)($_POST['ho_ten'] ?? ''));
+        $sdt         = trim((string)($_POST['so_dien_thoai'] ?? ''));
+        $sdtDigits   = preg_replace('/\D+/', '', $sdt);
+        $ngaySinh    = trim((string)($_POST['ngay_sinh'] ?? ''));
+        $diaChiRaw   = trim((string)($_POST['dia_chi'] ?? ''));
+        $diaChi      = trim((string)preg_replace('/[\r\n\0]+/', ' ', $diaChiRaw));
+        $usernameRaw = trim((string)($_POST['ten_dang_nhap'] ?? ''));
+        $usernameVal = ($usernameRaw !== '') ? strtolower($usernameRaw) : null;
 
         $dobValid = true;
         $dobStore = null;
@@ -152,12 +157,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             }
         }
 
+        $usernameValid = true;
+        $usernameDup   = false;
+        if ($hasUsernameCol && $usernameVal !== null) {
+            if (!preg_match('/^[a-zA-Z0-9._-]{3,60}$/', $usernameVal)) {
+                $usernameValid = false;
+            } else {
+                try {
+                    $stDupU = $db->prepare('SELECT Ma_Nguoi_Dung FROM NGUOIDUNG WHERE LOWER(Ten_Dang_Nhap) = :uname AND Ma_Nguoi_Dung <> :uid LIMIT 1');
+                    $stDupU->execute([':uname' => $usernameVal, ':uid' => $uid]);
+                    if ($stDupU->fetchColumn()) {
+                        $usernameDup = true;
+                    }
+                } catch (Throwable $e) {
+                    $usernameDup = false;
+                }
+            }
+        }
+
         $hasUploadedAvatar = isset($_FILES['avatar'])
             && is_array($_FILES['avatar'])
             && (int)($_FILES['avatar']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
 
         if ($hoTen === '' || mb_strlen($hoTen, 'UTF-8') > 100) {
             $msgErr = 'Họ tên không được để trống và tối đa 100 ký tự.';
+        } elseif ($hasUsernameCol && !$usernameValid) {
+            $msgErr = 'Tên đăng nhập chỉ gồm chữ, số, dấu chấm (.), gạch dưới (_), gạch ngang (-) và dài 3–60 ký tự.';
+        } elseif ($hasUsernameCol && $usernameDup) {
+            $msgErr = 'Tên đăng nhập này đã được tài khoản khác sử dụng. Vui lòng chọn tên khác.';
         } elseif ($sdt !== '' && (!preg_match('/^[0-9+\-\s().]{9,20}$/', $sdt) || strlen($sdtDigits) < 9 || strlen($sdtDigits) > 15)) {
             $msgErr = 'Số điện thoại không đúng định dạng (cần 9–15 chữ số).';
         } elseif (!$dobValid) {
@@ -192,6 +219,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $setClauses = ['Ho_Ten = :ht', 'So_Dien_Thoai = :sdt'];
                 $params     = [':ht' => $hoTen, ':sdt' => $sdt, ':uid' => $uid];
 
+                if ($hasUsernameCol) {
+                    $setClauses[]     = 'Ten_Dang_Nhap = :uname';
+                    $params[':uname'] = $usernameVal;
+                }
                 if ($hasNgaySinhCol) {
                     $setClauses[]  = 'Ngay_Sinh = :ns';
                     $params[':ns'] = $dobStore;
@@ -207,36 +238,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $setClauses[] = 'Ngay_Cap_Nhat = NOW()';
 
                 $oldAvatar = (string)($user['Anh_Dai_Dien'] ?? '');
-                $db->prepare('UPDATE NGUOIDUNG SET ' . implode(', ', $setClauses) . ' WHERE Ma_Nguoi_Dung = :uid')
-                   ->execute($params);
+                try {
+                    $db->prepare('UPDATE NGUOIDUNG SET ' . implode(', ', $setClauses) . ' WHERE Ma_Nguoi_Dung = :uid')
+                       ->execute($params);
 
-                // Xóa file ảnh đại diện cục bộ cũ một cách an toàn nếu vừa thay ảnh mới
-                if ($newAvatarRel !== null && $oldAvatar !== '' && $oldAvatar !== $newAvatarRel
-                    && preg_match('#^assets/images/avatars/u\d+_[a-f0-9]+\.jpg$#', $oldAvatar)
-                ) {
-                    $oldFull = __DIR__ . '/' . $oldAvatar;
-                    if (is_file($oldFull)) {
-                        @unlink($oldFull);
+                    // Xóa file ảnh đại diện cục bộ cũ một cách an toàn nếu vừa thay ảnh mới
+                    if ($newAvatarRel !== null && $oldAvatar !== '' && $oldAvatar !== $newAvatarRel
+                        && preg_match('#^assets/images/avatars/u\d+_[a-f0-9]+\.jpg$#', $oldAvatar)
+                    ) {
+                        $oldFull = __DIR__ . '/' . $oldAvatar;
+                        if (is_file($oldFull)) {
+                            @unlink($oldFull);
+                        }
                     }
-                }
 
-                // Cập nhật session & biến hiển thị
-                $_SESSION['UserName'] = $hoTen;
-                $_SESSION['ho_ten']   = $hoTen;
-                $user['Ho_Ten']        = $hoTen;
-                $user['So_Dien_Thoai'] = $sdt;
-                if ($hasNgaySinhCol) {
-                    $user['Ngay_Sinh'] = $dobStore;
+                    // Cập nhật session & biến hiển thị
+                    $_SESSION['UserName'] = $hoTen;
+                    $_SESSION['ho_ten']   = $hoTen;
+                    $user['Ho_Ten']        = $hoTen;
+                    $user['So_Dien_Thoai'] = $sdt;
+                    if ($hasUsernameCol) {
+                        $user['Ten_Dang_Nhap'] = $usernameVal;
+                    }
+                    if ($hasNgaySinhCol) {
+                        $user['Ngay_Sinh'] = $dobStore;
+                    }
+                    if ($hasDiaChiCol) {
+                        $user['Dia_Chi'] = ($diaChi !== '') ? $diaChi : null;
+                    }
+                    if ($hasAvatarCol && $newAvatarRel !== null) {
+                        $user['Anh_Dai_Dien'] = $newAvatarRel;
+                    }
+                    $msgOk = $newAvatarRel !== null
+                        ? 'Cập nhật hồ sơ cá nhân và ảnh đại diện thành công.'
+                        : 'Cập nhật thông tin thành công.';
+                } catch (Throwable $e) {
+                    error_log('[BookingOne][ho-so] update_profile error: ' . $e->getMessage());
+                    $msgErr = 'Không thể cập nhật thông tin lúc này (tên đăng nhập có thể đã tồn tại). Vui lòng thử lại.';
                 }
-                if ($hasDiaChiCol) {
-                    $user['Dia_Chi'] = ($diaChi !== '') ? $diaChi : null;
-                }
-                if ($hasAvatarCol && $newAvatarRel !== null) {
-                    $user['Anh_Dai_Dien'] = $newAvatarRel;
-                }
-                $msgOk = $newAvatarRel !== null
-                    ? 'Cập nhật hồ sơ cá nhân và ảnh đại diện thành công.'
-                    : 'Cập nhật thông tin thành công.';
             }
         }
 
@@ -254,10 +293,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $msgErr = 'Mật khẩu nhập lại không khớp.';
         } else {
             $hash = password_hash($pwNew, PASSWORD_DEFAULT);
-            $sqlPw = $hasForcePwCol
-                ? "UPDATE NGUOIDUNG SET Mat_Khau_Hash=:pw, Auth_Provider='both', Bat_Buoc_Doi_Mat_Khau=0, Ngay_Cap_Nhat=NOW() WHERE Ma_Nguoi_Dung=:uid"
-                : "UPDATE NGUOIDUNG SET Mat_Khau_Hash=:pw, Auth_Provider='both', Ngay_Cap_Nhat=NOW() WHERE Ma_Nguoi_Dung=:uid";
-            $db->prepare($sqlPw)->execute([':pw' => $hash, ':uid' => $uid]);
+            $pwSetParts = ["Mat_Khau_Hash = :pw", "Auth_Provider = 'both'"];
+            if ($hasForcePwCol) {
+                $pwSetParts[] = 'Bat_Buoc_Doi_Mat_Khau = 0';
+            }
+            if ($hasNgayDoiMkCol) {
+                $pwSetParts[] = 'Ngay_Doi_Mat_Khau = NOW()';
+            }
+            $pwSetParts[] = 'Ngay_Cap_Nhat = NOW()';
+            $db->prepare('UPDATE NGUOIDUNG SET ' . implode(', ', $pwSetParts) . ' WHERE Ma_Nguoi_Dung = :uid')
+               ->execute([':pw' => $hash, ':uid' => $uid]);
             refreshSessionAfterPasswordChange($hash);
             if (function_exists('boLogSecurityAudit')) {
                 boLogSecurityAudit($db, 'password_set_google', 'info', $uid, currentUserRole(), 'Thiết lập mật khẩu cho tài khoản Google & xóa cờ bắt buộc đổi mật khẩu.');
@@ -266,6 +311,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $user['Auth_Provider'] = 'both';
             if ($hasForcePwCol) {
                 $user['Bat_Buoc_Doi_Mat_Khau'] = 0;
+            }
+            if ($hasNgayDoiMkCol) {
+                $user['Ngay_Doi_Mat_Khau'] = date('Y-m-d H:i:s');
             }
             $isGoogleOnly = false;
             $isForcePw    = false;
@@ -291,10 +339,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $msgErr = 'Mật khẩu mới phải khác mật khẩu tạm thời hiện tại.';
         } else {
             $hash = password_hash($pwNew, PASSWORD_DEFAULT);
-            $sqlPw = $hasForcePwCol
-                ? "UPDATE NGUOIDUNG SET Mat_Khau_Hash=:pw, Bat_Buoc_Doi_Mat_Khau=0, Ngay_Cap_Nhat=NOW() WHERE Ma_Nguoi_Dung=:uid"
-                : "UPDATE NGUOIDUNG SET Mat_Khau_Hash=:pw, Ngay_Cap_Nhat=NOW() WHERE Ma_Nguoi_Dung=:uid";
-            $db->prepare($sqlPw)->execute([':pw' => $hash, ':uid' => $uid]);
+            $pwSetParts = ['Mat_Khau_Hash = :pw'];
+            if ($hasForcePwCol) {
+                $pwSetParts[] = 'Bat_Buoc_Doi_Mat_Khau = 0';
+            }
+            if ($hasNgayDoiMkCol) {
+                $pwSetParts[] = 'Ngay_Doi_Mat_Khau = NOW()';
+            }
+            $pwSetParts[] = 'Ngay_Cap_Nhat = NOW()';
+            $db->prepare('UPDATE NGUOIDUNG SET ' . implode(', ', $pwSetParts) . ' WHERE Ma_Nguoi_Dung = :uid')
+               ->execute([':pw' => $hash, ':uid' => $uid]);
             refreshSessionAfterPasswordChange($hash);
             if (function_exists('boLogSecurityAudit')) {
                 boLogSecurityAudit($db, 'password_changed', 'info', $uid, currentUserRole(), $isForcePw ? 'Hoàn tất đổi mật khẩu bắt buộc lần đầu.' : 'Người dùng tự đổi mật khẩu trên hồ sơ cá nhân.');
@@ -303,10 +357,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if ($hasForcePwCol) {
                 $user['Bat_Buoc_Doi_Mat_Khau'] = 0;
             }
+            if ($hasNgayDoiMkCol) {
+                $user['Ngay_Doi_Mat_Khau'] = date('Y-m-d H:i:s');
+            }
             $isForcePw = false;
             $msgOk = 'Đổi mật khẩu thành công.';
         }
     }
+}
+
+// Đọc tóm tắt Điểm thưởng & Hạng thành viên đồng bộ sổ cái (WR-AUTH-011)
+$loyaltySummary = boGetUserLoyaltySummary($db, $uid);
+
+// Đếm danh sách Hành khách đã lưu (WR-AUTH-012) để tạo lối tắt quản lý điền nhanh khi đặt phòng
+$savedPassengersCount = 0;
+try {
+    $stPax = $db->prepare('SELECT COUNT(*) FROM HANH_KHACH_LUU WHERE Ma_Nguoi_Dung = :uid');
+    $stPax->execute([':uid' => $uid]);
+    $savedPassengersCount = (int)$stPax->fetchColumn();
+} catch (Throwable $e) {
+    $savedPassengersCount = 0;
 }
 
 $roleLabelMap = [
@@ -334,9 +404,11 @@ if ($rawAvatar !== '') {
         $avatarUrl = $normAv;
     }
 }
-$userInitial = mb_strtoupper(mb_substr(trim((string)($user['Ho_Ten'] ?? 'U')), 0, 1, 'UTF-8'), 'UTF-8') ?: 'U';
-$dobDisplay  = ($hasNgaySinhCol && !empty($user['Ngay_Sinh'])) ? date('d/m/Y', strtotime((string)$user['Ngay_Sinh'])) : '—';
-$addrDisplay = ($hasDiaChiCol && trim((string)($user['Dia_Chi'] ?? '')) !== '') ? trim((string)$user['Dia_Chi']) : '—';
+$userInitial      = mb_strtoupper(mb_substr(trim((string)($user['Ho_Ten'] ?? 'U')), 0, 1, 'UTF-8'), 'UTF-8') ?: 'U';
+$dobDisplay       = ($hasNgaySinhCol && !empty($user['Ngay_Sinh'])) ? date('d/m/Y', strtotime((string)$user['Ngay_Sinh'])) : '—';
+$addrDisplay      = ($hasDiaChiCol && trim((string)($user['Dia_Chi'] ?? '')) !== '') ? trim((string)$user['Dia_Chi']) : '—';
+$usernameDisplay  = ($hasUsernameCol && trim((string)($user['Ten_Dang_Nhap'] ?? '')) !== '') ? trim((string)$user['Ten_Dang_Nhap']) : '—';
+$lastPwChangeDisp = ($hasNgayDoiMkCol && !empty($user['Ngay_Doi_Mat_Khau'])) ? date('d/m/Y H:i', strtotime((string)$user['Ngay_Doi_Mat_Khau'])) : 'Chưa ghi nhận';
 
 $pageTitle = 'Hồ sơ cá nhân – ' . SITE_NAME;
 include 'includes/header.php';
@@ -371,6 +443,73 @@ include 'includes/navbar.php';
     <div class="alert-error"><i class="fa-solid fa-circle-exclamation"></i> <?= e($msgErr) ?></div>
     <?php endif; ?>
 
+    <!-- Hạng thành viên, Điểm thưởng & Hành khách đã lưu (WR-AUTH-011 / WR-AUTH-012) -->
+    <div class="user-card" style="background:linear-gradient(135deg,#f8fbff 0%,#eef6ff 100%);border:1px solid #bae6fd">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:14px;min-width:0">
+                <div style="width:54px;height:54px;border-radius:14px;background:<?= e((string)$loyaltySummary['tier_badge_bg']) ?>;color:<?= e((string)$loyaltySummary['tier_color']) ?>;display:inline-flex;align-items:center;justify-content:center;font-size:24px;border:1px solid #e2e8f0;flex-shrink:0">
+                    <i class="fa-solid <?= e((string)$loyaltySummary['tier_icon']) ?>"></i>
+                </div>
+                <div style="min-width:0">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                        <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#0284c7">Hạng thành viên hiện tại</span>
+                        <span style="font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:<?= e((string)$loyaltySummary['tier_badge_bg']) ?>;color:<?= e((string)$loyaltySummary['tier_color']) ?>;border:1px solid #e2e8f0">
+                            <i class="fa-solid <?= e((string)$loyaltySummary['tier_icon']) ?>"></i>
+                            <?= e((string)$loyaltySummary['tier_name']) ?>
+                        </span>
+                    </div>
+                    <div style="font-size:24px;font-weight:800;color:#0f172a;margin-top:4px;line-height:1.2">
+                        <?= number_format((int)$loyaltySummary['available_points']) ?> <span style="font-size:14px;font-weight:600;color:#475569">điểm khả dụng</span>
+                    </div>
+                    <div style="font-size:12.5px;color:#475569;margin-top:4px;display:flex;gap:12px;flex-wrap:wrap">
+                        <span>Đã tích: <strong style="color:#16a34a">+<?= number_format((int)$loyaltySummary['earned_points']) ?></strong></span>
+                        <span>Đã đổi: <strong style="color:#ea580c">-<?= number_format((int)$loyaltySummary['redeemed_points']) ?></strong></span>
+                        <?php if ((int)$loyaltySummary['refunded_points'] > 0): ?>
+                        <span>Hoàn hủy: <strong style="color:#2563eb">+<?= number_format((int)$loyaltySummary['refunded_points']) ?></strong></span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <a href="<?= BASE_URL ?>diem-thuong.php" class="btn btn-primary" style="font-size:13px;padding:8px 14px">
+                    <i class="fa-solid fa-star"></i> Sổ cái điểm thưởng
+                </a>
+                <a href="<?= BASE_URL ?>hanh-khach.php" class="btn btn-outline" style="font-size:13px;padding:8px 14px;background:#fff">
+                    <i class="fa-solid fa-users"></i> Hành khách đã lưu (<?= $savedPassengersCount ?>)
+                </a>
+            </div>
+        </div>
+
+        <?php if (is_array($loyaltySummary['next_tier'] ?? null)): ?>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid #dbeafe">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;color:#334155;margin-bottom:5px;gap:8px;flex-wrap:wrap">
+                <span>Tiến trình lên <strong><?= e((string)$loyaltySummary['next_tier']['ten_hien_thi']) ?></strong></span>
+                <span>Còn thiếu <strong><?= number_format((int)$loyaltySummary['points_to_next_tier']) ?> điểm</strong></span>
+            </div>
+            <div style="background:#dbeafe;height:7px;border-radius:999px;overflow:hidden">
+                <div style="background:linear-gradient(90deg,#0194f3,#0284c7);height:100%;width:<?= number_format((float)$loyaltySummary['progress_pct'], 1, '.', '') ?>%;border-radius:999px"></div>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <div style="margin-top:10px;font-size:12.3px;color:#475569;display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+            <i class="fa-solid fa-circle-info" style="color:#0284c7"></i>
+            <?php if (!empty($loyaltySummary['tier_discount_active']) || !empty($loyaltySummary['tier_cancel_policy_active'])): ?>
+                <span>
+                    Ưu đãi hạng <strong><?= e((string)$loyaltySummary['tier_name']) ?></strong> đang kích hoạt
+                    <?php if (!empty($loyaltySummary['tier_discount_active'])): ?>
+                        (giảm <?= e(rtrim(rtrim(number_format((float)$loyaltySummary['tier_config']['ty_le_giam_gia'], 2, '.', ''), '0'), '.')) ?>%)
+                    <?php endif; ?>
+                    <?php if (!empty($loyaltySummary['tier_cancel_policy_active'])): ?>
+                        · ưu đãi chính sách hủy đang bật
+                    <?php endif; ?>.
+                </span>
+            <?php else: ?>
+                <span>Ưu đãi chiết khấu % &amp; nới lỏng chính sách hủy theo hạng đang chờ Quản trị viên kích hoạt; điểm thưởng có thể dùng đổi trực tiếp khi đặt phòng.</span>
+            <?php endif; ?>
+        </div>
+    </div>
+
     <!-- Thông tin cơ bản -->
     <div class="user-card">
         <h2 class="user-card-title"><i class="fa-solid fa-id-card"></i> Thông tin tài khoản</h2>
@@ -391,11 +530,18 @@ include 'includes/navbar.php';
         <div class="profile-info-grid">
             <div class="pi-item"><span>Họ tên</span><strong><?= e($user['Ho_Ten']) ?></strong></div>
             <div class="pi-item"><span>Email</span><strong><?= e($user['Email']) ?></strong></div>
+            <?php if ($hasUsernameCol): ?>
+            <div class="pi-item"><span>Tên đăng nhập</span><strong><?= e($usernameDisplay) ?></strong></div>
+            <?php endif; ?>
             <div class="pi-item"><span>Số điện thoại</span><strong><?= e($user['So_Dien_Thoai'] ?: '—') ?></strong></div>
             <div class="pi-item"><span>Ngày sinh</span><strong><?= e($dobDisplay) ?></strong></div>
             <div class="pi-item"><span>Địa chỉ</span><strong><?= e($addrDisplay) ?></strong></div>
+            <div class="pi-item"><span>Hạng thành viên</span><strong><?= e((string)$loyaltySummary['tier_name']) ?> (<?= number_format((int)$loyaltySummary['available_points']) ?> điểm)</strong></div>
             <div class="pi-item"><span>Vai trò</span><strong><?= e($roleLabel) ?></strong></div>
             <div class="pi-item"><span>Phương thức đăng nhập</span><strong><?= e($authProviderLabel) ?></strong></div>
+            <?php if ($hasNgayDoiMkCol): ?>
+            <div class="pi-item"><span>Đổi mật khẩu gần nhất</span><strong><?= e($lastPwChangeDisp) ?></strong></div>
+            <?php endif; ?>
             <div class="pi-item"><span>Ngày tạo</span><strong><?= dateVN($user['Ngay_Tao']) ?></strong></div>
             <div class="pi-item"><span>Trạng thái</span>
                 <span class="booking-status-badge <?= $user['Trang_Thai']==='active'?'status--done':'status--cancelled' ?>">
@@ -445,6 +591,18 @@ include 'includes/navbar.php';
                                style="background:#f6f8fb;color:#94a3b8;cursor:not-allowed">
                     </div>
                 </div>
+                <?php if ($hasUsernameCol): ?>
+                <div class="auth-field">
+                    <label for="ten_dang_nhap">Tên đăng nhập <small style="color:#64748b">(tùy chọn · 3–60 ký tự)</small></label>
+                    <div class="auth-input-wrap">
+                        <i class="fa-solid fa-at"></i>
+                        <input type="text" id="ten_dang_nhap" name="ten_dang_nhap" maxlength="60"
+                               pattern="[a-zA-Z0-9._\-]{3,60}"
+                               value="<?= e((string)($user['Ten_Dang_Nhap'] ?? '')) ?>"
+                               placeholder="vd: nguyen.van.a">
+                    </div>
+                </div>
+                <?php endif; ?>
                 <div class="auth-field">
                     <label for="so_dien_thoai">Số điện thoại</label>
                     <div class="auth-input-wrap">

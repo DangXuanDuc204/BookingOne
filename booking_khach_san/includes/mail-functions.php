@@ -15,7 +15,8 @@ require_once __DIR__ . '/payment-functions.php';
 require_once __DIR__ . '/service-functions.php';
 
 /**
- * Nạp biến môi trường từ .env (nếu tồn tại) mà không ghi đè biến đã có.
+ * Nạp biến môi trường SMTP từ outside-webroot env-loader (config/env-loader.php) nếu tồn tại,
+ * và dự phòng an toàn về các tệp cấu hình ngoài webroot / .env cũ mà không ghi đè biến đã có.
  */
 function loadSmtpEnvFiles(): void
 {
@@ -25,20 +26,43 @@ function loadSmtpEnvFiles(): void
     }
     $loaded = true;
 
+    // 1. Ưu tiên nạp qua shared outside-webroot env-loader của BookingOne (BC173 GATE 30/37)
+    $envLoaderPath = dirname(__DIR__) . '/config/env-loader.php';
+    if (is_file($envLoaderPath) && is_readable($envLoaderPath)) {
+        try {
+            require_once $envLoaderPath;
+            if (function_exists('boLoadOutsideWebrootEnv')) {
+                boLoadOutsideWebrootEnv();
+            }
+        } catch (Throwable $e) {
+            error_log('[BookingOne][Mail] env-loader note: ' . $e->getMessage());
+        }
+    }
+
+    // 2. Dự phòng an toàn cho trường hợp chạy độc lập chưa có env-loader hoặc biến SMTP chưa được nạp
+    $hasSmtpHost = (getenv('SMTP_HOST') !== false && trim((string)getenv('SMTP_HOST')) !== '')
+        || (isset($_ENV['SMTP_HOST']) && trim((string)$_ENV['SMTP_HOST']) !== '');
+    if ($hasSmtpHost) {
+        return;
+    }
+
+    $projectRoot = dirname(__DIR__, 2);
     $candidates = [
+        $projectRoot . '/config_secrets/app_secrets.local.env',
+        $projectRoot . '/storage_secure_config/app_secrets.local.env',
         dirname(__DIR__) . '/.env',
-        dirname(__DIR__, 2) . '/.env',
+        $projectRoot . '/.env',
     ];
     foreach ($candidates as $envPath) {
         if (!is_file($envPath) || !is_readable($envPath)) {
             continue;
         }
-        $lines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        $lines = @file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
         if (!is_array($lines)) {
             continue;
         }
         foreach ($lines as $line) {
-            $line = trim($line);
+            $line = trim(ltrim((string)$line, "\xEF\xBB\xBF"));
             if ($line === '' || str_starts_with($line, '#') || strpos($line, '=') === false) {
                 continue;
             }
@@ -47,27 +71,49 @@ function loadSmtpEnvFiles(): void
             $v = trim($v, " \t\n\r\0\x0B\"'");
             if ($k !== '' && getenv($k) === false && !isset($_ENV[$k])) {
                 $_ENV[$k] = $v;
-                putenv($k . '=' . $v);
+                @putenv($k . '=' . $v);
             }
         }
     }
 }
 
 /**
- * Lấy cấu hình SMTP từ biến môi trường / .env.
+ * Đọc biến môi trường SMTP an toàn (hỗ trợ boEnv() nếu có, fallback $_ENV / getenv).
+ */
+function boReadMailEnv(string $key, string $default = ''): string
+{
+    loadSmtpEnvFiles();
+    if (function_exists('boEnv')) {
+        return boEnv($key, $default);
+    }
+    $val = getenv($key);
+    if ($val !== false && trim((string)$val) !== '') {
+        return trim((string)$val);
+    }
+    if (isset($_ENV[$key]) && trim((string)$_ENV[$key]) !== '') {
+        return trim((string)$_ENV[$key]);
+    }
+    return $default;
+}
+
+/**
+ * Lấy cấu hình SMTP từ biến môi trường / config/env-loader.php / .env.
  */
 function getSmtpConfig(): array
 {
     loadSmtpEnvFiles();
 
-    $host       = trim((string)(getenv('SMTP_HOST') ?: ($_ENV['SMTP_HOST'] ?? '')));
-    $port       = (int)(getenv('SMTP_PORT') ?: ($_ENV['SMTP_PORT'] ?? 587));
-    $encryption = strtolower(trim((string)(getenv('SMTP_ENCRYPTION') ?: ($_ENV['SMTP_ENCRYPTION'] ?? ''))));
-    $username   = trim((string)(getenv('SMTP_USERNAME') ?: ($_ENV['SMTP_USERNAME'] ?? '')));
-    $password   = (string)(getenv('SMTP_PASSWORD') ?: ($_ENV['SMTP_PASSWORD'] ?? ''));
-    $fromEmail  = trim((string)(getenv('SMTP_FROM_EMAIL') ?: ($_ENV['SMTP_FROM_EMAIL'] ?? $username)));
-    $fromName   = trim((string)(getenv('SMTP_FROM_NAME') ?: ($_ENV['SMTP_FROM_NAME'] ?? 'BookingOne')));
-    $timeout    = max(2, min(20, (int)(getenv('SMTP_TIMEOUT') ?: ($_ENV['SMTP_TIMEOUT'] ?? 8))));
+    $host       = trim(boReadMailEnv('SMTP_HOST', ''));
+    $port       = (int)boReadMailEnv('SMTP_PORT', '587');
+    $encryption = strtolower(trim(boReadMailEnv('SMTP_ENCRYPTION', '')));
+    $username   = trim(boReadMailEnv('SMTP_USERNAME', ''));
+    $password   = (string)(getenv('SMTP_PASSWORD') !== false ? getenv('SMTP_PASSWORD') : ($_ENV['SMTP_PASSWORD'] ?? ''));
+    if ($password === '' && function_exists('boEnv')) {
+        $password = boEnv('SMTP_PASSWORD', '');
+    }
+    $fromEmail  = trim(boReadMailEnv('SMTP_FROM_EMAIL', $username));
+    $fromName   = trim(boReadMailEnv('SMTP_FROM_NAME', 'BookingOne'));
+    $timeout    = max(2, min(20, (int)boReadMailEnv('SMTP_TIMEOUT', '8')));
 
     if ($encryption === '') {
         if ($port === 465) {
@@ -321,7 +367,152 @@ function smtpSendRawEmail(string $toEmail, string $toName, string $subject, stri
 }
 
 /**
+ * [BC173 / WR-BOOK-016] Truy vấn & định dạng TOÀN BỘ các loại phòng trong đơn (1 hoặc N dòng DATPHONG_PHONG, không LIMIT 1).
+ */
+function boFetchBookingRoomLinesForEmail(PDO $db, int $bookingId, int $soDem, callable $fmtMoney): array
+{
+    $stmtP = $db->prepare("
+        SELECT dpp.*, lp.Ten_Loai_Phong
+        FROM   DATPHONG_PHONG dpp
+        JOIN   LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+        WHERE  dpp.Ma_Dat_Phong = :id
+        ORDER  BY dpp.Ma_Loai_Phong ASC, dpp.Ma_Dat_Phong_Phong ASC
+    ");
+    $stmtP->execute([':id' => $bookingId]);
+    $rows = $stmtP->fetchAll(PDO::FETCH_ASSOC);
+
+    $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+    $totalRooms    = 0;
+    $linesSubtotal = 0.0;
+    $summaryParts  = [];
+    $rowsHtml      = '';
+    $textLines     = [];
+
+    if (empty($rows)) {
+        return [
+            'lines'          => [],
+            'total_rooms'    => 1,
+            'distinct_types' => 0,
+            'lines_subtotal' => 0.0,
+            'summary_text'   => 'Phòng khách sạn × 1 phòng',
+            'rows_html'      => '<tr><td colspan="2" style="padding:8px 10px;font-size:13px;color:#64748b;">Phòng khách sạn × 1 phòng</td></tr>',
+            'text_lines'     => ['- Phòng khách sạn x 1 phòng'],
+        ];
+    }
+
+    foreach ($rows as $row) {
+        $name      = trim((string)($row['Ten_Loai_Phong'] ?? 'Phòng khách sạn'));
+        $qty       = max(1, (int)($row['So_Luong_Phong'] ?? ($row['So_Phong'] ?? 1)));
+        $adults    = isset($row['So_Nguoi_Lon']) ? max(0, (int)$row['So_Nguoi_Lon']) : 0;
+        $children  = isset($row['So_Tre_Em']) ? max(0, (int)$row['So_Tre_Em']) : 0;
+        $perNight  = round(max(0.0, (float)($row['Gia_Moi_Dem'] ?? 0)), 2);
+        $lineTotal = round(max(0.0, (float)($row['Thanh_Tien'] ?? ($perNight * $qty * max(1, $soDem)))), 2);
+
+        $totalRooms    += $qty;
+        $linesSubtotal  = round($linesSubtotal + $lineTotal, 2);
+        $summaryParts[] = "{$name} × {$qty}";
+
+        $guestParts = [];
+        if ($adults > 0) {
+            $guestParts[] = "{$adults} người lớn";
+        }
+        if ($children > 0) {
+            $guestParts[] = "{$children} trẻ em";
+        }
+        $guestTxt = !empty($guestParts) ? (' · ' . implode(', ', $guestParts)) : '';
+        $subMeta  = "{$qty} phòng × {$soDem} đêm" . ($perNight > 0 ? (' (' . $fmtMoney($perNight) . '/đêm)') : '') . $guestTxt;
+
+        $rowsHtml .= '<tr>'
+            . '<td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;">'
+            . '<strong>' . $esc($name) . '</strong>'
+            . '<div style="font-size:12px;color:#64748b;margin-top:2px;">' . $esc($subMeta) . '</div>'
+            . '</td>'
+            . '<td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;text-align:right;font-weight:700;white-space:nowrap;">'
+            . $esc($fmtMoney($lineTotal))
+            . '</td></tr>';
+
+        $textLines[] = "- {$name} x {$qty} phòng ({$soDem} đêm"
+            . ($perNight > 0 ? (', ' . $fmtMoney($perNight) . '/đêm') : '')
+            . $guestTxt . '): ' . $fmtMoney($lineTotal);
+    }
+
+    $distinctTypes = count($rows);
+    $summaryText = ($distinctTypes === 1)
+        ? ($summaryParts[0] . ' phòng')
+        : (implode(', ', $summaryParts) . " (Tổng {$totalRooms} phòng / {$distinctTypes} loại phòng)");
+
+    return [
+        'lines'          => $rows,
+        'total_rooms'    => $totalRooms,
+        'distinct_types' => $distinctTypes,
+        'lines_subtotal' => $linesSubtotal,
+        'summary_text'   => $summaryText,
+        'rows_html'      => $rowsHtml,
+        'text_lines'     => $textLines,
+    ];
+}
+
+/**
+ * [BC173 / WR-BOOK-016 & VNP-BC173-08] Tính nhãn chính sách đặt cọc động theo DATPHONG thực tế (KHÔNG hardcode 30%).
+ */
+function boBuildEmailDepositPolicyMeta(array $dp, array $payInfo, callable $fmtMoney): array
+{
+    $mode       = strtolower(trim((string)($dp['Chinh_Sach_Coc_Ap_Dung'] ?? ($payInfo['chinh_sach_coc'] ?? ''))));
+    $rawPct     = $dp['Ty_Le_Coc_Ap_Dung'] ?? ($payInfo['ty_le_coc'] ?? null);
+    $pctVal     = ($rawPct !== null && $rawPct !== '') ? round((float)$rawPct, 2) : null;
+    $pctStr     = ($pctVal !== null && $pctVal > 0) ? rtrim(rtrim(number_format($pctVal, 2, '.', ''), '0'), '.') : '';
+    $tongDon    = round(max(0.0, (float)($payInfo['tong_phai_thanh_toan'] ?? ($dp['Tong_Tien'] ?? 0))), 2);
+    $canCoc     = (isset($dp['So_Tien_Can_Coc']) && $dp['So_Tien_Can_Coc'] !== null)
+        ? round(max(0.0, (float)$dp['So_Tien_Can_Coc']), 2)
+        : round(max(0.0, (float)($payInfo['so_tien_can_coc'] ?? 0)), 2);
+
+    if ($mode === 'deposit_percent' && $pctStr !== '') {
+        $short  = "Đặt cọc {$pctStr}%";
+        $detail = $canCoc > 0 ? "{$short} (" . $fmtMoney($canCoc) . ")" : $short;
+        return ['short' => $short, 'detail' => $detail, 'rate_pct' => $pctVal, 'amount' => $canCoc];
+    }
+    if ($mode === 'prepay_100') {
+        $short  = 'Thanh toán trước 100%';
+        $detail = $tongDon > 0 ? "{$short} (" . $fmtMoney($tongDon) . ")" : $short;
+        return ['short' => $short, 'detail' => $detail, 'rate_pct' => 100.0, 'amount' => $tongDon];
+    }
+    if ($mode === 'deposit_fixed') {
+        $short  = 'Đặt cọc cố định';
+        $detail = $canCoc > 0 ? "{$short} (" . $fmtMoney($canCoc) . ")" : $short;
+        return ['short' => $short, 'detail' => $detail, 'rate_pct' => null, 'amount' => $canCoc];
+    }
+    if (in_array($mode, ['pay_at_hotel', 'no_deposit', 'pay_after_confirm'], true)) {
+        return [
+            'short'    => 'Thanh toán tại khách sạn',
+            'detail'   => 'Thanh toán tại khách sạn (Không yêu cầu đặt cọc trước)',
+            'rate_pct' => 0.0,
+            'amount'   => 0.0,
+        ];
+    }
+    if ($pctStr !== '') {
+        $short  = "Đặt cọc {$pctStr}%";
+        $detail = $canCoc > 0 ? "{$short} (" . $fmtMoney($canCoc) . ")" : $short;
+        return ['short' => $short, 'detail' => $detail, 'rate_pct' => $pctVal, 'amount' => $canCoc];
+    }
+    if ($canCoc > 0.01) {
+        return [
+            'short'    => 'Đặt cọc theo chính sách đơn',
+            'detail'   => 'Đặt cọc theo chính sách đơn (' . $fmtMoney($canCoc) . ')',
+            'rate_pct' => null,
+            'amount'   => $canCoc,
+        ];
+    }
+    return [
+        'short'    => 'Đặt cọc theo chính sách đơn',
+        'detail'   => 'Theo chính sách thanh toán của đơn đặt phòng',
+        'rate_pct' => null,
+        'amount'   => 0.0,
+    ];
+}
+
+/**
  * Tạo nội dung HTML (tương thích Gmail/Mobile) & Text cho email xác nhận đặt phòng / thanh toán.
+ * [BC173 / WR-BOOK-016] Hỗ trợ đầy đủ đơn đặt 1 hoặc N loại phòng (DATPHONG_PHONG), dịch vụ, thuế và tỷ lệ cọc động.
  */
 function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = 'booking_created'): ?array
 {
@@ -341,21 +532,16 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
         return null;
     }
 
-    $stmtP = $db->prepare("
-        SELECT dpp.*, lp.Ten_Loai_Phong
-        FROM   DATPHONG_PHONG dpp
-        JOIN   LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
-        WHERE  dpp.Ma_Dat_Phong = :id
-        LIMIT  1
-    ");
-    $stmtP->execute([':id' => $bookingId]);
-    $phong = $stmtP->fetch(PDO::FETCH_ASSOC) ?: [];
+    $soDem    = max(1, (int)$dp['So_Dem']);
+    $fmtMoney = static fn(float $v): string => number_format($v, 0, ',', '.') . ' ₫';
 
+    // [BC173 / WR-BOOK-016] Lấy TOÀN BỘ dòng phòng của đơn (loại bỏ LIMIT 1)
+    $roomBundle = boFetchBookingRoomLinesForEmail($db, $bookingId, $soDem, $fmtMoney);
     $dichVuList = getBookingServicesByBookingId($db, $bookingId);
 
     $stmtTT = $db->prepare("SELECT * FROM THANHTOAN WHERE Ma_Dat_Phong = :id ORDER BY Ngay_Thanh_Toan DESC, Ma_Thanh_Toan DESC LIMIT 1");
     $stmtTT->execute([':id' => $bookingId]);
-    $thanhToan     = $stmtTT->fetch(PDO::FETCH_ASSOC) ?: null;
+    $thanhToan         = $stmtTT->fetch(PDO::FETCH_ASSOC) ?: null;
     $confirmedPaid     = getConfirmedPaidAmount($db, $bookingId);
     $refundSummary     = getRefundObligationSummary($db, $bookingId);
     $completedRefunded = $refundSummary['total_refunded'];
@@ -366,19 +552,12 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
     $emailNhan = trim((string)($dp['Email_Lien_He'] ?? ''));
     $tenKS     = (string)$dp['Ten_Khach_San'];
     $diaChiKS  = trim((string)$dp['Dia_Chi'] . ', ' . (string)$dp['Ten_Tinh_Thanh'], ', ');
-    $tenPhong  = (string)($phong['Ten_Loai_Phong'] ?? 'Phòng khách sạn');
-    $soPhong   = max(1, (int)($phong['So_Luong_Phong'] ?? ($phong['So_Phong'] ?? 1)));
     $checkin   = date('d/m/Y', strtotime((string)$dp['Ngay_Nhan_Phong']));
     $checkout  = date('d/m/Y', strtotime((string)$dp['Ngay_Tra_Phong']));
-    $soDem     = max(1, (int)$dp['So_Dem']);
 
-    $fmtMoney = static fn(float $v): string => number_format($v, 0, ',', '.') . ' ₫';
-
-    // [BC172] Lấy chính xác nhãn/tỷ lệ đặt cọc thực tế từ calculateBookingPaymentBreakdown() (không hardcode 30%)
-    $depLabelShort = trim((string)($payInfo['deposit_vn_short'] ?? 'Đặt cọc'));
-    if ($depLabelShort === '') {
-        $depLabelShort = 'Đặt cọc';
-    }
+    // [BC173 / VNP-BC173-08] Chính sách & tỷ lệ đặt cọc động theo đơn (không hardcode 30%)
+    $depMeta       = boBuildEmailDepositPolicyMeta($dp, $payInfo, $fmtMoney);
+    $depLabelShort = (string)$depMeta['short'];
     $depLabelLower = mb_strtolower(mb_substr($depLabelShort, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($depLabelShort, 1, null, 'UTF-8');
 
     if ($emailType === 'payment_full') {
@@ -458,7 +637,7 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
                 . '<td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;text-align:right;font-weight:600;">'
                 . htmlspecialchars($dvAmtLabel, ENT_QUOTES, 'UTF-8')
                 . '</td></tr>';
-            $svcTextLines[] = "- {$dvName} x {$dvQty} {$dvUnit}: {$dvAmtLabel}";
+            $svcTextLines[] = "- {$dvName} x {$dvQty}" . ($dvUnit !== '' ? " {$dvUnit}" : '') . ": {$dvAmtLabel}";
         }
     } else {
         $svcRowsHtml = '<tr><td colspan="2" style="padding:8px 10px;font-size:13px;color:#64748b;">Không có dịch vụ đi kèm</td></tr>';
@@ -468,13 +647,16 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
     $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 
     $tamTinh     = round((float)($dp['Tam_Tinh'] ?? 0), 2);
+    if ($tamTinh <= 0 && $roomBundle['lines_subtotal'] > 0) {
+        $tamTinh = $roomBundle['lines_subtotal'];
+    }
     $tongDichVu  = 0.0;
     foreach ($dichVuList as $dvRow) {
         $tongDichVu += (float)($dvRow['Thanh_Tien'] ?? 0);
     }
-    $tongDichVu  = round($tongDichVu, 2);
-    $giamGia     = round(max(0.0, (float)($dp['So_Tien_Giam'] ?? 0)), 2);
-    $tongDonHang = round((float)$payInfo['tong_phai_thanh_toan'], 2);
+    $tongDichVu    = round($tongDichVu, 2);
+    $giamGia       = round(max(0.0, (float)($dp['So_Tien_Giam'] ?? 0)), 2);
+    $tongDonHang   = round((float)$payInfo['tong_phai_thanh_toan'], 2);
     $reconciledTax = round($tongDonHang - ($tamTinh + $tongDichVu - $giamGia), 2);
     $storedTax     = isset($dp['Thue_Phi']) ? round((float)$dp['Thue_Phi'], 2) : 0.0;
     $thuePhi       = ($storedTax > 0.01 && abs($storedTax - $reconciledTax) <= 1.0) ? $storedTax : max(0.0, $reconciledTax);
@@ -483,9 +665,13 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
 
     $invoiceExtraHtml = '';
     $invoiceExtraText = [];
+    if ($depMeta['detail'] !== '') {
+        $invoiceExtraHtml .= '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Chính sách đặt cọc / thanh toán</td><td style="padding:10px 14px;font-size:13px;font-weight:600;color:#0369a1;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($depMeta['detail']) . '</td></tr>';
+        $invoiceExtraText[] = 'Chính sách đặt cọc / thanh toán: ' . $depMeta['detail'];
+    }
     if ($tamTinh > 0) {
-        $invoiceExtraHtml .= '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Tạm tính tiền phòng</td><td style="padding:10px 14px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($fmtMoney($tamTinh)) . '</td></tr>';
-        $invoiceExtraText[] = 'Tạm tính tiền phòng: ' . $fmtMoney($tamTinh);
+        $invoiceExtraHtml .= '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Tạm tính tiền phòng (' . (int)$roomBundle['total_rooms'] . ' phòng)</td><td style="padding:10px 14px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($fmtMoney($tamTinh)) . '</td></tr>';
+        $invoiceExtraText[] = 'Tạm tính tiền phòng (' . (int)$roomBundle['total_rooms'] . ' phòng): ' . $fmtMoney($tamTinh);
     }
     if ($tongDichVu > 0.01) {
         $invoiceExtraHtml .= '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Tiền dịch vụ đi kèm</td><td style="padding:10px 14px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($fmtMoney($tongDichVu)) . '</td></tr>';
@@ -496,7 +682,7 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
         $invoiceExtraText[] = 'Thuế VAT & phí dịch vụ: ' . $fmtMoney($thuePhi);
     }
     if ($giamGia > 0) {
-        $invoiceExtraHtml .= '<tr><td style="padding:10px 14px;font-size:13px;color:#16a34a;border-bottom:1px solid #e2e8f0;">Giảm giá khuyến mãi</td><td style="padding:10px 14px;font-size:13px;color:#16a34a;font-weight:600;text-align:right;border-bottom:1px solid #e2e8f0;">-' . $esc($fmtMoney($giamGia)) . '</td></tr>';
+        $invoiceExtraHtml .= '<tr><td style="padding:10px 14px;font-size:13px;color:#16a34a;border-bottom:1px solid #e2e8f0;">Giảm giá khuyến mãi / ưu đãi</td><td style="padding:10px 14px;font-size:13px;color:#16a34a;font-weight:600;text-align:right;border-bottom:1px solid #e2e8f0;">-' . $esc($fmtMoney($giamGia)) . '</td></tr>';
         $invoiceExtraText[] = 'Giảm giá: -' . $fmtMoney($giamGia);
     }
     if ($maGdPay !== '') {
@@ -520,8 +706,12 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
         . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:18px;">'
         . '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Mã đơn đặt phòng</td><td style="padding:10px 14px;font-size:14px;font-weight:700;color:#0194f3;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($maDon) . '</td></tr>'
         . '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Khách sạn</td><td style="padding:10px 14px;font-size:13px;font-weight:700;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($tenKS) . '<br><span style="font-weight:400;color:#64748b;font-size:12px;">' . $esc($diaChiKS) . '</span></td></tr>'
-        . '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Loại phòng</td><td style="padding:10px 14px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($tenPhong) . ' × ' . $soPhong . ' phòng</td></tr>'
+        . '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Phòng đã đặt</td><td style="padding:10px 14px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($roomBundle['summary_text']) . '</td></tr>'
         . '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Nhận phòng – Trả phòng</td><td style="padding:10px 14px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($checkin) . ' → ' . $esc($checkout) . ' (' . $soDem . ' đêm)</td></tr>'
+        . '</table>'
+        . '<div style="font-size:14px;font-weight:700;color:#0f172a;margin:0 0 8px;">Chi tiết các loại phòng đã đặt (' . (int)$roomBundle['total_rooms'] . ' phòng)</div>'
+        . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:8px;margin-bottom:18px;">'
+        . $roomBundle['rows_html']
         . '</table>'
         . '<div style="font-size:14px;font-weight:700;color:#0f172a;margin:0 0 8px;">Dịch vụ đã chọn</div>'
         . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:8px;margin-bottom:18px;">'
@@ -549,8 +739,11 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
         "",
         "Mã đơn: {$maDon}",
         "Khách sạn: {$tenKS} ({$diaChiKS})",
-        "Loại phòng: {$tenPhong} x {$soPhong} phòng",
+        "Phòng đã đặt: {$roomBundle['summary_text']}",
         "Thời gian: {$checkin} -> {$checkout} ({$soDem} đêm)",
+        "",
+        "Chi tiết loại phòng đã đặt:",
+        implode("\n", $roomBundle['text_lines']),
         "",
         "Dịch vụ đã chọn:",
         implode("\n", $svcTextLines),
@@ -565,11 +758,14 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
     ]));
 
     return [
-        'to_email'  => $emailNhan,
-        'to_name'   => $tenKhach,
-        'subject'   => $subject,
-        'html_body' => $htmlBody,
-        'text_body' => $textBody,
+        'to_email'       => $emailNhan,
+        'to_name'        => $tenKhach,
+        'subject'        => $subject,
+        'html_body'      => $htmlBody,
+        'text_body'      => $textBody,
+        'room_lines'     => $roomBundle['lines'],
+        'total_rooms'    => $roomBundle['total_rooms'],
+        'deposit_policy' => $depMeta,
     ];
 }
 
@@ -748,64 +944,210 @@ function sendBookingConfirmationEmail(PDO $db, int $bookingId, string $emailType
 }
 
 /**
- * Gửi email thông báo cho đối tác khách sạn (chủ khách sạn) khi có đơn mới hoặc hủy đơn.
+ * [BC173 / WR-BOOK-016] Tạo nội dung email thông báo chi tiết cho Đối tác khách sạn
+ * (hiển thị đầy đủ TẤT CẢ loại phòng, số lượng, dịch vụ, thuế, chính sách đặt cọc động).
+ * Hỗ trợ sự kiện: booking_created | booking_cancelled | booking_rescheduled | booking_extended.
+ */
+function buildPartnerBookingEmailContent(PDO $db, int $bookingId, string $eventType = 'booking_created'): ?array
+{
+    $st = $db->prepare("
+        SELECT dp.*,
+               k.Ten_Khach_San, dt.Ten_Doi_Tac, nd.Email AS Email_Doi_Tac, nd.Ho_Ten AS Ten_Nguoi_Dai_Dien
+        FROM   DATPHONG dp
+        JOIN   KHACHSAN k  ON k.Ma_Khach_San = dp.Ma_Khach_San
+        JOIN   DOITAC dt   ON dt.Ma_Doi_Tac  = k.Ma_Doi_Tac
+        JOIN   NGUOIDUNG nd ON nd.Ma_Nguoi_Dung = dt.Ma_Nguoi_Dung AND nd.Trang_Thai = 'active'
+        WHERE  dp.Ma_Dat_Phong = :id
+        LIMIT  1
+    ");
+    $st->execute([':id' => $bookingId]);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$row) {
+        return null;
+    }
+
+    $toEmail = trim((string)($row['Email_Doi_Tac'] ?? ''));
+    if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
+        return null;
+    }
+
+    $soDem    = max(1, (int)($row['So_Dem'] ?? 1));
+    $fmtMoney = static fn(float $v): string => number_format($v, 0, ',', '.') . ' ₫';
+    $esc      = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+
+    $roomBundle = boFetchBookingRoomLinesForEmail($db, $bookingId, $soDem, $fmtMoney);
+    $dichVuList = getBookingServicesByBookingId($db, $bookingId);
+
+    $stmtTT = $db->prepare("SELECT * FROM THANHTOAN WHERE Ma_Dat_Phong = :id ORDER BY Ngay_Thanh_Toan DESC, Ma_Thanh_Toan DESC LIMIT 1");
+    $stmtTT->execute([':id' => $bookingId]);
+    $thanhToan         = $stmtTT->fetch(PDO::FETCH_ASSOC) ?: null;
+    $confirmedPaid     = getConfirmedPaidAmount($db, $bookingId);
+    $refundSummary     = getRefundObligationSummary($db, $bookingId);
+    $payInfo           = calculateBookingPaymentBreakdown($row, $thanhToan, $confirmedPaid, $refundSummary['total_refunded'], $refundSummary);
+    $depMeta           = boBuildEmailDepositPolicyMeta($row, $payInfo, $fmtMoney);
+
+    $toName      = trim((string)($row['Ten_Nguoi_Dai_Dien'] ?: $row['Ten_Doi_Tac']));
+    $maDon       = (string)$row['Ma_Don_Dat_Phong'];
+    $tenKS       = (string)$row['Ten_Khach_San'];
+    $guestName   = trim((string)($row['Ten_Nguoi_Lien_He'] ?? 'Khách hàng'));
+    $checkinVn   = !empty($row['Ngay_Nhan_Phong']) ? date('d/m/Y', strtotime((string)$row['Ngay_Nhan_Phong'])) : '';
+    $checkoutVn  = !empty($row['Ngay_Tra_Phong']) ? date('d/m/Y', strtotime((string)$row['Ngay_Tra_Phong'])) : '';
+    $portalUrl   = boGetSafeEmailBaseUrl() . 'admin/dat-phong/index.php';
+
+    $loaiEmail = match ($eventType) {
+        'booking_cancelled'   => 'partner_booking_cancelled',
+        'booking_rescheduled' => 'partner_booking_rescheduled',
+        'booking_extended'    => 'partner_booking_extended',
+        default               => 'partner_booking_created',
+    };
+
+    if ($eventType === 'booking_cancelled') {
+        $subject = "[BookingOne Đối tác] Đơn {$maDon} tại {$tenKS} đã bị hủy";
+        $lead    = "Đơn đặt phòng {$maDon} tại {$tenKS} vừa được hủy trên hệ thống.";
+    } elseif ($eventType === 'booking_rescheduled') {
+        $subject = "[BookingOne Đối tác] Đơn {$maDon} tại {$tenKS} vừa đổi ngày lưu trú";
+        $lead    = "Đơn đặt phòng {$maDon} tại {$tenKS} vừa được cập nhật lịch lưu trú mới ({$checkinVn} → {$checkoutVn}, {$soDem} đêm).";
+    } elseif ($eventType === 'booking_extended') {
+        $subject = "[BookingOne Đối tác] Đơn {$maDon} tại {$tenKS} đã được gia hạn lưu trú";
+        $lead    = "Đơn đặt phòng {$maDon} tại {$tenKS} đã được gia hạn đến ngày {$checkoutVn} (tổng {$soDem} đêm).";
+    } else {
+        $subject = "[BookingOne Đối tác] Có đơn đặt phòng mới {$maDon} tại {$tenKS}";
+        $lead    = "Khách sạn {$tenKS} vừa nhận được đơn đặt phòng mới {$maDon}. Vui lòng kiểm tra và xác nhận trong trang quản lý đối tác.";
+    }
+
+    $svcRowsHtml  = '';
+    $svcTextLines = [];
+    $tongDichVu   = 0.0;
+    if (!empty($dichVuList)) {
+        foreach ($dichVuList as $dv) {
+            $dvName = (string)$dv['Ten_Dich_Vu'];
+            $dvQty  = (int)$dv['So_Luong'];
+            $dvUnit = (string)($dv['Don_Vi_Tinh'] ?? '');
+            $dvAmt  = (float)$dv['Thanh_Tien'];
+            $tongDichVu += $dvAmt;
+            $dvAmtLabel = ($dvAmt == 0.0) ? 'Miễn phí (0 ₫)' : $fmtMoney($dvAmt);
+            $svcRowsHtml .= '<tr>'
+                . '<td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#334155;">'
+                . $esc($dvName) . ' × ' . $dvQty . ($dvUnit !== '' ? (' ' . $esc($dvUnit)) : '')
+                . '</td>'
+                . '<td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;text-align:right;font-weight:600;">'
+                . $esc($dvAmtLabel)
+                . '</td></tr>';
+            $svcTextLines[] = "- {$dvName} x {$dvQty}" . ($dvUnit !== '' ? " {$dvUnit}" : '') . ": {$dvAmtLabel}";
+        }
+    } else {
+        $svcRowsHtml    = '<tr><td colspan="2" style="padding:7px 10px;font-size:13px;color:#64748b;">Không có dịch vụ đi kèm</td></tr>';
+        $svcTextLines[] = '- Không có dịch vụ đi kèm';
+    }
+    $tongDichVu = round($tongDichVu, 2);
+
+    $tamTinh = round((float)($row['Tam_Tinh'] ?? 0), 2);
+    if ($tamTinh <= 0 && $roomBundle['lines_subtotal'] > 0) {
+        $tamTinh = $roomBundle['lines_subtotal'];
+    }
+    $giamGia       = round(max(0.0, (float)($row['So_Tien_Giam'] ?? 0)), 2);
+    $tongTien      = round((float)$payInfo['tong_phai_thanh_toan'], 2);
+    $reconciledTax = round($tongTien - ($tamTinh + $tongDichVu - $giamGia), 2);
+    $storedTax     = isset($row['Thue_Phi']) ? round((float)$row['Thue_Phi'], 2) : 0.0;
+    $thuePhi       = ($storedTax > 0.01 && abs($storedTax - $reconciledTax) <= 1.0) ? $storedTax : max(0.0, $reconciledTax);
+
+    $finRowsHtml = '<tr><td style="padding:8px 10px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Chính sách đặt cọc</td><td style="padding:8px 10px;font-size:13px;font-weight:600;color:#0369a1;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($depMeta['detail']) . '</td></tr>';
+    $finTextLines = ['Chính sách đặt cọc: ' . $depMeta['detail']];
+    if ($tamTinh > 0) {
+        $finRowsHtml .= '<tr><td style="padding:8px 10px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Tiền phòng (' . (int)$roomBundle['total_rooms'] . ' phòng)</td><td style="padding:8px 10px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($fmtMoney($tamTinh)) . '</td></tr>';
+        $finTextLines[] = 'Tiền phòng: ' . $fmtMoney($tamTinh);
+    }
+    if ($tongDichVu > 0.01) {
+        $finRowsHtml .= '<tr><td style="padding:8px 10px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Dịch vụ đi kèm</td><td style="padding:8px 10px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($fmtMoney($tongDichVu)) . '</td></tr>';
+        $finTextLines[] = 'Dịch vụ đi kèm: ' . $fmtMoney($tongDichVu);
+    }
+    if ($thuePhi > 0.01) {
+        $finRowsHtml .= '<tr><td style="padding:8px 10px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Thuế VAT &amp; phí dịch vụ</td><td style="padding:8px 10px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($fmtMoney($thuePhi)) . '</td></tr>';
+        $finTextLines[] = 'Thuế VAT & phí dịch vụ: ' . $fmtMoney($thuePhi);
+    }
+    if ($giamGia > 0) {
+        $finRowsHtml .= '<tr><td style="padding:8px 10px;font-size:13px;color:#16a34a;border-bottom:1px solid #e2e8f0;">Giảm giá</td><td style="padding:8px 10px;font-size:13px;color:#16a34a;font-weight:600;text-align:right;border-bottom:1px solid #e2e8f0;">-' . $esc($fmtMoney($giamGia)) . '</td></tr>';
+        $finTextLines[] = 'Giảm giá: -' . $fmtMoney($giamGia);
+    }
+
+    $htmlBody = '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:10px;color:#1e293b;background:#ffffff;">'
+        . '<h2 style="color:#0194f3;margin-top:0;">BookingOne – Thông báo đối tác</h2>'
+        . '<p>Xin chào <strong>' . $esc($toName) . '</strong>,</p>'
+        . '<p>' . $esc($lead) . '</p>'
+        . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin:14px 0;">'
+        . '<tr><td style="padding:8px 12px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Mã đơn</td><td style="padding:8px 12px;font-size:13px;font-weight:700;color:#0194f3;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($maDon) . '</td></tr>'
+        . '<tr><td style="padding:8px 12px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Khách đặt</td><td style="padding:8px 12px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($guestName) . '</td></tr>'
+        . '<tr><td style="padding:8px 12px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Thời gian lưu trú</td><td style="padding:8px 12px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($checkinVn) . ' &rarr; ' . $esc($checkoutVn) . ' (' . $soDem . ' đêm)</td></tr>'
+        . '<tr><td style="padding:8px 12px;font-size:13px;color:#64748b;">Tóm tắt phòng</td><td style="padding:8px 12px;font-size:13px;font-weight:600;color:#0f172a;text-align:right;">' . $esc($roomBundle['summary_text']) . '</td></tr>'
+        . '</table>'
+        . '<div style="font-size:13.5px;font-weight:700;margin:14px 0 6px;">Chi tiết các loại phòng (' . (int)$roomBundle['total_rooms'] . ' phòng)</div>'
+        . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:8px;margin-bottom:14px;">'
+        . $roomBundle['rows_html']
+        . '</table>'
+        . '<div style="font-size:13.5px;font-weight:700;margin:14px 0 6px;">Dịch vụ đi kèm</div>'
+        . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:8px;margin-bottom:14px;">'
+        . $svcRowsHtml
+        . '</table>'
+        . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">'
+        . $finRowsHtml
+        . '<tr><td style="padding:9px 10px;font-size:14px;font-weight:700;color:#0f172a;">Tổng giá trị đơn</td><td style="padding:9px 10px;font-size:14px;font-weight:700;color:#0f172a;text-align:right;">' . $esc($fmtMoney($tongTien)) . '</td></tr>'
+        . '</table>'
+        . '<p style="margin-top:18px;"><a href="' . $esc($portalUrl) . '" style="display:inline-block;padding:10px 18px;background:#0194f3;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">Mở trang quản lý đơn đặt phòng</a></p>'
+        . '</div>';
+
+    $textBody = implode("\n", array_merge([
+        "BookingOne – Thông báo đối tác",
+        "Xin chào {$toName},",
+        $lead,
+        "Mã đơn: {$maDon}",
+        "Khách đặt: {$guestName}",
+        "Nhận phòng: {$checkinVn} -> Trả phòng: {$checkoutVn} ({$soDem} đêm)",
+        "Tóm tắt phòng: {$roomBundle['summary_text']}",
+        "",
+        "Chi tiết loại phòng:",
+        implode("\n", $roomBundle['text_lines']),
+        "",
+        "Dịch vụ đi kèm:",
+        implode("\n", $svcTextLines),
+        "",
+    ], $finTextLines, [
+        "Tổng tiền: " . $fmtMoney($tongTien),
+        "Quản lý đơn tại: {$portalUrl}",
+    ]));
+
+    return [
+        'loai_email'     => $loaiEmail,
+        'to_email'       => $toEmail,
+        'to_name'        => $toName,
+        'subject'        => $subject,
+        'html_body'      => $htmlBody,
+        'text_body'      => $textBody,
+        'room_lines'     => $roomBundle['lines'],
+        'total_rooms'    => $roomBundle['total_rooms'],
+        'deposit_policy' => $depMeta,
+    ];
+}
+
+/**
+ * Gửi email thông báo cho đối tác khách sạn (chủ khách sạn) khi có đơn mới, hủy đơn, đổi ngày hoặc gia hạn.
  */
 function sendPartnerBookingNotificationEmail(PDO $db, int $bookingId, string $eventType = 'booking_created', string $dedupSuffix = '', ?callable $transportFn = null): array
 {
     if ($bookingId <= 0) {
         return ['ok' => false, 'reason' => 'invalid_booking_id'];
     }
-    $loaiEmail = ($eventType === 'booking_cancelled') ? 'partner_booking_cancelled' : 'partner_booking_created';
-    $dedupKey  = $loaiEmail . ':' . $bookingId . ($dedupSuffix !== '' ? ':' . $dedupSuffix : '');
-
-    $st = $db->prepare("
-        SELECT dp.Ma_Don_Dat_Phong, dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong, dp.Tong_Tien,
-               k.Ten_Khach_San, dt.Ten_Doi_Tac, nd.Email AS Email_Doi_Tac, nd.Ho_Ten AS Ten_Nguoi_Dai_Dien
-        FROM DATPHONG dp
-        JOIN KHACHSAN k  ON k.Ma_Khach_San = dp.Ma_Khach_San
-        JOIN DOITAC dt   ON dt.Ma_Doi_Tac  = k.Ma_Doi_Tac
-        JOIN NGUOIDUNG nd ON nd.Ma_Nguoi_Dung = dt.Ma_Nguoi_Dung AND nd.Trang_Thai = 'active'
-        WHERE dp.Ma_Dat_Phong = :id
-        LIMIT 1
-    ");
-    $st->execute([':id' => $bookingId]);
-    $row = $st->fetch(PDO::FETCH_ASSOC);
-    if (!$row || !filter_var(trim((string)$row['Email_Doi_Tac']), FILTER_VALIDATE_EMAIL)) {
+    $content = buildPartnerBookingEmailContent($db, $bookingId, $eventType);
+    if (!$content) {
         return ['ok' => false, 'skipped' => true, 'reason' => 'partner_email_unavailable'];
     }
 
-    $toEmail     = trim((string)$row['Email_Doi_Tac']);
-    $toName      = trim((string)($row['Ten_Nguoi_Dai_Dien'] ?: $row['Ten_Doi_Tac']));
-    $maDon       = (string)$row['Ma_Don_Dat_Phong'];
-    $tenKS       = (string)$row['Ten_Khach_San'];
-    $checkinVn   = !empty($row['Ngay_Nhan_Phong']) ? date('d/m/Y', strtotime((string)$row['Ngay_Nhan_Phong'])) : '';
-    $checkoutVn  = !empty($row['Ngay_Tra_Phong']) ? date('d/m/Y', strtotime((string)$row['Ngay_Tra_Phong'])) : '';
-    $tongTienFmt = number_format((float)$row['Tong_Tien'], 0, ',', '.') . ' ₫';
-    $portalUrl   = boGetSafeEmailBaseUrl() . 'admin/dat-phong/index.php';
-
-    $subject = ($eventType === 'booking_cancelled')
-        ? "[BookingOne Đối tác] Đơn {$maDon} tại {$tenKS} đã bị hủy"
-        : "[BookingOne Đối tác] Có đơn đặt phòng mới {$maDon} tại {$tenKS}";
-    $lead = ($eventType === 'booking_cancelled')
-        ? "Đơn đặt phòng {$maDon} tại {$tenKS} vừa được hủy trên hệ thống."
-        : "Khách sạn {$tenKS} vừa nhận được đơn đặt phòng mới {$maDon}. Vui lòng kiểm tra và xác nhận trong trang quản lý đối tác.";
-    $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
-    $htmlBody = '<div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:10px;color:#1e293b;">'
-        . '<h2 style="color:#0194f3;margin-top:0;">BookingOne – Thông báo đối tác</h2>'
-        . '<p>Xin chào <strong>' . $esc($toName) . '</strong>,</p>'
-        . '<p>' . $esc($lead) . '</p>'
-        . '<p><strong>Mã đơn:</strong> ' . $esc($maDon) . '<br>'
-        . '<strong>Nhận phòng:</strong> ' . $esc($checkinVn) . ' &rarr; <strong>Trả phòng:</strong> ' . $esc($checkoutVn) . '<br>'
-        . '<strong>Tổng tiền:</strong> ' . $esc($tongTienFmt) . '</p>'
-        . '<p style="margin-top:18px;"><a href="' . $esc($portalUrl) . '" style="display:inline-block;padding:10px 18px;background:#0194f3;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">Mở trang quản lý đơn đặt phòng</a></p>'
-        . '</div>';
-    $textBody = "BookingOne – Thông báo đối tác\n"
-        . "Xin chào {$toName},\n"
-        . "{$lead}\n"
-        . "Mã đơn: {$maDon}\n"
-        . "Nhận phòng: {$checkinVn} -> Trả phòng: {$checkoutVn}\n"
-        . "Tổng tiền: {$tongTienFmt}\n"
-        . "Quản lý đơn tại: {$portalUrl}";
+    $loaiEmail = (string)$content['loai_email'];
+    $dedupKey  = $loaiEmail . ':' . $bookingId . ($dedupSuffix !== '' ? ':' . $dedupSuffix : '');
+    $toEmail   = (string)$content['to_email'];
+    $toName    = (string)$content['to_name'];
+    $subject   = (string)$content['subject'];
+    $htmlBody  = (string)$content['html_body'];
+    $textBody  = (string)$content['text_body'];
 
     // Atomic INSERT IGNORE claim TRƯỚC khi gửi SMTP
     $claim = claimEmailLogDedupeSlot($db, $bookingId, $loaiEmail, $dedupKey, $toEmail, $subject);

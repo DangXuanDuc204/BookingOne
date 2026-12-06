@@ -12,6 +12,106 @@ function computeAuthPasswordFingerprint(string $passwordHash): string {
     return hash('sha256', 'bo_auth_pwd_v1|' . $passwordHash);
 }
 
+/**
+ * [BC173 / WR-AUTH-002 & WR-AUTH-004] Kiểm tra cột tồn tại trên bảng NGUOIDUNG (cache theo kết nối).
+ */
+function boUserTableHasColumn(PDO $db, string $columnName): bool {
+    static $cache = [];
+    $key = spl_object_id($db) . ':' . strtolower($columnName);
+    if (array_key_exists($key, $cache)) {
+        return $cache[$key];
+    }
+    try {
+        $st = $db->prepare('SHOW COLUMNS FROM NGUOIDUNG LIKE :col');
+        $st->execute([':col' => $columnName]);
+        $cache[$key] = (bool)$st->fetch(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        $cache[$key] = false;
+    }
+    return $cache[$key];
+}
+
+/**
+ * [BC173 / WR-AUTH-002] Kiểm tra định dạng Tên đăng nhập (Ten_Dang_Nhap): 3–60 ký tự [a-zA-Z0-9._-], không chứa @.
+ */
+function boIsValidUsername(string $username): bool {
+    $trimmed = trim($username);
+    if ($trimmed === '' || strpos($trimmed, '@') !== false) {
+        return false;
+    }
+    return (bool)preg_match('/^[a-zA-Z0-9._-]{3,60}$/', $trimmed);
+}
+
+/**
+ * [BC173 / WR-AUTH-002] Chuẩn hóa định danh đăng nhập (Email HOẶC Ten_Dang_Nhap).
+ *
+ * @return array{valid: bool, type: string, value: string, key: string}
+ */
+function boNormalizeLoginIdentifier(string $raw): array {
+    $val = trim($raw);
+    $key = strtolower($val);
+    if ($val === '') {
+        return ['valid' => false, 'type' => 'invalid', 'value' => '', 'key' => ''];
+    }
+    if (filter_var($val, FILTER_VALIDATE_EMAIL) !== false) {
+        return ['valid' => true, 'type' => 'email', 'value' => $val, 'key' => $key];
+    }
+    if (boIsValidUsername($val)) {
+        return ['valid' => true, 'type' => 'username', 'value' => $val, 'key' => $key];
+    }
+    return ['valid' => false, 'type' => 'invalid', 'value' => $val, 'key' => $key];
+}
+
+/**
+ * [BC173 / WR-AUTH-002] Tra cứu tài khoản theo Email HOẶC Ten_Dang_Nhap (tương thích hoàn toàn đăng nhập Email cũ).
+ */
+function boFindUserByEmailOrUsername(PDO $db, string $identifier, bool $includeForcePw = true): ?array {
+    $norm = boNormalizeLoginIdentifier($identifier);
+    if (empty($norm['valid'])) {
+        return null;
+    }
+
+    $hasUsernameCol = boUserTableHasColumn($db, 'Ten_Dang_Nhap');
+    $hasForcePwCol  = $includeForcePw && boUserTableHasColumn($db, 'Bat_Buoc_Doi_Mat_Khau');
+
+    $cols = 'Ma_Nguoi_Dung, Ho_Ten, Email, Mat_Khau_Hash, Vai_Tro, Trang_Thai'
+        . ($hasUsernameCol ? ', Ten_Dang_Nhap' : '')
+        . ($hasForcePwCol ? ', Bat_Buoc_Doi_Mat_Khau' : '');
+
+    if ($norm['type'] === 'email') {
+        $stmt = $db->prepare("SELECT {$cols} FROM NGUOIDUNG WHERE LOWER(Email) = LOWER(:ident) LIMIT 1");
+        $stmt->execute([':ident' => $norm['value']]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    if (!$hasUsernameCol) {
+        return null;
+    }
+    $stmt = $db->prepare("SELECT {$cols} FROM NGUOIDUNG WHERE LOWER(Ten_Dang_Nhap) = LOWER(:ident) LIMIT 1");
+    $stmt->execute([':ident' => $norm['value']]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $row ?: null;
+}
+
+/**
+ * [BC173 / WR-AUTH-002] Che định danh đăng nhập (Email hoặc Tên đăng nhập) khi ghi nhật ký bảo mật.
+ */
+function boMaskLoginIdentifierForAudit(string $identifier): string {
+    $clean = trim($identifier);
+    if ($clean === '') {
+        return '(empty)';
+    }
+    if (strpos($clean, '@') !== false && function_exists('boMaskEmailForAudit')) {
+        return boMaskEmailForAudit($clean);
+    }
+    $len = strlen($clean);
+    if ($len <= 3) {
+        return str_repeat('*', $len);
+    }
+    return substr($clean, 0, 2) . str_repeat('*', max(2, $len - 3)) . substr($clean, -1);
+}
+
 function isTestLocalEmail(string $email): bool {
     $normalized = strtolower(trim($email));
     return $normalized !== '' && str_ends_with($normalized, '@test.local');
@@ -124,6 +224,7 @@ function isTestLocalLoginBlocked(string $email, ?array $override = null): bool {
 }
 
 function invalidateCurrentSession(): void {
+    unset($_SESSION['ha_pin_verified'], $_SESSION['bo_hotel_pin_unlocked']);
     $_SESSION = [];
     if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
         session_regenerate_id(true);
@@ -159,7 +260,11 @@ function syncCurrentSessionWithDatabase(bool $force = false): void {
     $syncedForUid = $uid;
     try {
         $db = (new Database())->getConnection();
-        $st = $db->prepare('SELECT Ho_Ten, Email, Vai_Tro, Trang_Thai, Mat_Khau_Hash FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :id LIMIT 1');
+        $hasForcePwCol  = boUserTableHasColumn($db, 'Bat_Buoc_Doi_Mat_Khau');
+        $hasUsernameCol = boUserTableHasColumn($db, 'Ten_Dang_Nhap');
+        $extraCols = ($hasForcePwCol ? ', Bat_Buoc_Doi_Mat_Khau' : '')
+            . ($hasUsernameCol ? ', Ten_Dang_Nhap' : '');
+        $st = $db->prepare("SELECT Ho_Ten, Email, Vai_Tro, Trang_Thai, Mat_Khau_Hash{$extraCols} FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :id LIMIT 1");
         $st->execute([':id' => $uid]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
         if (!$row) {
@@ -193,13 +298,82 @@ function syncCurrentSessionWithDatabase(bool $force = false): void {
             invalidateCurrentSession();
             return;
         }
-        $_SESSION['UserRole']  = $row['Vai_Tro'];
-        $_SESSION['vai_tro']   = $row['Vai_Tro'];
-        $_SESSION['UserName']  = $row['Ho_Ten'];
-        $_SESSION['ho_ten']    = $row['Ho_Ten'];
-        $_SESSION['UserEmail'] = $dbEmail;
+        $_SESSION['UserRole']            = $row['Vai_Tro'];
+        $_SESSION['vai_tro']             = $row['Vai_Tro'];
+        $_SESSION['UserName']            = $row['Ho_Ten'];
+        $_SESSION['ho_ten']              = $row['Ho_Ten'];
+        $_SESSION['UserEmail']           = $dbEmail;
+        if ($hasUsernameCol) {
+            $_SESSION['UserUsername'] = (string)($row['Ten_Dang_Nhap'] ?? '');
+        }
+        if ($hasForcePwCol) {
+            $_SESSION['ForcePasswordChange'] = ((int)($row['Bat_Buoc_Doi_Mat_Khau'] ?? 0) === 1);
+        }
     } catch (Throwable $e) {
         // Không làm gián đoạn nếu DB tạm thời chưa sẵn sàng
+    }
+}
+
+/**
+ * [BC173 / WR-AUTH-004] Trạng thái bắt buộc đổi mật khẩu tạm thời của phiên hiện tại.
+ */
+function isForcePasswordChangeRequired(): bool {
+    return !empty($_SESSION['UserId']) && !empty($_SESSION['ForcePasswordChange']);
+}
+
+/**
+ * [BC173 / WR-AUTH-004] Kiểm tra một tuyến (script) có phải bị chặn & chuyển hướng sang ho-so.php?force_pw=1 không.
+ * Luôn cho phép ho-so.php, dang-xuat.php và các trang xác thực/webhook tránh vòng lặp vô hạn.
+ */
+function shouldEnforceForcePasswordChange(?string $scriptName = null): bool {
+    if (!isForcePasswordChangeRequired()) {
+        return false;
+    }
+    $rawScript = $scriptName !== null ? $scriptName : (string)($_SERVER['SCRIPT_NAME'] ?? '');
+    $baseName  = strtolower(basename(str_replace('\\', '/', $rawScript)));
+    $allowList = [
+        'ho-so.php',
+        'dang-xuat.php',
+        'dang-nhap.php',
+        'dang-ky.php',
+        'dat-lai-mat-khau.php',
+        'quen-mat-khau.php',
+        'google-login.php',
+        'google-callback.php',
+        'vnpay-ipn.php',
+        'vnpay-return.php',
+        'health.php',
+    ];
+    return !in_array($baseName, $allowList, true);
+}
+
+/**
+ * [BC173 / WR-AUTH-004] Ép buộc người dùng có Bat_Buoc_Doi_Mat_Khau = 1 phải đổi mật khẩu
+ * nhất quán trên toàn bộ tuyến Khách hàng và Quản trị (Admin / Operator / Hotel Admin).
+ */
+function enforceForcePasswordChangeIfRequired(): void {
+    if (PHP_SAPI === 'cli' || !shouldEnforceForcePasswordChange()) {
+        return;
+    }
+    $targetUrl = (defined('BASE_URL') ? BASE_URL : '/') . 'ho-so.php?force_pw=1';
+    if (isApiOrJsonRequest()) {
+        if (!headers_sent()) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+        }
+        echo json_encode([
+            'ok'       => false,
+            'success'  => false,
+            'status'   => 403,
+            'error'    => 'force_password_change_required',
+            'redirect' => $targetUrl,
+            'message'  => 'Tài khoản bắt buộc phải đổi mật khẩu tạm thời trước khi sử dụng hệ thống.',
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    if (!headers_sent()) {
+        header('Location: ' . $targetUrl);
+        exit;
     }
 }
 
@@ -208,7 +382,11 @@ function isLoggedIn(): bool {
         return false;
     }
     syncCurrentSessionWithDatabase();
-    return !empty($_SESSION['UserId']);
+    if (empty($_SESSION['UserId'])) {
+        return false;
+    }
+    enforceForcePasswordChangeIfRequired();
+    return true;
 }
 function currentUserId(): int { return (int)($_SESSION['UserId'] ?? 0); }
 function currentUserName(): string { isLoggedIn(); return $_SESSION['UserName'] ?? ''; }
@@ -346,6 +524,7 @@ function requireOperatorOrAdmin(): void {
         header('Location: ' . BASE_URL . 'dang-nhap.php');
         exit;
     }
+    enforceForcePasswordChangeIfRequired();
     if (!canAccessOperations()) {
         renderBookingOne403Page('Bạn không có quyền truy cập chức năng vận hành (yêu cầu tài khoản Nhân viên vận hành hoặc Quản trị viên).');
     }
@@ -361,6 +540,7 @@ function requireInventoryManager(): void {
         header('Location: ' . BASE_URL . 'dang-nhap.php');
         exit;
     }
+    enforceForcePasswordChangeIfRequired();
     if (!canManageInventory()) {
         renderBookingOne403Page('Bạn không có quyền truy cập chức năng quản lý khách sạn, giá và lịch tồn phòng (yêu cầu tài khoản Đối tác khách sạn hoặc Quản trị viên).');
     }
@@ -389,6 +569,7 @@ function requireLogin(string $redirect = ''): void {
         header('Location: ' . BASE_URL . 'dang-nhap.php?redirect=' . urlencode($redirect));
         exit;
     }
+    enforceForcePasswordChangeIfRequired();
 }
 
 function requireAdmin(): void {
@@ -396,6 +577,7 @@ function requireAdmin(): void {
         header('Location: ' . BASE_URL . 'dang-nhap.php');
         exit;
     }
+    enforceForcePasswordChangeIfRequired();
     if (!isAdmin()) {
         header('Location: ' . BASE_URL . 'index.php');
         exit;
@@ -412,6 +594,7 @@ function requireAdminStrict(): void {
         header('Location: ' . BASE_URL . 'dang-nhap.php');
         exit;
     }
+    enforceForcePasswordChangeIfRequired();
     if (!isAdmin()) {
         renderBookingOne403Page('Bạn không có quyền Quản trị viên Tổng (Admin) để truy cập chức năng này.');
     }
@@ -426,6 +609,9 @@ function loginUser(array $user): void {
     if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
         session_regenerate_id(true);
     }
+    // [BC173 / WR-HA-002] Đảm bảo không kế thừa trạng thái xác thực PIN quản lý từ phiên cũ
+    unset($_SESSION['ha_pin_verified'], $_SESSION['bo_hotel_pin_unlocked']);
+
     $uid = (int)($user['Ma_Nguoi_Dung'] ?? 0);
     $knownHash = (isset($user['Mat_Khau_Hash']) && is_string($user['Mat_Khau_Hash'])) ? $user['Mat_Khau_Hash'] : null;
     $pwdFp = resolveUserPasswordFingerprint($uid, $knownHash);
@@ -433,11 +619,14 @@ function loginUser(array $user): void {
     $_SESSION['UserId']              = $user['Ma_Nguoi_Dung'];
     $_SESSION['UserName']            = $user['Ho_Ten'];
     $_SESSION['UserEmail']           = $email;
+    $_SESSION['UserUsername']        = (string)($user['Ten_Dang_Nhap'] ?? '');
     $_SESSION['UserRole']            = $user['Vai_Tro'];
     // Alias cho navbar cũ
     $_SESSION['user_id']             = $user['Ma_Nguoi_Dung'];
     $_SESSION['ho_ten']              = $user['Ho_Ten'];
     $_SESSION['vai_tro']             = $user['Vai_Tro'];
+    // [BC173 / WR-AUTH-004] Trạng thái bắt buộc đổi mật khẩu tạm
+    $_SESSION['ForcePasswordChange'] = ((int)($user['Bat_Buoc_Doi_Mat_Khau'] ?? 0) === 1);
     // [BC166 SEC-01] Non-secret password hash fingerprint to invalidate prior sessions on password change
     $_SESSION['AuthPwdFp']           = $pwdFp;
     $_SESSION['AuthSessionIssuedAt'] = time();
@@ -449,6 +638,7 @@ function loginUser(array $user): void {
  * [BC166 SEC-01] Refreshes the active session immediately after the logged-in user changes their password:
  * - Rotates session ID via session_regenerate_id(true)
  * - Updates AuthPwdFp to the new password hash fingerprint (all prior/other sessions holding old AuthPwdFp become invalid)
+ * - Clears ForcePasswordChange flag once the user sets a new password
  * - Rotates CSRF token while preserving authenticated user identity & RBAC role.
  */
 function refreshSessionAfterPasswordChange(string $newPasswordHash, bool $rotateCsrf = true): void {
@@ -460,12 +650,15 @@ function refreshSessionAfterPasswordChange(string $newPasswordHash, bool $rotate
     }
     $_SESSION['AuthPwdFp']           = computeAuthPasswordFingerprint($newPasswordHash);
     $_SESSION['AuthSessionIssuedAt'] = time();
+    $_SESSION['ForcePasswordChange'] = false;
     if ($rotateCsrf) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
     }
 }
 
 function logoutUser(): void {
+    // [BC173 / WR-HA-002] Xóa sạch trạng thái xác thực PIN quản lý khách sạn khi đăng xuất / hủy phiên
+    unset($_SESSION['ha_pin_verified'], $_SESSION['bo_hotel_pin_unlocked'], $_SESSION['ForcePasswordChange']);
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $p = session_get_cookie_params();

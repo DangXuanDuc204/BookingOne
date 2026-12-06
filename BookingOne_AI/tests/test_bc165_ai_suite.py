@@ -45,7 +45,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.api_goi_y import create_app
+from src.api_goi_y import _resolve_internal_api_token, create_app
 from src.benchmark_ml_bc162 import FEATURES, RAW_CSV
 from src.eval_bc162_scientific import _build_queries, _proxy_operational_fit, _run_algorithm
 from src.goi_y_dich_vu import (
@@ -187,7 +187,7 @@ def test_bc165_direction2_new_arrival_and_stayover_blocked_by_active_96_unit_and
     assert ev_excl["min_available"] == 3
     assert ev_excl["late_checkout_by_date"] == {"2026-12-20": 1, "2026-12-21": 0}
 
-    # Verify Flask POST /api/room-availability & POST /api/recommendations parity + BC166 exclude_booking_id auth guard
+    # Verify Flask POST /api/room-availability & POST /api/recommendations parity + BC173 internal token guard
     internal_tok = "bc166-test-internal-token-room-910"
     app = create_app(
         catalog_loader=lambda: cat,
@@ -195,10 +195,13 @@ def test_bc165_direction2_new_arrival_and_stayover_blocked_by_active_96_unit_and
         internal_api_token=internal_tok,
     )
     client = app.test_client()
+    auth_hdr = {"X-BookingOne-Internal-Token": internal_tok}
 
-    r_av_blk = client.post("/api/room-availability", json={
-        "room_type_id": 1, "checkin": "2026-12-20", "checkout": "2026-12-21", "rooms": 4,
-    })
+    r_av_blk = client.post(
+        "/api/room-availability",
+        json={"room_type_id": 1, "checkin": "2026-12-20", "checkout": "2026-12-21", "rooms": 4},
+        headers=auth_hdr,
+    )
     assert r_av_blk.status_code == 200
     j_blk = r_av_blk.get_json()
     assert j_blk["bidirectional_96_protection"] is True
@@ -208,34 +211,36 @@ def test_bc165_direction2_new_arrival_and_stayover_blocked_by_active_96_unit_and
     assert j_blk["late_checkout_blocked"] is True
     assert j_blk["late_checkout_holding_booking_ids"] == [910]
 
-    # [BC166 Security] Public/unauthenticated or wrong-token exclude_booking_id=910 MUST return HTTP 403
+    # [BC173 GATE 30 Security] Public/unauthenticated or wrong-token requests MUST return HTTP 401
     r_av_unauth = client.post("/api/room-availability", json={
         "room_type_id": 1, "checkin": "2026-12-20", "checkout": "2026-12-21", "rooms": 4, "exclude_booking_id": 910,
     })
-    assert r_av_unauth.status_code == 403
-    assert r_av_unauth.get_json()["error_code"] == "unauthorized_exclude_booking_id"
+    assert r_av_unauth.status_code == 401
+    assert r_av_unauth.get_json()["error_code"] == "unauthorized_internal_api"
 
     r_av_badtok = client.post(
         "/api/room-availability",
         json={"room_type_id": 1, "checkin": "2026-12-20", "checkout": "2026-12-21", "rooms": 4, "exclude_booking_id": 910},
         headers={"X-BookingOne-Internal-Token": "tampered-token"},
     )
-    assert r_av_badtok.status_code == 403
-    assert r_av_badtok.get_json()["error_code"] == "unauthorized_exclude_booking_id"
+    assert r_av_badtok.status_code == 401
+    assert r_av_badtok.get_json()["error_code"] == "unauthorized_internal_api"
 
     r_av_ok = client.post(
         "/api/room-availability",
         json={"room_type_id": 1, "checkin": "2026-12-20", "checkout": "2026-12-21", "rooms": 4, "exclude_booking_id": 910},
-        headers={"X-BookingOne-Internal-Token": internal_tok},
+        headers=auth_hdr,
     )
     assert r_av_ok.status_code == 200
     assert r_av_ok.get_json()["available"] is True
     assert r_av_ok.get_json()["min_available"] == 4
 
     # /api/recommendations blocks LP #1 for rooms=4 on 2026-12-20..21 and surfaces late_checkout_blocked_rooms
-    r_rec_blk = client.post("/api/recommendations", json={
-        "checkin": "2026-12-20", "checkout": "2026-12-21", "adults": 4, "rooms": 4, "mode": "bookable", "top_n": 10,
-    })
+    r_rec_blk = client.post(
+        "/api/recommendations",
+        json={"checkin": "2026-12-20", "checkout": "2026-12-21", "adults": 4, "rooms": 4, "mode": "bookable", "top_n": 10},
+        headers=auth_hdr,
+    )
     assert r_rec_blk.status_code == 200
     j_rec_blk = r_rec_blk.get_json()
     assert j_rec_blk["bidirectional_96_protection"] is True
@@ -245,13 +250,13 @@ def test_bc165_direction2_new_arrival_and_stayover_blocked_by_active_96_unit_and
     assert blk_entries[0]["ma_ly_do"] == "late_checkout_turnover_reserved"
     assert blk_entries[0]["effective_min_available"] == 3 and blk_entries[0]["raw_min_available"] == 4
 
-    # [BC166 Security] Public/unauthenticated exclude_booking_id=910 on /api/recommendations MUST return HTTP 403
+    # [BC173 GATE 30 Security] Public/unauthenticated request on /api/recommendations MUST return HTTP 401
     r_rec_unauth = client.post("/api/recommendations", json={
         "checkin": "2026-12-20", "checkout": "2026-12-21", "adults": 4, "rooms": 4,
         "mode": "bookable", "top_n": 10, "exclude_booking_id": 910,
     })
-    assert r_rec_unauth.status_code == 403
-    assert r_rec_unauth.get_json()["error_code"] == "unauthorized_exclude_booking_id"
+    assert r_rec_unauth.status_code == 401
+    assert r_rec_unauth.get_json()["error_code"] == "unauthorized_internal_api"
 
     # With authorized internal token + exclude_booking_id=910, LP #1 is eligible for rooms=4
     r_rec_excl = client.post(
@@ -260,14 +265,14 @@ def test_bc165_direction2_new_arrival_and_stayover_blocked_by_active_96_unit_and
             "checkin": "2026-12-20", "checkout": "2026-12-21", "adults": 4, "rooms": 4,
             "mode": "bookable", "top_n": 10, "exclude_booking_id": 910,
         },
-        headers={"X-BookingOne-Internal-Token": internal_tok},
+        headers=auth_hdr,
     )
     assert r_rec_excl.status_code == 200
     lp1_recs = [x for x in r_rec_excl.get_json()["recommendations"] if int(x["room_type_id"]) == 1]
     assert len(lp1_recs) == 1
     assert lp1_recs[0]["min_available_rooms"] == 4
 
-    # Fail-closed when server has empty internal_api_token: even a supplied header MUST return HTTP 403
+    # Fail-closed when server has empty internal_api_token: even a supplied header MUST return HTTP 403 for exclude_booking_id
     app_no_tok = create_app(
         catalog_loader=lambda: cat,
         service_catalog_loader=lambda: {"services": [], "hotel_services": []},
@@ -283,12 +288,16 @@ def test_bc165_direction2_new_arrival_and_stayover_blocked_by_active_96_unit_and
     assert r_fc.get_json()["error_code"] == "unauthorized_exclude_booking_id"
 
     # Negative exclude_booking_id -> HTTP 400 on both endpoints
-    assert client.post("/api/room-availability", json={
-        "room_type_id": 1, "checkin": "2026-12-20", "checkout": "2026-12-21", "exclude_booking_id": -1,
-    }).status_code == 400
-    assert client.post("/api/recommendations", json={
-        "checkin": "2026-12-20", "checkout": "2026-12-21", "adults": 2, "exclude_booking_id": -1,
-    }).status_code == 400
+    assert client.post(
+        "/api/room-availability",
+        json={"room_type_id": 1, "checkin": "2026-12-20", "checkout": "2026-12-21", "exclude_booking_id": -1},
+        headers=auth_hdr,
+    ).status_code == 400
+    assert client.post(
+        "/api/recommendations",
+        json={"checkin": "2026-12-20", "checkout": "2026-12-21", "adults": 2, "exclude_booking_id": -1},
+        headers=auth_hdr,
+    ).status_code == 400
 
 
 def test_bc165_live_mysql_bidirectional_96_parity_lp3_2026_12_17():
@@ -310,11 +319,14 @@ def test_bc165_live_mysql_bidirectional_96_parity_lp3_2026_12_17():
         internal_api_token=internal_tok_live,
     )
     client = app.test_client()
+    auth_hdr_live = {"X-BookingOne-Internal-Token": internal_tok_live}
 
     # Direction 1: /api/service-recommendations on (LP #3, checkout 2026-12-17)
-    r_d1_ok = client.post("/api/service-recommendations", json={
-        "hotel_id": 2, "room_type_id": 3, "adults": 2, "nights": 2, "rooms": 3, "checkout_date": "2026-12-17",
-    })
+    r_d1_ok = client.post(
+        "/api/service-recommendations",
+        json={"hotel_id": 2, "room_type_id": 3, "adults": 2, "nights": 2, "rooms": 3, "checkout_date": "2026-12-17"},
+        headers=auth_hdr_live,
+    )
     assert r_d1_ok.status_code == 200
     inc_96 = [s for s in r_d1_ok.get_json()["included_services"] if s["service_id"] == 96]
     assert len(inc_96) == 1
@@ -324,9 +336,11 @@ def test_bc165_live_mysql_bidirectional_96_parity_lp3_2026_12_17():
     assert inc_96[0]["turnover_check"]["remaining_turnover_slots"] == 3
     assert 427 in inc_96[0]["turnover_check"]["holding_booking_ids"]
 
-    r_d1_blk = client.post("/api/service-recommendations", json={
-        "hotel_id": 2, "room_type_id": 3, "adults": 2, "nights": 2, "rooms": 4, "checkout_date": "2026-12-17",
-    })
+    r_d1_blk = client.post(
+        "/api/service-recommendations",
+        json={"hotel_id": 2, "room_type_id": 3, "adults": 2, "nights": 2, "rooms": 4, "checkout_date": "2026-12-17"},
+        headers=auth_hdr_live,
+    )
     assert r_d1_blk.status_code == 200
     inc_96_b = [s for s in r_d1_blk.get_json()["included_services"] if s["service_id"] == 96]
     assert len(inc_96_b) == 1
@@ -335,9 +349,11 @@ def test_bc165_live_mysql_bidirectional_96_parity_lp3_2026_12_17():
     assert inc_96_b[0]["turnover_check"]["aggregate_capacity_exhausted"] is True
 
     # Direction 2: /api/room-availability on (LP #3, checkin 2026-12-17, checkout 2026-12-18)
-    r_d2_ok = client.post("/api/room-availability", json={
-        "room_type_id": 3, "checkin": "2026-12-17", "checkout": "2026-12-18", "rooms": 3,
-    })
+    r_d2_ok = client.post(
+        "/api/room-availability",
+        json={"room_type_id": 3, "checkin": "2026-12-17", "checkout": "2026-12-18", "rooms": 3},
+        headers=auth_hdr_live,
+    )
     assert r_d2_ok.status_code == 200
     j_d2_ok = r_d2_ok.get_json()
     assert j_d2_ok["available"] is True
@@ -346,9 +362,11 @@ def test_bc165_live_mysql_bidirectional_96_parity_lp3_2026_12_17():
     assert j_d2_ok["late_checkout_by_date"] == {"2026-12-17": 1}
     assert 427 in j_d2_ok["late_checkout_holding_booking_ids"]
 
-    r_d2_blk = client.post("/api/room-availability", json={
-        "room_type_id": 3, "checkin": "2026-12-17", "checkout": "2026-12-18", "rooms": 4,
-    })
+    r_d2_blk = client.post(
+        "/api/room-availability",
+        json={"room_type_id": 3, "checkin": "2026-12-17", "checkout": "2026-12-18", "rooms": 4},
+        headers=auth_hdr_live,
+    )
     assert r_d2_blk.status_code == 200
     j_d2_blk = r_d2_blk.get_json()
     assert j_d2_blk["available"] is False
@@ -358,41 +376,43 @@ def test_bc165_live_mysql_bidirectional_96_parity_lp3_2026_12_17():
     assert j_d2_blk["raw_min_available"] == 4
     assert j_d2_blk["late_checkout_reserved_on_blocking_date"] == 1
 
-    # [BC166 Security] Public client tampering exclude_booking_id=427 on live #427 MUST be blocked HTTP 403 on all 3 endpoints
+    # [BC173 GATE 30 Security] Unauthenticated client calling internal API MUST be blocked HTTP 401 on all 3 endpoints
     r_d2_tamper = client.post("/api/room-availability", json={
         "room_type_id": 3, "checkin": "2026-12-17", "checkout": "2026-12-18", "rooms": 4, "exclude_booking_id": 427,
     })
-    assert r_d2_tamper.status_code == 403
-    assert r_d2_tamper.get_json()["error_code"] == "unauthorized_exclude_booking_id"
+    assert r_d2_tamper.status_code == 401
+    assert r_d2_tamper.get_json()["error_code"] == "unauthorized_internal_api"
 
     r_rec_tamper = client.post("/api/recommendations", json={
         "checkin": "2026-12-17", "checkout": "2026-12-18", "adults": 8, "rooms": 4,
         "mode": "bookable", "top_n": 10, "exclude_booking_id": 427,
     })
-    assert r_rec_tamper.status_code == 403
-    assert r_rec_tamper.get_json()["error_code"] == "unauthorized_exclude_booking_id"
+    assert r_rec_tamper.status_code == 401
+    assert r_rec_tamper.get_json()["error_code"] == "unauthorized_internal_api"
 
     r_svc_tamper = client.post("/api/service-recommendations", json={
         "hotel_id": 2, "room_type_id": 3, "adults": 2, "nights": 2, "rooms": 4,
         "checkout_date": "2026-12-17", "exclude_booking_id": 427,
     })
-    assert r_svc_tamper.status_code == 403
-    assert r_svc_tamper.get_json()["error_code"] == "unauthorized_exclude_booking_id"
+    assert r_svc_tamper.status_code == 401
+    assert r_svc_tamper.get_json()["error_code"] == "unauthorized_internal_api"
 
     # Authorized internal server call with valid X-BookingOne-Internal-Token honors exclude_booking_id=427
     r_d2_excl = client.post(
         "/api/room-availability",
         json={"room_type_id": 3, "checkin": "2026-12-17", "checkout": "2026-12-18", "rooms": 4, "exclude_booking_id": 427},
-        headers={"X-BookingOne-Internal-Token": internal_tok_live},
+        headers=auth_hdr_live,
     )
     assert r_d2_excl.status_code == 200
     assert r_d2_excl.get_json()["available"] is True
     assert r_d2_excl.get_json()["min_available"] == 4
 
     # Direction 2 in /api/recommendations: LP #3 allowed for rooms=3, blocked for rooms=4
-    r_rec3 = client.post("/api/recommendations", json={
-        "checkin": "2026-12-17", "checkout": "2026-12-18", "adults": 6, "rooms": 3, "mode": "bookable", "top_n": 10,
-    })
+    r_rec3 = client.post(
+        "/api/recommendations",
+        json={"checkin": "2026-12-17", "checkout": "2026-12-18", "adults": 6, "rooms": 3, "mode": "bookable", "top_n": 10},
+        headers=auth_hdr_live,
+    )
     assert r_rec3.status_code == 200
     lp3_list = [x for x in r_rec3.get_json()["recommendations"] if int(x["room_type_id"]) == 3]
     assert len(lp3_list) == 1
@@ -400,9 +420,11 @@ def test_bc165_live_mysql_bidirectional_96_parity_lp3_2026_12_17():
     assert lp3_list[0]["raw_min_available_rooms"] == 4
     assert 427 in lp3_list[0]["late_checkout_holding_booking_ids"]
 
-    r_rec4 = client.post("/api/recommendations", json={
-        "checkin": "2026-12-17", "checkout": "2026-12-18", "adults": 8, "rooms": 4, "mode": "bookable", "top_n": 10,
-    })
+    r_rec4 = client.post(
+        "/api/recommendations",
+        json={"checkin": "2026-12-17", "checkout": "2026-12-18", "adults": 8, "rooms": 4, "mode": "bookable", "top_n": 10},
+        headers=auth_hdr_live,
+    )
     assert r_rec4.status_code == 200
     j_rec4 = r_rec4.get_json()
     assert 3 not in [int(x["room_type_id"]) for x in j_rec4["recommendations"]]
@@ -501,6 +523,7 @@ def test_bc165_catalog_clean_46_services_zero_removed_demos_zero_hidden_hotels()
         internal_api_token=internal_tok_live,
     )
     client = app.test_client()
+    client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = internal_tok_live
 
     # Hidden Demo hotel room type must be blocked on /api/room-availability
     hidden_rooms = [r for r in cat["rooms"] if int(r.get("An_Danh_Muc_Chinh") or 0) == 1]
@@ -666,6 +689,9 @@ def test_bc168_obs02_price_model_status_separates_research_snapshot_and_live_run
 
     app = create_app(catalog_loader=build_test_bookable_catalog)
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
     resp = client.get("/api/price-model-status")
     assert resp.status_code == 200
     body = resp.get_json()
@@ -719,6 +745,9 @@ def test_bc171_statistical_reference_vnd_is_honest_descriptive_non_ml():
 
     app = create_app(catalog_loader=build_test_bookable_catalog)
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
     resp = client.get("/api/price-model-status")
     assert resp.status_code == 200
     body = resp.get_json()
@@ -752,6 +781,9 @@ def test_bc168_obs02_price_model_status_db_unavailable_safe_fallback():
         live_runtime_stats_loader=_failing_runtime_loader,
     )
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
     resp = client.get("/api/price-model-status")
     assert resp.status_code == 200
     body = resp.get_json()
@@ -790,6 +822,9 @@ def test_t_ai_01_radius_km_empty_result_updates_status_and_message():
         service_catalog_loader=lambda: {"services": [], "hotel_services": []},
     )
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
 
     resp = client.post("/api/recommendations", json={
         "checkin": "2026-05-22",
@@ -821,6 +856,9 @@ def test_t_ai_01_radius_km_generous_and_subset_accurate_counts_and_message():
         service_catalog_loader=lambda: {"services": [], "hotel_services": []},
     )
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
 
     # Valid HCM coordinates + generous radius_km=5000 covers all 8 geocoded rooms (LP #7 has NULL coords)
     resp_gen = client.post("/api/recommendations", json={
@@ -897,6 +935,9 @@ def test_bc172_past_checkin_rejected_http_400_on_recommendations():
 
     app = create_app()
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
 
     # Historical date 2020-01-01 must return HTTP 400 with status_code="past_checkin_date"
     resp_old = client.post("/api/recommendations", json={
@@ -945,6 +986,9 @@ def test_bc172_over_budget_flag_on_soft_budget_recommendations():
 
     app = create_app()
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
 
     # Low soft budget (400k/night): all active rooms (429k..3.2M) must expose over_budget=True
     resp_low = client.post("/api/recommendations", json={
@@ -1090,6 +1134,9 @@ def test_bc172_service_recommendations_excludes_included_in_room_rate_and_respec
         service_catalog_loader=lambda: svc_catalog,
     )
     client_mock = app_mock.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client_mock.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
 
     r_low = client_mock.post("/api/service-recommendations", json={
         "hotel_id": 1,
@@ -1130,7 +1177,10 @@ def test_bc172_service_recommendations_excludes_included_in_room_rate_and_respec
 
     # 2) Live MySQL check on KS #1: #97 Buffet Breakfast must be excluded from ranked_services
     app_live = create_app()
-    r_live = app_live.test_client().post("/api/service-recommendations", json={
+    c_live = app_live.test_client()
+    if tok:
+        c_live.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
+    r_live = c_live.post("/api/service-recommendations", json={
         "hotel_id": 1,
         "room_type_id": 1,
         "adults": 2,

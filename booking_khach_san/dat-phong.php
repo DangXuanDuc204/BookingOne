@@ -7,31 +7,37 @@ require_once __DIR__ . '/includes/service-functions.php';
 require_once __DIR__ . '/includes/price-functions.php';
 require_once __DIR__ . '/includes/deposit-policy-functions.php';
 require_once __DIR__ . '/includes/booking-request-functions.php';
+require_once __DIR__ . '/includes/multiroom-booking-functions.php';
+if (is_file(__DIR__ . '/includes/loyalty-functions.php')) {
+    require_once __DIR__ . '/includes/loyalty-functions.php';
+}
 $db = (new Database())->getConnection();
 
-// ── Nhận & validate GET ───────────────────────────────────────────────────────
+// ── Nhận & validate GET (hỗ trợ cả đơn 1 loại phòng cũ ?room_id=&rooms= VÀ nhiều loại phòng ?items[rt]=qty / cartJson) ──
 $hotelId     = (int)($_GET['hotel_id']  ?? 0);
-$roomId      = (int)($_GET['room_id']   ?? 0);
+$roomItems   = boParseBookingRoomItems($_GET);
+$isMultiRoomType = (count($roomItems) > 1);
+$roomId      = !empty($roomItems) ? (int)array_key_first($roomItems) : (int)($_GET['room_id'] ?? 0);
 $hasCiParam  = array_key_exists('checkin', $_GET);
 $hasCoParam  = array_key_exists('checkout', $_GET);
 $checkin     = trim((string)($_GET['checkin']  ?? ''));
 $checkout    = trim((string)($_GET['checkout'] ?? ''));
-// Mặc định động hôm nay -> ngày mai khi truy cập trực tiếp với hotel_id & room_id mà không truyền tham số ngày
-if (!$hasCiParam && !$hasCoParam && $hotelId > 0 && $roomId > 0) {
+// Mặc định động hôm nay -> ngày mai khi truy cập trực tiếp với hotel_id & phòng mà không truyền tham số ngày
+if (!$hasCiParam && !$hasCoParam && $hotelId > 0 && !empty($roomItems)) {
     $defaultStay = boDefaultStayDates();
     $checkin     = $defaultStay['checkin'];
     $checkout    = $defaultStay['checkout'];
 }
 $rawGuests   = isset($_GET['adults']) ? (int)$_GET['adults'] : (isset($_GET['guests']) ? (int)$_GET['guests'] : 2);
 $rawChildren = isset($_GET['children']) ? (int)$_GET['children'] : 0;
-$rawRooms    = isset($_GET['rooms']) ? (int)$_GET['rooms'] : 1;
+$rawRooms    = !empty($roomItems) ? array_sum($roomItems) : (isset($_GET['rooms']) ? (int)$_GET['rooms'] : 1);
 $guests      = max(1, $rawGuests);
 $children    = max(0, $rawChildren);
 $rooms       = max(1, $rawRooms);
 
 $errors = [];
-if ($hotelId  <= 0) $errors[] = 'Thiếu thông tin khách sạn.';
-if ($roomId   <= 0) $errors[] = 'Thiếu thông tin loại phòng.';
+if ($hotelId <= 0) $errors[] = 'Thiếu thông tin khách sạn.';
+if (empty($roomItems)) $errors[] = 'Thiếu thông tin loại phòng.';
 if ($rawGuests < 1) $errors[] = 'Số lượng người lớn phải từ 1 trở lên.';
 if ($rawChildren < 0) $errors[] = 'Số lượng trẻ em không hợp lệ.';
 if ($rawRooms < 1)  $errors[] = 'Số lượng phòng phải từ 1 trở lên.';
@@ -44,6 +50,10 @@ if (!$stayDateCheck['valid']) {
 
 // ── Lấy dữ liệu nếu validate OK ──────────────────────────────────────────────
 $ks = $phong = $anhKS = $anhPhong = null;
+$roomLines = [];
+$multiEval = null;
+$availCheck = ['available' => false, 'min_available' => 0];
+$nightlyBreakdown = [];
 $giaHienTai = 0;
 $soNgay = 0;
 $taxFeePct = 10.0;
@@ -62,28 +72,27 @@ if (empty($errors)) {
     ");
     $stmt->execute([':hid' => $hotelId]);
     $ks = $stmt->fetch();
-    if (!$ks) $errors[] = 'Không tìm thấy khách sạn.';
-
-    // Loại phòng
-    $stmt2 = $db->prepare("
-        SELECT * FROM LOAI_PHONG
-        WHERE  Ma_Loai_Phong = :rid AND Ma_Khach_San = :hid AND Trang_Thai = 'active'
-        LIMIT  1
-    ");
-    $stmt2->execute([':rid' => $roomId, ':hid' => $hotelId]);
-    $phong = $stmt2->fetch();
-    if (!$phong) {
-        $errors[] = 'Không tìm thấy loại phòng.';
+    if (!$ks) {
+        $errors[] = 'Không tìm thấy khách sạn.';
     } else {
-        // Kiểm tra sức chứa phòng theo số khách (người lớn, trẻ em) và số phòng yêu cầu
-        $capCheck = checkRoomCapacity($phong, $guests, $rooms, $children);
-        if (!$capCheck['available']) {
-            $errors[] = $capCheck['message'];
+        // [WR-BOOK-002] Kiểm tra sức chứa tổng hợp, định giá từng đêm từ live MariaDB GIA_PHONG & tồn phòng PHONG_TON cho 1 hoặc N loại phòng
+        $multiEval = boValidateAndPriceMultiRoomItems($db, $hotelId, $roomItems, $checkin, $checkout, $guests, $children);
+        if (empty($multiEval['capacity_ok'])) {
+            $errors[] = (string)($multiEval['message'] ?? 'Thông tin loại phòng hoặc sức chứa không hợp lệ.');
+        } else {
+            $roomLines = (array)$multiEval['lines'];
+            $phong     = $roomLines[0]['room_row'] ?? null;
+            $anhPhong  = $roomLines[0]['anh_phong'] ?? null;
+            $rooms     = (int)$multiEval['total_rooms'];
+            $soNgay    = (int)$multiEval['nights'];
+            if (!$phong) {
+                $errors[] = 'Không tìm thấy loại phòng.';
+            }
         }
     }
 }
 
-if (empty($errors)) {
+if (empty($errors) && $multiEval !== null) {
     // Ảnh khách sạn
     $stmtA = $db->prepare("
         SELECT Duong_Dan_Anh FROM ANH_KHACHSAN
@@ -93,83 +102,74 @@ if (empty($errors)) {
     $stmtA->execute([':hid' => $hotelId]);
     $anhKS = $stmtA->fetchColumn();
 
-    // Ảnh phòng
-    $stmtAP = $db->prepare("
-        SELECT Duong_Dan_Anh FROM ANH_LOAI_PHONG
-        WHERE  Ma_Loai_Phong = :rid AND La_Anh_Chinh = 1
-        ORDER  BY Thu_Tu_Hien_Thi LIMIT 1
-    ");
-    $stmtAP->execute([':rid' => $roomId]);
-    $anhPhong = $stmtAP->fetchColumn();
+    $nightlyBreakdown = (count($roomLines) === 1) ? (array)($roomLines[0]['nightly_breakdown'] ?? []) : [];
+    $taxFeePct        = (float)$multiEval['tax_fee_pct'];
 
-    // Tính giá nhiều đêm theo lịch giá thực tế từng ngày (GIA_PHONG)
-    $soNgay    = $stayDateCheck['nights'];
-    $priceCalc = calculateMultiNightRoomPrice($db, $roomId, $checkin, $checkout, $rooms);
-    $nightlyBreakdown = $priceCalc['nightly_breakdown'] ?? [];
-
-    if ($priceCalc['ok']) {
-        $giaHienTai = (float)$priceCalc['avg_nightly_price'];
-        $tienPhong  = (float)$priceCalc['room_total'];
-        // [BC83.5] Đọc tỷ lệ thuế VAT và phí dịch vụ từ hồ sơ đối tác DOITAC (mặc định 10% VAT + 0% phí dịch vụ)
-        $taxFeePct  = 10.0;
-        if (!empty($ks['Ma_Doi_Tac'])) {
-            $stTax = $db->prepare('SELECT COALESCE(Ty_Le_Thue_VAT, 10.00) + COALESCE(Ty_Le_Phi_Dich_Vu, 0.00) FROM DOITAC WHERE Ma_Doi_Tac = :pid LIMIT 1');
-            $stTax->execute([':pid' => (int)$ks['Ma_Doi_Tac']]);
-            $rawPct = $stTax->fetchColumn();
-            if ($rawPct !== false && is_numeric($rawPct)) {
-                $taxFeePct = max(0.0, min(50.0, (float)$rawPct));
-            }
-        }
-        $thuePhi    = round($tienPhong * ($taxFeePct / 100.0));
-        $tongTien   = $tienPhong + $thuePhi;
+    if (!empty($multiEval['pricing_ok'])) {
+        $giaHienTai = (count($roomLines) === 1) ? (float)($roomLines[0]['gia_moi_dem'] ?? 0) : 0.0;
+        $tienPhong  = (float)$multiEval['room_subtotal'];
+        $thuePhi    = (float)$multiEval['tax_fee_amount'];
+        $tongTien   = (float)$multiEval['room_plus_tax'];
     } else {
         $giaHienTai = 0;
         $tienPhong  = 0;
         $thuePhi    = 0;
         $tongTien   = 0;
-        $warningPhong = $priceCalc['message'];
+        $warningPhong = (string)($multiEval['message'] ?? 'Chưa có bảng giá hợp lệ.');
     }
 
-    // Kiểm tra tồn phòng trên TẤT CẢ các đêm dùng inventory-functions (BC165: đã trừ quỹ Trả phòng muộn 15:00 #96)
-    $availCheck = checkRoomAvailability($db, $roomId, $checkin, $checkout, $rooms);
+    $availCheck = is_array($multiEval['blocking_avail_info'] ?? null)
+        ? $multiEval['blocking_avail_info']
+        : (is_array($roomLines[0]['avail_info'] ?? null) ? $roomLines[0]['avail_info'] : ['available' => false, 'min_available' => 0]);
     $hotelDepositPolicy = getHotelDepositPolicy($db, $hotelId);
 
-    if (!$availCheck['available'] && $warningPhong === '') {
-        if (($availCheck['reason'] ?? '') === 'missing_data') {
-            $warningPhong = 'Loại phòng này chưa có dữ liệu tồn phòng (hoặc chưa mở bán) cho toàn bộ các đêm bạn chọn.';
-        } elseif (($availCheck['reason'] ?? '') === 'late_checkout_turnover_reserved') {
-            $warningPhong = (string)($availCheck['message']
-                ?? ('Loại phòng này chỉ còn ' . (int)$availCheck['min_available'] . ' phòng khả dụng cho lượt nhận phòng 14:00 sau khi bảo vệ các suất Trả phòng muộn 15:00 (#96).'));
-        } elseif ($availCheck['min_available'] === 0) {
-            $warningPhong = 'Loại phòng này đã hết phòng trong khoảng ngày bạn chọn.';
-        } else {
-            $warningPhong = 'Loại phòng này chỉ còn ' . $availCheck['min_available']
-                . ' phòng trống xuyên suốt các đêm, không đủ cho yêu cầu ' . $rooms . ' phòng của bạn.';
-        }
+    if (empty($multiEval['availability_ok']) && $warningPhong === '') {
+        $warningPhong = implode(' ', (array)($multiEval['warnings'] ?? [])) ?: (string)($multiEval['message'] ?? 'Không đủ phòng trống trong khoảng ngày đã chọn.');
     } elseif (empty($hotelDepositPolicy['verified']) && (int)($ks['An_Danh_Muc_Chinh'] ?? 0) === 0 && $warningPhong === '') {
         $warningPhong = 'Khách sạn này chưa xác minh chính sách đặt cọc & thanh toán thương mại — hệ thống chưa mở đặt và thanh toán trực tiếp.';
     } elseif (!empty($_GET['error'])) {
-        $warningPhong = str_replace('|', ' ', trim($_GET['error']));
+        $warningPhong = str_replace('|', ' ', trim((string)$_GET['error']));
     }
 } else {
     $hotelDepositPolicy = getHotelDepositPolicy($db, 0);
 }
 
 $bookableServices = empty($errors)
-    ? getBookableServicesForRoom($db, $hotelId, $roomId, $guests + $children, $checkout, $rooms)
+    ? getBookableServicesForRooms($db, $hotelId, $roomItems, $guests + $children, $checkout)
     : ['selectable' => [], 'included' => [], 'unavailable_for_dates' => []];
 
-// [BC172 AI-P0-01] Hỗ trợ cả ai_svc[]=93&ai_svc[]=94 (array) và ai_svc=93,94 (CSV) đã chuẩn hóa số nguyên dương
-$aiSvcIds = [];
-if (isset($_GET['ai_svc'])) {
-    $rawAiSvcList = is_array($_GET['ai_svc']) ? $_GET['ai_svc'] : explode(',', (string)$_GET['ai_svc']);
-    foreach ($rawAiSvcList as $rawAiSid) {
-        if (is_array($rawAiSid)) continue;
-        foreach (explode(',', (string)$rawAiSid) as $piece) {
-            $sid = (int)trim($piece);
-            if ($sid > 0) $aiSvcIds[$sid] = true;
+// [AI-OPTIN-P1-01] Tách bạch dịch vụ gợi ý AI thụ động (ai_svc[] / ai_suggested[]) khỏi dịch vụ khách CHỦ ĐỘNG XÁC NHẬN CHỌN (ai_svc_confirmed=1 / svc_optin=1 / user_svc[]).
+// TUYỆT ĐỐI KHÔNG tự tick sẵn dịch vụ trả phí nếu khách hàng chưa chủ động tick xác nhận trước đó!
+$aiSuggestedIds = [];
+foreach (['ai_svc', 'ai_suggested'] as $sugKey) {
+    if (isset($_GET[$sugKey])) {
+        $rawList = is_array($_GET[$sugKey]) ? $_GET[$sugKey] : explode(',', (string)$_GET[$sugKey]);
+        foreach ($rawList as $rawSid) {
+            if (is_array($rawSid)) continue;
+            foreach (explode(',', (string)$rawSid) as $piece) {
+                $sid = (int)trim($piece);
+                if ($sid > 0) $aiSuggestedIds[$sid] = true;
+            }
         }
     }
+}
+$hasExplicitSvcOptIn = (!empty($_GET['ai_svc_confirmed']) && (string)$_GET['ai_svc_confirmed'] === '1')
+    || (!empty($_GET['svc_optin']) && (string)$_GET['svc_optin'] === '1');
+$aiSvcIds = [];
+if (isset($_GET['user_svc'])) {
+    $rawUserSvc = is_array($_GET['user_svc']) ? $_GET['user_svc'] : explode(',', (string)$_GET['user_svc']);
+    foreach ($rawUserSvc as $rawUsid) {
+        if (is_array($rawUsid)) continue;
+        foreach (explode(',', (string)$rawUsid) as $piece) {
+            $sid = (int)trim($piece);
+            if ($sid > 0) {
+                $aiSvcIds[$sid] = true;
+                $aiSuggestedIds[$sid] = true;
+            }
+        }
+    }
+} elseif ($hasExplicitSvcOptIn && !empty($aiSuggestedIds)) {
+    $aiSvcIds = $aiSuggestedIds;
 }
 $checkoutTripType = trim((string)($_GET['trip_type'] ?? ''));
 if (!in_array($checkoutTripType, ['cong_tac', 'nghi_duong', 'gia_dinh', 'cap_doi', 'nhom_ban', 'mot_minh'], true)) {
@@ -266,90 +266,97 @@ if (isset($_POST['contact_phone']) && is_string($_POST['contact_phone'])) {
     $defaultPhone = trim($_POST['contact_phone']);
 }
 
-// ── [BC172 Wave 4 — WR-BOOK-008/015] Tính điểm thưởng BookingOne khả dụng từ DB thực tế ──
+// ── [WR-AUTH-012] Tải danh sách hành khách đã lưu (HANH_KHACH_LUU) của tài khoản đang đăng nhập để điền nhanh ──
+$savedPassengers = [];
+if (empty($errors) && $isLoggedIn && currentUserId() > 0) {
+    try {
+        $stPax = $db->prepare('SELECT Ma_Hanh_Khach, Ho_Ten, Gioi_Tinh, Ngay_Sinh, Quoc_Tich, So_Giay_To, So_Dien_Thoai, Email FROM HANH_KHACH_LUU WHERE Ma_Nguoi_Dung = :uid ORDER BY Ma_Hanh_Khach DESC LIMIT 30');
+        $stPax->execute([':uid' => (int)currentUserId()]);
+        $savedPassengers = $stPax->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        $savedPassengers = [];
+    }
+}
+
+// ── [BC173 — WR-BOOK-008/015] Điểm thưởng BookingOne & Ưu đãi hạng thành viên theo cấu hình Admin (CAU_HINH_HANG_THANH_VIEN) ──
 $loyaltyUid              = $isLoggedIn ? (int)currentUserId() : 0;
 $loyaltyEarnedPoints     = 0;
 $loyaltyRedeemedPoints   = 0;
 $loyaltyAvailablePoints  = 0;
+$loyaltyTierCode         = 'bronze';
 $loyaltyTierName         = 'Đồng';
 $loyaltyTierColor        = '#cd7f32';
 $loyaltyTierIcon         = 'fa-medal';
+$loyaltyPointVndRate     = defined('BO_LOYALTY_REDEEM_VND_PER_POINT') ? max(1, (int)BO_LOYALTY_REDEEM_VND_PER_POINT) : 100;
 $loyaltyMaxCapVnd        = (int)floor(max(0.0, (float)$tienPhong) * 0.10);
 $loyaltyMaxRedeemablePts = 0;
 $loyaltyPreviewDiscount  = 0;
 $defaultUseLoyalty       = isset($_POST['use_loyalty_points']) && (string)$_POST['use_loyalty_points'] === '1';
 
+$tierDiscountInfo        = ['applied' => false, 'tier_code' => 'bronze', 'tier_name' => 'Thành viên Đồng', 'discount_pct' => 0.0, 'max_discount' => 0.0, 'discount' => 0.0];
+$initialTierDiscount     = 0.0;
+
 if (empty($errors) && $loyaltyUid > 0) {
     try {
-        // Công thức khớp 100% với diem-thuong.php: 1 điểm / 10.000 VNĐ trên đơn da_tra_phong + da_thanh_toan (trừ hoàn tiền)
-        $stEarn = $db->prepare("
-            SELECT dp.Ma_Dat_Phong, dp.Tong_Tien,
-                   COALESCE(
-                       (SELECT SUM(t.So_Tien) FROM THANHTOAN t
-                        WHERE t.Ma_Dat_Phong = dp.Ma_Dat_Phong AND t.Trang_Thai = 'thanh_cong'),
-                       0
-                   ) AS Tong_Thanh_Toan_TT,
-                   COALESCE(
-                       (SELECT SUM(h.So_Tien_Hoan_Thuc_Te) FROM HOANTIEN h
-                        WHERE h.Ma_Dat_Phong = dp.Ma_Dat_Phong AND h.Trang_Thai = 'da_hoan_tien'),
-                       0
-                   ) AS Tong_Da_Hoan
-            FROM DATPHONG dp
-            WHERE dp.Ma_Nguoi_Dung = :uid
-              AND dp.Trang_Thai_Dat_Phong = 'da_tra_phong'
-              AND dp.Trang_Thai_Thanh_Toan = 'da_thanh_toan'
-        ");
-        $stEarn->execute([':uid' => $loyaltyUid]);
-        foreach ($stEarn->fetchAll(PDO::FETCH_ASSOC) as $lr) {
-            $bookingTotal  = max(0.0, (float)($lr['Tong_Tien'] ?? 0));
-            $ttPaid        = max(0.0, (float)($lr['Tong_Thanh_Toan_TT'] ?? 0));
-            $refunded      = max(0.0, (float)($lr['Tong_Da_Hoan'] ?? 0));
-            $effectivePaid = ($ttPaid > 0.0) ? min($bookingTotal, $ttPaid) : $bookingTotal;
-            $netPaid       = max(0.0, $effectivePaid - $refunded);
-            $loyaltyEarnedPoints += (int)floor($netPaid / 10000.0);
-        }
-
-        // Trừ tổng điểm đã đổi ở các đơn chưa bị hủy (ghi nhận qua thẻ [LOYALTY_REDEEM:X_PTS=Y_VND] trong Yeu_Cau_Dac_Biet)
-        $stRedeem = $db->prepare("
-            SELECT Yeu_Cau_Dac_Biet
-            FROM DATPHONG
-            WHERE Ma_Nguoi_Dung = :uid
-              AND Trang_Thai_Dat_Phong <> 'da_huy'
-              AND Yeu_Cau_Dac_Biet LIKE '%[LOYALTY_REDEEM:%'
-        ");
-        $stRedeem->execute([':uid' => $loyaltyUid]);
-        foreach ($stRedeem->fetchAll(PDO::FETCH_COLUMN) as $noteText) {
-            if (is_string($noteText) && preg_match_all('/\[LOYALTY_REDEEM:(\d+)_PTS=\d+_VND\]/', $noteText, $matches)) {
-                foreach ($matches[1] as $ptsStr) {
-                    $loyaltyRedeemedPoints += (int)$ptsStr;
-                }
+        if (function_exists('boGetUserLoyaltySummary')) {
+            $lSum = boGetUserLoyaltySummary($db, $loyaltyUid);
+            $loyaltyAvailablePoints = max(0, (int)($lSum['available_points'] ?? $lSum['diem_tich_luy'] ?? $lSum['points'] ?? 0));
+            $loyaltyEarnedPoints    = max($loyaltyAvailablePoints, (int)($lSum['earned_points'] ?? $lSum['total_earned'] ?? $loyaltyAvailablePoints));
+            $loyaltyRedeemedPoints  = max(0, (int)($lSum['redeemed_points'] ?? $lSum['total_redeemed'] ?? 0));
+            $loyaltyTierCode        = strtolower(trim((string)($lSum['tier_code'] ?? $lSum['cap_thanh_vien'] ?? 'bronze')));
+        } else {
+            // Đọc trực tiếp cột NGUOIDUNG.Diem_Tich_Luy & Cap_Thanh_Vien đã chuẩn hóa từ Stage 2A
+            $stLoyUser = $db->prepare('SELECT Diem_Tich_Luy, Cap_Thanh_Vien FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :uid LIMIT 1');
+            $stLoyUser->execute([':uid' => $loyaltyUid]);
+            $luRow = $stLoyUser->fetch(PDO::FETCH_ASSOC);
+            if ($luRow) {
+                $loyaltyAvailablePoints = max(0, (int)($luRow['Diem_Tich_Luy'] ?? 0));
+                $loyaltyEarnedPoints    = $loyaltyAvailablePoints;
+                $loyaltyTierCode        = strtolower(trim((string)($luRow['Cap_Thanh_Vien'] ?? 'bronze')));
             }
         }
     } catch (Throwable $e) {
         error_log('[BookingOne][dat-phong][loyalty] ' . $e->getMessage());
-        $loyaltyEarnedPoints   = 0;
-        $loyaltyRedeemedPoints = 0;
+        $loyaltyAvailablePoints = 0;
     }
 
-    $loyaltyAvailablePoints = max(0, $loyaltyEarnedPoints - $loyaltyRedeemedPoints);
-    if ($loyaltyEarnedPoints >= 5000) {
-        $loyaltyTierName  = 'Kim Cương';
+    if (in_array($loyaltyTierCode, ['platinum', 'kim_cuong'], true) || $loyaltyAvailablePoints >= 5000) {
+        $loyaltyTierName  = 'Bạch Kim';
         $loyaltyTierColor = '#0194f3';
         $loyaltyTierIcon  = 'fa-gem';
-    } elseif ($loyaltyEarnedPoints >= 2000) {
+    } elseif (in_array($loyaltyTierCode, ['gold', 'vang'], true) || $loyaltyAvailablePoints >= 2000) {
         $loyaltyTierName  = 'Vàng';
         $loyaltyTierColor = '#d97706';
         $loyaltyTierIcon  = 'fa-crown';
-    } elseif ($loyaltyEarnedPoints >= 500) {
+    } elseif (in_array($loyaltyTierCode, ['silver', 'bac'], true) || $loyaltyAvailablePoints >= 500) {
         $loyaltyTierName  = 'Bạc';
         $loyaltyTierColor = '#64748b';
         $loyaltyTierIcon  = 'fa-award';
     }
-    $loyaltyMaxRedeemablePts = min($loyaltyAvailablePoints, (int)floor($loyaltyMaxCapVnd / 100));
-    $loyaltyPreviewDiscount  = $loyaltyMaxRedeemablePts * 100;
+
+    // Đánh giá giảm giá hạng thành viên cấu hình bởi Admin (mặc định 0 ₫ khi Kich_Hoat_Giam_Gia = 0)
+    $tierBase = round(max(0.0, (float)$tongTien + $initialSvcSubtotal), 2);
+    if (function_exists('boEvaluateTierDiscountForBooking')) {
+        $rawTierRes = boEvaluateTierDiscountForBooking($db, $loyaltyUid, $tierBase);
+        $tierDiscVal = round(max(0.0, (float)($rawTierRes['discount'] ?? $rawTierRes['discount_amount'] ?? $rawTierRes['discount_vnd'] ?? 0.0)), 2);
+        $tierDiscountInfo = [
+            'applied'      => ($tierDiscVal > 0.0),
+            'tier_code'    => (string)($rawTierRes['tier_code'] ?? $loyaltyTierCode),
+            'tier_name'    => (string)($rawTierRes['tier_name'] ?? $rawTierRes['label'] ?? $loyaltyTierName),
+            'discount_pct' => (float)($rawTierRes['discount_percent'] ?? $rawTierRes['discount_pct'] ?? $rawTierRes['ty_le_giam_gia'] ?? 0.0),
+            'max_discount' => (float)($rawTierRes['max_discount_cap'] ?? $rawTierRes['max_discount'] ?? $rawTierRes['giam_toi_da'] ?? 0.0),
+            'discount'     => $tierDiscVal,
+        ];
+    } else {
+        $tierDiscountInfo = boFallbackEvaluateTierDiscount($db, $loyaltyUid, $tierBase);
+    }
+    $initialTierDiscount = (float)($tierDiscountInfo['discount'] ?? 0.0);
+
+    $loyaltyMaxRedeemablePts = min($loyaltyAvailablePoints, (int)floor($loyaltyMaxCapVnd / $loyaltyPointVndRate));
+    $loyaltyPreviewDiscount  = $loyaltyMaxRedeemablePts * $loyaltyPointVndRate;
 }
 
-// ── [BC172 Wave 4 — GATE 22] Khuyến mãi công khai đang mở (KHUYENMAI / MA_GIAM_GIA) & tự động áp dụng nếu có cờ ──
+// ── [BC173 — WR-BOOK-007] Khuyến mãi tự động áp dụng (MA_GIAM_GIA.Tu_Dong_Ap_Dung=1 & KHUYENMAI.Tu_Dong_Ap_Dung=1, check_in vs booking_date) & ưu đãi công khai ──
 $autoCampaignPromo           = null;
 $initialAutoCampaignDiscount = 0.0;
 $publicCampaignOffers        = [];
@@ -357,140 +364,56 @@ $publicCampaignOffers        = [];
 if (empty($errors) && $hotelId > 0) {
     try {
         $todayPromo = function_exists('boToday') ? boToday() : date('Y-m-d');
-        $kmCols = [];
-        $mgCols = [];
-        $stPromoCols = $db->query("
-            SELECT TABLE_NAME, COLUMN_NAME
-            FROM information_schema.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND LOWER(TABLE_NAME) IN ('khuyenmai', 'ma_giam_gia')
-        ");
-        foreach ($stPromoCols->fetchAll(PDO::FETCH_ASSOC) as $pc) {
-            $tName = strtolower((string)($pc['TABLE_NAME'] ?? ''));
-            $cName = (string)($pc['COLUMN_NAME'] ?? '');
-            if ($tName === 'khuyenmai' && $cName !== '') {
-                $kmCols[strtolower($cName)] = $cName;
-            } elseif ($tName === 'ma_giam_gia' && $cName !== '') {
-                $mgCols[strtolower($cName)] = $cName;
-            }
-        }
+        $grossForPromo = round(max(0.0, (float)$tongTien + $initialSvcSubtotal), 2);
+        $autoCampaignPromo = boEvaluateAutoApplyPromotion($db, $hotelId, $grossForPromo, $checkin, false);
 
-        // 1) Kiểm tra cờ tự động áp dụng trong MA_GIAM_GIA (nếu schema có Tu_Dong_Ap_Dung / Auto_Apply)
-        $mgAutoCol = $mgCols['tu_dong_ap_dung'] ?? ($mgCols['auto_apply'] ?? null);
-        if ($mgAutoCol !== null) {
-            $stAutoMg = $db->prepare("
-                SELECT mg.Ma_Giam_Gia, mg.Code, mg.Loai_Giam, mg.Gia_Tri_Giam, mg.Gia_Tri_Don_Toi_Thieu,
-                       km.Ten_Khuyen_Mai
-                FROM MA_GIAM_GIA mg
-                LEFT JOIN KHUYENMAI km ON km.Ma_Khuyen_Mai = mg.Ma_Khuyen_Mai
-                WHERE mg.Trang_Thai = 'active'
-                  AND mg.`{$mgAutoCol}` = 1
-                  AND (mg.Ma_Khach_San IS NULL OR mg.Ma_Khach_San = :hid)
-                  AND (mg.So_Luong IS NULL OR mg.So_Luong <= 0 OR mg.So_Lan_Da_Dung < mg.So_Luong)
-                  AND (mg.Ma_Khuyen_Mai IS NULL OR (km.Trang_Thai = 'active' AND km.Ngay_Bat_Dau <= :d1 AND km.Ngay_Ket_Thuc >= :d2))
-                ORDER BY mg.Ma_Khach_San DESC, mg.Gia_Tri_Giam DESC
-            ");
-            $stAutoMg->execute([':hid' => $hotelId, ':d1' => $todayPromo, ':d2' => $todayPromo]);
-            $bestAutoDisc = -1.0;
-            foreach ($stAutoMg->fetchAll(PDO::FETCH_ASSOC) as $ar) {
-                $minOrd = round(max(0.0, (float)($ar['Gia_Tri_Don_Toi_Thieu'] ?? 0)), 2);
-                $loai   = (string)($ar['Loai_Giam'] ?? 'phan_tram');
-                $val    = max(0.0, (float)($ar['Gia_Tri_Giam'] ?? 0));
-                $disc   = ($loai === 'phan_tram')
-                    ? round($initialDisplayTotal * (min(100.0, $val) / 100.0))
-                    : round($val);
-                $disc   = round(min($initialDisplayTotal, max(0.0, $disc)), 2);
-                if ($initialDisplayTotal + 0.01 >= $minOrd && $disc > $bestAutoDisc) {
-                    $bestAutoDisc      = $disc;
-                    $autoCampaignPromo = [
-                        'source'       => 'ma_giam_gia_auto',
-                        'coupon_id'    => (int)$ar['Ma_Giam_Gia'],
-                        'code'         => (string)$ar['Code'],
-                        'label'        => trim((string)($ar['Ten_Khuyen_Mai'] ?? '')) !== '' ? (string)$ar['Ten_Khuyen_Mai'] : (string)$ar['Code'],
-                        'loai_giam'    => $loai,
-                        'gia_tri_giam' => $val,
-                        'min_order'    => $minOrd,
-                        'discount'     => $disc,
-                    ];
-                }
-            }
-        }
-
-        // 2) Kiểm tra chiến dịch KHUYENMAI có cột mức giảm trực tiếp (nếu schema bổ sung Loai_Giam_Gia & Gia_Tri_Giam)
-        if ($autoCampaignPromo === null && isset($kmCols['gia_tri_giam']) && (isset($kmCols['loai_giam_gia']) || isset($kmCols['loai_giam']))) {
-            $kmTypeCol  = $kmCols['loai_giam_gia'] ?? $kmCols['loai_giam'];
-            $kmValCol   = $kmCols['gia_tri_giam'];
-            $kmHotelCol = $kmCols['ma_khach_san'] ?? null;
-            $kmMinCol   = $kmCols['gia_tri_don_toi_thieu'] ?? null;
-            $whereHotel = $kmHotelCol !== null ? " AND (km.`{$kmHotelCol}` IS NULL OR km.`{$kmHotelCol}` = :hid)" : '';
-            $selMin     = $kmMinCol !== null ? "COALESCE(km.`{$kmMinCol}`, 0) AS Gia_Tri_Don_Toi_Thieu" : "0 AS Gia_Tri_Don_Toi_Thieu";
-            $stAutoKm   = $db->prepare("
-                SELECT km.Ma_Khuyen_Mai, km.Ten_Khuyen_Mai,
-                       km.`{$kmTypeCol}` AS Loai_Giam,
-                       km.`{$kmValCol}` AS Gia_Tri_Giam,
-                       {$selMin}
-                FROM KHUYENMAI km
-                WHERE km.Trang_Thai = 'active'
-                  AND km.Ngay_Bat_Dau <= :d1
-                  AND km.Ngay_Ket_Thuc >= :d2
-                  AND km.`{$kmValCol}` > 0
-                  {$whereHotel}
-                ORDER BY km.`{$kmValCol}` DESC
-            ");
-            $kmParams = [':d1' => $todayPromo, ':d2' => $todayPromo];
-            if ($kmHotelCol !== null) $kmParams[':hid'] = $hotelId;
-            $stAutoKm->execute($kmParams);
-            $bestKmDisc = -1.0;
-            foreach ($stAutoKm->fetchAll(PDO::FETCH_ASSOC) as $kr) {
-                $minOrd = round(max(0.0, (float)($kr['Gia_Tri_Don_Toi_Thieu'] ?? 0)), 2);
-                $loai   = strtolower((string)($kr['Loai_Giam'] ?? 'phan_tram'));
-                $loai   = in_array($loai, ['phan_tram', 'percent'], true) ? 'phan_tram' : 'so_tien';
-                $val    = max(0.0, (float)($kr['Gia_Tri_Giam'] ?? 0));
-                $disc   = ($loai === 'phan_tram')
-                    ? round($initialDisplayTotal * (min(100.0, $val) / 100.0))
-                    : round($val);
-                $disc   = round(min($initialDisplayTotal, max(0.0, $disc)), 2);
-                if ($initialDisplayTotal + 0.01 >= $minOrd && $disc > $bestKmDisc) {
-                    $bestKmDisc        = $disc;
-                    $autoCampaignPromo = [
-                        'source'       => 'khuyenmai_auto',
-                        'campaign_id'  => (int)$kr['Ma_Khuyen_Mai'],
-                        'code'         => 'KM' . (int)$kr['Ma_Khuyen_Mai'],
-                        'label'        => (string)$kr['Ten_Khuyen_Mai'],
-                        'loai_giam'    => $loai,
-                        'gia_tri_giam' => $val,
-                        'min_order'    => $minOrd,
-                        'discount'     => $disc,
-                    ];
-                }
-            }
-        }
-
-        if ($autoCampaignPromo !== null && $autoCampaignPromo['discount'] > 0) {
+        if ($autoCampaignPromo !== null && (float)($autoCampaignPromo['discount'] ?? 0) > 0) {
             $initialAutoCampaignDiscount = (float)$autoCampaignPromo['discount'];
-            $initialDisplayTotal = round(max(0.0, $initialDisplayTotal - $initialAutoCampaignDiscount), 2);
+            $initialDisplayTotal = round(max(0.0, $grossForPromo - $initialAutoCampaignDiscount), 2);
+        } else {
+            $initialDisplayTotal = $grossForPromo;
+        }
+        if ($initialTierDiscount > 0.0) {
+            // Tính lại giảm giá hạng thành viên trên phần sau auto-promo
+            $tierAfterPromoBase = $initialDisplayTotal;
+            if (function_exists('boEvaluateTierDiscountForBooking')) {
+                $r2 = boEvaluateTierDiscountForBooking($db, $loyaltyUid, $tierAfterPromoBase);
+                $initialTierDiscount = round(min($tierAfterPromoBase, max(0.0, (float)($r2['discount'] ?? $r2['discount_amount'] ?? $r2['discount_vnd'] ?? 0.0))), 2);
+            } else {
+                $r2 = boFallbackEvaluateTierDiscount($db, $loyaltyUid, $tierAfterPromoBase);
+                $initialTierDiscount = round(min($tierAfterPromoBase, (float)($r2['discount'] ?? 0.0)), 2);
+            }
+            $initialDisplayTotal = round(max(0.0, $initialDisplayTotal - $initialTierDiscount), 2);
         }
 
-        // 3) Gợi ý minh bạch tối đa 3 ưu đãi KHUYENMAI công khai đang hoạt động để khách chọn 1-click (không cộng dồn)
+        // Gợi ý minh bạch tối đa 3 ưu đãi KHUYENMAI công khai đang hoạt động để khách chọn 1-click (không cộng dồn)
         $stPubPromo = $db->prepare("
             SELECT mg.Ma_Giam_Gia, mg.Code, mg.Loai_Giam, mg.Gia_Tri_Giam, mg.Gia_Tri_Don_Toi_Thieu,
-                   km.Ten_Khuyen_Mai, km.Ngay_Ket_Thuc
+                   mg.Pham_Vi_Ap_Dung AS MG_Pham_Vi_Ngay,
+                   km.Ten_Khuyen_Mai, km.Ngay_Bat_Dau, km.Ngay_Ket_Thuc,
+                   km.Pham_Vi_Ngay AS KM_Pham_Vi_Ngay, km.Ma_Khach_San AS KM_Ma_Khach_San
             FROM MA_GIAM_GIA mg
             JOIN KHUYENMAI km ON km.Ma_Khuyen_Mai = mg.Ma_Khuyen_Mai
             WHERE mg.Trang_Thai = 'active'
               AND km.Trang_Thai = 'active'
-              AND km.Ngay_Bat_Dau <= :d1
-              AND km.Ngay_Ket_Thuc >= :d2
               AND (mg.Ma_Khach_San IS NULL OR mg.Ma_Khach_San = :hid)
+              AND (km.Ma_Khach_San IS NULL OR km.Ma_Khach_San = :hid2)
               AND (mg.So_Luong IS NULL OR mg.So_Luong <= 0 OR mg.So_Lan_Da_Dung < mg.So_Luong)
             ORDER BY mg.Gia_Tri_Don_Toi_Thieu ASC, mg.Gia_Tri_Giam DESC
-            LIMIT 6
+            LIMIT 12
         ");
-        $stPubPromo->execute([':d1' => $todayPromo, ':d2' => $todayPromo, ':hid' => $hotelId]);
-        $allPubOffers = $stPubPromo->fetchAll(PDO::FETCH_ASSOC);
-        usort($allPubOffers, static function (array $a, array $b) use ($initialDisplayTotal): int {
-            $aElig = ($initialDisplayTotal + 0.01 >= (float)$a['Gia_Tri_Don_Toi_Thieu']) ? 0 : 1;
-            $bElig = ($initialDisplayTotal + 0.01 >= (float)$b['Gia_Tri_Don_Toi_Thieu']) ? 0 : 1;
+        $stPubPromo->execute([':hid' => $hotelId, ':hid2' => $hotelId]);
+        $allPubOffers = [];
+        foreach ($stPubPromo->fetchAll(PDO::FETCH_ASSOC) as $po) {
+            $useCi = (strtolower((string)($po['MG_Pham_Vi_Ngay'] ?? '')) === 'check_in' || strtolower((string)($po['KM_Pham_Vi_Ngay'] ?? '')) === 'check_in');
+            $cmpD = ($useCi && validateStrictYmdDate($checkin)) ? $checkin : $todayPromo;
+            if (!empty($po['Ngay_Bat_Dau']) && $cmpD < (string)$po['Ngay_Bat_Dau']) continue;
+            if (!empty($po['Ngay_Ket_Thuc']) && $cmpD > (string)$po['Ngay_Ket_Thuc']) continue;
+            $allPubOffers[] = $po;
+        }
+        usort($allPubOffers, static function (array $a, array $b) use ($grossForPromo): int {
+            $aElig = ($grossForPromo + 0.01 >= (float)$a['Gia_Tri_Don_Toi_Thieu']) ? 0 : 1;
+            $bElig = ($grossForPromo + 0.01 >= (float)$b['Gia_Tri_Don_Toi_Thieu']) ? 0 : 1;
             if ($aElig !== $bElig) return $aElig <=> $bElig;
             return ((float)$a['Gia_Tri_Don_Toi_Thieu']) <=> ((float)$b['Gia_Tri_Don_Toi_Thieu']);
         });
@@ -636,6 +559,9 @@ include 'includes/navbar.php';
 <!-- Hidden fields (không truyền tổng tiền / tiền cọc từ frontend; 100% tính tại backend) -->
 <input type="hidden" name="hotel_id"       value="<?= $hotelId ?>">
 <input type="hidden" name="room_id"        value="<?= $roomId ?>">
+<?php foreach ($roomLines as $rlHidden): ?>
+<input type="hidden" name="items[<?= (int)$rlHidden['ma_loai_phong'] ?>]" value="<?= (int)$rlHidden['so_luong_phong'] ?>">
+<?php endforeach; ?>
 <input type="hidden" name="checkin"        value="<?= e($checkin) ?>">
 <input type="hidden" name="checkout"       value="<?= e($checkout) ?>">
 <input type="hidden" name="guests"         value="<?= $guests ?>">
@@ -677,52 +603,87 @@ include 'includes/navbar.php';
             </div>
         </div>
 
-        <!-- Card 2: Thông tin phòng -->
+        <!-- Card 2: Thông tin phòng (hỗ trợ 1 hoặc nhiều loại phòng trong cùng 1 đơn WR-BOOK-002) -->
         <div class="booking-card">
             <h2 class="booking-card-title">
-                <i class="fa-solid fa-door-open"></i> Phòng đã chọn
+                <i class="fa-solid fa-door-open"></i>
+                <?= $isMultiRoomType ? ('Các phòng đã chọn (' . count($roomLines) . ' loại · ' . $rooms . ' phòng)') : 'Phòng đã chọn' ?>
             </h2>
-            <div class="booking-room-info">
-                <img src="<?= imageUrlPhong($anhPhong, $phong['Ten_Loai_Phong'] ?? '', '') ?>"
-                     alt="<?= e($phong['Ten_Loai_Phong']) ?>" class="booking-room-img">
-                <div class="booking-room-detail">
-                    <h3><?= e($phong['Ten_Loai_Phong']) ?></h3>
-                    <div class="booking-room-features">
-                        <?php if (!empty($phong['Loai_Giuong'])): ?>
-                        <span><i class="fa-solid fa-bed"></i> <?= e($phong['Loai_Giuong']) ?></span>
+            <div style="display:flex;flex-direction:column;gap:12px">
+                <?php foreach ($roomLines as $rLine):
+                    $rlRoomRow = $rLine['room_row'] ?? [];
+                ?>
+                <div class="booking-room-info" style="<?= $isMultiRoomType ? 'padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc' : '' ?>">
+                    <img src="<?= imageUrlPhong($rLine['anh_phong'] ?? null, (string)$rLine['ten_loai_phong'], '') ?>"
+                         alt="<?= e((string)$rLine['ten_loai_phong']) ?>" class="booking-room-img">
+                    <div class="booking-room-detail" style="flex:1">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                            <h3 style="margin:0"><?= e((string)$rLine['ten_loai_phong']) ?></h3>
+                            <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:12px;font-weight:800">
+                                ×<?= (int)$rLine['so_luong_phong'] ?> phòng
+                            </span>
+                        </div>
+                        <div class="booking-room-features" style="margin-top:6px">
+                            <?php if (!empty($rLine['loai_giuong'])): ?>
+                            <span><i class="fa-solid fa-bed"></i> <?= e((string)$rLine['loai_giuong']) ?></span>
+                            <?php endif; ?>
+                            <?php if (!empty($rLine['dien_tich_m2'])): ?>
+                            <span><i class="fa-solid fa-expand"></i> <?= (int)$rLine['dien_tich_m2'] ?>m²</span>
+                            <?php endif; ?>
+                            <span><i class="fa-solid fa-user"></i> Tối đa <?= (int)$rLine['max_adults_per_room'] ?> NL<?= (int)$rLine['max_children_per_room'] > 0 ? (', ' . (int)$rLine['max_children_per_room'] . ' TE') : '' ?> / phòng</span>
+                            <span><i class="fa-solid fa-users"></i> Phân bổ: <?= (int)$rLine['so_nguoi_lon'] ?> NL<?= (int)$rLine['so_tre_em'] > 0 ? (', ' . (int)$rLine['so_tre_em'] . ' TE') : '' ?></span>
+                        </div>
+                        <?php if ($isMultiRoomType && !empty($rLine['price_ok'])): ?>
+                        <div style="margin-top:6px;font-size:12.5px;color:#0f172a;font-weight:700">
+                            Tạm tính hạng phòng này (<?= $soNgay ?> đêm × <?= (int)$rLine['so_luong_phong'] ?> phòng): <span style="color:#ff5e1f"><?= formatPrice((float)$rLine['thanh_tien']) ?></span>
+                        </div>
                         <?php endif; ?>
-                        <?php if (!empty($phong['Dien_Tich_M2'])): ?>
-                        <span><i class="fa-solid fa-expand"></i> <?= (int)$phong['Dien_Tich_M2'] ?>m²</span>
-                        <?php endif; ?>
-                        <?php if (!empty($phong['So_Nguoi_Lon_Toi_Da'])): ?>
-                        <span><i class="fa-solid fa-user"></i> Tối đa <?= (int)$phong['So_Nguoi_Lon_Toi_Da'] ?> người</span>
-                        <?php endif; ?>
-                    </div>
-                    <div class="booking-policies">
-                        <span class="policy-tag policy-tag--blue"><?= e($hotelDepositPolicy['mode_label'] ?? 'Chính sách thanh toán theo KS') ?></span>
-                        <span class="policy-tag policy-tag--green"><?= e($hotelDepositPolicy['cancel_summary'] ?? 'Chính sách hủy theo KS') ?></span>
                     </div>
                 </div>
+                <?php endforeach; ?>
+            </div>
+            <div class="booking-policies" style="margin-top:10px">
+                <span class="policy-tag policy-tag--blue"><?= e($hotelDepositPolicy['mode_label'] ?? 'Chính sách thanh toán theo KS') ?></span>
+                <span class="policy-tag policy-tag--green"><?= e($hotelDepositPolicy['cancel_summary'] ?? 'Chính sách hủy theo KS') ?></span>
             </div>
         </div>
 
-        <!-- Card 3: Thông tin liên hệ -->
+        <!-- Card 3: Thông tin liên hệ & Khách lưu trú (WR-AUTH-012 + WR-BOOK-010) -->
         <div class="booking-card">
             <h2 class="booking-card-title">
-                <i class="fa-solid fa-user-pen"></i> Thông tin người liên hệ
+                <i class="fa-solid fa-user-pen"></i> Thông tin người liên hệ &amp; Khách lưu trú
             </h2>
             <?php if (!$isLoggedIn): ?>
             <div class="booking-login-hint">
                 <i class="fa-solid fa-circle-info"></i>
                 <span>
                     <a href="<?= BASE_URL ?>dang-nhap.php?redirect=<?= urlencode($_SERVER['REQUEST_URI']) ?>">Đăng nhập</a>
-                    để quản lý đặt phòng dễ dàng hơn.
+                    để quản lý đặt phòng và điền nhanh từ danh sách hành khách đã lưu.
                 </span>
+            </div>
+            <?php elseif (!empty($savedPassengers)): ?>
+            <div id="boSavedPassengersBar" style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:#f0f9ff;border:1px solid #bae6fd">
+                <div style="font-size:12.5px;font-weight:700;color:#0369a1;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                    <span><i class="fa-solid fa-address-book"></i> Chọn nhanh từ hành khách đã lưu (<?= count($savedPassengers) ?>)</span>
+                    <a href="<?= BASE_URL ?>hanh-khach.php" target="_blank" style="font-size:11.5px;color:#0284c7;text-decoration:underline">Quản lý danh sách</a>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                    <?php foreach ($savedPassengers as $spIdx => $sp): ?>
+                    <button type="button"
+                            class="bo-saved-pax-chip"
+                            data-pax-index="<?= (int)$spIdx ?>"
+                            style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid #7dd3fc;background:#fff;color:#0c4a6e;font-size:12px;font-weight:600;cursor:pointer">
+                        <i class="fa-solid fa-user-check fa-xs" style="color:#0284c7"></i>
+                        <span><?= e((string)$sp['Ho_Ten']) ?></span>
+                        <?php if (!empty($sp['So_Giay_To'])): ?><small style="color:#64748b">· <?= e((string)$sp['So_Giay_To']) ?></small><?php endif; ?>
+                    </button>
+                    <?php endforeach; ?>
+                </div>
             </div>
             <?php endif; ?>
             <div class="booking-form-grid">
                 <div class="bf-field bf-field--full">
-                    <label for="contact_name">Họ và tên <span class="req">*</span></label>
+                    <label for="contact_name">Họ và tên người liên hệ <span class="req">*</span></label>
                     <input type="text" id="contact_name" name="contact_name"
                            value="<?= e($defaultName) ?>"
                            placeholder="Nguyễn Văn A" required>
@@ -744,6 +705,39 @@ include 'includes/navbar.php';
                     <textarea id="special_request" name="special_request"
                               rows="3"
                               placeholder="Ví dụ: phòng tầng cao, giường đôi, đến muộn..."></textarea>
+                </div>
+            </div>
+
+            <!-- Danh sách khách lưu trú thực tế (lưu vào KHACH_O) -->
+            <div style="margin-top:16px;padding-top:14px;border-top:1px dashed #cbd5e1" id="boStayGuestsSection">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                    <div>
+                        <strong style="font-size:13.5px;color:#0f172a"><i class="fa-solid fa-passport" style="color:#0284c7"></i> Danh sách khách lưu trú (tùy chọn bổ sung)</strong>
+                        <div style="font-size:11.8px;color:#64748b">Nếu bỏ trống, hệ thống mặc định lưu người liên hệ làm khách lưu trú chính vào hồ sơ nhận phòng.</div>
+                    </div>
+                    <button type="button" id="btnAddStayGuestRow" style="padding:6px 11px;border-radius:8px;border:1px solid #0284c7;background:#f0f9ff;color:#0369a1;font-size:12px;font-weight:700;cursor:pointer">
+                        <i class="fa-solid fa-user-plus"></i> Thêm khách lưu trú
+                    </button>
+                </div>
+                <div id="boStayGuestsContainer" style="display:flex;flex-direction:column;gap:8px">
+                    <div class="bo-stay-guest-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;padding:10px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc">
+                        <div>
+                            <label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Họ tên khách #1</label>
+                            <input type="text" name="guests_list[0][ho_ten]" class="bo-g-name" value="<?= e($defaultName) ?>" placeholder="Họ tên khách lưu trú" maxlength="100" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px">
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">CCCD / Hộ chiếu</label>
+                            <input type="text" name="guests_list[0][so_giay_to]" class="bo-g-id" placeholder="Tùy chọn" maxlength="50" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px">
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Quốc tịch</label>
+                            <input type="text" name="guests_list[0][quoc_tich]" class="bo-g-nation" value="Việt Nam" maxlength="100" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px">
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Ngày sinh</label>
+                            <input type="date" name="guests_list[0][ngay_sinh]" class="bo-g-dob" max="<?= e(date('Y-m-d')) ?>" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px">
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -827,7 +821,12 @@ include 'includes/navbar.php';
             <?php if ($precheckedSvcCount > 0): ?>
             <div id="aiPreselectedServicesBanner" style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:12.5px;color:#0369a1;display:flex;align-items:center;gap:8px">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
-                <span>Đã tự động chọn sẵn <strong><?= (int)$precheckedSvcCount ?> dịch vụ AI gợi ý</strong> từ lựa chọn trước đó. Tổng tiền bên phải đã được cập nhật — bạn có thể bỏ chọn hoặc đổi số lượng tùy ý.</span>
+                <span>Đã giữ <strong><?= (int)$precheckedSvcCount ?> dịch vụ bạn đã chủ động chọn</strong> ở bước trước. Tổng tiền bên phải đã được cập nhật — bạn có thể bỏ chọn hoặc đổi số lượng tùy ý.</span>
+            </div>
+            <?php elseif (!empty($aiSuggestedIds)): ?>
+            <div id="aiSuggestedOptInHint" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:12.5px;color:#334155;display:flex;align-items:center;gap:8px">
+                <i class="fa-solid fa-circle-info" style="color:#0284c7"></i>
+                <span>Các dịch vụ mang nhãn <strong>AI gợi ý</strong> bên dưới đang <strong>bỏ chọn mặc định</strong> — hãy chủ động tích chọn nếu bạn muốn bổ sung vào đơn đặt phòng.</span>
             </div>
             <?php endif; ?>
             <div style="display:flex;flex-direction:column;gap:10px" id="bookableServicesList">
@@ -837,10 +836,12 @@ include 'includes/navbar.php';
                     $unitPrice = (float)$svc['gia_thuc_te'];
                     $isPrecheckedAi = isset($aiSvcIds[$sid]);
                     $aiMeta = $aiSvcMetaById[$sid] ?? null;
-                    $isAiSuggested = $isPrecheckedAi || isset($aiTopRecById[$sid]);
+                    $isAiSuggested = $isPrecheckedAi || isset($aiSuggestedIds[$sid]) || isset($aiTopRecById[$sid]);
                     $aiReasonText = trim((string)($aiMeta['reason'] ?? ''));
-                    if ($isPrecheckedAi && $aiReasonText === '') {
-                        $aiReasonText = 'Được chọn sẵn từ gợi ý AI phù hợp với lịch trình của bạn';
+                    if ($isAiSuggested && $aiReasonText === '') {
+                        $aiReasonText = $isPrecheckedAi
+                            ? 'Dịch vụ bạn đã chọn từ gợi ý AI phù hợp với lịch trình của bạn'
+                            : 'Gợi ý từ AI phù hợp với chuyến đi — tích chọn nếu có nhu cầu';
                     }
                 ?>
                 <div class="booking-service-row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid <?= $isPrecheckedAi ? '#38bdf8' : ($isAiSuggested ? '#bae6fd' : '#e2e8f0') ?>;border-radius:10px;padding:10px 12px;background:<?= $isPrecheckedAi ? '#f0f9ff' : '#fff' ?>">
@@ -922,7 +923,7 @@ include 'includes/navbar.php';
 
         <!-- Card 4: Phương thức thanh toán theo Chính sách Khách sạn đã xác minh (BC92) -->
         <?php
-        $depCalc   = calculateDepositAmountsForTotal((float)$initialDisplayTotal, $hotelDepositPolicy);
+        $depCalc   = calculateDepositAmountsForTotal((float)$initialDisplayTotal, $hotelDepositPolicy, (int)$rooms, (int)$soNgay);
         $polMode   = (string)($hotelDepositPolicy['mode'] ?? 'unverified');
         $tienCoc   = (float)$depCalc['deposit_required'];
         $conLai    = (float)$depCalc['remaining_balance'];
@@ -977,7 +978,7 @@ include 'includes/navbar.php';
                         <i class="fa-solid fa-building-columns"></i>
                     </div>
                     <div class="po-body">
-                        <div class="po-title">Đặt cọc <?= formatPrice($tienCoc) ?> qua VNPAY <span class="po-badge po-badge--blue">VNPAY Sandbox 2.1.0</span></div>
+                        <div class="po-title">Đặt cọc <span id="optVnpayDepositTitleAmt"><?= formatPrice($tienCoc) ?></span> qua VNPAY <span class="po-badge po-badge--blue">VNPAY Sandbox 2.1.0</span></div>
                         <div class="po-desc"><?= e($depShort) ?> · <?= e($hotelDepositPolicy['collect_timing_label']) ?> · Phần còn lại: <?= e($hotelDepositPolicy['balance_timing_label']) ?>.</div>
                     </div>
                     <div class="po-amount">
@@ -996,7 +997,7 @@ include 'includes/navbar.php';
                         <i class="fa-solid fa-credit-card"></i>
                     </div>
                     <div class="po-body">
-                        <div class="po-title">Thanh toán <?= formatPrice($initialDisplayTotal) ?> qua VNPAY <span class="po-badge po-badge--blue">VNPAY Sandbox 2.1.0</span></div>
+                        <div class="po-title">Thanh toán <span id="optVnpayFullTitleAmt"><?= formatPrice($initialDisplayTotal) ?></span> qua VNPAY <span class="po-badge po-badge--blue">VNPAY Sandbox 2.1.0</span></div>
                         <div class="po-desc"><?= e($hotelDepositPolicy['collect_timing_label']) ?> · Số tiền còn lại sau thanh toán: 0 ₫.</div>
                     </div>
                     <div class="po-amount">
@@ -1068,7 +1069,7 @@ include 'includes/navbar.php';
             </h2>
 
             <div class="bs-hotel-name"><?= e($ks['Ten_Khach_San']) ?></div>
-            <div class="bs-room-name"><?= e($phong['Ten_Loai_Phong']) ?></div>
+            <div class="bs-room-name"><?= e($isMultiRoomType ? boFormatBookingRoomsSummary($roomLines) : (string)($phong['Ten_Loai_Phong'] ?? '')) ?></div>
 
             <div class="bs-dates">
                 <div class="bs-date-item">
@@ -1085,11 +1086,21 @@ include 'includes/navbar.php';
             <div class="bs-meta">
                 <span><i class="fa-solid fa-moon"></i> <?= $soNgay ?> đêm</span>
                 <span><i class="fa-solid fa-user"></i> <?= $guests ?> người lớn<?= $children > 0 ? ', ' . $children . ' trẻ em' : '' ?></span>
-                <span><i class="fa-solid fa-door-closed"></i> <?= $rooms ?> phòng</span>
+                <span><i class="fa-solid fa-door-closed"></i> <?= $rooms ?> phòng<?= $isMultiRoomType ? (' (' . count($roomLines) . ' loại)') : '' ?></span>
             </div>
 
             <div class="bs-price-rows">
-                <?php if (!empty($nightlyBreakdown)): ?>
+                <?php if ($isMultiRoomType): ?>
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:12px">
+                    <div style="font-weight:700;color:#334155;margin-bottom:4px">Chi tiết từng loại phòng (<?= $soNgay ?> đêm):</div>
+                    <?php foreach ($roomLines as $rSumLine): ?>
+                    <div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0;color:#334155;border-bottom:1px dashed #e2e8f0">
+                        <span><?= e((string)$rSumLine['ten_loai_phong']) ?> ×<?= (int)$rSumLine['so_luong_phong'] ?></span>
+                        <strong><?= formatPrice((float)$rSumLine['thanh_tien']) ?></strong>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php elseif (!empty($nightlyBreakdown)): ?>
                 <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:12px">
                     <div style="font-weight:700;color:#334155;margin-bottom:4px">Chi tiết giá từng đêm (<?= $rooms ?> phòng):</div>
                     <?php foreach ($nightlyBreakdown as $nb): ?>
@@ -1118,6 +1129,10 @@ include 'includes/navbar.php';
                 <div class="bs-price-row" id="bsDiscountRow" style="display:<?= $initialAutoCampaignDiscount > 0 ? 'flex' : 'none' ?>;color:#16a34a;font-weight:600">
                     <span>Giảm giá (<span id="bsCouponLabel"><?= $initialAutoCampaignDiscount > 0 ? e((string)($autoCampaignPromo['label'] ?? '')) : '' ?></span>)</span>
                     <span id="bsDiscountAmt">-<?= formatPrice($initialAutoCampaignDiscount) ?></span>
+                </div>
+                <div class="bs-price-row" id="bsTierDiscountRow" style="display:<?= $initialTierDiscount > 0 ? 'flex' : 'none' ?>;color:#0284c7;font-weight:600">
+                    <span>Ưu đãi hạng (<span id="bsTierLabel"><?= e((string)($tierDiscountInfo['tier_name'] ?? '')) ?></span>)</span>
+                    <span id="bsTierDiscountAmt">-<?= formatPrice($initialTierDiscount) ?></span>
                 </div>
                 <div class="bs-price-row" id="bsLoyaltyRow" style="display:none;color:#059669;font-weight:600">
                     <span>Điểm thưởng (<span id="bsLoyaltyPtsLabel">0</span> điểm)</span>
@@ -1287,8 +1302,14 @@ var AUTO_CAMPAIGN_MIN    = <?= json_encode((float)($autoCampaignPromo['min_order
 var MANUAL_COUPON_APPLIED = false;
 var MANUAL_COUPON_LABEL   = '';
 var CURRENT_DISCOUNT = <?= json_encode((float)$initialAutoCampaignDiscount) ?>;
+var TIER_DISCOUNT_ACTIVE = <?= !empty($tierDiscountInfo['applied']) ? 'true' : 'false' ?>;
+var TIER_DISCOUNT_PCT    = <?= json_encode((float)($tierDiscountInfo['discount_pct'] ?? 0.0)) ?>;
+var TIER_DISCOUNT_CAP    = <?= json_encode((float)($tierDiscountInfo['max_discount'] ?? 0.0)) ?>;
+var TIER_DISCOUNT_LABEL  = <?= json_encode((string)($tierDiscountInfo['tier_name'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
+var LOYALTY_POINT_VND_RATE   = <?= (int)$loyaltyPointVndRate ?>;
 var LOYALTY_AVAILABLE_POINTS = <?= (int)$loyaltyAvailablePoints ?>;
 var LOYALTY_MAX_CAP_VND      = <?= (int)$loyaltyMaxCapVnd ?>;
+var SAVED_PASSENGERS_DATA    = <?= json_encode($savedPassengers ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
 var TONG_TIEN = <?= json_encode((float)($initialDisplayTotal ?? 0)) ?>;
 var TIEN_COC  = <?= json_encode((float)($tienCoc ?? 0)) ?>;
 var CON_LAI   = <?= json_encode((float)($conLai ?? 0)) ?>;
@@ -1359,10 +1380,32 @@ function recalculateBookingTotal() {
 
     var afterPromo = Math.max(0, grossTotal - effectivePromoDiscount);
 
-    // Tính đổi Điểm thưởng BookingOne (1 điểm = 100 VNĐ, trần <= 10% tiền phòng, không vượt số tiền còn lại)
-    var maxLoyaltyVnd = Math.min(LOYALTY_AVAILABLE_POINTS * 100, LOYALTY_MAX_CAP_VND, Math.floor(afterPromo));
-    var eligiblePts = Math.max(0, Math.floor(maxLoyaltyVnd / 100));
-    var eligibleLoyaltyVnd = eligiblePts * 100;
+    // Tính ưu đãi hạng thành viên theo cấu hình Admin (0 ₫ nếu chưa kích hoạt)
+    var tierDiscount = 0;
+    if (TIER_DISCOUNT_ACTIVE && TIER_DISCOUNT_PCT > 0 && afterPromo > 0) {
+        var rawTier = Math.round(afterPromo * (Math.min(50, TIER_DISCOUNT_PCT) / 100.0));
+        if (TIER_DISCOUNT_CAP > 0) rawTier = Math.min(rawTier, TIER_DISCOUNT_CAP);
+        tierDiscount = Math.min(afterPromo, Math.max(0, rawTier));
+    }
+    var afterTier = Math.max(0, afterPromo - tierDiscount);
+
+    var bsTierRow = document.getElementById('bsTierDiscountRow');
+    var bsTierAmt = document.getElementById('bsTierDiscountAmt');
+    var bsTierLbl = document.getElementById('bsTierLabel');
+    if (bsTierRow && bsTierAmt) {
+        if (tierDiscount > 0) {
+            bsTierRow.style.display = 'flex';
+            if (bsTierLbl) bsTierLbl.textContent = TIER_DISCOUNT_LABEL;
+            bsTierAmt.textContent = '-' + fmtVND(tierDiscount);
+        } else {
+            bsTierRow.style.display = 'none';
+        }
+    }
+
+    // Tính đổi Điểm thưởng BookingOne (1 điểm = LOYALTY_POINT_VND_RATE VNĐ, trần <= 10% tiền phòng, không vượt số tiền còn lại)
+    var maxLoyaltyVnd = Math.min(LOYALTY_AVAILABLE_POINTS * LOYALTY_POINT_VND_RATE, LOYALTY_MAX_CAP_VND, Math.floor(afterTier));
+    var eligiblePts = Math.max(0, Math.floor(maxLoyaltyVnd / LOYALTY_POINT_VND_RATE));
+    var eligibleLoyaltyVnd = eligiblePts * LOYALTY_POINT_VND_RATE;
 
     var loyaltyUsePtsText = document.getElementById('loyaltyUsePtsText');
     var loyaltyUseAmtText = document.getElementById('loyaltyUseAmtText');
@@ -1377,7 +1420,7 @@ function recalculateBookingTotal() {
         loyaltyDiscount = eligibleLoyaltyVnd;
     }
 
-    TONG_TIEN = Math.max(0, afterPromo - loyaltyDiscount);
+    TONG_TIEN = Math.max(0, afterTier - loyaltyDiscount);
     TIEN_COC  = computePreviewDeposit(TONG_TIEN);
     CON_LAI   = Math.max(0, TONG_TIEN - TIEN_COC);
 
@@ -1422,10 +1465,14 @@ function recalculateBookingTotal() {
 
     var optPayHotelLater = document.querySelector('#opt_pay_hotel .po-later strong');
     if (optPayHotelLater) optPayHotelLater.textContent = fmtVND(TONG_TIEN);
+    var optVnpDepTitleAmt = document.getElementById('optVnpayDepositTitleAmt');
+    if (optVnpDepTitleAmt) optVnpDepTitleAmt.textContent = fmtVND(TIEN_COC);
     var optVnpDepNow = document.querySelector('#opt_vnpay_deposit .po-now strong');
     if (optVnpDepNow) optVnpDepNow.textContent = fmtVND(TIEN_COC);
     var optVnpDepLater = document.querySelector('#opt_vnpay_deposit .po-later strong');
     if (optVnpDepLater) optVnpDepLater.textContent = fmtVND(CON_LAI);
+    var optVnpFullTitleAmt = document.getElementById('optVnpayFullTitleAmt');
+    if (optVnpFullTitleAmt) optVnpFullTitleAmt.textContent = fmtVND(TONG_TIEN);
     var optVnpFullNow = document.querySelector('#opt_vnpay_full .po-now strong');
     if (optVnpFullNow) optVnpFullNow.textContent = fmtVND(TONG_TIEN);
 
@@ -1449,7 +1496,7 @@ function updatePaymentUI(method) {
     var checked = document.querySelector('input[name="payment_method"]:checked');
     if (checked) checked.closest('.payment-option').classList.add('payment-option--active');
 
-    function fmt(n) { return n.toLocaleString('vi-VN') + ' ₫'; }
+    function fmt(n) { return Math.round(n).toLocaleString('vi-VN') + ' ₫'; }
 
     var bsNowAmt   = document.getElementById('bsPayNowAmt');
     var bsLaterAmt = document.getElementById('bsPayLaterAmt');
@@ -1566,6 +1613,74 @@ document.addEventListener('DOMContentLoaded', function() {
             var codeInput = document.getElementById('couponCodeInput');
             if (codeInput && codeInput.value.trim() !== '') {
                 applyCouponCheck();
+            }
+        });
+    });
+
+    // [WR-AUTH-012 + WR-BOOK-010] Điền nhanh từ hành khách đã lưu & thêm dòng khách lưu trú KHACH_O
+    var guestsContainer = document.getElementById('boStayGuestsContainer');
+    var btnAddGuest = document.getElementById('btnAddStayGuestRow');
+    function addStayGuestRow(prefill) {
+        if (!guestsContainer) return null;
+        var idx = guestsContainer.querySelectorAll('.bo-stay-guest-row').length;
+        if (idx >= 20) return null;
+        var row = document.createElement('div');
+        row.className = 'bo-stay-guest-row';
+        row.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;padding:10px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;position:relative';
+        row.innerHTML = ''
+            + '<div><label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Họ tên khách #' + (idx + 1) + '</label>'
+            + '<input type="text" name="guests_list[' + idx + '][ho_ten]" class="bo-g-name" placeholder="Họ tên khách lưu trú" maxlength="100" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px"></div>'
+            + '<div><label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">CCCD / Hộ chiếu</label>'
+            + '<input type="text" name="guests_list[' + idx + '][so_giay_to]" class="bo-g-id" placeholder="Tùy chọn" maxlength="50" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px"></div>'
+            + '<div><label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Quốc tịch</label>'
+            + '<input type="text" name="guests_list[' + idx + '][quoc_tich]" class="bo-g-nation" value="Việt Nam" maxlength="100" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px"></div>'
+            + '<div style="display:flex;gap:6px;align-items:flex-end"><div style="flex:1"><label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Ngày sinh</label>'
+            + '<input type="date" name="guests_list[' + idx + '][ngay_sinh]" class="bo-g-dob" max="<?= e(date('Y-m-d')) ?>" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px"></div>'
+            + '<button type="button" class="bo-rm-guest-btn" title="Xóa dòng" style="height:33px;padding:0 9px;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;cursor:pointer"><i class="fa-solid fa-xmark"></i></button></div>';
+        guestsContainer.appendChild(row);
+        var rmBtn = row.querySelector('.bo-rm-guest-btn');
+        if (rmBtn) rmBtn.addEventListener('click', function(){ row.remove(); });
+        if (prefill) {
+            if (prefill.Ho_Ten) row.querySelector('.bo-g-name').value = prefill.Ho_Ten;
+            if (prefill.So_Giay_To) row.querySelector('.bo-g-id').value = prefill.So_Giay_To;
+            if (prefill.Quoc_Tich) row.querySelector('.bo-g-nation').value = prefill.Quoc_Tich;
+            if (prefill.Ngay_Sinh) row.querySelector('.bo-g-dob').value = prefill.Ngay_Sinh;
+        }
+        return row;
+    }
+    if (btnAddGuest) {
+        btnAddGuest.addEventListener('click', function(){ addStayGuestRow(null); });
+    }
+    document.querySelectorAll('.bo-saved-pax-chip').forEach(function(chip) {
+        chip.addEventListener('click', function() {
+            var pIdx = parseInt(chip.getAttribute('data-pax-index') || '-1', 10);
+            var pax = (Array.isArray(SAVED_PASSENGERS_DATA) && pIdx >= 0) ? SAVED_PASSENGERS_DATA[pIdx] : null;
+            if (!pax) return;
+            var cName = document.getElementById('contact_name');
+            var cEmail = document.getElementById('contact_email');
+            var cPhone = document.getElementById('contact_phone');
+            if (cName && !cName.value.trim() && pax.Ho_Ten) cName.value = pax.Ho_Ten;
+            if (cEmail && !cEmail.value.trim() && pax.Email) cEmail.value = pax.Email;
+            if (cPhone && !cPhone.value.trim() && pax.So_Dien_Thoai) cPhone.value = pax.So_Dien_Thoai;
+            if (guestsContainer) {
+                var targetRow = null;
+                var rows = guestsContainer.querySelectorAll('.bo-stay-guest-row');
+                for (var i = 0; i < rows.length; i++) {
+                    var nm = rows[i].querySelector('.bo-g-name');
+                    var idf = rows[i].querySelector('.bo-g-id');
+                    if (nm && (!nm.value.trim() || (i === 0 && idf && !idf.value.trim()))) {
+                        targetRow = rows[i];
+                        break;
+                    }
+                }
+                if (!targetRow) {
+                    targetRow = addStayGuestRow(pax);
+                } else {
+                    if (pax.Ho_Ten) targetRow.querySelector('.bo-g-name').value = pax.Ho_Ten;
+                    if (pax.So_Giay_To) targetRow.querySelector('.bo-g-id').value = pax.So_Giay_To;
+                    if (pax.Quoc_Tich) targetRow.querySelector('.bo-g-nation').value = pax.Quoc_Tich;
+                    if (pax.Ngay_Sinh) targetRow.querySelector('.bo-g-dob').value = pax.Ngay_Sinh;
+                }
             }
         });
     });

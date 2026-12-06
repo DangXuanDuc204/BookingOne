@@ -66,6 +66,11 @@ $summary = [
     'valid_room_revenue'         => 0.0,
     'valid_service_revenue'      => 0.0,
     'service_bookings_count'     => 0,
+    'incidental_total'           => 0.0,
+    'incidental_paid'            => 0.0,
+    'incidental_unpaid'          => 0.0,
+    'incidental_waived'          => 0.0,
+    'incidental_bookings_count'  => 0,
     'paid_total'                 => 0.0,
     'refunded_total'             => 0.0,
     'net_collected'              => 0.0,
@@ -91,9 +96,16 @@ $classBreakdown = [
 $scopeCounts    = [];
 $hotelBreakdown = [];
 $monthlySeries  = [];
+$dailySeries    = [];
 $auditLogs      = [];
 $coverMap       = [];
-$isCsvExport    = (($_GET['export'] ?? '') === 'csv' && $scopeError === '');
+$exportMode     = trim((string)($_GET['export'] ?? ''));
+$isCsvExport    = ($exportMode === 'csv' && $scopeError === '');
+$isDailyCsv     = ($exportMode === 'csv_daily' && $scopeError === '');
+$dailyMode      = trim((string)($_GET['daily_mode'] ?? 'activity'));
+if (!in_array($dailyMode, ['activity', 'all_with_occ'], true)) {
+    $dailyMode = 'activity';
+}
 $page           = max(1, (int)($_GET['page'] ?? 1));
 $perPage        = 25;
 $totalRows      = 0;
@@ -170,6 +182,32 @@ if (!empty($targetIds)) {
         $summary['service_bookings_count'] = (int)$rSvcSum['svc_orders'];
     }
     $summary['valid_room_revenue'] = round(max(0.0, $summary['gross_booking'] - $summary['valid_service_revenue']), 2);
+
+    // [BC173 / WR-HA-019 / WR-HA-022] Separate incidental stay charges (CHI_PHI_PHAT_SINH_LUUTRU — strictly outside OTA GMV & Commission)
+    try {
+        $stIncSum = $db->prepare("
+            SELECT COALESCE(SUM(CASE WHEN cp.Trang_Thai != 'mien_phi' THEN cp.So_Tien ELSE 0 END), 0) AS inc_total,
+                   COALESCE(SUM(CASE WHEN cp.Trang_Thai = 'da_thanh_toan' THEN cp.So_Tien ELSE 0 END), 0) AS inc_paid,
+                   COALESCE(SUM(CASE WHEN cp.Trang_Thai = 'chua_thanh_toan' THEN cp.So_Tien ELSE 0 END), 0) AS inc_unpaid,
+                   COALESCE(SUM(CASE WHEN cp.Trang_Thai = 'mien_phi' THEN cp.So_Tien ELSE 0 END), 0) AS inc_waived,
+                   COUNT(DISTINCT cp.Ma_Dat_Phong) AS inc_orders
+            FROM CHI_PHI_PHAT_SINH_LUUTRU cp
+            JOIN DATPHONG dp ON dp.Ma_Dat_Phong = cp.Ma_Dat_Phong
+            JOIN KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
+            WHERE dp.Ma_Khach_San IN ({$inSql})
+              AND DATE(cp.Ngay_Tao) BETWEEN :f AND :t
+              AND {$dpScopeSql}
+        ");
+        $stIncSum->execute([':f' => $fromDate, ':t' => $toDate]);
+        if ($rInc = $stIncSum->fetch(PDO::FETCH_ASSOC)) {
+            $summary['incidental_total']          = round((float)$rInc['inc_total'], 2);
+            $summary['incidental_paid']           = round((float)$rInc['inc_paid'], 2);
+            $summary['incidental_unpaid']         = round((float)$rInc['inc_unpaid'], 2);
+            $summary['incidental_waived']         = round((float)$rInc['inc_waived'], 2);
+            $summary['incidental_bookings_count'] = (int)$rInc['inc_orders'];
+        }
+    } catch (Throwable $e) {
+    }
 
     $stPaid = $db->prepare("
         SELECT COALESCE(SUM(tt.So_Tien), 0)
@@ -520,6 +558,190 @@ if (!empty($targetIds)) {
     unset($mm);
     $monthlySeries = array_values($monthMap);
 
+    // [BC173 / WR-HA-022] Daily breakdown (bookings, room vs service vs incidental, net collected, commission, occupancy)
+    $dailyMap = [];
+    $initDayRow = static function (string $d): array {
+        return [
+            'ngay'             => $d,
+            'so_don'           => 0,
+            'don_hop_le'       => 0,
+            'don_huy'          => 0,
+            'phong_gia_tri'    => 0.0,
+            'dich_vu_gia_tri'  => 0.0,
+            'phu_thu_phat_sinh'=> 0.0,
+            'gia_tri_don'      => 0.0,
+            'thu_gop'          => 0.0,
+            'da_hoan'          => 0.0,
+            'thuc_thu'         => 0.0,
+            'hoa_hong_dk'      => 0.0,
+            'hoa_hong_tn'      => 0.0,
+            'tong_phong_mo'    => 0,
+            'phong_da_dat'     => 0,
+            'ty_le_lap_day'    => null,
+        ];
+    };
+
+    try {
+        $stDayBk = $db->prepare("
+            SELECT DATE(dp.Ngay_Tao) AS d,
+                   COUNT(*) AS so_don,
+                   SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN 1 ELSE 0 END) AS don_hop_le,
+                   SUM(CASE WHEN dp.Trang_Thai_Dat_Phong = 'da_huy' THEN 1 ELSE 0 END) AS don_huy,
+                   COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dp.Tong_Tien ELSE 0 END), 0) AS gia_tri_don
+            FROM DATPHONG dp
+            JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+            WHERE dp.Ma_Khach_San IN ({$inSql})
+              AND {$dpScopeSql}
+              AND DATE(dp.Ngay_Tao) BETWEEN :f AND :t
+            GROUP BY DATE(dp.Ngay_Tao)
+        ");
+        $stDayBk->execute([':f' => $fromDate, ':t' => $toDate]);
+        foreach ($stDayBk->fetchAll(PDO::FETCH_ASSOC) as $dr) {
+            $d = (string)$dr['d'];
+            if (!isset($dailyMap[$d])) $dailyMap[$d] = $initDayRow($d);
+            $dailyMap[$d]['so_don']      = (int)$dr['so_don'];
+            $dailyMap[$d]['don_hop_le']  = (int)$dr['don_hop_le'];
+            $dailyMap[$d]['don_huy']     = (int)$dr['don_huy'];
+            $dailyMap[$d]['gia_tri_don'] = round((float)$dr['gia_tri_don'], 2);
+        }
+
+        $stDaySvc = $db->prepare("
+            SELECT DATE(dp.Ngay_Tao) AS d,
+                   COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dpdv.Thanh_Tien ELSE 0 END), 0) AS svc_amt
+            FROM DATPHONG_DICHVU dpdv
+            JOIN DATPHONG dp ON dp.Ma_Dat_Phong = dpdv.Ma_Dat_Phong
+            JOIN KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
+            WHERE dp.Ma_Khach_San IN ({$inSql})
+              AND {$dpScopeSql}
+              AND DATE(dp.Ngay_Tao) BETWEEN :f AND :t
+            GROUP BY DATE(dp.Ngay_Tao)
+        ");
+        $stDaySvc->execute([':f' => $fromDate, ':t' => $toDate]);
+        foreach ($stDaySvc->fetchAll(PDO::FETCH_ASSOC) as $dr) {
+            $d = (string)$dr['d'];
+            if (!isset($dailyMap[$d])) $dailyMap[$d] = $initDayRow($d);
+            $dailyMap[$d]['dich_vu_gia_tri'] = round((float)$dr['svc_amt'], 2);
+        }
+
+        $stDayInc = $db->prepare("
+            SELECT DATE(cp.Ngay_Tao) AS d,
+                   COALESCE(SUM(CASE WHEN cp.Trang_Thai != 'mien_phi' THEN cp.So_Tien ELSE 0 END), 0) AS inc_amt
+            FROM CHI_PHI_PHAT_SINH_LUUTRU cp
+            JOIN DATPHONG dp ON dp.Ma_Dat_Phong = cp.Ma_Dat_Phong
+            JOIN KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
+            WHERE dp.Ma_Khach_San IN ({$inSql})
+              AND {$dpScopeSql}
+              AND DATE(cp.Ngay_Tao) BETWEEN :f AND :t
+            GROUP BY DATE(cp.Ngay_Tao)
+        ");
+        $stDayInc->execute([':f' => $fromDate, ':t' => $toDate]);
+        foreach ($stDayInc->fetchAll(PDO::FETCH_ASSOC) as $dr) {
+            $d = (string)$dr['d'];
+            if (!isset($dailyMap[$d])) $dailyMap[$d] = $initDayRow($d);
+            $dailyMap[$d]['phu_thu_phat_sinh'] = round((float)$dr['inc_amt'], 2);
+        }
+
+        $stDayPay = $db->prepare("
+            SELECT DATE(COALESCE(ttm.Ngay_Thanh_Toan, dpm.Ngay_Tao)) AS d,
+                   COALESCE(SUM(ttm.So_Tien), 0) AS thu_gop
+            FROM THANHTOAN ttm
+            JOIN DATPHONG dpm ON dpm.Ma_Dat_Phong = ttm.Ma_Dat_Phong
+            JOIN KHACHSAN km  ON km.Ma_Khach_San  = dpm.Ma_Khach_San
+            WHERE dpm.Ma_Khach_San IN ({$inSql})
+              AND ttm.Trang_Thai = 'thanh_cong'
+              AND {$dpmScope}
+              AND {$ttmScope}
+              AND DATE(COALESCE(ttm.Ngay_Thanh_Toan, dpm.Ngay_Tao)) BETWEEN :f AND :t
+            GROUP BY d
+        ");
+        $stDayPay->execute([':f' => $fromDate, ':t' => $toDate]);
+        foreach ($stDayPay->fetchAll(PDO::FETCH_ASSOC) as $dr) {
+            $d = (string)$dr['d'];
+            if (!isset($dailyMap[$d])) $dailyMap[$d] = $initDayRow($d);
+            $dailyMap[$d]['thu_gop'] = round((float)$dr['thu_gop'], 2);
+        }
+
+        $stDayRef = $db->prepare("
+            SELECT DATE(COALESCE(htm.Ngay_Hoan_Thanh, htm.Ngay_Xu_Ly, htm.Ngay_Yeu_Cau)) AS d,
+                   COALESCE(SUM(htm.So_Tien_Hoan_Thuc_Te), 0) AS da_hoan
+            FROM HOANTIEN htm
+            JOIN DATPHONG dpr ON dpr.Ma_Dat_Phong = htm.Ma_Dat_Phong
+            JOIN KHACHSAN kr  ON kr.Ma_Khach_San  = dpr.Ma_Khach_San
+            WHERE dpr.Ma_Khach_San IN ({$inSql})
+              AND htm.Trang_Thai = 'da_hoan_tien'
+              AND {$dprScope}
+              AND {$htmScope}
+              AND DATE(COALESCE(htm.Ngay_Hoan_Thanh, htm.Ngay_Xu_Ly, htm.Ngay_Yeu_Cau)) BETWEEN :f AND :t
+            GROUP BY d
+        ");
+        $stDayRef->execute([':f' => $fromDate, ':t' => $toDate]);
+        foreach ($stDayRef->fetchAll(PDO::FETCH_ASSOC) as $dr) {
+            $d = (string)$dr['d'];
+            if (!isset($dailyMap[$d])) $dailyMap[$d] = $initDayRow($d);
+            $dailyMap[$d]['da_hoan'] = round((float)$dr['da_hoan'], 2);
+        }
+
+        $stDayCom = $db->prepare("
+            SELECT DATE(dp.Ngay_Tao) AS d,
+                   COALESCE(SUM(hh.Tien_Hoa_Hong_Du_Kien), 0) AS dk,
+                   COALESCE(SUM(hh.Tien_Hoa_Hong_Thuc_Nhan), 0) AS tn
+            FROM HOA_HONG_DON hh
+            JOIN DATPHONG dp ON dp.Ma_Dat_Phong = hh.Ma_Dat_Phong
+            JOIN KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
+            WHERE hh.Ma_Khach_San IN ({$inSql})
+              AND dp.Trang_Thai_Dat_Phong != 'da_huy'
+              AND hh.Trang_Thai_Ghi_Nhan != 'da_huy_hoac_hoan'
+              AND {$dpScopeSql}
+              AND DATE(dp.Ngay_Tao) BETWEEN :f AND :t
+            GROUP BY DATE(dp.Ngay_Tao)
+        ");
+        $stDayCom->execute([':f' => $fromDate, ':t' => $toDate]);
+        foreach ($stDayCom->fetchAll(PDO::FETCH_ASSOC) as $dr) {
+            $d = (string)$dr['d'];
+            if (!isset($dailyMap[$d])) $dailyMap[$d] = $initDayRow($d);
+            $dailyMap[$d]['hoa_hong_dk'] = round((float)$dr['dk'], 2);
+            $dailyMap[$d]['hoa_hong_tn'] = round((float)$dr['tn'], 2);
+        }
+
+        // Daily occupancy from PHONG_TON (attached to activity days, or all days if daily_mode=all_with_occ)
+        $stDayOcc = $db->prepare("
+            SELECT pt.Ngay_Luu_Tru AS d,
+                   COALESCE(SUM(GREATEST(0, pt.Tong_So_Phong - COALESCE(pt.So_Phong_Bao_Tri, 0))), 0) AS cap_rooms,
+                   COALESCE(SUM(pt.So_Phong_Da_Dat), 0) AS booked_rooms
+            FROM PHONG_TON pt
+            JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = pt.Ma_Loai_Phong
+            WHERE lp.Ma_Khach_San IN ({$inSql})
+              AND lp.Trang_Thai = 'active'
+              AND pt.Ngay_Luu_Tru BETWEEN :f AND :t
+            GROUP BY pt.Ngay_Luu_Tru
+        ");
+        $stDayOcc->execute([':f' => $fromDate, ':t' => $toDate]);
+        foreach ($stDayOcc->fetchAll(PDO::FETCH_ASSOC) as $or) {
+            $d = (string)$or['d'];
+            if (!isset($dailyMap[$d]) && $dailyMode !== 'all_with_occ') {
+                continue;
+            }
+            if (!isset($dailyMap[$d])) {
+                $dailyMap[$d] = $initDayRow($d);
+            }
+            $cap = (int)$or['cap_rooms'];
+            $bkR = (int)$or['booked_rooms'];
+            $dailyMap[$d]['tong_phong_mo'] = $cap;
+            $dailyMap[$d]['phong_da_dat']  = $bkR;
+            $dailyMap[$d]['ty_le_lap_day'] = $cap > 0 ? round(min(100.0, ($bkR / $cap) * 100.0), 1) : 0.0;
+        }
+
+        krsort($dailyMap);
+        foreach ($dailyMap as &$dm) {
+            $dm['phong_gia_tri'] = round(max(0.0, $dm['gia_tri_don'] - $dm['dich_vu_gia_tri']), 2);
+            $dm['thuc_thu']      = round(max(0.0, $dm['thu_gop'] - $dm['da_hoan']), 2);
+        }
+        unset($dm);
+        $dailySeries = array_values($dailyMap);
+    } catch (Throwable $e) {
+        $dailySeries = [];
+    }
+
     // Lịch sử thao tác của đối tác / quản trị trên phạm vi khách sạn
     $auditLogs = $db->query("
         (SELECT g.Thoi_Diem_Thay_Doi AS Thoi_Gian, 'Cập nhật giá phòng' AS Loai,
@@ -588,6 +810,40 @@ if ($isCsvExport) {
             (float)$hb['hoa_hong'],
             (float)($hb['hoa_hong_thuc_nhan'] ?? 0),
             (float)($hb['con_phai_thu'] ?? 0),
+        ]);
+    }
+    fclose($out);
+    exit;
+}
+
+if ($isDailyCsv) {
+    header('Content-Type: text/csv; charset=UTF-8');
+    header('X-Content-Type-Options: nosniff');
+    header('Content-Disposition: attachment; filename="Bao_Cao_Theo_Ngay_' . $dataScope . '_' . date('Ymd_His') . '.csv"');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF");
+    fputcsv($out, [
+        'Ngay', 'Tong_Don', 'Don_Hop_Le', 'Don_Huy', 'Ty_Le_Lap_Day_Pct',
+        'Doanh_Thu_Phong_VND', 'Doanh_Thu_Dich_Vu_VND', 'Phu_Thu_Phat_Sinh_VND',
+        'Gia_Tri_Don_Hop_Le_VND', 'Da_Thu_VND', 'Da_Hoan_VND', 'Thuc_Thu_Thuan_VND',
+        'Hoa_Hong_Du_Kien_VND', 'Hoa_Hong_Thuc_Nhan_VND',
+    ]);
+    foreach ($dailySeries as $dr) {
+        fputcsv($out, [
+            (string)$dr['ngay'],
+            (int)$dr['so_don'],
+            (int)$dr['don_hop_le'],
+            (int)$dr['don_huy'],
+            $dr['ty_le_lap_day'] !== null ? (float)$dr['ty_le_lap_day'] : '',
+            (float)$dr['phong_gia_tri'],
+            (float)$dr['dich_vu_gia_tri'],
+            (float)$dr['phu_thu_phat_sinh'],
+            (float)$dr['gia_tri_don'],
+            (float)$dr['thu_gop'],
+            (float)$dr['da_hoan'],
+            (float)$dr['thuc_thu'],
+            (float)$dr['hoa_hong_dk'],
+            (float)$dr['hoa_hong_tn'],
         ]);
     }
     fclose($out);
@@ -783,6 +1039,32 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
         </div>
     </section>
 
+    <!-- [BC173 / WR-HA-022] Phân tách Doanh thu Phòng vs Dịch vụ vs Phụ thu phát sinh -->
+    <section class="ha-card ha-card--tight">
+        <div class="adm-stat-strip-4">
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Doanh thu Phòng (đơn hợp lệ)</div>
+                <div class="ha-field-val" style="font-size:17px;color:#0f172a"><?= formatPrice($summary['valid_room_revenue']) ?></div>
+                <div style="font-size:11.5px;color:#64748b">Còn phải thu: <?= formatPrice($summary['pending_receivable']) ?></div>
+            </div>
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Doanh thu Dịch vụ đi kèm</div>
+                <div class="ha-field-val" style="font-size:17px;color:#0284c7"><?= formatPrice($summary['valid_service_revenue']) ?></div>
+                <div style="font-size:11.5px;color:#64748b"><?= number_format($summary['service_bookings_count']) ?> đơn có dịch vụ</div>
+            </div>
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Phụ thu phát sinh tại quầy</div>
+                <div class="ha-field-val" style="font-size:17px;color:#b45309"><?= formatPrice($summary['incidental_total']) ?></div>
+                <div style="font-size:11.5px;color:#64748b">Đã thu: <?= formatPrice($summary['incidental_paid']) ?> · Chưa thu: <?= formatPrice($summary['incidental_unpaid']) ?> (ngoài HH OTA)</div>
+            </div>
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Số ngày có hoạt động trong kỳ</div>
+                <div class="ha-field-val" style="font-size:17px;color:#059669"><?= number_format(count($dailySeries)) ?> ngày</div>
+                <div style="font-size:11.5px;color:#64748b">Thương mại XN: <?= formatPrice($classBreakdown['commercial_verified']['collected'] ?? 0) ?></div>
+            </div>
+        </div>
+    </section>
+
     <!-- Alerts: Data Classification & Unverified Historical Refunds -->
     <?php if (!empty($revAlerts)): ?>
         <?php if (function_exists('admRenderAlertStack')): ?>
@@ -822,11 +1104,42 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
                 <label class="ha-label">Đến ngày</label>
                 <input type="date" name="to_date" class="ha-input" value="<?= e($toDate) ?>">
             </div>
+            <div class="adm-filter-field">
+                <label class="ha-label">Bảng chi tiết ngày</label>
+                <select name="daily_mode" class="ha-select">
+                    <option value="activity" <?= $dailyMode === 'activity' ? 'selected' : '' ?>>Ngày có đơn / GD</option>
+                    <option value="all_with_occ" <?= $dailyMode === 'all_with_occ' ? 'selected' : '' ?>>Gồm cả ngày có tồn kho</option>
+                </select>
+            </div>
             <div class="adm-filter-actions">
                 <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-filter"></i> Lọc báo cáo</button>
                 <a href="<?= BASE_URL ?>admin/khach-san/bao-cao.php" class="ha-btn ha-btn--soft">Đặt lại</a>
             </div>
         </form>
+        <?php
+        $admPresetRanges = [
+            'Hôm nay'   => [date('Y-m-d'), date('Y-m-d')],
+            '7 ngày'    => [date('Y-m-d', strtotime('-6 days')), date('Y-m-d')],
+            '30 ngày'   => [date('Y-m-d', strtotime('-29 days')), date('Y-m-d')],
+            'Tháng này' => [date('Y-m-01'), date('Y-m-t')],
+            'Năm nay'   => [date('Y-01-01'), date('Y-12-31')],
+        ];
+        ?>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9">
+            <span style="font-size:11.8px;font-weight:700;color:#64748b">Chọn nhanh khoảng ngày:</span>
+            <?php foreach ($admPresetRanges as $_pLbl => $_pDates):
+                $_isCurPreset = ($fromDate === $_pDates[0] && $toDate === $_pDates[1]);
+                $_pHref = BASE_URL . 'admin/khach-san/bao-cao.php?' . http_build_query([
+                    'scope'      => $dataScope,
+                    'hotel_id'   => $rawHotelId,
+                    'from_date'  => $_pDates[0],
+                    'to_date'    => $_pDates[1],
+                    'daily_mode' => $dailyMode,
+                ]);
+            ?>
+            <a href="<?= e($_pHref) ?>" class="ha-btn ha-btn--sm <?= $_isCurPreset ? 'ha-btn--primary' : 'ha-btn--soft' ?>" style="padding:4px 10px;font-size:11.5px"><?= e($_pLbl) ?></a>
+            <?php endforeach; ?>
+        </div>
     </section>
 
     <!-- Dual Charts Row: Monthly Combo Revenue + Payment Gateway Doughnut -->
@@ -978,6 +1291,76 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
             </div>
             <?php endif; ?>
         </div>
+    </section>
+
+    <!-- [BC173 / WR-HA-022] Bảng chi tiết doanh thu & công suất theo từng ngày -->
+    <section class="ha-card" id="admDailyBreakdownCard">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title"><i class="fa-solid fa-calendar-day" style="color:#0284c7;margin-right:6px"></i>Bảng chi tiết doanh thu &amp; công suất theo từng ngày (<?= number_format(count($dailySeries)) ?> ngày)</h2>
+                <p class="ha-card-sub">Phân tách theo từng ngày trong khoảng lọc: số booking, tỷ lệ lấp đầy tồn phòng, doanh thu phòng, dịch vụ, phụ thu phát sinh tại quầy, thực thu thuần và hoa hồng.</p>
+            </div>
+            <?php if (!empty($dailySeries)): ?>
+            <a href="?scope=<?= urlencode($dataScope) ?>&amp;hotel_id=<?= (int)$rawHotelId ?>&amp;from_date=<?= urlencode($fromDate) ?>&amp;to_date=<?= urlencode($toDate) ?>&amp;daily_mode=<?= urlencode($dailyMode) ?>&amp;export=csv_daily" class="ha-btn ha-btn--soft-blue ha-btn--sm">
+                <i class="fa-solid fa-file-csv"></i> Xuất CSV theo ngày
+            </a>
+            <?php endif; ?>
+        </div>
+        <?php if (empty($dailySeries)): ?>
+            <div class="ha-empty" style="padding:24px 12px">
+                <i class="fa-regular fa-calendar-xmark"></i>
+                <div>Không phát sinh dữ liệu đặt phòng / thanh toán từng ngày trong khoảng lọc đã chọn.</div>
+            </div>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="ha-table adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th>Ngày</th>
+                        <th style="text-align:center">Booking (HL/Tổng/Hủy)</th>
+                        <th style="text-align:center">Công suất phòng</th>
+                        <th style="text-align:right">Doanh thu phòng</th>
+                        <th style="text-align:right">Dịch vụ đi kèm</th>
+                        <th style="text-align:right">Phụ thu tại quầy</th>
+                        <th style="text-align:right">Thực thu thuần</th>
+                        <th style="text-align:right">Hoa hồng (DK/TN)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach (array_slice($dailySeries, 0, 60) as $dr):
+                        $dayLabel = function_exists('admFormatDate') ? admFormatDate((string)$dr['ngay']) : date('d/m/Y', strtotime((string)$dr['ngay']));
+                    ?>
+                    <tr>
+                        <td class="adm-nowrap"><strong><?= e($dayLabel) ?></strong></td>
+                        <td style="text-align:center;white-space:nowrap">
+                            <strong><?= (int)$dr['don_hop_le'] ?></strong> / <?= (int)$dr['so_don'] ?>
+                            <?php if ((int)$dr['don_huy'] > 0): ?>
+                                <span style="color:#dc2626;font-size:11px">(<?= (int)$dr['don_huy'] ?> hủy)</span>
+                            <?php endif; ?>
+                        </td>
+                        <td style="text-align:center;white-space:nowrap">
+                            <?php if ($dr['ty_le_lap_day'] !== null): ?>
+                                <span class="ha-badge <?= $dr['ty_le_lap_day'] >= 70 ? 'ha-badge--green' : ($dr['ty_le_lap_day'] > 0 ? 'ha-badge--blue' : 'ha-badge--slate') ?>" title="<?= (int)$dr['phong_da_dat'] ?> / <?= (int)$dr['tong_phong_mo'] ?> phòng">
+                                    <?= number_format((float)$dr['ty_le_lap_day'], 1) ?>%
+                                </span>
+                            <?php else: ?>
+                                <span style="color:#94a3b8">—</span>
+                            <?php endif; ?>
+                        </td>
+                        <td style="text-align:right;white-space:nowrap"><?= formatPrice((float)$dr['phong_gia_tri']) ?></td>
+                        <td style="text-align:right;white-space:nowrap;color:#0284c7;font-weight:700"><?= formatPrice((float)$dr['dich_vu_gia_tri']) ?></td>
+                        <td style="text-align:right;white-space:nowrap;color:#b45309"><?= formatPrice((float)$dr['phu_thu_phat_sinh']) ?></td>
+                        <td style="text-align:right;white-space:nowrap;font-weight:800;color:#059669"><?= formatPrice((float)$dr['thuc_thu']) ?></td>
+                        <td style="text-align:right;white-space:nowrap;font-size:11.8px;color:#ea580c"><?= formatPrice((float)$dr['hoa_hong_dk']) ?> / <span style="color:#059669"><?= formatPrice((float)$dr['hoa_hong_tn']) ?></span></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if (count($dailySeries) > 60): ?>
+        <div style="font-size:11.8px;color:#64748b;margin-top:8px">Hiển thị 60 ngày gần nhất trong giao diện. Nhấn <strong>Xuất CSV theo ngày</strong> để tải đầy đủ <?= number_format(count($dailySeries)) ?> ngày.</div>
+        <?php endif; ?>
+        <?php endif; ?>
     </section>
 
     <!-- Audit Logs Table -->

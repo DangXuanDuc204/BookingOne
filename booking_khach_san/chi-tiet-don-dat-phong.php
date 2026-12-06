@@ -4,6 +4,12 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/inventory-functions.php';
 require_once __DIR__ . '/includes/service-functions.php';
 require_once __DIR__ . '/includes/payment-functions.php';
+if (is_file(__DIR__ . '/includes/booking-ops-functions.php')) {
+    require_once __DIR__ . '/includes/booking-ops-functions.php';
+}
+if (is_file(__DIR__ . '/includes/loyalty-functions.php')) {
+    require_once __DIR__ . '/includes/loyalty-functions.php';
+}
 requireLogin();
 
 $db  = (new Database())->getConnection();
@@ -33,15 +39,75 @@ if (!$dp) {
     exit;
 }
 
-// Chi tiết phòng
+// Chi tiết phòng (đa loại phòng — sắp xếp cố định theo Ma_Loai_Phong ASC)
 $stmtP = $db->prepare("
     SELECT dpp.*, lp.Ten_Loai_Phong, lp.Loai_Giuong, lp.Dien_Tich_M2
     FROM DATPHONG_PHONG dpp
     JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
     WHERE dpp.Ma_Dat_Phong = :id
+    ORDER BY dpp.Ma_Loai_Phong ASC, dpp.Ma_Dat_Phong_Phong ASC
 ");
 $stmtP->execute([':id' => $id]);
-$chiTietPhong = $stmtP->fetchAll();
+$chiTietPhong = $stmtP->fetchAll(PDO::FETCH_ASSOC);
+$tongSoPhongDat = 0;
+foreach ($chiTietPhong as $_cpCnt) {
+    $tongSoPhongDat += max(1, (int)($_cpCnt['So_Luong_Phong'] ?? 1));
+}
+
+// Chi phí phát sinh tại khách sạn (WR-HA-019 — tách biệt khỏi DATPHONG.Tong_Tien & HOA_HONG_DON)
+$incidentalSummary = function_exists('boGetBookingIncidentalCharges')
+    ? boGetBookingIncidentalCharges($db, $id)
+    : ['items' => [], 'count' => 0, 'total' => 0.0, 'gross_total' => 0.0, 'paid_at_desk' => 0.0, 'unpaid' => 0.0, 'waived' => 0.0];
+
+// Phòng vật lý đã phân (nếu có) & danh sách khách lưu trú (KHACH_O)
+$assignedRooms = [];
+try {
+    $stAsg = $db->prepare("
+        SELECT ppl.Ma_Phan_Phong, ppl.Trang_Thai, p.So_Phong, p.Tang, lp.Ten_Loai_Phong
+        FROM   PHAN_PHONG_LUUTRU ppl
+        JOIN   PHONG p ON p.Ma_Phong = ppl.Ma_Phong
+        LEFT JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = p.Ma_Loai_Phong
+        WHERE  ppl.Ma_Dat_Phong = :id
+          AND  ppl.Trang_Thai NOT IN ('da_huy', 'da_chuyen')
+        ORDER  BY ppl.Ma_Phan_Phong ASC
+    ");
+    $stAsg->execute([':id' => $id]);
+    $assignedRooms = $stAsg->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $asgErr) {
+    $assignedRooms = [];
+}
+
+$guestList = [];
+try {
+    $stGu = $db->prepare('SELECT Ho_Ten, So_Giay_To, Quoc_Tich FROM KHACH_O WHERE Ma_Dat_Phong = :id ORDER BY Ma_Khach_O ASC');
+    $stGu->execute([':id' => $id]);
+    $guestList = $stGu->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $guErr) {
+    $guestList = [];
+}
+
+// Lịch sử điểm thưởng của đơn (nếu có)
+$loyaltyRedeemedPts = (int)($dp['Diem_Thuong_Su_Dung'] ?? 0);
+$loyaltyDiscountAmt = round(max(0.0, (float)($dp['So_Tien_Giam_Diem'] ?? 0)), 2);
+$loyaltyEarnedPts   = 0;
+$loyaltyRefundedPts = 0;
+try {
+    $stLp = $db->prepare('SELECT Loai_Giao_Dich, So_Diem FROM LICH_SU_DIEM_THUONG WHERE Ma_Dat_Phong = :id ORDER BY Ma_Giao_Dich_Diem ASC');
+    $stLp->execute([':id' => $id]);
+    foreach ($stLp->fetchAll(PDO::FETCH_ASSOC) as $lpRow) {
+        $lpType = (string)($lpRow['Loai_Giao_Dich'] ?? '');
+        $lpPts  = (int)($lpRow['So_Diem'] ?? 0);
+        if ($lpType === 'earn_booking' && $lpPts > 0) {
+            $loyaltyEarnedPts += $lpPts;
+        } elseif ($lpType === 'redeem_booking' && $loyaltyRedeemedPts <= 0) {
+            $loyaltyRedeemedPts += abs($lpPts);
+        } elseif ($lpType === 'refund_cancel' && $lpPts > 0) {
+            $loyaltyRefundedPts += $lpPts;
+        }
+    }
+} catch (Throwable $lpErr) {
+    // Bỏ qua an toàn nếu bảng chưa sẵn sàng
+}
 
 // Chi tiết dịch vụ đi kèm
 $chiTietDichVu = getBookingServicesByBookingId($db, $id);
@@ -82,7 +148,7 @@ $statusMap = [
 $ttThanhToanMap = [
     'unpaid'        => ['label'=>'Chưa thanh toán',       'class'=>'status--pending'],
     'chua_thanh_toan'=>['label'=>'Chưa thanh toán',       'class'=>'status--pending'],
-    'deposit_paid'  => ['label'=>'Đã đặt cọc 30%',        'class'=>'status--confirmed'],
+    'deposit_paid'  => ['label'=>'Đã đặt cọc',            'class'=>'status--confirmed'],
     'deposit_pending'=>['label'=>'Chờ xác nhận cọc',      'class'=>'status--pending'],
     'paid'          => ['label'=>'Đã thanh toán',          'class'=>'status--done'],
     'da_thanh_toan' => ['label'=>'Đã thanh toán',          'class'=>'status--done'],
@@ -96,13 +162,62 @@ $canExtend = in_array($dp['Trang_Thai_Dat_Phong'], ['da_xac_nhan','da_nhan_phong
 // Cho đổi ngày: chỉ pending hoặc confirmed
 $canChangeDate = in_array($dp['Trang_Thai_Dat_Phong'], ['cho_xac_nhan','da_xac_nhan']);
 
-// Tính phí hủy theo snapshot chính sách hủy đã khóa của đơn (chỉ tính trên số tiền thực tế đã thanh toán ròng)
+// Tính phí hủy theo snapshot chính sách hủy đã khóa của đơn (và chính sách theo hạng thành viên nếu bật)
 require_once __DIR__ . '/includes/deposit-policy-functions.php';
 $netPaidForCancel = max(0.0, (float)getNetPaidAmount($db, $id));
 $hasPaidForCancel = ($netPaidForCancel > 0.01);
 $refundInfo = $canCancel
     ? calculateBookingCancelRefundByPolicy($dp, $netPaidForCancel)
     : null;
+if ($canCancel && $refundInfo && function_exists('boEvaluateTierCancelPolicy')) {
+    try {
+        $tierEval = boEvaluateTierCancelPolicy($db, $dp, $uid, $netPaidForCancel);
+        if (is_array($tierEval) && isset($tierEval['refund_amount'], $tierEval['fee_amount']) && (float)$tierEval['refund_amount'] > (float)($refundInfo['refund_amount'] ?? 0) + 0.01) {
+            $refundInfo['refund_amount'] = round((float)$tierEval['refund_amount'], 2);
+            $refundInfo['fee_amount']    = round((float)$tierEval['fee_amount'], 2);
+            if (isset($tierEval['refund_pct'])) {
+                $refundInfo['refund_pct'] = (float)$tierEval['refund_pct'];
+            }
+            if (!empty($tierEval['policy_label'])) {
+                $refundInfo['policy_label'] = (string)$tierEval['policy_label'];
+            }
+        }
+    } catch (Throwable $tierErr) {
+        // Fallback giữ nguyên $refundInfo theo snapshot đơn
+    }
+}
+
+// Tải công nợ thanh toán, yêu cầu hoàn tiền gần nhất và lịch sử đổi ngày/gia hạn trước khi render
+$confirmedPaid     = getConfirmedPaidAmount($db, $id);
+$refundSummary     = getRefundObligationSummary($db, $id);
+$completedRefunded = $refundSummary['total_refunded'];
+$payInfo           = calculateBookingPaymentBreakdown($dp, $thanhToan ?: null, $confirmedPaid, $completedRefunded, $refundSummary);
+
+$stHtLatest = $db->prepare('SELECT Ma_Hoan_Tien, Trang_Thai, So_Tien_De_Nghi, So_Tien_Hoan_Thuc_Te FROM HOANTIEN WHERE Ma_Dat_Phong = :id ORDER BY Ma_Hoan_Tien DESC LIMIT 1');
+$stHtLatest->execute([':id' => $id]);
+$latestRefund = $stHtLatest->fetch(PDO::FETCH_ASSOC) ?: null;
+
+$stDateDiff = $db->prepare("SELECT Tong_Tien_Truoc, Tong_Tien_Sau, Chenh_Lech_Tien, Ly_Do, Ngay_Thuc_Hien FROM LICH_SU_HO_TRO_DON WHERE Ma_Dat_Phong = :id AND Thao_Tac = 'change_date' ORDER BY Ma_Ho_Tro DESC LIMIT 1");
+$stDateDiff->execute([':id' => $id]);
+$latestDateChange = $stDateDiff->fetch(PDO::FETCH_ASSOC) ?: null;
+
+// Consume one-time QueryDR flash message from session (fallback GET qdr_msg)
+$qdrFlashDetail = '';
+if (!empty($_SESSION['bo_qdr_flash'][$id]) && is_string($_SESSION['bo_qdr_flash'][$id])) {
+    $qdrFlashDetail = (string)$_SESSION['bo_qdr_flash'][$id];
+    unset($_SESSION['bo_qdr_flash'][$id]);
+} elseif (!empty($_GET['qdr_msg'])) {
+    $qdrFlashDetail = (string)$_GET['qdr_msg'];
+}
+
+$showPayDiffCta = (
+    $payInfo['con_lai'] > 0.01
+    && in_array((string)$dp['Trang_Thai_Dat_Phong'], ['cho_xac_nhan', 'da_xac_nhan', 'da_nhan_phong'], true)
+    && (
+        isset($_GET['pay_balance'])
+        || ($latestDateChange && (float)($latestDateChange['Chenh_Lech_Tien'] ?? 0) > 0.01)
+    )
+);
 
 $allowedReviewStatuses = ['da_tra_phong','completed','checked_out','hoan_thanh','success'];
 $isCompleted = in_array($dp['Trang_Thai_Dat_Phong'], $allowedReviewStatuses)
@@ -148,6 +263,30 @@ include 'includes/navbar.php';
     <?php endif; ?>
     <?php if ($msgDateChg): ?>
     <div class="alert-success"><i class="fa-solid fa-circle-check"></i> <?= e($msgDateChg) ?></div>
+    <?php endif; ?>
+    <?php if ($showPayDiffCta): ?>
+    <div id="priceDiffPayBanner" style="background:#eff6ff;border:1.5px solid #93c5fd;border-radius:12px;padding:16px 20px;margin-bottom:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+        <div style="color:#1e3a8a;font-size:14px;line-height:1.5;max-width:680px">
+            <div style="font-weight:800;font-size:15px;margin-bottom:4px">
+                <i class="fa-solid fa-building-columns" style="color:#1d4ed8"></i>
+                Thanh toán phần chênh lệch / số tiền còn lại qua VNPAY
+            </div>
+            <?php if ($latestDateChange && (float)($latestDateChange['Chenh_Lech_Tien'] ?? 0) > 0.01): ?>
+            Chênh lệch tăng thêm sau cập nhật ngày lưu trú: <strong style="color:#b45309">+<?= formatPrice((float)$latestDateChange['Chenh_Lech_Tien']) ?></strong>.
+            <?php endif; ?>
+            Số tiền cần thanh toán thêm hiện tại: <strong style="color:#dc2626;font-size:15.5px"><?= formatPrice($payInfo['con_lai']) ?></strong>.
+            <span style="display:block;font-size:12.5px;color:#475569;margin-top:2px">Hệ thống chỉ ghi nhận thanh toán sau khi máy chủ VNPAY xác thực hợp lệ (IPN / QueryDR).</span>
+        </div>
+        <form method="POST" action="<?= BASE_URL ?>vnpay-create-payment.php" style="margin:0">
+            <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+            <input type="hidden" name="booking_id" value="<?= $id ?>">
+            <input type="hidden" name="pay_type" value="full">
+            <input type="hidden" name="from" value="detail">
+            <button type="submit" class="btn btn-primary" style="background:#1d4ed8;border-color:#1d4ed8;font-weight:700">
+                <i class="fa-solid fa-credit-card"></i> Thanh toán chênh lệch <?= formatPrice($payInfo['con_lai']) ?> qua VNPAY
+            </button>
+        </form>
+    </div>
     <?php endif; ?>
     <?php if ($msgReviewed): ?>
     <div class="alert-success"><i class="fa-solid fa-circle-check"></i> <?= e($msgReviewed) ?></div>
@@ -199,19 +338,68 @@ include 'includes/navbar.php';
             </div>
         </div>
 
-        <!-- Thông tin lưu trú -->
+        <!-- Thông tin lưu trú & các hạng phòng -->
         <div class="user-card">
-            <h3 class="user-card-title"><i class="fa-regular fa-calendar"></i> Thông tin lưu trú</h3>
+            <h3 class="user-card-title">
+                <i class="fa-regular fa-calendar"></i> Thông tin lưu trú
+                <?php if (count($chiTietPhong) > 1): ?>
+                <span style="background:#e0f2fe;color:#0369a1;font-size:11.5px;padding:2px 8px;border-radius:999px;margin-left:6px;font-weight:700"><?= count($chiTietPhong) ?> hạng phòng · <?= $tongSoPhongDat ?> phòng</span>
+                <?php endif; ?>
+            </h3>
             <div class="bd-info-grid">
                 <div class="bd-info-item"><span>Nhận phòng</span><strong><?= dateVN($dp['Ngay_Nhan_Phong']) ?></strong></div>
                 <div class="bd-info-item"><span>Trả phòng</span><strong><?= dateVN($dp['Ngay_Tra_Phong']) ?></strong></div>
                 <div class="bd-info-item"><span>Số đêm</span><strong><?= (int)$dp['So_Dem'] ?> đêm</strong></div>
-                <?php foreach ($chiTietPhong as $cp): ?>
-                <div class="bd-info-item"><span>Loại phòng</span><strong><?= e($cp['Ten_Loai_Phong']) ?></strong></div>
-                <div class="bd-info-item"><span>Số phòng</span><strong><?= (int)$cp['So_Luong_Phong'] ?></strong></div>
-                <div class="bd-info-item"><span>Số khách</span><strong><?= (int)$cp['So_Nguoi_Lon'] ?></strong></div>
+                <div class="bd-info-item"><span>Tổng số phòng</span><strong><?= $tongSoPhongDat ?> phòng</strong></div>
+            </div>
+            <?php if (!empty($chiTietPhong)): ?>
+            <div style="margin-top:12px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden">
+                <?php foreach ($chiTietPhong as $idxCp => $cp):
+                    $cpQty   = max(1, (int)($cp['So_Luong_Phong'] ?? 1));
+                    $cpAdult = max(1, (int)($cp['So_Nguoi_Lon'] ?? 1));
+                    $cpChild = max(0, (int)($cp['So_Tre_Em'] ?? 0));
+                    $cpRate  = (float)($cp['Gia_Moi_Dem'] ?? 0);
+                    $cpSub   = (float)($cp['Thanh_Tien'] ?? 0);
+                ?>
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 12px;<?= $idxCp > 0 ? 'border-top:1px solid #f1f5f9;' : '' ?>background:<?= $idxCp % 2 === 0 ? '#f8fafc' : '#fff' ?>;font-size:13.5px">
+                    <div>
+                        <strong style="color:#0f172a"><?= e((string)$cp['Ten_Loai_Phong']) ?></strong>
+                        <span style="color:#0284c7;font-weight:700"> × <?= $cpQty ?> phòng</span>
+                        <div style="font-size:12px;color:#64748b;margin-top:2px">
+                            <?= $cpAdult ?> người lớn<?= $cpChild > 0 ? (', ' . $cpChild . ' trẻ em') : '' ?>
+                            <?= !empty($cp['Loai_Giuong']) ? (' · ' . e((string)$cp['Loai_Giuong'])) : '' ?>
+                            <?= $cpRate > 0 ? (' · ' . formatPrice($cpRate) . '/phòng/đêm') : '' ?>
+                        </div>
+                    </div>
+                    <strong style="color:#0f172a;white-space:nowrap"><?= formatPrice($cpSub) ?></strong>
+                </div>
                 <?php endforeach; ?>
             </div>
+            <?php endif; ?>
+            <?php if (!empty($assignedRooms)): ?>
+            <div style="margin-top:10px;padding:9px 12px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:12.8px;color:#166534">
+                <strong><i class="fa-solid fa-key"></i> Phòng thực tế đã bố trí:</strong>
+                <?php
+                $asgLabels = [];
+                foreach ($assignedRooms as $ar) {
+                    $asgLabels[] = 'Phòng ' . (string)$ar['So_Phong'] . (!empty($ar['Ten_Loai_Phong']) ? (' (' . (string)$ar['Ten_Loai_Phong'] . ')') : '');
+                }
+                echo e(implode(', ', $asgLabels));
+                ?>
+            </div>
+            <?php endif; ?>
+            <?php if (!empty($guestList)): ?>
+            <div style="margin-top:10px;padding:9px 12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;color:#334155">
+                <strong><i class="fa-solid fa-id-card"></i> Khách lưu trú đăng ký (<?= count($guestList) ?>):</strong>
+                <?php
+                $guLabels = [];
+                foreach ($guestList as $gu) {
+                    $guLabels[] = trim((string)($gu['Ho_Ten'] ?? '')) . (!empty($gu['Quoc_Tich']) ? (' (' . (string)$gu['Quoc_Tich'] . ')') : '');
+                }
+                echo e(implode(', ', array_filter($guLabels)));
+                ?>
+            </div>
+            <?php endif; ?>
         </div>
 
         <!-- Người liên hệ -->
@@ -230,20 +418,6 @@ include 'includes/navbar.php';
         <!-- Thanh toán -->
         <div class="user-card">
             <h3 class="user-card-title"><i class="fa-solid fa-receipt"></i> Thanh toán</h3>
-            <?php
-            $confirmedPaid     = getConfirmedPaidAmount($db, $id);
-            $refundSummary     = getRefundObligationSummary($db, $id);
-            $completedRefunded = $refundSummary['total_refunded'];
-            $payInfo           = calculateBookingPaymentBreakdown($dp, $thanhToan ?: null, $confirmedPaid, $completedRefunded, $refundSummary);
-
-            $stHtLatest = $db->prepare('SELECT Ma_Hoan_Tien, Trang_Thai, So_Tien_De_Nghi, So_Tien_Hoan_Thuc_Te FROM HOANTIEN WHERE Ma_Dat_Phong = :id ORDER BY Ma_Hoan_Tien DESC LIMIT 1');
-            $stHtLatest->execute([':id' => $id]);
-            $latestRefund = $stHtLatest->fetch(PDO::FETCH_ASSOC) ?: null;
-
-            $stDateDiff = $db->prepare("SELECT Tong_Tien_Truoc, Tong_Tien_Sau, Chenh_Lech_Tien, Ngay_Thuc_Hien FROM LICH_SU_HO_TRO_DON WHERE Ma_Dat_Phong = :id AND Thao_Tac = 'change_date' ORDER BY Ma_Ho_Tro DESC LIMIT 1");
-            $stDateDiff->execute([':id' => $id]);
-            $latestDateChange = $stDateDiff->fetch(PDO::FETCH_ASSOC) ?: null;
-            ?>
             <div class="bd-payment">
                 <div class="bd-pay-row"><span>Tạm tính phòng</span><span><?= formatPrice($dp['Tam_Tinh']) ?></span></div>
                 <?php if (!empty($chiTietDichVu)): ?>
@@ -259,6 +433,24 @@ include 'includes/navbar.php';
                 <?php endif; ?>
                 <?php if ($dp['So_Tien_Giam'] > 0): ?>
                 <div class="bd-pay-row"><span>Giảm giá<?= !empty($dp['Ma_Code_Giam_Gia']) ? ' (' . e($dp['Ma_Code_Giam_Gia']) . ')' : '' ?></span><span style="color:#16a34a">-<?= formatPrice($dp['So_Tien_Giam']) ?></span></div>
+                <?php endif; ?>
+                <?php if ($loyaltyRedeemedPts > 0 || $loyaltyDiscountAmt > 0.01): ?>
+                <div class="bd-pay-row">
+                    <span>Đổi điểm thưởng (<?= number_format($loyaltyRedeemedPts) ?> điểm)</span>
+                    <span style="color:#7c3aed;font-weight:600"><?= $loyaltyDiscountAmt > 0.01 ? ('-' . formatPrice($loyaltyDiscountAmt)) : (number_format($loyaltyRedeemedPts) . ' điểm') ?></span>
+                </div>
+                <?php endif; ?>
+                <?php if ($loyaltyEarnedPts > 0): ?>
+                <div class="bd-pay-row">
+                    <span>Điểm thưởng tích lũy</span>
+                    <span style="color:#0284c7;font-weight:600">+<?= number_format($loyaltyEarnedPts) ?> điểm</span>
+                </div>
+                <?php endif; ?>
+                <?php if ($loyaltyRefundedPts > 0): ?>
+                <div class="bd-pay-row">
+                    <span>Điểm thưởng đã hoàn lại khi hủy</span>
+                    <span style="color:#16a34a;font-weight:600">+<?= number_format($loyaltyRefundedPts) ?> điểm</span>
+                </div>
                 <?php endif; ?>
                 <?php
                 $thuePhiDetail = (isset($dp['Thue_Phi']) && (float)$dp['Thue_Phi'] > 0.01)
@@ -417,7 +609,7 @@ include 'includes/navbar.php';
                 </div>
                 <?php endif; ?>
 
-                <?php if ($payInfo['con_lai'] > 0.01 && in_array($dp['Trang_Thai_Dat_Phong'], ['cho_xac_nhan', 'da_xac_nhan'], true)): ?>
+                <?php if ($payInfo['con_lai'] > 0.01 && in_array($dp['Trang_Thai_Dat_Phong'], ['cho_xac_nhan', 'da_xac_nhan', 'da_nhan_phong'], true)): ?>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
                     <?php if ($payInfo['status'] !== 'dat_coc' && $payInfo['da_thanh_toan'] <= 0.01 && $payInfo['so_tien_can_coc'] > 0.01 && ($payInfo['chinh_sach_coc'] ?? '') !== 'no_deposit'): ?>
                     <form method="POST" action="<?= BASE_URL ?>vnpay-create-payment.php" style="display:inline-block;margin:0">
@@ -453,9 +645,9 @@ include 'includes/navbar.php';
                     </form>
                     <?php endif; ?>
                 </div>
-                <?php if (!empty($_GET['qdr_msg'])): ?>
+                <?php if ($qdrFlashDetail !== ''): ?>
                 <div style="margin-top:10px;padding:9px 12px;border-radius:8px;background:#f8fafc;border:1px solid #cbd5e1;font-size:12.5px;color:#334155">
-                    <i class="fa-solid fa-circle-info" style="color:#0284c7"></i> <?= e((string)$_GET['qdr_msg']) ?>
+                    <i class="fa-solid fa-circle-info" style="color:#0284c7"></i> <?= e($qdrFlashDetail) ?>
                 </div>
                 <?php endif; ?>
                 <?php elseif ($payInfo['tra_du'] > 0.01): ?>
@@ -468,6 +660,52 @@ include 'includes/navbar.php';
         </div>
 
     </div>
+
+    <?php if ((int)($incidentalSummary['count'] ?? 0) > 0): ?>
+    <!-- [BC173 WR-HA-019] Chi phí phát sinh tại khách sạn (tách biệt khỏi tiền phòng OTA & HOA_HONG_DON) -->
+    <div class="user-card" id="incidentalChargesCard">
+        <h3 class="user-card-title" style="color:#9a3412">
+            <i class="fa-solid fa-receipt"></i> Chi phí phát sinh tại khách sạn (<?= (int)$incidentalSummary['count'] ?> mục)
+        </h3>
+        <p style="font-size:12.8px;color:#64748b;margin:0 0 12px">
+            Các khoản phụ thu phát sinh trong quá trình lưu trú (minibar, giặt ủi, phụ thu tại quầy...) được khách sạn quyết toán riêng, tách biệt khỏi tổng tiền đặt phòng OTA.
+        </p>
+        <div style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin-bottom:10px">
+            <?php foreach ($incidentalSummary['items'] as $idxInc => $inc):
+                $incBadgeBg = $inc['Trang_Thai_Key'] === 'paid' ? '#dcfce7' : ($inc['Trang_Thai_Key'] === 'waived' ? '#f1f5f9' : '#fef3c7');
+                $incBadgeFg = $inc['Trang_Thai_Key'] === 'paid' ? '#15803d' : ($inc['Trang_Thai_Key'] === 'waived' ? '#475569' : '#b45309');
+            ?>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;<?= $idxInc > 0 ? 'border-top:1px solid #f1f5f9;' : '' ?>font-size:13.5px">
+                <div>
+                    <strong style="color:#0f172a"><?= e((string)$inc['Mo_Ta']) ?></strong>
+                    <div style="font-size:11.8px;color:#64748b;margin-top:2px">
+                        Ghi nhận: <?= e(date('d/m/Y H:i', strtotime((string)$inc['Ngay_Tao']))) ?>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end">
+                    <span style="padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:<?= $incBadgeBg ?>;color:<?= $incBadgeFg ?>">
+                        <?= e((string)$inc['Trang_Thai_Label']) ?>
+                    </span>
+                    <strong style="color:#0f172a"><?= formatPrice((float)$inc['So_Tien']) ?></strong>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;font-size:13.5px">
+            <span>
+                Đã thu tại quầy: <strong style="color:#15803d"><?= formatPrice((float)$incidentalSummary['paid_at_desk']) ?></strong> ·
+                Chưa thu: <strong style="color:#b45309"><?= formatPrice((float)$incidentalSummary['unpaid']) ?></strong>
+                <?php if ((float)$incidentalSummary['waived'] > 0.01): ?>
+                · Miễn phí: <strong><?= formatPrice((float)$incidentalSummary['waived']) ?></strong>
+                <?php endif; ?>
+            </span>
+            <span>
+                Tổng cộng lưu trú (OTA + phát sinh):
+                <strong style="color:#9a3412"><?= formatPrice(round($payInfo['tong_phai_thanh_toan'] + (float)$incidentalSummary['total'], 2)) ?></strong>
+            </span>
+        </div>
+    </div>
+    <?php endif; ?>
 
     <!-- Card đánh giá -->
     <?php if ($isCompleted): ?>

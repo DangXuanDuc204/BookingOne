@@ -1,5 +1,9 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/auth.php';
+if (isLoggedIn()) {
+    enforceForcePasswordChangeIfRequired();
+}
 require_once __DIR__ . '/includes/datetime-functions.php';
 require_once __DIR__ . '/includes/listing-ui-helpers.php';
 require_once __DIR__ . '/includes/inventory-functions.php';
@@ -337,6 +341,8 @@ $sql = "
         k.Trang_Thai,
         k.Vi_Do,
         k.Kinh_Do,
+        COALESCE(k.Toa_Do_Uoc_Luong, 0) AS Toa_Do_Uoc_Luong,
+        COALESCE(k.Muc_Do_Chinh_Xac_Toa_Do, 'chua_xac_minh') AS Muc_Do_Chinh_Xac_Toa_Do,
         tt.Ten_Tinh_Thanh,
         tt.Ma_Tinh_Thanh,
         (SELECT COUNT(*) FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = k.Ma_Khach_San AND lp.Trang_Thai = 'active') AS So_Loai_Phong,
@@ -465,7 +471,44 @@ if (!empty($ketQua)) {
 }
 
 $ketQua = attachAndSortHotelsByDistance($ketQua, $destState, $sortBy === 'khoang_cach', 2);
+
+// [BC173 Priority 6] Loại bỏ hiển thị khoảng cách chính xác giả tạo (VD: 0.0 km tâm tỉnh) cho khách sạn có Toa_Do_Uoc_Luong = 1
+$estimatedCoordHotelsCount = 0;
+foreach ($ketQua as &$estH) {
+    if ((int)($estH['Toa_Do_Uoc_Luong'] ?? 0) === 1) {
+        $estimatedCoordHotelsCount++;
+        $estH['Trang_Thai_Khoang_Cach']    = 'estimated_centroid';
+        $estH['Khoang_Cach_Km']            = null;
+        $estH['Khoang_Cach_Duong_Thang_Km']= null;
+        $estH['Khoang_Cach_Duong_Bo_Km']   = null;
+        $estH['Nhan_Khoang_Cach']          = 'Vị trí ước lượng theo khu vực';
+        $estH['Ghi_Chu_Khoang_Cach']       = 'Tọa độ ước lượng theo trung tâm tỉnh/khu vực — không tính khoảng cách chính xác.';
+    }
+}
+unset($estH);
+
+// Khi sắp xếp theo khoảng cách: luôn đặt các khách sạn có tọa độ xác thực lên trước, tọa độ ước lượng / thiếu tọa độ xuống sau
+if ($sortBy === 'khoang_cach' && !empty($destState['has_destination']) && !empty($destState['valid'])) {
+    $verifiedDistHotels = [];
+    $nonVerifiedDistHotels = [];
+    foreach ($ketQua as $hDist) {
+        if (($hDist['Trang_Thai_Khoang_Cach'] ?? '') === 'valid' && $hDist['Khoang_Cach_Km'] !== null) {
+            $verifiedDistHotels[] = $hDist;
+        } else {
+            $nonVerifiedDistHotels[] = $hDist;
+        }
+    }
+    usort($verifiedDistHotels, static fn(array $a, array $b): int => (float)$a['Khoang_Cach_Km'] <=> (float)$b['Khoang_Cach_Km']);
+    $ketQua = array_merge($verifiedDistHotels, $nonVerifiedDistHotels);
+}
+
+$excludedEstimatedInRadius = 0;
 if ($activeRadiusKm !== null) {
+    foreach ($ketQua as $chkEst) {
+        if ((int)($chkEst['Toa_Do_Uoc_Luong'] ?? 0) === 1) {
+            $excludedEstimatedInRadius++;
+        }
+    }
     $ketQua = filterHotelsByRadius($ketQua, $destState, $activeRadiusKm);
     $tierCounts = ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0];
     foreach ($ketQua as $rItem) {
@@ -524,6 +567,66 @@ if (!empty($ketQua)) {
     unset($tkItemRow);
 }
 
+// [WR-SRCH-013] Khi tìm kiếm không có kết quả (hết phòng hoặc lọc quá chặt): truy vấn tối đa 4 khách sạn thay thế còn phòng trống thực tế (PHONG_TON > 0)
+$searchAlternativeHotels = [];
+if ($tongKetQua === 0 && empty($demand['errors'])) {
+    try {
+        $altTargetTinh = $tinhThanhId > 0 ? $tinhThanhId : (int)($kwScope['matched_tinh_id'] ?? 0);
+        $stAltSrch = $db->prepare("
+            SELECT k.Ma_Khach_San, k.Ten_Khach_San, k.So_Sao, k.Dia_Chi, k.Ma_Tinh_Thanh,
+                   tt.Ten_Tinh_Thanh,
+                   (SELECT a.Duong_Dan_Anh FROM ANH_KHACHSAN a WHERE a.Ma_Khach_San = k.Ma_Khach_San AND a.La_Anh_Chinh = 1 ORDER BY a.Thu_Tu_Hien_Thi LIMIT 1) AS Anh_Chinh
+            FROM   KHACHSAN k
+            JOIN   TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
+            JOIN   DOITAC dt     ON dt.Ma_Doi_Tac    = k.Ma_Doi_Tac
+            WHERE  k.Trang_Thai = 'active'
+              AND  COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND  dt.Trang_Thai_Xac_Minh = 'da_xac_minh'
+              AND  dt.Duoc_Phep_Nhan_Booking = 1
+            ORDER  BY (k.Ma_Tinh_Thanh = :same_tinh) DESC, k.So_Sao DESC, k.Ma_Khach_San ASC
+            LIMIT  10
+        ");
+        $stAltSrch->execute([':same_tinh' => $altTargetTinh]);
+        foreach ($stAltSrch->fetchAll(PDO::FETCH_ASSOC) as $sah) {
+            if (count($searchAlternativeHotels) >= 4) break;
+            $sahId = (int)$sah['Ma_Khach_San'];
+            $stSahLp = $db->prepare("SELECT Ma_Loai_Phong, Ten_Loai_Phong FROM LOAI_PHONG WHERE Ma_Khach_San = :hid AND Trang_Thai = 'active' ORDER BY Ma_Loai_Phong ASC");
+            $stSahLp->execute([':hid' => $sahId]);
+            $minSahPrice = null;
+            $minSahAvail = 0;
+            foreach ($stSahLp->fetchAll(PDO::FETCH_ASSOC) as $sLp) {
+                $avS = checkRoomAvailability($db, (int)$sLp['Ma_Loai_Phong'], $checkin, $checkout, 1);
+                if (!empty($avS['available'])) {
+                    $prS = calculateMultiNightRoomPrice($db, (int)$sLp['Ma_Loai_Phong'], $checkin, $checkout, 1);
+                    if (!empty($prS['ok'])) {
+                        $pAvgS = (float)$prS['avg_nightly_price'];
+                        if ($minSahPrice === null || $pAvgS < $minSahPrice) {
+                            $minSahPrice = $pAvgS;
+                            $minSahAvail = (int)$avS['min_available'];
+                        }
+                    }
+                }
+            }
+            if ($minSahPrice !== null) {
+                $altP = appendDestinationParamsToArray($demand['url_params'], $destState);
+                $altP['id'] = $sahId;
+                $searchAlternativeHotels[] = [
+                    'hotel_id'  => $sahId,
+                    'name'      => (string)$sah['Ten_Khach_San'],
+                    'city'      => (string)$sah['Ten_Tinh_Thanh'],
+                    'stars'     => (int)($sah['So_Sao'] ?? 0),
+                    'image'     => imageUrlKhachSan($sah['Anh_Chinh'] ?? null, (string)$sah['Ten_Khach_San'], (string)$sah['Ten_Tinh_Thanh']),
+                    'min_price' => $minSahPrice,
+                    'min_avail' => $minSahAvail,
+                    'url'       => BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query($altP) . '#rooms',
+                ];
+            }
+        }
+    } catch (Throwable $e) {
+        $searchAlternativeHotels = [];
+    }
+}
+
 // Phân trang cho danh sách thẻ hiển thị (giữ nguyên toàn bộ $ketQua cho MapLibre payload)
 $searchPerPage    = 20;
 $searchTotalPages = max(1, (int)ceil($tongKetQua / $searchPerPage));
@@ -553,6 +656,14 @@ include 'includes/navbar.php';
   #customerDestPickerWrap .dest-map-picker-actions{width:100%;justify-content:flex-start}
 }
 .tvl-search-shell .search-field label{flex-wrap:wrap;row-gap:2px}
+.tvl-search-utils{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9}
+.tvl-search-utils .bo-nearme-bar{margin-top:0}
+.tvl-search-utils .bo-nearme-fallback{flex:1 0 100%;width:100%}
+.tvl-search-utils .dest-map-picker-wrap{margin-top:0 !important;flex:1 1 360px}
+@media (max-width:768px){
+  .tvl-search-utils{flex-direction:column;align-items:stretch}
+  .tvl-search-utils .dest-map-picker-wrap{flex:1 1 auto;width:100%}
+}
 .bo-pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding:12px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}
 .bo-pagination__info{font-size:13px;font-weight:600;color:#475569;white-space:nowrap}
 .bo-pagination__links{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -662,10 +773,13 @@ if ($tinhThanhId > 0) {
                     <span>Tìm kiếm</span>
                 </button>
             </form>
-            <?php
-            $keywordInputId = 'ls_keyword';
-            include __DIR__ . '/includes/destination-map-picker.php';
-            ?>
+            <div class="tvl-search-utils">
+                <?php include __DIR__ . '/includes/near-me-bar.php'; ?>
+                <?php
+                $keywordInputId = 'ls_keyword';
+                include __DIR__ . '/includes/destination-map-picker.php';
+                ?>
+            </div>
         </div>
     </div>
 </section>
@@ -687,6 +801,8 @@ if ($tinhThanhId > 0) {
             <input type="hidden" name="keyword"     value="<?= e($keyword) ?>">
             <input type="hidden" name="checkin"     value="<?= e($checkin) ?>">
             <input type="hidden" name="checkout"    value="<?= e($checkout) ?>">
+            <input type="hidden" name="children"    value="<?= (int)$children ?>">
+            <input type="hidden" name="room_mode"   value="<?= e((string)$demand['room_mode']) ?>">
             <input type="hidden" name="dest_lat"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lat']) : '' ?>">
             <input type="hidden" name="dest_lng"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lng']) : '' ?>">
             <input type="hidden" name="dest_place"  value="<?= $destState['has_destination'] ? e((string)$destState['dest_place']) : '' ?>">
@@ -1034,6 +1150,11 @@ if ($tinhThanhId > 0) {
             ?>
             <a href="<?= e($rHref) ?>" style="padding:4px 11px;border-radius:999px;text-decoration:none;font-weight:700;border:1.5px solid <?= $isAct ? '#0194f3' : '#cbd5e1' ?>;background:<?= $isAct ? '#0194f3' : '#fff' ?>;color:<?= $isAct ? '#fff' : '#334155' ?>"><?= e($rLbl) ?></a>
             <?php endforeach; ?>
+            <?php if ($activeRadiusKm !== null && $excludedEstimatedInRadius > 0): ?>
+            <span style="font-size:11.8px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;padding:3px 9px;border-radius:999px" data-excluded-estimated-radius="<?= (int)$excludedEstimatedInRadius ?>">
+                <i class="fa-solid fa-location-crosshairs"></i> Không tính <?= (int)$excludedEstimatedInRadius ?> cơ sở có tọa độ ước lượng khu vực vào lọc bán kính chính xác
+            </span>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
 
@@ -1042,7 +1163,23 @@ if ($tinhThanhId > 0) {
         <div class="tvl-split-wrap" id="tvlSplitWrap">
         <div class="hotel-list">
             <?php foreach ($ketQuaTrang as $ks):
-                include __DIR__ . '/includes/hotel-card.php';
+                $isEstCard = ((int)($ks['Toa_Do_Uoc_Luong'] ?? 0) === 1);
+                if ($isEstCard) {
+                    ob_start();
+                    include __DIR__ . '/includes/hotel-card.php';
+                    $hCardHtml = (string)ob_get_clean();
+                    $estBadgeHtml = '<div class="tvl-hcard__est-coord" data-estimated-coords="1" style="margin-top:4px;display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 8px;border-radius:6px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-size:11.5px;font-weight:700"><i class="fa-solid fa-location-crosshairs"></i> Vị trí ước lượng theo khu vực</div>';
+                    $locPos = strpos($hCardHtml, '<div class="tvl-hcard__loc">');
+                    if ($locPos !== false) {
+                        $locClose = strpos($hCardHtml, '</div>', $locPos);
+                        if ($locClose !== false) {
+                            $hCardHtml = substr_replace($hCardHtml, '</div>' . "\n        " . $estBadgeHtml, $locClose, 6);
+                        }
+                    }
+                    echo $hCardHtml;
+                } else {
+                    include __DIR__ . '/includes/hotel-card.php';
+                }
             endforeach; ?>
         </div>
         <div class="tvl-map-pane" id="tvlMapPane" aria-label="Bản đồ khách sạn">
@@ -1145,6 +1282,26 @@ if ($tinhThanhId > 0) {
                     </div>
                 </div>
             </div>
+            <?php if (!empty($searchAlternativeHotels)): ?>
+            <div id="boSearchAlternativesBox" style="margin-top:18px;padding-top:16px;border-top:1px dashed #cbd5e1">
+                <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:10px;display:flex;align-items:center;gap:7px">
+                    <i class="fa-solid fa-sparkles" style="color:#0284c7"></i>
+                    <span>Gợi ý khách sạn thay thế còn phòng trống (<?= e(boFormatVnDate($checkin)) ?> → <?= e(boFormatVnDate($checkout)) ?>)</span>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">
+                    <?php foreach ($searchAlternativeHotels as $sahItem): ?>
+                    <a href="<?= e($sahItem['url']) ?>" style="display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;text-decoration:none;color:#0f172a">
+                        <img src="<?= e($sahItem['image']) ?>" alt="<?= e($sahItem['name']) ?>" style="width:58px;height:58px;border-radius:8px;object-fit:cover;flex-shrink:0" loading="lazy">
+                        <div style="min-width:0">
+                            <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= e($sahItem['name']) ?></div>
+                            <div style="font-size:11.5px;color:#475569"><?= e($sahItem['city']) ?> · Còn <?= (int)$sahItem['min_avail'] ?> phòng</div>
+                            <div style="font-size:12.5px;font-weight:800;color:#ff5e1f">Từ <?= formatPrice($sahItem['min_price']) ?>/đêm</div>
+                        </div>
+                    </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
     </div><!-- /.hotel-results -->
@@ -1162,23 +1319,28 @@ foreach ($ketQua as $mk) {
     $mParams['id'] = (int)$mk['Ma_Khach_San'];
     $mPrice = (float)($mk['Gia_Thap_Nhat'] ?? 0);
     $mPriceVerified = (($mk['Trang_Thai'] ?? '') === 'active') && $mPrice > 0;
-    $mDistText = (($mk['Trang_Thai_Khoang_Cach'] ?? '') === 'valid' && !empty($mk['Nhan_Khoang_Cach']))
-        ? (string)$mk['Nhan_Khoang_Cach']
-        : '';
+    $mCoordsEstimated = ((int)($mk['Toa_Do_Uoc_Luong'] ?? 0) === 1);
+    $mDistText = $mCoordsEstimated
+        ? 'Vị trí ước lượng theo khu vực'
+        : ((($mk['Trang_Thai_Khoang_Cach'] ?? '') === 'valid' && !empty($mk['Nhan_Khoang_Cach']))
+            ? (string)$mk['Nhan_Khoang_Cach']
+            : '');
     $mapHotelsPayload[] = [
-        'id'            => (int)$mk['Ma_Khach_San'],
-        'name'          => (string)$mk['Ten_Khach_San'],
-        'shortName'     => mb_strimwidth((string)$mk['Ten_Khach_San'], 0, 22, '…', 'UTF-8'),
-        'address'       => (string)($mk['Dia_Chi'] ?? ''),
-        'city'          => (string)($mk['Ten_Tinh_Thanh'] ?? ''),
-        'lat'           => $mLat,
-        'lng'           => $mLng,
-        'price'         => $mPrice,
-        'priceText'     => $mPrice > 0 ? number_format($mPrice, 0, ',', '.') . ' ₫/đêm' : 'Giá cần xác nhận',
-        'priceVerified' => $mPriceVerified,
-        'distanceText'  => $mDistText,
-        'image'         => imageUrlKhachSan($mk['Anh_Chinh'] ?? null, $mk['Ten_Khach_San'] ?? '', $mk['Ten_Tinh_Thanh'] ?? '', $mk['Loai_Hinh'] ?? ''),
-        'url'           => BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query($mParams) . '#rooms',
+        'id'              => (int)$mk['Ma_Khach_San'],
+        'name'            => (string)$mk['Ten_Khach_San'],
+        'shortName'       => mb_strimwidth((string)$mk['Ten_Khach_San'], 0, 22, '…', 'UTF-8'),
+        'address'         => (string)($mk['Dia_Chi'] ?? ''),
+        'city'            => (string)($mk['Ten_Tinh_Thanh'] ?? ''),
+        'lat'             => $mLat,
+        'lng'             => $mLng,
+        'coordsEstimated' => $mCoordsEstimated,
+        'coordPrecision'  => (string)($mk['Muc_Do_Chinh_Xac_Toa_Do'] ?? 'chua_xac_minh'),
+        'price'           => $mPrice,
+        'priceText'       => $mPrice > 0 ? number_format($mPrice, 0, ',', '.') . ' ₫/đêm' : 'Giá cần xác nhận',
+        'priceVerified'   => $mPriceVerified,
+        'distanceText'    => $mDistText,
+        'image'           => imageUrlKhachSan($mk['Anh_Chinh'] ?? null, $mk['Ten_Khach_San'] ?? '', $mk['Ten_Tinh_Thanh'] ?? '', $mk['Loai_Hinh'] ?? ''),
+        'url'             => BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query($mParams) . '#rooms',
     ];
 }
 ?>

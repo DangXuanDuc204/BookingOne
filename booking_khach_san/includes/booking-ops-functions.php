@@ -20,6 +20,764 @@ require_once __DIR__ . '/coupon-functions.php';
 if (is_file(__DIR__ . '/data-scope-functions.php')) {
     require_once __DIR__ . '/data-scope-functions.php';
 }
+if (is_file(__DIR__ . '/loyalty-functions.php')) {
+    require_once __DIR__ . '/loyalty-functions.php';
+}
+
+/**
+ * [BC173 WR-BOOK-002] Khóa các dòng PHONG_TON theo đúng thứ tự chuẩn
+ * ORDER BY Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE trong 1 lượt duy nhất
+ * để loại bỏ hoàn toàn nguy cơ deadlock AB-BA cho đơn đặt nhiều loại phòng.
+ *
+ * @param int[] $roomTypeIds
+ */
+function boOpsLockPhongTonSorted(PDO $db, array $roomTypeIds, string $minDate, string $maxDateInclusive): void
+{
+    if (!$db->inTransaction() || $minDate === '' || $maxDateInclusive === '') {
+        return;
+    }
+    $ids = array_values(array_unique(array_filter(array_map('intval', $roomTypeIds), static fn(int $v): bool => $v > 0)));
+    if (empty($ids)) {
+        return;
+    }
+    sort($ids, SORT_NUMERIC);
+    $ph = [];
+    $params = [
+        ':d_min' => $minDate,
+        ':d_max' => $maxDateInclusive,
+    ];
+    foreach ($ids as $idx => $rid) {
+        $k = ':rid_' . $idx;
+        $ph[] = $k;
+        $params[$k] = $rid;
+    }
+    $stLock = $db->prepare("
+        SELECT Ma_Phong_Ton
+        FROM   PHONG_TON
+        WHERE  Ma_Loai_Phong IN (" . implode(',', $ph) . ")
+          AND  Ngay_Luu_Tru >= :d_min
+          AND  Ngay_Luu_Tru <= :d_max
+        ORDER  BY Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC
+        FOR UPDATE
+    ");
+    $stLock->execute($params);
+    $stLock->fetchAll(PDO::FETCH_COLUMN);
+}
+
+/**
+ * [BC173 WR-BOOK-002] Lấy toàn bộ dòng loại phòng của một đơn theo thứ tự Ma_Loai_Phong ASC.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function boOpsGetBookingRoomLines(PDO $db, int $bookingId, bool $forUpdate = false): array
+{
+    if ($bookingId <= 0) {
+        return [];
+    }
+    $sql = "
+        SELECT dpp.Ma_Dat_Phong_Phong, dpp.Ma_Dat_Phong, dpp.Ma_Loai_Phong,
+               dpp.So_Luong_Phong, dpp.So_Nguoi_Lon, dpp.So_Tre_Em,
+               dpp.Gia_Moi_Dem, dpp.Thanh_Tien,
+               lp.Ten_Loai_Phong, lp.Loai_Giuong
+        FROM   DATPHONG_PHONG dpp
+        LEFT JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+        WHERE  dpp.Ma_Dat_Phong = :id
+        ORDER  BY dpp.Ma_Loai_Phong ASC, dpp.Ma_Dat_Phong_Phong ASC
+    ";
+    if ($forUpdate && $db->inTransaction()) {
+        $sql .= ' FOR UPDATE';
+    }
+    $st = $db->prepare($sql);
+    $st->execute([':id' => $bookingId]);
+    return $st->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/**
+ * [BC173] Phát thông báo trong ứng dụng an toàn (hỗ trợ cả bảng THONGBAO nếu tồn tại,
+ * đồng thời ghi nhận tin nhắn thông báo hệ thống vào TINNHAN_KHACHSAN và audit log khi cần).
+ * Tuyệt đối không ném ngoại lệ làm gián đoạn giao dịch đặt phòng/thanh toán.
+ */
+function boEmitInAppBookingAlert(
+    PDO $db,
+    int $bookingId,
+    int $hotelId,
+    ?int $userId,
+    string $title,
+    string $message,
+    string $alertType = 'booking_update',
+    string $senderRole = 'operator',
+    ?int $actorId = null
+): array {
+    $result = ['thongbao_inserted' => false, 'message_inserted' => false, 'audit_logged' => false];
+    static $hasThongBaoTable = null;
+    static $thongBaoCols     = null;
+
+    if ($hasThongBaoTable === null) {
+        try {
+            $hasThongBaoTable = (bool)$db->query("SHOW TABLES LIKE 'THONGBAO'")->fetchColumn();
+            if ($hasThongBaoTable) {
+                $thongBaoCols = $db->query('SHOW COLUMNS FROM THONGBAO')->fetchAll(PDO::FETCH_COLUMN) ?: [];
+            }
+        } catch (Throwable $e) {
+            $hasThongBaoTable = false;
+            $thongBaoCols     = [];
+        }
+    }
+
+    if ($hasThongBaoTable && is_array($thongBaoCols) && $userId !== null && $userId > 0) {
+        try {
+            $colLowerMap = [];
+            foreach ($thongBaoCols as $col) {
+                $colLowerMap[strtolower((string)$col)] = (string)$col;
+            }
+            $fields = [];
+            $vals   = [];
+            $params = [];
+            $mapData = [
+                'ma_nguoi_dung' => $userId,
+                'ma_dat_phong'  => $bookingId > 0 ? $bookingId : null,
+                'tieu_de'       => mb_substr($title, 0, 200, 'UTF-8'),
+                'noi_dung'      => mb_substr($message, 0, 1000, 'UTF-8'),
+                'loai'          => mb_substr($alertType, 0, 50, 'UTF-8'),
+                'loai_thong_bao'=> mb_substr($alertType, 0, 50, 'UTF-8'),
+                'da_doc'        => 0,
+            ];
+            foreach ($mapData as $k => $v) {
+                if (isset($colLowerMap[$k])) {
+                    $colName = $colLowerMap[$k];
+                    $ph = ':' . $k;
+                    $fields[] = "`{$colName}`";
+                    $vals[]   = $ph;
+                    $params[$ph] = $v;
+                }
+            }
+            if (!empty($fields)) {
+                $db->prepare('INSERT INTO THONGBAO (' . implode(', ', $fields) . ') VALUES (' . implode(', ', $vals) . ')')
+                   ->execute($params);
+                $result['thongbao_inserted'] = true;
+            }
+        } catch (Throwable $e) {
+            error_log('[boEmitInAppBookingAlert][THONGBAO] ' . $e->getMessage());
+        }
+    }
+
+    // Ghi thông báo hệ thống vào TINNHAN_KHACHSAN (bảng thực tế trong ql_datphongkhachsan) để khách & đối tác thấy ngay
+    if ($userId !== null && $userId > 0 && $hotelId > 0) {
+        try {
+            $validRoles = ['hotel_admin', 'operator', 'admin'];
+            $roleToUse  = in_array($senderRole, $validRoles, true) ? $senderRole : 'operator';
+            $senderUid  = ($actorId !== null && $actorId > 0) ? $actorId : $userId;
+            $fullText   = '[' . mb_substr(trim($title), 0, 120, 'UTF-8') . '] ' . mb_substr(trim($message), 0, 800, 'UTF-8');
+
+            // Chống chèn trùng cùng nội dung trong vòng 5 phút cho cùng đơn
+            $stDup = $db->prepare("
+                SELECT 1
+                FROM   TINNHAN_KHACHSAN
+                WHERE  Ma_Nguoi_Dung = :uid
+                  AND  Ma_Khach_San  = :hid
+                  AND  Ma_Dat_Phong  = :bid
+                  AND  Noi_Dung      = :body
+                  AND  Ngay_Gui     >= DATE_SUB(NOW(), INTERVAL 5 MINUTE)
+                LIMIT  1
+            ");
+            $stDup->execute([
+                ':uid'  => $userId,
+                ':hid'  => $hotelId,
+                ':bid'  => $bookingId > 0 ? $bookingId : null,
+                ':body' => $fullText,
+            ]);
+            if (!$stDup->fetchColumn()) {
+                $db->prepare("
+                    INSERT INTO TINNHAN_KHACHSAN (
+                        Ma_Nguoi_Dung, Ma_Khach_San, Ma_Dat_Phong,
+                        Vai_Tro_Gui, Ma_Nguoi_Gui, Noi_Dung, Da_Doc, Ngay_Gui
+                    ) VALUES (
+                        :uid, :hid, :bid,
+                        :role, :sender_uid, :body, 0, NOW()
+                    )
+                ")->execute([
+                    ':uid'        => $userId,
+                    ':hid'        => $hotelId,
+                    ':bid'        => $bookingId > 0 ? $bookingId : null,
+                    ':role'       => $roleToUse,
+                    ':sender_uid' => $senderUid,
+                    ':body'       => $fullText,
+                ]);
+                $result['message_inserted'] = true;
+            }
+        } catch (Throwable $e) {
+            error_log('[boEmitInAppBookingAlert][TINNHAN] ' . $e->getMessage());
+        }
+    }
+
+    if (str_contains($alertType, 'late') || str_contains($alertType, 'alert') || str_contains($alertType, 'exception')) {
+        try {
+            if (!function_exists('boLogSecurityAudit') && is_file(__DIR__ . '/rate-limit-functions.php')) {
+                require_once __DIR__ . '/rate-limit-functions.php';
+            }
+            if (function_exists('boLogSecurityAudit')) {
+                boLogSecurityAudit(
+                    $db,
+                    'inapp_' . preg_replace('/[^a-z0-9_]/i', '_', $alertType),
+                    'warning',
+                    $actorId ?: $userId,
+                    $senderRole,
+                    mb_substr("Booking #{$bookingId} (Hotel #{$hotelId}) | {$title}: {$message}", 0, 500, 'UTF-8')
+                );
+                $result['audit_logged'] = true;
+            }
+        } catch (Throwable $e) {
+        }
+    }
+
+    return $result;
+}
+
+/**
+ * [BC173 WR-HA-019] Lấy danh sách và tổng hợp chi phí phát sinh trong kỳ lưu trú (CHI_PHI_PHAT_SINH_LUUTRU).
+ * Nguyên tắc kế toán: giữ TÁCH BIỆT khỏi DATPHONG.Tong_Tien và cơ sở tính HOA_HONG_DON.
+ *
+ * @return array{items: array<int, array<string, mixed>>, count: int, total: float, gross_total: float, paid_at_desk: float, unpaid: float, waived: float}
+ */
+function boGetBookingIncidentalCharges(PDO $db, int $bookingId): array
+{
+    $empty = [
+        'items'        => [],
+        'count'        => 0,
+        'total'        => 0.0,
+        'gross_total'  => 0.0,
+        'paid_at_desk' => 0.0,
+        'unpaid'       => 0.0,
+        'waived'       => 0.0,
+    ];
+    if ($bookingId <= 0) {
+        return $empty;
+    }
+
+    try {
+        $st = $db->prepare("
+            SELECT cp.Ma_Chi_Phi, cp.Ma_Dat_Phong, cp.Ma_Khach_San, cp.Mo_Ta,
+                   cp.So_Tien, cp.Trang_Thai, cp.Ma_Nguoi_Tao, cp.Ngay_Tao,
+                   u.Ho_Ten AS Ten_Nguoi_Tao
+            FROM   CHI_PHI_PHAT_SINH_LUUTRU cp
+            LEFT JOIN NGUOIDUNG u ON u.Ma_Nguoi_Dung = cp.Ma_Nguoi_Tao
+            WHERE  cp.Ma_Dat_Phong = :bid
+            ORDER  BY cp.Ngay_Tao ASC, cp.Ma_Chi_Phi ASC
+        ");
+        $st->execute([':bid' => $bookingId]);
+        $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        return $empty;
+    }
+
+    $items      = [];
+    $paidAtDesk = 0.0;
+    $unpaid     = 0.0;
+    $waived     = 0.0;
+    $grossTotal = 0.0;
+
+    foreach ($rows as $r) {
+        $amt   = round(max(0.0, (float)($r['So_Tien'] ?? 0)), 2);
+        $stVal = strtolower(trim((string)($r['Trang_Thai'] ?? 'chua_thanh_toan')));
+        $grossTotal = round($grossTotal + $amt, 2);
+
+        if (in_array($stVal, ['da_thanh_toan', 'da_thu_tai_quay'], true)) {
+            $paidAtDesk = round($paidAtDesk + $amt, 2);
+            $stLabel    = 'Đã thu tại quầy';
+            $stKey      = 'paid';
+        } elseif ($stVal === 'mien_phi') {
+            $waived  = round($waived + $amt, 2);
+            $stLabel = 'Miễn phí';
+            $stKey   = 'waived';
+        } else {
+            $unpaid  = round($unpaid + $amt, 2);
+            $stLabel = 'Chưa thu tại quầy';
+            $stKey   = 'unpaid';
+        }
+
+        $r['So_Tien']          = $amt;
+        $r['Trang_Thai_Key']   = $stKey;
+        $r['Trang_Thai_Label'] = $stLabel;
+        $items[] = $r;
+    }
+
+    return [
+        'items'        => $items,
+        'count'        => count($items),
+        'total'        => round($paidAtDesk + $unpaid, 2),
+        'gross_total'  => $grossTotal,
+        'paid_at_desk' => $paidAtDesk,
+        'unpaid'       => $unpaid,
+        'waived'       => $waived,
+    ];
+}
+
+/**
+ * [BC173 WR-ADM-014 / WR-BOOK-002] Hàm dùng chung duyệt & áp dụng nguyên tử yêu cầu gia hạn lưu trú (YEU_CAU_GIA_HAN)
+ * cho cả Nhân viên vận hành (Operator), Quản trị viên Tổng (Admin) và Quản lý khách sạn (Hotel Admin).
+ *
+ * - Kiểm tra RBAC + phạm vi khách sạn ($allowedHotelIds hoặc userCanManageHotel).
+ * - Khóa PHONG_TON theo thứ tự chuẩn ORDER BY Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE cho TẤT CẢ loại phòng.
+ * - Kiểm tra giá & tồn kho & Trả phòng muộn #96 cho toàn bộ hạng phòng trước khi trừ tồn kho.
+ * - Cập nhật đồng bộ DATPHONG, So_Tien_Can_Coc (nếu chưa thanh toán), DATPHONG_PHONG, DATPHONG_GIA_PHONG,
+ *   LICH_SU_HO_TRO_DON, YEU_CAU_GIA_HAN, HOA_HONG_DON, thông báo in-app & email.
+ * - Hỗ trợ SAVEPOINT khi chạy trong transaction kiểm thử rollback.
+ *
+ * @param int[]|null $allowedHotelIds
+ */
+function boApproveStayExtensionRequest(
+    PDO $db,
+    int $reqId,
+    int $actorId,
+    string $actorRole,
+    string $note = '',
+    ?array $allowedHotelIds = null
+): array {
+    if ($reqId <= 0 || $actorId <= 0) {
+        return ['success' => false, 'http_status' => 400, 'reason' => 'invalid_input', 'message' => 'Mã yêu cầu gia hạn không hợp lệ.'];
+    }
+    if (!in_array($actorRole, ['operator', 'admin', 'super_admin', 'hotel_admin', 'doi_tac'], true)) {
+        return ['success' => false, 'http_status' => 403, 'reason' => 'forbidden', 'message' => 'Bạn không có quyền xét duyệt yêu cầu gia hạn lưu trú.'];
+    }
+
+    if (!function_exists('boAssertLateCheckoutCapacityWithLock') && is_file(__DIR__ . '/service-functions.php')) {
+        require_once __DIR__ . '/service-functions.php';
+    }
+    if (!function_exists('boValidateStayDateRange') && is_file(__DIR__ . '/datetime-functions.php')) {
+        require_once __DIR__ . '/datetime-functions.php';
+    }
+
+    $note         = trim($note);
+    $startedTx    = false;
+    $useSavepoint = false;
+    $spName       = 'bo_approve_ext_' . $reqId;
+    $rollbackStep = static function () use ($db, &$startedTx, &$useSavepoint, $spName): void {
+        if ($startedTx && $db->inTransaction()) {
+            $db->rollBack();
+            $startedTx = false;
+        } elseif ($useSavepoint && $db->inTransaction()) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT ' . $spName);
+                $db->exec('RELEASE SAVEPOINT ' . $spName);
+            } catch (Throwable $spErr) {
+            }
+            $useSavepoint = false;
+        }
+    };
+
+    try {
+        if (!$db->inTransaction()) {
+            $db->beginTransaction();
+            $startedTx = true;
+        } else {
+            $db->exec('SAVEPOINT ' . $spName);
+            $useSavepoint = true;
+        }
+
+        // Pre-read không khóa để khóa PHONG_TON theo đúng thứ tự Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC trước khi khóa DATPHONG
+        $stPre = $db->prepare('SELECT Ma_Yeu_Cau, Ma_Dat_Phong, Ma_Khach_San, Ngay_Tra_Moi, Trang_Thai FROM YEU_CAU_GIA_HAN WHERE Ma_Yeu_Cau = :rid LIMIT 1');
+        $stPre->execute([':rid' => $reqId]);
+        $preReq = $stPre->fetch(PDO::FETCH_ASSOC);
+        if (!$preReq) {
+            $rollbackStep();
+            return ['success' => false, 'http_status' => 404, 'reason' => 'not_found', 'message' => 'Không tìm thấy yêu cầu gia hạn #' . $reqId . '.'];
+        }
+
+        $preBid = (int)$preReq['Ma_Dat_Phong'];
+        $preHid = (int)$preReq['Ma_Khach_San'];
+
+        // Kiểm tra phạm vi khách sạn với hotel_admin / doi_tac (hoặc khi truyền $allowedHotelIds tường minh)
+        if ($allowedHotelIds !== null) {
+            $cleanAllowed = array_map('intval', $allowedHotelIds);
+            if (!in_array($preHid, $cleanAllowed, true)) {
+                $rollbackStep();
+                return ['success' => false, 'http_status' => 403, 'reason' => 'forbidden_hotel_scope', 'message' => 'Bạn không có quyền duyệt yêu cầu gia hạn thuộc khách sạn này.'];
+            }
+        } elseif (in_array($actorRole, ['hotel_admin', 'doi_tac'], true)) {
+            if (!function_exists('userCanManageHotel') && is_file(__DIR__ . '/hotel-management-functions.php')) {
+                require_once __DIR__ . '/hotel-management-functions.php';
+            }
+            if (!function_exists('userCanManageHotel')) {
+                $rollbackStep();
+                return ['success' => false, 'http_status' => 403, 'reason' => 'forbidden_hotel_scope', 'message' => 'Không thể xác minh phạm vi khách sạn của đối tác.'];
+            }
+            $perm = userCanManageHotel($db, $actorId, $actorRole, $preHid);
+            if (empty($perm['allowed'])) {
+                $rollbackStep();
+                return ['success' => false, 'http_status' => (int)($perm['http_status'] ?? 403), 'reason' => 'forbidden_hotel_scope', 'message' => (string)($perm['message'] ?? 'Không có quyền quản lý khách sạn này.')];
+            }
+        }
+
+        $stPreDp = $db->prepare('SELECT Ngay_Tra_Phong FROM DATPHONG WHERE Ma_Dat_Phong = :bid LIMIT 1');
+        $stPreDp->execute([':bid' => $preBid]);
+        $preOldCo = substr(trim((string)($stPreDp->fetchColumn() ?: '')), 0, 10);
+        $preNewCo = substr(trim((string)($preReq['Ngay_Tra_Moi'] ?? '')), 0, 10);
+
+        $stPreRids = $db->prepare('SELECT DISTINCT Ma_Loai_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :bid ORDER BY Ma_Loai_Phong ASC');
+        $stPreRids->execute([':bid' => $preBid]);
+        $preRoomTypeIds = array_map('intval', $stPreRids->fetchAll(PDO::FETCH_COLUMN));
+        if (!empty($preRoomTypeIds) && $preOldCo !== '' && $preNewCo !== '' && $preNewCo >= $preOldCo) {
+            boOpsLockPhongTonSorted($db, $preRoomTypeIds, $preOldCo, $preNewCo);
+        }
+
+        // Khóa tuần tự YEU_CAU_GIA_HAN -> DATPHONG -> DATPHONG_PHONG (ORDER BY Ma_Loai_Phong ASC)
+        $stReq = $db->prepare('SELECT * FROM YEU_CAU_GIA_HAN WHERE Ma_Yeu_Cau = :rid LIMIT 1 FOR UPDATE');
+        $stReq->execute([':rid' => $reqId]);
+        $reqRow = $stReq->fetch(PDO::FETCH_ASSOC);
+        if (!$reqRow) {
+            $rollbackStep();
+            return ['success' => false, 'http_status' => 404, 'reason' => 'not_found', 'message' => 'Không tìm thấy yêu cầu gia hạn #' . $reqId . '.'];
+        }
+        if (!in_array((string)$reqRow['Trang_Thai'], ['cho_duyet', 'da_duyet'], true)) {
+            $rollbackStep();
+            return ['success' => false, 'http_status' => 409, 'reason' => 'already_finalized', 'message' => 'Yêu cầu gia hạn #' . $reqId . ' đã được hoàn tất hoặc từ chối trước đó.'];
+        }
+
+        $reqBid      = (int)$reqRow['Ma_Dat_Phong'];
+        $newCheckout = substr(trim((string)$reqRow['Ngay_Tra_Moi']), 0, 10);
+
+        $stDp = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :bid LIMIT 1 FOR UPDATE');
+        $stDp->execute([':bid' => $reqBid]);
+        $dpExt = $stDp->fetch(PDO::FETCH_ASSOC);
+        if (!$dpExt || !in_array((string)$dpExt['Trang_Thai_Dat_Phong'], ['da_xac_nhan', 'da_nhan_phong'], true)) {
+            $rollbackStep();
+            return ['success' => false, 'http_status' => 409, 'reason' => 'invalid_booking_status', 'message' => 'Đơn #' . $reqBid . ' không còn ở trạng thái Đã xác nhận hoặc Đang lưu trú để áp dụng gia hạn.'];
+        }
+
+        $oldCheckinDb  = substr((string)$dpExt['Ngay_Nhan_Phong'], 0, 10);
+        $oldCheckoutDb = substr((string)$dpExt['Ngay_Tra_Phong'], 0, 10);
+        $validRange    = ($newCheckout > $oldCheckoutDb);
+        if ($validRange && function_exists('boValidateStayDateRange')) {
+            $rv = boValidateStayDateRange($oldCheckinDb, $newCheckout, true);
+            $validRange = !empty($rv['valid']);
+        }
+        if (!$validRange) {
+            $rollbackStep();
+            return [
+                'success'     => false,
+                'http_status' => 409,
+                'reason'      => 'invalid_date_range',
+                'message'     => 'Ngày trả phòng đề xuất (' . date('d/m/Y', strtotime($newCheckout)) . ') không còn hợp lệ so với ngày trả hiện tại (' . date('d/m/Y', strtotime($oldCheckoutDb)) . ').',
+            ];
+        }
+
+        $rmRows = boOpsGetBookingRoomLines($db, $reqBid, true);
+        if (empty($rmRows)) {
+            $rollbackStep();
+            return ['success' => false, 'http_status' => 409, 'reason' => 'missing_room_lines', 'message' => 'Đơn #' . $reqBid . ' thiếu chi tiết hạng phòng, không thể áp dụng gia hạn.'];
+        }
+
+        $soDemThem     = max(1, (int)((strtotime($newCheckout) - strtotime($oldCheckoutDb)) / 86400));
+        $soDemMoi      = max(1, (int)((strtotime($newCheckout) - strtotime($oldCheckinDb)) / 86400));
+        $hasExplicitLc = function_exists('boBookingHasExplicitLateCheckout') && boBookingHasExplicitLateCheckout($db, $reqBid);
+
+        // Pass 1: Kiểm tra giá + tồn phòng + Trả phòng muộn #96 cho TẤT CẢ loại phòng TRƯỚC khi trừ tồn kho
+        $stagedPlans = [];
+        $tienGiaHan  = 0.0;
+        foreach ($rmRows as $rRow) {
+            $rtId    = (int)($rRow['Ma_Loai_Phong'] ?? 0);
+            $soPhong = max(1, (int)($rRow['So_Luong_Phong'] ?? 1));
+            $rtLabel = (string)($rRow['Ten_Loai_Phong'] ?? ('Loại phòng #' . $rtId));
+            if ($rtId <= 0) {
+                $rollbackStep();
+                return ['success' => false, 'http_status' => 409, 'reason' => 'invalid_room_type', 'message' => 'Đơn #' . $reqBid . ' chứa hạng phòng không hợp lệ.'];
+            }
+            $pCalc = calculateMultiNightRoomPrice($db, $rtId, $oldCheckoutDb, $newCheckout, $soPhong);
+            if (empty($pCalc['ok'])) {
+                $rollbackStep();
+                return [
+                    'success'     => false,
+                    'http_status' => 409,
+                    'reason'      => 'missing_price',
+                    'message'     => 'Không thể áp dụng gia hạn #' . $reqId . ': ' . $rtLabel . ' chưa có lịch giá hợp lệ (' . (string)($pCalc['message'] ?? 'thiếu giá phòng') . ').',
+                ];
+            }
+            $avChk = checkRoomAvailability($db, $rtId, $oldCheckoutDb, $newCheckout, $soPhong, true, $reqBid);
+            if (empty($avChk['available'])) {
+                $rollbackStep();
+                return [
+                    'success'     => false,
+                    'http_status' => 409,
+                    'reason'      => 'no_room',
+                    'message'     => 'Không thể áp dụng gia hạn #' . $reqId . ': ' . $rtLabel . ' không đủ tồn phòng trống cho khoảng ngày ' . date('d/m/Y', strtotime($oldCheckoutDb)) . ' → ' . date('d/m/Y', strtotime($newCheckout)) . '.',
+                ];
+            }
+            $rmExt = round((float)($pCalc['room_total'] ?? 0), 2);
+            $tienGiaHan = round($tienGiaHan + $rmExt, 2);
+            $stagedPlans[] = [
+                'dpp_id'            => (int)$rRow['Ma_Dat_Phong_Phong'],
+                'rt_id'             => $rtId,
+                'rt_label'          => $rtLabel,
+                'so_phong'          => $soPhong,
+                'thanh_tien_moi'    => round((float)$rRow['Thanh_Tien'] + $rmExt, 2),
+                'nightly_breakdown' => (array)($pCalc['nightly_breakdown'] ?? []),
+            ];
+        }
+
+        // Pass 2: Trừ tồn kho nguyên tử + confirmHeldInventory + kiểm định #96 theo đúng thứ tự Ma_Loai_Phong ASC
+        foreach ($stagedPlans as $sp) {
+            if (!decreaseInventory($db, $sp['rt_id'], $oldCheckoutDb, $newCheckout, $sp['so_phong'], $reqBid)) {
+                $rollbackStep();
+                return [
+                    'success'     => false,
+                    'http_status' => 409,
+                    'reason'      => 'no_room',
+                    'message'     => 'Không thể trừ tồn phòng cho ' . $sp['rt_label'] . ' trong khoảng ngày gia hạn.',
+                ];
+            }
+            confirmHeldInventory($db, $sp['rt_id'], $oldCheckoutDb, $newCheckout, $sp['so_phong']);
+            if ($hasExplicitLc && function_exists('boAssertLateCheckoutCapacityWithLock')) {
+                $isSuiteInc = function_exists('boRoomTypeIncludesLateCheckout') && boRoomTypeIncludesLateCheckout($db, $sp['rt_id']);
+                if (!$isSuiteInc) {
+                    $lcEval = boAssertLateCheckoutCapacityWithLock($db, $sp['rt_id'], $newCheckout, $sp['so_phong'], $reqBid);
+                    if (empty($lcEval['ok'])) {
+                        $rollbackStep();
+                        return [
+                            'success'     => false,
+                            'http_status' => 409,
+                            'reason'      => 'late_checkout_unavailable',
+                            'message'     => 'Không đủ quỹ phòng quay vòng cho dịch vụ Trả phòng muộn 15:00 (' . $sp['rt_label'] . ') vào ngày ' . date('d/m/Y', strtotime($newCheckout)) . '.',
+                        ];
+                    }
+                }
+            }
+        }
+
+        // Tính thuế VAT & phí động từ DOITAC
+        $taxFeePct = 10.0;
+        try {
+            $stTxPct = $db->prepare("
+                SELECT COALESCE(dt.Ty_Le_Thue_VAT, 10.00) + COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00)
+                FROM   KHACHSAN ks
+                LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = ks.Ma_Doi_Tac
+                WHERE  ks.Ma_Khach_San = :hid
+                LIMIT  1
+            ");
+            $stTxPct->execute([':hid' => (int)$dpExt['Ma_Khach_San']]);
+            $rawPct = $stTxPct->fetchColumn();
+            if ($rawPct !== false && is_numeric($rawPct)) {
+                $taxFeePct = max(0.0, min(50.0, (float)$rawPct));
+            }
+        } catch (Throwable $txErr) {
+            $taxFeePct = 10.0;
+        }
+
+        $hasThuePhiCol    = array_key_exists('Thue_Phi', $dpExt);
+        $stSvcExt         = $db->prepare('SELECT COALESCE(SUM(Thanh_Tien), 0) FROM DATPHONG_DICHVU WHERE Ma_Dat_Phong = :id');
+        $stSvcExt->execute([':id' => $reqBid]);
+        $tienDichVuExt    = round((float)$stSvcExt->fetchColumn(), 2);
+        $soTienGiamExt    = round(max(0.0, (float)($dpExt['So_Tien_Giam'] ?? 0)), 2);
+        $oldTongExt       = round((float)$dpExt['Tong_Tien'], 2);
+        $oldTamExt        = round((float)$dpExt['Tam_Tinh'], 2);
+        $thueCuExt        = ($hasThuePhiCol && (float)$dpExt['Thue_Phi'] > 0.01)
+            ? round((float)$dpExt['Thue_Phi'], 2)
+            : round(max(0.0, $oldTongExt - ($oldTamExt + $tienDichVuExt - $soTienGiamExt)), 2);
+        $thueGiaHanExt    = round($tienGiaHan * ($taxFeePct / 100.0));
+        $thuePhiMoiExt    = round($thueCuExt + $thueGiaHanExt, 2);
+        $tamTinhMoiExt    = round($oldTamExt + $tienGiaHan, 2);
+        $tongMoiExt       = round(max(0.0, $oldTongExt + $tienGiaHan + $thueGiaHanExt), 2);
+        $priceDiffExt     = round($tongMoiExt - $oldTongExt, 2);
+        $confirmedPaidExt = getConfirmedPaidAmount($db, $reqBid);
+        $newPayStatusExt  = syncBookingPaymentStatusAfterAmountChange(
+            $db,
+            $reqBid,
+            $tongMoiExt,
+            (string)$dpExt['Trang_Thai_Thanh_Toan'],
+            (string)$dpExt['Trang_Thai_Dat_Phong']
+        );
+
+        $ghiChuDp = trim(((string)($dpExt['Yeu_Cau_Dac_Biet'] ?? '') !== '' ? $dpExt['Yeu_Cau_Dac_Biet'] . ' | ' : '')
+            . 'Duyệt gia hạn #' . $reqId . ' đến ' . date('d/m/Y', strtotime($newCheckout)) . ' (+' . $soDemThem . ' đêm)');
+
+        $setExt = [
+            'Ngay_Tra_Phong        = :co',
+            'So_Dem                = :nd',
+            'Tam_Tinh              = :tam',
+            'Tong_Tien             = :tong',
+            'Trang_Thai_Thanh_Toan = :pay_st',
+            'Yeu_Cau_Dac_Biet      = :gc',
+            'Ngay_Cap_Nhat         = NOW()',
+        ];
+        $parExt = [
+            ':co'     => $newCheckout,
+            ':nd'     => $soDemMoi,
+            ':tam'    => $tamTinhMoiExt,
+            ':tong'   => $tongMoiExt,
+            ':pay_st' => $newPayStatusExt,
+            ':gc'     => $ghiChuDp,
+            ':id'     => $reqBid,
+        ];
+        if ($hasThuePhiCol) {
+            $setExt[]            = 'Thue_Phi = :thue_phi';
+            $parExt[':thue_phi'] = $thuePhiMoiExt;
+        }
+        // Đồng bộ lại So_Tien_Can_Coc nếu đơn chưa thanh toán cọc
+        if ($confirmedPaidExt <= 0.01) {
+            $depModeDp = (string)($dpExt['Chinh_Sach_Coc_Ap_Dung'] ?? '');
+            $depPctDp  = isset($dpExt['Ty_Le_Coc_Ap_Dung']) && $dpExt['Ty_Le_Coc_Ap_Dung'] !== null ? (float)$dpExt['Ty_Le_Coc_Ap_Dung'] : null;
+            if ($depModeDp === 'deposit_percent' && $depPctDp !== null && $depPctDp > 0) {
+                $setExt[]           = 'So_Tien_Can_Coc = :can_coc';
+                $parExt[':can_coc'] = round($tongMoiExt * ($depPctDp / 100.0));
+            } elseif ($depModeDp === 'prepay_100') {
+                $setExt[]           = 'So_Tien_Can_Coc = :can_coc';
+                $parExt[':can_coc'] = $tongMoiExt;
+            } elseif ($depModeDp === 'deposit_fixed' && isset($dpExt['So_Tien_Can_Coc']) && $dpExt['So_Tien_Can_Coc'] !== null) {
+                $setExt[]           = 'So_Tien_Can_Coc = :can_coc';
+                $parExt[':can_coc'] = min($tongMoiExt, max(0.0, (float)$dpExt['So_Tien_Can_Coc']));
+            }
+        }
+        $db->prepare('UPDATE DATPHONG SET ' . implode(', ', $setExt) . ' WHERE Ma_Dat_Phong = :id')->execute($parExt);
+
+        // Cập nhật toàn bộ DATPHONG_PHONG và snapshot giá từng đêm DATPHONG_GIA_PHONG
+        $stUpdDppExt = $db->prepare('UPDATE DATPHONG_PHONG SET Gia_Moi_Dem = :avg_p, Thanh_Tien = :tt WHERE Ma_Dat_Phong_Phong = :pid');
+        $stDelSnExt  = $db->prepare('DELETE FROM DATPHONG_GIA_PHONG WHERE Ma_Dat_Phong_Phong = :pid AND Ngay_Luu_Tru >= :co_old');
+        $stInsSnExt  = $db->prepare('INSERT INTO DATPHONG_GIA_PHONG (Ma_Dat_Phong_Phong, Ngay_Luu_Tru, Gia_Moi_Dem) VALUES (:pid, :ngay, :gia)');
+        foreach ($stagedPlans as $sp) {
+            $avgP = round($sp['thanh_tien_moi'] / max(1, $soDemMoi * $sp['so_phong']), 2);
+            $stUpdDppExt->execute([':avg_p' => $avgP, ':tt' => $sp['thanh_tien_moi'], ':pid' => $sp['dpp_id']]);
+            $stDelSnExt->execute([':pid' => $sp['dpp_id'], ':co_old' => $oldCheckoutDb]);
+            foreach ($sp['nightly_breakdown'] as $nr) {
+                $stInsSnExt->execute([':pid' => $sp['dpp_id'], ':ngay' => (string)$nr['ngay'], ':gia' => (float)$nr['gia_thuc_te']]);
+            }
+        }
+
+        $staffApproveNote = $note !== '' ? mb_substr($note, 0, 240, 'UTF-8') : 'Duyệt & áp dụng gia hạn lưu trú theo yêu cầu khách hàng';
+        try {
+            $db->prepare("
+                INSERT INTO LICH_SU_HO_TRO_DON (
+                    Ma_Dat_Phong, Ma_Nguoi_Thuc_Hien, Vai_Tro_Thuc_Hien, Thao_Tac,
+                    Ngay_Nhan_Truoc, Ngay_Tra_Truoc, Ngay_Nhan_Sau, Ngay_Tra_Sau,
+                    Tong_Tien_Truoc, Tong_Tien_Sau, Chenh_Lech_Tien, Da_Thanh_Toan, Ly_Do, Ngay_Thuc_Hien
+                ) VALUES (
+                    :dp_id, :uid, :role, 'change_date',
+                    :ci_old, :co_old, :ci_new, :co_new,
+                    :t_old, :t_new, :diff, :paid, :ly_do, NOW()
+                )
+            ")->execute([
+                ':dp_id'  => $reqBid,
+                ':uid'    => $actorId,
+                ':role'   => $actorRole,
+                ':ci_old' => $oldCheckinDb,
+                ':co_old' => $oldCheckoutDb,
+                ':ci_new' => $oldCheckinDb,
+                ':co_new' => $newCheckout,
+                ':t_old'  => $oldTongExt,
+                ':t_new'  => $tongMoiExt,
+                ':diff'   => $priceDiffExt,
+                ':paid'   => $confirmedPaidExt,
+                ':ly_do'  => sprintf(
+                    'Duyệt yêu cầu gia hạn #%d (+%d đêm: %s → %s, thuế/phí %.2f%%, +%s ₫) · %s',
+                    $reqId,
+                    $soDemThem,
+                    date('d/m/Y', strtotime($oldCheckoutDb)),
+                    date('d/m/Y', strtotime($newCheckout)),
+                    $taxFeePct,
+                    number_format($priceDiffExt, 0, ',', '.'),
+                    $staffApproveNote
+                ),
+            ]);
+        } catch (Throwable $audErr) {
+            error_log('[WR-ADM-014] LICH_SU_HO_TRO_DON insert skipped: ' . $audErr->getMessage());
+        }
+
+        $prevNote = trim((string)($reqRow['Ghi_Chu'] ?? ''));
+        $newNote  = ($prevNote !== '' ? ($prevNote . ' | ') : '')
+            . 'Hoàn tất duyệt (' . date('d/m/Y H:i') . '): ' . $staffApproveNote
+            . ' (chênh lệch +' . number_format($priceDiffExt, 0, ',', '.') . ' ₫)';
+        $db->prepare("
+            UPDATE YEU_CAU_GIA_HAN
+            SET Ngay_Tra_Cu     = :co_old,
+                So_Dem_Them     = :nights,
+                Chi_Phi_Du_Kien = :diff,
+                Trang_Thai      = 'da_hoan_tat',
+                Ma_Nguoi_Xu_Ly  = :uid,
+                Ghi_Chu         = :note,
+                Ngay_Cap_Nhat   = NOW()
+            WHERE Ma_Yeu_Cau = :rid
+        ")->execute([
+            ':co_old' => $oldCheckoutDb,
+            ':nights' => $soDemThem,
+            ':diff'   => $priceDiffExt,
+            ':uid'    => $actorId,
+            ':note'   => $newNote,
+            ':rid'    => $reqId,
+        ]);
+
+        if (!function_exists('syncBookingCommissionSnapshot') && is_file(__DIR__ . '/commission-functions.php')) {
+            require_once __DIR__ . '/commission-functions.php';
+        }
+        if (function_exists('syncBookingCommissionSnapshot')) {
+            syncBookingCommissionSnapshot($db, $reqBid);
+        }
+
+        // Thông báo trong ứng dụng (cùng transaction/savepoint để kiểm thử rollback không để lại rác)
+        $conLaiAfter = max(0.0, round($tongMoiExt - $confirmedPaidExt, 2));
+        $coNewVn     = date('d/m/Y', strtotime($newCheckout));
+        boEmitInAppBookingAlert(
+            $db,
+            $reqBid,
+            (int)$dpExt['Ma_Khach_San'],
+            !empty($dpExt['Ma_Nguoi_Dung']) ? (int)$dpExt['Ma_Nguoi_Dung'] : null,
+            'Gia hạn lưu trú đã được duyệt',
+            'Đơn ' . (string)$dpExt['Ma_Don_Dat_Phong'] . ' đã được gia hạn thêm ' . $soDemThem . ' đêm đến ' . $coNewVn
+                . ' (phát sinh +' . number_format($priceDiffExt, 0, ',', '.') . ' ₫'
+                . ($conLaiAfter > 0.01 ? (', còn phải thanh toán ' . number_format($conLaiAfter, 0, ',', '.') . ' ₫') : '')
+                . ').',
+            'stay_extension_approved',
+            in_array($actorRole, ['hotel_admin', 'doi_tac'], true) ? 'hotel_admin' : ($actorRole === 'operator' ? 'operator' : 'admin'),
+            $actorId
+        );
+
+        if ($startedTx) {
+            $db->commit();
+            $startedTx = false;
+        } elseif ($useSavepoint) {
+            $db->exec('RELEASE SAVEPOINT ' . $spName);
+            $useSavepoint = false;
+        }
+
+        // Chỉ gửi email khi thực sự đã commit ra ngoài (không gửi email trong transaction test đang mở)
+        if (!$db->inTransaction()) {
+            try {
+                if (!function_exists('sendBookingConfirmationEmail') && is_file(__DIR__ . '/mail-functions.php')) {
+                    require_once __DIR__ . '/mail-functions.php';
+                }
+                if (function_exists('sendBookingConfirmationEmail')) {
+                    sendBookingConfirmationEmail($db, $reqBid, 'booking_extended', 'ext_' . $reqId);
+                }
+                if (function_exists('sendPartnerBookingNotificationEmail')) {
+                    sendPartnerBookingNotificationEmail($db, $reqBid, 'booking_extended', 'ext_' . $reqId);
+                }
+            } catch (Throwable $mailErr) {
+                // Không làm hỏng luồng duyệt gia hạn nếu SMTP lỗi
+            }
+        }
+
+        return [
+            'success'           => true,
+            'http_status'       => 200,
+            'request_id'        => $reqId,
+            'booking_id'        => $reqBid,
+            'booking_code'      => (string)$dpExt['Ma_Don_Dat_Phong'],
+            'old_checkout'      => $oldCheckoutDb,
+            'new_checkout'      => $newCheckout,
+            'added_nights'      => $soDemThem,
+            'new_total'         => $tongMoiExt,
+            'price_diff'        => $priceDiffExt,
+            'remaining_balance' => $conLaiAfter,
+            'room_lines_synced' => count($stagedPlans),
+            'message'           => 'Đã duyệt & hoàn tất gia hạn yêu cầu #' . $reqId
+                . ' cho đơn ' . (string)$dpExt['Ma_Don_Dat_Phong']
+                . ' (trả phòng mới ' . $coNewVn . ', đồng bộ ' . count($stagedPlans) . ' hạng phòng, chênh lệch +' . number_format($priceDiffExt, 0, ',', '.') . ' ₫'
+                . ($conLaiAfter > 0.01 ? (', khách còn thanh toán ' . number_format($conLaiAfter, 0, ',', '.') . ' ₫ qua VNPAY / tại quầy') : '')
+                . ').',
+        ];
+    } catch (Throwable $e) {
+        $rollbackStep();
+        error_log('[WR-ADM-014] boApproveStayExtensionRequest error: ' . $e->getMessage());
+        return ['success' => false, 'http_status' => 500, 'reason' => 'db_error', 'message' => 'Không thể áp dụng yêu cầu gia hạn lưu trú. Vui lòng thử lại.'];
+    }
+}
 
 /**
  * Thực hiện hủy đơn đặt phòng an toàn trong transaction.
@@ -61,42 +819,26 @@ function executeBookingCancellation(PDO $db, int $actorId, string $actorRole, in
             $useSavepoint = true;
         }
 
-        // [BC165] Pre-read không khóa để khóa Level 1 (PHONG_TON theo Ngay_Luu_Tru ASC) trước Level 2 (DATPHONG) chống deadlock
-        $stPreCancel = $db->prepare("
-            SELECT dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong, dpp.Ma_Loai_Phong
-            FROM   DATPHONG dp
-            LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
-            WHERE  dp.Ma_Dat_Phong = :id
-            LIMIT  1
-        ");
-        $stPreCancel->execute([':id' => $bookingId]);
-        $preCancel = $stPreCancel->fetch(PDO::FETCH_ASSOC);
-        if ($preCancel && !empty($preCancel['Ma_Loai_Phong']) && !empty($preCancel['Ngay_Nhan_Phong']) && !empty($preCancel['Ngay_Tra_Phong'])) {
-            $stLockCancelTon = $db->prepare("
-                SELECT Ma_Phong_Ton
-                FROM   PHONG_TON
-                WHERE  Ma_Loai_Phong = :rid
-                  AND  Ngay_Luu_Tru >= :ci
-                  AND  Ngay_Luu_Tru <= :co
-                ORDER  BY Ngay_Luu_Tru ASC
-                FOR UPDATE
-            ");
-            $stLockCancelTon->execute([
-                ':rid' => (int)$preCancel['Ma_Loai_Phong'],
-                ':ci'  => (string)$preCancel['Ngay_Nhan_Phong'],
-                ':co'  => (string)$preCancel['Ngay_Tra_Phong'],
-            ]);
-            $stLockCancelTon->fetchAll(PDO::FETCH_COLUMN);
+        // [BC165 + BC173 WR-BOOK-002] Pre-read không khóa toàn bộ hạng phòng để khóa Level 1
+        // (PHONG_TON theo Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE) trước Level 2 (DATPHONG) chống deadlock.
+        $stPreCancelDp = $db->prepare('SELECT Ngay_Nhan_Phong, Ngay_Tra_Phong FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1');
+        $stPreCancelDp->execute([':id' => $bookingId]);
+        $preCancelDp = $stPreCancelDp->fetch(PDO::FETCH_ASSOC);
+        if ($preCancelDp && !empty($preCancelDp['Ngay_Nhan_Phong']) && !empty($preCancelDp['Ngay_Tra_Phong'])) {
+            $stPreRids = $db->prepare('SELECT DISTINCT Ma_Loai_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id ORDER BY Ma_Loai_Phong ASC');
+            $stPreRids->execute([':id' => $bookingId]);
+            $preRoomTypeIds = array_map('intval', $stPreRids->fetchAll(PDO::FETCH_COLUMN));
+            if (!empty($preRoomTypeIds)) {
+                boOpsLockPhongTonSorted(
+                    $db,
+                    $preRoomTypeIds,
+                    (string)$preCancelDp['Ngay_Nhan_Phong'],
+                    (string)$preCancelDp['Ngay_Tra_Phong']
+                );
+            }
         }
 
-        $st = $db->prepare("
-            SELECT dp.*, dpp.Ma_Dat_Phong_Phong, dpp.Ma_Loai_Phong, dpp.So_Luong_Phong
-            FROM   DATPHONG dp
-            LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
-            WHERE  dp.Ma_Dat_Phong = :id
-            LIMIT  1
-            FOR UPDATE
-        ");
+        $st = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1 FOR UPDATE');
         $st->execute([':id' => $bookingId]);
         $dp = $st->fetch(PDO::FETCH_ASSOC);
 
@@ -104,6 +846,8 @@ function executeBookingCancellation(PDO $db, int $actorId, string $actorRole, in
             $rollbackCancel();
             return ['success' => false, 'http_status' => 404, 'reason' => 'not_found', 'message' => 'Không tìm thấy đơn đặt phòng.'];
         }
+
+        $allRoomRows = boOpsGetBookingRoomLines($db, $bookingId, true);
 
         if (!$isSupportMode && (int)($dp['Ma_Nguoi_Dung'] ?? 0) !== $actorId) {
             $rollbackCancel();
@@ -126,7 +870,48 @@ function executeBookingCancellation(PDO $db, int $actorId, string $actorRole, in
         $netPaid         = round(max(0.0, $confirmedPaid - $alreadyRefunded), 2);
         $refundInfo      = ($netPaid > 0)
             ? calculateBookingCancelRefundByPolicy($dp, $netPaid)
-            : ['refund_amount' => 0.0];
+            : ['refund_amount' => 0.0, 'refund_pct' => 0.0];
+
+        // [BC173 WR-POST-004] Áp dụng ưu đãi chính sách hủy theo hạng thành viên từ CAU_HINH_HANG_THANH_VIEN (chỉ khi Admin bật Kich_Hoat=1 & Kich_Hoat_Chinh_Sach_Huy=1)
+        $tierCancelInfo = null;
+        if ($netPaid > 0 && !empty($dp['Ma_Nguoi_Dung'])) {
+            if (!function_exists('boEvaluateTierCancelPolicy') && is_file(__DIR__ . '/loyalty-functions.php')) {
+                require_once __DIR__ . '/loyalty-functions.php';
+            }
+            if (function_exists('boEvaluateTierCancelPolicy')) {
+                try {
+                    $tierCancelInfo = boEvaluateTierCancelPolicy($db, (int)$dp['Ma_Nguoi_Dung']);
+                    $tierActive = !empty($tierCancelInfo['active'])
+                        || !empty($tierCancelInfo['enabled'])
+                        || !empty($tierCancelInfo['kich_hoat_chinh_sach_huy']);
+                    if ($tierActive) {
+                        $extraFreeH = max(0, (int)($tierCancelInfo['extra_free_cancel_hours'] ?? ($tierCancelInfo['gio_huy_mien_phi_them'] ?? 0)));
+                        $prefPctRaw = $tierCancelInfo['preferred_refund_percent'] ?? ($tierCancelInfo['ty_le_hoan_tien_uu_dai'] ?? null);
+                        $prefPct    = ($prefPctRaw !== null && is_numeric($prefPctRaw)) ? max(0.0, min(100.0, (float)$prefPctRaw)) : null;
+                        $baseSnap   = !empty($dp['Snapshot_Chinh_Sach_Huy']) ? json_decode((string)$dp['Snapshot_Chinh_Sach_Huy'], true) : null;
+                        $baseFreeOk = is_array($baseSnap) ? !empty($baseSnap['free_cancel_allowed']) : true;
+                        $baseFreeH  = is_array($baseSnap) ? max(0, (int)($baseSnap['free_cancel_hours'] ?? 72)) : 72;
+                        $effFreeH   = max(0, $baseFreeH - $extraFreeH);
+                        $hoursLeft  = isset($refundInfo['hours_before']) ? (float)$refundInfo['hours_before'] : ((strtotime(((string)$dp['Ngay_Nhan_Phong']) . ' 14:00:00') - time()) / 3600.0);
+                        $tierPct    = (float)($refundInfo['refund_pct'] ?? 0.0);
+                        if ($baseFreeOk && $extraFreeH > 0 && $hoursLeft >= $effFreeH) {
+                            $tierPct = max($tierPct, 100.0);
+                        }
+                        if ($prefPct !== null) {
+                            $tierPct = max($tierPct, $prefPct);
+                        }
+                        $tierRefundAmt = min($netPaid, round($netPaid * ($tierPct / 100.0)));
+                        if ($tierRefundAmt > (float)($refundInfo['refund_amount'] ?? 0.0)) {
+                            $refundInfo['refund_pct']    = $tierPct;
+                            $refundInfo['refund_amount'] = $tierRefundAmt;
+                            $refundInfo['fee_amount']    = round(max(0.0, $netPaid - $tierRefundAmt), 2);
+                        }
+                    }
+                } catch (Throwable $tierErr) {
+                    error_log('[cancel][tier-policy] ' . $tierErr->getMessage());
+                }
+            }
+        }
         $soTienHoan      = $netPaid > 0 ? min($netPaid, (float)($refundInfo['refund_amount'] ?? 0.0)) : 0.0;
 
         $db->prepare("UPDATE DATPHONG SET Trang_Thai_Dat_Phong = 'da_huy', Da_Giai_Phong_Giu_Cho = 1, Ly_Do_Giai_Phong = COALESCE(Ly_Do_Giai_Phong, :ly_do_rel), Thoi_Gian_Giai_Phong = COALESCE(Thoi_Gian_Giai_Phong, NOW()), Ngay_Cap_Nhat = NOW() WHERE Ma_Dat_Phong = :id")
@@ -166,37 +951,61 @@ function executeBookingCancellation(PDO $db, int $actorId, string $actorRole, in
             ':hoan'  => $soTienHoan,
         ]);
 
-        // Hoàn trả tồn phòng theo từng đêm trong cùng transaction
-        if (!empty($dp['Ma_Loai_Phong']) && !empty($dp['Ngay_Nhan_Phong']) && !empty($dp['Ngay_Tra_Phong'])) {
+        // [BC173 WR-BOOK-002] Hoàn trả tồn phòng cho TẤT CẢ các dòng loại phòng trong cùng transaction (theo Ma_Loai_Phong ASC)
+        $restoredRoomLines = 0;
+        $restoredRoomsQty  = 0;
+        if (!empty($allRoomRows) && !empty($dp['Ngay_Nhan_Phong']) && !empty($dp['Ngay_Tra_Phong'])) {
             $wasConfirmedByHotel = ($curStatus !== 'cho_xac_nhan') || !empty($dp['Ma_Xac_Nhan_Khach_San']);
-            increaseInventory(
-                $db,
-                (int)$dp['Ma_Loai_Phong'],
-                (string)$dp['Ngay_Nhan_Phong'],
-                (string)$dp['Ngay_Tra_Phong'],
-                max(1, (int)($dp['So_Luong_Phong'] ?? 1)),
-                $wasConfirmedByHotel
-            );
-            logRoomHoldAudit(
-                $db,
-                $bookingId,
-                (int)$dp['Ma_Khach_San'],
-                (int)$dp['Ma_Loai_Phong'],
-                max(1, (int)($dp['So_Luong_Phong'] ?? 1)),
-                'hold_cancelled_released',
-                $dp['Thoi_Han_Giu_Cho'] ?? null,
-                $curStatus,
-                'da_huy',
-                $actorId,
-                $actorRole,
-                'Hủy đơn & hoàn trả tồn phòng: ' . $lyDo
-            );
+            foreach ($allRoomRows as $rLine) {
+                $rLineId  = (int)($rLine['Ma_Loai_Phong'] ?? 0);
+                $rLineQty = max(1, (int)($rLine['So_Luong_Phong'] ?? 1));
+                if ($rLineId <= 0) {
+                    continue;
+                }
+                increaseInventory(
+                    $db,
+                    $rLineId,
+                    (string)$dp['Ngay_Nhan_Phong'],
+                    (string)$dp['Ngay_Tra_Phong'],
+                    $rLineQty,
+                    $wasConfirmedByHotel
+                );
+                logRoomHoldAudit(
+                    $db,
+                    $bookingId,
+                    (int)$dp['Ma_Khach_San'],
+                    $rLineId,
+                    $rLineQty,
+                    'hold_cancelled_released',
+                    $dp['Thoi_Han_Giu_Cho'] ?? null,
+                    $curStatus,
+                    'da_huy',
+                    $actorId,
+                    $actorRole,
+                    'Hủy đơn & hoàn trả tồn phòng: ' . $lyDo
+                );
+                $restoredRoomLines++;
+                $restoredRoomsQty += $rLineQty;
+            }
         }
 
         // Hoàn trả 1 lượt sử dụng mã giảm giá (nếu đơn có áp dụng mã), giữ nguyên snapshot trên DATPHONG
         $couponRestored = false;
         if (!empty($dp['Ma_Giam_Gia'])) {
             $couponRestored = restoreCouponUsageOnCancel($db, (int)$dp['Ma_Giam_Gia']);
+        }
+
+        // [BC173 WR-BOOK-015] Tự động hoàn lại điểm thưởng đã quy đổi (nếu có) theo cơ chế idempotent
+        $loyaltyRefundRes = null;
+        if (!function_exists('boRefundLoyaltyPointsOnCancel') && is_file(__DIR__ . '/loyalty-functions.php')) {
+            require_once __DIR__ . '/loyalty-functions.php';
+        }
+        if (function_exists('boRefundLoyaltyPointsOnCancel')) {
+            try {
+                $loyaltyRefundRes = boRefundLoyaltyPointsOnCancel($db, $bookingId, $actorId, $lyDo);
+            } catch (Throwable $loyErr) {
+                error_log('[cancel][loyalty-refund] ' . $loyErr->getMessage());
+            }
         }
 
         // Ghi lịch sử hỗ trợ / hủy đơn
@@ -237,18 +1046,20 @@ function executeBookingCancellation(PDO $db, int $actorId, string $actorRole, in
             syncBookingCommissionSnapshot($db, $bookingId);
         }
 
-        try {
-            if (!function_exists('sendBookingConfirmationEmail') && is_file(__DIR__ . '/mail-functions.php')) {
-                require_once __DIR__ . '/mail-functions.php';
+        if (!$db->inTransaction()) {
+            try {
+                if (!function_exists('sendBookingConfirmationEmail') && is_file(__DIR__ . '/mail-functions.php')) {
+                    require_once __DIR__ . '/mail-functions.php';
+                }
+                if (function_exists('sendBookingConfirmationEmail')) {
+                    sendBookingConfirmationEmail($db, $bookingId, 'booking_cancelled', 'cancelled_' . $bookingId);
+                }
+                if (function_exists('sendPartnerBookingNotificationEmail')) {
+                    sendPartnerBookingNotificationEmail($db, $bookingId, 'booking_cancelled', 'cancelled_' . $bookingId);
+                }
+            } catch (Throwable $mailErr) {
+                // Không làm gián đoạn luồng hủy đơn nếu SMTP lỗi
             }
-            if (function_exists('sendBookingConfirmationEmail')) {
-                sendBookingConfirmationEmail($db, $bookingId, 'booking_cancelled', 'cancelled_' . $bookingId);
-            }
-            if (function_exists('sendPartnerBookingNotificationEmail')) {
-                sendPartnerBookingNotificationEmail($db, $bookingId, 'booking_cancelled', 'cancelled_' . $bookingId);
-            }
-        } catch (Throwable $mailErr) {
-            // Không làm gián đoạn luồng hủy đơn nếu SMTP lỗi
         }
 
         $notePaid = $netPaid > 0
@@ -263,8 +1074,12 @@ function executeBookingCancellation(PDO $db, int $actorId, string $actorRole, in
             'already_refunded'             => $alreadyRefunded,
             'net_paid'                     => $netPaid,
             'coupon_restored'              => $couponRestored,
+            'restored_room_lines'          => $restoredRoomLines,
+            'restored_rooms_qty'           => $restoredRoomsQty,
+            'loyalty_refund'               => $loyaltyRefundRes,
+            'tier_cancel_policy'           => $tierCancelInfo,
             'cancelled_pending_diff_refund'=> $cancelledPendingDiff,
-            'message'                      => 'Đã hủy đơn ' . $dp['Ma_Don_Dat_Phong'] . ' và hoàn trả tồn phòng từng đêm.' . ($couponRestored ? ' Đã hoàn lại 1 lượt sử dụng mã giảm giá.' : '') . ($cancelledPendingDiff ? ' Đã hủy yêu cầu hoàn chênh lệch đổi ngày đang chờ.' : '') . $notePaid,
+            'message'                      => 'Đã hủy đơn ' . $dp['Ma_Don_Dat_Phong'] . ' và hoàn trả tồn phòng từng đêm (' . $restoredRoomsQty . ' phòng / ' . $restoredRoomLines . ' hạng phòng).' . ($couponRestored ? ' Đã hoàn lại 1 lượt sử dụng mã giảm giá.' : '') . ($cancelledPendingDiff ? ' Đã hủy yêu cầu hoàn chênh lệch đổi ngày đang chờ.' : '') . $notePaid,
         ];
     } catch (Throwable $e) {
         $rollbackCancel();
@@ -332,45 +1147,24 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
             $useSavepoint = true;
         }
 
-        // [BC165] Pre-read không khóa để khóa Level 1 (PHONG_TON hợp nhất cũ+mới+newCheckout theo Ngay_Luu_Tru ASC)
+        // [BC165 + BC173 WR-BOOK-002] Pre-read không khóa để khóa Level 1
+        // (PHONG_TON hợp nhất cũ+mới+newCheckout cho TẤT CẢ hạng phòng theo Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE)
         // trước Level 2 (DATPHONG FOR UPDATE), loại bỏ hoàn toàn nguy cơ deadlock khi đặt/đổi ngày đồng thời.
-        $stPreDc = $db->prepare("
-            SELECT dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong, dpp.Ma_Loai_Phong
-            FROM   DATPHONG dp
-            LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
-            WHERE  dp.Ma_Dat_Phong = :id
-            LIMIT  1
-        ");
-        $stPreDc->execute([':id' => $bookingId]);
-        $preDc = $stPreDc->fetch(PDO::FETCH_ASSOC);
-        if ($preDc && !empty($preDc['Ma_Loai_Phong'])) {
-            $minLockDate = min((string)($preDc['Ngay_Nhan_Phong'] ?: $newCheckin), $newCheckin);
-            $maxLockDate = max((string)($preDc['Ngay_Tra_Phong'] ?: $newCheckout), $newCheckout);
-            $stPreLockTon = $db->prepare("
-                SELECT Ma_Phong_Ton
-                FROM   PHONG_TON
-                WHERE  Ma_Loai_Phong = :rid
-                  AND  Ngay_Luu_Tru >= :d_min
-                  AND  Ngay_Luu_Tru <= :d_max
-                ORDER  BY Ngay_Luu_Tru ASC
-                FOR UPDATE
-            ");
-            $stPreLockTon->execute([
-                ':rid'   => (int)$preDc['Ma_Loai_Phong'],
-                ':d_min' => $minLockDate,
-                ':d_max' => $maxLockDate,
-            ]);
-            $stPreLockTon->fetchAll(PDO::FETCH_COLUMN);
+        $stPreDcDp = $db->prepare('SELECT Ngay_Nhan_Phong, Ngay_Tra_Phong FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1');
+        $stPreDcDp->execute([':id' => $bookingId]);
+        $preDcDp = $stPreDcDp->fetch(PDO::FETCH_ASSOC);
+        if ($preDcDp) {
+            $stPreDcRids = $db->prepare('SELECT DISTINCT Ma_Loai_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id ORDER BY Ma_Loai_Phong ASC');
+            $stPreDcRids->execute([':id' => $bookingId]);
+            $preDcRoomTypeIds = array_map('intval', $stPreDcRids->fetchAll(PDO::FETCH_COLUMN));
+            if (!empty($preDcRoomTypeIds)) {
+                $minLockDate = min((string)($preDcDp['Ngay_Nhan_Phong'] ?: $newCheckin), $newCheckin);
+                $maxLockDate = max((string)($preDcDp['Ngay_Tra_Phong'] ?: $newCheckout), $newCheckout);
+                boOpsLockPhongTonSorted($db, $preDcRoomTypeIds, $minLockDate, $maxLockDate);
+            }
         }
 
-        $st = $db->prepare("
-            SELECT dp.*, dpp.Ma_Dat_Phong_Phong, dpp.Ma_Loai_Phong, dpp.So_Luong_Phong, dpp.Gia_Moi_Dem
-            FROM   DATPHONG dp
-            LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
-            WHERE  dp.Ma_Dat_Phong = :id
-            LIMIT  1
-            FOR UPDATE
-        ");
+        $st = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1 FOR UPDATE');
         $st->execute([':id' => $bookingId]);
         $dp = $st->fetch(PDO::FETCH_ASSOC);
 
@@ -396,76 +1190,110 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
             return ['success' => false, 'http_status' => 409, 'reason' => 'same_dates', 'message' => 'Ngày mới trùng với ngày lưu trú hiện tại (chống thao tác lặp).'];
         }
 
-        $rtId      = (int)($dp['Ma_Loai_Phong'] ?? 0);
-        $soPhongDb = max(1, (int)($dp['So_Luong_Phong'] ?? 1));
-        if ($rtId <= 0) {
+        $roomLines = boOpsGetBookingRoomLines($db, $bookingId, true);
+        if (empty($roomLines)) {
             $rollbackStep();
             return ['success' => false, 'http_status' => 400, 'reason' => 'missing_room', 'message' => 'Đơn thiếu thông tin loại phòng.'];
         }
 
-        // 1. Tính giá nhiều đêm mới từ GIA_PHONG (chặn nếu thiếu giá ở bất kỳ đêm nào)
-        $priceCalc = calculateMultiNightRoomPrice($db, $rtId, $newCheckin, $newCheckout, $soPhongDb);
-        if (empty($priceCalc['ok'])) {
-            $rollbackStep();
-            return ['success' => false, 'http_status' => 400, 'reason' => 'missing_price', 'message' => (string)($priceCalc['message'] ?? 'Ngày mới chưa đủ lịch giá phòng hợp lệ.')];
+        // 1. Tính giá nhiều đêm mới từ GIA_PHONG cho TẤT CẢ các dòng phòng (chặn nếu thiếu giá ở bất kỳ hạng phòng/đêm nào)
+        $linePlans    = [];
+        $tienPhongMoi = 0.0;
+        $soDemMoi     = 0;
+        foreach ($roomLines as $rLine) {
+            $rtId      = (int)($rLine['Ma_Loai_Phong'] ?? 0);
+            $soPhongDb = max(1, (int)($rLine['So_Luong_Phong'] ?? 1));
+            $rtName    = (string)($rLine['Ten_Loai_Phong'] ?? ('Loại phòng #' . $rtId));
+            if ($rtId <= 0) {
+                $rollbackStep();
+                return ['success' => false, 'http_status' => 400, 'reason' => 'missing_room', 'message' => 'Đơn thiếu thông tin loại phòng.'];
+            }
+            $priceCalc = calculateMultiNightRoomPrice($db, $rtId, $newCheckin, $newCheckout, $soPhongDb);
+            if (empty($priceCalc['ok'])) {
+                $rollbackStep();
+                return ['success' => false, 'http_status' => 400, 'reason' => 'missing_price', 'message' => $rtName . ': ' . (string)($priceCalc['message'] ?? 'Ngày mới chưa đủ lịch giá phòng hợp lệ.')];
+            }
+            $soDemMoi     = (int)$priceCalc['nights'];
+            $lineSub      = round((float)$priceCalc['room_total'], 2);
+            $tienPhongMoi = round($tienPhongMoi + $lineSub, 2);
+            $linePlans[]  = [
+                'dpp_id'            => (int)$rLine['Ma_Dat_Phong_Phong'],
+                'rt_id'             => $rtId,
+                'rt_name'           => $rtName,
+                'so_phong'          => $soPhongDb,
+                'avg_nightly_price' => (float)$priceCalc['avg_nightly_price'],
+                'line_total'        => $lineSub,
+                'nightly_breakdown' => (array)($priceCalc['nightly_breakdown'] ?? []),
+            ];
         }
 
-        // 2. Hoàn trả tạm tồn ngày cũ, khóa & kiểm tra tồn ngày mới (BC165: bảo vệ Chiều 2 #96 và loại trừ chính $bookingId)
+        // 2. Hoàn trả tạm tồn ngày cũ cho TẤT CẢ dòng phòng (Ma_Loai_Phong ASC), kiểm tra tồn ngày mới cho TẤT CẢ dòng phòng trước khi trừ kho
         // [BC160 / BUG-BK-03] Giữ đồng bộ đúng cột So_Phong_Da_Xac_Nhan / So_Phong_Giu_Cho khi đổi ngày đơn đã xác nhận
         $wasConfirmedByHotel = ($curStatus !== 'cho_xac_nhan') || !empty($dp['Ma_Xac_Nhan_Khach_San']);
-        increaseInventory($db, $rtId, $oldCheckin, $oldCheckout, $soPhongDb, $wasConfirmedByHotel);
-        $availNew = checkRoomAvailability($db, $rtId, $newCheckin, $newCheckout, $soPhongDb, true, $bookingId);
-        if (empty($availNew['available'])) {
-            $rollbackStep();
-            if (($availNew['reason'] ?? '') === 'late_checkout_turnover_reserved') {
-                return [
-                    'success'      => false,
-                    'http_status'  => 409,
-                    'reason'       => 'late_checkout_turnover_reserved',
-                    'availability' => $availNew,
-                    'message'      => 'Không thể đổi sang khoảng ngày mới do trùng quỹ phòng Trả phòng muộn 15:00 (#96): '
-                        . (string)($availNew['message'] ?? 'Không đủ phòng khả dụng cho lượt nhận phòng 14:00.'),
-                ];
+        foreach ($linePlans as $lp) {
+            increaseInventory($db, $lp['rt_id'], $oldCheckin, $oldCheckout, $lp['so_phong'], $wasConfirmedByHotel);
+        }
+        foreach ($linePlans as $lp) {
+            $availNew = checkRoomAvailability($db, $lp['rt_id'], $newCheckin, $newCheckout, $lp['so_phong'], true, $bookingId);
+            if (empty($availNew['available'])) {
+                $rollbackStep();
+                if (($availNew['reason'] ?? '') === 'late_checkout_turnover_reserved') {
+                    return [
+                        'success'      => false,
+                        'http_status'  => 409,
+                        'reason'       => 'late_checkout_turnover_reserved',
+                        'availability' => $availNew,
+                        'message'      => 'Không thể đổi sang khoảng ngày mới do ' . $lp['rt_name'] . ' trùng quỹ phòng Trả phòng muộn 15:00 (#96): '
+                            . (string)($availNew['message'] ?? 'Không đủ phòng khả dụng cho lượt nhận phòng 14:00.'),
+                    ];
+                }
+                return ['success' => false, 'http_status' => 409, 'reason' => 'no_room', 'availability' => $availNew, 'message' => $lp['rt_name'] . ': Khoảng ngày mới không đủ phòng trống.'];
             }
-            return ['success' => false, 'http_status' => 409, 'reason' => 'no_room', 'availability' => $availNew, 'message' => 'Khoảng ngày mới không đủ phòng trống.'];
         }
-        if (!decreaseInventory($db, $rtId, $newCheckin, $newCheckout, $soPhongDb, $bookingId)) {
-            $rollbackStep();
-            return ['success' => false, 'http_status' => 409, 'reason' => 'no_room', 'message' => 'Khoảng ngày mới không đủ phòng trống.'];
-        }
-        if ($wasConfirmedByHotel) {
-            confirmHeldInventory($db, $rtId, $newCheckin, $newCheckout, $soPhongDb);
+        foreach ($linePlans as $lp) {
+            if (!decreaseInventory($db, $lp['rt_id'], $newCheckin, $newCheckout, $lp['so_phong'], $bookingId)) {
+                $rollbackStep();
+                return ['success' => false, 'http_status' => 409, 'reason' => 'no_room', 'message' => $lp['rt_name'] . ': Khoảng ngày mới không đủ phòng trống.'];
+            }
+            if ($wasConfirmedByHotel) {
+                confirmHeldInventory($db, $lp['rt_id'], $newCheckin, $newCheckout, $lp['so_phong']);
+            }
         }
 
-        // [BC164] Kiểm định nguyên tử quỹ phòng dự phòng quay vòng cho dịch vụ Trả phòng muộn đến 15:00 (#96) trên ngày trả phòng mới
+        // [BC164 + BC173 WR-BOOK-002] Kiểm định nguyên tử quỹ phòng dự phòng quay vòng cho dịch vụ Trả phòng muộn đến 15:00 (#96) trên ngày trả phòng mới cho TẤT CẢ loại phòng
         if (!function_exists('boAssertLateCheckoutCapacityWithLock') && is_file(__DIR__ . '/service-functions.php')) {
             require_once __DIR__ . '/service-functions.php';
         }
         $hasExplicitLateCheckout = function_exists('boBookingHasExplicitLateCheckout') && boBookingHasExplicitLateCheckout($db, $bookingId);
-        $hasSuiteLateCheckout    = !$hasExplicitLateCheckout && function_exists('boRoomTypeIncludesLateCheckout') && boRoomTypeIncludesLateCheckout($db, $rtId);
+        $hasSuiteLateCheckout    = false;
         $lateCheckoutEval        = null;
-        if ($hasExplicitLateCheckout && function_exists('boAssertLateCheckoutCapacityWithLock')) {
-            $lateCheckoutEval = boAssertLateCheckoutCapacityWithLock($db, $rtId, $newCheckout, $soPhongDb, $bookingId);
-            if (empty($lateCheckoutEval['ok'])) {
-                $rollbackStep();
-                return [
-                    'success'                    => false,
-                    'http_status'                => 409,
-                    'reason'                     => 'late_checkout_unavailable_for_dates',
-                    'late_checkout_availability' => $lateCheckoutEval,
-                    'message'                    => 'Không thể đổi sang ngày trả phòng mới do đơn có dịch vụ Trả phòng muộn đến 15:00 (#96): '
-                        . (string)($lateCheckoutEval['message'] ?? 'Không đủ suất phòng dự phòng quay vòng.')
-                        . ' Vui lòng chọn ngày trả phòng khác hoặc hủy dịch vụ trả phòng muộn trước khi đổi ngày.',
-                ];
+        foreach ($linePlans as $lp) {
+            $rtIncludesLc = function_exists('boRoomTypeIncludesLateCheckout') && boRoomTypeIncludesLateCheckout($db, $lp['rt_id']);
+            if ($hasExplicitLateCheckout && !$rtIncludesLc && function_exists('boAssertLateCheckoutCapacityWithLock')) {
+                $lineLcEval = boAssertLateCheckoutCapacityWithLock($db, $lp['rt_id'], $newCheckout, $lp['so_phong'], $bookingId);
+                $lateCheckoutEval = $lineLcEval;
+                if (empty($lineLcEval['ok'])) {
+                    $rollbackStep();
+                    return [
+                        'success'                    => false,
+                        'http_status'                => 409,
+                        'reason'                     => 'late_checkout_unavailable_for_dates',
+                        'late_checkout_availability' => $lineLcEval,
+                        'message'                    => 'Không thể đổi sang ngày trả phòng mới do ' . $lp['rt_name'] . ' có dịch vụ Trả phòng muộn đến 15:00 (#96): '
+                            . (string)($lineLcEval['message'] ?? 'Không đủ suất phòng dự phòng quay vòng.')
+                            . ' Vui lòng chọn ngày trả phòng khác hoặc hủy dịch vụ trả phòng muộn trước khi đổi ngày.',
+                    ];
+                }
+            } elseif (!$hasExplicitLateCheckout && $rtIncludesLc && function_exists('boEvaluateLateCheckoutAvailability')) {
+                $hasSuiteLateCheckout = true;
+                $suiteEval = boEvaluateLateCheckoutAvailability($db, $lp['rt_id'], $newCheckout, $lp['so_phong'], $bookingId, true);
+                if ($lateCheckoutEval === null || empty($suiteEval['available'])) {
+                    $lateCheckoutEval = $suiteEval;
+                }
             }
-        } elseif ($hasSuiteLateCheckout && function_exists('boEvaluateLateCheckoutAvailability')) {
-            $lateCheckoutEval = boEvaluateLateCheckoutAvailability($db, $rtId, $newCheckout, $soPhongDb, $bookingId, true);
         }
 
         // 3. Tính tổng tiền mới (phòng + dịch vụ hiện có + thuế VAT/phí đối tác động - mã giảm giá tái thẩm định)
-        $soDemMoi      = (int)$priceCalc['nights'];
-        $tienPhongMoi  = round((float)$priceCalc['room_total'], 2);
-        $giaTBMoi      = (float)$priceCalc['avg_nightly_price'];
         $stSvc         = $db->prepare('SELECT COALESCE(SUM(Thanh_Tien), 0) FROM DATPHONG_DICHVU WHERE Ma_Dat_Phong = :id');
         $stSvc->execute([':id' => $bookingId]);
         $tienDichVu    = round((float)$stSvc->fetchColumn(), 2);
@@ -667,17 +1495,21 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
             }
         }
 
-        if (!empty($dp['Ma_Dat_Phong_Phong'])) {
-            $dppId = (int)$dp['Ma_Dat_Phong_Phong'];
-            $db->prepare("UPDATE DATPHONG_PHONG SET Gia_Moi_Dem = :g, Thanh_Tien = :tt WHERE Ma_Dat_Phong_Phong = :pid")
-               ->execute([':g' => $giaTBMoi, ':tt' => $tienPhongMoi, ':pid' => $dppId]);
-
-            $db->prepare('DELETE FROM DATPHONG_GIA_PHONG WHERE Ma_Dat_Phong_Phong = :pid')->execute([':pid' => $dppId]);
-            $insSnap = $db->prepare("
-                INSERT INTO DATPHONG_GIA_PHONG (Ma_Dat_Phong_Phong, Ngay_Luu_Tru, Gia_Moi_Dem)
-                VALUES (:pid, :ngay, :gia)
-            ");
-            foreach ($priceCalc['nightly_breakdown'] as $nightRow) {
+        // [BC173 WR-BOOK-002] Cập nhật TẤT CẢ các dòng DATPHONG_PHONG và snapshot giá từng đêm DATPHONG_GIA_PHONG
+        $stUpdDppLine = $db->prepare('UPDATE DATPHONG_PHONG SET Gia_Moi_Dem = :g, Thanh_Tien = :tt WHERE Ma_Dat_Phong_Phong = :pid');
+        $stDelSnap    = $db->prepare('DELETE FROM DATPHONG_GIA_PHONG WHERE Ma_Dat_Phong_Phong = :pid');
+        $insSnap      = $db->prepare("
+            INSERT INTO DATPHONG_GIA_PHONG (Ma_Dat_Phong_Phong, Ngay_Luu_Tru, Gia_Moi_Dem)
+            VALUES (:pid, :ngay, :gia)
+        ");
+        foreach ($linePlans as $lp) {
+            $dppId = (int)$lp['dpp_id'];
+            if ($dppId <= 0) {
+                continue;
+            }
+            $stUpdDppLine->execute([':g' => $lp['avg_nightly_price'], ':tt' => $lp['line_total'], ':pid' => $dppId]);
+            $stDelSnap->execute([':pid' => $dppId]);
+            foreach ($lp['nightly_breakdown'] as $nightRow) {
                 $insSnap->execute([
                     ':pid'  => $dppId,
                     ':ngay' => $nightRow['ngay'],
@@ -720,11 +1552,27 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
             $useSavepoint = false;
         }
 
-        // [BC83.3 / BC160 / BUG-BK-02] Đồng bộ snapshot hoa hồng nền tảng HOA_HONG_DON sau khi đổi ngày.
-        // Không gửi nhầm mẫu email 'booking_cancelled' khi đơn chỉ đổi ngày lưu trú (mail-functions.php chưa có mẫu riêng cho đổi ngày).
+        // [BC83.3 + BC173 WR-BOOK-016 / WR-POST-006] Đồng bộ snapshot hoa hồng nền tảng HOA_HONG_DON và gửi thông báo đổi ngày
         require_once __DIR__ . '/commission-functions.php';
         if (function_exists('syncBookingCommissionSnapshot')) {
             syncBookingCommissionSnapshot($db, $bookingId);
+        }
+
+        if (!$db->inTransaction()) {
+            try {
+                if (!function_exists('sendBookingConfirmationEmail') && is_file(__DIR__ . '/mail-functions.php')) {
+                    require_once __DIR__ . '/mail-functions.php';
+                }
+                $reschedDedup = 'resched_' . $bookingId . '_' . str_replace('-', '', $newCheckin) . '_' . str_replace('-', '', $newCheckout);
+                if (function_exists('sendBookingConfirmationEmail')) {
+                    sendBookingConfirmationEmail($db, $bookingId, 'booking_rescheduled', $reschedDedup);
+                }
+                if (function_exists('sendPartnerBookingNotificationEmail')) {
+                    sendPartnerBookingNotificationEmail($db, $bookingId, 'booking_rescheduled', $reschedDedup);
+                }
+            } catch (Throwable $mailErr) {
+                // Không làm gián đoạn luồng đổi ngày nếu SMTP lỗi
+            }
         }
 
         $diffMsg = '';
@@ -755,15 +1603,18 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
             'http_status'                => 200,
             'old_total'                  => $oldTongTien,
             'new_total'                  => $newTongTien,
+            'tong_moi'                   => $newTongTien,
             'new_tax_fee'                => $thuePhiMoi,
             'tax_fee_pct'                => $taxFeePct,
             'new_discount'               => $soTienGiam,
             'price_diff'                 => $priceDiff,
+            'chenh_lech'                 => $priceDiff,
             'confirmed_paid'             => $confirmedPaid,
             'completed_refunded'         => $completedRefunded,
             'net_paid'                   => $netPaid,
             'con_thieu'                  => $conThieu,
             'tra_du'                     => $traDu,
+            'room_lines_updated'         => count($linePlans),
             'payment_status_after'       => $paymentStatusAfter,
             'auto_refund_id'             => $autoRefundId,
             'late_checkout_availability' => $lateCheckoutEval,
@@ -795,11 +1646,25 @@ function searchBookingsForOperations(PDO $db, string $keyword = '', string $stat
     $stmt = $db->prepare("
         SELECT dp.*, k.Ten_Khach_San, COALESCE(k.An_Danh_Muc_Chinh, 0) AS An_Danh_Muc_Chinh,
                k.Trang_Thai AS Hotel_Trang_Thai, k.Nguon_Du_Lieu AS Hotel_Nguon_Du_Lieu,
-               lp.Ten_Loai_Phong, dpp.So_Luong_Phong
+               (SELECT GROUP_CONCAT(CONCAT(lp.Ten_Loai_Phong, ' ×', dpp.So_Luong_Phong) ORDER BY dpp.Ma_Loai_Phong ASC SEPARATOR ', ')
+                FROM DATPHONG_PHONG dpp
+                JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Room_Summary,
+               (SELECT GROUP_CONCAT(CONCAT(lp.Ten_Loai_Phong, ' ×', dpp.So_Luong_Phong) ORDER BY dpp.Ma_Loai_Phong ASC SEPARATOR ', ')
+                FROM DATPHONG_PHONG dpp
+                JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Ten_Loai_Phong,
+               (SELECT COALESCE(SUM(dpp.So_Luong_Phong), 0)
+                FROM DATPHONG_PHONG dpp
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Total_Rooms,
+               (SELECT COALESCE(SUM(dpp.So_Luong_Phong), 0)
+                FROM DATPHONG_PHONG dpp
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS So_Luong_Phong,
+               (SELECT COUNT(*)
+                FROM DATPHONG_PHONG dpp
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Room_Types_Count
         FROM   DATPHONG dp
         JOIN   KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
-        LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
-        LEFT JOIN LOAI_PHONG lp      ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
         WHERE  " . implode(' AND ', $where) . "
         ORDER  BY dp.Ma_Dat_Phong DESC
         LIMIT  50
@@ -1077,14 +1942,20 @@ function releaseSingleExpiredBookingHold(PDO $db, int $bookingId, ?int $actorId 
             $startedTx = true;
         }
 
-        $st = $db->prepare("
-            SELECT dp.*, dpp.Ma_Loai_Phong, dpp.So_Luong_Phong
-            FROM   DATPHONG dp
-            LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
-            WHERE  dp.Ma_Dat_Phong = :id
-            LIMIT  1
-            FOR UPDATE
-        ");
+        // [BC173 WR-BOOK-002] Pre-read toàn bộ hạng phòng để khóa PHONG_TON theo thứ tự chuẩn Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE
+        $stPreRelDp = $db->prepare('SELECT Ngay_Nhan_Phong, Ngay_Tra_Phong FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1');
+        $stPreRelDp->execute([':id' => $bookingId]);
+        $preRelDp = $stPreRelDp->fetch(PDO::FETCH_ASSOC);
+        if ($preRelDp && !empty($preRelDp['Ngay_Nhan_Phong']) && !empty($preRelDp['Ngay_Tra_Phong'])) {
+            $stPreRelRids = $db->prepare('SELECT DISTINCT Ma_Loai_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id ORDER BY Ma_Loai_Phong ASC');
+            $stPreRelRids->execute([':id' => $bookingId]);
+            $preRelRids = array_map('intval', $stPreRelRids->fetchAll(PDO::FETCH_COLUMN));
+            if (!empty($preRelRids)) {
+                boOpsLockPhongTonSorted($db, $preRelRids, (string)$preRelDp['Ngay_Nhan_Phong'], (string)$preRelDp['Ngay_Tra_Phong']);
+            }
+        }
+
+        $st = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1 FOR UPDATE');
         $st->execute([':id' => $bookingId]);
         $dp = $st->fetch(PDO::FETCH_ASSOC);
 
@@ -1093,12 +1964,14 @@ function releaseSingleExpiredBookingHold(PDO $db, int $bookingId, ?int $actorId 
             return ['released' => false, 'reason' => 'not_found', 'message' => 'Không tìm thấy đơn đặt phòng.'];
         }
 
+        $allRoomRowsForHold = boOpsGetBookingRoomLines($db, $bookingId, true);
+        $firstRoomRowHold   = $allRoomRowsForHold[0] ?? [];
         $curStatus     = (string)$dp['Trang_Thai_Dat_Phong'];
         $hotelConfCode = trim((string)($dp['Ma_Xac_Nhan_Khach_San'] ?? ''));
         $alreadyRel    = (int)($dp['Da_Giai_Phong_Giu_Cho'] ?? 0) === 1;
         $holdExp       = $dp['Thoi_Han_Giu_Cho'] ?? null;
-        $roomId        = (int)($dp['Ma_Loai_Phong'] ?? 0);
-        $roomsCount    = max(1, (int)($dp['So_Luong_Phong'] ?? 1));
+        $roomId        = (int)($firstRoomRowHold['Ma_Loai_Phong'] ?? 0);
+        $roomsCount    = max(1, (int)($firstRoomRowHold['So_Luong_Phong'] ?? 1));
 
         if ($alreadyRel || $curStatus === 'da_huy') {
             if ($startedTx) $db->rollBack();
@@ -1208,10 +2081,8 @@ function releaseSingleExpiredBookingHold(PDO $db, int $bookingId, ?int $actorId 
             ];
         }
 
-        // Lấy toàn bộ dòng phòng + chụp snapshot BEFORE cho rollback payload (nếu bật)
-        $stAllRooms = $db->prepare('SELECT Ma_Loai_Phong, So_Luong_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id');
-        $stAllRooms->execute([':id' => $bookingId]);
-        $allRoomRows = $stAllRooms->fetchAll(PDO::FETCH_ASSOC);
+        // Lấy toàn bộ dòng phòng (đã khóa theo Ma_Loai_Phong ASC) + chụp snapshot BEFORE cho rollback payload (nếu bật)
+        $allRoomRows = $allRoomRowsForHold;
 
         $rollbackBefore = null;
         if ($captureRollback) {
@@ -1286,6 +2157,18 @@ function releaseSingleExpiredBookingHold(PDO $db, int $bookingId, ?int $actorId 
             restoreCouponUsageOnCancel($db, (int)$dp['Ma_Giam_Gia']);
         }
 
+        // [BC173 WR-BOOK-015] Tự động hoàn điểm thưởng đã quy đổi khi đơn hết hạn giữ chỗ
+        if (!function_exists('boRefundLoyaltyPointsOnCancel') && is_file(__DIR__ . '/loyalty-functions.php')) {
+            require_once __DIR__ . '/loyalty-functions.php';
+        }
+        if (function_exists('boRefundLoyaltyPointsOnCancel')) {
+            try {
+                boRefundLoyaltyPointsOnCancel($db, $bookingId, $actorId, 'Hết hạn giữ chỗ tự động hủy');
+            } catch (Throwable $loyErr) {
+                error_log('[release-expired-hold][loyalty-refund] ' . $loyErr->getMessage());
+            }
+        }
+
         // Vô hiệu hóa các giao dịch cho_thanh_toan đang treo của đơn quá hạn (bảo toàn 100% thanh_cong / hoan_tien)
         $stCloseTx = $db->prepare("
             UPDATE THANHTOAN
@@ -1325,27 +2208,43 @@ function releaseSingleExpiredBookingHold(PDO $db, int $bookingId, ?int $actorId 
         ]);
         $insertedHuyId = (int)$db->lastInsertId();
 
-        logRoomHoldAudit(
-            $db,
-            $bookingId,
-            (int)$dp['Ma_Khach_San'],
-            $roomId,
-            $roomsCount,
-            'hold_expired_released',
-            (string)$holdExp,
-            $curStatus,
-            'da_huy',
-            $actorId,
-            $actorRole,
-            $reasonText
-        );
+        if (!empty($allRoomRows)) {
+            foreach ($allRoomRows as $rAudit) {
+                logRoomHoldAudit(
+                    $db,
+                    $bookingId,
+                    (int)$dp['Ma_Khach_San'],
+                    (int)($rAudit['Ma_Loai_Phong'] ?? 0),
+                    max(1, (int)($rAudit['So_Luong_Phong'] ?? 1)),
+                    'hold_expired_released',
+                    (string)$holdExp,
+                    $curStatus,
+                    'da_huy',
+                    $actorId,
+                    $actorRole,
+                    $reasonText
+                );
+            }
+        } else {
+            logRoomHoldAudit(
+                $db,
+                $bookingId,
+                (int)$dp['Ma_Khach_San'],
+                $roomId,
+                $roomsCount,
+                'hold_expired_released',
+                (string)$holdExp,
+                $curStatus,
+                'da_huy',
+                $actorId,
+                $actorRole,
+                $reasonText
+            );
+        }
 
         if ($startedTx) {
             $db->commit();
             $startedTx = false;
-        } elseif ($useSavepoint) {
-            $db->exec('RELEASE SAVEPOINT bo_cancel_booking_sp');
-            $useSavepoint = false;
         }
 
         require_once __DIR__ . '/commission-functions.php';
@@ -2055,7 +2954,8 @@ function getHoldSweepRunHistory(PDO $db, int $limit = 15): array
 }
 
 /**
- * [BC121] Lấy danh sách các đơn đã hết hạn/hủy nhưng phát sinh thanh toán VNPAY thành công đến muộn cần Operator/Admin xử lý.
+ * [BC121 + BC173 WR-BOOK-002] Lấy danh sách các đơn đã hết hạn/hủy nhưng phát sinh thanh toán VNPAY thành công đến muộn
+ * cần Operator/Admin xử lý (đã gom nhóm DATPHONG_PHONG, tuyệt đối không nhân bản dòng với đơn đa hạng phòng).
  */
 function getLatePaymentExceptions(PDO $db, int $limit = 50): array
 {
@@ -2065,19 +2965,41 @@ function getLatePaymentExceptions(PDO $db, int $limit = 50): array
                dp.Trang_Thai_Dat_Phong, dp.Trang_Thai_Thanh_Toan, dp.Tong_Tien, dp.Ly_Do_Giai_Phong,
                k.Ten_Khach_San,
                tt.Ma_Thanh_Toan, tt.Ma_Giao_Dich, tt.So_Tien AS So_Tien_Da_Thu, tt.Ngay_Thanh_Toan,
-               dpp.Ma_Loai_Phong, dpp.So_Luong_Phong,
-               (SELECT COALESCE(MIN(pt.So_Phong_Con_Trong), 0)
-                FROM PHONG_TON pt
-                WHERE pt.Ma_Loai_Phong = dpp.Ma_Loai_Phong
-                  AND pt.Ngay_Luu_Tru >= dp.Ngay_Nhan_Phong
-                  AND pt.Ngay_Luu_Tru < dp.Ngay_Tra_Phong) AS Min_Phong_Con_Trong,
+               (SELECT GROUP_CONCAT(CONCAT(lp.Ten_Loai_Phong, ' ×', dpp.So_Luong_Phong) ORDER BY dpp.Ma_Loai_Phong ASC SEPARATOR ', ')
+                FROM DATPHONG_PHONG dpp
+                JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Room_Summary,
+               (SELECT COALESCE(SUM(dpp.So_Luong_Phong), 0)
+                FROM DATPHONG_PHONG dpp
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS So_Luong_Phong,
+               (SELECT COALESCE(SUM(dpp.So_Luong_Phong), 0)
+                FROM DATPHONG_PHONG dpp
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Total_Rooms,
+               (SELECT COALESCE(MIN(
+                    (SELECT COALESCE(MIN(pt.So_Phong_Con_Trong), 0)
+                     FROM PHONG_TON pt
+                     WHERE pt.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+                       AND pt.Ngay_Luu_Tru >= dp.Ngay_Nhan_Phong
+                       AND pt.Ngay_Luu_Tru < dp.Ngay_Tra_Phong)
+                    - dpp.So_Luong_Phong
+                ), -1)
+                FROM DATPHONG_PHONG dpp
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Min_Excess_Avail,
+               (SELECT COALESCE(MIN(
+                    (SELECT COALESCE(MIN(pt.So_Phong_Con_Trong), 0)
+                     FROM PHONG_TON pt
+                     WHERE pt.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+                       AND pt.Ngay_Luu_Tru >= dp.Ngay_Nhan_Phong
+                       AND pt.Ngay_Luu_Tru < dp.Ngay_Tra_Phong)
+                ), 0)
+                FROM DATPHONG_PHONG dpp
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Min_Phong_Con_Trong,
                (SELECT ht.Ma_Hoan_Tien FROM HOANTIEN ht WHERE ht.Ma_Dat_Phong = dp.Ma_Dat_Phong ORDER BY ht.Ma_Hoan_Tien DESC LIMIT 1) AS Ma_Hoan_Tien,
                (SELECT ht.Trang_Thai FROM HOANTIEN ht WHERE ht.Ma_Dat_Phong = dp.Ma_Dat_Phong ORDER BY ht.Ma_Hoan_Tien DESC LIMIT 1) AS Hoan_Tien_Trang_Thai,
                (SELECT ht.So_Tien_De_Nghi FROM HOANTIEN ht WHERE ht.Ma_Dat_Phong = dp.Ma_Dat_Phong ORDER BY ht.Ma_Hoan_Tien DESC LIMIT 1) AS Hoan_Tien_De_Nghi
         FROM   DATPHONG dp
         JOIN   KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
         JOIN   THANHTOAN tt ON tt.Ma_Dat_Phong = dp.Ma_Dat_Phong AND tt.Trang_Thai = 'thanh_cong'
-        LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
         WHERE  dp.Trang_Thai_Dat_Phong = 'da_huy'
           AND  COALESCE(dp.Da_Giai_Phong_Giu_Cho, 0) = 1
         ORDER  BY tt.Ngay_Thanh_Toan DESC, dp.Ma_Dat_Phong DESC
@@ -2096,12 +3018,19 @@ function getLatePaymentExceptions(PDO $db, int $limit = 50): array
             $r['Trang_Thai_Xu_Ly'] = 'chua_xu_ly';
             $r['Trang_Thai_Xu_Ly_Label'] = 'Chờ tiếp nhận xử lý';
         }
-        $needQty = max(1, (int)($r['So_Luong_Phong'] ?? 1));
-        $minAvail = (int)($r['Min_Phong_Con_Trong'] ?? 0);
-        $r['Tinh_Trang_Phong'] = ($minAvail >= $needQty) ? ('Còn ' . $minAvail . ' phòng trống') : ('Hết phòng (còn ' . $minAvail . ')');
+        $minExcess = (int)($r['Min_Excess_Avail'] ?? -1);
+        $minAvail  = (int)($r['Min_Phong_Con_Trong'] ?? 0);
+        $r['Tinh_Trang_Phong'] = ($minExcess >= 0) ? ('Đủ phòng (tối thiểu còn ' . $minAvail . ' phòng)') : ('Thiếu / hết phòng (còn ' . $minAvail . ')');
     }
     unset($r);
     return $rows;
+}
+
+if (!function_exists('getLatePaymentExceptionBookings')) {
+    function getLatePaymentExceptionBookings(PDO $db, int $limit = 50): array
+    {
+        return getLatePaymentExceptions($db, $limit);
+    }
 }
 
 /**
@@ -2241,30 +3170,32 @@ function handleLatePaymentException(
         $db->prepare('UPDATE DATPHONG SET Ly_Do_Giai_Phong = :r, Ngay_Cap_Nhat = NOW() WHERE Ma_Dat_Phong = :id')
            ->execute([':r' => $newReason, ':id' => $bookingId]);
 
-        $stRm = $db->prepare('SELECT Ma_Loai_Phong, So_Luong_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id LIMIT 1');
+        $stRm = $db->prepare('SELECT Ma_Loai_Phong, So_Luong_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id ORDER BY Ma_Loai_Phong ASC, Ma_Dat_Phong_Phong ASC');
         $stRm->execute([':id' => $bookingId]);
-        $rm = $stRm->fetch(PDO::FETCH_ASSOC);
-        logRoomHoldAudit(
-            $db,
-            $bookingId,
-            (int)$dp['Ma_Khach_San'],
-            (int)($rm['Ma_Loai_Phong'] ?? 0),
-            max(1, (int)($rm['So_Luong_Phong'] ?? 1)),
-            'hold_release_blocked',
-            $dp['Thoi_Han_Giu_Cho'] ?? null,
-            'da_huy',
-            'da_huy',
-            $actorId,
-            $actorRole,
-            'Xử lý thanh toán muộn (' . $tx['Ma_Giao_Dich'] . '): ' . $tag
-        );
+        $rmList = $stRm->fetchAll(PDO::FETCH_ASSOC);
+        if (empty($rmList)) {
+            $rmList = [['Ma_Loai_Phong' => 0, 'So_Luong_Phong' => 1]];
+        }
+        foreach ($rmList as $rm) {
+            logRoomHoldAudit(
+                $db,
+                $bookingId,
+                (int)$dp['Ma_Khach_San'],
+                (int)($rm['Ma_Loai_Phong'] ?? 0),
+                max(1, (int)($rm['So_Luong_Phong'] ?? 1)),
+                'hold_release_blocked',
+                $dp['Thoi_Han_Giu_Cho'] ?? null,
+                'da_huy',
+                'da_huy',
+                $actorId,
+                $actorRole,
+                'Xử lý thanh toán muộn (' . $tx['Ma_Giao_Dich'] . '): ' . $tag
+            );
+        }
 
         if ($startedTx) {
             $db->commit();
             $startedTx = false;
-        } elseif ($useSavepoint) {
-            $db->exec('RELEASE SAVEPOINT bo_cancel_booking_sp');
-            $useSavepoint = false;
         }
         return [
             'success'   => true,
@@ -2359,10 +3290,19 @@ function executeNoShowHandling(
             ];
         }
 
-        // Giải phóng tồn phòng đã xác nhận (So_Phong_Da_Xac_Nhan -> So_Phong_Con_Trong)
-        $stRooms = $db->prepare('SELECT Ma_Loai_Phong, So_Luong_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id');
+        // [BC173 WR-BOOK-002] Giải phóng tồn phòng đã xác nhận cho TẤT CẢ hạng phòng theo Ma_Loai_Phong ASC
+        $stRooms = $db->prepare('SELECT Ma_Loai_Phong, So_Luong_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id ORDER BY Ma_Loai_Phong ASC, Ma_Dat_Phong_Phong ASC');
         $stRooms->execute([':id' => $bookingId]);
-        foreach ($stRooms->fetchAll(PDO::FETCH_ASSOC) as $rm) {
+        $noShowRooms = $stRooms->fetchAll(PDO::FETCH_ASSOC);
+        if (!empty($noShowRooms) && !empty($dp['Ngay_Nhan_Phong']) && !empty($dp['Ngay_Tra_Phong'])) {
+            boOpsLockPhongTonSorted(
+                $db,
+                array_map(static fn(array $x): int => (int)$x['Ma_Loai_Phong'], $noShowRooms),
+                (string)$dp['Ngay_Nhan_Phong'],
+                (string)$dp['Ngay_Tra_Phong']
+            );
+        }
+        foreach ($noShowRooms as $rm) {
             increaseInventory(
                 $db,
                 (int)$rm['Ma_Loai_Phong'],
@@ -2419,6 +3359,17 @@ function executeNoShowHandling(
             restoreCouponUsageOnCancel($db, (int)$dp['Ma_Giam_Gia']);
         }
 
+        if (!function_exists('boRefundLoyaltyPointsOnCancel') && is_file(__DIR__ . '/loyalty-functions.php')) {
+            require_once __DIR__ . '/loyalty-functions.php';
+        }
+        if (function_exists('boRefundLoyaltyPointsOnCancel')) {
+            try {
+                boRefundLoyaltyPointsOnCancel($db, $bookingId, $actorId, '[NO_SHOW] ' . $note);
+            } catch (Throwable $loyErr) {
+                error_log('[no-show][loyalty-refund] ' . $loyErr->getMessage());
+            }
+        }
+
         $db->prepare("
             INSERT INTO HUY_DATPHONG (Ma_Dat_Phong, Ma_Nguoi_Huy, Ly_Do_Huy, So_Tien_Hoan, Ngay_Huy)
             VALUES (:bid, :uid, :ly_do, :hoan, NOW())
@@ -2464,9 +3415,6 @@ function executeNoShowHandling(
         if ($startedTx) {
             $db->commit();
             $startedTx = false;
-        } elseif ($useSavepoint) {
-            $db->exec('RELEASE SAVEPOINT bo_cancel_booking_sp');
-            $useSavepoint = false;
         }
         require_once __DIR__ . '/commission-functions.php';
         if (function_exists('syncBookingCommissionSnapshot')) {

@@ -1,0 +1,168 @@
+{
+  "report_id": "BC173_QA_DIRECTOR_SADM_RETEST",
+  "auditor": "qa-director-173",
+  "executed_at": "2026-12-06T16:02:55+07:00",
+  "account_used": {
+    "user_id": 614,
+    "role": "admin",
+    "email_masked": "r78***m@test.local"
+  },
+  "retests": {
+    "DEF-BC173-SADM-01": {
+      "status": "VERIFIED_FIXED",
+      "metrics": {
+        "has_live_5min_active_copy": true,
+        "has_stale_disabled_copy": false,
+        "has_task_name": true,
+        "matching_694_rows": 31,
+        "overflow_px": 0,
+        "panel_excerpt": " Quét & giải phóng giữ chỗ quá hạn (có xem trước)\n\nChỉ Quản trị viên Tổng được giải phóng hàng loạt (tối đa 50 đơn/lượt, có khóa chống chạy trùng). Đơn đã cọc/thanh toán và danh sách đơn bảo vệ được khóa an toàn; lịch quét tự động máy chủ BookingOne_ReleaseExpiredHolds hiện đang hoạt động tự động mỗi 5 phút (lượt gần nhất #1367 cách đây 4 phút).\n\nĐủ ĐK tự giải phóng: 0 đơn (0 phòng)\nKhóa bảo vệ: 0 đơn\nĐã cọc/TT bảo vệ tuyệt đối: 1 đơn\nGiới hạn lượt:\n10 đơn\n25 đơn\n50 đơn\nXem trước ngay (0 ghi dữ liệu)\nGiải phóng 0 đơn đủ điều kiện\nChi tiết đối chiếu xem trước (1 đơn hết hạn giữ chỗ được kiểm tr",
+        "panel_found": true
+      },
+      "severe_console_errors": [],
+      "screenshot": "evidence/bc173/06_roleplay_qa/05_qa_director/01_retest_sadm01_dat_phong_hold_copy_1440.png"
+    },
+    "DEF-BC173-SADM-02": {
+      "status": "VERIFIED_FIXED",
+      "metrics": {
+        "has_500_points_explicit": true,
+        "has_deluxe_double": true,
+        "has_diem_thuong_code": true,
+        "has_discount_50k": true,
+        "has_room_2958060": true,
+        "has_service_300000": true,
+        "has_superior_twin": true,
+        "has_total_3503866": true,
+        "has_vat_295806": true,
+        "matched_pricing_lines": [
+          "2.958.060 ₫",
+          "300.000 ₫",
+          "Giảm giá (DIEM_THUONG · -500 điểm):",
+          "-50.000 ₫",
+          "295.806 ₫",
+          "3.503.866 ₫",
+          "Dịch vụ đi kèm: Đưa đón sân bay nội bộ × 1 (300.000 ₫)",
+          "Đưa đón sân bay nội bộ ×1 (300.000 ₫)",
+          "3.503.866 ₫",
+          "Đưa đón sân bay nội bộ ×1 (300.000 ₫)"
+        ],
+        "overflow_px": 0
+      },
+      "severe_console_errors": [],
+      "screenshot": "evidence/bc173/06_roleplay_qa/05_qa_director/02_retest_sadm02_dat_phong_694_points_detail_1440.png"
+    },
+    "DEF-BC173-SADM-03": {
+      "status": "VERIFIED_FIXED",
+      "metrics": {
+        "has_daily_backup_badge": true,
+        "has_daily_backup_explicit": true,
+        "has_extend_rolling_calendar": true,
+        "has_release_expired_holds": true,
+        "has_sha256_match": true,
+        "has_sql_filename": true,
+        "overflow_1440_px": 0,
+        "sec_scheduler_excerpt": "GIÁM SÁT TÁC VỤ ĐỊNH KỲ (SCHEDULER)\nLịch chạy ReleaseExpiredHolds, ExtendRollingCalendar & DailyBackup\n\nNgưỡng cảnh báo trễ hạn giữ chỗ: > 15 phút · Chân trời tồn phòng hiện tại: 05/12/2027 · Chân trời giá phòng: 05/12/2027.\n\nReleaseExpiredHolds: Bình thường\nRollingCalendar: Đúng lịch\nDailyBackup: Đúng lịch\n1) 10 lượt gần nhất — BookingOne_ReleaseExpiredHolds (lich_su_chay_tac_vu_giu_phong)\nID\tNGUỒN KÍCH HOẠT\tBẮT ĐẦU\tKẾT THÚC\tTRẠNG THÁI\tKẾT QUẢ QUÉT\tGHI CHÚ\n#1368\tHệ thống tự động\t06/12/2026 16:03\t06/12/2026 16:03\tHoàn tất\t1 quét · 0 đơn · 0 phòng\tRun HOLD-20261206160301-c8a45a91 | max_orders=50 | protected=0, paid_immune=1, reconciling=0\n#1367\tHệ thống tự động\t06/12/2026 15:58\t06/12/2026 15:58\tHoàn tất\t1 quét · 0 đơn · 0 phòng\tRun HOLD-20261206155801-f38154f2 | max_orders=50 | protected=0, paid_immune=1, reconciling=0\n#1366\tHệ thống tự động\t06/12/2026 15:53\t06/12/2026 15:53\tHoàn tất\t1 quét · 0 đơn · 0 phòng\tRun HOLD-20261206155301-d6bc1878 | max_orders=50 | protected=0, paid_immune=1, reconciling=0\n#1365\tHệ thống tự động\t06/12/2026 15:48\t06/12/2026 15:48\tHoàn tất\t1 quét · 0 đơn · 0 phòng\tRun HOLD-20261206154801-165750f3 | max_orders=50 | protected=0, paid_immune=1, reconciling=0\n#1364\tHệ thống tự động\t06/12/2026 15:43\t06/12/2026 15:43\tHoàn tất\t1 quét · 0 đơn · 0 phòng\tRun HOLD-20261206154301-94d7b35f | max_orders=50 | protected=0, paid_immune=1, reconciling=0\n#1363\tHệ thống tự ",
+        "sec_scheduler_found": true
+      },
+      "severe_console_errors": [],
+      "screenshot": "evidence/bc173/06_roleplay_qa/05_qa_director/03_retest_sadm03_he_thong_daily_backup_1440.png"
+    },
+    "DEF-BC173-SADM-04": {
+      "status": "VERIFIED_FIXED",
+      "metrics": {
+        "all_id_cells_nowrap_and_single_line": true,
+        "client_width": 735,
+        "id_cell_samples": [
+          {
+            "cell_h": 94,
+            "cell_w": 56,
+            "has_adm_nowrap": true,
+            "min_width": "56px",
+            "single_line": true,
+            "text": "#1368",
+            "text_h": 15,
+            "white_space": "nowrap"
+          },
+          {
+            "cell_h": 94,
+            "cell_w": 56,
+            "has_adm_nowrap": true,
+            "min_width": "56px",
+            "single_line": true,
+            "text": "#1367",
+            "text_h": 15,
+            "white_space": "nowrap"
+          },
+          {
+            "cell_h": 94,
+            "cell_w": 56,
+            "has_adm_nowrap": true,
+            "min_width": "56px",
+            "single_line": true,
+            "text": "#1366",
+            "text_h": 15,
+            "white_space": "nowrap"
+          },
+          {
+            "cell_h": 94,
+            "cell_w": 56,
+            "has_adm_nowrap": true,
+            "min_width": "56px",
+            "single_line": true,
+            "text": "#1365",
+            "text_h": 15,
+            "white_space": "nowrap"
+          },
+          {
+            "cell_h": 94,
+            "cell_w": 56,
+            "has_adm_nowrap": true,
+            "min_width": "56px",
+            "single_line": true,
+            "text": "#1364",
+            "text_h": 15,
+            "white_space": "nowrap"
+          }
+        ],
+        "id_cells_checked": 5,
+        "ml_badge_found": true,
+        "ml_badge_right_px": 673,
+        "ml_badge_unclipped": true,
+        "overflow_768_px": 0,
+        "scroll_width": 735,
+        "viewport": "750x872"
+      },
+      "severe_console_errors": [],
+      "screenshot": "evidence/bc173/06_roleplay_qa/05_qa_director/04_retest_sadm04_he_thong_tablet768_nowrap.png"
+    }
+  },
+  "screenshots": [
+    {
+      "file": "01_retest_sadm01_dat_phong_hold_copy_1440.png",
+      "width": 1407,
+      "height": 900,
+      "bytes": 290177
+    },
+    {
+      "file": "02_retest_sadm02_dat_phong_694_points_detail_1440.png",
+      "width": 1407,
+      "height": 850,
+      "bytes": 248282
+    },
+    {
+      "file": "03_retest_sadm03_he_thong_daily_backup_1440.png",
+      "width": 1407,
+      "height": 1700,
+      "bytes": 383653
+    },
+    {
+      "file": "04_retest_sadm04_he_thong_tablet768_nowrap.png",
+      "width": 735,
+      "height": 1700,
+      "bytes": 202563
+    }
+  ],
+  "logout_clean": true,
+  "account_614_hash_restored_sha256_match": true,
+  "all_4_sadm_defects_verified_fixed": true
+}

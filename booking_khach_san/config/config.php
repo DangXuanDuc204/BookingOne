@@ -13,18 +13,12 @@ ini_set('error_log', $boRuntimeLogDir . '/php_errors.log');
 // Múi giờ nghiệp vụ chuẩn (+07:00)
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 
-// Nạp cấu hình database & biến môi trường .env TRƯỚC khi cấu hình Proxy/HTTPS/Session/BASE_URL
+// Nạp cấu hình bảo mật ngoài webroot & CSDL TRƯỚC khi cấu hình Proxy/HTTPS/Session/BASE_URL
+require_once __DIR__ . '/env-loader.php';
 require_once __DIR__ . '/database.php';
 
 $boEnv = static function (string $key, string $default = ''): string {
-    $val = getenv($key);
-    if ($val !== false && trim((string)$val) !== '') {
-        return trim((string)$val);
-    }
-    if (isset($_ENV[$key]) && trim((string)$_ENV[$key]) !== '') {
-        return trim((string)$_ENV[$key]);
-    }
-    return $default;
+    return boEnv($key, $default);
 };
 
 // [BC172 SEC-P2-03] Chỉ tin cậy X-Forwarded-Proto: https khi BOOKINGONE_TRUST_PROXY=1 (triển khai sau Reverse Proxy/TLS)
@@ -46,8 +40,10 @@ if (!defined('BOOKINGONE_IS_HTTPS')) {
     define('BOOKINGONE_IS_HTTPS', $boIsHttps);
 }
 
-// [BC172 SEC-P1-07] Gửi HTTP Security Headers chuẩn thương mại trên mọi web request
-// Giữ tương thích hoàn toàn với MapLibre GL (blob workers/tiles), Chart.js, FontAwesome, Google Fonts & VNPAY/Google OAuth
+// [BC172 SEC-P1-07 / BC173 GATE 30] Gửi HTTP Security Headers chuẩn thương mại trên mọi web request
+// - Loại bỏ 'unsafe-eval', http://127.0.0.1:5000, http://localhost:5000 (AI proxy qua PHP server-side) và wildcard http: trên img-src.
+// - Giữ 'unsafe-inline' tạm thời cho tới khi toàn bộ <script>/<style> inline được gắn per-request CSP nonce (xem DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md).
+// - Tương thích đầy đủ MapLibre GL 4.7.1 (blob: workers), Chart.js 4.4.4, FontAwesome 6.5.0, Google Fonts & VNPAY/Google OAuth.
 if (PHP_SAPI !== 'cli' && !headers_sent()) {
     @header_remove('X-Powered-By');
     header('X-Content-Type-Options: nosniff');
@@ -56,12 +52,13 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
     header('Permissions-Policy: camera=(), microphone=(), geolocation=(self)');
     header(
         "Content-Security-Policy: default-src 'self' https: data: blob:; "
-        . "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://maps.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; "
+        . "script-src 'self' 'unsafe-inline' blob: https://maps.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; "
         . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; "
         . "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; "
-        . "img-src 'self' data: blob: https: http:; "
+        . "img-src 'self' data: blob: https:; "
         . "worker-src 'self' blob:; "
-        . "connect-src 'self' https: http://127.0.0.1:5000 http://localhost:5000; "
+        . "connect-src 'self' https:; "
+        . "form-action 'self' https:; "
         . "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
     );
     if ($boIsHttps) {

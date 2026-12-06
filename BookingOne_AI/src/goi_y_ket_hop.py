@@ -271,10 +271,21 @@ class HybridRoomRecommender:
             room_am_ids = room_raw.get("_amenity_ids", set())
             amenity_score = _compute_amenity_score(room_am_ids, target_am_ids, total_active_am)
 
-            # Tính khoảng cách Haversine từ module tinh_khoang_cach.py (nếu đủ tọa độ hợp lệ)
+            # [BC173 Priority 6 Geo Honesty] Không tính khoảng cách Haversine giả 0.0 km cho khách sạn có tọa độ ước lượng tâm tỉnh/thành (Toa_Do_Uoc_Luong = 1)
+            is_estimated_coords = bool(
+                room_raw.get("_toa_do_uoc_luong")
+                or int(room_raw.get("Toa_Do_Uoc_Luong") or 0) == 1
+            )
+            coord_accuracy = str(
+                room_raw.get("_muc_do_chinh_xac_toa_do")
+                or room_raw.get("Muc_Do_Chinh_Xac_Toa_Do")
+                or ("tinh_thanh" if is_estimated_coords else "chua_xac_minh")
+            ).strip()
+
+            # Tính khoảng cách Haversine từ module tinh_khoang_cach.py (chỉ khi đủ tọa độ xác minh và KHÔNG phải tọa độ ước lượng)
             dist_km: Optional[float] = None
             distance_score: Optional[float] = None
-            if dest_valid:
+            if dest_valid and not is_estimated_coords:
                 dist_km = self.distance_calculator.calculate_distance(
                     vi_do_diem_den=vi_do_diem_den,
                     kinh_do_diem_den=kinh_do_diem_den,
@@ -297,7 +308,9 @@ class HybridRoomRecommender:
                 dist_note = f"Cách điểm đến {round(dist_km, 2)} km theo đường chim bay (Haversine, R=6371 km từ tọa độ tham chiếu; Distance Score={distance_score:.4f})"
             elif price_score is not None and distance_score is None:
                 eff_weights = dict(weights_no_dist)
-                if not dest_valid:
+                if is_estimated_coords:
+                    dist_note = "Khách sạn chỉ có tọa độ ước lượng theo khu vực/tỉnh thành (Toa_Do_Uoc_Luong=1; không tính khoảng cách Haversine giả, đã phân bổ lại trọng số)"
+                elif not dest_valid:
                     dist_note = "Chưa có tọa độ điểm đến hợp lệ (đã phân bổ lại trọng số Distance cho Content/Price/Amenity)"
                 else:
                     dist_note = "Khách sạn chưa có tọa độ tham chiếu (không tính điểm khoảng cách giả, đã phân bổ lại trọng số)"
@@ -305,11 +318,12 @@ class HybridRoomRecommender:
                 # Chế độ tham khảo (không có giá): phân bổ trọng số Price (và Distance nếu thiếu)
                 avail_sum = sum(base_weights[k] for k in scores_avail)
                 eff_weights = {k: (round(base_weights[k] / avail_sum, 6) if (k in scores_avail and avail_sum > 0) else 0.0) for k in base_weights}
-                dist_note = (
-                    f"Cách điểm đến {round(dist_km, 2)} km theo đường chim bay (Haversine, R=6371 km từ tọa độ tham chiếu; Distance Score={distance_score:.4f})"
-                    if distance_score is not None
-                    else "Khách sạn tham khảo — chỉ gửi yêu cầu tư vấn/xác nhận, chưa có giá cố định hoặc tọa độ điểm đến (đã phân bổ lại trọng số cho Content/Amenity)"
-                )
+                if distance_score is not None:
+                    dist_note = f"Cách điểm đến {round(dist_km, 2)} km theo đường chim bay (Haversine, R=6371 km từ tọa độ tham chiếu; Distance Score={distance_score:.4f})"
+                elif is_estimated_coords:
+                    dist_note = "Khách sạn tham khảo có tọa độ ước lượng theo khu vực/tỉnh thành (Toa_Do_Uoc_Luong=1; không tính khoảng cách 0.0 km giả, đã phân bổ lại trọng số cho Content/Amenity)"
+                else:
+                    dist_note = "Khách sạn tham khảo — chỉ gửi yêu cầu tư vấn/xác nhận, chưa có giá cố định hoặc tọa độ điểm đến (đã phân bổ lại trọng số cho Content/Amenity)"
 
             final_score = sum(eff_weights[k] * scores_avail[k] for k in scores_avail)
             final_score = round(min(1.0, max(0.0, final_score)), 4)
@@ -338,7 +352,9 @@ class HybridRoomRecommender:
                 "khoang_cach_km": round(dist_km, 2) if dist_km is not None else None,
                 "loai_khoang_cach": "haversine_straight_line" if dist_km is not None else None,
                 "nhan_loai_khoang_cach": "Khoảng cách đường chim bay (Haversine, R=6371 km)" if dist_km is not None else None,
-                "co_toa_do_xac_minh": distance_score is not None,
+                "co_toa_do_xac_minh": (distance_score is not None) and (not is_estimated_coords),
+                "toa_do_uoc_luong": is_estimated_coords,
+                "muc_do_chinh_xac_toa_do": coord_accuracy,
                 "giai_thich_ket_hop": giai_thich,
             })
             hybrid_items.append(enriched)

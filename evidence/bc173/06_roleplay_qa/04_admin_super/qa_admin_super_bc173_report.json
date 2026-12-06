@@ -1,0 +1,779 @@
+{
+  "agent": "qa-admin-super-173",
+  "role": "Admin Tổng (Super Admin) — Independent Real-Chrome E2E QA (#4 of 5)",
+  "cycle": "BC173",
+  "executed_at": "2026-12-06T14:38:00+07:00",
+  "base_url": "http://localhost/BookingOne/",
+  "database": "ql_datphongkhachsan",
+  "product_code_edited": false,
+  "qa_account_convention_note": "Followed BC172 QA Super Admin account #614 (Vai_Tro='admin'; #1066 in DB is hotel_admin used by qa-hotel-admin-173). Original bcrypt hashes for #614 and #613 (brief owner-view check) backed up and verified 100% bit-for-bit restored.",
+  "test_accounts_masked": {
+    "super_admin": {
+      "user_id": 614,
+      "role": "admin",
+      "email_masked": "r78***m@test.local",
+      "orig_hash_restored": true
+    },
+    "owning_customer_rbac_check": {
+      "user_id": 613,
+      "role": "customer",
+      "email_masked": "r78***t@test.local",
+      "orig_hash_restored": true
+    },
+    "temp_nonowner_rbac_check": {
+      "role": "customer",
+      "email_masked": "bc173_qa_n***@test.local",
+      "deleted_after_test": true
+    },
+    "temp_partner_onboarding_check": {
+      "role": "hotel_admin",
+      "email_masked": "bc173_qa_p***@test.local",
+      "deleted_after_test": true
+    }
+  },
+  "shared_cross_role_targets": {
+    "BOOKING_ID_A": 694,
+    "BOOKING_CODE_A": "BK20261206B6DE53",
+    "BOOKING_ID_A_preserved_unmodified": true,
+    "BOOKING_ID_B_cancelled": 693,
+    "BOOKING_CODE_B": "BK20261206D45868"
+  },
+  "journeys": [
+    {
+      "id": "J1",
+      "name": "Multi-Room Visibility (#694), Dashboard KPIs (WR-ADM-016) & System Monitor (admin/he-thong/)",
+      "status": "PASS",
+      "test_cases": [
+        {
+          "id": "SADM-173-01",
+          "name": "Super Admin (#614) real-Chrome login & admin/dashboard/index.php (1440px + 768px tablet + commercial_verified=0)",
+          "status": "PASS",
+          "evidence": [
+            "01_dashboard_1440_kpis.png",
+            "02_dashboard_commercial_zero.png",
+            "03_dashboard_tablet768.png"
+          ],
+          "proof": {
+            "logged_in_admin_url": "http://localhost/BookingOne/admin/index.php",
+            "desktop_1440_overflow_px": 0,
+            "desktop_1440_offenders": 0,
+            "desktop_1440_console_severe": [],
+            "tablet_768_overflow_px": 0,
+            "tablet_768_offenders": 0,
+            "tablet_768_console_severe": [],
+            "wr_adm_016_cancel_rate_ui": "68.4% (13 / 19)",
+            "wr_adm_016_valid_rate_ui": "31.6% (6 / 19)",
+            "wr_adm_016_sql_ground_truth": {
+              "total": 19,
+              "cancelled": 13,
+              "valid": 6
+            },
+            "wr_adm_016_new_partners_12m_ui": "4 / 4 (11/2026: 4, 12/2026: 0)",
+            "wr_adm_016_sql_doitac_12m": [
+              {
+                "ym": "2026-11",
+                "c": 4
+              }
+            ],
+            "commercial_verified_net_collected_vnd": 0,
+            "commercial_verified_orders": 0,
+            "commercial_verified_honest_zero_banner": true
+          }
+        },
+        {
+          "id": "SADM-173-02",
+          "name": "admin/dat-phong/index.php search BK20261206B6DE53 (#694): 0 duplicate rows, both room types, service #93, 2 KHACH_O, loyalty discount",
+          "status": "PASS",
+          "evidence": [
+            "04_dat_phong_694_search_dedup.png",
+            "05_dat_phong_694_detail.png"
+          ],
+          "proof": {
+            "real_ui_search_filtered_rows": 1,
+            "duplicate_rows": 0,
+            "both_room_types_visible": true,
+            "rooms_displayed": [
+              "Phòng Superior Twin × 1 phòng (858.060 ₫)",
+              "Phòng Deluxe Double × 1 phòng (2.100.000 ₫)",
+              "Đơn đa hạng phòng: 2 loại · 2 phòng"
+            ],
+            "service_93_visible": true,
+            "service_93_displayed": "Đưa đón sân bay nội bộ × 1 (300.000 ₫)",
+            "khach_o_count_displayed": 2,
+            "loyalty_discount_ui": "Giảm giá (DIEM_THUONG): -50.000 ₫",
+            "loyalty_ledger_sql": {
+              "Ma_Giao_Dich_Diem": 95,
+              "Loai_Giao_Dich": "redeem_booking",
+              "So_Diem": -500
+            },
+            "vat_itemized_ui": "Thuế VAT & phí: 295.806 ₫ (BC172 DEF-SADM-01 VERIFIED_FIXED)",
+            "total_ui_matches_sql": "3.503.866 ₫",
+            "note_defect_ref": [
+              "DEF-BC173-SADM-01",
+              "DEF-BC173-SADM-02"
+            ]
+          }
+        },
+        {
+          "id": "SADM-173-03",
+          "name": "admin/he-thong/index.php (1440px + 768px): Waitress :5000 healthy with X-BookingOne-Internal-Token & schedulers clean",
+          "status": "PASS",
+          "evidence": [
+            "06_he_thong_1440_ai_schedulers.png",
+            "07_he_thong_tablet768.png"
+          ],
+          "proof": {
+            "desktop_1440_overflow_px": 0,
+            "tablet_768_overflow_px": 0,
+            "tablet_768_offenders": 0,
+            "bc172_def_sadm_02_verified_fixed": true,
+            "waitress_5000_server_header": "BookingOne-AI",
+            "waitress_5000_no_token_price_model_status_http": 401,
+            "waitress_5000_no_token_health_http": 200,
+            "waitress_5000_php_authenticated_http": 200,
+            "ai_readiness": "CHUA_DU_DU_LIEU",
+            "ai_sha256_disk_verified": true,
+            "ai_is_ml_prediction_false_badge": true,
+            "scheduler_release_expired_holds_ui": "Bình thường · 0 phút trước · #1351 Hoàn tất",
+            "scheduler_extend_rolling_calendar_ui": "Đúng lịch · 06/12/2026 13:22 windows_task_bat apply OK (0) · 06/12/2026 → 05/12/2027",
+            "scheduler_daily_backup_schtasks": "Ready · Last Run 2026-12-06 13:22:21 · Last Result 0",
+            "scheduler_daily_backup_ui_sec_backups": "automated_daily SQL · 6 tệp · 8,44 MB · 06/12/2026 13:22",
+            "daily_backup_manifest": {
+              "timestamp": "2026-12-06T13:22:22+07:00",
+              "database": "ql_datphongkhachsan",
+              "status": "ok",
+              "sql_file": "",
+              "has_sha256": false
+            },
+            "note_defect_ref": [
+              "DEF-BC173-SADM-03",
+              "DEF-BC173-SADM-04"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "J2",
+      "name": "Member-Tier Policy Config (admin/cau-hinh-thanh-vien/index.php) — POST+CSRF, SECURITY_AUDIT_LOG & Immediate Restore",
+      "status": "PASS",
+      "test_cases": [
+        {
+          "id": "SADM-173-04",
+          "name": "Verify initial all 4 tiers Kich_Hoat=0 -> temp UI POST+CSRF toggle/note -> verify SECURITY_AUDIT_LOG -> restore all 4 tiers to 0",
+          "status": "PASS",
+          "evidence": [
+            "08_member_tier_initial_all_zero.png",
+            "09_member_tier_temp_saved_audit.png",
+            "10_member_tier_restored_all_zero.png"
+          ],
+          "proof": {
+            "initial_all_4_tiers_kich_hoat_0": true,
+            "csrf_token_len": 64,
+            "temp_ui_post_saved_silver_kich_hoat": 1,
+            "security_audit_log_recorded": true,
+            "security_audit_log_ids": [
+              109
+            ],
+            "security_audit_event": "member_tier_config_updated",
+            "ui_restored_flash_ok": "Đã lưu cấu hình hạng thành viên thành công (4 hạng).",
+            "sql_verified_all_4_tiers_restored_zero": true,
+            "sql_final_tiers": [
+              {
+                "Ma_Hang": "bronze",
+                "Kich_Hoat": 0,
+                "Kich_Hoat_Giam_Gia": 0,
+                "Ty_Le_Giam_Gia": "0.00",
+                "Kich_Hoat_Chinh_Sach_Huy": 0
+              },
+              {
+                "Ma_Hang": "silver",
+                "Kich_Hoat": 0,
+                "Kich_Hoat_Giam_Gia": 0,
+                "Ty_Le_Giam_Gia": "0.00",
+                "Kich_Hoat_Chinh_Sach_Huy": 0
+              },
+              {
+                "Ma_Hang": "gold",
+                "Kich_Hoat": 0,
+                "Kich_Hoat_Giam_Gia": 0,
+                "Ty_Le_Giam_Gia": "0.00",
+                "Kich_Hoat_Chinh_Sach_Huy": 0
+              },
+              {
+                "Ma_Hang": "platinum",
+                "Kich_Hoat": 0,
+                "Kich_Hoat_Giam_Gia": 0,
+                "Ty_Le_Giam_Gia": "0.00",
+                "Kich_Hoat_Chinh_Sach_Huy": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "J3",
+      "name": "Promo Scope (WR-ADM-012), Hotel Create Modal (WR-ADM-003) & Daily Report + CSV Export (WR-HA-022)",
+      "status": "PASS",
+      "test_cases": [
+        {
+          "id": "SADM-173-05",
+          "name": "admin/danh-muc/index.php promo scope fields (WR-ADM-012) on khuyen_mai & ma_giam_gia tabs",
+          "status": "PASS",
+          "evidence": [
+            "11_danh_muc_khuyen_mai_scope.png",
+            "12_danh_muc_ma_giam_gia_scope.png"
+          ],
+          "proof": {
+            "khuyen_mai_modal_fields_visible": {
+              "fKmAuto": {
+                "name": "tu_dong_ap_dung",
+                "type": "INPUT:checkbox",
+                "visible": true
+              },
+              "fKmDmin": {
+                "name": "gia_tri_don_toi_thieu",
+                "type": "INPUT:number",
+                "visible": true
+              },
+              "fKmGtg": {
+                "name": "gia_tri_giam",
+                "type": "INPUT:number",
+                "visible": true
+              },
+              "fKmKs": {
+                "name": "ma_khach_san",
+                "type": "SELECT:select-one",
+                "visible": true
+              },
+              "fKmLgg": {
+                "name": "loai_giam_gia",
+                "type": "SELECT:select-one",
+                "visible": true
+              },
+              "fKmPv": {
+                "name": "pham_vi_ap_dung",
+                "type": "SELECT:select-one",
+                "visible": true
+              },
+              "fKmPvn": {
+                "name": "pham_vi_ngay",
+                "type": "SELECT:select-one",
+                "visible": true
+              }
+            },
+            "ma_giam_gia_modal_fields_visible": {
+              "fMggAuto": {
+                "name": "tu_dong_ap_dung",
+                "type": "INPUT:checkbox",
+                "visible": true
+              },
+              "fMggCode": {
+                "name": "code",
+                "type": "INPUT:text",
+                "visible": true
+              },
+              "fMggGt": {
+                "name": "gia_tri_giam",
+                "type": "INPUT:number",
+                "visible": true
+              },
+              "fMggKm": {
+                "name": "ma_khuyen_mai",
+                "type": "SELECT:select-one",
+                "visible": true
+              },
+              "fMggKs": {
+                "name": "ma_khach_san",
+                "type": "SELECT:select-one",
+                "visible": true
+              },
+              "fMggLoai": {
+                "name": "loai_giam",
+                "type": "SELECT:select-one",
+                "visible": true
+              },
+              "fMggPv": {
+                "name": "pham_vi_ap_dung",
+                "type": "SELECT:select-one",
+                "visible": true
+              }
+            },
+            "overflow_px": 0,
+            "console_severe": []
+          }
+        },
+        {
+          "id": "SADM-173-06",
+          "name": "admin/khach-san/index.php Thêm mới khách sạn modal (WR-ADM-003) CSRF & fields verified (0 fake hotels created)",
+          "status": "PASS",
+          "evidence": [
+            "13_khach_san_create_modal.png"
+          ],
+          "proof": {
+            "modal_open": true,
+            "action": "create_hotel_admin",
+            "csrf_len": 64,
+            "field_names": [
+              "csrf_token",
+              "action",
+              "ten_khach_san",
+              "ma_tinh_thanh",
+              "ma_doi_tac",
+              "loai_hinh",
+              "so_sao",
+              "dia_chi",
+              "vi_do",
+              "kinh_do",
+              "trang_thai",
+              "assign_partner_owner",
+              "mo_ta_ngan"
+            ],
+            "fake_hotels_created": 0
+          }
+        },
+        {
+          "id": "SADM-173-07",
+          "name": "admin/khach-san/bao-cao.php daily breakdown & CSV daily export (WR-HA-022)",
+          "status": "PASS",
+          "evidence": [
+            "14_khach_san_bao_cao_daily.png"
+          ],
+          "proof": {
+            "daily_table_headers": [
+              "NGÀY",
+              "BOOKING (HL/TỔNG/HỦY)",
+              "CÔNG SUẤT PHÒNG",
+              "DOANH THU PHÒNG",
+              "DỊCH VỤ ĐI KÈM",
+              "PHỤ THU TẠI QUẦY",
+              "THỰC THU THUẦN",
+              "HOA HỒNG (DK/TN)"
+            ],
+            "daily_rows_rendered": 6,
+            "csv_daily_export": {
+              "http_status": 200,
+              "content_type": "text/csv; charset=UTF-8",
+              "content_disposition": "attachment; filename=\"Bao_Cao_Theo_Ngay_operational_20261206_144206.csv\"",
+              "bytes": 537,
+              "has_utf8_bom": true,
+              "line_count": 7,
+              "header_line": "Ngay,Tong_Don,Don_Hop_Le,Don_Huy,Ty_Le_Lap_Day_Pct,Doanh_Thu_Phong_VND,Doanh_Thu_Dich_Vu_VND,Phu_Thu_Phat_Sinh_VND,Gia_Tri_Don_Hop_Le_VND,Da_Thu_VND,Da_Hoan_VND,Thuc_Thu_Thuan_VND,Hoa_Hong_Du_Kien_VND,Hoa_Hong_Thuc_Nhan_VND",
+              "sample_row1": "2026-12-06,5,1,4,0,3203866,300000,0,3503866,0,0,0,0,0"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "J4",
+      "name": "Refund Proof Voucher Upload & Outside-Webroot RBAC (WR-ADM-009)",
+      "status": "PASS",
+      "test_cases": [
+        {
+          "id": "SADM-173-08",
+          "name": "Chrome PNG upload via upload-chung-tu.php -> GD pixel re-encoding -> outside-webroot storage -> SHA-256 -> RBAC (Admin 200, Owner #613 200, Non-owner 403, Guest 302/401) -> clean delete",
+          "status": "PASS",
+          "evidence": [
+            "15_hoan_tien_upload_ui_modal.png",
+            "16_hoan_tien_proof_uploaded.png",
+            "17_refund_proof_admin_200.png",
+            "18_refund_proof_owner_613_200.png",
+            "19_refund_proof_nonowner_403.png"
+          ],
+          "proof": {
+            "temp_refund_id_used_and_deleted": 255,
+            "tied_cancelled_booking_id": 693,
+            "stored_outside_webroot": true,
+            "storage_dir": "storage_private/refund_proofs",
+            "htaccess_require_all_denied": true,
+            "direct_webroot_http_status": 404,
+            "gd_reencoded_bytes_differ": true,
+            "gd_stripped_embedded_png_metadata_marker": true,
+            "sha256_saved_64hex_matches_disk": true,
+            "security_audit_refund_proof_uploaded_logged": true,
+            "rbac_matrix": {
+              "admin_614_get_view": {
+                "http_status": 200,
+                "content_type": "image/png",
+                "nosniff": "nosniff",
+                "cache_control": "private, no-store, max-age=0",
+                "csp": "default-src 'none'; sandbox",
+                "sha256_matches": true
+              },
+              "owning_customer_613_get_view": {
+                "http_status": 200,
+                "content_type": "image/png",
+                "sha256_matches": true,
+                "hoan_tien_page_shows_link": true
+              },
+              "non_owning_customer_get_view": {
+                "http_status": 403,
+                "renders_403_page": true
+              },
+              "non_owning_customer_post_upload": {
+                "http_status": 403
+              },
+              "unauthenticated_guest_html": {
+                "http_status": 302,
+                "redirects_to_login": true
+              },
+              "unauthenticated_guest_json": {
+                "http_status": 401
+              }
+            },
+            "cleanup_verified": {
+              "remaining_hoantien_rows": 0,
+              "remaining_proof_files_excl_htaccess": [],
+              "remaining_temp_nonowner_user": 0,
+              "customer_613_orig_hash_restored": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "J5",
+      "name": "Partner Onboarding Approval -> Bat_Buoc_Doi_Mat_Khau=1 (WR-AUTH-004)",
+      "status": "PASS",
+      "test_cases": [
+        {
+          "id": "SADM-173-09",
+          "name": "Submit temp QA partner request -> Super Admin Chrome approval -> hotel_admin Bat_Buoc_Doi_Mat_Khau=1 + hotel assignment -> login forced to ho-so.php -> admin blocked until pw changed -> clean delete",
+          "status": "PASS",
+          "evidence": [
+            "20_hop_tac_partner_submitted.png",
+            "21_partner_approval_admin_done.png",
+            "22_partner_force_pw_redirect_hoso.png",
+            "23_partner_pw_changed_admin_unlocked.png"
+          ],
+          "proof": {
+            "temp_application_code": "HT202612061446044EB5",
+            "approval_flash_ok": "Đã cập nhật hồ sơ HT202612061446044EB5 sang trạng thái da_duyet.",
+            "created_user_role": "hotel_admin",
+            "created_user_bat_buoc_doi_mat_khau": 1,
+            "created_partner_duoc_phep_nhan_booking": 0,
+            "created_hotel_status": "pending",
+            "hotel_assignment_phancong_rows": 1,
+            "password_reset_setup_token_rows": 1,
+            "first_login_redirected_to_hoso_force_pw": true,
+            "direct_admin_index_blocked_to_hoso_while_flag_1": true,
+            "flag_after_chrome_password_change": 0,
+            "admin_index_unlocked_after_password_change": true,
+            "assigned_temp_hotel_visible_in_portal": true,
+            "cleanup_all_temp_records_and_doc_deleted": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "J6",
+      "name": "POST+CSRF Admin Logout (GATE 30)",
+      "status": "PASS",
+      "test_cases": [
+        {
+          "id": "SADM-173-10",
+          "name": "GET admin/dang-xuat.php preserves session & shows CSRF form; invalid CSRF POST=403; sidebar POST+CSRF destroys session",
+          "status": "PASS",
+          "evidence": [
+            "24_admin_logout_get_confirmation.png",
+            "25_admin_logout_post_destroyed.png"
+          ],
+          "proof": {
+            "get_logout_dom": {
+              "csrf_len": 64,
+              "h1": "Đăng xuất khu vực quản trị",
+              "has_post_form": true,
+              "url": "http://localhost/BookingOne/admin/dang-xuat.php"
+            },
+            "still_logged_in_after_get": true,
+            "bad_csrf_post_http_status": 403,
+            "still_logged_in_after_bad_csrf": true,
+            "url_after_sidebar_post_logout": "http://localhost/BookingOne/dang-nhap.php",
+            "url_admin_after_logout": "http://localhost/BookingOne/dang-nhap.php",
+            "session_destroyed_cleanly": true
+          }
+        }
+      ]
+    }
+  ],
+  "bc172_defects_retest": [
+    {
+      "id": "DEF-SADM-01",
+      "status": "VERIFIED_FIXED",
+      "note": "admin/dat-phong/index.php detail panel now itemizes Room Subtotal (2.958.060 ₫), Services (300.000 ₫), Discount (DIEM_THUONG -50.000 ₫), VAT (295.806 ₫), and Total (3.503.866 ₫)."
+    },
+    {
+      "id": "DEF-SADM-02",
+      "status": "VERIFIED_FIXED",
+      "note": "admin/he-thong/index.php at 768x1024 no longer clips IS_ML_PREDICTION=FALSE badge (0px overflow, 0 right-edge offenders)."
+    }
+  ],
+  "defects": [
+    {
+      "id": "DEF-BC173-SADM-01",
+      "severity": "LOW",
+      "page": "admin/dat-phong/index.php",
+      "summary": "Stale operational copy inside #controlled-hold-panel states 'lịch quét tự động máy chủ hiện đang tắt (chờ duyệt thương mại)', contradicting live BookingOne_ReleaseExpiredHolds task running every 5 minutes (shown as 'Hệ thống tự động · Hoàn tất' directly below in the same page and 'Hoạt động tốt' on admin/he-thong/index.php).",
+      "evidence": "04_dat_phong_694_search_dedup.png"
+    },
+    {
+      "id": "DEF-BC173-SADM-02",
+      "severity": "LOW",
+      "page": "admin/dat-phong/index.php",
+      "summary": "Booking #694 detail panel displays loyalty redemption monetary discount 'Giảm giá (DIEM_THUONG): -50.000 ₫', but does not explicitly display the redeemed points count (-500 điểm from LICH_SU_DIEM_THUONG #95) unlike customer voucher in-phieu-dat-phong.php.",
+      "evidence": "05_dat_phong_694_detail.png"
+    },
+    {
+      "id": "DEF-BC173-SADM-03",
+      "severity": "LOW",
+      "page": "admin/he-thong/index.php",
+      "summary": "System Monitor explicitly names BookingOne_ReleaseExpiredHolds and BookingOne_ExtendRollingCalendar in #sec-scheduler and lists automated_daily SQL backups in #sec-backups, but does not display an explicit task status/freshness indicator naming BookingOne_DailyBackup (verified Ready / Last Result 0 via Windows Task Scheduler & backups/automated_daily/latest_backup_manifest.json).",
+      "evidence": "06_he_thong_1440_ai_schedulers.png"
+    },
+    {
+      "id": "DEF-BC173-SADM-04",
+      "severity": "LOW",
+      "page": "admin/he-thong/index.php",
+      "summary": "At tablet 768x1024 (0px overflow, 0 clipped elements), the BookingOne_ReleaseExpiredHolds table ID column (#1351) lacks .adm-nowrap so IDs wrap character-by-character vertically and the Notes column narrows tightly.",
+      "evidence": "07_he_thong_tablet768.png"
+    }
+  ],
+  "cleanup_and_integrity_proof": {
+    "table_counts_match_baseline_exact": true,
+    "table_counts_final": {
+      "NGUOIDUNG": 14,
+      "KHACHSAN": 207,
+      "DOITAC": 4,
+      "YEU_CAU_HOP_TAC": 0,
+      "HOANTIEN": 0,
+      "PHANCONG_ADMIN_KHACHSAN": 7,
+      "TAI_LIEU_DOITAC": 0
+    },
+    "all_4_member_tiers_kich_hoat_0": true,
+    "user_614_original_hash_restored": true,
+    "user_613_original_hash_restored": true,
+    "storage_private_refund_proofs_clean": true,
+    "storage_secure_partner_docs_clean": true,
+    "protected_bookings_655_665_693_694_intact": [
+      {
+        "Ma_Dat_Phong": 655,
+        "Ma_Don_Dat_Phong": "BK20261206E2B170",
+        "Ma_Khach_San": 1,
+        "Tong_Tien": "771933.00",
+        "Trang_Thai_Dat_Phong": "da_huy",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan"
+      },
+      {
+        "Ma_Dat_Phong": 665,
+        "Ma_Don_Dat_Phong": "BK20261206761F4B",
+        "Ma_Khach_San": 1,
+        "Tong_Tien": "671933.00",
+        "Trang_Thai_Dat_Phong": "da_huy",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan"
+      },
+      {
+        "Ma_Dat_Phong": 693,
+        "Ma_Don_Dat_Phong": "BK20261206D45868",
+        "Ma_Khach_San": 1,
+        "Tong_Tien": "4830799.00",
+        "Trang_Thai_Dat_Phong": "da_huy",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan"
+      },
+      {
+        "Ma_Dat_Phong": 694,
+        "Ma_Don_Dat_Phong": "BK20261206B6DE53",
+        "Ma_Khach_San": 1,
+        "Tong_Tien": "3503866.00",
+        "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan"
+      }
+    ],
+    "protected_payments_512_518_intact": [
+      {
+        "Ma_Thanh_Toan": 512,
+        "Ma_Dat_Phong": 655,
+        "So_Tien": "192983.00",
+        "Trang_Thai": "that_bai"
+      },
+      {
+        "Ma_Thanh_Toan": 518,
+        "Ma_Dat_Phong": 665,
+        "So_Tien": "167983.00",
+        "Trang_Thai": "that_bai"
+      }
+    ],
+    "commercial_verified_net_collected_vnd": 0
+  },
+  "screenshots": {
+    "01_dashboard_1440_kpis.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\01_dashboard_1440_kpis.png",
+      "width": 1440,
+      "height": 2902,
+      "bytes": 677832
+    },
+    "02_dashboard_commercial_zero.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\02_dashboard_commercial_zero.png",
+      "width": 1440,
+      "height": 2817,
+      "bytes": 627633
+    },
+    "03_dashboard_tablet768.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\03_dashboard_tablet768.png",
+      "width": 768,
+      "height": 4692,
+      "bytes": 543757
+    },
+    "04_dat_phong_694_search_dedup.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\04_dat_phong_694_search_dedup.png",
+      "width": 1440,
+      "height": 2470,
+      "bytes": 628377
+    },
+    "05_dat_phong_694_detail.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\05_dat_phong_694_detail.png",
+      "width": 1440,
+      "height": 4720,
+      "bytes": 1241783
+    },
+    "06_he_thong_1440_ai_schedulers.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\06_he_thong_1440_ai_schedulers.png",
+      "width": 1440,
+      "height": 6743,
+      "bytes": 1480889
+    },
+    "07_he_thong_tablet768.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\07_he_thong_tablet768.png",
+      "width": 768,
+      "height": 8000,
+      "bytes": 836558
+    },
+    "08_member_tier_initial_all_zero.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\08_member_tier_initial_all_zero.png",
+      "width": 1440,
+      "height": 2609,
+      "bytes": 645160
+    },
+    "09_member_tier_temp_saved_audit.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\09_member_tier_temp_saved_audit.png",
+      "width": 1440,
+      "height": 2708,
+      "bytes": 679892
+    },
+    "10_member_tier_restored_all_zero.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\10_member_tier_restored_all_zero.png",
+      "width": 1440,
+      "height": 2823,
+      "bytes": 697799
+    },
+    "11_danh_muc_khuyen_mai_scope.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\11_danh_muc_khuyen_mai_scope.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 258236
+    },
+    "12_danh_muc_ma_giam_gia_scope.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\12_danh_muc_ma_giam_gia_scope.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 259289
+    },
+    "13_khach_san_create_modal.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\13_khach_san_create_modal.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 293734
+    },
+    "14_khach_san_bao_cao_daily.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\14_khach_san_bao_cao_daily.png",
+      "width": 1440,
+      "height": 3729,
+      "bytes": 950505
+    },
+    "15_hoan_tien_upload_ui_modal.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\15_hoan_tien_upload_ui_modal.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 295058
+    },
+    "16_hoan_tien_proof_uploaded.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\16_hoan_tien_proof_uploaded.png",
+      "width": 1440,
+      "height": 1187,
+      "bytes": 385730
+    },
+    "17_refund_proof_admin_200.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\17_refund_proof_admin_200.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 16277
+    },
+    "18_refund_proof_owner_613_200.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\18_refund_proof_owner_613_200.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 16277
+    },
+    "19_refund_proof_nonowner_403.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\19_refund_proof_nonowner_403.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 245005
+    },
+    "20_hop_tac_partner_submitted.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\20_hop_tac_partner_submitted.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 122626
+    },
+    "21_partner_approval_admin_done.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\21_partner_approval_admin_done.png",
+      "width": 1440,
+      "height": 1499,
+      "bytes": 451265
+    },
+    "22_partner_force_pw_redirect_hoso.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\22_partner_force_pw_redirect_hoso.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 217003
+    },
+    "23_partner_pw_changed_admin_unlocked.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\23_partner_pw_changed_admin_unlocked.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 328277
+    },
+    "24_admin_logout_get_confirmation.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\24_admin_logout_get_confirmation.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 29559
+    },
+    "25_admin_logout_post_destroyed.png": {
+      "path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc173\\06_roleplay_qa\\04_admin_super\\25_admin_logout_post_destroyed.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 61503
+    }
+  },
+  "summary": {
+    "journeys_total": 6,
+    "journeys_passed": 6,
+    "test_cases_total": 10,
+    "test_cases_passed": 10,
+    "test_cases_failed": 0,
+    "defects_total": 4,
+    "defects_by_severity": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 0,
+      "LOW": 4
+    },
+    "screenshots_count": 25,
+    "disk_png_count": 25,
+    "missing_screenshots": [],
+    "zero_pii_secrets_verified": true
+  }
+}

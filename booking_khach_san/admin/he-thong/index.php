@@ -75,6 +75,10 @@ $fetchLocalJson = static function (string $url, int $timeoutSec = 3): array {
     $httpCode = 0;
     $errMsg = '';
 
+    $localHeaders = function_exists('boBuildAiInternalHeaders')
+        ? boBuildAiInternalHeaders(['Accept: application/json'])
+        : ['Accept: application/json'];
+
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
         curl_setopt_array($ch, [
@@ -82,19 +86,22 @@ $fetchLocalJson = static function (string $url, int $timeoutSec = 3): array {
             CURLOPT_CONNECTTIMEOUT => min(2, $timeoutSec),
             CURLOPT_TIMEOUT        => $timeoutSec,
             CURLOPT_FOLLOWLOCATION => false,
-            CURLOPT_HTTPHEADER     => ['Accept: application/json'],
+            CURLOPT_HTTPHEADER     => $localHeaders,
         ]);
         $raw      = curl_exec($ch);
         $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $errMsg   = (string)curl_error($ch);
         curl_close($ch);
     } else {
+        $hdrStr = function_exists('boBuildAiInternalHeaderString')
+            ? boBuildAiInternalHeaderString(['Accept: application/json'])
+            : "Accept: application/json\r\n";
         $ctx = stream_context_create([
             'http' => [
                 'method'        => 'GET',
                 'timeout'       => $timeoutSec,
                 'ignore_errors' => true,
-                'header'        => "Accept: application/json\r\n",
+                'header'        => $hdrStr,
             ],
         ]);
         $raw = @file_get_contents($url, false, $ctx);
@@ -233,6 +240,81 @@ try {
     $horizonInfo['max_inv_date']   = $db->query('SELECT MAX(Ngay_Luu_Tru) FROM PHONG_TON')->fetchColumn() ?: null;
     $horizonInfo['max_price_date'] = $db->query("SELECT MAX(Ngay_Ap_Dung) FROM GIA_PHONG WHERE Trang_Thai = 'active'")->fetchColumn() ?: null;
 } catch (Throwable $e) {
+}
+
+// [DEF-BC173-SADM-03] BookingOne_DailyBackup freshness & SHA-256 verification (backups/automated_daily/)
+$dailyBackupDir        = $projectRoot . '/backups/automated_daily';
+$dailyBackupRuns       = [];
+$dailyBackupHoursAgo   = null;
+$dailyBackupStaleAlert = true;
+$dailyBackupRetention  = null;
+$dailyBackupLatestManifest = null;
+if (is_dir($dailyBackupDir) && is_readable($dailyBackupDir)) {
+    $manifestPath = $dailyBackupDir . '/latest_backup_manifest.json';
+    if (is_file($manifestPath) && is_readable($manifestPath)) {
+        $mRaw = @file_get_contents($manifestPath);
+        if (is_string($mRaw) && $mRaw !== '') {
+            $mDec = json_decode($mRaw, true);
+            if (is_array($mDec)) {
+                $dailyBackupLatestManifest = $mDec;
+                if (isset($mDec['retention_days'])) {
+                    $dailyBackupRetention = (int)$mDec['retention_days'];
+                }
+            }
+        }
+    }
+    $dbItems = @scandir($dailyBackupDir);
+    if (is_array($dbItems)) {
+        foreach ($dbItems as $fname) {
+            if ($fname === '.' || $fname === '..' || strtolower(pathinfo($fname, PATHINFO_EXTENSION)) !== 'sql') {
+                continue;
+            }
+            $sqlFull = $dailyBackupDir . '/' . $fname;
+            if (!is_file($sqlFull)) {
+                continue;
+            }
+            $mtime   = (int)(@filemtime($sqlFull) ?: 0);
+            $sizeB   = (int)(@filesize($sqlFull) ?: 0);
+            $shaFile = $sqlFull . '.sha256';
+            $hasSha  = is_file($shaFile) && is_readable($shaFile);
+            $shaVal  = '';
+            if ($hasSha) {
+                $shaRaw = trim((string)@file_get_contents($shaFile));
+                if (preg_match('/^([a-fA-F0-9]{64})\b/', $shaRaw, $mSha)) {
+                    $shaVal = strtolower($mSha[1]);
+                }
+            }
+            $dailyBackupRuns[] = [
+                'filename'      => $fname,
+                'full_path'     => $sqlFull,
+                'mtime'         => $mtime,
+                'size_bytes'    => $sizeB,
+                'size_mb'       => round($sizeB / (1024 * 1024), 2),
+                'has_sha256'    => $hasSha,
+                'sha256_file'   => $fname . '.sha256',
+                'sha256_expect' => $shaVal,
+                'sha256_match'  => null,
+            ];
+        }
+        usort($dailyBackupRuns, static function (array $a, array $b): int {
+            $cmp = $b['mtime'] <=> $a['mtime'];
+            return $cmp !== 0 ? $cmp : strcmp($b['filename'], $a['filename']);
+        });
+        if (!empty($dailyBackupRuns)) {
+            $newestBk = &$dailyBackupRuns[0];
+            if ($newestBk['mtime'] > 0) {
+                $dailyBackupHoursAgo   = round(max(0, time() - $newestBk['mtime']) / 3600, 1);
+                $dailyBackupStaleAlert = ($dailyBackupHoursAgo > 26.0);
+            }
+            if ($newestBk['has_sha256'] && $newestBk['sha256_expect'] !== '' && is_readable($newestBk['full_path'])) {
+                $calcSha = strtolower((string)@hash_file('sha256', $newestBk['full_path']));
+                if ($calcSha !== '') {
+                    $newestBk['sha256_match'] = hash_equals($newestBk['sha256_expect'], $calcSha);
+                }
+            }
+            unset($newestBk);
+        }
+    }
 }
 
 // ═══ 3. EMAIL_LOG VIEWER (PAGINATED) ══════════════════════════════════════════
@@ -541,7 +623,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <div class="ha-card-head">
             <div>
                 <span class="ha-eyebrow"><i class="fa-solid fa-clock-rotate-left"></i> GIÁM SÁT TÁC VỤ ĐỊNH KỲ (SCHEDULER)</span>
-                <h2 class="ha-card-title">Lịch chạy ReleaseExpiredHolds &amp; ExtendRollingCalendar</h2>
+                <h2 class="ha-card-title">Lịch chạy ReleaseExpiredHolds, ExtendRollingCalendar &amp; DailyBackup</h2>
                 <p class="ha-card-sub">
                     Ngưỡng cảnh báo trễ hạn giữ chỗ: <strong>&gt; 15 phút</strong> ·
                     Chân trời tồn phòng hiện tại: <strong><?= e($fmtDate($horizonInfo['max_inv_date'])) ?></strong> ·
@@ -556,6 +638,10 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <span class="ha-badge <?= $rollingStaleAlert ? 'ha-badge--amber' : 'ha-badge--green' ?>">
                     <i class="fa-solid <?= $rollingStaleAlert ? 'fa-triangle-exclamation' : 'fa-calendar-check' ?>"></i>
                     RollingCalendar: <?= $rollingStaleAlert ? 'Cần kiểm tra (>26h)' : 'Đúng lịch' ?>
+                </span>
+                <span class="ha-badge <?= $dailyBackupStaleAlert ? 'ha-badge--amber' : 'ha-badge--green' ?>">
+                    <i class="fa-solid <?= $dailyBackupStaleAlert ? 'fa-triangle-exclamation' : 'fa-hard-drive' ?>"></i>
+                    DailyBackup: <?= $dailyBackupStaleAlert ? 'Cần kiểm tra (>26h)' : 'Đúng lịch' ?>
                 </span>
             </div>
         </div>
@@ -581,13 +667,13 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <table class="adm-table adm-table--dense">
                 <thead>
                     <tr>
-                        <th style="width:65px">ID</th>
+                        <th class="adm-nowrap" style="width:72px;min-width:56px">ID</th>
                         <th style="width:165px">Nguồn kích hoạt</th>
                         <th style="width:145px">Bắt đầu</th>
                         <th style="width:145px">Kết thúc</th>
                         <th style="width:115px">Trạng thái</th>
-                        <th style="width:190px">Kết quả quét</th>
-                        <th>Ghi chú</th>
+                        <th class="adm-nowrap" style="width:190px">Kết quả quét</th>
+                        <th style="min-width:185px">Ghi chú</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -598,7 +684,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         $stBadge = function_exists('haRenderSweepStatusBadge') ? haRenderSweepStatusBadge((string)($run['Trang_Thai'] ?? '')) : ('<span class="ha-badge ha-badge--slate">' . e((string)($run['Trang_Thai'] ?? '')) . '</span>');
                     ?>
                     <tr>
-                        <td><strong>#<?= (int)$run['Ma_Lan_Chay'] ?></strong></td>
+                        <td class="adm-nowrap" style="min-width:56px"><strong>#<?= (int)$run['Ma_Lan_Chay'] ?></strong></td>
                         <td><?= e($trigLbl) ?></td>
                         <td class="adm-nowrap"><?= e($fmtDT((string)($run['Thoi_Gian_Bat_Dau'] ?? ''))) ?></td>
                         <td class="adm-nowrap"><?= e($fmtDT((string)($run['Thoi_Gian_Ket_Thuc'] ?? ''))) ?></td>
@@ -663,6 +749,88 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </table>
         </div>
         <?php endif; ?>
+
+        <h3 style="margin:18px 0 8px;font-size:14px;font-weight:800;color:#0f172a">
+            3) Tác vụ sao lưu CSDL hằng ngày — <code>BookingOne_DailyBackup</code> (backups/automated_daily/)
+        </h3>
+        <?php if (empty($dailyBackupRuns)): ?>
+        <div class="ha-empty" style="padding:18px">
+            <i class="fa-regular fa-hard-drive"></i>
+            <div>Chưa tìm thấy bản sao lưu <code>.sql</code> trong thư mục <code>backups/automated_daily/</code>.</div>
+        </div>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th style="min-width:170px">Tác vụ / Tệp SQL</th>
+                        <th class="adm-nowrap" style="width:180px">Thời điểm tạo</th>
+                        <th class="adm-nowrap" style="width:105px;text-align:right">Dung lượng</th>
+                        <th style="min-width:190px">Kiểm chứng SHA-256 (.sql.sha256)</th>
+                        <th class="adm-nowrap" style="width:125px">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach (array_slice($dailyBackupRuns, 0, 5) as $idxDbk => $dbk):
+                        $isLatestBk = ($idxDbk === 0);
+                        $dbkTimeStr = $dbk['mtime'] > 0 ? date('d/m/Y H:i:s', (int)$dbk['mtime']) : '—';
+                        $dbkAgeH    = $dbk['mtime'] > 0 ? round(max(0, time() - (int)$dbk['mtime']) / 3600, 1) : null;
+                        $shaShort   = $dbk['sha256_expect'] !== '' ? (substr($dbk['sha256_expect'], 0, 16) . '…') : '';
+                    ?>
+                    <tr>
+                        <td>
+                            <div style="font-weight:700;color:#0f172a">
+                                <i class="fa-solid fa-database" style="color:#0284c7;margin-right:4px"></i>
+                                <code><?= e($dbk['filename']) ?></code>
+                            </div>
+                            <div style="font-size:11.2px;color:#64748b">
+                                Task: <strong>BookingOne_DailyBackup</strong><?= $isLatestBk ? ' · Bản mới nhất' : '' ?>
+                                <?php if ($isLatestBk && is_array($dailyBackupLatestManifest) && isset($dailyBackupLatestManifest['duration_ms'])): ?>
+                                    · <?= $fmtNum($dailyBackupLatestManifest['duration_ms']) ?> ms
+                                <?php endif; ?>
+                            </div>
+                        </td>
+                        <td class="adm-nowrap">
+                            <div><?= e($dbkTimeStr) ?></div>
+                            <?php if ($dbkAgeH !== null): ?>
+                            <div style="font-size:11.2px;color:#64748b"><?= number_format($dbkAgeH, 1, ',', '.') ?> giờ trước</div>
+                            <?php endif; ?>
+                        </td>
+                        <td class="adm-nowrap" style="text-align:right">
+                            <strong><?= number_format((float)$dbk['size_mb'], 2, ',', '.') ?> MB</strong>
+                        </td>
+                        <td>
+                            <?php if ($dbk['sha256_match'] === true): ?>
+                                <span class="ha-badge ha-badge--green"><i class="fa-solid fa-fingerprint"></i> Khớp SHA-256</span>
+                                <code style="font-size:11px;color:#475569;margin-left:4px"><?= e($shaShort) ?></code>
+                            <?php elseif ($dbk['sha256_match'] === false): ?>
+                                <span class="ha-badge ha-badge--red"><i class="fa-solid fa-triangle-exclamation"></i> Lệch SHA-256</span>
+                            <?php elseif ($dbk['has_sha256'] && $shaShort !== ''): ?>
+                                <span class="ha-badge ha-badge--cyan"><i class="fa-solid fa-file-shield"></i> Có .sql.sha256</span>
+                                <code style="font-size:11px;color:#475569;margin-left:4px"><?= e($shaShort) ?></code>
+                            <?php else: ?>
+                                <span class="ha-badge ha-badge--amber"><i class="fa-solid fa-circle-info"></i> Chưa có .sql.sha256</span>
+                            <?php endif; ?>
+                        </td>
+                        <td class="adm-nowrap">
+                            <?php if ($isLatestBk): ?>
+                                <span class="ha-badge <?= $dailyBackupStaleAlert ? 'ha-badge--amber' : 'ha-badge--green' ?>">
+                                    <i class="fa-solid <?= $dailyBackupStaleAlert ? 'fa-triangle-exclamation' : 'fa-circle-check' ?>"></i>
+                                    <?= $dailyBackupStaleAlert ? 'Quá hạn >26h' : 'Đúng lịch' ?>
+                                </span>
+                            <?php else: ?>
+                                <span class="ha-badge ha-badge--slate">Lưu trữ</span>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <div style="margin-top:8px;font-size:11.8px;color:#475569">
+            Tìm thấy <strong><?= count($dailyBackupRuns) ?></strong> tệp sao lưu <code>.sql</code> trong <code>backups/automated_daily/</code><?= $dailyBackupRetention !== null ? (' · Chính sách lưu giữ: <strong>' . $dailyBackupRetention . ' ngày</strong>') : '' ?>.
+        </div>
+        <?php endif; ?>
     </section>
 
     <!-- ═══ SECTION 3: EMAIL_LOG VIEWER (PAGINATED, MASKED PII) ═══ -->
@@ -697,7 +865,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <table class="adm-table adm-table--dense">
                 <thead>
                     <tr>
-                        <th style="width:60px">#ID</th>
+                        <th class="adm-nowrap" style="width:68px;min-width:56px">#ID</th>
                         <th style="width:140px">Thời gian</th>
                         <th style="width:140px">Loại email</th>
                         <th style="width:175px">Người nhận (che bớt)</th>
@@ -716,7 +884,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         };
                     ?>
                     <tr>
-                        <td><strong>#<?= (int)$er['Ma_Email_Log'] ?></strong></td>
+                        <td class="adm-nowrap" style="min-width:56px"><strong>#<?= (int)$er['Ma_Email_Log'] ?></strong></td>
                         <td class="adm-nowrap"><?= e($fmtDT((string)($er['Ngay_Gui'] ?? ''))) ?></td>
                         <td><span class="ha-badge ha-badge--blue" style="font-size:10.8px"><?= e((string)($er['Loai_Email'] ?? '—')) ?></span></td>
                         <td class="adm-nowrap" style="font-family:monospace;font-size:12px"><?= e($maskEmailPreview((string)($er['Email_Nhan'] ?? ''))) ?></td>

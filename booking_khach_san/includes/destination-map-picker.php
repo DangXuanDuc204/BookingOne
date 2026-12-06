@@ -359,7 +359,11 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
             var badge = document.getElementById('selectedDestBadge');
             if (badge) { badge.textContent = 'Chưa chọn ghim bản đồ'; badge.style.background = '#f1f5f9'; badge.style.color = '#64748b'; }
             btnClear.style.display = 'none';
-            if (window.location.pathname.indexOf('tim-kiem.php') !== -1 || window.location.pathname.indexOf('khach-san.php') !== -1) {
+            if (
+                window.location.pathname.indexOf('tim-kiem.php') !== -1 ||
+                window.location.pathname.indexOf('khach-san.php') !== -1 ||
+                window.location.pathname.indexOf('goi-y-khach-san.php') !== -1
+            ) {
                 form.submit();
             }
         });

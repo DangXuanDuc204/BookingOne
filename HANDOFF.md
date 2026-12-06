@@ -1,25 +1,26 @@
-# BOOKINGONE — AUTONOMOUS DIRECTOR HANDOFF (BC172 CHECKPOINT)
+# BOOKINGONE — AUTONOMOUS DIRECTOR HANDOFF (BC173 CHECKPOINT)
 
 ## 1. Current State & Locked Runtime
-- **Branch / Status:** `main` (BC172 checkpoint; `0` remotes, `0` push) | **`IN_PROGRESS_WITH_EXTERNAL_BLOCKERS`** | **`NOT_OWNER_ACCEPTED`**.
-- **Sole DB:** MariaDB `10.4.32` `:3306` `ql_datphongkhachsan` (`14` DBs, `0` test/demo, `68` tables, `3` views, `213` indexes, `74` FKs, `+07:00`, `0` hanging stock, `0` DB pollution).
-- **Live Services:** Apache `:80` (`http://localhost/BookingOne/`, `bookingone_app`), **Waitress 3.0.2 WSGI** `:5000` (`bookingone_ai_ro`, `pymysql`, `Server: BookingOne-AI`, `56/56 pytest`), silent Scheduled Tasks (`run_hidden.vbs`, `1,305/1,305 completed`, `0` failed).
-- **Thesis Docs (`docs/thesis_final/`):** `PAUSED` (`DRAFT_BASELINE_PENDING_PRODUCT_FINALIZATION`, `0` diff).
+- **Branch / Verdict:** `main` (`6541838` + BC173 Wave 2–3; `0` push) | **`ACCEPT_WITH_EXTERNAL_BLOCKERS`** | **`NOT_OWNER_ACCEPTED`**.
+- **Sole DB:** MariaDB `10.4.32` `:3306` `ql_datphongkhachsan` (`14` DBs, `0` test/demo, `73` base tables, `3` views, `90` FKs, `239` indexes, `+07:00`, `KHACHSAN=207`, `PHONG=0`, `PHAN_PHONG_LUUTRU=0`, `PHONG_BAO_TRI_LICH=0`, `YEU_CAU_GIA_HAN=0`, `CHI_PHI_PHAT_SINH_LUUTRU=0`, `LICHSU_LUUTRU=0`, `PIN=0`, `Tier=0`, `commercial_verified=0 ₫`, `0` hanging stock, `0` broken DB images).
+- **Live Services:** Apache `:80` (`Server: Apache`, `X-Powered-By` stripped, `mod_deflate` gzip ON, PHP Zend OPcache ON, `184/184 php -l`, `0` BOM, `config_secrets/` ACL outside webroot), Waitress `:5000` (`Server: BookingOne-AI`, `X-BookingOne-Internal-Token` 401/200, Singleflight+SWR+pre-warm, `64/64 pytest`), 3/3 silent Windows Scheduled Tasks Ready (`ReleaseExpiredHolds` `1,358/1,358`, `ExtendRollingCalendar` dynamic, `DailyBackup` SHA-256+ACL).
+- **Thesis Docs (`docs/thesis_final/`):** `PAUSED` (`0` diff).
 
-## 2. Authoritative Independent QA Metrics (`qa-director-172` & `qa-director-w4`)
-- **42 Mandatory Gates (`GATE 01..42`):** **`25 PASS` | `12 PARTIAL_IMPLEMENTATION` | `5 BLOCKED_EXTERNAL` | `0 FAIL`**.
-- **145 Atomic Owner Word Requirements:** **`99 PASS_E2E_VERIFIED` + `9 FIXED_AND_RETESTED` (`108/145 = 74.48%`)**, `22 PARTIAL`, `5 IMPL_NOT_VERIFIED`, **`2 NOT_IMPLEMENTED`** (`WR-BOOK-002`, `WR-HA-002`), `4 BLOCKED_EXTERNAL`, `4 NEED_OWNER_DECISION`, **`0 FAIL`**.
-- **Software Progress (22 fixed weights):** `87.23% -> 90.78% -> 92.12% -> 93.19% -> 95.15%` (`+1.96%`).
-- **Verdicts:** `THESIS_DEFENSE_READY=READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS` | `TECHNICALLY_PRODUCTION_READY=NOT_YET_MET` | `COMMERCIAL_GOLIVE_READY=BLOCKED_EXTERNAL_COMMERCIAL_SCOPE` | **Section XXXI Final PDF (`172_...pdf`): `PROHIBITED` (intentionally NOT exported prematurely)**.
+## 2. Authoritative Independent QA Metrics (`qa-director-173`)
+- **42 Mandatory Gates (`GATE 01..42`):** **`27 PASS` | `9 PARTIAL_IMPLEMENTATION` | `6 BLOCKED_EXTERNAL` | `0 FAIL`** (`GATE 04 & 22` upgraded to `PASS`; `GATE 05` re-verified `PASS` after `FULL_PAGE_ROUTE_INVENTORY.json` sync `184 PHP / 6 Flask`; `GATE 19` reclassified `BLOCKED_EXTERNAL`).
+- **145 Atomic Word Requirements (`MASTER == TRACE` 100% auto-computed):** **`102 PASS_E2E_VERIFIED` + `29 FIXED_AND_RETESTED` = `131/145 (90.34%)`** (`121 LIVE_E2E`, `3 CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E`, `7 INTERNAL_TEST_ROLLBACK`), `6 PARTIAL`, **`0 IMPLEMENTED_NOT_VERIFIED`**, **`0 NOT_IMPLEMENTED`**, `4 BLOCKED_EXTERNAL`, `4 NEED_OWNER_DECISION`, **`0 FAIL`**.
+- **Software Progress (22 fixed weights):** `87.23% -> 90.78% -> 92.12% -> 93.19% -> 95.15% ->` **`96.52%`** (`+1.37%`).
+- **5-AI QA & Guard:** `127` BC173 Chrome PNGs (`40` Cust + `33` HA + `24` Ops + `25` SAdm + `5` Dir), `19/19` Wave-3 defects/observations fixed & retested (`DEF-BC173-SADM-01..04` visually verified by QA Director), `0` open product defects, PII Guard v2 `PASS (0 critical, 0 warnings)`.
+- **Verdicts:** `THESIS_DEFENSE_READY=READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS` | `TECHNICALLY_PRODUCTION_READY=NOT_YET_MET` | `COMMERCIAL_GOLIVE_READY=BLOCKED_EXTERNAL_COMMERCIAL_SCOPE` | Section XXXI 100% PDF: `PROHIBITED`.
 
-## 3. Major BC172 Completed Waves (Wave 1 -> Wave 4 + 5-AI QA)
-- **Security & Ops:** Closed `SEC-P0-01` IDOR PII 403, `SEC-P0-02` env host toggle, fail-closed VNPAY HMAC + advisory lock, Stored XSS `cam-nang.php`, `assets/images/.htaccess` + `IMAGE_LICENSES.json` 403, GD re-encoding, HTTP 429 rate-limit, security headers, `SECURITY_AUDIT_LOG`, `health.php`, `admin/he-thong/index.php`, `run_daily_backup.ps1`, `DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md`.
-- **Performance:** `pymysql` + `waitress 3.0.2` + 20s TTL cache + 13 composite indexes + 163 images (`-102.89 MB`): `/api/recommendations` `527->8.53ms` (`141.7 req/s`), `index.php` `661->76.39ms` (`70.4 req/s`), `96/96` concurrent 200 OK.
-- **AI & Word Features:** Full AI Room+Service E2E funnel (`goi-y-khach-san` -> `chi-tiet-khach-san` -> `ai_svc[]` Checkout -> 4 roles), real DB messaging (`TINNHAN_KHACHSAN`), tickets (`LIEN_HE_HOTRO`), passengers (`HANH_KHACH_LUU`), loyalty+redemption, `KHACH_O`, Email OTP, forced temp-pw, avatar/DOB/address, Front Desk incidentals & `LICHSU_LUUTRU`, `YEU_CAU_GIA_HAN`, HotelAdmin review reply/amenities/proof upload; 6/6 QA defects fixed & visually retested (45 BC172 PNGs).
+## 3. Major BC173 Completed Deliverables (Wave 1 -> Wave 3 + 5-AI QA)
+- **Word Closures (0 NOT_IMPLEMENTED / 0 IMPL_NOT_VERIFIED):** Multi-room cart + deadlock-free lifecycle (`WR-BOOK-002`, 0 SQLSTATE 40001 in AB-BA/oversell races), Hotel Manager PIN PBKDF2 (`WR-HA-002`), Physical Rooms + Check-In/Transfer/Incidental/Check-Out/Housekeeping (`PHONG` + 5-hop `#695` E2E cleaned), Loyalty ledger + Member-Tier opt-in config (`WR-AUTH-011/BOOK-008/015/POST-004`), Promo scope/auto-apply (`WR-BOOK-007/ADM-012`), Refund proof outside-webroot GD+RBAC (`WR-ADM-009`), Partner force-PW (`WR-AUTH-004`), Username login (`WR-AUTH-002`), Saved-passenger autofill & multi-guest `KHACH_O` (`WR-AUTH-012/BOOK-010`), Add-hotel (`WR-HA-003/ADM-003`), Sidebar badges (`WR-HA-017`), Daily report CSV (`WR-HA-022`), Dashboard cancel rate & partner growth (`WR-ADM-016`), GPS Near Me (`WR-SRCH-009`), Favorites/Viewed (`WR-SRCH-014/015`), Sold-out alternatives (`WR-SRCH-013`), Partner lookup (`WR-AUTH-014`), AI outage fallback (`WR-AI-007`).
+- **Security, AI, Media & Ops:** Outside-webroot `config_secrets/` ACL, Waitress internal token 401/200, Singleflight+SWR+pre-warm (`12.3x` faster cold burst), killed `AI-OPTIN-P1-01` (0/21 pre-checked), `54` centroid hotels flagged `Toa_Do_Uoc_Luong=1`, `6/6` wrong-ext images normalized, `IMAGE_LICENSES.json` `1,534/1,534` reconciled, POST+CSRF logout (`0` BOM), OPcache + Apache gzip + `ServerTokens Prod`, `BookingOne_DailyBackup` registered & monitored, `FULL_PAGE_ROUTE_INVENTORY.json` 1:1 synced (`184 PHP / 6 Flask`).
 
-## 4. Open Engineering & External Blockers
-- **Code (2 Word items + server ops):** `WR-BOOK-002` multi-room-type cart, `WR-HA-002` physical room inventory, partner-onboarding `Bat_Buoc_Doi_Mat_Khau=1`, server OPcache/gzip/MariaDB tuning & off-host restore drill.
-- **External/Owner (`5 BLOCKED_EXTERNAL` Gates):** `GATE 16` VND ML data, `GATE 24/25` VNPAY live S2S `99`/HTTPS IPN/Prod, `GATE 28` live interactive Google OAuth, `GATE 19/42` commercial photo rights/contracts/MOIT legal/domain/SSL/`OA-07` `#3/#4`.
+## 4. Open Engineering, Infra & External Blockers
+- **Housekeeping & Minor Code:** Sync secondary control summaries `PRODUCT_PROGRESS.json` & `ACCEPTANCE_MATRIX.json` (`GATE 41`); optional date-change approval queue (`WR-POST-006`) & async SMTP retry queue (`WR-BOOK-016`).
+- **Target Host Infra (`GATE 30/34/35/36/37`):** PHP 8.3/8.4 LTS + MariaDB 10.11/11.4 LTS (`innodb_buffer_pool_size` tuned, loopback/VPC bind), HTTPS/HSTS + CSP nonces, non-interactive `SYSTEM`/`S4U` scheduled tasks, encrypted offsite backup + off-host restore drill, 50–200 concurrent staging soak test.
+- **External / Owner (`6 BLOCKED_EXTERNAL` Gates):** `GATE 16` VND ML data, `GATE 19` commercial hotel photography rights (plus `54` ref street coords in `GATE 18`), `GATE 24/25` VNPAY QueryDR `99`/HTTPS IPN/Prod, `GATE 28` live interactive Google OAuth & commercial SMTP, `GATE 42` MOIT/legal/contracts/domain/SSL/Owner decisions (`OA-04..17`, `WR-SRCH-008`, `WR-NFR-009..011`).
 
 ## 5. Next Session Entry Point
-- Read `docs/project_control/NEXT_ACTIONS.md`, `evidence/bc172/06_roleplay_qa/qa_director_bc172_42_gates.json`, and `docs/project_control/COMMERCIAL_READINESS_MATRIX.json` to resume directly without redoing Waves 1–4.
+- Read `docs/project_control/NEXT_ACTIONS.md`, `evidence/bc173/06_roleplay_qa/qa_director_bc173_42_gates.json`, `docs/project_control/PROJECT_PROGRESS_ASSESSMENT.json`, and `docs/project_control/COMMERCIAL_READINESS_MATRIX.json` to resume directly.

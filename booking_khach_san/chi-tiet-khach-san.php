@@ -22,8 +22,11 @@ $checkoutDisplay = $demand['checkout'];
 $soDem           = $demand['nights'];
 
 // Tham số dịch vụ gợi ý AI mang từ trang Gợi ý AI / URL
+// [AI-OPTIN-P1-01] TUYỆT ĐỐI KHÔNG tự động tick sẵn dịch vụ trả phí trừ khi khách hàng đã chủ động xác nhận opt-in (ai_svc_confirmed=1 / svc_optin=1)
+$detailAiSvcConfirmed = (!empty($_GET['ai_svc_confirmed']) && (string)$_GET['ai_svc_confirmed'] === '1')
+    || (!empty($_GET['svc_optin']) && (string)$_GET['svc_optin'] === '1');
 $detailPreselectedAiSvc = [];
-if (isset($_GET['ai_svc'])) {
+if ($detailAiSvcConfirmed && isset($_GET['ai_svc'])) {
     $rawDetailAiSvc = is_array($_GET['ai_svc']) ? $_GET['ai_svc'] : explode(',', (string)$_GET['ai_svc']);
     foreach ($rawDetailAiSvc as $rawSid) {
         $sidInt = (int)trim((string)$rawSid);
@@ -126,6 +129,17 @@ if (!$ks) {
 // Tính khoảng cách từ điểm đến của khách hàng đến khách sạn qua module Python tinh_khoang_cach.py
 require_once __DIR__ . '/includes/deposit-policy-functions.php';
 $ks = calculateSingleHotelDistance($ks, $destState, 2);
+// [BC173 Priority 6] Xử lý tọa độ ước lượng cấp tỉnh/khu vực (Toa_Do_Uoc_Luong = 1): không hiển thị khoảng cách chính xác giả tạo
+$isEstimatedCoord = ((int)($ks['Toa_Do_Uoc_Luong'] ?? 0) === 1);
+$coordPrecision   = (string)($ks['Muc_Do_Chinh_Xac_Toa_Do'] ?? 'chua_xac_minh');
+if ($isEstimatedCoord) {
+    $ks['Trang_Thai_Khoang_Cach']    = 'estimated_centroid';
+    $ks['Khoang_Cach_Km']            = null;
+    $ks['Khoang_Cach_Duong_Thang_Km']= null;
+    $ks['Khoang_Cach_Duong_Bo_Km']   = null;
+    $ks['Nhan_Khoang_Cach']          = 'Vị trí ước lượng theo khu vực';
+    $ks['Ghi_Chu_Khoang_Cach']       = 'Tọa độ ước lượng theo trung tâm tỉnh/khu vực — không tính khoảng cách chính xác.';
+}
 $isReferenceHotel = (($ks['Trang_Thai'] ?? 'active') === 'reference');
 $hasActiveRoomsInDb = ((int)($ks['Active_Room_Count'] ?? 0) > 0);
 $hotelDepositPolicy = getHotelDepositPolicy($db, $id);
@@ -318,7 +332,11 @@ if ($guests >= 1 && $children >= 0) {
 
     // Đồng bộ kiểm tra sức chứa, tồn phòng và giá nhiều đêm cho từng loại phòng
     $minValidStayAvg = null;
+    $hotelHasMultipleRoomTypes = (count($rawRoomsList) >= 2);
+    $bookableCartRoomCount = 0;
+    $hasAnyAvailableRoomNow = false;
     foreach ($rawRoomsList as $phongItem) {
+        $ridItem = (int)$phongItem['Ma_Loai_Phong'];
         $maxAItem = max(1, (int)$phongItem['So_Nguoi_Lon_Toi_Da']);
         $rawCItem = $phongItem['So_Tre_Em_Toi_Da'] ?? null;
         $childUnverifiedItem = ($rawCItem === null || $rawCItem === '');
@@ -332,9 +350,19 @@ if ($guests >= 1 && $children >= 0) {
         $effRooms = ($roomMode === 'auto') ? $autoRoomsNeeded : max(1, (int)$rooms);
 
         $capInfo = checkRoomCapacity($phongItem, $guests, $effRooms, $children);
+        $multiEligibleItem = false;
+        $oneRoomTotalVal   = 0.0;
+
         if (!$capInfo['available']) {
-            // Nếu chỉ do chính sách trẻ em chưa xác minh và người lớn vẫn đủ sức chứa: giữ hiển thị ở chế độ gửi yêu cầu xác nhận (không đặt trực tiếp)
-            if (($capInfo['reason'] ?? '') === 'unverified_child_policy' && $guests <= ($maxAItem * $effRooms) && $children <= (2 * $effRooms)) {
+            // [WR-BOOK-002] Nếu khách sạn thương mại có 2+ loại phòng: KHÔNG ẩn loại phòng chỉ vì 1 hạng phòng đơn lẻ chưa đủ sức chứa — cho phép ghép nhiều loại phòng trong giỏ!
+            if ($hasVerifiedCommercialContract && $hotelHasMultipleRoomTypes) {
+                $availInfo = checkRoomAvailability($db, $ridItem, $checkinDisplay, $checkoutDisplay, 1);
+                $priceCalc = calculateMultiNightRoomPrice($db, $ridItem, $checkinDisplay, $checkoutDisplay, 1);
+                if (!empty($availInfo['available']) && !empty($priceCalc['ok'])) {
+                    $multiEligibleItem = true;
+                    $oneRoomTotalVal   = (float)$priceCalc['one_room_total'];
+                }
+            } elseif (($capInfo['reason'] ?? '') === 'unverified_child_policy' && $guests <= ($maxAItem * $effRooms) && $children <= (2 * $effRooms)) {
                 $availInfo = ['available' => false, 'min_available' => 0, 'reason' => 'unverified_child_policy'];
                 $priceCalc = ['ok' => false, 'avg_nightly_price' => 0.0, 'room_total' => 0.0];
             } else {
@@ -342,11 +370,17 @@ if ($guests >= 1 && $children >= 0) {
             }
         } else {
             $availInfo = $hasVerifiedCommercialContract
-                ? checkRoomAvailability($db, (int)$phongItem['Ma_Loai_Phong'], $checkinDisplay, $checkoutDisplay, $effRooms)
+                ? checkRoomAvailability($db, $ridItem, $checkinDisplay, $checkoutDisplay, $effRooms)
                 : ['available' => false, 'min_available' => 0, 'reason' => 'unverified_contract'];
             $priceCalc = $hasVerifiedCommercialContract
-                ? calculateMultiNightRoomPrice($db, (int)$phongItem['Ma_Loai_Phong'], $checkinDisplay, $checkoutDisplay, $effRooms)
+                ? calculateMultiNightRoomPrice($db, $ridItem, $checkinDisplay, $checkoutDisplay, $effRooms)
                 : ['ok' => false, 'avg_nightly_price' => 0.0, 'room_total' => 0.0];
+            if ($hasVerifiedCommercialContract && !empty($priceCalc['ok'])) {
+                $oneRoomTotalVal = (float)($priceCalc['one_room_total'] ?? 0);
+                if ((int)($availInfo['min_available'] ?? 0) > 0) {
+                    $multiEligibleItem = true;
+                }
+            }
         }
 
         $phongItem['Phong_Con_Trong']         = (int)($availInfo['min_available'] ?? 0);
@@ -358,8 +392,17 @@ if ($guests >= 1 && $children >= 0) {
         $phongItem['Verified_Pay_Policy_Txt'] = $verifiedPayPolicyText;
         $phongItem['Gia_Hien_Tai']            = ($hasVerifiedCommercialContract && !empty($priceCalc['ok'])) ? (float)$priceCalc['avg_nightly_price'] : 0.0;
         $phongItem['Tong_Tien_Phong']         = ($hasVerifiedCommercialContract && !empty($priceCalc['ok'])) ? (float)$priceCalc['room_total'] : 0.0;
+        $phongItem['One_Room_Total']          = $oneRoomTotalVal;
+        $phongItem['Max_Adults_Per_Room']     = $maxAItem;
+        $phongItem['Max_Children_Per_Room']   = $maxCItem;
+        $phongItem['Multi_Room_Eligible']     = $multiEligibleItem;
         $phongItem['So_Dem_Luu_Tru']          = $soDem;
+        if ($multiEligibleItem) {
+            $bookableCartRoomCount++;
+            $hasAnyAvailableRoomNow = true;
+        }
         if ($hasVerifiedCommercialContract && !empty($priceCalc['ok']) && !empty($availInfo['available'])) {
+            $hasAnyAvailableRoomNow = true;
             $avgP = (float)$priceCalc['avg_nightly_price'];
             if ($minValidStayAvg === null || $avgP < $minValidStayAvg) {
                 $minValidStayAvg = $avgP;
@@ -367,6 +410,7 @@ if ($guests >= 1 && $children >= 0) {
         }
         $danhSachPhong[] = $phongItem;
     }
+    $enableMultiRoomCart = ($hasVerifiedCommercialContract && $bookableCartRoomCount >= 2);
     if ($minValidStayAvg !== null) {
         $giaThapNhat = $minValidStayAvg;
     }
@@ -429,6 +473,117 @@ if (!empty($danhSachPhong)) {
     $stmtRTN->execute($roomIds);
     foreach ($stmtRTN->fetchAll() as $row) {
         $tienNghiPhong[$row['Ma_Loai_Phong']][] = $row;
+    }
+}
+
+// [WR-SRCH-013] Nếu khách sạn thương mại hết phòng (hoặc không có hạng phòng khả dụng) cho ngày đã chọn:
+// tự động tìm tối đa 3 khung ngày thay thế (+1/+2/+7 ngày) tại cùng KS & tối đa 4 khách sạn thay thế còn phòng trống thực tế (PHONG_TON > 0)
+$soldOutAltDates  = [];
+$soldOutAltHotels = [];
+if (!$isReferenceHotel && $hasActiveRoomsInDb && empty($hasAnyAvailableRoomNow)) {
+    try {
+        // 1) Đề xuất ngày thay thế còn phòng tại cùng khách sạn
+        $activeRidsThisHotel = array_map(static fn($r) => (int)$r['Ma_Loai_Phong'], $rawRoomsList ?? []);
+        if (!empty($activeRidsThisHotel) && $hasVerifiedCommercialContract) {
+            foreach ([1, 2, 7] as $shiftDays) {
+                $altCi = date('Y-m-d', strtotime($checkinDisplay . ' +' . $shiftDays . ' days'));
+                $altCo = date('Y-m-d', strtotime($altCi . ' +' . max(1, $soDem) . ' days'));
+                $bestAltPrice = null;
+                $altAvailRoomName = '';
+                foreach ($rawRoomsList as $rAlt) {
+                    $ridAlt = (int)$rAlt['Ma_Loai_Phong'];
+                    $avAlt = checkRoomAvailability($db, $ridAlt, $altCi, $altCo, 1);
+                    if (!empty($avAlt['available'])) {
+                        $prAlt = calculateMultiNightRoomPrice($db, $ridAlt, $altCi, $altCo, 1);
+                        if (!empty($prAlt['ok'])) {
+                            $avgPAlt = (float)$prAlt['avg_nightly_price'];
+                            if ($bestAltPrice === null || $avgPAlt < $bestAltPrice) {
+                                $bestAltPrice = $avgPAlt;
+                                $altAvailRoomName = (string)$rAlt['Ten_Loai_Phong'];
+                            }
+                        }
+                    }
+                }
+                if ($bestAltPrice !== null) {
+                    $soldOutAltDates[] = [
+                        'checkin'   => $altCi,
+                        'checkout'  => $altCo,
+                        'room_name' => $altAvailRoomName,
+                        'avg_price' => $bestAltPrice,
+                        'url'       => BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array_filter([
+                            'id'       => $id,
+                            'checkin'  => $altCi,
+                            'checkout' => $altCo,
+                            'guests'   => $guests,
+                            'children' => $children > 0 ? $children : '',
+                            'rooms'    => $rooms,
+                        ], static fn($v) => $v !== '')) . '#rooms',
+                    ];
+                }
+            }
+        }
+
+        // 2) Đề xuất tối đa 4 khách sạn thay thế còn phòng trống thực tế (ưu tiên cùng tỉnh/thành)
+        $stAltH = $db->prepare("
+            SELECT k.Ma_Khach_San, k.Ten_Khach_San, k.So_Sao, k.Dia_Chi, k.Ma_Tinh_Thanh,
+                   tt.Ten_Tinh_Thanh,
+                   (SELECT a.Duong_Dan_Anh FROM ANH_KHACHSAN a WHERE a.Ma_Khach_San = k.Ma_Khach_San AND a.La_Anh_Chinh = 1 ORDER BY a.Thu_Tu_Hien_Thi LIMIT 1) AS Anh_Chinh
+            FROM   KHACHSAN k
+            JOIN   TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
+            JOIN   DOITAC dt     ON dt.Ma_Doi_Tac    = k.Ma_Doi_Tac
+            WHERE  k.Ma_Khach_San <> :cur_id
+              AND  k.Trang_Thai = 'active'
+              AND  COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND  dt.Trang_Thai_Xac_Minh = 'da_xac_minh'
+              AND  dt.Duoc_Phep_Nhan_Booking = 1
+            ORDER  BY (k.Ma_Tinh_Thanh = :same_tinh) DESC, k.So_Sao DESC, k.Ma_Khach_San ASC
+            LIMIT  10
+        ");
+        $stAltH->execute([':cur_id' => $id, ':same_tinh' => (int)($ks['Ma_Tinh_Thanh'] ?? 0)]);
+        foreach ($stAltH->fetchAll(PDO::FETCH_ASSOC) as $ah) {
+            if (count($soldOutAltHotels) >= 4) break;
+            $ahId = (int)$ah['Ma_Khach_San'];
+            $stAhLp = $db->prepare("SELECT Ma_Loai_Phong, Ten_Loai_Phong FROM LOAI_PHONG WHERE Ma_Khach_San = :hid AND Trang_Thai = 'active' ORDER BY Ma_Loai_Phong ASC");
+            $stAhLp->execute([':hid' => $ahId]);
+            $minAhPrice = null;
+            $minAhAvail = 0;
+            foreach ($stAhLp->fetchAll(PDO::FETCH_ASSOC) as $ahlp) {
+                $avChk = checkRoomAvailability($db, (int)$ahlp['Ma_Loai_Phong'], $checkinDisplay, $checkoutDisplay, 1);
+                if (!empty($avChk['available'])) {
+                    $prChk = calculateMultiNightRoomPrice($db, (int)$ahlp['Ma_Loai_Phong'], $checkinDisplay, $checkoutDisplay, 1);
+                    if (!empty($prChk['ok'])) {
+                        $pAvg = (float)$prChk['avg_nightly_price'];
+                        if ($minAhPrice === null || $pAvg < $minAhPrice) {
+                            $minAhPrice = $pAvg;
+                            $minAhAvail = (int)$avChk['min_available'];
+                        }
+                    }
+                }
+            }
+            if ($minAhPrice !== null) {
+                $soldOutAltHotels[] = [
+                    'hotel_id'  => $ahId,
+                    'name'      => (string)$ah['Ten_Khach_San'],
+                    'stars'     => (int)($ah['So_Sao'] ?? 0),
+                    'city'      => (string)($ah['Ten_Tinh_Thanh'] ?? ''),
+                    'address'   => (string)($ah['Dia_Chi'] ?? ''),
+                    'image'     => imageUrlKhachSan($ah['Anh_Chinh'] ?? null, (string)$ah['Ten_Khach_San'], (string)($ah['Ten_Tinh_Thanh'] ?? '')),
+                    'min_price' => $minAhPrice,
+                    'min_avail' => $minAhAvail,
+                    'url'       => BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array_filter([
+                        'id'       => $ahId,
+                        'checkin'  => $checkinDisplay,
+                        'checkout' => $checkoutDisplay,
+                        'guests'   => $guests,
+                        'children' => $children > 0 ? $children : '',
+                        'rooms'    => $rooms,
+                    ], static fn($v) => $v !== '')) . '#rooms',
+                ];
+            }
+        }
+    } catch (Throwable $e) {
+        $soldOutAltDates  = [];
+        $soldOutAltHotels = [];
     }
 }
 
@@ -565,7 +720,12 @@ include 'includes/navbar.php';
                     · <a href="<?= BASE_URL ?>tim-kiem.php?keyword=<?= urlencode($ks['Ten_Tinh_Thanh']) ?>"><?= e($ks['Ten_Tinh_Thanh']) ?></a>
                     <?php endif; ?>
                 </p>
-                <?php if (($ks['Khoang_Cach_Km'] ?? null) !== null && ($ks['Trang_Thai_Khoang_Cach'] ?? '') === 'valid'): ?>
+                <?php if ($isEstimatedCoord): ?>
+                <div class="tvd-dist-pill" id="detailHeaderEstimatedCoordBadge" data-estimated-coords="1" style="background:#fef3c7;border:1px solid #fcd34d;color:#92400e">
+                    <i class="fa-solid fa-location-crosshairs"></i>
+                    <span><strong>Vị trí ước lượng theo khu vực</strong> (tọa độ mang tính tham khảo theo khu vực — không đo khoảng cách chính xác)</span>
+                </div>
+                <?php elseif (($ks['Khoang_Cach_Km'] ?? null) !== null && ($ks['Trang_Thai_Khoang_Cach'] ?? '') === 'valid'): ?>
                 <div class="tvd-dist-pill" id="detailHeaderDistanceBox">
                     <i class="fa-solid fa-route"></i>
                     <span>Cách điểm đến đã chọn: <strong><?= e($ks['Nhan_Khoang_Cach']) ?></strong> (<?= e($ks['Nhan_Loai_Khoang_Cach'] ?? 'Khoảng cách đường thẳng') ?>)</span>
@@ -740,11 +900,18 @@ include 'includes/navbar.php';
                             </div>
                             <div style="font-size:13px;color:#475569">
                                 <?= e($ks['Ten_Tinh_Thanh'] ?? '') ?>
-                                <?php if ($coordCheckView['valid'] && !$coordCheckView['is_null']): ?>
+                                <?php if ($isEstimatedCoord): ?>
+                                · <span data-estimated-coords="1" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-size:11.5px;font-weight:700"><i class="fa-solid fa-location-crosshairs"></i> Vị trí ước lượng theo khu vực</span>
+                                <?php elseif ($coordCheckView['valid'] && !$coordCheckView['is_null']): ?>
                                 · <span style="color:#0194f3;font-weight:600">Tọa độ: <?= e((string)$coordCheckView['vi_do']) ?>, <?= e((string)$coordCheckView['kinh_do']) ?></span>
                                 <?php endif; ?>
                             </div>
-                            <?php if (!empty($destState['has_destination']) && !empty($destState['valid']) && ($ks['Khoang_Cach_Km'] ?? null) !== null && ($ks['Trang_Thai_Khoang_Cach'] ?? '') === 'valid'): ?>
+                            <?php if ($isEstimatedCoord): ?>
+                            <div id="detailEstimatedCoordNotice" data-estimated-coords="1" style="margin-top:8px;padding:8px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:12.3px;color:#92400e;line-height:1.45">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                <strong>Vị trí ước lượng theo khu vực:</strong> Tọa độ ghim bản đồ được lấy theo trung tâm tỉnh/khu vực nên hệ thống không hiển thị khoảng cách km chính xác. Nút chỉ đường Google Maps sẽ dẫn theo <strong>địa chỉ thực tế</strong> của khách sạn.
+                            </div>
+                            <?php elseif (!empty($destState['has_destination']) && !empty($destState['valid']) && ($ks['Khoang_Cach_Km'] ?? null) !== null && ($ks['Trang_Thai_Khoang_Cach'] ?? '') === 'valid'): ?>
                             <div id="detailCustomerDestBox" style="margin-top:8px;padding:7px 11px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;font-size:12.5px;color:#0369a1;display:inline-flex;align-items:center;gap:6px">
                                 <i class="fa-solid fa-route"></i>
                                 <span>Cách <strong><?= e($destState['dest_place']) ?></strong>: <strong><?= e($ks['Nhan_Khoang_Cach']) ?></strong> (<?= e($ks['Nhan_Loai_Khoang_Cach'] ?? 'Khoảng cách đường thẳng') ?>)</span>
@@ -755,12 +922,26 @@ include 'includes/navbar.php';
                         $isVietnamDetailCoord = $coordCheckView['valid'] && !$coordCheckView['is_null']
                             && (float)$coordCheckView['vi_do'] >= 8.0 && (float)$coordCheckView['vi_do'] <= 24.0
                             && (float)$coordCheckView['kinh_do'] >= 102.0 && (float)$coordCheckView['kinh_do'] <= 110.0;
-                        if ($isVietnamDetailCoord):
+                        $streetDestQuery = trim(implode(', ', array_filter([
+                            (string)($ks['Ten_Khach_San'] ?? ''),
+                            (string)($ks['Dia_Chi'] ?? ''),
+                            (string)($ks['Ten_Tinh_Thanh'] ?? ''),
+                            'Việt Nam',
+                        ])));
+                        $gmapsDirUrl = '';
+                        if ($isEstimatedCoord && $streetDestQuery !== '') {
+                            // [Priority 6] Khi Toa_Do_Uoc_Luong=1: chỉ đường Google Maps theo địa chỉ đường phố thực tế thay vì tâm tỉnh
+                            $gmapsDirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' . urlencode($streetDestQuery);
+                        } elseif ($isVietnamDetailCoord) {
                             $gmapsDirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' . urlencode($coordCheckView['vi_do'] . ',' . $coordCheckView['kinh_do']);
+                        } elseif ($streetDestQuery !== '') {
+                            $gmapsDirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' . urlencode($streetDestQuery);
+                        }
+                        if ($gmapsDirUrl !== ''):
                         ?>
                         <div>
-                            <a href="<?= e($gmapsDirUrl) ?>" id="tvdGoogleMapsDirLink" target="_blank" rel="noopener noreferrer" class="tvd-dir-gmaps" style="background:#ff5e1f;color:#fff;border-color:#ff5e1f">
-                                <i class="fa-solid fa-diamond-turn-right"></i> Chỉ đường bằng Google Maps
+                            <a href="<?= e($gmapsDirUrl) ?>" id="tvdGoogleMapsDirLink" target="_blank" rel="noopener noreferrer" class="tvd-dir-gmaps" style="background:#ff5e1f;color:#fff;border-color:#ff5e1f" data-dir-mode="<?= $isEstimatedCoord ? 'street_address' : 'coordinates' ?>">
+                                <i class="fa-solid fa-diamond-turn-right"></i> <?= $isEstimatedCoord ? 'Chỉ đường theo địa chỉ (Google Maps)' : 'Chỉ đường bằng Google Maps' ?>
                             </a>
                         </div>
                         <?php endif; ?>
@@ -777,7 +958,8 @@ include 'includes/navbar.php';
                                 lat: <?= json_encode((float)$coordCheckView['vi_do'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
                                 lng: <?= json_encode((float)$coordCheckView['kinh_do'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
                                 name: <?= json_encode((string)$ks['Ten_Khach_San'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
-                                address: <?= json_encode((string)($ks['Dia_Chi'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>
+                                address: <?= json_encode((string)($ks['Dia_Chi'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
+                                coordsEstimated: <?= $isEstimatedCoord ? 'true' : 'false' ?>
                             });
                         }
                     });
@@ -1145,6 +1327,7 @@ include 'includes/navbar.php';
                         <input type="hidden" name="dest_source" value="<?= $destState['has_destination'] ? e((string)$destState['dest_source']) : '' ?>">
                         <?php if ($detailTripType !== ''): ?><input type="hidden" name="trip_type" value="<?= e($detailTripType) ?>"><?php endif; ?>
                         <?php if ($detailServiceBudget !== null): ?><input type="hidden" name="service_budget" value="<?= e((string)(int)$detailServiceBudget) ?>"><?php endif; ?>
+                        <?php if (!empty($detailPreselectedAiSvc)): ?><input type="hidden" name="ai_svc_confirmed" value="1"><?php endif; ?>
                         <?php foreach (array_keys($detailPreselectedAiSvc) as $keepSid): ?><input type="hidden" name="ai_svc[]" value="<?= (int)$keepSid ?>"><?php endforeach; ?>
                         <div class="tvd-rf">
                             <label><i class="fa-regular fa-calendar"></i> Nhận phòng</label>
@@ -1213,7 +1396,7 @@ include 'includes/navbar.php';
                         var url = base + '&rooms=' + rooms;
                         var selSvcs = window.getSelectedDetailAiServices();
                         if (selSvcs.length) {
-                            url += '&' + selSvcs.map(function(s){ return 'ai_svc[]=' + encodeURIComponent(s); }).join('&');
+                            url += '&ai_svc_confirmed=1&' + selSvcs.map(function(s){ return 'ai_svc[]=' + encodeURIComponent(s); }).join('&');
                         }
                         var tripEl = document.getElementById('detailAiTripType');
                         if (tripEl && tripEl.value) {
@@ -1226,6 +1409,33 @@ include 'includes/navbar.php';
                         window.location.href = url;
                     }
                     </script>
+                    <?php if (!empty($enableMultiRoomCart)): ?>
+                    <div id="boMultiRoomCartBar" style="margin:0 0 16px;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,#f0f9ff 0%,#eff6ff 100%);border:1.5px solid #93c5fd;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+                        <div style="flex:1;min-width:240px">
+                            <div style="font-size:13.5px;font-weight:800;color:#0c4a6e;display:flex;align-items:center;gap:6px">
+                                <i class="fa-solid fa-layer-group" style="color:#0284c7"></i>
+                                <span>Đặt nhiều loại phòng trong cùng 1 đơn (Giỏ phòng)</span>
+                            </div>
+                            <div id="boMultiRoomCartDetails" style="font-size:12.5px;color:#334155;margin-top:4px;line-height:1.45">
+                                Chọn số lượng ở mục <strong>"Chọn ghép nhiều loại phòng"</strong> trên từng hạng phòng bên dưới để gộp 2+ loại phòng vào 1 đơn duy nhất, hoặc bấm <strong>"Đặt phòng"</strong> trực tiếp cho 1 loại phòng.
+                            </div>
+                            <div id="boMultiRoomCartCapStatus" style="font-size:12px;margin-top:4px;display:none"></div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                            <div style="text-align:right">
+                                <div style="font-size:11px;color:#475569;font-weight:600">Tạm tính giỏ phòng (<?= (int)$soDem ?> đêm)</div>
+                                <div id="boMultiRoomCartTotal" style="font-size:17px;font-weight:800;color:#ff5e1f">0 ₫</div>
+                            </div>
+                            <button type="button" id="boMultiRoomClearBtn" style="display:none;padding:8px 11px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-size:12.5px;font-weight:700;cursor:pointer">
+                                Xóa chọn
+                            </button>
+                            <button type="button" id="boMultiRoomCheckoutBtn" disabled style="padding:10px 16px;border-radius:9px;border:none;background:#94a3b8;color:#fff;font-size:13.5px;font-weight:700;cursor:not-allowed;display:inline-flex;align-items:center;gap:6px">
+                                <i class="fa-solid fa-cart-shopping"></i>
+                                <span>Đặt các phòng đã chọn</span>
+                            </button>
+                        </div>
+                    </div>
+                    <?php endif; ?>
                     <div class="room-list">
                         <?php foreach ($danhSachPhong as $phong):
                             $tnPhong = $tienNghiPhong[$phong['Ma_Loai_Phong']] ?? [];
@@ -1244,11 +1454,187 @@ include 'includes/navbar.php';
                             }
                         endforeach; ?>
                     </div>
+                    <?php if (!empty($enableMultiRoomCart)):
+                        $multiCartBaseParams = [
+                            'hotel_id' => $id,
+                            'checkin'  => $checkinDisplay,
+                            'checkout' => $checkoutDisplay,
+                            'guests'   => $guests,
+                        ];
+                        if ($children > 0) $multiCartBaseParams['children'] = $children;
+                        if (function_exists('appendDestinationParamsToArray')) {
+                            $multiCartBaseParams = appendDestinationParamsToArray($multiCartBaseParams, $destState ?? null);
+                        }
+                    ?>
+                    <script>
+                    (function(){
+                        var reqAdults   = <?= (int)$guests ?>;
+                        var reqChildren = <?= (int)$children ?>;
+                        var baseUrl     = <?= json_encode(BASE_URL . 'dat-phong.php?' . http_build_query($multiCartBaseParams), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+                        var detailsEl   = document.getElementById('boMultiRoomCartDetails');
+                        var capEl       = document.getElementById('boMultiRoomCartCapStatus');
+                        var totalEl     = document.getElementById('boMultiRoomCartTotal');
+                        var checkoutBtn = document.getElementById('boMultiRoomCheckoutBtn');
+                        var clearBtn    = document.getElementById('boMultiRoomClearBtn');
+                        if (!checkoutBtn) return;
+
+                        function fmtVnd(n) { return Math.round(n).toLocaleString('vi-VN') + ' ₫'; }
+
+                        function readCartState() {
+                            var items = [];
+                            var totalRooms = 0, totalAdultsCap = 0, totalChildCap = 0, totalVnd = 0;
+                            document.querySelectorAll('.bo-mrcart-qty-input').forEach(function(inp){
+                                var maxAv = parseInt(inp.getAttribute('data-cart-max-avail') || '0', 10);
+                                var val = Math.max(0, Math.min(maxAv, parseInt(inp.value || '0', 10) || 0));
+                                inp.value = val;
+                                if (val > 0) {
+                                    var rid = parseInt(inp.getAttribute('data-cart-room-id') || '0', 10);
+                                    var rName = inp.getAttribute('data-cart-room-name') || ('Phòng #' + rid);
+                                    var onePrice = parseFloat(inp.getAttribute('data-cart-one-room-total') || '0') || 0;
+                                    var maxA = parseInt(inp.getAttribute('data-cart-max-adults') || '2', 10);
+                                    var maxC = parseInt(inp.getAttribute('data-cart-max-children') || '0', 10);
+                                    items.push({ rid: rid, name: rName, qty: val, subtotal: onePrice * val });
+                                    totalRooms += val;
+                                    totalAdultsCap += maxA * val;
+                                    totalChildCap += maxC * val;
+                                    totalVnd += onePrice * val;
+                                }
+                            });
+                            items.sort(function(a, b){ return a.rid - b.rid; });
+                            return { items: items, totalRooms: totalRooms, totalAdultsCap: totalAdultsCap, totalChildCap: totalChildCap, totalVnd: totalVnd };
+                        }
+
+                        function syncCartUi() {
+                            var st = readCartState();
+                            if (totalEl) totalEl.textContent = fmtVnd(st.totalVnd);
+                            if (st.totalRooms === 0) {
+                                if (detailsEl) {
+                                    detailsEl.innerHTML = 'Chọn số lượng ở mục <strong>"Chọn ghép nhiều loại phòng"</strong> trên từng hạng phòng bên dưới để gộp 2+ loại phòng vào 1 đơn duy nhất, hoặc bấm <strong>"Đặt phòng"</strong> trực tiếp cho 1 loại phòng.';
+                                }
+                                if (capEl) capEl.style.display = 'none';
+                                if (clearBtn) clearBtn.style.display = 'none';
+                                checkoutBtn.disabled = true;
+                                checkoutBtn.style.background = '#94a3b8';
+                                checkoutBtn.style.cursor = 'not-allowed';
+                                return;
+                            }
+                            if (clearBtn) clearBtn.style.display = 'inline-block';
+                            var summaryParts = st.items.map(function(it){ return it.name + ' ×' + it.qty; });
+                            if (detailsEl) {
+                                detailsEl.textContent = 'Đã chọn ' + st.totalRooms + ' phòng (' + st.items.length + ' loại phòng): ' + summaryParts.join(' + ');
+                            }
+                            var capOk = (st.totalAdultsCap >= reqAdults) && (st.totalChildCap >= reqChildren) && (st.totalRooms <= 20);
+                            if (capEl) {
+                                capEl.style.display = 'block';
+                                if (st.totalRooms > 20) {
+                                    capEl.style.color = '#b91c1c';
+                                    capEl.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Tổng số phòng vượt giới hạn 20 phòng/đơn.';
+                                } else if (capOk) {
+                                    capEl.style.color = '#166534';
+                                    capEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> Đủ sức chứa: tối đa ' + st.totalAdultsCap + ' người lớn' + (st.totalChildCap > 0 ? (', ' + st.totalChildCap + ' trẻ em') : '') + ' (yêu cầu ' + reqAdults + ' người lớn' + (reqChildren > 0 ? (', ' + reqChildren + ' trẻ em') : '') + ').';
+                                } else {
+                                    capEl.style.color = '#b45309';
+                                    capEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Sức chứa hiện tại (' + st.totalAdultsCap + ' người lớn, ' + st.totalChildCap + ' trẻ em) chưa đủ cho ' + reqAdults + ' người lớn' + (reqChildren > 0 ? (', ' + reqChildren + ' trẻ em') : '') + ' — vui lòng chọn thêm phòng.';
+                                }
+                            }
+                            checkoutBtn.disabled = !capOk;
+                            checkoutBtn.style.background = capOk ? '#ff5e1f' : '#94a3b8';
+                            checkoutBtn.style.cursor = capOk ? 'pointer' : 'not-allowed';
+                        }
+
+                        document.querySelectorAll('.bo-mrcart-step-btn').forEach(function(btn){
+                            btn.addEventListener('click', function(){
+                                var rid = btn.getAttribute('data-cart-target');
+                                var step = parseInt(btn.getAttribute('data-cart-step') || '0', 10);
+                                var inp = document.getElementById('boCartQty_' + rid);
+                                if (!inp) return;
+                                var maxAv = parseInt(inp.getAttribute('data-cart-max-avail') || '0', 10);
+                                var cur = parseInt(inp.value || '0', 10) || 0;
+                                inp.value = Math.max(0, Math.min(maxAv, cur + step));
+                                syncCartUi();
+                            });
+                        });
+                        document.querySelectorAll('.bo-mrcart-qty-input').forEach(function(inp){
+                            inp.addEventListener('change', syncCartUi);
+                            inp.addEventListener('input', syncCartUi);
+                        });
+                        if (clearBtn) {
+                            clearBtn.addEventListener('click', function(){
+                                document.querySelectorAll('.bo-mrcart-qty-input').forEach(function(inp){ inp.value = 0; });
+                                syncCartUi();
+                            });
+                        }
+                        checkoutBtn.addEventListener('click', function(){
+                            var st = readCartState();
+                            if (!st.items.length || checkoutBtn.disabled) return;
+                            var url = baseUrl;
+                            if (st.items.length === 1) {
+                                url += '&room_id=' + encodeURIComponent(st.items[0].rid) + '&rooms=' + encodeURIComponent(st.items[0].qty);
+                            } else {
+                                st.items.forEach(function(it){
+                                    url += '&items[' + encodeURIComponent(it.rid) + ']=' + encodeURIComponent(it.qty);
+                                });
+                            }
+                            if (typeof window.getSelectedDetailAiServices === 'function') {
+                                var selSvcs = window.getSelectedDetailAiServices();
+                                if (selSvcs.length) {
+                                    url += '&ai_svc_confirmed=1&' + selSvcs.map(function(s){ return 'ai_svc[]=' + encodeURIComponent(s); }).join('&');
+                                }
+                            }
+                            var tripEl = document.getElementById('detailAiTripType');
+                            if (tripEl && tripEl.value) url += '&trip_type=' + encodeURIComponent(tripEl.value);
+                            var bdgEl = document.getElementById('detailAiSvcBudget');
+                            if (bdgEl && bdgEl.value.trim() !== '') url += '&service_budget=' + encodeURIComponent(bdgEl.value.trim());
+                            window.location.href = url;
+                        });
+                        syncCartUi();
+                    })();
+                    </script>
+                    <?php endif; ?>
                     <?php else: ?>
                     <div class="no-results" style="padding:24px 0">
                         <div class="no-results__icon"><i class="fa-solid fa-door-closed"></i></div>
                         <h3>Không có phòng phù hợp sức chứa</h3>
                         <p>Không có loại phòng nào đáp ứng sức chứa cho <?= (int)$guests ?> người lớn<?= $children > 0 ? ', ' . (int)$children . ' trẻ em' : '' ?> với <?= (int)$rooms ?> phòng. Hãy thử tăng số phòng hoặc dùng chế độ Tự đề xuất phòng.</p>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($soldOutAltDates) || !empty($soldOutAltHotels)): ?>
+                    <div id="boSoldOutAlternativesBox" style="margin-top:16px;padding:16px;border-radius:12px;background:#fff7ed;border:1.5px solid #fdba74">
+                        <div style="font-size:14.5px;font-weight:800;color:#9a3412;margin-bottom:8px;display:flex;align-items:center;gap:7px">
+                            <i class="fa-solid fa-calendar-days"></i>
+                            <span>Gợi ý ngày lưu trú / khách sạn thay thế còn phòng trống</span>
+                        </div>
+                        <?php if (!empty($soldOutAltDates)): ?>
+                        <div style="margin-bottom:12px">
+                            <div style="font-size:12.5px;font-weight:700;color:#7c2d12;margin-bottom:6px">Các ngày gần nhất còn phòng tại <?= e($ks['Ten_Khach_San']) ?>:</div>
+                            <div style="display:flex;flex-wrap:wrap;gap:8px">
+                                <?php foreach ($soldOutAltDates as $ad): ?>
+                                <a href="<?= e($ad['url']) ?>" style="display:inline-flex;flex-direction:column;gap:2px;padding:8px 12px;border-radius:9px;background:#fff;border:1px solid #fdba74;text-decoration:none;color:#0f172a;font-size:12.5px">
+                                    <strong><?= e(boFormatVnDate($ad['checkin'])) ?> → <?= e(boFormatVnDate($ad['checkout'])) ?></strong>
+                                    <span style="color:#0369a1;font-size:11.8px"><?= e($ad['room_name']) ?> · từ <?= formatPrice($ad['avg_price']) ?>/đêm</span>
+                                </a>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+                        <?php if (!empty($soldOutAltHotels)): ?>
+                        <div>
+                            <div style="font-size:12.5px;font-weight:700;color:#7c2d12;margin-bottom:6px">Khách sạn thay thế còn phòng trống ngày <?= e(boFormatVnDate($checkinDisplay)) ?> → <?= e(boFormatVnDate($checkoutDisplay)) ?>:</div>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">
+                                <?php foreach ($soldOutAltHotels as $ah): ?>
+                                <a href="<?= e($ah['url']) ?>" style="display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;background:#fff;border:1px solid #fed7aa;text-decoration:none;color:#0f172a">
+                                    <img src="<?= e($ah['image']) ?>" alt="<?= e($ah['name']) ?>" style="width:54px;height:54px;border-radius:8px;object-fit:cover;flex-shrink:0" loading="lazy">
+                                    <div style="min-width:0">
+                                        <div style="font-size:12.8px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= e($ah['name']) ?></div>
+                                        <div style="font-size:11.5px;color:#475569"><?= e($ah['city']) ?> · Còn <?= (int)$ah['min_avail'] ?> phòng</div>
+                                        <div style="font-size:12px;font-weight:800;color:#ff5e1f">Từ <?= formatPrice($ah['min_price']) ?>/đêm</div>
+                                    </div>
+                                </a>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
                     </div>
                     <?php endif; ?>
                     <?php endif; ?>
@@ -1458,7 +1844,9 @@ include 'includes/navbar.php';
                                 ? ('Đã chọn ' + selected.length + ' dịch vụ đi kèm — tự động đính kèm khi bạn bấm Đặt phòng.')
                                 : 'Tích chọn dịch vụ bạn thích ở trên, sau đó chọn phòng để mang thẳng sang trang thanh toán.';
                         }
-                        var extraParts = selected.map(function(s){ return 'ai_svc[]=' + encodeURIComponent(s); });
+                        var extraParts = selected.length > 0
+                            ? ['ai_svc_confirmed=1'].concat(selected.map(function(s){ return 'ai_svc[]=' + encodeURIComponent(s); }))
+                            : [];
                         if (tripSel && tripSel.value) extraParts.push('trip_type=' + encodeURIComponent(tripSel.value));
                         if (bdgEl && bdgEl.value.trim() !== '') extraParts.push('service_budget=' + encodeURIComponent(bdgEl.value.trim()));
                         var extraQs = extraParts.join('&');
@@ -1719,6 +2107,7 @@ include 'includes/navbar.php';
                         <input type="hidden" name="dest_source" value="<?= $destState['has_destination'] ? e((string)$destState['dest_source']) : '' ?>">
                         <?php if ($detailTripType !== ''): ?><input type="hidden" name="trip_type" value="<?= e($detailTripType) ?>"><?php endif; ?>
                         <?php if ($detailServiceBudget !== null): ?><input type="hidden" name="service_budget" value="<?= e((string)(int)$detailServiceBudget) ?>"><?php endif; ?>
+                        <?php if (!empty($detailPreselectedAiSvc)): ?><input type="hidden" name="ai_svc_confirmed" value="1"><?php endif; ?>
                         <?php foreach (array_keys($detailPreselectedAiSvc) as $keepSid): ?><input type="hidden" name="ai_svc[]" value="<?= (int)$keepSid ?>"><?php endforeach; ?>
                         <div class="bsb-field">
                             <label><i class="fa-regular fa-calendar"></i> Nhận phòng</label>

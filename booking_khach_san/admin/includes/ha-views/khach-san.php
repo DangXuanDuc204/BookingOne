@@ -13,14 +13,27 @@ if (is_file(__DIR__ . '/../../../includes/rating-functions.php')) {
     require_once __DIR__ . '/../../../includes/rating-functions.php';
 }
 
-// Fetch partner info, hotel amenities, check-in/out policy & active contract for selected hotel
+// Fetch partner info, hotel amenities, check-in/out policy, active contract & Manager PIN state for selected hotel
 $partnerInfo    = null;
 $hotelAmenities = [];
 $hotelPolicyRow = null;
 $hotelContract  = null;
+$hotelPinState  = ['enabled' => false, 'has_hash' => false, 'updated_at' => null];
 
 if ($selectedHotel) {
     $shid = (int)$selectedHotel['Ma_Khach_San'];
+    try {
+        $stPinInfo = $db->prepare('SELECT Yeu_Cau_PIN_Quan_Ly, Ngay_Cap_Nhat_PIN, (Ma_PIN_Quan_Ly_Hash IS NOT NULL AND Ma_PIN_Quan_Ly_Hash != "") AS has_hash FROM KHACHSAN WHERE Ma_Khach_San = :hid LIMIT 1');
+        $stPinInfo->execute([':hid' => $shid]);
+        if ($rPin = $stPinInfo->fetch(PDO::FETCH_ASSOC)) {
+            $hotelPinState = [
+                'enabled'    => ((int)($rPin['Yeu_Cau_PIN_Quan_Ly'] ?? 0) === 1),
+                'has_hash'   => ((int)($rPin['has_hash'] ?? 0) === 1),
+                'updated_at' => $rPin['Ngay_Cap_Nhat_PIN'] ?? null,
+            ];
+        }
+    } catch (Throwable $e) {
+    }
     if (!empty($selectedHotel['Ma_Doi_Tac'])) {
         $stDt = $db->prepare("
             SELECT dt.*, nd.Ho_Ten AS Ten_Chu_TK, nd.Email AS Email_DT, nd.So_Dien_Thoai AS SDT_DT
@@ -52,7 +65,7 @@ if ($selectedHotel) {
 }
 
 $activeTab = trim((string)($_GET['tab'] ?? 'overview'));
-if (!in_array($activeTab, ['overview', 'edit', 'amenities', 'images', 'policy', 'readiness'], true)) {
+if (!in_array($activeTab, ['overview', 'edit', 'amenities', 'images', 'policy', 'pin', 'readiness'], true)) {
     $activeTab = 'overview';
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -60,6 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (in_array($pa, ['upload_hotel_image', 'set_primary_hotel_image', 'delete_hotel_image'], true)) $activeTab = 'images';
     elseif ($pa === 'save_deposit_policy') $activeTab = 'policy';
     elseif ($pa === 'save_hotel_amenities_policy') $activeTab = 'amenities';
+    elseif ($pa === 'save_hotel_manager_pin') $activeTab = 'pin';
     elseif ($pa === 'update_hotel') $activeTab = 'edit';
 }
 ?>
@@ -74,7 +88,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php if (empty($manageableHotels)): ?>
     <div class="ha-card ha-empty">
         <i class="fa-solid fa-hotel"></i>
-        <p style="margin:0">Tài khoản của bạn hiện chưa có khách sạn nào được phân công.</p>
+        <p style="margin:0 0 12px">Tài khoản của bạn hiện chưa có khách sạn nào được phân công.</p>
+        <button type="button" class="ha-btn ha-btn--primary ha-btn--sm" data-ha-modal-open="haSubmitNewHotelModal">
+            <i class="fa-solid fa-plus"></i> Đăng ký thêm khách sạn mới
+        </button>
     </div>
     <?php elseif ($selectedHotel):
         $hst      = $hotelStatusLabels[$selectedHotel['Trang_Thai']] ?? ['label' => $selectedHotel['Trang_Thai'], 'bg' => '#f1f5f9', 'fg' => '#334155'];
@@ -174,9 +191,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <div style="display:flex;flex-wrap:wrap;gap:8px">
                     <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--primary"><i class="fa-solid fa-bed"></i> Quản lý loại phòng (<?= count($roomTypes) ?>)</a>
+                    <a href="<?= BASE_URL ?>admin/phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue"><i class="fa-solid fa-door-closed"></i> Phòng vật lý</a>
                     <a href="<?= BASE_URL ?>admin/gia-phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue"><i class="fa-solid fa-tags"></i> Lịch giá</a>
                     <a href="<?= BASE_URL ?>admin/ton-phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue"><i class="fa-solid fa-calendar-days"></i> Lịch tồn</a>
                     <a href="<?= BASE_URL ?>admin/khach-san/bao-cao.php?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--outline"><i class="fa-solid fa-chart-line"></i> Doanh thu</a>
+                    <button type="button" class="ha-btn ha-btn--sm ha-btn--emerald" data-ha-modal-open="haSubmitNewHotelModal">
+                        <i class="fa-solid fa-plus"></i> Đăng ký thêm khách sạn
+                    </button>
                 </div>
             </div>
         </div>
@@ -199,6 +220,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </button>
             <button type="button" class="ha-tab-btn <?= $activeTab === 'policy' ? 'is-active' : '' ?>" data-ha-tab="policy" data-ha-tab-group="hotelProfile">
                 <i class="fa-solid fa-hand-holding-dollar"></i> Chính sách Đặt cọc &amp; Hủy
+            </button>
+            <button type="button" class="ha-tab-btn <?= $activeTab === 'pin' ? 'is-active' : '' ?>" data-ha-tab="pin" data-ha-tab-group="hotelProfile">
+                <i class="fa-solid fa-key"></i> PIN quản lý
+                <?php if ($hotelPinState['enabled']): ?>
+                    <span class="ha-badge ha-badge--green" style="font-size:10px;padding:1px 6px;margin-left:3px">Bật</span>
+                <?php endif; ?>
             </button>
             <button type="button" class="ha-tab-btn <?= $activeTab === 'readiness' ? 'is-active' : '' ?>" data-ha-tab="readiness" data-ha-tab-group="hotelProfile">
                 <i class="fa-solid fa-shield-halved"></i> Trạng thái Hồ sơ &amp; Hợp đồng
@@ -593,7 +620,70 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
         </div>
 
-        <!-- TAB 5: READINESS & CONTRACT STATUS -->
+        <!-- TAB 5: MANAGER PIN SECURITY (WR-HA-002) -->
+        <div id="hotelManagerPinCard" data-ha-pane="pin" data-ha-tab-group="hotelProfile" style="<?= $activeTab === 'pin' ? '' : 'display:none' ?>">
+            <div style="border:1px solid #cbd5e1;border-radius:14px;padding:16px;background:#f8fafc">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+                    <div>
+                        <span class="ha-eyebrow"><i class="fa-solid fa-shield-halved"></i> BẢO MẬT TRUY CẬP CƠ SỞ · WR-HA-002</span>
+                        <h3 style="margin:4px 0 4px;font-size:16px;font-weight:800;color:#0f172a">Cấu hình PIN quản lý khách sạn</h3>
+                        <p style="margin:0;font-size:12.6px;color:#475569">
+                            Khi kích hoạt, hệ thống yêu cầu nhập mã PIN 4–8 chữ số (băm PBKDF2-HMAC-SHA256 (100.000 vòng) + salt ngẫu nhiên) mỗi khi chọn/chuyển sang quản lý khách sạn này. Mặc định tắt để không ảnh hưởng quy trình thông thường.
+                        </p>
+                    </div>
+                    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+                        <span class="ha-badge <?= $hotelPinState['enabled'] ? 'ha-badge--green' : 'ha-badge--slate' ?>">
+                            <i class="fa-solid <?= $hotelPinState['enabled'] ? 'fa-lock' : 'fa-lock-open' ?>"></i>
+                            <?= $hotelPinState['enabled'] ? 'Đang bật xác thực PIN' : 'Đang tắt yêu cầu PIN' ?>
+                        </span>
+                        <?php if (!empty($hotelPinState['updated_at'])): ?>
+                        <span style="font-size:11.2px;color:#64748b">Cập nhật PIN: <?= e(haFormatDateTime((string)$hotelPinState['updated_at'])) ?></span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>&amp;tab=pin#hotelManagerPinCard"
+                      style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                    <input type="hidden" name="action" value="save_hotel_manager_pin">
+                    <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+
+                    <div style="grid-column:1 / -1">
+                        <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.2px;font-weight:700;color:#0f172a;cursor:pointer">
+                            <input type="checkbox" name="yeu_cau_pin_quan_ly" value="1" <?= $hotelPinState['enabled'] ? 'checked' : '' ?>>
+                            <span>Bật yêu cầu nhập mã PIN quản lý khi truy cập khách sạn #<?= (int)$selectedHotelId ?></span>
+                        </label>
+                    </div>
+
+                    <div>
+                        <label class="ha-label" for="haPinInput">Mã PIN mới (4–8 chữ số)<?= $hotelPinState['has_hash'] ? ' — để trống nếu giữ nguyên' : ' *' ?></label>
+                        <input id="haPinInput" type="password" name="ma_pin_quan_ly" inputmode="numeric" pattern="\d{4,8}" minlength="4" maxlength="8" autocomplete="new-password" class="ha-input" placeholder="VD: 246810">
+                    </div>
+
+                    <div>
+                        <label class="ha-label" for="haPinConfirm">Nhập lại mã PIN mới</label>
+                        <input id="haPinConfirm" type="password" name="ma_pin_quan_ly_confirm" inputmode="numeric" pattern="\d{4,8}" minlength="4" maxlength="8" autocomplete="new-password" class="ha-input" placeholder="Nhập lại mã PIN 4–8 chữ số">
+                    </div>
+
+                    <div style="grid-column:1 / -1">
+                        <label class="ha-label" for="haPinCurPw">Mật khẩu tài khoản hiện tại (bắt buộc để xác nhận) *</label>
+                        <input id="haPinCurPw" type="password" name="current_password" required autocomplete="current-password" class="ha-input" placeholder="Nhập mật khẩu đăng nhập tài khoản Hotel Admin của bạn...">
+                    </div>
+
+                    <div style="grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+                        <span style="font-size:12px;color:#64748b">
+                            <i class="fa-solid fa-circle-info" style="color:#0284c7"></i>
+                            Trạng thái mã PIN: <strong><?= $hotelPinState['has_hash'] ? 'Đã thiết lập mã PIN được băm an toàn' : 'Chưa thiết lập mã PIN' ?></strong>. Sai quá 5 lần sẽ tự động khóa 15 phút.
+                        </span>
+                        <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm">
+                            <i class="fa-solid fa-floppy-disk"></i> Lưu cấu hình PIN quản lý
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- TAB 6: READINESS & CONTRACT STATUS -->
         <div data-ha-pane="readiness" data-ha-tab-group="hotelProfile" style="<?= $activeTab === 'readiness' ? '' : 'display:none' ?>">
             <?php if ($readiness): ?>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:14px">
@@ -614,6 +704,71 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </section>
     <?php endif; ?>
+</div>
+
+<!-- [BC173 / WR-HA-003] Modal Hotel Admin Đăng ký thêm Cơ sở Lưu trú mới (Trang_Thai = pending) -->
+<div class="ha-modal-backdrop" id="haSubmitNewHotelModal" role="dialog" aria-modal="true" aria-labelledby="haSubmitNewHotelTitle">
+    <div class="ha-modal" style="max-width:620px">
+        <div class="ha-modal-head">
+            <h3 id="haSubmitNewHotelTitle"><i class="fa-solid fa-hotel" style="color:#2563eb;margin-right:6px"></i>Đăng ký thêm cơ sở lưu trú mới</h3>
+            <button type="button" class="ha-modal-close" data-ha-modal-close="haSubmitNewHotelModal" aria-label="Đóng">&times;</button>
+        </div>
+        <form method="POST" action="<?= BASE_URL ?>admin/khach-san/">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+            <input type="hidden" name="action" value="submit_new_hotel_partner">
+            <div class="ha-modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+                <div style="grid-column:1 / -1;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;font-size:12.4px;color:#1e40af">
+                    <i class="fa-solid fa-circle-info"></i>
+                    Cơ sở lưu trú mới sẽ được khởi tạo ở trạng thái <strong>Chờ kiểm duyệt (pending)</strong> và gắn với hồ sơ đối tác hiện tại của bạn. Sau khi tạo, bạn có thể bổ sung ảnh và loại phòng để Quản trị viên thẩm định trước khi mở bán.
+                </div>
+                <div style="grid-column:1 / -1">
+                    <label class="ha-label" for="haNewHotelName">Tên khách sạn / cơ sở lưu trú *</label>
+                    <input id="haNewHotelName" type="text" name="ten_khach_san" required minlength="3" maxlength="200" class="ha-input" placeholder="VD: Sunrise Boutique Hotel Đà Nẵng">
+                </div>
+                <div>
+                    <label class="ha-label" for="haNewHotelTinh">Tỉnh / Thành phố *</label>
+                    <select id="haNewHotelTinh" name="ma_tinh_thanh" required class="ha-select">
+                        <option value="">-- Chọn tỉnh / thành phố --</option>
+                        <?php foreach ($tinhList as $tOpt): ?>
+                        <option value="<?= (int)$tOpt['Ma_Tinh_Thanh'] ?>"><?= e((string)$tOpt['Ten_Tinh_Thanh']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label" for="haNewHotelType">Loại hình</label>
+                    <select id="haNewHotelType" name="loai_hinh" class="ha-select">
+                        <?php foreach (['Khách sạn', 'Resort', 'Khách sạn Boutique', 'Căn hộ dịch vụ', 'Homestay', 'Villa'] as $_lhOpt): ?>
+                        <option value="<?= e($_lhOpt) ?>"><?= e($_lhOpt) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label" for="haNewHotelStars">Hạng sao (1–5)</label>
+                    <input id="haNewHotelStars" type="number" name="so_sao" min="1" max="5" value="3" class="ha-input">
+                </div>
+                <div style="grid-column:1 / -1">
+                    <label class="ha-label" for="haNewHotelAddr">Địa chỉ chi tiết *</label>
+                    <input id="haNewHotelAddr" type="text" name="dia_chi" required minlength="5" maxlength="255" class="ha-input" placeholder="Số nhà, tên đường, phường/xã, quận/huyện...">
+                </div>
+                <div>
+                    <label class="ha-label" for="haNewHotelLat">Vĩ độ (tùy chọn)</label>
+                    <input id="haNewHotelLat" type="text" name="vi_do" class="ha-input" placeholder="VD: 16.054400">
+                </div>
+                <div>
+                    <label class="ha-label" for="haNewHotelLng">Kinh độ (tùy chọn)</label>
+                    <input id="haNewHotelLng" type="text" name="kinh_do" class="ha-input" placeholder="VD: 108.202200">
+                </div>
+                <div style="grid-column:1 / -1">
+                    <label class="ha-label" for="haNewHotelDesc">Mô tả ngắn</label>
+                    <textarea id="haNewHotelDesc" name="mo_ta_ngan" rows="2" maxlength="500" class="ha-textarea" placeholder="Giới thiệu nổi bật về cơ sở lưu trú..."></textarea>
+                </div>
+            </div>
+            <div class="ha-modal-foot">
+                <button type="button" class="ha-btn ha-btn--soft" data-ha-modal-close="haSubmitNewHotelModal">Hủy</button>
+                <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-paper-plane"></i> Gửi đăng ký chờ duyệt</button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <link rel="stylesheet" href="<?= asset('assets/vendor/maplibre/maplibre-gl.css') ?>?v=<?= filemtime(__DIR__ . '/../../../assets/vendor/maplibre/maplibre-gl.css') ?>">

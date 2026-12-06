@@ -1,0 +1,203 @@
+{
+  "proof_id": "BC173_STAGE2B_W2_LOYALTY_TIER_POLICY_PROOF",
+  "generated_at": "2026-12-06T13:42:30+07:00",
+  "engineer_agent": "w2-loyalty-tier-policy",
+  "board_assignment_seq": 485,
+  "project_root": "D:/Do_An_Tot_Nghiep/BookingOne",
+  "website_root": "D:/Do_An_Tot_Nghiep/BookingOne/booking_khach_san",
+  "sole_database": "ql_datphongkhachsan",
+  "php_cli_version": "8.0.30",
+  "strict_compliance_attestation": {
+    "owned_files_only_modified_or_created": true,
+    "zero_overlap_with_sibling_workers": true,
+    "admin_he_thong_untouched": true,
+    "all_4_tiers_kich_hoat_zero_after_testing": true,
+    "zero_hardcoded_commercial_tier_discounts": true,
+    "zero_hardcoded_30pct_deposit_fallback": true,
+    "zero_db_pollution_rolled_back": true,
+    "pii_or_secrets_included": false
+  },
+  "owned_files_delivered": [
+    {
+      "path": "booking_khach_san/includes/loyalty-functions.php",
+      "action": "created",
+      "lines": 1663,
+      "bytes": 77811,
+      "sha256": "dd194b6b1db640ad06ff2e939b5ce8fe6c712d90b456be0e13ff0c78df4d8799",
+      "php_l_status": "PASS",
+      "exported_frozen_contracts": [
+        "boGetMemberTierConfig(PDO $db): array",
+        "boGetUserLoyaltySummary(PDO $db, int $userId): array",
+        "boEvaluateTierDiscountForBooking(PDO $db, int $userId, float $taxableBase): array",
+        "boEvaluateTierCancelPolicy(PDO $db, int $userId): array",
+        "boAwardLoyaltyPointsForCompletedBooking(PDO $db, int $bookingId, ?int $actorId = null): array",
+        "boRedeemLoyaltyPointsForBooking(PDO $db, int $userId, int $bookingId, int $points): array",
+        "boRefundLoyaltyPointsOnCancel(PDO $db, int $bookingId, ?int $actorId = null, string $reason = ''): array"
+      ],
+      "additional_helpers": [
+        "boLoyaltyGetTierVisualMeta",
+        "boLoyaltyDefaultTierConfigRows",
+        "boResolveTierFromPoints",
+        "boSyncUserLoyaltySnapshotLocked",
+        "boSaveMemberTierConfig"
+      ]
+    },
+    {
+      "path": "booking_khach_san/includes/deposit-policy-functions.php",
+      "action": "updated",
+      "lines": 875,
+      "bytes": 42876,
+      "sha256": "fcf422cd2d90effcd47252a860278caf7600f831f3fe5ed1fe129dbb2ab3cd68",
+      "php_l_status": "PASS",
+      "summary": "Removed hardcoded 30% fallback in calculateDepositAmountsForTotal (fail-closed if deposit_percent invalid/missing); added multi-room metadata & calculateDepositAmountsForMultiRoomOrder(); integrated config-driven boEvaluateTierCancelPolicy() into calculateBookingCancelRefundByPolicy() with strict baseline fallback when Kich_Hoat=0 or Kich_Hoat_Chinh_Sach_Huy=0."
+    },
+    {
+      "path": "booking_khach_san/diem-thuong.php",
+      "action": "updated",
+      "lines": 354,
+      "bytes": 20881,
+      "sha256": "e08dc1577e2a5bbbcf091eb3bb8b82a0cea8f5f462a03b6072ccab6c5aed33cb",
+      "php_l_status": "PASS",
+      "summary": "Reads live LICH_SU_DIEM_THUONG via boGetUserLoyaltySummary() (fixing BC172 redeemed-points subtraction bug); renders earned/redeemed/refunded breakdown, filterable ledger transactions, config-driven tier list from CAU_HINH_HANG_THANH_VIEN, and transparent notice when commercial tier perks have Kich_Hoat=0."
+    },
+    {
+      "path": "booking_khach_san/ho-so.php",
+      "action": "updated",
+      "lines": 762,
+      "bytes": 43009,
+      "sha256": "857c3a6723464018f27bdc587ef59c2a230dc7d46177454aaad5b3f83c285914",
+      "php_l_status": "PASS",
+      "summary": "Added accurate loyalty & member-tier summary card (WR-AUTH-011), saved passengers quick-access summary/CTA to hanh-khach.php (WR-AUTH-012), optional Ten_Dang_Nhap profile field with uniqueness & regex validation (WR-AUTH-002), preserved GD 256x256 avatar upload, and updated change_password & set_google_password to clear Bat_Buoc_Doi_Mat_Khau=0 and set Ngay_Doi_Mat_Khau=NOW() (WR-AUTH-004)."
+    },
+    {
+      "path": "booking_khach_san/admin/cau-hinh-thanh-vien/index.php",
+      "action": "created",
+      "lines": 487,
+      "bytes": 30706,
+      "sha256": "a19c197791f2f07d32b12628592db3e6e6dd90e68258ff57e5d9cb13fed8fa4a",
+      "php_l_status": "PASS",
+      "summary": "Dedicated Admin Super (requireAdminStrict) configuration UI for CAU_HINH_HANG_THANH_VIEN with CSRF protection, 1-click Kich_Hoat=0 safety kill-switch, monotonic threshold & rate validation, effective policy preview, and SECURITY_AUDIT_LOG viewer."
+    }
+  ],
+  "php_lint_verification": {
+    "status": "PASS",
+    "files_checked": 5,
+    "syntax_errors": 0
+  },
+  "rolled_back_cli_smoke_test": {
+    "status": "PASS",
+    "total_assertions": 18,
+    "passed": 18,
+    "failed": 0,
+    "zero_db_pollution_verified": true,
+    "assertions": [
+      {
+        "test_id": "T01_FROZEN_EXPORTS",
+        "status": "PASS",
+        "desc": "All 7 frozen loyalty contracts exported"
+      },
+      {
+        "test_id": "T02_TIER_CONFIG_DEFAULT_SAFE",
+        "status": "PASS",
+        "desc": "boGetMemberTierConfig returns 4 tiers (bronze, silver, gold, platinum) all Kich_Hoat=0 and 0% discount"
+      },
+      {
+        "test_id": "T03_SUMMARY_LIVE_USER3",
+        "status": "PASS",
+        "desc": "boGetUserLoyaltySummary accurately reads user #3 (5011 pts, platinum, commercial perks inactive)"
+      },
+      {
+        "test_id": "T04_TIER_DISCOUNT_ZERO_WHEN_DISABLED",
+        "status": "PASS",
+        "desc": "boEvaluateTierDiscountForBooking returns 0 VND for platinum user when Kich_Hoat=0"
+      },
+      {
+        "test_id": "T05_TIER_CANCEL_FALLBACK_WHEN_DISABLED",
+        "status": "PASS",
+        "desc": "boEvaluateTierCancelPolicy falls back to baseline when Kich_Hoat=0"
+      },
+      {
+        "test_id": "T06_EARN_COMPLETED_BOOKING",
+        "status": "PASS",
+        "desc": "boAwardLoyaltyPointsForCompletedBooking awards +600 pts on 6,000,000 VND booking and promotes user to silver"
+      },
+      {
+        "test_id": "T07_EARN_IDEMPOTENT",
+        "status": "PASS",
+        "desc": "Second earn call on same booking skips idempotently via uk_lsdt_booking_type (balance stays 600)"
+      },
+      {
+        "test_id": "T08_REDEEM_PREVENT_NEGATIVE",
+        "status": "PASS",
+        "desc": "boRedeemLoyaltyPointsForBooking rejects 700 pts when balance is 600 (insufficient_points)"
+      },
+      {
+        "test_id": "T09_REDEEM_ATOMIC_AND_SUMMARY_SYNC",
+        "status": "PASS",
+        "desc": "boRedeemLoyaltyPointsForBooking deducts 150 pts (600 -> 450) and boGetUserLoyaltySummary subtracts redeemed pts accurately synced with NGUOIDUNG"
+      },
+      {
+        "test_id": "T10_REDEEM_IDEMPOTENT",
+        "status": "PASS",
+        "desc": "Second redeem call on same booking skips idempotently (balance stays 450)"
+      },
+      {
+        "test_id": "T11_CANCEL_REFUND_RESTORES_EXACT_BALANCE",
+        "status": "PASS",
+        "desc": "boRefundLoyaltyPointsOnCancel restores +150 pts (450 -> 600) and re-syncs NGUOIDUNG & silver tier"
+      },
+      {
+        "test_id": "T12_CANCEL_REFUND_IDEMPOTENT",
+        "status": "PASS",
+        "desc": "Second cancel refund on same booking skips idempotently (balance stays 600)"
+      },
+      {
+        "test_id": "T13_TIER_CONFIG_RBAC_DENY_NON_ADMIN",
+        "status": "PASS",
+        "desc": "boSaveMemberTierConfig rejects hotel_admin with HTTP 403"
+      },
+      {
+        "test_id": "T14_MASTER_SWITCH_KICH_HOAT_ZERO_BLOCKS_SUBFLAGS",
+        "status": "PASS",
+        "desc": "Master switch Kich_Hoat=0 forces 0 VND discount and baseline cancel policy even if sub-flags=1"
+      },
+      {
+        "test_id": "T15_OPT_IN_DISCOUNT_AND_CANCEL_POLICY_WORK",
+        "status": "PASS",
+        "desc": "Opt-in activation (Kich_Hoat=1 + sub-flags=1) applies 10% (300k cap) discount and +24h free-cancel / 50% floor refund inside rolled-back tx"
+      },
+      {
+        "test_id": "T16_MULTIROOM_DYNAMIC_DEPOSIT_NO_HARDCODED_30",
+        "status": "PASS",
+        "desc": "Multi-room dynamic deposit computes exact 25%/30%/50%/100% across active hotels #1-#4 and fails closed (0 VND) when deposit_percent is missing"
+      },
+      {
+        "test_id": "T17_BASELINE_CANCEL_UNCHANGED_AFTER_ROLLBACK",
+        "status": "PASS",
+        "desc": "After rollback (Kich_Hoat=0), cancel refund returns exact hotel baseline policy"
+      },
+      {
+        "test_id": "T18_ZERO_DB_POLLUTION_AND_KICH_HOAT_ZERO",
+        "status": "PASS",
+        "desc": "Post-test DB state (20 ledger rows, 133 DATPHONG rows, user #3 5011/platinum, user #4 0/bronze, all 4 tiers Kich_Hoat=0) matches pre-test snapshot 100%"
+      }
+    ]
+  },
+  "live_http_auth_guard_probes": [
+    {
+      "url": "http://localhost/BookingOne/diem-thuong.php",
+      "http_status": 302,
+      "expected": "Unauthenticated redirect to dang-nhap.php (0 PHP errors)"
+    },
+    {
+      "url": "http://localhost/BookingOne/ho-so.php",
+      "http_status": 302,
+      "expected": "Unauthenticated redirect to dang-nhap.php (0 PHP errors)"
+    },
+    {
+      "url": "http://localhost/BookingOne/admin/cau-hinh-thanh-vien/",
+      "http_status": 302,
+      "expected": "Unauthenticated redirect to dang-nhap.php via requireAdminStrict (0 PHP errors)"
+    }
+  ]
+}

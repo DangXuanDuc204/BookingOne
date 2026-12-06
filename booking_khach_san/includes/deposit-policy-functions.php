@@ -236,18 +236,25 @@ function getHotelDepositPolicy(PDO $db, int $hotelId): array
 
 /**
  * Tính toán tiền cọc, số dư còn lại và thời điểm thanh toán hoàn toàn ở Backend.
+ * [BC173] Hỗ trợ đầy đủ đơn 1 phòng lẫn đơn nhiều loại phòng (WR-BOOK-002) với tỷ lệ cọc động từ CHINHSACH_KHACHSAN,
+ * tuyệt đối không tự mặc định 30% khi thiếu hoặc sai tỷ lệ cọc.
  */
-function calculateDepositAmountsForTotal(float $grandTotal, array $policy): array
+function calculateDepositAmountsForTotal(float $grandTotal, array $policy, int $totalRooms = 1, int $nights = 1): array
 {
-    $total = round(max(0.0, $grandTotal), 2);
-    $mode  = (string)($policy['mode'] ?? 'unverified');
-    $ver   = !empty($policy['verified']);
+    $total      = round(max(0.0, $grandTotal), 2);
+    $safeRooms  = max(1, $totalRooms);
+    $safeNights = max(1, $nights);
+    $mode       = (string)($policy['mode'] ?? 'unverified');
+    $ver        = !empty($policy['verified']);
 
     if (!$ver || $mode === 'unverified') {
         return [
             'verified'             => false,
             'mode'                 => 'unverified',
             'grand_total'          => $total,
+            'total_rooms'          => $safeRooms,
+            'nights'               => $safeNights,
+            'is_multi_room'        => ($safeRooms > 1),
             'deposit_required'     => 0.0,
             'remaining_balance'    => $total,
             'deposit_percent_used' => null,
@@ -261,6 +268,9 @@ function calculateDepositAmountsForTotal(float $grandTotal, array $policy): arra
             'verified'             => true,
             'mode'                 => $mode,
             'grand_total'          => 0.0,
+            'total_rooms'          => $safeRooms,
+            'nights'               => $safeNights,
+            'is_multi_room'        => ($safeRooms > 1),
             'deposit_required'     => 0.0,
             'remaining_balance'    => 0.0,
             'deposit_percent_used' => null,
@@ -274,6 +284,9 @@ function calculateDepositAmountsForTotal(float $grandTotal, array $policy): arra
             'verified'             => true,
             'mode'                 => 'no_deposit',
             'grand_total'          => $total,
+            'total_rooms'          => $safeRooms,
+            'nights'               => $safeNights,
+            'is_multi_room'        => ($safeRooms > 1),
             'deposit_required'     => 0.0,
             'remaining_balance'    => $total,
             'deposit_percent_used' => 0.0,
@@ -283,7 +296,24 @@ function calculateDepositAmountsForTotal(float $grandTotal, array $policy): arra
     }
 
     if ($mode === 'deposit_percent') {
-        $pct = max(1.0, min(99.0, (float)($policy['deposit_percent'] ?? 30.0)));
+        // Tuyệt đối không mặc định cứng 30% nếu chính sách khách sạn thiếu tỷ lệ cọc hợp lệ (fail-closed).
+        $rawPct = $policy['deposit_percent'] ?? null;
+        if ($rawPct === null || !is_numeric($rawPct) || (float)$rawPct <= 0.0 || (float)$rawPct >= 100.0) {
+            return [
+                'verified'             => false,
+                'mode'                 => 'unverified',
+                'grand_total'          => $total,
+                'total_rooms'          => $safeRooms,
+                'nights'               => $safeNights,
+                'is_multi_room'        => ($safeRooms > 1),
+                'deposit_required'     => 0.0,
+                'remaining_balance'    => $total,
+                'deposit_percent_used' => null,
+                'pay_now_label'        => 'Chưa cấu hình tỷ lệ đặt cọc hợp lệ (chờ xác minh chính sách)',
+                'balance_label'        => 'Chờ khách sạn xác nhận',
+            ];
+        }
+        $pct = round(max(1.0, min(99.0, (float)$rawPct)), 2);
         $dep = round($total * ($pct / 100.0));
         $dep = min($total, max(0.0, $dep));
         $rem = round(max(0.0, $total - $dep), 2);
@@ -291,27 +321,49 @@ function calculateDepositAmountsForTotal(float $grandTotal, array $policy): arra
             'verified'             => true,
             'mode'                 => 'deposit_percent',
             'grand_total'          => $total,
+            'total_rooms'          => $safeRooms,
+            'nights'               => $safeNights,
+            'is_multi_room'        => ($safeRooms > 1),
             'deposit_required'     => $dep,
             'remaining_balance'    => $rem,
             'deposit_percent_used' => $pct,
-            'pay_now_label'        => getDepositPolicyModeLabel('deposit_percent', $pct, null) . ' (' . getCollectTimingLabel((string)$policy['collect_timing']) . ')',
-            'balance_label'        => $rem > 0 ? getBalanceTimingLabel((string)$policy['balance_timing']) : 'Không còn số dư (0 ₫)',
+            'pay_now_label'        => getDepositPolicyModeLabel('deposit_percent', $pct, null) . ' (' . getCollectTimingLabel((string)($policy['collect_timing'] ?? 'after_hotel_confirm')) . ')',
+            'balance_label'        => $rem > 0 ? getBalanceTimingLabel((string)($policy['balance_timing'] ?? 'at_checkin')) : 'Không còn số dư (0 ₫)',
         ];
     }
 
     if ($mode === 'deposit_fixed') {
-        $fixed = max(0.0, (float)($policy['deposit_fixed'] ?? 0.0));
+        $rawFixed = $policy['deposit_fixed'] ?? null;
+        if ($rawFixed === null || !is_numeric($rawFixed) || (float)$rawFixed <= 0.0) {
+            return [
+                'verified'             => false,
+                'mode'                 => 'unverified',
+                'grand_total'          => $total,
+                'total_rooms'          => $safeRooms,
+                'nights'               => $safeNights,
+                'is_multi_room'        => ($safeRooms > 1),
+                'deposit_required'     => 0.0,
+                'remaining_balance'    => $total,
+                'deposit_percent_used' => null,
+                'pay_now_label'        => 'Chưa cấu hình mức đặt cọc cố định hợp lệ (chờ xác minh chính sách)',
+                'balance_label'        => 'Chờ khách sạn xác nhận',
+            ];
+        }
+        $fixed = round((float)$rawFixed, 2);
         $dep   = min($total, round($fixed));
         $rem   = round(max(0.0, $total - $dep), 2);
         return [
             'verified'             => true,
             'mode'                 => 'deposit_fixed',
             'grand_total'          => $total,
+            'total_rooms'          => $safeRooms,
+            'nights'               => $safeNights,
+            'is_multi_room'        => ($safeRooms > 1),
             'deposit_required'     => $dep,
             'remaining_balance'    => $rem,
             'deposit_percent_used' => null,
-            'pay_now_label'        => getDepositPolicyModeLabel('deposit_fixed', null, $dep) . ' (' . getCollectTimingLabel((string)$policy['collect_timing']) . ')',
-            'balance_label'        => $rem > 0 ? getBalanceTimingLabel((string)$policy['balance_timing']) : 'Đã thu đủ theo mức cọc cố định (0 ₫ còn lại)',
+            'pay_now_label'        => getDepositPolicyModeLabel('deposit_fixed', null, $dep) . ' (' . getCollectTimingLabel((string)($policy['collect_timing'] ?? 'after_hotel_confirm')) . ')',
+            'balance_label'        => $rem > 0 ? getBalanceTimingLabel((string)($policy['balance_timing'] ?? 'at_checkin')) : 'Đã thu đủ theo mức cọc cố định (0 ₫ còn lại)',
         ];
     }
 
@@ -320,12 +372,71 @@ function calculateDepositAmountsForTotal(float $grandTotal, array $policy): arra
         'verified'             => true,
         'mode'                 => 'prepay_100',
         'grand_total'          => $total,
+        'total_rooms'          => $safeRooms,
+        'nights'               => $safeNights,
+        'is_multi_room'        => ($safeRooms > 1),
         'deposit_required'     => $total,
         'remaining_balance'    => 0.0,
         'deposit_percent_used' => 100.0,
-        'pay_now_label'        => 'Thanh toán trước 100% (' . getCollectTimingLabel((string)$policy['collect_timing']) . ')',
+        'pay_now_label'        => 'Thanh toán trước 100% (' . getCollectTimingLabel((string)($policy['collect_timing'] ?? 'immediate_hold')) . ')',
         'balance_label'        => 'Không còn số dư phải trả thêm (0 ₫)',
     ];
+}
+
+/**
+ * [BC173] Tính toán tiền cọc & snapshot chính sách hủy cho đơn đặt nhiều loại phòng (hoặc 1 loại phòng).
+ * Hỗ trợ mảng $roomLines dạng [ ['So_Luong_Phong'=>2,...] ] hoặc map [room_type_id => qty].
+ */
+function calculateDepositAmountsForMultiRoomOrder(
+    PDO $db,
+    int $hotelId,
+    array $roomLines,
+    float $grandTotal,
+    ?array $policy = null,
+    int $nights = 1
+): array {
+    $totalRooms        = 0;
+    $distinctRoomTypes = 0;
+
+    foreach ($roomLines as $line) {
+        if (is_array($line)) {
+            $qty = (int)($line['So_Luong_Phong'] ?? ($line['so_luong_phong'] ?? ($line['qty'] ?? ($line['rooms'] ?? 1))));
+            if ($qty > 0) {
+                $totalRooms += $qty;
+                $distinctRoomTypes++;
+            }
+        } elseif (is_numeric($line)) {
+            $qty = (int)$line;
+            if ($qty > 0) {
+                $totalRooms += $qty;
+                $distinctRoomTypes++;
+            }
+        }
+    }
+
+    $totalRooms        = max(1, $totalRooms);
+    $distinctRoomTypes = max(1, $distinctRoomTypes);
+    $resolvedPolicy    = $policy ?? getHotelDepositPolicy($db, $hotelId);
+    $calc              = calculateDepositAmountsForTotal($grandTotal, $resolvedPolicy, $totalRooms, $nights);
+
+    $calc['hotel_id']            = $hotelId;
+    $calc['distinct_room_types'] = $distinctRoomTypes;
+    $calc['total_rooms']         = $totalRooms;
+    $calc['nights']              = max(1, $nights);
+    $calc['is_multi_room']       = ($distinctRoomTypes > 1 || $totalRooms > 1);
+    $calc['cancel_policy_snapshot'] = [
+        'mode'                     => (string)($resolvedPolicy['mode'] ?? 'unverified'),
+        'deposit_percent'          => $resolvedPolicy['deposit_percent'] ?? null,
+        'deposit_fixed'            => $resolvedPolicy['deposit_fixed'] ?? null,
+        'free_cancel_allowed'      => !empty($resolvedPolicy['free_cancel_allowed']),
+        'free_cancel_hours'        => max(0, (int)($resolvedPolicy['free_cancel_hours'] ?? 72)),
+        'late_refund_percent'      => max(0.0, min(100.0, (float)($resolvedPolicy['late_refund_percent'] ?? 0.0))),
+        'cancel_summary'           => (string)($resolvedPolicy['cancel_summary'] ?? ''),
+        'distinct_room_types'      => $distinctRoomTypes,
+        'total_rooms'              => $totalRooms,
+    ];
+
+    return $calc;
 }
 
 /**
@@ -603,62 +714,162 @@ function getHotelDepositPolicyHistory(PDO $db, int $hotelId, int $limit = 15): a
 }
 
 /**
- * Tính số tiền hoàn khi hủy đơn dựa trên Snapshot_Chinh_Sach_Huy đã khóa trên DATPHONG.
+ * Tính số tiền hoàn khi hủy đơn dựa trên Snapshot_Chinh_Sach_Huy đã khóa trên DATPHONG
+ * kết hợp ưu đãi chính sách hủy theo hạng thành viên (CAU_HINH_HANG_THANH_VIEN) khi được Admin Tổng kích hoạt.
+ * - Khi Kich_Hoat = 0 hoặc Kich_Hoat_Chinh_Sach_Huy = 0: giữ nguyên 100% chính sách hủy tiêu chuẩn của khách sạn.
+ * - Khi được kích hoạt: mở rộng mốc hủy miễn phí thêm Gio_Huy_Mien_Phi_Them giờ và/hoặc nâng sàn hoàn tiền muộn
+ *   lên max(base_late_refund_pct, Ty_Le_Hoan_Tien_Uu_Dai) để thành viên không bao giờ thiệt hơn chính sách gốc.
  * Nếu đơn lịch sử chưa có Snapshot_Chinh_Sach_Huy thì giữ nguyên quy tắc cũ calculateCancelRefund().
  */
-function calculateBookingCancelRefundByPolicy(array $dp, float $netPaid, ?int $nowTs = null): array
+function calculateBookingCancelRefundByPolicy(array $dp, float $netPaid, ?int $nowTs = null, ?PDO $db = null): array
 {
     $netPaid = round(max(0.0, $netPaid), 2);
     if ($netPaid <= 0.0) {
         return [
-            'refund_pct'    => 0,
-            'refund_amount' => 0.0,
-            'fee_amount'    => 0.0,
-            'hours_before'  => 0,
-            'policy_label'  => 'Chưa phát sinh khoản thu ròng cần hoàn',
+            'refund_pct'          => 0,
+            'base_refund_pct'     => 0,
+            'refund_amount'       => 0.0,
+            'fee_amount'          => 0.0,
+            'hours_before'        => 0,
+            'policy_label'        => 'Chưa phát sinh khoản thu ròng cần hoàn',
+            'tier_policy_applied' => false,
+            'tier_cancel_policy'  => null,
         ];
     }
 
-    $snapRaw = $dp['Snapshot_Chinh_Sach_Huy'] ?? null;
-    if ($snapRaw === null || trim((string)$snapRaw) === '') {
-        if (function_exists('calculateCancelRefund')) {
-            return calculateCancelRefund((string)($dp['Ngay_Nhan_Phong'] ?? date('Y-m-d')), $netPaid);
+    // Đánh giá chính sách hủy theo hạng (config-driven; mặc định inactive khi Kich_Hoat=0)
+    $tierCancel = null;
+    if (isset($dp['_tier_cancel_policy']) && is_array($dp['_tier_cancel_policy'])) {
+        $tierCancel = $dp['_tier_cancel_policy'];
+    } else {
+        $pdo = ($db instanceof PDO)
+            ? $db
+            : ((isset($GLOBALS['db']) && $GLOBALS['db'] instanceof PDO) ? $GLOBALS['db'] : null);
+        $userId = (int)($dp['Ma_Nguoi_Dung'] ?? 0);
+        if ($pdo instanceof PDO && $userId > 0) {
+            if (!function_exists('boEvaluateTierCancelPolicy') && is_file(__DIR__ . '/loyalty-functions.php')) {
+                require_once __DIR__ . '/loyalty-functions.php';
+            }
+            if (function_exists('boEvaluateTierCancelPolicy')) {
+                try {
+                    $tierCancel = boEvaluateTierCancelPolicy($pdo, $userId);
+                } catch (Throwable $e) {
+                    $tierCancel = null;
+                }
+            }
         }
     }
 
-    $snap = is_string($snapRaw) ? json_decode($snapRaw, true) : null;
+    $tierActive    = is_array($tierCancel) && !empty($tierCancel['active']);
+    $tierExtraHrs  = $tierActive ? max(0, (int)($tierCancel['extra_free_cancel_hours'] ?? 0)) : 0;
+    $tierPrefPct   = ($tierActive && isset($tierCancel['preferential_refund_pct']) && $tierCancel['preferential_refund_pct'] !== null)
+        ? round(max(0.0, min(100.0, (float)$tierCancel['preferential_refund_pct'])), 2)
+        : null;
+    $tierNameLabel = $tierActive ? trim((string)($tierCancel['tier_name'] ?? 'Thành viên')) : '';
+
+    $now       = $nowTs ?? time();
+    $checkinTs = strtotime(((string)($dp['Ngay_Nhan_Phong'] ?? date('Y-m-d'))) . ' 14:00:00');
+    $hoursLeft = ($checkinTs !== false) ? (($checkinTs - $now) / 3600.0) : 0.0;
+
+    $snapRaw = $dp['Snapshot_Chinh_Sach_Huy'] ?? null;
+    $snap    = (is_string($snapRaw) && trim($snapRaw) !== '') ? json_decode($snapRaw, true) : null;
+
     if (!is_array($snap)) {
         if (function_exists('calculateCancelRefund')) {
-            return calculateCancelRefund((string)($dp['Ngay_Nhan_Phong'] ?? date('Y-m-d')), $netPaid);
+            $base = calculateCancelRefund((string)($dp['Ngay_Nhan_Phong'] ?? date('Y-m-d')), $netPaid);
+            $basePct   = round((float)($base['refund_pct'] ?? 0.0), 2);
+            $finalPct  = $basePct;
+            $label     = (string)($base['policy_label'] ?? '');
+            $applied   = false;
+
+            if ($tierActive) {
+                $effectiveFreeHrs = max(0, 72 - $tierExtraHrs);
+                if ($tierExtraHrs > 0 && $hoursLeft >= $effectiveFreeHrs && $finalPct < 100.0) {
+                    $finalPct = 100.0;
+                    $applied  = true;
+                    $label    = "Hủy trước nhận phòng >= {$effectiveFreeHrs} giờ (gia hạn +{$tierExtraHrs} giờ ưu đãi {$tierNameLabel}) — hoàn 100%";
+                } elseif ($tierPrefPct !== null && $tierPrefPct > $finalPct) {
+                    $finalPct = $tierPrefPct;
+                    $applied  = true;
+                    $pctStr   = rtrim(rtrim(number_format($finalPct, 2, '.', ''), '0'), '.');
+                    $label    = "Áp dụng tỷ lệ hoàn tiền ưu đãi {$tierNameLabel} — hoàn {$pctStr}%";
+                }
+            }
+
+            $refundAmt = min($netPaid, round($netPaid * ($finalPct / 100.0)));
+            $feeAmt    = round(max(0.0, $netPaid - $refundAmt), 2);
+
+            return array_merge($base, [
+                'refund_pct'          => $finalPct,
+                'base_refund_pct'     => $basePct,
+                'refund_amount'       => $refundAmt,
+                'fee_amount'          => $feeAmt,
+                'hours_before'        => round($hoursLeft, 1),
+                'policy_label'        => $label,
+                'tier_policy_applied' => $applied,
+                'tier_cancel_policy'  => $tierCancel,
+            ]);
         }
-        return ['refund_pct' => 0, 'refund_amount' => 0.0, 'fee_amount' => $netPaid, 'hours_before' => 0, 'policy_label' => 'Không hoàn tiền'];
+
+        return [
+            'refund_pct'          => 0,
+            'base_refund_pct'     => 0,
+            'refund_amount'       => 0.0,
+            'fee_amount'          => $netPaid,
+            'hours_before'        => round($hoursLeft, 1),
+            'policy_label'        => 'Không hoàn tiền',
+            'tier_policy_applied' => false,
+            'tier_cancel_policy'  => $tierCancel,
+        ];
     }
 
-    $now        = $nowTs ?? time();
-    $checkinTs  = strtotime(((string)$dp['Ngay_Nhan_Phong']) . ' 14:00:00');
-    $hoursLeft  = ($checkinTs - $now) / 3600.0;
-    $freeOk     = !empty($snap['free_cancel_allowed']);
-    $freeHours  = max(0, (int)($snap['free_cancel_hours'] ?? 72));
-    $latePct    = max(0.0, min(100.0, (float)($snap['late_refund_percent'] ?? 0.0)));
+    $freeOk    = !empty($snap['free_cancel_allowed']);
+    $freeHours = max(0, (int)($snap['free_cancel_hours'] ?? 72));
+    $latePct   = max(0.0, min(100.0, (float)($snap['late_refund_percent'] ?? 0.0)));
 
+    // 1. Tính theo chính sách gốc của khách sạn đã khóa trên đơn
     if ($freeOk && $hoursLeft >= $freeHours) {
-        $pct   = 100.0;
-        $label = "Hủy trước nhận phòng >= {$freeHours} giờ — hoàn 100% theo chính sách đã khóa trên đơn";
+        $basePct   = 100.0;
+        $baseLabel = "Hủy trước nhận phòng >= {$freeHours} giờ — hoàn 100% theo chính sách đã khóa trên đơn";
     } else {
-        $pct   = $latePct;
-        $label = $pct > 0
-            ? ("Hủy sau mốc miễn phí ({$freeHours} giờ) — hoàn {$pct}% theo chính sách đơn")
+        $basePct   = $latePct;
+        $baseLabel = $basePct > 0
+            ? ("Hủy sau mốc miễn phí ({$freeHours} giờ) — hoàn {$basePct}% theo chính sách đơn")
             : 'Hủy ngoài thời hạn miễn phí / gói không hoàn — không hoàn tiền cọc';
     }
 
-    $refundAmt = min($netPaid, round($netPaid * ($pct / 100.0)));
+    $finalPct          = $basePct;
+    $label             = $baseLabel;
+    $tierPolicyApplied = false;
+
+    // 2. Nếu chính sách hủy theo hạng đang kích hoạt, áp dụng phần có lợi hơn cho thành viên
+    if ($tierActive) {
+        $effectiveFreeHours = $freeOk ? max(0, $freeHours - $tierExtraHrs) : $freeHours;
+        $effectiveLatePct   = ($tierPrefPct !== null) ? max($latePct, $tierPrefPct) : $latePct;
+
+        if ($freeOk && $tierExtraHrs > 0 && $hoursLeft >= $effectiveFreeHours && $basePct < 100.0) {
+            $finalPct          = 100.0;
+            $tierPolicyApplied = true;
+            $label             = "Hủy trước nhận phòng >= {$effectiveFreeHours} giờ (mốc gốc {$freeHours} giờ, gia hạn +{$tierExtraHrs} giờ ưu đãi {$tierNameLabel}) — hoàn 100%";
+        } elseif ($effectiveLatePct > $finalPct) {
+            $finalPct          = $effectiveLatePct;
+            $tierPolicyApplied = true;
+            $pctStr            = rtrim(rtrim(number_format($finalPct, 2, '.', ''), '0'), '.');
+            $label             = "Hủy sau mốc miễn phí ({$freeHours} giờ) — hoàn {$pctStr}% theo ưu đãi {$tierNameLabel}";
+        }
+    }
+
+    $refundAmt = min($netPaid, round($netPaid * ($finalPct / 100.0)));
     $feeAmt    = round(max(0.0, $netPaid - $refundAmt), 2);
 
     return [
-        'refund_pct'    => $pct,
-        'refund_amount' => $refundAmt,
-        'fee_amount'    => $feeAmt,
-        'hours_before'  => round($hoursLeft, 1),
-        'policy_label'  => $label,
+        'refund_pct'          => $finalPct,
+        'base_refund_pct'     => $basePct,
+        'refund_amount'       => $refundAmt,
+        'fee_amount'          => $feeAmt,
+        'hours_before'        => round($hoursLeft, 1),
+        'policy_label'        => $label,
+        'tier_policy_applied' => $tierPolicyApplied,
+        'tier_cancel_policy'  => $tierCancel,
     ];
 }

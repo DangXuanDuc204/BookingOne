@@ -34,7 +34,11 @@ PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from src.goi_y_dich_vu import ServiceRecommender, load_service_catalog_from_mysql
+from src.goi_y_dich_vu import (
+    ServiceRecommender,
+    invalidate_service_catalog_cache,
+    load_service_catalog_from_mysql,
+)
 from src.goi_y_ket_hop import HybridRoomRecommender
 from src.goi_y_theo_noi_dung import (
     BUSINESS_TZ_NAME,
@@ -49,8 +53,11 @@ from src.goi_y_theo_noi_dung import (
     _to_int_or_none,
     get_business_now,
     get_business_today_ymd,
+    get_catalog_cache_swr_sec,
     get_catalog_cache_ttl_sec,
+    invalidate_bookingone_catalog_cache,
     load_bookingone_catalog_from_mysql,
+    ping_mysql_health,
 )
 from src.tinh_khoang_cach import kiem_tra_toa_do
 
@@ -90,40 +97,75 @@ DEFAULT_ALLOWED_ORIGINS: List[str] = [
 
 INTERNAL_API_TOKEN_HEADER = "X-BookingOne-Internal-Token"
 INTERNAL_API_TOKEN_ENV_KEY = "BOOKINGONE_INTERNAL_API_TOKEN"
+AI_INTERNAL_API_TOKEN_ENV_KEY = "BOOKINGONE_AI_INTERNAL_TOKEN"
+API_VERSION = "bc173"
 
 
 class DatabaseConnectionError(RuntimeError):
     """Lỗi kết nối hoặc truy vấn cơ sở dữ liệu MySQL."""
 
 
+def _read_token_from_env_file(token_file: str) -> str:
+    """Đọc BOOKINGONE_AI_INTERNAL_TOKEN hoặc BOOKINGONE_INTERNAL_API_TOKEN từ file .env ngoài webroot."""
+    if not token_file or not os.path.isfile(token_file):
+        return ""
+    found: Dict[str, str] = {}
+    try:
+        with open(token_file, "r", encoding="utf-8-sig") as fh:
+            for raw_line in fh:
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                k_clean = k.strip()
+                if k_clean in (AI_INTERNAL_API_TOKEN_ENV_KEY, INTERNAL_API_TOKEN_ENV_KEY):
+                    v_clean = v.strip().strip('"').strip("'")
+                    if v_clean:
+                        found[k_clean] = v_clean
+    except OSError:
+        return ""
+    return found.get(AI_INTERNAL_API_TOKEN_ENV_KEY) or found.get(INTERNAL_API_TOKEN_ENV_KEY) or ""
+
+
 def _resolve_internal_api_token(override: Optional[str] = None) -> str:
     """
-    Nạp mã xác thực nội bộ server-to-server dùng để ủy quyền tham số `exclude_booking_id`.
-    Fail-closed: nếu chưa cấu hình token hợp lệ (rỗng), trả về "" để chặn mọi `exclude_booking_id > 0`.
-    Thứ tự ưu tiên:
+    [BC173 GATE 30] Nạp mã xác thực nội bộ server-to-server dùng cho mọi route dữ liệu/AI & cache invalidation.
+    Thứ tự ưu tiên (đồng bộ 100% với PHP `config/env-loader.php::boGetAiInternalToken()`):
     1. Tham số `internal_api_token` truyền tường minh vào `create_app()` (phục vụ kiểm thử/nhúng).
-    2. Biến môi trường `BOOKINGONE_INTERNAL_API_TOKEN`.
-    3. File ngoài webroot `storage_secure_config/ai_internal_token.local.env`.
+    2. Biến môi trường `BOOKINGONE_AI_INTERNAL_TOKEN` hoặc `BOOKINGONE_INTERNAL_API_TOKEN`.
+    3. File ngoài webroot `config_secrets/ai_internal_token.local.env` (hoặc `BOOKINGONE_AI_TOKEN_ENV_FILE` / `BOOKINGONE_SECRETS_DIR`).
+    4. Fallback ngoài webroot `config_secrets/app_secrets.local.env` và `storage_secure_config/ai_internal_token.local.env`.
     """
     if override is not None:
         return str(override).strip()
-    env_tok = os.getenv(INTERNAL_API_TOKEN_ENV_KEY, "").strip()
-    if env_tok:
-        return env_tok
+    for env_key in (AI_INTERNAL_API_TOKEN_ENV_KEY, INTERNAL_API_TOKEN_ENV_KEY):
+        env_tok = os.getenv(env_key, "").strip()
+        if env_tok:
+            return env_tok
+
     repo_root = os.path.dirname(PROJECT_ROOT)
-    token_file = os.path.join(repo_root, "storage_secure_config", "ai_internal_token.local.env")
-    if os.path.isfile(token_file):
-        try:
-            with open(token_file, "r", encoding="utf-8") as fh:
-                for raw_line in fh:
-                    line = raw_line.strip()
-                    if not line or line.startswith("#") or "=" not in line:
-                        continue
-                    k, v = line.split("=", 1)
-                    if k.strip() == INTERNAL_API_TOKEN_ENV_KEY:
-                        return v.strip().strip('"').strip("'")
-        except OSError:
-            pass
+    secrets_dir = os.getenv("BOOKINGONE_SECRETS_DIR", "").strip() or os.path.join(repo_root, "config_secrets")
+    explicit_file = os.getenv("BOOKINGONE_AI_TOKEN_ENV_FILE", "").strip()
+
+    candidate_files = [
+        explicit_file,
+        os.path.join(secrets_dir, "ai_internal_token.local.env"),
+        os.path.join(repo_root, "config_secrets", "ai_internal_token.local.env"),
+        os.path.join(secrets_dir, "app_secrets.local.env"),
+        os.path.join(repo_root, "config_secrets", "app_secrets.local.env"),
+        os.path.join(repo_root, "storage_secure_config", "ai_internal_token.local.env"),
+    ]
+    seen_paths = set()
+    for path in candidate_files:
+        if not path:
+            continue
+        norm_p = os.path.normcase(os.path.abspath(path))
+        if norm_p in seen_paths:
+            continue
+        seen_paths.add(norm_p)
+        tok = _read_token_from_env_file(path)
+        if tok:
+            return tok
     return ""
 
 
@@ -290,7 +332,9 @@ def _format_recommendation_item(
         "distance_km": item.get("khoang_cach_km"),
         "distance_type": item.get("loai_khoang_cach"),
         "distance_label": item.get("nhan_loai_khoang_cach"),
-        "has_verified_coordinates": item.get("co_toa_do_xac_minh"),
+        "has_verified_coordinates": bool(item.get("co_toa_do_xac_minh")),
+        "is_estimated_coordinates": bool(item.get("toa_do_uoc_luong", False)),
+        "coordinate_accuracy": item.get("muc_do_chinh_xac_toa_do"),
         "rating_scale": item.get("thang_diem_danh_gia"),
         "verified_review_count": item.get("so_danh_gia_xac_thuc"),
         "catalog_review_count": item.get("so_danh_gia_danh_muc"),
@@ -747,6 +791,60 @@ def create_app(
             _cached_service_entry["recommender"] = rec
             return rec
 
+    def _is_internal_token_valid() -> bool:
+        if not expected_internal_token:
+            return False
+        provided = (request.headers.get(INTERNAL_API_TOKEN_HEADER) or "").strip()
+        return bool(provided and hmac.compare_digest(provided, expected_internal_token))
+
+    def _require_internal_auth(
+        endpoint: str,
+        fail_closed_when_unconfigured: bool = False,
+    ) -> Optional[Tuple[Any, int]]:
+        """
+        [BC173 GATE 30] Bảo vệ mọi route dữ liệu/AI/cache-invalidation bằng header `X-BookingOne-Internal-Token`
+        (`hmac.compare_digest`). Khi token được cấu hình (hoặc `fail_closed_when_unconfigured=True`),
+        thiếu hoặc sai header sẽ bị chặn ngay với HTTP 401.
+        """
+        if not expected_internal_token and not fail_closed_when_unconfigured:
+            return None
+        if _is_internal_token_valid():
+            return None
+        logger.warning(
+            "Blocked unauthorized internal API request on %s (missing/invalid %s)",
+            endpoint,
+            INTERNAL_API_TOKEN_HEADER,
+        )
+        return (
+            jsonify({
+                "success": False,
+                "error_code": "unauthorized_internal_api",
+                "message": "Thiếu hoặc sai mã xác thực nội bộ X-BookingOne-Internal-Token.",
+            }),
+            401,
+        )
+
+    def _warm_caches() -> Dict[str, Any]:
+        """Nạp sẵn bộ đệm danh mục phòng, chỉ mục Hybrid và dịch vụ ngay khi khởi động Waitress."""
+        cat = _load_catalog_safe(bypass_cache=False)
+        _get_hybrid_recommender(cat, exclude_booking_id=0)
+        svc_cat = _load_service_catalog_safe(raise_on_error=False, bypass_cache=False)
+        _get_service_recommender(svc_cat)
+        return {
+            "rooms_loaded": len(cat.get("rooms", [])),
+            "services_loaded": len(svc_cat.get("services", [])),
+        }
+
+    app.warm_caches = _warm_caches  # type: ignore[attr-defined]
+
+    @app.after_request
+    def _apply_security_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
     @app.errorhandler(404)
     def handle_not_found(_exc):
         return jsonify({
@@ -766,12 +864,49 @@ def create_app(
     @app.get("/api/health")
     def health_check():
         now_dt = get_business_now()
-        bypass_cache = _parse_bypass_cache_flag(request.args.get("bypass_cache"))
+        is_authenticated = _is_internal_token_valid() if expected_internal_token else True
+        bypass_cache = _parse_bypass_cache_flag(request.args.get("bypass_cache")) if is_authenticated else False
+
+        # [BC173 GATE 30 + Perf] Unauthenticated /api/health: siêu nhẹ (SELECT 1, ~1-2ms), KHÔNG tiết lộ PII/DB counts/port!
+        if expected_internal_token and not is_authenticated:
+            try:
+                if using_default_catalog_loader:
+                    ping = ping_mysql_health()
+                    if not ping.get("ok"):
+                        raise DatabaseConnectionError("Ping MySQL thất bại.")
+                else:
+                    _load_catalog_safe(bypass_cache=False)
+                return jsonify({
+                    "status": "healthy",
+                    "service": "BookingOne Hybrid Recommendation API",
+                    "version": API_VERSION,
+                    "authenticated": False,
+                }), 200
+            except DatabaseConnectionError:
+                return jsonify({
+                    "status": "unhealthy",
+                    "service": "BookingOne Hybrid Recommendation API",
+                    "version": API_VERSION,
+                    "error_code": "database_unavailable",
+                    "message": "Không thể kết nối cơ sở dữ liệu hệ thống. Vui lòng thử lại sau.",
+                }), 503
+            except Exception as exc:
+                logger.error("Unexpected lightweight health check error: %s", type(exc).__name__)
+                return jsonify({
+                    "status": "unhealthy",
+                    "service": "BookingOne Hybrid Recommendation API",
+                    "version": API_VERSION,
+                    "error_code": "database_unavailable",
+                    "message": "Không thể kết nối cơ sở dữ liệu hệ thống. Vui lòng thử lại sau.",
+                }), 503
+
         try:
             catalog = _load_catalog_safe(bypass_cache=bypass_cache)
             return jsonify({
                 "status": "healthy",
                 "service": "BookingOne Hybrid Recommendation API",
+                "version": API_VERSION,
+                "authenticated": True,
                 "database": "connected",
                 "database_name": catalog.get("database_name"),
                 "server_time": now_dt.isoformat(timespec="seconds"),
@@ -782,6 +917,7 @@ def create_app(
                 "mysql_curdate": catalog.get("mysql_curdate"),
                 "api_port": int(os.getenv("FLASK_PORT", "5000")),
                 "catalog_cache_ttl_sec": get_catalog_cache_ttl_sec(),
+                "catalog_cache_swr_sec": get_catalog_cache_swr_sec(),
                 "total_room_types": len(catalog.get("rooms", [])),
                 "total_amenities": len(catalog.get("amenities", [])),
             }), 200
@@ -789,6 +925,7 @@ def create_app(
             return jsonify({
                 "status": "unhealthy",
                 "service": "BookingOne Hybrid Recommendation API",
+                "version": API_VERSION,
                 "database": "unavailable",
                 "database_name": None,
                 "server_time": now_dt.isoformat(timespec="seconds"),
@@ -805,6 +942,60 @@ def create_app(
                 "message": "Lỗi xử lý nội bộ hệ thống.",
             }), 500
 
+    @app.post("/api/cache/invalidate")
+    @app.post("/api/internal/cache/invalidate")
+    def invalidate_cache_endpoint():
+        """
+        [BC173 Priority 5 & 8] Xóa ngay bộ đệm danh mục phòng/dịch vụ sau khi PHP cập nhật DB
+        (đặt phòng, hủy đơn, đổi giá GIA_PHONG, dừng bán PHONG_TON). Luôn yêu cầu X-BookingOne-Internal-Token.
+        """
+        auth_err = _require_internal_auth("/api/cache/invalidate", fail_closed_when_unconfigured=True)
+        if auth_err is not None:
+            return auth_err
+
+        payload = request.get_json(force=False, silent=True)
+        if payload is None:
+            payload = {}
+        if not isinstance(payload, dict):
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_payload",
+                "message": "Body phải là JSON object.",
+            }), 400
+
+        scope = str(payload.get("scope", "all") or "all").strip().lower()
+        if scope not in ("all", "catalog", "service", "rooms", "services"):
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_scope",
+                "message": "scope chỉ hỗ trợ: all, catalog, service.",
+            }), 400
+
+        invalidated: List[str] = []
+        if scope in ("all", "catalog", "rooms"):
+            invalidate_bookingone_catalog_cache()
+            with _index_cache_lock:
+                _cached_hybrid_entry["catalog_ref"] = None
+                _cached_hybrid_entry["recommender"] = None
+            invalidated.append("catalog")
+
+        if scope in ("all", "service", "services"):
+            invalidate_service_catalog_cache()
+            with _index_cache_lock:
+                _cached_service_entry["catalog_ref"] = None
+                _cached_service_entry["recommender"] = None
+            invalidated.append("service")
+
+        logger.info("Cache invalidated via internal API (scope=%s, targets=%s)", scope, ",".join(invalidated))
+        return jsonify({
+            "success": True,
+            "scope": scope,
+            "invalidated": invalidated,
+            "server_time": get_business_now().isoformat(timespec="seconds"),
+            "checkout_price_source": "mysql_gia_phong",
+            "note": "Bộ đệm AI discovery đã được làm mới; Checkout (dat-phong.php & xu-ly-dat-phong.php) luôn truy vấn trực tiếp MariaDB live.",
+        }), 200
+
     @app.post("/api/service-recommendations")
     def get_service_recommendations():
         """
@@ -812,6 +1003,9 @@ def create_app(
         không chạy lại Hybrid chọn phòng. Tương thích ngược 100% với cả PHP checkout
         (`booking-request-functions.php` đọc `score` & `reason`) và JSON client đọc `suitability_score`.
         """
+        auth_err = _require_internal_auth("/api/service-recommendations")
+        if auth_err is not None:
+            return auth_err
         try:
             payload = request.get_json(force=False, silent=False)
         except BadRequest:
@@ -965,7 +1159,12 @@ def create_app(
         """
         Kiểm tra tồn phòng khả dụng 2 chiều `#96` (BC165 Chiều 2A) cho một `room_type_id` trên `[checkin, checkout)`,
         đồng bộ 100% quy tắc với PHP `includes/inventory-functions.php::checkRoomAvailability()`.
+        [BC173] Mặc định `bypass_cache=True` để đảm bảo độ tươi tồn phòng trực tiếp (singleflight bảo vệ chống bão query);
+        Checkout PHP (`dat-phong.php`, `xu-ly-dat-phong.php`) luôn truy vấn thẳng MariaDB với `SELECT ... FOR UPDATE`.
         """
+        auth_err = _require_internal_auth("/api/room-availability")
+        if auth_err is not None:
+            return auth_err
         try:
             payload = request.get_json(force=False, silent=False)
         except BadRequest:
@@ -998,7 +1197,12 @@ def create_app(
         if excl_err is not None:
             return excl_err
 
-        bypass_cache = _parse_bypass_cache_flag(payload.get("bypass_cache"))
+        # [BC173 Priority 5] /api/room-availability mặc định bypass_cache=True để đọc độ tươi mới nhất từ MariaDB
+        # (vẫn được bảo vệ bằng singleflight coalescing; Checkout PHP luôn truy vấn MariaDB trực tiếp với FOR UPDATE).
+        if "bypass_cache" in payload and payload.get("bypass_cache") is not None:
+            bypass_cache = _parse_bypass_cache_flag(payload.get("bypass_cache"))
+        else:
+            bypass_cache = True
         try:
             catalog = _load_catalog_safe(bypass_cache=bypass_cache)
             cb = _get_hybrid_recommender(catalog, exclude_booking_id=0).content_recommender
@@ -1016,6 +1220,8 @@ def create_app(
         base_resp: Dict[str, Any] = {
             "success": True,
             "bidirectional_96_protection": True,
+            "cache_mode": "live_mysql_bypass_cache" if bypass_cache else "cached_catalog",
+            "checkout_freshness_note": "Checkout (dat-phong.php & xu-ly-dat-phong.php) ALWAYS queries live MariaDB directly with SELECT ... FOR UPDATE.",
             "room_type_id": room_type_id,
             "checkin": checkin,
             "checkout": checkout,
@@ -1115,6 +1321,9 @@ def create_app(
 
     @app.post("/api/recommendations")
     def get_recommendations():
+        auth_err = _require_internal_auth("/api/recommendations")
+        if auth_err is not None:
+            return auth_err
         # 1. Kiểm tra JSON đầu vào
         try:
             payload = request.get_json(force=False, silent=False)
@@ -1324,7 +1533,10 @@ def create_app(
             pre_radius_count = len(raw_items)
             filtered_items = [
                 it for it in raw_items
-                if it.get("khoang_cach_km") is not None and float(it["khoang_cach_km"]) <= radius_km
+                if not it.get("toa_do_uoc_luong")
+                and it.get("co_toa_do_xac_minh") is True
+                and it.get("khoang_cach_km") is not None
+                and float(it["khoang_cach_km"]) <= radius_km
             ]
             total_valid_candidates = len(filtered_items)
             raw_items = filtered_items[:top_n]
@@ -1417,6 +1629,9 @@ def create_app(
 
     @app.get("/api/price-model-status")
     def price_model_status():
+        auth_err = _require_internal_auth("/api/price-model-status")
+        if auth_err is not None:
+            return auth_err
         quality_path = os.path.join(PROJECT_ROOT, "data", "bookingone_vnd_price_quality_report.json")
         vnd_model_path = os.path.join(PROJECT_ROOT, "models", "bookingone_price_model_vnd.joblib")
         eur_model_path = os.path.join(PROJECT_ROOT, "models", "bookingone_price_model.joblib")

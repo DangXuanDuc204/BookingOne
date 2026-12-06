@@ -1,0 +1,111 @@
+{
+  "artifact": "w3_defect_fix_c_proof.json",
+  "agent": "w3-defect-fixer-c",
+  "project": "BookingOne BC173",
+  "phase": "Phase 3C Surgical Defect Fixes (DEF-BC173-OPS-04 & OBS-BC173-CUST-07)",
+  "completed_at": "2026-12-06T15:43:30+07:00",
+  "source_reports": [
+    "board#529 (qa-customer-173)",
+    "board#531 (qa-operator-173)",
+    "board#532 (coordinator assignment)"
+  ],
+  "owned_files_edited": [
+    "booking_khach_san/assets/js/admin-v2.js",
+    "booking_khach_san/chi-tiet-don-dat-phong.php",
+    "booking_khach_san/in-phieu-dat-phong.php"
+  ],
+  "syntax_and_integrity_checks": {
+    "js_node_check": {
+      "file": "booking_khach_san/assets/js/admin-v2.js",
+      "command": "node --check booking_khach_san/assets/js/admin-v2.js",
+      "exit_code": 0,
+      "errors": 0
+    },
+    "php_lint": {
+      "passed": 2,
+      "total": 2,
+      "errors": 0,
+      "files": [
+        "booking_khach_san/chi-tiet-don-dat-phong.php",
+        "booking_khach_san/in-phieu-dat-phong.php"
+      ]
+    },
+    "live_http_probes": {
+      "admin_v2_js_status": 200,
+      "admin_v2_js_fix_marker_served": true,
+      "chi_tiet_don_dat_phong_unauth_status": 302,
+      "in_phieu_dat_phong_unauth_status": 302,
+      "php_errors_detected": 0
+    },
+    "db_pollution_check": {
+      "zero_writes_performed": true,
+      "booking_695_ext_req_8_status": "cho_duyet",
+      "booking_695_ext_req_9_status": "cho_duyet"
+    }
+  },
+  "defects_fixed": [
+    {
+      "id": "DEF-BC173-OPS-04",
+      "severity": "P1-Critical",
+      "files": [
+        "booking_khach_san/assets/js/admin-v2.js"
+      ],
+      "root_cause": "Across 25+ admin forms, [data-adm-confirm] is placed on <form> rather than <button>. Previously, click handling stored <form> itself as pendingTrigger (intercepting clicks on child inputs like ly_do), #haConfirmProceedBtn called f.requestSubmit(f) which threw TypeError and fell back to lockAdminForm(f, f), and getAdminSubmitButtons(f, f) appended <form> to buttons causing lockAdminForm to overwrite form.innerHTML with the spinner and wipe out all form inputs (csrf_token, action, request_id, ly_do) right before f.submit(), yielding empty POST bodies and HTTP 403 CSRF rejections.",
+      "changes": [
+        "Added strict button helpers isAdminSubmitButton(el), isAdminButtonLike(el), hasConfirmAttr(el), and shared openAdminConfirmModal(form, confirmSource, submitterBtn).",
+        "Click handler (L162-217): when trig.tagName === 'FORM', never intercepts clicks on non-submit children (<input type='text'>, <textarea>, <select>, <label>, <button type='button'>); only intercepts clicks on an actual enabled submit button belonging to that form, storing that button as pendingTrigger and the form as pendingForm.",
+        "Submit handler (L363-406): supports native submit events (e.g., pressing Enter inside <input name='ly_do'>) on <form data-adm-confirm> and <button data-ha-confirm> using e.submitter || form._haLastSubmitter, opening the confirm modal before locking, and consuming data-ha-confirmed cleanly once confirmed.",
+        "getAdminSubmitButtons(form, extraBtn) (L222-240) and lockAdminForm(form, submitter) (L300-351): strictly reject FORM and non-button elements (extraBtn !== form && isAdminButtonLike(extraBtn)) so lockAdminForm can never overwrite form.innerHTML or mirror a <form> element.",
+        "#haConfirmProceedBtn handler (L415-478): computes validSubmitter strictly as a real enabled submit button belonging to f (t && t !== f && isAdminSubmitButton(t)), calls f.requestSubmit(validSubmitter) when valid (or f.requestSubmit() otherwise), and falls back safely to lockAdminForm(f, validSubmitter) + HTMLFormElement.prototype.submit.call(f) while preserving all inputs/textareas/selects.",
+        "Clearing pendingForm/pendingTrigger and stale _haLastSubmitter when haGlobalConfirmModal is closed/cancelled."
+      ],
+      "real_chrome_verification": {
+        "engine": "Headless Google Chrome (CDP) against local loopback test harness loading live booking_khach_san/assets/js/admin-v2.js",
+        "total_assertions": 18,
+        "passed": 18,
+        "failed": 0,
+        "scenarios_verified": [
+          "Clicking #lyDoInput, #selOpt, #txtArea, #nonSubmitBtn, and <label> inside <form data-adm-confirm> does NOT open #haGlobalConfirmModal (users type freely).",
+          "HTML5 validation (required minlength='5' on ly_do) blocks confirm modal when invalid.",
+          "Clicking submit button (and child <i> icon) with valid ly_do opens #haGlobalConfirmModal; cancelling preserves all form inputs with 0 submissions.",
+          "Confirming reject form (#YC9 replica) submits full HTTP POST body with csrf_token, action, request_id, ly_do, extra_select, extra_note intact.",
+          "Confirming approve form (#YC8 replica) submits full HTTP POST body with csrf_token, action, request_id intact.",
+          "Pressing Enter inside <input name='ly_do'> in <form data-adm-confirm> opens #haGlobalConfirmModal and confirming submits full HTTP POST body intact.",
+          "Clicking <button type='submit' name='btn_act' value='checkin_now' data-ha-confirm='...'> opens modal and confirming submits full POST body including mirrored btn_act=checkin_now.",
+          "Fallback path with form.requestSubmit=undefined preserves all form inputs (never wipes form.innerHTML) and submits full HTTP POST body."
+        ]
+      }
+    },
+    {
+      "id": "OBS-BC173-CUST-07",
+      "severity": "P3-Minor",
+      "files": [
+        "booking_khach_san/chi-tiet-don-dat-phong.php",
+        "booking_khach_san/in-phieu-dat-phong.php"
+      ],
+      "root_cause": "PHAN_PHONG_LUUTRU queries filtered only Trang_Thai <> 'da_huy', leaving previously transferred rooms (Trang_Thai = 'da_chuyen', e.g. ND-101) mixed into currently assigned room pills on customer booking detail and printable voucher pages.",
+      "changes": [
+        "chi-tiet-don-dat-phong.php:71 updated filter from ppl.Trang_Thai <> 'da_huy' to ppl.Trang_Thai NOT IN ('da_huy', 'da_chuyen').",
+        "in-phieu-dat-phong.php:79 updated filter from ppl.Trang_Thai <> 'da_huy' to ppl.Trang_Thai NOT IN ('da_huy', 'da_chuyen')."
+      ],
+      "read_only_db_verification": {
+        "booking_id": 695,
+        "unfiltered_rows": [
+          { "Ma_Phan_Phong": 4, "Trang_Thai": "da_chuyen", "So_Phong": "ND-101" },
+          { "Ma_Phan_Phong": 5, "Trang_Thai": "dang_o", "So_Phong": "ND-201" },
+          { "Ma_Phan_Phong": 6, "Trang_Thai": "dang_o", "So_Phong": "ND-102" }
+        ],
+        "filtered_rows": [
+          { "Ma_Phan_Phong": 5, "Trang_Thai": "dang_o", "So_Phong": "ND-201" },
+          { "Ma_Phan_Phong": 6, "Trang_Thai": "dang_o", "So_Phong": "ND-102" }
+        ],
+        "transferred_room_ND_101_excluded": true,
+        "active_rooms_ND_201_ND_102_retained": true
+      }
+    }
+  ],
+  "privacy_and_security": {
+    "pii_in_proof": false,
+    "secrets_in_proof": false
+  }
+}

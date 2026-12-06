@@ -48,7 +48,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.api_goi_y import create_app
+from src.api_goi_y import _resolve_internal_api_token, create_app
 from src.benchmark_ml_bc162 import FEATURES, RAW_CSV
 from src.goi_y_dich_vu import (
     LATE_CHECKOUT_POLICY_DISCLOSURE,
@@ -208,6 +208,9 @@ def test_bc163_11_2_late_checkout_96_turnover_guard_all_branches():
         service_catalog_loader=lambda: _build_bc163_service_fixture(inv_rows),
     )
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
 
     # Case 1: Zero turnover stock on checkout_date -> #96 EXCLUDED from ranked_services, flagged unavailable_for_dates
     r_zero = client.post("/api/service-recommendations", json={
@@ -304,6 +307,9 @@ def test_bc163_11_2_hybrid_recommendations_forwards_checkout_turnover_guard():
     svc_cat = _build_bc163_service_fixture(cat["inventory"])
     app = create_app(catalog_loader=lambda: cat, service_catalog_loader=lambda: svc_cat)
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
 
     resp = client.post("/api/recommendations", json={
         "checkin": "2026-12-10", "checkout": "2026-12-12", "adults": 2, "rooms": 1, "mode": "bookable", "top_n": 5
@@ -434,6 +440,9 @@ def test_bc163_11_4_vnd_price_readiness_aligned_with_finance():
     # Flask /api/price-model-status endpoint parity
     app = create_app(catalog_loader=build_test_bookable_catalog, price_quality_loader=lambda: audit)
     client = app.test_client()
+    tok = _resolve_internal_api_token()
+    if tok:
+        client.environ_base["HTTP_X_BOOKINGONE_INTERNAL_TOKEN"] = tok
     resp = client.get("/api/price-model-status")
     assert resp.status_code == 200
     body = resp.get_json()

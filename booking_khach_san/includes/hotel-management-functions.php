@@ -2477,3 +2477,662 @@ function deleteManagedHotelImage(PDO $db, int $userId, string $role, int $hotelI
     }
     return ['success' => true, 'http_status' => 200, 'message' => 'Đã xóa ảnh #' . $imageId . ' khỏi khách sạn.'];
 }
+
+// ============================================================================
+// [BC173 / WR-HA-002] HOTEL MANAGER PIN (PBKDF2-HMAC-SHA256 + PER-HOTEL SALT)
+// ============================================================================
+
+if (!defined('BO_MANAGER_PIN_PBKDF2_ITERATIONS')) {
+    define('BO_MANAGER_PIN_PBKDF2_ITERATIONS', 100000);
+}
+if (!defined('BO_MANAGER_PIN_PBKDF2_LENGTH')) {
+    define('BO_MANAGER_PIN_PBKDF2_LENGTH', 64);
+}
+if (!defined('BO_MANAGER_PIN_SESSION_TTL')) {
+    define('BO_MANAGER_PIN_SESSION_TTL', 1800); // 30 minutes
+}
+if (!defined('BO_MANAGER_PIN_MAX_ATTEMPTS')) {
+    define('BO_MANAGER_PIN_MAX_ATTEMPTS', 5);
+}
+if (!defined('BO_MANAGER_PIN_LOCKOUT_WINDOW')) {
+    define('BO_MANAGER_PIN_LOCKOUT_WINDOW', 900); // 15 minutes
+}
+
+/**
+ * Internal helper: ensure rate-limit & security audit functions are loaded.
+ */
+function boEnsureManagerPinSecurityLibs(): void
+{
+    if (!function_exists('boRateLimitCheck') || !function_exists('boLogSecurityAudit')) {
+        $rlFile = __DIR__ . '/rate-limit-functions.php';
+        if (is_file($rlFile)) {
+            require_once $rlFile;
+        }
+    }
+}
+
+/**
+ * Internal helper: defensive check that KHACHSAN PIN columns exist in live DB.
+ */
+function boHotelManagerPinColumnsExist(PDO $db): bool
+{
+    static $cached = null;
+    if ($cached !== null) {
+        return $cached;
+    }
+    try {
+        $st = $db->query("SHOW COLUMNS FROM KHACHSAN LIKE 'Yeu_Cau_PIN_Quan_Ly'");
+        $cached = (bool)$st->fetchColumn();
+    } catch (Throwable $e) {
+        $cached = false;
+    }
+    return $cached;
+}
+
+/**
+ * Internal helper: resolve actor role when caller passes only $actorId.
+ */
+function boResolveActorRoleForPin(PDO $db, int $actorId, ?string $actorRole = null): string
+{
+    $roleClean = trim((string)$actorRole);
+    if ($roleClean !== '') {
+        return $roleClean;
+    }
+    if (function_exists('currentUserId') && function_exists('currentUserRole') && currentUserId() === $actorId && $actorId > 0) {
+        $sessRole = trim((string)currentUserRole());
+        if ($sessRole !== '') {
+            return $sessRole;
+        }
+    }
+    if ($actorId <= 0) {
+        return '';
+    }
+    try {
+        $st = $db->prepare('SELECT Vai_Tro FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :uid LIMIT 1');
+        $st->execute([':uid' => $actorId]);
+        return trim((string)($st->fetchColumn() ?: ''));
+    } catch (Throwable $e) {
+        return '';
+    }
+}
+
+/**
+ * Compute PBKDF2-HMAC-SHA256 hash of a hotel manager PIN using cryptographic per-hotel salt.
+ */
+function boHashHotelManagerPin(string $pin, string $salt): string
+{
+    return hash_pbkdf2(
+        'sha256',
+        $pin,
+        $salt,
+        BO_MANAGER_PIN_PBKDF2_ITERATIONS,
+        BO_MANAGER_PIN_PBKDF2_LENGTH,
+        false
+    );
+}
+
+/**
+ * Check whether a hotel actively requires Hotel Manager PIN verification (WR-HA-002).
+ * Returns false whenever Yeu_Cau_PIN_Quan_Ly = 0 or no PIN hash is configured yet.
+ */
+function boHotelRequiresManagerPin(PDO $db, int $hotelId): bool
+{
+    if ($hotelId <= 0 || !boHotelManagerPinColumnsExist($db)) {
+        return false;
+    }
+    try {
+        $st = $db->prepare("
+            SELECT Yeu_Cau_PIN_Quan_Ly, Ma_PIN_Quan_Ly_Hash
+            FROM   KHACHSAN
+            WHERE  Ma_Khach_San = :hid
+            LIMIT  1
+        ");
+        $st->execute([':hid' => $hotelId]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return false;
+        }
+        return ((int)($row['Yeu_Cau_PIN_Quan_Ly'] ?? 0) === 1)
+            && trim((string)($row['Ma_PIN_Quan_Ly_Hash'] ?? '')) !== '';
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
+/**
+ * Check if the current PHP session has verified the Manager PIN for $hotelId within TTL (default 30 min).
+ */
+function boIsHotelManagerPinSessionVerified(int $hotelId, int $ttlSeconds = BO_MANAGER_PIN_SESSION_TTL): bool
+{
+    if ($hotelId <= 0 || !isset($_SESSION) || !is_array($_SESSION)) {
+        return false;
+    }
+    $ttl = max(60, $ttlSeconds);
+    $ts = 0;
+    if (isset($_SESSION['ha_pin_verified'][$hotelId])) {
+        $ts = (int)$_SESSION['ha_pin_verified'][$hotelId];
+    } elseif (isset($_SESSION['bo_hotel_pin_unlocked'][$hotelId])) {
+        $ts = (int)$_SESSION['bo_hotel_pin_unlocked'][$hotelId];
+    }
+    if ($ts <= 0) {
+        return false;
+    }
+    if ((time() - $ts) > $ttl) {
+        unset($_SESSION['ha_pin_verified'][$hotelId], $_SESSION['bo_hotel_pin_unlocked'][$hotelId]);
+        return false;
+    }
+    return true;
+}
+
+/**
+ * Record session-scoped Manager PIN verification timestamp for $hotelId.
+ */
+function boMarkHotelManagerPinSessionVerified(int $hotelId): void
+{
+    if ($hotelId <= 0) {
+        return;
+    }
+    if (!isset($_SESSION) || !is_array($_SESSION)) {
+        $_SESSION = [];
+    }
+    if (!isset($_SESSION['ha_pin_verified']) || !is_array($_SESSION['ha_pin_verified'])) {
+        $_SESSION['ha_pin_verified'] = [];
+    }
+    if (!isset($_SESSION['bo_hotel_pin_unlocked']) || !is_array($_SESSION['bo_hotel_pin_unlocked'])) {
+        $_SESSION['bo_hotel_pin_unlocked'] = [];
+    }
+    $now = time();
+    $_SESSION['ha_pin_verified'][$hotelId]       = $now;
+    $_SESSION['bo_hotel_pin_unlocked'][$hotelId] = $now;
+}
+
+/**
+ * Clear session-scoped Manager PIN verification state (single hotel or all hotels).
+ */
+function boClearHotelManagerPinSession(?int $hotelId = null): void
+{
+    if (!isset($_SESSION) || !is_array($_SESSION)) {
+        return;
+    }
+    if ($hotelId === null) {
+        unset($_SESSION['ha_pin_verified'], $_SESSION['bo_hotel_pin_unlocked']);
+        return;
+    }
+    unset($_SESSION['ha_pin_verified'][$hotelId], $_SESSION['bo_hotel_pin_unlocked'][$hotelId]);
+}
+
+/**
+ * Read non-secret Manager PIN configuration status for a hotel (never exposes hash or salt).
+ */
+function boGetHotelManagerPinStatus(PDO $db, int $hotelId): array
+{
+    $empty = [
+        'hotel_id'         => $hotelId,
+        'supported'        => false,
+        'has_pin'          => false,
+        'require_pin'      => false,
+        'updated_at'       => null,
+        'session_verified' => false,
+        'ttl_remaining'    => 0,
+    ];
+    if ($hotelId <= 0 || !boHotelManagerPinColumnsExist($db)) {
+        return $empty;
+    }
+    try {
+        $st = $db->prepare("
+            SELECT Ma_PIN_Quan_Ly_Hash, Yeu_Cau_PIN_Quan_Ly, Ngay_Cap_Nhat_PIN
+            FROM   KHACHSAN
+            WHERE  Ma_Khach_San = :hid
+            LIMIT  1
+        ");
+        $st->execute([':hid' => $hotelId]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return $empty;
+        }
+        $hasPin     = trim((string)($row['Ma_PIN_Quan_Ly_Hash'] ?? '')) !== '';
+        $requirePin = ((int)($row['Yeu_Cau_PIN_Quan_Ly'] ?? 0) === 1) && $hasPin;
+        $verified   = boIsHotelManagerPinSessionVerified($hotelId);
+        $ttlRem     = 0;
+        if ($verified) {
+            $ts = (int)($_SESSION['ha_pin_verified'][$hotelId] ?? ($_SESSION['bo_hotel_pin_unlocked'][$hotelId] ?? 0));
+            $ttlRem = max(0, BO_MANAGER_PIN_SESSION_TTL - (time() - $ts));
+        }
+        return [
+            'hotel_id'         => $hotelId,
+            'supported'        => true,
+            'has_pin'          => $hasPin,
+            'require_pin'      => $requirePin,
+            'updated_at'       => $row['Ngay_Cap_Nhat_PIN'] ?? null,
+            'session_verified' => $verified,
+            'ttl_remaining'    => $ttlRem,
+        ];
+    } catch (Throwable $e) {
+        return $empty;
+    }
+}
+
+/**
+ * Set, rotate, or toggle Hotel Manager PIN (WR-HA-002).
+ * Uses cryptographic per-hotel random salt (bin2hex(random_bytes(16))) + PBKDF2-HMAC-SHA256 (100,000 iterations).
+ */
+function boSetHotelManagerPin(
+    PDO $db,
+    int $hotelId,
+    string $pin,
+    bool $requirePin,
+    int $actorId,
+    ?string $actorRole = null
+): array {
+    boEnsureManagerPinSecurityLibs();
+
+    if (!boHotelManagerPinColumnsExist($db)) {
+        return [
+            'success'     => false,
+            'http_status' => 503,
+            'message'     => 'Cơ sở dữ liệu chưa có cột cấu hình PIN quản lý khách sạn.',
+        ];
+    }
+    if ($hotelId <= 0 || $actorId <= 0) {
+        return [
+            'success'     => false,
+            'http_status' => 400,
+            'message'     => 'Thông tin khách sạn hoặc người thực hiện không hợp lệ.',
+        ];
+    }
+
+    $resolvedRole = boResolveActorRoleForPin($db, $actorId, $actorRole);
+    $perm = userCanManageHotel($db, $actorId, $resolvedRole, $hotelId);
+    if (empty($perm['allowed'])) {
+        if (function_exists('boLogSecurityAudit')) {
+            boLogSecurityAudit($db, 'hotel_pin_set_denied', 'warning', $actorId, $resolvedRole, 'Unauthorized Manager PIN update attempt on hotel #' . $hotelId);
+        }
+        return [
+            'success'     => false,
+            'http_status' => (int)($perm['http_status'] ?? 403),
+            'message'     => (string)($perm['message'] ?? 'Bạn không có quyền cấu hình PIN quản lý cho khách sạn này.'),
+        ];
+    }
+
+    $pinClean = trim($pin);
+    $existingHash = trim((string)($perm['hotel']['Ma_PIN_Quan_Ly_Hash'] ?? ''));
+    $existingSalt = trim((string)($perm['hotel']['Ma_PIN_Quan_Ly_Salt'] ?? ''));
+
+    if ($pinClean !== '') {
+        if (!preg_match('/^\d{4,8}$/', $pinClean)) {
+            return [
+                'success'     => false,
+                'http_status' => 400,
+                'message'     => 'Mã PIN quản lý phải gồm từ 4 đến 8 chữ số (0–9).',
+            ];
+        }
+        $salt = bin2hex(random_bytes(16));
+        $hash = boHashHotelManagerPin($pinClean, $salt);
+
+        $upd = $db->prepare("
+            UPDATE KHACHSAN
+            SET Ma_PIN_Quan_Ly_Hash = :hash,
+                Ma_PIN_Quan_Ly_Salt = :salt,
+                Yeu_Cau_PIN_Quan_Ly = :req,
+                Ngay_Cap_Nhat_PIN   = NOW(),
+                Ngay_Cap_Nhat       = NOW()
+            WHERE Ma_Khach_San = :hid
+        ");
+        $upd->execute([
+            ':hash' => $hash,
+            ':salt' => $salt,
+            ':req'  => $requirePin ? 1 : 0,
+            ':hid'  => $hotelId,
+        ]);
+
+        if (function_exists('boRateLimitReset')) {
+            boRateLimitReset('hotel_manager_pin', $actorId . '|' . $hotelId);
+        }
+        if ($requirePin) {
+            boMarkHotelManagerPinSessionVerified($hotelId);
+        } else {
+            boClearHotelManagerPinSession($hotelId);
+        }
+        if (function_exists('boLogSecurityAudit')) {
+            boLogSecurityAudit(
+                $db,
+                'hotel_pin_updated',
+                'info',
+                $actorId,
+                $resolvedRole,
+                'Hotel #' . $hotelId . ' Manager PIN updated (require_pin=' . ($requirePin ? '1' : '0') . ', algo=pbkdf2_sha256_100k)'
+            );
+        }
+
+        return [
+            'success'     => true,
+            'http_status' => 200,
+            'hotel_id'    => $hotelId,
+            'require_pin' => $requirePin,
+            'pin_updated' => true,
+            'message'     => $requirePin
+                ? 'Đã lưu mã PIN quản lý và bật yêu cầu xác thực PIN cho khách sạn.'
+                : 'Đã cập nhật mã PIN quản lý (hiện đang tắt yêu cầu xác thực PIN).',
+        ];
+    }
+
+    // Empty $pinClean: toggle Yeu_Cau_PIN_Quan_Ly only
+    if ($requirePin && ($existingHash === '' || $existingSalt === '')) {
+        return [
+            'success'     => false,
+            'http_status' => 400,
+            'message'     => 'Vui lòng thiết lập mã PIN quản lý mới (4–8 chữ số) trước khi bật chế độ yêu cầu PIN.',
+        ];
+    }
+
+    $updToggle = $db->prepare("
+        UPDATE KHACHSAN
+        SET Yeu_Cau_PIN_Quan_Ly = :req,
+            Ngay_Cap_Nhat_PIN   = NOW(),
+            Ngay_Cap_Nhat       = NOW()
+        WHERE Ma_Khach_San = :hid
+    ");
+    $updToggle->execute([
+        ':req' => $requirePin ? 1 : 0,
+        ':hid' => $hotelId,
+    ]);
+
+    if ($requirePin) {
+        boMarkHotelManagerPinSessionVerified($hotelId);
+    } else {
+        boClearHotelManagerPinSession($hotelId);
+    }
+
+    if (function_exists('boLogSecurityAudit')) {
+        boLogSecurityAudit(
+            $db,
+            'hotel_pin_toggled',
+            'info',
+            $actorId,
+            $resolvedRole,
+            'Hotel #' . $hotelId . ' Manager PIN requirement toggled to ' . ($requirePin ? 'ENABLED' : 'DISABLED')
+        );
+    }
+
+    return [
+        'success'     => true,
+        'http_status' => 200,
+        'hotel_id'    => $hotelId,
+        'require_pin' => $requirePin,
+        'pin_updated' => false,
+        'message'     => $requirePin
+            ? 'Đã bật yêu cầu xác thực PIN quản lý cho khách sạn.'
+            : 'Đã tắt yêu cầu xác thực PIN quản lý cho khách sạn.',
+    ];
+}
+
+/**
+ * Blueprint-compatible alias wrapper for boSetHotelManagerPin().
+ */
+function boSaveHotelManagerPin(PDO $db, int $hotelId, int $actorId, ?string $newPin, bool $enableFlag): array
+{
+    return boSetHotelManagerPin($db, $hotelId, (string)($newPin ?? ''), $enableFlag, $actorId);
+}
+
+/**
+ * Verify Hotel Manager PIN with rate-limiting (5 failed attempts / 15 min), hash_equals,
+ * security audit logging, and 30-min session unlock (WR-HA-002).
+ */
+function boVerifyHotelManagerPin(
+    PDO $db,
+    int $hotelId,
+    string $pin,
+    int $actorId,
+    ?string $actorRole = null
+): array {
+    boEnsureManagerPinSecurityLibs();
+
+    if (!boHotelManagerPinColumnsExist($db)) {
+        return [
+            'success'     => false,
+            'verified'    => false,
+            'locked'      => false,
+            'attempts'    => 0,
+            'remaining'   => BO_MANAGER_PIN_MAX_ATTEMPTS,
+            'retry_after' => 0,
+            'http_status' => 503,
+            'message'     => 'Tính năng xác thực PIN quản lý chưa sẵn sàng trên cơ sở dữ liệu.',
+        ];
+    }
+
+    if ($hotelId <= 0 || $actorId <= 0) {
+        return [
+            'success'     => false,
+            'verified'    => false,
+            'locked'      => false,
+            'attempts'    => 0,
+            'remaining'   => BO_MANAGER_PIN_MAX_ATTEMPTS,
+            'retry_after' => 0,
+            'http_status' => 400,
+            'message'     => 'Thông tin xác thực PIN không hợp lệ.',
+        ];
+    }
+
+    $resolvedRole = boResolveActorRoleForPin($db, $actorId, $actorRole);
+    $perm = userCanManageHotel($db, $actorId, $resolvedRole, $hotelId);
+    if (empty($perm['allowed'])) {
+        if (function_exists('boLogSecurityAudit')) {
+            boLogSecurityAudit($db, 'hotel_pin_verify_denied', 'warning', $actorId, $resolvedRole, 'Unauthorized Manager PIN verification attempt on hotel #' . $hotelId);
+        }
+        return [
+            'success'     => false,
+            'verified'    => false,
+            'locked'      => false,
+            'attempts'    => 0,
+            'remaining'   => 0,
+            'retry_after' => 0,
+            'http_status' => (int)($perm['http_status'] ?? 403),
+            'message'     => (string)($perm['message'] ?? 'Bạn không có quyền truy cập khách sạn này.'),
+        ];
+    }
+
+    $rateKey = $actorId . '|' . $hotelId;
+    if (function_exists('boRateLimitCheck')) {
+        $rlPre = boRateLimitCheck(
+            'hotel_manager_pin',
+            $rateKey,
+            BO_MANAGER_PIN_MAX_ATTEMPTS,
+            BO_MANAGER_PIN_LOCKOUT_WINDOW,
+            false
+        );
+        if (empty($rlPre['allowed'])) {
+            $retrySec = max(1, (int)($rlPre['retry_after'] ?? BO_MANAGER_PIN_LOCKOUT_WINDOW));
+            $retryMin = max(1, (int)ceil($retrySec / 60));
+            if (function_exists('boLogSecurityAudit')) {
+                boLogSecurityAudit(
+                    $db,
+                    'hotel_pin_rate_limited',
+                    'warning',
+                    $actorId,
+                    $resolvedRole,
+                    'Hotel #' . $hotelId . ' Manager PIN locked out (attempts=' . (int)$rlPre['attempts'] . ', retry_after=' . $retrySec . 's)'
+                );
+            }
+            return [
+                'success'     => false,
+                'verified'    => false,
+                'locked'      => true,
+                'attempts'    => (int)$rlPre['attempts'],
+                'remaining'   => 0,
+                'retry_after' => $retrySec,
+                'http_status' => 429,
+                'message'     => 'Bạn đã nhập sai mã PIN quá ' . BO_MANAGER_PIN_MAX_ATTEMPTS . ' lần. Tài khoản tạm khóa xác thực PIN cho khách sạn này trong khoảng ' . $retryMin . ' phút.',
+            ];
+        }
+    }
+
+    $storedHash = trim((string)($perm['hotel']['Ma_PIN_Quan_Ly_Hash'] ?? ''));
+    $storedSalt = trim((string)($perm['hotel']['Ma_PIN_Quan_Ly_Salt'] ?? ''));
+    if ($storedHash === '') {
+        return [
+            'success'     => false,
+            'verified'    => false,
+            'locked'      => false,
+            'attempts'    => 0,
+            'remaining'   => BO_MANAGER_PIN_MAX_ATTEMPTS,
+            'retry_after' => 0,
+            'http_status' => 400,
+            'message'     => 'Khách sạn này chưa thiết lập mã PIN quản lý.',
+        ];
+    }
+
+    $pinClean = trim($pin);
+    $matched  = false;
+    if ($pinClean !== '') {
+        if ($storedSalt !== '' && !str_starts_with($storedHash, '$2')) {
+            $computedHash = boHashHotelManagerPin($pinClean, $storedSalt);
+            $matched      = hash_equals($storedHash, $computedHash);
+        } elseif (str_starts_with($storedHash, '$2')) {
+            $matched = password_verify($pinClean, $storedHash);
+        }
+    }
+
+    if ($matched) {
+        if (function_exists('boRateLimitReset')) {
+            boRateLimitReset('hotel_manager_pin', $rateKey);
+        }
+        boMarkHotelManagerPinSessionVerified($hotelId);
+        if (function_exists('boLogSecurityAudit')) {
+            boLogSecurityAudit(
+                $db,
+                'hotel_pin_verified',
+                'info',
+                $actorId,
+                $resolvedRole,
+                'Hotel #' . $hotelId . ' Manager PIN verified successfully (session TTL ' . BO_MANAGER_PIN_SESSION_TTL . 's)'
+            );
+        }
+        return [
+            'success'     => true,
+            'verified'    => true,
+            'locked'      => false,
+            'attempts'    => 0,
+            'remaining'   => BO_MANAGER_PIN_MAX_ATTEMPTS,
+            'retry_after' => 0,
+            'ttl_seconds' => BO_MANAGER_PIN_SESSION_TTL,
+            'hotel_id'    => $hotelId,
+            'http_status' => 200,
+            'message'     => 'Xác thực mã PIN quản lý khách sạn thành công.',
+        ];
+    }
+
+    // Wrong PIN -> record failure against rate limit window
+    $attempts   = 1;
+    $remaining  = BO_MANAGER_PIN_MAX_ATTEMPTS - 1;
+    $retryAfter = 0;
+    if (function_exists('boRateLimitCheck')) {
+        $rlAfter    = boRateLimitCheck(
+            'hotel_manager_pin',
+            $rateKey,
+            BO_MANAGER_PIN_MAX_ATTEMPTS,
+            BO_MANAGER_PIN_LOCKOUT_WINDOW,
+            true
+        );
+        $attempts   = (int)($rlAfter['attempts'] ?? 1);
+        $remaining  = (int)($rlAfter['remaining'] ?? 0);
+        $retryAfter = ($remaining <= 0) ? BO_MANAGER_PIN_LOCKOUT_WINDOW : 0;
+    }
+    $isLocked = ($remaining <= 0);
+
+    if (function_exists('boLogSecurityAudit')) {
+        boLogSecurityAudit(
+            $db,
+            $isLocked ? 'hotel_pin_lockout' : 'hotel_pin_failed',
+            $isLocked ? 'high' : 'warning',
+            $actorId,
+            $resolvedRole,
+            'Hotel #' . $hotelId . ' Manager PIN verification failed (attempts=' . $attempts . '/' . BO_MANAGER_PIN_MAX_ATTEMPTS . ')'
+        );
+    }
+
+    return [
+        'success'     => false,
+        'verified'    => false,
+        'locked'      => $isLocked,
+        'attempts'    => $attempts,
+        'remaining'   => $remaining,
+        'retry_after' => $retryAfter,
+        'http_status' => $isLocked ? 429 : 401,
+        'message'     => $isLocked
+            ? 'Mã PIN quản lý không chính xác. Đã vượt quá ' . BO_MANAGER_PIN_MAX_ATTEMPTS . ' lần thử — tạm khóa xác thực trong 15 phút.'
+            : 'Mã PIN quản lý không chính xác. Bạn còn ' . $remaining . ' lần thử trước khi tạm khóa 15 phút.',
+    ];
+}
+
+/**
+ * Evaluate whether the current actor must pass Manager PIN verification before accessing $hotelId.
+ * Admin / Super Admin bypasses; hotels with Yeu_Cau_PIN_Quan_Ly = 0 bypass; valid 30-min session slides & passes.
+ */
+function boCheckHotelManagerPinGate(
+    PDO $db,
+    int $hotelId,
+    int $userId,
+    string $role,
+    string $returnUrl = ''
+): array {
+    boEnsureManagerPinSecurityLibs();
+    if ($hotelId <= 0 || in_array($role, ['admin', 'super_admin'], true)) {
+        return ['required' => false, 'verified' => true, 'allowed' => true, 'redirect_url' => ''];
+    }
+    if (!boHotelRequiresManagerPin($db, $hotelId)) {
+        return ['required' => false, 'verified' => true, 'allowed' => true, 'redirect_url' => ''];
+    }
+    if (boIsHotelManagerPinSessionVerified($hotelId)) {
+        // Sliding TTL refresh while actively operating inside the hotel scope
+        boMarkHotelManagerPinSessionVerified($hotelId);
+        return ['required' => true, 'verified' => true, 'allowed' => true, 'redirect_url' => ''];
+    }
+
+    $base = defined('BASE_URL') ? BASE_URL : '/';
+    $safeReturn = $base . 'admin/';
+    $candidate  = trim($returnUrl);
+    if ($candidate !== '' && function_exists('boIsSafeLocalRedirect') && boIsSafeLocalRedirect($candidate, true)) {
+        $safeReturn = $candidate;
+    }
+    $verifyUrl = $base . 'admin/xac-thuc-pin.php?hotel_id=' . $hotelId . '&redirect=' . urlencode($safeReturn);
+
+    return [
+        'required'     => true,
+        'verified'     => false,
+        'allowed'      => false,
+        'redirect_url' => $verifyUrl,
+    ];
+}
+
+/**
+ * Enforce Hotel Manager PIN verification on protected Hotel Admin routes (WR-HA-002).
+ * Redirects to admin/xac-thuc-pin.php (or emits HTTP 423 JSON for AJAX requests) if PIN is required and not unlocked.
+ */
+function boRequireHotelManagerPinOrRedirect(PDO $db, int $hotelId, string $returnUrl = ''): void
+{
+    $uid  = function_exists('currentUserId') ? currentUserId() : 0;
+    $role = function_exists('currentUserRole') ? currentUserRole() : '';
+    $gate = boCheckHotelManagerPinGate($db, $hotelId, $uid, $role, $returnUrl);
+    if (!empty($gate['allowed'])) {
+        return;
+    }
+    if (function_exists('isApiOrJsonRequest') && isApiOrJsonRequest()) {
+        if (!headers_sent()) {
+            http_response_code(423);
+            header('Content-Type: application/json; charset=utf-8');
+        }
+        echo json_encode([
+            'ok'           => false,
+            'success'      => false,
+            'pin_required' => true,
+            'hotel_id'     => $hotelId,
+            'redirect_url' => $gate['redirect_url'],
+            'message'      => 'Vui lòng xác thực mã PIN quản lý khách sạn trước khi tiếp tục.',
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    if (!headers_sent()) {
+        header('Location: ' . $gate['redirect_url']);
+    }
+    exit;
+}

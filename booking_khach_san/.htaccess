@@ -2,11 +2,11 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    # [BC166 SEC-03/04] Deny direct HTTP access to internal PHP library/config directories
-    RewriteRule ^(includes|classes|config|admin/includes)/ - [F,L,NC]
+    # [BC166 SEC-03/04 / BC173 GATE 30] Deny direct HTTP access to internal PHP library/config/secrets paths
+    RewriteRule ^(includes|classes|config|admin/includes|config_secrets|storage_secure_config|database)(/|$) - [F,L,NC]
 </IfModule>
 
-<FilesMatch "(^\.env|^\.git|^\.ht|\.(sql|bak|log|ini|zip|tar|gz|sh|bat|ps1|pem|key)$|^composer\.(json|lock)$)">
+<FilesMatch "(^\.env|^\.git|^\.ht|^router\.php$|^cron_.*\.php$|^IMAGE_(LICENSES|MANIFEST.*)\.json$|\.(sql|bak|log|ini|zip|tar|gz|sh|bat|ps1|pem|key)$|^composer\.(json|lock)$)">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -15,3 +15,38 @@ Options -Indexes
         Deny from all
     </IfModule>
 </FilesMatch>
+
+<IfModule mod_headers.c>
+    # [BC173 GATE 30/37] Strip PHP version banner globally and emit a single nosniff header on all responses
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+    Header unset X-Content-Type-Options
+    Header always set X-Content-Type-Options "nosniff"
+</IfModule>
+
+<IfModule mod_deflate.c>
+    # [BC173 Perf] Compress HTML/PHP/CSS/JS/JSON/SVG payloads via mod_deflate (skip already-compressed binary media)
+    <IfModule mod_filter.c>
+        AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/x-javascript application/json image/svg+xml
+    </IfModule>
+    <IfModule !mod_filter.c>
+        SetOutputFilter DEFLATE
+        SetEnvIfNoCase Request_URI "\.(?:gif|jpe?g|png|webp|avif|ico|woff2?|ttf|eot|zip|gz|7z|mp4|webm|pdf)$" no-gzip dont-vary
+    </IfModule>
+    <IfModule mod_headers.c>
+        Header append Vary Accept-Encoding
+    </IfModule>
+</IfModule>
+
+<IfModule mod_expires.c>
+    # [BC173 Perf] Safe browser caching for static vendor assets and images
+    ExpiresActive On
+    ExpiresByType text/css "access plus 7 days"
+    ExpiresByType application/javascript "access plus 7 days"
+    ExpiresByType text/javascript "access plus 7 days"
+    ExpiresByType image/jpeg "access plus 30 days"
+    ExpiresByType image/png "access plus 30 days"
+    ExpiresByType image/webp "access plus 30 days"
+    ExpiresByType image/svg+xml "access plus 30 days"
+    ExpiresByType font/woff2 "access plus 30 days"
+</IfModule>

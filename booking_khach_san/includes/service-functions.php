@@ -773,37 +773,44 @@ function boAddLateCheckoutServiceToBooking(
             $useSp = true;
         }
 
-        // Pre-read không khóa để khóa Level 1 (PHONG_TON) trước Level 2 (DATPHONG) chống deadlock
+        // Pre-read không khóa để khóa Level 1 (PHONG_TON) theo thứ tự Ma_Loai_Phong ASC trước Level 2 (DATPHONG) chống deadlock (hỗ trợ đơn nhiều loại phòng WR-BOOK-002)
         $stPre = $db->prepare('
             SELECT dp.Ma_Khach_San, dp.Ngay_Tra_Phong, dpp.Ma_Loai_Phong
             FROM   DATPHONG dp
             JOIN   DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
             WHERE  dp.Ma_Dat_Phong = :bid
-            LIMIT  1
+            ORDER  BY dpp.Ma_Loai_Phong ASC
         ');
         $stPre->execute([':bid' => $bookingId]);
-        $pre = $stPre->fetch(PDO::FETCH_ASSOC);
-        if (!$pre) {
+        $preRows = $stPre->fetchAll(PDO::FETCH_ASSOC);
+        if (empty($preRows)) {
             $rollbackFn();
             return ['ok' => false, 'http_status' => 404, 'reason' => 'booking_not_found', 'message' => 'Không tìm thấy đơn đặt phòng.'];
         }
 
-        $preRid = (int)($pre['Ma_Loai_Phong'] ?? 0);
-        $preCo  = (string)($pre['Ngay_Tra_Phong'] ?? '');
-        if ($preRid > 0 && $preCo !== '') {
+        $preCo = (string)($preRows[0]['Ngay_Tra_Phong'] ?? '');
+        $preRoomIds = [];
+        foreach ($preRows as $pr) {
+            $prRid = (int)($pr['Ma_Loai_Phong'] ?? 0);
+            if ($prRid > 0) {
+                $preRoomIds[$prRid] = $prRid;
+            }
+        }
+        ksort($preRoomIds, SORT_NUMERIC);
+        if (!empty($preRoomIds) && $preCo !== '') {
             $stLockTon = $db->prepare('SELECT Ma_Phong_Ton FROM PHONG_TON WHERE Ma_Loai_Phong = :rid AND Ngay_Luu_Tru = :d LIMIT 1 FOR UPDATE');
-            $stLockTon->execute([':rid' => $preRid, ':d' => $preCo]);
-            $stLockTon->fetchColumn();
+            foreach ($preRoomIds as $lockRid) {
+                $stLockTon->execute([':rid' => $lockRid, ':d' => $preCo]);
+                $stLockTon->fetchColumn();
+            }
         }
 
-        // Level 2: khóa dòng DATPHONG
+        // Level 2: khóa dòng DATPHONG và đọc toàn bộ dòng DATPHONG_PHONG theo Ma_Loai_Phong ASC
         $stDp = $db->prepare('
-            SELECT dp.Ma_Dat_Phong, dp.Ma_Khach_San, dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong,
-                   dp.Trang_Thai_Dat_Phong, dp.Tong_Tien,
-                   dpp.Ma_Loai_Phong, GREATEST(1, COALESCE(dpp.So_Luong_Phong, 1)) AS So_Luong_Phong
-            FROM   DATPHONG dp
-            JOIN   DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
-            WHERE  dp.Ma_Dat_Phong = :bid
+            SELECT Ma_Dat_Phong, Ma_Khach_San, Ngay_Nhan_Phong, Ngay_Tra_Phong,
+                   Trang_Thai_Dat_Phong, Tong_Tien
+            FROM   DATPHONG
+            WHERE  Ma_Dat_Phong = :bid
             LIMIT  1
             FOR UPDATE
         ');
@@ -814,23 +821,47 @@ function boAddLateCheckoutServiceToBooking(
             return ['ok' => false, 'http_status' => 404, 'reason' => 'booking_not_found', 'message' => 'Không tìm thấy đơn đặt phòng.'];
         }
 
+        $stLines = $db->prepare('
+            SELECT Ma_Loai_Phong, SUM(GREATEST(1, COALESCE(So_Luong_Phong, 1))) AS So_Luong_Phong
+            FROM   DATPHONG_PHONG
+            WHERE  Ma_Dat_Phong = :bid
+            GROUP  BY Ma_Loai_Phong
+            ORDER  BY Ma_Loai_Phong ASC
+        ');
+        $stLines->execute([':bid' => $bookingId]);
+        $dppLines = $stLines->fetchAll(PDO::FETCH_ASSOC);
+        if (empty($dppLines)) {
+            $rollbackFn();
+            return ['ok' => false, 'http_status' => 404, 'reason' => 'booking_not_found', 'message' => 'Không tìm thấy chi tiết loại phòng của đơn đặt phòng.'];
+        }
+
         if (!in_array((string)$dp['Trang_Thai_Dat_Phong'], ['cho_xac_nhan', 'da_xac_nhan', 'da_nhan_phong'], true)) {
             $rollbackFn();
             return ['ok' => false, 'http_status' => 409, 'reason' => 'booking_not_active', 'message' => 'Chỉ có thể bổ sung dịch vụ Trả phòng muộn cho đơn đặt phòng đang hiệu lực.'];
         }
 
         $hotelId  = (int)$dp['Ma_Khach_San'];
-        $rtId     = (int)$dp['Ma_Loai_Phong'];
-        $rooms    = max(1, (int)$dp['So_Luong_Phong']);
         $checkout = (string)$dp['Ngay_Tra_Phong'];
 
         if (boBookingHasExplicitLateCheckout($db, $bookingId)) {
             $rollbackFn();
             return ['ok' => false, 'http_status' => 409, 'reason' => 'already_has_late_checkout', 'message' => 'Đơn đặt phòng này đã có dịch vụ Trả phòng muộn (#96).'];
         }
-        if (boRoomTypeIncludesLateCheckout($db, $rtId)) {
+
+        // Lọc các dòng loại phòng CHƯA bao gồm sẵn Trả phòng muộn 15:00 trong giá phòng
+        $billableLines = [];
+        $rooms = 0;
+        foreach ($dppLines as $dl) {
+            $lineRid = (int)$dl['Ma_Loai_Phong'];
+            $lineQty = max(1, (int)$dl['So_Luong_Phong']);
+            if ($lineRid > 0 && !boRoomTypeIncludesLateCheckout($db, $lineRid)) {
+                $billableLines[$lineRid] = $lineQty;
+                $rooms += $lineQty;
+            }
+        }
+        if (empty($billableLines) || $rooms <= 0) {
             $rollbackFn();
-            return ['ok' => false, 'http_status' => 409, 'reason' => 'included_service_cannot_be_billed', 'message' => 'Hạng phòng này đã bao gồm sẵn quyền lợi Trả phòng muộn 15:00 trong giá phòng, không thu phí trùng.'];
+            return ['ok' => false, 'http_status' => 409, 'reason' => 'included_service_cannot_be_billed', 'message' => 'Hạng phòng trong đơn đã bao gồm sẵn quyền lợi Trả phòng muộn 15:00 trong giá phòng, không thu phí trùng.'];
         }
 
         $stCfg = $db->prepare("
@@ -853,16 +884,25 @@ function boAddLateCheckoutServiceToBooking(
             return ['ok' => false, 'http_status' => 404, 'reason' => 'service_not_eligible', 'message' => 'Khách sạn chưa mở dịch vụ Trả phòng muộn (#96) đã xác minh.'];
         }
 
-        $cap = boAssertLateCheckoutCapacityWithLock($db, $rtId, $checkout, $rooms, $bookingId);
-        if (empty($cap['ok'])) {
-            $rollbackFn();
-            return [
-                'ok'                         => false,
-                'http_status'                => 409,
-                'reason'                     => (string)($cap['reason'] ?? 'insufficient_turnover_buffer'),
-                'late_checkout_availability' => $cap,
-                'message'                    => (string)($cap['message'] ?? 'Không đủ suất phòng dự phòng quay vòng cho dịch vụ Trả phòng muộn 15:00 (#96).'),
-            ];
+        // Kiểm định quỹ quay vòng nguyên tử cho TẤT CẢ loại phòng chưa bao gồm theo thứ tự Ma_Loai_Phong ASC
+        $cap = null;
+        $capByRoom = [];
+        foreach ($billableLines as $lineRid => $lineQty) {
+            $lineCap = boAssertLateCheckoutCapacityWithLock($db, $lineRid, $checkout, $lineQty, $bookingId);
+            $capByRoom[$lineRid] = $lineCap;
+            if (empty($lineCap['ok'])) {
+                $rollbackFn();
+                return [
+                    'ok'                         => false,
+                    'http_status'                => 409,
+                    'reason'                     => (string)($lineCap['reason'] ?? 'insufficient_turnover_buffer'),
+                    'late_checkout_availability' => $lineCap,
+                    'message'                    => (string)($lineCap['message'] ?? 'Không đủ suất phòng dự phòng quay vòng cho dịch vụ Trả phòng muộn 15:00 (#96).'),
+                ];
+            }
+            if ($cap === null) {
+                $cap = $lineCap;
+            }
         }
 
         $isFree    = ((int)$cfg['Mien_Phi'] === 1 || (int)$cfg['Bao_Gom_Trong_Gia_Phong'] === 1);
@@ -953,18 +993,29 @@ function boCancelLateCheckoutServiceFromBooking(
             FROM   DATPHONG dp
             LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
             WHERE  dp.Ma_Dat_Phong = :bid
-            LIMIT  1
+            ORDER  BY dpp.Ma_Loai_Phong ASC
         ');
         $stPre->execute([':bid' => $bookingId]);
-        $pre = $stPre->fetch(PDO::FETCH_ASSOC);
-        if (!$pre) {
+        $preRows = $stPre->fetchAll(PDO::FETCH_ASSOC);
+        if (empty($preRows)) {
             $rollbackFn();
             return ['ok' => false, 'http_status' => 404, 'reason' => 'booking_not_found', 'message' => 'Không tìm thấy đơn đặt phòng.'];
         }
-        if (!empty($pre['Ma_Loai_Phong']) && !empty($pre['Ngay_Tra_Phong'])) {
+        $preCo = (string)($preRows[0]['Ngay_Tra_Phong'] ?? '');
+        $lockRids = [];
+        foreach ($preRows as $pr) {
+            $ridVal = (int)($pr['Ma_Loai_Phong'] ?? 0);
+            if ($ridVal > 0) {
+                $lockRids[$ridVal] = $ridVal;
+            }
+        }
+        ksort($lockRids, SORT_NUMERIC);
+        if (!empty($lockRids) && $preCo !== '') {
             $stLock = $db->prepare('SELECT Ma_Phong_Ton FROM PHONG_TON WHERE Ma_Loai_Phong = :rid AND Ngay_Luu_Tru = :d LIMIT 1 FOR UPDATE');
-            $stLock->execute([':rid' => (int)$pre['Ma_Loai_Phong'], ':d' => (string)$pre['Ngay_Tra_Phong']]);
-            $stLock->fetchColumn();
+            foreach ($lockRids as $lRid) {
+                $stLock->execute([':rid' => $lRid, ':d' => $preCo]);
+                $stLock->fetchColumn();
+            }
         }
 
         $stDp = $db->prepare('SELECT Ma_Dat_Phong, Trang_Thai_Dat_Phong, Tong_Tien FROM DATPHONG WHERE Ma_Dat_Phong = :bid LIMIT 1 FOR UPDATE');
@@ -2818,6 +2869,354 @@ function validateAndCalculateBookingServices(
         'services_subtotal' => $subtotal,
         'has_late_checkout' => $hasLateCheckout,
         'message'           => 'Hợp lệ.',
+    ];
+}
+
+/**
+ * [BC173 — WR-BOOK-002] Lấy danh sách dịch vụ hợp lệ cho đơn đặt 1 HOẶC NHIỀU loại phòng.
+ * Quy tắc:
+ *  - Nếu chỉ có 1 loại phòng: ủy quyền 100% cho getBookableServicesForRoom() (giữ tương thích ngược tuyệt đối).
+ *  - Nếu có 2+ loại phòng:
+ *      + Chỉ gắn nhãn 'included' (0 ₫) khi dịch vụ được bao gồm cho TẤT CẢ các loại phòng đã chọn.
+ *      + Nếu chỉ bao gồm ở một số loại phòng (VD: Suite bao gồm #96 nhưng Deluxe không): hiển thị ở 'selectable'
+ *        với ghi chú minh bạch về số phòng chưa bao gồm (và vẫn kiểm định quỹ quay vòng cho các phòng chưa bao gồm).
+ *      + Trả phòng muộn #96 chỉ khả dụng khi boEvaluateLateCheckoutAvailability() đạt trên TẤT CẢ loại phòng chưa bao gồm.
+ *
+ * @param array<int, int> $roomItems [Ma_Loai_Phong => qty]
+ * @return array{selectable: array, included: array, unavailable_for_dates: array, late_checkout_target_rooms: array<int, int>}
+ */
+function getBookableServicesForRooms(
+    PDO $db,
+    int $hotelId,
+    array $roomItems,
+    int $totalGuests,
+    ?string $checkoutDate = null,
+    int $excludeBookingId = 0
+): array {
+    $cleanItems = [];
+    foreach ($roomItems as $rawRid => $rawQty) {
+        $rid = (int)$rawRid;
+        $qty = (int)$rawQty;
+        if ($rid > 0 && $qty > 0) {
+            $cleanItems[$rid] = ($cleanItems[$rid] ?? 0) + $qty;
+        }
+    }
+    ksort($cleanItems, SORT_NUMERIC);
+
+    if ($hotelId <= 0 || empty($cleanItems)) {
+        return [
+            'selectable'                 => [],
+            'included'                   => [],
+            'unavailable_for_dates'      => [],
+            'late_checkout_target_rooms' => [],
+        ];
+    }
+
+    if (count($cleanItems) === 1) {
+        $onlyRid = (int)array_key_first($cleanItems);
+        $onlyQty = (int)$cleanItems[$onlyRid];
+        $single  = getBookableServicesForRoom($db, $hotelId, $onlyRid, $totalGuests, $checkoutDate, $onlyQty, $excludeBookingId);
+        $lcTargets = [];
+        if (!boRoomTypeIncludesLateCheckout($db, $onlyRid)) {
+            $lcTargets[$onlyRid] = $onlyQty;
+        }
+        $single['late_checkout_target_rooms'] = $lcTargets;
+        return $single;
+    }
+
+    $perRoomBookable = [];
+    $allServiceIds   = [];
+    $lcTargetRooms   = [];
+
+    foreach ($cleanItems as $rid => $qty) {
+        $res = getBookableServicesForRoom($db, $hotelId, $rid, $totalGuests, $checkoutDate, $qty, $excludeBookingId);
+        $byId = [];
+        foreach (['selectable', 'included', 'unavailable_for_dates'] as $bucket) {
+            foreach ((array)($res[$bucket] ?? []) as $item) {
+                $sid = (int)($item['ma_dich_vu'] ?? 0);
+                if ($sid > 0) {
+                    $byId[$sid] = ['bucket' => $bucket, 'item' => $item];
+                    $allServiceIds[$sid] = $sid;
+                }
+            }
+        }
+        $perRoomBookable[$rid] = $byId;
+        if (!boRoomTypeIncludesLateCheckout($db, $rid)) {
+            $lcTargetRooms[$rid] = $qty;
+        }
+    }
+    ksort($allServiceIds, SORT_NUMERIC);
+
+    $selectable          = [];
+    $included            = [];
+    $unavailableForDates = [];
+    $roomTypeCount       = count($cleanItems);
+
+    foreach ($allServiceIds as $sid) {
+        $includedRids      = [];
+        $selectableRids    = [];
+        $unavailableRids   = [];
+        $missingOnAny      = false;
+        $sampleItem        = null;
+        $nonIncludedItem   = null;
+        $blockingUnavail   = null;
+        $minRemainingSlots = null;
+        $billableRoomQty   = 0;
+
+        foreach ($cleanItems as $rid => $qty) {
+            if (!isset($perRoomBookable[$rid][$sid])) {
+                $missingOnAny = true;
+                continue;
+            }
+            $entry  = $perRoomBookable[$rid][$sid];
+            $bucket = (string)$entry['bucket'];
+            $item   = (array)$entry['item'];
+            if ($sampleItem === null) {
+                $sampleItem = $item;
+            }
+            if ($bucket === 'included') {
+                $includedRids[] = $rid;
+            } elseif ($bucket === 'unavailable_for_dates') {
+                $unavailableRids[] = $rid;
+                $billableRoomQty += $qty;
+                if ($blockingUnavail === null) {
+                    $blockingUnavail = $item;
+                }
+                if ($nonIncludedItem === null) {
+                    $nonIncludedItem = $item;
+                }
+            } else {
+                $selectableRids[] = $rid;
+                $billableRoomQty += $qty;
+                if ($nonIncludedItem === null || (float)($item['gia_thuc_te'] ?? 0) > (float)($nonIncludedItem['gia_thuc_te'] ?? 0)) {
+                    $nonIncludedItem = $item;
+                }
+                if (!empty($item['is_late_checkout']) && is_array($item['late_checkout_availability'] ?? null)) {
+                    $rem = (int)($item['late_checkout_availability']['remaining_turnover_slots'] ?? 0);
+                    if ($minRemainingSlots === null || $rem < $minRemainingSlots) {
+                        $minRemainingSlots = $rem;
+                    }
+                }
+            }
+        }
+
+        if ($sampleItem === null) {
+            continue;
+        }
+
+        // Chỉ coi là "Đã bao gồm" nếu TẤT CẢ loại phòng trong đơn đều bao gồm dịch vụ này
+        if (count($includedRids) === $roomTypeCount) {
+            $included[] = $sampleItem;
+            continue;
+        }
+
+        // Nếu không khả dụng ở bất kỳ loại phòng chưa bao gồm nào (ví dụ #96 hết suất quay vòng) -> unavailable_for_dates
+        if (!empty($unavailableRids)) {
+            $unItem = $blockingUnavail ?? $sampleItem;
+            $unItem['bao_gom'] = false;
+            $unItem['partially_included'] = !empty($includedRids);
+            $unItem['included_room_type_ids'] = $includedRids;
+            $unItem['billable_room_count'] = $billableRoomQty;
+            $unavailableForDates[] = $unItem;
+            continue;
+        }
+
+        // Nếu chỉ khả dụng trên 1 phần loại phòng do loại phòng khác bị tắt riêng ở LOAI_PHONG_DICHVU và không có loại phòng nào selectable -> bỏ qua
+        if (empty($selectableRids)) {
+            continue;
+        }
+
+        $merged = $nonIncludedItem ?? $sampleItem;
+        $merged['bao_gom'] = false;
+        $merged['partially_included'] = !empty($includedRids);
+        $merged['included_room_type_ids'] = $includedRids;
+        $merged['billable_room_count'] = $billableRoomQty;
+        if (!empty($includedRids)) {
+            $partNote = 'Đã bao gồm cho một số hạng phòng; áp dụng chọn thêm cho ' . $billableRoomQty . ' phòng chưa bao gồm.';
+            $merged['partial_inclusion_note'] = $partNote;
+            $merged['mo_ta'] = trim((string)($merged['mo_ta'] ?? '')) !== ''
+                ? ((string)$merged['mo_ta'] . ' · ' . $partNote)
+                : $partNote;
+        }
+        if ($minRemainingSlots !== null && is_array($merged['late_checkout_availability'] ?? null)) {
+            $merged['late_checkout_availability']['remaining_turnover_slots'] = $minRemainingSlots;
+        }
+        $selectable[] = $merged;
+    }
+
+    return [
+        'selectable'                 => $selectable,
+        'included'                   => $included,
+        'unavailable_for_dates'      => $unavailableForDates,
+        'late_checkout_target_rooms' => $lcTargetRooms,
+    ];
+}
+
+/**
+ * [BC173 — WR-BOOK-002] Backend kiểm tra & tính tiền dịch vụ đi kèm cho đơn đặt 1 HOẶC NHIỀU loại phòng
+ * hoàn toàn từ MariaDB thực tế (không tin đơn giá từ client).
+ *
+ * @param array<int, int> $roomItems [Ma_Loai_Phong => qty]
+ */
+function validateAndCalculateBookingServicesMulti(
+    PDO $db,
+    int $hotelId,
+    array $roomItems,
+    int $soDem,
+    int $totalGuests,
+    array $selectedServiceIds,
+    array $selectedQuantities,
+    ?string $checkoutDate = null,
+    int $excludeBookingId = 0
+): array {
+    $cleanItems = [];
+    foreach ($roomItems as $rawRid => $rawQty) {
+        $rid = (int)$rawRid;
+        $qty = (int)$rawQty;
+        if ($rid > 0 && $qty > 0) {
+            $cleanItems[$rid] = ($cleanItems[$rid] ?? 0) + $qty;
+        }
+    }
+    ksort($cleanItems, SORT_NUMERIC);
+
+    $cleanIds = [];
+    foreach ($selectedServiceIds as $rawId) {
+        $sid = (int)$rawId;
+        if ($sid > 0) {
+            $cleanIds[$sid] = $sid;
+        }
+    }
+
+    $lcTargetRooms = [];
+    foreach ($cleanItems as $rid => $qty) {
+        if (!boRoomTypeIncludesLateCheckout($db, $rid)) {
+            $lcTargetRooms[$rid] = $qty;
+        }
+    }
+
+    if (empty($cleanIds)) {
+        return [
+            'ok'                         => true,
+            'items'                      => [],
+            'services_subtotal'          => 0.0,
+            'has_late_checkout'          => false,
+            'late_checkout_target_rooms' => $lcTargetRooms,
+            'message'                    => 'Không chọn dịch vụ đi kèm.',
+        ];
+    }
+
+    if (count($cleanItems) === 1) {
+        $onlyRid = (int)array_key_first($cleanItems);
+        $onlyQty = (int)$cleanItems[$onlyRid];
+        $res = validateAndCalculateBookingServices(
+            $db,
+            $hotelId,
+            $onlyRid,
+            $totalGuests,
+            $selectedServiceIds,
+            $selectedQuantities,
+            $checkoutDate,
+            $onlyQty,
+            $excludeBookingId
+        );
+        $res['late_checkout_target_rooms'] = $lcTargetRooms;
+        return $res;
+    }
+
+    $bookable = getBookableServicesForRooms($db, $hotelId, $cleanItems, $totalGuests, $checkoutDate, $excludeBookingId);
+    $selectableById = [];
+    foreach ($bookable['selectable'] as $s) {
+        $selectableById[(int)$s['ma_dich_vu']] = $s;
+    }
+    $includedById = [];
+    foreach ($bookable['included'] as $s) {
+        $includedById[(int)$s['ma_dich_vu']] = true;
+    }
+    $unavailableById = [];
+    foreach ($bookable['unavailable_for_dates'] as $s) {
+        $unavailableById[(int)$s['ma_dich_vu']] = $s;
+    }
+
+    $validatedItems  = [];
+    $subtotal        = 0.0;
+    $hasLateCheckout = false;
+
+    foreach ($cleanIds as $sid) {
+        if (isset($includedById[$sid])) {
+            return [
+                'ok'      => false,
+                'reason'  => 'included_service_cannot_be_billed',
+                'message' => 'Dịch vụ #' . $sid . ' đã bao gồm trong giá tất cả các phòng đã chọn, không thể đặt mua thêm.',
+            ];
+        }
+        if (isset($unavailableById[$sid])) {
+            $unavailItem = $unavailableById[$sid];
+            $unavailMsg  = (string)($unavailItem['late_checkout_availability']['message']
+                ?? ('Dịch vụ "' . ($unavailItem['ten_dich_vu'] ?? ('#' . $sid)) . '" hiện không khả dụng cho ngày trả phòng đã chọn do hết phòng dự phòng.'));
+            return [
+                'ok'      => false,
+                'reason'  => 'late_checkout_unavailable_for_dates',
+                'message' => $unavailMsg,
+            ];
+        }
+        if (!isset($selectableById[$sid])) {
+            return [
+                'ok'      => false,
+                'reason'  => 'service_not_eligible',
+                'message' => 'Dịch vụ #' . $sid . ' không tồn tại, đang tạm ngừng hoặc không áp dụng cho khách sạn/các loại phòng đã chọn.',
+            ];
+        }
+
+        $rawQty = $selectedQuantities[$sid] ?? ($selectedQuantities[(string)$sid] ?? 1);
+        if (!preg_match('/^\d+$/', trim((string)$rawQty))) {
+            return [
+                'ok'      => false,
+                'reason'  => 'invalid_service_quantity',
+                'message' => 'Số lượng của dịch vụ #' . $sid . ' phải là số nguyên dương.',
+            ];
+        }
+        $qty = (int)$rawQty;
+        if ($qty < 1 || $qty > 50) {
+            return [
+                'ok'      => false,
+                'reason'  => 'service_quantity_out_of_range',
+                'message' => 'Số lượng của dịch vụ #' . $sid . ' phải nằm trong khoảng [1, 50].',
+            ];
+        }
+
+        $svc = $selectableById[$sid];
+        if (!empty($svc['is_late_checkout'])) {
+            $hasLateCheckout = true;
+        }
+        $unitPrice = !empty($svc['mien_phi']) ? 0.0 : (float)$svc['gia_thuc_te'];
+        $lineTotal = round($unitPrice * $qty, 2);
+        $subtotal  = round($subtotal + $lineTotal, 2);
+
+        $note = !empty($svc['mien_phi']) ? 'Miễn phí' : ('Thu phí (' . $svc['don_vi_tinh'] . ')');
+        if (!empty($svc['partially_included'])) {
+            $note .= ' · Áp dụng cho phòng chưa bao gồm';
+        }
+
+        $validatedItems[] = [
+            'ma_dich_vu'       => $sid,
+            'ten_dich_vu'      => $svc['ten_dich_vu'],
+            'don_vi_tinh'      => $svc['don_vi_tinh'],
+            'mien_phi'         => !empty($svc['mien_phi']),
+            'is_late_checkout' => !empty($svc['is_late_checkout']),
+            'so_luong'         => $qty,
+            'don_gia'          => $unitPrice,
+            'thanh_tien'       => $lineTotal,
+            'ghi_chu'          => $note,
+        ];
+    }
+
+    return [
+        'ok'                         => true,
+        'items'                      => $validatedItems,
+        'services_subtotal'          => $subtotal,
+        'has_late_checkout'          => $hasLateCheckout,
+        'late_checkout_target_rooms' => $lcTargetRooms,
+        'message'                    => 'Hợp lệ.',
     ];
 }
 

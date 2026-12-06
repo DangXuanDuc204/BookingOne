@@ -196,6 +196,79 @@ try {
     // keep safe empty arrays
 }
 
+// [BC173 / WR-ADM-016] Monthly new partners (DOITAC) & partner onboarding applications (YEU_CAU_HOP_TAC) — read-only 12-month series
+$partnerMonthlySeries = [];
+$partnerGrowthTotals  = [
+    'partners_total'       => 0,
+    'partners_12m'         => 0,
+    'partners_this_month'  => 0,
+    'apps_total'           => 0,
+    'apps_12m'             => 0,
+    'apps_this_month'      => 0,
+];
+try {
+    $pmBuckets = [];
+    for ($mi = 11; $mi >= 0; $mi--) {
+        $mTs = strtotime(date('Y-m-01') . " -{$mi} months");
+        $mKey = date('Y-m', $mTs);
+        $pmBuckets[$mKey] = [
+            'month'        => $mKey,
+            'label'        => date('m/Y', $mTs),
+            'new_partners' => 0,
+            'new_apps'     => 0,
+            'approved_apps'=> 0,
+        ];
+    }
+    $pmFrom = date('Y-m-01', strtotime('-11 months'));
+    $curYm  = date('Y-m');
+
+    $partnerGrowthTotals['partners_total'] = (int)$db->query('SELECT COUNT(*) FROM DOITAC')->fetchColumn();
+    $stPmDt = $db->prepare("
+        SELECT DATE_FORMAT(Ngay_Tao, '%Y-%m') AS ym, COUNT(*) AS cnt
+        FROM DOITAC
+        WHERE Ngay_Tao IS NOT NULL AND DATE(Ngay_Tao) >= :f
+        GROUP BY ym
+    ");
+    $stPmDt->execute([':f' => $pmFrom]);
+    foreach ($stPmDt->fetchAll(PDO::FETCH_ASSOC) as $dtRow) {
+        $ym = (string)$dtRow['ym'];
+        $cnt = (int)$dtRow['cnt'];
+        if (isset($pmBuckets[$ym])) {
+            $pmBuckets[$ym]['new_partners'] = $cnt;
+            $partnerGrowthTotals['partners_12m'] += $cnt;
+        }
+        if ($ym === $curYm) {
+            $partnerGrowthTotals['partners_this_month'] = $cnt;
+        }
+    }
+
+    $partnerGrowthTotals['apps_total'] = (int)$db->query('SELECT COUNT(*) FROM YEU_CAU_HOP_TAC')->fetchColumn();
+    $stPmYc = $db->prepare("
+        SELECT DATE_FORMAT(Ngay_Tao, '%Y-%m') AS ym,
+               COUNT(*) AS cnt,
+               SUM(CASE WHEN Trang_Thai = 'da_duyet' THEN 1 ELSE 0 END) AS app_ok
+        FROM YEU_CAU_HOP_TAC
+        WHERE Ngay_Tao IS NOT NULL AND DATE(Ngay_Tao) >= :f
+        GROUP BY ym
+    ");
+    $stPmYc->execute([':f' => $pmFrom]);
+    foreach ($stPmYc->fetchAll(PDO::FETCH_ASSOC) as $ycRow) {
+        $ym = (string)$ycRow['ym'];
+        $cnt = (int)$ycRow['cnt'];
+        if (isset($pmBuckets[$ym])) {
+            $pmBuckets[$ym]['new_apps']      = $cnt;
+            $pmBuckets[$ym]['approved_apps'] = (int)($ycRow['app_ok'] ?? 0);
+            $partnerGrowthTotals['apps_12m'] += $cnt;
+        }
+        if ($ym === $curYm) {
+            $partnerGrowthTotals['apps_this_month'] = $cnt;
+        }
+    }
+    $partnerMonthlySeries = array_values($pmBuckets);
+} catch (Throwable $e) {
+    $partnerMonthlySeries = [];
+}
+
 $sysStats = $db->query("
     SELECT
         (SELECT COUNT(*) FROM KHACHSAN) AS ks_total,
@@ -389,7 +462,8 @@ $rfReadinessVi = match ($rfReadinessCode) {
             <div class="ha-kpi-accent-top"><span>Tổng đơn đặt phòng</span><i class="fa-solid fa-calendar-check" style="color:#2563eb"></i></div>
             <div class="ha-kpi-accent-val"><?= $fmtNum($k['bookings']) ?></div>
             <div class="ha-kpi-accent-sub">
-                Hợp lệ: <?= $fmtNum($validBookingsK) ?> (<?= $successRatePct ?>%) · Hủy: <?= $fmtNum($k['cancelled_count']) ?>
+                Hợp lệ: <?= $fmtNum($validBookingsK) ?> (<strong><?= $successRatePct ?>%</strong>) ·
+                Hủy: <?= $fmtNum($k['cancelled_count']) ?> (<strong style="color:#dc2626"><?= $cancelRatePct ?>%</strong>)
             </div>
         </div>
         <div class="adm-stat-card">
@@ -722,6 +796,72 @@ $rfReadinessVi = match ($rfReadinessCode) {
         </div>
     </section>
 
+    <!-- ═══ [BC173 / WR-ADM-016] TỶ LỆ HỦY ĐƠN & TĂNG TRƯỞNG ĐỐI TÁC MỚI THEO THÁNG ═══ -->
+    <section class="ha-card" id="admPartnerGrowthCard">
+        <div class="ha-card-head">
+            <div>
+                <span class="ha-eyebrow"><i class="fa-solid fa-handshake"></i> TĂNG TRƯỞNG ĐỐI TÁC &amp; CHẤT LƯỢNG ĐẶT PHÒNG</span>
+                <h2 class="ha-card-title">Đối tác mới đăng ký theo tháng &amp; Tỷ lệ đặt phòng thành công / hủy</h2>
+                <p class="ha-card-sub">Thống kê thực tế từ bảng DOITAC và YEU_CAU_HOP_TAC trong 12 tháng gần nhất cùng tỷ lệ hủy đơn theo phạm vi đang chọn.</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <span class="ha-badge ha-badge--green">Thành công: <?= $successRatePct ?>%</span>
+                <span class="ha-badge ha-badge--red">Tỷ lệ hủy: <?= $cancelRatePct ?>%</span>
+            </div>
+        </div>
+
+        <div class="adm-stat-strip-4" style="margin-bottom:14px">
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Tỷ lệ đặt phòng hợp lệ</div>
+                <div class="ha-field-val" style="font-size:19px;color:#15803d"><?= $successRatePct ?>%</div>
+                <div style="font-size:11.6px;color:#64748b"><?= $fmtNum($validBookingsK) ?> / <?= $fmtNum($totalBookingsK) ?> đơn trong phạm vi</div>
+            </div>
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Tỷ lệ hủy phòng</div>
+                <div class="ha-field-val" style="font-size:19px;color:#dc2626"><?= $cancelRatePct ?>%</div>
+                <div style="font-size:11.6px;color:#64748b"><?= $fmtNum($k['cancelled_count']) ?> đơn đã hủy trong phạm vi</div>
+            </div>
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Đối tác mới (12 tháng / Tổng)</div>
+                <div class="ha-field-val" style="font-size:19px;color:#2563eb"><?= $fmtNum($partnerGrowthTotals['partners_12m']) ?> <span style="font-size:13.5px;color:#64748b">/ <?= $fmtNum($partnerGrowthTotals['partners_total']) ?></span></div>
+                <div style="font-size:11.6px;color:#64748b">Tháng <?= date('m/Y') ?>: <strong><?= $fmtNum($partnerGrowthTotals['partners_this_month']) ?></strong> đối tác mới</div>
+            </div>
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Hồ sơ đăng ký hợp tác (12 tháng)</div>
+                <div class="ha-field-val" style="font-size:19px;color:#7c3aed"><?= $fmtNum($partnerGrowthTotals['apps_12m']) ?> <span style="font-size:13.5px;color:#64748b">/ <?= $fmtNum($partnerGrowthTotals['apps_total']) ?></span></div>
+                <div style="font-size:11.6px;color:#64748b">Tháng <?= date('m/Y') ?>: <strong><?= $fmtNum($partnerGrowthTotals['apps_this_month']) ?></strong> hồ sơ gửi mới</div>
+            </div>
+        </div>
+
+        <div class="ha-grid-2" style="align-items:start">
+            <div style="position:relative;height:245px">
+                <canvas id="chartNewPartnersMonth"></canvas>
+            </div>
+            <div class="ha-table-wrap" style="max-height:245px;overflow-y:auto">
+                <table class="adm-table adm-table--dense">
+                    <thead>
+                        <tr>
+                            <th>Tháng</th>
+                            <th style="text-align:right">Hồ sơ đăng ký mới</th>
+                            <th style="text-align:right">Hồ sơ đã duyệt</th>
+                            <th style="text-align:right">Đối tác tạo mới</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach (array_reverse($partnerMonthlySeries) as $pmRow): ?>
+                        <tr>
+                            <td class="adm-nowrap"><strong><?= e((string)$pmRow['label']) ?></strong></td>
+                            <td style="text-align:right"><?= $fmtNum($pmRow['new_apps']) ?></td>
+                            <td style="text-align:right;color:#15803d"><?= $fmtNum($pmRow['approved_apps']) ?></td>
+                            <td style="text-align:right;font-weight:800;color:#2563eb"><?= $fmtNum($pmRow['new_partners']) ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
     <!-- ═══ CHỈ SỐ HỆ THỐNG, KHO PHÒNG & NGHIỆM THU VẬN HÀNH ═══ -->
     <section class="ha-card">
         <div class="ha-card-head">
@@ -915,6 +1055,36 @@ $rfReadinessVi = match ($rfReadinessCode) {
                         }
                     }
                 }
+            }
+        });
+    }
+    var partnerMonthly = <?= json_encode($partnerMonthlySeries, JSON_UNESCAPED_UNICODE) ?>;
+    var elPm = document.getElementById('chartNewPartnersMonth');
+    if (elPm && partnerMonthly.length) {
+        new Chart(elPm, {
+            type: 'bar',
+            data: {
+                labels: partnerMonthly.map(function (r) { return r.label; }),
+                datasets: [
+                    {
+                        label: 'Hồ sơ đăng ký đối tác',
+                        data: partnerMonthly.map(function (r) { return Number(r.new_apps || 0); }),
+                        backgroundColor: 'rgba(124, 58, 237, 0.72)',
+                        borderRadius: 5
+                    },
+                    {
+                        label: 'Đối tác mới được tạo',
+                        data: partnerMonthly.map(function (r) { return Number(r.new_partners || 0); }),
+                        backgroundColor: 'rgba(37, 99, 235, 0.85)',
+                        borderRadius: 5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
             }
         });
     }

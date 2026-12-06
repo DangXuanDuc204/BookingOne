@@ -10,6 +10,9 @@ require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/booking-management-functions.php';
 require_once __DIR__ . '/../../includes/booking-ops-functions.php';
 require_once __DIR__ . '/../../includes/hotel-management-functions.php';
+if (is_file(__DIR__ . '/../../includes/physical-room-functions.php')) {
+    require_once __DIR__ . '/../../includes/physical-room-functions.php';
+}
 if (is_file(__DIR__ . '/../../includes/data-scope-functions.php')) {
     require_once __DIR__ . '/../../includes/data-scope-functions.php';
 }
@@ -85,10 +88,11 @@ if (!function_exists('boCicoGetStayActionMeta')) {
     function boCicoGetStayActionMeta(string $action): array
     {
         return match (strtolower(trim($action))) {
-            'check_in'  => ['label' => 'Nhận phòng',      'badge_class' => 'ha-badge--purple', 'icon' => 'fa-right-to-bracket'],
-            'check_out' => ['label' => 'Trả phòng',       'badge_class' => 'ha-badge--green',  'icon' => 'fa-right-from-bracket'],
-            'no_show'   => ['label' => 'Khách không đến', 'badge_class' => 'ha-badge--red',    'icon' => 'fa-user-slash'],
-            default     => ['label' => 'Cập nhật lưu trú','badge_class' => 'ha-badge--slate',  'icon' => 'fa-clock-rotate-left'],
+            'check_in'    => ['label' => 'Nhận phòng',      'badge_class' => 'ha-badge--purple', 'icon' => 'fa-right-to-bracket'],
+            'check_out'   => ['label' => 'Trả phòng',       'badge_class' => 'ha-badge--green',  'icon' => 'fa-right-from-bracket'],
+            'room_change' => ['label' => 'Chuyển phòng',    'badge_class' => 'ha-badge--blue',   'icon' => 'fa-arrows-left-right'],
+            'no_show'     => ['label' => 'Khách không đến', 'badge_class' => 'ha-badge--red',    'icon' => 'fa-user-slash'],
+            default       => ['label' => 'Cập nhật lưu trú','badge_class' => 'ha-badge--slate',  'icon' => 'fa-clock-rotate-left'],
         };
     }
 }
@@ -128,6 +132,17 @@ if ($rawHotelId > 0 && !isset($allowedHotelMap[$rawHotelId])) {
     renderBookingOne403Page('Bạn không có quyền truy cập màn hình Check-in / Check-out của khách sạn #' . $rawHotelId . '.', BASE_URL . 'admin/dat-phong/check-in-out.php', 'Quay về Check-in / Check-out');
 }
 
+// [BC173 / WR-HA-002] Enforce Hotel Manager PIN gate when explicitly enabled on hotel (default Yeu_Cau_PIN_Quan_Ly = 0)
+if ($userRole === 'hotel_admin' && $rawHotelId > 0 && function_exists('boRequireHotelManagerPinOrRedirect')) {
+    $cicoScheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $cicoCurUrl = !empty($_SERVER['HTTP_HOST'])
+        ? ($cicoScheme . '://' . $_SERVER['HTTP_HOST'] . ($_SERVER['REQUEST_URI'] ?? ''))
+        : (BASE_URL . 'admin/dat-phong/check-in-out.php?hotel_id=' . $rawHotelId);
+    boRequireHotelManagerPinOrRedirect($db, $rawHotelId, $cicoCurUrl);
+}
+
+$hasPhysicalRoomTables = function_exists('boPhysicalRoomTablesExist') ? boPhysicalRoomTablesExist($db) : false;
+
 $actionSuccess = '';
 $actionError   = '';
 
@@ -145,6 +160,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!in_array($target, ['da_nhan_phong', 'da_tra_phong'], true)) {
                 http_response_code(400);
                 $actionError = 'Màn hình Check-in / Check-out chỉ hỗ trợ chuyển trạng thái Nhận phòng hoặc Trả phòng.';
+            } elseif ($target === 'da_nhan_phong' && function_exists('boAssignPhysicalRoomsAtCheckIn')) {
+                $assignRoomsPost = (isset($_POST['assign_rooms']) && is_array($_POST['assign_rooms'])) ? $_POST['assign_rooms'] : [];
+                $res = boAssignPhysicalRoomsAtCheckIn(
+                    $db,
+                    $postBookingId,
+                    $assignRoomsPost,
+                    $userId,
+                    $userRole,
+                    $soPhongThucTe,
+                    $ghiChuLeTan,
+                    true
+                );
+                if (!empty($res['success'])) {
+                    $actionSuccess = (string)$res['message'];
+                } else {
+                    if (!empty($res['http_status']) && (int)$res['http_status'] >= 400) {
+                        http_response_code((int)$res['http_status']);
+                    }
+                    $actionError = (string)($res['message'] ?? 'Không thể hoàn tất thủ tục Check-in.');
+                }
+            } elseif ($target === 'da_tra_phong' && function_exists('boReleasePhysicalRoomsOnCheckOut')) {
+                $res = boReleasePhysicalRoomsOnCheckOut(
+                    $db,
+                    $postBookingId,
+                    $userId,
+                    $userRole,
+                    $soPhongThucTe,
+                    $ghiChuLeTan,
+                    true
+                );
+                if (!empty($res['success'])) {
+                    $actionSuccess = (string)$res['message'];
+                } else {
+                    if (!empty($res['http_status']) && (int)$res['http_status'] >= 400) {
+                        http_response_code((int)$res['http_status']);
+                    }
+                    $actionError = (string)($res['message'] ?? 'Không thể hoàn tất thủ tục Check-out.');
+                }
             } else {
                 $noteForTransition = $ghiChuLeTan;
                 if ($soPhongThucTe !== '') {
@@ -192,6 +245,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         http_response_code((int)$res['http_status']);
                     }
                     $actionError = $res['message'] ?? 'Không thể cập nhật trạng thái nhận/trả phòng.';
+                }
+            }
+        } elseif ($act === 'transfer_physical_room') {
+            if (!function_exists('boTransferPhysicalRoomDuringStay')) {
+                http_response_code(503);
+                $actionError = 'Tính năng chuyển phòng vật lý chưa sẵn sàng.';
+            } else {
+                $res = boTransferPhysicalRoomDuringStay(
+                    $db,
+                    (int)($_POST['booking_id'] ?? 0),
+                    (int)($_POST['old_room_id'] ?? 0),
+                    (int)($_POST['new_room_id'] ?? 0),
+                    trim((string)($_POST['transfer_reason'] ?? '')),
+                    $userId,
+                    $userRole,
+                    !empty($_POST['allow_upgrade'])
+                );
+                if (!empty($res['success'])) {
+                    $actionSuccess = (string)$res['message'];
+                } else {
+                    if (!empty($res['http_status']) && (int)$res['http_status'] >= 400) {
+                        http_response_code((int)$res['http_status']);
+                    }
+                    $actionError = (string)($res['message'] ?? 'Không thể thực hiện chuyển phòng.');
+                }
+            }
+        } elseif ($act === 'mark_room_ready') {
+            if (!function_exists('boMarkPhysicalRoomHousekeepingReady')) {
+                http_response_code(503);
+                $actionError = 'Tính năng cập nhật trạng thái dọn phòng chưa sẵn sàng.';
+            } else {
+                $res = boMarkPhysicalRoomHousekeepingReady(
+                    $db,
+                    $userId,
+                    $userRole,
+                    (int)($_POST['ma_phong'] ?? 0),
+                    'Lễ tân xác nhận buồng phòng đã dọn xong'
+                );
+                if (!empty($res['success'])) {
+                    $actionSuccess = (string)$res['message'];
+                } else {
+                    if (!empty($res['http_status']) && (int)$res['http_status'] >= 400) {
+                        http_response_code((int)$res['http_status']);
+                    }
+                    $actionError = (string)($res['message'] ?? 'Không thể cập nhật trạng thái sẵn sàng của phòng.');
                 }
             }
         } elseif ($act === 'mark_no_show') {
@@ -443,17 +541,68 @@ $cicoTotalPages = max(1, (int)ceil($cicoTotalRows / $cicoPerPage));
 $cicoPage       = max(1, min($cicoTotalPages, is_scalar($_GET['page'] ?? null) ? (int)$_GET['page'] : 1));
 $pagedDisplayRows = array_slice($displayRows, ($cicoPage - 1) * $cicoPerPage, $cicoPerPage);
 
-// [BC172 / AI-P1-01 + WR-HA-019] Batch-load booked services, incidental charges & stay history for front-desk cards
-$cicoServicesMap    = [];
-$cicoIncidentalsMap = [];
-$cicoStayLogsMap    = [];
+// [BC172 / AI-P1-01 + WR-HA-019 + BC173 Physical Rooms & Multi-Room & KHACH_O] Batch-load front-desk card details
+$cicoServicesMap       = [];
+$cicoIncidentalsMap    = [];
+$cicoStayLogsMap       = [];
+$cicoRoomLinesMap      = [];
+$cicoAssignmentsMap    = [];
+$cicoGuestsMap         = [];
+$cicoHotelRoomTypeCnts = [];
 if (!empty($pagedDisplayRows)) {
     $cicoBids = array_values(array_unique(array_filter(array_map(
         static fn(array $r): int => (int)($r['Ma_Dat_Phong'] ?? 0),
         $pagedDisplayRows
     ))));
+    $cicoHids = array_values(array_unique(array_filter(array_map(
+        static fn(array $r): int => (int)($r['Ma_Khach_San'] ?? 0),
+        $pagedDisplayRows
+    ))));
+    if ($hasPhysicalRoomTables && function_exists('boGetHotelPhysicalRoomCountByRoomType')) {
+        foreach ($cicoHids as $_chId) {
+            $cicoHotelRoomTypeCnts[$_chId] = boGetHotelPhysicalRoomCountByRoomType($db, $_chId);
+        }
+    }
     if (!empty($cicoBids)) {
         $cicoInSql = implode(',', $cicoBids);
+        try {
+            $stCicoLines = $db->query("
+                SELECT dpp.Ma_Dat_Phong_Phong, dpp.Ma_Dat_Phong, dpp.Ma_Loai_Phong, dpp.So_Luong_Phong,
+                       dpp.So_Nguoi_Lon, dpp.So_Tre_Em, lp.Ten_Loai_Phong
+                FROM   DATPHONG_PHONG dpp
+                JOIN   LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+                WHERE  dpp.Ma_Dat_Phong IN ({$cicoInSql})
+                ORDER  BY dpp.Ma_Dat_Phong ASC, dpp.Ma_Loai_Phong ASC, dpp.Ma_Dat_Phong_Phong ASC
+            ");
+            foreach ($stCicoLines->fetchAll(PDO::FETCH_ASSOC) as $rlRow) {
+                $cicoRoomLinesMap[(int)$rlRow['Ma_Dat_Phong']][] = $rlRow;
+            }
+        } catch (Throwable $e) {
+            $cicoRoomLinesMap = [];
+        }
+
+        if ($hasPhysicalRoomTables && function_exists('boGetBookingsPhysicalRoomAssignmentsBatch')) {
+            try {
+                $cicoAssignmentsMap = boGetBookingsPhysicalRoomAssignmentsBatch($db, $cicoBids);
+            } catch (Throwable $e) {
+                $cicoAssignmentsMap = [];
+            }
+        }
+
+        try {
+            $stCicoGuests = $db->query("
+                SELECT Ma_Khach_O, Ma_Dat_Phong, Ho_Ten, So_Giay_To, Quoc_Tich, Ngay_Sinh
+                FROM   KHACH_O
+                WHERE  Ma_Dat_Phong IN ({$cicoInSql})
+                ORDER  BY Ma_Dat_Phong ASC, Ma_Khach_O ASC
+            ");
+            foreach ($stCicoGuests->fetchAll(PDO::FETCH_ASSOC) as $gRow) {
+                $cicoGuestsMap[(int)$gRow['Ma_Dat_Phong']][] = $gRow;
+            }
+        } catch (Throwable $e) {
+            $cicoGuestsMap = [];
+        }
+
         try {
             $stCicoSvc = $db->query("
                 SELECT dpdv.Ma_Dat_Phong, dpdv.Ma_Dich_Vu, dpdv.So_Luong, dpdv.Don_Gia, dpdv.Thanh_Tien, dpdv.Ghi_Chu,
@@ -547,7 +696,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <div>
             <span class="ha-eyebrow"><i class="fa-solid fa-bell-concierge"></i> LỄ TÂN KHÁCH SẠN</span>
             <h1>Check-in / Check-out</h1>
-            <p>Quản lý khách sắp nhận phòng, đang lưu trú, dự kiến trả phòng hôm nay, đơn hoàn thành và các đơn quá hạn cần đối soát trong phạm vi khách sạn được phân công.</p>
+            <p>Quản lý khách sắp nhận phòng, đang lưu trú, dự kiến trả phòng hôm nay, gán phòng vật lý, chuyển phòng giữa kỳ và đối soát chi phí phát sinh trong phạm vi khách sạn được phân công.</p>
+            <div style="margin-top:9px;display:flex;gap:8px;flex-wrap:wrap">
+                <a href="<?= BASE_URL ?>admin/phong/index.php<?= $rawHotelId > 0 ? ('?hotel_id=' . (int)$rawHotelId) : '' ?>" class="ha-btn ha-btn--soft-blue ha-btn--sm">
+                    <i class="fa-solid fa-door-open"></i> Quản lý phòng vật lý &amp; Buồng phòng
+                </a>
+            </div>
         </div>
         <div class="ha-fd-counters">
             <div class="ha-fd-counter">
@@ -657,11 +811,46 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             $bid     = (int)$bk['Ma_Dat_Phong'];
             $detailUrl = BASE_URL . 'admin/dat-phong/?view_id=' . $bid . '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 ? '&hotel_id=' . $rawHotelId : '');
             $bkStayLogs = $cicoStayLogsMap[$bid] ?? [];
+            $bkRoomLines = $cicoRoomLinesMap[$bid] ?? [];
+            $bkAssignments = $cicoAssignmentsMap[$bid] ?? [];
+            $bkActiveAssignments = array_values(array_filter(
+                $bkAssignments,
+                static fn(array $a): bool => (string)($a['Trang_Thai'] ?? '') === 'dang_o'
+            ));
+            $bkCleaningReleased = array_values(array_filter(
+                $bkAssignments,
+                static fn(array $a): bool => (string)($a['Trang_Thai'] ?? '') === 'da_tra' && (string)($a['Trang_Thai_Phong'] ?? '') === 'CLEANING'
+            ));
+            $bkStayGuests = $cicoGuestsMap[$bid] ?? [];
+            $bkHotelId    = (int)$bk['Ma_Khach_San'];
+            $bkRtCfgMap   = $cicoHotelRoomTypeCnts[$bkHotelId] ?? [];
+            $bkHasAnyPhysicalConfigured = false;
+            $bkTotalRoomUnits = 0;
+            $bkRoomSummaryParts = [];
+            foreach ($bkRoomLines as $_rlItem) {
+                $_rlQty = max(1, (int)($_rlItem['So_Luong_Phong'] ?? 1));
+                $bkTotalRoomUnits += $_rlQty;
+                $bkRoomSummaryParts[] = (string)$_rlItem['Ten_Loai_Phong'] . ' ×' . $_rlQty;
+                if ((int)($bkRtCfgMap[(int)$_rlItem['Ma_Loai_Phong']] ?? 0) > 0) {
+                    $bkHasAnyPhysicalConfigured = true;
+                }
+            }
+            if ($bkTotalRoomUnits <= 0) {
+                $bkTotalRoomUnits = max(1, (int)($bk['So_Luong_Phong'] ?? 1));
+            }
+            $bkRoomSummaryLabel = !empty($bkRoomSummaryParts)
+                ? implode(', ', $bkRoomSummaryParts)
+                : (string)($bk['Ten_Loai_Phong'] ?? '');
+
             $bkLatestRoomNo = '';
-            foreach ($bkStayLogs as $_lgTmp) {
-                if (!empty($_lgTmp['So_Phong_Thuc_Te'])) {
-                    $bkLatestRoomNo = (string)$_lgTmp['So_Phong_Thuc_Te'];
-                    break;
+            if (!empty($bkActiveAssignments)) {
+                $bkLatestRoomNo = implode(', ', array_map(static fn($a) => (string)$a['So_Phong'], $bkActiveAssignments));
+            } else {
+                foreach ($bkStayLogs as $_lgTmp) {
+                    if (!empty($_lgTmp['So_Phong_Thuc_Te'])) {
+                        $bkLatestRoomNo = (string)$_lgTmp['So_Phong_Thuc_Te'];
+                        break;
+                    }
                 }
             }
             $bkIncidentals    = $cicoIncidentalsMap[$bid] ?? [];
@@ -728,8 +917,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     </div>
                     <div class="ha-fd-metric">
                         <span>Phòng</span>
-                        <strong><?= (int)($bk['So_Luong_Phong'] ?? 1) ?> phòng</strong>
-                        <div style="font-size:10.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= e((string)($bk['Ten_Loai_Phong'] ?? '')) ?></div>
+                        <strong><?= $bkTotalRoomUnits ?> phòng</strong>
+                        <div style="font-size:10.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="<?= e($bkRoomSummaryLabel) ?>"><?= e($bkRoomSummaryLabel) ?></div>
                     </div>
                     <div class="ha-fd-metric">
                         <span>Tổng tiền</span>
@@ -816,6 +1005,69 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     </div>
                     <?php endif; ?>
                 </div>
+
+                <?php if (!empty($bkStayGuests)): ?>
+                <!-- [BC173 / WR-BOOK-010] Danh sách khách lưu trú (KHACH_O) -->
+                <div style="margin-top:8px;padding:7px 10px;border-radius:9px;border:1px solid #e0e7ff;background:#eef2ff">
+                    <div style="font-size:11px;font-weight:800;color:#3730a3;text-transform:uppercase;letter-spacing:.03em;margin-bottom:5px">
+                        <i class="fa-solid fa-users"></i> Danh sách khách lưu trú đã khai báo (<?= count($bkStayGuests) ?>)
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                        <?php foreach ($bkStayGuests as $gst):
+                            $gDetails = array_filter([
+                                !empty($gst['So_Giay_To']) ? ('CCCD/HC: ' . (string)$gst['So_Giay_To']) : '',
+                                !empty($gst['Quoc_Tich']) ? (string)$gst['Quoc_Tich'] : '',
+                                !empty($gst['Ngay_Sinh']) ? ('NS: ' . haFormatDate((string)$gst['Ngay_Sinh'])) : '',
+                            ]);
+                        ?>
+                        <span class="ha-badge ha-badge--blue" style="font-size:11.1px;padding:3px 8px">
+                            <i class="fa-regular fa-id-card"></i>
+                            <?= e((string)$gst['Ho_Ten']) ?><?= !empty($gDetails) ? (' · ' . e(implode(' · ', $gDetails))) : '' ?>
+                        </span>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <?php if (!empty($bkAssignments)): ?>
+                <!-- [BC173 Section IV] Phân phòng vật lý & Lịch sử chuyển phòng (PHAN_PHONG_LUUTRU) -->
+                <div style="margin-top:8px;padding:7px 10px;border-radius:9px;border:1px solid #c4b5fd;background:#f5f3ff">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px">
+                        <span style="font-size:11px;font-weight:800;color:#5b21b6;text-transform:uppercase;letter-spacing:.03em">
+                            <i class="fa-solid fa-key"></i> Phòng vật lý đã gán / chuyển phòng (<?= count($bkAssignments) ?>)
+                        </span>
+                        <a href="<?= BASE_URL ?>admin/phong/index.php?hotel_id=<?= $bkHotelId ?>" style="font-size:11px;font-weight:700;color:#4f46e5">Quản lý buồng phòng →</a>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                        <?php foreach ($bkAssignments as $asg):
+                            $asgSt = (string)$asg['Trang_Thai'];
+                            $asgLbl = match ($asgSt) {
+                                'dang_o'    => 'Đang ở',
+                                'da_chuyen' => 'Đã chuyển đi',
+                                'da_tra'    => 'Đã trả phòng',
+                                'da_huy'    => 'Đã hủy',
+                                default     => 'Đã gán',
+                            };
+                            $asgCls = match ($asgSt) {
+                                'dang_o'    => 'ha-badge--purple',
+                                'da_chuyen' => 'ha-badge--amber',
+                                'da_tra'    => 'ha-badge--green',
+                                default     => 'ha-badge--slate',
+                            };
+                            $rmMeta = function_exists('boGetPhysicalRoomStatusMeta')
+                                ? boGetPhysicalRoomStatusMeta((string)($asg['Trang_Thai_Phong'] ?? ''))
+                                : ['label' => (string)($asg['Trang_Thai_Phong'] ?? '')];
+                        ?>
+                        <span class="ha-badge <?= e($asgCls) ?>" style="font-size:11.1px;padding:3px 8px" title="<?= !empty($asg['Ly_Do_Chuyen']) ? ('Lý do chuyển: ' . e((string)$asg['Ly_Do_Chuyen'])) : e((string)$asg['Ten_Loai_Phong']) ?>">
+                            <i class="fa-solid fa-door-closed"></i>
+                            <?= !empty($asg['So_Phong_Truoc']) ? (e((string)$asg['So_Phong_Truoc']) . ' → ') : '' ?>
+                            <strong><?= e((string)$asg['So_Phong']) ?></strong>
+                            (<?= e((string)$asg['Ten_Loai_Phong']) ?> · <?= e($asgLbl) ?> · Buồng: <?= e($rmMeta['label']) ?>)
+                        </span>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
 
                 <?php if ($hasStayLogTable && !empty($bkStayLogs)): ?>
                 <!-- [BC172 Wave 4 / WR-HA-019] Nhật ký lưu trú (LICHSU_LUUTRU) -->
@@ -980,7 +1232,47 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <input type="hidden" name="action" value="transition_status">
                         <input type="hidden" name="booking_id" value="<?= $bid ?>">
                         <input type="hidden" name="target_status" value="da_nhan_phong">
-                        <input type="text" name="so_phong_thuc_te" maxlength="40" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Số phòng thực tế (VD: P.305)" value="<?= e($bkLatestRoomNo) ?>">
+                        <?php if ($hasPhysicalRoomTables && $bkHasAnyPhysicalConfigured && !empty($bkRoomLines) && function_exists('boGetAvailablePhysicalRoomsForBooking')): ?>
+                            <?php
+                            $ciStr = substr((string)$bk['Ngay_Nhan_Phong'], 0, 10);
+                            $coStr = substr((string)$bk['Ngay_Tra_Phong'], 0, 10);
+                            foreach ($bkRoomLines as $rl):
+                                $dppId   = (int)$rl['Ma_Dat_Phong_Phong'];
+                                $rtId    = (int)$rl['Ma_Loai_Phong'];
+                                $qtyNeed = max(1, (int)$rl['So_Luong_Phong']);
+                                $cfgCnt  = (int)($bkRtCfgMap[$rtId] ?? 0);
+                                if ($cfgCnt > 0):
+                                    $availPhys = boGetAvailablePhysicalRoomsForBooking($db, $bkHotelId, $rtId, $ciStr, $coStr, $bid, $hasLateCheckout);
+                                    for ($slotIdx = 1; $slotIdx <= $qtyNeed; $slotIdx++):
+                            ?>
+                            <div>
+                                <label style="display:block;font-size:10.5px;font-weight:700;color:#334155;margin-bottom:2px">
+                                    <?= e((string)$rl['Ten_Loai_Phong']) ?><?= $qtyNeed > 1 ? (' #' . $slotIdx) : '' ?>
+                                </label>
+                                <select name="assign_rooms[<?= $dppId ?>][]" class="ha-select" style="padding:5px 7px;font-size:12px;width:100%" <?= !empty($availPhys) ? 'required' : '' ?>>
+                                    <option value="">-- Chọn số phòng sẵn sàng (<?= count($availPhys) ?>) --</option>
+                                    <?php foreach ($availPhys as $ap): ?>
+                                    <option value="<?= (int)$ap['Ma_Phong'] ?>">
+                                        <?= e((string)$ap['So_Phong']) ?><?= !empty($ap['Tang']) ? (' · ' . e((string)$ap['Tang'])) : '' ?><?= !empty($ap['Khu_Vuc']) ? (' (' . e((string)$ap['Khu_Vuc']) . ')') : '' ?>
+                                    </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <?php if (empty($availPhys)): ?>
+                                <div style="font-size:10.5px;color:#b45309;margin-top:2px">Chưa có phòng vật lý ở trạng thái Sẵn sàng — kiểm tra mục Đang dọn hoặc nhập tay bên dưới.</div>
+                                <?php endif; ?>
+                            </div>
+                            <?php
+                                    endfor;
+                                endif;
+                            endforeach;
+                            ?>
+                            <input type="text" name="so_phong_thuc_te" maxlength="40" class="ha-input" style="padding:5px 8px;font-size:11.8px;width:100%" placeholder="Số phòng nhập tay (nếu dự phòng)" value="<?= e($bkLatestRoomNo) ?>">
+                        <?php else: ?>
+                            <input type="text" name="so_phong_thuc_te" maxlength="40" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Số phòng thực tế (VD: P.305)" value="<?= e($bkLatestRoomNo) ?>">
+                            <div style="font-size:10.5px;color:#64748b;line-height:1.35">
+                                Chế độ nhập tay linh hoạt (KS chưa khai báo bảng phòng vật lý).
+                            </div>
+                        <?php endif; ?>
                         <input type="text" name="ghi_chu_le_tan" maxlength="160" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Ghi chú lễ tân (tùy chọn)">
                         <button type="submit" class="ha-btn ha-btn--primary" style="width:100%" data-ha-confirm-title="Xác nhận Check-in" data-ha-confirm="<?= e($ciConfirmTxt) ?>">
                             <i class="fa-solid fa-right-to-bracket"></i> Check-in
@@ -1028,12 +1320,65 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <input type="hidden" name="action" value="transition_status">
                         <input type="hidden" name="booking_id" value="<?= $bid ?>">
                         <input type="hidden" name="target_status" value="da_tra_phong">
+                        <?php if (!empty($bkActiveAssignments)): ?>
+                        <div style="font-size:11px;color:#5b21b6;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:7px;padding:5px 7px;line-height:1.35">
+                            <i class="fa-solid fa-broom"></i> Trả phòng sẽ chuyển <strong><?= e($bkLatestRoomNo) ?></strong> sang trạng thái <strong>Đang dọn</strong>.
+                        </div>
+                        <input type="hidden" name="so_phong_thuc_te" value="<?= e($bkLatestRoomNo) ?>">
+                        <?php else: ?>
                         <input type="text" name="so_phong_thuc_te" maxlength="40" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Số phòng trả (VD: P.305)" value="<?= e($bkLatestRoomNo) ?>">
+                        <?php endif; ?>
                         <input type="text" name="ghi_chu_le_tan" maxlength="160" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Ghi chú trả phòng (tùy chọn)">
                         <button type="submit" class="ha-btn ha-btn--emerald" style="width:100%" data-ha-confirm-title="Xác nhận Check-out" data-ha-confirm="<?= e($coConfirmTxt) ?>">
                             <i class="fa-solid fa-right-from-bracket"></i> Check-out
                         </button>
                     </form>
+                    <?php if ($hasPhysicalRoomTables && !empty($bkActiveAssignments) && function_exists('boGetAvailablePhysicalRoomsForBooking')):
+                        $transferCandidates = boGetAvailablePhysicalRoomsForBooking(
+                            $db,
+                            $bkHotelId,
+                            0,
+                            max($todayYmd, substr((string)$bk['Ngay_Nhan_Phong'], 0, 10)),
+                            substr((string)$bk['Ngay_Tra_Phong'], 0, 10),
+                            $bid,
+                            $hasLateCheckout
+                        );
+                    ?>
+                    <details style="margin-top:4px;border:1px solid #bfdbfe;border-radius:8px;padding:6px 8px;background:#f0f9ff">
+                        <summary style="cursor:pointer;font-size:11.5px;font-weight:800;color:#0369a1;user-select:none">
+                            <i class="fa-solid fa-arrows-left-right"></i> Chuyển phòng giữa kỳ
+                        </summary>
+                        <?php if (empty($transferCandidates)): ?>
+                        <div style="font-size:11px;color:#64748b;margin-top:6px">Hiện chưa còn phòng vật lý nào ở trạng thái Sẵn sàng tại khách sạn để chuyển.</div>
+                        <?php else: ?>
+                        <form method="POST" action="<?= e($postActionUrl) ?>" style="display:flex;flex-direction:column;gap:5px;margin-top:6px">
+                            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                            <input type="hidden" name="action" value="transfer_physical_room">
+                            <input type="hidden" name="booking_id" value="<?= $bid ?>">
+                            <select name="old_room_id" required class="ha-select" style="padding:4px 6px;font-size:11.5px">
+                                <?php foreach ($bkActiveAssignments as $oa): ?>
+                                <option value="<?= (int)$oa['Ma_Phong'] ?>">Từ: <?= e((string)$oa['So_Phong']) ?> (<?= e((string)$oa['Ten_Loai_Phong']) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                            <select name="new_room_id" required class="ha-select" style="padding:4px 6px;font-size:11.5px">
+                                <option value="">-- Chọn phòng mới sẵn sàng --</option>
+                                <?php foreach ($transferCandidates as $tc): ?>
+                                <option value="<?= (int)$tc['Ma_Phong'] ?>">
+                                    Sang: <?= e((string)$tc['So_Phong']) ?> · <?= e((string)$tc['Ten_Loai_Phong']) ?>
+                                </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <input type="text" name="transfer_reason" required minlength="3" maxlength="200" class="ha-input" style="padding:4px 6px;font-size:11.5px" placeholder="Lý do chuyển (VD: Điều hòa ồn, khách yêu cầu...)">
+                            <label style="font-size:10.8px;color:#334155;display:flex;align-items:center;gap:5px;cursor:pointer">
+                                <input type="checkbox" name="allow_upgrade" value="1"> Cho phép chuyển khác hạng / nâng hạng
+                            </label>
+                            <button type="submit" class="ha-btn ha-btn--soft-blue ha-btn--sm" style="width:100%;justify-content:center">
+                                <i class="fa-solid fa-right-left"></i> Xác nhận chuyển phòng
+                            </button>
+                        </form>
+                        <?php endif; ?>
+                    </details>
+                    <?php endif; ?>
                     <?php else: ?>
                     <button type="button" class="ha-btn ha-btn--soft ha-btn--sm" style="width:100%;opacity:.72;cursor:not-allowed" disabled title="<?= e((string)$lc['checkout_block_reason']) ?>">
                         <i class="fa-solid fa-lock"></i> Chưa thể Check-out
@@ -1067,9 +1412,22 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <?php endif; ?>
 
                 <?php else: ?>
+                <?php if ($st === 'da_tra_phong' && !empty($bkCleaningReleased)): ?>
+                    <?php foreach ($bkCleaningReleased as $clRm): ?>
+                    <form method="POST" action="<?= e($postActionUrl) ?>" style="margin:0">
+                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                        <input type="hidden" name="action" value="mark_room_ready">
+                        <input type="hidden" name="ma_phong" value="<?= (int)$clRm['Ma_Phong'] ?>">
+                        <button type="submit" class="ha-btn ha-btn--emerald ha-btn--sm" style="width:100%;justify-content:center">
+                            <i class="fa-solid fa-sparkles"></i> Dọn xong <?= e((string)$clRm['So_Phong']) ?>
+                        </button>
+                    </form>
+                    <?php endforeach; ?>
+                <?php else: ?>
                 <div style="border:1.5px dashed #cbd5e1;border-radius:10px;padding:12px 10px;text-align:center;font-size:12px;font-weight:700;color:#64748b">
                     <i class="fa-regular fa-circle-check"></i> Không có thao tác
                 </div>
+                <?php endif; ?>
                 <?php endif; ?>
 
                 <a href="<?= e($detailUrl) ?>" class="ha-btn ha-btn--soft ha-btn--sm" style="width:100%">

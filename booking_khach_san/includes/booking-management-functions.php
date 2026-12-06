@@ -675,13 +675,26 @@ function getManagedBookingsList(PDO $db, int $userId, string $role, array $filte
                k.Nguon_Du_Lieu AS Hotel_Nguon_Du_Lieu,
                cs.Gio_Nhan_Phong,
                cs.Gio_Tra_Phong,
-               dpp.So_Luong_Phong,
-               lp.Ten_Loai_Phong
+               (SELECT COALESCE(SUM(dpp.So_Luong_Phong), 0)
+                FROM DATPHONG_PHONG dpp
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Total_Rooms,
+               (SELECT COALESCE(SUM(dpp.So_Luong_Phong), 0)
+                FROM DATPHONG_PHONG dpp
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS So_Luong_Phong,
+               (SELECT GROUP_CONCAT(CONCAT(lp.Ten_Loai_Phong, ' ×', dpp.So_Luong_Phong) ORDER BY dpp.Ma_Loai_Phong ASC, dpp.Ma_Dat_Phong_Phong ASC SEPARATOR ', ')
+                FROM DATPHONG_PHONG dpp
+                JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Room_Summary,
+               (SELECT GROUP_CONCAT(CONCAT(lp.Ten_Loai_Phong, ' ×', dpp.So_Luong_Phong) ORDER BY dpp.Ma_Loai_Phong ASC, dpp.Ma_Dat_Phong_Phong ASC SEPARATOR ', ')
+                FROM DATPHONG_PHONG dpp
+                JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Ten_Loai_Phong,
+               (SELECT COUNT(*)
+                FROM DATPHONG_PHONG dpp
+                WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Room_Types_Count
         FROM   DATPHONG dp
         JOIN   KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
         LEFT JOIN CHINHSACH_KHACHSAN cs ON cs.Ma_Khach_San = dp.Ma_Khach_San
-        LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
-        LEFT JOIN LOAI_PHONG lp      ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
         WHERE  " . implode(' AND ', $where) . "
         ORDER  BY dp.Ngay_Tao DESC, dp.Ma_Dat_Phong DESC
         LIMIT  250
@@ -748,11 +761,57 @@ function getManagedBookingDetail(PDO $db, int $userId, string $role, int $bookin
         FROM   DATPHONG_PHONG dpp
         JOIN   LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
         WHERE  dpp.Ma_Dat_Phong = :id
+        ORDER  BY dpp.Ma_Loai_Phong ASC, dpp.Ma_Dat_Phong_Phong ASC
     ");
     $stRooms->execute([':id' => $bookingId]);
     $rooms = $stRooms->fetchAll(PDO::FETCH_ASSOC);
 
     $services = getBookingServicesByBookingId($db, $bookingId);
+
+    // [BC173 WR-HA-019] Chi phí phát sinh lưu trú (CHI_PHI_PHAT_SINH_LUUTRU — tách biệt khỏi DATPHONG.Tong_Tien)
+    if (!function_exists('boGetBookingIncidentalCharges') && is_file(__DIR__ . '/booking-ops-functions.php')) {
+        require_once __DIR__ . '/booking-ops-functions.php';
+    }
+    $incidentals = function_exists('boGetBookingIncidentalCharges')
+        ? boGetBookingIncidentalCharges($db, $bookingId)
+        : ['items' => [], 'count' => 0, 'total' => 0.0, 'gross_total' => 0.0, 'paid_at_desk' => 0.0, 'unpaid' => 0.0, 'waived' => 0.0];
+
+    // [BC173 WR-BOOK-010] Danh sách khách lưu trú (KHACH_O)
+    $guests = [];
+    try {
+        $stGuests = $db->prepare('SELECT * FROM KHACH_O WHERE Ma_Dat_Phong = :id ORDER BY Ma_Khach_O ASC');
+        $stGuests->execute([':id' => $bookingId]);
+        $guests = $stGuests->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $gErr) {
+        $guests = [];
+    }
+
+    // [BC173 PHYSICAL-ROOMS] Danh sách phòng vật lý đã phân bổ (PHAN_PHONG_LUUTRU + PHONG)
+    $assignedRooms = [];
+    try {
+        $stAss = $db->prepare("
+            SELECT ppl.*, p.So_Phong, p.Tang, p.Khu_Vuc, p.Trang_Thai_Phong, lp.Ten_Loai_Phong
+            FROM   PHAN_PHONG_LUUTRU ppl
+            JOIN   PHONG p ON p.Ma_Phong = ppl.Ma_Phong
+            LEFT JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = p.Ma_Loai_Phong
+            WHERE  ppl.Ma_Dat_Phong = :id
+            ORDER  BY ppl.Ma_Phan_Phong ASC
+        ");
+        $stAss->execute([':id' => $bookingId]);
+        $assignedRooms = $stAss->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $arErr) {
+        $assignedRooms = [];
+    }
+
+    // [BC173 WR-ADM-014] Lịch sử yêu cầu gia hạn lưu trú của đơn (YEU_CAU_GIA_HAN)
+    $extensionRequests = [];
+    try {
+        $stExt = $db->prepare('SELECT * FROM YEU_CAU_GIA_HAN WHERE Ma_Dat_Phong = :id ORDER BY Ma_Yeu_Cau DESC');
+        $stExt->execute([':id' => $bookingId]);
+        $extensionRequests = $stExt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $erErr) {
+        $extensionRequests = [];
+    }
 
     $stTx = $db->prepare('SELECT * FROM THANHTOAN WHERE Ma_Dat_Phong = :id ORDER BY Ngay_Thanh_Toan DESC, Ma_Thanh_Toan DESC');
     $stTx->execute([':id' => $bookingId]);
@@ -765,14 +824,18 @@ function getManagedBookingDetail(PDO $db, int $userId, string $role, int $bookin
     $lifecycle         = evaluateBookingLifecycleState($db, $dp, $payInfo);
 
     return [
-        'allowed'      => true,
-        'http_status'  => 200,
-        'booking'      => $dp,
-        'rooms'        => $rooms,
-        'services'     => $services,
-        'transactions' => $txList,
-        'pay_info'     => $payInfo,
-        'lifecycle'    => $lifecycle,
+        'allowed'            => true,
+        'http_status'        => 200,
+        'booking'            => $dp,
+        'rooms'              => $rooms,
+        'services'           => $services,
+        'incidentals'        => $incidentals,
+        'guests'             => $guests,
+        'assigned_rooms'     => $assignedRooms,
+        'extension_requests' => $extensionRequests,
+        'transactions'       => $txList,
+        'pay_info'           => $payInfo,
+        'lifecycle'          => $lifecycle,
     ];
 }
 
@@ -910,10 +973,19 @@ function transitionManagedBookingStatus(
                 ':id'    => $bookingId,
             ]);
 
-            // Chuyển tồn phòng từ Giữ chỗ (So_Phong_Giu_Cho) sang Đã xác nhận (So_Phong_Da_Xac_Nhan)
-            $stRooms = $db->prepare('SELECT Ma_Loai_Phong, So_Luong_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id');
+            // Chuyển tồn phòng từ Giữ chỗ (So_Phong_Giu_Cho) sang Đã xác nhận (So_Phong_Da_Xac_Nhan) theo đúng thứ tự Ma_Loai_Phong ASC
+            $stRooms = $db->prepare('SELECT Ma_Loai_Phong, So_Luong_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id ORDER BY Ma_Loai_Phong ASC, Ma_Dat_Phong_Phong ASC');
             $stRooms->execute([':id' => $bookingId]);
-            foreach ($stRooms->fetchAll(PDO::FETCH_ASSOC) as $rm) {
+            $confirmRoomRows = $stRooms->fetchAll(PDO::FETCH_ASSOC);
+            if (!empty($confirmRoomRows) && function_exists('boOpsLockPhongTonSorted')) {
+                boOpsLockPhongTonSorted(
+                    $db,
+                    array_map(static fn(array $x): int => (int)$x['Ma_Loai_Phong'], $confirmRoomRows),
+                    (string)$dp['Ngay_Nhan_Phong'],
+                    (string)$dp['Ngay_Tra_Phong']
+                );
+            }
+            foreach ($confirmRoomRows as $rm) {
                 confirmHeldInventory(
                     $db,
                     (int)$rm['Ma_Loai_Phong'],
@@ -993,6 +1065,18 @@ function transitionManagedBookingStatus(
             $upd = $db->prepare('UPDATE DATPHONG SET Trang_Thai_Dat_Phong = :st, Ghi_Chu_Xac_Nhan_Khach_San = :note, Ngay_Cap_Nhat = NOW() WHERE Ma_Dat_Phong = :id');
             $upd->execute([':st' => $targetStatus, ':note' => $combinedNote, ':id' => $bookingId]);
             $lifecycleWarning = $lifecycle['checkout_warning'];
+
+            // [BC173 WR-BOOK-015] Tự động tích điểm thưởng idempotent cho đơn hoàn tất trả phòng đã thanh toán đủ
+            if (!function_exists('boAwardLoyaltyPointsForCompletedBooking') && is_file(__DIR__ . '/loyalty-functions.php')) {
+                require_once __DIR__ . '/loyalty-functions.php';
+            }
+            if (function_exists('boAwardLoyaltyPointsForCompletedBooking')) {
+                try {
+                    boAwardLoyaltyPointsForCompletedBooking($db, $bookingId, $userId);
+                } catch (Throwable $loyErr) {
+                    error_log('[transition][loyalty-award] ' . $loyErr->getMessage());
+                }
+            }
         } else {
             $upd = $db->prepare('UPDATE DATPHONG SET Trang_Thai_Dat_Phong = :st, Ngay_Cap_Nhat = NOW() WHERE Ma_Dat_Phong = :id');
             $upd->execute([':st' => $targetStatus, ':id' => $bookingId]);
@@ -1156,9 +1240,18 @@ function rejectManagedBooking(
         ")->execute([':id' => $bookingId]);
 
         if (!$wasHoldAlreadyReleased) {
-            $stRooms = $db->prepare('SELECT Ma_Loai_Phong, So_Luong_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id');
+            $stRooms = $db->prepare('SELECT Ma_Loai_Phong, So_Luong_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id ORDER BY Ma_Loai_Phong ASC, Ma_Dat_Phong_Phong ASC');
             $stRooms->execute([':id' => $bookingId]);
-            foreach ($stRooms->fetchAll(PDO::FETCH_ASSOC) as $rm) {
+            $rejRooms = $stRooms->fetchAll(PDO::FETCH_ASSOC);
+            if (!empty($rejRooms) && function_exists('boOpsLockPhongTonSorted') && !empty($dp['Ngay_Nhan_Phong']) && !empty($dp['Ngay_Tra_Phong'])) {
+                boOpsLockPhongTonSorted(
+                    $db,
+                    array_map(static fn(array $x): int => (int)$x['Ma_Loai_Phong'], $rejRooms),
+                    (string)$dp['Ngay_Nhan_Phong'],
+                    (string)$dp['Ngay_Tra_Phong']
+                );
+            }
+            foreach ($rejRooms as $rm) {
                 increaseInventory($db, (int)$rm['Ma_Loai_Phong'], (string)$dp['Ngay_Nhan_Phong'], (string)$dp['Ngay_Tra_Phong'], max(1, (int)$rm['So_Luong_Phong']), false);
                 if (function_exists('logRoomHoldAudit')) {
                     logRoomHoldAudit($db, $bookingId, (int)$dp['Ma_Khach_San'], (int)$rm['Ma_Loai_Phong'], max(1, (int)$rm['So_Luong_Phong']), 'hold_cancelled_released', $dp['Thoi_Han_Giu_Cho'] ?? null, 'cho_xac_nhan', 'da_huy', $userId, $role, $noteText);
@@ -1168,6 +1261,18 @@ function rejectManagedBooking(
 
         if (!empty($dp['Ma_Giam_Gia']) && function_exists('restoreCouponUsageOnCancel')) {
             restoreCouponUsageOnCancel($db, (int)$dp['Ma_Giam_Gia']);
+        }
+
+        // [BC173 WR-BOOK-015] Tự động hoàn lại điểm thưởng đã quy đổi khi khách sạn từ chối đơn
+        if (!function_exists('boRefundLoyaltyPointsOnCancel') && is_file(__DIR__ . '/loyalty-functions.php')) {
+            require_once __DIR__ . '/loyalty-functions.php';
+        }
+        if (function_exists('boRefundLoyaltyPointsOnCancel')) {
+            try {
+                boRefundLoyaltyPointsOnCancel($db, $bookingId, $userId, $noteText);
+            } catch (Throwable $loyErr) {
+                error_log('[reject][loyalty-refund] ' . $loyErr->getMessage());
+            }
         }
 
         $paidAmount = getConfirmedPaidAmount($db, $bookingId);

@@ -1,0 +1,335 @@
+{
+  "proof_id": "BC173_STAGE2A_DB_SCHEMA_AND_MEDIA_NORMALIZATION_PROOF",
+  "generated_at": "2026-12-06T13:25:00+07:00",
+  "engineer_agent": "w2-db-migrations",
+  "board_assignment_seq": 482,
+  "project_root": "D:/Do_An_Tot_Nghiep/BookingOne",
+  "sole_database": "ql_datphongkhachsan",
+  "mariadb_version": "10.4.32-MariaDB",
+  "pre_bc173_backup_verified": {
+    "path": "backups/bc173_before_wave2/ql_datphongkhachsan_pre_bc173.sql",
+    "sha256": "73557bff110c79a4bf2d06bebf701b8e9ff872b8a9f0b102029b2ecd12ef10e2",
+    "matches_locked_backup": true
+  },
+  "strict_rules_attestation": {
+    "additive_only_zero_drop": true,
+    "idempotent_verified_twice": true,
+    "zero_fake_physical_rooms_seeded": true,
+    "zero_hardcoded_active_commercial_discounts": true,
+    "zero_test_or_staging_databases_created": true,
+    "zero_image_recompression": true,
+    "image_licenses_json_untouched_by_this_worker": true,
+    "pii_or_secrets_included": false
+  },
+  "migration_artifacts": [
+    {
+      "path": "database/bc173_01_physical_rooms.sql",
+      "bytes": 4902,
+      "sha256": "a13bb93cc000e7b2e90c669ea0619209dd24b923862bfffebe6d35dd8a08eecd",
+      "purpose": "Physical room inventory (PHONG), stay room assignment/transfer log (PHAN_PHONG_LUUTRU), and maintenance/OOO schedule (PHONG_BAO_TRI_LICH)"
+    },
+    {
+      "path": "database/bc173_02_loyalty_and_tier_config.sql",
+      "bytes": 7159,
+      "sha256": "c9f0b31e4c0186380c014f0b87380f88766afd26eb64d2eb0e0e22d5891be4ce",
+      "purpose": "NGUOIDUNG.{Ten_Dang_Nhap, Diem_Tich_Luy, Cap_Thanh_Vien, Ngay_Doi_Mat_Khau}, LICH_SU_DIEM_THUONG ledger, and opt-in CAU_HINH_HANG_THANH_VIEN (all disabled by default)"
+    },
+    {
+      "path": "database/bc173_03_partial_closures_and_geo.sql",
+      "bytes": 15205,
+      "sha256": "910258b84862386018af74a190cadb606ba3d98a1fa177673c38f91c9aac0e43",
+      "purpose": "KHACHSAN Manager PIN (WR-HA-002), KHACHSAN estimated coordinate flags + exact 54 centroid & 4 active district flags, KHUYENMAI & MA_GIAM_GIA promo/auto-apply cols, HOANTIEN refund proof cols, THANHTOAN VNPAY traceability cols"
+    },
+    {
+      "path": "database/bc173_04_normalize_wrong_ext_images.sql",
+      "bytes": 1203,
+      "sha256": "7831a5655ab7bfb7720e7988ada59f71d1844841745c7bb57aa9e6e48fe02325",
+      "purpose": "Atomic transactional UPDATE of exact 4 ANH_LOAI_PHONG rows (Ma_Anh 895, 899, 906, 917) from .png to .jpg"
+    },
+    {
+      "path": "database/run_bc173_migrations.php",
+      "bytes": 27022,
+      "sha256": "10a82e257f4787d78ca3a5d1ff279eed6da47bf9b5539dd2a74c464fae48674b",
+      "purpose": "CLI-only idempotent migration, deterministic loyalty backfill, and lossless image normalization runner"
+    }
+  ],
+  "schema_delta_summary": {
+    "before": {
+      "base_tables": 68,
+      "views": 3,
+      "total_tables_and_views": 71,
+      "foreign_keys": 74,
+      "indexes": 213
+    },
+    "after": {
+      "base_tables": 73,
+      "views": 3,
+      "total_tables_and_views": 76,
+      "foreign_keys": 90,
+      "indexes": 239
+    },
+    "delta": {
+      "new_tables": 5,
+      "new_columns_on_existing_tables": 24,
+      "new_foreign_keys": 16,
+      "new_indexes": 26
+    },
+    "new_tables_created": [
+      {
+        "table": "PHONG",
+        "row_count": 0,
+        "unique_keys": ["uk_phong_hotel_number (Ma_Khach_San, So_Phong)"],
+        "foreign_keys": ["fk_phong_khachsan -> KHACHSAN", "fk_phong_loaiphong -> LOAI_PHONG"]
+      },
+      {
+        "table": "PHAN_PHONG_LUUTRU",
+        "row_count": 0,
+        "foreign_keys": [
+          "fk_ppl_datphong -> DATPHONG",
+          "fk_ppl_dpp -> DATPHONG_PHONG",
+          "fk_ppl_phong -> PHONG",
+          "fk_ppl_phong_truoc -> PHONG",
+          "fk_ppl_nguoi_thuc_hien -> NGUOIDUNG"
+        ]
+      },
+      {
+        "table": "PHONG_BAO_TRI_LICH",
+        "row_count": 0,
+        "foreign_keys": [
+          "fk_pbt_phong -> PHONG",
+          "fk_pbt_khachsan -> KHACHSAN",
+          "fk_pbt_loaiphong -> LOAI_PHONG",
+          "fk_pbt_nguoi_tao -> NGUOIDUNG"
+        ]
+      },
+      {
+        "table": "LICH_SU_DIEM_THUONG",
+        "row_count": 20,
+        "unique_keys": ["uk_lsdt_booking_type (Ma_Dat_Phong, Loai_Giao_Dich)"],
+        "foreign_keys": [
+          "fk_lsdt_user -> NGUOIDUNG",
+          "fk_lsdt_booking -> DATPHONG",
+          "fk_lsdt_actor -> NGUOIDUNG"
+        ]
+      },
+      {
+        "table": "CAU_HINH_HANG_THANH_VIEN",
+        "row_count": 4,
+        "foreign_keys": ["fk_chhtv_actor -> NGUOIDUNG"],
+        "default_commercial_safety": {
+          "all_4_rows_kich_hoat_zero": true,
+          "all_4_rows_kich_hoat_giam_gia_zero": true,
+          "all_4_rows_ty_le_giam_gia_zero": true,
+          "all_4_rows_kich_hoat_chinh_sach_huy_zero": true,
+          "tiers": ["bronze (0)", "silver (500)", "gold (2000)", "platinum (5000)"]
+        }
+      }
+    ],
+    "new_columns_added_to_existing_tables": {
+      "KHACHSAN": [
+        "Toa_Do_Uoc_Luong TINYINT(1) NOT NULL DEFAULT 0",
+        "Muc_Do_Chinh_Xac_Toa_Do ENUM('chinh_xac','quan_huyen','tinh_thanh','chua_xac_minh') NOT NULL DEFAULT 'chua_xac_minh'",
+        "Ma_PIN_Quan_Ly_Hash VARCHAR(255) NULL DEFAULT NULL",
+        "Ma_PIN_Quan_Ly_Salt VARCHAR(128) NULL DEFAULT NULL",
+        "Yeu_Cau_PIN_Quan_Ly TINYINT(1) NOT NULL DEFAULT 0",
+        "Ngay_Cap_Nhat_PIN DATETIME NULL DEFAULT NULL"
+      ],
+      "NGUOIDUNG": [
+        "Ten_Dang_Nhap VARCHAR(60) NULL DEFAULT NULL (UNIQUE uk_nguoidung_username)",
+        "Diem_Tich_Luy INT(11) NOT NULL DEFAULT 0",
+        "Cap_Thanh_Vien VARCHAR(30) NOT NULL DEFAULT 'bronze'",
+        "Ngay_Doi_Mat_Khau DATETIME NULL DEFAULT NULL"
+      ],
+      "KHUYENMAI": [
+        "Pham_Vi_Ap_Dung VARCHAR(30) NOT NULL DEFAULT 'toan_he_thong'",
+        "Pham_Vi_Ngay ENUM('booking_date','check_in') NOT NULL DEFAULT 'booking_date'",
+        "Ma_Khach_San INT(11) NULL DEFAULT NULL (FK fk_km_khachsan -> KHACHSAN)",
+        "Loai_Giam_Gia VARCHAR(30) NOT NULL DEFAULT 'percent'",
+        "Gia_Tri_Giam DECIMAL(15,2) NOT NULL DEFAULT 0.00",
+        "Gia_Tri_Don_Toi_Thieu DECIMAL(15,2) NOT NULL DEFAULT 0.00",
+        "Tu_Dong_Ap_Dung TINYINT(1) NOT NULL DEFAULT 0"
+      ],
+      "MA_GIAM_GIA": [
+        "Tu_Dong_Ap_Dung TINYINT(1) NOT NULL DEFAULT 0",
+        "Pham_Vi_Ap_Dung VARCHAR(30) NOT NULL DEFAULT 'booking_date'"
+      ],
+      "HOANTIEN": [
+        "Anh_Chung_Tu VARCHAR(255) NULL DEFAULT NULL",
+        "Anh_Chung_Tu_Sha256 CHAR(64) NULL DEFAULT NULL",
+        "Ma_Giao_Dich_Hoan VARCHAR(100) NULL DEFAULT NULL"
+      ],
+      "THANHTOAN": [
+        "Vnp_Transaction_No VARCHAR(64) NULL DEFAULT NULL (KEY idx_tt_vnp_txn_no)",
+        "Vnp_Pay_Date CHAR(14) NULL DEFAULT NULL"
+      ]
+    }
+  },
+  "idempotency_verification": {
+    "status": "PASS",
+    "run_1": {
+      "ok": true,
+      "bc173_01_dml_rows_changed": 0,
+      "bc173_02_dml_rows_changed": 4,
+      "bc173_03_dml_rows_changed": 58,
+      "loyalty_earn_rows_inserted": 20,
+      "loyalty_redeem_rows_inserted": 0,
+      "loyalty_users_synced_changed": 1,
+      "skip_notes_total": 0
+    },
+    "run_2": {
+      "ok": true,
+      "bc173_01_dml_rows_changed": 0,
+      "bc173_02_dml_rows_changed": 0,
+      "bc173_03_dml_rows_changed": 0,
+      "loyalty_earn_rows_inserted": 0,
+      "loyalty_redeem_rows_inserted": 0,
+      "loyalty_users_synced_changed": 0,
+      "skip_notes_total": 30,
+      "schema_counts_identical_to_run_1": true
+    }
+  },
+  "estimated_coordinate_flags_verification": {
+    "total_khachsan_rows": 207,
+    "province_centroid_bc81_1_flagged": {
+      "count": 54,
+      "Toa_Do_Uoc_Luong": 1,
+      "Muc_Do_Chinh_Xac_Toa_Do": "tinh_thanh",
+      "duplicate_cluster_hotels": 38,
+      "singleton_centroid_hotels": 16,
+      "exact_hotel_ids": [
+        227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238,
+        240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 252,
+        254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265,
+        266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 278,
+        279, 280, 281, 282, 283, 284
+      ]
+    },
+    "active_thesis_hotels_1_to_4_flagged": {
+      "count": 4,
+      "hotel_ids": [1, 2, 3, 4],
+      "Toa_Do_Uoc_Luong": 0,
+      "Muc_Do_Chinh_Xac_Toa_Do": "quan_huyen"
+    },
+    "remaining_unverified_default": {
+      "count": 149,
+      "Toa_Do_Uoc_Luong": 0,
+      "Muc_Do_Chinh_Xac_Toa_Do": "chua_xac_minh"
+    }
+  },
+  "loyalty_backfill_verification": {
+    "total_ledger_rows": 20,
+    "users_with_points_count": 1,
+    "backfilled_summary_non_pii": [
+      {
+        "Ma_Nguoi_Dung": 3,
+        "completed_paid_bookings_backfilled": 20,
+        "Diem_Tich_Luy": 5011,
+        "Cap_Thanh_Vien": "platinum"
+      }
+    ]
+  },
+  "least_privilege_grants_verification": {
+    "status": "PASS",
+    "bookingone_app": {
+      "hosts": ["127.0.0.1", "localhost"],
+      "database_privileges": "SELECT, INSERT, UPDATE, DELETE, LOCK TABLES, EXECUTE, SHOW VIEW ON ql_datphongkhachsan.*",
+      "live_select_all_new_tables_and_columns": true,
+      "live_crud_insert_update_delete_rolled_back": true,
+      "live_ddl_create_table_denied": true,
+      "probe_rows_leftover": 0
+    },
+    "bookingone_ai_ro": {
+      "hosts": ["127.0.0.1", "localhost"],
+      "database_privileges": "SELECT, SHOW VIEW ON ql_datphongkhachsan.*",
+      "live_select_khachsan_geo_and_new_read_tables": true,
+      "live_insert_write_denied": true
+    }
+  },
+  "lossless_wrong_extension_image_normalization": {
+    "status": "PASS",
+    "zero_recompression_verified": true,
+    "files_normalized_count": 6,
+    "db_rows_updated_atomically_count": 4,
+    "files": [
+      {
+        "old_path": "assets/images/rooms/phong1.png",
+        "new_path": "assets/images/rooms/phong1.jpg",
+        "category": "db_referenced_room",
+        "anh_loai_phong_ma_anh": 906,
+        "ma_loai_phong": 568,
+        "size_bytes": 433155,
+        "magic_hex": "ffd8ff",
+        "sha256_before_and_after_identical": "597fb3fd241fa3d19cacadfef1fe90402268a220f29d5050d637d52bd1a9e17d",
+        "live_http_status": 200,
+        "live_http_content_type": "image/jpeg"
+      },
+      {
+        "old_path": "assets/images/rooms/phong2.png",
+        "new_path": "assets/images/rooms/phong2.jpg",
+        "category": "db_referenced_room",
+        "anh_loai_phong_ma_anh": 917,
+        "ma_loai_phong": 557,
+        "size_bytes": 238091,
+        "magic_hex": "ffd8ff",
+        "sha256_before_and_after_identical": "69d2a8aa52887240dd9e0dcca7b19e88acca1861b56ee9966d0b4fa6e45d5820",
+        "live_http_status": 200,
+        "live_http_content_type": "image/jpeg"
+      },
+      {
+        "old_path": "assets/images/rooms/phong3.png",
+        "new_path": "assets/images/rooms/phong3.jpg",
+        "category": "db_referenced_room",
+        "anh_loai_phong_ma_anh": 895,
+        "ma_loai_phong": 545,
+        "size_bytes": 214189,
+        "magic_hex": "ffd8ff",
+        "sha256_before_and_after_identical": "04cce428b1e5b27e430bbc9787716d4bf33f70eb88e3f2f0c47d2d70cdde8a42",
+        "live_http_status": 200,
+        "live_http_content_type": "image/jpeg"
+      },
+      {
+        "old_path": "assets/images/rooms/phong4.png",
+        "new_path": "assets/images/rooms/phong4.jpg",
+        "category": "db_referenced_room",
+        "anh_loai_phong_ma_anh": 899,
+        "ma_loai_phong": 541,
+        "size_bytes": 190935,
+        "magic_hex": "ffd8ff",
+        "sha256_before_and_after_identical": "3663f0391345990986e55974757ac4b47de4790c18873e4ea2cec74bcc0fa536",
+        "live_http_status": 200,
+        "live_http_content_type": "image/jpeg"
+      },
+      {
+        "old_path": "assets/images/properties/anh1.png",
+        "new_path": "assets/images/properties/anh1.jpg",
+        "category": "unreferenced_orphan",
+        "anh_loai_phong_ma_anh": null,
+        "size_bytes": 524435,
+        "magic_hex": "ffd8ff",
+        "sha256_before_and_after_identical": "e2b1948f31ea50067ce0c741ee980a905f4265470486c4785933e98c131cbd1f"
+      },
+      {
+        "old_path": "assets/images/properties/anh4.png",
+        "new_path": "assets/images/properties/anh4.jpg",
+        "category": "unreferenced_orphan",
+        "anh_loai_phong_ma_anh": null,
+        "size_bytes": 941420,
+        "magic_hex": "ffd8ff",
+        "sha256_before_and_after_identical": "6b804961cf32cb20e637ae24e5e22362bf638877cf55e1ff1a4aa9f564e63dd4"
+      }
+    ],
+    "post_normalization_audits": {
+      "disk_images_scanned": 1534,
+      "wrong_extension_remaining_on_disk": 0,
+      "db_image_tables_checked": {
+        "ANH_KHACHSAN": { "rows_checked": 536, "broken_count": 0 },
+        "ANH_LOAI_PHONG": { "rows_checked": 919, "broken_count": 0 },
+        "CAM_NANG_DU_LICH": { "rows_checked": 4, "broken_count": 0 },
+        "TINH_THANH": { "rows_checked": 23, "broken_count": 0 },
+        "NGUOIDUNG": { "rows_checked": 5, "broken_count": 0 }
+      },
+      "total_db_image_rows_checked": 1487,
+      "broken_db_image_paths_count": 0
+    }
+  }
+}

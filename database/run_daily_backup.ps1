@@ -169,8 +169,10 @@ try {
     $tsStamp = $now.ToString('yyyyMMdd_HHmmss')
     $backupId = "automated_daily_$tsStamp"
     $dumpFileName = "${dbName}_${tsStamp}.sql"
+    $sha256FileName = "${dbName}_${tsStamp}.sql.sha256"
     $manifestFileName = "${dbName}_${tsStamp}.manifest.json"
     $dumpFile = Join-Path $BackupDir $dumpFileName
+    $sha256File = Join-Path $BackupDir $sha256FileName
     $manifestFile = Join-Path $BackupDir $manifestFileName
     $latestManifestFile = Join-Path $BackupDir 'latest_backup_manifest.json'
 
@@ -223,14 +225,18 @@ try {
     }
 
     $sha256 = (Get-FileHash -LiteralPath $dumpFile -Algorithm SHA256).Hash.ToLowerInvariant()
+    $sha256Line = "$sha256  $dumpFileName" + [Environment]::NewLine
+    [System.IO.File]::WriteAllText($sha256File, $sha256Line, $utf8NoBom)
     Protect-BookingOnePathAcl -TargetPath $dumpFile -IsDirectory $false | Out-Null
+    Protect-BookingOnePathAcl -TargetPath $sha256File -IsDirectory $false | Out-Null
 
     # Prune ONLY automated daily backup files older than $RetentionDays strictly inside backups\automated_daily
     $cutoff = $now.AddDays(-$RetentionDays)
     $prunedFiles = @()
     $candidateOld = Get-ChildItem -LiteralPath $BackupDir -File -ErrorAction SilentlyContinue | Where-Object {
-        ($_.Name -like "${dbName}_*.sql" -or $_.Name -like "${dbName}_*.manifest.json") -and
+        ($_.Name -like "${dbName}_*.sql" -or $_.Name -like "${dbName}_*.sql.sha256" -or $_.Name -like "${dbName}_*.manifest.json") -and
         ($_.FullName -ne $dumpFile) -and
+        ($_.FullName -ne $sha256File) -and
         ($_.FullName -ne $manifestFile) -and
         ($_.LastWriteTime -lt $cutoff)
     }
@@ -242,6 +248,7 @@ try {
     $sw.Stop()
     $durationMs = [int]$sw.ElapsedMilliseconds
     $relDumpPath = ("backups/automated_daily/$dumpFileName")
+    $relSha256Path = ("backups/automated_daily/$sha256FileName")
     $relManifestPath = ("backups/automated_daily/$manifestFileName")
 
     $manifest = [ordered]@{
@@ -262,10 +269,12 @@ try {
         pruned_files_count             = $prunedFiles.Count
         pruned_files                   = @($prunedFiles)
         sql_dump                       = [ordered]@{
-            filename = $dumpFileName
-            rel_path = $relDumpPath
-            bytes    = $dumpBytes
-            sha256   = $sha256
+            filename        = $dumpFileName
+            rel_path        = $relDumpPath
+            bytes           = $dumpBytes
+            sha256          = $sha256
+            sha256_file     = $sha256FileName
+            sha256_rel_path = $relSha256Path
         }
         manifest_rel_path              = $relManifestPath
         duration_ms                    = $durationMs

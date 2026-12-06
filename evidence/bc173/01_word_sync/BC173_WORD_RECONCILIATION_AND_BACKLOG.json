@@ -1,0 +1,1977 @@
+{
+  "report_id": "BC173_WORD_RECONCILIATION_AND_BACKLOG",
+  "generated_at": "2026-12-06T13:09:10+07:00",
+  "reconciled_by": "w1-word-reconciler",
+  "project_root": "D:\\Do_An_Tot_Nghiep\\BookingOne",
+  "sole_database": "ql_datphongkhachsan",
+  "baseline_git_commit": "6541838",
+  "strict_ownership_compliance": {
+    "product_code_edits": 0,
+    "database_writes": 0,
+    "docs_thesis_final_edits": 0,
+    "original_word_file_edits": 0,
+    "pii_or_secrets_exposed": false,
+    "all_counts_auto_computed_programmatically": true
+  },
+  "owner_original_word_documents": [
+    {
+      "filename": "4_DangXuanDuc.docx",
+      "path": "D:\\Do_An_Tot_Nghiep\\4_DangXuanDuc.docx",
+      "sha256": "6791a6c9c678cac388584c715e6408799bcebdc47bf418415e77c153123cdda5",
+      "paragraphs_extracted": 68,
+      "tables_extracted": 1
+    },
+    {
+      "filename": "01_Chuc_Nang_He_Thong.docx",
+      "path": "D:\\Do_An_Tot_Nghiep\\01_Chuc_Nang_He_Thong.docx",
+      "sha256": "ad0ab871ded819c127ab732c5a4562b5178fa66b51aca936a6c40bae74ce7e6c",
+      "paragraphs_extracted": 251,
+      "tables_extracted": 0
+    },
+    {
+      "filename": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+      "path": "D:\\Do_An_Tot_Nghiep\\Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+      "sha256": "84b04063490a210fe17c4b272c8aefe848376faae03d1c47c0ad768bb111aa40",
+      "paragraphs_extracted": 604,
+      "tables_extracted": 43
+    }
+  ],
+  "bc172_page2_discrepancy_root_cause": {
+    "summary_of_bug": "In BC172 PDF page 2, the domain table rows summed to 111 PASS/Retest / 15 PARTIAL / 8 IMPL_NOT_VERIFIED / 3 NOT_IMPLEMENTED / 4 BLOCKED_EXTERNAL / 4 NEED_OWNER_DECISION (total 145), while the bottom TỔNG CỘNG row displayed 108 / 22 / 5 / 2 / 4 / 4 (total 145). Three compounding synchronization failures caused this mismatch:",
+    "root_causes": [
+      "1. WORD_REQUIREMENTS_MASTER.json stored THREE contradictory breakdowns inside the same file: (a) summary.status_breakdown was frozen at Wave 1 (78/35/13/8/4/4/3); (b) the 145 requirements[] rows & status_summary_post_wave4 were patched manually with an optimistic mapping yielding 104 PASS + 7 FIXED = 111 / 15 PARTIAL / 8 IMPL_NOT_VER / 3 NOT_IMPL / 4 BLOCKED / 4 NEED_OWNER; and (c) top-level qa_director_reconciled_counts was copied from qa_director_bc172_42_gates.json yielding 99 PASS + 9 FIXED = 108 / 22 PARTIAL / 5 IMPL_NOT_VER / 2 NOT_IMPL / 4 BLOCKED / 4 NEED_OWNER.",
+      "2. WORD_REQUIREMENTS_TRACEABILITY_MATRIX.json NEVER had any of its 145 traceability_matrix[] rows, coverage_summary, or indexes updated after Wave 1 (all stayed frozen at 78/35/13/8/4/4/3, disagreeing with MASTER on 36 requirement IDs), had an empty dict status_summary_post_wave4: {}, and only carried pasted qa_director_reconciled_counts at top level.",
+      "3. BC172 PDF page 2 rendered the 10 domain rows by summing MASTER.requirements[] (111/15/8/3/4/4) while rendering the bottom summary row from qa_director_reconciled_counts (108/22/5/2/4/4)."
+    ],
+    "exact_12_id_diff_between_bc172_master_and_qa_director": {
+      "count": 12,
+      "arithmetic_proof_master_to_qad": "PASS: 104 - 8 + 3 = 99; FIXED: 7 + 2 = 9 (99+9=108); PARTIAL: 15 + 7 = 22; IMPL_NOT_VERIFIED: 8 - 3 = 5; NOT_IMPLEMENTED: 3 - 1 = 2; BLOCKED_EXTERNAL: 4; NEED_OWNER_DECISION: 4; FAIL: 0.",
+      "verdict_on_all_12": "Live code (main@6541838), live MariaDB (ql_datphongkhachsan), and live BC172 QA traces confirm qa-director-w4 was 12/12 CORRECT on all 12 disputed IDs (MASTER had over-claimed PASS on 6 partial items, missed WR-HA-017 partial sidebar/bell badges, and missed W2B-PAGES-01/W2B-TKT-01 QA proof on WR-POST-010/011/013).",
+      "items": [
+        {
+          "requirement_id": "WR-AUTH-011",
+          "wave1": "NOT_IMPLEMENTED",
+          "bc172_master_item": "PASS_E2E_VERIFIED",
+          "bc172_qa_director": "PARTIAL_IMPLEMENTATION",
+          "bc173_reconciled": "PARTIAL_IMPLEMENTATION",
+          "resolution_basis": "diem-thuong.php is DB-backed (W2B-LOY-01 PASS), but ho-so.php has 0 loyalty/tier display (01_Chuc_Nang P080 requires it) and NGUOIDUNG lacks Diem_Tich_Luy/Cap_Thanh_Vien columns -> PARTIAL_IMPLEMENTATION."
+        },
+        {
+          "requirement_id": "WR-AUTH-012",
+          "wave1": "PARTIAL_IMPLEMENTATION",
+          "bc172_master_item": "PASS_E2E_VERIFIED",
+          "bc172_qa_director": "PARTIAL_IMPLEMENTATION",
+          "bc173_reconciled": "PARTIAL_IMPLEMENTATION",
+          "resolution_basis": "hanh-khach.php persists HANH_KHACH_LUU CRUD (W2B-PAX-01 PASS), but dat-phong.php has 0 references to HANH_KHACH_LUU for checkout autofill -> PARTIAL_IMPLEMENTATION."
+        },
+        {
+          "requirement_id": "WR-AUTH-013",
+          "wave1": "PARTIAL_IMPLEMENTATION",
+          "bc172_master_item": "PASS_E2E_VERIFIED",
+          "bc172_qa_director": "FIXED_AND_RETESTED",
+          "bc173_reconciled": "FIXED_AND_RETESTED",
+          "resolution_basis": "hop-tac.php L37-84 closed Wave-1 gap with boRateLimitCheck + duplicate active email AND normalized phone guards -> FIXED_AND_RETESTED (counts in PASS/Retest)."
+        },
+        {
+          "requirement_id": "WR-SRCH-006",
+          "wave1": "PARTIAL_IMPLEMENTATION",
+          "bc172_master_item": "PASS_E2E_VERIFIED",
+          "bc172_qa_director": "PARTIAL_IMPLEMENTATION",
+          "bc173_reconciled": "PARTIAL_IMPLEMENTATION",
+          "resolution_basis": "129/129 popups & clear_dest=1 fixed (MAP-01/02 PASS), but 38/125 (30.4%) public reference hotels still share 11 duplicate province-centroid coords (GATE 18) -> PARTIAL_IMPLEMENTATION."
+        },
+        {
+          "requirement_id": "WR-BOOK-010",
+          "wave1": "NOT_IMPLEMENTED",
+          "bc172_master_item": "PASS_E2E_VERIFIED",
+          "bc172_qa_director": "PARTIAL_IMPLEMENTATION",
+          "bc173_reconciled": "PARTIAL_IMPLEMENTATION",
+          "resolution_basis": "xu-ly-dat-phong.php L832-855 is the ONLY PHP file touching KHACH_O (inserts 1 primary guest row); dat-phong.php lacks multi-guest/ID/nationality inputs and check-in-out.php has 0 reads of KHACH_O -> PARTIAL_IMPLEMENTATION."
+        },
+        {
+          "requirement_id": "WR-POST-005",
+          "wave1": "PARTIAL_IMPLEMENTATION",
+          "bc172_master_item": "PASS_E2E_VERIFIED",
+          "bc172_qa_director": "FIXED_AND_RETESTED",
+          "bc173_reconciled": "FIXED_AND_RETESTED",
+          "resolution_basis": "hoan-tien.php L20-230 added structured bank_name/bank_account_number/bank_account_holder + validation + masked preview -> FIXED_AND_RETESTED (counts in PASS/Retest)."
+        },
+        {
+          "requirement_id": "WR-POST-010",
+          "wave1": "IMPLEMENTED_NOT_VERIFIED",
+          "bc172_master_item": "IMPLEMENTED_NOT_VERIFIED",
+          "bc172_qa_director": "PASS_E2E_VERIFIED",
+          "bc173_reconciled": "PASS_E2E_VERIFIED",
+          "resolution_basis": "thong-bao.php (329 lines, 0 demo mentions) live Chrome verified HTTP 200 in qa_customer_172_trace.json W2B-PAGES-01 -> PASS_E2E_VERIFIED."
+        },
+        {
+          "requirement_id": "WR-POST-011",
+          "wave1": "IMPLEMENTED_NOT_VERIFIED",
+          "bc172_master_item": "IMPLEMENTED_NOT_VERIFIED",
+          "bc172_qa_director": "PASS_E2E_VERIFIED",
+          "bc173_reconciled": "PASS_E2E_VERIFIED",
+          "resolution_basis": "lien-he.php E2E ticket LH-20261206-98B8 verified across Customer + Operator (W2B-TKT-01, OPS-03, DEF-CUST-02 fixed) & ho-tro.php verified (W2B-PAGES-01) -> PASS_E2E_VERIFIED."
+        },
+        {
+          "requirement_id": "WR-POST-013",
+          "wave1": "IMPLEMENTED_NOT_VERIFIED",
+          "bc172_master_item": "IMPLEMENTED_NOT_VERIFIED",
+          "bc172_qa_director": "PASS_E2E_VERIFIED",
+          "bc173_reconciled": "PASS_E2E_VERIFIED",
+          "resolution_basis": "ma-giam-gia.php (all & ?tab=expired) live Chrome verified HTTP 200 in qa_customer_172_trace.json W2B-PAGES-01 -> PASS_E2E_VERIFIED."
+        },
+        {
+          "requirement_id": "WR-HA-017",
+          "wave1": "NOT_IMPLEMENTED",
+          "bc172_master_item": "NOT_IMPLEMENTED",
+          "bc172_qa_director": "PARTIAL_IMPLEMENTATION",
+          "bc173_reconciled": "PARTIAL_IMPLEMENTATION",
+          "resolution_basis": "admin/includes/admin-shell-top.php L130/133/278-280/524-527 ALREADY renders HotelAdmin unread-message sidebar badge & pending-booking topbar bell badge; missing Booking/Payment/Commission sidebar badges -> PARTIAL_IMPLEMENTATION."
+        },
+        {
+          "requirement_id": "WR-NFR-001",
+          "wave1": "PARTIAL_IMPLEMENTATION",
+          "bc172_master_item": "PASS_E2E_VERIFIED",
+          "bc172_qa_director": "PARTIAL_IMPLEMENTATION",
+          "bc173_reconciled": "PARTIAL_IMPLEMENTATION",
+          "resolution_basis": "GATE 33 PASS (<300ms warm medians, 96/96 burst) but GATE 34 PARTIAL (PHP OPcache OFF, MariaDB 16MB buffer pool, Apache gzip OFF, no soak test) -> PARTIAL_IMPLEMENTATION."
+        },
+        {
+          "requirement_id": "WR-NFR-002",
+          "wave1": "FAIL",
+          "bc172_master_item": "PASS_E2E_VERIFIED",
+          "bc172_qa_director": "PARTIAL_IMPLEMENTATION",
+          "bc173_reconciled": "PARTIAL_IMPLEMENTATION",
+          "resolution_basis": "All P0/P1 OWASP defects closed, but GATE 30 PARTIAL (EOL PHP 8.0.30/MariaDB 10.4.32, .env in webroot, Server banner, CSP unsafe-inline/eval, MariaDB bind ::, GET logout CSRF, missing ai_internal_token) -> PARTIAL_IMPLEMENTATION."
+        }
+      ]
+    },
+    "additional_bc173_forensic_correction": {
+      "count": 1,
+      "item": {
+        "requirement_id": "WR-BOOK-007",
+        "bc172_master_item": "FIXED_AND_RETESTED",
+        "bc172_qa_director": "FIXED_AND_RETESTED",
+        "bc173_reconciled": "PARTIAL_IMPLEMENTATION",
+        "evidence_and_reason": "Live MariaDB SHOW COLUMNS proves KHUYENMAI has 6 active rows but ONLY 6 schema columns (Ma_Khuyen_Mai, Ten_Khuyen_Mai, Mo_Ta, Ngay_Bat_Dau, Ngay_Ket_Thuc, Trang_Thai — missing Ma_Khach_San, Loai_Giam_Gia, Gia_Tri_Giam, Pham_Vi_Ap_Dung) and MA_GIAM_GIA (10 cols) has no tu_dong_ap_dung/auto_apply column. Therefore BOTH auto-apply branches in xu-ly-dat-phong.php L473-550 never execute on the live DB today; only 1-click public promo pills work on dat-phong.php. Honest BC173 classification: PARTIAL_IMPLEMENTATION (bringing totals from BC172 QAD 108/22/5/2/4/4 -> BC173 verified truth 107/23/5/2/4/4)."
+      }
+    }
+  },
+  "reconciled_single_source_of_truth_counts": {
+    "totals": {
+      "total": 145,
+      "PASS_E2E_VERIFIED": 99,
+      "FIXED_AND_RETESTED": 8,
+      "pass_and_retested_combined": 107,
+      "pass_and_retested_pct": 73.79,
+      "PARTIAL_IMPLEMENTATION": 23,
+      "IMPLEMENTED_NOT_VERIFIED": 5,
+      "NOT_IMPLEMENTED": 2,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4,
+      "FAIL": 0
+    },
+    "by_domain": {
+      "A_Architecture_RBAC": {
+        "PASS_E2E_VERIFIED": 8,
+        "FIXED_AND_RETESTED": 0,
+        "PARTIAL_IMPLEMENTATION": 0,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 8,
+        "total": 8
+      },
+      "B_Auth_Profile": {
+        "PASS_E2E_VERIFIED": 5,
+        "FIXED_AND_RETESTED": 3,
+        "PARTIAL_IMPLEMENTATION": 4,
+        "IMPLEMENTED_NOT_VERIFIED": 1,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 1,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 8,
+        "total": 14
+      },
+      "C_Search_Map": {
+        "PASS_E2E_VERIFIED": 9,
+        "FIXED_AND_RETESTED": 0,
+        "PARTIAL_IMPLEMENTATION": 2,
+        "IMPLEMENTED_NOT_VERIFIED": 3,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NEED_OWNER_DECISION": 1,
+        "FAIL": 0,
+        "pass_and_retested": 9,
+        "total": 15
+      },
+      "D_AI_ML_Service": {
+        "PASS_E2E_VERIFIED": 10,
+        "FIXED_AND_RETESTED": 0,
+        "PARTIAL_IMPLEMENTATION": 0,
+        "IMPLEMENTED_NOT_VERIFIED": 1,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 1,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 10,
+        "total": 12
+      },
+      "E_Booking_Payment": {
+        "PASS_E2E_VERIFIED": 14,
+        "FIXED_AND_RETESTED": 0,
+        "PARTIAL_IMPLEMENTATION": 5,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 1,
+        "BLOCKED_EXTERNAL": 1,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 14,
+        "total": 21
+      },
+      "F_PostBooking_Review": {
+        "PASS_E2E_VERIFIED": 9,
+        "FIXED_AND_RETESTED": 2,
+        "PARTIAL_IMPLEMENTATION": 2,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 11,
+        "total": 13
+      },
+      "G_HotelAdmin": {
+        "PASS_E2E_VERIFIED": 17,
+        "FIXED_AND_RETESTED": 1,
+        "PARTIAL_IMPLEMENTATION": 3,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 1,
+        "BLOCKED_EXTERNAL": 0,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 18,
+        "total": 22
+      },
+      "H_Operator": {
+        "PASS_E2E_VERIFIED": 10,
+        "FIXED_AND_RETESTED": 0,
+        "PARTIAL_IMPLEMENTATION": 0,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 10,
+        "total": 10
+      },
+      "I_SuperAdmin": {
+        "PASS_E2E_VERIFIED": 13,
+        "FIXED_AND_RETESTED": 2,
+        "PARTIAL_IMPLEMENTATION": 4,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 15,
+        "total": 19
+      },
+      "J_NFR_Security_Ops": {
+        "PASS_E2E_VERIFIED": 4,
+        "FIXED_AND_RETESTED": 0,
+        "PARTIAL_IMPLEMENTATION": 3,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 1,
+        "NEED_OWNER_DECISION": 3,
+        "FAIL": 0,
+        "pass_and_retested": 4,
+        "total": 11
+      }
+    },
+    "algebraic_invariants_verified": {
+      "master_items_count": 145,
+      "trace_items_count": 145,
+      "master_equals_trace_100pct_per_id": true,
+      "summary_equals_sum_by_domain_equals_145": true,
+      "pass_plus_non_pass_equals_145": true
+    }
+  },
+  "special_verbatim_investigations": {
+    "a_wr_ha_002_manager_pin_vs_physical_rooms": {
+      "verdict": "BC172 PDF page 7 (GATE 03) was CORRECT: WR-HA-002 is strictly Hotel Manager PIN (Ma_PIN_Quan_Ly_Hash / Salt / Yeu_Cau_PIN_Quan_Ly). BC172 PDF page 15 (Section VIII) was WRONG: it conflated WR-HA-002 with WR-NFR-009 (Nhom9 floor plan / physical room map) and falsely wrote \"WR-HA-002 (quản lý danh sách số phòng vật lý theo từng phòng cụ thể, ví dụ P.101, P.102)\".",
+      "wr_ha_002_status": "NOT_IMPLEMENTED",
+      "wr_ha_002_verbatim_word": [
+        "01_Chuc_Nang_He_Thong.docx [P150]: 4.1  Xác thực & Chọn khách sạn (ChonKhachSanController)",
+        "01_Chuc_Nang_He_Thong.docx [P151]: • Sau đăng nhập, partner/hoteladmin chọn khách sạn cần quản lý.",
+        "01_Chuc_Nang_He_Thong.docx [P152]: • Xác thực PIN quản lý (mã hóa SHA256 + salt) nếu khách sạn yêu cầu.",
+        "01_Chuc_Nang_He_Thong.docx [P153]: • Session lưu: HotelAdminCurrentHotelId.",
+        "01_Chuc_Nang_He_Thong.docx [P180]: 4.4  Thông tin khách sạn (HotelInfoController)",
+        "01_Chuc_Nang_He_Thong.docx [P183]: • Cấu hình PIN quản lý.",
+        "01_Chuc_Nang_He_Thong.docx [P224]: KHACHSAN — Thông tin khách sạn. Liên kết với DOITAC. Có PIN quản lý, phương thức thanh toán.",
+        "Nhom9.docx [Table 27 R00]: Table:KHACHSAN",
+        "Nhom9.docx [Table 27 R01]: Tên thuộc tính | Kiểu | Key | Null | Ý nghĩa",
+        "Nhom9.docx [Table 27 R15]: Ma_PIN_Quan_Ly_Hash | nvarchar(255) |  | Yes | Mã pin quan lý hash",
+        "Nhom9.docx [Table 27 R16]: Ma_PIN_Quan_Ly_Salt | nvarchar(128) |  | Yes | Mã pin quan lý salt",
+        "Nhom9.docx [Table 27 R17]: Yeu_Cau_PIN_Quan_Ly | bit |  | No | Yêu cau pin quan lý",
+        "Nhom9.docx [Table 27 R18]: Ngay_Cap_Nhat_PIN | datetime |  | Yes | Ngày cấp nhật pin"
+      ],
+      "physical_room_inventory_mapping_across_145_ids": [
+        {
+          "requirement_id": "WR-NFR-009",
+          "status": "NEED_OWNER_DECISION",
+          "role": "PMS floor/zone/physical room-unit map (\"Quản lý khu vực, tầng và sơ đồ phòng\") — explicitly listed under incomplete stretch features in Nhom9 Kết luận Mục 2, NOT in 4_DangXuanDuc.docx.",
+          "verbatim_word": [
+            "Nhom9.docx [P575]: Các chức năng đăng ký thực hiện nhưng chưa hoàn chỉnh",
+            "Nhom9.docx [P576]: Mặc dù hệ thống đã hoàn thành các chức năng cơ bản, vẫn còn một số chức năng đang trong quá trình hoàn thiện và phát triển thêm như:",
+            "Nhom9.docx [P577]: Quản lý chuỗi khách sạn nâng cao",
+            "Nhom9.docx [P578]: Quản lý nhiều chi nhánh khách sạn chuyên sâu.",
+            "Nhom9.docx [P579]: Quản lý khu vực, tầng và sơ đồ phòng."
+          ]
+        },
+        {
+          "requirement_id": "WR-HA-019",
+          "status": "FIXED_AND_RETESTED",
+          "role": "Front-desk stay log already records free-text physical room number (LICHSU_LUUTRU.So_Phong_Thuc_Te, e.g. P.101) during check-in/out in admin/dat-phong/check-in-out.php L143/L200/L983/L1031.",
+          "verbatim_word": [
+            "01_Chuc_Nang_He_Thong.docx [P216]: 4.9  Lưu trú (LuuTruController)",
+            "01_Chuc_Nang_He_Thong.docx [P217]: • Quản lý check-in / check-out thực tế.",
+            "01_Chuc_Nang_He_Thong.docx [P218]: • Ghi nhận chi phí phát sinh trong lưu trú (CHI_PHI_PHAT_SINH_LUUTRU).",
+            "01_Chuc_Nang_He_Thong.docx [P219]: • Lịch sử hành động lưu trú (LICHSU_LUUTRU).",
+            "01_Chuc_Nang_He_Thong.docx [P249]: CHI_PHI_PHAT_SINH_LUUTRU — Chi phí phát sinh trong kỳ lưu trú.",
+            "01_Chuc_Nang_He_Thong.docx [P250]: LICHSU_LUUTRU — Lịch sử hành động check-in/check-out."
+          ]
+        },
+        {
+          "requirement_id": "WR-HA-012",
+          "status": "PASS_E2E_VERIFIED",
+          "role": "Room-type daily allotment inventory grid (PHONG_TON: Tong_So_Phong / Da_Dat / Bi_Chan / Con_Trong / Dung_Ban) — room-type count model, NOT individual physical room units.",
+          "verbatim_word": [
+            "01_Chuc_Nang_He_Thong.docx [P193]: 4.6  Quản lý tồn phòng (InventoryController)",
+            "01_Chuc_Nang_He_Thong.docx [P194]: • Xem bảng tồn phòng dạng lịch (3-14 ngày).",
+            "01_Chuc_Nang_He_Thong.docx [P195]: • Các chỉ số mỗi ô: Tổng phòng / Đã đặt / Chặn / Còn trống / Dừng bán.",
+            "01_Chuc_Nang_He_Thong.docx [P233]: PHONG_TON — Tồn kho phòng theo ngày. Composite: (Ma_Loai_Phong, Ngay_Luu_Tru)."
+          ]
+        }
+      ]
+    },
+    "b_all_not_implemented_and_former_third_item": {
+      "true_not_implemented_count": 2,
+      "true_not_implemented_ids": [
+        "WR-BOOK-002",
+        "WR-HA-002"
+      ],
+      "former_third_not_implemented_in_bc172_master": {
+        "requirement_id": "WR-HA-017",
+        "reconciled_status": "PARTIAL_IMPLEMENTATION",
+        "reason": "BC172 MASTER kept Wave-1 status NOT_IMPLEMENTED, but live code inspection of admin/includes/admin-shell-top.php (L130, L133, L278-280, L524-527) proves HotelAdmin ALREADY has an unread-message sidebar badge (<span class=\"adm-nav-badge\">) and pending-booking topbar bell badge; it only misses sidebar badges on Booking, Payment, and Commission links.",
+        "verbatim_word": [
+          "01_Chuc_Nang_He_Thong.docx [P207]: 4.8  Quản lý Booking & Thanh toán (BookingController - HotelAdmin)",
+          "01_Chuc_Nang_He_Thong.docx [P214]: • Badge thông báo trên sidebar khi có booking pending hoặc thanh toán pending.",
+          "01_Chuc_Nang_He_Thong.docx [P160]: 4.11  Hoa hồng (HoaHongController - HotelAdmin)",
+          "01_Chuc_Nang_He_Thong.docx [P164]: • Badge thông báo trên sidebar khi có bản ghi Trang_Thai = 'sent' cần xử lý."
+        ]
+      }
+    },
+    "c_wr_book_002_multi_room_cart": {
+      "requirement_id": "WR-BOOK-002",
+      "status": "NOT_IMPLEMENTED",
+      "verbatim_word": [
+        "01_Chuc_Nang_He_Thong.docx [P045]: 2.4  Đặt nhiều loại phòng (BookingController - CreateMulti)",
+        "01_Chuc_Nang_He_Thong.docx [P046]: • Chọn nhiều loại phòng cùng lúc từ giỏ hàng (cartJson).",
+        "01_Chuc_Nang_He_Thong.docx [P047]: • Tính giá linh hoạt: lấy giá mới nhất áp dụng cho từng ngày (không yêu cầu bản ghi chính xác từng ngày).",
+        "01_Chuc_Nang_He_Thong.docx [P048]: • Tạo nhiều DATPHONG_PHONG cho 1 đơn đặt phòng duy nhất.",
+        "01_Chuc_Nang_He_Thong.docx [P049]: • Hỗ trợ đầy đủ giảm giá, khuyến mãi, cấp thành viên.",
+        "01_Chuc_Nang_He_Thong.docx [P050]: • Hỗ trợ 3 phương thức thanh toán giống đặt đơn.",
+        "01_Chuc_Nang_He_Thong.docx [P236]: DATPHONG_PHONG — Chi tiết phòng trong đơn (nhiều loại phòng / 1 đơn)."
+      ],
+      "code_and_db_gap": "Live DB schema DATPHONG_PHONG (8 columns) already supports 1-to-N rows per Ma_Dat_Phong (currently 133 DATPHONG : 133 DATPHONG_PHONG, strictly 1:1). However, chi-tiet-khach-san.php has no multi-room-type cart UI, and dat-phong.php + xu-ly-dat-phong.php (L32: $roomId = (int)($_POST[\"room_id\"] ?? 0)) accept ONLY a single room_id scalar."
+    },
+    "d_ai_and_ml_price_prediction_all_12_requirements": {
+      "count": 12,
+      "focus_wr_ai_007": {
+        "requirement_id": "WR-AI-007",
+        "status": "IMPLEMENTED_NOT_VERIFIED",
+        "page_or_heading": "Mục 4.1, 5.1",
+        "requirement_text": "Tích hợp xếp hạng gợi ý AI vào kết quả tìm kiếm (tim-kiem.php) và cơ chế dự phòng (Graceful Fallback) an toàn phía PHP khi dịch vụ Flask :5000 timeout hoặc ngoại tuyến.",
+        "verbatim_word_quotes": [
+          "4_DangXuanDuc.docx [P020]: Trọng tâm kỹ thuật: Nghiên cứu và xây dựng Hệ tư vấn sản phẩm/phòng (Recommender System) tích hợp trực tiếp, kết hợp giữa thuật toán Học máy (Machine Learning) và tính toán khoảng cách địa lý (sử dụng Google Maps API). Hệ thống giúp:",
+          "4_DangXuanDuc.docx [P023]: Gợi ý và xếp hạng danh sách loại phòng, dịch vụ đi kèm (chỗ đậu xe, gói ăn sáng) phù hợp nhất với tiêu chí Khoảng cách gần – Giá hợp lý – Tiện nghi phù hợp.",
+          "4_DangXuanDuc.docx [P037]: - Xây dựng API kết nối mô hình Machine Learning với hệ thống Website BookingOne.",
+          "4_DangXuanDuc.docx [P042]: - Hệ tư vấn phòng & dịch vụ: Thu thập thông tin yêu cầu của khách (vị trí công tác/du lịch chọn trên bản đồ, số lượng khách, khoảng giá mong muốn) để đo đạc khoảng cách địa lý và ứng dụng mô hình AI đề xuất danh sách phòng kèm dịch vụ tối ưu nhất.",
+          "4_DangXuanDuc.docx [P047]: - Phương pháp nghiên cứu dữ liệu & AI: Thu thập, tiền xử lý bộ dữ liệu Hotel Booking Demand; ứng dụng các thuật toán Học máy (Random Forest, XGBoost) để dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API) để xây dựng hệ tư vấn.",
+          "4_DangXuanDuc.docx [P048]: - Phương pháp thực nghiệm: Xây dựng, kết nối API và kiểm thử toàn bộ các chức năng của hệ thống trên môi trường máy cục bộ (Localhost).",
+          "4_DangXuanDuc.docx [P065]: - Hệ tư vấn thông minh: Mô hình AI dự đoán mức giá phòng tham khảo và xuất danh sách gợi ý loại phòng cùng các dịch vụ phụ trợ phù hợp nhất."
+        ],
+        "actual_result": "tim-kiem.php L486-501 calls enrichSearchResultsWithFlaskAi() with $aiSearchSource fallback implemented; still lacks intentional Flask-offline/timeout runtime fallback QA proof on both tim-kiem.php and goi-y-khach-san.php."
+      },
+      "focus_wr_ai_010_vnd_ml_price": {
+        "requirement_id": "WR-AI-010",
+        "status": "BLOCKED_EXTERNAL",
+        "page_or_heading": "Mục 3, 6 ('Dự đoán giá phòng tham khảo dựa trên đặc trưng yêu cầu')",
+        "requirement_text": "Mô hình Học máy dự đoán giá phòng VNĐ cho thị trường Việt Nam dựa trên đặc trưng yêu cầu khách hàng (số khách, số ngày, loại chuyến đi).",
+        "verbatim_word_quotes": [
+          "4_DangXuanDuc.docx [P020]: Trọng tâm kỹ thuật: Nghiên cứu và xây dựng Hệ tư vấn sản phẩm/phòng (Recommender System) tích hợp trực tiếp, kết hợp giữa thuật toán Học máy (Machine Learning) và tính toán khoảng cách địa lý (sử dụng Google Maps API). Hệ thống giúp:",
+          "4_DangXuanDuc.docx [P022]: Dự đoán giá phòng tham khảo dựa trên đặc trưng yêu cầu (số khách, số ngày, loại chuyến đi).",
+          "4_DangXuanDuc.docx [P035]: - Thu thập, làm sạch và xử lý bộ dữ liệu công khai Hotel Booking Demand (Kaggle).",
+          "4_DangXuanDuc.docx [P036]: - Nghiên cứu và ứng dụng các thư viện Python (Scikit-learn, Pandas, NumPy) để huấn luyện mô hình dự đoán giá và tính toán độ tương đồng gợi ý loại phòng/dịch vụ phù hợp.",
+          "4_DangXuanDuc.docx [P047]: - Phương pháp nghiên cứu dữ liệu & AI: Thu thập, tiền xử lý bộ dữ liệu Hotel Booking Demand; ứng dụng các thuật toán Học máy (Random Forest, XGBoost) để dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API) để xây dựng hệ tư vấn.",
+          "4_DangXuanDuc.docx [P065]: - Hệ tư vấn thông minh: Mô hình AI dự đoán mức giá phòng tham khảo và xuất danh sách gợi ý loại phòng cùng các dịch vụ phụ trợ phù hợp nhất."
+        ],
+        "actual_result": "Bị chặn bởi nguồn dữ liệu thương mại thực bên ngoài (6 điểm giá / 4 KS công khai / 0 đơn thương mại xác minh)."
+      },
+      "all_12_ai_requirements": [
+        {
+          "requirement_id": "WR-AI-001",
+          "status": "PASS_E2E_VERIFIED",
+          "page_or_heading": "Mục 4.1, 5.2, 6",
+          "requirement_text": "Xây dựng dịch vụ Python Flask AI API độc lập kết nối mô hình gợi ý phòng, gợi ý dịch vụ và trạng thái mô hình giá với Website BookingOne thông qua tài khoản CSDL chỉ-đọc.",
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P037]: - Xây dựng API kết nối mô hình Machine Learning với hệ thống Website BookingOne.",
+            "4_DangXuanDuc.docx [P060]: - Thư viện AI & API: Python (Pandas, NumPy, Scikit-learn, XGBoost), Flask API.",
+            "4_DangXuanDuc.docx [P068]: - Bộ mã nguồn & Báo cáo: Toàn bộ source code website, CSDL MySQL (.sql), script Python huấn luyện mô hình AI, dịch vụ API và Báo cáo đồ án tốt nghiệp chi tiết."
+          ],
+          "actual_result": "Đã kiểm thử 52/52 pytest và kiểm thử live BC170/BC171."
+        },
+        {
+          "requirement_id": "WR-AI-002",
+          "status": "PASS_E2E_VERIFIED",
+          "page_or_heading": "Mục 3, 4.2, 5.1",
+          "requirement_text": "Thuật toán Hệ tư vấn chọn phòng Hybrid kết hợp 4 thành phần chuẩn hóa: Độ tương đồng nội dung Cosine (0.40) + Phù hợp ngân sách/giá (0.25) + Khoảng cách Haversine (0.20) + Độ phủ tiện nghi (0.15).",
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P020]: Trọng tâm kỹ thuật: Nghiên cứu và xây dựng Hệ tư vấn sản phẩm/phòng (Recommender System) tích hợp trực tiếp, kết hợp giữa thuật toán Học máy (Machine Learning) và tính toán khoảng cách địa lý (sử dụng Google Maps API). Hệ thống giúp:",
+            "4_DangXuanDuc.docx [P023]: Gợi ý và xếp hạng danh sách loại phòng, dịch vụ đi kèm (chỗ đậu xe, gói ăn sáng) phù hợp nhất với tiêu chí Khoảng cách gần – Giá hợp lý – Tiện nghi phù hợp.",
+            "4_DangXuanDuc.docx [P042]: - Hệ tư vấn phòng & dịch vụ: Thu thập thông tin yêu cầu của khách (vị trí công tác/du lịch chọn trên bản đồ, số lượng khách, khoảng giá mong muốn) để đo đạc khoảng cách địa lý và ứng dụng mô hình AI đề xuất danh sách phòng kèm dịch vụ tối ưu nhất.",
+            "4_DangXuanDuc.docx [P047]: - Phương pháp nghiên cứu dữ liệu & AI: Thu thập, tiền xử lý bộ dữ liệu Hotel Booking Demand; ứng dụng các thuật toán Học máy (Random Forest, XGBoost) để dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API) để xây dựng hệ tư vấn."
+          ],
+          "actual_result": "Đã kiểm chứng bằng 52/52 pytest và benchmark BC162/BC171."
+        },
+        {
+          "requirement_id": "WR-AI-003",
+          "status": "PASS_E2E_VERIFIED",
+          "page_or_heading": "Mục 3, 4.2",
+          "requirement_text": "Lọc cứng khả năng đặt phòng thực tế (Hard Bookability Filter) trong AI: chỉ gợi ý phòng thuộc khách sạn công khai active, đủ sức chứa, đủ tồn kho PHONG_TON mọi đêm, có giá GIA_PHONG và tôn trọng khóa luân chuyển Trả phòng muộn 15:00 (#96).",
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P023]: Gợi ý và xếp hạng danh sách loại phòng, dịch vụ đi kèm (chỗ đậu xe, gói ăn sáng) phù hợp nhất với tiêu chí Khoảng cách gần – Giá hợp lý – Tiện nghi phù hợp.",
+            "4_DangXuanDuc.docx [P031]: - Xây dựng chức năng cho Khách hàng: Tìm kiếm, tương tác với Google Maps để chọn điểm đến, xem thông tin phòng trống, lọc phòng theo khoảng cách/giá, chọn dịch vụ phụ trợ, đặt phòng và xem lịch sử đơn đặt.",
+            "4_DangXuanDuc.docx [P042]: - Hệ tư vấn phòng & dịch vụ: Thu thập thông tin yêu cầu của khách (vị trí công tác/du lịch chọn trên bản đồ, số lượng khách, khoảng giá mong muốn) để đo đạc khoảng cách địa lý và ứng dụng mô hình AI đề xuất danh sách phòng kèm dịch vụ tối ưu nhất."
+          ],
+          "actual_result": "Đã kiểm chứng 52/52 pytest SQL live tại BC171."
+        },
+        {
+          "requirement_id": "WR-AI-004",
+          "status": "PASS_E2E_VERIFIED",
+          "page_or_heading": "Mục 3, 4.2, 6",
+          "requirement_text": "Giao diện Hệ tư vấn gợi ý chọn phòng cho khách hàng (goi-y-khach-san.php / tim-kiem.php): nhập nhu cầu (điểm đến/ghim bản đồ, ngày, khách/phòng, ngân sách, tiện nghi, mục đích chuyến đi), hiển thị điểm Hybrid, lý do gợi ý và nút 'Đặt ngay' truyền đủ phòng/ngày/khách sang Checkout.",
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P015]: Khách hàng : Tìm kiếm phòng, định vị bản đồ chọn điểm đến để đo khoảng cách, nhận danh sách phòng gợi ý, chọn đặt phòng, chọn dịch vụ đi kèm và thực hiện đặt phòng.",
+            "4_DangXuanDuc.docx [P023]: Gợi ý và xếp hạng danh sách loại phòng, dịch vụ đi kèm (chỗ đậu xe, gói ăn sáng) phù hợp nhất với tiêu chí Khoảng cách gần – Giá hợp lý – Tiện nghi phù hợp.",
+            "4_DangXuanDuc.docx [P042]: - Hệ tư vấn phòng & dịch vụ: Thu thập thông tin yêu cầu của khách (vị trí công tác/du lịch chọn trên bản đồ, số lượng khách, khoảng giá mong muốn) để đo đạc khoảng cách địa lý và ứng dụng mô hình AI đề xuất danh sách phòng kèm dịch vụ tối ưu nhất.",
+            "4_DangXuanDuc.docx [P065]: - Hệ tư vấn thông minh: Mô hình AI dự đoán mức giá phòng tham khảo và xuất danh sách gợi ý loại phòng cùng các dịch vụ phụ trợ phù hợp nhất."
+          ],
+          "actual_result": "Live verified in BC172 Chrome (AI-01, 03_ai_advisor_goi_y.png) + GATE 14 PASS: goi-y-khach-san.php HTTP 200 (no 302), Hybrid #1 score 0.8636, honest statistical_reference_vnd box (is_ml_prediction=false), 56/56 pytest PASSED, warm median 8.53 ms on Waitress 3.0.2."
+        },
+        {
+          "requirement_id": "WR-AI-005",
+          "status": "PASS_E2E_VERIFIED",
+          "page_or_heading": "Mục 3, 4.2, 6",
+          "requirement_text": "Động cơ AI gợi ý dịch vụ phụ trợ đi kèm (ăn sáng, chỗ đậu xe, đưa đón sân bay, trả phòng muộn 15:00...) theo ngữ cảnh chuyến đi, phân tách dịch vụ đã bao gồm trong giá phòng vs miễn phí vs thu phí.",
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P010]: Xây dựng website BookingOne đặt phòng khách sạn trực tuyến tích hợp hệ tư vấn gợi ý chọn phòng và đặt dịch vụ",
+            "4_DangXuanDuc.docx [P023]: Gợi ý và xếp hạng danh sách loại phòng, dịch vụ đi kèm (chỗ đậu xe, gói ăn sáng) phù hợp nhất với tiêu chí Khoảng cách gần – Giá hợp lý – Tiện nghi phù hợp.",
+            "4_DangXuanDuc.docx [P039]: - Đối tượng nghiên cứu: Hoạt động đặt phòng khách sạn và đăng ký các dịch vụ phụ trợ (ăn uống, chỗ đậu xe) trên môi trường trực tuyến.",
+            "4_DangXuanDuc.docx [P042]: - Hệ tư vấn phòng & dịch vụ: Thu thập thông tin yêu cầu của khách (vị trí công tác/du lịch chọn trên bản đồ, số lượng khách, khoảng giá mong muốn) để đo đạc khoảng cách địa lý và ứng dụng mô hình AI đề xuất danh sách phòng kèm dịch vụ tối ưu nhất.",
+            "4_DangXuanDuc.docx [P065]: - Hệ tư vấn thông minh: Mô hình AI dự đoán mức giá phòng tham khảo và xuất danh sách gợi ý loại phòng cùng các dịch vụ phụ trợ phù hợp nhất."
+          ],
+          "actual_result": "Đã kiểm thử đơn vị (test_goi_y_dich_vu.py, test_api_dich_vu.py) và E2E BC170/BC171."
+        },
+        {
+          "requirement_id": "WR-AI-006",
+          "status": "PASS_E2E_VERIFIED",
+          "page_or_heading": "Mục 3 ('nhận danh sách phòng gợi ý, chọn đặt phòng, chọn dịch vụ đi kèm và thực hiện đặt phòng')",
+          "requirement_text": "Trải nghiệm E2E liền mạch cho Gợi ý Dịch vụ AI: hiển thị dịch vụ AI gợi ý ngay trên trang chi tiết khách sạn (chi-tiet-khach-san.php) và cho phép khách chọn tích dịch vụ gợi ý từ cả trang Gợi ý AI lẫn Chi tiết khách sạn để tự động mang sang trang Đặt phòng (dat-phong.php) đã tick sẵn + hiển thị lý do AI.",
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P015]: Khách hàng : Tìm kiếm phòng, định vị bản đồ chọn điểm đến để đo khoảng cách, nhận danh sách phòng gợi ý, chọn đặt phòng, chọn dịch vụ đi kèm và thực hiện đặt phòng.",
+            "4_DangXuanDuc.docx [P023]: Gợi ý và xếp hạng danh sách loại phòng, dịch vụ đi kèm (chỗ đậu xe, gói ăn sáng) phù hợp nhất với tiêu chí Khoảng cách gần – Giá hợp lý – Tiện nghi phù hợp.",
+            "4_DangXuanDuc.docx [P031]: - Xây dựng chức năng cho Khách hàng: Tìm kiếm, tương tác với Google Maps để chọn điểm đến, xem thông tin phòng trống, lọc phòng theo khoảng cách/giá, chọn dịch vụ phụ trợ, đặt phòng và xem lịch sử đơn đặt.",
+            "4_DangXuanDuc.docx [P065]: - Hệ tư vấn thông minh: Mô hình AI dự đoán mức giá phòng tham khảo và xuất danh sách gợi ý loại phòng cùng các dịch vụ phụ trợ phù hợp nhất."
+          ],
+          "actual_result": "Full AI Service Recommendation E2E verified live across all 4 roles (AI-02, AI-03, AI-04, GATE 15 PASS): chi-tiet-khach-san.php (#97 excluded) -> dat-phong.php pre-checked ai_svc[]=96 -> Booking #665 DATPHONG_DICHVU #145 (200,000 VND) + turnover lock 8/8->7/8->8/8 -> visible on Voucher, HotelAdmin table/front-desk (DEF-HADM-01 fixed), Operator, Admin Tổng."
+        },
+        {
+          "requirement_id": "WR-AI-007",
+          "status": "IMPLEMENTED_NOT_VERIFIED",
+          "page_or_heading": "Mục 4.1, 5.1",
+          "requirement_text": "Tích hợp xếp hạng gợi ý AI vào kết quả tìm kiếm (tim-kiem.php) và cơ chế dự phòng (Graceful Fallback) an toàn phía PHP khi dịch vụ Flask :5000 timeout hoặc ngoại tuyến.",
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P020]: Trọng tâm kỹ thuật: Nghiên cứu và xây dựng Hệ tư vấn sản phẩm/phòng (Recommender System) tích hợp trực tiếp, kết hợp giữa thuật toán Học máy (Machine Learning) và tính toán khoảng cách địa lý (sử dụng Google Maps API). Hệ thống giúp:",
+            "4_DangXuanDuc.docx [P023]: Gợi ý và xếp hạng danh sách loại phòng, dịch vụ đi kèm (chỗ đậu xe, gói ăn sáng) phù hợp nhất với tiêu chí Khoảng cách gần – Giá hợp lý – Tiện nghi phù hợp.",
+            "4_DangXuanDuc.docx [P037]: - Xây dựng API kết nối mô hình Machine Learning với hệ thống Website BookingOne.",
+            "4_DangXuanDuc.docx [P042]: - Hệ tư vấn phòng & dịch vụ: Thu thập thông tin yêu cầu của khách (vị trí công tác/du lịch chọn trên bản đồ, số lượng khách, khoảng giá mong muốn) để đo đạc khoảng cách địa lý và ứng dụng mô hình AI đề xuất danh sách phòng kèm dịch vụ tối ưu nhất.",
+            "4_DangXuanDuc.docx [P047]: - Phương pháp nghiên cứu dữ liệu & AI: Thu thập, tiền xử lý bộ dữ liệu Hotel Booking Demand; ứng dụng các thuật toán Học máy (Random Forest, XGBoost) để dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API) để xây dựng hệ tư vấn.",
+            "4_DangXuanDuc.docx [P048]: - Phương pháp thực nghiệm: Xây dựng, kết nối API và kiểm thử toàn bộ các chức năng của hệ thống trên môi trường máy cục bộ (Localhost).",
+            "4_DangXuanDuc.docx [P065]: - Hệ tư vấn thông minh: Mô hình AI dự đoán mức giá phòng tham khảo và xuất danh sách gợi ý loại phòng cùng các dịch vụ phụ trợ phù hợp nhất."
+          ],
+          "actual_result": "tim-kiem.php L486-501 calls enrichSearchResultsWithFlaskAi() with $aiSearchSource fallback implemented; still lacks intentional Flask-offline/timeout runtime fallback QA proof on both tim-kiem.php and goi-y-khach-san.php."
+        },
+        {
+          "requirement_id": "WR-AI-008",
+          "status": "PASS_E2E_VERIFIED",
+          "page_or_heading": "Mục 4.1, 5.1",
+          "requirement_text": "Thu thập, làm sạch, xử lý ngoại lai và tách tập huấn luyện/kiểm thử không rò rỉ dữ liệu (0 data leakage) trên bộ dữ liệu công khai Kaggle Hotel Booking Demand.",
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P035]: - Thu thập, làm sạch và xử lý bộ dữ liệu công khai Hotel Booking Demand (Kaggle).",
+            "4_DangXuanDuc.docx [P047]: - Phương pháp nghiên cứu dữ liệu & AI: Thu thập, tiền xử lý bộ dữ liệu Hotel Booking Demand; ứng dụng các thuật toán Học máy (Random Forest, XGBoost) để dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API) để xây dựng hệ tư vấn."
+          ],
+          "actual_result": "Đã kiểm chứng tại BC162 và các unit tests trong BookingOne_AI/tests/."
+        },
+        {
+          "requirement_id": "WR-AI-009",
+          "status": "PASS_E2E_VERIFIED",
+          "page_or_heading": "Mục 4.1, 5.1, 5.2",
+          "requirement_text": "Huấn luyện và so sánh thực nghiệm mô hình Học máy dự đoán giá ADR (Random Forest, XGBoost vs Baseline) bằng Python Scikit-learn/XGBoost với đầy đủ chỉ số MAE, RMSE, R².",
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P036]: - Nghiên cứu và ứng dụng các thư viện Python (Scikit-learn, Pandas, NumPy) để huấn luyện mô hình dự đoán giá và tính toán độ tương đồng gợi ý loại phòng/dịch vụ phù hợp.",
+            "4_DangXuanDuc.docx [P047]: - Phương pháp nghiên cứu dữ liệu & AI: Thu thập, tiền xử lý bộ dữ liệu Hotel Booking Demand; ứng dụng các thuật toán Học máy (Random Forest, XGBoost) để dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API) để xây dựng hệ tư vấn.",
+            "4_DangXuanDuc.docx [P060]: - Thư viện AI & API: Python (Pandas, NumPy, Scikit-learn, XGBoost), Flask API."
+          ],
+          "actual_result": "Đã kiểm chứng tại BC162 và test_random_forest_gia.py."
+        },
+        {
+          "requirement_id": "WR-AI-010",
+          "status": "BLOCKED_EXTERNAL",
+          "page_or_heading": "Mục 3, 6 ('Dự đoán giá phòng tham khảo dựa trên đặc trưng yêu cầu')",
+          "requirement_text": "Mô hình Học máy dự đoán giá phòng VNĐ cho thị trường Việt Nam dựa trên đặc trưng yêu cầu khách hàng (số khách, số ngày, loại chuyến đi).",
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P020]: Trọng tâm kỹ thuật: Nghiên cứu và xây dựng Hệ tư vấn sản phẩm/phòng (Recommender System) tích hợp trực tiếp, kết hợp giữa thuật toán Học máy (Machine Learning) và tính toán khoảng cách địa lý (sử dụng Google Maps API). Hệ thống giúp:",
+            "4_DangXuanDuc.docx [P022]: Dự đoán giá phòng tham khảo dựa trên đặc trưng yêu cầu (số khách, số ngày, loại chuyến đi).",
+            "4_DangXuanDuc.docx [P035]: - Thu thập, làm sạch và xử lý bộ dữ liệu công khai Hotel Booking Demand (Kaggle).",
+            "4_DangXuanDuc.docx [P036]: - Nghiên cứu và ứng dụng các thư viện Python (Scikit-learn, Pandas, NumPy) để huấn luyện mô hình dự đoán giá và tính toán độ tương đồng gợi ý loại phòng/dịch vụ phù hợp.",
+            "4_DangXuanDuc.docx [P047]: - Phương pháp nghiên cứu dữ liệu & AI: Thu thập, tiền xử lý bộ dữ liệu Hotel Booking Demand; ứng dụng các thuật toán Học máy (Random Forest, XGBoost) để dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API) để xây dựng hệ tư vấn.",
+            "4_DangXuanDuc.docx [P065]: - Hệ tư vấn thông minh: Mô hình AI dự đoán mức giá phòng tham khảo và xuất danh sách gợi ý loại phòng cùng các dịch vụ phụ trợ phù hợp nhất."
+          ],
+          "actual_result": "Bị chặn bởi nguồn dữ liệu thương mại thực bên ngoài (6 điểm giá / 4 KS công khai / 0 đơn thương mại xác minh)."
+        },
+        {
+          "requirement_id": "WR-AI-011",
+          "status": "PASS_E2E_VERIFIED",
+          "page_or_heading": "Mục 3, 6 (Hiển thị mức giá phòng tham khảo trên giao diện hệ tư vấn)",
+          "requirement_text": "Hiển thị khối 'Mức giá tham khảo thị trường hiện tại (Thống kê từ GIA_PHONG — không phải ML)' trên trang Gợi ý AI cho khách hàng (goi-y-khach-san.php) kèm công bố minh bạch trạng thái mô hình giá ML VNĐ.",
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P022]: Dự đoán giá phòng tham khảo dựa trên đặc trưng yêu cầu (số khách, số ngày, loại chuyến đi).",
+            "4_DangXuanDuc.docx [P065]: - Hệ tư vấn thông minh: Mô hình AI dự đoán mức giá phòng tham khảo và xuất danh sách gợi ý loại phòng cùng các dịch vụ phụ trợ phù hợp nhất."
+          ],
+          "actual_result": "Live verified in BC172 Chrome (AI-01, 03_ai_advisor_goi_y.png & SADM-04, 02_sadm_he_thong_ai_scheduler.png): statistical_reference_vnd renders min 429,030 / median 1,425,000 / max 3,200,000 VND with explicit is_ml_prediction=false & CHUA_DU_DU_LIEU disclosure on both Customer and Admin portals."
+        },
+        {
+          "requirement_id": "WR-AI-012",
+          "status": "PASS_E2E_VERIFIED",
+          "page_or_heading": "Mục 6 (Trang quản trị & giám sát vận hành hệ tư vấn)",
+          "requirement_text": "Màn hình/bảng giám sát sức khỏe Dịch vụ AI Flask (:5000), trạng thái mô hình giá ML và nhật ký chạy Windows Task Scheduler (mở rộng lịch 365 ngày & giải phóng giữ chỗ quá hạn) cho Admin Tổng.",
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P037]: - Xây dựng API kết nối mô hình Machine Learning với hệ thống Website BookingOne.",
+            "4_DangXuanDuc.docx [P067]: - Trang quản trị & Thống kê: Bảng điều khiển dành cho Admin và Nhân viên vận hành với các biểu đồ trực quan hóa doanh thu, thống kê đơn đặt phòng và quản lý chiết khấu hoa hồng.",
+            "4_DangXuanDuc.docx [P068]: - Bộ mã nguồn & Báo cáo: Toàn bộ source code website, CSDL MySQL (.sql), script Python huấn luyện mô hình AI, dịch vụ API và Báo cáo đồ án tốt nghiệp chi tiết."
+          ],
+          "actual_result": "Live verified in BC172 Chrome desktop & tablet 768x1024 (SADM-04, SADM-05, DEF-SADM-02 fixed, 02_sadm_he_thong_ai_scheduler.png, 04_retest_sadm_tablet768_noclip.png, GATE 17 & 38 PASS)."
+        }
+      ]
+    },
+    "e_unqad_search_map_and_other_implemented_not_verified": {
+      "gate_04_search_map_unqad_ids": [
+        "WR-SRCH-009",
+        "WR-SRCH-014",
+        "WR-SRCH-015"
+      ],
+      "other_unqad_ids": [
+        "WR-AI-007",
+        "WR-AUTH-014"
+      ],
+      "former_bc172_master_unqad_now_verified_pass": [
+        "WR-POST-010",
+        "WR-POST-011",
+        "WR-POST-013"
+      ],
+      "total_remaining_implemented_not_verified": 5,
+      "items": [
+        {
+          "requirement_id": "WR-AUTH-014",
+          "domain": "B_Auth_Profile",
+          "priority": "P2",
+          "status": "IMPLEMENTED_NOT_VERIFIED",
+          "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+          "page_or_heading": "01_Chuc_Nang Mục 2.10; Nhom9 Mục 5.14",
+          "requirement_text": "Tra cứu và theo dõi trạng thái hồ sơ đăng ký đối tác (đang xem xét / yêu cầu bổ sung / đã duyệt / từ chối) bằng mã hồ sơ và email.",
+          "source_code_files": [
+            "booking_khach_san/hop-tac.php",
+            "booking_khach_san/includes/partner-onboarding-functions.php"
+          ],
+          "db_tables": [
+            "YEU_CAU_HOP_TAC",
+            "LICH_SU_YEU_CAU_HOP_TAC"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P023]: 2.10  Đăng ký đối tác (UserController)",
+            "01_Chuc_Nang_He_Thong.docx [P027]: • Theo dõi trạng thái đơn đăng ký.",
+            "Nhom9.docx [P469]: GIAO DIỆN TRẠNG THÁI CHỜ DUYỆT ĐỐI TÁC",
+            "Nhom9.docx [P471]: Ý nghĩa: Sau khi gửi đơn đăng ký đối tác, người dùng được chuyển đến trang thông báo trạng thái đơn (đang xem xét / đã duyệt / từ chối). Nếu được duyệt, tài khoản được nâng cấp lên vai trò đối tác và người dùng nhận email hướng dẫn đăng nhập vào khu vực quản lý khách sạn."
+          ],
+          "current_code_and_db_reality": "hop-tac.php L101-104 & L483-512 implements GET lookup form (?tra_cuu_ma_ho_so=&tra_cuu_email=) calling lookupPartnerApplicationByCodeAndEmail() and displaying status metadata + Admin feedback.",
+          "exact_gap_vs_word": "Implemented in code, but lacks independent BC172/BC173 E2E QA covering all 4 application statuses (moi_tiep_nhan/dang_xac_minh, can_bo_sung, da_duyet, tu_choi) plus wrong-email negative rejection.",
+          "concrete_engineering_or_qa_action": "QA (BC173): Run rolled-back PHP/HTTP + Chrome E2E verification on hop-tac.php#partner-lookup testing valid code+email across all statuses, mismatched email rejection (0 info leak), and XSS escaping on query inputs."
+        },
+        {
+          "requirement_id": "WR-SRCH-009",
+          "domain": "C_Search_Map",
+          "priority": "P2",
+          "status": "IMPLEMENTED_NOT_VERIFIED",
+          "source_document": "4_DangXuanDuc.docx (+ 4_DangXuanDuc.pdf)",
+          "page_or_heading": "Mục 3 (định vị bản đồ chọn điểm đến để đo khoảng cách)",
+          "requirement_text": "Chức năng định vị GPS trình duyệt 'Khách sạn gần tôi' (Near Me) để tự động lấy tọa độ hiện tại và tìm khách sạn lân cận.",
+          "source_code_files": [
+            "booking_khach_san/includes/near-me-bar.php",
+            "booking_khach_san/assets/js/bookingone-map.js"
+          ],
+          "db_tables": [
+            "KHACHSAN"
+          ],
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P015]: Khách hàng : Tìm kiếm phòng, định vị bản đồ chọn điểm đến để đo khoảng cách, nhận danh sách phòng gợi ý, chọn đặt phòng, chọn dịch vụ đi kèm và thực hiện đặt phòng.",
+            "4_DangXuanDuc.docx [P020]: Trọng tâm kỹ thuật: Nghiên cứu và xây dựng Hệ tư vấn sản phẩm/phòng (Recommender System) tích hợp trực tiếp, kết hợp giữa thuật toán Học máy (Machine Learning) và tính toán khoảng cách địa lý (sử dụng Google Maps API). Hệ thống giúp:",
+            "4_DangXuanDuc.docx [P021]: Tự động đo khoảng cách thực tế từ vị trí mục tiêu (nơi công tác/du lịch) của khách đến các khách sạn.",
+            "4_DangXuanDuc.docx [P031]: - Xây dựng chức năng cho Khách hàng: Tìm kiếm, tương tác với Google Maps để chọn điểm đến, xem thông tin phòng trống, lọc phòng theo khoảng cách/giá, chọn dịch vụ phụ trợ, đặt phòng và xem lịch sử đơn đặt.",
+            "4_DangXuanDuc.docx [P064]: - Chức năng định vị bản đồ: Khách hàng có thể chọn vị trí điểm đến trên Google Maps và hệ thống tự động đo khoảng cách thực tế đến các khách sạn."
+          ],
+          "current_code_and_db_reality": "includes/near-me-bar.php (137 lines) implements \"Khách sạn gần tôi\" calling navigator.geolocation.getCurrentPosition() on click -> redirects to tim-kiem.php?near_me=1&dest_lat=...&dest_lng=...&dest_source=geolocation, plus manual province fallback dropdown when permission is denied.",
+          "exact_gap_vs_word": "Cited in GATE 04 & GATE 18: implemented in code, but NO live Chrome E2E test verified browser GPS granted (via CDP Emulation.setGeolocationOverride) AND GPS denied fallback on desktop & mobile.",
+          "concrete_engineering_or_qa_action": "QA (BC173): Run live headless Chrome E2E with CDP geolocation override (e.g. HCMC 10.7769, 106.7009) clicking \"Khách sạn gần tôi\" -> verify redirect, Haversine sort, and distance badges; then test permission-denied branch -> verify manual city fallback works with 0 console errors."
+        },
+        {
+          "requirement_id": "WR-SRCH-014",
+          "domain": "C_Search_Map",
+          "priority": "P2",
+          "status": "IMPLEMENTED_NOT_VERIFIED",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 2.8 (Yêu thích khách sạn)",
+          "requirement_text": "Thêm/xóa khách sạn vào danh sách yêu thích (YEUTHICH_KHACHSAN) bằng AJAX toggle mượt mà không cần tải lại trang.",
+          "source_code_files": [
+            "booking_khach_san/toggle-yeu-thich.php",
+            "booking_khach_san/includes/hotel-card.php",
+            "booking_khach_san/chi-tiet-khach-san.php"
+          ],
+          "db_tables": [
+            "YEUTHICH_KHACHSAN"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P074]: 2.8  Yêu thích khách sạn (UserController)",
+            "01_Chuc_Nang_He_Thong.docx [P075]: • Thêm/xóa khách sạn vào danh sách yêu thích (YEUTHICH_KHACHSAN).",
+            "01_Chuc_Nang_He_Thong.docx [P077]: • Toggle qua AJAX, không cần reload trang.",
+            "01_Chuc_Nang_He_Thong.docx [P244]: YEUTHICH_KHACHSAN — Danh sách yêu thích của từng user."
+          ],
+          "current_code_and_db_reality": "toggle-yeu-thich.php (61 lines) enforces POST-only (405), requireLogin (401), verifyCsrfToken (403), validates hotel_id (400), and toggles YEUTHICH_KHACHSAN (currently 3 rows in live DB) via JSON AJAX.",
+          "exact_gap_vs_word": "Cited in GATE 04: implemented in code, but NO live Chrome E2E QA verified AJAX favorite toggle add -> reload persistence -> AJAX unfavorite -> clean DB state + CSRF 403 negative test.",
+          "concrete_engineering_or_qa_action": "QA (BC173): Run live Chrome E2E as test customer toggling favorite on chi-tiet-khach-san.php / hotel-card -> verify HTTP 200 JSON liked=true & YEUTHICH_KHACHSAN row -> reload persistence -> toggle off (liked=false, 0 leftover) -> verify missing CSRF returns HTTP 403 and unauth returns HTTP 401."
+        },
+        {
+          "requirement_id": "WR-SRCH-015",
+          "domain": "C_Search_Map",
+          "priority": "P2",
+          "status": "IMPLEMENTED_NOT_VERIFIED",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 2.8",
+          "requirement_text": "Xem trang danh sách khách sạn yêu thích kèm giá thấp nhất và danh sách khách sạn đã xem gần đây (KHACHSAN_DA_XEM).",
+          "source_code_files": [
+            "booking_khach_san/yeu-thich.php",
+            "booking_khach_san/khach-san-da-xem.php"
+          ],
+          "db_tables": [
+            "YEUTHICH_KHACHSAN",
+            "KHACHSAN_DA_XEM",
+            "KHACHSAN",
+            "GIA_PHONG"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P074]: 2.8  Yêu thích khách sạn (UserController)",
+            "01_Chuc_Nang_He_Thong.docx [P076]: • Xem danh sách yêu thích với giá thấp nhất.",
+            "01_Chuc_Nang_He_Thong.docx [P244]: YEUTHICH_KHACHSAN — Danh sách yêu thích của từng user."
+          ],
+          "current_code_and_db_reality": "yeu-thich.php (106 lines) queries YEUTHICH_KHACHSAN joined with KHACHSAN, TINH_THANH, ANH_KHACHSAN, and MIN(COALESCE(Gia_Khuyen_Mai, Gia_Moi_Dem)) from GIA_PHONG; khach-san-da-xem.php lists KHACHSAN_DA_XEM.",
+          "exact_gap_vs_word": "Cited in GATE 04: implemented in code, but NO live Chrome E2E QA verified yeu-thich.php & khach-san-da-xem.php rendering, lowest-price accuracy against GIA_PHONG, and dynamic sync after view/unfavorite.",
+          "concrete_engineering_or_qa_action": "QA (BC173): Run live Chrome E2E paired with WR-SRCH-014: visit hotel detail -> verify appears in khach-san-da-xem.php; favorite hotel -> verify appears in yeu-thich.php with accurate lowest GIA_PHONG price -> unfavorite -> verify removed cleanly, 0px overflow, 0 console errors."
+        },
+        {
+          "requirement_id": "WR-AI-007",
+          "domain": "D_AI_ML_Service",
+          "priority": "P1",
+          "status": "IMPLEMENTED_NOT_VERIFIED",
+          "source_document": "4_DangXuanDuc.docx (+ 4_DangXuanDuc.pdf)",
+          "page_or_heading": "Mục 4.1, 5.1",
+          "requirement_text": "Tích hợp xếp hạng gợi ý AI vào kết quả tìm kiếm (tim-kiem.php) và cơ chế dự phòng (Graceful Fallback) an toàn phía PHP khi dịch vụ Flask :5000 timeout hoặc ngoại tuyến.",
+          "source_code_files": [
+            "booking_khach_san/includes/functions.php",
+            "booking_khach_san/tim-kiem.php",
+            "booking_khach_san/goi-y-khach-san.php"
+          ],
+          "db_tables": [
+            "KHACHSAN",
+            "LOAI_PHONG",
+            "GIA_PHONG",
+            "PHONG_TON"
+          ],
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P020]: Trọng tâm kỹ thuật: Nghiên cứu và xây dựng Hệ tư vấn sản phẩm/phòng (Recommender System) tích hợp trực tiếp, kết hợp giữa thuật toán Học máy (Machine Learning) và tính toán khoảng cách địa lý (sử dụng Google Maps API). Hệ thống giúp:",
+            "4_DangXuanDuc.docx [P023]: Gợi ý và xếp hạng danh sách loại phòng, dịch vụ đi kèm (chỗ đậu xe, gói ăn sáng) phù hợp nhất với tiêu chí Khoảng cách gần – Giá hợp lý – Tiện nghi phù hợp.",
+            "4_DangXuanDuc.docx [P037]: - Xây dựng API kết nối mô hình Machine Learning với hệ thống Website BookingOne.",
+            "4_DangXuanDuc.docx [P042]: - Hệ tư vấn phòng & dịch vụ: Thu thập thông tin yêu cầu của khách (vị trí công tác/du lịch chọn trên bản đồ, số lượng khách, khoảng giá mong muốn) để đo đạc khoảng cách địa lý và ứng dụng mô hình AI đề xuất danh sách phòng kèm dịch vụ tối ưu nhất.",
+            "4_DangXuanDuc.docx [P047]: - Phương pháp nghiên cứu dữ liệu & AI: Thu thập, tiền xử lý bộ dữ liệu Hotel Booking Demand; ứng dụng các thuật toán Học máy (Random Forest, XGBoost) để dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API) để xây dựng hệ tư vấn.",
+            "4_DangXuanDuc.docx [P048]: - Phương pháp thực nghiệm: Xây dựng, kết nối API và kiểm thử toàn bộ các chức năng của hệ thống trên môi trường máy cục bộ (Localhost).",
+            "4_DangXuanDuc.docx [P065]: - Hệ tư vấn thông minh: Mô hình AI dự đoán mức giá phòng tham khảo và xuất danh sách gợi ý loại phòng cùng các dịch vụ phụ trợ phù hợp nhất."
+          ],
+          "current_code_and_db_reality": "tim-kiem.php L486-501 calls enrichSearchResultsWithFlaskAi() and sets $aiSearchSource = $aiEnrichRes[\"source\"] ?? \"fallback\"; goi-y-khach-san.php also implements PHP fallback when Flask :5000 is unreachable. However, NO controlled runtime test in BC172 verified live behavior when Flask :5000 times out or is offline.",
+          "exact_gap_vs_word": "Code is implemented, but intentional Flask-offline / timeout graceful fallback behavior on both tim-kiem.php and goi-y-khach-san.php has not yet been independently QA-verified.",
+          "concrete_engineering_or_qa_action": "QA (BC173): Execute controlled fallback verification (e.g., temporary unreachable AI endpoint override or brief Waitress pause/restart in isolated check) confirming HTTP 200, graceful PHP fallback ranking, honest fallback indicator, 0 PHP fatal/warning errors, and <2s timeout cap on both tim-kiem.php and goi-y-khach-san.php."
+        }
+      ]
+    }
+  },
+  "non_pass_backlog_by_status": {
+    "NOT_IMPLEMENTED": {
+      "count": 2,
+      "requirement_ids": [
+        "WR-BOOK-002",
+        "WR-HA-002"
+      ],
+      "items": [
+        {
+          "requirement_id": "WR-BOOK-002",
+          "domain": "E_Booking_Payment",
+          "priority": "P2",
+          "status": "NOT_IMPLEMENTED",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 2.4 (Đặt nhiều loại phòng - CreateMulti / cartJson)",
+          "requirement_text": "Đặt nhiều loại phòng khác nhau trong cùng 1 đơn đặt phòng duy nhất từ giỏ hàng phòng (cartJson), tạo nhiều bản ghi DATPHONG_PHONG gắn 1 Ma_Dat_Phong và kiểm tra tồn kho nguyên tử cho tất cả loại phòng.",
+          "source_code_files": [
+            "booking_khach_san/chi-tiet-khach-san.php",
+            "booking_khach_san/dat-phong.php",
+            "booking_khach_san/xu-ly-dat-phong.php"
+          ],
+          "db_tables": [
+            "DATPHONG",
+            "DATPHONG_PHONG",
+            "DATPHONG_GIA_PHONG",
+            "PHONG_TON"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P045]: 2.4  Đặt nhiều loại phòng (BookingController - CreateMulti)",
+            "01_Chuc_Nang_He_Thong.docx [P046]: • Chọn nhiều loại phòng cùng lúc từ giỏ hàng (cartJson).",
+            "01_Chuc_Nang_He_Thong.docx [P047]: • Tính giá linh hoạt: lấy giá mới nhất áp dụng cho từng ngày (không yêu cầu bản ghi chính xác từng ngày).",
+            "01_Chuc_Nang_He_Thong.docx [P048]: • Tạo nhiều DATPHONG_PHONG cho 1 đơn đặt phòng duy nhất.",
+            "01_Chuc_Nang_He_Thong.docx [P049]: • Hỗ trợ đầy đủ giảm giá, khuyến mãi, cấp thành viên.",
+            "01_Chuc_Nang_He_Thong.docx [P050]: • Hỗ trợ 3 phương thức thanh toán giống đặt đơn.",
+            "01_Chuc_Nang_He_Thong.docx [P236]: DATPHONG_PHONG — Chi tiết phòng trong đơn (nhiều loại phòng / 1 đơn)."
+          ],
+          "current_code_and_db_reality": "Live DB schema DATPHONG_PHONG (8 columns) already supports 1-to-N rows per Ma_Dat_Phong (currently 133 DATPHONG : 133 DATPHONG_PHONG, strictly 1:1). However, chi-tiet-khach-san.php has no multi-room-type cart UI, and dat-phong.php + xu-ly-dat-phong.php (L32: $roomId = (int)($_POST[\"room_id\"] ?? 0)) accept ONLY a single room_id scalar.",
+          "exact_gap_vs_word": "Cannot select multiple distinct room types (e.g., 1 Deluxe + 1 Suite) into a room cart (cartJson) and submit them atomically under 1 Ma_Dat_Phong with multi-row DATPHONG_PHONG/DATPHONG_GIA_PHONG and multi-room-type FOR UPDATE PHONG_TON locking.",
+          "concrete_engineering_or_qa_action": "Engineering: (1) Add multi-room-type cart selector on chi-tiet-khach-san.php serializing cart items (room_type_id, qty, guests) into cartJson/query params; (2) Refactor dat-phong.php & xu-ly-dat-phong.php to parse single room_id OR multi-item cart[], lock PHONG_TON in deterministic sorted Ma_Loai_Phong ASC order (preventing AB-BA deadlocks), validate GIA_PHONG per item/night, insert N rows into DATPHONG_PHONG + DATPHONG_GIA_PHONG under 1 DATPHONG, and verify cancel/reschedule/voucher/admin views display all room-type lines; (3) QA: rolled-back concurrency test + live Chrome multi-room booking & cancel stock restoration."
+        },
+        {
+          "requirement_id": "WR-HA-002",
+          "domain": "G_HotelAdmin",
+          "priority": "P3",
+          "status": "NOT_IMPLEMENTED",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 4.1, Mục 4.4, Mục 5 (KHACHSAN PIN quản lý)",
+          "requirement_text": "Xác thực mã PIN quản lý cấp khách sạn (Ma_PIN_Quan_Ly_Hash dùng SHA256 + salt, cờ Yeu_Cau_PIN_Quan_Ly) khi chọn/vào khách sạn và chức năng cấu hình PIN trong Thông tin khách sạn.",
+          "source_code_files": [],
+          "db_tables": [
+            "KHACHSAN"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P150]: 4.1  Xác thực & Chọn khách sạn (ChonKhachSanController)",
+            "01_Chuc_Nang_He_Thong.docx [P151]: • Sau đăng nhập, partner/hoteladmin chọn khách sạn cần quản lý.",
+            "01_Chuc_Nang_He_Thong.docx [P152]: • Xác thực PIN quản lý (mã hóa SHA256 + salt) nếu khách sạn yêu cầu.",
+            "01_Chuc_Nang_He_Thong.docx [P153]: • Session lưu: HotelAdminCurrentHotelId.",
+            "01_Chuc_Nang_He_Thong.docx [P180]: 4.4  Thông tin khách sạn (HotelInfoController)",
+            "01_Chuc_Nang_He_Thong.docx [P183]: • Cấu hình PIN quản lý.",
+            "01_Chuc_Nang_He_Thong.docx [P224]: KHACHSAN — Thông tin khách sạn. Liên kết với DOITAC. Có PIN quản lý, phương thức thanh toán.",
+            "Nhom9.docx [Table 27 R00]: Table:KHACHSAN",
+            "Nhom9.docx [Table 27 R01]: Tên thuộc tính | Kiểu | Key | Null | Ý nghĩa",
+            "Nhom9.docx [Table 27 R15]: Ma_PIN_Quan_Ly_Hash | nvarchar(255) |  | Yes | Mã pin quan lý hash",
+            "Nhom9.docx [Table 27 R16]: Ma_PIN_Quan_Ly_Salt | nvarchar(128) |  | Yes | Mã pin quan lý salt",
+            "Nhom9.docx [Table 27 R17]: Yeu_Cau_PIN_Quan_Ly | bit |  | No | Yêu cau pin quan lý",
+            "Nhom9.docx [Table 27 R18]: Ngay_Cap_Nhat_PIN | datetime |  | Yes | Ngày cấp nhật pin"
+          ],
+          "current_code_and_db_reality": "Live MariaDB KHACHSAN (21 columns) has NONE of the 4 PIN columns (Ma_PIN_Quan_Ly_Hash, Ma_PIN_Quan_Ly_Salt, Yeu_Cau_PIN_Quan_Ly, Ngay_Cap_Nhat_PIN). Codebase grep across all 174 PHP files confirms 0 references to hotel manager PIN. NOTE: BC172 PDF page 15 erroneously misdescribed WR-HA-002 as physical room numbers (P.101/P.102); verbatim Word docs prove WR-HA-002 is strictly Hotel Manager PIN (while physical room map/floor plan is WR-NFR-009 NEED_OWNER_DECISION and front-desk room-number logging already exists in WR-HA-019 LICHSU_LUUTRU.So_Phong_Thuc_Te).",
+          "exact_gap_vs_word": "Missing DB columns on KHACHSAN, missing PIN setup/change/toggle UI in HotelAdmin Thông tin khách sạn (Mục 4.4), and missing PIN challenge gate when switching/entering a PIN-protected hotel in HotelAdmin (Mục 4.1).",
+          "concrete_engineering_or_qa_action": "Engineering: (1) Additive idempotent migration adding Ma_PIN_Quan_Ly_Hash, Ma_PIN_Quan_Ly_Salt, Yeu_Cau_PIN_Quan_Ly (DEFAULT 0), Ngay_Cap_Nhat_PIN to KHACHSAN; (2) Add PIN configuration/toggle section (4-8 digit PIN hashed with SHA-256 + random salt or password_hash, plus CSRF & current password confirmation) in admin/khach-san/index.php & ha-views/khach-san.php; (3) Enforce session-scoped PIN verification gate (rate-limited via boRateLimitCheck) when HotelAdmin selects/switches into a hotel with Yeu_Cau_PIN_Quan_Ly=1; (4) QA: test enable PIN -> blocked until correct PIN -> wrong PIN rate-limit -> unlock -> disable PIN."
+        }
+      ]
+    },
+    "PARTIAL_IMPLEMENTATION": {
+      "count": 23,
+      "requirement_ids": [
+        "WR-AUTH-002",
+        "WR-AUTH-004",
+        "WR-AUTH-011",
+        "WR-AUTH-012",
+        "WR-SRCH-006",
+        "WR-SRCH-013",
+        "WR-BOOK-007",
+        "WR-BOOK-008",
+        "WR-BOOK-010",
+        "WR-BOOK-015",
+        "WR-BOOK-016",
+        "WR-POST-004",
+        "WR-POST-006",
+        "WR-HA-003",
+        "WR-HA-017",
+        "WR-HA-022",
+        "WR-ADM-003",
+        "WR-ADM-009",
+        "WR-ADM-012",
+        "WR-ADM-016",
+        "WR-NFR-001",
+        "WR-NFR-002",
+        "WR-NFR-004"
+      ],
+      "items": [
+        {
+          "requirement_id": "WR-AUTH-002",
+          "domain": "B_Auth_Profile",
+          "priority": "P3",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+          "page_or_heading": "01_Chuc_Nang Mục 2.1; Nhom9 Mục 5.7, Bảng 4.23",
+          "requirement_text": "Đăng nhập bằng Email hoặc Tên đăng nhập (Ten_Dang_Nhap) kết hợp mật khẩu; kiểm tra trạng thái tài khoản (chặn tài khoản bị khóa) và hiển thị thông báo lỗi cụ thể.",
+          "source_code_files": [
+            "booking_khach_san/dang-nhap.php",
+            "booking_khach_san/admin/dang-nhap.php",
+            "booking_khach_san/includes/auth.php"
+          ],
+          "db_tables": [
+            "NGUOIDUNG"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P016]: 2.1  Xác thực tài khoản (UserController)",
+            "01_Chuc_Nang_He_Thong.docx [P018]: • Đăng nhập bằng email/tên đăng nhập + mật khẩu.",
+            "Nhom9.docx [P448]: GIAO DIỆN ĐĂNG NHẬP",
+            "Nhom9.docx [P450]: Ý nghĩa: Giao diện đăng nhập dùng chung cho tất cả vai trò (khách hàng, HotelAdmin, Admin, SuperAdmin). Người dùng nhập email và mật khẩu. Hệ thống kiểm tra thông tin và điều hướng đến giao diện tương ứng theo vai trò. Có thông báo lỗi cụ thể khi sai thông tin đăng nhập.",
+            "Nhom9.docx [Table 35 R00]: Table:NGUOIDUNG",
+            "Nhom9.docx [Table 35 R01]: Tên thuộc tính | Kiểu | Key | Null | Ý nghĩa",
+            "Nhom9.docx [Table 35 R04]: Email | varchar(150) |  | No | Email",
+            "Nhom9.docx [Table 35 R16]: Ten_Dang_Nhap | nvarchar(100) |  | Yes | Tên dang nhap"
+          ],
+          "current_code_and_db_reality": "dang-nhap.php L424 enforces filter_var($email, FILTER_VALIDATE_EMAIL) and queries WHERE Email = :e only; live MariaDB NGUOIDUNG (16 columns) does not have a Ten_Dang_Nhap column.",
+          "exact_gap_vs_word": "01_Chuc_Nang Mục 2.1 specifies \"Đăng nhập bằng email/tên đăng nhập + mật khẩu\" and Nhom9 Table 35 includes Ten_Dang_Nhap; current system only allows Email login.",
+          "concrete_engineering_or_qa_action": "Engineering: Add additive nullable UNIQUE NGUOIDUNG.Ten_Dang_Nhap column (optional backfill/profile edit), update dang-nhap.php & admin/dang-nhap.php to accept Email OR Ten_Dang_Nhap (maintaining rate-limit & audit log masking). QA: verify login by both email and username + locked account block."
+        },
+        {
+          "requirement_id": "WR-AUTH-004",
+          "domain": "B_Auth_Profile",
+          "priority": "P1",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 2.1, Mục 3.3, Mục 5 (NGUOIDUNG.Can_Doi_Mat_Khau)",
+          "requirement_text": "Bắt buộc đổi mật khẩu tạm ngay lần đăng nhập đầu tiên khi Can_Doi_Mat_Khau = 1 (áp dụng cho tài khoản đối tác/hotel_admin được tạo tự động khi duyệt hồ sơ).",
+          "source_code_files": [
+            "booking_khach_san/dang-nhap.php",
+            "booking_khach_san/ho-so.php",
+            "booking_khach_san/admin/nguoi-dung/index.php",
+            "booking_khach_san/includes/partner-onboarding-functions.php"
+          ],
+          "db_tables": [
+            "NGUOIDUNG"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P016]: 2.1  Xác thực tài khoản (UserController)",
+            "01_Chuc_Nang_He_Thong.docx [P020]: • Đổi mật khẩu tạm (bắt buộc khi Can_Doi_Mat_Khau = 1, áp dụng cho tài khoản partner được tạo tự động).",
+            "01_Chuc_Nang_He_Thong.docx [P221]: NGUOIDUNG — Tài khoản người dùng (customer/hoteladmin/partner/admin). Có cấp thành viên, điểm tích lũy, can_doi_mat_khau.",
+            "Nhom9.docx [Table 35 R00]: Table:NGUOIDUNG",
+            "Nhom9.docx [Table 35 R01]: Tên thuộc tính | Kiểu | Key | Null | Ý nghĩa",
+            "Nhom9.docx [Table 35 R13]: Can_Doi_Mat_Khau | bit |  | No | Cần đối mật khẩu",
+            "Nhom9.docx [Table 35 R14]: Ngay_Doi_Mat_Khau | datetime |  | Yes | Ngày đối mật khẩu"
+          ],
+          "current_code_and_db_reality": "Wave 4 added NGUOIDUNG.Bat_Buoc_Doi_Mat_Khau, dang-nhap.php -> ho-so.php?force_pw=1 enforcement, and Admin Create User modal toggle. However, grep of includes/partner-onboarding-functions.php confirms 0 references to Bat_Buoc_Doi_Mat_Khau when auto-creating partner/hotel_admin accounts, and NGUOIDUNG lacks Ngay_Doi_Mat_Khau.",
+          "exact_gap_vs_word": "Auto-created partner accounts in approvePartnerApplication() do not set Bat_Buoc_Doi_Mat_Khau=1 (and Ngay_Doi_Mat_Khau is not tracked).",
+          "concrete_engineering_or_qa_action": "Engineering: Set Bat_Buoc_Doi_Mat_Khau = 1 in includes/partner-onboarding-functions.php when auto-creating a new hotel_admin account (and clear it upon password set/reset or first forced change; optionally add Ngay_Doi_Mat_Khau). QA: rolled-back partner approval -> first login redirect to ho-so.php?force_pw=1."
+        },
+        {
+          "requirement_id": "WR-AUTH-011",
+          "domain": "B_Auth_Profile",
+          "priority": "P1",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 2.9 (Thông tin cá nhân), Mục 5 (NGUOIDUNG)",
+          "requirement_text": "Hiển thị cấp thành viên hiện tại (Cap_Thanh_Vien: Đồng/Bạc/Vàng/Kim Cương) và điểm tích lũy thực tế (Diem_Tich_Luy) cùng lịch sử tích/đổi điểm trên hồ sơ cá nhân và trang Điểm thưởng.",
+          "source_code_files": [
+            "booking_khach_san/diem-thuong.php",
+            "booking_khach_san/ho-so.php"
+          ],
+          "db_tables": [
+            "NGUOIDUNG"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P078]: 2.9  Thông tin cá nhân (UserController)",
+            "01_Chuc_Nang_He_Thong.docx [P079]: • Xem và cập nhật họ tên, số điện thoại.",
+            "01_Chuc_Nang_He_Thong.docx [P080]: • Hiển thị cấp thành viên hiện tại và điểm tích lũy.",
+            "01_Chuc_Nang_He_Thong.docx [P221]: NGUOIDUNG — Tài khoản người dùng (customer/hoteladmin/partner/admin). Có cấp thành viên, điểm tích lũy, can_doi_mat_khau.",
+            "Nhom9.docx [Table 35 R00]: Table:NGUOIDUNG",
+            "Nhom9.docx [Table 35 R01]: Tên thuộc tính | Kiểu | Key | Null | Ý nghĩa",
+            "Nhom9.docx [Table 35 R11]: Diem_Tich_Luy | int |  | No | Điểm tích luy",
+            "Nhom9.docx [Table 35 R12]: Cap_Thanh_Vien | nvarchar(20) |  | No | Cấp thanh vien"
+          ],
+          "current_code_and_db_reality": "diem-thuong.php computes dynamic DB loyalty points (1 pt / 10,000 VND net of refunds) and tier ledger (W2B-LOY-01 PASS). However, ho-so.php has 0 mentions of loyalty/tier/points, and NGUOIDUNG (16 columns) lacks persisted Diem_Tich_Luy and Cap_Thanh_Vien columns.",
+          "exact_gap_vs_word": "01_Chuc_Nang Mục 2.9 explicitly requires \"Hiển thị cấp thành viên hiện tại và điểm tích lũy\" on Thông tin cá nhân (ho-so.php), and Mục 5 specifies Diem_Tich_Luy / Cap_Thanh_Vien on NGUOIDUNG.",
+          "concrete_engineering_or_qa_action": "Engineering: Add a loyalty tier & points summary card on ho-so.php linking to diem-thuong.php, and add additive NGUOIDUNG.Diem_Tich_Luy + Cap_Thanh_Vien columns synced via a shared loyalty helper (shared with WR-BOOK-015). QA: verify ho-so.php & diem-thuong.php match."
+        },
+        {
+          "requirement_id": "WR-AUTH-012",
+          "domain": "B_Auth_Profile",
+          "priority": "P2",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+          "page_or_heading": "01_Chuc_Nang Mục 2.3, Mục 5 (KHACH_O); Nhom9 Bảng 4.14",
+          "requirement_text": "Quản lý danh sách hành khách đã lưu bền vững trong CSDL và tái sử dụng để điền nhanh thông tin khách lưu trú khi đặt phòng.",
+          "source_code_files": [
+            "booking_khach_san/hanh-khach.php",
+            "booking_khach_san/dat-phong.php"
+          ],
+          "db_tables": [
+            "KHACH_O",
+            "HANH_KHACH_LUU"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P043]: • Tạo bản ghi DATPHONG, DATPHONG_PHONG, DATPHONG_GIA_PHONG, KHACH_O, THANHTOAN.",
+            "01_Chuc_Nang_He_Thong.docx [P239]: KHACH_O — Thông tin khách lưu trú.",
+            "Nhom9.docx [Table 26 R00]: Table:KHACH_O",
+            "Nhom9.docx [Table 26 R01]: Tên thuộc tính | Kiểu | Key | Null | Ý nghĩa",
+            "Nhom9.docx [Table 26 R02]: Ma_Khach_O | bigint | PK | No | Mã khách o",
+            "Nhom9.docx [Table 26 R03]: Ma_Dat_Phong | bigint | FK | No | Mã đặt phòng",
+            "Nhom9.docx [Table 26 R04]: Ho_Ten | nvarchar(150) |  | No | Họ tên",
+            "Nhom9.docx [Table 26 R05]: Email | varchar(150) |  | Yes | Email",
+            "Nhom9.docx [Table 26 R06]: So_Dien_Thoai | varchar(30) |  | Yes | Số điện thoại"
+          ],
+          "current_code_and_db_reality": "hanh-khach.php persists real HANH_KHACH_LUU CRUD in MariaDB (11 columns, live-verified W2B-PAX-01 PASS). However, dat-phong.php has 0 references to HANH_KHACH_LUU / saved passengers.",
+          "exact_gap_vs_word": "Saved passengers stored in HANH_KHACH_LUU cannot be selected at Checkout (dat-phong.php) to auto-fill staying guest info (and persist into KHACH_O).",
+          "concrete_engineering_or_qa_action": "Engineering: Query logged-in user HANH_KHACH_LUU rows in dat-phong.php and render a 1-click \"Chọn từ hành khách đã lưu\" dropdown/chips that auto-populate contact & staying-guest fields (wiring directly into WR-BOOK-010 KHACH_O submission). QA: E2E saved passenger -> autofill checkout -> verify KHACH_O."
+        },
+        {
+          "requirement_id": "WR-SRCH-006",
+          "domain": "C_Search_Map",
+          "priority": "P1",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "4_DangXuanDuc.docx (+ 4_DangXuanDuc.pdf)",
+          "page_or_heading": "Mục 3, 4.1, 4.2, 6",
+          "requirement_text": "Bản đồ tương tác cho phép khách hàng định vị / ghim điểm đến mục tiêu (nơi công tác/du lịch), thay đổi hoặc xóa ghim và xem vị trí các khách sạn trên bản đồ.",
+          "source_code_files": [
+            "booking_khach_san/includes/destination-map-picker.php",
+            "booking_khach_san/assets/js/bookingone-map.js",
+            "booking_khach_san/tim-kiem.php",
+            "booking_khach_san/index.php",
+            "booking_khach_san/goi-y-khach-san.php"
+          ],
+          "db_tables": [
+            "KHACHSAN"
+          ],
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P015]: Khách hàng : Tìm kiếm phòng, định vị bản đồ chọn điểm đến để đo khoảng cách, nhận danh sách phòng gợi ý, chọn đặt phòng, chọn dịch vụ đi kèm và thực hiện đặt phòng.",
+            "4_DangXuanDuc.docx [P031]: - Xây dựng chức năng cho Khách hàng: Tìm kiếm, tương tác với Google Maps để chọn điểm đến, xem thông tin phòng trống, lọc phòng theo khoảng cách/giá, chọn dịch vụ phụ trợ, đặt phòng và xem lịch sử đơn đặt.",
+            "4_DangXuanDuc.docx [P042]: - Hệ tư vấn phòng & dịch vụ: Thu thập thông tin yêu cầu của khách (vị trí công tác/du lịch chọn trên bản đồ, số lượng khách, khoảng giá mong muốn) để đo đạc khoảng cách địa lý và ứng dụng mô hình AI đề xuất danh sách phòng kèm dịch vụ tối ưu nhất.",
+            "4_DangXuanDuc.docx [P064]: - Chức năng định vị bản đồ: Khách hàng có thể chọn vị trí điểm đến trên Google Maps và hệ thống tự động đo khoảng cách thực tế đến các khách sạn."
+          ],
+          "current_code_and_db_reality": "Wave 2 fixed 129/129 map popups showing distance+price (MAP-01 PASS), Clear pin clear_dest=1 persistence (MAP-02 PASS), and pure-PHP Haversine (0.13 ms). However, map_and_catalog_images_audit.json & GATE 18 prove 38/125 (30.4%) public reference hotels still share 11 duplicate province-centroid coordinates (70–110 km real-world error).",
+          "exact_gap_vs_word": "38 public reference hotels collapse onto 11 duplicate province-centroid markers instead of accurate individual hotel coordinates, distorting interactive map pins and distance measurements.",
+          "concrete_engineering_or_qa_action": "Data/Engineering: Audit and geocode/correct the 38 duplicate province-centroid reference hotel coordinates in KHACHSAN (verifying distinct accurate Vi_Do/Kinh_Do within each hotel city/district) without touching active partner hotels KS #1..#4. QA: re-run coordinate uniqueness & map popup audit."
+        },
+        {
+          "requirement_id": "WR-SRCH-013",
+          "domain": "C_Search_Map",
+          "priority": "P2",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (+ .user_uploaded/media_1796268049261_b8442b51.pdf)",
+          "page_or_heading": "Bảng 6 UC1 (Luồng sự kiện thay thế 7.2)",
+          "requirement_text": "Khi khách sạn hoặc loại phòng đã chọn hết phòng trống trong khoảng ngày yêu cầu, hệ thống thông báo rõ ràng và tự động đề xuất các loại phòng hoặc khách sạn thay thế tương đương còn phòng.",
+          "source_code_files": [
+            "booking_khach_san/chi-tiet-khach-san.php",
+            "booking_khach_san/tim-kiem.php"
+          ],
+          "db_tables": [
+            "KHACHSAN",
+            "LOAI_PHONG",
+            "PHONG_TON"
+          ],
+          "verbatim_word_quotes": [
+            "Nhom9.docx [Table 6 R09]: 7.2. Luồng sự kiện thay thế | Nếu khách hàng nhập sai hoặc thiếu thông tin đặt phòng, hệ thống sẽ hiển thị thông báo lỗi và yêu cầu nhập lại thông tin. Nếu khách sạn không còn phòng trống phù hợp, hệ thống sẽ thông báo cho khách hàng và đề xuất các phòng hoặc khách sạn khác."
+          ],
+          "current_code_and_db_reality": "chi-tiet-khach-san.php shows a sold-out notice and consultation request button when a room/hotel has 0 availability for the selected dates, but grep confirms 0 automatic alternative room-type or nearby available hotel suggestions rendered inline.",
+          "exact_gap_vs_word": "Nhom9 Table 6 UC1 Luồng sự kiện thay thế 7.2 verbatim requires: \"Nếu khách sạn không còn phòng trống phù hợp, hệ thống sẽ thông báo cho khách hàng và đề xuất các phòng hoặc khách sạn khác.\"",
+          "concrete_engineering_or_qa_action": "Engineering: When selected room type/hotel is sold out on chi-tiet-khach-san.php (or 0 results on tim-kiem.php), query alternative available room types in the same hotel or top 3–4 available hotels in the same province/radius with real PHONG_TON > 0 and render an inline \"Gợi ý phòng / khách sạn thay thế còn trống\" block."
+        },
+        {
+          "requirement_id": "WR-BOOK-007",
+          "domain": "E_Booking_Payment",
+          "priority": "P2",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 2.3, Mục 2.4, Mục 3.10 (KhuyenMaiHelper)",
+          "requirement_text": "Tự động áp dụng chương trình khuyến mãi (KHUYENMAI) khi đặt phòng không cần nhập mã coupon, hỗ trợ phạm vi áp dụng theo ngày nhận phòng (check_in) hoặc ngày đặt phòng (booking_date) và theo khách sạn cụ thể hoặc toàn hệ thống.",
+          "source_code_files": [
+            "booking_khach_san/includes/coupon-functions.php",
+            "booking_khach_san/includes/price-functions.php",
+            "booking_khach_san/xu-ly-dat-phong.php",
+            "booking_khach_san/dat-phong.php"
+          ],
+          "db_tables": [
+            "KHUYENMAI",
+            "GIA_PHONG"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P035]: 2.3  Đặt phòng đơn (BookingController - Create)",
+            "01_Chuc_Nang_He_Thong.docx [P040]: • Áp dụng khuyến mãi tự động (KHUYENMAI).",
+            "01_Chuc_Nang_He_Thong.docx [P087]: 3.10  Khuyến mãi (KhuyenMaiController)",
+            "01_Chuc_Nang_He_Thong.docx [P088]: • CRUD chương trình khuyến mãi (KHUYENMAI).",
+            "01_Chuc_Nang_He_Thong.docx [P089]: • Gắn với khách sạn cụ thể hoặc toàn hệ thống.",
+            "01_Chuc_Nang_He_Thong.docx [P090]: • Phạm vi áp dụng: check_in (theo ngày nhận phòng) hoặc booking_date (theo ngày đặt).",
+            "01_Chuc_Nang_He_Thong.docx [P091]: • Áp dụng tự động khi đặt phòng (KhuyenMaiHelper).",
+            "01_Chuc_Nang_He_Thong.docx [P246]: KHUYENMAI — Khuyến mãi theo khách sạn hoặc toàn hệ thống.",
+            "Nhom9.docx [Table 29 R00]: Table:KHUYENMAI",
+            "Nhom9.docx [Table 29 R01]: Tên thuộc tính | Kiểu | Key | Null | Ý nghĩa",
+            "Nhom9.docx [Table 29 R02]: Ma_Khuyen_Mai | bigint | PK | No | Mã khuyến mãi",
+            "Nhom9.docx [Table 29 R03]: Ma_Khach_San | bigint | FK | Yes | Mã khách sạn",
+            "Nhom9.docx [Table 29 R05]: Loai_Giam_Gia | varchar(30) |  | No | Loại giảm giá",
+            "Nhom9.docx [Table 29 R06]: Gia_Tri_Giam | decimal(18, 2) |  | No | Giá trị giảm",
+            "Nhom9.docx [Table 29 R11]: Pham_Vi_Ap_Dung | varchar(30) |  | No | Phạm vi áp dụng"
+          ],
+          "current_code_and_db_reality": "BC173 forensic discovery: Live MariaDB KHUYENMAI has 6 active rows but ONLY 6 columns (lacking Ma_Khach_San, Loai_Giam_Gia, Gia_Tri_Giam, Pham_Vi_Ap_Dung) and MA_GIAM_GIA lacks tu_dong_ap_dung/auto_apply. Therefore BOTH auto-apply branches in xu-ly-dat-phong.php L473-550 never trigger on the live DB! Wave 4 only activates 1-click public coupon pills on dat-phong.php (SOLO80K, DEMO10, WEEKEND12) + dormant schema-aware code.",
+          "exact_gap_vs_word": "Automatic KHUYENMAI campaign discount without manual coupon entry does not fire on live MariaDB, and Pham_Vi_Ap_Dung (check_in vs booking_date) matching is not implemented in xu-ly-dat-phong.php L512-550.",
+          "concrete_engineering_or_qa_action": "Engineering: Together with WR-ADM-012 migration on KHUYENMAI (Ma_Khach_San, Loai_Giam_Gia, Gia_Tri_Giam, Pham_Vi_Ap_Dung), update dat-phong.php & xu-ly-dat-phong.php to evaluate Pham_Vi_Ap_Dung (check_in date vs booking_date) and auto-apply best eligible KHUYENMAI discount when no manual coupon is entered (no illegal stacking). QA: verify live auto-discount calculation & persistence."
+        },
+        {
+          "requirement_id": "WR-BOOK-008",
+          "domain": "E_Booking_Payment",
+          "priority": "P2",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 2.3, Mục 2.4 (Giảm giá theo cấp thành viên: Bạc 5%, Vàng 10%, Kim Cương 15%)",
+          "requirement_text": "Tự động áp dụng mức giảm giá theo cấp bậc thành viên tại Checkout (Bạc 5%, Vàng 10%, Kim Cương 15%) và lưu rõ vào bảng tóm tắt đơn đặt phòng.",
+          "source_code_files": [
+            "booking_khach_san/dat-phong.php",
+            "booking_khach_san/xu-ly-dat-phong.php"
+          ],
+          "db_tables": [
+            "NGUOIDUNG",
+            "DATPHONG"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P035]: 2.3  Đặt phòng đơn (BookingController - Create)",
+            "01_Chuc_Nang_He_Thong.docx [P041]: • Giảm giá theo cấp thành viên: Bạc 5%, Vàng 10%, Kim Cương 15%.",
+            "01_Chuc_Nang_He_Thong.docx [P049]: • Hỗ trợ đầy đủ giảm giá, khuyến mãi, cấp thành viên."
+          ],
+          "current_code_and_db_reality": "Wave 4 shipped optional loyalty points redemption at Checkout (dat-phong.php & xu-ly-dat-phong.php L555-587: 1 pt = 100 VND, <=10% room cap, FOR UPDATE + cancel restoration, 03_w4_checkout_loyalty_fab.png). However, automatic membership-tier percentage discounts (Bạc 5% / Vàng 10% / Kim Cương 15%) are NOT implemented.",
+          "exact_gap_vs_word": "01_Chuc_Nang Mục 2.3/2.4 verbatim specifies \"Giảm giá theo cấp thành viên: Bạc 5%, Vàng 10%, Kim Cương 15%\", whereas live checkout only supports optional point redemption.",
+          "concrete_engineering_or_qa_action": "Engineering: Confirm stacking policy with Owner (or enforce non-stackable / clear cap rules), then implement server-side tier-percentage discount calculation (Đồng 0%, Bạc 5%, Vàng 10%, Kim Cương 15%) in dat-phong.php + xu-ly-dat-phong.php with clear itemized breakdown in booking summary/voucher."
+        },
+        {
+          "requirement_id": "WR-BOOK-010",
+          "domain": "E_Booking_Payment",
+          "priority": "P1",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+          "page_or_heading": "01_Chuc_Nang Mục 2.3, Mục 5 (KHACH_O); Nhom9 UC1, Bảng 4.14",
+          "requirement_text": "Thu thập và lưu danh sách thông tin khách lưu trú thực tế (họ tên, giấy tờ/SĐT/quốc tịch) vào bảng KHACH_O trong cùng transaction đặt phòng để lễ tân khách sạn tra cứu khi check-in.",
+          "source_code_files": [
+            "booking_khach_san/dat-phong.php",
+            "booking_khach_san/xu-ly-dat-phong.php",
+            "booking_khach_san/admin/dat-phong/check-in-out.php"
+          ],
+          "db_tables": [
+            "KHACH_O",
+            "DATPHONG"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P043]: • Tạo bản ghi DATPHONG, DATPHONG_PHONG, DATPHONG_GIA_PHONG, KHACH_O, THANHTOAN.",
+            "01_Chuc_Nang_He_Thong.docx [P239]: KHACH_O — Thông tin khách lưu trú.",
+            "Nhom9.docx [Table 6 R02]: 2. Mô tả UC | Mô tả quy trình quản lý đặt phòng khách sạn bao gồm tìm kiếm phòng, kiểm tra phòng trống, đặt phòng, cập nhật trạng thái đặt phòng, thanh toán và quản lý thông tin khách ở trên hệ thống booking và quản lý chuỗi khách sạn.",
+            "Nhom9.docx [Table 6 R06]: 6. Điều kiện sau | Hệ thống đã lưu thông tin đặt phòng, cập nhật số lượng phòng còn trống, trạng thái thanh toán và thông tin khách ở.",
+            "Nhom9.docx [Table 6 R08]: 7.1. Luồng sự kiện chính | Khách hàng truy cập hệ thống và thực hiện tìm kiếm khách sạn hoặc loại phòng theo nhu cầu. Hệ thống kiểm tra danh sách phòng còn trống và hiển thị kết quả phù hợp. Khách hàng chọn phòng, nhập thông tin khách ở và xác nhận đặt phòng. Hệ thống kiểm tra tính hợp lệ của thông tin đặt phòng, lưu dữ liệu vào cơ sở dữ liệu và tạo đơn đặt phòng. Sau đó khách hàng thực hiện thanh toán trực tuyến hoặc thanh toán tại khách sạn. Hệ thống cập nhật trạng thái đặt phòng và gửi thông báo xác nhận đặt phòng thành công cho khách hàng. Chủ khách sạn hoặc quản trị khách sạn có thể theo dõi, xác nhận và cập nhật trạng thái đơn đặt phòng trên hệ thống.",
+            "Nhom9.docx [Table 6 R11]: 8. Các yêu cầu khác | Hệ thống cần kiểm tra tính hợp lệ của thông tin đặt phòng và trạng thái phòng trước khi xác nhận đặt phòng. Hệ thống cần cập nhật tồn phòng theo thời gian thực sau khi khách hàng đặt hoặc hủy phòng. Hệ thống phải lưu lịch sử đặt phòng, thông tin khách ở và trạng thái thanh toán để phục vụ quản lý và thống kê doanh thu.",
+            "Nhom9.docx [Table 26 R00]: Table:KHACH_O",
+            "Nhom9.docx [Table 26 R01]: Tên thuộc tính | Kiểu | Key | Null | Ý nghĩa",
+            "Nhom9.docx [Table 26 R02]: Ma_Khach_O | bigint | PK | No | Mã khách o",
+            "Nhom9.docx [Table 26 R03]: Ma_Dat_Phong | bigint | FK | No | Mã đặt phòng",
+            "Nhom9.docx [Table 26 R04]: Ho_Ten | nvarchar(150) |  | No | Họ tên",
+            "Nhom9.docx [Table 26 R05]: Email | varchar(150) |  | Yes | Email",
+            "Nhom9.docx [Table 26 R06]: So_Dien_Thoai | varchar(30) |  | Yes | Số điện thoại"
+          ],
+          "current_code_and_db_reality": "Live MariaDB KHACH_O has 6 columns (Ma_Khach_O, Ma_Dat_Phong, Ho_Ten, So_Giay_To, Quoc_Tich, Ngay_Sinh) with 1 row (from #665). Grep proves xu-ly-dat-phong.php L832-855 is the ONLY PHP file in the entire repository touching KHACH_O — it auto-inserts 1 primary contact name; dat-phong.php has no guest-list/ID-document/nationality fields and admin/dat-phong/check-in-out.php has 0 reads of KHACH_O.",
+          "exact_gap_vs_word": "Missing guest-list input (multiple guests, ID document, nationality, DOB) on dat-phong.php and missing KHACH_O display on HotelAdmin check-in/out & booking detail screens.",
+          "concrete_engineering_or_qa_action": "Engineering: (1) Add repeatable staying-guest fields (Ho_Ten, So_Giay_To, Quoc_Tich, Ngay_Sinh + autofill from HANH_KHACH_LUU) on dat-phong.php and insert all submitted guests into KHACH_O in xu-ly-dat-phong.php; (2) Query and display KHACH_O rows on admin/dat-phong/check-in-out.php and admin/dat-phong/index.php?view_id=. QA: E2E checkout -> verify multiple KHACH_O rows visible at front desk."
+        },
+        {
+          "requirement_id": "WR-BOOK-015",
+          "domain": "E_Booking_Payment",
+          "priority": "P2",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 2.5 ('Thanh toán toàn bộ VNPay: cập nhật paid, tích điểm cho user')",
+          "requirement_text": "Tự động cộng điểm thưởng tích lũy (Diem_Tich_Luy) và tự động xét nâng cấp bậc thành viên (Cap_Thanh_Vien) cho khách hàng khi đơn đặt phòng hoàn tất thanh toán.",
+          "source_code_files": [
+            "booking_khach_san/includes/vnpay-functions.php",
+            "booking_khach_san/diem-thuong.php",
+            "booking_khach_san/dat-phong.php",
+            "booking_khach_san/xu-ly-dat-phong.php"
+          ],
+          "db_tables": [
+            "NGUOIDUNG",
+            "DATPHONG",
+            "THANHTOAN"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P051]: 2.5  Thanh toán VNPay (BookingController)",
+            "01_Chuc_Nang_He_Thong.docx [P056]: • Thanh toán toàn bộ (VNPay): cập nhật Trang_Thai = 'paid', tích điểm cho user.",
+            "01_Chuc_Nang_He_Thong.docx [P221]: NGUOIDUNG — Tài khoản người dùng (customer/hoteladmin/partner/admin). Có cấp thành viên, điểm tích lũy, can_doi_mat_khau.",
+            "Nhom9.docx [Table 35 R00]: Table:NGUOIDUNG",
+            "Nhom9.docx [Table 35 R01]: Tên thuộc tính | Kiểu | Key | Null | Ý nghĩa",
+            "Nhom9.docx [Table 35 R11]: Diem_Tich_Luy | int |  | No | Điểm tích luy",
+            "Nhom9.docx [Table 35 R12]: Cap_Thanh_Vien | nvarchar(20) |  | No | Cấp thanh vien"
+          ],
+          "current_code_and_db_reality": "Loyalty points & tier are computed dynamically on the fly in diem-thuong.php, dat-phong.php, and xu-ly-dat-phong.php (1 pt / 10,000 VND net of refunds); NGUOIDUNG still lacks persisted Diem_Tich_Luy & Cap_Thanh_Vien columns updated atomically on payment completion in vnpay-functions.php.",
+          "exact_gap_vs_word": "01_Chuc_Nang Mục 2.5 (\"Thanh toán toàn bộ VNPay: cập nhật paid, tích điểm cho user\") and Nhom9 Table 35 expect persisted NGUOIDUNG.Diem_Tich_Luy and Cap_Thanh_Vien updated upon payment completion.",
+          "concrete_engineering_or_qa_action": "Engineering: Add additive NGUOIDUNG.Diem_Tich_Luy (INT DEFAULT 0) & Cap_Thanh_Vien (VARCHAR(20) DEFAULT \"dong\") + shared syncUserLoyaltyColumns($db, $userId) invoked atomically on paid confirmation, refund approval, and point redemption/cancellation; backfill existing users deterministically."
+        },
+        {
+          "requirement_id": "WR-BOOK-016",
+          "domain": "E_Booking_Payment",
+          "priority": "P1",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "4_DangXuanDuc.docx; Nhom9_...docx",
+          "page_or_heading": "4_DangXuanDuc Mục 3, 4.1, 6; Nhom9 Mục 5.5",
+          "requirement_text": "Tự động gửi email xác nhận đặt phòng, thông báo thanh toán/hóa đơn, xác nhận từ khách sạn, đổi ngày/gia hạn và thông báo đối tác qua SMTP, ghi EMAIL_LOG chống gửi trùng bằng Khoa_Chong_Trung với liên kết tên miền động đúng chuẩn.",
+          "source_code_files": [
+            "booking_khach_san/includes/mail-functions.php",
+            "booking_khach_san/quen-mat-khau.php",
+            "booking_khach_san/xu-ly-dat-phong.php",
+            "booking_khach_san/admin/he-thong/index.php",
+            "booking_khach_san/includes/partner-onboarding-functions.php"
+          ],
+          "db_tables": [
+            "EMAIL_LOG",
+            "DATPHONG",
+            "NGUOIDUNG"
+          ],
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P019]: Tích hợp các dịch vụ tiện ích: Đăng nhập bằng Google (Google OAuth 2.0), thanh toán trực tuyến mô phỏng/VNPay Sandbox, và tự động gửi email xác nhận đặt phòng/hóa đơn qua SMTP.",
+            "4_DangXuanDuc.docx [P034]: - Tích hợp thanh toán trực tuyến (VNPay API Sandbox) và tự động gửi email xác nhận thông tin đơn đặt phòng/hóa đơn cho khách hàng qua SMTP.",
+            "4_DangXuanDuc.docx [P057]: - Email: SMTP (Gmail SMTP).",
+            "4_DangXuanDuc.docx [P066]: - Hệ thống tiện ích: Đăng nhập bằng Google, đặt phòng, thanh toán qua VNPay Sandbox và tự động gửi email xác nhận đặt phòng/hóa đơn cho khách hàng.",
+            "Nhom9.docx [P444]: Ý nghĩa: Hiển thị kết quả sau khi hoàn tất giao dịch với VNPay. Nếu thành công: hiển thị mã đơn đặt phòng, tên khách sạn, ngày ở, số tiền đã thanh toán và hướng dẫn check-in. Nếu thất bại: thông báo lỗi và nút thử lại hoặc quay lại. Hệ thống đồng thời gửi email xác nhận cho khách hàng."
+          ],
+          "current_code_and_db_reality": "Core Gmail SMTP is verified live (EMAIL_LOG 24/24 sent, 0 failed); Wave 2 fixed dynamic deposit copy (mail-functions.php L377), Host-Header-safe reset URL (quen-mat-khau.php L115-120), atomic INSERT IGNORE dedupe (L607-619), partner onboarding email, and Admin EMAIL_LOG viewer. However, booking_rescheduled (L416) & booking_extended (L422) templates in includes/mail-functions.php have 0 callers in booking-ops-functions.php / xu-ly-gia-han-phong.php, and no failed-email retry queue exists.",
+          "exact_gap_vs_word": "Reschedule and stay-extension flows do not actually trigger their email templates, and transient SMTP failures have no retry mechanism.",
+          "concrete_engineering_or_qa_action": "Engineering: Wire sendBookingConfirmationEmail($db, $bookingId, \"booking_rescheduled\", ...) in booking-ops-functions.php reschedule handler and \"booking_extended\" in xu-ly-gia-han-phong.php / admin/ho-tro-don/index.php extension approval; add a safe retry action on failed EMAIL_LOG rows in admin/he-thong/index.php."
+        },
+        {
+          "requirement_id": "WR-POST-004",
+          "domain": "F_PostBooking_Review",
+          "priority": "P2",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 2.6 ('Chính sách hoàn tiền theo cấp thành viên và số ngày trước nhận phòng')",
+          "requirement_text": "Tính toán tự động tỷ lệ & số tiền hoàn trả khi hủy đơn dựa trên chính sách hủy đã chốt theo thời điểm trước ngày nhận phòng VÀ ưu đãi theo cấp thành viên.",
+          "source_code_files": [
+            "booking_khach_san/includes/inventory-functions.php",
+            "booking_khach_san/includes/refund-functions.php",
+            "booking_khach_san/chinh-sach-huy.php"
+          ],
+          "db_tables": [
+            "DATPHONG",
+            "CHINHSACH_KHACHSAN",
+            "HOANTIEN"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P060]: 2.6  Quản lý đơn đặt phòng (UserController)",
+            "01_Chuc_Nang_He_Thong.docx [P063]: • Hủy đặt phòng: chỉ hủy được đơn ở trạng thái cho_xac_nhan/da_xac_nhan/confirmed.",
+            "01_Chuc_Nang_He_Thong.docx [P064]: • Chính sách hoàn tiền theo cấp thành viên và số ngày trước nhận phòng."
+          ],
+          "current_code_and_db_reality": "includes/inventory-functions.php & includes/refund-functions.php accurately calculate cancellation refund percentages based on hours before check-in and CHINHSACH_KHACHSAN snapshot, but grep confirms 0 references to Cap_Thanh_Vien / membership tier bonus in refund-functions.php.",
+          "exact_gap_vs_word": "01_Chuc_Nang Mục 2.6 verbatim specifies \"Chính sách hoàn tiền theo cấp thành viên và số ngày trước nhận phòng\"; membership-tier modifier is not yet applied.",
+          "concrete_engineering_or_qa_action": "Engineering: After persisting Cap_Thanh_Vien (WR-AUTH-011/WR-BOOK-015), extend refund policy calculator in includes/refund-functions.php & chinh-sach-huy.php with transparent tier-based grace/refund percentage rules (and display on cancel modal). QA: rolled-back tests across all 4 tiers."
+        },
+        {
+          "requirement_id": "WR-POST-006",
+          "domain": "F_PostBooking_Review",
+          "priority": "P1",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+          "page_or_heading": "01_Chuc_Nang Mục 2.6; Nhom9 Mục 5.12 (Thay đổi ngày lưu trú)",
+          "requirement_text": "Khách hàng đổi ngày lưu trú (bao gồm đổi ngày nhận phòng sớm hơn hoặc ngày trả phòng mới): kiểm tra phòng trống khoảng ngày mới, tính chênh lệch tiền, hỗ trợ thanh toán phần chênh lệch qua VNPAY và gửi duyệt trước khi hiệu lực nếu khách sạn yêu cầu.",
+          "source_code_files": [
+            "booking_khach_san/doi-ngay-dat-phong.php",
+            "booking_khach_san/xu-ly-doi-ngay-dat-phong.php",
+            "booking_khach_san/includes/booking-ops-functions.php"
+          ],
+          "db_tables": [
+            "DATPHONG",
+            "PHONG_TON",
+            "GIA_PHONG",
+            "THANHTOAN",
+            "LICH_SU_HO_TRO_DON"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P067]: • Gia hạn/điều chỉnh ngày lưu trú: cho phép thay đổi ngày nhận (sớm hơn) và ngày trả (muộn hơn).",
+            "01_Chuc_Nang_He_Thong.docx [P068]: • Tính tiền phát sinh thêm theo giá gốc đã đặt.",
+            "01_Chuc_Nang_He_Thong.docx [P069]: • Thanh toán tiền gia hạn qua VNPay hoặc tại khách sạn.",
+            "Nhom9.docx [P463]: GIAO DIỆN THAY ĐỔI NGÀY LƯU TRỮ",
+            "Nhom9.docx [P465]: Ý nghĩa: Cho phép khách hàng yêu cầu thay đổi ngày nhận phòng hoặc ngày trả phòng sau khi đã đặt. Khách hàng chọn ngày mới, hệ thống kiểm tra tình trạng phòng còn trống trong khoảng ngày mới và tính lại số tiền chênh lệch (nếu có). Nếu số tiền tăng, khách hàng được chuyển đến thanh toán phần chênh lệch. Yêu cầu thay đổi cần được HotelAdmin xác nhận trước khi có hiệu lực."
+          ],
+          "current_code_and_db_reality": "doi-ngay-dat-phong.php & xu-ly-doi-ngay-dat-phong.php (42 lines) check PHONG_TON availability and recalculate price/coupon/VAT via booking-ops-functions.php, but apply changes immediately without a HotelAdmin/Operator approval queue and do NOT redirect to VNPAY for positive surcharge differences.",
+          "exact_gap_vs_word": "Nhom9 Mục 5.12 verbatim requires: \"Nếu số tiền tăng, khách hàng được chuyển đến thanh toán phần chênh lệch. Yêu cầu thay đổi cần được HotelAdmin xác nhận trước khi có hiệu lực.\"",
+          "concrete_engineering_or_qa_action": "Engineering: Reuse YEU_CAU_GIA_HAN (or add Loai_Yeu_Cau=\"doi_ngay\" + Ngay_Nhan_Phong_Cu/Moi per Nhom9 Table 41) so reschedule requests can queue for HotelAdmin/Operator approval and trigger POST+CSRF VNPAY surcharge checkout when price increases. QA: rolled-back + Chrome E2E reschedule with surcharge."
+        },
+        {
+          "requirement_id": "WR-HA-003",
+          "domain": "G_HotelAdmin",
+          "priority": "P2",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 4.2 (Đăng ký khách sạn mới - DangKyKhachSanController)",
+          "requirement_text": "Đối tác đã có tài khoản HotelAdmin có thể đăng ký thêm khách sạn mới ngay từ cổng quản trị HotelAdmin (tạo hồ sơ/bản ghi KHACHSAN ở trạng thái pending chờ Admin/Operator duyệt).",
+          "source_code_files": [
+            "booking_khach_san/hop-tac.php",
+            "booking_khach_san/admin/khach-san/index.php",
+            "booking_khach_san/admin/includes/ha-views/khach-san.php"
+          ],
+          "db_tables": [
+            "YEU_CAU_HOP_TAC",
+            "KHACHSAN"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P172]: 4.2  Đăng ký khách sạn mới (DangKyKhachSanController)",
+            "01_Chuc_Nang_He_Thong.docx [P173]: • Partner đăng ký thêm khách sạn: tên, loại hình, địa chỉ, số sao.",
+            "01_Chuc_Nang_He_Thong.docx [P174]: • Tạo bản ghi KHACHSAN với Trang_Thai = 'pending'.",
+            "01_Chuc_Nang_He_Thong.docx [P175]: • Admin duyệt trước khi khách sạn được hoạt động."
+          ],
+          "current_code_and_db_reality": "Public hop-tac.php allows submitting new partner/hotel applications, but inside the HotelAdmin portal (admin/khach-san/index.php & admin/includes/ha-views/khach-san.php) there is 0 button or form for an existing HotelAdmin/Partner to register an additional hotel (create_new_hotel_btn = 0).",
+          "exact_gap_vs_word": "01_Chuc_Nang Mục 4.2 specifies a dedicated DangKyKhachSan workflow inside HotelAdmin area to add another hotel with Trang_Thai=\"pending\" for Admin approval.",
+          "concrete_engineering_or_qa_action": "Engineering: Add a \"Đăng ký thêm khách sạn mới\" button/modal in admin/includes/ha-views/khach-san.php & POST handler in admin/khach-san/index.php creating a pending KHACHSAN (linked to the partner DOITAC) or pending YEU_CAU_HOP_TAC record for Operator/Admin moderation."
+        },
+        {
+          "requirement_id": "WR-HA-017",
+          "domain": "G_HotelAdmin",
+          "priority": "P2",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 4.8, Mục 4.11 (Badge thông báo trên sidebar HotelAdmin)",
+          "requirement_text": "Hiển thị badge số lượng thông báo trực tiếp trên thanh điều hướng sidebar HotelAdmin khi có đơn đặt phòng chờ xác nhận, thanh toán chờ xử lý hoặc kỳ đối soát hoa hồng cần xử lý.",
+          "source_code_files": [
+            "booking_khach_san/admin/includes/admin-shell-top.php"
+          ],
+          "db_tables": [
+            "DATPHONG",
+            "THANHTOAN",
+            "KY_QUYET_TOAN_HOA_HONG",
+            "PHANCONG_ADMIN_KHACHSAN",
+            "TINNHAN_KHACHSAN"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P207]: 4.8  Quản lý Booking & Thanh toán (BookingController - HotelAdmin)",
+            "01_Chuc_Nang_He_Thong.docx [P214]: • Badge thông báo trên sidebar khi có booking pending hoặc thanh toán pending.",
+            "01_Chuc_Nang_He_Thong.docx [P160]: 4.11  Hoa hồng (HoaHongController - HotelAdmin)",
+            "01_Chuc_Nang_He_Thong.docx [P164]: • Badge thông báo trên sidebar khi có bản ghi Trang_Thai = 'sent' cần xử lý."
+          ],
+          "current_code_and_db_reality": "admin/includes/admin-shell-top.php ALREADY renders: (1) HotelAdmin sidebar badge <span class=\"adm-nav-badge\"> for unread messages (L133, L278-280), and (2) topbar bell badge $_admPendingNotif for pending bookings (L130, L524-527). However, HotelAdmin sidebar links at L267 (Booking & Đặt phòng), L286 (Thanh toán), and L289 (Đối soát hoa hồng) render 0 badges.",
+          "exact_gap_vs_word": "01_Chuc_Nang Mục 4.8 requires sidebar badges for pending bookings & pending payments, and Mục 4.11 requires a sidebar badge for commission settlements with Trang_Thai=\"sent\" needing action.",
+          "concrete_engineering_or_qa_action": "Engineering: In admin/includes/admin-shell-top.php ($_isHotelAdmin branch L128-137), compute scoped counts for pending bookings (already in $_admPendingNotif), pending payments (THANHTOAN.Trang_Thai=\"cho_xu_ly\"/\"pending\"), and actionable commission periods, and render <span class=\"adm-nav-badge\"> next to L268, L287, and L290. QA: visual Chrome verification as HotelAdmin."
+        },
+        {
+          "requirement_id": "WR-HA-022",
+          "domain": "G_HotelAdmin",
+          "priority": "P2",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+          "page_or_heading": "01_Chuc_Nang Mục 4.12; Nhom9 Mục 5.25",
+          "requirement_text": "Báo cáo thống kê doanh thu, hoa hồng và thực thu riêng của HotelAdmin theo ngày/tuần/tháng/năm: cô lập hoàn toàn theo khách sạn hiện tại, biểu đồ Chart.js (cột doanh thu + tròn phương thức thanh toán), bảng chi tiết từng ngày và xuất CSV.",
+          "source_code_files": [
+            "booking_khach_san/admin/khach-san/bao-cao.php",
+            "booking_khach_san/admin/includes/ha-views/bao-cao.php"
+          ],
+          "db_tables": [
+            "DATPHONG",
+            "THANHTOAN",
+            "HOA_HONG_DON",
+            "HOANTIEN"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P166]: 4.12  Báo cáo doanh thu (ReportController - HotelAdmin)",
+            "01_Chuc_Nang_He_Thong.docx [P167]: • Doanh thu, hoa hồng, thực thu theo ngày/tuần/tháng/năm.",
+            "01_Chuc_Nang_He_Thong.docx [P168]: • Scoped hoàn toàn theo khách sạn hiện tại, không có selector khách sạn.",
+            "01_Chuc_Nang_He_Thong.docx [P169]: • Bảng chi tiết từng ngày trong khoảng ngày lọc.",
+            "01_Chuc_Nang_He_Thong.docx [P170]: • Export CSV.",
+            "01_Chuc_Nang_He_Thong.docx [P171]: • Biểu đồ Chart.js.",
+            "Nhom9.docx [P502]: GIAO DIỆN THỐNG KÊ DOANH THU (HotelAdmin)",
+            "Nhom9.docx [P504]: Ý nghĩa: Hiển thị báo cáo doanh thu của khách sạn theo tháng/quý/năm. Biểu đồ cột thể hiện doanh thu từng tháng, biểu đồ tròn phân loại theo cổng thanh toán (VNPay, tiền mặt, chuyển khoản). Thống kê số đơn đặt, tỷ lệ hủy phòng, và tổng hoa hồng đã nộp cho nền tảng."
+          ],
+          "current_code_and_db_reality": "admin/khach-san/bao-cao.php & ha-views/bao-cao.php provide strict hotel-scoped KPIs, 2 Chart.js charts (combo revenue + payment gateway breakdown), Room vs Service split, and CSV export, but lack a day-by-day itemized breakdown table for the filtered date range.",
+          "exact_gap_vs_word": "01_Chuc_Nang Mục 4.12 explicitly requires \"Bảng chi tiết từng ngày trong khoảng ngày lọc\" (and Nhom9 Mục 5.25 notes cancellation rate).",
+          "concrete_engineering_or_qa_action": "Engineering: Add a SQL-backed daily breakdown table (GROUP BY DATE: date, booking count, cancelled count, room revenue, service revenue, commission, net payout) to admin/khach-san/bao-cao.php & ha-views/bao-cao.php with matching CSV export."
+        },
+        {
+          "requirement_id": "WR-ADM-003",
+          "domain": "I_SuperAdmin",
+          "priority": "P2",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+          "page_or_heading": "01_Chuc_Nang Mục 3.2; Nhom9 Mục 5.27",
+          "requirement_text": "Admin Tổng quản lý toàn bộ khách sạn: danh sách lọc theo trạng thái/loại hình/tỉnh thành/đối tác, xem chi tiết, thêm mới khách sạn trực tiếp, chỉnh sửa thông tin, duyệt/từ chối và kích hoạt/vô hiệu hóa.",
+          "source_code_files": [
+            "booking_khach_san/admin/khach-san/index.php",
+            "booking_khach_san/admin/kiem-duyet-khach-san/index.php"
+          ],
+          "db_tables": [
+            "KHACHSAN",
+            "DOITAC",
+            "TINH_THANH",
+            "LOAI_PHONG",
+            "ANH_KHACHSAN"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P106]: 3.2  Quản lý khách sạn (KhachSanController)",
+            "01_Chuc_Nang_He_Thong.docx [P107]: • Danh sách khách sạn với lọc theo trạng thái, loại hình, tỉnh/thành.",
+            "01_Chuc_Nang_He_Thong.docx [P108]: • Chi tiết khách sạn: thông tin cơ bản, ảnh, tiện nghi, loại phòng.",
+            "01_Chuc_Nang_He_Thong.docx [P109]: • Duyệt/từ chối khách sạn chờ duyệt (DanhSachChoDuyet).",
+            "01_Chuc_Nang_He_Thong.docx [P110]: • Chỉnh sửa thông tin khách sạn.",
+            "01_Chuc_Nang_He_Thong.docx [P111]: • Kích hoạt/vô hiệu hóa khách sạn.",
+            "Nhom9.docx [P508]: GIAO DIỆN QUẢN LÝ KHÁCH SẠN (Super Admin)",
+            "Nhom9.docx [P510]: Ý nghĩa: Hiển thị toàn bộ danh sách khách sạn trong hệ thống với các bộ lọc theo tỉnh/thành, trạng thái, đối tác. Quản trị viên có thể thêm mới khách sạn, chỉnh sửa thông tin, kích hoạt/vô hiệu hóa khách sạn. Xem thống kê nhanh đặt phòng và doanh thu theo từng khách sạn."
+          ],
+          "current_code_and_db_reality": "admin/khach-san/index.php lists, filters, edits, activates/deactivates hotels, but has 0 INSERT INTO KHACHSAN actions (hotels are only created via partner onboarding approval in admin/kiem-duyet-khach-san/).",
+          "exact_gap_vs_word": "Nhom9 Mục 5.27 explicitly states \"Quản trị viên có thể thêm mới khách sạn\"; Super Admin lacks a direct Create Hotel form/action in admin/khach-san/index.php.",
+          "concrete_engineering_or_qa_action": "Engineering: Add CSRF-protected \"Thêm mới khách sạn\" modal/form for Super Admin in admin/khach-san/index.php (name, partner/DOITAC, province, type, address, stars, lat/lng, status) inserting atomically into KHACHSAN + default CHINHSACH_KHACHSAN. QA: verify create + RBAC 403 for non-admin."
+        },
+        {
+          "requirement_id": "WR-ADM-009",
+          "domain": "I_SuperAdmin",
+          "priority": "P2",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+          "page_or_heading": "01_Chuc_Nang Mục 3.7; Nhom9 Mục 5.31, Bảng 4.30",
+          "requirement_text": "Admin Tổng duyệt/từ chối yêu cầu hoàn tiền (HOANTIEN): tự động trừ khoản hoàn vào đối soát hoa hồng (CHI_TIET_QUYET_TOAN_HOA_HONG.Tien_Hoan_Thuc_Te), hỗ trợ đối soát VNPAY Refund và đính kèm ảnh chứng từ chuyển khoản hoàn tiền (Anh_Chung_Tu).",
+          "source_code_files": [
+            "booking_khach_san/admin/hoan-tien/index.php",
+            "booking_khach_san/includes/refund-functions.php",
+            "booking_khach_san/includes/commission-functions.php"
+          ],
+          "db_tables": [
+            "HOANTIEN",
+            "DATPHONG",
+            "THANHTOAN",
+            "HOA_HONG_DON",
+            "CHI_TIET_QUYET_TOAN_HOA_HONG"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P134]: 3.7  Quản lý hoàn tiền (HoanTienController)",
+            "01_Chuc_Nang_He_Thong.docx [P135]: • Danh sách yêu cầu hoàn tiền (YEU_CAU_HOAN_TIEN) với trạng thái: pending/approved/rejected.",
+            "01_Chuc_Nang_He_Thong.docx [P136]: • Duyệt hoàn tiền: cập nhật trạng thái, gọi HoaHongHelper.HandleRefundApproved() để tạo bản ghi đối soát hoa hồng.",
+            "01_Chuc_Nang_He_Thong.docx [P137]: • Từ chối hoàn tiền với lý do.",
+            "Nhom9.docx [P520]: GIAO DIỆN YÊU CẦU HỦY & HOÀN TIỀN (Super Admin)",
+            "Nhom9.docx [P522]: Ý nghĩa: Tập trung xử lý tất cả yêu cầu hủy phòng và hoàn tiền từ khách hàng. Hiển thị danh sách yêu cầu với trạng thái chờ duyệt, đã duyệt, từ chối. Quản trị viên xem chi tiết từng yêu cầu (lý do, số tiền cần hoàn, thông tin đặt phòng) và phê duyệt hoặc từ chối với lý do cụ thể.",
+            "Nhom9.docx [Table 42 R00]: Table:YEU_CAU_HOAN_TIEN",
+            "Nhom9.docx [Table 42 R01]: Tên thuộc tính | Kiểu | Key | Null | Ý nghĩa",
+            "Nhom9.docx [Table 42 R15]: Ma_Admin_Duyet | bigint |  | Yes | Mã admin duyệt",
+            "Nhom9.docx [Table 42 R16]: Anh_Chung_Tu | nvarchar(500) |  | Yes | Ảnh chứng từ"
+          ],
+          "current_code_and_db_reality": "admin/hoan-tien/index.php & includes/refund-functions.php approve/reject refunds and deduct Tien_Hoan_Thuc_Te from commission settlement, but only accept a text Ma_Tham_Chieu_Hoan_Tien (0 $_FILES/upload handling; HOANTIEN table has 25 columns with no Anh_Chung_Tu column).",
+          "exact_gap_vs_word": "Missing Anh_Chung_Tu transfer-proof image upload on admin/hoan-tien/index.php (Nhom9 Table 42 R16) and external VNPAY Refund S2S API blocked by VNPAY Sandbox WebAPI.",
+          "concrete_engineering_or_qa_action": "Engineering: Add additive HOANTIEN.Anh_Chung_Tu column + hardened upload handler (finfo MIME + GD pixel re-encode + outside-webroot storage + RBAC viewer, matching admin/hoa-hong/upload-chung-tu.php) when Super Admin marks refund completed. Keep VNPAY S2S Refund honestly marked external-sandbox-limited."
+        },
+        {
+          "requirement_id": "WR-ADM-012",
+          "domain": "I_SuperAdmin",
+          "priority": "P2",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+          "page_or_heading": "01_Chuc_Nang Mục 3.10; Nhom9 Mục 5.32",
+          "requirement_text": "Admin Tổng quản lý CRUD Chương trình Khuyến mãi (KHUYENMAI): gắn khách sạn cụ thể hoặc toàn hệ thống, loại giảm (% / cố định), giá trị giảm, phạm vi áp dụng (check_in hoặc booking_date) và trạng thái hiệu lực.",
+          "source_code_files": [
+            "booking_khach_san/admin/danh-muc/index.php",
+            "booking_khach_san/includes/catalog-functions.php"
+          ],
+          "db_tables": [
+            "KHUYENMAI"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P087]: 3.10  Khuyến mãi (KhuyenMaiController)",
+            "01_Chuc_Nang_He_Thong.docx [P088]: • CRUD chương trình khuyến mãi (KHUYENMAI).",
+            "01_Chuc_Nang_He_Thong.docx [P089]: • Gắn với khách sạn cụ thể hoặc toàn hệ thống.",
+            "01_Chuc_Nang_He_Thong.docx [P090]: • Phạm vi áp dụng: check_in (theo ngày nhận phòng) hoặc booking_date (theo ngày đặt).",
+            "01_Chuc_Nang_He_Thong.docx [P091]: • Áp dụng tự động khi đặt phòng (KhuyenMaiHelper).",
+            "01_Chuc_Nang_He_Thong.docx [P246]: KHUYENMAI — Khuyến mãi theo khách sạn hoặc toàn hệ thống.",
+            "Nhom9.docx [P523]: GIAO DIỆN QUẢN LÝ KHUYẾN MÃI & MÃ GIẢM GIÁ (Super Admin)",
+            "Nhom9.docx [P525]: Ý nghĩa: Quản lý các chương trình khuyến mãi của khách sạn. Hiển thị danh sách khuyến mãi với thông tin: tên, loại giảm (% hoặc số tiền), giá trị giảm, ngày hiệu lực, trạng thái. Quản lý tạo mới chương trình, gán mã coupon tương ứng. Xem lịch sử sử dụng mã giảm giá.",
+            "Nhom9.docx [Table 29 R00]: Table:KHUYENMAI",
+            "Nhom9.docx [Table 29 R01]: Tên thuộc tính | Kiểu | Key | Null | Ý nghĩa",
+            "Nhom9.docx [Table 29 R02]: Ma_Khuyen_Mai | bigint | PK | No | Mã khuyến mãi",
+            "Nhom9.docx [Table 29 R03]: Ma_Khach_San | bigint | FK | Yes | Mã khách sạn",
+            "Nhom9.docx [Table 29 R05]: Loai_Giam_Gia | varchar(30) |  | No | Loại giảm giá",
+            "Nhom9.docx [Table 29 R06]: Gia_Tri_Giam | decimal(18, 2) |  | No | Giá trị giảm",
+            "Nhom9.docx [Table 29 R11]: Pham_Vi_Ap_Dung | varchar(30) |  | No | Phạm vi áp dụng"
+          ],
+          "current_code_and_db_reality": "Live MariaDB KHUYENMAI has only 6 columns (Ma_Khuyen_Mai, Ten_Khuyen_Mai, Mo_Ta, Ngay_Bat_Dau, Ngay_Ket_Thuc, Trang_Thai) with 6 active rows; admin/danh-muc/index.php CRUD only manages those 6 fields.",
+          "exact_gap_vs_word": "Missing KHUYENMAI schema columns & Admin CRUD form fields: Ma_Khach_San (hotel-specific or system-wide), Loai_Giam_Gia (% or fixed), Gia_Tri_Giam, and Pham_Vi_Ap_Dung (check_in vs booking_date).",
+          "concrete_engineering_or_qa_action": "Engineering: Additive migration adding Ma_Khach_San (nullable FK), Loai_Giam_Gia, Gia_Tri_Giam, Pham_Vi_Ap_Dung (DEFAULT booking_date) to KHUYENMAI + update admin/danh-muc/index.php CRUD form & validation (unblocks WR-BOOK-007 simultaneously!)."
+        },
+        {
+          "requirement_id": "WR-ADM-016",
+          "domain": "I_SuperAdmin",
+          "priority": "P2",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (+ .user_uploaded/media_1796268049261_b8442b51.pdf)",
+          "page_or_heading": "Mục 5.33 (Thống kê doanh thu Super Admin — tỷ lệ đặt phòng thành công so với hủy & tăng trưởng đối tác mới)",
+          "requirement_text": "Hiển thị bổ sung các chỉ số kinh doanh chiến lược trên Thống kê Doanh thu Super Admin: tỷ lệ đặt phòng thành công so với tỷ lệ hủy phòng (%) và số lượng đối tác mới đăng ký theo tháng.",
+          "source_code_files": [
+            "booking_khach_san/admin/dashboard/index.php",
+            "booking_khach_san/includes/dashboard-revenue-functions.php"
+          ],
+          "db_tables": [
+            "DATPHONG",
+            "DOITAC",
+            "YEU_CAU_HOP_TAC"
+          ],
+          "verbatim_word_quotes": [
+            "Nhom9.docx [P526]: GIAO DIỆN THỐNG KÊ DOANH THU (Super Admin)",
+            "Nhom9.docx [P528]: Ý nghĩa: Báo cáo tổng hợp toàn bộ hoạt động của hệ thống: doanh thu theo từng khách sạn, theo từng đối tác, theo tỉnh/thành; số lượng đăng ký đối tác mới theo tháng; tỷ lệ đặt phòng thành công so với hủy; tổng hoa hồng thu về. Hỗ trợ xuất báo cáo để phục vụ công tác quản lý tài chính."
+          ],
+          "current_code_and_db_reality": "admin/dashboard/index.php L392 shows valid bookings with $successRatePct% and raw cancelled count ($k[\"cancelled_count\"]), but does not compute/display explicit cancellation rate (%) KPI or monthly new partner registration counts.",
+          "exact_gap_vs_word": "Nhom9 Mục 5.33 explicitly requires \"số lượng đăng ký đối tác mới theo tháng; tỷ lệ đặt phòng thành công so với hủy\".",
+          "concrete_engineering_or_qa_action": "Engineering: Add explicit cancellation rate % (cancelled_count / bookings * 100) next to success rate % and add monthly new partner registration SQL query (YEU_CAU_HOP_TAC/DOITAC grouped by YYYY-MM) + mini chart/table card on admin/dashboard/index.php."
+        },
+        {
+          "requirement_id": "WR-NFR-001",
+          "domain": "J_NFR_Security_Ops",
+          "priority": "P1",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (+ .user_uploaded/media_1796268049261_b8442b51.pdf)",
+          "page_or_heading": "Mục 1.8.1 (Dung lượng, tốc độ xử lý nhanh dưới truy cập đồng thời)",
+          "requirement_text": "Hiệu năng & khả năng chịu tải đồng thời: thời gian phản hồi nhanh trên các trang nóng (Trang chủ, Tìm kiếm, Chi tiết KS, Gợi ý AI, Quản trị Booking, Flask API) và các truy vấn SQL nóng có đầy đủ Index tối ưu không full-table-scan bất hợp lý.",
+          "source_code_files": [
+            "booking_khach_san/tim-kiem.php",
+            "booking_khach_san/chi-tiet-khach-san.php",
+            "booking_khach_san/goi-y-khach-san.php",
+            "BookingOne_AI/src/api_goi_y.py",
+            "BookingOne_AI/wsgi.py"
+          ],
+          "db_tables": [
+            "DATPHONG",
+            "PHONG_TON",
+            "GIA_PHONG",
+            "THANHTOAN",
+            "KHACHSAN",
+            "LOAI_PHONG",
+            "DANHGIA",
+            "EMAIL_LOG"
+          ],
+          "verbatim_word_quotes": [
+            "Nhom9.docx [P271]: Hệ thống cần có giao diện thân thiện, dễ sử dụng và tương thích trên nhiều thiết bị như máy tính, máy tính bảng và điện thoại di động. Đồng thời, hệ thống phải đảm bảo tốc độ xử lý nhanh, dữ liệu được lưu trữ an toàn và có khả năng mở rộng khi số lượng người dùng tăng lên.",
+            "Nhom9.docx [P272]: Dung lượng, tốc độ, độ bảo mật",
+            "Nhom9.docx [P274]: Thời gian xử lý các chức năng tìm kiếm phòng, đặt phòng và thanh toán phải nhanh chóng, hạn chế tình trạng tải chậm hoặc lỗi hệ thống khi có nhiều người truy cập cùng lúc.",
+            "Nhom9.docx [P275]: Hệ thống cần đảm bảo hoạt động ổn định liên tục và có khả năng mở rộng khi số lượng khách sạn hoặc người dùng tăng lên."
+          ],
+          "current_code_and_db_reality": "GATE 33 PASS: 13 composite DB indexes + pymysql + Waitress 3.0.2 WSGI + 20s TTL cache + 102.89 MB image optimization achieved 8.53–112.37 ms warm medians (<300 ms) and 96/96 HTTP 200 concurrent burst (26.18–193.43 req/s). However, GATE 34 remains PARTIAL_IMPLEMENTATION: PHP Zend OPcache is OFF, MariaDB innodb_buffer_pool_size is 16 MB, Apache HTTP gzip is OFF, and no multi-tier soak/SLA test has run.",
+          "exact_gap_vs_word": "Production-scale concurrency runtime tuning (OPcache, InnoDB buffer pool, gzip compression, sustained load/soak test) is not yet enabled/verified.",
+          "concrete_engineering_or_qa_action": "Ops/Infra: Enable PHP Zend OPcache (php.ini), enable Apache mod_deflate gzip compression, increase MariaDB innodb_buffer_pool_size (>=256M–512M on deploy host), and run a multi-minute read-only soak test verifying p95 latency and 0% error rate."
+        },
+        {
+          "requirement_id": "WR-NFR-002",
+          "domain": "J_NFR_Security_Ops",
+          "priority": "P0",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (+ .user_uploaded/media_1796268049261_b8442b51.pdf)",
+          "page_or_heading": "Mục 1.8.1, 1.8.2 (Bảo mật dữ liệu người dùng, thanh toán & chống truy cập/thay đổi trái phép)",
+          "requirement_text": "Tuân thủ an toàn ứng dụng web chuẩn OWASP Top 10 / ASVS: chống SQL Injection (PDO), chống XSS, chống CSRF trên mọi endpoint thay đổi trạng thái, chống IDOR, cờ cookie phiên an toàn, security HTTP headers, brute-force rate limit và fail-closed HMAC.",
+          "source_code_files": [
+            "booking_khach_san/dat-phong-thanh-cong.php",
+            "booking_khach_san/cam-nang.php",
+            "booking_khach_san/config/config.php",
+            "booking_khach_san/vnpay-create-payment.php",
+            "booking_khach_san/vnpay-query-status.php",
+            "booking_khach_san/includes/vnpay-functions.php",
+            "booking_khach_san/includes/rate-limit-functions.php",
+            "booking_khach_san/assets/images/.htaccess"
+          ],
+          "db_tables": [
+            "SECURITY_AUDIT_LOG"
+          ],
+          "verbatim_word_quotes": [
+            "Nhom9.docx [P276]: Dữ liệu người dùng và thông tin thanh toán cần được bảo mật nhằm tránh mất mát hoặc rò rỉ thông tin.",
+            "Nhom9.docx [P278]: Bảo mật – Quyền hạn",
+            "Nhom9.docx [P280]: Mỗi người dùng chỉ được phép truy cập các chức năng phù hợp với vai trò của mình như khách hàng, chủ khách sạn hoặc quản trị viên hệ thống.",
+            "Nhom9.docx [P281]: Thông tin cá nhân, lịch sử đặt phòng và dữ liệu thanh toán của khách hàng cần được bảo mật.",
+            "Nhom9.docx [P282]: Hệ thống cần ngăn chặn các hành vi truy cập trái phép hoặc thay đổi dữ liệu không hợp lệ.",
+            "Nhom9.docx [P283]: Các thao tác quản lý dữ liệu như thêm, sửa, xóa khách sạn, loại phòng hoặc tài khoản người dùng cần được kiểm soát thông qua cơ chế phân quyền rõ ràng.",
+            "Nhom9.docx [P284]: Hệ thống cần ghi nhận lịch sử hoạt động của người dùng để hỗ trợ quản lý và kiểm tra khi cần thiết.",
+            "Nhom9.docx [P571]: Bảo mật hệ thống",
+            "Nhom9.docx [P574]: Đảm bảo tính bảo mật và riêng tư cho dữ liệu khách hàng và hệ thống."
+          ],
+          "current_code_and_db_reality": "All Wave-1 P0/P1 OWASP defects are closed and verified (SEC-P0-01 IDOR 403, SEC-P0-02 env host toggle, fail-closed VNPAY HMAC, DOMDocument XSS sanitizer, JSON_HEX_TAG, VNPAY POST+CSRF, HTTP 429 rate-limit, security headers, assets/images/.htaccess, GD re-encode, SECURITY_AUDIT_LOG). However, GATE 30 remains PARTIAL_IMPLEMENTATION due to P2/P3 gaps: EOL PHP 8.0.30 & MariaDB 10.4.32, Apache Server version banner, booking_khach_san/.env inside webroot, CSP unsafe-inline/unsafe-eval, MariaDB bind ::, GET logout lacks CSRF, missing ai_internal_token.local.env.",
+          "exact_gap_vs_word": "Remaining P2/P3 defense-in-depth and supported-runtime hardening gaps before production deployment.",
+          "concrete_engineering_or_qa_action": "Engineering/Ops: (1) Convert logout to POST+CSRF, configure ai_internal_token.local.env for Flask internal endpoints, move .env outside webroot (with config.php fallback), harden CSP where safe; (2) Ops on deploy host: disable Apache ServerTokens/ServerSignature, bind MariaDB to 127.0.0.1, upgrade PHP 8.2+ & MariaDB 10.11+ LTS."
+        },
+        {
+          "requirement_id": "WR-NFR-004",
+          "domain": "J_NFR_Security_Ops",
+          "priority": "P1",
+          "status": "PARTIAL_IMPLEMENTATION",
+          "source_document": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (+ .user_uploaded/media_1796268049261_b8442b51.pdf)",
+          "page_or_heading": "Mục 1.8.1 ('Hệ thống cần có cơ chế sao lưu dữ liệu định kỳ để đảm bảo an toàn dữ liệu khi xảy ra sự cố')",
+          "requirement_text": "Cơ chế sao lưu cơ sở dữ liệu MariaDB tự động định kỳ (Scheduled Backup) kèm kiểm toàn SHA-256, phân quyền NTFS ACL chặt chẽ, chính sách xoay vòng lưu trữ (retention) và quy trình khôi phục an toàn (restore runbook).",
+          "source_code_files": [
+            "backups/",
+            "database/run_daily_backup.ps1",
+            "database/run_daily_backup.bat",
+            "backups/automated_daily/latest_backup_manifest.json",
+            "docs/DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md"
+          ],
+          "db_tables": [],
+          "verbatim_word_quotes": [
+            "Nhom9.docx [P277]: Hệ thống cần có cơ chế sao lưu dữ liệu định kỳ để đảm bảo an toàn dữ liệu trong trường hợp xảy ra sự cố."
+          ],
+          "current_code_and_db_reality": "Wave 4 created database/run_daily_backup.ps1 & .bat (MYSQL_PWD child env, --single-transaction --routines --triggers, SHA-256 manifest, NTFS ACL, 14-day retention) verified live on backups/automated_daily/ql_datphongkhachsan_20261206_115916.sql (4,411,002 B) plus docs/DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md. However, GATE 35/36 confirm \\BookingOne_DailyBackup is NOT registered in Windows schtasks, existing tasks run Interactive-only, 0 encrypted offsite copy exists, and 0 off-host restore drill has been executed.",
+          "exact_gap_vs_word": "Backup script exists and works manually, but automated daily scheduling, encrypted offsite replication, and verified restore drill are incomplete.",
+          "concrete_engineering_or_qa_action": "Ops: Register \\BookingOne_DailyBackup daily task in Windows Task Scheduler (and update \\BookingOne_ExtendRollingCalendar to remove hardcoded --room-types=1,2,3,4,5,6), configure non-interactive service account execution, add encrypted offsite sync target, and execute a non-destructive off-host restore verification drill."
+        }
+      ]
+    },
+    "IMPLEMENTED_NOT_VERIFIED": {
+      "count": 5,
+      "requirement_ids": [
+        "WR-AUTH-014",
+        "WR-SRCH-009",
+        "WR-SRCH-014",
+        "WR-SRCH-015",
+        "WR-AI-007"
+      ],
+      "items": [
+        {
+          "requirement_id": "WR-AUTH-014",
+          "domain": "B_Auth_Profile",
+          "priority": "P2",
+          "status": "IMPLEMENTED_NOT_VERIFIED",
+          "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+          "page_or_heading": "01_Chuc_Nang Mục 2.10; Nhom9 Mục 5.14",
+          "requirement_text": "Tra cứu và theo dõi trạng thái hồ sơ đăng ký đối tác (đang xem xét / yêu cầu bổ sung / đã duyệt / từ chối) bằng mã hồ sơ và email.",
+          "source_code_files": [
+            "booking_khach_san/hop-tac.php",
+            "booking_khach_san/includes/partner-onboarding-functions.php"
+          ],
+          "db_tables": [
+            "YEU_CAU_HOP_TAC",
+            "LICH_SU_YEU_CAU_HOP_TAC"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P023]: 2.10  Đăng ký đối tác (UserController)",
+            "01_Chuc_Nang_He_Thong.docx [P027]: • Theo dõi trạng thái đơn đăng ký.",
+            "Nhom9.docx [P469]: GIAO DIỆN TRẠNG THÁI CHỜ DUYỆT ĐỐI TÁC",
+            "Nhom9.docx [P471]: Ý nghĩa: Sau khi gửi đơn đăng ký đối tác, người dùng được chuyển đến trang thông báo trạng thái đơn (đang xem xét / đã duyệt / từ chối). Nếu được duyệt, tài khoản được nâng cấp lên vai trò đối tác và người dùng nhận email hướng dẫn đăng nhập vào khu vực quản lý khách sạn."
+          ],
+          "current_code_and_db_reality": "hop-tac.php L101-104 & L483-512 implements GET lookup form (?tra_cuu_ma_ho_so=&tra_cuu_email=) calling lookupPartnerApplicationByCodeAndEmail() and displaying status metadata + Admin feedback.",
+          "exact_gap_vs_word": "Implemented in code, but lacks independent BC172/BC173 E2E QA covering all 4 application statuses (moi_tiep_nhan/dang_xac_minh, can_bo_sung, da_duyet, tu_choi) plus wrong-email negative rejection.",
+          "concrete_engineering_or_qa_action": "QA (BC173): Run rolled-back PHP/HTTP + Chrome E2E verification on hop-tac.php#partner-lookup testing valid code+email across all statuses, mismatched email rejection (0 info leak), and XSS escaping on query inputs."
+        },
+        {
+          "requirement_id": "WR-SRCH-009",
+          "domain": "C_Search_Map",
+          "priority": "P2",
+          "status": "IMPLEMENTED_NOT_VERIFIED",
+          "source_document": "4_DangXuanDuc.docx (+ 4_DangXuanDuc.pdf)",
+          "page_or_heading": "Mục 3 (định vị bản đồ chọn điểm đến để đo khoảng cách)",
+          "requirement_text": "Chức năng định vị GPS trình duyệt 'Khách sạn gần tôi' (Near Me) để tự động lấy tọa độ hiện tại và tìm khách sạn lân cận.",
+          "source_code_files": [
+            "booking_khach_san/includes/near-me-bar.php",
+            "booking_khach_san/assets/js/bookingone-map.js"
+          ],
+          "db_tables": [
+            "KHACHSAN"
+          ],
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P015]: Khách hàng : Tìm kiếm phòng, định vị bản đồ chọn điểm đến để đo khoảng cách, nhận danh sách phòng gợi ý, chọn đặt phòng, chọn dịch vụ đi kèm và thực hiện đặt phòng.",
+            "4_DangXuanDuc.docx [P020]: Trọng tâm kỹ thuật: Nghiên cứu và xây dựng Hệ tư vấn sản phẩm/phòng (Recommender System) tích hợp trực tiếp, kết hợp giữa thuật toán Học máy (Machine Learning) và tính toán khoảng cách địa lý (sử dụng Google Maps API). Hệ thống giúp:",
+            "4_DangXuanDuc.docx [P021]: Tự động đo khoảng cách thực tế từ vị trí mục tiêu (nơi công tác/du lịch) của khách đến các khách sạn.",
+            "4_DangXuanDuc.docx [P031]: - Xây dựng chức năng cho Khách hàng: Tìm kiếm, tương tác với Google Maps để chọn điểm đến, xem thông tin phòng trống, lọc phòng theo khoảng cách/giá, chọn dịch vụ phụ trợ, đặt phòng và xem lịch sử đơn đặt.",
+            "4_DangXuanDuc.docx [P064]: - Chức năng định vị bản đồ: Khách hàng có thể chọn vị trí điểm đến trên Google Maps và hệ thống tự động đo khoảng cách thực tế đến các khách sạn."
+          ],
+          "current_code_and_db_reality": "includes/near-me-bar.php (137 lines) implements \"Khách sạn gần tôi\" calling navigator.geolocation.getCurrentPosition() on click -> redirects to tim-kiem.php?near_me=1&dest_lat=...&dest_lng=...&dest_source=geolocation, plus manual province fallback dropdown when permission is denied.",
+          "exact_gap_vs_word": "Cited in GATE 04 & GATE 18: implemented in code, but NO live Chrome E2E test verified browser GPS granted (via CDP Emulation.setGeolocationOverride) AND GPS denied fallback on desktop & mobile.",
+          "concrete_engineering_or_qa_action": "QA (BC173): Run live headless Chrome E2E with CDP geolocation override (e.g. HCMC 10.7769, 106.7009) clicking \"Khách sạn gần tôi\" -> verify redirect, Haversine sort, and distance badges; then test permission-denied branch -> verify manual city fallback works with 0 console errors."
+        },
+        {
+          "requirement_id": "WR-SRCH-014",
+          "domain": "C_Search_Map",
+          "priority": "P2",
+          "status": "IMPLEMENTED_NOT_VERIFIED",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 2.8 (Yêu thích khách sạn)",
+          "requirement_text": "Thêm/xóa khách sạn vào danh sách yêu thích (YEUTHICH_KHACHSAN) bằng AJAX toggle mượt mà không cần tải lại trang.",
+          "source_code_files": [
+            "booking_khach_san/toggle-yeu-thich.php",
+            "booking_khach_san/includes/hotel-card.php",
+            "booking_khach_san/chi-tiet-khach-san.php"
+          ],
+          "db_tables": [
+            "YEUTHICH_KHACHSAN"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P074]: 2.8  Yêu thích khách sạn (UserController)",
+            "01_Chuc_Nang_He_Thong.docx [P075]: • Thêm/xóa khách sạn vào danh sách yêu thích (YEUTHICH_KHACHSAN).",
+            "01_Chuc_Nang_He_Thong.docx [P077]: • Toggle qua AJAX, không cần reload trang.",
+            "01_Chuc_Nang_He_Thong.docx [P244]: YEUTHICH_KHACHSAN — Danh sách yêu thích của từng user."
+          ],
+          "current_code_and_db_reality": "toggle-yeu-thich.php (61 lines) enforces POST-only (405), requireLogin (401), verifyCsrfToken (403), validates hotel_id (400), and toggles YEUTHICH_KHACHSAN (currently 3 rows in live DB) via JSON AJAX.",
+          "exact_gap_vs_word": "Cited in GATE 04: implemented in code, but NO live Chrome E2E QA verified AJAX favorite toggle add -> reload persistence -> AJAX unfavorite -> clean DB state + CSRF 403 negative test.",
+          "concrete_engineering_or_qa_action": "QA (BC173): Run live Chrome E2E as test customer toggling favorite on chi-tiet-khach-san.php / hotel-card -> verify HTTP 200 JSON liked=true & YEUTHICH_KHACHSAN row -> reload persistence -> toggle off (liked=false, 0 leftover) -> verify missing CSRF returns HTTP 403 and unauth returns HTTP 401."
+        },
+        {
+          "requirement_id": "WR-SRCH-015",
+          "domain": "C_Search_Map",
+          "priority": "P2",
+          "status": "IMPLEMENTED_NOT_VERIFIED",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 2.8",
+          "requirement_text": "Xem trang danh sách khách sạn yêu thích kèm giá thấp nhất và danh sách khách sạn đã xem gần đây (KHACHSAN_DA_XEM).",
+          "source_code_files": [
+            "booking_khach_san/yeu-thich.php",
+            "booking_khach_san/khach-san-da-xem.php"
+          ],
+          "db_tables": [
+            "YEUTHICH_KHACHSAN",
+            "KHACHSAN_DA_XEM",
+            "KHACHSAN",
+            "GIA_PHONG"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P074]: 2.8  Yêu thích khách sạn (UserController)",
+            "01_Chuc_Nang_He_Thong.docx [P076]: • Xem danh sách yêu thích với giá thấp nhất.",
+            "01_Chuc_Nang_He_Thong.docx [P244]: YEUTHICH_KHACHSAN — Danh sách yêu thích của từng user."
+          ],
+          "current_code_and_db_reality": "yeu-thich.php (106 lines) queries YEUTHICH_KHACHSAN joined with KHACHSAN, TINH_THANH, ANH_KHACHSAN, and MIN(COALESCE(Gia_Khuyen_Mai, Gia_Moi_Dem)) from GIA_PHONG; khach-san-da-xem.php lists KHACHSAN_DA_XEM.",
+          "exact_gap_vs_word": "Cited in GATE 04: implemented in code, but NO live Chrome E2E QA verified yeu-thich.php & khach-san-da-xem.php rendering, lowest-price accuracy against GIA_PHONG, and dynamic sync after view/unfavorite.",
+          "concrete_engineering_or_qa_action": "QA (BC173): Run live Chrome E2E paired with WR-SRCH-014: visit hotel detail -> verify appears in khach-san-da-xem.php; favorite hotel -> verify appears in yeu-thich.php with accurate lowest GIA_PHONG price -> unfavorite -> verify removed cleanly, 0px overflow, 0 console errors."
+        },
+        {
+          "requirement_id": "WR-AI-007",
+          "domain": "D_AI_ML_Service",
+          "priority": "P1",
+          "status": "IMPLEMENTED_NOT_VERIFIED",
+          "source_document": "4_DangXuanDuc.docx (+ 4_DangXuanDuc.pdf)",
+          "page_or_heading": "Mục 4.1, 5.1",
+          "requirement_text": "Tích hợp xếp hạng gợi ý AI vào kết quả tìm kiếm (tim-kiem.php) và cơ chế dự phòng (Graceful Fallback) an toàn phía PHP khi dịch vụ Flask :5000 timeout hoặc ngoại tuyến.",
+          "source_code_files": [
+            "booking_khach_san/includes/functions.php",
+            "booking_khach_san/tim-kiem.php",
+            "booking_khach_san/goi-y-khach-san.php"
+          ],
+          "db_tables": [
+            "KHACHSAN",
+            "LOAI_PHONG",
+            "GIA_PHONG",
+            "PHONG_TON"
+          ],
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P020]: Trọng tâm kỹ thuật: Nghiên cứu và xây dựng Hệ tư vấn sản phẩm/phòng (Recommender System) tích hợp trực tiếp, kết hợp giữa thuật toán Học máy (Machine Learning) và tính toán khoảng cách địa lý (sử dụng Google Maps API). Hệ thống giúp:",
+            "4_DangXuanDuc.docx [P023]: Gợi ý và xếp hạng danh sách loại phòng, dịch vụ đi kèm (chỗ đậu xe, gói ăn sáng) phù hợp nhất với tiêu chí Khoảng cách gần – Giá hợp lý – Tiện nghi phù hợp.",
+            "4_DangXuanDuc.docx [P037]: - Xây dựng API kết nối mô hình Machine Learning với hệ thống Website BookingOne.",
+            "4_DangXuanDuc.docx [P042]: - Hệ tư vấn phòng & dịch vụ: Thu thập thông tin yêu cầu của khách (vị trí công tác/du lịch chọn trên bản đồ, số lượng khách, khoảng giá mong muốn) để đo đạc khoảng cách địa lý và ứng dụng mô hình AI đề xuất danh sách phòng kèm dịch vụ tối ưu nhất.",
+            "4_DangXuanDuc.docx [P047]: - Phương pháp nghiên cứu dữ liệu & AI: Thu thập, tiền xử lý bộ dữ liệu Hotel Booking Demand; ứng dụng các thuật toán Học máy (Random Forest, XGBoost) để dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API) để xây dựng hệ tư vấn.",
+            "4_DangXuanDuc.docx [P048]: - Phương pháp thực nghiệm: Xây dựng, kết nối API và kiểm thử toàn bộ các chức năng của hệ thống trên môi trường máy cục bộ (Localhost).",
+            "4_DangXuanDuc.docx [P065]: - Hệ tư vấn thông minh: Mô hình AI dự đoán mức giá phòng tham khảo và xuất danh sách gợi ý loại phòng cùng các dịch vụ phụ trợ phù hợp nhất."
+          ],
+          "current_code_and_db_reality": "tim-kiem.php L486-501 calls enrichSearchResultsWithFlaskAi() and sets $aiSearchSource = $aiEnrichRes[\"source\"] ?? \"fallback\"; goi-y-khach-san.php also implements PHP fallback when Flask :5000 is unreachable. However, NO controlled runtime test in BC172 verified live behavior when Flask :5000 times out or is offline.",
+          "exact_gap_vs_word": "Code is implemented, but intentional Flask-offline / timeout graceful fallback behavior on both tim-kiem.php and goi-y-khach-san.php has not yet been independently QA-verified.",
+          "concrete_engineering_or_qa_action": "QA (BC173): Execute controlled fallback verification (e.g., temporary unreachable AI endpoint override or brief Waitress pause/restart in isolated check) confirming HTTP 200, graceful PHP fallback ranking, honest fallback indicator, 0 PHP fatal/warning errors, and <2s timeout cap on both tim-kiem.php and goi-y-khach-san.php."
+        }
+      ]
+    },
+    "BLOCKED_EXTERNAL": {
+      "count": 4,
+      "requirement_ids": [
+        "WR-AUTH-006",
+        "WR-AI-010",
+        "WR-BOOK-014",
+        "WR-NFR-008"
+      ],
+      "items": [
+        {
+          "requirement_id": "WR-AUTH-006",
+          "domain": "B_Auth_Profile",
+          "priority": "P1",
+          "status": "BLOCKED_EXTERNAL",
+          "source_document": "4_DangXuanDuc.docx (+ 4_DangXuanDuc.pdf)",
+          "page_or_heading": "Mục 3, 4.1, 5.2, 6",
+          "requirement_text": "Đăng nhập nhanh bằng tài khoản Google (Google OAuth 2.0) hỗ trợ liên kết an toàn với tài khoản email sẵn có và kiểm soát CSRF state.",
+          "source_code_files": [
+            "booking_khach_san/google-login.php",
+            "booking_khach_san/google-callback.php",
+            "booking_khach_san/includes/google-oauth.php"
+          ],
+          "db_tables": [
+            "NGUOIDUNG"
+          ],
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P019]: Tích hợp các dịch vụ tiện ích: Đăng nhập bằng Google (Google OAuth 2.0), thanh toán trực tuyến mô phỏng/VNPay Sandbox, và tự động gửi email xác nhận đặt phòng/hóa đơn qua SMTP.",
+            "4_DangXuanDuc.docx [P030]: - Xây dựng các chức năng đăng ký, đăng nhập, đăng nhập bằng Google và phân quyền 04 nhóm người dùng.",
+            "4_DangXuanDuc.docx [P055]: - Xác thực và phân quyền: Session/Auth, Google OAuth 2.0.",
+            "4_DangXuanDuc.docx [P066]: - Hệ thống tiện ích: Đăng nhập bằng Google, đặt phòng, thanh toán qua VNPay Sandbox và tự động gửi email xác nhận đặt phòng/hóa đơn cho khách hàng."
+          ],
+          "current_code_and_db_reality": "google-login.php, google-callback.php, includes/google-oauth.php implement OAuth 2.0 redirect, CSRF state validation, cancel guard, and safe existing-email password-linking flow (locally verified).",
+          "exact_gap_vs_word": "Full live interactive Google OAuth 2.0 round-trip sign-in requires an external human Google account interactive consent and registered public HTTPS redirect URI in Google Cloud Console.",
+          "concrete_engineering_or_qa_action": "EXTERNAL BLOCKER: Owner/QA must perform live interactive Google sign-in verification on a public HTTPS callback URI registered in Google Cloud Console (and move OAuth client secret out of webroot .env)."
+        },
+        {
+          "requirement_id": "WR-AI-010",
+          "domain": "D_AI_ML_Service",
+          "priority": "NONE",
+          "status": "BLOCKED_EXTERNAL",
+          "source_document": "4_DangXuanDuc.docx (+ 4_DangXuanDuc.pdf)",
+          "page_or_heading": "Mục 3, 6 ('Dự đoán giá phòng tham khảo dựa trên đặc trưng yêu cầu')",
+          "requirement_text": "Mô hình Học máy dự đoán giá phòng VNĐ cho thị trường Việt Nam dựa trên đặc trưng yêu cầu khách hàng (số khách, số ngày, loại chuyến đi).",
+          "source_code_files": [
+            "BookingOne_AI/src/xay_dung_du_lieu_gia_vnd.py",
+            "BookingOne_AI/data/bookingone_vnd_price_quality_report.json",
+            "BookingOne_AI/src/api_goi_y.py"
+          ],
+          "db_tables": [
+            "GIA_PHONG",
+            "DATPHONG"
+          ],
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P020]: Trọng tâm kỹ thuật: Nghiên cứu và xây dựng Hệ tư vấn sản phẩm/phòng (Recommender System) tích hợp trực tiếp, kết hợp giữa thuật toán Học máy (Machine Learning) và tính toán khoảng cách địa lý (sử dụng Google Maps API). Hệ thống giúp:",
+            "4_DangXuanDuc.docx [P022]: Dự đoán giá phòng tham khảo dựa trên đặc trưng yêu cầu (số khách, số ngày, loại chuyến đi).",
+            "4_DangXuanDuc.docx [P035]: - Thu thập, làm sạch và xử lý bộ dữ liệu công khai Hotel Booking Demand (Kaggle).",
+            "4_DangXuanDuc.docx [P036]: - Nghiên cứu và ứng dụng các thư viện Python (Scikit-learn, Pandas, NumPy) để huấn luyện mô hình dự đoán giá và tính toán độ tương đồng gợi ý loại phòng/dịch vụ phù hợp.",
+            "4_DangXuanDuc.docx [P047]: - Phương pháp nghiên cứu dữ liệu & AI: Thu thập, tiền xử lý bộ dữ liệu Hotel Booking Demand; ứng dụng các thuật toán Học máy (Random Forest, XGBoost) để dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API) để xây dựng hệ tư vấn.",
+            "4_DangXuanDuc.docx [P065]: - Hệ tư vấn thông minh: Mô hình AI dự đoán mức giá phòng tham khảo và xuất danh sách gợi ý loại phòng cùng các dịch vụ phụ trợ phù hợp nhất."
+          ],
+          "current_code_and_db_reality": "Kaggle EUR ML price model (Random Forest/XGBoost) is validated & disk-verified (WR-AI-008/009 PASS). For the Vietnamese VND market, live /api/price-model-status honestly returns CHUA_DU_DU_LIEU (model_ready=false, verified_commercial_paid_rows=0, only 6 distinct public listed prices across 4 active hotels), while statistical_reference_vnd (is_ml_prediction=false) provides transparent min/median/max reference.",
+          "exact_gap_vs_word": "Cannot legally/scientifically train a real Vietnamese VND ML price prediction model without genuine historical VND market transaction/seasonal pricing datasets from real partner hotels.",
+          "concrete_engineering_or_qa_action": "EXTERNAL BLOCKER (no fake/synthetic inflation permitted): Keep CHUA_DU_DU_LIEU & is_ml_prediction=false honesty guards intact; re-run BookingOne_AI/src/xay_dung_du_lieu_gia_vnd.py once sufficient real commercial VND booking history & seasonal GIA_PHONG variance accumulate post-onboarding."
+        },
+        {
+          "requirement_id": "WR-BOOK-014",
+          "domain": "E_Booking_Payment",
+          "priority": "P1",
+          "status": "BLOCKED_EXTERNAL",
+          "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+          "page_or_heading": "Mục 2.5 (Xử lý IPN & thanh toán thất bại giải phóng tồn kho)",
+          "requirement_text": "Xử lý VNPAY IPN (Instant Payment Notification) chuẩn S2S idempotent (RspCode=00/02/04/97): cập nhật thanh toán thành công, giải phóng tồn kho khi thất bại, đồng bộ hoa hồng và đóng vòng đối soát S2S thực từ máy chủ VNPAY.",
+          "source_code_files": [
+            "booking_khach_san/vnpay-ipn.php",
+            "booking_khach_san/vnpay-query-status.php",
+            "booking_khach_san/includes/vnpay-functions.php"
+          ],
+          "db_tables": [
+            "DATPHONG",
+            "THANHTOAN",
+            "PHONG_TON",
+            "HOA_HONG_DON",
+            "EMAIL_LOG"
+          ],
+          "verbatim_word_quotes": [
+            "01_Chuc_Nang_He_Thong.docx [P051]: 2.5  Thanh toán VNPay (BookingController)",
+            "01_Chuc_Nang_He_Thong.docx [P055]: • Xử lý IPN (Instant Payment Notification).",
+            "01_Chuc_Nang_He_Thong.docx [P058]: • Thanh toán thất bại: giải phóng tồn kho, cập nhật trạng thái 'cancelled'/'failed'.",
+            "01_Chuc_Nang_He_Thong.docx [P059]: • Tạo bản ghi DOI_SOAT_HOA_HONG khi thanh toán VNPay thành công (HoaHongHelper).",
+            "4_DangXuanDuc.docx [P019]: Tích hợp các dịch vụ tiện ích: Đăng nhập bằng Google (Google OAuth 2.0), thanh toán trực tuyến mô phỏng/VNPay Sandbox, và tự động gửi email xác nhận đặt phòng/hóa đơn qua SMTP.",
+            "4_DangXuanDuc.docx [P034]: - Tích hợp thanh toán trực tuyến (VNPay API Sandbox) và tự động gửi email xác nhận thông tin đơn đặt phòng/hóa đơn cho khách hàng qua SMTP.",
+            "4_DangXuanDuc.docx [P056]: - Thanh toán: VNPay API (Sandbox).",
+            "4_DangXuanDuc.docx [P066]: - Hệ thống tiện ích: Đăng nhập bằng Google, đặt phòng, thanh toán qua VNPay Sandbox và tự động gửi email xác nhận đặt phòng/hóa đơn cho khách hàng."
+          ],
+          "current_code_and_db_reality": "vnpay-ipn.php, vnpay-query-status.php, and includes/vnpay-functions.php pass 19/19 internal rolled-back tests (RspCode 00/02/04/97, fail-closed HMAC-SHA512, Criterion 9 late_reconciliation_required preservation, advisory lock, stock restoration). However, live VNPAY Sandbox WebAPI QueryDR returns server-side vnp_ResponseCode=99 across all probes, and localhost has no public HTTPS IPN URL registered with VNPAY.",
+          "exact_gap_vs_word": "External Server-to-Server IPN delivery from VNPAY servers and live QueryDR settlement verification are blocked by localhost/VNPAY Sandbox server-side response code 99.",
+          "concrete_engineering_or_qa_action": "EXTERNAL BLOCKER: Deploy to a public HTTPS staging/production domain, register the IPN URL & Production merchant credentials on VNPAY Merchant Portal, verify VNPAY support resolves QueryDR code 99, and execute live S2S IPN + QueryDR smoke test."
+        },
+        {
+          "requirement_id": "WR-NFR-008",
+          "domain": "J_NFR_Security_Ops",
+          "priority": "NONE",
+          "status": "BLOCKED_EXTERNAL",
+          "source_document": "4_DangXuanDuc.docx (+ 4_DangXuanDuc.pdf)",
+          "page_or_heading": "Mục 4.2 ('quy mô mô phỏng hệ thống thực tế, thanh toán ở môi trường Sandbox'); DEC-04",
+          "requirement_text": "Đáp ứng đủ điều kiện Thương mại hóa Go-Live thực tế ngoài môi trường học thuật: pháp nhân/đăng ký TMĐT Bộ Công Thương, hợp đồng đối tác ký thật (HOP_DONG_DOI_TAC > 0), ảnh & giá khách sạn thương mại có bản quyền, VNPAY Production merchant & Public HTTPS Domain/SSL, và giao dịch thương mại xác minh.",
+          "source_code_files": [
+            "booking_khach_san/includes/hotel-management-functions.php",
+            "booking_khach_san/includes/contract-functions.php"
+          ],
+          "db_tables": [
+            "HOP_DONG_DOI_TAC",
+            "CAU_HINH_HOA_HONG",
+            "DATPHONG",
+            "THANHTOAN"
+          ],
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P041]: - Môi trường triển khai: Website được xây dựng ở quy mô mô phỏng một hệ thống thực tế, phục vụ mục đích nghiên cứu và triển khai đồ án tốt nghiệp. Chức năng thanh toán được thực hiện ở môi trường thử nghiệm (Sandbox)."
+          ],
+          "current_code_and_db_reality": "Live MariaDB confirms 0 verified commercial bookings / 0 VND verified commercial GMV, HOP_DONG_DOI_TAC=0, CAU_HINH_HOA_HONG=0, VNPAY_ALLOW_PRODUCTION=0, illustrative catalog images requiring partner copyright licensing, no public HTTPS domain/SSL, and no registered VN legal entity / MOIT e-commerce filing.",
+          "exact_gap_vs_word": "External legal, commercial, contractual, and infrastructure prerequisites required for real-world commercial Go-Live outside thesis sandbox scope (GATE 42).",
+          "concrete_engineering_or_qa_action": "EXTERNAL BUSINESS/LEGAL BLOCKER: Owner/Business must complete legal entity & MOIT notification (Decree 52/2013 & 85/2021), Decree 13/2023 PDPD compliance, signed partner contracts (HOP_DONG_DOI_TAC), licensed partner photography, VNPAY Production activation, and production hosting/domain/SSL."
+        }
+      ]
+    },
+    "NEED_OWNER_DECISION": {
+      "count": 4,
+      "requirement_ids": [
+        "WR-SRCH-008",
+        "WR-NFR-009",
+        "WR-NFR-010",
+        "WR-NFR-011"
+      ],
+      "items": [
+        {
+          "requirement_id": "WR-SRCH-008",
+          "domain": "C_Search_Map",
+          "priority": "P2",
+          "status": "NEED_OWNER_DECISION",
+          "source_document": "4_DangXuanDuc.docx (+ 4_DangXuanDuc.pdf)",
+          "page_or_heading": "Mục 3, 5.2, 6 (Google Maps JavaScript API & Distance Matrix API)",
+          "requirement_text": "Quyết định thương mại hóa bản đồ & tính khoảng cách đường bộ: nâng cấp từ OpenFreeMap/Nominatim + Haversine (miễn phí, có giới hạn ToS 1 req/s của Nominatim) sang nhà cung cấp bản đồ/routing thương mại (Google Maps Distance Matrix / Mapbox / Goong / VietMap) khi Go-Live.",
+          "source_code_files": [
+            "booking_khach_san/assets/js/bookingone-map.js",
+            "booking_khach_san/includes/destination-map-picker.php"
+          ],
+          "db_tables": [],
+          "verbatim_word_quotes": [
+            "4_DangXuanDuc.docx [P020]: Trọng tâm kỹ thuật: Nghiên cứu và xây dựng Hệ tư vấn sản phẩm/phòng (Recommender System) tích hợp trực tiếp, kết hợp giữa thuật toán Học máy (Machine Learning) và tính toán khoảng cách địa lý (sử dụng Google Maps API). Hệ thống giúp:",
+            "4_DangXuanDuc.docx [P021]: Tự động đo khoảng cách thực tế từ vị trí mục tiêu (nơi công tác/du lịch) của khách đến các khách sạn.",
+            "4_DangXuanDuc.docx [P031]: - Xây dựng chức năng cho Khách hàng: Tìm kiếm, tương tác với Google Maps để chọn điểm đến, xem thông tin phòng trống, lọc phòng theo khoảng cách/giá, chọn dịch vụ phụ trợ, đặt phòng và xem lịch sử đơn đặt.",
+            "4_DangXuanDuc.docx [P047]: - Phương pháp nghiên cứu dữ liệu & AI: Thu thập, tiền xử lý bộ dữ liệu Hotel Booking Demand; ứng dụng các thuật toán Học máy (Random Forest, XGBoost) để dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API) để xây dựng hệ tư vấn.",
+            "4_DangXuanDuc.docx [P058]: - Bản đồ & Định vị: Google Maps JavaScript API & Distance Matrix API.",
+            "4_DangXuanDuc.docx [P064]: - Chức năng định vị bản đồ: Khách hàng có thể chọn vị trí điểm đến trên Google Maps và hệ thống tự động đo khoảng cách thực tế đến các khách sạn."
+          ],
+          "current_code_and_db_reality": "BookingOne uses free OpenFreeMap vector tiles + Nominatim geocoding + pure-PHP Haversine straight-line distance (0.13 ms); GOOGLE_MAPS_API_KEY is unset.",
+          "exact_gap_vs_word": "4_DangXuanDuc.docx Mục 5.2 mentions Google Maps JavaScript API & Distance Matrix API (road-routing distance), while current implementation uses free OpenFreeMap + Haversine (Nominatim ToS 1 req/s unsuitable for commercial scale).",
+          "concrete_engineering_or_qa_action": "OWNER DECISION REQUIRED: Decide whether to (A) retain OpenFreeMap + Haversine for thesis defense scope, or (B) procure commercial Maps & Routing API keys (Google Maps Distance Matrix / Goong / VietMap / Mapbox) for commercial Go-Live."
+        },
+        {
+          "requirement_id": "WR-NFR-009",
+          "domain": "J_NFR_Security_Ops",
+          "priority": "P3",
+          "status": "NEED_OWNER_DECISION",
+          "source_document": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (+ .user_uploaded/media_1796268049261_b8442b51.pdf)",
+          "page_or_heading": "Kết luận Mục 2 ('Quản lý khu vực, tầng và sơ đồ phòng — chức năng đăng ký nhưng chưa hoàn chỉnh')",
+          "requirement_text": "Quản lý chuỗi khách sạn chuyên sâu với phân cấp khu vực, tầng và sơ đồ phòng vật lý từng số phòng (Room Map / Physical Room Numbering).",
+          "source_code_files": [],
+          "db_tables": [],
+          "verbatim_word_quotes": [
+            "Nhom9.docx [P575]: Các chức năng đăng ký thực hiện nhưng chưa hoàn chỉnh",
+            "Nhom9.docx [P576]: Mặc dù hệ thống đã hoàn thành các chức năng cơ bản, vẫn còn một số chức năng đang trong quá trình hoàn thiện và phát triển thêm như:",
+            "Nhom9.docx [P577]: Quản lý chuỗi khách sạn nâng cao",
+            "Nhom9.docx [P578]: Quản lý nhiều chi nhánh khách sạn chuyên sâu.",
+            "Nhom9.docx [P579]: Quản lý khu vực, tầng và sơ đồ phòng."
+          ],
+          "current_code_and_db_reality": "BookingOne manages inventory at the room-type daily allotment level (LOAI_PHONG + PHONG_TON), plus Wave 4 free-text check-in room-number logging (LICHSU_LUUTRU.So_Phong_Thuc_Te). No PMS floor/zone/physical-room-unit schema or visual room map exists.",
+          "exact_gap_vs_word": "Nhom9 Kết luận Mục 2 explicitly lists \"Quản lý khu vực, tầng và sơ đồ phòng\" under \"Các chức năng đăng ký thực hiện nhưng chưa hoàn chỉnh\" (and NOT in 4_DangXuanDuc.docx).",
+          "concrete_engineering_or_qa_action": "OWNER DECISION REQUIRED: Confirm keeping full PMS floor/zone/physical room-unit map outside OTA thesis scope (using WR-HA-019 LICHSU_LUUTRU.So_Phong_Thuc_Te for front-desk room logging) vs scheduling a post-thesis PMS module."
+        },
+        {
+          "requirement_id": "WR-NFR-010",
+          "domain": "J_NFR_Security_Ops",
+          "priority": "P3",
+          "status": "NEED_OWNER_DECISION",
+          "source_document": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (+ .user_uploaded/media_1796268049261_b8442b51.pdf)",
+          "page_or_heading": "Kết luận Mục 2 ('Thanh toán qua QR Code, Ví điện tử, Cổng quốc tế')",
+          "requirement_text": "Mở rộng cổng thanh toán trực tuyến bổ sung ngoài VNPAY: Ví điện tử (MoMo / ZaloPay), VietQR tự động đối soát và thẻ quốc tế Visa/Mastercard trực tiếp.",
+          "source_code_files": [
+            "booking_khach_san/includes/vnpay-functions.php"
+          ],
+          "db_tables": [
+            "THANHTOAN"
+          ],
+          "verbatim_word_quotes": [
+            "Nhom9.docx [P575]: Các chức năng đăng ký thực hiện nhưng chưa hoàn chỉnh",
+            "Nhom9.docx [P580]: Thanh toán trực tuyến nâng cao",
+            "Nhom9.docx [P581]: Thanh toán qua QR Code.",
+            "Nhom9.docx [P582]: Thanh toán bằng ví điện tử.",
+            "Nhom9.docx [P583]: Kết nối cổng thanh toán quốc tế và ngân hàng nội địa."
+          ],
+          "current_code_and_db_reality": "BookingOne implements VNPAY 2.1.0 Sandbox (supports VNPAY QR / ATM / international cards through VNPAY gateway) plus pay-at-hotel; no separate direct MoMo, ZaloPay, or standalone card gateway SDKs exist.",
+          "exact_gap_vs_word": "Nhom9 Kết luận Mục 2 lists QR Code / e-wallets / international card gateways as stretch items; 4_DangXuanDuc.docx requires VNPAY Sandbox only.",
+          "concrete_engineering_or_qa_action": "OWNER DECISION REQUIRED: Confirm VNPAY as sole online gateway for thesis defense, and prioritize MoMo/ZaloPay/VietQR direct merchant integrations for commercial phase."
+        },
+        {
+          "requirement_id": "WR-NFR-011",
+          "domain": "J_NFR_Security_Ops",
+          "priority": "P3",
+          "status": "NEED_OWNER_DECISION",
+          "source_document": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (+ .user_uploaded/media_1796268049261_b8442b51.pdf)",
+          "page_or_heading": "Kết luận Mục 3 ('Hướng phát triển: Ứng dụng di động, Chatbot AI tự động, Kết nối Agoda/Booking/Traveloka')",
+          "requirement_text": "Các hạng mục hướng phát triển dài hạn (Post-Thesis Roadmap): ứng dụng di động native (iOS/Android), chatbot AI tư vấn tự động và đồng bộ kênh OTA bên thứ ba (Agoda/Booking.com/Traveloka Channel Manager).",
+          "source_code_files": [],
+          "db_tables": [],
+          "verbatim_word_quotes": [
+            "Nhom9.docx [P587]: Hướng phát triển của dự án",
+            "Nhom9.docx [P589]: Hệ thống có thể được nâng cấp theo hướng:",
+            "Nhom9.docx [P590]: Hỗ trợ ứng dụng trên nền tảng di động.",
+            "Nhom9.docx [P591]: Tích hợp trí tuệ nhân tạo để gợi ý khách sạn phù hợp cho khách hàng.",
+            "Nhom9.docx [P592]: Kết nối với các hệ thống booking lớn như Agoda, Booking.com hoặc Traveloka.",
+            "Nhom9.docx [P593]: Tích hợp chatbot hỗ trợ khách hàng tự động.",
+            "Nhom9.docx [P594]: Mở rộng hệ thống quản lý cho nhiều chuỗi khách sạn lớn trên toàn quốc."
+          ],
+          "current_code_and_db_reality": "Web responsive platform + Flask Hybrid AI Recommender are live; native iOS/Android mobile apps, conversational AI chatbot, and 3rd-party OTA Channel Manager (Agoda/Booking.com/Traveloka) are not built.",
+          "exact_gap_vs_word": "Explicitly categorized by Nhom9 Kết luận Mục 3 as \"Hướng phát triển của dự án\" (post-thesis roadmap).",
+          "concrete_engineering_or_qa_action": "OWNER DECISION REQUIRED: Confirm keeping native mobile app, free-form AI chatbot, and OTA Channel Manager as formal post-thesis roadmap items."
+        }
+      ]
+    }
+  },
+  "report_manifest_sync_summary": {
+    "manifest_path": "docs/project_control/REPORT_READING_MANIFEST.json",
+    "previous_indexed_count": 278,
+    "current_indexed_count": 281,
+    "disk_total_reports": 281,
+    "coverage_pct": 100.0,
+    "total_pdf_pages_read": 935,
+    "ext_counts": {
+      ".json": 1,
+      ".md": 127,
+      ".pdf": 153
+    },
+    "bc_range": [
+      1,
+      172
+    ],
+    "newly_indexed_reports": [
+      {
+        "filename": "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
+        "bc_number": 170,
+        "bytes": 1773650,
+        "pages": 4,
+        "sha256": "8e55fa120f8657de0b1dbd847c2986d3dfcf03c1c8f6be24d3776b21d52a0492",
+        "git_commits": [
+          "08b7c57"
+        ]
+      },
+      {
+        "filename": "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf",
+        "bc_number": 171,
+        "bytes": 1229172,
+        "pages": 10,
+        "sha256": "09703e9ec2b9235caa1ca339cf99a68de5f12eb0462bb0fbad774713ef6ec579",
+        "git_commits": [
+          "d8f597d"
+        ]
+      },
+      {
+        "filename": "172_Bao_Cao_Tien_Do_Checkpoint_BC172_Doi_Chieu_145_Yeu_Cau_Word_Bao_Mat_AI_Hieu_Nang_Va_Nghiem_Thu_5_AI_BookingOne.pdf",
+        "bc_number": 172,
+        "bytes": 1498515,
+        "pages": 15,
+        "sha256": "00eff73cb16f228027ed6aa2e548afd913991dfe4525c5291db0eeb88d5628a1",
+        "git_commits": [
+          "6541838"
+        ]
+      }
+    ]
+  }
+}

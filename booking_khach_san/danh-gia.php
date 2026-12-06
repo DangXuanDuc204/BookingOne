@@ -22,9 +22,10 @@ $stmt = $db->prepare("
            (SELECT a.Duong_Dan_Anh FROM ANH_KHACHSAN a
             WHERE a.Ma_Khach_San = k.Ma_Khach_San AND a.La_Anh_Chinh = 1
             ORDER BY a.Thu_Tu_Hien_Thi LIMIT 1) AS Anh_KS,
-           (SELECT lp.Ten_Loai_Phong FROM DATPHONG_PHONG dpp
+           (SELECT GROUP_CONCAT(CONCAT(lp.Ten_Loai_Phong, ' ×', dpp.So_Luong_Phong) ORDER BY dpp.Ma_Loai_Phong ASC, dpp.Ma_Dat_Phong_Phong ASC SEPARATOR ', ')
+            FROM DATPHONG_PHONG dpp
             JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
-            WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong LIMIT 1) AS Ten_Phong
+            WHERE dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong) AS Ten_Phong
     FROM DATPHONG dp
     JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
     JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
@@ -108,6 +109,9 @@ include 'includes/navbar.php';
             <h2><?= e($dp['Ten_Khach_San']) ?></h2>
             <p><i class="fa-solid fa-location-dot"></i> <?= e($dp['Ten_Tinh_Thanh']) ?></p>
             <p><i class="fa-regular fa-calendar"></i> <?= dateVN($dp['Ngay_Nhan_Phong']) ?> → <?= dateVN($dp['Ngay_Tra_Phong']) ?></p>
+            <?php if (!empty($dp['Ten_Phong'])): ?>
+            <p><i class="fa-solid fa-door-open"></i> <?= e($dp['Ten_Phong']) ?></p>
+            <?php endif; ?>
         </div>
     </div>
     <div class="review-form-card">

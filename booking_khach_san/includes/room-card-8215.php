@@ -22,11 +22,14 @@ if (!function_exists('checkRoomCapacity')) {
     require_once __DIR__ . '/inventory-functions.php';
 }
 $capInfo = $phong['Cap_Info'] ?? checkRoomCapacity($phong, $requestedGuests, $requestedRooms, $requestedChild);
-if (!$capInfo['available']) {
+$multiRoomEligible = !empty($phong['Multi_Room_Eligible']);
+if (!$capInfo['available'] && !$multiRoomEligible) {
     return;
 }
-$soNguoi           = (int)$capInfo['max_adults_per_room'];
-$minRoomsSelect    = max(1, (int)$capInfo['min_rooms_needed']);
+$singleCapOk       = !empty($capInfo['available']);
+$soNguoi           = max(1, (int)($capInfo['max_adults_per_room'] ?? ($phong['Max_Adults_Per_Room'] ?? ($phong['So_Nguoi_Lon_Toi_Da'] ?? 2))));
+$maxChildPerRoom   = (int)($phong['Max_Children_Per_Room'] ?? (($phong['So_Tre_Em_Toi_Da'] !== null && $phong['So_Tre_Em_Toi_Da'] !== '') ? (int)$phong['So_Tre_Em_Toi_Da'] : 0));
+$minRoomsSelect    = max(1, (int)($capInfo['min_rooms_needed'] ?? 1));
 $effectiveReqRooms = max($requestedRooms, $minRoomsSelect);
 
 $verifiedContract  = !empty($phong['Verified_Contract']);
@@ -34,9 +37,12 @@ $verifiedPayPolicy = trim((string)($phong['Verified_Pay_Policy_Txt'] ?? ''));
 $priceCalc         = $phong['Price_Calc'] ?? null;
 $hasValidPrice     = ($verifiedContract && $giaHienTai > 0 && ($priceCalc === null || !empty($priceCalc['ok'])));
 $tongTienPhongRC   = (float)($phong['Tong_Tien_Phong'] ?? 0);
+$oneRoomTotalRC    = (float)($phong['One_Room_Total'] ?? ($priceCalc['one_room_total'] ?? ($giaHienTai * max(1, (int)($phong['So_Dem_Luu_Tru'] ?? 1)))));
 $soDemRC           = (int)($phong['So_Dem_Luu_Tru'] ?? 1);
-$isRoomAvailable   = ($verifiedContract && $phongConTrong > 0 && $phongConTrong >= $effectiveReqRooms && $minRoomsSelect <= 20 && $hasValidPrice);
+$isRoomAvailable   = ($singleCapOk && $verifiedContract && $phongConTrong > 0 && $phongConTrong >= $effectiveReqRooms && $minRoomsSelect <= 20 && $hasValidPrice);
+$isCartBookable    = (!empty($enableMultiRoomCart) && $verifiedContract && $hasValidPrice && $phongConTrong > 0 && $oneRoomTotalRC > 0);
 $maxRoomsSelect    = $isRoomAvailable ? min(20, $phongConTrong) : 0;
+$maxCartSelect     = $isCartBookable ? min(10, $phongConTrong) : 0;
 $selectedRooms     = $isRoomAvailable ? min(max($requestedRooms, $minRoomsSelect), $maxRoomsSelect) : $effectiveReqRooms;
 $roomCardId        = 'rc_' . (int)$phong['Ma_Loai_Phong'];
 
@@ -129,6 +135,8 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
     <div class="tvd-rcard__right">
         <?php if ($isRoomAvailable): ?>
         <span class="tvd-rcard__avail"><i class="fa-solid fa-door-open"></i> Còn <?= $phongConTrong ?> phòng</span>
+        <?php elseif ($isCartBookable && !$singleCapOk): ?>
+        <span class="tvd-rcard__avail" style="background:#eff6ff;color:#0369a1;border:1px solid #bae6fd"><i class="fa-solid fa-layer-group"></i> Còn <?= $phongConTrong ?> phòng · Kết hợp nhiều loại phòng</span>
         <?php elseif ($verifiedContract && $hasValidPrice && ($availInfo['reason'] ?? '') !== 'missing_dates' && empty($availInfo['missing_dates']) && $phongConTrong === 0): ?>
         <span class="tvd-rcard__avail tvd-rcard__avail--out"><i class="fa-solid fa-ban"></i> Hết phòng</span>
         <?php else: ?>
@@ -137,7 +145,11 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
 
         <div>
             <?php if ($hasValidPrice): ?>
-                <?php if ($tongTienPhongRC > 0): ?>
+                <?php if (!$singleCapOk && $oneRoomTotalRC > 0): ?>
+                <div class="tvd-rcard__price"><?= formatPrice($oneRoomTotalRC) ?></div>
+                <div class="tvd-rcard__price-sub">Giá 1 phòng × <?= $soDemRC ?> đêm</div>
+                <div class="tvd-rcard__price-sub">TB: <?= formatPrice($giaHienTai) ?> / đêm</div>
+                <?php elseif ($tongTienPhongRC > 0): ?>
                 <div class="tvd-rcard__price"><?= formatPrice($tongTienPhongRC) ?></div>
                 <div class="tvd-rcard__price-sub">Tổng <?= $soDemRC ?> đêm × <?= $effectiveReqRooms ?> phòng</div>
                 <div class="tvd-rcard__price-sub">TB: <?= formatPrice($giaHienTai) ?> / đêm</div>
@@ -168,7 +180,7 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
                 <span>Đặt phòng</span>
                 <i class="fa-solid fa-arrow-right fa-xs"></i>
             </a>
-            <?php else: ?>
+            <?php elseif (!$isCartBookable): ?>
             <a href="<?= e($requestFallbackUrl) ?>"
                class="tvd-rcard__cta">
                 <i class="fa-solid fa-paper-plane fa-xs"></i>
@@ -176,6 +188,44 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
             </a>
             <?php endif; ?>
         </div>
+
+        <?php if ($isCartBookable): ?>
+        <div class="bo-mrcart-picker" style="margin-top:10px;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px dashed #93c5fd;display:flex;flex-direction:column;gap:6px">
+            <div style="font-size:11.5px;font-weight:700;color:#0369a1;display:flex;align-items:center;gap:5px">
+                <i class="fa-solid fa-cart-plus"></i>
+                <span>Chọn ghép nhiều loại phòng</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                <span style="font-size:11.5px;color:#475569">Số lượng:</span>
+                <div style="display:inline-flex;align-items:center;gap:4px">
+                    <button type="button"
+                            class="bo-mrcart-step-btn"
+                            data-cart-step="-1"
+                            data-cart-target="<?= (int)$phong['Ma_Loai_Phong'] ?>"
+                            aria-label="Giảm số lượng <?= e($phong['Ten_Loai_Phong']) ?>"
+                            style="width:26px;height:26px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;cursor:pointer">−</button>
+                    <input type="number"
+                           class="bo-mrcart-qty-input"
+                           id="boCartQty_<?= (int)$phong['Ma_Loai_Phong'] ?>"
+                           value="0" min="0" max="<?= (int)$maxCartSelect ?>"
+                           data-cart-room-id="<?= (int)$phong['Ma_Loai_Phong'] ?>"
+                           data-cart-room-name="<?= e($phong['Ten_Loai_Phong']) ?>"
+                           data-cart-one-room-total="<?= htmlspecialchars((string)$oneRoomTotalRC, ENT_QUOTES, 'UTF-8') ?>"
+                           data-cart-max-avail="<?= (int)$maxCartSelect ?>"
+                           data-cart-max-adults="<?= (int)$soNguoi ?>"
+                           data-cart-max-children="<?= (int)$maxChildPerRoom ?>"
+                           aria-label="Số lượng ghép phòng <?= e($phong['Ten_Loai_Phong']) ?>"
+                           style="width:44px;height:26px;text-align:center;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;font-weight:700;background:#fff">
+                    <button type="button"
+                            class="bo-mrcart-step-btn"
+                            data-cart-step="1"
+                            data-cart-target="<?= (int)$phong['Ma_Loai_Phong'] ?>"
+                            aria-label="Tăng số lượng <?= e($phong['Ten_Loai_Phong']) ?>"
+                            style="width:26px;height:26px;border-radius:6px;border:1px solid #0284c7;background:#0284c7;color:#fff;font-weight:700;cursor:pointer">+</button>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
     </div>
 </div>
 <script>

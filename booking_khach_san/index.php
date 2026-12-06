@@ -1,5 +1,9 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/auth.php';
+if (isLoggedIn()) {
+    enforceForcePasswordChangeIfRequired();
+}
 require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/travel-guide-functions.php';
 require_once __DIR__ . '/includes/rating-functions.php';

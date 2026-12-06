@@ -1,0 +1,234 @@
+{
+  "schema_version": "bc173-wave2-stage2b-proof-v1",
+  "generated_at": "2026-12-06T13:49:00+07:00",
+  "engineer_agent": "w2-multiroom-checkout",
+  "board_assignment_seq": 486,
+  "project_root": "D:\\Do_An_Tot_Nghiep\\BookingOne",
+  "website_root": "D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san",
+  "sole_database": "ql_datphongkhachsan",
+  "pii_or_secrets_included": false,
+  "zero_file_overlap_verified": true,
+  "owned_files_count": 8,
+  "php_syntax_check": {
+    "php_binary": "C:\\xampp\\php\\php.exe",
+    "passed": 8,
+    "failed": 0,
+    "files": [
+      {
+        "path": "booking_khach_san/includes/multiroom-booking-functions.php",
+        "action": "created",
+        "php_l_pass": true,
+        "sha256": "8754284d0be8acc1fbe54557659753ee44ec64a8f40f4d61173381c7b225ca8c"
+      },
+      {
+        "path": "booking_khach_san/includes/service-functions.php",
+        "action": "modified",
+        "php_l_pass": true,
+        "sha256": "ae45a2ba87027e0ad3f0fe6efddaf775a014ce4084ed4a4ec7969f6cc10a2148"
+      },
+      {
+        "path": "booking_khach_san/chi-tiet-khach-san.php",
+        "action": "modified",
+        "php_l_pass": true,
+        "sha256": "3d8bfaa1c9639704b17502edcf3567bdbd15293bb46387e6deb5312df9b18afb"
+      },
+      {
+        "path": "booking_khach_san/includes/room-card-8215.php",
+        "action": "modified",
+        "php_l_pass": true,
+        "sha256": "82b55b945ed5253e2b8a52eaa40171b86616b7d6f5fec0ec64bd31b46352db8e"
+      },
+      {
+        "path": "booking_khach_san/dat-phong.php",
+        "action": "modified",
+        "php_l_pass": true,
+        "sha256": "5a4925bfb839fc5670540680468be71e0b895d18949ddedeec93e93d6e3664dc"
+      },
+      {
+        "path": "booking_khach_san/xu-ly-dat-phong.php",
+        "action": "modified",
+        "php_l_pass": true,
+        "sha256": "65d3514d83b34feb82b8a91879cbe7b9e79d48af5d0a72ab9bae2d968359800f"
+      },
+      {
+        "path": "booking_khach_san/api-kiem-tra-ma-giam-gia.php",
+        "action": "modified",
+        "php_l_pass": true,
+        "sha256": "e56180182f3c236c179f5cf810df2a1981144d1e7f6eaf92df125750f72d9bba"
+      },
+      {
+        "path": "booking_khach_san/tim-kiem.php",
+        "action": "modified",
+        "php_l_pass": true,
+        "sha256": "fae078c5c9f5bf033c1023547f1ebd02bd5a80ad564721818998225c95a810ad"
+      }
+    ]
+  },
+  "frozen_contracts_exported": [
+    "boParseBookingRoomItems",
+    "boValidateAndPriceMultiRoomItems",
+    "boAllocateGuestsAcrossRooms",
+    "boLockPhongTonRowsSorted",
+    "boFormatBookingRoomsSummary",
+    "boGetHotelTaxFeeRate",
+    "boBuildBookingQueryParams",
+    "boValidateCouponExtended",
+    "boEvaluateAutoApplyPromotion",
+    "boFallbackEvaluateTierDiscount",
+    "getBookableServicesForRooms",
+    "validateAndCalculateBookingServicesMulti"
+  ],
+  "requirements_closed": {
+    "WR-BOOK-002": {
+      "status": "CLOSED",
+      "summary": "Multi-room-type cart selector on chi-tiet-khach-san.php & room-card-8215.php (100% legacy single-room CTA preserved), live MariaDB GIA_PHONG & PHONG_TON validation/pricing in multiroom-booking-functions.php, deterministic guest allocation across rooms, deadlock-free single-pass ORDER BY Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE lock, atomic 1 DATPHONG + N DATPHONG_PHONG + N*nights DATPHONG_GIA_PHONG + N LICH_SU_GIU_PHONG writes in xu-ly-dat-phong.php, and multi-room mixed-inclusion service billing (incl. Late Checkout #96) in service-functions.php."
+    },
+    "WR-BOOK-007": {
+      "status": "CLOSED",
+      "summary": "Removed hardcoded 10% tax in api-kiem-tra-ma-giam-gia.php (uses live DOITAC.Ty_Le_Thue_VAT + Ty_Le_Phi_Dich_Vu via boValidateAndPriceMultiRoomItems), added multi-room subtotal coupon validation with check_in vs booking_date & KHUYENMAI hotel scope enforcement (boValidateCouponExtended), and implemented live auto-apply promo evaluation across MA_GIAM_GIA.Tu_Dong_Ap_Dung=1 & KHUYENMAI.Tu_Dong_Ap_Dung=1 in dat-phong.php & xu-ly-dat-phong.php."
+    },
+    "AI-OPTIN-P1-01": {
+      "status": "CLOSED",
+      "summary": "Paid AI services are NEVER auto-checked by default in chi-tiet-khach-san.php or dat-phong.php. Unconfirmed ai_svc[] URL parameters render only an opt-in badge/hint with 0 checkboxes checked; pre-checking occurs ONLY when ai_svc_confirmed=1 / svc_optin=1 / user_svc[] is explicitly provided by user action, and every service can be freely unchecked with live total recalculation."
+    },
+    "WR-AUTH-012_WR-BOOK-010": {
+      "status": "CLOSED",
+      "summary": "Logged-in users' saved passengers (HANH_KHACH_LUU) load as 1-click quick-fill chips in dat-phong.php; repeatable stay guests form (guests_list[]) persists all submitted guests to KHACH_O inside the booking transaction in xu-ly-dat-phong.php."
+    },
+    "WR-BOOK-008_WR-BOOK-015": {
+      "status": "CLOSED",
+      "summary": "Integrated live cross-worker includes/loyalty-functions.php (guarded by function_exists): boGetUserLoyaltySummary, boEvaluateTierDiscountForBooking (0 VND while CAU_HINH_HANG_THANH_VIEN.Kich_Hoat=0), and atomic boRedeemLoyaltyPointsForBooking inside xu-ly-dat-phong.php transaction."
+    },
+    "PRIORITY6_ESTIMATED_COORDS": {
+      "status": "CLOSED",
+      "summary": "tim-kiem.php and chi-tiet-khach-san.php read KHACHSAN.Toa_Do_Uoc_Luong & Muc_Do_Chinh_Xac_Toa_Do. Estimated centroid hotels show explicit 'Vị trí ước lượng theo khu vực' badge, suppress misleading 0.00 km Haversine claims (Trang_Thai_Khoang_Cach='estimated_centroid', Khoang_Cach_Km=null), are excluded from strict radius filters with transparent exclusion notice, and route Google Maps directions via full street address (Dia_Chi)."
+    },
+    "WR-SRCH-013": {
+      "status": "CLOSED",
+      "summary": "Added sold-out alternative date (+1/+2/+7 days) and alternative verified hotel suggestions (#boSoldOutAlternativesBox) on chi-tiet-khach-san.php, plus zero-result search recovery suggestions (#boSearchAlternativesBox) and children/room_mode hidden filter preservation on tim-kiem.php."
+    }
+  },
+  "verification_suite": {
+    "all_pass": true,
+    "tests_passed": 11,
+    "tests_total": 11,
+    "stay_dates_tested": {
+      "checkin": "2026-12-09",
+      "checkout": "2026-12-11"
+    },
+    "results": {
+      "T1_frozen_contracts_exported": {
+        "pass": true,
+        "checked_count": 10,
+        "missing": []
+      },
+      "T2_legacy_single_room_compat": {
+        "pass": true,
+        "parsed": { "1": 2 },
+        "nights": 2,
+        "total_rooms": 2,
+        "room_subtotal": 1716120,
+        "tax_fee_pct": 10,
+        "tax_fee_amount": 171612,
+        "summary_text": "Phòng Superior Twin ×2"
+      },
+      "T3_multiroom_parsing_and_asc_sort": {
+        "pass": true,
+        "items_array": { "1": 2, "2": 1 },
+        "cartJson_obj": { "5": 2, "6": 1 },
+        "cartJson_list": { "5": 2, "6": 1 }
+      },
+      "T4_multiroom_live_pricing_and_guest_allocation": {
+        "pass": true,
+        "distinct_types": 2,
+        "total_rooms": 2,
+        "allocations": [
+          { "rid": 1, "adults": 2, "children": 1, "subtotal": 858060 },
+          { "rid": 2, "adults": 2, "children": 1, "subtotal": 2100000 }
+        ],
+        "sum_adults": 4,
+        "sum_children": 2,
+        "room_subtotal": 2958060,
+        "tax_fee_pct": 10,
+        "tax_fee_amount": 295806,
+        "summary_text": "Phòng Superior Twin ×1, Phòng Deluxe Double ×1"
+      },
+      "T5_capacity_rejection": {
+        "pass": true,
+        "adults_6_reason": "exceed_adults",
+        "children_5_reason": "exceed_children"
+      },
+      "T6_sorted_lock_and_rolledback_multiroom_tx": {
+        "pass": true,
+        "locked": true,
+        "room_type_ids": [1, 2],
+        "locked_rows_count": 6,
+        "strict_asc_order": true,
+        "decrease_rt1": true,
+        "decrease_rt2": true,
+        "dpp_inserted": 2,
+        "dpgp_inserted": 4,
+        "khach_o_inserted": 2,
+        "rolled_back_cleanly": true
+      },
+      "T7_multiroom_mixed_suite_services_and_lc96": {
+        "pass": true,
+        "included_ids": [97],
+        "lc96_partially_included": true,
+        "lc96_billable_room_count": 1,
+        "late_checkout_target_rooms": { "5": 1 },
+        "validated_lc96_subtotal": 250000
+      },
+      "T8_dynamic_tax_and_wr_book_007_auto_promo": {
+        "pass": true,
+        "dynamic_tax_pct": 13,
+        "dynamic_tax_amount": 384548,
+        "expected_tax_13pct": 384548,
+        "khuyenmai_auto_h1_disc": 150000,
+        "khuyenmai_auto_h4_skipped": true,
+        "khuyenmai_wrong_checkin_skipped": true,
+        "best_auto_with_demo10": {
+          "source": "ma_giam_gia_auto",
+          "code": "DEMO10",
+          "discount": 334261
+        },
+        "demo10_multiroom_extended_ok": true,
+        "demo10_multiroom_discount": 334261,
+        "rolled_back_cleanly": true
+      },
+      "T8b_cross_worker_loyalty_and_tier_integration": {
+        "pass": true,
+        "loyalty_functions_loaded": true,
+        "tier_default_zero_verified": true,
+        "redeem_100pts_success": true,
+        "redeem_100pts_discount_vnd": 10000,
+        "rolled_back_cleanly": true
+      },
+      "T9_zero_db_pollution_verified": {
+        "pass": true,
+        "datphong_before_after": [133, 133],
+        "datphong_phong_before_after": [133, 133],
+        "phong_ton_unchanged": true
+      },
+      "T10_live_http_smoke_suite": {
+        "pass": true,
+        "dat_phong_unconfirmed_ai_svc_http": 200,
+        "dat_phong_unconfirmed_prechecked_count": 0,
+        "dat_phong_unconfirmed_optin_hint_shown": true,
+        "dat_phong_confirmed_ai_svc_http": 200,
+        "dat_phong_confirmed_prechecked_count": 1,
+        "dat_phong_multiroom_http": 200,
+        "dat_phong_multiroom_both_rooms_rendered": true,
+        "detail_ks1_http": 200,
+        "detail_ks1_cart_and_legacy_ok": true,
+        "detail_ks1_prechecked_ai_svcs": 0,
+        "detail_ks227_estimated_coord_http": 200,
+        "detail_ks227_estimated_badge_and_gmaps": true,
+        "tim_kiem_vinh_estimated_http": 200,
+        "tim_kiem_vinh_radius5_http": 200,
+        "tim_kiem_estimated_and_alternatives_ok": true,
+        "coupon_api_get_405_http": 405
+      }
+    }
+  }
+}

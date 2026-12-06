@@ -11,28 +11,50 @@ $id  = (int)($_GET['id'] ?? 0);
 
 if ($id <= 0) { header('Location: ' . BASE_URL . 'dat-phong-cua-toi.php'); exit; }
 
-// ── Lấy đơn + chi tiết phòng ─────────────────────────────────────────────────
+// ── Lấy đơn đặt phòng (không dùng LEFT JOIN DATPHONG_PHONG LIMIT 1) ──────────
 $stmt = $db->prepare("
-    SELECT dp.*, k.Ten_Khach_San, tt.Ten_Tinh_Thanh,
-           dpp.Gia_Moi_Dem, dpp.So_Luong_Phong, dpp.Ma_Loai_Phong,
-           dpp.Ma_Dat_Phong_Phong
+    SELECT dp.*, k.Ten_Khach_San, tt.Ten_Tinh_Thanh
     FROM DATPHONG dp
     JOIN KHACHSAN k   ON k.Ma_Khach_San   = dp.Ma_Khach_San
     JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
-    LEFT JOIN DATPHONG_PHONG dpp ON dpp.Ma_Dat_Phong = dp.Ma_Dat_Phong
     WHERE dp.Ma_Dat_Phong = :id AND dp.Ma_Nguoi_Dung = :uid
     LIMIT 1
 ");
 $stmt->execute([':id' => $id, ':uid' => $uid]);
-$dp = $stmt->fetch();
+$dp = $stmt->fetch(PDO::FETCH_ASSOC);
 
 // ── Kiểm tra quyền & trạng thái ──────────────────────────────────────────────
-// Cho gia hạn: confirmed (da_xac_nhan), checked_in (da_nhan_phong), completed demo (da_tra_phong)
+// Chỉ cho gia hạn khi đơn đang ở trạng thái Đã xác nhận (da_xac_nhan) hoặc Đang lưu trú (da_nhan_phong)
 $allowExtend = ['da_xac_nhan', 'da_nhan_phong'];
-if (!$dp || !in_array($dp['Trang_Thai_Dat_Phong'], $allowExtend)) {
+if (!$dp || !in_array($dp['Trang_Thai_Dat_Phong'], $allowExtend, true)) {
     header('Location: ' . BASE_URL . 'chi-tiet-don-dat-phong.php?id=' . $id . '&error=cannot_extend');
     exit;
 }
+
+// ── Tải TOÀN BỘ các dòng loại phòng của đơn (hỗ trợ đa phòng) ────────────────
+$stRooms = $db->prepare("
+    SELECT dpp.Ma_Dat_Phong_Phong, dpp.Ma_Loai_Phong, dpp.So_Luong_Phong,
+           dpp.Gia_Moi_Dem, dpp.Thanh_Tien, lp.Ten_Loai_Phong
+    FROM DATPHONG_PHONG dpp
+    JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+    WHERE dpp.Ma_Dat_Phong = :id
+    ORDER BY dpp.Ma_Loai_Phong ASC, dpp.Ma_Dat_Phong_Phong ASC
+");
+$stRooms->execute([':id' => $id]);
+$roomLines = $stRooms->fetchAll(PDO::FETCH_ASSOC);
+
+$totalRoomsCount     = 0;
+$nightlyRateAllRooms = 0.0;
+$roomSummaryParts    = [];
+foreach ($roomLines as $rl) {
+    $q = max(1, (int)($rl['So_Luong_Phong'] ?? 1));
+    $p = max(0.0, (float)($rl['Gia_Moi_Dem'] ?? 0));
+    $totalRoomsCount     += $q;
+    $nightlyRateAllRooms += ($p * $q);
+    $roomSummaryParts[]   = (string)($rl['Ten_Loai_Phong'] ?? 'Hạng phòng') . ' ×' . $q;
+}
+$totalRoomsCount = max(1, $totalRoomsCount);
+$roomSummaryStr  = !empty($roomSummaryParts) ? implode(', ', $roomSummaryParts) : '—';
 
 $minCheckout = date('Y-m-d', strtotime($dp['Ngay_Tra_Phong'] . ' +1 day'));
 
@@ -91,20 +113,25 @@ try {
     $extReqHistory  = [];
 }
 
-// ── Kiểm tra tồn phòng cho ngày gia hạn mặc định (1 đêm) ────────────────────
-$soPhong     = max(1, (int)($dp['So_Luong_Phong'] ?? 1));
-$roomTypeId  = (int)($dp['Ma_Loai_Phong'] ?? 0);
-$availCheck  = null;
-$availWarning = '';
-
-if ($roomTypeId > 0) {
-    $availCheck = checkRoomAvailabilityExtend($db, $roomTypeId, $dp['Ngay_Tra_Phong'], $suggestedCheckout, $soPhong);
-    if (!$availCheck['available']) {
-        $availWarning = $availCheck['min_available'] === 0
-            ? 'Loại phòng này hiện hết phòng tự động (hoặc chưa mở bán) cho ngày gia hạn. Bạn vẫn có thể chọn gửi yêu cầu để nhân viên hỗ trợ kiểm tra thủ công.'
-            : 'Chỉ còn ' . $availCheck['min_available'] . ' phòng tự động, chưa đủ cho ' . $soPhong . ' phòng của bạn. Bạn có thể gửi yêu cầu để nhân viên hỗ trợ kiểm tra thủ công.';
+// ── Kiểm tra tồn phòng cho TOÀN BỘ các loại phòng của đơn trong ngày gia hạn mặc định ──
+$availWarningParts = [];
+foreach ($roomLines as $rl) {
+    $rtId  = (int)($rl['Ma_Loai_Phong'] ?? 0);
+    $rtQty = max(1, (int)($rl['So_Luong_Phong'] ?? 1));
+    $rtName = (string)($rl['Ten_Loai_Phong'] ?? ('Loại phòng #' . $rtId));
+    if ($rtId <= 0) {
+        continue;
+    }
+    $chk = checkRoomAvailabilityExtend($db, $rtId, $dp['Ngay_Tra_Phong'], $suggestedCheckout, $rtQty);
+    if (empty($chk['available'])) {
+        $availWarningParts[] = (int)($chk['min_available'] ?? 0) === 0
+            ? ($rtName . ' hết phòng tự động (hoặc chưa mở bán)')
+            : ($rtName . ' chỉ còn ' . (int)$chk['min_available'] . '/' . $rtQty . ' phòng');
     }
 }
+$availWarning = !empty($availWarningParts)
+    ? ('Tồn phòng tự động chưa đủ cho ngày gia hạn (' . implode('; ', $availWarningParts) . '). Bạn vẫn có thể chọn gửi yêu cầu để nhân viên hỗ trợ kiểm tra thủ công.')
+    : '';
 
 $successMsg = '';
 if (isset($_GET['requested']) && (string)$_GET['requested'] === '1') {
@@ -184,12 +211,16 @@ include 'includes/navbar.php';
                 <strong><?= (int)$dp['So_Dem'] ?> đêm</strong>
             </div>
             <div class="bd-info-item">
-                <span>Số phòng</span>
-                <strong><?= $soPhong ?> phòng</strong>
+                <span>Hạng phòng đã đặt</span>
+                <strong><?= e($roomSummaryStr) ?></strong>
             </div>
             <div class="bd-info-item">
-                <span>Giá/phòng/đêm</span>
-                <strong><?= formatPrice($dp['Gia_Moi_Dem']) ?></strong>
+                <span>Tổng số phòng</span>
+                <strong><?= $totalRoomsCount ?> phòng<?= count($roomLines) > 1 ? ' (' . count($roomLines) . ' hạng)' : '' ?></strong>
+            </div>
+            <div class="bd-info-item">
+                <span>Tổng giá tham chiếu/đêm</span>
+                <strong><?= formatPrice($nightlyRateAllRooms) ?></strong>
             </div>
             <div class="bd-info-item">
                 <span>Tổng tiền hiện tại</span>
@@ -276,10 +307,10 @@ include 'includes/navbar.php';
                     </div>
                 </div>
 
-                <!-- Bảng tính tiền gia hạn -->
+                <!-- Bảng tính tiền gia hạn (tính trên toàn bộ các hạng phòng của đơn) -->
                 <?php
                 $initDiffNights = max(1, (int)((strtotime($suggestedCheckout) - strtotime($dp['Ngay_Tra_Phong'])) / 86400));
-                $initRoomCost   = round((float)$dp['Gia_Moi_Dem'] * $soPhong * $initDiffNights, 2);
+                $initRoomCost   = round($nightlyRateAllRooms * $initDiffNights, 2);
                 $initTaxCost    = round($initRoomCost * ($taxFeePct / 100.0));
                 $initTotalAdd   = $initRoomCost + $initTaxCost;
                 ?>
@@ -293,12 +324,12 @@ include 'includes/navbar.php';
                         <strong id="extNights" style="color:#1e293b"><?= $initDiffNights ?> đêm</strong>
                     </div>
                     <div class="ec-row" style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
-                        <span style="color:#64748b">Giá tham chiếu/phòng/đêm</span>
-                        <strong style="color:#1e293b"><?= formatPrice($dp['Gia_Moi_Dem']) ?></strong>
+                        <span style="color:#64748b">Tổng giá tham chiếu/đêm</span>
+                        <strong style="color:#1e293b"><?= formatPrice($nightlyRateAllRooms) ?></strong>
                     </div>
                     <div class="ec-row" style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
                         <span style="color:#64748b">Số phòng</span>
-                        <strong style="color:#1e293b"><?= $soPhong ?></strong>
+                        <strong style="color:#1e293b"><?= $totalRoomsCount ?> phòng<?= count($roomLines) > 1 ? ' (' . count($roomLines) . ' hạng)' : '' ?></strong>
                     </div>
                     <div class="ec-row" style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
                         <span style="color:#64748b">Tiền phòng thêm (tạm tính)</span>
@@ -394,12 +425,11 @@ include 'includes/navbar.php';
 
 <script>
 (function () {
-    var oldCheckoutStr = '<?= e($dp['Ngay_Tra_Phong']) ?>';
-    var oldCheckout    = new Date(oldCheckoutStr + 'T00:00:00');
-    var giaDem         = <?= (float)$dp['Gia_Moi_Dem'] ?>;
-    var soPhong        = <?= $soPhong ?>;
-    var taxPct         = <?= (float)$taxFeePct ?>;
-    var tongHienTai    = <?= (float)$dp['Tong_Tien'] ?>;
+    var oldCheckoutStr      = '<?= e($dp['Ngay_Tra_Phong']) ?>';
+    var oldCheckout         = new Date(oldCheckoutStr + 'T00:00:00');
+    var nightlyRateAllRooms = <?= json_encode(round($nightlyRateAllRooms, 2)) ?>;
+    var taxPct              = <?= (float)$taxFeePct ?>;
+    var tongHienTai         = <?= (float)$dp['Tong_Tien'] ?>;
     var input          = document.getElementById('newCheckout');
     var submitLabel    = document.getElementById('submitExtendLabel');
     var modeRadios     = document.querySelectorAll('input[name="extend_mode"]');
@@ -416,7 +446,7 @@ include 'includes/navbar.php';
         var diffMs     = newDate - oldCheckout;
         var diffNights = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
 
-        var roomCost = giaDem * soPhong * diffNights;
+        var roomCost = nightlyRateAllRooms * diffNights;
         var taxCost  = Math.round(roomCost * (taxPct / 100));
         var addCost  = roomCost + taxCost;
         var total    = tongHienTai + addCost;

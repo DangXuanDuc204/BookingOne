@@ -37,6 +37,7 @@ from src.goi_y_theo_noi_dung import (
     _to_int_or_none,
     compute_effective_raw_available,
     count_active_late_checkout_rooms,
+    get_catalog_cache_swr_sec,
     get_catalog_cache_ttl_sec,
 )
 
@@ -48,11 +49,15 @@ LATE_CHECKOUT_POLICY_DISCLOSURE = (
 
 _SERVICE_CATALOG_CACHE_LOCK = threading.Lock()
 _SERVICE_CATALOG_CACHE: Dict[Tuple[str, str, str], Tuple[float, Dict[str, Any]]] = {}
+_SERVICE_CATALOG_INFLIGHT: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
+_SERVICE_CATALOG_CACHE_EPOCH: int = 0
 
 
 def invalidate_service_catalog_cache() -> None:
-    """Xóa ngay bộ đệm danh mục dịch vụ trong bộ nhớ (an toàn đa luồng)."""
+    """Xóa ngay bộ đệm danh mục dịch vụ trong bộ nhớ & tăng epoch (an toàn đa luồng)."""
+    global _SERVICE_CATALOG_CACHE_EPOCH
     with _SERVICE_CATALOG_CACHE_LOCK:
+        _SERVICE_CATALOG_CACHE_EPOCH += 1
         _SERVICE_CATALOG_CACHE.clear()
 
 
@@ -194,6 +199,36 @@ def _fetch_service_catalog_from_mysql(
     return json.loads(proc.stdout)
 
 
+def _run_service_singleflight_fetch(
+    cache_key: Tuple[str, str, str],
+    db_host: str,
+    db_name: str,
+    db_user: str,
+    db_pass: str,
+    inflight: Dict[str, Any],
+    ttl_sec: float,
+) -> Dict[str, Any]:
+    """Chạy đúng 1 truy vấn danh mục dịch vụ cho nhóm request singleflight và đánh thức mọi waiter."""
+    start_epoch = int(inflight["epoch"])
+    try:
+        fresh_data = _fetch_service_catalog_from_mysql(db_host, db_name, db_user, db_pass)
+        inflight["result"] = fresh_data
+        with _SERVICE_CATALOG_CACHE_LOCK:
+            if ttl_sec > 0.0 and _SERVICE_CATALOG_CACHE_EPOCH == start_epoch:
+                _SERVICE_CATALOG_CACHE[cache_key] = (time.monotonic(), fresh_data)
+            if _SERVICE_CATALOG_INFLIGHT.get(cache_key) is inflight:
+                _SERVICE_CATALOG_INFLIGHT.pop(cache_key, None)
+        return fresh_data
+    except Exception as exc:
+        inflight["error"] = exc
+        with _SERVICE_CATALOG_CACHE_LOCK:
+            if _SERVICE_CATALOG_INFLIGHT.get(cache_key) is inflight:
+                _SERVICE_CATALOG_INFLIGHT.pop(cache_key, None)
+        raise
+    finally:
+        inflight["event"].set()
+
+
 def load_service_catalog_from_mysql(
     host: Optional[str] = None,
     database: Optional[str] = None,
@@ -203,28 +238,71 @@ def load_service_catalog_from_mysql(
 ) -> Dict[str, Any]:
     """
     Đọc dữ liệu dịch vụ và tiện nghi liên kết thực tế từ MySQL `QL_DatPhongKhachSan` (chỉ đọc SELECT).
-    Tích hợp bộ đệm chỉ đọc đa luồng TTL ngắn trong bộ nhớ (`BOOKINGONE_AI_CATALOG_TTL_SEC`, mặc định 20s;
-    `0` để tắt; luôn bỏ qua bộ đệm khi `bypass_cache=True`).
+    Tích hợp bộ đệm TTL ngắn + singleflight coalescing + Stale-While-Revalidate (BC173).
     """
     db_host, db_name, db_user, db_pass = _resolve_db_config(host, database, user, password)
     ttl_sec = get_catalog_cache_ttl_sec()
+    swr_sec = get_catalog_cache_swr_sec()
     cache_key = (db_host, db_name, db_user)
 
-    if not bypass_cache and ttl_sec > 0.0:
-        with _SERVICE_CATALOG_CACHE_LOCK:
-            now_mono = time.monotonic()
-            entry = _SERVICE_CATALOG_CACHE.get(cache_key)
-            if entry is not None and (now_mono - entry[0]) < ttl_sec:
-                return entry[1]
-            fresh_data = _fetch_service_catalog_from_mysql(db_host, db_name, db_user, db_pass)
-            _SERVICE_CATALOG_CACHE[cache_key] = (time.monotonic(), fresh_data)
-            return fresh_data
+    waiter_inflight: Optional[Dict[str, Any]] = None
+    leader_inflight: Optional[Dict[str, Any]] = None
+    bg_refresh_inflight: Optional[Dict[str, Any]] = None
+    stale_to_serve: Optional[Dict[str, Any]] = None
 
-    fresh_data = _fetch_service_catalog_from_mysql(db_host, db_name, db_user, db_pass)
-    if ttl_sec > 0.0:
-        with _SERVICE_CATALOG_CACHE_LOCK:
-            _SERVICE_CATALOG_CACHE[cache_key] = (time.monotonic(), fresh_data)
-    return fresh_data
+    with _SERVICE_CATALOG_CACHE_LOCK:
+        now_mono = time.monotonic()
+        current_epoch = _SERVICE_CATALOG_CACHE_EPOCH
+        entry = _SERVICE_CATALOG_CACHE.get(cache_key)
+
+        if not bypass_cache and ttl_sec > 0.0 and entry is not None:
+            age = now_mono - entry[0]
+            if age < ttl_sec:
+                return entry[1]
+            if swr_sec > 0.0 and age < (ttl_sec + swr_sec):
+                stale_to_serve = entry[1]
+                existing_bg = _SERVICE_CATALOG_INFLIGHT.get(cache_key)
+                if existing_bg is None or existing_bg["epoch"] != current_epoch:
+                    bg_refresh_inflight = {
+                        "event": threading.Event(),
+                        "result": None,
+                        "error": None,
+                        "epoch": current_epoch,
+                    }
+                    _SERVICE_CATALOG_INFLIGHT[cache_key] = bg_refresh_inflight
+
+        if stale_to_serve is None:
+            existing = _SERVICE_CATALOG_INFLIGHT.get(cache_key)
+            if existing is not None and existing["epoch"] == current_epoch:
+                waiter_inflight = existing
+            else:
+                leader_inflight = {
+                    "event": threading.Event(),
+                    "result": None,
+                    "error": None,
+                    "epoch": current_epoch,
+                }
+                _SERVICE_CATALOG_INFLIGHT[cache_key] = leader_inflight
+
+    if stale_to_serve is not None:
+        if bg_refresh_inflight is not None:
+            def _bg_worker(infl: Dict[str, Any]) -> None:
+                try:
+                    _run_service_singleflight_fetch(cache_key, db_host, db_name, db_user, db_pass, infl, ttl_sec)
+                except Exception:
+                    pass
+
+            threading.Thread(target=_bg_worker, args=(bg_refresh_inflight,), daemon=True).start()
+        return stale_to_serve
+
+    if waiter_inflight is not None:
+        waiter_inflight["event"].wait()
+        if waiter_inflight["error"] is not None:
+            raise waiter_inflight["error"]
+        return waiter_inflight["result"]
+
+    assert leader_inflight is not None
+    return _run_service_singleflight_fetch(cache_key, db_host, db_name, db_user, db_pass, leader_inflight, ttl_sec)
 
 
 def classify_service_provenance(src_url: Optional[str]) -> Tuple[str, str, bool]:
