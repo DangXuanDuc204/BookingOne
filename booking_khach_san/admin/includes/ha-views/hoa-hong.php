@@ -355,7 +355,7 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
             </div>
             <div style="grid-column:1 / -1">
                 <label class="ha-label">Ảnh biên lai / Ủy nhiệm chi (JPG, PNG, WEBP ≤ 5MB) *</label>
-                <input type="file" id="inpCommProofFile" name="proof_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:13px" onchange="previewCommProofImg(this)">
+                <input type="file" id="inpCommProofFile" name="proof_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:13px">
                 <div id="commProofPreviewBox" style="display:none;margin-top:8px;padding:10px;background:#fff;border:1.5px dashed #2563eb;border-radius:10px;align-items:center;gap:12px">
                     <img id="commProofPreviewImg" src="<?= e(haGetTransparentImagePlaceholderUri()) ?>" alt="Xem trước chứng từ" style="width:110px;height:76px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1">
                     <div style="font-size:12.2px;color:#334155">
@@ -369,7 +369,7 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
                 <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-cloud-arrow-up"></i> Nộp chứng từ đối soát</button>
             </div>
         </form>
-        <script>
+        <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
         function previewCommProofImg(inp) {
             var box = document.getElementById('commProofPreviewBox');
             var img = document.getElementById('commProofPreviewImg');
@@ -384,6 +384,10 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
             };
             reader.readAsDataURL(f);
         }
+        (function () {
+            var fInp = document.getElementById('inpCommProofFile');
+            if (fInp) fInp.addEventListener('change', function () { previewCommProofImg(fInp); });
+        })();
         </script>
         <?php endif; ?>
 

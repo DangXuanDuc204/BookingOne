@@ -127,6 +127,56 @@ if (!$isOwner) {
     renderBookingOne403Page('Bạn không có quyền khởi tạo thanh toán cho đơn đặt phòng này.');
 }
 
+// [BC174 WR-NFR-002] Chống spam khởi tạo bản ghi giao dịch VNPAY (15 lần / 10 phút theo đơn, 30 lần / 10 phút theo user|IP)
+if (function_exists('boRateLimitCheck')) {
+    $rlUid  = currentUserId();
+    $rlIp   = function_exists('boGetClientIp') ? boGetClientIp() : '0.0.0.0';
+    $rlBook = boRateLimitCheck('vnpay_create_booking', 'b:' . $bookingId . '|u:' . $rlUid, 15, 600, true);
+    $rlUser = !empty($rlBook['allowed'])
+        ? boRateLimitCheck('vnpay_create_payment', 'u:' . $rlUid . '|' . $rlIp, 30, 600, true)
+        : ['allowed' => false, 'retry_after' => (int)($rlBook['retry_after'] ?? 60)];
+    if (empty($rlBook['allowed']) || empty($rlUser['allowed'])) {
+        $retryAfter = max(1, (int)($rlBook['retry_after'] ?? 0), (int)($rlUser['retry_after'] ?? 0));
+        if (function_exists('boLogSecurityAudit')) {
+            boLogSecurityAudit(
+                $db,
+                'vnpay_create_rate_limited',
+                'warning',
+                $rlUid,
+                currentUserRole(),
+                'Rate limit exceeded on vnpay-create-payment.php for booking_id=' . $bookingId . ' (retry_after=' . $retryAfter . 's)'
+            );
+        }
+        if (!headers_sent()) {
+            http_response_code(429);
+            header('Retry-After: ' . $retryAfter);
+        }
+        $acceptHdr = strtolower((string)($_SERVER['HTTP_ACCEPT'] ?? ''));
+        if (strpos($acceptHdr, 'application/json') !== false) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'ok'          => false,
+                'code'        => 'rate_limited',
+                'retry_after' => $retryAfter,
+                'message'     => 'Bạn khởi tạo giao dịch VNPAY quá nhiều lần. Vui lòng thử lại sau ' . $retryAfter . ' giây.',
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        $pageTitle = 'Quá nhiều yêu cầu thanh toán VNPAY';
+        include __DIR__ . '/includes/header.php';
+        include __DIR__ . '/includes/navbar.php';
+        echo '<div style="min-height:60vh;display:flex;align-items:center;justify-content:center;background:#f6f8fb;padding:24px">';
+        echo '<div style="background:#fff;padding:36px;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.1);max-width:480px;text-align:center">';
+        echo '<i class="fa-solid fa-gauge-high" style="font-size:40px;color:#f59e0b;margin-bottom:16px;display:block"></i>';
+        echo '<h2 style="margin-bottom:8px">Thao tác quá nhanh (429)</h2>';
+        echo '<p style="color:#64748b;margin-bottom:20px">Bạn đã khởi tạo quá nhiều giao dịch VNPAY trong thời gian ngắn. Vui lòng đợi ' . (int)$retryAfter . ' giây rồi thử lại.</p>';
+        echo '<a href="' . e(BASE_URL . 'chi-tiet-don-dat-phong.php?id=' . $bookingId) . '" class="btn btn-primary"><i class="fa-solid fa-arrow-left"></i> Quay lại chi tiết đơn</a>';
+        echo '</div></div>';
+        include __DIR__ . '/includes/footer.php';
+        exit;
+    }
+}
+
 boGrantSessionBookingReceipt($bookingId);
 
 $clientIp = boNormalizeVnpayIpv4((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'));

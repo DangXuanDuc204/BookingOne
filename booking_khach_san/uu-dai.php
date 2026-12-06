@@ -83,7 +83,7 @@ include 'includes/navbar.php';
                     <div class="deal-footer">
                         <div class="deal-code-wrap">
                             <span class="deal-code"><?= e($v['Code']) ?></span>
-                            <button class="deal-copy-btn" data-code="<?= e($v['Code']) ?>" onclick="copyDealCode(this)">
+                            <button type="button" class="deal-copy-btn" data-code="<?= e($v['Code']) ?>">
                                 <i class="fa-regular fa-copy"></i> Sao chép mã
                             </button>
                         </div>
@@ -109,7 +109,7 @@ include 'includes/navbar.php';
     </div>
 </div>
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 function copyDealCode(btn) {
     var code = btn.dataset.code;
     navigator.clipboard.writeText(code).then(function() {
@@ -125,6 +125,9 @@ function copyDealCode(btn) {
         setTimeout(function(){ btn.innerHTML = '<i class="fa-regular fa-copy"></i> Sao chép mã'; }, 2000);
     });
 }
+document.querySelectorAll('.deal-copy-btn[data-code]').forEach(function(btn) {
+    btn.addEventListener('click', function() { copyDealCode(btn); });
+});
 </script>
 
 <?php include 'includes/footer.php'; ?>

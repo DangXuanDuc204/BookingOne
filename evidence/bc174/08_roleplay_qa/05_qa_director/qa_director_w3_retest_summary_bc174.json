@@ -1,0 +1,228 @@
+{
+  "report_id": "BC174_QA_DIRECTOR_WAVE3_RETEST_SUMMARY",
+  "generated_at": "2026-12-06T19:30:00+07:00",
+  "auditor": "bc174-qa-director",
+  "independence_attestation": {
+    "product_code_edited": false,
+    "docs_thesis_final_diff": 0,
+    "qa_account_hashes_bit_for_bit_restored": {
+      "user_614_super_admin": true,
+      "user_1066_hotel_admin": true,
+      "user_613_customer": true
+    },
+    "zero_db_pollution": true,
+    "zero_pii_or_secrets": true,
+    "all_screenshots_visually_inspected_via_read_file": true
+  },
+  "overall_retest_verdict": "PASS_9_OF_9_VERIFIED_FIXED",
+  "wave3_fixed_items_count": 9,
+  "wave3_verified_fixed_count": 9,
+  "wave3_open_defects_count": 0,
+  "non_blocking_cosmetic_observations": [
+    {
+      "id": "OBS-HADM-BC174-01",
+      "severity": "low",
+      "source": "bc174-qa-hotel-admin",
+      "status": "DOCUMENTED_NON_BLOCKING",
+      "note": "#haRescheduleQueue row displays multi-room types, dates, and financial diff cleanly while booked add-on service (#93) is shown in ?view_id=714 detail view and preserved atomically in DATPHONG_DICHVU + Snapshot_Phong_Json."
+    },
+    {
+      "id": "OBS-CUST-BC174-02-SECONDARY-NOTE",
+      "severity": "low",
+      "source": "bc174-qa-director",
+      "status": "DOCUMENTED_NON_BLOCKING",
+      "note": "chi-tiet-don-dat-phong.php cleanly separates +1.626.933 VND incremental diff from 5.130.799 VND total balance on pending/approved cards and top VNPAY banner; secondary #pendingDateChangeCard line on doi-ngay-dat-phong.php:246 retains minor wording \"Can thanh toan them Y sau khi duyet\" right after \"Chenh lech: +X\" (zero calculation error)."
+    }
+  ],
+  "independent_retests": {
+    "1_DEF-BC174-QA-02": {
+      "severity": "P1",
+      "area": "booking_khach_san/config/env-loader.php (Windows Apache mpm_winnt ZTS thread safety)",
+      "verdict": "VERIFIED_FIXED",
+      "independent_measurement": {
+        "target": "http://127.0.0.1/BookingOne/tim-kiem.php?checkin=2026-12-13&checkout=2026-12-15&adults=2&rooms=1",
+        "run_1_32w_64req": {
+          "http_200": 64,
+          "http_503": 0,
+          "aborted_connects_before": 2,
+          "aborted_connects_after": 2,
+          "aborted_connects_delta": 0,
+          "p50_ms": 1065.69,
+          "p95_ms": 1621.56,
+          "max_ms": 2006.93,
+          "wall_s": 2.654
+        },
+        "run_2_32w_64req": {
+          "http_200": 64,
+          "http_503": 0,
+          "aborted_connects_before": 2,
+          "aborted_connects_after": 2,
+          "aborted_connects_delta": 0,
+          "p50_ms": 649.16,
+          "p95_ms": 871.46,
+          "max_ms": 959.59,
+          "wall_s": 1.524
+        },
+        "combined_requests": 128,
+        "combined_http_200": 128,
+        "combined_http_503": 0,
+        "combined_aborted_connects_delta": 0
+      }
+    },
+    "2_DEF-BC174-QA-01": {
+      "severity": "P2",
+      "area": "BookingOne_AI/tests/test_bc173_ai_hardening.py (33 OSM-verified + 21 estimated coords)",
+      "verdict": "VERIFIED_FIXED",
+      "independent_measurement": {
+        "command": "pytest -q (BookingOne_AI/)",
+        "passed": 64,
+        "failed": 0,
+        "total": 64,
+        "pass_rate_pct": 100.0,
+        "duration_s": 14.4
+      }
+    },
+    "3_DEF-BC174-SADM-01": {
+      "severity": "P2",
+      "area": "admin/he-thong/index.php (AES-256-GCM DailyBackup UI in #sec-scheduler & #sec-backups)",
+      "verdict": "VERIFIED_FIXED",
+      "independent_measurement": {
+        "shows_sql_enc": true,
+        "shows_sql_enc_sha256_match": true,
+        "shows_key_id_3b7036ba": true,
+        "shows_roundtrip_khop_nguyen_ven": true,
+        "key_material_exposed": false,
+        "overflow_1440_px": 0,
+        "overflow_768_px": 0,
+        "csp_violations": 0,
+        "screenshots": [
+          "evidence/bc174/08_roleplay_qa/05_qa_director/01_retest_sadm01_he_thong_scheduler_enc_1440.png",
+          "evidence/bc174/08_roleplay_qa/05_qa_director/01b_retest_sadm01_he_thong_backups_enc_1440.png",
+          "evidence/bc174/08_roleplay_qa/05_qa_director/02_retest_sadm01_he_thong_enc_tablet768.png"
+        ]
+      }
+    },
+    "4_DEF-BC174-SADM-02_and_OBS-HADM-BC174-02": {
+      "severity": "P3",
+      "area": "admin/khach-san/index.php + admin/includes/ha-views/khach-san.php + config/config.php (strict CSP)",
+      "verdict": "VERIFIED_FIXED",
+      "independent_measurement": {
+        "super_admin_614_script_src_attr_none": true,
+        "hotel_admin_1066_script_src_attr_none": true,
+        "dom_inline_on_attr_count_sadm": 0,
+        "dom_inline_on_attr_count_hadm": 0,
+        "csp_violations": 0,
+        "screenshots": [
+          "evidence/bc174/08_roleplay_qa/05_qa_director/03_retest_sadm02_khach_san_csp_strict_1440.png",
+          "evidence/bc174/08_roleplay_qa/05_qa_director/04_retest_hadm02_03_khach_san_policy_1440.png"
+        ]
+      }
+    },
+    "5_OBS-HADM-BC174-03": {
+      "severity": "Low",
+      "area": "admin/includes/ha-views/khach-san.php (#haSelDateChangeMode full-width unclipped)",
+      "verdict": "VERIFIED_FIXED",
+      "independent_measurement": {
+        "tab_url": "admin/khach-san/index.php?hotel_id=1&tab=policy",
+        "desktop_1440_select_width_px": 1019,
+        "tablet_768_select_width_px": 595,
+        "max_option_text_px": 219,
+        "fits_text_with_chevron_1440": true,
+        "fits_text_with_chevron_768": true,
+        "overflow_1440_px": 0,
+        "overflow_768_px": 0,
+        "csp_violations": 0,
+        "screenshots": [
+          "evidence/bc174/08_roleplay_qa/05_qa_director/04_retest_hadm02_03_khach_san_policy_1440.png",
+          "evidence/bc174/08_roleplay_qa/05_qa_director/04b_retest_hadm03_khach_san_policy_tablet768.png"
+        ]
+      }
+    },
+    "6_OBS-CUST-BC174-01": {
+      "severity": "Low",
+      "area": "chi-tiet-don-dat-phong.php (strip [LOYALTY_REDEEM:...] from visible Special Request)",
+      "verdict": "VERIFIED_FIXED",
+      "independent_measurement": {
+        "booking_id": 714,
+        "db_preserves_loyalty_tag": true,
+        "raw_tag_visible_in_rendered_dom": false,
+        "screenshot": "evidence/bc174/08_roleplay_qa/05_qa_director/05_retest_cust01_02_03_chi_tiet_714_1440.png"
+      }
+    },
+    "7_OBS-CUST-BC174-02": {
+      "severity": "Low",
+      "area": "chi-tiet-don-dat-phong.php (separate incremental diff vs total remaining balance)",
+      "verdict": "VERIFIED_FIXED",
+      "independent_measurement": {
+        "booking_id": 714,
+        "shows_incremental_diff_label": true,
+        "shows_diff_1626933": true,
+        "shows_total_5130799": true,
+        "screenshot": "evidence/bc174/08_roleplay_qa/05_qa_director/05b_retest_cust_714_reschedule_card_1440.png"
+      }
+    },
+    "8_OBS-CUST-BC174-03": {
+      "severity": "Low",
+      "area": "chi-tiet-don-dat-phong.php + config/config.php (strict script-src-attr none)",
+      "verdict": "VERIFIED_FIXED",
+      "independent_measurement": {
+        "script_src_attr_none": true,
+        "dom_inline_on_attr_count": 0,
+        "csp_violations_1440": 0,
+        "csp_violations_390": 0,
+        "overflow_1440_px": 0,
+        "overflow_390_px": 0,
+        "screenshots": [
+          "evidence/bc174/08_roleplay_qa/05_qa_director/05_retest_cust01_02_03_chi_tiet_714_1440.png",
+          "evidence/bc174/08_roleplay_qa/05_qa_director/06_retest_cust_714_mobile390.png"
+        ]
+      }
+    },
+    "9_OBS-BC174-OPS-01": {
+      "severity": "Medium",
+      "area": "includes/booking-ops-functions.php::boRejectDateChangeRequest() + chi-tiet-don-dat-phong.php",
+      "verdict": "VERIFIED_FIXED",
+      "independent_measurement": {
+        "rolled_back_tx_passed": true,
+        "lich_su_row_inserted_in_tx": true,
+        "lich_su_thao_tac": "change_date",
+        "lich_su_chenh_lech_tien": 0.0,
+        "lich_su_total_unchanged": true,
+        "lich_su_prefix_tu_choi_doi_ngay": true,
+        "excluded_from_chi_tiet_moi_label": true,
+        "post_commit_security_audit_date_change_request_rejected_present": true,
+        "zero_db_pollution_deltas": {
+          "lich_su": 0,
+          "ycdn": 0,
+          "security_audit_log": 0
+        }
+      }
+    }
+  },
+  "bc174_screenshots_inventory": {
+    "by_role": {
+      "01_customer": 42,
+      "02_hotel_admin": 14,
+      "03_operator": 12,
+      "04_admin_super": 18,
+      "05_qa_director": 9
+    },
+    "total_bc174_pngs": 95,
+    "qa_director_visually_inspected_via_read_file": 13,
+    "inspected_files": [
+      "evidence/bc174/08_roleplay_qa/05_qa_director/01_retest_sadm01_he_thong_scheduler_enc_1440.png",
+      "evidence/bc174/08_roleplay_qa/05_qa_director/01b_retest_sadm01_he_thong_backups_enc_1440.png",
+      "evidence/bc174/08_roleplay_qa/05_qa_director/02_retest_sadm01_he_thong_enc_tablet768.png",
+      "evidence/bc174/08_roleplay_qa/05_qa_director/03_retest_sadm02_khach_san_csp_strict_1440.png",
+      "evidence/bc174/08_roleplay_qa/05_qa_director/04_retest_hadm02_03_khach_san_policy_1440.png",
+      "evidence/bc174/08_roleplay_qa/05_qa_director/04b_retest_hadm03_khach_san_policy_tablet768.png",
+      "evidence/bc174/08_roleplay_qa/05_qa_director/05_retest_cust01_02_03_chi_tiet_714_1440.png",
+      "evidence/bc174/08_roleplay_qa/05_qa_director/05b_retest_cust_714_reschedule_card_1440.png",
+      "evidence/bc174/08_roleplay_qa/05_qa_director/06_retest_cust_714_mobile390.png",
+      "evidence/bc174/08_roleplay_qa/01_customer/02_google_oauth_accounts_google_1440.png",
+      "evidence/bc174/08_roleplay_qa/02_hotel_admin/05_req25_approved_flash_and_queue_1440.png",
+      "evidence/bc174/08_roleplay_qa/03_operator/05_req24_after_reject_flash_1440.png",
+      "evidence/bc174/08_roleplay_qa/04_admin_super/07_kiem_duyet_anh_http422_refusal_1440x900.png"
+    ]
+  }
+}

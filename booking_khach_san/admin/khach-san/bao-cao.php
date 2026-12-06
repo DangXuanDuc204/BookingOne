@@ -791,7 +791,7 @@ if ($isCsvExport) {
     header('Content-Disposition: attachment; filename="Bao_Cao_Khach_San_' . $dataScope . '_' . date('Ymd_His') . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Pham_Vi_Du_Lieu', 'Ma_Khach_San', 'Ten_Khach_San', 'Trang_Thai', 'Tong_Don', 'Don_Hop_Le', 'Doanh_Thu_Phong_VND', 'Doanh_Thu_Dich_Vu_VND', 'Gia_Tri_Don_VND', 'Da_Thu_VND', 'Da_Hoan_VND', 'Thuc_Thu_Thuan_VND', 'Hoa_Hong_Du_Kien_VND', 'Hoa_Hong_Thuc_Nhan_VND', 'Con_Phai_Thu_VND']);
+    fputcsv($out, ['Pham_Vi_Du_Lieu', 'Ma_Khach_San', 'Ten_Khach_San', 'Trang_Thai', 'Tong_Don', 'Don_Hop_Le', 'Doanh_Thu_Phong_VND', 'Doanh_Thu_Dich_Vu_VND', 'Gia_Tri_Don_VND', 'Da_Thu_VND', 'Da_Hoan_VND', 'Thuc_Thu_Thuan_VND', 'Hoa_Hong_Du_Kien_VND', 'Hoa_Hong_Thuc_Nhan_VND', 'Con_Phai_Thu_VND'], ',', '"', '\\');
     foreach ($hotelBreakdown as $hb) {
         $net = max(0.0, (float)$hb['da_thu'] - (float)$hb['da_hoan']);
         fputcsv($out, [
@@ -810,7 +810,7 @@ if ($isCsvExport) {
             (float)$hb['hoa_hong'],
             (float)($hb['hoa_hong_thuc_nhan'] ?? 0),
             (float)($hb['con_phai_thu'] ?? 0),
-        ]);
+        ], ',', '"', '\\');
     }
     fclose($out);
     exit;
@@ -827,7 +827,7 @@ if ($isDailyCsv) {
         'Doanh_Thu_Phong_VND', 'Doanh_Thu_Dich_Vu_VND', 'Phu_Thu_Phat_Sinh_VND',
         'Gia_Tri_Don_Hop_Le_VND', 'Da_Thu_VND', 'Da_Hoan_VND', 'Thuc_Thu_Thuan_VND',
         'Hoa_Hong_Du_Kien_VND', 'Hoa_Hong_Thuc_Nhan_VND',
-    ]);
+    ], ',', '"', '\\');
     foreach ($dailySeries as $dr) {
         fputcsv($out, [
             (string)$dr['ngay'],
@@ -844,7 +844,7 @@ if ($isDailyCsv) {
             (float)$dr['thuc_thu'],
             (float)$dr['hoa_hong_dk'],
             (float)$dr['hoa_hong_tn'],
-        ]);
+        ], ',', '"', '\\');
     }
     fclose($out);
     exit;
@@ -1421,7 +1421,7 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
 
 <?php if (!empty($monthlySeries) || !empty($gatewayRows)): ?>
 <script src="<?= BASE_URL ?>assets/js/vendor/chart.umd.min.js"></script>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function() {
     if (typeof Chart === 'undefined') return;
     var rows = <?= json_encode($monthlySeries, JSON_UNESCAPED_UNICODE) ?>;

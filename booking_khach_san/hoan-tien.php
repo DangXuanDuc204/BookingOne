@@ -245,7 +245,7 @@ include 'includes/navbar.php';
                 <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Gửi yêu cầu</button>
             </div>
         </form>
-        <script>
+        <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
         (function(){
             var sel = document.getElementById('refundMethodSelect');
             var box = document.getElementById('bankRefundFields');

@@ -40,9 +40,106 @@ if (!defined('BOOKINGONE_IS_HTTPS')) {
     define('BOOKINGONE_IS_HTTPS', $boIsHttps);
 }
 
-// [BC172 SEC-P1-07 / BC173 GATE 30] Gửi HTTP Security Headers chuẩn thương mại trên mọi web request
-// - Loại bỏ 'unsafe-eval', http://127.0.0.1:5000, http://localhost:5000 (AI proxy qua PHP server-side) và wildcard http: trên img-src.
-// - Giữ 'unsafe-inline' tạm thời cho tới khi toàn bộ <script>/<style> inline được gắn per-request CSP nonce (xem DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md).
+// [BC174 WR-NFR-002] Helper kiểm tra HTTPS và sinh per-request cryptographic CSP nonce (128-bit CSPRNG)
+if (!function_exists('boIsHttpsRequest')) {
+    function boIsHttpsRequest(): bool
+    {
+        if (defined('BOOKINGONE_IS_HTTPS')) {
+            return (bool)BOOKINGONE_IS_HTTPS;
+        }
+        $trustProxy = defined('BOOKINGONE_TRUST_PROXY') && BOOKINGONE_TRUST_PROXY === true;
+        $forwardedProto = '';
+        if ($trustProxy && !empty($_SERVER['HTTP_X_FORWARDED_PROTO'])) {
+            $forwardedProto = strtolower(trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_PROTO'])[0]));
+        }
+        return (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
+            || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443)
+            || ($trustProxy && $forwardedProto === 'https');
+    }
+}
+
+if (!function_exists('boCspNonce')) {
+    function boCspNonce(): string
+    {
+        static $nonce = null;
+        if ($nonce === null) {
+            if (defined('BOOKINGONE_CSP_NONCE') && is_string(BOOKINGONE_CSP_NONCE) && BOOKINGONE_CSP_NONCE !== '') {
+                $nonce = BOOKINGONE_CSP_NONCE;
+            } else {
+                try {
+                    $nonce = base64_encode(random_bytes(16));
+                } catch (Throwable $e) {
+                    $nonce = base64_encode(substr(hash('sha256', uniqid('bo_csp_', true) . '|' . (string)microtime(true), true), 0, 16));
+                }
+                if (!defined('BOOKINGONE_CSP_NONCE')) {
+                    define('BOOKINGONE_CSP_NONCE', $nonce);
+                }
+            }
+        }
+        return $nonce;
+    }
+}
+
+if (!function_exists('boCspNonceAttr')) {
+    function boCspNonceAttr(): string
+    {
+        return ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"';
+    }
+}
+
+if (!function_exists('boCspResolveScriptRelPath')) {
+    function boCspResolveScriptRelPath(): string
+    {
+        $webRoot = str_replace('\\', '/', realpath(dirname(__DIR__)) ?: dirname(__DIR__));
+        $scriptFile = str_replace('\\', '/', realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) ?: (string)($_SERVER['SCRIPT_FILENAME'] ?? ''));
+
+        if (
+            $scriptFile !== ''
+            && stripos($scriptFile, $webRoot . '/') === 0
+            && strtolower(basename($scriptFile)) !== 'router.php'
+        ) {
+            return strtolower(ltrim(substr($scriptFile, strlen($webRoot) + 1), '/'));
+        }
+
+        $uriPath = (string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? ($_SERVER['SCRIPT_NAME'] ?? '')), PHP_URL_PATH) ?: '');
+        $uriPath = str_replace('\\', '/', $uriPath);
+        foreach (['/BookingOne/', '/PTPMMNM/booking_khach_san/'] as $prefix) {
+            if (stripos($uriPath, $prefix) === 0) {
+                $uriPath = substr($uriPath, strlen($prefix));
+                break;
+            }
+        }
+        $uriPath = ltrim($uriPath, '/');
+        if ($uriPath === '' || substr($uriPath, -1) === '/') {
+            $uriPath .= 'index.php';
+        }
+        return strtolower($uriPath);
+    }
+}
+
+if (!function_exists('boCspUsesLegacyScriptAttr')) {
+    function boCspUsesLegacyScriptAttr(): bool
+    {
+        // Danh sách giới hạn các route kế thừa còn thuộc tính on*= tạm thời (script-src-elem vẫn nghiêm ngặt 0 'unsafe-inline' toàn site).
+        // Mọi route sạch còn lại (index, tim-kiem, khach-san, chi-tiet-khach-san, dang-nhap, dat-phong, goi-y-khach-san, admin/dashboard, admin/phong, ...) áp dụng script-src-attr 'none'.
+        static $legacyRoutes = [
+            'dang-ky.php'                                    => true,
+            'admin/dich-vu/index.php'                        => true,
+            'admin/gia-phong/index.php'                      => true,
+            'admin/ton-phong/index.php'                      => true,
+            'admin/danh-muc/index.php'                       => true,
+            'admin/loai-phong/index.php'                     => true,
+            'admin/nguoi-dung/index.php'                     => true,
+            'admin/kiem-duyet-khach-san/export-hop-dong-pdf.php' => true,
+        ];
+        $rel = boCspResolveScriptRelPath();
+        return isset($legacyRoutes[$rel]);
+    }
+}
+
+// [BC172 SEC-P1-07 / BC173 GATE 30 / BC174 WR-NFR-002] Gửi HTTP Security Headers chuẩn thương mại trên mọi web request
+// - Per-request 128-bit cryptographic CSP nonce trong script-src-elem (KHÔNG CÒN 'unsafe-inline' cho script element toàn hệ thống).
+// - script-src-attr 'none' trên toàn bộ các route sạch; chỉ giữ transitional script-src-attr 'unsafe-inline' trên danh sách route legacy hữu hạn còn on*=.
 // - Tương thích đầy đủ MapLibre GL 4.7.1 (blob: workers), Chart.js 4.4.4, FontAwesome 6.5.0, Google Fonts & VNPAY/Google OAuth.
 if (PHP_SAPI !== 'cli' && !headers_sent()) {
     @header_remove('X-Powered-By');
@@ -50,9 +147,15 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: camera=(), microphone=(), geolocation=(self)');
+    $boCspNonce = boCspNonce();
+    $boScriptAttrDirective = boCspUsesLegacyScriptAttr()
+        ? "script-src-attr 'unsafe-inline'"
+        : "script-src-attr 'none'";
     header(
         "Content-Security-Policy: default-src 'self' https: data: blob:; "
-        . "script-src 'self' 'unsafe-inline' blob: https://maps.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; "
+        . "script-src 'self' 'nonce-{$boCspNonce}' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com; "
+        . "script-src-elem 'self' 'nonce-{$boCspNonce}' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com; "
+        . "{$boScriptAttrDirective}; "
         . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; "
         . "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; "
         . "img-src 'self' data: blob: https:; "
@@ -61,24 +164,26 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
         . "form-action 'self' https:; "
         . "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
     );
-    if ($boIsHttps) {
+    if (boIsHttpsRequest()) {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
     }
 }
 
-// Session — cờ bảo mật strict mode, HttpOnly, SameSite=Lax và Secure khi chạy qua HTTPS / Trusted Proxy HTTPS
+// Session — cờ bảo mật strict mode, HttpOnly, SameSite=Lax và Secure tự động khi chạy qua HTTPS / Trusted Proxy HTTPS
 if (session_status() === PHP_SESSION_NONE) {
+    $boSessionHttps = boIsHttpsRequest();
     @ini_set('session.use_strict_mode', '1');
     @ini_set('session.use_only_cookies', '1');
     @ini_set('session.cookie_httponly', '1');
-    if ($boIsHttps) {
+    @ini_set('session.cookie_samesite', 'Lax');
+    if ($boSessionHttps) {
         @ini_set('session.cookie_secure', '1');
     }
     if (PHP_VERSION_ID >= 70300 && !headers_sent()) {
         session_set_cookie_params([
             'lifetime' => 0,
             'path'     => '/',
-            'secure'   => $boIsHttps,
+            'secure'   => $boSessionHttps,
             'httponly' => true,
             'samesite' => 'Lax',
         ]);

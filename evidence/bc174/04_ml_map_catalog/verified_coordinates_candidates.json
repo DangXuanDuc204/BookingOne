@@ -1,0 +1,1838 @@
+{
+  "artifact_id": "BC174_WAVE1_WR_SRCH_006_VERIFIED_COORDINATES_CANDIDATES",
+  "generated_at": "2026-12-06T17:42:28+07:00",
+  "strict_wave1_read_only": {
+    "database_rows_modified": 0,
+    "zero_fabricated_coordinates": true,
+    "osm_nominatim_usage_policy_compliant": true,
+    "rate_limit_enforced_sec": 1.25,
+    "ota_scraping_performed": false,
+    "total_nominatim_requests_pass1_and_pass2b": 175
+  },
+  "summary": {
+    "total_estimated_hotels_audited": 54,
+    "verified_exact_match_count": 33,
+    "verified_exact_match_breakdown": {
+      "exact_hotel_poi_in_osm": 32,
+      "exact_building_address_in_osm": 1
+    },
+    "street_or_ward_approximate_count": 12,
+    "unverified_keep_centroid_count": 9,
+    "wave2_remaining_estimated_after_safe_update": 21,
+    "verified_unique_osm_ids": 33,
+    "verified_unique_coordinates": 33,
+    "centroid_error_eliminated_km": {
+      "min_km": 0.253,
+      "median_km": 1.513,
+      "max_km": 89.901,
+      "hotels_with_over_10km_error_eliminated": 6
+    },
+    "largest_centroid_errors_eliminated": [
+      {
+        "ma_khach_san": 275,
+        "ten_khach_san": "Mường Thanh Holiday Quảng Bình",
+        "ten_tinh_thanh": "Quảng Trị",
+        "shift_km": 89.901,
+        "osm_ref": "node/6447209434"
+      },
+      {
+        "ma_khach_san": 258,
+        "ten_khach_san": "Mường Thanh Grand Hoàng Mai (Nghệ An)",
+        "ten_tinh_thanh": "Vinh",
+        "shift_km": 64.449,
+        "osm_ref": "node/4385155690"
+      },
+      {
+        "ma_khach_san": 232,
+        "ten_khach_san": "Mường Thanh Grand Quảng Nam",
+        "ten_tinh_thanh": "Đà Nẵng",
+        "shift_km": 62.74,
+        "osm_ref": "node/5167300634"
+      },
+      {
+        "ma_khach_san": 243,
+        "ten_khach_san": "Mường Thanh Grand Hà Tĩnh",
+        "ten_tinh_thanh": "Hà Tĩnh",
+        "shift_km": 57.513,
+        "osm_ref": "node/12887963201"
+      },
+      {
+        "ma_khach_san": 261,
+        "ten_khach_san": "Mường Thanh Luxury Diễn Lâm",
+        "ten_tinh_thanh": "Vinh",
+        "shift_km": 54.462,
+        "osm_ref": "node/14180318427"
+      },
+      {
+        "ma_khach_san": 227,
+        "ten_khach_san": "Mường Thanh Luxury Bắc Giang",
+        "ten_tinh_thanh": "Bắc Ninh",
+        "shift_km": 16.936,
+        "osm_ref": "way/1050691171"
+      },
+      {
+        "ma_khach_san": 242,
+        "ten_khach_san": "Mường Thanh Grand Xa La",
+        "ten_tinh_thanh": "Hà Nội",
+        "shift_km": 9.948,
+        "osm_ref": "way/938437580"
+      },
+      {
+        "ma_khach_san": 240,
+        "ten_khach_san": "Mường Thanh Grand Hà Nội",
+        "ten_tinh_thanh": "Hà Nội",
+        "shift_km": 7.151,
+        "osm_ref": "way/905067707"
+      }
+    ]
+  },
+  "wave2_safe_update_governance": {
+    "rule": "ONLY update rows with verification_tier='VERIFIED_EXACT_MATCH' AND wave2_safe_for_db_update=true. Set Vi_Do, Kinh_Do, Toa_Do_Uoc_Luong=0, Muc_Do_Chinh_Xac_Toa_Do='chinh_xac_dia_chi', and append OSM provenance ('osm_type/osm_id @ queried_at_utc') in Nguon_Du_Lieu or dedicated provenance column. NEVER update STREET_OR_WARD_APPROXIMATE or UNVERIFIED_KEEP_CENTROID (strictly keep Toa_Do_Uoc_Luong=1).",
+    "exact_safe_hotel_ids": [
+      227,
+      228,
+      229,
+      230,
+      231,
+      232,
+      235,
+      238,
+      240,
+      241,
+      242,
+      243,
+      247,
+      248,
+      250,
+      252,
+      254,
+      258,
+      261,
+      262,
+      263,
+      267,
+      269,
+      271,
+      273,
+      274,
+      275,
+      278,
+      279,
+      280,
+      281,
+      282,
+      284
+    ],
+    "keep_estimated_hotel_ids": [
+      233,
+      234,
+      236,
+      237,
+      244,
+      245,
+      246,
+      249,
+      255,
+      256,
+      257,
+      259,
+      260,
+      264,
+      265,
+      266,
+      268,
+      270,
+      272,
+      276,
+      283
+    ]
+  },
+  "candidates": [
+    {
+      "ma_khach_san": 281,
+      "ten_khach_san": "Mường Thanh Grand Sài Gòn Centre",
+      "ma_tinh_thanh": 1,
+      "ten_tinh_thanh": "TP. Hồ Chí Minh",
+      "dia_chi_db": "Số 8-8A Mạc Đĩnh Chi, Phường Sài Gòn, Thành phố Hồ Chí Minh, Việt Nam",
+      "current_centroid": {
+        "lat": 10.7769,
+        "lng": 106.7009,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 10.784197,
+        "lng": 106.700532
+      },
+      "centroid_shift_km": 0.812,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 801958369,
+        "osm_url": "https://www.openstreetmap.org/way/801958369",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Khách Sạn Mường Thanh Sài Gòn Centre",
+        "display_name": "Khách Sạn Mường Thanh Sài Gòn Centre, 8A, Đường Mạc Đĩnh Chi, Khu phố 2, Phường Sài Gòn, Thành phố Hồ Chí Minh, 71016, Việt Nam",
+        "importance": 6.703364614323671e-05,
+        "source_query": "Khách sạn Mường Thanh Sài Gòn Centre, TP. Hồ Chí Minh, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:34:04+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Khách Sạn Mường Thanh Sài Gòn Centre' at exact 8A Đường Mạc Đĩnh Chi, Phường Sài Gòn, TP. Hồ Chí Minh."
+    },
+    {
+      "ma_khach_san": 283,
+      "ten_khach_san": "Mường Thanh Luxury Sài Gòn",
+      "ma_tinh_thanh": 1,
+      "ten_tinh_thanh": "TP. Hồ Chí Minh",
+      "dia_chi_db": "Số 261C, Đường Nguyễn Văn Trỗi, Phường Phú Nhuận, TP Hồ Chí Minh, Việt Nam",
+      "current_centroid": {
+        "lat": 10.7769,
+        "lng": 106.7009,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "STREET_OR_WARD_APPROXIMATE",
+      "match_basis": "street_segment_only_no_exact_building_or_poi",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "approximate_osm_reference": {
+        "lat": 10.799108,
+        "lng": 106.66969,
+        "osm_type": "way",
+        "osm_id": 864549476,
+        "category": "highway",
+        "type": "primary",
+        "display_name": "Đường Nguyễn Văn Trỗi, Khu phố 1, Phường Phú Nhuận, Thành phố Hồ Chí Minh, 72221, Việt Nam",
+        "importance": 0.05340036697947658,
+        "queried_at_utc": "2026-12-06T10:39:10+00:00"
+      },
+      "audit_note": "Matched street highway/primary 'Đường Nguyễn Văn Trỗi, Phường Phú Nhuận, TP. HCM' only; no exact building 261C or hotel POI in OSM. Keep Toa_Do_Uoc_Luong=1."
+    },
+    {
+      "ma_khach_san": 240,
+      "ten_khach_san": "Mường Thanh Grand Hà Nội",
+      "ma_tinh_thanh": 2,
+      "ten_tinh_thanh": "Hà Nội",
+      "dia_chi_db": "Lô CC2 Khu Bắc Linh Đàm, phường Định Công, thành phố Hà Nội, Việt Nam",
+      "current_centroid": {
+        "lat": 21.0285,
+        "lng": 105.8542,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 20.969436,
+        "lng": 105.82696
+      },
+      "centroid_shift_km": 7.151,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 905067707,
+        "osm_url": "https://www.openstreetmap.org/way/905067707",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Khách sạn Mường Thanh Grand Hà Nội",
+        "display_name": "Khách sạn Mường Thanh Grand Hà Nội, CC2, Đường Nghiêm Xuân Yêm, Khu đô thị Bắc Linh Đàm mở rộng, Kẻ Lủ, Định Công, Phường Định Công, Hà Nội, 11717, Việt Nam",
+        "importance": 7.283054856179167e-05,
+        "source_query": "Khách sạn Mường Thanh Hà Nội, Hà Nội, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:34:11+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Khách sạn Mường Thanh Grand Hà Nội' at exact Lô CC2 Khu đô thị Bắc Linh Đàm, Phường Định Công, Hà Nội (distinct from 78 Thợ Nhuộm)."
+    },
+    {
+      "ma_khach_san": 241,
+      "ten_khach_san": "Mường Thanh Grand Hà Nội Centre",
+      "ma_tinh_thanh": 2,
+      "ten_tinh_thanh": "Hà Nội",
+      "dia_chi_db": "Số 78, phố Thợ Nhuộm, phường Cửa Nam, thành phố Hà Nội, Việt Nam",
+      "current_centroid": {
+        "lat": 21.0285,
+        "lng": 105.8542,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 21.023313,
+        "lng": 105.847631
+      },
+      "centroid_shift_km": 0.893,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 704147367,
+        "osm_url": "https://www.openstreetmap.org/way/704147367",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Khách sạn Mường Thanh Grand Hà Nội",
+        "display_name": "Khách sạn Mường Thanh Grand Hà Nội, 78, Phố Thợ Nhuộm, Tổ dân phố Dã Tượng, Phường Cửa Nam, Hà Nội, 11018, Việt Nam",
+        "importance": 7.283054856179167e-05,
+        "source_query": "Khách sạn Mường Thanh Hà Nội, Hà Nội, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:34:11+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Khách sạn Mường Thanh Grand Hà Nội' at exact 78 Phố Thợ Nhuộm, Phường Cửa Nam, Hà Nội (distinct from Bắc Linh Đàm)."
+    },
+    {
+      "ma_khach_san": 242,
+      "ten_khach_san": "Mường Thanh Grand Xa La",
+      "ma_tinh_thanh": 2,
+      "ten_tinh_thanh": "Hà Nội",
+      "dia_chi_db": "Số 66, đường Phúc La, Khu đô thị Xa La, phường Hà Đông, thành phố Hà Nội, Việt Nam",
+      "current_centroid": {
+        "lat": 21.0285,
+        "lng": 105.8542,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 20.960541,
+        "lng": 105.791878
+      },
+      "centroid_shift_km": 9.948,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 938437580,
+        "osm_url": "https://www.openstreetmap.org/way/938437580",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Mường Thanh Grand Xa La",
+        "display_name": "Mường Thanh Grand Xa La, 66, Phố Phúc La, Khu đô thị Xa La, Phường Hà Đông, Hữu Lê, Hà Nội, 12123, Việt Nam",
+        "importance": 7.283054856179167e-05,
+        "source_query": "Khách sạn Mường Thanh Hà Nội, Hà Nội, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:34:11+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Mường Thanh Grand Xa La' at exact 66 Phố Phúc La, Khu đô thị Xa La, Phường Hà Đông, Hà Nội."
+    },
+    {
+      "ma_khach_san": 232,
+      "ten_khach_san": "Mường Thanh Grand Quảng Nam",
+      "ma_tinh_thanh": 3,
+      "ten_tinh_thanh": "Đà Nẵng",
+      "dia_chi_db": "351A Hùng Vương, Phường Tam Kỳ, Thành phố Đà Nẵng, Việt Nam",
+      "current_centroid": {
+        "lat": 16.0544,
+        "lng": 108.2022,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 15.561084,
+        "lng": 108.486831
+      },
+      "centroid_shift_km": 62.74,
+      "osm_provenance": {
+        "osm_type": "node",
+        "osm_id": 5167300634,
+        "osm_url": "https://www.openstreetmap.org/node/5167300634",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Mường Thanh Quảng Nam",
+        "display_name": "Mường Thanh Quảng Nam, Đường Huỳnh Thúc Kháng, Phường Tam Kỳ, Tam Kỳ, Thành phố Đà Nẵng, 51119, Việt Nam",
+        "importance": 4.509269855797692e-05,
+        "source_query": "Khách sạn Mường Thanh Quảng Nam, Đà Nẵng, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:34:20+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Mường Thanh Quảng Nam' at Phường Tam Kỳ (corner Hùng Vương / Huỳnh Thúc Kháng), Thành phố Đà Nẵng (sole Mường Thanh hotel in Tam Kỳ; eliminates 62.7 km centroid error)."
+    },
+    {
+      "ma_khach_san": 234,
+      "ten_khach_san": "Mường Thanh Luxury Sông Hàn",
+      "ma_tinh_thanh": 3,
+      "ten_tinh_thanh": "Đà Nẵng",
+      "dia_chi_db": "115 Nguyễn Văn Linh, Phường Hải Châu, Thành phố Đà Nẵng, Việt Nam",
+      "current_centroid": {
+        "lat": 16.0544,
+        "lng": 108.2022,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "STREET_OR_WARD_APPROXIMATE",
+      "match_basis": "street_segment_only_no_exact_building_or_poi",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "approximate_osm_reference": {
+        "lat": 16.060263,
+        "lng": 108.213763,
+        "osm_type": "way",
+        "osm_id": 295449627,
+        "category": "highway",
+        "type": "primary",
+        "display_name": "Đường Nguyễn Văn Linh, Tổ dân phố 21 Vĩnh Trung, Tổ dân phố 50 Nam Dương, Phường Hải Châu, Thành phố Đà Nẵng, 50206, Việt Nam",
+        "importance": 0.05339795300221252,
+        "queried_at_utc": "2026-12-06T10:39:13+00:00"
+      },
+      "audit_note": "Matched street highway/primary 'Đường Nguyễn Văn Linh, Phường Hải Châu, Đà Nẵng' only; no exact building 115 or hotel POI in OSM. Keep Toa_Do_Uoc_Luong=1."
+    },
+    {
+      "ma_khach_san": 250,
+      "ten_khach_san": "Mường Thanh Holiday Đà Lạt",
+      "ma_tinh_thanh": 4,
+      "ten_tinh_thanh": "Đà Lạt",
+      "dia_chi_db": "Số 42, đường Phan Bội Châu, Phường Xuân Hương, Tỉnh Lâm Đồng, Việt Nam",
+      "current_centroid": {
+        "lat": 11.9404,
+        "lng": 108.4583,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 11.943752,
+        "lng": 108.439997
+      },
+      "centroid_shift_km": 2.026,
+      "osm_provenance": {
+        "osm_type": "node",
+        "osm_id": 1152347479,
+        "osm_url": "https://www.openstreetmap.org/node/1152347479",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Khách sạn Mường Thanh Holiday Đà Lạt",
+        "display_name": "Khách sạn Mường Thanh Holiday Đà Lạt, 42, Phan Bội Châu, Khu Golf Valley, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 66100, Việt Nam",
+        "importance": 5.7698176546837834e-05,
+        "source_query": "Mường Thanh Holiday Đà Lạt, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:34:26+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Khách sạn Mường Thanh Holiday Đà Lạt' at exact 42 Phan Bội Châu, Phường Xuân Hương - Đà Lạt, Tỉnh Lâm Đồng."
+    },
+    {
+      "ma_khach_san": 245,
+      "ten_khach_san": "Mường Thanh Grand Nha Trang",
+      "ma_tinh_thanh": 5,
+      "ten_tinh_thanh": "Nha Trang",
+      "dia_chi_db": "Số 6 Dương Hiến Quyền, phường Bắc Nha Trang, tỉnh Khánh Hòa, Việt Nam",
+      "current_centroid": {
+        "lat": 12.2388,
+        "lng": 109.1967,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "STREET_OR_WARD_APPROXIMATE",
+      "match_basis": "street_segment_only_no_exact_building_or_poi",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "approximate_osm_reference": {
+        "lat": 12.289916,
+        "lng": 109.205677,
+        "osm_type": "way",
+        "osm_id": 1356597154,
+        "category": "highway",
+        "type": "residential",
+        "display_name": "Dương Hiến Quyền, Phường Bắc Nha Trang, Nha Trang, Khánh Hòa, Việt Nam",
+        "importance": 0.053370834668497714,
+        "queried_at_utc": "2026-12-06T10:34:28+00:00"
+      },
+      "audit_note": "Matched street highway/residential 'Dương Hiến Quyền, Phường Bắc Nha Trang, Khánh Hòa' only; no exact building #6 or hotel POI in OSM. Keep Toa_Do_Uoc_Luong=1."
+    },
+    {
+      "ma_khach_san": 246,
+      "ten_khach_san": "Mường Thanh Luxury Khánh Hòa",
+      "ma_tinh_thanh": 5,
+      "ten_tinh_thanh": "Nha Trang",
+      "dia_chi_db": "Khu 1 - Khu dân cư Cồn Tân Lập, Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam",
+      "current_centroid": {
+        "lat": 12.2388,
+        "lng": 109.1967,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "UNVERIFIED_KEEP_CENTROID",
+      "match_basis": "no_reliable_osm_match",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "audit_note": "No distinct OSM POI for Mường Thanh Luxury Khánh Hòa at Cồn Tân Lập (explicitly rejected 60 Trần Phú way/232453953 and Viễn Triều way/777337269 to avoid cross-branch error)."
+    },
+    {
+      "ma_khach_san": 247,
+      "ten_khach_san": "Mường Thanh Luxury Nha Trang",
+      "ma_tinh_thanh": 5,
+      "ten_tinh_thanh": "Nha Trang",
+      "dia_chi_db": "Số 60, đường Trần Phú, phường Nha Trang, tỉnh Khánh Hòa, Việt Nam",
+      "current_centroid": {
+        "lat": 12.2388,
+        "lng": 109.1967,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_street",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 12.236536,
+        "lng": 109.196494
+      },
+      "centroid_shift_km": 0.253,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 232453953,
+        "osm_url": "https://www.openstreetmap.org/way/232453953",
+        "category": "building",
+        "type": "apartments",
+        "osm_name": "Mường Thanh Luxury",
+        "display_name": "Mường Thanh Luxury, Trần Phú, Phước Hòa, Phường Nha Trang, Nha Trang, Khánh Hòa, 48058, Việt Nam",
+        "importance": 5.969710841530507e-05,
+        "source_query": "Mường Thanh Luxury Khánh Hòa, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:34:31+00:00"
+      },
+      "audit_note": "OSM building/apartments 'Mường Thanh Luxury' (46-story tower) on Đường Trần Phú, Phường Nha Trang, Khánh Hòa (60 Trần Phú; distinct from Viễn Triều & Cồn Tân Lập)."
+    },
+    {
+      "ma_khach_san": 248,
+      "ten_khach_san": "Mường Thanh Luxury Viễn Triều",
+      "ma_tinh_thanh": 5,
+      "ten_tinh_thanh": "Nha Trang",
+      "dia_chi_db": "Khu Bãi Dương, đường Hòn Chồng, phường Bắc Nha Trang, tỉnh Khánh Hòa, Việt Nam",
+      "current_centroid": {
+        "lat": 12.2388,
+        "lng": 109.1967,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_ward",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 12.273993,
+        "lng": 109.201355
+      },
+      "centroid_shift_km": 3.946,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 777337269,
+        "osm_url": "https://www.openstreetmap.org/way/777337269",
+        "category": "building",
+        "type": "apartments",
+        "osm_name": "Muong Thanh Luxury Vien Trieu",
+        "display_name": "Muong Thanh Luxury Vien Trieu, OC1 parking, Muong Thanh Oceanus Apartment, Phường Bắc Nha Trang, Nha Trang, Khánh Hòa, 57100, Việt Nam",
+        "importance": 5.969710841530507e-05,
+        "source_query": "Mường Thanh Luxury Viễn Triều, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:34:33+00:00"
+      },
+      "audit_note": "OSM building/apartments 'Muong Thanh Luxury Vien Trieu' at Muong Thanh Oceanus Apartment, Phường Bắc Nha Trang, Khánh Hòa."
+    },
+    {
+      "ma_khach_san": 282,
+      "ten_khach_san": "Mường Thanh Holiday Vũng Tàu",
+      "ma_tinh_thanh": 6,
+      "ten_tinh_thanh": "Vũng Tàu",
+      "dia_chi_db": "Số 9 Thống Nhất, phường Vũng Tàu, thành phố Hồ Chí Minh, Việt Nam",
+      "current_centroid": {
+        "lat": 10.346,
+        "lng": 107.0843,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_street",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 10.345951,
+        "lng": 107.075433
+      },
+      "centroid_shift_km": 0.97,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 118950645,
+        "osm_url": "https://www.openstreetmap.org/way/118950645",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Mường Thanh Hotel",
+        "display_name": "Mường Thanh Hotel, Thống Nhất, Bãi Trước, Phường Vũng Tàu, Thành phố Hồ Chí Minh, 78223, Việt Nam",
+        "importance": 5.667124437319017e-05,
+        "source_query": "Khách sạn Mường Thanh Sài Gòn, TP. Hồ Chí Minh, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:34:08+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Mường Thanh Hotel' on Đường Thống Nhất, Bãi Trước, Phường Vũng Tàu (sole Mường Thanh hotel in Vũng Tàu)."
+    },
+    {
+      "ma_khach_san": 280,
+      "ten_khach_san": "Mường Thanh Holiday Huế",
+      "ma_tinh_thanh": 8,
+      "ten_tinh_thanh": "Huế",
+      "dia_chi_db": "Số 38 Lê Lợi, Phường Thuận Hóa, Thành phố Huế, Việt Nam",
+      "current_centroid": {
+        "lat": 16.4637,
+        "lng": 107.5909,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_building_address_via_ground_floor_poi",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 16.469496,
+        "lng": 107.593337
+      },
+      "centroid_shift_km": 0.695,
+      "osm_provenance": {
+        "osm_type": "node",
+        "osm_id": 7127627927,
+        "osm_url": "https://www.openstreetmap.org/node/7127627927",
+        "category": "amenity",
+        "type": "cafe",
+        "osm_name": "Highlands Coffee",
+        "display_name": "Highlands Coffee, 38, Lê Lợi, Tổ dân phố 2, Phường Thuận Hoá, Hương Thuỷ, Thành phố Huế, 49118, Việt Nam",
+        "importance": 6.297627222090512e-05,
+        "source_query": "38 Lê Lợi, Huế, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:34:39+00:00"
+      },
+      "audit_note": "OSM exact building address match (house_number='38', road='Lê Lợi', suburb='Phường Thuận Hoá', ISO VN-26) via ground-floor Highlands Coffee POI at exact 38 Lê Lợi building of Mường Thanh Holiday Huế."
+    },
+    {
+      "ma_khach_san": 233,
+      "ten_khach_san": "Mường Thanh Holiday Hội An",
+      "ma_tinh_thanh": 9,
+      "ten_tinh_thanh": "Hội An",
+      "dia_chi_db": "Khu Ô9, KĐT Phước Trạch - Phước Hải, Đường Âu Cơ, Phường Hội An Đông, Thành phố Đà Nẵng,Việt Nam",
+      "current_centroid": {
+        "lat": 15.8801,
+        "lng": 108.338,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "UNVERIFIED_KEEP_CENTROID",
+      "match_basis": "no_reliable_osm_match",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "audit_note": "No OSM POI or street match for Khu Ô9, KĐT Phước Trạch - Phước Hải, Đường Âu Cơ, Hội An Đông."
+    },
+    {
+      "ma_khach_san": 254,
+      "ten_khach_san": "Mường Thanh Sa Pa",
+      "ma_tinh_thanh": 10,
+      "ten_tinh_thanh": "Sa Pa",
+      "dia_chi_db": "Số 044 Ngũ Chỉ Sơn, Tổ 1, phường Sa Pa, tỉnh Lào Cai, Việt Nam",
+      "current_centroid": {
+        "lat": 22.3364,
+        "lng": 103.8438,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 22.337946,
+        "lng": 103.848329
+      },
+      "centroid_shift_km": 0.497,
+      "osm_provenance": {
+        "osm_type": "node",
+        "osm_id": 4198265989,
+        "osm_url": "https://www.openstreetmap.org/node/4198265989",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Muong Thanh Sapa Hotel",
+        "display_name": "Muong Thanh Sapa Hotel, 44, Đường Ngũ Chỉ Sơn, Sapa, Phường Sa Pa, Tỉnh Lào Cai, 33300, Việt Nam",
+        "importance": 4.782864118405459e-05,
+        "source_query": "Mường Thanh Sa Pa, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:34:46+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Muong Thanh Sapa Hotel' at exact 44 Đường Ngũ Chỉ Sơn, Phường Sa Pa, Tỉnh Lào Cai."
+    },
+    {
+      "ma_khach_san": 268,
+      "ten_khach_san": "Mường Thanh Grand Bãi Cháy",
+      "ma_tinh_thanh": 11,
+      "ten_tinh_thanh": "Hạ Long",
+      "dia_chi_db": "Số 20, đường Hạ Long, Phường Bãi Cháy, Tỉnh Quảng Ninh, Việt Nam",
+      "current_centroid": {
+        "lat": 20.9599,
+        "lng": 107.0425,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "STREET_OR_WARD_APPROXIMATE",
+      "match_basis": "street_segment_only_no_exact_building_or_poi",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "approximate_osm_reference": {
+        "lat": 20.951655,
+        "lng": 107.042886,
+        "osm_type": "way",
+        "osm_id": 673345667,
+        "category": "highway",
+        "type": "primary",
+        "display_name": "Đường Hạ Long, Phường Bãi Cháy, Thành phố Quảng Ninh, 01000, Việt Nam",
+        "importance": 0.05338385824368654,
+        "queried_at_utc": "2026-12-06T10:39:25+00:00"
+      },
+      "audit_note": "Matched street highway/primary 'Đường Hạ Long, Phường Bãi Cháy, Quảng Ninh' only; no exact building #20 or distinct Grand Bãi Cháy POI in OSM. Keep Toa_Do_Uoc_Luong=1."
+    },
+    {
+      "ma_khach_san": 269,
+      "ten_khach_san": "Mường Thanh Grand Hạ Long",
+      "ma_tinh_thanh": 11,
+      "ten_tinh_thanh": "Hạ Long",
+      "dia_chi_db": "Ô 7, Lô 20, khu Đông Hùng Thắng, phường Bãi Cháy, thành phố Quảng Ninh, Việt Nam",
+      "current_centroid": {
+        "lat": 20.9599,
+        "lng": 107.0425,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_ward",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 20.954247,
+        "lng": 107.022384
+      },
+      "centroid_shift_km": 2.181,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 674647546,
+        "osm_url": "https://www.openstreetmap.org/way/674647546",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Mường Thanh Grand Hạ Long",
+        "display_name": "Mường Thanh Grand Hạ Long, Đường Hoàng Quốc Việt, Cái Dăm, Phường Bãi Cháy, Thành phố Quảng Ninh, Việt Nam",
+        "importance": 5.052491035320085e-05,
+        "source_query": "Mường Thanh Grand Hạ Long, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:34:51+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Mường Thanh Grand Hạ Long' at Cái Dăm / Đông Hùng Thắng, Phường Bãi Cháy, Quảng Ninh."
+    },
+    {
+      "ma_khach_san": 270,
+      "ten_khach_san": "Mường Thanh Holiday Suối Mơ",
+      "ma_tinh_thanh": 11,
+      "ten_tinh_thanh": "Hạ Long",
+      "dia_chi_db": "Tổ 7 khu 4, phường Bãi Cháy, tỉnh Quảng Ninh, Việt Nam",
+      "current_centroid": {
+        "lat": 20.9599,
+        "lng": 107.0425,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "UNVERIFIED_KEEP_CENTROID",
+      "match_basis": "no_reliable_osm_match",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "audit_note": "No OSM POI or street match for Mường Thanh Holiday Suối Mơ (Tổ 7 khu 4, Bãi Cháy, Quảng Ninh)."
+    },
+    {
+      "ma_khach_san": 271,
+      "ten_khach_san": "Mường Thanh Luxury Hạ Long Centre",
+      "ma_tinh_thanh": 11,
+      "ten_tinh_thanh": "Hạ Long",
+      "dia_chi_db": "Đường Hạ Long, Phường Bãi Cháy, Tỉnh Quảng Ninh, Việt Nam",
+      "current_centroid": {
+        "lat": 20.9599,
+        "lng": 107.0425,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_street",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 20.955826,
+        "lng": 107.047721
+      },
+      "centroid_shift_km": 0.706,
+      "osm_provenance": {
+        "osm_type": "relation",
+        "osm_id": 19730970,
+        "osm_url": "https://www.openstreetmap.org/relation/19730970",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Khách sạn Mường Thanh Luxury Hạ Long Centre",
+        "display_name": "Khách sạn Mường Thanh Luxury Hạ Long Centre, Đường Hạ Long, Phường Bãi Cháy, Thành phố Quảng Ninh, 01000, Việt Nam",
+        "importance": 5.052491035320085e-05,
+        "source_query": "Khách sạn Mường Thanh Bãi Cháy, Hạ Long, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:34:49+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Khách sạn Mường Thanh Luxury Hạ Long Centre' on Đường Hạ Long, Phường Bãi Cháy, Quảng Ninh (distinct relation from KS#273)."
+    },
+    {
+      "ma_khach_san": 272,
+      "ten_khach_san": "Mường Thanh Luxury Hạ Long Centre II",
+      "ma_tinh_thanh": 11,
+      "ten_tinh_thanh": "Hạ Long",
+      "dia_chi_db": "Khu 2 Đường Hạ Long, Phường Bãi Cháy, Tỉnh Quảng Ninh, Việt Nam",
+      "current_centroid": {
+        "lat": 20.9599,
+        "lng": 107.0425,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "UNVERIFIED_KEEP_CENTROID",
+      "match_basis": "no_reliable_osm_match",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "audit_note": "No distinct OSM POI for Mường Thanh Luxury Hạ Long Centre II separate from Hạ Long Centre (KS#271 relation/19730970) and Quảng Ninh (KS#273 relation/19032748)."
+    },
+    {
+      "ma_khach_san": 273,
+      "ten_khach_san": "Mường Thanh Luxury Quảng Ninh",
+      "ma_tinh_thanh": 11,
+      "ten_tinh_thanh": "Hạ Long",
+      "dia_chi_db": "Tổ 1, khu 2, phường Bãi Cháy, tỉnh Quảng Ninh, Việt Nam",
+      "current_centroid": {
+        "lat": 20.9599,
+        "lng": 107.0425,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_street",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 20.956381,
+        "lng": 107.049178
+      },
+      "centroid_shift_km": 0.796,
+      "osm_provenance": {
+        "osm_type": "relation",
+        "osm_id": 19032748,
+        "osm_url": "https://www.openstreetmap.org/relation/19032748",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Khách sạn Mường Thanh Luxury Quảng Ninh",
+        "display_name": "Khách sạn Mường Thanh Luxury Quảng Ninh, Đường Hạ Long, Phường Bãi Cháy, Thành phố Quảng Ninh, 01000, Việt Nam",
+        "importance": 5.052491035320085e-05,
+        "source_query": "Mường Thanh Luxury Quảng Ninh, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:35:03+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Khách sạn Mường Thanh Luxury Quảng Ninh' on Đường Hạ Long, Phường Bãi Cháy, Quảng Ninh (distinct relation 163m NE of KS#271)."
+    },
+    {
+      "ma_khach_san": 265,
+      "ten_khach_san": "Mường Thanh Luxury Hà Nam",
+      "ma_tinh_thanh": 13,
+      "ten_tinh_thanh": "Ninh Bình",
+      "dia_chi_db": "Khu Đất phía Bắc Cầu Hồng Phú, Phường Phủ Lý, Tỉnh Ninh Bình, Việt Nam",
+      "current_centroid": {
+        "lat": 20.2506,
+        "lng": 105.9745,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "UNVERIFIED_KEEP_CENTROID",
+      "match_basis": "no_reliable_osm_match",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "audit_note": "No OSM POI or street match for Mường Thanh Luxury Hà Nam (Khu Đất phía Bắc Cầu Hồng Phú, Phủ Lý, Ninh Bình)."
+    },
+    {
+      "ma_khach_san": 266,
+      "ten_khach_san": "Mường Thanh Luxury Ninh Bình",
+      "ma_tinh_thanh": 13,
+      "ten_tinh_thanh": "Ninh Bình",
+      "dia_chi_db": "Đường Đinh Tiên Hoàng, Tổ dân phố Ninh Khánh 3, Phường Hoa Lư, Tỉnh Ninh Bình",
+      "current_centroid": {
+        "lat": 20.2506,
+        "lng": 105.9745,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "STREET_OR_WARD_APPROXIMATE",
+      "match_basis": "street_segment_only_no_exact_building_or_poi",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "approximate_osm_reference": {
+        "lat": 20.265166,
+        "lng": 105.973563,
+        "osm_type": "way",
+        "osm_id": 236972989,
+        "category": "highway",
+        "type": "secondary",
+        "display_name": "Đường Đinh Tiên Hoàng, Đông Thành, P. Hoa Lư, Phường Hoa Lư, Tỉnh Ninh Bình, 08000, Việt Nam",
+        "importance": 0.05338637140459293,
+        "queried_at_utc": "2026-12-06T10:35:09+00:00"
+      },
+      "audit_note": "Matched street highway/secondary 'Đường Đinh Tiên Hoàng, Phường Hoa Lư, Ninh Bình' only; no exact hotel POI in OSM. Keep Toa_Do_Uoc_Luong=1."
+    },
+    {
+      "ma_khach_san": 230,
+      "ten_khach_san": "Mường Thanh Luxury Cần Thơ",
+      "ma_tinh_thanh": 15,
+      "ten_tinh_thanh": "Cần Thơ",
+      "dia_chi_db": "Khu E1, Cồn Cái Khế, Phường Cái Khế, Thành phố Cần Thơ, Việt Nam",
+      "current_centroid": {
+        "lat": 10.0452,
+        "lng": 105.7469,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_ward",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 10.042431,
+        "lng": 105.790168
+      },
+      "centroid_shift_km": 4.747,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 455256288,
+        "osm_url": "https://www.openstreetmap.org/way/455256288",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Mường Thanh Hotel",
+        "display_name": "Mường Thanh Hotel, Vòng Xoay Cái Khế, Phường Cái Khế, Thành phố Cần Thơ, 94111, Việt Nam",
+        "importance": 6.129930571445818e-05,
+        "source_query": "Khách sạn Mường Thanh Cần Thơ, Cần Thơ, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:35:15+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Mường Thanh Hotel' (5-star building footprint; paired with node/5251607348 operator='mường Thanh') at Vòng Xoay Cái Khế, Phường Cái Khế, Thành phố Cần Thơ."
+    },
+    {
+      "ma_khach_san": 227,
+      "ten_khach_san": "Mường Thanh Luxury Bắc Giang",
+      "ma_tinh_thanh": 23,
+      "ten_tinh_thanh": "Bắc Ninh",
+      "dia_chi_db": "Quảng trường 3/2, phường Bắc Giang, tỉnh Bắc Ninh, Việt Nam",
+      "current_centroid": {
+        "lat": 21.1861,
+        "lng": 106.0763,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_ward",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 21.282202,
+        "lng": 106.203075
+      },
+      "centroid_shift_km": 16.936,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 1050691171,
+        "osm_url": "https://www.openstreetmap.org/way/1050691171",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Khách sạn Mường Thanh Grand Bắc Giang",
+        "display_name": "Khách sạn Mường Thanh Grand Bắc Giang, Thân Cảnh Vân, Ngô Quyền, Phường Bắc Giang, Thành phố Bắc Ninh, 26000, Việt Nam",
+        "importance": 4.8228427557748036e-05,
+        "source_query": "Khách sạn Mường Thanh Bắc Giang, Bắc Ninh, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:35:19+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Khách sạn Mường Thanh Grand Bắc Giang' adjacent to Quảng trường 3/2, Phường Bắc Giang, Thành phố Bắc Ninh (eliminates 16.96 km centroid error)."
+    },
+    {
+      "ma_khach_san": 228,
+      "ten_khach_san": "Mường Thanh Luxury Bắc Ninh",
+      "ma_tinh_thanh": 23,
+      "ten_tinh_thanh": "Bắc Ninh",
+      "dia_chi_db": "Số 395, đường Ngô Gia Tự, phường Kinh Bắc, tỉnh Bắc Ninh, Việt Nam",
+      "current_centroid": {
+        "lat": 21.1861,
+        "lng": 106.0763,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 21.183227,
+        "lng": 106.066131
+      },
+      "centroid_shift_km": 1.102,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 964416579,
+        "osm_url": "https://www.openstreetmap.org/way/964416579",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Khách sạn Mường Thanh Luxury Bắc Ninh",
+        "display_name": "Khách sạn Mường Thanh Luxury Bắc Ninh, 395, Đường Ngô Gia Tự, Tiền An 1, Tổ dân phố Tiền An, Phường Kinh Bắc, Kinh Bắc, Thành phố Bắc Ninh, Việt Nam",
+        "importance": 4.515373464556371e-05,
+        "source_query": "Mường Thanh Luxury Bắc Ninh, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:35:20+00:00"
+      },
+      "audit_note": "OSM tourism/hotel building 'Khách sạn Mường Thanh Luxury Bắc Ninh' at exact 395 Đường Ngô Gia Tự, Phường Kinh Bắc, Bắc Ninh."
+    },
+    {
+      "ma_khach_san": 229,
+      "ten_khach_san": "Mường Thanh Luxury Cà Mau",
+      "ma_tinh_thanh": 24,
+      "ten_tinh_thanh": "Cà Mau",
+      "dia_chi_db": "Lô C03A Khu Trung tâm Hành chính chính trị tỉnh Cà Mau, Phường An Xuyên, Tỉnh Cà Mau, Việt Nam",
+      "current_centroid": {
+        "lat": 9.1768,
+        "lng": 105.1524,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 9.189419,
+        "lng": 105.141255
+      },
+      "centroid_shift_km": 1.862,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 1060318605,
+        "osm_url": "https://www.openstreetmap.org/way/1060318605",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Khách sạn Mường Thanh Luxury Cà Mau",
+        "display_name": "Khách sạn Mường Thanh Luxury Cà Mau, Lô C3A - Khu Trung Tâm Hành Chính - Chính Trị Cà Mau, Đường Số 1, Khóm 5, Cà Mau, Phường Tân Thành, Tỉnh Cà Mau, 98100, Việt Nam",
+        "importance": 5.374456397340379e-05,
+        "source_query": "Mường Thanh Luxury Cà Mau, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:35:21+00:00"
+      },
+      "audit_note": "OSM tourism/hotel building 'Khách sạn Mường Thanh Luxury Cà Mau' at exact Lô C3A Khu Trung Tâm Hành Chính - Chính Trị Cà Mau, Tỉnh Cà Mau."
+    },
+    {
+      "ma_khach_san": 231,
+      "ten_khach_san": "Mường Thanh Luxury Cao Bằng",
+      "ma_tinh_thanh": 25,
+      "ten_tinh_thanh": "Cao Bằng",
+      "dia_chi_db": "Số 42 đường Kim Đồng, phường Thục Phán, tỉnh Cao Bằng, Việt Nam",
+      "current_centroid": {
+        "lat": 22.6657,
+        "lng": 106.2579,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 22.662675,
+        "lng": 106.259578
+      },
+      "centroid_shift_km": 0.378,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 1149062825,
+        "osm_url": "https://www.openstreetmap.org/way/1149062825",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Khách sạn Mường Thanh Cao Bằng",
+        "display_name": "Khách sạn Mường Thanh Cao Bằng, 42, Phố Kim Đồng, Phường Thục Phán, Cao Bằng, Tỉnh Cao Bằng, 27000, Việt Nam",
+        "importance": 5.066834515902979e-05,
+        "source_query": "Khách sạn Mường Thanh Cao Bằng, Cao Bằng, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:35:25+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Khách sạn Mường Thanh Cao Bằng' at exact 42 Phố Kim Đồng, Phường Thục Phán, Tỉnh Cao Bằng."
+    },
+    {
+      "ma_khach_san": 235,
+      "ten_khach_san": "Mường Thanh Luxury Buôn Ma Thuột",
+      "ma_tinh_thanh": 26,
+      "ten_tinh_thanh": "Buôn Ma Thuột",
+      "dia_chi_db": "Số 81 Nguyễn Tất Thành, phường Tân An, tỉnh Đắk Lắk, Việt Nam",
+      "current_centroid": {
+        "lat": 12.6667,
+        "lng": 108.05,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 12.692798,
+        "lng": 108.063072
+      },
+      "centroid_shift_km": 3.23,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 1151316824,
+        "osm_url": "https://www.openstreetmap.org/way/1151316824",
+        "category": "building",
+        "type": "hotel",
+        "osm_name": "Khách Sạn Mường Thanh",
+        "display_name": "Khách Sạn Mường Thanh, 81, Nguyễn Tất Thành, Tổ dân phố 1, Phường Tân An, Buôn Ma Thuột, Tỉnh Đắk Lắk, 63119, Việt Nam",
+        "importance": 5.386053253981868e-05,
+        "source_query": "81 Nguyễn Tất Thành, Buôn Ma Thuột, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:35:27+00:00"
+      },
+      "audit_note": "OSM building/hotel 'Khách Sạn Mường Thanh' at exact 81 Nguyễn Tất Thành, Phường Tân An, Buôn Ma Thuột, Tỉnh Đắk Lắk."
+    },
+    {
+      "ma_khach_san": 236,
+      "ten_khach_san": "Mường Thanh Grand Điện Biên Phủ",
+      "ma_tinh_thanh": 27,
+      "ten_tinh_thanh": "Điện Biên Phủ",
+      "dia_chi_db": "Số 514, Đường Võ Nguyên Giáp, Phường Điện Biên Phủ, Tỉnh Điện Biên, Vietnam",
+      "current_centroid": {
+        "lat": 21.386,
+        "lng": 103.023,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "STREET_OR_WARD_APPROXIMATE",
+      "match_basis": "street_segment_only_no_exact_building_or_poi",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "approximate_osm_reference": {
+        "lat": 21.386989,
+        "lng": 103.015604,
+        "osm_type": "way",
+        "osm_id": 1529974336,
+        "category": "highway",
+        "type": "trunk",
+        "display_name": "Đường Võ Nguyên Giáp, Mường Thanh, Điện Biên Phủ, Phường Điện Biên Phủ, Tỉnh Điện Biên, Việt Nam",
+        "importance": 0.05338805142290376,
+        "queried_at_utc": "2026-12-06T10:39:37+00:00"
+      },
+      "audit_note": "Matched street highway/trunk 'Đường Võ Nguyên Giáp, Điện Biên Phủ, Tỉnh Điện Biên' only; no exact building #514 or hotel POI in OSM. Keep Toa_Do_Uoc_Luong=1."
+    },
+    {
+      "ma_khach_san": 237,
+      "ten_khach_san": "Mường Thanh Luxury Điện Biên",
+      "ma_tinh_thanh": 27,
+      "ten_tinh_thanh": "Điện Biên Phủ",
+      "dia_chi_db": "Tổ dân phố 2, Phường Điện Biên Phủ, Tỉnh Điện Biên, Việt Nam",
+      "current_centroid": {
+        "lat": 21.386,
+        "lng": 103.023,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "UNVERIFIED_KEEP_CENTROID",
+      "match_basis": "no_reliable_osm_match",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "audit_note": "No OSM POI for Mường Thanh Luxury Điện Biên (Tổ dân phố 2, Phường Điện Biên Phủ); rejected unrelated hotel 'Khách sạn Hương Bình'."
+    },
+    {
+      "ma_khach_san": 238,
+      "ten_khach_san": "Mường Thanh Grand Gia Lai",
+      "ma_tinh_thanh": 28,
+      "ten_tinh_thanh": "Pleiku",
+      "dia_chi_db": "537 Hùng Vương, Phường Pleiku, tỉnh Gia Lai, Việt Nam",
+      "current_centroid": {
+        "lat": 13.9833,
+        "lng": 108.0,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_ward",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 13.970603,
+        "lng": 108.015734
+      },
+      "centroid_shift_km": 2.208,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 1342195685,
+        "osm_url": "https://www.openstreetmap.org/way/1342195685",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Mường Thanh Gia Lai",
+        "display_name": "Mường Thanh Gia Lai, Trường Chinh, Tổ dân phố 3, Phường Pleiku, Pleiku, Tỉnh Gia Lai, 61111, Việt Nam",
+        "importance": 5.283360036617102e-05,
+        "source_query": "Khách sạn Mường Thanh Gia Lai, Pleiku, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:35:39+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Mường Thanh Gia Lai' at Phường Pleiku (Hùng Vương / Trường Chinh junction), Tỉnh Gia Lai (sole Mường Thanh hotel in Gia Lai)."
+    },
+    {
+      "ma_khach_san": 243,
+      "ten_khach_san": "Mường Thanh Grand Hà Tĩnh",
+      "ma_tinh_thanh": 29,
+      "ten_tinh_thanh": "Hà Tĩnh",
+      "dia_chi_db": "Tổ dân phố Đông Trinh, Phường Sông Trí, Tỉnh Hà Tĩnh, Việt Nam",
+      "current_centroid": {
+        "lat": 18.3428,
+        "lng": 105.9057,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_ward",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 18.051726,
+        "lng": 106.355765
+      },
+      "centroid_shift_km": 57.513,
+      "osm_provenance": {
+        "osm_type": "node",
+        "osm_id": 12887963201,
+        "osm_url": "https://www.openstreetmap.org/node/12887963201",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Mường Thanh Hà Tĩnh",
+        "display_name": "Mường Thanh Hà Tĩnh, Võ Văn Kiệt, Phường Sông Trí, Kỳ Anh, Tỉnh Hà Tĩnh, Việt Nam",
+        "importance": 4.698939497973628e-05,
+        "source_query": "Khách sạn Mường Thanh Hà Tĩnh, Hà Tĩnh, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:35:42+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Mường Thanh Hà Tĩnh' at Phường Sông Trí, Kỳ Anh, Tỉnh Hà Tĩnh (eliminates 57.5 km centroid error from Hà Tĩnh city)."
+    },
+    {
+      "ma_khach_san": 244,
+      "ten_khach_san": "Mường Thanh Luxury Xuân Thành",
+      "ma_tinh_thanh": 29,
+      "ten_tinh_thanh": "Hà Tĩnh",
+      "dia_chi_db": "Thôn Thành Vân, xã Tiên Điền, tỉnh Hà Tĩnh, Việt Nam",
+      "current_centroid": {
+        "lat": 18.3428,
+        "lng": 105.9057,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "UNVERIFIED_KEEP_CENTROID",
+      "match_basis": "no_reliable_osm_match",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "audit_note": "No OSM POI or street match for Mường Thanh Luxury Xuân Thành (Thôn Thành Vân, xã Tiên Điền, Hà Tĩnh)."
+    },
+    {
+      "ma_khach_san": 249,
+      "ten_khach_san": "Mường Thanh Lai Châu",
+      "ma_tinh_thanh": 30,
+      "ten_tinh_thanh": "Lai Châu",
+      "dia_chi_db": "Số 113 Lê Duẩn, phường Tân Phong, tỉnh Lai Châu, Việt Nam",
+      "current_centroid": {
+        "lat": 22.3964,
+        "lng": 103.4582,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "STREET_OR_WARD_APPROXIMATE",
+      "match_basis": "street_segment_only_no_exact_building_or_poi",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "approximate_osm_reference": {
+        "lat": 22.400053,
+        "lng": 103.468375,
+        "osm_type": "way",
+        "osm_id": 625055633,
+        "category": "highway",
+        "type": "secondary",
+        "display_name": "Đường Lê Duẩn, Tân Phong, Lai Châu, Phường Tân Phong, Tỉnh Lai Châu, Việt Nam",
+        "importance": 0.05338231250476841,
+        "queried_at_utc": "2026-12-06T10:35:49+00:00"
+      },
+      "audit_note": "Matched street highway/secondary 'Đường Lê Duẩn, Phường Tân Phong, Lai Châu' only; no exact building #113 or hotel POI in OSM. Keep Toa_Do_Uoc_Luong=1."
+    },
+    {
+      "ma_khach_san": 252,
+      "ten_khach_san": "Mường Thanh Luxury Lạng Sơn",
+      "ma_tinh_thanh": 31,
+      "ten_tinh_thanh": "Lạng Sơn",
+      "dia_chi_db": "Số 68 Ngô Quyền, phường Đông Kinh, tỉnh Lạng Sơn, Việt Nam",
+      "current_centroid": {
+        "lat": 21.8537,
+        "lng": 106.7615,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 21.852913,
+        "lng": 106.768543
+      },
+      "centroid_shift_km": 0.732,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 718902594,
+        "osm_url": "https://www.openstreetmap.org/way/718902594",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Muong Thang Langson Hotel",
+        "display_name": "Muong Thang Langson Hotel, 68, Ngách 6 Ngõ 80 Ngô Quyền, Vĩnh Trại, Phường Đông Kinh, Lạng Sơn, Tỉnh Lạng Sơn, 25106, Việt Nam",
+        "importance": 3.750133516437045e-05,
+        "source_query": "Khách sạn Mường Thanh Lạng Sơn, Lạng Sơn, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:35:52+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Muong Thang Langson Hotel' (verified extratags website='http://www.langson.muongthanh.vn', house_number='68', Ngô Quyền, Phường Đông Kinh, Tỉnh Lạng Sơn)."
+    },
+    {
+      "ma_khach_san": 255,
+      "ten_khach_san": "Mường Thanh Cửa Đông",
+      "ma_tinh_thanh": 33,
+      "ten_tinh_thanh": "Vinh",
+      "dia_chi_db": "Số 167, Đường Nguyễn Phong Sắc, Phường Trường Vinh, Tỉnh Nghệ An, Việt Nam",
+      "current_centroid": {
+        "lat": 18.6796,
+        "lng": 105.6813,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "STREET_OR_WARD_APPROXIMATE",
+      "match_basis": "street_segment_only_no_exact_building_or_poi",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "approximate_osm_reference": {
+        "lat": 18.681508,
+        "lng": 105.697613,
+        "osm_type": "way",
+        "osm_id": 1184793360,
+        "category": "highway",
+        "type": "secondary",
+        "display_name": "Đường Nguyễn Phong Sắc, Phường Trường Vinh, Tỉnh Nghệ An, Việt Nam",
+        "importance": 0.05338779812314027,
+        "queried_at_utc": "2026-12-06T10:39:47+00:00"
+      },
+      "audit_note": "Matched street highway/secondary 'Đường Nguyễn Phong Sắc, Phường Trường Vinh, Nghệ An' only; no exact building #167 or hotel POI in OSM. Keep Toa_Do_Uoc_Luong=1."
+    },
+    {
+      "ma_khach_san": 256,
+      "ten_khach_san": "Mường Thanh Diễn Châu",
+      "ma_tinh_thanh": 33,
+      "ten_tinh_thanh": "Vinh",
+      "dia_chi_db": "Khối 4, xã Diễn Châu, tỉnh Nghệ An, Việt Nam",
+      "current_centroid": {
+        "lat": 18.6796,
+        "lng": 105.6813,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "UNVERIFIED_KEEP_CENTROID",
+      "match_basis": "no_reliable_osm_match",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "audit_note": "No distinct OSM POI for Mường Thanh Diễn Châu (Khối 4, xã Diễn Châu); explicitly rejected Diễn Lâm Lakeview (KS#261 node/14180318427) to prevent cross-branch misattribution."
+    },
+    {
+      "ma_khach_san": 257,
+      "ten_khach_san": "Mường Thanh Grand Cửa Lò",
+      "ma_tinh_thanh": 33,
+      "ten_tinh_thanh": "Vinh",
+      "dia_chi_db": "Số 232, Đường Bình Minh, Phường Cửa Lò, Tỉnh Nghệ An, Việt Nam",
+      "current_centroid": {
+        "lat": 18.6796,
+        "lng": 105.6813,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "STREET_OR_WARD_APPROXIMATE",
+      "match_basis": "street_segment_only_no_exact_building_or_poi",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "approximate_osm_reference": {
+        "lat": 18.781621,
+        "lng": 105.7436,
+        "osm_type": "way",
+        "osm_id": 866554586,
+        "category": "highway",
+        "type": "secondary",
+        "display_name": "Bình Minh, Phường Cửa Lò, Tỉnh Nghệ An, 43212, Việt Nam",
+        "importance": 0.05337833447775994,
+        "queried_at_utc": "2026-12-06T10:39:51+00:00"
+      },
+      "audit_note": "Matched street highway/secondary 'Bình Minh, Phường Cửa Lò, Nghệ An' only; no exact building #232 or hotel POI in OSM. Keep Toa_Do_Uoc_Luong=1."
+    },
+    {
+      "ma_khach_san": 258,
+      "ten_khach_san": "Mường Thanh Grand Hoàng Mai (Nghệ An)",
+      "ma_tinh_thanh": 33,
+      "ten_tinh_thanh": "Vinh",
+      "dia_chi_db": "Khối Bắc Mỹ, Phường Hoàng Mai, Tỉnh Nghệ An, Việt Nam",
+      "current_centroid": {
+        "lat": 18.6796,
+        "lng": 105.6813,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_ward",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 19.258395,
+        "lng": 105.713674
+      },
+      "centroid_shift_km": 64.449,
+      "osm_provenance": {
+        "osm_type": "node",
+        "osm_id": 4385155690,
+        "osm_url": "https://www.openstreetmap.org/node/4385155690",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Muong Thanh Hoang Mai Hotel",
+        "display_name": "Muong Thanh Hoang Mai Hotel, Đường Nguyễn Tất Thành, Quỳnh Thiện, Phường Hoàng Mai, Tỉnh Nghệ An, Việt Nam",
+        "importance": 4.7169451438117305e-05,
+        "source_query": "Mường Thanh Hoàng Mai, Nghệ An",
+        "queried_at_utc": "2026-12-06T10:39:52+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Muong Thanh Hoang Mai Hotel' at Phường Hoàng Mai, Tỉnh Nghệ An (eliminates 64.4 km centroid error from Vinh)."
+    },
+    {
+      "ma_khach_san": 259,
+      "ten_khach_san": "Mường Thanh Grand Phương Đông",
+      "ma_tinh_thanh": 33,
+      "ten_tinh_thanh": "Vinh",
+      "dia_chi_db": "Số 2 Đường Trường Thi, Phường Trường Vinh, Tỉnh Nghệ An, Việt Nam",
+      "current_centroid": {
+        "lat": 18.6796,
+        "lng": 105.6813,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "STREET_OR_WARD_APPROXIMATE",
+      "match_basis": "street_segment_only_no_exact_building_or_poi",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "approximate_osm_reference": {
+        "lat": 18.670785,
+        "lng": 105.692135,
+        "osm_type": "way",
+        "osm_id": 194733762,
+        "category": "highway",
+        "type": "secondary",
+        "display_name": "Đường Trường Thi, Phường Trường Vinh, Tỉnh Nghệ An, Việt Nam",
+        "importance": 0.05338779812314027,
+        "queried_at_utc": "2026-12-06T10:36:06+00:00"
+      },
+      "audit_note": "Matched street highway/secondary 'Đường Trường Thi, Phường Trường Vinh, Nghệ An' only; no exact building #2 or hotel POI in OSM. Keep Toa_Do_Uoc_Luong=1."
+    },
+    {
+      "ma_khach_san": 260,
+      "ten_khach_san": "Mường Thanh Holiday Con Cuông",
+      "ma_tinh_thanh": 33,
+      "ten_tinh_thanh": "Vinh",
+      "dia_chi_db": "Thôn Lam Sơn, xã Con Cuông, Tỉnh Nghệ An, Việt Nam",
+      "current_centroid": {
+        "lat": 18.6796,
+        "lng": 105.6813,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "UNVERIFIED_KEEP_CENTROID",
+      "match_basis": "no_reliable_osm_match",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "audit_note": "No OSM POI or street match for Mường Thanh Holiday Con Cuông (Thôn Lam Sơn, xã Con Cuông, Nghệ An)."
+    },
+    {
+      "ma_khach_san": 261,
+      "ten_khach_san": "Mường Thanh Luxury Diễn Lâm",
+      "ma_tinh_thanh": 33,
+      "ten_tinh_thanh": "Vinh",
+      "dia_chi_db": "Xóm Đồng Nông, xã Hùng Châu, Tỉnh Nghệ An, Việt Nam",
+      "current_centroid": {
+        "lat": 18.6796,
+        "lng": 105.6813,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_ward",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 19.143561,
+        "lng": 105.515388
+      },
+      "centroid_shift_km": 54.462,
+      "osm_provenance": {
+        "osm_type": "node",
+        "osm_id": 14180318427,
+        "osm_url": "https://www.openstreetmap.org/node/14180318427",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Khách sạn Mường Thanh Luxury Diễn Lâm Lakeview",
+        "display_name": "Khách sạn Mường Thanh Luxury Diễn Lâm Lakeview, Đường tỉnh 538, Nghĩa Tân, Đồng Lầy, Xã Hùng Châu, Tỉnh Nghệ An, 43632, Việt Nam",
+        "importance": 4.0000762951049326e-05,
+        "source_query": "Mường Thanh Diễn Châu, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:35:56+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Khách sạn Mường Thanh Luxury Diễn Lâm Lakeview' at Xã Hùng Châu, Tỉnh Nghệ An (eliminates 54.4 km centroid error from Vinh)."
+    },
+    {
+      "ma_khach_san": 262,
+      "ten_khach_san": "Mường Thanh Luxury Sông Lam",
+      "ma_tinh_thanh": 33,
+      "ten_tinh_thanh": "Vinh",
+      "dia_chi_db": "Số 13, đường Quang Trung, Phường Thành Vinh, Tỉnh Nghệ An, Việt Nam",
+      "current_centroid": {
+        "lat": 18.6796,
+        "lng": 105.6813,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_street",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 18.66802,
+        "lng": 105.673757
+      },
+      "centroid_shift_km": 1.513,
+      "osm_provenance": {
+        "osm_type": "node",
+        "osm_id": 10300054010,
+        "osm_url": "https://www.openstreetmap.org/node/10300054010",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Mường Thanh Luxury Song Lam Hotel",
+        "display_name": "Mường Thanh Luxury Song Lam Hotel, Quang Trung, Phường Thành Vinh, Tỉnh Nghệ An, Việt Nam",
+        "importance": 5.4464789806927866e-05,
+        "source_query": "Mường Thanh Vinh, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:36:20+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Mường Thanh Luxury Song Lam Hotel' on Quang Trung, Phường Thành Vinh, Tỉnh Nghệ An."
+    },
+    {
+      "ma_khach_san": 263,
+      "ten_khach_san": "Mường Thanh Thanh Niên Vinh",
+      "ma_tinh_thanh": 33,
+      "ten_tinh_thanh": "Vinh",
+      "dia_chi_db": "Số 74 Lê Hồng Phong, Phường Thành Vinh, Tỉnh Nghệ An, Việt Nam",
+      "current_centroid": {
+        "lat": 18.6796,
+        "lng": 105.6813,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_street",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 18.675686,
+        "lng": 105.684151
+      },
+      "centroid_shift_km": 0.529,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 450192489,
+        "osm_url": "https://www.openstreetmap.org/way/450192489",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Khách sạn Mường Thanh Thanh Niên",
+        "display_name": "Khách sạn Mường Thanh Thanh Niên, Đường Lê Hồng Phong, Phường Thành Vinh, Tỉnh Nghệ An, Việt Nam",
+        "importance": 5.4464789806927866e-05,
+        "source_query": "Mường Thanh Vinh, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:36:20+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Khách sạn Mường Thanh Thanh Niên' on Đường Lê Hồng Phong, Phường Thành Vinh, Tỉnh Nghệ An."
+    },
+    {
+      "ma_khach_san": 264,
+      "ten_khach_san": "Mường Thanh Vinh",
+      "ma_tinh_thanh": 33,
+      "ten_tinh_thanh": "Vinh",
+      "dia_chi_db": "Số 1 Phan Bội Châu, Phường Vinh Hưng, tỉnh Nghệ An, Việt Nam",
+      "current_centroid": {
+        "lat": 18.6796,
+        "lng": 105.6813,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "STREET_OR_WARD_APPROXIMATE",
+      "match_basis": "street_segment_only_no_exact_building_or_poi",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "approximate_osm_reference": {
+        "lat": 18.686651,
+        "lng": 105.674707,
+        "osm_type": "way",
+        "osm_id": 1371027028,
+        "category": "highway",
+        "type": "secondary",
+        "display_name": "Phan Bội Châu, Khối 1 Quán Bàu, Phường Vinh Hưng, Tỉnh Nghệ An, Việt Nam",
+        "importance": 0.05338779812314027,
+        "queried_at_utc": "2026-12-06T10:39:59+00:00"
+      },
+      "audit_note": "Matched street highway/secondary 'Phan Bội Châu, Phường Vinh Hưng, Nghệ An' only; no exact building #1 or hotel POI in OSM (avoided misattributing Thanh Niên / Sông Lam POIs). Keep Toa_Do_Uoc_Luong=1."
+    },
+    {
+      "ma_khach_san": 267,
+      "ten_khach_san": "Mường Thanh Luxury Phú Thọ",
+      "ma_tinh_thanh": 34,
+      "ten_tinh_thanh": "Việt Trì",
+      "dia_chi_db": "Lô CC17, Quảng trường Hùng Vương, Phường Việt Trì, Tỉnh Phú Thọ, Việt Nam",
+      "current_centroid": {
+        "lat": 21.3227,
+        "lng": 105.402,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_street",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 21.314027,
+        "lng": 105.392197
+      },
+      "centroid_shift_km": 1.4,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 1454902671,
+        "osm_url": "https://www.openstreetmap.org/way/1454902671",
+        "category": "building",
+        "type": "hotel",
+        "osm_name": "Mường Thanh Phú Thọ",
+        "display_name": "Mường Thanh Phú Thọ, Đường Hùng Vương, Phường Việt Trì, Việt Trì, Tỉnh Phú Thọ, 35100, Việt Nam",
+        "importance": 4.750057221327562e-05,
+        "source_query": "Mường Thanh Phú Thọ, Việt Trì",
+        "queried_at_utc": "2026-12-06T10:40:01+00:00"
+      },
+      "audit_note": "OSM building/hotel 'Mường Thanh Phú Thọ' on Đường Hùng Vương, Phường Việt Trì, Tỉnh Phú Thọ."
+    },
+    {
+      "ma_khach_san": 274,
+      "ten_khach_san": "Mường Thanh Grand Quảng Trị",
+      "ma_tinh_thanh": 35,
+      "ten_tinh_thanh": "Quảng Trị",
+      "dia_chi_db": "Số 68 Lê Duẩn, phường Đông Hà, tỉnh Quảng Trị, Việt Nam",
+      "current_centroid": {
+        "lat": 16.8163,
+        "lng": 107.1003,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 16.818936,
+        "lng": 107.105452
+      },
+      "centroid_shift_km": 0.622,
+      "osm_provenance": {
+        "osm_type": "node",
+        "osm_id": 4714980122,
+        "osm_url": "https://www.openstreetmap.org/node/4714980122",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Mường Thanh Grand Quang Tri Hotel",
+        "display_name": "Mường Thanh Grand Quang Tri Hotel, 68, Lê Duẩn, Tổ dân phố Tân Phước, Phường Nam Đông Hà, Phường Đông Hà, Tỉnh Quảng Trị, 48000, Việt Nam",
+        "importance": 5.1367208361898486e-05,
+        "source_query": "68 Lê Duẩn, Quảng Trị, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:36:26+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Mường Thanh Grand Quang Tri Hotel' at exact 68 Lê Duẩn, Phường Đông Hà, Tỉnh Quảng Trị."
+    },
+    {
+      "ma_khach_san": 275,
+      "ten_khach_san": "Mường Thanh Holiday Quảng Bình",
+      "ma_tinh_thanh": 35,
+      "ten_tinh_thanh": "Quảng Trị",
+      "dia_chi_db": "Số 119, đường Trương Pháp, phường Đồng Hới, tỉnh Quảng Trị, Việt Nam",
+      "current_centroid": {
+        "lat": 16.8163,
+        "lng": 107.1003,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 17.486359,
+        "lng": 106.626811
+      },
+      "centroid_shift_km": 89.901,
+      "osm_provenance": {
+        "osm_type": "node",
+        "osm_id": 6447209434,
+        "osm_url": "https://www.openstreetmap.org/node/6447209434",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Mường Thanh Holiday Quảng Trị",
+        "display_name": "Mường Thanh Holiday Quảng Trị, 119, Đường Trương Pháp, Phường Đồng Hới, Tỉnh Quảng Trị, Việt Nam",
+        "importance": 5.4919508659449414e-05,
+        "source_query": "119 Trương Pháp, Đồng Hới",
+        "queried_at_utc": "2026-12-06T10:40:03+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Mường Thanh Holiday Quảng Trị' at exact 119 Đường Trương Pháp, Phường Đồng Hới, Tỉnh Quảng Trị (eliminates 89.8 km centroid error from Đông Hà to Đồng Hới)."
+    },
+    {
+      "ma_khach_san": 276,
+      "ten_khach_san": "Mường Thanh Luxury Nhật Lệ",
+      "ma_tinh_thanh": 35,
+      "ten_tinh_thanh": "Quảng Trị",
+      "dia_chi_db": "Số 121, đường Trương Pháp, phường Đồng Hới, tỉnh Quảng Trị, Việt Nam",
+      "current_centroid": {
+        "lat": 16.8163,
+        "lng": 107.1003,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "STREET_OR_WARD_APPROXIMATE",
+      "match_basis": "street_segment_only_no_exact_building_or_poi",
+      "wave2_safe_for_db_update": false,
+      "recommended_toa_do_uoc_luong": 1,
+      "recommended_muc_do_chinh_xac": "tinh_thanh",
+      "verified_coordinate": null,
+      "approximate_osm_reference": {
+        "lat": 17.481887,
+        "lng": 106.625549,
+        "osm_type": "way",
+        "osm_id": 1296591854,
+        "category": "highway",
+        "type": "secondary",
+        "display_name": "Đường Trương Pháp, Phường Đồng Hới, Tỉnh Quảng Trị, Việt Nam",
+        "importance": 0.05338825284199279,
+        "queried_at_utc": "2026-12-06T10:40:06+00:00"
+      },
+      "audit_note": "Matched street highway/secondary 'Đường Trương Pháp, Phường Đồng Hới, Tỉnh Quảng Trị' only; no distinct building #121 POI separate from #119 KS#275. Keep Toa_Do_Uoc_Luong=1."
+    },
+    {
+      "ma_khach_san": 278,
+      "ten_khach_san": "Mường Thanh Luxury Sơn La",
+      "ma_tinh_thanh": 36,
+      "ten_tinh_thanh": "Sơn La",
+      "dia_chi_db": "Số 02, đường Tô Hiệu, phường Tô Hiệu, tỉnh Sơn La, Việt Nam",
+      "current_centroid": {
+        "lat": 21.3256,
+        "lng": 103.9188,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_address",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 21.327659,
+        "lng": 103.912765
+      },
+      "centroid_shift_km": 0.666,
+      "osm_provenance": {
+        "osm_type": "way",
+        "osm_id": 1028840322,
+        "osm_url": "https://www.openstreetmap.org/way/1028840322",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Khách sạn Mường Thanh Luxury Sơn La",
+        "display_name": "Khách sạn Mường Thanh Luxury Sơn La, 2, Đường Tô Hiệu, Phường Tô Hiệu, Sơn La, Tỉnh Sơn La, Việt Nam",
+        "importance": 4.168993667501362e-05,
+        "source_query": "Mường Thanh Luxury Sơn La, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:36:35+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Khách sạn Mường Thanh Luxury Sơn La' at exact 2 Đường Tô Hiệu, Phường Tô Hiệu, Tỉnh Sơn La."
+    },
+    {
+      "ma_khach_san": 279,
+      "ten_khach_san": "Mường Thanh Grand Thanh Hóa",
+      "ma_tinh_thanh": 37,
+      "ten_tinh_thanh": "Thanh Hóa",
+      "dia_chi_db": "Khu OC1, Khu đô thị Nam thành phố, phường Hạc Thành, tỉnh Thanh Hóa, Việt Nam",
+      "current_centroid": {
+        "lat": 19.8067,
+        "lng": 105.7852,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_ward",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 19.782547,
+        "lng": 105.777844
+      },
+      "centroid_shift_km": 2.794,
+      "osm_provenance": {
+        "osm_type": "node",
+        "osm_id": 3525248964,
+        "osm_url": "https://www.openstreetmap.org/node/3525248964",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Muong Thanh Thanh Hoa Hotel",
+        "display_name": "Muong Thanh Thanh Hoa Hotel, Đường Võ Nguyên Giáp, Quảng Đông, Phường Hạc Thành, Tỉnh Thanh Hóa, 45000, Việt Nam",
+        "importance": 5.404821850914805e-05,
+        "source_query": "Khách sạn Mường Thanh Thanh Hóa, Thanh Hóa, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:36:39+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Muong Thanh Thanh Hoa Hotel' at Phường Hạc Thành, Tỉnh Thanh Hóa."
+    },
+    {
+      "ma_khach_san": 284,
+      "ten_khach_san": "Mường Thanh Grand Tuyên Quang",
+      "ma_tinh_thanh": 38,
+      "ten_tinh_thanh": "Tuyên Quang",
+      "dia_chi_db": "Số 207, đường Bình Thuận, tổ 13 phường Minh Xuân, tỉnh Tuyên Quang, Việt Nam",
+      "current_centroid": {
+        "lat": 21.8236,
+        "lng": 105.2142,
+        "toa_do_uoc_luong": 1
+      },
+      "verification_tier": "VERIFIED_EXACT_MATCH",
+      "match_basis": "exact_hotel_poi_and_ward",
+      "wave2_safe_for_db_update": true,
+      "recommended_toa_do_uoc_luong": 0,
+      "recommended_muc_do_chinh_xac": "chinh_xac_dia_chi",
+      "verified_coordinate": {
+        "lat": 21.819406,
+        "lng": 105.214002
+      },
+      "centroid_shift_km": 0.467,
+      "osm_provenance": {
+        "osm_type": "node",
+        "osm_id": 9937078417,
+        "osm_url": "https://www.openstreetmap.org/node/9937078417",
+        "category": "tourism",
+        "type": "hotel",
+        "osm_name": "Muong Thanh hotel",
+        "display_name": "Muong Thanh hotel, Đường Tân Trào, Phường Minh Xuân, Tuyên Quang, Tỉnh Tuyên Quang, Việt Nam",
+        "importance": 4.139391165021771e-05,
+        "source_query": "Khách sạn Mường Thanh Tuyên Quang, Tuyên Quang, Việt Nam",
+        "queried_at_utc": "2026-12-06T10:36:42+00:00"
+      },
+      "audit_note": "OSM tourism/hotel 'Muong Thanh hotel' at Phường Minh Xuân (Bình Thuận / Tân Trào junction), Tỉnh Tuyên Quang (sole Mường Thanh hotel in Tuyên Quang)."
+    }
+  ]
+}

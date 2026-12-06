@@ -2,6 +2,7 @@
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/inventory-functions.php';
+require_once __DIR__ . '/includes/booking-ops-functions.php';
 requireLogin();
 
 $db  = (new Database())->getConnection();
@@ -67,6 +68,19 @@ $stSvc->execute([':id' => $id]);
 $tienDichVu = round(max(0.0, (float)$stSvc->fetchColumn()), 2);
 $soTienGiam = round(max(0.0, (float)($dp['So_Tien_Giam'] ?? 0)), 2);
 
+// Chính sách đổi ngày của khách sạn (Mode B: require_approval vs Mode A: instant) & lịch sử yêu cầu đổi ngày
+$reschedulePolicy    = boGetHotelDateChangePolicy($db, (int)$dp['Ma_Khach_San']);
+$isApprovalMode      = (($reschedulePolicy['mode'] ?? 'require_approval') === 'require_approval');
+$dateChangeRequests  = boGetDateChangeRequestsForBooking($db, $id);
+$activePendingReq    = null;
+foreach ($dateChangeRequests as $_dcReq) {
+    if ((string)($_dcReq['Trang_Thai'] ?? '') === 'cho_duyet') {
+        $activePendingReq = $_dcReq;
+        break;
+    }
+}
+$csrfToken = generateCsrfToken();
+
 // Ngày tối thiểu: hôm nay (không cho chọn ngày quá khứ)
 $today       = date('Y-m-d');
 $minCheckin  = $today;
@@ -75,12 +89,19 @@ $minCheckout = date('Y-m-d', strtotime($today . ' +1 day'));
 // Kiểm tra tồn phòng cho ngày hiện tại (để hiển thị cảnh báo nếu cần)
 $availWarning = '';
 
+$successMsg = '';
+if (isset($_GET['req_cancelled'])) {
+    $successMsg = 'Đã hủy yêu cầu đổi ngày đang chờ duyệt. Lịch lưu trú hiện tại của đơn vẫn được giữ nguyên.';
+}
+
 $errorMsg = '';
 if (isset($_GET['error'])) {
     $errorMsg = match($_GET['error']) {
         'invalid'                             => 'Ngày không hợp lệ. Vui lòng chọn lại.',
         'same_dates'                          => 'Khoảng ngày mới trùng với ngày lưu trú hiện tại.',
         'no_room'                             => 'Không đủ phòng trống (hoặc chưa mở lịch giá) cho tất cả hạng phòng trong khoảng ngày mới. Booking cũ được giữ nguyên.',
+        'duplicate_pending_request'           => 'Đơn đặt phòng này đã có một yêu cầu đổi ngày đang chờ khách sạn xét duyệt. Vui lòng hủy yêu cầu cũ trước khi gửi yêu cầu mới.',
+        'cancel_req_failed'                   => 'Không thể hủy yêu cầu đổi ngày (yêu cầu có thể đã được khách sạn xử lý trước đó).',
         'late_checkout_turnover_reserved'     => 'Ngày trả phòng mới không đủ quỹ phòng quay vòng cho dịch vụ Trả phòng muộn 15:00 của đơn.',
         'late_checkout_unavailable_for_dates' => 'Dịch vụ Trả phòng muộn 15:00 không khả dụng cho khoảng ngày mới bạn chọn.',
         'failed'                              => 'Đổi ngày thất bại. Vui lòng thử lại.',
@@ -103,11 +124,33 @@ include 'includes/navbar.php';
         <h1><i class="fa-solid fa-calendar-days"></i> Đổi ngày đặt phòng</h1>
     </div>
 
+    <?php if ($successMsg): ?>
+    <div class="alert-success" style="margin-bottom:20px">
+        <i class="fa-solid fa-circle-check"></i> <?= e($successMsg) ?>
+    </div>
+    <?php endif; ?>
+
     <?php if ($errorMsg): ?>
     <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:14px 18px;margin-bottom:20px;color:#dc2626;display:flex;align-items:center;gap:10px">
         <i class="fa-solid fa-circle-exclamation"></i> <?= e($errorMsg) ?>
     </div>
     <?php endif; ?>
+
+    <!-- Thông báo chế độ đổi ngày của khách sạn (Mode B vs Mode A) -->
+    <div id="hotelDateChangePolicyBanner" style="background:<?= $isApprovalMode ? '#eff6ff' : '#f0fdf4' ?>;border:1.5px solid <?= $isApprovalMode ? '#93c5fd' : '#86efac' ?>;border-radius:12px;padding:14px 18px;margin-bottom:20px;color:<?= $isApprovalMode ? '#1e3a8a' : '#166534' ?>;display:flex;align-items:flex-start;gap:12px">
+        <i class="fa-solid <?= $isApprovalMode ? 'fa-user-check' : 'fa-bolt' ?>" style="font-size:18px;margin-top:2px;flex-shrink:0"></i>
+        <div style="font-size:13.5px;line-height:1.55">
+            <div style="font-weight:800;font-size:14.5px;margin-bottom:3px">
+                Chế độ đổi ngày của khách sạn: <?= e((string)$reschedulePolicy['mode_label']) ?>
+            </div>
+            <div><?= e((string)$reschedulePolicy['mode_description']) ?></div>
+            <?php if ($isApprovalMode): ?>
+            <div style="font-size:12.5px;color:#475569;margin-top:4px">
+                Nếu tổng tiền tăng sau khi khách sạn duyệt, bạn sẽ được mở nút thanh toán phần chênh lệch trực tuyến qua VNPAY tại trang chi tiết đơn.
+            </div>
+            <?php endif; ?>
+        </div>
+    </div>
 
     <!-- Thông tin đặt phòng hiện tại -->
     <div class="user-card">
@@ -162,6 +205,73 @@ include 'includes/navbar.php';
         <?php endif; ?>
     </div>
 
+    <!-- Yêu cầu đổi ngày đang chờ khách sạn xét duyệt -->
+    <?php if ($activePendingReq):
+        $pendReqId = (int)$activePendingReq['Ma_Yeu_Cau_Doi_Ngay'];
+        $pendDiff  = (float)($activePendingReq['Chenh_Lech_Tien'] ?? 0);
+        $pendDue   = (float)($activePendingReq['Con_Thieu_Sau_Doi'] ?? 0);
+        $pendOver  = (float)($activePendingReq['Tra_Du_Sau_Doi'] ?? 0);
+        $pendHan   = !empty($activePendingReq['Han_Xu_Ly']) ? date('H:i d/m/Y', strtotime((string)$activePendingReq['Han_Xu_Ly'])) : '—';
+    ?>
+    <div class="user-card" id="pendingDateChangeCard" style="border:1.5px solid #f59e0b;background:#fffbeb">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+            <div>
+                <h3 class="user-card-title" style="margin:0;color:#b45309">
+                    <i class="fa-solid fa-clock"></i> Yêu cầu đổi ngày #<?= $pendReqId ?> đang chờ khách sạn xét duyệt
+                </h3>
+                <div style="font-size:12.8px;color:#78350f;margin-top:4px">
+                    Hạn xét duyệt dự kiến: <strong><?= e($pendHan) ?></strong> · Lịch lưu trú hiện tại của đơn vẫn được giữ nguyên cho đến khi khách sạn xác nhận.
+                </div>
+            </div>
+            <span class="booking-status-badge status--pending"><i class="fa-solid fa-clock"></i> Chờ KS duyệt</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px">
+            <div style="background:#fff;border:1px solid #fde68a;border-radius:10px;padding:12px">
+                <div style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:4px">Lịch đề xuất mới</div>
+                <div style="font-size:14px;font-weight:800;color:#0194f3">
+                    <?= dateVN((string)$activePendingReq['Ngay_Nhan_Moi']) ?> → <?= dateVN((string)$activePendingReq['Ngay_Tra_Moi']) ?>
+                </div>
+                <div style="font-size:12.5px;color:#475569;margin-top:2px">
+                    <?= (int)$activePendingReq['So_Dem_Cu'] ?> đêm → <strong><?= (int)$activePendingReq['So_Dem_Moi'] ?> đêm</strong>
+                </div>
+            </div>
+            <div style="background:#fff;border:1px solid #fde68a;border-radius:10px;padding:12px">
+                <div style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:4px">Tổng tiền dự kiến &amp; Chênh lệch</div>
+                <div style="font-size:14px;font-weight:800;color:#0f172a">
+                    <?= formatPrice((float)$activePendingReq['Tong_Tien_Cu']) ?> → <span style="color:#0194f3"><?= formatPrice((float)$activePendingReq['Tong_Tien_Moi']) ?></span>
+                </div>
+                <div style="font-size:12.5px;margin-top:2px;font-weight:700;color:<?= $pendDiff > 0.01 ? '#b45309' : ($pendDiff < -0.01 ? '#15803d' : '#475569') ?>">
+                    Chênh lệch: <?= $pendDiff > 0.01 ? '+' : '' ?><?= formatPrice($pendDiff) ?>
+                    <?php if ($pendDue > 0.01): ?> · Cần thanh toán thêm <?= formatPrice($pendDue) ?> sau khi duyệt<?php endif; ?>
+                    <?php if ($pendOver > 0.01): ?> · Dự kiến trả dư <?= formatPrice($pendOver) ?><?php endif; ?>
+                </div>
+            </div>
+        </div>
+
+        <?php if (!empty($activePendingReq['Ly_Do_Khach'])): ?>
+        <div style="background:#fff;border:1px dashed #fcd34d;border-radius:8px;padding:10px 12px;font-size:13px;color:#334155;margin-bottom:14px">
+            <strong>Lý do của bạn:</strong> <?= e((string)$activePendingReq['Ly_Do_Khach']) ?>
+        </div>
+        <?php endif; ?>
+
+        <div class="booking-action-bar" style="justify-content:space-between">
+            <a href="<?= BASE_URL ?>chi-tiet-don-dat-phong.php?id=<?= $id ?>" class="btn btn-outline-primary">
+                <i class="fa-solid fa-arrow-left"></i> Quay lại chi tiết đơn
+            </a>
+            <form method="POST" action="<?= BASE_URL ?>xu-ly-doi-ngay-dat-phong.php" style="margin:0" data-bo-double-submit-guard="1">
+                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                <input type="hidden" name="action" value="cancel_date_change_request">
+                <input type="hidden" name="booking_id" value="<?= $id ?>">
+                <input type="hidden" name="request_id" value="<?= $pendReqId ?>">
+                <input type="hidden" name="from" value="change_date">
+                <button type="submit" class="btn" style="background:#dc2626;color:#fff;border:none;font-weight:700">
+                    <i class="fa-solid fa-ban"></i> Hủy yêu cầu đổi ngày
+                </button>
+            </form>
+        </div>
+    </div>
+    <?php else: ?>
     <!-- Form đổi ngày -->
     <div class="user-card">
         <h3 class="user-card-title"><i class="fa-solid fa-calendar-days"></i> Chọn ngày mới</h3>
@@ -169,13 +279,19 @@ include 'includes/navbar.php';
         <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 16px;margin-bottom:20px;font-size:13px;color:#92400e;display:flex;align-items:flex-start;gap:8px">
             <i class="fa-solid fa-triangle-exclamation" style="margin-top:1px;flex-shrink:0"></i>
             <span>
-                Hệ thống sẽ hoàn tồn kho ngày cũ và kiểm tra tồn kho ngày mới.
-                Nếu không đủ phòng cho ngày mới, booking cũ sẽ được <strong>giữ nguyên</strong>.
+                <?php if ($isApprovalMode): ?>
+                    Hệ thống sẽ kiểm tra tồn phòng trống &amp; tính lại giá từng đêm cho tất cả hạng phòng trước khi gửi yêu cầu.
+                    <strong>Đơn đặt phòng và tồn kho hiện tại không bị thay đổi</strong> cho đến khi Quản lý khách sạn duyệt yêu cầu.
+                <?php else: ?>
+                    Hệ thống sẽ hoàn tồn kho ngày cũ và kiểm tra tồn kho ngày mới cho tất cả hạng phòng.
+                    Nếu không đủ phòng cho ngày mới, booking cũ sẽ được <strong>giữ nguyên</strong>.
+                <?php endif; ?>
             </span>
         </div>
 
         <form method="POST" action="<?= BASE_URL ?>xu-ly-doi-ngay-dat-phong.php" id="changeDateForm" data-bo-double-submit-guard="1">
-            <input type="hidden" name="csrf_token"    value="<?= e(generateCsrfToken()) ?>">
+            <input type="hidden" name="csrf_token"    value="<?= e($csrfToken) ?>">
+            <input type="hidden" name="action"        value="submit_date_change">
             <input type="hidden" name="booking_id"    value="<?= $id ?>">
             <input type="hidden" name="old_checkin"   value="<?= e($dp['Ngay_Nhan_Phong']) ?>">
             <input type="hidden" name="old_checkout"  value="<?= e($dp['Ngay_Tra_Phong']) ?>">
@@ -205,6 +321,33 @@ include 'includes/navbar.php';
                 </div>
             </div>
 
+            <!-- Lý do đổi ngày -->
+            <div style="margin-bottom:20px">
+                <label for="lyDoKhach" style="display:block;font-weight:600;color:#374151;margin-bottom:6px;font-size:14px">
+                    Lý do đổi ngày lưu trú <span style="color:#64748b;font-weight:400">(giúp khách sạn hỗ trợ nhanh hơn)</span>
+                </label>
+                <textarea name="ly_do_khach" id="lyDoKhach" rows="2" maxlength="500"
+                          placeholder="Ví dụ: Thay đổi lịch trình công tác, chuyến bay dời ngày..."
+                          style="width:100%;padding:10px 14px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;resize:vertical;outline:none"></textarea>
+            </div>
+
+            <?php if (!$isApprovalMode): ?>
+            <!-- Tùy chọn gửi yêu cầu duyệt ngay cả khi KS hỗ trợ đổi tức thì -->
+            <div style="margin-bottom:20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;font-size:13.5px">
+                <div style="font-weight:700;color:#334155;margin-bottom:8px">Phương thức thực hiện</div>
+                <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer">
+                    <input type="radio" name="request_mode" value="instant" checked>
+                    <span><strong>Đổi ngày tức thì</strong> — áp dụng ngày mới và tính lại công nợ ngay lập tức</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                    <input type="radio" name="request_mode" value="require_approval">
+                    <span><strong>Gửi yêu cầu để khách sạn xét duyệt</strong> (trong tối đa <?= (int)$reschedulePolicy['sla_hours'] ?> giờ) — giữ nguyên lịch cũ cho đến khi KS xác nhận</span>
+                </label>
+            </div>
+            <?php else: ?>
+            <input type="hidden" name="request_mode" value="require_approval">
+            <?php endif; ?>
+
             <!-- Bảng so sánh & tính tiền -->
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
 
@@ -227,7 +370,7 @@ include 'includes/navbar.php';
                 <!-- Mới -->
                 <div style="background:#e6f3fe;border:1.5px solid #93c5fd;border-radius:12px;padding:16px">
                     <div style="font-size:11px;font-weight:700;color:#0194f3;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">
-                        Sau khi đổi
+                        Sau khi đổi (dự kiến)
                     </div>
                     <div style="font-size:13px;color:#1e40af;margin-bottom:4px" id="newDateRange">
                         Chọn ngày mới
@@ -246,31 +389,98 @@ include 'includes/navbar.php';
                     <i class="fa-solid fa-arrow-left"></i> Quay lại
                 </a>
                 <button type="submit" class="btn btn-primary" id="submitChange">
-                    <i class="fa-solid fa-calendar-days"></i> Xác nhận đổi ngày
+                    <i class="fa-solid <?= $isApprovalMode ? 'fa-paper-plane' : 'fa-calendar-days' ?>"></i>
+                    <span id="submitChangeLabel"><?= $isApprovalMode ? 'Gửi yêu cầu đổi ngày (Chờ KS duyệt)' : 'Xác nhận đổi ngày tức thì' ?></span>
                 </button>
             </div>
         </form>
     </div>
+    <?php endif; ?>
+
+    <!-- Lịch sử yêu cầu đổi ngày của đơn -->
+    <?php if (!empty($dateChangeRequests)): ?>
+    <div class="user-card" id="dateChangeHistoryCard">
+        <h3 class="user-card-title"><i class="fa-solid fa-clock-rotate-left"></i> Lịch sử yêu cầu đổi ngày (<?= count($dateChangeRequests) ?>)</h3>
+        <div style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;font-size:13px">
+                <thead>
+                    <tr style="background:#f8fafc;border-bottom:1.5px solid #e2e8f0;text-align:left">
+                        <th style="padding:9px 10px">Mã YC</th>
+                        <th style="padding:9px 10px">Ngày cũ → Ngày mới</th>
+                        <th style="padding:9px 10px;text-align:right">Chênh lệch</th>
+                        <th style="padding:9px 10px">Trạng thái</th>
+                        <th style="padding:9px 10px">Ghi chú / Phản hồi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($dateChangeRequests as $dcr):
+                        $dcrMeta = boGetDateChangeRequestStatusMeta((string)($dcr['Trang_Thai'] ?? 'cho_duyet'));
+                        $dcrDiff = (float)($dcr['Chenh_Lech_Tien'] ?? 0);
+                    ?>
+                    <tr style="border-bottom:1px solid #f1f5f9">
+                        <td style="padding:9px 10px;white-space:nowrap">
+                            <strong>#<?= (int)$dcr['Ma_Yeu_Cau_Doi_Ngay'] ?></strong>
+                            <div style="font-size:11.5px;color:#64748b"><?= date('d/m/Y H:i', strtotime((string)$dcr['Ngay_Tao'])) ?></div>
+                        </td>
+                        <td style="padding:9px 10px">
+                            <div style="color:#64748b;font-size:12px"><?= dateVN((string)$dcr['Ngay_Nhan_Cu']) ?> → <?= dateVN((string)$dcr['Ngay_Tra_Cu']) ?> (<?= (int)$dcr['So_Dem_Cu'] ?>đ)</div>
+                            <div style="color:#0194f3;font-weight:700"><?= dateVN((string)$dcr['Ngay_Nhan_Moi']) ?> → <?= dateVN((string)$dcr['Ngay_Tra_Moi']) ?> (<?= (int)$dcr['So_Dem_Moi'] ?>đ)</div>
+                        </td>
+                        <td style="padding:9px 10px;text-align:right;white-space:nowrap;font-weight:700;color:<?= $dcrDiff > 0.01 ? '#b45309' : ($dcrDiff < -0.01 ? '#15803d' : '#475569') ?>">
+                            <?= $dcrDiff > 0.01 ? '+' : '' ?><?= formatPrice($dcrDiff) ?>
+                        </td>
+                        <td style="padding:9px 10px;white-space:nowrap">
+                            <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:<?= e($dcrMeta['bg']) ?>;color:<?= e($dcrMeta['color']) ?>;border:1px solid <?= e($dcrMeta['border']) ?>">
+                                <i class="fa-solid <?= e($dcrMeta['icon']) ?>"></i> <?= e($dcrMeta['short_label']) ?>
+                            </span>
+                        </td>
+                        <td style="padding:9px 10px;color:#334155">
+                            <?php if (!empty($dcr['Ly_Do_Khach'])): ?>
+                            <div><span style="color:#64748b">Khách:</span> <?= e((string)$dcr['Ly_Do_Khach']) ?></div>
+                            <?php endif; ?>
+                            <?php if (!empty($dcr['Ly_Do_Xu_Ly'])): ?>
+                            <div style="color:#0f172a;margin-top:2px"><strong>Phản hồi:</strong> <?= e((string)$dcr['Ly_Do_Xu_Ly']) ?></div>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
 
 </main>
 </div>
 </div>
 </div>
 
-<script>
+<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
 (function () {
+    var checkinEl   = document.getElementById('newCheckin');
+    var checkoutEl  = document.getElementById('newCheckout');
+    if (!checkinEl || !checkoutEl) return;
+
     var nightlyAllRooms = <?= json_encode(round($nightlyRateAllRooms, 2)) ?>;
     var tienDichVu      = <?= json_encode($tienDichVu) ?>;
     var soTienGiam      = <?= json_encode($soTienGiam) ?>;
     var tongCu          = <?= json_encode(round((float)$dp['Tong_Tien'], 2)) ?>;
     var taxFeePct       = <?= json_encode($taxFeePct) ?>;
 
-    var checkinEl   = document.getElementById('newCheckin');
-    var checkoutEl  = document.getElementById('newCheckout');
     var rangeEl     = document.getElementById('newDateRange');
     var nightsEl    = document.getElementById('newNights');
     var totalEl     = document.getElementById('newTotal');
     var diffEl      = document.getElementById('diffRow');
+    var submitLblEl = document.getElementById('submitChangeLabel');
+
+    document.querySelectorAll('input[name="request_mode"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            if (!submitLblEl) return;
+            submitLblEl.textContent = (radio.value === 'require_approval')
+                ? 'Gửi yêu cầu đổi ngày (Chờ KS duyệt)'
+                : 'Xác nhận đổi ngày tức thì';
+        });
+    });
 
     function formatVND(n) {
         return n.toLocaleString('vi-VN') + ' ₫';

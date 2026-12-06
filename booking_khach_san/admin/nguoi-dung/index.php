@@ -442,7 +442,7 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
                     </label>
                     <?php endforeach; ?>
                 </div>
-                <script>
+                <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
                 function updateHotelAssignBadge(cb) {
                     if (cb && cb.closest('.adm-assign-item')) {
                         cb.closest('.adm-assign-item').classList.toggle('is-checked', cb.checked);
@@ -749,7 +749,7 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
     </div>
 </div>
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 function openCreateUserModal() {
     var roleSel = document.getElementById('cuRole');
     if (roleSel) toggleCreateUserHotels(roleSel.value);

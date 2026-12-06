@@ -85,7 +85,7 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
     </div>
 </div>
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function () {
     var wrap = document.getElementById('customerDestPickerWrap');
     var kwInput = document.getElementById(<?= json_encode($keywordInputId, JSON_HEX_TAG) ?>);

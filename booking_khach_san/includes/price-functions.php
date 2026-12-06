@@ -23,6 +23,10 @@
  *     và tuyệt đối KHÔNG sửa đơn đặt phòng đã chốt (DATPHONG, DATPHONG_PHONG, DATPHONG_GIA_PHONG).
  */
 
+if (!function_exists('boInvalidateAiCache') && is_file(__DIR__ . '/ai-recommendation-functions.php')) {
+    require_once __DIR__ . '/ai-recommendation-functions.php';
+}
+
 if (!defined('MAX_ROOM_PRICE_VND')) {
     define('MAX_ROOM_PRICE_VND', 100000000.0);
 }
@@ -993,6 +997,10 @@ function manageRoomPriceRange(PDO $db, int $userId, string $role, array $input):
         }
 
         $db->commit();
+
+        if (function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('catalog');
+        }
 
         $firstFmt = date('d/m/Y', strtotime($targetDates[0]));
         $lastFmt  = date('d/m/Y', strtotime($targetDates[count($targetDates) - 1]));
@@ -2016,6 +2024,9 @@ function executeRollingPriceExtension(PDO $db, array $options = []): array
 
         if ($ownTx) {
             $db->commit();
+        }
+        if ($totalInserted > 0 && !$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('catalog');
         }
 
         $totalSkippedExisting = 0;

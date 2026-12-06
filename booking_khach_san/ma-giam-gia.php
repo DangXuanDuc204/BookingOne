@@ -170,7 +170,7 @@ include 'includes/navbar.php';
                     <div class="coupon-code-wrap">
                         <span class="coupon-code"><?= e($v['Code']) ?></span>
                         <button type="button" class="coupon-copy-btn" data-code="<?= e($v['Code']) ?>"
-                                onclick="copyCode(this)" <?= $isUnavailable ? 'disabled' : '' ?>>
+                                <?= $isUnavailable ? 'disabled' : '' ?>>
                             <i class="fa-regular fa-copy"></i> Sao chép
                         </button>
                     </div>
@@ -215,7 +215,7 @@ include 'includes/navbar.php';
 </div>
 </div>
 </div>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 function copyCode(btn) {
     if (btn.disabled) return;
     var code = btn.dataset.code;
@@ -234,5 +234,8 @@ function copyCode(btn) {
         setTimeout(function(){ btn.innerHTML = '<i class="fa-regular fa-copy"></i> Sao chép'; }, 2000);
     });
 }
+document.querySelectorAll('.coupon-copy-btn[data-code]').forEach(function(btn) {
+    btn.addEventListener('click', function() { copyCode(btn); });
+});
 </script>
 <?php include 'includes/footer.php'; ?>

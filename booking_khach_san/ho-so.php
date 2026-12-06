@@ -393,14 +393,19 @@ $authProviderLabel = match ((string)($user['Auth_Provider'] ?? 'local')) {
     default  => 'Email & Mật khẩu',
 };
 
-// Resolve safe avatar URL (local validated file or safe https URL)
+// Resolve safe avatar URL (local validated file or strict https:// URL only — OAUTH-GAP-09)
 $avatarUrl = '';
 $rawAvatar = trim((string)($user['Anh_Dai_Dien'] ?? ''));
 if ($rawAvatar !== '') {
     $normAv = str_replace('\\', '/', $rawAvatar);
-    if (preg_match('#^assets/images/avatars/[a-zA-Z0-9._-]+$#', $normAv) && is_file(__DIR__ . '/' . $normAv)) {
+    if (!str_contains($normAv, '..')
+        && preg_match('#^assets/images/avatars/[a-zA-Z0-9._-]+$#', $normAv)
+        && is_file(__DIR__ . '/' . $normAv)
+    ) {
         $avatarUrl = asset($normAv);
-    } elseif (preg_match('#^https?://#i', $normAv)) {
+    } elseif (preg_match('#^https://[^\s"\'<>]+$#i', $normAv)
+        && filter_var($normAv, FILTER_VALIDATE_URL) !== false
+    ) {
         $avatarUrl = $normAv;
     }
 }
@@ -570,7 +575,6 @@ include 'includes/navbar.php';
                         </div>
                         <div style="flex:1;min-width:200px">
                             <input type="file" id="avatar" name="avatar" accept="image/jpeg,image/png,image/webp"
-                                   onchange="previewAvatarFile(this)"
                                    style="width:100%;font-size:13px;color:#334155">
                         </div>
                     </div>
@@ -656,7 +660,7 @@ include 'includes/navbar.php';
                         <i class="fa-solid fa-lock"></i>
                         <input type="password" id="pw_new" name="pw_new" minlength="8" maxlength="128"
                                placeholder="Tối thiểu 8 ký tự" required>
-                        <button type="button" class="auth-toggle-pw" onclick="togglePw('pw_new',this)">
+                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_new">
                             <i class="fa-regular fa-eye"></i>
                         </button>
                     </div>
@@ -667,7 +671,7 @@ include 'includes/navbar.php';
                         <i class="fa-solid fa-lock"></i>
                         <input type="password" id="pw_new2" name="pw_new2" minlength="8" maxlength="128"
                                placeholder="Nhập lại mật khẩu mới" required>
-                        <button type="button" class="auth-toggle-pw" onclick="togglePw('pw_new2',this)">
+                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_new2">
                             <i class="fa-regular fa-eye"></i>
                         </button>
                     </div>
@@ -689,7 +693,7 @@ include 'includes/navbar.php';
                         <i class="fa-solid fa-lock"></i>
                         <input type="password" id="pw_current" name="pw_current"
                                placeholder="Nhập mật khẩu hiện tại" required>
-                        <button type="button" class="auth-toggle-pw" onclick="togglePw('pw_current',this)">
+                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_current">
                             <i class="fa-regular fa-eye"></i>
                         </button>
                     </div>
@@ -700,7 +704,7 @@ include 'includes/navbar.php';
                         <i class="fa-solid fa-lock"></i>
                         <input type="password" id="pw_new" name="pw_new" minlength="8" maxlength="128"
                                placeholder="Tối thiểu 8 ký tự" required>
-                        <button type="button" class="auth-toggle-pw" onclick="togglePw('pw_new',this)">
+                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_new">
                             <i class="fa-regular fa-eye"></i>
                         </button>
                     </div>
@@ -711,7 +715,7 @@ include 'includes/navbar.php';
                         <i class="fa-solid fa-lock"></i>
                         <input type="password" id="pw_new2" name="pw_new2" minlength="8" maxlength="128"
                                placeholder="Nhập lại mật khẩu mới" required>
-                        <button type="button" class="auth-toggle-pw" onclick="togglePw('pw_new2',this)">
+                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_new2">
                             <i class="fa-regular fa-eye"></i>
                         </button>
                     </div>
@@ -728,11 +732,12 @@ include 'includes/navbar.php';
 </div>
 </div>
 </div>
-<script>
+<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
 function togglePw(id,btn){
     var i=document.getElementById(id),ic=btn.querySelector('i');
+    if(!i) return;
     i.type=i.type==='password'?'text':'password';
-    ic.className=i.type==='text'?'fa-regular fa-eye-slash':'fa-regular fa-eye';
+    if(ic) ic.className=i.type==='text'?'fa-regular fa-eye-slash':'fa-regular fa-eye';
 }
 function previewAvatarFile(input){
     if(!input || !input.files || !input.files[0]) return;
@@ -758,5 +763,16 @@ function previewAvatarFile(input){
     };
     reader.readAsDataURL(file);
 }
+document.addEventListener('DOMContentLoaded', function(){
+    var avInput = document.getElementById('avatar');
+    if(avInput){
+        avInput.addEventListener('change', function(){ previewAvatarFile(avInput); });
+    }
+    document.querySelectorAll('.auth-toggle-pw[data-toggle-pw]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+            togglePw(btn.getAttribute('data-toggle-pw'), btn);
+        });
+    });
+});
 </script>
 <?php include 'includes/footer.php'; ?>

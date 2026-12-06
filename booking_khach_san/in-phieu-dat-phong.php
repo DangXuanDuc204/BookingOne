@@ -184,7 +184,7 @@ if (isOperator() && !$isOwner) {
 }
 ?>
 <div class="no-print" style="text-align:center;margin-bottom:20px">
-    <button onclick="window.print()" style="background:#0194f3;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-right:8px">
+    <button type="button" id="btnPrintVoucher" style="background:#0194f3;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-right:8px">
         🖨️ In phiếu
     </button>
     <a href="<?= e($voucherBackUrl) ?>" style="background:#f6f8fb;color:#374151;border:1px solid #e5e7eb;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none">
@@ -429,5 +429,11 @@ if (isOperator() && !$isOwner) {
         </div>
     </div>
 </div>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+(function(){
+    var btn = document.getElementById('btnPrintVoucher');
+    if (btn) btn.addEventListener('click', function(){ window.print(); });
+})();
+</script>
 </body>
 </html>

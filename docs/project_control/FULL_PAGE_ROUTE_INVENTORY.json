@@ -1,18 +1,21 @@
 {
-  "generated_at": "2026-12-06T16:25:22+07:00",
-  "checkpoint_id": "BC173",
-  "git_baseline": "65418380cb0c94256626e8bbf38ff6561efb6948",
-  "total_php_files_scanned": 184,
+  "generated_at": "2026-12-06T19:10:00+07:00",
+  "checkpoint_id": "BC174",
+  "git_baseline": "113dfa4dd9f991004f4860cdc2a3a5b9eede1c79",
+  "total_php_files_scanned": 186,
   "total_flask_endpoints": 6,
   "total_flask_url_rules": 7,
-  "total_cron_cli_entrypoints": 18,
+  "total_cron_cli_entrypoints": 22,
   "total_bc173_sql_migrations": 4,
-  "total_database_sql_migration_scripts": 75,
+  "total_bc174_sql_migrations": 3,
+  "total_database_sql_migration_scripts": 78,
+  "total_production_readiness_suite_topics": 12,
+  "total_production_readiness_files": 16,
   "php_lint_verification": {
     "booking_khach_san": {
       "php_binary": "C:\\xampp\\php\\php.exe",
-      "total_checked": 184,
-      "passed": 184,
+      "total_checked": 186,
+      "passed": 186,
       "failed": 0,
       "failed_files": [],
       "utf8_bom_count": 0,
@@ -20,14 +23,17 @@
       "all_passed": true
     },
     "database_cli_php": {
-      "total_checked": 9,
-      "passed": 9,
+      "total_checked": 12,
+      "passed": 12,
       "failed": 0,
       "failed_files": [],
+      "utf8_bom_count": 0,
+      "utf8_bom_files": [],
       "all_passed": true
     },
-    "combined_php_files_checked": 193,
-    "combined_php_files_passed": 193,
+    "combined_php_files_checked": 198,
+    "combined_php_files_passed": 198,
+    "combined_utf8_bom_count": 0,
     "all_passed": true
   },
   "summary_by_role_area": {
@@ -35,10 +41,10 @@
     "api_endpoint": 5,
     "cron_cli_entrypoint": 2,
     "customer_public_or_auth": 59,
-    "internal_module": 61
+    "internal_module": 63
   },
   "summary_by_php_status": {
-    "active": 183,
+    "active": 185,
     "retired_stub": 1
   },
   "summary_by_flask_auth": {
@@ -47,40 +53,43 @@
     "required_when_configured": 4
   },
   "summary_by_cron_cli_kind": {
-    "cli_migration_runner_php": 1,
+    "cli_backup_crypto_php": 1,
+    "cli_migration_runner_php": 2,
     "cli_verification_php": 7,
-    "cron_batch_wrapper": 2,
+    "cron_batch_wrapper": 3,
     "deprecated_cron_stub_php": 1,
     "hidden_scheduler_wrapper": 2,
     "scheduled_backup_script": 2,
-    "scheduled_cron_php": 2,
+    "scheduled_cron_php": 3,
     "windows_task_scheduler_installer": 1
   },
   "database_scripts_summary": {
-    "total_non_media_files_in_database_dir": 213,
+    "total_non_media_files_in_database_dir": 221,
     "by_extension": {
-      ".bat": 3,
-      ".log": 1,
+      ".bat": 4,
+      ".log": 2,
       ".md": 5,
-      ".php": 9,
+      ".php": 12,
       ".ps1": 2,
       ".py": 104,
-      ".sql": 86,
+      ".sql": 89,
       ".txt": 1,
       ".vbs": 2
     },
-    "executable_cli_scripts_in_database_dir": 16,
+    "executable_cli_scripts_in_database_dir": 20,
     "webroot_cron_php_files": 2,
-    "total_sql_files": 86,
+    "total_sql_files": 89,
     "sql_by_category": {
       "bc161_to_bc165_sql_migration": 29,
       "bc172_sql_migration": 3,
       "bc173_sql_migration": 4,
+      "bc174_sql_migration": 3,
       "historical_report_sql_migration": 39,
       "sql_backup_or_snapshot": 11
     },
-    "total_sql_migration_scripts": 75,
+    "total_sql_migration_scripts": 78,
     "bc173_sql_migrations_count": 4,
+    "bc174_sql_migrations_count": 3,
     "historical_python_etl_audit_scripts": 104
   },
   "bc172_added_routes_verified": [
@@ -101,6 +110,10 @@
     "includes/loyalty-functions.php",
     "includes/multiroom-booking-functions.php",
     "includes/physical-room-functions.php"
+  ],
+  "bc174_added_routes_verified": [
+    "includes/email-queue-functions.php",
+    "includes/image-governance-functions.php"
   ],
   "bc173_retired_webroot_stubs": [
     {
@@ -267,12 +280,32 @@
   ],
   "cron_cli_entrypoints": [
     {
+      "path": "database/backup_crypto.php",
+      "area": "database",
+      "kind": "cli_backup_crypto_php",
+      "status": "active",
+      "bytes": 37220,
+      "purpose": "BC174 CLI-only cross-platform AES-256-GCM AEAD streaming backup encryption utility (B1GCM01 v1, 4 MiB chunks, BO_BACKUP_KEY_FILE env only, commands: encrypt/decrypt/verify-roundtrip/rotate-key-check/inspect/key-id; HTTP 403 fail-closed).",
+      "php_lint_ok": true,
+      "bc174_added": true
+    },
+    {
+      "path": "database/cron_process_email_queue.php",
+      "area": "database",
+      "kind": "scheduled_cron_php",
+      "status": "active",
+      "bytes": 10083,
+      "purpose": "BC174 outside-webroot CLI worker for \\BookingOne_ProcessEmailQueue: processes EMAIL_LOG async retry queue with MySQL GET_LOCK, exponential backoff, crash recovery, safe --dry-run default, least-privilege bookingone_app DB user, and sanitized JSONL logging (HTTP 403 fail-closed).",
+      "php_lint_ok": true,
+      "bc174_added": true
+    },
+    {
       "path": "database/cron_release_expired_holds.php",
       "area": "database",
       "kind": "scheduled_cron_php",
       "status": "active",
-      "bytes": 13388,
-      "purpose": "Canonical outside-webroot scheduled CLI job releasing expired cho_xac_nhan room holds, restoring PHONG_TON & redeemed loyalty points (invoked by Task Scheduler \\BookingOne_ReleaseExpiredHolds).",
+      "bytes": 14635,
+      "purpose": "Canonical outside-webroot scheduled CLI job releasing expired cho_xac_nhan room holds (restoring PHONG_TON & redeemed loyalty points) and expiring overdue YEU_CAU_DOI_NGAY reschedule approval requests (invoked by Task Scheduler \\BookingOne_ReleaseExpiredHolds).",
       "php_lint_ok": true
     },
     {
@@ -357,20 +390,39 @@
       "bc173_added": true
     },
     {
+      "path": "database/run_bc174_migrations.php",
+      "area": "database",
+      "kind": "cli_migration_runner_php",
+      "status": "active",
+      "bytes": 49588,
+      "purpose": "BC174 CLI-only idempotent DDL/DML migration runner (executes bc174_01..03.sql, syncs QUAN_TRI_BAN_QUYEN_ANH from IMAGE_LICENSES.json with 0 commercial_verified, drops unused passwordless pma@localhost, and verifies least-privilege DB grants; HTTP 403).",
+      "php_lint_ok": true,
+      "bc174_added": true
+    },
+    {
       "path": "database/run_daily_backup.bat",
       "area": "database",
       "kind": "scheduled_backup_script",
       "status": "active",
-      "bytes": 846,
-      "purpose": "Batch wrapper executing database/run_daily_backup.ps1 via PowerShell -NonInteractive for \\BookingOne_DailyBackup."
+      "bytes": 1236,
+      "purpose": "Batch wrapper executing database/run_daily_backup.ps1 via PowerShell -NonInteractive with AES-256-GCM -Encrypt enabled by default for \\BookingOne_DailyBackup."
     },
     {
       "path": "database/run_daily_backup.ps1",
       "area": "database",
       "kind": "scheduled_backup_script",
       "status": "active",
-      "bytes": 14176,
-      "purpose": "Automated daily MariaDB backup script (MYSQL_PWD env only, --single-transaction --routines --triggers, SHA-256 manifest, icacls ACL hardening, 14-day retention)."
+      "bytes": 25490,
+      "purpose": "Automated daily encrypted MariaDB backup script (MYSQL_PWD & BO_BACKUP_KEY_FILE child env only, --single-transaction --routines --triggers, AES-256-GCM AEAD via backup_crypto.php, mandatory round-trip decrypt + SHA-256 manifest, icacls ACL hardening, 14-day retention inside backups/automated_daily/)."
+    },
+    {
+      "path": "database/run_email_queue.bat",
+      "area": "database",
+      "kind": "cron_batch_wrapper",
+      "status": "active",
+      "bytes": 2805,
+      "purpose": "BC174 hardened batch wrapper invoking database/cron_process_email_queue.php for \\BookingOne_ProcessEmailQueue (safe --dry-run default on manual run, forwards explicit --execute/--apply args with zero secrets).",
+      "bc174_added": true
     },
     {
       "path": "database/run_extend_rolling_calendar.bat",
@@ -458,6 +510,32 @@
       "purpose": "Idempotent transactional UPDATE normalizing the 4 wrong-extension ANH_LOAI_PHONG paths (.png -> .jpg) after lossless rename."
     }
   ],
+  "database_bc174_sql_migrations": [
+    {
+      "path": "database/bc174_01_email_queue.sql",
+      "kind": "bc174_sql_migration",
+      "bytes": 9773,
+      "sha256": "70c754521c24a0f0107fe1a06c607329ea357f2a43aca2debf58bb74d73a6ca4",
+      "runner": "database/run_bc174_migrations.php",
+      "purpose": "Additive idempotent DDL extending EMAIL_LOG in-place (nullable Ma_Dat_Phong, VARCHAR(60) Loai_Email, full async queue Trang_Thai ENUM, retry/backoff/locking/priority/payload columns & queue indexes) for WR-BOOK-016 while preserving all historical sent rows."
+    },
+    {
+      "path": "database/bc174_02_reschedule_approval.sql",
+      "kind": "bc174_sql_migration",
+      "bytes": 5257,
+      "sha256": "6fdf5458e3bf8bfb5c0a157e332eee68f6d20b824ee546ab6f95e8ae94a757d7",
+      "runner": "database/run_bc174_migrations.php",
+      "purpose": "Additive idempotent DDL extending CHINHSACH_KHACHSAN with per-hotel Che_Do_Doi_Ngay (require_approval/instant) & Han_Xu_Ly_Doi_Ngay_Gio SLA window and creating YEU_CAU_DOI_NGAY (37 columns, 4 FKs, 4 indexes) for WR-POST-006 two-mode reschedule workflow."
+    },
+    {
+      "path": "database/bc174_03_geo_image_ml_schema.sql",
+      "kind": "bc174_sql_migration",
+      "bytes": 32490,
+      "sha256": "e4f0a3e97ee178972743fd79a4d422b15d0bc3394fc538197985fec661bc2e92",
+      "runner": "database/run_bc174_migrations.php",
+      "purpose": "Additive idempotent DDL/DML adding KHACHSAN geo provenance columns & updating 33 OSM-verified hotel coordinates (keeping 21 estimated hotels honest), creating QUAN_TRI_BAN_QUYEN_ANH + fixing IMG-GOV-P1-01/P1-02 (62 reset + 23 dup tags), and creating empty partner-consented LICH_SU_GIA_THI_TRUONG_DOI_TAC staging table (WR-AI-010)."
+    }
+  ],
   "database_sql_migrations": [
     {
       "path": "database/bc173_01_physical_rooms.sql",
@@ -478,6 +556,21 @@
       "path": "database/bc173_04_normalize_wrong_ext_images.sql",
       "category": "bc173_sql_migration",
       "bytes": 1203
+    },
+    {
+      "path": "database/bc174_01_email_queue.sql",
+      "category": "bc174_sql_migration",
+      "bytes": 9773
+    },
+    {
+      "path": "database/bc174_02_reschedule_approval.sql",
+      "category": "bc174_sql_migration",
+      "bytes": 5257
+    },
+    {
+      "path": "database/bc174_03_geo_image_ml_schema.sql",
+      "category": "bc174_sql_migration",
+      "bytes": 32490
     },
     {
       "path": "database/migration_report54_loai_hoan_tien.sql",
@@ -835,6 +928,197 @@
       "bytes": 2558
     }
   ],
+  "production_readiness_suite": {
+    "directory": "docs/production_readiness",
+    "numbered_suite_topics_count": 12,
+    "numbered_suite_files_count": 13,
+    "companion_files_count": 3,
+    "total_files": 16,
+    "by_extension": {
+      ".cnf": 1,
+      ".conf": 1,
+      ".js": 1,
+      ".json": 2,
+      ".md": 8,
+      ".ps1": 1,
+      ".txt": 2
+    },
+    "files": [
+      {
+        "path": "docs/production_readiness/01_RUNTIME_AND_STACK_MANIFEST.json",
+        "topic_number": "01",
+        "kind": "numbered_deliverable",
+        "extension": ".json",
+        "bytes": 7709,
+        "sha256": "96a00a777b47cb71248dc2fe2a09613258891f16e6682eb7fd6fc3310db82b9e",
+        "purpose": "Machine-readable production runtime & stack manifest (PHP 8.3/8.4 LTS PHP-FPM, MariaDB 10.11/11.4 LTS, Nginx/Apache, Python 3.13.1 isolated venv + Waitress/Gunicorn, least-privilege DB accounts).",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/02_APACHE_NGINX_HTTPS_HSTS_CSP.conf",
+        "topic_number": "02",
+        "kind": "numbered_deliverable",
+        "extension": ".conf",
+        "bytes": 13449,
+        "sha256": "6fcbcd749b06ff0558ff6d45e8a50e4b14996835c021b6c43c3057b21bff8e0b",
+        "purpose": "Production Nginx 1.26+ & Apache 2.4.62+ reverse-proxy configs enforcing TLS 1.2/1.3, HSTS, CSP nonce, edge rate limits, query-string secret/PII log redaction, and internal path blocks.",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/03_MARIADB_PRODUCTION_MY.cnf",
+        "topic_number": "03",
+        "kind": "numbered_deliverable",
+        "extension": ".cnf",
+        "bytes": 4987,
+        "sha256": "21e69e012c470375642caef2f4f19f5870ce6482388df084686fa1d0f5906220",
+        "purpose": "Production MariaDB 10.11/11.4 LTS configuration template (loopback/VPC bind, local_infile=0, strict SQL mode, InnoDB tuning, slow query log, least-privilege security checklist).",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/04_SERVICE_STARTUP_WAITRESS_AND_WINDOWS_LINUX.md",
+        "topic_number": "04",
+        "kind": "numbered_deliverable",
+        "extension": ".md",
+        "bytes": 8929,
+        "sha256": "1a6add83320152765caafd3e8affdd5d5e4790611d30cbf7054a46c1e1e8b411",
+        "purpose": "Production service startup & process supervision guide for Waitress/Gunicorn AI service, PHP-FPM/Apache, and MariaDB across Linux systemd and Windows NSSM.",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/05_setup_least_privilege_schedulers.ps1",
+        "topic_number": "05",
+        "kind": "numbered_deliverable",
+        "extension": ".ps1",
+        "bytes": 20061,
+        "sha256": "8c9e4e6da3d527a34a5e7daae1d1d2604d07598920133f82f48433b9cc5ac9d3",
+        "purpose": "Elevated Windows Task Scheduler installer configuring all 4 BookingOne cron tasks under dedicated least-privilege BookingOneSvc or AD gMSA (explicitly forbidding NT AUTHORITY\\SYSTEM).",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/06_BACKUP_ENCRYPTION_OFFSITE_RPO_RTO.md",
+        "topic_number": "06",
+        "kind": "numbered_deliverable",
+        "extension": ".md",
+        "bytes": 8479,
+        "sha256": "4e9f9a70b482265dceaf2241347786c2932c716d4e9ce7edeb31b95ddc0eb1dd",
+        "purpose": "Backup encryption (AES-256-GCM AEAD B1GCM01 v1), master key rotation, offsite WORM replication, and RPO/RTO recovery policy (WR-NFR-004 / GATE 36).",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/07_OFFHOST_STAGING_RESTORE_DRILL_PLAYBOOK.md",
+        "topic_number": "07",
+        "kind": "numbered_deliverable",
+        "extension": ".md",
+        "bytes": 6902,
+        "sha256": "1102d0e1c488729beacd16e1f5bfdde07f43e48dcd2b974513106fa879c8fe47",
+        "purpose": "Off-host isolated staging restore drill playbook (:3307) verifying AES-256-GCM decrypt, SHA-256 integrity, schema/row reconciliation, and clean teardown.",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/08_STAGING_SOAK_LOAD_TEST_PLAN_K6.js",
+        "topic_number": "08",
+        "kind": "numbered_deliverable",
+        "extension": ".js",
+        "bytes": 6992,
+        "sha256": "fccbc9fe782b3043dc36f6ac8bc213a56bf6630e9d07e69a9b9505614216e80a",
+        "purpose": "Controlled k6 load & soak test script (50-200 VUs mixed OTA traffic profile) with safety guardrail refusing localhost/production execution.",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/08_STAGING_SOAK_LOAD_TEST_PLAN_K6.md",
+        "topic_number": "08",
+        "kind": "numbered_deliverable",
+        "extension": ".md",
+        "bytes": 4534,
+        "sha256": "7a020a0e1f0c2a230d0d6bae10a778b9098ee9a0bf13e0a7aebfe16db75a4f4e",
+        "purpose": "Off-host staging soak & load test methodology, SLO pass/fail thresholds (50-200 CCU), and telemetry capture guide (WR-NFR-001 / GATE 34).",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/09_SECRET_ROTATION_AND_LOG_REDACTION.md",
+        "topic_number": "09",
+        "kind": "numbered_deliverable",
+        "extension": ".md",
+        "bytes": 7024,
+        "sha256": "0c5e66d0a7995eaf2b1094332fa46c8375cff4cc480d639ebe65ff017560b3ae",
+        "purpose": "Zero-downtime secret rotation procedures across 7 secret classes and log redaction verification runbook (WR-NFR-002 / GATE 30).",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/10_MIGRATION_ROLLBACK_AND_RELEASE_CHECKLIST.md",
+        "topic_number": "10",
+        "kind": "numbered_deliverable",
+        "extension": ".md",
+        "bytes": 7023,
+        "sha256": "efe28a2294c6ffe9af127df6ba65464051ec4ddeba4a397b9b81af6c34f7ff56",
+        "purpose": "Database migration execution, zero-data-loss rollback plan, pre/post-deploy verification, and commercial go-live release checklist (GATE 37).",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/11_VIETNAM_LEGAL_COMPLIANCE_2025_2026.md",
+        "topic_number": "11",
+        "kind": "numbered_deliverable",
+        "extension": ".md",
+        "bytes": 8995,
+        "sha256": "c88806f533cb324bd4f816bb52f2ca9f0f2273f02d9eb1a5615385da756fa028",
+        "purpose": "Vietnam 2025-2026 legal & regulatory compliance checklist (Personal Data Protection Law 91/2025/QH15, Decree 356/2025, Law 122/2025, e-invoicing Decree 70/2025 & Circular 32/2025, Decree 117/2025).",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/12_LOCAL_XAMPP_SAFE_HARDENING_PATCHES.md",
+        "topic_number": "12",
+        "kind": "numbered_deliverable",
+        "extension": ".md",
+        "bytes": 5732,
+        "sha256": "93fab241b83635fa2ad3414ee9f76fbf2aa95a2ddcf3329f03dbf0ba19008f53",
+        "purpose": "Reversible local XAMPP hardening reference guide (candidate patches documented without mutating live local XAMPP configs).",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/local_xampp_my_ini_patch.txt",
+        "topic_number": null,
+        "kind": "companion_artifact",
+        "extension": ".txt",
+        "bytes": 2517,
+        "sha256": "e41fa9592798a58351e69af8af9d903dbde3f83edc5b1582dff754154066048e",
+        "purpose": "Companion candidate patch snippet for local XAMPP MariaDB my.ini hardening (reference only).",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/local_xampp_php_ini_patch.txt",
+        "topic_number": null,
+        "kind": "companion_artifact",
+        "extension": ".txt",
+        "bytes": 2233,
+        "sha256": "690b649b65497c2c0712074f7c0422d3dc64819c0fe4f82538b90bd832de083c",
+        "purpose": "Companion candidate patch snippet for local XAMPP php.ini hardening (reference only).",
+        "bc174_added": true
+      },
+      {
+        "path": "docs/production_readiness/php_extensions.json",
+        "topic_number": null,
+        "kind": "companion_artifact",
+        "extension": ".json",
+        "bytes": 2916,
+        "sha256": "d3b1fc93c183a6615c2cab854d3a41387ee136f08fc6bdb578cc0f40aabcfa1f",
+        "purpose": "Companion machine-readable manifest of required/optional production PHP extensions and verified local runtime extension inventory (incl. OpenSSL AES-256-GCM).",
+        "bc174_added": true
+      }
+    ]
+  },
+  "python_requirements_lock": {
+    "path": "BookingOne_AI/requirements.lock",
+    "exists": true,
+    "bytes": 1518,
+    "sha256": "30d05e8feec763ed928883682032951a65964126db6c3407ed53c726b8cbe44b",
+    "direct_pinned_packages": 13,
+    "transitive_pinned_packages": 24,
+    "total_pinned_packages": 37,
+    "direct_pinned_lines": 13,
+    "transitive_pinned_lines": 25,
+    "total_pinned_lines": 38,
+    "bc174_added": true
+  },
   "php_routes": [
     {
       "route": "admin/cam-nang/index.php",
@@ -854,7 +1138,7 @@
       "route": "admin/cau-hinh-thanh-vien/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 30706,
+      "bytes": 30698,
       "page_titles": [
         "Cấu hình Hạng thành viên & Chính sách ưu đãi –"
       ],
@@ -907,7 +1191,7 @@
       "route": "admin/danh-muc/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 102854,
+      "bytes": 102921,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -945,7 +1229,7 @@
       "route": "admin/dashboard/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 63938,
+      "bytes": 64005,
       "page_titles": [
         "Thống kê doanh thu toàn hệ thống –"
       ],
@@ -987,7 +1271,7 @@
       "route": "admin/dat-phong/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 112931,
+      "bytes": 132085,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -999,7 +1283,7 @@
       "route": "admin/dich-vu/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 57234,
+      "bytes": 57348,
       "page_titles": [
         "Quản lý dịch vụ đi kèm –"
       ],
@@ -1025,13 +1309,13 @@
       "route": "admin/he-thong/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 59075,
+      "bytes": 91216,
       "page_titles": [
         "Giám sát Hệ thống, AI, Scheduler, Email & Bảo mật –"
       ],
       "raw_title_tags": [],
-      "has_form": false,
-      "has_csrf": false,
+      "has_form": true,
+      "has_csrf": true,
       "has_dup_title_risk": false,
       "php_lint_ok": true
     },
@@ -1039,7 +1323,7 @@
       "route": "admin/ho-tro-don/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 106411,
+      "bytes": 122174,
       "page_titles": [
         "Hỗ trợ hủy & đổi ngày đơn đặt phòng –"
       ],
@@ -1053,7 +1337,7 @@
       "route": "admin/hoa-hong/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 63302,
+      "bytes": 63334,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -1104,7 +1388,7 @@
       "route": "admin/includes/adm-views/dashboard.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 62164,
+      "bytes": 62231,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -1116,7 +1400,7 @@
       "route": "admin/includes/admin-shell-bottom.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 3369,
+      "bytes": 4098,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -1128,7 +1412,7 @@
       "route": "admin/includes/admin-shell-top.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 41770,
+      "bytes": 41761,
       "page_titles": [],
       "raw_title_tags": [
         "<title><?= e($_admTitle) ?></title>"
@@ -1166,7 +1450,7 @@
       "route": "admin/includes/ha-views/bao-cao.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 32152,
+      "bytes": 32219,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -1178,7 +1462,7 @@
       "route": "admin/includes/ha-views/booking.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 64439,
+      "bytes": 81333,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -1190,7 +1474,7 @@
       "route": "admin/includes/ha-views/danh-gia.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 23193,
+      "bytes": 23886,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -1202,7 +1486,7 @@
       "route": "admin/includes/ha-views/dashboard.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 42407,
+      "bytes": 42474,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -1214,7 +1498,7 @@
       "route": "admin/includes/ha-views/dich-vu.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 22368,
+      "bytes": 22482,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -1226,7 +1510,7 @@
       "route": "admin/includes/ha-views/gia-phong.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 43256,
+      "bytes": 43370,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -1238,7 +1522,7 @@
       "route": "admin/includes/ha-views/hoa-hong.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 26921,
+      "bytes": 27155,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -1262,7 +1546,7 @@
       "route": "admin/includes/ha-views/khach-san.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 59114,
+      "bytes": 65452,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -1286,7 +1570,7 @@
       "route": "admin/includes/ha-views/ton-phong.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 34093,
+      "bytes": 34207,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -1346,7 +1630,7 @@
       "route": "admin/khach-san/bao-cao.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 81073,
+      "bytes": 81204,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -1358,7 +1642,7 @@
       "route": "admin/khach-san/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 161704,
+      "bytes": 169239,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -1396,9 +1680,9 @@
       "route": "admin/kiem-duyet-anh/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 25191,
+      "bytes": 60212,
       "page_titles": [
-        "Kiểm duyệt ảnh khách sạn –"
+        "Quản trị bản quyền ảnh & Kiểm duyệt ảnh –"
       ],
       "raw_title_tags": [],
       "has_form": true,
@@ -1436,7 +1720,7 @@
       "route": "admin/kiem-duyet-khach-san/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 84584,
+      "bytes": 84912,
       "page_titles": [
         "Quản lý đối tác & Kiểm duyệt khách sạn –"
       ],
@@ -1450,7 +1734,7 @@
       "route": "admin/loai-phong/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 57825,
+      "bytes": 57892,
       "page_titles": [
         "Quản lý loại phòng –"
       ],
@@ -1464,7 +1748,7 @@
       "route": "admin/nguoi-dung/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 51464,
+      "bytes": 51598,
       "page_titles": [
         "Quản lý tài khoản & phân quyền –"
       ],
@@ -1478,7 +1762,7 @@
       "route": "admin/phong/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 42817,
+      "bytes": 42808,
       "page_titles": [
         "Quản lý phòng vật lý –"
       ],
@@ -1519,7 +1803,7 @@
       "route": "admin/tin-nhan/index.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 54737,
+      "bytes": 54804,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -1543,7 +1827,7 @@
       "route": "admin/xac-thuc-pin.php",
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
-      "bytes": 16952,
+      "bytes": 17019,
       "page_titles": [
         "Xác thực PIN quản lý khách sạn –"
       ],
@@ -1581,18 +1865,6 @@
       "php_lint_ok": true
     },
     {
-      "route": "api/service-recommendations.php",
-      "role_area": "api_endpoint",
-      "status": "active",
-      "bytes": 2200,
-      "page_titles": [],
-      "raw_title_tags": [],
-      "has_form": false,
-      "has_csrf": false,
-      "has_dup_title_risk": false,
-      "php_lint_ok": true
-    },
-    {
       "route": "api-autocomplete.php",
       "role_area": "api_endpoint",
       "status": "active",
@@ -1608,11 +1880,23 @@
       "route": "api-kiem-tra-ma-giam-gia.php",
       "role_area": "api_endpoint",
       "status": "active",
-      "bytes": 3572,
+      "bytes": 5015,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
       "has_csrf": true,
+      "has_dup_title_risk": false,
+      "php_lint_ok": true
+    },
+    {
+      "route": "api/service-recommendations.php",
+      "role_area": "api_endpoint",
+      "status": "active",
+      "bytes": 2200,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
       "has_dup_title_risk": false,
       "php_lint_ok": true
     },
@@ -1632,7 +1916,7 @@
       "route": "chat-khach-san.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 13860,
+      "bytes": 14038,
       "page_titles": [
         "Tin nhắn –"
       ],
@@ -1646,7 +1930,7 @@
       "route": "chi-tiet-don-dat-phong.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 58327,
+      "bytes": 70561,
       "page_titles": [
         "Chi tiết đặt phòng –"
       ],
@@ -1660,7 +1944,7 @@
       "route": "chi-tiet-khach-san.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 158960,
+      "bytes": 159981,
       "page_titles": [
         "Không tìm thấy khách sạn"
       ],
@@ -1688,7 +1972,7 @@
       "route": "chinh-sach-huy.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 8893,
+      "bytes": 9075,
       "page_titles": [
         "Chính sách hủy phòng –"
       ],
@@ -1728,7 +2012,7 @@
       "route": "config/config.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 13101,
+      "bytes": 17855,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -1752,7 +2036,7 @@
       "route": "config/env-loader.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 11550,
+      "bytes": 16323,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -1804,7 +2088,7 @@
       "route": "dang-ky.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 9941,
+      "bytes": 10074,
       "page_titles": [
         "Đăng ký –"
       ],
@@ -1818,7 +2102,7 @@
       "route": "dang-nhap.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 43002,
+      "bytes": 43523,
       "page_titles": [
         "Đăng nhập –"
       ],
@@ -1846,7 +2130,7 @@
       "route": "danh-gia.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 12773,
+      "bytes": 12986,
       "page_titles": [
         "Đánh giá khách sạn –"
       ],
@@ -1860,7 +2144,7 @@
       "route": "dat-lai-mat-khau.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 9485,
+      "bytes": 9722,
       "page_titles": [
         "Đặt lại mật khẩu –"
       ],
@@ -1874,7 +2158,7 @@
       "route": "dat-phong-cua-toi.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 11118,
+      "bytes": 14616,
       "page_titles": [
         "Đặt phòng của tôi –"
       ],
@@ -1902,7 +2186,7 @@
       "route": "dat-phong.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 106371,
+      "bytes": 106651,
       "page_titles": [
         "Đặt phòng –"
       ],
@@ -1944,7 +2228,7 @@
       "route": "doi-ngay-dat-phong.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 17383,
+      "bytes": 32593,
       "page_titles": [
         "Đổi ngày đặt phòng –"
       ],
@@ -1970,7 +2254,7 @@
       "route": "gia-han-phong.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 28052,
+      "bytes": 28119,
       "page_titles": [
         "Gia hạn phòng –"
       ],
@@ -1998,7 +2282,7 @@
       "route": "goi-y-khach-san.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 71186,
+      "bytes": 71320,
       "page_titles": [
         "Gợi ý phòng thông minh (AI Hybrid) –"
       ],
@@ -2012,7 +2296,7 @@
       "route": "google-callback.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 2513,
+      "bytes": 9374,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2024,7 +2308,7 @@
       "route": "google-login.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 600,
+      "bytes": 1162,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2050,7 +2334,7 @@
       "route": "hanh-khach.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 22447,
+      "bytes": 22440,
       "page_titles": [
         "Hành khách đã lưu –"
       ],
@@ -2076,7 +2360,7 @@
       "route": "ho-so.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 43009,
+      "bytes": 43633,
       "page_titles": [
         "Hồ sơ cá nhân –"
       ],
@@ -2104,7 +2388,7 @@
       "route": "ho-tro.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 15711,
+      "bytes": 16277,
       "page_titles": [
         "Trung tâm hỗ trợ –"
       ],
@@ -2118,7 +2402,7 @@
       "route": "hoan-tien.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 23158,
+      "bytes": 23225,
       "page_titles": [
         "Hoàn tiền –"
       ],
@@ -2132,7 +2416,7 @@
       "route": "hop-tac.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 58953,
+      "bytes": 59189,
       "page_titles": [
         "Hợp tác với chúng tôi –"
       ],
@@ -2158,7 +2442,7 @@
       "route": "in-phieu-dat-phong.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 22920,
+      "bytes": 23174,
       "page_titles": [],
       "raw_title_tags": [
         "<title>403 Forbidden</title>",
@@ -2210,7 +2494,7 @@
       "route": "includes/auth.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 27448,
+      "bytes": 27905,
       "page_titles": [],
       "raw_title_tags": [
         "<title>403 – Không có quyền truy cập | {$safeSite}</title>"
@@ -2248,7 +2532,7 @@
       "route": "includes/booking-ops-functions.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 174369,
+      "bytes": 310219,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2272,7 +2556,7 @@
       "route": "includes/catalog-functions.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 28989,
+      "bytes": 29486,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2284,7 +2568,7 @@
       "route": "includes/chat-widget.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 9884,
+      "bytes": 9951,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2332,7 +2616,7 @@
       "route": "includes/dashboard-export-functions.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 16520,
+      "bytes": 16536,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2416,7 +2700,7 @@
       "route": "includes/destination-map-picker.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 19869,
+      "bytes": 19936,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2437,10 +2721,23 @@
       "php_lint_ok": true
     },
     {
+      "route": "includes/email-queue-functions.php",
+      "role_area": "internal_module",
+      "status": "active",
+      "bytes": 55690,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false,
+      "php_lint_ok": true,
+      "bc174_added": true
+    },
+    {
       "route": "includes/filter-price-box.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 2226,
+      "bytes": 2022,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2452,7 +2749,7 @@
       "route": "includes/footer.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 13954,
+      "bytes": 17133,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2476,7 +2773,7 @@
       "route": "includes/google-oauth.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 17651,
+      "bytes": 50332,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2526,7 +2823,7 @@
       "route": "includes/hotel-card.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 15428,
+      "bytes": 15757,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2538,7 +2835,7 @@
       "route": "includes/hotel-management-functions.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 152656,
+      "bytes": 161313,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2550,7 +2847,7 @@
       "route": "includes/hotel-moderation-functions.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 16760,
+      "bytes": 17059,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2559,10 +2856,23 @@
       "php_lint_ok": true
     },
     {
+      "route": "includes/image-governance-functions.php",
+      "role_area": "internal_module",
+      "status": "active",
+      "bytes": 47123,
+      "page_titles": [],
+      "raw_title_tags": [],
+      "has_form": false,
+      "has_csrf": false,
+      "has_dup_title_risk": false,
+      "php_lint_ok": true,
+      "bc174_added": true
+    },
+    {
       "route": "includes/inventory-functions.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 174226,
+      "bytes": 174830,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2599,7 +2909,7 @@
       "route": "includes/mail-functions.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 69306,
+      "bytes": 84811,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2636,7 +2946,7 @@
       "route": "includes/near-me-bar.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 7545,
+      "bytes": 7612,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2672,7 +2982,7 @@
       "route": "includes/physical-room-functions.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 101967,
+      "bytes": 102928,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2685,7 +2995,7 @@
       "route": "includes/price-functions.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 92319,
+      "bytes": 92753,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2697,11 +3007,11 @@
       "route": "includes/rate-limit-functions.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 11625,
+      "bytes": 15059,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
-      "has_csrf": false,
+      "has_csrf": true,
       "has_dup_title_risk": false,
       "php_lint_ok": true
     },
@@ -2733,7 +3043,7 @@
       "route": "includes/room-card-8215.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 14370,
+      "bytes": 14753,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2745,7 +3055,7 @@
       "route": "includes/room-card.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 18566,
+      "bytes": 19034,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2781,7 +3091,7 @@
       "route": "includes/service-functions.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 139379,
+      "bytes": 141382,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2793,7 +3103,7 @@
       "route": "includes/travel-guide-functions.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 25298,
+      "bytes": 27215,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -2817,7 +3127,7 @@
       "route": "includes/user-sidebar.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 13074,
+      "bytes": 13141,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -2829,7 +3139,7 @@
       "route": "includes/vnpay-functions.php",
       "role_area": "internal_module",
       "status": "active",
-      "bytes": 101741,
+      "bytes": 98357,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -2841,7 +3151,7 @@
       "route": "index.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 41772,
+      "bytes": 41839,
       "page_titles": [
         "Trang chủ - Khám phá & đặt phòng khách sạn tại Việt Nam"
       ],
@@ -2855,7 +3165,7 @@
       "route": "khach-san-da-xem.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 12731,
+      "bytes": 12715,
       "page_titles": [
         "Khách sạn đã xem –"
       ],
@@ -2869,7 +3179,7 @@
       "route": "khach-san.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 58199,
+      "bytes": 58269,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -2895,7 +3205,7 @@
       "route": "ma-giam-gia.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 10452,
+      "bytes": 10645,
       "page_titles": [
         "Mã giảm giá –"
       ],
@@ -2977,7 +3287,7 @@
       "route": "tim-kiem.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 77074,
+      "bytes": 77137,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -3015,7 +3325,7 @@
       "route": "uu-dai.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 6183,
+      "bytes": 6391,
       "page_titles": [
         "Ưu đãi khách sạn –"
       ],
@@ -3043,8 +3353,10 @@
       "route": "vnpay-create-payment.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 7404,
-      "page_titles": [],
+      "bytes": 10463,
+      "page_titles": [
+        "Quá nhiều yêu cầu thanh toán VNPAY"
+      ],
       "raw_title_tags": [],
       "has_form": false,
       "has_csrf": true,
@@ -3107,8 +3419,9 @@
       "route": "xu-ly-dat-phong.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 45639,
+      "bytes": 48631,
       "page_titles": [
+        "Quá nhiều yêu cầu đặt phòng",
         "Lỗi đặt phòng"
       ],
       "raw_title_tags": [],
@@ -3121,7 +3434,7 @@
       "route": "xu-ly-doi-ngay-dat-phong.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 2054,
+      "bytes": 4955,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -3133,7 +3446,7 @@
       "route": "xu-ly-gia-han-phong.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 23160,
+      "bytes": 23547,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -3157,7 +3470,7 @@
       "route": "yeu-cau-cua-toi.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 12057,
+      "bytes": 12049,
       "page_titles": [
         "Yêu cầu đặt phòng của tôi –"
       ],
@@ -3171,7 +3484,7 @@
       "route": "yeu-cau-dat-phong.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 39696,
+      "bytes": 39830,
       "page_titles": [
         "Gửi yêu cầu đặt phòng –"
       ],
@@ -3185,7 +3498,7 @@
       "route": "yeu-thich.php",
       "role_area": "customer_public_or_auth",
       "status": "active",
-      "bytes": 8821,
+      "bytes": 8888,
       "page_titles": [
         "Khách sạn yêu thích –"
       ],

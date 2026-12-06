@@ -162,7 +162,7 @@ include 'includes/header.php';
       <div class="auth-input-wrap">
         <i class="fa-solid fa-lock"></i>
         <input type="password" id="password" name="password" placeholder="Tối thiểu 8 ký tự" minlength="8" required autocomplete="new-password">
-        <button type="button" class="auth-toggle-pw" onclick="togglePw('password',this)">
+        <button type="button" class="auth-toggle-pw" data-toggle-pw="password">
           <i class="fa-regular fa-eye"></i>
         </button>
       </div>
@@ -172,7 +172,7 @@ include 'includes/header.php';
       <div class="auth-input-wrap">
         <i class="fa-solid fa-lock"></i>
         <input type="password" id="password2" name="password2" placeholder="Nhập lại mật khẩu mới" minlength="8" required autocomplete="new-password">
-        <button type="button" class="auth-toggle-pw" onclick="togglePw('password2',this)">
+        <button type="button" class="auth-toggle-pw" data-toggle-pw="password2">
           <i class="fa-regular fa-eye"></i>
         </button>
       </div>
@@ -184,8 +184,11 @@ include 'includes/header.php';
   <?php endif; ?>
 </div>
 </div>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 function togglePw(id,btn){var i=document.getElementById(id),ic=btn.querySelector('i');
-i.type=i.type==='password'?'text':'password';ic.className=i.type==='text'?'fa-regular fa-eye-slash':'fa-regular fa-eye';}
+if(!i||!ic)return;i.type=i.type==='password'?'text':'password';ic.className=i.type==='text'?'fa-regular fa-eye-slash':'fa-regular fa-eye';}
+document.querySelectorAll('[data-toggle-pw]').forEach(function(btn){
+  btn.addEventListener('click', function(){ togglePw(btn.getAttribute('data-toggle-pw'), btn); });
+});
 </script>
 <?php include 'includes/footer.php'; ?>

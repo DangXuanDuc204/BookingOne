@@ -193,7 +193,7 @@ $baseBookingUrl = BASE_URL . 'dat-phong.php?' . http_build_query($baseBookingPar
                            data-base="<?= e($baseBookingUrl) ?>"
                            data-qty="<?= $roomCardId ?>_qty1"
                            data-max="<?= $phongConTrong ?>"
-                           onclick="chooseRoomWithQty(this);return false;">Chọn</a>
+                           data-choose-room-qty="1">Chọn</a>
                         <?php else: ?>
                         <button type="button" class="choose-room-btn" disabled
                                 style="background:#cbd5e1;color:#64748b;cursor:not-allowed;border:none;opacity:0.8">
@@ -266,7 +266,7 @@ $baseBookingUrl = BASE_URL . 'dat-phong.php?' . http_build_query($baseBookingPar
                            data-base="<?= e($baseBookingUrl) ?>"
                            data-qty="<?= $roomCardId ?>_qty2"
                            data-max="<?= $phongConTrong ?>"
-                           onclick="chooseRoomWithQty(this);return false;">Chọn</a>
+                           data-choose-room-qty="1">Chọn</a>
                         <?php else: ?>
                         <button type="button" class="choose-room-btn" disabled
                                 style="background:#cbd5e1;color:#64748b;cursor:not-allowed;border:none;opacity:0.8">
@@ -282,18 +282,29 @@ $baseBookingUrl = BASE_URL . 'dat-phong.php?' . http_build_query($baseBookingPar
 
 </div><!-- /.room-selection-card -->
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 // Hàm xử lý chọn phòng với số lượng từ dropdown (có kiểm tra tồn kho)
-function chooseRoomWithQty(btn) {
-    var qtyId    = btn.getAttribute('data-qty');
-    var base     = btn.getAttribute('data-base');
-    var maxAvail = parseInt(btn.getAttribute('data-max') || '0', 10);
-    var select   = document.getElementById(qtyId);
-    var rooms    = select ? parseInt(select.value, 10) : 0;
-    if (!rooms || rooms < 1 || maxAvail < 1 || rooms > maxAvail) {
-        alert('Số lượng phòng chọn không hợp lệ hoặc vượt quá số phòng còn trống.');
-        return false;
+if (typeof chooseRoomWithQty !== 'function') {
+    function chooseRoomWithQty(btn) {
+        var qtyId    = btn.getAttribute('data-qty');
+        var base     = btn.getAttribute('data-base');
+        var maxAvail = parseInt(btn.getAttribute('data-max') || '0', 10);
+        var select   = document.getElementById(qtyId);
+        var rooms    = select ? parseInt(select.value, 10) : 0;
+        if (!rooms || rooms < 1 || maxAvail < 1 || rooms > maxAvail) {
+            alert('Số lượng phòng chọn không hợp lệ hoặc vượt quá số phòng còn trống.');
+            return false;
+        }
+        window.location.href = base + '&rooms=' + rooms;
     }
-    window.location.href = base + '&rooms=' + rooms;
+}
+if (!window.__boChooseRoomQtyBound) {
+    window.__boChooseRoomQtyBound = true;
+    document.addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('[data-choose-room-qty="1"]') : null;
+        if (!btn) return;
+        ev.preventDefault();
+        chooseRoomWithQty(btn);
+    });
 }
 </script>

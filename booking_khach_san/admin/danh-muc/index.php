@@ -1515,7 +1515,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
 </div>
 <?php endif; ?>
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function () {
     var currentTab = <?= json_encode($tab) ?>;
     var addTitle   = <?= json_encode($curMeta['add_label'], JSON_UNESCAPED_UNICODE) ?>;

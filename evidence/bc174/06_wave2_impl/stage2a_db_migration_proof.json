@@ -1,0 +1,1089 @@
+{
+    "artifact_id": "BC174_STAGE2A_DB_MIGRATION_PROOF",
+    "cycle": "BC174",
+    "stage": "Stage 2A (Serialized Database Migration & Data Hygiene)",
+    "author_agent": "bc174-w2-db-migrate",
+    "generated_at": "2026-12-06T17:59:00+07:00",
+    "database": "ql_datphongkhachsan",
+    "mariadb_version": "10.4.32-MariaDB",
+    "pii_and_secrets_attestation": {
+        "zero_pii_included": true,
+        "zero_secrets_included": true,
+        "root_password_untouched": true,
+        "no_staging_or_test_db_created": true
+    },
+    "pre_bc174_backup_reference": {
+        "relative_path": "backups\/bc174_before_production_readiness\/ql_datphongkhachsan_pre_bc174.sql",
+        "exists": true,
+        "size_bytes": 4474341,
+        "sha256": "72b08781ae76c5768e6a6e4bdd4450ba9d9291c71aa2aac41b227059b9cf33b2"
+    },
+    "owned_deliverables": [
+        {
+            "path": "database\/bc174_01_email_queue.sql",
+            "sha256": "70c754521c24a0f0107fe1a06c607329ea357f2a43aca2debf58bb74d73a6ca4",
+            "scope": "WR-BOOK-016 async email queue extension on EMAIL_LOG + 3 queue indexes + idempotent legacy metadata backfill"
+        },
+        {
+            "path": "database\/bc174_02_reschedule_approval.sql",
+            "sha256": "6fdf5458e3bf8bfb5c0a157e332eee68f6d20b824ee546ab6f95e8ae94a757d7",
+            "scope": "WR-POST-006 CHINHSACH_KHACHSAN policy columns + YEU_CAU_DOI_NGAY (37 cols, 4 FKs, 4 explicit indexes)"
+        },
+        {
+            "path": "database\/bc174_03_geo_image_ml_schema.sql",
+            "sha256": "e4f0a3e97ee178972743fd79a4d422b15d0bc3394fc538197985fec661bc2e92",
+            "scope": "WR-SRCH-006 KHACHSAN geo provenance + 33 OSM exact verified coords, QUAN_TRI_BAN_QUYEN_ANH, IMG-GOV-P1-01\/P1-02 fixes, WR-AI-010 empty LICH_SU_GIA_THI_TRUONG_DOI_TAC"
+        },
+        {
+            "path": "database\/run_bc174_migrations.php",
+            "sha256": "41ea2bd60a3beac30c7ab853b02f833ff7840ddffd6c79b07932b587085a6140",
+            "php_lint": "No syntax errors detected",
+            "scope": "CLI-only idempotent runner + IMAGE_LICENSES.json v2.0 deterministic sync + pma hygiene + live least-privilege grant verifier"
+        }
+    ],
+    "before_vs_after_delta": {
+        "base_tables": {
+            "before": 73,
+            "after": 76,
+            "delta": 3
+        },
+        "views": {
+            "before": 3,
+            "after": 3,
+            "delta": 0
+        },
+        "foreign_keys": {
+            "before": 90,
+            "after": 98,
+            "delta": 8
+        },
+        "indexes": {
+            "before": 239,
+            "after": 260,
+            "delta": 21
+        },
+        "khachsan_estimated_toa_do_uoc_luong_1": {
+            "before": 54,
+            "after": 21,
+            "verified_exact_osm_upgraded": 33,
+            "reduction_pct": 61.11
+        },
+        "loai_phong_false_positive_xac_nhan_quyen_hinh_anh_1": {
+            "before": 62,
+            "after": 0,
+            "reset_count": 62
+        },
+        "anh_loai_phong_dup_ref_missing_mo_ta": {
+            "duplicate_groups_covered": 13,
+            "before_missing_rows": 23,
+            "after_missing_rows": 0,
+            "rows_tagged_honest_disclaimer": 23
+        },
+        "pma_localhost_account": {
+            "before_exists": true,
+            "after_exists": false,
+            "after_mysql_db_priv_rows": 0,
+            "incident_note": "During initial DROP USER pma, MariaDB surfaced pre-existing crashed Aria index on mysql.db (errno 1034); repaired cleanly via REPAIR TABLE mysql.db (status=OK, CHECK TABLE mysql.db=OK), removed orphan pma row in mysql.db, and FLUSH PRIVILEGES verified zero impact on BookingOne."
+        }
+    },
+    "idempotency_verification": {
+        "run_apply_and_hygiene_completion": {
+            "executed_at": "2026-12-06T17:57:24+07:00",
+            "exit_code": 0,
+            "ok": true,
+            "total_mutations_this_run": 1,
+            "all_invariants_passed": true,
+            "all_grant_checks_passed": true
+        },
+        "run_2_strict_idempotency_pass": {
+            "executed_at": "2026-12-06T17:57:25+07:00",
+            "exit_code": 0,
+            "ok": true,
+            "total_mutations_this_run": 0,
+            "sql_dml_rows_changed_total": 0,
+            "image_rows_inserted": 0,
+            "image_rows_updated": 0,
+            "image_rows_unchanged": 1534,
+            "pma_dropped_this_run": false,
+            "all_invariants_passed": true,
+            "all_grant_checks_passed": true,
+            "sql_file_telemetry": [
+                {
+                    "file": "bc174_01_email_queue.sql",
+                    "sha256": "70c754521c24a0f0107fe1a06c607329ea357f2a43aca2debf58bb74d73a6ca4",
+                    "statements_run": 84,
+                    "dml_rows_changed": 0,
+                    "skip_notes_count": 16,
+                    "skip_notes": [
+                        "SKIP: EMAIL_LOG.Ma_Dat_Phong already nullable",
+                        "SKIP: EMAIL_LOG.Loai_Email already >= VARCHAR(60)",
+                        "SKIP: EMAIL_LOG.Trang_Thai already has async queue ENUM values",
+                        "SKIP: EMAIL_LOG.So_Lan_Thu already exists",
+                        "SKIP: EMAIL_LOG.So_Lan_Thu_Toi_Da already exists",
+                        "SKIP: EMAIL_LOG.Thoi_Diem_Thu_Lai_Tiep already exists",
+                        "SKIP: EMAIL_LOG.Loi_Cuoi already exists",
+                        "SKIP: EMAIL_LOG.Payload_Json already exists",
+                        "SKIP: EMAIL_LOG.Uu_Tien already exists",
+                        "SKIP: EMAIL_LOG.Locked_By already exists",
+                        "SKIP: EMAIL_LOG.Locked_At already exists",
+                        "SKIP: EMAIL_LOG.Ngay_Tao already exists",
+                        "SKIP: EMAIL_LOG.Ngay_Cap_Nhat already exists",
+                        "SKIP: idx_email_queue_claim already exists",
+                        "SKIP: idx_email_queue_stale_lock already exists",
+                        "SKIP: idx_email_queue_worker already exists"
+                    ],
+                    "status_marker": "BC174_01_EMAIL_QUEUE_OK"
+                },
+                {
+                    "file": "bc174_02_reschedule_approval.sql",
+                    "sha256": "6fdf5458e3bf8bfb5c0a157e332eee68f6d20b824ee546ab6f95e8ae94a757d7",
+                    "statements_run": 14,
+                    "dml_rows_changed": 0,
+                    "skip_notes_count": 2,
+                    "skip_notes": [
+                        "SKIP: CHINHSACH_KHACHSAN.Che_Do_Doi_Ngay already exists",
+                        "SKIP: CHINHSACH_KHACHSAN.Han_Xu_Ly_Doi_Ngay_Gio already exists"
+                    ],
+                    "status_marker": "BC174_02_RESCHEDULE_APPROVAL_OK"
+                },
+                {
+                    "file": "bc174_03_geo_image_ml_schema.sql",
+                    "sha256": "e4f0a3e97ee178972743fd79a4d422b15d0bc3394fc538197985fec661bc2e92",
+                    "statements_run": 60,
+                    "dml_rows_changed": 0,
+                    "skip_notes_count": 4,
+                    "skip_notes": [
+                        "SKIP: KHACHSAN.Nguon_Toa_Do already exists",
+                        "SKIP: KHACHSAN.Osm_Id already exists",
+                        "SKIP: KHACHSAN.Ngay_Xac_Minh_Toa_Do already exists",
+                        "SKIP: idx_ks_osm_id already exists"
+                    ],
+                    "status_marker": "BC174_03_GEO_IMAGE_ML_SCHEMA_OK"
+                }
+            ]
+        },
+        "idempotency_verdict": "PASS_ZERO_ERRORS_ZERO_DUPLICATE_MUTATIONS"
+    },
+    "deliverable_1_email_queue_wr_book_016": {
+        "table": "EMAIL_LOG",
+        "column_count": 19,
+        "ma_dat_phong_nullable": true,
+        "fk_preserved": [
+            {
+                "CONSTRAINT_NAME": "fk_email_log_datphong",
+                "DELETE_RULE": "CASCADE",
+                "COLUMN_NAME": "Ma_Dat_Phong",
+                "REFERENCED_TABLE_NAME": "datphong",
+                "REFERENCED_COLUMN_NAME": "Ma_Dat_Phong"
+            }
+        ],
+        "indexes": [
+            {
+                "INDEX_NAME": "idx_email_log_dp",
+                "NON_UNIQUE": 1,
+                "cols": "Ma_Dat_Phong"
+            },
+            {
+                "INDEX_NAME": "idx_email_log_status_date",
+                "NON_UNIQUE": 1,
+                "cols": "Trang_Thai,Ngay_Gui"
+            },
+            {
+                "INDEX_NAME": "idx_email_queue_claim",
+                "NON_UNIQUE": 1,
+                "cols": "Trang_Thai,Thoi_Diem_Thu_Lai_Tiep,Uu_Tien,Ma_Email_Log"
+            },
+            {
+                "INDEX_NAME": "idx_email_queue_stale_lock",
+                "NON_UNIQUE": 1,
+                "cols": "Trang_Thai,Locked_At"
+            },
+            {
+                "INDEX_NAME": "idx_email_queue_worker",
+                "NON_UNIQUE": 1,
+                "cols": "Locked_By,Trang_Thai"
+            },
+            {
+                "INDEX_NAME": "PRIMARY",
+                "NON_UNIQUE": 0,
+                "cols": "Ma_Email_Log"
+            },
+            {
+                "INDEX_NAME": "uk_email_log_dedup",
+                "NON_UNIQUE": 0,
+                "cols": "Khoa_Chong_Trung"
+            }
+        ],
+        "columns": [
+            {
+                "COLUMN_NAME": "Ma_Email_Log",
+                "COLUMN_TYPE": "int(11)",
+                "IS_NULLABLE": "NO",
+                "COLUMN_DEFAULT": null
+            },
+            {
+                "COLUMN_NAME": "Ma_Dat_Phong",
+                "COLUMN_TYPE": "int(11)",
+                "IS_NULLABLE": "YES",
+                "COLUMN_DEFAULT": "NULL"
+            },
+            {
+                "COLUMN_NAME": "Loai_Email",
+                "COLUMN_TYPE": "varchar(60)",
+                "IS_NULLABLE": "NO",
+                "COLUMN_DEFAULT": "'booking_created'"
+            },
+            {
+                "COLUMN_NAME": "Khoa_Chong_Trung",
+                "COLUMN_TYPE": "varchar(120)",
+                "IS_NULLABLE": "NO",
+                "COLUMN_DEFAULT": null
+            },
+            {
+                "COLUMN_NAME": "Email_Nhan",
+                "COLUMN_TYPE": "varchar(150)",
+                "IS_NULLABLE": "NO",
+                "COLUMN_DEFAULT": null
+            },
+            {
+                "COLUMN_NAME": "Tieu_De",
+                "COLUMN_TYPE": "varchar(255)",
+                "IS_NULLABLE": "NO",
+                "COLUMN_DEFAULT": null
+            },
+            {
+                "COLUMN_NAME": "Trang_Thai",
+                "COLUMN_TYPE": "enum('queued','processing','retrying','sent','failed','failed_permanent','skipped')",
+                "IS_NULLABLE": "NO",
+                "COLUMN_DEFAULT": "'queued'"
+            },
+            {
+                "COLUMN_NAME": "So_Lan_Thu",
+                "COLUMN_TYPE": "tinyint(3) unsigned",
+                "IS_NULLABLE": "NO",
+                "COLUMN_DEFAULT": "0"
+            },
+            {
+                "COLUMN_NAME": "So_Lan_Thu_Toi_Da",
+                "COLUMN_TYPE": "tinyint(3) unsigned",
+                "IS_NULLABLE": "NO",
+                "COLUMN_DEFAULT": "5"
+            },
+            {
+                "COLUMN_NAME": "Thoi_Diem_Thu_Lai_Tiep",
+                "COLUMN_TYPE": "datetime",
+                "IS_NULLABLE": "YES",
+                "COLUMN_DEFAULT": "NULL"
+            },
+            {
+                "COLUMN_NAME": "Thong_Bao_Loi",
+                "COLUMN_TYPE": "varchar(500)",
+                "IS_NULLABLE": "YES",
+                "COLUMN_DEFAULT": "NULL"
+            },
+            {
+                "COLUMN_NAME": "Loi_Cuoi",
+                "COLUMN_TYPE": "varchar(500)",
+                "IS_NULLABLE": "YES",
+                "COLUMN_DEFAULT": "NULL"
+            },
+            {
+                "COLUMN_NAME": "Payload_Json",
+                "COLUMN_TYPE": "mediumtext",
+                "IS_NULLABLE": "YES",
+                "COLUMN_DEFAULT": "NULL"
+            },
+            {
+                "COLUMN_NAME": "Uu_Tien",
+                "COLUMN_TYPE": "tinyint(3) unsigned",
+                "IS_NULLABLE": "NO",
+                "COLUMN_DEFAULT": "50"
+            },
+            {
+                "COLUMN_NAME": "Locked_By",
+                "COLUMN_TYPE": "varchar(80)",
+                "IS_NULLABLE": "YES",
+                "COLUMN_DEFAULT": "NULL"
+            },
+            {
+                "COLUMN_NAME": "Locked_At",
+                "COLUMN_TYPE": "datetime",
+                "IS_NULLABLE": "YES",
+                "COLUMN_DEFAULT": "NULL"
+            },
+            {
+                "COLUMN_NAME": "Ngay_Gui",
+                "COLUMN_TYPE": "datetime",
+                "IS_NULLABLE": "NO",
+                "COLUMN_DEFAULT": "current_timestamp()"
+            },
+            {
+                "COLUMN_NAME": "Ngay_Tao",
+                "COLUMN_TYPE": "datetime",
+                "IS_NULLABLE": "NO",
+                "COLUMN_DEFAULT": "current_timestamp()"
+            },
+            {
+                "COLUMN_NAME": "Ngay_Cap_Nhat",
+                "COLUMN_TYPE": "datetime",
+                "IS_NULLABLE": "NO",
+                "COLUMN_DEFAULT": "current_timestamp()"
+            }
+        ],
+        "historical_sent_rows_count": 33,
+        "historical_core_sha256_before": "8eb2afb9263c65db71c31c6b904080b922740c8acd7cf67f02e5146a3aaede50",
+        "historical_core_sha256_after": "8eb2afb9263c65db71c31c6b904080b922740c8acd7cf67f02e5146a3aaede50",
+        "historical_sent_rows_preserved_intact": true
+    },
+    "deliverable_2_reschedule_approval_wr_post_006": {
+        "chinhsach_khachsan_new_columns": [
+            "Che_Do_Doi_Ngay ENUM(require_approval,instant) NOT NULL DEFAULT require_approval",
+            "Han_Xu_Ly_Doi_Ngay_Gio INT(11) NOT NULL DEFAULT 24"
+        ],
+        "chinhsach_verified_hotels_1_to_4": [
+            {
+                "Ma_Khach_San": 1,
+                "Che_Do_Doi_Ngay": "require_approval",
+                "Han_Xu_Ly_Doi_Ngay_Gio": 24
+            },
+            {
+                "Ma_Khach_San": 2,
+                "Che_Do_Doi_Ngay": "require_approval",
+                "Han_Xu_Ly_Doi_Ngay_Gio": 24
+            },
+            {
+                "Ma_Khach_San": 3,
+                "Che_Do_Doi_Ngay": "require_approval",
+                "Han_Xu_Ly_Doi_Ngay_Gio": 24
+            },
+            {
+                "Ma_Khach_San": 4,
+                "Che_Do_Doi_Ngay": "require_approval",
+                "Han_Xu_Ly_Doi_Ngay_Gio": 24
+            }
+        ],
+        "yeu_cau_doi_ngay": {
+            "columns_count": 37,
+            "foreign_keys_count": 4,
+            "foreign_keys": [
+                {
+                    "CONSTRAINT_NAME": "fk_ycdn_datphong",
+                    "DELETE_RULE": "CASCADE",
+                    "COLUMN_NAME": "Ma_Dat_Phong",
+                    "REFERENCED_TABLE_NAME": "datphong",
+                    "REFERENCED_COLUMN_NAME": "Ma_Dat_Phong"
+                },
+                {
+                    "CONSTRAINT_NAME": "fk_ycdn_khachsan",
+                    "DELETE_RULE": "CASCADE",
+                    "COLUMN_NAME": "Ma_Khach_San",
+                    "REFERENCED_TABLE_NAME": "khachsan",
+                    "REFERENCED_COLUMN_NAME": "Ma_Khach_San"
+                },
+                {
+                    "CONSTRAINT_NAME": "fk_ycdn_nguoidung",
+                    "DELETE_RULE": "CASCADE",
+                    "COLUMN_NAME": "Ma_Nguoi_Dung",
+                    "REFERENCED_TABLE_NAME": "nguoidung",
+                    "REFERENCED_COLUMN_NAME": "Ma_Nguoi_Dung"
+                },
+                {
+                    "CONSTRAINT_NAME": "fk_ycdn_processor",
+                    "DELETE_RULE": "SET NULL",
+                    "COLUMN_NAME": "Ma_Nguoi_Xu_Ly",
+                    "REFERENCED_TABLE_NAME": "nguoidung",
+                    "REFERENCED_COLUMN_NAME": "Ma_Nguoi_Dung"
+                }
+            ],
+            "indexes": [
+                {
+                    "INDEX_NAME": "fk_ycdn_processor",
+                    "NON_UNIQUE": 1,
+                    "cols": "Ma_Nguoi_Xu_Ly"
+                },
+                {
+                    "INDEX_NAME": "idx_ycdn_dp_status",
+                    "NON_UNIQUE": 1,
+                    "cols": "Ma_Dat_Phong,Trang_Thai"
+                },
+                {
+                    "INDEX_NAME": "idx_ycdn_expiry",
+                    "NON_UNIQUE": 1,
+                    "cols": "Trang_Thai,Han_Xu_Ly"
+                },
+                {
+                    "INDEX_NAME": "idx_ycdn_ks_status",
+                    "NON_UNIQUE": 1,
+                    "cols": "Ma_Khach_San,Trang_Thai,Ngay_Tao"
+                },
+                {
+                    "INDEX_NAME": "idx_ycdn_user_status",
+                    "NON_UNIQUE": 1,
+                    "cols": "Ma_Nguoi_Dung,Trang_Thai,Ngay_Tao"
+                },
+                {
+                    "INDEX_NAME": "PRIMARY",
+                    "NON_UNIQUE": 0,
+                    "cols": "Ma_Yeu_Cau_Doi_Ngay"
+                }
+            ],
+            "columns": [
+                {
+                    "COLUMN_NAME": "Ma_Yeu_Cau_Doi_Ngay",
+                    "COLUMN_TYPE": "int(11)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Ma_Dat_Phong",
+                    "COLUMN_TYPE": "int(11)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Ma_Khach_San",
+                    "COLUMN_TYPE": "int(11)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Ma_Nguoi_Dung",
+                    "COLUMN_TYPE": "int(11)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Ngay_Nhan_Cu",
+                    "COLUMN_TYPE": "date",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Ngay_Tra_Cu",
+                    "COLUMN_TYPE": "date",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "So_Dem_Cu",
+                    "COLUMN_TYPE": "int(11)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Ngay_Nhan_Moi",
+                    "COLUMN_TYPE": "date",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Ngay_Tra_Moi",
+                    "COLUMN_TYPE": "date",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "So_Dem_Moi",
+                    "COLUMN_TYPE": "int(11)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Snapshot_Phong_Json",
+                    "COLUMN_TYPE": "mediumtext",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Tien_Phong_Cu",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Tien_Phong_Moi",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Tien_Dich_Vu",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Thue_Phi_Cu",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Thue_Phi_Moi",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Ty_Le_Thue_Phi",
+                    "COLUMN_TYPE": "decimal(5,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "10.00"
+                },
+                {
+                    "COLUMN_NAME": "Giam_Gia_Ma_Cu",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Giam_Gia_Ma_Moi",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Giam_Gia_Diem_Cu",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Giam_Gia_Diem_Moi",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Tong_Tien_Cu",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Tong_Tien_Moi",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Chenh_Lech_Tien",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Da_Thanh_Toan_Luc_Gui",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Con_Thieu_Sau_Doi",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Tra_Du_Sau_Doi",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0.00"
+                },
+                {
+                    "COLUMN_NAME": "Trang_Thai",
+                    "COLUMN_TYPE": "enum('cho_duyet','da_duyet','tu_choi','khach_huy','het_han')",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "'cho_duyet'"
+                },
+                {
+                    "COLUMN_NAME": "Han_Xu_Ly",
+                    "COLUMN_TYPE": "datetime",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Ly_Do_Khach",
+                    "COLUMN_TYPE": "text",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Ly_Do_Xu_Ly",
+                    "COLUMN_TYPE": "text",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Ma_Nguoi_Xu_Ly",
+                    "COLUMN_TYPE": "int(11)",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Vai_Tro_Xu_Ly",
+                    "COLUMN_TYPE": "varchar(30)",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Da_Ap_Dung_Chenh_Lech",
+                    "COLUMN_TYPE": "tinyint(1)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0"
+                },
+                {
+                    "COLUMN_NAME": "Ngay_Xu_Ly",
+                    "COLUMN_TYPE": "datetime",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Ngay_Tao",
+                    "COLUMN_TYPE": "datetime",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "current_timestamp()"
+                },
+                {
+                    "COLUMN_NAME": "Ngay_Cap_Nhat",
+                    "COLUMN_TYPE": "datetime",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "current_timestamp()"
+                }
+            ],
+            "row_count": 0
+        }
+    },
+    "deliverable_3_geo_image_ml_schema": {
+        "khachsan_geo_wr_srch_006": {
+            "provenance_columns_added": [
+                "Nguon_Toa_Do VARCHAR(160) NULL",
+                "Osm_Id VARCHAR(40) NULL",
+                "Ngay_Xac_Minh_Toa_Do DATETIME NULL"
+            ],
+            "index_added": "idx_ks_osm_id (Osm_Id)",
+            "verified_osm_count": 33,
+            "verified_unique_osm_ids": 33,
+            "verified_osm_hotel_ids": [
+                227,
+                228,
+                229,
+                230,
+                231,
+                232,
+                235,
+                238,
+                240,
+                241,
+                242,
+                243,
+                247,
+                248,
+                250,
+                252,
+                254,
+                258,
+                261,
+                262,
+                263,
+                267,
+                269,
+                271,
+                273,
+                274,
+                275,
+                278,
+                279,
+                280,
+                281,
+                282,
+                284
+            ],
+            "remaining_estimated_count": 21,
+            "remaining_estimated_ids": [
+                233,
+                234,
+                236,
+                237,
+                244,
+                245,
+                246,
+                249,
+                255,
+                256,
+                257,
+                259,
+                260,
+                264,
+                265,
+                266,
+                268,
+                270,
+                272,
+                276,
+                283
+            ],
+            "precision_breakdown": [
+                {
+                    "Toa_Do_Uoc_Luong": 1,
+                    "Muc_Do_Chinh_Xac_Toa_Do": "tinh_thanh",
+                    "Nguon_Toa_Do": null,
+                    "cnt": 21
+                },
+                {
+                    "Toa_Do_Uoc_Luong": 0,
+                    "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+                    "Nguon_Toa_Do": "OpenStreetMap Nominatim (ODbL)",
+                    "cnt": 33
+                },
+                {
+                    "Toa_Do_Uoc_Luong": 0,
+                    "Muc_Do_Chinh_Xac_Toa_Do": "quan_huyen",
+                    "Nguon_Toa_Do": null,
+                    "cnt": 4
+                },
+                {
+                    "Toa_Do_Uoc_Luong": 0,
+                    "Muc_Do_Chinh_Xac_Toa_Do": "chua_xac_minh",
+                    "Nguon_Toa_Do": null,
+                    "cnt": 149
+                }
+            ]
+        },
+        "image_rights_governance": {
+            "table": "QUAN_TRI_BAN_QUYEN_ANH",
+            "columns_count": 19,
+            "columns": [
+                {
+                    "COLUMN_NAME": "Ma_Ban_Quyen",
+                    "COLUMN_TYPE": "bigint(20)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Duong_Dan_Anh",
+                    "COLUMN_TYPE": "varchar(255)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Sha256_Hash",
+                    "COLUMN_TYPE": "char(64)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Trang_Thai_Ban_Quyen",
+                    "COLUMN_TYPE": "enum('commercial_verified','academic_reference_unlicensed','cc_attribution_required','cc0_public_domain','demo_seed','pending_review','rejected')",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "'academic_reference_unlicensed'"
+                },
+                {
+                    "COLUMN_NAME": "Pham_Vi_Su_Dung",
+                    "COLUMN_TYPE": "enum('academic_reference_unlicensed_for_commercial','internal_illustrative_demo','cc_attribution_required','cc0_public_domain','partner_contract_licensed')",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "'academic_reference_unlicensed_for_commercial'"
+                },
+                {
+                    "COLUMN_NAME": "Da_Xac_Minh_Thuong_Mai",
+                    "COLUMN_TYPE": "tinyint(1)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0"
+                },
+                {
+                    "COLUMN_NAME": "Can_Ghi_Nguon_Tac_Gia",
+                    "COLUMN_TYPE": "tinyint(1)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0"
+                },
+                {
+                    "COLUMN_NAME": "Nguon_Goc",
+                    "COLUMN_TYPE": "varchar(500)",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Giay_Phep",
+                    "COLUMN_TYPE": "varchar(255)",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Ghi_Chu_Tac_Gia",
+                    "COLUMN_TYPE": "varchar(500)",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Nhom_Trung_Sha256",
+                    "COLUMN_TYPE": "varchar(64)",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Trang_Thai_Trung_Lap",
+                    "COLUMN_TYPE": "enum('duy_nhat','trung_lap_can_thay','ngoai_le_chuoi_cung_chu')",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "'duy_nhat'"
+                },
+                {
+                    "COLUMN_NAME": "Ma_Hop_Dong_Doi_Tac",
+                    "COLUMN_TYPE": "varchar(120)",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Duong_Dan_Chung_Tu",
+                    "COLUMN_TYPE": "varchar(255)",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Ghi_Chu_Quan_Tri",
+                    "COLUMN_TYPE": "varchar(500)",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Ma_Nguoi_Duyet",
+                    "COLUMN_TYPE": "int(11)",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Ngay_Duyet",
+                    "COLUMN_TYPE": "datetime",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Ngay_Tao",
+                    "COLUMN_TYPE": "datetime",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "current_timestamp()"
+                },
+                {
+                    "COLUMN_NAME": "Ngay_Cap_Nhat",
+                    "COLUMN_TYPE": "datetime",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "current_timestamp()"
+                }
+            ],
+            "license_manifest_version": "2.0-bc173",
+            "license_manifest_sha256": "113f4adfef8056a6b07e5b94681578886e194fe4f5d1e7d77d985616bf795d29",
+            "total_rows_seeded": 1534,
+            "commercial_verified_rows": 0,
+            "status_breakdown": {
+                "academic_reference_unlicensed": 986,
+                "demo_seed": 414,
+                "cc_attribution_required": 119,
+                "cc0_public_domain": 15
+            },
+            "duplicate_flagged_rows": 270,
+            "duplicate_sha256_groups_total": 74,
+            "public_13_dup_groups_flagged_in_table": 13
+        },
+        "img_gov_p1_remediation": {
+            "img_gov_p1_01_loai_phong_reset_count": 62,
+            "img_gov_p1_01_remaining_false_positives": 0,
+            "img_gov_p1_02_duplicate_groups_covered": 13,
+            "img_gov_p1_02_anh_loai_phong_rows_tagged": 23,
+            "img_gov_p1_02_anh_loai_phong_rows_still_missing": 0
+        },
+        "ml_partner_staging_wr_ai_010": {
+            "table": "LICH_SU_GIA_THI_TRUONG_DOI_TAC",
+            "columns_count": 13,
+            "columns": [
+                {
+                    "COLUMN_NAME": "Ma_Ban_Ghi",
+                    "COLUMN_TYPE": "bigint(20)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Ma_Khach_San",
+                    "COLUMN_TYPE": "int(11)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Ma_Loai_Phong",
+                    "COLUMN_TYPE": "int(11)",
+                    "IS_NULLABLE": "YES",
+                    "COLUMN_DEFAULT": "NULL"
+                },
+                {
+                    "COLUMN_NAME": "Ma_Tinh_Thanh",
+                    "COLUMN_TYPE": "int(11)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Ngay_Ap_Dung",
+                    "COLUMN_TYPE": "date",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "La_Cuoi_Tuan",
+                    "COLUMN_TYPE": "tinyint(1)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "0"
+                },
+                {
+                    "COLUMN_NAME": "Mua_Vu",
+                    "COLUMN_TYPE": "enum('thap_diem','binh_thuong','cao_diem_he','le_tet')",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "'binh_thuong'"
+                },
+                {
+                    "COLUMN_NAME": "Gia_Niem_Yet_VND",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Gia_Thuc_Te_VND",
+                    "COLUMN_TYPE": "decimal(12,2)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Nguon_Du_Lieu",
+                    "COLUMN_TYPE": "enum('partner_rate_card_consented','production_gia_phong','production_booking_settled')",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Ma_Ho_So_Dong_Y",
+                    "COLUMN_TYPE": "varchar(100)",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": null
+                },
+                {
+                    "COLUMN_NAME": "Trang_Thai_Xac_Minh",
+                    "COLUMN_TYPE": "enum('chua_xac_minh','da_xac_minh')",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "'chua_xac_minh'"
+                },
+                {
+                    "COLUMN_NAME": "Created_At",
+                    "COLUMN_TYPE": "datetime",
+                    "IS_NULLABLE": "NO",
+                    "COLUMN_DEFAULT": "current_timestamp()"
+                }
+            ],
+            "row_count": 0,
+            "zero_synthetic_rows_verified": true
+        }
+    },
+    "deliverable_4_least_privilege_db_security_hygiene": {
+        "pma_account_dropped": true,
+        "pma_exists_after": false,
+        "pma_db_priv_rows_after": 0,
+        "root_accounts_intact": true,
+        "root_accounts_count": 3,
+        "non_root_accounts": [
+            {
+                "user": "bookingone_ai_ro",
+                "host": "127.0.0.1",
+                "empty_pw": false
+            },
+            {
+                "user": "bookingone_ai_ro",
+                "host": "localhost",
+                "empty_pw": false
+            },
+            {
+                "user": "bookingone_app",
+                "host": "127.0.0.1",
+                "empty_pw": false
+            },
+            {
+                "user": "bookingone_app",
+                "host": "localhost",
+                "empty_pw": false
+            }
+        ],
+        "bookingone_app_verification": {
+            "account": "bookingone_app",
+            "select_email_log_new_cols": true,
+            "select_chinhsach_new_cols": true,
+            "select_yeu_cau_doi_ngay": true,
+            "select_khachsan_geo_cols": true,
+            "select_quan_tri_ban_quyen": true,
+            "select_lich_su_gia_doi_tac": true,
+            "crud_rollback_email_log": true,
+            "crud_rollback_yeu_cau_doi_ngay": true,
+            "crud_rollback_ban_quyen_anh": true,
+            "crud_rollback_gia_doi_tac": true,
+            "update_rollback_chinhsach": true,
+            "ddl_create_denied": true,
+            "ddl_alter_denied": true,
+            "ddl_denied_mysql_errno": 1142
+        },
+        "bookingone_ai_ro_verification": {
+            "account": "bookingone_ai_ro",
+            "select_khachsan_new_geo_cols": true,
+            "verified_osm_rows_visible": 33,
+            "select_gia_doi_tac_count": 0,
+            "select_ban_quyen_anh_count": 1534,
+            "insert_denied": true,
+            "insert_denied_mysql_errno": 1142,
+            "update_denied": true
+        },
+        "sanitized_grants": {
+            "bookingone_app_127_0_0_1": [
+                "GRANT USAGE ON *.* TO `bookingone_app`@`127.0.0.1` IDENTIFIED BY PASSWORD [REDACTED]",
+                "GRANT SELECT, INSERT, UPDATE, DELETE, LOCK TABLES, EXECUTE, SHOW VIEW ON `ql_datphongkhachsan`.* TO `bookingone_app`@`127.0.0.1`"
+            ],
+            "bookingone_app_localhost": [
+                "GRANT USAGE ON *.* TO `bookingone_app`@`localhost` IDENTIFIED BY PASSWORD [REDACTED]",
+                "GRANT SELECT, INSERT, UPDATE, DELETE, LOCK TABLES, EXECUTE, SHOW VIEW ON `ql_datphongkhachsan`.* TO `bookingone_app`@`localhost`"
+            ],
+            "bookingone_ai_ro_127_0_0_1": [
+                "GRANT USAGE ON *.* TO `bookingone_ai_ro`@`127.0.0.1` IDENTIFIED BY PASSWORD [REDACTED]",
+                "GRANT SELECT, SHOW VIEW ON `ql_datphongkhachsan`.* TO `bookingone_ai_ro`@`127.0.0.1`"
+            ],
+            "bookingone_ai_ro_localhost": [
+                "GRANT USAGE ON *.* TO `bookingone_ai_ro`@`localhost` IDENTIFIED BY PASSWORD [REDACTED]",
+                "GRANT SELECT, SHOW VIEW ON `ql_datphongkhachsan`.* TO `bookingone_ai_ro`@`localhost`"
+            ]
+        },
+        "live_bookingone_health_check": {
+            "endpoint": "\/BookingOne\/health.php",
+            "status": "ok",
+            "db_ok": true,
+            "zero_impact_confirmed": true
+        }
+    },
+    "historical_bookings_zero_mutation_proof": {
+        "checked_booking_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            655,
+            665,
+            693,
+            694
+        ],
+        "before_sha256": "1d4bbceb3017c7b92866c39d1475a3535a91869b39a9ba66e40dd18939ba16f0",
+        "after_sha256": "1d4bbceb3017c7b92866c39d1475a3535a91869b39a9ba66e40dd18939ba16f0",
+        "intact": true
+    },
+    "all_invariants": {
+        "sole_db_ql_datphongkhachsan": true,
+        "email_log_33_historical_sent_intact": true,
+        "email_log_fk_cascade_preserved": true,
+        "yeu_cau_doi_ngay_37_cols_4_fks": true,
+        "exact_33_osm_verified_matches_spec": true,
+        "exact_21_estimated_kept_spec": true,
+        "zero_commercial_verified_images": true,
+        "zero_false_positive_room_img_flags": true,
+        "zero_missing_mo_ta_on_13_dup_groups": true,
+        "ml_staging_table_strictly_empty": true
+    },
+    "overall_status": "PASS"
+}

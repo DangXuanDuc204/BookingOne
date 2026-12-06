@@ -208,7 +208,7 @@ function _sidebarLink(string $href, string $icon, string $label, string $active,
         </div>
     </div>
 </aside>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function(){
     var btn = document.getElementById('userMobileMenuBtn');
     var drawer = document.getElementById('userMobileDrawer');

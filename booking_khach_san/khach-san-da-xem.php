@@ -154,7 +154,7 @@ include 'includes/navbar.php';
             <p>Các khách sạn bạn đã xem gần đây (tối đa 24 cơ sở mới nhất)</p>
         </div>
         <?php if (!empty($danhSach)): ?>
-        <form method="POST" action="<?= BASE_URL ?>khach-san-da-xem.php" onsubmit="return confirm('Bạn có chắc muốn xóa toàn bộ lịch sử khách sạn đã xem?');">
+        <form method="POST" action="<?= BASE_URL ?>khach-san-da-xem.php" data-confirm-submit="Bạn có chắc muốn xóa toàn bộ lịch sử khách sạn đã xem?">
             <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
             <input type="hidden" name="action" value="clear_history">
             <button type="submit" class="btn btn-outline btn-sm" style="border-color:#ef4444;color:#dc2626;" id="btnClearHistory">
@@ -184,7 +184,7 @@ include 'includes/navbar.php';
             <div class="fav-img-wrap">
                 <img src="<?= imageUrlKhachSan($ks['Anh_KS'], $ks['Ten_Khach_San'], $ks['Ten_Tinh_Thanh'], $ks['Loai_Hinh'] ?? '') ?>"
                      alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
-                <form method="POST" action="<?= BASE_URL ?>khach-san-da-xem.php" style="position:absolute;top:10px;right:10px;margin:0;" onsubmit="return confirm('Xóa khách sạn này khỏi lịch sử đã xem?');">
+                <form method="POST" action="<?= BASE_URL ?>khach-san-da-xem.php" style="position:absolute;top:10px;right:10px;margin:0;" data-confirm-submit="Xóa khách sạn này khỏi lịch sử đã xem?">
                     <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
                     <input type="hidden" name="action" value="remove_item">
                     <input type="hidden" name="hotel_id" value="<?= $hid ?>">

@@ -1,0 +1,54 @@
+# ==============================================================================
+# BookingOne [BC174] — Candidate Local XAMPP PHP Hardening Patch
+# Target File: C:\xampp\php\php.ini (PHP 8.0.30 XAMPP Win64 ZTS)
+# Status: CANDIDATE ONLY — Backup `php.ini` first, apply edits, verify with
+#         `php -i` and `httpd -t`, then restart Apache cleanly.
+# Rollback: Restore `php.ini.pre_bc174_tune.bak` and restart Apache.
+# ==============================================================================
+
+--- C:\xampp\php\php.ini (BEFORE — live observed lines)
++++ C:\xampp\php\php.ini (AFTER — BC174 defense-in-depth hardening)
+
+@@ Line 501 @@
+-display_errors=On
++display_errors=Off
+
+@@ Line 510 @@
+-display_startup_errors=On
++display_startup_errors=Off
+
+@@ Line 964 (NOTE: XAMPP ships a second duplicate display_startup_errors line!) @@
+-display_startup_errors=On
++display_startup_errors=Off
+
+@@ Line 1376 ([Session]) @@
+-session.use_strict_mode=0
++session.use_strict_mode=1
+
+@@ Line 1415 ([Session]) @@
+-session.cookie_httponly=
++session.cookie_httponly=1
+
+@@ Line 1421 ([Session]) @@
+-session.cookie_samesite=
++session.cookie_samesite=Lax
+
+# ==============================================================================
+# Directives Verified ALREADY HARDENED in BC173 (KEEP UNCHANGED):
+#   Line  398: expose_php=Off
+#   Line  520: log_errors=On
+#   Line  958: zend_extension=opcache
+#   Line 1383: ;session.cookie_secure = (keep unset locally for HTTP 127.0.0.1; config.php auto-enables on HTTPS)
+#   Line 1390: session.use_only_cookies=1
+#   Line 1779: opcache.enable=1
+#   Line 1785: opcache.memory_consumption=128
+#   Line 1788: opcache.interned_strings_buffer=16
+#   Line 1792: opcache.max_accelerated_files=10000
+#   Line 1805: opcache.validate_timestamps=1
+#   Line 1810: opcache.revalidate_freq=0
+#   Line 1968: date.timezone=Asia/Ho_Chi_Minh
+#
+# Post-Reload Verification Commands:
+#   C:\xampp\php\php.exe -r "foreach(['display_errors','display_startup_errors','expose_php','session.use_strict_mode','session.cookie_httponly','session.cookie_samesite'] as $k){ echo $k.'='.ini_get($k).PHP_EOL; }"
+#   C:\xampp\apache\bin\httpd.exe -t
+# ==============================================================================

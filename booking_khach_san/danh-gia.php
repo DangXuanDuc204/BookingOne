@@ -196,8 +196,7 @@ include 'includes/navbar.php';
                     <?php for ($i = 1; $i <= 10; $i++): ?>
                     <button type="button"
                             class="rating-option <?= $i === 10 ? 'active' : '' ?>"
-                            data-val="<?= $i ?>"
-                            onclick="setRating(<?= $i ?>)">
+                            data-val="<?= $i ?>">
                         <?= $i ?>
                     </button>
                     <?php endfor; ?>
@@ -253,7 +252,7 @@ include 'includes/navbar.php';
 </div><!-- /.review-container -->
 </div><!-- /.review-page -->
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 var ratingLabels = {
     1:'Rất tệ', 2:'Tệ', 3:'Kém', 4:'Dưới trung bình', 5:'Trung bình',
     6:'Khá', 7:'Tốt', 8:'Rất tốt', 9:'Tuyệt vời', 10:'Xuất sắc'
@@ -265,6 +264,11 @@ function setRating(val) {
     });
     document.getElementById('ratingLabelText').textContent = ratingLabels[val] || '';
 }
+document.querySelectorAll('.rating-option[data-val]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        setRating(parseInt(btn.dataset.val || '10', 10) || 10);
+    });
+});
 </script>
 
 <?php include 'includes/footer.php'; ?>

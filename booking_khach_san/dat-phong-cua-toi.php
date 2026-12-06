@@ -2,6 +2,9 @@
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/payment-functions.php';
+if (is_file(__DIR__ . '/includes/booking-ops-functions.php')) {
+    require_once __DIR__ . '/includes/booking-ops-functions.php';
+}
 requireLogin();
 
 $db  = (new Database())->getConnection();
@@ -42,6 +45,13 @@ $stmt = $db->prepare("
 ");
 $stmt->execute($params);
 $danhSach = $stmt->fetchAll();
+
+// [BC174 WR-POST-006] Batch-query trạng thái yêu cầu đổi ngày YEU_CAU_DOI_NGAY (0 N+1)
+$dateChangeSummaryMap = [];
+if (!empty($danhSach) && function_exists('boGetPendingDateChangeCountsByBookingIds')) {
+    $userBookingIds = array_map(static fn(array $r): int => (int)($r['Ma_Dat_Phong'] ?? 0), $danhSach);
+    $dateChangeSummaryMap = boGetPendingDateChangeCountsByBookingIds($db, $userBookingIds);
+}
 
 $statusMap = [
     'cho_xac_nhan' => ['label'=>'Chờ xác nhận','class'=>'status--pending'],
@@ -100,7 +110,13 @@ include 'includes/navbar.php';
                 ];
             }
             $canCancel  = in_array($dp['Trang_Thai_Dat_Phong'], ['cho_xac_nhan','da_xac_nhan'], true);
+            $canChangeDate = $canCancel;
             $canExtend  = in_array($dp['Trang_Thai_Dat_Phong'], ['da_xac_nhan','da_nhan_phong'], true);
+            $dcSummary  = $dateChangeSummaryMap[(int)$dp['Ma_Dat_Phong']] ?? null;
+            $hasPendingDateChange = ($dcSummary !== null && (int)($dcSummary['pending_count'] ?? 0) > 0);
+            $dcLatestMeta = ($dcSummary !== null && function_exists('boGetDateChangeRequestStatusMeta'))
+                ? boGetDateChangeRequestStatusMeta((string)($dcSummary['latest_status'] ?? ''))
+                : null;
             $todayIso   = function_exists('boToday') ? boToday() : date('Y-m-d');
             $isCompleted = ((string)$dp['Trang_Thai_Dat_Phong'] === 'da_tra_phong')
                            && substr((string)($dp['Ngay_Tra_Phong'] ?? ''), 0, 10) <= $todayIso;
@@ -121,6 +137,17 @@ include 'includes/navbar.php';
                     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                         <span class="booking-status-badge <?= $st['class'] ?>"><?= $st['label'] ?></span>
                         <span class="booking-status-badge <?= e($payMeta['class']) ?>"><?= e($payMeta['label']) ?></span>
+                        <?php if ($hasPendingDateChange): ?>
+                        <a href="<?= BASE_URL ?>chi-tiet-don-dat-phong.php?id=<?= (int)$dp['Ma_Dat_Phong'] ?>#rescheduleRequestsCard"
+                           class="booking-status-badge status--pending" style="text-decoration:none;background:#fef3c7;color:#b45309;border:1px solid #fde68a">
+                            <i class="fa-solid fa-clock"></i> Đổi ngày chờ KS duyệt
+                        </a>
+                        <?php elseif ($dcLatestMeta !== null): ?>
+                        <a href="<?= BASE_URL ?>chi-tiet-don-dat-phong.php?id=<?= (int)$dp['Ma_Dat_Phong'] ?>#rescheduleRequestsCard"
+                           style="text-decoration:none;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:<?= e($dcLatestMeta['bg']) ?>;color:<?= e($dcLatestMeta['color']) ?>;border:1px solid <?= e($dcLatestMeta['border']) ?>">
+                            <i class="fa-solid <?= e($dcLatestMeta['icon']) ?>"></i> Đổi ngày: <?= e($dcLatestMeta['short_label']) ?>
+                        </a>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <div class="bhc-meta">
@@ -140,6 +167,14 @@ include 'includes/navbar.php';
                     <span><?= dateVN($dp['Ngay_Tra_Phong']) ?></span>
                     <span class="bhc-nights"><?= (int)$dp['So_Dem'] ?> đêm</span>
                 </div>
+                <?php if ($hasPendingDateChange && $dcSummary): ?>
+                <div style="margin-top:6px;padding:6px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;color:#92400e">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    Yêu cầu đổi ngày <strong>#<?= (int)$dcSummary['latest_request_id'] ?></strong> sang
+                    <strong><?= dateVN((string)$dcSummary['latest_new_checkin']) ?> → <?= dateVN((string)$dcSummary['latest_new_checkout']) ?></strong>
+                    đang chờ khách sạn xét duyệt<?php if (!empty($dcSummary['latest_han_xu_ly'])): ?> (hạn <?= date('H:i d/m/Y', strtotime((string)$dcSummary['latest_han_xu_ly'])) ?>)<?php endif; ?>.
+                </div>
+                <?php endif; ?>
                 <div class="bhc-footer">
                     <div>
                         <span class="bhc-total"><?= formatPrice($dp['Tong_Tien']) ?></span>
@@ -170,6 +205,12 @@ include 'includes/navbar.php';
                            target="_blank" class="btn btn-sm" style="border:1.5px solid #64748b;color:#64748b">
                             <i class="fa-solid fa-print"></i> In phiếu
                         </a>
+                        <?php if ($canChangeDate): ?>
+                        <a href="<?= BASE_URL ?>doi-ngay-dat-phong.php?id=<?= $dp['Ma_Dat_Phong'] ?>"
+                           class="btn btn-sm" style="border:1.5px solid #0284c7;color:#0284c7">
+                            <i class="fa-solid fa-calendar-days"></i> <?= $hasPendingDateChange ? 'YC đổi ngày' : 'Đổi ngày' ?>
+                        </a>
+                        <?php endif; ?>
                         <?php if ($canCancel): ?>
                         <a href="<?= BASE_URL ?>chi-tiet-don-dat-phong.php?id=<?= $dp['Ma_Dat_Phong'] ?>#cancel"
                            class="btn btn-sm" style="border:1.5px solid #ef4444;color:#ef4444">

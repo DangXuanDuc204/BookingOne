@@ -1,0 +1,272 @@
+{
+  "proof_metadata": {
+    "proof_id": "BC174_W2_OAUTH_VNPAY_PROOF",
+    "worker": "bc174-w2-oauth-vnpay",
+    "cycle": "BC174_STAGE_2B",
+    "generated_at": "2026-12-06T18:13:00+07:00",
+    "project_root": "D:/Do_An_Tot_Nghiep/BookingOne",
+    "web_root": "D:/Do_An_Tot_Nghiep/BookingOne/booking_khach_san",
+    "database": "ql_datphongkhachsan",
+    "php_version": "8.0.30",
+    "openssl_version": "OpenSSL 1.1.1t 7 Feb 2023",
+    "overall_status": "PASS",
+    "pii_and_secrets_attestation": {
+      "zero_secrets_printed": true,
+      "zero_pii_printed": true,
+      "zero_raw_tokens_printed": true,
+      "zero_windows_usernames": true,
+      "zero_database_pollution": true,
+      "all_synthetic_db_tests_rolled_back": true
+    }
+  },
+  "owned_files_modified": [
+    {
+      "path": "booking_khach_san/includes/google-oauth.php",
+      "bytes": 50332,
+      "utf8_bom": false,
+      "php_lint": "PASS",
+      "sha256_prefix16": "4c83111eb31c5646",
+      "scope": "OAUTH-GAP-01..08 & OAUTH-GAP-10 helpers (env-loader/config bridge, PKCE S256 64B verifier, OIDC 32B nonce, 600s state TTL + single-use + full flow clear, CA bundle fallback, local RS256 Google JWKS verification + POST-body tokeninfo fallback, strict claims/nonce check, fail-closed missing id_token, FOR UPDATE anti-hijack/race-safe linking + SQLSTATE 23000 handling, role-safe redirect sanitizer)"
+    },
+    {
+      "path": "booking_khach_san/google-login.php",
+      "bytes": 1162,
+      "utf8_bom": false,
+      "php_lint": "PASS",
+      "sha256_prefix16": "eb91c0bf4f78dc3b",
+      "scope": "no-store Cache-Control, ForcePasswordChange guard, audit logging on unconfigured init, PKCE S256 + OIDC nonce authorization URL redirect"
+    },
+    {
+      "path": "booking_khach_san/google-callback.php",
+      "bytes": 9374,
+      "utf8_bom": false,
+      "php_lint": "PASS",
+      "sha256_prefix16": "de470e1bc17814e3",
+      "scope": "OAUTH-GAP-02, 04, 07, 10 (no-store Cache-Control, clear state/nonce/pkce on all error/cancel/expiry paths, PKCE verifier + OIDC nonce single-use consumption, locked/inactive/test-local rejection, session_regenerate_id via loginUser, bo_last_activity=time(), Lan_Dang_Nhap_Cuoi=NOW(), SECURITY_AUDIT_LOG events, ForcePasswordChange guard, customer admin/* redirect block)"
+    },
+    {
+      "path": "booking_khach_san/ho-so.php",
+      "bytes": 43633,
+      "utf8_bom": false,
+      "php_lint": "PASS",
+      "sha256_prefix16": "685b9b82159f0c67",
+      "scope": "OAUTH-GAP-09 strict https://-only external avatar URL + path-traversal guard, CSP nonce on inline <script>, refactored 6 HTML inline handlers to addEventListener (0 inline on*= attributes remaining)"
+    },
+    {
+      "path": "booking_khach_san/includes/vnpay-functions.php",
+      "bytes": 98357,
+      "utf8_bom": false,
+      "php_lint": "PASS",
+      "sha256_prefix16": "c1ce0aac77dfd3fd",
+      "scope": "VNP-BC174-01 P1 fix: removed erroneously injected WR-BOOK-015 snippets from createVnpayTransactionAndUrl() and refundVnpayTransaction(), deduplicated 3x repeated loyalty snippet in processVnpayIpn() down to 1 clean post-update call"
+    },
+    {
+      "path": "booking_khach_san/includes/auth.php",
+      "bytes": 27905,
+      "utf8_bom": false,
+      "php_lint": "PASS",
+      "sha256_prefix16": "8a9912371f8abb1d",
+      "scope": "Modernized logoutUser() setcookie() to PHP 7.3+/8.x options array (httponly=true, samesite=Lax, secure=boIsHttpsRequest() fallback) and initialized bo_last_activity in loginUser()"
+    },
+    {
+      "path": "booking_khach_san/includes/rate-limit-functions.php",
+      "bytes": 15059,
+      "utf8_bom": false,
+      "php_lint": "PASS",
+      "sha256_prefix16": "56fd7c359278a38c",
+      "scope": "Coordinator-approved SEC-LOG-01 fix (#567): added boRedactSensitiveRequestUri() in boLogSecurityAudit() redacting receipt_token, vnp_SecureHash, vnp_TmnCode, vnp_TxnRef, code, state, id_token, access_token, refresh_token, code_verifier, nonce, token, csrf_token, password, otp, pin, secret, api_key + CLI path basename normalization"
+    }
+  ],
+  "google_oauth_10_gaps_closure_matrix": {
+    "OAUTH-GAP-01": {
+      "status": "CLOSED_VERIFIED",
+      "summary": "PKCE S256 (64-byte random code_verifier -> 86-char base64url in session; 43-char SHA-256 base64url code_challenge; code_challenge_method=S256 in auth URL; code_verifier enforced in POST token exchange) + OIDC nonce (32-byte random 64-hex in session, sent in auth URL, strictly compared via hash_equals against verified id_token nonce claim).",
+      "proof": {
+        "code_verifier_len": 86,
+        "code_challenge_len": 43,
+        "code_challenge_method": "S256",
+        "nonce_hex_len": 64,
+        "verifier_sent_in_token_post": true,
+        "missing_verifier_fails_closed": true
+      }
+    },
+    "OAUTH-GAP-02": {
+      "status": "CLOSED_VERIFIED",
+      "summary": "State 10-minute TTL enforced via $_SESSION['google_oauth_state_created_at'] (GOOGLE_OAUTH_STATE_TTL_SECONDS=600) with single-use consumption before hash_equals.",
+      "proof": {
+        "expired_601s_rejected_as_state_expired": true,
+        "valid_state_single_use": true
+      }
+    },
+    "OAUTH-GAP-03": {
+      "status": "CLOSED_VERIFIED",
+      "summary": "includes/google-oauth.php wires config/env-loader.php & config/google-oauth.php so standalone/CLI callers resolve outside-webroot config_secrets/app_secrets.local.env with safe fallback and zero secret printing.",
+      "proof": {
+        "standalone_load_configured": true,
+        "client_id_len": 72,
+        "client_id_suffix_valid": true,
+        "client_secret_present": true,
+        "redirect_uri": "http://localhost/BookingOne/google-callback.php"
+      }
+    },
+    "OAUTH-GAP-04": {
+      "status": "CLOSED_VERIFIED",
+      "summary": "clearGoogleOAuthFlowSession() unconditionally clears state, state_created_at, code_verifier, nonce, and redirect on ?error=access_denied, state mismatch, expiry, and all callback error paths; writes google_oauth_cancelled / google_oauth_login_failed audit logs.",
+      "proof": {
+        "live_access_denied_clears_session_state": true,
+        "replay_after_cancel_rejected_invalid_state": true,
+        "bad_state_clears_pkce_and_nonce": true
+      }
+    },
+    "OAUTH-GAP-05": {
+      "status": "CLOSED_VERIFIED",
+      "summary": "Added CA bundle fallback detector (storage_secure_config/cacert.pem -> curl.cainfo -> openssl.cafile -> OS defaults) and pure-PHP OpenSSL RS256 JWKS verification with cached https://www.googleapis.com/oauth2/v3/certs + key-rotation refresh.",
+      "proof": {
+        "ca_bundle_detected": "cacert.pem",
+        "live_google_jwks_keys_converted_to_valid_pem": 2,
+        "ephemeral_rsa2048_local_verify_method": "local_rs256_jwks",
+        "tampered_signature_rejected": "invalid_id_token_signature",
+        "alg_none_rejected": "unsupported_jwt_alg"
+      }
+    },
+    "OAUTH-GAP-06": {
+      "status": "CLOSED_VERIFIED",
+      "summary": "Removed GET query-string id_token passing completely; tokeninfo fallback strictly uses POST application/x-www-form-urlencoded body; missing id_token (access_token only) fails closed (missing_id_token).",
+      "proof": {
+        "missing_id_token_rejected": "missing_id_token",
+        "tokeninfo_fallback_method": "POST",
+        "id_token_absent_from_url_query": true
+      }
+    },
+    "OAUTH-GAP-07": {
+      "status": "CLOSED_VERIFIED",
+      "summary": "Strict OIDC claims validation (aud, iss, exp, iat, nbf, email_verified===true, nonce hash_equals) plus masked server-side diagnostics via boLogGoogleOAuthDiagnostic() (zero tokens/secrets logged).",
+      "proof": {
+        "tampered_nonce_rejected": "nonce_mismatch",
+        "expired_exp_rejected": "token_expired",
+        "wrong_aud_rejected": "token_audience_mismatch",
+        "email_verified_false_rejected": "email_not_verified"
+      }
+    },
+    "OAUTH-GAP-08": {
+      "status": "CLOSED_VERIFIED",
+      "summary": "Immediate rejection in processGoogleAuthenticatedProfile() when matching email already holds a different Google_Sub; confirmGoogleAccountLinkWithPassword() runs inside FOR UPDATE transaction checking target active status, different Google_Sub, cross-user Google_Sub collision, valid local password hash, guarded UPDATE, and clean SQLSTATE 23000 catch.",
+      "proof": {
+        "different_sub_hijack_pre_blocked": true,
+        "different_sub_hijack_confirm_blocked": true,
+        "cross_user_sub_blocked": true,
+        "locked_and_inactive_link_blocked": true,
+        "wrong_password_rejected": true,
+        "valid_password_link_confirmed_in_rolledback_tx": true
+      }
+    },
+    "OAUTH-GAP-09": {
+      "status": "CLOSED_VERIFIED",
+      "summary": "ho-so.php avatar resolver strictly enforces https:// external URLs or traversal-free validated local upload paths (rejects http://, javascript:, and ..); inline <script> includes boCspNonce() and all 6 HTML inline handlers refactored to addEventListener.",
+      "proof": {
+        "http_external_avatar_rejected": true,
+        "https_external_avatar_accepted": true,
+        "path_traversal_rejected": true,
+        "csp_nonce_attribute_present": true,
+        "inline_html_handlers_remaining": 0
+      }
+    },
+    "OAUTH-GAP-10": {
+      "status": "CLOSED_VERIFIED",
+      "summary": "google-callback.php & processGoogleAuthenticatedProfile() select Mat_Khau_Hash/Ten_Dang_Nhap/Bat_Buoc_Doi_Mat_Khau, reject locked/inactive/blocked test-local accounts distinctly, call session_regenerate_id(true) via loginUser(), set bo_last_activity=time(), update NGUOIDUNG.Lan_Dang_Nhap_Cuoi=NOW(), emit SECURITY_AUDIT_LOG events (google_oauth_login_success/failed/cancelled/blocked_account/link_confirmed), enforce isForcePasswordChangeRequired(), and block customer redirects to admin/*.",
+      "proof": {
+        "locked_account_blocked": true,
+        "inactive_account_blocked": true,
+        "force_pw_redirect_enforced": true,
+        "customer_admin_redirect_blocked": true,
+        "admin_admin_redirect_allowed": true,
+        "open_redirect_blocked": true,
+        "logout_loop_blocked": true
+      }
+    }
+  },
+  "live_localhost_probes": {
+    "health_php": {
+      "http_status": 200,
+      "status": "ok",
+      "db_ok": true,
+      "flask_ai_ok": true
+    },
+    "google_login_to_live_google_accounts": {
+      "local_endpoint": "http://localhost/BookingOne/google-login.php",
+      "local_http_status": 302,
+      "redirect_host": "accounts.google.com",
+      "redirect_path": "/o/oauth2/v2/auth",
+      "redirect_uri": "http://localhost/BookingOne/google-callback.php",
+      "code_challenge_method": "S256",
+      "code_challenge_len": 43,
+      "nonce_len": 64,
+      "state_len": 64,
+      "live_google_http_status": 200,
+      "live_google_page_title": "Sign in - Google Accounts",
+      "oauth_error_markers_detected": [],
+      "login_performed": false,
+      "verdict": "PASS"
+    },
+    "live_negative_callbacks": {
+      "access_denied_redirect": "dang-nhap.php?oauth_error=cancelled",
+      "replay_valid_state_after_cancel": "dang-nhap.php?oauth_error=invalid_state",
+      "tampered_state_redirect": "dang-nhap.php?oauth_error=invalid_state",
+      "replay_valid_state_after_tamper": "dang-nhap.php?oauth_error=invalid_state",
+      "live_db_audit_redacted_sample": "/BookingOne/google-callback.php?state=[REDACTED]&code=[REDACTED]",
+      "live_audit_raw_secret_leaks": 0,
+      "verdict": "PASS"
+    }
+  },
+  "vnp_bc174_01_fix_proof": {
+    "defect_id": "VNP-BC174-01",
+    "severity": "P1",
+    "file": "booking_khach_san/includes/vnpay-functions.php",
+    "removed_erroneous_blocks": [
+      "createVnpayTransactionAndUrl() deposit branch (formerly L641-653, undefined $newPayStatus/$newBookingStatus)",
+      "processVnpayIpn() premature duplicate #1 (formerly L966-978)",
+      "processVnpayIpn() late-branch duplicate #2 (formerly L1095-1107)",
+      "refundVnpayTransaction() mock-transport branch (formerly L1819-1831, undefined $newPayStatus/$newBookingStatus)"
+    ],
+    "retained_single_clean_block": "processVnpayIpn() post-UPDATE DATPHONG single idempotent boAwardLoyaltyPointsForCompletedBooking() call",
+    "loyalty_award_call_count_after_fix": 1,
+    "strict_php8_error_handler_verification": {
+      "deposit_create_zero_warnings": true,
+      "hmac_sha512_verify_pass": true,
+      "refund_mock_transport_zero_warnings": true,
+      "total_php_warnings_caught": 0,
+      "rolled_back_zero_db_mutation": true
+    }
+  },
+  "auth_cookie_and_log_redaction_proof": {
+    "auth_php_setcookie_options_array": {
+      "file": "booking_khach_san/includes/auth.php",
+      "httponly": true,
+      "samesite": "Lax",
+      "secure_uses_boIsHttpsRequest": true,
+      "verified": true
+    },
+    "sec_log_01_query_redaction": {
+      "file": "booking_khach_san/includes/rate-limit-functions.php",
+      "helper": "boRedactSensitiveRequestUri()",
+      "redacted_params_verified": [
+        "receipt_token",
+        "vnp_SecureHash",
+        "vnp_TmnCode",
+        "vnp_TxnRef",
+        "code",
+        "state",
+        "id_token",
+        "access_token",
+        "token",
+        "password",
+        "otp"
+      ],
+      "sample_redacted_output": "/BookingOne/vnpay-return.php?booking_id=655&receipt_token=[REDACTED]&vnp_SecureHash=[REDACTED]&vnp_TmnCode=[REDACTED]&code=[REDACTED]&state=[REDACTED]&id_token=[REDACTED]&token=[REDACTED]&password=[REDACTED]&otp=[REDACTED]&tab=info#access_token=[REDACTED]",
+      "raw_secret_leaks_found": 0,
+      "harmless_params_preserved": true,
+      "db_security_audit_log_redacted_verified": true,
+      "cli_path_basename_normalized": true
+    }
+  }
+}

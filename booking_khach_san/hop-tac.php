@@ -233,11 +233,11 @@ include 'includes/navbar.php';
                             <?php $regType = $_POST['loai_dang_ky'] ?? 'khach_san_hien_co'; ?>
                             <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px">
                                 <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600">
-                                    <input type="radio" name="loai_dang_ky" value="khach_san_hien_co" <?= $regType === 'khach_san_hien_co' ? 'checked' : '' ?> onchange="toggleRegType(this.value)">
+                                    <input type="radio" name="loai_dang_ky" value="khach_san_hien_co" <?= $regType === 'khach_san_hien_co' ? 'checked' : '' ?>>
                                     Khách sạn đã có trên BookingOne
                                 </label>
                                 <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600">
-                                    <input type="radio" name="loai_dang_ky" value="co_so_moi" <?= $regType === 'co_so_moi' ? 'checked' : '' ?> onchange="toggleRegType(this.value)">
+                                    <input type="radio" name="loai_dang_ky" value="co_so_moi" <?= $regType === 'co_so_moi' ? 'checked' : '' ?>>
                                     Đăng ký cơ sở lưu trú mới
                                 </label>
                             </div>
@@ -520,12 +520,15 @@ include 'includes/navbar.php';
     </div>
 </div>
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 function toggleRegType(val) {
     var picker = document.getElementById('existingHotelPicker');
     if (picker) picker.style.display = (val === 'khach_san_hien_co') ? 'block' : 'none';
 }
 (function () {
+    document.querySelectorAll('input[name="loai_dang_ky"]').forEach(function (rad) {
+        rad.addEventListener('change', function () { toggleRegType(rad.value); });
+    });
     var sel = document.getElementById('existingHotelSelect');
     if (sel) {
         sel.addEventListener('change', function () {
@@ -541,7 +544,7 @@ function toggleRegType(val) {
     }
 })();
 </script>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function () {
     var formEl = document.getElementById('partnerRegistrationForm');
     if (!formEl) return;

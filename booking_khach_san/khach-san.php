@@ -620,7 +620,7 @@ if ($tinhThanhId > 0) {
                             <i class="fa-solid fa-bed"></i> Có thông tin phòng (chỉ KS có loại phòng hợp lệ)
                         </div>
                         <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;font-weight:700;color:#0f172a">
-                            <input type="checkbox" name="dat_ngay" value="1" <?= $datNgayOnly ? 'checked' : '' ?> onchange="this.form.submit()" style="margin-top:2px">
+                            <input type="checkbox" name="dat_ngay" value="1" <?= $datNgayOnly ? 'checked' : '' ?> data-auto-submit="1" style="margin-top:2px">
                             <span>
                                 Có thể đặt ngay
                                 <small style="display:block;font-weight:400;font-size:11.5px;color:#475569;margin-top:2px">
@@ -764,7 +764,8 @@ if ($tinhThanhId > 0) {
                             <label class="filter-amenity-chip <?= $isChecked ? 'filter-amenity-chip--active' : '' ?>">
                                 <input type="checkbox" name="amenities[]" value="<?= $tnId ?>"
                                        <?= $isChecked ? 'checked' : '' ?>
-                                       onchange="this.closest('.filter-amenity-chip').classList.toggle('filter-amenity-chip--active', this.checked)">
+                                       data-toggle-parent-sel=".filter-amenity-chip"
+                                       data-toggle-parent-class="filter-amenity-chip--active">
                                 <i class="<?= e($iconClass) ?>"></i>
                                 <span><?= e($tn['Ten_Tien_Nghi']) ?></span>
                             </label>
@@ -872,7 +873,7 @@ if ($tinhThanhId > 0) {
                         <button type="button" class="btn-map-results" id="btnOpenResultsMap" aria-controls="customerDestMapPanel">
                             <i class="fa-solid fa-map-location-dot"></i> Xem bản đồ
                         </button>
-                        <select onchange="window.location=this.value" class="sort-select">
+                        <select data-nav-select="1" class="sort-select">
                             <?php foreach ($sortOptions as $val => $opt):
                                 $lbl = is_array($opt) ? $opt['label'] : $opt;
                                 $getSort = $_GET;
@@ -1043,7 +1044,7 @@ foreach (($mapSourceRows ?? $ketQua) as $mk) {
 ?>
 <script src="<?= asset('assets/vendor/maplibre/maplibre-gl.js') ?>?v=<?= filemtime(__DIR__ . '/assets/vendor/maplibre/maplibre-gl.js') ?>"></script>
 <script src="<?= asset('assets/js/bookingone-map.js') ?>?v=<?= filemtime(__DIR__ . '/assets/js/bookingone-map.js') ?>"></script>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function(){
     var sb = document.getElementById('filterSidebar');
     var bd = document.getElementById('filterDrawerBackdrop');

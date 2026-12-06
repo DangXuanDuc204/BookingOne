@@ -87,7 +87,7 @@ $roomsHref   = $detailUrl . '#rooms';
 $distStatus = $ks['Trang_Thai_Khoang_Cach'] ?? '';
 $distKmVal  = $ks['Khoang_Cach_Km'] ?? null;
 ?>
-<article class="tvl-hcard" data-hotel-id="<?= (int)$ks['Ma_Khach_San'] ?>" data-lat="<?= e((string)($ks['Vi_Do'] ?? '')) ?>" data-lng="<?= e((string)($ks['Kinh_Do'] ?? '')) ?>" onclick="if(!event.target.closest('a,button')){window.location.href=<?= htmlspecialchars(json_encode($roomsHref), ENT_QUOTES, 'UTF-8') ?>;}">
+<article class="tvl-hcard" data-hotel-id="<?= (int)$ks['Ma_Khach_San'] ?>" data-lat="<?= e((string)($ks['Vi_Do'] ?? '')) ?>" data-lng="<?= e((string)($ks['Kinh_Do'] ?? '')) ?>" data-card-href="<?= e($roomsHref) ?>">
     <!-- Cột 1: Ảnh lớn -->
     <a href="<?= e($roomsHref) ?>" class="tvl-hcard__media">
         <img src="<?= $anhKS ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy">
@@ -235,7 +235,7 @@ $distKmVal  = $ks['Khoang_Cach_Km'] ?? null;
     $boCardFavAssetsRendered = true;
     $boCardCsrfToken = function_exists('generateCsrfToken') ? generateCsrfToken() : '';
 ?>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function(){
     if (window.__boHotelCardFavBound) return;
     window.__boHotelCardFavBound = true;
@@ -261,7 +261,14 @@ $distKmVal  = $ks['Khoang_Cach_Km'] ?? null;
 
     document.addEventListener('click', function(ev){
         var btn = ev.target && ev.target.closest ? ev.target.closest('.tvl-hcard__fav-btn') : null;
-        if (!btn) return;
+        if (!btn) {
+            var card = ev.target && ev.target.closest ? ev.target.closest('article.tvl-hcard[data-card-href]') : null;
+            if (card && !ev.target.closest('a,button,input,select,label')) {
+                var cardHref = card.getAttribute('data-card-href');
+                if (cardHref) window.location.href = cardHref;
+            }
+            return;
+        }
         ev.preventDefault();
         ev.stopPropagation();
         if (btn.disabled) return;

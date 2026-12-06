@@ -279,6 +279,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if ($startedTx) {
                             $db->commit();
                         }
+                        if (function_exists('boInvalidateAiCache')) {
+                            boInvalidateAiCache('catalog');
+                        }
 
                         if (function_exists('boLogSecurityAudit')) {
                             boLogSecurityAudit(
@@ -305,6 +308,106 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             'success'     => false,
                             'http_status' => 500,
                             'message'     => 'Lỗi hệ thống khi lưu tiện nghi và nội quy lưu trú. Vui lòng thử lại.',
+                        ];
+                    }
+                }
+            }
+        } elseif ($action === 'save_date_change_policy') {
+            // [BC174 / WR-POST-006] Cấu hình chế độ đổi ngày lưu trú (require_approval vs instant) & hạn xử lý (giờ)
+            $targetHid = (int)($_POST['ma_khach_san'] ?? 0);
+            $perm = userCanManageHotel($db, $userId, $userRole, $targetHid);
+            if (empty($perm['allowed'])) {
+                $res = [
+                    'success'     => false,
+                    'http_status' => (int)($perm['http_status'] ?? 403),
+                    'message'     => (string)($perm['message'] ?? 'Bạn không có quyền cập nhật chính sách đổi ngày của khách sạn này.'),
+                ];
+            } else {
+                $modeReq  = trim((string)($_POST['che_do_doi_ngay'] ?? 'require_approval'));
+                $hoursRaw = trim((string)($_POST['han_xu_ly_doi_ngay_gio'] ?? '24'));
+                if (!in_array($modeReq, ['require_approval', 'instant'], true)) {
+                    $res = [
+                        'success'     => false,
+                        'http_status' => 400,
+                        'message'     => 'Chế độ đổi ngày lưu trú không hợp lệ (chỉ chấp nhận require_approval hoặc instant).',
+                    ];
+                } elseif (!preg_match('/^\d+$/', $hoursRaw) || (int)$hoursRaw < 1 || (int)$hoursRaw > 168) {
+                    $res = [
+                        'success'     => false,
+                        'http_status' => 400,
+                        'message'     => 'Hạn xử lý yêu cầu đổi ngày phải là số nguyên từ 1 đến 168 giờ.',
+                    ];
+                } else {
+                    $hoursVal = (int)$hoursRaw;
+                    $startedTx = false;
+                    try {
+                        if (!$db->inTransaction()) {
+                            $db->beginTransaction();
+                            $startedTx = true;
+                        }
+                        $stCs = $db->prepare('SELECT Ma_Chinh_Sach FROM CHINHSACH_KHACHSAN WHERE Ma_Khach_San = :hid LIMIT 1 FOR UPDATE');
+                        $stCs->execute([':hid' => $targetHid]);
+                        $csId = (int)$stCs->fetchColumn();
+                        if ($csId > 0) {
+                            $db->prepare('
+                                UPDATE CHINHSACH_KHACHSAN
+                                SET Che_Do_Doi_Ngay = :mode,
+                                    Han_Xu_Ly_Doi_Ngay_Gio = :hrs
+                                WHERE Ma_Chinh_Sach = :csid
+                            ')->execute([
+                                ':mode' => $modeReq,
+                                ':hrs'  => $hoursVal,
+                                ':csid' => $csId,
+                            ]);
+                        } else {
+                            $db->prepare("
+                                INSERT INTO CHINHSACH_KHACHSAN (
+                                    Ma_Khach_San, Gio_Nhan_Phong, Gio_Tra_Phong,
+                                    Loai_Chinh_Sach_Thanh_Toan, Trang_Thai_Xac_Minh_Chinh_Sach,
+                                    Che_Do_Doi_Ngay, Han_Xu_Ly_Doi_Ngay_Gio
+                                ) VALUES (
+                                    :hid, '14:00:00', '12:00:00',
+                                    'unverified', 'chua_xac_minh',
+                                    :mode, :hrs
+                                )
+                            ")->execute([
+                                ':hid'  => $targetHid,
+                                ':mode' => $modeReq,
+                                ':hrs'  => $hoursVal,
+                            ]);
+                        }
+                        $db->prepare('UPDATE KHACHSAN SET Ngay_Cap_Nhat = NOW() WHERE Ma_Khach_San = :hid')
+                           ->execute([':hid' => $targetHid]);
+                        if ($startedTx) {
+                            $db->commit();
+                        }
+                        if (function_exists('boLogSecurityAudit')) {
+                            boLogSecurityAudit(
+                                $db,
+                                'hotel_date_change_policy_updated',
+                                'info',
+                                $userId,
+                                $userRole,
+                                "KS #{$targetHid}: Che_Do_Doi_Ngay={$modeReq}, Han_Xu_Ly_Doi_Ngay_Gio={$hoursVal}h"
+                            );
+                        }
+                        $modeLabel = ($modeReq === 'instant')
+                            ? 'Đổi ngày tức thì (instant)'
+                            : "Cần khách sạn xét duyệt (require_approval · hạn xử lý {$hoursVal} giờ)";
+                        $res = [
+                            'success'     => true,
+                            'http_status' => 200,
+                            'message'     => "Đã cập nhật chính sách đổi ngày lưu trú cho khách sạn #{$targetHid}: {$modeLabel}.",
+                        ];
+                    } catch (Throwable $dcErr) {
+                        if ($startedTx && $db->inTransaction()) {
+                            $db->rollBack();
+                        }
+                        error_log('[BookingOne][BC174] save_date_change_policy failed: ' . $dcErr->getMessage());
+                        $res = [
+                            'success'     => false,
+                            'http_status' => 500,
+                            'message'     => 'Lỗi hệ thống khi lưu chính sách đổi ngày lưu trú.',
                         ];
                     }
                 }
@@ -591,6 +694,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         }
 
                         $db->commit();
+                        if (function_exists('boInvalidateAiCache')) {
+                            boInvalidateAiCache('all');
+                        }
 
                         if (function_exists('boLogSecurityAudit')) {
                             boLogSecurityAudit(
@@ -1402,7 +1508,7 @@ if (!$selectedHotel) {
             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
             <input type="hidden" name="action" value="upload_hotel_image">
             <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
-            <input type="file" id="inpHotelImageFile" name="hotel_image_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:13px" onchange="previewHotelUploadImage(this)">
+            <input type="file" id="inpHotelImageFile" name="hotel_image_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:13px">
             <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#334155;cursor:pointer">
                 <input type="checkbox" name="la_anh_chinh" value="1" <?= empty($hotelImages) ? 'checked' : '' ?>>
                 <span>Đặt làm ảnh đại diện chính</span>
@@ -1416,7 +1522,7 @@ if (!$selectedHotel) {
                 </div>
             </div>
         </form>
-        <script>
+        <script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
         function previewHotelUploadImage(inp) {
             var box = document.getElementById('hotelUploadPreviewBox');
             var img = document.getElementById('hotelUploadPreviewImg');
@@ -1434,6 +1540,14 @@ if (!$selectedHotel) {
             };
             reader.readAsDataURL(f);
         }
+        (function () {
+            var fileInp = document.getElementById('inpHotelImageFile');
+            if (fileInp) {
+                fileInp.addEventListener('change', function () {
+                    previewHotelUploadImage(this);
+                });
+            }
+        })();
         </script>
 
         <?php if (empty($hotelImages)): ?>
@@ -1753,8 +1867,7 @@ if (!$selectedHotel) {
 
             <div>
                 <label class="ha-label">Chế độ đặt cọc / thanh toán *</label>
-                <select name="loai_chinh_sach_thanh_toan" id="selDepMode" class="ha-select"
-                        onchange="var m=this.value; document.getElementById('wrapDepPct').style.display=(m==='deposit_percent'?'block':'none'); document.getElementById('wrapDepFixed').style.display=(m==='deposit_fixed'?'block':'none');">
+                <select name="loai_chinh_sach_thanh_toan" id="selDepMode" class="ha-select">
                     <option value="unverified" <?= $dpMode === 'unverified' ? 'selected' : '' ?>>Chưa xác minh chính sách thanh toán</option>
                     <option value="no_deposit" <?= $dpMode === 'no_deposit' ? 'selected' : '' ?>>Không yêu cầu đặt cọc (0 ₫ trả trước)</option>
                     <option value="deposit_percent" <?= $dpMode === 'deposit_percent' ? 'selected' : '' ?>>Đặt cọc theo % tổng đơn</option>
@@ -1876,8 +1989,8 @@ if (!$selectedHotel) {
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
                     <div style="font-size:13.2px;font-weight:800;color:#0f172a"><i class="fa-solid fa-hotel" style="color:#0284c7;margin-right:5px"></i> Tiện nghi chung khách sạn (<?= count($admHotelAms) ?>)</div>
                     <div style="display:flex;gap:6px">
-                        <button type="button" class="ha-btn ha-btn--soft ha-btn--sm" onclick="document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=&quot;tien_nghi_ids[]&quot;]').forEach(function(cb){cb.checked=true;})">Chọn tất cả</button>
-                        <button type="button" class="ha-btn ha-btn--outline ha-btn--sm" onclick="document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=&quot;tien_nghi_ids[]&quot;]').forEach(function(cb){cb.checked=false;})">Bỏ chọn</button>
+                        <button type="button" class="ha-btn ha-btn--soft ha-btn--sm" data-adm-amenity-toggle="all">Chọn tất cả</button>
+                        <button type="button" class="ha-btn ha-btn--outline ha-btn--sm" data-adm-amenity-toggle="none">Bỏ chọn</button>
                     </div>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px">
@@ -2181,8 +2294,7 @@ if (!$selectedHotel) {
             ?>
             <div>
                 <label class="ha-label">Chính sách trẻ em *</label>
-                <select name="chinh_sach_tre_em" id="selChildPolicy" class="ha-select"
-                        onchange="var inp=document.getElementById('inpChildMax'); if(inp){inp.disabled=(this.value!=='verified'); if(this.value!=='verified') inp.value='';}">
+                <select name="chinh_sach_tre_em" id="selChildPolicy" class="ha-select">
                     <option value="unverified" <?= $curChildPolicy === 'unverified' ? 'selected' : '' ?>>Chưa xác minh</option>
                     <option value="not_allowed" <?= $curChildPolicy === 'not_allowed' ? 'selected' : '' ?>>Không cho phép trẻ em</option>
                     <option value="verified" <?= $curChildPolicy === 'verified' ? 'selected' : '' ?>>Đã xác minh số trẻ em tối đa</option>
@@ -2215,8 +2327,7 @@ if (!$selectedHotel) {
             </div>
             <div style="grid-column:1 / -1">
                 <label class="ha-label">Chế độ hình ảnh loại phòng</label>
-                <select name="che_do_hinh_anh" id="selRoomImgMode" class="ha-select"
-                        onchange="var box=document.getElementById('customImgRightsBox'), cb=document.getElementById('cbImgRights'); if(box){box.style.display=(this.value==='custom_licensed'?'block':'none');} if(cb){cb.required=(this.value==='custom_licensed'); if(this.value!=='custom_licensed') cb.checked=false;}">
+                <select name="che_do_hinh_anh" id="selRoomImgMode" class="ha-select">
                     <option value="default_system" selected>Dùng ảnh mặc định hợp lệ của BookingOne</option>
                     <option value="custom_licensed">Gắn ảnh khách sạn riêng lưu nội bộ (cần xác nhận quyền sử dụng)</option>
                 </select>
@@ -2371,7 +2482,7 @@ if (!$selectedHotel) {
 <link rel="stylesheet" href="<?= asset('assets/vendor/maplibre/maplibre-gl.css') ?>?v=<?= filemtime(__DIR__ . '/../../assets/vendor/maplibre/maplibre-gl.css') ?>">
 <script src="<?= asset('assets/vendor/maplibre/maplibre-gl.js') ?>?v=<?= filemtime(__DIR__ . '/../../assets/vendor/maplibre/maplibre-gl.js') ?>"></script>
 <script src="<?= asset('assets/js/bookingone-map.js') ?>?v=<?= filemtime(__DIR__ . '/../../assets/js/bookingone-map.js') ?>"></script>
-<script>
+<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
 document.addEventListener('DOMContentLoaded', function () {
     if (window.BookingOneMap && document.getElementById('admHotelMapPicker')) {
         window.BookingOneMap.initCoordinatePicker({
@@ -2381,6 +2492,53 @@ document.addEventListener('DOMContentLoaded', function () {
             statusId: 'admMapPickerStatus',
             boundaryUrl: '<?= asset('assets/data/vietnam-boundary.geojson') ?>?v=<?= filemtime(__DIR__ . '/../../assets/data/vietnam-boundary.geojson') ?>',
             provincesUrl: '<?= asset('assets/data/vietnam-provinces.json') ?>?v=<?= filemtime(__DIR__ . '/../../assets/data/vietnam-provinces.json') ?>'
+        });
+    }
+
+    var selDepMode = document.getElementById('selDepMode');
+    if (selDepMode) {
+        var syncDepModeFields = function () {
+            var m = selDepMode.value;
+            var wrapPct = document.getElementById('wrapDepPct');
+            var wrapFix = document.getElementById('wrapDepFixed');
+            if (wrapPct) wrapPct.style.display = (m === 'deposit_percent' ? 'block' : 'none');
+            if (wrapFix) wrapFix.style.display = (m === 'deposit_fixed' ? 'block' : 'none');
+        };
+        selDepMode.addEventListener('change', syncDepModeFields);
+    }
+
+    document.querySelectorAll('[data-adm-amenity-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var checked = (btn.getAttribute('data-adm-amenity-toggle') === 'all');
+            document.querySelectorAll('#hotelAmenitiesPolicyCard input[name="tien_nghi_ids[]"]').forEach(function (cb) {
+                cb.checked = checked;
+            });
+        });
+    });
+
+    var selChildPolicy = document.getElementById('selChildPolicy');
+    if (selChildPolicy) {
+        selChildPolicy.addEventListener('change', function () {
+            var inp = document.getElementById('inpChildMax');
+            if (inp) {
+                var isVerified = (selChildPolicy.value === 'verified');
+                inp.disabled = !isVerified;
+                if (!isVerified) inp.value = '';
+            }
+        });
+    }
+
+    var selRoomImgMode = document.getElementById('selRoomImgMode');
+    if (selRoomImgMode) {
+        selRoomImgMode.addEventListener('change', function () {
+            var isCustom = (selRoomImgMode.value === 'custom_licensed');
+            var box = document.getElementById('customImgRightsBox');
+            var cb = document.getElementById('cbImgRights');
+            if (box) box.style.display = (isCustom ? 'block' : 'none');
+            if (cb) {
+                cb.required = isCustom;
+                if (!isCustom) cb.checked = false;
+            }
         });
     }
 });

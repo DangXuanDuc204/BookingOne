@@ -35,6 +35,9 @@ $startedAtMicro = microtime(true);
 
 require_once __DIR__ . '/../booking_khach_san/config/database.php';
 require_once __DIR__ . '/../booking_khach_san/includes/booking-hold-functions.php';
+if (is_file(__DIR__ . '/../booking_khach_san/includes/booking-ops-functions.php')) {
+    require_once __DIR__ . '/../booking_khach_san/includes/booking-ops-functions.php';
+}
 
 $dryRun                 = true;
 $explicitDryRun         = false;
@@ -210,6 +213,31 @@ $res       = boExecuteControlledExpiredHoldRelease($db, [
     'write_file_log'           => !$dryRun && !$skipFileLog,
 ]);
 
+$rescheduleExpiryRes = [
+    'success'             => true,
+    'dry_run'             => $dryRun,
+    'scanned_count'       => 0,
+    'expired_count'       => 0,
+    'expired_request_ids' => [],
+    'skipped'             => false,
+    'error'               => null,
+];
+if (
+    empty($res['locked'])
+    && !$allowProtectedOverride
+    && empty($bookingIds)
+    && function_exists('boExpirePendingDateChangeRequests')
+) {
+    try {
+        $rescheduleExpiryRes = boExpirePendingDateChangeRequests($db, $dryRun, 100);
+    } catch (Throwable $reExpErr) {
+        $rescheduleExpiryRes['success'] = false;
+        $rescheduleExpiryRes['error']   = $reExpErr->getMessage();
+    }
+} else {
+    $rescheduleExpiryRes['skipped'] = true;
+}
+
 $status     = (string)($res['status'] ?? 'unknown');
 $exitCode   = in_array($status, ['failed', 'forbidden', 'forbidden_override', 'invalid_override_reason', 'batch_override_forbidden'], true) ? 1 : 0;
 $durationMs = (int)round((microtime(true) - $startedAtMicro) * 1000);
@@ -238,9 +266,12 @@ $logPayload = [
     'protected_skipped_count'   => (int)($res['protected_skipped_count'] ?? 0),
     'paid_protected_count'      => (int)($res['paid_protected_count'] ?? 0),
     'reconciling_skipped_count' => (int)($res['reconciling_skipped_count'] ?? 0),
-    'protected_booking_ids'     => boGetProtectedBookingHoldIds(),
-    'rollback_payload_count'    => count((array)($res['rollback_payload'] ?? [])),
-    'scheduler_policy'          => '\\BookingOne_ReleaseExpiredHolds runs safe --apply --acquire-lock --max-orders=50 --source=windows_task_scheduler under Owner-approved OA-02 (after OA-03); manual invocations without flags default to --dry-run',
+    'protected_booking_ids'             => boGetProtectedBookingHoldIds(),
+    'rollback_payload_count'            => count((array)($res['rollback_payload'] ?? [])),
+    'expired_reschedule_requests_scanned' => (int)($rescheduleExpiryRes['scanned_count'] ?? 0),
+    'expired_reschedule_requests_count'   => (int)($rescheduleExpiryRes['expired_count'] ?? 0),
+    'expired_reschedule_request_ids'      => array_map('intval', (array)($rescheduleExpiryRes['expired_request_ids'] ?? [])),
+    'scheduler_policy'                  => '\\BookingOne_ReleaseExpiredHolds runs safe --apply --acquire-lock --max-orders=50 --source=windows_task_scheduler under Owner-approved OA-02 (after OA-03); manual invocations without flags default to --dry-run',
     'duration_ms'               => $durationMs,
     'exit_code'                 => $exitCode,
     'message'                   => $res['message'] ?? '',

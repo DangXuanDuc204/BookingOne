@@ -1,0 +1,738 @@
+{
+  "experiment_id": "BC174_WAVE1_WR_AI_010_SCIENTIFIC_FEASIBILITY",
+  "generated_at": "2026-12-06T17:32:00+07:00",
+  "environment": {
+    "python": "3.13.1",
+    "pandas": "2.2.3",
+    "numpy": "2.2.3",
+    "scikit_learn": "1.6.1"
+  },
+  "strict_read_only_compliance": {
+    "production_models_modified": false,
+    "database_writes": 0,
+    "synthetic_data_fabricated": false,
+    "eur_fx_conversion_used": false
+  },
+  "experiment_1_kaggle_eur": {
+    "dataset": "Kaggle Hotel Booking Demand (Antonio et al., 2019 — Portugal 2015-2017)",
+    "currency": "EUR",
+    "sha256": "7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06",
+    "raw_rows": 119390,
+    "clean_rows": 117181,
+    "exact_feature_target_unique_rows": 80512,
+    "strict_non_overlapping_date_split": {
+      "train_rows": 81973,
+      "val_rows": 17476,
+      "test_rows": 17732,
+      "train_dates": [
+        "2015-07-01",
+        "2017-02-11"
+      ],
+      "val_dates": [
+        "2017-02-12",
+        "2017-05-21"
+      ],
+      "test_dates": [
+        "2017-05-22",
+        "2017-08-31"
+      ],
+      "shared_boundary_dates": 0
+    },
+    "features_used": [
+      "hotel",
+      "lead_time",
+      "arrival_date_year",
+      "arrival_date_month",
+      "arrival_date_day_of_month",
+      "stays_in_weekend_nights",
+      "stays_in_week_nights",
+      "adults",
+      "children",
+      "babies",
+      "meal",
+      "market_segment",
+      "distribution_channel",
+      "is_repeated_guest",
+      "customer_type",
+      "required_car_parking_spaces",
+      "total_of_special_requests"
+    ],
+    "leakage_columns_excluded": [
+      "reservation_status",
+      "reservation_status_date",
+      "is_canceled",
+      "assigned_room_type",
+      "booking_changes",
+      "days_in_waiting_list"
+    ],
+    "target_distribution_eur": {
+      "min_eur": 0.26,
+      "p25_eur": 70.53,
+      "median_eur": 95.0,
+      "mean_eur": 103.53,
+      "p75_eur": 126.0,
+      "max_eur": 510.0,
+      "std_eur": 46.71
+    },
+    "models": {
+      "dummy_mean": {
+        "train_seconds": 0.3049,
+        "train": {
+          "mae_eur": 32.1232,
+          "rmse_eur": 42.4253,
+          "r2": 0.0,
+          "median_ae_eur": 26.7154,
+          "mape_percent": 46.21
+        },
+        "validation": {
+          "mae_eur": 30.3625,
+          "rmse_eur": 41.1336,
+          "r2": -0.0197,
+          "median_ae_eur": 22.7704,
+          "mape_percent": 39.91
+        },
+        "test": {
+          "mae_eur": 51.3971,
+          "rmse_eur": 69.5427,
+          "r2": -0.7804,
+          "median_ae_eur": 34.7846,
+          "mape_percent": 34.01
+        },
+        "train_test_r2_gap": 0.7804
+      },
+      "ridge_alpha10": {
+        "train_seconds": 0.3676,
+        "train": {
+          "mae_eur": 21.889,
+          "rmse_eur": 29.7669,
+          "r2": 0.5077,
+          "median_ae_eur": 17.1179,
+          "mape_percent": 29.13
+        },
+        "validation": {
+          "mae_eur": 19.7483,
+          "rmse_eur": 27.2972,
+          "r2": 0.5509,
+          "median_ae_eur": 14.9312,
+          "mape_percent": 25.81
+        },
+        "test": {
+          "mae_eur": 29.1891,
+          "rmse_eur": 39.8739,
+          "r2": 0.4147,
+          "median_ae_eur": 22.1599,
+          "mape_percent": 24.17
+        },
+        "train_test_r2_gap": 0.093
+      },
+      "random_forest": {
+        "train_seconds": 10.3919,
+        "train": {
+          "mae_eur": 6.3672,
+          "rmse_eur": 11.0323,
+          "r2": 0.9324,
+          "median_ae_eur": 3.4663,
+          "mape_percent": 10.47
+        },
+        "validation": {
+          "mae_eur": 20.0652,
+          "rmse_eur": 28.4838,
+          "r2": 0.5111,
+          "median_ae_eur": 14.1765,
+          "mape_percent": 21.93
+        },
+        "test": {
+          "mae_eur": 26.9501,
+          "rmse_eur": 34.9808,
+          "r2": 0.5495,
+          "median_ae_eur": 22.5316,
+          "mape_percent": 22.3
+        },
+        "train_test_r2_gap": 0.3829
+      },
+      "hist_gradient_boosting": {
+        "train_seconds": 4.3434,
+        "train": {
+          "mae_eur": 11.8984,
+          "rmse_eur": 17.548,
+          "r2": 0.8289,
+          "median_ae_eur": 8.2029,
+          "mape_percent": 17.46
+        },
+        "validation": {
+          "mae_eur": 19.3351,
+          "rmse_eur": 27.4026,
+          "r2": 0.5475,
+          "median_ae_eur": 14.2388,
+          "mape_percent": 21.2
+        },
+        "test": {
+          "mae_eur": 26.3769,
+          "rmse_eur": 34.1416,
+          "r2": 0.5709,
+          "median_ae_eur": 21.729,
+          "mape_percent": 20.99
+        },
+        "train_test_r2_gap": 0.258
+      },
+      "xgboost": {
+        "train_seconds": 1.2038,
+        "train": {
+          "mae_eur": 11.8422,
+          "rmse_eur": 17.3372,
+          "r2": 0.833,
+          "median_ae_eur": 8.2739,
+          "mape_percent": 17.07
+        },
+        "validation": {
+          "mae_eur": 19.2161,
+          "rmse_eur": 27.2759,
+          "r2": 0.5517,
+          "median_ae_eur": 13.8908,
+          "mape_percent": 20.72
+        },
+        "test": {
+          "mae_eur": 26.1902,
+          "rmse_eur": 33.9092,
+          "r2": 0.5767,
+          "median_ae_eur": 21.6497,
+          "mape_percent": 20.56
+        },
+        "train_test_r2_gap": 0.2563
+      }
+    },
+    "deduplicated_sensitivity_xgboost_test": {
+      "train_rows": 54289,
+      "test_rows": 14044,
+      "metrics": {
+        "mae_eur": 27.0569,
+        "rmse_eur": 35.2667,
+        "r2": 0.5843,
+        "median_ae_eur": 21.9601,
+        "mape_percent": 20.56
+      }
+    },
+    "why_eur_cannot_predict_vietnam_vnd": [
+      "Geographic & temporal regime mismatch: 2 hotels in Portugal (Lisbon City Hotel + Algarve Resort Hotel) in 2015-2017 vs 63 provinces/cities in Vietnam in 2026+.",
+      "Missing Vietnam market features: no Vietnam province/city, no star rating (1-5 stars), no room area (m2), no Vietnam holiday/Tet/summer coastal calendar, no Vietnam OTA amenity set.",
+      "Non-linear PPP & pricing distortion: Portugal median ADR = 95.00 EUR (~2.6-2.7M VND at naive FX) vs Vietnam 3-4 star urban rooms commonly 450k-1.5M VND; multiplying EUR by FX systematically overprices mid-tier Vietnam rooms by ~1.8x-3.0x and misses provincial/coastal seasonality.",
+      "Scientific policy: EUR model is STRICTLY valid for academic comparison (WR-AI-008/009) and PROHIBITED for Vietnam VND quoting or ML deployment (WR-AI-010)."
+    ]
+  },
+  "experiment_2_live_mariadb_vnd": {
+    "database_catalog_census": {
+      "khachsan_total": 207,
+      "khachsan_public_active": 4,
+      "khachsan_public_reference": 125,
+      "khachsan_hidden_demo": 67,
+      "khachsan_other_non_public": 11,
+      "loai_phong_total": 557,
+      "loai_phong_public_active": 6,
+      "loai_phong_public_reference": 421,
+      "loai_phong_hidden_demo": 130,
+      "loai_phong_has_base_price_column": false,
+      "public_reference_hotels_with_gia_phong_rows": 0,
+      "public_active_gia_phong_raw_rows": 2208,
+      "public_active_gia_phong_distinct_dates": 368,
+      "public_active_gia_phong_dedup_regimes": 6,
+      "public_active_flat_calendar_inflation_factor": 368.0,
+      "public_active_temporal_weekend_or_seasonal_variation_rows": 0,
+      "hidden_demo_gia_phong_raw_rows": 130,
+      "hidden_demo_gia_phong_distinct_dates": 1,
+      "hidden_demo_gia_phong_dedup_regimes": 130,
+      "hidden_demo_temporal_variation_rows": 0,
+      "verified_commercial_paid_bookings_count": 0
+    },
+    "feature_variance_public_real_dedup": {
+      "n_rows": 6,
+      "n_distinct_hotels": 4,
+      "n_distinct_room_types": 6,
+      "n_distinct_effective_prices": 6,
+      "n_distinct_provinces": 3,
+      "provinces": [
+        "Hà Nội",
+        "TP. Hồ Chí Minh",
+        "Đà Nẵng"
+      ],
+      "stars_value_counts": {
+        "4": 3,
+        "5": 3
+      },
+      "property_type_counts": {
+        "Khách sạn": 4,
+        "Resort": 2
+      },
+      "area_m2_min_median_max": [
+        25.0,
+        36.0,
+        60.0
+      ],
+      "max_adults_values": [
+        2,
+        3
+      ],
+      "hotel_amenities_min_max": [
+        5,
+        9
+      ],
+      "room_amenities_min_max": [
+        5,
+        5
+      ],
+      "price_vnd_stats": {
+        "min": 429030.0,
+        "median": 1425000.0,
+        "mean": 1621505.0,
+        "max": 3200000.0,
+        "std": 970916.68
+      }
+    },
+    "feature_variance_all_incl_hidden_demo_dedup": {
+      "n_rows": 136,
+      "n_distinct_hotels": 50,
+      "n_distinct_room_types": 136,
+      "n_distinct_effective_prices": 114,
+      "n_distinct_provinces": 22,
+      "provinces": [
+        "Cát Bà",
+        "Côn Đảo",
+        "Cần Thơ",
+        "Huế",
+        "Hà Nội",
+        "Hạ Long",
+        "Hải Phòng",
+        "Hội An",
+        "Lý Sơn",
+        "Mộc Châu",
+        "Nha Trang",
+        "Ninh Bình",
+        "Phan Thiết",
+        "Phú Quốc",
+        "Quy Nhơn",
+        "Sa Pa",
+        "TP. Hồ Chí Minh",
+        "Tam Đảo",
+        "Tuy Hòa",
+        "Vũng Tàu",
+        "Đà Lạt",
+        "Đà Nẵng"
+      ],
+      "stars_value_counts": {
+        "3": 31,
+        "4": 65,
+        "5": 40
+      },
+      "property_type_counts": {
+        "Khách sạn": 45,
+        "Resort": 36,
+        "Boutique Hotel": 21,
+        "Homestay": 19,
+        "Villa": 15
+      },
+      "area_m2_min_median_max": [
+        24.0,
+        32.0,
+        60.0
+      ],
+      "max_adults_values": [
+        2,
+        3,
+        4
+      ],
+      "hotel_amenities_min_max": [
+        5,
+        15
+      ],
+      "room_amenities_min_max": [
+        5,
+        12
+      ],
+      "price_vnd_stats": {
+        "min": 429030.0,
+        "median": 1800000.0,
+        "mean": 2034698.75,
+        "max": 5330000.0,
+        "std": 1124365.51
+      }
+    },
+    "experiment_2a_strict_public_real_listed_prices": {
+      "scope": "An_Danh_Muc_Chinh=0 AND Trang_Thai='active' deduplicated per (Ma_Loai_Phong, Gia_Moi_Dem, effective_price_vnd)",
+      "n_samples": 6,
+      "n_hotels": 4,
+      "cv_protocol": "Leave-One-Hotel-Out GroupKFold(n_splits=4)",
+      "features": [
+        "Ten_Tinh_Thanh",
+        "Loai_Hinh",
+        "So_Sao",
+        "Dien_Tich_M2",
+        "So_Nguoi_Lon_Toi_Da",
+        "So_Tre_Em_Toi_Da",
+        "n_hotel_amenities",
+        "n_room_amenities"
+      ],
+      "models": {
+        "dummy_mean": {
+          "oof_group_kfold": {
+            "mae_vnd": 1020242.5,
+            "rmse_vnd": 1181896.3493,
+            "r2": -0.7782,
+            "median_ae_vnd": 853347.0,
+            "mape_percent": 104.81
+          },
+          "mean_fold_mae_vnd": 907681.88,
+          "std_fold_mae_vnd": 353204.83,
+          "mean_train_r2": 0.0,
+          "train_minus_oof_r2_gap": 0.7782
+        },
+        "dummy_median": {
+          "oof_group_kfold": {
+            "mae_vnd": 1020161.6667,
+            "rmse_vnd": 1177302.9022,
+            "r2": -0.7644,
+            "median_ae_vnd": 900000.0,
+            "mape_percent": 97.86
+          },
+          "mean_fold_mae_vnd": 927621.25,
+          "std_fold_mae_vnd": 350820.72,
+          "mean_train_r2": -0.0378,
+          "train_minus_oof_r2_gap": 0.7266
+        },
+        "ridge_alpha10": {
+          "oof_group_kfold": {
+            "mae_vnd": 549235.091,
+            "rmse_vnd": 726269.6311,
+            "r2": 0.3286,
+            "median_ae_vnd": 353464.2107,
+            "mape_percent": 58.28
+          },
+          "mean_fold_mae_vnd": 439935.35,
+          "std_fold_mae_vnd": 329557.25,
+          "mean_train_r2": 0.7489,
+          "train_minus_oof_r2_gap": 0.4203
+        },
+        "random_forest": {
+          "oof_group_kfold": {
+            "mae_vnd": 946676.6028,
+            "rmse_vnd": 1132304.778,
+            "r2": -0.6321,
+            "median_ae_vnd": 853468.7783,
+            "mape_percent": 97.39
+          },
+          "mean_fold_mae_vnd": 829422.77,
+          "std_fold_mae_vnd": 408091.37,
+          "mean_train_r2": 0.2429,
+          "train_minus_oof_r2_gap": 0.875
+        },
+        "xgboost": {
+          "oof_group_kfold": {
+            "mae_vnd": 633900.4792,
+            "rmse_vnd": 744016.8018,
+            "r2": 0.2953,
+            "median_ae_vnd": 515596.875,
+            "mape_percent": 63.18
+          },
+          "mean_fold_mae_vnd": 571569.0,
+          "std_fold_mae_vnd": 254204.58,
+          "mean_train_r2": 0.9366,
+          "train_minus_oof_r2_gap": 0.6413
+        }
+      },
+      "scientific_interpretation": "With only N=6 independent room-price regimes across 4 hotels and 3 provinces (0 temporal variance), degrees of freedom are exhausted (p > n once one-hot encoded). Under leakage-free Leave-One-Hotel-Out CV, tree ensembles (RandomForest, XGBoost) severely underperform or overfit wildly (high train R2 vs poor/negative OOF R2), proving mathematically that N=6 cannot support a deployable Vietnam VND price predictor."
+    },
+    "experiment_2b_diagnostic_including_hidden_legacy_seed_demo": {
+      "scope": "DIAGNOSTIC ONLY — includes 46 hidden An_Danh_Muc_Chinh=1 legacy_seed [Demo] hotels (130 rooms) + 4 public hotels (6 rooms) = 136 dedup rows, 50 hotels, 1 single date for hidden hotels (2026-05-01).",
+      "n_samples": 136,
+      "n_hotels": 50,
+      "cv_protocol": "GroupKFold(n_splits=5) grouped by Ma_Khach_San",
+      "features": [
+        "Ten_Tinh_Thanh",
+        "Loai_Hinh",
+        "So_Sao",
+        "Dien_Tich_M2",
+        "So_Nguoi_Lon_Toi_Da",
+        "So_Tre_Em_Toi_Da",
+        "n_hotel_amenities",
+        "n_room_amenities"
+      ],
+      "models": {
+        "dummy_mean": {
+          "oof_group_kfold": {
+            "mae_vnd": 950732.9999,
+            "rmse_vnd": 1168492.9389,
+            "r2": -0.088,
+            "median_ae_vnd": 835688.0734,
+            "mape_percent": 64.83
+          },
+          "mean_fold_mae_vnd": 951398.1,
+          "std_fold_mae_vnd": 188212.74,
+          "mean_train_r2": 0.0,
+          "train_minus_oof_r2_gap": 0.088
+        },
+        "dummy_median": {
+          "oof_group_kfold": {
+            "mae_vnd": 933095.3676,
+            "rmse_vnd": 1204672.7794,
+            "r2": -0.1565,
+            "median_ae_vnd": 772500.0,
+            "mape_percent": 56.42
+          },
+          "mean_fold_mae_vnd": 934906.66,
+          "std_fold_mae_vnd": 259420.42,
+          "mean_train_r2": -0.0557,
+          "train_minus_oof_r2_gap": 0.1008
+        },
+        "ridge_alpha10": {
+          "oof_group_kfold": {
+            "mae_vnd": 302195.8308,
+            "rmse_vnd": 393686.2123,
+            "r2": 0.8765,
+            "median_ae_vnd": 256142.1984,
+            "mape_percent": 17.86
+          },
+          "mean_fold_mae_vnd": 302005.38,
+          "std_fold_mae_vnd": 55254.39,
+          "mean_train_r2": 0.9214,
+          "train_minus_oof_r2_gap": 0.0449
+        },
+        "random_forest": {
+          "oof_group_kfold": {
+            "mae_vnd": 228046.1712,
+            "rmse_vnd": 312929.9785,
+            "r2": 0.922,
+            "median_ae_vnd": 154958.5678,
+            "mape_percent": 11.62
+          },
+          "mean_fold_mae_vnd": 228757.34,
+          "std_fold_mae_vnd": 83635.96,
+          "mean_train_r2": 0.957,
+          "train_minus_oof_r2_gap": 0.035
+        },
+        "xgboost": {
+          "oof_group_kfold": {
+            "mae_vnd": 237719.3015,
+            "rmse_vnd": 312547.3951,
+            "r2": 0.9222,
+            "median_ae_vnd": 173758.875,
+            "mape_percent": 13.02
+          },
+          "mean_fold_mae_vnd": 238512.18,
+          "std_fold_mae_vnd": 97141.8,
+          "mean_train_r2": 0.983,
+          "train_minus_oof_r2_gap": 0.0608
+        }
+      },
+      "cross_check_train_hidden_test_public_real": {
+        "dummy_mean_from_hidden_on_public": {
+          "mae_vnd": 863084.7436,
+          "rmse_vnd": 986112.7506,
+          "r2": -0.2379,
+          "median_ae_vnd": 903769.2308,
+          "mape_percent": 101.57
+        },
+        "random_forest_from_hidden_on_public": {
+          "mae_vnd": 502634.7857,
+          "rmse_vnd": 546201.3585,
+          "r2": 0.6202,
+          "median_ae_vnd": 484720.1668,
+          "mape_percent": 38.51
+        },
+        "predictions_on_6_public_rooms": [
+          {
+            "ma_loai_phong": 1,
+            "hotel": "Saigon Central Hotel",
+            "room": "Phòng Superior Twin",
+            "actual_vnd": 429030.0,
+            "rf_pred_from_demo_vnd": 824864.0,
+            "abs_err_vnd": 395834.0
+          },
+          {
+            "ma_loai_phong": 2,
+            "hotel": "Saigon Central Hotel",
+            "room": "Phòng Deluxe Double",
+            "actual_vnd": 1050000.0,
+            "rf_pred_from_demo_vnd": 880927.0,
+            "abs_err_vnd": 169073.0
+          },
+          {
+            "ma_loai_phong": 3,
+            "hotel": "Saigon Luxury Palace",
+            "room": "Luxury Suite",
+            "actual_vnd": 2200000.0,
+            "rf_pred_from_demo_vnd": 1483674.0,
+            "abs_err_vnd": 716326.0
+          },
+          {
+            "ma_loai_phong": 4,
+            "hotel": "Hanoi Lake View Hotel",
+            "room": "Lake View Room",
+            "actual_vnd": 1250000.0,
+            "rf_pred_from_demo_vnd": 880077.0,
+            "abs_err_vnd": 369923.0
+          },
+          {
+            "ma_loai_phong": 5,
+            "hotel": "Danang Beach Resort",
+            "room": "Ocean Deluxe",
+            "actual_vnd": 1600000.0,
+            "rf_pred_from_demo_vnd": 2173607.0,
+            "abs_err_vnd": 573607.0
+          },
+          {
+            "ma_loai_phong": 6,
+            "hotel": "Danang Beach Resort",
+            "room": "Beach Suite",
+            "actual_vnd": 3200000.0,
+            "rf_pred_from_demo_vnd": 2408953.0,
+            "abs_err_vnd": 791047.0
+          }
+        ]
+      },
+      "forensic_synthetic_seed_detection": {
+        "hidden_hotels_with_multi_room_types": 43,
+        "hotels_matching_deterministic_1_00_1_35_1_85_formula": 41,
+        "formula_match_rate_percent": 95.35,
+        "top_ratio_patterns": [
+          {
+            "ratios": [
+              1.0,
+              1.352,
+              1.848
+            ],
+            "hotel_count": 6
+          },
+          {
+            "ratios": [
+              1.0,
+              1.35,
+              1.85
+            ],
+            "hotel_count": 5
+          },
+          {
+            "ratios": [
+              1.0,
+              1.351,
+              1.849
+            ],
+            "hotel_count": 4
+          },
+          {
+            "ratios": [
+              1.0,
+              1.349,
+              1.851
+            ],
+            "hotel_count": 4
+          },
+          {
+            "ratios": [
+              1.0,
+              1.348,
+              1.852
+            ],
+            "hotel_count": 3
+          }
+        ],
+        "promo_to_listed_ratio_value_counts": {
+          "0.899": 22,
+          "0.901": 22,
+          "0.9": 20,
+          "0.898": 7,
+          "0.897": 3
+        },
+        "sample_hotels": [
+          {
+            "Ma_Khach_San": 8,
+            "Ten_Khach_San": "[Demo] Saigon Riverside Boutique",
+            "prices_listed": [
+              1450000.0,
+              1960000.0,
+              2680000.0
+            ],
+            "ratios_to_base": [
+              1.0,
+              1.352,
+              1.848
+            ]
+          },
+          {
+            "Ma_Khach_San": 9,
+            "Ten_Khach_San": "[Demo] Thảo Điền Garden Villa",
+            "prices_listed": [
+              2100000.0,
+              2840000.0,
+              3880000.0
+            ],
+            "ratios_to_base": [
+              1.0,
+              1.352,
+              1.848
+            ]
+          },
+          {
+            "Ma_Khach_San": 10,
+            "Ten_Khach_San": "[Demo] Tân Sơn Nhất Plaza Hotel",
+            "prices_listed": [
+              850000.0,
+              1150000.0,
+              1570000.0
+            ],
+            "ratios_to_base": [
+              1.0,
+              1.353,
+              1.847
+            ]
+          },
+          {
+            "Ma_Khach_San": 11,
+            "Ten_Khach_San": "[Demo] Bến Thành Avenue Stay",
+            "prices_listed": [
+              1250000.0,
+              1690000.0,
+              2310000.0
+            ],
+            "ratios_to_base": [
+              1.0,
+              1.352,
+              1.848
+            ]
+          },
+          {
+            "Ma_Khach_San": 12,
+            "Ten_Khach_San": "[Demo] Old Quarter Lantern Hotel",
+            "prices_listed": [
+              1300000.0,
+              1760000.0,
+              2400000.0
+            ],
+            "ratios_to_base": [
+              1.0,
+              1.354,
+              1.846
+            ]
+          }
+        ]
+      },
+      "why_hidden_demo_cannot_be_used_for_production_ml": [
+        "Forensic proof of synthetic seeding: the vast majority of hidden An_Danh_Muc_Chinh=1 hotels follow an exact deterministic 3-tier multiplier formula (1.00x / 1.35x / 1.85x of base price) stored on a single date (2026-05-01) with Nguon_Cap_Nhat='legacy_seed'.",
+        "High GroupKFold R2 on hidden demo hotels reflects recovering the synthetic seed generator's star/area/type lookup table — NOT real Vietnamese hotel market equilibrium!",
+        "Zero temporal/seasonal/weekend variance: all 130 hidden rows share a single date (2026-05-01), making it impossible to model 'so ngay / loai chuyen di / cuoi tuan / mua vu' required by 4_DangXuanDuc.docx.",
+        "Violates anti-fabrication scientific ethics: hidden '[Demo]' seed records were explicitly quarantined (An_Danh_Muc_Chinh=1) to prevent demo inflation."
+      ]
+    },
+    "experiment_2c_diagnostic_flat_calendar_leakage_trap": {
+      "description": "Demonstrates why naive random 80/20 split on 2,208 flat-cloned public GIA_PHONG rows produces fraudulent R2=1.0000 / MAE=0 VND.",
+      "raw_cloned_rows": 2208,
+      "dedup_unique_regimes": 6,
+      "inflation_ratio": 368.0,
+      "naive_random_split_rf_metrics": {
+        "mae_vnd": 0.0,
+        "rmse_vnd": 0.0,
+        "r2": 1.0,
+        "median_ae_vnd": 0.0,
+        "mape_percent": 0.0
+      },
+      "scientific_warning": "This 0.0 VND MAE / 1.0000 R2 is 100% pure row-duplication leakage across 368 identical flat calendar dates and MUST NEVER be reported as ML model performance."
+    }
+  }
+}

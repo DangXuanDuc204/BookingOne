@@ -1,22 +1,39 @@
 {
-  "matrix_id": "BC173_COMMERCIAL_READINESS_MATRIX",
-  "generated_at": "2026-12-06T16:16:42+07:00",
-  "generated_by": "qa-director-173",
-  "baseline_git_commit": "6541838+bc173_wave2_wave3",
+  "matrix_id": "BC174_COMMERCIAL_READINESS_MATRIX",
+  "generated_at": "2026-12-06T19:30:00+07:00",
+  "generated_by": "bc174-qa-director",
+  "baseline_git_commit": "113dfa4+bc174_wave2_wave3",
   "pre_bc173_backup_sha256": "73557bff110c79a4bf2d06bebf701b8e9ff872b8a9f0b102029b2ecd12ef10e2",
   "overall_verdicts": {
+    "WORD_REQUIREMENTS_COMPLETION": {
+      "status": "133/145_VERIFIED_OR_FIXED_91_72_PCT",
+      "verified_or_fixed_count": 133,
+      "total_atomic_requirements": 145,
+      "verified_or_fixed_pct": 91.72,
+      "breakdown": {
+        "PASS_E2E_VERIFIED": 102,
+        "FIXED_AND_RETESTED": 31,
+        "PARTIAL_IMPLEMENTATION": 4,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 4,
+        "NEED_OWNER_DECISION": 4,
+        "FAIL": 0
+      },
+      "note": "Closed both remaining functional partials WR-BOOK-016 & WR-POST-006; 0 NOT_IMPLEMENTED, 0 IMPLEMENTED_NOT_VERIFIED, 0 FAIL; only 4 honest PARTIAL (WR-SRCH-006 21/207 estimated coords, WR-NFR-001/002/004), 4 BLOCKED_EXTERNAL, 4 NEED_OWNER_DECISION."
+    },
     "THESIS_DEFENSE_READY": {
       "status": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
       "owner_acceptance": "NOT_OWNER_ACCEPTED",
-      "note": "BC173 achieved 131/145 (90.34%) verified/fixed Word requirements (0 NOT_IMPLEMENTED, 0 IMPLEMENTED_NOT_VERIFIED, 0 FAIL), 27/42 Gates PASS (0 FAIL), 184/184 php -l (0 BOM), 64/64 pytest, 127 Chrome PNGs, 19/19 Wave-3 defects/observations fixed & retested, 0 DB pollution, and 0 diff on docs/thesis_final/."
+      "note": "BC174 achieved 133/145 (91.72%) verified/fixed Word requirements, 28/42 Gates PASS (7 PARTIAL, 7 BLOCKED_EXTERNAL, 0 FAIL), 198/198 php -l (0 BOM, 0 <5-arg fputcsv, 0 un-nonced executable scripts), 64/64 pytest, 95 BC174 Chrome PNGs, 9/9 Wave-3 defect fixes independently retested PASS, 0 DB pollution, and 0 diff on docs/thesis_final/."
     },
     "TECHNICALLY_PRODUCTION_READY": {
       "status": "NOT_YET_MET",
-      "passed_criteria": 11,
-      "partial_criteria": 5,
+      "passed_criteria": 12,
+      "partial_criteria": 4,
       "blocked_criteria": 0,
       "total_criteria": 16,
-      "summary": "Massive BC173 security/ops leap eliminated all 8 prior BLOCKED technical criteria (8 BLOCKED -> 0 BLOCKED; 11 PASS, 5 PARTIAL): outside-webroot secrets, Waitress internal token auth, POST+CSRF logout, IDOR 403 fixes, GD upload re-encode, OPcache, Apache gzip, ServerTokens Prod, Singleflight+SWR, deadlock-free multi-room locks, and registered DailyBackup task. Still NOT_YET_MET solely due to 5 host/infra PARTIAL items (EOL PHP 8.0/MariaDB 10.4, 16 MB InnoDB buffer pool, MariaDB :: bind, CSP inline/HTTPS HSTS, Interactive scheduled tasks + encrypted offsite backup/off-host restore drill, staging soak test) plus external blockers (GATE 16/19/24/25/28)."
+      "summary": "BC174 upgraded TECH-09 to PASS (MariaDB 127.0.0.1 loopback-only, pma dropped, local_infile=OFF, ACL-locked secrets/storage) and deeply hardened CSP nonces, GD re-encode, HTTP 429/422, MariaDB 256 MB InnoDB, ZTS env-loader (128/128 HTTP 200 at 32w), 4/4 schedulers, AES-256-GCM backup, and 16-file production readiness suite -> 12/16 PASS, 4/16 PARTIAL, 0/16 BLOCKED. Strictly NOT_YET_MET solely due to 4 target-host/infra PARTIAL criteria (TECH-02 HTTPS proxy, TECH-07 EOL PHP 8.0/MariaDB 10.4 + 8 legacy routes, TECH-08 50-200 CCU staging soak test, TECH-11 non-interactive tasks + offsite copy/off-host restore drill) plus external blockers."
     },
     "COMMERCIAL_GOLIVE_READY": {
       "status": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
@@ -24,7 +41,7 @@
       "partial_criteria": 1,
       "blocked_criteria": 11,
       "total_criteria": 12,
-      "summary": "Strictly BLOCKED_EXTERNAL_COMMERCIAL_SCOPE: 0 VND verified commercial GMV, 0 signed legal partner contracts (HOP_DONG_DOI_TAC=0), 0 commercial commission rules (CAU_HINH_HOA_HONG=0), VNPAY Production OFF (VNPAY_ALLOW_PRODUCTION=0) + Sandbox QueryDR 99 / public HTTPS IPN, 0/1,534 commercially licensed partner hotel photos, no registered VN legal entity / MOIT Decree 52/85/13 compliance, no domain/SSL/cloud hosting, and pending Owner decisions."
+      "summary": "Strictly BLOCKED_EXTERNAL_COMMERCIAL_SCOPE: 0 VND verified commercial GMV, 0 signed legal partner contracts (HOP_DONG_DOI_TAC=0), 0 commercial commission rules (CAU_HINH_HOA_HONG=0), VNPAY Production OFF (VNPAY_ALLOW_PRODUCTION=0) + Sandbox QueryDR 99 / public HTTPS IPN, 0/1,534 commercially licensed partner hotel photos (HTTP 422 guard active), no registered VN legal entity / MOIT Decree 52/85/PDPD/E-Invoice compliance, no domain/SSL/cloud hosting, and pending Owner decisions."
     }
   },
   "tracks": {
@@ -45,7 +62,7 @@
         "criterion": "Application serves public domain traffic behind HTTPS reverse proxy with proper Host allowlist and Secure cookies",
         "status": "PARTIAL",
         "severity": "P2",
-        "current_state": "PARTIAL: [BC90] localhost hard-block closed via env-driven Host/proxy toggles in config.php & env-loader.php; however actual public domain/reverse-proxy/HTTPS TLS & Secure cookie termination await cloud/staging deployment.",
+        "current_state": "PARTIAL: Env-driven Host/proxy toggles active + nginx/apache HTTPS reverse-proxy manifests delivered in docs/production_readiness/; live public domain TLS termination & Secure cookie verification await cloud/staging deployment.",
         "exact_blockers": [
           "Cloud/staging public HTTPS reverse-proxy verification"
         ],
@@ -77,7 +94,7 @@
         "criterion": "Rate limiting / lockout enforced on login, registration, forgot-password, checkout, partner upload, coupon API, Manager PIN, QueryDR, and AI API",
         "status": "PASS",
         "severity": "INFO",
-        "current_state": "PASS: flock-backed boRateLimitCheck() enforces HTTP 429 / lockout across login, Email OTP (5 attempts), registration, forgot-password, partner onboarding (5/15m), Manager PIN (5/15m), vnpay-query-status (3/60s & 12/300s), and Waitress :5000 requires constant-time X-BookingOne-Internal-Token (HTTP 401 unauth).",
+        "current_state": "PASS: flock-backed boRateLimitCheck() enforces HTTP 429 + Retry-After + SECURITY_AUDIT_LOG across login, Email OTP, registration, forgot-password, partner onboarding, Manager PIN, vnpay-query-status, AND BC174 added api-kiem-tra-ma-giam-gia.php (30/300s), xu-ly-dat-phong.php, and vnpay-create-payment.php; Waitress :5000 enforces constant-time X-BookingOne-Internal-Token (401/200).",
         "exact_blockers": [],
         "owner": "Engineering"
       },
@@ -87,7 +104,7 @@
         "criterion": "All upload directories disable script execution via .htaccess/server config; all upload handlers enforce finfo+magic-byte+re-encoding",
         "status": "PASS",
         "severity": "INFO",
-        "current_state": "PASS: assets/images/.htaccess blocks .php & IMAGE_LICENSES.json (HTTP 403); storage_private/refund_proofs/ & storage_secure_partner_docs/ live outside webroot with Require all denied; avatars, room photos, commission proofs & refund proofs enforce finfo + getimagesize + GD pixel re-encoding stripping EXIF/metadata + SHA-256.",
+        "current_state": "PASS: assets/images/.htaccess blocks .php & IMAGE_LICENSES.json (403); storage_private/ & storage_secure_partner_docs/ outside webroot with NTFS ACLs; GD pixel re-encoding now enforced across avatars, hotel/room uploads (uploadManagedHotelImage), travel-guide uploads (saveTravelGuideAdmin), commission proofs & refund proofs (EXIF/polyglot 100% stripped); HTTP 422 image commercial governance guard active.",
         "exact_blockers": [],
         "owner": "Engineering"
       },
@@ -97,10 +114,10 @@
         "criterion": "CSP/XFO/XCTO/Referrer-Policy/Permissions-Policy/HSTS configured; display_errors=Off; supported non-EOL PHP & MariaDB; zero raw exception leaks",
         "status": "PARTIAL",
         "severity": "P1",
-        "current_state": "PARTIAL: ServerTokens Prod (Server: Apache), X-Powered-By stripped everywhere, tightened CSP (no unsafe-eval/:5000), XFO/XCTO/Referrer/Permissions headers active, Waitress security headers active, Database.php sanitized 503. HOWEVER local XAMPP still runs EOL PHP 8.0.30 & MariaDB 10.4.32, legacy CSP retains unsafe-inline (nonce roadmap documented), and HSTS awaits HTTPS host.",
+        "current_state": "PARTIAL: BC174 delivered site-wide per-request 128-bit CSPRNG CSP nonces (0 unsafe-inline in script-src/script-src-elem; strict script-src-attr none on storefront, chi-tiet-don-dat-phong.php, admin/khach-san/index.php & core admin pages), php.ini hardening, 7/7 PHP 8.4 5-arg fputcsv, and ZTS thread-safe env-loader.php (DEF-BC174-QA-02). HOWEVER local XAMPP still runs EOL PHP 8.0.30 & MariaDB 10.4.32, 8 legacy admin sub-pages remain on transitional script-src-attr, and HSTS awaits HTTPS host.",
         "exact_blockers": [
           "Upgrade target host to PHP 8.3/8.4 LTS & MariaDB 10.11/11.4 LTS",
-          "Migrate inline scripts/styles to CSP nonces & enable HSTS over HTTPS"
+          "Migrate remaining 8 transitional legacy admin sub-pages to script-src-attr none & enable HSTS over HTTPS"
         ],
         "owner": "DevOps / Engineering"
       },
@@ -110,10 +127,9 @@
         "criterion": "Median page latency <300ms, stable concurrency under production WSGI, native MySQL driver (no php.exe subprocess password leak), OPcache, gzip & MySQL indexes tuned",
         "status": "PARTIAL",
         "severity": "P2",
-        "current_state": "PARTIAL: Waitress BookingOne-AI WSGI + pymysql + Singleflight + 60s SWR + pre-warm + /api/cache/invalidate, PHP Zend OPcache ON, Apache mod_deflate gzip ON (78.6%-89.7% savings), 239 indexes, all warm medians 26.21-136.7 ms (<300 ms), 12.3x cold-burst improvement, 0 SQLSTATE 40001 deadlocks in AB-BA + oversell races. HOWEVER local MariaDB innodb_buffer_pool_size remains 16 MB and multi-tier staging soak/SLA load test is pending.",
+        "current_state": "PARTIAL: BC174 tuned MariaDB innodb_buffer_pool_size=268435456 (256 MB, 99.9997% hit ratio, 0 slow queries), fixed DEF-BC174-QA-02 ZTS race (128/128 HTTP 200 across 32w/64req x2 bursts, 0 HTTP 503, 0 Aborted_connects delta), proved 20/20 AB-BA rounds with 0 SQLSTATE 40001 deadlocks, and wired 47 boInvalidateAiCache() callsites. HOWEVER local dev laptop (<=32w) does not replace a 50-200 CCU production staging soak test.",
         "exact_blockers": [
-          "Tune MariaDB innodb_buffer_pool_size on target host",
-          "Run 50-200 concurrent staging soak test"
+          "Run 50-200 concurrent staging soak test (docs/production_readiness/08_K6_LOAD_TEST_SCRIPT.js) on target server"
         ],
         "owner": "DevOps"
       },
@@ -121,12 +137,10 @@
         "id": "TECH-09",
         "domain": "Secret Hygiene & Network Isolation",
         "criterion": "All secrets stored outside webroot with least privilege; DB bound to loopback/private VPC; clean .env templates",
-        "status": "PARTIAL",
-        "severity": "P2",
-        "current_state": "PARTIAL: All 17 app/SMTP/OAuth/DB secrets & 64-hex AI internal token migrated outside webroot to config_secrets/ with NTFS ACLs (0 secrets left in webroot booking_khach_san/.env, .env blocked HTTP 403, 0 secrets in Git). HOWEVER local XAMPP MariaDB still listens on wildcard :: (bind-address=127.0.0.1 / private VPC needed on target host).",
-        "exact_blockers": [
-          "Bind MariaDB strictly to loopback/private VPC on target host"
-        ],
+        "status": "PASS",
+        "severity": "INFO",
+        "current_state": "PASS: All secrets stored outside webroot in config_secrets/ & storage_secure_config/ with NTFS ACLs (0 secrets in webroot .env or Git), MariaDB bound strictly to 127.0.0.1:3306 ONLY (0 wildcard :: or 0.0.0.0), local_infile=OFF, pma user dropped (0 rows), storage_private/ & storage_secure_partner_docs/ NTFS ACL-locked, and production .env/my.cnf templates delivered in docs/production_readiness/ (note: harden dev root@localhost password on target server per 03_MARIADB_PRODUCTION_MY.cnf).",
+        "exact_blockers": [],
         "owner": "DevOps"
       },
       {
@@ -135,7 +149,7 @@
         "criterion": "Lightweight /health endpoints, Admin system/AI/scheduler monitoring, centralized Security Audit Log, and structured telemetry",
         "status": "PASS",
         "severity": "INFO",
-        "current_state": "PASS: health.php (HTTP 200 gzipped, 0 secrets/versions), Waitress /api/health unauth minimal vs auth detailed, admin/he-thong/index.php unified monitor (AI + BC164 SHA-256 + ALL 3 schedulers incl. BookingOne_DailyBackup SHA-256 + masked EMAIL_LOG 33/33 + SECURITY_AUDIT_LOG 134 events), and structured AI outage JSON telemetry verified.",
+        "current_state": "PASS: health.php (200 gzip, Server: Apache, 0 X-Powered-By, 0 secrets), Waitress /api/health & /api/price-model-status (401/200), admin/he-thong/index.php unified monitor with Email Queue & Retry Monitor, 4 Scheduled Tasks, AES-256-GCM .sql.enc / .sql.enc.sha256 / key_id=3b7036ba / Khop nguyen ven cards (DEF-BC174-SADM-01), masked EMAIL_LOG (41 sent / 9 skipped), and SECURITY_AUDIT_LOG (188 events).",
         "exact_blockers": [],
         "owner": "Engineering / DevOps"
       },
@@ -145,10 +159,10 @@
         "criterion": "Headless non-interactive scheduled jobs, dynamic room eligibility, automated offsite encrypted backups, and tested restore runbook",
         "status": "PARTIAL",
         "severity": "P1",
-        "current_state": "PARTIAL: All 3 tasks registered & Ready (LastTaskResult=0, 0 missed runs: ReleaseExpiredHolds 1,358/1,358, ExtendRollingCalendar dynamic with hardcoded 1..6 removed, BookingOne_DailyBackup fresh 4.44 MB SQL + SHA-256 + NTFS ACL); obsolete webroot cron 403/exit-2; Runbook updated. HOWEVER tasks still use LogonType=Interactive, no encrypted offsite copy exists, and no off-host restore drill has been run.",
+        "current_state": "PARTIAL: 4/4 Windows Scheduled Tasks Ready & LastTaskResult=0 (incl. new BookingOne_ProcessEmailQueue), AES-256-GCM chunked daily backup (.sql.enc + .sql.enc.sha256 + key_id=3b7036ba + independent verify-roundtrip bit-for-bit PASS & Admin UI), and 16-file docs/production_readiness/ suite delivered. HOWEVER local tasks use LogonType=Interactive, zero offsite copy exists, and zero off-host restore drill has been run.",
         "exact_blockers": [
-          "Switch scheduled tasks to SYSTEM/S4U non-interactive service account",
-          "Configure encrypted offsite backup copy & run off-host staging restore drill"
+          "Switch scheduled tasks to SYSTEM/S4U non-interactive service account (or Linux systemd timers on target server)",
+          "Configure encrypted offsite backup replication & execute off-host staging restore drill"
         ],
         "owner": "DevOps"
       },
@@ -158,7 +172,7 @@
         "criterion": "App and AI DB accounts restricted to minimal schema privileges (no root/DDL/FILE/SUPER)",
         "status": "PASS",
         "severity": "INFO",
-        "current_state": "PASS: Re-verified post-BC173 migrations (73 tables, 90 FKs, 239 indexes): bookingone_app@localhost DML-only (CREATE TABLE denied), bookingone_ai_ro@localhost SELECT/SHOW VIEW only (INSERT denied).",
+        "current_state": "PASS: Re-verified post-BC174 migrations (76 tables, 98 FKs, 260 indexes): pma user dropped (0 rows), local_infile=OFF, bookingone_app (DML-only) & bookingone_ai_ro (SELECT/SHOW VIEW only) strictly enforced.",
         "exact_blockers": [],
         "owner": "DevOps"
       },
@@ -188,7 +202,7 @@
         "criterion": "Transactional multi-room inventory reservation, idempotency keys, deadlock-free lock order, paid-booking hold immunity, and late-IPN idempotency",
         "status": "PASS",
         "severity": "INFO",
-        "current_state": "PASS: Canonical ORDER BY Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE verified with 0 SQLSTATE 40001 deadlocks in 6 AB-BA rounds + 3-worker oversell race (1 committed, 2 rejected, bit-identical PHONG_TON); multi-room cancel/expiry/extension/maintenance sync verified.",
+        "current_state": "PASS: Canonical ORDER BY Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE verified across 20/20 AB-BA rounds (0 SQLSTATE 40001 deadlocks) + 3-worker oversell race + atomic multi-room Mode B reschedule approval (REQ #25, Da_Ap_Dung_Chenh_Lech=0->1, HTTP 409 double-approve block).",
         "exact_blockers": [],
         "owner": "Engineering"
       },
@@ -198,7 +212,7 @@
         "criterion": "Zero secrets, SQL dumps, or customer PII tracked in Git or leaked in runtime logs & QA artifacts",
         "status": "PASS",
         "severity": "INFO",
-        "current_state": "PASS: 0 untracked secret files, config_secrets/ gitignored & ACL-locked, 0 secrets in webroot .env, PII Guard v2 PASS (critical=0, warnings=0) across BC173 reports.",
+        "current_state": "PASS: 0 untracked secret files, config_secrets/backup_master.key gitignored & ACL-locked, 0 key material exposed in UI/logs, boLogSecurityAudit redaction verified, and PII Guard v2 PASS (critical=0, warnings=0) across ALL BC174 deliverables.",
         "exact_blockers": [],
         "owner": "Engineering"
       }
@@ -210,7 +224,7 @@
         "criterion": "100% of TECHNICALLY_PRODUCTION_READY P0/P1 engineering gates passed and verified on staging",
         "status": "BLOCKED",
         "severity": "P0",
-        "current_state": "11/16 technical criteria PASS and 0 BLOCKED (down from 8 BLOCKED in BC172), with 5 PARTIAL host/infra items remaining (TECH-02 HTTPS proxy, TECH-07 EOL PHP/MariaDB + CSP nonces, TECH-08 MariaDB buffer pool + soak test, TECH-09 MariaDB loopback bind, TECH-11 non-interactive tasks + offsite backup/restore drill).",
+        "current_state": "12/16 technical criteria PASS and 0 BLOCKED (TECH-09 upgraded PASS after MariaDB 127.0.0.1 loopback bind + pma drop + local_infile=OFF), with 4 PARTIAL host/infra items remaining (TECH-02 HTTPS proxy, TECH-07 EOL PHP/MariaDB + 8 legacy transitional routes, TECH-08 50-200 CCU staging soak test, TECH-11 non-interactive tasks + offsite backup/off-host restore drill).",
         "exact_blockers": [
           "TECH-02",
           "TECH-07",
@@ -282,7 +296,7 @@
         "criterion": "Verified partner-owned hotel/room data, live commercial pricing/inventory agreements, and 100% commercially licensed real hotel photos (zero illustrative/placeholder media)",
         "status": "BLOCKED",
         "severity": "P1",
-        "current_state": "All 1,534 disk images now honestly catalogued in IMAGE_LICENSES.json (0 wrong-ext, 0 broken, 0 oversized public, 0/1,534 commercially licensed partner photos); 54 province-centroid reference hotels flagged Toa_Do_Uoc_Luong=1; real partner photo contracts & OA-12/OA-14 remain externally blocked.",
+        "current_state": "All 1,534 disk images now governed in QUAN_TRI_BAN_QUYEN_ANH (0 commercial_verified, 0 LOAI_PHONG false positives, live HTTP 422 promotion hard guard, 13 public SHA-256 duplicate groups tracked); 33/54 centroid hotels upgraded to OSM-verified coordinates (21 remain estimated). Commercial partner photo contracts & OA-12/OA-14 remain BLOCKED_EXTERNAL.",
         "exact_blockers": [
           "OA-14: Commercial image licensing & real hotel media",
           "OA-12: DOITAC #39 data cleanup",
@@ -296,7 +310,7 @@
         "criterion": "Commercial SMTP domain (SPF/DKIM/DMARC), verified Google OAuth production consent screen & live redirect URI, commercial Map/Geocoding tiles & ToS compliance (replacing free Nominatim/OpenFreeMap rate-limited usage), and full secret rotation (SEC-01..SEC-07)",
         "status": "BLOCKED",
         "severity": "P1",
-        "current_state": "SMTP/OAuth secrets moved outside webroot (config_secrets/ ACL); live interactive Google OAuth consent, commercial SPF/DKIM/DMARC SMTP domain, commercial Maps/Routing API (WR-SRCH-008), and SEC-01..SEC-07 secret rotation remain externally blocked.",
+        "current_state": "All 10 Google OAuth security gaps closed (PKCE S256, OIDC nonce, RS256 JWKS, live Chrome accounts.google.com HTTP 200) & async email queue/retry/backoff closed (WR-BOOK-016); however 1-step interactive Owner Google sign-in, commercial SPF/DKIM/DMARC SMTP domain, production HTTPS OAuth consent verification, commercial Maps/Routing API (WR-SRCH-008), and SEC-01..SEC-07 secret rotation remain BLOCKED_EXTERNAL.",
         "exact_blockers": [
           "OA-17: Commercial SMTP (SPF/DKIM/DMARC) + Google OAuth prod verification + commercial Maps/Geocoding plan + SEC-01..SEC-07 rotation"
         ],
@@ -324,7 +338,7 @@
         "criterion": "Sufficient real verified commercial VND booking/price history if ML price prediction is marketed commercially (or honest disclosure that checkout uses GIA_PHONG + descriptive statistics)",
         "status": "PARTIAL",
         "severity": "P2",
-        "current_state": "VND ML price model is honestly gated as CHUA_DU_DU_LIEU (0 verified commercial paid rows), Checkout uses 100% exact MySQL GIA_PHONG, and statistical_reference_vnd is clearly disclaimed as non-ML. Acceptable for go-live ONLY if ML price prediction is not advertised until lawful VND commercial data accumulates.",
+        "current_state": "VND ML price model mathematically & empirically proven CHUA_DU_DU_LIEU across 3 controlled BC174 experiments (0 verified commercial paid rows, 6 flat catalog prices); empty LICH_SU_GIA_THI_TRUONG_DOI_TAC schema provisioned; Checkout uses 100% live MySQL GIA_PHONG.",
         "exact_blockers": [
           "G20: Sufficient lawful real commercial VND transaction data (post-launch accumulation)"
         ],
@@ -349,7 +363,7 @@
         "criterion": "Pre-launch security pentest + load test (50-200 concurrent users) on production-equivalent staging environment",
         "status": "BLOCKED",
         "severity": "P1",
-        "current_state": "Local Waitress/Apache cold/warm/burst & AB-BA deadlock benchmarks completed with 0% error rate, but production-equivalent staging pentest & 50-200 concurrent soak load test remain pending.",
+        "current_state": "Local 32w/64req x2 burst (128/128 HTTP 200, 0 HTTP 503, 0 Aborted_connects) & 20/20 AB-BA deadlock benchmarks completed with 0% error rate and k6 script delivered in docs/production_readiness/08_K6_LOAD_TEST_SCRIPT.js, but production-equivalent staging pentest & 50-200 CCU soak test remain pending.",
         "exact_blockers": [
           "Production-equivalent staging deployment",
           "Pre-launch security pentest & capacity load test"
@@ -362,7 +376,7 @@
         "criterion": "Tested automated offsite backup + restore drill (verified RPO/RTO) and incident response runbook",
         "status": "BLOCKED",
         "severity": "P1",
-        "current_state": "Local Windows Scheduled Task BookingOne_DailyBackup registered & SHA-256/ACL verified, but encrypted offsite backup replication & tested off-host disaster-recovery restore drill remain pending.",
+        "current_state": "Local AES-256-GCM encrypted DailyBackup (.sql.enc + .sql.enc.sha256 + verify-roundtrip bit-for-bit PASS + Admin UI) delivered, but encrypted offsite backup replication & off-host disaster-recovery restore drill remain pending.",
         "exact_blockers": [
           "OPS-P1-04: Offsite automated backups + tested restore drill"
         ],
@@ -370,7 +384,7 @@
       }
     ]
   },
-  "updated_at": "2026-12-06T16:28:45+07:00",
+  "updated_at": "2026-12-06T19:30:00+07:00",
   "post_bc173_summary": {
     "ACCEPTANCE_VERDICT": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
     "THESIS_DEFENSE_READY": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS (NOT_OWNER_ACCEPTED)",
@@ -420,6 +434,63 @@
       "PASS_E2E_VERIFIED": 102,
       "FIXED_AND_RETESTED": 29,
       "PARTIAL_IMPLEMENTATION": 6,
+      "IMPLEMENTED_NOT_VERIFIED": 0,
+      "NOT_IMPLEMENTED": 0,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4,
+      "FAIL": 0
+    },
+    "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI"
+  },
+  "pre_bc174_backup_sha256": "72b08781ae76c5768e6a6e4bdd4450ba9d9291c71aa2aac41b227059b9cf33b2",
+  "post_bc174_summary": {
+    "ACCEPTANCE_VERDICT": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
+    "WORD_REQUIREMENTS_COMPLETION": "133/145 (91.72%)",
+    "THESIS_DEFENSE_READY": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS (NOT_OWNER_ACCEPTED)",
+    "TECHNICALLY_PRODUCTION_READY": "NOT_YET_MET (12/16 PASS, 4/16 PARTIAL, 0/16 BLOCKED; 28/42 Gates PASS, 7 PARTIAL, 7 BLOCKED_EXTERNAL, 0 FAIL)",
+    "COMMERCIAL_GOLIVE_READY": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE (0/12 PASS, 1/12 PARTIAL, 11/12 BLOCKED)",
+    "gates_42_counts": {
+      "total_gates": 42,
+      "PASS": 28,
+      "PARTIAL_IMPLEMENTATION": 7,
+      "BLOCKED_EXTERNAL": 7,
+      "NEED_OWNER_DECISION": 0,
+      "FAIL": 0,
+      "bc174_gate_transitions": [
+        "GATE 41: PARTIAL_IMPLEMENTATION -> PASS (12-topic 16-file docs/production_readiness/ delivered + FULL_PAGE_ROUTE_INVENTORY.json 1:1 synced + ALL 8 project control & handoff matrices incl. PRODUCT_PROGRESS.json & ACCEPTANCE_MATRIX.json 100% auto-computed & synced)",
+        "GATE 26: PARTIAL_IMPLEMENTATION -> BLOCKED_EXTERNAL (closed sole remaining internal gap WR-POST-006 two-mode date-change approval 4-role E2E + OBS-BC174-OPS-01 audit parity; remaining blocker is strictly external VNPAY S2S Refund/Surcharge settlement, consistent with GATE 19 BC173 governance)",
+        "GATE 05: PASS -> PASS (independently re-verified 1:1 post-BC174 inventory sync #588: 186 webroot PHP + 12 database PHP = 198/198 php -l PASS, 6 Flask / 7 URL rules, 22 CLI/cron, 89 SQL, 16 docs/production_readiness/, 37 requirements.lock pkgs)"
+      ],
+      "by_category": {
+        "WORD_REQUIREMENTS": {
+          "PASS": 4,
+          "PARTIAL_IMPLEMENTATION": 1
+        },
+        "FUNCTIONAL_E2E": {
+          "PASS": 8
+        },
+        "AI_MAP_IMG": {
+          "PASS": 3,
+          "BLOCKED_EXTERNAL": 2,
+          "PARTIAL_IMPLEMENTATION": 1
+        },
+        "BOOKING_PAYMENT": {
+          "PASS": 5,
+          "BLOCKED_EXTERNAL": 4
+        },
+        "SECURITY_PERF_OPS": {
+          "PASS": 8,
+          "PARTIAL_IMPLEMENTATION": 5
+        },
+        "COMMERCIAL_GOLIVE": {
+          "BLOCKED_EXTERNAL": 1
+        }
+      }
+    },
+    "word_145_counts": {
+      "PASS_E2E_VERIFIED": 102,
+      "FIXED_AND_RETESTED": 31,
+      "PARTIAL_IMPLEMENTATION": 4,
       "IMPLEMENTED_NOT_VERIFIED": 0,
       "NOT_IMPLEMENTED": 0,
       "BLOCKED_EXTERNAL": 4,

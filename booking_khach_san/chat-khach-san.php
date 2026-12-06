@@ -254,7 +254,7 @@ include 'includes/navbar.php';
         <!-- Gợi ý câu hỏi nhanh (chỉ điền sẵn nội dung để khách gửi thật, không tự trả lời giả) -->
         <div class="quick-question-list" id="quickQuestions">
             <?php foreach ($quickQuestions as $q): ?>
-            <button type="button" class="quick-q-btn" onclick="fillQuickQuestion(this)"><?= e($q) ?></button>
+            <button type="button" class="quick-q-btn"><?= e($q) ?></button>
             <?php endforeach; ?>
         </div>
 
@@ -284,7 +284,7 @@ include 'includes/navbar.php';
 </div>
 </div>
 </div>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 var chatBody = document.getElementById('chatBody');
 if (chatBody) {
     chatBody.scrollTop = chatBody.scrollHeight;
@@ -296,5 +296,8 @@ function fillQuickQuestion(btn) {
         input.focus();
     }
 }
+document.querySelectorAll('.quick-q-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() { fillQuickQuestion(btn); });
+});
 </script>
 <?php include 'includes/footer.php'; ?>

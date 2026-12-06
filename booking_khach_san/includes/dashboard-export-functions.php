@@ -154,7 +154,7 @@ function dashboardExportCsv(array $metrics, array $filters): string
     }
     fwrite($fp, "\xEF\xBB\xBF");
     foreach ($rows as $row) {
-        fputcsv($fp, $row);
+        fputcsv($fp, $row, ',', '"', '\\');
     }
     fclose($fp);
     return $tmp;

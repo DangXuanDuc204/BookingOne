@@ -853,7 +853,6 @@ include 'includes/navbar.php';
                                data-sid="<?= $sid ?>"
                                data-price="<?= $isFree ? 0 : $unitPrice ?>"
                                <?= $isPrecheckedAi ? 'checked' : '' ?>
-                               onchange="recalculateBookingTotal()"
                                style="margin-top:3px;width:16px;height:16px">
                         <div>
                             <div style="font-weight:700;color:#0f172a;font-size:13.5px">
@@ -907,8 +906,6 @@ include 'includes/navbar.php';
                                    name="service_qty[<?= $sid ?>]"
                                    value="1" min="1" max="50"
                                    data-sid="<?= $sid ?>"
-                                   onchange="recalculateBookingTotal()"
-                                   oninput="recalculateBookingTotal()"
                                    style="width:58px;padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:6px;font-size:13px;text-align:center">
                         </div>
                         <div style="min-width:95px;text-align:right;font-size:13px;font-weight:700;color:#0f172a" id="svc_sub_<?= $sid ?>">
@@ -953,8 +950,7 @@ include 'includes/navbar.php';
                 <?php if ($allowPayAtHotel): ?>
                 <!-- Option 1: Không yêu cầu đặt cọc — Thanh toán tại khách sạn -->
                 <label class="payment-option" id="opt_pay_hotel">
-                    <input type="radio" name="payment_method" value="pay_at_hotel" <?= $defaultPm === 'pay_at_hotel' ? 'checked' : '' ?>
-                           onchange="updatePaymentUI(this.value)">
+                    <input type="radio" name="payment_method" value="pay_at_hotel" <?= $defaultPm === 'pay_at_hotel' ? 'checked' : '' ?>>
                     <div class="po-icon" style="background:#f0fdf4;color:#16a34a">
                         <i class="fa-solid fa-hotel"></i>
                     </div>
@@ -972,8 +968,7 @@ include 'includes/navbar.php';
                 <?php if ($allowDeposit): ?>
                 <!-- Option 2: Đặt cọc trực tuyến duy nhất qua VNPAY Sandbox 2.1.0 -->
                 <label class="payment-option" id="opt_vnpay_deposit">
-                    <input type="radio" name="payment_method" value="vnpay_deposit" <?= $defaultPm === 'vnpay_deposit' ? 'checked' : '' ?>
-                           onchange="updatePaymentUI(this.value)">
+                    <input type="radio" name="payment_method" value="vnpay_deposit" <?= $defaultPm === 'vnpay_deposit' ? 'checked' : '' ?>>
                     <div class="po-icon" style="background:#eef2ff;color:#1d4ed8">
                         <i class="fa-solid fa-building-columns"></i>
                     </div>
@@ -991,8 +986,7 @@ include 'includes/navbar.php';
                 <?php if ($allowFullPay): ?>
                 <!-- Option 3: Thanh toán đủ 100% qua VNPAY Sandbox 2.1.0 -->
                 <label class="payment-option" id="opt_vnpay_full">
-                    <input type="radio" name="payment_method" value="vnpay_full" <?= $defaultPm === 'vnpay_full' ? 'checked' : '' ?>
-                           onchange="updatePaymentUI(this.value)">
+                    <input type="radio" name="payment_method" value="vnpay_full" <?= $defaultPm === 'vnpay_full' ? 'checked' : '' ?>>
                     <div class="po-icon" style="background:#ecfeff;color:#0e7490">
                         <i class="fa-solid fa-credit-card"></i>
                     </div>
@@ -1291,7 +1285,7 @@ include 'includes/navbar.php';
 </div><!-- /.booking-container -->
 </div><!-- /.booking-page -->
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 var BASE_ROOM_TOTAL = <?= json_encode((float)($tienPhong ?? 0)) ?>;
 var BASE_ROOM_PLUS_TAX = <?= json_encode((float)(($tienPhong + $thuePhi) ?? 0)) ?>;
 var AUTO_CAMPAIGN_ACTIVE = <?= $autoCampaignPromo !== null ? 'true' : 'false' ?>;
@@ -1683,6 +1677,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
         });
+    });
+
+    // [BC174 WR-NFR-002] CSP-safe service & payment method listeners (0 inline on*=)
+    document.querySelectorAll('.svc-checkbox').forEach(function(cb) {
+        cb.addEventListener('change', recalculateBookingTotal);
+    });
+    document.querySelectorAll('.svc-qty-input').forEach(function(inp) {
+        inp.addEventListener('change', recalculateBookingTotal);
+        inp.addEventListener('input', recalculateBookingTotal);
+    });
+    document.querySelectorAll('input[name="payment_method"]').forEach(function(rad) {
+        rad.addEventListener('change', function() { updatePaymentUI(rad.value); });
     });
 });
 </script>

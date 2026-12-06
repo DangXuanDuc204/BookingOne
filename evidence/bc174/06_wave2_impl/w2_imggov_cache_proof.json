@@ -1,0 +1,494 @@
+{
+    "proof_id": "BC174_STAGE2B_W2_IMGGOV_CACHE_PROOF",
+    "worker": "bc174-w2-imggov-cache",
+    "generated_at": "2026-12-06T18:19:25+07:00",
+    "overall_status": "PASS",
+    "zero_pii_secrets": true,
+    "syntax_bom_csp_check": {
+        "files_checked": 17,
+        "php_l_failures": 0,
+        "utf8_bom_count": 0,
+        "total_inline_scripts_nonced": 8,
+        "unnonced_inline_scripts": [],
+        "files": [
+            {
+                "file": "includes/image-governance-functions.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 0,
+                "inline_scripts_nonced": 0
+            },
+            {
+                "file": "admin/kiem-duyet-anh/index.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 0,
+                "inline_scripts_nonced": 0
+            },
+            {
+                "file": "includes/hotel-management-functions.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 0,
+                "inline_scripts_nonced": 0
+            },
+            {
+                "file": "includes/physical-room-functions.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 0,
+                "inline_scripts_nonced": 0
+            },
+            {
+                "file": "includes/catalog-functions.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 0,
+                "inline_scripts_nonced": 0
+            },
+            {
+                "file": "includes/travel-guide-functions.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 0,
+                "inline_scripts_nonced": 0
+            },
+            {
+                "file": "includes/price-functions.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 0,
+                "inline_scripts_nonced": 0
+            },
+            {
+                "file": "includes/inventory-functions.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 0,
+                "inline_scripts_nonced": 0
+            },
+            {
+                "file": "includes/service-functions.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 0,
+                "inline_scripts_nonced": 0
+            },
+            {
+                "file": "includes/hotel-moderation-functions.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 0,
+                "inline_scripts_nonced": 0
+            },
+            {
+                "file": "admin/kiem-duyet-khach-san/index.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 0,
+                "inline_scripts_nonced": 0
+            },
+            {
+                "file": "admin/khach-san/index.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 2,
+                "inline_scripts_nonced": 2
+            },
+            {
+                "file": "admin/includes/ha-views/khach-san.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 2,
+                "inline_scripts_nonced": 2
+            },
+            {
+                "file": "admin/includes/ha-views/gia-phong.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 1,
+                "inline_scripts_nonced": 1
+            },
+            {
+                "file": "admin/includes/ha-views/ton-phong.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 1,
+                "inline_scripts_nonced": 1
+            },
+            {
+                "file": "admin/includes/ha-views/dich-vu.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 1,
+                "inline_scripts_nonced": 1
+            },
+            {
+                "file": "admin/dich-vu/index.php",
+                "php_l_ok": true,
+                "has_bom": false,
+                "inline_scripts_total": 1,
+                "inline_scripts_nonced": 1
+            }
+        ]
+    },
+    "image_governance_guard_proof": {
+        "live_kpis": {
+            "total": 1534,
+            "commercial_verified": 0,
+            "academic_reference_unlicensed": 986,
+            "demo_seed": 414,
+            "cc_attribution_required": 119,
+            "cc0_public_domain": 15,
+            "pending_review": 0,
+            "rejected": 0,
+            "da_xac_minh_thuong_mai_count": 0,
+            "duplicate_tagged_rows": 270,
+            "public_cross_hotel_dup_groups": 13,
+            "room_rights_flagged_count": 0,
+            "room_rights_false_positive": 0,
+            "missing_dup_disclaimer_rows": 0
+        },
+        "public_cross_hotel_dup_groups": 13,
+        "test_academic_unlicensed_422": {
+            "http_status": 422,
+            "error_code": "academic_reference_unlicensed_blocked",
+            "success": false
+        },
+        "test_demo_duplicate_422": {
+            "http_status": 422,
+            "error_code": "demo_seed_blocked",
+            "duplicate_hotel_ids": [
+                3,
+                181
+            ],
+            "success": false
+        },
+        "test_room_type_544_rights_422": {
+            "http_status": 422,
+            "error_code": "demo_seed_blocked",
+            "room_flag_after": 0,
+            "success": false
+        },
+        "test_operator_rbac_403": {
+            "http_status": 403,
+            "error_code": "admin_only",
+            "success": false
+        },
+        "test_saveManagedRoomType_422": {
+            "http_status": 422,
+            "error_code": "academic_reference_unlicensed_blocked",
+            "success": false
+        },
+        "security_audit_log_delta": 5,
+        "recent_security_audit_rows": [
+            {
+                "Ma_Log": "210",
+                "Loai_Su_Kien": "IMAGE_COMMERCIAL_PROMOTION_BLOCKED",
+                "Muc_Do": "warning",
+                "Vai_Tro": "admin",
+                "Chi_Tiet_Preview": "Blocked saveManagedRoomType Xac_Nhan_Quyen_Hinh_Anh=1 on KS #1 path=assets/images/hotels/hotel_140/r79_gal_01.jpg code=academic_reference_unlicensed_blocked"
+            },
+            {
+                "Ma_Log": "209",
+                "Loai_Su_Kien": "IMAGE_COMMERCIAL_PROMOTION_BLOCKED",
+                "Muc_Do": "warning",
+                "Vai_Tro": "operator",
+                "Chi_Tiet_Preview": "RBAC 403: actor #1 (operator) attempted commercial_verified on ban_quyen #147"
+            },
+            {
+                "Ma_Log": "208",
+                "Loai_Su_Kien": "IMAGE_COMMERCIAL_PROMOTION_BLOCKED",
+                "Muc_Do": "warning",
+                "Vai_Tro": "admin",
+                "Chi_Tiet_Preview": "Blocked LOAI_PHONG #544 (KS #181) Xac_Nhan_Quyen_Hinh_Anh=1: 1/1 images failed commercial guard (first=assets/images/rooms/hn_suite.jpg code=demo_seed_blocked)"
+            },
+            {
+                "Ma_Log": "207",
+                "Loai_Su_Kien": "IMAGE_COMMERCIAL_PROMOTION_BLOCKED",
+                "Muc_Do": "warning",
+                "Vai_Tro": "admin",
+                "Chi_Tiet_Preview": "Blocked commercial_verified on QUAN_TRI_BAN_QUYEN_ANH #634 (assets/images/rooms/hn_suite.jpg) [status=demo_seed, scope=internal_illustrative_demo, dup=trung_lap_can_thay]: demo_see"
+            },
+            {
+                "Ma_Log": "206",
+                "Loai_Su_Kien": "IMAGE_COMMERCIAL_PROMOTION_BLOCKED",
+                "Muc_Do": "warning",
+                "Vai_Tro": "admin",
+                "Chi_Tiet_Preview": "Blocked commercial_verified on QUAN_TRI_BAN_QUYEN_ANH #147 (assets/images/hotels/hotel_140/r79_gal_01.jpg) [status=academic_reference_unlicensed, scope=academic_reference_unlicense"
+            }
+        ],
+        "db_commercial_verified_after": 0,
+        "db_room_rights_flags_after": 0
+    },
+    "gd_reencode_upload_proof": {
+        "uploadManagedHotelImage": {
+            "upload_success": true,
+            "gd_reencoded": true,
+            "input_had_exif_marker": true,
+            "input_had_trailing_marker": true,
+            "output_has_exif_marker": false,
+            "output_has_trailing_marker": false,
+            "output_dimensions": [
+                64,
+                48,
+                "image/jpeg"
+            ],
+            "cleaned_up": true
+        },
+        "saveTravelGuideAdmin": {
+            "save_success": true,
+            "input_had_polyglot_marker": true,
+            "output_has_polyglot_marker": false,
+            "output_dimensions": [
+                64,
+                48,
+                "image/png"
+            ],
+            "cleaned_up": true
+        },
+        "gov_row_count_after_cleanup": 1534
+    },
+    "ai_cache_invalidation_proof": {
+        "boInvalidateAiCache_pricing_stock_returned": true,
+        "waitress_direct_invalidate_http_status": 200,
+        "waitress_direct_invalidate_response": {
+            "checkout_price_source": "mysql_gia_phong",
+            "invalidated": [
+                "catalog",
+                "service"
+            ],
+            "note": "Bộ đệm AI discovery đã được làm mới; Checkout (dat-phong.php & xu-ly-dat-phong.php) luôn truy vấn trực tiếp MariaDB live.",
+            "scope": "all",
+            "server_time": "2026-12-06T18:19:25+07:00",
+            "success": true
+        },
+        "all_7_write_categories": {
+            "1_room_prices_GIA_PHONG": {
+                "file": "includes/price-functions.php",
+                "functions": [
+                    "manageRoomPriceRange",
+                    "executeRollingPriceExtension"
+                ]
+            },
+            "2_room_stock_stop_sell_PHONG_TON": {
+                "file": "includes/inventory-functions.php",
+                "functions": [
+                    "manageRoomInventoryRange",
+                    "saveRoomInventoryPlannerGrid",
+                    "executeRollingInventoryExtension"
+                ]
+            },
+            "3_physical_room_maintenance": {
+                "file": "includes/physical-room-functions.php",
+                "functions": [
+                    "boSavePhysicalRoom",
+                    "boDeleteOrDeactivatePhysicalRoom",
+                    "boTransitionPhysicalRoomStatus",
+                    "boCreatePhysicalRoomMaintenanceBlock",
+                    "boClosePhysicalRoomMaintenanceBlock"
+                ]
+            },
+            "4_hotel_services_KHACHSAN_DICHVU": {
+                "file": "includes/service-functions.php",
+                "functions": [
+                    "saveSharedCatalogService",
+                    "verifySharedCatalogService",
+                    "toggleSharedCatalogServiceStatus",
+                    "saveHotelServiceConfig",
+                    "verifyHotelServiceConfig",
+                    "toggleHotelServiceStatus",
+                    "deleteHotelServiceConfig",
+                    "saveRoomTypeServiceConfig",
+                    "toggleRoomTypeServiceStatus"
+                ]
+            },
+            "5_hotel_coordinates": {
+                "file": "includes/hotel-management-functions.php",
+                "functions": [
+                    "updateManagedHotelInfo"
+                ]
+            },
+            "6_hotel_status_lock_partner": {
+                "files": [
+                    "includes/hotel-moderation-functions.php",
+                    "includes/hotel-management-functions.php",
+                    "admin/kiem-duyet-khach-san/index.php",
+                    "admin/khach-san/index.php"
+                ],
+                "functions": [
+                    "moderateHotelSubmission",
+                    "savePartnerContractForHotel",
+                    "restoreHiddenHotelToCatalog",
+                    "batchModerateRoomTypesByHotel",
+                    "DOITAC lock/unlock POST"
+                ]
+            },
+            "7_catalog_and_hotel_mgmt_writes": {
+                "files": [
+                    "includes/catalog-functions.php",
+                    "includes/hotel-management-functions.php",
+                    "admin/khach-san/index.php",
+                    "admin/kiem-duyet-anh/index.php"
+                ],
+                "functions": [
+                    "handleCatalogAdminAction",
+                    "saveManagedRoomType",
+                    "moderateManagedRoomType",
+                    "toggleManagedRoomTypeStatus",
+                    "deleteManagedRoomTypeSafe",
+                    "uploadManagedHotelImage",
+                    "setManagedHotelPrimaryImage",
+                    "deleteManagedHotelImage",
+                    "save_hotel_amenities_policy",
+                    "create_hotel_admin",
+                    "apply_sql"
+                ]
+            }
+        },
+        "boInvalidateAiCache_call_counts_by_file": {
+            "includes/price-functions.php": 2,
+            "includes/inventory-functions.php": 3,
+            "includes/physical-room-functions.php": 7,
+            "includes/service-functions.php": 15,
+            "includes/hotel-management-functions.php": 13,
+            "includes/hotel-moderation-functions.php": 1,
+            "includes/catalog-functions.php": 1,
+            "admin/khach-san/index.php": 2,
+            "admin/kiem-duyet-khach-san/index.php": 2,
+            "admin/kiem-duyet-anh/index.php": 1
+        },
+        "total_wired_invalidation_callsites": 47,
+        "osm_db_stats": {
+            "osm_verified_count": 33,
+            "public_remaining_estimated_count": 21
+        },
+        "waitress_recommendations_post_flush": {
+            "http_status": 200,
+            "total_recommendations_returned": 421,
+            "osm_33_verified_true_count": 33,
+            "osm_33_verified_false_count": 0,
+            "est_21_honestly_false_count": 21,
+            "est_21_false_positive_true_count": 0,
+            "osm_33_verified_hotel_ids": [
+                227,
+                228,
+                229,
+                230,
+                231,
+                232,
+                235,
+                238,
+                240,
+                241,
+                242,
+                243,
+                247,
+                248,
+                250,
+                252,
+                254,
+                258,
+                261,
+                262,
+                263,
+                267,
+                269,
+                271,
+                273,
+                274,
+                275,
+                278,
+                279,
+                280,
+                281,
+                282,
+                284
+            ],
+            "osm_33_sample_items": [
+                {
+                    "hotel_id": 227,
+                    "hotel_name": "Mường Thanh Luxury Bắc Giang",
+                    "city": "Bắc Ninh",
+                    "has_verified_coordinates": true,
+                    "distance_km": 45.88
+                },
+                {
+                    "hotel_id": 228,
+                    "hotel_name": "Mường Thanh Luxury Bắc Ninh",
+                    "city": "Bắc Ninh",
+                    "has_verified_coordinates": true,
+                    "distance_km": 27.92
+                },
+                {
+                    "hotel_id": 229,
+                    "hotel_name": "Mường Thanh Luxury Cà Mau",
+                    "city": "Cà Mau",
+                    "has_verified_coordinates": true,
+                    "distance_km": 1318.66
+                },
+                {
+                    "hotel_id": 230,
+                    "hotel_name": "Mường Thanh Luxury Cần Thơ",
+                    "city": "Cần Thơ",
+                    "has_verified_coordinates": true,
+                    "distance_km": 1221.61
+                },
+                {
+                    "hotel_id": 231,
+                    "hotel_name": "Mường Thanh Luxury Cao Bằng",
+                    "city": "Cao Bằng",
+                    "has_verified_coordinates": true,
+                    "distance_km": 186.47
+                },
+                {
+                    "hotel_id": 232,
+                    "hotel_name": "Mường Thanh Grand Quảng Nam",
+                    "city": "Đà Nẵng",
+                    "has_verified_coordinates": true,
+                    "distance_km": 668.41
+                },
+                {
+                    "hotel_id": 235,
+                    "hotel_name": "Mường Thanh Luxury Buôn Ma Thuột",
+                    "city": "Buôn Ma Thuột",
+                    "has_verified_coordinates": true,
+                    "distance_km": 956.16
+                },
+                {
+                    "hotel_id": 238,
+                    "hotel_name": "Mường Thanh Grand Gia Lai",
+                    "city": "Pleiku",
+                    "has_verified_coordinates": true,
+                    "distance_km": 817.54
+                }
+            ]
+        }
+    },
+    "date_change_policy_controls_proof": {
+        "verified_hotels_1_to_4_default_preserved": [
+            {
+                "Ma_Khach_San": "1",
+                "Che_Do_Doi_Ngay": "require_approval",
+                "Han_Xu_Ly_Doi_Ngay_Gio": "24"
+            },
+            {
+                "Ma_Khach_San": "2",
+                "Che_Do_Doi_Ngay": "require_approval",
+                "Han_Xu_Ly_Doi_Ngay_Gio": "24"
+            },
+            {
+                "Ma_Khach_San": "3",
+                "Che_Do_Doi_Ngay": "require_approval",
+                "Han_Xu_Ly_Doi_Ngay_Gio": "24"
+            },
+            {
+                "Ma_Khach_San": "4",
+                "Che_Do_Doi_Ngay": "require_approval",
+                "Han_Xu_Ly_Doi_Ngay_Gio": "24"
+            }
+        ],
+        "ha_view_file": "admin/includes/ha-views/khach-san.php",
+        "post_action_handler": "admin/khach-san/index.php::save_date_change_policy"
+    }
+}

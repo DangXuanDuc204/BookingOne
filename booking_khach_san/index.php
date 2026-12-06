@@ -702,7 +702,7 @@ $heroNights = max(1, (int)round((strtotime($defaultCheckout) - strtotime($defaul
     </div>
 </section>
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function(){
     // Dynamic Nights Badge
     var ciEl = document.getElementById('checkin');

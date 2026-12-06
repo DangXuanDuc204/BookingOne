@@ -31,6 +31,55 @@ if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
     exit;
 }
 
+// [BC174 WR-NFR-002] Chống spam giữ chỗ tồn kho / tạo đơn hàng loạt (20 đơn / 10 phút theo user|IP)
+if (function_exists('boRateLimitCheck')) {
+    $rlUid = function_exists('currentUserId') ? (int)currentUserId() : 0;
+    $rlIp  = function_exists('boGetClientIp') ? boGetClientIp() : '0.0.0.0';
+    $rlKey = ($rlUid > 0 ? ('u:' . $rlUid) : ('ip:' . $rlIp)) . '|' . $rlIp;
+    $rlRes = boRateLimitCheck('booking_submit', $rlKey, 20, 600, true);
+    if (empty($rlRes['allowed'])) {
+        $retryAfter = max(1, (int)($rlRes['retry_after'] ?? 60));
+        if (function_exists('boLogSecurityAudit')) {
+            $rlRole = function_exists('currentUserRole') ? (string)currentUserRole() : null;
+            boLogSecurityAudit(
+                $db,
+                'booking_submit_rate_limited',
+                'warning',
+                $rlUid > 0 ? $rlUid : null,
+                $rlRole,
+                'Rate limit exceeded on POST xu-ly-dat-phong.php (retry_after=' . $retryAfter . 's)'
+            );
+        }
+        if (!headers_sent()) {
+            http_response_code(429);
+            header('Retry-After: ' . $retryAfter);
+        }
+        $acceptHdr = strtolower((string)($_SERVER['HTTP_ACCEPT'] ?? ''));
+        if (strpos($acceptHdr, 'application/json') !== false) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'ok'          => false,
+                'code'        => 'rate_limited',
+                'retry_after' => $retryAfter,
+                'message'     => 'Bạn thao tác đặt phòng quá nhanh. Vui lòng thử lại sau ' . $retryAfter . ' giây.',
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        $pageTitle = 'Quá nhiều yêu cầu đặt phòng';
+        include 'includes/header.php';
+        include 'includes/navbar.php';
+        echo '<div style="min-height:60vh;display:flex;align-items:center;justify-content:center;background:#f6f8fb;padding:24px">';
+        echo '<div style="background:#fff;padding:36px;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.1);max-width:480px;text-align:center">';
+        echo '<i class="fa-solid fa-gauge-high" style="font-size:40px;color:#f59e0b;margin-bottom:16px;display:block"></i>';
+        echo '<h2 style="margin-bottom:8px">Thao tác quá nhanh (429)</h2>';
+        echo '<p style="color:#64748b;margin-bottom:20px">Bạn đã gửi quá nhiều yêu cầu đặt phòng trong thời gian ngắn. Vui lòng đợi ' . (int)$retryAfter . ' giây rồi thử lại.</p>';
+        echo '<button type="button" class="btn btn-primary" data-action="history-back" data-fallback-url="' . e(BASE_URL . 'khach-san.php') . '"><i class="fa-solid fa-arrow-left"></i> Quay lại</button>';
+        echo '</div></div>';
+        include 'includes/footer.php';
+        exit;
+    }
+}
+
 // ── Nhận & validate POST (hỗ trợ cả đơn 1 loại phòng cũ room_id+rooms VÀ nhiều loại phòng items[rt]=qty / cartJson) ──
 $hotelId       = (int)($_POST['hotel_id']       ?? 0);
 $roomItems     = boParseBookingRoomItems($_POST);
@@ -861,7 +910,7 @@ try {
     echo '<i class="fa-solid fa-circle-exclamation" style="font-size:40px;color:#ef4444;margin-bottom:16px;display:block"></i>';
     echo '<h2 style="margin-bottom:8px">Đặt phòng thất bại</h2>';
     echo '<p style="color:#64748b;margin-bottom:20px">Đã xảy ra lỗi khi lưu đặt phòng. Vui lòng thử lại.</p>';
-    echo '<a href="javascript:history.back()" class="btn btn-primary"><i class="fa-solid fa-arrow-left"></i> Quay lại</a>';
+    echo '<button type="button" class="btn btn-primary" data-action="history-back" data-fallback-url="' . e(BASE_URL . 'khach-san.php') . '"><i class="fa-solid fa-arrow-left"></i> Quay lại</button>';
     echo '</div></div>';
     include 'includes/footer.php';
     exit;

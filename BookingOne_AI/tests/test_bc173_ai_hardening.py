@@ -292,7 +292,7 @@ def test_bc173_estimated_coordinates_never_emit_0km_or_pass_radius_filter():
 
 
 def test_bc173_live_mysql_54_centroid_hotels_have_null_distance_and_unverified_coords():
-    """Live read-only verification on Vinh / Nghệ An (18.6796, 105.6813) where BC81.1 centroids sit."""
+    """Live read-only verification after BC174 OSM upgrade: 21 remaining estimated + 33 OSM-verified hotels."""
     invalidate_bookingone_catalog_cache()
     cat = load_bookingone_catalog_from_mysql(bypass_cache=True)
     assert cat.get("has_khachsan_geo_accuracy") is True
@@ -301,7 +301,18 @@ def test_bc173_live_mysql_54_centroid_hotels_have_null_distance_and_unverified_c
         for r in cat["rooms"]
         if int(r.get("Toa_Do_Uoc_Luong") or 0) == 1
     }
-    assert len(flagged_hotels) >= 40
+    osm_verified_hotels = {
+        int(r["Ma_Khach_San"])
+        for r in cat["rooms"]
+        if int(r.get("Toa_Do_Uoc_Luong") or 0) == 0
+        and str(r.get("Muc_Do_Chinh_Xac_Toa_Do") or "").strip().lower() == "chinh_xac"
+    }
+    assert len(flagged_hotels) == 21
+    assert len(osm_verified_hotels) == 33
+    assert flagged_hotels.isdisjoint(osm_verified_hotels)
+    for r in cat["rooms"]:
+        if int(r["Ma_Khach_San"]) in osm_verified_hotels:
+            assert int(r.get("Toa_Do_Uoc_Luong") or 0) == 0
 
     tok = _resolve_internal_api_token()
     app = create_app(catalog_loader=lambda: cat, service_catalog_loader=lambda: {"services": [], "hotel_services": []})
@@ -334,6 +345,54 @@ def test_bc173_live_mysql_54_centroid_hotels_have_null_distance_and_unverified_c
         assert it["has_verified_coordinates"] is False
         assert it["distance_km"] is None
         assert it["distance_score"] is None
+
+    # Verify BC174 OSM-verified hotels emit has_verified_coordinates=True & numeric distance_km
+    resp_osm = client.post(
+        "/api/recommendations",
+        json={
+            "checkin": ci,
+            "checkout": co,
+            "adults": 2,
+            "rooms": 1,
+            "dest_lat": 21.282202,
+            "dest_lng": 106.203075,
+            "radius_km": 5,
+            "mode": "reference",
+            "top_n": 10,
+        },
+        headers={INTERNAL_API_TOKEN_HEADER: tok},
+    )
+    assert resp_osm.status_code == 200
+    osm_recs = [it for it in resp_osm.get_json()["recommendations"] if int(it["hotel_id"]) in osm_verified_hotels]
+    assert len(osm_recs) >= 1
+    assert any(int(it["hotel_id"]) == 227 for it in osm_recs)
+    for it in osm_recs:
+        assert it["has_verified_coordinates"] is True
+        assert it["is_estimated_coordinates"] is False
+        assert it["distance_km"] is not None and float(it["distance_km"]) <= 5.0
+
+    # Verify all 33 OSM-verified hotels resolve as verified (co_toa_do_xac_minh=True) in the recommender
+    engine = HybridRoomRecommender(catalog_data=cat)
+    res_all = engine.recommend(
+        ngay_nhan=ci,
+        ngay_tra=co,
+        so_nguoi_lon=2,
+        so_phong=1,
+        vi_do_diem_den=16.0544,
+        kinh_do_diem_den=108.2022,
+        top_k=len(cat["rooms"]),
+        che_do="reference",
+    )
+    assert res_all["hop_le"] is True
+    verified_emitted = {
+        int(it["ma_khach_san"])
+        for it in res_all["goi_y"]
+        if int(it["ma_khach_san"]) in osm_verified_hotels
+        and it["co_toa_do_xac_minh"] is True
+        and it["toa_do_uoc_luong"] is False
+        and it["khoang_cach_km"] is not None
+    }
+    assert verified_emitted == osm_verified_hotels
 
 
 # =============================================================================

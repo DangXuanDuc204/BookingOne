@@ -26,12 +26,18 @@ $actorId   = currentUserId();
 $actorRole = currentUserRole();
 $csrf      = generateCsrfToken();
 
-// [BC172 Wave 4 / WR-ADM-014] Defensive check for additive YEU_CAU_GIA_HAN table
+// [BC172 Wave 4 / WR-ADM-014 + BC174 WR-POST-006] Defensive check for additive YEU_CAU_GIA_HAN & YEU_CAU_DOI_NGAY tables
 $hasExtReqTable = false;
+$hasReschedReqTable = false;
 try {
     $hasExtReqTable = (bool)$db->query("SHOW TABLES LIKE 'YEU_CAU_GIA_HAN'")->fetchColumn();
 } catch (Throwable $tblErr) {
     $hasExtReqTable = false;
+}
+try {
+    $hasReschedReqTable = (bool)$db->query("SHOW TABLES LIKE 'YEU_CAU_DOI_NGAY'")->fetchColumn();
+} catch (Throwable $tblErr) {
+    $hasReschedReqTable = false;
 }
 
 if (!function_exists('boOpsGetExtensionStatusMeta')) {
@@ -246,6 +252,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         http_response_code((int)$extRes['http_status']);
                     }
                     $actionError = (string)($extRes['message'] ?? 'Không thể áp dụng yêu cầu gia hạn lưu trú. Vui lòng thử lại.');
+                }
+            }
+        } elseif (in_array($action, ['approve_date_change_request', 'reject_date_change_request'], true)) {
+            $requestId = (int)($_POST['request_id'] ?? 0);
+            if (!in_array($actorRole, ['operator', 'admin', 'super_admin'], true)) {
+                http_response_code(403);
+                $actionError = 'Bạn không có quyền xét duyệt yêu cầu đổi ngày lưu trú.';
+            } elseif (!$hasReschedReqTable) {
+                http_response_code(503);
+                $actionError = 'Bảng YEU_CAU_DOI_NGAY chưa sẵn sàng trên cơ sở dữ liệu.';
+            } elseif ($requestId <= 0) {
+                http_response_code(400);
+                $actionError = 'Mã yêu cầu đổi ngày không hợp lệ.';
+            } elseif ($action === 'reject_date_change_request') {
+                $dcRes = boRejectDateChangeRequest($db, $requestId, $actorId, $actorRole, $lyDo, null);
+                if (!empty($dcRes['success'])) {
+                    $actionSuccess = (string)($dcRes['message'] ?? ('Đã từ chối yêu cầu đổi ngày #' . $requestId . '.'));
+                } else {
+                    if (!empty($dcRes['http_status']) && (int)$dcRes['http_status'] >= 400) {
+                        http_response_code((int)$dcRes['http_status']);
+                    }
+                    $actionError = (string)($dcRes['message'] ?? 'Không thể từ chối yêu cầu đổi ngày.');
+                }
+            } else {
+                $dcRes = boApproveDateChangeRequest($db, $requestId, $actorId, $actorRole, $lyDo, null);
+                if (!empty($dcRes['success'])) {
+                    $actionSuccess = (string)($dcRes['message'] ?? ('Đã duyệt yêu cầu đổi ngày #' . $requestId . '.'));
+                } else {
+                    if (!empty($dcRes['http_status']) && (int)$dcRes['http_status'] >= 400) {
+                        http_response_code((int)$dcRes['http_status']);
+                    }
+                    $actionError = (string)($dcRes['message'] ?? 'Không thể duyệt yêu cầu đổi ngày.');
                 }
             }
         } elseif ($lyDo === '' || mb_strlen($lyDo, 'UTF-8') < 5) {
@@ -665,6 +703,18 @@ if ($hasExtReqTable) {
         $pendingExtReqCount = 0;
     }
 }
+
+// [BC174 WR-POST-006] Tải hàng đợi yêu cầu đổi ngày lưu trú (YEU_CAU_DOI_NGAY) cho Operator & Admin Tổng
+$rescheduleRequests     = [];
+$pendingReschedReqCount = 0;
+if ($hasReschedReqTable && function_exists('boGetDateChangeRequestsForQueue')) {
+    $rescheduleRequests = boGetDateChangeRequestsForQueue($db, ['limit' => 30]);
+    foreach ($rescheduleRequests as $_dr) {
+        if ((string)($_dr['Trang_Thai'] ?? '') === 'cho_duyet') {
+            $pendingReschedReqCount++;
+        }
+    }
+}
 $roleLabel      = function_exists('admGetRoleLabel') ? admGetRoleLabel($actorRole) : 'Vận hành';
 $isAdminActor   = in_array($actorRole, ['admin', 'super_admin'], true);
 $holdPreviewLimit = max(1, min(50, (int)($_REQUEST['hold_limit'] ?? 50)));
@@ -712,6 +762,11 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <?php if ($hasReschedReqTable): ?>
+            <a href="#reschedule-requests" class="ha-btn <?= $pendingReschedReqCount > 0 ? 'ha-btn--soft-amber' : 'ha-btn--outline' ?>">
+                <i class="fa-solid fa-calendar-days"></i> Yêu cầu đổi ngày (<?= $pendingReschedReqCount ?> chờ duyệt)
+            </a>
+            <?php endif; ?>
             <?php if ($hasExtReqTable): ?>
             <a href="#extension-requests" class="ha-btn <?= $pendingExtReqCount > 0 ? 'ha-btn--soft-amber' : 'ha-btn--outline' ?>">
                 <i class="fa-solid fa-calendar-plus"></i> Yêu cầu gia hạn (<?= $pendingExtReqCount ?> chờ duyệt)
@@ -1311,6 +1366,159 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php if ($totalPages > 1 && function_exists('admRenderPagination')): ?>
             <?= admRenderPagination($curPage, $totalPages, $totalRows, BASE_URL . 'admin/ho-tro-don/', $currentQuery) ?>
         <?php endif; ?>
+        <?php endif; ?>
+    </section>
+
+    <!-- ═══ [BC174 WR-POST-006] YÊU CẦU ĐỔI NGÀY LƯU TRÚ (YEU_CAU_DOI_NGAY) ═══ -->
+    <section id="reschedule-requests" class="ha-card" data-table="YEU_CAU_DOI_NGAY" style="border-color:#f59e0b">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title" style="color:#b45309">
+                    <i class="fa-solid fa-calendar-days"></i> Yêu cầu đổi ngày lưu trú (YEU_CAU_DOI_NGAY · <?= count($rescheduleRequests) ?>)
+                </h2>
+                <p class="ha-card-sub">
+                    Hàng đợi xét duyệt yêu cầu thay đổi ngày nhận/trả phòng (hỗ trợ đơn 1 hoặc nhiều hạng phòng). Khi duyệt, hệ thống tự động khóa &amp; dịch chuyển tồn phòng nguyên tử, tính lại giá live và mở thanh toán phần chênh lệch tăng qua VNPAY (không tự đánh dấu đã thanh toán).
+                </p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <span class="ha-badge <?= $pendingReschedReqCount > 0 ? 'ha-badge--amber' : 'ha-badge--green' ?>">
+                    Chờ duyệt: <?= $pendingReschedReqCount ?>
+                </span>
+            </div>
+        </div>
+        <?php if (!$hasReschedReqTable): ?>
+            <div class="ha-empty"><p>Bảng YEU_CAU_DOI_NGAY đang chờ đồng bộ cấu trúc dữ liệu.</p></div>
+        <?php elseif (empty($rescheduleRequests)): ?>
+            <?= function_exists('admRenderEmptyState')
+                ? admRenderEmptyState('Chưa có yêu cầu đổi ngày lưu trú nào', 'Khi khách hàng gửi yêu cầu đổi ngày lưu trú theo chế độ cần xét duyệt, danh sách sẽ hiển thị tại đây để Operator / Admin Tổng và HotelAdmin xử lý.', 'fa-calendar-days')
+                : '<div class="ha-empty"><p>Chưa có yêu cầu đổi ngày lưu trú nào.</p></div>' ?>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th style="width:155px">Yêu cầu &amp; Đơn</th>
+                        <th>Khách sạn, Phòng &amp; Khách</th>
+                        <th style="width:190px">Ngày cũ → Ngày mới</th>
+                        <th style="width:140px">Chênh lệch</th>
+                        <th style="width:145px">Trạng thái</th>
+                        <th>Lý do &amp; Người xử lý</th>
+                        <th class="adm-col-actions" style="width:280px">Xử lý yêu cầu</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($rescheduleRequests as $dr):
+                        $drId   = (int)$dr['Ma_Yeu_Cau_Doi_Ngay'];
+                        $drBid  = (int)$dr['Ma_Dat_Phong'];
+                        $drSt   = (string)($dr['Trang_Thai'] ?? 'cho_duyet');
+                        $drMeta = function_exists('boGetDateChangeRequestStatusMeta') ? boGetDateChangeRequestStatusMeta($drSt) : ['short_label' => $drSt, 'badge_class' => 'ha-badge--slate', 'icon' => 'fa-clock'];
+                        $drOldCi = function_exists('admFormatDate') ? admFormatDate((string)$dr['Ngay_Nhan_Cu']) : date('d/m/Y', strtotime((string)$dr['Ngay_Nhan_Cu']));
+                        $drOldCo = function_exists('admFormatDate') ? admFormatDate((string)$dr['Ngay_Tra_Cu']) : date('d/m/Y', strtotime((string)$dr['Ngay_Tra_Cu']));
+                        $drNewCi = function_exists('admFormatDate') ? admFormatDate((string)$dr['Ngay_Nhan_Moi']) : date('d/m/Y', strtotime((string)$dr['Ngay_Nhan_Moi']));
+                        $drNewCo = function_exists('admFormatDate') ? admFormatDate((string)$dr['Ngay_Tra_Moi']) : date('d/m/Y', strtotime((string)$dr['Ngay_Tra_Moi']));
+                        $drDiff  = (float)($dr['Chenh_Lech_Tien'] ?? 0);
+                        $drDue   = (float)($dr['Con_Thieu_Sau_Doi'] ?? 0);
+                        $drOver  = (float)($dr['Tra_Du_Sau_Doi'] ?? 0);
+                    ?>
+                    <tr>
+                        <td>
+                            <span class="adm-code-pill">#DN<?= $drId ?> · <?= e((string)$dr['Ma_Don_Dat_Phong']) ?></span>
+                            <div style="font-size:11.4px;color:#64748b;margin-top:3px">
+                                Đơn #<?= $drBid ?> · <?= function_exists('admFormatDateTime') ? e(admFormatDateTime((string)$dr['Ngay_Tao'])) : e((string)$dr['Ngay_Tao']) ?>
+                            </div>
+                        </td>
+                        <td>
+                            <strong><?= e((string)$dr['Ten_Khach_San']) ?></strong>
+                            <div style="font-size:11.6px;color:#334155">
+                                <?= e((string)($dr['Room_Summary'] ?: 'Hạng phòng đã đặt')) ?>
+                                <?php if ((int)($dr['Room_Types_Count'] ?? 1) > 1): ?>
+                                <span class="ha-badge ha-badge--blue" style="font-size:10px;padding:1px 5px"><?= (int)$dr['Room_Types_Count'] ?> hạng phòng</span>
+                                <?php endif; ?>
+                            </div>
+                            <div style="font-size:11.5px;color:#475569">
+                                <?= e((string)($dr['Ten_Nguoi_Lien_He'] ?: $dr['Ten_Khach_Yeu_Cau'])) ?>
+                                <?= !empty($dr['So_Dien_Thoai_Lien_He']) ? (' · ' . e((string)$dr['So_Dien_Thoai_Lien_He'])) : '' ?>
+                            </div>
+                        </td>
+                        <td style="font-size:12px">
+                            <div style="color:#64748b"><?= e($drOldCi) ?> → <?= e($drOldCo) ?> (<?= (int)$dr['So_Dem_Cu'] ?>đ)</div>
+                            <div style="color:#0284c7;font-weight:800"><?= e($drNewCi) ?> → <?= e($drNewCo) ?> (<?= (int)$dr['So_Dem_Moi'] ?>đ)</div>
+                            <?php if ($drSt === 'cho_duyet' && !empty($dr['Han_Xu_Ly'])): ?>
+                            <div style="font-size:11px;color:#b45309;font-weight:700">Hạn: <?= function_exists('admFormatDateTime') ? e(admFormatDateTime((string)$dr['Han_Xu_Ly'])) : e((string)$dr['Han_Xu_Ly']) ?></div>
+                            <?php endif; ?>
+                        </td>
+                        <td class="adm-nowrap">
+                            <strong style="color:<?= $drDiff > 0.01 ? '#ea580c' : ($drDiff < -0.01 ? '#15803d' : '#475569') ?>">
+                                <?= $drDiff > 0.01 ? '+' : '' ?><?= formatPrice($drDiff) ?>
+                            </strong>
+                            <div style="font-size:11.2px;color:#64748b">Cũ: <?= formatPrice((float)$dr['Tong_Tien_Cu']) ?></div>
+                            <div style="font-size:11.2px;color:#0f172a;font-weight:700">Mới: <?= formatPrice((float)$dr['Tong_Tien_Moi']) ?></div>
+                            <?php if ($drDue > 0.01): ?>
+                            <div style="font-size:10.8px;color:#dc2626">Thiếu VNPAY: <?= formatPrice($drDue) ?></div>
+                            <?php elseif ($drOver > 0.01): ?>
+                            <div style="font-size:10.8px;color:#0284c7">Trả dư: <?= formatPrice($drOver) ?></div>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <span class="ha-badge <?= e($drMeta['badge_class']) ?>">
+                                <i class="fa-solid <?= e($drMeta['icon']) ?>"></i> <?= e($drMeta['short_label']) ?>
+                            </span>
+                        </td>
+                        <td style="font-size:12px;color:#334155;white-space:normal;max-width:250px">
+                            <?php if (!empty($dr['Ly_Do_Khach'])): ?>
+                            <div><span style="color:#64748b">Khách:</span> <?= e((string)$dr['Ly_Do_Khach']) ?></div>
+                            <?php endif; ?>
+                            <?php if (!empty($dr['Ly_Do_Xu_Ly'])): ?>
+                            <div style="margin-top:2px"><strong>Xử lý:</strong> <?= e((string)$dr['Ly_Do_Xu_Ly']) ?></div>
+                            <?php endif; ?>
+                            <div style="font-size:11.2px;color:#64748b;margin-top:3px">
+                                <?php if (!empty($dr['Ten_Nguoi_Xu_Ly'])): ?>
+                                    Xử lý bởi: <strong><?= e((string)$dr['Ten_Nguoi_Xu_Ly']) ?></strong>
+                                <?php elseif ($drSt === 'het_han'): ?>
+                                    Xử lý bởi: <strong>Hệ thống tự động</strong>
+                                <?php else: ?>
+                                    Chưa có người xử lý
+                                <?php endif; ?>
+                            </div>
+                        </td>
+                        <td class="adm-col-actions">
+                            <?php if ($drSt === 'cho_duyet'): ?>
+                            <div style="display:flex;flex-direction:column;gap:6px;align-items:stretch">
+                                <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#reschedule-requests"
+                                      style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="action" value="approve_date_change_request">
+                                    <input type="hidden" name="request_id" value="<?= $drId ?>">
+                                    <input type="text" name="ly_do" class="ha-input" placeholder="Ghi chú duyệt (tùy chọn)..." style="flex:1;min-width:120px;padding:4px 7px;font-size:11.8px">
+                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--emerald"
+                                            data-adm-confirm-title="Duyệt &amp; áp dụng đổi ngày #DN<?= $drId ?>"
+                                            data-adm-confirm="Duyệt yêu cầu đổi ngày #DN<?= $drId ?> cho đơn <?= e((string)$dr['Ma_Don_Dat_Phong']) ?> sang <?= e($drNewCi) ?> → <?= e($drNewCo) ?>? Hệ thống sẽ dịch chuyển tồn phòng nguyên tử cho toàn bộ hạng phòng và cập nhật công nợ.">
+                                        <i class="fa-solid fa-check"></i> Duyệt &amp; áp dụng
+                                    </button>
+                                </form>
+                                <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#reschedule-requests"
+                                      style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="action" value="reject_date_change_request">
+                                    <input type="hidden" name="request_id" value="<?= $drId ?>">
+                                    <input type="text" name="ly_do" required minlength="4" class="ha-input" placeholder="Lý do từ chối (>= 4 ký tự)..." style="flex:1;min-width:120px;padding:4px 7px;font-size:11.8px;border-color:#fca5a5">
+                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-danger"
+                                            data-adm-confirm-title="Từ chối yêu cầu đổi ngày #DN<?= $drId ?>"
+                                            data-adm-confirm="Xác nhận TỪ CHỐI yêu cầu đổi ngày #DN<?= $drId ?> của đơn <?= e((string)$dr['Ma_Don_Dat_Phong']) ?>? Đơn và tồn phòng gốc sẽ giữ nguyên."
+                                            data-adm-confirm-tone="danger">
+                                        <i class="fa-solid fa-xmark"></i> Từ chối
+                                    </button>
+                                </form>
+                            </div>
+                            <?php else: ?>
+                            <span class="ha-badge ha-badge--slate">Đã khóa xử lý</span>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
         <?php endif; ?>
     </section>
 

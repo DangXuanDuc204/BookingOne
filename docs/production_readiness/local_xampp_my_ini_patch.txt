@@ -1,0 +1,54 @@
+# ==============================================================================
+# BookingOne [BC174] — Candidate Local XAMPP MariaDB Hardening Patch
+# Target File: C:\xampp\mysql\bin\my.ini (MariaDB 10.4.32 XAMPP)
+# Status: CANDIDATE ONLY — Apply strictly AFTER Stage 2A migrations complete,
+#         following pre-change backup + clean `mysqladmin -u root shutdown`.
+# Rollback: Restore `my.ini.pre_bc174_tune.bak`, clean shutdown, restart mysqld.
+# ==============================================================================
+
+--- C:\xampp\mysql\bin\my.ini (BEFORE — live observed lines)
++++ C:\xampp\mysql\bin\my.ini (AFTER — BC174 safe local tuning)
+
+@@ Line 37 ([mysqld]) @@
+-max_allowed_packet=1M
++max_allowed_packet=16M
+
+@@ Lines 45-48 ([mysqld]) @@
+ # Change here for bind listening
+-# bind-address="127.0.0.1" 
++# [BC174] Restrict local MariaDB strictly to IPv4 loopback + harden file/temp/slow-log settings
++bind-address=127.0.0.1
++local_infile=0
++tmp_table_size=64M
++max_heap_table_size=64M
++slow_query_log=1
++slow_query_log_file="bookingone-slow.log"
++long_query_time=1
+ # bind-address = ::1          # for ipv6
+
+@@ Lines 144-149 ([mysqld] InnoDB) @@
+-innodb_buffer_pool_size=16M
++# [BC174] 256M = ~23x current 10.9 MB DB size while safe on 15.7 GB dev host RAM
++innodb_buffer_pool_size=256M
+ ## Set .._log_file_size to 25 % of buffer pool size
++# IMPORTANT: Keep innodb_log_file_size=5M UNCHANGED on live XAMPP to avoid redo-log startup failure!
+ innodb_log_file_size=5M
+ innodb_log_buffer_size=8M
+ innodb_flush_log_at_trx_commit=1
+ innodb_lock_wait_timeout=50
+
+@@ Line 157 ([mysqld] SQL Mode) @@
++# Phase 1 (immediate safe restart): keep existing sql_mode; test STRICT_TRANS_TABLES
++# in session mode against full pytest/E2E suite before persisting globally.
+ sql_mode=NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION
+
+# ==============================================================================
+# Post-Restart Verification Queries (run via mysql.exe or PHP PDO):
+#   SHOW GLOBAL VARIABLES WHERE Variable_name IN (
+#     'bind_address','local_infile','innodb_buffer_pool_size',
+#     'tmp_table_size','max_heap_table_size','max_allowed_packet',
+#     'slow_query_log','slow_query_log_file','long_query_time'
+#   );
+#   PowerShell socket check (must show 127.0.0.1 ONLY, ZERO wildcard '::'):
+#     Get-NetTCPConnection -State Listen -LocalPort 3306 | Select-Object LocalAddress, LocalPort, OwningProcess
+# ==============================================================================

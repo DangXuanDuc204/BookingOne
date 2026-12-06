@@ -119,7 +119,7 @@
   body{padding-bottom:64px}
 }
 </style>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function () {
     'use strict';
     function fmtVn(iso) {
@@ -162,9 +162,79 @@
     }
 })();
 </script>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function () {
     'use strict';
+    // [BC174 WR-NFR-002] Universal CSP-safe delegated UI bindings (0 inline on*= / javascript: URLs)
+    document.addEventListener('click', function (e) {
+        var backBtn = e.target && e.target.closest ? e.target.closest('[data-action="history-back"]') : null;
+        if (backBtn) {
+            e.preventDefault();
+            if (window.history && window.history.length > 1) {
+                window.history.back();
+            } else {
+                window.location.href = backBtn.getAttribute('data-fallback-url') || '/';
+            }
+            return;
+        }
+        var printBtn = e.target && e.target.closest ? e.target.closest('[data-action="window-print"]') : null;
+        if (printBtn) {
+            e.preventDefault();
+            window.print();
+            return;
+        }
+        var presetBtn = e.target && e.target.closest ? e.target.closest('.tvl-price-preset[data-min-price]') : null;
+        if (presetBtn) {
+            var pf = presetBtn.closest('form');
+            if (pf) {
+                var minEl = pf.querySelector('[name="min_price"]');
+                var maxEl = pf.querySelector('[name="max_price"]');
+                if (minEl) minEl.value = presetBtn.dataset.minPrice || '';
+                if (maxEl) maxEl.value = presetBtn.dataset.maxPrice || '';
+                pf.submit();
+            }
+            return;
+        }
+        var cClick = e.target && e.target.closest ? e.target.closest('[data-confirm-click]') : null;
+        if (cClick) {
+            var cMsg = cClick.getAttribute('data-confirm-click') || 'Bạn chắc chắn muốn thực hiện thao tác này?';
+            if (!window.confirm(cMsg)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                return;
+            }
+        }
+    });
+
+    document.addEventListener('change', function (e) {
+        var el = e.target;
+        if (!el) return;
+        if (el.getAttribute && el.getAttribute('data-auto-submit') === '1') {
+            var fm = el.form || (el.closest ? el.closest('form') : null);
+            if (fm) fm.submit();
+            return;
+        }
+        if (el.getAttribute && el.getAttribute('data-nav-select') === '1') {
+            if (el.value) window.location.href = el.value;
+            return;
+        }
+        var parentSel = el.getAttribute ? el.getAttribute('data-toggle-parent-sel') : null;
+        var parentCls = el.getAttribute ? el.getAttribute('data-toggle-parent-class') : null;
+        if (parentSel && parentCls && el.closest) {
+            var box = el.closest(parentSel);
+            if (box) box.classList.toggle(parentCls, !!el.checked);
+        }
+    });
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || form.tagName !== 'FORM') return;
+        var confirmMsg = form.getAttribute('data-confirm-submit');
+        if (confirmMsg && !window.confirm(confirmMsg)) {
+            e.preventDefault();
+        }
+    });
+
     var lockedForms = [];
 
     function getSubmitButtons(form, extraBtn) {

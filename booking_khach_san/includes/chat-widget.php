@@ -70,7 +70,7 @@ $_chatGreeting = $_chatUserName
     </div><!-- /.quick-chat-box -->
 </div><!-- /.quick-chat-widget -->
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function () {
     var widget   = document.getElementById('quickChatWidget');
     var toggle   = document.getElementById('quickChatToggle');

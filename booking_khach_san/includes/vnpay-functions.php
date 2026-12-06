@@ -638,19 +638,6 @@ function createVnpayTransactionAndUrl(PDO $db, int $bookingId, string $payType =
                 return ['ok' => false, 'reason' => 'no_deposit_required', 'message' => 'Đơn đặt phòng này không yêu cầu đặt cọc trước (0 ₫).'];
             }
             $descTag = $payInfo['deposit_ascii_tag'];
-            // [BC173 WR-BOOK-015] Nếu đơn đã hoàn tất trả phòng và vừa thanh toán đủ 100%, tích điểm thưởng idempotent
-            if ($newPayStatus === 'da_thanh_toan' && $newBookingStatus === 'da_tra_phong') {
-                if (!function_exists('boAwardLoyaltyPointsForCompletedBooking') && is_file(__DIR__ . '/loyalty-functions.php')) {
-                    require_once __DIR__ . '/loyalty-functions.php';
-                }
-                if (function_exists('boAwardLoyaltyPointsForCompletedBooking')) {
-                    try {
-                        boAwardLoyaltyPointsForCompletedBooking($db, $bookingId, null);
-                    } catch (Throwable $loyErr) {
-                        error_log('[vnpay-ipn][loyalty-award] ' . $loyErr->getMessage());
-                    }
-                }
-            }
         } else {
             $payType = 'full';
             $amount  = $payInfo['con_lai'];
@@ -963,20 +950,7 @@ function processVnpayIpn(PDO $db, array $inputParams, ?array $config = null): ar
                 $newBookingStatus = ($oldBookingStatus === 'cho_xac_nhan')
                     ? 'da_xac_nhan'
                     : $oldBookingStatus;
-                // [BC173 WR-BOOK-015] Nếu đơn đã hoàn tất trả phòng và vừa thanh toán đủ 100%, tích điểm thưởng idempotent
-            if ($newPayStatus === 'da_thanh_toan' && $newBookingStatus === 'da_tra_phong') {
-                if (!function_exists('boAwardLoyaltyPointsForCompletedBooking') && is_file(__DIR__ . '/loyalty-functions.php')) {
-                    require_once __DIR__ . '/loyalty-functions.php';
-                }
-                if (function_exists('boAwardLoyaltyPointsForCompletedBooking')) {
-                    try {
-                        boAwardLoyaltyPointsForCompletedBooking($db, $bookingId, null);
-                    } catch (Throwable $loyErr) {
-                        error_log('[vnpay-ipn][loyalty-award] ' . $loyErr->getMessage());
-                    }
-                }
-            }
-        } else {
+            } else {
                 $newPayStatus     = 'dat_coc';
                 $newBookingStatus = $oldBookingStatus;
             }
@@ -1092,20 +1066,7 @@ function processVnpayIpn(PDO $db, array $inputParams, ?array $config = null): ar
                     ':macks3'     => $autoConfCode,
                     ':id'         => $bookingId,
                 ]);
-                // [BC173 WR-BOOK-015] Nếu đơn đã hoàn tất trả phòng và vừa thanh toán đủ 100%, tích điểm thưởng idempotent
-            if ($newPayStatus === 'da_thanh_toan' && $newBookingStatus === 'da_tra_phong') {
-                if (!function_exists('boAwardLoyaltyPointsForCompletedBooking') && is_file(__DIR__ . '/loyalty-functions.php')) {
-                    require_once __DIR__ . '/loyalty-functions.php';
-                }
-                if (function_exists('boAwardLoyaltyPointsForCompletedBooking')) {
-                    try {
-                        boAwardLoyaltyPointsForCompletedBooking($db, $bookingId, null);
-                    } catch (Throwable $loyErr) {
-                        error_log('[vnpay-ipn][loyalty-award] ' . $loyErr->getMessage());
-                    }
-                }
-            }
-        } else {
+            } else {
                 if ($oldBookingStatus === 'cho_xac_nhan' && $newBookingStatus === 'da_xac_nhan') {
                     if ($existingHotelConf === '') {
                         $autoConfCode = $buildAutoConfCode();
@@ -1816,19 +1777,6 @@ function refundVnpayTransaction(PDO $db, int $refundId, int $actorId, string $ac
             $rawResp  = $trRes['raw'] ?? false;
             $curlErr  = (string)($trRes['error'] ?? '');
             $httpCode = (int)($trRes['http_code'] ?? 0);
-            // [BC173 WR-BOOK-015] Nếu đơn đã hoàn tất trả phòng và vừa thanh toán đủ 100%, tích điểm thưởng idempotent
-            if ($newPayStatus === 'da_thanh_toan' && $newBookingStatus === 'da_tra_phong') {
-                if (!function_exists('boAwardLoyaltyPointsForCompletedBooking') && is_file(__DIR__ . '/loyalty-functions.php')) {
-                    require_once __DIR__ . '/loyalty-functions.php';
-                }
-                if (function_exists('boAwardLoyaltyPointsForCompletedBooking')) {
-                    try {
-                        boAwardLoyaltyPointsForCompletedBooking($db, $bookingId, null);
-                    } catch (Throwable $loyErr) {
-                        error_log('[vnpay-ipn][loyalty-award] ' . $loyErr->getMessage());
-                    }
-                }
-            }
         } else {
             $ch = curl_init($apiUrl);
             $curlOpts = [

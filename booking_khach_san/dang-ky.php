@@ -86,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if (is_file(__DIR__ . '/includes/mail-functions.php')) {
                             require_once __DIR__ . '/includes/mail-functions.php';
                             if (function_exists('sendRegistrationWelcomeEmail')) {
-                                sendRegistrationWelcomeEmail($old['email'], $old['ho_ten']);
+                                sendRegistrationWelcomeEmail($old['email'], $old['ho_ten'], null, $db, $newId);
                             }
                         }
                     } catch (Throwable $mailErr) {}
@@ -178,7 +178,7 @@ include 'includes/header.php';
   <div class="auth-links">Đã có tài khoản? <a href="<?= BASE_URL ?>dang-nhap.php">Đăng nhập</a></div>
 </div>
 </div>
-<script>
+<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
 function togglePw(id,btn){var i=document.getElementById(id),ic=btn.querySelector('i');
 i.type=i.type==='password'?'text':'password';ic.className=i.type==='text'?'fa-regular fa-eye-slash':'fa-regular fa-eye';}
 </script>

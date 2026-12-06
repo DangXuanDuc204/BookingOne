@@ -12,6 +12,10 @@
  *   Tong_So_Phong, So_Phong_Da_Dat, So_Phong_Con_Trong, Dung_Ban
  */
 
+if (!function_exists('boInvalidateAiCache') && is_file(__DIR__ . '/ai-recommendation-functions.php')) {
+    require_once __DIR__ . '/ai-recommendation-functions.php';
+}
+
 // ── Helper: sinh danh sách ngày [checkin, checkout) ──────────────────────────
 /**
  * Kiểm tra chuỗi ngày YYYY-MM-DD có phải ngày lịch hợp lệ thực sự (chặn 2026-02-31...).
@@ -1599,6 +1603,9 @@ function manageRoomInventoryRange(PDO $db, int $userId, string $role, array $inp
             $db->exec('RELEASE SAVEPOINT bo_inv_range_sp');
             $useSp = false;
         }
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('catalog');
+        }
 
         $actionLabel = match ($action) {
             'open_sell'   => 'Mở bán / Cập nhật số phòng (' . $requestedTotal . ' phòng)',
@@ -1940,6 +1947,9 @@ function saveRoomInventoryPlannerGrid(PDO $db, int $userId, string $role, array 
         }
         if ($changedCount === 0) {
             return ['success' => true, 'http_status' => 200, 'changed_count' => 0, 'message' => 'Không có thay đổi nào cần lưu trên lịch tồn phòng.'];
+        }
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('catalog');
         }
         return ['success' => true, 'http_status' => 200, 'changed_count' => $changedCount, 'message' => "Đã lưu thành công {$changedCount} ô lịch tồn phòng và ghi nhật ký thay đổi."];
     } catch (Exception $e) {
@@ -3637,6 +3647,9 @@ function executeRollingInventoryExtension(PDO $db, array $options = []): array
 
         if ($ownTx) {
             $db->commit();
+        }
+        if ($totalInserted > 0 && !$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('catalog');
         }
 
         $totalSkippedExisting = 0;

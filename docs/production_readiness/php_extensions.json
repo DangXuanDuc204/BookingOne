@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0-bc174",
+  "target_php_versions": [
+    "8.3 LTS",
+    "8.4"
+  ],
+  "verified_local_php_version": "8.0.30",
+  "required_extensions": [
+    { "name": "PDO", "purpose": "Core prepared-statement database abstraction" },
+    { "name": "pdo_mysql", "purpose": "MariaDB/MySQL prepared statements and transactional locks" },
+    { "name": "mysqli", "purpose": "Legacy diagnostic/utility compatibility" },
+    { "name": "mysqlnd", "purpose": "Native MySQL driver for PHP" },
+    { "name": "openssl", "purpose": "AES-256-GCM backup encryption, TLS SMTP/OAuth/VNPAY HMAC-SHA512, CSPRNG" },
+    { "name": "curl", "purpose": "VNPAY QueryDR/Refund HTTPS calls, Google OAuth token exchange, Flask AI HTTP bridge" },
+    { "name": "mbstring", "purpose": "Vietnamese UTF-8 multibyte string handling" },
+    { "name": "gd", "purpose": "Image validation and pixel re-encoding on hotel/room/avatar/proof uploads" },
+    { "name": "fileinfo", "purpose": "Server-side MIME magic-byte verification on uploads" },
+    { "name": "ctype", "purpose": "Character-class input validation" },
+    { "name": "filter", "purpose": "Input validation and sanitization filters" },
+    { "name": "hash", "purpose": "SHA-256 checksums, HMAC-SHA512 VNPAY signatures, timing-safe hash_equals" },
+    { "name": "json", "purpose": "API payloads, manifests, structured JSONL audit logs" },
+    { "name": "session", "purpose": "Strict HTTPOnly/SameSite/Secure PHP session management" },
+    { "name": "zip", "purpose": "Export packaging and archive operations" },
+    { "name": "zlib", "purpose": "Compression support" },
+    { "name": "bcmath", "purpose": "Exact decimal arithmetic for VND/commission totals" },
+    { "name": "iconv", "purpose": "Character set conversions" },
+    { "name": "dom", "purpose": "HTML/XML processing" },
+    { "name": "libxml", "purpose": "XML parser backend" },
+    { "name": "SimpleXML", "purpose": "XML document handling" },
+    { "name": "xml", "purpose": "Core XML parser" },
+    { "name": "xmlreader", "purpose": "Streaming XML reads" },
+    { "name": "xmlwriter", "purpose": "Streaming XML writes" },
+    { "name": "Zend OPcache", "purpose": "PHP bytecode caching for production p50/p95 latency" }
+  ],
+  "recommended_optional_extensions": [
+    { "name": "intl", "purpose": "Locale-aware Vietnamese collation and currency/date formatting" },
+    { "name": "exif", "purpose": "EXIF orientation inspection prior to GD re-encode strip" },
+    { "name": "redis", "purpose": "Shared multi-node rate-limit and session store for horizontal scaling" }
+  ],
+  "openssl_requirements": {
+    "required_ciphers": [
+      "aes-256-gcm"
+    ],
+    "required_digests": [
+      "sha256",
+      "sha512"
+    ]
+  },
+  "ubuntu_2404_install_command": "sudo apt-get install -y php8.3-fpm php8.3-cli php8.3-mysql php8.3-mbstring php8.3-curl php8.3-gd php8.3-xml php8.3-zip php8.3-bcmath php8.3-intl php8.3-opcache"
+}

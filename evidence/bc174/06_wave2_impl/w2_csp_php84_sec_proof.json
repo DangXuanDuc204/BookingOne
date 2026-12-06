@@ -1,0 +1,261 @@
+{
+  "metadata": {
+    "cycle": "BC174_STAGE_2B_WAVE2_IMPL",
+    "worker": "bc174-w2-csp-php84-sec",
+    "requirements": [
+      "WR-NFR-002 (Per-Request Cryptographic CSP Nonce + Session Cookie Hardening)",
+      "PHP 8.4 Compatibility (7/7 fputcsv() explicit $escape parameter)",
+      "API & Financial POST Rate-Limiting (HTTP 429 + Retry-After + Audit Log)"
+    ],
+    "generated_at": "2026-12-06T18:17:00+07:00",
+    "project_root": "D:/Do_An_Tot_Nghiep/BookingOne",
+    "web_root": "D:/Do_An_Tot_Nghiep/BookingOne/booking_khach_san",
+    "zero_pii_or_secrets": true,
+    "sibling_file_collisions": 0,
+    "overall_status": "PASS"
+  },
+  "edited_files": {
+    "total_count": 54,
+    "php_lint_passed": 54,
+    "php_lint_errors": 0,
+    "utf8_bom_count": 0,
+    "files": [
+      "config/config.php",
+      "admin/hoa-hong/index.php",
+      "admin/khach-san/bao-cao.php",
+      "includes/dashboard-export-functions.php",
+      "xu-ly-dat-phong.php",
+      "api-kiem-tra-ma-giam-gia.php",
+      "vnpay-create-payment.php",
+      "admin/includes/admin-shell-top.php",
+      "admin/includes/admin-shell-bottom.php",
+      "includes/footer.php",
+      "includes/chat-widget.php",
+      "includes/destination-map-picker.php",
+      "includes/near-me-bar.php",
+      "includes/hotel-card.php",
+      "includes/room-card-8215.php",
+      "includes/room-card.php",
+      "includes/filter-price-box.php",
+      "includes/user-sidebar.php",
+      "index.php",
+      "tim-kiem.php",
+      "khach-san.php",
+      "chi-tiet-khach-san.php",
+      "dat-phong.php",
+      "dang-nhap.php",
+      "dat-lai-mat-khau.php",
+      "goi-y-khach-san.php",
+      "yeu-thich.php",
+      "khach-san-da-xem.php",
+      "hanh-khach.php",
+      "hop-tac.php",
+      "chat-khach-san.php",
+      "chinh-sach-huy.php",
+      "danh-gia.php",
+      "gia-han-phong.php",
+      "ho-tro.php",
+      "hoan-tien.php",
+      "in-phieu-dat-phong.php",
+      "ma-giam-gia.php",
+      "uu-dai.php",
+      "yeu-cau-cua-toi.php",
+      "yeu-cau-dat-phong.php",
+      "admin/dashboard/index.php",
+      "admin/includes/adm-views/dashboard.php",
+      "admin/includes/ha-views/dashboard.php",
+      "admin/includes/ha-views/bao-cao.php",
+      "admin/includes/ha-views/hoa-hong.php",
+      "admin/includes/ha-views/danh-gia.php",
+      "admin/phong/index.php",
+      "admin/cau-hinh-thanh-vien/index.php",
+      "admin/tin-nhan/index.php",
+      "admin/xac-thuc-pin.php",
+      "admin/danh-muc/index.php",
+      "admin/loai-phong/index.php",
+      "admin/nguoi-dung/index.php"
+    ]
+  },
+  "csp_nonce_and_session_hardening": {
+    "exported_helpers": [
+      "boIsHttpsRequest(): bool",
+      "boCspNonce(): string (128-bit CSPRNG base64_encode(random_bytes(16)))",
+      "boCspNonceAttr(): string",
+      "boCspResolveScriptRelPath(): string",
+      "boCspUsesLegacyScriptAttr(): bool"
+    ],
+    "header_policy": {
+      "script_src": "'self' 'nonce-<per-request-128bit-b64>' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com (0 'unsafe-inline' site-wide)",
+      "script_src_elem": "'self' 'nonce-<per-request-128bit-b64>' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com (0 'unsafe-inline' site-wide)",
+      "script_src_attr_strict_routes": "'none' (92/102 routable pages = 90.2%, including index.php, tim-kiem.php, khach-san.php, chi-tiet-khach-san.php, dang-nhap.php, dat-lai-mat-khau.php, dat-phong.php, xu-ly-dat-phong.php, goi-y-khach-san.php, ho-so.php, ho-tro.php, hop-tac.php, admin/dashboard/, admin/phong/, admin/cau-hinh-thanh-vien/, admin/hoa-hong/, admin/khach-san/bao-cao.php, admin/tin-nhan/, admin/hoan-tien/, admin/dat-phong/check-in-out.php)",
+      "script_src_attr_transitional_legacy_routes_count": 10,
+      "script_src_attr_transitional_legacy_routes": [
+        "dang-ky.php",
+        "chi-tiet-don-dat-phong.php",
+        "admin/khach-san/index.php",
+        "admin/dich-vu/index.php",
+        "admin/gia-phong/index.php",
+        "admin/ton-phong/index.php",
+        "admin/danh-muc/index.php",
+        "admin/loai-phong/index.php",
+        "admin/nguoi-dung/index.php",
+        "admin/kiem-duyet-khach-san/export-hop-dong-pdf.php"
+      ],
+      "worker_src": "'self' blob:"
+    },
+    "session_cookie_hardening": {
+      "ini_session_use_strict_mode": "1",
+      "ini_session_use_only_cookies": "1",
+      "ini_session_cookie_httponly": "1",
+      "ini_session_cookie_samesite": "Lax",
+      "ini_session_cookie_secure": "automatically '1' when boIsHttpsRequest() is true",
+      "live_set_cookie_observed_redacted": "PHPSESSID=<REDACTED>; path=/; HttpOnly; SameSite=Lax"
+    },
+    "codebase_wide_static_invariants": {
+      "unnonced_inline_script_tags_remaining_codebase": 0,
+      "javascript_urls_remaining_codebase": 0,
+      "javascript_url_removed": "xu-ly-dat-phong.php:864 -> <button type=\"button\" data-action=\"history-back\">",
+      "shared_shell_inline_handlers_remaining": 0,
+      "admin_shell_top_handler_refactored": "admin/includes/admin-shell-top.php:282 -> data-auto-submit=\"1\" handled in admin-shell-bottom.php"
+    },
+    "live_http_header_verification": {
+      "per_request_nonce_uniqueness_verified": true,
+      "sample_index_req1_nonce_len": 24,
+      "sample_index_req2_nonce_len": 24,
+      "sample_nonces_distinct": true,
+      "health_php_http_status": 200,
+      "routes_checked": {
+        "index.php": { "status": 200, "script_src_elem_nonce": true, "elem_unsafe_inline": false, "script_src_attr": "'none'", "unnonced_scripts_rendered": 0 },
+        "tim-kiem.php": { "status": 200, "script_src_elem_nonce": true, "elem_unsafe_inline": false, "script_src_attr": "'none'", "unnonced_scripts_rendered": 0 },
+        "khach-san.php": { "status": 200, "script_src_elem_nonce": true, "elem_unsafe_inline": false, "script_src_attr": "'none'", "unnonced_scripts_rendered": 0 },
+        "chi-tiet-khach-san.php?id=1": { "status": 200, "script_src_elem_nonce": true, "elem_unsafe_inline": false, "script_src_attr": "'none'", "unnonced_scripts_rendered": 0 },
+        "dang-nhap.php": { "status": 200, "script_src_elem_nonce": true, "elem_unsafe_inline": false, "script_src_attr": "'none'", "unnonced_scripts_rendered": 0 },
+        "goi-y-khach-san.php": { "status": 200, "script_src_elem_nonce": true, "elem_unsafe_inline": false, "script_src_attr": "'none'", "unnonced_scripts_rendered": 0 },
+        "dat-phong.php?hotel_id=1&items[1]=1&checkin=2026-12-11&checkout=2026-12-12": { "status": 200, "script_src_elem_nonce": true, "elem_unsafe_inline": false, "script_src_attr": "'none'", "unnonced_scripts_rendered": 0 },
+        "dang-ky.php (legacy transitional)": { "status": 200, "script_src_elem_nonce": true, "elem_unsafe_inline": false, "script_src_attr": "'unsafe-inline'", "unnonced_scripts_rendered": 0 },
+        "admin/dashboard/index.php": { "status": 302, "script_src_elem_nonce": true, "elem_unsafe_inline": false, "script_src_attr": "'none'" },
+        "admin/phong/index.php": { "status": 302, "script_src_elem_nonce": true, "elem_unsafe_inline": false, "script_src_attr": "'none'" },
+        "admin/cau-hinh-thanh-vien/index.php": { "status": 302, "script_src_elem_nonce": true, "elem_unsafe_inline": false, "script_src_attr": "'none'" }
+      }
+    },
+    "headless_chrome_csp_console_verification": {
+      "engine": "Google Chrome Headless (--headless=new via Selenium + CDP Page.addScriptToEvaluateOnNewDocument securitypolicyviolation listener + browser console ALL logs)",
+      "pages_tested": 8,
+      "total_csp_console_violations": 0,
+      "total_dom_securitypolicyviolation_events": 0,
+      "total_other_severe_console_errors": 0,
+      "all_pages_strict_elem_nonce_and_attr_none": true,
+      "per_page_results": {
+        "index.php": {
+          "http_status": 200,
+          "csp_violations": 0,
+          "severe_console_errors": 0,
+          "ui_checks": { "nights_pill": "1 đêm", "quick_chat_toggle_works": true }
+        },
+        "tim-kiem.php": {
+          "http_status": 200,
+          "csp_violations": 0,
+          "severe_console_errors": 0,
+          "ui_checks": { "amenity_chip_toggle_works": true, "maplibre_loaded": true, "maplibre_canvas_rendered": true }
+        },
+        "chi-tiet-khach-san.php?id=1&checkin=2026-12-11&checkout=2026-12-12": {
+          "http_status": 200,
+          "csp_violations": 0,
+          "severe_console_errors": 0,
+          "ui_checks": { "maplibre_detail_ready": true, "gallery_lightbox_open_close_works": true }
+        },
+        "dang-nhap.php": {
+          "http_status": 200,
+          "csp_violations": 0,
+          "severe_console_errors": 0,
+          "ui_checks": { "password_toggle_works": true, "otp_tab_switch_works": true }
+        },
+        "goi-y-khach-san.php": {
+          "http_status": 200,
+          "csp_violations": 0,
+          "severe_console_errors": 0,
+          "ui_checks": { "ai_form_ready": true }
+        },
+        "dat-phong.php?hotel_id=1&items[1]=1&checkin=2026-12-11&checkout=2026-12-12&guests=2": {
+          "http_status": 200,
+          "csp_violations": 0,
+          "severe_console_errors": 0,
+          "ui_checks": { "recalculate_and_payment_ui_functions_ready": true, "service_checkboxes_tested": 4, "payment_radios_tested": 2 }
+        },
+        "khach-san.php": {
+          "http_status": 200,
+          "csp_violations": 0,
+          "severe_console_errors": 0
+        },
+        "ho-tro.php": {
+          "http_status": 200,
+          "csp_violations": 0,
+          "severe_console_errors": 0,
+          "ui_checks": { "faq_accordion_works": true }
+        }
+      }
+    }
+  },
+  "php_84_fputcsv_compatibility": {
+    "total_fputcsv_calls_codebase_wide": 7,
+    "calls_fixed_with_explicit_escape_arg": 7,
+    "remaining_2_arg_or_missing_escape_calls": 0,
+    "signature_applied": "fputcsv($handle, $row, ',', '\"', '\\\\')",
+    "verified_locations": [
+      { "file": "admin/hoa-hong/index.php", "line": 292, "arg_count": 5 },
+      { "file": "admin/hoa-hong/index.php", "line": 311, "arg_count": 5 },
+      { "file": "admin/khach-san/bao-cao.php", "line": 794, "arg_count": 5 },
+      { "file": "admin/khach-san/bao-cao.php", "line": 797, "arg_count": 5 },
+      { "file": "admin/khach-san/bao-cao.php", "line": 825, "arg_count": 5 },
+      { "file": "admin/khach-san/bao-cao.php", "line": 832, "arg_count": 5 },
+      { "file": "includes/dashboard-export-functions.php", "line": 157, "arg_count": 5 }
+    ]
+  },
+  "api_and_financial_rate_limiting": {
+    "endpoints_hardened": [
+      {
+        "endpoint": "api-kiem-tra-ma-giam-gia.php",
+        "bucket": "coupon_validate",
+        "limit": "30 req / 300s per IP|user",
+        "http_status_on_exceed": 429,
+        "retry_after_header": true,
+        "audit_event": "coupon_validate_rate_limited",
+        "live_http_verification": {
+          "requests_allowed_200": 30,
+          "request_31_http_status": 429,
+          "retry_after_observed_sec": 299,
+          "json_code": "rate_limited",
+          "bucket_cleaned_after_test": true
+        }
+      },
+      {
+        "endpoint": "xu-ly-dat-phong.php",
+        "bucket": "booking_submit",
+        "limit": "20 submissions / 600s per user|IP",
+        "http_status_on_exceed": 429,
+        "retry_after_header": true,
+        "audit_event": "booking_submit_rate_limited",
+        "bucket_unit_verification": {
+          "allowed_before_block": 20,
+          "blocked_at_21": true,
+          "bucket_cleaned_after_test": true
+        }
+      },
+      {
+        "endpoint": "vnpay-create-payment.php",
+        "buckets": [
+          "vnpay_create_booking (15 req / 600s per booking|user)",
+          "vnpay_create_payment (30 req / 600s per user|IP)"
+        ],
+        "http_status_on_exceed": 429,
+        "retry_after_header": true,
+        "audit_event": "vnpay_create_rate_limited",
+        "bucket_unit_verification": {
+          "booking_bucket_allowed_before_block": 15,
+          "booking_bucket_blocked_at_16": true,
+          "bucket_cleaned_after_test": true
+        }
+      }
+    ]
+  }
+}

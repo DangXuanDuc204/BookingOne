@@ -110,8 +110,7 @@ $faqs = [
                 <h1>Chúng tôi có thể giúp gì cho bạn?</h1>
                 <div class="support-search-box">
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="faqSearch" placeholder="Tìm kiếm vấn đề bạn cần hỗ trợ..."
-                           oninput="filterFaqByQuery(this.value)">
+                    <input type="text" id="faqSearch" placeholder="Tìm kiếm vấn đề bạn cần hỗ trợ...">
                 </div>
             </div>
         </div>
@@ -127,8 +126,7 @@ $faqs = [
                 <a href="#faq-section"
                    class="support-category-card"
                    data-cat="<?= e($cat['key']) ?>"
-                   data-title="<?= e($cat['title']) ?>"
-                   onclick="selectFaqCategory('<?= e($cat['key']) ?>', this, event)">
+                   data-title="<?= e($cat['title']) ?>">
                     <div class="scc-icon" style="background:<?= e($cat['bg']) ?>;color:<?= e($cat['color']) ?>">
                         <i class="fa-solid <?= e($cat['icon']) ?>"></i>
                     </div>
@@ -146,7 +144,7 @@ $faqs = [
                 <div id="faqFilterIndicator" class="faq-active-chip" style="display:none">
                     <i class="fa-solid fa-filter"></i>
                     <span id="faqFilterLabel"></span>
-                    <button type="button" class="faq-reset-btn" onclick="resetFaqFilter()">Xem tất cả ×</button>
+                    <button type="button" class="faq-reset-btn" id="btnResetFaqFilter">Xem tất cả ×</button>
                 </div>
             </div>
             <div class="faq-list" id="faqList">
@@ -154,7 +152,7 @@ $faqs = [
                 <div class="faq-item"
                      data-cat="<?= e($faq['cat']) ?>"
                      data-q="<?= e(mb_strtolower($faq['q'] . ' ' . $faq['a'], 'UTF-8')) ?>">
-                    <button class="faq-question" onclick="toggleFaq(this)" type="button" aria-expanded="false">
+                    <button class="faq-question" type="button" aria-expanded="false">
                         <span><?= e($faq['q']) ?></span>
                         <i class="fa-solid fa-chevron-down faq-icon"></i>
                     </button>
@@ -212,7 +210,7 @@ $faqs = [
     </div>
 </div>
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 var activeFaqCat = '';
 
 function normalizeVi(str) {
@@ -351,6 +349,18 @@ function filterFaqByQuery(q) {
         closeAllFaqs();
     }
 }
+(function() {
+    var searchInp = document.getElementById('faqSearch');
+    if (searchInp) searchInp.addEventListener('input', function() { filterFaqByQuery(searchInp.value); });
+    document.querySelectorAll('.support-category-card[data-cat]').forEach(function(card) {
+        card.addEventListener('click', function(ev) { selectFaqCategory(card.dataset.cat || '', card, ev); });
+    });
+    var resetBtn = document.getElementById('btnResetFaqFilter');
+    if (resetBtn) resetBtn.addEventListener('click', resetFaqFilter);
+    document.querySelectorAll('.faq-question').forEach(function(btn) {
+        btn.addEventListener('click', function() { toggleFaq(btn); });
+    });
+})();
 </script>
 
 <?php include 'includes/footer.php'; ?>

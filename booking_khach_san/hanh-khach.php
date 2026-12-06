@@ -338,7 +338,7 @@ include 'includes/navbar.php';
                     <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
                     <input type="hidden" name="action" value="delete">
                     <input type="hidden" name="del_id" value="<?= $hkId ?>">
-                    <button type="submit" class="btn btn-sm" style="border:1.5px solid #ef4444;color:#ef4444;background:none" onclick="return confirm('Xóa hành khách này khỏi danh sách đã lưu?')" title="Xóa">
+                    <button type="submit" class="btn btn-sm" style="border:1.5px solid #ef4444;color:#ef4444;background:none" data-confirm-click="Xóa hành khách này khỏi danh sách đã lưu?" title="Xóa">
                         <i class="fa-solid fa-trash"></i>
                     </button>
                 </form>

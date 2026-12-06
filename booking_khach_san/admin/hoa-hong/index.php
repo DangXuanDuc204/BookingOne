@@ -304,7 +304,7 @@ if ($isCsvExport) {
         'Hoa_Hong_Du_Kien_VND',
         'Hoa_Hong_Thuc_Nhan_VND',
         'Trang_Thai_Ghi_Nhan',
-    ]);
+    ], ',', '"', '\\');
     foreach ($filteredCommissionRows as $row) {
         $cm = getCommissionStatusMeta((string)($row['Trang_Thai_Ghi_Nhan'] ?? ''));
         $pName = $hotelPartnerMap[(int)($row['Ma_Khach_San'] ?? 0)] ?? '';
@@ -323,7 +323,7 @@ if ($isCsvExport) {
             (float)($row['Tien_Hoa_Hong_Du_Kien'] ?? 0),
             (float)($row['Tien_Hoa_Hong_Thuc_Nhan'] ?? 0),
             $cm['label'],
-        ]);
+        ], ',', '"', '\\');
     }
     fclose($out);
     exit;

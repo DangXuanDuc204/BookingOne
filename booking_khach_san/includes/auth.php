@@ -630,6 +630,7 @@ function loginUser(array $user): void {
     // [BC166 SEC-01] Non-secret password hash fingerprint to invalidate prior sessions on password change
     $_SESSION['AuthPwdFp']           = $pwdFp;
     $_SESSION['AuthSessionIssuedAt'] = time();
+    $_SESSION['bo_last_activity']    = time();
     // Rotate CSRF token on authentication boundary
     $_SESSION['csrf_token']          = bin2hex(random_bytes(32));
 }
@@ -660,9 +661,19 @@ function logoutUser(): void {
     // [BC173 / WR-HA-002] Xóa sạch trạng thái xác thực PIN quản lý khách sạn khi đăng xuất / hủy phiên
     unset($_SESSION['ha_pin_verified'], $_SESSION['bo_hotel_pin_unlocked'], $_SESSION['ForcePasswordChange']);
     $_SESSION = [];
-    if (ini_get('session.use_cookies')) {
+    if (ini_get('session.use_cookies') && !headers_sent()) {
         $p = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+        $isSecure = function_exists('boIsHttpsRequest')
+            ? boIsHttpsRequest()
+            : (!empty($p['secure']) || (defined('BOOKINGONE_IS_HTTPS') && BOOKINGONE_IS_HTTPS === true));
+        setcookie(session_name(), '', [
+            'expires'  => time() - 42000,
+            'path'     => (string)($p['path'] ?? '/'),
+            'domain'   => (string)($p['domain'] ?? ''),
+            'secure'   => $isSecure,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
     }
     if (session_status() === PHP_SESSION_ACTIVE) {
         session_destroy();

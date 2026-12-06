@@ -1,0 +1,1755 @@
+{
+  "audit_metadata": {
+    "audit_id": "BC174_WAVE1_ML_MAP_CATALOG_AUDIT",
+    "auditor": "bc174-w1-ml-map-catalog",
+    "generated_at": "2026-12-06T17:44:45+07:00",
+    "project_root": "D:\\Do_An_Tot_Nghiep\\BookingOne",
+    "ai_root": "D:\\Do_An_Tot_Nghiep\\BookingOne\\BookingOne_AI",
+    "sole_database": "ql_datphongkhachsan",
+    "strict_wave1_read_only_compliance": {
+      "product_code_files_modified": 0,
+      "production_models_modified": 0,
+      "database_writes": 0,
+      "db_account_used": "bookingone_ai_ro (SELECT-only)",
+      "paid_subscriptions_created": 0,
+      "synthetic_ml_data_fabricated": false,
+      "coordinates_fabricated": false,
+      "pii_or_secrets_leaked": false
+    },
+    "companion_artifacts": [
+      "evidence/bc174/04_ml_map_catalog/ml_scientific_feasibility_experiment.json",
+      "evidence/bc174/04_ml_map_catalog/verified_coordinates_candidates.json",
+      "evidence/bc174/04_ml_map_catalog/BC174_ML_MAP_CATALOG_AUDIT.json"
+    ]
+  },
+  "executive_summary": {
+    "section_xi_wr_ai_010_verdict": "CHUA_DU_DU_LIEU (BLOCKED_EXTERNAL — MATHEMATICALLY AND EMPIRICALLY PROVEN ACROSS 3 CONTROLLED EXPERIMENTS)",
+    "section_xiii_wr_srch_006_verdict": "33_OF_54_ESTIMATED_HOTELS_VERIFIED_EXACT_MATCH_VIA_OSM_SAFE_FOR_WAVE2_UPDATE_21_REMAIN_ESTIMATED",
+    "section_xiii_image_governance_verdict": "100_PCT_LICENSE_TRACKED_1534_OF_1534_AND_0_WRONG_EXT_BUT_13_CROSS_HOTEL_DUP_GROUPS_AND_62_FALSE_POSITIVE_DB_RIGHTS_FLAGS_REQUIRE_WAVE2_GOVERNANCE_MODULE",
+    "section_xiii_wr_srch_008_verdict": "NEED_OWNER_DECISION — KEEP_MAPLIBRE_OPENFREEMAP_FOR_THESIS_RECOMMEND_MAPLIBRE_PROTOMAPS_PLUS_GOONG_OR_VIETMAP_FOR_COMMERCIAL_GOLIVE",
+    "headline_metrics": {
+      "eur_strict_chronological_xgboost_test_mae_eur": 26.1902,
+      "eur_strict_chronological_xgboost_test_rmse_eur": 33.9092,
+      "eur_strict_chronological_xgboost_test_r2": 0.5767,
+      "eur_strict_chronological_ridge_test_mae_eur": 29.1891,
+      "eur_strict_chronological_rf_test_mae_eur": 26.9501,
+      "vnd_total_hotels_in_db": 207,
+      "vnd_public_active_hotels_with_prices": 4,
+      "vnd_public_reference_hotels_with_prices": 0,
+      "vnd_public_dedup_price_regimes_n": 6,
+      "vnd_public_raw_flat_cloned_rows": 2208,
+      "vnd_public_flat_cloning_inflation_factor": 368.0,
+      "vnd_public_temporal_variation_rows": 0,
+      "vnd_verified_commercial_paid_bookings": 0,
+      "vnd_exp2a_loho_rf_r2": -0.6321,
+      "vnd_exp2a_loho_ridge_mae_vnd": 549235.091,
+      "vnd_exp2b_hidden_demo_synthetic_formula_match_pct": 95.35,
+      "vnd_exp2c_fraudulent_flat_split_r2": 1.0,
+      "coords_estimated_audited_total": 54,
+      "coords_verified_exact_match": 33,
+      "coords_verified_exact_hotel_poi": 32,
+      "coords_verified_exact_building_address": 1,
+      "coords_street_or_ward_approximate": 12,
+      "coords_unverified_keep_centroid": 9,
+      "coords_max_centroid_error_eliminated_km": 89.901,
+      "images_disk_total_tracked": 1534,
+      "images_untracked_disk": 0,
+      "images_wrong_extension_live": 0,
+      "images_commercial_partner_verified": 0,
+      "images_public_cross_hotel_dup_groups": 13,
+      "images_false_positive_db_xac_nhan_quyen_hinh_anh_rows": 62
+    }
+  },
+  "section_xi_wr_ai_010_deep_scientific_ml_study": {
+    "verbatim_requirements_all_3_original_word_docs": {
+      "doc_1_4_DangXuanDuc_docx": {
+        "file": "D:\\Do_An_Tot_Nghiep\\4_DangXuanDuc.docx",
+        "contains_ml_price_prediction_requirement": true,
+        "verbatim_excerpts": [
+          {
+            "paragraph_index": "P21",
+            "section": "3. Mục tiêu nghiên cứu",
+            "text": "Trọng tâm kỹ thuật: Nghiên cứu và xây dựng Hệ tư vấn sản phẩm/phòng (Recommender System) tích hợp trực tiếp, kết hợp giữa thuật toán Học máy (Machine Learning) và tính toán khoảng cách địa lý (sử dụng Google Maps API). Hệ thống giúp:"
+          },
+          {
+            "paragraph_index": "P23",
+            "section": "3. Mục tiêu nghiên cứu",
+            "text": "Dự đoán giá phòng tham khảo dựa trên đặc trưng yêu cầu (số khách, số ngày, loại chuyến đi)."
+          },
+          {
+            "paragraph_index": "P36",
+            "section": "4.1. Nội dung nghiên cứu",
+            "text": "- Thu thập, làm sạch và xử lý bộ dữ liệu công khai Hotel Booking Demand (Kaggle)."
+          },
+          {
+            "paragraph_index": "P37",
+            "section": "4.1. Nội dung nghiên cứu",
+            "text": "- Nghiên cứu và ứng dụng các thư viện Python (Scikit-learn, Pandas, NumPy) để huấn luyện mô hình dự đoán giá và tính toán độ tương đồng gợi ý loại phòng/dịch vụ phù hợp."
+          },
+          {
+            "paragraph_index": "P38",
+            "section": "4.1. Nội dung nghiên cứu",
+            "text": "- Xây dựng API kết nối mô hình Machine Learning với hệ thống Website BookingOne."
+          },
+          {
+            "paragraph_index": "P48",
+            "section": "5.1. Phương pháp nghiên cứu",
+            "text": "- Phương pháp nghiên cứu dữ liệu & AI: Thu thập, tiền xử lý bộ dữ liệu Hotel Booking Demand; ứng dụng các thuật toán Học máy (Random Forest, XGBoost) để dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API) để xây dựng hệ tư vấn."
+          },
+          {
+            "paragraph_index": "P61",
+            "section": "5.2. Công nghệ dự kiến sử dụng",
+            "text": "- Thư viện AI & API: Python (Pandas, NumPy, Scikit-learn, XGBoost), Flask API."
+          },
+          {
+            "paragraph_index": "P66",
+            "section": "6. Sản phẩm dự kiến",
+            "text": "- Hệ tư vấn thông minh: Mô hình AI dự đoán mức giá phòng tham khảo và xuất danh sách gợi ý loại phòng cùng các dịch vụ phụ trợ phù hợp nhất."
+          }
+        ]
+      },
+      "doc_2_01_Chuc_Nang_He_Thong_docx": {
+        "file": "D:\\Do_An_Tot_Nghiep\\01_Chuc_Nang_He_Thong.docx",
+        "contains_ml_price_prediction_requirement": false,
+        "pricing_scope_note": "Specifies ONLY deterministic operational database pricing via GIA_PHONG and DATPHONG_GIA_PHONG (no AI/ML price prediction mentioned anywhere in 251 paragraphs).",
+        "verbatim_excerpts": [
+          {
+            "paragraph_index": "P45",
+            "text": "• Kiểm tra giá: yêu cầu GIA_PHONG có bản ghi chính xác cho từng ngày."
+          },
+          {
+            "paragraph_index": "P55",
+            "text": "• Tính giá linh hoạt: lấy giá mới nhất áp dụng cho từng ngày (không yêu cầu bản ghi chính xác từng ngày)."
+          },
+          {
+            "paragraph_index": "P238-P244",
+            "text": "4.7 Quản lý giá phòng (GiaPhongController): Xem bảng giá theo ngày (7-14 ngày), phân biệt ngày thường/cuối tuần (La_Cuoi_Tuan); QuickUpdate; BulkCreate; Sửa/xóa bản ghi giá."
+          },
+          {
+            "paragraph_index": "P276",
+            "text": "GIA_PHONG — Giá phòng theo ngày. Phân biệt ngày thường/cuối tuần (La_Cuoi_Tuan)."
+          },
+          {
+            "paragraph_index": "P279",
+            "text": "DATPHONG_GIA_PHONG — Giá từng đêm đã chốt khi đặt phòng."
+          }
+        ]
+      },
+      "doc_3_Nhom9_docx": {
+        "file": "D:\\Do_An_Tot_Nghiep\\Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+        "contains_ml_price_prediction_requirement": false,
+        "pricing_scope_note": "Specifies deterministic HotelAdmin GIA_PHONG rate calendar management (weekday/weekend/holiday) and places AI hotel recommendation strictly under Future Direction ('Hướng phát triển của dự án'); ZERO ML price prediction requirement.",
+        "verbatim_excerpts": [
+          {
+            "paragraph_index": "P606-P609",
+            "text": "GIAO DIỆN QUẢN LÝ GIÁ PHÒNG (HotelAdmin) — Ý nghĩa: Quản lý bảng giá theo từng loại phòng và từng khoảng thời gian (giá thường, giá cuối tuần, giá lễ). Hiển thị lịch giá dạng bảng với ngày bắt đầu, ngày kết thúc, giá/đêm, loại giá."
+          },
+          {
+            "paragraph_index": "P721-P725",
+            "text": "Hướng phát triển của dự án — Hệ thống có thể được nâng cấp theo hướng: Tích hợp trí tuệ nhân tạo để gợi ý khách sạn phù hợp cho khách hàng."
+          }
+        ]
+      }
+    },
+    "explicit_four_concept_separation": {
+      "concept_a_academic_reference_price_modeling_requirement": {
+        "word_ids": [
+          "WR-AI-008",
+          "WR-AI-009"
+        ],
+        "status": "PASS_E2E_VERIFIED",
+        "definition": "Academic research & empirical comparison of ML regression algorithms (Dummy vs Ridge vs Random Forest vs HistGradientBoosting vs XGBoost) on public Kaggle Hotel Booking Demand dataset with leakage-free chronological splits and MAE/RMSE/R2.",
+        "artifact_evidence": [
+          "BookingOne_AI/src/benchmark_ml_bc162.py",
+          "BookingOne_AI/outputs/bc162_ml_benchmark.json",
+          "evidence/bc174/04_ml_map_catalog/ml_scientific_feasibility_experiment.json"
+        ]
+      },
+      "concept_b_existing_eur_model_hotel_bookings_csv": {
+        "currency": "EUR",
+        "market_and_period": "Portugal (2 hotels: Lisbon City Hotel & Algarve Resort Hotel), 2015-07-01 to 2017-08-31",
+        "clean_rows": 117181,
+        "strict_non_overlapping_date_test_metrics": {
+          "dummy_mean": {
+            "train_seconds": 0.3049,
+            "train": {
+              "mae_eur": 32.1232,
+              "rmse_eur": 42.4253,
+              "r2": 0.0,
+              "median_ae_eur": 26.7154,
+              "mape_percent": 46.21
+            },
+            "validation": {
+              "mae_eur": 30.3625,
+              "rmse_eur": 41.1336,
+              "r2": -0.0197,
+              "median_ae_eur": 22.7704,
+              "mape_percent": 39.91
+            },
+            "test": {
+              "mae_eur": 51.3971,
+              "rmse_eur": 69.5427,
+              "r2": -0.7804,
+              "median_ae_eur": 34.7846,
+              "mape_percent": 34.01
+            },
+            "train_test_r2_gap": 0.7804
+          },
+          "ridge_alpha10": {
+            "train_seconds": 0.3676,
+            "train": {
+              "mae_eur": 21.889,
+              "rmse_eur": 29.7669,
+              "r2": 0.5077,
+              "median_ae_eur": 17.1179,
+              "mape_percent": 29.13
+            },
+            "validation": {
+              "mae_eur": 19.7483,
+              "rmse_eur": 27.2972,
+              "r2": 0.5509,
+              "median_ae_eur": 14.9312,
+              "mape_percent": 25.81
+            },
+            "test": {
+              "mae_eur": 29.1891,
+              "rmse_eur": 39.8739,
+              "r2": 0.4147,
+              "median_ae_eur": 22.1599,
+              "mape_percent": 24.17
+            },
+            "train_test_r2_gap": 0.093
+          },
+          "random_forest": {
+            "train_seconds": 10.3919,
+            "train": {
+              "mae_eur": 6.3672,
+              "rmse_eur": 11.0323,
+              "r2": 0.9324,
+              "median_ae_eur": 3.4663,
+              "mape_percent": 10.47
+            },
+            "validation": {
+              "mae_eur": 20.0652,
+              "rmse_eur": 28.4838,
+              "r2": 0.5111,
+              "median_ae_eur": 14.1765,
+              "mape_percent": 21.93
+            },
+            "test": {
+              "mae_eur": 26.9501,
+              "rmse_eur": 34.9808,
+              "r2": 0.5495,
+              "median_ae_eur": 22.5316,
+              "mape_percent": 22.3
+            },
+            "train_test_r2_gap": 0.3829
+          },
+          "hist_gradient_boosting": {
+            "train_seconds": 4.3434,
+            "train": {
+              "mae_eur": 11.8984,
+              "rmse_eur": 17.548,
+              "r2": 0.8289,
+              "median_ae_eur": 8.2029,
+              "mape_percent": 17.46
+            },
+            "validation": {
+              "mae_eur": 19.3351,
+              "rmse_eur": 27.4026,
+              "r2": 0.5475,
+              "median_ae_eur": 14.2388,
+              "mape_percent": 21.2
+            },
+            "test": {
+              "mae_eur": 26.3769,
+              "rmse_eur": 34.1416,
+              "r2": 0.5709,
+              "median_ae_eur": 21.729,
+              "mape_percent": 20.99
+            },
+            "train_test_r2_gap": 0.258
+          },
+          "xgboost": {
+            "train_seconds": 1.2038,
+            "train": {
+              "mae_eur": 11.8422,
+              "rmse_eur": 17.3372,
+              "r2": 0.833,
+              "median_ae_eur": 8.2739,
+              "mape_percent": 17.07
+            },
+            "validation": {
+              "mae_eur": 19.2161,
+              "rmse_eur": 27.2759,
+              "r2": 0.5517,
+              "median_ae_eur": 13.8908,
+              "mape_percent": 20.72
+            },
+            "test": {
+              "mae_eur": 26.1902,
+              "rmse_eur": 33.9092,
+              "r2": 0.5767,
+              "median_ae_eur": 21.6497,
+              "mape_percent": 20.56
+            },
+            "train_test_r2_gap": 0.2563
+          }
+        },
+        "deduplicated_sensitivity_test_xgboost": {
+          "train_rows": 54289,
+          "test_rows": 14044,
+          "metrics": {
+            "mae_eur": 27.0569,
+            "rmse_eur": 35.2667,
+            "r2": 0.5843,
+            "median_ae_eur": 21.9601,
+            "mape_percent": 20.56
+          }
+        },
+        "usable_for_vietnam_vnd_production": false,
+        "disqualification_proof": [
+          "Geographic & temporal regime mismatch: 2 hotels in Portugal (Lisbon City Hotel + Algarve Resort Hotel) in 2015-2017 vs 63 provinces/cities in Vietnam in 2026+.",
+          "Missing Vietnam market features: no Vietnam province/city, no star rating (1-5 stars), no room area (m2), no Vietnam holiday/Tet/summer coastal calendar, no Vietnam OTA amenity set.",
+          "Non-linear PPP & pricing distortion: Portugal median ADR = 95.00 EUR (~2.6-2.7M VND at naive FX) vs Vietnam 3-4 star urban rooms commonly 450k-1.5M VND; multiplying EUR by FX systematically overprices mid-tier Vietnam rooms by ~1.8x-3.0x and misses provincial/coastal seasonality.",
+          "Scientific policy: EUR model is STRICTLY valid for academic comparison (WR-AI-008/009) and PROHIBITED for Vietnam VND quoting or ML deployment (WR-AI-010)."
+        ]
+      },
+      "concept_c_vietnam_vnd_deployment_requirement": {
+        "word_id": "WR-AI-010",
+        "status": "BLOCKED_EXTERNAL (CHUA_DU_DU_LIEU)",
+        "definition": "Deployable Vietnam VNĐ reference-price predictor responding to customer request features (guests, nights/dates, trip type, province, star rating, amenities).",
+        "strict_integrity_rules": [
+          "NEVER multiply EUR predictions by FX rate to masquerade as Vietnam VNĐ ML.",
+          "NEVER fabricate synthetic prices or train on hidden legacy_seed '[Demo]' formulaic multipliers.",
+          "NEVER inflate sample count by cloning identical flat daily calendar rows across train and test.",
+          "Maintain model_ready=false on GET /api/price-model-status until all 4 real-data readiness thresholds pass."
+        ]
+      },
+      "concept_d_official_mysql_gia_phong_checkout_price": {
+        "source_of_truth": "Live MariaDB GIA_PHONG (+ DATPHONG_GIA_PHONG nightly snapshot at commit + DOITAC tax/fee + MA_GIAM_GIA + transactional FOR UPDATE locks)",
+        "affected_by_ml_or_ai_cache": false,
+        "customer_advisor_honest_display": "WR-AI-011 statistical_reference_vnd (is_ml_prediction=false; min 429,030 / median 1,425,000 / max 3,200,000 VNĐ from live active GIA_PHONG)."
+      }
+    },
+    "database_catalog_and_dataset_evaluation": {
+      "live_mariadb_census": {
+        "khachsan_total": 207,
+        "khachsan_public_active": 4,
+        "khachsan_public_reference": 125,
+        "khachsan_hidden_demo": 67,
+        "khachsan_other_non_public": 11,
+        "loai_phong_total": 557,
+        "loai_phong_public_active": 6,
+        "loai_phong_public_reference": 421,
+        "loai_phong_hidden_demo": 130,
+        "loai_phong_has_base_price_column": false,
+        "public_reference_hotels_with_gia_phong_rows": 0,
+        "public_active_gia_phong_raw_rows": 2208,
+        "public_active_gia_phong_distinct_dates": 368,
+        "public_active_gia_phong_dedup_regimes": 6,
+        "public_active_flat_calendar_inflation_factor": 368.0,
+        "public_active_temporal_weekend_or_seasonal_variation_rows": 0,
+        "hidden_demo_gia_phong_raw_rows": 130,
+        "hidden_demo_gia_phong_distinct_dates": 1,
+        "hidden_demo_gia_phong_dedup_regimes": 130,
+        "hidden_demo_temporal_variation_rows": 0,
+        "verified_commercial_paid_bookings_count": 0
+      },
+      "datphong_gia_phong_audit": {
+        "total_rows": 30,
+        "verified_commercial_production_rows": 0,
+        "scope_breakdown": {
+          "sandbox_unpaid": 13,
+          "staging_unpaid": 11,
+          "staging_deposit": 3,
+          "internal_thesis_paid_unverified": 2,
+          "internal_thesis_unpaid": 1
+        }
+      },
+      "workspace_and_open_vietnam_datasets_audit": [
+        {
+          "dataset": "BookingOne_AI/data/hotel_bookings.csv",
+          "rows": 119390,
+          "target": "adr (EUR, Portugal 2015-2017)",
+          "usable_for_vnd_ml": false,
+          "reason": "Wrong geography, currency, period, and feature schema."
+        },
+        {
+          "dataset": "BookingOne/data_import_batch81_1/datasets/vihorec_hotels.csv (from MinhNguyenDS/ViHoRec)",
+          "rows": 560,
+          "columns": [
+            "hotel_id",
+            "name",
+            "location"
+          ],
+          "usable_for_vnd_ml": false,
+          "reason": "Public academic ViHoRec hotel entity directory ONLY; lacks dated nightly VNĐ room-rate target variable."
+        },
+        {
+          "dataset": "Thu muc moi/tripadvisor.csv",
+          "rows": 20492,
+          "columns": [
+            "Review",
+            "Rating"
+          ],
+          "usable_for_vnd_ml": false,
+          "reason": "Review text and rating only; zero room price column."
+        },
+        {
+          "dataset": "DuLieuDauvao/data.csv",
+          "origin": "UCI Online Retail UK 2010-2011",
+          "usable_for_vnd_ml": false,
+          "reason": "UK giftware invoices, not hotel accommodation."
+        },
+        {
+          "dataset": "Third-party OTA scraping (Agoda / Booking.com / Traveloka)",
+          "usable_for_vnd_ml": false,
+          "reason": "Explicitly prohibited — violates OTA Terms of Service and anti-scraping policies; unacceptable for legitimate commercial or thesis data pipelines."
+        },
+        {
+          "dataset": "Public Vietnam Real Estate Datasets (e.g. Hanoi Housing VND/m2 on Kaggle)",
+          "usable_for_vnd_ml": false,
+          "reason": "Residential property sale price per m2 != nightly hospitality ADR with seasonality/occupancy dynamics."
+        }
+      ]
+    },
+    "controlled_scientific_experiments_summary": {
+      "experiment_1_kaggle_eur_strict_non_overlapping_dates": {
+        "split": {
+          "train_rows": 81973,
+          "val_rows": 17476,
+          "test_rows": 17732,
+          "train_dates": [
+            "2015-07-01",
+            "2017-02-11"
+          ],
+          "val_dates": [
+            "2017-02-12",
+            "2017-05-21"
+          ],
+          "test_dates": [
+            "2017-05-22",
+            "2017-08-31"
+          ],
+          "shared_boundary_dates": 0
+        },
+        "models_test_metrics": {
+          "dummy_mean": {
+            "mae_eur": 51.3971,
+            "rmse_eur": 69.5427,
+            "r2": -0.7804,
+            "train_test_r2_gap": 0.7804
+          },
+          "ridge_alpha10": {
+            "mae_eur": 29.1891,
+            "rmse_eur": 39.8739,
+            "r2": 0.4147,
+            "train_test_r2_gap": 0.093
+          },
+          "random_forest": {
+            "mae_eur": 26.9501,
+            "rmse_eur": 34.9808,
+            "r2": 0.5495,
+            "train_test_r2_gap": 0.3829
+          },
+          "hist_gradient_boosting": {
+            "mae_eur": 26.3769,
+            "rmse_eur": 34.1416,
+            "r2": 0.5709,
+            "train_test_r2_gap": 0.258
+          },
+          "xgboost": {
+            "mae_eur": 26.1902,
+            "rmse_eur": 33.9092,
+            "r2": 0.5767,
+            "train_test_r2_gap": 0.2563
+          }
+        },
+        "deduplicated_sensitivity_xgboost_test": {
+          "mae_eur": 27.0569,
+          "rmse_eur": 35.2667,
+          "r2": 0.5843,
+          "median_ae_eur": 21.9601,
+          "mape_percent": 20.56
+        }
+      },
+      "experiment_2a_strict_real_public_listed_vnd": {
+        "scope": "An_Danh_Muc_Chinh=0 AND Trang_Thai='active' deduplicated per (Ma_Loai_Phong, Gia_Moi_Dem, effective_price_vnd)",
+        "n_samples": 6,
+        "n_hotels": 4,
+        "cv_protocol": "Leave-One-Hotel-Out GroupKFold(n_splits=4)",
+        "features": [
+          "Ten_Tinh_Thanh",
+          "Loai_Hinh",
+          "So_Sao",
+          "Dien_Tich_M2",
+          "So_Nguoi_Lon_Toi_Da",
+          "So_Tre_Em_Toi_Da",
+          "n_hotel_amenities",
+          "n_room_amenities"
+        ],
+        "models": {
+          "dummy_mean": {
+            "oof_group_kfold": {
+              "mae_vnd": 1020242.5,
+              "rmse_vnd": 1181896.3493,
+              "r2": -0.7782,
+              "median_ae_vnd": 853347.0,
+              "mape_percent": 104.81
+            },
+            "mean_fold_mae_vnd": 907681.88,
+            "std_fold_mae_vnd": 353204.83,
+            "mean_train_r2": 0.0,
+            "train_minus_oof_r2_gap": 0.7782
+          },
+          "dummy_median": {
+            "oof_group_kfold": {
+              "mae_vnd": 1020161.6667,
+              "rmse_vnd": 1177302.9022,
+              "r2": -0.7644,
+              "median_ae_vnd": 900000.0,
+              "mape_percent": 97.86
+            },
+            "mean_fold_mae_vnd": 927621.25,
+            "std_fold_mae_vnd": 350820.72,
+            "mean_train_r2": -0.0378,
+            "train_minus_oof_r2_gap": 0.7266
+          },
+          "ridge_alpha10": {
+            "oof_group_kfold": {
+              "mae_vnd": 549235.091,
+              "rmse_vnd": 726269.6311,
+              "r2": 0.3286,
+              "median_ae_vnd": 353464.2107,
+              "mape_percent": 58.28
+            },
+            "mean_fold_mae_vnd": 439935.35,
+            "std_fold_mae_vnd": 329557.25,
+            "mean_train_r2": 0.7489,
+            "train_minus_oof_r2_gap": 0.4203
+          },
+          "random_forest": {
+            "oof_group_kfold": {
+              "mae_vnd": 946676.6028,
+              "rmse_vnd": 1132304.778,
+              "r2": -0.6321,
+              "median_ae_vnd": 853468.7783,
+              "mape_percent": 97.39
+            },
+            "mean_fold_mae_vnd": 829422.77,
+            "std_fold_mae_vnd": 408091.37,
+            "mean_train_r2": 0.2429,
+            "train_minus_oof_r2_gap": 0.875
+          },
+          "xgboost": {
+            "oof_group_kfold": {
+              "mae_vnd": 633900.4792,
+              "rmse_vnd": 744016.8018,
+              "r2": 0.2953,
+              "median_ae_vnd": 515596.875,
+              "mape_percent": 63.18
+            },
+            "mean_fold_mae_vnd": 571569.0,
+            "std_fold_mae_vnd": 254204.58,
+            "mean_train_r2": 0.9366,
+            "train_minus_oof_r2_gap": 0.6413
+          }
+        },
+        "scientific_interpretation": "With only N=6 independent room-price regimes across 4 hotels and 3 provinces (0 temporal variance), degrees of freedom are exhausted (p > n once one-hot encoded). Under leakage-free Leave-One-Hotel-Out CV, tree ensembles (RandomForest, XGBoost) severely underperform or overfit wildly (high train R2 vs poor/negative OOF R2), proving mathematically that N=6 cannot support a deployable Vietnam VND price predictor."
+      },
+      "experiment_2b_diagnostic_hidden_legacy_seed_demo_forensics": {
+        "scope": "DIAGNOSTIC ONLY — includes 46 hidden An_Danh_Muc_Chinh=1 legacy_seed [Demo] hotels (130 rooms) + 4 public hotels (6 rooms) = 136 dedup rows, 50 hotels, 1 single date for hidden hotels (2026-05-01).",
+        "n_samples": 136,
+        "n_hotels": 50,
+        "cv_protocol": "GroupKFold(n_splits=5) grouped by Ma_Khach_San",
+        "features": [
+          "Ten_Tinh_Thanh",
+          "Loai_Hinh",
+          "So_Sao",
+          "Dien_Tich_M2",
+          "So_Nguoi_Lon_Toi_Da",
+          "So_Tre_Em_Toi_Da",
+          "n_hotel_amenities",
+          "n_room_amenities"
+        ],
+        "models": {
+          "dummy_mean": {
+            "oof_group_kfold": {
+              "mae_vnd": 950732.9999,
+              "rmse_vnd": 1168492.9389,
+              "r2": -0.088,
+              "median_ae_vnd": 835688.0734,
+              "mape_percent": 64.83
+            },
+            "mean_fold_mae_vnd": 951398.1,
+            "std_fold_mae_vnd": 188212.74,
+            "mean_train_r2": 0.0,
+            "train_minus_oof_r2_gap": 0.088
+          },
+          "dummy_median": {
+            "oof_group_kfold": {
+              "mae_vnd": 933095.3676,
+              "rmse_vnd": 1204672.7794,
+              "r2": -0.1565,
+              "median_ae_vnd": 772500.0,
+              "mape_percent": 56.42
+            },
+            "mean_fold_mae_vnd": 934906.66,
+            "std_fold_mae_vnd": 259420.42,
+            "mean_train_r2": -0.0557,
+            "train_minus_oof_r2_gap": 0.1008
+          },
+          "ridge_alpha10": {
+            "oof_group_kfold": {
+              "mae_vnd": 302195.8308,
+              "rmse_vnd": 393686.2123,
+              "r2": 0.8765,
+              "median_ae_vnd": 256142.1984,
+              "mape_percent": 17.86
+            },
+            "mean_fold_mae_vnd": 302005.38,
+            "std_fold_mae_vnd": 55254.39,
+            "mean_train_r2": 0.9214,
+            "train_minus_oof_r2_gap": 0.0449
+          },
+          "random_forest": {
+            "oof_group_kfold": {
+              "mae_vnd": 228046.1712,
+              "rmse_vnd": 312929.9785,
+              "r2": 0.922,
+              "median_ae_vnd": 154958.5678,
+              "mape_percent": 11.62
+            },
+            "mean_fold_mae_vnd": 228757.34,
+            "std_fold_mae_vnd": 83635.96,
+            "mean_train_r2": 0.957,
+            "train_minus_oof_r2_gap": 0.035
+          },
+          "xgboost": {
+            "oof_group_kfold": {
+              "mae_vnd": 237719.3015,
+              "rmse_vnd": 312547.3951,
+              "r2": 0.9222,
+              "median_ae_vnd": 173758.875,
+              "mape_percent": 13.02
+            },
+            "mean_fold_mae_vnd": 238512.18,
+            "std_fold_mae_vnd": 97141.8,
+            "mean_train_r2": 0.983,
+            "train_minus_oof_r2_gap": 0.0608
+          }
+        },
+        "cross_check_train_hidden_test_public_real": {
+          "dummy_mean_from_hidden_on_public": {
+            "mae_vnd": 863084.7436,
+            "rmse_vnd": 986112.7506,
+            "r2": -0.2379,
+            "median_ae_vnd": 903769.2308,
+            "mape_percent": 101.57
+          },
+          "random_forest_from_hidden_on_public": {
+            "mae_vnd": 502634.7857,
+            "rmse_vnd": 546201.3585,
+            "r2": 0.6202,
+            "median_ae_vnd": 484720.1668,
+            "mape_percent": 38.51
+          },
+          "predictions_on_6_public_rooms": [
+            {
+              "ma_loai_phong": 1,
+              "hotel": "Saigon Central Hotel",
+              "room": "Phòng Superior Twin",
+              "actual_vnd": 429030.0,
+              "rf_pred_from_demo_vnd": 824864.0,
+              "abs_err_vnd": 395834.0
+            },
+            {
+              "ma_loai_phong": 2,
+              "hotel": "Saigon Central Hotel",
+              "room": "Phòng Deluxe Double",
+              "actual_vnd": 1050000.0,
+              "rf_pred_from_demo_vnd": 880927.0,
+              "abs_err_vnd": 169073.0
+            },
+            {
+              "ma_loai_phong": 3,
+              "hotel": "Saigon Luxury Palace",
+              "room": "Luxury Suite",
+              "actual_vnd": 2200000.0,
+              "rf_pred_from_demo_vnd": 1483674.0,
+              "abs_err_vnd": 716326.0
+            },
+            {
+              "ma_loai_phong": 4,
+              "hotel": "Hanoi Lake View Hotel",
+              "room": "Lake View Room",
+              "actual_vnd": 1250000.0,
+              "rf_pred_from_demo_vnd": 880077.0,
+              "abs_err_vnd": 369923.0
+            },
+            {
+              "ma_loai_phong": 5,
+              "hotel": "Danang Beach Resort",
+              "room": "Ocean Deluxe",
+              "actual_vnd": 1600000.0,
+              "rf_pred_from_demo_vnd": 2173607.0,
+              "abs_err_vnd": 573607.0
+            },
+            {
+              "ma_loai_phong": 6,
+              "hotel": "Danang Beach Resort",
+              "room": "Beach Suite",
+              "actual_vnd": 3200000.0,
+              "rf_pred_from_demo_vnd": 2408953.0,
+              "abs_err_vnd": 791047.0
+            }
+          ]
+        },
+        "forensic_synthetic_seed_detection": {
+          "hidden_hotels_with_multi_room_types": 43,
+          "hotels_matching_deterministic_1_00_1_35_1_85_formula": 41,
+          "formula_match_rate_percent": 95.35,
+          "top_ratio_patterns": [
+            {
+              "ratios": [
+                1.0,
+                1.352,
+                1.848
+              ],
+              "hotel_count": 6
+            },
+            {
+              "ratios": [
+                1.0,
+                1.35,
+                1.85
+              ],
+              "hotel_count": 5
+            },
+            {
+              "ratios": [
+                1.0,
+                1.351,
+                1.849
+              ],
+              "hotel_count": 4
+            },
+            {
+              "ratios": [
+                1.0,
+                1.349,
+                1.851
+              ],
+              "hotel_count": 4
+            },
+            {
+              "ratios": [
+                1.0,
+                1.348,
+                1.852
+              ],
+              "hotel_count": 3
+            }
+          ],
+          "promo_to_listed_ratio_value_counts": {
+            "0.899": 22,
+            "0.901": 22,
+            "0.9": 20,
+            "0.898": 7,
+            "0.897": 3
+          },
+          "sample_hotels": [
+            {
+              "Ma_Khach_San": 8,
+              "Ten_Khach_San": "[Demo] Saigon Riverside Boutique",
+              "prices_listed": [
+                1450000.0,
+                1960000.0,
+                2680000.0
+              ],
+              "ratios_to_base": [
+                1.0,
+                1.352,
+                1.848
+              ]
+            },
+            {
+              "Ma_Khach_San": 9,
+              "Ten_Khach_San": "[Demo] Thảo Điền Garden Villa",
+              "prices_listed": [
+                2100000.0,
+                2840000.0,
+                3880000.0
+              ],
+              "ratios_to_base": [
+                1.0,
+                1.352,
+                1.848
+              ]
+            },
+            {
+              "Ma_Khach_San": 10,
+              "Ten_Khach_San": "[Demo] Tân Sơn Nhất Plaza Hotel",
+              "prices_listed": [
+                850000.0,
+                1150000.0,
+                1570000.0
+              ],
+              "ratios_to_base": [
+                1.0,
+                1.353,
+                1.847
+              ]
+            },
+            {
+              "Ma_Khach_San": 11,
+              "Ten_Khach_San": "[Demo] Bến Thành Avenue Stay",
+              "prices_listed": [
+                1250000.0,
+                1690000.0,
+                2310000.0
+              ],
+              "ratios_to_base": [
+                1.0,
+                1.352,
+                1.848
+              ]
+            },
+            {
+              "Ma_Khach_San": 12,
+              "Ten_Khach_San": "[Demo] Old Quarter Lantern Hotel",
+              "prices_listed": [
+                1300000.0,
+                1760000.0,
+                2400000.0
+              ],
+              "ratios_to_base": [
+                1.0,
+                1.354,
+                1.846
+              ]
+            }
+          ]
+        },
+        "why_hidden_demo_cannot_be_used_for_production_ml": [
+          "Forensic proof of synthetic seeding: the vast majority of hidden An_Danh_Muc_Chinh=1 hotels follow an exact deterministic 3-tier multiplier formula (1.00x / 1.35x / 1.85x of base price) stored on a single date (2026-05-01) with Nguon_Cap_Nhat='legacy_seed'.",
+          "High GroupKFold R2 on hidden demo hotels reflects recovering the synthetic seed generator's star/area/type lookup table — NOT real Vietnamese hotel market equilibrium!",
+          "Zero temporal/seasonal/weekend variance: all 130 hidden rows share a single date (2026-05-01), making it impossible to model 'so ngay / loai chuyen di / cuoi tuan / mua vu' required by 4_DangXuanDuc.docx.",
+          "Violates anti-fabrication scientific ethics: hidden '[Demo]' seed records were explicitly quarantined (An_Danh_Muc_Chinh=1) to prevent demo inflation."
+        ]
+      },
+      "experiment_2c_flat_calendar_leakage_trap": {
+        "description": "Demonstrates why naive random 80/20 split on 2,208 flat-cloned public GIA_PHONG rows produces fraudulent R2=1.0000 / MAE=0 VND.",
+        "raw_cloned_rows": 2208,
+        "dedup_unique_regimes": 6,
+        "inflation_ratio": 368.0,
+        "naive_random_split_rf_metrics": {
+          "mae_vnd": 0.0,
+          "rmse_vnd": 0.0,
+          "r2": 1.0,
+          "median_ae_vnd": 0.0,
+          "mape_percent": 0.0
+        },
+        "scientific_warning": "This 0.0 VND MAE / 1.0000 R2 is 100% pure row-duplication leakage across 368 identical flat calendar dates and MUST NEVER be reported as ML model performance."
+      }
+    },
+    "mathematical_proof_why_chua_du_du_lieu_must_stand": [
+      "1. Sample size collapse after honest deduplication: Live public active GIA_PHONG has 2,208 rows across 368 dates, but 100% are flat-cloned daily repeats of ONLY N = 6 distinct room-price regimes across 4 hotels and 3 provinces (inflation factor 368.0x). The 125 public reference hotels have 0 rows in GIA_PHONG and LOAI_PHONG has no base price column.",
+      "2. Degrees-of-freedom exhaustion & tree failure (Exp 2A): Under leakage-free Leave-One-Hotel-Out CV (k=4, N=6), one-hot encoding yields p > n; RandomForest collapses to OOF R2 = -0.6321 (MAE = 946,677 VND, worse than variance), XGBoost R2 = 0.2953 (MAE = 633,900 VND), and even Ridge still suffers MAE = 549,235 VND (~35%+ error).",
+      "3. Zero temporal/behavioral variance: Public active GIA_PHONG has 0 dates with weekday/weekend/holiday/seasonal rate changes (eff_min == eff_max for all 6 rooms), making it mathematically impossible to estimate partial derivatives with respect to arrival date, stay length, or season requested in 4_DangXuanDuc.docx (P23).",
+      "4. Hidden legacy_seed [Demo] quarantine validated forensically (Exp 2B): 41 of 43 multi-room hidden hotels (95.35%) obey an exact synthetic deterministic multiplier formula (1.00x / 1.35x / 1.85x base price, 0.90x promo ratio) stamped on a single date (2026-05-01). Although GroupKFold R2 reaches 0.9222 inside the synthetic distribution, transferring that RF to the 6 real public rooms doubles MAE to 502,635 VND, proving the model merely memorized the synthetic seed formula.",
+      "5. Zero verified commercial transactions: DATPHONG_GIA_PHONG contains 30 rows across internal_thesis/staging/sandbox scopes and 0 verified production commercial paid bookings."
+    ],
+    "legitimate_data_acquisition_pipeline_and_schema": {
+      "unlock_thresholds_mandatory": {
+        "min_deduplicated_real_price_regimes": 200,
+        "min_active_verified_partner_hotels": 20,
+        "min_provinces_covered": 6,
+        "min_dates_with_genuine_rate_variation": 12,
+        "min_verified_commercial_paid_bookings": 10,
+        "max_flat_cloning_inflation_allowed_in_training_set": "1.0x (mandatory deduplication by (Ma_Loai_Phong, regime_hash) before split)"
+      },
+      "legitimate_sources_ranked": [
+        "Primary (Commercial Go-Live): Partner-entered rate calendars in GIA_PHONG (with weekday/weekend/holiday/seasonal rates) + confirmed production DATPHONG_GIA_PHONG snapshots from onboarded BookingOne hotels under partner T&C data-analytics clause.",
+        "Secondary (Pre-Launch Cold-Start Pilot): Voluntary partner rate-card CSV/JSON upload with explicit written partner consent stored in a dedicated staging table (LICH_SU_GIA_THI_TRUONG_DOI_TAC) with provenance, consent document ID, and effective date range.",
+        "Tertiary (Macro Seasonality Covariates — Open Legal Data): General Statistics Office of Vietnam (GSO / Tổng cục Thống kê) monthly tourism arrivals & CPI accommodation indices + Vietnam public holiday calendar (Tết, 30/4-1/5, 2/9) as exogenous covariates."
+      ],
+      "proposed_additive_schema_for_future_ingestion": {
+        "table": "LICH_SU_GIA_THI_TRUONG_DOI_TAC",
+        "columns": [
+          "Ma_Ban_Ghi BIGINT AUTO_INCREMENT PRIMARY KEY",
+          "Ma_Khach_San INT NOT NULL (FK -> KHACHSAN)",
+          "Ma_Loai_Phong INT NULL (FK -> LOAI_PHONG)",
+          "Ma_Tinh_Thanh INT NOT NULL (FK -> TINH_THANH)",
+          "Ngay_Ap_Dung DATE NOT NULL",
+          "La_Cuoi_Tuan TINYINT(1) NOT NULL",
+          "Mua_Vu ENUM('thap_diem','binh_thuong','cao_diem_he','le_tet') NOT NULL",
+          "Gia_Niem_Yet_VND DECIMAL(12,2) NOT NULL",
+          "Gia_Thuc_Te_VND DECIMAL(12,2) NOT NULL",
+          "Nguon_Du_Lieu ENUM('partner_rate_card_consented','production_gia_phong','production_booking_settled') NOT NULL",
+          "Ma_Ho_So_Dong_Y VARCHAR(100) NOT NULL COMMENT 'Partner consent/contract reference'",
+          "Trang_Thai_Xac_Minh ENUM('chua_xac_minh','da_xac_minh') NOT NULL DEFAULT 'chua_xac_minh'",
+          "Created_At DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        ],
+        "training_pipeline_guardrails": [
+          "Deduplicate by (Ma_Loai_Phong, Mua_Vu, La_Cuoi_Tuan, Gia_Thuc_Te_VND) prior to CV.",
+          "Strict GroupKFold by Ma_Khach_San + chronological holdout (never random row split across dates of same room).",
+          "Automated promotion gate: only set model_ready=true when holdout MAE improves over DummyMedian by >= 25% AND R2 >= 0.45 across >= 6 provinces."
+        ]
+      }
+    }
+  },
+  "section_xiii_wr_srch_006_verifiable_coordinates_audit": {
+    "companion_file": "evidence/bc174/04_ml_map_catalog/verified_coordinates_candidates.json",
+    "policy_and_methodology": {
+      "source": "OpenStreetMap Nominatim (https://nominatim.openstreetmap.org/search) — open ODbL data.",
+      "usage_policy_compliance": "Strictly sequential, 1.25s minimum delay (<= 0.8 req/s), descriptive academic User-Agent, local caching, 175 total requests across Pass 1 (129) + Pass 2B (46), ZERO OTA scraping, ZERO coordinate fabrication.",
+      "verification_standard": "Manual + programmatic 1-to-1 cross-check requiring BOTH hotel POI name OR exact house_number+street+ward+province match, zero cross-branch confusion in multi-hotel cities, and zero duplicate osm_id/coords."
+    },
+    "classification_summary": {
+      "total_estimated_hotels_audited": 54,
+      "verified_exact_match_count": 33,
+      "verified_exact_match_breakdown": {
+        "exact_hotel_poi_in_osm": 32,
+        "exact_building_address_in_osm": 1
+      },
+      "street_or_ward_approximate_count": 12,
+      "unverified_keep_centroid_count": 9,
+      "wave2_remaining_estimated_after_safe_update": 21,
+      "verified_unique_osm_ids": 33,
+      "verified_unique_coordinates": 33,
+      "centroid_error_eliminated_km": {
+        "min_km": 0.253,
+        "median_km": 1.513,
+        "max_km": 89.901,
+        "hotels_with_over_10km_error_eliminated": 6
+      },
+      "largest_centroid_errors_eliminated": [
+        {
+          "ma_khach_san": 275,
+          "ten_khach_san": "Mường Thanh Holiday Quảng Bình",
+          "ten_tinh_thanh": "Quảng Trị",
+          "shift_km": 89.901,
+          "osm_ref": "node/6447209434"
+        },
+        {
+          "ma_khach_san": 258,
+          "ten_khach_san": "Mường Thanh Grand Hoàng Mai (Nghệ An)",
+          "ten_tinh_thanh": "Vinh",
+          "shift_km": 64.449,
+          "osm_ref": "node/4385155690"
+        },
+        {
+          "ma_khach_san": 232,
+          "ten_khach_san": "Mường Thanh Grand Quảng Nam",
+          "ten_tinh_thanh": "Đà Nẵng",
+          "shift_km": 62.74,
+          "osm_ref": "node/5167300634"
+        },
+        {
+          "ma_khach_san": 243,
+          "ten_khach_san": "Mường Thanh Grand Hà Tĩnh",
+          "ten_tinh_thanh": "Hà Tĩnh",
+          "shift_km": 57.513,
+          "osm_ref": "node/12887963201"
+        },
+        {
+          "ma_khach_san": 261,
+          "ten_khach_san": "Mường Thanh Luxury Diễn Lâm",
+          "ten_tinh_thanh": "Vinh",
+          "shift_km": 54.462,
+          "osm_ref": "node/14180318427"
+        },
+        {
+          "ma_khach_san": 227,
+          "ten_khach_san": "Mường Thanh Luxury Bắc Giang",
+          "ten_tinh_thanh": "Bắc Ninh",
+          "shift_km": 16.936,
+          "osm_ref": "way/1050691171"
+        },
+        {
+          "ma_khach_san": 242,
+          "ten_khach_san": "Mường Thanh Grand Xa La",
+          "ten_tinh_thanh": "Hà Nội",
+          "shift_km": 9.948,
+          "osm_ref": "way/938437580"
+        },
+        {
+          "ma_khach_san": 240,
+          "ten_khach_san": "Mường Thanh Grand Hà Nội",
+          "ten_tinh_thanh": "Hà Nội",
+          "shift_km": 7.151,
+          "osm_ref": "way/905067707"
+        }
+      ]
+    },
+    "wave2_safe_db_migration_plan": {
+      "safe_update_count": 33,
+      "keep_estimated_count": 21,
+      "reduction_percent": 61.11,
+      "additive_provenance_columns_recommended": [
+        "ALTER TABLE KHACHSAN ADD COLUMN Toa_Do_Nguon_Xac_Minh VARCHAR(120) NULL COMMENT 'VD: osm:way/801958369 hoặc partner_pin' AFTER Muc_Do_Chinh_Xac_Toa_Do;",
+        "ALTER TABLE KHACHSAN ADD COLUMN Toa_Do_Xac_Minh_Luc DATETIME NULL AFTER Toa_Do_Nguon_Xac_Minh;"
+      ],
+      "strict_update_rule": "Wave 2 migration updates ONLY the 33 VERIFIED_EXACT_MATCH hotel IDs from verified_coordinates_candidates.json (setting Toa_Do_Uoc_Luong=0, Muc_Do_Chinh_Xac_Toa_Do='chinh_xac_dia_chi', and recording osm_type/osm_id + timestamp). The remaining 21 hotels (12 STREET_OR_WARD_APPROXIMATE + 9 UNVERIFIED_KEEP_CENTROID) MUST strictly retain Toa_Do_Uoc_Luong=1 until verified by partner onboarding pin or commercial geocoding API approved under WR-SRCH-008.",
+      "safe_update_hotel_ids": [
+        227,
+        228,
+        229,
+        230,
+        231,
+        232,
+        235,
+        238,
+        240,
+        241,
+        242,
+        243,
+        247,
+        248,
+        250,
+        252,
+        254,
+        258,
+        261,
+        262,
+        263,
+        267,
+        269,
+        271,
+        273,
+        274,
+        275,
+        278,
+        279,
+        280,
+        281,
+        282,
+        284
+      ],
+      "keep_estimated_hotel_ids": [
+        233,
+        234,
+        236,
+        237,
+        244,
+        245,
+        246,
+        249,
+        255,
+        256,
+        257,
+        259,
+        260,
+        264,
+        265,
+        266,
+        268,
+        270,
+        272,
+        276,
+        283
+      ]
+    }
+  },
+  "section_xiii_image_rights_and_duplicate_governance": {
+    "live_inventory_post_bc173": {
+      "disk_total_image_files": 1534,
+      "image_licenses_json_version": "2.0-bc173",
+      "tracked_disk_files": 1534,
+      "untracked_disk_files": 0,
+      "broken_public_db_paths": 0,
+      "wrong_extension_files_live": 0,
+      "usage_scope_breakdown": {
+        "academic_reference_unlicensed_for_commercial": 986,
+        "internal_illustrative_demo": 414,
+        "cc_attribution_required": 119,
+        "cc0_public_domain": 15,
+        "partner_contract_licensed": 0
+      },
+      "commercial_verified_count": 0,
+      "commercial_use_permitted_count_cc0_pd_only": 15
+    },
+    "critical_governance_defects_found_live": [
+      {
+        "id": "IMG-GOV-P1-01",
+        "severity": "P1-HIGH",
+        "title": "62 Public Reference LOAI_PHONG Rows Across 14 Hotels Carry False-Positive DB Flag Xac_Nhan_Quyen_Hinh_Anh = 1",
+        "live_evidence": "Live SELECT on LOAI_PHONG JOIN ANH_LOAI_PHONG found 62 distinct reference room types across 14 hotels (e.g., KS#146 Meliá Hanoi, KS#152 Vinpearl Resort Nha Trang, KS#154 Sheraton Nha Trang) with Xac_Nhan_Quyen_Hinh_Anh = 1 even though ALL 62 map to commercial_verified=false assets in IMAGE_LICENSES.json (12 internal_illustrative_demo + 50 academic_reference_unlicensed_for_commercial, including mismatched demo files like ba_dinh_lotus_* under Vinpearl/Sheraton).",
+        "wave2_fix": "Reset LOAI_PHONG.Xac_Nhan_Quyen_Hinh_Anh = 0 for all 62 rows where linked ANH_LOAI_PHONG assets lack partner_contract_licensed proof, and enforce server-side guard so Xac_Nhan_Quyen_Hinh_Anh cannot be set to 1 unless verified commercial proof exists."
+      },
+      {
+        "id": "IMG-GOV-P1-02",
+        "severity": "P1-MEDIUM",
+        "title": "13 Cross-Hotel SHA-256 Duplicate Room Image Groups Persist Across Public Hotels (13 Reference Occurrences Missing Mo_Ta Illustrative Disclaimer)",
+        "live_evidence": {
+          "total_groups": 13,
+          "groups_involving_active_bookable_1_to_4": 4,
+          "groups_reference_only": 9,
+          "same_path_reuse_groups": 6,
+          "different_filename_identical_sha256_groups": 7,
+          "public_anh_khachsan_cross_hotel_dups": 0,
+          "groups_summary": [
+            {
+              "sha256_prefix": "baf14444f3e45e9e",
+              "hotel_ids": [
+                201,
+                298
+              ],
+              "involves_active_bookable": false,
+              "same_path_reuse": true,
+              "distinct_paths": [
+                "assets/images/rooms/demo_room_mountain_chalet_1.jpg"
+              ],
+              "hotels": [
+                {
+                  "ma_anh": 907,
+                  "ma_khach_san": 201,
+                  "ten_khach_san": "Hilton Đà Nẵng",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 569,
+                  "ten_loai_phong": "King Two Bedroom Presidential Suite",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                },
+                {
+                  "ma_anh": 908,
+                  "ma_khach_san": 298,
+                  "ten_khach_san": "Ana Mandara Villas Dalat Resort & Spa",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 595,
+                  "ten_loai_phong": "Le Petit Room",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                },
+                {
+                  "ma_anh": 912,
+                  "ma_khach_san": 298,
+                  "ten_khach_san": "Ana Mandara Villas Dalat Resort & Spa",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 599,
+                  "ten_loai_phong": "Grande Suite",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                }
+              ]
+            },
+            {
+              "sha256_prefix": "0e8f585192d371cd",
+              "hotel_ids": [
+                152,
+                344
+              ],
+              "involves_active_bookable": false,
+              "same_path_reuse": false,
+              "distinct_paths": [
+                "assets/images/rooms/ba_dinh_lotus_family.jpg",
+                "assets/images/rooms/tan_son_nhat_plaza_superior.jpg"
+              ],
+              "hotels": [
+                {
+                  "ma_anh": 875,
+                  "ma_khach_san": 152,
+                  "ten_khach_san": "Vinpearl Resort Nha Trang",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 562,
+                  "ten_loai_phong": "Presidential Suite",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                },
+                {
+                  "ma_anh": 924,
+                  "ma_khach_san": 344,
+                  "ten_khach_san": "The Reverie Saigon",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 571,
+                  "ten_loai_phong": "Grand Deluxe Room",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                }
+              ]
+            },
+            {
+              "sha256_prefix": "22511144c36763e5",
+              "hotel_ids": [
+                3,
+                181
+              ],
+              "involves_active_bookable": true,
+              "same_path_reuse": true,
+              "distinct_paths": [
+                "assets/images/rooms/hn_suite.jpg"
+              ],
+              "hotels": [
+                {
+                  "ma_anh": 7,
+                  "ma_khach_san": 3,
+                  "ten_khach_san": "Hanoi Lake View Hotel",
+                  "ks_status": "active",
+                  "ma_loai_phong": 4,
+                  "ten_loai_phong": "Lake View Room",
+                  "mo_ta_missing": false,
+                  "xac_nhan_quyen_hinh_anh": 0
+                },
+                {
+                  "ma_anh": 894,
+                  "ma_khach_san": 181,
+                  "ten_khach_san": "Lotte Hotel Saigon",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 544,
+                  "ten_loai_phong": "Deluxe Room (City / River View)",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                }
+              ]
+            },
+            {
+              "sha256_prefix": "862e62714367ca04",
+              "hotel_ids": [
+                191,
+                201
+              ],
+              "involves_active_bookable": false,
+              "same_path_reuse": false,
+              "distinct_paths": [
+                "assets/images/rooms/my_khe_ocean_standard.jpg",
+                "assets/images/rooms/saigon_riverside_boutique_deluxe.jpg"
+              ],
+              "hotels": [
+                {
+                  "ma_anh": 900,
+                  "ma_khach_san": 191,
+                  "ten_khach_san": "Park Hyatt Saigon",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 542,
+                  "ten_loai_phong": "Lam Son Suite",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                },
+                {
+                  "ma_anh": 904,
+                  "ma_khach_san": 201,
+                  "ten_khach_san": "Hilton Đà Nẵng",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 566,
+                  "ten_loai_phong": "Executive Room (King / Twin)",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                }
+              ]
+            },
+            {
+              "sha256_prefix": "93e5f860c8b6e601",
+              "hotel_ids": [
+                154,
+                181
+              ],
+              "involves_active_bookable": false,
+              "same_path_reuse": false,
+              "distinct_paths": [
+                "assets/images/rooms/ba_dinh_lotus_superior.jpg",
+                "assets/images/rooms/my_khe_ocean_deluxe.jpg"
+              ],
+              "hotels": [
+                {
+                  "ma_anh": 879,
+                  "ma_khach_san": 154,
+                  "ten_khach_san": "Sheraton Nha Trang Hotel & Spa",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 579,
+                  "ten_loai_phong": "Premium Deluxe Room",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                },
+                {
+                  "ma_anh": 896,
+                  "ma_khach_san": 181,
+                  "ten_khach_san": "Lotte Hotel Saigon",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 546,
+                  "ten_loai_phong": "Deluxe Suite",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                }
+              ]
+            },
+            {
+              "sha256_prefix": "b7032d8ff2054349",
+              "hotel_ids": [
+                2,
+                146
+              ],
+              "involves_active_bookable": true,
+              "same_path_reuse": true,
+              "distinct_paths": [
+                "assets/images/rooms/demo_room_indochine_deluxe_1.jpg"
+              ],
+              "hotels": [
+                {
+                  "ma_anh": 5,
+                  "ma_khach_san": 2,
+                  "ten_khach_san": "Saigon Luxury Palace",
+                  "ks_status": "active",
+                  "ma_loai_phong": 3,
+                  "ten_loai_phong": "Luxury Suite",
+                  "mo_ta_missing": false,
+                  "xac_nhan_quyen_hinh_anh": 0
+                },
+                {
+                  "ma_anh": 868,
+                  "ma_khach_san": 146,
+                  "ten_khach_san": "Meliá Hanoi",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 547,
+                  "ten_loai_phong": "Deluxe Room",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                }
+              ]
+            },
+            {
+              "sha256_prefix": "c2d0eb39d64c10b5",
+              "hotel_ids": [
+                152,
+                298
+              ],
+              "involves_active_bookable": false,
+              "same_path_reuse": true,
+              "distinct_paths": [
+                "assets/images/rooms/demo_room_ocean_suite_1.jpg"
+              ],
+              "hotels": [
+                {
+                  "ma_anh": 871,
+                  "ma_khach_san": 152,
+                  "ten_khach_san": "Vinpearl Resort Nha Trang",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 558,
+                  "ten_loai_phong": "Deluxe Room",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                },
+                {
+                  "ma_anh": 910,
+                  "ma_khach_san": 298,
+                  "ten_khach_san": "Ana Mandara Villas Dalat Resort & Spa",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 597,
+                  "ten_loai_phong": "Villa Studio",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                }
+              ]
+            },
+            {
+              "sha256_prefix": "c4971e5e099c8130",
+              "hotel_ids": [
+                201,
+                303
+              ],
+              "involves_active_bookable": false,
+              "same_path_reuse": false,
+              "distinct_paths": [
+                "assets/images/rooms/my_khe_ocean_superior.jpg",
+                "assets/images/rooms/saigon_riverside_boutique_family.jpg"
+              ],
+              "hotels": [
+                {
+                  "ma_anh": 905,
+                  "ma_khach_san": 201,
+                  "ten_khach_san": "Hilton Đà Nẵng",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 567,
+                  "ten_loai_phong": "King One Bedroom Suite",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                },
+                {
+                  "ma_anh": 914,
+                  "ma_khach_san": 303,
+                  "ten_khach_san": "Pullman Danang Beach Resort",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 554,
+                  "ten_loai_phong": "Superior Room",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                }
+              ]
+            },
+            {
+              "sha256_prefix": "cfbb2a4a6f074ddf",
+              "hotel_ids": [
+                157,
+                172
+              ],
+              "involves_active_bookable": false,
+              "same_path_reuse": false,
+              "distinct_paths": [
+                "assets/images/rooms/ben_thanh_avenue_superior.jpg",
+                "assets/images/rooms/han_river_central_standard.jpg"
+              ],
+              "hotels": [
+                {
+                  "ma_anh": 886,
+                  "ma_khach_san": 157,
+                  "ten_khach_san": "JW Marriott Phu Quoc Emerald Bay Resort & Spa",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 553,
+                  "ten_loai_phong": "Three-Bedroom Villa",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                },
+                {
+                  "ma_anh": 887,
+                  "ma_khach_san": 172,
+                  "ten_khach_san": "Holiday Inn Resort Ho Tram Beach",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 583,
+                  "ten_loai_phong": "Standard Room (King / Twin)",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                }
+              ]
+            },
+            {
+              "sha256_prefix": "e0f455c20a34a27e",
+              "hotel_ids": [
+                4,
+                166
+              ],
+              "involves_active_bookable": true,
+              "same_path_reuse": true,
+              "distinct_paths": [
+                "assets/images/rooms/demo_room_garden_villa_1.jpg"
+              ],
+              "hotels": [
+                {
+                  "ma_anh": 11,
+                  "ma_khach_san": 4,
+                  "ten_khach_san": "Danang Beach Resort",
+                  "ks_status": "active",
+                  "ma_loai_phong": 6,
+                  "ten_loai_phong": "Beach Suite",
+                  "mo_ta_missing": false,
+                  "xac_nhan_quyen_hinh_anh": 0
+                },
+                {
+                  "ma_anh": 290,
+                  "ma_khach_san": 166,
+                  "ten_khach_san": "Pandanus Resort",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 154,
+                  "ten_loai_phong": "Bungalow",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 0
+                }
+              ]
+            },
+            {
+              "sha256_prefix": "ead1552b107b2129",
+              "hotel_ids": [
+                303,
+                344
+              ],
+              "involves_active_bookable": false,
+              "same_path_reuse": false,
+              "distinct_paths": [
+                "assets/images/rooms/saigon_riverside_boutique_superior.jpg",
+                "assets/images/rooms/tan_son_nhat_plaza_standard.jpg"
+              ],
+              "hotels": [
+                {
+                  "ma_anh": 915,
+                  "ma_khach_san": 303,
+                  "ten_khach_san": "Pullman Danang Beach Resort",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 555,
+                  "ten_loai_phong": "Deluxe Room",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                },
+                {
+                  "ma_anh": 926,
+                  "ma_khach_san": 344,
+                  "ten_khach_san": "The Reverie Saigon",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 573,
+                  "ten_loai_phong": "Junior Suite",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                }
+              ]
+            },
+            {
+              "sha256_prefix": "f7632cda38707a36",
+              "hotel_ids": [
+                1,
+                194
+              ],
+              "involves_active_bookable": true,
+              "same_path_reuse": true,
+              "distinct_paths": [
+                "assets/images/rooms/demo_room_family_connecting_1.jpg"
+              ],
+              "hotels": [
+                {
+                  "ma_anh": 1,
+                  "ma_khach_san": 1,
+                  "ten_khach_san": "Saigon Central Hotel",
+                  "ks_status": "active",
+                  "ma_loai_phong": 1,
+                  "ten_loai_phong": "Phòng Superior Twin",
+                  "mo_ta_missing": false,
+                  "xac_nhan_quyen_hinh_anh": 0
+                },
+                {
+                  "ma_anh": 345,
+                  "ma_khach_san": 194,
+                  "ten_khach_san": "Sanctuary Ho Tram Resort Community",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 209,
+                  "ten_loai_phong": "Beachfront Luxury Pool Villa",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 0
+                }
+              ]
+            },
+            {
+              "sha256_prefix": "fa8d3e0c8e16f2d5",
+              "hotel_ids": [
+                146,
+                304
+              ],
+              "involves_active_bookable": false,
+              "same_path_reuse": false,
+              "distinct_paths": [
+                "assets/images/rooms/hcm_presidential_suite.jpg",
+                "assets/images/rooms/hn_phong_giadinh.jpg"
+              ],
+              "hotels": [
+                {
+                  "ma_anh": 870,
+                  "ma_khach_san": 146,
+                  "ten_khach_san": "Meliá Hanoi",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 549,
+                  "ten_loai_phong": "The Level Suite",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                },
+                {
+                  "ma_anh": 922,
+                  "ma_khach_san": 304,
+                  "ten_khach_san": "Liberty Central Nha Trang Hotel",
+                  "ks_status": "reference",
+                  "ma_loai_phong": 594,
+                  "ten_loai_phong": "Liberty Central Suite",
+                  "mo_ta_missing": true,
+                  "xac_nhan_quyen_hinh_anh": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "IMG-GOV-P2-01",
+        "severity": "P2",
+        "title": "Existing admin/kiem-duyet-anh/index.php Only Reads Legacy R78.1 Proposal Manifest — Zero Visibility Into IMAGE_LICENSES.json or SHA-256 Duplicates",
+        "live_evidence": "booking_khach_san/admin/kiem-duyet-anh/index.php currently loads only IMAGE_MANIFEST_R78_1.json and has no license-status view, no duplicate-SHA256 view, and no hard anti-misclassification guard."
+      }
+    ],
+    "wave2_image_rights_and_duplicate_governance_module_spec": {
+      "target_route": "/BookingOne/admin/kiem-duyet-anh/index.php (tabbed upgrade preserving existing R78.1 tab + adding Tab 2 'Quản trị Bản quyền Ảnh' & Tab 3 'Cảnh báo Ảnh trùng SHA-256')",
+      "rbac_policy": {
+        "admin": "Full read + governance actions (tag illustrative disclaimer, flag duplicate for partner replacement, attach partner contract proof, promote verified partner photo).",
+        "operator": "Read-only inspection of license status & duplicate alerts (POST governance mutations return HTTP 403).",
+        "hotel_admin_and_customer": "HTTP 403 denied."
+      },
+      "additive_database_schema": {
+        "table": "QUAN_TRI_BAN_QUYEN_ANH",
+        "ddl_summary": [
+          "Ma_Ban_Quyen BIGINT AUTO_INCREMENT PRIMARY KEY",
+          "Duong_Dan_Anh VARCHAR(255) NOT NULL UNIQUE",
+          "Sha256_Hash CHAR(64) NOT NULL (INDEX idx_qtbqa_sha256)",
+          "Pham_Vi_Su_Dung ENUM('academic_reference_unlicensed_for_commercial','internal_illustrative_demo','cc_attribution_required','cc0_public_domain','partner_contract_licensed') NOT NULL DEFAULT 'academic_reference_unlicensed_for_commercial'",
+          "Da_Xac_Minh_Thuong_Mai TINYINT(1) NOT NULL DEFAULT 0",
+          "Can_Ghi_Nguon_Tac_Gia TINYINT(1) NOT NULL DEFAULT 0",
+          "Chuoi_Ghi_Nguon VARCHAR(500) NULL",
+          "Ma_Hop_Dong_Doi_Tac VARCHAR(120) NULL COMMENT 'Required non-empty before Da_Xac_Minh_Thuong_Mai=1'",
+          "Duong_Dan_Chung_Tu VARCHAR(255) NULL COMMENT 'Path inside storage_secure_partner_docs/'",
+          "Trang_Thai_Trung_Lap ENUM('duy_nhat','trung_lap_can_thay','ngoai_le_chuoi_cung_chu') NOT NULL DEFAULT 'duy_nhat'",
+          "Ghi_Chu_Quan_Tri VARCHAR(500) NULL",
+          "Nguoi_Cap_Nhat INT NULL",
+          "Ngay_Cap_Nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+        ]
+      },
+      "hard_anti_commercial_misclassification_guards": [
+        "GUARD-1 (PHP Service Layer in includes/image-governance-functions.php): Reject (HTTP 422 + SECURITY_AUDIT_LOG event 'IMAGE_COMMERCIAL_PROMOTION_BLOCKED') any attempt to set Da_Xac_Minh_Thuong_Mai=1 OR LOAI_PHONG.Xac_Nhan_Quyen_Hinh_Anh=1 if Pham_Vi_Su_Dung != 'partner_contract_licensed' OR Ma_Hop_Dong_Doi_Tac is empty OR Duong_Dan_Chung_Tu does not exist in storage_secure_partner_docs/.",
+        "GUARD-2 (Duplicate Block): Block commercial promotion if Sha256_Hash appears on another hotel owned by a different Ma_Doi_Tac.",
+        "GUARD-3 (UI Visual Distinction): Render explicit color-coded badges: Red 'Phi thương mại (Tham khảo đồ án)', Amber 'Minh họa nội bộ', Blue 'CC BY/BY-SA (Bắt buộc ghi nguồn)', Green 'Đối tác xác thực thương mại (0 ảnh hiện tại)'. Commercial promotion button stays server- and UI-disabled unless valid partner contract proof is attached.",
+        "GUARD-4 (One-Click Hygiene Actions for Wave 2): (a) Batch-reconcile the 62 false-positive LOAI_PHONG.Xac_Nhan_Quyen_Hinh_Anh=1 rows -> 0; (b) Tag illustrative disclaimer in ANH_LOAI_PHONG.Mo_Ta for all 13 duplicate reference rows currently having Mo_Ta IS NULL."
+      ],
+      "wave2_file_ownership": [
+        "NEW: database/bc174_03_coords_and_image_governance.sql",
+        "NEW: booking_khach_san/includes/image-governance-functions.php",
+        "MOD: booking_khach_san/admin/kiem-duyet-anh/index.php"
+      ]
+    }
+  },
+  "section_xiii_wr_srch_008_map_provider_decision_matrix": {
+    "current_bookingone_stack_audit": {
+      "basemap_tiles": "MapLibre GL JS 4.7.1 + OpenFreeMap Liberty vector style (https://tiles.openfreemap.org/styles/liberty) in assets/js/bookingone-map.js & includes/destination-map-picker.php",
+      "fallback_tiles_tos_risk": "Falls back to https://tile.openstreetmap.org/{z}/{x}/{y}.png (OSMF Tile Usage Policy prohibits commercial/production app reliance; risk of IP block).",
+      "geocoding_and_autocomplete": "Customer search autocomplete uses local MariaDB TINH_THANH + KHACHSAN (api-autocomplete.php); hop-tac.php partner onboarding falls back to SVG grid + 11 hardcoded KNOWN_PLACES when GOOGLE_MAPS_API_KEY is empty.",
+      "distance_and_routing": "PHP Haversine (R = 6,371.0 km, straight-line) in includes/search-demand-functions.php & BookingOne_AI/src/tinh_khoang_cach.py; includes/functions.php:1256 already implements optional Google Routes computeRouteMatrix wrapper gated on GOOGLE_MAPS_API_KEY.",
+      "paid_services_subscribed": 0
+    },
+    "providers_comparison_matrix": [
+      {
+        "provider": "MapLibre GL JS + Self-Hosted OSM / Protomaps (PMTiles)",
+        "category": "Open-Source Vector Rendering + Self-Hosted Tiles",
+        "capabilities": {
+          "basemap_tiles": "Yes — single Vietnam PMTiles archive (~150-300 MB) served from Cloudflare R2 / AWS S3 via HTTP Range Requests; 0 per-view SaaS fees.",
+          "geocoding_autocomplete": "Not built-in — requires pairing with self-hosted Pelias/Nominatim (high ops overhead) OR a commercial VN geocoding API (Goong/VietMap).",
+          "routing_distance_matrix": "Not built-in — requires pairing with self-hosted OSRM/Valhalla OR commercial routing API."
+        },
+        "pricing_tiers_2025_2026": {
+          "license_fee": "0 USD (MapLibre BSD-3; Protomaps PMTiles Public Domain / BSD; styles CC0; OSM data ODbL 1.0).",
+          "infrastructure_cost_estimate": "~$0–$15/month on Cloudflare R2 (10 GB storage + zero egress fees) or S3+CloudFront for up to millions of tile requests; avoids metered per-map-load billing completely."
+        },
+        "vietnam_address_accuracy": "Medium (OSM street/POI coverage strong in major cities/hotels, weaker in rural alleys & post-2025 Vietnam administrative ward/province mergers until community updates).",
+        "licensing_and_legal_compliance": "Commercial use 100% permitted under ODbL 1.0 with mandatory visible attribution ('© OpenStreetMap contributors'). Must NOT point commercial traffic at volunteer-run tile.openstreetmap.org or best-effort public OpenFreeMap without self-hosting. Note Vietnam map sovereignty (Hoàng Sa/Trường Sa labels) must be checked on custom tile build.",
+        "integration_effort_on_bookingone": "LOW for tiles (already uses MapLibre GL JS 4.7.1 — swap style URL + add pmtiles protocol plugin in bookingone-map.js & destination-map-picker.php; ~1-2 dev days). HIGH if also self-hosting Pelias + OSRM.",
+        "pros": [
+          "Zero per-map-load fees & zero runaway-bill risk",
+          "Zero vendor lock-in",
+          "Reuses 100% of existing BookingOne MapLibre GL JS code"
+        ],
+        "cons": [
+          "Needs separate geocoding/routing engine for street-level VN addresses & driving distance",
+          "Self-managed monthly Planetiler/Protomaps Vietnam extract refresh"
+        ]
+      },
+      {
+        "provider": "Goong Maps VN (goong.io)",
+        "category": "Vietnam-Native Commercial Map, Geocoding & Routing API",
+        "capabilities": {
+          "basemap_tiles": "Yes — Goong JS SDK (MapLibre/Mapbox GL compatible) + vector tiles tailored for Vietnam.",
+          "geocoding_autocomplete": "Yes — Place Autocomplete, Forward/Reverse Geocoding optimized for Vietnamese alleys (hẻm/ngõ) and local POIs.",
+          "routing_distance_matrix": "Yes — Directions & Distance Matrix API supporting Vietnam motorbike/car one-way & time-restricted streets."
+        },
+        "pricing_tiers_2025_2026": {
+          "free_tier": "Free package up to 30,000 requests/month (~1,000 req/day, 5 req/sec) + 1,000 map loads + signup bonus credit (~$100 equivalent).",
+          "paid_prepaid_vnd": "Basic: 2M–<5M VNĐ prepaid (up to 100k req/mo); Pro: 5M–<10M VNĐ (up to 200k req/mo); Business: 10M+ VNĐ (up to 400k req/mo); unlimited web map views on prepaid tiers; local VND billing & VAT invoice."
+        },
+        "vietnam_address_accuracy": "HIGH — purpose-built for Vietnam street numbers, alleys (hẻm), local POIs, and Vietnamese diacritic/accent-insensitive autocomplete.",
+        "licensing_and_legal_compliance": "Vietnam domestic vendor; compliant with Vietnam geographic sovereignty regulations; issues local VAT invoices in VNĐ; clear prepaid spending cap (prevents surprise USD credit-card overages).",
+        "integration_effort_on_bookingone": "LOW-MEDIUM (~2-3 dev days): Drop-in REST endpoints for Distance Matrix + Geocoding/Autocomplete (can wire directly into hop-tac.php & functions.php alongside existing Google Routes adapter, while keeping MapLibre GL JS).",
+        "pros": [
+          "Best cost-performance for Vietnam startup/SME OTA",
+          "High Vietnamese address/alley accuracy",
+          "VND prepaid billing + VAT invoice + spending predictability",
+          "Compliant with Vietnam map sovereignty"
+        ],
+        "cons": [
+          "Vietnam-only coverage (not suitable if expanding internationally)",
+          "Smaller global ecosystem than Google/Mapbox"
+        ]
+      },
+      {
+        "provider": "VietMap API (vietmap.vn)",
+        "category": "Vietnam Enterprise Geospatial, Compliance & Logistics API",
+        "capabilities": {
+          "basemap_tiles": "Yes — VietMap GL JS (MapLibre-based) vector/raster maps with official Vietnam administrative boundaries.",
+          "geocoding_autocomplete": "Yes — Autocomplete v3, Geocoding, Reverse Geocoding, plus dedicated old-to-new Vietnam 2025 administrative address converter.",
+          "routing_distance_matrix": "Yes — Routing, Distance Matrix, TSP/VRP optimization."
+        },
+        "pricing_tiers_2025_2026": {
+          "free_tier": "Trial/developer sandbox quota via portal; commercial production uses transaction-based VND packages.",
+          "paid_prepaid_vnd": "Transaction-based VND pricing tiers with online budget-to-request calculator on vietmap.vn; local VND contracts & official VAT invoicing."
+        },
+        "vietnam_address_accuracy": "VERY HIGH — gold standard for official Vietnam administrative boundaries, 2025 ward/province merger address normalization, and domestic road regulations.",
+        "licensing_and_legal_compliance": "Licensed domestic Vietnamese geospatial provider; strict compliance with Vietnam map sovereignty & legal decrees; enterprise SLA & local Vietnamese VAT invoicing.",
+        "integration_effort_on_bookingone": "LOW-MEDIUM (~2-3 dev days): VietMap GL JS is MapLibre-compatible; REST Geocoding/Matrix APIs integrate cleanly behind BookingOne provider abstraction.",
+        "pros": [
+          "Strongest Vietnam 2025 administrative-boundary & address-conversion support",
+          "Official sovereignty compliance & local VAT invoicing",
+          "Enterprise SLA for domestic commerce"
+        ],
+        "cons": [
+          "Vietnam-focused only",
+          "Requires commercial quote/package onboarding for full production volumes"
+        ]
+      },
+      {
+        "provider": "Mapbox",
+        "category": "Global Developer Vector Map & Location Platform",
+        "capabilities": {
+          "basemap_tiles": "Yes — Mapbox GL JS (proprietary v2/v3 license) with rich styling.",
+          "geocoding_autocomplete": "Yes — Temporary Geocoding API & Address Autofill.",
+          "routing_distance_matrix": "Yes — Directions & Matrix API."
+        },
+        "pricing_tiers_2025_2026": {
+          "free_tier": "50,000 free Web Map Loads/mo; 100,000 free Temporary Geocoding req/mo; 100,000 free Directions/Matrix elements/mo (credit card required from day 1).",
+          "pay_as_you_go_usd": "Web Map Loads ~$5.00/1k; Temporary Geocoding ~$0.75/1k; Directions ~$2.00/1k; Address Autofill ~$12.50/1k sessions. No default hard spend cap."
+        },
+        "vietnam_address_accuracy": "Medium — good major roads/cities, noticeably weaker than Goong/VietMap/Google on granular Vietnam house numbers, alleys, and 2025 merged wards.",
+        "licensing_and_legal_compliance": "Proprietary license (Mapbox GL JS v2+ requires active token & restricts offline/permanent geocoding storage without Permanent Geocoding tier); USD credit card billing (no local VN VAT invoice); no default hard spend cap.",
+        "integration_effort_on_bookingone": "MEDIUM (~3-4 dev days): Requires migrating from MapLibre GL JS back to proprietary Mapbox GL JS or paying for Mapbox tiles + wiring geocoding/matrix.",
+        "pros": [
+          "Generous monthly free tier (50k loads, 100k geocoding/matrix)",
+          "High global visual quality & global expansion ready"
+        ],
+        "cons": [
+          "Credit card required + no hard spend cap risk",
+          "Weaker Vietnam alley/2025-ward accuracy than Goong/VietMap",
+          "Proprietary SDK lock-in & USD billing"
+        ]
+      },
+      {
+        "provider": "Google Maps Platform",
+        "category": "Global Gold-Standard Places, Maps & Routes Platform",
+        "capabilities": {
+          "basemap_tiles": "Yes — Google Maps JavaScript API (Dynamic Maps).",
+          "geocoding_autocomplete": "Yes — Places Autocomplete (New) & Geocoding API (broadest global POI coverage).",
+          "routing_distance_matrix": "Yes — Routes API computeRouteMatrix (ALREADY scaffolded in BookingOne includes/functions.php:1256!)."
+        },
+        "pricing_tiers_2025_2026": {
+          "free_tier": "Post-March 2025 pricing model replaced universal $200 credit with per-SKU monthly free caps (Essentials: 10,000 free Dynamic Map loads, 10,000 free Geocoding, 10,000 free Places Autocomplete; unused caps do not roll over).",
+          "pay_as_you_go_usd": "Dynamic Maps $7.00/1k loads; Geocoding $5.00/1k; Places Autocomplete $2.83+/1k; Text Search $32–$40/1k depending on FieldMask; Routes Matrix $5.00+/1k elements."
+        },
+        "vietnam_address_accuracy": "HIGH — best global + tourist hotel POI database and live traffic routing; strong in Vietnam cities/resorts, occasional lag on 2025 administrative ward renames compared to VietMap.",
+        "licensing_and_legal_compliance": "Strict Google Maps ToS: prohibits caching/storing Google lat/lng permanently outside allowed Place ID rules (cannot permanently bulk-populate KHACHSAN from Google Geocoding without respecting ToS); USD international billing friction in Vietnam; high cost at scale.",
+        "integration_effort_on_bookingone": "LOW for Routes Matrix & hop-tac.php (hooks already exist for GOOGLE_MAPS_API_KEY in functions.php:1256 & hop-tac.php:350), MEDIUM (~3-4 days) if replacing MapLibre listing/picker maps.",
+        "pros": [
+          "Exact match with original thesis proposal (4_DangXuanDuc.docx Mục 5.2)",
+          "Unmatched hotel POI & real-time traffic routing",
+          "Routes computeRouteMatrix adapter already coded in functions.php"
+        ],
+        "cons": [
+          "Highest cost per 1k requests at scale ($7 maps, $5 geocoding, $32-40 Places Text Search)",
+          "Strict non-storage ToS on geocoded coordinates",
+          "Per-SKU non-rollover free caps & international USD billing friction in VN"
+        ]
+      }
+    ],
+    "recommended_choice_for_owner_approval": {
+      "phase_1_thesis_defense_local": {
+        "stack": "Keep MapLibre GL JS 4.7.1 + OpenFreeMap Liberty + Haversine (R = 6,371 km) + 33 OSM-verified exact hotel coordinates (from Wave 2 update) + honest Toa_Do_Uoc_Luong=1 badge on remaining 21 hotels.",
+        "cost_vnd": 0,
+        "rationale": "100% transparent, zero API key / credit card exposure, verified end-to-end in Chrome & AI pytest, explicitly documented as academic substitute for paid Google Maps API."
+      },
+      "phase_2_vietnam_commercial_golive_recommended": {
+        "primary_recommendation": "Hybrid Cost-Optimal & VN-Compliant Stack: (1) Basemap Tiles = MapLibre GL JS + Self-Hosted Protomaps PMTiles (Vietnam extract on Cloudflare R2/CDN -> ~$0-$15/mo, unlimited views, zero tile.openstreetmap.org ToS violation, preserves 100% existing MapLibre UI) + (2) Vietnam Geocoding, Autocomplete & Road-Distance Matrix = Goong Maps VN (startup/SME budget, prepaid VND, 30k free req/mo) OR VietMap API (if prioritizing 2025 Vietnam administrative boundary conversion & official enterprise SLA).",
+        "alternative_if_international_tourists_priority": "MapLibre GL JS + Self-Hosted Protomaps PMTiles (basemap) + Google Maps Platform Routes API (computeRouteMatrix, already coded in functions.php:1256, staying within 10k free SKU cap initially) for driving-time accuracy only.",
+        "owner_decisions_required": [
+          "OD-MAP-01: Confirm keeping MapLibre + OpenFreeMap + Haversine for graduation thesis defense (0 VND).",
+          "OD-MAP-02: Select commercial Go-Live provider (Option A Recommended: Protomaps PMTiles + Goong/VietMap VN; Option B: Protomaps + Google Routes API; Option C: Full Google Maps Platform).",
+          "OD-MAP-03: Approve Wave 2 DB update of the 33 OSM-verified exact coordinates (reducing estimated hotels from 54 -> 21) while keeping Toa_Do_Uoc_Luong=1 on the remaining 21 until partner verification or paid geocoding."
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,211 @@
+{
+  "manifest_id": "BOOKINGONE_PRODUCTION_RUNTIME_STACK_MANIFEST",
+  "schema_version": "1.0-bc174",
+  "generated_at": "2026-12-06T17:55:00+07:00",
+  "timezone": "Asia/Ho_Chi_Minh (+07:00)",
+  "honesty_and_eol_notice": "Local XAMPP development baseline runs PHP 8.0.30 (EOL 2023-11-26) and MariaDB 10.4.32 (EOL 2024-06-18). Commercial production MUST provision supported LTS runtimes specified below; local dev host is NOT a commercial production host.",
+  "runtime_components": {
+    "php": {
+      "local_dev_observed": {
+        "version": "8.0.30",
+        "sapi": "Apache 2.0 Handler (Win64 ZTS) + CLI",
+        "eol_date": "2023-11-26",
+        "support_status": "EOL_UNSUPPORTED_DEV_ONLY"
+      },
+      "production_target": {
+        "primary": "PHP 8.3 LTS (security support through 2027-12-31)",
+        "alternative": "PHP 8.4 (security support through 2028-12-31)",
+        "sapi": "PHP-FPM behind Nginx 1.26+ (Linux) or Apache 2.4.62+ mod_proxy_fcgi",
+        "static_compat_scan_bc174": {
+          "files_scanned": 186,
+          "implicit_nullable_params": 0,
+          "dynamic_class_properties": 0,
+          "removed_legacy_functions": 0,
+          "php84_fputcsv_escape_calls_to_patch": 7,
+          "php83_ready": true,
+          "php84_ready_after_fputcsv_patch": true
+        },
+        "mandatory_ini_directives": {
+          "expose_php": "Off",
+          "display_errors": "Off",
+          "display_startup_errors": "Off",
+          "log_errors": "On",
+          "date.timezone": "Asia/Ho_Chi_Minh",
+          "memory_limit": "256M",
+          "max_execution_time": "60",
+          "upload_max_filesize": "10M",
+          "post_max_size": "16M",
+          "session.use_strict_mode": 1,
+          "session.use_only_cookies": 1,
+          "session.cookie_httponly": 1,
+          "session.cookie_samesite": "Lax",
+          "session.cookie_secure": 1,
+          "opcache.enable": 1,
+          "opcache.enable_cli": 0,
+          "opcache.memory_consumption": 256,
+          "opcache.interned_strings_buffer": 16,
+          "opcache.max_accelerated_files": 20000,
+          "opcache.validate_timestamps": 0
+        }
+      }
+    },
+    "database": {
+      "local_dev_observed": {
+        "engine": "MariaDB",
+        "version": "10.4.32-MariaDB",
+        "database_name": "ql_datphongkhachsan",
+        "eol_date": "2024-06-18",
+        "support_status": "EOL_UNSUPPORTED_DEV_ONLY",
+        "dataset_summary": {
+          "base_tables": 73,
+          "views": 3,
+          "all_innodb": true,
+          "total_size_mb": 10.922
+        }
+      },
+      "production_target": {
+        "primary": "MariaDB 10.11 LTS (EOL 2028-02-16)",
+        "alternative": "MariaDB 11.4 LTS (EOL 2029-05-29)",
+        "charset_collation": "utf8mb4 / utf8mb4_unicode_ci",
+        "bind_address": "127.0.0.1 (or private VPC IP with require_secure_transport=ON)",
+        "local_infile": 0,
+        "sql_mode": "STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+        "innodb_buffer_pool_size": "1G-4G (50-70% dedicated DB RAM; 512M minimum small VPS)",
+        "least_privilege_accounts": [
+          {
+            "account": "bookingone_app",
+            "grants": "SELECT, INSERT, UPDATE, DELETE, LOCK TABLES, EXECUTE, SHOW VIEW ON ql_datphongkhachsan.*",
+            "super_priv": false
+          },
+          {
+            "account": "bookingone_ai_ro",
+            "grants": "SELECT, SHOW VIEW ON ql_datphongkhachsan.*",
+            "super_priv": false
+          },
+          {
+            "account": "bookingone_backup",
+            "grants": "SELECT, LOCK TABLES, SHOW VIEW, TRIGGER, EVENT ON ql_datphongkhachsan.*",
+            "super_priv": false
+          }
+        ]
+      }
+    },
+    "web_reverse_proxy": {
+      "production_primary": "Nginx 1.26+ (Ubuntu 24.04 LTS / Rocky Linux 9) + TLS 1.2/1.3 + HTTP/2",
+      "production_alternative": "Apache 2.4.62+ (ServerTokens Prod, ServerSignature Off, mod_ssl, mod_headers, mod_deflate, mod_expires, mod_proxy_fcgi)",
+      "mandatory_security_controls": [
+        "TLS 1.2/1.3 only with AEAD cipher suites and HSTS preload-ready header",
+        "Per-request cryptographic CSP nonce on <script> tags; zero unsafe-eval",
+        "Access log query-string stripping/redaction for receipt_token, token, code, state, vnp_SecureHash, vnp_TmnCode, vnp_TxnRef",
+        "Deny HTTP access to /.env, /config, /includes, /classes, /admin/includes, /config_secrets, /storage_secure_config, /database, /cron_*.php, /router.php, IMAGE_LICENSES.json",
+        "Deny PHP execution inside /assets/images/ and upload directories"
+      ]
+    },
+    "ai_recommendation_service": {
+      "runtime": "Python 3.13.1 (dedicated isolated virtualenv, NOT global site-packages)",
+      "lockfile": "BookingOne_AI/requirements.lock",
+      "direct_packages_count": 13,
+      "transitive_packages_count": 24,
+      "pip_check_exit_code": 0,
+      "wsgi_server_windows": "Waitress 3.0.2 (BookingOne_AI/wsgi.py, 127.0.0.1:5000, WAITRESS_THREADS=8, ident=BookingOne-AI)",
+      "wsgi_server_linux": "Gunicorn (gthread workers) or Waitress behind systemd unit on 127.0.0.1:5000",
+      "db_driver": "pymysql==1.2.4 (bookingone_ai_ro least-privilege read-only user)",
+      "auth_control": "Shared 256-bit X-BookingOne-Internal-Token loaded from config_secrets/ai_internal_token.local.env"
+    }
+  },
+  "php_extensions": {
+    "manifest_file": "docs/production_readiness/php_extensions.json",
+    "required_production": [
+      "bcmath",
+      "ctype",
+      "curl",
+      "date",
+      "dom",
+      "fileinfo",
+      "filter",
+      "gd",
+      "hash",
+      "iconv",
+      "json",
+      "libxml",
+      "mbstring",
+      "mysqli",
+      "mysqlnd",
+      "openssl",
+      "pcre",
+      "PDO",
+      "pdo_mysql",
+      "session",
+      "SimpleXML",
+      "SPL",
+      "standard",
+      "xml",
+      "xmlreader",
+      "xmlwriter",
+      "Zend OPcache",
+      "zip",
+      "zlib"
+    ],
+    "recommended_optional": [
+      "intl",
+      "exif",
+      "redis"
+    ],
+    "verified_loaded_on_local_host_count": 40,
+    "verified_openssl_aes_256_gcm": true,
+    "php_extensions_verified_list": [
+      "bcmath",
+      "bz2",
+      "calendar",
+      "Core",
+      "ctype",
+      "curl",
+      "date",
+      "dom",
+      "exif",
+      "fileinfo",
+      "filter",
+      "ftp",
+      "gd",
+      "gettext",
+      "hash",
+      "iconv",
+      "json",
+      "libxml",
+      "mbstring",
+      "mysqli",
+      "mysqlnd",
+      "openssl",
+      "pcre",
+      "PDO",
+      "pdo_mysql",
+      "pdo_sqlite",
+      "Phar",
+      "readline",
+      "Reflection",
+      "session",
+      "SimpleXML",
+      "SPL",
+      "standard",
+      "tokenizer",
+      "xml",
+      "xmlreader",
+      "xmlwriter",
+      "Zend OPcache",
+      "zip",
+      "zlib"
+    ]
+  },
+  "backup_and_scheduler_stack": {
+    "encrypted_backup_cli": "database/backup_crypto.php (native PHP OpenSSL AES-256-GCM B1GCM01 v1 chunked AEAD)",
+    "daily_backup_runner": "database/run_daily_backup.ps1 (-Encrypt, 14-day retention strictly inside backups/automated_daily/)",
+    "master_key_location": "config_secrets/backup_master.key (outside webroot, gitignored, strict NTFS/POSIX ACL)",
+    "scheduler_tasks": [
+      "BookingOne_ReleaseExpiredHolds (every 5 min)",
+      "BookingOne_ExtendRollingCalendar (daily 02:15 +07:00)",
+      "BookingOne_DailyBackup (daily 03:00 +07:00)",
+      "BookingOne_ProcessEmailQueue (every 2 min, Wave 2)"
+    ],
+    "scheduler_principal_policy": "Dedicated least-privilege non-interactive service account (Windows BookingOneSvc / AD gMSA, or Linux bookingone-cron / bookingone-backup nologin users) — NEVER NT AUTHORITY\\SYSTEM or root."
+  }
+}

@@ -216,7 +216,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <?php if ($activeTiersCount > 0): ?>
-            <form method="POST" action="" style="margin:0" onsubmit="return confirm('Tắt ngay toàn bộ cờ Kich_Hoat thương mại trên tất cả 4 hạng về 0?');">
+            <form method="POST" action="" style="margin:0" data-confirm-submit="Tắt ngay toàn bộ cờ Kich_Hoat thương mại trên tất cả 4 hạng về 0?">
                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="disable_all_commercial">
                 <button type="submit" class="ha-btn ha-btn--outline ha-btn--sm" style="border-color:#dc2626;color:#dc2626">

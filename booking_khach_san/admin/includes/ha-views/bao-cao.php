@@ -488,7 +488,7 @@ if ($summary['orders_total'] > 0) {
 
 <?php if (!empty($monthlySeries) || !empty($gatewayRows)): ?>
 <script src="<?= BASE_URL ?>assets/js/vendor/chart.umd.min.js"></script>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function () {
     if (typeof Chart === 'undefined') return;
     var rows = <?= json_encode($monthlySeries, JSON_UNESCAPED_UNICODE) ?>;

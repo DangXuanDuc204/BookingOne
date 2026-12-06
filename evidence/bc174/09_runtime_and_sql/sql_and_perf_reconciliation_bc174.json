@@ -1,0 +1,282 @@
+{
+  "report_id": "BC174_INDEPENDENT_SQL_RUNTIME_AND_PERF_RECONCILIATION",
+  "generated_at": "2026-12-06T19:30:00+07:00",
+  "auditor": "bc174-qa-director",
+  "sole_database": "ql_datphongkhachsan",
+  "git_baseline": "113dfa4+bc174_wave2_wave3",
+  "independence_attestation": {
+    "read_only_sql_audit": true,
+    "product_code_edited": false,
+    "docs_thesis_final_diff": 0,
+    "zero_pii_or_secrets": true
+  },
+  "static_php_and_ai_verification": {
+    "booking_khach_san_php_files": 186,
+    "database_php_files": 12,
+    "total_php_files": 198,
+    "php_lint_passed": 198,
+    "php_lint_failed": 0,
+    "utf8_bom_files": 0,
+    "fputcsv_total_calls": 7,
+    "fputcsv_lt5_arg_calls": 0,
+    "nonced_inline_scripts": 64,
+    "external_scripts": 23,
+    "unnonced_executable_inline_scripts": 0,
+    "pytest_ai_independent_run": {
+      "command": "pytest -q (BookingOne_AI/)",
+      "passed": 64,
+      "failed": 0,
+      "total": 64,
+      "pass_rate_pct": 100.0,
+      "duration_s": 14.4
+    }
+  },
+  "live_services_and_network_security": {
+    "health_php": {
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by": null,
+      "content_encoding": "gzip",
+      "body": {
+        "status": "ok",
+        "db_ok": true,
+        "flask_ai_ok": true,
+        "scheduler_last_run": {
+          "release_expired_holds": "2026-12-06 19:18:01",
+          "rolling_calendar": "2026-12-06T13:22:22+07:00"
+        },
+        "app_tz": "Asia/Ho_Chi_Minh",
+        "timestamp": "2026-12-06T19:21:43+07:00"
+      }
+    },
+    "waitress_ai_5000": {
+      "server_header": "BookingOne-AI",
+      "price_model_status_unauth_http": 401,
+      "price_model_status_auth_http": 200,
+      "readiness": "CHUA_DU_DU_LIEU",
+      "model_ready": false,
+      "is_ml_prediction": false,
+      "checkout_price_source": "mysql_gia_phong",
+      "verified_commercial_paid_rows": 0,
+      "cache_invalidate_unauth_http": 401,
+      "cache_invalidate_auth_http": 200,
+      "flask_endpoints_ast": 6,
+      "flask_url_rules_ast": 7
+    },
+    "mariadb_network_binding": {
+      "listening_sockets": [
+        "TCP    127.0.0.1:3306         0.0.0.0:0              LISTENING       15464"
+      ],
+      "loopback_only_127_0_0_1": true,
+      "wildcard_ipv6_or_ipv4_count": 0
+    },
+    "blocked_web_paths_http": {
+      ".env": 403,
+      "assets/images/IMAGE_LICENSES.json": 403,
+      "config/config.php": 403,
+      "cron_release_expired_holds.php": 403
+    }
+  },
+  "live_mariadb_schema_and_invariants": {
+    "mariadb_version": "10.4.32-MariaDB-log",
+    "databases_count": 14,
+    "bookingone_created_test_demo_dbs": 0,
+    "mariadb_hardening_variables": {
+      "bind_address": "127.0.0.1",
+      "innodb_buffer_pool_size_bytes": 268435456,
+      "innodb_buffer_pool_size_mb": 256,
+      "local_infile": "OFF",
+      "slow_query_log": "ON"
+    },
+    "privilege_and_user_hygiene": {
+      "pma_users_count": 0,
+      "bookingone_db_users": [
+        "bookingone_ai_ro@127.0.0.1",
+        "bookingone_app@127.0.0.1",
+        "bookingone_ai_ro@localhost",
+        "bookingone_app@localhost"
+      ]
+    },
+    "schema_counts": {
+      "base_tables": 76,
+      "views": 3,
+      "foreign_keys": 98,
+      "distinct_indexes": 260
+    },
+    "khachsan_coordinates": {
+      "total_hotels": 207,
+      "osm_nominatim_odbl_verified": 33,
+      "remaining_estimated_toa_do_uoc_luong_1": 21,
+      "reduction_vs_bc173_54_pct": 61.11
+    },
+    "image_rights_governance": {
+      "total_rows": 1534,
+      "commercial_verified_count": 0,
+      "by_trang_thai_ban_quyen": {
+        "academic_reference_unlicensed": 986,
+        "cc_attribution_required": 119,
+        "cc0_public_domain": 15,
+        "demo_seed": 414
+      },
+      "loai_phong_xac_nhan_quyen_1": 0
+    },
+    "zero_baseline_tables": {
+      "PHONG": 0,
+      "PHAN_PHONG_LUUTRU": 0,
+      "PHONG_BAO_TRI_LICH": 0,
+      "YEU_CAU_GIA_HAN": 0,
+      "CHI_PHI_PHAT_SINH_LUUTRU": 0,
+      "LICHSU_LUUTRU": 0,
+      "HOP_DONG_DOI_TAC": 0,
+      "CAU_HINH_HOA_HONG": 0,
+      "LICH_SU_GIA_THI_TRUONG_DOI_TAC": 0
+    },
+    "commercial_governance_locks": {
+      "pin_enabled_hotels": 0,
+      "member_tier_active_rows": 0,
+      "promo_auto_apply_rows": 0,
+      "commercial_verified_bookings": 0,
+      "commercial_verified_net_collected_vnd": 0.0
+    },
+    "operational_cleanliness": {
+      "expired_unreleased_holds": 0,
+      "qa_bookings_713_714": [
+        {
+          "id": 713,
+          "code": "BK2026120647BA96",
+          "status": "da_huy",
+          "pay": "chua_thanh_toan",
+          "total": 943866.0
+        },
+        {
+          "id": 714,
+          "code": "BK20261206B2EA2A",
+          "status": "da_huy",
+          "pay": "chua_thanh_toan",
+          "total": 5130799.0
+        }
+      ],
+      "qa_customer_613_points": 500,
+      "pending_date_change_requests": 0,
+      "phong_ton_anomalies": 0,
+      "phong_ton_dec20_26_nonzero_rows": 0,
+      "email_log_by_status": {
+        "sent": 41,
+        "skipped": 9
+      },
+      "security_audit_log_rows": 188,
+      "owner_bookings_1_to_5_count": 5
+    }
+  },
+  "performance_and_concurrency_reconciliation": {
+    "wave3_benchmark_reference": {
+      "source": "evidence/bc174/07_perf_sec_ai_qa/BC174_PERF_SEC_AI_QA.json",
+      "innodb_buffer_pool_hit_ratio_pct": 99.9997,
+      "slow_queries_delta": 0,
+      "gzip_wire_reduction_pct_range": [
+        81.6,
+        89.4
+      ],
+      "warm_ai_recommendations_p50_ms": 8.53,
+      "abba_deadlock_rounds": "20/20 serialized (0 SQLSTATE 40001)",
+      "oversell_3w_race": "1 committed / 2 rejected (0 negative stock, bit-identical PHONG_TON SHA-256)"
+    },
+    "post_def_qa02_fix_independent_burst": {
+      "target": "http://127.0.0.1/BookingOne/tim-kiem.php?checkin=2026-12-13&checkout=2026-12-15&adults=2&rooms=1",
+      "run_1_32w_64req": {
+        "http_200": 64,
+        "http_503": 0,
+        "aborted_connects_before": 2,
+        "aborted_connects_after": 2,
+        "aborted_connects_delta": 0,
+        "p50_ms": 1065.69,
+        "p95_ms": 1621.56,
+        "max_ms": 2006.93,
+        "wall_s": 2.654
+      },
+      "run_2_32w_64req": {
+        "http_200": 64,
+        "http_503": 0,
+        "aborted_connects_before": 2,
+        "aborted_connects_after": 2,
+        "aborted_connects_delta": 0,
+        "p50_ms": 649.16,
+        "p95_ms": 871.46,
+        "max_ms": 959.59,
+        "wall_s": 1.524
+      },
+      "combined_requests": 128,
+      "combined_http_200": 128,
+      "combined_http_503": 0,
+      "combined_aborted_connects_delta": 0
+    },
+    "honest_host_boundary": "Measured on single Windows dev laptop (<=32 workers). Proves local ZTS thread-safety and concurrency stability; does NOT claim an unmeasured 50-200 CCU production staging soak SLA."
+  },
+  "schedulers_encrypted_backup_and_inventory": {
+    "windows_scheduled_tasks": [
+      {
+        "TaskName": "BookingOne_ReleaseExpiredHolds",
+        "State": "Ready",
+        "LogonType": "Interactive",
+        "LastTaskResult": 0,
+        "NumberOfMissedRuns": 0,
+        "LastRunTime": "2026-12-06T19:23:01",
+        "NextRunTime": "2026-12-06T19:28:00"
+      },
+      {
+        "TaskName": "BookingOne_ExtendRollingCalendar",
+        "State": "Ready",
+        "LogonType": "Interactive",
+        "LastTaskResult": 0,
+        "NumberOfMissedRuns": 0,
+        "LastRunTime": "2026-12-06T13:22:21",
+        "NextRunTime": "2026-12-07T02:15:00"
+      },
+      {
+        "TaskName": "BookingOne_DailyBackup",
+        "State": "Ready",
+        "LogonType": "Interactive",
+        "LastTaskResult": 0,
+        "NumberOfMissedRuns": 0,
+        "LastRunTime": "2026-12-06T17:53:24",
+        "NextRunTime": "2026-12-07T03:00:00"
+      },
+      {
+        "TaskName": "BookingOne_ProcessEmailQueue",
+        "State": "Ready",
+        "LogonType": "Interactive",
+        "LastTaskResult": 0,
+        "NumberOfMissedRuns": 0,
+        "LastRunTime": "2026-12-06T19:21:01",
+        "NextRunTime": "2026-12-06T19:26:00"
+      }
+    ],
+    "all_4_tasks_ready_and_zero_result": true,
+    "aes256_gcm_backup_verification": {
+      "algorithm": "AES-256-GCM",
+      "format_magic": "B1GCM01",
+      "key_id": "3b7036ba",
+      "encrypted_filename": "ql_datphongkhachsan_20261206_175325.sql.enc",
+      "encrypted_bytes": 4475667,
+      "plaintext_bytes": 4475286,
+      "enc_sha256_sidecar_verified": true,
+      "independent_verify_roundtrip_passed": true,
+      "gcm_tag_verified": true,
+      "bit_for_bit_match": true,
+      "offsite_copy_exists": false,
+      "off_host_restore_drill_executed": false
+    },
+    "docs_thesis_final_clean": true,
+    "full_page_route_inventory_1_to_1": {
+      "booking_khach_san_php": 186,
+      "database_php": 12,
+      "flask_endpoints": 6,
+      "flask_url_rules": 7,
+      "cron_cli_entrypoints": 22,
+      "database_sql_files": 89,
+      "docs_production_readiness_files": 16,
+      "requirements_lock_distinct_packages": 37,
+      "synced_1_to_1": true
+    }
+  }
+}

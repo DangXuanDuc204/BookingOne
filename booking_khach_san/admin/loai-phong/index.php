@@ -873,7 +873,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </div>
         </div>
     </div>
-    <script>
+    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
     function previewRoomUpload(inp) {
         var b = document.getElementById('roomUploadPreview'), im = document.getElementById('roomUploadPreviewImg'), m = document.getElementById('roomUploadPreviewMeta');
         if (!inp.files || !inp.files[0]) { if (b) b.style.display = 'none'; return; }

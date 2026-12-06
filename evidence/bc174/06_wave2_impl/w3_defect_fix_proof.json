@@ -1,0 +1,142 @@
+{
+  "meta": {
+    "agent": "bc174-w3-defect-fixer",
+    "cycle": "BC174",
+    "phase": "Wave 3 Surgical Defect Fixing (9/9 Defects & Observations)",
+    "timestamp_local": "2026-12-06T19:03:00+07:00",
+    "status": "PASS",
+    "zero_db_pollution": true,
+    "zero_pii_or_secrets": true,
+    "owned_files_edited": [
+      "booking_khach_san/config/env-loader.php",
+      "BookingOne_AI/tests/test_bc173_ai_hardening.py",
+      "booking_khach_san/admin/he-thong/index.php",
+      "booking_khach_san/includes/booking-ops-functions.php",
+      "booking_khach_san/admin/khach-san/index.php",
+      "booking_khach_san/chi-tiet-don-dat-phong.php",
+      "booking_khach_san/config/config.php",
+      "booking_khach_san/admin/includes/ha-views/khach-san.php"
+    ]
+  },
+  "fixes_summary": {
+    "DEF-BC174-QA-02": {
+      "severity": "P1",
+      "file": "booking_khach_san/config/env-loader.php",
+      "root_cause": "Process-global @putenv()/getenv() race under multi-threaded Windows Apache mpm_winnt (PHP ZTS): Thread B skipped populating $_ENV['DB_PASS'] when Thread A's putenv() was momentarily visible in getenv(), then Thread A RSHUTDOWN cleared process-global DB_PASS causing MariaDB Access denied -> HTTP 503.",
+      "resolution": "Added thread-local static cache (boEnvCacheStore / boEnvManagedKeys), unconditionally populated thread-local $loadedMap, $_ENV, and $_SERVER for every parsed outside-webroot env key while preserving genuine pre-existing Apache SetEnv/CLI overrides, disabled putenv() completely under non-CLI web SAPIs, and updated boEnv() lookup order to thread-local static cache -> $_ENV -> $_SERVER -> getenv() -> default.",
+      "verification": {
+        "live_burst_target": "http://127.0.0.1/BookingOne/tim-kiem.php",
+        "burst_1_32w_64req": {
+          "workers": 32,
+          "requests": 64,
+          "http_200_count": 64,
+          "http_503_count": 0,
+          "aborted_connects_delta": 0,
+          "p50_ms": 565.5,
+          "p95_ms": 790.7,
+          "max_ms": 832.7
+        },
+        "burst_2_32w_64req": {
+          "workers": 32,
+          "requests": 64,
+          "http_200_count": 64,
+          "http_503_count": 0,
+          "aborted_connects_delta": 0,
+          "p50_ms": 534.0,
+          "p95_ms": 688.9,
+          "max_ms": 840.7
+        },
+        "outside_webroot_active": true,
+        "db_env_source": "secure_outside_webroot",
+        "webroot_keys_loaded": 0
+      }
+    },
+    "DEF-BC174-QA-01": {
+      "severity": "P2",
+      "file": "BookingOne_AI/tests/test_bc173_ai_hardening.py",
+      "resolution": "Updated test_bc173_live_mysql_54_centroid_hotels_have_null_distance_and_unverified_coords() to assert len(flagged_hotels) == 21 and len(osm_verified_hotels) == 33 (with Toa_Do_Uoc_Luong == 0), plus verified /api/recommendations (KS #227 within 5km radius) and HybridRoomRecommender emit has_verified_coordinates=True / co_toa_do_xac_minh=True and numeric distance_km across all 33 OSM-verified hotels.",
+      "verification": {
+        "pytest_command": "pytest -q (BookingOne_AI/)",
+        "passed": 64,
+        "failed": 0,
+        "total": 64,
+        "pass_rate_pct": 100.0
+      }
+    },
+    "DEF-BC174-SADM-01": {
+      "severity": "P2",
+      "file": "booking_khach_san/admin/he-thong/index.php",
+      "resolution": "Parsed encryption metadata from backups/automated_daily/latest_backup_manifest.json, verified .sql.enc and .sql.enc.sha256 on disk via hash_file('sha256') + hash_equals(), and rendered explicit AES-256-GCM Encrypted Backup status blocks and badges (.sql.enc filename, .sql.enc.sha256 match, key_id metadata only, roundtrip_decrypt_verified = Khớp nguyên vẹn) inside both #sec-scheduler (DailyBackup) and #sec-backups with zero key material printed.",
+      "verification": {
+        "manifest_ok": true,
+        "algorithm": "AES-256-GCM",
+        "filename": "ql_datphongkhachsan_20261206_175325.sql.enc",
+        "sha256_file": "ql_datphongkhachsan_20261206_175325.sql.enc.sha256",
+        "key_id": "3b7036ba",
+        "enc_file_exists": true,
+        "enc_sha256_match": true,
+        "roundtrip_decrypt_verified": true,
+        "bit_for_bit_match": true,
+        "key_material_exposed": false
+      }
+    },
+    "OBS-BC174-OPS-01": {
+      "severity": "Medium",
+      "file": "booking_khach_san/includes/booking-ops-functions.php",
+      "resolution": "In boRejectDateChangeRequest(), inserted a unified LICH_SU_HO_TRO_DON audit row (Thao_Tac='change_date', Chenh_Lech_Tien=0, original dates/totals unchanged, Ly_Do prefixed with '[TU_CHOI_DOI_NGAY #<id>] ') inside the transaction and invoked boLogSecurityAudit($db, 'date_change_request_rejected', 'info', ...) post-commit. Updated chi-tiet-don-dat-phong.php to exclude '[TU_CHOI_DOI_NGAY %' when resolving $latestDateChange so rejected requests never mislabel totals as '(mới)'.",
+      "verification": {
+        "rollback_tx_test_passed": true,
+        "lich_su_inserted": true,
+        "thao_tac": "change_date",
+        "chenh_lech_tien": 0,
+        "total_unchanged": true,
+        "excluded_from_new_total_label": true,
+        "zero_db_pollution": {
+          "lich_su_delta": 0,
+          "ycdn_delta": 0,
+          "security_audit_log_delta": 0
+        }
+      }
+    },
+    "DEF-BC174-SADM-02_and_OBS-HADM-BC174-02": {
+      "severity": "P3",
+      "files": [
+        "booking_khach_san/admin/khach-san/index.php",
+        "booking_khach_san/admin/includes/ha-views/khach-san.php",
+        "booking_khach_san/config/config.php"
+      ],
+      "resolution": "Refactored all 6 inline onchange/onclick attributes in admin/khach-san/index.php and all 4 inline onchange/onclick attributes in admin/includes/ha-views/khach-san.php into addEventListener bindings inside nonced <script> blocks, and removed 'admin/khach-san/index.php' from $legacyRoutes in config/config.php.",
+      "verification": {
+        "remaining_inline_html_event_attrs_admin_khach_san": 0,
+        "remaining_inline_html_event_attrs_ha_view_khach_san": 0,
+        "live_csp_script_src_attr_none": true,
+        "live_csp_script_src_attr_unsafe_inline": false
+      }
+    },
+    "OBS-CUST-BC174-03_01_02": {
+      "severity": "P3",
+      "files": [
+        "booking_khach_san/chi-tiet-don-dat-phong.php",
+        "booking_khach_san/config/config.php"
+      ],
+      "resolution": "1) Migrated all 3 inline onclick attributes on #cancelModal open/close buttons to data-cancel-modal-action addEventListener bindings inside the nonced <script> block and removed 'chi-tiet-don-dat-phong.php' from $legacyRoutes in config/config.php (enforcing strict script-src-attr 'none'). 2) Stripped internal [LOYALTY_REDEEM:...] machine tag from visible Customer 'Yêu cầu đặc biệt' display (hiding the row cleanly if empty after stripping). 3) Separated incremental date-change diff ('+X ₫ chênh lệch đổi ngày') from total remaining unpaid balance ('Tổng cần thanh toán sau đổi ngày: Y ₫') on both the pending/approved date-change card and top VNPAY banner.",
+      "verification": {
+        "remaining_inline_html_event_attrs_chi_tiet": 0,
+        "live_csp_script_src_attr_none": true,
+        "live_csp_script_src_attr_unsafe_inline": false,
+        "loyalty_tag_strip_unit_cases_passed": "5/5"
+      }
+    },
+    "OBS-HADM-BC174-03": {
+      "severity": "P3",
+      "file": "booking_khach_san/admin/includes/ha-views/khach-san.php",
+      "resolution": "Made #haSelDateChangeMode full-width (grid-column: 1 / -1; width: 100%) with concise, clear Vietnamese option labels ('Cần KS xét duyệt trước khi hiệu lực' / 'Đổi ngày tức thì (tự động)') so zero Vietnamese text clips at right edge across desktop and tablet viewports."
+    }
+  },
+  "static_verification": {
+    "php_lint_files_checked": 7,
+    "php_lint_errors": 0,
+    "utf8_bom_files_checked": 8,
+    "utf8_bom_count": 0
+  }
+}

@@ -272,12 +272,14 @@ $canHotelReply = !empty($hasHotelReplySupport);
                         <td style="text-align:right;white-space:nowrap">
                             <div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
                                 <button type="button" class="ha-btn ha-btn--sm ha-btn--cyan"
-                                        onclick='openReviewDetail(<?= json_encode($payload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>
+                                        data-review-action="detail"
+                                        data-review-payload="<?= htmlspecialchars((string)json_encode($payload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
                                     <i class="fa-regular fa-eye"></i> Chi tiết
                                 </button>
                                 <?php if ($canHotelReply): ?>
                                 <button type="button" class="ha-btn ha-btn--sm <?= $hotelReplyText !== '' ? 'ha-btn--soft-blue' : 'ha-btn--primary' ?>"
-                                        onclick='openHotelReplyModal(<?= json_encode($payload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>
+                                        data-review-action="reply"
+                                        data-review-payload="<?= htmlspecialchars((string)json_encode($payload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
                                     <i class="fa-solid fa-reply"></i> <?= $hotelReplyText !== '' ? 'Sửa phản hồi' : 'Phản hồi' ?>
                                 </button>
                                 <?php endif; ?>
@@ -347,7 +349,7 @@ $canHotelReply = !empty($hasHotelReplySupport);
     </div>
     <?php endif; ?>
 
-    <script>
+    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
     function openReviewDetail(d) {
         var sc = d.scale || (Number(d.score) > 5 ? 10 : 5);
         document.getElementById('rmTitle').textContent = 'Đánh giá #' + d.id + ' · ' + d.score + '/' + sc + ' ★';
@@ -389,5 +391,17 @@ $canHotelReply = !empty($hasHotelReplySupport);
     function escH(s) {
         return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
+    document.querySelectorAll('[data-review-action][data-review-payload]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            try {
+                var d = JSON.parse(btn.getAttribute('data-review-payload') || '{}');
+                if (btn.getAttribute('data-review-action') === 'reply') {
+                    openHotelReplyModal(d);
+                } else {
+                    openReviewDetail(d);
+                }
+            } catch (err) {}
+        });
+    });
     </script>
 </div>

@@ -1,0 +1,112 @@
+# ==============================================================================
+# BookingOne [BC174 GATE 30/34/37] — Production MariaDB 10.11 / 11.4 LTS Config
+# Target path (Linux): /etc/mysql/mariadb.conf.d/90-bookingone-production.cnf
+# Target path (Windows Server): <MARIADB_DIR>\data\my.ini ([mysqld] section)
+#
+# DO NOT overwrite local XAMPP C:\xampp\mysql\bin\my.ini directly with this file!
+# For local XAMPP tuning, use `12_LOCAL_XAMPP_SAFE_HARDENING_PATCHES.md` and
+# `local_xampp_my_ini_patch.txt`.
+# ==============================================================================
+
+[client]
+default-character-set = utf8mb4
+
+[mysqld]
+# --- Network & Interface Hardening ---
+# Bind strictly to loopback when web+DB share host; on separate VPC DB host,
+# bind to private VPC IPv4 ONLY and enable `require_secure_transport = ON`.
+bind-address            = 127.0.0.1
+port                    = 3306
+local_infile            = 0
+skip_symbolic_links     = YES
+skip_name_resolve       = ON
+max_connections         = 200
+max_connect_errors      = 100
+wait_timeout            = 300
+interactive_timeout     = 300
+max_allowed_packet      = 32M
+
+# --- Charset, Collation & Timezone ---
+character-set-server    = utf8mb4
+collation-server        = utf8mb4_unicode_ci
+default-time-zone       = '+07:00'
+
+# --- Strict SQL Integrity Mode (verify regression test pass before rollout) ---
+sql_mode                = STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+
+# --- InnoDB Buffer Pool & Durability (Dedicated 8-16 GB DB host profile) ---
+# Rule of thumb: size innodb_buffer_pool_size to 50-70% of dedicated DB RAM
+# (e.g., 512M on 2GB VPS, 1G on 4GB VPS, 4G on 8GB dedicated DB node).
+innodb_buffer_pool_size        = 1G
+innodb_log_file_size           = 256M
+innodb_log_buffer_size         = 16M
+innodb_flush_log_at_trx_commit = 1
+innodb_flush_method            = O_DIRECT
+innodb_file_per_table          = 1
+innodb_lock_wait_timeout       = 50
+innodb_deadlock_detect         = ON
+
+# --- Temp Tables & Sort Buffers (eliminates 11.26% disk temp-table spills observed on 16M dev) ---
+tmp_table_size          = 128M
+max_heap_table_size     = 128M
+table_open_cache        = 2000
+thread_cache_size       = 32
+
+# --- Binary Logging for 15-Minute RPO Point-in-Time Recovery (PITR) ---
+server-id               = 1
+log_bin                 = /var/log/mysql/bookingone-bin
+binlog_format           = ROW
+binlog_expire_logs_seconds = 1209600
+sync_binlog             = 1
+
+# --- Observability & Slow Query Alerting ---
+log_error               = /var/log/mysql/error.log
+slow_query_log          = 1
+slow_query_log_file     = /var/log/mysql/bookingone-slow.log
+long_query_time         = 0.5
+log_queries_not_using_indexes = 0
+performance_schema      = ON
+
+[mysqldump]
+quick
+single-transaction
+max_allowed_packet      = 32M
+default-character-set   = utf8mb4
+
+
+# ==============================================================================
+# PRODUCTION ACCOUNT PROVISIONING & ROOT ROTATION CHECKLIST (DBA SQL)
+# Execute during initial staging/production provisioning ONLY; store generated
+# 32+ char passwords in Owner password manager / Vault — NEVER commit secrets!
+# ==============================================================================
+#
+# -- 1. Remove anonymous users, test DB, and unused XAMPP phpMyAdmin account:
+# DROP USER IF EXISTS ''@'localhost';
+# DROP USER IF EXISTS 'pma'@'localhost';
+# DROP DATABASE IF EXISTS test;
+#
+# -- 2. Enforce strong 32+ char password on root (or unix_socket auth on Linux):
+# ALTER USER 'root'@'localhost' IDENTIFIED BY '<CHANGE_ME_STRONG_ROOT_32_CHARS>';
+# ALTER USER 'root'@'127.0.0.1' IDENTIFIED BY '<CHANGE_ME_STRONG_ROOT_32_CHARS>';
+# ALTER USER 'root'@'::1'       IDENTIFIED BY '<CHANGE_ME_STRONG_ROOT_32_CHARS>';
+#
+# -- 3. Provision least-privilege PHP runtime account (ZERO SUPER/DROP/GRANT):
+# CREATE USER IF NOT EXISTS 'bookingone_app'@'127.0.0.1' IDENTIFIED BY '<CHANGE_ME_APP_DB_PASS_32_CHARS>';
+# GRANT SELECT, INSERT, UPDATE, DELETE, LOCK TABLES, EXECUTE, SHOW VIEW
+#   ON ql_datphongkhachsan.* TO 'bookingone_app'@'127.0.0.1';
+#
+# -- 4. Provision least-privilege AI read-only account:
+# CREATE USER IF NOT EXISTS 'bookingone_ai_ro'@'127.0.0.1' IDENTIFIED BY '<CHANGE_ME_AI_RO_DB_PASS_32_CHARS>';
+# GRANT SELECT, SHOW VIEW
+#   ON ql_datphongkhachsan.* TO 'bookingone_ai_ro'@'127.0.0.1';
+#
+# -- 5. Provision dedicated logical backup account (read-only + lock/routines/triggers):
+# CREATE USER IF NOT EXISTS 'bookingone_backup'@'127.0.0.1' IDENTIFIED BY '<CHANGE_ME_BACKUP_DB_PASS_32_CHARS>';
+# GRANT SELECT, LOCK TABLES, SHOW VIEW, TRIGGER, EVENT, SHOW DATABASES
+#   ON ql_datphongkhachsan.* TO 'bookingone_backup'@'127.0.0.1';
+#
+# -- 6. Flush & verify ZERO empty passwords and ZERO wildcard '%' accounts:
+# FLUSH PRIVILEGES;
+# SELECT User, Host, plugin, Super_priv, Grant_priv,
+#        (authentication_string = '' AND Password = '') AS has_empty_password
+# FROM mysql.user ORDER BY User, Host;

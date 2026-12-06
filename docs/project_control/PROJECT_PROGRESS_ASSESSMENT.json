@@ -1,7 +1,7 @@
 {
-  "assessment_id": "BC173_PROJECT_PROGRESS_ASSESSMENT",
-  "generated_at": "2026-12-06T16:28:45+07:00",
-  "assessed_by": "qa-director-173",
+  "assessment_id": "BC174_PROJECT_PROGRESS_ASSESSMENT",
+  "generated_at": "2026-12-06T19:30:00+07:00",
+  "assessed_by": "bc174-qa-director",
   "scope": "SOFTWARE_PRODUCT_ONLY (Academic Word/UML/ERD/Slides strictly excluded; docs/thesis_final/ PAUSED 0 diff)",
   "fixed_weights_total_pct": 100.0,
   "groups_count": 22,
@@ -12,10 +12,12 @@
     "bc171_pct": 93.19,
     "bc172_pct": 95.15,
     "bc173_pct": 96.52,
-    "delta_bc173_vs_bc172_pct": 1.37,
-    "delta_bc173_vs_baseline_pct": 9.29
+    "bc174_pct": 97.01,
+    "delta_bc174_vs_bc173_pct": 0.49,
+    "delta_bc174_vs_bc172_pct": 1.86,
+    "delta_bc174_vs_baseline_pct": 9.78
   },
-  "current_software_pct": 96.52,
+  "current_software_pct": 97.01,
   "groups": [
     {
       "id": "SG-01",
@@ -26,7 +28,9 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 5.94,
-      "evidence": "BC173: Killed AI opt-in dark pattern (0/21 pre-checked), added multi-room cart bar, saved-passenger chips, heart favorites on cards, Near Me parity, live navbar points & avatar, synced deposit radio, sold-out/zero-result alternatives & estimated-coord badges; 40 PNGs, 0px overflow."
+      "evidence": "BC173: Killed AI opt-in dark pattern (0/21 pre-checked), added multi-room cart bar, saved-passenger chips, heart favorites on cards, Near Me parity, live navbar points & avatar, synced deposit radio, sold-out/zero-result alternatives & estimated-coord badges; 40 PNGs, 0px overflow.",
+      "bc173_pct": 99,
+      "delta_vs_bc173_pct": 0
     },
     {
       "id": "SG-02",
@@ -37,7 +41,9 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 4.95,
-      "evidence": "BC173: Fixed 768px HotelAdmin topbar (DEF-BC173-HA-01), HotelAdmin daily report table fit (HA-02), P1-Critical admin-v2.js confirm-modal submit bug (OPS-04), Operator multi-room card/voucher (OPS-01..03), SuperAdmin hold copy/points/DailyBackup/768px nowrap (SADM-01..04); 87 Admin PNGs."
+      "evidence": "BC173: Fixed 768px HotelAdmin topbar (DEF-BC173-HA-01), HotelAdmin daily report table fit (HA-02), P1-Critical admin-v2.js confirm-modal submit bug (OPS-04), Operator multi-room card/voucher (OPS-01..03), SuperAdmin hold copy/points/DailyBackup/768px nowrap (SADM-01..04); 87 Admin PNGs.",
+      "bc173_pct": 99,
+      "delta_vs_bc173_pct": 0
     },
     {
       "id": "SG-03",
@@ -48,7 +54,9 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 5.94,
-      "evidence": "BC173: Closed multi-room cart (WR-BOOK-002), username login (WR-AUTH-002), persisted loyalty + profile card (WR-AUTH-011/BOOK-015), saved-passenger autofill (WR-AUTH-012), multi-guest KHACH_O (WR-BOOK-010), date-change VNPAY CTA, stay extensions, partner lookup (WR-AUTH-014), GPS Near Me & Favorites; WR-POST-006 immediate-apply queue caps at 99%."
+      "evidence": "BC173: Closed multi-room cart (WR-BOOK-002), username login (WR-AUTH-002), persisted loyalty + profile card (WR-AUTH-011/BOOK-015), saved-passenger autofill (WR-AUTH-012), multi-guest KHACH_O (WR-BOOK-010), date-change VNPAY CTA, stay extensions, partner lookup (WR-AUTH-014), GPS Near Me & Favorites; WR-POST-006 immediate-apply queue caps at 99%.",
+      "bc173_pct": 99,
+      "delta_vs_bc173_pct": 0
     },
     {
       "id": "SG-04",
@@ -59,7 +67,9 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 2,
       "weighted_score": 4.95,
-      "evidence": "BC173: Closed Hotel Manager PIN PBKDF2 (WR-HA-002), Physical Rooms + Maintenance sync + Check-In/Transfer/Incidental/Check-Out/Housekeeping (#695), Add-hotel submission (WR-HA-003), Sidebar badges vs SQL (WR-HA-017), Daily breakdown report + CSV (WR-HA-022) & Stay extension queue (WR-ADM-014)."
+      "evidence": "BC173: Closed Hotel Manager PIN PBKDF2 (WR-HA-002), Physical Rooms + Maintenance sync + Check-In/Transfer/Incidental/Check-Out/Housekeeping (#695), Add-hotel submission (WR-HA-003), Sidebar badges vs SQL (WR-HA-017), Daily breakdown report + CSV (WR-HA-022) & Stay extension queue (WR-ADM-014).",
+      "bc173_pct": 99,
+      "delta_vs_bc173_pct": 0
     },
     {
       "id": "SG-05",
@@ -67,10 +77,12 @@
       "weight_pct": 5.0,
       "baseline_pct": 90,
       "bc172_pct": 96,
-      "current_pct": 98,
-      "delta_vs_bc172_pct": 2,
-      "weighted_score": 4.9,
-      "evidence": "BC173: Multi-room support card with KHACH_O, loyalty & voucher back-link (DEF-BC173-OPS-01..03), live Chrome Stay Extension Approve #YC8 & Reject #YC9 (DEF-BC173-OPS-04 fixed), read-only admin/phong/ with 403 write protection; 24 PNGs."
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 3,
+      "weighted_score": 4.95,
+      "evidence": "BC174: Closed WR-POST-006 Operator reschedule queue (REQ #24 rejected cleanly, 0 stock change) + OBS-BC174-OPS-01 unified LICH_SU_HO_TRO_DON & SECURITY_AUDIT_LOG reject audit parity + read-only Image Governance RBAC 403; 12 BC174 PNGs.",
+      "bc173_pct": 98,
+      "delta_vs_bc173_pct": 1
     },
     {
       "id": "SG-06",
@@ -81,7 +93,9 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 4.95,
-      "evidence": "BC173: Closed direct Create Hotel (WR-ADM-003), outside-webroot Refund Proof upload GD+RBAC (WR-ADM-009), Promo scope/auto-apply CRUD (WR-ADM-012), Dashboard cancel rate % & 12m partner growth (WR-ADM-016), Member-Tier config UI, partner force-PW (WR-AUTH-004), and 3-task Scheduler Monitor."
+      "evidence": "BC173: Closed direct Create Hotel (WR-ADM-003), outside-webroot Refund Proof upload GD+RBAC (WR-ADM-009), Promo scope/auto-apply CRUD (WR-ADM-012), Dashboard cancel rate % & 12m partner growth (WR-ADM-016), Member-Tier config UI, partner force-PW (WR-AUTH-004), and 3-task Scheduler Monitor.",
+      "bc173_pct": 99,
+      "delta_vs_bc173_pct": 0
     },
     {
       "id": "SG-07",
@@ -92,7 +106,9 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 4.95,
-      "evidence": "BC173: Waitress X-BookingOne-Internal-Token (401/200), Singleflight + 60s SWR + pre-warm + /api/cache/invalidate (12.3x faster cold burst), Toa_Do_Uoc_Luong geo honesty, WR-AI-007 closed-port outage fallback + telemetry, 14/14 diverse personas, 6/6 room types 0 VND drift, 64/64 pytest PASS."
+      "evidence": "BC173: Waitress X-BookingOne-Internal-Token (401/200), Singleflight + 60s SWR + pre-warm + /api/cache/invalidate (12.3x faster cold burst), Toa_Do_Uoc_Luong geo honesty, WR-AI-007 closed-port outage fallback + telemetry, 14/14 diverse personas, 6/6 room types 0 VND drift, 64/64 pytest PASS.",
+      "bc173_pct": 99,
+      "delta_vs_bc173_pct": 0
     },
     {
       "id": "SG-08",
@@ -103,7 +119,9 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 2,
       "weighted_score": 3.96,
-      "evidence": "BC173: Eliminated AI-OPTIN-P1-01 auto-check dark pattern (0/21 unsolicited), explicit opt-in ai_svc_confirmed=1, multi-room mixed-inclusion service billing + #96 Late Checkout lock verified live on #694 (DATPHONG_DICHVU #146)."
+      "evidence": "BC173: Eliminated AI-OPTIN-P1-01 auto-check dark pattern (0/21 unsolicited), explicit opt-in ai_svc_confirmed=1, multi-room mixed-inclusion service billing + #96 Late Checkout lock verified live on #694 (DATPHONG_DICHVU #146).",
+      "bc173_pct": 99,
+      "delta_vs_bc173_pct": 0
     },
     {
       "id": "SG-09",
@@ -114,7 +132,9 @@
       "current_pct": 74,
       "delta_vs_bc172_pct": 0,
       "weighted_score": 2.96,
-      "evidence": "Capped honestly at 74% (unchanged from BC172): VND ML model strictly CHUA_DU_DU_LIEU (model_ready=false, is_ml_prediction=false, 0 verified commercial paid rows — BLOCKED_EXTERNAL)."
+      "evidence": "Capped honestly at 74% (unchanged from BC172): VND ML model strictly CHUA_DU_DU_LIEU (model_ready=false, is_ml_prediction=false, 0 verified commercial paid rows — BLOCKED_EXTERNAL).",
+      "bc173_pct": 74,
+      "delta_vs_bc173_pct": 0
     },
     {
       "id": "SG-10",
@@ -122,10 +142,12 @@
       "weight_pct": 5.0,
       "baseline_pct": 86,
       "bc172_pct": 97,
-      "current_pct": 97,
-      "delta_vs_bc172_pct": 0,
-      "weighted_score": 4.85,
-      "evidence": "Capped honestly at 97%: GPS Near Me Chrome E2E (WR-SRCH-009), btnClear on goi-y-khach-san.php, and 54/54 province-centroid hotels flagged Toa_Do_Uoc_Luong=1 (0 bogus 0.0 km); 54 reference street coordinates & commercial map/routing API (WR-SRCH-008) remain open."
+      "current_pct": 98,
+      "delta_vs_bc172_pct": 1,
+      "weighted_score": 4.9,
+      "evidence": "BC174: Upgraded 33/54 (-61.1%) province-centroid hotels to exact OSM Nominatim ODbL coordinates (verified live on Chrome KS #227 & AI /api/recommendations 33/33 true); capped honestly at 98% because 21/207 reference hotels remain estimated & WR-SRCH-008 awaits Owner decision.",
+      "bc173_pct": 97,
+      "delta_vs_bc173_pct": 1
     },
     {
       "id": "SG-11",
@@ -133,10 +155,12 @@
       "weight_pct": 5.0,
       "baseline_pct": 80,
       "bc172_pct": 96,
-      "current_pct": 96,
-      "delta_vs_bc172_pct": 0,
-      "weighted_score": 4.8,
-      "evidence": "Capped honestly at 96%: 0/1,487 broken paths, 0 oversized public images, 0/1,534 wrong-ext (6/6 losslessly normalized), IMAGE_LICENSES.json 1,534/1,534 honestly reconciled; commercial partner photo licensing & 13 illustrative reference dup groups remain BLOCKED_EXTERNAL."
+      "current_pct": 97,
+      "delta_vs_bc172_pct": 1,
+      "weighted_score": 4.85,
+      "evidence": "BC174: Added QUAN_TRI_BAN_QUYEN_ANH 1,534-row DB governance table + live HTTP 422 commercial-promotion hard guard (0/62 LOAI_PHONG false positives) + 13 cross-hotel SHA-256 duplicate dashboard + GD pixel re-encode on hotel & travel-guide uploads; capped honestly at 97% because 0/1,534 commercial partner photo contracts remain BLOCKED_EXTERNAL.",
+      "bc173_pct": 96,
+      "delta_vs_bc173_pct": 1
     },
     {
       "id": "SG-12",
@@ -147,7 +171,9 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 2,
       "weighted_score": 4.95,
-      "evidence": "BC173: Closed WR-BOOK-002 multi-room cart, WR-BOOK-007 auto-apply promo engine, WR-BOOK-008 opt-in tier discount engine, WR-BOOK-010 multi-guest KHACH_O, WR-BOOK-015 loyalty ledger, WR-POST-004 opt-in tier cancel policy, WR-POST-006 VNPAY price-diff CTA; WR-POST-006 approval queue caps at 99%."
+      "evidence": "BC173: Closed WR-BOOK-002 multi-room cart, WR-BOOK-007 auto-apply promo engine, WR-BOOK-008 opt-in tier discount engine, WR-BOOK-010 multi-guest KHACH_O, WR-BOOK-015 loyalty ledger, WR-POST-004 opt-in tier cancel policy, WR-POST-006 VNPAY price-diff CTA; WR-POST-006 approval queue caps at 99%.",
+      "bc173_pct": 99,
+      "delta_vs_bc173_pct": 0
     },
     {
       "id": "SG-13",
@@ -158,7 +184,9 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 3,
       "weighted_score": 4.95,
-      "evidence": "BC173: Deadlock-free canonical multi-room FOR UPDATE (0 SQLSTATE 40001 across 6 AB-BA rounds + 3-worker oversell race), PHONG + PHAN_PHONG_LUUTRU + PHONG_BAO_TRI_LICH -> PHONG_TON sync, dynamic rolling calendar (1..6 removed), live multi-room #694 auto-expiry stock restoration."
+      "evidence": "BC173: Deadlock-free canonical multi-room FOR UPDATE (0 SQLSTATE 40001 across 6 AB-BA rounds + 3-worker oversell race), PHONG + PHAN_PHONG_LUUTRU + PHONG_BAO_TRI_LICH -> PHONG_TON sync, dynamic rolling calendar (1..6 removed), live multi-room #694 auto-expiry stock restoration.",
+      "bc173_pct": 99,
+      "delta_vs_bc173_pct": 0
     },
     {
       "id": "SG-14",
@@ -169,7 +197,9 @@
       "current_pct": 93,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 4.65,
-      "evidence": "BC173: Hardened VNP-BC173-01..08 (VNPAY_ALLOW_PRODUCTION, Vnp_Transaction_No/Vnp_Pay_Date, QueryDR rate-limit, IPN non-blocking JSON flush, refund OrderInfo & lock order); capped honestly at 93% due to external Sandbox QueryDR 99 / public HTTPS IPN / Prod VNPAY BLOCKED_EXTERNAL."
+      "evidence": "BC173: Hardened VNP-BC173-01..08 (VNPAY_ALLOW_PRODUCTION, Vnp_Transaction_No/Vnp_Pay_Date, QueryDR rate-limit, IPN non-blocking JSON flush, refund OrderInfo & lock order); capped honestly at 93% due to external Sandbox QueryDR 99 / public HTTPS IPN / Prod VNPAY BLOCKED_EXTERNAL.",
+      "bc173_pct": 93,
+      "delta_vs_bc173_pct": 0
     },
     {
       "id": "SG-15",
@@ -180,7 +210,9 @@
       "current_pct": 92,
       "delta_vs_bc172_pct": 2,
       "weighted_score": 3.68,
-      "evidence": "BC173: Multi-room itemized voucher + KHACH_O + explicit loyalty (-500 điểm) + separate incidental summary + outside-webroot refund proof SHA-256 (WR-ADM-009); capped at 92% due to OA-07 #3/#4 cash owner decision & external VNPAY S2S."
+      "evidence": "BC173: Multi-room itemized voucher + KHACH_O + explicit loyalty (-500 điểm) + separate incidental summary + outside-webroot refund proof SHA-256 (WR-ADM-009); capped at 92% due to OA-07 #3/#4 cash owner decision & external VNPAY S2S.",
+      "bc173_pct": 92,
+      "delta_vs_bc173_pct": 0
     },
     {
       "id": "SG-16",
@@ -188,10 +220,12 @@
       "weight_pct": 4.0,
       "baseline_pct": 80,
       "bc172_pct": 87,
-      "current_pct": 89,
-      "delta_vs_bc172_pct": 2,
-      "weighted_score": 3.56,
-      "evidence": "BC173: booking_rescheduled/booking_extended wired (EMAIL_LOG 33/33 sent), SMTP/OAuth secrets moved outside webroot, sandbox suppression; capped at 89% due to interactive Google OAuth (BLOCKED_EXTERNAL), personal Gmail SMTP & missing async SMTP retry queue."
+      "current_pct": 94,
+      "delta_vs_bc172_pct": 7,
+      "weighted_score": 3.76,
+      "evidence": "BC174: Closed WR-BOOK-016 async email queue/retry/backoff/dedup/4th Windows task BookingOne_ProcessEmailQueue/Admin monitor (EMAIL_LOG 41 sent, 9 skipped .local, 0 failed) AND closed all 10 Google OAuth security gaps (PKCE S256, OIDC nonce, RS256 JWKS, 600s state TTL, FOR UPDATE linking, live Chrome accounts.google.com HTTP 200); capped honestly at 94% due to 1-step Owner Google login, commercial SPF/DKIM/DMARC SMTP & prod HTTPS consent BLOCKED_EXTERNAL.",
+      "bc173_pct": 89,
+      "delta_vs_bc173_pct": 5
     },
     {
       "id": "SG-17",
@@ -202,7 +236,9 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 4.95,
-      "evidence": "BC173: 4 additive idempotent migrations (+5 tables -> 73, +24 cols, +16 FKs -> 90, +26 indexes -> 239), 14 DBs / 0 test-demo, least-privilege verified, 0 DB pollution; local MariaDB 10.4 EOL / 16 MB buffer pool caps at 99%."
+      "evidence": "BC173: 4 additive idempotent migrations (+5 tables -> 73, +24 cols, +16 FKs -> 90, +26 indexes -> 239), 14 DBs / 0 test-demo, least-privilege verified, 0 DB pollution; local MariaDB 10.4 EOL / 16 MB buffer pool caps at 99%.",
+      "bc173_pct": 99,
+      "delta_vs_bc173_pct": 0
     },
     {
       "id": "SG-18",
@@ -210,10 +246,12 @@
       "weight_pct": 5.0,
       "baseline_pct": 90,
       "bc172_pct": 96,
-      "current_pct": 98,
-      "delta_vs_bc172_pct": 2,
-      "weighted_score": 4.9,
-      "evidence": "BC173: Secrets outside webroot (config_secrets/ ACL), ServerTokens Prod, X-Powered-By stripped, CSP tightened, Waitress internal token 401/200, POST+CSRF logout (0 BOM), voucher 403 IDOR fix, refund proof outside webroot + GD, Manager PIN PBKDF2; capped at 98% due to EOL PHP/MariaDB, :: bind & CSP inline."
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 3,
+      "weighted_score": 4.95,
+      "evidence": "BC174: Site-wide 128-bit CSPRNG CSP nonces (strict script-src-attr none on storefront + chi-tiet-don-dat-phong.php + admin/khach-san/index.php), MariaDB 127.0.0.1-only + local_infile=OFF + pma dropped, php.ini hardened, HTTP 429 API/financial rate-limits, GD pixel re-encode, HTTP 422 image governance, ZTS thread-safe env-loader.php; capped at 99% due to local EOL PHP/MariaDB, 8 transitional admin sub-pages & HTTPS/HSTS host.",
+      "bc173_pct": 98,
+      "delta_vs_bc173_pct": 1
     },
     {
       "id": "SG-19",
@@ -221,10 +259,12 @@
       "weight_pct": 3.0,
       "baseline_pct": 72,
       "bc172_pct": 95,
-      "current_pct": 97,
-      "delta_vs_bc172_pct": 2,
-      "weighted_score": 2.91,
-      "evidence": "BC173: PHP Zend OPcache ON, Apache mod_deflate gzip ON (78.6%-89.7% reduction), AI Singleflight+SWR+pre-warm (12.3x faster cold burst), warm medians 26-137 ms; capped at 97% due to 16 MB MariaDB buffer pool & pending staging soak test."
+      "current_pct": 98,
+      "delta_vs_bc172_pct": 3,
+      "weighted_score": 2.94,
+      "evidence": "BC174: MariaDB innodb_buffer_pool_size=256 MB (99.9997% hit ratio, 0 slow queries), DEF-BC174-QA-02 ZTS fix verified 128/128 HTTP 200 across 32w/64req x2 bursts (0 HTTP 503, 0 Aborted_connects delta), 20/20 AB-BA 0 deadlocks, 47 boInvalidateAiCache() callsites; capped honestly at 98% pending 50-200 CCU production staging soak test & temp-disk-table tuning.",
+      "bc173_pct": 97,
+      "delta_vs_bc173_pct": 1
     },
     {
       "id": "SG-20",
@@ -232,10 +272,12 @@
       "weight_pct": 3.0,
       "baseline_pct": 96,
       "bc172_pct": 97,
-      "current_pct": 98,
-      "delta_vs_bc172_pct": 1,
-      "weighted_score": 2.94,
-      "evidence": "BC173: All 3 scheduled tasks registered & passing (DailyBackup registered + SHA-256/ACL + Admin UI row, RollingCalendar dynamic, ReleaseExpiredHolds 1,358/1,358), obsolete webroot cron 403; capped at 98% due to Interactive logon mode & pending offsite copy/restore drill."
+      "current_pct": 99,
+      "delta_vs_bc172_pct": 2,
+      "weighted_score": 2.97,
+      "evidence": "BC174: 4/4 Windows Scheduled Tasks Ready & LastTaskResult=0 (added ProcessEmailQueue), AES-256-GCM encrypted DailyBackup (.sql.enc + .sql.enc.sha256 + verify-roundtrip bit-for-bit PASS + Admin UI cards post DEF-BC174-SADM-01), 12-topic 16-file docs/production_readiness/ suite + requirements.lock (37 pkgs); capped at 99% due to Interactive logon mode, offsite copy & off-host restore drill.",
+      "bc173_pct": 98,
+      "delta_vs_bc173_pct": 1
     },
     {
       "id": "SG-21",
@@ -243,10 +285,12 @@
       "weight_pct": 3.0,
       "baseline_pct": 88,
       "bc172_pct": 94,
-      "current_pct": 97,
-      "delta_vs_bc172_pct": 3,
-      "weighted_score": 2.91,
-      "evidence": "BC173: 131/145 (90.34%) Owner Word requirements verified/fixed (0 NOT_IMPLEMENTED, 0 IMPLEMENTED_NOT_VERIFIED, 0 FAIL; only 6 honest PARTIAL, 4 BLOCKED_EXTERNAL, 4 NEED_OWNER_DECISION), 100% auto-computed Master == Traceability sync."
+      "current_pct": 98,
+      "delta_vs_bc172_pct": 4,
+      "weighted_score": 2.94,
+      "evidence": "BC174: 133/145 (91.72%) Owner Word requirements verified/fixed (+2: WR-BOOK-016 & WR-POST-006; 0 NOT_IMPLEMENTED, 0 IMPLEMENTED_NOT_VERIFIED, 0 FAIL; only 4 honest PARTIAL, 4 BLOCKED_EXTERNAL, 4 NEED_OWNER_DECISION), GATE 41 upgraded PASS, 100% auto-computed Master == Traceability sync.",
+      "bc173_pct": 97,
+      "delta_vs_bc173_pct": 1
     },
     {
       "id": "SG-22",
@@ -257,10 +301,12 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 2.97,
-      "evidence": "BC173: 5-AI Independent Acceptance across BOTH live #694 (multi-room + service + loyalty + auto-expiry) & controlled no-deposit #695 (5-hop full stay lifecycle -> 100% cleanup), 127 Chrome PNGs, 19/19 Wave-3 defects/observations fixed & retested."
+      "evidence": "BC173: 5-AI Independent Acceptance across BOTH live #694 (multi-room + service + loyalty + auto-expiry) & controlled no-deposit #695 (5-hop full stay lifecycle -> 100% cleanup), 127 Chrome PNGs, 19/19 Wave-3 defects/observations fixed & retested.",
+      "bc173_pct": 99,
+      "delta_vs_bc173_pct": 0
     }
   ],
-  "anti_inflation_note": "22 fixed weights preserved identically (sum = 100.0%). Refused to inflate to 100% because real evidence-backed constraints remain: VND ML CHUA_DU_DU_LIEU (74%), Google OAuth/SMTP & async retry (89%), OA-07 #3/#4 cash reconciliation (92%), VNPAY S2S QueryDR 99/HTTPS IPN (93%), commercial photo licensing (96%), 54 reference street coords & commercial maps (97%), MariaDB 16 MB buffer pool & staging soak test (97%), Interactive scheduled tasks & off-host restore drill (98%), and local EOL PHP 8.0/MariaDB 10.4 (98%).",
+  "anti_inflation_note": "22 fixed weights preserved identically (sum = 100.0%, zero group at 100%). Refused to inflate to 100% because real evidence-backed constraints remain: VND ML CHUA_DU_DU_LIEU (74%), OA-07 #3/#4 cash & external VNPAY S2S (92%), VNPAY QueryDR 99/HTTPS IPN/Prod (93%), interactive Owner Google sign-in & commercial SMTP (94%), commercial partner photo rights (97%), 21/207 estimated reference coords & WR-SRCH-008 (98%), 50-200 CCU production staging soak test (98%), Interactive scheduled tasks + offsite backup/off-host restore drill (99%), and local EOL PHP 8.0/MariaDB 10.4 (99%).",
   "authoritative_bc173_metrics": {
     "acceptance_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
     "owner_acceptance": "NOT_OWNER_ACCEPTED",
@@ -299,5 +345,44 @@
     "technically_production_ready": false,
     "commercial_golive_ready": false,
     "docs_thesis_final_diff": 0
+  },
+  "authoritative_bc174_metrics": {
+    "acceptance_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
+    "owner_acceptance": "NOT_OWNER_ACCEPTED",
+    "word_145_breakdown": {
+      "PASS_E2E_VERIFIED": 102,
+      "FIXED_AND_RETESTED": 31,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "IMPLEMENTED_NOT_VERIFIED": 0,
+      "NOT_IMPLEMENTED": 0,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4,
+      "FAIL": 0
+    },
+    "word_145_verification_tiers": {
+      "LIVE_E2E_VERIFIED": 123,
+      "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E": 3,
+      "INTERNAL_TEST_ROLLBACK": 7,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4
+    },
+    "word_145_verified_or_fixed_pct": 91.72,
+    "gates_42_counts": {
+      "PASS": 28,
+      "PARTIAL_IMPLEMENTATION": 7,
+      "BLOCKED_EXTERNAL": 7,
+      "NEED_OWNER_DECISION": 0,
+      "FAIL": 0
+    },
+    "gates_42_pass_pct": 66.67,
+    "php_lint_all": "198/198 PASS (186 booking_khach_san + 12 database; 0 UTF-8 BOM, 0 <5-arg fputcsv, 0 un-nonced executable scripts)",
+    "pytest_ai": "64/64 PASS",
+    "open_product_defects": 0,
+    "wave3_defects_and_observations_fixed": "9/9 independently retested PASS (+ 2 minor non-blocking cosmetic observations documented)",
+    "screenshots_bc174": 95,
+    "technically_production_ready": false,
+    "commercial_golive_ready": false,
+    "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI"
   }
 }

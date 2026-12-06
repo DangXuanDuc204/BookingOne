@@ -1,124 +1,820 @@
 {
-  "generated_at": "2026-12-06T12:22:26+07:00",
-  "test_run_id": "BC172_E2E_20261206",
-  "qa_director_verdict": "IN_PROGRESS_WITH_EXTERNAL_BLOCKERS_AND_PARTIAL_GATES",
-  "gates_summary": {
-    "total_gates": 30,
-    "PASS": 27,
-    "PASS_WITH_DOCUMENTED_LIMITATION": 1,
-    "BLOCKED_EXTERNAL": 2,
-    "FAIL": 0
-  },
-  "bc170_fixes_and_defects": [
-    {
-      "id": "AI-MAP-01",
-      "severity": "P1",
-      "status": "FIXED_AND_RETESTED",
-      "desc": "Move tim-kiem.php pagination slice after boFetchHotelRatingSummaries() so paginated cards retain rating summaries"
-    },
-    {
-      "id": "AI-MAP-02",
-      "severity": "P2",
-      "status": "FIXED_AND_RETESTED",
-      "desc": "Fix mobile 390px #selectedDestBadge / Đổi vị trí ghim overlap in destination-map-picker.php & tim-kiem.php"
-    },
-    {
-      "id": "ADM-01",
-      "severity": "P2",
-      "status": "FIXED_AND_RETESTED",
-      "desc": "Add global double-submit protection across 111 Admin v2 POST forms in assets/js/admin-v2.js"
-    },
-    {
-      "id": "CUST-AUDIT-01",
-      "severity": "P2",
-      "status": "FIXED_AND_RETESTED",
-      "desc": "Add global double-submit guard across remaining 16 customer POST form pages in includes/footer.php"
-    },
-    {
-      "id": "CUST-AUDIT-02",
-      "severity": "P3",
-      "status": "FIXED_AND_RETESTED",
-      "desc": "Standardize en-dash – BookingOne title separator on 4 auth pages"
-    },
-    {
-      "id": "ADM-02",
-      "severity": "P2",
-      "status": "FIXED_AND_RETESTED",
-      "desc": "Replace silent hard SQL LIMIT truncation with real COUNT(*)+LIMIT/OFFSET .ha-pagination across 6 admin pages"
-    },
-    {
-      "id": "DEF-BC170-01",
-      "severity": "P2",
-      "status": "FIXED_AND_RETESTED",
-      "desc": "Fix DOM form.id shadowing by <input name=\"id\"> in admin-v2.js:153-155 using form.getAttribute(\"id\") (caught live by QA_OPERATOR)"
-    },
-    {
-      "id": "DEF-BC170-02",
-      "severity": "P3",
-      "status": "FIXED_AND_RETESTED",
-      "desc": "Fix logged-in customer contact_email/contact_name prefill in dat-phong.php using currentUserEmail()/NGUOIDUNG fallback (caught live by QA_CUSTOMER)"
-    },
-    {
-      "id": "DEF-BC170-03",
-      "severity": "P3",
-      "status": "FIXED_AND_RETESTED",
-      "desc": "Replace hardcoded BC168 live row counts in test_bc165_ai_suite.py:617-628 with dynamic live consistency checks -> 51/51 pytest PASS (caught by QA_DIRECTOR)"
-    }
-  ],
+  "generated_at": "2026-12-06T19:30:00+07:00",
+  "synchronized_in_cycle": "BC174_QA_DIRECTOR_FINAL_SYNC",
+  "test_run_id": "BC174_E2E_20261206",
+  "authoritative_qa_commit": "113dfa4+bc174_wave2_wave3",
+  "manifest_sync_commit": "113dfa4",
+  "qa_director_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
   "owner_acceptance_status": "NOT_OWNER_ACCEPTED",
-  "vnpay_classification": {
-    "sandbox_gateway_and_return": "PASS_SANDBOX_GATEWAY",
-    "internal_callback_and_rollback_closure": "PASS_MOCK_CALLBACK_ROLLBACK",
-    "live_public_ipn_and_querydr_s2s": "BLOCKED_EXTERNAL"
-  },
-  "bc170_12_discrepancies_resolved": "12/12 CLOSED_VERIFIED (including DISC-07 FULL_FUNCTION_INVENTORY.json & DISC-08 PRODUCT_PROGRESS.json synchronized in finalization)",
-  "bc171_fixes_and_improvements": [
-    {
-      "id": "BC171-FIX-01",
-      "severity": "P1",
-      "status": "FIXED_AND_VERIFIED",
-      "desc": "Wire VNPAY 2.1.0 server-to-server queryVnpayTransactionDr() into vnpay-return.php + Criterion 9 late_reconciliation_required propagation & dat-phong-thanh-cong.php UI"
-    },
-    {
-      "id": "BC171-FIX-02",
-      "severity": "P1",
-      "status": "FIXED_AND_VERIFIED",
-      "desc": "Fix mobile 390x844 US MM/DD/YYYY date clash (.bo-date-vi-wrap DD/MM/YYYY), eliminate 200px map whitespace (200px->57px), compact mobile Chat FAB (44x44) across tim-kiem.php, index.php, destination-map-picker.php, footer.php"
-    },
-    {
-      "id": "BC171-FIX-03",
-      "severity": "P2",
-      "status": "FIXED_AND_VERIFIED",
-      "desc": "Add honest statistical_reference_vnd (is_ml_prediction=false) to Flask /api/price-model-status & upgrade DEF-BC170-03 pytest to exact live MySQL SQL cross-check (52/52 PASSED)"
-    },
-    {
-      "id": "BC171-FIX-04",
-      "severity": "P2",
-      "status": "FIXED_AND_VERIFIED",
-      "desc": "Diagnose & optimize 3 BC169-skipped misnamed-extension JPEGs (anh1.png, phong1.png, phong3.png) saving 4,076.3 KB (-78.1%) with zero DB path changes"
-    },
-    {
-      "id": "BC171-FIX-05",
-      "severity": "P3",
-      "status": "FIXED_AND_VERIFIED",
-      "desc": "Fix cancelled booking PMS label on chi-tiet-don-dat-phong.php ('Đang chờ khách sạn xác nhận' -> 'Không áp dụng (đơn đã hủy)') caught by BC171 visual QA on #655"
-    }
-  ],
+  "thesis_defense_ready": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
   "technically_production_ready": "NOT_YET_MET",
   "commercial_golive_ready": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
   "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI",
+  "gate_41_sync_note": "BC174 QA Director formally upgraded GATE 41 to PASS after 100% auto-computed synchronization of ALL 8 project control & handoff matrices plus 12-topic 16-file docs/production_readiness/ suite and 1:1 FULL_PAGE_ROUTE_INVENTORY.json (#588).",
   "gates_42_summary": {
     "total": 42,
-    "PASS": 25,
-    "PARTIAL_IMPLEMENTATION": 12,
-    "BLOCKED_EXTERNAL": 5,
-    "FAIL": 0
+    "PASS": 28,
+    "PARTIAL_IMPLEMENTATION": 7,
+    "BLOCKED_EXTERNAL": 7,
+    "NEED_OWNER_DECISION": 0,
+    "FAIL": 0,
+    "pass_pct": 66.67,
+    "by_category": {
+      "WORD_REQUIREMENTS": {
+        "PASS": 4,
+        "PARTIAL_IMPLEMENTATION": 1
+      },
+      "FUNCTIONAL_E2E": {
+        "PASS": 8
+      },
+      "AI_MAP_IMG": {
+        "PASS": 3,
+        "BLOCKED_EXTERNAL": 2,
+        "PARTIAL_IMPLEMENTATION": 1
+      },
+      "BOOKING_PAYMENT": {
+        "PASS": 5,
+        "BLOCKED_EXTERNAL": 4
+      },
+      "SECURITY_PERF_OPS": {
+        "PASS": 8,
+        "PARTIAL_IMPLEMENTATION": 5
+      },
+      "COMMERCIAL_GOLIVE": {
+        "BLOCKED_EXTERNAL": 1
+      }
+    },
+    "bc174_gate_transitions": [
+      "GATE 41: PARTIAL_IMPLEMENTATION -> PASS (12-topic 16-file docs/production_readiness/ delivered + FULL_PAGE_ROUTE_INVENTORY.json 1:1 synced + ALL 8 project control & handoff matrices incl. PRODUCT_PROGRESS.json & ACCEPTANCE_MATRIX.json 100% auto-computed & synced)",
+      "GATE 26: PARTIAL_IMPLEMENTATION -> BLOCKED_EXTERNAL (closed sole remaining internal gap WR-POST-006 two-mode date-change approval 4-role E2E + OBS-BC174-OPS-01 audit parity; remaining blocker is strictly external VNPAY S2S Refund/Surcharge settlement, consistent with GATE 19 BC173 governance)",
+      "GATE 05: PASS -> PASS (independently re-verified 1:1 post-BC174 inventory sync #588: 186 webroot PHP + 12 database PHP = 198/198 php -l PASS, 6 Flask / 7 URL rules, 22 CLI/cron, 89 SQL, 16 docs/production_readiness/, 37 requirements.lock pkgs)"
+    ]
   },
-  "bc172_5ai_qa_summary": {
-    "qa_customer_172": "29/29 PASS (14 PNGs, #665 + svc #96 + msg #9 + ticket LH-20261206-98B8 + return-loop + clean cancel)",
-    "qa_hotel_admin_172": "13/14 -> 14/14 post-DEF-HADM-01 retest (8 PNGs, reply #10, 12/12 RBAC 403)",
-    "qa_operator_172": "14/14 PASS (6 PNGs, ticket LH-20261206-98B8 replied, 3/3 RBAC 403)",
-    "qa_admin_super_172": "16/16 PASS (8 PNGs, admin/he-thong/ live AI+Scheduler+Email+Audit)",
-    "qa_director_172_and_w4": "6/6 QA defects fixed & visually retested + 5/5 Wave 4 UI PNGs + 96/96 concurrent load 200 OK + 56/56 pytest + 72/72 php -l"
+  "gates_42_index": [
+    {
+      "gate_id": "GATE 01",
+      "title": "Đọc đầy đủ file Word gốc.",
+      "category": "WORD_REQUIREMENTS",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 02",
+      "title": "Kiểm kê 100% yêu cầu Word.",
+      "category": "WORD_REQUIREMENTS",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 03",
+      "title": "Triển khai đầy đủ yêu cầu chức năng bắt buộc.",
+      "category": "WORD_REQUIREMENTS",
+      "bc172_status": "PARTIAL_IMPLEMENTATION",
+      "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "status": "PARTIAL_IMPLEMENTATION"
+    },
+    {
+      "gate_id": "GATE 04",
+      "title": "Nghiệm thu từng yêu cầu Word bằng bằng chứng.",
+      "category": "WORD_REQUIREMENTS",
+      "bc172_status": "PARTIAL_IMPLEMENTATION",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 05",
+      "title": "Danh mục toàn bộ màn hình và route.",
+      "category": "WORD_REQUIREMENTS",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 06",
+      "title": "Customer E2E.",
+      "category": "FUNCTIONAL_E2E",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 07",
+      "title": "Hotel Admin E2E.",
+      "category": "FUNCTIONAL_E2E",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 08",
+      "title": "Operator E2E.",
+      "category": "FUNCTIONAL_E2E",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 09",
+      "title": "Admin Tổng E2E.",
+      "category": "FUNCTIONAL_E2E",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 10",
+      "title": "Liên thông nghiệp vụ bốn vai trò.",
+      "category": "FUNCTIONAL_E2E",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 11",
+      "title": "Chất lượng giao diện Customer.",
+      "category": "FUNCTIONAL_E2E",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 12",
+      "title": "Chất lượng giao diện quản trị.",
+      "category": "FUNCTIONAL_E2E",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 13",
+      "title": "Responsive và khả năng thao tác.",
+      "category": "FUNCTIONAL_E2E",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 14",
+      "title": "AI gợi ý phòng.",
+      "category": "AI_MAP_IMG",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 15",
+      "title": "AI gợi ý và đặt dịch vụ.",
+      "category": "AI_MAP_IMG",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 16",
+      "title": "Machine Learning đúng yêu cầu tài liệu.",
+      "category": "AI_MAP_IMG",
+      "bc172_status": "BLOCKED_EXTERNAL",
+      "bc173_status": "BLOCKED_EXTERNAL",
+      "status": "BLOCKED_EXTERNAL"
+    },
+    {
+      "gate_id": "GATE 17",
+      "title": "Tích hợp AI xuyên suốt.",
+      "category": "AI_MAP_IMG",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 18",
+      "title": "Bản đồ và định vị.",
+      "category": "AI_MAP_IMG",
+      "bc172_status": "PARTIAL_IMPLEMENTATION",
+      "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "status": "PARTIAL_IMPLEMENTATION"
+    },
+    {
+      "gate_id": "GATE 19",
+      "title": "Hình ảnh và catalog.",
+      "category": "AI_MAP_IMG",
+      "bc172_status": "PARTIAL_IMPLEMENTATION",
+      "bc173_status": "BLOCKED_EXTERNAL",
+      "status": "BLOCKED_EXTERNAL"
+    },
+    {
+      "gate_id": "GATE 20",
+      "title": "Booking.",
+      "category": "BOOKING_PAYMENT",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 21",
+      "title": "Tồn phòng và concurrency.",
+      "category": "BOOKING_PAYMENT",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 22",
+      "title": "Giá, mã giảm giá, phí và dịch vụ.",
+      "category": "BOOKING_PAYMENT",
+      "bc172_status": "PARTIAL_IMPLEMENTATION",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 23",
+      "title": "VNPAY Sandbox Gateway.",
+      "category": "BOOKING_PAYMENT",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 24",
+      "title": "IPN/QueryDR/đối soát.",
+      "category": "BOOKING_PAYMENT",
+      "bc172_status": "BLOCKED_EXTERNAL",
+      "bc173_status": "BLOCKED_EXTERNAL",
+      "status": "BLOCKED_EXTERNAL"
+    },
+    {
+      "gate_id": "GATE 25",
+      "title": "Thanh toán E2E.",
+      "category": "BOOKING_PAYMENT",
+      "bc172_status": "BLOCKED_EXTERNAL",
+      "bc173_status": "BLOCKED_EXTERNAL",
+      "status": "BLOCKED_EXTERNAL"
+    },
+    {
+      "gate_id": "GATE 26",
+      "title": "Hủy/đổi/hoàn tiền.",
+      "category": "BOOKING_PAYMENT",
+      "bc172_status": "PARTIAL_IMPLEMENTATION",
+      "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "status": "BLOCKED_EXTERNAL"
+    },
+    {
+      "gate_id": "GATE 27",
+      "title": "Hóa đơn và tài chính.",
+      "category": "BOOKING_PAYMENT",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 28",
+      "title": "Google OAuth và SMTP.",
+      "category": "BOOKING_PAYMENT",
+      "bc172_status": "BLOCKED_EXTERNAL",
+      "bc173_status": "BLOCKED_EXTERNAL",
+      "status": "BLOCKED_EXTERNAL"
+    },
+    {
+      "gate_id": "GATE 29",
+      "title": "Phân quyền và cô lập dữ liệu.",
+      "category": "SECURITY_PERF_OPS",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 30",
+      "title": "Bảo mật ứng dụng.",
+      "category": "SECURITY_PERF_OPS",
+      "bc172_status": "PARTIAL_IMPLEMENTATION",
+      "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "status": "PARTIAL_IMPLEMENTATION"
+    },
+    {
+      "gate_id": "GATE 31",
+      "title": "Tính toàn vẹn database.",
+      "category": "SECURITY_PERF_OPS",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 32",
+      "title": "Bảo vệ thông tin cá nhân.",
+      "category": "SECURITY_PERF_OPS",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 33",
+      "title": "Hiệu năng.",
+      "category": "SECURITY_PERF_OPS",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 34",
+      "title": "Khả năng chịu tải theo mục tiêu đã xác lập.",
+      "category": "SECURITY_PERF_OPS",
+      "bc172_status": "PARTIAL_IMPLEMENTATION",
+      "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "status": "PARTIAL_IMPLEMENTATION"
+    },
+    {
+      "gate_id": "GATE 35",
+      "title": "Scheduler và tự động hóa.",
+      "category": "SECURITY_PERF_OPS",
+      "bc172_status": "PARTIAL_IMPLEMENTATION",
+      "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "status": "PARTIAL_IMPLEMENTATION"
+    },
+    {
+      "gate_id": "GATE 36",
+      "title": "Backup và phục hồi.",
+      "category": "SECURITY_PERF_OPS",
+      "bc172_status": "PARTIAL_IMPLEMENTATION",
+      "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "status": "PARTIAL_IMPLEMENTATION"
+    },
+    {
+      "gate_id": "GATE 37",
+      "title": "Khả năng cấu hình triển khai.",
+      "category": "SECURITY_PERF_OPS",
+      "bc172_status": "PARTIAL_IMPLEMENTATION",
+      "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "status": "PARTIAL_IMPLEMENTATION"
+    },
+    {
+      "gate_id": "GATE 38",
+      "title": "Monitoring và log.",
+      "category": "SECURITY_PERF_OPS",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 39",
+      "title": "Kiểm định độc lập năm AI.",
+      "category": "SECURITY_PERF_OPS",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 40",
+      "title": "Regression sau bản sửa cuối.",
+      "category": "SECURITY_PERF_OPS",
+      "bc172_status": "PASS",
+      "bc173_status": "PASS",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 41",
+      "title": "Tài liệu vận hành và release.",
+      "category": "SECURITY_PERF_OPS",
+      "bc172_status": "PARTIAL_IMPLEMENTATION",
+      "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "GATE 42",
+      "title": "Đánh giá điều kiện thương mại thực tế.",
+      "category": "COMMERCIAL_GOLIVE",
+      "bc172_status": "BLOCKED_EXTERNAL",
+      "bc173_status": "BLOCKED_EXTERNAL",
+      "status": "BLOCKED_EXTERNAL"
+    }
+  ],
+  "word_145_summary": {
+    "total_atomic_requirements": 145,
+    "master_equals_traceability_100pct": true,
+    "bc173_final_baseline": {
+      "PASS_E2E_VERIFIED": 102,
+      "FIXED_AND_RETESTED": 29,
+      "PARTIAL_IMPLEMENTATION": 6,
+      "IMPLEMENTED_NOT_VERIFIED": 0,
+      "NOT_IMPLEMENTED": 0,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4,
+      "FAIL": 0
+    },
+    "status_breakdown": {
+      "PASS_E2E_VERIFIED": 102,
+      "FIXED_AND_RETESTED": 31,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "IMPLEMENTED_NOT_VERIFIED": 0,
+      "NOT_IMPLEMENTED": 0,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4,
+      "FAIL": 0
+    },
+    "pass_and_retested_combined": 133,
+    "pass_and_retested_pct": 91.72,
+    "verification_tier_breakdown": {
+      "LIVE_E2E_VERIFIED": 123,
+      "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E": 3,
+      "INTERNAL_TEST_ROLLBACK": 7,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4
+    },
+    "upgraded_in_bc174_ids": [
+      "WR-BOOK-016",
+      "WR-POST-006"
+    ],
+    "controlled_no_deposit_qa_browser_e2e_ids": [
+      "WR-POST-007",
+      "WR-HA-019",
+      "WR-ADM-014"
+    ],
+    "internal_test_rollback_ids": [
+      "WR-AUTH-014",
+      "WR-BOOK-007",
+      "WR-BOOK-008",
+      "WR-POST-004",
+      "WR-HA-003",
+      "WR-ADM-003",
+      "WR-ADM-012"
+    ],
+    "remaining_partial_implementation_ids": [
+      "WR-SRCH-006",
+      "WR-NFR-001",
+      "WR-NFR-002",
+      "WR-NFR-004"
+    ],
+    "remaining_not_implemented_ids": [],
+    "remaining_implemented_not_verified_ids": [],
+    "remaining_blocked_external_ids": [
+      "WR-AUTH-006",
+      "WR-AI-010",
+      "WR-BOOK-014",
+      "WR-NFR-008"
+    ],
+    "remaining_need_owner_decision_ids": [
+      "WR-SRCH-008",
+      "WR-NFR-009",
+      "WR-NFR-010",
+      "WR-NFR-011"
+    ],
+    "remaining_fail_ids": [],
+    "by_domain": {
+      "A_Architecture_RBAC": {
+        "PASS_E2E_VERIFIED": 8,
+        "FIXED_AND_RETESTED": 0,
+        "PARTIAL_IMPLEMENTATION": 0,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 8,
+        "total": 8
+      },
+      "B_Auth_Profile": {
+        "PASS_E2E_VERIFIED": 6,
+        "FIXED_AND_RETESTED": 7,
+        "PARTIAL_IMPLEMENTATION": 0,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 1,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 13,
+        "total": 14
+      },
+      "C_Search_Map": {
+        "PASS_E2E_VERIFIED": 10,
+        "FIXED_AND_RETESTED": 3,
+        "PARTIAL_IMPLEMENTATION": 1,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NEED_OWNER_DECISION": 1,
+        "FAIL": 0,
+        "pass_and_retested": 13,
+        "total": 15
+      },
+      "D_AI_ML_Service": {
+        "PASS_E2E_VERIFIED": 11,
+        "FIXED_AND_RETESTED": 0,
+        "PARTIAL_IMPLEMENTATION": 0,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 1,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 11,
+        "total": 12
+      },
+      "E_Booking_Payment": {
+        "PASS_E2E_VERIFIED": 14,
+        "FIXED_AND_RETESTED": 6,
+        "PARTIAL_IMPLEMENTATION": 0,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 1,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 20,
+        "total": 21
+      },
+      "F_PostBooking_Review": {
+        "PASS_E2E_VERIFIED": 9,
+        "FIXED_AND_RETESTED": 4,
+        "PARTIAL_IMPLEMENTATION": 0,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 13,
+        "total": 13
+      },
+      "G_HotelAdmin": {
+        "PASS_E2E_VERIFIED": 17,
+        "FIXED_AND_RETESTED": 5,
+        "PARTIAL_IMPLEMENTATION": 0,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 22,
+        "total": 22
+      },
+      "H_Operator": {
+        "PASS_E2E_VERIFIED": 10,
+        "FIXED_AND_RETESTED": 0,
+        "PARTIAL_IMPLEMENTATION": 0,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 10,
+        "total": 10
+      },
+      "I_SuperAdmin": {
+        "PASS_E2E_VERIFIED": 13,
+        "FIXED_AND_RETESTED": 6,
+        "PARTIAL_IMPLEMENTATION": 0,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0,
+        "pass_and_retested": 19,
+        "total": 19
+      },
+      "J_NFR_Security_Ops": {
+        "PASS_E2E_VERIFIED": 4,
+        "FIXED_AND_RETESTED": 0,
+        "PARTIAL_IMPLEMENTATION": 3,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "BLOCKED_EXTERNAL": 1,
+        "NEED_OWNER_DECISION": 3,
+        "FAIL": 0,
+        "pass_and_retested": 4,
+        "total": 11
+      }
+    }
+  },
+  "software_progress_22_groups": {
+    "current_software_pct": 97.01,
+    "bc173_software_pct": 96.52,
+    "bc172_software_pct": 95.15,
+    "baseline_before_bc169_pct": 87.23,
+    "delta_bc174_vs_bc173_pct": 0.49,
+    "delta_bc174_vs_bc172_pct": 1.86,
+    "delta_bc174_vs_baseline_pct": 9.78
+  },
+  "commercial_readiness_tracks": {
+    "TECHNICALLY_PRODUCTION_READY": {
+      "status": "NOT_YET_MET",
+      "passed": 12,
+      "partial": 4,
+      "blocked": 0,
+      "total": 16
+    },
+    "COMMERCIAL_GOLIVE_READY": {
+      "status": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
+      "passed": 0,
+      "partial": 1,
+      "blocked": 11,
+      "total": 12
+    }
+  },
+  "vnpay_classification": {
+    "sandbox_gateway_and_return": "PASS_SANDBOX_GATEWAY",
+    "internal_callback_and_rollback_closure": "PASS_MOCK_CALLBACK_ROLLBACK",
+    "live_public_ipn_and_querydr_s2s": "BLOCKED_EXTERNAL",
+    "bc173_differential_probes_note": "12 JSON QueryDR probes (11 HTTP 200 vnp_ResponseCode=99 + 1 probe H invalid 7-char TMN returning vnp_ResponseCode=03) plus 1 pre-API OpenResty WAF no-User-Agent HTTP 403 probe = 13 total entries in BC173_OPS_SEC_VNPAY_PERF_AUDIT.json, proving VNPAY Sandbox fails with server-side code 99 before merchant/HMAC/transaction checks."
+  },
+  "bc173_5ai_qa_summary": {
+    "total_chrome_pngs_bc173": 127,
+    "php_lint_all": "184/184 PASS (0 UTF-8 BOM)",
+    "pytest_ai": "64/64 PASS",
+    "pii_guard_v2": "PASS (critical=0, warnings=0 across 32 BC173 deliverables)",
+    "qa_customer_173": "40 PNGs (multi-room #693/#694/#695, username login, Email OTP, force-PW, GD avatar, saved passengers, loyalty ledger/refund, GPS Near Me, estimated-coord badges, heart favorites, date-change CTA, stay extensions, POST+CSRF logout; 6 DEF + 1 OBS fixed & retested)",
+    "qa_hotel_admin_173": "33 PNGs (Manager PIN PBKDF2, Physical Rooms + Maintenance sync + 5-hop #695 Check-In/Transfer/Incidental/Check-Out/Housekeeping, Daily report CSV, sidebar badges, add-hotel modal, RBAC 403, 100% atomic DB cleanup; 2 DEF + 1 OBS fixed & retested)",
+    "qa_operator_173": "24 PNGs (multi-room #694 card + KHACH_O + loyalty + voucher back-link, Hop 4 Approve #YC8 & Reject #YC9, read-only admin/phong 403 POST block, RBAC 403; 4 DEF incl. P1-Critical DEF-BC173-OPS-04 fixed & retested)",
+    "qa_admin_super_173": "25 PNGs (10/10 cases: Dashboard cancel rate & 12m growth, Member-Tier config toggle/restore, Promo scope, Hotel Create modal, Refund Proof GD outside-webroot + RBAC 403, Partner force-PW, 3-task Scheduler Monitor; 4 LOW DEF fixed & visually retested)",
+    "w3_integ_perf_ai_qa": "184/184 php -l, 64/64 pytest, 10/10 blocked paths 403, Waitress 401/200 auth, 12.3x cold-burst speedup (4,007.64->325.98ms), 0 SQLSTATE 40001 across 6 AB-BA rounds + 3-worker oversell race, 14/14 AI personas, WR-AI-007 outage fallback; 1 DEF (DEF-BC173-BOM-01) fixed + 1 non-blocking perf observation (OBS-BC173-HEALTH-PING-01)",
+    "qa_director_173": "5 new visual retest PNGs (DEF-BC173-SADM-01..04 4/4 VERIFIED_FIXED) + 13 PNGs visually verified via read_file + independent read-only SQL (+07:00) + 42-gate adjudication (27 PASS / 9 PARTIAL / 6 BLOCKED_EXTERNAL / 0 FAIL)"
+  },
+  "bc173_wave3_defects_and_observations_reconciled": {
+    "total_fixed_unique_ids": 19,
+    "breakdown": "17 DEF-* + 2 OBS-* fixed & verified (19/19); 1 non-blocking perf observation OBS-BC173-HEALTH-PING-01 documented separately (20 total IDs logged across reports). Note stale prose in qa_director_bc173_42_gates.json GATE 39/40 said 18/18 by omitting DEF-BC173-BOM-01; reconciled transparently in BC174 DISC-02.",
+    "fixed_by_source": {
+      "w3_integ_perf_ai_qa": {
+        "logged": 1,
+        "fixed": 1,
+        "ids": [
+          "DEF-BC173-BOM-01"
+        ]
+      },
+      "qa_customer_173": {
+        "logged": 7,
+        "fixed": 7,
+        "ids": [
+          "DEF-BC173-CUST-00",
+          "DEF-BC173-CUST-01",
+          "DEF-BC173-CUST-02",
+          "DEF-BC173-CUST-03",
+          "DEF-BC173-CUST-05",
+          "DEF-BC173-CUST-06",
+          "OBS-BC173-CUST-07"
+        ]
+      },
+      "qa_hotel_admin_173": {
+        "logged": 3,
+        "fixed": 3,
+        "ids": [
+          "DEF-BC173-HA-01",
+          "DEF-BC173-HA-02",
+          "OBS-BC173-HA-01"
+        ]
+      },
+      "qa_operator_173": {
+        "logged": 4,
+        "fixed": 4,
+        "ids": [
+          "DEF-BC173-OPS-01",
+          "DEF-BC173-OPS-02",
+          "DEF-BC173-OPS-03",
+          "DEF-BC173-OPS-04"
+        ]
+      },
+      "qa_admin_super_173": {
+        "logged": 4,
+        "fixed": 4,
+        "ids": [
+          "DEF-BC173-SADM-01",
+          "DEF-BC173-SADM-02",
+          "DEF-BC173-SADM-03",
+          "DEF-BC173-SADM-04"
+        ]
+      }
+    },
+    "non_blocking_observations": [
+      {
+        "id": "OBS-BC173-HEALTH-PING-01",
+        "source": "w3_integ_perf_ai_qa",
+        "status": "DOCUMENTED_NON_BLOCKING",
+        "note": "GET /api/health unauth vs auth overhead when health.php pings Waitress :5000 on localhost (warm p50 73.97-94.25 ms, still well below 300 ms SLA)."
+      }
+    ]
+  },
+  "historical_bc170_to_bc172_trail": {
+    "bc170_bc172_legacy_30_gates_summary": {
+      "total_gates": 30,
+      "PASS": 27,
+      "PASS_WITH_DOCUMENTED_LIMITATION": 1,
+      "BLOCKED_EXTERNAL": 2,
+      "FAIL": 0
+    },
+    "bc172_42_gates_summary": {
+      "total": 42,
+      "PASS": 25,
+      "PARTIAL_IMPLEMENTATION": 12,
+      "BLOCKED_EXTERNAL": 5,
+      "FAIL": 0
+    },
+    "bc172_5ai_qa_summary": {
+      "qa_customer_172": "29/29 PASS (14 PNGs, #665 + svc #96 + msg #9 + ticket LH-20261206-98B8 + return-loop + clean cancel)",
+      "qa_hotel_admin_172": "13/14 -> 14/14 post-DEF-HADM-01 retest (8 PNGs, reply #10, 12/12 RBAC 403)",
+      "qa_operator_172": "14/14 PASS (6 PNGs, ticket LH-20261206-98B8 replied, 3/3 RBAC 403)",
+      "qa_admin_super_172": "16/16 PASS (8 PNGs, admin/he-thong/ live AI+Scheduler+Email+Audit)",
+      "qa_director_172_and_w4": "6/6 QA defects fixed & visually retested + 5/5 Wave 4 UI PNGs + 96/96 concurrent load 200 OK + 56/56 pytest + 72/72 php -l"
+    },
+    "bc170_12_discrepancies_resolved": "12/12 CLOSED_VERIFIED (including DISC-07 FULL_FUNCTION_INVENTORY.json & DISC-08 PRODUCT_PROGRESS.json synchronized in finalization)",
+    "bc170_fixes_and_defects": [
+      {
+        "id": "AI-MAP-01",
+        "severity": "P1",
+        "status": "FIXED_AND_RETESTED",
+        "desc": "Move tim-kiem.php pagination slice after boFetchHotelRatingSummaries() so paginated cards retain rating summaries"
+      },
+      {
+        "id": "AI-MAP-02",
+        "severity": "P2",
+        "status": "FIXED_AND_RETESTED",
+        "desc": "Fix mobile 390px #selectedDestBadge / Đổi vị trí ghim overlap in destination-map-picker.php & tim-kiem.php"
+      },
+      {
+        "id": "ADM-01",
+        "severity": "P2",
+        "status": "FIXED_AND_RETESTED",
+        "desc": "Add global double-submit protection across 111 Admin v2 POST forms in assets/js/admin-v2.js"
+      },
+      {
+        "id": "CUST-AUDIT-01",
+        "severity": "P2",
+        "status": "FIXED_AND_RETESTED",
+        "desc": "Add global double-submit guard across remaining 16 customer POST form pages in includes/footer.php"
+      },
+      {
+        "id": "CUST-AUDIT-02",
+        "severity": "P3",
+        "status": "FIXED_AND_RETESTED",
+        "desc": "Standardize en-dash – BookingOne title separator on 4 auth pages"
+      },
+      {
+        "id": "ADM-02",
+        "severity": "P2",
+        "status": "FIXED_AND_RETESTED",
+        "desc": "Replace silent hard SQL LIMIT truncation with real COUNT(*)+LIMIT/OFFSET .ha-pagination across 6 admin pages"
+      },
+      {
+        "id": "DEF-BC170-01",
+        "severity": "P2",
+        "status": "FIXED_AND_RETESTED",
+        "desc": "Fix DOM form.id shadowing by <input name=\"id\"> in admin-v2.js:153-155 using form.getAttribute(\"id\") (caught live by QA_OPERATOR)"
+      },
+      {
+        "id": "DEF-BC170-02",
+        "severity": "P3",
+        "status": "FIXED_AND_RETESTED",
+        "desc": "Fix logged-in customer contact_email/contact_name prefill in dat-phong.php using currentUserEmail()/NGUOIDUNG fallback (caught live by QA_CUSTOMER)"
+      },
+      {
+        "id": "DEF-BC170-03",
+        "severity": "P3",
+        "status": "FIXED_AND_RETESTED",
+        "desc": "Replace hardcoded BC168 live row counts in test_bc165_ai_suite.py:617-628 with dynamic live consistency checks -> 51/51 pytest PASS (caught by QA_DIRECTOR)"
+      }
+    ],
+    "bc171_fixes_and_improvements": [
+      {
+        "id": "BC171-FIX-01",
+        "severity": "P1",
+        "status": "FIXED_AND_VERIFIED",
+        "desc": "Wire VNPAY 2.1.0 server-to-server queryVnpayTransactionDr() into vnpay-return.php + Criterion 9 late_reconciliation_required propagation & dat-phong-thanh-cong.php UI"
+      },
+      {
+        "id": "BC171-FIX-02",
+        "severity": "P1",
+        "status": "FIXED_AND_VERIFIED",
+        "desc": "Fix mobile 390x844 US MM/DD/YYYY date clash (.bo-date-vi-wrap DD/MM/YYYY), eliminate 200px map whitespace (200px->57px), compact mobile Chat FAB (44x44) across tim-kiem.php, index.php, destination-map-picker.php, footer.php"
+      },
+      {
+        "id": "BC171-FIX-03",
+        "severity": "P2",
+        "status": "FIXED_AND_VERIFIED",
+        "desc": "Add honest statistical_reference_vnd (is_ml_prediction=false) to Flask /api/price-model-status & upgrade DEF-BC170-03 pytest to exact live MySQL SQL cross-check (52/52 PASSED)"
+      },
+      {
+        "id": "BC171-FIX-04",
+        "severity": "P2",
+        "status": "FIXED_AND_VERIFIED",
+        "desc": "Diagnose & optimize 3 BC169-skipped misnamed-extension JPEGs (anh1.png, phong1.png, phong3.png) saving 4,076.3 KB (-78.1%) with zero DB path changes"
+      },
+      {
+        "id": "BC171-FIX-05",
+        "severity": "P3",
+        "status": "FIXED_AND_VERIFIED",
+        "desc": "Fix cancelled booking PMS label on chi-tiet-don-dat-phong.php ('Đang chờ khách sạn xác nhận' -> 'Không áp dụng (đơn đã hủy)') caught by BC171 visual QA on #655"
+      }
+    ]
+  },
+  "word_requirements_completion": "133/145 (91.72%)",
+  "bc174_5ai_qa_summary": {
+    "total_chrome_pngs_bc174": 95,
+    "by_role_pngs": {
+      "01_customer": 42,
+      "02_hotel_admin": 14,
+      "03_operator": 12,
+      "04_admin_super": 18,
+      "05_qa_director": 9
+    },
+    "php_lint_all": "198/198 PASS (186 booking_khach_san + 12 database; 0 BOM, 0 <5-arg fputcsv, 0 un-nonced executable scripts)",
+    "pytest_ai": "64/64 PASS (100%, 14.40s)",
+    "zts_concurrency_burst": "128/128 HTTP 200 across two 32w/64req bursts on tim-kiem.php (0 HTTP 503, 0 MariaDB Aborted_connects delta)",
+    "wave3_fixes_retested": "9/9 VERIFIED_FIXED (0 open defects; 2 minor non-blocking cosmetic observations documented)",
+    "pii_guard_v2": "PASS (critical=0, warnings=0 across ALL BC174 JSON/MD deliverables)"
   }
 }

@@ -176,7 +176,7 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
                data-base="<?= e($baseBookingUrl) ?>"
                data-qty="<?= $roomCardId ?>_qty1"
                data-max="<?= $phongConTrong ?>"
-               onclick="chooseRoomWithQty(this);return false;">
+               data-choose-room-qty="1">
                 <span>Đặt phòng</span>
                 <i class="fa-solid fa-arrow-right fa-xs"></i>
             </a>
@@ -228,7 +228,7 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
         <?php endif; ?>
     </div>
 </div>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 if (typeof chooseRoomWithQty !== 'function') {
     function chooseRoomWithQty(btn) {
         var qtyId    = btn.getAttribute('data-qty');
@@ -242,5 +242,14 @@ if (typeof chooseRoomWithQty !== 'function') {
         }
         window.location.href = base + '&rooms=' + rooms;
     }
+}
+if (!window.__boChooseRoomQtyBound) {
+    window.__boChooseRoomQtyBound = true;
+    document.addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('[data-choose-room-qty="1"]') : null;
+        if (!btn) return;
+        ev.preventDefault();
+        chooseRoomWithQty(btn);
+    });
 }
 </script>

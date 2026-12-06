@@ -1,0 +1,330 @@
+{
+  "report_id": "BC174-QA-ADMIN-SUPER-04",
+  "agent": "bc174-qa-admin-super",
+  "role_tested": "Admin Tong (Super Admin)",
+  "qa_account_id": 614,
+  "executed_at": "2026-12-06T18:45:22+07:00",
+  "completed_at": "2026-12-06T18:46:30+07:00",
+  "environment": {
+    "web_base_url": "http://localhost/BookingOne/",
+    "database": "ql_datphongkhachsan",
+    "browser": "Google Chrome (headless=new via CDP)",
+    "viewports_tested": ["1440x900", "768x1024"],
+    "product_files_edited": 0,
+    "pii_and_secrets_redacted": true
+  },
+  "verdict": {
+    "overall": "PASS_WITH_MINOR_DEFECTS",
+    "he_thong_email_queue": "PASS",
+    "image_governance_422": "PASS",
+    "dat_phong_queue_and_multiroom": "PASS",
+    "csv_php84_exports": "PASS",
+    "csp_violations": 0,
+    "bookingone_severe_js_errors": 0,
+    "open_defects_count": 2
+  },
+  "cleanliness_and_db_invariants": {
+    "account_614_bcrypt_hash_restored_bit_for_bit": true,
+    "account_614_hash_sha256_before": "7c3c92af61b390cc8ef164dbe0e425b28b6f1a705d539ae654666b7ace3cbfb0",
+    "account_614_hash_sha256_after": "7c3c92af61b390cc8ef164dbe0e425b28b6f1a705d539ae654666b7ace3cbfb0",
+    "bookings_713_714_requests_24_25_mutated_by_this_agent": false,
+    "image_governance_commercial_verified_count": 0,
+    "loai_phong_xac_nhan_quyen_hinh_anh_1_count": 0,
+    "cau_hinh_hang_thanh_vien_all_kich_hoat_zero": true,
+    "cau_hinh_hang_thanh_vien_tiers": {
+      "bronze": { "Kich_Hoat": 0, "Kich_Hoat_Giam_Gia": 0, "Kich_Hoat_Chinh_Sach_Huy": 0 },
+      "silver": { "Kich_Hoat": 0, "Kich_Hoat_Giam_Gia": 0, "Kich_Hoat_Chinh_Sach_Huy": 0 },
+      "gold": { "Kich_Hoat": 0, "Kich_Hoat_Giam_Gia": 0, "Kich_Hoat_Chinh_Sach_Huy": 0 },
+      "platinum": { "Kich_Hoat": 0, "Kich_Hoat_Giam_Gia": 0, "Kich_Hoat_Chinh_Sach_Huy": 0 }
+    }
+  },
+  "journey_1_he_thong_email_queue_and_schedulers": {
+    "status": "PASS_WITH_MINOR_UI_GAP",
+    "url": "http://localhost/BookingOne/admin/he-thong/index.php",
+    "http_status_1440": 200,
+    "http_status_768": 200,
+    "horizontal_overflow_1440_px": 0,
+    "horizontal_overflow_768_px": 0,
+    "waitress_ai_health": {
+      "flask_http_status": 200,
+      "latency_ms": 81.3,
+      "readiness": "CHUA_DU_DU_LIEU",
+      "model_ready": false,
+      "is_ml_prediction": false,
+      "badge_rendered_text": "IS_ML_PREDICTION=FALSE",
+      "checkout_price_source": "mysql_gia_phong",
+      "sha256_integrity_verified": true,
+      "db_readonly_user": "bookingone_ai_ro"
+    },
+    "email_queue_retry_monitor": {
+      "card_present": true,
+      "heading": "Email Queue & Retry Monitor (46)",
+      "live_counts_rendered": {
+        "queued": 3,
+        "processing": 0,
+        "retrying": 0,
+        "sent": 38,
+        "failed_permanent": 0,
+        "due_now": 3,
+        "skipped": 5
+      },
+      "post_scheduler_drain_db_counts": {
+        "sent": 39,
+        "skipped": 7,
+        "queued": 0,
+        "note": "BookingOne_ProcessEmailQueue drained live #538/#539/#540 queued rows during QA window"
+      },
+      "process_email_queue_task_status_visible": true,
+      "manual_process_button_present": true,
+      "displayed_recipients_masked_pii_safe": true
+    },
+    "four_windows_scheduled_tasks": {
+      "ui_badges": [
+        "ReleaseExpiredHolds: Bình thường",
+        "RollingCalendar: Đúng lịch",
+        "DailyBackup: Đúng lịch",
+        "ProcessEmailQueue: Hoạt động tốt"
+      ],
+      "os_task_scheduler": [
+        { "task": "BookingOne_ReleaseExpiredHolds", "state": "Ready", "last_result": 0, "ui_rows_rendered": 10 },
+        { "task": "BookingOne_ExtendRollingCalendar", "state": "Ready", "last_result": 0, "ui_rows_rendered": 10 },
+        { "task": "BookingOne_DailyBackup", "state": "Ready", "last_result": 0, "ui_rows_rendered": 4 },
+        { "task": "BookingOne_ProcessEmailQueue", "state": "Ready", "last_result": 0, "ui_rows_rendered": 7 }
+      ],
+      "daily_backup_verification": {
+        "ui_shows_sql_and_sha256_match": true,
+        "latest_sql_filename": "ql_datphongkhachsan_20261206_175325.sql",
+        "latest_sql_sha256_prefix": "ebd4b4ad0cf9e762",
+        "disk_sql_enc_present": true,
+        "disk_sql_enc_filename": "ql_datphongkhachsan_20261206_175325.sql.enc",
+        "disk_sql_enc_sha256_present": true,
+        "manifest_encryption_enabled": true,
+        "manifest_algorithm": "AES-256-GCM",
+        "manifest_roundtrip_bit_for_bit_match": true,
+        "ui_displays_sql_enc_status": false,
+        "defect_ref": "DEF-BC174-SADM-01"
+      }
+    },
+    "screenshots": [
+      "01_he_thong_1440x900_full.png",
+      "02a_he_thong_schedulers_1440x900.png",
+      "02b_he_thong_email_queue_1440x900.png",
+      "03_he_thong_768x1024_full.png",
+      "04_he_thong_email_queue_768x1024.png"
+    ]
+  },
+  "journey_2_image_rights_and_duplicate_governance": {
+    "status": "PASS",
+    "url": "http://localhost/BookingOne/admin/kiem-duyet-anh/index.php",
+    "governance_tab": {
+      "http_status": 200,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "tab_label": "Quản trị bản quyền ảnh & Ảnh trùng (1,534)",
+      "kpi_counts": {
+        "total": 1534,
+        "commercial_verified": 0,
+        "loai_phong_room_rights_flagged": 0,
+        "academic_reference_unlicensed": 986,
+        "demo_seed": 414,
+        "cc_attribution_required": 119,
+        "cc0_public_domain": 15,
+        "public_cross_hotel_duplicate_groups": 13
+      },
+      "promote_buttons_disabled_by_default_in_ui": true
+    },
+    "duplicates_tab": {
+      "http_status": 200,
+      "overflow_1440_px": 0,
+      "tab_label": "Cảnh báo ảnh trùng SHA-256 (13 nhóm công khai)",
+      "duplicate_groups_rendered": 13,
+      "group_headers": [
+        "Nhóm #1 · 22511144c36763e5…",
+        "Nhóm #2 · b7032d8ff2054349…",
+        "Nhóm #3 · e0f455c20a34a27e…",
+        "Nhóm #4 · f7632cda38707a36…",
+        "Nhóm #5 · 0e8f585192d371cd…",
+        "Nhóm #6 · 862e62714367ca04…",
+        "Nhóm #7 · 93e5f860c8b6e601…",
+        "Nhóm #8 · baf14444f3e45e9e…",
+        "Nhóm #9 · c2d0eb39d64c10b5…",
+        "Nhóm #10 · c4971e5e099c8130…",
+        "Nhóm #11 · cfbb2a4a6f074ddf…",
+        "Nhóm #12 · ead1552b107b2129…",
+        "Nhóm #13 · fa8d3e0c8e16f2d5…"
+      ]
+    },
+    "http_422_commercial_promotion_refusal_test": {
+      "target_ma_ban_quyen": 338,
+      "target_path": "assets/images/hotels/hotel_225/r81_1_h_01.jpg",
+      "target_license_status": "academic_reference_unlicensed",
+      "target_dup_status": "trung_lap_can_thay",
+      "ui_button_initially_disabled": true,
+      "browser_post_http_status": 422,
+      "error_alert_class": "ha-alert ha-alert--error",
+      "error_alert_rendered": true,
+      "security_audit_log_id": 222,
+      "security_audit_event": "IMAGE_COMMERCIAL_PROMOTION_BLOCKED",
+      "security_audit_severity": "warning",
+      "db_commercial_verified_after": 0,
+      "db_loai_phong_rights_1_after": 0
+    },
+    "screenshots": [
+      "05_kiem_duyet_anh_governance_1440x900.png",
+      "05b_kiem_duyet_anh_governance_768x1024.png",
+      "06_kiem_duyet_anh_duplicates_1440x900.png",
+      "07_kiem_duyet_anh_http422_refusal_1440x900.png"
+    ]
+  },
+  "journey_3_dat_phong_queue_and_csv_exports": {
+    "status": "PASS",
+    "admin_dat_phong": {
+      "url": "http://localhost/BookingOne/admin/dat-phong/index.php",
+      "http_status": 200,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "reschedule_queue_section_present": true,
+      "reschedule_queue_heading_at_capture": "Yêu cầu đổi ngày lưu trú (YEU_CAU_DOI_NGAY · 0 chờ duyệt)",
+      "parallel_qa_coordination_note": "Sibling QA agents completed REQ #25 (da_duyet at 18:44:07) and REQ #24 (tu_choi at 18:44:24) ~60s before Super Admin capture; #admRescheduleQueue accurately showed 0 pending and ?view_id=714 displayed processed #DN25 history card cleanly.",
+      "main_table_rows_on_page_1": 20,
+      "duplicate_booking_rows": 0,
+      "booking_713_visible_and_single_row": true,
+      "booking_714_visible_and_single_row": true,
+      "booking_714_multi_room_verified": {
+        "rooms_displayed": "Phòng Superior Twin ×1 · Phòng Deluxe Double ×1",
+        "multi_room_badge": "Đa phòng · 2P",
+        "detail_view_714_http_status": 200,
+        "detail_view_shows_both_room_types": true,
+        "detail_view_shows_reschedule_25_history": true,
+        "detail_view_shows_addon_service": true
+      }
+    },
+    "csv_exports_php84_compatibility": {
+      "fputcsv_explicit_5th_escape_param_verified_in_source": true,
+      "all_exports_passed": true,
+      "exports": [
+        {
+          "name": "hoa_hong_default_operational",
+          "url": "http://localhost/BookingOne/admin/hoa-hong/index.php?export=csv",
+          "http_status": 200,
+          "content_type": "text/csv; charset=UTF-8",
+          "has_utf8_bom": true,
+          "columns": 14,
+          "data_rows": 21,
+          "inconsistent_column_rows": 0,
+          "php_warnings_or_deprecations": 0
+        },
+        {
+          "name": "hoa_hong_scope_all",
+          "url": "http://localhost/BookingOne/admin/hoa-hong/index.php?export=csv&scope=all",
+          "http_status": 200,
+          "content_type": "text/csv; charset=UTF-8",
+          "has_utf8_bom": true,
+          "columns": 14,
+          "data_rows": 137,
+          "inconsistent_column_rows": 0,
+          "php_warnings_or_deprecations": 0
+        },
+        {
+          "name": "khach_san_bao_cao_csv_daily_default",
+          "url": "http://localhost/BookingOne/admin/khach-san/bao-cao.php?export=csv_daily",
+          "http_status": 200,
+          "content_type": "text/csv; charset=UTF-8",
+          "has_utf8_bom": true,
+          "columns": 14,
+          "data_rows": 6,
+          "inconsistent_column_rows": 0,
+          "php_warnings_or_deprecations": 0
+        },
+        {
+          "name": "khach_san_bao_cao_csv_daily_all",
+          "url": "http://localhost/BookingOne/admin/khach-san/bao-cao.php?export=csv_daily&scope=all",
+          "http_status": 200,
+          "content_type": "text/csv; charset=UTF-8",
+          "has_utf8_bom": true,
+          "columns": 14,
+          "data_rows": 7,
+          "inconsistent_column_rows": 0,
+          "php_warnings_or_deprecations": 0
+        },
+        {
+          "name": "khach_san_bao_cao_csv_summary",
+          "url": "http://localhost/BookingOne/admin/khach-san/bao-cao.php?export=csv",
+          "http_status": 200,
+          "content_type": "text/csv; charset=UTF-8",
+          "has_utf8_bom": true,
+          "columns": 15,
+          "data_rows": 4,
+          "inconsistent_column_rows": 0,
+          "php_warnings_or_deprecations": 0
+        }
+      ]
+    },
+    "screenshots": [
+      "08_dat_phong_queue_1440x900.png",
+      "08b_dat_phong_reschedule_section_1440x900.png",
+      "09_dat_phong_714_detail_1440x900.png",
+      "09b_dat_phong_768x1024.png",
+      "12_hoa_hong_1440x900.png",
+      "13b_khach_san_bao_cao_1440x900.png"
+    ]
+  },
+  "journey_4_csp_nonce_and_console_hygiene": {
+    "status": "PASS_WITH_LEGACY_ATTR_NOTE",
+    "pages_audited_count": 17,
+    "routes_covered": [
+      "dang-nhap.php",
+      "admin/index.php",
+      "admin/dashboard/",
+      "admin/he-thong/index.php (1440x900 & 768x1024)",
+      "admin/kiem-duyet-anh/index.php (governance 1440x900 & 768x1024, duplicates, POST 422)",
+      "admin/dat-phong/index.php (1440x900, ?view_id=714, 768x1024)",
+      "admin/cau-hinh-thanh-vien/",
+      "admin/hoa-hong/index.php",
+      "admin/khach-san/",
+      "admin/khach-san/bao-cao.php"
+    ],
+    "total_dom_csp_violations": 0,
+    "total_cdp_audit_csp_issues": 0,
+    "total_cdp_runtime_exceptions": 0,
+    "total_dom_js_errors": 0,
+    "total_cdp_console_errors": 0,
+    "total_un_nonced_inline_scripts": 0,
+    "intentional_http_422_network_log_entries": 1,
+    "all_routes_per_request_csp_nonce": true,
+    "routes_with_strict_script_src_attr_none": 16,
+    "routes_with_transitional_script_src_attr_unsafe_inline": [
+      {
+        "route": "admin/khach-san/",
+        "source_config": "booking_khach_san/config/config.php:128",
+        "reason": "Legacy edit form contains 5 inline onchange=/onclick= attributes at admin/khach-san/index.php:1863,1985,1986,2291,2325 (0 on list view; script-src & script-src-elem still strictly nonce-based with 0 unsafe-inline)",
+        "defect_ref": "DEF-BC174-SADM-02"
+      }
+    ],
+    "screenshots": [
+      "10_dashboard_1440x900.png",
+      "11_cau_hinh_thanh_vien_1440x900.png",
+      "12_hoa_hong_1440x900.png",
+      "13a_khach_san_index_1440x900.png",
+      "13b_khach_san_bao_cao_1440x900.png"
+    ]
+  },
+  "defects": [
+    {
+      "id": "DEF-BC174-SADM-01",
+      "severity": "P2",
+      "area": "admin/he-thong/index.php (DailyBackup UI)",
+      "summary": "DailyBackup UI card renders .sql + .sql.sha256 ('Khớp SHA-256') cleanly, but does not surface the AES-256-GCM .sql.enc / .sql.enc.sha256 sidecar verification status from backups/automated_daily/latest_backup_manifest.json.",
+      "location": "booking_khach_san/admin/he-thong/index.php:374-426,929-1009",
+      "impact": "Encrypted backup sidecars (.sql.enc + .sql.enc.sha256) exist and pass round-trip verification on disk, but Super Admin cannot visually verify encryption-at-rest status inside the DailyBackup monitoring table."
+    },
+    {
+      "id": "DEF-BC174-SADM-02",
+      "severity": "P3",
+      "area": "admin/khach-san/index.php (CSP script-src-attr hardening)",
+      "summary": "admin/khach-san/index.php remains in config/config.php:128 $legacyRoutes with transitional script-src-attr 'unsafe-inline' due to 5 legacy inline onchange=/onclick= attributes in its edit form (lines 1863, 1985, 1986, 2291, 2325); 0 CSP violations occurred and script-src/script-src-elem remain strictly nonce-gated.",
+      "location": "booking_khach_san/config/config.php:128 & booking_khach_san/admin/khach-san/index.php:1863,1985,1986,2291,2325",
+      "impact": "Low (transitional allowlist for 1 of 7 audited admin areas; migrating those 5 handlers to delegated listeners would allow strict script-src-attr 'none' across all 7 Super Admin modules)."
+    }
+  ]
+}

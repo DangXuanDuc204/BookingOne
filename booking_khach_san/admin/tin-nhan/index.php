@@ -890,7 +890,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-paper-plane"></i> Gửi phản hồi</button>
                 </div>
             </form>
-            <script>
+            <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
             (function(){ var s = document.getElementById('boChatStream'); if (s) s.scrollTop = s.scrollHeight; })();
             </script>
             <?php endif; ?>

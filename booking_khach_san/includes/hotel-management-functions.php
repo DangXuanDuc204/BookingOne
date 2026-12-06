@@ -10,6 +10,13 @@
  * - Không xóa cứng LOAI_PHONG đã phát sinh đơn đặt (DATPHONG_PHONG), tồn phòng (PHONG_TON) hoặc lịch sử giá (GIA_PHONG / LICH_SU_GIA_PHONG).
  */
 
+if (!function_exists('boInvalidateAiCache') && is_file(__DIR__ . '/ai-recommendation-functions.php')) {
+    require_once __DIR__ . '/ai-recommendation-functions.php';
+}
+if (!function_exists('boCanMarkImageCommercialVerified') && is_file(__DIR__ . '/image-governance-functions.php')) {
+    require_once __DIR__ . '/image-governance-functions.php';
+}
+
 function makeRoomTypeSlug(string $text): string
 {
     if (function_exists('_makeSlugKS')) {
@@ -234,6 +241,10 @@ function updateManagedHotelInfo(PDO $db, int $userId, string $role, array $input
         ':lng'  => $kinhDoToSave,
         ':hid'  => $hotelId,
     ]);
+
+    if (function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('catalog');
+    }
 
     $msg = 'Đã cập nhật thông tin khách sạn thành công.';
     if ($forcePendingForPartner) {
@@ -614,6 +625,26 @@ function saveManagedRoomType(PDO $db, int $userId, string $role, array $input): 
         if (!$cfImg) {
             return ['success' => false, 'http_status' => 400, 'message' => 'Khi gắn ảnh khách sạn riêng, bắt buộc xác nhận có quyền sử dụng hình ảnh hợp pháp.'];
         }
+        // [BC174 IMG-GOV-P1-01] Cưỡng chế kiểm tra quyền bản quyền thương mại & trùng SHA-256 trước khi cho bật Xac_Nhan_Quyen_Hinh_Anh=1
+        if (function_exists('boCanMarkImageCommercialVerified')) {
+            $imgGovCheck = boCanMarkImageCommercialVerified($db, $customImg);
+            if (empty($imgGovCheck['allowed'])) {
+                if (function_exists('boLogImageGovernanceBlockedEvent')) {
+                    boLogImageGovernanceBlockedEvent(
+                        $db,
+                        $userId,
+                        $role,
+                        'Blocked saveManagedRoomType Xac_Nhan_Quyen_Hinh_Anh=1 on KS #' . $hotelId . ' path=' . $customImg . ' code=' . (string)($imgGovCheck['error_code'] ?? 'denied')
+                    );
+                }
+                return [
+                    'success'     => false,
+                    'http_status' => 422,
+                    'error_code'  => (string)($imgGovCheck['error_code'] ?? 'commercial_verification_denied'),
+                    'message'     => (string)($imgGovCheck['message'] ?? 'Từ chối bật Xac_Nhan_Quyen_Hinh_Anh = 1 (HTTP 422): Ảnh chưa có chứng từ bản quyền thương mại hợp lệ.'),
+                ];
+            }
+        }
     }
 
     // Kiểm tra trùng loại phòng trong cùng khách sạn (không phân biệt hoa thường / khoảng trắng đầu cuối)
@@ -729,6 +760,10 @@ function saveManagedRoomType(PDO $db, int $userId, string $role, array $input): 
             'Cập nhật thông số loại phòng'
         );
 
+        if (function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('catalog');
+        }
+
         return ['success' => true, 'http_status' => 200, 'room_type_id' => $roomTypeId, 'message' => 'Đã cập nhật loại phòng #' . $roomTypeId . ' thành công.'];
     }
 
@@ -793,6 +828,10 @@ function saveManagedRoomType(PDO $db, int $userId, string $role, array $input): 
     $statusNote = $trangThai === 'pending'
         ? ' (đang ở trạng thái Chờ kiểm duyệt — chưa hiển thị công khai cho tới khi Quản trị viên phê duyệt).'
         : ' (đã phê duyệt hiển thị; chưa tự gán giá bán hay tồn phòng).';
+
+    if (function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('catalog');
+    }
 
     return [
         'success'      => true,
@@ -873,11 +912,15 @@ function moderateManagedRoomType(
             'active',
             $room['Nguon_Du_Lieu'] ?? null,
             (int)($room['Xac_Nhan_Thong_So'] ?? 1),
-            (int)($room['Xac_Nhan_Quyen_Hinh_Anh'] ?? 1),
+            (int)($room['Xac_Nhan_Quyen_Hinh_Anh'] ?? 0),
             $userId,
             $role,
             $note !== '' ? $note : 'Phê duyệt hiển thị loại phòng (giữ chế độ gửi yêu cầu xác nhận khi chưa có giá/tồn kho)'
         );
+
+        if (function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('catalog');
+        }
 
         return [
             'success'     => true,
@@ -911,6 +954,10 @@ function moderateManagedRoomType(
         $role,
         $note !== '' ? $note : 'Từ chối / ngừng hiển thị loại phòng'
     );
+
+    if (function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('catalog');
+    }
 
     return [
         'success'     => true,
@@ -970,6 +1017,10 @@ function toggleManagedRoomTypeStatus(PDO $db, int $userId, string $role, int $ho
         "Chuyển trạng thái {$prevStatus} -> {$newStatus}"
     );
 
+    if (function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('catalog');
+    }
+
     $label = $newStatus === 'active' ? 'Đang hoạt động' : 'Ngừng hoạt động';
     return ['success' => true, 'http_status' => 200, 'message' => "Đã chuyển loại phòng #{$roomTypeId} sang trạng thái {$label}."];
 }
@@ -1014,6 +1065,10 @@ function deleteManagedRoomTypeSafe(PDO $db, int $userId, string $role, int $hote
 
     $del = $db->prepare('DELETE FROM LOAI_PHONG WHERE Ma_Loai_Phong = :rid AND Ma_Khach_San = :hid LIMIT 1');
     $del->execute([':rid' => $roomTypeId, ':hid' => $hotelId]);
+
+    if (function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('catalog');
+    }
 
     return ['success' => true, 'http_status' => 200, 'message' => "Đã xóa loại phòng #{$roomTypeId} chưa phát sinh dữ liệu."];
 }
@@ -1562,6 +1617,10 @@ function savePartnerContractForHotel(PDO $db, int $actorId, string $actorRole, a
     $verifyLblOut = $verifyLabelsOut[$reqVerifyState] ?? 'Đang cập nhật';
     $ksLblOut     = $ksLabelsOut[$trangThaiKS] ?? 'Đang cập nhật';
 
+    if (function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('all');
+    }
+
     return [
         'success'             => true,
         'http_status'         => 200,
@@ -2048,6 +2107,9 @@ function restoreHiddenHotelToCatalog(PDO $db, int $userId, string $userRole, int
     }
     $upd = $db->prepare("UPDATE KHACHSAN SET An_Danh_Muc_Chinh = 0 WHERE Ma_Khach_San = :hid");
     $upd->execute([':hid' => $hotelId]);
+    if (function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('all');
+    }
     return [
         'success'     => true,
         'http_status' => 200,
@@ -2160,20 +2222,56 @@ function batchModerateRoomTypesByHotel(
     ");
 
     $processed = 0;
+    $stRoomImgsChk = $db->prepare('SELECT Duong_Dan_Anh FROM ANH_LOAI_PHONG WHERE Ma_Loai_Phong = ?');
     foreach ($targets as $t) {
+        $ridTarget = (int)$t['Ma_Loai_Phong'];
+        // [BC174 IMG-GOV-P1-01] Tuyệt đối KHÔNG tự bật Xac_Nhan_Quyen_Hinh_Anh=1 nếu ảnh chưa đạt chuẩn thương mại
+        $safeImgRightsFlag = 0;
+        if ($decision === 'approve' && $confirmImage === 1) {
+            $stRoomImgsChk->execute([$ridTarget]);
+            $rImgPaths = $stRoomImgsChk->fetchAll(PDO::FETCH_COLUMN);
+            if (!empty($rImgPaths) && function_exists('boCanMarkImageCommercialVerified')) {
+                $allCommercialOk = true;
+                foreach ($rImgPaths as $rImgP) {
+                    $gChk = boCanMarkImageCommercialVerified($db, (string)$rImgP);
+                    if (empty($gChk['allowed'])) {
+                        $allCommercialOk = false;
+                        break;
+                    }
+                }
+                if ($allCommercialOk) {
+                    $safeImgRightsFlag = 1;
+                } elseif ($needsThirdPartyImageRights) {
+                    if (function_exists('boLogImageGovernanceBlockedEvent')) {
+                        boLogImageGovernanceBlockedEvent(
+                            $db,
+                            $userId,
+                            $userRole,
+                            "Blocked batchModerateRoomTypesByHotel Xac_Nhan_Quyen_Hinh_Anh=1 on KS #{$hotelId} room #{$ridTarget}"
+                        );
+                    }
+                    return [
+                        'success'     => false,
+                        'http_status' => 422,
+                        'message'     => "Từ chối bật Xac_Nhan_Quyen_Hinh_Anh = 1 cho loại phòng #{$ridTarget} (HTTP 422): Ảnh liên kết chưa có chứng từ bản quyền thương mại đối tác hợp lệ.",
+                    ];
+                }
+            }
+        }
+
         $upd->execute([
             $nextStatus,
             $decision === 'approve' ? 1 : 0,
-            $decision === 'approve' ? 1 : 0,
+            $safeImgRightsFlag,
             $userId,
-            (int)$t['Ma_Loai_Phong'],
+            $ridTarget,
             $hotelId,
         ]);
         if ($upd->rowCount() > 0) {
             $processed++;
             recordRoomTypeModerationLog(
                 $db,
-                (int)$t['Ma_Loai_Phong'],
+                $ridTarget,
                 $hotelId,
                 (string)$t['Ten_Loai_Phong'],
                 $decision === 'approve' ? 'phe_duyet_hang_loat' : 'tu_choi_hang_loat',
@@ -2181,7 +2279,7 @@ function batchModerateRoomTypesByHotel(
                 $nextStatus,
                 $t['Nguon_Du_Lieu'] ?? null,
                 $decision === 'approve' ? 1 : 0,
-                $decision === 'approve' ? 1 : 0,
+                $safeImgRightsFlag,
                 $userId,
                 $userRole,
                 $note !== '' ? $note : 'Duyệt hàng loạt theo khách sạn.'
@@ -2208,6 +2306,10 @@ function batchModerateRoomTypesByHotel(
                 $restoredMsg = ' Đã công khai hồ sơ thay thế ở trạng thái giới thiệu tham khảo.';
             }
         }
+    }
+
+    if ($processed > 0 && function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('all');
     }
 
     return [
@@ -2343,7 +2445,9 @@ function getHotelImagesForAdmin(PDO $db, int $hotelId): array
 }
 
 /**
- * [BC154] Upload ảnh khách sạn thuộc phạm vi quản lý (JPG/PNG/WEBP, <= 5MB).
+ * [BC154 + BC174 WR-NFR-002] Upload ảnh khách sạn thuộc phạm vi quản lý (JPG/PNG/WEBP, <= 5MB).
+ * Bắt buộc kiểm tra is_uploaded_file (web), magic bytes, finfo MIME, getimagesize (<= 4096×4096)
+ * và mã hóa lại toàn bộ điểm ảnh bằng GD để loại bỏ hoàn toàn EXIF / polyglot payload.
  */
 function uploadManagedHotelImage(PDO $db, int $userId, string $role, int $hotelId, array $file, bool $makePrimary = false): array
 {
@@ -2351,16 +2455,23 @@ function uploadManagedHotelImage(PDO $db, int $userId, string $role, int $hotelI
     if (empty($perm['allowed'])) {
         return ['success' => false, 'http_status' => $perm['http_status'], 'message' => $perm['message']];
     }
-    if (empty($file['tmp_name']) || (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+    $tmpPath = (string)($file['tmp_name'] ?? '');
+    if ($tmpPath === '' || !is_file($tmpPath) || (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
         return ['success' => false, 'http_status' => 400, 'message' => 'Vui lòng chọn tệp hình ảnh hợp lệ (JPG, PNG, WEBP).'];
     }
-    $size = (int)($file['size'] ?? 0);
-    if ($size <= 0 || $size > 5 * 1024 * 1024) {
-        return ['success' => false, 'http_status' => 400, 'message' => 'Dung lượng ảnh không hợp lệ (tối đa 5MB).'];
+    if (PHP_SAPI !== 'cli' && !is_uploaded_file($tmpPath)) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Nguồn tệp tải lên không hợp lệ.'];
     }
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime  = (string)$finfo->file($file['tmp_name']);
-    $extMap = [
+
+    $actualSize = (int)(@filesize($tmpPath) ?: ($file['size'] ?? 0));
+    if ($actualSize < 32 || $actualSize > 5 * 1024 * 1024) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Dung lượng ảnh không hợp lệ (từ 32 bytes đến tối đa 5MB).'];
+    }
+
+    $rawHeader = (string)@file_get_contents($tmpPath, false, null, 0, 16);
+    $finfo     = new finfo(FILEINFO_MIME_TYPE);
+    $mime      = (string)$finfo->file($tmpPath);
+    $extMap    = [
         'image/jpeg' => 'jpg',
         'image/png'  => 'png',
         'image/webp' => 'webp',
@@ -2368,22 +2479,79 @@ function uploadManagedHotelImage(PDO $db, int $userId, string $role, int $hotelI
     if (!isset($extMap[$mime])) {
         return ['success' => false, 'http_status' => 400, 'message' => 'Định dạng tệp không được hỗ trợ. Chỉ chấp nhận JPG, PNG hoặc WEBP.'];
     }
-    $imgInfo = @getimagesize($file['tmp_name']);
-    if ($imgInfo === false) {
-        return ['success' => false, 'http_status' => 400, 'message' => 'Tệp tải lên không phải hình ảnh hợp lệ.'];
+
+    // Kiểm tra magic bytes khớp với MIME thực tế
+    $magicOk = match ($mime) {
+        'image/jpeg' => (strncmp($rawHeader, "\xFF\xD8\xFF", 3) === 0),
+        'image/png'  => (strncmp($rawHeader, "\x89PNG\r\n\x1a\n", 8) === 0),
+        'image/webp' => (strncmp($rawHeader, 'RIFF', 4) === 0 && substr($rawHeader, 8, 4) === 'WEBP'),
+        default      => false,
+    };
+    if (!$magicOk) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Chữ ký tệp (magic bytes) không khớp định dạng ảnh hợp lệ.'];
     }
+
+    $imgInfo = @getimagesize($tmpPath);
+    $imgW    = (int)($imgInfo[0] ?? 0);
+    $imgH    = (int)($imgInfo[1] ?? 0);
+    $imgMime = (string)($imgInfo['mime'] ?? '');
+    if ($imgInfo === false || $imgMime !== $mime || $imgW <= 0 || $imgH <= 0) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Tệp tải lên không phải hình ảnh hợp lệ hoặc không khớp định dạng thực tế.'];
+    }
+    if ($imgW > 4096 || $imgH > 4096) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Kích thước điểm ảnh vượt giới hạn tối đa 4096×4096 pixels.'];
+    }
+    if (!extension_loaded('gd')) {
+        return ['success' => false, 'http_status' => 500, 'message' => 'Máy chủ chưa kích hoạt thư viện GD để mã hóa lại ảnh an toàn.'];
+    }
+
+    $srcImg = match ($mime) {
+        'image/jpeg' => @imagecreatefromjpeg($tmpPath),
+        'image/png'  => @imagecreatefrompng($tmpPath),
+        'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($tmpPath) : false,
+        default      => false,
+    };
+    if ($srcImg === false) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Không thể giải mã tệp ảnh bằng GD. Tệp có thể bị hỏng hoặc giả mạo định dạng.'];
+    }
+
+    $cleanImg = @imagecreatetruecolor($imgW, $imgH);
+    if ($cleanImg === false) {
+        @imagedestroy($srcImg);
+        return ['success' => false, 'http_status' => 500, 'message' => 'Không thể khởi tạo bộ đệm xử lý ảnh trên máy chủ.'];
+    }
+    if ($mime === 'image/png' || $mime === 'image/webp') {
+        imagealphablending($cleanImg, false);
+        imagesavealpha($cleanImg, true);
+        $transparent = imagecolorallocatealpha($cleanImg, 0, 0, 0, 127);
+        imagefilledrectangle($cleanImg, 0, 0, $imgW, $imgH, $transparent);
+    }
+    imagecopy($cleanImg, $srcImg, 0, 0, 0, 0, $imgW, $imgH);
+    @imagedestroy($srcImg);
 
     $ext     = $extMap[$mime];
     $folder  = sprintf('assets/images/hotels/hotel_%02d', $hotelId);
     $rootDir = defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__);
     $absDir  = $rootDir . '/' . $folder;
     if (!is_dir($absDir) && !@mkdir($absDir, 0775, true) && !is_dir($absDir)) {
+        @imagedestroy($cleanImg);
         return ['success' => false, 'http_status' => 500, 'message' => 'Không thể khởi tạo thư mục lưu ảnh khách sạn.'];
     }
-    $fileName = 'gallery_' . date('Ymd_His') . '_' . substr(bin2hex(random_bytes(3)), 0, 6) . '.' . $ext;
+    $fileName = 'gallery_' . date('Ymd_His') . '_' . substr(bin2hex(random_bytes(4)), 0, 8) . '.' . $ext;
     $relPath  = $folder . '/' . $fileName;
-    if (!@move_uploaded_file($file['tmp_name'], $absDir . '/' . $fileName)) {
-        return ['success' => false, 'http_status' => 500, 'message' => 'Không thể lưu tệp ảnh tải lên.'];
+    $destPath = $absDir . '/' . $fileName;
+
+    $savedOk = match ($mime) {
+        'image/jpeg' => @imagejpeg($cleanImg, $destPath, 88),
+        'image/png'  => @imagepng($cleanImg, $destPath, 6),
+        'image/webp' => function_exists('imagewebp') ? @imagewebp($cleanImg, $destPath, 88) : false,
+        default      => false,
+    };
+    @imagedestroy($cleanImg);
+
+    if (!$savedOk || !is_file($destPath)) {
+        @unlink($destPath);
+        return ['success' => false, 'http_status' => 500, 'message' => 'Không thể mã hóa lại và lưu tệp ảnh tải lên.'];
     }
 
     $cntSt = $db->prepare('SELECT COUNT(*), COALESCE(MAX(Thu_Tu_Hien_Thi), 0) FROM ANH_KHACHSAN WHERE Ma_Khach_San = :hid');
@@ -2403,15 +2571,31 @@ function uploadManagedHotelImage(PDO $db, int $userId, string $role, int $hotelI
             ':prim' => $isPrimary,
             ':ord'  => $maxOrder + 1,
         ]);
+        $newImageId = (int)$db->lastInsertId();
         $db->commit();
     } catch (Throwable $e) {
         if ($db->inTransaction()) {
             $db->rollBack();
         }
+        @unlink($destPath);
         return ['success' => false, 'http_status' => 500, 'message' => 'Không thể lưu thông tin ảnh khách sạn vào CSDL.'];
     }
 
-    return ['success' => true, 'http_status' => 200, 'message' => 'Đã tải lên hình ảnh mới cho khách sạn #' . $hotelId . '.'];
+    if (function_exists('boRegisterUploadedImageInGovernance')) {
+        boRegisterUploadedImageInGovernance($db, $relPath, $destPath, 'hotel_portal_upload_ks_' . $hotelId);
+    }
+    if (function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('catalog');
+    }
+
+    return [
+        'success'       => true,
+        'http_status'   => 200,
+        'image_id'      => $newImageId,
+        'relative_path' => $relPath,
+        'gd_reencoded'  => true,
+        'message'       => 'Đã kiểm duyệt định dạng, mã hóa lại điểm ảnh (xóa EXIF) và tải lên hình ảnh mới cho khách sạn #' . $hotelId . '.',
+    ];
 }
 
 /**
@@ -2432,6 +2616,9 @@ function setManagedHotelPrimaryImage(PDO $db, int $userId, string $role, int $ho
     $db->prepare('UPDATE ANH_KHACHSAN SET La_Anh_Chinh = 0 WHERE Ma_Khach_San = :hid')->execute([':hid' => $hotelId]);
     $db->prepare('UPDATE ANH_KHACHSAN SET La_Anh_Chinh = 1 WHERE Ma_Anh = :aid AND Ma_Khach_San = :hid')->execute([':aid' => $imageId, ':hid' => $hotelId]);
     $db->commit();
+    if (function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('catalog');
+    }
     return ['success' => true, 'http_status' => 200, 'message' => 'Đã đặt ảnh #' . $imageId . ' làm ảnh đại diện chính của khách sạn.'];
 }
 
@@ -2474,6 +2661,9 @@ function deleteManagedHotelImage(PDO $db, int $userId, string $role, int $hotelI
         if (is_file($rootDir . '/' . $relPath)) {
             @unlink($rootDir . '/' . $relPath);
         }
+    }
+    if (function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('catalog');
     }
     return ['success' => true, 'http_status' => 200, 'message' => 'Đã xóa ảnh #' . $imageId . ' khỏi khách sạn.'];
 }

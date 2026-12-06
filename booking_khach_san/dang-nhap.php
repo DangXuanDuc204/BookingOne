@@ -568,7 +568,7 @@ include 'includes/header.php';
       <div class="auth-input-wrap">
         <i class="fa-solid fa-lock"></i>
         <input type="password" id="link_password" name="link_password" placeholder="Nhập mật khẩu để xác nhận liên kết" required autocomplete="current-password">
-        <button type="button" class="auth-toggle-pw" onclick="togglePw('link_password',this)">
+        <button type="button" class="auth-toggle-pw" data-toggle-pw="link_password">
           <i class="fa-regular fa-eye"></i>
         </button>
       </div>
@@ -587,12 +587,12 @@ include 'includes/header.php';
   <?php else: ?>
   <div role="tablist" aria-label="Phương thức đăng nhập" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f1f5f9;padding:4px;border-radius:11px;margin-bottom:16px">
     <button type="button" id="tabBtnPassword" role="tab" aria-selected="<?= $activeTab === 'password' ? 'true' : 'false' ?>"
-            onclick="switchLoginTab('password')"
+            data-login-tab="password"
             style="border:none;border-radius:8px;padding:9px 10px;font-size:.86rem;font-weight:700;cursor:pointer;transition:all .15s;<?= $activeTab === 'password' ? 'background:#ffffff;color:#0284c7;box-shadow:0 1px 4px rgba(15,23,42,.08);' : 'background:transparent;color:#475569;' ?>">
       <i class="fa-solid fa-key"></i> Mật khẩu
     </button>
     <button type="button" id="tabBtnOtp" role="tab" aria-selected="<?= $activeTab === 'otp' ? 'true' : 'false' ?>"
-            onclick="switchLoginTab('otp')"
+            data-login-tab="otp"
             style="border:none;border-radius:8px;padding:9px 10px;font-size:.86rem;font-weight:700;cursor:pointer;transition:all .15s;<?= $activeTab === 'otp' ? 'background:#ffffff;color:#0284c7;box-shadow:0 1px 4px rgba(15,23,42,.08);' : 'background:transparent;color:#475569;' ?>">
       <i class="fa-solid fa-envelope-open-text"></i> Đăng nhập bằng mã OTP Email
     </button>
@@ -619,7 +619,7 @@ include 'includes/header.php';
           <i class="fa-solid fa-lock"></i>
           <input type="password" id="password" name="password" placeholder="Nhập mật khẩu"
                  required autocomplete="current-password">
-          <button type="button" class="auth-toggle-pw" onclick="togglePw('password',this)">
+          <button type="button" class="auth-toggle-pw" data-toggle-pw="password">
             <i class="fa-regular fa-eye"></i>
           </button>
         </div>
@@ -644,7 +644,7 @@ include 'includes/header.php';
           <i class="fa-solid fa-envelope"></i>
           <input type="email" id="otp_email_send" name="otp_email" placeholder="email@example.com"
                  value="<?= e($otpEmail) ?>" required autocomplete="email"
-                 oninput="syncOtpEmail(this.value)">
+                 data-sync-otp-email="1">
         </div>
       </div>
       <button type="submit" class="auth-submit" style="background:#0284c7">
@@ -662,7 +662,7 @@ include 'includes/header.php';
             <i class="fa-solid fa-at"></i>
             <input type="email" id="otp_email_verify" name="otp_email" placeholder="email@example.com"
                    value="<?= e($otpEmail) ?>" required autocomplete="email"
-                   oninput="syncOtpEmail(this.value)">
+                   data-sync-otp-email="1">
           </div>
         </div>
         <div class="auth-field">
@@ -705,9 +705,9 @@ include 'includes/header.php';
   <div class="auth-links">Chưa có tài khoản? <a href="<?= BASE_URL ?>dang-ky.php">Đăng ký ngay</a></div>
 </div>
 </div>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 function togglePw(id,btn){var i=document.getElementById(id),ic=btn.querySelector('i');
-i.type=i.type==='password'?'text':'password';ic.className=i.type==='text'?'fa-regular fa-eye-slash':'fa-regular fa-eye';}
+if(!i||!ic)return;i.type=i.type==='password'?'text':'password';ic.className=i.type==='text'?'fa-regular fa-eye-slash':'fa-regular fa-eye';}
 function switchLoginTab(tab){
   var pPw=document.getElementById('loginPanelPassword');
   var pOtp=document.getElementById('loginPanelOtp');
@@ -732,5 +732,14 @@ function syncOtpEmail(val){
   if(a && a.value !== val) a.value = val;
   if(b && b.value !== val) b.value = val;
 }
+document.querySelectorAll('[data-toggle-pw]').forEach(function(btn){
+  btn.addEventListener('click', function(){ togglePw(btn.getAttribute('data-toggle-pw'), btn); });
+});
+document.querySelectorAll('[data-login-tab]').forEach(function(btn){
+  btn.addEventListener('click', function(){ switchLoginTab(btn.getAttribute('data-login-tab')); });
+});
+document.querySelectorAll('[data-sync-otp-email="1"]').forEach(function(inp){
+  inp.addEventListener('input', function(){ syncOtpEmail(inp.value); });
+});
 </script>
 <?php include 'includes/footer.php'; ?>

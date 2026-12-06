@@ -13,6 +13,9 @@
 
 require_once __DIR__ . '/payment-functions.php';
 require_once __DIR__ . '/service-functions.php';
+if (is_file(__DIR__ . '/email-queue-functions.php')) {
+    require_once __DIR__ . '/email-queue-functions.php';
+}
 
 /**
  * Nạp biến môi trường SMTP từ outside-webroot env-loader (config/env-loader.php) nếu tồn tại,
@@ -331,21 +334,22 @@ function smtpSendRawEmailAttempt(string $toEmail, string $toName, string $subjec
 
 /**
  * Gửi email MIME UTF-8 qua giao thức SMTP (hỗ trợ TLS/STARTTLS, SSL, hoặc plain local test SMTP).
- * [BC172] Tự động thử lại tối đa 1 lần khi gặp lỗi kết nối socket / 4xx tạm thời.
+ * [BC172] Tự động thử lại tối đa 1 lần khi gặp lỗi kết nối socket / 4xx tạm thời (mặc định $maxAttempts = 2).
+ * [BC174] Hỗ trợ $maxAttempts = 1 cho Async Queue Worker để lịch backoff hàm mũ được kiểm soát bởi hàng đợi.
  */
-function smtpSendRawEmail(string $toEmail, string $toName, string $subject, string $htmlBody, string $textBody, ?array $config = null): array
+function smtpSendRawEmail(string $toEmail, string $toName, string $subject, string $htmlBody, string $textBody, ?array $config = null, int $maxAttempts = 2): array
 {
     $cfg = $config ?? getSmtpConfig();
     $toEmail = trim($toEmail);
 
     if (preg_match('/[\r\n]/', $toEmail) || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
-        return ['ok' => false, 'reason' => 'invalid_recipient', 'error' => 'Địa chỉ email người nhận không hợp lệ.'];
+        return ['ok' => false, 'reason' => 'invalid_recipient', 'permanent' => true, 'error' => 'Địa chỉ email người nhận không hợp lệ.'];
     }
     if (!isSmtpConfigured($cfg)) {
-        return ['ok' => false, 'reason' => 'not_configured', 'error' => 'SMTP chưa được cấu hình đầy đủ trong .env.'];
+        return ['ok' => false, 'reason' => 'not_configured', 'transient' => true, 'error' => 'SMTP chưa được cấu hình đầy đủ trong .env.'];
     }
 
-    $maxAttempts = 2;
+    $maxAttempts = max(1, min(3, $maxAttempts));
     $lastRes = ['ok' => false, 'reason' => 'smtp_error', 'error' => 'Lỗi gửi email SMTP.'];
     for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
         $res = smtpSendRawEmailAttempt($toEmail, $toName, $subject, $htmlBody, $textBody, $cfg);
@@ -511,10 +515,11 @@ function boBuildEmailDepositPolicyMeta(array $dp, array $payInfo, callable $fmtM
 }
 
 /**
- * Tạo nội dung HTML (tương thích Gmail/Mobile) & Text cho email xác nhận đặt phòng / thanh toán.
+ * Tạo nội dung HTML (tương thích Gmail/Mobile) & Text cho email xác nhận đặt phòng / thanh toán / đổi ngày.
  * [BC173 / WR-BOOK-016] Hỗ trợ đầy đủ đơn đặt 1 hoặc N loại phòng (DATPHONG_PHONG), dịch vụ, thuế và tỷ lệ cọc động.
+ * [BC174] Bổ sung template Mode B đổi ngày (reschedule_requested/approved/rejected/expired) với $extraContext.
  */
-function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = 'booking_created'): ?array
+function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = 'booking_created', array $extraContext = []): ?array
 {
     $stmt = $db->prepare("
         SELECT dp.*,
@@ -554,57 +559,126 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
     $diaChiKS  = trim((string)$dp['Dia_Chi'] . ', ' . (string)$dp['Ten_Tinh_Thanh'], ', ');
     $checkin   = date('d/m/Y', strtotime((string)$dp['Ngay_Nhan_Phong']));
     $checkout  = date('d/m/Y', strtotime((string)$dp['Ngay_Tra_Phong']));
+    $dpEnv     = strtolower(trim((string)($dp['Moi_Truong_Du_Lieu'] ?? '')));
+
+    $fmtCtxDate = static function ($raw): string {
+        $s = trim((string)$raw);
+        if ($s === '') {
+            return '';
+        }
+        $ts = strtotime($s);
+        return $ts !== false ? date('d/m/Y', $ts) : $s;
+    };
+    $fmtCtxDateTime = static function ($raw): string {
+        $s = trim((string)$raw);
+        if ($s === '') {
+            return '';
+        }
+        $ts = strtotime($s);
+        return $ts !== false ? date('d/m/Y H:i', $ts) : $s;
+    };
+
+    $templateType = match ($emailType) {
+        'booking_confirm'    => 'booking_created',
+        'payment_confirm', 'invoice' => 'payment_full',
+        'hotel_confirm'      => 'hotel_confirmed',
+        'cancel'             => 'booking_cancelled',
+        'reschedule_request' => 'reschedule_requested',
+        'extension'          => 'booking_extended',
+        default              => $emailType,
+    };
 
     // [BC173 / VNP-BC173-08] Chính sách & tỷ lệ đặt cọc động theo đơn (không hardcode 30%)
     $depMeta       = boBuildEmailDepositPolicyMeta($dp, $payInfo, $fmtMoney);
     $depLabelShort = (string)$depMeta['short'];
     $depLabelLower = mb_strtolower(mb_substr($depLabelShort, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($depLabelShort, 1, null, 'UTF-8');
 
-    if ($emailType === 'payment_full') {
+    if ($templateType === 'payment_full') {
         $subject  = "[BookingOne] Đã thanh toán thành công đơn {$maDon}";
         $headline = 'Đã thanh toán thành công!';
         $leadText = 'Khoản thanh toán cho đơn đặt phòng của bạn đã được xác nhận đầy đủ trên hệ thống.';
         $badgeBg  = '#dcfce7';
         $badgeFg  = '#166534';
-    } elseif ($emailType === 'payment_deposit') {
+    } elseif ($templateType === 'payment_deposit') {
         $subject  = "[BookingOne] Đã xác nhận {$depLabelLower} đơn {$maDon}";
         $headline = "Đã xác nhận {$depLabelLower}!";
         $leadText = "Khoản {$depLabelLower} của bạn đã được xác nhận. Phần còn lại sẽ thanh toán theo hướng dẫn của đơn đặt phòng.";
         $badgeBg  = '#ffedd5';
         $badgeFg  = '#9a3412';
-    } elseif ($emailType === 'hotel_confirmed') {
+    } elseif ($templateType === 'hotel_confirmed') {
         $maXacNhanKS = trim((string)($dp['Ma_Xac_Nhan_Khach_San'] ?? ''));
         $subject  = "[BookingOne] Khách sạn đã xác nhận đơn {$maDon}";
         $headline = 'Khách sạn đã xác nhận đặt phòng!';
         $leadText = 'Đơn đặt phòng của bạn đã được khách sạn xác nhận giữ phòng thành công' . ($maXacNhanKS !== '' ? " (Mã xác nhận khách sạn: {$maXacNhanKS})" : '') . '.';
         $badgeBg  = '#dcfce7';
         $badgeFg  = '#166534';
-    } elseif ($emailType === 'hotel_rejected') {
+    } elseif ($templateType === 'hotel_rejected') {
         $lyDoTuChoi = trim((string)($dp['Ghi_Chu_Xac_Nhan_Khach_San'] ?? ''));
         $subject  = "[BookingOne] Đơn đặt phòng {$maDon} đã bị từ chối";
         $headline = 'Đơn đặt phòng đã bị từ chối';
         $leadText = 'Rất tiếc, khách sạn không thể đáp ứng đơn đặt phòng này' . ($lyDoTuChoi !== '' ? " ({$lyDoTuChoi})" : '') . '. Nếu bạn đã thanh toán tiền cọc, khoản tiền được bảo toàn và chuyển sang quy trình xử lý hoàn tiền.';
         $badgeBg  = '#fee2e2';
         $badgeFg  = '#991b1b';
-    } elseif ($emailType === 'booking_cancelled') {
+    } elseif ($templateType === 'booking_cancelled') {
         $subject  = "[BookingOne] Xác nhận hủy đơn đặt phòng {$maDon}";
         $headline = 'Đơn đặt phòng đã được hủy';
         $leadText = 'Đơn đặt phòng của bạn đã được cập nhật sang trạng thái Đã hủy trên hệ thống.';
         $badgeBg  = '#fee2e2';
         $badgeFg  = '#991b1b';
-    } elseif ($emailType === 'booking_rescheduled') {
+    } elseif ($templateType === 'reschedule_requested') {
+        $newCiStr = $fmtCtxDate($extraContext['new_checkin'] ?? '');
+        $newCoStr = $fmtCtxDate($extraContext['new_checkout'] ?? '');
+        $hanStr   = $fmtCtxDateTime($extraContext['han_xu_ly'] ?? '');
+        $diffVal  = isset($extraContext['price_diff']) ? (float)$extraContext['price_diff'] : null;
+        $rangeTxt = ($newCiStr !== '' && $newCoStr !== '') ? " sang lịch mới {$newCiStr} → {$newCoStr}" : '';
+        $diffTxt  = ($diffVal !== null && abs($diffVal) >= 1.0)
+            ? (' (chênh lệch dự kiến ' . ($diffVal > 0 ? '+' : '-') . $fmtMoney(abs($diffVal)) . ')')
+            : '';
+        $slaTxt   = $hanStr !== '' ? " Hạn khách sạn phản hồi: {$hanStr}." : '';
+        $subject  = "[BookingOne] Đã tiếp nhận yêu cầu đổi ngày đơn {$maDon}";
+        $headline = 'Yêu cầu đổi ngày đang chờ khách sạn xét duyệt';
+        $leadText = "Hệ thống đã tiếp nhận yêu cầu đổi ngày lưu trú{$rangeTxt}{$diffTxt}. Lịch lưu trú hiện tại ({$checkin} → {$checkout}) vẫn được giữ nguyên cho tới khi khách sạn xác nhận.{$slaTxt}";
+        $badgeBg  = '#fef3c7';
+        $badgeFg  = '#92400e';
+    } elseif ($templateType === 'reschedule_approved') {
+        $newCiStr = $fmtCtxDate($extraContext['new_checkin'] ?? '') ?: $checkin;
+        $newCoStr = $fmtCtxDate($extraContext['new_checkout'] ?? '') ?: $checkout;
+        $conThieu = isset($extraContext['con_thieu']) ? max(0.0, (float)$extraContext['con_thieu']) : max(0.0, (float)$payInfo['con_lai']);
+        $diffVal  = isset($extraContext['price_diff']) ? (float)$extraContext['price_diff'] : 0.0;
+        $payNote  = ($diffVal > 0.01 && $conThieu > 0.01)
+            ? (' Số tiền chênh lệch cần thanh toán bổ sung: ' . $fmtMoney($conThieu) . '. Vui lòng mở chi tiết đơn để thanh toán phần chênh lệch.')
+            : '';
+        $subject  = "[BookingOne] Khách sạn đã duyệt đổi ngày đơn {$maDon}";
+        $headline = 'Yêu cầu đổi ngày đã được duyệt!';
+        $leadText = "Khách sạn đã phê duyệt yêu cầu đổi ngày lưu trú của bạn. Lịch lưu trú chính thức mới là {$newCiStr} → {$newCoStr} ({$soDem} đêm).{$payNote}";
+        $badgeBg  = '#dcfce7';
+        $badgeFg  = '#166534';
+    } elseif ($templateType === 'reschedule_rejected') {
+        $reasonTxt = trim((string)($extraContext['reason'] ?? ''));
+        $subject   = "[BookingOne] Yêu cầu đổi ngày đơn {$maDon} không được chấp thuận";
+        $headline  = 'Yêu cầu đổi ngày không được chấp thuận';
+        $leadText  = 'Rất tiếc, khách sạn không thể phê duyệt yêu cầu đổi ngày của bạn' . ($reasonTxt !== '' ? " (Lý do: {$reasonTxt})" : '') . ". Lịch lưu trú ban đầu ({$checkin} → {$checkout}) vẫn được giữ nguyên.";
+        $badgeBg   = '#fee2e2';
+        $badgeFg   = '#991b1b';
+    } elseif ($templateType === 'reschedule_expired') {
+        $subject  = "[BookingOne] Yêu cầu đổi ngày đơn {$maDon} đã hết hạn xử lý";
+        $headline = 'Yêu cầu đổi ngày đã hết hạn';
+        $leadText = "Yêu cầu đổi ngày của bạn đã quá thời hạn xử lý mà chưa được xác nhận. Lịch lưu trú ban đầu ({$checkin} → {$checkout}) vẫn được bảo toàn; bạn có thể gửi lại yêu cầu mới nếu cần.";
+        $badgeBg  = '#f1f5f9';
+        $badgeFg  = '#475569';
+    } elseif ($templateType === 'booking_rescheduled') {
         $subject  = "[BookingOne] Xác nhận đổi ngày lưu trú đơn {$maDon}";
         $headline = 'Đơn đặt phòng đã được đổi ngày!';
         $leadText = "Lịch lưu trú mới của đơn đặt phòng là {$checkin} → {$checkout} ({$soDem} đêm).";
         $badgeBg  = '#e0f2fe';
         $badgeFg  = '#0369a1';
-    } elseif ($emailType === 'booking_extended') {
+    } elseif ($templateType === 'booking_extended') {
         $subject  = "[BookingOne] Xác nhận gia hạn lưu trú đơn {$maDon}";
         $headline = 'Đơn đặt phòng đã được gia hạn!';
         $leadText = "Ngày trả phòng mới của đơn đặt phòng là {$checkout} (tổng cộng {$soDem} đêm).";
         $badgeBg  = '#e0f2fe';
         $badgeFg  = '#0369a1';
-    } elseif ($emailType === 'refund_updated') {
+    } elseif ($templateType === 'refund_updated') {
         $subject  = "[BookingOne] Cập nhật yêu cầu hoàn tiền đơn {$maDon}";
         $headline = 'Cập nhật xử lý hoàn tiền';
         $leadText = 'Yêu cầu hoàn tiền cho đơn đặt phòng của bạn vừa được cập nhật trạng thái mới. Vui lòng kiểm tra chi tiết đơn trên BookingOne.';
@@ -766,33 +840,54 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
         'room_lines'     => $roomBundle['lines'],
         'total_rooms'    => $roomBundle['total_rooms'],
         'deposit_policy' => $depMeta,
+        'dp_env'         => $dpEnv,
     ];
 }
 
 /**
  * Ghi nhận kết quả gửi email vào EMAIL_LOG (tối thiểu, không lưu mật khẩu/thông tin nhạy cảm).
+ * [BC174] Hỗ trợ Ma_Dat_Phong NULLABLE và đồng bộ cột Loi_Cuoi + xóa Payload_Json khi 'sent'.
  */
-function recordEmailLog(PDO $db, int $bookingId, string $emailType, string $dedupKey, string $toEmail, string $subject, string $status, ?string $errorMsg = null): void
+function recordEmailLog(PDO $db, ?int $bookingId, string $emailType, string $dedupKey, string $toEmail, string $subject, string $status, ?string $errorMsg = null): void
 {
     try {
+        $safeErr = function_exists('boSanitizeEmailQueueError')
+            ? boSanitizeEmailQueueError($errorMsg)
+            : ($errorMsg !== null ? mb_substr($errorMsg, 0, 500, 'UTF-8') : null);
+        $cleanBookingId = ($bookingId !== null && $bookingId > 0) ? $bookingId : null;
         $stmt = $db->prepare("
-            INSERT INTO EMAIL_LOG (Ma_Dat_Phong, Loai_Email, Khoa_Chong_Trung, Email_Nhan, Tieu_De, Trang_Thai, Thong_Bao_Loi, Ngay_Gui)
-            VALUES (:dp_id, :loai, :dedup, :email, :tieu_de, :st, :err, NOW())
+            INSERT INTO EMAIL_LOG (
+                Ma_Dat_Phong, Loai_Email, Khoa_Chong_Trung, Email_Nhan, Tieu_De,
+                Trang_Thai, So_Lan_Thu, Thong_Bao_Loi, Loi_Cuoi, Payload_Json,
+                Locked_By, Locked_At, Ngay_Gui, Ngay_Tao, Ngay_Cap_Nhat
+            ) VALUES (
+                :dp_id, :loai, :dedup, :email, :tieu_de,
+                :st, :att, :err1, :err2, NULL,
+                NULL, NULL, NOW(), NOW(), NOW()
+            )
             ON DUPLICATE KEY UPDATE
-                Email_Nhan = VALUES(Email_Nhan),
-                Tieu_De = VALUES(Tieu_De),
-                Trang_Thai = VALUES(Trang_Thai),
+                Email_Nhan    = VALUES(Email_Nhan),
+                Tieu_De       = VALUES(Tieu_De),
+                Trang_Thai    = VALUES(Trang_Thai),
+                So_Lan_Thu    = IF(VALUES(Trang_Thai) IN ('sent', 'failed', 'failed_permanent'), LEAST(255, So_Lan_Thu + 1), So_Lan_Thu),
                 Thong_Bao_Loi = VALUES(Thong_Bao_Loi),
-                Ngay_Gui = NOW()
+                Loi_Cuoi      = VALUES(Loi_Cuoi),
+                Payload_Json  = IF(VALUES(Trang_Thai) = 'sent', NULL, Payload_Json),
+                Locked_By     = NULL,
+                Locked_At     = NULL,
+                Ngay_Gui      = NOW(),
+                Ngay_Cap_Nhat = NOW()
         ");
         $stmt->execute([
-            ':dp_id'   => $bookingId,
-            ':loai'    => $emailType,
+            ':dp_id'   => $cleanBookingId,
+            ':loai'    => mb_substr($emailType, 0, 60, 'UTF-8'),
             ':dedup'   => mb_substr($dedupKey, 0, 120, 'UTF-8'),
             ':email'   => mb_substr($toEmail, 0, 150, 'UTF-8'),
             ':tieu_de' => mb_substr($subject, 0, 255, 'UTF-8'),
             ':st'      => $status,
-            ':err'     => $errorMsg !== null ? mb_substr($errorMsg, 0, 500, 'UTF-8') : null,
+            ':att'     => in_array($status, ['sent', 'failed', 'failed_permanent'], true) ? 1 : 0,
+            ':err1'    => $safeErr,
+            ':err2'    => $safeErr,
         ]);
     } catch (Throwable $e) {
         // Không làm gián đoạn luồng đặt phòng hoặc IPN nếu ghi log lỗi
@@ -885,34 +980,107 @@ function claimEmailLogDedupeSlot(PDO $db, int $bookingId, string $emailType, str
 }
 
 /**
- * Gửi email xác nhận đặt phòng hoặc cập nhật thanh toán (chống gửi trùng nguyên tử, an toàn khi SMTP lỗi).
+ * Gửi hoặc đưa vào hàng đợi async email xác nhận đặt phòng / thanh toán / đổi ngày / hoàn tiền
+ * (chống gửi trùng nguyên tử qua Khoa_Chong_Trung, không chặn HTTP request, bảo toàn chốt chặn Sandbox).
  */
-function sendBookingConfirmationEmail(PDO $db, int $bookingId, string $emailType = 'booking_created', string $dedupSuffix = '', ?callable $transportFn = null): array
-{
+function sendBookingConfirmationEmail(
+    PDO $db,
+    int $bookingId,
+    string $emailType = 'booking_created',
+    string $dedupSuffix = '',
+    ?callable $transportFn = null,
+    array $extraContext = []
+): array {
     if ($bookingId <= 0) {
         return ['ok' => false, 'reason' => 'invalid_booking_id', 'error' => 'Mã đặt phòng không hợp lệ.'];
     }
-    if (!in_array($emailType, ['booking_created', 'payment_deposit', 'payment_full', 'hotel_confirmed', 'hotel_rejected', 'booking_cancelled', 'booking_rescheduled', 'booking_extended', 'refund_updated'], true)) {
+    $allowedTypes = [
+        'booking_created',
+        'booking_confirm',
+        'payment_deposit',
+        'payment_full',
+        'payment_confirm',
+        'invoice',
+        'hotel_confirmed',
+        'hotel_confirm',
+        'hotel_rejected',
+        'booking_cancelled',
+        'cancel',
+        'booking_rescheduled',
+        'reschedule_requested',
+        'reschedule_request',
+        'reschedule_approved',
+        'reschedule_rejected',
+        'reschedule_expired',
+        'booking_extended',
+        'extension',
+        'refund_updated',
+    ];
+    if (!in_array($emailType, $allowedTypes, true)) {
         $emailType = 'booking_created';
     }
 
     $dedupKey = $emailType . ':' . $bookingId . ($dedupSuffix !== '' ? ':' . $dedupSuffix : '');
 
-    $content = buildBookingEmailContent($db, $bookingId, $emailType);
+    $content = buildBookingEmailContent($db, $bookingId, $emailType, $extraContext);
     if (!$content) {
         return ['ok' => false, 'reason' => 'booking_not_found', 'error' => 'Không tìm thấy đơn đặt phòng.'];
     }
 
     $toEmail = (string)$content['to_email'];
     $subject = (string)$content['subject'];
+    $dpEnv   = (string)($content['dp_env'] ?? '');
+
+    // Bảo toàn chốt chặn thương mại Sandbox / non-live cho email xác nhận thanh toán / hóa đơn
+    if (
+        $transportFn === null
+        && empty($extraContext['_allow_sandbox_email'])
+        && in_array($emailType, ['payment_deposit', 'payment_full', 'payment_confirm', 'invoice'], true)
+        && in_array($dpEnv, ['test', 'staging', 'simulation', 'sandbox', 'historical_demo', 'demo', 'seed'], true)
+    ) {
+        return [
+            'ok'        => true,
+            'skipped'   => true,
+            'reason'    => 'sandbox_commercial_email_suppressed',
+            'dedup_key' => $dedupKey,
+        ];
+    }
+
+    // [BC174 / WR-BOOK-016] Mặc định đưa vào hàng đợi async (boEnqueueEmail) khi không truyền $transportFn tùy chỉnh
+    $deliveryMode = strtolower(trim(boReadMailEnv('BOOKINGONE_EMAIL_DELIVERY_MODE', 'async')));
+    $forceSync    = !empty($extraContext['_sync']) || ($transportFn !== null) || ($deliveryMode === 'sync');
+    if (!$forceSync && function_exists('boEnqueueEmail')) {
+        $safeMeta = [
+            'booking_id' => $bookingId,
+            'email_type' => $emailType,
+        ];
+        if (!empty($extraContext['request_id'])) {
+            $safeMeta['request_id'] = (int)$extraContext['request_id'];
+        }
+        return boEnqueueEmail($db, [
+            'ma_dat_phong'     => $bookingId,
+            'loai_email'       => $emailType,
+            'khoa_chong_trung' => $dedupKey,
+            'email_nhan'       => $toEmail,
+            'ten_nguoi_nhan'   => (string)$content['to_name'],
+            'tieu_de'          => $subject,
+            'html_body'        => (string)$content['html_body'],
+            'text_body'        => (string)$content['text_body'],
+            'meta'             => $safeMeta,
+        ]);
+    }
+
+    if ($transportFn === null && $db->inTransaction()) {
+        return ['ok' => false, 'skipped' => true, 'reason' => 'active_transaction_guard', 'error' => 'Không được gửi SMTP đồng bộ trong DB transaction đang mở.'];
+    }
 
     if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
         $err = 'Email người nhận không hợp lệ.';
-        recordEmailLog($db, $bookingId, $emailType, $dedupKey, $toEmail, $subject, 'failed', $err);
+        recordEmailLog($db, $bookingId, $emailType, $dedupKey, $toEmail, $subject, 'failed_permanent', $err);
         return ['ok' => false, 'reason' => 'invalid_recipient', 'error' => $err];
     }
 
-    // Atomic INSERT IGNORE claim TRƯỚC khi gửi SMTP
+    // Atomic INSERT IGNORE claim TRƯỚC khi gửi SMTP (chế độ sync / mock transport)
     $claim = claimEmailLogDedupeSlot($db, $bookingId, $emailType, $dedupKey, $toEmail, $subject);
     if (empty($claim['claimed'])) {
         return ['ok' => true, 'skipped' => true, 'reason' => (string)($claim['reason'] ?? 'already_sent')];
@@ -946,9 +1114,9 @@ function sendBookingConfirmationEmail(PDO $db, int $bookingId, string $emailType
 /**
  * [BC173 / WR-BOOK-016] Tạo nội dung email thông báo chi tiết cho Đối tác khách sạn
  * (hiển thị đầy đủ TẤT CẢ loại phòng, số lượng, dịch vụ, thuế, chính sách đặt cọc động).
- * Hỗ trợ sự kiện: booking_created | booking_cancelled | booking_rescheduled | booking_extended.
+ * [BC174] Hỗ trợ thêm reschedule_requested / reschedule_approved / reschedule_rejected / reschedule_expired.
  */
-function buildPartnerBookingEmailContent(PDO $db, int $bookingId, string $eventType = 'booking_created'): ?array
+function buildPartnerBookingEmailContent(PDO $db, int $bookingId, string $eventType = 'booking_created', array $extraContext = []): ?array
 {
     $st = $db->prepare("
         SELECT dp.*,
@@ -994,20 +1162,50 @@ function buildPartnerBookingEmailContent(PDO $db, int $bookingId, string $eventT
     $checkoutVn  = !empty($row['Ngay_Tra_Phong']) ? date('d/m/Y', strtotime((string)$row['Ngay_Tra_Phong'])) : '';
     $portalUrl   = boGetSafeEmailBaseUrl() . 'admin/dat-phong/index.php';
 
-    $loaiEmail = match ($eventType) {
-        'booking_cancelled'   => 'partner_booking_cancelled',
-        'booking_rescheduled' => 'partner_booking_rescheduled',
-        'booking_extended'    => 'partner_booking_extended',
-        default               => 'partner_booking_created',
+    $fmtCtxDate = static function ($raw): string {
+        $s = trim((string)$raw);
+        if ($s === '') {
+            return '';
+        }
+        $ts = strtotime($s);
+        return $ts !== false ? date('d/m/Y', $ts) : $s;
+    };
+    $fmtCtxDateTime = static function ($raw): string {
+        $s = trim((string)$raw);
+        if ($s === '') {
+            return '';
+        }
+        $ts = strtotime($s);
+        return $ts !== false ? date('d/m/Y H:i', $ts) : $s;
     };
 
-    if ($eventType === 'booking_cancelled') {
+    $loaiEmail = match ($eventType) {
+        'booking_cancelled', 'cancel'                                 => 'partner_booking_cancelled',
+        'booking_rescheduled', 'reschedule_approved'                  => 'partner_booking_rescheduled',
+        'reschedule_requested', 'reschedule_request'                  => 'partner_reschedule_requested',
+        'booking_extended', 'extension'                               => 'partner_booking_extended',
+        default                                                       => 'partner_booking_created',
+    };
+
+    if (in_array($eventType, ['booking_cancelled', 'cancel'], true)) {
         $subject = "[BookingOne Đối tác] Đơn {$maDon} tại {$tenKS} đã bị hủy";
         $lead    = "Đơn đặt phòng {$maDon} tại {$tenKS} vừa được hủy trên hệ thống.";
-    } elseif ($eventType === 'booking_rescheduled') {
+    } elseif (in_array($eventType, ['reschedule_requested', 'reschedule_request'], true)) {
+        $newCiStr = $fmtCtxDate($extraContext['new_checkin'] ?? '');
+        $newCoStr = $fmtCtxDate($extraContext['new_checkout'] ?? '');
+        $hanStr   = $fmtCtxDateTime($extraContext['han_xu_ly'] ?? '');
+        $diffVal  = isset($extraContext['price_diff']) ? (float)$extraContext['price_diff'] : null;
+        $rangeTxt = ($newCiStr !== '' && $newCoStr !== '') ? " ({$checkinVn} → {$checkoutVn} sang {$newCiStr} → {$newCoStr})" : '';
+        $diffTxt  = ($diffVal !== null && abs($diffVal) >= 1.0)
+            ? (' · Chênh lệch dự kiến: ' . ($diffVal > 0 ? '+' : '-') . $fmtMoney(abs($diffVal)))
+            : '';
+        $slaTxt   = $hanStr !== '' ? " Hạn xét duyệt: {$hanStr}." : '';
+        $subject  = "[BookingOne Đối tác] Yêu cầu đổi ngày mới cho đơn {$maDon} tại {$tenKS}";
+        $lead     = "Khách hàng vừa gửi yêu cầu đổi ngày lưu trú cho đơn {$maDon}{$rangeTxt}{$diffTxt}. Vui lòng mở trang quản lý đơn đặt phòng để phê duyệt hoặc từ chối.{$slaTxt}";
+    } elseif (in_array($eventType, ['booking_rescheduled', 'reschedule_approved'], true)) {
         $subject = "[BookingOne Đối tác] Đơn {$maDon} tại {$tenKS} vừa đổi ngày lưu trú";
         $lead    = "Đơn đặt phòng {$maDon} tại {$tenKS} vừa được cập nhật lịch lưu trú mới ({$checkinVn} → {$checkoutVn}, {$soDem} đêm).";
-    } elseif ($eventType === 'booking_extended') {
+    } elseif (in_array($eventType, ['booking_extended', 'extension'], true)) {
         $subject = "[BookingOne Đối tác] Đơn {$maDon} tại {$tenKS} đã được gia hạn lưu trú";
         $lead    = "Đơn đặt phòng {$maDon} tại {$tenKS} đã được gia hạn đến ngày {$checkoutVn} (tổng {$soDem} đêm).";
     } else {
@@ -1129,14 +1327,21 @@ function buildPartnerBookingEmailContent(PDO $db, int $bookingId, string $eventT
 }
 
 /**
- * Gửi email thông báo cho đối tác khách sạn (chủ khách sạn) khi có đơn mới, hủy đơn, đổi ngày hoặc gia hạn.
+ * Gửi hoặc đưa vào hàng đợi async email thông báo cho đối tác khách sạn (chủ khách sạn)
+ * khi có đơn mới, hủy đơn, yêu cầu đổi ngày, đổi ngày hoặc gia hạn.
  */
-function sendPartnerBookingNotificationEmail(PDO $db, int $bookingId, string $eventType = 'booking_created', string $dedupSuffix = '', ?callable $transportFn = null): array
-{
+function sendPartnerBookingNotificationEmail(
+    PDO $db,
+    int $bookingId,
+    string $eventType = 'booking_created',
+    string $dedupSuffix = '',
+    ?callable $transportFn = null,
+    array $extraContext = []
+): array {
     if ($bookingId <= 0) {
         return ['ok' => false, 'reason' => 'invalid_booking_id'];
     }
-    $content = buildPartnerBookingEmailContent($db, $bookingId, $eventType);
+    $content = buildPartnerBookingEmailContent($db, $bookingId, $eventType, $extraContext);
     if (!$content) {
         return ['ok' => false, 'skipped' => true, 'reason' => 'partner_email_unavailable'];
     }
@@ -1149,7 +1354,35 @@ function sendPartnerBookingNotificationEmail(PDO $db, int $bookingId, string $ev
     $htmlBody  = (string)$content['html_body'];
     $textBody  = (string)$content['text_body'];
 
-    // Atomic INSERT IGNORE claim TRƯỚC khi gửi SMTP
+    // [BC174 / WR-BOOK-016] Mặc định đưa vào hàng đợi async khi không truyền $transportFn tùy chỉnh
+    $deliveryMode = strtolower(trim(boReadMailEnv('BOOKINGONE_EMAIL_DELIVERY_MODE', 'async')));
+    $forceSync    = !empty($extraContext['_sync']) || ($transportFn !== null) || ($deliveryMode === 'sync');
+    if (!$forceSync && function_exists('boEnqueueEmail')) {
+        $safeMeta = [
+            'booking_id' => $bookingId,
+            'event_type' => $eventType,
+        ];
+        if (!empty($extraContext['request_id'])) {
+            $safeMeta['request_id'] = (int)$extraContext['request_id'];
+        }
+        return boEnqueueEmail($db, [
+            'ma_dat_phong'     => $bookingId,
+            'loai_email'       => $loaiEmail,
+            'khoa_chong_trung' => $dedupKey,
+            'email_nhan'       => $toEmail,
+            'ten_nguoi_nhan'   => $toName,
+            'tieu_de'          => $subject,
+            'html_body'        => $htmlBody,
+            'text_body'        => $textBody,
+            'meta'             => $safeMeta,
+        ]);
+    }
+
+    if ($transportFn === null && $db->inTransaction()) {
+        return ['ok' => false, 'skipped' => true, 'reason' => 'active_transaction_guard'];
+    }
+
+    // Atomic INSERT IGNORE claim TRƯỚC khi gửi SMTP (sync / mock transport)
     $claim = claimEmailLogDedupeSlot($db, $bookingId, $loaiEmail, $dedupKey, $toEmail, $subject);
     if (empty($claim['claimed'])) {
         return ['ok' => true, 'skipped' => true, 'reason' => (string)($claim['reason'] ?? 'already_sent')];
@@ -1171,17 +1404,21 @@ function sendPartnerBookingNotificationEmail(PDO $db, int $bookingId, string $ev
 }
 
 /**
- * Gửi email chào mừng khi khách hàng đăng ký tài khoản mới.
+ * Gửi hoặc đưa vào hàng đợi async email chào mừng khi khách hàng đăng ký tài khoản mới.
+ * [BC174] Khi truyền $db (và không dùng $transportFn tùy chỉnh), đưa vào hàng đợi EMAIL_LOG (Ma_Dat_Phong = NULL).
  */
-function sendRegistrationWelcomeEmail(string $toEmail, string $toName, ?callable $transportFn = null): array
-{
+function sendRegistrationWelcomeEmail(
+    string $toEmail,
+    string $toName,
+    ?callable $transportFn = null,
+    ?PDO $db = null,
+    ?int $userId = null
+): array {
     $toEmail = trim($toEmail);
     if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
         return ['ok' => false, 'reason' => 'invalid_recipient'];
     }
-    if ($transportFn === null && !isSmtpConfigured()) {
-        return ['ok' => false, 'skipped' => true, 'reason' => 'not_configured'];
-    }
+
     $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
     $loginUrl = boGetSafeEmailBaseUrl() . 'dang-nhap.php';
     $subject  = '[BookingOne] Chào mừng bạn đăng ký tài khoản thành công';
@@ -1192,13 +1429,38 @@ function sendRegistrationWelcomeEmail(string $toEmail, string $toName, ?callable
         . '<p style="margin-top:16px;"><a href="' . $esc($loginUrl) . '" style="display:inline-block;padding:10px 18px;background:#0194f3;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">Đăng nhập BookingOne</a></p>'
         . '</div>';
     $textBody = "Chào mừng {$toName} đến với BookingOne! Tài khoản của bạn đã được tạo thành công.\nĐăng nhập tại: {$loginUrl}";
-    $sender   = $transportFn ?? 'smtpSendRawEmail';
+
+    $deliveryMode = strtolower(trim(boReadMailEnv('BOOKINGONE_EMAIL_DELIVERY_MODE', 'async')));
+    if ($db instanceof PDO && $transportFn === null && $deliveryMode !== 'sync' && function_exists('boEnqueueEmail')) {
+        $dedupKey = ($userId !== null && $userId > 0)
+            ? ('registration_welcome:' . $userId)
+            : ('registration_welcome:' . substr(hash('sha256', strtolower($toEmail)), 0, 24));
+        return boEnqueueEmail($db, [
+            'ma_dat_phong'     => null,
+            'loai_email'       => 'registration_welcome',
+            'khoa_chong_trung' => $dedupKey,
+            'email_nhan'       => $toEmail,
+            'ten_nguoi_nhan'   => $toName,
+            'tieu_de'          => $subject,
+            'html_body'        => $htmlBody,
+            'text_body'        => $textBody,
+            'priority'         => 50,
+            'meta'             => ['user_id' => $userId],
+        ]);
+    }
+
+    if ($transportFn === null && !isSmtpConfigured()) {
+        return ['ok' => false, 'skipped' => true, 'reason' => 'not_configured'];
+    }
+    $sender = $transportFn ?? 'smtpSendRawEmail';
     return $sender($toEmail, $toName, $subject, $htmlBody, $textBody);
 }
 
 /**
- * [BC172] Gửi email hướng dẫn thiết lập mật khẩu & kích hoạt cổng Đối tác khi Admin phê duyệt hồ sơ hợp tác.
- * Tuyệt đối không chứa hay ghi log mật khẩu dạng văn bản thuần.
+ * [BC172 / BC174] Gửi email hướng dẫn thiết lập mật khẩu & kích hoạt cổng Đối tác khi Admin phê duyệt hồ sơ hợp tác.
+ * Chính sách bảo mật:
+ * - Khi $setupPasswordUrl khác null (chứa token 1 lần): BẮT BUỘC gửi đồng bộ trực tiếp, TUYỆT ĐỐI KHÔNG lưu token vào EMAIL_LOG.Payload_Json.
+ * - Khi $setupPasswordUrl là null (nâng quyền tài khoản sẵn có) và có $db: đưa vào hàng đợi async EMAIL_LOG (Ma_Dat_Phong = NULL).
  */
 function sendPartnerOnboardingApprovedEmail(
     string $toEmail,
@@ -1206,26 +1468,25 @@ function sendPartnerOnboardingApprovedEmail(
     string $hotelName,
     string $maHoSo,
     ?string $setupPasswordUrl = null,
-    ?callable $transportFn = null
+    ?callable $transportFn = null,
+    ?PDO $db = null
 ): array {
     $toEmail = trim($toEmail);
     if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
         return ['ok' => false, 'reason' => 'invalid_recipient'];
-    }
-    if ($transportFn === null && !isSmtpConfigured()) {
-        return ['ok' => false, 'skipped' => true, 'reason' => 'not_configured'];
     }
 
     $esc       = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
     $baseUrl   = boGetSafeEmailBaseUrl();
     $portalUrl = $baseUrl . 'admin/index.php';
     $loginUrl  = $baseUrl . 'dang-nhap.php';
+    $hasToken  = ($setupPasswordUrl !== null && $setupPasswordUrl !== '');
 
     $subject = "[BookingOne Đối tác] Hồ sơ {$maHoSo} đã được phê duyệt – {$hotelName}";
-    if ($setupPasswordUrl !== null && $setupPasswordUrl !== '') {
+    if ($hasToken) {
         $ctaBlockHtml = '<p>Tài khoản Quản trị Khách sạn (<code>hotel_admin</code>) của bạn đã được khởi tạo và phân công quản lý <strong>' . $esc($hotelName) . '</strong>. Vui lòng nhấn vào liên kết bảo mật dưới đây (hiệu lực <strong>24 giờ</strong>, dùng 1 lần) để tự thiết lập mật khẩu đăng nhập:</p>'
-            . '<p style="margin:20px 0;"><a href="' . $esc($setupPasswordUrl) . '" style="display:inline-block;padding:12px 22px;background:#0194f3;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">Thiết lập mật khẩu đối tác</a></p>'
-            . '<p style="font-size:12.5px;color:#64748b;">Nếu nút trên không hoạt động, hãy sao chép liên kết sau vào trình duyệt: ' . $esc($setupPasswordUrl) . '</p>';
+            . '<p style="margin:20px 0;"><a href="' . $esc((string)$setupPasswordUrl) . '" style="display:inline-block;padding:12px 22px;background:#0194f3;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">Thiết lập mật khẩu đối tác</a></p>'
+            . '<p style="font-size:12.5px;color:#64748b;">Nếu nút trên không hoạt động, hãy sao chép liên kết sau vào trình duyệt: ' . $esc((string)$setupPasswordUrl) . '</p>';
         $ctaBlockText = "Tài khoản Quản trị Khách sạn (hotel_admin) của bạn đã được khởi tạo và phân công quản lý {$hotelName}.\n"
             . "Vui lòng mở liên kết bảo mật sau (hiệu lực 24 giờ, dùng 1 lần) để tự thiết lập mật khẩu:\n{$setupPasswordUrl}\n\n"
             . "Sau khi thiết lập mật khẩu, đăng nhập Cổng Đối tác tại: {$portalUrl}";
@@ -1250,6 +1511,44 @@ function sendPartnerOnboardingApprovedEmail(
         . "Hồ sơ đăng ký hợp tác {$maHoSo} cho cơ sở lưu trú {$hotelName} đã được phê duyệt cấp quyền.\n\n"
         . $ctaBlockText;
 
+    $deliveryMode = strtolower(trim(boReadMailEnv('BOOKINGONE_EMAIL_DELIVERY_MODE', 'async')));
+    if (!$hasToken && $db instanceof PDO && $transportFn === null && $deliveryMode !== 'sync' && function_exists('boEnqueueEmail')) {
+        $dedupKey = 'partner_onboarding_approved:' . preg_replace('/[^A-Za-z0-9_\-]/', '_', $maHoSo);
+        return boEnqueueEmail($db, [
+            'ma_dat_phong'     => null,
+            'loai_email'       => 'partner_onboarding_approved',
+            'khoa_chong_trung' => $dedupKey,
+            'email_nhan'       => $toEmail,
+            'ten_nguoi_nhan'   => $toName,
+            'tieu_de'          => $subject,
+            'html_body'        => $htmlBody,
+            'text_body'        => $textBody,
+            'priority'         => 25,
+            'meta'             => ['ma_ho_so' => $maHoSo],
+        ]);
+    }
+
+    if ($transportFn === null && !isSmtpConfigured()) {
+        return ['ok' => false, 'skipped' => true, 'reason' => 'not_configured'];
+    }
+
     $sender = $transportFn ?? 'smtpSendRawEmail';
-    return $sender($toEmail, $toName, $subject, $htmlBody, $textBody);
+    $res    = $sender($toEmail, $toName, $subject, $htmlBody, $textBody);
+
+    // Nếu email có token thiết lập mật khẩu gửi đồng bộ thất bại, chỉ ghi dấu vết không chứa Payload_Json/token
+    if ($hasToken && $db instanceof PDO && $transportFn === null && !$db->inTransaction() && empty($res['ok'])) {
+        $dedupKey = 'partner_onboarding_token:' . preg_replace('/[^A-Za-z0-9_\-]/', '_', $maHoSo);
+        recordEmailLog(
+            $db,
+            null,
+            'partner_onboarding_approved',
+            $dedupKey,
+            $toEmail,
+            $subject,
+            'failed_permanent',
+            (string)($res['error'] ?? 'Lỗi gửi đồng bộ email thiết lập mật khẩu đối tác (không lưu token).')
+        );
+    }
+
+    return $res;
 }

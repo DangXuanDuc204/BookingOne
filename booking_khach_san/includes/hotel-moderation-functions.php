@@ -11,6 +11,10 @@
  * - Không cho đối tác (hotel_admin) tự duyệt hồ sơ của mình; customer bị chặn HTTP 403.
  */
 
+if (!function_exists('boInvalidateAiCache') && is_file(__DIR__ . '/ai-recommendation-functions.php')) {
+    require_once __DIR__ . '/ai-recommendation-functions.php';
+}
+
 function evaluateHotelVerificationReadiness(array $hotel): array
 {
     $missing = [];
@@ -324,6 +328,9 @@ function moderatePartnerHotel(PDO $db, int $reviewerId, string $reviewerRole, ar
 
         if ($startedTx) {
             $db->commit();
+        }
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('all');
         }
         return ['success' => true, 'http_status' => 200, 'message' => $msg];
     } catch (Throwable $e) {

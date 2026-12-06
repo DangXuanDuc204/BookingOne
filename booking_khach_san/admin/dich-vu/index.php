@@ -853,7 +853,7 @@ $encMojiCnt         = count($encAllInfo['mojibake_ids']);
 </div>
 <?php endif; ?>
 
-<script>
+<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
 function dvTogglePrice(modeId, priceId) {
     var modeEl = document.getElementById(modeId);
     var priceEl = document.getElementById(priceId);

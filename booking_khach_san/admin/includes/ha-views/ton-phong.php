@@ -458,7 +458,7 @@ $isWkNight = static function (string $d): bool {
         </div>
     </div>
 
-    <script>
+    <script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
     function recalcInvCell(el) {
         var td = el.closest('[data-inv-cell]');
         if (!td) return;

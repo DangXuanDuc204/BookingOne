@@ -605,7 +605,7 @@ $formActionQuery = http_build_query(array_filter([
             </form>
         </div>
     </div>
-    <script>
+    <script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
     function fmtIsoDateVN(iso) {
         if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
         var p = iso.split('-');

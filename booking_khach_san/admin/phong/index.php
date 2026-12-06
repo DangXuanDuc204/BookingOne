@@ -281,7 +281,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <form method="GET" action="<?= BASE_URL ?>admin/phong/index.php" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
             <div style="min-width:240px;flex:1.4">
                 <label style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Khách sạn đang xem</label>
-                <select name="hotel_id" class="ha-select" onchange="this.form.submit()">
+                <select name="hotel_id" class="ha-select" data-auto-submit="1">
                     <?php if (empty($accessibleHotels)): ?>
                     <option value="0">-- Chưa có khách sạn --</option>
                     <?php else: ?>

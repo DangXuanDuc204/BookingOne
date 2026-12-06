@@ -499,13 +499,18 @@ try {
                 $uid
             );
         }
-        if (function_exists('sendBookingNotificationEmail')) {
-            sendBookingNotificationEmail($db, $bid, 'booking_extended', [
-                'old_checkout' => $oldCheckoutDb,
-                'new_checkout' => $newCheckout,
-                'extra_nights' => $soNgayGiaHan,
-                'price_diff'   => $priceDiff,
-            ]);
+        $extDedupSuffix = 'ext_instant_' . $bid . '_' . str_replace('-', '', $newCheckout);
+        $extEmailCtx    = [
+            'old_checkout' => $oldCheckoutDb,
+            'new_checkout' => $newCheckout,
+            'extra_nights' => $soNgayGiaHan,
+            'price_diff'   => $priceDiff,
+        ];
+        if (!$db->inTransaction() && function_exists('sendBookingConfirmationEmail')) {
+            sendBookingConfirmationEmail($db, $bid, 'booking_extended', $extDedupSuffix, null, $extEmailCtx);
+        }
+        if (!$db->inTransaction() && function_exists('sendPartnerBookingNotificationEmail')) {
+            sendPartnerBookingNotificationEmail($db, $bid, 'booking_extended', $extDedupSuffix, null, $extEmailCtx);
         }
     } catch (Throwable $notifyErr) {
         error_log('[extend] post-commit notification skipped: ' . $notifyErr->getMessage());

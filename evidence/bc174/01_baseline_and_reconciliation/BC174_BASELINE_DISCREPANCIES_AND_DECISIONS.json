@@ -1,0 +1,1697 @@
+{
+  "report_id": "BC174_WAVE1_BASELINE_RECONCILIATION_AND_OWNER_DECISIONS",
+  "generated_at": "2026-12-06T17:43:41+07:00",
+  "author_agent": "bc174-w1-baseline-sync",
+  "project_root": "D:/Do_An_Tot_Nghiep/BookingOne",
+  "sole_database": "ql_datphongkhachsan",
+  "reports_directory": "D:/Do_An_Tot_Nghiep/tổng hợp các thống kê báo cáo",
+  "strict_compliance_attestation": {
+    "product_code_edits": 0,
+    "database_writes": 0,
+    "docs_thesis_final_diff": 0,
+    "original_word_files_modified": 0,
+    "historical_pdfs_modified": 0,
+    "zero_secrets_or_pii_leaked": true,
+    "all_numbers_measured_live_or_auto_computed": true
+  },
+  "section_v_live_baseline_and_pre_bc174_backup": {
+    "measured_at": "2026-12-06T17:31:10+07:00",
+    "git_live_state": {
+      "branch": "main",
+      "head_full": "113dfa4dd9f991004f4860cdc2a3a5b9eede1c79",
+      "head_short": "113dfa4",
+      "log_last_5": [
+        "113dfa4 chore(bc173): register BC173 authoritative report PDF metadata and SHA-256 in REPORT_READING_MANIFEST.json",
+        "1a5febc feat(bc173): complete all implementable Word requirements, multi-room booking, physical rooms PMS, Manager PIN, loyalty, VNPAY/AI/security hardening & 5-AI acceptance",
+        "6541838 BC172 checkpoint: 145-req Word matrices, OWASP hardening, AI+Service E2E, Waitress WSGI + TTL cache + 13 DB indexes, real DB messaging/OTP/loyalty/incidentals/extensions & 5-AI independent QA (25 PASS / 12 PARTIAL / 5 BLOCKED_EXTERNAL / 0 FAIL)",
+        "d8f597d BC171: VNPAY QueryDR reconciliation + Criterion 9, mobile DD/MM/YYYY & map UX, honest statistical_reference_vnd + 52/52 SQL pytest, 32/32 4-role QA & independent QA_DIRECTOR audit",
+        "08b7c57 BC170: Fix 9 real defects across 4 portals & pass 5-AI Role-Play E2E + VNPAY Sandbox"
+      ],
+      "status_short_at_baseline_start": [],
+      "remotes": [],
+      "remote_count": 0,
+      "docs_thesis_final_zero_diff": true
+    },
+    "mariadb_live_state_readonly": {
+      "version": "10.4.32-MariaDB",
+      "session_tz": "+07:00",
+      "current_user": "bookingone_app@localhost",
+      "bind_address_var": null,
+      "bind_address_effective_note": "NULL in MariaDB 10.4 variable corresponds to wildcard listening on 0.0.0.0:3306 and [::]:3306 (verified via netstat -ano PID 1916).",
+      "innodb_buffer_pool_bytes": 16777216,
+      "innodb_buffer_pool_mb": 16,
+      "mysql_curdate": "2026-12-06",
+      "mysql_now": "2026-12-06 17:31:11",
+      "server_databases_audit": {
+        "data_dir_schema_count": 13,
+        "total_databases_incl_information_schema": 14,
+        "bookingone_test_or_demo_dbs_count": 0,
+        "least_privilege_app_user_visible_dbs": [
+          "information_schema",
+          "ql_datphongkhachsan",
+          "test"
+        ]
+      },
+      "schema_objects": {
+        "base_tables": 73,
+        "views": 3,
+        "foreign_keys": 90,
+        "distinct_indexes": 239
+      },
+      "key_table_counts": {
+        "KHACHSAN": 207,
+        "LOAI_PHONG": 557,
+        "PHONG": 0,
+        "PHAN_PHONG_LUUTRU": 0,
+        "PHONG_BAO_TRI_LICH": 0,
+        "YEU_CAU_GIA_HAN": 0,
+        "CHI_PHI_PHAT_SINH_LUUTRU": 0,
+        "LICHSU_LUUTRU": 0,
+        "DATPHONG": 135,
+        "DATPHONG_PHONG": 137,
+        "DATPHONG_DICHVU": 3,
+        "THANHTOAN": 134,
+        "NGUOIDUNG": 14,
+        "DOITAC": 4,
+        "HOP_DONG_DOI_TAC": 0,
+        "CAU_HINH_HOA_HONG": 0,
+        "HOANTIEN": 0,
+        "LICH_SU_DIEM_THUONG": 25,
+        "CAU_HINH_HANG_THANH_VIEN": 4,
+        "EMAIL_OTP_CODES": 1,
+        "TINNHAN_KHACHSAN": 4,
+        "LIEN_HE_HOTRO": 1,
+        "SECURITY_AUDIT_LOG": 140,
+        "EMAIL_LOG": 33,
+        "PHONG_TON": 25718,
+        "KHACH_O": 4,
+        "YEUTHICH_KHACHSAN": 3,
+        "KHUYENMAI": 6,
+        "MA_GIAM_GIA": 18
+      },
+      "khachsan_by_status": [
+        {
+          "Trang_Thai": "active",
+          "cnt": 50
+        },
+        {
+          "Trang_Thai": "inactive",
+          "cnt": 6
+        },
+        {
+          "Trang_Thai": "pending",
+          "cnt": 5
+        },
+        {
+          "Trang_Thai": "reference",
+          "cnt": 146
+        }
+      ],
+      "khachsan_estimated_coords_count": 54,
+      "khachsan_pin_enabled_count": 0,
+      "member_tier_active_count": 0,
+      "member_tiers_detail": [
+        {
+          "Ma_Hang": "bronze",
+          "Kich_Hoat": 0,
+          "Kich_Hoat_Giam_Gia": 0,
+          "Ty_Le_Giam_Gia": "0.00",
+          "Kich_Hoat_Chinh_Sach_Huy": 0
+        },
+        {
+          "Ma_Hang": "gold",
+          "Kich_Hoat": 0,
+          "Kich_Hoat_Giam_Gia": 0,
+          "Ty_Le_Giam_Gia": "0.00",
+          "Kich_Hoat_Chinh_Sach_Huy": 0
+        },
+        {
+          "Ma_Hang": "platinum",
+          "Kich_Hoat": 0,
+          "Kich_Hoat_Giam_Gia": 0,
+          "Ty_Le_Giam_Gia": "0.00",
+          "Kich_Hoat_Chinh_Sach_Huy": 0
+        },
+        {
+          "Ma_Hang": "silver",
+          "Kich_Hoat": 0,
+          "Kich_Hoat_Giam_Gia": 0,
+          "Ty_Le_Giam_Gia": "0.00",
+          "Kich_Hoat_Chinh_Sach_Huy": 0
+        }
+      ],
+      "email_log_summary": {
+        "total": 33,
+        "by_status": [
+          {
+            "Trang_Thai": "sent",
+            "cnt": 33
+          }
+        ],
+        "by_type": [
+          {
+            "Loai_Email": "booking_created",
+            "cnt": 16
+          },
+          {
+            "Loai_Email": "partner_booking_created",
+            "cnt": 7
+          },
+          {
+            "Loai_Email": "booking_cancelled",
+            "cnt": 3
+          },
+          {
+            "Loai_Email": "partner_booking_cancelled",
+            "cnt": 3
+          },
+          {
+            "Loai_Email": "booking_rescheduled",
+            "cnt": 1
+          },
+          {
+            "Loai_Email": "hotel_rejected",
+            "cnt": 1
+          },
+          {
+            "Loai_Email": "partner_booking_rescheduled",
+            "cnt": 1
+          },
+          {
+            "Loai_Email": "refund_updated",
+            "cnt": 1
+          }
+        ]
+      },
+      "commercial_verified_metrics": {
+        "valid_bookings": 0,
+        "gross_vnd": 0.0,
+        "valid_payments": 0,
+        "commercial_verified_net_collected_vnd": 0.0
+      },
+      "protected_and_owner_bookings": {
+        "bookings_655_665_693_694": [
+          {
+            "Ma_Dat_Phong": 655,
+            "Ma_Don_Dat_Phong": "BK20261206E2B170",
+            "Ma_Khach_San": 1,
+            "Ngay_Nhan_Phong": "2026-12-20",
+            "Ngay_Tra_Phong": "2026-12-21",
+            "Tam_Tinh": "429030.00",
+            "Thue_Phi": "0.00",
+            "So_Tien_Giam": "0.00",
+            "Tong_Tien": "771933.00",
+            "Trang_Thai_Dat_Phong": "da_huy",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Da_Giai_Phong_Giu_Cho": 1,
+            "Nguon_Du_Lieu_Giao_Dich": "vnpay_sandbox",
+            "Moi_Truong_Du_Lieu": "sandbox",
+            "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+          },
+          {
+            "Ma_Dat_Phong": 665,
+            "Ma_Don_Dat_Phong": "BK20261206761F4B",
+            "Ma_Khach_San": 1,
+            "Ngay_Nhan_Phong": "2026-12-28",
+            "Ngay_Tra_Phong": "2026-12-29",
+            "Tam_Tinh": "429030.00",
+            "Thue_Phi": "42903.00",
+            "So_Tien_Giam": "0.00",
+            "Tong_Tien": "671933.00",
+            "Trang_Thai_Dat_Phong": "da_huy",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Da_Giai_Phong_Giu_Cho": 1,
+            "Nguon_Du_Lieu_Giao_Dich": "vnpay_sandbox",
+            "Moi_Truong_Du_Lieu": "sandbox",
+            "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+          },
+          {
+            "Ma_Dat_Phong": 693,
+            "Ma_Don_Dat_Phong": "BK20261206D45868",
+            "Ma_Khach_San": 1,
+            "Ngay_Nhan_Phong": "2027-01-06",
+            "Ngay_Tra_Phong": "2027-01-09",
+            "Tam_Tinh": "4437090.00",
+            "Thue_Phi": "443709.00",
+            "So_Tien_Giam": "50000.00",
+            "Tong_Tien": "4830799.00",
+            "Trang_Thai_Dat_Phong": "da_huy",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Da_Giai_Phong_Giu_Cho": 1,
+            "Nguon_Du_Lieu_Giao_Dich": "vnpay_sandbox",
+            "Moi_Truong_Du_Lieu": "sandbox",
+            "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+          },
+          {
+            "Ma_Dat_Phong": 694,
+            "Ma_Don_Dat_Phong": "BK20261206B6DE53",
+            "Ma_Khach_San": 1,
+            "Ngay_Nhan_Phong": "2026-12-28",
+            "Ngay_Tra_Phong": "2026-12-30",
+            "Tam_Tinh": "2958060.00",
+            "Thue_Phi": "295806.00",
+            "So_Tien_Giam": "50000.00",
+            "Tong_Tien": "3503866.00",
+            "Trang_Thai_Dat_Phong": "da_huy",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Da_Giai_Phong_Giu_Cho": 1,
+            "Nguon_Du_Lieu_Giao_Dich": "vnpay_sandbox",
+            "Moi_Truong_Du_Lieu": "sandbox",
+            "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+          }
+        ],
+        "payments_512_518": [
+          {
+            "Ma_Thanh_Toan": 512,
+            "Ma_Dat_Phong": 655,
+            "Cong_Thanh_Toan": "vnpay",
+            "So_Tien": "192983.00",
+            "Trang_Thai": "that_bai",
+            "Nguon_Du_Lieu_Giao_Dich": "vnpay_sandbox",
+            "Moi_Truong_Du_Lieu": "sandbox",
+            "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+          },
+          {
+            "Ma_Thanh_Toan": 518,
+            "Ma_Dat_Phong": 665,
+            "Cong_Thanh_Toan": "vnpay",
+            "So_Tien": "167983.00",
+            "Trang_Thai": "that_bai",
+            "Nguon_Du_Lieu_Giao_Dich": "vnpay_sandbox",
+            "Moi_Truong_Du_Lieu": "sandbox",
+            "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+          }
+        ],
+        "owner_historical_bookings_1_to_5": [
+          {
+            "Ma_Dat_Phong": 1,
+            "Ma_Don_Dat_Phong": "BK001",
+            "Ma_Khach_San": 1,
+            "Ngay_Nhan_Phong": "2026-05-20",
+            "Ngay_Tra_Phong": "2026-05-21",
+            "Tam_Tinh": "429030.00",
+            "Thue_Phi": "0.00",
+            "So_Tien_Giam": "0.00",
+            "Tong_Tien": "429030.00",
+            "Trang_Thai_Dat_Phong": "da_huy",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Da_Giai_Phong_Giu_Cho": 0,
+            "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+            "Moi_Truong_Du_Lieu": "internal_thesis",
+            "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+          },
+          {
+            "Ma_Dat_Phong": 2,
+            "Ma_Don_Dat_Phong": "BK002",
+            "Ma_Khach_San": 4,
+            "Ngay_Nhan_Phong": "2026-05-20",
+            "Ngay_Tra_Phong": "2026-05-22",
+            "Tam_Tinh": "3200000.00",
+            "Thue_Phi": "0.00",
+            "So_Tien_Giam": "0.00",
+            "Tong_Tien": "3200000.00",
+            "Trang_Thai_Dat_Phong": "da_xac_nhan",
+            "Trang_Thai_Thanh_Toan": "da_thanh_toan",
+            "Da_Giai_Phong_Giu_Cho": 0,
+            "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+            "Moi_Truong_Du_Lieu": "internal_thesis",
+            "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+          },
+          {
+            "Ma_Dat_Phong": 3,
+            "Ma_Don_Dat_Phong": "BK202605080A3A9C",
+            "Ma_Khach_San": 4,
+            "Ngay_Nhan_Phong": "2026-05-09",
+            "Ngay_Tra_Phong": "2026-05-10",
+            "Tam_Tinh": "1600000.00",
+            "Thue_Phi": "0.00",
+            "So_Tien_Giam": "0.00",
+            "Tong_Tien": "1760000.00",
+            "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Da_Giai_Phong_Giu_Cho": 0,
+            "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+            "Moi_Truong_Du_Lieu": "internal_thesis",
+            "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+          },
+          {
+            "Ma_Dat_Phong": 4,
+            "Ma_Don_Dat_Phong": "BK202605110D7D20",
+            "Ma_Khach_San": 4,
+            "Ngay_Nhan_Phong": "2026-05-12",
+            "Ngay_Tra_Phong": "2026-05-13",
+            "Tam_Tinh": "3200000.00",
+            "Thue_Phi": "0.00",
+            "So_Tien_Giam": "0.00",
+            "Tong_Tien": "3520000.00",
+            "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Da_Giai_Phong_Giu_Cho": 0,
+            "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+            "Moi_Truong_Du_Lieu": "internal_thesis",
+            "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+          },
+          {
+            "Ma_Dat_Phong": 5,
+            "Ma_Don_Dat_Phong": "BK202605111E9331",
+            "Ma_Khach_San": 5,
+            "Ngay_Nhan_Phong": "2026-05-11",
+            "Ngay_Tra_Phong": "2026-05-17",
+            "Tam_Tinh": "8400000.00",
+            "Thue_Phi": "0.00",
+            "So_Tien_Giam": "0.00",
+            "Tong_Tien": "9240000.00",
+            "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Da_Giai_Phong_Giu_Cho": 0,
+            "Nguon_Du_Lieu_Giao_Dich": "seed_hidden_hotel",
+            "Moi_Truong_Du_Lieu": "historical_demo",
+            "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+          }
+        ],
+        "oa07_cash_payments_3_4": [
+          {
+            "Ma_Thanh_Toan": 3,
+            "Ma_Dat_Phong": 3,
+            "Cong_Thanh_Toan": "cash",
+            "So_Tien": "1760000.00",
+            "Trang_Thai": "cho_thanh_toan",
+            "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+            "Moi_Truong_Du_Lieu": "internal_thesis",
+            "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+          },
+          {
+            "Ma_Thanh_Toan": 4,
+            "Ma_Dat_Phong": 4,
+            "Cong_Thanh_Toan": "cash",
+            "So_Tien": "3520000.00",
+            "Trang_Thai": "cho_thanh_toan",
+            "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+            "Moi_Truong_Du_Lieu": "internal_thesis",
+            "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+          }
+        ],
+        "temp_fixtures_cleaned_verified": {
+          "hotel_354_exists": 0,
+          "booking_695_exists": 0,
+          "loai_phong_603_604_exists": 0
+        }
+      },
+      "inventory_and_hold_integrity": {
+        "operational_hanging_holds_cancelled_with_thoi_han_giu_cho": 0,
+        "phong_ton_future_totals": {
+          "giu_cho": 0,
+          "da_dat": 2,
+          "da_xac_nhan": 2,
+          "bao_tri": 0
+        },
+        "historical_cancelled_pre_hold_col_note": "All 13 sandbox/staging cancelled bookings (incl. #655/#665/#693/#694) have Da_Giai_Phong_Giu_Cho=1. The 20 cancelled rows with Da_Giai_Phong_Giu_Cho=0 are strictly 19 legacy seed_r73_demo historical_demo rows + 1 legacy Owner #1 BK001 row (2026-05-20) that have Thoi_Han_Giu_Cho IS NULL and hold 0 future PHONG_TON stock (sum So_Phong_Giu_Cho=0).",
+        "scheduler_hold_runs_live": {
+          "total_runs": 1378,
+          "completed_runs": 1378,
+          "failed_runs": 0,
+          "latest_run_id": 1388,
+          "latest_end_time": "2026-12-06 17:43:01"
+        }
+      }
+    },
+    "live_services_verification": {
+      "health_php": {
+        "status": 200,
+        "latency_ms": 108.58,
+        "server": "Apache",
+        "x_powered_by": null,
+        "body": {
+          "status": "ok",
+          "db_ok": true,
+          "flask_ai_ok": true,
+          "scheduler_last_run": {
+            "release_expired_holds": "2026-12-06 17:28:01",
+            "rolling_calendar": "2026-12-06T13:22:22+07:00"
+          },
+          "app_tz": "Asia/Ho_Chi_Minh",
+          "timestamp": "2026-12-06T17:31:11+07:00"
+        }
+      },
+      "waitress_5000_health_unauth": {
+        "status": 200,
+        "latency_ms": 58.71,
+        "server": "BookingOne-AI",
+        "x_powered_by": null,
+        "body": {
+          "authenticated": false,
+          "service": "BookingOne Hybrid Recommendation API",
+          "status": "healthy",
+          "version": "bc173"
+        }
+      },
+      "waitress_5000_health_auth": {
+        "status": 200,
+        "latency_ms": 910.64,
+        "server": "BookingOne-AI",
+        "x_powered_by": null,
+        "body": {
+          "api_port": 5000,
+          "authenticated": true,
+          "catalog_cache_swr_sec": 60.0,
+          "catalog_cache_ttl_sec": 20.0,
+          "database": "connected",
+          "database_name": "ql_datphongkhachsan",
+          "mysql_curdate": "2026-12-06",
+          "mysql_now": "2026-12-06 17:31:11",
+          "mysql_session_tz": "+07:00",
+          "server_date": "2026-12-06",
+          "server_time": "2026-12-06T17:31:11+07:00",
+          "server_timezone": "Asia/Ho_Chi_Minh",
+          "service": "BookingOne Hybrid Recommendation API",
+          "status": "healthy",
+          "total_amenities": 32,
+          "total_room_types": 557,
+          "version": "bc173"
+        }
+      },
+      "waitress_5000_price_model_unauth_401": {
+        "status": 401,
+        "server": "BookingOne-AI",
+        "latency_ms": 3.76
+      },
+      "waitress_5000_price_model_auth_summary": {
+        "checkout_price_source": "mysql_gia_phong",
+        "model_ready": false,
+        "readiness": "CHUA_DU_DU_LIEU",
+        "snapshot_vs_runtime_separated": true,
+        "success": true
+      }
+    },
+    "windows_scheduled_tasks_live": [
+      {
+        "TaskName": "BookingOne_ReleaseExpiredHolds",
+        "State": "Ready",
+        "Principal": "dangx",
+        "LogonType": "Interactive",
+        "RunLevel": "Limited",
+        "Execute": "C:\\Windows\\System32\\wscript.exe",
+        "Arguments": "//B //NoLogo \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_hidden.vbs\" \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_release_expired_holds.bat\" --apply --acquire-lock --max-orders=50 --source=windows_task_scheduler",
+        "LastRunTime": "2026-12-06T17:43:01.0000000+07:00",
+        "LastTaskResult": 0,
+        "NextRunTime": "2026-12-06T17:48:00.0000000+07:00",
+        "NumberOfMissedRuns": 0
+      },
+      {
+        "TaskName": "BookingOne_ExtendRollingCalendar",
+        "State": "Ready",
+        "Principal": "dangx",
+        "LogonType": "Interactive",
+        "RunLevel": "Limited",
+        "Execute": "C:\\Windows\\System32\\wscript.exe",
+        "Arguments": "//B //NoLogo \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_hidden.vbs\" \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_extend_rolling_calendar.bat\" --apply --acquire-lock --days=365 --max-rows=3000",
+        "LastRunTime": "2026-12-06T13:22:21.0000000+07:00",
+        "LastTaskResult": 0,
+        "NextRunTime": "2026-12-07T02:15:00.0000000+07:00",
+        "NumberOfMissedRuns": 0
+      },
+      {
+        "TaskName": "BookingOne_DailyBackup",
+        "State": "Ready",
+        "Principal": "dangx",
+        "LogonType": "Interactive",
+        "RunLevel": "Limited",
+        "Execute": "C:\\Windows\\System32\\wscript.exe",
+        "Arguments": "//B //NoLogo \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_hidden.vbs\" \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_daily_backup.bat\"",
+        "LastRunTime": "2026-12-06T13:22:21.0000000+07:00",
+        "LastTaskResult": 0,
+        "NextRunTime": "2026-12-07T03:00:00.0000000+07:00",
+        "NumberOfMissedRuns": 0
+      }
+    ],
+    "pre_bc174_backup_manifest": {
+      "backup_id": "bc174_before_production_readiness",
+      "created_at": "2026-12-06T17:30:00+07:00",
+      "git_baseline": "113dfa4dd9f991004f4860cdc2a3a5b9eede1c79",
+      "database": "ql_datphongkhachsan",
+      "dump_host": "127.0.0.1",
+      "dump_user": "bookingone_app",
+      "env_source": "storage_secure_config/db_runtime.local.env",
+      "password_channel": "MYSQL_PWD_child_env_only",
+      "dump_flags": "--single-transaction --routines --triggers --default-character-set=utf8mb4",
+      "non_zero_size_verified": true,
+      "dump_completed_marker_verified": true,
+      "dump_completed_line": "-- Dump completed on 2026-12-06 17:30:00",
+      "acl_restricted": true,
+      "acl_principals": [
+        "NT AUTHORITY\\SYSTEM",
+        "BUILTIN\\Administrators",
+        "LAPTOP-SGK3EG8L\\dangx"
+      ],
+      "sql_dump": {
+        "filename": "ql_datphongkhachsan_pre_bc174.sql",
+        "rel_path": "backups/bc174_before_production_readiness/ql_datphongkhachsan_pre_bc174.sql",
+        "bytes": 4474341,
+        "sha256": "72b08781ae76c5768e6a6e4bdd4450ba9d9291c71aa2aac41b227059b9cf33b2",
+        "sha256_rel_path": "backups/bc174_before_production_readiness/ql_datphongkhachsan_pre_bc174.sql.sha256"
+      },
+      "config_backups": [
+        {
+          "source_path": "C:\\xampp\\mysql\\bin\\my.ini",
+          "backup_rel_path": "backups/bc174_before_production_readiness/config_backups/my.ini.pre_bc174.bak",
+          "bytes": 5776,
+          "sha256": "e83d7ba587d35e5e2d1ca2342d7b625c2b7cbab09649244b7246befae0c9602e"
+        },
+        {
+          "source_path": "C:\\xampp\\php\\php.ini",
+          "backup_rel_path": "backups/bc174_before_production_readiness/config_backups/php.ini.pre_bc174.bak",
+          "bytes": 75453,
+          "sha256": "098af609c1803c03d7590720deb21afbb85ba266736b0d3c1b73b2c460c3fd63"
+        },
+        {
+          "source_path": "C:\\xampp\\apache\\conf\\httpd.conf",
+          "backup_rel_path": "backups/bc174_before_production_readiness/config_backups/httpd.conf.pre_bc174.bak",
+          "bytes": 21966,
+          "sha256": "d31ca3261861028f8793ed3fe287fceacad60e3578d88db7e943b69be459e960"
+        },
+        {
+          "source_path": "C:\\xampp\\apache\\conf\\extra\\httpd-bookingone.conf",
+          "backup_rel_path": "backups/bc174_before_production_readiness/config_backups/httpd-bookingone.conf.pre_bc174.bak",
+          "bytes": 351,
+          "sha256": "eec693b5377042d7190317f86bb991e55845aaa7c7fdf5375a878b5d666f9d53"
+        },
+        {
+          "source_path": "C:\\xampp\\apache\\conf\\extra\\httpd-default.conf",
+          "backup_rel_path": "backups/bc174_before_production_readiness/config_backups/httpd-default.conf.pre_bc174.bak",
+          "bytes": 3033,
+          "sha256": "d39758b54f2b97dde3440458c8c5b1b2a91d24e48482bfa7cf1c8ecdeddffca1"
+        }
+      ]
+    }
+  },
+  "section_vi_forensic_reconciliation_10_bc173_discrepancies": {
+    "principle": "Zero history hiding: every numeric or wording divergence across BC173 artifacts, git commits, config files, and the published BC173 PDF is forensically verified against raw source artifacts and reconciled transparently.",
+    "total_discrepancies_reconciled": 10,
+    "items": [
+      {
+        "id": "DISC-BC173-01",
+        "topic": "Git main@1a5febc (PDF) vs main@113dfa4 (HEAD after manifest sync)",
+        "observed_divergence": "BC173 PDF cover, tables, and footer cite git main@1a5febc, while current repository HEAD is main@113dfa4.",
+        "forensic_verification": {
+          "qa_commit": "1a5febc84715dcab6168a8058f71ea941d1315d9 (1a5febc)",
+          "qa_commit_date": "2026-12-06T16:32:33+07:00",
+          "qa_commit_subject": "feat(bc173): complete all implementable Word requirements, multi-room booking, physical rooms PMS, Manager PIN, loyalty, VNPAY/AI/security hardening & 5-AI acceptance",
+          "pdf_export_time": "2026-12-06T16:39:11+07:00",
+          "manifest_commit": "113dfa4dd9f991004f4860cdc2a3a5b9eede1c79 (113dfa4)",
+          "manifest_commit_date": "2026-12-06T16:40:55+07:00",
+          "manifest_commit_subject": "chore(bc173): register BC173 authoritative report PDF metadata and SHA-256 in REPORT_READING_MANIFEST.json",
+          "git_diff_1a5febc_to_113dfa4_files": [
+            "M\tdocs/project_control/REPORT_READING_MANIFEST.json"
+          ],
+          "files_changed_count": 1,
+          "diff_stat": "docs/project_control/REPORT_READING_MANIFEST.json | 44 ++++++++++++++++------- (1 file changed, 32 insertions(+), 12 deletions(-))"
+        },
+        "authoritative_reconciliation": "1a5febc is the exact product/code/evidence commit verified by 5-AI QA and baked into the BC173 PDF at 16:39:11. Commit 113dfa4 (1 min 44 sec later) touched ONLY docs/project_control/REPORT_READING_MANIFEST.json to record the generated PDF byte size and SHA-256 checksum. Zero product code, SQL, or QA evidence changed between 1a5febc and 113dfa4.",
+        "status": "RECONCILED_VERIFIED"
+      },
+      {
+        "id": "DISC-BC173-02",
+        "topic": "19/19 defects vs 18/18 defects/observations",
+        "observed_divergence": "BC173 PDF Page 1, Page 12, HANDOFF.md, and qa_director_bc173_42_gates.json top summary report 19/19 fixed, whereas GATE 39 (L1010) and GATE 40 (L1027) in qa_director_bc173_42_gates.json (and BC173 PDF Page 10) write 18/18 defects/observations fixed & retested.",
+        "forensic_verification": {
+          "unique_fixed_ids_count": 19,
+          "unique_fixed_defects_count": 17,
+          "unique_fixed_observations_count": 2,
+          "non_blocking_observations_count": 1,
+          "total_unique_ids_logged_across_all_bc173_qa_reports": 20,
+          "exact_breakdown_by_qa_agent": {
+            "w3_integ_perf_ai_qa": {
+              "fixed_count": 1,
+              "fixed_ids": [
+                "DEF-BC173-BOM-01"
+              ],
+              "non_blocking_obs_ids": [
+                "OBS-BC173-HEALTH-PING-01"
+              ]
+            },
+            "qa_customer_173": {
+              "fixed_count": 7,
+              "fixed_ids": [
+                "DEF-BC173-CUST-00",
+                "DEF-BC173-CUST-01",
+                "DEF-BC173-CUST-02",
+                "DEF-BC173-CUST-03",
+                "DEF-BC173-CUST-05",
+                "DEF-BC173-CUST-06",
+                "OBS-BC173-CUST-07"
+              ],
+              "numbering_note": "CUST-04 was skipped in qa-customer numbering; OBS-BC173-CUST-07 was logged cross-role with operator."
+            },
+            "qa_hotel_admin_173": {
+              "fixed_count": 3,
+              "fixed_ids": [
+                "DEF-BC173-HA-01",
+                "DEF-BC173-HA-02",
+                "OBS-BC173-HA-01"
+              ]
+            },
+            "qa_operator_173": {
+              "fixed_count": 4,
+              "fixed_ids": [
+                "DEF-BC173-OPS-01",
+                "DEF-BC173-OPS-02",
+                "DEF-BC173-OPS-03",
+                "DEF-BC173-OPS-04"
+              ]
+            },
+            "qa_admin_super_173": {
+              "fixed_count": 4,
+              "fixed_ids": [
+                "DEF-BC173-SADM-01",
+                "DEF-BC173-SADM-02",
+                "DEF-BC173-SADM-03",
+                "DEF-BC173-SADM-04"
+              ]
+            }
+          },
+          "arithmetic_proof": "4 roleplay QAs (7 + 3 + 4 + 4 = 18) + w3-integ-perf-ai-qa (1: DEF-BC173-BOM-01) = 19 unique fixed IDs (19/19 verified fixed; 0 open). Separate non-blocking perf observation OBS-BC173-HEALTH-PING-01 brings total logged IDs to 20.",
+          "root_cause_of_18_18_text": "qa_director_bc173_42_gates.json updated the top wave_3_defects_and_observations_reconciliation block (L15, L72) and THESIS_DEFENSE_READY summary (L1070) to 19/19 after including DEF-BC173-BOM-01, but left stale 18/18 prose inside GATE 39 (L1010) and GATE 40 (L1027) actual_result strings (which build_bc173_report_pdf.py rendered verbatim on PDF Page 10)."
+        },
+        "authoritative_reconciliation": "Authoritative count is 19/19 fixed & verified unique defect/observation IDs (17 DEF-* + 2 OBS-*, plus 1 documented non-blocking perf observation OBS-BC173-HEALTH-PING-01; 0 open product defects). 18/18 refers strictly to the 4 roleplay QA subset excluding DEF-BC173-BOM-01.",
+        "status": "RECONCILED_VERIFIED"
+      },
+      {
+        "id": "DISC-BC173-03",
+        "topic": "15 secrets vs 17 config secrets in config_secrets/",
+        "observed_divergence": "Wave 1 audit listed 15 live keys inside legacy webroot booking_khach_san/.env, while Wave 2A / Wave 3 / BC173 PDF reported 17 config secrets migrated into config_secrets/app_secrets.local.env.",
+        "forensic_verification": {
+          "zero_secret_values_printed": true,
+          "config_secrets_files_on_disk": [
+            "ai_internal_token.local.env",
+            "app_secrets.local.env"
+          ],
+          "storage_secure_config_files_on_disk": [
+            ".htaccess",
+            "ai_recommendation_runtime.log",
+            "cacert.pem",
+            "db_runtime.example.env",
+            "db_runtime.local.env",
+            "security_audit.log",
+            "vnpay_ipn_requests.log",
+            "vnpay_merchant.example.env",
+            "vnpay_merchant.local.env",
+            "vnpay_refund_api.log",
+            "vnpay_refund_reconcile.log"
+          ],
+          "webroot_dot_env_keys_remaining": 0,
+          "app_secrets_local_env_key_count": 17,
+          "app_secrets_local_env_key_names": [
+            "BOOKINGONE_AI_INTERNAL_TOKEN",
+            "BOOKINGONE_INTERNAL_API_TOKEN",
+            "DB_CHARSET",
+            "DB_HOST",
+            "DB_NAME",
+            "DB_PASS",
+            "DB_USER",
+            "GOOGLE_OAUTH_CLIENT_ID",
+            "GOOGLE_OAUTH_CLIENT_SECRET",
+            "GOOGLE_OAUTH_REDIRECT_URI",
+            "SMTP_ENCRYPTION",
+            "SMTP_FROM_EMAIL",
+            "SMTP_FROM_NAME",
+            "SMTP_HOST",
+            "SMTP_PASSWORD",
+            "SMTP_PORT",
+            "SMTP_USERNAME"
+          ],
+          "ai_internal_token_local_env_key_count": 2,
+          "ai_internal_token_local_env_key_names": [
+            "BOOKINGONE_AI_INTERNAL_TOKEN",
+            "BOOKINGONE_INTERNAL_API_TOKEN"
+          ],
+          "legacy_webroot_env_migrated_non_ai_keys_count": 15,
+          "legacy_webroot_env_migrated_non_ai_key_names": [
+            "DB_CHARSET",
+            "DB_HOST",
+            "DB_NAME",
+            "DB_PASS",
+            "DB_USER",
+            "GOOGLE_OAUTH_CLIENT_ID",
+            "GOOGLE_OAUTH_CLIENT_SECRET",
+            "GOOGLE_OAUTH_REDIRECT_URI",
+            "SMTP_ENCRYPTION",
+            "SMTP_FROM_EMAIL",
+            "SMTP_FROM_NAME",
+            "SMTP_HOST",
+            "SMTP_PASSWORD",
+            "SMTP_PORT",
+            "SMTP_USERNAME"
+          ],
+          "union_distinct_keys_in_config_secrets": 17,
+          "storage_secure_config_db_runtime_key_count": 9
+        },
+        "authoritative_reconciliation": "15 = exact count of legacy webroot booking_khach_san/.env keys migrated out of webroot (5 DB_* + 7 SMTP_* + 3 GOOGLE_OAUTH_*). 17 = exact total key count in config_secrets/app_secrets.local.env after adding the 2 new BC173 AI internal token alias keys (BOOKINGONE_AI_INTERNAL_TOKEN & BOOKINGONE_INTERNAL_API_TOKEN, mirroring the 2 keys in config_secrets/ai_internal_token.local.env). Webroot .env now contains 0 live keys.",
+        "status": "RECONCILED_VERIFIED"
+      },
+      {
+        "id": "DISC-BC173-04",
+        "topic": "BC172 Word baseline adjusted 108 -> 107 (WR-BOOK-007 forensic downgrade)",
+        "observed_divergence": "BC172 final QA Director reported 108/145 verified/fixed (99 PASS + 9 FIXED, 22 PARTIAL), whereas BC173 before/after baseline starts at 107/145 (99 PASS + 8 FIXED, 23 PARTIAL).",
+        "forensic_verification": {
+          "downgraded_requirement_id": "WR-BOOK-007",
+          "bc172_claimed_status": "FIXED_AND_RETESTED",
+          "bc173_wave1_reconciled_baseline_status": "PARTIAL_IMPLEMENTATION",
+          "bc173_wave1_forensic_reason": "Live MariaDB SHOW COLUMNS in BC173 Wave 1 proved KHUYENMAI had only 6 columns (missing Ma_Khach_San, Loai_Giam_Gia, Gia_Tri_Giam, Pham_Vi_Ap_Dung) and MA_GIAM_GIA lacked Tu_Dong_Ap_Dung, so both auto-apply branches in xu-ly-dat-phong.php L473-550 never fired on live DB (only 1-click public coupon pills worked).",
+          "baseline_arithmetic": "BC172 QAD (99 PASS + 9 FIXED = 108; 22 PARTIAL; 5 IMPL_NV; 2 NOT_IMPL; 4 BLOCKED_EXT; 4 NEED_OWNER) -> BC173 Wave 1 Honest Baseline (99 PASS + 8 FIXED = 107; 23 PARTIAL; 5 IMPL_NV; 2 NOT_IMPL; 4 BLOCKED_EXT; 4 NEED_OWNER).",
+          "bc173_wave2_final_closure": "BC173 Wave 2 added 7 columns to KHUYENMAI + 2 columns to MA_GIAM_GIA, wired boEvaluateAutoApplyPromotion() & boValidateCouponExtended(), and verified WR-BOOK-007 via rolled-back T8 + Chrome Admin CRUD (closing it truthfully as FIXED_AND_RETESTED under INTERNAL_TEST_ROLLBACK while keeping live Tu_Dong_Ap_Dung=0 by Owner policy)."
+        },
+        "authoritative_reconciliation": "The 108 -> 107 adjustment was a deliberate, evidence-driven anti-inflation correction in BC173 Wave 1 for WR-BOOK-007, which was then legitimately built and closed in BC173 Wave 2 (+24 net items: 107 -> 131).",
+        "status": "RECONCILED_VERIFIED"
+      },
+      {
+        "id": "DISC-BC173-05",
+        "topic": "Exact 3-tier breakdown of 131 verified/fixed Word items (121 live + 3 controlled + 7 rollback)",
+        "observed_divergence": "131/145 verified/fixed (102 PASS_E2E_VERIFIED + 29 FIXED_AND_RETESTED) spans three distinct verification tiers that must never be conflated as uniform live commercial E2E.",
+        "forensic_verification": {
+          "total_verified_or_fixed": 131,
+          "status_split": {
+            "PASS_E2E_VERIFIED": 102,
+            "FIXED_AND_RETESTED": 29
+          },
+          "tier_1_live_e2e_verified_count": 121,
+          "tier_2_controlled_no_deposit_qa_browser_e2e_count": 3,
+          "tier_2_controlled_no_deposit_qa_browser_e2e_ids": [
+            "WR-POST-007",
+            "WR-HA-019",
+            "WR-ADM-014"
+          ],
+          "tier_2_items_detail": [
+            {
+              "requirement_id": "WR-POST-007",
+              "domain": "F_PostBooking_Review",
+              "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+              "page_or_heading": "01_Chuc_Nang Mục 2.6, 3.12; Nhom9 Mục 5.12, Bảng 4.29 (YEU_CAU_GIA_HAN)",
+              "requirement_text": "Gia hạn / điều chỉnh thời gian lưu trú (gia-han-phong.php): chỉ dùng Ma_Loai_Phong của chính đơn từ DB (chống IDOR), hỗ trợ điều chỉnh ngày, tính đúng giá + VAT + snapshot, thanh toán phần thêm qua VNPAY hoặc tại KS và quản lý yêu cầu gia hạn (YEU_CAU_GIA_HAN).",
+              "implementation_status": "FIXED_AND_RETESTED",
+              "verification_tier": "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E",
+              "verification_summary": "Verified via CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E in BC173 (Booking #695, 100% cleaned afterwards): Customer submitted stay-extension #YC8 (+1 night to 09/12) & #YC9 (+2 nights to 10/12), duplicate same-date guard verified (error=duplicate_pending), Operator approved #YC8 atomically syncing multi-room DATPHONG (2->3 nights, 2,860,000->4,290,000 VND), DATPHONG_GIA_PHONG (4->6), PHONG_TON (8->7 on both room types) & rejected #YC9 leaving 09/12 stock 8/8 untouched (Customer shots 32..33, Operator shots 17..21b)."
+            },
+            {
+              "requirement_id": "WR-HA-019",
+              "domain": "G_HotelAdmin",
+              "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+              "page_or_heading": "01_Chuc_Nang Mục 4.9, Mục 5; Nhom9 Bảng 4 #6, Bảng 15, Bảng 31",
+              "requirement_text": "Quản lý lưu trú mở rộng tại lễ tân: ghi nhận chi phí phát sinh trong kỳ lưu trú (minibar, giặt ủi, phụ thu — CHI_PHI_PHAT_SINH_LUUTRU), lưu nhật ký lịch sử hành động check-in/check-out (LICHSU_LUUTRU) và tra cứu danh sách khách ở (KHACH_O).",
+              "implementation_status": "FIXED_AND_RETESTED",
+              "verification_tier": "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E",
+              "verification_summary": "Verified via CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E in BC173 (temp Hotel #354, multi-room Booking #695, 0 VND paid revenue, 100% atomically cleaned afterwards): real Chrome Confirm -> Check-In assigning ND-101/ND-201 -> Mid-Stay Room Transfer ND-101->ND-102 (PHAN_PHONG_LUUTRU + LICHSU_LUUTRU) -> Incidental Minibar 150,000 VND (CHI_PHI_PHAT_SINH_LUUTRU strictly separate from OTA total & HOA_HONG_DON, visible to Customer/Operator/HotelAdmin) -> Check-Out -> Housekeeping CLEANING->AVAILABLE (shots 25..32; OBS-BC173-CUST-07 fixed & verified)."
+            },
+            {
+              "requirement_id": "WR-ADM-014",
+              "domain": "I_SuperAdmin",
+              "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+              "page_or_heading": "Mục 3.12 (Gia hạn - GiaHanController / YEU_CAU_GIA_HAN)",
+              "requirement_text": "Trang quản lý và xét duyệt yêu cầu gia hạn/điều chỉnh ngày lưu trú (YEU_CAU_GIA_HAN) cho Admin/HotelAdmin: xem ngày cũ, ngày mới, tiền phát sinh và thực hiện Duyệt (cập nhật DATPHONG, PHONG_TON, tạo THANHTOAN) hoặc Từ chối có ghi chú.",
+              "implementation_status": "FIXED_AND_RETESTED",
+              "verification_tier": "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E",
+              "verification_summary": "Verified via CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E in BC173 (Booking #695, 100% cleaned afterwards): shared boApproveStayExtensionRequest() exposed across Operator (admin/ho-tro-don/#extension-requests), HotelAdmin (#haExtensionQueue), and SuperAdmin; caught & fixed P1-Critical DEF-BC173-OPS-04 in admin-v2.js (<form data-adm-confirm> wiping inputs before submit); live Chrome retest approved #YC8 (da_hoan_tat, atomic multi-room sync + in-app alert) & rejected #YC9 (tu_choi, 0 stock leak, rejection alert) with 0px overflow & 0 SEVERE console errors."
+            }
+          ],
+          "tier_3_internal_test_rollback_count": 7,
+          "tier_3_internal_test_rollback_ids": [
+            "WR-AUTH-014",
+            "WR-BOOK-007",
+            "WR-BOOK-008",
+            "WR-POST-004",
+            "WR-HA-003",
+            "WR-ADM-003",
+            "WR-ADM-012"
+          ],
+          "tier_3_items_detail": [
+            {
+              "requirement_id": "WR-AUTH-014",
+              "domain": "B_Auth_Profile",
+              "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+              "page_or_heading": "01_Chuc_Nang Mục 2.10; Nhom9 Mục 5.14",
+              "requirement_text": "Tra cứu và theo dõi trạng thái hồ sơ đăng ký đối tác (đang xem xét / yêu cầu bổ sung / đã duyệt / từ chối) bằng mã hồ sơ và email.",
+              "implementation_status": "PASS_E2E_VERIFIED",
+              "verification_tier": "INTERNAL_TEST_ROLLBACK",
+              "verification_summary": "Verified independently by qa-director-173 in BC173: rolled-back PHP test on lookupPartnerApplicationByCodeAndEmail() + getPartnerApplicationStatusMeta() passed 4/4 statuses (moi_tiep_nhan, can_bo_sung, da_duyet, tu_choi), returned Phan_Hoi_Admin, and rejected wrong email & wrong code with 0 DB writes (before=0, after=0); live Chrome GET on hop-tac.php verified lookup form + negative feedback with 0px overflow."
+            },
+            {
+              "requirement_id": "WR-BOOK-007",
+              "domain": "E_Booking_Payment",
+              "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+              "page_or_heading": "Mục 2.3, Mục 2.4, Mục 3.10 (KhuyenMaiHelper)",
+              "requirement_text": "Tự động áp dụng chương trình khuyến mãi (KHUYENMAI) khi đặt phòng không cần nhập mã coupon, hỗ trợ phạm vi áp dụng theo ngày nhận phòng (check_in) hoặc ngày đặt phòng (booking_date) và theo khách sạn cụ thể hoặc toàn hệ thống.",
+              "implementation_status": "FIXED_AND_RETESTED",
+              "verification_tier": "INTERNAL_TEST_ROLLBACK",
+              "verification_summary": "Closed in BC173 Wave 2: added all 7 KHUYENMAI columns (Pham_Vi_Ap_Dung, Pham_Vi_Ngay check_in/booking_date, Ma_Khach_San, Loai_Giam_Gia, Gia_Tri_Giam, Gia_Tri_Don_Toi_Thieu, Tu_Dong_Ap_Dung) + 2 MA_GIAM_GIA columns, removed hardcoded 10% tax in api-kiem-tra-ma-giam-gia.php, and implemented boEvaluateAutoApplyPromotion() + boValidateCouponExtended(). Verified via rolled-back T8 (hotel-scoped check_in vs booking_date & auto-apply PASS) + live Chrome Checkout SOLO80K & Admin CRUD UI (shots 11..12). Live DB commercial Tu_Dong_Ap_Dung stays 0 by policy until Owner activates."
+            },
+            {
+              "requirement_id": "WR-BOOK-008",
+              "domain": "E_Booking_Payment",
+              "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+              "page_or_heading": "Mục 2.3, Mục 2.4 (Giảm giá theo cấp thành viên: Bạc 5%, Vàng 10%, Kim Cương 15%)",
+              "requirement_text": "Tự động áp dụng mức giảm giá theo cấp bậc thành viên tại Checkout (Bạc 5%, Vàng 10%, Kim Cương 15%) và lưu rõ vào bảng tóm tắt đơn đặt phòng.",
+              "implementation_status": "FIXED_AND_RETESTED",
+              "verification_tier": "INTERNAL_TEST_ROLLBACK",
+              "verification_summary": "Closed in BC173 Wave 2: created CAU_HINH_HANG_THANH_VIEN + includes/loyalty-functions.php (boEvaluateTierDiscountForBooking) + Super Admin config UI (admin/cau-hinh-thanh-vien/index.php) wired into dat-phong.php & xu-ly-dat-phong.php. Verified via rolled-back T15 (opt-in Kich_Hoat=1 applies 10%/300k cap) & T04/T14 (safe 0 VND while Kich_Hoat=0), live Chrome Super Admin toggle/audit/restore (SADM-173-04, shots 08..10), and live Chrome Checkout loyalty points redemption (-500 pts = -50,000 VND on #693/#694). Live Kich_Hoat stays 0 pending Owner commercial activation."
+            },
+            {
+              "requirement_id": "WR-POST-004",
+              "domain": "F_PostBooking_Review",
+              "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+              "page_or_heading": "Mục 2.6 ('Chính sách hoàn tiền theo cấp thành viên và số ngày trước nhận phòng')",
+              "requirement_text": "Tính toán tự động tỷ lệ & số tiền hoàn trả khi hủy đơn dựa trên chính sách hủy đã chốt theo thời điểm trước ngày nhận phòng VÀ ưu đãi theo cấp thành viên.",
+              "implementation_status": "FIXED_AND_RETESTED",
+              "verification_tier": "INTERNAL_TEST_ROLLBACK",
+              "verification_summary": "Closed in BC173 Wave 2: integrated DB-driven boEvaluateTierCancelPolicy() into calculateBookingCancelRefundByPolicy() with safe baseline fallback when Kich_Hoat=0 or Kich_Hoat_Chinh_Sach_Huy=0. Verified in rolled-back T05/T14/T15/T17 (opt-in adds +24h free-cancel & 50% refund floor; baseline preserved on rollback) + Chrome Super Admin tier config UI (shots 08..10)."
+            },
+            {
+              "requirement_id": "WR-HA-003",
+              "domain": "G_HotelAdmin",
+              "source_document": "01_Chuc_Nang_He_Thong.docx (+ .user_uploaded/media_1796268058265_6aeb10ea.docx)",
+              "page_or_heading": "Mục 4.2 (Đăng ký khách sạn mới - DangKyKhachSanController)",
+              "requirement_text": "Đối tác đã có tài khoản HotelAdmin có thể đăng ký thêm khách sạn mới ngay từ cổng quản trị HotelAdmin (tạo hồ sơ/bản ghi KHACHSAN ở trạng thái pending chờ Admin/Operator duyệt).",
+              "implementation_status": "FIXED_AND_RETESTED",
+              "verification_tier": "INTERNAL_TEST_ROLLBACK",
+              "verification_summary": "Closed in BC173 Wave 2 (ha-views/khach-san.php 'Đăng ký thêm khách sạn' modal #haSubmitNewHotelModal + admin/khach-san/index.php submit_new_hotel_partner POST+CSRF creating pending KHACHSAN linked to DOITAC & PHANCONG_ADMIN_KHACHSAN). Verified via rolled-back DB test (w2_admin_ha_partials_proof.json) + live Chrome modal/CSRF/validation check (qa-hotel-admin-173 J1-06, shot 07, 0 fake hotels left)."
+            },
+            {
+              "requirement_id": "WR-ADM-003",
+              "domain": "I_SuperAdmin",
+              "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+              "page_or_heading": "01_Chuc_Nang Mục 3.2; Nhom9 Mục 5.27",
+              "requirement_text": "Admin Tổng quản lý toàn bộ khách sạn: danh sách lọc theo trạng thái/loại hình/tỉnh thành/đối tác, xem chi tiết, thêm mới khách sạn trực tiếp, chỉnh sửa thông tin, duyệt/từ chối và kích hoạt/vô hiệu hóa.",
+              "implementation_status": "FIXED_AND_RETESTED",
+              "verification_tier": "INTERNAL_TEST_ROLLBACK",
+              "verification_summary": "Closed in BC173 Wave 2 (admin/khach-san/index.php #admCreateHotelModal + CSRF/RBAC create_hotel_admin inserting KHACHSAN + default CHINHSACH_KHACHSAN + SECURITY_AUDIT_LOG). Verified via rolled-back DB test (w2_admin_ha_partials_proof.json) + live Chrome modal/13-field/CSRF check (qa-admin-super-173 SADM-173-06, shot 13, 0 fake hotels created)."
+            },
+            {
+              "requirement_id": "WR-ADM-012",
+              "domain": "I_SuperAdmin",
+              "source_document": "01_Chuc_Nang_He_Thong.docx; Nhom9_...docx",
+              "page_or_heading": "01_Chuc_Nang Mục 3.10; Nhom9 Mục 5.32",
+              "requirement_text": "Admin Tổng quản lý CRUD Chương trình Khuyến mãi (KHUYENMAI): gắn khách sạn cụ thể hoặc toàn hệ thống, loại giảm (% / cố định), giá trị giảm, phạm vi áp dụng (check_in hoặc booking_date) và trạng thái hiệu lực.",
+              "implementation_status": "FIXED_AND_RETESTED",
+              "verification_tier": "INTERNAL_TEST_ROLLBACK",
+              "verification_summary": "Closed in BC173 Wave 2 (KHUYENMAI +7 cols & MA_GIAM_GIA +2 cols; catalog-functions.php & admin/danh-muc/index.php manage scope toan_he_thong/khach_san, Pham_Vi_Ngay booking_date/check_in, discount type/value, min order, Tu_Dong_Ap_Dung). Verified via rolled-back CRUD persistence test (w2_admin_ha_partials_proof.json) + live Chrome modal verification on both tabs (qa-admin-super-173 SADM-173-05, shots 11..12)."
+            }
+          ],
+          "remaining_14_non_done_items": {
+            "PARTIAL_IMPLEMENTATION": [
+              "WR-SRCH-006",
+              "WR-BOOK-016",
+              "WR-POST-006",
+              "WR-NFR-001",
+              "WR-NFR-002",
+              "WR-NFR-004"
+            ],
+            "BLOCKED_EXTERNAL": [
+              "WR-AUTH-006",
+              "WR-AI-010",
+              "WR-BOOK-014",
+              "WR-NFR-008"
+            ],
+            "NEED_OWNER_DECISION": [
+              "WR-SRCH-008",
+              "WR-NFR-009",
+              "WR-NFR-010",
+              "WR-NFR-011"
+            ]
+          },
+          "arithmetic_check": "121 + 3 + 7 = 131; 131 + 6 + 4 + 4 = 145 (MASTER == TRACEABILITY 100%)."
+        },
+        "authoritative_reconciliation": "All 3 controlled no-deposit browser E2E items (WR-POST-007, WR-HA-019, WR-ADM-014 — verified on temp Hotel #354 / Booking #695 and 100% cleaned) and all 7 internal rollback items (WR-AUTH-014, WR-BOOK-007, WR-BOOK-008, WR-POST-004, WR-HA-003, WR-ADM-003, WR-ADM-012 — rolled back to protect Owner commercial governance) are explicitly enumerated.",
+        "status": "RECONCILED_VERIFIED"
+      },
+      {
+        "id": "DISC-BC173-06",
+        "topic": "Exact meaning of GATE 04 PASS vs remaining WR-SRCH-006 (PARTIAL) and WR-SRCH-008 (NEED_OWNER_DECISION)",
+        "observed_divergence": "Readers could misinterpret GATE 04 PASS (\"Nghiệm thu từng yêu cầu Word bằng bằng chứng\") as implying all 145 Word requirements are 100% finished, despite WR-SRCH-006 remaining PARTIAL and WR-SRCH-008 remaining NEED_OWNER_DECISION.",
+        "forensic_verification": {
+          "gate_04_title": "Nghiệm thu từng yêu cầu Word bằng bằng chứng.",
+          "gate_04_status": "PASS",
+          "gate_04_acceptance_criteria": "Every implemented Word requirement backed by live test evidence and synchronized in authoritative traceability matrices.",
+          "gate_04_actual_result": "UPGRADED PARTIAL -> PASS in BC173: 0 IMPLEMENTED_NOT_VERIFIED items remain (all 5 verified: WR-AI-007, WR-AUTH-014, WR-SRCH-009, WR-SRCH-014, WR-SRCH-015); every one of the 131 PASS/FIXED requirements is backed by hard BC173 Chrome/CLI/SQL/pytest proof (127 Chrome PNGs, 64/64 pytest, 184/184 php -l) with explicit verification_tier (LIVE_E2E_VERIFIED, CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E, INTERNAL_TEST_ROLLBACK), AND WORD_REQUIREMENTS_MASTER.json == WORD_REQUIREMENTS_TRACEABILITY_MATRIX.json are 100% auto-computed and synchronized.",
+          "gate_03_status_for_full_mandatory_implementation": "PARTIAL_IMPLEMENTATION",
+          "gate_18_status_for_maps_and_coords": "PARTIAL_IMPLEMENTATION",
+          "wr_srch_006_status": "PARTIAL_IMPLEMENTATION",
+          "wr_srch_006_missing_parts": [
+            "54 khách sạn tham khảo (gồm 38 KS trùng 11 tâm tỉnh) đã được gắn cờ trung thực Toa_Do_Uoc_Luong=1 và loại khỏi lọc bán kính chặt, nhưng vẫn chờ tọa độ chính xác từng địa chỉ thực tế từ đối tác/geocoding thương mại",
+            "Fallback tile.openstreetmap.org / Nominatim miễn phí chưa phù hợp SLA thương mại (chờ quyết định nhà cung cấp bản đồ tại WR-SRCH-008)"
+          ],
+          "wr_srch_008_status": "NEED_OWNER_DECISION",
+          "wr_srch_008_missing_parts": [
+            "Chưa có quyết định của Chủ dự án về việc mua API key bản đồ/routing thương mại (Google Maps / Goong / VietMap) và khoảng cách đường bộ thực tế khi vận hành thương mại"
+          ]
+        },
+        "authoritative_reconciliation": "GATE 04 strictly measures evidence coverage & matrix synchronization for IMPLEMENTED requirements: 0 IMPLEMENTED_NOT_VERIFIED items remain (all 5 closed in BC173), all 131 PASS/FIXED items carry explicit verification_tier + hard proof, and MASTER == TRACEABILITY 100%. Overall mandatory feature completion remains honestly PARTIAL_IMPLEMENTATION in GATE 03 (6 PARTIAL items incl. WR-SRCH-006), and map/coordinate/commercial-map completeness remains honestly PARTIAL_IMPLEMENTATION in GATE 18 (54 reference street coords + WR-SRCH-008 Owner decision).",
+        "status": "RECONCILED_VERIFIED"
+      },
+      {
+        "id": "DISC-BC173-07",
+        "topic": "Exact embedded image count in BC173 PDF (24 actual via PyMuPDF vs 22 stated in build comments/markdown)",
+        "observed_divergence": "Comments/summary notes stated 22 curated screenshots embedded in the BC173 PDF, whereas direct PDF binary inspection finds 24 embedded images.",
+        "forensic_verification": {
+          "pdf_file": "173_Autonomous_Swarm_Nghiem_Thu_5_AI_Yeu_Cau_Word_Va_Danh_Gia_San_Sang_Thuong_Mai_Co_Chan_Ngoai_Vi_BookingOne.pdf",
+          "pdf_pages": 15,
+          "fitz_total_image_placements": 24,
+          "fitz_unique_image_xrefs": 24,
+          "images_by_pdf_page": [
+            {
+              "page": 3,
+              "count": 6,
+              "labels": [
+                "C1..C6 (Customer: 6 images)"
+              ]
+            },
+            {
+              "page": 4,
+              "count": 6,
+              "labels": [
+                "HA1..HA6 (Hotel Admin: 6 images)"
+              ]
+            },
+            {
+              "page": 5,
+              "count": 6,
+              "labels": [
+                "OP1..OP4 (Operator: 4 images)",
+                "SA1..SA2 (Super Admin: 2 images)"
+              ]
+            },
+            {
+              "page": 6,
+              "count": 6,
+              "labels": [
+                "SA3..SA4 (Super Admin: 2 images)",
+                "QD1..QD4 (QA Director: 4 images)"
+              ]
+            }
+          ],
+          "root_cause_in_builder_script": "In scratch/bc173/build_bc173_report_pdf.py:L351, the code comment above Role 1 Customer said \"# Role 1: Customer (4 screenshots = 2 pairs)\" while the actual figs dict added 6 Customer screenshots (cust_694_cart, cust_694_ok, cust_693_can, cust_fav, cust_695_inc, cust_ai_opt). Summing the comments yielded 4+6+4+4+4 = 22, whereas the actual rendered HTML/PDF embedded 6+6+4+4+4 = 24 curated real-Chrome screenshots (selected from 127 total BC173 Chrome PNGs on disk)."
+        },
+        "authoritative_reconciliation": "The published 15-page BC173 PDF contains exactly 24 embedded unique images across pages 3-6 (6 per page), curated from the 127 total BC173 Chrome PNGs on disk. The figure 22 originated solely from the stale Customer-section comment (4 instead of 6).",
+        "status": "RECONCILED_VERIFIED"
+      },
+      {
+        "id": "DISC-BC173-08",
+        "topic": "Exact distinction: WR-HA-002 (Hotel Manager PIN) vs Physical Room Inventory (PHONG) vs WR-NFR-009 (Floor Plan/Sơ đồ tầng PMS)",
+        "observed_divergence": "BC172 PDF page 15 erroneously described WR-HA-002 as physical room numbering (P.101, P.102), conflating three separate concepts across the Word specs and BC173 engineering deliverables.",
+        "forensic_verification": {
+          "wr_ha_002": {
+            "classification": "MANDATORY IN 01_Chuc_Nang_He_Thong.docx (Mục 4.1 P152, Mục 4.4 P183, Mục 5 P224) & Nhom9.docx (Table 27 KHACHSAN R16-R19)",
+            "meaning": "Hotel Manager PIN authentication per hotel (Ma_PIN_Quan_Ly_Hash, Ma_PIN_Quan_Ly_Salt, Yeu_Cau_PIN_Quan_Ly, Ngay_Cap_Nhat_PIN).",
+            "bc173_status": "FIXED_AND_RETESTED (LIVE_E2E_VERIFIED): PBKDF2-HMAC-SHA256 (100k iter), 16-byte random salt, 5-attempt/15-min lockout (HTTP 429), 30-min session TTL, admin/xac-thuc-pin.php & ha-views/khach-san.php PIN tab; Yeu_Cau_PIN_Quan_Ly=0 default across all 207 hotels."
+          },
+          "physical_room_inventory_phong": {
+            "classification": "BC173 Section IV Operational PMS Extension (supporting WR-HA-019 front-desk stay tracking & WR-HA-012 PHONG_TON sync)",
+            "meaning": "Additive operational tables PHONG (individual room unit number So_Phong, floor label Tang, housekeeping status), PHAN_PHONG_LUUTRU (booking-to-physical-room assignment & transfer), PHONG_BAO_TRI_LICH (maintenance blocks synced atomically to PHONG_TON), UI admin/phong/index.php & admin/dat-phong/check-in-out.php.",
+            "bc173_status": "IMPLEMENTED & VERIFIED LIVE/CONTROLLED (#695 5-hop check-in, transfer ND-101->ND-102, incidental, check-out, housekeeping, maintenance +1/-1 sync); 0 fake rows seeded (PHONG=0 in live DB)."
+          },
+          "wr_nfr_009": {
+            "classification": "REGISTERED-BUT-INCOMPLETE EXTENSION in Nhom9.docx Kết luận Mục 2 (P710-P714: \"Quản lý chuỗi khách sạn nâng cao -> Quản lý nhiều chi nhánh khách sạn chuyên sâu / Quản lý khu vực, tầng và sơ đồ phòng\"); NOT in 4_DangXuanDuc.docx.",
+            "meaning": "Full visual PMS Floor-Plan / Zone Room Map (\"sơ đồ tầng & khu vực trực quan\") and deep multi-branch hotel chain hierarchy.",
+            "bc173_status": "NEED_OWNER_DECISION (awaits Owner decision in Section XVIII on whether BC173 tabular PHONG + Tang filter suffices or visual floor-plan canvas + chain hierarchy should be built)."
+          }
+        },
+        "authoritative_reconciliation": "WR-HA-002 = Manager PIN (CLOSED); PHONG = operational physical room unit & maintenance sync module (BUILT in BC173, 0 fake rows); WR-NFR-009 = Nhom9 visual floor-plan/zone Room Map & chain PMS (NEED_OWNER_DECISION). Never conflate the three.",
+        "status": "RECONCILED_VERIFIED"
+      },
+      {
+        "id": "DISC-BC173-09",
+        "topic": "Performance matrix separating Cold vs Warm and Sequential vs Concurrent Burst across Wave 1, Wave 2A, Wave 3, and QA Director",
+        "observed_divergence": "Different latency numbers (e.g., index.php 64.28ms vs 68.92ms vs 80.45ms vs 113.50ms vs 649.23ms; /api/recommendations 7.26ms vs 9.38ms vs 26.21ms vs 325.98ms vs 4,007.64ms) appeared across BC173 reports without always stating protocol side-by-side.",
+        "forensic_verification": {
+          "stage_1_wave1_pre_tuning_ops_audit": {
+            "source": "evidence/bc173/02_ops_sec_perf_audit/BC173_OPS_SEC_VNPAY_PERF_AUDIT.json",
+            "stack_state": "OPcache OFF, Apache gzip OFF, no AI Singleflight/SWR/pre-warm, no Waitress internal token",
+            "ai_endpoints": {
+              "POST /api/recommendations": {
+                "cold_seq_12_p50_ms": 568.12,
+                "cold_burst_16req_8w_p50_ms": 4007.64,
+                "cold_burst_16req_8w_p95_ms": 4307.59,
+                "cold_burst_16req_8w_rps": 1.94,
+                "warm_seq_30_p50_ms": 7.26,
+                "warm_seq_30_rps": 131.81,
+                "warm_conc_24req_8w_p50_ms": 69.41,
+                "warm_conc_24req_8w_rps": 105.22
+              },
+              "POST /api/service-recommendations": {
+                "cold_seq_10_p50_ms": 102.96,
+                "warm_seq_25_p50_ms": 1.62,
+                "warm_conc_24req_8w_p50_ms": 11.62
+              },
+              "GET /api/health": {
+                "cold_seq_12_p50_ms": 397.36,
+                "warm_seq_30_p50_ms": 1.02,
+                "warm_conc_24req_8w_p50_ms": 5.11
+              }
+            },
+            "php_endpoints": {
+              "index.php": {
+                "cold_21s_ttl_p50_ms": 567.29,
+                "warm_seq_20_p50_ms": 78.39,
+                "warm_conc_24req_8w_p50_ms": 95.78,
+                "wire_bytes": 217712
+              },
+              "tim-kiem.php": {
+                "cold_21s_ttl_p50_ms": 652.57,
+                "warm_seq_20_p50_ms": 111.37,
+                "warm_conc_24req_8w_p50_ms": 153.53,
+                "wire_bytes": 258148
+              },
+              "chi-tiet-khach-san.php?id=1": {
+                "cold_21s_ttl_p50_ms": 693.53,
+                "warm_seq_20_p50_ms": 95.89,
+                "warm_conc_24req_8w_p50_ms": 162.18,
+                "wire_bytes": 110507
+              },
+              "health.php": {
+                "cold_21s_ttl_p50_ms": 454.8,
+                "warm_seq_20_p50_ms": 32.06,
+                "warm_conc_24req_8w_p50_ms": 20.3,
+                "wire_bytes": 231
+              }
+            }
+          },
+          "stage_2_wave2a_post_opcache_gzip_proof": {
+            "source": "evidence/bc173/05_wave2_impl/stage2a_ops_sec_infra_proof.json",
+            "stack_state": "OPcache ON, Apache gzip ON, before Wave 2B Waitress auth/Singleflight restart",
+            "protocol": "Warm sequential 10 samples",
+            "php_endpoints_warm_p50_ms": {
+              "index_php": 68.92,
+              "tim_kiem_php": 90.16,
+              "chi_tiet_ks_1_php": 72.79,
+              "health_php": 32.25
+            }
+          },
+          "stage_3_wave3_post_all_hardening_integ_qa": {
+            "source": "evidence/bc173/06_integ_perf_ai_qa/BC173_INTEG_PERF_AI_SEC_QA.json",
+            "stack_state": "OPcache ON, Apache gzip ON (-78.6% to -89.7% wire), Waitress Token auth + Singleflight + 60s SWR + pre-warm",
+            "ai_endpoints": {
+              "POST /api/recommendations": {
+                "cold_after_invalidate_seq_10_p50_ms": 583.09,
+                "cold_burst_16req_8w_normal_p50_ms": 325.98,
+                "cold_burst_16req_8w_normal_p95_ms": 606.98,
+                "cold_burst_16req_8w_normal_rps": 23.63,
+                "cold_burst_16req_8w_bypass_cache_p50_ms": 686.36,
+                "warm_seq_30_p50_ms": 9.38,
+                "warm_seq_30_rps": 108.54,
+                "warm_conc_24req_8w_p50_ms": 58.34,
+                "warm_conc_24req_8w_rps": 124.37
+              },
+              "POST /api/service-recommendations": {
+                "cold_after_invalidate_seq_8_p50_ms": 89.13,
+                "warm_seq_25_p50_ms": 1.46,
+                "warm_seq_25_rps": 632.23
+              },
+              "GET /api/health (auth)": {
+                "cold_seq_5_p50_ms": 392.49,
+                "warm_seq_20_p50_ms": 0.9,
+                "warm_seq_20_rps": 1070.33
+              },
+              "GET /api/health (unauth)": {
+                "cold_seq_12_p50_ms": 60.44,
+                "cold_burst_16req_8w_p50_ms": 256.23,
+                "warm_seq_30_p50_ms": 42.16
+              }
+            },
+            "php_endpoints": {
+              "index.php": {
+                "cold_seq_5_p50_ms": 649.23,
+                "cold_burst_16req_8w_p50_ms": 379.89,
+                "warm_seq_20_p50_ms": 64.28,
+                "warm_conc_24req_8w_p50_ms": 113.5,
+                "wire_bytes_gzip": 24789,
+                "decoded_bytes": 217820
+              },
+              "tim-kiem.php": {
+                "cold_seq_5_p50_ms": 671.73,
+                "cold_burst_16req_8w_p50_ms": 390.26,
+                "warm_seq_20_p50_ms": 92.81,
+                "warm_conc_24req_8w_p50_ms": 124.48,
+                "wire_bytes_gzip": 34152,
+                "decoded_bytes": 332876
+              },
+              "chi-tiet-khach-san.php?id=1": {
+                "cold_seq_5_p50_ms": 607.48,
+                "cold_burst_16req_8w_p50_ms": 448.48,
+                "warm_seq_20_p50_ms": 93.06,
+                "warm_conc_24req_8w_p50_ms": 128.71,
+                "wire_bytes_gzip": 23602,
+                "decoded_bytes": 127910
+              },
+              "health.php": {
+                "cold_seq_5_p50_ms": 91.33,
+                "warm_seq_20_p50_ms": 73.97,
+                "wire_bytes_gzip": 183
+              }
+            }
+          },
+          "stage_4_qa_director_independent_5run_warm": {
+            "source": "evidence/bc173/07_runtime_and_sql/sql_and_perf_reconciliation_bc173.json",
+            "protocol": "Independent 5-run warm sequential verification (fresh urllib requests)",
+            "medians_ms": {
+              "index_php": 80.45,
+              "tim_kiem_php": 101.85,
+              "goi_y_khach_san_php": 136.7,
+              "health_php": 94.25,
+              "ai_recommendations_auth": 26.21,
+              "ai_price_model_status_auth": 77.2
+            }
+          }
+        },
+        "authoritative_reconciliation": "All 4 stages are mutually consistent once cold vs warm, sequential vs 8-worker burst, pre-tuning vs post-tuning, and Keep-Alive vs fresh-connection protocols are separated. Key proven gain: AI cold 16-req/8-worker burst p50 dropped 12.3x (4,007.64 ms -> 325.98 ms normal / 686.36 ms bypass_cache) with 0% error rate, and Apache gzip shrank HTML wire payloads by 81.5%-89.7%.",
+        "status": "RECONCILED_VERIFIED"
+      },
+      {
+        "id": "DISC-BC173-10",
+        "topic": "QueryDR probes count: 12 JSON probes (+ 1 WAF 403 check = 13 entries) in BC173 audit vs 5 probes cited on BC173 PDF Page 14",
+        "observed_divergence": "BC173_OPS_SEC_VNPAY_PERF_AUDIT.json contains 12 differential JSON QueryDR probes (plus 1 pre-API WAF no-User-Agent HTTP 403 check = 13 total probes), whereas BC173 PDF Page 14 states \"trên cả 5 phép đo chỉ đọc BC171\".",
+        "forensic_verification": {
+          "bc173_ops_audit_total_entries": 13,
+          "bc173_pre_api_waf_probes": 1,
+          "bc173_json_querydr_probes": 12,
+          "bc173_json_probes_returning_code_99": 11,
+          "bc173_json_probes_returning_code_03_schema_check": 1,
+          "measured_clock_skew_seconds": 0,
+          "all_probes_masked": [
+            {
+              "seq": 1,
+              "probe_id": "WAF_check_no_user_agent",
+              "category": "PRE_API_WAF_CHECK",
+              "http_code": 403,
+              "latency_ms": null,
+              "vnp_ResponseCode": null,
+              "vnp_Message": null,
+              "significance": "Requests without User-Agent are rejected by OpenResty WAF with HTTP 403 before reaching VNPAY API."
+            },
+            {
+              "seq": 2,
+              "probe_id": "A_tx512_current_code_alnum_reqid",
+              "category": "JSON_QUERYDR_PROBE",
+              "http_code": 200,
+              "latency_ms": 183.3,
+              "vnp_ResponseCode": "99",
+              "vnp_Message": "Unexpected error",
+              "significance": "Returns server-side code 99 on VNPAY Sandbox WebAPI"
+            },
+            {
+              "seq": 3,
+              "probe_id": "B_tx512_pure_numeric_reqid_simple_orderinfo",
+              "category": "JSON_QUERYDR_PROBE",
+              "http_code": 200,
+              "latency_ms": 164.1,
+              "vnp_ResponseCode": "99",
+              "vnp_Message": "Unexpected error",
+              "significance": "vnp_RequestId alphanumeric prefix and vnp_OrderInfo content"
+            },
+            {
+              "seq": 4,
+              "probe_id": "C_tx512_uppercase_hmac_hex",
+              "category": "JSON_QUERYDR_PROBE",
+              "http_code": 200,
+              "latency_ms": 138.5,
+              "vnp_ResponseCode": "99",
+              "vnp_Message": "Unexpected error",
+              "significance": "HMAC hex case sensitivity"
+            },
+            {
+              "seq": 5,
+              "probe_id": "D_tx512_intentional_all_zero_corrupt_signature",
+              "category": "JSON_QUERYDR_PROBE",
+              "http_code": 200,
+              "latency_ms": 148.8,
+              "vnp_ResponseCode": "99",
+              "vnp_Message": "Unexpected error",
+              "significance": "Did NOT return 97 (Invalid Checksum) — proves VNPAY Sandbox fails BEFORE signature validation!"
+            },
+            {
+              "seq": 6,
+              "probe_id": "D2_tx512_with_vnp_TransactionNo_0",
+              "category": "JSON_QUERYDR_PROBE",
+              "http_code": 200,
+              "latency_ms": 122.7,
+              "vnp_ResponseCode": "99",
+              "vnp_Message": "Unexpected error",
+              "significance": "Optional vnp_TransactionNo omission"
+            },
+            {
+              "seq": 7,
+              "probe_id": "E_tx518_dp665",
+              "category": "JSON_QUERYDR_PROBE",
+              "http_code": 200,
+              "latency_ms": 120.8,
+              "vnp_ResponseCode": "99",
+              "vnp_Message": "Unexpected error",
+              "significance": "Returns server-side code 99 on VNPAY Sandbox WebAPI"
+            },
+            {
+              "seq": 8,
+              "probe_id": "F_tx375_historical_paid_with_real_txno_MASKED_TXNO",
+              "category": "JSON_QUERYDR_PROBE",
+              "http_code": 200,
+              "latency_ms": 119.2,
+              "vnp_ResponseCode": "99",
+              "vnp_Message": "Unexpected error",
+              "significance": "Unpaid/cancelled booking state"
+            },
+            {
+              "seq": 9,
+              "probe_id": "F2_tx375_historical_paid_without_txno",
+              "category": "JSON_QUERYDR_PROBE",
+              "http_code": 200,
+              "latency_ms": 127.0,
+              "vnp_ResponseCode": "99",
+              "vnp_Message": "Unexpected error",
+              "significance": "Returns server-side code 99 on VNPAY Sandbox WebAPI"
+            },
+            {
+              "seq": 10,
+              "probe_id": "G_simple_6digit_numeric_txnref_real_tmn",
+              "category": "JSON_QUERYDR_PROBE",
+              "http_code": 200,
+              "latency_ms": 130.6,
+              "vnp_ResponseCode": "99",
+              "vnp_Message": "Unexpected error",
+              "significance": "Underscores in vnp_TxnRef"
+            },
+            {
+              "seq": 11,
+              "probe_id": "H_7char_invalid_tmn_schema_validation",
+              "category": "JSON_QUERYDR_PROBE",
+              "http_code": 200,
+              "latency_ms": 129.3,
+              "vnp_ResponseCode": "03",
+              "vnp_Message": "Invalid data format",
+              "significance": "Endpoint is live, parses JSON, and validates field lengths (8-char TMN) first"
+            },
+            {
+              "seq": 12,
+              "probe_id": "I_nonexistent_8char_tmn_ZZZZ9999",
+              "category": "JSON_QUERYDR_PROBE",
+              "http_code": 200,
+              "latency_ms": 137.7,
+              "vnp_ResponseCode": "99",
+              "vnp_Message": "Unexpected error",
+              "significance": "Did NOT return 02 (Merchant not found) — proves VNPAY Sandbox WebAPI backend throws internal error 99 at merchant-lookup/gateway layer before merchant check (02), HMAC check (97), or transaction lookup (91)!"
+            },
+            {
+              "seq": 13,
+              "probe_id": "J_public_ipv4_1_1_1_1",
+              "category": "JSON_QUERYDR_PROBE",
+              "http_code": 200,
+              "latency_ms": 154.0,
+              "vnp_ResponseCode": "99",
+              "vnp_Message": "Unexpected error",
+              "significance": "Loopback 127.0.0.1 in vnp_IpAddr"
+            }
+          ],
+          "why_pdf_page_14_said_5": "build_bc173_report_pdf.py Page 14 auto-rendered WR-BOOK-014.missing_parts from WORD_REQUIREMENTS_MASTER.json, which still retained the original BC171 summary sentence (\"trên cả 5 phép đo chỉ đọc BC171 (kể cả TX #375 đã thanh toán thành công)\"). BC173 Wave 1 expanded those 5 BC171 probes into 12 full differential JSON QueryDR probes + 1 OpenResty WAF check (13 entries), conclusively proving via Probe D (corrupt all-zero HMAC -> 99, not 97) and Probe I (non-existent 8-char TMN -> 99, not 02) vs Probe H (7-char TMN -> 03) that VNPAY Sandbox fails internally on the server side before merchant/signature/tx lookup."
+        },
+        "authoritative_reconciliation": "Both historical counts are accurate to their cycles: 5 probes in BC171 (quoted verbatim via WR-BOOK-014.missing_parts on BC173 PDF Page 14) and 12 differential JSON QueryDR probes + 1 WAF HTTP 403 probe (13 total) in BC173 Wave 1. Verdict remains strictly BLOCKED_EXTERNAL.",
+        "status": "RECONCILED_VERIFIED"
+      }
+    ]
+  },
+  "gate_41_control_files_synchronization": {
+    "status": "SYNCHRONIZED_CLEANLY",
+    "files_updated": [
+      "docs/project_control/PRODUCT_PROGRESS.json",
+      "docs/project_control/ACCEPTANCE_MATRIX.json"
+    ],
+    "reconciled_metrics": {
+      "software_progress_22_groups_pct": 96.52,
+      "fixed_weights_total_pct": 100.0,
+      "word_145_verified_or_fixed": "131/145 (90.34%)",
+      "gates_42_summary": {
+        "PASS": 27,
+        "PARTIAL_IMPLEMENTATION": 9,
+        "BLOCKED_EXTERNAL": 6,
+        "NEED_OWNER_DECISION": 0,
+        "FAIL": 0
+      },
+      "master_equals_traceability_100pct": true,
+      "historical_trail_preserved": true,
+      "zero_pii": true
+    },
+    "formal_gate_41_rescoring_note": "Secondary control summaries are now 100% synchronized with PROJECT_PROGRESS_ASSESSMENT.json, WORD_REQUIREMENTS_MASTER.json, WORD_REQUIREMENTS_TRACEABILITY_MATRIX.json, COMMERCIAL_READINESS_MATRIX.json, and qa_director_bc173_42_gates.json. Formal GATE 41 upgrade from PARTIAL_IMPLEMENTATION to PASS will be adjudicated by BC174 QA Director."
+  },
+  "section_xviii_verbatim_owner_decision_package": {
+    "strict_anti_reclassification_policy": "NEVER rewrite a mandatory thesis requirement from 4_DangXuanDuc.docx or 01_Chuc_Nang_He_Thong.docx into an optional roadmap. Each of the 4 NEED_OWNER_DECISION items is strictly classified by its exact verbatim placement across all 3 original Word documents: MANDATORY_IN_THESIS_OUTLINE vs REGISTERED_INCOMPLETE_EXTENSION vs EXPLICIT_FUTURE_DIRECTION.",
+    "owner_governance_locks_preserved": {
+      "OA_07_cash_bookings_3_and_4": {
+        "booking_3_vnd": 1760000,
+        "booking_4_vnd": 3520000,
+        "current_db_status": "cho_xac_nhan / cho_thanh_toan / internal_thesis / chua_xac_minh (100% untouched)",
+        "commercial_verified_net_collected_vnd": 0
+      },
+      "member_tier_config_kich_hoat": "0 across all 4 tiers (bronze, silver, gold, platinum) until Owner approves commercial discount policy",
+      "khuyenmai_auto_apply": "Tu_Dong_Ap_Dung=0 across live campaigns until Owner approves commercial auto-discount budget",
+      "hotel_manager_pin": "Yeu_Cau_PIN_Quan_Ly=0 default across all 207 hotels (opt-in per hotel)",
+      "vnpay_production_switch": "VNPAY_ALLOW_PRODUCTION=0 (strictly Sandbox until Production Merchant contract & HTTPS domain)"
+    },
+    "decisions": [
+      {
+        "requirement_id": "WR-SRCH-008",
+        "title": "Bản đồ tương tác thương mại & API tính khoảng cách đường bộ (Google Maps JavaScript API & Distance Matrix API)",
+        "strict_word_classification": "MANDATORY_IN_THESIS_OUTLINE (NOT an optional future roadmap!)",
+        "classification_rationale": "4_DangXuanDuc.docx explicitly specifies Google Maps / Google Distance API in Mục 3 (Research Objectives), Mục 4.1 (Research Content), Mục 5.1 (Methodology), Mục 5.2 (Expected Technology), and Mục 6 (Expected Products). BookingOne transparently implements interactive map picking & straight-line geodesic distance using free MapLibre GL JS + OpenFreeMap + Nominatim + pure-PHP Haversine (0.13 ms) for local localhost defense, which satisfies Mục 5.1 \"Haversine / Google Distance API\" on the Haversine branch, BUT commercial map tile SLA and actual road-network driving distance (Distance Matrix) require a paid API provider decision by the Owner.",
+        "verbatim_word_quotes": [
+          {
+            "doc": "4_DangXuanDuc.docx",
+            "loc": "Mục 3 (P18)",
+            "text": "Chủ khách sạn / Đối tác : Đăng ký thông tin đối tác, kê khai tọa độ/vị trí trên Google Maps, quản lý danh mục phòng, điều chỉnh giá theo thời điểm, số lượng phòng trống và theo dõi đơn đặt."
+          },
+          {
+            "doc": "4_DangXuanDuc.docx",
+            "loc": "Mục 3 (P22)",
+            "text": "Trọng tâm kỹ thuật: Nghiên cứu và xây dựng Hệ tư vấn sản phẩm/phòng (Recommender System) tích hợp trực tiếp, kết hợp giữa thuật toán Học máy (Machine Learning) và tính toán khoảng cách địa lý (sử dụng Google Maps API)."
+          },
+          {
+            "doc": "4_DangXuanDuc.docx",
+            "loc": "Mục 4.1 (P33)",
+            "text": "- Xây dựng chức năng cho Khách hàng: Tìm kiếm, tương tác với Google Maps để chọn điểm đến, xem thông tin phòng trống, lọc phòng theo khoảng cách/giá, chọn dịch vụ phụ trợ, đặt phòng và xem lịch sử đơn đặt."
+          },
+          {
+            "doc": "4_DangXuanDuc.docx",
+            "loc": "Mục 5.1 (P49)",
+            "text": "- Phương pháp nghiên cứu dữ liệu & AI: Thu thập, tiền xử lý bộ dữ liệu Hotel Booking Demand; ứng dụng các thuật toán Học máy (Random Forest, XGBoost) để dự đoán giá và thuật toán đo độ tương đồng (Cosine Similarity / Content-Based) kết hợp đo khoảng cách địa lý (Haversine / Google Distance API) để xây dựng hệ tư vấn."
+          },
+          {
+            "doc": "4_DangXuanDuc.docx",
+            "loc": "Mục 5.2 (P60)",
+            "text": "- Bản đồ & Định vị: Google Maps JavaScript API & Distance Matrix API."
+          },
+          {
+            "doc": "4_DangXuanDuc.docx",
+            "loc": "Mục 6 (P66)",
+            "text": "- Chức năng định vị bản đồ: Khách hàng có thể chọn vị trí điểm đến trên Google Maps và hệ thống tự động đo khoảng cách thực tế đến các khách sạn."
+          }
+        ],
+        "current_implementation": "MapLibre GL JS + OpenFreeMap vector tiles + OSM Nominatim autocomplete + pure-PHP Haversine (0.13 ms, 0 python.exe subprocess); 129/129 popups show distance; 54 reference province-centroid hotels flagged Toa_Do_Uoc_Luong=1.",
+        "options": [
+          {
+            "option_id": "OPT-SRCH-008-A",
+            "name": "Academic Defense Scope: Retain MapLibre + OpenFreeMap + Haversine (with explicit Haversine disclosure); defer paid routing API until Commercial Launch",
+            "cost_estimate": "0 VND/month (free open stack; subject to OSM Nominatim <=1 req/s fair-use policy)",
+            "engineering_effort": "0 dev days (already verified E2E in BC173; coordinate cleanup for 54 ref hotels handled separately in WR-SRCH-006)",
+            "pros": [
+              "Zero billing/credit-card exposure during academic defense",
+              "Complies with 4_DangXuanDuc.docx Mục 5.1 Haversine branch"
+            ],
+            "cons": [
+              "Geodesic straight-line distance only (not road-driving distance)",
+              "Not suitable for high-traffic commercial geocoding/tile SLA"
+            ]
+          },
+          {
+            "option_id": "OPT-SRCH-008-B",
+            "name": "Commercial Vietnam Launch (Recommended for Go-Live): Goong Maps VN or VietMap API (Tiles + Vietnam Geocoding + Road Distance Matrix)",
+            "cost_estimate": "Est. 1.5M - 5M VND/month depending on request volume (Goong/VietMap commercial tiers; free starter tier for low-volume staging)",
+            "engineering_effort": "2-4 dev days (swap tile style URL, geocoder adapter, optional cached top-K road-distance call behind feature flag)",
+            "pros": [
+              "Superior Vietnamese street/ward/alley address accuracy",
+              "VN billing/invoicing, lower cost than Google Maps at scale"
+            ],
+            "cons": [
+              "Requires Owner commercial API key & monthly budget cap",
+              "Not literally Google Maps brand name"
+            ]
+          },
+          {
+            "option_id": "OPT-SRCH-008-C",
+            "name": "Literal Word Spec Match: Google Maps JavaScript API + Google Distance Matrix API (with Haversine pre-filter + server-side top-10 caching)",
+            "cost_estimate": "Google Cloud billing account required ($200/month recurring credit; Distance Matrix ~$5-$10 per 1,000 elements; Dynamic Maps ~$7 per 1,000 loads)",
+            "engineering_effort": "3-5 dev days (replace MapLibre widget with Google Maps JS adapter + Distance Matrix server proxy with strict quota cap & fallback to Haversine)",
+            "pros": [
+              "100% literal match to 4_DangXuanDuc.docx Mục 5.2 & Mục 6",
+              "True road-driving distance & travel time"
+            ],
+            "cons": [
+              "Requires international payment card + strict Google Cloud billing alerts to prevent runaway quota bills"
+            ]
+          }
+        ],
+        "dependencies": [
+          "Owner API billing approval & key provisioning",
+          "Strict server-side rate limit + top-K caching to avoid Distance Matrix cost explosion",
+          "WR-SRCH-006 verified street coordinates for 54 reference hotels"
+        ],
+        "exact_decision_needed_from_owner": "Approve Option A (thesis defense), Option B (Goong/VietMap for commercial VN), or Option C (Google Maps Platform with billing cap) and supply commercial API key if B/C is chosen."
+      },
+      {
+        "requirement_id": "WR-NFR-009",
+        "title": "Quản lý chuỗi khách sạn nâng cao: nhiều chi nhánh chuyên sâu, khu vực, tầng và sơ đồ phòng (Visual Room Map PMS)",
+        "strict_word_classification": "REGISTERED_INCOMPLETE_EXTENSION (Nhom9.docx Kết luận Mục 2 — NOT in 4_DangXuanDuc.docx or 01_Chuc_Nang_He_Thong.docx)",
+        "classification_rationale": "Nhom9.docx explicitly lists this under \"Các chức năng đăng ký thực hiện nhưng chưa hoàn chỉnh\" (P710-P714), separate from completed core features. Neither 4_DangXuanDuc.docx nor 01_Chuc_Nang_He_Thong.docx mandates a visual floor-plan Room Map (01_Chuc_Nang uses PHONG_TON room-type allotment + LICHSU_LUUTRU stay log). Importantly, BC173 Wave 2 ALREADY built the operational tabular Physical Rooms PMS module (PHONG with Tang column, PHAN_PHONG_LUUTRU, PHONG_BAO_TRI_LICH, admin/phong/index.php), so the open Owner decision is strictly whether visual zone/floor-plan Room Map UI & deep multi-branch chain PMS are required.",
+        "verbatim_word_quotes": [
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 2 (P710)",
+            "text": "Các chức năng đăng ký thực hiện nhưng chưa hoàn chỉnh"
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 2 (P711)",
+            "text": "Mặc dù hệ thống đã hoàn thành các chức năng cơ bản, vẫn còn một số chức năng đang trong quá trình hoàn thiện và phát triển thêm như:"
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 2 (P712)",
+            "text": "Quản lý chuỗi khách sạn nâng cao"
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 2 (P713)",
+            "text": "Quản lý nhiều chi nhánh khách sạn chuyên sâu."
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 2 (P714)",
+            "text": "Quản lý khu vực, tầng và sơ đồ phòng."
+          }
+        ],
+        "current_implementation": "Operational physical-room tables (PHONG with Tang, PHAN_PHONG_LUUTRU, PHONG_BAO_TRI_LICH) and admin/phong/index.php + check-in-out.php lifecycle built & verified in BC173 (0 fake rows seeded). Multi-hotel partner switching (DOITAC -> multiple KHACHSAN via PHANCONG_ADMIN_KHACHSAN) already works. Missing vs full WR-NFR-009: visual interactive zone/floor-plan canvas & chain-wide corporate hierarchy/KPI rollup.",
+        "options": [
+          {
+            "option_id": "OPT-NFR-009-A",
+            "name": "Scope Boundary Approval (Recommended for OTA Thesis & MVP): Accept BC173 tabular Physical Rooms (PHONG + Tang) + multi-hotel switcher as complete for OTA scope; formally close visual Room Map & enterprise chain PMS as out-of-scope",
+            "cost_estimate": "0 VND / 0 dev days",
+            "engineering_effort": "0 dev days",
+            "pros": [
+              "Keeps BookingOne focused on its core OTA + light-PMS mission from 4_DangXuanDuc.docx",
+              "Avoids over-building complex enterprise PMS features unused by OTA partners"
+            ],
+            "cons": [
+              "No drag-and-drop visual floor-plan map UI"
+            ]
+          },
+          {
+            "option_id": "OPT-NFR-009-B",
+            "name": "Light Visual Floor-Plan Grid over Existing PHONG Table (add Khu_Vuc column + color-coded visual floor-by-floor tile board)",
+            "cost_estimate": "Internal engineering only (0 external license fee)",
+            "engineering_effort": "3-5 dev days (1 additive column PHONG.Khu_Vuc + visual floor-grid tab in admin/phong/index.php reusing existing CSRF/RBAC actions)",
+            "pros": [
+              "Visually satisfies \"khu vực, tầng và sơ đồ phòng\" cleanly with minimal risk",
+              "Reuses 100% of BC173 PHONG & PHONG_TON sync logic"
+            ],
+            "cons": [
+              "Requires partner hotels to actually populate PHONG records before seeing the map"
+            ]
+          },
+          {
+            "option_id": "OPT-NFR-009-C",
+            "name": "Full Multi-Branch Chain PMS (Corporate chain entity, branch hierarchy, visual SVG floor blueprints, housekeeping mobile roster, shift accounting)",
+            "cost_estimate": "Dedicated post-thesis engineering track",
+            "engineering_effort": "3-5 dev weeks",
+            "pros": [
+              "Full enterprise PMS parity"
+            ],
+            "cons": [
+              "High complexity, outside 4_DangXuanDuc.docx OTA scope, increases QA/maintenance surface significantly"
+            ]
+          }
+        ],
+        "dependencies": [
+          "Owner scope confirmation on OTA vs full-PMS positioning",
+          "Real partner physical room inventory data (currently PHONG=0 by zero-fake-data rule)"
+        ],
+        "exact_decision_needed_from_owner": "Confirm whether Option A (accept BC173 PHONG tabular module and close WR-NFR-009 as out-of-OTA-scope), Option B (add light visual floor-plan grid), or Option C (defer to separate enterprise PMS track) is approved."
+      },
+      {
+        "requirement_id": "WR-NFR-010",
+        "title": "Thanh toán trực tuyến nâng cao: QR Code, Ví điện tử (MoMo/ZaloPay) & Cổng thanh toán quốc tế/ngân hàng nội địa",
+        "strict_word_classification": "REGISTERED_INCOMPLETE_EXTENSION (Nhom9.docx Kết luận Mục 2 — NOT mandatory in 4_DangXuanDuc.docx or 01_Chuc_Nang_He_Thong.docx)",
+        "classification_rationale": "Nhom9.docx lists QR Code, e-wallets, and international card gateways under \"Các chức năng đăng ký thực hiện nhưng chưa hoàn chỉnh\" (P710, P715-P718). Both 4_DangXuanDuc.docx (P21, P36, P58, P68) and 01_Chuc_Nang_He_Thong.docx (Mục 2.5) strictly specify VNPay Sandbox as the sole online gateway. Furthermore, VNPAY Production natively bundles VNPAY-QR, domestic ATM/Napas, and Visa/Mastercard/JCB cards under one merchant agreement.",
+        "verbatim_word_quotes": [
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 2 (P710)",
+            "text": "Các chức năng đăng ký thực hiện nhưng chưa hoàn chỉnh"
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 2 (P715)",
+            "text": "Thanh toán trực tuyến nâng cao"
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 2 (P716)",
+            "text": "Thanh toán qua QR Code."
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 2 (P717)",
+            "text": "Thanh toán bằng ví điện tử."
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 2 (P718)",
+            "text": "Kết nối cổng thanh toán quốc tế và ngân hàng nội địa."
+          }
+        ],
+        "current_implementation": "VNPAY API 2.1.0 Sandbox gateway (HMAC-SHA512, IPN, QueryDR, Refund hardened, VNPAY_ALLOW_PRODUCTION=0) + Pay-at-Hotel option fully implemented per 4_DangXuanDuc.docx & 01_Chuc_Nang_He_Thong.docx. Zero direct MoMo/ZaloPay/Stripe SDKs.",
+        "options": [
+          {
+            "option_id": "OPT-NFR-010-A",
+            "name": "Single-Gateway Consolidation (Recommended): Use VNPAY Production Merchant (covers VNPAY-QR, Domestic ATM/Napas, Visa/Mastercard/JCB in one contract) + Pay-at-Hotel; defer separate MoMo/ZaloPay contracts",
+            "cost_estimate": "Standard VNPAY merchant MDR (~1.1% domestic ATM/QR, ~2.2%-2.8% international cards); 0 extra integration fee",
+            "engineering_effort": "0-1 dev days (VNPAY 2.1.0 gateway already supports bank/QR/card selection on VNPAY hosted page)",
+            "pros": [
+              "Single legal contract, single reconciliation ledger, single refund workflow",
+              "Covers QR + Domestic Bank + International Card with zero extra SDK risk"
+            ],
+            "cons": [
+              "Does not offer standalone MoMo/ZaloPay native wallet checkout"
+            ]
+          },
+          {
+            "option_id": "OPT-NFR-010-B",
+            "name": "Add Direct VietQR Bank Transfer Auto-Reconciliation alongside VNPAY (via licensed VN bank webhook / Casso / SePay)",
+            "cost_estimate": "Low MDR (near-0% bank transfer fee) + webhook service subscription (~300k-1M VND/month)",
+            "engineering_effort": "4-6 dev days (unique transfer memo parser, idempotent webhook verifier, reconciliation & refund SOP)",
+            "pros": [
+              "Lowest transaction fee in Vietnam",
+              "High local customer adoption"
+            ],
+            "cons": [
+              "Requires registered business bank account",
+              "Refunds are manual bank transfers (no automated S2S Refund API like VNPAY)"
+            ]
+          },
+          {
+            "option_id": "OPT-NFR-010-C",
+            "name": "Multi-Gateway Direct Integration (VNPAY + MoMo + ZaloPay + Stripe/Cybersource)",
+            "cost_estimate": "Multiple merchant deposits/contracts + per-gateway MDR & PCI-DSS compliance overhead",
+            "engineering_effort": "2-4 dev weeks + separate sandbox/production QA cycles per gateway",
+            "pros": [
+              "Maximum payment choice at commercial scale"
+            ],
+            "cons": [
+              "Requires Vietnamese legal entity (GPKD) & separate KYB approval per PSP; premature before MVP launch"
+            ]
+          }
+        ],
+        "dependencies": [
+          "Registered Vietnamese legal entity (GPKD) & corporate bank account",
+          "Public HTTPS domain for IPN webhooks",
+          "Owner decision on OA-16 (VNPAY Production onboarding) & OA-07 (#3/#4 cash reconciliation)"
+        ],
+        "exact_decision_needed_from_owner": "Approve Option A (VNPAY Production covering QR/ATM/Intl cards; defer standalone e-wallets), Option B (add VietQR webhook), or Option C (multi-PSP direct integrations) for commercial phase."
+      },
+      {
+        "requirement_id": "WR-NFR-011",
+        "title": "Hướng phát triển dài hạn: Ứng dụng di động, Chatbot AI tự động, Kết nối OTA (Agoda/Booking.com/Traveloka), Mở rộng chuỗi toàn quốc",
+        "strict_word_classification": "EXPLICIT_FUTURE_DIRECTION (Nhom9.docx Kết luận Mục 3 — Post-Thesis Future Roadmap)",
+        "classification_rationale": "Nhom9.docx explicitly places these items under \"Hướng phát triển của dự án\" (\"Trong tương lai, hệ thống ... có thể tiếp tục được mở rộng và phát triển thêm...\", P722-P729). They are NOT mandatory requirements in 4_DangXuanDuc.docx or 01_Chuc_Nang_He_Thong.docx. Moreover, BookingOne ALREADY delivered two major pieces beyond Nhom9: (1) full responsive Mobile Web (360/390px 0px overflow), and (2) Hybrid AI Room & Service Recommender System (fulfilling P726 \"Tích hợp trí tuệ nhân tạo để gợi ý khách sạn phù hợp\").",
+        "verbatim_word_quotes": [
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 3 (P722)",
+            "text": "Hướng phát triển của dự án"
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 3 (P723)",
+            "text": "Trong tương lai, hệ thống “Xây dựng hệ thống booking và quản lý chuỗi khách sạn” có thể tiếp tục được mở rộng và phát triển thêm nhiều chức năng nhằm đáp ứng tốt hơn nhu cầu thực tế của người dùng và doanh nghiệp."
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 3 (P724)",
+            "text": "Hệ thống có thể được nâng cấp theo hướng:"
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 3 (P725)",
+            "text": "Hỗ trợ ứng dụng trên nền tảng di động."
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 3 (P726)",
+            "text": "Tích hợp trí tuệ nhân tạo để gợi ý khách sạn phù hợp cho khách hàng."
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 3 (P727)",
+            "text": "Kết nối với các hệ thống booking lớn như Agoda, Booking.com hoặc Traveloka."
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 3 (P728)",
+            "text": "Tích hợp chatbot hỗ trợ khách hàng tự động."
+          },
+          {
+            "doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+            "loc": "Kết luận Mục 3 (P729)",
+            "text": "Mở rộng hệ thống quản lý cho nhiều chuỗi khách sạn lớn trên toàn quốc."
+          }
+        ],
+        "current_implementation": "Responsive Mobile Web (360/390/768/1440px, 0px overflow) & Hybrid AI Room+Service Recommender (Waitress :5000) + real-DB Customer-Hotel Messaging & Support Ticketing are complete. Not built: Native iOS/Android App, free-form LLM Chatbot, OTA Channel Manager (Agoda/Booking/Traveloka sync).",
+        "options": [
+          {
+            "option_id": "OPT-NFR-011-A",
+            "name": "Confirm as Phase 2 / Post-Thesis Roadmap (Recommended): Keep Responsive Web + Hybrid AI Recommender for thesis defense & commercial MVP; schedule Mobile App, Chatbot, and OTA Channel Manager post-traction",
+            "cost_estimate": "0 VND now",
+            "engineering_effort": "0 dev days now",
+            "pros": [
+              "Strictly faithful to Nhom9 verbatim placement as Future Direction",
+              "Avoids premature mobile/OTA partner accreditation costs before commercial product-market fit"
+            ],
+            "cons": [
+              "No App Store / Google Play listing or automated chatbot at initial launch"
+            ]
+          },
+          {
+            "option_id": "OPT-NFR-011-B",
+            "name": "Pragmatic Phase 1.5 Enhancement: Installable PWA (manifest.json + service worker shell) + Rule/RAG-grounded FAQ & Booking-Status Assistant widget",
+            "cost_estimate": "Low (optional LLM API token budget ~$20-$100/month if LLM-backed; $0 if deterministic FAQ/lookup)",
+            "engineering_effort": "1-2 dev weeks (requires HTTPS production domain for Service Worker)",
+            "pros": [
+              "Delivers mobile-app home-screen install experience without Apple/Google review fees",
+              "Safe, non-hallucinating customer support deflection"
+            ],
+            "cons": [
+              "Requires HTTPS deployment first; still not native iOS/Android or OTA Channel Manager"
+            ]
+          },
+          {
+            "option_id": "OPT-NFR-011-C",
+            "name": "Full Enterprise Expansion: Flutter/React Native iOS+Android Apps + LLM Support Chatbot + OTA Channel Manager integration (Channex/SiteMinder/Agoda/Booking.com B2B API)",
+            "cost_estimate": "High (Apple $99/yr + Google $25 + Channel Manager SaaS $5-$15/property/mo + LLM API + dedicated mobile/backend team)",
+            "engineering_effort": "3-6 months",
+            "pros": [
+              "Full Tier-1 OTA feature set"
+            ],
+            "cons": [
+              "Requires formal B2B partner accreditation from Agoda/Booking.com/Traveloka & registered company"
+            ]
+          }
+        ],
+        "dependencies": [
+          "Production HTTPS domain (for PWA/mobile APIs)",
+          "Formal commercial launch & registered business entity (for Apple/Google org accounts & OTA B2B Channel Manager APIs)"
+        ],
+        "exact_decision_needed_from_owner": "Confirm Option A (retain explicitly as Post-Thesis / Phase 2 Roadmap), Option B (add PWA + grounded FAQ widget post-HTTPS), or Option C (commission Phase 2 native mobile + Channel Manager program)."
+      }
+    ]
+  }
+}

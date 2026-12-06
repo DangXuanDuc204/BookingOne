@@ -79,6 +79,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                    ->execute([':gc' => $newNote, ':id' => $partnerId]);
                             }
                             $db->commit();
+                            if (function_exists('boInvalidateAiCache')) {
+                                boInvalidateAiCache('all');
+                            }
                             $actionSuccess = 'Đã cập nhật trạng thái đối tác #' . $partnerId . ' (' . (string)$ptRow['Ten_Doi_Tac'] . ') sang ' . ($targetSt === 'active' ? 'Đang hoạt động' : 'Tạm ngưng') . '.';
                         }
                     } catch (Throwable $e) {
@@ -182,6 +185,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             ]);
 
                             $db->commit();
+                            if (function_exists('boInvalidateAiCache')) {
+                                boInvalidateAiCache('all');
+                            }
                             $actionSuccess = 'Đã cập nhật căn cứ hợp tác & ghi chú xác minh cho đối tác #' . $partnerId . ' (' . (string)$ptRow['Ten_Doi_Tac'] . ') và ghi nhận nhật ký kiểm toán.';
                         }
                     } catch (Throwable $e) {

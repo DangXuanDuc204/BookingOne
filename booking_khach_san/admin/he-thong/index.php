@@ -1,8 +1,9 @@
 <?php
 /**
- * [BC172] admin/he-thong/index.php
- * Trung tâm Giám sát Hệ thống, AI/ML, Scheduler, Nhật ký Email & Bảo mật (Read-Only).
+ * [BC172 / BC174] admin/he-thong/index.php
+ * Trung tâm Giám sát Hệ thống, AI/ML, Scheduler, Hàng đợi Email & Bảo mật.
  * Dành riêng cho Quản trị viên Tổng (requireAdminStrict).
+ * POST bị chặn 403 trừ 2 thao tác whitelisted có CSRF: retry_email_queue_item & process_email_queue_now.
  */
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../includes/auth.php';
@@ -15,6 +16,12 @@ if (is_file(__DIR__ . '/../../includes/booking-management-functions.php')) {
 if (is_file(__DIR__ . '/../../includes/vnpay-functions.php')) {
     require_once __DIR__ . '/../../includes/vnpay-functions.php';
 }
+if (is_file(__DIR__ . '/../../includes/email-queue-functions.php')) {
+    require_once __DIR__ . '/../../includes/email-queue-functions.php';
+}
+if (is_file(__DIR__ . '/../../includes/mail-functions.php')) {
+    require_once __DIR__ . '/../../includes/mail-functions.php';
+}
 if (is_file(__DIR__ . '/../../includes/admin-v2-helpers.php')) {
     require_once __DIR__ . '/../../includes/admin-v2-helpers.php';
 }
@@ -24,16 +31,117 @@ if (is_file(__DIR__ . '/../../includes/ha-ui-helpers.php')) {
 
 requireAdminStrict();
 
+$db          = (new Database())->getConnection();
+$projectRoot = dirname(__DIR__, 3);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
+        renderBookingOne403Page(
+            'Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ. Vui lòng tải lại trang và thử lại.',
+            BASE_URL . 'admin/he-thong/',
+            'Quay về Giám sát Hệ thống'
+        );
+    }
+
+    $postAction   = trim((string)($_POST['action'] ?? ''));
+    $returnStatus = trim((string)($_POST['return_email_status'] ?? ''));
+    if (!in_array($returnStatus, ['', 'queued', 'processing', 'retrying', 'sent', 'failed_permanent', 'failed', 'skipped'], true)) {
+        $returnStatus = '';
+    }
+    $redirectUrl = BASE_URL . 'admin/he-thong/'
+        . ($returnStatus !== '' ? ('?email_status=' . urlencode($returnStatus)) : '')
+        . '#sec-email-log';
+
+    if ($postAction === 'retry_email_queue_item') {
+        $emailLogId = (int)($_POST['email_log_id'] ?? 0);
+        if (function_exists('boRetryFailedEmail')) {
+            $retryRes = boRetryFailedEmail($db, $emailLogId, currentUserId(), currentUserRole());
+            $_SESSION['he_thong_flash'] = [
+                'type' => !empty($retryRes['ok']) ? 'success' : 'error',
+                'text' => (string)($retryRes['message'] ?? ($retryRes['error'] ?? 'Không thể đưa email trở lại hàng đợi.')),
+            ];
+        } else {
+            $_SESSION['he_thong_flash'] = [
+                'type' => 'error',
+                'text' => 'Mô-đun hàng đợi email chưa sẵn sàng.',
+            ];
+        }
+        header('Location: ' . $redirectUrl);
+        exit;
+    }
+
+    if ($postAction === 'process_email_queue_now') {
+        if (function_exists('boProcessEmailQueueBatch')) {
+            $procRes = boProcessEmailQueueBatch($db, [
+                'batch_size'   => 10,
+                'acquire_lock' => true,
+                'transport'    => 'smtp',
+                'dry_run'      => false,
+            ]);
+            if (function_exists('boLogSecurityAudit')) {
+                boLogSecurityAudit(
+                    $db,
+                    'email_queue_manual_process',
+                    'info',
+                    currentUserId(),
+                    currentUserRole(),
+                    sprintf(
+                        'Admin kích hoạt xử lý hàng đợi email (status=%s, claimed=%d, sent=%d, retrying=%d, failed_perm=%d, recovered=%d).',
+                        (string)($procRes['status'] ?? 'unknown'),
+                        (int)($procRes['claimed_count'] ?? 0),
+                        (int)($procRes['sent_count'] ?? 0),
+                        (int)($procRes['retrying_count'] ?? 0),
+                        (int)($procRes['failed_perm_count'] ?? 0),
+                        (int)($procRes['recovered_stale'] ?? 0)
+                    )
+                );
+            }
+            if (!empty($procRes['locked'])) {
+                $_SESSION['he_thong_flash'] = [
+                    'type' => 'warn',
+                    'text' => 'Một tiến trình xử lý hàng đợi email khác đang chạy (GET_LOCK đang được giữ). Vui lòng thử lại sau ít giây.',
+                ];
+            } elseif (!empty($procRes['ok'])) {
+                $_SESSION['he_thong_flash'] = [
+                    'type' => 'success',
+                    'text' => sprintf(
+                        'Đã chạy xử lý hàng đợi email (tối đa 10): nhận %d · đã gửi %d · hẹn thử lại %d · lỗi vĩnh viễn %d · phục hồi lock treo %d.',
+                        (int)($procRes['claimed_count'] ?? 0),
+                        (int)($procRes['sent_count'] ?? 0),
+                        (int)($procRes['retrying_count'] ?? 0),
+                        (int)($procRes['failed_perm_count'] ?? 0),
+                        (int)($procRes['recovered_stale'] ?? 0)
+                    ),
+                ];
+            } else {
+                $_SESSION['he_thong_flash'] = [
+                    'type' => 'error',
+                    'text' => 'Lỗi xử lý hàng đợi email: ' . (string)($procRes['error'] ?? 'Không rõ nguyên nhân.'),
+                ];
+            }
+        } else {
+            $_SESSION['he_thong_flash'] = [
+                'type' => 'error',
+                'text' => 'Mô-đun xử lý hàng đợi email chưa sẵn sàng.',
+            ];
+        }
+        header('Location: ' . $redirectUrl);
+        exit;
+    }
+
     renderBookingOne403Page(
-        'Trang Giám sát Hệ thống chỉ phục vụ quan sát chỉ đọc, không hỗ trợ ghi đè dữ liệu qua POST.',
+        'Thao tác POST không nằm trong danh sách cho phép trên trang Giám sát Hệ thống.',
         BASE_URL . 'admin/he-thong/',
         'Quay về Giám sát Hệ thống'
     );
 }
 
-$db          = (new Database())->getConnection();
-$projectRoot = dirname(__DIR__, 3);
+$heThongFlash = null;
+if (!empty($_SESSION['he_thong_flash']) && is_array($_SESSION['he_thong_flash'])) {
+    $heThongFlash = $_SESSION['he_thong_flash'];
+    unset($_SESSION['he_thong_flash']);
+}
+$csrfToken = generateCsrfToken();
 
 $fmtMoney = static fn($v): string => function_exists('admFormatMoney') ? admFormatMoney($v) : formatPrice((float)$v);
 $fmtNum   = static fn($v): string => function_exists('admFormatNumber') ? admFormatNumber($v) : number_format((float)$v, 0, ',', '.');
@@ -243,12 +351,30 @@ try {
 }
 
 // [DEF-BC173-SADM-03] BookingOne_DailyBackup freshness & SHA-256 verification (backups/automated_daily/)
-$dailyBackupDir        = $projectRoot . '/backups/automated_daily';
-$dailyBackupRuns       = [];
-$dailyBackupHoursAgo   = null;
-$dailyBackupStaleAlert = true;
-$dailyBackupRetention  = null;
+$dailyBackupDir            = $projectRoot . '/backups/automated_daily';
+$dailyBackupRuns           = [];
+$dailyBackupHoursAgo       = null;
+$dailyBackupStaleAlert     = true;
+$dailyBackupRetention      = null;
 $dailyBackupLatestManifest = null;
+$dailyBackupEncInfo        = [
+    'manifest_present'           => false,
+    'enabled'                    => false,
+    'algorithm'                  => '',
+    'mode'                       => '',
+    'key_id'                     => '',
+    'filename'                   => '',
+    'sha256_file'                => '',
+    'bytes'                      => 0,
+    'size_mb'                    => 0.0,
+    'ciphertext_sha256'          => '',
+    'enc_file_exists'            => false,
+    'enc_sha_file_exists'        => false,
+    'enc_sha256_match'           => null,
+    'gcm_tag_verified'           => false,
+    'roundtrip_decrypt_verified' => false,
+    'bit_for_bit_match'          => false,
+];
 if (is_dir($dailyBackupDir) && is_readable($dailyBackupDir)) {
     $manifestPath = $dailyBackupDir . '/latest_backup_manifest.json';
     if (is_file($manifestPath) && is_readable($manifestPath)) {
@@ -257,8 +383,58 @@ if (is_dir($dailyBackupDir) && is_readable($dailyBackupDir)) {
             $mDec = json_decode($mRaw, true);
             if (is_array($mDec)) {
                 $dailyBackupLatestManifest = $mDec;
+                $dailyBackupEncInfo['manifest_present'] = true;
                 if (isset($mDec['retention_days'])) {
                     $dailyBackupRetention = (int)$mDec['retention_days'];
+                }
+                if (isset($mDec['encryption']) && is_array($mDec['encryption'])) {
+                    $encM = $mDec['encryption'];
+                    $encFname    = basename((string)($encM['filename'] ?? ''));
+                    $encShaFname = basename((string)($encM['sha256_file'] ?? ($encFname !== '' ? ($encFname . '.sha256') : '')));
+                    $encKeyId    = (string)preg_replace('/[^a-fA-F0-9_-]/', '', (string)($encM['key_id'] ?? ''));
+                    $encBytes    = max(0, (int)($encM['bytes'] ?? 0));
+                    $encManSha   = strtolower(trim((string)($encM['ciphertext_sha256'] ?? '')));
+                    $encFull     = $encFname !== '' ? ($dailyBackupDir . '/' . $encFname) : '';
+                    $encShaFull  = $encShaFname !== '' ? ($dailyBackupDir . '/' . $encShaFname) : '';
+                    $encExists   = ($encFull !== '' && is_file($encFull) && is_readable($encFull));
+                    $encShaEx    = ($encShaFull !== '' && is_file($encShaFull) && is_readable($encShaFull));
+                    if ($encExists && $encBytes <= 0) {
+                        $encBytes = max(0, (int)(@filesize($encFull) ?: 0));
+                    }
+                    $encSidecarSha = '';
+                    if ($encShaEx) {
+                        $encShaRaw = trim((string)@file_get_contents($encShaFull));
+                        if (preg_match('/^([a-fA-F0-9]{64})\b/', $encShaRaw, $mEncSha)) {
+                            $encSidecarSha = strtolower($mEncSha[1]);
+                        }
+                    }
+                    $encShaMatch = null;
+                    if ($encExists && ($encSidecarSha !== '' || preg_match('/^[a-f0-9]{64}$/', $encManSha))) {
+                        $calcEncSha = strtolower((string)@hash_file('sha256', $encFull));
+                        if ($calcEncSha !== '') {
+                            $okSidecar = ($encSidecarSha === '') || hash_equals($encSidecarSha, $calcEncSha);
+                            $okMan     = !preg_match('/^[a-f0-9]{64}$/', $encManSha) || hash_equals($encManSha, $calcEncSha);
+                            $encShaMatch = ($okSidecar && $okMan);
+                        }
+                    }
+                    $dailyBackupEncInfo = [
+                        'manifest_present'           => true,
+                        'enabled'                    => !empty($encM['enabled']),
+                        'algorithm'                  => trim((string)($encM['algorithm'] ?? 'AES-256-GCM')),
+                        'mode'                       => trim((string)($encM['mode'] ?? '')),
+                        'key_id'                     => $encKeyId,
+                        'filename'                   => $encFname,
+                        'sha256_file'                => $encShaFname,
+                        'bytes'                      => $encBytes,
+                        'size_mb'                    => round($encBytes / (1024 * 1024), 2),
+                        'ciphertext_sha256'          => $encSidecarSha !== '' ? $encSidecarSha : $encManSha,
+                        'enc_file_exists'            => $encExists,
+                        'enc_sha_file_exists'        => $encShaEx,
+                        'enc_sha256_match'           => $encShaMatch,
+                        'gcm_tag_verified'           => !empty($encM['gcm_tag_verified']),
+                        'roundtrip_decrypt_verified' => !empty($encM['roundtrip_decrypt_verified']),
+                        'bit_for_bit_match'          => !empty($encM['bit_for_bit_match']),
+                    ];
                 }
             }
         }
@@ -284,6 +460,8 @@ if (is_dir($dailyBackupDir) && is_readable($dailyBackupDir)) {
                     $shaVal = strtolower($mSha[1]);
                 }
             }
+            $encSidecar = $sqlFull . '.enc';
+            $hasEncSide = is_file($encSidecar) && is_readable($encSidecar);
             $dailyBackupRuns[] = [
                 'filename'      => $fname,
                 'full_path'     => $sqlFull,
@@ -294,6 +472,8 @@ if (is_dir($dailyBackupDir) && is_readable($dailyBackupDir)) {
                 'sha256_file'   => $fname . '.sha256',
                 'sha256_expect' => $shaVal,
                 'sha256_match'  => null,
+                'has_enc'       => $hasEncSide,
+                'enc_filename'  => $hasEncSide ? ($fname . '.enc') : '',
             ];
         }
         usort($dailyBackupRuns, static function (array $a, array $b): int {
@@ -317,9 +497,46 @@ if (is_dir($dailyBackupDir) && is_readable($dailyBackupDir)) {
     }
 }
 
-// ═══ 3. EMAIL_LOG VIEWER (PAGINATED) ══════════════════════════════════════════
+// [BC174 / WR-BOOK-016] BookingOne_ProcessEmailQueue JSONL log tail (latest 10 runs, newest first)
+$emailQueueLogPath   = $projectRoot . '/database/logs/process_email_queue.log';
+$emailQueueLogExists = is_file($emailQueueLogPath) && is_readable($emailQueueLogPath);
+$emailQueueRuns      = [];
+if ($emailQueueLogExists) {
+    $eqRawLines = @file($emailQueueLogPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if (is_array($eqRawLines) && !empty($eqRawLines)) {
+        $eqTailLines = array_slice($eqRawLines, -15);
+        foreach (array_reverse($eqTailLines) as $eqLn) {
+            $eqObj = json_decode(trim((string)$eqLn), true);
+            if (is_array($eqObj)) {
+                $emailQueueRuns[] = $eqObj;
+                if (count($emailQueueRuns) >= 10) {
+                    break;
+                }
+            }
+        }
+    }
+}
+$emailQueueStaleAlert = false;
+$emailQueueMinutesAgo = null;
+$emailQueueLastTs     = '';
+if (!empty($emailQueueRuns)) {
+    $emailQueueLastTs = (string)($emailQueueRuns[0]['timestamp'] ?? '');
+    if ($emailQueueLastTs !== '') {
+        $tsEq = strtotime($emailQueueLastTs);
+        if ($tsEq !== false) {
+            $emailQueueMinutesAgo = max(0, (int)floor((time() - $tsEq) / 60));
+            if ($emailQueueMinutesAgo > 15) {
+                $emailQueueStaleAlert = true;
+            }
+        }
+    }
+} else {
+    $emailQueueStaleAlert = true;
+}
+
+// ═══ 3. EMAIL QUEUE & RETRY MONITOR (EMAIL_LOG, PAGINATED) ════════════════════
 $emailStatusFilter = trim((string)($_GET['email_status'] ?? ''));
-if (!in_array($emailStatusFilter, ['', 'sent', 'failed', 'skipped'], true)) {
+if (!in_array($emailStatusFilter, ['', 'queued', 'processing', 'retrying', 'sent', 'failed_permanent', 'failed', 'skipped'], true)) {
     $emailStatusFilter = '';
 }
 $emailPerPage    = 15;
@@ -327,17 +544,35 @@ $emailPage       = max(1, (int)($_GET['email_page'] ?? 1));
 $emailTotalRows  = 0;
 $emailTotalPages = 1;
 $emailRows       = [];
-$emailSummary    = ['total' => 0, 'sent' => 0, 'failed' => 0, 'skipped' => 0];
+$emailQueueStats = function_exists('boGetEmailQueueStats')
+    ? boGetEmailQueueStats($db)
+    : [
+        'ok'               => true,
+        'total'            => 0,
+        'queued'           => 0,
+        'processing'       => 0,
+        'retrying'         => 0,
+        'sent'             => 0,
+        'failed'           => 0,
+        'failed_permanent' => 0,
+        'skipped'          => 0,
+        'due_now'          => 0,
+        'stale_locks'      => 0,
+    ];
+$emailSummary = [
+    'total'            => (int)($emailQueueStats['total'] ?? 0),
+    'queued'           => (int)($emailQueueStats['queued'] ?? 0),
+    'processing'       => (int)($emailQueueStats['processing'] ?? 0),
+    'retrying'         => (int)($emailQueueStats['retrying'] ?? 0),
+    'sent'             => (int)($emailQueueStats['sent'] ?? 0),
+    'failed_permanent' => (int)($emailQueueStats['failed_permanent'] ?? 0),
+    'failed'           => (int)($emailQueueStats['failed'] ?? 0),
+    'skipped'          => (int)($emailQueueStats['skipped'] ?? 0),
+    'due_now'          => (int)($emailQueueStats['due_now'] ?? 0),
+    'stale_locks'      => (int)($emailQueueStats['stale_locks'] ?? 0),
+];
 
 try {
-    foreach ($db->query('SELECT Trang_Thai, COUNT(*) AS cnt FROM EMAIL_LOG GROUP BY Trang_Thai')->fetchAll(PDO::FETCH_ASSOC) as $er) {
-        $stKey = (string)$er['Trang_Thai'];
-        $cnt   = (int)$er['cnt'];
-        $emailSummary['total'] += $cnt;
-        if (isset($emailSummary[$stKey])) {
-            $emailSummary[$stKey] += $cnt;
-        }
-    }
     $emWhere  = ['1=1'];
     $emParams = [];
     if ($emailStatusFilter !== '') {
@@ -355,7 +590,11 @@ try {
 
     $stEmRows = $db->prepare("
         SELECT el.Ma_Email_Log, el.Ma_Dat_Phong, el.Loai_Email, el.Email_Nhan,
-               el.Tieu_De, el.Trang_Thai, el.Thong_Bao_Loi, el.Ngay_Gui,
+               el.Tieu_De, el.Trang_Thai, el.So_Lan_Thu, el.So_Lan_Thu_Toi_Da,
+               el.Thoi_Diem_Thu_Lai_Tiep, el.Thong_Bao_Loi, el.Loi_Cuoi,
+               el.Uu_Tien, el.Locked_By, el.Locked_At,
+               el.Ngay_Gui, el.Ngay_Tao, el.Ngay_Cap_Nhat,
+               (el.Payload_Json IS NOT NULL AND el.Payload_Json <> '') AS Has_Payload,
                dp.Ma_Don_Dat_Phong
         FROM   EMAIL_LOG el
         LEFT JOIN DATPHONG dp ON dp.Ma_Dat_Phong = el.Ma_Dat_Phong
@@ -401,9 +640,10 @@ if (is_file($secFileLogPath) && is_readable($secFileLogPath)) {
 }
 
 // Backup directory health (metadata ONLY — zero file contents/secrets)
-$backupsDirPath = $projectRoot . '/backups';
-$backupEntries  = [];
-$backupSqlCount = 0;
+$backupsDirPath   = $projectRoot . '/backups';
+$backupEntries    = [];
+$backupSqlCount   = 0;
+$backupEncCount   = 0;
 $backupTotalBytes = 0;
 if (is_dir($backupsDirPath) && is_readable($backupsDirPath)) {
     $items = @scandir($backupsDirPath);
@@ -418,6 +658,7 @@ if (is_dir($backupsDirPath) && is_readable($backupsDirPath)) {
             $sizeBytes = 0;
             $fileCnt   = 0;
             $hasSql    = false;
+            $hasEnc    = false;
 
             if ($isDir) {
                 try {
@@ -430,9 +671,13 @@ if (is_dir($backupsDirPath) && is_readable($backupsDirPath)) {
                             $fileCnt++;
                             $sz = (int)$fi->getSize();
                             $sizeBytes += $sz;
-                            if (strtolower($fi->getExtension()) === 'sql') {
+                            $fExt = strtolower($fi->getExtension());
+                            if ($fExt === 'sql') {
                                 $hasSql = true;
                                 $backupSqlCount++;
+                            } elseif ($fExt === 'enc') {
+                                $hasEnc = true;
+                                $backupEncCount++;
                             }
                             $fm = (int)$fi->getMTime();
                             if ($fm > $mtime) {
@@ -445,9 +690,13 @@ if (is_dir($backupsDirPath) && is_readable($backupsDirPath)) {
             } elseif (is_file($full)) {
                 $fileCnt   = 1;
                 $sizeBytes = (int)@filesize($full);
-                if (strtolower(pathinfo($name, PATHINFO_EXTENSION)) === 'sql') {
+                $fExt = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+                if ($fExt === 'sql') {
                     $hasSql = true;
                     $backupSqlCount++;
+                } elseif ($fExt === 'enc') {
+                    $hasEnc = true;
+                    $backupEncCount++;
                 }
             }
             $backupTotalBytes += $sizeBytes;
@@ -457,6 +706,7 @@ if (is_dir($backupsDirPath) && is_readable($backupsDirPath)) {
                 'file_count' => $fileCnt,
                 'size_mb'    => round($sizeBytes / (1024 * 1024), 2),
                 'has_sql'    => $hasSql,
+                'has_enc'    => $hasEnc,
                 'mtime'      => $mtime,
             ];
         }
@@ -471,10 +721,10 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <!-- ═══ HERO HEADER ═══ -->
     <section class="ha-page-hero">
         <div>
-            <span class="ha-eyebrow"><i class="fa-solid fa-server"></i> TRUNG TÂM GIÁM SÁT HỆ THỐNG · ADMIN TỔNG (CHỈ ĐỌC)</span>
-            <h1>Giám sát Hệ thống, AI/ML, Scheduler, Email &amp; Bảo mật</h1>
+            <span class="ha-eyebrow"><i class="fa-solid fa-server"></i> TRUNG TÂM GIÁM SÁT HỆ THỐNG · ADMIN TỔNG</span>
+            <h1>Giám sát Hệ thống, AI/ML, Scheduler, Hàng đợi Email &amp; Bảo mật</h1>
             <p>
-                Quan sát trực tiếp sức khỏe Flask AI (:5000), trạng thái sẵn sàng mô hình giá VNĐ, tác vụ định kỳ giữ chỗ &amp; lịch tồn phòng 365 ngày, sổ nhật ký SMTP Email, nhật ký bảo mật và tình trạng thư mục sao lưu.
+                Quan sát trực tiếp sức khỏe Flask AI (:5000), trạng thái sẵn sàng mô hình giá VNĐ, tác vụ định kỳ giữ chỗ, lịch tồn phòng 365 ngày &amp; hàng đợi Email tự động thử lại, nhật ký bảo mật và tình trạng thư mục sao lưu.
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -508,10 +758,15 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <?= $holdMinutesAgo !== null ? ('Chạy gần nhất: ' . number_format($holdMinutesAgo) . ' phút trước') : 'Chưa có lượt chạy nào' ?>
             </div>
         </div>
-        <div class="ha-grad-kpi <?= $emailSummary['failed'] > 0 ? 'ha-grad--orange' : 'ha-grad--teal' ?>">
-            <div class="ha-grad-lbl">Nhật ký SMTP Email</div>
+        <?php
+        $emailHasAlert = ($emailSummary['failed_permanent'] > 0 || $emailSummary['failed'] > 0 || $emailSummary['retrying'] > 0 || $emailSummary['stale_locks'] > 0);
+        ?>
+        <div class="ha-grad-kpi <?= $emailHasAlert ? 'ha-grad--orange' : 'ha-grad--teal' ?>">
+            <div class="ha-grad-lbl">Hàng đợi &amp; Nhật ký Email</div>
             <div class="ha-grad-val" style="font-size:20px"><?= $fmtNum($emailSummary['sent']) ?> <span style="font-size:14px;opacity:.85">/ <?= $fmtNum($emailSummary['total']) ?></span></div>
-            <div class="ha-grad-sub">Thành công: <?= $fmtNum($emailSummary['sent']) ?> · Lỗi: <?= $fmtNum($emailSummary['failed']) ?> · Bỏ qua: <?= $fmtNum($emailSummary['skipped']) ?></div>
+            <div class="ha-grad-sub">
+                Chờ: <?= $fmtNum($emailSummary['queued']) ?> · Thử lại: <?= $fmtNum($emailSummary['retrying']) ?> · Lỗi vĩnh viễn: <?= $fmtNum($emailSummary['failed_permanent'] + $emailSummary['failed']) ?>
+            </div>
         </div>
         <div class="ha-grad-kpi ha-grad--violet">
             <div class="ha-grad-lbl">Bảo mật &amp; Sao lưu</div>
@@ -623,9 +878,9 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <div class="ha-card-head">
             <div>
                 <span class="ha-eyebrow"><i class="fa-solid fa-clock-rotate-left"></i> GIÁM SÁT TÁC VỤ ĐỊNH KỲ (SCHEDULER)</span>
-                <h2 class="ha-card-title">Lịch chạy ReleaseExpiredHolds, ExtendRollingCalendar &amp; DailyBackup</h2>
+                <h2 class="ha-card-title">Lịch chạy ReleaseExpiredHolds, ExtendRollingCalendar, DailyBackup &amp; ProcessEmailQueue</h2>
                 <p class="ha-card-sub">
-                    Ngưỡng cảnh báo trễ hạn giữ chỗ: <strong>&gt; 15 phút</strong> ·
+                    Ngưỡng cảnh báo trễ hạn giữ chỗ &amp; hàng đợi email: <strong>&gt; 15 phút</strong> ·
                     Chân trời tồn phòng hiện tại: <strong><?= e($fmtDate($horizonInfo['max_inv_date'])) ?></strong> ·
                     Chân trời giá phòng: <strong><?= e($fmtDate($horizonInfo['max_price_date'])) ?></strong>.
                 </p>
@@ -642,6 +897,10 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <span class="ha-badge <?= $dailyBackupStaleAlert ? 'ha-badge--amber' : 'ha-badge--green' ?>">
                     <i class="fa-solid <?= $dailyBackupStaleAlert ? 'fa-triangle-exclamation' : 'fa-hard-drive' ?>"></i>
                     DailyBackup: <?= $dailyBackupStaleAlert ? 'Cần kiểm tra (>26h)' : 'Đúng lịch' ?>
+                </span>
+                <span class="ha-badge <?= $emailQueueStaleAlert ? 'ha-badge--amber' : 'ha-badge--green' ?>">
+                    <i class="fa-solid <?= $emailQueueStaleAlert ? 'fa-triangle-exclamation' : 'fa-envelope-circle-check' ?>"></i>
+                    ProcessEmailQueue: <?= $emailQueueStaleAlert ? 'Quá hạn > 15 phút' : 'Hoạt động tốt' ?>
                 </span>
             </div>
         </div>
@@ -782,6 +1041,9 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                             <div style="font-weight:700;color:#0f172a">
                                 <i class="fa-solid fa-database" style="color:#0284c7;margin-right:4px"></i>
                                 <code><?= e($dbk['filename']) ?></code>
+                                <?php if (!empty($dbk['has_enc'])): ?>
+                                <span class="ha-badge ha-badge--blue" style="font-size:10px;padding:1px 5px;margin-left:4px"><i class="fa-solid fa-lock"></i> .sql.enc</span>
+                                <?php endif; ?>
                             </div>
                             <div style="font-size:11.2px;color:#64748b">
                                 Task: <strong>BookingOne_DailyBackup</strong><?= $isLatestBk ? ' · Bản mới nhất' : '' ?>
@@ -830,29 +1092,193 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <div style="margin-top:8px;font-size:11.8px;color:#475569">
             Tìm thấy <strong><?= count($dailyBackupRuns) ?></strong> tệp sao lưu <code>.sql</code> trong <code>backups/automated_daily/</code><?= $dailyBackupRetention !== null ? (' · Chính sách lưu giữ: <strong>' . $dailyBackupRetention . ' ngày</strong>') : '' ?>.
         </div>
+        <?php
+        $encVerifiedAll = !empty($dailyBackupEncInfo['enabled'])
+            && !empty($dailyBackupEncInfo['enc_file_exists'])
+            && ($dailyBackupEncInfo['enc_sha256_match'] === true)
+            && !empty($dailyBackupEncInfo['roundtrip_decrypt_verified']);
+        $encShaShort = !empty($dailyBackupEncInfo['ciphertext_sha256'])
+            ? (substr((string)$dailyBackupEncInfo['ciphertext_sha256'], 0, 16) . '…')
+            : '';
+        ?>
+        <div id="dailyBackupEncStatus" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:<?= $encVerifiedAll ? '#f0fdf4' : '#fffbeb' ?>;border:1px solid <?= $encVerifiedAll ? '#bbf7d0' : '#fde68a' ?>;font-size:12px;color:#1e293b;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;word-break:break-word">
+                <span class="ha-badge <?= $encVerifiedAll ? 'ha-badge--green' : 'ha-badge--amber' ?>">
+                    <i class="fa-solid fa-lock"></i>
+                    <?= e($dailyBackupEncInfo['algorithm'] !== '' ? $dailyBackupEncInfo['algorithm'] : 'AES-256-GCM') ?> Encrypted Backup
+                </span>
+                <?php if (!empty($dailyBackupEncInfo['enabled']) && $dailyBackupEncInfo['filename'] !== ''): ?>
+                <span>
+                    Tệp: <code><?= e($dailyBackupEncInfo['filename']) ?></code>
+                    <?php if ($dailyBackupEncInfo['size_mb'] > 0): ?>
+                    (<strong><?= number_format((float)$dailyBackupEncInfo['size_mb'], 2, ',', '.') ?> MB</strong>)
+                    <?php endif; ?>
+                </span>
+                <span>
+                    · <code>.sql.enc.sha256</code>:
+                    <?php if ($dailyBackupEncInfo['enc_sha256_match'] === true): ?>
+                    <strong style="color:#15803d">Khớp SHA-256</strong><?php if ($encShaShort !== ''): ?> <code style="font-size:11px;color:#475569">(<?= e($encShaShort) ?>)</code><?php endif; ?>
+                    <?php elseif ($dailyBackupEncInfo['enc_sha256_match'] === false): ?>
+                    <strong style="color:#dc2626">Lệch SHA-256</strong>
+                    <?php else: ?>
+                    <strong style="color:#b45309">Chưa kiểm chứng</strong>
+                    <?php endif; ?>
+                </span>
+                <?php if ($dailyBackupEncInfo['key_id'] !== ''): ?>
+                <span>· <code>key_id</code>: <code><?= e($dailyBackupEncInfo['key_id']) ?></code></span>
+                <?php endif; ?>
+                <?php else: ?>
+                <span>Chưa tìm thấy thông tin mã hóa <code>AES-256-GCM</code> trong <code>latest_backup_manifest.json</code>.</span>
+                <?php endif; ?>
+            </div>
+            <?php if (!empty($dailyBackupEncInfo['enabled'])): ?>
+            <span class="ha-badge <?= !empty($dailyBackupEncInfo['roundtrip_decrypt_verified']) ? 'ha-badge--green' : 'ha-badge--amber' ?>">
+                <i class="fa-solid <?= !empty($dailyBackupEncInfo['roundtrip_decrypt_verified']) ? 'fa-shield-check' : 'fa-triangle-exclamation' ?>"></i>
+                roundtrip_decrypt_verified: <?= !empty($dailyBackupEncInfo['roundtrip_decrypt_verified']) ? 'Khớp nguyên vẹn' : 'Chưa xác minh' ?>
+            </span>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
+
+        <h3 style="margin:18px 0 8px;font-size:14px;font-weight:800;color:#0f172a">
+            4) 10 lượt gần nhất — <code>BookingOne_ProcessEmailQueue</code> (database/logs/process_email_queue.log)
+        </h3>
+        <?php if (empty($emailQueueRuns)): ?>
+        <div class="ha-empty" style="padding:18px">
+            <i class="fa-regular fa-envelope-open"></i>
+            <div><?= $emailQueueLogExists ? 'Tệp nhật ký tồn tại nhưng chưa có dòng JSONL hợp lệ.' : 'Chưa tìm thấy tệp database/logs/process_email_queue.log.' ?></div>
+        </div>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th style="width:155px">Thời điểm</th>
+                        <th style="width:170px">Nguồn / Chế độ</th>
+                        <th style="width:95px">Kết quả</th>
+                        <th style="width:140px">Nhận / Phục hồi</th>
+                        <th style="width:205px">Kết quả gửi (Gửi / Thử lại / Lỗi)</th>
+                        <th style="width:85px">Thời lượng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($emailQueueRuns as $eqr):
+                        $eqOk   = !empty($eqr['ok']) && (int)($eqr['exit_code'] ?? 1) === 0;
+                        $eqMode = (string)($eqr['mode'] ?? '');
+                        $eqTr   = (string)($eqr['transport'] ?? 'smtp');
+                    ?>
+                    <tr>
+                        <td class="adm-nowrap"><?= e($fmtDT((string)($eqr['timestamp'] ?? ''))) ?></td>
+                        <td>
+                            <strong><?= e((string)($eqr['trigger_source'] ?? '—')) ?></strong>
+                            <span class="ha-badge <?= $eqMode === 'execute' ? 'ha-badge--blue' : 'ha-badge--slate' ?>" style="font-size:10px;padding:1px 6px"><?= e($eqMode ?: 'n/a') ?> · <?= e($eqTr) ?></span>
+                        </td>
+                        <td>
+                            <span class="ha-badge <?= $eqOk ? 'ha-badge--green' : 'ha-badge--red' ?>">
+                                <?= $eqOk ? 'OK (0)' : ('Lỗi (' . (int)($eqr['exit_code'] ?? -1) . ')') ?>
+                            </span>
+                        </td>
+                        <td class="adm-nowrap">
+                            <?= $fmtNum($eqr['claimed_count'] ?? 0) ?> nhận · <?= $fmtNum($eqr['recovered_stale'] ?? 0) ?> lock treo
+                        </td>
+                        <td class="adm-nowrap">
+                            <strong><?= $fmtNum($eqr['sent_count'] ?? 0) ?></strong> gửi · <?= $fmtNum($eqr['retrying_count'] ?? 0) ?> thử lại · <?= $fmtNum($eqr['failed_perm_count'] ?? 0) ?> lỗi vĩnh viễn
+                        </td>
+                        <td class="adm-nowrap"><?= $fmtNum($eqr['duration_ms'] ?? 0) ?> ms</td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
         <?php endif; ?>
     </section>
 
-    <!-- ═══ SECTION 3: EMAIL_LOG VIEWER (PAGINATED, MASKED PII) ═══ -->
+    <!-- ═══ SECTION 3: EMAIL QUEUE & RETRY MONITOR (PAGINATED, MASKED PII, POST+CSRF RETRY) ═══ -->
     <section class="ha-card" id="sec-email-log">
         <div class="ha-card-head">
             <div>
-                <span class="ha-eyebrow"><i class="fa-solid fa-envelope-open-text"></i> NHẬT KÝ GỬI EMAIL SMTP (EMAIL_LOG)</span>
-                <h2 class="ha-card-title">Lịch sử Gửi Email Hệ thống (<?= $fmtNum($emailTotalRows) ?>)</h2>
-                <p class="ha-card-sub">Địa chỉ người nhận được che một phần để bảo vệ dữ liệu cá nhân (PII); phân trang <?= $emailPerPage ?> dòng/trang.</p>
+                <span class="ha-eyebrow"><i class="fa-solid fa-envelope-open-text"></i> GIÁM SÁT HÀNG ĐỢI &amp; THỬ LẠI EMAIL (EMAIL_LOG · WR-BOOK-016)</span>
+                <h2 class="ha-card-title">Email Queue &amp; Retry Monitor (<?= $fmtNum($emailTotalRows) ?>)</h2>
+                <p class="ha-card-sub">
+                    Địa chỉ người nhận được che một phần để bảo vệ PII; phân trang <?= $emailPerPage ?> dòng/trang.
+                    Tác vụ nền <code>BookingOne_ProcessEmailQueue</code> (mỗi 5 phút, backoff 60s → 300s → 900s → 3600s):
+                    <strong><?= $emailQueueMinutesAgo !== null ? ('chạy gần nhất ' . $fmtNum($emailQueueMinutesAgo) . ' phút trước') : 'chưa ghi nhận lượt chạy' ?></strong>.
+                </p>
             </div>
-            <div class="ha-pill-tabs" style="margin:0">
-                <?php foreach ([
-                    ''        => 'Tất cả (' . $emailSummary['total'] . ')',
-                    'sent'    => 'Thành công (' . $emailSummary['sent'] . ')',
-                    'failed'  => 'Thất bại (' . $emailSummary['failed'] . ')',
-                    'skipped' => 'Bỏ qua (' . $emailSummary['skipped'] . ')',
-                ] as $eKey => $eLbl):
-                    $eUrl = BASE_URL . 'admin/he-thong/' . ($eKey !== '' ? ('?email_status=' . urlencode($eKey)) : '') . '#sec-email-log';
-                ?>
-                <a href="<?= e($eUrl) ?>" class="ha-pill-tab <?= $emailStatusFilter === $eKey ? 'is-active' : '' ?>"><?= e($eLbl) ?></a>
-                <?php endforeach; ?>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <form method="POST" action="<?= BASE_URL ?>admin/he-thong/" style="margin:0;display:inline-flex">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                    <input type="hidden" name="action" value="process_email_queue_now">
+                    <input type="hidden" name="return_email_status" value="<?= e($emailStatusFilter) ?>">
+                    <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm">
+                        <i class="fa-solid fa-paper-plane"></i> Xử lý hàng đợi ngay (tối đa 10 email)
+                    </button>
+                </form>
             </div>
+        </div>
+
+        <?php if ($heThongFlash !== null): ?>
+        <?php
+        $flCls = match ((string)($heThongFlash['type'] ?? 'info')) {
+            'success' => 'ha-alert--success',
+            'error'   => 'ha-alert--danger',
+            default   => 'ha-alert--warn',
+        };
+        ?>
+        <div class="ha-alert <?= $flCls ?>" style="margin-bottom:12px">
+            <i class="fa-solid <?= ($heThongFlash['type'] ?? '') === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation' ?>"></i>
+            <span><?= e((string)($heThongFlash['text'] ?? '')) ?></span>
+        </div>
+        <?php endif; ?>
+
+        <!-- Live Email Queue Status Breakdown -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px">
+            <div class="ha-field-box" style="background:#eff6ff;border-color:#bfdbfe;padding:10px 12px">
+                <div class="ha-field-lbl" style="font-size:11px;color:#1d4ed8">Chờ gửi (queued)</div>
+                <div class="ha-field-val" style="font-size:18px;color:#1e3a8a"><?= $fmtNum($emailSummary['queued']) ?></div>
+            </div>
+            <div class="ha-field-box" style="background:#f5f3ff;border-color:#ddd6fe;padding:10px 12px">
+                <div class="ha-field-lbl" style="font-size:11px;color:#6d28d9">Đang xử lý (processing)</div>
+                <div class="ha-field-val" style="font-size:18px;color:#4c1d95">
+                    <?= $fmtNum($emailSummary['processing']) ?>
+                    <?php if ($emailSummary['stale_locks'] > 0): ?>
+                    <span class="ha-badge ha-badge--red" style="font-size:10px;margin-left:4px"><?= $fmtNum($emailSummary['stale_locks']) ?> treo</span>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="ha-field-box" style="background:#fffbeb;border-color:#fde68a;padding:10px 12px">
+                <div class="ha-field-lbl" style="font-size:11px;color:#b45309">Đang thử lại (retrying)</div>
+                <div class="ha-field-val" style="font-size:18px;color:#92400e"><?= $fmtNum($emailSummary['retrying']) ?></div>
+            </div>
+            <div class="ha-field-box" style="background:#f0fdf4;border-color:#bbf7d0;padding:10px 12px">
+                <div class="ha-field-lbl" style="font-size:11px;color:#15803d">Đã gửi (sent)</div>
+                <div class="ha-field-val" style="font-size:18px;color:#166534"><?= $fmtNum($emailSummary['sent']) ?></div>
+            </div>
+            <div class="ha-field-box" style="background:#fef2f2;border-color:#fecaca;padding:10px 12px">
+                <div class="ha-field-lbl" style="font-size:11px;color:#b91c1c">Lỗi vĩnh viễn (failed_permanent)</div>
+                <div class="ha-field-val" style="font-size:18px;color:#991b1b"><?= $fmtNum($emailSummary['failed_permanent']) ?></div>
+            </div>
+            <div class="ha-field-box" style="background:#f8fafc;border-color:#e2e8f0;padding:10px 12px">
+                <div class="ha-field-lbl" style="font-size:11px;color:#475569">Đến hạn gửi ngay</div>
+                <div class="ha-field-val" style="font-size:18px;color:#0f172a"><?= $fmtNum($emailSummary['due_now']) ?></div>
+            </div>
+        </div>
+
+        <div class="ha-pill-tabs" style="margin:0 0 12px;flex-wrap:wrap">
+            <?php foreach ([
+                ''                 => 'Tất cả (' . $emailSummary['total'] . ')',
+                'queued'           => 'Chờ gửi (' . $emailSummary['queued'] . ')',
+                'processing'       => 'Đang gửi (' . $emailSummary['processing'] . ')',
+                'retrying'         => 'Thử lại (' . $emailSummary['retrying'] . ')',
+                'sent'             => 'Đã gửi (' . $emailSummary['sent'] . ')',
+                'failed_permanent' => 'Lỗi vĩnh viễn (' . $emailSummary['failed_permanent'] . ')',
+                'failed'           => 'Lỗi cũ (' . $emailSummary['failed'] . ')',
+                'skipped'          => 'Bỏ qua (' . $emailSummary['skipped'] . ')',
+            ] as $eKey => $eLbl):
+                $eUrl = BASE_URL . 'admin/he-thong/' . ($eKey !== '' ? ('?email_status=' . urlencode($eKey)) : '') . '#sec-email-log';
+            ?>
+            <a href="<?= e($eUrl) ?>" class="ha-pill-tab <?= $emailStatusFilter === $eKey ? 'is-active' : '' ?>"><?= e($eLbl) ?></a>
+            <?php endforeach; ?>
         </div>
 
         <?php if (empty($emailRows)): ?>
@@ -865,29 +1291,49 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <table class="adm-table adm-table--dense">
                 <thead>
                     <tr>
-                        <th class="adm-nowrap" style="width:68px;min-width:56px">#ID</th>
-                        <th style="width:140px">Thời gian</th>
-                        <th style="width:140px">Loại email</th>
-                        <th style="width:175px">Người nhận (che bớt)</th>
-                        <th style="width:120px">Đơn liên quan</th>
-                        <th>Tiêu đề &amp; Ghi chú lỗi</th>
-                        <th style="width:105px">Trạng thái</th>
+                        <th class="adm-nowrap" style="width:62px;min-width:54px">#ID</th>
+                        <th style="width:136px">Thời gian</th>
+                        <th style="width:155px">Loại &amp; Ưu tiên</th>
+                        <th style="width:165px">Người nhận (che bớt)</th>
+                        <th style="width:115px">Đơn liên quan</th>
+                        <th>Tiêu đề &amp; Lỗi cuối (Loi_Cuoi)</th>
+                        <th style="width:125px">Lần thử / Hẹn lại</th>
+                        <th style="width:115px">Trạng thái</th>
+                        <th style="width:108px;text-align:right">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($emailRows as $er):
                         $eSt = (string)($er['Trang_Thai'] ?? '');
                         $eBadge = match ($eSt) {
-                            'sent'    => '<span class="ha-badge ha-badge--green"><i class="fa-solid fa-check"></i> Đã gửi</span>',
-                            'failed'  => '<span class="ha-badge ha-badge--red"><i class="fa-solid fa-xmark"></i> Thất bại</span>',
-                            default   => '<span class="ha-badge ha-badge--slate">Bỏ qua</span>',
+                            'queued'           => '<span class="ha-badge ha-badge--blue"><i class="fa-regular fa-clock"></i> Chờ gửi</span>',
+                            'processing'       => '<span class="ha-badge ha-badge--cyan"><i class="fa-solid fa-spinner"></i> Đang gửi</span>',
+                            'retrying'         => '<span class="ha-badge ha-badge--amber"><i class="fa-solid fa-rotate-right"></i> Thử lại</span>',
+                            'sent'             => '<span class="ha-badge ha-badge--green"><i class="fa-solid fa-check"></i> Đã gửi</span>',
+                            'failed_permanent' => '<span class="ha-badge ha-badge--red"><i class="fa-solid fa-ban"></i> Lỗi vĩnh viễn</span>',
+                            'failed'           => '<span class="ha-badge ha-badge--red"><i class="fa-solid fa-xmark"></i> Thất bại</span>',
+                            default            => '<span class="ha-badge ha-badge--slate">Bỏ qua</span>',
                         };
+                        $errDisplay   = trim((string)($er['Loi_Cuoi'] ?: ($er['Thong_Bao_Loi'] ?? '')));
+                        $attemptsNow  = (int)($er['So_Lan_Thu'] ?? 0);
+                        $attemptsMax  = max(1, (int)($er['So_Lan_Thu_Toi_Da'] ?? 5));
+                        $nextRetryRaw = (string)($er['Thoi_Diem_Thu_Lai_Tiep'] ?? '');
+                        $canManualRetry = in_array($eSt, ['retrying', 'failed_permanent', 'failed', 'skipped'], true)
+                            && (((int)($er['Has_Payload'] ?? 0) === 1) || !empty($er['Ma_Dat_Phong']));
                     ?>
                     <tr>
-                        <td class="adm-nowrap" style="min-width:56px"><strong>#<?= (int)$er['Ma_Email_Log'] ?></strong></td>
-                        <td class="adm-nowrap"><?= e($fmtDT((string)($er['Ngay_Gui'] ?? ''))) ?></td>
-                        <td><span class="ha-badge ha-badge--blue" style="font-size:10.8px"><?= e((string)($er['Loai_Email'] ?? '—')) ?></span></td>
-                        <td class="adm-nowrap" style="font-family:monospace;font-size:12px"><?= e($maskEmailPreview((string)($er['Email_Nhan'] ?? ''))) ?></td>
+                        <td class="adm-nowrap" style="min-width:54px"><strong>#<?= (int)$er['Ma_Email_Log'] ?></strong></td>
+                        <td class="adm-nowrap" style="font-size:11.6px">
+                            <div><?= e($fmtDT((string)($er['Ngay_Gui'] ?? ''))) ?></div>
+                            <?php if (!empty($er['Ngay_Tao']) && (string)$er['Ngay_Tao'] !== (string)$er['Ngay_Gui']): ?>
+                            <div style="color:#64748b;font-size:10.8px">Tạo: <?= e($fmtDT((string)$er['Ngay_Tao'])) ?></div>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <span class="ha-badge ha-badge--blue" style="font-size:10.6px"><?= e((string)($er['Loai_Email'] ?? '—')) ?></span>
+                            <div style="font-size:10.8px;color:#64748b;margin-top:2px">Ưu tiên: P<?= (int)($er['Uu_Tien'] ?? 50) ?></div>
+                        </td>
+                        <td class="adm-nowrap" style="font-family:monospace;font-size:11.8px"><?= e($maskEmailPreview((string)($er['Email_Nhan'] ?? ''))) ?></td>
                         <td class="adm-nowrap">
                             <?php if (!empty($er['Ma_Dat_Phong'])): ?>
                             <a href="<?= BASE_URL ?>admin/dat-phong/?view_id=<?= (int)$er['Ma_Dat_Phong'] ?>" style="font-weight:700;color:#2563eb;text-decoration:none">
@@ -898,14 +1344,37 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                             <?php endif; ?>
                         </td>
                         <td style="white-space:normal;word-break:break-word">
-                            <div style="font-weight:600;color:#0f172a;font-size:12.4px"><?= e((string)($er['Tieu_De'] ?? '—')) ?></div>
-                            <?php if (!empty($er['Thong_Bao_Loi'])): ?>
-                            <div style="font-size:11.5px;color:#b91c1c;margin-top:2px">
-                                <i class="fa-solid fa-circle-exclamation"></i> <?= e((string)$er['Thong_Bao_Loi']) ?>
+                            <div style="font-weight:600;color:#0f172a;font-size:12.2px"><?= e((string)($er['Tieu_De'] ?? '—')) ?></div>
+                            <?php if ($errDisplay !== ''): ?>
+                            <div style="font-size:11.3px;color:#b91c1c;margin-top:2px">
+                                <i class="fa-solid fa-circle-exclamation"></i> <?= e($errDisplay) ?>
                             </div>
                             <?php endif; ?>
                         </td>
+                        <td class="adm-nowrap" style="font-size:11.6px">
+                            <div><strong><?= $attemptsNow ?></strong> / <?= $attemptsMax ?> lần</div>
+                            <?php if ($nextRetryRaw !== '' && in_array($eSt, ['queued', 'retrying'], true)): ?>
+                            <div style="color:#b45309;font-size:10.8px">Hẹn: <?= e($fmtDT($nextRetryRaw)) ?></div>
+                            <?php elseif ($eSt === 'processing' && !empty($er['Locked_At'])): ?>
+                            <div style="color:#0369a1;font-size:10.8px">Lock: <?= e($fmtDT((string)$er['Locked_At'])) ?></div>
+                            <?php endif; ?>
+                        </td>
                         <td><?= $eBadge ?></td>
+                        <td style="text-align:right" class="adm-nowrap">
+                            <?php if ($canManualRetry): ?>
+                            <form method="POST" action="<?= BASE_URL ?>admin/he-thong/" style="margin:0;display:inline">
+                                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                                <input type="hidden" name="action" value="retry_email_queue_item">
+                                <input type="hidden" name="email_log_id" value="<?= (int)$er['Ma_Email_Log'] ?>">
+                                <input type="hidden" name="return_email_status" value="<?= e($emailStatusFilter) ?>">
+                                <button type="submit" class="ha-btn ha-btn--outline ha-btn--sm" style="padding:4px 9px;font-size:11.4px">
+                                    <i class="fa-solid fa-rotate-right"></i> Thử lại ngay
+                                </button>
+                            </form>
+                            <?php else: ?>
+                            <span style="color:#94a3b8;font-size:11.5px">—</span>
+                            <?php endif; ?>
+                        </td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -1000,13 +1469,52 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <p class="ha-card-sub">
                         Tổng: <strong><?= $fmtNum(count($backupEntries)) ?></strong> mục ·
                         Dung lượng: <strong><?= number_format($backupTotalBytes / (1024 * 1024), 2, ',', '.') ?> MB</strong> ·
-                        Tệp SQL dump: <strong><?= $fmtNum($backupSqlCount) ?></strong>.
+                        Tệp SQL dump: <strong><?= $fmtNum($backupSqlCount) ?></strong><?= $backupEncCount > 0 ? (' · Mã hóa <code>.sql.enc</code>: <strong>' . $fmtNum($backupEncCount) . '</strong>') : '' ?>.
                     </p>
                 </div>
-                <span class="ha-badge <?= $backupSqlCount > 0 ? 'ha-badge--green' : 'ha-badge--amber' ?>">
-                    <?= $backupSqlCount > 0 ? 'Có bản sao lưu SQL' : 'Chưa có SQL dump' ?>
-                </span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                    <span class="ha-badge <?= $backupSqlCount > 0 ? 'ha-badge--green' : 'ha-badge--amber' ?>">
+                        <?= $backupSqlCount > 0 ? 'Có bản sao lưu SQL' : 'Chưa có SQL dump' ?>
+                    </span>
+                    <?php if (!empty($dailyBackupEncInfo['enabled'])): ?>
+                    <span class="ha-badge <?= (!empty($dailyBackupEncInfo['roundtrip_decrypt_verified']) && $dailyBackupEncInfo['enc_sha256_match'] === true) ? 'ha-badge--green' : 'ha-badge--amber' ?>">
+                        <i class="fa-solid fa-lock"></i> <?= e($dailyBackupEncInfo['algorithm'] !== '' ? $dailyBackupEncInfo['algorithm'] : 'AES-256-GCM') ?>
+                    </span>
+                    <?php endif; ?>
+                </div>
             </div>
+
+            <?php if (!empty($dailyBackupEncInfo['enabled']) && $dailyBackupEncInfo['filename'] !== ''):
+                $secBkEncOk = !empty($dailyBackupEncInfo['enc_file_exists'])
+                    && ($dailyBackupEncInfo['enc_sha256_match'] === true)
+                    && !empty($dailyBackupEncInfo['roundtrip_decrypt_verified']);
+            ?>
+            <div id="secBackupsEncStatus" style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:<?= $secBkEncOk ? '#f0fdf4' : '#fffbeb' ?>;border:1px solid <?= $secBkEncOk ? '#bbf7d0' : '#fde68a' ?>;font-size:11.8px;color:#1e293b;line-height:1.55;word-break:break-word">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
+                    <strong style="color:<?= $secBkEncOk ? '#15803d' : '#92400e' ?>">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <?= e($dailyBackupEncInfo['algorithm'] !== '' ? $dailyBackupEncInfo['algorithm'] : 'AES-256-GCM') ?> Encrypted Backup (DailyBackup)
+                    </strong>
+                    <span class="ha-badge <?= !empty($dailyBackupEncInfo['roundtrip_decrypt_verified']) ? 'ha-badge--green' : 'ha-badge--amber' ?>" style="font-size:10.5px">
+                        roundtrip_decrypt_verified = <?= !empty($dailyBackupEncInfo['roundtrip_decrypt_verified']) ? 'Khớp nguyên vẹn' : 'Chưa xác minh' ?>
+                    </span>
+                </div>
+                <div>
+                    Tệp mã hóa: <code><?= e($dailyBackupEncInfo['filename']) ?></code>
+                    · <code>.sql.enc.sha256</code>:
+                    <?php if ($dailyBackupEncInfo['enc_sha256_match'] === true): ?>
+                        <strong style="color:#15803d">Khớp SHA-256</strong>
+                    <?php elseif ($dailyBackupEncInfo['enc_sha256_match'] === false): ?>
+                        <strong style="color:#dc2626">Lệch SHA-256</strong>
+                    <?php else: ?>
+                        <strong style="color:#b45309">Chưa kiểm chứng</strong>
+                    <?php endif; ?>
+                    <?php if ($dailyBackupEncInfo['key_id'] !== ''): ?>
+                    · <code>key_id</code>: <code><?= e($dailyBackupEncInfo['key_id']) ?></code>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endif; ?>
 
             <?php if (empty($backupEntries)): ?>
             <div class="ha-empty" style="padding:24px">
@@ -1034,6 +1542,9 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 </strong>
                                 <?php if (!empty($bkEnt['has_sql'])): ?>
                                 <span class="ha-badge ha-badge--green" style="font-size:10px;padding:1px 5px;margin-left:4px">SQL</span>
+                                <?php endif; ?>
+                                <?php if (!empty($bkEnt['has_enc'])): ?>
+                                <span class="ha-badge ha-badge--blue" style="font-size:10px;padding:1px 5px;margin-left:4px"><i class="fa-solid fa-lock"></i> AES-256-GCM</span>
                                 <?php endif; ?>
                             </td>
                             <td style="text-align:center"><?= $fmtNum($bkEnt['file_count']) ?></td>

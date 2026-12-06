@@ -197,9 +197,25 @@ $stHtLatest = $db->prepare('SELECT Ma_Hoan_Tien, Trang_Thai, So_Tien_De_Nghi, So
 $stHtLatest->execute([':id' => $id]);
 $latestRefund = $stHtLatest->fetch(PDO::FETCH_ASSOC) ?: null;
 
-$stDateDiff = $db->prepare("SELECT Tong_Tien_Truoc, Tong_Tien_Sau, Chenh_Lech_Tien, Ly_Do, Ngay_Thuc_Hien FROM LICH_SU_HO_TRO_DON WHERE Ma_Dat_Phong = :id AND Thao_Tac = 'change_date' ORDER BY Ma_Ho_Tro DESC LIMIT 1");
+$stDateDiff = $db->prepare("SELECT Tong_Tien_Truoc, Tong_Tien_Sau, Chenh_Lech_Tien, Ly_Do, Ngay_Thuc_Hien FROM LICH_SU_HO_TRO_DON WHERE Ma_Dat_Phong = :id AND Thao_Tac = 'change_date' AND COALESCE(Ly_Do, '') NOT LIKE '[TU_CHOI_DOI_NGAY %' ORDER BY Ma_Ho_Tro DESC LIMIT 1");
 $stDateDiff->execute([':id' => $id]);
 $latestDateChange = $stDateDiff->fetch(PDO::FETCH_ASSOC) ?: null;
+
+// [BC174 WR-POST-006] Tải toàn bộ yêu cầu đổi ngày lưu trú (YEU_CAU_DOI_NGAY) của đơn
+$dateChangeRequests = function_exists('boGetDateChangeRequestsForBooking')
+    ? boGetDateChangeRequestsForBooking($db, $id)
+    : [];
+$activePendingDateChange = null;
+$latestApprovedDateChange = null;
+foreach ($dateChangeRequests as $_dcRow) {
+    $_dcSt = (string)($_dcRow['Trang_Thai'] ?? '');
+    if ($activePendingDateChange === null && $_dcSt === 'cho_duyet') {
+        $activePendingDateChange = $_dcRow;
+    }
+    if ($latestApprovedDateChange === null && $_dcSt === 'da_duyet') {
+        $latestApprovedDateChange = $_dcRow;
+    }
+}
 
 // Consume one-time QueryDR flash message from session (fallback GET qdr_msg)
 $qdrFlashDetail = '';
@@ -216,6 +232,7 @@ $showPayDiffCta = (
     && (
         isset($_GET['pay_balance'])
         || ($latestDateChange && (float)($latestDateChange['Chenh_Lech_Tien'] ?? 0) > 0.01)
+        || ($latestApprovedDateChange && (float)($latestApprovedDateChange['Chenh_Lech_Tien'] ?? 0) > 0.01)
     )
 );
 
@@ -234,6 +251,12 @@ if (isset($_GET['cancelled']) && isset($_GET['refund'])) {
 $msgExtended  = isset($_GET['extended'])    ? 'Gia hạn phòng thành công. Ngày trả phòng đã được cập nhật.' : '';
 $msgReviewed  = isset($_GET['reviewed'])    ? 'Cảm ơn bạn đã đánh giá!' : '';
 $msgDateChg   = isset($_GET['date_changed'])? 'Đổi ngày thành công. Thông tin đặt phòng đã được cập nhật.' : '';
+$msgReschedReq = '';
+if (isset($_GET['reschedule_requested'])) {
+    $reqIdGet = (int)($_GET['req_id'] ?? 0);
+    $msgReschedReq = 'Đã gửi yêu cầu đổi ngày lưu trú' . ($reqIdGet > 0 ? (' #' . $reqIdGet) : '') . ' thành công! Khách sạn sẽ xem xét và phản hồi trong thời hạn quy định; lịch lưu trú hiện tại của bạn vẫn được giữ nguyên cho đến khi được duyệt.';
+}
+$msgReqCancelled = isset($_GET['req_cancelled']) ? 'Đã hủy yêu cầu đổi ngày lưu trú. Lịch lưu trú hiện tại của đơn vẫn được giữ nguyên.' : '';
 $msgError     = '';
 if (isset($_GET['error'])) {
     $msgError = match($_GET['error']) {
@@ -241,6 +264,7 @@ if (isset($_GET['error'])) {
         'cancel_failed'     => 'Hủy đặt phòng thất bại. Vui lòng thử lại.',
         'cannot_extend'     => 'Đơn đặt phòng này không thể gia hạn.',
         'cannot_change_date'=> 'Đơn đặt phòng này không thể đổi ngày.',
+        'cancel_req_failed' => 'Không thể hủy yêu cầu đổi ngày (yêu cầu có thể đã được xử lý trước đó).',
         default             => 'Có lỗi xảy ra.',
     };
 }
@@ -264,17 +288,33 @@ include 'includes/navbar.php';
     <?php if ($msgDateChg): ?>
     <div class="alert-success"><i class="fa-solid fa-circle-check"></i> <?= e($msgDateChg) ?></div>
     <?php endif; ?>
-    <?php if ($showPayDiffCta): ?>
+    <?php if ($msgReschedReq): ?>
+    <div class="alert-success"><i class="fa-solid fa-paper-plane"></i> <?= e($msgReschedReq) ?></div>
+    <?php endif; ?>
+    <?php if ($msgReqCancelled): ?>
+    <div class="alert-success"><i class="fa-solid fa-circle-check"></i> <?= e($msgReqCancelled) ?></div>
+    <?php endif; ?>
+    <?php if ($showPayDiffCta):
+        $bannerDateDiffAmt = 0.0;
+        if ($latestApprovedDateChange && (float)($latestApprovedDateChange['Chenh_Lech_Tien'] ?? 0) > 0.01) {
+            $bannerDateDiffAmt = (float)$latestApprovedDateChange['Chenh_Lech_Tien'];
+        } elseif ($latestDateChange && (float)($latestDateChange['Chenh_Lech_Tien'] ?? 0) > 0.01) {
+            $bannerDateDiffAmt = (float)$latestDateChange['Chenh_Lech_Tien'];
+        }
+        $bannerHasPaid = ($payInfo['da_thanh_toan'] > 0.01);
+    ?>
     <div id="priceDiffPayBanner" style="background:#eff6ff;border:1.5px solid #93c5fd;border-radius:12px;padding:16px 20px;margin-bottom:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
         <div style="color:#1e3a8a;font-size:14px;line-height:1.5;max-width:680px">
             <div style="font-weight:800;font-size:15px;margin-bottom:4px">
                 <i class="fa-solid fa-building-columns" style="color:#1d4ed8"></i>
-                Thanh toán phần chênh lệch / số tiền còn lại qua VNPAY
+                <?= $bannerHasPaid ? 'Thanh toán phần chênh lệch / số tiền còn lại qua VNPAY' : 'Thanh toán đơn đặt phòng sau khi cập nhật ngày lưu trú qua VNPAY' ?>
             </div>
-            <?php if ($latestDateChange && (float)($latestDateChange['Chenh_Lech_Tien'] ?? 0) > 0.01): ?>
-            Chênh lệch tăng thêm sau cập nhật ngày lưu trú: <strong style="color:#b45309">+<?= formatPrice((float)$latestDateChange['Chenh_Lech_Tien']) ?></strong>.
+            <?php if ($bannerDateDiffAmt > 0.01): ?>
+            <strong style="color:#b45309">+<?= formatPrice($bannerDateDiffAmt) ?> chênh lệch đổi ngày</strong>
+            ·
             <?php endif; ?>
-            Số tiền cần thanh toán thêm hiện tại: <strong style="color:#dc2626;font-size:15.5px"><?= formatPrice($payInfo['con_lai']) ?></strong>.
+            Tổng cần thanh toán sau đổi ngày: <strong style="color:#dc2626;font-size:15.5px"><?= formatPrice($payInfo['con_lai']) ?></strong>
+            <span style="font-size:12.5px;color:#334155">(<?= $bannerHasPaid ? ('đã thanh toán ' . formatPrice($payInfo['da_thanh_toan'])) : 'đơn chưa thanh toán trước đó' ?>)</span>.
             <span style="display:block;font-size:12.5px;color:#475569;margin-top:2px">Hệ thống chỉ ghi nhận thanh toán sau khi máy chủ VNPAY xác thực hợp lệ (IPN / QueryDR).</span>
         </div>
         <form method="POST" action="<?= BASE_URL ?>vnpay-create-payment.php" style="margin:0">
@@ -283,7 +323,7 @@ include 'includes/navbar.php';
             <input type="hidden" name="pay_type" value="full">
             <input type="hidden" name="from" value="detail">
             <button type="submit" class="btn btn-primary" style="background:#1d4ed8;border-color:#1d4ed8;font-weight:700">
-                <i class="fa-solid fa-credit-card"></i> Thanh toán chênh lệch <?= formatPrice($payInfo['con_lai']) ?> qua VNPAY
+                <i class="fa-solid fa-credit-card"></i> <?= $bannerHasPaid ? ('Thanh toán phần còn lại ' . formatPrice($payInfo['con_lai']) . ' qua VNPAY') : ('Thanh toán tổng ' . formatPrice($payInfo['con_lai']) . ' qua VNPAY') ?>
             </button>
         </form>
     </div>
@@ -409,8 +449,13 @@ include 'includes/navbar.php';
                 <div class="bd-info-item"><span>Họ tên</span><strong><?= e($dp['Ten_Nguoi_Lien_He']) ?></strong></div>
                 <div class="bd-info-item"><span>Email</span><strong><?= e($dp['Email_Lien_He']) ?></strong></div>
                 <div class="bd-info-item"><span>Điện thoại</span><strong><?= e($dp['So_Dien_Thoai_Lien_He']) ?></strong></div>
-                <?php if (!empty($dp['Yeu_Cau_Dac_Biet'])): ?>
-                <div class="bd-info-item bd-info-item--full"><span>Yêu cầu đặc biệt</span><strong><?= e($dp['Yeu_Cau_Dac_Biet']) ?></strong></div>
+                <?php
+                // [OBS-CUST-BC174-01] Ẩn thẻ kỹ thuật nội bộ [LOYALTY_REDEEM:...] khỏi mục Yêu cầu đặc biệt hiển thị cho khách
+                $visibleSpecialReq = trim((string)preg_replace('/(?:\s*\|\s*)?\[LOYALTY_REDEEM:[^\]]*\](?:\s*\|\s*)?/i', ' | ', (string)($dp['Yeu_Cau_Dac_Biet'] ?? '')));
+                $visibleSpecialReq = trim($visibleSpecialReq, " \t\n\r\0\x0B|");
+                if ($visibleSpecialReq !== ''):
+                ?>
+                <div class="bd-info-item bd-info-item--full"><span>Yêu cầu đặc biệt</span><strong><?= e($visibleSpecialReq) ?></strong></div>
                 <?php endif; ?>
             </div>
         </div>
@@ -661,6 +706,111 @@ include 'includes/navbar.php';
 
     </div>
 
+    <?php if (!empty($dateChangeRequests)): ?>
+    <!-- [BC174 WR-POST-006] Trạng thái & lịch sử yêu cầu đổi ngày lưu trú (YEU_CAU_DOI_NGAY) -->
+    <div class="user-card" id="rescheduleRequestsCard" style="border:1.5px solid <?= $activePendingDateChange ? '#f59e0b' : '#cbd5e1' ?>">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+            <h3 class="user-card-title" style="margin:0;color:#0f172a">
+                <i class="fa-solid fa-calendar-days" style="color:#0194f3"></i>
+                Yêu cầu đổi ngày lưu trú (<?= count($dateChangeRequests) ?>)
+            </h3>
+            <?php if ($activePendingDateChange): ?>
+            <span class="booking-status-badge status--pending"><i class="fa-solid fa-clock"></i> Đang có yêu cầu chờ KS duyệt</span>
+            <?php endif; ?>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+            <?php foreach ($dateChangeRequests as $dcItem):
+                $dcId   = (int)$dcItem['Ma_Yeu_Cau_Doi_Ngay'];
+                $dcSt   = (string)($dcItem['Trang_Thai'] ?? 'cho_duyet');
+                $dcMeta = function_exists('boGetDateChangeRequestStatusMeta')
+                    ? boGetDateChangeRequestStatusMeta($dcSt)
+                    : ['label' => $dcSt, 'short_label' => $dcSt, 'icon' => 'fa-clock', 'bg' => '#f8fafc', 'border' => '#cbd5e1', 'color' => '#334155'];
+                $dcDiff = (float)($dcItem['Chenh_Lech_Tien'] ?? 0);
+                $dcDue  = (float)($dcItem['Con_Thieu_Sau_Doi'] ?? 0);
+                $dcOver = (float)($dcItem['Tra_Du_Sau_Doi'] ?? 0);
+            ?>
+            <div style="background:<?= e($dcMeta['bg']) ?>;border:1px solid <?= e($dcMeta['border']) ?>;border-radius:10px;padding:12px 14px">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+                    <div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                            <strong style="color:#0f172a">Yêu cầu #<?= $dcId ?></strong>
+                            <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#fff;color:<?= e($dcMeta['color']) ?>;border:1px solid <?= e($dcMeta['border']) ?>">
+                                <i class="fa-solid <?= e($dcMeta['icon']) ?>"></i> <?= e($dcMeta['short_label']) ?>
+                            </span>
+                            <span style="font-size:12px;color:#64748b">Gửi lúc <?= date('d/m/Y H:i', strtotime((string)$dcItem['Ngay_Tao'])) ?></span>
+                        </div>
+                        <div style="font-size:13.5px;color:#334155">
+                            Lịch cũ: <span><?= dateVN((string)$dcItem['Ngay_Nhan_Cu']) ?> → <?= dateVN((string)$dcItem['Ngay_Tra_Cu']) ?> (<?= (int)$dcItem['So_Dem_Cu'] ?> đêm)</span>
+                            &nbsp;⇒&nbsp;
+                            Lịch mới: <strong style="color:#0194f3"><?= dateVN((string)$dcItem['Ngay_Nhan_Moi']) ?> → <?= dateVN((string)$dcItem['Ngay_Tra_Moi']) ?> (<?= (int)$dcItem['So_Dem_Moi'] ?> đêm)</strong>
+                        </div>
+                        <div style="font-size:13px;color:#334155;margin-top:4px">
+                            Tổng tiền đơn: <strong><?= formatPrice((float)$dcItem['Tong_Tien_Cu']) ?></strong> → <strong><?= formatPrice((float)$dcItem['Tong_Tien_Moi']) ?></strong>
+                            · <strong style="color:<?= $dcDiff > 0.01 ? '#b45309' : ($dcDiff < -0.01 ? '#15803d' : '#475569') ?>"><?= $dcDiff > 0.01 ? '+' : '' ?><?= formatPrice($dcDiff) ?> chênh lệch đổi ngày</strong>
+                            <?php if ($dcSt === 'cho_duyet' && !empty($dcItem['Han_Xu_Ly'])): ?>
+                            · Hạn xét duyệt: <strong><?= date('H:i d/m/Y', strtotime((string)$dcItem['Han_Xu_Ly'])) ?></strong>
+                            <?php endif; ?>
+                        </div>
+                        <?php
+                        $dcPaidSnap = max(0.0, (float)($dcItem['Da_Thanh_Toan_Luc_Gui'] ?? 0));
+                        if ($dcSt === 'cho_duyet' && $dcDue > 0.01):
+                        ?>
+                        <div style="margin-top:4px;font-size:12.5px;color:#92400e">
+                            <i class="fa-solid fa-calculator"></i>
+                            Dự kiến khi được duyệt:
+                            <?php if ($dcDiff > 0.01): ?>
+                            <strong>+<?= formatPrice($dcDiff) ?> chênh lệch đổi ngày</strong> ·
+                            <?php endif; ?>
+                            Tổng cần thanh toán sau đổi ngày: <strong><?= formatPrice($dcDue) ?></strong>
+                            <span style="color:#64748b">(<?= $dcPaidSnap > 0.01 ? ('đã thanh toán ' . formatPrice($dcPaidSnap)) : 'đơn chưa thanh toán' ?>)</span>.
+                        </div>
+                        <?php endif; ?>
+                        <?php if (!empty($dcItem['Ly_Do_Khach'])): ?>
+                        <div style="font-size:12.5px;color:#475569;margin-top:4px">
+                            <strong>Lý do của bạn:</strong> <?= e((string)$dcItem['Ly_Do_Khach']) ?>
+                        </div>
+                        <?php endif; ?>
+                        <?php if (!empty($dcItem['Ly_Do_Xu_Ly'])): ?>
+                        <div style="font-size:12.5px;color:#0f172a;margin-top:3px">
+                            <strong>Phản hồi xử lý:</strong> <?= e((string)$dcItem['Ly_Do_Xu_Ly']) ?>
+                            <?php if (!empty($dcItem['Ngay_Xu_Ly'])): ?>
+                            <span style="color:#64748b"> (<?= date('d/m/Y H:i', strtotime((string)$dcItem['Ngay_Xu_Ly'])) ?>)</span>
+                            <?php endif; ?>
+                        </div>
+                        <?php endif; ?>
+                        <?php if ($dcSt === 'da_duyet' && $dcDiff > 0.01 && $payInfo['con_lai'] > 0.01): ?>
+                        <div style="margin-top:6px;font-size:12.5px;color:#1d4ed8;font-weight:700">
+                            <i class="fa-solid fa-credit-card"></i>
+                            Yêu cầu đã được duyệt (<span style="color:#b45309">+<?= formatPrice($dcDiff) ?> chênh lệch đổi ngày</span>).
+                            Tổng cần thanh toán sau đổi ngày: <strong><?= formatPrice($payInfo['con_lai']) ?></strong>
+                            <span style="font-weight:500;color:#475569">(<?= $payInfo['da_thanh_toan'] > 0.01 ? ('đã thanh toán ' . formatPrice($payInfo['da_thanh_toan'])) : 'đơn chưa thanh toán' ?>)</span> — thanh toán qua VNPAY ở khung phía trên.
+                        </div>
+                        <?php elseif ($dcSt === 'da_duyet' && $dcOver > 0.01): ?>
+                        <div style="margin-top:6px;font-size:12.5px;color:#0369a1;font-weight:600">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            Phát sinh khoản trả dư <?= formatPrice($dcOver) ?> đã được ghi nhận vào hàng đợi hoàn tiền.
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($dcSt === 'cho_duyet'): ?>
+                    <form method="POST" action="<?= BASE_URL ?>xu-ly-doi-ngay-dat-phong.php" style="margin:0" data-bo-double-submit-guard="1">
+                        <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+                        <input type="hidden" name="action" value="cancel_date_change_request">
+                        <input type="hidden" name="booking_id" value="<?= $id ?>">
+                        <input type="hidden" name="request_id" value="<?= $dcId ?>">
+                        <input type="hidden" name="from" value="detail">
+                        <button type="submit" class="btn btn-sm" style="background:#dc2626;color:#fff;border:none;font-weight:600">
+                            <i class="fa-solid fa-ban"></i> Hủy yêu cầu đổi ngày
+                        </button>
+                    </form>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <?php if ((int)($incidentalSummary['count'] ?? 0) > 0): ?>
     <!-- [BC173 WR-HA-019] Chi phí phát sinh tại khách sạn (tách biệt khỏi tiền phòng OTA & HOA_HONG_DON) -->
     <div class="user-card" id="incidentalChargesCard">
@@ -782,8 +932,7 @@ include 'includes/navbar.php';
         </span>
         <?php endif; ?>
         <?php if ($canCancel): ?>
-        <button type="button" class="btn" style="background:#ef4444;color:#fff;border:none"
-                onclick="document.getElementById('cancelModal').style.display='flex'">
+        <button type="button" id="btnOpenCancelModal" data-cancel-modal-action="open" class="btn" style="background:#ef4444;color:#fff;border:none">
             <i class="fa-solid fa-ban"></i> Hủy đặt phòng
         </button>
         <?php endif; ?>
@@ -808,7 +957,7 @@ include 'includes/navbar.php';
                 <h3 style="margin:0;font-size:17px;color:#1e293b">Xác nhận hủy đặt phòng</h3>
                 <p style="margin:2px 0 0;font-size:13px;color:#64748b">Mã đặt phòng: <strong><?= e($dp['Ma_Don_Dat_Phong']) ?></strong></p>
             </div>
-            <button onclick="document.getElementById('cancelModal').style.display='none'"
+            <button type="button" data-cancel-modal-action="close" aria-label="Đóng"
                     style="margin-left:auto;background:none;border:none;cursor:pointer;color:#94a3b8;font-size:20px;line-height:1">
                 <i class="fa-solid fa-xmark"></i>
             </button>
@@ -900,7 +1049,7 @@ include 'includes/navbar.php';
                 </div>
                 <div style="display:flex;gap:10px">
                     <button type="button"
-                            onclick="document.getElementById('cancelModal').style.display='none'"
+                            data-cancel-modal-action="close"
                             style="flex:1;padding:11px;border:1.5px solid #d1d5db;background:#fff;border-radius:8px;font-size:14px;font-weight:600;color:#374151;cursor:pointer">
                         Giữ đặt phòng
                     </button>
@@ -913,18 +1062,31 @@ include 'includes/navbar.php';
         </div>
     </div>
 </div>
-<script>
-// Đóng modal khi click nền
-document.getElementById('cancelModal').addEventListener('click', function(e) {
-    if (e.target === this) this.style.display = 'none';
-});
-// Đóng bằng Escape
-document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-        var m = document.getElementById('cancelModal');
-        if (m) m.style.display = 'none';
-    }
-});
+<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+(function () {
+    var modal = document.getElementById('cancelModal');
+    if (!modal) return;
+    document.querySelectorAll('[data-cancel-modal-action="open"]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            modal.style.display = 'flex';
+        });
+    });
+    document.querySelectorAll('[data-cancel-modal-action="close"]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            modal.style.display = 'none';
+        });
+    });
+    // Đóng modal khi click nền
+    modal.addEventListener('click', function (e) {
+        if (e.target === this) this.style.display = 'none';
+    });
+    // Đóng bằng Escape
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            modal.style.display = 'none';
+        }
+    });
+})();
 </script>
 <?php endif; ?>
 

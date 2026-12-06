@@ -119,7 +119,7 @@ $faqs = [
             <div class="faq-list">
                 <?php foreach ($faqs as $faq): ?>
                 <div class="faq-item" data-q="<?= htmlspecialchars(mb_strtolower($faq['q'])) ?>">
-                    <button class="faq-question" onclick="toggleFaq(this)" type="button">
+                    <button class="faq-question" type="button">
                         <span><?= htmlspecialchars($faq['q']) ?></span>
                         <i class="fa-solid fa-chevron-down faq-icon"></i>
                     </button>
@@ -147,7 +147,7 @@ $faqs = [
     </div>
 </div>
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 function toggleFaq(btn) {
     var item = btn.closest('.faq-item');
     var answer = item.querySelector('.faq-answer');
@@ -164,6 +164,9 @@ function toggleFaq(btn) {
         icon.style.transform = 'rotate(180deg)';
     }
 }
+document.querySelectorAll('.faq-question').forEach(function(btn) {
+    btn.addEventListener('click', function() { toggleFaq(btn); });
+});
 </script>
 
 <?php include 'includes/footer.php'; ?>

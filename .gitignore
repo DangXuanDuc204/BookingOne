@@ -9,6 +9,8 @@
 *.env
 *.local.env
 *.secret*
+*.key
+*.enc
 !.env.example
 !booking_khach_san/.env.example
 storage_secure_config/
@@ -35,6 +37,7 @@ tools/*.exe
 !database/migrations_bc165/*.sql
 !database/migrations_bc16*/**/*.sql
 !database/bc173_*.sql
+!database/bc174_*.sql
 
 # 4. Runtime Logs, Temp, Cache, Sessions & User/Test Uploads
 storage/logs/

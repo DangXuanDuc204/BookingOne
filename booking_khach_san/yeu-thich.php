@@ -133,7 +133,7 @@ include 'includes/navbar.php';
 </div>
 </div>
 </div>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function(){
     var countEl = document.getElementById('favHotelCount');
     var gridEl  = document.getElementById('favHotelGrid');

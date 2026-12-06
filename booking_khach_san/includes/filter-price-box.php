@@ -25,8 +25,7 @@ $pricePresets = [
             <button type="button"
                     class="tvl-price-preset <?= $isActP ? 'is-active' : '' ?>"
                     data-min-price="<?= $pp['min'] > 0 ? $pp['min'] : '' ?>"
-                    data-max-price="<?= $pp['max'] > 0 ? $pp['max'] : '' ?>"
-                    onclick="var f=this.closest('form');if(f){f.querySelector('[name=min_price]').value=this.dataset.minPrice;f.querySelector('[name=max_price]').value=this.dataset.maxPrice;f.submit();}">
+                    data-max-price="<?= $pp['max'] > 0 ? $pp['max'] : '' ?>">
                 <?= e($pp['label']) ?>
             </button>
             <?php endforeach; ?>

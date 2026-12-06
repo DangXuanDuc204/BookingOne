@@ -413,15 +413,54 @@ function validateAndStoreGuideImage(array $fileData): array
         return ['success' => false, 'message' => 'Loại hình ảnh thực tế không khớp với phần mở rộng tệp.'];
     }
 
+    // [BC174 WR-NFR-002] Bắt buộc giải mã và mã hóa lại điểm ảnh bằng GD để loại bỏ hoàn toàn EXIF / metadata / polyglot payload
+    if (!extension_loaded('gd')) {
+        return ['success' => false, 'message' => 'Máy chủ chưa kích hoạt thư viện GD để xử lý an toàn ảnh tải lên.'];
+    }
+    $imgW   = (int)$imgInfo[0];
+    $imgH   = (int)$imgInfo[1];
+    $srcImg = @imagecreatefromstring($bytes);
+    if ($srcImg === false) {
+        return ['success' => false, 'message' => 'Không thể giải mã dữ liệu hình ảnh bằng GD. Tệp có thể bị hỏng hoặc không hợp lệ.'];
+    }
+    $cleanImg = @imagecreatetruecolor($imgW, $imgH);
+    if ($cleanImg === false) {
+        @imagedestroy($srcImg);
+        return ['success' => false, 'message' => 'Không thể khởi tạo bộ đệm xử lý ảnh trên máy chủ.'];
+    }
+    if ($ext === 'png' || $ext === 'webp') {
+        imagealphablending($cleanImg, false);
+        imagesavealpha($cleanImg, true);
+        $transparent = imagecolorallocatealpha($cleanImg, 0, 0, 0, 127);
+        imagefilledrectangle($cleanImg, 0, 0, $imgW, $imgH, $transparent);
+    }
+    imagecopy($cleanImg, $srcImg, 0, 0, 0, 0, $imgW, $imgH);
+    @imagedestroy($srcImg);
+
+    $canonicalExt = ($ext === 'jpeg') ? 'jpg' : $ext;
+    ob_start();
+    $encodedOk = match ($canonicalExt) {
+        'jpg'  => @imagejpeg($cleanImg, null, 88),
+        'png'  => @imagepng($cleanImg, null, 6),
+        'webp' => function_exists('imagewebp') ? @imagewebp($cleanImg, null, 88) : false,
+        default => false,
+    };
+    $cleanBytes = ob_get_clean();
+    @imagedestroy($cleanImg);
+
+    if (!$encodedOk || !is_string($cleanBytes) || strlen($cleanBytes) < 32) {
+        return ['success' => false, 'message' => 'Không thể mã hóa lại ảnh cẩm nang an toàn bằng GD.'];
+    }
+
     $dir = dirname(__DIR__) . '/assets/images/guides';
     if (!is_dir($dir)) {
         @mkdir($dir, 0755, true);
     }
-    $fname = 'guide_' . date('YmdHis') . '_' . substr(hash('sha256', $bytes), 0, 10) . '.' . $ext;
-    if (file_put_contents($dir . '/' . $fname, $bytes) === false) {
+    $fname = 'guide_' . date('YmdHis') . '_' . substr(hash('sha256', $cleanBytes), 0, 10) . '.' . $canonicalExt;
+    if (file_put_contents($dir . '/' . $fname, $cleanBytes) === false) {
         return ['success' => false, 'message' => 'Không thể lưu ảnh cẩm nang.'];
     }
-    return ['success' => true, 'relative_path' => 'assets/images/guides/' . $fname];
+    return ['success' => true, 'relative_path' => 'assets/images/guides/' . $fname, 'gd_reencoded' => true];
 }
 
 /**

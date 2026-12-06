@@ -980,7 +980,7 @@ include 'includes/navbar.php';
             </article>
             <?php endforeach; ?>
         </div>
-        <script>
+        <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
         (function(){
             function syncAiCardLinks(card) {
                 var cbs = card.querySelectorAll('.ai-card-svc-cb');
@@ -1030,7 +1030,7 @@ include 'includes/navbar.php';
         })();
         </script>
     <?php endif; ?>
-    <script>
+    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
     (function(){
         var ci = document.getElementById('ai_checkin');
         var co = document.getElementById('ai_checkout');

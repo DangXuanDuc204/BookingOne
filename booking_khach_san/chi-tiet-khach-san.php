@@ -783,7 +783,7 @@ include 'includes/navbar.php';
         $subGridClass = $subCount > 0 ? 'tvd-gallery__subs tvd-gallery__subs--' . $subCount : '';
         ?>
         <div class="tvd-gallery <?= $subCount === 0 ? 'tvd-gallery--single' : '' ?>" id="hotelGallery">
-            <div class="tvd-gallery__main" id="tvdMainGalleryTouch" onclick="openGallery(0)">
+            <div class="tvd-gallery__main" id="tvdMainGalleryTouch" data-open-gallery="0">
                 <img src="<?= e($galleryUrls[0]) ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" id="galleryMainImg" loading="eager">
                 <?= boRenderIllustrativeMediaBadge($heroIllustrativeMoTa, 'gallery') ?>
                 <span class="tvd-mobile-counter" id="tvdMobileCounter">1 / <?= $totalPhotos ?></span>
@@ -791,13 +791,13 @@ include 'includes/navbar.php';
             <?php if ($subCount > 0): ?>
             <div class="<?= $subGridClass ?>">
                 <?php foreach ($mosaicSubs as $sIdx => $subUrl): ?>
-                <div class="tvd-gallery__sub" onclick="openGallery(<?= $sIdx + 1 ?>)">
+                <div class="tvd-gallery__sub" data-open-gallery="<?= $sIdx + 1 ?>">
                     <img src="<?= e($subUrl) ?>" alt="<?= e($ks['Ten_Khach_San']) ?> - Ảnh <?= $sIdx + 2 ?>" loading="lazy">
                 </div>
                 <?php endforeach; ?>
             </div>
             <?php endif; ?>
-            <button type="button" class="tvd-gallery-all-btn" onclick="openGallery(0)">
+            <button type="button" class="tvd-gallery-all-btn" data-open-gallery="0">
                 <i class="fa-regular fa-images"></i> Xem tất cả ảnh (<?= $totalPhotos ?>)
             </button>
         </div>
@@ -951,7 +951,7 @@ include 'includes/navbar.php';
                     <div class="tvd-map-box" id="tvdDetailMap"></div>
                     <script src="<?= asset('assets/vendor/maplibre/maplibre-gl.js') ?>?v=<?= filemtime(__DIR__ . '/assets/vendor/maplibre/maplibre-gl.js') ?>"></script>
                     <script src="<?= asset('assets/js/bookingone-map.js') ?>?v=<?= filemtime(__DIR__ . '/assets/js/bookingone-map.js') ?>"></script>
-                    <script>
+                    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
                     document.addEventListener('DOMContentLoaded', function () {
                         if (window.BookingOneMap) {
                             window.BookingOneMap.initDetailMap({
@@ -1099,7 +1099,7 @@ include 'includes/navbar.php';
                             <i class="fa-solid fa-arrows-rotate"></i> Cập nhật
                         </button>
                     </form>
-                    <script>
+                    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
                     (function(){
                         var m = document.getElementById('refRoomMode');
                         var r = document.getElementById('refRooms');
@@ -1274,7 +1274,7 @@ include 'includes/navbar.php';
                         </a>
                     </div>
                     <?php endif; ?>
-                    <script>
+                    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
                     (function(){
                         const ci = document.getElementById('refCheckin');
                         const co = document.getElementById('refCheckout');
@@ -1367,7 +1367,7 @@ include 'includes/navbar.php';
                         </a>
                     </div>
                     <?php elseif (!empty($danhSachPhong)): ?>
-                    <script>
+                    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
                     window.BO_DETAIL_INIT_AI_SVC = <?= json_encode(array_values(array_map('intval', array_keys($detailPreselectedAiSvc))), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
                     window.getSelectedDetailAiServices = function() {
                         var boxes = document.querySelectorAll('.tvd-ai-svc-checkbox');
@@ -1466,7 +1466,7 @@ include 'includes/navbar.php';
                             $multiCartBaseParams = appendDestinationParamsToArray($multiCartBaseParams, $destState ?? null);
                         }
                     ?>
-                    <script>
+                    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
                     (function(){
                         var reqAdults   = <?= (int)$guests ?>;
                         var reqChildren = <?= (int)$children ?>;
@@ -1811,7 +1811,7 @@ include 'includes/navbar.php';
                     </div>
                     <?php endif; ?>
                 </section>
-                <script>
+                <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
                 (function(){
                     var sec = document.getElementById('services');
                     var grid = document.getElementById('detailAiServicesGrid');
@@ -2158,23 +2158,23 @@ $hasRoomCat  = count(array_filter($galleryItems, static fn($it) => $it['cat'] ==
             <button type="button" class="tvd-modal-cat" data-cat="room">Phòng nghỉ</button>
             <?php endif; ?>
         </div>
-        <button type="button" class="tvd-modal-close" onclick="closeGallery()" aria-label="Đóng">
+        <button type="button" class="tvd-modal-close" data-gallery-close="1" aria-label="Đóng">
             <i class="fa-solid fa-xmark"></i>
         </button>
     </div>
     <div class="tvd-modal-stage" id="galleryModalStage">
-        <button type="button" class="tvd-modal-nav tvd-modal-prev" onclick="galleryNav(-1)" aria-label="Ảnh trước">
+        <button type="button" class="tvd-modal-nav tvd-modal-prev" data-gallery-nav="-1" aria-label="Ảnh trước">
             <i class="fa-solid fa-chevron-left"></i>
         </button>
         <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Gallery" id="galleryModalImg">
-        <button type="button" class="tvd-modal-nav tvd-modal-next" onclick="galleryNav(1)" aria-label="Ảnh tiếp theo">
+        <button type="button" class="tvd-modal-nav tvd-modal-next" data-gallery-nav="1" aria-label="Ảnh tiếp theo">
             <i class="fa-solid fa-chevron-right"></i>
         </button>
     </div>
     <div class="tvd-modal-caption" id="galleryCounter"></div>
 </div>
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 // Gallery data (categorized + touch swipe + keyboard)
 var allGalleryItems = <?= json_encode($galleryItems, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
 var filteredGallery = allGalleryItems.slice();
@@ -2216,6 +2216,19 @@ document.querySelectorAll('.tvd-modal-cat').forEach(function(btn) {
         filteredGallery = cat === 'all' ? allGalleryItems.slice() : allGalleryItems.filter(function(it){ return it.cat === cat; });
         currentGalleryIdx = 0;
         renderGalleryFrame();
+    });
+});
+document.querySelectorAll('[data-open-gallery]').forEach(function(el) {
+    el.addEventListener('click', function() {
+        openGallery(parseInt(el.getAttribute('data-open-gallery') || '0', 10) || 0);
+    });
+});
+document.querySelectorAll('[data-gallery-close="1"]').forEach(function(el) {
+    el.addEventListener('click', closeGallery);
+});
+document.querySelectorAll('[data-gallery-nav]').forEach(function(el) {
+    el.addEventListener('click', function() {
+        galleryNav(parseInt(el.getAttribute('data-gallery-nav') || '0', 10) || 0);
     });
 });
 document.addEventListener('keydown', function(e) {

@@ -362,7 +362,7 @@ include 'includes/navbar.php';
         </aside>
     </div>
 
-    <script>
+    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
     (function(){
         const sumCard = document.getElementById('tvlSummaryCard');
         const sumBtn = document.getElementById('tvlSummaryToggle');
@@ -376,7 +376,7 @@ include 'includes/navbar.php';
     })();
     </script>
 
-    <script>
+    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
     (function(){
         const ci = document.getElementById('brCheckin');
         const co = document.getElementById('brCheckout');

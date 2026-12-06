@@ -32,7 +32,7 @@ $_admV2Bottom = (function_exists('isHotelAdmin') && isHotelAdmin())
 <?php endif; ?>
 <?php endif; ?>
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function () {
     var sidebar = document.getElementById('admSidebar');
     var backdrop = document.getElementById('admDrawerBackdrop');
@@ -63,6 +63,23 @@ $_admV2Bottom = (function_exists('isHotelAdmin') && isHotelAdmin())
         if (!el) return;
         var msg = el.getAttribute('data-confirm') || 'Bạn chắc chắn muốn thực hiện thao tác này?';
         if (!window.confirm(msg)) {
+            e.preventDefault();
+        }
+    });
+
+    // [BC174 WR-NFR-002] CSP-safe auto-submit & form confirm handlers (0 inline on*=)
+    document.addEventListener('change', function (e) {
+        var el = e.target;
+        if (el && el.getAttribute && el.getAttribute('data-auto-submit') === '1') {
+            var fm = el.form || (el.closest ? el.closest('form') : null);
+            if (fm) fm.submit();
+        }
+    });
+    document.addEventListener('submit', function (e) {
+        var fm = e.target;
+        if (!fm || fm.tagName !== 'FORM') return;
+        var msg = fm.getAttribute('data-confirm-submit');
+        if (msg && !window.confirm(msg)) {
             e.preventDefault();
         }
     });

@@ -423,7 +423,7 @@ include 'includes/navbar.php';
 </div>
 </div>
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function () {
     var oldCheckoutStr      = '<?= e($dp['Ngay_Tra_Phong']) ?>';
     var oldCheckout         = new Date(oldCheckoutStr + 'T00:00:00');

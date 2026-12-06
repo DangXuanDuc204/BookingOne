@@ -217,7 +217,99 @@ function boPruneStaleRateLimitFiles(string $dir, int $maxAgeSec = 7200): void
 }
 
 /**
- * Centralized Security Audit Logger (BC172 SEC-P2-08).
+ * [BC174 SEC-LOG-01] Redact sensitive query string / fragment parameters from REQUEST_URI
+ * before writing to SECURITY_AUDIT_LOG or outside-webroot security_audit.log.
+ */
+function boRedactSensitiveRequestUri(string $rawUri): string
+{
+    $clean = str_replace(["\r", "\n", "\0"], ' ', trim($rawUri));
+    if ($clean === '') {
+        return '';
+    }
+
+    $sensitiveExact = [
+        'receipt_token'  => true,
+        'vnp_securehash' => true,
+        'vnp_tmncode'    => true,
+        'vnp_txnref'     => true,
+        'vnp_hashsecret' => true,
+        'code'           => true,
+        'state'          => true,
+        'id_token'       => true,
+        'access_token'   => true,
+        'refresh_token'  => true,
+        'code_verifier'  => true,
+        'nonce'          => true,
+        'token'          => true,
+        'csrf_token'     => true,
+        'password'       => true,
+        'passwd'         => true,
+        'pwd'            => true,
+        'otp'            => true,
+        'pin'            => true,
+        'client_secret'  => true,
+        'secret'         => true,
+        'api_key'        => true,
+        'apikey'         => true,
+    ];
+
+    $redactQuerySegment = static function (string $segment) use ($sensitiveExact): string {
+        if ($segment === '') {
+            return '';
+        }
+        $parts = explode('&', $segment);
+        $out   = [];
+        foreach ($parts as $pair) {
+            if ($pair === '') {
+                continue;
+            }
+            $eqPos = strpos($pair, '=');
+            if ($eqPos === false) {
+                $rawKey = $pair;
+                $decodedKey = strtolower(trim(urldecode($rawKey)));
+                if (isset($sensitiveExact[$decodedKey]) || preg_match('/(?:token|secret|password|passwd|securehash|otp|apikey|api_key)/i', $decodedKey)) {
+                    $out[] = $rawKey . '=[REDACTED]';
+                } else {
+                    $out[] = $pair;
+                }
+                continue;
+            }
+            $rawKey = substr($pair, 0, $eqPos);
+            $decodedKey = strtolower(trim(urldecode($rawKey)));
+            $isSensitive = isset($sensitiveExact[$decodedKey])
+                || (bool)preg_match('/(?:token|secret|password|passwd|securehash|otp|apikey|api_key)/i', $decodedKey);
+            $out[] = $isSensitive ? ($rawKey . '=[REDACTED]') : $pair;
+        }
+        return implode('&', $out);
+    };
+
+    $fragPart = '';
+    $hashPos  = strpos($clean, '#');
+    if ($hashPos !== false) {
+        $rawFrag = substr($clean, $hashPos + 1);
+        $clean   = substr($clean, 0, $hashPos);
+        if (strpos($rawFrag, '=') !== false) {
+            $fragPart = '#' . $redactQuerySegment($rawFrag);
+        } elseif ($rawFrag !== '') {
+            $fragPart = '#' . $rawFrag;
+        }
+    }
+
+    $qPos = strpos($clean, '?');
+    if ($qPos === false) {
+        return substr($clean . $fragPart, 0, 255);
+    }
+
+    $pathOnly  = substr($clean, 0, $qPos);
+    $queryOnly = substr($clean, $qPos + 1);
+    $redactedQ = $redactQuerySegment($queryOnly);
+
+    $rebuilt = $pathOnly . ($redactedQ !== '' ? ('?' . $redactedQ) : '') . $fragPart;
+    return substr($rebuilt, 0, 255);
+}
+
+/**
+ * Centralized Security Audit Logger (BC172 SEC-P2-08 / BC174 SEC-LOG-01).
  * Safely records event into SECURITY_AUDIT_LOG (if table exists and $db is available)
  * AND appends a structured JSONL record to outside-webroot storage_secure_config/security_audit.log.
  */
@@ -237,11 +329,12 @@ function boLogSecurityAudit(
     $safeUid    = ($userId !== null && $userId > 0) ? $userId : null;
     $safeRole   = ($role !== null && trim($role) !== '') ? substr(trim($role), 0, 30) : null;
     $clientIp   = substr(boGetClientIp(), 0, 64);
-    $reqPath    = substr(
-        str_replace(["\r", "\n"], ' ', (string)($_SERVER['REQUEST_URI'] ?? ($_SERVER['SCRIPT_NAME'] ?? PHP_SAPI))),
-        0,
-        255
-    );
+    $rawReqTarget = isset($_SERVER['REQUEST_URI']) && trim((string)$_SERVER['REQUEST_URI']) !== ''
+        ? (string)$_SERVER['REQUEST_URI']
+        : (PHP_SAPI === 'cli'
+            ? ('cli:' . basename(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? 'cli'))))
+            : (string)($_SERVER['SCRIPT_NAME'] ?? PHP_SAPI));
+    $reqPath    = boRedactSensitiveRequestUri($rawReqTarget);
     $safeDetail = mb_substr(str_replace(["\r", "\n"], ' ', trim($detail)), 0, 2000, 'UTF-8');
 
     $dbLogged = false;

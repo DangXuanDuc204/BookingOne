@@ -23,6 +23,10 @@ const INTERNAL_SERVICE_PROVENANCE_URL = 'internal://bookingone-operational-catal
 const MAX_SERVICE_PRICE_VND           = 100000000.0;
 const LATE_CHECKOUT_SERVICE_ID             = 96;
 const LATE_CHECKOUT_TARGET_TIME            = '15:00';
+
+if (!function_exists('boInvalidateAiCache') && is_file(__DIR__ . '/ai-recommendation-functions.php')) {
+    require_once __DIR__ . '/ai-recommendation-functions.php';
+}
 const LATE_CHECKOUT_POLICY_DISCLOSURE      = 'Tùy thuộc tình trạng phòng trống ngày trả phòng; có thể trùng khung giờ nhận phòng 14:00 nếu hết phòng dự phòng';
 const LATE_CHECKOUT_CLEANING_BUFFER_NOTE   = 'Khung dọn phòng tiêu chuẩn 12:00–14:00; trả phòng muộn đến 15:00 vượt khung giờ nhận phòng 14:00 (+60 phút) nên mỗi phòng yêu cầu 01 suất phòng dự phòng quay vòng độc lập vào ngày trả phòng';
 
@@ -1641,6 +1645,10 @@ function saveSharedCatalogService(PDO $db, int $userId, string $role, array $inp
             ]);
         }
 
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('all');
+        }
+
         return [
             'success'     => true,
             'http_status' => 200,
@@ -1667,6 +1675,10 @@ function saveSharedCatalogService(PDO $db, int $userId, string $role, array $inp
         ':xdt'  => $resolvedVerifyDate,
     ]);
     $newId = (int)$db->lastInsertId();
+
+    if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('all');
+    }
 
     return [
         'success'     => true,
@@ -1727,6 +1739,9 @@ function verifySharedCatalogService(PDO $db, int $userId, string $role, array $i
     if ($mode === 'internal') {
         $stUpd = $db->prepare("UPDATE DICHVU SET Trang_Thai_Xac_Minh = 'da_xac_minh', Nguon_Xac_Minh_URL = :u, Ngay_Xac_Minh = CURDATE() WHERE Ma_Dich_Vu = :id");
         $stUpd->execute([':u' => INTERNAL_SERVICE_PROVENANCE_URL, ':id' => $serviceId]);
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('all');
+        }
         return [
             'success'     => true,
             'http_status' => 200,
@@ -1745,6 +1760,9 @@ function verifySharedCatalogService(PDO $db, int $userId, string $role, array $i
         }
         $stUpd = $db->prepare("UPDATE DICHVU SET Trang_Thai_Xac_Minh = 'da_xac_minh', Nguon_Xac_Minh_URL = :u, Ngay_Xac_Minh = CURDATE() WHERE Ma_Dich_Vu = :id");
         $stUpd->execute([':u' => $proofUrl, ':id' => $serviceId]);
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('all');
+        }
         return [
             'success'     => true,
             'http_status' => 200,
@@ -1754,6 +1772,9 @@ function verifySharedCatalogService(PDO $db, int $userId, string $role, array $i
 
     $stUpd = $db->prepare("UPDATE DICHVU SET Trang_Thai_Xac_Minh = 'chua_xac_minh', Nguon_Xac_Minh_URL = NULL, Ngay_Xac_Minh = NULL WHERE Ma_Dich_Vu = :id");
     $stUpd->execute([':id' => $serviceId]);
+    if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('all');
+    }
     return [
         'success'     => true,
         'http_status' => 200,
@@ -1796,6 +1817,10 @@ function toggleSharedCatalogServiceStatus(PDO $db, int $userId, string $role, in
                 'message'     => 'Không tìm thấy dịch vụ dùng chung.',
             ];
         }
+    }
+
+    if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('all');
     }
 
     return [
@@ -2029,6 +2054,9 @@ function saveHotelServiceConfig(PDO $db, int $userId, string $role, array $input
             ':id'     => $existId,
         ]);
         $extraNote = !$isAdminActor ? ' Trạng thái đã chuyển sang "Chờ Admin xác nhận" để đảm bảo tính minh bạch.' : '';
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('all');
+        }
         return [
             'success'     => true,
             'http_status' => 200,
@@ -2055,6 +2083,9 @@ function saveHotelServiceConfig(PDO $db, int $userId, string $role, array $input
     ]);
 
     $extraNote = !$isAdminActor ? ' Cấu hình đang ở trạng thái "Chờ Admin xác nhận" trước khi hiển thị công khai.' : '';
+    if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('all');
+    }
     return [
         'success'     => true,
         'http_status' => 200,
@@ -2149,6 +2180,9 @@ function verifyHotelServiceConfig(PDO $db, int $userId, string $role, array $inp
             WHERE  Ma_KS_Dich_Vu       = :id
         ");
         $upd->execute([':u' => INTERNAL_SERVICE_PROVENANCE_URL, ':id' => (int)$row['Ma_KS_Dich_Vu']]);
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('all');
+        }
         return [
             'success'     => true,
             'http_status' => 200,
@@ -2173,6 +2207,9 @@ function verifyHotelServiceConfig(PDO $db, int $userId, string $role, array $inp
             WHERE  Ma_KS_Dich_Vu       = :id
         ");
         $upd->execute([':u' => $proofUrl, ':id' => (int)$row['Ma_KS_Dich_Vu']]);
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('all');
+        }
         return [
             'success'     => true,
             'http_status' => 200,
@@ -2189,6 +2226,9 @@ function verifyHotelServiceConfig(PDO $db, int $userId, string $role, array $inp
         WHERE  Ma_KS_Dich_Vu       = :id
     ");
     $upd->execute([':st' => $nextStatus, ':id' => (int)$row['Ma_KS_Dich_Vu']]);
+    if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('all');
+    }
     return [
         'success'     => true,
         'http_status' => 200,
@@ -2233,6 +2273,9 @@ function toggleHotelServiceStatus(PDO $db, int $userId, string $role, int $hotel
 
     $upd = $db->prepare('UPDATE KHACHSAN_DICHVU SET Trang_Thai = :tt WHERE Ma_KS_Dich_Vu = :id');
     $upd->execute([':tt' => $targetStatus, ':id' => (int)$ksDvId]);
+    if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('all');
+    }
 
     return [
         'success'     => true,
@@ -2283,6 +2326,10 @@ function deleteHotelServiceConfig(PDO $db, int $userId, string $role, int $hotel
             'reason'      => 'hotel_service_not_found',
             'message'     => 'Không tìm thấy cấu hình dịch vụ để xóa.',
         ];
+    }
+
+    if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('all');
     }
 
     return [
@@ -2443,6 +2490,10 @@ function saveRoomTypeServiceConfig(PDO $db, int $userId, string $role, array $in
         ]);
     }
 
+    if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('all');
+    }
+
     return [
         'success'     => true,
         'http_status' => 200,
@@ -2506,6 +2557,10 @@ function toggleRoomTypeServiceStatus(PDO $db, int $userId, string $role, int $ho
                 'message'     => 'Không tìm thấy cấu hình dịch vụ cho loại phòng này.',
             ];
         }
+    }
+
+    if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('all');
     }
 
     return [

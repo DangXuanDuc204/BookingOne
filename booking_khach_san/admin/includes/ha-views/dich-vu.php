@@ -326,7 +326,7 @@ $cleanCatalogItems = array_merge($verifiedCatalogItems, $unverifiedCatalogItems)
         <?php endif; ?>
     </section>
 
-    <script>
+    <script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
     function haToggleSvPrice(mId, pId) {
         var m = document.getElementById(mId), p = document.getElementById(pId);
         if (!m || !p) return;

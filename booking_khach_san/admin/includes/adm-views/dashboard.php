@@ -844,7 +844,7 @@ $buildPeriodUrl = static function (string $p) use ($periodQueryBase): string {
 </div>
 
 <script src="<?= BASE_URL ?>assets/js/vendor/chart.umd.min.js"></script>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function () {
     if (typeof Chart === 'undefined') return;
     var el = document.getElementById('admSystemTrendChart');

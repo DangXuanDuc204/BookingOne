@@ -1,0 +1,2005 @@
+{
+  "meta": {
+    "agent": "bc174-qa-hotel-admin",
+    "role": "hotel_admin",
+    "qa_user_id": 1066,
+    "target_hotel_id": 1,
+    "target_booking_id": 714,
+    "target_booking_code": "BK20261206B2EA2A",
+    "target_request_id": 25,
+    "started_at": "2026-12-06T18:43:57",
+    "base_url": "http://localhost/BookingOne",
+    "db_name": "ql_datphongkhachsan",
+    "chrome_version": "158.0.8127.108",
+    "finished_at": "2026-12-06T18:46:35"
+  },
+  "screenshots": [
+    {
+      "file": "01_login_hotel_admin_1440.png",
+      "bytes": 61503,
+      "note": "Hotel Admin login screen (1440x900)"
+    },
+    {
+      "file": "02_reschedule_queue_pending_req25_1440.png",
+      "bytes": 340858,
+      "note": "Pending multi-room REQ #25 (#714 BK20261206B2EA2A) in #haRescheduleQueue (1440x900)"
+    },
+    {
+      "file": "03_booking_714_detail_before_1440.png",
+      "bytes": 348266,
+      "note": "Booking #714 detail BEFORE approval showing 2 room types + service #93 (1440x900)"
+    },
+    {
+      "file": "04_approve_req25_confirm_modal_1440.png",
+      "bytes": 345072,
+      "note": "Confirmation modal #haGlobalConfirmModal before clicking #haConfirmProceedBtn (1440x900)"
+    },
+    {
+      "file": "05_req25_approved_flash_and_queue_1440.png",
+      "bytes": 351583,
+      "note": "Flash success banner & post-approval #haRescheduleQueue after approving REQ #25 (1440x900)"
+    },
+    {
+      "file": "06_booking_714_detail_after_1440.png",
+      "bytes": 350003,
+      "note": "Booking #714 detail AFTER approval (3 nights, 5,130,799 VND, unpaid, 2 room types + svc #93) (1440x900)"
+    },
+    {
+      "file": "07_double_approve_req25_blocked_409_1440.png",
+      "bytes": 341164,
+      "note": "2nd POST approve on REQ #25 rejected with HTTP 409 & error flash (1440x900)"
+    },
+    {
+      "file": "08_khach_san_overview_1440.png",
+      "bytes": 490065,
+      "note": "Hotel Admin admin/khach-san/?hotel_id=1 overview (1440x900)"
+    },
+    {
+      "file": "09_khach_san_policy_doi_ngay_1440.png",
+      "bytes": 282624,
+      "note": "Hotel Admin Date-Change Policy UI (#haDateChangePolicyBox: require_approval / 24h) (1440x900)"
+    },
+    {
+      "file": "10_khach_san_policy_doi_ngay_tablet_768.png",
+      "bytes": 143374,
+      "note": "Hotel Admin Date-Change Policy UI at Tablet 768x1024"
+    },
+    {
+      "file": "11_dat_phong_tablet_768.png",
+      "bytes": 199451,
+      "note": "Hotel Admin admin/dat-phong/?hotel_id=1 at Tablet 768x1024"
+    },
+    {
+      "file": "12_bao_cao_1440.png",
+      "bytes": 319207,
+      "note": "Hotel Admin admin/khach-san/bao-cao.php?hotel_id=1 at Desktop 1440x900"
+    },
+    {
+      "file": "13_bao_cao_tablet_768.png",
+      "bytes": 182230,
+      "note": "Hotel Admin admin/khach-san/bao-cao.php?hotel_id=1 at Tablet 768x1024"
+    },
+    {
+      "file": "06b_booking_714_detail_card_after_1440.png",
+      "bytes": 243554,
+      "note": "Scrolled view of Booking #714 detail card AFTER approval (22/12->25/12, 3 nights, 5,130,799 VND, 2 room types, service #93, unpaid) (1440x900)"
+    }
+  ],
+  "telemetry": [
+    {
+      "page": "login_page",
+      "viewport": "1440x900",
+      "url": "http://localhost/BookingOne/dang-nhap.php?redirect=http%3A%2F%2Flocalhost%2FBookingOne%2Fadmin%2Findex.php",
+      "title": "Đăng nhập – BookingOne",
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docScrollWidth": 1425,
+      "bodyScrollWidth": 1425,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 0,
+      "dom_inline_on_attrs": []
+    },
+    {
+      "page": "admin_post_login_landing",
+      "viewport": "1440x900",
+      "url": "http://localhost/BookingOne/admin/index.php",
+      "title": "Dashboard Hotel Admin – BookingOne",
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docScrollWidth": 1425,
+      "bodyScrollWidth": 1425,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 0,
+      "dom_inline_on_attrs": []
+    },
+    {
+      "page": "admin_dat_phong_before_approve",
+      "viewport": "1440x900",
+      "url": "http://localhost/BookingOne/admin/dat-phong/?hotel_id=1",
+      "title": "Quản lý booking và thanh toán – BookingOne",
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docScrollWidth": 1425,
+      "bodyScrollWidth": 1425,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 0,
+      "dom_inline_on_attrs": []
+    },
+    {
+      "page": "admin_dat_phong_detail_714_before",
+      "viewport": "1440x900",
+      "url": "http://localhost/BookingOne/admin/dat-phong/?view_id=714&hotel_id=1",
+      "title": "Quản lý booking và thanh toán – BookingOne",
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docScrollWidth": 1425,
+      "bodyScrollWidth": 1425,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 0,
+      "dom_inline_on_attrs": []
+    },
+    {
+      "page": "admin_dat_phong_after_approve_req25",
+      "viewport": "1440x900",
+      "url": "http://localhost/BookingOne/admin/dat-phong/?hotel_id=1#haRescheduleQueue",
+      "title": "Quản lý booking và thanh toán – BookingOne",
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docScrollWidth": 1425,
+      "bodyScrollWidth": 1425,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 0,
+      "dom_inline_on_attrs": []
+    },
+    {
+      "page": "admin_dat_phong_detail_714_after",
+      "viewport": "1440x900",
+      "url": "http://localhost/BookingOne/admin/dat-phong/?view_id=714&hotel_id=1",
+      "title": "Quản lý booking và thanh toán – BookingOne",
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docScrollWidth": 1425,
+      "bodyScrollWidth": 1425,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 0,
+      "dom_inline_on_attrs": []
+    },
+    {
+      "page": "admin_dat_phong_double_approve_409",
+      "viewport": "1440x900",
+      "url": "http://localhost/BookingOne/admin/dat-phong/?hotel_id=1",
+      "title": "Quản lý booking và thanh toán – BookingOne",
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docScrollWidth": 1425,
+      "bodyScrollWidth": 1425,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [
+        {
+          "level": "SEVERE",
+          "source": "network",
+          "message": "http://localhost/BookingOne/admin/dat-phong/?hotel_id=1 - Failed to load resource: the server responded with a status of 409 (Conflict)"
+        },
+        {
+          "level": "SEVERE",
+          "source": "network",
+          "message": "http://localhost/BookingOne/admin/dat-phong/?hotel_id=1 - Failed to load resource: the server responded with a status of 409 (Conflict)"
+        }
+      ],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 0,
+      "dom_inline_on_attrs": []
+    },
+    {
+      "page": "admin_khach_san_overview",
+      "viewport": "1440x900",
+      "url": "http://localhost/BookingOne/admin/khach-san/?hotel_id=1",
+      "title": "Thông tin khách sạn – BookingOne",
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docScrollWidth": 1425,
+      "bodyScrollWidth": 1425,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 4,
+      "dom_inline_on_attrs": [
+        {
+          "attr": "onclick",
+          "id": "",
+          "name": "",
+          "snippet": "document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=\"tien_nghi_ids[]\"]').forEach(function(cb){cb.checked=tru",
+          "tag": "button"
+        },
+        {
+          "attr": "onclick",
+          "id": "",
+          "name": "",
+          "snippet": "document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=\"tien_nghi_ids[]\"]').forEach(function(cb){cb.checked=fal",
+          "tag": "button"
+        },
+        {
+          "attr": "onchange",
+          "id": "inpHotelImageFile",
+          "name": "hotel_image_file",
+          "snippet": "previewHotelUploadImage(this)",
+          "tag": "input"
+        },
+        {
+          "attr": "onchange",
+          "id": "",
+          "name": "loai_chinh_sach_thanh_toan",
+          "snippet": "var m=this.value; document.getElementById('haWrapPct').style.display=(m==='deposit_percent'?'block':'none'); document.ge",
+          "tag": "select"
+        }
+      ]
+    },
+    {
+      "page": "admin_khach_san_policy_tab",
+      "viewport": "1440x900",
+      "url": "http://localhost/BookingOne/admin/khach-san/?hotel_id=1",
+      "title": "Thông tin khách sạn – BookingOne",
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docScrollWidth": 1425,
+      "bodyScrollWidth": 1425,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 4,
+      "dom_inline_on_attrs": [
+        {
+          "attr": "onclick",
+          "id": "",
+          "name": "",
+          "snippet": "document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=\"tien_nghi_ids[]\"]').forEach(function(cb){cb.checked=tru",
+          "tag": "button"
+        },
+        {
+          "attr": "onclick",
+          "id": "",
+          "name": "",
+          "snippet": "document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=\"tien_nghi_ids[]\"]').forEach(function(cb){cb.checked=fal",
+          "tag": "button"
+        },
+        {
+          "attr": "onchange",
+          "id": "inpHotelImageFile",
+          "name": "hotel_image_file",
+          "snippet": "previewHotelUploadImage(this)",
+          "tag": "input"
+        },
+        {
+          "attr": "onchange",
+          "id": "",
+          "name": "loai_chinh_sach_thanh_toan",
+          "snippet": "var m=this.value; document.getElementById('haWrapPct').style.display=(m==='deposit_percent'?'block':'none'); document.ge",
+          "tag": "select"
+        }
+      ]
+    },
+    {
+      "page": "admin_khach_san_policy_tab",
+      "viewport": "768x1024",
+      "url": "http://localhost/BookingOne/admin/khach-san/?hotel_id=1&tab=policy",
+      "title": "Thông tin khách sạn – BookingOne",
+      "innerWidth": 768,
+      "innerHeight": 1024,
+      "docScrollWidth": 753,
+      "bodyScrollWidth": 753,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 4,
+      "dom_inline_on_attrs": [
+        {
+          "attr": "onclick",
+          "id": "",
+          "name": "",
+          "snippet": "document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=\"tien_nghi_ids[]\"]').forEach(function(cb){cb.checked=tru",
+          "tag": "button"
+        },
+        {
+          "attr": "onclick",
+          "id": "",
+          "name": "",
+          "snippet": "document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=\"tien_nghi_ids[]\"]').forEach(function(cb){cb.checked=fal",
+          "tag": "button"
+        },
+        {
+          "attr": "onchange",
+          "id": "inpHotelImageFile",
+          "name": "hotel_image_file",
+          "snippet": "previewHotelUploadImage(this)",
+          "tag": "input"
+        },
+        {
+          "attr": "onchange",
+          "id": "",
+          "name": "loai_chinh_sach_thanh_toan",
+          "snippet": "var m=this.value; document.getElementById('haWrapPct').style.display=(m==='deposit_percent'?'block':'none'); document.ge",
+          "tag": "select"
+        }
+      ]
+    },
+    {
+      "page": "admin_dat_phong",
+      "viewport": "768x1024",
+      "url": "http://localhost/BookingOne/admin/dat-phong/?hotel_id=1",
+      "title": "Quản lý booking và thanh toán – BookingOne",
+      "innerWidth": 768,
+      "innerHeight": 1024,
+      "docScrollWidth": 753,
+      "bodyScrollWidth": 753,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 0,
+      "dom_inline_on_attrs": []
+    },
+    {
+      "page": "admin_khach_san_bao_cao",
+      "viewport": "1440x900",
+      "url": "http://localhost/BookingOne/admin/khach-san/bao-cao.php?hotel_id=1",
+      "title": "Thống kê doanh thu – BookingOne",
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docScrollWidth": 1425,
+      "bodyScrollWidth": 1425,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 0,
+      "dom_inline_on_attrs": []
+    },
+    {
+      "page": "admin_khach_san_bao_cao",
+      "viewport": "768x1024",
+      "url": "http://localhost/BookingOne/admin/khach-san/bao-cao.php?hotel_id=1",
+      "title": "Thống kê doanh thu – BookingOne",
+      "innerWidth": 768,
+      "innerHeight": 1024,
+      "docScrollWidth": 753,
+      "bodyScrollWidth": 753,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 0,
+      "dom_inline_on_attrs": []
+    },
+    {
+      "page": "admin_khach_san_policy_inline_onchange_probe",
+      "viewport": "1440x900",
+      "url": "http://localhost/BookingOne/admin/khach-san/?hotel_id=1&tab=policy",
+      "title": "Thông tin khách sạn – BookingOne",
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docScrollWidth": 1425,
+      "bodyScrollWidth": 1425,
+      "overflowPx": 0,
+      "csp_events": [],
+      "csp_console_logs": [],
+      "js_errors": [],
+      "unhandled_rejections": [],
+      "console_errors": [],
+      "severe_browser_logs": [],
+      "bookingone_severe_js_errors": [],
+      "dom_inline_on_attrs_count": 4,
+      "dom_inline_on_attrs": [
+        {
+          "attr": "onclick",
+          "id": "",
+          "name": "",
+          "snippet": "document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=\"tien_nghi_ids[]\"]').forEach(function(cb){cb.checked=tru",
+          "tag": "button"
+        },
+        {
+          "attr": "onclick",
+          "id": "",
+          "name": "",
+          "snippet": "document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=\"tien_nghi_ids[]\"]').forEach(function(cb){cb.checked=fal",
+          "tag": "button"
+        },
+        {
+          "attr": "onchange",
+          "id": "inpHotelImageFile",
+          "name": "hotel_image_file",
+          "snippet": "previewHotelUploadImage(this)",
+          "tag": "input"
+        },
+        {
+          "attr": "onchange",
+          "id": "",
+          "name": "loai_chinh_sach_thanh_toan",
+          "snippet": "var m=this.value; document.getElementById('haWrapPct').style.display=(m==='deposit_percent'?'block':'none'); document.ge",
+          "tag": "select"
+        }
+      ]
+    }
+  ],
+  "journeys": {
+    "journey_1_reschedule_approval_and_idempotency": {
+      "checks": {
+        "queue_visible_before_approve": true,
+        "queue_shows_2_to_3_nights": true,
+        "queue_shows_diff_1626933": true,
+        "queue_shows_2_room_types": true,
+        "queue_shows_service_93": false,
+        "detail_714_shows_service_93": true,
+        "confirm_modal_shown": true,
+        "flash_success_shown": true,
+        "req25_status_da_duyet": true,
+        "req25_da_ap_dung_chenh_lech_1": true,
+        "req25_actor_1066_hotel_admin": true,
+        "dp714_dates_updated_2_to_3_nights": true,
+        "dp714_tong_tien_updated": true,
+        "dp714_unpaid_no_fake_paid_thanhtoan": true,
+        "datphong_gia_phong_grew_4_to_6_both_rt": true,
+        "phong_ton_shifted_both_rt_atomically": true,
+        "lich_su_ho_tro_don_logged": true,
+        "in_app_alert_logged": true,
+        "email_log_reschedule_approved_present": true,
+        "double_approve_http_409": true,
+        "double_approve_error_flash": true,
+        "double_approve_tong_tien_unchanged": true,
+        "detail_714_after_shows_3_nights_and_5130799": true
+      },
+      "flash_success": "Đã duyệt & áp dụng yêu cầu đổi ngày #25 cho đơn BK20261206B2EA2A (22/12/2026→24/12/2026 sang 22/12/2026→25/12/2026, đồng bộ 2 hạng phòng). Tăng thêm +1.626.933 ₫ · khách còn cần thanh toán 5.130.799 ₫ qua VNPAY (không tự đánh dấu đã thanh toán).",
+      "modal_title": "Duyệt yêu cầu đổi ngày #DN25",
+      "modal_message": "Xác nhận duyệt đổi ngày #DN25 cho đơn BK20261206B2EA2A sang 22/12/2026 → 25/12/2026? Hệ thống sẽ kiểm tra & dịch chuyển tồn phòng nguyên tử cho tất cả hạng phòng.",
+      "idempotency_fetch_result": {
+        "error_banner": "Yêu cầu đổi ngày #25 đã được xử lý hoặc áp dụng chênh lệch trước đó (chống áp dụng trùng).",
+        "ok": false,
+        "status": 409,
+        "success_banner": ""
+      },
+      "idempotency_form_error_flash": "Yêu cầu đổi ngày #25 đã được xử lý hoặc áp dụng chênh lệch trước đó (chống áp dụng trùng).",
+      "stock_deltas": {
+        "RT1_2026-12-21": {
+          "before_da_dat": 1,
+          "after_da_dat": 1,
+          "before_giu_cho": 1,
+          "after_giu_cho": 1,
+          "before_con_trong": 7,
+          "after_con_trong": 7,
+          "delta_da_dat": 0,
+          "delta_con_trong": 0
+        },
+        "RT1_2026-12-22": {
+          "before_da_dat": 1,
+          "after_da_dat": 1,
+          "before_giu_cho": 1,
+          "after_giu_cho": 1,
+          "before_con_trong": 7,
+          "after_con_trong": 7,
+          "delta_da_dat": 0,
+          "delta_con_trong": 0
+        },
+        "RT1_2026-12-23": {
+          "before_da_dat": 1,
+          "after_da_dat": 1,
+          "before_giu_cho": 1,
+          "after_giu_cho": 1,
+          "before_con_trong": 7,
+          "after_con_trong": 7,
+          "delta_da_dat": 0,
+          "delta_con_trong": 0
+        },
+        "RT1_2026-12-24": {
+          "before_da_dat": 0,
+          "after_da_dat": 1,
+          "before_giu_cho": 0,
+          "after_giu_cho": 1,
+          "before_con_trong": 8,
+          "after_con_trong": 7,
+          "delta_da_dat": 1,
+          "delta_con_trong": -1
+        },
+        "RT1_2026-12-25": {
+          "before_da_dat": 0,
+          "after_da_dat": 0,
+          "before_giu_cho": 0,
+          "after_giu_cho": 0,
+          "before_con_trong": 8,
+          "after_con_trong": 8,
+          "delta_da_dat": 0,
+          "delta_con_trong": 0
+        },
+        "RT1_2026-12-26": {
+          "before_da_dat": 0,
+          "after_da_dat": 0,
+          "before_giu_cho": 0,
+          "after_giu_cho": 0,
+          "before_con_trong": 8,
+          "after_con_trong": 8,
+          "delta_da_dat": 0,
+          "delta_con_trong": 0
+        },
+        "RT2_2026-12-21": {
+          "before_da_dat": 0,
+          "after_da_dat": 0,
+          "before_giu_cho": 0,
+          "after_giu_cho": 0,
+          "before_con_trong": 5,
+          "after_con_trong": 5,
+          "delta_da_dat": 0,
+          "delta_con_trong": 0
+        },
+        "RT2_2026-12-22": {
+          "before_da_dat": 1,
+          "after_da_dat": 1,
+          "before_giu_cho": 1,
+          "after_giu_cho": 1,
+          "before_con_trong": 4,
+          "after_con_trong": 4,
+          "delta_da_dat": 0,
+          "delta_con_trong": 0
+        },
+        "RT2_2026-12-23": {
+          "before_da_dat": 1,
+          "after_da_dat": 1,
+          "before_giu_cho": 1,
+          "after_giu_cho": 1,
+          "before_con_trong": 4,
+          "after_con_trong": 4,
+          "delta_da_dat": 0,
+          "delta_con_trong": 0
+        },
+        "RT2_2026-12-24": {
+          "before_da_dat": 0,
+          "after_da_dat": 1,
+          "before_giu_cho": 0,
+          "after_giu_cho": 1,
+          "before_con_trong": 5,
+          "after_con_trong": 4,
+          "delta_da_dat": 1,
+          "delta_con_trong": -1
+        },
+        "RT2_2026-12-25": {
+          "before_da_dat": 0,
+          "after_da_dat": 0,
+          "before_giu_cho": 0,
+          "after_giu_cho": 0,
+          "before_con_trong": 5,
+          "after_con_trong": 5,
+          "delta_da_dat": 0,
+          "delta_con_trong": 0
+        },
+        "RT2_2026-12-26": {
+          "before_da_dat": 0,
+          "after_da_dat": 0,
+          "before_giu_cho": 0,
+          "after_giu_cho": 0,
+          "before_con_trong": 5,
+          "after_con_trong": 5,
+          "delta_da_dat": 0,
+          "delta_con_trong": 0
+        }
+      },
+      "new_lich_su_ton_phong_count": 0,
+      "new_lich_su_ho_tro_don_count": 1,
+      "new_in_app_alerts_count": 1,
+      "email_reschedule_approved_rows": [
+        {
+          "Ma_Email_Log": "538",
+          "Ma_Dat_Phong": "714",
+          "Loai_Email": "reschedule_approved",
+          "Khoa_Chong_Trung": "reschedule_approved:714:req_25",
+          "Trang_Thai": "queued",
+          "So_Lan_Thu": "0",
+          "So_Lan_Thu_Toi_Da": "5",
+          "Tieu_De": "[BookingOne] Khách sạn đã duyệt đổi ngày đơn BK20261206B2EA2A",
+          "Thong_Bao_Loi": null,
+          "Loi_Cuoi": null,
+          "Ngay_Gui": "2026-12-06 18:44:07",
+          "Ngay_Tao": "2026-12-06 18:44:07"
+        }
+      ],
+      "email_log_recipient_domains_check": [
+        {
+          "Ma_Email_Log": "530",
+          "Loai_Email": "booking_created",
+          "Trang_Thai": "skipped",
+          "recipient_domain": "test.local",
+          "So_Lan_Thu": "0",
+          "Thong_Bao_Loi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local)."
+        },
+        {
+          "Ma_Email_Log": "531",
+          "Loai_Email": "partner_booking_created",
+          "Trang_Thai": "sent",
+          "recipient_domain": "gmail.com",
+          "So_Lan_Thu": "1",
+          "Thong_Bao_Loi": null
+        },
+        {
+          "Ma_Email_Log": "532",
+          "Loai_Email": "reschedule_requested",
+          "Trang_Thai": "skipped",
+          "recipient_domain": "test.local",
+          "So_Lan_Thu": "0",
+          "Thong_Bao_Loi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local)."
+        },
+        {
+          "Ma_Email_Log": "533",
+          "Loai_Email": "partner_reschedule_requested",
+          "Trang_Thai": "sent",
+          "recipient_domain": "gmail.com",
+          "So_Lan_Thu": "1",
+          "Thong_Bao_Loi": null
+        },
+        {
+          "Ma_Email_Log": "538",
+          "Loai_Email": "reschedule_approved",
+          "Trang_Thai": "skipped",
+          "recipient_domain": "test.local",
+          "So_Lan_Thu": "0",
+          "Thong_Bao_Loi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local)."
+        },
+        {
+          "Ma_Email_Log": "539",
+          "Loai_Email": "partner_booking_rescheduled",
+          "Trang_Thai": "sent",
+          "recipient_domain": "gmail.com",
+          "So_Lan_Thu": "1",
+          "Thong_Bao_Loi": null
+        }
+      ]
+    },
+    "journey_2_policy_ui_and_responsive_csp": {
+      "checks": {
+        "policy_ui_mode_require_approval": true,
+        "policy_ui_hours_24": true,
+        "policy_db_unmutated": true,
+        "dat_phong_1440_zero_overflow": true,
+        "dat_phong_768_zero_overflow": true,
+        "khach_san_1440_zero_overflow": true,
+        "khach_san_768_zero_overflow": true,
+        "bao_cao_1440_zero_overflow": true,
+        "bao_cao_768_zero_overflow": true
+      },
+      "policy_ui_rendered_mode": "require_approval",
+      "policy_ui_rendered_hours": "24",
+      "passive_csp_violations": 0,
+      "passive_csp_console_logs": 0,
+      "interactive_inline_handler_csp_violations": 0,
+      "total_csp_violations": 0,
+      "total_bookingone_severe_js_errors": 0,
+      "overflow_summary": {
+        "login_page_1440x900": 0,
+        "admin_post_login_landing_1440x900": 0,
+        "admin_dat_phong_before_approve_1440x900": 0,
+        "admin_dat_phong_detail_714_before_1440x900": 0,
+        "admin_dat_phong_after_approve_req25_1440x900": 0,
+        "admin_dat_phong_detail_714_after_1440x900": 0,
+        "admin_dat_phong_double_approve_409_1440x900": 0,
+        "admin_khach_san_overview_1440x900": 0,
+        "admin_khach_san_policy_tab_1440x900": 0,
+        "admin_khach_san_policy_tab_768x1024": 0,
+        "admin_dat_phong_768x1024": 0,
+        "admin_khach_san_bao_cao_1440x900": 0,
+        "admin_khach_san_bao_cao_768x1024": 0
+      },
+      "verified_csp_headers": {
+        "admin_dat_phong": {
+          "http_status": 200,
+          "has_nonce_script_src_elem": true,
+          "script_src_elem_unsafe_inline": false,
+          "script_src_attr": "script-src-attr 'none'",
+          "policy_template": "default-src 'self' https: data: blob:; script-src 'self' 'nonce-<REDACTED>' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com; script-src-elem 'self' 'nonce-<REDACTED>' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self' https:; form-action 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+        },
+        "admin_khach_san": {
+          "http_status": 200,
+          "has_nonce_script_src_elem": true,
+          "script_src_elem_unsafe_inline": false,
+          "script_src_attr": "script-src-attr 'unsafe-inline'",
+          "policy_template": "default-src 'self' https: data: blob:; script-src 'self' 'nonce-<REDACTED>' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com; script-src-elem 'self' 'nonce-<REDACTED>' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self' https:; form-action 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+        },
+        "admin_bao_cao": {
+          "http_status": 200,
+          "has_nonce_script_src_elem": true,
+          "script_src_elem_unsafe_inline": false,
+          "script_src_attr": "script-src-attr 'none'",
+          "policy_template": "default-src 'self' https: data: blob:; script-src 'self' 'nonce-<REDACTED>' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com; script-src-elem 'self' 'nonce-<REDACTED>' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self' https:; form-action 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+        }
+      },
+      "csp_violations_count": 0
+    }
+  },
+  "defects_and_observations": [
+    {
+      "id": "OBS-HADM-BC174-01",
+      "severity": "low",
+      "category": "ui_completeness",
+      "title": "#haRescheduleQueue row omits booked add-on service summary (service #93)",
+      "detail": "In admin/includes/ha-views/booking.php (#haRescheduleQueue), pending request #DN25 displays both room types ('Phòng Superior Twin x1, Phòng Deluxe Double x1', 'Đa phòng (2 hạng)'), dates (22/12->24/12 to 22/12->25/12, 2->3 nights), and financial diff (+1.626.933 VND, new total 5.130.799 VND), while add-on service #93 ('Đưa đón sân bay nội bộ', 300.000 VND) is shown in the Booking #714 detail view (?view_id=714) and preserved in DATPHONG_DICHVU + YEU_CAU_DOI_NGAY.Snapshot_Phong_Json, not summarized inline in the queue row."
+    },
+    {
+      "id": "OBS-HADM-BC174-02",
+      "severity": "low",
+      "category": "csp_hardening_transitional",
+      "title": "admin/khach-san/index.php uses transitional script-src-attr 'unsafe-inline' for 4 legacy inline on* attributes",
+      "detail": "Zero runtime Chrome securitypolicyviolation events occurred on any Hotel Admin page (0 passive + 0 interactive). Both admin/dat-phong/?hotel_id=1 and admin/khach-san/bao-cao.php?hotel_id=1 enforce strict per-request nonce script-src-elem AND script-src-attr 'none' with 0 inline on* attributes. admin/khach-san/?hotel_id=1 still has 4 legacy inline attributes (2 onclick on amenities Select/Deselect All, 2 onchange on hotel image preview & deposit policy select) covered by the intentional transitional allowlist in config/config.php:128 (script-src-attr 'unsafe-inline'); migrating those 4 attributes to delegated listeners would allow strict script-src-attr 'none' there too.",
+      "inline_attrs_count": 4
+    },
+    {
+      "id": "OBS-HADM-BC174-03",
+      "severity": "cosmetic",
+      "category": "ui_typography",
+      "title": "Long option label slightly truncated inside #haSelDateChangeMode select box",
+      "detail": "On admin/khach-san/?hotel_id=1&tab=policy (1440x900 & 768x1024), the selected option label 'Cần khách sạn xét duyệt (require_approval — Mặc định)' clips slightly at the right edge of the half-width select control; full state is clear via the adjacent 'Cần KS xét duyệt · Hạn 24 giờ' badge and functional behavior is unaffected."
+    }
+  ],
+  "hash_restoration": {
+    "user_id": 1066,
+    "bit_for_bit_identical": true,
+    "hash_length": 60,
+    "sha256_prefix": "2cbfb822844c",
+    "verified_at": "2026-12-06T18:46:35"
+  },
+  "db_before": {
+    "label": "BEFORE_APPROVAL",
+    "captured_at": "2026-12-06T18:43:57",
+    "req_25": [
+      {
+        "Ma_Yeu_Cau_Doi_Ngay": "25",
+        "Ma_Dat_Phong": "714",
+        "Ma_Khach_San": "1",
+        "Ma_Nguoi_Dung": "613",
+        "Ngay_Nhan_Cu": "2026-12-22",
+        "Ngay_Tra_Cu": "2026-12-24",
+        "So_Dem_Cu": "2",
+        "Ngay_Nhan_Moi": "2026-12-22",
+        "Ngay_Tra_Moi": "2026-12-25",
+        "So_Dem_Moi": "3",
+        "Snapshot_Phong_Json": "{\"room_lines\":[{\"ma_dat_phong_phong\":554,\"ma_loai_phong\":1,\"ten_loai_phong\":\"Phòng Superior Twin\",\"so_luong_phong\":1,\"so_nguoi_lon\":1,\"so_tre_em\":0,\"gia_moi_dem_cu\":429030,\"thanh_tien_cu\":858060,\"gia_moi_dem_moi\":429030,\"thanh_tien_moi\":1287090,\"nightly_breakdown\":[{\"ngay\":\"2026-12-22\",\"gia\":429030},{\"ngay\":\"2026-12-23\",\"gia\":429030},{\"ngay\":\"2026-12-24\",\"gia\":429030}]},{\"ma_dat_phong_phong\":555,\"ma_loai_phong\":2,\"ten_loai_phong\":\"Phòng Deluxe Double\",\"so_luong_phong\":1,\"so_nguoi_lon\":1,\"so_tre_em\":0,\"gia_moi_dem_cu\":1050000,\"thanh_tien_cu\":2100000,\"gia_moi_dem_moi\":1050000,\"thanh_tien_moi\":3150000,\"nightly_breakdown\":[{\"ngay\":\"2026-12-22\",\"gia\":1050000},{\"ngay\":\"2026-12-23\",\"gia\":1050000},{\"ngay\":\"2026-12-24\",\"gia\":1050000}]}],\"guests_count\":2,\"services\":[{\"ma_dich_vu\":93,\"ten_dich_vu\":\"Đưa đón sân bay nội bộ\",\"so_luong\":1,\"thanh_tien\":300000}]}",
+        "Tien_Phong_Cu": "2958060.00",
+        "Tien_Phong_Moi": "4437090.00",
+        "Tien_Dich_Vu": "300000.00",
+        "Thue_Phi_Cu": "295806.00",
+        "Thue_Phi_Moi": "443709.00",
+        "Ty_Le_Thue_Phi": "10.00",
+        "Giam_Gia_Ma_Cu": "0.00",
+        "Giam_Gia_Ma_Moi": "0.00",
+        "Giam_Gia_Diem_Cu": "50000.00",
+        "Giam_Gia_Diem_Moi": "50000.00",
+        "Tong_Tien_Cu": "3503866.00",
+        "Tong_Tien_Moi": "5130799.00",
+        "Chenh_Lech_Tien": "1626933.00",
+        "Da_Thanh_Toan_Luc_Gui": "0.00",
+        "Con_Thieu_Sau_Doi": "5130799.00",
+        "Tra_Du_Sau_Doi": "0.00",
+        "Trang_Thai": "cho_duyet",
+        "Han_Xu_Ly": "2026-12-07 18:34:27",
+        "Ly_Do_Khach": "Test QA duyet doi ngay da phong",
+        "Ly_Do_Xu_Ly": null,
+        "Ma_Nguoi_Xu_Ly": null,
+        "Vai_Tro_Xu_Ly": null,
+        "Da_Ap_Dung_Chenh_Lech": "0",
+        "Ngay_Xu_Ly": null,
+        "Ngay_Tao": "2026-12-06 18:34:27",
+        "Ngay_Cap_Nhat": "2026-12-06 18:34:27"
+      }
+    ],
+    "datphong_714": [
+      {
+        "Ma_Dat_Phong": "714",
+        "Ma_Don_Dat_Phong": "BK20261206B2EA2A",
+        "Ma_Khach_San": "1",
+        "Ngay_Nhan_Phong": "2026-12-22",
+        "Ngay_Tra_Phong": "2026-12-24",
+        "So_Dem": "2",
+        "Tam_Tinh": "2958060.00",
+        "So_Tien_Giam": "50000.00",
+        "Thue_Phi": "295806.00",
+        "Tong_Tien": "3503866.00",
+        "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Thoi_Han_Giu_Cho": "2026-12-06 19:04:16",
+        "Da_Giai_Phong_Giu_Cho": "0",
+        "Ngay_Cap_Nhat": "2026-12-06 18:34:16"
+      }
+    ],
+    "datphong_phong_714": [
+      {
+        "Ma_Dat_Phong_Phong": "554",
+        "Ma_Loai_Phong": "1",
+        "Ten_Loai_Phong": "Phòng Superior Twin",
+        "So_Luong_Phong": "1",
+        "So_Nguoi_Lon": "1",
+        "So_Tre_Em": "0",
+        "Gia_Moi_Dem": "429030.00",
+        "Thanh_Tien": "858060.00"
+      },
+      {
+        "Ma_Dat_Phong_Phong": "555",
+        "Ma_Loai_Phong": "2",
+        "Ten_Loai_Phong": "Phòng Deluxe Double",
+        "So_Luong_Phong": "1",
+        "So_Nguoi_Lon": "1",
+        "So_Tre_Em": "0",
+        "Gia_Moi_Dem": "1050000.00",
+        "Thanh_Tien": "2100000.00"
+      }
+    ],
+    "datphong_gia_phong_714": [
+      {
+        "Ma_Dat_Phong_Gia_Phong": "807",
+        "Ma_Dat_Phong_Phong": "554",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-22",
+        "Gia_Moi_Dem": "429030.00"
+      },
+      {
+        "Ma_Dat_Phong_Gia_Phong": "808",
+        "Ma_Dat_Phong_Phong": "554",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-23",
+        "Gia_Moi_Dem": "429030.00"
+      },
+      {
+        "Ma_Dat_Phong_Gia_Phong": "809",
+        "Ma_Dat_Phong_Phong": "555",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-22",
+        "Gia_Moi_Dem": "1050000.00"
+      },
+      {
+        "Ma_Dat_Phong_Gia_Phong": "810",
+        "Ma_Dat_Phong_Phong": "555",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-23",
+        "Gia_Moi_Dem": "1050000.00"
+      }
+    ],
+    "datphong_dichvu_714": [
+      {
+        "Ma_DP_Dich_Vu": "147",
+        "Ma_Dich_Vu": "93",
+        "Ten_Dich_Vu": "Đưa đón sân bay nội bộ",
+        "So_Luong": "1",
+        "Don_Gia": "300000.00",
+        "Thanh_Tien": "300000.00",
+        "Ghi_Chu": "Thu phí (lượt)"
+      }
+    ],
+    "phong_ton_rt1_rt2": [
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-21",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "7",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-22",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "7",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-23",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "7",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-24",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "8",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-25",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "8",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-26",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "8",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-21",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "5",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-22",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "4",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-23",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "4",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-24",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "5",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-25",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "5",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-26",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "5",
+        "Nguon_Cap_Nhat": "admin_manual"
+      }
+    ],
+    "thanhtoan_714": [
+      {
+        "Ma_Thanh_Toan": "539",
+        "Ma_Dat_Phong": "714",
+        "Cong_Thanh_Toan": "vnpay",
+        "So_Tien": "875967.00",
+        "Trang_Thai": "cho_thanh_toan",
+        "Nguon_Du_Lieu_Giao_Dich": "vnpay_sandbox",
+        "Moi_Truong_Du_Lieu": "sandbox",
+        "Ngay_Thanh_Toan": "2026-12-06 18:34:17"
+      }
+    ],
+    "lich_su_ho_tro_don_714": [],
+    "lich_su_ton_phong_recent": [],
+    "tinnhan_khachsan_714": [
+      {
+        "Ma_Tin_Nhan": "58",
+        "Ma_Nguoi_Dung": "613",
+        "Ma_Khach_San": "1",
+        "Ma_Dat_Phong": "714",
+        "Vai_Tro_Gui": "operator",
+        "Ma_Nguoi_Gui": "613",
+        "Noi_Dung": "[Đã gửi yêu cầu đổi ngày #25] Đơn BK20261206B2EA2A đã gửi yêu cầu đổi ngày sang 22/12/2026 → 25/12/2026 (chênh lệch dự kiến +1.626.933 ₫), đang chờ khách sạn xét duyệt trước 18:34 07/12/2026.",
+        "Da_Doc": "0",
+        "Ngay_Gui": "2026-12-06 18:34:27"
+      }
+    ],
+    "email_log_714": [
+      {
+        "Ma_Email_Log": "530",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "booking_created",
+        "Khoa_Chong_Trung": "booking_created:714",
+        "Trang_Thai": "skipped",
+        "So_Lan_Thu": "0",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne] Đã ghi nhận đặt phòng BK20261206B2EA2A – Chưa đặt cọc (25%)",
+        "Thong_Bao_Loi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local).",
+        "Loi_Cuoi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local).",
+        "Ngay_Gui": "2026-12-06 18:34:17",
+        "Ngay_Tao": "2026-12-06 18:34:17"
+      },
+      {
+        "Ma_Email_Log": "531",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "partner_booking_created",
+        "Khoa_Chong_Trung": "partner_booking_created:714",
+        "Trang_Thai": "sent",
+        "So_Lan_Thu": "1",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne Đối tác] Có đơn đặt phòng mới BK20261206B2EA2A tại Saigon Central Hotel",
+        "Thong_Bao_Loi": null,
+        "Loi_Cuoi": null,
+        "Ngay_Gui": "2026-12-06 18:36:16",
+        "Ngay_Tao": "2026-12-06 18:34:17"
+      },
+      {
+        "Ma_Email_Log": "532",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "reschedule_requested",
+        "Khoa_Chong_Trung": "reschedule_requested:714:req_25",
+        "Trang_Thai": "skipped",
+        "So_Lan_Thu": "0",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne] Đã tiếp nhận yêu cầu đổi ngày đơn BK20261206B2EA2A",
+        "Thong_Bao_Loi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local).",
+        "Loi_Cuoi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local).",
+        "Ngay_Gui": "2026-12-06 18:34:27",
+        "Ngay_Tao": "2026-12-06 18:34:27"
+      },
+      {
+        "Ma_Email_Log": "533",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "partner_reschedule_requested",
+        "Khoa_Chong_Trung": "partner_reschedule_requested:714:req_25",
+        "Trang_Thai": "sent",
+        "So_Lan_Thu": "1",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne Đối tác] Yêu cầu đổi ngày mới cho đơn BK20261206B2EA2A tại Saigon Central Hotel",
+        "Thong_Bao_Loi": null,
+        "Loi_Cuoi": null,
+        "Ngay_Gui": "2026-12-06 18:36:20",
+        "Ngay_Tao": "2026-12-06 18:34:27"
+      }
+    ],
+    "chinhsach_hotel_1": [
+      {
+        "Ma_Chinh_Sach": "1",
+        "Ma_Khach_San": "1",
+        "Che_Do_Doi_Ngay": "require_approval",
+        "Han_Xu_Ly_Doi_Ngay_Gio": "24",
+        "Loai_Chinh_Sach_Thanh_Toan": "deposit_percent",
+        "Ty_Le_Coc": "25.00",
+        "Trang_Thai_Xac_Minh_Chinh_Sach": "da_xac_minh"
+      }
+    ]
+  },
+  "db_after_approval": {
+    "label": "AFTER_APPROVAL",
+    "captured_at": "2026-12-06T18:44:09",
+    "req_25": [
+      {
+        "Ma_Yeu_Cau_Doi_Ngay": "25",
+        "Ma_Dat_Phong": "714",
+        "Ma_Khach_San": "1",
+        "Ma_Nguoi_Dung": "613",
+        "Ngay_Nhan_Cu": "2026-12-22",
+        "Ngay_Tra_Cu": "2026-12-24",
+        "So_Dem_Cu": "2",
+        "Ngay_Nhan_Moi": "2026-12-22",
+        "Ngay_Tra_Moi": "2026-12-25",
+        "So_Dem_Moi": "3",
+        "Snapshot_Phong_Json": "{\"room_lines\":[{\"ma_dat_phong_phong\":554,\"ma_loai_phong\":1,\"ten_loai_phong\":\"Phòng Superior Twin\",\"so_luong_phong\":1,\"so_nguoi_lon\":1,\"so_tre_em\":0,\"gia_moi_dem_cu\":429030,\"thanh_tien_cu\":858060,\"gia_moi_dem_moi\":429030,\"thanh_tien_moi\":1287090},{\"ma_dat_phong_phong\":555,\"ma_loai_phong\":2,\"ten_loai_phong\":\"Phòng Deluxe Double\",\"so_luong_phong\":1,\"so_nguoi_lon\":1,\"so_tre_em\":0,\"gia_moi_dem_cu\":1050000,\"thanh_tien_cu\":2100000,\"gia_moi_dem_moi\":1050000,\"thanh_tien_moi\":3150000}],\"guests_count\":2,\"services\":[{\"ma_dich_vu\":93,\"ten_dich_vu\":\"Đưa đón sân bay nội bộ\",\"so_luong\":1,\"thanh_tien\":300000}]}",
+        "Tien_Phong_Cu": "2958060.00",
+        "Tien_Phong_Moi": "4437090.00",
+        "Tien_Dich_Vu": "300000.00",
+        "Thue_Phi_Cu": "295806.00",
+        "Thue_Phi_Moi": "443709.00",
+        "Ty_Le_Thue_Phi": "10.00",
+        "Giam_Gia_Ma_Cu": "0.00",
+        "Giam_Gia_Ma_Moi": "0.00",
+        "Giam_Gia_Diem_Cu": "50000.00",
+        "Giam_Gia_Diem_Moi": "50000.00",
+        "Tong_Tien_Cu": "3503866.00",
+        "Tong_Tien_Moi": "5130799.00",
+        "Chenh_Lech_Tien": "1626933.00",
+        "Da_Thanh_Toan_Luc_Gui": "0.00",
+        "Con_Thieu_Sau_Doi": "5130799.00",
+        "Tra_Du_Sau_Doi": "0.00",
+        "Trang_Thai": "da_duyet",
+        "Han_Xu_Ly": "2026-12-07 18:34:27",
+        "Ly_Do_Khach": "Test QA duyet doi ngay da phong",
+        "Ly_Do_Xu_Ly": "Duyet QA BC174 da phong #25",
+        "Ma_Nguoi_Xu_Ly": "1066",
+        "Vai_Tro_Xu_Ly": "hotel_admin",
+        "Da_Ap_Dung_Chenh_Lech": "1",
+        "Ngay_Xu_Ly": "2026-12-06 18:44:07",
+        "Ngay_Tao": "2026-12-06 18:34:27",
+        "Ngay_Cap_Nhat": "2026-12-06 18:44:07"
+      }
+    ],
+    "datphong_714": [
+      {
+        "Ma_Dat_Phong": "714",
+        "Ma_Don_Dat_Phong": "BK20261206B2EA2A",
+        "Ma_Khach_San": "1",
+        "Ngay_Nhan_Phong": "2026-12-22",
+        "Ngay_Tra_Phong": "2026-12-25",
+        "So_Dem": "3",
+        "Tam_Tinh": "4437090.00",
+        "So_Tien_Giam": "50000.00",
+        "Thue_Phi": "443709.00",
+        "Tong_Tien": "5130799.00",
+        "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Thoi_Han_Giu_Cho": "2026-12-06 19:04:16",
+        "Da_Giai_Phong_Giu_Cho": "0",
+        "Ngay_Cap_Nhat": "2026-12-06 18:44:07"
+      }
+    ],
+    "datphong_phong_714": [
+      {
+        "Ma_Dat_Phong_Phong": "554",
+        "Ma_Loai_Phong": "1",
+        "Ten_Loai_Phong": "Phòng Superior Twin",
+        "So_Luong_Phong": "1",
+        "So_Nguoi_Lon": "1",
+        "So_Tre_Em": "0",
+        "Gia_Moi_Dem": "429030.00",
+        "Thanh_Tien": "1287090.00"
+      },
+      {
+        "Ma_Dat_Phong_Phong": "555",
+        "Ma_Loai_Phong": "2",
+        "Ten_Loai_Phong": "Phòng Deluxe Double",
+        "So_Luong_Phong": "1",
+        "So_Nguoi_Lon": "1",
+        "So_Tre_Em": "0",
+        "Gia_Moi_Dem": "1050000.00",
+        "Thanh_Tien": "3150000.00"
+      }
+    ],
+    "datphong_gia_phong_714": [
+      {
+        "Ma_Dat_Phong_Gia_Phong": "811",
+        "Ma_Dat_Phong_Phong": "554",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-22",
+        "Gia_Moi_Dem": "429030.00"
+      },
+      {
+        "Ma_Dat_Phong_Gia_Phong": "812",
+        "Ma_Dat_Phong_Phong": "554",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-23",
+        "Gia_Moi_Dem": "429030.00"
+      },
+      {
+        "Ma_Dat_Phong_Gia_Phong": "813",
+        "Ma_Dat_Phong_Phong": "554",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-24",
+        "Gia_Moi_Dem": "429030.00"
+      },
+      {
+        "Ma_Dat_Phong_Gia_Phong": "814",
+        "Ma_Dat_Phong_Phong": "555",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-22",
+        "Gia_Moi_Dem": "1050000.00"
+      },
+      {
+        "Ma_Dat_Phong_Gia_Phong": "815",
+        "Ma_Dat_Phong_Phong": "555",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-23",
+        "Gia_Moi_Dem": "1050000.00"
+      },
+      {
+        "Ma_Dat_Phong_Gia_Phong": "816",
+        "Ma_Dat_Phong_Phong": "555",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-24",
+        "Gia_Moi_Dem": "1050000.00"
+      }
+    ],
+    "datphong_dichvu_714": [
+      {
+        "Ma_DP_Dich_Vu": "147",
+        "Ma_Dich_Vu": "93",
+        "Ten_Dich_Vu": "Đưa đón sân bay nội bộ",
+        "So_Luong": "1",
+        "Don_Gia": "300000.00",
+        "Thanh_Tien": "300000.00",
+        "Ghi_Chu": "Thu phí (lượt)"
+      }
+    ],
+    "phong_ton_rt1_rt2": [
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-21",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "7",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-22",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "7",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-23",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "7",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-24",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "7",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-25",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "8",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-26",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "8",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-21",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "5",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-22",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "4",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-23",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "4",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-24",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "4",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-25",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "5",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-26",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "5",
+        "Nguon_Cap_Nhat": "admin_manual"
+      }
+    ],
+    "thanhtoan_714": [
+      {
+        "Ma_Thanh_Toan": "539",
+        "Ma_Dat_Phong": "714",
+        "Cong_Thanh_Toan": "vnpay",
+        "So_Tien": "875967.00",
+        "Trang_Thai": "cho_thanh_toan",
+        "Nguon_Du_Lieu_Giao_Dich": "vnpay_sandbox",
+        "Moi_Truong_Du_Lieu": "sandbox",
+        "Ngay_Thanh_Toan": "2026-12-06 18:34:17"
+      }
+    ],
+    "lich_su_ho_tro_don_714": [
+      {
+        "Ma_Ho_Tro": "309",
+        "Ma_Dat_Phong": "714",
+        "Ma_Nguoi_Thuc_Hien": "1066",
+        "Vai_Tro_Thuc_Hien": "hotel_admin",
+        "Thao_Tac": "change_date",
+        "Ngay_Nhan_Truoc": "2026-12-22",
+        "Ngay_Tra_Truoc": "2026-12-24",
+        "Ngay_Nhan_Sau": "2026-12-22",
+        "Ngay_Tra_Sau": "2026-12-25",
+        "Tong_Tien_Truoc": "3503866.00",
+        "Tong_Tien_Sau": "5130799.00",
+        "Chenh_Lech_Tien": "1626933.00",
+        "Da_Thanh_Toan": "0.00",
+        "Ly_Do": "Duyệt yêu cầu đổi ngày #25 (22/12/2026→24/12/2026 sang 22/12/2026→25/12/2026) · Duyet QA BC174 da phong #25",
+        "Ngay_Thuc_Hien": "2026-12-06 18:44:07"
+      }
+    ],
+    "lich_su_ton_phong_recent": [],
+    "tinnhan_khachsan_714": [
+      {
+        "Ma_Tin_Nhan": "58",
+        "Ma_Nguoi_Dung": "613",
+        "Ma_Khach_San": "1",
+        "Ma_Dat_Phong": "714",
+        "Vai_Tro_Gui": "operator",
+        "Ma_Nguoi_Gui": "613",
+        "Noi_Dung": "[Đã gửi yêu cầu đổi ngày #25] Đơn BK20261206B2EA2A đã gửi yêu cầu đổi ngày sang 22/12/2026 → 25/12/2026 (chênh lệch dự kiến +1.626.933 ₫), đang chờ khách sạn xét duyệt trước 18:34 07/12/2026.",
+        "Da_Doc": "0",
+        "Ngay_Gui": "2026-12-06 18:34:27"
+      },
+      {
+        "Ma_Tin_Nhan": "59",
+        "Ma_Nguoi_Dung": "613",
+        "Ma_Khach_San": "1",
+        "Ma_Dat_Phong": "714",
+        "Vai_Tro_Gui": "hotel_admin",
+        "Ma_Nguoi_Gui": "1066",
+        "Noi_Dung": "[Yêu cầu đổi ngày #25 đã được duyệt] Yêu cầu đổi ngày #25 cho đơn BK20261206B2EA2A đã được duyệt sang lịch mới 22/12/2026 → 25/12/2026 (3 đêm). Phát sinh tăng +1.626.933 ₫; vui lòng thanh toán phần còn lại 5.130.799 ₫ qua VNPAY trong trang chi tiết đơn.",
+        "Da_Doc": "0",
+        "Ngay_Gui": "2026-12-06 18:44:07"
+      }
+    ],
+    "email_log_714": [
+      {
+        "Ma_Email_Log": "530",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "booking_created",
+        "Khoa_Chong_Trung": "booking_created:714",
+        "Trang_Thai": "skipped",
+        "So_Lan_Thu": "0",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne] Đã ghi nhận đặt phòng BK20261206B2EA2A – Chưa đặt cọc (25%)",
+        "Thong_Bao_Loi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local).",
+        "Loi_Cuoi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local).",
+        "Ngay_Gui": "2026-12-06 18:34:17",
+        "Ngay_Tao": "2026-12-06 18:34:17"
+      },
+      {
+        "Ma_Email_Log": "531",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "partner_booking_created",
+        "Khoa_Chong_Trung": "partner_booking_created:714",
+        "Trang_Thai": "sent",
+        "So_Lan_Thu": "1",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne Đối tác] Có đơn đặt phòng mới BK20261206B2EA2A tại Saigon Central Hotel",
+        "Thong_Bao_Loi": null,
+        "Loi_Cuoi": null,
+        "Ngay_Gui": "2026-12-06 18:36:16",
+        "Ngay_Tao": "2026-12-06 18:34:17"
+      },
+      {
+        "Ma_Email_Log": "532",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "reschedule_requested",
+        "Khoa_Chong_Trung": "reschedule_requested:714:req_25",
+        "Trang_Thai": "skipped",
+        "So_Lan_Thu": "0",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne] Đã tiếp nhận yêu cầu đổi ngày đơn BK20261206B2EA2A",
+        "Thong_Bao_Loi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local).",
+        "Loi_Cuoi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local).",
+        "Ngay_Gui": "2026-12-06 18:34:27",
+        "Ngay_Tao": "2026-12-06 18:34:27"
+      },
+      {
+        "Ma_Email_Log": "533",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "partner_reschedule_requested",
+        "Khoa_Chong_Trung": "partner_reschedule_requested:714:req_25",
+        "Trang_Thai": "sent",
+        "So_Lan_Thu": "1",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne Đối tác] Yêu cầu đổi ngày mới cho đơn BK20261206B2EA2A tại Saigon Central Hotel",
+        "Thong_Bao_Loi": null,
+        "Loi_Cuoi": null,
+        "Ngay_Gui": "2026-12-06 18:36:20",
+        "Ngay_Tao": "2026-12-06 18:34:27"
+      },
+      {
+        "Ma_Email_Log": "538",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "reschedule_approved",
+        "Khoa_Chong_Trung": "reschedule_approved:714:req_25",
+        "Trang_Thai": "queued",
+        "So_Lan_Thu": "0",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne] Khách sạn đã duyệt đổi ngày đơn BK20261206B2EA2A",
+        "Thong_Bao_Loi": null,
+        "Loi_Cuoi": null,
+        "Ngay_Gui": "2026-12-06 18:44:07",
+        "Ngay_Tao": "2026-12-06 18:44:07"
+      },
+      {
+        "Ma_Email_Log": "539",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "partner_booking_rescheduled",
+        "Khoa_Chong_Trung": "partner_booking_rescheduled:714:req_25",
+        "Trang_Thai": "queued",
+        "So_Lan_Thu": "0",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne Đối tác] Đơn BK20261206B2EA2A tại Saigon Central Hotel vừa đổi ngày lưu trú",
+        "Thong_Bao_Loi": null,
+        "Loi_Cuoi": null,
+        "Ngay_Gui": "2026-12-06 18:44:07",
+        "Ngay_Tao": "2026-12-06 18:44:07"
+      }
+    ],
+    "chinhsach_hotel_1": [
+      {
+        "Ma_Chinh_Sach": "1",
+        "Ma_Khach_San": "1",
+        "Che_Do_Doi_Ngay": "require_approval",
+        "Han_Xu_Ly_Doi_Ngay_Gio": "24",
+        "Loai_Chinh_Sach_Thanh_Toan": "deposit_percent",
+        "Ty_Le_Coc": "25.00",
+        "Trang_Thai_Xac_Minh_Chinh_Sach": "da_xac_minh"
+      }
+    ]
+  },
+  "db_after_idempotency": {
+    "label": "AFTER_IDEMPOTENCY_2ND_POST",
+    "captured_at": "2026-12-06T18:44:12",
+    "req_25": [
+      {
+        "Ma_Yeu_Cau_Doi_Ngay": "25",
+        "Ma_Dat_Phong": "714",
+        "Ma_Khach_San": "1",
+        "Ma_Nguoi_Dung": "613",
+        "Ngay_Nhan_Cu": "2026-12-22",
+        "Ngay_Tra_Cu": "2026-12-24",
+        "So_Dem_Cu": "2",
+        "Ngay_Nhan_Moi": "2026-12-22",
+        "Ngay_Tra_Moi": "2026-12-25",
+        "So_Dem_Moi": "3",
+        "Snapshot_Phong_Json": "{\"room_lines\":[{\"ma_dat_phong_phong\":554,\"ma_loai_phong\":1,\"ten_loai_phong\":\"Phòng Superior Twin\",\"so_luong_phong\":1,\"so_nguoi_lon\":1,\"so_tre_em\":0,\"gia_moi_dem_cu\":429030,\"thanh_tien_cu\":858060,\"gia_moi_dem_moi\":429030,\"thanh_tien_moi\":1287090},{\"ma_dat_phong_phong\":555,\"ma_loai_phong\":2,\"ten_loai_phong\":\"Phòng Deluxe Double\",\"so_luong_phong\":1,\"so_nguoi_lon\":1,\"so_tre_em\":0,\"gia_moi_dem_cu\":1050000,\"thanh_tien_cu\":2100000,\"gia_moi_dem_moi\":1050000,\"thanh_tien_moi\":3150000}],\"guests_count\":2,\"services\":[{\"ma_dich_vu\":93,\"ten_dich_vu\":\"Đưa đón sân bay nội bộ\",\"so_luong\":1,\"thanh_tien\":300000}]}",
+        "Tien_Phong_Cu": "2958060.00",
+        "Tien_Phong_Moi": "4437090.00",
+        "Tien_Dich_Vu": "300000.00",
+        "Thue_Phi_Cu": "295806.00",
+        "Thue_Phi_Moi": "443709.00",
+        "Ty_Le_Thue_Phi": "10.00",
+        "Giam_Gia_Ma_Cu": "0.00",
+        "Giam_Gia_Ma_Moi": "0.00",
+        "Giam_Gia_Diem_Cu": "50000.00",
+        "Giam_Gia_Diem_Moi": "50000.00",
+        "Tong_Tien_Cu": "3503866.00",
+        "Tong_Tien_Moi": "5130799.00",
+        "Chenh_Lech_Tien": "1626933.00",
+        "Da_Thanh_Toan_Luc_Gui": "0.00",
+        "Con_Thieu_Sau_Doi": "5130799.00",
+        "Tra_Du_Sau_Doi": "0.00",
+        "Trang_Thai": "da_duyet",
+        "Han_Xu_Ly": "2026-12-07 18:34:27",
+        "Ly_Do_Khach": "Test QA duyet doi ngay da phong",
+        "Ly_Do_Xu_Ly": "Duyet QA BC174 da phong #25",
+        "Ma_Nguoi_Xu_Ly": "1066",
+        "Vai_Tro_Xu_Ly": "hotel_admin",
+        "Da_Ap_Dung_Chenh_Lech": "1",
+        "Ngay_Xu_Ly": "2026-12-06 18:44:07",
+        "Ngay_Tao": "2026-12-06 18:34:27",
+        "Ngay_Cap_Nhat": "2026-12-06 18:44:07"
+      }
+    ],
+    "datphong_714": [
+      {
+        "Ma_Dat_Phong": "714",
+        "Ma_Don_Dat_Phong": "BK20261206B2EA2A",
+        "Ma_Khach_San": "1",
+        "Ngay_Nhan_Phong": "2026-12-22",
+        "Ngay_Tra_Phong": "2026-12-25",
+        "So_Dem": "3",
+        "Tam_Tinh": "4437090.00",
+        "So_Tien_Giam": "50000.00",
+        "Thue_Phi": "443709.00",
+        "Tong_Tien": "5130799.00",
+        "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Thoi_Han_Giu_Cho": "2026-12-06 19:04:16",
+        "Da_Giai_Phong_Giu_Cho": "0",
+        "Ngay_Cap_Nhat": "2026-12-06 18:44:07"
+      }
+    ],
+    "datphong_phong_714": [
+      {
+        "Ma_Dat_Phong_Phong": "554",
+        "Ma_Loai_Phong": "1",
+        "Ten_Loai_Phong": "Phòng Superior Twin",
+        "So_Luong_Phong": "1",
+        "So_Nguoi_Lon": "1",
+        "So_Tre_Em": "0",
+        "Gia_Moi_Dem": "429030.00",
+        "Thanh_Tien": "1287090.00"
+      },
+      {
+        "Ma_Dat_Phong_Phong": "555",
+        "Ma_Loai_Phong": "2",
+        "Ten_Loai_Phong": "Phòng Deluxe Double",
+        "So_Luong_Phong": "1",
+        "So_Nguoi_Lon": "1",
+        "So_Tre_Em": "0",
+        "Gia_Moi_Dem": "1050000.00",
+        "Thanh_Tien": "3150000.00"
+      }
+    ],
+    "datphong_gia_phong_714": [
+      {
+        "Ma_Dat_Phong_Gia_Phong": "811",
+        "Ma_Dat_Phong_Phong": "554",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-22",
+        "Gia_Moi_Dem": "429030.00"
+      },
+      {
+        "Ma_Dat_Phong_Gia_Phong": "812",
+        "Ma_Dat_Phong_Phong": "554",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-23",
+        "Gia_Moi_Dem": "429030.00"
+      },
+      {
+        "Ma_Dat_Phong_Gia_Phong": "813",
+        "Ma_Dat_Phong_Phong": "554",
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-24",
+        "Gia_Moi_Dem": "429030.00"
+      },
+      {
+        "Ma_Dat_Phong_Gia_Phong": "814",
+        "Ma_Dat_Phong_Phong": "555",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-22",
+        "Gia_Moi_Dem": "1050000.00"
+      },
+      {
+        "Ma_Dat_Phong_Gia_Phong": "815",
+        "Ma_Dat_Phong_Phong": "555",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-23",
+        "Gia_Moi_Dem": "1050000.00"
+      },
+      {
+        "Ma_Dat_Phong_Gia_Phong": "816",
+        "Ma_Dat_Phong_Phong": "555",
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-24",
+        "Gia_Moi_Dem": "1050000.00"
+      }
+    ],
+    "datphong_dichvu_714": [
+      {
+        "Ma_DP_Dich_Vu": "147",
+        "Ma_Dich_Vu": "93",
+        "Ten_Dich_Vu": "Đưa đón sân bay nội bộ",
+        "So_Luong": "1",
+        "Don_Gia": "300000.00",
+        "Thanh_Tien": "300000.00",
+        "Ghi_Chu": "Thu phí (lượt)"
+      }
+    ],
+    "phong_ton_rt1_rt2": [
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-21",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "7",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-22",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "7",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-23",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "7",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-24",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "7",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-25",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "8",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "1",
+        "Ngay_Luu_Tru": "2026-12-26",
+        "Tong_So_Phong": "8",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "8",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-21",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "5",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-22",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "4",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-23",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "4",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-24",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "1",
+        "So_Phong_Giu_Cho": "1",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "4",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-25",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "5",
+        "Nguon_Cap_Nhat": "admin_manual"
+      },
+      {
+        "Ma_Loai_Phong": "2",
+        "Ngay_Luu_Tru": "2026-12-26",
+        "Tong_So_Phong": "5",
+        "So_Phong_Da_Dat": "0",
+        "So_Phong_Giu_Cho": "0",
+        "So_Phong_Da_Xac_Nhan": "0",
+        "So_Phong_Con_Trong": "5",
+        "Nguon_Cap_Nhat": "admin_manual"
+      }
+    ],
+    "thanhtoan_714": [
+      {
+        "Ma_Thanh_Toan": "539",
+        "Ma_Dat_Phong": "714",
+        "Cong_Thanh_Toan": "vnpay",
+        "So_Tien": "875967.00",
+        "Trang_Thai": "cho_thanh_toan",
+        "Nguon_Du_Lieu_Giao_Dich": "vnpay_sandbox",
+        "Moi_Truong_Du_Lieu": "sandbox",
+        "Ngay_Thanh_Toan": "2026-12-06 18:34:17"
+      }
+    ],
+    "lich_su_ho_tro_don_714": [
+      {
+        "Ma_Ho_Tro": "309",
+        "Ma_Dat_Phong": "714",
+        "Ma_Nguoi_Thuc_Hien": "1066",
+        "Vai_Tro_Thuc_Hien": "hotel_admin",
+        "Thao_Tac": "change_date",
+        "Ngay_Nhan_Truoc": "2026-12-22",
+        "Ngay_Tra_Truoc": "2026-12-24",
+        "Ngay_Nhan_Sau": "2026-12-22",
+        "Ngay_Tra_Sau": "2026-12-25",
+        "Tong_Tien_Truoc": "3503866.00",
+        "Tong_Tien_Sau": "5130799.00",
+        "Chenh_Lech_Tien": "1626933.00",
+        "Da_Thanh_Toan": "0.00",
+        "Ly_Do": "Duyệt yêu cầu đổi ngày #25 (22/12/2026→24/12/2026 sang 22/12/2026→25/12/2026) · Duyet QA BC174 da phong #25",
+        "Ngay_Thuc_Hien": "2026-12-06 18:44:07"
+      }
+    ],
+    "lich_su_ton_phong_recent": [],
+    "tinnhan_khachsan_714": [
+      {
+        "Ma_Tin_Nhan": "58",
+        "Ma_Nguoi_Dung": "613",
+        "Ma_Khach_San": "1",
+        "Ma_Dat_Phong": "714",
+        "Vai_Tro_Gui": "operator",
+        "Ma_Nguoi_Gui": "613",
+        "Noi_Dung": "[Đã gửi yêu cầu đổi ngày #25] Đơn BK20261206B2EA2A đã gửi yêu cầu đổi ngày sang 22/12/2026 → 25/12/2026 (chênh lệch dự kiến +1.626.933 ₫), đang chờ khách sạn xét duyệt trước 18:34 07/12/2026.",
+        "Da_Doc": "0",
+        "Ngay_Gui": "2026-12-06 18:34:27"
+      },
+      {
+        "Ma_Tin_Nhan": "59",
+        "Ma_Nguoi_Dung": "613",
+        "Ma_Khach_San": "1",
+        "Ma_Dat_Phong": "714",
+        "Vai_Tro_Gui": "hotel_admin",
+        "Ma_Nguoi_Gui": "1066",
+        "Noi_Dung": "[Yêu cầu đổi ngày #25 đã được duyệt] Yêu cầu đổi ngày #25 cho đơn BK20261206B2EA2A đã được duyệt sang lịch mới 22/12/2026 → 25/12/2026 (3 đêm). Phát sinh tăng +1.626.933 ₫; vui lòng thanh toán phần còn lại 5.130.799 ₫ qua VNPAY trong trang chi tiết đơn.",
+        "Da_Doc": "0",
+        "Ngay_Gui": "2026-12-06 18:44:07"
+      }
+    ],
+    "email_log_714": [
+      {
+        "Ma_Email_Log": "530",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "booking_created",
+        "Khoa_Chong_Trung": "booking_created:714",
+        "Trang_Thai": "skipped",
+        "So_Lan_Thu": "0",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne] Đã ghi nhận đặt phòng BK20261206B2EA2A – Chưa đặt cọc (25%)",
+        "Thong_Bao_Loi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local).",
+        "Loi_Cuoi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local).",
+        "Ngay_Gui": "2026-12-06 18:34:17",
+        "Ngay_Tao": "2026-12-06 18:34:17"
+      },
+      {
+        "Ma_Email_Log": "531",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "partner_booking_created",
+        "Khoa_Chong_Trung": "partner_booking_created:714",
+        "Trang_Thai": "sent",
+        "So_Lan_Thu": "1",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne Đối tác] Có đơn đặt phòng mới BK20261206B2EA2A tại Saigon Central Hotel",
+        "Thong_Bao_Loi": null,
+        "Loi_Cuoi": null,
+        "Ngay_Gui": "2026-12-06 18:36:16",
+        "Ngay_Tao": "2026-12-06 18:34:17"
+      },
+      {
+        "Ma_Email_Log": "532",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "reschedule_requested",
+        "Khoa_Chong_Trung": "reschedule_requested:714:req_25",
+        "Trang_Thai": "skipped",
+        "So_Lan_Thu": "0",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne] Đã tiếp nhận yêu cầu đổi ngày đơn BK20261206B2EA2A",
+        "Thong_Bao_Loi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local).",
+        "Loi_Cuoi": "Bỏ qua gửi SMTP thực cho miền kiểm thử cục bộ (.local).",
+        "Ngay_Gui": "2026-12-06 18:34:27",
+        "Ngay_Tao": "2026-12-06 18:34:27"
+      },
+      {
+        "Ma_Email_Log": "533",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "partner_reschedule_requested",
+        "Khoa_Chong_Trung": "partner_reschedule_requested:714:req_25",
+        "Trang_Thai": "sent",
+        "So_Lan_Thu": "1",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne Đối tác] Yêu cầu đổi ngày mới cho đơn BK20261206B2EA2A tại Saigon Central Hotel",
+        "Thong_Bao_Loi": null,
+        "Loi_Cuoi": null,
+        "Ngay_Gui": "2026-12-06 18:36:20",
+        "Ngay_Tao": "2026-12-06 18:34:27"
+      },
+      {
+        "Ma_Email_Log": "538",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "reschedule_approved",
+        "Khoa_Chong_Trung": "reschedule_approved:714:req_25",
+        "Trang_Thai": "queued",
+        "So_Lan_Thu": "0",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne] Khách sạn đã duyệt đổi ngày đơn BK20261206B2EA2A",
+        "Thong_Bao_Loi": null,
+        "Loi_Cuoi": null,
+        "Ngay_Gui": "2026-12-06 18:44:07",
+        "Ngay_Tao": "2026-12-06 18:44:07"
+      },
+      {
+        "Ma_Email_Log": "539",
+        "Ma_Dat_Phong": "714",
+        "Loai_Email": "partner_booking_rescheduled",
+        "Khoa_Chong_Trung": "partner_booking_rescheduled:714:req_25",
+        "Trang_Thai": "queued",
+        "So_Lan_Thu": "0",
+        "So_Lan_Thu_Toi_Da": "5",
+        "Tieu_De": "[BookingOne Đối tác] Đơn BK20261206B2EA2A tại Saigon Central Hotel vừa đổi ngày lưu trú",
+        "Thong_Bao_Loi": null,
+        "Loi_Cuoi": null,
+        "Ngay_Gui": "2026-12-06 18:44:07",
+        "Ngay_Tao": "2026-12-06 18:44:07"
+      }
+    ],
+    "chinhsach_hotel_1": [
+      {
+        "Ma_Chinh_Sach": "1",
+        "Ma_Khach_San": "1",
+        "Che_Do_Doi_Ngay": "require_approval",
+        "Han_Xu_Ly_Doi_Ngay_Gio": "24",
+        "Loai_Chinh_Sach_Thanh_Toan": "deposit_percent",
+        "Ty_Le_Coc": "25.00",
+        "Trang_Thai_Xac_Minh_Chinh_Sach": "da_xac_minh"
+      }
+    ]
+  },
+  "verdict": {
+    "overall": "PASS",
+    "req25_approved_sync": "PASS",
+    "double_approve_blocked_409": "PASS",
+    "policy_ui_and_tablet_768": "PASS",
+    "csp_violations": 0,
+    "bookingone_severe_js_errors": 0,
+    "horizontal_overflow_px_max": 0,
+    "blockers": 0,
+    "low_or_cosmetic_observations": 3
+  }
+}

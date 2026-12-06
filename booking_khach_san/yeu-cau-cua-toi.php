@@ -143,7 +143,7 @@ include 'includes/navbar.php';
         <?php endif; ?>
 
         <?php if (in_array($r['Trang_Thai'], brOpenStatuses(), true)): ?>
-        <form method="POST" action="<?= BASE_URL ?>yeu-cau-cua-toi.php" style="margin-top:12px" onsubmit="return confirm('Hủy yêu cầu đặt phòng này?');">
+        <form method="POST" action="<?= BASE_URL ?>yeu-cau-cua-toi.php" style="margin-top:12px" data-confirm-submit="Hủy yêu cầu đặt phòng này?">
             <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
             <input type="hidden" name="action" value="cancel">
             <input type="hidden" name="id" value="<?= (int)$r['Ma_Yeu_Cau'] ?>">

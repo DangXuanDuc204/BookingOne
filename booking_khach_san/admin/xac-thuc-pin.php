@@ -333,7 +333,7 @@ include __DIR__ . '/includes/admin-shell-top.php';
     </section>
 </div>
 
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function () {
     var toggleBtn = document.getElementById('boPinToggleBtn');
     var pinInput  = document.getElementById('boPinInput');

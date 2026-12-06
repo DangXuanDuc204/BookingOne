@@ -33,6 +33,7 @@ function boEnsurePhysicalRoomDependencies(): void
         __DIR__ . '/service-functions.php',
         __DIR__ . '/rate-limit-functions.php',
         __DIR__ . '/booking-management-functions.php',
+        __DIR__ . '/ai-recommendation-functions.php',
     ];
     foreach ($deps as $dep) {
         if (is_file($dep)) {
@@ -917,6 +918,9 @@ function boSavePhysicalRoom(PDO $db, int $userId, string $role, array $input): a
             $role,
             'Updated physical room #' . $roomId . ' (' . $soPhong . ') in hotel #' . $hotelId . ', room_type #' . $roomTypeId . ', active=' . $activeFlag
         );
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('catalog');
+        }
 
         return [
             'success'     => true,
@@ -961,6 +965,9 @@ function boSavePhysicalRoom(PDO $db, int $userId, string $role, array $input): a
         $role,
         'Created physical room #' . $newId . ' (' . $soPhong . ') in hotel #' . $hotelId . ', room_type #' . $roomTypeId
     );
+    if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('catalog');
+    }
 
     return [
         'success'     => true,
@@ -1016,6 +1023,9 @@ function boDeleteOrDeactivatePhysicalRoom(PDO $db, int $userId, string $role, in
         $db->prepare("UPDATE PHONG SET Trang_Thai = 'inactive', Ngay_Cap_Nhat = NOW() WHERE Ma_Phong = :pid")
            ->execute([':pid' => $roomId]);
         boAuditPhysicalRoomEvent($db, 'physical_room_deactivated', $userId, $role, 'Soft-deactivated physical room #' . $roomId . ' (' . $room['So_Phong'] . ') preserving stay history');
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('catalog');
+        }
         return [
             'success'     => true,
             'http_status' => 200,
@@ -1026,6 +1036,9 @@ function boDeleteOrDeactivatePhysicalRoom(PDO $db, int $userId, string $role, in
 
     $db->prepare('DELETE FROM PHONG WHERE Ma_Phong = :pid')->execute([':pid' => $roomId]);
     boAuditPhysicalRoomEvent($db, 'physical_room_deleted', $userId, $role, 'Deleted unused physical room #' . $roomId . ' (' . $room['So_Phong'] . ')');
+    if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('catalog');
+    }
     return [
         'success'     => true,
         'http_status' => 200,
@@ -1135,6 +1148,9 @@ function boTransitionPhysicalRoomStatus(
             $role,
             'Room #' . $roomId . ' (' . $room['So_Phong'] . ') status ' . $curStatus . ' -> ' . $normTarget . ($noteClean !== '' ? ' | ' . $noteClean : '')
         );
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('catalog');
+        }
 
         $toMeta = boGetPhysicalRoomStatusMeta($normTarget);
         return [
@@ -2162,6 +2178,9 @@ function boCreatePhysicalRoomMaintenanceBlock(
             $resolvedRole,
             'Created block #' . $blockId . ' (' . $normType . ') on room ' . $room['So_Phong'] . ' [' . $fromDate . '..' . $toDate . '], synced ' . count($plannedUpdates) . ' PHONG_TON dates'
         );
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('catalog');
+        }
 
         return [
             'success'                => true,
@@ -2354,6 +2373,9 @@ function boClosePhysicalRoomMaintenanceBlock(
             $resolvedRole,
             'Closed block #' . $blockId . ' (' . $cleanTarget . ') on room ' . $room['So_Phong'] . ', restored ' . $restoredCount . ' PHONG_TON dates, room_status=' . $finalRoomStatus
         );
+        if (!$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+            boInvalidateAiCache('catalog');
+        }
 
         return [
             'success'                  => true,

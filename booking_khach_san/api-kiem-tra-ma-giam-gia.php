@@ -24,6 +24,37 @@ if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
     exit;
 }
 
+// [BC174 WR-NFR-002] Chống dò quét mã giảm giá (30 lần / 5 phút theo IP|user)
+if (function_exists('boRateLimitCheck')) {
+    $rlKey = (function_exists('boGetClientIp') ? boGetClientIp() : '0.0.0.0')
+        . '|' . (function_exists('currentUserId') ? (int)currentUserId() : 0);
+    $rlRes = boRateLimitCheck('coupon_validate', $rlKey, 30, 300, true);
+    if (empty($rlRes['allowed'])) {
+        $retryAfter = max(1, (int)($rlRes['retry_after'] ?? 60));
+        if (function_exists('boLogSecurityAudit')) {
+            $uid = function_exists('currentUserId') ? (int)currentUserId() : 0;
+            $role = function_exists('currentUserRole') ? (string)currentUserRole() : null;
+            boLogSecurityAudit(
+                null,
+                'coupon_validate_rate_limited',
+                'warning',
+                $uid > 0 ? $uid : null,
+                $role,
+                'Rate limit exceeded on api-kiem-tra-ma-giam-gia.php (retry_after=' . $retryAfter . 's)'
+            );
+        }
+        http_response_code(429);
+        header('Retry-After: ' . $retryAfter);
+        echo json_encode([
+            'ok'          => false,
+            'code'        => 'rate_limited',
+            'retry_after' => $retryAfter,
+            'message'     => 'Bạn đã kiểm tra mã giảm giá quá nhiều lần. Vui lòng thử lại sau ' . $retryAfter . ' giây.',
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
+
 $hotelId   = (int)($_POST['hotel_id'] ?? 0);
 $roomItems = boParseBookingRoomItems($_POST);
 $checkin   = trim((string)($_POST['checkin'] ?? ''));

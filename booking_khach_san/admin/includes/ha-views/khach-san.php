@@ -71,7 +71,7 @@ if (!in_array($activeTab, ['overview', 'edit', 'amenities', 'images', 'policy', 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pa = trim((string)($_POST['action'] ?? ''));
     if (in_array($pa, ['upload_hotel_image', 'set_primary_hotel_image', 'delete_hotel_image'], true)) $activeTab = 'images';
-    elseif ($pa === 'save_deposit_policy') $activeTab = 'policy';
+    elseif (in_array($pa, ['save_deposit_policy', 'save_date_change_policy'], true)) $activeTab = 'policy';
     elseif ($pa === 'save_hotel_amenities_policy') $activeTab = 'amenities';
     elseif ($pa === 'save_hotel_manager_pin') $activeTab = 'pin';
     elseif ($pa === 'update_hotel') $activeTab = 'edit';
@@ -219,7 +219,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <i class="fa-regular fa-images"></i> Hình ảnh khách sạn (<?= count($hotelImages) ?>)
             </button>
             <button type="button" class="ha-tab-btn <?= $activeTab === 'policy' ? 'is-active' : '' ?>" data-ha-tab="policy" data-ha-tab-group="hotelProfile">
-                <i class="fa-solid fa-hand-holding-dollar"></i> Chính sách Đặt cọc &amp; Hủy
+                <i class="fa-solid fa-hand-holding-dollar"></i> Chính sách Đặt cọc, Hủy &amp; Đổi ngày
             </button>
             <button type="button" class="ha-tab-btn <?= $activeTab === 'pin' ? 'is-active' : '' ?>" data-ha-tab="pin" data-ha-tab-group="hotelProfile">
                 <i class="fa-solid fa-key"></i> PIN quản lý
@@ -275,10 +275,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 <?php else: ?>
                                     Chưa gắn hợp đồng đối tác
                                 <?php endif; ?>
-                                <?php if ($hotelPolicyRow): ?>
+                                <?php if ($hotelPolicyRow):
+                                    $ovDcMode = (string)($hotelPolicyRow['Che_Do_Doi_Ngay'] ?? 'require_approval');
+                                    $ovDcHrs  = (int)($hotelPolicyRow['Han_Xu_Ly_Doi_Ngay_Gio'] ?? 24);
+                                ?>
                                     <div style="font-size:12px;color:#475569;margin-top:3px">
                                         Nhận phòng: <strong><?= e(substr((string)($hotelPolicyRow['Gio_Nhan_Phong'] ?? '14:00'), 0, 5)) ?></strong> ·
-                                        Trả phòng: <strong><?= e(substr((string)($hotelPolicyRow['Gio_Tra_Phong'] ?? '12:00'), 0, 5)) ?></strong>
+                                        Trả phòng: <strong><?= e(substr((string)($hotelPolicyRow['Gio_Tra_Phong'] ?? '12:00'), 0, 5)) ?></strong> ·
+                                        Đổi ngày: <strong><?= $ovDcMode === 'instant' ? 'Tức thì (instant)' : ('KS xét duyệt (' . $ovDcHrs . 'h)') ?></strong>
                                     </div>
                                 <?php endif; ?>
                             </div>
@@ -389,8 +393,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <i class="fa-solid fa-hotel" style="color:#2563eb;margin-right:5px"></i> Tiện nghi chung khách sạn (<?= count($haHotelAms) ?>)
                         </div>
                         <div style="display:flex;gap:6px">
-                            <button type="button" class="ha-btn ha-btn--sm ha-btn--soft" onclick="document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=&quot;tien_nghi_ids[]&quot;]').forEach(function(cb){cb.checked=true;})">Chọn tất cả</button>
-                            <button type="button" class="ha-btn ha-btn--sm ha-btn--outline" onclick="document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=&quot;tien_nghi_ids[]&quot;]').forEach(function(cb){cb.checked=false;})">Bỏ chọn</button>
+                            <button type="button" class="ha-btn ha-btn--sm ha-btn--soft" data-ha-amenity-toggle="all">Chọn tất cả</button>
+                            <button type="button" class="ha-btn ha-btn--sm ha-btn--outline" data-ha-amenity-toggle="none">Bỏ chọn</button>
                         </div>
                     </div>
                     <?php if (empty($haAllAmenities)): ?>
@@ -466,7 +470,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="upload_hotel_image">
                 <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
-                <input type="file" id="inpHotelImageFile" name="hotel_image_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:13px" onchange="previewHotelUploadImage(this)">
+                <input type="file" id="inpHotelImageFile" name="hotel_image_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:13px">
                 <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#334155;cursor:pointer">
                     <input type="checkbox" name="la_anh_chinh" value="1" <?= empty($hotelImages) ? 'checked' : '' ?>>
                     <span>Đặt làm ảnh đại diện chính</span>
@@ -480,7 +484,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
             </form>
-            <script>
+            <script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
             function previewHotelUploadImage(inp) {
                 var box = document.getElementById('hotelUploadPreviewBox');
                 var img = document.getElementById('hotelUploadPreviewImg');
@@ -495,6 +499,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 };
                 reader.readAsDataURL(f);
             }
+            (function () {
+                var inp = document.getElementById('inpHotelImageFile');
+                if (inp) {
+                    inp.addEventListener('change', function () {
+                        previewHotelUploadImage(this);
+                    });
+                }
+            })();
             </script>
 
             <?php if (empty($hotelImages)): ?>
@@ -561,7 +573,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <div>
                     <label class="ha-label">Chế độ đặt cọc / thanh toán *</label>
-                    <select name="loai_chinh_sach_thanh_toan" class="ha-select" onchange="var m=this.value; document.getElementById('haWrapPct').style.display=(m==='deposit_percent'?'block':'none'); document.getElementById('haWrapFix').style.display=(m==='deposit_fixed'?'block':'none');">
+                    <select id="haSelDepMode" name="loai_chinh_sach_thanh_toan" class="ha-select">
                         <option value="unverified" <?= $dpMode === 'unverified' ? 'selected' : '' ?>>Chưa xác minh</option>
                         <option value="no_deposit" <?= $dpMode === 'no_deposit' ? 'selected' : '' ?>>Không yêu cầu đặt cọc (0 đ)</option>
                         <option value="deposit_percent" <?= $dpMode === 'deposit_percent' ? 'selected' : '' ?>>Đặt cọc theo % tổng đơn</option>
@@ -618,6 +630,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             </form>
             <?php endif; ?>
+
+            <!-- [BC174 / WR-POST-006] Chính sách Đổi ngày lưu trú (CHINHSACH_KHACHSAN.Che_Do_Doi_Ngay & Han_Xu_Ly_Doi_Ngay_Gio) -->
+            <?php
+                $curDateChangeMode  = (string)($hotelPolicyRow['Che_Do_Doi_Ngay'] ?? 'require_approval');
+                if (!in_array($curDateChangeMode, ['require_approval', 'instant'], true)) {
+                    $curDateChangeMode = 'require_approval';
+                }
+                $curDateChangeHours = (int)($hotelPolicyRow['Han_Xu_Ly_Doi_Ngay_Gio'] ?? 24);
+                if ($curDateChangeHours < 1 || $curDateChangeHours > 168) {
+                    $curDateChangeHours = 24;
+                }
+            ?>
+            <div id="haDateChangePolicyBox" style="margin-top:18px;padding:16px;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+                    <div>
+                        <span class="ha-eyebrow"><i class="fa-solid fa-calendar-pen"></i> WR-POST-006 · CHÍNH SÁCH ĐỔI NGÀY LƯU TRÚ</span>
+                        <h3 style="margin:4px 0 4px;font-size:15.5px;font-weight:800;color:#0f172a">Chế độ xử lý yêu cầu đổi ngày đặt phòng</h3>
+                        <p style="margin:0;font-size:12.4px;color:#475569">
+                            Các khách sạn xác minh mặc định áp dụng <strong>Cần khách sạn xét duyệt (<code>require_approval</code>)</strong> để kiểm soát tồn kho &amp; chênh lệch giá trước khi xác nhận. Bạn có thể chuyển sang <strong>Đổi ngày tức thì (<code>instant</code>)</strong> nếu muốn hệ thống tự động đổi ngày ngay khi còn phòng trống.
+                        </p>
+                    </div>
+                    <span class="ha-badge <?= $curDateChangeMode === 'require_approval' ? 'ha-badge--blue' : 'ha-badge--green' ?>">
+                        <?= $curDateChangeMode === 'require_approval'
+                            ? ('Cần KS xét duyệt · Hạn ' . $curDateChangeHours . ' giờ')
+                            : 'Đổi ngày tức thì (instant)' ?>
+                    </span>
+                </div>
+                <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>&amp;tab=policy#haDateChangePolicyBox"
+                      style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                    <input type="hidden" name="action" value="save_date_change_policy">
+                    <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+
+                    <div style="grid-column:1 / -1;min-width:0">
+                        <label class="ha-label" for="haSelDateChangeMode">Chế độ đổi ngày (<code>Che_Do_Doi_Ngay</code>) *</label>
+                        <select id="haSelDateChangeMode" name="che_do_doi_ngay" class="ha-select" style="width:100%">
+                            <option value="require_approval" <?= $curDateChangeMode === 'require_approval' ? 'selected' : '' ?>>Cần KS xét duyệt trước khi hiệu lực</option>
+                            <option value="instant" <?= $curDateChangeMode === 'instant' ? 'selected' : '' ?>>Đổi ngày tức thì (tự động)</option>
+                        </select>
+                    </div>
+                    <div style="min-width:0">
+                        <label class="ha-label" for="haInpDateChangeHours">Hạn khách sạn xử lý yêu cầu (giờ, 1–168) *</label>
+                        <input id="haInpDateChangeHours" type="number" name="han_xu_ly_doi_ngay_gio" min="1" max="168" required class="ha-input" value="<?= $curDateChangeHours ?>">
+                    </div>
+                    <div style="grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+                        <span style="font-size:12px;color:#64748b">
+                            <i class="fa-solid fa-circle-info" style="color:#0284c7"></i>
+                            Quá hạn <strong><?= $curDateChangeHours ?> giờ</strong> chưa xét duyệt, yêu cầu ở trạng thái <code>cho_duyet</code> sẽ tự chuyển <code>het_han</code> mà không làm thay đổi tồn phòng.
+                        </span>
+                        <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm">
+                            <i class="fa-solid fa-floppy-disk"></i> Lưu chính sách đổi ngày
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
 
         <!-- TAB 5: MANAGER PIN SECURITY (WR-HA-002) -->
@@ -774,7 +841,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <link rel="stylesheet" href="<?= asset('assets/vendor/maplibre/maplibre-gl.css') ?>?v=<?= filemtime(__DIR__ . '/../../../assets/vendor/maplibre/maplibre-gl.css') ?>">
 <script src="<?= asset('assets/vendor/maplibre/maplibre-gl.js') ?>?v=<?= filemtime(__DIR__ . '/../../../assets/vendor/maplibre/maplibre-gl.js') ?>"></script>
 <script src="<?= asset('assets/js/bookingone-map.js') ?>?v=<?= filemtime(__DIR__ . '/../../../assets/js/bookingone-map.js') ?>"></script>
-<script>
+<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
 document.addEventListener('DOMContentLoaded', function () {
     var mapInited = false;
     function ensureMap() {
@@ -797,5 +864,23 @@ document.addEventListener('DOMContentLoaded', function () {
             setTimeout(ensureMap, 60);
         }
     });
+    document.querySelectorAll('[data-ha-amenity-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var checked = (btn.getAttribute('data-ha-amenity-toggle') === 'all');
+            document.querySelectorAll('#hotelAmenitiesPolicyCard input[name="tien_nghi_ids[]"]').forEach(function (cb) {
+                cb.checked = checked;
+            });
+        });
+    });
+    var haSelDepMode = document.getElementById('haSelDepMode');
+    if (haSelDepMode) {
+        haSelDepMode.addEventListener('change', function () {
+            var m = haSelDepMode.value;
+            var pct = document.getElementById('haWrapPct');
+            var fix = document.getElementById('haWrapFix');
+            if (pct) pct.style.display = (m === 'deposit_percent' ? 'block' : 'none');
+            if (fix) fix.style.display = (m === 'deposit_fixed' ? 'block' : 'none');
+        });
+    }
 });
 </script>

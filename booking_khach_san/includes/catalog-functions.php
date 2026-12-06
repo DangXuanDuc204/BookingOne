@@ -8,6 +8,10 @@
  * - MA_GIAM_GIA (Mã giảm giá)
  */
 
+if (!function_exists('boInvalidateAiCache') && is_file(__DIR__ . '/ai-recommendation-functions.php')) {
+    require_once __DIR__ . '/ai-recommendation-functions.php';
+}
+
 function makeCatalogSlug(string $text): string
 {
     $text = trim(mb_strtolower($text, 'UTF-8'));
@@ -135,6 +139,15 @@ function getCatalogList(PDO $db, string $tab, string $keyword = '', string $stat
 }
 
 function handleCatalogAdminAction(PDO $db, string $actorRole, array $input): array
+{
+    $res = _boHandleCatalogAdminActionInner($db, $actorRole, $input);
+    if (!empty($res['success']) && !$db->inTransaction() && function_exists('boInvalidateAiCache')) {
+        boInvalidateAiCache('all');
+    }
+    return $res;
+}
+
+function _boHandleCatalogAdminActionInner(PDO $db, string $actorRole, array $input): array
 {
     if (!in_array($actorRole, ['admin', 'super_admin'], true)) {
         return ['success' => false, 'http_status' => 403, 'message' => 'Chỉ Quản trị viên mới được phép thay đổi danh mục dùng chung.'];

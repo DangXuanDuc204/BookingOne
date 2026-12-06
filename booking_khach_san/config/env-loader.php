@@ -63,26 +63,117 @@ if (!function_exists('boParseEnvFileLines')) {
     }
 }
 
+if (!function_exists('boEnvIsCliSapi')) {
+    function boEnvIsCliSapi(): bool
+    {
+        return PHP_SAPI === 'cli' || PHP_SAPI === 'phpdbg';
+    }
+}
+
+if (!function_exists('boEnvCacheStore')) {
+    /**
+     * Thread-local in-memory env store for the current PHP request.
+     * Prevents process-global putenv()/getenv() RSHUTDOWN races under PHP ZTS (Apache mpm_winnt).
+     *
+     * @return array<string, string>
+     */
+    function &boEnvCacheStore(bool $reset = false): array
+    {
+        static $loadedMap = [];
+        if ($reset) {
+            $loadedMap = [];
+        }
+        return $loadedMap;
+    }
+}
+
+if (!function_exists('boEnvManagedKeys')) {
+    /**
+     * Tracks keys populated by env-loader in the current request (supports clean $forceReload).
+     *
+     * @return array<string, bool>
+     */
+    function &boEnvManagedKeys(bool $reset = false): array
+    {
+        static $managedKeys = [];
+        if ($reset) {
+            $managedKeys = [];
+        }
+        return $managedKeys;
+    }
+}
+
+if (!function_exists('boReadPreExistingOverride')) {
+    /**
+     * Read a genuine pre-existing override for $key without tripping on ZTS cross-thread putenv().
+     * - Under non-CLI web SAPIs (Apache mpm_winnt / PHP ZTS): inspect thread-local $_SERVER / $_ENV only.
+     * - Under CLI: inspect OS/CLI getenv(), $_ENV, and $_SERVER.
+     */
+    function boReadPreExistingOverride(string $key): ?string
+    {
+        $managedKeys = &boEnvManagedKeys();
+        if (isset($managedKeys[$key])) {
+            return null;
+        }
+        if (isset($_SERVER[$key]) && is_string($_SERVER[$key]) && trim($_SERVER[$key]) !== '') {
+            return trim($_SERVER[$key]);
+        }
+        if (isset($_ENV[$key]) && is_string($_ENV[$key]) && trim($_ENV[$key]) !== '') {
+            return trim($_ENV[$key]);
+        }
+        if (boEnvIsCliSapi()) {
+            $procVal = getenv($key);
+            if ($procVal !== false && trim((string)$procVal) !== '') {
+                return trim((string)$procVal);
+            }
+        }
+        return null;
+    }
+}
+
 if (!function_exists('boApplyEnvVars')) {
     /**
-     * Populate process env & $_ENV without clobbering already-defined variables.
+     * Populate thread-local static cache, $_ENV, and $_SERVER without clobbering higher-priority
+     * sources or genuine pre-existing overrides.
+     * [DEF-BC174-QA-02] Never calls putenv() under non-CLI web SAPIs to eliminate PHP ZTS
+     * process-global env mutation & RSHUTDOWN races under Apache mpm_winnt.
      *
      * @param array<string, string> $vars
      * @return string[] List of newly populated key names (never values).
      */
     function boApplyEnvVars(array $vars): array
     {
-        $loadedKeys = [];
-        foreach ($vars as $k => $v) {
-            $existingGetEnv = getenv($k);
-            $hasProcessEnv  = ($existingGetEnv !== false && trim((string)$existingGetEnv) !== '');
-            $hasSuperGlobal = (isset($_ENV[$k]) && trim((string)$_ENV[$k]) !== '');
+        $loadedMap   = &boEnvCacheStore();
+        $managedKeys = &boEnvManagedKeys();
+        $isCli       = boEnvIsCliSapi();
+        $loadedKeys  = [];
 
-            if (!$hasProcessEnv && !$hasSuperGlobal) {
-                $_ENV[$k] = $v;
-                @putenv($k . '=' . $v);
-                $loadedKeys[] = $k;
+        foreach ($vars as $k => $v) {
+            // Preserve higher-priority file already loaded in this request
+            if (isset($loadedMap[$k]) && trim((string)$loadedMap[$k]) !== '') {
+                continue;
             }
+
+            // Respect genuine pre-existing OS/Apache SetEnv/CLI overrides (never cross-thread putenv under ZTS)
+            $preExisting = boReadPreExistingOverride($k);
+            if ($preExisting !== null) {
+                $loadedMap[$k] = $preExisting;
+                $_ENV[$k]      = $preExisting;
+                if (!isset($_SERVER[$k]) || !is_string($_SERVER[$k]) || trim($_SERVER[$k]) === '') {
+                    $_SERVER[$k] = $preExisting;
+                }
+                continue;
+            }
+
+            // Unconditionally populate thread-local request stores
+            $loadedMap[$k]   = $v;
+            $_ENV[$k]        = $v;
+            $_SERVER[$k]     = $v;
+            $managedKeys[$k] = true;
+            if ($isCli) {
+                @putenv($k . '=' . $v);
+            }
+            $loadedKeys[] = $k;
         }
         return $loadedKeys;
     }
@@ -98,9 +189,9 @@ if (!function_exists('boResolveProjectRootDir')) {
 if (!function_exists('boResolveSecretsDir')) {
     function boResolveSecretsDir(): string
     {
-        $overrideDir = getenv('BOOKINGONE_SECRETS_DIR');
-        if (is_string($overrideDir) && trim($overrideDir) !== '') {
-            return rtrim(trim($overrideDir), "/\\");
+        $overrideDir = boReadPreExistingOverride('BOOKINGONE_SECRETS_DIR');
+        if ($overrideDir !== null && $overrideDir !== '') {
+            return rtrim($overrideDir, "/\\");
         }
         return boResolveProjectRootDir() . DIRECTORY_SEPARATOR . 'config_secrets';
     }
@@ -119,6 +210,10 @@ if (!function_exists('boLoadOutsideWebrootEnv')) {
         if ($cachedDiag !== null && !$forceReload) {
             return $cachedDiag;
         }
+        if ($forceReload) {
+            boEnvCacheStore(true);
+            boEnvManagedKeys(true);
+        }
 
         $projectRoot    = boResolveProjectRootDir();
         $secretsDir     = boResolveSecretsDir();
@@ -128,19 +223,19 @@ if (!function_exists('boLoadOutsideWebrootEnv')) {
         $dbOnlyKeys = ['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS', 'DB_CHARSET'];
         $aiOnlyKeys = ['BOOKINGONE_AI_INTERNAL_TOKEN', 'BOOKINGONE_INTERNAL_API_TOKEN'];
 
-        $dbOverride = getenv('BOOKINGONE_DB_ENV_FILE');
-        $dbFilePath = (is_string($dbOverride) && trim($dbOverride) !== '')
-            ? trim($dbOverride)
+        $dbOverride = boReadPreExistingOverride('BOOKINGONE_DB_ENV_FILE');
+        $dbFilePath = ($dbOverride !== null && $dbOverride !== '')
+            ? $dbOverride
             : $secureLegacy . DIRECTORY_SEPARATOR . 'db_runtime.local.env';
 
-        $appOverride = getenv('BOOKINGONE_APP_ENV_FILE');
-        $appFilePath = (is_string($appOverride) && trim($appOverride) !== '')
-            ? trim($appOverride)
+        $appOverride = boReadPreExistingOverride('BOOKINGONE_APP_ENV_FILE');
+        $appFilePath = ($appOverride !== null && $appOverride !== '')
+            ? $appOverride
             : $secretsDir . DIRECTORY_SEPARATOR . 'app_secrets.local.env';
 
-        $aiOverride = getenv('BOOKINGONE_AI_TOKEN_ENV_FILE');
-        $aiFilePath = (is_string($aiOverride) && trim($aiOverride) !== '')
-            ? trim($aiOverride)
+        $aiOverride = boReadPreExistingOverride('BOOKINGONE_AI_TOKEN_ENV_FILE');
+        $aiFilePath = ($aiOverride !== null && $aiOverride !== '')
+            ? $aiOverride
             : $secretsDir . DIRECTORY_SEPARATOR . 'ai_internal_token.local.env';
 
         $sources = [
@@ -223,18 +318,49 @@ if (!function_exists('boLoadOutsideWebrootEnv')) {
             }
         }
 
-        // Synchronize AI internal token alias keys in-memory so both names resolve consistently
-        $tokA = getenv('BOOKINGONE_AI_INTERNAL_TOKEN');
-        $tokB = getenv('BOOKINGONE_INTERNAL_API_TOKEN');
-        $tokAVal = ($tokA !== false && trim((string)$tokA) !== '') ? trim((string)$tokA) : (isset($_ENV['BOOKINGONE_AI_INTERNAL_TOKEN']) ? trim((string)$_ENV['BOOKINGONE_AI_INTERNAL_TOKEN']) : '');
-        $tokBVal = ($tokB !== false && trim((string)$tokB) !== '') ? trim((string)$tokB) : (isset($_ENV['BOOKINGONE_INTERNAL_API_TOKEN']) ? trim((string)$_ENV['BOOKINGONE_INTERNAL_API_TOKEN']) : '');
+        // Synchronize AI internal token alias keys in-memory (thread-local under web SAPIs, never calling putenv under ZTS)
+        $loadedMap   = &boEnvCacheStore();
+        $managedKeys = &boEnvManagedKeys();
+        $isCli       = boEnvIsCliSapi();
+
+        $readAlias = static function (string $aliasKey) use (&$loadedMap, $isCli): string {
+            if (isset($loadedMap[$aliasKey]) && trim((string)$loadedMap[$aliasKey]) !== '') {
+                return trim((string)$loadedMap[$aliasKey]);
+            }
+            if (isset($_ENV[$aliasKey]) && is_string($_ENV[$aliasKey]) && trim($_ENV[$aliasKey]) !== '') {
+                return trim($_ENV[$aliasKey]);
+            }
+            if (isset($_SERVER[$aliasKey]) && is_string($_SERVER[$aliasKey]) && trim($_SERVER[$aliasKey]) !== '') {
+                return trim($_SERVER[$aliasKey]);
+            }
+            if ($isCli) {
+                $raw = getenv($aliasKey);
+                if ($raw !== false && trim((string)$raw) !== '') {
+                    return trim((string)$raw);
+                }
+            }
+            return '';
+        };
+
+        $tokAVal = $readAlias('BOOKINGONE_AI_INTERNAL_TOKEN');
+        $tokBVal = $readAlias('BOOKINGONE_INTERNAL_API_TOKEN');
 
         if ($tokAVal !== '' && $tokBVal === '') {
-            $_ENV['BOOKINGONE_INTERNAL_API_TOKEN'] = $tokAVal;
-            @putenv('BOOKINGONE_INTERNAL_API_TOKEN=' . $tokAVal);
+            $loadedMap['BOOKINGONE_INTERNAL_API_TOKEN']   = $tokAVal;
+            $_ENV['BOOKINGONE_INTERNAL_API_TOKEN']        = $tokAVal;
+            $_SERVER['BOOKINGONE_INTERNAL_API_TOKEN']     = $tokAVal;
+            $managedKeys['BOOKINGONE_INTERNAL_API_TOKEN'] = true;
+            if ($isCli) {
+                @putenv('BOOKINGONE_INTERNAL_API_TOKEN=' . $tokAVal);
+            }
         } elseif ($tokBVal !== '' && $tokAVal === '') {
-            $_ENV['BOOKINGONE_AI_INTERNAL_TOKEN'] = $tokBVal;
-            @putenv('BOOKINGONE_AI_INTERNAL_TOKEN=' . $tokBVal);
+            $loadedMap['BOOKINGONE_AI_INTERNAL_TOKEN']   = $tokBVal;
+            $_ENV['BOOKINGONE_AI_INTERNAL_TOKEN']        = $tokBVal;
+            $_SERVER['BOOKINGONE_AI_INTERNAL_TOKEN']     = $tokBVal;
+            $managedKeys['BOOKINGONE_AI_INTERNAL_TOKEN'] = true;
+            if ($isCli) {
+                @putenv('BOOKINGONE_AI_INTERNAL_TOKEN=' . $tokBVal);
+            }
         }
 
         $dbSource = 'process_env';
@@ -263,16 +389,24 @@ if (!function_exists('boLoadOutsideWebrootEnv')) {
 if (!function_exists('boEnv')) {
     /**
      * Read an environment variable safely (after ensuring outside-webroot env files are loaded).
+     * Lookup precedence: thread-local static cache -> $_ENV -> $_SERVER -> getenv() -> $default.
      */
     function boEnv(string $key, string $default = ''): string
     {
         boLoadOutsideWebrootEnv();
+        $loadedMap = &boEnvCacheStore();
+        if (isset($loadedMap[$key]) && trim((string)$loadedMap[$key]) !== '') {
+            return trim((string)$loadedMap[$key]);
+        }
+        if (isset($_ENV[$key]) && is_string($_ENV[$key]) && trim($_ENV[$key]) !== '') {
+            return trim($_ENV[$key]);
+        }
+        if (isset($_SERVER[$key]) && is_string($_SERVER[$key]) && trim($_SERVER[$key]) !== '') {
+            return trim($_SERVER[$key]);
+        }
         $val = getenv($key);
         if ($val !== false && trim((string)$val) !== '') {
             return trim((string)$val);
-        }
-        if (isset($_ENV[$key]) && trim((string)$_ENV[$key]) !== '') {
-            return trim((string)$_ENV[$key]);
         }
         return $default;
     }

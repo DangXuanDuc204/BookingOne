@@ -45,7 +45,7 @@
 .bo-nearme-go{padding:7px 14px;border:none;border-radius:8px;background:#ff5e1f;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
 .bo-nearme-go:hover{background:#ea580c}
 </style>
-<script>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function(){
     var btn = document.getElementById('btnNearMeSearch');
     var fbBox = document.getElementById('nearMeFallbackBox');

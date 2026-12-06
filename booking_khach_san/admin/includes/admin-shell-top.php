@@ -279,7 +279,7 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 <div style="font-size:11.5px;color:#fcd34d;padding:4px 2px">Chưa có khách sạn được phân công</div>
             <?php else: ?>
                 <form method="GET" action="" style="margin:0">
-                    <select name="switch_hotel_id" aria-label="Chọn khách sạn đang quản lý" onchange="this.form.submit()">
+                    <select name="switch_hotel_id" aria-label="Chọn khách sạn đang quản lý" data-auto-submit="1">
                         <option value="0" <?= $_haShellSelectedId === 0 ? 'selected' : '' ?>>
                             Tất cả KS được giao (<?= count($_haShellManaged) ?>)
                         </option>
