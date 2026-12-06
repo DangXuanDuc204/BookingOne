@@ -1,8 +1,8 @@
 {
   "generated_at": "2026-12-06T00:40:13+07:00",
   "report_root": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo",
-  "total_files_found": 282,
-  "total_files_read": 282,
+  "total_files_found": 283,
+  "total_files_read": 283,
   "coverage_pct": 100.0,
   "exact_sha256_duplicates": 0,
   "semantic_near_duplicates_count": 9,
@@ -56,15 +56,15 @@
   "unreadable_files_count": 0,
   "unreadable_files": [],
   "image_only_pdfs_count": 0,
-  "total_pdf_pages_read": 950,
+  "total_pdf_pages_read": 966,
   "ext_counts": {
     ".json": 1,
     ".md": 127,
-    ".pdf": 154
+    ".pdf": 155
   },
   "bc_range": [
     1,
-    173
+    174
   ],
   "classification_counts": {
     "SUPERSEDED": 2,
@@ -75,7 +75,7 @@
     "BLOCKED_EXTERNAL": 5,
     "TEST_ONLY": 4,
     "PENDING_OWNER_DECISION": 2,
-    "COMPLETED_VERIFIED": 117,
+    "COMPLETED_VERIFIED": 118,
     "PARTIAL_OR_BLOCKED_EXTERNAL": 6,
     "SUPERSEDED_BY_LATER_REPORT": 12,
     "NEAR_DUPLICATE_EXPORT": 4,
@@ -4933,22 +4933,41 @@
       "near_duplicate_of": null,
       "read_status": "READ_FULL_TEXT",
       "era_id": "bc173_5ai_word_closure_commercial_eval",
-      "classification": "LATEST_AUTHORITATIVE_BASELINE",
+      "classification": "COMPLETED_VERIFIED",
       "scope": "BC173 Authoritative 5-AI Acceptance & Commercial Readiness Report (WITH EXTERNAL BLOCKERS, NOT 100% / NOT_OWNER_ACCEPTED): 131/145 (90.34%) Word verified/fixed (0 NOT_IMPLEMENTED, 0 IMPL_NOT_VERIFIED, 0 FAIL), 27/42 Gates PASS (9 PARTIAL, 6 BLOCKED_EXTERNAL, 0 FAIL), 96.52% software progress, multi-room cart, physical rooms PMS + Manager PIN PBKDF2, loyalty/tier config, Waitress token + Singleflight/SWR (-91.9% cold burst), OPcache + Apache gzip, outside-webroot secrets, 184/184 php -l (0 BOM), 64/64 pytest, 127 Chrome PNGs, 19/19 fixes & PII Guard v2 PASS.",
       "git_commits": [
         "1a5febc"
       ]
+    },
+    {
+      "filename": "174_Autonomous_Swarm_Checkpoint_Khep_Kin_Word_Ha_Tang_Va_Kiem_Dinh_5_AI_Co_Chan_Ngoai_Vi_BookingOne.pdf",
+      "rel_path": "174_Autonomous_Swarm_Checkpoint_Khep_Kin_Word_Ha_Tang_Va_Kiem_Dinh_5_AI_Co_Chan_Ngoai_Vi_BookingOne.pdf",
+      "bc_number": 174,
+      "ext": ".pdf",
+      "bytes": 2200604,
+      "mtime": "2026-12-06T19:47:13+07:00",
+      "pages": 16,
+      "sha256": "01e9055327e234aa442075271a26c021f63c6b0d18d11ab91021f855c12cbe7e",
+      "exact_duplicate_of": null,
+      "near_duplicate_of": null,
+      "read_status": "READ_FULL_TEXT",
+      "era_id": "bc174_word_closure_infra_5ai_qa",
+      "classification": "LATEST_AUTHORITATIVE_BASELINE",
+      "scope": "BC174 Authoritative Autonomous Swarm Checkpoint Report (WITH EXTERNAL BLOCKERS, NOT 100% / NOT_OWNER_ACCEPTED): 133/145 (91.72%) Word verified/fixed (closed WR-BOOK-016 async email retry queue & WR-POST-006 two-mode date-change approval; 0 NOT_IMPLEMENTED, 0 IMPL_NOT_VERIFIED, 0 FAIL), 28/42 Gates PASS (7 PARTIAL, 7 BLOCKED_EXTERNAL, 0 FAIL), 97.01% software progress, 10/10 BC173 discrepancies reconciled, 10/10 OAuth PKCE/JWKS gaps closed, VNPAY 7-tier & 17-probe audit, 33/54 OSM coords, QUAN_TRI_BAN_QUYEN_ANH (1,534 rows + HTTP 422 guard), site-wide CSP nonces, MariaDB 76 tables/256MB/loopback + AES-256-GCM encrypted DailyBackup, ZTS 128/128 HTTP 200 & 20/20 AB-BA 0 deadlocks, 4/4 schedulers, 16-file docs/production_readiness/ + 2025-2026 VN legal checklist, 198/198 php -l (0 BOM), 64/64 pytest, 95 BC174 Chrome PNGs (24 embedded in PDF), 9/9 retest PASS & PII Guard v2 PASS.",
+      "git_commits": [
+        "a55cc6a"
+      ]
     }
   ],
-  "updated_at": "2026-12-06T16:40:35+07:00",
-  "last_bc_checked": "BC173",
+  "updated_at": "2026-12-06T19:48:23+07:00",
+  "last_bc_checked": "BC174",
   "incremental_check_bc171": {
     "unchanged_before_bc170": 278,
     "new_added": 1,
     "total_read": 279,
     "new_file": "170_Autonomous_Swarm_Hoan_Thien_Va_Nghiem_Thu_Dong_Vai_Toan_Bo_BookingOne.pdf"
   },
-  "disk_total_reports": 282,
+  "disk_total_reports": 283,
   "bc172_added_reports": [
     "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
     "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
@@ -4960,5 +4979,9 @@
     "172_Bao_Cao_Tien_Do_Checkpoint_BC172_Doi_Chieu_145_Yeu_Cau_Word_Bao_Mat_AI_Hieu_Nang_Va_Nghiem_Thu_5_AI_BookingOne.pdf",
     "173_Autonomous_Swarm_Nghiem_Thu_5_AI_Yeu_Cau_Word_Va_Danh_Gia_San_Sang_Thuong_Mai_Co_Chan_Ngoai_Vi_BookingOne.pdf"
   ],
-  "note_bc173": "Published and indexed BC173 authoritative PDF report (15 pages, SHA-256 verified, PII Guard v2 PASS 0/0, visual QA PASS) alongside BC170-BC172 with all aggregate counts recomputed programmatically from files[]."
+  "note_bc173": "Published and indexed BC173 authoritative PDF report (15 pages, SHA-256 verified, PII Guard v2 PASS 0/0, visual QA PASS) alongside BC170-BC172 with all aggregate counts recomputed programmatically from files[].",
+  "bc174_added_reports": [
+    "174_Autonomous_Swarm_Checkpoint_Khep_Kin_Word_Ha_Tang_Va_Kiem_Dinh_5_AI_Co_Chan_Ngoai_Vi_BookingOne.pdf"
+  ],
+  "note_bc174": "Published and indexed BC174 authoritative PDF report (16 pages, 24 fitz-verified embedded images, SHA-256 verified, PII Guard v2 PASS 0/0, visual QA PASS) with all aggregate counts recomputed programmatically from files[] (283/283 on disk)."
 }
