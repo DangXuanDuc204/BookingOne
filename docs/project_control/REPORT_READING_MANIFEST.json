@@ -1,8 +1,8 @@
 {
   "generated_at": "2026-12-06T00:40:13+07:00",
   "report_root": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo",
-  "total_files_found": 281,
-  "total_files_read": 281,
+  "total_files_found": 282,
+  "total_files_read": 282,
   "coverage_pct": 100.0,
   "exact_sha256_duplicates": 0,
   "semantic_near_duplicates_count": 9,
@@ -56,15 +56,15 @@
   "unreadable_files_count": 0,
   "unreadable_files": [],
   "image_only_pdfs_count": 0,
-  "total_pdf_pages_read": 935,
+  "total_pdf_pages_read": 950,
   "ext_counts": {
     ".json": 1,
     ".md": 127,
-    ".pdf": 153
+    ".pdf": 154
   },
   "bc_range": [
     1,
-    172
+    173
   ],
   "classification_counts": {
     "SUPERSEDED": 2,
@@ -75,7 +75,7 @@
     "BLOCKED_EXTERNAL": 5,
     "TEST_ONLY": 4,
     "PENDING_OWNER_DECISION": 2,
-    "COMPLETED_VERIFIED": 116,
+    "COMPLETED_VERIFIED": 117,
     "PARTIAL_OR_BLOCKED_EXTERNAL": 6,
     "SUPERSEDED_BY_LATER_REPORT": 12,
     "NEAR_DUPLICATE_EXPORT": 4,
@@ -4914,14 +4914,33 @@
       "near_duplicate_of": null,
       "read_status": "READ_FULL_TEXT",
       "era_id": "bc172_checkpoint_145_word_42_gates",
-      "classification": "LATEST_AUTHORITATIVE_BASELINE",
+      "classification": "COMPLETED_VERIFIED",
       "scope": "BC172 Checkpoint progress report (NOT 100% completion claim): 145-req Word extraction, OWASP P0/P1 hardening, AI+Service E2E, Waitress 3.0.2 + TTL cache + 13 DB indexes, Wave 4 OTP/Profile/Loyalty/Incidental/Extension features & 5-AI independent QA (42 Mandatory Gates: 25 PASS / 12 PARTIAL / 5 BLOCKED_EXTERNAL / 0 FAIL).",
       "git_commits": [
         "6541838"
       ]
+    },
+    {
+      "filename": "173_Autonomous_Swarm_Nghiem_Thu_5_AI_Yeu_Cau_Word_Va_Danh_Gia_San_Sang_Thuong_Mai_Co_Chan_Ngoai_Vi_BookingOne.pdf",
+      "rel_path": "173_Autonomous_Swarm_Nghiem_Thu_5_AI_Yeu_Cau_Word_Va_Danh_Gia_San_Sang_Thuong_Mai_Co_Chan_Ngoai_Vi_BookingOne.pdf",
+      "bc_number": 173,
+      "ext": ".pdf",
+      "bytes": 2470585,
+      "mtime": "2026-12-06T16:39:13+07:00",
+      "pages": 15,
+      "sha256": "62afcf8f288cac203b0febb7ca87926e7373c433a0ae4fec417638d3cbd15917",
+      "exact_duplicate_of": null,
+      "near_duplicate_of": null,
+      "read_status": "READ_FULL_TEXT",
+      "era_id": "bc173_5ai_word_closure_commercial_eval",
+      "classification": "LATEST_AUTHORITATIVE_BASELINE",
+      "scope": "BC173 Authoritative 5-AI Acceptance & Commercial Readiness Report (WITH EXTERNAL BLOCKERS, NOT 100% / NOT_OWNER_ACCEPTED): 131/145 (90.34%) Word verified/fixed (0 NOT_IMPLEMENTED, 0 IMPL_NOT_VERIFIED, 0 FAIL), 27/42 Gates PASS (9 PARTIAL, 6 BLOCKED_EXTERNAL, 0 FAIL), 96.52% software progress, multi-room cart, physical rooms PMS + Manager PIN PBKDF2, loyalty/tier config, Waitress token + Singleflight/SWR (-91.9% cold burst), OPcache + Apache gzip, outside-webroot secrets, 184/184 php -l (0 BOM), 64/64 pytest, 127 Chrome PNGs, 19/19 fixes & PII Guard v2 PASS.",
+      "git_commits": [
+        "1a5febc"
+      ]
     }
   ],
-  "updated_at": "2026-12-06T13:09:10+07:00",
+  "updated_at": "2026-12-06T16:40:35+07:00",
   "last_bc_checked": "BC173",
   "incremental_check_bc171": {
     "unchanged_before_bc170": 278,
@@ -4929,7 +4948,7 @@
     "total_read": 279,
     "new_file": "170_Autonomous_Swarm_Hoan_Thien_Va_Nghiem_Thu_Dong_Vai_Toan_Bo_BookingOne.pdf"
   },
-  "disk_total_reports": 281,
+  "disk_total_reports": 282,
   "bc172_added_reports": [
     "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
     "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
@@ -4938,7 +4957,8 @@
   "bc173_added_reports": [
     "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
     "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf",
-    "172_Bao_Cao_Tien_Do_Checkpoint_BC172_Doi_Chieu_145_Yeu_Cau_Word_Bao_Mat_AI_Hieu_Nang_Va_Nghiem_Thu_5_AI_BookingOne.pdf"
+    "172_Bao_Cao_Tien_Do_Checkpoint_BC172_Doi_Chieu_145_Yeu_Cau_Word_Bao_Mat_AI_Hieu_Nang_Va_Nghiem_Thu_5_AI_BookingOne.pdf",
+    "173_Autonomous_Swarm_Nghiem_Thu_5_AI_Yeu_Cau_Word_Va_Danh_Gia_San_Sang_Thuong_Mai_Co_Chan_Ngoai_Vi_BookingOne.pdf"
   ],
-  "note_bc173": "Reconciled by w1-word-reconciler in BC173: appended BC170, BC171, and BC172 checkpoint PDFs with exact disk filenames, sizes, page counts, and SHA-256 checksums; corrected prior BC170 filename typo in bc172_added_reports and recomputed ext_counts/classification_counts/total_pdf_pages_read programmatically from files[]."
+  "note_bc173": "Published and indexed BC173 authoritative PDF report (15 pages, SHA-256 verified, PII Guard v2 PASS 0/0, visual QA PASS) alongside BC170-BC172 with all aggregate counts recomputed programmatically from files[]."
 }
