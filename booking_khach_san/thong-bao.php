@@ -108,7 +108,8 @@ foreach ($donGanNhat as $dp) {
         'da_nhan_phong' => 'đang lưu trú',
         'da_tra_phong'  => 'đã hoàn thành',
         'da_huy'        => 'đã bị hủy',
-    ][$dp['Trang_Thai_Dat_Phong']] ?? $dp['Trang_Thai_Dat_Phong'];
+        'khong_den'     => 'không đến nhận phòng',
+    ][$dp['Trang_Thai_Dat_Phong']] ?? 'đang được cập nhật';
 
     $icon = [
         'cho_xac_nhan' => ['fa-clock', '#f59e0b'],
@@ -169,12 +170,12 @@ try {
     $stHT->execute([':uid1' => $uid, ':uid2' => $uid, ':uemail' => $userEmail, ':uemail2' => $userEmail]);
     foreach ($stHT->fetchAll(PDO::FETCH_ASSOC) as $ht) {
         $htLabel = [
-            'moi_tiep_nhan' => 'đã được tiếp nhận (Chờ xác minh)',
-            'dang_xac_minh' => 'đang được Admin xác minh',
-            'can_bo_sung'   => 'cần bổ sung hồ sơ',
-            'da_duyet'      => 'đã được phê duyệt cấp quyền đối tác',
-            'tu_choi'       => 'đã bị từ chối',
-        ][$ht['Trang_Thai']] ?? $ht['Trang_Thai'];
+            'moi_tiep_nhan' => 'đã được tiếp nhận và chờ xem xét',
+            'dang_xac_minh' => 'đang được bộ phận đối tác kiểm duyệt',
+            'can_bo_sung'   => 'cần bổ sung thông tin hồ sơ',
+            'da_duyet'      => 'đã được phê duyệt trở thành đối tác',
+            'tu_choi'       => 'chưa được phê duyệt',
+        ][$ht['Trang_Thai']] ?? 'đang được cập nhật';
         $htColor = [
             'moi_tiep_nhan' => '#0284c7',
             'dang_xac_minh' => '#d97706',

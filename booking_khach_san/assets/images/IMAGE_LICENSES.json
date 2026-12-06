@@ -1,17 +1,17 @@
 {
   "_schema_and_governance": {
-    "schema_version": "2.0-bc173",
-    "reconciled_at": "2026-12-06T13:28:45+07:00",
-    "reconciliation_cycle": "BC173_STAGE2A_PRIORITY6",
-    "disk_files_total": 1534,
-    "tracked_disk_files_total": 1534,
+    "schema_version": "2.1-bc175",
+    "reconciled_at": "2026-12-06T21:47:27+07:00",
+    "reconciliation_cycle": "BC175_STAGE2A_CAT_IMG_DB",
+    "disk_files_total": 1552,
+    "tracked_disk_files_total": 1552,
     "untracked_disk_files_total": 0,
     "verified_commercial_partner_hotel_photos_count": 0,
     "misleading_legacy_sections_removed_count": 10,
     "reclassified_report79_entries_count": 289,
     "r81_backfilled_entries_count": 646,
-    "wikimedia_commons_entries_count": 134,
-    "wikimedia_cc_attribution_required_count": 119,
+    "wikimedia_commons_entries_count": 139,
+    "wikimedia_cc_attribution_required_count": 124,
     "wikimedia_cc0_or_pd_count": 15,
     "normalized_wrong_ext_jpg_files_tracked": [
       "assets/images/properties/anh1.jpg",
@@ -24,8 +24,8 @@
     "usage_scope_breakdown": {
       "academic_reference_unlicensed_for_commercial": 986,
       "cc0_public_domain": 15,
-      "cc_attribution_required": 119,
-      "internal_illustrative_demo": 414
+      "cc_attribution_required": 124,
+      "internal_illustrative_demo": 427
     },
     "license_breakdown": {
       "UNLICENSED_ACADEMIC_REFERENCE_ONLY": 986,
@@ -35,6 +35,7 @@
       "CC BY-SA 4.0": 46,
       "CC BY 4.0": 21,
       "CC BY 2.0": 19,
+      "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)": 18,
       "CC BY 3.0": 16,
       "CC BY-SA 3.0": 16,
       "Public domain": 8,
@@ -42,7 +43,9 @@
       "BookingOne Academic Project Asset (Normalized JPEG Extension)": 6,
       "CC BY-SA 2.0": 6
     },
-    "commercial_policy": "Zero images currently have verified commercial partner photography contracts (commercial_verified=false across all 1,534 assets). All third-party brand-scraped reference photos are explicitly classified under academic_reference_unlicensed_for_commercial with commercial_use_permitted=false. Wikimedia Commons CC BY / CC BY-SA entries carry full license_url and attribution_text required for compliant display."
+    "commercial_policy": "Zero images currently have verified commercial partner photography contracts (commercial_verified=false across all 1552 assets). All third-party brand-scraped reference photos are explicitly classified under academic_reference_unlicensed_for_commercial with commercial_use_permitted=false. Wikimedia Commons CC BY / CC BY-SA entries (124 files) carry full license_url and attribution_text required for compliant display, and 18 BookingOne-authored 4:3 neutral placeholders cover zero-photo & deduplicated reference entries.",
+    "bc175_authored_4x3_placeholders_count": 18,
+    "bc175_reclassified_wikimedia_cc_count": 5
   },
   "hotels": {
     "hotel_01": {
@@ -1849,15 +1852,17 @@
           "page_url": "https://commons.wikimedia.org/wiki/File:Hotel_room_Hotel_Burgenland_in_Eisenstadt.JPG",
           "license": "CC BY-SA 3.0",
           "sha256": "a8e92576d1bb354cd35894016d546f52d51597530e0c9d1e04c9e3fbfb6f869f",
-          "usage_scope": "internal_illustrative_demo",
+          "usage_scope": "cc_attribution_required",
           "commercial_verified": false,
           "commercial_use_permitted": false,
-          "attribution_required": false,
+          "attribution_required": true,
           "bytes": 168554,
           "db_referenced": true,
           "db_tables": [
             "ANH_LOAI_PHONG"
-          ]
+          ],
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+          "attribution_text": "Wikimedia Commons — File:Hotel room Hotel Burgenland in Eisenstadt.JPG (CC BY-SA 3.0)"
         }
       }
     },
@@ -1979,15 +1984,17 @@
           "page_url": "https://commons.wikimedia.org/wiki/File:Forest_Of_Hope_Guest_House.jpg",
           "license": "CC BY-SA 4.0",
           "sha256": "84dd50af86b856814e4dea5652927c3032c4d5976faeca5c7a4de2df999dd81c",
-          "usage_scope": "internal_illustrative_demo",
+          "usage_scope": "cc_attribution_required",
           "commercial_verified": false,
           "commercial_use_permitted": false,
-          "attribution_required": false,
+          "attribution_required": true,
           "bytes": 240846,
           "db_referenced": true,
           "db_tables": [
             "ANH_LOAI_PHONG"
-          ]
+          ],
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "attribution_text": "Wikimedia Commons — File:Forest Of Hope Guest House.jpg (CC BY-SA 4.0)"
         }
       }
     },
@@ -3200,15 +3207,17 @@
           "page_url": "https://commons.wikimedia.org/wiki/File:Cozy_wooden_cabin_interior_with_seating_area_and_bedroom_space.jpg",
           "license": "CC BY 2.0",
           "sha256": "4d2ca1b74fe708f4bf572f6584b9a71d2064b790f97df05b41ae35bd4cc0a690",
-          "usage_scope": "internal_illustrative_demo",
+          "usage_scope": "cc_attribution_required",
           "commercial_verified": false,
           "commercial_use_permitted": false,
-          "attribution_required": false,
+          "attribution_required": true,
           "bytes": 257351,
           "db_referenced": true,
           "db_tables": [
             "ANH_LOAI_PHONG"
-          ]
+          ],
+          "license_url": "https://creativecommons.org/licenses/by/2.0/",
+          "attribution_text": "Wikimedia Commons — File:Cozy wooden cabin interior with seating area and bedroom space.jpg (CC BY 2.0)"
         }
       }
     },
@@ -3251,15 +3260,17 @@
           "page_url": "https://commons.wikimedia.org/wiki/File:Rustic_wood_cabin_interior_with_dining_table_kitchenette_and_bedroom_area.jpg",
           "license": "CC BY 2.0",
           "sha256": "6de27d807d2b976814abc83999f5b06ea81d9e158b4cb8451cea1babfdba2b7b",
-          "usage_scope": "internal_illustrative_demo",
+          "usage_scope": "cc_attribution_required",
           "commercial_verified": false,
           "commercial_use_permitted": false,
-          "attribution_required": false,
+          "attribution_required": true,
           "bytes": 196246,
           "db_referenced": true,
           "db_tables": [
             "ANH_LOAI_PHONG"
-          ]
+          ],
+          "license_url": "https://creativecommons.org/licenses/by/2.0/",
+          "attribution_text": "Wikimedia Commons — File:Rustic wood cabin interior with dining table kitchenette and bedroom area.jpg (CC BY 2.0)"
         }
       }
     },
@@ -3378,15 +3389,17 @@
           "page_url": "https://commons.wikimedia.org/wiki/File:Modern_bedroom_design_in_a_stylish_hotel_room_featuring_geometric_patterns_and_soft_linens.jpg",
           "license": "CC BY 2.0",
           "sha256": "b2c114bc5bbb64b646b28fdcbcbbaa1b4afdef2e10a14088690be5b47b732d8a",
-          "usage_scope": "internal_illustrative_demo",
+          "usage_scope": "cc_attribution_required",
           "commercial_verified": false,
           "commercial_use_permitted": false,
-          "attribution_required": false,
+          "attribution_required": true,
           "bytes": 159821,
           "db_referenced": true,
           "db_tables": [
             "ANH_LOAI_PHONG"
-          ]
+          ],
+          "license_url": "https://creativecommons.org/licenses/by/2.0/",
+          "attribution_text": "Wikimedia Commons — File:Modern bedroom design in a stylish hotel room featuring geometric patterns and soft linens.jpg (CC BY 2.0)"
         }
       }
     },
@@ -32847,6 +32860,450 @@
       "db_referenced": true,
       "db_tables": [
         "tinh_thanh.Hinh_Anh"
+      ]
+    },
+    "assets/images/placeholders/hotel_344_city_luxury.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "676d206754bf96e65fd30e30374c74f9e5cae674247241ffb35cb34af9e68cd1",
+      "bytes": 71465,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_KHACHSAN"
+      ],
+      "hotel_ids": [
+        344
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false)."
+    },
+    "assets/images/placeholders/hotel_345_coastal_resort.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "7d6babc4fbacfdf30111fa589a430badcd9a1457db608bbd3ec5eab675f4dd26",
+      "bytes": 69551,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_KHACHSAN"
+      ],
+      "hotel_ids": [
+        345
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false)."
+    },
+    "assets/images/placeholders/room_146_547_city_deluxe.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "ce56b30ac3dc153e6ad3c5b748c44b033cb1352126c0168cc1e2ed3f983eff52",
+      "bytes": 69834,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        146
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        547
+      ]
+    },
+    "assets/images/placeholders/room_157_551_boutique_room.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "15d6a7f94e162c5627a578342be3b46def23e9b6f923dbd6f8b6ba7ffb0b4d46",
+      "bytes": 71799,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        157
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        551
+      ]
+    },
+    "assets/images/placeholders/room_157_553_three_bedroom_villa.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "7ae49b3d191db94daaa2af2c627440c69d9efced749cc743a0d89fa492f0dc78",
+      "bytes": 70303,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        157
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        553
+      ]
+    },
+    "assets/images/placeholders/room_166_154_garden_bungalow.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "2dd78ac54a59bfb5b1013930f61b2bd455a373a52533508e4cd40508281d9d04",
+      "bytes": 69677,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        166
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        154
+      ]
+    },
+    "assets/images/placeholders/room_181_544_river_deluxe.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "6aaca191f28d00cd6e98e2803baf7707bb00ad5dcff7c01fd4751cc9ce04cd06",
+      "bytes": 70667,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        181
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        544
+      ]
+    },
+    "assets/images/placeholders/room_181_546_deluxe_suite.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "60444def50bfa13fca990675f60030230b700ba1c2df22b08741e63b7d384b7e",
+      "bytes": 68581,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        181
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        546
+      ]
+    },
+    "assets/images/placeholders/room_194_209_pool_villa.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "99f989cac2003c69bfc8be08670f189e0b9ffb2feb28c20f44eb2ef0a8df0b0c",
+      "bytes": 66362,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        194
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        209
+      ]
+    },
+    "assets/images/placeholders/room_201_566_executive_room.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "5be80b695c607acd6d5fb42f38f40440b5615bd41dec734c013859242700b2e6",
+      "bytes": 69399,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        201
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        566
+      ]
+    },
+    "assets/images/placeholders/room_201_569_presidential_suite.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "12445814292f5f91376ac9a729208f8221ac1b5823a5cffe519e0e2f0cca84a2",
+      "bytes": 69482,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        201
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        569
+      ]
+    },
+    "assets/images/placeholders/room_298_597_highland_villa_studio.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "e1ac77e267ca8b83e40cc199a8a52b1527bf9a22cd09a8dd62d32e9986596370",
+      "bytes": 69598,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        298
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        597
+      ]
+    },
+    "assets/images/placeholders/room_298_599_highland_grande_suite.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "3130f3cbe4109772be506ebb781e7d09540d2fbc447886c563e23181a5aba35a",
+      "bytes": 70694,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        298
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        599
+      ]
+    },
+    "assets/images/placeholders/room_303_554_resort_superior.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "80ce634bd86592c57dd4614377c343916ea37a356189dbd1a17bb852cc0dd6b1",
+      "bytes": 70922,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        303
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        554
+      ]
+    },
+    "assets/images/placeholders/room_304_594_coastal_suite.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "da2bfa941fb9dbaf027b6d8735b8b831273d530c7bf82126c91c4e7f5cdeaade",
+      "bytes": 69501,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        304
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        594
+      ]
+    },
+    "assets/images/placeholders/room_344_571_grand_deluxe.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "114dd6c618359f841150ceac892f67d90bef10bf3b355a438e70757a4128b33f",
+      "bytes": 69602,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        344
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        571
+      ]
+    },
+    "assets/images/placeholders/room_344_573_junior_suite.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "5b1aa9e526d2658511318e2828275b8e86a3f64d2907cdf0bbbc1f4651ba4ee6",
+      "bytes": 68629,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        344
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        573
+      ]
+    },
+    "assets/images/placeholders/room_345_575_family_villa.jpg": {
+      "source": "BookingOne Authored Placeholder Asset (BC175)",
+      "author": "BookingOne Project",
+      "category": "placeholders",
+      "license": "BookingOne Project-Owned Placeholder (Non-Commercial Illustrative)",
+      "usage_scope": "internal_illustrative_demo",
+      "commercial_verified": false,
+      "commercial_use_permitted": false,
+      "attribution_required": false,
+      "dimensions": "1200x900",
+      "aspect_ratio": 1.3333,
+      "sha256": "6bb14e393ec63428d8eb0333f0dfd373f744bf811e397eee07a6f9b43f140c61",
+      "bytes": 67072,
+      "db_referenced": true,
+      "db_tables": [
+        "ANH_LOAI_PHONG"
+      ],
+      "hotel_ids": [
+        345
+      ],
+      "governance_note": "BC175 clean 4:3 BookingOne-authored neutral placeholder (zero third-party branding; commercial_verified=false).",
+      "room_type_ids": [
+        575
       ]
     },
     "assets/images/properties/anh1.jpg": {

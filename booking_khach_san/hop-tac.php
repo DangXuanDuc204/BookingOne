@@ -196,16 +196,16 @@ include 'includes/navbar.php';
             <div class="partner-success" id="partnerSuccessBox">
                 <div class="ps-icon-big"><i class="fa-solid fa-circle-check"></i></div>
                 <h3>Hồ sơ đăng ký hợp tác đã được tiếp nhận!</h3>
-                <p>Hồ sơ của bạn đang ở trạng thái <strong>Mới tiếp nhận (moi_tiep_nhan)</strong>. Quản trị viên BookingOne sẽ thẩm định pháp nhân, tài liệu đại diện và liên hệ xác minh trước khi cấp quyền đối tác.</p>
+                <p>Hồ sơ của bạn đang ở trạng thái <strong>Mới tiếp nhận</strong>. Đội ngũ kiểm duyệt đối tác BookingOne sẽ thẩm định thông tin pháp nhân, tài liệu đại diện và liên hệ xác nhận trước khi kích hoạt tài khoản đối tác.</p>
                 <div style="max-width:620px;margin:16px auto;text-align:left;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px 20px;font-size:14px;line-height:1.7">
-                    <div><strong>Mã hồ sơ tiếp nhận:</strong> <code><?= e($registrationResult['ma_ho_so']) ?></code> (#<?= (int)$registrationResult['request_id'] ?>)</div>
+                    <div><strong>Mã hồ sơ tiếp nhận:</strong> <code><?= e($registrationResult['ma_ho_so']) ?></code></div>
                     <div><strong>Hình thức đăng ký:</strong> <?= $registrationResult['loai_dang_ky'] === 'khach_san_hien_co' ? 'Khách sạn đã có trên BookingOne' : 'Đăng ký cơ sở lưu trú mới' ?></div>
                     <div><strong>Tên khách sạn:</strong> <?= e($registrationResult['hotel_name']) ?></div>
                     <div><strong>Pháp nhân / Doanh nghiệp:</strong> <?= e($registrationResult['ten_phap_nhan']) ?></div>
                     <div><strong>Tỉnh/Thành phố:</strong> <?= e($registrationResult['city_name']) ?></div>
                     <div><strong>Địa chỉ kê khai:</strong> <?= e($registrationResult['address']) ?></div>
-                    <div><strong>Tài liệu đính kèm:</strong> <?= !empty($registrationResult['has_doc']) ? '<span style="color:#166534;font-weight:700">Đã tải lên &amp; băm SHA-256 bảo mật</span>' : '<span style="color:#b45309">Chưa đính kèm (Admin có thể yêu cầu bổ sung)</span>' ?></div>
-                    <div><strong>Trạng thái hồ sơ:</strong> <span style="background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:6px;font-weight:700">Mới tiếp nhận (moi_tiep_nhan)</span></div>
+                    <div><strong>Tài liệu đính kèm:</strong> <?= !empty($registrationResult['has_doc']) ? '<span style="color:#166534;font-weight:700">Đã tải lên và lưu trữ bảo mật</span>' : '<span style="color:#b45309">Chưa đính kèm (BookingOne có thể liên hệ yêu cầu bổ sung)</span>' ?></div>
+                    <div><strong>Trạng thái hồ sơ:</strong> <span style="background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:6px;font-weight:700">Mới tiếp nhận</span></div>
                 </div>
                 <a href="<?= BASE_URL ?>" class="btn btn-primary">Về trang chủ</a>
             </div>
@@ -251,7 +251,7 @@ include 'includes/navbar.php';
                                             data-city="<?= e((string)($eh['Ten_Tinh_Thanh'] ?? '')) ?>"
                                             data-addr="<?= e($eh['Dia_Chi']) ?>"
                                             <?= (int)($_POST['ma_khach_san_lien_ket'] ?? 0) === (int)$eh['Ma_Khach_San'] ? 'selected' : '' ?>>
-                                        [#<?= (int)$eh['Ma_Khach_San'] ?>] <?= e($eh['Ten_Khach_San']) ?> — <?= e((string)($eh['Ten_Tinh_Thanh'] ?? '')) ?>
+                                        <?= e($eh['Ten_Khach_San']) ?> — <?= e((string)($eh['Ten_Tinh_Thanh'] ?? '')) ?>
                                     </option>
                                     <?php endforeach; ?>
                                 </select>
@@ -351,15 +351,15 @@ include 'includes/navbar.php';
                             <label style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:700;color:#1e293b">
                                 <span><i class="fa-solid fa-map-location-dot" style="color:#0194f3"></i> Định vị &amp; Chọn vị trí khách sạn trên Google Maps</span>
                                 <span id="mapModeBadge" style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;background:#e0f2fe;color:#0369a1">
-                                    <?= $googleMapsApiKey !== '' ? 'Google Maps API' : 'Bản đồ tương tác (Chưa cấu hình API Key)' ?>
+                                    <?= $googleMapsApiKey !== '' ? 'Bản đồ Google Maps' : 'Bản đồ tương tác BookingOne' ?>
                                 </span>
                             </label>
 
-                            <!-- Thông báo trạng thái API Key (hiển thị rõ khi thiếu hoặc lỗi API Key) -->
-                            <div id="mapApiStatusBanner" style="<?= $googleMapsApiKey === '' ? 'display:flex;' : 'display:none;' ?>align-items:center;gap:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:9px 12px;border-radius:8px;font-size:12.5px;margin-bottom:10px">
-                                <i class="fa-solid fa-triangle-exclamation"></i>
+                            <!-- Hướng dẫn sử dụng bản đồ tương tác -->
+                            <div id="mapApiStatusBanner" style="<?= $googleMapsApiKey === '' ? 'display:flex;' : 'display:none;' ?>align-items:center;gap:8px;background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;padding:9px 12px;border-radius:8px;font-size:12.5px;margin-bottom:10px">
+                                <i class="fa-solid fa-circle-info"></i>
                                 <span id="mapApiStatusText">
-                                    Chưa cấu hình <code>GOOGLE_MAPS_API_KEY</code>. Bạn vẫn có thể tìm kiếm địa chỉ bằng ô bên dưới, click chọn điểm hoặc kéo thả ghim trực tiếp trên bản đồ để lấy tọa độ chính xác.
+                                    Bạn có thể tìm kiếm địa chỉ bằng ô bên dưới, nhấp chọn điểm hoặc kéo thả ghim trực tiếp trên bản đồ để đánh dấu vị trí chính xác của khách sạn.
                                 </span>
                             </div>
 
@@ -378,9 +378,9 @@ include 'includes/navbar.php';
                                 <div id="placeSuggestionsDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;z-index:50;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.12);max-height:210px;overflow-y:auto;margin-top:4px"></div>
                             </div>
 
-                            <!-- Khung bản đồ (Google Maps hoặc Bản đồ tương tác ghim tọa độ) -->
+                            <!-- Khung bản đồ tương tác -->
                             <div id="partnerMapCanvas" style="position:relative;width:100%;height:300px;border-radius:10px;border:1px solid #cbd5e1;overflow:hidden;background:#e2e8f0;cursor:crosshair;user-select:none">
-                                <!-- Lớp bản đồ tương tác dự phòng khi chưa có Google Maps API Key -->
+                                <!-- Lớp bản đồ tương tác ghim vị trí -->
                                 <div id="fallbackMapViewport" style="width:100%;height:100%;position:relative;background:linear-gradient(135deg,#dbeafe 0%,#eff6ff 45%,#f0fdf4 100%)">
                                     <svg width="100%" height="100%" style="position:absolute;inset:0;opacity:0.45">
                                         <defs>
@@ -391,7 +391,7 @@ include 'includes/navbar.php';
                                         <rect width="100%" height="100%" fill="url(#mapGrid)" />
                                     </svg>
                                     <div style="position:absolute;top:8px;left:10px;background:rgba(255,255,255,.92);padding:5px 10px;border-radius:6px;font-size:12px;color:#334155;border:1px solid #cbd5e1;pointer-events:none">
-                                        <i class="fa-solid fa-hand-pointer" style="color:#0194f3"></i> Click lên bản đồ để đặt ghim hoặc kéo thả ghim đỏ để đổi vị trí
+                                        <i class="fa-solid fa-hand-pointer" style="color:#0194f3"></i> Nhấp lên bản đồ để đặt ghim hoặc kéo thả ghim đỏ để đổi vị trí
                                         · Khu vực: <strong id="fallbackRegionLabel">TP. Hồ Chí Minh</strong>
                                     </div>
                                     <!-- Ghim (Marker) có thể kéo thả -->
@@ -407,7 +407,7 @@ include 'includes/navbar.php';
                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
                                 <div>
                                     <label style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
-                                        Vĩ độ (Latitude: -90 đến 90)
+                                        Vĩ độ
                                     </label>
                                     <div class="auth-input-wrap" style="background:#fff">
                                         <i class="fa-solid fa-compass"></i>
@@ -418,7 +418,7 @@ include 'includes/navbar.php';
                                 </div>
                                 <div>
                                     <label style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px">
-                                        Kinh độ (Longitude: -180 đến 180)
+                                        Kinh độ
                                     </label>
                                     <div class="auth-input-wrap" style="background:#fff">
                                         <i class="fa-solid fa-compass"></i>
@@ -454,10 +454,10 @@ include 'includes/navbar.php';
                             <label>Chính sách thanh toán đề xuất</label>
                             <select name="chinh_sach_thanh_toan_de_xuat" style="width:100%;padding:11px 12px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;background:#fff">
                                 <?php $csPost = $_POST['chinh_sach_thanh_toan_de_xuat'] ?? 'pay_at_hotel'; ?>
-                                <option value="pay_at_hotel" <?= $csPost === 'pay_at_hotel' ? 'selected' : '' ?>>Thanh toán tại khách sạn (pay_at_hotel)</option>
-                                <option value="pay_after_confirm" <?= $csPost === 'pay_after_confirm' ? 'selected' : '' ?>>Thanh toán online sau xác nhận (pay_after_confirm)</option>
-                                <option value="deposit_30" <?= $csPost === 'deposit_30' ? 'selected' : '' ?>>Đặt cọc 30% online (deposit_30)</option>
-                                <option value="full_prepay" <?= $csPost === 'full_prepay' ? 'selected' : '' ?>>Trả trước 100% online (full_prepay)</option>
+                                <option value="pay_at_hotel" <?= $csPost === 'pay_at_hotel' ? 'selected' : '' ?>>Thanh toán tại khách sạn</option>
+                                <option value="pay_after_confirm" <?= $csPost === 'pay_after_confirm' ? 'selected' : '' ?>>Thanh toán trực tuyến sau khi xác nhận</option>
+                                <option value="deposit_30" <?= $csPost === 'deposit_30' ? 'selected' : '' ?>>Đặt cọc 30% trực tuyến</option>
+                                <option value="full_prepay" <?= $csPost === 'full_prepay' ? 'selected' : '' ?>>Thanh toán trước 100% trực tuyến</option>
                             </select>
                         </div>
                         <div class="auth-field">
@@ -507,7 +507,7 @@ include 'includes/navbar.php';
                         <div><strong>Mã hồ sơ:</strong> <code><?= e($lookupResult['Ma_Ho_So']) ?></code> · <strong>Khách sạn:</strong> <?= e($lookupResult['Ten_Khach_San']) ?></div>
                         <div><strong>Trạng thái:</strong> <span style="padding:2px 8px;border-radius:999px;font-weight:700;background:<?= $lkMeta['bg'] ?>;color:<?= $lkMeta['fg'] ?>"><?= e($lkMeta['label']) ?></span></div>
                         <?php if (!empty($lookupResult['Phan_Hoi_Admin'])): ?>
-                        <div style="margin-top:4px;color:#0369a1"><strong>Phản hồi từ Admin:</strong> <?= e($lookupResult['Phan_Hoi_Admin']) ?></div>
+                        <div style="margin-top:4px;color:#0369a1"><strong>Phản hồi từ BookingOne:</strong> <?= e($lookupResult['Phan_Hoi_Admin']) ?></div>
                         <?php endif; ?>
                     </div>
                     <?php else: ?>
@@ -644,7 +644,7 @@ function toggleRegType(val) {
             confirmBadgeEl.style.background = '#fef2f2';
             confirmBadgeEl.style.color      = '#dc2626';
         } else {
-            confirmBadgeEl.textContent = 'Hợp lệ [-90..90, -180..180]';
+            confirmBadgeEl.textContent = 'Tọa độ hợp lệ';
             confirmBadgeEl.style.background = '#dcfce7';
             confirmBadgeEl.style.color      = '#15803d';
         }
@@ -833,8 +833,8 @@ function toggleRegType(val) {
     window.gm_authFailure = function () {
         gMap = null;
         if (apiBanner) apiBanner.style.display = 'flex';
-        if (apiText) apiText.textContent = 'Google Maps API Key không hợp lệ hoặc bị từ chối xác thực (gm_authFailure). Đã tự động chuyển sang Bản đồ tương tác dự phòng.';
-        if (modeBadge) modeBadge.textContent = 'Chế độ dự phòng (Lỗi API Key)';
+        if (apiText) apiText.textContent = 'Bản đồ Google Maps tạm thời không khả dụng. Hệ thống đã chuyển sang bản đồ tương tác để bạn tiếp tục tìm kiếm hoặc ghim vị trí khách sạn.';
+        if (modeBadge) modeBadge.textContent = 'Bản đồ tương tác BookingOne';
     };
 
     window.initPartnerGoogleMap = function () {
@@ -899,7 +899,7 @@ function toggleRegType(val) {
         s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(GOOGLE_API_KEY) + '&libraries=places&callback=initPartnerGoogleMap';
         s.async = true;
         s.defer = true;
-        s.onerror = function () { window.gm_authFailure(); };
+        s.addEventListener('error', function () { window.gm_authFailure(); });
         document.head.appendChild(s);
     }
 

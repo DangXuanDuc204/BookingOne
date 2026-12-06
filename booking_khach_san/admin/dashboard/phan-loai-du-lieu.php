@@ -225,7 +225,7 @@ $renderPhysicalEnvBadge = static function (?string $env): string {
             <span class="ha-eyebrow"><i class="fa-solid fa-layer-group"></i> KIỂM TOÁN NGUỒN DỮ LIỆU · QUẢN TRỊ TỔNG</span>
             <h1>Phân loại &amp; Đối chiếu Nguồn Dữ liệu Giao dịch</h1>
             <p>
-                Phân tách minh bạch 6 phạm vi ứng dụng chuẩn hóa và nhãn vật lý trong MySQL · Không sửa số tiền/trạng thái nghiệp vụ gốc · Không tự động nâng dữ liệu nội bộ/thử nghiệm/lịch sử thành thương mại xác minh.
+                Phân tách minh bạch 6 phạm vi ứng dụng chuẩn hóa và nhãn lưu trữ trong cơ sở dữ liệu · Không sửa số tiền/trạng thái nghiệp vụ gốc · Không tự động nâng dữ liệu nội bộ/thử nghiệm/lịch sử thành thương mại xác minh.
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -294,7 +294,7 @@ $renderPhysicalEnvBadge = static function (?string $env): string {
     <section class="ha-card">
         <div class="ha-card-head">
             <div>
-                <h2 class="ha-card-title"><i class="fa-solid fa-database" style="color:#2563eb;margin-right:6px"></i> Chi tiết Nhãn Vật lý MySQL &amp; Ánh xạ Phạm vi Ứng dụng</h2>
+                <h2 class="ha-card-title"><i class="fa-solid fa-database" style="color:#0064D2;margin-right:6px"></i> Chi tiết Nhãn Lưu trữ &amp; Ánh xạ Phạm vi Ứng dụng</h2>
                 <p class="ha-card-sub">Đối chiếu trực tiếp các thuộc tính phân loại lưu trữ (môi trường dữ liệu, nguồn giao dịch, trạng thái xác minh) và trạng thái hiển thị khách sạn.</p>
             </div>
         </div>

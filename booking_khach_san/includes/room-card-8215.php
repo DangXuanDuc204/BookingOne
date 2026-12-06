@@ -72,7 +72,7 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
 ?>
 <div class="tvd-rcard">
     <div class="tvd-rcard__left">
-        <div class="tvd-rcard__img-wrap">
+        <div class="tvd-rcard__img-wrap bo-media-4x3">
             <img src="<?= e($anhPhong) ?>" alt="<?= e($phong['Ten_Loai_Phong']) ?>" loading="lazy">
         </div>
         <h3 class="tvd-rcard__name"><?= e($phong['Ten_Loai_Phong']) ?></h3>
@@ -93,9 +93,21 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
     </div>
 
     <div class="tvd-rcard__mid">
-        <?php if (array_key_exists('_hybrid_score', $phong) && $phong['_hybrid_score'] !== null): ?>
-        <div class="tvd-ai-pill"><i class="fa-solid fa-wand-magic-sparkles"></i> Đề xuất phù hợp</div>
-        <p class="tvd-ai-reason"><?= e(formatPublicHybridReason((string)($phong['_hybrid_reason'] ?? ''))) ?></p>
+        <?php if (array_key_exists('_hybrid_score', $phong) && $phong['_hybrid_score'] !== null):
+            $rcRawReason = formatPublicHybridReason((string)($phong['_hybrid_reason'] ?? ''));
+            $rcRawReason = (string)preg_replace('/\s*\(tồn thô[^)]*\)/iu', '', $rcRawReason);
+            $rcRawReason = (string)preg_replace('/\b#96\b/u', '', $rcRawReason);
+            $rcReasonParts = array_values(array_filter(array_map('trim', preg_split('/\s*[·•]\s*/u', $rcRawReason) ?: []), static function (string $seg): bool {
+                if ($seg === '') return false;
+                if (preg_match('/^(Giá thực tế|Điểm Hybrid|Hybrid Score|Content=|Price=|Amenity=|Distance=|Toa_Do_Uoc_Luong)/iu', $seg)) return false;
+                return true;
+            }));
+            $rcCleanReason = implode(' · ', $rcReasonParts);
+        ?>
+        <div class="tvd-ai-pill"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Đề xuất phù hợp</div>
+        <?php if ($rcCleanReason !== ''): ?>
+        <p class="tvd-ai-reason"><?= e($rcCleanReason) ?></p>
+        <?php endif; ?>
         <?php endif; ?>
 
         <?php if (!empty($phong['Mo_Ta_Ngan'])): ?>
@@ -146,25 +158,26 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
         <div>
             <?php if ($hasValidPrice): ?>
                 <?php if (!$singleCapOk && $oneRoomTotalRC > 0): ?>
-                <div class="tvd-rcard__price"><?= formatPrice($oneRoomTotalRC) ?></div>
+                <div class="tvd-rcard__price bo-tabular"><?= formatPrice($oneRoomTotalRC) ?></div>
                 <div class="tvd-rcard__price-sub">Giá 1 phòng × <?= $soDemRC ?> đêm</div>
-                <div class="tvd-rcard__price-sub">TB: <?= formatPrice($giaHienTai) ?> / đêm</div>
+                <div class="tvd-rcard__price-sub bo-tabular">TB: <?= formatPrice($giaHienTai) ?> / đêm</div>
                 <?php elseif ($tongTienPhongRC > 0): ?>
-                <div class="tvd-rcard__price"><?= formatPrice($tongTienPhongRC) ?></div>
+                <div class="tvd-rcard__price bo-tabular"><?= formatPrice($tongTienPhongRC) ?></div>
                 <div class="tvd-rcard__price-sub">Tổng <?= $soDemRC ?> đêm × <?= $effectiveReqRooms ?> phòng</div>
-                <div class="tvd-rcard__price-sub">TB: <?= formatPrice($giaHienTai) ?> / đêm</div>
+                <div class="tvd-rcard__price-sub bo-tabular">TB: <?= formatPrice($giaHienTai) ?> / đêm</div>
                 <?php else: ?>
-                <div class="tvd-rcard__price"><?= formatPrice($giaHienTai) ?></div>
+                <div class="tvd-rcard__price bo-tabular"><?= formatPrice($giaHienTai) ?></div>
                 <div class="tvd-rcard__price-sub">/ phòng / đêm</div>
                 <?php endif; ?>
             <?php else: ?>
-            <div class="tvd-room__confirm-lbl">Giá cần xác nhận</div>
+            <div class="tvd-room__confirm-lbl">Chưa có giá cho ngày đã chọn</div>
             <div class="tvd-rcard__price-sub">Liên hệ hoặc gửi yêu cầu đặt phòng</div>
             <?php endif; ?>
         </div>
 
         <div class="tvd-rcard__actions">
             <?php if ($isRoomAvailable): ?>
+            <label for="<?= $roomCardId ?>_qty1" class="sr-only">Số lượng <?= e($phong['Ten_Loai_Phong']) ?></label>
             <select class="tvd-rcard__qty" id="<?= $roomCardId ?>_qty1" aria-label="Số phòng muốn đặt">
                 <?php for ($q = $minRoomsSelect; $q <= $maxRoomsSelect; $q++): ?>
                 <option value="<?= $q ?>" <?= $q === $selectedRooms ? 'selected' : '' ?>><?= $q ?> phòng</option>
@@ -191,12 +204,12 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
 
         <?php if ($isCartBookable): ?>
         <div class="bo-mrcart-picker" style="margin-top:10px;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px dashed #93c5fd;display:flex;flex-direction:column;gap:6px">
-            <div style="font-size:11.5px;font-weight:700;color:#0369a1;display:flex;align-items:center;gap:5px">
-                <i class="fa-solid fa-cart-plus"></i>
+            <div style="font-size:11.5px;font-weight:700;color:var(--bo-primary,#0064D2);display:flex;align-items:center;gap:5px">
+                <i class="fa-solid fa-cart-plus" aria-hidden="true"></i>
                 <span>Chọn ghép nhiều loại phòng</span>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-                <span style="font-size:11.5px;color:#475569">Số lượng:</span>
+                <label for="boCartQty_<?= (int)$phong['Ma_Loai_Phong'] ?>" style="font-size:11.5px;color:#475569;margin:0">Số lượng:</label>
                 <div style="display:inline-flex;align-items:center;gap:4px">
                     <button type="button"
                             class="bo-mrcart-step-btn"
@@ -221,7 +234,7 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
                             data-cart-step="1"
                             data-cart-target="<?= (int)$phong['Ma_Loai_Phong'] ?>"
                             aria-label="Tăng số lượng <?= e($phong['Ten_Loai_Phong']) ?>"
-                            style="width:26px;height:26px;border-radius:6px;border:1px solid #0284c7;background:#0284c7;color:#fff;font-weight:700;cursor:pointer">+</button>
+                            style="width:26px;height:26px;border-radius:6px;border:1px solid #0064D2;background:#0064D2;color:#fff;font-weight:700;cursor:pointer">+</button>
                 </div>
             </div>
         </div>

@@ -54,11 +54,11 @@ if (!empty($danhSach) && function_exists('boGetPendingDateChangeCountsByBookingI
 }
 
 $statusMap = [
-    'cho_xac_nhan' => ['label'=>'Chờ xác nhận','class'=>'status--pending'],
-    'da_xac_nhan'  => ['label'=>'Đã xác nhận', 'class'=>'status--confirmed'],
-    'da_nhan_phong'=> ['label'=>'Đang lưu trú','class'=>'status--checkin'],
-    'da_tra_phong' => ['label'=>'Đã hoàn thành','class'=>'status--done'],
-    'da_huy'       => ['label'=>'Đã hủy',      'class'=>'status--cancelled'],
+    'cho_xac_nhan' => ['label'=>'Chờ xác nhận','class'=>'status--pending',  'icon'=>'fa-clock'],
+    'da_xac_nhan'  => ['label'=>'Đã xác nhận', 'class'=>'status--confirmed','icon'=>'fa-circle-check'],
+    'da_nhan_phong'=> ['label'=>'Đang lưu trú','class'=>'status--checkin',  'icon'=>'fa-door-open'],
+    'da_tra_phong' => ['label'=>'Đã hoàn thành','class'=>'status--done',    'icon'=>'fa-circle-check'],
+    'da_huy'       => ['label'=>'Đã hủy',      'class'=>'status--cancelled','icon'=>'fa-ban'],
 ];
 
 $tabs = [
@@ -73,6 +73,37 @@ $pageTitle = 'Đặt phòng của tôi – ' . SITE_NAME;
 include 'includes/header.php';
 include 'includes/navbar.php';
 ?>
+<style>
+.booking-history-card .bhc-img {
+    width: 160px;
+    height: 120px;
+    min-width: 160px;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--bo-radius-md, 8px);
+    overflow: hidden;
+    background: var(--bo-surface-subtle, #F1F5F9);
+    flex-shrink: 0;
+}
+.booking-history-card .bhc-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+}
+.booking-history-card .bhc-total {
+    font-variant-numeric: tabular-nums;
+    color: var(--bo-cta-text, #C2410C);
+}
+@media (max-width: 640px) {
+    .booking-history-card .bhc-img {
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        aspect-ratio: 4 / 3;
+    }
+}
+</style>
 <div class="user-page">
 <div class="container">
 <div class="user-layout">
@@ -96,9 +127,12 @@ include 'includes/navbar.php';
     <?php if (!empty($danhSach)): ?>
     <div class="booking-history-list">
         <?php foreach ($danhSach as $dp):
-            $st = $statusMap[$dp['Trang_Thai_Dat_Phong']] ?? ['label'=>$dp['Trang_Thai_Dat_Phong'],'class'=>''];
+            $st = $statusMap[$dp['Trang_Thai_Dat_Phong']] ?? ['label'=>'Đang cập nhật','class'=>'','icon'=>'fa-circle'];
             $isCancelledOrder = (($dp['Trang_Thai_Dat_Phong'] ?? '') === 'da_huy');
             $payMeta = getBookingPaymentStatusMeta((string)($dp['Trang_Thai_Thanh_Toan'] ?? 'chua_thanh_toan'), $dp);
+            if (isset($payMeta['label'])) {
+                $payMeta['label'] = str_replace('Chờ xác nhận IPN', 'Chờ xác nhận thanh toán', (string)$payMeta['label']);
+            }
             $paidForRow = getNetPaidAmount($db, (int)$dp['Ma_Dat_Phong']);
             $remForRow  = max(0.0, round((float)$dp['Tong_Tien'] - $paidForRow, 2));
             if ($isCancelledOrder && $paidForRow <= 0.01 && ($payMeta['code'] ?? '') !== 'hoan_tien') {
@@ -135,28 +169,28 @@ include 'includes/navbar.php';
                         <p class="bhc-addr"><i class="fa-solid fa-location-dot"></i> <?= e($dp['Ten_Tinh_Thanh']) ?></p>
                     </div>
                     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-                        <span class="booking-status-badge <?= $st['class'] ?>"><?= $st['label'] ?></span>
-                        <span class="booking-status-badge <?= e($payMeta['class']) ?>"><?= e($payMeta['label']) ?></span>
+                        <span class="booking-status-badge <?= $st['class'] ?>"><i class="fa-solid <?= e($st['icon']) ?>" aria-hidden="true"></i> <?= e($st['label']) ?></span>
+                        <span class="booking-status-badge <?= e($payMeta['class']) ?>"><i class="fa-solid <?= e($payMeta['icon'] ?? 'fa-circle-info') ?>" aria-hidden="true"></i> <?= e($payMeta['label']) ?></span>
                         <?php if ($hasPendingDateChange): ?>
                         <a href="<?= BASE_URL ?>chi-tiet-don-dat-phong.php?id=<?= (int)$dp['Ma_Dat_Phong'] ?>#rescheduleRequestsCard"
                            class="booking-status-badge status--pending" style="text-decoration:none;background:#fef3c7;color:#b45309;border:1px solid #fde68a">
-                            <i class="fa-solid fa-clock"></i> Đổi ngày chờ KS duyệt
+                            <i class="fa-solid fa-clock" aria-hidden="true"></i> Đổi ngày chờ KS duyệt
                         </a>
                         <?php elseif ($dcLatestMeta !== null): ?>
                         <a href="<?= BASE_URL ?>chi-tiet-don-dat-phong.php?id=<?= (int)$dp['Ma_Dat_Phong'] ?>#rescheduleRequestsCard"
                            style="text-decoration:none;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:<?= e($dcLatestMeta['bg']) ?>;color:<?= e($dcLatestMeta['color']) ?>;border:1px solid <?= e($dcLatestMeta['border']) ?>">
-                            <i class="fa-solid <?= e($dcLatestMeta['icon']) ?>"></i> Đổi ngày: <?= e($dcLatestMeta['short_label']) ?>
+                            <i class="fa-solid <?= e($dcLatestMeta['icon']) ?>" aria-hidden="true"></i> Đổi ngày: <?= e($dcLatestMeta['short_label']) ?>
                         </a>
                         <?php endif; ?>
                     </div>
                 </div>
                 <div class="bhc-meta">
-                    <span><i class="fa-solid fa-hashtag"></i> <?= e($dp['Ma_Don_Dat_Phong']) ?></span>
+                    <span class="bo-col-code"><i class="fa-solid fa-hashtag" aria-hidden="true"></i> <?= e($dp['Ma_Don_Dat_Phong']) ?></span>
                     <?php if (!empty($dp['Ten_Phong'])): ?>
                     <span>
-                        <i class="fa-solid fa-door-open"></i> <?= e($dp['Ten_Phong']) ?>
+                        <i class="fa-solid fa-door-open" aria-hidden="true"></i> <?= e($dp['Ten_Phong']) ?>
                         <?php if ((int)($dp['So_Loai_Phong'] ?? 1) > 1): ?>
-                        <em style="color:#0284c7;font-style:normal;font-weight:600"> (<?= (int)$dp['So_Loai_Phong'] ?> hạng · <?= (int)$dp['So_Phong'] ?> phòng)</em>
+                        <em style="color:var(--bo-primary,#0064D2);font-style:normal;font-weight:600"> (<?= (int)$dp['So_Loai_Phong'] ?> hạng · <?= (int)$dp['So_Phong'] ?> phòng)</em>
                         <?php endif; ?>
                     </span>
                     <?php endif; ?>
@@ -177,24 +211,20 @@ include 'includes/navbar.php';
                 <?php endif; ?>
                 <div class="bhc-footer">
                     <div>
-                        <span class="bhc-total"><?= formatPrice($dp['Tong_Tien']) ?></span>
+                        <span class="bhc-total bo-tabular"><?= formatPrice($dp['Tong_Tien']) ?></span>
                         <?php if ($isCancelledOrder): ?>
                             <?php if ($paidForRow > 0.01): ?>
-                            <div style="font-size:12px;color:#475569;margin-top:2px">
-                                Đã thu thực tế: <strong style="color:#0f172a"><?= formatPrice($paidForRow) ?></strong> · <?= e($payMeta['label']) ?>
-                            </div>
-                            <?php else: ?>
-                            <div style="font-size:12px;color:#64748b;margin-top:2px">
-                                Đã hủy — Chưa phát sinh thanh toán
+                            <div style="font-size:12px;color:#475569;margin-top:2px" class="bo-tabular">
+                                Đã thanh toán: <strong style="color:#0f172a"><?= formatPrice($paidForRow) ?></strong>
                             </div>
                             <?php endif; ?>
                         <?php elseif (($payMeta['code'] ?? '') === 'dat_coc' && $paidForRow > 0): ?>
-                        <div style="font-size:12px;color:#475569;margin-top:2px">
-                            Đã cọc: <strong style="color:#16a34a"><?= formatPrice($paidForRow) ?></strong> · Còn lại: <strong style="color:#ea580c"><?= formatPrice($remForRow) ?></strong>
+                        <div style="font-size:12px;color:#475569;margin-top:2px" class="bo-tabular">
+                            Đã cọc: <strong style="color:#15803D"><?= formatPrice($paidForRow) ?></strong> · Còn lại: <strong style="color:var(--bo-cta-text,#C2410C)"><?= formatPrice($remForRow) ?></strong>
                         </div>
                         <?php elseif ($dp['So_Tien_Can_Coc'] !== null && (float)$dp['So_Tien_Can_Coc'] > 0 && ($payMeta['code'] ?? '') === 'chua_thanh_toan'): ?>
-                        <div style="font-size:12px;color:#1d4ed8;margin-top:2px">
-                            Cần cọc VNPAY: <strong><?= formatPrice((float)$dp['So_Tien_Can_Coc']) ?></strong>
+                        <div style="font-size:12px;color:var(--bo-primary,#0064D2);margin-top:2px" class="bo-tabular">
+                            Cần đặt cọc VNPAY: <strong><?= formatPrice((float)$dp['So_Tien_Can_Coc']) ?></strong>
                         </div>
                         <?php endif; ?>
                     </div>
@@ -207,19 +237,19 @@ include 'includes/navbar.php';
                         </a>
                         <?php if ($canChangeDate): ?>
                         <a href="<?= BASE_URL ?>doi-ngay-dat-phong.php?id=<?= $dp['Ma_Dat_Phong'] ?>"
-                           class="btn btn-sm" style="border:1.5px solid #0284c7;color:#0284c7">
-                            <i class="fa-solid fa-calendar-days"></i> <?= $hasPendingDateChange ? 'YC đổi ngày' : 'Đổi ngày' ?>
+                           class="btn btn-sm" style="border:1.5px solid var(--bo-primary,#0064D2);color:var(--bo-primary,#0064D2)">
+                            <i class="fa-solid fa-calendar-days" aria-hidden="true"></i> <?= $hasPendingDateChange ? 'YC đổi ngày' : 'Đổi ngày' ?>
                         </a>
                         <?php endif; ?>
                         <?php if ($canCancel): ?>
                         <a href="<?= BASE_URL ?>chi-tiet-don-dat-phong.php?id=<?= $dp['Ma_Dat_Phong'] ?>#cancel"
-                           class="btn btn-sm" style="border:1.5px solid #ef4444;color:#ef4444">
-                            <i class="fa-solid fa-ban"></i> Hủy
+                           class="btn btn-sm" style="border:1.5px solid #B91C1C;color:#B91C1C">
+                            <i class="fa-solid fa-ban" aria-hidden="true"></i> Hủy
                         </a>
                         <?php endif; ?>
                         <?php if ($canExtend): ?>
                         <a href="<?= BASE_URL ?>gia-han-phong.php?id=<?= $dp['Ma_Dat_Phong'] ?>"
-                           class="btn btn-sm" style="border:1.5px solid #0194f3;color:#0194f3">Gia hạn</a>
+                           class="btn btn-sm" style="border:1.5px solid var(--bo-primary,#0064D2);color:var(--bo-primary,#0064D2)">Gia hạn</a>
                         <?php endif; ?>
                         <?php if ($canReview): ?>
                         <a href="<?= BASE_URL ?>danh-gia.php?booking_id=<?= $dp['Ma_Dat_Phong'] ?>"
@@ -241,7 +271,7 @@ include 'includes/navbar.php';
     <div class="user-empty">
         <i class="fa-solid fa-suitcase-rolling"></i>
         <p>Bạn chưa có đặt phòng nào<?= $statusFilter ? ' trong trạng thái này' : '' ?>.</p>
-        <a href="<?= BASE_URL ?>khach-san.php" class="btn btn-primary">Tìm khách sạn</a>
+        <a href="<?= BASE_URL ?>tim-kiem.php" class="bo-btn bo-btn--primary">Tìm chỗ nghỉ</a>
     </div>
     <?php endif; ?>
 

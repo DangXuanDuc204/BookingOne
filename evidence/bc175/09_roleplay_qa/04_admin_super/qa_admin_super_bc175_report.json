@@ -1,0 +1,2292 @@
+{
+  "meta": {
+    "agent": "bc175-qa-admin-super",
+    "qa_role": "Independent QA Agent #4 of 5 — Admin Tổng (Super Admin / Product Director Acceptance)",
+    "qa_account_id": 614,
+    "base_url": "http://localhost/BookingOne/",
+    "sole_database": "ql_datphongkhachsan",
+    "executed_at_local": "2026-12-06 22:42:14",
+    "product_code_edited_by_qa": false,
+    "contains_pii_or_secrets": false
+  },
+  "executive_verdict": {
+    "overall_acceptance": "PASS_WITH_MINOR_DEFECTS",
+    "p0_critical_defects": 0,
+    "p1_high_defects": 0,
+    "p2_medium_defects": 2,
+    "p3_low_defects": 4,
+    "total_defects": 6,
+    "defect_ids": [
+      "DEF-SADM-01",
+      "DEF-SADM-02",
+      "DEF-SADM-03",
+      "DEF-SADM-04",
+      "DEF-SADM-05",
+      "DEF-SADM-06"
+    ],
+    "after_screenshots_count": 22,
+    "csp_runtime_violations_total": 0,
+    "csp_script_src_attr_none_routes": "29/29",
+    "csp_distinct_per_request_nonces": 29,
+    "inline_on_attrs_total": 0,
+    "unnonced_inline_scripts_total": 0,
+    "charts_fixed_verdict": "PASS",
+    "imggov_0_dups_422_verdict": "PASS",
+    "all_27_sidebar_routes_verdict": "PASS",
+    "overflow_0px_1440_all_28_pages": true,
+    "overflow_0px_768_all_28_pages": true,
+    "post_csrf_logout_verdict": "PASS"
+  },
+  "before_vs_after_visual_comparison": {
+    "before_baseline_dir": "evidence/bc175/01_before_screenshots/",
+    "after_evidence_dir": "evidence/bc175/09_roleplay_qa/04_admin_super/",
+    "key_comparisons": [
+      {
+        "route": "admin/dashboard/index.php",
+        "before_shots": [
+          "19_sadm_dashboard_1440.png",
+          "19b_sadm_dashboard_768.png"
+        ],
+        "after_shots": [
+          "19_sadm_dashboard_1440.png",
+          "19b_sadm_dashboard_768.png"
+        ],
+        "improvements_verified": [
+          "Consolidated scattered/rainbow KPI metrics into 4 calm neutral white KPI cards + 1 transparent reconciliation strip ('Thương mại xác minh: 0 ₫' cleanly separated from Sandbox VNPAY 2.178.000 ₫ & Nội bộ/học thuật 3.200.000 ₫).",
+          "Eliminated duplicate 'Phạm vi dữ liệu' <select> dropdown (scope pills only).",
+          "Fixed BEFORE's 5%-left squished booking line chart -> crisp full-width Blue curve (plotXSpan=0.998 at 1440 & 768).",
+          "Fixed BEFORE's completely empty revenue bar chart -> crisp multi-series Slate/Blue/Teal bars across 05/2026, 11/2026, 12/2026 (plotNonBg=3378, yTicks 0 ₫..30 tr).",
+          "Fixed BEFORE's empty purple-legend new-partners chart -> calm Slate/Blue palette with crisp 11/2026 bar (=4) and full 12-month table without nested scroll.",
+          "Moved Random Forest ML technical block cleanly OUT to admin/he-thong/index.php and added subtle footer link card.",
+          "Eliminated raw SQL table names (DATPHONG, DATPHONG_DICHVU, DOITAC, YEU_CAU_HOP_TAC) from headings/subtitles."
+        ]
+      },
+      {
+        "route": "admin/index.php",
+        "after_shots": [
+          "24_sadm_admin_index_1440.png",
+          "24b_sadm_admin_index_768.png"
+        ],
+        "improvements_verified": [
+          "4 calm white executive KPI cards with honest 'Thương mại xác minh: 0 ₫' separation; 0 rainbow gradients; 0 Random Forest ML or raw MySQL jargon.",
+          "admSystemTrendChart renders crisp full-width Blue bars + Teal curve (plotXSpan=0.928 at 1440, 0.934 at 768) with integer VND & booking-count ticks.",
+          "Dark slate #0F172A collapsible sidebar displays all 27 Admin Tổng routes across 4 domain groups."
+        ]
+      },
+      {
+        "route": "admin/khach-san/index.php",
+        "before_shots": [
+          "20_sadm_khach_san_1440.png"
+        ],
+        "after_shots": [
+          "20_sadm_khach_san_1440.png",
+          "20b_sadm_khach_san_768.png"
+        ],
+        "improvements_verified": [
+          "6 calm neutral white KPI cards (4, 146, 5, 46, 6, 207) replacing colored top-border stripes.",
+          "Removed duplicate 'Phạm vi dữ liệu' select dropdown.",
+          "Standardized row actions to 'Quản lý' + compact '.adm-action-menu' ('Thao tác') verified via real click open + Escape close (0 CSP violations).",
+          "Verified exact canonical 6 property types (Khách sạn, Resort, Homestay, Biệt thự, Căn hộ, Hostel) on BOTH Add (#admNewHotelType) and Edit (#admEditHotelType) forms."
+        ]
+      },
+      {
+        "route": "admin/dat-phong/index.php",
+        "before_shots": [
+          "21_sadm_dat_phong_1440.png"
+        ],
+        "after_shots": [
+          "21_sadm_dat_phong_1440.png",
+          "21b_sadm_dat_phong_768.png"
+        ],
+        "improvements_verified": [
+          "Collapsed empty reschedule & expired-hold maintenance panels by default, decluttering above-the-fold view.",
+          "Removed raw SQL/scheduler names (YEU_CAU_DOI_NGAY, BookingOne_ReleaseExpiredHolds, lich_su_chay_tac_vu_giu_phong) from visible UI titles.",
+          "Verified 63/63 .adm-nowrap elements have white-space: nowrap and 20/20 .adm-money cells have text-align: right + tabular-nums.",
+          "Verified compact .adm-action-menu ('Xử lý') click open + Escape close on active pending rows (admin/dat-phong/?data_scope=all&status=cho_xac_nhan, 12 menus, 0 CSP violations)."
+        ]
+      },
+      {
+        "route": "admin/kiem-duyet-anh/index.php",
+        "before_shots": [
+          "22_sadm_kiem_duyet_anh_1440.png"
+        ],
+        "after_shots": [
+          "22_sadm_kiem_duyet_anh_1440.png",
+          "22b_sadm_kiem_duyet_anh_768.png",
+          "34_sadm_kiem_duyet_anh_dups_tab_1440.png"
+        ],
+        "improvements_verified": [
+          "Tracked images synced cleanly to 1,552; commercial_verified strictly 0; LOAI_PHONG.Xac_Nhan_Quyen_Hinh_Anh=1 strictly 0.",
+          "Cross-hotel public room SHA-256 duplicate groups dropped from 13 (BEFORE) -> 0 (AFTER), confirmed both in DB and on ?tab=duplicates.",
+          "Removed ticket code IMG-GOV-P1-01, raw SQL table names, PHP function names (boCanMarkImageCommercialVerified / boApproveRoomTypeImageRights), and mid-word 'chưa xác thực b' truncation.",
+          "Live authenticated POST probes confirmed HTTP 422 enforcement on mark_commercial_verified (both demo_seed #1 and academic_reference #338) and approve_room_image_rights (LOAI_PHONG #1), plus HTTP 403 on invalid CSRF.",
+          "Note defect DEF-SADM-01: KPI Card #2 icon uses FA Pro-only fa-shield-check resulting in blank icon square."
+        ]
+      },
+      {
+        "route": "admin/he-thong/index.php",
+        "before_shots": [
+          "23_sadm_he_thong_1440.png"
+        ],
+        "after_shots": [
+          "23_sadm_he_thong_1440.png",
+          "23b_sadm_he_thong_768.png"
+        ],
+        "improvements_verified": [
+          "Replaced 4 loud rainbow gradient KPI cards (green/blue/teal/purple) with 4 calm neutral white .adm-stat-card cards.",
+          "Integrated Random Forest ML status card (CHUA_DU_DU_LIEU / model_ready=false / IS_ML_PREDICTION=FALSE) cleanly into Section 1.",
+          "Preserved all technical monitors: Flask AI :5000 (HTTP 200, ~75ms), Email Queue (EMAIL_LOG 41/50, 0 retry/dead), AES-256-GCM .sql.enc (SHA-256 & roundtrip decrypt verified), and all 4 Schedulers (ReleaseExpiredHolds, ExtendRollingCalendar, DailyBackup, ProcessEmailQueue)."
+        ]
+      },
+      {
+        "route": "admin/cau-hinh-thanh-vien/index.php",
+        "after_shots": [
+          "26_sadm_cau_hinh_thanh_vien_1440.png"
+        ],
+        "improvements_verified": [
+          "Fixed broken .ha-alert--ok / .ha-alert--err classes to .ha-alert--success / .ha-alert--error (0 broken classes remaining).",
+          "All 4 tiers (Đồng, Bạc, Vàng, Bạch Kim) strictly Kich_Hoat=0 (0/12 checkboxes enabled), calm white KPI cards, 0 unlabeled inputs."
+        ]
+      },
+      {
+        "route": "Formerly Legacy CSP Admin Routes (danh-muc, nguoi-dung, loai-phong, dich-vu, gia-phong, ton-phong, export-hop-dong-pdf)",
+        "after_shots": [
+          "28_sadm_danh_muc_1440.png",
+          "29_sadm_nguoi_dung_1440.png",
+          "30_sadm_loai_phong_1440.png",
+          "31_sadm_dich_vu_1440.png",
+          "32_sadm_gia_phong_1440.png",
+          "33_sadm_ton_phong_1440.png"
+        ],
+        "improvements_verified": [
+          "100% serve strict script-src-attr 'none' + distinct per-request script-src-elem 'nonce-...' with 0 'unsafe-inline'.",
+          "0 inline on*= attributes in rendered DOM, 0 unnonced inline scripts, and 0 runtime Chrome securitypolicyviolation events."
+        ]
+      }
+    ]
+  },
+  "auth_and_sidebar": {
+    "login_verified": {
+      "logged_in": true,
+      "landing_url": "http://localhost/BookingOne/admin/index.php",
+      "body_class": "adm-v2 adm-role-admin",
+      "role_tag": "Admin Tổng",
+      "account_id": 614
+    },
+    "sidebar_groups_count": 4,
+    "sidebar_links_total": 27,
+    "sidebar_groups": [
+      {
+        "key": "adm_biz_overview",
+        "label": "TỔNG QUAN KINH DOANH",
+        "links_count": 4
+      },
+      {
+        "key": "adm_ops_partners",
+        "label": "VẬN HÀNH & ĐỐI TÁC",
+        "links_count": 15
+      },
+      {
+        "key": "adm_finance_policy",
+        "label": "TÀI CHÍNH & CHÍNH SÁCH",
+        "links_count": 6
+      },
+      {
+        "key": "adm_sys_monitor",
+        "label": "GIÁM SÁT HỆ THỐNG",
+        "links_count": 2
+      }
+    ],
+    "collapsible_toggle_test": {
+      "group": "adm_sys_monitor",
+      "before": "true",
+      "after_collapse": "false",
+      "after_expand": "true",
+      "toggled_cleanly": true,
+      "csp_violations_after_toggle": 0
+    },
+    "logout_form_post_csrf_present": true,
+    "logout_verification": {
+      "after_logout_url": "http://localhost/BookingOne/dang-nhap.php",
+      "protected_admin_redirect_url": "http://localhost/BookingOne/dang-nhap.php",
+      "clean_post_csrf_logout_pass": true
+    }
+  },
+  "business_vs_technical_separation": {
+    "admin_index": {
+      "has_commercial_verified_zero_vnd": true,
+      "kpi_cards": [
+        "Cơ sở lưu trú (Vận hành) 4 / 207 50 mở bán · 129 công khai · 5 chờ duyệt · 0 đánh giá 146 tham khảo · 6 ngưng Chi tiết →",
+        "Đối tác & Tài khoản 4 đối tác · 14 TK 9 Khách hàng · 2 Quản trị KS · 1 Vận hành · 2 Admin Tổng 0 hợp đồng (0 XN) Quản lý",
+        "Đơn đặt phòng (Vận hành) 21 / 137 5 hợp lệ · 16 hủy · GMV 15.740.000 ₫ 3 chờ XN · 0 YC tư vấn Xem đơn →",
+        "Thực thu thuần (Vận hành) 5.378.000 ₫ Thương mại xác minh: 0 ₫ · Công nợ: 10.362.000 ₫ 3 GD thành công · Hoàn LS: 0 Báo "
+      ],
+      "kpi_cards_count": 4,
+      "random_forest_ml_present": false,
+      "raw_mysql_copy_present": false
+    },
+    "admin_dashboard": {
+      "duplicate_scope_select_count": 0,
+      "has_commercial_verified_zero_vnd": true,
+      "has_sandbox_separated": true,
+      "links_to_he_thong": [
+        "Mở Giám sát Hệ thống & AI"
+      ],
+      "primary_kpi_cards": [
+        "Giá trị đơn hợp lệ (GMV) 15.740.000 ₫ Phòng: 15.740.000 ₫ (100%) · Dịch vụ: 0 ₫ (0%) Tổng gồm đơn hủy: 55.218.025 ₫",
+        "Thực thu thuần 5.378.000 ₫ Thu thực tế: 5.378.000 ₫ (3 GD) · Đã hoàn: 0 ₫ (0) Thương mại xác minh: 0 ₫",
+        "Công nợ còn phải thu 10.362.000 ₫ Trong hạn: 3.388.000 ₫ (1) · Quá hạn: 6.974.000 ₫ (3) Hoa hồng DK / GN: 0 ₫ / 0 ₫",
+        "Tổng đơn & Tỷ lệ hoàn tất 21 đơn Hợp lệ: 5 (23.8%) · Hủy: 16 (76.2%) Đơn có dịch vụ đi kèm: 0 (0 lượt)"
+      ],
+      "primary_kpi_cards_count": 4,
+      "random_forest_ml_present": false,
+      "scope_pills_count": 12
+    },
+    "admin_he_thong": {
+      "has_aes_256_gcm_sql_enc": true,
+      "has_chua_du_du_lieu": true,
+      "has_email_queue": true,
+      "has_flask_5000": true,
+      "has_random_forest_ml": true,
+      "schedulers_found": {
+        "DailyBackup": true,
+        "ExtendRollingCalendar": true,
+        "ProcessEmailQueue": true,
+        "ReleaseExpiredHolds": true
+      },
+      "top_kpis": [
+        {
+          "bg": "rgb(255, 255, 255)",
+          "bgImg": "none",
+          "cls": "adm-stat-card",
+          "text": "Flask AI (:5000) Trực tuyến Hoạt động ổn định Độ trễ: 75 ms · CHUA_DU_DU_LIEU"
+        },
+        {
+          "bg": "rgb(255, 255, 255)",
+          "bgImg": "none",
+          "cls": "adm-stat-card",
+          "text": "Scheduler Giữ chỗ Đúng lịch Hoạt động tốt Chạy gần nhất: 0 phút trước"
+        },
+        {
+          "bg": "rgb(255, 255, 255)",
+          "bgImg": "none",
+          "cls": "adm-stat-card",
+          "text": "Hàng đợi & Nhật ký Email Ổn định 41 / 50 Chờ: 0 · Thử lại: 0 · Lỗi vĩnh viễn: 0"
+        },
+        {
+          "bg": "rgb(255, 255, 255)",
+          "bgImg": "none",
+          "cls": "adm-stat-card",
+          "text": "Bảo mật & Sao lưu Có bản sao lưu 125 mục SQL dump: 261 · Sự kiện bảo mật: 25"
+        }
+      ]
+    }
+  },
+  "charts_verification": {
+    "adm_index": {
+      "at_1440": [
+        {
+          "canvas_id": "admSystemTrendChart",
+          "type": "bar",
+          "css_size": "1094x285",
+          "chart_initialized": true,
+          "animation": false,
+          "non_bg_samples": 5451,
+          "x_span_ratio": 0.993,
+          "plot_non_bg_samples": 3206,
+          "plot_x_span_ratio": 0.928,
+          "y_ticks": [
+            "0 ₫",
+            "500.000 ₫",
+            "1 tr",
+            "1,5 tr",
+            "2 tr",
+            "2,5 tr",
+            "3 tr",
+            "3,5 tr"
+          ],
+          "has_fractional_vnd_ticks": false,
+          "has_purple_or_neon_palette": false,
+          "datasets": [
+            {
+              "label": "Thực thu thuần (₫)",
+              "bg": "rgba(0, 100, 210, 0.84)",
+              "border": "#0064D2",
+              "non_zero_points": 2
+            },
+            {
+              "label": "Số đơn đặt phòng",
+              "bg": "rgba(13, 148, 136, 0.10)",
+              "border": "#0D9488",
+              "non_zero_points": 3
+            }
+          ],
+          "pass": true
+        }
+      ],
+      "at_768": [
+        {
+          "canvas_id": "admSystemTrendChart",
+          "type": "bar",
+          "css_size": "659x285",
+          "chart_initialized": true,
+          "animation": false,
+          "non_bg_samples": 4879,
+          "x_span_ratio": 0.986,
+          "plot_non_bg_samples": 2821,
+          "plot_x_span_ratio": 0.934,
+          "y_ticks": [
+            "0 ₫",
+            "500.000 ₫",
+            "1 tr",
+            "1,5 tr",
+            "2 tr",
+            "2,5 tr",
+            "3 tr",
+            "3,5 tr"
+          ],
+          "has_fractional_vnd_ticks": false,
+          "has_purple_or_neon_palette": false,
+          "datasets": [
+            {
+              "label": "Thực thu thuần (₫)",
+              "bg": "rgba(0, 100, 210, 0.84)",
+              "border": "#0064D2",
+              "non_zero_points": 2
+            },
+            {
+              "label": "Số đơn đặt phòng",
+              "bg": "rgba(13, 148, 136, 0.10)",
+              "border": "#0D9488",
+              "non_zero_points": 3
+            }
+          ],
+          "pass": true
+        }
+      ]
+    },
+    "adm_dashboard": {
+      "at_1440": [
+        {
+          "canvas_id": "chartBookingsDate",
+          "type": "line",
+          "css_size": "515x270",
+          "chart_initialized": true,
+          "animation": false,
+          "non_bg_samples": 19158,
+          "x_span_ratio": 0.979,
+          "plot_non_bg_samples": 394,
+          "plot_x_span_ratio": 0.998,
+          "y_ticks": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10"
+          ],
+          "has_fractional_vnd_ticks": false,
+          "has_purple_or_neon_palette": false,
+          "datasets": [
+            {
+              "label": "Số đơn đặt phòng",
+              "bg": "rgba(0, 100, 210, 0.10)",
+              "border": "#0064D2",
+              "non_zero_points": 3
+            }
+          ],
+          "pass": true
+        },
+        {
+          "canvas_id": "chartRevenueMonth",
+          "type": "bar",
+          "css_size": "515x270",
+          "chart_initialized": true,
+          "animation": false,
+          "non_bg_samples": 4673,
+          "x_span_ratio": 0.878,
+          "plot_non_bg_samples": 3378,
+          "plot_x_span_ratio": 0.736,
+          "y_ticks": [
+            "0 ₫",
+            "5 tr",
+            "10 tr",
+            "15 tr",
+            "20 tr",
+            "25 tr",
+            "30 tr"
+          ],
+          "has_fractional_vnd_ticks": false,
+          "has_purple_or_neon_palette": false,
+          "datasets": [
+            {
+              "label": "Tổng giá trị đơn (₫)",
+              "bg": "rgba(100, 116, 139, 0.55)",
+              "border": "#64748B",
+              "non_zero_points": 3
+            },
+            {
+              "label": "Tiền thu thực tế (₫)",
+              "bg": "rgba(0, 100, 210, 0.84)",
+              "border": "#0064D2",
+              "non_zero_points": 2
+            },
+            {
+              "label": "Tiền thu thuần (₫)",
+              "bg": "rgba(13, 148, 136, 0.84)",
+              "border": "#0D9488",
+              "non_zero_points": 2
+            }
+          ],
+          "pass": true
+        },
+        {
+          "canvas_id": "chartNewPartnersMonth",
+          "type": "bar",
+          "css_size": "538x260",
+          "chart_initialized": true,
+          "animation": false,
+          "non_bg_samples": 2332,
+          "x_span_ratio": 0.993,
+          "plot_non_bg_samples": 671,
+          "plot_x_span_ratio": 0.027,
+          "y_ticks": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "has_fractional_vnd_ticks": false,
+          "has_purple_or_neon_palette": false,
+          "datasets": [
+            {
+              "label": "Hồ sơ đăng ký đối tác",
+              "bg": "rgba(100, 116, 139, 0.55)",
+              "border": "#64748B",
+              "non_zero_points": 0
+            },
+            {
+              "label": "Đối tác mới được tạo",
+              "bg": "rgba(0, 100, 210, 0.84)",
+              "border": "#0064D2",
+              "non_zero_points": 1
+            }
+          ],
+          "pass": true
+        }
+      ],
+      "at_768": [
+        {
+          "canvas_id": "chartBookingsDate",
+          "type": "line",
+          "css_size": "659x270",
+          "chart_initialized": true,
+          "animation": false,
+          "non_bg_samples": 24948,
+          "x_span_ratio": 0.983,
+          "plot_non_bg_samples": 500,
+          "plot_x_span_ratio": 0.998,
+          "y_ticks": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10"
+          ],
+          "has_fractional_vnd_ticks": false,
+          "has_purple_or_neon_palette": false,
+          "datasets": [
+            {
+              "label": "Số đơn đặt phòng",
+              "bg": "rgba(0, 100, 210, 0.10)",
+              "border": "#0064D2",
+              "non_zero_points": 3
+            }
+          ],
+          "pass": true
+        },
+        {
+          "canvas_id": "chartRevenueMonth",
+          "type": "bar",
+          "css_size": "659x270",
+          "chart_initialized": true,
+          "animation": false,
+          "non_bg_samples": 4762,
+          "x_span_ratio": 0.868,
+          "plot_non_bg_samples": 3376,
+          "plot_x_span_ratio": 0.72,
+          "y_ticks": [
+            "0 ₫",
+            "5 tr",
+            "10 tr",
+            "15 tr",
+            "20 tr",
+            "25 tr",
+            "30 tr"
+          ],
+          "has_fractional_vnd_ticks": false,
+          "has_purple_or_neon_palette": false,
+          "datasets": [
+            {
+              "label": "Tổng giá trị đơn (₫)",
+              "bg": "rgba(100, 116, 139, 0.55)",
+              "border": "#64748B",
+              "non_zero_points": 3
+            },
+            {
+              "label": "Tiền thu thực tế (₫)",
+              "bg": "rgba(0, 100, 210, 0.84)",
+              "border": "#0064D2",
+              "non_zero_points": 2
+            },
+            {
+              "label": "Tiền thu thuần (₫)",
+              "bg": "rgba(13, 148, 136, 0.84)",
+              "border": "#0D9488",
+              "non_zero_points": 2
+            }
+          ],
+          "pass": true
+        },
+        {
+          "canvas_id": "chartNewPartnersMonth",
+          "type": "bar",
+          "css_size": "659x260",
+          "chart_initialized": true,
+          "animation": false,
+          "non_bg_samples": 2349,
+          "x_span_ratio": 0.983,
+          "plot_non_bg_samples": 928,
+          "plot_x_span_ratio": 0.028,
+          "y_ticks": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "has_fractional_vnd_ticks": false,
+          "has_purple_or_neon_palette": false,
+          "datasets": [
+            {
+              "label": "Hồ sơ đăng ký đối tác",
+              "bg": "rgba(100, 116, 139, 0.55)",
+              "border": "#64748B",
+              "non_zero_points": 0
+            },
+            {
+              "label": "Đối tác mới được tạo",
+              "bg": "rgba(0, 100, 210, 0.84)",
+              "border": "#0064D2",
+              "non_zero_points": 1
+            }
+          ],
+          "pass": true
+        }
+      ]
+    },
+    "adm_bao_cao": {
+      "at_1440": [
+        {
+          "canvas_id": "partnerRevChart",
+          "type": "bar",
+          "css_size": "702x270",
+          "chart_initialized": true,
+          "animation": false,
+          "non_bg_samples": 8324,
+          "x_span_ratio": 0.858,
+          "plot_non_bg_samples": 3578,
+          "plot_x_span_ratio": 0.702,
+          "y_ticks": [
+            "0 ₫",
+            "1 tr",
+            "2 tr",
+            "3 tr",
+            "4 tr",
+            "5 tr",
+            "6 tr",
+            "7 tr",
+            "8 tr",
+            "9 tr"
+          ],
+          "has_fractional_vnd_ticks": false,
+          "has_purple_or_neon_palette": false,
+          "datasets": [
+            {
+              "label": "Tổng giá trị đơn hợp lệ (₫)",
+              "bg": "rgba(0, 100, 210, 0.82)",
+              "border": "#0064D2",
+              "non_zero_points": 2
+            },
+            {
+              "label": "Thực thu thuần (₫)",
+              "bg": "rgba(13, 148, 136, 0.10)",
+              "border": "#0D9488",
+              "non_zero_points": 2
+            }
+          ],
+          "pass": true
+        },
+        {
+          "canvas_id": "admGatewayPieChart",
+          "type": "doughnut",
+          "css_size": "328x210",
+          "chart_initialized": true,
+          "animation": false,
+          "non_bg_samples": 4679,
+          "x_span_ratio": 0.53,
+          "plot_non_bg_samples": 4387,
+          "plot_x_span_ratio": 0.531,
+          "y_ticks": [],
+          "has_fractional_vnd_ticks": false,
+          "has_purple_or_neon_palette": false,
+          "datasets": [
+            {
+              "label": "",
+              "bg": [
+                "#0064D2",
+                "#0D9488",
+                "#64748B",
+                "#D97706"
+              ],
+              "border": "#ffffff",
+              "non_zero_points": 2
+            }
+          ],
+          "pass": true
+        }
+      ],
+      "at_768": [
+        {
+          "canvas_id": "partnerRevChart",
+          "type": "bar",
+          "css_size": "659x270",
+          "chart_initialized": true,
+          "animation": false,
+          "non_bg_samples": 7987,
+          "x_span_ratio": 0.859,
+          "plot_non_bg_samples": 3557,
+          "plot_x_span_ratio": 0.702,
+          "y_ticks": [
+            "0 ₫",
+            "1 tr",
+            "2 tr",
+            "3 tr",
+            "4 tr",
+            "5 tr",
+            "6 tr",
+            "7 tr",
+            "8 tr",
+            "9 tr"
+          ],
+          "has_fractional_vnd_ticks": false,
+          "has_purple_or_neon_palette": false,
+          "datasets": [
+            {
+              "label": "Tổng giá trị đơn hợp lệ (₫)",
+              "bg": "rgba(0, 100, 210, 0.82)",
+              "border": "#0064D2",
+              "non_zero_points": 2
+            },
+            {
+              "label": "Thực thu thuần (₫)",
+              "bg": "rgba(13, 148, 136, 0.10)",
+              "border": "#0D9488",
+              "non_zero_points": 2
+            }
+          ],
+          "pass": true
+        },
+        {
+          "canvas_id": "admGatewayPieChart",
+          "type": "doughnut",
+          "css_size": "659x210",
+          "chart_initialized": true,
+          "animation": false,
+          "non_bg_samples": 4688,
+          "x_span_ratio": 0.264,
+          "plot_non_bg_samples": 4417,
+          "plot_x_span_ratio": 0.266,
+          "y_ticks": [],
+          "has_fractional_vnd_ticks": false,
+          "has_purple_or_neon_palette": false,
+          "datasets": [
+            {
+              "label": "",
+              "bg": [
+                "#0064D2",
+                "#0D9488",
+                "#64748B",
+                "#D97706"
+              ],
+              "border": "#ffffff",
+              "non_zero_points": 2
+            }
+          ],
+          "pass": true
+        }
+      ]
+    }
+  },
+  "interactive_and_governance_verification": {
+    "dat_phong": {
+      "money_cells_count": 20,
+      "money_all_right_aligned_tabular": true,
+      "nowrap_count": 63,
+      "nowrap_all_nowrap": true,
+      "action_menu_click_and_escape": {
+        "url": "http://localhost/BookingOne/admin/dat-phong/?data_scope=all&status=cho_xac_nhan",
+        "trigger_count": 12,
+        "after_click": {
+          "ariaExpanded": "true",
+          "isOpenClass": true,
+          "itemsCount": 1,
+          "listVisible": true
+        },
+        "after_escape": {
+          "ariaExpanded": "false",
+          "isOpenClass": false,
+          "listVisible": false
+        },
+        "pass": true,
+        "csp_violations": 0
+      }
+    },
+    "khach_san": {
+      "canonical_6_match_new": true,
+      "duplicate_scope_select_count": 0,
+      "new_hotel_type_options": [
+        "Khách sạn",
+        "Resort",
+        "Homestay",
+        "Biệt thự",
+        "Căn hộ",
+        "Hostel"
+      ],
+      "edit_hotel_type_options": [
+        "Khách sạn",
+        "Resort",
+        "Homestay",
+        "Biệt thự",
+        "Căn hộ",
+        "Hostel"
+      ],
+      "canonical_6_match_edit": true,
+      "action_menu_test": {
+        "tested": true,
+        "trigger_count": 4,
+        "after_click": {
+          "ariaExpanded": "true",
+          "isOpenClass": true,
+          "listVisible": true
+        },
+        "after_escape": {
+          "ariaExpanded": "false",
+          "isOpenClass": false,
+          "listVisible": false
+        },
+        "pass": true,
+        "csp_violations": 0
+      }
+    },
+    "kiem_duyet_anh_ui": {
+      "has_midword_truncation_b": false,
+      "has_raw_php_fn": false,
+      "has_ticket_code": false,
+      "shows_0_commercial_verified": true,
+      "shows_0_dup_groups": true,
+      "shows_1552": true
+    },
+    "kiem_duyet_anh_dups_tab": {
+      "zero_dups_confirmed_text": true,
+      "csp_violations": 0
+    },
+    "kiem_duyet_anh_http_422_live_probes": {
+      "get_status": 200,
+      "csrf_extracted": true,
+      "probe_1_mark_commercial_verified_demo_seed_bq1": {
+        "http_status": 422,
+        "expected": 422,
+        "pass": true,
+        "has_error_alert": true,
+        "mentions_422": true,
+        "csp_attr_none": true
+      },
+      "probe_2_mark_commercial_verified_academic_ref_bq338": {
+        "http_status": 422,
+        "expected": 422,
+        "pass": true,
+        "has_error_alert": true
+      },
+      "probe_3_approve_room_image_rights_lp1": {
+        "http_status": 422,
+        "expected": 422,
+        "pass": true,
+        "has_error_alert": true
+      },
+      "probe_4_invalid_csrf_blocked": {
+        "http_status": 403,
+        "expected": 403,
+        "pass": true
+      }
+    },
+    "cau_hinh_thanh_vien": {
+      "all_inactive_notice": true,
+      "checked_count": 0,
+      "has_bronze_silver_gold_platinum": true,
+      "total_kich_hoat_checkboxes": 12,
+      "alert_classes_static_check": {
+        "broken_ha_alert_ok": 0,
+        "broken_ha_alert_err": 0,
+        "fixed_ha_alert_success": 1,
+        "fixed_ha_alert_error": 1
+      }
+    },
+    "hoa_hong": {
+      "hero_mini_stats_count": 0,
+      "kpi_cards_count": 5
+    }
+  },
+  "all_29_routes_audit": [
+    {
+      "id": "adm_index",
+      "path": "admin/",
+      "group": "adm_biz_overview",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_dashboard",
+      "path": "admin/dashboard/",
+      "group": "adm_biz_overview",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_bao_cao",
+      "path": "admin/khach-san/bao-cao.php",
+      "group": "adm_biz_overview",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_phan_loai",
+      "path": "admin/dashboard/phan-loai-du-lieu.php",
+      "group": "adm_biz_overview",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_khach_san",
+      "path": "admin/khach-san/",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_kiem_duyet_ks",
+      "path": "admin/kiem-duyet-khach-san/",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 3,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_hop_dong",
+      "path": "admin/kiem-duyet-khach-san/hop-dong.php",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 21,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_kiem_duyet_anh",
+      "path": "admin/kiem-duyet-anh/",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_kiem_ke",
+      "path": "admin/khach-san/kiem-ke-du-lieu.php",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_dat_phong",
+      "path": "admin/dat-phong/",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_yeu_cau_dp",
+      "path": "admin/yeu-cau-dat-phong/",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_ho_tro_don",
+      "path": "admin/ho-tro-don/",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_tin_nhan",
+      "path": "admin/tin-nhan/",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_gia_phong",
+      "path": "admin/gia-phong/",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": true,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 6,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_ton_phong",
+      "path": "admin/ton-phong/",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": true,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_phong",
+      "path": "admin/phong/",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_dich_vu",
+      "path": "admin/dich-vu/",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": true,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_danh_gia",
+      "path": "admin/danh-gia/",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_cam_nang",
+      "path": "admin/cam-nang/",
+      "group": "adm_ops_partners",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_thanh_toan",
+      "path": "admin/thanh-toan/",
+      "group": "adm_finance_policy",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_hoan_tien",
+      "path": "admin/hoan-tien/",
+      "group": "adm_finance_policy",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_hoa_hong",
+      "path": "admin/hoa-hong/",
+      "group": "adm_finance_policy",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 16,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_danh_muc",
+      "path": "admin/danh-muc/",
+      "group": "adm_finance_policy",
+      "is_sidebar": true,
+      "legacy_csp_route": true,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_cau_hinh_tv",
+      "path": "admin/cau-hinh-thanh-vien/",
+      "group": "adm_finance_policy",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": [
+        "CAU_HINH_HANG_THANH_VIEN"
+      ]
+    },
+    {
+      "id": "adm_nguoi_dung",
+      "path": "admin/nguoi-dung/",
+      "group": "adm_finance_policy",
+      "is_sidebar": true,
+      "legacy_csp_route": true,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_he_thong",
+      "path": "admin/he-thong/",
+      "group": "adm_sys_monitor",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": true,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": [
+        "QUAN_TRI_BAN_QUYEN_ANH",
+        "lich_su_chay_tac_vu_giu_phong",
+        "BookingOne_ReleaseExpiredHolds"
+      ]
+    },
+    {
+      "id": "adm_vnpay_test",
+      "path": "admin/thanh-toan/vnpay-sandbox-test.php",
+      "group": "adm_sys_monitor",
+      "is_sidebar": true,
+      "legacy_csp_route": false,
+      "is_technical_monitor": true,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 2,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_loai_phong",
+      "path": "admin/loai-phong/",
+      "group": "extra_legacy_csp",
+      "is_sidebar": false,
+      "legacy_csp_route": true,
+      "is_technical_monitor": false,
+      "http_status": 200,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 0,
+      "console_severe_note": "",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 1,
+      "h1_before_h2": true,
+      "unlabeled_inputs_count": 3,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    },
+    {
+      "id": "adm_export_pdf",
+      "path": "admin/kiem-duyet-khach-san/export-hop-dong-pdf.php?id=1",
+      "group": "extra_legacy_csp",
+      "is_sidebar": false,
+      "legacy_csp_route": true,
+      "is_technical_monitor": false,
+      "http_status": 404,
+      "server_header": "Apache",
+      "x_powered_by_present": false,
+      "csp_script_src_attr_none": true,
+      "csp_script_src_elem_nonce": true,
+      "csp_unsafe_inline_in_script": false,
+      "unnonced_inline_scripts_html": 0,
+      "runtime_csp_violations": 0,
+      "runtime_js_errors": 0,
+      "console_severe_count": 1,
+      "console_severe_note": "http://localhost/BookingOne/admin/kiem-duyet-khach-san/export-hop-dong-pdf.php?id=1 - Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "inline_on_attrs_dom": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "h1_count": 0,
+      "h1_before_h2": false,
+      "unlabeled_inputs_count": 0,
+      "legacy_rainbow_kpi_classes": 0,
+      "broken_alert_classes": [],
+      "broken_images_count": 0,
+      "php_error_markers": [],
+      "raw_sql_or_dev_tokens_detected": []
+    }
+  ],
+  "after_screenshots": [
+    {
+      "route_id": "adm_index",
+      "viewport": "1440x900",
+      "file": "24_sadm_admin_index_1440.png",
+      "width": 1440,
+      "height": 3400,
+      "full_scroll_height": 4937,
+      "bytes": 741338
+    },
+    {
+      "route_id": "adm_index",
+      "viewport": "768x1024",
+      "file": "24b_sadm_admin_index_768.png",
+      "width": 768,
+      "height": 3200,
+      "full_scroll_height": 7771,
+      "bytes": 429223
+    },
+    {
+      "route_id": "adm_dashboard",
+      "viewport": "1440x900",
+      "file": "19_sadm_dashboard_1440.png",
+      "width": 1440,
+      "height": 2639,
+      "full_scroll_height": 2639,
+      "bytes": 428145
+    },
+    {
+      "route_id": "adm_dashboard",
+      "viewport": "768x1024",
+      "file": "19b_sadm_dashboard_768.png",
+      "width": 768,
+      "height": 3200,
+      "full_scroll_height": 3814,
+      "bytes": 300179
+    },
+    {
+      "route_id": "adm_bao_cao",
+      "viewport": "1440x900",
+      "file": "25_sadm_bao_cao_1440.png",
+      "width": 1440,
+      "height": 3400,
+      "full_scroll_height": 3728,
+      "bytes": 649883
+    },
+    {
+      "route_id": "adm_khach_san",
+      "viewport": "1440x900",
+      "file": "20_sadm_khach_san_1440.png",
+      "width": 1440,
+      "height": 1294,
+      "full_scroll_height": 1294,
+      "bytes": 328670
+    },
+    {
+      "route_id": "adm_khach_san",
+      "viewport": "768x1024",
+      "file": "20b_sadm_khach_san_768.png",
+      "width": 768,
+      "height": 2277,
+      "full_scroll_height": 2277,
+      "bytes": 282867
+    },
+    {
+      "route_id": "adm_kiem_duyet_anh",
+      "viewport": "1440x900",
+      "file": "22_sadm_kiem_duyet_anh_1440.png",
+      "width": 1440,
+      "height": 2998,
+      "full_scroll_height": 2998,
+      "bytes": 800065
+    },
+    {
+      "route_id": "adm_kiem_duyet_anh",
+      "viewport": "768x1024",
+      "file": "22b_sadm_kiem_duyet_anh_768.png",
+      "width": 768,
+      "height": 3200,
+      "full_scroll_height": 3990,
+      "bytes": 534407
+    },
+    {
+      "route_id": "adm_dat_phong",
+      "viewport": "1440x900",
+      "file": "21_sadm_dat_phong_1440.png",
+      "width": 1440,
+      "height": 3400,
+      "full_scroll_height": 4158,
+      "bytes": 841957
+    },
+    {
+      "route_id": "adm_dat_phong",
+      "viewport": "768x1024",
+      "file": "21b_sadm_dat_phong_768.png",
+      "width": 768,
+      "height": 3200,
+      "full_scroll_height": 7298,
+      "bytes": 598782
+    },
+    {
+      "route_id": "adm_gia_phong",
+      "viewport": "1440x900",
+      "file": "32_sadm_gia_phong_1440.png",
+      "width": 1440,
+      "height": 3400,
+      "full_scroll_height": 5316,
+      "bytes": 796961
+    },
+    {
+      "route_id": "adm_ton_phong",
+      "viewport": "1440x900",
+      "file": "33_sadm_ton_phong_1440.png",
+      "width": 1440,
+      "height": 2080,
+      "full_scroll_height": 2080,
+      "bytes": 398619
+    },
+    {
+      "route_id": "adm_dich_vu",
+      "viewport": "1440x900",
+      "file": "31_sadm_dich_vu_1440.png",
+      "width": 1440,
+      "height": 3400,
+      "full_scroll_height": 5583,
+      "bytes": 769570
+    },
+    {
+      "route_id": "adm_hoa_hong",
+      "viewport": "1440x900",
+      "file": "27_sadm_hoa_hong_1440.png",
+      "width": 1440,
+      "height": 3400,
+      "full_scroll_height": 8733,
+      "bytes": 562448
+    },
+    {
+      "route_id": "adm_danh_muc",
+      "viewport": "1440x900",
+      "file": "28_sadm_danh_muc_1440.png",
+      "width": 1440,
+      "height": 2548,
+      "full_scroll_height": 2548,
+      "bytes": 514644
+    },
+    {
+      "route_id": "adm_cau_hinh_tv",
+      "viewport": "1440x900",
+      "file": "26_sadm_cau_hinh_thanh_vien_1440.png",
+      "width": 1440,
+      "height": 2692,
+      "full_scroll_height": 2692,
+      "bytes": 410182
+    },
+    {
+      "route_id": "adm_nguoi_dung",
+      "viewport": "1440x900",
+      "file": "29_sadm_nguoi_dung_1440.png",
+      "width": 1440,
+      "height": 2033,
+      "full_scroll_height": 2033,
+      "bytes": 403090
+    },
+    {
+      "route_id": "adm_he_thong",
+      "viewport": "1440x900",
+      "file": "23_sadm_he_thong_1440.png",
+      "width": 1440,
+      "height": 3400,
+      "full_scroll_height": 9560,
+      "bytes": 737814
+    },
+    {
+      "route_id": "adm_he_thong",
+      "viewport": "768x1024",
+      "file": "23b_sadm_he_thong_768.png",
+      "width": 768,
+      "height": 3200,
+      "full_scroll_height": 10393,
+      "bytes": 434586
+    },
+    {
+      "route_id": "adm_loai_phong",
+      "viewport": "1440x900",
+      "file": "30_sadm_loai_phong_1440.png",
+      "width": 1440,
+      "height": 3400,
+      "full_scroll_height": 170988,
+      "bytes": 930288
+    },
+    {
+      "route_id": "adm_kiem_duyet_anh_dups",
+      "viewport": "1440x900",
+      "file": "34_sadm_kiem_duyet_anh_dups_tab_1440.png",
+      "width": 1440,
+      "height": 900,
+      "full_scroll_height": 900,
+      "bytes": 203292
+    }
+  ],
+  "db_hygiene_and_restoration": {
+    "u614_bcrypt_hash_restored_bit_for_bit": true,
+    "u614_bcrypt_hash_sha256_match": true,
+    "u614_hash_sha256": "7c3c92af61b390cc8ef164dbe0e425b28b6f1a705d539ae654666b7ace3cbfb0",
+    "img_gov_total": 1552,
+    "img_gov_commercial_verified": 0,
+    "room_rights_1_count": 0,
+    "cross_hotel_public_room_dup_groups": 0,
+    "all_4_tiers_kich_hoat_0": true,
+    "security_audit_log_captured_422_blocks": true,
+    "business_db_pollution": 0
+  },
+  "defects": [
+    {
+      "id": "DEF-SADM-01",
+      "severity": "P2-Medium",
+      "category": "Visual / Iconography",
+      "route": "admin/kiem-duyet-anh/index.php",
+      "file_line": "booking_khach_san/admin/kiem-duyet-anh/index.php:416",
+      "title": "Blank KPI card icon box on 'Xác thực thương mại (Đối tác)' due to FontAwesome Pro-only class fa-shield-check",
+      "repro": "Open admin/kiem-duyet-anh/index.php at 1440x900 or 768x1024; inspect KPI Card #2 top-right .adm-stat-ico container.",
+      "observed": "Renders an empty rounded light-gray square because bundled FontAwesome 6 Free does not contain fa-shield-check.",
+      "expected": "Render a visible FA Free icon (e.g., fa-shield-halved or fa-circle-check).",
+      "screenshots": [
+        "22_sadm_kiem_duyet_anh_1440.png",
+        "22b_sadm_kiem_duyet_anh_768.png",
+        "34_sadm_kiem_duyet_anh_dups_tab_1440.png"
+      ]
+    },
+    {
+      "id": "DEF-SADM-02",
+      "severity": "P2-Medium",
+      "category": "Accessibility (WCAG 1.3.1 / 3.3.2)",
+      "route": "6 Admin Tổng routes (hop-dong, hoa-hong, gia-phong, kiem-duyet-khach-san, loai-phong, vnpay-sandbox-test)",
+      "title": "51 visible form controls lack programmatic <label for>, wrapped <label>, or aria-label linkage",
+      "repro": "Run DOM form-label accessibility audit across all 28 Admin Tổng HTML pages in Chrome.",
+      "observed": "Unlabeled visible controls: admin/kiem-duyet-khach-san/hop-dong.php (21), admin/hoa-hong/index.php (16), admin/gia-phong/index.php (6), admin/kiem-duyet-khach-san/index.php (3), admin/loai-phong/index.php (3), admin/thanh-toan/vnpay-sandbox-test.php (2). (Other 22 Admin Tổng routes including dashboard, index, khach-san, dat-phong, kiem-duyet-anh, he-thong, cau-hinh-thanh-vien, danh-muc, nguoi-dung, dich-vu, ton-phong all have 0 unlabeled inputs.)",
+      "expected": "Every visible input/select/textarea has matching <label for='id'> or aria-label.",
+      "breakdown": [
+        {
+          "route_id": "adm_kiem_duyet_ks",
+          "path": "admin/kiem-duyet-khach-san/",
+          "count": 3,
+          "samples": [
+            {
+              "id": "",
+              "name": "pq",
+              "placeholder": "Tên đối tác, pháp nhân, MST, email, SĐT...",
+              "tag": "input",
+              "type": "text"
+            },
+            {
+              "id": "",
+              "name": "pstatus",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            },
+            {
+              "id": "",
+              "name": "pverify",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            }
+          ]
+        },
+        {
+          "route_id": "adm_hop_dong",
+          "path": "admin/kiem-duyet-khach-san/hop-dong.php",
+          "count": 21,
+          "samples": [
+            {
+              "id": "",
+              "name": "status",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            },
+            {
+              "id": "",
+              "name": "lifecycle",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            },
+            {
+              "id": "",
+              "name": "q",
+              "placeholder": "Số HĐ, tên pháp nhân, MST, khách sạn, email...",
+              "tag": "input",
+              "type": "text"
+            },
+            {
+              "id": "",
+              "name": "ma_doi_tac",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            },
+            {
+              "id": "",
+              "name": "ma_khach_san",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            },
+            {
+              "id": "",
+              "name": "so_hop_dong",
+              "placeholder": "HD-BO-2026-...",
+              "tag": "input",
+              "type": "text"
+            },
+            {
+              "id": "",
+              "name": "ten_phap_nhan",
+              "placeholder": "",
+              "tag": "input",
+              "type": "text"
+            },
+            {
+              "id": "",
+              "name": "ma_so_thue",
+              "placeholder": "",
+              "tag": "input",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "route_id": "adm_gia_phong",
+          "path": "admin/gia-phong/",
+          "count": 6,
+          "samples": [
+            {
+              "id": "",
+              "name": "start_date",
+              "placeholder": "",
+              "tag": "input",
+              "type": "date"
+            },
+            {
+              "id": "",
+              "name": "end_date",
+              "placeholder": "",
+              "tag": "input",
+              "type": "date"
+            },
+            {
+              "id": "priceDayScope",
+              "name": "day_scope",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            },
+            {
+              "id": "",
+              "name": "gia_moi_dem",
+              "placeholder": "VD: 1500000",
+              "tag": "input",
+              "type": "number"
+            },
+            {
+              "id": "",
+              "name": "gia_khuyen_mai",
+              "placeholder": "Nhỏ hơn giá niêm yết",
+              "tag": "input",
+              "type": "number"
+            },
+            {
+              "id": "",
+              "name": "ma_khuyen_mai",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            }
+          ]
+        },
+        {
+          "route_id": "adm_hoa_hong",
+          "path": "admin/hoa-hong/",
+          "count": 16,
+          "samples": [
+            {
+              "id": "",
+              "name": "scope",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            },
+            {
+              "id": "",
+              "name": "q",
+              "placeholder": "Mã đơn, khách sạn, đối tác...",
+              "tag": "input",
+              "type": "text"
+            },
+            {
+              "id": "",
+              "name": "hotel_id",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            },
+            {
+              "id": "",
+              "name": "status",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            },
+            {
+              "id": "",
+              "name": "from_date",
+              "placeholder": "",
+              "tag": "input",
+              "type": "date"
+            },
+            {
+              "id": "",
+              "name": "to_date",
+              "placeholder": "",
+              "tag": "input",
+              "type": "date"
+            },
+            {
+              "id": "",
+              "name": "ma_khach_san",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            },
+            {
+              "id": "",
+              "name": "ty_le_phan_tram",
+              "placeholder": "VD: 12.0",
+              "tag": "input",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "route_id": "adm_vnpay_test",
+          "path": "admin/thanh-toan/vnpay-sandbox-test.php",
+          "count": 2,
+          "samples": [
+            {
+              "id": "",
+              "name": "preset_code",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            },
+            {
+              "id": "",
+              "name": "pay_type",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            }
+          ]
+        },
+        {
+          "route_id": "adm_loai_phong",
+          "path": "admin/loai-phong/",
+          "count": 3,
+          "samples": [
+            {
+              "id": "",
+              "name": "hotel_id",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            },
+            {
+              "id": "",
+              "name": "q",
+              "placeholder": "Tên phòng, loại giường, mô tả...",
+              "tag": "input",
+              "type": "text"
+            },
+            {
+              "id": "",
+              "name": "status",
+              "placeholder": "",
+              "tag": "select",
+              "type": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DEF-SADM-03",
+      "severity": "P3-Low",
+      "category": "UX Consistency / Duplicate Control",
+      "route": "admin/hoa-hong/index.php",
+      "title": "Redundant 'Phạm vi dữ liệu' <select> dropdown still displayed directly beneath 6 scope pills",
+      "repro": "Open admin/hoa-hong/index.php at 1440x900 and inspect filter section.",
+      "observed": "Renders both the 6 scope pills ('Vận hành 21 đơn', 'Nội bộ đồ án 4 đơn', ...) and a duplicate 'Phạm vi dữ liệu' select dropdown right below, unlike admin/dashboard/ and admin/khach-san/ which cleanly eliminated the duplicate dropdown.",
+      "expected": "Use scope pills as single source of truth (or hidden input) for consistent cross-page UX.",
+      "screenshots": [
+        "27_sadm_hoa_hong_1440.png"
+      ]
+    },
+    {
+      "id": "DEF-SADM-04",
+      "severity": "P3-Low",
+      "category": "UX / Information Density",
+      "route": "admin/loai-phong/index.php",
+      "title": "Uncollapsed 15-line warning banner listing 101 hidden [Demo] room image duplicates dominates above-the-fold view",
+      "repro": "Open admin/loai-phong/index.php at 1440x900.",
+      "observed": "Top amber banner lists 101 quarantined hidden [Demo] hotel room names inline in one long paragraph, pushing the primary room list down and risking confusion with public catalog hygiene (which has 0 cross-hotel duplicates).",
+      "expected": "Scope warning to public rooms by default or collapse legacy hidden-demo details inside a <details> toggle.",
+      "screenshots": [
+        "30_sadm_loai_phong_1440.png"
+      ]
+    },
+    {
+      "id": "DEF-SADM-05",
+      "severity": "P3-Low",
+      "category": "Visual / Responsive Polish",
+      "route": "admin/gia-phong/index.php, admin/khach-san/index.php, admin/cau-hinh-thanh-vien/index.php",
+      "title": "Minor typography/grid polish issues: wrapped currency glyph in gia-phong history, mid-word breaks in khach-san 768px table, 3+1 orphan tier card on cau-hinh-thanh-vien",
+      "repro": "Inspect 32_sadm_gia_phong_1440.png ('GIÁ SAU' wraps '429.030\\n₫'), 20b_sadm_khach_san_768.png ('Danan\\ng', 'Centra\\nl'), 20_sadm_khach_san_1440.png ('Tất cả tỉnh thành (44' clipped at chevron), and 26_sadm_cau_hinh_thanh_vien_1440.png (4th Platinum card alone on row 2 of 3-col grid).",
+      "observed": "All pages remain 0px horizontal overflow and fully functional, but polish refinements would elevate executive consistency.",
+      "expected": "Add .adm-nowrap/.adm-money on gia-phong history price cells, min-width/overflow wrapper on khach-san 768px table, and 2x2 grid on cau-hinh-thanh-vien.",
+      "screenshots": [
+        "32_sadm_gia_phong_1440.png",
+        "20b_sadm_khach_san_768.png",
+        "20_sadm_khach_san_1440.png",
+        "26_sadm_cau_hinh_thanh_vien_1440.png"
+      ]
+    },
+    {
+      "id": "DEF-SADM-06",
+      "severity": "P3-Low",
+      "category": "Copy Clarity / Minor Technical Residuals",
+      "route": "admin/index.php, admin/gia-phong/index.php, admin/ton-phong/index.php, admin/kiem-duyet-anh/index.php",
+      "title": "Minor copy residuals: '50 mở bán' includes 46 hidden demos inside '(Vận hành) 4/207' KPI card on admin/index.php; raw 'So_Luong_Phong > 0' token in gia-phong/ton-phong policy note; raw enum 'UNLICENSED_ACADEMIC_REFERENCE_ONLY' in kiem-duyet-anh table",
+      "repro": "Inspect 24_sadm_admin_index_1440.png KPI card #1, 32_sadm_gia_phong_1440.png & 33_sadm_ton_phong_1440.png rolling calendar policy banner, and 22_sadm_kiem_duyet_anh_1440.png license column.",
+      "observed": "Business pages already removed major SQL/PHP/ticket leaks (DATPHONG_DICHVU, YEU_CAU_DOI_NGAY, QUAN_TRI_BAN_QUYEN_ANH, boCanMarkImageCommercialVerified, IMG-GOV-P1-01), leaving only these minor copy residuals.",
+      "expected": "Clarify '4 mở bán vận hành (46 mẫu ẩn)' on admin/index.php and replace 'So_Luong_Phong > 0' with 'số phòng khả dụng > 0'.",
+      "screenshots": [
+        "24_sadm_admin_index_1440.png",
+        "32_sadm_gia_phong_1440.png",
+        "33_sadm_ton_phong_1440.png",
+        "22_sadm_kiem_duyet_anh_1440.png"
+      ]
+    }
+  ]
+}

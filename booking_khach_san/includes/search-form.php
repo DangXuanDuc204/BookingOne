@@ -1,48 +1,36 @@
 <?php
 /**
  * includes/search-form.php
- * Form tìm kiếm dùng chung cho index.php và tim-kiem.php
- *
- * Biến nhận vào (đặt trước khi include):
- *   $sf_keyword  (string)  – giá trị keyword
- *   $sf_checkin  (string)  – ngày nhận phòng Y-m-d
- *   $sf_checkout (string)  – ngày trả phòng Y-m-d
- *   $sf_guests   (int)     – số khách
- *   $sf_rooms    (int)     – số phòng
- *   $sf_compact  (bool)    – true = dạng compact (trang kết quả)
+ * Form tìm kiếm dùng chung cho index.php, khach-san.php và tim-kiem.php
  */
-$sf_keyword  = $sf_keyword  ?? '';
-$sf_checkin  = $sf_checkin  ?? date('Y-m-d', strtotime('+1 day'));
-$sf_checkout = $sf_checkout ?? date('Y-m-d', strtotime('+2 days'));
-$sf_guests   = (int)($sf_guests ?? 2);
-$sf_rooms    = (int)($sf_rooms  ?? 1);
-$sf_compact  = $sf_compact  ?? false;
-$sf_action   = $sf_action   ?? (BASE_URL . 'tim-kiem.php');  // action mặc định
+$sf_keyword   = $sf_keyword   ?? '';
+$sf_checkin   = $sf_checkin   ?? date('Y-m-d', strtotime('+1 day'));
+$sf_checkout  = $sf_checkout  ?? date('Y-m-d', strtotime('+2 days'));
+$sf_guests    = (int)($sf_guests ?? 2);
+$sf_rooms     = (int)($sf_rooms  ?? 1);
+$sf_compact   = $sf_compact   ?? false;
+$sf_action    = $sf_action    ?? (BASE_URL . 'tim-kiem.php');
+$sf_loai_hinh = $sf_loai_hinh ?? trim((string)($_GET['loai_hinh'] ?? ''));
 
 $wrapClass = $sf_compact ? 'search-wrap search-wrap--compact' : 'search-wrap container';
 $formId    = $sf_compact ? 'searchFormCompact' : 'searchForm';
-$gDisplayId = $sf_compact ? 'guestsDisplayC' : 'guestsDisplay';
-$gDropId    = $sf_compact ? 'guestsDropdownC' : 'guestsDropdown';
-$gInputId   = $sf_compact ? 'guestsInputC'   : 'guestsInput';
-$rInputId   = $sf_compact ? 'roomsInputC'    : 'roomsInput';
-$gValId     = $sf_compact ? 'guestsValC'     : 'guestsVal';
-$rValId     = $sf_compact ? 'roomsValC'      : 'roomsVal';
-$gLabelId   = $sf_compact ? 'guestsLabelC'   : 'guestsLabel';
-$applyId    = $sf_compact ? 'applyGuestsC'   : 'applyGuests';
 ?>
 <div class="<?= $wrapClass ?>">
     <form class="search-box<?= $sf_compact ? ' search-box--compact' : '' ?>"
           method="GET"
-          action="<?= $sf_action ?>"
-          id="<?= $formId ?>">
+          action="<?= e($sf_action) ?>"
+          id="<?= e($formId) ?>">
+        <?php if ($sf_loai_hinh !== ''): ?>
+        <input type="hidden" name="loai_hinh" value="<?= e($sf_loai_hinh) ?>">
+        <?php endif; ?>
 
         <!-- Điểm đến -->
         <div class="search-field">
-            <label for="keyword_<?= $formId ?>">
-                <i class="fa-solid fa-magnifying-glass"></i> Điểm đến / Khách sạn
+            <label for="keyword_<?= e($formId) ?>">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Điểm đến / Chỗ nghỉ
             </label>
             <input type="text"
-                   id="keyword_<?= $formId ?>"
+                   id="keyword_<?= e($formId) ?>"
                    name="keyword"
                    placeholder="Thành phố, khách sạn, điểm đến"
                    autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"
@@ -55,26 +43,36 @@ $applyId    = $sf_compact ? 'applyGuestsC'   : 'applyGuests';
 
         <!-- Nhận phòng -->
         <div class="search-field">
-            <label for="checkin_<?= $formId ?>">
-                <i class="fa-regular fa-calendar"></i> Nhận phòng
+            <label for="checkin_<?= e($formId) ?>">
+                <i class="fa-regular fa-calendar" aria-hidden="true"></i> Nhận phòng
             </label>
-            <input type="date"
-                   id="checkin_<?= $formId ?>"
-                   name="checkin"
-                   value="<?= e($sf_checkin) ?>"
-                   min="<?= date('Y-m-d') ?>">
+            <div class="bo-date-vi-wrap">
+                <span class="bo-date-vi-display" aria-hidden="true"><?= e(date('d/m/Y', strtotime($sf_checkin))) ?></span>
+                <i class="fa-regular fa-calendar bo-date-vi-icon" aria-hidden="true"></i>
+                <input type="date"
+                       id="checkin_<?= e($formId) ?>"
+                       name="checkin"
+                       class="bo-date-vi-input"
+                       value="<?= e($sf_checkin) ?>"
+                       min="<?= date('Y-m-d') ?>">
+            </div>
         </div>
 
         <!-- Trả phòng -->
         <div class="search-field">
-            <label for="checkout_<?= $formId ?>">
-                <i class="fa-regular fa-calendar-check"></i> Trả phòng
+            <label for="checkout_<?= e($formId) ?>">
+                <i class="fa-regular fa-calendar-check" aria-hidden="true"></i> Trả phòng
             </label>
-            <input type="date"
-                   id="checkout_<?= $formId ?>"
-                   name="checkout"
-                   value="<?= e($sf_checkout) ?>"
-                   min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
+            <div class="bo-date-vi-wrap">
+                <span class="bo-date-vi-display" aria-hidden="true"><?= e(date('d/m/Y', strtotime($sf_checkout))) ?></span>
+                <i class="fa-regular fa-calendar bo-date-vi-icon" aria-hidden="true"></i>
+                <input type="date"
+                       id="checkout_<?= e($formId) ?>"
+                       name="checkout"
+                       class="bo-date-vi-input"
+                       value="<?= e($sf_checkout) ?>"
+                       min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
+            </div>
         </div>
 
         <!-- Khách & Phòng -->
@@ -86,7 +84,7 @@ $applyId    = $sf_compact ? 'applyGuestsC'   : 'applyGuests';
 
         <!-- Nút tìm -->
         <button type="submit" class="btn-search">
-            <i class="fa-solid fa-magnifying-glass"></i>
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
             <span>Tìm kiếm</span>
         </button>
     </form>

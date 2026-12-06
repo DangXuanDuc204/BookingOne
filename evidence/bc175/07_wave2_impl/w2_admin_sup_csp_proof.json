@@ -1,0 +1,266 @@
+{
+  "workstream": "BC175_STAGE_2B_ADMIN_SUPER_AND_CSP_102",
+  "worker": "bc175-w2-admin-sup-csp",
+  "completed_at_utc": "2026-12-06T15:24:00Z",
+  "strict_owned_files_count": 26,
+  "strict_owned_files": [
+    "booking_khach_san/admin/includes/adm-views/dashboard.php",
+    "booking_khach_san/admin/dashboard/index.php",
+    "booking_khach_san/admin/dashboard/phan-loai-du-lieu.php",
+    "booking_khach_san/admin/dat-phong/index.php",
+    "booking_khach_san/admin/khach-san/index.php",
+    "booking_khach_san/admin/khach-san/bao-cao.php",
+    "booking_khach_san/admin/khach-san/kiem-ke-du-lieu.php",
+    "booking_khach_san/admin/kiem-duyet-anh/index.php",
+    "booking_khach_san/admin/kiem-duyet-khach-san/index.php",
+    "booking_khach_san/admin/kiem-duyet-khach-san/hop-dong.php",
+    "booking_khach_san/admin/kiem-duyet-khach-san/export-hop-dong-pdf.php",
+    "booking_khach_san/admin/hoan-tien/index.php",
+    "booking_khach_san/admin/hoa-hong/index.php",
+    "booking_khach_san/admin/thanh-toan/index.php",
+    "booking_khach_san/admin/nguoi-dung/index.php",
+    "booking_khach_san/admin/danh-muc/index.php",
+    "booking_khach_san/admin/cau-hinh-thanh-vien/index.php",
+    "booking_khach_san/admin/he-thong/index.php",
+    "booking_khach_san/admin/dich-vu/index.php",
+    "booking_khach_san/admin/gia-phong/index.php",
+    "booking_khach_san/admin/ton-phong/index.php",
+    "booking_khach_san/admin/loai-phong/index.php",
+    "booking_khach_san/admin/danh-gia/index.php",
+    "booking_khach_san/admin/cam-nang/index.php",
+    "booking_khach_san/includes/admin-v2-helpers.php",
+    "booking_khach_san/config/config.php"
+  ],
+  "static_quality_gates": {
+    "php_lint_pass": 26,
+    "php_lint_total": 26,
+    "php_lint_failures": [],
+    "utf8_bom_files": 0,
+    "fputcsv_under_5_args": 0,
+    "unnonced_inline_script_tags": 0,
+    "inline_on_attrs_owned_26": 0,
+    "inline_on_attrs_sibling_4_verified": {
+      "dang-ky.php": 0,
+      "admin/includes/ha-views/dich-vu.php": 0,
+      "admin/includes/ha-views/gia-phong.php": 0,
+      "admin/includes/ha-views/ton-phong.php": 0
+    },
+    "inline_on_attrs_sitewide_php": 0
+  },
+  "csp_102_strictness": {
+    "admin_inline_on_eliminated_total": 26,
+    "admin_inline_on_eliminated_breakdown": {
+      "admin/dich-vu/index.php": { "before": 8, "after": 0 },
+      "admin/gia-phong/index.php": { "before": 1, "after": 0 },
+      "admin/ton-phong/index.php": { "before": 0, "after": 0 },
+      "admin/danh-muc/index.php": { "before": 8, "after": 0 },
+      "admin/loai-phong/index.php": { "before": 2, "after": 0 },
+      "admin/nguoi-dung/index.php": { "before": 6, "after": 0 },
+      "admin/kiem-duyet-khach-san/export-hop-dong-pdf.php": { "before": 1, "after": 0 }
+    },
+    "legacy_routes_before": 8,
+    "legacy_routes_after": 0,
+    "legacy_routes_remaining": [],
+    "strict_script_src_attr_none_coverage": "102/102",
+    "live_apache_csp_header_checks": {
+      "routes_tested": 12,
+      "routes_passed": 12,
+      "all_have_script_src_attr_none": true,
+      "all_have_script_src_elem_nonce": true,
+      "any_unsafe_inline_in_script_directives": false,
+      "tested_routes": [
+        "dang-ky.php",
+        "admin/dich-vu/",
+        "admin/gia-phong/",
+        "admin/ton-phong/",
+        "admin/danh-muc/",
+        "admin/loai-phong/",
+        "admin/nguoi-dung/",
+        "admin/kiem-duyet-khach-san/export-hop-dong-pdf.php?id=1",
+        "admin/dashboard/",
+        "admin/he-thong/",
+        "admin/cau-hinh-thanh-vien/",
+        "admin/kiem-duyet-anh/"
+      ]
+    }
+  },
+  "business_vs_technical_separation": {
+    "admin_index_adm_views_dashboard": {
+      "rainbow_grad_kpi_removed": true,
+      "calm_white_stat_cards": 4,
+      "honest_commercial_verified_zero_vnd": true,
+      "raw_mysql_copy_removed": true,
+      "random_forest_ml_present": false
+    },
+    "admin_dashboard_index": {
+      "consolidated_from_21_rainbow_cards_to_4_primary_plus_breakdown_strip": true,
+      "duplicate_dashScope_select_removed": true,
+      "random_forest_ml_moved_out_to_he_thong": true,
+      "random_forest_ml_present": false,
+      "link_to_admin_he_thong_present": true,
+      "raw_sql_table_names_removed_from_ui": true,
+      "nested_partner_table_scroll_removed": true
+    },
+    "admin_he_thong_index": {
+      "random_forest_ml_status_integrated_in_section_1": true,
+      "top_4_kpi_upgraded_to_calm_white_stat_cards": true,
+      "broken_ha_alert_danger_fixed_to_error": true,
+      "technical_monitors_preserved": [
+        "Flask AI :5000",
+        "Random Forest ML (CHUA_DU_DU_LIEU / is_ml_prediction=false)",
+        "SHA-256",
+        "key_id",
+        "AES-256-GCM",
+        "4 Schedulers",
+        "EMAIL_LOG",
+        "SECURITY_AUDIT_LOG"
+      ]
+    }
+  },
+  "broken_charts_fix_verified_chrome": {
+    "root_causes_fixed": [
+      "Disabled Chart.js 4.4.4 1000ms rAF startup animation (animation: false) preventing 0px empty bar renders and left-compressed line captures",
+      "Explicit category x-axis + integer VND tick formatting + suggestedMax/empty-state handling preventing 0.1/0.2 fractional VND ticks",
+      "Unified calm palette (#0064D2 primary blue, #0D9488 teal, #64748B slate, #D97706 amber; 0 purple #6366f1/#7c3aed or neon green)",
+      "Added document.fonts.ready resize hook for crisp layout across 1440px and 768px"
+    ],
+    "charts_verified": {
+      "admSystemTrendChart": {
+        "page": "admin/index.php (adm-views/dashboard.php)",
+        "initialized": true,
+        "animation": false,
+        "rect_1440": "1061x285",
+        "rect_768": "641x285",
+        "x_span_ratio_1440": 0.911,
+        "x_span_ratio_768": 0.853,
+        "non_blank_samples_1440": 7082,
+        "overflow_1440_px": 0,
+        "overflow_768_px": 0
+      },
+      "chartBookingsDate": {
+        "page": "admin/dashboard/index.php",
+        "initialized": true,
+        "animation": false,
+        "rect_1440": "498x270",
+        "rect_768": "641x270",
+        "x_span_ratio_1440": 0.896,
+        "x_span_ratio_768": 0.919,
+        "non_blank_samples_1440": 18802,
+        "left_5pct_compression_fixed": true
+      },
+      "chartRevenueMonth": {
+        "page": "admin/dashboard/index.php",
+        "initialized": true,
+        "animation": false,
+        "rect_1440": "498x270",
+        "rect_768": "641x270",
+        "x_span_ratio_1440": 0.924,
+        "x_span_ratio_768": 0.941,
+        "non_blank_samples_1440": 5378,
+        "y_ticks": ["0 ₫", "5 tr", "10 tr", "15 tr", "20 tr", "25 tr", "30 tr"],
+        "empty_bar_chart_fixed": true
+      },
+      "chartNewPartnersMonth": {
+        "page": "admin/dashboard/index.php",
+        "initialized": true,
+        "animation": false,
+        "rect_1440": "521x260",
+        "rect_768": "641x260",
+        "x_span_ratio_1440": 0.96,
+        "non_blank_samples_1440": 2594
+      },
+      "partnerRevChart": {
+        "page": "admin/khach-san/bao-cao.php",
+        "initialized": true,
+        "animation": false,
+        "rect_1440": "680x270",
+        "rect_768": "641x270",
+        "x_span_ratio_1440": 0.944,
+        "y_ticks": ["0 ₫", "1 tr", "2 tr", "3 tr", "4 tr", "5 tr", "6 tr", "7 tr"],
+        "non_blank_samples_1440": 9387
+      },
+      "admGatewayPieChart": {
+        "page": "admin/khach-san/bao-cao.php",
+        "initialized": true,
+        "animation": false,
+        "rect_1440": "317x210",
+        "non_blank_samples_1440": 4675
+      }
+    }
+  },
+  "admin_tables_forms_alerts_taxonomy": {
+    "cau_hinh_thanh_vien": {
+      "broken_ha_alert_ok_err_fixed_to_success_error": true,
+      "unlabeled_inputs": 0,
+      "calm_white_kpis": true,
+      "raw_sql_and_stage_jargon_cleaned": true
+    },
+    "dat_phong": {
+      "overcrowded_row_actions_standardized_to_detail_plus_action_menu": true,
+      "right_aligned_vnd_money_cells_verified": 20,
+      "nowrap_booking_ids": true,
+      "reschedule_and_hold_panels_collapsible_when_empty": true,
+      "raw_sql_and_scheduler_names_cleaned": true,
+      "explicit_labels_added_on_placeholder_inputs": true
+    },
+    "khach_san": {
+      "canonical_6_property_types_verified": [
+        "Khách sạn",
+        "Resort",
+        "Homestay",
+        "Biệt thự",
+        "Căn hộ",
+        "Hostel"
+      ],
+      "duplicate_scope_select_removed": true,
+      "compact_action_menu_tested_click_and_escape_chrome": true,
+      "calm_neutral_6_kpi_strip": true
+    },
+    "duplicate_hero_kpi_eliminated": [
+      "admin/hoa-hong/index.php",
+      "admin/kiem-duyet-khach-san/index.php",
+      "admin/hoan-tien/index.php"
+    ],
+    "kiem_duyet_anh_governance_preserved": {
+      "table": "QUAN_TRI_BAN_QUYEN_ANH",
+      "total_rows_db": 1552,
+      "commercial_verified_rows_db": 0,
+      "http_422_guard_eval_allowed": false,
+      "http_422_guard_status": 422,
+      "handler_enforces_422": true,
+      "db_unchanged_after_smoke": true,
+      "raw_php_fn_and_ticket_code_leaks_removed": true,
+      "mid_word_mb_substr_90_replaced_with_css_line_clamp": true
+    },
+    "additional_admin_pages_polished": [
+      "admin/dashboard/phan-loai-du-lieu.php",
+      "admin/khach-san/kiem-ke-du-lieu.php",
+      "admin/kiem-duyet-khach-san/hop-dong.php",
+      "admin/thanh-toan/index.php",
+      "admin/nguoi-dung/index.php",
+      "admin/danh-muc/index.php",
+      "admin/dich-vu/index.php",
+      "admin/gia-phong/index.php",
+      "admin/ton-phong/index.php",
+      "admin/loai-phong/index.php",
+      "admin/danh-gia/index.php",
+      "admin/cam-nang/index.php",
+      "includes/admin-v2-helpers.php"
+    ]
+  },
+  "authenticated_cli_render_smoke": {
+    "admin_super_routes_rendered": 25,
+    "http_200_count": 25,
+    "php_warnings_or_notices": 0,
+    "php_fatals": 0,
+    "inline_on_attrs_rendered": 0,
+    "unnonced_scripts_rendered": 0,
+    "legacy_ha_grad_kpi_rendered": 0,
+    "viewport_overflow_1440_and_768_px": 0
+  },
+  "pii_and_secrets_check": {
+    "contains_pii": false,
+    "contains_secrets_or_tokens": false,
+    "db_mutations_during_verification": 0
+  }
+}

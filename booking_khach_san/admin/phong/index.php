@@ -220,15 +220,15 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <span class="ha-eyebrow"><i class="fa-solid fa-door-open"></i> BUỒNG PHÒNG &amp; SƠ ĐỒ PHÒNG VẬT LÝ</span>
             <h1>Quản lý phòng vật lý</h1>
             <p>
-                Quản lý danh sách số phòng thực tế theo hạng phòng, theo dõi trạng thái buồng phòng (Sẵn sàng · Đang ở · Đang dọn · Bảo trì · Ngưng sử dụng) và khóa lịch bảo trì đồng bộ an toàn với tồn kho <code>PHONG_TON</code>.
+                Quản lý danh sách số phòng thực tế theo hạng phòng, theo dõi trạng thái buồng phòng (Sẵn sàng · Đang ở · Đang dọn · Bảo trì · Ngưng sử dụng) và khóa lịch bảo trì đồng bộ tự động với lịch tồn phòng.
             </p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
                 <?php if ($canWrite): ?>
-                <a href="<?= BASE_URL ?>admin/dat-phong/check-in-out.php<?= $selectedHotelId > 0 ? ('?hotel_id=' . (int)$selectedHotelId) : '' ?>" class="ha-btn ha-btn--soft-blue ha-btn--sm">
+                <a href="<?= BASE_URL ?>admin/dat-phong/check-in-out.php<?= $selectedHotelId > 0 ? ('?hotel_id=' . (int)$selectedHotelId) : '' ?>" class="ha-btn ha-btn--outline ha-btn--sm">
                     <i class="fa-solid fa-bell-concierge"></i> Lễ tân Check-in / Check-out
                 </a>
                 <a href="<?= BASE_URL ?>admin/ton-phong/<?= $selectedHotelId > 0 ? ('?hotel_id=' . (int)$selectedHotelId) : '' ?>" class="ha-btn ha-btn--soft ha-btn--sm">
-                    <i class="fa-solid fa-calendar-days"></i> Lịch tồn phòng (PHONG_TON)
+                    <i class="fa-solid fa-calendar-days"></i> Lịch tồn phòng
                 </a>
                 <?php endif; ?>
                 <?php if ($isHa && !empty($pinStatusInfo['require_pin']) && !empty($pinStatusInfo['session_verified'])): ?>
@@ -238,6 +238,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <?php endif; ?>
             </div>
         </div>
+        <?php $maintOutCnt = (int)$roomStats['MAINTENANCE'] + (int)$roomStats['OUT_OF_ORDER']; ?>
         <div class="ha-fd-counters">
             <div class="ha-fd-counter">
                 <span>Tổng phòng</span>
@@ -245,19 +246,19 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </div>
             <div class="ha-fd-counter">
                 <span>Sẵn sàng</span>
-                <strong style="color:#059669"><?= (int)$roomStats['AVAILABLE'] ?></strong>
+                <strong style="color:#0f172a"><?= (int)$roomStats['AVAILABLE'] ?></strong>
             </div>
             <div class="ha-fd-counter">
                 <span>Đang ở</span>
-                <strong style="color:#7c3aed"><?= (int)$roomStats['OCCUPIED'] ?></strong>
+                <strong style="color:#0f172a"><?= (int)$roomStats['OCCUPIED'] ?></strong>
             </div>
             <div class="ha-fd-counter">
                 <span>Đang dọn</span>
-                <strong style="color:#d97706"><?= (int)$roomStats['CLEANING'] ?></strong>
+                <strong style="color:#0f172a"><?= (int)$roomStats['CLEANING'] ?></strong>
             </div>
             <div class="ha-fd-counter">
                 <span>Bảo trì / Ngưng</span>
-                <strong style="color:#dc2626"><?= (int)$roomStats['MAINTENANCE'] + (int)$roomStats['OUT_OF_ORDER'] ?></strong>
+                <strong style="color:<?= $maintOutCnt > 0 ? '#b91c1c' : '#0f172a' ?>"><?= $maintOutCnt ?></strong>
             </div>
         </div>
     </section>
@@ -280,8 +281,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/phong/index.php" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
             <div style="min-width:240px;flex:1.4">
-                <label style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Khách sạn đang xem</label>
-                <select name="hotel_id" class="ha-select" data-auto-submit="1">
+                <label for="haPhysHotelSel" style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Khách sạn đang xem</label>
+                <select id="haPhysHotelSel" name="hotel_id" class="ha-select" data-auto-submit="1">
                     <?php if (empty($accessibleHotels)): ?>
                     <option value="0">-- Chưa có khách sạn --</option>
                     <?php else: ?>
@@ -294,8 +295,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 </select>
             </div>
             <div style="min-width:170px;flex:1">
-                <label style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Hạng phòng</label>
-                <select name="room_type_id" class="ha-select">
+                <label for="haPhysRtSel" style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Hạng phòng</label>
+                <select id="haPhysRtSel" name="room_type_id" class="ha-select">
                     <option value="0">Tất cả hạng phòng</option>
                     <?php foreach ($roomTypes as $rt): ?>
                     <option value="<?= (int)$rt['Ma_Loai_Phong'] ?>" <?= (int)$rt['Ma_Loai_Phong'] === $filterRoomTypeId ? 'selected' : '' ?>>
@@ -305,19 +306,19 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 </select>
             </div>
             <div style="min-width:155px">
-                <label style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Trạng thái buồng</label>
-                <select name="status" class="ha-select">
+                <label for="haPhysStatusSel" style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Trạng thái buồng</label>
+                <select id="haPhysStatusSel" name="status" class="ha-select">
                     <option value="">Tất cả trạng thái</option>
-                    <option value="AVAILABLE" <?= $filterStatus === 'AVAILABLE' ? 'selected' : '' ?>>Sẵn sàng (AVAILABLE)</option>
-                    <option value="OCCUPIED" <?= $filterStatus === 'OCCUPIED' ? 'selected' : '' ?>>Đang có khách (OCCUPIED)</option>
-                    <option value="CLEANING" <?= $filterStatus === 'CLEANING' ? 'selected' : '' ?>>Đang dọn phòng (CLEANING)</option>
-                    <option value="MAINTENANCE" <?= $filterStatus === 'MAINTENANCE' ? 'selected' : '' ?>>Đang bảo trì (MAINTENANCE)</option>
-                    <option value="OUT_OF_ORDER" <?= $filterStatus === 'OUT_OF_ORDER' ? 'selected' : '' ?>>Ngưng sử dụng (OUT_OF_ORDER)</option>
+                    <option value="AVAILABLE" <?= $filterStatus === 'AVAILABLE' ? 'selected' : '' ?>>Sẵn sàng</option>
+                    <option value="OCCUPIED" <?= $filterStatus === 'OCCUPIED' ? 'selected' : '' ?>>Đang có khách</option>
+                    <option value="CLEANING" <?= $filterStatus === 'CLEANING' ? 'selected' : '' ?>>Đang dọn phòng</option>
+                    <option value="MAINTENANCE" <?= $filterStatus === 'MAINTENANCE' ? 'selected' : '' ?>>Đang bảo trì</option>
+                    <option value="OUT_OF_ORDER" <?= $filterStatus === 'OUT_OF_ORDER' ? 'selected' : '' ?>>Ngưng sử dụng</option>
                 </select>
             </div>
             <div style="min-width:165px;flex:1">
-                <label style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Tìm số phòng / tầng</label>
-                <input type="text" name="q" class="ha-input" placeholder="VD: P.201, Tầng 2..." value="<?= e($filterSearch) ?>">
+                <label for="haPhysSearchQ" style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Tìm số phòng / tầng</label>
+                <input id="haPhysSearchQ" type="text" name="q" class="ha-input" placeholder="VD: P.201, Tầng 2..." value="<?= e($filterSearch) ?>">
             </div>
             <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#475569;font-weight:600;padding-bottom:8px;cursor:pointer">
                 <input type="checkbox" name="show_inactive" value="1" <?= $showInactive ? 'checked' : '' ?>> Hiện phòng ngưng HĐ
@@ -348,8 +349,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <input type="hidden" name="ma_phong" value="0">
                 <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
                 <div>
-                    <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px">Loại phòng <span style="color:#dc2626">*</span></label>
-                    <select name="ma_loai_phong" required class="ha-select">
+                    <label for="haAddRoomType" style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px">Loại phòng <span style="color:#dc2626">*</span></label>
+                    <select id="haAddRoomType" name="ma_loai_phong" required class="ha-select">
                         <?php foreach ($roomTypes as $rt): ?>
                         <option value="<?= (int)$rt['Ma_Loai_Phong'] ?>">
                             <?= e((string)$rt['Ten_Loai_Phong']) ?><?= (string)$rt['Trang_Thai'] !== 'active' ? (' (' . e((string)$rt['Trang_Thai']) . ')') : '' ?>
@@ -358,20 +359,20 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     </select>
                 </div>
                 <div>
-                    <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px">Số phòng thực tế <span style="color:#dc2626">*</span></label>
-                    <input type="text" name="so_phong" required maxlength="30" class="ha-input" placeholder="VD: P.201, A-305, Villa 01">
+                    <label for="haAddRoomNum" style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px">Số phòng thực tế <span style="color:#dc2626">*</span></label>
+                    <input id="haAddRoomNum" type="text" name="so_phong" required maxlength="30" class="ha-input" placeholder="VD: P.201, A-305, Villa 01">
                 </div>
                 <div>
-                    <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px">Tầng</label>
-                    <input type="text" name="tang" maxlength="20" class="ha-input" placeholder="VD: Tầng 2">
+                    <label for="haAddRoomFloor" style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px">Tầng</label>
+                    <input id="haAddRoomFloor" type="text" name="tang" maxlength="20" class="ha-input" placeholder="VD: Tầng 2">
                 </div>
                 <div>
-                    <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px">Khu vực / Tòa nhà</label>
-                    <input type="text" name="khu_vuc" maxlength="60" class="ha-input" placeholder="VD: Khu A / Hướng biển">
+                    <label for="haAddRoomZone" style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px">Khu vực / Tòa nhà</label>
+                    <input id="haAddRoomZone" type="text" name="khu_vuc" maxlength="60" class="ha-input" placeholder="VD: Khu A / Hướng biển">
                 </div>
                 <div>
-                    <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px">Ghi chú phòng</label>
-                    <input type="text" name="ghi_chu" maxlength="255" class="ha-input" placeholder="Ghi chú đặc điểm phòng (tùy chọn)">
+                    <label for="haAddRoomNote" style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px">Ghi chú phòng</label>
+                    <input id="haAddRoomNote" type="text" name="ghi_chu" maxlength="255" class="ha-input" placeholder="Ghi chú đặc điểm phòng (tùy chọn)">
                 </div>
                 <div>
                     <button type="submit" class="ha-btn ha-btn--primary" style="width:100%;justify-content:center">
@@ -389,10 +390,14 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <section class="ha-card ha-empty" style="padding:36px 24px">
         <i class="fa-solid fa-bed" style="font-size:34px;color:#0284c7;margin-bottom:10px"></i>
         <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:6px">
-            Chưa có số phòng vật lý nào được khai báo cho khách sạn này
+            <?= $canWrite ? 'Chưa có số phòng vật lý nào được khai báo cho khách sạn này' : 'Chưa có phòng vật lý nào được tạo cho khách sạn này.' ?>
         </div>
         <p style="max-width:620px;margin:0 auto;font-size:13.2px;color:#475569;line-height:1.65">
+            <?php if ($canWrite): ?>
             BookingOne <strong>không tự sinh số phòng giả</strong> (như P.101, P.102...). Khi bạn chưa cấu hình bảng phòng vật lý, lễ tân vẫn thực hiện Check-in / Check-out bình thường bằng ô nhập tay số phòng. Hãy thêm các số phòng thực tế đã xác minh ở biểu mẫu phía trên để kích hoạt sơ đồ buồng phòng, gán phòng tự động, chuyển phòng giữa kỳ và đồng bộ bảo trì tồn kho.
+            <?php else: ?>
+            BookingOne <strong>không tự sinh số phòng giả</strong> (như P.101, P.102...). Chế độ hiện tại là chỉ xem dành cho Nhân viên vận hành; khi đối tác khách sạn hoặc Quản trị viên Tổng khai báo số phòng thực tế, danh sách sơ đồ buồng phòng sẽ hiển thị tại đây.
+            <?php endif; ?>
         </p>
     </section>
     <?php elseif (empty($physicalRooms)): ?>
@@ -481,8 +486,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                         <input type="hidden" name="action" value="mark_room_ready">
                         <input type="hidden" name="ma_phong" value="<?= $pid ?>">
-                        <button type="submit" class="ha-btn ha-btn--emerald ha-btn--sm" style="width:100%;justify-content:center">
-                            <i class="fa-solid fa-sparkles"></i> Đã dọn xong (Sẵn sàng)
+                        <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm" style="width:100%;justify-content:center">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Đã dọn xong (Sẵn sàng)
                         </button>
                     </form>
                     <?php elseif ($isActive && $stCode === 'AVAILABLE'): ?>
@@ -499,8 +504,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
 
                     <?php if ($isActive && $stCode !== 'OCCUPIED'): ?>
                     <details style="width:100%">
-                        <summary style="cursor:pointer;font-size:11.8px;font-weight:700;color:#1d4ed8;user-select:none">
-                            <i class="fa-solid fa-screwdriver-wrench"></i> Lập lịch bảo trì / ngưng dùng (đồng bộ PHONG_TON)
+                        <summary style="cursor:pointer;font-size:11.8px;font-weight:700;color:#0064d2;user-select:none">
+                            <i class="fa-solid fa-screwdriver-wrench"></i> Lập lịch bảo trì / ngưng dùng (đồng bộ lịch tồn phòng)
                         </summary>
                         <form method="POST" action="<?= e($postActionUrl) ?>" style="display:flex;flex-direction:column;gap:6px;margin-top:7px;padding:8px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0">
                             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
@@ -508,19 +513,21 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                             <input type="hidden" name="ma_phong" value="<?= $pid ?>">
                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
                                 <div>
-                                    <label style="display:block;font-size:10.5px;font-weight:700;color:#475569">Từ ngày</label>
-                                    <input type="date" name="tu_ngay" required class="ha-input" style="padding:4px 6px;font-size:11.8px" value="<?= e($todayYmd) ?>">
+                                    <label for="haMaintFrom_<?= $pid ?>" style="display:block;font-size:10.5px;font-weight:700;color:#475569">Từ ngày</label>
+                                    <input id="haMaintFrom_<?= $pid ?>" type="date" name="tu_ngay" required class="ha-input" style="padding:4px 6px;font-size:11.8px" value="<?= e($todayYmd) ?>">
                                 </div>
                                 <div>
-                                    <label style="display:block;font-size:10.5px;font-weight:700;color:#475569">Đến ngày</label>
-                                    <input type="date" name="den_ngay" required class="ha-input" style="padding:4px 6px;font-size:11.8px" value="<?= e($tomorrowYmd) ?>">
+                                    <label for="haMaintTo_<?= $pid ?>" style="display:block;font-size:10.5px;font-weight:700;color:#475569">Đến ngày</label>
+                                    <input id="haMaintTo_<?= $pid ?>" type="date" name="den_ngay" required class="ha-input" style="padding:4px 6px;font-size:11.8px" value="<?= e($tomorrowYmd) ?>">
                                 </div>
                             </div>
-                            <select name="loai_khoa" class="ha-select" style="padding:4px 6px;font-size:11.8px">
-                                <option value="MAINTENANCE">Bảo trì định kỳ (MAINTENANCE)</option>
-                                <option value="OUT_OF_ORDER">Ngưng sử dụng / Hư hỏng (OUT_OF_ORDER)</option>
+                            <label for="haMaintType_<?= $pid ?>" class="sr-only">Loại khóa lịch phòng #<?= $pid ?></label>
+                            <select id="haMaintType_<?= $pid ?>" name="loai_khoa" class="ha-select" style="padding:4px 6px;font-size:11.8px">
+                                <option value="MAINTENANCE">Bảo trì định kỳ</option>
+                                <option value="OUT_OF_ORDER">Ngưng sử dụng / Hư hỏng</option>
                             </select>
-                            <input type="text" name="ly_do" required minlength="3" maxlength="255" class="ha-input" style="padding:4px 7px;font-size:11.8px" placeholder="Lý do bảo trì (VD: Sửa điều hòa, sơn tường...)">
+                            <label for="haMaintReason_<?= $pid ?>" class="sr-only">Lý do bảo trì phòng #<?= $pid ?></label>
+                            <input id="haMaintReason_<?= $pid ?>" type="text" name="ly_do" required minlength="3" maxlength="255" class="ha-input" style="padding:4px 7px;font-size:11.8px" placeholder="Lý do bảo trì (VD: Sửa điều hòa, sơn tường...)">
                             <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm" style="justify-content:center">
                                 <i class="fa-solid fa-lock"></i> Khóa lịch &amp; Trừ 1 tồn bảo trì
                             </button>
@@ -538,19 +545,29 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                             <input type="hidden" name="ma_phong" value="<?= $pid ?>">
                             <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-                                <input type="text" name="so_phong" required maxlength="30" class="ha-input" style="padding:4px 7px;font-size:11.8px" value="<?= e((string)$rm['So_Phong']) ?>" placeholder="Số phòng">
-                                <input type="text" name="tang" maxlength="20" class="ha-input" style="padding:4px 7px;font-size:11.8px" value="<?= e((string)($rm['Tang'] ?? '')) ?>" placeholder="Tầng">
+                                <div>
+                                    <label for="haEditRmNum_<?= $pid ?>" class="sr-only">Số phòng</label>
+                                    <input id="haEditRmNum_<?= $pid ?>" type="text" name="so_phong" required maxlength="30" class="ha-input" style="padding:4px 7px;font-size:11.8px" value="<?= e((string)$rm['So_Phong']) ?>" placeholder="Số phòng">
+                                </div>
+                                <div>
+                                    <label for="haEditRmFloor_<?= $pid ?>" class="sr-only">Tầng</label>
+                                    <input id="haEditRmFloor_<?= $pid ?>" type="text" name="tang" maxlength="20" class="ha-input" style="padding:4px 7px;font-size:11.8px" value="<?= e((string)($rm['Tang'] ?? '')) ?>" placeholder="Tầng">
+                                </div>
                             </div>
-                            <select name="ma_loai_phong" class="ha-select" style="padding:4px 6px;font-size:11.8px">
+                            <label for="haEditRmType_<?= $pid ?>" class="sr-only">Loại phòng</label>
+                            <select id="haEditRmType_<?= $pid ?>" name="ma_loai_phong" class="ha-select" style="padding:4px 6px;font-size:11.8px">
                                 <?php foreach ($roomTypes as $rtOpt): ?>
                                 <option value="<?= (int)$rtOpt['Ma_Loai_Phong'] ?>" <?= (int)$rtOpt['Ma_Loai_Phong'] === (int)$rm['Ma_Loai_Phong'] ? 'selected' : '' ?>>
                                     <?= e((string)$rtOpt['Ten_Loai_Phong']) ?>
                                 </option>
                                 <?php endforeach; ?>
                             </select>
-                            <input type="text" name="khu_vuc" maxlength="60" class="ha-input" style="padding:4px 7px;font-size:11.8px" value="<?= e((string)($rm['Khu_Vuc'] ?? '')) ?>" placeholder="Khu vực">
-                            <input type="text" name="ghi_chu" maxlength="255" class="ha-input" style="padding:4px 7px;font-size:11.8px" value="<?= e((string)($rm['Ghi_Chu'] ?? '')) ?>" placeholder="Ghi chú">
-                            <select name="trang_thai" class="ha-select" style="padding:4px 6px;font-size:11.8px">
+                            <label for="haEditRmZone_<?= $pid ?>" class="sr-only">Khu vực</label>
+                            <input id="haEditRmZone_<?= $pid ?>" type="text" name="khu_vuc" maxlength="60" class="ha-input" style="padding:4px 7px;font-size:11.8px" value="<?= e((string)($rm['Khu_Vuc'] ?? '')) ?>" placeholder="Khu vực">
+                            <label for="haEditRmNote_<?= $pid ?>" class="sr-only">Ghi chú phòng</label>
+                            <input id="haEditRmNote_<?= $pid ?>" type="text" name="ghi_chu" maxlength="255" class="ha-input" style="padding:4px 7px;font-size:11.8px" value="<?= e((string)($rm['Ghi_Chu'] ?? '')) ?>" placeholder="Ghi chú">
+                            <label for="haEditRmStatus_<?= $pid ?>" class="sr-only">Trạng thái hoạt động phòng</label>
+                            <select id="haEditRmStatus_<?= $pid ?>" name="trang_thai" class="ha-select" style="padding:4px 6px;font-size:11.8px">
                                 <option value="active" <?= $isActive ? 'selected' : '' ?>>Đang hoạt động</option>
                                 <option value="inactive" <?= !$isActive ? 'selected' : '' ?>>Ngưng hoạt động</option>
                             </select>
@@ -584,7 +601,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <h2 style="margin:0;font-size:15.5px;font-weight:800;color:#0f172a">
                 <i class="fa-solid fa-calendar-xmark" style="color:#dc2626"></i> Lịch bảo trì &amp; ngưng sử dụng phòng (<?= count($maintenanceBlocks) ?>)
             </h2>
-            <span style="font-size:12px;color:#64748b">Đóng hoặc hủy lịch sẽ hoàn trả đúng chênh lệch <code>-1</code> vào <code>PHONG_TON.So_Phong_Bao_Tri</code> cho các ngày chưa qua.</span>
+            <span style="font-size:12px;color:#64748b">Đóng hoặc hủy lịch sẽ tự động hoàn trả 1 phòng khỏi trạng thái bảo trì trên lịch tồn phòng cho các ngày chưa qua.</span>
         </div>
         <div style="overflow-x:auto">
             <table class="ha-table" style="width:100%;border-collapse:collapse;font-size:12.6px">
@@ -633,7 +650,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 <input type="hidden" name="ma_khoa_bao_tri" value="<?= $blkId ?>">
                                 <input type="hidden" name="target_status" value="completed">
                                 <input type="hidden" name="room_next_status" value="AVAILABLE">
-                                <button type="submit" class="ha-btn ha-btn--emerald ha-btn--sm" style="padding:4px 9px;font-size:11.5px">Hoàn tất</button>
+                                <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm" style="padding:4px 9px;font-size:11.5px">Hoàn tất</button>
                             </form>
                             <form method="POST" action="<?= e($postActionUrl) ?>" style="display:inline;margin:0">
                                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">

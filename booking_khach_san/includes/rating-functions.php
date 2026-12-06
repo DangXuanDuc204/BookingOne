@@ -668,7 +668,7 @@ function boGetHotelIllustrativeCaption(array $hotelRow, ?PDO $db = null): string
 }
 
 /**
- * Render badge tinh gọn, minh bạch "Ảnh minh họa nội bộ" kèm tooltip chi tiết từ Mo_Ta.
+ * Render badge tinh gọn "Hình ảnh minh họa" với chú thích thân thiện (không lộ ghi chú nội bộ từ Mo_Ta).
  *
  * @param string|null $moTa    Nội dung cột Mo_Ta từ ANH_KHACHSAN / ANH_LOAI_PHONG
  * @param string      $variant 'hcard' (top-right hotel-card) | 'home' (bottom-right index card) | 'gallery' (top-left detail gallery) | 'inline' (room card)
@@ -678,14 +678,14 @@ function boRenderIllustrativeMediaBadge(?string $moTa, string $variant = 'hcard'
     if (!boIsIllustrativeMediaCaption($moTa)) {
         return '';
     }
-    $tooltip = htmlspecialchars(trim((string)$moTa), ENT_QUOTES, 'UTF-8');
+    $tooltip = htmlspecialchars('Hình ảnh mang tính minh họa cho không gian lưu trú.', ENT_QUOTES, 'UTF-8');
 
     if ($variant === 'inline') {
         return '<div class="bo-illustrative-badge bo-illustrative-badge--inline" data-illustrative-media="1" title="' . $tooltip . '" '
             . 'style="display:inline-flex;align-items:center;gap:5px;width:fit-content;max-width:100%;padding:2px 8px;border-radius:6px;'
             . 'background:#fef3c7;border:1px solid #fde68a;color:#92400e;font-size:11px;font-weight:700;line-height:1.35">'
             . '<i class="fa-regular fa-image" aria-hidden="true"></i>'
-            . '<span>Ảnh minh họa nội bộ</span>'
+            . '<span>Hình ảnh minh họa</span>'
             . '</div>';
     }
 
@@ -702,6 +702,6 @@ function boRenderIllustrativeMediaBadge(?string $moTa, string $variant = 'hcard'
         . 'border:1px solid rgba(254,240,138,0.45);color:#fef9c3;font-size:10.5px;font-weight:700;'
         . 'line-height:1.25;letter-spacing:0.01em;pointer-events:auto;max-width:calc(100% - 20px);white-space:nowrap">'
         . '<i class="fa-regular fa-image" aria-hidden="true"></i>'
-        . '<span>Ảnh minh họa nội bộ</span>'
+        . '<span>Hình ảnh minh họa</span>'
         . '</span>';
 }

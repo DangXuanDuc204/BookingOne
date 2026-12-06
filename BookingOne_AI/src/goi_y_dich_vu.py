@@ -1164,12 +1164,13 @@ class ServiceRecommender:
             elif item["la_mien_phi"]:
                 reasons.append("Dịch vụ miễn phí tại khách sạn")
             else:
-                reasons.append(f"Giá thực tế {int(round(gia or 0)):,} đ/{item['don_vi_tinh']}".replace(",", "."))
                 if svc_budget is not None:
                     if (gia or 0.0) <= svc_budget:
                         reasons.append(f"Phù hợp ngân sách dịch vụ ({int(round(svc_budget)):,} đ)".replace(",", "."))
                     else:
                         reasons.append(f"Vượt ngân sách dịch vụ ({int(round(svc_budget)):,} đ)".replace(",", "."))
+                else:
+                    reasons.append("Chi phí hợp lý cho lịch trình của bạn")
 
             if is_breakfast:
                 reasons.append("Ưu tiên gợi ý bữa sáng tiện lợi cho lưu trú")

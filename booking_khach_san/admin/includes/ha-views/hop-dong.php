@@ -91,7 +91,7 @@ if ($pendingSignCnt > 0) {
                 <div style="display:flex;align-items:center;gap:12px">
                     <?= renderAdminHotelThumbHtml($hdCoverMap[(int)($c['Ma_Khach_San'] ?? 0)] ?? null, (string)$c['Ten_Khach_San'], 56, 42) ?>
                     <div>
-                        <div style="font-weight:800;color:#2563eb;font-size:14.5px"><?= e($c['So_Hop_Dong']) ?></div>
+                        <div style="font-weight:800;color:#0064d2;font-size:14.5px;white-space:nowrap"><?= e($c['So_Hop_Dong']) ?></div>
                         <div style="font-weight:700;color:#0f172a"><?= e($c['Ten_Khach_San']) ?> · <?= e($c['Ten_Phap_Nhan']) ?></div>
                         <div style="font-size:12px;color:#64748b">
                             Hoa hồng: <strong><?= number_format((float)$c['Ty_Le_Hoa_Hong'], 1) ?>%</strong> ·
@@ -116,8 +116,9 @@ if ($pendingSignCnt > 0) {
                         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                         <input type="hidden" name="contract_action" value="partner_sign">
                         <input type="hidden" name="contract_id" value="<?= (int)$c['Ma_Hop_Dong'] ?>">
-                        <input type="text" name="signer_name" class="ha-input" style="width:170px;padding:6px 9px" required minlength="3" placeholder="Họ tên người ký">
-                        <button type="submit" class="ha-btn ha-btn--sm ha-btn--emerald">Chấp thuận &amp; Ký</button>
+                        <label for="haContractSigner_<?= (int)$c['Ma_Hop_Dong'] ?>" class="sr-only">Họ tên người ký hợp đồng</label>
+                        <input id="haContractSigner_<?= (int)$c['Ma_Hop_Dong'] ?>" type="text" name="signer_name" class="ha-input" style="width:170px;padding:6px 9px" required minlength="3" placeholder="Họ tên người ký">
+                        <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary">Chấp thuận &amp; Ký</button>
                     </form>
                     <?php endif; ?>
                 </div>

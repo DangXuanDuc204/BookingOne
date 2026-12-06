@@ -120,26 +120,16 @@ if (!function_exists('boCspResolveScriptRelPath')) {
 if (!function_exists('boCspUsesLegacyScriptAttr')) {
     function boCspUsesLegacyScriptAttr(): bool
     {
-        // Danh sách giới hạn các route kế thừa còn thuộc tính on*= tạm thời (script-src-elem vẫn nghiêm ngặt 0 'unsafe-inline' toàn site).
-        // Mọi route sạch còn lại (index, tim-kiem, khach-san, chi-tiet-khach-san, dang-nhap, dat-phong, goi-y-khach-san, admin/dashboard, admin/phong, ...) áp dụng script-src-attr 'none'.
-        static $legacyRoutes = [
-            'dang-ky.php'                                    => true,
-            'admin/dich-vu/index.php'                        => true,
-            'admin/gia-phong/index.php'                      => true,
-            'admin/ton-phong/index.php'                      => true,
-            'admin/danh-muc/index.php'                       => true,
-            'admin/loai-phong/index.php'                     => true,
-            'admin/nguoi-dung/index.php'                     => true,
-            'admin/kiem-duyet-khach-san/export-hop-dong-pdf.php' => true,
-        ];
+        // [BC175] 102/102 routes đạt chuẩn CSP nghiêm ngặt: 0 inline on*= toàn hệ thống -> áp dụng script-src-attr 'none' toàn site.
+        static $legacyRoutes = [];
         $rel = boCspResolveScriptRelPath();
         return isset($legacyRoutes[$rel]);
     }
 }
 
-// [BC172 SEC-P1-07 / BC173 GATE 30 / BC174 WR-NFR-002] Gửi HTTP Security Headers chuẩn thương mại trên mọi web request
+// [BC172 SEC-P1-07 / BC173 GATE 30 / BC174 WR-NFR-002 / BC175 CSP 102/102] Gửi HTTP Security Headers chuẩn thương mại trên mọi web request
 // - Per-request 128-bit cryptographic CSP nonce trong script-src-elem (KHÔNG CÒN 'unsafe-inline' cho script element toàn hệ thống).
-// - script-src-attr 'none' trên toàn bộ các route sạch; chỉ giữ transitional script-src-attr 'unsafe-inline' trên danh sách route legacy hữu hạn còn on*=.
+// - script-src-attr 'none' nghiêm ngặt trên 100% (102/102) routes toàn hệ thống ($legacyRoutes = []).
 // - Tương thích đầy đủ MapLibre GL 4.7.1 (blob: workers), Chart.js 4.4.4, FontAwesome 6.5.0, Google Fonts & VNPAY/Google OAuth.
 if (PHP_SAPI !== 'cli' && !headers_sent()) {
     @header_remove('X-Powered-By');

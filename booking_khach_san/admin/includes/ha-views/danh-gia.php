@@ -110,8 +110,8 @@ $canHotelReply = !empty($hasHotelReplySupport);
     <!-- Rating Overview + Star Distribution (Hinh 5.22) -->
     <section class="ha-card">
         <div class="ha-rating-summary">
-            <div style="text-align:center;padding:14px;background:#f8fbff;border:1px solid #dbeafe;border-radius:14px">
-                <div style="font-size:11px;font-weight:800;color:#2563eb;text-transform:uppercase;letter-spacing:.06em">Điểm đánh giá trung bình</div>
+            <div style="text-align:center;padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px">
+                <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Điểm đánh giá trung bình</div>
                 <div style="font-size:38px;font-weight:900;color:#0f172a;line-height:1.15;margin:6px 0">
                     <?php if ($scopeRevTotal > 0): ?>
                         <?= number_format($scopeRevAvg, 1) ?>
@@ -153,8 +153,8 @@ $canHotelReply = !empty($hasHotelReplySupport);
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/danh-gia/" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end">
             <div>
-                <label class="ha-label">Khách sạn</label>
-                <select name="hotel_id" class="ha-select">
+                <label class="ha-label" for="haRevHotel">Khách sạn</label>
+                <select id="haRevHotel" name="hotel_id" class="ha-select">
                     <option value="0">Tất cả KS được giao (<?= count($hotels) ?>)</option>
                     <?php foreach ($hotels as $h): ?>
                     <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $filterHotel ? 'selected' : '' ?>>
@@ -164,8 +164,8 @@ $canHotelReply = !empty($hasHotelReplySupport);
                 </select>
             </div>
             <div>
-                <label class="ha-label">Số điểm</label>
-                <select name="stars" class="ha-select">
+                <label class="ha-label" for="haRevStars">Số điểm</label>
+                <select id="haRevStars" name="stars" class="ha-select">
                     <option value="0">-- Tất cả --</option>
                     <?php for ($s = 5; $s >= 1; $s--): ?>
                     <option value="<?= $s ?>" <?= $filterStars === $s ? 'selected' : '' ?>><?= $s ?> sao</option>
@@ -173,8 +173,8 @@ $canHotelReply = !empty($hasHotelReplySupport);
                 </select>
             </div>
             <div>
-                <label class="ha-label">Từ khóa</label>
-                <input type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Tên khách / nội dung đánh giá...">
+                <label class="ha-label" for="haRevSearch">Từ khóa</label>
+                <input id="haRevSearch" type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Tên khách / nội dung đánh giá...">
             </div>
             <div style="display:flex;gap:8px">
                 <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Lọc dữ liệu</button>
@@ -271,7 +271,7 @@ $canHotelReply = !empty($hasHotelReplySupport);
                         <td style="white-space:nowrap;font-size:12px;color:#64748b"><?= e($formattedDate) ?></td>
                         <td style="text-align:right;white-space:nowrap">
                             <div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-                                <button type="button" class="ha-btn ha-btn--sm ha-btn--cyan"
+                                <button type="button" class="ha-btn ha-btn--sm ha-btn--outline"
                                         data-review-action="detail"
                                         data-review-payload="<?= htmlspecialchars((string)json_encode($payload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
                                     <i class="fa-regular fa-eye"></i> Chi tiết

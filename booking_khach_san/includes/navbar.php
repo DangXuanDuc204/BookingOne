@@ -92,52 +92,74 @@ if ($_navUid > 0) {
 // i18n đơn giản
 $lang = $_SESSION['lang'] ?? 'vi';
 $t = $lang === 'en' ? [
-    'hotels'      => 'Hotels',
-    'favorites'   => 'Favorites',
-    'my_requests' => 'My Bookings',
-    'support'     => 'Support',
-    'login'       => 'Login',
-    'register'    => 'Register',
-    'my_bookings' => 'My Bookings',
-    'saved'       => 'Saved',
-    'lang_label'  => 'EN',
-    'lang_flag'   => '🇬🇧',
+    'hotels'       => 'Hotels',
+    'all_stays'    => 'All Stays',
+    'smart_suggest'=> 'Smart Advisor',
+    'favorites'    => 'Favorites',
+    'my_requests'  => 'My Bookings',
+    'support'      => 'Support',
+    'login'        => 'Login',
+    'register'     => 'Register',
+    'my_bookings'  => 'My Bookings',
+    'saved'        => 'Saved',
+    'lang_label'   => 'EN',
+    'lang_flag'    => '🇬🇧',
 ] : [
-    'hotels'      => 'Khách sạn',
-    'favorites'   => 'Yêu thích',
-    'my_requests' => 'Đặt phòng của tôi',
-    'support'     => 'Hỗ trợ',
-    'login'       => 'Đăng nhập',
-    'register'    => 'Đăng ký',
-    'my_bookings' => 'Đặt chỗ của tôi',
-    'saved'       => 'Đã lưu',
-    'lang_label'  => 'VI',
-    'lang_flag'   => '🇻🇳',
+    'hotels'       => 'Khách sạn',
+    'all_stays'    => 'Tất cả chỗ nghỉ',
+    'smart_suggest'=> 'Gợi ý thông minh',
+    'favorites'    => 'Yêu thích',
+    'my_requests'  => 'Đặt phòng của tôi',
+    'support'      => 'Hỗ trợ',
+    'login'        => 'Đăng nhập',
+    'register'     => 'Đăng ký',
+    'my_bookings'  => 'Đặt chỗ của tôi',
+    'saved'        => 'Đã lưu',
+    'lang_label'   => 'VI',
+    'lang_flag'    => '🇻🇳',
 ];
+
+// [BC175 OWNER-02] Xác định chính xác trạng thái active từng danh mục lưu trú (không bao giờ trộn Khách sạn với Resort/Biệt thự)
+$_navLoaiHinhRaw   = trim((string)($_GET['loai_hinh'] ?? ''));
+$_navLoaiHinhLower = mb_strtolower($_navLoaiHinhRaw, 'UTF-8');
+$_navHotelUrl      = BASE_URL . 'khach-san.php?loai_hinh=' . urlencode('Khách sạn');
+$_navResortUrl     = BASE_URL . 'khach-san.php?loai_hinh=' . urlencode('Resort');
+$_navHomestayUrl   = BASE_URL . 'khach-san.php?loai_hinh=' . urlencode('Homestay');
+$_navVillaUrl      = BASE_URL . 'khach-san.php?loai_hinh=' . urlencode('Biệt thự');
+$_navAllStaysUrl   = BASE_URL . 'tim-kiem.php';
+$_navBookingsUrl   = BASE_URL . 'dat-phong-cua-toi.php';
+
+$_navIsHotelTab    = ($currentPage === 'khach-san.php' && $_navLoaiHinhRaw === 'Khách sạn');
+$_navIsResortTab   = ($currentPage === 'khach-san.php' && $_navLoaiHinhRaw === 'Resort');
+$_navIsHomestayTab = ($currentPage === 'khach-san.php' && $_navLoaiHinhRaw === 'Homestay');
+$_navIsVillaTab    = ($currentPage === 'khach-san.php' && $_navLoaiHinhRaw === 'Biệt thự');
+$_navIsAllStaysTab = (
+    ($currentPage === 'tim-kiem.php' && $_navLoaiHinhRaw === '')
+    || ($currentPage === 'khach-san.php' && $_navLoaiHinhLower === 'all')
+);
 ?>
-<header class="site-header site-header--tvlk" id="siteHeader">
+<header class="site-header site-header--tvlk" id="siteHeader" role="banner">
     <div class="container">
         <div class="header-top-row">
             <!-- ── Logo ── -->
             <a href="<?= BASE_URL ?>" class="header-logo" aria-label="BookingOne Trang chủ">
-                <span class="header-logo-badge"><i class="fa-solid fa-hotel"></i></span>
+                <span class="header-logo-badge" aria-hidden="true"><i class="fa-solid fa-hotel"></i></span>
                 <span class="logo-text">Booking<strong>One</strong></span>
-                <span class="header-logo-sub">Khách sạn</span>
             </a>
 
             <!-- ── Utility Links Tầng 1 ── -->
             <nav class="header-utility-links" id="headerNav" aria-label="Điều hướng tiện ích">
                 <a href="<?= BASE_URL ?>hop-tac.php"
-                   class="header-utility-link <?= $currentPage === 'hop-tac.php' ? 'is-active' : '' ?>">
-                    <i class="fa-solid fa-handshake"></i><span>Hợp tác với chúng tôi</span>
+                   class="header-utility-link <?= $currentPage === 'hop-tac.php' ? 'is-active' : '' ?>"<?= $currentPage === 'hop-tac.php' ? ' aria-current="page"' : '' ?>>
+                    <i class="fa-solid fa-handshake" aria-hidden="true"></i><span>Hợp tác với chúng tôi</span>
                 </a>
                 <a href="<?= BASE_URL ?>ho-tro.php"
-                   class="header-utility-link <?= $currentPage === 'ho-tro.php' ? 'is-active' : '' ?>">
-                    <i class="fa-regular fa-circle-question"></i><span><?= $t['support'] ?></span>
+                   class="header-utility-link <?= $currentPage === 'ho-tro.php' ? 'is-active' : '' ?>"<?= $currentPage === 'ho-tro.php' ? ' aria-current="page"' : '' ?>>
+                    <i class="fa-regular fa-circle-question" aria-hidden="true"></i><span><?= $t['support'] ?></span>
                 </a>
-                <a href="<?= BASE_URL ?>yeu-cau-cua-toi.php"
-                   class="header-utility-link <?= ($currentPage === 'yeu-cau-cua-toi.php' || $currentPage === 'dat-phong-cua-toi.php') ? 'is-active' : '' ?>">
-                    <i class="fa-regular fa-calendar-check"></i><span><?= $t['my_requests'] ?></span>
+                <a href="<?= $_navBookingsUrl ?>"
+                   class="header-utility-link <?= ($currentPage === 'yeu-cau-cua-toi.php' || $currentPage === 'dat-phong-cua-toi.php') ? 'is-active' : '' ?>"<?= ($currentPage === 'yeu-cau-cua-toi.php' || $currentPage === 'dat-phong-cua-toi.php') ? ' aria-current="page"' : '' ?>>
+                    <i class="fa-regular fa-calendar-check" aria-hidden="true"></i><span><?= $t['my_requests'] ?></span>
                 </a>
             </nav>
 
@@ -220,7 +242,7 @@ $t = $lang === 'en' ? [
                             <?php endif; ?>
 
                             <a href="<?= BASE_URL ?>ho-so.php" class="tv-dd-item">
-                                <div class="tv-dd-icon" style="background:#e6f3fe;color:#0194f3"><i class="fa-solid fa-user-pen"></i></div>
+                                <div class="tv-dd-icon" style="background:#EFF6FF;color:#0064D2"><i class="fa-solid fa-user-pen"></i></div>
                                 <span>Chỉnh sửa hồ sơ</span>
                                 <i class="fa-solid fa-chevron-right fa-xs tv-dd-arrow"></i>
                             </a>
@@ -308,26 +330,29 @@ $t = $lang === 'en' ? [
         <div class="container">
             <nav class="header-sub-nav" aria-label="Danh mục lưu trú và tiện ích">
                 <div class="bo-stay-group">
-                    <a href="<?= BASE_URL ?>khach-san.php" class="sub-nav-item <?= ($currentPage === 'index.php' || $currentPage === 'khach-san.php') && empty($_GET['loai_hinh']) ? 'active' : '' ?>">
-                        <i class="fa-solid fa-hotel"></i><span><?= $t['hotels'] ?></span>
+                    <a href="<?= $_navHotelUrl ?>" class="sub-nav-item <?= $_navIsHotelTab ? 'active' : '' ?>"<?= $_navIsHotelTab ? ' aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-hotel" aria-hidden="true"></i><span><?= $t['hotels'] ?></span>
                     </a>
-                    <a href="<?= BASE_URL ?>khach-san.php?loai_hinh=<?= urlencode('Resort') ?>" class="sub-nav-item <?= ($_GET['loai_hinh'] ?? '') === 'Resort' ? 'active' : '' ?>">
-                        <i class="fa-solid fa-umbrella-beach"></i><span>Resort</span>
+                    <a href="<?= $_navResortUrl ?>" class="sub-nav-item <?= $_navIsResortTab ? 'active' : '' ?>"<?= $_navIsResortTab ? ' aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-umbrella-beach" aria-hidden="true"></i><span>Resort</span>
                     </a>
-                    <a href="<?= BASE_URL ?>khach-san.php?loai_hinh=<?= urlencode('Homestay') ?>" class="sub-nav-item <?= ($_GET['loai_hinh'] ?? '') === 'Homestay' ? 'active' : '' ?>">
-                        <i class="fa-solid fa-house-chimney"></i><span>Homestay</span>
+                    <a href="<?= $_navHomestayUrl ?>" class="sub-nav-item <?= $_navIsHomestayTab ? 'active' : '' ?>"<?= $_navIsHomestayTab ? ' aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-house-chimney" aria-hidden="true"></i><span>Homestay</span>
                     </a>
-                    <a href="<?= BASE_URL ?>khach-san.php?loai_hinh=<?= urlencode('Biệt thự') ?>" class="sub-nav-item <?= ($_GET['loai_hinh'] ?? '') === 'Biệt thự' ? 'active' : '' ?>">
-                        <i class="fa-solid fa-building-columns"></i><span>Biệt thự</span>
+                    <a href="<?= $_navVillaUrl ?>" class="sub-nav-item <?= $_navIsVillaTab ? 'active' : '' ?>"<?= $_navIsVillaTab ? ' aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-building-columns" aria-hidden="true"></i><span>Biệt thự</span>
+                    </a>
+                    <a href="<?= $_navAllStaysUrl ?>" class="sub-nav-item <?= $_navIsAllStaysTab ? 'active' : '' ?>"<?= $_navIsAllStaysTab ? ' aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i><span><?= $t['all_stays'] ?></span>
                     </a>
                 </div>
 
                 <div class="bo-util-group">
-                    <a href="<?= BASE_URL ?>tim-kiem.php" class="bo-util-pill <?= $currentPage === 'tim-kiem.php' ? 'is-active' : '' ?>">
-                        <i class="fa-solid fa-map-location-dot"></i><span>Tìm kiếm &amp; Bản đồ</span>
+                    <a href="<?= BASE_URL ?>goi-y-khach-san.php" class="bo-util-pill <?= $currentPage === 'goi-y-khach-san.php' ? 'is-active' : '' ?>"<?= $currentPage === 'goi-y-khach-san.php' ? ' aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span><?= $t['smart_suggest'] ?></span>
                     </a>
-                    <a href="<?= BASE_URL ?>yeu-thich.php" class="bo-util-pill <?= $currentPage === 'yeu-thich.php' ? 'is-active' : '' ?>">
-                        <i class="fa-regular fa-heart"></i><span><?= $t['favorites'] ?></span>
+                    <a href="<?= BASE_URL ?>yeu-thich.php" class="bo-util-pill <?= $currentPage === 'yeu-thich.php' ? 'is-active' : '' ?>"<?= $currentPage === 'yeu-thich.php' ? ' aria-current="page"' : '' ?>>
+                        <i class="fa-regular fa-heart" aria-hidden="true"></i><span><?= $t['favorites'] ?></span>
                     </a>
                 </div>
             </nav>
@@ -337,44 +362,47 @@ $t = $lang === 'en' ? [
 
 <!-- ── Mobile / Tablet Slide-over Navigation Drawer ── -->
 <div class="bo-drawer-backdrop" id="boMobileBackdrop" aria-hidden="true"></div>
-<aside class="bo-mobile-drawer" id="boMobileDrawer" aria-label="Menu điều hướng di động" aria-hidden="true">
+<aside class="bo-mobile-drawer" id="boMobileDrawer" aria-label="Menu điều hướng di động" aria-hidden="true" inert>
     <div class="bo-drawer-head">
         <a href="<?= BASE_URL ?>" class="header-logo">
-            <span class="header-logo-badge"><i class="fa-solid fa-hotel"></i></span>
+            <span class="header-logo-badge" aria-hidden="true"><i class="fa-solid fa-hotel"></i></span>
             <span class="logo-text">Booking<strong>One</strong></span>
         </a>
         <button type="button" class="bo-drawer-close" id="boDrawerClose" aria-label="Đóng menu">
-            <i class="fa-solid fa-xmark"></i>
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
     </div>
 
     <div class="bo-drawer-body">
         <div class="bo-drawer-section">
             <div class="bo-drawer-title">Khám phá lưu trú</div>
-            <a href="<?= BASE_URL ?>khach-san.php" class="bo-drawer-link <?= ($currentPage === 'index.php' || $currentPage === 'khach-san.php') && empty($_GET['loai_hinh']) ? 'is-active' : '' ?>">
-                <i class="fa-solid fa-hotel"></i><span><?= $t['hotels'] ?></span>
+            <a href="<?= $_navHotelUrl ?>" class="bo-drawer-link <?= $_navIsHotelTab ? 'is-active' : '' ?>"<?= $_navIsHotelTab ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-hotel" aria-hidden="true"></i><span><?= $t['hotels'] ?></span>
             </a>
-            <a href="<?= BASE_URL ?>khach-san.php?loai_hinh=<?= urlencode('Resort') ?>" class="bo-drawer-link <?= ($_GET['loai_hinh'] ?? '') === 'Resort' ? 'is-active' : '' ?>">
-                <i class="fa-solid fa-umbrella-beach"></i><span>Resort</span>
+            <a href="<?= $_navResortUrl ?>" class="bo-drawer-link <?= $_navIsResortTab ? 'is-active' : '' ?>"<?= $_navIsResortTab ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-umbrella-beach" aria-hidden="true"></i><span>Resort</span>
             </a>
-            <a href="<?= BASE_URL ?>khach-san.php?loai_hinh=<?= urlencode('Homestay') ?>" class="bo-drawer-link <?= ($_GET['loai_hinh'] ?? '') === 'Homestay' ? 'is-active' : '' ?>">
-                <i class="fa-solid fa-house-chimney"></i><span>Homestay</span>
+            <a href="<?= $_navHomestayUrl ?>" class="bo-drawer-link <?= $_navIsHomestayTab ? 'is-active' : '' ?>"<?= $_navIsHomestayTab ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-house-chimney" aria-hidden="true"></i><span>Homestay</span>
             </a>
-            <a href="<?= BASE_URL ?>khach-san.php?loai_hinh=<?= urlencode('Biệt thự') ?>" class="bo-drawer-link <?= ($_GET['loai_hinh'] ?? '') === 'Biệt thự' ? 'is-active' : '' ?>">
-                <i class="fa-solid fa-building-columns"></i><span>Biệt thự</span>
+            <a href="<?= $_navVillaUrl ?>" class="bo-drawer-link <?= $_navIsVillaTab ? 'is-active' : '' ?>"<?= $_navIsVillaTab ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-building-columns" aria-hidden="true"></i><span>Biệt thự</span>
+            </a>
+            <a href="<?= $_navAllStaysUrl ?>" class="bo-drawer-link <?= $_navIsAllStaysTab ? 'is-active' : '' ?>"<?= $_navIsAllStaysTab ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i><span><?= $t['all_stays'] ?></span>
             </a>
         </div>
 
         <div class="bo-drawer-section">
             <div class="bo-drawer-title">Tiện ích</div>
-            <a href="<?= BASE_URL ?>tim-kiem.php" class="bo-drawer-link <?= $currentPage === 'tim-kiem.php' ? 'is-active' : '' ?>">
-                <i class="fa-solid fa-map-location-dot"></i><span>Tìm kiếm &amp; Bản đồ</span>
+            <a href="<?= BASE_URL ?>goi-y-khach-san.php" class="bo-drawer-link <?= $currentPage === 'goi-y-khach-san.php' ? 'is-active' : '' ?>"<?= $currentPage === 'goi-y-khach-san.php' ? ' aria-current="page"' : '' ?>>
+                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span><?= $t['smart_suggest'] ?></span>
             </a>
-            <a href="<?= BASE_URL ?>yeu-thich.php" class="bo-drawer-link <?= $currentPage === 'yeu-thich.php' ? 'is-active' : '' ?>">
-                <i class="fa-regular fa-heart"></i><span><?= $t['favorites'] ?></span>
+            <a href="<?= BASE_URL ?>yeu-thich.php" class="bo-drawer-link <?= $currentPage === 'yeu-thich.php' ? 'is-active' : '' ?>"<?= $currentPage === 'yeu-thich.php' ? ' aria-current="page"' : '' ?>>
+                <i class="fa-regular fa-heart" aria-hidden="true"></i><span><?= $t['favorites'] ?></span>
             </a>
-            <a href="<?= BASE_URL ?>yeu-cau-cua-toi.php" class="bo-drawer-link <?= $currentPage === 'yeu-cau-cua-toi.php' ? 'is-active' : '' ?>">
-                <i class="fa-regular fa-calendar-check"></i><span><?= $t['my_requests'] ?></span>
+            <a href="<?= $_navBookingsUrl ?>" class="bo-drawer-link <?= ($currentPage === 'yeu-cau-cua-toi.php' || $currentPage === 'dat-phong-cua-toi.php') ? 'is-active' : '' ?>">
+                <i class="fa-regular fa-calendar-check" aria-hidden="true"></i><span><?= $t['my_requests'] ?></span>
             </a>
         </div>
 
@@ -428,3 +456,27 @@ $t = $lang === 'en' ? [
         </div>
     </div>
 </aside>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+(function () {
+    var drawer = document.getElementById('boMobileDrawer');
+    if (!drawer) return;
+    function syncDrawerInert() {
+        var isOpen = drawer.classList.contains('is-open') || drawer.classList.contains('open');
+        var wantInert = !isOpen;
+        if (drawer.inert !== wantInert) {
+            drawer.inert = wantInert;
+        }
+        var wantAria = isOpen ? 'false' : 'true';
+        if (drawer.getAttribute('aria-hidden') !== wantAria) {
+            drawer.setAttribute('aria-hidden', wantAria);
+        }
+    }
+    syncDrawerInert();
+    if (typeof MutationObserver !== 'undefined') {
+        new MutationObserver(syncDrawerInert).observe(drawer, {
+            attributes: true,
+            attributeFilter: ['class']
+        });
+    }
+})();
+</script>

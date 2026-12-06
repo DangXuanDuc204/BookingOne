@@ -143,7 +143,8 @@ $isWkNight = static function (string $d): bool {
 
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
             <form method="GET" action="<?= BASE_URL ?>admin/ton-phong/" style="display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center">
-                <select name="hotel_id" class="ha-select" style="width:auto;padding:6px 10px;font-size:12.5px" onchange="this.form.submit()">
+                <label for="haInvHotelSel" class="sr-only">Chọn khách sạn xem tồn phòng</label>
+                <select id="haInvHotelSel" name="hotel_id" class="ha-select" style="width:auto;padding:6px 10px;font-size:12.5px" data-auto-submit="1">
                     <option value="0">Tất cả KS (<?= count($manageableHotels) ?>)</option>
                     <?php foreach ($manageableHotels as $mh): ?>
                     <option value="<?= (int)$mh['Ma_Khach_San'] ?>" <?= (int)$mh['Ma_Khach_San'] === $filterHotelId ? 'selected' : '' ?>>
@@ -151,8 +152,10 @@ $isWkNight = static function (string $d): bool {
                     </option>
                     <?php endforeach; ?>
                 </select>
-                <input type="date" name="view_start" class="ha-input" style="width:auto;padding:6px 9px;font-size:12.5px" value="<?= e($viewStart) ?>">
-                <select name="days" class="ha-select" style="width:auto;padding:6px 9px;font-size:12.5px">
+                <label for="haInvViewStart" class="sr-only">Ngày bắt đầu lịch tồn phòng</label>
+                <input id="haInvViewStart" type="date" name="view_start" class="ha-input" style="width:auto;padding:6px 9px;font-size:12.5px" value="<?= e($viewStart) ?>">
+                <label for="haInvDaysSel" class="sr-only">Số ngày hiển thị</label>
+                <select id="haInvDaysSel" name="days" class="ha-select" style="width:auto;padding:6px 9px;font-size:12.5px">
                     <option value="7" <?= $effectiveDaysSpan === 7 ? 'selected' : '' ?>>7 ngày</option>
                     <option value="14" <?= $effectiveDaysSpan === 14 ? 'selected' : '' ?>>14 ngày</option>
                 </select>
@@ -286,23 +289,24 @@ $isWkNight = static function (string $d): bool {
                             <td class="ha-inv-cell <?= $cellCls ?>" data-inv-cell data-booked="<?= $booked ?>" data-max="<?= $physMax ?>" data-has-record="<?= $has ? '1' : '0' ?>">
                                 <div class="ha-inv-status-hdr" data-inv-status><?= e($stText) ?></div>
                                 <div class="ha-inv-mini-grid">
+                                    <?php $invCellKey = $rid . '_' . str_replace('-', '', $d); ?>
                                     <div class="ha-inv-mini-box">
-                                        <label>TỔNG</label>
-                                        <input type="number" name="cells[<?= $rid ?>][<?= e($d) ?>][tong]"
+                                        <label for="invTong_<?= e($invCellKey) ?>">TỔNG</label>
+                                        <input id="invTong_<?= e($invCellKey) ?>" type="number" name="cells[<?= $rid ?>][<?= e($d) ?>][tong]"
                                                min="<?= max(1, $booked) ?>" max="<?= $physMax ?>"
                                                value="<?= $tong !== '' ? (int)$tong : '' ?>" placeholder="<?= $physMax ?>"
-                                               data-inv-tong oninput="recalcInvCell(this)">
+                                               data-inv-tong>
                                     </div>
                                     <div class="ha-inv-mini-box" title="Đang giữ chỗ: <?= $hold ?> · Đã xác nhận: <?= $conf ?> (Chỉ đọc, tự động đồng bộ từ đơn đặt phòng)">
                                         <span>ĐÃ ĐẶT</span>
-                                        <div class="ha-inv-mini-val" style="color:#0284c7"><?= $booked ?></div>
+                                        <div class="ha-inv-mini-val" style="color:#0064d2"><?= $booked ?></div>
                                     </div>
                                     <div class="ha-inv-mini-box" title="Số phòng đang bảo trì hoặc chủ động chặn bán">
-                                        <label>CHẶN</label>
-                                        <input type="number" name="cells[<?= $rid ?>][<?= e($d) ?>][chan]"
+                                        <label for="invChan_<?= e($invCellKey) ?>">CHẶN</label>
+                                        <input id="invChan_<?= e($invCellKey) ?>" type="number" name="cells[<?= $rid ?>][<?= e($d) ?>][chan]"
                                                min="0" max="<?= $physMax ?>"
                                                value="<?= $block ?>"
-                                               data-inv-chan oninput="recalcInvCell(this)">
+                                               data-inv-chan>
                                     </div>
                                     <div class="ha-inv-mini-box">
                                         <span>CÒN</span>
@@ -313,8 +317,8 @@ $isWkNight = static function (string $d): bool {
                                 </div>
                                 <div class="ha-inv-stop-row">
                                     <span>Dừng bán</span>
-                                    <label class="ha-switch">
-                                        <input type="checkbox" name="cells[<?= $rid ?>][<?= e($d) ?>][dung_ban]" value="1" <?= $stop ? 'checked' : '' ?> data-inv-stop onchange="recalcInvCell(this)">
+                                    <label class="ha-switch" aria-label="Dừng bán loại phòng #<?= $rid ?> ngày <?= e($d) ?>">
+                                        <input type="checkbox" name="cells[<?= $rid ?>][<?= e($d) ?>][dung_ban]" value="1" <?= $stop ? 'checked' : '' ?> data-inv-stop>
                                         <span class="ha-switch-slider"></span>
                                     </label>
                                 </div>
@@ -331,7 +335,7 @@ $isWkNight = static function (string $d): bool {
                     <i class="fa-solid fa-shield-halved" style="color:#0284c7"></i>
                     Mọi thay đổi trên lưới được lưu nguyên tử trong 1 giao dịch (hoàn tác toàn bộ nếu có bất kỳ ô không hợp lệ) và tự động ghi nhật ký kiểm toán.
                 </div>
-                <button type="submit" class="ha-btn ha-btn--emerald" id="btnSavePlannerGrid">
+                <button type="submit" class="ha-btn ha-btn--primary" id="btnSavePlannerGrid">
                     <i class="fa-solid fa-floppy-disk"></i> Lưu tồn phòng
                 </button>
             </div>
@@ -416,8 +420,8 @@ $isWkNight = static function (string $d): bool {
                     <input type="hidden" name="view_start" value="<?= e($viewStart) ?>">
                     <input type="hidden" name="view_end" value="<?= e($viewEnd) ?>">
                     <div style="grid-column:1/-1">
-                        <label class="ha-label">Loại phòng *</label>
-                        <select name="room_type_id" id="haBulkRoomSel" class="ha-select" required onchange="syncBulkInvRoomMax()">
+                        <label class="ha-label" for="haBulkRoomSel">Loại phòng *</label>
+                        <select name="room_type_id" id="haBulkRoomSel" class="ha-select" required>
                             <?php foreach ($planRooms as $rm): ?>
                             <option value="<?= (int)$rm['Ma_Loai_Phong'] ?>" data-max="<?= max(1, (int)$rm['So_Luong_Phong']) ?>">
                                 [KS #<?= (int)$rm['Ma_Khach_San'] ?>] <?= e($rm['Ten_Khach_San']) ?> — <?= e($rm['Ten_Loai_Phong']) ?> (Tối đa <?= (int)$rm['So_Luong_Phong'] ?> phòng)
@@ -426,27 +430,27 @@ $isWkNight = static function (string $d): bool {
                         </select>
                     </div>
                     <div>
-                        <label class="ha-label">Từ ngày *</label>
-                        <input type="date" name="start_date" class="ha-input" required value="<?= e($viewStart) ?>">
+                        <label class="ha-label" for="haBulkStartDate">Từ ngày *</label>
+                        <input id="haBulkStartDate" type="date" name="start_date" class="ha-input" required value="<?= e($viewStart) ?>">
                     </div>
                     <div>
-                        <label class="ha-label">Đến ngày *</label>
-                        <input type="date" name="end_date" class="ha-input" required value="<?= e($viewEnd) ?>">
+                        <label class="ha-label" for="haBulkEndDate">Đến ngày *</label>
+                        <input id="haBulkEndDate" type="date" name="end_date" class="ha-input" required value="<?= e($viewEnd) ?>">
                     </div>
                     <div style="grid-column:1/-1">
-                        <label class="ha-label">Thao tác</label>
-                        <select name="action" id="haBulkActionSel" class="ha-select" onchange="syncBulkInvActionFields()">
+                        <label class="ha-label" for="haBulkActionSel">Thao tác</label>
+                        <select name="action" id="haBulkActionSel" class="ha-select">
                             <option value="open_sell">Mở bán / Cập nhật số phòng bán</option>
                             <option value="stop_sell">Dừng bán (tạm khóa đặt trực tuyến)</option>
                             <option value="reopen_sell">Mở bán lại các ngày đã dừng</option>
                         </select>
                     </div>
                     <div id="haBulkTotalWrap">
-                        <label class="ha-label">Tổng số phòng mở bán <span id="haBulkMaxHint" style="color:#64748b;font-weight:500">(tối đa <?= max(1, (int)($planRooms[0]['So_Luong_Phong'] ?? 1)) ?>)</span></label>
+                        <label class="ha-label" for="haBulkTongInput">Tổng số phòng mở bán <span id="haBulkMaxHint" style="color:#64748b;font-weight:500">(tối đa <?= max(1, (int)($planRooms[0]['So_Luong_Phong'] ?? 1)) ?>)</span></label>
                         <input type="number" name="tong_so_phong" id="haBulkTongInput" class="ha-input" min="1" max="<?= max(1, (int)($planRooms[0]['So_Luong_Phong'] ?? 1)) ?>" value="<?= max(1, (int)($planRooms[0]['So_Luong_Phong'] ?? 1)) ?>">
                     </div>
                     <div id="haBulkMaintWrap">
-                        <label class="ha-label">Phòng bảo trì / chặn bán</label>
+                        <label class="ha-label" for="haBulkMaintInput">Phòng bảo trì / chặn bán</label>
                         <input type="number" name="so_phong_bao_tri" id="haBulkMaintInput" class="ha-input" min="0" max="<?= max(1, (int)($planRooms[0]['So_Luong_Phong'] ?? 1)) ?>" value="0">
                     </div>
                 </div>
@@ -562,6 +566,31 @@ $isWkNight = static function (string $d): bool {
         if (tongInp) tongInp.disabled = !isOpen;
         if (maintInp) maintInp.disabled = !isOpen;
     }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var gridForm = document.getElementById('haPlannerGridForm');
+        if (gridForm) {
+            gridForm.addEventListener('input', function (e) {
+                if (e.target && e.target.matches('[data-inv-tong], [data-inv-chan]')) {
+                    recalcInvCell(e.target);
+                }
+            });
+            gridForm.addEventListener('change', function (e) {
+                if (e.target && e.target.matches('[data-inv-stop]')) {
+                    recalcInvCell(e.target);
+                }
+            });
+        }
+        var bulkRoomSel = document.getElementById('haBulkRoomSel');
+        if (bulkRoomSel) {
+            bulkRoomSel.addEventListener('change', syncBulkInvRoomMax);
+        }
+        var bulkActSel = document.getElementById('haBulkActionSel');
+        if (bulkActSel) {
+            bulkActSel.addEventListener('change', syncBulkInvActionFields);
+            syncBulkInvActionFields();
+        }
+    });
     </script>
     <?php endif; ?>
 </div>

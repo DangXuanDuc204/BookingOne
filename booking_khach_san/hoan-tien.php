@@ -149,8 +149,8 @@ include 'includes/navbar.php';
             <input type="hidden" name="booking_id" value="<?= $bid ?>">
             <div class="pf-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
                 <div class="auth-field">
-                    <label>Lý do hoàn tiền <span class="req">*</span></label>
-                    <select name="ly_do" style="height:46px;padding:0 12px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;outline:none;width:100%" required>
+                    <label for="refundReason">Lý do hoàn tiền <span class="req">*</span></label>
+                    <select id="refundReason" name="ly_do" style="height:46px;padding:0 12px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;width:100%" required>
                         <option value="">-- Chọn lý do --</option>
                         <option value="huy_don" <?= $formOld['ly_do'] === 'huy_don' ? 'selected' : '' ?>>Đã hủy đặt phòng</option>
                         <option value="khach_san_loi" <?= $formOld['ly_do'] === 'khach_san_loi' ? 'selected' : '' ?>>Khách sạn không đúng mô tả / Bồi thường sự cố</option>
@@ -160,17 +160,17 @@ include 'includes/navbar.php';
                     </select>
                 </div>
                 <div class="auth-field">
-                    <label>Số tiền đề xuất hoàn (tối đa <?= formatPrice($elig['max_refundable']) ?>)</label>
+                    <label for="refundAmount">Số tiền đề xuất hoàn (tối đa <?= formatPrice($elig['max_refundable']) ?>)</label>
                     <div class="auth-input-wrap">
-                        <i class="fa-solid fa-dong-sign"></i>
-                        <input type="number" name="so_tien" placeholder="Để trống = hoàn tối đa"
+                        <i class="fa-solid fa-dong-sign" aria-hidden="true"></i>
+                        <input type="number" id="refundAmount" name="so_tien" placeholder="Để trống = hoàn tối đa"
                                value="<?= e($formOld['so_tien']) ?>"
                                min="1000" max="<?= (float)$elig['max_refundable'] ?>">
                     </div>
                 </div>
                 <div class="auth-field" style="grid-column:1/-1">
-                    <label>Phương thức nhận hoàn tiền <span class="req">*</span></label>
-                    <select name="phuong_thuc" id="refundMethodSelect" style="height:46px;padding:0 12px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;outline:none;width:100%">
+                    <label for="refundMethodSelect">Phương thức nhận hoàn tiền <span class="req">*</span></label>
+                    <select name="phuong_thuc" id="refundMethodSelect" style="height:46px;padding:0 12px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;width:100%">
                         <option value="chuyen_khoan" <?= $formOld['phuong_thuc'] === 'chuyen_khoan' ? 'selected' : '' ?>>Chuyển khoản ngân hàng</option>
                         <option value="vi_dien_tu" <?= $formOld['phuong_thuc'] === 'vi_dien_tu' ? 'selected' : '' ?>>Ví điện tử</option>
                         <option value="tien_mat" <?= $formOld['phuong_thuc'] === 'tien_mat' ? 'selected' : '' ?>>Tiền mặt tại quầy</option>
@@ -236,8 +236,8 @@ include 'includes/navbar.php';
                 </div>
 
                 <div class="auth-field" style="grid-column:1/-1">
-                    <label>Ghi chú thêm</label>
-                    <textarea name="ghi_chu" rows="3" style="width:100%;padding:12px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;font-family:inherit;resize:vertical;outline:none;box-sizing:border-box" placeholder="Thông tin ví điện tử hoặc ghi chú bổ sung cho bộ phận vận hành..."><?= e($formOld['ghi_chu']) ?></textarea>
+                    <label for="refundNote">Ghi chú thêm</label>
+                    <textarea id="refundNote" name="ghi_chu" rows="3" style="width:100%;padding:12px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;font-family:inherit;resize:vertical;box-sizing:border-box" placeholder="Thông tin ví điện tử hoặc ghi chú bổ sung cho bộ phận vận hành..."><?= e($formOld['ghi_chu']) ?></textarea>
                 </div>
             </div>
             <div class="booking-action-bar" style="margin-top:16px">
@@ -302,16 +302,16 @@ include 'includes/navbar.php';
         <?php if (empty($myRefundRequests)): ?>
         <p style="color:#64748b;margin:0">Bạn chưa gửi yêu cầu hoàn tiền nào.</p>
         <?php else: ?>
-        <div style="overflow-x:auto">
-            <table style="width:100%;border-collapse:collapse;font-size:13.5px">
+        <div class="bo-table-wrap">
+            <table class="bo-table">
                 <thead>
-                    <tr style="background:#f8fafc;border-bottom:1.5px solid #e2e8f0;text-align:left">
-                        <th style="padding:8px">Mã YC</th>
-                        <th style="padding:8px">Đơn / Khách sạn</th>
-                        <th style="padding:8px">Đề nghị hoàn</th>
-                        <th style="padding:8px">Hoàn thực tế</th>
-                        <th style="padding:8px">Trạng thái</th>
-                        <th style="padding:8px">Thông tin nhận &amp; xử lý</th>
+                    <tr>
+                        <th>Mã YC</th>
+                        <th>Đơn / Khách sạn</th>
+                        <th class="bo-col-money">Đề nghị hoàn</th>
+                        <th class="bo-col-money">Hoàn thực tế</th>
+                        <th>Trạng thái</th>
+                        <th>Thông tin nhận &amp; xử lý</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -327,18 +327,18 @@ include 'includes/navbar.php';
                             }
                         }
                     ?>
-                    <tr style="border-bottom:1px solid #f1f5f9">
-                        <td style="padding:8px">#<?= (int)$req['Ma_Hoan_Tien'] ?></td>
-                        <td style="padding:8px">
-                            <strong><?= e($req['Ma_Don_Dat_Phong']) ?></strong><br>
+                    <tr>
+                        <td class="bo-col-code">#<?= (int)$req['Ma_Hoan_Tien'] ?></td>
+                        <td>
+                            <strong class="bo-col-code"><?= e($req['Ma_Don_Dat_Phong']) ?></strong><br>
                             <span style="font-size:12px;color:#64748b"><?= e($req['Ten_Khach_San']) ?></span>
                         </td>
-                        <td style="padding:8px"><?= formatPrice((float)$req['So_Tien_De_Nghi']) ?></td>
-                        <td style="padding:8px;font-weight:700;color:#16a34a"><?= formatPrice((float)$req['So_Tien_Hoan_Thuc_Te']) ?></td>
-                        <td style="padding:8px">
+                        <td class="bo-col-money"><?= formatPrice((float)$req['So_Tien_De_Nghi']) ?></td>
+                        <td class="bo-col-money" style="color:#15803D"><?= formatPrice((float)$req['So_Tien_Hoan_Thuc_Te']) ?></td>
+                        <td>
                             <?php $cmeta = getRefundChannelMeta((string)($req['Kenh_Hoan_Tien'] ?? 'hoan_noi_bo')); ?>
-                            <span style="padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:<?= $rmeta['bg'] ?>;color:<?= $rmeta['fg'] ?>">
-                                <?= e($rmeta['label']) ?>
+                            <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:<?= $rmeta['bg'] ?>;color:<?= $rmeta['fg'] ?>">
+                                <i class="fa-solid fa-circle-info fa-xs" aria-hidden="true"></i> <?= e($rmeta['label']) ?>
                             </span>
                             <div style="margin-top:4px">
                                 <span style="padding:2px 7px;border-radius:6px;font-size:11px;font-weight:600;background:<?= $cmeta['bg'] ?>;color:<?= $cmeta['fg'] ?>">
@@ -346,7 +346,7 @@ include 'includes/navbar.php';
                                 </span>
                             </div>
                         </td>
-                        <td style="padding:8px;font-size:12.5px;color:#475569">
+                        <td style="font-size:12.5px;color:#475569">
                             <?php if ($bankPreview !== ''): ?>
                             <div style="margin-bottom:4px;color:#0369a1;font-weight:600"><i class="fa-solid fa-building-columns"></i> <?= e($bankPreview) ?></div>
                             <?php endif; ?>

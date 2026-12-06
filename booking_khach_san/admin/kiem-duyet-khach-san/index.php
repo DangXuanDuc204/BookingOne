@@ -465,81 +465,57 @@ $pageTitle = 'Quản lý đối tác & Kiểm duyệt khách sạn – ' . SITE_
 include __DIR__ . '/../includes/admin-shell-top.php';
 ?>
 <div class="ha-page">
-    <!-- ═══ SPLIT HERO BANNER (NHÓM 9 HÌNH 5.28) ═══ -->
-    <section class="ha-dash-hero">
-        <div style="display:flex;flex-direction:column;justify-content:space-between;gap:14px">
-            <div>
-                <span class="ha-eyebrow"><i class="fa-solid fa-handshake"></i> QUẢN LÝ ĐỐI TÁC &amp; KIỂM DUYỆT CƠ SỞ LƯU TRÚ</span>
-                <h1 class="ha-dash-hero-title">Quản lý Đối tác &amp; Kiểm duyệt Khách sạn</h1>
-                <p style="margin:6px 0 0;font-size:13.5px;color:#475569;line-height:1.55">
-                    Tài khoản: <strong><?= e(currentUserName()) ?></strong> (<?= e($roleLabel) ?>) ·
-                    Danh bạ đối tác, hồ sơ pháp lý, trạng thái hợp đồng, tỷ lệ hoa hồng và quy trình thẩm định khách sạn trước khi mở bán.
-                </p>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:9px;align-items:center">
-                <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/hop-dong.php" class="ha-btn ha-btn--primary">
-                    <i class="fa-solid fa-file-contract"></i> Hợp đồng hợp tác &amp; Xuất PDF
+    <!-- ═══ COMPACT PAGE HEADER (Đã bỏ hộp adm-hero-dark lặp số liệu với dải KPI) ═══ -->
+    <section class="ha-page-hero">
+        <div style="min-width:0;flex:1 1 360px">
+            <span class="ha-eyebrow"><i class="fa-solid fa-handshake"></i> QUẢN LÝ ĐỐI TÁC &amp; KIỂM DUYỆT CƠ SỞ LƯU TRÚ</span>
+            <h1>Quản lý Đối tác &amp; Kiểm duyệt Khách sạn</h1>
+            <p>
+                Tài khoản: <strong><?= e(currentUserName()) ?></strong> (<?= e($roleLabel) ?>) ·
+                Danh bạ đối tác (<?= number_format($netStats['partners_active']) ?> hoạt động · <?= number_format($netStats['partners_inactive']) ?> tạm ngưng), hồ sơ pháp lý, hợp đồng, hoa hồng và thẩm định mở bán.
+            </p>
+        </div>
+        <div class="adm-hero-right">
+            <div class="adm-hero-actions">
+                <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/hop-dong.php" class="ha-btn ha-btn--primary ha-btn--sm">
+                    <i class="fa-solid fa-file-contract"></i> Hợp đồng hợp tác &amp; PDF
                 </a>
-                <a href="<?= BASE_URL ?>admin/hoa-hong/" class="ha-btn ha-btn--outline">
-                    <i class="fa-solid fa-percent"></i> Cấu hình hoa hồng
+                <a href="<?= BASE_URL ?>admin/hoa-hong/" class="ha-btn ha-btn--outline ha-btn--sm">
+                    <i class="fa-solid fa-percent"></i> Hoa hồng
                 </a>
                 <?php if (canManageInventory()): ?>
-                <a href="<?= BASE_URL ?>admin/khach-san/" class="ha-btn ha-btn--soft-blue">
-                    <i class="fa-solid fa-hotel"></i> Danh sách 207 khách sạn
+                <a href="<?= BASE_URL ?>admin/khach-san/" class="ha-btn ha-btn--outline ha-btn--sm">
+                    <i class="fa-solid fa-hotel"></i> Danh sách <?= number_format($netStats['hotels_total']) ?> KS
                 </a>
                 <?php endif; ?>
-                <a href="<?= BASE_URL ?>admin/" class="ha-btn ha-btn--soft">
-                    <i class="fa-solid fa-arrow-left"></i> Về tổng quan
+                <a href="<?= BASE_URL ?>admin/" class="ha-btn ha-btn--soft ha-btn--sm">
+                    <i class="fa-solid fa-arrow-left"></i> Tổng quan
                 </a>
-            </div>
-        </div>
-
-        <!-- Khung tóm tắt mạng lưới đối tác tối màu (Hình 5.28 bên phải) -->
-        <div class="adm-hero-dark" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
-            <div>
-                <div style="font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#93c5fd">Mạng lưới hiện tại</div>
-                <div style="font-size:36px;font-weight:900;line-height:1.1;color:#ffffff;margin-top:4px">
-                    <?= number_format($netStats['partners_total']) ?> <span style="font-size:14px;font-weight:600;color:#cbd5e1">đối tác trong hệ thống</span>
-                </div>
-            </div>
-            <div class="adm-hero-dark-subgrid">
-                <div class="adm-hero-dark-tile">
-                    <span>Hoạt động</span>
-                    <strong><?= number_format($netStats['partners_active']) ?></strong>
-                </div>
-                <div class="adm-hero-dark-tile">
-                    <span>Tạm ngưng</span>
-                    <strong><?= number_format($netStats['partners_inactive']) ?></strong>
-                </div>
-            </div>
-            <div style="font-size:11.8px;color:#cbd5e1;border-top:1px solid rgba(255,255,255,.12);padding-top:8px">
-                <i class="fa-solid fa-clock" style="color:#fbbf24"></i>
-                Hiện có <strong><?= $netStats['hotels_pending'] ?></strong> khách sạn chờ thẩm định · <strong><?= $netStats['apps_open'] ?></strong> hồ sơ đăng ký mới.
             </div>
         </div>
     </section>
 
-    <!-- ═══ 4 CHỈ SỐ TỔNG QUAN (NHÓM 9 HÌNH 5.28) ═══ -->
-    <section class="adm-stat-strip-4">
+    <!-- ═══ 4 CHỈ SỐ TỔNG QUAN (THẺ TRẮNG TRUNG TÍNH, 0 LẶP) ═══ -->
+    <section class="adm-stat-strip-4" aria-label="Tổng quan đối tác và kiểm duyệt">
         <div class="adm-stat-card">
-            <div style="font-size:12px;font-weight:700;color:#64748b">Tổng cơ sở lưu trú</div>
-            <div style="font-size:26px;font-weight:900;color:#0f172a;margin:4px 0"><?= number_format($netStats['hotels_total']) ?></div>
-            <div style="font-size:12px;color:#64748b"><?= $netStats['hotels_active_pub'] ?> mở bán công khai · <?= $netStats['hotels_pending'] ?> chờ duyệt</div>
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Tổng cơ sở lưu trú</span><span class="adm-stat-ico"><i class="fa-solid fa-hotel"></i></span></div>
+            <div class="adm-stat-val"><?= number_format($netStats['hotels_total']) ?></div>
+            <div class="adm-stat-sub"><?= $netStats['hotels_active_pub'] ?> mở bán công khai · <?= $netStats['hotels_pending'] ?> chờ duyệt</div>
         </div>
         <div class="adm-stat-card">
-            <div style="font-size:12px;font-weight:700;color:#64748b">Đối tác đã xác minh</div>
-            <div style="font-size:26px;font-weight:900;color:#2563eb;margin:4px 0"><?= number_format($netStats['partners_verified']) ?> / <?= number_format($netStats['partners_total']) ?></div>
-            <div style="font-size:12px;color:#64748b">Tỷ lệ hoạt động: <strong><?= number_format($activeRatioPct, 1) ?>%</strong></div>
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Đối tác đã xác minh</span><span class="adm-stat-ico"><i class="fa-solid fa-building-user"></i></span></div>
+            <div class="adm-stat-val"><?= number_format($netStats['partners_verified']) ?> <span style="font-size:14px;font-weight:600;color:#64748b">/ <?= number_format($netStats['partners_total']) ?></span></div>
+            <div class="adm-stat-sub">Hoạt động: <?= number_format($netStats['partners_active']) ?> (<?= number_format($activeRatioPct, 1) ?>%)</div>
         </div>
         <div class="adm-stat-card">
-            <div style="font-size:12px;font-weight:700;color:#64748b">Hợp đồng &amp; Hoa hồng</div>
-            <div style="font-size:26px;font-weight:900;color:#0f172a;margin:4px 0"><?= number_format($netStats['contracts_active']) ?> <span style="font-size:14px;font-weight:600;color:#64748b">HĐ hiệu lực</span></div>
-            <div style="font-size:12px;color:#64748b"><?= $netStats['commission_hotels'] ?> KS đã cấu hình tỷ lệ hoa hồng</div>
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Hợp đồng &amp; Hoa hồng</span><span class="adm-stat-ico"><i class="fa-solid fa-file-contract"></i></span></div>
+            <div class="adm-stat-val"><?= number_format($netStats['contracts_active']) ?> <span style="font-size:14px;font-weight:600;color:#64748b">HĐ hiệu lực</span></div>
+            <div class="adm-stat-sub"><?= $netStats['commission_hotels'] ?> KS đã cấu hình tỷ lệ hoa hồng</div>
         </div>
-        <div class="adm-stat-card">
-            <div style="font-size:12px;font-weight:700;color:#c2410c">Hàng đợi kiểm duyệt</div>
-            <div style="font-size:26px;font-weight:900;color:#ea580c;margin:4px 0"><?= number_format($netStats['hotels_pending'] + $netStats['apps_open']) ?></div>
-            <div style="font-size:12px;color:#64748b"><?= $netStats['apps_open'] ?> hồ sơ hợp tác · <?= $netStats['hotels_pending'] ?> KS chờ duyệt</div>
+        <div class="adm-stat-card<?= ($netStats['hotels_pending'] + $netStats['apps_open']) > 0 ? ' ha-kpi-accent--warn' : '' ?>">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Hàng đợi kiểm duyệt</span><span class="adm-stat-ico"><i class="fa-solid fa-clipboard-check"></i></span></div>
+            <div class="adm-stat-val"><?= number_format($netStats['hotels_pending'] + $netStats['apps_open']) ?></div>
+            <div class="adm-stat-sub"><?= $netStats['apps_open'] ?> hồ sơ hợp tác · <?= $netStats['hotels_pending'] ?> KS chờ duyệt</div>
         </div>
     </section>
 
@@ -574,20 +550,20 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <form method="GET" action="<?= BASE_URL ?>admin/kiem-duyet-khach-san/" class="adm-filter-bar adm-filter-bar--4">
             <input type="hidden" name="tab" value="partners">
             <div class="adm-filter-field">
-                <label class="ha-label">Từ khóa</label>
-                <input type="text" name="pq" class="ha-input" value="<?= e($partnerQ) ?>" placeholder="Tên đối tác, pháp nhân, MST, email, SĐT...">
+                <label class="ha-label" for="kdPartnerQ">Từ khóa</label>
+                <input id="kdPartnerQ" type="text" name="pq" class="ha-input" value="<?= e($partnerQ) ?>" placeholder="Tên đối tác, pháp nhân, MST, email, SĐT...">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Trạng thái hoạt động</label>
-                <select name="pstatus" class="ha-select">
+                <label class="ha-label" for="kdPartnerStatus">Trạng thái hoạt động</label>
+                <select id="kdPartnerStatus" name="pstatus" class="ha-select">
                     <option value="">Tất cả trạng thái</option>
                     <option value="active" <?= $partnerStatus === 'active' ? 'selected' : '' ?>>Đang hoạt động</option>
                     <option value="inactive" <?= $partnerStatus === 'inactive' ? 'selected' : '' ?>>Tạm ngưng</option>
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Xác minh pháp lý</label>
-                <select name="pverify" class="ha-select">
+                <label class="ha-label" for="kdPartnerVerify">Xác minh pháp lý</label>
+                <select id="kdPartnerVerify" name="pverify" class="ha-select">
                     <option value="">Tất cả mức xác minh</option>
                     <option value="da_xac_minh" <?= $partnerVerify === 'da_xac_minh' ? 'selected' : '' ?>>Đã xác minh</option>
                     <option value="cho_duyet" <?= $partnerVerify === 'cho_duyet' ? 'selected' : '' ?>>Chờ duyệt</option>
@@ -714,16 +690,23 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         </td>
                         <td class="adm-col-actions">
                             <div class="adm-actions-cell">
-                                <button type="button" class="ha-btn ha-btn--sm ha-btn--soft-blue" data-adm-modal-open="partnerModal_<?= $did ?>">
+                                <button type="button" class="ha-btn ha-btn--sm ha-btn--outline" data-adm-modal-open="partnerModal_<?= $did ?>">
                                     <i class="fa-solid fa-eye"></i> Chi tiết
                                 </button>
                                 <?php if ($isStrictAdm): ?>
-                                <button type="button" class="ha-btn ha-btn--sm <?= $hasMojibake ? 'ha-btn--soft-amber' : 'ha-btn--outline' ?>" data-adm-modal-open="partnerNoteModal_<?= $did ?>">
-                                    <i class="fa-solid fa-pen-to-square"></i> <?= $hasMojibake ? 'Chuẩn hóa căn cứ' : 'Sửa căn cứ' ?>
-                                </button>
-                                <button type="button" class="ha-btn ha-btn--sm <?= $isPtAct ? 'ha-btn--soft-danger' : 'ha-btn--emerald' ?>" data-adm-modal-open="partnerToggleModal_<?= $did ?>">
-                                    <i class="fa-solid <?= $isPtAct ? 'fa-ban' : 'fa-circle-check' ?>"></i> <?= $isPtAct ? 'Tạm khóa' : 'Kích hoạt' ?>
-                                </button>
+                                <div class="adm-action-menu">
+                                    <button type="button" class="adm-action-menu-trigger" data-adm-menu-toggle aria-expanded="false" aria-haspopup="menu" aria-label="Thao tác đối tác #<?= $did ?>">
+                                        Thao tác <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="adm-action-menu-list" role="menu">
+                                        <button type="button" class="adm-action-menu-item" role="menuitem" data-adm-modal-open="partnerNoteModal_<?= $did ?>">
+                                            <i class="fa-solid fa-pen-to-square"></i> <?= $hasMojibake ? 'Chuẩn hóa căn cứ' : 'Sửa căn cứ' ?>
+                                        </button>
+                                        <button type="button" class="adm-action-menu-item<?= $isPtAct ? ' adm-action-menu-item--danger' : '' ?>" role="menuitem" data-adm-modal-open="partnerToggleModal_<?= $did ?>">
+                                            <i class="fa-solid <?= $isPtAct ? 'fa-ban' : 'fa-circle-check' ?>"></i> <?= $isPtAct ? 'Tạm khóa đối tác' : 'Kích hoạt đối tác' ?>
+                                        </button>
+                                    </div>
+                                </div>
                                 <?php endif; ?>
                             </div>
                         </td>
@@ -887,8 +870,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         Đối tác: <strong><?= e((string)$pt['Ten_Doi_Tac']) ?></strong>.
                         <?= $isPtAct ? 'Khi tạm khóa, cờ cho phép nhận đặt phòng sẽ tự động tắt về 0.' : 'Kích hoạt lại trạng thái hoạt động cho hồ sơ đối tác.' ?>
                     </p>
-                    <label class="ha-label">Lý do thực hiện (bắt buộc, tối thiểu 5 ký tự) *</label>
-                    <input type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Nhập lý do quản trị...">
+                    <label class="ha-label" for="kdPartnerToggleReason_<?= $did ?>">Lý do thực hiện (bắt buộc, tối thiểu 5 ký tự) *</label>
+                    <input id="kdPartnerToggleReason_<?= $did ?>" type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Nhập lý do quản trị...">
                 </div>
                 <div class="ha-modal-foot">
                     <button type="button" class="ha-btn ha-btn--sm ha-btn--soft" data-adm-modal-close="partnerToggleModal_<?= $did ?>">Hủy</button>
@@ -910,12 +893,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <form method="GET" action="<?= BASE_URL ?>admin/kiem-duyet-khach-san/" class="adm-filter-bar adm-filter-bar--3">
             <input type="hidden" name="tab" value="applications">
             <div class="adm-filter-field">
-                <label class="ha-label">Từ khóa hồ sơ</label>
-                <input type="text" name="aq" class="ha-input" value="<?= e($appSearchQ) ?>" placeholder="Mã hồ sơ, khách sạn, pháp nhân, đại diện, email...">
+                <label class="ha-label" for="kdAppQ">Từ khóa hồ sơ</label>
+                <input id="kdAppQ" type="text" name="aq" class="ha-input" value="<?= e($appSearchQ) ?>" placeholder="Mã hồ sơ, khách sạn, pháp nhân, đại diện, email...">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Trạng thái thẩm định</label>
-                <select name="app_status" class="ha-select">
+                <label class="ha-label" for="kdAppStatus">Trạng thái thẩm định</label>
+                <select id="kdAppStatus" name="app_status" class="ha-select">
                     <option value="">Tất cả trạng thái</option>
                     <?php foreach ([
                         'moi_tiep_nhan' => 'Mới tiếp nhận',
@@ -1005,11 +988,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="form_action" value="process_partner_application">
                 <input type="hidden" name="req_id" value="<?= (int)$app['Ma_Yeu_Cau'] ?>">
-                <input type="text" name="feedback" class="ha-input" placeholder="Nhập ghi chú thẩm định / yêu cầu bổ sung (bắt buộc khi yêu cầu bổ sung hoặc từ chối)..." style="flex:1;min-width:220px">
+                <label class="sr-only" for="appFeedback_<?= (int)$app['Ma_Yeu_Cau'] ?>">Ghi chú thẩm định hồ sơ #<?= (int)$app['Ma_Yeu_Cau'] ?></label>
+                <input id="appFeedback_<?= (int)$app['Ma_Yeu_Cau'] ?>" type="text" name="feedback" class="ha-input" placeholder="Nhập ghi chú thẩm định / yêu cầu bổ sung (bắt buộc khi yêu cầu bổ sung hoặc từ chối)..." style="flex:1;min-width:220px">
                 <button type="submit" name="target_status" value="dang_xac_minh" class="ha-btn ha-btn--sm ha-btn--outline">Đang xác minh</button>
-                <button type="submit" name="target_status" value="can_bo_sung" class="ha-btn ha-btn--sm ha-btn--soft-amber">Cần bổ sung</button>
+                <button type="submit" name="target_status" value="can_bo_sung" class="ha-btn ha-btn--sm ha-btn--outline">Cần bổ sung</button>
                 <?php if ($isStrictAdm): ?>
-                <button type="submit" name="target_status" value="da_duyet" class="ha-btn ha-btn--sm ha-btn--emerald">Duyệt &amp; Cấp quyền Đối tác</button>
+                <button type="submit" name="target_status" value="da_duyet" class="ha-btn ha-btn--sm ha-btn--primary">Duyệt &amp; Cấp quyền Đối tác</button>
                 <button type="submit" name="target_status" value="tu_choi" class="ha-btn ha-btn--sm ha-btn--soft-danger">Từ chối</button>
                 <?php endif; ?>
             </form>
@@ -1087,12 +1071,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <input type="hidden" name="tab" value="hotels">
             <input type="hidden" name="status" value="<?= e($statusFilter) ?>">
             <div class="adm-filter-field">
-                <label class="ha-label">Tìm khách sạn / Địa chỉ / Đối tác</label>
-                <input type="text" name="q" class="ha-input" value="<?= e($hotelSearchQ) ?>" placeholder="Tên khách sạn, địa chỉ, đối tác...">
+                <label class="ha-label" for="kdHotelQ">Tìm khách sạn / Địa chỉ / Đối tác</label>
+                <input id="kdHotelQ" type="text" name="q" class="ha-input" value="<?= e($hotelSearchQ) ?>" placeholder="Tên khách sạn, địa chỉ, đối tác...">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Tỉnh / Thành phố</label>
-                <select name="province_id" class="ha-select">
+                <label class="ha-label" for="kdHotelProvince">Tỉnh / Thành phố</label>
+                <select id="kdHotelProvince" name="province_id" class="ha-select">
                     <option value="0">Tất cả tỉnh / thành</option>
                     <?php foreach ($provincesList as $pv): ?>
                     <option value="<?= (int)$pv['Ma_Tinh_Thanh'] ?>" <?= $hotelProvince === (int)$pv['Ma_Tinh_Thanh'] ? 'selected' : '' ?>>
@@ -1208,11 +1192,11 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <input type="hidden" name="form_action" value="moderate_hotel">
                 <input type="hidden" name="ma_khach_san" value="<?= $hid ?>">
                 <div>
-                    <label class="ha-label">Lý do xét duyệt / Bằng chứng xác minh thực tế *</label>
-                    <input type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="VD: Đã đối chiếu giấy phép kinh doanh & xác minh vị trí thực tế...">
+                    <label class="ha-label" for="kdHotelModReason_<?= $hid ?>">Lý do xét duyệt / Bằng chứng xác minh thực tế *</label>
+                    <input id="kdHotelModReason_<?= $hid ?>" type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="VD: Đã đối chiếu giấy phép kinh doanh & xác minh vị trí thực tế...">
                 </div>
-                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#0f172a;cursor:pointer">
-                    <input type="checkbox" name="confirm_verified" value="1">
+                <label for="kdHotelConfirm_<?= $hid ?>" style="display:flex;align-items:center;gap:8px;font-size:13px;color:#0f172a;cursor:pointer">
+                    <input id="kdHotelConfirm_<?= $hid ?>" type="checkbox" name="confirm_verified" value="1">
                     Tôi xác nhận đã kiểm tra và xác minh thông tin cơ sở lưu trú (bắt buộc khi phê duyệt)
                 </label>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">

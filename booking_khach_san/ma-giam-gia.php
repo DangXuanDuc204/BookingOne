@@ -31,6 +31,9 @@ try {
             mg.Ma_Khach_San IS NULL
             OR (COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 AND k.Trang_Thai = 'active')
         )
+          AND UPPER(mg.Code) NOT LIKE 'DEMO%'
+          AND COALESCE(km.Mo_Ta, '') NOT LIKE '%Demo%'
+          AND COALESCE(km.Ten_Khuyen_Mai, '') NOT LIKE '%Demo%'
         ORDER BY
             CASE
                 WHEN mg.Trang_Thai = 'active'
@@ -106,7 +109,7 @@ include 'includes/navbar.php';
 <div class="container">
 <div class="user-layout">
 <?php include 'includes/user-sidebar.php'; ?>
-<main class="user-content">
+<main id="mainContent" class="user-content">
 
     <div class="user-page-header">
         <h1><i class="fa-solid fa-ticket"></i> Mã giảm giá của tôi</h1>
@@ -146,36 +149,40 @@ include 'includes/navbar.php';
         ?>
         <div class="coupon-card <?= $isUnavailable ? 'coupon-card--expired' : '' ?>">
             <div class="coupon-left">
-                <div class="coupon-discount"><?= e($discText) ?></div>
+                <div class="coupon-discount bo-tabular"><?= e($discText) ?></div>
                 <div class="coupon-type" title="<?= e($scopeLabel) ?>"><?= e(mb_substr($scopeLabel, 0, 18, 'UTF-8')) ?></div>
             </div>
             <div class="coupon-right">
                 <div class="coupon-header">
                     <h3><?= e($titleText) ?></h3>
                     <?php if ($isUnavailable): ?>
-                    <span class="coupon-badge coupon-badge--expired"><?= e($unavailReason) ?></span>
+                    <span class="bo-badge bo-badge--neutral"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> <?= e($unavailReason) ?></span>
                     <?php elseif ($isExpiring): ?>
-                    <span class="coupon-badge coupon-badge--warn">Sắp hết hạn</span>
+                    <span class="bo-badge bo-badge--warning"><i class="fa-regular fa-clock" aria-hidden="true"></i> Sắp hết hạn</span>
                     <?php else: ?>
-                    <span class="coupon-badge coupon-badge--ok">Có thể dùng</span>
+                    <span class="bo-badge bo-badge--success"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Có thể dùng</span>
                     <?php endif; ?>
                 </div>
                 <?php if (!empty($v['Mo_Ta'])): ?>
                 <p class="coupon-desc"><?= e($v['Mo_Ta']) ?></p>
                 <?php endif; ?>
                 <?php if (!empty($v['Gia_Tri_Don_Toi_Thieu']) && (float)$v['Gia_Tri_Don_Toi_Thieu'] > 0): ?>
-                <p class="coupon-cond">Đơn tối thiểu <?= formatPrice((float)$v['Gia_Tri_Don_Toi_Thieu']) ?></p>
+                <p class="coupon-cond bo-tabular">Đơn tối thiểu <?= formatPrice((float)$v['Gia_Tri_Don_Toi_Thieu']) ?></p>
                 <?php endif; ?>
                 <div class="coupon-footer">
                     <div class="coupon-code-wrap">
-                        <span class="coupon-code"><?= e($v['Code']) ?></span>
+                        <span class="coupon-code bo-col-code"><?= e($v['Code']) ?></span>
                         <button type="button" class="coupon-copy-btn" data-code="<?= e($v['Code']) ?>"
                                 <?= $isUnavailable ? 'disabled' : '' ?>>
-                            <i class="fa-regular fa-copy"></i> Sao chép
+                            <i class="fa-regular fa-copy" aria-hidden="true"></i> Sao chép
                         </button>
                     </div>
-                    <?php if (!$isUnavailable): ?>
-                    <a href="<?= BASE_URL ?>khach-san.php" class="btn btn-primary btn-sm">Dùng ngay</a>
+                    <?php if (!$isUnavailable):
+                        $useUrl = !empty($v['Ma_Khach_San'])
+                            ? BASE_URL . 'chi-tiet-khach-san.php?id=' . (int)$v['Ma_Khach_San']
+                            : BASE_URL . 'tim-kiem.php';
+                    ?>
+                    <a href="<?= e($useUrl) ?>" class="bo-btn bo-btn--primary bo-btn--sm">Dùng ngay</a>
                     <?php endif; ?>
                 </div>
                 <p class="coupon-exp">
@@ -207,7 +214,7 @@ include 'includes/navbar.php';
         <?php else: ?>
         <p>Không có mã giảm giá nào<?= $tab !== 'all' ? ' trong mục này' : '' ?>.</p>
         <?php endif; ?>
-        <a href="<?= BASE_URL ?>khach-san.php" class="btn btn-primary">Tìm khách sạn</a>
+        <a href="<?= BASE_URL ?>tim-kiem.php" class="bo-btn bo-btn--primary">Khám phá chỗ nghỉ</a>
     </div>
     <?php endif; ?>
 

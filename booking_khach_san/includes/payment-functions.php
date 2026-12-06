@@ -188,7 +188,7 @@ function getRefundTypeLabel(string $type): string
         'boi_thuong_uu_dai' => 'Bồi thường / Giảm trừ nghĩa vụ',
         'hoan_coc'          => 'Hoàn một phần cọc',
         'thu_thua'          => 'Hoàn tiền thu thừa / sai số',
-        default             => $type,
+        default             => 'Hoàn tiền khác',
     };
 }
 
@@ -386,14 +386,14 @@ function syncBookingPaymentStatusAfterAmountChange(PDO $db, int $bookingId, floa
 /**
  * Nhãn hiển thị phương thức thanh toán từ THANHTOAN.Cong_Thanh_Toan.
  */
-function getPaymentGatewayLabel(string $gateway): string
+function getPaymentGatewayLabel(string $gateway, bool $forAdmin = false): string
 {
     return match ($gateway) {
         'cash', 'pay_at_hotel'       => 'Thanh toán tại khách sạn',
         'bank_transfer', 'deposit_demo', 'full_payment_demo' => 'Chuyển khoản ngân hàng',
         'momo'                       => 'Ví MoMo',
-        'vnpay'                      => 'VNPAY Sandbox',
-        default                      => $gateway !== '' ? $gateway : 'Chưa xác định',
+        'vnpay'                      => $forAdmin ? 'VNPAY (Sandbox)' : 'Cổng thanh toán VNPAY',
+        default                      => ($forAdmin && $gateway !== '') ? $gateway : ($gateway !== '' ? 'Phương thức khác' : 'Chưa xác định'),
     };
 }
 
@@ -410,7 +410,7 @@ function getTransactionStatusMeta(string $txStatus): array
         ],
         'cho_thanh_toan', 'pending' => [
             'code'  => 'cho_thanh_toan',
-            'label' => 'Chờ xác nhận IPN',
+            'label' => 'Chờ xác nhận thanh toán',
             'class' => 'status--pending',
         ],
         'that_bai', 'failed' => [
@@ -425,7 +425,7 @@ function getTransactionStatusMeta(string $txStatus): array
         ],
         default => [
             'code'  => $txStatus,
-            'label' => $txStatus !== '' ? $txStatus : 'Chờ xử lý',
+            'label' => 'Đang xử lý',
             'class' => 'status--pending',
         ],
     };

@@ -82,15 +82,17 @@ if ($_uid > 0) {
 }
 $_sbUserInitial = mb_strtoupper(mb_substr(trim((string)currentUserName()), 0, 1, 'UTF-8'), 'UTF-8') ?: 'U';
 
-// Đếm tin nhắn chưa đọc (demo)
-$_unreadMsg  = isset($_SESSION['chat_demo']) ? count($_SESSION['chat_demo']) : 0;
-$_unreadNotif = 2;
+// Không hiển thị số badge giả lập khi chưa có bộ đếm chưa đọc thực từ hệ thống
+$_unreadMsg   = 0;
+$_unreadNotif = 0;
 
 function _sidebarLink(string $href, string $icon, string $label, string $active, int $badge = 0): string {
-    $isActive = basename($active) === basename($href) ? 'active' : '';
+    $isCurrent = basename($active) === basename($href);
+    $isActive  = $isCurrent ? 'active' : '';
+    $ariaAttr  = $isCurrent ? ' aria-current="page"' : '';
     $badgeHtml = $badge > 0 ? '<span class="menu-badge">' . $badge . '</span>' : '';
-    return '<a href="' . $href . '" class="user-menu-link ' . $isActive . '">'
-         . '<i class="fa-solid ' . $icon . '"></i> ' . $label . $badgeHtml . '</a>';
+    return '<a href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '" class="user-menu-link ' . $isActive . '"' . $ariaAttr . '>'
+         . '<i class="fa-solid ' . htmlspecialchars($icon, ENT_QUOTES, 'UTF-8') . '" aria-hidden="true"></i> ' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . $badgeHtml . '</a>';
 }
 ?>
 <link rel="stylesheet" href="<?= asset('assets/css/account-tvlk.css') ?>?v=<?= filemtime(__DIR__ . '/../assets/css/account-tvlk.css') ?>">
@@ -100,10 +102,10 @@ function _sidebarLink(string $href, string $icon, string $label, string $active,
         <div class="upm-info">
             <strong><?= e(currentUserName()) ?></strong>
             <span><?= e(currentUserEmail()) ?></span>
-            <span class="upm-points" style="display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:11.5px;font-weight:700;color:#b45309"><i class="fa-solid fa-star" style="color:#f59e0b;font-size:10.5px"></i> <?= number_format($_sbPoints, 0, ',', '.') ?> Điểm · <?= htmlspecialchars($_sbTierLabel, ENT_QUOTES, 'UTF-8') ?></span>
+            <span class="upm-points bo-tabular" style="display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:11.5px;font-weight:700;color:#b45309"><i class="fa-solid fa-star" style="color:#f59e0b;font-size:10.5px" aria-hidden="true"></i> <?= number_format($_sbPoints, 0, ',', '.') ?> Điểm · <?= htmlspecialchars($_sbTierLabel, ENT_QUOTES, 'UTF-8') ?></span>
         </div>
     </div>
-    <nav class="user-menu">
+    <nav class="user-menu" aria-label="Menu tài khoản">
         <div class="tva-menu-group">Tài khoản &amp; Chuyến đi</div>
         <?= _sidebarLink(BASE_URL.'tai-khoan.php',         'fa-house-user',        'Tổng quan',            $_activePage) ?>
         <?= _sidebarLink(BASE_URL.'dat-phong-cua-toi.php', 'fa-calendar-check',    'Đặt chỗ của tôi',      $_activePage) ?>
@@ -190,8 +192,8 @@ function _sidebarLink(string $href, string $icon, string $label, string $active,
                     <?php foreach ($grpItems as $it):
                         $isAct = ($_activePage === $it[0]) ? 'active' : '';
                     ?>
-                    <a href="<?= BASE_URL . e($it[0]) ?>" class="user-mobile-link <?= $isAct ?>">
-                        <i class="fa-solid <?= e($it[1]) ?>"></i>
+                    <a href="<?= BASE_URL . e($it[0]) ?>" class="user-mobile-link <?= $isAct ?>"<?= $isAct !== '' ? ' aria-current="page"' : '' ?>>
+                        <i class="fa-solid <?= e($it[1]) ?>" aria-hidden="true"></i>
                         <span><?= e($it[2]) ?></span>
                     </a>
                     <?php endforeach; ?>
@@ -216,6 +218,13 @@ function _sidebarLink(string $href, string $icon, string $label, string $active,
         btn.addEventListener('click', function(){
             var open = drawer.classList.toggle('is-open');
             btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        document.addEventListener('keydown', function(e){
+            if (e.key === 'Escape' && drawer.classList.contains('is-open')) {
+                drawer.classList.remove('is-open');
+                btn.setAttribute('aria-expanded', 'false');
+                btn.focus();
+            }
         });
     }
 })();

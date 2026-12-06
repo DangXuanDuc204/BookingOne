@@ -378,6 +378,7 @@ foreach ($allRooms as $_rChk) {
 }
 $duplicateRoomPeerMap = [];
 $duplicateGroupSummary = [];
+$duplicateHiddenRoomCount = 0;
 foreach ($primaryHashGroups as $_hVal => $_grp) {
     if (count($_grp) > 1) {
         $names = array_map(static fn($x) => $x['name'] . ' (KS #' . $x['hid'] . ')', $_grp);
@@ -385,21 +386,15 @@ foreach ($primaryHashGroups as $_hVal => $_grp) {
         foreach ($_grp as $_gItem) {
             $others = array_values(array_filter($_grp, static fn($x) => $x['rid'] !== $_gItem['rid']));
             $duplicateRoomPeerMap[$_gItem['rid']] = array_map(static fn($x) => $x['name'], $others);
+            $gHotel = $hotelsById[$_gItem['hid']] ?? [];
+            if (!empty($gHotel['An_Danh_Muc_Chinh']) || stripos((string)($_gItem['hotel'] ?? ''), '[Demo]') !== false) {
+                $duplicateHiddenRoomCount++;
+            }
         }
     }
 }
 
 $roomPageAlerts = [];
-if (!empty($duplicateGroupSummary)) {
-    $roomPageAlerts[] = [
-        'key'      => 'rooms.duplicate_primary_photos',
-        'severity' => 'missing_data',
-        'category' => 'rooms',
-        'title'    => 'Phát hiện ' . count($duplicateRoomPeerMap) . ' hạng phòng đang dùng trùng ảnh đại diện',
-        'cause'    => 'Các hạng phòng dùng chung cùng tệp ảnh: ' . implode(' | ', $duplicateGroupSummary) . '. Nên tải ảnh thực tế riêng cho từng hạng phòng để tránh gây nhầm lẫn cho khách.',
-        'count'    => count($duplicateRoomPeerMap),
-    ];
-}
 if (!empty($roomsMissingOwnPhoto)) {
     $roomPageAlerts[] = [
         'key'      => 'rooms.missing_own_photos',
@@ -465,6 +460,72 @@ $defaultFormHotelId = $editingRoom ? (int)$editingRoom['Ma_Khach_San'] : ($rawHo
 $pageTitle = 'Quản lý loại phòng – ' . SITE_NAME;
 include __DIR__ . '/../includes/admin-shell-top.php';
 ?>
+<style>
+.adm-collapsible-note {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-left: 4px solid #D97706;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    color: #92400E;
+    font-size: 13px;
+}
+.adm-collapsible-note > summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-weight: 700;
+    color: #78350F;
+    user-select: none;
+}
+.adm-collapsible-note > summary::-webkit-details-marker { display: none; }
+.adm-collapsible-note-body {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #FCD34D;
+    font-size: 12.2px;
+    line-height: 1.55;
+    color: #78350F;
+    max-height: 220px;
+    overflow-y: auto;
+}
+body.adm-v2 .ha-rt-card {
+    grid-template-columns: 120px minmax(0, 1fr) 128px;
+    gap: 18px;
+    align-items: start;
+}
+body.adm-v2 .ha-rt-thumb {
+    width: 120px;
+    max-width: 100%;
+    flex-shrink: 0;
+}
+@media (max-width: 1120px) {
+    body.adm-v2 .ha-rt-card {
+        grid-template-columns: 120px minmax(0, 1fr);
+        gap: 18px;
+    }
+    body.adm-v2 .ha-rt-thumb {
+        width: 120px;
+        max-width: 100%;
+    }
+}
+@media (max-width: 640px) {
+    body.adm-v2 .ha-rt-card {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+    body.adm-v2 .ha-rt-thumb {
+        width: 100%;
+        max-width: none;
+        height: 150px;
+    }
+}
+</style>
 <div class="ha-page">
     <!-- Hero Header (Hinh 5.19) -->
     <section class="ha-page-hero">
@@ -488,6 +549,37 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <?php if ($actionError !== ''): ?>
     <div class="ha-alert ha-alert--error"><i class="fa-solid fa-circle-exclamation"></i><span><?= e($actionError) ?></span></div>
     <?php endif; ?>
+    <?php if (!empty($duplicateGroupSummary)):
+        $dupTotalCount = count($duplicateRoomPeerMap);
+        $dupAllHiddenDemo = ($duplicateHiddenRoomCount > 0 && $duplicateHiddenRoomCount === $dupTotalCount);
+    ?>
+    <details class="adm-collapsible-note">
+        <summary>
+            <span style="display:inline-flex;align-items:center;gap:8px;min-width:0">
+                <i class="fa-solid fa-clone" style="color:#D97706"></i>
+                <span>
+                    <?= $dupAllHiddenDemo
+                        ? 'Lưu ý ảnh đại diện trùng lặp trên nhóm khách sạn mẫu ẩn (không ảnh hưởng danh mục công khai)'
+                        : 'Lưu ý ảnh đại diện dùng chung giữa các hạng phòng' ?>
+                </span>
+            </span>
+            <span style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0">
+                <span class="ha-badge ha-badge--amber"><?= number_format($dupTotalCount) ?> hạng phòng</span>
+                <span style="font-size:11.8px;color:#92400E;font-weight:600">Xem chi tiết <i class="fa-solid fa-chevron-down" style="font-size:10px"></i></span>
+            </span>
+        </summary>
+        <div class="adm-collapsible-note-body">
+            <p style="margin:0 0 8px">
+                Danh mục công khai hiện không còn ảnh phòng trùng liên khách sạn. Chi tiết <?= number_format($dupTotalCount) ?> hạng phòng dùng chung tệp ảnh<?= $duplicateHiddenRoomCount > 0 ? (' (gồm ' . number_format($duplicateHiddenRoomCount) . ' hạng phòng thuộc nhóm mẫu ẩn danh mục)') : '' ?>:
+            </p>
+            <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+                <?php foreach ($duplicateGroupSummary as $_dupLine): ?>
+                <li><?= e($_dupLine) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    </details>
+    <?php endif; ?>
     <?php if (!empty($roomPageAlerts)): ?>
     <?= haRenderAlertStack($roomPageAlerts, ['max_visible' => 2]) ?>
     <?php endif; ?>
@@ -508,8 +600,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
 
             <form method="GET" action="<?= BASE_URL ?>admin/loai-phong/" style="display:flex;flex-direction:column;gap:11px">
                 <div>
-                    <label class="ha-label">Khách sạn</label>
-                    <select name="hotel_id" class="ha-select">
+                    <label class="ha-label" for="lpFilterHotel">Khách sạn</label>
+                    <select id="lpFilterHotel" name="hotel_id" class="ha-select">
                         <option value="0">Tất cả KS được giao (<?= count($manageableHotels) ?>)</option>
                         <?php foreach ($manageableHotels as $h): ?>
                         <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $rawHotelId ? 'selected' : '' ?>>
@@ -519,12 +611,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     </select>
                 </div>
                 <div>
-                    <label class="ha-label">Từ khóa</label>
-                    <input type="text" name="q" class="ha-input" placeholder="Tên phòng, loại giường, mô tả..." value="<?= e($filterQ) ?>">
+                    <label class="ha-label" for="lpFilterQ">Từ khóa</label>
+                    <input id="lpFilterQ" type="text" name="q" class="ha-input" placeholder="Tên phòng, loại giường, mô tả..." value="<?= e($filterQ) ?>">
                 </div>
                 <div>
-                    <label class="ha-label">Trạng thái</label>
-                    <select name="status" class="ha-select">
+                    <label class="ha-label" for="lpFilterStatus">Trạng thái</label>
+                    <select id="lpFilterStatus" name="status" class="ha-select">
                         <option value="">Tất cả</option>
                         <option value="active" <?= $filterStatus === 'active' ? 'selected' : '' ?>>Đang hoạt động</option>
                         <option value="pending" <?= $filterStatus === 'pending' ? 'selected' : '' ?>>Chờ kiểm duyệt</option>
@@ -735,8 +827,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <input type="hidden" name="ma_loai_phong" value="<?= (int)($editingRoom['Ma_Loai_Phong'] ?? 0) ?>">
 
                     <div>
-                        <label class="ha-label">Khách sạn áp dụng *</label>
-                        <select name="ma_khach_san" class="ha-select" required>
+                        <label class="ha-label" for="lpModHotel">Khách sạn áp dụng *</label>
+                        <select id="lpModHotel" name="ma_khach_san" class="ha-select" required>
                             <?php foreach ($manageableHotels as $h): ?>
                             <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $defaultFormHotelId ? 'selected' : '' ?>>
                                 #<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?>
@@ -745,44 +837,44 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         </select>
                     </div>
                     <div>
-                        <label class="ha-label">Tên loại phòng *</label>
-                        <input type="text" name="ten_loai_phong" class="ha-input" required maxlength="150" value="<?= e((string)($fRoom['Ten_Loai_Phong'] ?? '')) ?>">
+                        <label class="ha-label" for="lpModName">Tên loại phòng *</label>
+                        <input id="lpModName" type="text" name="ten_loai_phong" class="ha-input" required maxlength="150" value="<?= e((string)($fRoom['Ten_Loai_Phong'] ?? '')) ?>">
                     </div>
                     <div>
-                        <label class="ha-label">Loại giường *</label>
-                        <input type="text" name="loai_giuong" class="ha-input" required maxlength="150" value="<?= e((string)($fRoom['Loai_Giuong'] ?? '1 giường đôi')) ?>">
+                        <label class="ha-label" for="lpModBed">Loại giường *</label>
+                        <input id="lpModBed" type="text" name="loai_giuong" class="ha-input" required maxlength="150" value="<?= e((string)($fRoom['Loai_Giuong'] ?? '1 giường đôi')) ?>">
                     </div>
                     <div>
-                        <label class="ha-label">Diện tích (m²) *</label>
-                        <input type="number" name="dien_tich_m2" class="ha-input" step="0.5" min="1" max="2000" required value="<?= e((string)($fRoom['Dien_Tich_M2'] ?? '28')) ?>">
+                        <label class="ha-label" for="lpModArea">Diện tích (m²) *</label>
+                        <input id="lpModArea" type="number" name="dien_tich_m2" class="ha-input" step="0.5" min="1" max="2000" required value="<?= e((string)($fRoom['Dien_Tich_M2'] ?? '28')) ?>">
                     </div>
                     <div>
-                        <label class="ha-label">Người lớn tối đa *</label>
-                        <input type="number" name="so_nguoi_lon_toi_da" class="ha-input" min="1" max="20" required value="<?= e((string)($fRoom['So_Nguoi_Lon_Toi_Da'] ?? '2')) ?>">
+                        <label class="ha-label" for="lpModAdults">Người lớn tối đa *</label>
+                        <input id="lpModAdults" type="number" name="so_nguoi_lon_toi_da" class="ha-input" min="1" max="20" required value="<?= e((string)($fRoom['So_Nguoi_Lon_Toi_Da'] ?? '2')) ?>">
                     </div>
                     <div>
-                        <label class="ha-label">Chính sách trẻ em *</label>
-                        <select name="chinh_sach_tre_em" class="ha-select" onchange="var i=document.getElementById('haModChild'); i.disabled=(this.value!=='verified'); if(i.disabled) i.value='';">
+                        <label class="ha-label" for="haModChildPolicy">Chính sách trẻ em *</label>
+                        <select id="haModChildPolicy" name="chinh_sach_tre_em" class="ha-select">
                             <option value="unverified" <?= $childPol === 'unverified' ? 'selected' : '' ?>>Chưa xác minh</option>
                             <option value="not_allowed" <?= $childPol === 'not_allowed' ? 'selected' : '' ?>>Không nhận trẻ em (0)</option>
                             <option value="verified" <?= $childPol === 'verified' ? 'selected' : '' ?>>Đã xác minh số TE</option>
                         </select>
                     </div>
                     <div>
-                        <label class="ha-label">Số trẻ em tối đa</label>
+                        <label class="ha-label" for="haModChild">Số trẻ em tối đa</label>
                         <input type="number" id="haModChild" name="so_tre_em_toi_da" class="ha-input" min="1" max="15" value="<?= $childPol === 'verified' ? (int)$rawChild : '' ?>" <?= $childPol !== 'verified' ? 'disabled' : '' ?>>
                     </div>
                     <div>
-                        <label class="ha-label">Số phòng vật lý</label>
-                        <input type="number" name="so_luong_phong" class="ha-input" min="1" max="500" value="<?= ((int)($fRoom['So_Luong_Phong'] ?? 0) > 0) ? (int)$fRoom['So_Luong_Phong'] : '' ?>" placeholder="Để trống nếu chưa xác minh">
+                        <label class="ha-label" for="lpModQty">Số phòng vật lý</label>
+                        <input id="lpModQty" type="number" name="so_luong_phong" class="ha-input" min="1" max="500" value="<?= ((int)($fRoom['So_Luong_Phong'] ?? 0) > 0) ? (int)$fRoom['So_Luong_Phong'] : '' ?>" placeholder="Để trống nếu chưa xác minh">
                     </div>
                     <div style="grid-column:1/-1">
-                        <label class="ha-label">Nguồn đối chiếu dữ liệu *</label>
-                        <input type="text" name="nguon_du_lieu" class="ha-input" <?= !$editingRoom ? 'required' : '' ?> maxlength="500" value="<?= e((string)($fRoom['Nguon_Du_Lieu'] ?? 'Hồ sơ đối tác khách sạn BookingOne')) ?>">
+                        <label class="ha-label" for="lpModSource">Nguồn đối chiếu dữ liệu *</label>
+                        <input id="lpModSource" type="text" name="nguon_du_lieu" class="ha-input" <?= !$editingRoom ? 'required' : '' ?> maxlength="500" value="<?= e((string)($fRoom['Nguon_Du_Lieu'] ?? 'Hồ sơ đối tác khách sạn BookingOne')) ?>">
                     </div>
                     <div style="grid-column:1/-1">
-                        <label class="ha-label">Mô tả ngắn</label>
-                        <input type="text" name="mo_ta_ngan" class="ha-input" maxlength="500" value="<?= e((string)($fRoom['Mo_Ta_Ngan'] ?? '')) ?>">
+                        <label class="ha-label" for="lpModDesc">Mô tả ngắn</label>
+                        <input id="lpModDesc" type="text" name="mo_ta_ngan" class="ha-input" maxlength="500" value="<?= e((string)($fRoom['Mo_Ta_Ngan'] ?? '')) ?>">
                     </div>
                     <input type="hidden" name="che_do_hinh_anh" value="default_system">
                     <?php if (!$isAdminReviewer && (!$editingRoom || $curRoomSt === 'pending')): ?>
@@ -824,7 +916,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <input type="hidden" name="action" value="upload_room_image">
                     <input type="hidden" name="ma_khach_san" value="<?= $mHid ?>">
                     <input type="hidden" name="ma_loai_phong" value="<?= $mRid ?>">
-                    <input type="file" name="room_image_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:12.5px" onchange="previewRoomUpload(this)">
+                    <label class="sr-only" for="haRoomUploadInput">Chọn tệp hình ảnh loại phòng</label>
+                    <input id="haRoomUploadInput" type="file" name="room_image_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:12.5px">
                     <label style="font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px"><input type="checkbox" name="la_anh_chinh" value="1"> Đặt ảnh chính</label>
                     <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary"><i class="fa-solid fa-upload"></i> Tải ảnh lên</button>
                     <div id="roomUploadPreview" style="display:none;width:100%;align-items:center;gap:10px;padding:8px;background:#fff;border:1.5px dashed #2563eb;border-radius:8px">
@@ -873,16 +966,35 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </div>
         </div>
     </div>
-    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
-    function previewRoomUpload(inp) {
-        var b = document.getElementById('roomUploadPreview'), im = document.getElementById('roomUploadPreviewImg'), m = document.getElementById('roomUploadPreviewMeta');
-        if (!inp.files || !inp.files[0]) { if (b) b.style.display = 'none'; return; }
-        var f = inp.files[0], r = new FileReader();
-        r.onload = function (ev) { im.src = ev.target.result; m.textContent = f.name + ' (' + Math.round(f.size / 1024) + ' KB)'; b.style.display = 'flex'; };
-        r.readAsDataURL(f);
-    }
-    </script>
     <?php endif; ?>
     <?php endif; ?>
 </div>
+<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+document.addEventListener('DOMContentLoaded', function () {
+    var cpSel = document.getElementById('haModChildPolicy');
+    var cpInp = document.getElementById('haModChild');
+    if (cpSel && cpInp) {
+        cpSel.addEventListener('change', function () {
+            cpInp.disabled = (cpSel.value !== 'verified');
+            if (cpInp.disabled) cpInp.value = '';
+        });
+    }
+    var upInp = document.getElementById('haRoomUploadInput');
+    if (upInp) {
+        upInp.addEventListener('change', function () {
+            var b = document.getElementById('roomUploadPreview');
+            var im = document.getElementById('roomUploadPreviewImg');
+            var m = document.getElementById('roomUploadPreviewMeta');
+            if (!upInp.files || !upInp.files[0]) { if (b) b.style.display = 'none'; return; }
+            var f = upInp.files[0], r = new FileReader();
+            r.onload = function (ev) {
+                if (im) im.src = ev.target.result;
+                if (m) m.textContent = f.name + ' (' + Math.round(f.size / 1024) + ' KB)';
+                if (b) b.style.display = 'flex';
+            };
+            r.readAsDataURL(f);
+        });
+    }
+});
+</script>
 <?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

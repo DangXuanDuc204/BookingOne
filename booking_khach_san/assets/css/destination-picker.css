@@ -33,7 +33,7 @@
 }
 .bo-dest-nearme:hover, .bo-dest-nearme.is-active { background: #e0f2fe; }
 .bo-dest-nearme__icon {
-    width: 36px; height: 36px; border-radius: 10px; background: #0194f3; color: #fff;
+    width: 36px; height: 36px; border-radius: 10px; background: var(--bo-primary, #0064D2); color: #fff;
     display: inline-flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0;
 }
 .bo-dest-nearme__title { font-size: 13.5px; font-weight: 800; color: #0264c8; }
@@ -49,7 +49,7 @@
     flex: 1; padding: 6px 8px; border: 1px solid #fdba74; border-radius: 8px; font-size: 12.5px; background: #fff;
 }
 .bo-dest-fb button {
-    padding: 6px 12px; border: none; border-radius: 8px; background: #ff5e1f; color: #fff;
+    padding: 6px 12px; border: none; border-radius: 8px; background: var(--bo-cta, #C2410C); color: #fff;
     font-size: 12.5px; font-weight: 700; cursor: pointer;
 }
 
@@ -70,7 +70,7 @@
     width: 32px; height: 32px; border-radius: 8px; background: #f1f5f9; color: #0264c8;
     display: inline-flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;
 }
-.bo-dest-item--hotel .bo-dest-item__icon { background: #fff7ed; color: #ff5e1f; }
+.bo-dest-item--hotel .bo-dest-item__icon { background: #fff7ed; color: var(--bo-cta-text, #C2410C); }
 .bo-dest-item__text { min-width: 0; flex: 1; }
 .bo-dest-item__name {
     font-size: 13.5px; font-weight: 700; color: #0f172a;

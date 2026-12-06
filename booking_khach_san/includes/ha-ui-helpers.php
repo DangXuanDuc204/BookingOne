@@ -173,7 +173,8 @@ if (!function_exists('haRenderBookingStatusBadge')) {
     function haRenderBookingStatusBadge(string $status): string
     {
         $m = haGetBookingStatusMeta($status);
-        return '<span class="ha-badge ' . haEscape($m['badge_class']) . '">' . haEscape($m['label']) . '</span>';
+        $ico = !empty($m['icon']) ? '<i class="fa-solid ' . haEscape((string)$m['icon']) . '" aria-hidden="true"></i> ' : '';
+        return '<span class="ha-badge ' . haEscape($m['badge_class']) . '">' . $ico . haEscape($m['label']) . '</span>';
     }
 }
 
@@ -204,7 +205,8 @@ if (!function_exists('haRenderPaymentStatusBadge')) {
     function haRenderPaymentStatusBadge(string $status): string
     {
         $m = haGetPaymentStatusMeta($status);
-        return '<span class="ha-badge ' . haEscape($m['badge_class']) . '">' . haEscape($m['label']) . '</span>';
+        $ico = !empty($m['icon']) ? '<i class="fa-solid ' . haEscape((string)$m['icon']) . '" aria-hidden="true"></i> ' : '';
+        return '<span class="ha-badge ' . haEscape($m['badge_class']) . '">' . $ico . haEscape($m['label']) . '</span>';
     }
 }
 
@@ -245,7 +247,8 @@ if (!function_exists('haRenderEntityStatusBadge')) {
     function haRenderEntityStatusBadge(string $status, string $context = 'hotel'): string
     {
         $m = haGetEntityStatusMeta($status, $context);
-        return '<span class="ha-badge ' . haEscape($m['badge_class']) . '">' . haEscape($m['label']) . '</span>';
+        $ico = !empty($m['icon']) ? '<i class="fa-solid ' . haEscape((string)$m['icon']) . '" aria-hidden="true"></i> ' : '';
+        return '<span class="ha-badge ' . haEscape($m['badge_class']) . '">' . $ico . haEscape($m['label']) . '</span>';
     }
 }
 
@@ -273,7 +276,8 @@ if (!function_exists('haRenderContractStatusBadge')) {
     function haRenderContractStatusBadge(string $status): string
     {
         $m = haGetContractStatusMeta($status);
-        return '<span class="ha-badge ' . haEscape($m['badge_class']) . '">' . haEscape($m['label']) . '</span>';
+        $ico = !empty($m['icon']) ? '<i class="fa-solid ' . haEscape((string)$m['icon']) . '" aria-hidden="true"></i> ' : '';
+        return '<span class="ha-badge ' . haEscape($m['badge_class']) . '">' . $ico . haEscape($m['label']) . '</span>';
     }
 }
 
@@ -338,7 +342,7 @@ if (!function_exists('haGetDataEnvLabel')) {
         $key = strtolower(trim($env));
         return match ($key) {
             'production', 'prod' => 'Thương mại thực tế',
-            'internal_thesis'    => 'Nội bộ đồ án',
+            'internal_thesis'    => 'Dữ liệu nội bộ',
             'sandbox'            => 'Thử nghiệm Sandbox',
             'staging'            => 'Môi trường thử nghiệm',
             'historical_demo'    => 'Lịch sử mẫu',
@@ -1684,5 +1688,15 @@ if (!function_exists('haFormatHotelRatingLabel')) {
         }
         $effScale = ($scale === 10 || $avgRating > 5.0) ? 10 : 5;
         return number_format($avgRating, 1) . ' / ' . $effScale . '.0';
+    }
+}
+
+if (!function_exists('haGetCanonicalPropertyTypes')) {
+    /**
+     * [BC175] Canonical BookingOne property taxonomy for Hotel Admin profile & registration forms.
+     */
+    function haGetCanonicalPropertyTypes(): array
+    {
+        return ['Khách sạn', 'Resort', 'Homestay', 'Biệt thự', 'Căn hộ', 'Hostel'];
     }
 }

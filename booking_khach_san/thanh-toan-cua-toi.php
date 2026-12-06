@@ -61,18 +61,18 @@ include 'includes/navbar.php';
 <main class="user-content">
     <div class="user-page-header">
         <h1><i class="fa-solid fa-credit-card"></i> Thanh toán của tôi</h1>
-        <p>Theo dõi lịch sử giao dịch VNPAY và chuyển khoản ngân hàng thực tế của bạn</p>
+        <p>Theo dõi lịch sử thanh toán VNPAY và các giao dịch đặt phòng của bạn</p>
     </div>
 
-    <!-- Tổng quan thanh toán thực tế từ bảng THANHTOAN (không dùng thẻ demo ảo) -->
+    <!-- Tổng quan thanh toán -->
     <div class="user-card">
         <div class="user-card-header">
-            <h2 class="user-card-title"><i class="fa-solid fa-wallet"></i> Tổng quan thanh toán thực tế</h2>
+            <h2 class="user-card-title"><i class="fa-solid fa-wallet"></i> Tổng quan thanh toán</h2>
             <a href="<?= BASE_URL ?>giao-dich.php" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-receipt"></i> Xem tất cả giao dịch</a>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px">
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px">
-                <div style="font-size:12px;color:#64748b">Tổng đã thanh toán xác nhận</div>
+                <div style="font-size:12px;color:#64748b">Tổng đã thanh toán</div>
                 <div style="font-size:18px;font-weight:800;color:#16a34a;margin-top:4px"><?= formatPrice((float)$paySummary['total_paid_amount']) ?></div>
             </div>
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px">
@@ -80,7 +80,7 @@ include 'includes/navbar.php';
                 <div style="font-size:18px;font-weight:800;color:#0f172a;margin-top:4px"><?= (int)$paySummary['paid_tx'] ?> / <?= (int)$paySummary['total_tx'] ?></div>
             </div>
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px">
-                <div style="font-size:12px;color:#64748b">Đang chờ thanh toán / đối soát</div>
+                <div style="font-size:12px;color:#64748b">Đang chờ thanh toán</div>
                 <div style="font-size:18px;font-weight:800;color:#d97706;margin-top:4px"><?= (int)$paySummary['pending_tx'] ?></div>
             </div>
         </div>
@@ -104,10 +104,10 @@ include 'includes/navbar.php';
         <?php endif; ?>
     </div>
 
-    <!-- Lịch sử giao dịch VNPAY / ngân hàng thực tế từ THANHTOAN -->
+    <!-- Lịch sử thanh toán gần đây -->
     <div class="user-card">
         <div class="user-card-header">
-            <h2 class="user-card-title"><i class="fa-solid fa-clock-rotate-left"></i> Bản ghi thanh toán thực tế (VNPAY / Ngân hàng)</h2>
+            <h2 class="user-card-title"><i class="fa-solid fa-clock-rotate-left"></i> Lịch sử thanh toán gần đây</h2>
             <a href="<?= BASE_URL ?>giao-dich.php" class="user-card-link">Xem đầy đủ</a>
         </div>
         <?php if (!empty($recentTT)): ?>
@@ -134,14 +134,14 @@ include 'includes/navbar.php';
                         <span class="tc-method">
                             <?= e(getPaymentGatewayLabel((string)($tt['Cong_Thanh_Toan'] ?? ''))) ?>
                             <?php if (!empty($tt['Ma_Giao_Dich'])): ?>
-                            · Mã GD: <code style="font-size:11.5px;color:#0f172a"><?= e((string)$tt['Ma_Giao_Dich']) ?></code>
+                            · Mã giao dịch: <code style="font-size:11.5px;color:#0f172a"><?= e((string)$tt['Ma_Giao_Dich']) ?></code>
                             <?php endif; ?>
                         </span>
                     </div>
                 </div>
                 <div class="tc-right">
                     <span class="tc-amount"><?= formatPrice((float)$tt['So_Tien']) ?></span>
-                    <span class="booking-status-badge <?= e($stClass) ?>">GD: <?= e($stLabel) ?></span>
+                    <span class="booking-status-badge <?= e($stClass) ?>"><?= e($stLabel) ?></span>
                     <span class="tc-date"><?= dateVN($tt['Ngay_Thanh_Toan']) ?></span>
                 </div>
             </div>

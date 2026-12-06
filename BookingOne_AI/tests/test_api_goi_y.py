@@ -24,7 +24,11 @@ PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from src.api_goi_y import create_app
+from src.api_goi_y import (
+    INTERNAL_API_TOKEN_HEADER,
+    _resolve_internal_api_token,
+    create_app,
+)
 from src.goi_y_theo_noi_dung import load_bookingone_catalog_from_mysql
 
 
@@ -78,21 +82,25 @@ def run_all_http_tests() -> int:
     from tests.mock_bookable_catalog import build_test_bookable_catalog
     import copy
 
-    # Server 0: Live MySQL (kiểm tra database_name=ql_datphongkhachsan, ngày quá khứ -> reference, ngày tương lai -> bookable KS #1..#4)
+    # Server 0: Live MySQL (kiểm tra database_name=ql_datphongkhachsan, chế độ reference vs bookable tương lai)
     from datetime import date, timedelta
     d_fut_in = (date.today() + timedelta(days=5)).isoformat()
     d_fut_out = (date.today() + timedelta(days=6)).isoformat()
+    internal_tok = _resolve_internal_api_token()
+    auth_hdr = {INTERNAL_API_TOKEN_HEADER: internal_tok} if internal_tok else {}
     real_mysql_app = create_app()
     with _LiveFlaskServer(real_mysql_app) as real_srv:
-        r_h = requests.get(f"{real_srv.base_url}/api/health", timeout=10)
+        r_h = requests.get(f"{real_srv.base_url}/api/health", headers=auth_hdr, timeout=10)
         r_ref = requests.post(
             f"{real_srv.base_url}/api/recommendations",
-            json={"checkin": "2026-05-20", "checkout": "2026-05-21", "adults": 2, "top_n": 5, "mode": "auto"},
+            json={"checkin": d_fut_in, "checkout": d_fut_out, "adults": 2, "top_n": 5, "mode": "reference"},
+            headers=auth_hdr,
             timeout=15,
         )
         r_bk = requests.post(
             f"{real_srv.base_url}/api/recommendations",
             json={"checkin": d_fut_in, "checkout": d_fut_out, "adults": 2, "top_n": 5, "mode": "bookable"},
+            headers=auth_hdr,
             timeout=15,
         )
         j_h = r_h.json()
@@ -118,7 +126,7 @@ def run_all_http_tests() -> int:
     _no_coord_cat = copy.deepcopy(build_test_bookable_catalog())
     for _rm in _no_coord_cat["rooms"]:
         _rm["Vi_Do"], _rm["Kinh_Do"] = None, None
-    live_app = create_app(catalog_loader=lambda: copy.deepcopy(_no_coord_cat))
+    live_app = create_app(catalog_loader=lambda: copy.deepcopy(_no_coord_cat), internal_api_token="")
     with _LiveFlaskServer(live_app) as srv:
         print(f"Flask HTTP Server (Bookable Fixture) đang chạy tại: {srv.base_url}\n")
 
@@ -355,7 +363,7 @@ def run_all_http_tests() -> int:
 
     # Server 2: Kiểm thử thay đổi điểm đến (TP.HCM vs Đà Nẵng) trên chế độ reference thực từ MySQL
     live_catalog = load_bookingone_catalog_from_mysql()
-    sim_app = create_app(catalog_loader=lambda: live_catalog)
+    sim_app = create_app(catalog_loader=lambda: live_catalog, internal_api_token="")
     with _LiveFlaskServer(sim_app) as srv_sim:
         r_hcm = requests.post(
             f"{srv_sim.base_url}/api/recommendations",
@@ -393,7 +401,7 @@ def run_all_http_tests() -> int:
     def _broken_db_loader():
         raise RuntimeError("Access denied for user 'root'@'localhost' (using password: YES) at D:/secret/path")
 
-    broken_app = create_app(catalog_loader=_broken_db_loader)
+    broken_app = create_app(catalog_loader=_broken_db_loader, internal_api_token="")
     with _LiveFlaskServer(broken_app) as srv_err:
         r_h_err = requests.get(f"{srv_err.base_url}/api/health", timeout=10)
         r_rec_err = requests.post(

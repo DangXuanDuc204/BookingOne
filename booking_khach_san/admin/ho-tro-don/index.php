@@ -781,28 +781,28 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         </div>
     </section>
 
-    <!-- ═══ KPI & PHÂN RÃ ĐƠN QUÁ HẠN (BC158 + BC163 SCOPE) ═══ -->
+    <!-- ═══ KPI & PHÂN RÃ ĐƠN QUÁ HẠN (Calm Neutral Cards) ═══ -->
     <section class="adm-stat-strip-4">
-        <a href="<?= BASE_URL ?>admin/ho-tro-don/?data_scope=operational&amp;overdue=1" class="adm-stat-card" style="text-decoration:none;color:inherit;border-left:4px solid #ef4444">
-            <div style="font-size:12px;font-weight:700;color:#b91c1c">Đơn quá hạn (Vận hành hiện tại)</div>
-            <div style="font-size:26px;font-weight:900;color:#dc2626;margin:4px 0"><?= number_format($overdueSummary['public_total']) ?></div>
+        <a href="<?= BASE_URL ?>admin/ho-tro-don/?data_scope=operational&amp;overdue=1" class="adm-stat-card" style="text-decoration:none;color:inherit;<?= (int)$overdueSummary['public_total'] > 0 ? 'border-left:3px solid #b91c1c;' : '' ?>">
+            <div style="font-size:12px;font-weight:700;color:#64748b">Đơn quá hạn (Vận hành hiện tại)</div>
+            <div style="font-size:26px;font-weight:800;color:<?= (int)$overdueSummary['public_total'] > 0 ? '#b91c1c' : '#0f172a' ?>;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format($overdueSummary['public_total']) ?></div>
             <div style="font-size:11.8px;color:#64748b">
                 <?= !empty($overdueSummary['public_ids']) ? ('Mã đơn: ' . e(implode(', ', array_slice($overdueSummary['public_ids'], 0, 6)))) : 'Không có đơn quá hạn' ?>
             </div>
         </a>
-        <a href="<?= BASE_URL ?>admin/ho-tro-don/?data_scope=historical_demo&amp;overdue=1" class="adm-stat-card" style="text-decoration:none;color:inherit;border-left:4px solid #f59e0b">
-            <div style="font-size:12px;font-weight:700;color:#b45309">Lưu trữ lịch sử mẫu quá hạn</div>
-            <div style="font-size:26px;font-weight:900;color:#d97706;margin:4px 0"><?= number_format($overdueSummary['demo_total']) ?></div>
+        <a href="<?= BASE_URL ?>admin/ho-tro-don/?data_scope=historical_demo&amp;overdue=1" class="adm-stat-card" style="text-decoration:none;color:inherit">
+            <div style="font-size:12px;font-weight:700;color:#64748b">Lưu trữ lịch sử mẫu quá hạn</div>
+            <div style="font-size:26px;font-weight:800;color:#0f172a;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format($overdueSummary['demo_total']) ?></div>
             <div style="font-size:11.8px;color:#64748b">Tổng toàn hệ thống: <?= $overdueSummary['all_total'] ?> (<?= $overdueSummary['public_total'] ?> vận hành · <?= $overdueSummary['demo_total'] ?> lịch sử mẫu)</div>
         </a>
-        <a href="#late-payments" class="adm-stat-card" style="text-decoration:none;color:inherit;border-left:4px solid #ea580c">
-            <div style="font-size:12px;font-weight:700;color:#9a3412">Thanh toán muộn cần xử lý</div>
-            <div style="font-size:26px;font-weight:900;color:#ea580c;margin:4px 0"><?= number_format(count($lateExceptions)) ?></div>
+        <a href="#late-payments" class="adm-stat-card" style="text-decoration:none;color:inherit;<?= count($lateExceptions) > 0 ? 'border-left:3px solid #d97706;' : '' ?>">
+            <div style="font-size:12px;font-weight:700;color:#64748b">Thanh toán muộn cần xử lý</div>
+            <div style="font-size:26px;font-weight:800;color:#0f172a;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format(count($lateExceptions)) ?></div>
             <div style="font-size:11.8px;color:#64748b">IPN thành công trên đơn đã hủy</div>
         </a>
-        <a href="#support-history" class="adm-stat-card" style="text-decoration:none;color:inherit;border-left:4px solid #2563eb">
-            <div style="font-size:12px;font-weight:700;color:#1d4ed8">Lịch sử hỗ trợ gần nhất</div>
-            <div style="font-size:26px;font-weight:900;color:#2563eb;margin:4px 0"><?= number_format(count($history)) ?></div>
+        <a href="#support-history" class="adm-stat-card" style="text-decoration:none;color:inherit">
+            <div style="font-size:12px;font-weight:700;color:#64748b">Lịch sử hỗ trợ gần nhất</div>
+            <div style="font-size:26px;font-weight:800;color:#0f172a;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format(count($history)) ?></div>
             <div style="font-size:11.8px;color:#64748b">Ghi nhận đầy đủ nhật ký thao tác</div>
         </a>
     </section>
@@ -813,7 +813,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
             <div>
                 <div style="font-size:13.5px;font-weight:800;color:#991b1b;margin-bottom:4px">
-                    <i class="fa-solid fa-shield-exclamation"></i>
+                    <i class="fa-solid fa-triangle-exclamation"></i>
                     Phân rã <?= $overdueSummary['public_total'] ?> đơn quá hạn trên khách sạn đang công khai
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:12px">
@@ -842,158 +842,161 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php if ($actionError !== ''): ?><div class="ha-alert ha-alert--error"><?= e($actionError) ?></div><?php endif; ?>
     <?php endif; ?>
 
-    <!-- ═══ [BC162] QUÉT & GIẢI PHÓNG GIỮ CHỖ QUÁ HẠN (CÓ XEM TRƯỚC) ═══ -->
-    <section id="controlled-hold-panel" class="ha-card ha-card--tight" style="border-color:#bfdbfe;background:#f8fbff">
-        <div class="ha-card-head" style="margin-bottom:10px">
-            <div>
-                <h2 class="ha-card-title" style="font-size:15.5px">
-                    <i class="fa-solid fa-clock-rotate-left" style="color:#0284c7;margin-right:6px"></i>
-                    Quét &amp; giải phóng giữ chỗ quá hạn (có xem trước)
-                </h2>
-                <p class="ha-card-sub" style="margin-top:2px">
-                    Bảo vệ tuyệt đối đơn đã đặt cọc/thanh toán và chốt khóa danh sách đơn bảo vệ (#<?= e(implode(', #', (array)($holdPreview['protected_booking_ids'] ?? []))) ?>). Tối đa <?= (int)($holdPreview['max_limit'] ?? 50) ?> đơn/lượt, có khóa chống chạy trùng;
+    <!-- ═══ QUÉT & GIẢI PHÓNG GIỮ CHỖ QUÁ HẠN (COLLAPSIBLE SUMMARY BAR) ═══ -->
+    <section id="controlled-hold-panel" class="ha-card ha-card--tight" style="border-color:#e2e8f0;background:#ffffff">
+        <details <?= $expandHoldPreview ? 'open' : '' ?>>
+            <summary style="cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <i class="fa-solid fa-clock-rotate-left" style="color:#0064d2"></i>
+                    <strong style="font-size:14px;color:#0f172a">Quét &amp; giải phóng giữ chỗ quá hạn (có xem trước)</strong>
+                    <span style="font-size:12px;color:#64748b">
+                        <?php if ($opsHoldSchedActive): ?>
+                            · Quét tự động mỗi 5 phút <strong style="color:#047857">(đang hoạt động)</strong>
+                        <?php elseif ($opsHoldSchedMinutesAgo !== null): ?>
+                            · Lượt quét gần nhất cách đây <?= number_format((int)$opsHoldSchedMinutesAgo) ?> phút
+                        <?php else: ?>
+                            · Chưa ghi nhận lượt quét tự động
+                        <?php endif; ?>
+                    </span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                    <span class="ha-badge <?= ((int)($holdPreview['eligible_count'] ?? 0) > 0) ? 'ha-badge--red' : 'ha-badge--green' ?>">
+                        Đủ ĐK: <?= (int)($holdPreview['eligible_count'] ?? 0) ?> đơn (<?= (int)($holdPreview['eligible_rooms_total'] ?? 0) ?> phòng)
+                    </span>
+                    <span class="ha-badge ha-badge--amber">
+                        <i class="fa-solid fa-shield-halved"></i> Bảo vệ: <?= (int)($holdPreview['protected_skipped_count'] ?? 0) ?>
+                    </span>
+                    <span class="ha-badge ha-badge--blue">
+                        <i class="fa-solid fa-lock"></i> Đã cọc/TT: <?= (int)($holdPreview['paid_protected_count'] ?? 0) ?>
+                    </span>
+                    <span style="font-size:11.8px;color:#0064d2;font-weight:700">Mở công cụ ▾</span>
+                </div>
+            </summary>
+
+            <div style="margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9">
+                <p class="ha-card-sub" style="margin:0 0 10px">
+                    Bảo vệ tuyệt đối đơn đã đặt cọc/thanh toán và danh sách đơn bảo vệ (<?= count((array)($holdPreview['protected_booking_ids'] ?? [])) ?> đơn). Tối đa <?= (int)($holdPreview['max_limit'] ?? 50) ?> đơn/lượt, có khóa chống chạy trùng;
                     <?php if ($opsHoldSchedActive): ?>
-                        lịch quét tự động máy chủ <code>BookingOne_ReleaseExpiredHolds</code> hiện
-                        <strong style="color:#15803d" title="Lượt chạy gần nhất #<?= (int)($opsHoldSchedLatest['Ma_Lan_Chay'] ?? 0) ?> lúc <?= function_exists('admFormatDateTime') ? e(admFormatDateTime($opsHoldSchedLastTime)) : e($opsHoldSchedLastTime) ?>">đang hoạt động tự động mỗi 5 phút</strong>
-                        (lượt gần nhất #<?= (int)($opsHoldSchedLatest['Ma_Lan_Chay'] ?? 0) ?> cách đây <?= number_format((int)$opsHoldSchedMinutesAgo) ?> phút).
+                        lịch quét tự động mỗi 5 phút hiện <strong style="color:#047857">đang hoạt động</strong> (lượt gần nhất #<?= (int)($opsHoldSchedLatest['Ma_Lan_Chay'] ?? 0) ?> cách đây <?= number_format((int)$opsHoldSchedMinutesAgo) ?> phút).
                     <?php elseif ($opsHoldSchedMinutesAgo !== null): ?>
-                        lịch quét tự động máy chủ <code>BookingOne_ReleaseExpiredHolds</code> hiện
-                        <strong style="color:#b45309">chưa ghi nhận lượt chạy mới trong <?= number_format((int)$opsHoldSchedMinutesAgo) ?> phút qua</strong>
-                        (gần nhất lúc <?= function_exists('admFormatDateTime') ? e(admFormatDateTime($opsHoldSchedLastTime)) : e($opsHoldSchedLastTime) ?>).
+                        lịch quét tự động hiện <strong style="color:#b45309">chưa ghi nhận lượt mới trong <?= number_format((int)$opsHoldSchedMinutesAgo) ?> phút qua</strong> (gần nhất lúc <?= function_exists('admFormatDateTime') ? e(admFormatDateTime($opsHoldSchedLastTime)) : e($opsHoldSchedLastTime) ?>).
                     <?php else: ?>
-                        lịch quét tự động máy chủ <code>BookingOne_ReleaseExpiredHolds</code> hiện
-                        <strong style="color:#b45309">chưa có bản ghi lượt chạy tự động</strong>.
+                        lịch quét tự động hiện <strong style="color:#b45309">chưa có bản ghi lượt chạy</strong>.
                     <?php endif; ?>
                 </p>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-                <span class="ha-badge <?= ((int)($holdPreview['eligible_count'] ?? 0) > 0) ? 'ha-badge--red' : 'ha-badge--green' ?>">
-                    Đủ ĐK giải phóng: <?= (int)($holdPreview['eligible_count'] ?? 0) ?> đơn (<?= (int)($holdPreview['eligible_rooms_total'] ?? 0) ?> phòng)
-                </span>
-                <span class="ha-badge ha-badge--amber">
-                    <i class="fa-solid fa-shield-halved"></i> Khóa bảo vệ: <?= (int)($holdPreview['protected_skipped_count'] ?? 0) ?> đơn
-                </span>
-                <span class="ha-badge ha-badge--blue">
-                    <i class="fa-solid fa-lock"></i> Đã cọc/TT: <?= (int)($holdPreview['paid_protected_count'] ?? 0) ?> đơn
-                </span>
-            </div>
-        </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px">
-            <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#controlled-hold-panel" style="display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center">
-                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-                <input type="hidden" name="action" value="controlled_hold_release">
-                <input type="hidden" name="hold_mode" value="preview">
-                <label class="ha-label" for="opsHoldLimit" style="margin:0">Giới hạn lượt:</label>
-                <select id="opsHoldLimit" name="hold_limit" class="ha-select" style="width:auto;padding:5px 10px">
-                    <?php foreach ([10, 25, 50] as $limOpt): ?>
-                    <option value="<?= $limOpt ?>" <?= $holdPreviewLimit === $limOpt ? 'selected' : '' ?>><?= $limOpt ?> đơn</option>
-                    <?php endforeach; ?>
-                </select>
-                <button type="submit" class="ha-btn ha-btn--outline ha-btn--sm">
-                    <i class="fa-solid fa-magnifying-glass"></i> Xem trước ngay (0 ghi dữ liệu)
-                </button>
-            </form>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px">
+                    <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#controlled-hold-panel" style="display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center">
+                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                        <input type="hidden" name="action" value="controlled_hold_release">
+                        <input type="hidden" name="hold_mode" value="preview">
+                        <label class="ha-label" for="opsHoldLimit" style="margin:0">Giới hạn lượt:</label>
+                        <select id="opsHoldLimit" name="hold_limit" class="ha-select" style="width:auto;padding:5px 10px">
+                            <?php foreach ([10, 25, 50] as $limOpt): ?>
+                            <option value="<?= $limOpt ?>" <?= $holdPreviewLimit === $limOpt ? 'selected' : '' ?>><?= $limOpt ?> đơn</option>
+                            <?php endforeach; ?>
+                        </select>
+                        <button type="submit" class="ha-btn ha-btn--outline ha-btn--sm">
+                            <i class="fa-solid fa-magnifying-glass"></i> Xem trước ngay (0 ghi dữ liệu)
+                        </button>
+                    </form>
 
-            <?php if ($isAdminActor): ?>
-            <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#controlled-hold-panel"
-                  style="display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center"
-                  data-adm-confirm="Thực thi giải phóng <?= (int)($holdPreview['eligible_count'] ?? 0) ?> đơn giữ chỗ quá hạn đủ điều kiện (KHÔNG tác động đơn bảo vệ và đơn đã cọc/thanh toán)?"
-                  data-adm-confirm-title="Giải phóng giữ chỗ quá hạn có kiểm soát"
-                  data-adm-confirm-tone="danger">
-                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-                <input type="hidden" name="action" value="controlled_hold_release">
-                <input type="hidden" name="hold_mode" value="execute">
-                <input type="hidden" name="hold_limit" value="<?= (int)$holdPreviewLimit ?>">
-                <button type="submit" class="ha-btn ha-btn--soft-danger ha-btn--sm" <?= ((int)($holdPreview['eligible_count'] ?? 0) === 0) ? 'disabled style="opacity:.6;cursor:not-allowed"' : '' ?>>
-                    <i class="fa-solid fa-broom"></i> Giải phóng <?= (int)($holdPreview['eligible_count'] ?? 0) ?> đơn đủ điều kiện
-                </button>
-            </form>
-            <?php else: ?>
-            <span class="ha-badge ha-badge--slate" title="Nhân viên vận hành chỉ được xem trước hoặc xử lý từng đơn không thuộc danh sách bảo vệ.">
-                <i class="fa-solid fa-lock"></i> Giải phóng hàng loạt chỉ dành cho Quản trị viên Tổng
-            </span>
-            <?php endif; ?>
-        </div>
+                    <?php if ($isAdminActor): ?>
+                    <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#controlled-hold-panel"
+                          style="display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center"
+                          data-adm-confirm="Thực thi giải phóng <?= (int)($holdPreview['eligible_count'] ?? 0) ?> đơn giữ chỗ quá hạn đủ điều kiện (KHÔNG tác động đơn bảo vệ và đơn đã cọc/thanh toán)?"
+                          data-adm-confirm-title="Giải phóng giữ chỗ quá hạn có kiểm soát"
+                          data-adm-confirm-tone="danger">
+                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                        <input type="hidden" name="action" value="controlled_hold_release">
+                        <input type="hidden" name="hold_mode" value="execute">
+                        <input type="hidden" name="hold_limit" value="<?= (int)$holdPreviewLimit ?>">
+                        <button type="submit" class="ha-btn ha-btn--soft-danger ha-btn--sm" <?= ((int)($holdPreview['eligible_count'] ?? 0) === 0) ? 'disabled style="opacity:.6;cursor:not-allowed"' : '' ?>>
+                            <i class="fa-solid fa-broom"></i> Giải phóng <?= (int)($holdPreview['eligible_count'] ?? 0) ?> đơn đủ điều kiện
+                        </button>
+                    </form>
+                    <?php else: ?>
+                    <span class="ha-badge ha-badge--slate" title="Nhân viên vận hành chỉ được xem trước hoặc xử lý từng đơn không thuộc danh sách bảo vệ.">
+                        <i class="fa-solid fa-lock"></i> Giải phóng hàng loạt chỉ dành cho Quản trị viên Tổng
+                    </span>
+                    <?php endif; ?>
+                </div>
 
-        <details <?= $expandHoldPreview ? 'open' : '' ?>>
-            <summary style="cursor:pointer;font-size:12.6px;font-weight:700;color:#1e3a8a">
-                Chi tiết đối chiếu xem trước (<?= (int)($holdPreview['scanned_total'] ?? 0) ?> đơn hết hạn giữ chỗ được kiểm tra lúc <?= function_exists('admFormatDateTime') ? e(admFormatDateTime((string)($holdPreview['reference_now'] ?? ''))) : e((string)($holdPreview['reference_now'] ?? '')) ?>)
-            </summary>
-            <?php
-            $opsPreviewAll = array_merge(
-                (array)($holdPreview['eligible_items'] ?? []),
-                (array)($holdPreview['protected_items'] ?? []),
-                (array)($holdPreview['paid_blocked_items'] ?? []),
-                (array)($holdPreview['confirmed_blocked_items'] ?? [])
-            );
-            ?>
-            <?php if (empty($opsPreviewAll)): ?>
-                <div style="font-size:12.4px;color:#475569;padding:10px 4px">Hiện không có đơn chờ xác nhận nào quá hạn giữ chỗ.</div>
-            <?php else: ?>
-            <div class="ha-table-wrap" style="margin-top:8px">
-                <table class="adm-table adm-table--dense">
-                    <thead>
-                        <tr>
-                            <th style="width:145px">Đơn đặt phòng</th>
-                            <th>Khách sạn &amp; Lưu trú</th>
-                            <th style="width:130px">Hạn giữ chỗ</th>
-                            <th style="width:130px">Thanh toán</th>
-                            <th style="width:170px">Trạng thái bảo vệ</th>
-                            <th>Lý do</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($opsPreviewAll as $piRow):
-                            $dec = (string)($piRow['decision'] ?? '');
-                            $decBadge = match ($dec) {
-                                'eligible'                  => '<span class="ha-badge ha-badge--red"><i class="fa-solid fa-unlock"></i> Đủ ĐK giải phóng</span>',
-                                'protected_locked'          => '<span class="ha-badge ha-badge--amber"><i class="fa-solid fa-shield-halved"></i> Đơn bảo vệ (Khóa)</span>',
-                                'blocked_paid_or_deposited' => '<span class="ha-badge ha-badge--green"><i class="fa-solid fa-lock"></i> Đã cọc/TT (Bảo vệ)</span>',
-                                default                     => '<span class="ha-badge ha-badge--blue"><i class="fa-solid fa-lock"></i> Đã xác nhận</span>',
-                            };
-                            $piRange = function_exists('admFormatDateRange') ? admFormatDateRange((string)$piRow['checkin'], (string)$piRow['checkout']) : ($piRow['checkin'] . ' → ' . $piRow['checkout']);
-                            $piHold  = function_exists('admFormatDateTime') ? admFormatDateTime((string)$piRow['hold_expires_at']) : (string)$piRow['hold_expires_at'];
-                        ?>
-                        <tr>
-                            <td><span class="adm-code-pill">#<?= (int)$piRow['booking_id'] ?> · <?= e((string)$piRow['booking_code']) ?></span></td>
-                            <td>
-                                <strong><?= e((string)$piRow['hotel_name']) ?></strong>
-                                <div style="font-size:11.6px;color:#475569"><?= e((string)$piRow['room_summary']) ?> · <?= e($piRange) ?></div>
-                            </td>
-                            <td class="adm-nowrap"><?= e($piHold) ?></td>
-                            <td class="adm-nowrap">
-                                <strong><?= formatPrice((float)$piRow['total_amount']) ?></strong>
-                                <div style="font-size:11.4px;color:#15803d">Đã thu: <?= formatPrice((float)$piRow['confirmed_paid']) ?></div>
-                            </td>
-                            <td><?= $decBadge ?></td>
-                            <td style="font-size:12px;color:#334155;white-space:normal">
-                                <div><?= e((string)$piRow['reason']) ?></div>
-                                <?php if ($dec !== 'blocked_paid_or_deposited' && $dec !== 'blocked_confirmed' && (!empty($piRow['stock_release_preview']) || !empty($piRow['pending_tx_impact']))):
-                                    $impParts = [];
-                                    if (!empty($piRow['room_nights_impact'])) {
-                                        $impParts[] = '+' . (int)$piRow['room_nights_impact'] . ' đêm phòng trả kho';
-                                    }
-                                    if (!empty($piRow['stock_release_preview'][0])) {
-                                        $sp0 = $piRow['stock_release_preview'][0];
-                                        $sp0Dt = function_exists('admFormatDate') ? admFormatDate((string)$sp0['ngay_luu_tru']) : date('d/m/Y', strtotime((string)$sp0['ngay_luu_tru']));
-                                        $impParts[] = 'Ngày ' . $sp0Dt . ': ' . (int)$sp0['before_con_trong'] . '→' . (int)$sp0['projected_after_con_trong'] . ' trống';
-                                    }
-                                    if (!empty($piRow['pending_tx_ids'])) {
-                                        $impParts[] = 'Đóng GD chờ #' . implode(', #', (array)$piRow['pending_tx_ids']);
-                                    }
-                                ?>
-                                <div style="font-size:11.3px;color:#0369a1;margin-top:3px">
-                                    <strong>Dự kiến nếu duyệt giải phóng:</strong> <?= e(implode(' · ', $impParts)) ?>
-                                </div>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+                <?php
+                $opsPreviewAll = array_merge(
+                    (array)($holdPreview['eligible_items'] ?? []),
+                    (array)($holdPreview['protected_items'] ?? []),
+                    (array)($holdPreview['paid_blocked_items'] ?? []),
+                    (array)($holdPreview['confirmed_blocked_items'] ?? [])
+                );
+                ?>
+                <?php if (empty($opsPreviewAll)): ?>
+                    <div style="font-size:12.4px;color:#475569;padding:8px 4px">Hiện không có đơn chờ xác nhận nào quá hạn giữ chỗ.</div>
+                <?php else: ?>
+                <div class="ha-table-wrap" style="margin-top:8px">
+                    <table class="adm-table adm-table--dense">
+                        <thead>
+                            <tr>
+                                <th style="width:145px">Đơn đặt phòng</th>
+                                <th>Khách sạn &amp; Lưu trú</th>
+                                <th style="width:130px">Hạn giữ chỗ</th>
+                                <th class="adm-money" style="width:130px">Thanh toán</th>
+                                <th style="width:170px">Trạng thái bảo vệ</th>
+                                <th>Lý do</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($opsPreviewAll as $piRow):
+                                $dec = (string)($piRow['decision'] ?? '');
+                                $decBadge = match ($dec) {
+                                    'eligible'                  => '<span class="ha-badge ha-badge--red"><i class="fa-solid fa-unlock"></i> Đủ ĐK giải phóng</span>',
+                                    'protected_locked'          => '<span class="ha-badge ha-badge--amber"><i class="fa-solid fa-shield-halved"></i> Đơn bảo vệ (Khóa)</span>',
+                                    'blocked_paid_or_deposited' => '<span class="ha-badge ha-badge--green"><i class="fa-solid fa-lock"></i> Đã cọc/TT (Bảo vệ)</span>',
+                                    default                     => '<span class="ha-badge ha-badge--blue"><i class="fa-solid fa-lock"></i> Đã xác nhận</span>',
+                                };
+                                $piRange = function_exists('admFormatDateRange') ? admFormatDateRange((string)$piRow['checkin'], (string)$piRow['checkout']) : ($piRow['checkin'] . ' → ' . $piRow['checkout']);
+                                $piHold  = function_exists('admFormatDateTime') ? admFormatDateTime((string)$piRow['hold_expires_at']) : (string)$piRow['hold_expires_at'];
+                            ?>
+                            <tr>
+                                <td><span class="adm-code-pill">#<?= (int)$piRow['booking_id'] ?> · <?= e((string)$piRow['booking_code']) ?></span></td>
+                                <td>
+                                    <strong><?= e((string)$piRow['hotel_name']) ?></strong>
+                                    <div style="font-size:11.6px;color:#475569"><?= e((string)$piRow['room_summary']) ?> · <?= e($piRange) ?></div>
+                                </td>
+                                <td class="adm-nowrap"><?= e($piHold) ?></td>
+                                <td class="adm-money">
+                                    <strong><?= formatPrice((float)$piRow['total_amount']) ?></strong>
+                                    <div style="font-size:11.4px;color:#047857;font-weight:600">Đã thu: <?= formatPrice((float)$piRow['confirmed_paid']) ?></div>
+                                </td>
+                                <td><?= $decBadge ?></td>
+                                <td style="font-size:12px;color:#334155;white-space:normal">
+                                    <div><?= e((string)$piRow['reason']) ?></div>
+                                    <?php if ($dec !== 'blocked_paid_or_deposited' && $dec !== 'blocked_confirmed' && (!empty($piRow['stock_release_preview']) || !empty($piRow['pending_tx_impact']))):
+                                        $impParts = [];
+                                        if (!empty($piRow['room_nights_impact'])) {
+                                            $impParts[] = '+' . (int)$piRow['room_nights_impact'] . ' đêm phòng trả kho';
+                                        }
+                                        if (!empty($piRow['stock_release_preview'][0])) {
+                                            $sp0 = $piRow['stock_release_preview'][0];
+                                            $sp0Dt = function_exists('admFormatDate') ? admFormatDate((string)$sp0['ngay_luu_tru']) : date('d/m/Y', strtotime((string)$sp0['ngay_luu_tru']));
+                                            $impParts[] = 'Ngày ' . $sp0Dt . ': ' . (int)$sp0['before_con_trong'] . '→' . (int)$sp0['projected_after_con_trong'] . ' trống';
+                                        }
+                                        if (!empty($piRow['pending_tx_ids'])) {
+                                            $impParts[] = 'Đóng GD chờ #' . implode(', #', (array)$piRow['pending_tx_ids']);
+                                        }
+                                    ?>
+                                    <div style="font-size:11.3px;color:#0369a1;margin-top:3px">
+                                        <strong>Dự kiến nếu duyệt giải phóng:</strong> <?= e(implode(' · ', $impParts)) ?>
+                                    </div>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <?php endif; ?>
             </div>
-            <?php endif; ?>
         </details>
     </section>
 
@@ -1025,17 +1028,18 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         </div>
     </section>
 
-    <!-- ═══ BỘ LỌC TRA CỨU ĐƠN ═══ -->
+    <!-- ═══ BỘ LỌC TRA CỨU ĐƠN (Sync data_scope with top tabs, zero duplication) ═══ -->
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/ho-tro-don/" style="display:flex;flex-direction:column;gap:10px">
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;align-items:end">
+            <input type="hidden" name="data_scope" value="<?= e($dataScope) ?>">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end">
                 <div class="adm-filter-field" style="min-width:0">
-                    <label class="ha-label">Mã đơn / Khách / SĐT / Khách sạn</label>
-                    <input type="text" name="keyword" class="ha-input" value="<?= e($keyword) ?>" placeholder="VD: BK2026..., #465, Saigon Luxury...">
+                    <label class="ha-label" for="opsFilterKeyword">Mã đơn / Khách / SĐT / Khách sạn</label>
+                    <input id="opsFilterKeyword" type="text" name="keyword" class="ha-input" value="<?= e($keyword) ?>" placeholder="VD: BK2026..., #465, Saigon Luxury...">
                 </div>
                 <div class="adm-filter-field" style="min-width:0">
-                    <label class="ha-label">Trạng thái đơn</label>
-                    <select name="status" class="ha-select">
+                    <label class="ha-label" for="opsFilterStatus">Trạng thái đơn</label>
+                    <select id="opsFilterStatus" name="status" class="ha-select">
                         <option value="">Tất cả trạng thái</option>
                         <?php foreach ([
                             'cho_xac_nhan'  => 'Chờ xác nhận',
@@ -1049,31 +1053,18 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     </select>
                 </div>
                 <div class="adm-filter-field" style="min-width:0">
-                    <label class="ha-label">Phạm vi dữ liệu</label>
-                    <select name="data_scope" class="ha-select">
-                        <option value="operational" <?= $dataScope === 'operational' ? 'selected' : '' ?>>Vận hành hiện tại (<?= (int)$opsScopeCounts['operational'] ?>)</option>
-                        <option value="historical_demo" <?= $dataScope === 'historical_demo' ? 'selected' : '' ?>>Lịch sử mẫu (<?= (int)$opsScopeCounts['historical_demo'] ?>)</option>
-                        <option value="all" <?= $dataScope === 'all' ? 'selected' : '' ?>>Toàn bộ dữ liệu (<?= (int)$opsScopeCounts['all'] ?>)</option>
-                        <?php if (!in_array($dataScope, ['operational', 'historical_demo', 'all'], true)): ?>
-                        <option value="<?= e($dataScope) ?>" selected><?= e((string)($scopeMeta['label'] ?? $dataScope)) ?></option>
-                        <?php endif; ?>
-                    </select>
+                    <label class="ha-label" for="opsFilterFrom">Nhận phòng từ ngày</label>
+                    <input id="opsFilterFrom" type="date" name="date_from" class="ha-input" value="<?= e($dateFrom) ?>" style="min-width:0;width:100%">
+                </div>
+                <div class="adm-filter-field" style="min-width:0">
+                    <label class="ha-label" for="opsFilterTo">Nhận phòng đến ngày</label>
+                    <input id="opsFilterTo" type="date" name="date_to" class="ha-input" value="<?= e($dateTo) ?>" style="min-width:0;width:100%">
                 </div>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end">
-                <div class="adm-filter-field" style="min-width:0">
-                    <label class="ha-label">Nhận phòng từ ngày</label>
-                    <input type="date" name="date_from" class="ha-input" value="<?= e($dateFrom) ?>" aria-label="Từ ngày" style="min-width:0;width:100%">
-                </div>
-                <div class="adm-filter-field" style="min-width:0">
-                    <label class="ha-label">Nhận phòng đến ngày</label>
-                    <input type="date" name="date_to" class="ha-input" value="<?= e($dateTo) ?>" aria-label="Đến ngày" style="min-width:0;width:100%">
-                </div>
-                <div style="display:flex;align-items:center;min-height:38px">
-                    <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.8px;font-weight:700;color:#b91c1c;cursor:pointer;padding:7px 11px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca">
-                        <input type="checkbox" name="overdue" value="1" <?= $overdueOnly ? 'checked' : '' ?>> Chỉ hiển thị đơn quá hạn
-                    </label>
-                </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+                <label for="opsFilterOverdue" style="display:inline-flex;align-items:center;gap:7px;font-size:12.8px;font-weight:700;color:#b91c1c;cursor:pointer;padding:7px 11px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca">
+                    <input id="opsFilterOverdue" type="checkbox" name="overdue" value="1" <?= $overdueOnly ? 'checked' : '' ?>> Chỉ hiển thị đơn quá hạn
+                </label>
                 <div class="adm-filter-actions" style="justify-content:flex-end">
                     <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Tra cứu</button>
                     <a href="<?= BASE_URL ?>admin/ho-tro-don/?data_scope=<?= urlencode($dataScope) ?>" class="ha-btn ha-btn--soft">Đặt lại</a>
@@ -1190,8 +1181,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <div class="ha-field-lbl">Tổng giá trị đơn</div>
                         <div class="ha-field-val"><?= formatPrice((float)$bk['Tong_Tien']) ?></div>
                         <?php if ($opsIsLoyalty): ?>
-                        <div style="font-size:11.3px;color:#7c3aed;font-weight:700;margin-top:3px">
-                            <i class="fa-solid fa-coins"></i> Đổi điểm thưởng: <?= $opsRedeemed > 0 ? ('-' . number_format($opsRedeemed, 0, ',', '.') . ' điểm') : 'DIEM_THUONG' ?><?= $opsDiscAmt > 0.01 ? (' (-' . formatPrice($opsDiscAmt) . ')') : '' ?>
+                        <div style="font-size:11.3px;color:#0064d2;font-weight:700;margin-top:3px">
+                            <i class="fa-solid fa-coins"></i> Đổi điểm thưởng: <?= $opsRedeemed > 0 ? ('-' . number_format($opsRedeemed, 0, ',', '.') . ' điểm') : 'Điểm thưởng' ?><?= $opsDiscAmt > 0.01 ? (' (-' . formatPrice($opsDiscAmt) . ')') : '' ?>
                         </div>
                         <?php elseif ($opsDiscAmt > 0.01): ?>
                         <div style="font-size:11.3px;color:#15803d;font-weight:700;margin-top:3px">
@@ -1278,7 +1269,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                         <input type="hidden" name="action" value="support_cancel">
                         <input type="hidden" name="booking_id" value="<?= $bid ?>">
-                        <input type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Lý do hỗ trợ hủy đơn (tối thiểu 5 ký tự)..." style="flex:1;min-width:210px">
+                        <label for="opsCancelReason_<?= $bid ?>" class="sr-only">Lý do hỗ trợ hủy đơn #<?= $bid ?></label>
+                        <input id="opsCancelReason_<?= $bid ?>" type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Lý do hỗ trợ hủy đơn (tối thiểu 5 ký tự)..." style="flex:1;min-width:210px">
                         <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-danger"><i class="fa-solid fa-ban"></i> Hỗ trợ hủy đơn</button>
                     </form>
 
@@ -1288,10 +1280,13 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                         <input type="hidden" name="action" value="support_change_date">
                         <input type="hidden" name="booking_id" value="<?= $bid ?>">
-                        <input type="date" name="new_checkin" class="ha-input" value="<?= e((string)$bk['Ngay_Nhan_Phong']) ?>" style="width:auto" aria-label="Ngày nhận mới">
-                        <input type="date" name="new_checkout" class="ha-input" value="<?= e((string)$bk['Ngay_Tra_Phong']) ?>" style="width:auto" aria-label="Ngày trả mới">
-                        <input type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Lý do đổi ngày (tối thiểu 5 ký tự)..." style="flex:1;min-width:170px">
-                        <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary"><i class="fa-solid fa-calendar-pen"></i> Đổi ngày</button>
+                        <label for="opsChgCi_<?= $bid ?>" class="sr-only">Ngày nhận phòng mới đơn #<?= $bid ?></label>
+                        <input id="opsChgCi_<?= $bid ?>" type="date" name="new_checkin" class="ha-input" value="<?= e((string)$bk['Ngay_Nhan_Phong']) ?>" style="width:auto">
+                        <label for="opsChgCo_<?= $bid ?>" class="sr-only">Ngày trả phòng mới đơn #<?= $bid ?></label>
+                        <input id="opsChgCo_<?= $bid ?>" type="date" name="new_checkout" class="ha-input" value="<?= e((string)$bk['Ngay_Tra_Phong']) ?>" style="width:auto">
+                        <label for="opsChgReason_<?= $bid ?>" class="sr-only">Lý do đổi ngày đơn #<?= $bid ?></label>
+                        <input id="opsChgReason_<?= $bid ?>" type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Lý do đổi ngày (tối thiểu 5 ký tự)..." style="flex:1;min-width:170px">
+                        <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary"><i class="fa-solid fa-calendar-days"></i> Đổi ngày</button>
                     </form>
 
                     <!-- Giải phóng giữ chỗ quá hạn (có chốt bảo vệ cho danh sách đơn trọng yếu #465) -->
@@ -1308,7 +1303,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 <input type="hidden" name="booking_id" value="<?= $bid ?>">
                                 <input type="hidden" name="allow_protected_override" value="1">
                                 <span class="ha-badge ha-badge--amber"><i class="fa-solid fa-shield-halved"></i> Khóa đơn bảo vệ</span>
-                                <input type="text" name="override_reason" required minlength="8" class="ha-input" placeholder="Lý do Quản trị viên ghi đè (>= 8 ký tự)..." style="flex:1;min-width:210px">
+                                <label for="opsOvReason_<?= $bid ?>" class="sr-only">Lý do ghi đè khóa bảo vệ đơn #<?= $bid ?></label>
+                                <input id="opsOvReason_<?= $bid ?>" type="text" name="override_reason" required minlength="8" class="ha-input" placeholder="Lý do Quản trị viên ghi đè (>= 8 ký tự)..." style="flex:1;min-width:210px">
                                 <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-danger"><i class="fa-solid fa-unlock-keyhole"></i> Ghi đè &amp; giải phóng</button>
                             </form>
                             <?php else: ?>
@@ -1344,7 +1340,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                             <input type="hidden" name="action" value="mark_no_show">
                             <input type="hidden" name="booking_id" value="<?= $bid ?>">
-                            <input type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Ghi chú khách không đến nhận phòng (tối thiểu 5 ký tự)..." style="flex:1;min-width:210px">
+                            <label for="opsNoShowReason_<?= $bid ?>" class="sr-only">Ghi chú khách không đến nhận phòng đơn #<?= $bid ?></label>
+                            <input id="opsNoShowReason_<?= $bid ?>" type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Ghi chú khách không đến nhận phòng (tối thiểu 5 ký tự)..." style="flex:1;min-width:210px">
                             <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-amber"><i class="fa-solid fa-user-slash"></i> Đánh dấu khách không đến</button>
                         </form>
                         <?php else: ?>
@@ -1369,28 +1366,29 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php endif; ?>
     </section>
 
-    <!-- ═══ [BC174 WR-POST-006] YÊU CẦU ĐỔI NGÀY LƯU TRÚ (YEU_CAU_DOI_NGAY) ═══ -->
-    <section id="reschedule-requests" class="ha-card" data-table="YEU_CAU_DOI_NGAY" style="border-color:#f59e0b">
+    <!-- ═══ YÊU CẦU ĐỔI NGÀY LƯU TRÚ ═══ -->
+    <section id="reschedule-requests" class="ha-card" style="border-color:<?= $pendingReschedReqCount > 0 ? '#fcd34d' : '#e2e8f0' ?>;<?= $pendingReschedReqCount > 0 ? 'border-left:3px solid #d97706;' : '' ?>">
         <div class="ha-card-head">
             <div>
-                <h2 class="ha-card-title" style="color:#b45309">
-                    <i class="fa-solid fa-calendar-days"></i> Yêu cầu đổi ngày lưu trú (YEU_CAU_DOI_NGAY · <?= count($rescheduleRequests) ?>)
+                <h2 class="ha-card-title" style="color:#0f172a">
+                    <i class="fa-solid fa-calendar-days" style="color:#64748b;margin-right:6px"></i>Yêu cầu đổi ngày lưu trú (<?= count($rescheduleRequests) ?>)
                 </h2>
                 <p class="ha-card-sub">
-                    Hàng đợi xét duyệt yêu cầu thay đổi ngày nhận/trả phòng (hỗ trợ đơn 1 hoặc nhiều hạng phòng). Khi duyệt, hệ thống tự động khóa &amp; dịch chuyển tồn phòng nguyên tử, tính lại giá live và mở thanh toán phần chênh lệch tăng qua VNPAY (không tự đánh dấu đã thanh toán).
+                    Hàng đợi xét duyệt yêu cầu thay đổi ngày nhận/trả phòng (hỗ trợ đơn 1 hoặc nhiều hạng phòng). Khi duyệt, hệ thống tự động dịch chuyển tồn phòng nguyên tử, tính lại giá và mở thanh toán phần chênh lệch tăng qua VNPAY.
                 </p>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                 <span class="ha-badge <?= $pendingReschedReqCount > 0 ? 'ha-badge--amber' : 'ha-badge--green' ?>">
+                    <i class="fa-solid <?= $pendingReschedReqCount > 0 ? 'fa-clock' : 'fa-circle-check' ?>"></i>
                     Chờ duyệt: <?= $pendingReschedReqCount ?>
                 </span>
             </div>
         </div>
         <?php if (!$hasReschedReqTable): ?>
-            <div class="ha-empty"><p>Bảng YEU_CAU_DOI_NGAY đang chờ đồng bộ cấu trúc dữ liệu.</p></div>
+            <div class="ha-empty"><p>Hệ thống yêu cầu đổi ngày lưu trú đang chờ đồng bộ cấu trúc dữ liệu.</p></div>
         <?php elseif (empty($rescheduleRequests)): ?>
             <?= function_exists('admRenderEmptyState')
-                ? admRenderEmptyState('Chưa có yêu cầu đổi ngày lưu trú nào', 'Khi khách hàng gửi yêu cầu đổi ngày lưu trú theo chế độ cần xét duyệt, danh sách sẽ hiển thị tại đây để Operator / Admin Tổng và HotelAdmin xử lý.', 'fa-calendar-days')
+                ? admRenderEmptyState('Chưa có yêu cầu đổi ngày lưu trú nào', 'Khi khách hàng gửi yêu cầu đổi ngày lưu trú cần xét duyệt, danh sách sẽ hiển thị tại đây để nhân viên vận hành và khách sạn xử lý.', 'fa-calendar-days')
                 : '<div class="ha-empty"><p>Chưa có yêu cầu đổi ngày lưu trú nào.</p></div>' ?>
         <?php else: ?>
         <div class="ha-table-wrap">
@@ -1400,10 +1398,10 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <th style="width:155px">Yêu cầu &amp; Đơn</th>
                         <th>Khách sạn, Phòng &amp; Khách</th>
                         <th style="width:190px">Ngày cũ → Ngày mới</th>
-                        <th style="width:140px">Chênh lệch</th>
+                        <th class="adm-money" style="width:140px">Chênh lệch</th>
                         <th style="width:145px">Trạng thái</th>
                         <th>Lý do &amp; Người xử lý</th>
-                        <th class="adm-col-actions" style="width:280px">Xử lý yêu cầu</th>
+                        <th class="adm-col-actions" style="width:210px">Xử lý yêu cầu</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -1442,21 +1440,21 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         </td>
                         <td style="font-size:12px">
                             <div style="color:#64748b"><?= e($drOldCi) ?> → <?= e($drOldCo) ?> (<?= (int)$dr['So_Dem_Cu'] ?>đ)</div>
-                            <div style="color:#0284c7;font-weight:800"><?= e($drNewCi) ?> → <?= e($drNewCo) ?> (<?= (int)$dr['So_Dem_Moi'] ?>đ)</div>
+                            <div style="color:#0064d2;font-weight:800"><?= e($drNewCi) ?> → <?= e($drNewCo) ?> (<?= (int)$dr['So_Dem_Moi'] ?>đ)</div>
                             <?php if ($drSt === 'cho_duyet' && !empty($dr['Han_Xu_Ly'])): ?>
-                            <div style="font-size:11px;color:#b45309;font-weight:700">Hạn: <?= function_exists('admFormatDateTime') ? e(admFormatDateTime((string)$dr['Han_Xu_Ly'])) : e((string)$dr['Han_Xu_Ly']) ?></div>
+                            <div style="font-size:11px;color:#b45309;font-weight:700"><i class="fa-regular fa-clock"></i> Hạn: <?= function_exists('admFormatDateTime') ? e(admFormatDateTime((string)$dr['Han_Xu_Ly'])) : e((string)$dr['Han_Xu_Ly']) ?></div>
                             <?php endif; ?>
                         </td>
-                        <td class="adm-nowrap">
-                            <strong style="color:<?= $drDiff > 0.01 ? '#ea580c' : ($drDiff < -0.01 ? '#15803d' : '#475569') ?>">
+                        <td class="adm-money">
+                            <strong style="color:<?= $drDiff > 0.01 ? '#b45309' : ($drDiff < -0.01 ? '#047857' : '#475569') ?>">
                                 <?= $drDiff > 0.01 ? '+' : '' ?><?= formatPrice($drDiff) ?>
                             </strong>
-                            <div style="font-size:11.2px;color:#64748b">Cũ: <?= formatPrice((float)$dr['Tong_Tien_Cu']) ?></div>
+                            <div style="font-size:11.2px;color:#64748b;font-weight:500">Cũ: <?= formatPrice((float)$dr['Tong_Tien_Cu']) ?></div>
                             <div style="font-size:11.2px;color:#0f172a;font-weight:700">Mới: <?= formatPrice((float)$dr['Tong_Tien_Moi']) ?></div>
                             <?php if ($drDue > 0.01): ?>
-                            <div style="font-size:10.8px;color:#dc2626">Thiếu VNPAY: <?= formatPrice($drDue) ?></div>
+                            <div style="font-size:10.8px;color:#b91c1c">Thiếu VNPAY: <?= formatPrice($drDue) ?></div>
                             <?php elseif ($drOver > 0.01): ?>
-                            <div style="font-size:10.8px;color:#0284c7">Trả dư: <?= formatPrice($drOver) ?></div>
+                            <div style="font-size:10.8px;color:#0369a1">Trả dư: <?= formatPrice($drOver) ?></div>
                             <?php endif; ?>
                         </td>
                         <td>
@@ -1483,32 +1481,28 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         </td>
                         <td class="adm-col-actions">
                             <?php if ($drSt === 'cho_duyet'): ?>
-                            <div style="display:flex;flex-direction:column;gap:6px;align-items:stretch">
+                            <div style="display:inline-flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap">
                                 <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#reschedule-requests"
-                                      style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+                                      style="display:inline;margin:0"
+                                      data-adm-confirm-title="Duyệt &amp; áp dụng đổi ngày #DN<?= $drId ?>"
+                                      data-adm-confirm="Duyệt yêu cầu đổi ngày #DN<?= $drId ?> cho đơn <?= e((string)$dr['Ma_Don_Dat_Phong']) ?> sang <?= e($drNewCi) ?> → <?= e($drNewCo) ?>? Hệ thống sẽ dịch chuyển tồn phòng nguyên tử cho toàn bộ hạng phòng và cập nhật công nợ.">
                                     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                                     <input type="hidden" name="action" value="approve_date_change_request">
                                     <input type="hidden" name="request_id" value="<?= $drId ?>">
-                                    <input type="text" name="ly_do" class="ha-input" placeholder="Ghi chú duyệt (tùy chọn)..." style="flex:1;min-width:120px;padding:4px 7px;font-size:11.8px">
-                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--emerald"
-                                            data-adm-confirm-title="Duyệt &amp; áp dụng đổi ngày #DN<?= $drId ?>"
-                                            data-adm-confirm="Duyệt yêu cầu đổi ngày #DN<?= $drId ?> cho đơn <?= e((string)$dr['Ma_Don_Dat_Phong']) ?> sang <?= e($drNewCi) ?> → <?= e($drNewCo) ?>? Hệ thống sẽ dịch chuyển tồn phòng nguyên tử cho toàn bộ hạng phòng và cập nhật công nợ.">
-                                        <i class="fa-solid fa-check"></i> Duyệt &amp; áp dụng
+                                    <input type="hidden" name="ly_do" value="">
+                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary">
+                                        <i class="fa-solid fa-check"></i> Duyệt
                                     </button>
                                 </form>
-                                <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#reschedule-requests"
-                                      style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
-                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-                                    <input type="hidden" name="action" value="reject_date_change_request">
-                                    <input type="hidden" name="request_id" value="<?= $drId ?>">
-                                    <input type="text" name="ly_do" required minlength="4" class="ha-input" placeholder="Lý do từ chối (>= 4 ký tự)..." style="flex:1;min-width:120px;padding:4px 7px;font-size:11.8px;border-color:#fca5a5">
-                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-danger"
-                                            data-adm-confirm-title="Từ chối yêu cầu đổi ngày #DN<?= $drId ?>"
-                                            data-adm-confirm="Xác nhận TỪ CHỐI yêu cầu đổi ngày #DN<?= $drId ?> của đơn <?= e((string)$dr['Ma_Don_Dat_Phong']) ?>? Đơn và tồn phòng gốc sẽ giữ nguyên."
-                                            data-adm-confirm-tone="danger">
-                                        <i class="fa-solid fa-xmark"></i> Từ chối
-                                    </button>
-                                </form>
+                                <button type="button" class="ha-btn ha-btn--sm ha-btn--soft-danger"
+                                        data-ops-reject-open="1"
+                                        data-reject-action="reject_date_change_request"
+                                        data-reject-id="<?= $drId ?>"
+                                        data-reject-minlen="4"
+                                        data-reject-anchor="#reschedule-requests"
+                                        data-reject-title="Từ chối yêu cầu đổi ngày #DN<?= $drId ?> (<?= e((string)$dr['Ma_Don_Dat_Phong']) ?>)">
+                                    <i class="fa-solid fa-xmark"></i> Từ chối
+                                </button>
                             </div>
                             <?php else: ?>
                             <span class="ha-badge ha-badge--slate">Đã khóa xử lý</span>
@@ -1522,12 +1516,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php endif; ?>
     </section>
 
-    <!-- ═══ [BC172 Wave 4 / WR-ADM-014] YÊU CẦU GIA HẠN LƯU TRÚ ═══ -->
-    <section id="extension-requests" class="ha-card" data-table="YEU_CAU_GIA_HAN" style="border-color:#93c5fd">
+    <!-- ═══ YÊU CẦU GIA HẠN LƯU TRÚ ═══ -->
+    <section id="extension-requests" class="ha-card" style="border-color:<?= $pendingExtReqCount > 0 ? '#bfdbfe' : '#e2e8f0' ?>;<?= $pendingExtReqCount > 0 ? 'border-left:3px solid #0064d2;' : '' ?>">
         <div class="ha-card-head">
             <div>
-                <h2 class="ha-card-title" style="color:#1d4ed8">
-                    <i class="fa-solid fa-calendar-plus"></i> Yêu cầu gia hạn lưu trú (<?= count($extensionRequests) ?>)
+                <h2 class="ha-card-title" style="color:#0f172a">
+                    <i class="fa-solid fa-calendar-plus" style="color:#64748b;margin-right:6px"></i>Yêu cầu gia hạn lưu trú (<?= count($extensionRequests) ?>)
                 </h2>
                 <p class="ha-card-sub">
                     Theo dõi và xét duyệt các yêu cầu gia hạn ngày trả phòng từ khách hàng. Khi duyệt áp dụng, hệ thống tự động kiểm tra tồn phòng, lịch giá từng đêm, thuế/phí và cập nhật công nợ thanh toán trực tuyến qua VNPay.
@@ -1535,6 +1529,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                 <span class="ha-badge <?= $pendingExtReqCount > 0 ? 'ha-badge--amber' : 'ha-badge--green' ?>">
+                    <i class="fa-solid <?= $pendingExtReqCount > 0 ? 'fa-clock' : 'fa-circle-check' ?>"></i>
                     Chờ duyệt: <?= $pendingExtReqCount ?>
                 </span>
             </div>
@@ -1553,10 +1548,10 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <th style="width:155px">Yêu cầu &amp; Đơn</th>
                         <th>Khách sạn &amp; Khách hàng</th>
                         <th style="width:180px">Ngày gia hạn</th>
-                        <th style="width:130px">Chi phí dự kiến</th>
+                        <th class="adm-money" style="width:130px">Chi phí dự kiến</th>
                         <th style="width:150px">Trạng thái</th>
                         <th>Ghi chú &amp; Người xử lý</th>
-                        <th class="adm-col-actions" style="width:280px">Xử lý yêu cầu</th>
+                        <th class="adm-col-actions" style="width:210px">Xử lý yêu cầu</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -1592,11 +1587,11 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         </td>
                         <td style="font-size:12.2px">
                             <div><strong><?= e($erOld) ?> → <?= e($erNew) ?></strong></div>
-                            <div style="color:#0284c7;font-weight:700">+<?= (int)$er['So_Dem_Them'] ?> đêm</div>
+                            <div style="color:#0064d2;font-weight:700">+<?= (int)$er['So_Dem_Them'] ?> đêm</div>
                         </td>
-                        <td class="adm-nowrap">
-                            <strong style="color:#ea580c"><?= formatPrice((float)$er['Chi_Phi_Du_Kien']) ?></strong>
-                            <div style="font-size:11.2px;color:#64748b">Tổng đơn: <?= formatPrice((float)$er['Tong_Tien']) ?></div>
+                        <td class="adm-money">
+                            <strong style="color:#0f172a"><?= formatPrice((float)$er['Chi_Phi_Du_Kien']) ?></strong>
+                            <div style="font-size:11.2px;color:#64748b;font-weight:500">Tổng đơn: <?= formatPrice((float)$er['Tong_Tien']) ?></div>
                         </td>
                         <td>
                             <span class="ha-badge <?= e($erMeta['badge_class']) ?>">
@@ -1617,43 +1612,44 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         </td>
                         <td class="adm-col-actions">
                             <?php if ($erSt === 'cho_duyet' || $erSt === 'da_duyet'): ?>
-                            <div style="display:flex;flex-direction:column;gap:6px;align-items:stretch">
+                            <div style="display:inline-flex;gap:6px;align-items:center;justify-content:flex-end">
                                 <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#extension-requests"
-                                      style="display:flex;gap:5px;flex-wrap:wrap;align-items:center"
+                                      style="display:inline;margin:0"
                                       data-adm-confirm="Duyệt và áp dụng gia hạn yêu cầu #YC<?= $erId ?> cho đơn <?= e((string)$er['Ma_Don_Dat_Phong']) ?> (+<?= (int)$er['So_Dem_Them'] ?> đêm đến <?= e($erNew) ?>)? Hệ thống sẽ giữ thêm tồn phòng và cập nhật công nợ thanh toán."
                                       data-adm-confirm-title="Duyệt &amp; áp dụng gia hạn lưu trú">
                                     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                                     <input type="hidden" name="action" value="approve_extension_request">
                                     <input type="hidden" name="request_id" value="<?= $erId ?>">
-                                    <input type="text" name="ly_do" class="ha-input" placeholder="Ghi chú duyệt (tùy chọn)..." style="flex:1;min-width:120px;padding:4px 7px;font-size:11.8px">
+                                    <input type="hidden" name="ly_do" value="">
                                     <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary">
-                                        <i class="fa-solid fa-check"></i> Duyệt &amp; áp dụng
+                                        <i class="fa-solid fa-check"></i> Duyệt
                                     </button>
                                 </form>
-                                <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
-                                    <?php if ($erSt === 'cho_duyet'): ?>
-                                    <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#extension-requests" style="margin:0">
-                                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-                                        <input type="hidden" name="action" value="mark_extension_approved">
-                                        <input type="hidden" name="request_id" value="<?= $erId ?>">
-                                        <button type="submit" class="ha-btn ha-btn--sm ha-btn--outline" title="Chuyển sang trạng thái Đã duyệt trước khi áp dụng tồn phòng">
-                                            <i class="fa-solid fa-thumbs-up"></i> Duyệt chờ xử lý
+                                <div class="adm-action-menu">
+                                    <button type="button" class="adm-action-menu-trigger" data-adm-menu-toggle aria-expanded="false" aria-haspopup="menu">
+                                        Thêm <i class="fa-solid fa-chevron-down" style="font-size:10px"></i>
+                                    </button>
+                                    <div class="adm-action-menu-list" role="menu">
+                                        <?php if ($erSt === 'cho_duyet'): ?>
+                                        <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#extension-requests" style="margin:0">
+                                            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                            <input type="hidden" name="action" value="mark_extension_approved">
+                                            <input type="hidden" name="request_id" value="<?= $erId ?>">
+                                            <button type="submit" class="adm-action-menu-item" role="menuitem">
+                                                <i class="fa-solid fa-thumbs-up" style="width:14px"></i> Duyệt chờ xử lý
+                                            </button>
+                                        </form>
+                                        <?php endif; ?>
+                                        <button type="button" class="adm-action-menu-item adm-action-menu-item--danger" role="menuitem"
+                                                data-ops-reject-open="1"
+                                                data-reject-action="reject_extension_request"
+                                                data-reject-id="<?= $erId ?>"
+                                                data-reject-minlen="5"
+                                                data-reject-anchor="#extension-requests"
+                                                data-reject-title="Từ chối yêu cầu gia hạn #YC<?= $erId ?> (<?= e((string)$er['Ma_Don_Dat_Phong']) ?>)">
+                                            <i class="fa-solid fa-xmark" style="width:14px"></i> Từ chối yêu cầu
                                         </button>
-                                    </form>
-                                    <?php endif; ?>
-                                    <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#extension-requests"
-                                          style="display:flex;gap:5px;flex:1;min-width:160px;align-items:center"
-                                          data-adm-confirm="Xác nhận TỪ CHỐI yêu cầu gia hạn #YC<?= $erId ?> của đơn <?= e((string)$er['Ma_Don_Dat_Phong']) ?>?"
-                                          data-adm-confirm-title="Từ chối yêu cầu gia hạn"
-                                          data-adm-confirm-tone="danger">
-                                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-                                        <input type="hidden" name="action" value="reject_extension_request">
-                                        <input type="hidden" name="request_id" value="<?= $erId ?>">
-                                        <input type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Lý do từ chối (>= 5 ký tự)..." style="flex:1;min-width:110px;padding:4px 7px;font-size:11.8px">
-                                        <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-danger">
-                                            <i class="fa-solid fa-xmark"></i> Từ chối
-                                        </button>
-                                    </form>
+                                    </div>
                                 </div>
                             </div>
                             <?php else: ?>
@@ -1723,7 +1719,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                                 <input type="hidden" name="action" value="late_payment_accept">
                                 <input type="hidden" name="booking_id" value="<?= (int)$le['Ma_Dat_Phong'] ?>">
-                                <input type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Ghi chú kiểm tra chứng từ..." style="width:160px;padding:5px 8px;font-size:12px">
+                                <label for="opsLateAcc_<?= (int)$le['Ma_Dat_Phong'] ?>" class="sr-only">Ghi chú tiếp nhận thanh toán muộn đơn #<?= (int)$le['Ma_Dat_Phong'] ?></label>
+                                <input id="opsLateAcc_<?= (int)$le['Ma_Dat_Phong'] ?>" type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Ghi chú kiểm tra chứng từ..." style="width:160px;padding:5px 8px;font-size:12px">
                                 <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary">Tiếp nhận</button>
                             </form>
                             <?php elseif ($le['Trang_Thai_Xu_Ly'] === 'dang_tiep_nhan'): ?>
@@ -1731,7 +1728,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                                 <input type="hidden" name="action" value="late_payment_queue_refund">
                                 <input type="hidden" name="booking_id" value="<?= (int)$le['Ma_Dat_Phong'] ?>">
-                                <input type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Lý do chuyển hoàn tiền..." style="width:160px;padding:5px 8px;font-size:12px">
+                                <label for="opsLateRef_<?= (int)$le['Ma_Dat_Phong'] ?>" class="sr-only">Lý do chuyển hoàn tiền đơn #<?= (int)$le['Ma_Dat_Phong'] ?></label>
+                                <input id="opsLateRef_<?= (int)$le['Ma_Dat_Phong'] ?>" type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Lý do chuyển hoàn tiền..." style="width:160px;padding:5px 8px;font-size:12px">
                                 <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-danger">Chuyển hoàn tiền</button>
                             </form>
                             <?php else: ?>
@@ -1766,7 +1764,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <th>Người xử lý</th>
                         <th>Thao tác</th>
                         <th>Lịch lưu trú trước → sau</th>
-                        <th>Chênh lệch</th>
+                        <th class="adm-money">Chênh lệch</th>
                         <th>Lý do</th>
                     </tr>
                 </thead>
@@ -1788,9 +1786,9 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <td><?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('support_op', (string)$h['Thao_Tac']) : e((string)$h['Thao_Tac']) ?></td>
                         <td style="font-size:12px">
                             <div>Trước: <?= e($oldRng) ?></div>
-                            <div style="color:#0284c7;font-weight:600">Sau: <?= e($newRng) ?></div>
+                            <div style="color:#0064d2;font-weight:600">Sau: <?= e($newRng) ?></div>
                         </td>
-                        <td class="adm-nowrap"><strong><?= formatPrice((float)$h['Chenh_Lech_Tien']) ?></strong></td>
+                        <td class="adm-money"><?= formatPrice((float)$h['Chenh_Lech_Tien']) ?></td>
                         <td style="font-size:12.3px"><?= e(function_exists('formatEmbeddedIsoDatesToVn') ? formatEmbeddedIsoDatesToVn((string)$h['Ly_Do']) : (string)$h['Ly_Do']) ?></td>
                     </tr>
                     <?php endforeach; ?>
@@ -1799,5 +1797,65 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         </div>
         <?php endif; ?>
     </section>
+
+    <!-- Reusable CSP-safe Reject Request Modal (Date-change & Extension requests) -->
+    <div class="ha-modal-backdrop" id="opsRejectRequestModal" role="dialog" aria-modal="true" aria-labelledby="opsRejectModalTitle">
+        <div class="ha-modal">
+            <div class="ha-modal-head">
+                <h3 id="opsRejectModalTitle">Từ chối yêu cầu</h3>
+                <button type="button" class="ha-modal-close" data-ha-modal-close="opsRejectRequestModal" aria-label="Đóng">&times;</button>
+            </div>
+            <form method="POST" id="opsRejectRequestForm" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" id="opsRejectActionInput" value="">
+                <input type="hidden" name="request_id" id="opsRejectIdInput" value="0">
+                <div class="ha-modal-body" style="display:flex;flex-direction:column;gap:10px">
+                    <p style="margin:0;font-size:13px;color:#475569">
+                        Đơn đặt phòng và tồn phòng gốc sẽ được giữ nguyên sau khi từ chối. Vui lòng ghi rõ lý do gửi khách hàng.
+                    </p>
+                    <div>
+                        <label class="ha-label" for="opsRejectReasonInput">Lý do từ chối *</label>
+                        <textarea id="opsRejectReasonInput" name="ly_do" rows="3" required minlength="4" maxlength="300" class="ha-textarea" placeholder="Nhập lý do từ chối cụ thể..."></textarea>
+                    </div>
+                </div>
+                <div class="ha-modal-foot">
+                    <button type="button" class="ha-btn ha-btn--soft" data-ha-modal-close="opsRejectRequestModal">Hủy</button>
+                    <button type="submit" class="ha-btn ha-btn--soft-danger"><i class="fa-solid fa-xmark"></i> Xác nhận từ chối</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+(function () {
+    var baseAction = <?= json_encode(BASE_URL . 'admin/ho-tro-don/' . $formQuerySuffix, JSON_UNESCAPED_SLASHES) ?>;
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-ops-reject-open]');
+        if (!btn) return;
+        var form = document.getElementById('opsRejectRequestForm');
+        var actInp = document.getElementById('opsRejectActionInput');
+        var idInp = document.getElementById('opsRejectIdInput');
+        var reasonInp = document.getElementById('opsRejectReasonInput');
+        var titleEl = document.getElementById('opsRejectModalTitle');
+        if (!form || !actInp || !idInp || !reasonInp) return;
+
+        actInp.value = btn.getAttribute('data-reject-action') || '';
+        idInp.value = btn.getAttribute('data-reject-id') || '0';
+        var minLen = parseInt(btn.getAttribute('data-reject-minlen') || '4', 10) || 4;
+        reasonInp.minLength = minLen;
+        reasonInp.value = '';
+        var anchor = btn.getAttribute('data-reject-anchor') || '';
+        form.setAttribute('action', baseAction + anchor);
+        if (titleEl) titleEl.textContent = btn.getAttribute('data-reject-title') || 'Từ chối yêu cầu';
+
+        if (typeof window.haOpenModal === 'function') {
+            window.haOpenModal('opsRejectRequestModal');
+        } else {
+            var m = document.getElementById('opsRejectRequestModal');
+            if (m) m.classList.add('is-open');
+        }
+        setTimeout(function () { reasonInp.focus(); }, 60);
+    });
+})();
+</script>
 <?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

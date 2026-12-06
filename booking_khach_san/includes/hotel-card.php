@@ -1,17 +1,20 @@
 <?php
 /**
- * includes/hotel-card.php — [BC86.2] Card khách sạn 3 cột kiểu Traveloka (Ảnh trái · Thông tin giữa · Giá/CTA phải)
- * Không hiển thị số lượng hạng phòng, không nhồi mô tả dài, không hiển thị giá/đánh giá giả.
+ * includes/hotel-card.php — [BC86.2 / BC175] Card chỗ nghỉ chuẩn OTA 3 cột:
+ * Ảnh cố định 4:3 (tối đa 1 nhãn loại hình) · Thông tin cốt lõi · Đánh giá & Giá duy nhất + CTA.
+ * Không badge nội bộ/kỹ thuật, không lặp giá, không hiển thị giá/đánh giá giả.
  */
 if (!isset($ks)) return;
 if (!function_exists('boResolveHotelCardRating')) {
     require_once __DIR__ . '/rating-functions.php';
 }
+if (!function_exists('boSanitizeCustomerHybridReason')) {
+    require_once __DIR__ . '/listing-ui-helpers.php';
+}
 
 $cardRating = boResolveHotelCardRating($ks, (isset($db) && $db instanceof PDO) ? $db : null);
-$cardIllusCaption = boGetHotelIllustrativeCaption($ks, (isset($db) && $db instanceof PDO) ? $db : null);
 
-// [BC173 WR-SRCH-014 & Geo Honesty] Nạp 1 lần / request danh sách khách sạn yêu thích & tọa độ ước lượng
+// [BC173 WR-SRCH-014 & Geo Honesty] Nạp 1 lần / request danh sách yêu thích & tọa độ ước lượng
 static $boCardFavMap = null;
 static $boCardEstCoordMap = null;
 static $boCardFavAssetsRendered = false;
@@ -66,8 +69,8 @@ $anhKS = imageUrlKhachSan(
 );
 
 $detailParams = isset($demand['url_params']) && is_array($demand['url_params'])
-    ? array_merge($demand['url_params'], ['id' => (int)$ks['Ma_Khach_San']])
-    : ['id' => (int)$ks['Ma_Khach_San']];
+    ? array_merge($demand['url_params'], ['id' => $cardHotelId])
+    : ['id' => $cardHotelId];
 if (!isset($demand['url_params'])) {
     if (!empty($checkin) && !empty($checkout)) {
         $detailParams['checkin']  = $checkin;
@@ -77,6 +80,11 @@ if (!isset($demand['url_params'])) {
     if (!empty($children)) $detailParams['children'] = (int)$children;
     if (!empty($rooms))    $detailParams['rooms']    = (int)$rooms;
 }
+if (!empty($loaiHinh)) {
+    $detailParams['loai_hinh'] = (string)$loaiHinh;
+} elseif (!empty($_GET['loai_hinh']) && is_scalar($_GET['loai_hinh'])) {
+    $detailParams['loai_hinh'] = trim((string)$_GET['loai_hinh']);
+}
 if (function_exists('appendDestinationParamsToArray')) {
     $detailParams = appendDestinationParamsToArray($detailParams, $destState ?? null);
 }
@@ -84,21 +92,29 @@ $isReference = (($ks['Trang_Thai'] ?? 'active') === 'reference');
 $detailUrl   = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query($detailParams);
 $roomsHref   = $detailUrl . '#rooms';
 
-$distStatus = $ks['Trang_Thai_Khoang_Cach'] ?? '';
-$distKmVal  = $ks['Khoang_Cach_Km'] ?? null;
+$distStatus   = (string)($ks['Trang_Thai_Khoang_Cach'] ?? '');
+$distKmVal    = $ks['Khoang_Cach_Km'] ?? null;
+$soSao        = max(0, min(5, (int)($ks['So_Sao'] ?? 0)));
+$dEval        = is_array($ks['_demand_eval'] ?? null) ? $ks['_demand_eval'] : null;
+$isInstantBook = !$isReference && (
+    ($dEval !== null && ($dEval['tier'] ?? '') === 'A')
+    || (!empty($ks['Tong_Tien_Thap_Nhat']) || !empty($ks['Gia_Thap_Nhat']))
+);
+$hasRoomPlan  = !empty($dEval['best_plan']['label']);
+$isNoRoomHotel = (array_key_exists('So_Loai_Phong', $ks) && (int)$ks['So_Loai_Phong'] === 0)
+    || (($dEval['tier'] ?? '') === 'C');
+$hasChosenDates = !empty($hasDateFilter) && empty($demand['using_default_dates']);
+$cleanAddress = !empty($ks['Dia_Chi']) ? boTruncateWords((string)$ks['Dia_Chi'], 82) : '';
+$pubReason    = !empty($ks['_hybrid_reason'])
+    ? boSanitizeCustomerHybridReason((string)$ks['_hybrid_reason'], $hasRoomPlan)
+    : '';
 ?>
-<article class="tvl-hcard" data-hotel-id="<?= (int)$ks['Ma_Khach_San'] ?>" data-lat="<?= e((string)($ks['Vi_Do'] ?? '')) ?>" data-lng="<?= e((string)($ks['Kinh_Do'] ?? '')) ?>" data-card-href="<?= e($roomsHref) ?>">
-    <!-- Cột 1: Ảnh lớn -->
-    <a href="<?= e($roomsHref) ?>" class="tvl-hcard__media">
-        <img src="<?= $anhKS ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy">
+<article class="tvl-hcard" data-hotel-id="<?= $cardHotelId ?>" data-lat="<?= e((string)($ks['Vi_Do'] ?? '')) ?>" data-lng="<?= e((string)($ks['Kinh_Do'] ?? '')) ?>" data-card-href="<?= e($roomsHref) ?>">
+    <!-- Cột 1: Khung ảnh khóa tỷ lệ 4:3 sạch badge -->
+    <a href="<?= e($roomsHref) ?>" class="tvl-hcard__media" aria-label="Xem <?= e($ks['Ten_Khach_San']) ?>">
+        <img src="<?= $anhKS ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
         <?php if (!empty($ks['Loai_Hinh'])): ?>
         <span class="tvl-hcard__type"><?= e($ks['Loai_Hinh']) ?></span>
-        <?php endif; ?>
-        <?= boRenderIllustrativeMediaBadge($cardIllusCaption, 'hcard') ?>
-        <?php if ($isReference): ?>
-        <span class="tvl-hcard__status tvl-hcard__status--consult"><i class="fa-regular fa-comment-dots"></i> Tư vấn đặt phòng</span>
-        <?php elseif (!empty($ks['Tong_Tien_Thap_Nhat']) || !empty($ks['Gia_Thap_Nhat'])): ?>
-        <span class="tvl-hcard__status tvl-hcard__status--instant"><i class="fa-solid fa-bolt"></i> Xác minh đặt ngay</span>
         <?php endif; ?>
     </a>
 
@@ -113,83 +129,77 @@ $distKmVal  = $ks['Khoang_Cach_Km'] ?? null;
                     data-hotel-id="<?= $cardHotelId ?>"
                     data-liked="<?= $cardIsFavorite ? '1' : '0' ?>"
                     aria-pressed="<?= $cardIsFavorite ? 'true' : 'false' ?>"
-                    aria-label="<?= $cardIsFavorite ? 'Bỏ khỏi khách sạn yêu thích' : 'Lưu vào khách sạn yêu thích' ?>"
+                    aria-label="<?= $cardIsFavorite ? ('Bỏ ' . e($ks['Ten_Khach_San']) . ' khỏi yêu thích') : ('Lưu ' . e($ks['Ten_Khach_San']) . ' vào yêu thích') ?>"
                     title="<?= $cardIsFavorite ? 'Bỏ yêu thích' : 'Lưu yêu thích' ?>"
                     style="flex-shrink:0;width:32px;height:32px;border-radius:999px;border:1px solid <?= $cardIsFavorite ? '#fecdd3' : '#e2e8f0' ?>;background:<?= $cardIsFavorite ? '#fff1f2' : '#fff' ?>;color:<?= $cardIsFavorite ? '#e11d48' : '#64748b' ?>;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s ease">
                 <i class="<?= $cardIsFavorite ? 'fa-solid' : 'fa-regular' ?> fa-heart" aria-hidden="true"></i>
             </button>
         </div>
 
-        <?php if ((int)($ks['So_Sao'] ?? 0) > 0): ?>
-        <div class="tvl-hcard__stars" aria-label="<?= (int)$ks['So_Sao'] ?> sao">
+        <?php if ($soSao > 0): ?>
+        <div class="tvl-hcard__stars" aria-label="Tiêu chuẩn <?= $soSao ?> sao">
             <?php for ($i = 1; $i <= 5; $i++): ?>
-            <i class="fa-solid fa-star <?= $i <= (int)$ks['So_Sao'] ? 'star--on' : 'star--off' ?>"></i>
+            <i class="fa-solid fa-star <?= $i <= $soSao ? 'star--on' : 'star--off' ?>" aria-hidden="true"></i>
             <?php endfor; ?>
+            <span style="margin-left:4px;font-size:12px;font-weight:600;color:var(--bo-text-muted,#64748B)"><?= $soSao ?> sao</span>
         </div>
         <?php endif; ?>
 
         <div class="tvl-hcard__loc">
-            <i class="fa-solid fa-location-dot"></i>
+            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
             <span>
                 <strong><?= e($ks['Ten_Tinh_Thanh'] ?? '') ?></strong>
-                <?php if (!empty($ks['Dia_Chi'])): ?>
-                · <?= e(mb_substr((string)$ks['Dia_Chi'], 0, 75)) ?>
+                <?php if ($cleanAddress !== ''): ?>
+                · <?= e($cleanAddress) ?>
                 <?php endif; ?>
             </span>
         </div>
 
         <?php if ($cardIsEstimatedCoord): ?>
-        <div class="tvl-hcard__est-coord" style="margin-top:4px">
-            <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:11.5px;font-weight:600"
-                  title="Tọa độ tham chiếu theo khu vực tỉnh/thành (không phải ghim chính xác từng số nhà)">
+        <div class="tvl-hcard__est-coord" data-estimated-coords="1" style="margin-top:2px">
+            <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:var(--bo-warning-bg,#FFFBEB);border:1px solid var(--bo-warning-border,#FDE68A);color:var(--bo-warning,#B45309);font-size:11.5px;font-weight:600"
+                  title="Tọa độ tham chiếu theo khu vực, không tính khoảng cách chính xác theo số nhà">
                 <i class="fa-solid fa-map-pin" aria-hidden="true"></i> Vị trí ước lượng theo khu vực
             </span>
         </div>
         <?php elseif ($distKmVal !== null && $distStatus === 'valid'): ?>
-        <div class="tvl-hcard__dist">
-            <i class="fa-solid fa-route"></i>
-            <span>Cách điểm đến <?= e($ks['Nhan_Khoang_Cach'] ?? (number_format((float)$distKmVal, 2, '.', '') . ' km')) ?> (<?= e($ks['Nhan_Loai_Khoang_Cach'] ?? 'Khoảng cách đường thẳng') ?>)</span>
+        <div class="tvl-hcard__dist" title="Khoảng cách đường thẳng ước tính đến điểm đến đã chọn">
+            <i class="fa-solid fa-route" aria-hidden="true"></i>
+            <span>Cách điểm đến <?= e($ks['Nhan_Khoang_Cach'] ?? (number_format((float)$distKmVal, 1, ',', '.') . ' km')) ?></span>
         </div>
         <?php endif; ?>
 
-        <?php
-        $dEval = is_array($ks['_demand_eval'] ?? null) ? $ks['_demand_eval'] : null;
-        if (!empty($dEval)):
-            $tier = $dEval['tier'] ?? 'B';
-            $badgeBg = $tier === 'A' ? '#dcfce7' : ($tier === 'B' ? '#eff6ff' : '#fef3c7');
-            $badgeCol = $tier === 'A' ? '#166534' : ($tier === 'B' ? '#0264c8' : '#92400e');
-        ?>
-        <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px">
-            <span style="display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:3px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:<?= $badgeBg ?>;color:<?= $badgeCol ?>">
-                <i class="fa-solid <?= $tier === 'A' ? 'fa-circle-check' : ($tier === 'B' ? 'fa-bed' : 'fa-circle-info') ?>"></i>
-                <?= e($dEval['tier_label']) ?>
+        <?php if ($isInstantBook || $hasRoomPlan): ?>
+        <div style="margin-top:2px;display:flex;flex-direction:column;gap:4px">
+            <?php if ($isInstantBook): ?>
+            <span style="display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:var(--bo-success-bg,#F0FDF4);border:1px solid var(--bo-success-border,#BBF7D0);color:var(--bo-success,#15803D)">
+                <i class="fa-solid fa-bolt" aria-hidden="true"></i> Đặt ngay trực tuyến
             </span>
-            <?php if (!empty($dEval['best_plan'])): ?>
-            <span style="font-size:12px;color:#334155">
-                Đề xuất: <strong><?= e($dEval['best_plan']['label']) ?></strong>
+            <?php endif; ?>
+            <?php if ($hasRoomPlan): ?>
+            <span style="font-size:12.5px;color:var(--bo-text-secondary,#475569);line-height:1.4">
+                <i class="fa-solid fa-bed fa-xs" aria-hidden="true" style="color:var(--bo-text-muted,#64748B);margin-right:4px"></i>
+                Gợi ý phòng: <strong style="color:var(--bo-text,#0F172A)"><?= e((string)$dEval['best_plan']['label']) ?></strong>
                 <?php if (!empty($dEval['best_plan']['allocation']) && count($dEval['best_plan']['allocation']) > 1):
                     $distParts = array_map(static fn($a) => ($a['adults'] + $a['children']) . ' khách', $dEval['best_plan']['allocation']);
                 ?>
-                (<?= e(implode(' · ', array_slice($distParts, 0, 5))) ?><?= count($distParts) > 5 ? '…' : '' ?>)
+                (<?= e(implode(' · ', array_slice($distParts, 0, 4))) ?><?= count($distParts) > 4 ? '…' : '' ?>)
                 <?php endif; ?>
             </span>
             <?php endif; ?>
         </div>
         <?php endif; ?>
 
-        <?php if (!empty($ks['_hybrid_reason'])):
-            $pubReason = formatPublicHybridReason((string)$ks['_hybrid_reason']);
-            if ($pubReason !== ''):
-        ?>
+        <?php if ($pubReason !== ''): ?>
         <div class="tvl-hcard__ai">
-            <i class="fa-solid fa-wand-magic-sparkles"></i> <?= e($pubReason) ?>
+            <i class="fa-solid fa-sparkles" aria-hidden="true"></i> <?= e($pubReason) ?>
         </div>
-        <?php endif; endif; ?>
+        <?php endif; ?>
     </div>
 
-    <!-- Cột 3: Trạng thái giá & CTA -->
+    <!-- Cột 3: Đánh giá khách hàng + Giá duy nhất + CTA -->
     <div class="tvl-hcard__right">
-        <?php if (!$isReference && !empty($cardRating['has_reviews'])): ?>
+        <?php if (!empty($cardRating['has_reviews'])): ?>
         <div class="tvl-hcard__rating" <?= !empty($cardRating['scale_note']) ? 'title="' . e($cardRating['scale_note']) . '"' : '' ?>>
             <div class="tvl-hcard__rtext">
                 <?= e($cardRating['primary_label']) ?>
@@ -197,37 +207,34 @@ $distKmVal  = $ks['Khoang_Cach_Km'] ?? null;
             </div>
             <span class="tvl-hcard__score" style="white-space:nowrap"><?= e($cardRating['formatted_score']) ?></span>
         </div>
-        <?php elseif (!$isReference): ?>
-        <div class="tvl-hcard__rating tvl-hcard__rating--unrated" style="justify-content:flex-end;color:#64748b;font-size:11.8px;font-weight:600;gap:5px">
-            <i class="fa-regular fa-star" aria-hidden="true"></i>
-            <span>Chưa có đánh giá sau lưu trú</span>
-        </div>
         <?php else: ?>
-        <div></div>
+        <div class="tvl-hcard__rating tvl-hcard__rating--unrated" style="justify-content:flex-end;color:var(--bo-text-muted,#64748B);font-size:12px;font-weight:500;gap:5px">
+            <i class="fa-regular fa-comment-dots" aria-hidden="true"></i>
+            <span>Chưa có đánh giá</span>
+        </div>
         <?php endif; ?>
 
-        <?php $isNoRoomHotel = (array_key_exists('So_Loai_Phong', $ks) && (int)$ks['So_Loai_Phong'] === 0) || (($dEval['tier'] ?? '') === 'C'); ?>
         <div class="tvl-hcard__price-box">
             <?php if (!$isReference && !empty($ks['Tong_Tien_Thap_Nhat']) && !empty($ks['So_Dem_Tim'])): ?>
-                <span class="tvl-hcard__price-label">Giá phòng xác minh</span>
+                <span class="tvl-hcard__price-label">Tổng giá phòng</span>
                 <span class="tvl-hcard__price-val"><?= formatPrice((float)$ks['Tong_Tien_Thap_Nhat']) ?></span>
-                <span class="tvl-hcard__price-sub">/ <?= (int)$ks['So_Dem_Tim'] ?> đêm × <?= (int)($ks['So_Phong_Tim'] ?? 1) ?> phòng</span>
+                <span class="tvl-hcard__price-sub">/ <?= (int)$ks['So_Dem_Tim'] ?> đêm · <?= (int)($ks['So_Phong_Tim'] ?? 1) ?> phòng</span>
             <?php elseif (!$isReference && !empty($ks['Gia_Thap_Nhat'])): ?>
-                <span class="tvl-hcard__price-label">Giá phòng xác minh từ</span>
+                <span class="tvl-hcard__price-label">Giá từ</span>
                 <span class="tvl-hcard__price-val"><?= formatPrice((float)$ks['Gia_Thap_Nhat']) ?></span>
                 <span class="tvl-hcard__price-sub">/ đêm</span>
             <?php elseif ($isNoRoomHotel): ?>
-                <span class="tvl-hcard__price-pending">Chưa có thông tin phòng</span>
-                <span class="tvl-hcard__price-sub">Liên hệ tư vấn trực tiếp</span>
+                <span class="tvl-hcard__price-pending">Liên hệ để biết giá</span>
+                <span class="tvl-hcard__price-sub">Xem thông tin chi tiết</span>
             <?php else: ?>
-                <span class="tvl-hcard__price-pending">Giá cần xác nhận</span>
-                <span class="tvl-hcard__price-sub"><?= $isReference ? 'Gửi yêu cầu kiểm tra giá và phòng' : 'Gửi yêu cầu đặt phòng' ?></span>
+                <span class="tvl-hcard__price-pending"><?= $hasChosenDates ? 'Chưa có giá cho ngày đã chọn' : 'Liên hệ để biết giá' ?></span>
+                <span class="tvl-hcard__price-sub">Gửi yêu cầu kiểm tra phòng</span>
             <?php endif; ?>
         </div>
 
         <a href="<?= e($roomsHref) ?>" class="tvl-hcard__cta">
             <span><?= $isNoRoomHotel ? 'Xem chi tiết' : 'Xem phòng' ?></span>
-            <i class="fa-solid fa-arrow-right fa-xs"></i>
+            <i class="fa-solid fa-arrow-right fa-xs" aria-hidden="true"></i>
         </a>
     </div>
 </article>
@@ -247,7 +254,7 @@ $distKmVal  = $ks['Khoang_Cach_Km'] ?? null;
         btn.setAttribute('data-liked', liked ? '1' : '0');
         btn.setAttribute('aria-pressed', liked ? 'true' : 'false');
         btn.setAttribute('title', liked ? 'Bỏ yêu thích' : 'Lưu yêu thích');
-        btn.setAttribute('aria-label', liked ? 'Bỏ khỏi khách sạn yêu thích' : 'Lưu vào khách sạn yêu thích');
+        btn.setAttribute('aria-label', liked ? 'Bỏ khỏi danh sách yêu thích' : 'Lưu vào danh sách yêu thích');
         btn.classList.toggle('is-liked', liked);
         btn.style.borderColor = liked ? '#fecdd3' : '#e2e8f0';
         btn.style.background  = liked ? '#fff1f2' : '#fff';

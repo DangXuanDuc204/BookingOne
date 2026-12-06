@@ -50,6 +50,10 @@
                 return;
             }
             if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                var firstInvalid = form.querySelector(':invalid');
+                if (firstInvalid && typeof firstInvalid.focus === 'function') {
+                    firstInvalid.focus();
+                }
                 return;
             }
             if (form.dataset.boSubmitting === '1') {

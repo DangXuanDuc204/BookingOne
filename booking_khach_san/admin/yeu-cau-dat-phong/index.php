@@ -510,22 +510,22 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <section class="adm-stat-strip-4">
         <div class="adm-stat-card">
             <div style="font-size:12px;font-weight:700;color:#64748b">Tổng yêu cầu trong phạm vi</div>
-            <div style="font-size:26px;font-weight:900;color:#0f172a;margin:4px 0"><?= number_format($scopeTotal) ?></div>
+            <div style="font-size:26px;font-weight:800;color:#0f172a;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format($scopeTotal) ?></div>
             <div style="font-size:12px;color:#64748b">Khớp bộ lọc: <?= number_format($totalRows) ?></div>
         </div>
-        <div class="adm-stat-card">
-            <div style="font-size:12px;font-weight:700;color:#c2410c">Đang mở cần xử lý</div>
-            <div style="font-size:26px;font-weight:900;color:#ea580c;margin:4px 0"><?= number_format($openTotal) ?></div>
+        <div class="adm-stat-card" style="<?= $openTotal > 0 ? 'border-left:3px solid #d97706;' : '' ?>">
+            <div style="font-size:12px;font-weight:700;color:#64748b">Đang mở cần xử lý</div>
+            <div style="font-size:26px;font-weight:800;color:#0f172a;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format($openTotal) ?></div>
             <div style="font-size:12px;color:#64748b">Chờ xử lý: <?= (int)$kpiCounts['cho_xu_ly'] ?> · Đang liên hệ: <?= (int)$kpiCounts['dang_lien_he'] ?></div>
         </div>
         <div class="adm-stat-card">
-            <div style="font-size:12px;font-weight:700;color:#15803d">Đã được KS xác nhận</div>
-            <div style="font-size:26px;font-weight:900;color:#16a34a;margin:4px 0"><?= number_format($confirmedTotal) ?></div>
+            <div style="font-size:12px;font-weight:700;color:#64748b">Đã được KS xác nhận</div>
+            <div style="font-size:26px;font-weight:800;color:#0f172a;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format($confirmedTotal) ?></div>
             <div style="font-size:12px;color:#64748b">Đã lưu nguồn &amp; bằng chứng xác nhận</div>
         </div>
         <div class="adm-stat-card">
             <div style="font-size:12px;font-weight:700;color:#64748b">Không đáp ứng / Đã hủy</div>
-            <div style="font-size:26px;font-weight:900;color:#475569;margin:4px 0"><?= number_format($closedOtherTotal) ?></div>
+            <div style="font-size:26px;font-weight:800;color:#0f172a;margin:4px 0;font-variant-numeric:tabular-nums"><?= number_format($closedOtherTotal) ?></div>
             <div style="font-size:12px;color:#64748b">Từ chối: <?= (int)$kpiCounts['tu_choi'] ?> · Khách hủy: <?= (int)$kpiCounts['da_huy'] ?></div>
         </div>
     </section>
@@ -554,12 +554,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/yeu-cau-dat-phong/" class="adm-filter-bar adm-filter-bar--5">
             <div class="adm-filter-field">
-                <label class="ha-label">Từ khóa tra cứu</label>
-                <input type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Mã tra cứu, KS, tên, email, SĐT...">
+                <label class="ha-label" for="ycFilterQ">Từ khóa tra cứu</label>
+                <input id="ycFilterQ" type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Mã tra cứu, KS, tên, email, SĐT...">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Trạng thái xử lý</label>
-                <select name="status" class="ha-select">
+                <label class="ha-label" for="ycFilterStatus">Trạng thái xử lý</label>
+                <select id="ycFilterStatus" name="status" class="ha-select">
                     <option value="">Tất cả trạng thái</option>
                     <?php foreach ($meta as $k => $m): ?>
                     <option value="<?= e($k) ?>" <?= $filterSt === $k ? 'selected' : '' ?>><?= e($m['label']) ?></option>
@@ -567,12 +567,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Nhận phòng từ ngày</label>
-                <input type="date" name="date_from" class="ha-input" value="<?= e($dateFrom) ?>">
+                <label class="ha-label" for="ycFilterFrom">Nhận phòng từ ngày</label>
+                <input id="ycFilterFrom" type="date" name="date_from" class="ha-input" value="<?= e($dateFrom) ?>">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Nhận phòng đến ngày</label>
-                <input type="date" name="date_to" class="ha-input" value="<?= e($dateTo) ?>">
+                <label class="ha-label" for="ycFilterTo">Nhận phòng đến ngày</label>
+                <input id="ycFilterTo" type="date" name="date_to" class="ha-input" value="<?= e($dateTo) ?>">
             </div>
             <div class="adm-filter-actions">
                 <button class="ha-btn ha-btn--primary" type="submit"><i class="fa-solid fa-magnifying-glass"></i> Lọc</button>
@@ -655,7 +655,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                         <input type="hidden" name="service_action" value="update">
                         <input type="hidden" name="service_id" value="<?= (int)$sv['Ma_Yeu_Cau_Dich_Vu'] ?>">
-                        <select name="service_status" class="ha-select" style="width:auto;padding:5px 8px;font-size:12.5px">
+                        <label for="ycSvcSt_<?= (int)$sv['Ma_Yeu_Cau_Dich_Vu'] ?>" class="sr-only">Trạng thái dịch vụ <?= e((string)$sv['Ten_Dich_Vu']) ?></label>
+                        <select id="ycSvcSt_<?= (int)$sv['Ma_Yeu_Cau_Dich_Vu'] ?>" name="service_status" class="ha-select" style="width:auto;padding:5px 8px;font-size:12.5px">
                             <option value="cho_xac_nhan" <?= $sv['Trang_Thai'] === 'cho_xac_nhan' ? 'selected' : '' ?>>Chờ xác nhận</option>
                             <option value="da_xac_nhan" <?= $sv['Trang_Thai'] === 'da_xac_nhan' ? 'selected' : '' ?>>Đã xác nhận nội bộ</option>
                             <option value="tu_choi" <?= $sv['Trang_Thai'] === 'tu_choi' ? 'selected' : '' ?>>Từ chối dịch vụ</option>
@@ -689,8 +690,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
                 <div style="flex:1 1 320px">
-                    <label class="ha-label" style="color:#991b1b">Lý do đóng do quá hạn lưu trú (bắt buộc)</label>
-                    <input type="text" name="expiry_reason" required minlength="5" maxlength="450" class="ha-input"
+                    <label class="ha-label" for="ycExpReason_<?= $reqId ?>" style="color:#991b1b">Lý do đóng do quá hạn lưu trú (bắt buộc)</label>
+                    <input id="ycExpReason_<?= $reqId ?>" type="text" name="expiry_reason" required minlength="5" maxlength="450" class="ha-input"
                            placeholder="VD: Ngày lưu trú đã qua (quá hạn), đóng nội bộ theo xác nhận vận hành — không gửi email khách">
                 </div>
                 <div>
@@ -710,8 +711,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </div>
             <div class="adm-filter-bar adm-filter-bar--5" style="gap:8px">
                 <div>
-                    <label class="ha-label">Trạng thái mới</label>
-                    <select name="trang_thai" class="ha-select">
+                    <label class="ha-label" for="ycUpdSt_<?= $reqId ?>">Trạng thái mới</label>
+                    <select id="ycUpdSt_<?= $reqId ?>" name="trang_thai" class="ha-select">
                         <option value="dang_lien_he" <?= $r['Trang_Thai'] === 'cho_xu_ly' ? 'selected' : '' ?>>Đang liên hệ</option>
                         <option value="cho_khach_san_xac_nhan" <?= $r['Trang_Thai'] === 'dang_lien_he' ? 'selected' : '' ?>>Chờ khách sạn xác nhận</option>
                         <?php if (!$isPast): ?>
@@ -721,26 +722,38 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     </select>
                 </div>
                 <div>
-                    <label class="ha-label">Nguồn xác nhận</label>
-                    <input type="text" name="nguon_xac_nhan" maxlength="255" class="ha-input" placeholder="Email/SĐT khách sạn (bắt buộc khi xác nhận)">
+                    <label class="ha-label" for="ycUpdSrc_<?= $reqId ?>">Nguồn xác nhận</label>
+                    <input id="ycUpdSrc_<?= $reqId ?>" type="text" name="nguon_xac_nhan" maxlength="255" class="ha-input" placeholder="Email/SĐT khách sạn (bắt buộc khi xác nhận)">
                 </div>
                 <div>
-                    <label class="ha-label">Bằng chứng / Mã KS</label>
-                    <input type="text" name="bang_chung_xac_nhan" maxlength="500" class="ha-input" placeholder="Mã xác nhận / ảnh chụp (bắt buộc khi xác nhận)">
+                    <label class="ha-label" for="ycUpdProof_<?= $reqId ?>">Bằng chứng / Mã KS</label>
+                    <input id="ycUpdProof_<?= $reqId ?>" type="text" name="bang_chung_xac_nhan" maxlength="500" class="ha-input" placeholder="Mã xác nhận / ảnh chụp (bắt buộc khi xác nhận)">
                 </div>
                 <div>
-                    <label class="ha-label">Ghi chú / Lý do từ chối</label>
-                    <input type="text" name="ghi_chu" maxlength="500" class="ha-input" placeholder="Bắt buộc nhập khi chọn Không thể đáp ứng">
+                    <label class="ha-label" for="ycUpdNote_<?= $reqId ?>">Ghi chú / Lý do từ chối</label>
+                    <input id="ycUpdNote_<?= $reqId ?>" type="text" name="ghi_chu" maxlength="500" class="ha-input" placeholder="Bắt buộc nhập khi chọn Không thể đáp ứng">
                 </div>
                 <div class="adm-filter-actions">
                     <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-check"></i> Lưu cập nhật</button>
                 </div>
             </div>
         </form>
-        <?php else: ?>
+        <?php else:
+            $fmtConfirmSrc = static function (?string $raw): string {
+                $val = trim((string)$raw);
+                $map = [
+                    'dong_qua_han_luu_tru_noi_bo' => 'Đã đóng do quá hạn lưu trữ nội bộ',
+                ];
+                return $map[$val] ?? $val;
+            };
+            $isRejectedOrClosed = in_array((string)($r['Trang_Thai'] ?? ''), ['tu_choi', 'da_huy'], true);
+            $auditBoxStyle = $isRejectedOrClosed
+                ? 'padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #cbd5e1;font-size:13px;color:#334155;margin-bottom:8px'
+                : 'padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:13px;color:#166534;margin-bottom:8px';
+        ?>
             <?php if (!empty($r['Nguon_Xac_Nhan']) || !empty($r['Bang_Chung_Xac_Nhan'])): ?>
-            <div style="padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:13px;color:#166534;margin-bottom:8px">
-                <strong>Nguồn xác nhận:</strong> <?= e((string)($r['Nguon_Xac_Nhan'] ?? '')) ?> ·
+            <div style="<?= $auditBoxStyle ?>">
+                <strong>Nguồn xác nhận:</strong> <?= e($fmtConfirmSrc($r['Nguon_Xac_Nhan'] ?? '')) ?> ·
                 <strong>Bằng chứng:</strong> <?= e((string)($r['Bang_Chung_Xac_Nhan'] ?? '')) ?>
                 <?php if (!empty($r['Ten_Nguoi_Xu_Ly'])): ?> · <strong>Người xử lý:</strong> <?= e((string)$r['Ten_Nguoi_Xu_Ly']) ?><?php endif; ?>
             </div>
@@ -760,6 +773,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     $lgTime = function_exists('admFormatDateTime') ? admFormatDateTime((string)$lg['Ngay_Tao']) : date('d/m/Y H:i', strtotime((string)$lg['Ngay_Tao']));
                     $lgActor = trim((string)($lg['Ten_Nguoi_Thuc_Hien'] ?? '')) ?: ('Tài khoản #' . (int)$lg['Nguoi_Thuc_Hien']);
                     $lgRole  = function_exists('admGetRoleLabel') ? admGetRoleLabel((string)$lg['Vai_Tro_Thuc_Hien']) : 'Vận hành';
+                    $lgSrcRaw = trim((string)($lg['Nguon_Xac_Nhan'] ?? ''));
+                    $lgSrcFmt = $lgSrcRaw === 'dong_qua_han_luu_tru_noi_bo' ? 'Đã đóng do quá hạn lưu trữ nội bộ' : $lgSrcRaw;
                 ?>
                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
                     <span style="color:#64748b">[<?= e($lgTime) ?>]</span>
@@ -767,7 +782,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <span>→</span>
                     <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('request', (string)$lg['Trang_Thai_Moi']) : e($meta[$lg['Trang_Thai_Moi']]['label'] ?? '') ?>
                     <span>· <strong><?= e($lgActor) ?></strong> (<?= e($lgRole) ?>)</span>
-                    <?php if (!empty($lg['Nguon_Xac_Nhan'])): ?><span>· Nguồn: <?= e((string)$lg['Nguon_Xac_Nhan']) ?></span><?php endif; ?>
+                    <?php if ($lgSrcFmt !== ''): ?><span>· Nguồn: <?= e($lgSrcFmt) ?></span><?php endif; ?>
                     <?php if (!empty($lg['Ghi_Chu'])): ?><span>· <?= e((string)$lg['Ghi_Chu']) ?></span><?php endif; ?>
                 </div>
                 <?php endforeach; ?>

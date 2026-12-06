@@ -67,9 +67,16 @@
         }
     });
 
-    // Escape closes active modal or mobile sidebar drawer
+    // Escape closes active action menu, modal, or mobile sidebar drawer
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
+        var openMenu = document.querySelector('.adm-action-menu.is-open');
+        if (openMenu) {
+            closeAllActionMenus();
+            var trigBtn = openMenu.querySelector('[data-adm-menu-toggle], .adm-action-menu-trigger');
+            if (trigBtn && typeof trigBtn.focus === 'function') trigBtn.focus();
+            return;
+        }
         if (document.querySelector('.ha-modal-backdrop.is-open')) {
             window.haCloseModal(null);
             return;
@@ -79,7 +86,108 @@
         if (sidebar && sidebar.classList.contains('is-open')) {
             sidebar.classList.remove('is-open');
             if (backdrop) backdrop.classList.remove('is-open');
+            var btnOpen = document.getElementById('admDrawerToggle');
+            if (btnOpen) btnOpen.setAttribute('aria-expanded', 'false');
             document.body.style.overflow = '';
+        }
+    });
+
+    // [BC175] Collapsible Sidebar Domain Groups ([data-adm-nav-toggle]) with per-role localStorage persistence
+    function getNavStorageKey() {
+        var cls = (document.body && document.body.className) ? document.body.className : '';
+        var m = cls.match(/\badm-role-(hotel|operator|admin)\b/);
+        return 'bo_adm_nav_collapsed_v1:' + (m ? m[1] : 'default');
+    }
+
+    function readNavCollapsedMap() {
+        try {
+            var raw = window.localStorage.getItem(getNavStorageKey());
+            if (!raw) return {};
+            var parsed = JSON.parse(raw);
+            return (parsed && typeof parsed === 'object') ? parsed : {};
+        } catch (err) {
+            return {};
+        }
+    }
+
+    function writeNavCollapsedMap(map) {
+        try {
+            window.localStorage.setItem(getNavStorageKey(), JSON.stringify(map || {}));
+        } catch (err) {
+            // Ignore storage quota/private-mode restrictions
+        }
+    }
+
+    function initCollapsibleSidebarGroups() {
+        var groups = document.querySelectorAll('.adm-nav-group[data-adm-nav-group]');
+        if (!groups.length) return;
+        var saved = readNavCollapsedMap();
+        groups.forEach(function (grp) {
+            var gid = grp.getAttribute('data-adm-nav-group') || '';
+            var btn = grp.querySelector('[data-adm-nav-toggle]');
+            if (!gid || !btn) return;
+            var hasActive = !!grp.querySelector('.adm-nav-link.active');
+            var isCollapsed = !hasActive && saved[gid] === true;
+            grp.classList.toggle('is-collapsed', isCollapsed);
+            btn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (!e.target || typeof e.target.closest !== 'function') return;
+        var toggle = e.target.closest('[data-adm-nav-toggle]');
+        if (!toggle) return;
+        var grp = toggle.closest('.adm-nav-group');
+        if (!grp) return;
+        var gid = toggle.getAttribute('data-adm-nav-toggle') || grp.getAttribute('data-adm-nav-group') || '';
+        var nextCollapsed = !grp.classList.contains('is-collapsed');
+        grp.classList.toggle('is-collapsed', nextCollapsed);
+        toggle.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
+        if (gid) {
+            var map = readNavCollapsedMap();
+            if (nextCollapsed) map[gid] = true;
+            else delete map[gid];
+            writeNavCollapsedMap(map);
+        }
+    });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initCollapsibleSidebarGroups);
+    } else {
+        initCollapsibleSidebarGroups();
+    }
+
+    // [BC175] Compact Row Action Dropdown Menus (.adm-action-menu / [data-adm-menu-toggle])
+    function closeAllActionMenus(exceptMenu) {
+        document.querySelectorAll('.adm-action-menu.is-open').forEach(function (menu) {
+            if (exceptMenu && menu === exceptMenu) return;
+            menu.classList.remove('is-open');
+            var trig = menu.querySelector('[data-adm-menu-toggle], .adm-action-menu-trigger');
+            if (trig) trig.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (!e.target || typeof e.target.closest !== 'function') return;
+        var trig = e.target.closest('[data-adm-menu-toggle], .adm-action-menu-trigger');
+        if (trig) {
+            var menu = trig.closest('.adm-action-menu');
+            if (!menu) return;
+            e.preventDefault();
+            e.stopPropagation();
+            var willOpen = !menu.classList.contains('is-open');
+            closeAllActionMenus(menu);
+            menu.classList.toggle('is-open', willOpen);
+            trig.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            return;
+        }
+        var insideMenu = e.target.closest('.adm-action-menu');
+        if (!insideMenu) {
+            closeAllActionMenus(null);
+            return;
+        }
+        if (e.target.closest('a.adm-action-menu-item')) {
+            closeAllActionMenus(null);
         }
     });
 

@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-12-06T19:30:00+07:00",
-  "synchronized_in_cycle": "BC174_QA_DIRECTOR_FINAL_SYNC",
-  "test_run_id": "BC174_E2E_20261206",
-  "authoritative_qa_commit": "113dfa4+bc174_wave2_wave3",
-  "manifest_sync_commit": "113dfa4",
+  "generated_at": "2026-12-07T00:00:38+07:00",
+  "synchronized_in_cycle": "BC175_QA_DIRECTOR_FINAL_SYNC",
+  "test_run_id": "BC175_E2E_20261206",
+  "authoritative_qa_commit": "ce2a948+bc175_wave2_wave3b",
+  "manifest_sync_commit": "ce2a948",
   "qa_director_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
-  "owner_acceptance_status": "NOT_OWNER_ACCEPTED",
+  "owner_acceptance_status": "PENDING_OWNER_REVIEW",
   "thesis_defense_ready": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
   "technically_production_ready": "NOT_YET_MET",
   "commercial_golive_ready": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
   "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI",
-  "gate_41_sync_note": "BC174 QA Director formally upgraded GATE 41 to PASS after 100% auto-computed synchronization of ALL 8 project control & handoff matrices plus 12-topic 16-file docs/production_readiness/ suite and 1:1 FULL_PAGE_ROUTE_INVENTORY.json (#588).",
+  "gate_41_sync_note": "BC175 QA Director verified GATE 41 PASS after 100% auto-computed 1:1 synchronization across FULL_PAGE_ROUTE_INVENTORY.json, WORD_REQUIREMENTS_MASTER.json == WORD_REQUIREMENTS_TRACEABILITY_MATRIX.json, PROJECT_PROGRESS_ASSESSMENT.json == PRODUCT_PROGRESS.json, COMMERCIAL_READINESS_MATRIX.json, ACCEPTANCE_MATRIX.json, NEXT_ACTIONS.md, HANDOFF.md, UX_ACCEPTANCE_MATRIX_BC175.json, and qa_director_bc175_42_gates.json.",
   "gates_42_summary": {
     "total": 42,
     "PASS": 28,
@@ -44,11 +44,21 @@
         "BLOCKED_EXTERNAL": 1
       }
     },
-    "bc174_gate_transitions": [
-      "GATE 41: PARTIAL_IMPLEMENTATION -> PASS (12-topic 16-file docs/production_readiness/ delivered + FULL_PAGE_ROUTE_INVENTORY.json 1:1 synced + ALL 8 project control & handoff matrices incl. PRODUCT_PROGRESS.json & ACCEPTANCE_MATRIX.json 100% auto-computed & synced)",
-      "GATE 26: PARTIAL_IMPLEMENTATION -> BLOCKED_EXTERNAL (closed sole remaining internal gap WR-POST-006 two-mode date-change approval 4-role E2E + OBS-BC174-OPS-01 audit parity; remaining blocker is strictly external VNPAY S2S Refund/Surcharge settlement, consistent with GATE 19 BC173 governance)",
-      "GATE 05: PASS -> PASS (independently re-verified 1:1 post-BC174 inventory sync #588: 186 webroot PHP + 12 database PHP = 198/198 php -l PASS, 6 Flask / 7 URL rules, 22 CLI/cron, 89 SQL, 16 docs/production_readiness/, 37 requirements.lock pkgs)"
-    ]
+    "bc175_reopened_13_gates_verdicts": {
+      "GATE 06": "PASS",
+      "GATE 07": "PASS",
+      "GATE 08": "PASS",
+      "GATE 09": "PASS",
+      "GATE 11": "PASS",
+      "GATE 12": "PASS",
+      "GATE 13": "PASS",
+      "GATE 14": "PASS",
+      "GATE 15": "PASS",
+      "GATE 17": "PASS",
+      "GATE 18": "PARTIAL_IMPLEMENTATION",
+      "GATE 19": "BLOCKED_EXTERNAL",
+      "GATE 40": "PASS"
+    }
   },
   "gates_42_index": [
     {
@@ -57,6 +67,8 @@
       "category": "WORD_REQUIREMENTS",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -65,6 +77,8 @@
       "category": "WORD_REQUIREMENTS",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -73,6 +87,8 @@
       "category": "WORD_REQUIREMENTS",
       "bc172_status": "PARTIAL_IMPLEMENTATION",
       "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "bc174_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc175": false,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -81,6 +97,8 @@
       "category": "WORD_REQUIREMENTS",
       "bc172_status": "PARTIAL_IMPLEMENTATION",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -89,6 +107,8 @@
       "category": "WORD_REQUIREMENTS",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -97,6 +117,8 @@
       "category": "FUNCTIONAL_E2E",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": true,
       "status": "PASS"
     },
     {
@@ -105,6 +127,8 @@
       "category": "FUNCTIONAL_E2E",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": true,
       "status": "PASS"
     },
     {
@@ -113,6 +137,8 @@
       "category": "FUNCTIONAL_E2E",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": true,
       "status": "PASS"
     },
     {
@@ -121,6 +147,8 @@
       "category": "FUNCTIONAL_E2E",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": true,
       "status": "PASS"
     },
     {
@@ -129,6 +157,8 @@
       "category": "FUNCTIONAL_E2E",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -137,6 +167,8 @@
       "category": "FUNCTIONAL_E2E",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": true,
       "status": "PASS"
     },
     {
@@ -145,6 +177,8 @@
       "category": "FUNCTIONAL_E2E",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": true,
       "status": "PASS"
     },
     {
@@ -153,6 +187,8 @@
       "category": "FUNCTIONAL_E2E",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": true,
       "status": "PASS"
     },
     {
@@ -161,6 +197,8 @@
       "category": "AI_MAP_IMG",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": true,
       "status": "PASS"
     },
     {
@@ -169,6 +207,8 @@
       "category": "AI_MAP_IMG",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": true,
       "status": "PASS"
     },
     {
@@ -177,6 +217,8 @@
       "category": "AI_MAP_IMG",
       "bc172_status": "BLOCKED_EXTERNAL",
       "bc173_status": "BLOCKED_EXTERNAL",
+      "bc174_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc175": false,
       "status": "BLOCKED_EXTERNAL"
     },
     {
@@ -185,6 +227,8 @@
       "category": "AI_MAP_IMG",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": true,
       "status": "PASS"
     },
     {
@@ -193,6 +237,8 @@
       "category": "AI_MAP_IMG",
       "bc172_status": "PARTIAL_IMPLEMENTATION",
       "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "bc174_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc175": true,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -201,6 +247,8 @@
       "category": "AI_MAP_IMG",
       "bc172_status": "PARTIAL_IMPLEMENTATION",
       "bc173_status": "BLOCKED_EXTERNAL",
+      "bc174_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc175": true,
       "status": "BLOCKED_EXTERNAL"
     },
     {
@@ -209,6 +257,8 @@
       "category": "BOOKING_PAYMENT",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -217,6 +267,8 @@
       "category": "BOOKING_PAYMENT",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -225,6 +277,8 @@
       "category": "BOOKING_PAYMENT",
       "bc172_status": "PARTIAL_IMPLEMENTATION",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -233,6 +287,8 @@
       "category": "BOOKING_PAYMENT",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -241,6 +297,8 @@
       "category": "BOOKING_PAYMENT",
       "bc172_status": "BLOCKED_EXTERNAL",
       "bc173_status": "BLOCKED_EXTERNAL",
+      "bc174_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc175": false,
       "status": "BLOCKED_EXTERNAL"
     },
     {
@@ -249,6 +307,8 @@
       "category": "BOOKING_PAYMENT",
       "bc172_status": "BLOCKED_EXTERNAL",
       "bc173_status": "BLOCKED_EXTERNAL",
+      "bc174_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc175": false,
       "status": "BLOCKED_EXTERNAL"
     },
     {
@@ -257,6 +317,8 @@
       "category": "BOOKING_PAYMENT",
       "bc172_status": "PARTIAL_IMPLEMENTATION",
       "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "bc174_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc175": false,
       "status": "BLOCKED_EXTERNAL"
     },
     {
@@ -265,6 +327,8 @@
       "category": "BOOKING_PAYMENT",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -273,6 +337,8 @@
       "category": "BOOKING_PAYMENT",
       "bc172_status": "BLOCKED_EXTERNAL",
       "bc173_status": "BLOCKED_EXTERNAL",
+      "bc174_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc175": false,
       "status": "BLOCKED_EXTERNAL"
     },
     {
@@ -281,6 +347,8 @@
       "category": "SECURITY_PERF_OPS",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -289,6 +357,8 @@
       "category": "SECURITY_PERF_OPS",
       "bc172_status": "PARTIAL_IMPLEMENTATION",
       "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "bc174_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc175": false,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -297,6 +367,8 @@
       "category": "SECURITY_PERF_OPS",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -305,6 +377,8 @@
       "category": "SECURITY_PERF_OPS",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -313,6 +387,8 @@
       "category": "SECURITY_PERF_OPS",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -321,6 +397,8 @@
       "category": "SECURITY_PERF_OPS",
       "bc172_status": "PARTIAL_IMPLEMENTATION",
       "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "bc174_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc175": false,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -329,6 +407,8 @@
       "category": "SECURITY_PERF_OPS",
       "bc172_status": "PARTIAL_IMPLEMENTATION",
       "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "bc174_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc175": false,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -337,6 +417,8 @@
       "category": "SECURITY_PERF_OPS",
       "bc172_status": "PARTIAL_IMPLEMENTATION",
       "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "bc174_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc175": false,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -345,6 +427,8 @@
       "category": "SECURITY_PERF_OPS",
       "bc172_status": "PARTIAL_IMPLEMENTATION",
       "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "bc174_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc175": false,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -353,6 +437,8 @@
       "category": "SECURITY_PERF_OPS",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -361,6 +447,8 @@
       "category": "SECURITY_PERF_OPS",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -369,6 +457,8 @@
       "category": "SECURITY_PERF_OPS",
       "bc172_status": "PASS",
       "bc173_status": "PASS",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": true,
       "status": "PASS"
     },
     {
@@ -377,6 +467,8 @@
       "category": "SECURITY_PERF_OPS",
       "bc172_status": "PARTIAL_IMPLEMENTATION",
       "bc173_status": "PARTIAL_IMPLEMENTATION",
+      "bc174_status": "PASS",
+      "reopened_in_bc175": false,
       "status": "PASS"
     },
     {
@@ -385,6 +477,8 @@
       "category": "COMMERCIAL_GOLIVE",
       "bc172_status": "BLOCKED_EXTERNAL",
       "bc173_status": "BLOCKED_EXTERNAL",
+      "bc174_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc175": false,
       "status": "BLOCKED_EXTERNAL"
     }
   ],
@@ -415,11 +509,11 @@
     "pass_and_retested_pct": 91.72,
     "verification_tier_breakdown": {
       "LIVE_E2E_VERIFIED": 123,
-      "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E": 3,
+      "BLOCKED_EXTERNAL": 4,
       "INTERNAL_TEST_ROLLBACK": 7,
       "PARTIAL_IMPLEMENTATION": 4,
-      "BLOCKED_EXTERNAL": 4,
-      "NEED_OWNER_DECISION": 4
+      "NEED_OWNER_DECISION": 4,
+      "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E": 3
     },
     "upgraded_in_bc174_ids": [
       "WR-BOOK-016",
@@ -584,13 +678,13 @@
     }
   },
   "software_progress_22_groups": {
-    "current_software_pct": 97.01,
+    "current_software_pct": 97.06,
+    "bc174_software_pct": 97.01,
     "bc173_software_pct": 96.52,
     "bc172_software_pct": 95.15,
     "baseline_before_bc169_pct": 87.23,
-    "delta_bc174_vs_bc173_pct": 0.49,
-    "delta_bc174_vs_bc172_pct": 1.86,
-    "delta_bc174_vs_baseline_pct": 9.78
+    "delta_bc175_vs_bc174_pct": 0.05,
+    "delta_bc175_vs_baseline_pct": 9.83
   },
   "commercial_readiness_tracks": {
     "TECHNICALLY_PRODUCTION_READY": {
@@ -816,5 +910,183 @@
     "zts_concurrency_burst": "128/128 HTTP 200 across two 32w/64req bursts on tim-kiem.php (0 HTTP 503, 0 MariaDB Aborted_connects delta)",
     "wave3_fixes_retested": "9/9 VERIFIED_FIXED (0 open defects; 2 minor non-blocking cosmetic observations documented)",
     "pii_guard_v2": "PASS (critical=0, warnings=0 across ALL BC174 JSON/MD deliverables)"
+  },
+  "ux_15_acceptance": {
+    "source": "evidence/bc175/09_roleplay_qa/UX_ACCEPTANCE_MATRIX_BC175.json",
+    "summary": {
+      "total_criteria": 15,
+      "PASS": 13,
+      "PARTIAL": 2,
+      "FAIL": 0,
+      "before_mean_score_out_of_10": 5.35,
+      "after_mean_score_out_of_10": 9.51,
+      "delta_mean_score": 4.16,
+      "partial_ids": [
+        "UX-07",
+        "UX-12"
+      ],
+      "wave3b_fixes_independently_retested": "25/25 PASS (13/13 Customer/WCAG + 12/12 Admin + 60/60 Admin 1024/1440/1920/125%/150% zoom)",
+      "non_blocking_p3_observations_count": 2,
+      "owner_issues_1_to_9_verdict": "9/9 RESOLVED_AND_VERIFIED_IN_CHROME (commercial photo licensing & external blockers remain honestly tracked separately)"
+    },
+    "criteria_index": [
+      {
+        "id": "UX-01",
+        "name": "Design System & Visual Consistency",
+        "before_score": 5.5,
+        "after_score": 9.6,
+        "status": "PASS"
+      },
+      {
+        "id": "UX-02",
+        "name": "Brand & Copy Hygiene",
+        "before_score": 4.5,
+        "after_score": 9.6,
+        "status": "PASS"
+      },
+      {
+        "id": "UX-03",
+        "name": "Category & Taxonomy Integrity",
+        "before_score": 4.0,
+        "after_score": 9.7,
+        "status": "PASS"
+      },
+      {
+        "id": "UX-04",
+        "name": "Search & Filter Ergonomics",
+        "before_score": 4.8,
+        "after_score": 9.6,
+        "status": "PASS"
+      },
+      {
+        "id": "UX-05",
+        "name": "Card & Image 4:3 Consistency",
+        "before_score": 4.2,
+        "after_score": 9.4,
+        "status": "PASS"
+      },
+      {
+        "id": "UX-06",
+        "name": "Detail & Lightbox Experience",
+        "before_score": 6.0,
+        "after_score": 9.6,
+        "status": "PASS"
+      },
+      {
+        "id": "UX-07",
+        "name": "Map & Geo Honesty",
+        "before_score": 6.2,
+        "after_score": 8.8,
+        "status": "PARTIAL"
+      },
+      {
+        "id": "UX-08",
+        "name": "Checkout & Post-Booking Clarity",
+        "before_score": 6.8,
+        "after_score": 9.5,
+        "status": "PASS"
+      },
+      {
+        "id": "UX-09",
+        "name": "Account & Utility Consistency",
+        "before_score": 6.4,
+        "after_score": 9.5,
+        "status": "PASS"
+      },
+      {
+        "id": "UX-10",
+        "name": "Responsive 7-Viewport & 200% Zoom",
+        "before_score": 6.0,
+        "after_score": 9.6,
+        "status": "PASS"
+      },
+      {
+        "id": "UX-11",
+        "name": "6-Step OTA AI Assistant",
+        "before_score": 3.5,
+        "after_score": 9.7,
+        "status": "PASS"
+      },
+      {
+        "id": "UX-12",
+        "name": "WCAG 2.2 AA Tested Criteria",
+        "before_score": 5.0,
+        "after_score": 9.2,
+        "status": "PARTIAL"
+      },
+      {
+        "id": "UX-13",
+        "name": "Hotel Admin Calm Daily-Ops UX",
+        "before_score": 5.8,
+        "after_score": 9.6,
+        "status": "PASS"
+      },
+      {
+        "id": "UX-14",
+        "name": "Operator Priority-Queue UX",
+        "before_score": 6.2,
+        "after_score": 9.6,
+        "status": "PASS"
+      },
+      {
+        "id": "UX-15",
+        "name": "Admin Tổng Executive/Charts/Governance UX",
+        "before_score": 5.4,
+        "after_score": 9.7,
+        "status": "PASS"
+      }
+    ]
+  },
+  "section_xxv_reconciliation_6_of_6": [
+    {
+      "item": 1,
+      "target": "SG-17 (Database)",
+      "status": "RECONCILED",
+      "detail": "Updated stale BC173 wording ('16 MB buffer pool, 73 tables, 90 FKs, 239 indexes') in PROJECT_PROGRESS_ASSESSMENT.json & PRODUCT_PROGRESS.json to live verified MariaDB 10.4.32 state: 256MB (268,435,456 B) innodb_buffer_pool_size (99.9957% hit), 76 base tables, 3 views, 98 FKs, 261 distinct indexes (+1 idx_ks_loai_hinh_public used in EXPLAIN), 127.0.0.1:3306-only, local_infile=OFF, pma=0."
+    },
+    {
+      "item": 2,
+      "target": "SG-12 & SG-03 (WR-POST-006)",
+      "status": "RECONCILED",
+      "detail": "Removed stale 'WR-POST-006 approval/immediate-apply queue caps at 99%' wording from SG-12 and SG-03 in PROJECT_PROGRESS_ASSESSMENT.json & PRODUCT_PROGRESS.json; WR-POST-006 two-mode date-change approval workflow (YEU_CAU_DOI_NGAY) is CLOSED & LIVE_E2E_VERIFIED (re-verified on Booking #715 REQ #27 in BC175)."
+    },
+    {
+      "item": 3,
+      "target": "GATE 23 (VNPAY Sandbox Gateway)",
+      "status": "RECONCILED",
+      "detail": "Clear honest distinction documented: GATE 23 PASS strictly covers technical VNPAY 2.1.0 Sandbox gateway hardening (HMAC-SHA512, HTTP 429, VNPAY_ALLOW_PRODUCTION=0, 0 open VNPAY cho_thanh_toan rows — all 22 THANHTOAN cho_thanh_toan rows verified non-VNPAY historical/cash), strictly separated from external VNPAY QueryDR 99 / public HTTPS IPN / Production settlement blockers in GATE 24/25/26 (BLOCKED_EXTERNAL)."
+    },
+    {
+      "item": 4,
+      "target": "GATE 31 & WR-BOOK-016 (Schema 73->76 & EMAIL_LOG)",
+      "status": "RECONCILED",
+      "detail": "Explicitly recorded EMAIL_LOG extended in-place (+10 new columns + 3 modified -> 19 columns total, +3 indexes; EMAIL_QUEUE table does NOT exist; corrected BC174 '+7 cols' shorthand) plus exact 3 brand-new BC174 tables (YEU_CAU_DOI_NGAY, QUAN_TRI_BAN_QUYEN_ANH, LICH_SU_GIA_THI_TRUONG_DOI_TAC: 73 -> 76 base tables, 261 indexes post-BC175)."
+    },
+    {
+      "item": 5,
+      "target": "WR-NFR-009 & WR-NFR-002 (Technical Hardening/CSP/WCAG vs External Certification & PMS Scope)",
+      "status": "RECONCILED",
+      "detail": "Explicitly separated: (a) Tested technical security/CSP/WCAG 2.2 AA criteria PASS (102/102 strict script-src-attr 'none', 0 inline on*=, 0 WCAG 1.4.3/2.1.1/2.4.7 failures on tested customer routes, 0 unlabeled controls across all 4 portals) vs external third-party penetration test, formal third-party WCAG legal certification, and local EOL PHP 8.0.30/MariaDB 10.4.32 + HTTPS/HSTS host (WR-NFR-002 PARTIAL); (b) Foundational physical room CRUD (PHONG, PHAN_PHONG_LUUTRU, PHONG_BAO_TRI_LICH, admin/phong/index.php) ALREADY BUILT & verified (#695) vs interactive 2D floor/zone map & multi-branch chain PMS (WR-NFR-009 NEED_OWNER_DECISION)."
+    },
+    {
+      "item": 6,
+      "target": "Independent qa-sink@bookingone.local Email Queue Retry Proof",
+      "status": "RECONCILED",
+      "detail": "Independently re-verified in evidence/bc175/08_a11y_resp_regression/BC175_A11Y_RESP_REGRESSION_QA.json (run_id bc175_qa_w3_20261206224815_42a7b4, EMAIL_LOG TX #545): enqueue -> duplicate_dedup_key -> transient fail retrying + 60s backoff -> premature claim 0 -> real CLI cron_process_email_queue.php --execute --transport=qa_sink attempt 2 sent + Payload_Json=NULL -> cleanup 1 row, 0 residual qa-sink rows, exact baseline restored (current EMAIL_LOG=56 = 50 BC174 baseline + 6 Wave 3 QA #715 cancelled booking emails = 44 sent / 12 skipped, 0 queued/failed)."
+    }
+  ],
+  "bc175_5ai_qa_summary": {
+    "total_chrome_pngs_bc175": 155,
+    "before_baseline_pngs": 36,
+    "after_qa_and_director_pngs": 119,
+    "php_lint_all": "199/199 core PASS (+1 root = 200/200; 0 UTF-8 BOM, 0 <5-arg fputcsv, 0 inline on*=, 102/102 strict script-src-attr 'none')",
+    "pytest_ai": "77/77 PASS (incl. AI-BC175-01..13)",
+    "wave3b_retest": "25/25 PASS (13/13 Customer/WCAG + 12/12 Admin + 60/60 authenticated Admin 1024/1440/1920 & 125%/150% zoom; 0 CSP/JS errors; 2 minor cosmetic P3 observations documented)",
+    "qa_customer_175": "35 AFTER PNGs (20/20 BEFORE match + 15 journeys; OWNER-01..07 PASS; Booking #715 multi-room + #93 + -500 pts + REQ #27 + clean cancel; 8 defects logged -> 8/8 fixed in Wave 3B & retested PASS)",
+    "qa_hotel_admin_175": "33 AFTER PNGs (15/15 routes, calm white KPIs, canonical 6 types, RBAC 403, POST+CSRF logout; 6 defects logged -> 6/6 fixed in Wave 3B & retested PASS)",
+    "qa_operator_175": "18 AFTER PNGs (13/13 routes, 6-card calm priority queue, Reject modal Escape-safe, RBAC 403; 6 defects logged -> 6/6 fixed in Wave 3B & retested PASS)",
+    "qa_admin_super_175": "22 AFTER PNGs (27/27 routes, 6/6 full-width charts, 0 public room dups, live HTTP 422 guard, 0/4 tiers active; 6 defects logged -> 6/6 fixed in Wave 3B & retested PASS)",
+    "w3_a11y_resp_reg_175": "199/199 php -l, 77/77 pytest, 102/102 strict CSP, 72/72 8-VP + 21/21 real zoom 0px overflow, 105/105 Tab focus, 4/4 schedulers Ready/0, AES-256-GCM round-trip PASS, independent qa-sink TX #545 email retry PASS; 5 defects logged -> 5/5 fixed in Wave 3B & retested PASS",
+    "qa_director_175": "11 crisp post-fix retest PNGs + 5 BEFORE visual comparisons via read_file, 25/25 Wave 3B fixes + 60/60 Admin 1024/1920/zoom PASS, all 4 QA account hashes restored bit-for-bit, UX-01..15 (13 PASS / 2 PARTIAL, mean 5.35 -> 9.51/10), 42 Gates reconciled (28 PASS / 7 PARTIAL / 7 BLOCKED / 0 FAIL), Section XXV 6/6 reconciled, PII Guard PASS (0/0)"
   }
 }

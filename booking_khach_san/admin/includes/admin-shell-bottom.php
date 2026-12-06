@@ -42,6 +42,7 @@ $_admV2Bottom = (function_exists('isHotelAdmin') && isHotelAdmin())
         if (!sidebar || !backdrop) return;
         sidebar.classList.toggle('is-open', open);
         backdrop.classList.toggle('is-open', open);
+        if (btnOpen) btnOpen.setAttribute('aria-expanded', open ? 'true' : 'false');
         document.body.style.overflow = open ? 'hidden' : '';
     }
     if (btnOpen) btnOpen.addEventListener('click', function () { setDrawer(true); });

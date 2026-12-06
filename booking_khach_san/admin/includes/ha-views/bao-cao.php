@@ -91,7 +91,7 @@ if ($summary['orders_total'] > 0) {
             <p style="margin:0;font-size:13.2px;color:#64748b">Theo dõi giá trị đơn hợp lệ, thực thu thuần (đã trừ hoàn tiền), công nợ còn phải thu, hoa hồng và nhật ký vận hành.</p>
         </div>
         <?php if (!empty($targetIds)): ?>
-        <a href="?hotel_id=<?= (int)$rawHotelId ?>&amp;from_date=<?= urlencode($fromDate) ?>&amp;to_date=<?= urlencode($toDate) ?><?= isset($dataScope) ? ('&amp;scope=' . urlencode((string)$dataScope)) : '' ?>&amp;export=csv" class="ha-btn ha-btn--emerald">
+        <a href="?hotel_id=<?= (int)$rawHotelId ?>&amp;from_date=<?= urlencode($fromDate) ?>&amp;to_date=<?= urlencode($toDate) ?><?= isset($dataScope) ? ('&amp;scope=' . urlencode((string)$dataScope)) : '' ?>&amp;export=csv" class="ha-btn ha-btn--outline">
             <i class="fa-solid fa-file-csv"></i> Xuất CSV
         </a>
         <?php endif; ?>
@@ -129,34 +129,34 @@ if ($summary['orders_total'] > 0) {
     </div>
     <?php endif; ?>
 
-    <!-- 5 Vibrant Gradient KPI Cards (Exact Hinh 5.25 Palette) -->
+    <!-- 5 Calm Neutral KPI Cards -->
     <?php
     $haValidRoomRev = (float)($summary['valid_room_revenue'] ?? $summary['gross_booking']);
     $haValidSvcRev  = (float)($summary['valid_service_revenue'] ?? 0.0);
     $haSvcOrderCnt  = (int)($summary['service_bookings_count'] ?? 0);
     ?>
     <section class="ha-grad-grid-5">
-        <div class="ha-grad-kpi ha-grad--blue">
+        <div class="ha-grad-kpi">
             <div class="ha-grad-lbl">Tổng giá trị đơn hợp lệ</div>
-            <div class="ha-grad-val" style="font-size:21px"><?= number_format($summary['gross_booking'], 0, ',', '.') ?></div>
-            <div class="ha-grad-sub">Phòng <?= formatPrice($haValidRoomRev) ?> · DV <?= formatPrice($haValidSvcRev) ?></div>
+            <div class="ha-grad-val" style="font-size:21px"><?= formatPrice($summary['gross_booking']) ?></div>
+            <div class="ha-grad-sub">Chưa tính đơn đã hủy / từ chối</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--orange">
+        <div class="ha-grad-kpi">
             <div class="ha-grad-lbl">Hoa hồng dự kiến</div>
-            <div class="ha-grad-val" style="font-size:21px"><?= number_format($summary['commission_est'], 0, ',', '.') ?></div>
+            <div class="ha-grad-val" style="font-size:21px"><?= formatPrice($summary['commission_est']) ?></div>
             <div class="ha-grad-sub">Thực nhận: <?= formatPrice($summary['commission_actual']) ?></div>
         </div>
-        <div class="ha-grad-kpi ha-grad--emerald">
+        <div class="ha-grad-kpi">
             <div class="ha-grad-lbl">Thực thu thuần</div>
-            <div class="ha-grad-val" style="font-size:21px"><?= number_format($summary['net_collected'], 0, ',', '.') ?></div>
+            <div class="ha-grad-val" style="font-size:21px"><?= formatPrice($summary['net_collected']) ?></div>
             <div class="ha-grad-sub">Thu <?= formatPrice($summary['paid_total']) ?> − Hoàn <?= formatPrice($summary['refunded_total']) ?></div>
         </div>
-        <div class="ha-grad-kpi ha-grad--teal">
-            <div class="ha-grad-lbl">Booking</div>
-            <div class="ha-grad-val"><?= number_format($summary['orders_valid']) ?> <span style="font-size:15px;opacity:.85">/ <?= number_format($summary['orders_total']) ?></span></div>
+        <div class="ha-grad-kpi">
+            <div class="ha-grad-lbl">Booking hợp lệ</div>
+            <div class="ha-grad-val"><?= number_format($summary['orders_valid']) ?> <span style="font-size:15px;color:#64748b">/ <?= number_format($summary['orders_total']) ?></span></div>
             <div class="ha-grad-sub">Tỷ lệ hủy: <?= $summary['cancel_rate'] ?>%</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--violet">
+        <div class="ha-grad-kpi">
             <div class="ha-grad-lbl">Thanh toán thành công</div>
             <div class="ha-grad-val"><?= number_format($payTxCount) ?></div>
             <div class="ha-grad-sub"><?= (int)($summary['review_count'] ?? 0) > 0 ? ('Đánh giá: ' . number_format((float)$summary['avg_rating'], 1) . '/' . ((float)$summary['avg_rating'] > 5.0 ? '10' : '5') . ' ★') : 'Chưa có đánh giá' ?></div>
@@ -173,22 +173,22 @@ if ($summary['orders_total'] > 0) {
         <div class="adm-stat-strip-4" style="gap:10px">
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Doanh thu Phòng (đơn hợp lệ)</div>
-                <div class="ha-field-val" style="font-size:17px;color:#0f172a"><?= formatPrice($haValidRoomRev) ?></div>
+                <div class="ha-field-val" style="font-size:17px;color:#0f172a;font-variant-numeric:tabular-nums"><?= formatPrice($haValidRoomRev) ?></div>
                 <div style="font-size:11.5px;color:#64748b">Còn phải thu: <?= formatPrice($summary['pending_receivable']) ?></div>
             </div>
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Doanh thu Dịch vụ đi kèm</div>
-                <div class="ha-field-val" style="font-size:17px;color:#0284c7"><?= formatPrice($haValidSvcRev) ?></div>
+                <div class="ha-field-val" style="font-size:17px;color:#0f172a;font-variant-numeric:tabular-nums"><?= formatPrice($haValidSvcRev) ?></div>
                 <div style="font-size:11.5px;color:#64748b"><?= number_format($haSvcOrderCnt) ?> đơn có dịch vụ (<?= $summary['gross_booking'] > 0 ? number_format(($haValidSvcRev / $summary['gross_booking']) * 100, 1) : '0.0' ?>% GMV)</div>
             </div>
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Phụ thu phát sinh tại quầy</div>
-                <div class="ha-field-val" style="font-size:17px;color:#b45309"><?= formatPrice($haIncTotal) ?></div>
+                <div class="ha-field-val" style="font-size:17px;color:#0f172a;font-variant-numeric:tabular-nums"><?= formatPrice($haIncTotal) ?></div>
                 <div style="font-size:11.5px;color:#64748b">Đã thu: <?= formatPrice($haIncPaid) ?> · Chưa thu: <?= formatPrice($haIncUnp) ?> (tách ngoài HH OTA)</div>
             </div>
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Kỳ hoạt động &amp; Thương mại XN</div>
-                <div class="ha-field-val" style="font-size:17px;color:#059669"><?= number_format(count($dailySeries ?? [])) ?> ngày</div>
+                <div class="ha-field-val" style="font-size:17px;color:#0f172a;font-variant-numeric:tabular-nums"><?= number_format(count($dailySeries ?? [])) ?> ngày</div>
                 <div style="font-size:11.5px;color:#64748b">Thương mại XN: <?= formatPrice($classBreakdown['actual']['collected'] ?? 0) ?></div>
             </div>
         </div>
@@ -207,8 +207,8 @@ if ($summary['orders_total'] > 0) {
             <?php endif; ?>
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;flex:1">
                 <div style="min-width:210px">
-                    <label class="ha-label">Phạm vi khách sạn</label>
-                    <select name="hotel_id" class="ha-select">
+                    <label class="ha-label" for="haRptHotelId">Phạm vi khách sạn</label>
+                    <select id="haRptHotelId" name="hotel_id" class="ha-select">
                         <option value="0" <?= $rawHotelId === 0 ? 'selected' : '' ?>>Tất cả KS được giao (<?= count($manageableHotels) ?>)</option>
                         <?php foreach ($manageableHotels as $mh): ?>
                         <option value="<?= (int)$mh['Ma_Khach_San'] ?>" <?= (int)$mh['Ma_Khach_San'] === $rawHotelId ? 'selected' : '' ?>>
@@ -218,16 +218,16 @@ if ($summary['orders_total'] > 0) {
                     </select>
                 </div>
                 <div>
-                    <label class="ha-label">Từ ngày</label>
-                    <input type="date" name="from_date" class="ha-input" value="<?= e($fromDate) ?>">
+                    <label class="ha-label" for="haRptFromDate">Từ ngày</label>
+                    <input id="haRptFromDate" type="date" name="from_date" class="ha-input" value="<?= e($fromDate) ?>">
                 </div>
                 <div>
-                    <label class="ha-label">Đến ngày</label>
-                    <input type="date" name="to_date" class="ha-input" value="<?= e($toDate) ?>">
+                    <label class="ha-label" for="haRptToDate">Đến ngày</label>
+                    <input id="haRptToDate" type="date" name="to_date" class="ha-input" value="<?= e($toDate) ?>">
                 </div>
                 <div>
-                    <label class="ha-label">Bảng chi tiết ngày</label>
-                    <select name="daily_mode" class="ha-select">
+                    <label class="ha-label" for="haRptDailyMode">Bảng chi tiết ngày</label>
+                    <select id="haRptDailyMode" name="daily_mode" class="ha-select">
                         <option value="activity" <?= ($dailyMode ?? 'activity') === 'activity' ? 'selected' : '' ?>>Ngày có đơn / GD</option>
                         <option value="all_with_occ" <?= ($dailyMode ?? 'activity') === 'all_with_occ' ? 'selected' : '' ?>>Gồm ngày có tồn phòng</option>
                     </select>
@@ -274,7 +274,7 @@ if ($summary['orders_total'] > 0) {
             <div class="ha-card-head">
                 <div>
                     <h2 class="ha-card-title">Biểu đồ doanh thu &amp; thực thu thuần theo tháng</h2>
-                    <p class="ha-card-sub">So sánh tổng giá trị đơn hợp lệ (cột xanh) với thực thu thanh toán đã trừ hoàn tiền (đường xanh lá).</p>
+                    <p class="ha-card-sub">So sánh tổng giá trị đơn hợp lệ (cột xanh dương) với thực thu thanh toán đã trừ hoàn tiền (đường xanh ngọc).</p>
                 </div>
             </div>
             <?php if (empty($monthlySeries)): ?>
@@ -286,6 +286,17 @@ if ($summary['orders_total'] > 0) {
             <div style="height:280px;position:relative">
                 <canvas id="haRevComboChart"></canvas>
             </div>
+            <?php
+            $haMonthlyMax = 0.0;
+            foreach ($monthlySeries as $_msRow) {
+                $haMonthlyMax = max($haMonthlyMax, (float)($_msRow['thuc_thu'] ?? 0), (float)($_msRow['gia_tri_don'] ?? 0));
+            }
+            if ($haMonthlyMax <= 0.0):
+            ?>
+            <div style="margin-top:8px;font-size:12px;color:#64748b;text-align:center">
+                <i class="fa-solid fa-circle-info" style="color:#64748b;margin-right:4px"></i>Chưa phát sinh doanh thu quy đổi trong khoảng thời gian đã chọn (thang đo mặc định tính theo VNĐ nguyên).
+            </div>
+            <?php endif; ?>
             <?php endif; ?>
         </section>
 
@@ -329,12 +340,12 @@ if ($summary['orders_total'] > 0) {
                         <th style="min-width:155px">Khách sạn</th>
                         <th style="width:94px">Trạng thái</th>
                         <th style="text-align:center;width:74px">Đơn<br>(HL/Tổng)</th>
-                        <th style="text-align:right">Tiền phòng</th>
-                        <th style="text-align:right">Dịch vụ</th>
-                        <th style="text-align:right">Giá trị đơn</th>
-                        <th style="text-align:right">Thực thu thuần</th>
-                        <th style="text-align:right">Còn phải thu</th>
-                        <th style="text-align:right">Hoa hồng<br>(DK / TN)</th>
+                        <th class="adm-money">Tiền phòng</th>
+                        <th class="adm-money">Dịch vụ</th>
+                        <th class="adm-money">Giá trị đơn</th>
+                        <th class="adm-money">Thực thu thuần</th>
+                        <th class="adm-money">Còn phải thu</th>
+                        <th class="adm-money">Hoa hồng<br>(DK / TN)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -361,14 +372,14 @@ if ($summary['orders_total'] > 0) {
                             <?= function_exists('haRenderEntityStatusBadge') ? haRenderEntityStatusBadge((string)$hb['Trang_Thai'], 'hotel') : '<span class="ha-badge ha-badge--green">' . e($hb['Trang_Thai']) . '</span>' ?>
                         </td>
                         <td class="ha-num-cell" style="text-align:center"><strong><?= (int)$hb['don_hop_le'] ?></strong> / <?= (int)$hb['so_don'] ?></td>
-                        <td class="ha-num-cell" style="text-align:right"><?= formatPrice($rmValH) ?></td>
-                        <td class="ha-num-cell" style="text-align:right;color:#0284c7;font-weight:700"><?= formatPrice($svcValH) ?></td>
-                        <td class="ha-num-cell" style="text-align:right;font-weight:700"><?= formatPrice((float)$hb['tong_gia_tri']) ?></td>
-                        <td class="ha-num-cell" style="text-align:right;font-weight:800;color:#059669"><?= formatPrice($netH) ?></td>
-                        <td class="ha-num-cell" style="text-align:right;font-weight:700;color:<?= $recH > 0 ? '#d97706' : '#64748b' ?>"><?= formatPrice($recH) ?></td>
-                        <td class="ha-num-cell" style="text-align:right;font-weight:700;color:#ea580c">
+                        <td class="ha-num-cell adm-money" style="font-weight:500"><?= formatPrice($rmValH) ?></td>
+                        <td class="ha-num-cell adm-money" style="font-weight:600;color:#334155"><?= formatPrice($svcValH) ?></td>
+                        <td class="ha-num-cell adm-money"><?= formatPrice((float)$hb['tong_gia_tri']) ?></td>
+                        <td class="ha-num-cell adm-money" style="color:#047857"><?= formatPrice($netH) ?></td>
+                        <td class="ha-num-cell adm-money" style="color:<?= $recH > 0 ? '#b45309' : '#64748b' ?>"><?= formatPrice($recH) ?></td>
+                        <td class="ha-num-cell adm-money" style="color:#334155">
                             <div><?= formatPrice($hhDk) ?></div>
-                            <div style="font-size:10.8px;color:#059669">/ <?= formatPrice($hhTn) ?></div>
+                            <div style="font-size:10.8px;color:#64748b;font-weight:600">/ <?= formatPrice($hhTn) ?></div>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -403,11 +414,11 @@ if ($summary['orders_total'] > 0) {
                         <th>Ngày</th>
                         <th style="text-align:center">Booking (HL / Tổng)</th>
                         <th style="text-align:center">Công suất</th>
-                        <th style="text-align:right">Tiền phòng</th>
-                        <th style="text-align:right">Dịch vụ</th>
-                        <th style="text-align:right">Phụ thu quầy</th>
-                        <th style="text-align:right">Thực thu thuần</th>
-                        <th style="text-align:right">Hoa hồng (DK / TN)</th>
+                        <th class="adm-money">Tiền phòng</th>
+                        <th class="adm-money">Dịch vụ</th>
+                        <th class="adm-money">Phụ thu quầy</th>
+                        <th class="adm-money">Thực thu thuần</th>
+                        <th class="adm-money">Hoa hồng (DK / TN)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -431,11 +442,11 @@ if ($summary['orders_total'] > 0) {
                                 <span style="color:#94a3b8">—</span>
                             <?php endif; ?>
                         </td>
-                        <td style="text-align:right;white-space:nowrap"><?= formatPrice((float)$dr['phong_gia_tri']) ?></td>
-                        <td style="text-align:right;white-space:nowrap;color:#0284c7;font-weight:700"><?= formatPrice((float)$dr['dich_vu_gia_tri']) ?></td>
-                        <td style="text-align:right;white-space:nowrap;color:#b45309"><?= formatPrice((float)$dr['phu_thu_phat_sinh']) ?></td>
-                        <td style="text-align:right;white-space:nowrap;font-weight:800;color:#059669"><?= formatPrice((float)$dr['thuc_thu']) ?></td>
-                        <td style="text-align:right;white-space:nowrap;font-size:11.6px;color:#ea580c"><?= formatPrice((float)$dr['hoa_hong_dk']) ?> / <span style="color:#059669"><?= formatPrice((float)$dr['hoa_hong_tn']) ?></span></td>
+                        <td class="adm-money" style="font-weight:500"><?= formatPrice((float)$dr['phong_gia_tri']) ?></td>
+                        <td class="adm-money" style="font-weight:600;color:#334155"><?= formatPrice((float)$dr['dich_vu_gia_tri']) ?></td>
+                        <td class="adm-money" style="font-weight:500;color:#475569"><?= formatPrice((float)$dr['phu_thu_phat_sinh']) ?></td>
+                        <td class="adm-money" style="color:#047857"><?= formatPrice((float)$dr['thuc_thu']) ?></td>
+                        <td class="adm-money" style="font-size:11.6px;color:#334155"><?= formatPrice((float)$dr['hoa_hong_dk']) ?> / <span style="color:#64748b"><?= formatPrice((float)$dr['hoa_hong_tn']) ?></span></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -491,10 +502,26 @@ if ($summary['orders_total'] > 0) {
 <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function () {
     if (typeof Chart === 'undefined') return;
+    var charts = [];
     var rows = <?= json_encode($monthlySeries, JSON_UNESCAPED_UNICODE) ?>;
     var c1 = document.getElementById('haRevComboChart');
     if (c1 && rows.length) {
-        new Chart(c1, {
+        var netVals = rows.map(function (r) { return Math.round(Number(r.thuc_thu) || 0); });
+        var gmvVals = rows.map(function (r) { return Math.round(Number(r.gia_tri_don) || 0); });
+        var maxVnd  = Math.max.apply(null, netVals.concat(gmvVals, [0]));
+        var yScale  = {
+            beginAtZero: true,
+            grid: { color: '#f1f5f9' },
+            ticks: {
+                precision: 0,
+                callback: function (v) { return Math.round(Number(v) || 0).toLocaleString('vi-VN') + ' đ'; }
+            }
+        };
+        if (maxVnd <= 0) {
+            yScale.suggestedMax = 1000000;
+            yScale.ticks.stepSize = 250000;
+        }
+        charts.push(new Chart(c1, {
             type: 'bar',
             data: {
                 labels: rows.map(function (r) {
@@ -505,9 +532,11 @@ if ($summary['orders_total'] > 0) {
                     {
                         type: 'line',
                         label: 'Thực thu thuần (₫)',
-                        data: rows.map(function (r) { return Number(r.thuc_thu); }),
-                        borderColor: '#10b981',
-                        backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                        data: netVals,
+                        borderColor: '#0D9488',
+                        backgroundColor: 'rgba(13, 148, 136, 0.10)',
+                        pointBackgroundColor: '#0D9488',
+                        pointRadius: 3.5,
                         fill: true,
                         tension: 0.35,
                         borderWidth: 2.5
@@ -515,37 +544,70 @@ if ($summary['orders_total'] > 0) {
                     {
                         type: 'bar',
                         label: 'Tổng giá trị đơn hợp lệ (₫)',
-                        data: rows.map(function (r) { return Number(r.gia_tri_don); }),
-                        backgroundColor: 'rgba(59, 130, 246, 0.78)',
+                        data: gmvVals,
+                        backgroundColor: 'rgba(0, 100, 210, 0.84)',
                         borderRadius: 6,
                         maxBarThickness: 42
                     }
                 ]
             },
             options: {
+                animation: false,
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { position: 'top' } },
-                scales: { y: { beginAtZero: true } }
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: {
+                        callbacks: {
+                            label: function (ctx) {
+                                return ctx.dataset.label + ': ' + Math.round(Number(ctx.parsed.y) || 0).toLocaleString('vi-VN') + ' ₫';
+                            }
+                        }
+                    }
+                },
+                scales: { y: yScale }
             }
-        });
+        }));
     }
 
     var gw = <?= json_encode($gatewayRows, JSON_UNESCAPED_UNICODE) ?>;
     var c2 = document.getElementById('haGatewayPieChart');
     if (c2 && gw.length) {
-        new Chart(c2, {
+        var pieChart = new Chart(c2, {
             type: 'doughnut',
             data: {
                 labels: gw.map(function (g) { return String(g.gw_label || g.Cong_Thanh_Toan || ''); }),
                 datasets: [{
-                    data: gw.map(function (g) { return Number(g.total_amt); }),
-                    backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6'],
+                    data: gw.map(function (g) { return Math.round(Number(g.total_amt) || 0); }),
+                    backgroundColor: ['#0064D2', '#0D9488', '#64748B', '#D97706'],
                     borderWidth: 2,
                     borderColor: '#ffffff'
                 }]
             },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            options: {
+                animation: false,
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label: function (ctx) {
+                                return (ctx.label || '') + ': ' + Math.round(Number(ctx.parsed) || 0).toLocaleString('vi-VN') + ' ₫';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        if (typeof charts !== 'undefined') charts.push(pieChart);
+    }
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () {
+            if (typeof charts !== 'undefined') {
+                charts.forEach(function (ch) { ch.resize(); });
+            }
         });
     }
 })();

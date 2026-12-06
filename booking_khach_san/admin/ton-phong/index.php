@@ -216,7 +216,7 @@ $renderRollingInventorySection = static function () use (
                 <span class="ha-eyebrow" style="margin-bottom:4px"><i class="fa-solid fa-arrows-rotate"></i> CỬA SỔ LỊCH TỒN PHÒNG TƯƠNG LAI ĐỘNG · 12 CHỐT CHẶN CHÍNH SÁCH</span>
                 <h2 class="ha-card-title">Duy trì cửa sổ lịch tương lai (90 / 180 / 365 ngày)</h2>
                 <p class="ha-card-sub">
-                    Chỉ khởi tạo cho KS công khai + đối tác xác minh + <code>So_Luong_Phong &gt; 0</code> + có giá nền hợp lệ · <strong>Bảo toàn 100% phòng đã đặt, giữ chỗ, bảo trì, dừng bán</strong> · <strong>Tôn trọng dừng bán dài hạn &amp; khối bảo trì toàn bộ</strong> · Khóa giao dịch an toàn đồng thời.
+                    Chỉ hiển thị và khởi tạo cho các hạng phòng đang có số lượng phòng hoạt động (thuộc KS công khai, đối tác xác minh và có giá nền hợp lệ) · <strong>Bảo toàn 100% phòng đã đặt, giữ chỗ, bảo trì, dừng bán</strong> · <strong>Tôn trọng dừng bán dài hạn &amp; khối bảo trì toàn bộ</strong> · Khóa giao dịch an toàn đồng thời.
                 </p>
             </div>
             <?php if ($rp): ?>
@@ -660,7 +660,8 @@ $fmtInvSrc = static function (?string $src): string {
                                     <input type="hidden" name="start_date"   value="<?= e($row['ngay']) ?>">
                                     <input type="hidden" name="end_date"     value="<?= e($row['ngay']) ?>">
                                     <input type="hidden" name="action"       value="open_sell">
-                                    <input type="number" name="tong_so_phong" min="1" max="<?= (int)$selectedRoom['So_Luong_Phong'] ?>" value="<?= (int)$selectedRoom['So_Luong_Phong'] ?>" class="ha-input" style="width:52px;padding:4px 6px;font-size:12px">
+                                    <label class="sr-only" for="tpQuickRooms_<?= e($row['ngay']) ?>">Số phòng mở bán ngày <?= e($fmtDate((string)$row['ngay'])) ?></label>
+                                    <input id="tpQuickRooms_<?= e($row['ngay']) ?>" type="number" name="tong_so_phong" min="1" max="<?= (int)$selectedRoom['So_Luong_Phong'] ?>" value="<?= (int)$selectedRoom['So_Luong_Phong'] ?>" class="ha-input" style="width:52px;padding:4px 6px;font-size:12px">
                                     <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm">Mở bán</button>
                                 </form>
                                 <?php elseif ($row['dung_ban'] === 0): ?>
@@ -683,7 +684,7 @@ $fmtInvSrc = static function (?string $src): string {
                                     <input type="hidden" name="start_date"   value="<?= e($row['ngay']) ?>">
                                     <input type="hidden" name="end_date"     value="<?= e($row['ngay']) ?>">
                                     <input type="hidden" name="action"       value="reopen_sell">
-                                    <button type="submit" class="ha-btn ha-btn--emerald ha-btn--sm">Mở lại</button>
+                                    <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm">Mở lại</button>
                                 </form>
                                 <?php endif; ?>
                             </div>

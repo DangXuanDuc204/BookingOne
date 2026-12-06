@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $actionError = 'Chỉ Quản trị Khách sạn (trong phạm vi được giao) hoặc Quản trị viên mới được gửi phản hồi chính thức.';
         } elseif (!$hasHotelReplySupport) {
             http_response_code(503);
-            $actionError = 'Tính năng phản hồi đánh giá đang chờ cập nhật cột Phan_Hoi_Khach_San trong cơ sở dữ liệu.';
+            $actionError = 'Tính năng phản hồi đánh giá đang chờ cập nhật cấu trúc dữ liệu phản hồi.';
         } else {
             $revId     = (int)($_POST['ma_danh_gia'] ?? 0);
             $replyText = trim((string)($_POST['phan_hoi_khach_san'] ?? ''));
@@ -519,8 +519,8 @@ $roleLabel = function_exists('admGetRoleLabel') ? admGetRoleLabel($userRole) : '
             <input type="hidden" name="data_scope" value="<?= e($dataScope) ?>">
             <?php endif; ?>
             <div class="adm-filter-field">
-                <label class="ha-label">Khách sạn</label>
-                <select name="hotel_id" class="ha-select">
+                <label class="ha-label" for="dgFilterHotel">Khách sạn</label>
+                <select id="dgFilterHotel" name="hotel_id" class="ha-select">
                     <option value="0">Tất cả khách sạn</option>
                     <?php foreach ($hotels as $h): ?>
                     <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $filterHotel ? 'selected' : '' ?>>
@@ -530,8 +530,8 @@ $roleLabel = function_exists('admGetRoleLabel') ? admGetRoleLabel($userRole) : '
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Mức sao</label>
-                <select name="stars" class="ha-select">
+                <label class="ha-label" for="dgFilterStars">Mức sao</label>
+                <select id="dgFilterStars" name="stars" class="ha-select">
                     <option value="0">Tất cả mức sao</option>
                     <?php for ($s = 5; $s >= 1; $s--): ?>
                     <option value="<?= $s ?>" <?= $filterStars === $s ? 'selected' : '' ?>><?= $s ?> sao</option>
@@ -539,8 +539,8 @@ $roleLabel = function_exists('admGetRoleLabel') ? admGetRoleLabel($userRole) : '
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Trạng thái hiển thị</label>
-                <select name="status" class="ha-select">
+                <label class="ha-label" for="dgFilterStatus">Trạng thái hiển thị</label>
+                <select id="dgFilterStatus" name="status" class="ha-select">
                     <option value="">Tất cả trạng thái</option>
                     <option value="active" <?= $filterStatus === 'active' ? 'selected' : '' ?>>Đang hiển thị</option>
                     <option value="hidden" <?= $filterStatus === 'hidden' ? 'selected' : '' ?>>Đã ẩn / Cách ly</option>
@@ -548,8 +548,8 @@ $roleLabel = function_exists('admGetRoleLabel') ? admGetRoleLabel($userRole) : '
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Từ khóa</label>
-                <input type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Tên khách, tiêu đề, nội dung...">
+                <label class="ha-label" for="dgFilterQ">Từ khóa</label>
+                <input id="dgFilterQ" type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Tên khách, tiêu đề, nội dung...">
             </div>
             <div class="adm-filter-actions">
                 <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Lọc</button>
@@ -674,7 +674,7 @@ $roleLabel = function_exists('admGetRoleLabel') ? admGetRoleLabel($userRole) : '
                         </td>
                         <td class="adm-col-actions">
                             <?php if (empty($modState['can_restore_public']) && !$isAct): ?>
-                            <span class="ha-badge ha-badge--slate" title="Không thể khôi phục hiển thị công khai khi đơn chưa đạt trạng thái da_tra_phong; bản ghi được giữ nguyên để đối chiếu kiểm toán.">
+                            <span class="ha-badge ha-badge--slate" title="Không thể khôi phục hiển thị công khai khi đơn chưa hoàn tất trả phòng; bản ghi được giữ nguyên để đối chiếu kiểm toán.">
                                 <i class="fa-solid fa-lock"></i> Đã cách ly (bảo toàn lịch sử)
                             </span>
                             <?php else: ?>
@@ -682,7 +682,7 @@ $roleLabel = function_exists('admGetRoleLabel') ? admGetRoleLabel($userRole) : '
                                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                                 <input type="hidden" name="ma_danh_gia" value="<?= (int)$rv['Ma_Danh_Gia'] ?>">
                                 <input type="hidden" name="new_status" value="<?= $isAct ? 'hidden' : 'active' ?>">
-                                <button type="submit" class="ha-btn ha-btn--sm <?= $isAct ? 'ha-btn--soft-danger' : 'ha-btn--emerald' ?>">
+                                <button type="submit" class="ha-btn ha-btn--sm <?= $isAct ? 'ha-btn--soft-danger' : 'ha-btn--primary' ?>">
                                     <i class="fa-solid <?= $isAct ? 'fa-eye-slash' : 'fa-eye' ?>"></i>
                                     <?= $isAct ? (empty($modState['can_restore_public']) ? 'Cách ly ngay' : 'Ẩn đánh giá') : 'Hiển thị lại' ?>
                                 </button>

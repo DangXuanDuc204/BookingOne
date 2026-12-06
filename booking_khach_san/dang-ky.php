@@ -105,6 +105,11 @@ include 'includes/header.php';
 ?>
 <div class="auth-page">
 <div class="auth-card auth-card--wide">
+  <div style="margin-bottom:12px">
+    <a href="<?= BASE_URL ?>" class="bo-btn bo-btn--ghost bo-btn--sm" style="padding-left:0">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại trang chủ
+    </a>
+  </div>
   <a href="<?= BASE_URL ?>" class="auth-logo">
     <i class="fa-solid fa-hotel"></i><span>Booking<strong>One</strong></span>
   </a>
@@ -122,7 +127,7 @@ include 'includes/header.php';
       <div class="auth-input-wrap">
         <i class="fa-solid fa-user"></i>
         <input type="text" id="ho_ten" name="ho_ten" placeholder="Nguyễn Văn A"
-               value="<?= e($old['ho_ten'] ?? '') ?>" required>
+               value="<?= e($old['ho_ten'] ?? '') ?>" required aria-required="true" autocomplete="name">
       </div>
     </div>
     <div class="auth-field">
@@ -130,7 +135,7 @@ include 'includes/header.php';
       <div class="auth-input-wrap">
         <i class="fa-solid fa-envelope"></i>
         <input type="email" id="email" name="email" placeholder="email@example.com"
-               value="<?= e($old['email'] ?? '') ?>" required autocomplete="email">
+               value="<?= e($old['email'] ?? '') ?>" required aria-required="true" autocomplete="email">
       </div>
     </div>
     <div class="auth-field">
@@ -146,7 +151,7 @@ include 'includes/header.php';
       <div class="auth-input-wrap">
         <i class="fa-solid fa-phone"></i>
         <input type="tel" id="so_dien_thoai" name="so_dien_thoai" placeholder="0901234567"
-               value="<?= e($old['so_dien_thoai'] ?? '') ?>">
+               value="<?= e($old['so_dien_thoai'] ?? '') ?>" autocomplete="tel">
       </div>
     </div>
     <div class="auth-field">
@@ -154,9 +159,9 @@ include 'includes/header.php';
       <div class="auth-input-wrap">
         <i class="fa-solid fa-lock"></i>
         <input type="password" id="password" name="password" placeholder="Tối thiểu 8 ký tự"
-               minlength="8" required autocomplete="new-password">
-        <button type="button" class="auth-toggle-pw" onclick="togglePw('password',this)">
-          <i class="fa-regular fa-eye"></i>
+               minlength="8" required aria-required="true" autocomplete="new-password">
+        <button type="button" class="auth-toggle-pw" data-toggle-pw="password" aria-label="Hiện hoặc ẩn mật khẩu">
+          <i class="fa-regular fa-eye" aria-hidden="true"></i>
         </button>
       </div>
     </div>
@@ -165,9 +170,9 @@ include 'includes/header.php';
       <div class="auth-input-wrap">
         <i class="fa-solid fa-lock"></i>
         <input type="password" id="password2" name="password2" placeholder="Nhập lại mật khẩu"
-               minlength="8" required autocomplete="new-password">
-        <button type="button" class="auth-toggle-pw" onclick="togglePw('password2',this)">
-          <i class="fa-regular fa-eye"></i>
+               minlength="8" required aria-required="true" autocomplete="new-password">
+        <button type="button" class="auth-toggle-pw" data-toggle-pw="password2" aria-label="Hiện hoặc ẩn mật khẩu nhập lại">
+          <i class="fa-regular fa-eye" aria-hidden="true"></i>
         </button>
       </div>
     </div>
@@ -178,8 +183,18 @@ include 'includes/header.php';
   <div class="auth-links">Đã có tài khoản? <a href="<?= BASE_URL ?>dang-nhap.php">Đăng nhập</a></div>
 </div>
 </div>
-<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
-function togglePw(id,btn){var i=document.getElementById(id),ic=btn.querySelector('i');
-i.type=i.type==='password'?'text':'password';ic.className=i.type==='text'?'fa-regular fa-eye-slash':'fa-regular fa-eye';}
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+function togglePw(id, btn) {
+    var i = document.getElementById(id);
+    var ic = btn ? btn.querySelector('i') : null;
+    if (!i || !ic) return;
+    i.type = i.type === 'password' ? 'text' : 'password';
+    ic.className = i.type === 'text' ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+}
+document.querySelectorAll('.auth-toggle-pw[data-toggle-pw]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        togglePw(btn.getAttribute('data-toggle-pw'), btn);
+    });
+});
 </script>
 <?php include 'includes/footer.php'; ?>

@@ -1,0 +1,1213 @@
+{
+  "audit_metadata": {
+    "audit_id": "BC175_AI_UX_CSP_AND_RECONCILE_AUDIT",
+    "cycle": "BC175_WAVE1",
+    "agent": "bc175-w1-ai-csp-sync",
+    "roles": [
+      "AGENT 06 — AI Recommendation UX Experience & Algorithm Auditor",
+      "AGENT 07 — Remaining 8 CSP Transitional Routes & BC174 Consistency Forensic Auditor"
+    ],
+    "sections_covered": [
+      "XV",
+      "XVI",
+      "XVII",
+      "XXIV",
+      "XXV"
+    ],
+    "generated_at": "2026-12-06T21:20:00+07:00",
+    "git_baseline": "ce2a9486dd42732b8027153fa4d49fb6c251209a",
+    "project_root": "D:/Do_An_Tot_Nghiep/BookingOne",
+    "web_root": "D:/Do_An_Tot_Nghiep/BookingOne/booking_khach_san",
+    "ai_root": "D:/Do_An_Tot_Nghiep/BookingOne/BookingOne_AI",
+    "sole_database": "ql_datphongkhachsan",
+    "safety_attestation": {
+      "read_only_wave1_enforced": true,
+      "zero_php_python_sql_project_control_edits": true,
+      "zero_database_mutations": true,
+      "only_evidence_file_written": "evidence/bc175/05_ai_and_bc174_reconcile/BC175_AI_UX_CSP_AND_RECONCILE_AUDIT.json",
+      "zero_pii_or_secrets_in_report": true
+    }
+  },
+  "executive_summary": {
+    "track_1_ai_ux_and_hard_filters": {
+      "technical_leaks_found_total": 19,
+      "technical_leaks_breakdown": {
+        "goi_y_khach_san_php": 14,
+        "chi_tiet_khach_san_php": 3,
+        "backend_python_leaking_to_customer_ui": 2
+      },
+      "critical_ux_and_security_leaks_highlighted": [
+        "HIGH: BookingOne_AI/src/api_goi_y.py:461 embeds internal MariaDB read-only username 'bookingone_ai_ro' and SQL table 'GIA_PHONG' inside statistical_reference_vnd.disclaimer, which goi-y-khach-san.php:591 renders publicly to anonymous visitors.",
+        "HIGH: goi-y-khach-san.php:385 & 547-554 places the primary submit button ('Nhận gợi ý AI Hybrid') INSIDE <details> that auto-collapses whenever trip_description is non-empty, hiding the search CTA after submission.",
+        "HIGH: goi-y-khach-san.php exposes raw algorithm prose (Cosine Similarity 40%, Haversine 20%, Flask Hybrid API, MySQL, SQL), raw ML debug badges (CHUA_DU_DU_LIEU, model_ready: false, is_ml_prediction: false), raw PK IDs (Mã KS #, Mã loại phòng #), uncalibrated percentages (Phù hợp 88.7%, AI phù hợp 85.0%), raw 4-decimal score chips (Hybrid Score / Content / Price / Amenity / Distance), and unformatted backend reason formulas.",
+        "MEDIUM: chi-tiet-khach-san.php:1693/1768/1896/1915 exposes 'AI Service Recommender (Trực tiếp)' and uncalibrated 'AI gợi ý XX%' badges in both PHP SSR and live JS updates; backend _build_explanation also leaks internal service ID '#96' and 'tồn thô'."
+      ],
+      "hard_filter_audit_verdict": "SIGNIFICANT_GAPS_IN_4_OF_9_DIMENSIONS",
+      "hard_filter_gaps_summary": [
+        "MISSING: Property type / category (Khách sạn / Resort / Homestay / Biệt thự) is completely ignored across goi-y-khach-san.php, api_goi_y.py, goi_y_ket_hop.py, and goi_y_theo_noi_dung.py (live probe: requesting Homestay in Đà Nẵng returns Danang Beach Resort; requesting Resort in TP. HCM returns Saigon Central Hotel).",
+        "SOFT_ONLY_NOT_HARD: Budget is only soft-scored, never hard-filtered before ranking (live probe: budget=300,000 VND/night in HCM still returns 3 rooms priced 429,030..2,200,000 VND with over_budget=true and Phù hợp 64.0%).",
+        "POST_RANKING_AND_UI_MISSING: radius_km is applied POST-ranking in api_goi_y.py:1532 (skewing feature normalization with out-of-radius hotels), is completely missing from goi-y-khach-san.php form & payload, and treats Muc_Do_Chinh_Xac_Toa_Do='chua_xac_minh' with Toa_Do_Uoc_Luong=0 as verified.",
+        "SILENT_MODE_DEGRADATION: goi-y-khach-san.php:216 hardcodes mode='auto', which silently drops online-bookable filtering and falls back to reference-only hotels (live probe: Nha Trang returns 5/36 non-bookable reference rooms with status_code='ok' without disclosing 0 online-bookable matches); PHP zero-result fallback (L635-675) also silently drops city/budget/adults/amenities filters.",
+        "ZERO_MATCH_EXPLAINABILITY_MISSING: api_goi_y.py drops _filter_candidates() rejection diagnostics and returns a generic monolithic message; neither Flask nor goi-y-khach-san.php explains which hard constraints eliminated candidates or renders user-driven relaxation pills."
+      ],
+      "hard_filters_already_enforced": [
+        "Capacity (adults + children * rooms) in goi_y_theo_noi_dung.py:1584-1604",
+        "Available stock PHONG_TON across every night (Dung_Ban=0, effective_avail >= rooms, bidirectional #96 late-checkout turnover) in goi_y_theo_noi_dung.py:1612-1635",
+        "Stay dates (valid YYYY-MM-DD, checkout > checkin, <=365 nights, past check-in HTTP 400) in api_goi_y.py:1471-1482",
+        "Room count scaling capacity/stock/total (needs upper cap <=20 matching checkout)",
+        "Required amenities 100% subset match in goi_y_theo_noi_dung.py:1636-1642"
+      ],
+      "six_step_ota_journey_blueprinted": true,
+      "section_xvi_additional_test_scenarios_defined": 13
+    },
+    "track_2_csp_remaining_8_routes": {
+      "current_strict_coverage": "94/102 routable pages (92.16%) enforce script-src-attr 'none' (up from 92/102 in BC174 Wave 2 after chi-tiet-don-dat-phong.php and admin/khach-san/index.php were hardened in Wave 3)",
+      "remaining_legacy_routes_in_config_php": 8,
+      "actual_php_files_containing_inline_on_attrs": 10,
+      "critical_partial_discovery": "3 of the 8 legacy routes (admin/dich-vu/index.php, admin/gia-phong/index.php, admin/ton-phong/index.php) include Hotel Admin partial views (admin/includes/ha-views/dich-vu.php, gia-phong.php, ton-phong.php) which hold 22 of the 50 remaining inline on*= attributes! In particular, admin/ton-phong/index.php itself has 0 inline on*= attrs; all 6 live inside admin/includes/ha-views/ton-phong.php.",
+      "total_inline_on_attrs_codebase_wide": 50,
+      "inline_on_attrs_outside_8_legacy_routes": 0,
+      "executable_javascript_urls_codebase_wide": 0,
+      "unnonced_executable_inline_scripts_codebase_wide": 0,
+      "wave2_target_coverage": "102/102 routable pages (100.0%) enforcing script-src-attr 'none' safely achievable with zero behavioral regressions"
+    },
+    "track_3_section_xxv_bc174_reconciliation": {
+      "items_verified": 6,
+      "all_6_verified_against_live_db_and_artifacts": true,
+      "summary": [
+        "Item 1 (Schema 73->76 & EMAIL_LOG vs EMAIL_QUEUE): Live MariaDB has 76 BASE TABLEs, 3 VIEWs, 98 FKs, 260 distinct indexes, 13.361 MB data+index. EMAIL_QUEUE table DOES NOT EXIST; bc174_01_email_queue.sql extended EMAIL_LOG in-place (+10 new cols + 3 modified -> 19 cols total, +3 indexes). Exact 3 brand-new BC174 tables are YEU_CAU_DOI_NGAY (37 cols), QUAN_TRI_BAN_QUYEN_ANH (19 cols, 1,534 rows), LICH_SU_GIA_THI_TRUONG_DOI_TAC (13 cols, 0 rows). Also caught '+7 cols' shorthand in HANDOFF.md & WORD_REQUIREMENTS_MASTER.json vs actual '+10 cols'.",
+        "Item 2 (GATE 23 exact meaning): Live MariaDB confirms 0 open VNPAY cho_thanh_toan rows. Total THANHTOAN cho_thanh_toan=22 are ALL non-VNPAY (10 historical_demo cash + 9 historical_demo momo + 1 seed_hidden_hotel cash #5 + 2 OA-07 Owner internal cash #3/#4). All 5 recent VNPAY sandbox TX rows (#512/#513/#518/#527/#528 -> DP #655/#656/#665/#693/#694) are cleanly closed (that_bai on da_huy bookings, Da_Giai_Phong_Giu_Cho=1, HOANTIEN=0).",
+        "Item 3 (SG-17 stale wording): Both PROJECT_PROGRESS_ASSESSMENT.json:239 and PRODUCT_PROGRESS.json:258 still cite BC173 '73 tables, 90 FKs, 239 indexes, 16 MB buffer pool', contradicting live MariaDB (76 tables, 98 FKs, 260 indexes, 256 MB innodb_buffer_pool_size) and SG-19/GATE 31.",
+        "Item 4 (SG-12 & bonus SG-03 stale wording): PROJECT_PROGRESS_ASSESSMENT.json:174 & PRODUCT_PROGRESS.json:193 (SG-12) AND PROJECT_PROGRESS_ASSESSMENT.json:57 & PRODUCT_PROGRESS.json:76 (SG-03) still cite 'WR-POST-006 approval/immediate-apply queue caps at 99%', contradicting BC174 closure of WR-POST-006 (SG-05, SG-21, GATE 26).",
+        "Item 5 (WR-NFR-009 distinction): Live DB & code confirm foundational physical room operational tables (PHONG, PHAN_PHONG_LUUTRU, PHONG_BAO_TRI_LICH, 0 baseline rows) and admin/phong/index.php are ALREADY BUILT & verified (#695), while visual interactive 2D floor/zone map & multi-branch chain PMS remain NEED_OWNER_DECISION. Minor wording blur in WORD_REQUIREMENTS_TRACEABILITY_MATRIX.json:8833 missing_parts flagged for tightening.",
+        "Item 6 (qa-sink@bookingone.local independent evidence): Confirmed exact independent proof in evidence/bc174/07_perf_sec_ai_qa/BC174_PERF_SEC_AI_QA.json:2442-2557 (run_id bc174_qa_w3_20261206183738: TX #536 enqueue -> duplicate_dedup_key -> simulated SMTP 421 retrying + 60s backoff -> premature_claim_count=0 -> CLI retry sent & payload purged -> cleaned with 0 net delta). Live DB confirms 50 EMAIL_LOG rows (41 sent, 9 skipped .local, 0 remaining qa-sink rows). Wave 3 live re-verification spec defined."
+      ]
+    }
+  },
+  "section_1_ai_ux_and_algorithm_audit": {
+    "part_a_technical_and_developer_leaks_inventory": [
+      {
+        "leak_id": "AI-LEAK-01",
+        "severity": "HIGH_SECURITY_AND_UX",
+        "file": "BookingOne_AI/src/api_goi_y.py",
+        "lines": "459-463",
+        "rendered_at": "booking_khach_san/goi-y-khach-san.php:591",
+        "category": "db_username_and_table_leak",
+        "current_snippet": "Đây là thống kê mô tả (min/median/max) tính trực tiếp chỉ đọc từ lịch giá niêm yết công khai GIA_PHONG (bookingone_ai_ro), KHÔNG phải dự đoán Machine Learning, KHÔNG quy đổi từ mô hình EUR và KHÔNG thay thế giá Checkout thực tế theo ngày.",
+        "issue": "Exposes internal MariaDB read-only account name 'bookingone_ai_ro', raw SQL table name 'GIA_PHONG', and internal ML/EUR research disclaimer directly on the public customer page.",
+        "recommended_replacement": "Keep technical provenance in Admin /api/price-model-status diagnostics only; render a short plain-language customer hint on goi-y-khach-san.php (e.g., 'Khoảng giá niêm yết tham khảo hiện có theo bảng giá khách sạn — giá cuối cùng tính theo ngày lưu trú thực tế.')."
+      },
+      {
+        "leak_id": "AI-LEAK-02",
+        "severity": "HIGH_UX",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "350, 361",
+        "category": "algorithm_jargon_in_title_and_h1",
+        "current_snippet": "$pageTitle = 'Gợi ý phòng thông minh (AI Hybrid) – ' . SITE_NAME; ... <h1>... Gợi ý phòng thông minh (AI Hybrid Recommendation)</h1>",
+        "issue": "Exposes English/academic algorithm label '(AI Hybrid Recommendation)' in page title and H1.",
+        "recommended_replacement": "Title: 'Gợi ý lưu trú thông minh – BookingOne'; H1: 'Tìm phòng phù hợp với chuyến đi của bạn'."
+      },
+      {
+        "leak_id": "AI-LEAK-03",
+        "severity": "HIGH_UX",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "362-365",
+        "category": "formula_and_tech_stack_leak",
+        "current_snippet": "Hệ tư vấn kết nối trực tiếp Flask Hybrid API (Content-Based Cosine Similarity 40% · Giá thực tế 25% · Khoảng cách Haversine 20% · Tiện nghi 15%) trên dữ liệu sức chứa, tiện nghi và tồn kho thực tế từ MySQL.",
+        "issue": "Dumps internal backend architecture (Flask Hybrid API, MySQL), math weights (40%/25%/20%/15%), and vector/geo algorithms (Cosine Similarity, Haversine) onto end-users.",
+        "recommended_replacement": "Đề xuất phòng phù hợp nhất theo điểm đến, ngày lưu trú, số khách, ngân sách và tiện nghi còn trống theo thời gian thực."
+      },
+      {
+        "leak_id": "AI-LEAK-04",
+        "severity": "MEDIUM_UX",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "381",
+        "category": "sql_jargon_leak",
+        "current_snippet": "BookingOne chỉ tách tiêu chí có cấu trúc; nội dung này không được dùng để tạo hoặc thực thi SQL.",
+        "issue": "Mentions SQL execution internals to travelers.",
+        "recommended_replacement": "Nhập ngắn gọn điểm đến, số khách, số đêm và tiện nghi mong muốn — hệ thống sẽ tự điền nhanh các bộ lọc bên dưới."
+      },
+      {
+        "leak_id": "AI-LEAK-05",
+        "severity": "HIGH_UX_BUG",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "385, 546-554",
+        "category": "collapsed_submit_cta_and_jargon",
+        "current_snippet": "<details <?= $tripDescription === '' ? 'open' : '' ?>> ... <button type=\"submit\">Nhận gợi ý AI Hybrid</button> ... </details>",
+        "issue": "Critical usability defect: once a user enters trip_description and submits, <details> collapses on reload and HIDES all essential booking inputs (city, dates, guests, rooms) AND the primary Submit button! Also uses jargon 'Nhận gợi ý AI Hybrid'.",
+        "recommended_replacement": "Keep Steps 1–2 (Destination/Map/GPS/Radius + Dates/Guests/Rooms) + Primary Submit CTA ('Tìm phòng phù hợp') ALWAYS visible outside <details>; put ONLY Step 3 optional preferences (Budget, Property Category, Trip Type, Required/Preferred Amenities, Service Preferences) cleanly inside a collapsible 'Bộ lọc nâng cao' drawer."
+      },
+      {
+        "leak_id": "AI-LEAK-06",
+        "severity": "MEDIUM_UX",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "448, 511, 529",
+        "category": "developer_filter_terminology",
+        "current_snippet": "L448: 'Số gợi ý (Top-N)'; L511: 'Tiện nghi BẮT BUỘC (Lọc cứng 100%)'; L529: 'Tiện nghi MONG MUỐN (Ưu tiên điểm AI)'",
+        "issue": "Exposes ML/ranking developer vocabulary ('Top-N', 'Lọc cứng 100%', 'Ưu tiên điểm AI').",
+        "recommended_replacement": "L448: 'Số kết quả hiển thị' (or move to advanced); L511: 'Tiện nghi bắt buộc phải có'; L529: 'Tiện nghi ưu tiên thêm'."
+      },
+      {
+        "leak_id": "AI-LEAK-07",
+        "severity": "HIGH_UX",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "565-593",
+        "category": "ml_status_debug_panel_on_customer_ui",
+        "current_snippet": "L569: <code>GIA_PHONG</code>; L573: 'Không phải dự đoán Machine Learning (is_ml_prediction: false)'; L576: 'ML VNĐ: <?= e($vndReadiness) ?> · model_ready: <?= $vndModelReady ? 'true' : 'false' ?>' (renders 'CHUA_DU_DU_LIEU · model_ready: false')",
+        "issue": "Displays raw internal enum 'CHUA_DU_DU_LIEU', JSON keys 'is_ml_prediction: false' and 'model_ready: false', and SQL table 'GIA_PHONG' prominently above customer hotel cards.",
+        "recommended_replacement": "Remove the developer ML-readiness box from goi-y-khach-san.php completely (keep full ML audit status inside admin/he-thong/index.php). Optionally show a clean 1-line customer market-rate range pill without any ML/SQL/flag strings."
+      },
+      {
+        "leak_id": "AI-LEAK-08",
+        "severity": "MEDIUM_UX_AND_SEC",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "603-605, 619",
+        "also_in": "booking_khach_san/includes/functions.php:1640-1641",
+        "category": "outage_internal_error_leak",
+        "current_snippet": "Dịch vụ tư vấn AI hiện chưa phản hồi (HTTP 0). Hệ thống gợi ý AI (Flask API) hiện không phản hồi... (Failed to connect to 127.0.0.1 port 5000...). BookingOne không hiển thị điểm AI giả... dữ liệu tồn phòng và bảng giá thực tế từ MariaDB... Mã trạng thái: <code>flask_connection_failed</code>",
+        "issue": "Leaks Flask API, MariaDB, internal error code 'flask_connection_failed', HTTP 0, and raw cURL host/port connection error string to customers.",
+        "recommended_replacement": "Show calm customer copy: 'Tính năng gợi ý nhanh đang tạm bảo trì — bạn vẫn có thể tìm và đặt phòng trực tiếp với đầy đủ tiêu chí đã chọn.' Log technical error codes & cURL errors exclusively to server-side telemetry (boLogAiOutageEvent)."
+      },
+      {
+        "leak_id": "AI-LEAK-09",
+        "severity": "MEDIUM_UX",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "629-633",
+        "category": "sql_table_and_demo_leak_in_empty_state",
+        "current_snippet": "...tồn kho PHONG_TON. Lưu ý: Hệ thống đã ẩn toàn bộ dữ liệu Demo và chỉ kiểm tra tồn kho thực tế trong bảng <code>PHONG_TON</code>...",
+        "issue": "Exposes SQL table name 'PHONG_TON' and internal 'dữ liệu Demo' housekeeping commentary to customers.",
+        "recommended_replacement": "Render clear per-constraint zero-match diagnostics in plain Vietnamese (e.g., 'Không có phòng trống phù hợp tất cả tiêu chí đã chọn cho ngày 20/12 – 22/12') followed by actionable one-click relaxation pills."
+      },
+      {
+        "leak_id": "AI-LEAK-10",
+        "severity": "HIGH_UX",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "682, 685-687",
+        "category": "hybrid_score_and_algorithm_badge_leak",
+        "current_snippet": "Hiển thị <strong>Top N</strong> theo <strong>Hybrid Score</strong> giảm dần. ... <span>Hybrid Recommendation (Content-Based + Price + Haversine Distance + Amenity)</span>",
+        "issue": "Exposes 'Hybrid Score' and full internal algorithm name banner above results.",
+        "recommended_replacement": "Tìm thấy N lựa chọn phòng phù hợp nhất cho lịch trình của bạn (sắp xếp theo mức độ phù hợp)."
+      },
+      {
+        "leak_id": "AI-LEAK-11",
+        "severity": "HIGH_UX",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "697, 772-774",
+        "category": "uncalibrated_match_percentage_badge",
+        "current_snippet": "$hybridPct = round(((float)$item['hybrid_score']) * 100, 1); ... #1 · Phù hợp <?= $hybridPct ?>%",
+        "issue": "Displays uncalibrated cosine/linear composite score as a deceptive percentage ('Phù hợp 88.7%' even when wrong property type, or 'Phù hợp 64.0%' when over budget!).",
+        "recommended_replacement": "Replace percentage badge with grounded, factual badges: '#1 Đề xuất hàng đầu' (rank 1) / 'Trong ngân sách' / 'Gần điểm đến' / 'Khớp đủ tiện nghi'."
+      },
+      {
+        "leak_id": "AI-LEAK-12",
+        "severity": "MEDIUM_UX",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "782",
+        "category": "internal_db_primary_keys_leak",
+        "current_snippet": "<?= e($item['city']) ?> · Mã KS #<?= $hotelId ?> · Mã loại phòng #<?= $roomId ?>",
+        "issue": "Shows raw internal database PKs ('Mã KS #1 · Mã loại phòng #1') on public customer hotel cards.",
+        "recommended_replacement": "<?= e($item['city']) ?> · <?= e($item['property_type']) ?> · <?= (int)$item['stars'] ?> sao"
+      },
+      {
+        "leak_id": "AI-LEAK-13",
+        "severity": "HIGH_UX",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "815-841",
+        "category": "raw_score_breakdown_debug_chips",
+        "current_snippet": "Hybrid Score: 0.8870 | Content: 0.9967 | Price: 1.0000 | Amenity: 0.4062 | 0.00 km (đường chim bay) · Distance: 1.0000 | tooltip 'Haversine 0.0 km'",
+        "issue": "Renders 5 developer debug score pills (4-decimal scores & Haversine tooltip) on every customer card.",
+        "recommended_replacement": "Remove all 4 numeric score pills completely. Show only real travel facts: verified distance ('Cách điểm đến 1,2 km' or honest 'Vị trí theo khu vực'), capacity ('Tối đa 2 người lớn, 1 trẻ em'), area ('32 m²'), and remaining rooms ('Còn 8 phòng trống')."
+      },
+      {
+        "leak_id": "AI-LEAK-14",
+        "severity": "HIGH_UX",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "855-857",
+        "also_in": "BookingOne_AI/src/goi_y_ket_hop.py:308-340",
+        "category": "unformatted_formula_prose_in_reason",
+        "current_snippet": "Lý do gợi ý: <?= e($item['reason']) ?> -> prints 'Điểm Hybrid=0.8870 [Content=0.9967 (w=0.50), Price=1.0000 (w=0.31), Distance=N/A (w=0.00), Amenity=0.4062 (w=0.19)]. Chưa có tọa độ điểm đến hợp lệ (đã phân bổ lại trọng số Distance cho Content/Price/Amenity).' or '(Toa_Do_Uoc_Luong=1; không tính khoảng cách Haversine giả...)' or '(Haversine, R=6371 km...)'",
+        "issue": "Prints raw backend debug formula, weight redistribution prose, R=6371 km constant, and DB column name Toa_Do_Uoc_Luong=1 directly to customers.",
+        "recommended_replacement": "Add clean `public_reasons` (array of 2–4 short factual Vietnamese bullets) in Flask API response and render ONLY `public_reasons` (with formatPublicHybridReason() fallback) on customer cards; move math trace to `debug_explanation` (never shown on customer UI)."
+      },
+      {
+        "leak_id": "AI-LEAK-15",
+        "severity": "MEDIUM_UX",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "928-930",
+        "category": "uncalibrated_service_match_percentage",
+        "current_snippet": "AI phù hợp <?= number_format($svcScore * 100, 1) ?>%",
+        "issue": "Exposes uncalibrated rule-based heuristic score as a decimal percentage ('AI phù hợp 85.0%').",
+        "recommended_replacement": "Replace with factual label: 'Gợi ý phù hợp' or 'Phù hợp chuyến đi' (only for top-ranked matches)."
+      },
+      {
+        "leak_id": "AI-LEAK-16",
+        "severity": "MEDIUM_UX",
+        "file": "booking_khach_san/chi-tiet-khach-san.php",
+        "lines": "1692-1694, 1894-1898",
+        "category": "backend_engine_name_badge_leak",
+        "current_snippet": "id=\"detailAiSourceBadge\" -> 'AI Service Recommender (Trực tiếp)' (both SSR L1693 and JS refresh L1896)",
+        "issue": "Leaks internal Python class/service name 'AI Service Recommender (Trực tiếp)' on the public Hotel Detail page.",
+        "recommended_replacement": "Replace with clean customer badge 'Gợi ý dịch vụ theo chuyến đi' (or omit engine-source pill completely)."
+      },
+      {
+        "leak_id": "AI-LEAK-17",
+        "severity": "MEDIUM_UX",
+        "file": "booking_khach_san/chi-tiet-khach-san.php",
+        "lines": "1768, 1915",
+        "category": "uncalibrated_service_percentage_on_detail_page",
+        "current_snippet": "L1768 (SSR): 'AI gợi ý <?= number_format($svScore * 100, 0) ?>%'; L1915 (JS): 'AI gợi ý ' + Math.round(scoreNum * 100) + '%'",
+        "issue": "Exposes uncalibrated rule-based service score percentage on Hotel Detail page both initially and after dynamic AJAX filtering.",
+        "recommended_replacement": "Replace both SSR and JS badges with clean 'Gợi ý cho bạn' (no percentage)."
+      },
+      {
+        "leak_id": "AI-LEAK-18",
+        "severity": "LOW_UX",
+        "file": "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+        "lines": "1808-1811",
+        "rendered_at": "booking_khach_san/chi-tiet-khach-san.php:1230, includes/room-card-8215.php:98, goi-y-khach-san.php:856",
+        "category": "internal_service_id_and_raw_stock_leak_in_reason",
+        "current_snippet": "Còn tối thiểu {eff_min} phòng khả dụng trong suốt kỳ lưu trú (tồn thô {raw_min}, đã trừ tối đa {lc_max} phòng giữ trả phòng muộn 15:00 #96)",
+        "issue": "Even after formatPublicHybridReason() strips 'Điểm Hybrid=...', internal service PK '#96' and 'tồn thô' leak into public hotel/room detail reason snippets.",
+        "recommended_replacement": "Clean customer reason: 'Còn {eff_min} phòng trống cho suốt kỳ lưu trú' (keep raw_min and #96 breakdown in structured API fields for internal audit/ops)."
+      },
+      {
+        "leak_id": "AI-LEAK-19",
+        "severity": "LOW_UX",
+        "file": "booking_khach_san/chi-tiet-khach-san.php",
+        "lines": "1698",
+        "category": "english_dev_word_in_vi_copy",
+        "current_snippet": "...tự động mang sang bước đặt phòng (Checkout).",
+        "issue": "Minor mixed-language '(Checkout)' jargon in Vietnamese copy.",
+        "recommended_replacement": "...tự động giữ nguyên khi bạn chuyển sang bước đặt phòng."
+      }
+    ],
+    "part_b_hard_filters_vs_soft_scoring_audit": {
+      "live_flask_probes_executed_at": "2026-12-06T21:17:15+07:00",
+      "live_flask_endpoint": "http://127.0.0.1:5000/api/recommendations",
+      "matrix": [
+        {
+          "criterion": "1. Property Type / Category (Khách sạn / Resort / Homestay / Biệt thự)",
+          "current_status": "MISSING_NOT_FILTERED",
+          "enforced_before_ranking": false,
+          "code_evidence": "sql_rooms (goi_y_theo_noi_dung.py:571) fetches k.Loai_Hinh, but neither goi-y-khach-san.php, api_goi_y.py:1359-1378, goi_y_ket_hop.py:159-176, nor goi_y_theo_noi_dung.py:_filter_candidates() accepts, normalizes, filters, or returns Loai_Hinh / property_type.",
+          "live_probe_evidence": "Probe 'property_type_homestay_danang' (city=Đà Nẵng, property_type/category/loai_hinh=Homestay) returned 2 rooms from Danang Beach Resort (Loai_Hinh='Resort', hybrid_score=0.887). Probe 'property_type_resort_hcm' (city=TP. Hồ Chí Minh, property_type=Resort) returned 3 rooms from Saigon Central Hotel / Saigon Luxury Palace (Loai_Hinh='Khách sạn', hybrid_score=0.8638).",
+          "live_db_catalog_context": "Public non-hidden hotels (An_Danh_Muc_Chinh=0): active = 3 Khách sạn + 1 Resort (4 total); reference = 105 Khách sạn + 19 Resort + 1 Biệt thự (125 total); Homestay = 0 public (7 exist ONLY in hidden demo An_Danh_Muc_Chinh=1 — MUST NEVER leak!).",
+          "wave2_required_fix": "Add canonical property_type / category hard filter (supporting Khách sạn, Resort, Homestay, Biệt thự + accent-insensitive aliases like villa->Biệt thự, ks->Khách sạn) inside _filter_candidates() BEFORE vector scoring, expose property_type in formatted item JSON, and add category selector pills to goi-y-khach-san.php."
+        },
+        {
+          "criterion": "2. Capacity (adults + children)",
+          "current_status": "ENFORCED_HARD",
+          "enforced_before_ranking": true,
+          "code_evidence": "goi_y_theo_noi_dung.py:1584-1604 enforces (max_adults * so_phong) >= so_nguoi_lon and (max_children * so_phong) >= so_tre_em, and rejects NULL max_children when so_tre_em > 0 in bookable mode.",
+          "live_probe_evidence": "Probe 'zero_match_impossible_adults' (adults=25, rooms=1, HCM) returned total_valid_candidates=0, status_code='no_candidates'.",
+          "minor_gap": "goi-y-khach-san.php:90-103 parses ambiguous '4 người' in trip_description into adults=4, children=0 while keeping guest_structure_known=true, bypassing Flask's HTTP 422 needs_guest_structure guard.",
+          "wave2_required_fix": "Keep hard filter intact; add explicit per-constraint elimination counting (capacity_eliminated) and room-count relaxation suggestion (e.g. 'Tăng lên N phòng') when capacity causes 0 matches; prompt guest breakdown cleanly when trip_description specifies total guests without adults/children split."
+        },
+        {
+          "criterion": "3. Available Stock (PHONG_TON + #96 Late Checkout Turnover)",
+          "current_status": "ENFORCED_HARD",
+          "enforced_before_ranking": true,
+          "code_evidence": "goi_y_theo_noi_dung.py:1612-1635 calls evaluate_room_availability() checking every night in [checkin, checkout) for missing PHONG_TON, Dung_Ban=0, raw_avail >= rooms, and effective_avail (after deducting active #96 late-checkout rooms) >= rooms.",
+          "wave2_required_fix": "Preserve 100% parity with PHP checkRoomAvailability(); aggregate stock/stop-sell/late-checkout elimination counts into structured zero_match_diagnostics."
+        },
+        {
+          "criterion": "4. Stay Dates (checkin, checkout)",
+          "current_status": "ENFORCED_HARD",
+          "enforced_before_ranking": true,
+          "code_evidence": "api_goi_y.py:1471-1482 rejects past check-in (< today Asia/Ho_Chi_Minh) with HTTP 400 past_checkin_date; _enumerate_stay_nights() validates YYYY-MM-DD, checkout > checkin, and <= 365 nights.",
+          "wave2_required_fix": "Preserve intact; in goi-y-khach-san.php keep date inputs always visible and ensure client-side min checkout dynamically tracks checkin + 1 day."
+        },
+        {
+          "criterion": "5. Room Count (rooms)",
+          "current_status": "ENFORCED_HARD_MINOR_CAP_GAP",
+          "enforced_before_ranking": true,
+          "code_evidence": "goi_y_theo_noi_dung.py:1849 enforces rooms >= 1 and scales capacity, PHONG_TON availability, and total stay price; goi-y-khach-san.php:434 enforces min=1 max=10.",
+          "minor_gap": "Flask lacks explicit upper bound (e.g. rooms > 20) to match checkout's 20-room max limit.",
+          "wave2_required_fix": "Validate 1 <= rooms <= 20 in api_goi_y.py (return HTTP 400 invalid_rooms if > 20)."
+        },
+        {
+          "criterion": "6. Bookable Status (online_booking vs reference consultation)",
+          "current_status": "PARTIAL_SILENT_DEGRADATION",
+          "enforced_before_ranking": true,
+          "code_evidence": "goi_y_theo_noi_dung.py:1545-1566 enforces active hotel + active room + An_Danh_Muc_Chinh=0 + Deposit_Policy_Verified=1 + So_Luong_Phong>0 + valid GIA_PHONG when che_do='bookable'. HOWEVER goi-y-khach-san.php:216 hardcodes mode='auto', and goi_y_theo_noi_dung.py:1901-1914 silently falls back from 'bookable' to 'reference' when bookable candidates == 0!",
+          "live_probe_evidence": "Probe 'auto_silent_fallback_to_reference' (city=Nha Trang, mode='auto') silently switched to recommendation_mode='reference' returning 5/36 non-bookable rooms with status_code='ok' and no fallback warning flag.",
+          "wave2_required_fix": "Support explicit bookable_only (default true for direct booking intent, with user-selectable toggle 'Chỉ phòng đặt trực tuyến ngay' vs 'Bao gồm cơ sở gửi yêu cầu tư vấn'). NEVER silently downgrade bookable -> reference without explicit user click or explicit mode='auto' disclosure flag (silent_fallback_applied=false; offer clickable pill 'Xem 36 hạng phòng nhận yêu cầu tư vấn tại Nha Trang')."
+        },
+        {
+          "criterion": "7. Strict Budget (budget / max_price per night)",
+          "current_status": "SOFT_SCORED_ONLY_GAP",
+          "enforced_before_ranking": false,
+          "code_evidence": "goi_y_theo_noi_dung.py:_filter_candidates() does NOT check ngan_sach at all! Budget is only used in _build_feature_vectors() (L1717-1725) and goi_y_ket_hop.py:_compute_price_score() (L78-83), merely attaching over_budget=true in api_goi_y.py:293-307.",
+          "live_probe_evidence": "Probe 'strict_budget_under_cheapest' (budget=300,000 VND/night, city=TP. Hồ Chí Minh, mode='bookable') returned 3 rooms priced 429,030 / 1,050,000 / 2,200,000 VND/night with status_code='ok', over_budget=true, hybrid_score=0.6399!",
+          "wave2_required_fix": "Add strict_budget: bool = True (default true when budget is provided, keeping backward-compatible strict_budget=False opt-in for legacy tests if needed) inside _filter_candidates() BEFORE ranking (require avg_nightly_price <= budget). When strict_budget causes 0 matches, return 0 rooms + exact cheapest available price + clickable relaxation pills ('Nới ngân sách +15%' / 'Nới lên mức thấp nhất hiện có' / 'Bỏ giới hạn ngân sách')."
+        },
+        {
+          "criterion": "8. Verified-Coordinate Radius (dest_lat, dest_lng, radius_km)",
+          "current_status": "POST_RANKING_AND_UI_MISSING_GAP",
+          "enforced_before_ranking": false,
+          "code_evidence": "api_goi_y.py:1532-1544 filters radius_km AFTER HybridRoomRecommender.recommend() already ran min-max feature normalization over nationwide rooms (live probe returned hard_filter.applied_before_ranking=false). Furthermore, goi-y-khach-san.php NEVER exposes a radius selector or sends radius_km in $apiPayload (L200-221). Also goi_y_ket_hop.py:355 sets co_toa_do_xac_minh=True whenever Toa_Do_Uoc_Luong=0 & coords non-null, even if Muc_Do_Chinh_Xac_Toa_Do='chua_xac_minh' (71 reference hotels).",
+          "live_probe_evidence": "Probe 'radius_strict_check_0_5km_hcm' returned 2 rooms (KS#1 at 0.0 km) with hard_filter.applied_before_ranking=false. Probe 'radius_zero_match_remote_island' (1 km) returned 0 candidates with helpful message but no structured relaxation pill data.",
+          "wave2_required_fix": "Move radius_km filtering inside pre-ranking hard filtering (requiring not Toa_Do_Uoc_Luong and verified non-null coords within radius_km BEFORE vector normalization), add Radius selector (2 / 5 / 10 / 20 km / Không giới hạn) in goi-y-khach-san.php Step 1 whenever map pin/GPS is active, and provide clickable radius expansion pills ('Mở rộng lên 5 km / 10 km / 25 km') on 0 matches."
+        },
+        {
+          "criterion": "9. Zero-Match Constraint Explainability & User-Driven Relaxation Pills",
+          "current_status": "MISSING",
+          "enforced_before_ranking": false,
+          "code_evidence": "api_goi_y.py:1598-1628 discards result['loai_bo_chi_tiet'] (never sent to PHP). goi-y-khach-san.php:625-675 shows a static generic alert citing PHONG_TON, then runs an uncoordinated raw SQL fallback (L635-675) fetching reference hotels ignoring city, budget, property_type, adults, and required_amenities!",
+          "wave2_required_fix": "Return structured `zero_match_diagnostics` from /api/recommendations whenever total_valid_candidates == 0: { active_hard_filters, failed_constraints: [{filter, label, requested_value, eliminated_count, explanation}], relaxation_options: [{id, label, remove_or_adjust_params, preview_match_count}] }. Remove opaque raw SQL fallback on goi-y-khach-san.php:635-675 and render transparent per-constraint explanations + one-click relaxation pills that reload GET goi-y-khach-san.php with user-approved relaxed params."
+        }
+      ]
+    },
+    "part_c_six_step_modern_ota_ai_journey_blueprint": {
+      "design_principles": [
+        "Zero technical/developer jargon anywhere on customer HTML (0 Hybrid/Cosine/Haversine/Flask/MySQL/SQL/ML/CHUA_DU_DU_LIEU/bookingone_ai_ro/Mã KS #/uncalibrated %).",
+        "All hard user constraints enforced strictly BEFORE ranking; zero silent constraint dropping.",
+        "On 0 matches: explain EXACT failing criteria in plain Vietnamese + offer clickable user-driven relaxation pills with exact preview counts.",
+        "Strict opt-in for all paid add-on services (0 pre-checked by default, preserving BC173 AI-OPTIN-P1-01).",
+        "Live MariaDB re-validation on Checkout (dat-phong.php & xu-ly-dat-phong.php) with 0.00 VND drift."
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "name": "Điểm đến, Bản đồ & Bán kính (Destination / Map / GPS)",
+          "controls": [
+            "Tỉnh / Thành phố selector (always visible, synced with map picker)",
+            "Interactive MapLibre destination pin picker + 'Gần vị trí hiện tại (GPS)' button",
+            "Strict Radius pill bar (2 km / 5 km / 10 km / 20 km / Bất kỳ) auto-enabled when pin or GPS coordinates are active",
+            "Optional quick-describe helper bar ('Mô tả nhanh chuyến đi') that auto-fills structured fields without ever collapsing or hiding Steps 1–2 or the Search CTA"
+          ],
+          "hard_filter_contract": "City + verified-coordinate radius_km enforced strictly BEFORE ranking; estimated-centroid hotels (Toa_Do_Uoc_Luong=1) never claim false 0.0 km or pass strict radius."
+        },
+        {
+          "step": 2,
+          "name": "Ngày lưu trú, Số khách & Số phòng (Dates / Guests / Rooms)",
+          "controls": [
+            "Check-in & Check-out date pickers with live nights count badge & past-date protection",
+            "Adults (>=1), Children (>=0), Rooms (1..10, API cap <=20) steppers — ALWAYS visible",
+            "Explicit Adults/Children disambiguation prompt if quick-describe text only states total guests (e.g., '4 người')"
+          ],
+          "hard_filter_contract": "Dates, capacity (adults & children * rooms), and every-night PHONG_TON stock (+ #96 turnover) enforced strictly BEFORE ranking."
+        },
+        {
+          "step": 3,
+          "name": "Nhu cầu, Ngân sách, Loại hình & Tiện nghi (Collapsible Advanced)",
+          "controls": [
+            "Property Category pills: Tất cả / Khách sạn / Resort / Homestay / Biệt thự (maps to KHACHSAN.Loai_Hinh)",
+            "Strict Max Budget input + quick preset chips (<= 500k / <= 1 triệu / <= 2 triệu / Không giới hạn VNĐ/đêm) with explicit strict-budget enforcement",
+            "Booking channel toggle: 'Chỉ phòng đặt trực tuyến ngay' (bookable_only=1) vs 'Gồm cơ sở gửi yêu cầu tư vấn'",
+            "Collapsible 'Tùy chọn nâng cao' drawer: Loại chuyến đi (Công tác / Nghỉ dưỡng / Gia đình / Cặp đôi / Nhóm bạn / Một mình), Tiện nghi bắt buộc, Tiện nghi ưu tiên, Ngân sách & nhu cầu dịch vụ đi kèm",
+            "Primary CTA button ('Tìm phòng phù hợp') ALWAYS positioned prominently OUTSIDE the collapsible drawer"
+          ],
+          "hard_filter_contract": "property_type, strict_budget, bookable_only, and required_amenities enforced strictly BEFORE ranking; trip_type & preferred_amenities drive soft ranking."
+        },
+        {
+          "step": 4,
+          "name": "Kết quả phòng sạch với lý do dựa trên dữ liệu thực (Clean Room Results)",
+          "card_elements": [
+            "Verified room/hotel photo with honest illustrative badge when applicable",
+            "Hotel name + Room type name + Property Category + Star rating + City (ZERO 'Mã KS #' or 'Mã loại phòng #')",
+            "Honest rank/highlight tag ('Đề xuất hàng đầu' / 'Trong ngân sách' / 'Gần điểm đến') — ZERO uncalibrated 'XX.X% phù hợp'",
+            "Real MariaDB nightly average & total stay price (nights × rooms) or clear 'Gửi yêu cầu báo giá' for reference properties",
+            "Verified distance badge ('Cách điểm đến X,X km') or honest 'Vị trí theo khu vực' when Toa_Do_Uoc_Luong=1",
+            "Real remaining rooms pill ('Còn N phòng trống') + matched amenity tags",
+            "2–3 concise data-backed bullet reasons from API `public_reasons` (price vs budget, capacity/stock, matched amenities, verified rating/distance) — ZERO score formulas, weights, R=6371, #96, or table names",
+            "Zero-Match State: Clear list of exact failing hard criteria + clickable one-click Relaxation Pills with exact preview candidate counts (ZERO silent filter dropping and ZERO unrelated SQL fallback)"
+          ]
+        },
+        {
+          "step": 5,
+          "name": "Dịch vụ đi kèm chủ động chọn thêm (Explicit Opt-In Services)",
+          "card_elements": [
+            "Separate purple box for `Đã bao gồm trong giá phòng (0 ₫)` (no buy checkbox)",
+            "Optional add-on services list: 0 checkboxes pre-checked by default (AI-OPTIN-P1-01 preserved 100%)",
+            "Clean customer badges ('Gợi ý phù hợp' / 'Miễn phí' / 'Thu phí' / 'Vượt ngân sách DV') — ZERO 'AI phù hợp XX.X%' or 'AI Service Recommender (Trực tiếp)'",
+            "Transparent unit price, plain-language factual reason, and `#96` late-checkout turnover disclosure",
+            "Live counter & dynamic CTA update ('Chọn phòng ngay' -> 'Chọn phòng & N dịch vụ đã chọn') attaching ai_svc[] + ai_svc_confirmed=1 ONLY when checked"
+          ]
+        },
+        {
+          "step": 6,
+          "name": "Chuyển sang đặt phòng liền mạch & kiểm tra lại CSDL trực tiếp (Seamless Checkout)",
+          "handoff_contract": [
+            "Preserves all parameters to dat-phong.php (or yeu-cau-dat-phong.php for reference): hotel_id, room_id, checkin, checkout, adults/guests, children, rooms, dest_lat, dest_lng, dest_place, dest_source, trip_type, service_budget, and ONLY explicitly checked ai_svc[] + ai_svc_confirmed=1",
+            "dat-phong.php & xu-ly-dat-phong.php ALWAYS query live MariaDB GIA_PHONG, PHONG_TON (SELECT ... FOR UPDATE), DOITAC VAT/deposit policy, and #96 turnover lock — zero reliance on AI cache",
+            "Outage fallback CTA to tim-kiem.php preserves ALL active criteria (city, dates, guests, rooms, max_price, loai_hinh, radius_km, dest_*, required_amenities) with zero technical error leaks"
+          ]
+        }
+      ]
+    },
+    "part_d_section_xvi_13_additional_ai_test_scenarios": [
+      {
+        "scenario_id": "AI-BC175-01",
+        "title": "Property Type Hard Filter — Positive Match & City/Category Mismatch Zero-Match",
+        "layer": "pytest + Flask API + Chrome E2E",
+        "input": "Case A: city='Đà Nẵng', property_type='Resort', adults=2, rooms=1, bookable_only=true; Case B: city='TP. Hồ Chí Minh', property_type='Resort', adults=2, rooms=1, bookable_only=true",
+        "expected": "Case A returns ONLY Danang Beach Resort (Loai_Hinh='Resort', 2 room types). Case B returns 0 recommendations (excludes Saigon Central Hotel & Saigon Luxury Palace which are 'Khách sạn'), zero_match_diagnostics flags 'property_type', and offers relaxation pill 'Xem Khách sạn tại TP. Hồ Chí Minh (3 hạng phòng)'."
+      },
+      {
+        "scenario_id": "AI-BC175-02",
+        "title": "Property Type Hard Filter — Homestay/Biệt thự Zero-Match & Zero Hidden Demo Leak",
+        "layer": "pytest + Flask API + Chrome E2E",
+        "input": "property_type='Homestay' (and separately 'Biệt thự'), bookable_only=true, nationwide",
+        "expected": "Returns 0 bookable rooms; NEVER leaks any of the 7 hidden Demo Homestays (An_Danh_Muc_Chinh=1) or 5 Demo Villas; clearly states 0 online-bookable Homestays/Villas exist; offers relaxation pills ('Xem tất cả loại hình đặt trực tuyến' and for Biệt thự 'Xem 1 Biệt thự nhận yêu cầu tư vấn')."
+      },
+      {
+        "scenario_id": "AI-BC175-03",
+        "title": "Strict Budget Hard Filter — Below Market Floor (0 Silent Over-Budget Leaks)",
+        "layer": "pytest + Flask API + Chrome E2E",
+        "input": "city='TP. Hồ Chí Minh', budget=300000, strict_budget=true, adults=2, rooms=1, mode='bookable'",
+        "expected": "Returns 0 recommendations (cheapest HCM room is 429,030 VND/night); zero_match_diagnostics identifies 'budget' (eliminated 3 rooms, min_available_price=429030); provides clickable relaxation pills ('Nới ngân sách lên 500.000 đ/đêm (1 hạng phòng)' / 'Bỏ giới hạn ngân sách (3 hạng phòng)')."
+      },
+      {
+        "scenario_id": "AI-BC175-04",
+        "title": "Strict Budget Hard Filter — Mid-Tier Cutoff Enforcement",
+        "layer": "pytest + Flask API",
+        "input": "city='TP. Hồ Chí Minh', budget=1100000, strict_budget=true, adults=2, rooms=1, mode='bookable'",
+        "expected": "Returns ONLY Saigon Central Hotel LP#1 (429,030 VND) and LP#2 (1,050,000 VND); strictly excludes Saigon Luxury Palace LP#3 (2,200,000 VND); every returned item has actual_price_vnd <= 1100000 and over_budget=false."
+      },
+      {
+        "scenario_id": "AI-BC175-05",
+        "title": "Multi-Room Capacity & PHONG_TON Stock Hard Filter + Room-Count Relaxation Pill",
+        "layer": "pytest + Flask API + Chrome E2E",
+        "input": "Case A: city='TP. Hồ Chí Minh', adults=5, children=2, rooms=2, mode='bookable'; Case B: adults=5, children=2, rooms=1, mode='bookable'",
+        "expected": "Case A excludes LP#1/LP#2 (max 4 adults in 2 rooms) and returns ONLY LP#3 (max 6 adults, 2 children in 2 rooms). Case B returns 0 matches with capacity diagnostic and clickable pill 'Tăng lên 2 phòng (1 hạng phòng)'."
+      },
+      {
+        "scenario_id": "AI-BC175-06",
+        "title": "Bookable-Only Honesty — Zero Silent Fallback to Reference Hotels",
+        "layer": "pytest + Flask API + Chrome E2E",
+        "input": "city='Nha Trang', adults=2, rooms=1, bookable_only=true (default on goi-y-khach-san.php)",
+        "expected": "Returns 0 online-bookable matches instead of silently displaying reference hotels as if bookable; clearly explains Nha Trang currently has 0 online-bookable rooms and offers explicit clickable pill 'Xem 36 hạng phòng gửi yêu cầu tư vấn tại Nha Trang'."
+      },
+      {
+        "scenario_id": "AI-BC175-07",
+        "title": "Pre-Ranking Verified-Coordinate Radius Filter & Estimated-Centroid Rejection",
+        "layer": "pytest + Flask API + Chrome E2E",
+        "input": "Case A: dest_lat=10.775659, dest_lng=106.701424, radius_km=1.0, mode='bookable'; Case B: pin placed on a Toa_Do_Uoc_Luong=1 province centroid with radius_km=5.0, mode='reference'",
+        "expected": "Case A enforces radius BEFORE vector feature normalization (hard_filter.radius_applied_before_ranking=true), returning ONLY KS#1 (0.0 km <= 1.0 km) and excluding KS#2 (~2.1 km). Case B strictly excludes all 21 Toa_Do_Uoc_Luong=1 hotels from radius match and offers radius-removal relaxation pill."
+      },
+      {
+        "scenario_id": "AI-BC175-08",
+        "title": "Multi-Constraint Zero-Match Diagnostics & Single-Constraint Relaxation Preview",
+        "layer": "pytest + Flask API + Chrome E2E",
+        "input": "city='Đà Nẵng', property_type='Resort', budget=1000000, required_amenities=['Hồ bơi'], adults=2, rooms=1, bookable_only=true",
+        "expected": "Returns 0 matches; zero_match_diagnostics lists exact elimination counts per active constraint (budget eliminated 2 Resort rooms with min 1,600,000 VND) and generates accurate relaxation_options where clicking 'Nới ngân sách lên 1.700.000 đ/đêm' immediately yields >=1 real match."
+      },
+      {
+        "scenario_id": "AI-BC175-09",
+        "title": "Zero Technical/Developer Jargon Leak DOM Gate (All States)",
+        "layer": "Chrome E2E + PHP SSR Regression",
+        "input": "Inspect rendered DOM text & tooltips on goi-y-khach-san.php (populated results, zero-match state, outage state) and chi-tiet-khach-san.php?id=1 (SSR + post-AJAX service refresh)",
+        "expected": "0 occurrences of forbidden technical strings: Hybrid Score, Cosine, Haversine, Flask, MySQL, MariaDB, PHONG_TON, GIA_PHONG, bookingone_ai_ro, CHUA_DU_DU_LIEU, is_ml_prediction, model_ready, Top-N, Content:, Price:, Amenity:, Distance:, Mã KS #, Mã loại phòng #, Toa_Do_Uoc_Luong, #96, thực thi SQL, AI Service Recommender, Phù hợp XX.X%, AI gợi ý XX%."
+      },
+      {
+        "scenario_id": "AI-BC175-10",
+        "title": "Always-Visible Core Inputs, Primary CTA & Ambiguous Guest Structure Handling",
+        "layer": "Chrome E2E (Desktop 1440px + Mobile 390px)",
+        "input": "Submit trip_description='Gia đình 4 người đi Đà Nẵng 2 đêm thích hồ bơi' on goi-y-khach-san.php",
+        "expected": "After reload, Steps 1–2 (Destination, Dates, Guests, Rooms) and Primary Submit CTA remain 100% visible outside collapsible Advanced drawer (0px horizontal overflow); ambiguous '4 người' either prompts explicit Adults/Children confirmation or clearly highlights editable Adults/Children inputs without silently locking them."
+      },
+      {
+        "scenario_id": "AI-BC175-11",
+        "title": "Explicit Opt-In Services & Zero Dark-Pattern Carryover Across Cards",
+        "layer": "Chrome E2E",
+        "input": "Load goi-y-khach-san.php with service_budget=0 AND with service_budget=500000; interact with add-on checkboxes on KS#1",
+        "expected": "0 paid add-on checkboxes are pre-checked on initial load; included services (Bao_Gom_Trong_Gia_Phong=1) have no buy checkbox and show 0 ₫; checking service #93 updates card CTA label and appends ai_svc[]=93&ai_svc_confirmed=1; unchecking removes both params cleanly."
+      },
+      {
+        "scenario_id": "AI-BC175-12",
+        "title": "6-Step Seamless Checkout Handoff & Live MariaDB Price/Stock Re-Validation",
+        "layer": "Chrome E2E + SQL Parity",
+        "input": "Complete Steps 1–5 on goi-y-khach-san.php for KS#1 LP#1 (2 nights, 2 adults, 1 child, 1 room, explicitly check service #93), click 'Chọn phòng & 1 dịch vụ đã chọn' -> dat-phong.php",
+        "expected": "dat-phong.php preserves exact hotel_id, room_id, checkin, checkout, adults, children, rooms, dest_*, trip_type, service_budget, and pre-checks ONLY service #93; room price matches live MariaDB GIA_PHONG with 0.00 VND drift; modifying PHONG_TON to 0 before checkout submit is caught immediately by live MariaDB check."
+      },
+      {
+        "scenario_id": "AI-BC175-13",
+        "title": "AI Service Outage Customer-Safe Fallback & Full Criteria Preservation",
+        "layer": "PHP Unit + Closed-Port Live Probe",
+        "input": "Simulate Flask unreachable/closed port while requesting goi-y-khach-san.php?city=Đà+Nẵng&loai_hinh=Resort&budget=2000000&adults=2&rooms=1&dest_lat=16.0594&dest_lng=108.2462&radius_km=5",
+        "expected": "Renders calm customer-safe fallback notice (0 Flask/MariaDB/HTTP 0/cURL error leaks), 'Tìm kiếm phòng trực tiếp' CTA to tim-kiem.php preserves ALL active params (keyword/city, loai_hinh, max_price, dates, guests, rooms, dest_*, radius_km), and logs structured outage event via boLogAiOutageEvent()."
+      }
+    ]
+  },
+  "section_2_csp_remaining_8_routes_audit": {
+    "config_location": "booking_khach_san/config/config.php:120-138",
+    "current_csp_header_summary": {
+      "script_src": "'self' 'nonce-<128-bit-csprng-b64>' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com (0 'unsafe-inline' site-wide)",
+      "script_src_elem": "'self' 'nonce-<128-bit-csprng-b64>' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com (0 'unsafe-inline' site-wide)",
+      "script_src_attr_strict_count": "94/102 routable pages (92.16%)",
+      "script_src_attr_legacy_count": "8/102 routable pages (7.84%)",
+      "reusable_delegated_helpers_already_present": [
+        "admin/includes/admin-shell-bottom.php:71-77 -> data-auto-submit=\"1\" on <select> triggers form.submit()",
+        "admin/includes/admin-shell-bottom.php:78-85 -> data-confirm-submit=\"...\" on <form> runs window.confirm() before submit",
+        "includes/footer.php:169-236 -> data-action=\"history-back|window-print\", data-confirm-click, data-auto-submit=\"1\", data-confirm-submit"
+      ]
+    },
+    "codebase_wide_verification": {
+      "total_php_files_scanned": 186,
+      "total_non_vendor_js_files_scanned": "all assets/js/*.js",
+      "total_inline_on_attrs_found": 50,
+      "files_with_inline_on_attrs": 10,
+      "inline_on_attrs_outside_the_8_legacy_routes": 0,
+      "executable_javascript_urls_found": 0,
+      "unnonced_executable_inline_scripts_found": 0
+    },
+    "remaining_8_legacy_routes_detailed_inventory": [
+      {
+        "route_index": 1,
+        "legacy_route_key": "dang-ky.php",
+        "portal": "customer_auth",
+        "files_to_edit": [
+          "booking_khach_san/dang-ky.php"
+        ],
+        "inline_attr_count": 2,
+        "has_existing_nonced_script": true,
+        "nonced_script_line": 181,
+        "occurrences": [
+          {
+            "file": "booking_khach_san/dang-ky.php",
+            "line": 158,
+            "attr": "onclick",
+            "snippet": "<button type=\"button\" class=\"auth-toggle-pw\" onclick=\"togglePw('password',this)\">"
+          },
+          {
+            "file": "booking_khach_san/dang-ky.php",
+            "line": 169,
+            "attr": "onclick",
+            "snippet": "<button type=\"button\" class=\"auth-toggle-pw\" onclick=\"togglePw('password2',this)\">"
+          }
+        ],
+        "wave2_migration_plan": "Replace onclick with data-toggle-pw=\"password\" and data-toggle-pw=\"password2\"; bind delegated click listener for .auth-toggle-pw[data-toggle-pw] inside existing nonced <script> at L181.",
+        "safe_for_script_src_attr_none": true
+      },
+      {
+        "route_index": 2,
+        "legacy_route_key": "admin/dich-vu/index.php",
+        "portal": "super_admin_and_hotel_admin",
+        "files_to_edit": [
+          "booking_khach_san/admin/dich-vu/index.php",
+          "booking_khach_san/admin/includes/ha-views/dich-vu.php"
+        ],
+        "inline_attr_count": 13,
+        "inline_attr_breakdown": {
+          "admin/dich-vu/index.php": 8,
+          "admin/includes/ha-views/dich-vu.php": 5
+        },
+        "has_existing_nonced_script": true,
+        "nonced_script_lines": [
+          "admin/dich-vu/index.php:856",
+          "admin/includes/ha-views/dich-vu.php:329"
+        ],
+        "occurrences": [
+          {
+            "file": "booking_khach_san/admin/dich-vu/index.php",
+            "line": 201,
+            "attr": "onclick",
+            "snippet": "'<button type=\"button\" class=\"ha-btn ha-btn--primary\" onclick=\"dvOpenCreateModal()\"><i class=\"fa-solid fa-plus\"></i> Thêm dịch vụ danh mục</button>'"
+          },
+          {
+            "file": "booking_khach_san/admin/dich-vu/index.php",
+            "line": 276,
+            "attr": "onclick",
+            "snippet": "<button type=\"button\" class=\"ha-btn ha-btn--soft-blue ha-btn--sm\" onclick=\"dvOpenCreateModal()\">"
+          },
+          {
+            "file": "booking_khach_san/admin/dich-vu/index.php",
+            "line": 402,
+            "attr": "onclick",
+            "snippet": "onclick='dvOpenEditModal(<?= json_encode($editPayload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>"
+          },
+          {
+            "file": "booking_khach_san/admin/dich-vu/index.php",
+            "line": 448,
+            "attr": "onchange",
+            "snippet": "<select id=\"selHotelId\" name=\"ma_khach_san\" class=\"ha-select\" onchange=\"this.form.submit()\">"
+          },
+          {
+            "file": "booking_khach_san/admin/dich-vu/index.php",
+            "line": 511,
+            "attr": "onchange",
+            "snippet": "<select name=\"pricing_mode\" id=\"ksPricingMode\" class=\"ha-select\" onchange=\"dvTogglePrice('ksPricingMode','ksGiaDv')\">"
+          },
+          {
+            "file": "booking_khach_san/admin/dich-vu/index.php",
+            "line": 591,
+            "attr": "onclick",
+            "snippet": "onclick='dvFillHotelForm(<?= json_encode([...], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>"
+          },
+          {
+            "file": "booking_khach_san/admin/dich-vu/index.php",
+            "line": 637,
+            "attr": "onsubmit",
+            "snippet": "<form method=\"POST\" action=\"<?= BASE_URL ?>admin/dich-vu/\" style=\"display:inline;margin:0\" onsubmit=\"return confirm('Gỡ cấu hình dịch vụ này khỏi khách sạn?');\">"
+          },
+          {
+            "file": "booking_khach_san/admin/dich-vu/index.php",
+            "line": 699,
+            "attr": "onchange",
+            "snippet": "<select name=\"pricing_mode\" id=\"lpPricingMode\" class=\"ha-select\" onchange=\"dvTogglePrice('lpPricingMode','lpGiaDv')\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/dich-vu.php",
+            "line": 86,
+            "attr": "onchange",
+            "snippet": "<select id=\"selHotelId\" name=\"ma_khach_san\" class=\"ha-select\" style=\"max-width:340px\" onchange=\"this.form.submit()\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/dich-vu.php",
+            "line": 143,
+            "attr": "onchange",
+            "snippet": "<select name=\"pricing_mode\" id=\"ksPricingMode\" class=\"ha-select\" onchange=\"haToggleSvPrice('ksPricingMode','ksGiaDv')\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/dich-vu.php",
+            "line": 204,
+            "attr": "onclick",
+            "snippet": "onclick='haFillKsSv(<?= json_encode([\"id\"=>(int)$hs[\"Ma_Dich_Vu\"],...], JSON_HEX_APOS|JSON_HEX_QUOT) ?>)'>Sửa</button>"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/dich-vu.php",
+            "line": 214,
+            "attr": "onsubmit",
+            "snippet": "<form method=\"POST\" action=\"<?= BASE_URL ?>admin/dich-vu/\" style=\"display:inline\" onsubmit=\"return confirm('Gỡ cấu hình dịch vụ này khỏi khách sạn?');\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/dich-vu.php",
+            "line": 272,
+            "attr": "onchange",
+            "snippet": "<select name=\"pricing_mode\" id=\"lpPricingMode\" class=\"ha-select\" onchange=\"haToggleSvPrice('lpPricingMode','lpGiaDv')\">"
+          }
+        ],
+        "wave2_migration_plan": "Use existing data-auto-submit=\"1\" (L448, ha-views L86) and data-confirm-submit=\"...\" (L637, ha-views L214); replace onclick JSON calls with data-dv-action=\"create|edit|fill-hotel\" + htmlspecialchars(json_encode(...)) data-dv-payload attributes; bind change listeners on #ksPricingMode & #lpPricingMode and delegated click listeners inside existing nonced <script> blocks in both files.",
+        "safe_for_script_src_attr_none": true
+      },
+      {
+        "route_index": 3,
+        "legacy_route_key": "admin/gia-phong/index.php",
+        "portal": "super_admin_and_hotel_admin",
+        "files_to_edit": [
+          "booking_khach_san/admin/gia-phong/index.php",
+          "booking_khach_san/admin/includes/ha-views/gia-phong.php"
+        ],
+        "inline_attr_count": 12,
+        "inline_attr_breakdown": {
+          "admin/gia-phong/index.php": 1,
+          "admin/includes/ha-views/gia-phong.php": 11
+        },
+        "has_existing_nonced_script": "ha-views/gia-phong.php has nonced <script> at L608; admin/gia-phong/index.php SuperAdmin branch needs a small new nonced <script> block before admin-shell-bottom.php",
+        "occurrences": [
+          {
+            "file": "booking_khach_san/admin/gia-phong/index.php",
+            "line": 608,
+            "attr": "onchange",
+            "snippet": "<input type=\"checkbox\" name=\"use_weekend_price\" value=\"1\" id=\"chkWeekendPrice\" onchange=\"document.getElementById('weekendInputs').style.display=this.checked?'grid':'none'\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/gia-phong.php",
+            "line": 183,
+            "attr": "onclick",
+            "snippet": "onclick=\"openPriceModal(<?= $defaultModalRoomId ?>, '<?= e($viewStart) ?>', '<?= e(date('Y-m-d', strtotime($viewStart . ' +29 days'))) ?>', '', '', true)\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/gia-phong.php",
+            "line": 187,
+            "attr": "onclick",
+            "snippet": "onclick=\"openPriceModal(<?= $defaultModalRoomId ?>, '<?= e($viewStart) ?>', '<?= e($viewStart) ?>', '', '', false)\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/gia-phong.php",
+            "line": 390,
+            "attr": "onclick",
+            "snippet": "onclick=\"openPriceModal(<?= $rid ?>, '<?= e($d) ?>', '<?= e($d) ?>', '<?= e($prefillL) ?>', '<?= e($prefillP) ?>', false)\""
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/gia-phong.php",
+            "line": 499,
+            "attr": "onchange",
+            "snippet": "<input type=\"radio\" name=\"apply_scope\" value=\"single\" id=\"pmScopeSingle\" checked onchange=\"togglePriceBulkScope()\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/gia-phong.php",
+            "line": 503,
+            "attr": "onchange",
+            "snippet": "<input type=\"radio\" name=\"apply_scope\" value=\"hotel_active\" id=\"pmScopeHotel\" onchange=\"togglePriceBulkScope()\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/gia-phong.php",
+            "line": 540,
+            "attr": "onclick",
+            "snippet": "<button type=\"button\" class=\"ha-btn ha-btn--sm ha-btn--soft\" onclick=\"applyPriceDurationPreset(7)\">7 ngày</button>"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/gia-phong.php",
+            "line": 541,
+            "attr": "onclick",
+            "snippet": "<button type=\"button\" class=\"ha-btn ha-btn--sm ha-btn--soft\" onclick=\"applyPriceDurationPreset(14)\">14 ngày</button>"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/gia-phong.php",
+            "line": 542,
+            "attr": "onclick",
+            "snippet": "<button type=\"button\" class=\"ha-btn ha-btn--sm ha-btn--soft-blue\" onclick=\"applyPriceDurationPreset(30)\">30 ngày</button>"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/gia-phong.php",
+            "line": 543,
+            "attr": "onclick",
+            "snippet": "<button type=\"button\" class=\"ha-btn ha-btn--sm ha-btn--soft-blue\" onclick=\"applyPriceDurationPreset(60)\">60 ngày</button>"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/gia-phong.php",
+            "line": 544,
+            "attr": "onclick",
+            "snippet": "<button type=\"button\" class=\"ha-btn ha-btn--sm ha-btn--soft-blue\" onclick=\"applyPriceDurationPreset(90)\">90 ngày</button>"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/gia-phong.php",
+            "line": 576,
+            "attr": "onchange",
+            "snippet": "<input type=\"checkbox\" name=\"use_weekend_price\" value=\"1\" id=\"pmUseWk\" onchange=\"document.getElementById('pmWkBox').style.display=this.checked?'grid':'none'\">"
+          }
+        ],
+        "wave2_migration_plan": "Add nonced <script> in admin/gia-phong/index.php binding #chkWeekendPrice change; in ha-views/gia-phong.php replace openPriceModal onclicks with data-open-price-modal + data-rid/data-sdate/data-edate/data-listed/data-promo/data-bulk, preset buttons with data-price-preset=\"7|14|30|60|90\", and bind #pmScopeSingle/#pmScopeHotel/#pmUseWk inside existing nonced <script> at L608.",
+        "safe_for_script_src_attr_none": true
+      },
+      {
+        "route_index": 4,
+        "legacy_route_key": "admin/ton-phong/index.php",
+        "portal": "super_admin_and_hotel_admin",
+        "files_to_edit": [
+          "booking_khach_san/admin/includes/ha-views/ton-phong.php"
+        ],
+        "inline_attr_count": 6,
+        "inline_attr_breakdown": {
+          "admin/ton-phong/index.php": 0,
+          "admin/includes/ha-views/ton-phong.php": 6
+        },
+        "has_existing_nonced_script": true,
+        "nonced_script_line": "admin/includes/ha-views/ton-phong.php:461",
+        "occurrences": [
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/ton-phong.php",
+            "line": 146,
+            "attr": "onchange",
+            "snippet": "<select name=\"hotel_id\" class=\"ha-select\" style=\"width:auto;padding:6px 10px;font-size:12.5px\" onchange=\"this.form.submit()\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/ton-phong.php",
+            "line": 294,
+            "attr": "oninput",
+            "snippet": "data-inv-tong oninput=\"recalcInvCell(this)\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/ton-phong.php",
+            "line": 305,
+            "attr": "oninput",
+            "snippet": "data-inv-chan oninput=\"recalcInvCell(this)\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/ton-phong.php",
+            "line": 317,
+            "attr": "onchange",
+            "snippet": "<input type=\"checkbox\" name=\"cells[<?= $rid ?>][<?= e($d) ?>][dung_ban]\" value=\"1\" <?= $stop ? 'checked' : '' ?> data-inv-stop onchange=\"recalcInvCell(this)\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/ton-phong.php",
+            "line": 420,
+            "attr": "onchange",
+            "snippet": "<select name=\"room_type_id\" id=\"haBulkRoomSel\" class=\"ha-select\" required onchange=\"syncBulkInvRoomMax()\">"
+          },
+          {
+            "file": "booking_khach_san/admin/includes/ha-views/ton-phong.php",
+            "line": 438,
+            "attr": "onchange",
+            "snippet": "<select name=\"action\" id=\"haBulkActionSel\" class=\"ha-select\" onchange=\"syncBulkInvActionFields()\">"
+          }
+        ],
+        "wave2_migration_plan": "Use existing data-auto-submit=\"1\" on L146; bind delegated input listener for [data-inv-tong],[data-inv-chan], delegated change listener for [data-inv-stop], and direct change listeners for #haBulkRoomSel and #haBulkActionSel inside existing nonced <script> at L461.",
+        "safe_for_script_src_attr_none": true
+      },
+      {
+        "route_index": 5,
+        "legacy_route_key": "admin/danh-muc/index.php",
+        "portal": "super_admin",
+        "files_to_edit": [
+          "booking_khach_san/admin/danh-muc/index.php"
+        ],
+        "inline_attr_count": 8,
+        "has_existing_nonced_script": true,
+        "nonced_script_line": 1518,
+        "occurrences": [
+          {
+            "file": "booking_khach_san/admin/danh-muc/index.php",
+            "line": 632,
+            "attr": "onclick",
+            "snippet": "'actions_html' => '<button type=\"button\" class=\"ha-btn ha-btn--primary\" onclick=\"catOpenCreateModal()\"><i class=\"fa-solid fa-plus\"></i> ' . admEscape($curMeta['add_label']) . '</button>',"
+          },
+          {
+            "file": "booking_khach_san/admin/danh-muc/index.php",
+            "line": 796,
+            "attr": "onclick",
+            "snippet": "<button type=\"button\" class=\"ha-btn ha-btn--soft-blue ha-btn--sm\" onclick=\"catOpenCreateModal()\">"
+          },
+          {
+            "file": "booking_khach_san/admin/danh-muc/index.php",
+            "line": 957,
+            "attr": "onclick",
+            "snippet": "onclick='catOpenEditModal(<?= json_encode($payloadKm, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>"
+          },
+          {
+            "file": "booking_khach_san/admin/danh-muc/index.php",
+            "line": 1081,
+            "attr": "onclick",
+            "snippet": "onclick='catOpenUsageModal(<?= json_encode($usagePayload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>"
+          },
+          {
+            "file": "booking_khach_san/admin/danh-muc/index.php",
+            "line": 1085,
+            "attr": "onclick",
+            "snippet": "onclick='catOpenEditModal(<?= json_encode($payloadMgg, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>"
+          },
+          {
+            "file": "booking_khach_san/admin/danh-muc/index.php",
+            "line": 1150,
+            "attr": "onclick",
+            "snippet": "onclick='catOpenEditModal(<?= json_encode($payloadTt, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>"
+          },
+          {
+            "file": "booking_khach_san/admin/danh-muc/index.php",
+            "line": 1211,
+            "attr": "onclick",
+            "snippet": "onclick='catOpenEditModal(<?= json_encode($payloadTn, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>"
+          },
+          {
+            "file": "booking_khach_san/admin/danh-muc/index.php",
+            "line": 1326,
+            "attr": "onchange",
+            "snippet": "<select id=\"fKmPv\" name=\"pham_vi_ap_dung\" class=\"ha-select\" onchange=\"var w=document.getElementById('fKmKsWrap'); if(w) w.style.display=(this.value==='khach_san'?'block':'none');\">"
+          }
+        ],
+        "wave2_migration_plan": "Replace onclicks with data-cat-action=\"create|edit|usage\" and HTML-escaped data-cat-payload JSON attributes; bind delegated click listener + #fKmPv change listener inside existing nonced <script> at L1518.",
+        "safe_for_script_src_attr_none": true
+      },
+      {
+        "route_index": 6,
+        "legacy_route_key": "admin/loai-phong/index.php",
+        "portal": "super_admin_and_hotel_admin",
+        "files_to_edit": [
+          "booking_khach_san/admin/loai-phong/index.php"
+        ],
+        "inline_attr_count": 2,
+        "has_existing_nonced_script": true,
+        "nonced_script_line": "876 (currently guarded inside if ($imgRoom) — move binding outside that conditional so L765 works in create/edit modal too!)",
+        "occurrences": [
+          {
+            "file": "booking_khach_san/admin/loai-phong/index.php",
+            "line": 765,
+            "attr": "onchange",
+            "snippet": "<select name=\"chinh_sach_tre_em\" class=\"ha-select\" onchange=\"var i=document.getElementById('haModChild'); i.disabled=(this.value!=='verified'); if(i.disabled) i.value='';\">"
+          },
+          {
+            "file": "booking_khach_san/admin/loai-phong/index.php",
+            "line": 827,
+            "attr": "onchange",
+            "snippet": "<input type=\"file\" name=\"room_image_file\" accept=\".jpg,.jpeg,.png,.webp\" required style=\"font-size:12.5px\" onchange=\"previewRoomUpload(this)\">"
+          }
+        ],
+        "wave2_migration_plan": "Add id=\"haModChildPolicy\" (L765) and id=\"haRoomUploadInput\" (L827); bind both change listeners inside an unconditional nonced <script> block before admin-shell-bottom.php.",
+        "safe_for_script_src_attr_none": true
+      },
+      {
+        "route_index": 7,
+        "legacy_route_key": "admin/nguoi-dung/index.php",
+        "portal": "super_admin",
+        "files_to_edit": [
+          "booking_khach_san/admin/nguoi-dung/index.php"
+        ],
+        "inline_attr_count": 6,
+        "has_existing_nonced_script": true,
+        "nonced_script_lines": [
+          445,
+          752
+        ],
+        "occurrences": [
+          {
+            "file": "booking_khach_san/admin/nguoi-dung/index.php",
+            "line": 259,
+            "attr": "onclick",
+            "snippet": "<button type=\"button\" class=\"ha-btn ha-btn--primary ha-btn--sm\" onclick=\"openCreateUserModal()\">"
+          },
+          {
+            "file": "booking_khach_san/admin/nguoi-dung/index.php",
+            "line": 422,
+            "attr": "oninput",
+            "snippet": "<input type=\"text\" id=\"hotelAssignFilterInput\" ... oninput=\"filterHotelAssignList()\" class=\"ha-input\" ...>"
+          },
+          {
+            "file": "booking_khach_san/admin/nguoi-dung/index.php",
+            "line": 424,
+            "attr": "onchange",
+            "snippet": "<input type=\"checkbox\" id=\"chkOnlySelectedHotels\" onchange=\"filterHotelAssignList()\">"
+          },
+          {
+            "file": "booking_khach_san/admin/nguoi-dung/index.php",
+            "line": 437,
+            "attr": "onchange",
+            "snippet": "<input type=\"checkbox\" name=\"assigned_hotels[]\" value=\"<?= (int)$h['Ma_Khach_San'] ?>\" <?= $isChk ? 'checked' : '' ?> onchange=\"updateHotelAssignBadge(this)\">"
+          },
+          {
+            "file": "booking_khach_san/admin/nguoi-dung/index.php",
+            "line": 570,
+            "attr": "onclick",
+            "snippet": "onclick=\"openQuickLockModal(<?= $uid ?>, <?= htmlspecialchars(json_encode((string)$u['Ho_Ten'], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>, '<?= $nextToggleSt ?>')\">"
+          },
+          {
+            "file": "booking_khach_san/admin/nguoi-dung/index.php",
+            "line": 675,
+            "attr": "onchange",
+            "snippet": "<select id=\"cuRole\" name=\"vai_tro\" class=\"ha-select\" onchange=\"toggleCreateUserHotels(this.value)\">"
+          }
+        ],
+        "wave2_migration_plan": "Replace L259 with data-open-create-user=\"1\", L570 with data-quick-lock-uid/data-quick-lock-name/data-quick-lock-status; bind #hotelAssignFilterInput input, #chkOnlySelectedHotels change, delegated #hotelAssignScrollBox input[type=\"checkbox\"] change (L445 script), and delegated click + #cuRole change (L752 script).",
+        "safe_for_script_src_attr_none": true
+      },
+      {
+        "route_index": 8,
+        "legacy_route_key": "admin/kiem-duyet-khach-san/export-hop-dong-pdf.php",
+        "portal": "super_admin_operator_hotel_admin",
+        "files_to_edit": [
+          "booking_khach_san/admin/kiem-duyet-khach-san/export-hop-dong-pdf.php"
+        ],
+        "inline_attr_count": 1,
+        "has_existing_nonced_script": false,
+        "occurrences": [
+          {
+            "file": "booking_khach_san/admin/kiem-duyet-khach-san/export-hop-dong-pdf.php",
+            "line": 114,
+            "attr": "onclick",
+            "snippet": "<button class=\"btn\" onclick=\"window.print()\">In / Xuất PDF Hợp đồng</button>"
+          }
+        ],
+        "wave2_migration_plan": "Add type=\"button\" id=\"btnPrintContract\" on L114 and append a 4-line nonced <script nonce=\"<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>\"> binding click -> window.print() right before </body> (standalone print HTML page does not load admin-shell-bottom.php).",
+        "safe_for_script_src_attr_none": true
+      }
+    ],
+    "post_wave2_config_php_cleanup": "Once all 50 inline on*= attributes across the 10 PHP files are migrated and Chrome-verified with 0 SecurityPolicyViolation events, empty $legacyRoutes in booking_khach_san/config/config.php:125-134 so 102/102 (100.0%) routable pages enforce script-src-attr 'none' unconditionally."
+  },
+  "section_3_section_xxv_bc174_consistency_reconciliation": {
+    "live_db_queried_at": "2026-12-06T21:15:10+07:00",
+    "database_identity": {
+      "database": "ql_datphongkhachsan",
+      "mariadb_version": "10.4.32-MariaDB-log",
+      "innodb_buffer_pool_bytes": 268435456,
+      "innodb_buffer_pool_mb": 256.0,
+      "total_data_plus_index_mb": 13.361,
+      "base_tables": 76,
+      "views": 3,
+      "foreign_keys": 98,
+      "distinct_indexes": 260,
+      "total_columns": 987
+    },
+    "six_consistency_items": [
+      {
+        "item_id": "XXV-01",
+        "topic": "EMAIL_LOG In-Place Queue Extension vs 3 Brand-New Tables (73 -> 76) — Reconciling BC174 PDF Page 1 vs GATE 31 Page 9",
+        "status": "VERIFIED_LIVE_DB_AND_MIGRATIONS",
+        "ground_truth": {
+          "email_queue_table_exists": false,
+          "email_log_table_exists": true,
+          "email_log_migration_file": "database/bc174_01_email_queue.sql",
+          "email_log_modification_detail": "Extended EMAIL_LOG IN-PLACE (zero new table): modified 3 existing columns (Ma_Dat_Phong NULLABLE, Loai_Email VARCHAR(60), Trang_Thai 7-state ENUM) + added 10 new columns (So_Lan_Thu, So_Lan_Thu_Toi_Da, Thoi_Diem_Thu_Lai_Tiep, Loi_Cuoi, Payload_Json, Uu_Tien, Locked_By, Locked_At, Ngay_Tao, Ngay_Cap_Nhat) -> 19 total columns + 3 queue indexes (idx_email_queue_claim, idx_email_queue_stale_lock, idx_email_queue_worker), preserving fk_email_log_datphong and all historical rows.",
+          "bc174_three_brand_new_tables": [
+            {
+              "table_name": "YEU_CAU_DOI_NGAY",
+              "migration_file": "database/bc174_02_reschedule_approval.sql",
+              "columns": 37,
+              "foreign_keys": 4,
+              "live_exact_rows": 3,
+              "create_time": "2026-12-06 17:56:23"
+            },
+            {
+              "table_name": "QUAN_TRI_BAN_QUYEN_ANH",
+              "migration_file": "database/bc174_03_geo_image_ml_schema.sql",
+              "columns": 19,
+              "foreign_keys": 1,
+              "live_exact_rows": 1534,
+              "commercial_verified_rows": 0,
+              "create_time": "2026-12-06 17:56:24"
+            },
+            {
+              "table_name": "LICH_SU_GIA_THI_TRUONG_DOI_TAC",
+              "migration_file": "database/bc174_03_geo_image_ml_schema.sql",
+              "columns": 13,
+              "foreign_keys": 3,
+              "live_exact_rows": 0,
+              "create_time": "2026-12-06 17:56:24"
+            }
+          ],
+          "table_count_transition": "73 (BC173) + 3 = 76 (BC174) — matches GATE 31 (qa_director_bc174_42_gates.json:770) 100%"
+        },
+        "bonus_sub_discrepancy_found": "HANDOFF.md:17 and WORD_REQUIREMENTS_MASTER.json:4747 / WORD_REQUIREMENTS_TRACEABILITY_MATRIX.json:4475 write 'EMAIL_LOG +7 cols', omitting 3 of the 10 columns added by bc174_01_email_queue.sql (Loi_Cuoi, Ngay_Tao, Ngay_Cap_Nhat). Exact count is +10 added cols (+3 modified -> 19 total cols).",
+        "wave2_reconciliation_action": "Ensure BC175 report and all project_control/HANDOFF docs strictly state EMAIL_LOG was extended in-place (+10 cols -> 19 total cols, NOT a separate EMAIL_QUEUE table) and the 3 new BC174 tables (73 -> 76) are YEU_CAU_DOI_NGAY, QUAN_TRI_BAN_QUYEN_ANH, and LICH_SU_GIA_THI_TRUONG_DOI_TAC."
+      },
+      {
+        "item_id": "XXV-02",
+        "topic": "GATE 23 Exact Meaning ('0 open VNPAY cho_thanh_toan rows' vs 22 legacy cash/momo/OA-07 rows + 5 closed sandbox rows #512/#513/#518/#527/#528)",
+        "status": "VERIFIED_LIVE_DB_AND_BC174_AUDIT",
+        "ground_truth": {
+          "open_vnpay_cho_thanh_toan_rows": 0,
+          "total_thanhtoan_cho_thanh_toan_all_gateways": 22,
+          "non_vnpay_cho_thanh_toan_breakdown": [
+            {
+              "gateway": "cash",
+              "env": "historical_demo",
+              "source": "seed_r73_demo",
+              "hidden_demo_hotel": 1,
+              "count": 10,
+              "tx_and_booking_ids": "104,116,128,140,152,164,176,188,200,212"
+            },
+            {
+              "gateway": "momo",
+              "env": "historical_demo",
+              "source": "seed_r73_demo",
+              "hidden_demo_hotel": 1,
+              "count": 9,
+              "tx_and_booking_ids": "110,122,134,146,158,170,182,194,206"
+            },
+            {
+              "gateway": "cash",
+              "env": "historical_demo",
+              "source": "seed_hidden_hotel",
+              "hidden_demo_hotel": 1,
+              "count": 1,
+              "tx_and_booking_ids": "5"
+            },
+            {
+              "gateway": "cash",
+              "env": "internal_thesis",
+              "source": "website_internal (OA-07 Owner-protected)",
+              "hidden_demo_hotel": 0,
+              "count": 2,
+              "tx_and_booking_ids": "3,4"
+            }
+          ],
+          "five_closed_recent_vnpay_sandbox_rows": [
+            { "tx_id": 512, "booking_id": 655, "code": "BK20261206E2B170", "tt_status": "that_bai", "dp_status": "da_huy", "da_giai_phong_giu_cho": 1, "amount_vnd": 192983.00, "hoantien_cnt": 0 },
+            { "tx_id": 513, "booking_id": 656, "code": "BK202612062B1C4E", "tt_status": "that_bai", "dp_status": "da_huy", "da_giai_phong_giu_cho": 1, "amount_vnd": 471933.00, "hoantien_cnt": 0 },
+            { "tx_id": 518, "booking_id": 665, "code": "BK20261206761F4B", "tt_status": "that_bai", "dp_status": "da_huy", "da_giai_phong_giu_cho": 1, "amount_vnd": 167983.00, "hoantien_cnt": 0 },
+            { "tx_id": 527, "booking_id": 693, "code": "BK20261206D45868", "tt_status": "that_bai", "dp_status": "da_huy", "da_giai_phong_giu_cho": 1, "amount_vnd": 800967.00, "hoantien_cnt": 0 },
+            { "tx_id": 528, "booking_id": 694, "code": "BK20261206B6DE53", "tt_status": "that_bai", "dp_status": "da_huy", "da_giai_phong_giu_cho": 1, "amount_vnd": 875967.00, "hoantien_cnt": 0 }
+          ]
+        },
+        "wave2_reconciliation_action": "Qualify GATE 23 narrative explicitly as '0 open VNPAY cho_thanh_toan transactions (distinct from 22 untouched non-VNPAY legacy demo cash/momo + OA-07 #3/#4 cash rows, and 5 cleanly closed sandbox that_bai rows #512/#513/#518/#527/#528)'."
+      },
+      {
+        "item_id": "XXV-03",
+        "topic": "SG-17 Stale '16 MB buffer pool / 73 tables' Wording in PROJECT_PROGRESS_ASSESSMENT.json & PRODUCT_PROGRESS.json",
+        "status": "STALE_TEXT_CONFIRMED_FOR_WAVE2_SYNC",
+        "affected_files": [
+          "docs/project_control/PROJECT_PROGRESS_ASSESSMENT.json:239",
+          "docs/project_control/PRODUCT_PROGRESS.json:258"
+        ],
+        "current_stale_text": "BC173: 4 additive idempotent migrations (+5 tables -> 73, +24 cols, +16 FKs -> 90, +26 indexes -> 239), 14 DBs / 0 test-demo, least-privilege verified, 0 DB pollution; local MariaDB 10.4 EOL / 16 MB buffer pool caps at 99%.",
+        "contradictions_proven": [
+          "Live MariaDB has 76 BASE TABLEs (+3 BC174 migrations -> YEU_CAU_DOI_NGAY, QUAN_TRI_BAN_QUYEN_ANH, LICH_SU_GIA_THI_TRUONG_DOI_TAC), NOT 73.",
+          "Live MariaDB has 98 FKs (+8) and 260 distinct indexes (+21), NOT 90 FKs / 239 indexes.",
+          "Live MariaDB @@innodb_buffer_pool_size = 268,435,456 bytes (256 MB, matching SG-19 line 265), NOT 16 MB (total DB data+index on disk is 13.361 MB).",
+          "pma@localhost dropped (0 rows), bind_address=127.0.0.1, local_infile=OFF, slow_query_log=ON."
+        ],
+        "recommended_updated_text": "BC174: 3 additive idempotent migrations (+3 tables -> 76, +8 FKs -> 98, +21 indexes -> 260; EMAIL_LOG +10 cols in-place; 13.36 MB DB size), innodb_buffer_pool_size=256 MB (99.9997% hit ratio), bind_address=127.0.0.1, local_infile=OFF, pma dropped, 14 DBs / 0 test-demo, least-privilege verified, 0 DB pollution; local MariaDB 10.4.32 EOL & dev root@localhost policy cap at 99%."
+      },
+      {
+        "item_id": "XXV-04",
+        "topic": "SG-12 (and Sibling SG-03) Stale 'WR-POST-006 Approval Queue Caps at 99%' Wording Despite WR-POST-006 Closed in BC174",
+        "status": "STALE_TEXT_CONFIRMED_FOR_WAVE2_SYNC",
+        "affected_files": [
+          "docs/project_control/PROJECT_PROGRESS_ASSESSMENT.json:174 (SG-12)",
+          "docs/project_control/PRODUCT_PROGRESS.json:193 (SG-12)",
+          "docs/project_control/PROJECT_PROGRESS_ASSESSMENT.json:57 (SG-03 — bonus sibling catch!)",
+          "docs/project_control/PRODUCT_PROGRESS.json:76 (SG-03 — bonus sibling catch!)"
+        ],
+        "current_stale_text": {
+          "SG-12": "...WR-POST-006 VNPAY price-diff CTA; WR-POST-006 approval queue caps at 99%.",
+          "SG-03": "...GPS Near Me & Favorites; WR-POST-006 immediate-apply queue caps at 99%."
+        },
+        "contradictions_proven": [
+          "WR-POST-006 was CLOSED (FIXED_AND_RETESTED) in BC174 via database/bc174_02_reschedule_approval.sql (YEU_CAU_DOI_NGAY + CHINHSACH_KHACHSAN.Che_Do_Doi_Ngay/Han_Xu_Ly_Doi_Ngay_Gio), 57/57 CLI checks, and live 4-role Chrome E2E on REQ #23/#24/#25 (#713/#714) — already reflected in SG-05 (L83), SG-21 (L291), and GATE 26."
+        ],
+        "recommended_updated_text": "Update SG-12 and SG-03 evidence text to record WR-POST-006 two-mode date-change approval queue CLOSED in BC174, while keeping honest 99% cap attributed to actual remaining external/commercial dependencies (live VNPAY S2S surcharge/refund settlement & Owner commercial activation locks)."
+      },
+      {
+        "item_id": "XXV-05",
+        "topic": "WR-NFR-009 Clear Distinction — Operational Physical Room Inventory (PHONG) Built vs Visual Interactive Floor-Plan Map (NEED_OWNER_DECISION)",
+        "status": "VERIFIED_WITH_MINOR_MISSING_PARTS_TIGHTENING",
+        "ground_truth": {
+          "built_and_verified_in_bc173": {
+            "tables": [
+              "PHONG (11 cols: Ma_Phong, Ma_Khach_San, Ma_Loai_Phong, So_Phong, Tang, Khu_Vuc, Trang_Thai_Phong, Ghi_Chu, Trang_Thai, Ngay_Tao, Ngay_Cap_Nhat; live rows=0 clean baseline)",
+              "PHAN_PHONG_LUUTRU (11 cols; live rows=0 clean baseline)",
+              "PHONG_BAO_TRI_LICH (12 cols; live rows=0 clean baseline)"
+            ],
+            "ui_and_functions": [
+              "booking_khach_san/admin/phong/index.php",
+              "booking_khach_san/includes/physical-room-functions.php"
+            ],
+            "verification_evidence": "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E on #695 (check-in, room transfer, incidental charge, check-out, housekeeping ready -> 0 fake rooms left)."
+          },
+          "not_built_need_owner_decision": "Visual interactive 2D floor/zone graphical room-map PMS AND full multi-branch hotel-chain management (Nhom9 Kết luận Mục 2) remain strictly NEED_OWNER_DECISION.",
+          "minor_wording_blur_spotted": "docs/project_control/WORD_REQUIREMENTS_TRACEABILITY_MATRIX.json:8833 (and MASTER) missing_parts still says 'Chưa triển khai sơ đồ tầng & số phòng vật lý (PMS)...' even though actual_result (L8837) confirms PHONG CRUD is built. Tighten missing_parts in Wave 2 to 'Chưa triển khai sơ đồ tầng/khu vực trực quan tương tác (visual floor-plan map) & quản lý chuỗi đa chi nhánh PMS (đã xây nền tảng quản lý phòng vật lý PHONG tại admin/phong/index.php)'."
+        }
+      },
+      {
+        "item_id": "XXV-06",
+        "topic": "Independent qa-sink@bookingone.local Retry/Dedup Proof & Wave 3 Live Re-Verification Spec",
+        "status": "VERIFIED_IN_BC174_EVIDENCE_AND_CLEAN_LIVE_DB",
+        "bc174_independent_evidence_verified": {
+          "source_file": "evidence/bc174/07_perf_sec_ai_qa/BC174_PERF_SEC_AI_QA.json:2442-2557",
+          "independent_agent": "bc174-w3-perf-sec-qa (0 product edits)",
+          "run_id": "bc174_qa_w3_20261206183738",
+          "sink_address": "qa-sink@bookingone.local",
+          "email_log_id_tested": 536,
+          "verified_assertions": {
+            "enqueue_1_queued": true,
+            "enqueue_2_dedup_blocked_reason": "duplicate_dedup_key",
+            "attempt1_simulated_smtp_421_retrying": true,
+            "attempt1_backoff_retry_in_sec": 60,
+            "premature_claim_count": 0,
+            "attempt2_cli_retry_exit_code": 0,
+            "attempt2_final_status": "sent",
+            "attempt2_attempts": 2,
+            "attempt2_payload_purged_null": true,
+            "cleanup_deleted_rows": 1,
+            "remaining_qa_sink_rows": 0,
+            "before_total_equals_after_total": "43 == 43 (0 net delta)",
+            "historical_33_rows_intact": true
+          }
+        },
+        "live_db_email_log_check_now": {
+          "total_rows": 50,
+          "sent": 41,
+          "skipped_dot_local": 9,
+          "queued": 0,
+          "processing": 0,
+          "retrying": 0,
+          "failed": 0,
+          "failed_permanent": 0,
+          "remaining_qa_sink_rows": 0
+        },
+        "wave3_live_reverification_specification": {
+          "objective": "Independently re-verify EMAIL_LOG async queue/retry/dedup/backoff/lock-recovery lifecycle live in BC175 Wave 3 using qa-sink@bookingone.local with guaranteed 0 net DB delta.",
+          "mandatory_steps": [
+            "1. Snapshot EMAIL_LOG row count and status breakdown before test.",
+            "2. Enqueue 1 synthetic queue_self_test item to qa-sink@bookingone.local with unique BC175 Khoa_Chong_Trung -> assert Trang_Thai='queued', So_Lan_Thu=0.",
+            "3. Re-enqueue identical Khoa_Chong_Trung -> assert duplicate=true, reason='duplicate_dedup_key', 0 new rows inserted.",
+            "4. Run controlled transient failure (SMTP 421) -> assert Trang_Thai='retrying', So_Lan_Thu=1, Thoi_Diem_Thu_Lai_Tiep = NOW() + 60s, Payload_Json NOT NULL.",
+            "5. Immediately run cron_process_email_queue.php --execute before backoff elapses -> assert premature_claim_count == 0.",
+            "6. Advance test row Thoi_Diem_Thu_Lai_Tiep to NOW()-1s (or test stale-lock recovery with Locked_At older than stale threshold), run CLI worker -> assert Trang_Thai='sent', So_Lan_Thu=2, Loi_Cuoi=NULL, Payload_Json=NULL.",
+            "7. Delete synthetic qa-sink@bookingone.local test row(s) -> assert remaining_qa_sink_rows == 0 and EMAIL_LOG before_stats == after_stats (0 net delta)."
+          ]
+        }
+      }
+    ]
+  }
+}

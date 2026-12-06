@@ -57,6 +57,7 @@ from src.goi_y_theo_noi_dung import (
     get_catalog_cache_ttl_sec,
     invalidate_bookingone_catalog_cache,
     load_bookingone_catalog_from_mysql,
+    normalize_property_type,
     ping_mysql_health,
 )
 from src.tinh_khoang_cach import kiem_tra_toa_do
@@ -309,7 +310,13 @@ def _format_recommendation_item(
         "rank": item.get("thu_hang"),
         "hotel_id": item.get("ma_khach_san"),
         "hotel_name": item.get("ten_khach_san"),
+        "property_type": item.get("loai_hinh", "Khách sạn"),
         "city": item.get("ten_tinh_thanh"),
+        "stars": item.get("so_sao"),
+        "rating": item.get("diem_danh_gia"),
+        "area_m2": item.get("dien_tich_m2"),
+        "max_adults": item.get("suc_chua_nguoi_lon"),
+        "max_children": item.get("suc_chua_tre_em"),
         "room_type_id": item.get("ma_loai_phong"),
         "room_type_name": item.get("ten_loai_phong"),
         "hotel_status": item.get("trang_thai_ks", "active"),
@@ -346,7 +353,9 @@ def _format_recommendation_item(
         "hybrid_score": item.get("diem_tong_hop"),
         "applied_weights": item.get("trong_so_ap_dung"),
         "matched_amenities": item.get("tien_nghi_khop", []),
-        "reason": item.get("giai_thich_ket_hop", ""),
+        "public_reasons": item.get("public_reasons", []),
+        "reason": item.get("ly_do_khach_hang") or item.get("giai_thich_ket_hop", ""),
+        "debug_explanation": item.get("giai_thich_ky_thuat", ""),
         "service_status": svc_payload.get("ma_loi", "no_services_configured"),
         "service_message": svc_payload.get("thong_bao", ""),
         "recommended_services": rec_services,
@@ -413,9 +422,10 @@ def _build_statistical_reference_vnd(live_stats: Dict[str, Any]) -> Dict[str, An
             "median_vnd": None,
             "max_vnd": None,
             "disclaimer": (
-                "Không thể truy vấn bảng giá công khai GIA_PHONG tại thời điểm kiểm tra; "
+                "Không thể truy vấn bảng giá phòng công khai tại thời điểm kiểm tra; "
                 "không suy diễn giá tham khảo thống kê và KHÔNG phải dự đoán Machine Learning."
             ),
+            "customer_hint": "Giá phòng chính xác sẽ được hiển thị trực tiếp theo ngày nhận và trả phòng bạn chọn.",
         }
 
     min_vnd = _to_float_or_none(live_stats.get("gia_phong_public_min_vnd"))
@@ -441,9 +451,10 @@ def _build_statistical_reference_vnd(live_stats: Dict[str, Any]) -> Dict[str, An
             "median_vnd": None,
             "max_vnd": None,
             "disclaimer": (
-                "Chưa có dữ liệu giá niêm yết công khai hợp lệ trong GIA_PHONG để tính thống kê mô tả; "
+                "Chưa có dữ liệu giá niêm yết công khai hợp lệ để tính thống kê mô tả; "
                 "KHÔNG phải dự đoán Machine Learning."
             ),
+            "customer_hint": "Giá phòng chính xác sẽ được hiển thị trực tiếp theo ngày nhận và trả phòng bạn chọn.",
         }
 
     return {
@@ -457,9 +468,11 @@ def _build_statistical_reference_vnd(live_stats: Dict[str, Any]) -> Dict[str, An
         "median_vnd": round(median_vnd, 2),
         "max_vnd": round(max_vnd, 2),
         "disclaimer": (
-            "Đây là thống kê mô tả (min/median/max) tính trực tiếp chỉ đọc từ lịch giá niêm yết công khai "
-            "GIA_PHONG (bookingone_ai_ro), KHÔNG phải dự đoán Machine Learning, KHÔNG quy đổi từ mô hình EUR "
-            "và KHÔNG thay thế giá Checkout thực tế theo ngày."
+            "Đây là khoảng giá niêm yết tham khảo (thấp nhất / phổ biến / cao nhất) tổng hợp trực tiếp từ "
+            "lịch giá phòng công khai, KHÔNG phải dự đoán Machine Learning và không thay thế giá đặt phòng thực tế theo ngày."
+        ),
+        "customer_hint": (
+            "Khoảng giá niêm yết tham khảo theo đêm từ bảng giá khách sạn — giá cuối cùng được tính theo ngày nhận và trả phòng bạn chọn."
         ),
     }
 
@@ -1369,6 +1382,34 @@ def create_app(
         top_n_raw = payload.get("top_n", 5)
         weights = payload.get("weights")
         city = payload.get("city")
+        raw_property_type = payload.get("property_type")
+        if raw_property_type is None or str(raw_property_type).strip() == "":
+            raw_property_type = payload.get("loai_hinh")
+        if raw_property_type is None or str(raw_property_type).strip() == "":
+            raw_property_type = payload.get("category")
+        if raw_property_type is not None and not isinstance(raw_property_type, str):
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_property_type",
+                "message": "Tham số property_type/loai_hinh phải là chuỗi ký tự.",
+            }), 400
+        property_type_norm = normalize_property_type(raw_property_type)
+
+        raw_strict_budget = payload.get("strict_budget", payload.get("budget_strict", False))
+        strict_budget = _parse_bypass_cache_flag(raw_strict_budget)
+
+        bookable_only: Optional[bool] = None
+        if "bookable_only" in payload and payload.get("bookable_only") is not None and str(payload.get("bookable_only")).strip() != "":
+            bookable_only = _parse_bypass_cache_flag(payload.get("bookable_only"))
+
+        rooms_parsed = _to_int_or_none(rooms)
+        if rooms_parsed is None or rooms_parsed < 1 or rooms_parsed > 20:
+            return jsonify({
+                "success": False,
+                "error_code": "invalid_rooms",
+                "message": "Số phòng (rooms) phải là số nguyên trong khoảng [1, 20].",
+            }), 400
+
         total_guests = _to_int_or_none(payload.get("total_guests"))
         guest_structure_known = bool(payload.get("guest_structure_known", True))
         service_budget_raw = payload.get("service_budget")
@@ -1460,10 +1501,19 @@ def create_app(
         if excl_err is not None:
             return excl_err
 
-        radius_km = _to_float_or_none(payload.get("radius_km"))
+        raw_radius = payload.get("radius_km")
+        radius_km: Optional[float] = None
+        if raw_radius is not None and str(raw_radius).strip() != "":
+            radius_km = _to_float_or_none(raw_radius)
+            if radius_km is None or radius_km <= 0:
+                return jsonify({
+                    "success": False,
+                    "error_code": "invalid_radius_km",
+                    "message": "Bán kính tìm kiếm (radius_km) phải là số lớn hơn 0.",
+                }), 400
         radius_active = bool(radius_km is not None and radius_km > 0 and has_lat and has_lng)
 
-        # 4. Nạp dữ liệu thực từ MySQL và gọi trực tiếp HybridRoomRecommender
+        # 4. Nạp dữ liệu thực từ MySQL và gọi trực tiếp HybridRoomRecommender (mọi bộ lọc cứng chạy TRƯỚC xếp hạng)
         bypass_cache = _parse_bypass_cache_flag(payload.get("bypass_cache"))
         try:
             catalog = _load_catalog_safe(bypass_cache=bypass_cache)
@@ -1482,16 +1532,19 @@ def create_app(
                     }), 400
 
             recommender = _get_hybrid_recommender(catalog, exclude_booking_id=excl_bk_id)
-            req_mode = str(payload.get("mode", "auto")).strip().lower()
-            if req_mode not in ("auto", "bookable", "reference"):
-                req_mode = "auto"
-            query_top_k = max(top_n, len(catalog.get("rooms", []))) if radius_active else top_n
+            if bookable_only is True:
+                req_mode = "bookable"
+            else:
+                req_mode = str(payload.get("mode", "auto")).strip().lower()
+                if req_mode not in ("auto", "bookable", "reference"):
+                    req_mode = "auto"
+
             result = recommender.recommend(
                 ngay_nhan=checkin,
                 ngay_tra=checkout,
                 so_nguoi_lon=adults,
                 so_tre_em=children,
-                so_phong=rooms,
+                so_phong=rooms_parsed,
                 ngan_sach=budget,
                 tien_nghi_mong_muon=preferred_amenities,
                 tien_nghi_bat_buoc=required_amenities,
@@ -1499,8 +1552,12 @@ def create_app(
                 kinh_do_diem_den=dest_lng if has_lng else None,
                 tinh_thanh=city,
                 trong_so=weights,
-                top_k=query_top_k,
+                top_k=top_n,
                 che_do=req_mode,
+                loai_hinh=property_type_norm,
+                strict_budget=strict_budget,
+                ban_kinh_km=radius_km if radius_active else None,
+                bookable_only=bookable_only,
             )
         except DatabaseConnectionError:
             return jsonify({
@@ -1523,26 +1580,14 @@ def create_app(
                 "message": result.get("thong_bao", "Tham số yêu cầu không hợp lệ."),
             }), 400
 
-        rooms_cnt = _to_int_or_none(rooms) or 1
+        rooms_cnt = rooms_parsed
         raw_items = list(result.get("goi_y", []))
         status_code = result.get("ma_loi", "ok")
         response_message = result.get("thong_bao", "")
         total_valid_candidates = int(result.get("so_ung_vien_hop_le", 0) or 0)
+        pre_radius_count = int(result.get("pre_radius_candidate_count", total_valid_candidates) or 0)
 
-        if radius_active:
-            pre_radius_count = len(raw_items)
-            filtered_items = [
-                it for it in raw_items
-                if not it.get("toa_do_uoc_luong")
-                and it.get("co_toa_do_xac_minh") is True
-                and it.get("khoang_cach_km") is not None
-                and float(it["khoang_cach_km"]) <= radius_km
-            ]
-            total_valid_candidates = len(filtered_items)
-            raw_items = filtered_items[:top_n]
-            for new_rank, it in enumerate(raw_items, start=1):
-                it["thu_hang"] = new_rank
-
+        if radius_active and radius_km is not None:
             radius_label = f"{radius_km:g}"
             if len(raw_items) == 0:
                 status_code = "no_candidates"
@@ -1561,9 +1606,8 @@ def create_app(
         service_catalog = _load_service_catalog_safe(bypass_cache=bypass_cache)
         has_any_service_data = bool(service_catalog.get("services")) and bool(service_catalog.get("hotel_services"))
         service_recommender = _get_service_recommender(service_catalog)
-        hybrid_result_for_services = dict(result, goi_y=raw_items) if radius_active else result
         services_by_room = service_recommender.recommend_for_hybrid_result(
-            hybrid_result=hybrid_result_for_services,
+            hybrid_result=result,
             so_nguoi_lon=adults,
             so_tre_em=children,
             ngan_sach_dich_vu=service_budget,
@@ -1595,10 +1639,22 @@ def create_app(
             if isinstance(x, dict) and x.get("late_checkout_blocked")
         ]
 
+        eff_strict_budget = bool(strict_budget and budget_float is not None and budget_float > 0)
+        eff_bookable_only = bool(bookable_only is True or req_mode == "bookable")
+        has_any_hard_filter = bool(
+            city
+            or property_type_norm
+            or eff_strict_budget
+            or radius_active
+            or required_amenities
+            or eff_bookable_only
+        )
+
         return jsonify({
             "success": True,
             "status_code": status_code,
             "recommendation_mode": result.get("che_do_goi_y", "bookable"),
+            "silent_fallback_applied": bool(result.get("silent_fallback_applied", False)),
             "bidirectional_96_protection": True,
             "exclude_booking_id": excl_bk_id,
             "late_checkout_blocked_rooms": late_checkout_blocked_rooms,
@@ -1614,10 +1670,24 @@ def create_app(
             "configured_weights": result.get("trong_so_cau_hinh"),
             "has_valid_destination": result.get("co_diem_den_hop_le", False),
             "requested_city": city,
-            "hard_filter": {"destination": bool(city), "destination_value": city, "applied_before_ranking": bool(city)},
+            "requested_property_type": property_type_norm,
+            "hard_filter": {
+                "destination": bool(city),
+                "destination_value": city or None,
+                "property_type": bool(property_type_norm),
+                "property_type_value": property_type_norm,
+                "strict_budget": eff_strict_budget,
+                "budget_vnd": budget_float if eff_strict_budget else None,
+                "radius_km": radius_km if radius_active else None,
+                "radius_applied_before_ranking": bool(radius_active),
+                "bookable_only": eff_bookable_only,
+                "required_amenities_applied": bool(required_amenities),
+                "applied_before_ranking": has_any_hard_filter,
+            },
             "guest_constraints": {
                 "adults": _to_int_or_none(adults),
                 "children": _to_int_or_none(children) or 0,
+                "rooms": rooms_cnt,
                 "total_guests": _to_int_or_none(payload.get("total_guests")),
                 "guest_structure_known": bool(payload.get("guest_structure_known", True)),
             },
@@ -1625,6 +1695,7 @@ def create_app(
             "total_valid_candidates": total_valid_candidates,
             "total_returned": len(formatted_items),
             "recommendations": formatted_items,
+            "zero_match_diagnostics": result.get("zero_match_diagnostics"),
         }), 200
 
     @app.get("/api/price-model-status")

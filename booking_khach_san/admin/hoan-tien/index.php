@@ -277,32 +277,22 @@ $statusTabs = [
 $hasFilters = ($statusFilter !== '' || $searchQ !== '');
 ?>
 <div class="ha-page">
-    <!-- Hero Header with Hình 5.31 Top-Right Counter Pills -->
+    <!-- Hero Header (Gọn, bỏ 4 ô đếm màu lặp lại với tab trạng thái & dải KPI bên dưới) -->
     <section class="ha-page-hero">
         <div>
-            <span class="ha-eyebrow ha-eyebrow--amber"><i class="fa-solid fa-rotate-left"></i> QUẢN LÝ HỦY &amp; HOÀN TIỀN</span>
+            <span class="ha-eyebrow"><i class="fa-solid fa-rotate-left"></i> QUẢN LÝ HỦY &amp; HOÀN TIỀN</span>
             <h1>Yêu cầu hủy &amp; hoàn tiền</h1>
             <p>
                 Tài khoản: <strong><?= e(currentUserName()) ?></strong> (<?= e($roleLabelTxt) ?>) ·
                 Phân tách rõ <strong>Chấp thuận hoàn tiền (Chờ chi)</strong> và <strong>Đã hoàn tiền thành công</strong> (chỉ chốt khi có mã chứng từ chi hợp lệ).
             </p>
         </div>
-        <div class="adm-hero-counters">
-            <a href="?status=cho_xu_ly" class="adm-hero-counter adm-hero-counter--amber" style="text-decoration:none">
-                <strong><?= (int)$refundCounts['cho_xu_ly'] ?></strong>
-                <span>Chờ xử lý</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <a href="<?= BASE_URL ?>admin/thanh-toan/?status=hoan_tien" class="ha-btn ha-btn--outline ha-btn--sm">
+                <i class="fa-solid fa-receipt"></i> Nhật ký hoàn lịch sử
             </a>
-            <a href="?status=da_chap_thuan" class="adm-hero-counter adm-hero-counter--blue" style="text-decoration:none">
-                <strong><?= (int)$refundCounts['da_chap_thuan'] ?></strong>
-                <span>Đã chấp thuận</span>
-            </a>
-            <a href="?status=da_hoan_tien" class="adm-hero-counter adm-hero-counter--green" style="text-decoration:none">
-                <strong><?= (int)$refundCounts['da_hoan_tien'] ?></strong>
-                <span>Đã hoàn tiền</span>
-            </a>
-            <a href="?status=tu_choi" class="adm-hero-counter adm-hero-counter--red" style="text-decoration:none">
-                <strong><?= (int)$refundCounts['tu_choi'] ?></strong>
-                <span>Từ chối</span>
+            <a href="<?= BASE_URL ?>admin/ho-tro-don/" class="ha-btn ha-btn--outline ha-btn--sm">
+                <i class="fa-solid fa-headset"></i> Hỗ trợ hủy / đổi ngày
             </a>
         </div>
     </section>
@@ -314,29 +304,29 @@ $hasFilters = ($statusFilter !== '' || $searchQ !== '');
         <?php if ($actionError !== ''): ?><div class="ha-alert ha-alert--error"><i class="fa-solid fa-circle-exclamation"></i><span><?= e($actionError) ?></span></div><?php endif; ?>
     <?php endif; ?>
 
-    <!-- Summary Metrics Strip -->
-    <section class="adm-stat-strip-4">
-        <div class="adm-stat-card">
-            <div class="ha-field-lbl">Tổng đề nghị đang chờ</div>
-            <div class="ha-field-val" style="font-size:17px;color:#d97706"><?= formatPrice($refundCounts['sum_pending']) ?></div>
-            <div style="font-size:11.5px;color:#64748b"><?= (int)($refundCounts['cho_xu_ly'] + $refundCounts['da_chap_thuan']) ?> yêu cầu chưa chốt chi</div>
+    <!-- Summary Metrics Strip (4 calm neutral white KPI cards) -->
+    <section class="adm-stat-strip-4" aria-label="Tổng quan tài chính hoàn tiền">
+        <div class="adm-stat-card<?= ($refundCounts['cho_xu_ly'] + $refundCounts['da_chap_thuan']) > 0 ? ' ha-kpi-accent--warn' : '' ?>">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Tổng đề nghị đang chờ</span><span class="adm-stat-ico"><i class="fa-solid fa-hourglass-half"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($refundCounts['sum_pending']) ?></div>
+            <div class="adm-stat-sub"><?= (int)($refundCounts['cho_xu_ly'] + $refundCounts['da_chap_thuan']) ?> yêu cầu chưa chốt chi</div>
         </div>
         <div class="adm-stat-card">
-            <div class="ha-field-lbl">Đã hoàn có chứng từ</div>
-            <div class="ha-field-val" style="font-size:17px;color:#059669"><?= formatPrice($refundCounts['sum_completed']) ?></div>
-            <div style="font-size:11.5px;color:#64748b"><?= (int)$refundCounts['da_hoan_tien'] ?> hồ sơ hoàn tất</div>
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Đã hoàn có chứng từ</span><span class="adm-stat-ico"><i class="fa-solid fa-circle-check"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($refundCounts['sum_completed']) ?></div>
+            <div class="adm-stat-sub"><?= (int)$refundCounts['da_hoan_tien'] ?> hồ sơ hoàn tất</div>
         </div>
         <div class="adm-stat-card">
-            <div class="ha-field-lbl">Hoàn lịch sử thiếu chứng từ</div>
-            <div class="ha-field-val" style="font-size:17px;color:#6d28d9"><?= formatPrice($histUnverified['sum']) ?></div>
-            <div style="font-size:11.5px;color:#64748b"><?= (int)$histUnverified['cnt'] ?> GD trên sổ thanh toán</div>
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Hoàn lịch sử thiếu chứng từ</span><span class="adm-stat-ico"><i class="fa-solid fa-clock-rotate-left"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($histUnverified['sum']) ?></div>
+            <div class="adm-stat-sub"><?= (int)$histUnverified['cnt'] ?> GD trên sổ thanh toán</div>
         </div>
         <div class="adm-stat-card">
-            <div class="ha-field-lbl">Cổng hoàn tiền VNPAY</div>
-            <div style="margin-top:6px">
-                <span class="ha-badge ha-badge--green"><i class="fa-solid fa-shield-halved"></i> LIVE TẮT · Chỉ nội bộ / Sandbox</span>
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Cổng hoàn tiền VNPAY</span><span class="adm-stat-ico"><i class="fa-solid fa-shield-halved"></i></span></div>
+            <div style="margin-top:4px">
+                <span class="ha-badge ha-badge--amber"><i class="fa-solid fa-flask"></i> LIVE TẮT · Chỉ nội bộ / Sandbox</span>
             </div>
-            <div style="font-size:11.5px;color:#64748b;margin-top:4px"><?= (int)$refundCounts['cho_doi_soat_vnpay'] ?> hồ sơ chờ đối soát API</div>
+            <div class="adm-stat-sub" style="margin-top:6px"><?= (int)$refundCounts['cho_doi_soat_vnpay'] ?> hồ sơ chờ đối soát API</div>
         </div>
     </section>
 
@@ -347,31 +337,24 @@ $hasFilters = ($statusFilter !== '' || $searchQ !== '');
         <?= haRenderAlertStack($refundAlerts, ['max_visible' => 3, 'heading' => 'Nguyên tắc vận hành & đối soát hoàn tiền']) ?>
     <?php endif; ?>
 
-    <!-- Filter Bar (Hình 5.31) -->
+    <!-- Filter Bar (1 bộ chọn trạng thái duy nhất bằng dải tab + ô tìm kiếm thoáng) -->
     <section class="ha-card ha-card--tight">
-        <div class="ha-pill-tabs" style="margin-bottom:12px">
+        <div class="ha-pill-tabs" style="margin-bottom:12px" role="tablist" aria-label="Lọc trạng thái yêu cầu hoàn tiền">
             <?php foreach ($statusTabs as $stVal => $stMeta): ?>
             <a href="?status=<?= urlencode($stVal) ?><?= $searchQ !== '' ? '&amp;q=' . urlencode($searchQ) : '' ?>"
-               class="ha-pill-tab <?= $statusFilter === $stVal ? 'is-active' : '' ?>">
-                <?= e($stMeta['label']) ?> (<?= (int)$stMeta['count'] ?>)
+               class="ha-pill-tab <?= $statusFilter === $stVal ? 'is-active' : '' ?>" role="tab" aria-selected="<?= $statusFilter === $stVal ? 'true' : 'false' ?>">
+                <?= e($stMeta['label']) ?> <span class="ha-badge <?= $statusFilter === $stVal ? 'ha-badge--blue' : 'ha-badge--slate' ?>"><?= (int)$stMeta['count'] ?></span>
             </a>
             <?php endforeach; ?>
         </div>
-        <form method="GET" action="<?= BASE_URL ?>admin/hoan-tien/" class="adm-filter-bar adm-filter-bar--3">
-            <div class="adm-filter-field">
-                <label class="ha-label">Trạng thái xử lý</label>
-                <select name="status" class="ha-select">
-                    <?php foreach ($statusTabs as $stVal => $stMeta): ?>
-                    <option value="<?= e($stVal) ?>" <?= $statusFilter === $stVal ? 'selected' : '' ?>><?= e($stMeta['label']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="adm-filter-field">
-                <label class="ha-label">Từ khóa tìm kiếm</label>
-                <input type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Mã YC, mã đơn, tên khách, khách sạn, mã GD...">
+        <form method="GET" action="<?= BASE_URL ?>admin/hoan-tien/" class="adm-filter-bar adm-filter-bar--auto">
+            <input type="hidden" name="status" value="<?= e($statusFilter) ?>">
+            <div class="adm-filter-field" style="flex:1 1 360px">
+                <label class="ha-label" for="htSearchQ">Từ khóa tìm kiếm</label>
+                <input id="htSearchQ" type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Mã yêu cầu, mã đơn, tên khách, khách sạn, mã giao dịch...">
             </div>
             <div class="adm-filter-actions">
-                <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-filter"></i> Lọc</button>
+                <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Tìm kiếm</button>
                 <?php if ($hasFilters): ?>
                 <a href="<?= BASE_URL ?>admin/hoan-tien/" class="ha-btn ha-btn--soft">Đặt lại</a>
                 <?php endif; ?>

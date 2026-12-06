@@ -91,16 +91,16 @@ include 'includes/navbar.php';
 <main class="user-content">
     <div class="user-page-header">
         <h1><i class="fa-solid fa-star"></i> Điểm thưởng &amp; Hạng thành viên</h1>
-        <p>Số dư thực tế được hạch toán minh bạch trên sổ cái điểm thưởng (tích điểm, đổi điểm và tự động hoàn điểm khi hủy đơn)</p>
+        <p>Theo dõi điểm tích lũy, quyền lợi hạng thành viên và lịch sử sử dụng điểm thưởng của bạn</p>
     </div>
 
-    <!-- Tổng điểm thực tế -->
+    <!-- Tổng điểm khả dụng -->
     <div class="user-card points-hero-card">
         <div class="phc-left">
             <div class="phc-icon"><i class="fa-solid <?= e((string)($currentTier['icon'] ?? 'fa-medal')) ?>"></i></div>
             <div>
-                <div class="phc-num"><?= number_format($totalPoints) ?></div>
-                <div class="phc-label">Điểm khả dụng thực tế (<?= $completedBookings ?> đơn hoàn tất)</div>
+                <div class="phc-num bo-tabular"><?= number_format($totalPoints) ?></div>
+                <div class="phc-label">Điểm khả dụng (<?= $completedBookings ?> chuyến đi hoàn tất)</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px">
                     <span style="background:rgba(255,255,255,.18);padding:3px 9px;border-radius:999px">
                         <i class="fa-solid fa-plus"></i> Đã tích: <strong><?= number_format($earnedPoints) ?></strong>
@@ -134,27 +134,26 @@ include 'includes/navbar.php';
             <?php else: ?>
             <p>Bạn đang ở hạng thành viên cao nhất trên BookingOne!</p>
             <?php endif; ?>
-            <p style="font-size:12px;margin-top:4px;opacity:.92">
+            <p style="font-size:12px;margin-top:4px;opacity:.92" class="bo-tabular">
                 Tổng chi tiêu đủ điều kiện: <strong><?= formatPrice($totalCompletedSpent) ?></strong>
             </p>
         </div>
     </div>
 
-    <!-- Công bố minh bạch trạng thái kích hoạt ưu đãi thương mại theo hạng -->
+    <!-- Thông tin minh bạch về quyền lợi điểm thưởng & hạng thành viên -->
     <?php if (!$anyCommercialActive || (!$curDiscountActive && !$curCancelActive)): ?>
     <div class="user-card" style="background:#f8fafc;border:1px solid #cbd5e1;padding:16px 18px">
         <div style="display:flex;align-items:flex-start;gap:12px">
-            <div style="width:36px;height:36px;border-radius:10px;background:#e0f2fe;color:#0284c7;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">
+            <div style="width:36px;height:36px;border-radius:10px;background:#eff6ff;color:var(--bo-primary, #0064D2);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">
                 <i class="fa-solid fa-shield-halved"></i>
             </div>
             <div style="font-size:13.5px;color:#334155;line-height:1.6">
                 <strong style="color:#0f172a;display:block;margin-bottom:3px">
-                    Trạng thái ưu đãi thương mại theo hạng: Đang chờ Chủ hệ thống / Quản trị viên kích hoạt
+                    Quyền lợi điểm thưởng hiện đang áp dụng
                 </strong>
-                Hệ thống hiện ghi nhận đầy đủ <strong>tích điểm tự động</strong>, <strong>xét hạng thành viên</strong>,
-                <strong>đổi điểm tại bước đặt phòng</strong> và <strong>tự động hoàn điểm khi hủy/hết hạn đơn</strong>.
-                Các ưu đãi chiết khấu % tự động và nới lỏng chính sách hủy theo hạng hiện đang ở chế độ chờ phê duyệt thương mại
-                (<code>Kich_Hoat = 0</code>), nên đơn đặt phòng vẫn áp dụng mức giá &amp; chính sách hủy tiêu chuẩn của khách sạn cho đến khi Quản trị viên chính thức bật kích hoạt.
+                Bạn hiện có thể <strong>tích điểm tự động</strong> sau mỗi chuyến đi hoàn tất, <strong>nâng hạng thành viên</strong>,
+                <strong>đổi điểm giảm trực tiếp</strong> khi đặt phòng và <strong>tự động nhận lại điểm</strong> nếu đơn bị hủy hoặc hết hạn.
+                Các ưu đãi chiết khấu và chính sách hủy riêng theo hạng thành viên sẽ được cập nhật sớm; hiện tại đơn đặt phòng áp dụng mức giá &amp; chính sách hủy tiêu chuẩn của từng khách sạn.
             </div>
         </div>
     </div>
@@ -191,26 +190,26 @@ include 'includes/navbar.php';
         <h2 class="user-card-title"><i class="fa-solid fa-circle-info"></i> Quy tắc tích lũy &amp; sử dụng điểm</h2>
         <div class="points-earn-grid">
             <div class="points-earn-card">
-                <div class="pec-icon" style="background:#e6f3fe;color:#0194f3"><i class="fa-solid fa-calculator"></i></div>
+                <div class="pec-icon" style="background:#eff6ff;color:var(--bo-primary, #0064D2)"><i class="fa-solid fa-calculator"></i></div>
                 <h3>Tích điểm rõ ràng</h3>
-                <p>Nhận <strong>1 điểm</strong> cho mỗi <strong>10.000₫</strong> thanh toán thực tế (đã trừ khoản hoàn tiền nếu có) khi đơn hoàn tất lưu trú &amp; thanh toán.</p>
+                <p>Nhận <strong>1 điểm</strong> cho mỗi <strong>10.000₫</strong> thanh toán hoàn tất (không tính khoản đã hoàn tiền) sau khi hoàn thành lưu trú.</p>
             </div>
             <div class="points-earn-card">
                 <div class="pec-icon" style="background:#f0fdf4;color:#16a34a"><i class="fa-solid fa-shield-heart"></i></div>
                 <h3>Đổi điểm &amp; tự hoàn khi hủy</h3>
-                <p>Dùng điểm khả dụng để giảm trừ trực tiếp tại bước đặt phòng (<strong>1 điểm = 100₫</strong>). Nếu đơn bị hủy, từ chối hoặc hết hạn giữ chỗ, điểm sẽ tự động hoàn lại sổ cái.</p>
+                <p>Dùng điểm khả dụng để giảm trừ trực tiếp tại bước đặt phòng (<strong>1 điểm = 100₫</strong>). Nếu đơn bị hủy, từ chối hoặc hết hạn giữ chỗ, điểm sẽ tự động hoàn lại tài khoản của bạn.</p>
             </div>
             <div class="points-earn-card">
                 <div class="pec-icon" style="background:#fff7ed;color:#ea580c"><i class="fa-solid fa-trophy"></i></div>
-                <h3>Tự động đồng bộ hạng</h3>
-                <p>Hạng thành viên được tự động tính theo cấu hình hệ thống ngay khi số dư điểm thay đổi.</p>
+                <h3>Tự động cập nhật hạng</h3>
+                <p>Hạng thành viên của bạn được tự động cập nhật ngay khi số dư điểm tích lũy thay đổi.</p>
             </div>
         </div>
     </div>
 
-    <!-- Bảng hạng thành viên (100% dữ liệu từ CAU_HINH_HANG_THANH_VIEN) -->
+    <!-- Danh sách hạng thành viên -->
     <div class="user-card">
-        <h2 class="user-card-title"><i class="fa-solid fa-trophy"></i> Hạng thành viên theo cấu hình hệ thống</h2>
+        <h2 class="user-card-title"><i class="fa-solid fa-trophy"></i> Các hạng thành viên</h2>
         <div class="tier-list">
             <?php foreach ($tiers as $tier):
                 $isCurrent = ((string)($tier['ma_hang'] ?? '') === (string)($currentTier['ma_hang'] ?? ''));
@@ -254,7 +253,7 @@ include 'includes/navbar.php';
                     </span>
                     <?php endif; ?>
                     <?php if (!$tActive || (!$tDiscOn && !$tCancelOn)): ?>
-                    <span style="color:#64748b"><i class="fa-regular fa-clock" style="color:#94a3b8"></i> Ưu đãi thương mại: Chờ Quản trị viên kích hoạt</span>
+                    <span style="color:#64748b"><i class="fa-regular fa-clock" style="color:#94a3b8"></i> Ưu đãi riêng theo hạng: Sắp ra mắt</span>
                     <?php endif; ?>
                 </div>
                 <?php if ($isCurrent): ?>
@@ -265,11 +264,11 @@ include 'includes/navbar.php';
         </div>
     </div>
 
-    <!-- Sổ cái lịch sử điểm thưởng trực tiếp từ LICH_SU_DIEM_THUONG -->
+    <!-- Lịch sử điểm thưởng -->
     <div class="user-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px">
             <h2 class="user-card-title" style="margin-bottom:0">
-                <i class="fa-solid fa-clock-rotate-left"></i> Sổ cái lịch sử điểm thưởng (<?= count($filteredLedger) ?> giao dịch)
+                <i class="fa-solid fa-clock-rotate-left"></i> Lịch sử điểm thưởng (<?= count($filteredLedger) ?> giao dịch)
             </h2>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
                 <?php
@@ -284,7 +283,7 @@ include 'includes/navbar.php';
                     $isAct = ($typeFilter === $fKey);
                 ?>
                 <a href="<?= BASE_URL ?>diem-thuong.php?type=<?= e($fKey) ?>"
-                   style="font-size:12.5px;padding:5px 11px;border-radius:999px;text-decoration:none;font-weight:600;border:1px solid <?= $isAct ? '#0194f3' : '#e2e8f0' ?>;background:<?= $isAct ? '#0194f3' : '#fff' ?>;color:<?= $isAct ? '#fff' : '#475569' ?>">
+                   style="font-size:12.5px;padding:5px 12px;border-radius:999px;text-decoration:none;font-weight:600;border:1px solid <?= $isAct ? '#0064D2' : '#e2e8f0' ?>;background:<?= $isAct ? '#0064D2' : '#fff' ?>;color:<?= $isAct ? '#fff' : '#475569' ?>">
                     <?= e($fLbl) ?>
                 </a>
                 <?php endforeach; ?>
@@ -313,23 +312,23 @@ include 'includes/navbar.php';
                         <strong><?= e($ksName !== '' ? $ksName : $meta['label']) ?></strong>
                         <span style="font-size:12.5px;color:#334155"><?= e((string)($item['Mo_Ta'] ?? $meta['label'])) ?></span>
                         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:3px">
-                            <span style="font-size:11.5px;padding:2px 8px;border-radius:999px;background:<?= e($meta['bg']) ?>;color:<?= e($meta['color']) ?>;font-weight:600">
-                                <?= e($meta['label']) ?>
+                            <span style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:2px 8px;border-radius:999px;background:<?= e($meta['bg']) ?>;color:<?= e($meta['color']) ?>;font-weight:600">
+                                <i class="fa-solid <?= e($meta['icon']) ?>" aria-hidden="true"></i> <?= e($meta['label']) ?>
                             </span>
                             <?php if ($dpId > 0): ?>
-                            <a href="<?= BASE_URL ?>chi-tiet-don-dat-phong.php?id=<?= $dpId ?>" class="tc-code" style="text-decoration:none;font-size:12px">
+                            <a href="<?= BASE_URL ?>chi-tiet-don-dat-phong.php?id=<?= $dpId ?>" class="tc-code bo-col-code" style="text-decoration:none;font-size:12px">
                                 Đơn <?= e($dpCode !== '' ? $dpCode : ('#' . $dpId)) ?>
                             </a>
                             <?php endif; ?>
-                            <span class="tc-txid" style="font-size:12px"><?= e($when) ?></span>
+                            <span class="tc-txid bo-tabular" style="font-size:12px"><?= e($when) ?></span>
                         </div>
                     </div>
                 </div>
                 <div class="tc-right">
-                    <span class="tc-amount" style="color:<?= $pts >= 0 ? '#16a34a' : '#dc2626' ?>">
+                    <span class="tc-amount bo-tabular" style="color:<?= $pts >= 0 ? '#16a34a' : '#dc2626' ?>">
                         <?= $sign . number_format($pts) ?> điểm
                     </span>
-                    <span class="tc-date">Số dư sau GD: <strong><?= number_format($bal) ?></strong> điểm</span>
+                    <span class="tc-date bo-tabular">Số dư sau GD: <strong><?= number_format($bal) ?></strong> điểm</span>
                 </div>
             </div>
             <?php endforeach; ?>
@@ -339,9 +338,9 @@ include 'includes/navbar.php';
             <i class="fa-solid fa-star"></i>
             <?php if ($typeFilter !== 'all'): ?>
             <p>Không có giao dịch thuộc nhóm <strong><?= e($filterTabs[$typeFilter] ?? '') ?></strong>.</p>
-            <a href="<?= BASE_URL ?>diem-thuong.php" class="btn btn-outline">Xem toàn bộ sổ cái</a>
+            <a href="<?= BASE_URL ?>diem-thuong.php" class="btn btn-outline">Xem tất cả lịch sử điểm</a>
             <?php else: ?>
-            <p>Bạn hiện có <strong>0 điểm</strong> vì chưa có giao dịch tích điểm nào trên hệ thống.</p>
+            <p>Bạn hiện có <strong>0 điểm</strong> vì chưa có giao dịch tích điểm nào.</p>
             <a href="<?= BASE_URL ?>khach-san.php" class="btn btn-primary">Tìm khách sạn</a>
             <?php endif; ?>
         </div>

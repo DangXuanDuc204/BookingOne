@@ -139,10 +139,10 @@ $thuePhi      = (isset($dp['Thue_Phi']) && (float)$dp['Thue_Phi'] > 0.01)
 * { box-sizing:border-box; margin:0; padding:0; }
 body { font-family:'Segoe UI',sans-serif; font-size:14px; color:#0f172a; background:#fff; padding:32px; }
 .ticket { max-width:680px; margin:0 auto; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden; }
-.ticket-header { background:linear-gradient(135deg,#0194f3,#0064d2); color:#fff; padding:24px 28px; }
+.ticket-header { background:linear-gradient(135deg,#0064D2,#0052AD); color:#fff; padding:24px 28px; }
 .ticket-header h1 { font-size:22px; font-weight:800; margin-bottom:4px; }
-.ticket-header p  { font-size:13px; opacity:.85; }
-.ticket-code { background:#fff; color:#0194f3; font-size:18px; font-weight:900; padding:6px 16px; border-radius:8px; display:inline-block; margin-top:12px; letter-spacing:2px; }
+.ticket-header p  { font-size:13px; opacity:.9; }
+.ticket-code { background:#fff; color:#0064D2; font-size:18px; font-weight:900; padding:6px 16px; border-radius:8px; display:inline-block; margin-top:12px; letter-spacing:2px; font-variant-numeric:tabular-nums; }
 .ticket-body { padding:24px 28px; }
 .section { margin-bottom:20px; padding-bottom:20px; border-bottom:1px solid #f1f5f9; }
 .section:last-child { border-bottom:none; margin-bottom:0; }
@@ -161,7 +161,7 @@ body { font-family:'Segoe UI',sans-serif; font-size:14px; color:#0f172a; backgro
 .service-table td:last-child, .service-table th:last-child { text-align:right; }
 .total-row { display:flex; justify-content:space-between; align-items:center; background:#f6f8fb; border-radius:8px; padding:12px 16px; margin-top:12px; }
 .total-row span { font-size:14px; font-weight:600; }
-.total-row strong { font-size:20px; font-weight:900; color:#ff5e1f; }
+.total-row strong { font-size:20px; font-weight:900; color:#C2410C; font-variant-numeric:tabular-nums; }
 .status-badge { display:inline-block; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700; background:#fff7ed; color:#d97706; border:1px solid #fed7aa; }
 .footer-note { text-align:center; font-size:12px; color:#94a3b8; margin-top:20px; padding-top:16px; border-top:1px dashed #e5e7eb; }
 @media print {
@@ -184,8 +184,8 @@ if (isOperator() && !$isOwner) {
 }
 ?>
 <div class="no-print" style="text-align:center;margin-bottom:20px">
-    <button type="button" id="btnPrintVoucher" style="background:#0194f3;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-right:8px">
-        🖨️ In phiếu
+    <button type="button" id="btnPrintVoucher" style="background:#0064D2;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-right:8px">
+        In phiếu đặt phòng
     </button>
     <a href="<?= e($voucherBackUrl) ?>" style="background:#f6f8fb;color:#374151;border:1px solid #e5e7eb;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none">
         ← Quay lại
@@ -222,7 +222,7 @@ if (isOperator() && !$isOwner) {
                 <div class="info-item"><span>Số đêm</span><strong><?= (int)$dp['So_Dem'] ?> đêm</strong></div>
                 <div class="info-item"><span>Trạng thái đơn</span><span class="status-badge"><?= e($bkStLabel) ?></span></div>
                 <div class="info-item">
-                    <span>Mã xác nhận Khách sạn (PMS)</span>
+                    <span>Mã xác nhận từ khách sạn</span>
                     <strong>
                         <?php if (!empty($dp['Ma_Xac_Nhan_Khach_San'])): ?>
                             <?= e((string)$dp['Ma_Xac_Nhan_Khach_San']) ?>
@@ -315,8 +315,11 @@ if (isOperator() && !$isOwner) {
                 <div class="info-item"><span>Họ tên</span><strong><?= e($dp['Ten_Nguoi_Lien_He']) ?></strong></div>
                 <div class="info-item"><span>Email</span><strong><?= e($dp['Email_Lien_He']) ?></strong></div>
                 <div class="info-item"><span>Điện thoại</span><strong><?= e($dp['So_Dien_Thoai_Lien_He']) ?></strong></div>
-                <?php if (!empty($dp['Yeu_Cau_Dac_Biet'])): ?>
-                <div class="info-item"><span>Yêu cầu đặc biệt</span><strong><?= e((string)$dp['Yeu_Cau_Dac_Biet']) ?></strong></div>
+                <?php
+                $cleanVoucherReq = trim((string)preg_replace('/(?:\s*\|\s*)?\[LOYALTY_REDEEM:[^\]]*\](?:\s*\|\s*)?/i', ' | ', (string)($dp['Yeu_Cau_Dac_Biet'] ?? '')));
+                $cleanVoucherReq = trim($cleanVoucherReq, " \t\n\r\0\x0B|");
+                if ($cleanVoucherReq !== ''): ?>
+                <div class="info-item"><span>Yêu cầu đặc biệt</span><strong><?= e($cleanVoucherReq) ?></strong></div>
                 <?php endif; ?>
             </div>
         </div>
@@ -388,7 +391,8 @@ if (isOperator() && !$isOwner) {
             <div class="info-grid" style="margin-top:10px">
                 <div class="info-item">
                     <span>Trạng thái thanh toán</span>
-                    <strong><?= ($isCancelledVoucher && $payInfo['da_thanh_toan'] <= 0.01 && ($payInfo['status'] ?? '') !== 'hoan_tien') ? 'Đã hủy — Chưa phát sinh thanh toán' : e($payInfo['label']) ?></strong>
+                    <?php $voucherPayLabel = str_replace('Chờ xác nhận IPN', 'Chờ xác nhận thanh toán', (string)($payInfo['label'] ?? '')); ?>
+                    <strong><?= ($isCancelledVoucher && $payInfo['da_thanh_toan'] <= 0.01 && ($payInfo['status'] ?? '') !== 'hoan_tien') ? 'Đã hủy — Chưa phát sinh thanh toán' : e($voucherPayLabel) ?></strong>
                 </div>
                 <div class="info-item"><span>Đã thanh toán / đặt cọc</span><strong style="color:#16a34a"><?= formatPrice($payInfo['da_thanh_toan']) ?></strong></div>
                 <?php if (!$isCancelledVoucher): ?>
@@ -418,7 +422,7 @@ if (isOperator() && !$isOwner) {
                 </tbody>
             </table>
             <div class="total-row" style="background:#fff7ed;border:1px solid #fed7aa">
-                <span>Tổng chi phí lưu trú bao gồm phụ thu tại quầy (OTA <?= formatPrice($payInfo['tong_phai_thanh_toan']) ?> + Phát sinh <?= formatPrice((float)$incidentalSummary['total']) ?>)</span>
+                <span>Tổng chi phí lưu trú bao gồm phụ thu tại quầy (Tiền phòng <?= formatPrice($payInfo['tong_phai_thanh_toan']) ?> + Phát sinh <?= formatPrice((float)$incidentalSummary['total']) ?>)</span>
                 <strong style="color:#9a3412"><?= formatPrice(round($payInfo['tong_phai_thanh_toan'] + (float)$incidentalSummary['total'], 2)) ?></strong>
             </div>
         </div>

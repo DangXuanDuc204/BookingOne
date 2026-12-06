@@ -256,10 +256,9 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <button type="button" class="ha-btn ha-btn--primary ha-btn--sm" onclick="openCreateUserModal()">
+            <button type="button" class="ha-btn ha-btn--primary ha-btn--sm" data-open-create-user="1">
                 <i class="fa-solid fa-user-plus"></i> Tạo tài khoản mới
             </button>
-            <span class="ha-badge ha-badge--green"><i class="fa-solid fa-circle-dot"></i> Dữ liệu trực tiếp MySQL</span>
             <a href="<?= BASE_URL ?>admin/" class="ha-btn ha-btn--soft ha-btn--sm">
                 <i class="fa-solid fa-arrow-left"></i> Tổng quan
             </a>
@@ -287,23 +286,23 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
         </a>
 
         <div class="adm-bento-roles">
-            <a href="<?= BASE_URL ?>admin/nguoi-dung/?role=admin" class="ha-card ha-card--tight" style="text-decoration:none;<?= $filters['role'] === 'admin' ? 'border-color:#7c3aed;box-shadow:0 0 0 2px rgba(124,58,237,0.16)' : '' ?>">
-                <div style="font-size:11.8px;font-weight:700;color:#6d28d9">Admin Tổng</div>
+            <a href="<?= BASE_URL ?>admin/nguoi-dung/?role=admin" class="ha-card ha-card--tight" style="text-decoration:none;<?= $filters['role'] === 'admin' ? 'border-color:#0064D2;box-shadow:0 0 0 2px rgba(0,100,210,0.14)' : '' ?>">
+                <div style="font-size:11.8px;font-weight:700;color:#475569">Admin Tổng</div>
                 <div style="font-size:22px;font-weight:900;color:#0f172a;margin-top:4px"><?= $fmtNum($kpiUsers['admin']) ?></div>
                 <div style="font-size:11px;color:#64748b">Quản trị toàn sàn</div>
             </a>
-            <a href="<?= BASE_URL ?>admin/nguoi-dung/?role=operator" class="ha-card ha-card--tight" style="text-decoration:none;<?= $filters['role'] === 'operator' ? 'border-color:#d97706;box-shadow:0 0 0 2px rgba(217,119,6,0.16)' : '' ?>">
-                <div style="font-size:11.8px;font-weight:700;color:#b45309">Vận hành</div>
+            <a href="<?= BASE_URL ?>admin/nguoi-dung/?role=operator" class="ha-card ha-card--tight" style="text-decoration:none;<?= $filters['role'] === 'operator' ? 'border-color:#0064D2;box-shadow:0 0 0 2px rgba(0,100,210,0.14)' : '' ?>">
+                <div style="font-size:11.8px;font-weight:700;color:#475569">Vận hành</div>
                 <div style="font-size:22px;font-weight:900;color:#0f172a;margin-top:4px"><?= $fmtNum($kpiUsers['operator']) ?></div>
                 <div style="font-size:11px;color:#64748b">Điều phối &amp; kiểm duyệt</div>
             </a>
-            <a href="<?= BASE_URL ?>admin/nguoi-dung/?role=hotel_admin" class="ha-card ha-card--tight" style="text-decoration:none;<?= $filters['role'] === 'hotel_admin' ? 'border-color:#0284c7;box-shadow:0 0 0 2px rgba(2,132,199,0.16)' : '' ?>">
-                <div style="font-size:11.8px;font-weight:700;color:#0369a1">Quản trị KS</div>
+            <a href="<?= BASE_URL ?>admin/nguoi-dung/?role=hotel_admin" class="ha-card ha-card--tight" style="text-decoration:none;<?= $filters['role'] === 'hotel_admin' ? 'border-color:#0064D2;box-shadow:0 0 0 2px rgba(0,100,210,0.14)' : '' ?>">
+                <div style="font-size:11.8px;font-weight:700;color:#475569">Quản trị KS</div>
                 <div style="font-size:22px;font-weight:900;color:#0f172a;margin-top:4px"><?= $fmtNum($kpiUsers['hotel_admin']) ?></div>
                 <div style="font-size:11px;color:#64748b">Đối tác khách sạn</div>
             </a>
-            <a href="<?= BASE_URL ?>admin/nguoi-dung/?role=customer" class="ha-card ha-card--tight" style="text-decoration:none;<?= $filters['role'] === 'customer' ? 'border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,0.16)' : '' ?>">
-                <div style="font-size:11.8px;font-weight:700;color:#334155">Khách hàng</div>
+            <a href="<?= BASE_URL ?>admin/nguoi-dung/?role=customer" class="ha-card ha-card--tight" style="text-decoration:none;<?= $filters['role'] === 'customer' ? 'border-color:#0064D2;box-shadow:0 0 0 2px rgba(0,100,210,0.14)' : '' ?>">
+                <div style="font-size:11.8px;font-weight:700;color:#475569">Khách hàng</div>
                 <div style="font-size:22px;font-weight:900;color:#0f172a;margin-top:4px"><?= $fmtNum($kpiUsers['customer']) ?></div>
                 <div style="font-size:11px;color:#64748b">Đặt phòng trên sàn</div>
             </a>
@@ -418,10 +417,11 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
                         Phân công khách sạn quản lý (<span id="assignedHotelCountBadge" style="color:#2563eb"><?= count($assignedIds) ?></span> khách sạn đang chọn — áp dụng cho vai trò Quản trị Khách sạn)
                     </label>
                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                        <label class="sr-only" for="hotelAssignFilterInput">Tìm nhanh mã hoặc tên khách sạn</label>
                         <input type="text" id="hotelAssignFilterInput" placeholder="Tìm nhanh mã hoặc tên khách sạn..."
-                               oninput="filterHotelAssignList()" class="ha-input" style="padding:6px 10px;font-size:12.2px;width:220px">
+                               class="ha-input" style="padding:6px 10px;font-size:12.2px;width:220px">
                         <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#475569;cursor:pointer">
-                            <input type="checkbox" id="chkOnlySelectedHotels" onchange="filterHotelAssignList()">
+                            <input type="checkbox" id="chkOnlySelectedHotels">
                             <span>Chỉ hiện KS đã chọn</span>
                         </label>
                     </div>
@@ -434,7 +434,7 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
                     <label class="adm-assign-item <?= $isChk ? 'is-checked' : '' ?>"
                            data-search="<?= e(mb_strtolower('#' . (int)$h['Ma_Khach_San'] . ' ' . $h['Ten_Khach_San'] . ' ' . $hStVi, 'UTF-8')) ?>">
                         <input type="checkbox" name="assigned_hotels[]" value="<?= (int)$h['Ma_Khach_San'] ?>"
-                               <?= $isChk ? 'checked' : '' ?> onchange="updateHotelAssignBadge(this)">
+                               <?= $isChk ? 'checked' : '' ?>>
                         <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
                             <strong>#<?= (int)$h['Ma_Khach_San'] ?></strong> · <?= e($h['Ten_Khach_San']) ?>
                             <small style="color:#64748b">(<?= e($hStVi) ?>)</small>
@@ -462,6 +462,20 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
                         lbl.style.display = (matchQ && matchSel) ? 'flex' : 'none';
                     });
                 }
+                document.addEventListener('DOMContentLoaded', function () {
+                    var fInp = document.getElementById('hotelAssignFilterInput');
+                    if (fInp) fInp.addEventListener('input', filterHotelAssignList);
+                    var chkOnly = document.getElementById('chkOnlySelectedHotels');
+                    if (chkOnly) chkOnly.addEventListener('change', filterHotelAssignList);
+                    var scrollBox = document.getElementById('hotelAssignScrollBox');
+                    if (scrollBox) {
+                        scrollBox.addEventListener('change', function (ev) {
+                            if (ev.target && ev.target.type === 'checkbox') {
+                                updateHotelAssignBadge(ev.target);
+                            }
+                        });
+                    }
+                });
                 </script>
             </div>
 
@@ -565,21 +579,33 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
                                 </a>
                                 <?php if (!$isSelf): ?>
                                     <?php $nextToggleSt = $statusKey === 'active' ? 'locked' : 'active'; ?>
-                                    <button type="button"
-                                            class="ha-btn ha-btn--sm <?= $statusKey === 'active' ? 'ha-btn--soft-amber' : 'ha-btn--emerald' ?>"
-                                            onclick="openQuickLockModal(<?= $uid ?>, <?= htmlspecialchars(json_encode((string)$u['Ho_Ten'], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>, '<?= $nextToggleSt ?>')">
-                                        <i class="fa-solid <?= $statusKey === 'active' ? 'fa-lock' : 'fa-lock-open' ?>"></i>
-                                        <?= $statusKey === 'active' ? 'Khóa' : 'Mở' ?>
-                                    </button>
-                                    <form method="POST" action="<?= BASE_URL ?>admin/nguoi-dung/" style="display:inline"
-                                          data-adm-confirm="Xác nhận xóa tài khoản #<?= $uid ?> (<?= e($u['Ho_Ten']) ?>)? Hệ thống sẽ tự động chặn nếu tài khoản đã có dữ liệu phát sinh.">
-                                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-                                        <input type="hidden" name="action" value="delete_user">
-                                        <input type="hidden" name="target_user_id" value="<?= $uid ?>">
-                                        <button type="submit" class="adm-icon-btn adm-icon-btn--red" title="Xóa tài khoản an toàn">
-                                            <i class="fa-solid fa-trash"></i>
+                                    <div class="adm-action-menu">
+                                        <button type="button" class="adm-action-menu-trigger" data-adm-menu-toggle aria-haspopup="menu" aria-expanded="false">
+                                            Thao tác <i class="fa-solid fa-chevron-down" style="font-size:10px"></i>
                                         </button>
-                                    </form>
+                                        <div class="adm-action-menu-list" role="menu">
+                                            <button type="button"
+                                                    class="adm-action-menu-item"
+                                                    role="menuitem"
+                                                    data-quick-lock-uid="<?= $uid ?>"
+                                                    data-quick-lock-name="<?= e((string)$u['Ho_Ten']) ?>"
+                                                    data-quick-lock-status="<?= e($nextToggleSt) ?>">
+                                                <i class="fa-solid <?= $statusKey === 'active' ? 'fa-lock' : 'fa-lock-open' ?>"></i>
+                                                <?= $statusKey === 'active' ? 'Khóa tài khoản' : 'Mở khóa tài khoản' ?>
+                                            </button>
+                                            <form method="POST" action="<?= BASE_URL ?>admin/nguoi-dung/" style="margin:0"
+                                                  data-adm-confirm="Xác nhận xóa tài khoản #<?= $uid ?> (<?= e($u['Ho_Ten']) ?>)? Hệ thống sẽ tự động chặn nếu tài khoản đã có dữ liệu phát sinh."
+                                                  data-adm-confirm-title="Xóa tài khoản an toàn"
+                                                  data-adm-confirm-tone="danger">
+                                                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                                <input type="hidden" name="action" value="delete_user">
+                                                <input type="hidden" name="target_user_id" value="<?= $uid ?>">
+                                                <button type="submit" class="adm-action-menu-item adm-action-menu-item--danger" role="menuitem">
+                                                    <i class="fa-solid fa-trash"></i> Xóa tài khoản
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
                                 <?php endif; ?>
                             </div>
                         </td>
@@ -672,7 +698,7 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
                 </div>
                 <div>
                     <label class="ha-label" for="cuRole">Vai trò hệ thống *</label>
-                    <select id="cuRole" name="vai_tro" class="ha-select" onchange="toggleCreateUserHotels(this.value)">
+                    <select id="cuRole" name="vai_tro" class="ha-select">
                         <?php foreach ($roleLabelsVi as $rk => $rl): ?>
                         <option value="<?= e($rk) ?>" <?= $rk === 'operator' ? 'selected' : '' ?>><?= e($rl) ?></option>
                         <?php endforeach; ?>
@@ -790,9 +816,32 @@ function openQuickLockModal(uid, name, nextStatus) {
         window.admOpenModal('admQuickLockModal');
     } else {
         var m = document.getElementById('admQuickLockModal');
-        if (m) m.classList.add('open');
+        if (m) m.classList.add('is-open');
     }
 }
+document.addEventListener('DOMContentLoaded', function () {
+    var cuRole = document.getElementById('cuRole');
+    if (cuRole) {
+        cuRole.addEventListener('change', function () {
+            toggleCreateUserHotels(cuRole.value);
+        });
+        toggleCreateUserHotels(cuRole.value);
+    }
+    document.addEventListener('click', function (ev) {
+        var createBtn = ev.target && ev.target.closest ? ev.target.closest('[data-open-create-user]') : null;
+        if (createBtn) {
+            openCreateUserModal();
+            return;
+        }
+        var lockBtn = ev.target && ev.target.closest ? ev.target.closest('[data-quick-lock-uid]') : null;
+        if (lockBtn) {
+            var uid = parseInt(lockBtn.getAttribute('data-quick-lock-uid') || '0', 10);
+            var nm = lockBtn.getAttribute('data-quick-lock-name') || '';
+            var st = lockBtn.getAttribute('data-quick-lock-status') || 'locked';
+            if (uid > 0) openQuickLockModal(uid, nm, st);
+        }
+    });
+});
 </script>
 
 <?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

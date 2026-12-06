@@ -94,18 +94,14 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
 }
 ?>
 <div class="ha-page">
-    <!-- Top Header Card (Hinh 5.23) -->
+    <!-- Top Header Card -->
     <section class="ha-page-hero">
         <div>
             <span class="ha-eyebrow"><i class="fa-solid fa-file-invoice-dollar"></i> ĐỐI SOÁT HOA HỒNG</span>
             <h1>Đối soát hoa hồng nền tảng</h1>
             <p>Theo dõi tỷ lệ hoa hồng, hoa hồng dự kiến/thực nhận và kỳ đối soát theo phạm vi khách sạn được giao. Không tự sinh tỷ lệ hoa hồng giả.</p>
         </div>
-        <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:14px;padding:12px 18px;text-align:right;min-width:210px">
-            <div style="font-size:11.5px;font-weight:700;color:#047857">Hoa hồng thực nhận (đủ điều kiện)</div>
-            <div style="font-size:23px;font-weight:900;color:#059669"><?= formatPrice($commActual) ?></div>
-            <div style="font-size:11px;color:#065f46">Dự kiến theo giá trị đơn: <?= formatPrice($commEst) ?></div>
-        </div>
+        <span class="ha-badge ha-badge--slate"><i class="fa-solid fa-lock"></i> Chỉ đọc đối soát · <?= $cfgHotels ?>/<?= $totScopeHotels ?> KS đã cấu hình</span>
     </section>
 
     <?php if (!empty($commProofFlash)): ?>
@@ -115,29 +111,29 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
     </div>
     <?php endif; ?>
 
-    <!-- 5-Metric Financial Separation Strip -->
+    <!-- 5-Metric Calm Neutral Financial Strip -->
     <section class="ha-grad-grid-5">
-        <div class="ha-grad-kpi ha-grad--blue">
+        <div class="ha-grad-kpi">
             <div class="ha-grad-lbl">Cơ sở tính hoa hồng (đơn hợp lệ)</div>
             <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($scopeValidBase) ?></div>
             <div class="ha-grad-sub"><?= (int)$sum['valid_count'] ?> đơn hợp lệ / <?= (int)$sum['count'] ?> tổng đơn</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--emerald">
+        <div class="ha-grad-kpi">
             <div class="ha-grad-lbl">Tiền thực thu (theo bộ lọc)</div>
             <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($scopePaidAmt) ?></div>
             <div class="ha-grad-sub">Chỉ tính giao dịch thành công</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--coral">
+        <div class="ha-grad-kpi">
             <div class="ha-grad-lbl">Tiền đã hoàn (đã xác nhận)</div>
             <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($scopeRefAmt) ?></div>
             <div class="ha-grad-sub">Theo chứng từ hoàn tiền hợp lệ</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--orange">
+        <div class="ha-grad-kpi">
             <div class="ha-grad-lbl">Hoa hồng thực nhận</div>
             <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($commActual) ?></div>
             <div class="ha-grad-sub">Dự kiến: <?= formatPrice($commEst) ?> · Cấu hình: <?= $cfgHotels ?>/<?= $totScopeHotels ?> KS</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--teal">
+        <div class="ha-grad-kpi">
             <div class="ha-grad-lbl">Thực thu sau hoa hồng</div>
             <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($partnerNetEst) ?></div>
             <div class="ha-grad-sub">Chờ chi kỳ: <?= formatPrice($settlementData['pending_payout_total']) ?></div>
@@ -152,8 +148,8 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/hoa-hong/" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end">
             <div>
-                <label class="ha-label">Khách sạn</label>
-                <select name="hotel_id" class="ha-select">
+                <label class="ha-label" for="haCommHotel">Khách sạn</label>
+                <select id="haCommHotel" name="hotel_id" class="ha-select">
                     <option value="0">Tất cả KS được giao</option>
                     <?php foreach ($hotels as $h): ?>
                     <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $filters['hotel_id'] ? 'selected' : '' ?>>
@@ -163,16 +159,16 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
                 </select>
             </div>
             <div>
-                <label class="ha-label">Từ ngày</label>
-                <input type="date" name="from_date" class="ha-input" value="<?= e($filters['from_date']) ?>">
+                <label class="ha-label" for="haCommFrom">Từ ngày</label>
+                <input id="haCommFrom" type="date" name="from_date" class="ha-input" value="<?= e($filters['from_date']) ?>">
             </div>
             <div>
-                <label class="ha-label">Đến ngày</label>
-                <input type="date" name="to_date" class="ha-input" value="<?= e($filters['to_date']) ?>">
+                <label class="ha-label" for="haCommTo">Đến ngày</label>
+                <input id="haCommTo" type="date" name="to_date" class="ha-input" value="<?= e($filters['to_date']) ?>">
             </div>
             <div>
-                <label class="ha-label">Trạng thái ghi nhận</label>
-                <select name="status" class="ha-select">
+                <label class="ha-label" for="haCommStatus">Trạng thái ghi nhận</label>
+                <select id="haCommStatus" name="status" class="ha-select">
                     <option value="">Tất cả trạng thái</option>
                     <?php foreach (['chua_cau_hinh', 'chua_du_dieu_kien', 'du_kien_dat_coc', 'du_dieu_kien', 'da_huy_hoac_hoan'] as $sc):
                         $sm = getCommissionStatusMeta($sc);
@@ -256,7 +252,7 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
             <?php else: ?>
             <div class="ha-table-wrap">
                 <table class="ha-table">
-                    <thead><tr><th>Kỳ / KS</th><th>Thuần</th><th>Hoa hồng</th><th>Trạng thái</th></tr></thead>
+                    <thead><tr><th>Kỳ / KS</th><th class="adm-money">Thuần</th><th class="adm-money">Hoa hồng</th><th>Trạng thái</th></tr></thead>
                     <tbody>
                         <?php foreach ($settlementData['periods'] as $per):
                             $sm = getSettlementStatusMeta((string)$per['Trang_Thai']);
@@ -266,8 +262,8 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
                         ?>
                         <tr>
                             <td><strong>Kỳ #<?= (int)$per['Ma_Ky_Quyet_Toan'] ?></strong><div style="font-size:11px;color:#64748b"><?= e($per['Ten_Khach_San']) ?> (<?= e($pRange) ?>)</div></td>
-                            <td><?= formatPrice((float)$per['Doanh_Thu_Thuan']) ?></td>
-                            <td><strong><?= formatPrice((float)$per['Tong_Hoa_Hong_Phai_Quyet_Toan']) ?></strong></td>
+                            <td class="adm-money" style="font-weight:500"><?= formatPrice((float)$per['Doanh_Thu_Thuan']) ?></td>
+                            <td class="adm-money"><?= formatPrice((float)$per['Tong_Hoa_Hong_Phai_Quyet_Toan']) ?></td>
                             <td><span class="ha-badge" style="background:<?= $sm['bg'] ?>;color:<?= $sm['fg'] ?>"><?= e($sm['label']) ?></span></td>
                         </tr>
                         <?php endforeach; ?>
@@ -325,8 +321,8 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
 
             <div>
-                <label class="ha-label">Khách sạn *</label>
-                <select name="ma_khach_san" required class="ha-select">
+                <label class="ha-label" for="haCommProofHotel">Khách sạn *</label>
+                <select id="haCommProofHotel" name="ma_khach_san" required class="ha-select">
                     <?php foreach ($hotels as $h): ?>
                     <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $defaultProofHid ? 'selected' : '' ?>>
                         #<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?>
@@ -335,8 +331,8 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
                 </select>
             </div>
             <div>
-                <label class="ha-label">Kỳ quyết toán (nếu đã có)</label>
-                <select name="ma_ky_quyet_toan" class="ha-select">
+                <label class="ha-label" for="haCommProofPeriod">Kỳ quyết toán (nếu đã có)</label>
+                <select id="haCommProofPeriod" name="ma_ky_quyet_toan" class="ha-select">
                     <option value="0">Chứng từ đối soát chung theo khách sạn</option>
                     <?php foreach ($settlementData['periods'] as $per): ?>
                     <option value="<?= (int)$per['Ma_Ky_Quyet_Toan'] ?>">
@@ -346,26 +342,27 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
                 </select>
             </div>
             <div>
-                <label class="ha-label">Mã chứng từ / Mã giao dịch *</label>
-                <input type="text" name="ma_chung_tu" required minlength="3" maxlength="80" class="ha-input" placeholder="VD: UNC-202612-001">
+                <label class="ha-label" for="haCommProofCode">Mã chứng từ / Mã giao dịch *</label>
+                <input id="haCommProofCode" type="text" name="ma_chung_tu" required minlength="3" maxlength="80" class="ha-input" placeholder="VD: UNC-202612-001">
             </div>
             <div>
-                <label class="ha-label">Số tiền chuyển khoản (VNĐ)</label>
-                <input type="number" name="so_tien_chuyen" min="0" step="1000" class="ha-input" placeholder="VD: 1500000">
+                <label class="ha-label" for="haCommProofAmount">Số tiền chuyển khoản (VNĐ)</label>
+                <input id="haCommProofAmount" type="number" name="so_tien_chuyen" min="0" step="1000" class="ha-input" placeholder="VD: 1500000">
             </div>
             <div style="grid-column:1 / -1">
-                <label class="ha-label">Ảnh biên lai / Ủy nhiệm chi (JPG, PNG, WEBP ≤ 5MB) *</label>
+                <label class="ha-label" for="inpCommProofFile">Ảnh biên lai / Ủy nhiệm chi (JPG, PNG, WEBP ≤ 5MB) *</label>
                 <input type="file" id="inpCommProofFile" name="proof_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:13px">
-                <div id="commProofPreviewBox" style="display:none;margin-top:8px;padding:10px;background:#fff;border:1.5px dashed #2563eb;border-radius:10px;align-items:center;gap:12px">
+                <div id="commProofPreviewBox" style="display:none;margin-top:8px;padding:10px;background:#fff;border:1.5px dashed #0064d2;border-radius:10px;align-items:center;gap:12px">
                     <img id="commProofPreviewImg" src="<?= e(haGetTransparentImagePlaceholderUri()) ?>" alt="Xem trước chứng từ" style="width:110px;height:76px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1">
                     <div style="font-size:12.2px;color:#334155">
-                        <div style="font-weight:800;color:#2563eb"><i class="fa-solid fa-eye"></i> Xem trước chứng từ trước khi nộp</div>
+                        <div style="font-weight:800;color:#0064d2"><i class="fa-solid fa-eye"></i> Xem trước chứng từ trước khi nộp</div>
                         <div id="commProofPreviewMeta" style="color:#475569;margin-top:2px"></div>
                     </div>
                 </div>
             </div>
             <div style="grid-column:1 / -1;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-                <input type="text" name="ghi_chu" maxlength="200" class="ha-input" style="flex:1;min-width:220px" placeholder="Ghi chú đối soát (VD: Chuyển khoản hoa hồng đợt 1 tháng 12/2026)...">
+                <label for="haCommProofNote" class="sr-only">Ghi chú đối soát chứng từ</label>
+                <input id="haCommProofNote" type="text" name="ghi_chu" maxlength="200" class="ha-input" style="flex:1;min-width:220px" placeholder="Ghi chú đối soát (VD: Chuyển khoản hoa hồng đợt 1 tháng 12/2026)...">
                 <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-cloud-arrow-up"></i> Nộp chứng từ đối soát</button>
             </div>
         </form>
@@ -404,14 +401,15 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
                         <th>Thời điểm nộp</th>
                         <th>Khách sạn / Kỳ</th>
                         <th>Mã chứng từ</th>
-                        <th>Số tiền</th>
-                        <th>SHA-256 &amp; Ghi chú</th>
-                        <th>Thao tác</th>
+                        <th class="adm-money">Số tiền</th>
+                        <th>Ghi chú &amp; Tệp chứng từ</th>
+                        <th style="text-align:right">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($commProofItems as $cp):
                         $cpTime = function_exists('haFormatDateTime') ? haFormatDateTime((string)($cp['uploaded_at'] ?? '')) : (string)($cp['uploaded_at'] ?? '');
+                        $cpHash = (string)($cp['sha256'] ?? '');
                     ?>
                     <tr>
                         <td style="white-space:nowrap"><?= e($cpTime) ?></td>
@@ -420,14 +418,16 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
                             <div style="font-size:11.5px;color:#64748b"><?= !empty($cp['period_id']) ? ('Kỳ quyết toán #' . (int)$cp['period_id']) : 'Đối soát chung' ?></div>
                         </td>
                         <td><span class="ha-badge ha-badge--blue"><?= e((string)($cp['ref_code'] ?? '')) ?></span></td>
-                        <td><?= isset($cp['amount_vnd']) && $cp['amount_vnd'] !== null ? ('<strong>' . formatPrice((float)$cp['amount_vnd']) . '</strong>') : '—' ?></td>
+                        <td class="adm-money"><?= isset($cp['amount_vnd']) && $cp['amount_vnd'] !== null ? formatPrice((float)$cp['amount_vnd']) : '—' ?></td>
                         <td>
-                            <div style="font-size:11.2px;color:#475569"><code><?= e(substr((string)($cp['sha256'] ?? ''), 0, 16)) ?>…</code> · <?= round(((int)($cp['size_bytes'] ?? 0)) / 1024, 1) ?> KB</div>
                             <?php if (!empty($cp['note'])): ?>
-                            <div style="font-size:11.8px;color:#334155;margin-top:2px"><?= e((string)$cp['note']) ?></div>
+                            <div style="font-size:12px;color:#0f172a;font-weight:600"><?= e((string)$cp['note']) ?></div>
                             <?php endif; ?>
+                            <div style="font-size:11.2px;color:#64748b;margin-top:2px" <?= $cpHash !== '' ? ('title="Mã kiểm toàn tệp: ' . e(substr($cpHash, 0, 16)) . '…"') : '' ?>>
+                                <i class="fa-solid fa-shield-halved" style="color:#047857;margin-right:3px"></i>Tệp ảnh xác thực · <?= round(((int)($cp['size_bytes'] ?? 0)) / 1024, 1) ?> KB
+                            </div>
                         </td>
-                        <td>
+                        <td style="text-align:right;white-space:nowrap">
                             <a href="<?= BASE_URL ?>admin/hoa-hong/upload-chung-tu.php?view=<?= urlencode((string)$cp['file']) ?>" target="_blank" rel="noopener" class="ha-btn ha-btn--sm ha-btn--outline">
                                 <i class="fa-solid fa-eye"></i> Xem ảnh
                             </a>

@@ -101,26 +101,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <!-- [SW-02] Single-hotel mode clarity banner when global switcher is in aggregate (0) mode -->
     <?= haRenderSingleHotelModeNotice('Thông tin khách sạn', $selectedHotel, count($manageableHotels), (int)($activeScopeHotelId ?? 0)) ?>
 
-    <!-- Multi-hotel quick switch strip -->
-    <?php if (count($manageableHotels) > 1): ?>
-    <section class="ha-card ha-card--tight" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-        <div style="font-size:12.5px;font-weight:800;color:#475569">
-            <i class="fa-solid fa-building" style="color:#2563eb;margin-right:5px"></i> Khách sạn đang xem:
+    <!-- Clean Page Header with semantic H1 -->
+    <section class="ha-page-hero">
+        <div>
+            <span class="ha-eyebrow"><i class="fa-solid fa-hotel"></i> HỒ SƠ KHÁCH SẠN #<?= (int)$selectedHotel['Ma_Khach_San'] ?></span>
+            <h1><?= e($selectedHotel['Ten_Khach_San']) ?></h1>
+            <p><?= e($selectedHotel['Dia_Chi']) ?><?= !empty($selectedHotel['Ten_Tinh_Thanh']) ? (' · ' . e((string)$selectedHotel['Ten_Tinh_Thanh'])) : '' ?></p>
         </div>
-        <div class="ha-pill-tabs">
-            <?php foreach ($manageableHotels as $mh):
-                $mhid = (int)$mh['Ma_Khach_San'];
-            ?>
-            <a href="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= $mhid ?>&switch_hotel_id=<?= $mhid ?>"
-               class="ha-pill-tab <?= $mhid === $selectedHotelId ? 'is-active' : '' ?>" style="padding:6px 12px;font-size:12.2px">
-                #<?= $mhid ?> · <?= e($mh['Ten_Khach_San']) ?>
-            </a>
-            <?php endforeach; ?>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--primary"><i class="fa-solid fa-bed"></i> Loại phòng (<?= count($roomTypes) ?>)</a>
+            <a href="<?= BASE_URL ?>admin/gia-phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--outline"><i class="fa-solid fa-tags"></i> Lịch giá</a>
+            <a href="<?= BASE_URL ?>admin/ton-phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--outline"><i class="fa-solid fa-calendar-days"></i> Lịch tồn</a>
+            <button type="button" class="ha-btn ha-btn--sm ha-btn--outline" data-ha-modal-open="haSubmitNewHotelModal">
+                <i class="fa-solid fa-plus"></i> Đăng ký thêm khách sạn
+            </button>
         </div>
     </section>
-    <?php endif; ?>
 
-    <!-- ═══ TOP PROFILE HERO CARD (Hinh 5.24) ═══ -->
+    <!-- ═══ TOP PROFILE CARD ═══ -->
     <section class="ha-card">
         <div class="ha-profile-top">
             <div class="ha-profile-photo">
@@ -190,14 +188,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div style="display:flex;flex-wrap:wrap;gap:8px">
-                    <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--primary"><i class="fa-solid fa-bed"></i> Quản lý loại phòng (<?= count($roomTypes) ?>)</a>
-                    <a href="<?= BASE_URL ?>admin/phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue"><i class="fa-solid fa-door-closed"></i> Phòng vật lý</a>
-                    <a href="<?= BASE_URL ?>admin/gia-phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue"><i class="fa-solid fa-tags"></i> Lịch giá</a>
-                    <a href="<?= BASE_URL ?>admin/ton-phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--soft-blue"><i class="fa-solid fa-calendar-days"></i> Lịch tồn</a>
-                    <a href="<?= BASE_URL ?>admin/khach-san/bao-cao.php?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--outline"><i class="fa-solid fa-chart-line"></i> Doanh thu</a>
-                    <button type="button" class="ha-btn ha-btn--sm ha-btn--emerald" data-ha-modal-open="haSubmitNewHotelModal">
-                        <i class="fa-solid fa-plus"></i> Đăng ký thêm khách sạn
-                    </button>
+                    <a href="<?= BASE_URL ?>admin/phong/?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--outline"><i class="fa-solid fa-door-closed"></i> Phòng vật lý</a>
+                    <a href="<?= BASE_URL ?>admin/khach-san/bao-cao.php?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--sm ha-btn--outline"><i class="fa-solid fa-chart-line"></i> Báo cáo doanh thu</a>
                 </div>
             </div>
         </div>
@@ -282,7 +274,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     <div style="font-size:12px;color:#475569;margin-top:3px">
                                         Nhận phòng: <strong><?= e(substr((string)($hotelPolicyRow['Gio_Nhan_Phong'] ?? '14:00'), 0, 5)) ?></strong> ·
                                         Trả phòng: <strong><?= e(substr((string)($hotelPolicyRow['Gio_Tra_Phong'] ?? '12:00'), 0, 5)) ?></strong> ·
-                                        Đổi ngày: <strong><?= $ovDcMode === 'instant' ? 'Tức thì (instant)' : ('KS xét duyệt (' . $ovDcHrs . 'h)') ?></strong>
+                                        Đổi ngày: <strong><?= $ovDcMode === 'instant' ? 'Đổi ngày tự động' : ('Khách sạn xét duyệt (' . $ovDcHrs . ' giờ)') ?></strong>
                                     </div>
                                 <?php endif; ?>
                             </div>
@@ -294,7 +286,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div style="border:1px solid #e2e8f0;border-radius:14px;padding:16px">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
                     <div style="font-size:14px;font-weight:800;color:#0f172a">
-                        <i class="fa-solid fa-sparkles" style="color:#2563eb;margin-right:5px"></i> Tiện nghi khách sạn (<?= count($hotelAmenities) ?>)
+                        <i class="fa-solid fa-wand-magic-sparkles" style="color:#2563eb;margin-right:5px"></i> Tiện nghi khách sạn (<?= count($hotelAmenities) ?>)
                     </div>
                     <a href="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>&amp;tab=amenities" class="ha-btn ha-btn--sm ha-btn--soft-blue">
                         <i class="fa-solid fa-sliders"></i> Chỉnh sửa tiện nghi &amp; giờ nhận/trả phòng
@@ -319,29 +311,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <input type="hidden" name="action" value="update_hotel">
                 <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
 
+                <?php
+                    $haCanonTypes = function_exists('haGetCanonicalPropertyTypes')
+                        ? haGetCanonicalPropertyTypes()
+                        : ['Khách sạn', 'Resort', 'Homestay', 'Biệt thự', 'Căn hộ', 'Hostel'];
+                    $haCurType = trim((string)($selectedHotel['Loai_Hinh'] ?? 'Khách sạn'));
+                    if ($haCurType === '') {
+                        $haCurType = 'Khách sạn';
+                    }
+                    $haTypeOpts = $haCanonTypes;
+                    if (!in_array($haCurType, $haTypeOpts, true)) {
+                        $haTypeOpts[] = $haCurType;
+                    }
+                ?>
                 <div>
-                    <label class="ha-label">Tên khách sạn *</label>
-                    <input type="text" name="ten_khach_san" class="ha-input" required maxlength="200" value="<?= e($selectedHotel['Ten_Khach_San']) ?>">
+                    <label class="ha-label" for="haEditHotelName">Tên khách sạn *</label>
+                    <input id="haEditHotelName" type="text" name="ten_khach_san" class="ha-input" required maxlength="200" value="<?= e($selectedHotel['Ten_Khach_San']) ?>">
                 </div>
                 <div>
-                    <label class="ha-label">Tỉnh / Thành phố *</label>
-                    <select name="ma_tinh_thanh" class="ha-select">
+                    <label class="ha-label" for="haEditHotelTinh">Tỉnh / Thành phố *</label>
+                    <select id="haEditHotelTinh" name="ma_tinh_thanh" class="ha-select">
                         <?php foreach ($tinhList as $t): ?>
                         <option value="<?= (int)$t['Ma_Tinh_Thanh'] ?>" <?= (int)$t['Ma_Tinh_Thanh'] === (int)$selectedHotel['Ma_Tinh_Thanh'] ? 'selected' : '' ?>><?= e($t['Ten_Tinh_Thanh']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div>
-                    <label class="ha-label">Loại hình</label>
-                    <input type="text" name="loai_hinh" class="ha-input" maxlength="100" value="<?= e($selectedHotel['Loai_Hinh'] ?? 'Khách sạn') ?>">
+                    <label class="ha-label" for="haEditHotelType">Loại hình</label>
+                    <select id="haEditHotelType" name="loai_hinh" class="ha-select">
+                        <?php foreach ($haTypeOpts as $_lhOpt): ?>
+                        <option value="<?= e($_lhOpt) ?>" <?= $haCurType === $_lhOpt ? 'selected' : '' ?>><?= e($_lhOpt) ?></option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
                 <div>
-                    <label class="ha-label">Hạng sao (1–5)</label>
-                    <input type="number" name="so_sao" class="ha-input" min="1" max="5" value="<?= (int)($selectedHotel['So_Sao'] ?? 3) ?>">
+                    <label class="ha-label" for="haEditHotelStars">Hạng sao (1–5)</label>
+                    <input id="haEditHotelStars" type="number" name="so_sao" class="ha-input" min="1" max="5" value="<?= (int)($selectedHotel['So_Sao'] ?? 3) ?>">
                 </div>
                 <div style="grid-column:1/-1">
-                    <label class="ha-label">Địa chỉ *</label>
-                    <input type="text" name="dia_chi" class="ha-input" required maxlength="255" value="<?= e($selectedHotel['Dia_Chi']) ?>">
+                    <label class="ha-label" for="haEditHotelAddr">Địa chỉ *</label>
+                    <input id="haEditHotelAddr" type="text" name="dia_chi" class="ha-input" required maxlength="255" value="<?= e($selectedHotel['Dia_Chi']) ?>">
                 </div>
                 <div>
                     <label class="ha-label" for="admInputViDo">Vĩ độ (Latitude)</label>
@@ -359,12 +368,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div id="admHotelMapPicker" style="width:100%;height:280px;border-radius:12px;border:1.5px solid #cbd5e1;overflow:hidden;background:#f1f5f9"></div>
                 </div>
                 <div style="grid-column:1/-1">
-                    <label class="ha-label">Mô tả ngắn</label>
-                    <input type="text" name="mo_ta_ngan" class="ha-input" maxlength="500" value="<?= e((string)($selectedHotel['Mo_Ta_Ngan'] ?? '')) ?>">
+                    <label class="ha-label" for="haEditHotelShortDesc">Mô tả ngắn</label>
+                    <input id="haEditHotelShortDesc" type="text" name="mo_ta_ngan" class="ha-input" maxlength="500" value="<?= e((string)($selectedHotel['Mo_Ta_Ngan'] ?? '')) ?>">
                 </div>
                 <div style="grid-column:1/-1">
-                    <label class="ha-label">Mô tả chi tiết</label>
-                    <textarea name="mo_ta_chi_tiet" class="ha-textarea" rows="3"><?= e((string)($selectedHotel['Mo_Ta_Chi_Tiet'] ?? '')) ?></textarea>
+                    <label class="ha-label" for="haEditHotelLongDesc">Mô tả chi tiết</label>
+                    <textarea id="haEditHotelLongDesc" name="mo_ta_chi_tiet" class="ha-textarea" rows="3"><?= e((string)($selectedHotel['Mo_Ta_Chi_Tiet'] ?? '')) ?></textarea>
                 </div>
                 <div style="grid-column:1/-1;display:flex;justify-content:flex-end">
                     <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-floppy-disk"></i> Lưu thông tin khách sạn</button>
@@ -432,28 +441,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px">
                     <div>
-                        <label class="ha-label">Giờ nhận phòng (Check-in) *</label>
-                        <input type="time" name="gio_nhan_phong" required value="<?= e($haCheckinTime) ?>" class="ha-input">
+                        <label class="ha-label" for="haAmCheckin">Giờ nhận phòng (Check-in) *</label>
+                        <input id="haAmCheckin" type="time" name="gio_nhan_phong" required value="<?= e($haCheckinTime) ?>" class="ha-input">
                     </div>
                     <div>
-                        <label class="ha-label">Giờ trả phòng (Check-out) *</label>
-                        <input type="time" name="gio_tra_phong" required value="<?= e($haCheckoutTime) ?>" class="ha-input">
+                        <label class="ha-label" for="haAmCheckout">Giờ trả phòng (Check-out) *</label>
+                        <input id="haAmCheckout" type="time" name="gio_tra_phong" required value="<?= e($haCheckoutTime) ?>" class="ha-input">
                     </div>
                     <div style="grid-column:1/-1">
-                        <label class="ha-label">Chính sách trẻ em &amp; giường phụ</label>
-                        <textarea name="chinh_sach_tre_em" rows="2" maxlength="1000" class="ha-textarea" placeholder="VD: Trẻ em dưới 6 tuổi miễn phí ngủ chung giường với bố mẹ..."><?= e((string)($hotelPolicyRow['Chinh_Sach_Tre_Em'] ?? '')) ?></textarea>
+                        <label class="ha-label" for="haAmChild">Chính sách trẻ em &amp; giường phụ</label>
+                        <textarea id="haAmChild" name="chinh_sach_tre_em" rows="2" maxlength="1000" class="ha-textarea" placeholder="VD: Trẻ em dưới 6 tuổi miễn phí ngủ chung giường với bố mẹ..."><?= e((string)($hotelPolicyRow['Chinh_Sach_Tre_Em'] ?? '')) ?></textarea>
                     </div>
                     <div>
-                        <label class="ha-label">Chính sách thú cưng</label>
-                        <textarea name="chinh_sach_thu_cung" rows="2" maxlength="1000" class="ha-textarea" placeholder="VD: Không cho phép mang thú cưng."><?= e((string)($hotelPolicyRow['Chinh_Sach_Thu_Cung'] ?? '')) ?></textarea>
+                        <label class="ha-label" for="haAmPet">Chính sách thú cưng</label>
+                        <textarea id="haAmPet" name="chinh_sach_thu_cung" rows="2" maxlength="1000" class="ha-textarea" placeholder="VD: Không cho phép mang thú cưng."><?= e((string)($hotelPolicyRow['Chinh_Sach_Thu_Cung'] ?? '')) ?></textarea>
                     </div>
                     <div>
-                        <label class="ha-label">Chính sách hút thuốc</label>
-                        <textarea name="chinh_sach_hut_thuoc" rows="2" maxlength="1000" class="ha-textarea" placeholder="VD: Không hút thuốc trong phòng nghỉ."><?= e((string)($hotelPolicyRow['Chinh_Sach_Hut_Thuoc'] ?? '')) ?></textarea>
+                        <label class="ha-label" for="haAmSmoke">Chính sách hút thuốc</label>
+                        <textarea id="haAmSmoke" name="chinh_sach_hut_thuoc" rows="2" maxlength="1000" class="ha-textarea" placeholder="VD: Không hút thuốc trong phòng nghỉ."><?= e((string)($hotelPolicyRow['Chinh_Sach_Hut_Thuoc'] ?? '')) ?></textarea>
                     </div>
                     <div style="grid-column:1/-1">
-                        <label class="ha-label">Quy định lưu trú khác</label>
-                        <textarea name="quy_dinh_khac" rows="2" maxlength="2000" class="ha-textarea" placeholder="VD: Xuất trình CCCD/Hộ chiếu khi nhận phòng..."><?= e((string)($hotelPolicyRow['Quy_Dinh_Khac'] ?? '')) ?></textarea>
+                        <label class="ha-label" for="haAmOther">Quy định lưu trú khác</label>
+                        <textarea id="haAmOther" name="quy_dinh_khac" rows="2" maxlength="2000" class="ha-textarea" placeholder="VD: Xuất trình CCCD/Hộ chiếu khi nhận phòng..."><?= e((string)($hotelPolicyRow['Quy_Dinh_Khac'] ?? '')) ?></textarea>
                     </div>
                     <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
                         <span style="font-size:12.2px;color:#475569"><i class="fa-solid fa-circle-info" style="color:#0284c7"></i> Thay đổi tiện nghi &amp; nội quy lưu trú có hiệu lực ngay và không làm thay đổi trạng thái xác minh đặt cọc.</span>
@@ -470,6 +479,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="upload_hotel_image">
                 <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+                <label for="inpHotelImageFile" class="sr-only">Chọn tệp hình ảnh khách sạn</label>
                 <input type="file" id="inpHotelImageFile" name="hotel_image_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:13px">
                 <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#334155;cursor:pointer">
                     <input type="checkbox" name="la_anh_chinh" value="1" <?= empty($hotelImages) ? 'checked' : '' ?>>
@@ -572,7 +582,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <input type="hidden" name="trang_thai_xac_minh_chinh_sach" value="cho_duyet">
 
                 <div>
-                    <label class="ha-label">Chế độ đặt cọc / thanh toán *</label>
+                    <label class="ha-label" for="haSelDepMode">Chế độ đặt cọc / thanh toán *</label>
                     <select id="haSelDepMode" name="loai_chinh_sach_thanh_toan" class="ha-select">
                         <option value="unverified" <?= $dpMode === 'unverified' ? 'selected' : '' ?>>Chưa xác minh</option>
                         <option value="no_deposit" <?= $dpMode === 'no_deposit' ? 'selected' : '' ?>>Không yêu cầu đặt cọc (0 đ)</option>
@@ -582,47 +592,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </select>
                 </div>
                 <div id="haWrapPct" style="display:<?= $dpMode === 'deposit_percent' ? 'block' : 'none' ?>">
-                    <label class="ha-label">Tỷ lệ cọc (1–99%)</label>
-                    <input type="number" step="0.5" min="1" max="99" name="ty_le_coc" class="ha-input" value="<?= e($hotelDepPolicy['deposit_percent'] !== null ? (string)$hotelDepPolicy['deposit_percent'] : '') ?>">
+                    <label class="ha-label" for="haInpDepPct">Tỷ lệ cọc (1–99%)</label>
+                    <input id="haInpDepPct" type="number" step="0.5" min="1" max="99" name="ty_le_coc" class="ha-input" value="<?= e($hotelDepPolicy['deposit_percent'] !== null ? (string)$hotelDepPolicy['deposit_percent'] : '') ?>">
                 </div>
                 <div id="haWrapFix" style="display:<?= $dpMode === 'deposit_fixed' ? 'block' : 'none' ?>">
-                    <label class="ha-label">Tiền cọc cố định (VNĐ)</label>
-                    <input type="number" step="1000" min="10000" name="so_tien_coc_co_dinh" class="ha-input" value="<?= e($hotelDepPolicy['deposit_fixed'] !== null ? (string)(int)$hotelDepPolicy['deposit_fixed'] : '') ?>">
+                    <label class="ha-label" for="haInpDepFix">Tiền cọc cố định (VNĐ)</label>
+                    <input id="haInpDepFix" type="number" step="1000" min="10000" name="so_tien_coc_co_dinh" class="ha-input" value="<?= e($hotelDepPolicy['deposit_fixed'] !== null ? (string)(int)$hotelDepPolicy['deposit_fixed'] : '') ?>">
                 </div>
                 <div>
-                    <label class="ha-label">Điều kiện thu tiền</label>
-                    <select name="dieu_kien_thu_tien" class="ha-select">
+                    <label class="ha-label" for="haSelCollectTiming">Điều kiện thu tiền</label>
+                    <select id="haSelCollectTiming" name="dieu_kien_thu_tien" class="ha-select">
                         <option value="after_hotel_confirm" <?= $hotelDepPolicy['collect_timing'] === 'after_hotel_confirm' ? 'selected' : '' ?>>Sau khi KS xác nhận</option>
                         <option value="immediate_hold" <?= $hotelDepPolicy['collect_timing'] === 'immediate_hold' ? 'selected' : '' ?>>Thu ngay khi giữ chỗ</option>
                         <option value="at_checkin" <?= $hotelDepPolicy['collect_timing'] === 'at_checkin' ? 'selected' : '' ?>>Thu khi nhận phòng</option>
                     </select>
                 </div>
                 <div>
-                    <label class="ha-label">Hạn thanh toán cọc (phút)</label>
-                    <input type="number" min="5" max="2880" name="thoi_han_thanh_toan_coc_phut" class="ha-input" value="<?= (int)$hotelDepPolicy['payment_deadline_minutes'] ?>">
+                    <label class="ha-label" for="haInpDepDeadline">Hạn thanh toán cọc (phút)</label>
+                    <input id="haInpDepDeadline" type="number" min="5" max="2880" name="thoi_han_thanh_toan_coc_phut" class="ha-input" value="<?= (int)$hotelDepPolicy['payment_deadline_minutes'] ?>">
                 </div>
                 <div>
-                    <label class="ha-label">Thanh toán phần còn lại</label>
-                    <select name="thoi_diem_thanh_toan_con_lai" class="ha-select">
+                    <label class="ha-label" for="haSelBalanceTiming">Thanh toán phần còn lại</label>
+                    <select id="haSelBalanceTiming" name="thoi_diem_thanh_toan_con_lai" class="ha-select">
                         <option value="at_checkin" <?= $hotelDepPolicy['balance_timing'] === 'at_checkin' ? 'selected' : '' ?>>Khi nhận phòng</option>
                         <option value="before_checkin_24h" <?= $hotelDepPolicy['balance_timing'] === 'before_checkin_24h' ? 'selected' : '' ?>>Trước check-in 24h</option>
                         <option value="not_applicable" <?= $hotelDepPolicy['balance_timing'] === 'not_applicable' ? 'selected' : '' ?>>Không áp dụng</option>
                     </select>
                 </div>
                 <div>
-                    <label class="ha-label">Hủy miễn phí trước (giờ)</label>
+                    <label class="ha-label" for="haInpFreeCancelHours">Hủy miễn phí trước (giờ)</label>
                     <div style="display:flex;gap:8px;align-items:center">
-                        <input type="checkbox" name="cho_phep_huy_mien_phi" value="1" <?= $hotelDepPolicy['free_cancel_allowed'] ? 'checked' : '' ?>>
-                        <input type="number" min="0" max="720" name="so_gio_truoc_checkin_mien_phi" class="ha-input" value="<?= (int)$hotelDepPolicy['free_cancel_hours'] ?>">
+                        <input id="haChkFreeCancel" type="checkbox" name="cho_phep_huy_mien_phi" value="1" aria-label="Cho phép hủy miễn phí" <?= $hotelDepPolicy['free_cancel_allowed'] ? 'checked' : '' ?>>
+                        <input id="haInpFreeCancelHours" type="number" min="0" max="720" name="so_gio_truoc_checkin_mien_phi" class="ha-input" value="<?= (int)$hotelDepPolicy['free_cancel_hours'] ?>">
                     </div>
                 </div>
                 <div>
-                    <label class="ha-label">% Hoàn tiền sau hạn</label>
-                    <input type="number" step="5" min="0" max="100" name="ty_le_hoan_sau_han" class="ha-input" value="<?= e((string)$hotelDepPolicy['late_refund_percent']) ?>">
+                    <label class="ha-label" for="haInpLateRefundPct">% Hoàn tiền sau hạn</label>
+                    <input id="haInpLateRefundPct" type="number" step="5" min="0" max="100" name="ty_le_hoan_sau_han" class="ha-input" value="<?= e((string)$hotelDepPolicy['late_refund_percent']) ?>">
                 </div>
                 <div style="grid-column:1/-1">
-                    <label class="ha-label">Mô tả chính sách hủy hiển thị cho khách</label>
-                    <input type="text" name="chinh_sach_huy" class="ha-input" maxlength="500" value="<?= e($hotelDepPolicy['cancel_text']) ?>">
+                    <label class="ha-label" for="haInpCancelDesc">Mô tả chính sách hủy hiển thị cho khách</label>
+                    <input id="haInpCancelDesc" type="text" name="chinh_sach_huy" class="ha-input" maxlength="500" value="<?= e($hotelDepPolicy['cancel_text']) ?>">
                 </div>
                 <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
                     <span style="font-size:12.4px;color:#475569">Đang áp dụng: <strong><?= e($hotelDepPolicy['raw_mode_label'] ?? $hotelDepPolicy['mode_label']) ?></strong> · <?= e($hotelDepPolicy['cancel_summary']) ?></span>
@@ -645,16 +655,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div id="haDateChangePolicyBox" style="margin-top:18px;padding:16px;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px">
                     <div>
-                        <span class="ha-eyebrow"><i class="fa-solid fa-calendar-pen"></i> WR-POST-006 · CHÍNH SÁCH ĐỔI NGÀY LƯU TRÚ</span>
+                        <span class="ha-eyebrow"><i class="fa-solid fa-calendar-days"></i> CHÍNH SÁCH ĐỔI NGÀY LƯU TRÚ</span>
                         <h3 style="margin:4px 0 4px;font-size:15.5px;font-weight:800;color:#0f172a">Chế độ xử lý yêu cầu đổi ngày đặt phòng</h3>
                         <p style="margin:0;font-size:12.4px;color:#475569">
-                            Các khách sạn xác minh mặc định áp dụng <strong>Cần khách sạn xét duyệt (<code>require_approval</code>)</strong> để kiểm soát tồn kho &amp; chênh lệch giá trước khi xác nhận. Bạn có thể chuyển sang <strong>Đổi ngày tức thì (<code>instant</code>)</strong> nếu muốn hệ thống tự động đổi ngày ngay khi còn phòng trống.
+                            Các khách sạn xác minh mặc định áp dụng <strong>Cần khách sạn xét duyệt</strong> để kiểm soát tồn phòng &amp; chênh lệch giá trước khi xác nhận. Bạn có thể chuyển sang <strong>Đổi ngày tự động</strong> nếu muốn hệ thống duyệt ngay khi còn phòng trống.
                         </p>
                     </div>
                     <span class="ha-badge <?= $curDateChangeMode === 'require_approval' ? 'ha-badge--blue' : 'ha-badge--green' ?>">
                         <?= $curDateChangeMode === 'require_approval'
                             ? ('Cần KS xét duyệt · Hạn ' . $curDateChangeHours . ' giờ')
-                            : 'Đổi ngày tức thì (instant)' ?>
+                            : 'Đổi ngày tự động' ?>
                     </span>
                 </div>
                 <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>&amp;tab=policy#haDateChangePolicyBox"
@@ -664,10 +674,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
 
                     <div style="grid-column:1 / -1;min-width:0">
-                        <label class="ha-label" for="haSelDateChangeMode">Chế độ đổi ngày (<code>Che_Do_Doi_Ngay</code>) *</label>
+                        <label class="ha-label" for="haSelDateChangeMode">Chế độ xử lý đổi ngày *</label>
                         <select id="haSelDateChangeMode" name="che_do_doi_ngay" class="ha-select" style="width:100%">
                             <option value="require_approval" <?= $curDateChangeMode === 'require_approval' ? 'selected' : '' ?>>Cần KS xét duyệt trước khi hiệu lực</option>
-                            <option value="instant" <?= $curDateChangeMode === 'instant' ? 'selected' : '' ?>>Đổi ngày tức thì (tự động)</option>
+                            <option value="instant" <?= $curDateChangeMode === 'instant' ? 'selected' : '' ?>>Đổi ngày tự động (không cần chờ duyệt)</option>
                         </select>
                     </div>
                     <div style="min-width:0">
@@ -676,8 +686,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     <div style="grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
                         <span style="font-size:12px;color:#64748b">
-                            <i class="fa-solid fa-circle-info" style="color:#0284c7"></i>
-                            Quá hạn <strong><?= $curDateChangeHours ?> giờ</strong> chưa xét duyệt, yêu cầu ở trạng thái <code>cho_duyet</code> sẽ tự chuyển <code>het_han</code> mà không làm thay đổi tồn phòng.
+                            <i class="fa-solid fa-circle-info" style="color:#64748b"></i>
+                            Quá hạn <strong><?= $curDateChangeHours ?> giờ</strong> chưa xét duyệt, yêu cầu đang chờ sẽ tự chuyển trạng thái hết hạn mà không làm thay đổi tồn phòng.
                         </span>
                         <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm">
                             <i class="fa-solid fa-floppy-disk"></i> Lưu chính sách đổi ngày
@@ -692,10 +702,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div style="border:1px solid #cbd5e1;border-radius:14px;padding:16px;background:#f8fafc">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:14px">
                     <div>
-                        <span class="ha-eyebrow"><i class="fa-solid fa-shield-halved"></i> BẢO MẬT TRUY CẬP CƠ SỞ · WR-HA-002</span>
+                        <span class="ha-eyebrow"><i class="fa-solid fa-shield-halved"></i> BẢO MẬT TRUY CẬP CƠ SỞ</span>
                         <h3 style="margin:4px 0 4px;font-size:16px;font-weight:800;color:#0f172a">Cấu hình PIN quản lý khách sạn</h3>
                         <p style="margin:0;font-size:12.6px;color:#475569">
-                            Khi kích hoạt, hệ thống yêu cầu nhập mã PIN 4–8 chữ số (băm PBKDF2-HMAC-SHA256 (100.000 vòng) + salt ngẫu nhiên) mỗi khi chọn/chuyển sang quản lý khách sạn này. Mặc định tắt để không ảnh hưởng quy trình thông thường.
+                            Khi kích hoạt, hệ thống yêu cầu nhập mã PIN 4–8 chữ số (mã hóa bảo mật riêng cho từng khách sạn) mỗi khi chọn hoặc chuyển sang quản lý khách sạn này. Mặc định tắt để không ảnh hưởng quy trình thông thường.
                         </p>
                     </div>
                     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
@@ -786,7 +796,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="ha-modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
                 <div style="grid-column:1 / -1;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;font-size:12.4px;color:#1e40af">
                     <i class="fa-solid fa-circle-info"></i>
-                    Cơ sở lưu trú mới sẽ được khởi tạo ở trạng thái <strong>Chờ kiểm duyệt (pending)</strong> và gắn với hồ sơ đối tác hiện tại của bạn. Sau khi tạo, bạn có thể bổ sung ảnh và loại phòng để Quản trị viên thẩm định trước khi mở bán.
+                    Cơ sở lưu trú mới sẽ được khởi tạo ở trạng thái <strong>Chờ kiểm duyệt</strong> và gắn với hồ sơ đối tác hiện tại của bạn. Sau khi tạo, bạn có thể bổ sung ảnh và loại phòng để Quản trị viên thẩm định trước khi mở bán.
                 </div>
                 <div style="grid-column:1 / -1">
                     <label class="ha-label" for="haNewHotelName">Tên khách sạn / cơ sở lưu trú *</label>
@@ -804,7 +814,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div>
                     <label class="ha-label" for="haNewHotelType">Loại hình</label>
                     <select id="haNewHotelType" name="loai_hinh" class="ha-select">
-                        <?php foreach (['Khách sạn', 'Resort', 'Khách sạn Boutique', 'Căn hộ dịch vụ', 'Homestay', 'Villa'] as $_lhOpt): ?>
+                        <?php foreach ((function_exists('haGetCanonicalPropertyTypes') ? haGetCanonicalPropertyTypes() : ['Khách sạn', 'Resort', 'Homestay', 'Biệt thự', 'Căn hộ', 'Hostel']) as $_lhOpt): ?>
                         <option value="<?= e($_lhOpt) ?>"><?= e($_lhOpt) ?></option>
                         <?php endforeach; ?>
                     </select>

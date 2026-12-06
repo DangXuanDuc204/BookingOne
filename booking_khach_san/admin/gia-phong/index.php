@@ -251,7 +251,7 @@ $renderRollingPriceSection = static function () use (
                 <span class="ha-eyebrow" style="margin-bottom:4px"><i class="fa-solid fa-arrows-rotate"></i> CỬA SỔ LỊCH GIÁ TƯƠNG LAI ĐỘNG · 12 CHỐT CHẶN CHÍNH SÁCH</span>
                 <h2 class="ha-card-title">Duy trì cửa sổ lịch tương lai (90 / 180 / 365 ngày)</h2>
                 <p class="ha-card-sub">
-                    Chỉ áp dụng cho KS công khai + đối tác đã xác minh + <code>So_Luong_Phong &gt; 0</code> + giá nền xác thực (không dùng giá dự báo AI/ML) · <strong>0% phụ thu cuối tuần</strong> · <strong>Không ghi đè giá đặc biệt</strong> · <strong>Không kéo dài khuyến mãi hết hạn</strong> · <strong>Tôn trọng dừng bán dài hạn &amp; khối bảo trì</strong>.
+                    Chỉ hiển thị các hạng phòng đang có số lượng phòng hoạt động (thuộc KS công khai, đối tác đã xác minh và có giá nền xác thực; không dùng giá dự báo AI/ML) · <strong>0% phụ thu cuối tuần</strong> · <strong>Không ghi đè giá đặc biệt</strong> · <strong>Không kéo dài khuyến mãi hết hạn</strong> · <strong>Tôn trọng dừng bán dài hạn &amp; khối bảo trì</strong>.
                 </p>
             </div>
             <?php if ($rp): ?>
@@ -568,15 +568,15 @@ $fmtPriceSrc = static function (?string $src): string {
 
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:12px">
                 <div>
-                    <label class="ha-label">Từ ngày *</label>
-                    <input type="date" name="start_date" value="<?= e($viewStart) ?>" required class="ha-input">
+                    <label class="ha-label" for="gpFormStartDate">Từ ngày *</label>
+                    <input id="gpFormStartDate" type="date" name="start_date" value="<?= e($viewStart) ?>" required class="ha-input">
                 </div>
                 <div>
-                    <label class="ha-label">Đến ngày *</label>
-                    <input type="date" name="end_date" value="<?= e($viewEnd) ?>" required class="ha-input">
+                    <label class="ha-label" for="gpFormEndDate">Đến ngày *</label>
+                    <input id="gpFormEndDate" type="date" name="end_date" value="<?= e($viewEnd) ?>" required class="ha-input">
                 </div>
                 <div>
-                    <label class="ha-label">Phạm vi áp dụng</label>
+                    <label class="ha-label" for="priceDayScope">Phạm vi áp dụng</label>
                     <select name="day_scope" id="priceDayScope" class="ha-select">
                         <option value="all">Tất cả các ngày trong khoảng</option>
                         <option value="weekday">Chỉ ngày thường (CN – T5)</option>
@@ -584,16 +584,16 @@ $fmtPriceSrc = static function (?string $src): string {
                     </select>
                 </div>
                 <div>
-                    <label class="ha-label">Giá niêm yết (VNĐ/đêm) *</label>
-                    <input type="number" name="gia_moi_dem" min="1000" step="1000" required placeholder="VD: 1500000" class="ha-input">
+                    <label class="ha-label" for="gpFormListedPrice">Giá niêm yết (VNĐ/đêm) *</label>
+                    <input id="gpFormListedPrice" type="number" name="gia_moi_dem" min="1000" step="1000" required placeholder="VD: 1500000" class="ha-input">
                 </div>
                 <div>
-                    <label class="ha-label">Giá khuyến mãi (tùy chọn)</label>
-                    <input type="number" name="gia_khuyen_mai" min="1000" step="1000" placeholder="Nhỏ hơn giá niêm yết" class="ha-input">
+                    <label class="ha-label" for="gpFormPromoPrice">Giá khuyến mãi (tùy chọn)</label>
+                    <input id="gpFormPromoPrice" type="number" name="gia_khuyen_mai" min="1000" step="1000" placeholder="Nhỏ hơn giá niêm yết" class="ha-input">
                 </div>
                 <div>
-                    <label class="ha-label">Chương trình khuyến mãi</label>
-                    <select name="ma_khuyen_mai" class="ha-select">
+                    <label class="ha-label" for="gpFormPromoCampaign">Chương trình khuyến mãi</label>
+                    <select id="gpFormPromoCampaign" name="ma_khuyen_mai" class="ha-select">
                         <option value="">-- Không gắn chương trình --</option>
                         <?php foreach ($promotions as $km): ?>
                         <option value="<?= (int)$km['Ma_Khuyen_Mai'] ?>"><?= e($km['Ten_Khuyen_Mai']) ?> (<?= e($fmtDate((string)$km['Ngay_Bat_Dau'])) ?>–<?= e($fmtDate((string)$km['Ngay_Ket_Thuc'])) ?>)</option>
@@ -603,30 +603,30 @@ $fmtPriceSrc = static function (?string $src): string {
             </div>
 
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;margin-bottom:12px">
-                <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#0f172a;cursor:pointer">
-                    <input type="checkbox" name="use_weekend_price" value="1" id="chkWeekendPrice"
-                           onchange="document.getElementById('weekendInputs').style.display=this.checked?'grid':'none'">
+                <label for="chkWeekendPrice" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#0f172a;cursor:pointer">
+                    <input type="checkbox" name="use_weekend_price" value="1" id="chkWeekendPrice">
                     <span>Áp dụng mức giá riêng cho Đêm cuối tuần (Thứ 6 &amp; Thứ 7)</span>
                 </label>
                 <div id="weekendInputs" style="display:none;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px">
                     <div>
-                        <label class="ha-label">Giá niêm yết cuối tuần (VNĐ)</label>
-                        <input type="number" name="gia_cuoi_tuan" min="1000" step="1000" placeholder="VD: 1850000" class="ha-input">
+                        <label class="ha-label" for="gpFormWkListed">Giá niêm yết cuối tuần (VNĐ)</label>
+                        <input id="gpFormWkListed" type="number" name="gia_cuoi_tuan" min="1000" step="1000" placeholder="VD: 1850000" class="ha-input">
                     </div>
                     <div>
-                        <label class="ha-label">Giá khuyến mãi cuối tuần (tùy chọn)</label>
-                        <input type="number" name="gia_khuyen_mai_cuoi_tuan" min="1000" step="1000" placeholder="Nhỏ hơn giá cuối tuần" class="ha-input">
+                        <label class="ha-label" for="gpFormWkPromo">Giá khuyến mãi cuối tuần (tùy chọn)</label>
+                        <input id="gpFormWkPromo" type="number" name="gia_khuyen_mai_cuoi_tuan" min="1000" step="1000" placeholder="Nhỏ hơn giá cuối tuần" class="ha-input">
                     </div>
                 </div>
             </div>
 
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
                 <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;flex:1;min-width:0">
-                    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.8px;color:#334155;cursor:pointer">
-                        <input type="checkbox" name="overwrite_existing" value="1">
+                    <label for="gpFormOverwrite" style="display:inline-flex;align-items:center;gap:6px;font-size:12.8px;color:#334155;cursor:pointer">
+                        <input id="gpFormOverwrite" type="checkbox" name="overwrite_existing" value="1">
                         <span>Ghi đè các ngày đã có giá (ghi lịch sử thay đổi)</span>
                     </label>
-                    <input type="text" name="ghi_chu" maxlength="255" placeholder="Ghi chú lý do điều chỉnh giá..." class="ha-input" style="max-width:280px;padding:7px 10px">
+                    <label class="sr-only" for="gpAdjustNote">Ghi chú lý do điều chỉnh giá</label>
+                    <input id="gpAdjustNote" type="text" name="ghi_chu" maxlength="255" placeholder="Ghi chú lý do điều chỉnh giá..." class="ha-input" style="max-width:280px;padding:7px 10px">
                 </div>
                 <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-floppy-disk"></i> Lưu giá phòng</button>
             </div>
@@ -662,9 +662,9 @@ $fmtPriceSrc = static function (?string $src): string {
                                 ? '<span class="ha-badge ha-badge--amber">Cuối tuần (T6–T7)</span>'
                                 : '<span class="ha-badge ha-badge--slate">Ngày thường</span>' ?>
                         </td>
-                        <td style="text-align:right"><?= $row['effective_listed'] !== null ? formatPrice($row['effective_listed']) : '—' ?></td>
-                        <td style="text-align:right"><?= $row['effective_promo'] !== null ? formatPrice($row['effective_promo']) : '—' ?></td>
-                        <td style="text-align:right">
+                        <td class="adm-money"><?= $row['effective_listed'] !== null ? formatPrice($row['effective_listed']) : '—' ?></td>
+                        <td class="adm-money"><?= $row['effective_promo'] !== null ? formatPrice($row['effective_promo']) : '—' ?></td>
+                        <td class="adm-money">
                             <?php if ($mode === 'explicit'): ?>
                                 <strong style="color:#15803d"><?= formatPrice($row['effective_actual']) ?></strong>
                             <?php elseif ($mode === 'inherited'): ?>
@@ -704,17 +704,17 @@ $fmtPriceSrc = static function (?string $src): string {
         <?php if (empty($priceHistory)): ?>
             <p class="ha-card-sub">Chưa có biến động thay đổi giá nào được ghi nhận cho loại phòng này.</p>
         <?php else: ?>
-        <div class="ha-table-wrap">
-            <table class="adm-table adm-table--dense">
+        <div class="ha-table-wrap adm-table-wrap">
+            <table class="adm-table adm-table--dense" style="min-width:860px">
                 <thead>
                     <tr>
                         <th>Thời điểm</th>
                         <th>Ngày áp dụng</th>
                         <th>Loại ngày</th>
-                        <th style="text-align:right">Giá trước</th>
-                        <th style="text-align:right">Giá sau</th>
+                        <th class="adm-money" style="white-space:nowrap;text-align:right">Giá trước</th>
+                        <th class="adm-money" style="white-space:nowrap;text-align:right">Giá sau</th>
                         <th>Người thực hiện</th>
-                        <th>Ghi chú</th>
+                        <th style="min-width:210px">Ghi chú</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -722,11 +722,11 @@ $fmtPriceSrc = static function (?string $src): string {
                     <tr>
                         <td class="adm-nowrap"><?= e($fmtDT((string)$ls['Thoi_Diem_Thay_Doi'])) ?></td>
                         <td class="adm-nowrap"><strong><?= e($fmtDate((string)$ls['Ngay_Ap_Dung'])) ?></strong></td>
-                        <td><?= $ls['Loai_Ngay'] === 'cuoi_tuan' ? 'Đêm cuối tuần (T6–T7)' : 'Ngày thường' ?></td>
-                        <td style="text-align:right"><?= $ls['Gia_Thuc_Te_Truoc'] !== null ? formatPrice((float)$ls['Gia_Thuc_Te_Truoc']) : 'Mới tạo' ?></td>
-                        <td style="text-align:right"><strong><?= formatPrice((float)$ls['Gia_Thuc_Te_Sau']) ?></strong></td>
+                        <td class="adm-nowrap"><?= $ls['Loai_Ngay'] === 'cuoi_tuan' ? 'Đêm cuối tuần (T6–T7)' : 'Ngày thường' ?></td>
+                        <td class="adm-money" style="white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums"><?= $ls['Gia_Thuc_Te_Truoc'] !== null ? formatPrice((float)$ls['Gia_Thuc_Te_Truoc']) : 'Mới tạo' ?></td>
+                        <td class="adm-money" style="white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums"><strong><?= formatPrice((float)$ls['Gia_Thuc_Te_Sau']) ?></strong></td>
                         <td><?= e($ls['Ten_Nguoi_Thuc_Hien']) ?> · <?= function_exists('admRenderRoleBadge') ? admRenderRoleBadge((string)$ls['Vai_Tro_Thuc_Hien']) : e((string)$ls['Vai_Tro_Thuc_Hien']) ?></td>
-                        <td style="white-space:normal;word-break:break-word"><?= e((string)($ls['Ghi_Chu'] ?? '—')) ?></td>
+                        <td style="min-width:210px;white-space:normal;word-break:normal;overflow-wrap:break-word"><?= e((string)($ls['Ghi_Chu'] ?? '—')) ?></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -736,5 +736,17 @@ $fmtPriceSrc = static function (?string $src): string {
     </section>
     <?php endif; ?>
 </div>
+
+<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+document.addEventListener('DOMContentLoaded', function () {
+    var chk = document.getElementById('chkWeekendPrice');
+    var wrap = document.getElementById('weekendInputs');
+    if (chk && wrap) {
+        var sync = function () { wrap.style.display = chk.checked ? 'grid' : 'none'; };
+        chk.addEventListener('change', sync);
+        sync();
+    }
+});
+</script>
 
 <?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

@@ -1,0 +1,1418 @@
+{
+  "checkpoint": "BC175",
+  "stage": "Stage 2A",
+  "worker": "bc175-w2-design-css",
+  "generated_at_utc": "2026-12-06T14:57:37.847479+00:00",
+  "owned_files": [
+    "booking_khach_san/assets/css/design-system.css",
+    "booking_khach_san/assets/css/style.css",
+    "booking_khach_san/assets/css/listing-tvlk.css",
+    "booking_khach_san/assets/css/admin-v2.css",
+    "booking_khach_san/includes/header.php",
+    "booking_khach_san/includes/navbar.php",
+    "booking_khach_san/includes/footer.php",
+    "booking_khach_san/includes/chat-widget.php"
+  ],
+  "static_verification": {
+    "php_lint": {
+      "booking_khach_san/includes/header.php": {
+        "exit_code": 0,
+        "ok": true,
+        "output": "No syntax errors detected in D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san\\includes\\header.php"
+      },
+      "booking_khach_san/includes/navbar.php": {
+        "exit_code": 0,
+        "ok": true,
+        "output": "No syntax errors detected in D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san\\includes\\navbar.php"
+      },
+      "booking_khach_san/includes/footer.php": {
+        "exit_code": 0,
+        "ok": true,
+        "output": "No syntax errors detected in D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san\\includes\\footer.php"
+      },
+      "booking_khach_san/includes/chat-widget.php": {
+        "exit_code": 0,
+        "ok": true,
+        "output": "No syntax errors detected in D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san\\includes\\chat-widget.php"
+      }
+    },
+    "bom_present": {
+      "booking_khach_san/includes/header.php": false,
+      "booking_khach_san/includes/navbar.php": false,
+      "booking_khach_san/includes/footer.php": false,
+      "booking_khach_san/includes/chat-widget.php": false,
+      "booking_khach_san/assets/css/design-system.css": false,
+      "booking_khach_san/assets/css/style.css": false,
+      "booking_khach_san/assets/css/listing-tvlk.css": false,
+      "booking_khach_san/assets/css/admin-v2.css": false
+    },
+    "bom_total_count": 0,
+    "csp_static": {
+      "booking_khach_san/includes/header.php": {
+        "html_inline_on_attr_count": 0,
+        "inline_script_tags": 0,
+        "nonced_script_tags": 0,
+        "all_scripts_nonced": true
+      },
+      "booking_khach_san/includes/navbar.php": {
+        "html_inline_on_attr_count": 0,
+        "inline_script_tags": 0,
+        "nonced_script_tags": 0,
+        "all_scripts_nonced": true
+      },
+      "booking_khach_san/includes/footer.php": {
+        "html_inline_on_attr_count": 0,
+        "inline_script_tags": 2,
+        "nonced_script_tags": 2,
+        "all_scripts_nonced": true
+      },
+      "booking_khach_san/includes/chat-widget.php": {
+        "html_inline_on_attr_count": 0,
+        "inline_script_tags": 1,
+        "nonced_script_tags": 1,
+        "all_scripts_nonced": true
+      }
+    },
+    "css_http_200": {
+      "assets/css/design-system.css": {
+        "http_status": 200,
+        "bytes": 51193
+      },
+      "assets/css/style.css": {
+        "http_status": 200,
+        "bytes": 145959
+      },
+      "assets/css/listing-tvlk.css": {
+        "http_status": 200,
+        "bytes": 23025
+      },
+      "assets/css/admin-v2.css": {
+        "http_status": 200,
+        "bytes": 81186
+      }
+    },
+    "admin_dashboard_unauth_probe": {
+      "http_status": 200,
+      "final_url_path": "dang-nhap.php",
+      "auth_guard_intact": true
+    }
+  },
+  "live_browser_verification": {
+    "index_1440": {
+      "aiCardCount": 0,
+      "aiCards": [],
+      "aiCardsAll4x3": true,
+      "allCssLoaded": true,
+      "chatWidget": {
+        "bg": "rgb(0, 100, 210)",
+        "bottom": "20px",
+        "h": 48,
+        "hasAriaLabel": true,
+        "right": "20px",
+        "w": 48
+      },
+      "cssLinksLoadedCount": 8,
+      "cssLinksTotalCount": 8,
+      "hasAcademicFooterLeak": false,
+      "hasSkipLink": true,
+      "hcardAspectsAll4x3": true,
+      "hcardCount": 0,
+      "hcardMaxHeight": 0,
+      "hcardTypes": [],
+      "hcardsSample": [],
+      "headingInfo": null,
+      "navTabs": [
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Kh%C3%A1ch+s%E1%BA%A1n",
+          "text": "Khách sạn"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Resort",
+          "text": "Resort"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Homestay",
+          "text": "Homestay"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Bi%E1%BB%87t+th%E1%BB%B1",
+          "text": "Biệt thự"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/tim-kiem.php",
+          "text": "Tất cả chỗ nghỉ"
+        }
+      ],
+      "overflowPx": 0,
+      "sidebarScroll": null,
+      "tokens": {
+        "bo_bg": "#F8FAFC",
+        "bo_cta": "#FF5E1F",
+        "bo_cta_text": "#C2410C",
+        "bo_focus_ring": "2px solid #0064D2",
+        "bo_primary": "#0064D2",
+        "bo_primary_hover": "#0052AD",
+        "bo_text": "#0F172A",
+        "primary": "#0064D2"
+      },
+      "viewport": "1422x748",
+      "focus_visible": {
+        "cls": "header-logo",
+        "outlineColor": "rgb(0, 100, 210)",
+        "outlineOffset": "2px",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "tag": "A"
+      },
+      "csp_violations_count": 0,
+      "css_404_count": 0,
+      "severe_console_error_count": 0
+    },
+    "index_768": {
+      "aiCardCount": 0,
+      "aiCards": [],
+      "aiCardsAll4x3": true,
+      "allCssLoaded": true,
+      "chatWidget": {
+        "bg": "rgb(0, 100, 210)",
+        "bottom": "20px",
+        "h": 48,
+        "hasAriaLabel": true,
+        "right": "20px",
+        "w": 48
+      },
+      "cssLinksLoadedCount": 8,
+      "cssLinksTotalCount": 8,
+      "hasAcademicFooterLeak": false,
+      "hasSkipLink": true,
+      "hcardAspectsAll4x3": true,
+      "hcardCount": 0,
+      "hcardMaxHeight": 0,
+      "hcardTypes": [],
+      "hcardsSample": [],
+      "headingInfo": null,
+      "navTabs": [
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Kh%C3%A1ch+s%E1%BA%A1n",
+          "text": "Khách sạn"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Resort",
+          "text": "Resort"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Homestay",
+          "text": "Homestay"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Bi%E1%BB%87t+th%E1%BB%B1",
+          "text": "Biệt thự"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/tim-kiem.php",
+          "text": "Tất cả chỗ nghỉ"
+        }
+      ],
+      "overflowPx": 0,
+      "sidebarScroll": null,
+      "tokens": {
+        "bo_bg": "#F8FAFC",
+        "bo_cta": "#FF5E1F",
+        "bo_cta_text": "#C2410C",
+        "bo_focus_ring": "2px solid #0064D2",
+        "bo_primary": "#0064D2",
+        "bo_primary_hover": "#0052AD",
+        "bo_text": "#0F172A",
+        "primary": "#0064D2"
+      },
+      "viewport": "750x872",
+      "csp_violations_count": 0,
+      "css_404_count": 0,
+      "severe_console_error_count": 0
+    },
+    "index_390": {
+      "aiCardCount": 0,
+      "aiCards": [],
+      "aiCardsAll4x3": true,
+      "allCssLoaded": true,
+      "chatWidget": {
+        "bg": "rgb(0, 100, 210)",
+        "bottom": "16px",
+        "h": 48,
+        "hasAriaLabel": true,
+        "right": "16px",
+        "w": 48
+      },
+      "cssLinksLoadedCount": 8,
+      "cssLinksTotalCount": 8,
+      "hasAcademicFooterLeak": false,
+      "hasSkipLink": true,
+      "hcardAspectsAll4x3": true,
+      "hcardCount": 0,
+      "hcardMaxHeight": 0,
+      "hcardTypes": [],
+      "hcardsSample": [],
+      "headingInfo": null,
+      "navTabs": [
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Kh%C3%A1ch+s%E1%BA%A1n",
+          "text": "Khách sạn"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Resort",
+          "text": "Resort"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Homestay",
+          "text": "Homestay"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Bi%E1%BB%87t+th%E1%BB%B1",
+          "text": "Biệt thự"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/tim-kiem.php",
+          "text": "Tất cả chỗ nghỉ"
+        }
+      ],
+      "overflowPx": 0,
+      "sidebarScroll": null,
+      "tokens": {
+        "bo_bg": "#F8FAFC",
+        "bo_cta": "#FF5E1F",
+        "bo_cta_text": "#C2410C",
+        "bo_focus_ring": "2px solid #0064D2",
+        "bo_primary": "#0064D2",
+        "bo_primary_hover": "#0052AD",
+        "bo_text": "#0F172A",
+        "primary": "#0064D2"
+      },
+      "viewport": "504x692",
+      "csp_violations_count": 0,
+      "css_404_count": 0,
+      "severe_console_error_count": 0
+    },
+    "khach_san_hotels_1440": {
+      "aiCardCount": 0,
+      "aiCards": [],
+      "aiCardsAll4x3": true,
+      "allCssLoaded": true,
+      "chatWidget": {
+        "bg": "rgb(0, 100, 210)",
+        "bottom": "20px",
+        "h": 48,
+        "hasAriaLabel": true,
+        "right": "20px",
+        "w": 48
+      },
+      "cssLinksLoadedCount": 10,
+      "cssLinksTotalCount": 10,
+      "hasAcademicFooterLeak": false,
+      "hasSkipLink": true,
+      "hcardAspectsAll4x3": true,
+      "hcardCount": 10,
+      "hcardMaxHeight": 195,
+      "hcardTypes": [
+        "Khách sạn"
+      ],
+      "hcardsSample": [
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "Saigon Central Hotel",
+          "type": "Khách sạn",
+          "w": 260
+        },
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "Hanoi Lake View Hotel",
+          "type": "Khách sạn",
+          "w": 260
+        },
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "Saigon Luxury Palace",
+          "type": "Khách sạn",
+          "w": 260
+        },
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "Mercure Hai Phong",
+          "type": "Khách sạn",
+          "w": 260
+        },
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "TTC Hotel Cần Thơ",
+          "type": "Khách sạn",
+          "w": 260
+        },
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "Wyndham Legend Halong",
+          "type": "Khách sạn",
+          "w": 260
+        }
+      ],
+      "headingInfo": {
+        "h2W": 856,
+        "headingW": 856,
+        "topbarW": 898
+      },
+      "navTabs": [
+        {
+          "active": true,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Kh%C3%A1ch+s%E1%BA%A1n",
+          "text": "Khách sạn"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Resort",
+          "text": "Resort"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Homestay",
+          "text": "Homestay"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Bi%E1%BB%87t+th%E1%BB%B1",
+          "text": "Biệt thự"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/tim-kiem.php",
+          "text": "Tất cả chỗ nghỉ"
+        }
+      ],
+      "overflowPx": 0,
+      "sidebarScroll": {
+        "filterScrollOverflowY": "visible",
+        "nestedScrollbars": false,
+        "sidebarOverflowY": "visible"
+      },
+      "tokens": {
+        "bo_bg": "#F8FAFC",
+        "bo_cta": "#FF5E1F",
+        "bo_cta_text": "#C2410C",
+        "bo_focus_ring": "2px solid #0064D2",
+        "bo_primary": "#0064D2",
+        "bo_primary_hover": "#0052AD",
+        "bo_text": "#0F172A",
+        "primary": "#0064D2"
+      },
+      "viewport": "1422x748",
+      "focus_visible": {
+        "cls": "header-logo",
+        "outlineColor": "rgb(0, 100, 210)",
+        "outlineOffset": "2px",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "tag": "A"
+      },
+      "csp_violations_count": 0,
+      "css_404_count": 0,
+      "severe_console_error_count": 0
+    },
+    "khach_san_hotels_768": {
+      "aiCardCount": 0,
+      "aiCards": [],
+      "aiCardsAll4x3": true,
+      "allCssLoaded": true,
+      "chatWidget": {
+        "bg": "rgb(0, 100, 210)",
+        "bottom": "20px",
+        "h": 48,
+        "hasAriaLabel": true,
+        "right": "20px",
+        "w": 48
+      },
+      "cssLinksLoadedCount": 10,
+      "cssLinksTotalCount": 10,
+      "hasAcademicFooterLeak": false,
+      "hasSkipLink": true,
+      "hcardAspectsAll4x3": true,
+      "hcardCount": 10,
+      "hcardMaxHeight": 165,
+      "hcardTypes": [
+        "Khách sạn"
+      ],
+      "hcardsSample": [
+        {
+          "aspect": 1.333,
+          "h": 165,
+          "objectFit": "cover",
+          "title": "Saigon Central Hotel",
+          "type": "Khách sạn",
+          "w": 220
+        },
+        {
+          "aspect": 1.333,
+          "h": 165,
+          "objectFit": "cover",
+          "title": "Hanoi Lake View Hotel",
+          "type": "Khách sạn",
+          "w": 220
+        },
+        {
+          "aspect": 1.333,
+          "h": 165,
+          "objectFit": "cover",
+          "title": "Saigon Luxury Palace",
+          "type": "Khách sạn",
+          "w": 220
+        },
+        {
+          "aspect": 1.333,
+          "h": 165,
+          "objectFit": "cover",
+          "title": "Mercure Hai Phong",
+          "type": "Khách sạn",
+          "w": 220
+        },
+        {
+          "aspect": 1.333,
+          "h": 165,
+          "objectFit": "cover",
+          "title": "TTC Hotel Cần Thơ",
+          "type": "Khách sạn",
+          "w": 220
+        },
+        {
+          "aspect": 1.333,
+          "h": 165,
+          "objectFit": "cover",
+          "title": "Wyndham Legend Halong",
+          "type": "Khách sạn",
+          "w": 220
+        }
+      ],
+      "headingInfo": {
+        "h2W": 653,
+        "headingW": 653,
+        "topbarW": 695
+      },
+      "navTabs": [
+        {
+          "active": true,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Kh%C3%A1ch+s%E1%BA%A1n",
+          "text": "Khách sạn"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Resort",
+          "text": "Resort"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Homestay",
+          "text": "Homestay"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Bi%E1%BB%87t+th%E1%BB%B1",
+          "text": "Biệt thự"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/tim-kiem.php",
+          "text": "Tất cả chỗ nghỉ"
+        }
+      ],
+      "overflowPx": 0,
+      "sidebarScroll": {
+        "filterScrollOverflowY": "visible",
+        "nestedScrollbars": false,
+        "sidebarOverflowY": "auto"
+      },
+      "tokens": {
+        "bo_bg": "#F8FAFC",
+        "bo_cta": "#FF5E1F",
+        "bo_cta_text": "#C2410C",
+        "bo_focus_ring": "2px solid #0064D2",
+        "bo_primary": "#0064D2",
+        "bo_primary_hover": "#0052AD",
+        "bo_text": "#0F172A",
+        "primary": "#0064D2"
+      },
+      "viewport": "750x872",
+      "csp_violations_count": 0,
+      "css_404_count": 0,
+      "severe_console_error_count": 0
+    },
+    "khach_san_hotels_390": {
+      "aiCardCount": 0,
+      "aiCards": [],
+      "aiCardsAll4x3": true,
+      "allCssLoaded": true,
+      "chatWidget": {
+        "bg": "rgb(0, 100, 210)",
+        "bottom": "16px",
+        "h": 48,
+        "hasAriaLabel": true,
+        "right": "16px",
+        "w": 48
+      },
+      "cssLinksLoadedCount": 10,
+      "cssLinksTotalCount": 10,
+      "hasAcademicFooterLeak": false,
+      "hasSkipLink": true,
+      "hcardAspectsAll4x3": true,
+      "hcardCount": 10,
+      "hcardMaxHeight": 335,
+      "hcardTypes": [
+        "Khách sạn"
+      ],
+      "hcardsSample": [
+        {
+          "aspect": 1.333,
+          "h": 335,
+          "objectFit": "cover",
+          "title": "Saigon Central Hotel",
+          "type": "Khách sạn",
+          "w": 447
+        },
+        {
+          "aspect": 1.333,
+          "h": 335,
+          "objectFit": "cover",
+          "title": "Hanoi Lake View Hotel",
+          "type": "Khách sạn",
+          "w": 447
+        },
+        {
+          "aspect": 1.333,
+          "h": 335,
+          "objectFit": "cover",
+          "title": "Saigon Luxury Palace",
+          "type": "Khách sạn",
+          "w": 447
+        },
+        {
+          "aspect": 1.333,
+          "h": 335,
+          "objectFit": "cover",
+          "title": "Mercure Hai Phong",
+          "type": "Khách sạn",
+          "w": 447
+        },
+        {
+          "aspect": 1.333,
+          "h": 335,
+          "objectFit": "cover",
+          "title": "TTC Hotel Cần Thơ",
+          "type": "Khách sạn",
+          "w": 447
+        },
+        {
+          "aspect": 1.333,
+          "h": 335,
+          "objectFit": "cover",
+          "title": "Wyndham Legend Halong",
+          "type": "Khách sạn",
+          "w": 447
+        }
+      ],
+      "headingInfo": {
+        "h2W": 419,
+        "headingW": 419,
+        "topbarW": 449
+      },
+      "navTabs": [
+        {
+          "active": true,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Kh%C3%A1ch+s%E1%BA%A1n",
+          "text": "Khách sạn"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Resort",
+          "text": "Resort"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Homestay",
+          "text": "Homestay"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Bi%E1%BB%87t+th%E1%BB%B1",
+          "text": "Biệt thự"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/tim-kiem.php",
+          "text": "Tất cả chỗ nghỉ"
+        }
+      ],
+      "overflowPx": 0,
+      "sidebarScroll": {
+        "filterScrollOverflowY": "visible",
+        "nestedScrollbars": false,
+        "sidebarOverflowY": "auto"
+      },
+      "tokens": {
+        "bo_bg": "#F8FAFC",
+        "bo_cta": "#FF5E1F",
+        "bo_cta_text": "#C2410C",
+        "bo_focus_ring": "2px solid #0064D2",
+        "bo_primary": "#0064D2",
+        "bo_primary_hover": "#0052AD",
+        "bo_text": "#0F172A",
+        "primary": "#0064D2"
+      },
+      "viewport": "504x692",
+      "csp_violations_count": 0,
+      "css_404_count": 0,
+      "severe_console_error_count": 0
+    },
+    "tim_kiem_1440": {
+      "aiCardCount": 0,
+      "aiCards": [],
+      "aiCardsAll4x3": true,
+      "allCssLoaded": true,
+      "chatWidget": {
+        "bg": "rgb(0, 100, 210)",
+        "bottom": "20px",
+        "h": 48,
+        "hasAriaLabel": true,
+        "right": "20px",
+        "w": 48
+      },
+      "cssLinksLoadedCount": 10,
+      "cssLinksTotalCount": 10,
+      "hasAcademicFooterLeak": false,
+      "hasSkipLink": true,
+      "hcardAspectsAll4x3": true,
+      "hcardCount": 20,
+      "hcardMaxHeight": 195,
+      "hcardTypes": [
+        "Khách sạn",
+        "Resort"
+      ],
+      "hcardsSample": [
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "Saigon Central Hotel",
+          "type": "Khách sạn",
+          "w": 260
+        },
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "Danang Beach Resort",
+          "type": "Resort",
+          "w": 260
+        },
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "Hanoi Lake View Hotel",
+          "type": "Khách sạn",
+          "w": 260
+        },
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "Saigon Luxury Palace",
+          "type": "Khách sạn",
+          "w": 260
+        },
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "Salinda Resort Phu Quoc Island",
+          "type": "Resort",
+          "w": 260
+        },
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "Emeralda Resort Ninh Bình",
+          "type": "Resort",
+          "w": 260
+        }
+      ],
+      "headingInfo": {
+        "h2W": 856,
+        "headingW": 856,
+        "topbarW": 898
+      },
+      "navTabs": [
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Kh%C3%A1ch+s%E1%BA%A1n",
+          "text": "Khách sạn"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Resort",
+          "text": "Resort"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Homestay",
+          "text": "Homestay"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Bi%E1%BB%87t+th%E1%BB%B1",
+          "text": "Biệt thự"
+        },
+        {
+          "active": true,
+          "href": "/BookingOne/tim-kiem.php",
+          "text": "Tất cả chỗ nghỉ"
+        }
+      ],
+      "overflowPx": 0,
+      "sidebarScroll": {
+        "filterScrollOverflowY": "visible",
+        "nestedScrollbars": false,
+        "sidebarOverflowY": "visible"
+      },
+      "tokens": {
+        "bo_bg": "#F8FAFC",
+        "bo_cta": "#FF5E1F",
+        "bo_cta_text": "#C2410C",
+        "bo_focus_ring": "2px solid #0064D2",
+        "bo_primary": "#0064D2",
+        "bo_primary_hover": "#0052AD",
+        "bo_text": "#0F172A",
+        "primary": "#0064D2"
+      },
+      "viewport": "1422x748",
+      "csp_violations_count": 0,
+      "css_404_count": 0,
+      "severe_console_error_count": 0
+    },
+    "tim_kiem_hang_nga_1440": {
+      "aiCardCount": 0,
+      "aiCards": [],
+      "aiCardsAll4x3": true,
+      "allCssLoaded": true,
+      "chatWidget": {
+        "bg": "rgb(0, 100, 210)",
+        "bottom": "20px",
+        "h": 48,
+        "hasAriaLabel": true,
+        "right": "20px",
+        "w": 48
+      },
+      "cssLinksLoadedCount": 10,
+      "cssLinksTotalCount": 10,
+      "hasAcademicFooterLeak": false,
+      "hasSkipLink": true,
+      "hcardAspectsAll4x3": true,
+      "hcardCount": 1,
+      "hcardMaxHeight": 195,
+      "hcardTypes": [
+        "Biệt thự"
+      ],
+      "hcardsSample": [
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "Biệt thự Hằng Nga (Crazy House Đà Lạt)",
+          "type": "Biệt thự",
+          "w": 260
+        }
+      ],
+      "headingInfo": {
+        "h2W": 856,
+        "headingW": 856,
+        "topbarW": 898
+      },
+      "navTabs": [
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Kh%C3%A1ch+s%E1%BA%A1n",
+          "text": "Khách sạn"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Resort",
+          "text": "Resort"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Homestay",
+          "text": "Homestay"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Bi%E1%BB%87t+th%E1%BB%B1",
+          "text": "Biệt thự"
+        },
+        {
+          "active": true,
+          "href": "/BookingOne/tim-kiem.php",
+          "text": "Tất cả chỗ nghỉ"
+        }
+      ],
+      "overflowPx": 0,
+      "sidebarScroll": {
+        "filterScrollOverflowY": "visible",
+        "nestedScrollbars": false,
+        "sidebarOverflowY": "visible"
+      },
+      "tokens": {
+        "bo_bg": "#F8FAFC",
+        "bo_cta": "#FF5E1F",
+        "bo_cta_text": "#C2410C",
+        "bo_focus_ring": "2px solid #0064D2",
+        "bo_primary": "#0064D2",
+        "bo_primary_hover": "#0052AD",
+        "bo_text": "#0F172A",
+        "primary": "#0064D2"
+      },
+      "viewport": "1422x748",
+      "csp_violations_count": 0,
+      "css_404_count": 0,
+      "severe_console_error_count": 0
+    },
+    "tim_kiem_emeralda_1440": {
+      "aiCardCount": 0,
+      "aiCards": [],
+      "aiCardsAll4x3": true,
+      "allCssLoaded": true,
+      "chatWidget": {
+        "bg": "rgb(0, 100, 210)",
+        "bottom": "20px",
+        "h": 48,
+        "hasAriaLabel": true,
+        "right": "20px",
+        "w": 48
+      },
+      "cssLinksLoadedCount": 10,
+      "cssLinksTotalCount": 10,
+      "hasAcademicFooterLeak": false,
+      "hasSkipLink": true,
+      "hcardAspectsAll4x3": true,
+      "hcardCount": 1,
+      "hcardMaxHeight": 195,
+      "hcardTypes": [
+        "Resort"
+      ],
+      "hcardsSample": [
+        {
+          "aspect": 1.333,
+          "h": 195,
+          "objectFit": "cover",
+          "title": "Emeralda Resort Ninh Bình",
+          "type": "Resort",
+          "w": 260
+        }
+      ],
+      "headingInfo": {
+        "h2W": 856,
+        "headingW": 856,
+        "topbarW": 898
+      },
+      "navTabs": [
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Kh%C3%A1ch+s%E1%BA%A1n",
+          "text": "Khách sạn"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Resort",
+          "text": "Resort"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Homestay",
+          "text": "Homestay"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Bi%E1%BB%87t+th%E1%BB%B1",
+          "text": "Biệt thự"
+        },
+        {
+          "active": true,
+          "href": "/BookingOne/tim-kiem.php",
+          "text": "Tất cả chỗ nghỉ"
+        }
+      ],
+      "overflowPx": 0,
+      "sidebarScroll": {
+        "filterScrollOverflowY": "visible",
+        "nestedScrollbars": false,
+        "sidebarOverflowY": "visible"
+      },
+      "tokens": {
+        "bo_bg": "#F8FAFC",
+        "bo_cta": "#FF5E1F",
+        "bo_cta_text": "#C2410C",
+        "bo_focus_ring": "2px solid #0064D2",
+        "bo_primary": "#0064D2",
+        "bo_primary_hover": "#0052AD",
+        "bo_text": "#0F172A",
+        "primary": "#0064D2"
+      },
+      "viewport": "1422x748",
+      "csp_violations_count": 0,
+      "css_404_count": 0,
+      "severe_console_error_count": 0
+    },
+    "tim_kiem_390": {
+      "aiCardCount": 0,
+      "aiCards": [],
+      "aiCardsAll4x3": true,
+      "allCssLoaded": true,
+      "chatWidget": {
+        "bg": "rgb(0, 100, 210)",
+        "bottom": "16px",
+        "h": 48,
+        "hasAriaLabel": true,
+        "right": "16px",
+        "w": 48
+      },
+      "cssLinksLoadedCount": 10,
+      "cssLinksTotalCount": 10,
+      "hasAcademicFooterLeak": false,
+      "hasSkipLink": true,
+      "hcardAspectsAll4x3": true,
+      "hcardCount": 20,
+      "hcardMaxHeight": 335,
+      "hcardTypes": [
+        "Khách sạn",
+        "Resort"
+      ],
+      "hcardsSample": [
+        {
+          "aspect": 1.333,
+          "h": 335,
+          "objectFit": "cover",
+          "title": "Saigon Central Hotel",
+          "type": "Khách sạn",
+          "w": 447
+        },
+        {
+          "aspect": 1.333,
+          "h": 335,
+          "objectFit": "cover",
+          "title": "Danang Beach Resort",
+          "type": "Resort",
+          "w": 447
+        },
+        {
+          "aspect": 1.333,
+          "h": 335,
+          "objectFit": "cover",
+          "title": "Hanoi Lake View Hotel",
+          "type": "Khách sạn",
+          "w": 447
+        },
+        {
+          "aspect": 1.333,
+          "h": 335,
+          "objectFit": "cover",
+          "title": "Saigon Luxury Palace",
+          "type": "Khách sạn",
+          "w": 447
+        },
+        {
+          "aspect": 1.333,
+          "h": 335,
+          "objectFit": "cover",
+          "title": "Rosa Alba Resort & Villas Tuy Hoa",
+          "type": "Resort",
+          "w": 447
+        },
+        {
+          "aspect": 1.333,
+          "h": 335,
+          "objectFit": "cover",
+          "title": "Emeralda Resort Ninh Bình",
+          "type": "Resort",
+          "w": 447
+        }
+      ],
+      "headingInfo": {
+        "h2W": 419,
+        "headingW": 419,
+        "topbarW": 449
+      },
+      "navTabs": [
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Kh%C3%A1ch+s%E1%BA%A1n",
+          "text": "Khách sạn"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Resort",
+          "text": "Resort"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Homestay",
+          "text": "Homestay"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Bi%E1%BB%87t+th%E1%BB%B1",
+          "text": "Biệt thự"
+        },
+        {
+          "active": true,
+          "href": "/BookingOne/tim-kiem.php",
+          "text": "Tất cả chỗ nghỉ"
+        }
+      ],
+      "overflowPx": 0,
+      "sidebarScroll": {
+        "filterScrollOverflowY": "visible",
+        "nestedScrollbars": false,
+        "sidebarOverflowY": "auto"
+      },
+      "tokens": {
+        "bo_bg": "#F8FAFC",
+        "bo_cta": "#FF5E1F",
+        "bo_cta_text": "#C2410C",
+        "bo_focus_ring": "2px solid #0064D2",
+        "bo_primary": "#0064D2",
+        "bo_primary_hover": "#0052AD",
+        "bo_text": "#0F172A",
+        "primary": "#0064D2"
+      },
+      "viewport": "504x692",
+      "csp_violations_count": 0,
+      "css_404_count": 0,
+      "severe_console_error_count": 0
+    },
+    "goi_y_ai_1440": {
+      "aiCardCount": 5,
+      "aiCards": [
+        {
+          "aspect": 1.333,
+          "h": 162,
+          "objectFit": "cover",
+          "w": 216
+        },
+        {
+          "aspect": 1.333,
+          "h": 162,
+          "objectFit": "cover",
+          "w": 216
+        },
+        {
+          "aspect": 1.333,
+          "h": 162,
+          "objectFit": "cover",
+          "w": 216
+        },
+        {
+          "aspect": 1.333,
+          "h": 162,
+          "objectFit": "cover",
+          "w": 216
+        },
+        {
+          "aspect": 1.333,
+          "h": 162,
+          "objectFit": "cover",
+          "w": 216
+        }
+      ],
+      "aiCardsAll4x3": true,
+      "allCssLoaded": true,
+      "chatWidget": {
+        "bg": "rgb(0, 100, 210)",
+        "bottom": "20px",
+        "h": 48,
+        "hasAriaLabel": true,
+        "right": "20px",
+        "w": 48
+      },
+      "cssLinksLoadedCount": 5,
+      "cssLinksTotalCount": 5,
+      "hasAcademicFooterLeak": false,
+      "hasSkipLink": true,
+      "hcardAspectsAll4x3": true,
+      "hcardCount": 0,
+      "hcardMaxHeight": 0,
+      "hcardTypes": [],
+      "hcardsSample": [],
+      "headingInfo": null,
+      "navTabs": [
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Kh%C3%A1ch+s%E1%BA%A1n",
+          "text": "Khách sạn"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Resort",
+          "text": "Resort"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Homestay",
+          "text": "Homestay"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Bi%E1%BB%87t+th%E1%BB%B1",
+          "text": "Biệt thự"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/tim-kiem.php",
+          "text": "Tất cả chỗ nghỉ"
+        }
+      ],
+      "overflowPx": 0,
+      "sidebarScroll": null,
+      "tokens": {
+        "bo_bg": "#F8FAFC",
+        "bo_cta": "#FF5E1F",
+        "bo_cta_text": "#C2410C",
+        "bo_focus_ring": "2px solid #0064D2",
+        "bo_primary": "#0064D2",
+        "bo_primary_hover": "#0052AD",
+        "bo_text": "#0F172A",
+        "primary": "#0064D2"
+      },
+      "viewport": "1422x748",
+      "csp_violations_count": 0,
+      "css_404_count": 0,
+      "severe_console_error_count": 0
+    },
+    "chi_tiet_hotel1_1440": {
+      "aiCardCount": 0,
+      "aiCards": [],
+      "aiCardsAll4x3": true,
+      "allCssLoaded": true,
+      "chatWidget": {
+        "bg": "rgb(0, 100, 210)",
+        "bottom": "20px",
+        "h": 48,
+        "hasAriaLabel": true,
+        "right": "20px",
+        "w": 48
+      },
+      "cssLinksLoadedCount": 8,
+      "cssLinksTotalCount": 8,
+      "hasAcademicFooterLeak": false,
+      "hasSkipLink": true,
+      "hcardAspectsAll4x3": true,
+      "hcardCount": 0,
+      "hcardMaxHeight": 0,
+      "hcardTypes": [],
+      "hcardsSample": [],
+      "headingInfo": null,
+      "navTabs": [
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Kh%C3%A1ch+s%E1%BA%A1n",
+          "text": "Khách sạn"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Resort",
+          "text": "Resort"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Homestay",
+          "text": "Homestay"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/khach-san.php?loai_hinh=Bi%E1%BB%87t+th%E1%BB%B1",
+          "text": "Biệt thự"
+        },
+        {
+          "active": false,
+          "href": "/BookingOne/tim-kiem.php",
+          "text": "Tất cả chỗ nghỉ"
+        }
+      ],
+      "overflowPx": 0,
+      "sidebarScroll": null,
+      "tokens": {
+        "bo_bg": "#F8FAFC",
+        "bo_cta": "#FF5E1F",
+        "bo_cta_text": "#C2410C",
+        "bo_focus_ring": "2px solid #0064D2",
+        "bo_primary": "#0064D2",
+        "bo_primary_hover": "#0052AD",
+        "bo_text": "#0F172A",
+        "primary": "#0064D2"
+      },
+      "viewport": "1422x748",
+      "csp_violations_count": 0,
+      "css_404_count": 0,
+      "severe_console_error_count": 0
+    },
+    "dang_nhap_1440": {
+      "aiCardCount": 0,
+      "aiCards": [],
+      "aiCardsAll4x3": true,
+      "allCssLoaded": true,
+      "chatWidget": {
+        "bg": "rgb(0, 100, 210)",
+        "bottom": "20px",
+        "h": 48,
+        "hasAriaLabel": true,
+        "right": "20px",
+        "w": 48
+      },
+      "cssLinksLoadedCount": 5,
+      "cssLinksTotalCount": 5,
+      "hasAcademicFooterLeak": false,
+      "hasSkipLink": true,
+      "hcardAspectsAll4x3": true,
+      "hcardCount": 0,
+      "hcardMaxHeight": 0,
+      "hcardTypes": [],
+      "hcardsSample": [],
+      "headingInfo": null,
+      "navTabs": [],
+      "overflowPx": 0,
+      "sidebarScroll": null,
+      "tokens": {
+        "bo_bg": "#F8FAFC",
+        "bo_cta": "#FF5E1F",
+        "bo_cta_text": "#C2410C",
+        "bo_focus_ring": "2px solid #0064D2",
+        "bo_primary": "#0064D2",
+        "bo_primary_hover": "#0052AD",
+        "bo_text": "#0F172A",
+        "primary": "#0064D2"
+      },
+      "viewport": "1422x748",
+      "focus_visible": {
+        "cls": "bo-btn bo-btn--ghost bo-btn--sm",
+        "outlineColor": "rgb(0, 100, 210)",
+        "outlineOffset": "2px",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "tag": "A"
+      },
+      "csp_violations_count": 0,
+      "css_404_count": 0,
+      "severe_console_error_count": 0
+    }
+  },
+  "admin_v2_css_cascade_verification": {
+    "admin_v2_1440": {
+      "activeNavBgColor": "rgb(0, 100, 210)",
+      "allCssLoaded": true,
+      "btnEmeraldBg": "rgb(255, 255, 255)",
+      "btnPrimaryBg": "rgb(0, 100, 210)",
+      "kpiBlueBg": "rgb(255, 255, 255)",
+      "kpiBlueBorder": "rgb(226, 232, 240)",
+      "kpiCoralLeftBorder": "rgb(185, 28, 28)",
+      "moneyAlign": "right",
+      "moneyVariant": "tabular-nums",
+      "overflowPx": 0,
+      "profilePhotoAspect": 1.333,
+      "profilePhotoH": 203,
+      "profilePhotoW": 270,
+      "qtilePurpleBg": "rgb(255, 255, 255)",
+      "rainbowGradientCount": 0,
+      "sidebarBgColor": "rgb(15, 23, 42)",
+      "sidebarBgImage": "none",
+      "viewport": "1422x748"
+    },
+    "admin_v2_768": {
+      "activeNavBgColor": "rgb(0, 100, 210)",
+      "allCssLoaded": true,
+      "btnEmeraldBg": "rgb(255, 255, 255)",
+      "btnPrimaryBg": "rgb(0, 100, 210)",
+      "kpiBlueBg": "rgb(255, 255, 255)",
+      "kpiBlueBorder": "rgb(226, 232, 240)",
+      "kpiCoralLeftBorder": "rgb(185, 28, 28)",
+      "moneyAlign": "right",
+      "moneyVariant": "tabular-nums",
+      "overflowPx": 0,
+      "profilePhotoAspect": 1.333,
+      "profilePhotoH": 221,
+      "profilePhotoW": 294,
+      "qtilePurpleBg": "rgb(255, 255, 255)",
+      "rainbowGradientCount": 0,
+      "sidebarBgColor": "rgb(15, 23, 42)",
+      "sidebarBgImage": "none",
+      "viewport": "750x872"
+    },
+    "admin_v2_390": {
+      "activeNavBgColor": "rgb(0, 100, 210)",
+      "allCssLoaded": true,
+      "btnEmeraldBg": "rgb(255, 255, 255)",
+      "btnPrimaryBg": "rgb(0, 100, 210)",
+      "kpiBlueBg": "rgb(255, 255, 255)",
+      "kpiBlueBorder": "rgb(226, 232, 240)",
+      "kpiCoralLeftBorder": "rgb(185, 28, 28)",
+      "moneyAlign": "right",
+      "moneyVariant": "tabular-nums",
+      "overflowPx": 0,
+      "profilePhotoAspect": 1.333,
+      "profilePhotoH": 221,
+      "profilePhotoW": 294,
+      "qtilePurpleBg": "rgb(255, 255, 255)",
+      "rainbowGradientCount": 0,
+      "sidebarBgColor": "rgb(15, 23, 42)",
+      "sidebarBgImage": "none",
+      "viewport": "504x692"
+    }
+  },
+  "summary_checks": {
+    "php_lint_all_pass": true,
+    "zero_bom_all_8_files": true,
+    "zero_html_inline_on_attrs": true,
+    "all_inline_scripts_nonced": true,
+    "zero_css_404s": true,
+    "zero_csp_violations": true,
+    "zero_horizontal_overflow_all_viewports": true,
+    "locked_4x3_cards_verified": true,
+    "zero_nested_sidebar_scrollbars": true,
+    "results_heading_full_width_verified": true,
+    "navbar_khach_san_only_hotels_verified": true,
+    "focus_visible_wcag_aa_verified": true,
+    "compact_48x48_chat_widget_verified": true,
+    "zero_academic_footer_leak": true,
+    "admin_zero_rainbow_gradients_verified": true,
+    "admin_calm_slate_sidebar_verified": true,
+    "admin_profile_photo_4x3_verified": true
+  }
+}

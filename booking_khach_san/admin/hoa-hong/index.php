@@ -474,13 +474,8 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
                 Cơ sở tính: Tiền phòng trước thuế + Dịch vụ − Giảm giá (loại trừ thuế VAT 10%, không cộng thêm vào giá khách trả).
             </p>
         </div>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-            <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:14px;padding:10px 16px;text-align:right">
-                <div style="font-size:11px;font-weight:700;color:#047857">Hoa hồng thực nhận</div>
-                <div style="font-size:20px;font-weight:900;color:#059669"><?= formatPrice($commAct) ?></div>
-                <div style="font-size:11px;color:#065f46">Dự kiến: <?= formatPrice($commEst) ?></div>
-            </div>
-            <a href="<?= BASE_URL ?>admin/hoa-hong/?<?= e($exportQuery) ?>" class="ha-btn ha-btn--emerald ha-btn--sm">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <a href="<?= BASE_URL ?>admin/hoa-hong/?<?= e($exportQuery) ?>" class="ha-btn ha-btn--outline ha-btn--sm">
                 <i class="fa-solid fa-file-csv"></i> Xuất báo cáo CSV
             </a>
         </div>
@@ -493,36 +488,36 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
         <?php if ($actionError !== ''): ?><div class="ha-alert ha-alert--error"><i class="fa-solid fa-circle-exclamation"></i><span><?= e($actionError) ?></span></div><?php endif; ?>
     <?php endif; ?>
 
-    <!-- 5-Metric Commission Financial Strip -->
+    <!-- 5-Metric Commission Financial Strip (Calm neutral white cards, 0 duplicate hero box) -->
     <?php
     $commValidSvcBase  = (float)($sum['valid_service_base'] ?? 0.0);
     $commValidRoomBase = (float)($sum['valid_room_base'] ?? max(0.0, $scopeValidBase - $commValidSvcBase));
     ?>
-    <section class="ha-grad-grid-5">
-        <div class="ha-grad-kpi ha-grad--blue">
-            <div class="ha-grad-lbl">Cơ sở tính hợp lệ (trước VAT)</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($scopeValidBase) ?></div>
-            <div class="ha-grad-sub">Phòng <?= formatPrice($commValidRoomBase) ?> · DV <?= formatPrice($commValidSvcBase) ?> (<?= (int)$sum['valid_count'] ?>/<?= (int)$sum['count'] ?> đơn)</div>
+    <section class="ha-grad-grid-5" aria-label="Tổng quan tài chính hoa hồng">
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Cơ sở tính hợp lệ (trước VAT)</span><span class="adm-stat-ico"><i class="fa-solid fa-file-invoice-dollar"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($scopeValidBase) ?></div>
+            <div class="adm-stat-sub">Phòng <?= formatPrice($commValidRoomBase) ?> · DV <?= formatPrice($commValidSvcBase) ?> (<?= (int)$sum['valid_count'] ?>/<?= (int)$sum['count'] ?> đơn)</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--emerald">
-            <div class="ha-grad-lbl">Thực thu theo bộ lọc</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($scopePaidAmt) ?></div>
-            <div class="ha-grad-sub">Đã hoàn xác nhận: <?= formatPrice($scopeRefAmt) ?></div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Thực thu theo bộ lọc</span><span class="adm-stat-ico"><i class="fa-solid fa-wallet"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($scopePaidAmt) ?></div>
+            <div class="adm-stat-sub">Đã hoàn xác nhận: <?= formatPrice($scopeRefAmt) ?></div>
         </div>
-        <div class="ha-grad-kpi ha-grad--cyan">
-            <div class="ha-grad-lbl">Hoa hồng dự kiến</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($commEst) ?></div>
-            <div class="ha-grad-sub">Thiếu tỷ lệ (đơn hợp lệ): <?= (int)$missValidCnt ?> đơn</div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Hoa hồng dự kiến</span><span class="adm-stat-ico"><i class="fa-solid fa-percent"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($commEst) ?></div>
+            <div class="adm-stat-sub">Thiếu tỷ lệ (đơn hợp lệ): <?= (int)$missValidCnt ?> đơn</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--orange">
-            <div class="ha-grad-lbl">Hoa hồng thực nhận</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($commAct) ?></div>
-            <div class="ha-grad-sub">KS cấu hình tỷ lệ: <?= $cfgHotels ?>/<?= $totScopeHotels ?></div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Hoa hồng thực nhận</span><span class="adm-stat-ico"><i class="fa-solid fa-sack-dollar"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($commAct) ?></div>
+            <div class="adm-stat-sub">KS cấu hình tỷ lệ: <?= $cfgHotels ?>/<?= $totScopeHotels ?></div>
         </div>
-        <div class="ha-grad-kpi ha-grad--teal">
-            <div class="ha-grad-lbl">Phần chuyển KS (ước tính)</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($partnerNetEst) ?></div>
-            <div class="ha-grad-sub">Chờ chi kỳ: <?= formatPrice($settlementData['pending_payout_total']) ?></div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Phần chuyển KS (ước tính)</span><span class="adm-stat-ico"><i class="fa-solid fa-building-columns"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($partnerNetEst) ?></div>
+            <div class="adm-stat-sub">Chờ chi kỳ: <?= formatPrice($settlementData['pending_payout_total']) ?></div>
         </div>
     </section>
 
@@ -557,21 +552,14 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
     <!-- Filter Bar (Hình 5.30) -->
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/hoa-hong/" class="adm-filter-bar adm-filter-bar--auto">
+            <input type="hidden" name="scope" value="<?= e($dataScope) ?>">
             <div class="adm-filter-field">
-                <label class="ha-label">Phạm vi dữ liệu</label>
-                <select name="scope" class="ha-select">
-                    <?php foreach ($scopeOptions as $scKey => $scInfo): ?>
-                    <option value="<?= e($scKey) ?>" <?= $dataScope === $scKey ? 'selected' : '' ?>><?= e((string)$scInfo['label']) ?></option>
-                    <?php endforeach; ?>
-                </select>
+                <label class="ha-label" for="hhFilterQ">Từ khóa</label>
+                <input id="hhFilterQ" type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Mã đơn, khách sạn, đối tác...">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Từ khóa</label>
-                <input type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Mã đơn, khách sạn, đối tác...">
-            </div>
-            <div class="adm-filter-field">
-                <label class="ha-label">Khách sạn</label>
-                <select name="hotel_id" class="ha-select">
+                <label class="ha-label" for="hhFilterHotel">Khách sạn</label>
+                <select id="hhFilterHotel" name="hotel_id" class="ha-select">
                     <option value="0">Tất cả khách sạn (<?= count($hotels) ?>)</option>
                     <?php foreach ($hotels as $h): ?>
                     <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $filters['hotel_id'] ? 'selected' : '' ?>>
@@ -581,8 +569,8 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Trạng thái ghi nhận</label>
-                <select name="status" class="ha-select">
+                <label class="ha-label" for="hhFilterStatus">Trạng thái ghi nhận</label>
+                <select id="hhFilterStatus" name="status" class="ha-select">
                     <option value="">Tất cả trạng thái</option>
                     <?php foreach (['chua_cau_hinh', 'chua_du_dieu_kien', 'du_kien_dat_coc', 'du_dieu_kien', 'da_huy_hoac_hoan'] as $sc):
                         $sm = getCommissionStatusMeta($sc);
@@ -592,12 +580,12 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Từ ngày</label>
-                <input type="date" name="from_date" class="ha-input" value="<?= e($filters['from_date']) ?>">
+                <label class="ha-label" for="hhFilterFrom">Từ ngày</label>
+                <input id="hhFilterFrom" type="date" name="from_date" class="ha-input" value="<?= e($filters['from_date']) ?>">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Đến ngày</label>
-                <input type="date" name="to_date" class="ha-input" value="<?= e($filters['to_date']) ?>">
+                <label class="ha-label" for="hhFilterTo">Đến ngày</label>
+                <input id="hhFilterTo" type="date" name="to_date" class="ha-input" value="<?= e($filters['to_date']) ?>">
             </div>
             <div class="adm-filter-actions">
                 <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-filter"></i> Lọc</button>
@@ -622,8 +610,8 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
             <input type="hidden" name="action" value="save_rate">
             <div class="adm-filter-field" style="min-width:210px">
-                <label class="ha-label">Khách sạn *</label>
-                <select name="ma_khach_san" required class="ha-select">
+                <label class="ha-label" for="hhRateHotel">Khách sạn *</label>
+                <select id="hhRateHotel" name="ma_khach_san" required class="ha-select">
                     <?php foreach ($hotels as $h): ?>
                     <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $filters['hotel_id'] ? 'selected' : '' ?>>
                         #<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?>
@@ -632,27 +620,27 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Tỷ lệ (0,1–50%) *</label>
-                <input type="number" name="ty_le_phan_tram" step="0.1" min="0.1" max="50" required placeholder="VD: 12.0" class="ha-input">
+                <label class="ha-label" for="hhRatePct">Tỷ lệ (0,1–50%) *</label>
+                <input id="hhRatePct" type="number" name="ty_le_phan_tram" step="0.1" min="0.1" max="50" required placeholder="VD: 12.0" class="ha-input">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Hiệu lực từ ngày *</label>
-                <input type="date" name="ngay_hieu_luc" required value="<?= date('Y-m-d') ?>" class="ha-input">
+                <label class="ha-label" for="hhRateFrom">Hiệu lực từ ngày *</label>
+                <input id="hhRateFrom" type="date" name="ngay_hieu_luc" required value="<?= date('Y-m-d') ?>" class="ha-input">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Hiệu lực đến ngày (tùy chọn)</label>
-                <input type="date" name="hieu_luc_den" class="ha-input">
+                <label class="ha-label" for="hhRateTo">Hiệu lực đến ngày (tùy chọn)</label>
+                <input id="hhRateTo" type="date" name="hieu_luc_den" class="ha-input">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Trạng thái áp dụng</label>
-                <select name="trang_thai" class="ha-select">
+                <label class="ha-label" for="hhRateStatus">Trạng thái áp dụng</label>
+                <select id="hhRateStatus" name="trang_thai" class="ha-select">
                     <option value="active">Đang áp dụng</option>
                     <option value="inactive">Ngưng áp dụng</option>
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Ghi chú hợp đồng</label>
-                <input type="text" name="ghi_chu" placeholder="VD: Phụ lục hợp đồng Q4/2026" class="ha-input">
+                <label class="ha-label" for="hhRateNote">Ghi chú hợp đồng</label>
+                <input id="hhRateNote" type="text" name="ghi_chu" placeholder="VD: Phụ lục hợp đồng Q4/2026" class="ha-input">
             </div>
             <div class="adm-filter-actions">
                 <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-floppy-disk"></i> Lưu tỷ lệ</button>
@@ -828,24 +816,24 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
             <input type="hidden" name="action" value="create_settlement">
             <div class="adm-filter-field" style="min-width:210px">
-                <label class="ha-label">Khách sạn đối soát *</label>
-                <select name="ma_khach_san" required class="ha-select">
+                <label class="ha-label" for="hhSettleHotel">Khách sạn đối soát *</label>
+                <select id="hhSettleHotel" name="ma_khach_san" required class="ha-select">
                     <?php foreach ($hotels as $h): ?>
                     <option value="<?= (int)$h['Ma_Khach_San'] ?>">#<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Từ ngày *</label>
-                <input type="date" name="tu_ngay" value="<?= date('Y-m-01') ?>" required class="ha-input">
+                <label class="ha-label" for="hhSettleFrom">Từ ngày *</label>
+                <input id="hhSettleFrom" type="date" name="tu_ngay" value="<?= date('Y-m-01') ?>" required class="ha-input">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Đến ngày *</label>
-                <input type="date" name="den_ngay" value="<?= date('Y-m-d') ?>" required class="ha-input">
+                <label class="ha-label" for="hhSettleTo">Đến ngày *</label>
+                <input id="hhSettleTo" type="date" name="den_ngay" value="<?= date('Y-m-d') ?>" required class="ha-input">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Ghi chú kỳ</label>
-                <input type="text" name="ghi_chu" placeholder="VD: Đối soát tháng <?= date('m/Y') ?>" class="ha-input">
+                <label class="ha-label" for="hhSettleNote">Ghi chú kỳ</label>
+                <input id="hhSettleNote" type="text" name="ghi_chu" placeholder="VD: Đối soát tháng <?= date('m/Y') ?>" class="ha-input">
             </div>
             <div class="adm-filter-actions">
                 <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-plus"></i> Tạo kỳ đối soát</button>
@@ -919,8 +907,9 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
                                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                                 <input type="hidden" name="action" value="confirm_payout">
                                 <input type="hidden" name="ma_ky_quyet_toan" value="<?= $pid ?>">
-                                <input type="text" name="ma_chung_tu" placeholder="Mã chứng từ..." required class="ha-input" style="width:128px;padding:5px 8px;font-size:12px">
-                                <button type="submit" class="ha-btn ha-btn--emerald ha-btn--sm">Xác nhận chi</button>
+                                <label class="sr-only" for="hhChungTu_<?= $pid ?>">Mã chứng từ chuyển tiền kỳ #<?= $pid ?></label>
+                                <input id="hhChungTu_<?= $pid ?>" type="text" name="ma_chung_tu" placeholder="Mã chứng từ..." required class="ha-input" style="width:128px;padding:5px 8px;font-size:12px">
+                                <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm">Xác nhận chi</button>
                             </form>
                             <form method="POST" style="display:inline" data-adm-confirm="Bạn muốn hủy kỳ quyết toán #<?= $pid ?> và giải phóng các đơn liên quan?" data-adm-confirm-title="Hủy kỳ quyết toán" data-adm-confirm-tone="danger">
                                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">

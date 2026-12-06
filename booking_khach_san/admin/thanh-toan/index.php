@@ -389,58 +389,47 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
     </div>
     <?php endif; ?>
 
-    <!-- 5-Metric Financial Reconciliation Strip -->
-    <section class="ha-grad-grid-5">
-        <div class="ha-grad-kpi ha-grad--blue">
-            <div class="ha-grad-lbl">Tổng giá trị đơn hợp lệ (GMV)</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($gmvSummary['valid_gmv']) ?></div>
-            <div class="ha-grad-sub"><?= number_format($gmvSummary['valid_bookings']) ?> hợp lệ / <?= number_format($gmvSummary['total_bookings']) ?> đơn (<?= number_format($gmvSummary['cancelled_bookings']) ?> hủy)</div>
+    <!-- 5-Metric Financial Reconciliation Strip (Calm neutral white cards) -->
+    <section class="ha-grad-grid-5" aria-label="Tổng quan tài chính thanh toán">
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Tổng giá trị đơn hợp lệ (GMV)</span><span class="adm-stat-ico"><i class="fa-solid fa-file-invoice-dollar"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($gmvSummary['valid_gmv']) ?></div>
+            <div class="adm-stat-sub"><?= number_format($gmvSummary['valid_bookings']) ?> hợp lệ / <?= number_format($gmvSummary['total_bookings']) ?> đơn (<?= number_format($gmvSummary['cancelled_bookings']) ?> hủy)</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--emerald">
-            <div class="ha-grad-lbl">Tiền thực thu thuần</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($summary['net_collected']) ?></div>
-            <div class="ha-grad-sub"><?= (int)$summary['thanh_cong_cnt'] ?> GD thành công · Sandbox: <?= formatPrice($summary['by_class']['test']['collected']) ?></div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Tiền thực thu thuần</span><span class="adm-stat-ico"><i class="fa-solid fa-sack-dollar"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($summary['net_collected']) ?></div>
+            <div class="adm-stat-sub"><?= (int)$summary['thanh_cong_cnt'] ?> GD thành công · Sandbox: <?= formatPrice($summary['by_class']['test']['collected']) ?></div>
         </div>
-        <div class="ha-grad-kpi ha-grad--violet">
-            <div class="ha-grad-lbl">Công nợ còn phải thu</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($summary['receivables']['total']) ?></div>
-            <div class="ha-grad-sub">Sắp tới: <?= formatPrice($summary['receivables']['upcoming']) ?> · Quá hạn: <?= formatPrice($summary['receivables']['overdue']) ?></div>
+        <div class="adm-stat-card<?= (float)$summary['receivables']['overdue'] > 0 ? ' ha-kpi-accent--warn' : '' ?>">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Công nợ còn phải thu</span><span class="adm-stat-ico"><i class="fa-solid fa-hourglass-half"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($summary['receivables']['total']) ?></div>
+            <div class="adm-stat-sub">Sắp tới: <?= formatPrice($summary['receivables']['upcoming']) ?> · Quá hạn: <?= formatPrice($summary['receivables']['overdue']) ?></div>
         </div>
-        <div class="ha-grad-kpi ha-grad--amber">
-            <div class="ha-grad-lbl">Chờ thanh toán (<?= (int)$summary['cho_thanh_toan_cnt'] ?> GD)</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($summary['cho_thanh_toan']) ?></div>
-            <div class="ha-grad-sub">Trong hạn: <?= formatPrice($summary['pending_active_dedup_sum']) ?> · Quá hạn/Hủy: <?= formatPrice($summary['pending_expired_sum'] + $summary['pending_cancelled_sum']) ?></div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Chờ thanh toán (<?= (int)$summary['cho_thanh_toan_cnt'] ?> GD)</span><span class="adm-stat-ico"><i class="fa-solid fa-clock"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($summary['cho_thanh_toan']) ?></div>
+            <div class="adm-stat-sub">Trong hạn: <?= formatPrice($summary['pending_active_dedup_sum']) ?> · Quá hạn/Hủy: <?= formatPrice($summary['pending_expired_sum'] + $summary['pending_cancelled_sum']) ?></div>
         </div>
-        <div class="ha-grad-kpi ha-grad--coral">
-            <div class="ha-grad-lbl">Thất bại &amp; Hoàn lịch sử</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($summary['that_bai']) ?></div>
-            <div class="ha-grad-sub">Thất bại: <?= (int)$summary['that_bai_cnt'] ?> (cũ đã thu: <?= (int)$summary['failed_superseded_cnt'] ?>) · Hoàn LS: <?= (int)$summary['unverified_hoan_count'] ?></div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Thất bại &amp; Hoàn lịch sử</span><span class="adm-stat-ico"><i class="fa-solid fa-circle-xmark"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($summary['that_bai']) ?></div>
+            <div class="adm-stat-sub">Thất bại: <?= (int)$summary['that_bai_cnt'] ?> (cũ đã thu: <?= (int)$summary['failed_superseded_cnt'] ?>) · Hoàn LS: <?= (int)$summary['unverified_hoan_count'] ?></div>
         </div>
     </section>
 
-    <!-- Data Classification & Reconciliation Summary Strip -->
-    <section class="adm-stat-strip-4">
-        <div class="adm-stat-card">
-            <div class="ha-field-lbl">Thương mại xác minh</div>
-            <div class="ha-field-val" style="font-size:16px;color:#059669"><?= formatPrice($summary['by_class']['actual']['collected']) ?></div>
-            <div style="font-size:11.5px;color:#64748b"><?= (int)$summary['by_class']['actual']['cnt'] ?> giao dịch thực tế</div>
-        </div>
-        <div class="adm-stat-card">
-            <div class="ha-field-lbl">Dữ liệu lịch sử (chưa xác minh)</div>
-            <div class="ha-field-val" style="font-size:16px;color:#b45309"><?= formatPrice($summary['by_class']['historical']['collected']) ?></div>
-            <div style="font-size:11.5px;color:#64748b"><?= (int)$summary['by_class']['historical']['cnt'] ?> GD lịch sử thành công</div>
-        </div>
-        <div class="adm-stat-card">
-            <div class="ha-field-lbl">Kiểm thử VNPay Sandbox</div>
-            <div class="ha-field-val" style="font-size:16px;color:#0284c7"><?= formatPrice($summary['by_class']['test']['collected']) ?></div>
-            <div style="font-size:11.5px;color:#64748b"><?= (int)$summary['by_class']['test']['cnt'] ?> GD Sandbox (LIVE tắt)</div>
-        </div>
-        <div class="adm-stat-card">
-            <div class="ha-field-lbl">Hoàn tiền xác nhận / Lịch sử</div>
-            <div class="ha-field-val" style="font-size:16px;color:#6d28d9"><?= formatPrice($summary['verified_refund_sum']) ?></div>
-            <div style="font-size:11.5px;color:#64748b"><?= (int)$summary['verified_refund_cnt'] ?> chứng từ XN · <?= (int)$summary['unverified_hoan_count'] ?> LS (<?= formatPrice($summary['unverified_hoan_sum']) ?>)</div>
-        </div>
-    </section>
+    <!-- Data Classification & Reconciliation Summary Strip (Calm neutral strip) -->
+    <div class="adm-scope-banner" aria-label="Phân tách nguồn thu thanh toán">
+        <span>
+            <i class="fa-solid fa-scale-balanced" style="color:#0064D2;margin-right:6px"></i>
+            <strong>Thương mại xác minh:</strong> <?= formatPrice($summary['by_class']['actual']['collected']) ?> (<?= (int)$summary['by_class']['actual']['cnt'] ?> GD) ·
+            <strong>VNPay Sandbox:</strong> <?= formatPrice($summary['by_class']['test']['collected']) ?> (<?= (int)$summary['by_class']['test']['cnt'] ?> GD) ·
+            <strong>Lịch sử chưa xác minh:</strong> <?= formatPrice($summary['by_class']['historical']['collected']) ?> (<?= (int)$summary['by_class']['historical']['cnt'] ?> GD)
+        </span>
+        <span style="font-size:12px;color:#64748b">
+            Hoàn xác nhận: <strong><?= formatPrice($summary['verified_refund_sum']) ?></strong> (<?= (int)$summary['verified_refund_cnt'] ?>) · Hoàn LS: <?= (int)$summary['unverified_hoan_count'] ?> (<?= formatPrice($summary['unverified_hoan_sum']) ?>)
+        </span>
+    </div>
 
     <?php if (!empty($payAlerts)): ?>
         <?php if (function_exists('admRenderAlertStack')): ?>
@@ -454,8 +443,8 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/thanh-toan/" class="adm-filter-bar adm-filter-bar--auto">
             <div class="adm-filter-field">
-                <label class="ha-label">Khách sạn</label>
-                <select name="hotel_id" class="ha-select">
+                <label class="ha-label" for="ttFilterHotel">Khách sạn</label>
+                <select id="ttFilterHotel" name="hotel_id" class="ha-select">
                     <option value="0">Tất cả khách sạn (<?= count($hotels) ?>)</option>
                     <?php foreach ($hotels as $h): ?>
                     <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= $filterHotel === (int)$h['Ma_Khach_San'] ? 'selected' : '' ?>>
@@ -465,8 +454,8 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Cổng thanh toán</label>
-                <select name="gateway" class="ha-select">
+                <label class="ha-label" for="ttFilterGw">Cổng thanh toán</label>
+                <select id="ttFilterGw" name="gateway" class="ha-select">
                     <option value="">Tất cả cổng</option>
                     <option value="vnpay" <?= $filterGateway === 'vnpay' ? 'selected' : '' ?>>VNPay</option>
                     <option value="bank_transfer" <?= $filterGateway === 'bank_transfer' ? 'selected' : '' ?>>Chuyển khoản</option>
@@ -475,8 +464,8 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Trạng thái GD</label>
-                <select name="status" class="ha-select">
+                <label class="ha-label" for="ttFilterStatus">Trạng thái GD</label>
+                <select id="ttFilterStatus" name="status" class="ha-select">
                     <option value="">Tất cả trạng thái</option>
                     <?php foreach ($statusBadges as $k => $meta): ?>
                     <option value="<?= e($k) ?>" <?= $filterStatus === $k ? 'selected' : '' ?>><?= e($meta['label']) ?></option>
@@ -484,16 +473,16 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Từ ngày</label>
-                <input type="date" name="from_date" class="ha-input" value="<?= e($fromDate) ?>">
+                <label class="ha-label" for="ttFilterFrom">Từ ngày</label>
+                <input id="ttFilterFrom" type="date" name="from_date" class="ha-input" value="<?= e($fromDate) ?>">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Đến ngày</label>
-                <input type="date" name="to_date" class="ha-input" value="<?= e($toDate) ?>">
+                <label class="ha-label" for="ttFilterTo">Đến ngày</label>
+                <input id="ttFilterTo" type="date" name="to_date" class="ha-input" value="<?= e($toDate) ?>">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Từ khóa</label>
-                <input type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Mã đơn, mã GD, tên khách...">
+                <label class="ha-label" for="ttFilterQ">Từ khóa</label>
+                <input id="ttFilterQ" type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Mã đơn, mã GD, tên khách...">
             </div>
             <div class="adm-filter-actions">
                 <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-filter"></i> Lọc</button>
@@ -531,7 +520,7 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
                         <th>Mã GD &amp; Thời gian</th>
                         <th>Đơn đặt phòng &amp; Khách sạn</th>
                         <th>Cổng &amp; Nguồn dữ liệu</th>
-                        <th style="text-align:right">Số tiền GD / Đơn</th>
+                        <th class="adm-money">Số tiền GD / Đơn</th>
                         <th>Trạng thái &amp; Đối soát</th>
                         <th>Nội dung</th>
                     </tr>
@@ -554,18 +543,18 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
                             : (BASE_URL . 'admin/ho-tro-don/?q=' . urlencode((string)$row['Ma_Don_Dat_Phong']));
                     ?>
                     <tr>
-                        <td>
-                            <div style="font-weight:800;color:#0f172a">#<?= (int)$row['Ma_Thanh_Toan'] ?></div>
+                        <td class="adm-nowrap">
+                            <div style="font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums">#<?= (int)$row['Ma_Thanh_Toan'] ?></div>
                             <?php if (!empty($row['Ma_Giao_Dich'])): ?>
-                                <div style="font-size:11.2px;color:#2563eb;font-weight:700;word-break:break-all"><?= e((string)$row['Ma_Giao_Dich']) ?></div>
+                                <div style="font-size:11.2px;color:#0064D2;font-weight:700;font-family:var(--bo-font-mono,monospace);white-space:nowrap"><?= e((string)$row['Ma_Giao_Dich']) ?></div>
                             <?php endif; ?>
                             <div style="font-size:11.2px;color:#64748b"><?= e($txDateFmt) ?></div>
                         </td>
                         <td>
-                            <a href="<?= e($bookingUrl) ?>" style="font-weight:800;color:#0f172a;text-decoration:none"><?= e((string)$row['Ma_Don_Dat_Phong']) ?></a>
+                            <a href="<?= e($bookingUrl) ?>" class="adm-nowrap" style="font-weight:800;color:#0f172a;text-decoration:none;font-variant-numeric:tabular-nums"><?= e((string)$row['Ma_Don_Dat_Phong']) ?></a>
                             <div style="font-size:12px;color:#334155"><?= e((string)$row['Ten_Nguoi_Lien_He']) ?></div>
                             <div style="font-size:11.5px;color:#64748b"><?= e((string)$row['Ten_Khach_San']) ?></div>
-                            <div style="font-size:11px;color:#1d4ed8;font-weight:700;margin-top:2px">TT Đơn: <?= e($donMeta['label']) ?></div>
+                            <div style="font-size:11px;color:#0064D2;font-weight:600;margin-top:2px">TT Đơn: <?= e($donMeta['label']) ?></div>
                         </td>
                         <td>
                             <div><span class="ha-badge ha-badge--slate"><?= e($gwLabel) ?></span></div>
@@ -573,11 +562,11 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
                                 <span class="ha-badge" style="background:<?= e($classMeta['bg']) ?>;color:<?= e($classMeta['fg']) ?>;font-size:10.5px"><?= e($classMeta['label']) ?></span>
                             </div>
                         </td>
-                        <td style="text-align:right">
-                            <div style="font-weight:800;white-space:nowrap;color:<?= $txSt === 'thanh_cong' ? '#059669' : ($txSt === 'that_bai' ? '#b91c1c' : '#0f172a') ?>">
+                        <td class="adm-money">
+                            <div style="font-weight:800;white-space:nowrap;color:<?= $txSt === 'thanh_cong' ? '#15803D' : ($txSt === 'that_bai' ? '#B91C1C' : '#0F172A') ?>">
                                 <?= formatPrice((float)$row['So_Tien']) ?>
                             </div>
-                            <div style="font-size:11.2px;color:#64748b;white-space:nowrap">Đơn: <?= formatPrice((float)$row['Tong_Tien_Don']) ?></div>
+                            <div style="font-size:11.2px;color:#64748b;white-space:nowrap;font-weight:500">Đơn: <?= formatPrice((float)$row['Tong_Tien_Don']) ?></div>
                         </td>
                         <td>
                             <?php if (function_exists('admRenderStatusBadge')): ?>

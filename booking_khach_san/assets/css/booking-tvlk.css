@@ -23,7 +23,7 @@
     gap: 8px;
     font-size: 13px;
     font-weight: 700;
-    color: #64748b;
+    color: var(--bo-text-muted, #475569);
 }
 .tvb-step__num {
     width: 24px;
@@ -37,10 +37,10 @@
     font-size: 12px;
     font-weight: 800;
 }
-.tvb-step.is-done { color: #059669; }
-.tvb-step.is-done .tvb-step__num { background: #dcfce7; color: #15803d; }
-.tvb-step.is-active { color: #0194f3; }
-.tvb-step.is-active .tvb-step__num { background: #0194f3; color: #ffffff; }
+.tvb-step.is-done { color: var(--bo-success, #15803D); }
+.tvb-step.is-done .tvb-step__num { background: #dcfce7; color: #166534; }
+.tvb-step.is-active { color: var(--bo-primary, #0064D2); }
+.tvb-step.is-active .tvb-step__num { background: var(--bo-primary, #0064D2); color: #ffffff; }
 .tvb-step-sep {
     flex: 1 1 20px;
     max-width: 48px;
@@ -78,7 +78,7 @@
 .tvb-policy-banner {
     background: linear-gradient(180deg, #f0f9ff 0%, #f8fbff 100%);
     border: 1px solid #bae6fd;
-    border-left: 4px solid #0194f3;
+    border-left: 4px solid var(--bo-primary, #0064D2);
     border-radius: 12px;
     padding: 12px 15px;
     margin-bottom: 14px;
@@ -102,9 +102,9 @@
     transition: border-color 0.16s, background 0.16s, box-shadow 0.16s;
 }
 .payment-option--active {
-    border-color: #0194f3 !important;
+    border-color: var(--bo-primary, #0064D2) !important;
     background: #f0f9ff !important;
-    box-shadow: 0 4px 14px rgba(1, 148, 243, 0.1);
+    box-shadow: 0 4px 14px rgba(0, 100, 210, 0.12);
 }
 
 /* ── Right Sticky Summary Card ── */
@@ -143,7 +143,7 @@
     padding: 13px 16px;
     border-radius: 12px;
     border: 0;
-    background: linear-gradient(135deg, #ff5e1f 0%, #ea580c 100%);
+    background: var(--bo-cta, #C2410C);
     color: #ffffff;
     font-size: 15px;
     font-weight: 800;
@@ -152,11 +152,11 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    box-shadow: 0 6px 18px rgba(255, 94, 31, 0.28);
+    box-shadow: 0 6px 18px rgba(194, 65, 12, 0.28);
     transition: background 0.15s, transform 0.15s;
 }
 .booking-submit-btn:hover:not(:disabled) {
-    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+    background: var(--bo-cta-hover, #9A3412);
     transform: translateY(-1px);
 }
 .booking-submit-btn:disabled {

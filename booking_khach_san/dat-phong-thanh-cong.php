@@ -196,6 +196,7 @@ $daThanhToan = $payInfo['da_thanh_toan'];
 $conLai      = $payInfo['con_lai'];
 $tienCoc     = $payInfo['so_tien_can_coc'];
 $depVnShort  = $payInfo['deposit_vn_short'] ?? 'Đặt cọc';
+$customerPayLabel = str_replace('Chờ xác nhận IPN', 'Chờ xác nhận thanh toán', (string)($payInfo['label'] ?? ''));
 
 // [BC172 DEF-CUST-01] Infer payment method from DB booking + latest THANHTOAN when $_GET['pm'] is omitted or invalid
 if ($paymentMethod === '') {
@@ -239,43 +240,43 @@ $pmConfig = [
         'icon_bg'     => '#f0fdf4',
         'title'       => 'Đặt phòng thành công!',
         'subtitle'    => 'Đặt phòng của bạn đã được ghi nhận. Vui lòng thanh toán khi nhận phòng.',
-        'status_text' => $payInfo['label'],
+        'status_text' => $customerPayLabel,
         'status_icon' => $payInfo['icon'],
-        'status_color'=> '#d97706',
-        'pay_note'    => '<i class="fa-solid fa-hotel"></i> Số tiền cần thanh toán tại khách sạn: <strong>' . formatPrice($conLai) . '</strong>.',
+        'status_color'=> '#B45309',
+        'pay_note'    => '<i class="fa-solid fa-hotel"></i> Số tiền cần thanh toán tại khách sạn: <strong class="bo-tabular">' . formatPrice($conLai) . '</strong>.',
         'pay_note_bg' => '#f0fdf4',
         'pay_note_color' => '#15803d',
     ],
     'deposit' => [
         'icon'        => 'fa-hand-holding-dollar',
-        'icon_color'  => '#ea580c',
+        'icon_color'  => '#C2410C',
         'icon_bg'     => '#fff7ed',
         'title'       => ($payInfo['status'] === 'dat_coc') ? ('Đã xác nhận ' . $depVnShort . '!') : ('Đặt phòng thành công (Chờ xác nhận ' . $depVnShort . ')!'),
         'subtitle'    => ($payInfo['status'] === 'dat_coc')
             ? ('Khoản ' . $depVnShort . ' đã được xác nhận.')
-            : ('Đơn đặt phòng đã được ghi nhận với hình thức ' . $depVnShort . '. Trạng thái hiện tại: ' . $payInfo['label'] . '.'),
-        'status_text' => $payInfo['label'],
+            : ('Đơn đặt phòng đã được ghi nhận với hình thức ' . $depVnShort . '. Trạng thái hiện tại: ' . $customerPayLabel . '.'),
+        'status_text' => $customerPayLabel,
         'status_icon' => $payInfo['icon'],
-        'status_color'=> '#ea580c',
+        'status_color'=> '#C2410C',
         'pay_note'    => null, // render riêng
         'pay_note_bg' => '#fff7ed',
         'pay_note_color' => '#9a3412',
     ],
     'full_payment' => [
         'icon'        => ($payInfo['status'] === 'da_thanh_toan') ? 'fa-circle-check' : 'fa-clock',
-        'icon_color'  => '#0194f3',
-        'icon_bg'     => '#e6f3fe',
+        'icon_color'  => '#0064D2',
+        'icon_bg'     => '#EFF6FF',
         'title'       => ($payInfo['status'] === 'da_thanh_toan') ? 'Thanh toán thành công!' : 'Đặt phòng thành công (Chờ xác nhận thanh toán)!',
         'subtitle'    => ($payInfo['status'] === 'da_thanh_toan')
             ? 'Đặt phòng và thanh toán toàn bộ đã được xác nhận.'
-            : 'Đơn đặt phòng đã được ghi nhận. Hệ thống chưa tự động đánh dấu đã thanh toán khi chưa có xác nhận giao dịch.',
-        'status_text' => $payInfo['label'],
+            : 'Đơn đặt phòng đã được ghi nhận. Trạng thái sẽ tự động cập nhật ngay khi giao dịch được xác nhận.',
+        'status_text' => $customerPayLabel,
         'status_icon' => $payInfo['icon'],
-        'status_color'=> '#0194f3',
+        'status_color'=> '#0064D2',
         'pay_note'    => ($payInfo['status'] === 'da_thanh_toan')
-            ? '<i class="fa-solid fa-circle-check"></i> Đã thanh toán đủ <strong>' . formatPrice($daThanhToan) . '</strong>.'
-            : '<i class="fa-solid fa-clock"></i> Trạng thái: <strong>' . e($payInfo['label']) . '</strong>. Số tiền còn phải thanh toán: <strong>' . formatPrice($conLai) . '</strong>.',
-        'pay_note_bg' => '#e6f3fe',
+            ? '<i class="fa-solid fa-circle-check"></i> Đã thanh toán đủ <strong class="bo-tabular">' . formatPrice($daThanhToan) . '</strong>.'
+            : '<i class="fa-solid fa-clock"></i> Trạng thái: <strong>' . e($customerPayLabel) . '</strong>. Số tiền còn phải thanh toán: <strong class="bo-tabular">' . formatPrice($conLai) . '</strong>.',
+        'pay_note_bg' => '#EFF6FF',
         'pay_note_color' => '#1e40af',
     ],
     'vnpay_deposit' => [
@@ -284,10 +285,10 @@ $pmConfig = [
             : (($payInfo['status'] === 'dat_coc') ? 'fa-circle-check' : ((in_array($vnpayStatus, ['cancelled', 'failed', 'amount_mismatch', 'invalid_signature'], true)) ? 'fa-circle-xmark' : 'fa-building-columns')),
         'icon_color'  => ($vnpayStatus === 'late_reconciliation_required')
             ? '#b45309'
-            : (($payInfo['status'] === 'dat_coc') ? '#16a34a' : (in_array($vnpayStatus, ['cancelled', 'failed', 'amount_mismatch', 'invalid_signature'], true) ? '#dc2626' : '#1d4ed8')),
+            : (($payInfo['status'] === 'dat_coc') ? '#15803D' : (in_array($vnpayStatus, ['cancelled', 'failed', 'amount_mismatch', 'invalid_signature'], true) ? '#B91C1C' : '#0064D2')),
         'icon_bg'     => ($vnpayStatus === 'late_reconciliation_required')
             ? '#fef3c7'
-            : (($payInfo['status'] === 'dat_coc') ? '#f0fdf4' : (in_array($vnpayStatus, ['cancelled', 'failed', 'amount_mismatch', 'invalid_signature'], true) ? '#fef2f2' : '#eef2ff')),
+            : (($payInfo['status'] === 'dat_coc') ? '#f0fdf4' : (in_array($vnpayStatus, ['cancelled', 'failed', 'amount_mismatch', 'invalid_signature'], true) ? '#fef2f2' : '#EFF6FF')),
         'title'       => ($vnpayStatus === 'late_reconciliation_required')
             ? 'Thanh toán đến sau khi hết hạn giữ chỗ — Đã ghi nhận đối soát'
             : (($payInfo['status'] === 'dat_coc')
@@ -298,19 +299,19 @@ $pmConfig = [
                         ? 'Giao dịch đặt cọc VNPAY chưa thành công'
                         : ('Đơn đặt phòng đang chờ ' . $depVnShort . ' qua VNPAY')))),
         'subtitle'    => ($vnpayStatus === 'late_reconciliation_required')
-            ? 'Giao dịch VNPAY đã được xác nhận sau thời điểm đơn hết hạn giữ chỗ và tự động hủy. Bằng chứng thanh toán đã được chuyển cho Quản trị viên đối soát và hoàn tiền.'
+            ? 'Giao dịch VNPAY được ghi nhận sau thời điểm đơn hết hạn giữ chỗ và tự động hủy. Thông tin giao dịch đã được chuyển cho bộ phận hỗ trợ đối soát và hoàn tiền.'
             : (($payInfo['status'] === 'dat_coc')
-                ? ('Hệ thống đã xác thực server-to-server khoản ' . $depVnShort . ' qua VNPAY (IPN/QueryDR). Vui lòng thanh toán phần còn lại đúng thời hạn.')
+                ? ('Khoản ' . $depVnShort . ' qua VNPAY đã được xác nhận thành công. Vui lòng thanh toán phần còn lại đúng thời hạn.')
                 : (($vnpayStatus === 'pending_ipn')
-                    ? 'Trình duyệt đã quay lại từ VNPAY Sandbox và đang chờ xác nhận server-to-server từ máy chủ VNPAY (hệ thống không tự đánh dấu đã cọc tại Return URL).'
+                    ? 'Hệ thống đã tiếp nhận phản hồi từ VNPAY và đang chờ xác nhận giao dịch hoàn tất.'
                     : (in_array($vnpayStatus, ['cancelled', 'failed'], true)
-                        ? 'Đơn đặt phòng vẫn giữ nguyên trạng thái Chưa đặt cọc. Bạn có thể thử lại an toàn bằng mã giao dịch mới bên dưới.'
-                        : 'Trạng thái thanh toán hiện tại: ' . $payInfo['label'] . '.'))),
-        'status_text' => $payInfo['label'],
+                        ? 'Đơn đặt phòng vẫn giữ nguyên trạng thái Chưa đặt cọc. Bạn có thể thử thanh toán lại an toàn bên dưới.'
+                        : 'Trạng thái thanh toán hiện tại: ' . $customerPayLabel . '.'))),
+        'status_text' => $customerPayLabel,
         'status_icon' => $payInfo['icon'],
-        'status_color'=> ($vnpayStatus === 'late_reconciliation_required') ? '#b45309' : (($payInfo['status'] === 'dat_coc') ? '#16a34a' : '#1d4ed8'),
+        'status_color'=> ($vnpayStatus === 'late_reconciliation_required') ? '#b45309' : (($payInfo['status'] === 'dat_coc') ? '#15803D' : '#0064D2'),
         'pay_note'    => null,
-        'pay_note_bg' => ($vnpayStatus === 'late_reconciliation_required') ? '#fffbeb' : '#eef2ff',
+        'pay_note_bg' => ($vnpayStatus === 'late_reconciliation_required') ? '#fffbeb' : '#EFF6FF',
         'pay_note_color' => ($vnpayStatus === 'late_reconciliation_required') ? '#92400e' : '#1e3a8a',
     ],
     'vnpay_full' => [
@@ -319,35 +320,51 @@ $pmConfig = [
             : (($payInfo['status'] === 'da_thanh_toan') ? 'fa-circle-check' : (($payInfo['status'] === 'that_bai') ? 'fa-circle-xmark' : 'fa-credit-card')),
         'icon_color'  => ($vnpayStatus === 'late_reconciliation_required')
             ? '#b45309'
-            : (($payInfo['status'] === 'that_bai') ? '#dc2626' : (($payInfo['status'] === 'da_thanh_toan') ? '#16a34a' : '#0e7490')),
+            : (($payInfo['status'] === 'that_bai') ? '#B91C1C' : (($payInfo['status'] === 'da_thanh_toan') ? '#15803D' : '#0064D2')),
         'icon_bg'     => ($vnpayStatus === 'late_reconciliation_required')
             ? '#fef3c7'
-            : (($payInfo['status'] === 'that_bai') ? '#fef2f2' : (($payInfo['status'] === 'da_thanh_toan') ? '#f0fdf4' : '#ecfeff')),
+            : (($payInfo['status'] === 'that_bai') ? '#fef2f2' : (($payInfo['status'] === 'da_thanh_toan') ? '#f0fdf4' : '#EFF6FF')),
         'title'       => ($vnpayStatus === 'late_reconciliation_required')
             ? 'Thanh toán đến sau khi hết hạn giữ chỗ — Đã ghi nhận đối soát'
-            : (($payInfo['status'] === 'da_thanh_toan') ? 'Thanh toán VNPay thành công!' : (($payInfo['status'] === 'that_bai') ? 'Thanh toán VNPay thất bại' : 'Đơn đặt phòng đang chờ thanh toán VNPay')),
+            : (($payInfo['status'] === 'da_thanh_toan') ? 'Thanh toán VNPAY thành công!' : (($payInfo['status'] === 'that_bai') ? 'Thanh toán VNPAY chưa thành công' : 'Đơn đặt phòng đang chờ thanh toán VNPAY')),
         'subtitle'    => ($vnpayStatus === 'late_reconciliation_required')
-            ? 'Giao dịch VNPAY đã được xác nhận sau thời điểm đơn hết hạn giữ chỗ và tự động hủy. Bằng chứng thanh toán đã được chuyển cho Quản trị viên đối soát và hoàn tiền.'
+            ? 'Giao dịch VNPAY được ghi nhận sau thời điểm đơn hết hạn giữ chỗ và tự động hủy. Thông tin giao dịch đã được chuyển cho bộ phận hỗ trợ đối soát và hoàn tiền.'
             : (($payInfo['status'] === 'da_thanh_toan')
-                ? 'Hệ thống đã xác thực server-to-server thanh toán đầy đủ cho đơn đặt phòng của bạn qua VNPAY (IPN/QueryDR).'
+                ? 'Thanh toán đầy đủ cho đơn đặt phòng của bạn qua cổng VNPAY đã được xác nhận thành công.'
                 : (($vnpayStatus === 'pending_ipn')
-                    ? 'Giao dịch đã trở về từ VNPay và đang chờ xác nhận server-to-server từ máy chủ VNPAY.'
-                    : 'Hệ thống chỉ ghi nhận thanh toán khi nhận được xác thực server-to-server hợp lệ từ VNPay.')),
-        'status_text' => $payInfo['label'],
+                    ? 'Hệ thống đã tiếp nhận phản hồi từ VNPAY và đang chờ xác nhận giao dịch hoàn tất.'
+                    : 'Trạng thái thanh toán sẽ tự động cập nhật ngay khi cổng VNPAY xác nhận giao dịch hoàn tất.')),
+        'status_text' => $customerPayLabel,
         'status_icon' => $payInfo['icon'],
-        'status_color'=> ($vnpayStatus === 'late_reconciliation_required') ? '#b45309' : (($payInfo['status'] === 'da_thanh_toan') ? '#16a34a' : '#0e7490'),
+        'status_color'=> ($vnpayStatus === 'late_reconciliation_required') ? '#b45309' : (($payInfo['status'] === 'da_thanh_toan') ? '#15803D' : '#0064D2'),
         'pay_note'    => ($vnpayStatus === 'late_reconciliation_required')
-            ? '<i class="fa-solid fa-triangle-exclamation"></i> Đơn đã hết hạn giữ chỗ trước khi VNPAY xác nhận giao dịch. Bằng chứng thanh toán đã được lưu để Quản trị viên đối soát và hoàn tiền.'
+            ? '<i class="fa-solid fa-triangle-exclamation"></i> Đơn đã hết hạn giữ chỗ trước khi VNPAY xác nhận giao dịch. Thông tin thanh toán đã được lưu để bộ phận hỗ trợ đối soát và hoàn tiền.'
             : (($payInfo['status'] === 'da_thanh_toan')
-                ? '<i class="fa-solid fa-circle-check"></i> Đã thanh toán đủ <strong>' . formatPrice($daThanhToan) . '</strong> qua VNPay (xác thực server-to-server).'
-                : '<i class="fa-solid fa-clock"></i> Trạng thái: <strong>' . e($payInfo['label']) . '</strong>. Số tiền còn phải thanh toán: <strong>' . formatPrice($conLai) . '</strong>.'),
-        'pay_note_bg' => ($vnpayStatus === 'late_reconciliation_required') ? '#fffbeb' : '#ecfeff',
-        'pay_note_color' => ($vnpayStatus === 'late_reconciliation_required') ? '#92400e' : '#155e75',
+                ? '<i class="fa-solid fa-circle-check"></i> Đã thanh toán đủ <strong class="bo-tabular">' . formatPrice($daThanhToan) . '</strong> qua cổng thanh toán VNPAY.'
+                : '<i class="fa-solid fa-clock"></i> Trạng thái: <strong>' . e($customerPayLabel) . '</strong>. Số tiền còn phải thanh toán: <strong class="bo-tabular">' . formatPrice($conLai) . '</strong>.'),
+        'pay_note_bg' => ($vnpayStatus === 'late_reconciliation_required') ? '#fffbeb' : '#EFF6FF',
+        'pay_note_color' => ($vnpayStatus === 'late_reconciliation_required') ? '#92400e' : '#1e3a8a',
     ],
 ];
 $cfg = $pmConfig[$paymentMethod];
+$isBookingCancelled = ($datPhong && (($datPhong['Trang_Thai_Dat_Phong'] ?? '') === 'da_huy'));
+if ($isBookingCancelled) {
+    $cfg = [
+        'icon'           => 'fa-ban',
+        'icon_color'     => '#B91C1C',
+        'icon_bg'        => '#FEF2F2',
+        'title'          => 'Đơn đặt phòng đã được hủy',
+        'subtitle'       => 'Đơn đặt phòng này đã hủy và không còn yêu cầu thanh toán. Bạn có thể kiểm tra chi tiết hoàn tiền (nếu có) trong mục chi tiết đơn.',
+        'status_text'    => 'Đã hủy',
+        'status_icon'    => 'fa-ban',
+        'status_color'   => '#B91C1C',
+        'pay_note'       => '<i class="fa-solid fa-ban" aria-hidden="true"></i> Đơn đặt phòng đã được hủy — không còn khoản thanh toán nào cần thực hiện.',
+        'pay_note_bg'    => '#FEF2F2',
+        'pay_note_color' => '#991B1B',
+    ];
+}
 
-$pageTitle = 'Đặt phòng thành công – ' . SITE_NAME;
+$pageTitle = $isBookingCancelled ? ('Đơn đặt phòng đã hủy – ' . SITE_NAME) : ('Đặt phòng thành công – ' . SITE_NAME);
 include 'includes/header.php';
 include 'includes/navbar.php';
 ?>
@@ -383,16 +400,16 @@ include 'includes/navbar.php';
     <!-- Mã đặt phòng + trạng thái -->
     <div class="booking-code-box">
         <span class="bc-label">Mã đặt phòng BookingOne</span>
-        <span class="bc-code"><?= e($datPhong['Ma_Don_Dat_Phong']) ?></span>
+        <span class="bc-code bo-col-code"><?= e($datPhong['Ma_Don_Dat_Phong']) ?></span>
         <span class="bc-status" style="color:<?= $cfg['status_color'] ?>">
-            <i class="fa-solid <?= $cfg['status_icon'] ?>"></i> <?= $cfg['status_text'] ?>
+            <i class="fa-solid <?= $cfg['status_icon'] ?>" aria-hidden="true"></i> <?= e($cfg['status_text']) ?>
         </span>
         <div style="width:100%;margin-top:6px;font-size:12.5px;color:#475569">
-            Mã xác nhận từ Khách sạn (PMS):
+            Mã xác nhận từ khách sạn:
             <?php if (!empty($datPhong['Ma_Xac_Nhan_Khach_San'])): ?>
-                <strong style="color:#0369a1;background:#e0f2fe;padding:2px 8px;border-radius:6px"><?= e($datPhong['Ma_Xac_Nhan_Khach_San']) ?></strong>
+                <strong class="bo-col-code" style="color:var(--bo-primary,#0064D2);background:var(--bo-primary-soft,#EFF6FF);padding:2px 8px;border-radius:6px"><?= e($datPhong['Ma_Xac_Nhan_Khach_San']) ?></strong>
             <?php else: ?>
-                <span style="color:#d97706;font-weight:600">Chờ bộ phận đặt phòng khách sạn xác nhận</span>
+                <span style="color:#B45309;font-weight:600">Chờ bộ phận đặt phòng khách sạn xác nhận</span>
             <?php endif; ?>
         </div>
     </div>
@@ -536,10 +553,15 @@ include 'includes/navbar.php';
             <span style="font-weight:600"><?= formatPrice($thuePhiHienThi) ?></span>
         </div>
         <?php endif; ?>
-        <?php if ($soTienGiam > 0.01): ?>
+        <?php if ($soTienGiam > 0.01):
+            $dispPromoCode = trim((string)($datPhong['Ma_Code_Giam_Gia'] ?? ''));
+            if (strcasecmp($dispPromoCode, 'DIEM_THUONG') === 0) {
+                $dispPromoCode = 'Điểm thưởng BookingOne';
+            }
+        ?>
         <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
-            <span style="color:#16a34a">Giảm giá khuyến mãi<?= !empty($datPhong['Ma_Code_Giam_Gia']) ? ' (' . e((string)$datPhong['Ma_Code_Giam_Gia']) . ')' : '' ?></span>
-            <span style="font-weight:600;color:#16a34a">-<?= formatPrice($soTienGiam) ?></span>
+            <span style="color:#15803D">Giảm giá khuyến mãi<?= $dispPromoCode !== '' ? ' (' . e($dispPromoCode) . ')' : '' ?></span>
+            <span style="font-weight:600;color:#15803D">-<?= formatPrice($soTienGiam) ?></span>
         </div>
         <?php endif; ?>
         <?php if ($loyaltyRedeemedPts > 0 || $loyaltyDiscountAmt > 0.01): ?>
@@ -556,29 +578,29 @@ include 'includes/navbar.php';
         <?php endif; ?>
         <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
             <span style="color:#64748b">Trạng thái thanh toán</span>
-            <span class="booking-status-badge <?= e($payInfo['class']) ?>"><?= e($payInfo['label']) ?></span>
+            <span class="booking-status-badge <?= e($payInfo['class']) ?>"><i class="fa-solid <?= e($payInfo['icon']) ?>" aria-hidden="true"></i> <?= e($customerPayLabel) ?></span>
         </div>
         <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
             <span style="color:#64748b">Tổng tiền đặt phòng</span>
-            <span style="font-weight:700"><?= formatPrice($tongTien) ?></span>
+            <span class="bo-tabular" style="font-weight:700"><?= formatPrice($tongTien) ?></span>
         </div>
         <?php if ($tienCoc > 0.01 && ($payInfo['chinh_sach_coc'] ?? '') !== 'no_deposit'): ?>
         <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
-            <span style="color:#64748b">Mức cọc xác minh (<?= e($depVnShort) ?>)</span>
-            <span style="font-weight:700;color:#1d4ed8"><?= formatPrice($tienCoc) ?></span>
+            <span style="color:#64748b">Số tiền đặt cọc (<?= e($depVnShort) ?>)</span>
+            <span class="bo-tabular" style="font-weight:700;color:var(--bo-primary,#0064D2)"><?= formatPrice($tienCoc) ?></span>
         </div>
-        <?php if ($payInfo['status'] !== 'dat_coc' && $daThanhToan <= 0.01): ?>
+        <?php if (!$isBookingCancelled && $payInfo['status'] !== 'dat_coc' && $daThanhToan <= 0.01): ?>
         <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
-            <span style="color:#1e3a8a;font-weight:600">Tiền cần chuyển qua VNPAY</span>
-            <span style="font-weight:700;color:#1d4ed8"><?= formatPrice($tienCoc) ?></span>
+            <span style="color:#1e3a8a;font-weight:600">Cần thanh toán qua VNPAY</span>
+            <span class="bo-tabular" style="font-weight:700;color:var(--bo-primary,#0064D2)"><?= formatPrice($tienCoc) ?></span>
         </div>
         <?php endif; ?>
         <?php endif; ?>
         <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
-            <span style="color:#64748b"><?= $payInfo['status'] === 'dat_coc' ? ('Số tiền đã đặt cọc (' . e($depVnShort) . ')') : 'Số tiền đã thanh toán' ?></span>
-            <span style="font-weight:700;color:#16a34a"><?= formatPrice($daThanhToan) ?></span>
+            <span style="color:#475569"><?= $payInfo['status'] === 'dat_coc' ? ('Số tiền đã đặt cọc (' . e($depVnShort) . ')') : 'Số tiền đã thanh toán' ?></span>
+            <span class="bo-tabular" style="font-weight:700;color:#15803D"><?= formatPrice($daThanhToan) ?></span>
         </div>
-        <?php if (!empty($datPhong['Thoi_Han_Thanh_Toan_Coc']) && $payInfo['status'] !== 'dat_coc' && $daThanhToan <= 0.01): ?>
+        <?php if (!$isBookingCancelled && !empty($datPhong['Thoi_Han_Thanh_Toan_Coc']) && $payInfo['status'] !== 'dat_coc' && $daThanhToan <= 0.01): ?>
         <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:13px">
             <span style="color:#64748b">Thời hạn thanh toán cọc</span>
             <span style="font-weight:600;color:#b45309"><?= e(date('H:i d/m/Y', strtotime((string)$datPhong['Thoi_Han_Thanh_Toan_Coc']))) ?></span>
@@ -592,12 +614,12 @@ include 'includes/navbar.php';
         <?php endif; ?>
         <div style="display:flex;justify-content:space-between;padding:12px 0 0;font-size:15px">
             <span style="font-weight:700;color:#1e293b">Số tiền còn lại</span>
-            <span style="font-weight:700;font-size:18px;color:#ea580c"><?= formatPrice($conLai) ?></span>
+            <span class="bo-tabular" style="font-weight:700;font-size:18px;color:var(--bo-cta-text,#C2410C)"><?= formatPrice($conLai) ?></span>
         </div>
         <?php if ((int)($incidentalSummary['count'] ?? 0) > 0): ?>
         <div style="margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1">
             <div style="font-size:12px;font-weight:700;color:#9a3412;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">
-                <i class="fa-solid fa-receipt"></i> Chi phí phát sinh tại khách sạn (<?= (int)$incidentalSummary['count'] ?> mục · tách khỏi tiền phòng OTA)
+                <i class="fa-solid fa-receipt" aria-hidden="true"></i> Chi phí phát sinh tại khách sạn (<?= (int)$incidentalSummary['count'] ?> mục · tính riêng ngoài tiền phòng)
             </div>
             <?php foreach ($incidentalSummary['items'] as $incItem): ?>
             <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px;color:#334155">
@@ -617,61 +639,63 @@ include 'includes/navbar.php';
     <?php if ($vnpayError !== '' || $vnpayStatus !== ''): ?>
     <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px 16px;margin:14px 0;font-size:13.5px;color:#334155;">
         <?php if ($vnpayError === 'not_configured'): ?>
-            <i class="fa-solid fa-triangle-exclamation" style="color:#d97706"></i>
-            VNPay Sandbox chưa được cấu hình <code>VNPAY_TMN_CODE</code> / <code>VNPAY_HASH_SECRET</code>. Đơn đặt phòng giữ trạng thái chưa đặt cọc.
+            <i class="fa-solid fa-triangle-exclamation" style="color:#B45309" aria-hidden="true"></i>
+            Cổng thanh toán trực tuyến hiện tạm bảo trì. Đơn đặt phòng của bạn vẫn được giữ ở trạng thái chờ thanh toán.
         <?php elseif ($vnpayError === 'deposit_already_paid'): ?>
-            <i class="fa-solid fa-shield-halved" style="color:#16a34a"></i>
-            Đơn đặt phòng này đã được xác nhận đặt cọc trước đó — hệ thống chặn đặt cọc trùng.
+            <i class="fa-solid fa-shield-halved" style="color:#15803D" aria-hidden="true"></i>
+            Đơn đặt phòng này đã được xác nhận đặt cọc trước đó — hệ thống chặn thanh toán trùng.
         <?php elseif ($vnpayError === 'duplicate_submit'): ?>
-            <i class="fa-solid fa-clock" style="color:#d97706"></i>
-            Phiên giao dịch VNPAY vừa được tạo cách đây ít giây. Vui lòng chờ vài giây trước khi thử lại bằng mã giao dịch mới.
+            <i class="fa-solid fa-clock" style="color:#B45309" aria-hidden="true"></i>
+            Phiên giao dịch VNPAY vừa được tạo cách đây ít giây. Vui lòng chờ vài giây trước khi thử lại.
         <?php elseif ($vnpayError !== ''): ?>
-            <i class="fa-solid fa-circle-exclamation" style="color:#dc2626"></i>
-            Không thể khởi tạo giao dịch VNPAY (mã: <code><?= e($vnpayError) ?></code>). Trạng thái đơn được giữ nguyên.
+            <i class="fa-solid fa-circle-exclamation" style="color:#B91C1C" aria-hidden="true"></i>
+            Không thể khởi tạo giao dịch VNPAY lúc này. Trạng thái đơn đặt phòng của bạn vẫn được giữ nguyên.
         <?php elseif ($vnpayStatus === 'confirmed'): ?>
-            <i class="fa-solid fa-circle-check" style="color:#16a34a"></i>
-            <strong><?= $conLai <= 0.01 ? 'Thanh toán thành công' : 'Thanh toán đặt cọc thành công' ?></strong> — Giao dịch VNPAY <code><?= e($vnpayTxnRef) ?></code> đã được xác thực hợp lệ server-to-server (IPN/QueryDR). Số tiền đã xác nhận: <strong><?= formatPrice($daThanhToan) ?></strong> (Trạng thái: <strong><?= e($payInfo['label']) ?></strong>).
+            <i class="fa-solid fa-circle-check" style="color:#15803D" aria-hidden="true"></i>
+            <strong><?= $conLai <= 0.01 ? 'Thanh toán thành công' : 'Thanh toán đặt cọc thành công' ?></strong> — Giao dịch VNPAY <code class="bo-col-code"><?= e($vnpayTxnRef) ?></code> đã được xác nhận thành công. Số tiền đã xác nhận: <strong class="bo-tabular"><?= formatPrice($daThanhToan) ?></strong> (Trạng thái: <strong><?= e($customerPayLabel) ?></strong>).
         <?php elseif ($vnpayStatus === 'late_reconciliation_required'): ?>
-            <i class="fa-solid fa-triangle-exclamation" style="color:#b45309"></i>
-            <strong>Thanh toán đến sau khi hết hạn giữ chỗ (Chờ đối soát &amp; hoàn tiền)</strong> — Giao dịch VNPAY <code><?= e($vnpayTxnRef) ?></code> đã được máy chủ VNPAY xác nhận, nhưng đơn đặt phòng đã quá hạn giữ chỗ và tự động hủy trước đó. Hệ thống <strong>không tự hồi sinh đơn đã hủy</strong>; bằng chứng giao dịch đã được ghi nhận để Quản trị viên/Vận hành đối soát và hoàn tiền cho bạn.
+            <i class="fa-solid fa-triangle-exclamation" style="color:#b45309" aria-hidden="true"></i>
+            <strong>Thanh toán đến sau khi hết hạn giữ chỗ (Chờ đối soát &amp; hoàn tiền)</strong> — Giao dịch VNPAY <code class="bo-col-code"><?= e($vnpayTxnRef) ?></code> được ghi nhận sau khi đơn đặt phòng đã quá hạn giữ chỗ và tự động hủy. Thông tin giao dịch đã được chuyển cho bộ phận hỗ trợ đối soát và hoàn tiền cho bạn.
         <?php elseif ($vnpayStatus === 'pending_ipn'): ?>
-            <i class="fa-solid fa-hourglass-half" style="color:#d97706"></i>
-            <strong>Đang xác minh thanh toán</strong> — Trình duyệt đã quay lại từ VNPAY Sandbox (mã <code><?= e($vnpayTxnRef) ?></code>), đang chờ IPN thật từ máy chủ VNPAY xác nhận giao dịch.
+            <i class="fa-solid fa-hourglass-half" style="color:#B45309" aria-hidden="true"></i>
+            <strong>Đang xác nhận giao dịch</strong> — Đã tiếp nhận phản hồi từ VNPAY (mã <code class="bo-col-code"><?= e($vnpayTxnRef) ?></code>). Hệ thống đang chờ xác nhận hoàn tất.
             <form method="POST" action="<?= BASE_URL ?>vnpay-query-status.php" style="display:inline-block;margin-left:8px;">
                 <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
                 <input type="hidden" name="booking_id" value="<?= $bookingId ?>">
                 <input type="hidden" name="txn_ref" value="<?= e($vnpayTxnRef) ?>">
                 <input type="hidden" name="from" value="success">
-                <button type="submit" class="btn btn-outline btn-sm" style="padding:3px 10px;font-size:12px">
-                    <i class="fa-solid fa-rotate"></i> Kiểm tra lại trạng thái (QueryDR)
+                <button type="submit" class="bo-btn bo-btn--secondary bo-btn--sm" style="margin-top:6px">
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i> Cập nhật trạng thái thanh toán
                 </button>
             </form>
             <?php if ($qdrFlashMsg !== ''): ?>
             <div style="margin-top:6px;font-size:12.5px;color:#475569"><?= e($qdrFlashMsg) ?></div>
             <?php endif; ?>
         <?php elseif ($vnpayStatus === 'cancelled'): ?>
-            <i class="fa-solid fa-ban" style="color:#dc2626"></i>
-            Bạn đã hủy giao dịch trên cổng VNPAY (Mã phản hồi: 24 · Mã GD cũ: <code><?= e($vnpayTxnRef) ?></code>). Đơn giữ nguyên trạng thái <strong><?= e($payInfo['label']) ?></strong> — bạn có thể bấm <strong>Đặt cọc <?= formatPrice($tienCoc) ?> qua VNPAY</strong> bên dưới để thử lại bằng mã giao dịch mới.
+            <i class="fa-solid fa-ban" style="color:#B91C1C" aria-hidden="true"></i>
+            Bạn đã hủy giao dịch trên cổng VNPAY (mã giao dịch cũ: <code class="bo-col-code"><?= e($vnpayTxnRef) ?></code>). Đơn giữ nguyên trạng thái <strong><?= e($customerPayLabel) ?></strong> — bạn có thể bấm <strong>Đặt cọc <?= formatPrice($tienCoc) ?> qua VNPAY</strong> bên dưới để thử lại.
         <?php elseif ($vnpayStatus === 'invalid_signature'): ?>
-            <i class="fa-solid fa-shield-exclamation" style="color:#dc2626"></i>
-            Chữ ký phản hồi VNPAY không hợp lệ. Hệ thống giữ nguyên trạng thái chưa đặt cọc.
+            <i class="fa-solid fa-shield-exclamation" style="color:#B91C1C" aria-hidden="true"></i>
+            Phản hồi thanh toán không hợp lệ. Hệ thống giữ nguyên trạng thái chưa đặt cọc.
         <?php elseif ($vnpayStatus === 'rate_limited'): ?>
-            <i class="fa-solid fa-gauge-high" style="color:#b45309"></i>
-            <strong>Giới hạn tần suất kiểm tra giao dịch</strong> — <?= e($qdrFlashMsg !== '' ? $qdrFlashMsg : 'Bạn thao tác kiểm tra QueryDR quá nhanh. Vui lòng chờ vài giây rồi thử lại.') ?>
+            <i class="fa-solid fa-gauge-high" style="color:#b45309" aria-hidden="true"></i>
+            <strong>Giới hạn tần suất kiểm tra giao dịch</strong> — <?= e($qdrFlashMsg !== '' ? $qdrFlashMsg : 'Bạn vừa kiểm tra trạng thái cách đây ít giây. Vui lòng đợi một lát rồi thử lại.') ?>
         <?php elseif ($vnpayStatus === 'failed' || $vnpayStatus === 'amount_mismatch'): ?>
-            <i class="fa-solid fa-circle-xmark" style="color:#dc2626"></i>
-            Giao dịch VNPAY không thành công (mã GD cũ: <code><?= e($vnpayTxnRef) ?></code>). Đơn giữ nguyên trạng thái <strong><?= e($payInfo['label']) ?></strong> — bạn có thể thử lại an toàn bằng mã giao dịch mới bên dưới.
+            <i class="fa-solid fa-circle-xmark" style="color:#B91C1C" aria-hidden="true"></i>
+            Giao dịch VNPAY chưa thành công (mã giao dịch cũ: <code class="bo-col-code"><?= e($vnpayTxnRef) ?></code>). Đơn giữ nguyên trạng thái <strong><?= e($customerPayLabel) ?></strong> — bạn có thể thử thanh toán lại an toàn bên dưới.
         <?php endif; ?>
     </div>
     <?php endif; ?>
 
     <div style="background:<?= $cfg['pay_note_bg'] ?>;border-radius:10px;padding:14px 18px;margin:16px 0;font-size:14px;color:<?= $cfg['pay_note_color'] ?>;line-height:1.6">
-        <?php if ($paymentMethod === 'vnpay_deposit' || in_array(($payInfo['chinh_sach_coc'] ?? ''), ['deposit_percent', 'deposit_fixed'], true)): ?>
+        <?php if ($isBookingCancelled): ?>
+        <?= $cfg['pay_note'] ?>
+        <?php elseif ($paymentMethod === 'vnpay_deposit' || in_array(($payInfo['chinh_sach_coc'] ?? ''), ['deposit_percent', 'deposit_fixed'], true)): ?>
         <div style="margin-bottom:6px">
-            <i class="fa-solid <?= e($payInfo['icon']) ?>"></i>
+            <i class="fa-solid <?= e($payInfo['icon']) ?>" aria-hidden="true"></i>
             <?= $payInfo['status'] === 'dat_coc'
-                ? 'Đã đặt cọc <strong>' . formatPrice($daThanhToan) . '</strong> (' . e($depVnShort) . ') qua VNPAY Sandbox.'
-                : 'Tiền cần chuyển qua VNPAY (' . e($depVnShort) . '): <strong>' . formatPrice($tienCoc) . '</strong> (Trạng thái: <strong>' . e($payInfo['label']) . '</strong>).' ?>
+                ? 'Đã đặt cọc <strong class="bo-tabular">' . formatPrice($daThanhToan) . '</strong> (' . e($depVnShort) . ') qua cổng thanh toán VNPAY.'
+                : 'Số tiền cần chuyển qua VNPAY (' . e($depVnShort) . '): <strong class="bo-tabular">' . formatPrice($tienCoc) . '</strong> (Trạng thái: <strong>' . e($customerPayLabel) . '</strong>).' ?>
         </div>
         <div>
             <i class="fa-solid fa-hotel"></i>

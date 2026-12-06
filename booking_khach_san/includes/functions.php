@@ -1631,15 +1631,16 @@ function callFlaskRecommendationApi(
         if (function_exists('boLogAiOutageEvent')) {
             boLogAiOutageEvent('flask_recommendations', 'flask_connection_failed', 0, [
                 'timeout_sec' => $timeout,
+                'conn_error'  => substr($connError, 0, 160),
             ]);
         }
         return [
-            'ok'          => false,
-            'http_status' => 0,
-            'error_code'  => 'flask_connection_failed',
-            'message'     => 'Hệ thống gợi ý AI (Flask API) hiện không phản hồi hoặc chưa được khởi động. Vui lòng thử lại sau.'
-                . ($connError !== '' ? ' (' . $connError . ')' : ''),
-            'data'        => null,
+            'ok'              => false,
+            'http_status'     => 0,
+            'error_code'      => 'flask_connection_failed',
+            'message'         => 'Tính năng gợi ý nhanh đang tạm bảo trì. Bạn vẫn có thể tìm kiếm và đặt phòng trực tiếp với đầy đủ tiêu chí đã chọn.',
+            'technical_error' => $connError,
+            'data'            => null,
         ];
     }
 
@@ -1652,7 +1653,7 @@ function callFlaskRecommendationApi(
             'ok'          => false,
             'http_status' => $httpStatus,
             'error_code'  => 'invalid_api_response',
-            'message'     => 'Phản hồi từ hệ thống gợi ý AI không đúng định dạng JSON (HTTP ' . $httpStatus . ').',
+            'message'     => 'Hệ thống gợi ý đang tạm gián đoạn. Bạn vẫn có thể tìm kiếm phòng trực tiếp.',
             'data'        => null,
         ];
     }
@@ -1664,11 +1665,14 @@ function callFlaskRecommendationApi(
                 boLogAiOutageEvent('flask_recommendations', $errCode, $httpStatus);
             }
         }
+        $customerMsg = ($httpStatus >= 500 || $httpStatus === 401 || $httpStatus === 403)
+            ? 'Tính năng gợi ý nhanh đang tạm bảo trì. Bạn vẫn có thể tìm kiếm phòng trực tiếp.'
+            : (string)($decoded['message'] ?? 'Thông tin tìm kiếm chưa hợp lệ, vui lòng kiểm tra lại tiêu chí đã chọn.');
         return [
             'ok'          => false,
             'http_status' => $httpStatus,
             'error_code'  => $errCode,
-            'message'     => (string)($decoded['message'] ?? ('Hệ thống gợi ý AI trả về lỗi HTTP ' . $httpStatus . '.')),
+            'message'     => $customerMsg,
             'data'        => $decoded,
         ];
     }
@@ -1686,21 +1690,37 @@ function callFlaskRecommendationApi(
 function rankHotelsWithHybrid(array $hotels, array $criteria): array
 {
     if (!$hotels) return ['active' => false, 'hotels' => [], 'scores' => [], 'error' => 'empty_candidates'];
+    $rawPropType = trim((string)($criteria['loai_hinh'] ?? $criteria['property_type'] ?? ''));
+    $propType    = ($rawPropType !== '' && function_exists('boNormalizeAiPropertyType'))
+        ? boNormalizeAiPropertyType($rawPropType)
+        : $rawPropType;
+    $rawBudget   = $criteria['budget'] ?? $criteria['max_price'] ?? null;
+    $budgetVal   = ($rawBudget !== null && $rawBudget !== '' && (float)$rawBudget > 0) ? (float)$rawBudget : null;
+    $rawRadius   = $criteria['radius_km'] ?? $criteria['radius'] ?? null;
+    $radiusVal   = ($rawRadius !== null && $rawRadius !== '' && (float)$rawRadius > 0) ? (float)$rawRadius : null;
+
     $payload = [
-        'checkin' => (string)(($criteria['checkin'] ?? '') ?: date('Y-m-d', strtotime('+1 day'))),
-        'checkout' => (string)(($criteria['checkout'] ?? '') ?: date('Y-m-d', strtotime('+2 days'))),
-        'adults' => max(1, (int)($criteria['adults'] ?? 2)),
-        'children' => max(0, (int)($criteria['children'] ?? 0)),
-        'rooms' => max(1, (int)($criteria['rooms'] ?? 1)),
-        'city' => trim((string)($criteria['city'] ?? '')) ?: null,
-        'dest_lat' => $criteria['dest_lat'] ?? null,
-        'dest_lng' => $criteria['dest_lng'] ?? null,
-        'required_amenities' => $criteria['required_amenities'] ?? [],
+        'checkin'             => (string)(($criteria['checkin'] ?? '') ?: date('Y-m-d', strtotime('+1 day'))),
+        'checkout'            => (string)(($criteria['checkout'] ?? '') ?: date('Y-m-d', strtotime('+2 days'))),
+        'adults'              => max(1, (int)($criteria['adults'] ?? 2)),
+        'children'            => max(0, (int)($criteria['children'] ?? 0)),
+        'rooms'               => max(1, min(20, (int)($criteria['rooms'] ?? 1))),
+        'city'                => trim((string)($criteria['city'] ?? '')) ?: null,
+        'property_type'       => $propType !== '' ? $propType : null,
+        'budget'              => $budgetVal,
+        'strict_budget'       => !empty($criteria['strict_budget']),
+        'dest_lat'            => $criteria['dest_lat'] ?? null,
+        'dest_lng'            => $criteria['dest_lng'] ?? null,
+        'radius_km'           => $radiusVal,
+        'required_amenities'  => $criteria['required_amenities'] ?? [],
         'preferred_amenities' => $criteria['preferred_amenities'] ?? [],
         // Yêu cầu toàn bộ kết quả hợp lệ; top_n chỉ giới hạn output API.
-        'top_n' => 1000,
-        'mode' => (string)($criteria['mode'] ?? 'auto'),
+        'top_n'               => 1000,
+        'mode'                => (string)($criteria['mode'] ?? 'auto'),
     ];
+    if (array_key_exists('bookable_only', $criteria)) {
+        $payload['bookable_only'] = !empty($criteria['bookable_only']);
+    }
     $res = callFlaskRecommendationApi($payload, null, 15);
     if (!$res['ok']) return ['active' => false, 'hotels' => $hotels, 'scores' => [], 'error' => $res['error_code']];
     $allowed = [];
@@ -1717,7 +1737,10 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
         if ($hid && isset($allowed[$hid]) && !isset($scores[$hid])) {
             $row = $allowed[$hid];
             $row['_hybrid_score'] = (float)($item['hybrid_score'] ?? 0);
-            $row['_hybrid_reason'] = (string)($item['reason'] ?? 'Đáp ứng các tiêu chí đã chọn.');
+            $pubList = function_exists('boFormatAiPublicReasons') ? boFormatAiPublicReasons($item) : [];
+            $row['_hybrid_reason'] = !empty($pubList)
+                ? implode(' · ', array_slice($pubList, 0, 2))
+                : formatPublicHybridReason((string)($item['reason'] ?? 'Đáp ứng các tiêu chí đã chọn.'));
             $ranked[] = $row; $scores[$hid] = $row['_hybrid_score'];
         }
     }
@@ -1821,8 +1844,8 @@ function getVndPriceModelStatus(): array
 }
 
 /**
- * Rút gọn lý do Hybrid từ Backend thành 1–2 lý do tiếng Việt ngắn gọn,
- * ẩn công thức điểm số, trọng số và chuỗi kỹ thuật (Price=N/A, Distance=N/A) trên card công khai.
+ * Rút gọn lý do gợi ý thành 1–2 lý do tiếng Việt tự nhiên,
+ * ẩn hoàn toàn công thức điểm số, trọng số, chuỗi kỹ thuật và lặp 'Giá thực tế' trên card công khai.
  */
 function formatPublicHybridReason(string $rawReason): string
 {
@@ -1831,18 +1854,31 @@ function formatPublicHybridReason(string $rawReason): string
         return '';
     }
     // Cắt bỏ phần "Điểm Hybrid=..." và phần giải thích phân bổ lại trọng số kỹ thuật
-    $text = preg_replace('/\s*Điểm\s+Hybrid\s*=.*$/iu', '', $text);
-    $text = preg_replace('/\s*Khách sạn đặt theo yêu cầu,\s*chưa có giá cố định\/tọa độ điểm đến.*$/iu', '', (string)$text);
-    $parts = array_values(array_filter(array_map('trim', explode(';', (string)$text))));
+    $text = (string)preg_replace('/\s*Điểm\s+Hybrid\s*=.*$/iu', '', $text);
+    $text = (string)preg_replace('/\s*Khách sạn đặt theo yêu cầu,\s*chưa có giá cố định\/tọa độ điểm đến.*$/iu', '', $text);
+    $parts = preg_split('/\s*(?:;|·)\s*/u', $text) ?: [];
     $clean = [];
     foreach ($parts as $p) {
-        if (stripos($p, 'Price=N/A') !== false || stripos($p, 'Distance=N/A') !== false) {
+        $p = trim((string)$p);
+        if ($p === '') {
             continue;
         }
         if ($p === 'Khách sạn thật đã xác minh (hỗ trợ gửi yêu cầu đặt phòng)') {
             continue;
         }
-        $clean[] = rtrim($p, '. ');
+        if (function_exists('boSanitizeAiPublicClause')) {
+            $p = boSanitizeAiPublicClause($p);
+        } else {
+            $p = (string)preg_replace('/\bGiá\s+thực\s+tế\s+[0-9\.,]+\s*(?:đ|₫|vnđ)(?:\s*\/\s*[^\s;·,\.]+)?/iu', '', $p);
+            if (preg_match('/Price=N\/A|Distance=N\/A|Toa_Do_Uoc_Luong|Haversine|R=6371|phân bổ lại trọng số|#96|tồn thô/iu', $p)) {
+                $p = '';
+            }
+            $p = trim($p, " \t\n\r\0\x0B.;·");
+        }
+        if ($p === '' || in_array($p, $clean, true)) {
+            continue;
+        }
+        $clean[] = $p;
         if (count($clean) >= 2) {
             break;
         }
@@ -1883,18 +1919,32 @@ function enrichSearchResultsWithFlaskAi(array $hotels, array $criteria, ?callabl
         return ['hotels' => [], 'source' => 'fallback', 'reason' => 'empty_mysql_candidates'];
     }
 
+    $rawPropType = trim((string)($criteria['loai_hinh'] ?? $criteria['property_type'] ?? ''));
+    $propType    = ($rawPropType !== '' && function_exists('boNormalizeAiPropertyType'))
+        ? boNormalizeAiPropertyType($rawPropType)
+        : $rawPropType;
+    $maxPriceVal = (!empty($criteria['max_price']) && (float)$criteria['max_price'] > 0)
+        ? (float)$criteria['max_price']
+        : ((!empty($criteria['budget']) && (float)$criteria['budget'] > 0) ? (float)$criteria['budget'] : null);
+    $strictBudget = array_key_exists('strict_budget', $criteria)
+        ? !empty($criteria['strict_budget'])
+        : ($maxPriceVal !== null);
+
     $payload = [
         'checkin'            => (string)($criteria['checkin'] ?? date('Y-m-d', strtotime('+1 day'))),
         'checkout'           => (string)($criteria['checkout'] ?? date('Y-m-d', strtotime('+2 days'))),
         'adults'             => max(1, (int)($criteria['adults'] ?? 2)),
         'children'           => max(0, (int)($criteria['children'] ?? 0)),
-        'rooms'              => max(1, (int)($criteria['rooms'] ?? 1)),
-        'budget'             => (!empty($criteria['max_price']) && (float)$criteria['max_price'] > 0) ? (float)$criteria['max_price'] : null,
+        'rooms'              => max(1, min(20, (int)($criteria['rooms'] ?? 1))),
+        'budget'             => $maxPriceVal,
+        'strict_budget'      => $strictBudget,
+        'property_type'      => $propType !== '' ? $propType : null,
         'city'               => trim((string)($criteria['city'] ?? '')),
         'dest_lat'           => isset($criteria['dest_lat']) ? $criteria['dest_lat'] : null,
         'dest_lng'           => isset($criteria['dest_lng']) ? $criteria['dest_lng'] : null,
         'radius_km'          => (!empty($criteria['radius_km']) && (float)$criteria['radius_km'] > 0) ? (float)$criteria['radius_km'] : null,
         'required_amenities' => !empty($criteria['required_amenities']) && is_array($criteria['required_amenities']) ? array_values($criteria['required_amenities']) : [],
+        'bookable_only'      => array_key_exists('bookable_only', $criteria) ? !empty($criteria['bookable_only']) : true,
         'top_n'              => 50,
     ];
 
@@ -1925,10 +1975,14 @@ function enrichSearchResultsWithFlaskAi(array $hotels, array $criteria, ?callabl
         if ($hid <= 0 || isset($aiByHotel[$hid])) {
             continue;
         }
+        $pubList = function_exists('boFormatAiPublicReasons') ? boFormatAiPublicReasons($item) : [];
+        $cleanReason = !empty($pubList)
+            ? implode(' · ', array_slice($pubList, 0, 2))
+            : formatPublicHybridReason(trim((string)($item['reason'] ?? '')));
         $aiByHotel[$hid] = [
             'rank'         => (int)($item['rank'] ?? ($pos + 1)),
             'hybrid_score' => isset($item['hybrid_score']) ? (float)$item['hybrid_score'] : null,
-            'reason'       => trim((string)($item['reason'] ?? '')),
+            'reason'       => $cleanReason,
         ];
     }
 

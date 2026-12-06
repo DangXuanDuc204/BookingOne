@@ -111,7 +111,7 @@ body { font-family: "Times New Roman", Arial, sans-serif; color: #0f172a; font-s
 </head>
 <body>
 <div class="no-print">
-    <button class="btn" onclick="window.print()">In / Xuất PDF Hợp đồng</button>
+    <button type="button" class="btn" id="btnPrintContract">In / Xuất PDF Hợp đồng</button>
     <a class="btn btn-out" href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/hop-dong.php">Quay lại</a>
     <span style="font-size:12px;color:#475569">Trạng thái: <strong><?= e($meta['label']) ?></strong></span>
     <?php if ($snapshotHash !== ''): ?>
@@ -169,5 +169,15 @@ body { font-family: "Times New Roman", Arial, sans-serif; color: #0f172a; font-s
         <?php endif; ?>
     </div>
 </div>
+<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+document.addEventListener('DOMContentLoaded', function () {
+    var btn = document.getElementById('btnPrintContract');
+    if (btn) {
+        btn.addEventListener('click', function () {
+            window.print();
+        });
+    }
+});
+</script>
 </body>
 </html>

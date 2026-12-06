@@ -1052,7 +1052,7 @@ if (!$selectedHotel) {
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <button type="button" class="ha-btn ha-btn--emerald ha-btn--sm" data-adm-modal-open="admCreateHotelModal">
+            <button type="button" class="ha-btn ha-btn--primary ha-btn--sm" data-adm-modal-open="admCreateHotelModal">
                 <i class="fa-solid fa-plus"></i> Thêm mới khách sạn
             </button>
             <?php if ($selectedHotel): ?>
@@ -1080,35 +1080,35 @@ if (!$selectedHotel) {
     <?php endif; ?>
 
     <?php if (!$selectedHotel): ?>
-    <!-- ═══ DẢI KPI PHÂN TÁCH DANH MỤC 207 KHÁCH SẠN (BC163) ═══ -->
+    <!-- ═══ DẢI KPI PHÂN TÁCH DANH MỤC KHÁCH SẠN ═══ -->
     <section class="ha-kpi-strip-6">
-        <a href="<?= BASE_URL ?>admin/khach-san/?scope=operational" class="ha-kpi-accent ha-kpi-accent--green" style="text-decoration:none">
-            <div class="ha-kpi-accent-top"><span>Mở bán vận hành</span><i class="fa-solid fa-circle-check" style="color:#10b981"></i></div>
+        <a href="<?= BASE_URL ?>admin/khach-san/?scope=operational" class="ha-kpi-accent" style="text-decoration:none">
+            <div class="ha-kpi-accent-top"><span>Mở bán vận hành</span><i class="fa-solid fa-circle-check" style="color:#64748b"></i></div>
             <div class="ha-kpi-accent-val"><?= $fmtNum($dirSummary['operational_active']) ?></div>
             <div class="ha-kpi-accent-sub">Công khai đặt phòng</div>
         </a>
-        <a href="<?= BASE_URL ?>admin/khach-san/?scope=all&amp;status=reference" class="ha-kpi-accent ha-kpi-accent--cyan" style="text-decoration:none">
-            <div class="ha-kpi-accent-top"><span>Hồ sơ tham khảo</span><i class="fa-solid fa-eye" style="color:#06b6d4"></i></div>
+        <a href="<?= BASE_URL ?>admin/khach-san/?scope=all&amp;status=reference" class="ha-kpi-accent" style="text-decoration:none">
+            <div class="ha-kpi-accent-top"><span>Hồ sơ tham khảo</span><i class="fa-solid fa-eye" style="color:#64748b"></i></div>
             <div class="ha-kpi-accent-val"><?= $fmtNum($dirSummary['reference']) ?></div>
             <div class="ha-kpi-accent-sub"><?= $fmtNum($dirSummary['reference_public']) ?> công khai · <?= $fmtNum($dirSummary['reference_hidden']) ?> ẩn</div>
         </a>
-        <a href="<?= BASE_URL ?>admin/khach-san/?scope=all&amp;status=pending" class="ha-kpi-accent ha-kpi-accent--orange" style="text-decoration:none">
-            <div class="ha-kpi-accent-top"><span>Chờ kiểm duyệt</span><i class="fa-solid fa-clock" style="color:#f59e0b"></i></div>
+        <a href="<?= BASE_URL ?>admin/khach-san/?scope=all&amp;status=pending" class="ha-kpi-accent <?= (int)$dirSummary['pending'] > 0 ? 'ha-kpi-accent--orange' : '' ?>" style="text-decoration:none">
+            <div class="ha-kpi-accent-top"><span>Chờ kiểm duyệt</span><i class="fa-solid fa-clock" style="color:<?= (int)$dirSummary['pending'] > 0 ? '#d97706' : '#64748b' ?>"></i></div>
             <div class="ha-kpi-accent-val"><?= $fmtNum($dirSummary['pending']) ?></div>
             <div class="ha-kpi-accent-sub">Cần thẩm định hồ sơ</div>
         </a>
-        <a href="<?= BASE_URL ?>admin/khach-san/?scope=historical_demo" class="ha-kpi-accent ha-kpi-accent--purple" style="text-decoration:none">
-            <div class="ha-kpi-accent-top"><span>Kho lịch sử mẫu</span><i class="fa-solid fa-box-archive" style="color:#6366f1"></i></div>
+        <a href="<?= BASE_URL ?>admin/khach-san/?scope=historical_demo" class="ha-kpi-accent" style="text-decoration:none">
+            <div class="ha-kpi-accent-top"><span>Kho lịch sử mẫu</span><i class="fa-solid fa-box-archive" style="color:#64748b"></i></div>
             <div class="ha-kpi-accent-val"><?= $fmtNum($dirSummary['historical_demo']) ?></div>
             <div class="ha-kpi-accent-sub">Đã cách ly · bảo lưu</div>
         </a>
         <a href="<?= BASE_URL ?>admin/khach-san/?scope=all&amp;status=inactive" class="ha-kpi-accent" style="text-decoration:none">
-            <div class="ha-kpi-accent-top"><span>Tạm ngưng</span><i class="fa-solid fa-ban" style="color:#dc2626"></i></div>
+            <div class="ha-kpi-accent-top"><span>Tạm ngưng</span><i class="fa-solid fa-ban" style="color:#64748b"></i></div>
             <div class="ha-kpi-accent-val"><?= $fmtNum($dirSummary['inactive']) ?></div>
             <div class="ha-kpi-accent-sub">Đã hợp nhất / Ngưng</div>
         </a>
-        <a href="<?= BASE_URL ?>admin/khach-san/?scope=all" class="ha-kpi-accent ha-kpi-accent--indigo" style="text-decoration:none">
-            <div class="ha-kpi-accent-top"><span>Toàn bộ CSDL</span><i class="fa-solid fa-hotel" style="color:#2563eb"></i></div>
+        <a href="<?= BASE_URL ?>admin/khach-san/?scope=all" class="ha-kpi-accent" style="text-decoration:none">
+            <div class="ha-kpi-accent-top"><span>Toàn bộ CSDL</span><i class="fa-solid fa-hotel" style="color:#64748b"></i></div>
             <div class="ha-kpi-accent-val"><?= $fmtNum($dirSummary['total']) ?></div>
             <div class="ha-kpi-accent-sub"><?= $fmtNum($dirSummary['public']) ?> công khai · <?= $fmtNum($dirSummary['hidden']) ?> ẩn</div>
         </a>
@@ -1144,18 +1144,31 @@ if (!$selectedHotel) {
             <?php endif; ?>
         </div>
 
-        <form method="GET" action="<?= BASE_URL ?>admin/khach-san/" class="adm-filter-bar">
+        <style>
+            body.adm-v2 .adm-filter-bar.adm-ks-filter-bar {
+                grid-template-columns: minmax(185px, 1.15fr) minmax(165px, 0.95fr) minmax(225px, 1.25fr) minmax(175px, 1fr) minmax(175px, 1fr);
+            }
+            @media (max-width: 1180px) {
+                body.adm-v2 .adm-filter-bar.adm-ks-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            }
+            @media (max-width: 640px) {
+                body.adm-v2 .adm-filter-bar.adm-ks-filter-bar { grid-template-columns: 1fr; }
+            }
+            body.adm-v2 .adm-table.adm-khach-san-table { min-width: 920px; }
+            body.adm-v2 .adm-table.adm-khach-san-table td {
+                overflow-wrap: break-word;
+                word-break: normal;
+            }
+            body.adm-v2 .adm-table.adm-khach-san-table th:first-child,
+            body.adm-v2 .adm-table.adm-khach-san-table td:first-child { min-width: 280px; }
+            body.adm-v2 .adm-table.adm-khach-san-table th:nth-child(3),
+            body.adm-v2 .adm-table.adm-khach-san-table td:nth-child(3) { min-width: 165px; }
+        </style>
+        <form method="GET" action="<?= BASE_URL ?>admin/khach-san/" class="adm-filter-bar adm-ks-filter-bar">
+            <input type="hidden" name="scope" value="<?= e($dirFilters['scope']) ?>">
             <div class="adm-filter-field">
                 <label class="ha-label" for="ksSearchQ">Tìm khách sạn / Mã / Địa chỉ</label>
                 <input id="ksSearchQ" type="text" name="q" value="<?= e($dirFilters['q']) ?>" placeholder="Nhập ID, tên khách sạn, địa chỉ..." class="ha-input">
-            </div>
-            <div class="adm-filter-field">
-                <label class="ha-label" for="ksFilterScope">Phạm vi dữ liệu</label>
-                <select id="ksFilterScope" name="scope" class="ha-select">
-                    <?php foreach ($dataScopeOptions as $scKey => $scMeta): ?>
-                    <option value="<?= e($scKey) ?>" <?= $dirFilters['scope'] === $scKey ? 'selected' : '' ?>><?= e((string)$scMeta['label']) ?> (<?= $fmtNum((int)($scopeCounts[$scKey] ?? 0)) ?>)</option>
-                    <?php endforeach; ?>
-                </select>
             </div>
             <div class="adm-filter-field">
                 <label class="ha-label" for="ksFilterStatus">Trạng thái hồ sơ</label>
@@ -1217,8 +1230,8 @@ if (!$selectedHotel) {
                 ? admRenderEmptyState('Không có cơ sở lưu trú trong phạm vi đã chọn', 'Chưa có khách sạn khớp với phạm vi dữ liệu hoặc bộ lọc hiện tại. Bạn có thể chuyển về phạm vi Vận hành hiện tại hoặc Toàn bộ dữ liệu.', 'fa-hotel', 'Xem tất cả ' . $fmtNum($dirSummary['total']) . ' khách sạn', BASE_URL . 'admin/khach-san/?scope=all')
                 : '<div class="ha-empty"><p>Không tìm thấy khách sạn phù hợp.</p></div>' ?>
         <?php else: ?>
-        <div class="ha-table-wrap">
-            <table class="adm-table adm-table--dense">
+        <div class="ha-table-wrap adm-table-wrap">
+            <table class="adm-table adm-table--dense adm-khach-san-table">
                 <thead>
                     <tr>
                         <th>Khách sạn &amp; Địa chỉ</th>
@@ -1311,22 +1324,31 @@ if (!$selectedHotel) {
                         </td>
                         <td class="adm-col-actions">
                             <div class="adm-actions-cell">
-                                <a href="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= $hid ?>" class="ha-btn ha-btn--primary ha-btn--sm" title="Quản lý hồ sơ & hạng phòng">
+                                <a href="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= $hid ?>" class="ha-btn ha-btn--outline ha-btn--sm" title="Quản lý hồ sơ &amp; hạng phòng">
                                     <i class="fa-solid fa-pen-to-square"></i> Quản lý
                                 </a>
-                                <?php if ($st === 'pending'): ?>
-                                <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=hotels&amp;status=pending" class="adm-icon-btn adm-icon-btn--amber" title="Mở kiểm duyệt">
-                                    <i class="fa-solid fa-clipboard-check"></i>
-                                </a>
-                                <?php elseif ($st === 'active'): ?>
-                                <a href="<?= BASE_URL ?>admin/gia-phong/?hotel_id=<?= $hid ?>" class="adm-icon-btn adm-icon-btn--blue" title="Bảng giá phòng">
-                                    <i class="fa-solid fa-tags"></i>
-                                </a>
-                                <?php endif; ?>
-                                <?php if ($isPub): ?>
-                                <a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= $hid ?>" target="_blank" rel="noopener" class="adm-icon-btn adm-icon-btn--slate" title="Xem trang công khai">
-                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                                </a>
+                                <?php if ($st === 'pending' || $st === 'active' || $isPub): ?>
+                                <div class="adm-action-menu">
+                                    <button type="button" class="adm-action-menu-trigger" data-adm-menu-toggle aria-haspopup="menu" aria-expanded="false">
+                                        Thao tác <i class="fa-solid fa-chevron-down" style="font-size:10px"></i>
+                                    </button>
+                                    <div class="adm-action-menu-list" role="menu">
+                                        <?php if ($st === 'pending'): ?>
+                                        <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=hotels&amp;status=pending" class="adm-action-menu-item" role="menuitem">
+                                            <i class="fa-solid fa-clipboard-check"></i> Mở kiểm duyệt
+                                        </a>
+                                        <?php elseif ($st === 'active'): ?>
+                                        <a href="<?= BASE_URL ?>admin/gia-phong/?hotel_id=<?= $hid ?>" class="adm-action-menu-item" role="menuitem">
+                                            <i class="fa-solid fa-tags"></i> Bảng giá phòng
+                                        </a>
+                                        <?php endif; ?>
+                                        <?php if ($isPub): ?>
+                                        <a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= $hid ?>" target="_blank" rel="noopener" class="adm-action-menu-item" role="menuitem">
+                                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Xem trang công khai
+                                        </a>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
                                 <?php endif; ?>
                             </div>
                         </td>
@@ -1454,8 +1476,20 @@ if (!$selectedHotel) {
                 </select>
             </div>
             <div>
-                <label class="ha-label">Loại hình</label>
-                <input type="text" name="loai_hinh" maxlength="100" value="<?= e($selectedHotel['Loai_Hinh'] ?? 'Khách sạn') ?>" class="ha-input">
+                <label class="ha-label" for="admEditHotelType">Loại hình</label>
+                <?php
+                    $canonicalPropertyTypes = ['Khách sạn', 'Resort', 'Homestay', 'Biệt thự', 'Căn hộ', 'Hostel'];
+                    $curEditPropType = trim((string)($selectedHotel['Loai_Hinh'] ?? 'Khách sạn'));
+                    $editPropTypeOpts = $canonicalPropertyTypes;
+                    if ($curEditPropType !== '' && !in_array($curEditPropType, $editPropTypeOpts, true)) {
+                        $editPropTypeOpts[] = $curEditPropType;
+                    }
+                ?>
+                <select id="admEditHotelType" name="loai_hinh" class="ha-select">
+                    <?php foreach ($editPropTypeOpts as $_eLh): ?>
+                    <option value="<?= e($_eLh) ?>" <?= $curEditPropType === $_eLh ? 'selected' : '' ?>><?= e($_eLh) ?></option>
+                    <?php endforeach; ?>
+                </select>
             </div>
             <div>
                 <label class="ha-label">Hạng sao (1–5)</label>
@@ -2104,7 +2138,8 @@ if (!$selectedHotel) {
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12.5px;margin-bottom:10px">
                 <label><input type="checkbox" name="confirm_specs" value="1"> Xác nhận đã đối chiếu thông số nguồn chính thức</label>
-                <select name="image_mode" class="ha-select" style="width:auto;padding:5px 8px;font-size:12px">
+                <label class="sr-only" for="batchImgMode_<?= (int)$batch['hotel_id'] ?>">Chế độ ảnh phê duyệt hàng loạt</label>
+                <select id="batchImgMode_<?= (int)$batch['hotel_id'] ?>" name="image_mode" class="ha-select" style="width:auto;padding:5px 8px;font-size:12px">
                     <option value="default_bookingone">Ảnh mặc định BookingOne</option>
                     <option value="third_party">Ảnh khách sạn bên thứ 3</option>
                 </select>
@@ -2112,8 +2147,9 @@ if (!$selectedHotel) {
                 <label><input type="checkbox" name="auto_restore_public" value="1" checked> Khôi phục danh mục giới thiệu</label>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                <input type="text" name="moderation_note" placeholder="Ghi chú kiểm duyệt..." class="ha-input" style="flex:1;min-width:180px">
-                <button type="submit" name="decision" value="approve" class="ha-btn ha-btn--emerald ha-btn--sm">Phê duyệt hàng loạt</button>
+                <label class="sr-only" for="batchModNote_<?= (int)$batch['hotel_id'] ?>">Ghi chú kiểm duyệt hàng loạt</label>
+                <input id="batchModNote_<?= (int)$batch['hotel_id'] ?>" type="text" name="moderation_note" placeholder="Ghi chú kiểm duyệt..." class="ha-input" style="flex:1;min-width:180px">
+                <button type="submit" name="decision" value="approve" class="ha-btn ha-btn--primary ha-btn--sm">Phê duyệt hàng loạt</button>
                 <button type="submit" name="decision" value="reject" class="ha-btn ha-btn--soft-danger ha-btn--sm">Từ chối hàng loạt</button>
             </div>
         </form>
@@ -2188,36 +2224,43 @@ if (!$selectedHotel) {
                         </td>
                         <td class="adm-col-actions">
                             <div class="adm-actions-cell">
-                                <?php if ($isPend && $isAdminReviewer): ?>
-                                <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>" style="display:inline">
-                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-                                    <input type="hidden" name="action" value="moderate_room_type">
-                                    <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
-                                    <input type="hidden" name="ma_loai_phong" value="<?= (int)$rt['Ma_Loai_Phong'] ?>">
-                                    <input type="hidden" name="decision" value="approve">
-                                    <button type="submit" class="ha-btn ha-btn--emerald ha-btn--sm">Duyệt</button>
-                                </form>
-                                <?php endif; ?>
                                 <a href="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>&amp;edit_room_id=<?= (int)$rt['Ma_Loai_Phong'] ?>#roomForm"
                                    class="ha-btn ha-btn--outline ha-btn--sm">Sửa</a>
-                                <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>" style="display:inline">
-                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-                                    <input type="hidden" name="action" value="toggle_room_status">
-                                    <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
-                                    <input type="hidden" name="ma_loai_phong" value="<?= (int)$rt['Ma_Loai_Phong'] ?>">
-                                    <input type="hidden" name="new_status" value="<?= $isAct ? 'inactive' : 'active' ?>">
-                                    <button type="submit" class="ha-btn ha-btn--soft ha-btn--sm"><?= $isAct ? 'Ngừng' : 'Mở lại' ?></button>
-                                </form>
-                                <?php if (!$hasDeps): ?>
-                                <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>" style="display:inline"
-                                      data-adm-confirm="Xác nhận xóa loại phòng chưa phát sinh dữ liệu này?">
-                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-                                    <input type="hidden" name="action" value="delete_room_type">
-                                    <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
-                                    <input type="hidden" name="ma_loai_phong" value="<?= (int)$rt['Ma_Loai_Phong'] ?>">
-                                    <button type="submit" class="ha-btn ha-btn--soft-danger ha-btn--sm">Xóa</button>
-                                </form>
-                                <?php endif; ?>
+                                <div class="adm-action-menu">
+                                    <button type="button" class="adm-action-menu-trigger" data-adm-menu-toggle aria-haspopup="menu" aria-expanded="false">
+                                        Thao tác <i class="fa-solid fa-chevron-down" style="font-size:10px"></i>
+                                    </button>
+                                    <div class="adm-action-menu-list" role="menu">
+                                        <?php if ($isPend && $isAdminReviewer): ?>
+                                        <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>" style="margin:0">
+                                            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                            <input type="hidden" name="action" value="moderate_room_type">
+                                            <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+                                            <input type="hidden" name="ma_loai_phong" value="<?= (int)$rt['Ma_Loai_Phong'] ?>">
+                                            <input type="hidden" name="decision" value="approve">
+                                            <button type="submit" class="adm-action-menu-item" role="menuitem"><i class="fa-solid fa-check"></i> Phê duyệt</button>
+                                        </form>
+                                        <?php endif; ?>
+                                        <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>" style="margin:0">
+                                            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                            <input type="hidden" name="action" value="toggle_room_status">
+                                            <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+                                            <input type="hidden" name="ma_loai_phong" value="<?= (int)$rt['Ma_Loai_Phong'] ?>">
+                                            <input type="hidden" name="new_status" value="<?= $isAct ? 'inactive' : 'active' ?>">
+                                            <button type="submit" class="adm-action-menu-item" role="menuitem"><i class="fa-solid <?= $isAct ? 'fa-pause' : 'fa-play' ?>"></i> <?= $isAct ? 'Ngừng hoạt động' : 'Mở bán lại' ?></button>
+                                        </form>
+                                        <?php if (!$hasDeps): ?>
+                                        <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>" style="margin:0"
+                                              data-adm-confirm="Xác nhận xóa loại phòng chưa phát sinh dữ liệu này?">
+                                            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                            <input type="hidden" name="action" value="delete_room_type">
+                                            <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+                                            <input type="hidden" name="ma_loai_phong" value="<?= (int)$rt['Ma_Loai_Phong'] ?>">
+                                            <button type="submit" class="adm-action-menu-item adm-action-menu-item--danger" role="menuitem"><i class="fa-solid fa-trash-can"></i> Xóa loại phòng</button>
+                                        </form>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
                             </div>
                         </td>
                     </tr>
@@ -2429,7 +2472,7 @@ if (!$selectedHotel) {
                 <div>
                     <label class="ha-label" for="admNewHotelType">Loại hình lưu trú</label>
                     <select id="admNewHotelType" name="loai_hinh" class="ha-select">
-                        <?php foreach (['Khách sạn', 'Resort', 'Khách sạn Boutique', 'Căn hộ dịch vụ', 'Homestay', 'Villa'] as $_lhOpt): ?>
+                        <?php foreach (['Khách sạn', 'Resort', 'Homestay', 'Biệt thự', 'Căn hộ', 'Hostel'] as $_lhOpt): ?>
                         <option value="<?= e($_lhOpt) ?>"><?= e($_lhOpt) ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -2472,7 +2515,7 @@ if (!$selectedHotel) {
             </div>
             <div class="ha-modal-foot">
                 <button type="button" class="ha-btn ha-btn--soft" data-adm-modal-close="admCreateHotelModal">Hủy</button>
-                <button type="submit" class="ha-btn ha-btn--emerald"><i class="fa-solid fa-plus"></i> Tạo mới khách sạn</button>
+                <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-plus"></i> Tạo mới khách sạn</button>
             </div>
         </form>
     </div>

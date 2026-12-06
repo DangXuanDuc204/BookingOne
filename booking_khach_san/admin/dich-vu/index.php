@@ -198,7 +198,7 @@ $encMojiCnt         = count($encAllInfo['mojibake_ids']);
         'title'        => 'Quản lý dịch vụ đi kèm',
         'subtitle'     => 'Tài khoản: ' . currentUserName() . ' (' . admGetRoleLabel($userRole) . ') · Quản lý danh mục dịch vụ dùng chung và cấu hình giá dịch vụ cấp khách sạn / loại phòng.',
         'actions_html' => $isAdmin
-            ? '<button type="button" class="ha-btn ha-btn--primary" onclick="dvOpenCreateModal()"><i class="fa-solid fa-plus"></i> Thêm dịch vụ danh mục</button>'
+            ? '<button type="button" class="ha-btn ha-btn--primary" data-dv-action="create"><i class="fa-solid fa-plus"></i> Thêm dịch vụ danh mục</button>'
             : '',
     ]) ?>
 
@@ -273,7 +273,7 @@ $encMojiCnt         = count($encAllInfo['mojibake_ids']);
                 <p class="ha-card-sub">Hiển thị <strong><?= count($catalogFiltered) ?></strong> / <?= $totalCatalogCount ?> dịch vụ chuẩn toàn hệ thống.</p>
             </div>
             <?php if ($isAdmin): ?>
-            <button type="button" class="ha-btn ha-btn--soft-blue ha-btn--sm" onclick="dvOpenCreateModal()">
+            <button type="button" class="ha-btn ha-btn--soft-blue ha-btn--sm" data-dv-action="create">
                 <i class="fa-solid fa-plus"></i> Thêm dịch vụ mới
             </button>
             <?php endif; ?>
@@ -399,7 +399,8 @@ $encMojiCnt         = count($encAllInfo['mojibake_ids']);
                         <td class="adm-col-actions">
                             <div class="adm-actions-cell">
                                 <button type="button" class="adm-icon-btn adm-icon-btn--blue" title="Chỉnh sửa dịch vụ"
-                                        onclick='dvOpenEditModal(<?= json_encode($editPayload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>
+                                        data-dv-action="edit"
+                                        data-dv-payload="<?= htmlspecialchars(json_encode($editPayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
                                     <i class="fa-solid fa-pen"></i>
                                 </button>
                                 <?php if (!$isLegacyDemoDv && !$dvProv['is_verified']): ?>
@@ -411,7 +412,7 @@ $encMojiCnt         = count($encAllInfo['mojibake_ids']);
                                     <input type="hidden" name="verification_mode" value="internal">
                                     <button type="submit" class="adm-icon-btn adm-icon-btn--green"
                                             title="Xác nhận là Dịch vụ nội bộ đồ án">
-                                        <i class="fa-solid fa-shield-check"></i>
+                                        <i class="fa-solid fa-shield-halved"></i>
                                     </button>
                                 </form>
                                 <?php endif; ?>
@@ -445,7 +446,7 @@ $encMojiCnt         = count($encAllInfo['mojibake_ids']);
         <form method="GET" action="<?= BASE_URL ?>admin/dich-vu/" class="adm-filter-bar adm-filter-bar--2">
             <div class="adm-filter-field">
                 <label class="ha-label" for="selHotelId">Khách sạn cần cấu hình dịch vụ (<?= count($manageableHotels) ?> cơ sở)</label>
-                <select id="selHotelId" name="ma_khach_san" class="ha-select" onchange="this.form.submit()">
+                <select id="selHotelId" name="ma_khach_san" class="ha-select" data-auto-submit="1">
                     <?php foreach ($manageableHotels as $h): ?>
                     <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $selectedHotelId ? 'selected' : '' ?>>
                         #<?= (int)$h['Ma_Khach_San'] ?> · <?= admEscape($h['Ten_Khach_San']) ?><?= !empty($h['Ten_Doi_Tac']) ? ' — ' . admEscape($h['Ten_Doi_Tac']) : '' ?>
@@ -508,7 +509,7 @@ $encMojiCnt         = count($encAllInfo['mojibake_ids']);
             </div>
             <div class="adm-filter-field">
                 <label class="ha-label" for="ksPricingMode">Hình thức *</label>
-                <select name="pricing_mode" id="ksPricingMode" class="ha-select" onchange="dvTogglePrice('ksPricingMode','ksGiaDv')">
+                <select name="pricing_mode" id="ksPricingMode" class="ha-select">
                     <option value="paid">Thu phí (VNĐ)</option>
                     <option value="free">Miễn phí (0 ₫)</option>
                     <option value="included">Bao gồm giá phòng (0 ₫)</option>
@@ -577,7 +578,7 @@ $encMojiCnt         = count($encAllInfo['mojibake_ids']);
                                 <?= $mode === 'included' ? 'Bao gồm giá phòng' : ($mode === 'free' ? 'Miễn phí' : 'Thu phí') ?>
                             </span>
                         </td>
-                        <td class="adm-nowrap" style="text-align:right;font-weight:800"><?= admFormatMoney((float)$hs['Gia_Dich_Vu']) ?></td>
+                        <td class="adm-money" style="font-weight:800"><?= admFormatMoney((float)$hs['Gia_Dich_Vu']) ?></td>
                         <td class="adm-nowrap">&ge; <?= (int)$hs['Ap_Dung_Tu_So_Nguoi'] ?> khách · <?= (int)$hs['So_Don_Da_Phat_Sinh'] ?> đơn</td>
                         <td class="adm-nowrap">
                             <span class="ha-badge <?= admEscape($hsProv['badge_class']) ?>" title="<?= admEscape($hsProv['source_url'] !== '' ? ('Nguồn: ' . $hsProv['source_url']) : 'Chưa xác minh hiển thị công khai') ?>">
@@ -588,13 +589,14 @@ $encMojiCnt         = count($encAllInfo['mojibake_ids']);
                         <td class="adm-col-actions">
                             <div class="adm-actions-cell">
                                 <button type="button" class="adm-icon-btn adm-icon-btn--blue" title="Sửa cấu hình dịch vụ KS"
-                                        onclick='dvFillHotelForm(<?= json_encode([
-                                            "id"     => (int)$hs["Ma_Dich_Vu"],
-                                            "mode"   => $mode,
-                                            "gia"    => (float)$hs["Gia_Dich_Vu"],
-                                            "guests" => (int)$hs["Ap_Dung_Tu_So_Nguoi"],
-                                            "tt"     => (string)$hs["Trang_Thai"],
-                                        ], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                                        data-dv-action="fill-hotel"
+                                        data-dv-payload="<?= htmlspecialchars(json_encode([
+                                            'id'     => (int)$hs['Ma_Dich_Vu'],
+                                            'mode'   => $mode,
+                                            'gia'    => (float)$hs['Gia_Dich_Vu'],
+                                            'guests' => (int)$hs['Ap_Dung_Tu_So_Nguoi'],
+                                            'tt'     => (string)$hs['Trang_Thai'],
+                                        ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
                                     <i class="fa-solid fa-pen"></i>
                                 </button>
                                 <?php if ($isAdmin && !$hsProv['is_verified'] && $hsCanVerifyInternal): ?>
@@ -606,7 +608,7 @@ $encMojiCnt         = count($encAllInfo['mojibake_ids']);
                                     <input type="hidden" name="verification_mode" value="internal">
                                     <button type="submit" class="adm-icon-btn adm-icon-btn--green"
                                             title="Xác nhận Dịch vụ nội bộ đồ án">
-                                        <i class="fa-solid fa-shield-check"></i>
+                                        <i class="fa-solid fa-shield-halved"></i>
                                     </button>
                                 </form>
                                 <?php elseif ($isAdmin && $hsProv['is_verified']): ?>
@@ -634,7 +636,7 @@ $encMojiCnt         = count($encAllInfo['mojibake_ids']);
                                     </button>
                                 </form>
                                 <?php if ((int)$hs['So_Don_Da_Phat_Sinh'] === 0): ?>
-                                <form method="POST" action="<?= BASE_URL ?>admin/dich-vu/" style="display:inline;margin:0" onsubmit="return confirm('Gỡ cấu hình dịch vụ này khỏi khách sạn?');">
+                                <form method="POST" action="<?= BASE_URL ?>admin/dich-vu/" style="display:inline;margin:0" data-confirm-submit="Gỡ cấu hình dịch vụ này khỏi khách sạn?">
                                     <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
                                     <input type="hidden" name="action" value="delete_hotel_service">
                                     <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
@@ -696,7 +698,7 @@ $encMojiCnt         = count($encAllInfo['mojibake_ids']);
             </div>
             <div class="adm-filter-field">
                 <label class="ha-label" for="lpPricingMode">Hình thức *</label>
-                <select name="pricing_mode" id="lpPricingMode" class="ha-select" onchange="dvTogglePrice('lpPricingMode','lpGiaDv')">
+                <select name="pricing_mode" id="lpPricingMode" class="ha-select">
                     <option value="included">Bao gồm giá phòng (0 ₫)</option>
                     <option value="free">Miễn phí (0 ₫)</option>
                     <option value="paid">Thu phí (VNĐ)</option>
@@ -750,7 +752,7 @@ $encMojiCnt         = count($encAllInfo['mojibake_ids']);
                                 <?= $lpMode === 'included' ? 'Bao gồm giá phòng' : ($lpMode === 'free' ? 'Miễn phí' : 'Thu phí') ?>
                             </span>
                         </td>
-                        <td class="adm-nowrap" style="text-align:right;font-weight:800"><?= admFormatMoney((float)$lps['Gia_Dich_Vu']) ?></td>
+                        <td class="adm-money" style="font-weight:800"><?= admFormatMoney((float)$lps['Gia_Dich_Vu']) ?></td>
                         <td class="adm-nowrap"><?= admRenderStatusBadge('service', (string)$lps['Trang_Thai']) ?></td>
                         <td class="adm-col-actions">
                             <div class="adm-actions-cell">
@@ -913,6 +915,35 @@ function dvFillHotelForm(data) {
 document.addEventListener('DOMContentLoaded', function () {
     dvTogglePrice('ksPricingMode', 'ksGiaDv');
     dvTogglePrice('lpPricingMode', 'lpGiaDv');
+
+    var ksMode = document.getElementById('ksPricingMode');
+    if (ksMode) {
+        ksMode.addEventListener('change', function () {
+            dvTogglePrice('ksPricingMode', 'ksGiaDv');
+        });
+    }
+    var lpMode = document.getElementById('lpPricingMode');
+    if (lpMode) {
+        lpMode.addEventListener('change', function () {
+            dvTogglePrice('lpPricingMode', 'lpGiaDv');
+        });
+    }
+    document.addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('[data-dv-action]') : null;
+        if (!btn) return;
+        var act = btn.getAttribute('data-dv-action');
+        if (act === 'create') {
+            dvOpenCreateModal();
+            return;
+        }
+        var raw = btn.getAttribute('data-dv-payload') || '';
+        if (!raw) return;
+        try {
+            var data = JSON.parse(raw);
+            if (act === 'edit') dvOpenEditModal(data);
+            else if (act === 'fill-hotel') dvFillHotelForm(data);
+        } catch (err) {}
+    });
 });
 </script>
 

@@ -7,9 +7,10 @@ $db = (new Database())->getConnection();
 $vouchers = [];
 try {
     $stmt = $db->prepare("
-        SELECT mg.Code, mg.Loai_Giam, mg.Gia_Tri_Giam, mg.Gia_Tri_Don_Toi_Thieu,
+        SELECT mg.Code, mg.Ma_Khach_San, mg.Loai_Giam, mg.Gia_Tri_Giam, mg.Gia_Tri_Don_Toi_Thieu,
                mg.So_Luong, mg.So_Lan_Da_Dung, mg.Trang_Thai,
-               km.Ten_Khuyen_Mai, km.Mo_Ta, km.Ngay_Bat_Dau, km.Ngay_Ket_Thuc
+               km.Ten_Khuyen_Mai, km.Mo_Ta, km.Ngay_Bat_Dau, km.Ngay_Ket_Thuc,
+               k.Ten_Khach_San
         FROM MA_GIAM_GIA mg
         JOIN KHUYENMAI km ON km.Ma_Khuyen_Mai = mg.Ma_Khuyen_Mai
         LEFT JOIN KHACHSAN k ON k.Ma_Khach_San = mg.Ma_Khach_San
@@ -18,6 +19,9 @@ try {
           AND km.Ngay_Ket_Thuc >= CURDATE()
           AND (mg.So_Luong IS NULL OR mg.So_Lan_Da_Dung < mg.So_Luong)
           AND (mg.Ma_Khach_San IS NULL OR (k.Trang_Thai = 'active' AND COALESCE(k.An_Danh_Muc_Chinh, 0) = 0))
+          AND UPPER(mg.Code) NOT LIKE 'DEMO%'
+          AND COALESCE(km.Mo_Ta, '') NOT LIKE '%Demo%'
+          AND COALESCE(km.Ten_Khuyen_Mai, '') NOT LIKE '%Demo%'
         ORDER BY km.Ngay_Ket_Thuc ASC, mg.Ma_Giam_Gia ASC
     ");
     $stmt->execute();
@@ -37,9 +41,9 @@ include 'includes/navbar.php';
     <div class="page-hero page-hero--deals">
         <div class="container">
             <div class="ph-content">
-                <span class="ph-tag"><i class="fa-solid fa-tag"></i> HOT DEALS</span>
-                <h1>Ưu đãi khách sạn</h1>
-                <p>Săn deal đặt phòng giá tốt cho chuyến đi của bạn</p>
+                <span class="ph-tag"><i class="fa-solid fa-tag" aria-hidden="true"></i> ƯU ĐÃI ĐANG ÁP DỤNG</span>
+                <h1>Ưu đãi đặt phòng</h1>
+                <p>Khám phá mã giảm giá đang mở áp dụng cho chuyến đi của bạn</p>
             </div>
         </div>
     </div>
@@ -51,50 +55,63 @@ include 'includes/navbar.php';
             <p>Sử dụng mã khi đặt phòng để tiết kiệm hơn</p>
         </div>
 
+        <?php if (!empty($vouchers)): ?>
         <div class="deal-grid">
             <?php foreach ($vouchers as $v):
                 $exp = $v['Ngay_Ket_Thuc'] ?? '';
-                $daysLeft = $exp ? (int)((strtotime($exp) - time()) / 86400) : 999;
-                $discText = $v['Loai_Giam'] === 'phan_tram'
+                $daysLeft = $exp ? (int)floor((strtotime($exp) - strtotime(date('Y-m-d'))) / 86400) : 999;
+                $discText = in_array((string)($v['Loai_Giam'] ?? ''), ['phan_tram', 'percent'], true)
                     ? '-' . (int)$v['Gia_Tri_Giam'] . '%'
                     : '-' . number_format((float)$v['Gia_Tri_Giam'], 0, ',', '.') . '₫';
+                $scopeLabel = !empty($v['Ten_Khach_San']) ? (string)$v['Ten_Khach_San'] : 'Toàn hệ thống';
+                $useUrl = !empty($v['Ma_Khach_San'])
+                    ? BASE_URL . 'chi-tiet-khach-san.php?id=' . (int)$v['Ma_Khach_San']
+                    : BASE_URL . 'tim-kiem.php';
             ?>
             <div class="deal-card">
                 <div class="deal-card-left">
-                    <div class="deal-discount"><?= $discText ?></div>
-                    <div class="deal-type">Khách sạn</div>
+                    <div class="deal-discount bo-tabular"><?= e($discText) ?></div>
+                    <div class="deal-type" title="<?= e($scopeLabel) ?>"><?= e(mb_substr($scopeLabel, 0, 18, 'UTF-8')) ?></div>
                 </div>
                 <div class="deal-card-right">
                     <div class="deal-header">
                         <h3><?= e($v['Ten_Khuyen_Mai']) ?></h3>
                         <?php if ($daysLeft <= 7): ?>
-                        <span class="deal-badge deal-badge--warn">Còn <?= $daysLeft ?> ngày</span>
+                        <span class="bo-badge bo-badge--warning"><i class="fa-regular fa-clock" aria-hidden="true"></i> Còn <?= max(0, $daysLeft) ?> ngày</span>
                         <?php else: ?>
-                        <span class="deal-badge deal-badge--ok">Đang áp dụng</span>
+                        <span class="bo-badge bo-badge--success"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Đang áp dụng</span>
                         <?php endif; ?>
                     </div>
                     <p class="deal-desc"><?= e($v['Mo_Ta']) ?></p>
                     <?php if (!empty($v['Gia_Tri_Don_Toi_Thieu']) && $v['Gia_Tri_Don_Toi_Thieu'] > 0): ?>
-                    <p class="deal-cond"><i class="fa-solid fa-circle-info"></i> Đơn tối thiểu <?= number_format((float)$v['Gia_Tri_Don_Toi_Thieu'],0,',','.') ?>₫</p>
+                    <p class="deal-cond bo-tabular"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Đơn tối thiểu <?= number_format((float)$v['Gia_Tri_Don_Toi_Thieu'],0,',','.') ?>₫</p>
                     <?php endif; ?>
                     <?php if ($exp): ?>
-                    <p class="deal-exp"><i class="fa-regular fa-clock"></i> HSD: <?= dateVN($exp) ?></p>
+                    <p class="deal-exp"><i class="fa-regular fa-clock" aria-hidden="true"></i> HSD: <?= dateVN($exp) ?></p>
                     <?php endif; ?>
                     <div class="deal-footer">
                         <div class="deal-code-wrap">
-                            <span class="deal-code"><?= e($v['Code']) ?></span>
+                            <span class="deal-code bo-col-code"><?= e($v['Code']) ?></span>
                             <button type="button" class="deal-copy-btn" data-code="<?= e($v['Code']) ?>">
-                                <i class="fa-regular fa-copy"></i> Sao chép mã
+                                <i class="fa-regular fa-copy" aria-hidden="true"></i> Sao chép mã
                             </button>
                         </div>
-                        <a href="<?= BASE_URL ?>khach-san.php" class="btn btn-primary btn-sm">
-                            <i class="fa-solid fa-arrow-right"></i> Dùng ngay
+                        <a href="<?= e($useUrl) ?>" class="bo-btn bo-btn--primary bo-btn--sm">
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> Dùng ngay
                         </a>
                     </div>
                 </div>
             </div>
             <?php endforeach; ?>
         </div>
+        <?php else: ?>
+        <div class="bo-empty-state" style="margin:24px 0">
+            <i class="fa-solid fa-ticket" aria-hidden="true"></i>
+            <h3>Hiện chưa có chương trình mã giảm giá công khai</h3>
+            <p>Bạn vẫn có thể tìm kiếm chỗ nghỉ với mức giá tốt nhất trên BookingOne.</p>
+            <a href="<?= BASE_URL ?>tim-kiem.php" class="bo-btn bo-btn--primary">Tìm chỗ nghỉ ngay</a>
+        </div>
+        <?php endif; ?>
 
         <!-- Hướng dẫn dùng mã -->
         <div class="deal-howto">

@@ -211,3 +211,209 @@ if (!function_exists('boInvalidateAiCache')) {
         return is_array($decoded) && !empty($decoded['success']);
     }
 }
+
+if (!function_exists('boNormalizeAiPropertyType')) {
+    /**
+     * [BC175] Chuẩn hóa loại hình lưu trú về danh mục chuẩn (đồng bộ 100% với Python normalize_property_type).
+     * Trả về '' nếu người dùng chọn "Tất cả" hoặc bỏ trống.
+     */
+    function boNormalizeAiPropertyType(string $raw): string
+    {
+        $trimmed = trim($raw);
+        if ($trimmed === '') {
+            return '';
+        }
+        $lower = mb_strtolower($trimmed, 'UTF-8');
+        $mapAccents = [
+            'à'=>'a','á'=>'a','ạ'=>'a','ả'=>'a','ã'=>'a','â'=>'a','ầ'=>'a','ấ'=>'a','ậ'=>'a','ẩ'=>'a','ẫ'=>'a','ă'=>'a','ằ'=>'a','ắ'=>'a','ặ'=>'a','ẳ'=>'a','ẵ'=>'a',
+            'è'=>'e','é'=>'e','ẹ'=>'e','ẻ'=>'e','ẽ'=>'e','ê'=>'e','ề'=>'e','ế'=>'e','ệ'=>'e','ể'=>'e','ễ'=>'e',
+            'ì'=>'i','í'=>'i','ị'=>'i','ỉ'=>'i','ĩ'=>'i',
+            'ò'=>'o','ó'=>'o','ọ'=>'o','ỏ'=>'o','õ'=>'o','ô'=>'o','ồ'=>'o','ố'=>'o','ộ'=>'o','ổ'=>'o','ỗ'=>'o','ơ'=>'o','ờ'=>'o','ớ'=>'o','ợ'=>'o','ở'=>'o','ỡ'=>'o',
+            'ù'=>'u','ú'=>'u','ụ'=>'u','ủ'=>'u','ũ'=>'u','ư'=>'u','ừ'=>'u','ứ'=>'u','ự'=>'u','ử'=>'u','ữ'=>'u',
+            'ỳ'=>'y','ý'=>'y','ỵ'=>'y','ỷ'=>'y','ỹ'=>'y','đ'=>'d',
+        ];
+        $norm = strtr($lower, $mapAccents);
+        $norm = preg_replace('/[_\-]+/', ' ', $norm);
+        $norm = trim((string)preg_replace('/\s+/', ' ', (string)$norm));
+
+        $aliases = [
+            ''                    => '',
+            'all'                 => '',
+            'any'                 => '',
+            'tat ca'              => '',
+            'khach san'           => 'Khách sạn',
+            'hotel'               => 'Khách sạn',
+            'ks'                  => 'Khách sạn',
+            'boutique'            => 'Khách sạn',
+            'boutique hotel'      => 'Khách sạn',
+            'khach san boutique'  => 'Khách sạn',
+            'resort'              => 'Resort',
+            'khu nghi duong'      => 'Resort',
+            'nghi duong'          => 'Resort',
+            'homestay'            => 'Homestay',
+            'home stay'           => 'Homestay',
+            'nha dan'             => 'Homestay',
+            'biet thu'            => 'Biệt thự',
+            'villa'               => 'Biệt thự',
+            'pool villa'          => 'Biệt thự',
+            'biet thu nghi duong' => 'Biệt thự',
+            'can ho'              => 'Căn hộ',
+            'apartment'           => 'Căn hộ',
+            'can ho dich vu'      => 'Căn hộ',
+            'serviced apartment'  => 'Căn hộ',
+            'condotel'            => 'Căn hộ',
+        ];
+        return $aliases[$norm] ?? $trimmed;
+    }
+}
+
+if (!function_exists('boSanitizeAiPublicClause')) {
+    /**
+     * [BC175] Lọc lớp phòng vệ sâu cho mọi câu lý do hiển thị tới khách hàng:
+     * loại bỏ hoàn toàn thuật ngữ kỹ thuật, tên bảng SQL, trọng số toán học và chuỗi lặp giá.
+     */
+    function boSanitizeAiPublicClause(string $clause): string
+    {
+        $text = trim($clause);
+        if ($text === '') {
+            return '';
+        }
+        $text = (string)preg_replace('/\s*Điểm\s+Hybrid\s*=.*$/iu', '', $text);
+        $text = (string)preg_replace('/\([^)]*(?:tồn thô|#96|Toa_Do_Uoc_Luong|Haversine|R=6371|phân bổ lại trọng số|w=)[^)]*\)/iu', '', $text);
+        $text = (string)preg_replace('/\bGiá\s+thực\s+tế\s+[0-9\.,]+\s*(?:đ|₫|vnđ)(?:\s*\/\s*[^\s;·,\.]+)?/iu', '', $text);
+
+        $forbiddenPatterns = [
+            '/\bHybrid\s*Score\b/iu',
+            '/\bCosine\b/iu',
+            '/\bHaversine\b/iu',
+            '/R\s*=\s*6371/i',
+            '/\bFlask\b/iu',
+            '/\bMySQL\b/iu',
+            '/\bMariaDB\b/iu',
+            '/\bPHONG_TON\b/i',
+            '/\bGIA_PHONG\b/i',
+            '/bookingone_ai_ro/i',
+            '/CHUA_DU_DU_LIEU/i',
+            '/is_ml_prediction/i',
+            '/model_ready/i',
+            '/Toa_Do_Uoc_Luong/i',
+            '/Content\s*=/i',
+            '/Price\s*=/i',
+            '/Amenity\s*=/i',
+            '/Distance\s*=/i',
+            '/phân bổ lại trọng số/iu',
+            '/#96\b/',
+            '/tồn thô/iu',
+            '/AI\s+Service\s+Recommender/iu',
+        ];
+        foreach ($forbiddenPatterns as $pat) {
+            if (preg_match($pat, $text)) {
+                return '';
+            }
+        }
+        $text = trim((string)preg_replace('/\s{2,}/', ' ', $text), " \t\n\r\0\x0B.;·");
+        return $text;
+    }
+}
+
+if (!function_exists('boFormatAiPublicReasons')) {
+    /**
+     * [BC175] Chuẩn hóa mảng 2–5 lý do tiếng Việt tự nhiên từ item phản hồi API AI.
+     *
+     * @param array<string,mixed> $item
+     * @return string[]
+     */
+    function boFormatAiPublicReasons(array $item): array
+    {
+        $rawList = [];
+        if (is_array($item['public_reasons'] ?? null) && !empty($item['public_reasons'])) {
+            $rawList = $item['public_reasons'];
+        } elseif (!empty($item['reason'])) {
+            $rawStr = (string)preg_replace('/\s*Điểm\s+Hybrid\s*=.*$/iu', '', (string)$item['reason']);
+            $rawList = preg_split('/\s*(?:·|;)\s*/u', $rawStr) ?: [];
+        }
+
+        $clean = [];
+        foreach ($rawList as $r) {
+            $s = boSanitizeAiPublicClause((string)$r);
+            if ($s !== '' && !in_array($s, $clean, true)) {
+                $clean[] = $s;
+                if (count($clean) >= 5) {
+                    break;
+                }
+            }
+        }
+        if (empty($clean)) {
+            $clean[] = 'Phù hợp với tiêu chí lưu trú và số khách bạn đã chọn';
+        }
+        return $clean;
+    }
+}
+
+if (!function_exists('boBuildAiRelaxationUrl')) {
+    /**
+     * [BC175] Dựng URL GET an toàn cho nút nới lỏng bộ lọc do người dùng chủ động bấm trên goi-y-khach-san.php.
+     *
+     * @param array<string,mixed> $currentParams
+     * @param array<string,mixed> $adjustParams
+     */
+    function boBuildAiRelaxationUrl(string $baseUrl, array $currentParams, array $adjustParams): string
+    {
+        $params = $currentParams;
+        // Khi người dùng chủ động nới lỏng, khóa chế độ manual để mô tả nhanh không ghi đè lại
+        $params['manual_dates']  = '1';
+        $params['manual_guests'] = '1';
+
+        foreach ($adjustParams as $k => $v) {
+            if ($k === 'property_type' || $k === 'loai_hinh') {
+                if ($v === null || $v === '') {
+                    unset($params['loai_hinh'], $params['property_type']);
+                } else {
+                    $params['loai_hinh'] = (string)$v;
+                    unset($params['property_type']);
+                }
+            } elseif ($k === 'budget') {
+                if ($v === null || $v === '' || (float)$v <= 0) {
+                    unset($params['budget'], $params['budget_max']);
+                } else {
+                    $params['budget'] = (int)round((float)$v);
+                    unset($params['budget_max']);
+                }
+            } elseif ($k === 'strict_budget') {
+                $params['strict_budget'] = !empty($v) ? '1' : '0';
+            } elseif ($k === 'rooms') {
+                $params['rooms'] = max(1, min(20, (int)$v));
+            } elseif ($k === 'radius_km') {
+                if ($v === null || $v === '' || (float)$v <= 0) {
+                    unset($params['radius_km'], $params['radius']);
+                } else {
+                    $params['radius_km'] = (string)$v;
+                    unset($params['radius']);
+                }
+            } elseif ($k === 'required_amenities') {
+                if (empty($v)) {
+                    unset($params['required_amenities']);
+                } else {
+                    $params['required_amenities'] = is_array($v) ? array_values($v) : [(string)$v];
+                }
+            } elseif ($k === 'bookable_only') {
+                $params['bookable_only'] = !empty($v) ? '1' : '0';
+            } elseif ($k === 'mode') {
+                $m = strtolower(trim((string)$v));
+                if (in_array($m, ['bookable', 'reference', 'auto'], true)) {
+                    $params['mode'] = $m;
+                    if ($m === 'reference') {
+                        $params['bookable_only'] = '0';
+                    }
+                }
+            } elseif ($k === 'city') {
+                if ($v === null || trim((string)$v) === '') {
+                    unset($params['city']);
+                } else {
+                    $params['city'] = trim((string)$v);
+                }
+            }
+        }
+        return $baseUrl . '?' . http_build_query($params);
+    }
+}

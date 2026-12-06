@@ -279,16 +279,16 @@ include 'includes/navbar.php';
 
                     <div style="display:flex;flex-direction:column;gap:8px">
                         <span style="font-weight:600;color:#374151;font-size:14px">Hình thức xử lý gia hạn</span>
-                        <label style="display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;cursor:pointer;background:#fff">
-                            <input type="radio" name="extend_mode" value="instant" <?= !$defaultReviewMode ? 'checked' : '' ?> style="margin-top:3px">
+                        <label for="extModeInstant" style="display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;cursor:pointer;background:#fff">
+                            <input type="radio" id="extModeInstant" name="extend_mode" value="instant" <?= !$defaultReviewMode ? 'checked' : '' ?> style="margin-top:3px">
                             <span style="font-size:13.5px;line-height:1.45">
                                 <strong style="color:#0f172a">Gia hạn ngay (tự động kiểm tra tồn phòng &amp; cập nhật đơn)</strong><br>
                                 <span style="color:#64748b">Hệ thống tự động tính giá từng đêm + thuế/phí, giữ phòng ngay và chuyển bạn đến thanh toán phần chênh lệch qua VNPAY.</span>
                             </span>
                         </label>
                         <?php if ($hasExtReqTable): ?>
-                        <label style="display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;cursor:pointer;background:#fff">
-                            <input type="radio" name="extend_mode" value="request_review" <?= $defaultReviewMode ? 'checked' : '' ?> style="margin-top:3px">
+                        <label for="extModeReview" style="display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;cursor:pointer;background:#fff">
+                            <input type="radio" id="extModeReview" name="extend_mode" value="request_review" <?= $defaultReviewMode ? 'checked' : '' ?> style="margin-top:3px">
                             <span style="font-size:13.5px;line-height:1.45">
                                 <strong style="color:#0f172a">Gửi yêu cầu nhân viên duyệt thủ công</strong><br>
                                 <span style="color:#64748b">Phù hợp khi ngày gia hạn cần khách sạn xác nhận tồn phòng, giữ nguyên phòng thực tế hoặc hỗ trợ báo giá riêng.</span>
@@ -341,14 +341,14 @@ include 'includes/navbar.php';
                     </div>
                     <div class="ec-row" style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #e2e8f0;font-size:14px">
                         <span style="color:#64748b">Chênh lệch gia hạn</span>
-                        <strong id="extCost" style="color:#ff5e1f">+<?= formatPrice($initTotalAdd) ?></strong>
+                        <strong id="extCost" class="bo-tabular" style="color:var(--bo-cta-text,#C2410C)">+<?= formatPrice($initTotalAdd) ?></strong>
                     </div>
                     <div class="ec-row" style="display:flex;justify-content:space-between;padding:10px 0 0;font-size:15px">
                         <span style="font-weight:700;color:#1e293b">Tổng tiền mới (ước tính)</span>
-                        <strong id="extTotal" style="color:#0194f3;font-size:17px"><?= formatPrice((float)$dp['Tong_Tien'] + $initTotalAdd) ?></strong>
+                        <strong id="extTotal" class="bo-tabular" style="color:var(--bo-primary,#0064D2);font-size:17px"><?= formatPrice((float)$dp['Tong_Tien'] + $initTotalAdd) ?></strong>
                     </div>
                     <div style="margin-top:10px;font-size:12px;color:#64748b;line-height:1.45">
-                        <i class="fa-solid fa-circle-info" style="color:#0284c7"></i> Giá thực tế được hệ thống tính chính xác theo lịch giá từng đêm tại thời điểm xác nhận.
+                        <i class="fa-solid fa-circle-info" style="color:var(--bo-primary,#0064D2)" aria-hidden="true"></i> Chi phí gia hạn được tính theo giá phòng từng đêm tại thời điểm xác nhận.
                     </div>
                 </div>
             </div>

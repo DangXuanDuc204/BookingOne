@@ -1,0 +1,146 @@
+{
+  "wave": "BC175_STAGE_2B",
+  "worker": "bc175-w2-admin-ha-ops",
+  "generated_at": "2026-12-06T22:20:30+07:00",
+  "status": "PASS",
+  "pii_secrets_policy": "zero_pii_zero_secrets",
+  "owned_files_count": 22,
+  "owned_files": [
+    "booking_khach_san/admin/includes/admin-shell-top.php",
+    "booking_khach_san/admin/includes/admin-shell-bottom.php",
+    "booking_khach_san/assets/js/admin-v2.js",
+    "booking_khach_san/includes/ha-ui-helpers.php",
+    "booking_khach_san/admin/includes/ha-views/dashboard.php",
+    "booking_khach_san/admin/includes/ha-views/booking.php",
+    "booking_khach_san/admin/includes/ha-views/khach-san.php",
+    "booking_khach_san/admin/includes/ha-views/gia-phong.php",
+    "booking_khach_san/admin/includes/ha-views/ton-phong.php",
+    "booking_khach_san/admin/includes/ha-views/dich-vu.php",
+    "booking_khach_san/admin/includes/ha-views/danh-gia.php",
+    "booking_khach_san/admin/includes/ha-views/bao-cao.php",
+    "booking_khach_san/admin/includes/ha-views/hoa-hong.php",
+    "booking_khach_san/admin/includes/ha-views/thanh-toan.php",
+    "booking_khach_san/admin/includes/ha-views/hop-dong.php",
+    "booking_khach_san/admin/includes/ops-views/dashboard.php",
+    "booking_khach_san/admin/phong/index.php",
+    "booking_khach_san/admin/dat-phong/check-in-out.php",
+    "booking_khach_san/admin/ho-tro-don/index.php",
+    "booking_khach_san/admin/tin-nhan/index.php",
+    "booking_khach_san/admin/yeu-cau-dat-phong/index.php",
+    "booking_khach_san/admin/xac-thuc-pin.php"
+  ],
+  "static_verification": {
+    "php_lint_checked": 21,
+    "php_lint_errors": 0,
+    "node_check_admin_v2_js_exit": 0,
+    "utf8_bom_count": 0,
+    "inline_on_attr_count_all_21_php": 0,
+    "unnonced_inline_script_count": 0,
+    "ha_views_inline_on_eliminated": {
+      "ha-views/dich-vu.php": { "before": 5, "after": 0 },
+      "ha-views/gia-phong.php": { "before": 11, "after": 0 },
+      "ha-views/ton-phong.php": { "before": 6, "after": 0 },
+      "total_eliminated": 22
+    },
+    "csp_script_src_attr_none_ready": true
+  },
+  "sidebar_and_shell_verification": {
+    "design_system_css_loaded_alongside_admin_v2_css": true,
+    "post_csrf_logout_preserved": true,
+    "tablet_768px_drawer_and_aria_expanded": true,
+    "topbar_heading_fixed_div_h1_precedes_h2": true,
+    "hotel_cover_img_alt_fixed": true,
+    "def_bc173_ops_04_confirm_form_preserved": true,
+    "compact_action_menu_controller_added": true,
+    "collapsible_sidebar_domain_groups_added": true,
+    "route_counts": {
+      "hotel_admin": { "routes": 15, "groups": 4 },
+      "operator": { "routes": 13, "groups": 3 },
+      "admin_tong": { "routes": 27, "groups": 4 },
+      "total_routes_preserved": 55
+    }
+  },
+  "ux_and_functional_deliverables": {
+    "hotel_admin_dashboard": {
+      "rainbow_gradients_and_triple_kpi_duplication_removed": true,
+      "single_row_calm_header": true,
+      "four_neutral_kpi_cards_and_urgent_action_strip": true,
+      "chart_0_1_vnd_fractional_ticks_fixed": true,
+      "chart_calm_palette_no_purple_neon": true
+    },
+    "hotel_admin_property_taxonomy": {
+      "canonical_property_types": ["Khách sạn", "Resort", "Homestay", "Biệt thự", "Căn hộ", "Hostel"],
+      "aligned_in_edit_tab_and_register_modal": true,
+      "legacy_boutique_villa_removed": true,
+      "h1_added_to_khach_san_view": true
+    },
+    "hotel_admin_reports_and_finance": {
+      "bao_cao_0_1_vnd_ticks_fixed": true,
+      "calm_neutral_kpi_cards": true,
+      "right_aligned_tabular_vnd_columns": true,
+      "sha256_moved_to_tooltip_in_hoa_hong": true
+    },
+    "operator_portal": {
+      "dual_hero_kpi_duplication_removed": true,
+      "six_priority_work_queue_kpis": true,
+      "ho_tro_don_hold_panel_collapsed_and_clean_copy": true,
+      "reschedule_and_extension_rows_compacted_with_csp_reject_modal_and_action_menu": true,
+      "duplicate_data_scope_dropdown_removed": true,
+      "rbac_and_audit_trails_preserved": true
+    },
+    "visible_copy_hygiene": {
+      "raw_sql_tables_removed_from_visible_html": [
+        "PHONG_TON",
+        "YEU_CAU_DOI_NGAY",
+        "TINNHAN_KHACHSAN",
+        "LIEN_HE_HOTRO",
+        "DATPHONG_DICHVU",
+        "LICHSU_LUUTRU",
+        "BookingOne_ReleaseExpiredHolds"
+      ],
+      "internal_ticket_and_crypto_jargon_removed": [
+        "WR-HA-002",
+        "WR-POST-006",
+        "WR-ADM-014",
+        "PBKDF2-HMAC-SHA256"
+      ],
+      "wcag_icon_plus_text_badges_in_ha_ui_helpers": true
+    }
+  },
+  "live_http_and_authenticated_smoke": {
+    "live_http_admin_v2_js": { "url": "http://localhost/BookingOne/assets/js/admin-v2.js", "http_status": 200, "bytes": 26149 },
+    "live_http_admin_unauth_guard": { "url": "http://localhost/BookingOne/admin/", "http_status": 302, "redirect_target": "http://localhost/BookingOne/dang-nhap.php" },
+    "authenticated_rendered_routes_tested": 21,
+    "authenticated_rendered_routes_passed": 21,
+    "php_fatals_warnings_notices": 0,
+    "rendered_inline_on_attrs": 0,
+    "rendered_unnonced_scripts": 0,
+    "rendered_raw_sql_or_ticket_tokens": 0,
+    "h1_before_h2_pass": "21/21",
+    "missing_img_alt": 0,
+    "unlabeled_form_controls": 0,
+    "routes_matrix": [
+      { "role": "hotel_admin", "route": "admin/index.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/dat-phong/index.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/dat-phong/check-in-out.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/khach-san/index.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/gia-phong/index.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/ton-phong/index.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/phong/index.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/dich-vu/index.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/danh-gia/index.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/khach-san/bao-cao.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/hoa-hong/index.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/thanh-toan/index.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/kiem-duyet-khach-san/hop-dong.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/tin-nhan/index.php", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "hotel_admin", "route": "admin/xac-thuc-pin.php?hotel_id=1", "sidebar_links": 15, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "operator", "route": "admin/index.php", "sidebar_links": 13, "groups": 3, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "operator", "route": "admin/ho-tro-don/index.php", "sidebar_links": 13, "groups": 3, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "operator", "route": "admin/yeu-cau-dat-phong/index.php", "sidebar_links": 13, "groups": 3, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "operator", "route": "admin/tin-nhan/index.php?tab=messages", "sidebar_links": 13, "groups": 3, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "operator", "route": "admin/tin-nhan/index.php?tab=tickets", "sidebar_links": 13, "groups": 3, "inline_on": 0, "unlabeled": 0, "pass": true },
+      { "role": "admin", "route": "admin/index.php", "sidebar_links": 27, "groups": 4, "inline_on": 0, "unlabeled": 0, "pass": true }
+    ]
+  }
+}

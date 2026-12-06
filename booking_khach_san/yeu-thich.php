@@ -7,7 +7,7 @@ requireLogin();
 $db  = (new Database())->getConnection();
 $uid = currentUserId();
 
-// [BC173 WR-SRCH-015] Ẩn khách sạn Demo (An_Danh_Muc_Chinh = 0), lọc Gia_Tu xác minh >= CURDATE() loại legacy_seed & chỉ tính cho Trang_Thai='active'
+// [BC173 WR-SRCH-015] Ẩn khách sạn mẫu (An_Danh_Muc_Chinh = 0), chỉ lấy giá hoạt động >= CURDATE() cho Trang_Thai='active'
 $stmt = $db->prepare("
     SELECT k.Ma_Khach_San, k.Ten_Khach_San, k.Dia_Chi, k.So_Sao, k.Trang_Thai, k.Loai_Hinh,
            k.Diem_Danh_Gia, k.So_Luong_Danh_Gia,
@@ -44,26 +44,98 @@ $stmt = $db->prepare("
 $stmt->execute([':uid' => $uid]);
 $danhSach = $stmt->fetchAll();
 
-// Đồng bộ điểm đánh giá xác thực sau lưu trú (DANHGIA) cho mọi khách sạn trong danh sách
 $ratingSummaries = [];
+$savedTypes = [];
 if (!empty($danhSach)) {
     $ratingSummaries = boFetchHotelRatingSummaries($db, array_column($danhSach, 'Ma_Khach_San'));
+    foreach ($danhSach as $r) {
+        $lh = trim((string)($r['Loai_Hinh'] ?? ''));
+        if ($lh !== '') $savedTypes[$lh] = ($savedTypes[$lh] ?? 0) + 1;
+    }
 }
 
-$pageTitle = 'Khách sạn yêu thích – ' . SITE_NAME;
+$pageTitle = 'Chỗ nghỉ yêu thích – ' . SITE_NAME;
 include 'includes/header.php';
 include 'includes/navbar.php';
 ?>
+<style>
+.bo-saved-img-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: var(--bo-surface-subtle, #F1F5F9);
+}
+.bo-saved-img-wrap img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+}
+.bo-saved-type-pill {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    background: rgba(15, 23, 42, 0.84);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+}
+.bo-saved-cat-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+.bo-saved-cat-tab {
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--bo-border-strong, #CBD5E1);
+    background: var(--bo-surface, #FFFFFF);
+    color: var(--bo-text-secondary, #475569);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.bo-saved-cat-tab.is-active {
+    background: var(--bo-primary, #0064D2);
+    border-color: var(--bo-primary, #0064D2);
+    color: #FFFFFF;
+}
+.bo-saved-empty-card {
+    background: var(--bo-surface, #FFFFFF);
+    border: 1px solid var(--bo-border, #E2E8F0);
+    border-radius: var(--bo-radius-lg, 12px);
+    padding: 44px 24px;
+    text-align: center;
+    box-shadow: var(--bo-shadow-1);
+}
+</style>
 <div class="user-page">
 <div class="container">
 <div class="user-layout">
 <?php include 'includes/user-sidebar.php'; ?>
-<main class="user-content">
+<main class="user-content" id="mainContent">
 
     <div class="user-page-header">
-        <h1><i class="fa-solid fa-heart"></i> Khách sạn yêu thích</h1>
-        <p id="favHotelCount"><?= count($danhSach) ?> khách sạn</p>
+        <h1><i class="fa-solid fa-heart" aria-hidden="true"></i> Chỗ nghỉ yêu thích</h1>
+        <p id="favHotelCount" style="color:var(--bo-text-secondary,#475569)"><?= count($danhSach) ?> chỗ nghỉ đã lưu</p>
     </div>
+
+    <?php if (count($savedTypes) > 1): ?>
+    <div class="bo-saved-cat-tabs" role="tablist" aria-label="Lọc danh sách yêu thích theo loại hình">
+        <button type="button" class="bo-saved-cat-tab is-active" data-saved-type="all" role="tab" aria-selected="true">Tất cả (<?= count($danhSach) ?>)</button>
+        <?php foreach ($savedTypes as $tName => $tCnt): ?>
+        <button type="button" class="bo-saved-cat-tab" data-saved-type="<?= e($tName) ?>" role="tab" aria-selected="false"><?= e($tName) ?> (<?= $tCnt ?>)</button>
+        <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
 
     <?php if (!empty($danhSach)): ?>
     <div class="favorite-grid" id="favHotelGrid">
@@ -73,60 +145,77 @@ include 'includes/navbar.php';
             $rating = boResolveHotelCardRating($ks, $db);
             $isRef  = (($ks['Trang_Thai'] ?? 'active') === 'reference');
             $isEstCoord = ((int)($ks['Toa_Do_Uoc_Luong'] ?? 0) === 1);
+            $soSao  = max(0, min(5, (int)($ks['So_Sao'] ?? 0)));
+            $loai   = trim((string)($ks['Loai_Hinh'] ?? 'Khách sạn'));
         ?>
-        <div class="favorite-card" data-hotel-id="<?= $hid ?>">
-            <div class="fav-img-wrap">
-                <img src="<?= imageUrlKhachSan($ks['Anh_KS'], $ks['Ten_Khach_San'], $ks['Ten_Tinh_Thanh'], $ks['Loai_Hinh'] ?? '') ?>"
-                     alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
+        <article class="favorite-card" data-hotel-id="<?= $hid ?>" data-property-type="<?= e($loai) ?>">
+            <div class="bo-saved-img-wrap">
+                <a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= $hid ?>&amp;loai_hinh=<?= urlencode($loai) ?>" aria-label="Xem <?= e($ks['Ten_Khach_San']) ?>">
+                    <img src="<?= imageUrlKhachSan($ks['Anh_KS'], $ks['Ten_Khach_San'], $ks['Ten_Tinh_Thanh'], $loai) ?>"
+                         alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
+                </a>
+                <?php if ($loai !== ''): ?>
+                <span class="bo-saved-type-pill"><?= e($loai) ?></span>
+                <?php endif; ?>
                 <button type="button" class="fav-heart-btn active" data-id="<?= $hid ?>"
-                        aria-label="Bỏ khỏi yêu thích" title="Bỏ yêu thích">
-                    <i class="fa-solid fa-heart"></i>
+                        aria-label="Bỏ <?= e($ks['Ten_Khach_San']) ?> khỏi yêu thích" title="Bỏ yêu thích">
+                    <i class="fa-solid fa-heart" aria-hidden="true"></i>
                 </button>
             </div>
             <div class="fav-body">
-                <h3><a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= $hid ?>"><?= e($ks['Ten_Khach_San']) ?></a></h3>
-                <p class="fav-addr"><i class="fa-solid fa-location-dot"></i> <?= e($ks['Ten_Tinh_Thanh']) ?></p>
+                <h3><a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= $hid ?>&amp;loai_hinh=<?= urlencode($loai) ?>"><?= e($ks['Ten_Khach_San']) ?></a></h3>
+                <p class="fav-addr"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <?= e($ks['Ten_Tinh_Thanh']) ?></p>
                 <?php if ($isEstCoord): ?>
                 <div style="margin:2px 0 6px">
-                    <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:11px;font-weight:600">
-                        <i class="fa-solid fa-map-pin"></i> Vị trí ước lượng theo khu vực
+                    <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;background:var(--bo-warning-bg,#FFFBEB);border:1px solid var(--bo-warning-border,#FDE68A);color:var(--bo-warning,#B45309);font-size:11px;font-weight:600">
+                        <i class="fa-solid fa-map-pin" aria-hidden="true"></i> Vị trí ước lượng theo khu vực
                     </span>
                 </div>
                 <?php endif; ?>
-                <div class="fav-stars">
-                    <?php for ($i=1;$i<=5;$i++): ?>
-                    <i class="fa-solid fa-star <?= $i<=(int)$ks['So_Sao']?'star--on':'star--off' ?>"></i>
+                <?php if ($soSao > 0): ?>
+                <div class="fav-stars" aria-label="Tiêu chuẩn <?= $soSao ?> sao">
+                    <?php for ($i = 1; $i <= 5; $i++): ?>
+                    <i class="fa-solid fa-star <?= $i <= $soSao ? 'star--on' : 'star--off' ?>" aria-hidden="true"></i>
                     <?php endfor; ?>
+                    <span style="margin-left:4px;font-size:11.5px;color:var(--bo-text-muted,#64748B);font-weight:600"><?= $soSao ?> sao</span>
                 </div>
-                <?php if (!$isRef && !empty($rating['has_reviews'])): ?>
+                <?php endif; ?>
+                <?php if (!empty($rating['has_reviews'])): ?>
                 <span class="fav-rating" <?= !empty($rating['scale_note']) ? 'title="' . e($rating['scale_note']) . '"' : '' ?>>
                     <?= e($rating['formatted_score']) ?> · <?= e($rating['primary_label']) ?> (<?= number_format((int)$rating['total_count']) ?>)
                 </span>
-                <?php elseif (!$isRef): ?>
-                <span style="display:inline-block;font-size:11.5px;color:#64748b;margin-top:4px">
-                    <i class="fa-regular fa-star"></i> Chưa có đánh giá sau lưu trú
+                <?php else: ?>
+                <span style="display:inline-block;font-size:12px;color:var(--bo-text-muted,#64748B);margin-top:4px">
+                    <i class="fa-regular fa-comment-dots" aria-hidden="true"></i> Chưa có đánh giá
                 </span>
                 <?php endif; ?>
                 <div class="fav-footer">
                     <?php if (!$isRef && (float)$ks['Gia_Tu'] > 0): ?>
-                    <div class="fav-price">Từ <strong><?= formatPrice($ks['Gia_Tu']) ?></strong>/đêm</div>
+                    <div class="fav-price" style="font-variant-numeric:tabular-nums">Giá từ <strong style="color:var(--bo-cta-text,#C2410C)"><?= formatPrice($ks['Gia_Tu']) ?></strong>/đêm</div>
                     <?php else: ?>
-                    <div class="fav-price" style="color:#64748b;font-size:12.5px">Giá cần xác nhận</div>
+                    <div class="fav-price" style="color:var(--bo-text-muted,#64748B);font-size:12.5px">Liên hệ để biết giá</div>
                     <?php endif; ?>
-                    <a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= $hid ?>"
-                       class="btn btn-primary btn-sm"><?= $isRef ? 'Xem chi tiết' : 'Chọn phòng' ?></a>
+                    <a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= $hid ?>&amp;loai_hinh=<?= urlencode($loai) ?>#rooms"
+                       class="bo-btn bo-btn--cta bo-btn--sm"><?= $isRef ? 'Xem chi tiết' : 'Xem phòng' ?></a>
                 </div>
             </div>
-        </div>
+        </article>
         <?php endforeach; ?>
     </div>
     <?php endif; ?>
 
-    <div class="user-empty" id="favEmptyState" style="<?= empty($danhSach) ? '' : 'display:none;' ?>">
-        <i class="fa-regular fa-heart"></i>
-        <p>Bạn chưa có khách sạn yêu thích nào.</p>
-        <p style="font-size:13px;color:#94a3b8">Nhấn biểu tượng ❤ ở khách sạn để lưu lại.</p>
-        <a href="<?= BASE_URL ?>khach-san.php" class="btn btn-primary">Khám phá khách sạn</a>
+    <div class="bo-empty-state bo-saved-empty-card" id="favEmptyState" style="<?= empty($danhSach) ? '' : 'display:none;' ?>">
+        <div style="font-size:34px;color:var(--bo-text-muted,#94A3B8);margin-bottom:10px">
+            <i class="fa-regular fa-heart" aria-hidden="true"></i>
+        </div>
+        <h2 style="margin:0 0 6px;font-size:18px;font-weight:800;color:var(--bo-text,#0F172A)">Bạn chưa lưu chỗ nghỉ yêu thích nào</h2>
+        <p style="margin:0 auto 18px;max-width:440px;font-size:14px;color:var(--bo-text-secondary,#475569)">
+            Nhấn biểu tượng trái tim trên bất kỳ khách sạn, resort hoặc biệt thự nào để lưu lại và so sánh dễ dàng hơn.
+        </p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+            <a href="<?= BASE_URL ?>khach-san.php?loai_hinh=<?= urlencode('Khách sạn') ?>" class="bo-btn bo-btn--primary">Khám phá khách sạn</a>
+            <a href="<?= BASE_URL ?>tim-kiem.php" class="bo-btn bo-btn--secondary">Xem tất cả chỗ nghỉ</a>
+        </div>
     </div>
 
 </main>
@@ -139,6 +228,21 @@ include 'includes/navbar.php';
     var gridEl  = document.getElementById('favHotelGrid');
     var emptyEl = document.getElementById('favEmptyState');
     var csrfTok = <?= json_encode(generateCsrfToken()) ?>;
+
+    document.querySelectorAll('.bo-saved-cat-tab').forEach(function(tab){
+        tab.addEventListener('click', function(){
+            var target = tab.getAttribute('data-saved-type');
+            document.querySelectorAll('.bo-saved-cat-tab').forEach(function(t){
+                var act = (t === tab);
+                t.classList.toggle('is-active', act);
+                t.setAttribute('aria-selected', act ? 'true' : 'false');
+            });
+            document.querySelectorAll('#favHotelGrid .favorite-card').forEach(function(card){
+                var pType = card.getAttribute('data-property-type') || '';
+                card.style.display = (target === 'all' || pType === target) ? '' : 'none';
+            });
+        });
+    });
 
     document.querySelectorAll('.fav-heart-btn').forEach(function(btn){
         btn.addEventListener('click', function(){
@@ -160,12 +264,12 @@ include 'includes/navbar.php';
                         setTimeout(function(){
                             card.remove();
                             var remaining = document.querySelectorAll('#favHotelGrid .favorite-card').length;
-                            if (countEl) countEl.textContent = remaining + ' khách sạn';
+                            if (countEl) countEl.textContent = remaining + ' chỗ nghỉ đã lưu';
                             if (remaining === 0) {
                                 if (gridEl) gridEl.style.display = 'none';
                                 if (emptyEl) emptyEl.style.display = '';
                             }
-                        }, 300);
+                        }, 250);
                     }
                 } else {
                     btn.disabled = false;

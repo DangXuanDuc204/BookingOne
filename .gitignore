@@ -10,6 +10,7 @@
 *.local.env
 *.secret*
 *.key
+*.pem
 *.enc
 !.env.example
 !booking_khach_san/.env.example
@@ -38,6 +39,7 @@ tools/*.exe
 !database/migrations_bc16*/**/*.sql
 !database/bc173_*.sql
 !database/bc174_*.sql
+!database/bc175_*.sql
 
 # 4. Runtime Logs, Temp, Cache, Sessions & User/Test Uploads
 storage/logs/

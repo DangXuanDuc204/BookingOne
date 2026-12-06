@@ -127,18 +127,18 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <div style="font-size:12px;color:#64748b">Đang hiển thị theo lọc: <?= number_format(count($articles)) ?></div>
         </div>
         <div class="adm-stat-card">
-            <div style="font-size:12px;font-weight:700;color:#15803d">Đã xuất bản công khai</div>
-            <div style="font-size:26px;font-weight:900;color:#16a34a;margin:4px 0"><?= number_format($cntPub) ?></div>
+            <div style="font-size:12px;font-weight:700;color:#64748b">Đã xuất bản công khai</div>
+            <div style="font-size:26px;font-weight:900;color:#0f172a;margin:4px 0"><?= number_format($cntPub) ?></div>
             <div style="font-size:12px;color:#64748b">Hiển thị trên Trang chủ &amp; Cẩm nang</div>
         </div>
-        <div class="adm-stat-card">
-            <div style="font-size:12px;font-weight:700;color:#b45309">Bản nháp nội bộ</div>
-            <div style="font-size:26px;font-weight:900;color:#d97706;margin:4px 0"><?= number_format($cntDraft) ?></div>
+        <div class="adm-stat-card <?= $cntDraft > 0 ? 'ha-kpi-accent--orange' : '' ?>">
+            <div style="font-size:12px;font-weight:700;color:#64748b">Bản nháp nội bộ</div>
+            <div style="font-size:26px;font-weight:900;color:#0f172a;margin:4px 0"><?= number_format($cntDraft) ?></div>
             <div style="font-size:12px;color:#64748b">Chờ hoàn thiện trước khi xuất bản</div>
         </div>
         <div class="adm-stat-card">
-            <div style="font-size:12px;font-weight:700;color:#1d4ed8">Độ phủ chuyên mục</div>
-            <div style="font-size:26px;font-weight:900;color:#2563eb;margin:4px 0"><?= count($usedCats) ?> / <?= count($cats) ?></div>
+            <div style="font-size:12px;font-weight:700;color:#64748b">Độ phủ chuyên mục</div>
+            <div style="font-size:26px;font-weight:900;color:#0f172a;margin:4px 0"><?= count($usedCats) ?> / <?= count($cats) ?></div>
             <div style="font-size:12px;color:#64748b"><?= $isAdm ? 'Admin Tổng: Toàn quyền CRUD' : 'Vận hành: Tạo & biên tập (không xóa)' ?></div>
         </div>
     </section>
@@ -171,22 +171,22 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <input type="hidden" name="ma_bai_viet" value="<?= (int)($editing['Ma_Bai_Viet'] ?? 0) ?>">
 
             <div>
-                <label class="ha-label">Tiêu đề bài viết *</label>
-                <input type="text" name="tieu_de" required class="ha-input" value="<?= e((string)($editing['Tieu_De'] ?? '')) ?>" placeholder="VD: Kinh nghiệm chọn khách sạn gần trung tâm khi đi công tác...">
+                <label class="ha-label" for="cnTieuDe">Tiêu đề bài viết *</label>
+                <input id="cnTieuDe" type="text" name="tieu_de" required class="ha-input" value="<?= e((string)($editing['Tieu_De'] ?? '')) ?>" placeholder="VD: Kinh nghiệm chọn khách sạn gần trung tâm khi đi công tác...">
             </div>
 
             <div class="ha-field-grid-2">
                 <div>
-                    <label class="ha-label">Chuyên mục</label>
-                    <select name="chuyen_muc" class="ha-select">
+                    <label class="ha-label" for="cnChuyenMuc">Chuyên mục</label>
+                    <select id="cnChuyenMuc" name="chuyen_muc" class="ha-select">
                         <?php foreach ($cats as $ck => $cv): ?>
                         <option value="<?= e($ck) ?>" <?= ($editing['Chuyen_Muc'] ?? '') === $ck ? 'selected' : '' ?>><?= e($cv['label']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div>
-                    <label class="ha-label">Trạng thái xuất bản</label>
-                    <select name="trang_thai" class="ha-select">
+                    <label class="ha-label" for="cnTrangThai">Trạng thái xuất bản</label>
+                    <select id="cnTrangThai" name="trang_thai" class="ha-select">
                         <option value="nhap" <?= ($editing['Trang_Thai'] ?? '') === 'nhap' ? 'selected' : '' ?>>Bản nháp (ẩn công khai)</option>
                         <option value="xuat_ban" <?= ($editing['Trang_Thai'] ?? 'xuat_ban') === 'xuat_ban' ? 'selected' : '' ?>>Xuất bản công khai</option>
                     </select>
@@ -195,27 +195,29 @@ include __DIR__ . '/../includes/admin-shell-top.php';
 
             <div class="ha-field-grid-2">
                 <div>
-                    <label class="ha-label">Ảnh đại diện (Tải tệp JPG/PNG/WebP hoặc nhập đường dẫn)</label>
-                    <input type="file" name="anh_dai_dien_file" accept=".jpg,.jpeg,.png,.webp" style="font-size:12.5px;margin-bottom:6px;display:block">
-                    <input type="text" name="anh_dai_dien" class="ha-input" value="<?= e((string)($editing['Anh_Dai_Dien'] ?? 'assets/images/hotels/hotel_01/cover.jpg')) ?>">
+                    <label class="ha-label" for="cnAnhFile">Ảnh đại diện (Tải tệp JPG/PNG/WebP hoặc nhập đường dẫn)</label>
+                    <input id="cnAnhFile" type="file" name="anh_dai_dien_file" accept=".jpg,.jpeg,.png,.webp" style="font-size:12.5px;margin-bottom:6px;display:block">
+                    <label class="sr-only" for="cnAnhPath">Đường dẫn ảnh đại diện</label>
+                    <input id="cnAnhPath" type="text" name="anh_dai_dien" class="ha-input" value="<?= e((string)($editing['Anh_Dai_Dien'] ?? 'assets/images/hotels/hotel_01/cover.jpg')) ?>">
                 </div>
                 <div>
-                    <label class="ha-label">Ngày xuất bản &amp; Nguồn biên tập</label>
+                    <label class="ha-label" for="cnNgayXuatBan">Ngày xuất bản &amp; Nguồn biên tập</label>
                     <div style="display:grid;grid-template-columns:160px 1fr;gap:8px">
-                        <input type="date" name="ngay_xuat_ban" class="ha-input" value="<?= e((string)($editing['Ngay_Xuat_Ban'] ?? date('Y-m-d'))) ?>">
-                        <input type="text" name="nguon_bai_viet" class="ha-input" value="<?= e((string)($editing['Nguon_Bai_Viet'] ?? 'Biên tập BookingOne')) ?>">
+                        <input id="cnNgayXuatBan" type="date" name="ngay_xuat_ban" class="ha-input" value="<?= e((string)($editing['Ngay_Xuat_Ban'] ?? date('Y-m-d'))) ?>">
+                        <label class="sr-only" for="cnNguon">Nguồn biên tập</label>
+                        <input id="cnNguon" type="text" name="nguon_bai_viet" class="ha-input" value="<?= e((string)($editing['Nguon_Bai_Viet'] ?? 'Biên tập BookingOne')) ?>">
                     </div>
                 </div>
             </div>
 
             <div>
-                <label class="ha-label">Tóm tắt ngắn *</label>
-                <textarea name="tom_tat" rows="2" required class="ha-textarea" placeholder="Mô tả ngắn gọn nội dung nổi bật của bài viết (hiển thị trên thẻ bài viết)..."><?= e((string)($editing['Tom_Tat'] ?? '')) ?></textarea>
+                <label class="ha-label" for="cnTomTat">Tóm tắt ngắn *</label>
+                <textarea id="cnTomTat" name="tom_tat" rows="2" required class="ha-textarea" placeholder="Mô tả ngắn gọn nội dung nổi bật của bài viết (hiển thị trên thẻ bài viết)..."><?= e((string)($editing['Tom_Tat'] ?? '')) ?></textarea>
             </div>
 
             <div>
-                <label class="ha-label">Nội dung bài viết *</label>
-                <textarea name="noi_dung" rows="5" required class="ha-textarea" placeholder="Nhập nội dung chi tiết bài viết..."><?= e((string)($editing['Noi_Dung'] ?? '')) ?></textarea>
+                <label class="ha-label" for="cnNoiDung">Nội dung bài viết *</label>
+                <textarea id="cnNoiDung" name="noi_dung" rows="5" required class="ha-textarea" placeholder="Nhập nội dung chi tiết bài viết..."><?= e((string)($editing['Noi_Dung'] ?? '')) ?></textarea>
             </div>
 
             <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -233,12 +235,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/cam-nang/" class="adm-filter-bar adm-filter-bar--4">
             <div class="adm-filter-field">
-                <label class="ha-label">Tìm bài viết</label>
-                <input type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Tiêu đề, tóm tắt, nguồn...">
+                <label class="ha-label" for="cnFilterQ">Tìm bài viết</label>
+                <input id="cnFilterQ" type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Tiêu đề, tóm tắt, nguồn...">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Chuyên mục</label>
-                <select name="cat" class="ha-select">
+                <label class="ha-label" for="cnFilterCat">Chuyên mục</label>
+                <select id="cnFilterCat" name="cat" class="ha-select">
                     <option value="">Tất cả chuyên mục</option>
                     <?php foreach ($cats as $ck => $cv): ?>
                     <option value="<?= e($ck) ?>" <?= $filterCat === $ck ? 'selected' : '' ?>><?= e($cv['label']) ?></option>
@@ -246,8 +248,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Trạng thái</label>
-                <select name="status" class="ha-select">
+                <label class="ha-label" for="cnFilterSt">Trạng thái</label>
+                <select id="cnFilterSt" name="status" class="ha-select">
                     <option value="">Tất cả trạng thái</option>
                     <option value="xuat_ban" <?= $filterSt === 'xuat_ban' ? 'selected' : '' ?>>Đã xuất bản</option>
                     <option value="nhap" <?= $filterSt === 'nhap' ? 'selected' : '' ?>>Bản nháp</option>

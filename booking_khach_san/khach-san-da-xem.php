@@ -13,7 +13,7 @@ $flashErr = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
         http_response_code(403);
-        $flashErr = 'Phiên làm việc không hợp lệ (CSRF). Vui lòng tải lại trang.';
+        $flashErr = 'Phiên làm việc không hợp lệ. Vui lòng tải lại trang và thử lại.';
     } else {
         $action = (string)($_POST['action'] ?? '');
         if ($action === 'clear_history') {
@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($loggedIn && $uid > 0) {
                 $db->prepare("DELETE FROM KHACHSAN_DA_XEM WHERE Ma_Nguoi_Dung = :uid")->execute([':uid' => $uid]);
             }
-            $flashMsg = 'Đã xóa toàn bộ lịch sử khách sạn đã xem.';
+            $flashMsg = 'Đã xóa toàn bộ lịch sử chỗ nghỉ đã xem.';
         } elseif ($action === 'remove_item') {
             $removeId = (int)($_POST['hotel_id'] ?? 0);
             if ($removeId > 0) {
@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $db->prepare("DELETE FROM KHACHSAN_DA_XEM WHERE Ma_Nguoi_Dung = :uid AND Ma_Khach_San = :hid")
                        ->execute([':uid' => $uid, ':hid' => $removeId]);
                 }
-                $flashMsg = 'Đã xóa khách sạn khỏi lịch sử đã xem.';
+                $flashMsg = 'Đã xóa chỗ nghỉ khỏi lịch sử đã xem.';
             }
         }
     }
@@ -42,7 +42,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $sessIds = array_values(array_unique(array_filter(array_map('intval', (array)($_SESSION['recently_viewed'] ?? [])), static fn($v) => $v > 0)));
 
 if ($loggedIn && $uid > 0) {
-    // Đồng bộ các khách sạn công khai đã xem từ Session vào tài khoản (nếu có)
     if (!empty($sessIds)) {
         $phSync = implode(',', array_fill(0, count($sessIds), '?'));
         $chkPub = $db->prepare("SELECT Ma_Khach_San FROM KHACHSAN WHERE Ma_Khach_San IN ($phSync) AND Trang_Thai IN ('active', 'reference') AND COALESCE(An_Danh_Muc_Chinh, 0) = 0");
@@ -135,109 +134,220 @@ if ($loggedIn && $uid > 0) {
 }
 
 $ratingSummaries = [];
+$recentTypes = [];
 if (!empty($danhSach)) {
     $ratingSummaries = boFetchHotelRatingSummaries($db, array_column($danhSach, 'Ma_Khach_San'));
+    foreach ($danhSach as $r) {
+        $lh = trim((string)($r['Loai_Hinh'] ?? ''));
+        if ($lh !== '') $recentTypes[$lh] = ($recentTypes[$lh] ?? 0) + 1;
+    }
 }
 
-$pageTitle = 'Khách sạn đã xem – ' . SITE_NAME;
+$pageTitle = 'Chỗ nghỉ đã xem – ' . SITE_NAME;
 include 'includes/header.php';
 include 'includes/navbar.php';
 ?>
+<style>
+.bo-saved-img-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: var(--bo-surface-subtle, #F1F5F9);
+}
+.bo-saved-img-wrap img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+}
+.bo-saved-type-pill {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    background: rgba(15, 23, 42, 0.84);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+}
+.bo-saved-cat-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+.bo-saved-cat-tab {
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--bo-border-strong, #CBD5E1);
+    background: var(--bo-surface, #FFFFFF);
+    color: var(--bo-text-secondary, #475569);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.bo-saved-cat-tab.is-active {
+    background: var(--bo-primary, #0064D2);
+    border-color: var(--bo-primary, #0064D2);
+    color: #FFFFFF;
+}
+.bo-saved-empty-card {
+    background: var(--bo-surface, #FFFFFF);
+    border: 1px solid var(--bo-border, #E2E8F0);
+    border-radius: var(--bo-radius-lg, 12px);
+    padding: 44px 24px;
+    text-align: center;
+    box-shadow: var(--bo-shadow-1);
+}
+</style>
 <div class="user-page">
 <div class="container">
 <div class="user-layout" <?= !$loggedIn ? 'style="grid-template-columns:1fr"' : '' ?>>
 <?php if ($loggedIn) { include 'includes/user-sidebar.php'; } ?>
-<main class="user-content">
+<main class="user-content" id="mainContent">
     <div class="user-page-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
         <div>
-            <h1><i class="fa-solid fa-clock-rotate-left"></i> Khách sạn đã xem</h1>
-            <p>Các khách sạn bạn đã xem gần đây (tối đa 24 cơ sở mới nhất)</p>
+            <h1><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Chỗ nghỉ đã xem</h1>
+            <p style="color:var(--bo-text-secondary,#475569)">Các nơi lưu trú bạn đã xem gần đây (tối đa 24 cơ sở mới nhất)</p>
         </div>
         <?php if (!empty($danhSach)): ?>
-        <form method="POST" action="<?= BASE_URL ?>khach-san-da-xem.php" data-confirm-submit="Bạn có chắc muốn xóa toàn bộ lịch sử khách sạn đã xem?">
+        <form method="POST" action="<?= BASE_URL ?>khach-san-da-xem.php" data-confirm-submit="Bạn có chắc muốn xóa toàn bộ lịch sử chỗ nghỉ đã xem?">
             <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
             <input type="hidden" name="action" value="clear_history">
-            <button type="submit" class="btn btn-outline btn-sm" style="border-color:#ef4444;color:#dc2626;" id="btnClearHistory">
-                <i class="fa-solid fa-trash-can"></i> Xóa lịch sử đã xem
+            <button type="submit" class="bo-btn bo-btn--danger bo-btn--sm" id="btnClearHistory">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa lịch sử đã xem
             </button>
         </form>
         <?php endif; ?>
     </div>
 
     <?php if ($flashMsg): ?>
-    <div class="auth-alert auth-alert--success" style="margin-bottom:16px;"><i class="fa-solid fa-circle-check"></i> <?= e($flashMsg) ?></div>
+    <div class="auth-alert auth-alert--success" style="margin-bottom:16px;"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?= e($flashMsg) ?></div>
     <?php endif; ?>
     <?php if ($flashErr): ?>
-    <div class="auth-alert auth-alert--error" style="margin-bottom:16px;"><i class="fa-solid fa-circle-exclamation"></i> <?= e($flashErr) ?></div>
+    <div class="auth-alert auth-alert--error" style="margin-bottom:16px;"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <?= e($flashErr) ?></div>
+    <?php endif; ?>
+
+    <?php if (count($recentTypes) > 1): ?>
+    <div class="bo-saved-cat-tabs" role="tablist" aria-label="Lọc lịch sử đã xem theo loại hình">
+        <button type="button" class="bo-saved-cat-tab is-active" data-recent-type="all" role="tab" aria-selected="true">Tất cả (<?= count($danhSach) ?>)</button>
+        <?php foreach ($recentTypes as $tName => $tCnt): ?>
+        <button type="button" class="bo-saved-cat-tab" data-recent-type="<?= e($tName) ?>" role="tab" aria-selected="false"><?= e($tName) ?> (<?= $tCnt ?>)</button>
+        <?php endforeach; ?>
+    </div>
     <?php endif; ?>
 
     <?php if (!empty($danhSach)): ?>
-    <div class="favorite-grid">
+    <div class="favorite-grid" id="recentHotelGrid">
         <?php foreach ($danhSach as $ks):
             $hid = (int)$ks['Ma_Khach_San'];
             $ks['_rating_summary'] = $ratingSummaries[$hid] ?? null;
             $rating = boResolveHotelCardRating($ks, $db);
             $isRef  = (($ks['Trang_Thai'] ?? 'active') === 'reference');
             $isEstCoord = ((int)($ks['Toa_Do_Uoc_Luong'] ?? 0) === 1);
+            $soSao  = max(0, min(5, (int)($ks['So_Sao'] ?? 0)));
+            $loai   = trim((string)($ks['Loai_Hinh'] ?? 'Khách sạn'));
         ?>
-        <div class="favorite-card">
-            <div class="fav-img-wrap">
-                <img src="<?= imageUrlKhachSan($ks['Anh_KS'], $ks['Ten_Khach_San'], $ks['Ten_Tinh_Thanh'], $ks['Loai_Hinh'] ?? '') ?>"
-                     alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
-                <form method="POST" action="<?= BASE_URL ?>khach-san-da-xem.php" style="position:absolute;top:10px;right:10px;margin:0;" data-confirm-submit="Xóa khách sạn này khỏi lịch sử đã xem?">
+        <article class="favorite-card" data-property-type="<?= e($loai) ?>">
+            <div class="bo-saved-img-wrap">
+                <a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= $hid ?>&amp;loai_hinh=<?= urlencode($loai) ?>" aria-label="Xem <?= e($ks['Ten_Khach_San']) ?>">
+                    <img src="<?= imageUrlKhachSan($ks['Anh_KS'], $ks['Ten_Khach_San'], $ks['Ten_Tinh_Thanh'], $loai) ?>"
+                         alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
+                </a>
+                <?php if ($loai !== ''): ?>
+                <span class="bo-saved-type-pill"><?= e($loai) ?></span>
+                <?php endif; ?>
+                <form method="POST" action="<?= BASE_URL ?>khach-san-da-xem.php" style="position:absolute;top:10px;right:10px;margin:0;z-index:2;" data-confirm-submit="Xóa chỗ nghỉ này khỏi lịch sử đã xem?">
                     <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
                     <input type="hidden" name="action" value="remove_item">
                     <input type="hidden" name="hotel_id" value="<?= $hid ?>">
-                    <button type="submit" class="fav-heart-btn" title="Xóa khỏi lịch sử" style="background:rgba(255,255,255,0.92);color:#dc2626;">
-                        <i class="fa-solid fa-xmark"></i>
+                    <button type="submit" class="fav-heart-btn" title="Xóa khỏi lịch sử" aria-label="Xóa <?= e($ks['Ten_Khach_San']) ?> khỏi lịch sử" style="background:rgba(255,255,255,0.94);color:var(--bo-danger,#B91C1C);">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
                 </form>
             </div>
             <div class="fav-body">
-                <h3><a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= $hid ?>"><?= e($ks['Ten_Khach_San']) ?></a></h3>
-                <p class="fav-addr"><i class="fa-solid fa-location-dot"></i> <?= e($ks['Ten_Tinh_Thanh']) ?></p>
+                <h3><a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= $hid ?>&amp;loai_hinh=<?= urlencode($loai) ?>"><?= e($ks['Ten_Khach_San']) ?></a></h3>
+                <p class="fav-addr"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <?= e($ks['Ten_Tinh_Thanh']) ?></p>
                 <?php if ($isEstCoord): ?>
                 <div style="margin:2px 0 6px">
-                    <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:11px;font-weight:600">
-                        <i class="fa-solid fa-map-pin"></i> Vị trí ước lượng theo khu vực
+                    <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;background:var(--bo-warning-bg,#FFFBEB);border:1px solid var(--bo-warning-border,#FDE68A);color:var(--bo-warning,#B45309);font-size:11px;font-weight:600">
+                        <i class="fa-solid fa-map-pin" aria-hidden="true"></i> Vị trí ước lượng theo khu vực
                     </span>
                 </div>
                 <?php endif; ?>
-                <div class="fav-stars">
-                    <?php for ($i=1;$i<=5;$i++): ?>
-                    <i class="fa-solid fa-star <?= $i<=(int)$ks['So_Sao']?'star--on':'star--off' ?>"></i>
+                <?php if ($soSao > 0): ?>
+                <div class="fav-stars" aria-label="Tiêu chuẩn <?= $soSao ?> sao">
+                    <?php for ($i = 1; $i <= 5; $i++): ?>
+                    <i class="fa-solid fa-star <?= $i <= $soSao ? 'star--on' : 'star--off' ?>" aria-hidden="true"></i>
                     <?php endfor; ?>
+                    <span style="margin-left:4px;font-size:11.5px;color:var(--bo-text-muted,#64748B);font-weight:600"><?= $soSao ?> sao</span>
                 </div>
-                <?php if (!$isRef && !empty($rating['has_reviews'])): ?>
+                <?php endif; ?>
+                <?php if (!empty($rating['has_reviews'])): ?>
                 <span class="fav-rating" <?= !empty($rating['scale_note']) ? 'title="' . e($rating['scale_note']) . '"' : '' ?>>
                     <?= e($rating['formatted_score']) ?> · <?= e($rating['primary_label']) ?> (<?= number_format((int)$rating['total_count']) ?>)
                 </span>
-                <?php elseif (!$isRef): ?>
-                <span style="display:inline-block;font-size:11.5px;color:#64748b;margin-top:4px">
-                    <i class="fa-regular fa-star"></i> Chưa có đánh giá sau lưu trú
+                <?php else: ?>
+                <span style="display:inline-block;font-size:12px;color:var(--bo-text-muted,#64748B);margin-top:4px">
+                    <i class="fa-regular fa-comment-dots" aria-hidden="true"></i> Chưa có đánh giá
                 </span>
                 <?php endif; ?>
                 <div class="fav-footer">
                     <?php if (!$isRef && (float)$ks['Gia_Tu'] > 0): ?>
-                    <div class="fav-price">Từ <strong><?= formatPrice($ks['Gia_Tu']) ?></strong>/đêm</div>
+                    <div class="fav-price" style="font-variant-numeric:tabular-nums">Giá từ <strong style="color:var(--bo-cta-text,#C2410C)"><?= formatPrice($ks['Gia_Tu']) ?></strong>/đêm</div>
                     <?php else: ?>
-                    <div class="fav-price" style="color:#64748b;font-size:12.5px">Giá cần xác nhận</div>
+                    <div class="fav-price" style="color:var(--bo-text-muted,#64748B);font-size:12.5px">Liên hệ để biết giá</div>
                     <?php endif; ?>
-                    <a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= $hid ?>" class="btn btn-primary btn-sm"><?= $isRef ? 'Xem chi tiết' : 'Xem phòng' ?></a>
+                    <a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= $hid ?>&amp;loai_hinh=<?= urlencode($loai) ?>#rooms" class="bo-btn bo-btn--cta bo-btn--sm"><?= $isRef ? 'Xem chi tiết' : 'Xem phòng' ?></a>
                 </div>
             </div>
-        </div>
+        </article>
         <?php endforeach; ?>
     </div>
     <?php else: ?>
-    <div class="user-empty">
-        <i class="fa-solid fa-clock-rotate-left"></i>
-        <p>Bạn chưa xem khách sạn nào gần đây.</p>
-        <a href="<?= BASE_URL ?>khach-san.php" class="btn btn-primary">Khám phá khách sạn</a>
+    <div class="bo-empty-state bo-saved-empty-card">
+        <div style="font-size:34px;color:var(--bo-text-muted,#94A3B8);margin-bottom:10px">
+            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+        </div>
+        <h2 style="margin:0 0 6px;font-size:18px;font-weight:800;color:var(--bo-text,#0F172A)">Bạn chưa xem chỗ nghỉ nào gần đây</h2>
+        <p style="margin:0 auto 18px;max-width:440px;font-size:14px;color:var(--bo-text-secondary,#475569)">
+            Lịch sử các khách sạn, resort và biệt thự bạn ghé xem sẽ được lưu lại tại đây để tiện quay lại so sánh.
+        </p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+            <a href="<?= BASE_URL ?>khach-san.php?loai_hinh=<?= urlencode('Khách sạn') ?>" class="bo-btn bo-btn--primary">Khám phá khách sạn</a>
+            <a href="<?= BASE_URL ?>tim-kiem.php" class="bo-btn bo-btn--secondary">Xem tất cả chỗ nghỉ</a>
+        </div>
     </div>
     <?php endif; ?>
 </main>
 </div>
 </div>
 </div>
+<?php if (count($recentTypes) > 1): ?>
+<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+(function(){
+    document.querySelectorAll('.bo-saved-cat-tab').forEach(function(tab){
+        tab.addEventListener('click', function(){
+            var target = tab.getAttribute('data-recent-type');
+            document.querySelectorAll('.bo-saved-cat-tab').forEach(function(t){
+                var act = (t === tab);
+                t.classList.toggle('is-active', act);
+                t.setAttribute('aria-selected', act ? 'true' : 'false');
+            });
+            document.querySelectorAll('#recentHotelGrid .favorite-card').forEach(function(card){
+                var pType = card.getAttribute('data-property-type') || '';
+                card.style.display = (target === 'all' || pType === target) ? '' : 'none';
+            });
+        });
+    });
+})();
+</script>
+<?php endif; ?>
 <?php include 'includes/footer.php'; ?>

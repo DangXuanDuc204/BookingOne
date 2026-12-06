@@ -964,7 +964,7 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <?php if (!empty($targetIds)): ?>
             <a href="?scope=<?= urlencode($dataScope) ?>&amp;hotel_id=<?= (int)$rawHotelId ?>&amp;from_date=<?= urlencode($fromDate) ?>&amp;to_date=<?= urlencode($toDate) ?>&amp;export=csv"
-               class="ha-btn ha-btn--emerald ha-btn--sm">
+               class="ha-btn ha-btn--outline ha-btn--sm">
                 <i class="fa-solid fa-file-csv"></i> Xuất CSV / Excel
             </a>
             <?php endif; ?>
@@ -1010,56 +1010,56 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
         <?php endif; ?>
     <?php else: ?>
 
-    <!-- 5 Vibrant Gradient KPI Cards -->
-    <section class="ha-grad-grid-5">
-        <div class="ha-grad-kpi ha-grad--blue">
-            <div class="ha-grad-lbl">Tổng giá trị đơn hợp lệ (GMV)</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($summary['gross_booking']) ?></div>
-            <div class="ha-grad-sub">Phòng: <?= formatPrice($summary['valid_room_revenue']) ?> · DV: <?= formatPrice($summary['valid_service_revenue']) ?></div>
+    <!-- 5 Calm Neutral White KPI Cards (0 gradients, 0 duplicate Room/Service subline) -->
+    <section class="ha-grad-grid-5" aria-label="Chỉ số doanh thu theo khách sạn">
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Tổng giá trị đơn hợp lệ (GMV)</span><span class="adm-stat-ico"><i class="fa-solid fa-file-invoice-dollar"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($summary['gross_booking']) ?></div>
+            <div class="adm-stat-sub">Còn phải thu: <?= formatPrice($summary['pending_receivable']) ?></div>
         </div>
-        <div class="ha-grad-kpi ha-grad--emerald">
-            <div class="ha-grad-lbl">Thực thu thuần</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($summary['net_collected']) ?></div>
-            <div class="ha-grad-sub">Thu <?= formatPrice($summary['paid_total']) ?> − Hoàn XN <?= formatPrice($summary['refunded_total']) ?></div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Thực thu thuần</span><span class="adm-stat-ico"><i class="fa-solid fa-sack-dollar"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($summary['net_collected']) ?></div>
+            <div class="adm-stat-sub">Thu <?= formatPrice($summary['paid_total']) ?> − Hoàn XN <?= formatPrice($summary['refunded_total']) ?></div>
         </div>
-        <div class="ha-grad-kpi ha-grad--orange">
-            <div class="ha-grad-lbl">Hoa hồng dự kiến</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($summary['commission_est']) ?></div>
-            <div class="ha-grad-sub">Thực nhận: <?= formatPrice($summary['commission_actual']) ?></div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Hoa hồng dự kiến</span><span class="adm-stat-ico"><i class="fa-solid fa-percent"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($summary['commission_est']) ?></div>
+            <div class="adm-stat-sub">Thực nhận: <?= formatPrice($summary['commission_actual']) ?></div>
         </div>
-        <div class="ha-grad-kpi ha-grad--teal">
-            <div class="ha-grad-lbl">Đơn đặt phòng</div>
-            <div class="ha-grad-val"><?= number_format($summary['orders_valid']) ?> <span style="font-size:14px;opacity:.85">/ <?= number_format($summary['orders_total']) ?></span></div>
-            <div class="ha-grad-sub">Tỷ lệ hủy: <?= number_format($summary['cancel_rate'], 1) ?>% (<?= (int)$summary['orders_cancelled'] ?> hủy)</div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Đơn đặt phòng</span><span class="adm-stat-ico"><i class="fa-solid fa-calendar-check"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= number_format($summary['orders_valid']) ?> <span style="font-size:13.5px;font-weight:600;color:#64748b">/ <?= number_format($summary['orders_total']) ?></span></div>
+            <div class="adm-stat-sub">Tỷ lệ hủy: <?= number_format($summary['cancel_rate'], 1) ?>% (<?= (int)$summary['orders_cancelled'] ?> hủy)</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--violet">
-            <div class="ha-grad-lbl">Thanh toán thành công</div>
-            <div class="ha-grad-val"><?= number_format($payTxCount) ?></div>
-            <div class="ha-grad-sub">Đánh giá: <?= $summary['review_count'] > 0 ? ($summary['avg_rating'] . '/5 ★ (' . $summary['review_count'] . ')') : 'Chưa có' ?></div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Thanh toán thành công</span><span class="adm-stat-ico"><i class="fa-solid fa-credit-card"></i></span></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= number_format($payTxCount) ?></div>
+            <div class="adm-stat-sub">Đánh giá: <?= $summary['review_count'] > 0 ? ($summary['avg_rating'] . '/5 ★ (' . $summary['review_count'] . ')') : 'Chưa có' ?></div>
         </div>
     </section>
 
-    <!-- [BC173 / WR-HA-022] Phân tách Doanh thu Phòng vs Dịch vụ vs Phụ thu phát sinh -->
+    <!-- Phân tách Doanh thu Phòng vs Dịch vụ vs Phụ thu phát sinh (Neutral card strip) -->
     <section class="ha-card ha-card--tight">
         <div class="adm-stat-strip-4">
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Doanh thu Phòng (đơn hợp lệ)</div>
                 <div class="ha-field-val" style="font-size:17px;color:#0f172a"><?= formatPrice($summary['valid_room_revenue']) ?></div>
-                <div style="font-size:11.5px;color:#64748b">Còn phải thu: <?= formatPrice($summary['pending_receivable']) ?></div>
+                <div style="font-size:11.5px;color:#64748b">Từ tiền phòng các đơn hợp lệ</div>
             </div>
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Doanh thu Dịch vụ đi kèm</div>
-                <div class="ha-field-val" style="font-size:17px;color:#0284c7"><?= formatPrice($summary['valid_service_revenue']) ?></div>
+                <div class="ha-field-val" style="font-size:17px;color:#0f172a"><?= formatPrice($summary['valid_service_revenue']) ?></div>
                 <div style="font-size:11.5px;color:#64748b"><?= number_format($summary['service_bookings_count']) ?> đơn có dịch vụ</div>
             </div>
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Phụ thu phát sinh tại quầy</div>
-                <div class="ha-field-val" style="font-size:17px;color:#b45309"><?= formatPrice($summary['incidental_total']) ?></div>
+                <div class="ha-field-val" style="font-size:17px;color:#0f172a"><?= formatPrice($summary['incidental_total']) ?></div>
                 <div style="font-size:11.5px;color:#64748b">Đã thu: <?= formatPrice($summary['incidental_paid']) ?> · Chưa thu: <?= formatPrice($summary['incidental_unpaid']) ?> (ngoài HH OTA)</div>
             </div>
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Số ngày có hoạt động trong kỳ</div>
-                <div class="ha-field-val" style="font-size:17px;color:#059669"><?= number_format(count($dailySeries)) ?> ngày</div>
+                <div class="ha-field-val" style="font-size:17px;color:#0f172a"><?= number_format(count($dailySeries)) ?> ngày</div>
                 <div style="font-size:11.5px;color:#64748b">Thương mại XN: <?= formatPrice($classBreakdown['commercial_verified']['collected'] ?? 0) ?></div>
             </div>
         </div>
@@ -1077,17 +1077,10 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
     <!-- Filter Bar -->
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/khach-san/bao-cao.php" class="adm-filter-bar adm-filter-bar--auto">
-            <div class="adm-filter-field">
-                <label class="ha-label">Phạm vi dữ liệu</label>
-                <select name="scope" class="ha-select">
-                    <?php foreach ($scopeOptions as $scKey => $scInfo): ?>
-                    <option value="<?= e($scKey) ?>" <?= $dataScope === $scKey ? 'selected' : '' ?>><?= e((string)$scInfo['label']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
+            <input type="hidden" name="scope" value="<?= e($dataScope) ?>">
             <div class="adm-filter-field" style="flex:2;min-width:230px">
-                <label class="ha-label">Phạm vi khách sạn</label>
-                <select name="hotel_id" class="ha-select">
+                <label class="ha-label" for="bcHotelId">Phạm vi khách sạn</label>
+                <select id="bcHotelId" name="hotel_id" class="ha-select">
                     <option value="0" <?= $rawHotelId === 0 ? 'selected' : '' ?>>Tất cả khách sạn (<?= count($manageableHotels) ?>)</option>
                     <?php foreach ($manageableHotels as $mh): ?>
                     <option value="<?= (int)$mh['Ma_Khach_San'] ?>" <?= (int)$mh['Ma_Khach_San'] === $rawHotelId ? 'selected' : '' ?>>
@@ -1097,16 +1090,16 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Từ ngày</label>
-                <input type="date" name="from_date" class="ha-input" value="<?= e($fromDate) ?>">
+                <label class="ha-label" for="bcFromDate">Từ ngày</label>
+                <input id="bcFromDate" type="date" name="from_date" class="ha-input" value="<?= e($fromDate) ?>">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Đến ngày</label>
-                <input type="date" name="to_date" class="ha-input" value="<?= e($toDate) ?>">
+                <label class="ha-label" for="bcToDate">Đến ngày</label>
+                <input id="bcToDate" type="date" name="to_date" class="ha-input" value="<?= e($toDate) ?>">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Bảng chi tiết ngày</label>
-                <select name="daily_mode" class="ha-select">
+                <label class="ha-label" for="bcDailyMode">Bảng chi tiết ngày</label>
+                <select id="bcDailyMode" name="daily_mode" class="ha-select">
                     <option value="activity" <?= $dailyMode === 'activity' ? 'selected' : '' ?>>Ngày có đơn / GD</option>
                     <option value="all_with_occ" <?= $dailyMode === 'all_with_occ' ? 'selected' : '' ?>>Gồm cả ngày có tồn kho</option>
                 </select>
@@ -1425,9 +1418,13 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
 (function() {
     if (typeof Chart === 'undefined') return;
     var rows = <?= json_encode($monthlySeries, JSON_UNESCAPED_UNICODE) ?>;
+    var charts = [];
     var ctx = document.getElementById('partnerRevChart');
     if (ctx && rows.length) {
-        new Chart(ctx, {
+        var netVals = rows.map(function(r){ return Number(r.thuc_thu || 0); });
+        var gmvVals = rows.map(function(r){ return Number(r.gia_tri_don || 0); });
+        var maxVal  = Math.max.apply(null, netVals.concat(gmvVals, [0]));
+        charts.push(new Chart(ctx, {
             type: 'bar',
             data: {
                 labels: rows.map(function(r){
@@ -1436,49 +1433,90 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
                 }),
                 datasets: [
                     {
-                        type: 'line',
-                        label: 'Thực thu thuần (₫)',
-                        data: rows.map(function(r){ return Number(r.thuc_thu); }),
-                        borderColor: '#10b981',
-                        backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                        fill: true,
-                        tension: 0.35,
-                        borderWidth: 2.5
-                    },
-                    {
                         type: 'bar',
                         label: 'Tổng giá trị đơn hợp lệ (₫)',
-                        data: rows.map(function(r){ return Number(r.gia_tri_don); }),
-                        backgroundColor: 'rgba(59, 130, 246, 0.78)',
+                        data: gmvVals,
+                        backgroundColor: 'rgba(0, 100, 210, 0.82)',
+                        borderColor: '#0064D2',
+                        borderWidth: 1,
                         borderRadius: 6,
-                        maxBarThickness: 42
+                        maxBarThickness: 38
+                    },
+                    {
+                        type: 'line',
+                        label: 'Thực thu thuần (₫)',
+                        data: netVals,
+                        borderColor: '#0D9488',
+                        backgroundColor: 'rgba(13, 148, 136, 0.10)',
+                        fill: true,
+                        tension: 0.25,
+                        borderWidth: 2.5,
+                        pointRadius: 3.5,
+                        pointBackgroundColor: '#0D9488'
                     }
                 ]
             },
             options: {
+                animation: false,
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { position: 'top' } },
-                scales: { y: { beginAtZero: true } }
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { position: 'bottom', labels: { usePointStyle: true, color: '#475569', font: { size: 12, weight: '600' } } },
+                    tooltip: {
+                        callbacks: {
+                            label: function(c) {
+                                return ' ' + c.dataset.label + ': ' + Math.round(Number(c.raw || 0)).toLocaleString('vi-VN') + ' ₫';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { type: 'category', ticks: { color: '#475569' }, grid: { display: false } },
+                    y: {
+                        beginAtZero: true,
+                        suggestedMax: maxVal > 0 ? undefined : 1000000,
+                        ticks: {
+                            precision: 0,
+                            color: '#64748B',
+                            callback: function(v) {
+                                var n = Math.round(Number(v || 0));
+                                if (n >= 1000000) return (n / 1000000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' tr';
+                                return n.toLocaleString('vi-VN') + ' ₫';
+                            }
+                        },
+                        grid: { color: '#F1F5F9' }
+                    }
+                }
             }
-        });
+        }));
     }
 
     var gw = <?= json_encode($gatewayRows, JSON_UNESCAPED_UNICODE) ?>;
     var c2 = document.getElementById('admGatewayPieChart');
     if (c2 && gw.length) {
-        new Chart(c2, {
+        charts.push(new Chart(c2, {
             type: 'doughnut',
             data: {
                 labels: gw.map(function(g){ return String(g.gw_label || g.Cong_Thanh_Toan || ''); }),
                 datasets: [{
-                    data: gw.map(function(g){ return Number(g.total_amt); }),
-                    backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6'],
+                    data: gw.map(function(g){ return Number(g.total_amt || 0); }),
+                    backgroundColor: ['#0064D2', '#0D9488', '#64748B', '#D97706'],
                     borderWidth: 2,
                     borderColor: '#ffffff'
                 }]
             },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            options: {
+                animation: false,
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, color: '#475569', font: { size: 12 } } } }
+            }
+        }));
+    }
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () {
+            charts.forEach(function (ch) { ch.resize(); });
         });
     }
 })();

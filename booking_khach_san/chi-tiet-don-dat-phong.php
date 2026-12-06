@@ -192,6 +192,9 @@ $confirmedPaid     = getConfirmedPaidAmount($db, $id);
 $refundSummary     = getRefundObligationSummary($db, $id);
 $completedRefunded = $refundSummary['total_refunded'];
 $payInfo           = calculateBookingPaymentBreakdown($dp, $thanhToan ?: null, $confirmedPaid, $completedRefunded, $refundSummary);
+if (isset($payInfo['label'])) {
+    $payInfo['label'] = str_replace('Chờ xác nhận IPN', 'Chờ xác nhận thanh toán', (string)$payInfo['label']);
+}
 
 $stHtLatest = $db->prepare('SELECT Ma_Hoan_Tien, Trang_Thai, So_Tien_De_Nghi, So_Tien_Hoan_Thuc_Te FROM HOANTIEN WHERE Ma_Dat_Phong = :id ORDER BY Ma_Hoan_Tien DESC LIMIT 1');
 $stHtLatest->execute([':id' => $id]);
@@ -315,7 +318,7 @@ include 'includes/navbar.php';
             <?php endif; ?>
             Tổng cần thanh toán sau đổi ngày: <strong style="color:#dc2626;font-size:15.5px"><?= formatPrice($payInfo['con_lai']) ?></strong>
             <span style="font-size:12.5px;color:#334155">(<?= $bannerHasPaid ? ('đã thanh toán ' . formatPrice($payInfo['da_thanh_toan'])) : 'đơn chưa thanh toán trước đó' ?>)</span>.
-            <span style="display:block;font-size:12.5px;color:#475569;margin-top:2px">Hệ thống chỉ ghi nhận thanh toán sau khi máy chủ VNPAY xác thực hợp lệ (IPN / QueryDR).</span>
+            <span style="display:block;font-size:12.5px;color:#475569;margin-top:2px">Trạng thái thanh toán sẽ tự động cập nhật ngay khi cổng VNPAY xác nhận giao dịch thành công.</span>
         </div>
         <form method="POST" action="<?= BASE_URL ?>vnpay-create-payment.php" style="margin:0">
             <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
@@ -344,14 +347,14 @@ include 'includes/navbar.php';
         </div>
         <div class="bds-info">
             <h2><?= $st['label'] ?></h2>
-            <p>Mã đặt phòng BookingOne: <strong><?= e($dp['Ma_Don_Dat_Phong']) ?></strong></p>
-            <p>Mã xác nhận từ Khách sạn (PMS):
+            <p>Mã đặt phòng BookingOne: <strong class="bo-col-code"><?= e($dp['Ma_Don_Dat_Phong']) ?></strong></p>
+            <p>Mã xác nhận từ khách sạn:
                 <?php if (!empty($dp['Ma_Xac_Nhan_Khach_San'])): ?>
-                    <strong style="color:#0369a1;background:#e0f2fe;padding:2px 8px;border-radius:6px"><?= e($dp['Ma_Xac_Nhan_Khach_San']) ?></strong>
+                    <strong class="bo-col-code" style="color:var(--bo-primary,#0064D2);background:var(--bo-primary-soft,#EFF6FF);padding:2px 8px;border-radius:6px"><?= e($dp['Ma_Xac_Nhan_Khach_San']) ?></strong>
                 <?php elseif (($dp['Trang_Thai_Dat_Phong'] ?? '') === 'da_huy'): ?>
                     <span style="color:#64748b;font-weight:600">Không áp dụng (đơn đã hủy)</span>
                 <?php else: ?>
-                    <span style="color:#d97706;font-weight:600">Đang chờ khách sạn xác nhận &amp; cấp mã</span>
+                    <span style="color:#B45309;font-weight:600">Đang chờ khách sạn xác nhận &amp; cấp mã</span>
                 <?php endif; ?>
             </p>
             <p>Ngày đặt: <?= dateVN($dp['Ngay_Tao']) ?></p>
@@ -365,7 +368,7 @@ include 'includes/navbar.php';
             <h3 class="user-card-title"><i class="fa-solid fa-hotel"></i> Khách sạn</h3>
             <div class="bd-hotel">
                 <img src="<?= imageUrlKhachSan($dp['Anh_KS'], $dp['Ten_Khach_San'], $dp['Ten_Tinh_Thanh']) ?>"
-                     alt="<?= e($dp['Ten_Khach_San']) ?>" class="bd-hotel-img" loading="lazy" decoding="async">
+                     alt="<?= e($dp['Ten_Khach_San']) ?>" class="bd-hotel-img" style="aspect-ratio:4/3;object-fit:cover;object-position:center" loading="lazy" decoding="async">
                 <div>
                     <h4><?= e($dp['Ten_Khach_San']) ?></h4>
                     <p><i class="fa-solid fa-location-dot"></i> <?= e($dp['Dia_Chi']) ?> · <?= e($dp['Ten_Tinh_Thanh']) ?></p>
@@ -476,8 +479,13 @@ include 'includes/navbar.php';
                     <?php endforeach; ?>
                 </div>
                 <?php endif; ?>
-                <?php if ($dp['So_Tien_Giam'] > 0): ?>
-                <div class="bd-pay-row"><span>Giảm giá<?= !empty($dp['Ma_Code_Giam_Gia']) ? ' (' . e($dp['Ma_Code_Giam_Gia']) . ')' : '' ?></span><span style="color:#16a34a">-<?= formatPrice($dp['So_Tien_Giam']) ?></span></div>
+                <?php if ($dp['So_Tien_Giam'] > 0):
+                    $dpDiscountLabel = trim((string)($dp['Ma_Code_Giam_Gia'] ?? ''));
+                    if (strcasecmp($dpDiscountLabel, 'DIEM_THUONG') === 0) {
+                        $dpDiscountLabel = 'Điểm thưởng BookingOne';
+                    }
+                ?>
+                <div class="bd-pay-row"><span>Giảm giá<?= $dpDiscountLabel !== '' ? ' (' . e($dpDiscountLabel) . ')' : '' ?></span><span style="color:#15803D">-<?= formatPrice($dp['So_Tien_Giam']) ?></span></div>
                 <?php endif; ?>
                 <?php if ($loyaltyRedeemedPts > 0 || $loyaltyDiscountAmt > 0.01): ?>
                 <div class="bd-pay-row">
@@ -512,8 +520,8 @@ include 'includes/navbar.php';
                     $isCancelledOrder = (($dp['Trang_Thai_Dat_Phong'] ?? '') === 'da_huy');
                 ?>
                 <div class="bd-pay-row">
-                    <span>Mức cọc / trả trước xác minh (<?= e($payInfo['deposit_vn_short']) ?>)</span>
-                    <span style="color:<?= $isCancelledOrder ? '#64748b' : '#1d4ed8' ?>;font-weight:700"><?= formatPrice($payInfo['so_tien_can_coc']) ?></span>
+                    <span>Số tiền đặt cọc / trả trước (<?= e($payInfo['deposit_vn_short']) ?>)</span>
+                    <span class="bo-tabular" style="color:<?= $isCancelledOrder ? '#64748b' : 'var(--bo-primary,#0064D2)' ?>;font-weight:700"><?= formatPrice($payInfo['so_tien_can_coc']) ?></span>
                 </div>
                 <?php if (!$isCancelledOrder && $payInfo['status'] !== 'dat_coc' && $payInfo['da_thanh_toan'] <= 0.01 && $payInfo['so_tien_can_coc'] > 0.01 && ($payInfo['chinh_sach_coc'] ?? '') !== 'no_deposit'): ?>
                 <div class="bd-pay-row">
@@ -604,33 +612,36 @@ include 'includes/navbar.php';
                 </div>
                 <?php endif; ?>
 
-                <?php if ($thanhToan): ?>
+                <?php if ($thanhToan):
+                    $gwCustomerLabel = str_ireplace('VNPAY Sandbox', 'Cổng thanh toán VNPAY', getPaymentGatewayLabel((string)($thanhToan['Cong_Thanh_Toan'] ?? '')));
+                ?>
                 <div class="bd-pay-row">
                     <span>Phương thức</span>
                     <span style="color:#64748b;font-size:13px">
-                        <?= e(getPaymentGatewayLabel((string)($thanhToan['Cong_Thanh_Toan'] ?? ''))) ?>
+                        <?= e($gwCustomerLabel) ?>
                     </span>
                 </div>
                 <?php if (!empty($thanhToan['Ma_Giao_Dich'])): ?>
                 <div class="bd-pay-row">
                     <span>Mã giao dịch gần nhất</span>
-                    <span style="color:#475569;font-size:12.5px;font-family:monospace"><?= e($thanhToan['Ma_Giao_Dich']) ?></span>
+                    <span class="bo-col-code" style="color:#475569;font-size:12.5px"><?= e($thanhToan['Ma_Giao_Dich']) ?></span>
                 </div>
                 <?php endif; ?>
                 <?php endif; ?>
 
                 <?php if (!empty($danhSachThanhToan)): ?>
                 <div style="margin-top:10px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12px">
-                    <div id="paymentHistory" style="font-weight:700;color:#334155;margin-bottom:5px">Lịch sử giao dịch VNPAY / Thanh toán (<?= count($danhSachThanhToan) ?>):</div>
+                    <div id="paymentHistory" style="font-weight:700;color:#334155;margin-bottom:5px">Lịch sử giao dịch thanh toán (<?= count($danhSachThanhToan) ?>):</div>
                     <?php foreach ($danhSachThanhToan as $txRow):
                         $txMeta = getTransactionStatusMeta((string)($txRow['Trang_Thai'] ?? ''));
+                        $txMetaLabel = str_replace('Chờ xác nhận IPN', 'Chờ xác nhận thanh toán', (string)($txMeta['label'] ?? ''));
                     ?>
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dashed #e2e8f0">
                         <div>
-                            <code style="font-size:11.5px;color:#0f172a"><?= e((string)($txRow['Ma_Giao_Dich'] ?: '#' . (int)$txRow['Ma_Thanh_Toan'])) ?></code>
-                            <span style="color:#64748b">· <?= formatPrice((float)$txRow['So_Tien']) ?></span>
+                            <code class="bo-col-code" style="font-size:11.5px;color:#0f172a"><?= e((string)($txRow['Ma_Giao_Dich'] ?: '#' . (int)$txRow['Ma_Thanh_Toan'])) ?></code>
+                            <span class="bo-tabular" style="color:#64748b">· <?= formatPrice((float)$txRow['So_Tien']) ?></span>
                         </div>
-                        <span class="booking-status-badge <?= e($txMeta['class']) ?>" style="font-size:11px;padding:2px 7px"><?= e($txMeta['label']) ?></span>
+                        <span class="booking-status-badge <?= e($txMeta['class']) ?>" style="font-size:11px;padding:2px 7px"><?= e($txMetaLabel) ?></span>
                     </div>
                     <?php endforeach; ?>
                 </div>
@@ -641,15 +652,15 @@ include 'includes/navbar.php';
                 if ($vnpErrGet !== ''):
                 ?>
                 <div style="margin-top:10px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:12.5px;color:#92400e">
-                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
                     <?php if ($vnpErrGet === 'deposit_already_paid'): ?>
-                        Đơn đặt phòng đã được xác nhận đặt cọc — hệ thống chặn đặt cọc trùng.
+                        Đơn đặt phòng đã được xác nhận đặt cọc — hệ thống chặn thanh toán trùng.
                     <?php elseif ($vnpErrGet === 'duplicate_submit'): ?>
-                        Vui lòng chờ vài giây trước khi tạo mã giao dịch VNPAY mới.
+                        Vui lòng chờ vài giây trước khi tạo phiên thanh toán VNPAY mới.
                     <?php elseif ($vnpErrGet === 'not_configured'): ?>
-                        VNPAY Sandbox chưa được cấu hình <code>VNPAY_TMN_CODE</code> / <code>VNPAY_HASH_SECRET</code>.
+                        Cổng thanh toán trực tuyến tạm thời chưa sẵn sàng. Vui lòng thử lại sau hoặc liên hệ hỗ trợ.
                     <?php else: ?>
-                        Không thể tạo phiên VNPAY (mã: <code><?= e($vnpErrGet) ?></code>).
+                        Không thể khởi tạo phiên thanh toán VNPAY lúc này. Vui lòng thử lại sau.
                     <?php endif; ?>
                 </div>
                 <?php endif; ?>
@@ -685,7 +696,7 @@ include 'includes/navbar.php';
                         <input type="hidden" name="txn_ref" value="<?= e((string)($latestVnpayTx['Ma_Giao_Dich'] ?? '')) ?>">
                         <input type="hidden" name="from" value="detail">
                         <button type="submit" class="btn btn-outline btn-sm" style="border-color:#475569;color:#334155">
-                            <i class="fa-solid fa-magnifying-glass-dollar"></i> Kiểm tra lại trạng thái VNPAY (QueryDR)
+                            <i class="fa-solid fa-magnifying-glass-dollar" aria-hidden="true"></i> Kiểm tra lại trạng thái thanh toán
                         </button>
                     </form>
                     <?php endif; ?>
@@ -818,7 +829,7 @@ include 'includes/navbar.php';
             <i class="fa-solid fa-receipt"></i> Chi phí phát sinh tại khách sạn (<?= (int)$incidentalSummary['count'] ?> mục)
         </h3>
         <p style="font-size:12.8px;color:#64748b;margin:0 0 12px">
-            Các khoản phụ thu phát sinh trong quá trình lưu trú (minibar, giặt ủi, phụ thu tại quầy...) được khách sạn quyết toán riêng, tách biệt khỏi tổng tiền đặt phòng OTA.
+            Các khoản phụ thu phát sinh trong quá trình lưu trú (minibar, giặt ủi, phụ thu tại quầy...) được khách sạn quyết toán riêng, tách biệt khỏi tổng tiền đặt phòng.
         </p>
         <div style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin-bottom:10px">
             <?php foreach ($incidentalSummary['items'] as $idxInc => $inc):
@@ -850,8 +861,8 @@ include 'includes/navbar.php';
                 <?php endif; ?>
             </span>
             <span>
-                Tổng cộng lưu trú (OTA + phát sinh):
-                <strong style="color:#9a3412"><?= formatPrice(round($payInfo['tong_phai_thanh_toan'] + (float)$incidentalSummary['total'], 2)) ?></strong>
+                Tổng cộng lưu trú (Tiền đặt phòng + phát sinh):
+                <strong class="bo-tabular" style="color:#9a3412"><?= formatPrice(round($payInfo['tong_phai_thanh_toan'] + (float)$incidentalSummary['total'], 2)) ?></strong>
             </span>
         </div>
     </div>
@@ -945,16 +956,16 @@ include 'includes/navbar.php';
 
 <?php if ($canCancel && $refundInfo): ?>
 <!-- ── Modal xác nhận hủy ──────────────────────────────────────────────────── -->
-<div id="cancelModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center;padding:16px">
-    <div style="background:#fff;border-radius:16px;max-width:480px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.18);overflow:hidden">
+<div id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center;padding:16px;overflow-y:auto;max-height:100vh">
+    <div style="background:#fff;border-radius:16px;max-width:480px;width:100%;max-height:90vh;overflow-y:auto;margin:auto;box-shadow:0 8px 40px rgba(0,0,0,.18)">
 
         <!-- Header modal -->
         <div style="background:#fef2f2;padding:20px 24px 16px;border-bottom:1px solid #fecaca;display:flex;align-items:center;gap:12px">
             <div style="width:44px;height:44px;background:#fee2e2;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-                <i class="fa-solid fa-ban" style="color:#dc2626;font-size:18px"></i>
+                <i class="fa-solid fa-ban" style="color:#B91C1C;font-size:18px" aria-hidden="true"></i>
             </div>
             <div>
-                <h3 style="margin:0;font-size:17px;color:#1e293b">Xác nhận hủy đặt phòng</h3>
+                <h3 id="cancelModalTitle" style="margin:0;font-size:17px;color:#1e293b">Xác nhận hủy đặt phòng</h3>
                 <p style="margin:2px 0 0;font-size:13px;color:#64748b">Mã đặt phòng: <strong><?= e($dp['Ma_Don_Dat_Phong']) ?></strong></p>
             </div>
             <button type="button" data-cancel-modal-action="close" aria-label="Đóng"
@@ -1036,10 +1047,10 @@ include 'includes/navbar.php';
                 <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
                 <input type="hidden" name="booking_id" value="<?= $id ?>">
                 <div style="margin-bottom:14px">
-                    <label style="display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:6px">
-                        Lý do hủy <span style="color:#94a3b8;font-weight:400">(tùy chọn)</span>
+                    <label for="cancelReasonSelect" style="display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:6px">
+                        Lý do hủy <span style="color:#64748b;font-weight:400">(tùy chọn)</span>
                     </label>
-                    <select name="ly_do" style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;color:#374151;background:#fff">
+                    <select id="cancelReasonSelect" name="ly_do" style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;color:#374151;background:#fff">
                         <option value="Khách hủy">Thay đổi kế hoạch</option>
                         <option value="Tìm được chỗ tốt hơn">Tìm được chỗ tốt hơn</option>
                         <option value="Lý do cá nhân">Lý do cá nhân</option>

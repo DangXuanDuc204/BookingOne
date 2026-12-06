@@ -215,7 +215,7 @@ include 'includes/navbar.php';
                         </select>
                     </label>
                     <label style="font-size:12.5px;font-weight:700;color:#334155;display:flex;align-items:center;gap:6px">
-                        Ngân sách DV:
+                        Ngân sách dịch vụ:
                         <input type="number" name="service_budget" id="brServiceBudget" min="0" step="50000"
                                value="<?= $serviceBudgetInit !== null ? e((string)(int)$serviceBudgetInit) : '' ?>"
                                placeholder="VD: 200000"
@@ -288,7 +288,7 @@ include 'includes/navbar.php';
                     <?php endif; ?>
                 </div>
                 <div style="margin-top:8px;font-size:12px;color:#64748b">
-                    <i class="fa-solid fa-circle-info"></i> Các dịch vụ bạn chọn sẽ được gửi kèm yêu cầu để khách sạn xác nhận tình trạng và báo giá thực tế.
+                    <i class="fa-solid fa-circle-info"></i> Các dịch vụ bạn chọn sẽ được gửi kèm yêu cầu để khách sạn xác nhận tình trạng và báo giá chi tiết.
             </div>
             <?php endif; ?>
 
@@ -496,13 +496,13 @@ include 'includes/navbar.php';
             const needR = Math.max(1, needA, needC);
             if (a > maxAPerRoom * r || (!childUnverified && c > maxCPerRoom * r)) {
                 capWarnEl.style.display = 'block';
-                capWarnEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Số khách hiện tại (' + a + ' người lớn' + (c > 0 ? ', ' + c + ' trẻ em' : '') + ') vượt sức chứa của ' + r + ' phòng ' + escHtml(roomTypeName) + ' (tối đa ' + maxAPerRoom + ' NL, ' + (childUnverified ? 'TE cần xác nhận' : (maxCPerRoom + ' TE')) + '/phòng).'
+                capWarnEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Số khách hiện tại (' + a + ' người lớn' + (c > 0 ? ', ' + c + ' trẻ em' : '') + ') vượt sức chứa của ' + r + ' phòng ' + escHtml(roomTypeName) + ' (tối đa ' + maxAPerRoom + ' người lớn, ' + (childUnverified ? 'trẻ em cần xác nhận' : (maxCPerRoom + ' trẻ em')) + '/phòng).'
                     + (needC < 999 ? ' <button type="button" id="brBtnFixRooms" style="margin-left:6px;padding:3px 9px;border:none;border-radius:6px;background:#ff5e1f;color:#fff;font-weight:700;cursor:pointer">Đề xuất ' + needR + ' phòng</button>' : '');
                 const fixBtn = document.getElementById('brBtnFixRooms');
                 if (fixBtn) fixBtn.addEventListener('click', function(){ roomsEl.value = String(needR); syncCapacityLive(); });
             } else if (childUnverified && c > 0) {
                 capWarnEl.style.display = 'block';
-                capWarnEl.innerHTML = '<i class="fa-solid fa-circle-info"></i> Chính sách trẻ em của hạng phòng <strong>' + escHtml(roomTypeName) + '</strong> chưa xác minh cố định từ nguồn công bố — yêu cầu của bạn sẽ được gửi để khách sạn kiểm tra và xác nhận.';
+                capWarnEl.innerHTML = '<i class="fa-solid fa-circle-info"></i> Chính sách phụ thu trẻ em của hạng phòng <strong>' + escHtml(roomTypeName) + '</strong> sẽ được khách sạn kiểm tra và xác nhận theo yêu cầu của bạn.';
             } else {
                 capWarnEl.style.display = 'none';
                 capWarnEl.innerHTML = '';
@@ -514,5 +514,5 @@ include 'includes/navbar.php';
 <?php endif; ?>
 </div>
 </div>
-<script src="<?= asset('assets/js/booking.js') ?>?v=<?= filemtime(__DIR__ . '/assets/js/booking.js') ?>"></script>
+<script src="<?= asset('assets/js/booking.js') ?>?v=<?= filemtime(__DIR__ . '/assets/js/booking.js') ?>" nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>"></script>
 <?php include 'includes/footer.php'; ?>

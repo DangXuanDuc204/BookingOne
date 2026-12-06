@@ -1,10 +1,7 @@
-/* [BC87 / BC87.1 / BC87.2] BookingOne MapLibre GL JS + OpenFreeMap + Clustering + Coordinate Picker */
+/* [BC87 / BC175] BookingOne MapLibre GL JS + OpenFreeMap + OSM Fallback + Clean 4:3 Popups */
 window.BookingOneMap = (function () {
     'use strict';
 
-    // Primary vector tiles: OpenFreeMap Liberty (no paid API key required).
-    // Note for commercial production go-live: self-host Planetiler/OpenFreeMap tiles or contract a commercial tile SLA provider.
-    // Fallback raster style kept for offline/outage resilience without breaking tile rendering.
     var OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
     var OSM_RASTER_FALLBACK_STYLE = {
         version: 8,
@@ -32,6 +29,35 @@ window.BookingOneMap = (function () {
         });
     }
 
+    function propertyTypeIcon(propertyType) {
+        var t = String(propertyType || '').toLowerCase();
+        if (t.indexOf('resort') !== -1) return 'fa-umbrella-beach';
+        if (t.indexOf('homestay') !== -1) return 'fa-house-chimney';
+        if (t.indexOf('biệt thự') !== -1 || t.indexOf('villa') !== -1) return 'fa-building-columns';
+        if (t.indexOf('căn hộ') !== -1) return 'fa-building';
+        return 'fa-hotel';
+    }
+
+    function ensurePopupStyles() {
+        if (document.getElementById('bo-map-popup-bc175-style')) return;
+        var st = document.createElement('style');
+        st.id = 'bo-map-popup-bc175-style';
+        st.textContent = ''
+            + '.tvl-map-popup-media{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;background:#F1F5F9}'
+            + '.tvl-map-popup-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}'
+            + '.tvl-map-popup-type{position:absolute;top:8px;left:8px;z-index:2;background:rgba(15,23,42,.84);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px}'
+            + '.tvl-map-popup-meta{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:11.5px;font-weight:600;color:#64748B}'
+            + '.tvl-map-popup-meta .fa-star{color:#F59E0B}'
+            + '.tvl-map-popup-est{margin:0 0 6px;display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:#FFFBEB;border:1px solid #FDE68A;color:#B45309;font-size:11.5px;font-weight:600}'
+            + '.tvl-map-popup-dist{margin:0 0 6px;font-size:11.5px;font-weight:600;color:#0064D2;display:flex;align-items:center;gap:5px}'
+            + '.tvl-map-popup-price{font-variant-numeric:tabular-nums;color:#C2410C}'
+            + '.tvl-map-popup-price.is-unverified{color:#64748B;font-weight:600}'
+            + '.tvl-map-pin,.tvl-map-cluster{background:#0064D2}'
+            + '.tvl-map-cluster:hover{background:#0052AD}'
+            + '@media (max-width:992px){.tvl-split-wrap.is-map-open .tvl-map-pane{height:100vh;height:100dvh;width:100%;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}}';
+        document.head.appendChild(st);
+    }
+
     function createMap(containerEl, centerLngLat, zoom, onCreatedError) {
         if (!window.maplibregl || !containerEl) return null;
         try {
@@ -39,7 +65,8 @@ window.BookingOneMap = (function () {
                 container: containerEl,
                 style: OPENFREEMAP_STYLE,
                 center: centerLngLat,
-                zoom: zoom || 12
+                zoom: zoom || 12,
+                attributionControl: true
             });
             map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
             var fallbackApplied = false;
@@ -70,16 +97,11 @@ window.BookingOneMap = (function () {
         var closeBtn = document.getElementById(opts.closeBtnId || 'btnCloseListingMap');
         var countPill = document.getElementById(opts.countPillId || 'tvlMapCountPill');
         var hotels = Array.isArray(opts.hotels) ? opts.hotels : [];
+        var categoryLabel = (opts.categoryLabel && String(opts.categoryLabel).trim()) || 'chỗ nghỉ';
 
         if (!splitWrap || !mapPane || !mapCanvas || !toggleBtn) return;
 
-        // Enforce 100dvh on mobile fullscreen map so bottom controls are never clipped by browser chrome.
-        if (!document.getElementById('bo-map-mobile-dvh-style')) {
-            var dvhStyle = document.createElement('style');
-            dvhStyle.id = 'bo-map-mobile-dvh-style';
-            dvhStyle.textContent = '@media (max-width: 992px){.tvl-split-wrap.is-map-open .tvl-map-pane{height:100vh;height:100dvh;width:100%;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}}';
-            document.head.appendChild(dvhStyle);
-        }
+        ensurePopupStyles();
 
         var validHotels = hotels.filter(function (h) {
             var lat = parseFloat(h.lat), lng = parseFloat(h.lng);
@@ -109,11 +131,11 @@ window.BookingOneMap = (function () {
             isBaseMapReady = false;
             mapCanvas.removeAttribute('data-map-ready');
             if (countPill) {
-                countPill.textContent = 'Đang tải bản đồ... (' + validHotels.length + ' khách sạn)';
+                countPill.textContent = 'Đang tải bản đồ... (' + validHotels.length + ' ' + categoryLabel + ')';
             }
-            statusOverlay.innerHTML = '<div class="tvl-map-status-spinner"><i class="fa-solid fa-spinner fa-spin"></i></div>'
+            statusOverlay.innerHTML = '<div class="tvl-map-status-spinner"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i></div>'
                 + '<div class="tvl-map-status-title">Đang tải nền bản đồ...</div>'
-                + '<div class="tvl-map-status-sub">Đang nạp dữ liệu đường phố và vị trí khách sạn</div>';
+                + '<div class="tvl-map-status-sub">Đang nạp dữ liệu đường phố và vị trí ' + esc(categoryLabel) + '</div>';
             statusOverlay.style.display = 'flex';
         }
 
@@ -121,12 +143,12 @@ window.BookingOneMap = (function () {
             isBaseMapReady = false;
             mapCanvas.setAttribute('data-map-error', '1');
             if (countPill) {
-                countPill.textContent = 'Lỗi tải nền bản đồ (' + validHotels.length + ' khách sạn)';
+                countPill.textContent = 'Lỗi tải nền bản đồ (' + validHotels.length + ' ' + categoryLabel + ')';
             }
-            statusOverlay.innerHTML = '<div class="tvl-map-status-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>'
+            statusOverlay.innerHTML = '<div class="tvl-map-status-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>'
                 + '<div class="tvl-map-status-title">' + esc(msg || 'Không thể tải nền bản đồ.') + '</div>'
                 + '<div class="tvl-map-status-sub">Vui lòng kiểm tra kết nối mạng hoặc thử tải lại.</div>'
-                + '<button type="button" class="tvl-map-retry-btn" id="btnRetryListingMap"><i class="fa-solid fa-rotate-right"></i> Thử tải lại bản đồ</button>';
+                + '<button type="button" class="tvl-map-retry-btn" id="btnRetryListingMap"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Thử tải lại bản đồ</button>';
             statusOverlay.style.display = 'flex';
             var retryBtn = document.getElementById('btnRetryListingMap');
             if (retryBtn) {
@@ -154,7 +176,7 @@ window.BookingOneMap = (function () {
             if (!map) return;
             if (!map.isStyleLoaded() || !map.areTilesLoaded()) return;
             if (fallbackTried && fallbackTileErrors > 0 && fallbackTilesSucceeded === 0) {
-                showErrorOverlay('Không thể tải tile bản đồ từ cả nguồn chính và nguồn dự phòng.');
+                showErrorOverlay('Không thể tải nền bản đồ từ các nguồn hiện có.');
                 return;
             }
             if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; }
@@ -165,7 +187,7 @@ window.BookingOneMap = (function () {
             mapCanvas.setAttribute('data-map-source', fallbackTried ? 'osm-fallback' : 'openfreemap');
             statusOverlay.style.display = 'none';
             if (countPill) {
-                countPill.textContent = validHotels.length + ' khách sạn trên bản đồ';
+                countPill.textContent = validHotels.length + ' ' + categoryLabel + ' trên bản đồ';
             }
         }
 
@@ -177,7 +199,7 @@ window.BookingOneMap = (function () {
                 if (retryTimer) clearTimeout(retryTimer);
                 retryTimer = setTimeout(function () {
                     if (map && (!map.isStyleLoaded() || !map.areTilesLoaded())) {
-                        showErrorOverlay('Không thể tải tile bản đồ từ nhà cung cấp.');
+                        showErrorOverlay('Không thể tải nền bản đồ lúc này.');
                     }
                 }, 8000);
                 return true;
@@ -198,20 +220,40 @@ window.BookingOneMap = (function () {
         }
 
         function buildPopupHtml(h) {
-            var priceHtml = h.priceText
-                ? '<div class="tvl-map-popup-price' + (h.priceVerified ? '' : ' is-unverified') + '">' + esc(h.priceText) + '</div>'
+            var pType = h.propertyType ? String(h.propertyType) : '';
+            var stars = parseInt(h.stars || 0, 10);
+            var typePillHtml = pType
+                ? '<span class="tvl-map-popup-type">' + esc(pType) + '</span>'
                 : '';
-            var distHtml = h.distanceText
-                ? '<div class="tvl-map-popup-dist"><i class="fa-solid fa-location-dot"></i> ' + esc(h.distanceText) + '</div>'
-                : '';
+            var metaHtml = '';
+            if (stars > 0 || h.city) {
+                metaHtml = '<div class="tvl-map-popup-meta">'
+                    + (stars > 0 ? '<span><i class="fa-solid fa-star" aria-hidden="true"></i> ' + stars + ' sao</span>' : '')
+                    + (stars > 0 && h.city ? '<span>·</span>' : '')
+                    + (h.city ? '<span>' + esc(h.city) + '</span>' : '')
+                    + '</div>';
+            }
+            var locStatusHtml = '';
+            if (h.coordsEstimated) {
+                locStatusHtml = '<div class="tvl-map-popup-est"><i class="fa-solid fa-map-pin" aria-hidden="true"></i> Vị trí ước lượng theo khu vực</div>';
+            } else if (h.distanceText) {
+                locStatusHtml = '<div class="tvl-map-popup-dist"><i class="fa-solid fa-route" aria-hidden="true"></i> ' + esc(h.distanceText) + '</div>';
+            }
+            var priceText = h.priceText || 'Liên hệ để biết giá';
+            var priceHtml = '<div class="tvl-map-popup-price' + (h.priceVerified ? '' : ' is-unverified') + '">' + esc(priceText) + '</div>';
+
             return '<div class="tvl-map-popup" data-hotel-id="' + esc(h.id) + '">'
+                + '<div class="tvl-map-popup-media">'
                 + '<img src="' + esc(h.image) + '" alt="' + esc(h.name) + '" loading="lazy" decoding="async">'
+                + typePillHtml
+                + '</div>'
                 + '<div class="tvl-map-popup-body">'
+                + metaHtml
                 + '<h4 class="tvl-map-popup-title">' + esc(h.name) + '</h4>'
-                + '<p class="tvl-map-popup-addr">' + esc(h.address || h.city) + '</p>'
-                + distHtml
+                + (h.address ? '<p class="tvl-map-popup-addr">' + esc(h.address) + '</p>' : '')
+                + locStatusHtml
                 + priceHtml
-                + '<a href="' + esc(h.url) + '" class="tvl-map-popup-cta" data-hotel-id="' + esc(h.id) + '">Xem chi tiết &amp; chọn phòng</a>'
+                + '<a href="' + esc(h.url) + '" class="tvl-map-popup-cta" data-hotel-id="' + esc(h.id) + '">Xem phòng</a>'
                 + '</div></div>';
         }
 
@@ -282,7 +324,8 @@ window.BookingOneMap = (function () {
                     var cEl = document.createElement('button');
                     cEl.type = 'button';
                     cEl.className = 'tvl-map-cluster';
-                    cEl.title = cl.items.length + ' khách sạn tại khu vực này';
+                    cEl.title = cl.items.length + ' ' + categoryLabel + ' tại khu vực này';
+                    cEl.setAttribute('aria-label', cl.items.length + ' ' + categoryLabel + ' tại khu vực này');
                     cEl.textContent = String(cl.items.length);
                     cEl.addEventListener('click', function (ev) {
                         ev.stopPropagation();
@@ -298,8 +341,8 @@ window.BookingOneMap = (function () {
                     pEl.type = 'button';
                     pEl.className = 'tvl-map-pin' + (h.id === activeId ? ' is-active' : '');
                     pEl.setAttribute('data-hotel-id', String(h.id));
-                    pEl.setAttribute('aria-label', h.name);
-                    pEl.innerHTML = '<i class="fa-solid fa-hotel"></i>';
+                    pEl.setAttribute('aria-label', h.name + (h.propertyType ? ' (' + h.propertyType + ')' : ''));
+                    pEl.innerHTML = '<i class="fa-solid ' + propertyTypeIcon(h.propertyType) + '" aria-hidden="true"></i>';
                     pEl.addEventListener('click', function (ev) {
                         ev.stopPropagation();
                         focusHotel(h.id, false);
@@ -388,12 +431,12 @@ window.BookingOneMap = (function () {
                 } else {
                     fallbackTileErrors++;
                     if (fallbackTilesSucceeded === 0) {
-                        showErrorOverlay('Không thể tải nền bản đồ (lỗi kết nối hoặc tile bị chặn).');
+                        showErrorOverlay('Không thể tải nền bản đồ lúc này.');
                     }
                 }
             });
             if (!map) {
-                showErrorOverlay('Trình duyệt không hỗ trợ WebGL để hiển thị bản đồ.');
+                showErrorOverlay('Trình duyệt không hỗ trợ hiển thị bản đồ.');
                 return;
             }
             map.resize();
@@ -453,9 +496,10 @@ window.BookingOneMap = (function () {
 
         function setMapOpen(open) {
             splitWrap.classList.toggle('is-map-open', open);
+            toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
             toggleBtn.innerHTML = open
-                ? '<i class="fa-solid fa-list"></i> Ẩn bản đồ'
-                : '<i class="fa-solid fa-map-location-dot"></i> Xem bản đồ';
+                ? '<i class="fa-solid fa-list" aria-hidden="true"></i> Ẩn bản đồ'
+                : '<i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Xem bản đồ';
             if (window.innerWidth <= 992) {
                 document.body.style.overflow = open ? 'hidden' : '';
                 mapPane.style.height = open ? '100dvh' : '';
@@ -498,17 +542,20 @@ window.BookingOneMap = (function () {
         var destLng = parseFloat(opts.lng);
         if (!isValidVietnamCoord(destLat, destLng)) return;
 
+        ensurePopupStyles();
+
         var map = createMap(mapEl, [destLng, destLat], 14);
         if (!map) return;
 
         var hotelMarkerEl = document.createElement('div');
         hotelMarkerEl.className = 'tvl-map-marker';
-        hotelMarkerEl.innerHTML = '<i class="fa-solid fa-hotel"></i><span>' + esc(opts.name) + '</span>';
+        hotelMarkerEl.innerHTML = '<i class="fa-solid ' + propertyTypeIcon(opts.propertyType) + '" aria-hidden="true"></i><span>' + esc(opts.name) + '</span>';
 
         var popup = new maplibregl.Popup({ offset: 18 }).setHTML(
             '<div class="tvl-map-popup"><div class="tvl-map-popup-body">'
             + '<h4 class="tvl-map-popup-title">' + esc(opts.name) + '</h4>'
             + '<p class="tvl-map-popup-addr">' + esc(opts.address) + '</p>'
+            + (opts.coordsEstimated ? '<div class="tvl-map-popup-est"><i class="fa-solid fa-map-pin" aria-hidden="true"></i> Vị trí ước lượng theo khu vực</div>' : '')
             + '</div></div>'
         );
         new maplibregl.Marker({ element: hotelMarkerEl })
@@ -639,7 +686,7 @@ window.BookingOneMap = (function () {
         function setStatus(msg, level) {
             if (!statusEl) return;
             statusEl.textContent = msg;
-            statusEl.style.color = level === 'error' ? '#b91c1c' : (level === 'warn' ? '#b45309' : '#0369a1');
+            statusEl.style.color = level === 'error' ? '#B91C1C' : (level === 'warn' ? '#B45309' : '#0064D2');
         }
 
         var initLat = parseFloat(latInput.value);
@@ -667,7 +714,7 @@ window.BookingOneMap = (function () {
                 lngInput.value = lng.toFixed(6);
             }
             if (!marker) {
-                marker = new maplibregl.Marker({ draggable: true, color: ev.level === 'warn' ? '#d97706' : '#0194f3' })
+                marker = new maplibregl.Marker({ draggable: true, color: ev.level === 'warn' ? '#B45309' : '#0064D2' })
                     .setLngLat([lng, lat])
                     .addTo(map);
                 marker.on('dragend', function () {

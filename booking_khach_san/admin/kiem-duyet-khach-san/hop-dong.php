@@ -467,32 +467,32 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
         <?php if ($actionError !== ''): ?><div class="ha-alert ha-alert--error"><i class="fa-solid fa-circle-exclamation"></i><span><?= e($actionError) ?></span></div><?php endif; ?>
     <?php endif; ?>
 
-    <!-- 5-Metric Contract KPI Strip -->
-    <section class="ha-grad-grid-5">
-        <div class="ha-grad-kpi ha-grad--blue">
-            <div class="ha-grad-lbl">Tổng hợp đồng</div>
-            <div class="ha-grad-val"><?= (int)$contractStats['total'] ?></div>
-            <div class="ha-grad-sub">Bản thảo: <?= (int)$contractStats['ban_thao'] ?></div>
+    <!-- 5-Metric Contract KPI Strip (Calm neutral white cards) -->
+    <section class="ha-grad-grid-5" aria-label="Tổng quan hợp đồng đối tác">
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Tổng hợp đồng</span><span class="adm-stat-ico"><i class="fa-solid fa-file-contract"></i></span></div>
+            <div class="adm-stat-val"><?= (int)$contractStats['total'] ?></div>
+            <div class="adm-stat-sub">Bản thảo: <?= (int)$contractStats['ban_thao'] ?></div>
         </div>
-        <div class="ha-grad-kpi ha-grad--amber">
-            <div class="ha-grad-lbl">Chờ đối tác chấp thuận</div>
-            <div class="ha-grad-val"><?= (int)$contractStats['cho_doi_tac_ky'] ?></div>
-            <div class="ha-grad-sub">Chỉ đối tác được ký</div>
+        <div class="adm-stat-card<?= (int)$contractStats['cho_doi_tac_ky'] > 0 ? ' ha-kpi-accent--warn' : '' ?>">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Chờ đối tác chấp thuận</span><span class="adm-stat-ico"><i class="fa-solid fa-file-signature"></i></span></div>
+            <div class="adm-stat-val"><?= (int)$contractStats['cho_doi_tac_ky'] ?></div>
+            <div class="adm-stat-sub">Chỉ đối tác được ký</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--cyan">
-            <div class="ha-grad-lbl">Chờ Admin xác minh</div>
-            <div class="ha-grad-val"><?= (int)$contractStats['doi_tac_da_chap_thuan'] ?></div>
-            <div class="ha-grad-sub">Thẩm quyền Admin Tổng</div>
+        <div class="adm-stat-card<?= (int)$contractStats['doi_tac_da_chap_thuan'] > 0 ? ' ha-kpi-accent--warn' : '' ?>">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Chờ Admin xác minh</span><span class="adm-stat-ico"><i class="fa-solid fa-shield-halved"></i></span></div>
+            <div class="adm-stat-val"><?= (int)$contractStats['doi_tac_da_chap_thuan'] ?></div>
+            <div class="adm-stat-sub">Thẩm quyền Admin Tổng</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--emerald">
-            <div class="ha-grad-lbl">Đã xác minh hiệu lực</div>
-            <div class="ha-grad-val"><?= (int)$contractStats['da_xac_minh'] ?></div>
-            <div class="ha-grad-sub">Đồng bộ hồ sơ đối tác</div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Đã xác minh hiệu lực</span><span class="adm-stat-ico"><i class="fa-solid fa-circle-check"></i></span></div>
+            <div class="adm-stat-val"><?= (int)$contractStats['da_xac_minh'] ?></div>
+            <div class="adm-stat-sub">Đồng bộ hồ sơ đối tác</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--violet">
-            <div class="ha-grad-lbl">Hồ sơ đối tác hệ thống</div>
-            <div class="ha-grad-val"><?= count($allPartners) ?></div>
-            <div class="ha-grad-sub">Chưa gắn số HĐ: <?= (int)$partnersWithoutContractNo ?></div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Hồ sơ đối tác hệ thống</span><span class="adm-stat-ico"><i class="fa-solid fa-building-user"></i></span></div>
+            <div class="adm-stat-val"><?= count($allPartners) ?></div>
+            <div class="adm-stat-sub">Chưa gắn số HĐ: <?= (int)$partnersWithoutContractNo ?></div>
         </div>
     </section>
 
@@ -619,8 +619,8 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
 
         <form method="GET" action="<?= BASE_URL ?>admin/kiem-duyet-khach-san/hop-dong.php" class="adm-filter-bar adm-filter-bar--auto" style="margin-bottom:14px">
             <div class="adm-filter-field">
-                <label class="ha-label">Trạng thái quy trình</label>
-                <select name="status" class="ha-select">
+                <label class="ha-label" for="hdFilterStatus">Trạng thái quy trình</label>
+                <select id="hdFilterStatus" name="status" class="ha-select">
                     <option value="">Tất cả trạng thái</option>
                     <?php foreach ($validContractStatuses as $cstOpt):
                         $cmOpt = getPartnerContractStatusMeta($cstOpt);
@@ -630,8 +630,8 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Hiệu lực theo ngày</label>
-                <select name="lifecycle" class="ha-select">
+                <label class="ha-label" for="hdFilterLifecycle">Hiệu lực theo ngày</label>
+                <select id="hdFilterLifecycle" name="lifecycle" class="ha-select">
                     <option value="">Tất cả kỳ hạn</option>
                     <option value="active_valid" <?= $filterLifecycle === 'active_valid' ? 'selected' : '' ?>>Còn hiệu lực (&gt;30 ngày)</option>
                     <option value="expiring_soon" <?= $filterLifecycle === 'expiring_soon' ? 'selected' : '' ?>>Sắp hết hạn ≤30 ngày</option>
@@ -640,8 +640,8 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Từ khóa tìm kiếm</label>
-                <input type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Số HĐ, tên pháp nhân, MST, khách sạn, email...">
+                <label class="ha-label" for="hdFilterQ">Từ khóa tìm kiếm</label>
+                <input id="hdFilterQ" type="text" name="q" class="ha-input" value="<?= e($searchQ) ?>" placeholder="Số HĐ, tên pháp nhân, MST, khách sạn, email...">
             </div>
             <div class="adm-filter-actions">
                 <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-filter"></i> Lọc</button>
@@ -706,7 +706,7 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
                             </div>
                             <div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap">
                                 <?php if ($hashOk): ?>
-                                    <span class="ha-badge ha-badge--green" style="font-size:10px"><i class="fa-solid fa-shield-check"></i> Toàn vẹn nội bộ</span>
+                                    <span class="ha-badge ha-badge--green" style="font-size:10px"><i class="fa-solid fa-shield-halved"></i> Toàn vẹn nội bộ</span>
                                 <?php else: ?>
                                     <span class="ha-badge ha-badge--red" style="font-size:10px"><i class="fa-solid fa-triangle-exclamation"></i> Sai lệch SHA-256</span>
                                 <?php endif; ?>
@@ -873,8 +873,8 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
             <?php endif; ?>
             <input type="hidden" name="ma_yeu_cau" value="<?= (int)$prefill['ma_yeu_cau'] ?>">
             <div>
-                <label class="ha-label">Liên kết hồ sơ đối tác (tùy chọn)</label>
-                <select name="ma_doi_tac" class="ha-select">
+                <label class="ha-label" for="hdDraftPartner">Liên kết hồ sơ đối tác (tùy chọn)</label>
+                <select id="hdDraftPartner" name="ma_doi_tac" class="ha-select">
                     <option value="0">-- Không gắn / Nhập tự do --</option>
                     <?php foreach ($allPartners as $pOpt): ?>
                     <option value="<?= (int)$pOpt['Ma_Doi_Tac'] ?>" <?= (int)$prefill['ma_doi_tac'] === (int)$pOpt['Ma_Doi_Tac'] ? 'selected' : '' ?>>
@@ -884,8 +884,8 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
                 </select>
             </div>
             <div>
-                <label class="ha-label">Liên kết khách sạn (tùy chọn)</label>
-                <select name="ma_khach_san" class="ha-select">
+                <label class="ha-label" for="hdDraftHotel">Liên kết khách sạn (tùy chọn)</label>
+                <select id="hdDraftHotel" name="ma_khach_san" class="ha-select">
                     <option value="0">-- Chưa gắn khách sạn --</option>
                     <?php foreach ($partnerHotelsList as $hOpt): ?>
                     <option value="<?= (int)$hOpt['Ma_Khach_San'] ?>" <?= (int)$prefill['ma_khach_san'] === (int)$hOpt['Ma_Khach_San'] ? 'selected' : '' ?>>
@@ -895,48 +895,48 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
                 </select>
             </div>
             <div>
-                <label class="ha-label">Số hợp đồng (để trống tự sinh)</label>
-                <input type="text" name="so_hop_dong" value="<?= e($prefill['so_hop_dong']) ?>" placeholder="HD-BO-2026-..." class="ha-input">
+                <label class="ha-label" for="hdDraftNo">Số hợp đồng (để trống tự sinh)</label>
+                <input id="hdDraftNo" type="text" name="so_hop_dong" value="<?= e($prefill['so_hop_dong']) ?>" placeholder="HD-BO-2026-..." class="ha-input">
             </div>
             <div>
-                <label class="ha-label">Tên pháp nhân / Công ty *</label>
-                <input type="text" name="ten_phap_nhan" required value="<?= e($prefill['ten_phap_nhan']) ?>" class="ha-input">
+                <label class="ha-label" for="hdDraftLegalName">Tên pháp nhân / Công ty *</label>
+                <input id="hdDraftLegalName" type="text" name="ten_phap_nhan" required value="<?= e($prefill['ten_phap_nhan']) ?>" class="ha-input">
             </div>
             <div>
-                <label class="ha-label">Mã số thuế</label>
-                <input type="text" name="ma_so_thue" value="<?= e($prefill['ma_so_thue']) ?>" class="ha-input">
+                <label class="ha-label" for="hdDraftTaxCode">Mã số thuế</label>
+                <input id="hdDraftTaxCode" type="text" name="ma_so_thue" value="<?= e($prefill['ma_so_thue']) ?>" class="ha-input">
             </div>
             <div>
-                <label class="ha-label">Người đại diện ký *</label>
-                <input type="text" name="ten_nguoi_dai_dien" required value="<?= e($prefill['ten_nguoi_dai_dien']) ?>" class="ha-input">
+                <label class="ha-label" for="hdDraftRepName">Người đại diện ký *</label>
+                <input id="hdDraftRepName" type="text" name="ten_nguoi_dai_dien" required value="<?= e($prefill['ten_nguoi_dai_dien']) ?>" class="ha-input">
             </div>
             <div>
-                <label class="ha-label">Chức vụ đại diện</label>
-                <input type="text" name="chuc_vu_dai_dien" value="<?= e($prefill['chuc_vu_dai_dien']) ?>" class="ha-input">
+                <label class="ha-label" for="hdDraftRepTitle">Chức vụ đại diện</label>
+                <input id="hdDraftRepTitle" type="text" name="chuc_vu_dai_dien" value="<?= e($prefill['chuc_vu_dai_dien']) ?>" class="ha-input">
             </div>
             <div>
-                <label class="ha-label">Email đối tác *</label>
-                <input type="email" name="email_doi_tac" required value="<?= e($prefill['email_doi_tac']) ?>" class="ha-input">
+                <label class="ha-label" for="hdDraftEmail">Email đối tác *</label>
+                <input id="hdDraftEmail" type="email" name="email_doi_tac" required value="<?= e($prefill['email_doi_tac']) ?>" class="ha-input">
             </div>
             <div>
-                <label class="ha-label">Số điện thoại đối tác *</label>
-                <input type="text" name="so_dien_thoai" required value="<?= e($prefill['so_dien_thoai']) ?>" class="ha-input">
+                <label class="ha-label" for="hdDraftPhone">Số điện thoại đối tác *</label>
+                <input id="hdDraftPhone" type="text" name="so_dien_thoai" required value="<?= e($prefill['so_dien_thoai']) ?>" class="ha-input">
             </div>
             <div>
-                <label class="ha-label">Tên khách sạn *</label>
-                <input type="text" name="ten_khach_san" required value="<?= e($prefill['ten_khach_san']) ?>" class="ha-input">
+                <label class="ha-label" for="hdDraftHotelName">Tên khách sạn *</label>
+                <input id="hdDraftHotelName" type="text" name="ten_khach_san" required value="<?= e($prefill['ten_khach_san']) ?>" class="ha-input">
             </div>
             <div>
-                <label class="ha-label">Địa chỉ khách sạn *</label>
-                <input type="text" name="dia_chi_khach_san" required value="<?= e($prefill['dia_chi_khach_san']) ?>" class="ha-input">
+                <label class="ha-label" for="hdDraftHotelAddr">Địa chỉ khách sạn *</label>
+                <input id="hdDraftHotelAddr" type="text" name="dia_chi_khach_san" required value="<?= e($prefill['dia_chi_khach_san']) ?>" class="ha-input">
             </div>
             <div>
-                <label class="ha-label">Tỷ lệ hoa hồng (0,1–50%) *</label>
-                <input type="number" step="0.1" min="0.1" max="50" name="ty_le_hoa_hong" value="<?= e($prefill['ty_le_hoa_hong']) ?>" required class="ha-input">
+                <label class="ha-label" for="hdDraftCommRate">Tỷ lệ hoa hồng (0,1–50%) *</label>
+                <input id="hdDraftCommRate" type="number" step="0.1" min="0.1" max="50" name="ty_le_hoa_hong" value="<?= e($prefill['ty_le_hoa_hong']) ?>" required class="ha-input">
             </div>
             <div>
-                <label class="ha-label">Chính sách thanh toán</label>
-                <select name="chinh_sach_thanh_toan" class="ha-select">
+                <label class="ha-label" for="hdDraftPayPolicy">Chính sách thanh toán</label>
+                <select id="hdDraftPayPolicy" name="chinh_sach_thanh_toan" class="ha-select">
                     <option value="deposit_percent" <?= $prefill['chinh_sach_thanh_toan'] === 'deposit_percent' ? 'selected' : '' ?>>Đặt cọc theo % qua VNPAY</option>
                     <option value="deposit_fixed" <?= $prefill['chinh_sach_thanh_toan'] === 'deposit_fixed' ? 'selected' : '' ?>>Đặt cọc cố định</option>
                     <option value="prepay_100" <?= $prefill['chinh_sach_thanh_toan'] === 'prepay_100' ? 'selected' : '' ?>>Thanh toán trước 100%</option>
@@ -944,28 +944,28 @@ $hasFilters = ($filterStatus !== '' || $filterLifecycle !== '' || $searchQ !== '
                 </select>
             </div>
             <div>
-                <label class="ha-label">Hiệu lực từ ngày *</label>
-                <input type="date" name="ngay_bat_dau" value="<?= e($prefill['ngay_bat_dau']) ?>" required class="ha-input">
+                <label class="ha-label" for="hdDraftStartDate">Hiệu lực từ ngày *</label>
+                <input id="hdDraftStartDate" type="date" name="ngay_bat_dau" value="<?= e($prefill['ngay_bat_dau']) ?>" required class="ha-input">
             </div>
             <div>
-                <label class="ha-label">Hiệu lực đến ngày *</label>
-                <input type="date" name="ngay_ket_thuc" value="<?= e($prefill['ngay_ket_thuc']) ?>" required class="ha-input">
+                <label class="ha-label" for="hdDraftEndDate">Hiệu lực đến ngày *</label>
+                <input id="hdDraftEndDate" type="date" name="ngay_ket_thuc" value="<?= e($prefill['ngay_ket_thuc']) ?>" required class="ha-input">
             </div>
             <div>
-                <label class="ha-label">Ngày bắt đầu áp dụng (tùy chọn, trong kỳ HĐ)</label>
-                <input type="date" name="ngay_hieu_luc" value="<?= e($prefill['ngay_hieu_luc']) ?>" class="ha-input">
+                <label class="ha-label" for="hdDraftEffDate">Ngày bắt đầu áp dụng (tùy chọn, trong kỳ HĐ)</label>
+                <input id="hdDraftEffDate" type="date" name="ngay_hieu_luc" value="<?= e($prefill['ngay_hieu_luc']) ?>" class="ha-input">
             </div>
             <div style="grid-column:1/-1">
-                <label class="ha-label">Chính sách hủy / hoàn mặc định</label>
-                <input type="text" name="chinh_sach_huy_mac_dinh" value="<?= e($prefill['chinh_sach_huy_mac_dinh']) ?>" class="ha-input">
+                <label class="ha-label" for="hdDraftCancelPolicy">Chính sách hủy / hoàn mặc định</label>
+                <input id="hdDraftCancelPolicy" type="text" name="chinh_sach_huy_mac_dinh" value="<?= e($prefill['chinh_sach_huy_mac_dinh']) ?>" class="ha-input">
             </div>
             <div style="grid-column:1/-1">
-                <label class="ha-label">Điều khoản bổ sung (nếu có)</label>
-                <textarea name="dieu_khoan_bo_sung" rows="2" class="ha-textarea" placeholder="Nhập các thỏa thuận riêng về thanh toán, đối soát hoặc xuất hóa đơn..."><?= e($prefill['dieu_khoan_bo_sung']) ?></textarea>
+                <label class="ha-label" for="hdDraftExtraTerms">Điều khoản bổ sung (nếu có)</label>
+                <textarea id="hdDraftExtraTerms" name="dieu_khoan_bo_sung" rows="2" class="ha-textarea" placeholder="Nhập các thỏa thuận riêng về thanh toán, đối soát hoặc xuất hóa đơn..."><?= e($prefill['dieu_khoan_bo_sung']) ?></textarea>
             </div>
             <div style="grid-column:1/-1;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:4px">
-                <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#334155;cursor:pointer">
-                    <input type="checkbox" name="send_to_partner" value="1" <?= $editingContract ? '' : 'checked' ?>>
+                <label for="hdDraftSendPartner" style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#334155;cursor:pointer">
+                    <input id="hdDraftSendPartner" type="checkbox" name="send_to_partner" value="1" <?= $editingContract ? '' : 'checked' ?>>
                     <span>Gửi ngay sang trạng thái Chờ đối tác xem &amp; xác nhận chấp thuận</span>
                 </label>
                 <button type="submit" class="ha-btn ha-btn--primary">

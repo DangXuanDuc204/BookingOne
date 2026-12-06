@@ -170,33 +170,45 @@ $stmtAnh = $db->prepare("
 $stmtAnh->execute([':id' => $id]);
 $danhSachAnh = $stmtAnh->fetchAll();
 
-// Build gallery URLs – dùng imageUrlKhachSan để tránh placeholder xanh
+// Build gallery URLs & collect image paths for CC attribution / illustrative provenance lookup
 $galleryUrls = [];
+$galleryRawPathByUrl = [];
 $galleryMetaByUrl = [];
-$heroIllustrativeMoTa = '';
+$heroIllustrative = false;
 $tenKS_gallery    = $ks['Ten_Khach_San'] ?? '';
 $tinhThanh_gallery = $ks['Ten_Tinh_Thanh'] ?? '';
+
+$boNormImgRel = static function (?string $rawPath): string {
+    $p = ltrim(str_replace('\\', '/', trim((string)$rawPath)), '/');
+    return $p;
+};
 
 foreach ($danhSachAnh as $a) {
     $url = imageUrlKhachSan($a['Duong_Dan_Anh'], $tenKS_gallery, $tinhThanh_gallery);
     $moTaAnh = trim((string)($a['Mo_Ta'] ?? ''));
-    if ($heroIllustrativeMoTa === '' && boIsIllustrativeMediaCaption($moTaAnh)) {
-        $heroIllustrativeMoTa = $moTaAnh;
+    $rawRel = $boNormImgRel($a['Duong_Dan_Anh'] ?? '');
+    if (boIsIllustrativeMediaCaption($moTaAnh) || stripos($rawRel, 'placeholders/') !== false) {
+        $heroIllustrative = true;
     }
-    // Chỉ thêm nếu không phải default (ưu tiên ảnh thật)
     if (strpos($url, 'default-property') === false) {
         $galleryUrls[] = $url;
+        if (!isset($galleryRawPathByUrl[$url]) && $rawRel !== '') {
+            $galleryRawPathByUrl[$url] = $rawRel;
+        }
         if (!isset($galleryMetaByUrl[$url]) && $moTaAnh !== '') {
             $galleryMetaByUrl[$url] = $moTaAnh;
         }
     }
 }
-// Nếu có ảnh DB nhưng tất cả đều là default, thêm lại
 if (empty($galleryUrls) && !empty($danhSachAnh)) {
     foreach ($danhSachAnh as $a) {
         $url = imageUrlKhachSan($a['Duong_Dan_Anh'], $tenKS_gallery, $tinhThanh_gallery);
         $moTaAnh = trim((string)($a['Mo_Ta'] ?? ''));
+        $rawRel = $boNormImgRel($a['Duong_Dan_Anh'] ?? '');
         $galleryUrls[] = $url;
+        if (!isset($galleryRawPathByUrl[$url]) && $rawRel !== '') {
+            $galleryRawPathByUrl[$url] = $rawRel;
+        }
         if (!isset($galleryMetaByUrl[$url]) && $moTaAnh !== '') {
             $galleryMetaByUrl[$url] = $moTaAnh;
         }
@@ -208,16 +220,17 @@ if (empty($galleryUrls)) {
 }
 $galleryUrls = array_values(array_unique($galleryUrls));
 
-// Phân nhóm ảnh Khách sạn / Phòng cho Lightbox (không nhân bản ảnh)
-$galleryItems = [];
+// Phân nhóm ảnh Khách sạn / Phòng cho Lightbox (không nhân bản ảnh, kèm kiểm tra quyền tác giả CC từ QUAN_TRI_BAN_QUYEN_ANH)
+$galleryRawEntries = [];
 foreach ($galleryUrls as $gIdx => $gUrl) {
     $gMoTa = (string)($galleryMetaByUrl[$gUrl] ?? '');
-    $galleryItems[] = [
-        'url'          => $gUrl,
-        'cat'          => 'hotel',
-        'label'        => ($ks['Ten_Khach_San'] ?? 'Khách sạn') . ' — Ảnh ' . ($gIdx + 1),
-        'mo_ta'        => $gMoTa,
-        'illustrative' => boIsIllustrativeMediaCaption($gMoTa),
+    $gRel  = (string)($galleryRawPathByUrl[$gUrl] ?? '');
+    $galleryRawEntries[] = [
+        'url'      => $gUrl,
+        'rel_path' => $gRel,
+        'cat'      => 'hotel',
+        'label'    => ($ks['Ten_Khach_San'] ?? 'Khách sạn') . ' — Ảnh ' . ($gIdx + 1),
+        'mo_ta'    => $gMoTa,
     ];
 }
 try {
@@ -236,18 +249,112 @@ try {
         if ($rpUrl && strpos($rpUrl, 'default-room') === false && !isset($seenUrls[$rpUrl])) {
             $seenUrls[$rpUrl] = true;
             $rpMoTa = trim((string)($rpPic['Mo_Ta'] ?? ''));
-            $galleryItems[] = [
-                'url'          => $rpUrl,
-                'cat'          => 'room',
-                'label'        => (string)($rpPic['Ten_Loai_Phong'] ?? 'Phòng nghỉ'),
-                'mo_ta'        => $rpMoTa,
-                'illustrative' => boIsIllustrativeMediaCaption($rpMoTa),
+            $galleryRawEntries[] = [
+                'url'      => $rpUrl,
+                'rel_path' => $boNormImgRel($rpPic['Duong_Dan_Anh'] ?? ''),
+                'cat'      => 'room',
+                'label'    => (string)($rpPic['Ten_Loai_Phong'] ?? 'Phòng nghỉ'),
+                'mo_ta'    => $rpMoTa,
             ];
         }
     }
 } catch (Throwable $e) {
     // Bỏ qua nếu không có ảnh phòng
 }
+
+// Tra cứu thông tin bản quyền CC / minh họa từ QUAN_TRI_BAN_QUYEN_ANH (Section IX)
+$imgRightsByPath = [];
+try {
+    $relCandidates = [];
+    foreach ($galleryRawEntries as $ge) {
+        $rp = $ge['rel_path'];
+        if ($rp === '') continue;
+        $relCandidates[$rp] = true;
+        if (strpos($rp, 'assets/') !== 0) {
+            $relCandidates['assets/images/hotels/' . $rp] = true;
+            $relCandidates['assets/images/rooms/' . $rp]  = true;
+        }
+    }
+    if (!empty($relCandidates)) {
+        $candList = array_keys($relCandidates);
+        $phImg = implode(',', array_fill(0, count($candList), '?'));
+        $stGov = $db->prepare("
+            SELECT Duong_Dan_Anh, Trang_Thai_Ban_Quyen, Can_Ghi_Nguon_Tac_Gia, Giay_Phep, Ghi_Chu_Tac_Gia
+            FROM   QUAN_TRI_BAN_QUYEN_ANH
+            WHERE  Duong_Dan_Anh IN ($phImg)
+        ");
+        $stGov->execute($candList);
+        foreach ($stGov->fetchAll(PDO::FETCH_ASSOC) as $gr) {
+            $kPath = $boNormImgRel($gr['Duong_Dan_Anh'] ?? '');
+            if ($kPath !== '') $imgRightsByPath[$kPath] = $gr;
+        }
+    }
+} catch (Throwable $e) {
+    $imgRightsByPath = [];
+}
+
+$boBuildCcCredit = static function (?array $govRow): array {
+    if (!$govRow) return ['credit' => '', 'url' => ''];
+    $needCc = ((int)($govRow['Can_Ghi_Nguon_Tac_Gia'] ?? 0) === 1)
+        || (($govRow['Trang_Thai_Ban_Quyen'] ?? '') === 'cc_attribution_required');
+    if (!$needCc) return ['credit' => '', 'url' => ''];
+    $rawNote = trim((string)($govRow['Ghi_Chu_Tac_Gia'] ?? ''));
+    $lic     = trim((string)($govRow['Giay_Phep'] ?? ''));
+    $srcUrl  = '';
+    if (preg_match('#https?://\S+#u', $rawNote, $mUrl)) {
+        $srcUrl = rtrim($mUrl[0], '.,;>');
+    }
+    $cleanNote = trim((string)preg_replace('#\s*(?:—|–|-)\s*https?://\S+#iu', '', $rawNote));
+    $cleanNote = trim((string)preg_replace('/^Photo:\s*/iu', 'Ảnh: ', $cleanNote));
+    if ($cleanNote === '') {
+        $cleanNote = 'Ảnh: Wikimedia Commons' . ($lic !== '' ? ' (' . $lic . ')' : '');
+    }
+    return ['credit' => $cleanNote, 'url' => $srcUrl];
+};
+
+$galleryItems = [];
+$galleryCcCredits = [];
+foreach ($galleryRawEntries as $ge) {
+    $rp = $ge['rel_path'];
+    $govRow = $imgRightsByPath[$rp]
+        ?? $imgRightsByPath['assets/images/hotels/' . $rp]
+        ?? $imgRightsByPath['assets/images/rooms/' . $rp]
+        ?? null;
+    $ccInfo = $boBuildCcCredit($govRow);
+    $isIllus = boIsIllustrativeMediaCaption($ge['mo_ta'])
+        || stripos($rp, 'placeholders/') !== false
+        || (($govRow['Trang_Thai_Ban_Quyen'] ?? '') === 'demo_seed');
+    if ($isIllus) $heroIllustrative = true;
+    if ($ccInfo['credit'] !== '' && count($galleryCcCredits) < 2 && !isset($galleryCcCredits[$ccInfo['credit']])) {
+        $galleryCcCredits[$ccInfo['credit']] = $ccInfo['url'];
+    }
+    // KHÔNG bao giờ xuất raw ANH_KHACHSAN.Mo_Ta nội bộ (VD: ghi chú đồ án / The Westin Dubai) ra HTML/JS khách hàng
+    $galleryItems[] = [
+        'url'             => $ge['url'],
+        'cat'             => $ge['cat'],
+        'label'           => $ge['label'],
+        'cc_credit'       => $ccInfo['credit'],
+        'cc_url'          => $ccInfo['url'],
+        'is_illustrative' => $isIllus,
+    ];
+}
+
+// Helper lọc lý do gợi ý phòng cho khách (chống lặp 'Giá thực tế' và bỏ mã nội bộ #96 / tồn thô)
+$cleanCustomerRoomReason = static function (string $raw): string {
+    $txt = formatPublicHybridReason($raw);
+    if ($txt === '') return '';
+    $txt = (string)preg_replace('/\s*\(tồn thô[^)]*\)/iu', '', $txt);
+    $txt = (string)preg_replace('/\b#96\b/u', '', $txt);
+    $parts = preg_split('/\s*[·•]\s*/u', $txt) ?: [];
+    $kept = [];
+    foreach ($parts as $p) {
+        $p = trim($p);
+        if ($p === '') continue;
+        if (preg_match('/^(Giá thực tế|Điểm Hybrid|Hybrid Score|Content=|Price=|Amenity=|Distance=|Toa_Do_Uoc_Luong)/iu', $p)) continue;
+        $kept[] = $p;
+    }
+    return implode(' · ', $kept);
+};
 
 // ── Giá thấp nhất (chỉ lấy khi khách sạn thương mại đã xác minh hợp đồng & tồn phòng) ──
 $giaThapNhat = 0.0;
@@ -598,7 +705,7 @@ include 'includes/navbar.php';
 <link rel="stylesheet" href="<?= asset('assets/css/map-tvlk.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/map-tvlk.css') ?>">
 <style>
 .tvd-tabs-wrap { max-width: 100%; overflow: hidden; }
-.tvd-tabs-wrap .container { max-width: 100%; }
+.tvd-tabs-wrap .container { max-width: 100%; position: relative; }
 .tvd-tabs {
     display: flex;
     flex-wrap: nowrap;
@@ -607,12 +714,45 @@ include 'includes/navbar.php';
     scrollbar-width: none;
     white-space: nowrap;
     max-width: 100%;
+    padding-right: 24px;
 }
 .tvd-tabs::-webkit-scrollbar { display: none; }
 .tvd-tab { flex: 0 0 auto; white-space: nowrap; }
+.tvd-tab.active, .tvd-breadcrumb a, .tvd-addr i, .tvd-addr a { color: var(--bo-primary, #0064D2); }
+.tvd-tab.active { border-bottom-color: var(--bo-primary, #0064D2); }
+.tvd-rating-badge { background: var(--bo-primary, #0064D2); }
+.tvd-icon-btn { white-space: nowrap; flex-shrink: 0; }
+.tvd-price-val, .tvd-rcard__price { font-variant-numeric: tabular-nums; color: var(--bo-cta-text, #C2410C); }
+.tvd-gallery--single { height: auto !important; aspect-ratio: 16 / 9; max-height: 460px; }
+.tvd-rcard__img-wrap { aspect-ratio: 4 / 3; height: auto !important; overflow: hidden; }
+.tvd-rcard__img-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.tvd-room__img { width: 100%; aspect-ratio: 4 / 3; height: auto !important; object-fit: cover; object-position: center; }
+.bo-gallery-caption {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--bo-text-muted, #475569);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 14px;
+    line-height: 1.45;
+}
+.bo-gallery-caption a { color: var(--bo-primary, #0064D2); text-decoration: underline; }
 @media (max-width: 640px) {
-    .tvd-tabs { gap: 4px; padding-right: 12px; }
-    .tvd-tab { padding: 11px 12px; font-size: 13.5px; }
+    .tvd-tabs-wrap .container { padding-left: 12px; padding-right: 12px; }
+    .tvd-tabs-wrap .container::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 12px;
+        bottom: 1px;
+        width: 42px;
+        pointer-events: none;
+        background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.85) 55%, rgba(255,255,255,1) 100%);
+    }
+    .tvd-tabs { gap: 2px; padding-right: 40px; }
+    .tvd-tab { padding: 11px 10px; font-size: 13px; min-height: 44px; }
 }
 .tvd-services-sub {
     margin: -6px 0 14px;
@@ -680,13 +820,14 @@ include 'includes/navbar.php';
 <div class="tvd-breadcrumb-bar">
     <div class="container">
         <?php
-        $bcKsParams = appendDestinationParamsToArray([], $destState);
-        $bcKsUrl    = BASE_URL . 'khach-san.php' . (!empty($bcKsParams) ? '?' . http_build_query($bcKsParams) : '');
+        $bcLoaiHinh = trim((string)($ks['Loai_Hinh'] ?? 'Khách sạn'));
+        $bcKsParams = appendDestinationParamsToArray(['loai_hinh' => $bcLoaiHinh], $destState);
+        $bcKsUrl    = BASE_URL . 'khach-san.php?' . http_build_query($bcKsParams);
         ?>
         <nav class="tvd-breadcrumb" aria-label="Breadcrumb">
             <a href="<?= BASE_URL ?>">Trang chủ</a>
             <span>/</span>
-            <a href="<?= e($bcKsUrl) ?>">Khách sạn</a>
+            <a href="<?= e($bcKsUrl) ?>"><?= e($bcLoaiHinh) ?></a>
             <?php if (!empty($ks['Ten_Tinh_Thanh'])): ?>
             <span>/</span>
             <a href="<?= BASE_URL ?>tim-kiem.php?keyword=<?= urlencode($ks['Ten_Tinh_Thanh']) ?>"><?= e($ks['Ten_Tinh_Thanh']) ?></a>
@@ -726,9 +867,9 @@ include 'includes/navbar.php';
                     <span><strong>Vị trí ước lượng theo khu vực</strong> (tọa độ mang tính tham khảo theo khu vực — không đo khoảng cách chính xác)</span>
                 </div>
                 <?php elseif (($ks['Khoang_Cach_Km'] ?? null) !== null && ($ks['Trang_Thai_Khoang_Cach'] ?? '') === 'valid'): ?>
-                <div class="tvd-dist-pill" id="detailHeaderDistanceBox">
-                    <i class="fa-solid fa-route"></i>
-                    <span>Cách điểm đến đã chọn: <strong><?= e($ks['Nhan_Khoang_Cach']) ?></strong> (<?= e($ks['Nhan_Loai_Khoang_Cach'] ?? 'Khoảng cách đường thẳng') ?>)</span>
+                <div class="tvd-dist-pill" id="detailHeaderDistanceBox" title="<?= e($ks['Nhan_Loai_Khoang_Cach'] ?? 'Khoảng cách đường thẳng ước tính') ?>">
+                    <i class="fa-solid fa-route" aria-hidden="true"></i>
+                    <span>Cách điểm đến đã chọn: <strong><?= e($ks['Nhan_Khoang_Cach']) ?></strong></span>
                 </div>
                 <?php endif; ?>
                 <?php if (!$isReferenceHotel && !empty($hotelRatingSummary['has_reviews'])): ?>
@@ -764,7 +905,7 @@ include 'includes/navbar.php';
                         <span class="tvd-price-val"><?= formatPrice($giaThapNhat) ?></span>
                         <?php else: ?>
                         <span class="tvd-price-lbl">Trạng thái giá</span>
-                        <span class="tvd-price-confirm">Giá cần xác nhận</span>
+                        <span class="tvd-price-confirm">Chưa có giá cho ngày đã chọn</span>
                         <?php endif; ?>
                     </div>
                     <a href="#rooms" class="tvd-btn-orange scroll-to-rooms">
@@ -775,36 +916,53 @@ include 'includes/navbar.php';
             </div>
         </div>
 
-        <!-- Mosaic Gallery: 1 ảnh chính + tối đa 4 ảnh phụ, không nhân bản -->
+        <!-- Mosaic Gallery: 1 ảnh chính + tối đa 4 ảnh phụ (tận dụng ảnh phòng nếu ảnh chính KS chỉ có 1 ảnh để giữ bố cục OTA cân đối) -->
         <?php
         $totalPhotos = count($galleryItems);
-        $mosaicSubs = array_slice($galleryUrls, 1, 4);
-        $subCount = count($mosaicSubs);
+        $mosaicItems = array_slice($galleryItems, 0, 5);
+        $mosaicMain  = $mosaicItems[0] ?? ['url' => $galleryUrls[0], 'label' => ($ks['Ten_Khach_San'] ?? 'Khách sạn')];
+        $mosaicSubs  = array_slice($mosaicItems, 1, 4);
+        $subCount    = count($mosaicSubs);
         $subGridClass = $subCount > 0 ? 'tvd-gallery__subs tvd-gallery__subs--' . $subCount : '';
         ?>
         <div class="tvd-gallery <?= $subCount === 0 ? 'tvd-gallery--single' : '' ?>" id="hotelGallery">
-            <div class="tvd-gallery__main" id="tvdMainGalleryTouch" data-open-gallery="0">
-                <img src="<?= e($galleryUrls[0]) ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" id="galleryMainImg" loading="eager">
-                <?= boRenderIllustrativeMediaBadge($heroIllustrativeMoTa, 'gallery') ?>
+            <div class="tvd-gallery__main" id="tvdMainGalleryTouch" data-open-gallery="0" role="button" tabindex="0" aria-label="Xem ảnh lớn <?= e($ks['Ten_Khach_San']) ?>">
+                <img src="<?= e($mosaicMain['url']) ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" id="galleryMainImg" loading="eager">
                 <span class="tvd-mobile-counter" id="tvdMobileCounter">1 / <?= $totalPhotos ?></span>
             </div>
             <?php if ($subCount > 0): ?>
             <div class="<?= $subGridClass ?>">
-                <?php foreach ($mosaicSubs as $sIdx => $subUrl): ?>
-                <div class="tvd-gallery__sub" data-open-gallery="<?= $sIdx + 1 ?>">
-                    <img src="<?= e($subUrl) ?>" alt="<?= e($ks['Ten_Khach_San']) ?> - Ảnh <?= $sIdx + 2 ?>" loading="lazy">
+                <?php foreach ($mosaicSubs as $sIdx => $subItem): ?>
+                <div class="tvd-gallery__sub" data-open-gallery="<?= $sIdx + 1 ?>" role="button" tabindex="0" aria-label="Xem ảnh <?= $sIdx + 2 ?> của <?= e($ks['Ten_Khach_San']) ?>">
+                    <img src="<?= e($subItem['url']) ?>" alt="<?= e($subItem['label'] ?? (($ks['Ten_Khach_San'] ?? '') . ' - Ảnh ' . ($sIdx + 2))) ?>" loading="lazy">
                 </div>
                 <?php endforeach; ?>
             </div>
             <?php endif; ?>
             <button type="button" class="tvd-gallery-all-btn" data-open-gallery="0">
-                <i class="fa-regular fa-images"></i> Xem tất cả ảnh (<?= $totalPhotos ?>)
+                <i class="fa-regular fa-images" aria-hidden="true"></i> Xem tất cả ảnh (<?= $totalPhotos ?>)
             </button>
         </div>
-        <?php if ($heroIllustrativeMoTa !== ''): ?>
-        <div class="bo-gallery-illustrative-note" data-illustrative-media="1" style="margin-top:8px;padding:7px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;display:flex;align-items:center;gap:8px;line-height:1.4">
-            <i class="fa-regular fa-image" aria-hidden="true"></i>
-            <span><strong>Ảnh minh họa nội bộ:</strong> <?= e($heroIllustrativeMoTa) ?></span>
+        <?php if (!empty($galleryCcCredits) || $heroIllustrative): ?>
+        <div class="bo-gallery-caption">
+            <?php if ($heroIllustrative): ?>
+            <span><i class="fa-regular fa-image" aria-hidden="true"></i> Hình ảnh mang tính minh họa không gian lưu trú.</span>
+            <?php endif; ?>
+            <?php if (!empty($galleryCcCredits)): ?>
+            <span>
+                <?php
+                $ccIdx = 0;
+                foreach ($galleryCcCredits as $ccTxt => $ccLink):
+                    if ($ccIdx > 0) echo ' · ';
+                    echo e($ccTxt);
+                    if ($ccLink !== '' && preg_match('#^https?://#i', $ccLink)):
+                ?> (<a href="<?= e($ccLink) ?>" target="_blank" rel="noopener noreferrer">Nguồn</a>)<?php
+                    endif;
+                    $ccIdx++;
+                endforeach;
+                ?>
+            </span>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
     </div>
@@ -903,7 +1061,7 @@ include 'includes/navbar.php';
                                 <?php if ($isEstimatedCoord): ?>
                                 · <span data-estimated-coords="1" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-size:11.5px;font-weight:700"><i class="fa-solid fa-location-crosshairs"></i> Vị trí ước lượng theo khu vực</span>
                                 <?php elseif ($coordCheckView['valid'] && !$coordCheckView['is_null']): ?>
-                                · <span style="color:#0194f3;font-weight:600">Tọa độ: <?= e((string)$coordCheckView['vi_do']) ?>, <?= e((string)$coordCheckView['kinh_do']) ?></span>
+                                · <span style="color:var(--bo-primary,#0064D2);font-weight:600">Vị trí chính xác trên bản đồ</span>
                                 <?php endif; ?>
                             </div>
                             <?php if ($isEstimatedCoord): ?>
@@ -940,7 +1098,7 @@ include 'includes/navbar.php';
                         if ($gmapsDirUrl !== ''):
                         ?>
                         <div>
-                            <a href="<?= e($gmapsDirUrl) ?>" id="tvdGoogleMapsDirLink" target="_blank" rel="noopener noreferrer" class="tvd-dir-gmaps" style="background:#ff5e1f;color:#fff;border-color:#ff5e1f" data-dir-mode="<?= $isEstimatedCoord ? 'street_address' : 'coordinates' ?>">
+                            <a href="<?= e($gmapsDirUrl) ?>" id="tvdGoogleMapsDirLink" target="_blank" rel="noopener noreferrer" class="tvd-dir-gmaps" style="background:var(--bo-cta,#C2410C);color:#fff;border-color:var(--bo-cta,#C2410C)" data-dir-mode="<?= $isEstimatedCoord ? 'street_address' : 'coordinates' ?>">
                                 <i class="fa-solid fa-diamond-turn-right"></i> <?= $isEstimatedCoord ? 'Chỉ đường theo địa chỉ (Google Maps)' : 'Chỉ đường bằng Google Maps' ?>
                             </a>
                         </div>
@@ -1069,30 +1227,30 @@ include 'includes/navbar.php';
                     <form method="GET" action="<?= BASE_URL ?>chi-tiet-khach-san.php#rooms" class="tvd-room-bar" id="refRoomFilterForm">
                         <input type="hidden" name="id" value="<?= $id ?>">
                         <div class="tvd-rf">
-                            <label><i class="fa-regular fa-calendar"></i> Nhận phòng</label>
+                            <label for="refCheckin"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Nhận phòng</label>
                             <input type="date" name="checkin" id="refCheckin" value="<?= e($checkinDisplay) ?>" min="<?= date('Y-m-d') ?>">
                         </div>
                         <div class="tvd-rf">
-                            <label><i class="fa-regular fa-calendar-check"></i> Trả phòng</label>
+                            <label for="refCheckout"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> Trả phòng</label>
                             <input type="date" name="checkout" id="refCheckout" value="<?= e($checkoutDisplay) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
                         </div>
                         <div class="tvd-rf">
-                            <label><i class="fa-solid fa-user-group"></i> Người lớn</label>
+                            <label for="refGuests"><i class="fa-solid fa-user-group" aria-hidden="true"></i> Người lớn</label>
                             <input type="number" name="adults" id="refGuests" value="<?= (int)$guests ?>" min="1" max="200">
                         </div>
                         <div class="tvd-rf">
-                            <label><i class="fa-solid fa-child"></i> Trẻ em</label>
+                            <label for="refChildren"><i class="fa-solid fa-child" aria-hidden="true"></i> Trẻ em</label>
                             <input type="number" name="children" id="refChildren" value="<?= (int)$children ?>" min="0" max="50">
                         </div>
                         <div class="tvd-rf">
-                            <label><i class="fa-solid fa-sliders"></i> Chế độ phòng</label>
+                            <label for="refRoomMode"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Chế độ phòng</label>
                             <select name="room_mode" id="refRoomMode" style="padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;background:#fff">
                                 <option value="auto" <?= $roomMode === 'auto' ? 'selected' : '' ?>>Tự đề xuất phòng</option>
                                 <option value="manual" <?= $roomMode === 'manual' ? 'selected' : '' ?>>Tự chọn số phòng</option>
                             </select>
                         </div>
                         <div class="tvd-rf">
-                            <label><i class="fa-solid fa-bed"></i> Số phòng</label>
+                            <label for="refRooms"><i class="fa-solid fa-bed" aria-hidden="true"></i> Số phòng</label>
                             <input type="number" name="rooms" id="refRooms" value="<?= $roomMode === 'auto' ? '' : (int)$rooms ?>" placeholder="Tự đề xuất" min="1" max="50" <?= $roomMode === 'auto' ? 'disabled' : '' ?>>
                         </div>
                         <button type="submit" class="tvd-btn-update">
@@ -1164,7 +1322,7 @@ include 'includes/navbar.php';
                             <div><strong><?= e($detailEval['tier_label']) ?></strong> cho <strong><?= e($demand['summary_label']) ?></strong></div>
                             <div style="margin-top:3px">Phương án đề xuất: <strong><?= e($bp['label']) ?></strong> (<?= (int)$bp['total_rooms'] ?> phòng)</div>
                         </div>
-                        <a href="<?= e($bpHref) ?>" class="tvd-btn-update" style="text-decoration:none;background:#ff5e1f;color:#fff">
+                        <a href="<?= e($bpHref) ?>" class="tvd-btn-update" style="text-decoration:none;background:var(--bo-cta,#C2410C);color:#fff;border-color:var(--bo-cta,#C2410C)">
                             <i class="fa-solid fa-paper-plane"></i> Yêu cầu theo phương án này
                         </a>
                     </div>
@@ -1199,7 +1357,7 @@ include 'includes/navbar.php';
                                 'rooms'      => (int)$rpRoomsToSend,
                             ], static fn($v) => $v !== ''));
                         ?>
-                        <div class="tvd-room" <?= $isPlanCard ? 'style="border:2px solid #0194f3;background:#f8fbff"' : '' ?>>
+                        <div class="tvd-room" <?= $isPlanCard ? 'style="border:2px solid var(--bo-primary,#0064D2);background:#f8fbff"' : '' ?>>
                             <div class="tvd-room__left">
                                 <?php if (strpos($rpImg, 'default-room') !== false): ?>
                                 <div class="tvd-room__img" style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f1f5f9;color:#64748b;border:1px dashed #cbd5e1;gap:6px;font-size:12px;font-weight:600">
@@ -1208,26 +1366,29 @@ include 'includes/navbar.php';
                                 </div>
                                 <?php else: ?>
                                 <img src="<?= e($rpImg) ?>" alt="<?= e($rp['Ten_Loai_Phong']) ?>" class="tvd-room__img" loading="lazy">
-                                <?= boRenderIllustrativeMediaBadge((string)($rp['Anh_Phong_Mo_Ta'] ?? ''), 'inline') ?>
                                 <?php endif; ?>
                                 <h3 class="tvd-room__name">
                                     <?= e($rp['Ten_Loai_Phong']) ?>
                                     <?php if ($isPlanCard): ?>
-                                    <span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#0194f3;color:#fff;font-size:11px;font-weight:700;vertical-align:middle">Phương án đề xuất</span>
+                                    <span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--bo-primary,#0064D2);color:#fff;font-size:11px;font-weight:700;vertical-align:middle">Phương án đề xuất</span>
                                     <?php endif; ?>
                                 </h3>
                                 <div class="tvd-room__specs">
                                     <?php if (!empty($rp['Dien_Tich_M2'])): ?><span><i class="fa-solid fa-expand"></i> <?= (int)$rp['Dien_Tich_M2'] ?> m²</span><?php endif; ?>
                                     <?php if (!empty($rp['Loai_Giuong'])): ?><span><i class="fa-solid fa-bed"></i> <?= e($rp['Loai_Giuong']) ?></span><?php endif; ?>
                                     <span><i class="fa-solid fa-user-group"></i> Tối đa <?= $rpMaxA ?> người lớn<?= $rpChildUnverified ? ' · Trẻ em: Cần xác nhận' : ($rpMaxC > 0 ? ', ' . $rpMaxC . ' trẻ em/phòng' : ' · Không nhận trẻ em') ?></span>
-                                    <span style="color:#0264c8;font-weight:700"><i class="fa-solid fa-calculator"></i> Đáp ứng <?= $guests ?> người lớn<?= $children > 0 ? ', ' . $children . ' trẻ em' : '' ?>: cần <?= $rpRoomsNeeded ?> phòng<?= ($children > 0 && $rpChildUnverified) ? ' (chờ xác nhận TE)' : '' ?></span>
+                                    <span style="color:var(--bo-primary,#0064D2);font-weight:700"><i class="fa-solid fa-calculator"></i> Đáp ứng <?= $guests ?> người lớn<?= $children > 0 ? ', ' . $children . ' trẻ em' : '' ?>: cần <?= $rpRoomsNeeded ?> phòng<?= ($children > 0 && $rpChildUnverified) ? ' (chờ xác nhận TE)' : '' ?></span>
                                 </div>
                             </div>
                             <div class="tvd-room__mid">
                                 <?php $recRef = $refHybridItems[(int)$rp['Ma_Loai_Phong']] ?? null; ?>
-                                <?php if ($recRef): ?>
-                                <span class="tvd-ai-pill"><i class="fa-solid fa-wand-magic-sparkles"></i> Đề xuất phù hợp</span>
-                                <p class="tvd-ai-reason"><?= e(formatPublicHybridReason((string)($recRef['reason'] ?? 'Đáp ứng điều kiện lưu trú đã chọn.'))) ?></p>
+                                <?php if ($recRef):
+                                    $cleanRefReason = $cleanCustomerRoomReason((string)($recRef['reason'] ?? ''));
+                                ?>
+                                <span class="tvd-ai-pill"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Đề xuất phù hợp</span>
+                                <?php if ($cleanRefReason !== ''): ?>
+                                <p class="tvd-ai-reason"><?= e($cleanRefReason) ?></p>
+                                <?php endif; ?>
                                 <?php endif; ?>
                                 <?php if (!empty($rp['Mo_Ta_Ngan'])): ?>
                                 <p style="margin:0;font-size:13px;color:#475569;line-height:1.5"><?= e($rp['Mo_Ta_Ngan']) ?></p>
@@ -1247,7 +1408,7 @@ include 'includes/navbar.php';
                             </div>
                             <div class="tvd-room__right">
                                 <div>
-                                    <div class="tvd-room__confirm-lbl">Giá cần xác nhận</div>
+                                    <div class="tvd-room__confirm-lbl">Chưa có giá cho ngày đã chọn</div>
                                     <div class="tvd-room__sub"><?= (int)$rpRoomsToSend ?> × <?= e($rp['Ten_Loai_Phong']) ?></div>
                                 </div>
                                 <?php if ($rpFitsManual): ?>
@@ -1330,24 +1491,24 @@ include 'includes/navbar.php';
                         <?php if (!empty($detailPreselectedAiSvc)): ?><input type="hidden" name="ai_svc_confirmed" value="1"><?php endif; ?>
                         <?php foreach (array_keys($detailPreselectedAiSvc) as $keepSid): ?><input type="hidden" name="ai_svc[]" value="<?= (int)$keepSid ?>"><?php endforeach; ?>
                         <div class="tvd-rf">
-                            <label><i class="fa-regular fa-calendar"></i> Nhận phòng</label>
-                            <input type="date" name="checkin" value="<?= e($checkinDisplay) ?>" min="<?= date('Y-m-d') ?>">
+                            <label for="actCheckin"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Nhận phòng</label>
+                            <input type="date" id="actCheckin" name="checkin" value="<?= e($checkinDisplay) ?>" min="<?= date('Y-m-d') ?>">
                         </div>
                         <div class="tvd-rf">
-                            <label><i class="fa-regular fa-calendar-check"></i> Trả phòng</label>
-                            <input type="date" name="checkout" value="<?= e($checkoutDisplay) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
+                            <label for="actCheckout"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> Trả phòng</label>
+                            <input type="date" id="actCheckout" name="checkout" value="<?= e($checkoutDisplay) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
                         </div>
                         <div class="tvd-rf">
-                            <label><i class="fa-solid fa-user"></i> Người lớn</label>
-                            <input type="number" name="guests" value="<?= $guests ?>" min="1" max="20">
+                            <label for="actGuests"><i class="fa-solid fa-user" aria-hidden="true"></i> Người lớn</label>
+                            <input type="number" id="actGuests" name="guests" value="<?= $guests ?>" min="1" max="20">
                         </div>
                         <div class="tvd-rf">
-                            <label><i class="fa-solid fa-child"></i> Trẻ em</label>
-                            <input type="number" name="children" value="<?= (int)$children ?>" min="0" max="10">
+                            <label for="actChildren"><i class="fa-solid fa-child" aria-hidden="true"></i> Trẻ em</label>
+                            <input type="number" id="actChildren" name="children" value="<?= (int)$children ?>" min="0" max="10">
                         </div>
                         <div class="tvd-rf">
-                            <label><i class="fa-solid fa-door-closed"></i> Phòng</label>
-                            <input type="number" name="rooms" value="<?= $rooms ?>" min="1" max="10">
+                            <label for="actRooms"><i class="fa-solid fa-door-closed" aria-hidden="true"></i> Phòng</label>
+                            <input type="number" id="actRooms" name="rooms" value="<?= $rooms ?>" min="1" max="10">
                         </div>
                         <button type="submit" class="tvd-btn-update">
                             <i class="fa-solid fa-rotate"></i> Cập nhật
@@ -1424,12 +1585,12 @@ include 'includes/navbar.php';
                         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                             <div style="text-align:right">
                                 <div style="font-size:11px;color:#475569;font-weight:600">Tạm tính giỏ phòng (<?= (int)$soDem ?> đêm)</div>
-                                <div id="boMultiRoomCartTotal" style="font-size:17px;font-weight:800;color:#ff5e1f">0 ₫</div>
+                                <div id="boMultiRoomCartTotal" style="font-size:17px;font-weight:800;color:var(--bo-cta-text,#C2410C)">0 ₫</div>
                             </div>
                             <button type="button" id="boMultiRoomClearBtn" style="display:none;padding:8px 11px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-size:12.5px;font-weight:700;cursor:pointer">
                                 Xóa chọn
                             </button>
-                            <button type="button" id="boMultiRoomCheckoutBtn" disabled style="padding:10px 16px;border-radius:9px;border:none;background:#94a3b8;color:#fff;font-size:13.5px;font-weight:700;cursor:not-allowed;display:inline-flex;align-items:center;gap:6px">
+                            <button type="button" id="boMultiRoomCheckoutBtn" disabled style="padding:10px 16px;border-radius:9px;border:1px solid #cbd5e1;background:#e2e8f0;color:#475569;font-size:13.5px;font-weight:700;cursor:not-allowed;display:inline-flex;align-items:center;gap:6px">
                                 <i class="fa-solid fa-cart-shopping"></i>
                                 <span>Đặt các phòng đã chọn</span>
                             </button>
@@ -1439,19 +1600,7 @@ include 'includes/navbar.php';
                     <div class="room-list">
                         <?php foreach ($danhSachPhong as $phong):
                             $tnPhong = $tienNghiPhong[$phong['Ma_Loai_Phong']] ?? [];
-                            $roomIllusBadgeHtml = boRenderIllustrativeMediaBadge((string)($phong['Anh_Phong_Mo_Ta'] ?? ''), 'inline');
-                            if ($roomIllusBadgeHtml !== '') {
-                                ob_start();
-                                include __DIR__ . '/includes/room-card-8215.php';
-                                $roomCardHtml = (string)ob_get_clean();
-                                $posNameTag = strpos($roomCardHtml, '<h3 class="tvd-rcard__name">');
-                                if ($posNameTag !== false) {
-                                    $roomCardHtml = substr_replace($roomCardHtml, $roomIllusBadgeHtml . "\n        ", $posNameTag, 0);
-                                }
-                                echo $roomCardHtml;
-                            } else {
-                                include __DIR__ . '/includes/room-card-8215.php';
-                            }
+                            include __DIR__ . '/includes/room-card-8215.php';
                         endforeach; ?>
                     </div>
                     <?php if (!empty($enableMultiRoomCart)):
@@ -1514,7 +1663,9 @@ include 'includes/navbar.php';
                                 if (capEl) capEl.style.display = 'none';
                                 if (clearBtn) clearBtn.style.display = 'none';
                                 checkoutBtn.disabled = true;
-                                checkoutBtn.style.background = '#94a3b8';
+                                checkoutBtn.style.background = '#e2e8f0';
+                                checkoutBtn.style.color = '#475569';
+                                checkoutBtn.style.borderColor = '#cbd5e1';
                                 checkoutBtn.style.cursor = 'not-allowed';
                                 return;
                             }
@@ -1538,7 +1689,9 @@ include 'includes/navbar.php';
                                 }
                             }
                             checkoutBtn.disabled = !capOk;
-                            checkoutBtn.style.background = capOk ? '#ff5e1f' : '#94a3b8';
+                            checkoutBtn.style.background = capOk ? '#C2410C' : '#e2e8f0';
+                            checkoutBtn.style.color = capOk ? '#ffffff' : '#475569';
+                            checkoutBtn.style.borderColor = capOk ? '#C2410C' : '#cbd5e1';
                             checkoutBtn.style.cursor = capOk ? 'pointer' : 'not-allowed';
                         }
 
@@ -1628,7 +1781,7 @@ include 'includes/navbar.php';
                                     <div style="min-width:0">
                                         <div style="font-size:12.8px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= e($ah['name']) ?></div>
                                         <div style="font-size:11.5px;color:#475569"><?= e($ah['city']) ?> · Còn <?= (int)$ah['min_avail'] ?> phòng</div>
-                                        <div style="font-size:12px;font-weight:800;color:#ff5e1f">Từ <?= formatPrice($ah['min_price']) ?>/đêm</div>
+                                        <div style="font-size:12px;font-weight:800;color:var(--bo-cta-text,#C2410C)">Từ <?= formatPrice($ah['min_price']) ?>/đêm</div>
                                     </div>
                                 </a>
                                 <?php endforeach; ?>
@@ -1687,20 +1840,20 @@ include 'includes/navbar.php';
                          data-checkout="<?= e($checkoutDisplay) ?>">
                     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
                         <h2 class="tvd-card-title" style="margin:0">
-                            <i class="fa-solid fa-wand-magic-sparkles" style="color:#0194f3"></i> Dịch vụ đi kèm gợi ý bởi AI
+                            <i class="fa-solid fa-concierge-bell" style="color:var(--bo-primary,#0064D2)" aria-hidden="true"></i> Dịch vụ đi kèm tùy chọn
                         </h2>
-                        <span style="font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:#e0f2fe;color:#0369a1" id="detailAiSourceBadge">
-                            <?= ($detailAiSvcRes['source'] ?? '') === 'flask_service_recommender' ? 'AI Service Recommender (Trực tiếp)' : 'Gợi ý thông minh theo tiêu chí' ?>
+                        <span class="bo-badge bo-badge--info" id="detailAiSourceBadge">
+                            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Gợi ý theo chuyến đi của bạn
                         </span>
                     </div>
                     <p class="tvd-services-sub" style="margin-bottom:12px">
-                        <i class="fa-solid fa-circle-info" style="color:#0194f3"></i>
-                        <span>Chọn mục đích chuyến đi &amp; tích các dịch vụ mong muốn — hệ thống sẽ tự động mang sang bước đặt phòng (Checkout).</span>
+                        <i class="fa-solid fa-circle-info" style="color:var(--bo-primary,#0064D2)" aria-hidden="true"></i>
+                        <span>Chọn mục đích chuyến đi và đánh dấu dịch vụ bạn cần — lựa chọn sẽ được giữ nguyên sang bước đặt phòng.</span>
                     </p>
 
-                    <!-- Thanh lọc nhu cầu AI dịch vụ -->
+                    <!-- Thanh lọc nhu cầu dịch vụ -->
                     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:14px">
-                        <label style="font-size:12.5px;font-weight:700;color:#334155;display:inline-flex;align-items:center;gap:6px">
+                        <label for="detailAiTripType" style="font-size:12.5px;font-weight:700;color:#334155;display:inline-flex;align-items:center;gap:6px">
                             Chuyến đi:
                             <select id="detailAiTripType" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff">
                                 <option value="" <?= $detailTripType === '' ? 'selected' : '' ?>>-- Tất cả --</option>
@@ -1712,7 +1865,7 @@ include 'includes/navbar.php';
                                 <option value="mot_minh" <?= $detailTripType === 'mot_minh' ? 'selected' : '' ?>>Đi một mình</option>
                             </select>
                         </label>
-                        <label style="font-size:12.5px;font-weight:700;color:#334155;display:inline-flex;align-items:center;gap:6px">
+                        <label for="detailAiSvcBudget" style="font-size:12.5px;font-weight:700;color:#334155;display:inline-flex;align-items:center;gap:6px">
                             Ngân sách DV:
                             <input type="number" id="detailAiSvcBudget" min="0" step="50000" placeholder="VD: 200000"
                                    value="<?= $detailServiceBudget !== null ? e((string)(int)$detailServiceBudget) : '' ?>"
@@ -1723,7 +1876,7 @@ include 'includes/navbar.php';
                                 $dnAct = in_array($dnk, $detailServiceNeeds, true);
                             ?>
                             <button type="button" class="detail-ai-need-chip <?= $dnAct ? 'is-active' : '' ?>" data-need="<?= e($dnk) ?>"
-                                    style="border:1px solid <?= $dnAct ? '#0194f3' : '#cbd5e1' ?>;background:<?= $dnAct ? '#0194f3' : '#fff' ?>;color:<?= $dnAct ? '#fff' : '#334155' ?>;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer">
+                                    style="border:1px solid <?= $dnAct ? '#0064D2' : '#cbd5e1' ?>;background:<?= $dnAct ? '#0064D2' : '#fff' ?>;color:<?= $dnAct ? '#fff' : '#334155' ?>;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer">
                                 <?= e($dnl) ?>
                             </button>
                             <?php endforeach; ?>
@@ -1757,7 +1910,7 @@ include 'includes/navbar.php';
                                 $svChecked = isset($detailPreselectedAiSvc[$sid]);
                                 $svOverBdg = !empty($sv['over_service_budget']);
                             ?>
-                            <label class="tvd-service-item detail-ai-svc-card" style="cursor:pointer;border:1.5px solid <?= $svChecked ? '#0194f3' : ($svIsTop ? '#bae6fd' : '#e2e8f0') ?>;background:<?= $svChecked ? '#f0f9ff' : '#fff' ?>;display:block">
+                            <label class="tvd-service-item detail-ai-svc-card" style="cursor:pointer;border:1.5px solid <?= $svChecked ? '#0064D2' : ($svIsTop ? '#BFDBFE' : '#e2e8f0') ?>;background:<?= $svChecked ? '#EFF6FF' : '#fff' ?>;display:block">
                                 <div class="tvd-service-top" style="align-items:flex-start;gap:8px">
                                     <span style="display:flex;align-items:flex-start;gap:8px">
                                         <input type="checkbox" class="tvd-ai-svc-checkbox" value="<?= $sid ?>" <?= $svChecked ? 'checked' : '' ?> style="margin-top:3px;width:16px;height:16px">
@@ -1765,7 +1918,7 @@ include 'includes/navbar.php';
                                     </span>
                                     <span style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">
                                         <?php if ($svIsTop): ?>
-                                        <span class="tvd-service-badge" style="background:#0194f3;color:#fff">AI gợi ý <?= number_format($svScore * 100, 0) ?>%</span>
+                                        <span class="tvd-service-badge" style="background:#0064D2;color:#fff">Gợi ý cho bạn</span>
                                         <?php endif; ?>
                                         <?php if ($svFree): ?>
                                         <span class="tvd-service-badge tvd-service-badge--free">Miễn phí</span>
@@ -1778,13 +1931,15 @@ include 'includes/navbar.php';
                                     </span>
                                 </div>
                                 <div class="tvd-service-meta">
-                                    <span class="tvd-service-price">
-                                        <?= $svPrice === null ? 'Giá cần xác nhận' : ($svFree ? '0 ₫' : formatPrice($svPrice)) ?><?php if ($svUnit !== '' && $svPrice !== null): ?> / <?= e($svUnit) ?><?php endif; ?>
+                                    <span class="tvd-service-price bo-tabular">
+                                        <?= $svPrice === null ? 'Liên hệ báo giá' : ($svFree ? '0 ₫' : formatPrice($svPrice)) ?><?php if ($svUnit !== '' && $svPrice !== null): ?> / <?= e($svUnit) ?><?php endif; ?>
                                     </span>
                                     <span class="tvd-service-note"><?= $svChecked ? 'Đã chọn mang sang đặt phòng' : 'Tích để chọn kèm phòng' ?></span>
                                 </div>
-                                <?php if (!empty($sv['reason'])): ?>
-                                <p class="tvd-service-desc" style="color:#0369a1;margin-top:4px"><i class="fa-solid fa-sparkles"></i> <?= e((string)$sv['reason']) ?></p>
+                                <?php
+                                $cleanSvReason = $cleanCustomerRoomReason((string)($sv['reason'] ?? ''));
+                                if ($cleanSvReason !== ''): ?>
+                                <p class="tvd-service-desc" style="color:var(--bo-primary,#0064D2);margin-top:4px"><i class="fa-solid fa-sparkles" aria-hidden="true"></i> <?= e($cleanSvReason) ?></p>
                                 <?php elseif (!empty($sv['description'])): ?>
                                 <p class="tvd-service-desc"><?= e((string)$sv['description']) ?></p>
                                 <?php endif; ?>
@@ -1828,8 +1983,8 @@ include 'includes/navbar.php';
                         grid.querySelectorAll('.tvd-ai-svc-checkbox').forEach(function(cb){
                             var card = cb.closest('.detail-ai-svc-card');
                             if (card) {
-                                card.style.borderColor = cb.checked ? '#0194f3' : '#e2e8f0';
-                                card.style.background = cb.checked ? '#f0f9ff' : '#fff';
+                                card.style.borderColor = cb.checked ? '#0064D2' : '#e2e8f0';
+                                card.style.background = cb.checked ? '#EFF6FF' : '#fff';
                                 var noteEl = card.querySelector('.tvd-service-note');
                                 if (noteEl) noteEl.textContent = cb.checked ? 'Đã chọn mang sang đặt phòng' : 'Tích để chọn kèm phòng';
                             }
@@ -1892,9 +2047,7 @@ include 'includes/navbar.php';
                             var data = await resp.json();
                             if (!data || !data.success) return;
                             if (srcBadge) {
-                                srcBadge.textContent = data.source === 'flask_service_recommender'
-                                    ? 'AI Service Recommender (Trực tiếp)'
-                                    : 'Gợi ý thông minh theo tiêu chí';
+                                srcBadge.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Gợi ý theo chuyến đi của bạn';
                             }
                             var recIdSet = new Set((data.recommended || []).map(function(x){ return String(x.service_id); }));
                             var list = Array.isArray(data.all_ranked) && data.all_ranked.length
@@ -1905,6 +2058,15 @@ include 'includes/navbar.php';
                                 syncDetailRoomCtaLinks();
                                 return;
                             }
+                            function cleanSvcReason(raw) {
+                                return String(raw || '')
+                                    .replace(/\s*\(tồn thô[^)]*\)/gi, '')
+                                    .replace(/\b#96\b/g, '')
+                                    .split(/\s*[·•]\s*/)
+                                    .map(function(p){ return p.trim(); })
+                                    .filter(function(p){ return p && !/^Giá thực tế\b/i.test(p); })
+                                    .join(' · ');
+                            }
                             var html = '';
                             list.forEach(function(sv, idx){
                                 var sidStr = String(sv.service_id);
@@ -1912,19 +2074,20 @@ include 'includes/navbar.php';
                                 var scoreNum = parseFloat(sv.score || 0) || 0;
                                 var isTop = recIdSet.has(sidStr) || (idx < 2 && scoreNum >= 0.60);
                                 var badges = '';
-                                if (isTop) badges += '<span class="tvd-service-badge" style="background:#0194f3;color:#fff">AI gợi ý ' + Math.round(scoreNum * 100) + '%</span>';
+                                if (isTop) badges += '<span class="tvd-service-badge" style="background:#0064D2;color:#fff">Gợi ý cho bạn</span>';
                                 badges += sv.is_free
                                     ? '<span class="tvd-service-badge tvd-service-badge--free">Miễn phí</span>'
                                     : '<span class="tvd-service-badge tvd-service-badge--paid">Tùy chọn</span>';
                                 if (sv.over_service_budget) badges += '<span class="tvd-service-badge" style="background:#fee2e2;color:#b91c1c">Vượt ngân sách DV</span>';
-                                html += '<label class="tvd-service-item detail-ai-svc-card" style="cursor:pointer;border:1.5px solid ' + (isChk ? '#0194f3' : (isTop ? '#bae6fd' : '#e2e8f0')) + ';background:' + (isChk ? '#f0f9ff' : '#fff') + ';display:block">'
+                                var rsn = cleanSvcReason(sv.reason || '');
+                                html += '<label class="tvd-service-item detail-ai-svc-card" style="cursor:pointer;border:1.5px solid ' + (isChk ? '#0064D2' : (isTop ? '#BFDBFE' : '#e2e8f0')) + ';background:' + (isChk ? '#EFF6FF' : '#fff') + ';display:block">'
                                     + '<div class="tvd-service-top" style="align-items:flex-start;gap:8px">'
                                     + '<span style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" class="tvd-ai-svc-checkbox" value="' + escHtml(sidStr) + '" ' + (isChk ? 'checked' : '') + ' style="margin-top:3px;width:16px;height:16px">'
                                     + '<span class="tvd-service-name">' + escHtml(sv.service_name) + '</span></span>'
                                     + '<span style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">' + badges + '</span></div>'
-                                    + '<div class="tvd-service-meta"><span class="tvd-service-price">' + escHtml(sv.price_label || '') + '</span>'
+                                    + '<div class="tvd-service-meta"><span class="tvd-service-price bo-tabular">' + escHtml(sv.price_label || '') + '</span>'
                                     + '<span class="tvd-service-note">' + (isChk ? 'Đã chọn mang sang đặt phòng' : 'Tích để chọn kèm phòng') + '</span></div>'
-                                    + (sv.reason ? '<p class="tvd-service-desc" style="color:#0369a1;margin-top:4px"><i class="fa-solid fa-sparkles"></i> ' + escHtml(sv.reason) + '</p>' : '')
+                                    + (rsn ? '<p class="tvd-service-desc" style="color:#0064D2;margin-top:4px"><i class="fa-solid fa-sparkles" aria-hidden="true"></i> ' + escHtml(rsn) + '</p>' : '')
                                     + '</label>';
                             });
                             grid.innerHTML = html;
@@ -1937,9 +2100,9 @@ include 'includes/navbar.php';
                     sec.querySelectorAll('.detail-ai-need-chip').forEach(function(btn){
                         btn.addEventListener('click', function(){
                             var act = btn.classList.toggle('is-active');
-                            btn.style.background = act ? '#0194f3' : '#fff';
+                            btn.style.background = act ? '#0064D2' : '#fff';
                             btn.style.color = act ? '#fff' : '#334155';
-                            btn.style.borderColor = act ? '#0194f3' : '#cbd5e1';
+                            btn.style.borderColor = act ? '#0064D2' : '#cbd5e1';
                             refreshDetailAiServices();
                         });
                     });
@@ -2065,7 +2228,7 @@ include 'includes/navbar.php';
                     <?php if ($isReferenceHotel): ?>
                     <div style="margin-bottom:10px">
                         <span style="font-size:12px;color:#64748b;font-weight:600;display:block">Trạng thái phòng</span>
-                        <span style="font-size:17px;font-weight:800;color:#0369a1"><?= $hasActiveRoomsInDb ? 'Giá cần xác nhận' : 'Chưa có thông tin phòng' ?></span>
+                        <span style="font-size:17px;font-weight:800;color:#0369a1"><?= $hasActiveRoomsInDb ? 'Chưa có giá cho ngày đã chọn' : 'Chưa có thông tin phòng' ?></span>
                     </div>
                     <p style="font-size:13px;color:#475569;margin:0 0 14px;line-height:1.5">
                         <?= !empty($refRoomsList) ? 'Chọn hạng phòng phù hợp bên trái để gửi yêu cầu kiểm tra phòng trống, báo giá và chính sách.' : 'Chưa có danh mục phòng · Liên hệ tư vấn để kiểm tra nhu cầu lưu trú, phòng trống và báo giá.' ?>
@@ -2092,11 +2255,11 @@ include 'includes/navbar.php';
                     </a>
                     <?php else: ?>
                     <div style="margin-bottom:12px">
-                        <span style="font-size:12px;color:#64748b;font-weight:600;display:block">Giá mỗi đêm từ</span>
+                        <span style="font-size:12px;color:#475569;font-weight:600;display:block">Giá mỗi đêm từ</span>
                         <?php if ($giaThapNhat > 0): ?>
-                        <span style="font-size:22px;font-weight:800;color:#ff5e1f"><?= formatPrice($giaThapNhat) ?></span>
+                        <span style="font-size:22px;font-weight:800;color:var(--bo-cta-text,#C2410C)"><?= formatPrice($giaThapNhat) ?></span>
                         <?php else: ?>
-                        <span style="font-size:17px;font-weight:800;color:#0369a1">Giá cần xác nhận</span>
+                        <span style="font-size:17px;font-weight:800;color:#0369a1">Chưa có giá cho ngày đã chọn</span>
                         <?php endif; ?>
                     </div>
                     <form method="GET" action="<?= BASE_URL ?>chi-tiet-khach-san.php#rooms" class="bsb-form">
@@ -2110,26 +2273,26 @@ include 'includes/navbar.php';
                         <?php if (!empty($detailPreselectedAiSvc)): ?><input type="hidden" name="ai_svc_confirmed" value="1"><?php endif; ?>
                         <?php foreach (array_keys($detailPreselectedAiSvc) as $keepSid): ?><input type="hidden" name="ai_svc[]" value="<?= (int)$keepSid ?>"><?php endforeach; ?>
                         <div class="bsb-field">
-                            <label><i class="fa-regular fa-calendar"></i> Nhận phòng</label>
-                            <input type="date" name="checkin" value="<?= e($checkinDisplay) ?>" min="<?= date('Y-m-d') ?>">
+                            <label for="sbCheckin"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Nhận phòng</label>
+                            <input type="date" id="sbCheckin" name="checkin" value="<?= e($checkinDisplay) ?>" min="<?= date('Y-m-d') ?>">
                         </div>
                         <div class="bsb-field">
-                            <label><i class="fa-regular fa-calendar-check"></i> Trả phòng</label>
-                            <input type="date" name="checkout" value="<?= e($checkoutDisplay) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
+                            <label for="sbCheckout"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> Trả phòng</label>
+                            <input type="date" id="sbCheckout" name="checkout" value="<?= e($checkoutDisplay) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
                         </div>
                         <div class="bsb-row">
                             <div class="bsb-field">
-                                <label><i class="fa-solid fa-user"></i> Người lớn</label>
-                                <input type="number" name="guests" value="<?= $guests ?>" min="1" max="20">
+                                <label for="sbGuests"><i class="fa-solid fa-user" aria-hidden="true"></i> Người lớn</label>
+                                <input type="number" id="sbGuests" name="guests" value="<?= $guests ?>" min="1" max="20">
                             </div>
                             <div class="bsb-field">
-                                <label><i class="fa-solid fa-child"></i> Trẻ em</label>
-                                <input type="number" name="children" value="<?= (int)$children ?>" min="0" max="10">
+                                <label for="sbChildren"><i class="fa-solid fa-child" aria-hidden="true"></i> Trẻ em</label>
+                                <input type="number" id="sbChildren" name="children" value="<?= (int)$children ?>" min="0" max="10">
                             </div>
                         </div>
                         <div class="bsb-field">
-                            <label><i class="fa-solid fa-door-closed"></i> Số phòng</label>
-                            <input type="number" name="rooms" value="<?= $rooms ?>" min="1" max="10">
+                            <label for="sbRooms"><i class="fa-solid fa-door-closed" aria-hidden="true"></i> Số phòng</label>
+                            <input type="number" id="sbRooms" name="rooms" value="<?= $rooms ?>" min="1" max="10">
                         </div>
                         <button type="submit" class="tvd-btn-orange" style="width:100%">
                             <i class="fa-solid fa-magnifying-glass"></i> Xem phòng trống
@@ -2175,34 +2338,65 @@ $hasRoomCat  = count(array_filter($galleryItems, static fn($it) => $it['cat'] ==
 </div>
 
 <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
-// Gallery data (categorized + touch swipe + keyboard)
-var allGalleryItems = <?= json_encode($galleryItems, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
+// Gallery data (categorized + touch swipe + keyboard + focus trap + discreet CC attribution)
+var allGalleryItems = <?= json_encode($galleryItems, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]' ?>;
 var filteredGallery = allGalleryItems.slice();
 var currentGalleryIdx = 0;
+var galleryLastFocus = null;
 
 function renderGalleryFrame() {
     if (!filteredGallery.length) return;
     var item = filteredGallery[currentGalleryIdx];
-    document.getElementById('galleryModalImg').src = item.url;
-    var caption = (currentGalleryIdx + 1) + ' / ' + filteredGallery.length + ' · ' + item.label;
-    if (item.illustrative) {
-        caption += ' · Ảnh minh họa nội bộ' + (item.mo_ta ? ' — ' + item.mo_ta : '');
-    } else if (item.mo_ta) {
-        caption += ' · ' + item.mo_ta;
+    var imgEl = document.getElementById('galleryModalImg');
+    var capEl = document.getElementById('galleryCounter');
+    if (imgEl) {
+        imgEl.src = item.url;
+        imgEl.alt = item.label || 'Thư viện ảnh';
     }
-    document.getElementById('galleryCounter').textContent = caption;
+    if (capEl) {
+        capEl.textContent = '';
+        var baseText = (currentGalleryIdx + 1) + ' / ' + filteredGallery.length + ' · ' + (item.label || '');
+        if (item.cc_credit) {
+            baseText += ' · ' + item.cc_credit;
+        } else if (item.is_illustrative) {
+            baseText += ' · Hình ảnh minh họa';
+        }
+        capEl.appendChild(document.createTextNode(baseText));
+        if (item.cc_credit && item.cc_url && /^https?:\/\//i.test(item.cc_url)) {
+            capEl.appendChild(document.createTextNode(' ('));
+            var a = document.createElement('a');
+            a.href = item.cc_url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = 'Nguồn';
+            a.style.color = '#93c5fd';
+            a.style.textDecoration = 'underline';
+            capEl.appendChild(a);
+            capEl.appendChild(document.createTextNode(')'));
+        }
+    }
 }
 function openGallery(idx) {
+    galleryLastFocus = document.activeElement;
     filteredGallery = allGalleryItems.slice();
     document.querySelectorAll('.tvd-modal-cat').forEach(function(b){ b.classList.toggle('active', b.dataset.cat === 'all'); });
     currentGalleryIdx = Math.max(0, Math.min(idx || 0, filteredGallery.length - 1));
     renderGalleryFrame();
-    document.getElementById('galleryModal').classList.add('open');
+    var modal = document.getElementById('galleryModal');
+    if (modal) {
+        modal.classList.add('open');
+        var closeBtn = modal.querySelector('[data-gallery-close="1"]');
+        if (closeBtn) closeBtn.focus();
+    }
     document.body.style.overflow = 'hidden';
 }
 function closeGallery() {
-    document.getElementById('galleryModal').classList.remove('open');
+    var modal = document.getElementById('galleryModal');
+    if (modal) modal.classList.remove('open');
     document.body.style.overflow = '';
+    if (galleryLastFocus && typeof galleryLastFocus.focus === 'function') {
+        galleryLastFocus.focus();
+    }
 }
 function galleryNav(dir) {
     if (!filteredGallery.length) return;
@@ -2222,6 +2416,12 @@ document.querySelectorAll('[data-open-gallery]').forEach(function(el) {
     el.addEventListener('click', function() {
         openGallery(parseInt(el.getAttribute('data-open-gallery') || '0', 10) || 0);
     });
+    el.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openGallery(parseInt(el.getAttribute('data-open-gallery') || '0', 10) || 0);
+        }
+    });
 });
 document.querySelectorAll('[data-gallery-close="1"]').forEach(function(el) {
     el.addEventListener('click', closeGallery);
@@ -2231,12 +2431,26 @@ document.querySelectorAll('[data-gallery-nav]').forEach(function(el) {
         galleryNav(parseInt(el.getAttribute('data-gallery-nav') || '0', 10) || 0);
     });
 });
+var galleryStageBackdrop = document.getElementById('galleryModalStage');
+if (galleryStageBackdrop) {
+    galleryStageBackdrop.addEventListener('click', function(e) {
+        if (e.target === galleryStageBackdrop) closeGallery();
+    });
+}
 document.addEventListener('keydown', function(e) {
     var modal = document.getElementById('galleryModal');
-    if (!modal.classList.contains('open')) return;
-    if (e.key === 'ArrowLeft')  galleryNav(-1);
-    if (e.key === 'ArrowRight') galleryNav(1);
-    if (e.key === 'Escape')     closeGallery();
+    if (!modal || !modal.classList.contains('open')) return;
+    if (e.key === 'ArrowLeft')  { e.preventDefault(); galleryNav(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); galleryNav(1); }
+    if (e.key === 'Escape')     { e.preventDefault(); closeGallery(); }
+    if (e.key === 'Tab') {
+        var focusables = Array.prototype.slice.call(modal.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')).filter(function(el){ return el.offsetParent !== null; });
+        if (focusables.length) {
+            var first = focusables[0], last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+    }
 });
 
 // Touch swipe trên Mobile (Gallery chính & Lightbox)

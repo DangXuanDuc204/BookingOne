@@ -27,11 +27,11 @@ if (!empty($_SESSION['oauth_flash_error'])) {
     unset($_SESSION['oauth_flash_error']);
 } elseif (!empty($_GET['oauth_error'])) {
     $oauthErrMap = [
-        'not_configured' => 'Đăng nhập Google OAuth 2.0 chưa được cấu hình Client ID / Client Secret trong file .env.',
+        'not_configured' => 'Tính năng đăng nhập bằng Google hiện tạm bảo trì. Vui lòng đăng nhập bằng Email hoặc mã OTP.',
         'cancelled'      => 'Bạn đã hủy đăng nhập bằng Google.',
-        'invalid_state'  => 'Phiên xác thực Google không hợp lệ (CSRF state mismatch). Vui lòng thử lại.',
-        'token_exchange' => 'Không thể trao đổi mã xác thực với Google.',
-        'verify_failed'  => 'Không thể xác minh tài khoản Google.',
+        'invalid_state'  => 'Phiên xác thực Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.',
+        'token_exchange' => 'Không thể kết nối xác thực với Google. Vui lòng thử lại.',
+        'verify_failed'  => 'Không thể xác minh tài khoản Google. Vui lòng thử lại.',
         'account_locked' => 'Tài khoản đã bị khóa hoặc tạm ngưng.',
     ];
     $code = (string)$_GET['oauth_error'];
@@ -226,7 +226,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postAction === 'confirm_google_lin
                         $htmlBody  = '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"></head>'
                             . '<body style="margin:0;padding:20px;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#1e293b;">'
                             . '<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;">'
-                            . '<div style="background:#0194f3;padding:18px 22px;color:#ffffff;font-size:18px;font-weight:700;">BookingOne – Xác thực đăng nhập OTP</div>'
+                            . '<div style="background:#0064D2;padding:18px 22px;color:#ffffff;font-size:18px;font-weight:700;">BookingOne – Xác thực đăng nhập OTP</div>'
                             . '<div style="padding:22px;">'
                             . '<p style="margin:0 0 12px;font-size:14px;">Xin chào <strong>' . $safeName . '</strong>,</p>'
                             . '<p style="margin:0 0 16px;font-size:14px;color:#475569;">Bạn vừa yêu cầu mã đăng nhập một lần (OTP) qua Email cho tài khoản BookingOne. Vui lòng nhập mã 6 chữ số bên dưới:</p>'
@@ -540,8 +540,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postAction === 'confirm_google_lin
 $pageTitle = 'Đăng nhập – ' . SITE_NAME;
 include 'includes/header.php';
 ?>
-<div class="auth-page">
+<main id="mainContent" class="auth-page">
 <div class="auth-card">
+  <div style="margin-bottom:12px">
+    <a href="<?= BASE_URL ?>" class="bo-btn bo-btn--ghost bo-btn--sm" style="padding-left:0">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại trang chủ
+    </a>
+  </div>
   <a href="<?= BASE_URL ?>" class="auth-logo">
     <i class="fa-solid fa-hotel"></i><span>Booking<strong>One</strong></span>
   </a>
@@ -568,8 +573,8 @@ include 'includes/header.php';
       <div class="auth-input-wrap">
         <i class="fa-solid fa-lock"></i>
         <input type="password" id="link_password" name="link_password" placeholder="Nhập mật khẩu để xác nhận liên kết" required autocomplete="current-password">
-        <button type="button" class="auth-toggle-pw" data-toggle-pw="link_password">
-          <i class="fa-regular fa-eye"></i>
+        <button type="button" class="auth-toggle-pw" data-toggle-pw="link_password" aria-label="Hiện hoặc ẩn mật khẩu">
+          <i class="fa-regular fa-eye" aria-hidden="true"></i>
         </button>
       </div>
     </div>
@@ -585,16 +590,16 @@ include 'includes/header.php';
     </button>
   </form>
   <?php else: ?>
-  <div role="tablist" aria-label="Phương thức đăng nhập" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f1f5f9;padding:4px;border-radius:11px;margin-bottom:16px">
+  <div role="tablist" aria-label="Phương thức đăng nhập" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bo-surface-subtle,#f1f5f9);padding:4px;border-radius:10px;margin-bottom:16px">
     <button type="button" id="tabBtnPassword" role="tab" aria-selected="<?= $activeTab === 'password' ? 'true' : 'false' ?>"
             data-login-tab="password"
-            style="border:none;border-radius:8px;padding:9px 10px;font-size:.86rem;font-weight:700;cursor:pointer;transition:all .15s;<?= $activeTab === 'password' ? 'background:#ffffff;color:#0284c7;box-shadow:0 1px 4px rgba(15,23,42,.08);' : 'background:transparent;color:#475569;' ?>">
-      <i class="fa-solid fa-key"></i> Mật khẩu
+            style="border:none;border-radius:8px;padding:10px 10px;font-size:.875rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .15s;<?= $activeTab === 'password' ? 'background:#ffffff;color:#0064D2;box-shadow:0 1px 4px rgba(15,23,42,.08);' : 'background:transparent;color:#475569;' ?>">
+      <i class="fa-solid fa-key" aria-hidden="true"></i> Mật khẩu
     </button>
     <button type="button" id="tabBtnOtp" role="tab" aria-selected="<?= $activeTab === 'otp' ? 'true' : 'false' ?>"
             data-login-tab="otp"
-            style="border:none;border-radius:8px;padding:9px 10px;font-size:.86rem;font-weight:700;cursor:pointer;transition:all .15s;<?= $activeTab === 'otp' ? 'background:#ffffff;color:#0284c7;box-shadow:0 1px 4px rgba(15,23,42,.08);' : 'background:transparent;color:#475569;' ?>">
-      <i class="fa-solid fa-envelope-open-text"></i> Đăng nhập bằng mã OTP Email
+            style="border:none;border-radius:8px;padding:10px 10px;font-size:.875rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .15s;<?= $activeTab === 'otp' ? 'background:#ffffff;color:#0064D2;box-shadow:0 1px 4px rgba(15,23,42,.08);' : 'background:transparent;color:#475569;' ?>">
+      <i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i> Mã OTP Email
     </button>
   </div>
 
@@ -619,13 +624,13 @@ include 'includes/header.php';
           <i class="fa-solid fa-lock"></i>
           <input type="password" id="password" name="password" placeholder="Nhập mật khẩu"
                  required autocomplete="current-password">
-          <button type="button" class="auth-toggle-pw" data-toggle-pw="password">
-            <i class="fa-regular fa-eye"></i>
+          <button type="button" class="auth-toggle-pw" data-toggle-pw="password" aria-label="Hiện hoặc ẩn mật khẩu">
+            <i class="fa-regular fa-eye" aria-hidden="true"></i>
           </button>
         </div>
       </div>
-      <label class="auth-remember">
-        <input type="checkbox" name="remember"> Ghi nhớ đăng nhập
+      <label class="auth-remember" for="rememberLogin">
+        <input type="checkbox" id="rememberLogin" name="remember"> Ghi nhớ đăng nhập
       </label>
       <button type="submit" class="auth-submit">
         <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập
@@ -647,8 +652,8 @@ include 'includes/header.php';
                  data-sync-otp-email="1">
         </div>
       </div>
-      <button type="submit" class="auth-submit" style="background:#0284c7">
-        <i class="fa-solid fa-paper-plane"></i> Gửi mã OTP 6 chữ số
+      <button type="submit" class="auth-submit" style="background:var(--bo-primary,#0064D2)">
+        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Gửi mã OTP 6 chữ số
       </button>
     </form>
 
@@ -673,7 +678,7 @@ include 'includes/header.php';
                    maxlength="6" placeholder="Nhập 6 chữ số OTP" required autocomplete="one-time-code"
                    style="letter-spacing:4px;font-weight:700;font-family:monospace">
           </div>
-          <small style="display:block;margin-top:5px;color:#64748b;font-size:.78rem">
+          <small style="display:block;margin-top:5px;color:#475569;font-size:.78rem">
             Mã OTP hiệu lực trong 5 phút, sử dụng 1 lần (tối đa 5 lần nhập sai).
           </small>
         </div>
@@ -684,10 +689,10 @@ include 'includes/header.php';
     </div>
   </div>
 
-  <div style="display:flex;align-items:center;gap:12px;margin:16px 0;color:#94a3b8;font-size:.82rem;">
-    <span style="flex:1;height:1px;background:#e2e8f0;"></span>
+  <div style="display:flex;align-items:center;gap:12px;margin:16px 0;color:#475569;font-size:.82rem;">
+    <span style="flex:1;height:1px;background:#cbd5e1;"></span>
     <span>hoặc</span>
-    <span style="flex:1;height:1px;background:#e2e8f0;"></span>
+    <span style="flex:1;height:1px;background:#cbd5e1;"></span>
   </div>
 
   <a href="<?= BASE_URL ?>google-login.php<?= $redirect ? '?redirect=' . urlencode($redirect) : '' ?>"
@@ -704,7 +709,7 @@ include 'includes/header.php';
   <?php endif; ?>
   <div class="auth-links">Chưa có tài khoản? <a href="<?= BASE_URL ?>dang-ky.php">Đăng ký ngay</a></div>
 </div>
-</div>
+</main>
 <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 function togglePw(id,btn){var i=document.getElementById(id),ic=btn.querySelector('i');
 if(!i||!ic)return;i.type=i.type==='password'?'text':'password';ic.className=i.type==='text'?'fa-regular fa-eye-slash':'fa-regular fa-eye';}
@@ -720,10 +725,10 @@ function switchLoginTab(tab){
   bPw.setAttribute('aria-selected', isOtp ? 'false' : 'true');
   bOtp.setAttribute('aria-selected', isOtp ? 'true' : 'false');
   bPw.style.background = isOtp ? 'transparent' : '#ffffff';
-  bPw.style.color = isOtp ? '#475569' : '#0284c7';
+  bPw.style.color = isOtp ? '#475569' : '#0064D2';
   bPw.style.boxShadow = isOtp ? 'none' : '0 1px 4px rgba(15,23,42,.08)';
   bOtp.style.background = isOtp ? '#ffffff' : 'transparent';
-  bOtp.style.color = isOtp ? '#0284c7' : '#475569';
+  bOtp.style.color = isOtp ? '#0064D2' : '#475569';
   bOtp.style.boxShadow = isOtp ? '0 1px 4px rgba(15,23,42,.08)' : 'none';
 }
 function syncOtpEmail(val){

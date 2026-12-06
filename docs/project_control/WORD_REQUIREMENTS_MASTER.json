@@ -2,7 +2,7 @@
   "schema_version": "BC173_WORD_REQUIREMENTS_MASTER_v2.0",
   "generated_at": "2026-12-06T10:17:53.250551+07:00",
   "generated_by": "ba-word-analyst",
-  "batch": "BC174",
+  "batch": "BC175",
   "strict_rules_compliance": {
     "zero_product_code_edits": true,
     "zero_original_word_pdf_edits": true,
@@ -135,11 +135,11 @@
     },
     "verification_tier_breakdown": {
       "LIVE_E2E_VERIFIED": 123,
-      "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E": 3,
+      "BLOCKED_EXTERNAL": 4,
       "INTERNAL_TEST_ROLLBACK": 7,
       "PARTIAL_IMPLEMENTATION": 4,
-      "BLOCKED_EXTERNAL": 4,
-      "NEED_OWNER_DECISION": 4
+      "NEED_OWNER_DECISION": 4,
+      "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E": 3
     },
     "pass_and_retested_combined": 133,
     "pass_and_retested_pct": 91.72,
@@ -1028,8 +1028,8 @@
         "docs/project_control/PROJECT_MASTER_STATE.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1088,8 +1088,8 @@
         "tổng hợp các thống kê báo cáo/171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1147,8 +1147,8 @@
         "docs/project_control/ACCEPTANCE_MATRIX.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1204,8 +1204,8 @@
         "booking_khach_san/dang-nhap.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1263,8 +1263,8 @@
         "docs/project_control/ACCEPTANCE_MATRIX.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1325,8 +1325,8 @@
         "evidence/bc172/01_word_audit/word_extraction_raw_audit.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1380,8 +1380,8 @@
         "tổng hợp các thống kê báo cáo/171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1425,8 +1425,8 @@
         "docs/project_control/BUSINESS_REQUIREMENT_TRACEABILITY.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1481,8 +1481,8 @@
         "tổng hợp các thống kê báo cáo/171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1541,8 +1541,8 @@
         "evidence/bc173/06_roleplay_qa/01_customer/04_username_login_success.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1598,8 +1598,8 @@
         "evidence/bc172/06_roleplay_qa/qa_director_bc172_42_gates.json"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1657,8 +1657,8 @@
         "evidence/bc173/06_roleplay_qa/04_admin_super/23_partner_pw_changed_admin_unlocked.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1709,8 +1709,8 @@
         "booking_khach_san/admin/dang-xuat.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1776,8 +1776,8 @@
         "evidence/bc174/08_roleplay_qa/01_customer/02_google_oauth_accounts_google_1440.png"
       ],
       "independent_qa_verdict": "LOCALHOST_READY_AWAITING_1_OWNER_LOGIN__PRODUCTION_BLOCKED_EXTERNAL",
-      "last_reconciled_at": "2026-12-06T19:30:00+07:00",
-      "git_commit_verified": "113dfa4+bc174_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "BLOCKED_EXTERNAL"
     },
     {
@@ -1834,8 +1834,8 @@
         "booking_khach_san/dat-lai-mat-khau.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1886,8 +1886,8 @@
         "booking_khach_san/ho-so.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1939,8 +1939,8 @@
         "evidence/bc172/06_roleplay_qa/qa_director_bc172_42_gates.json"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -1988,8 +1988,8 @@
         "booking_khach_san/ho-so.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2046,8 +2046,8 @@
         "evidence/bc173/06_roleplay_qa/01_customer/02_loyalty_ledger.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2103,8 +2103,8 @@
         "evidence/bc173/06_roleplay_qa/01_customer/20_checkout_multiroom_booking_a.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2162,8 +2162,8 @@
         "evidence/bc172/06_roleplay_qa/qa_director_bc172_42_gates.json"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2216,8 +2216,8 @@
         "evidence/bc173/07_runtime_and_sql/sql_and_perf_reconciliation_bc173.json"
       ],
       "independent_qa_verdict": "VERIFIED_INTERNAL_ROLLBACK_AND_CHROME_UI",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "INTERNAL_TEST_ROLLBACK"
     },
     {
@@ -2265,7 +2265,8 @@
       ],
       "implementation_status": "PASS_E2E_VERIFIED",
       "completed_parts": [
-        "Trang chủ hoạt động đầy đủ trên Desktop/Tablet/Mobile, 0 lỗi console, ảnh đã tối ưu"
+        "Trang chủ hoạt động đầy đủ trên Desktop/Tablet/Mobile, 0 lỗi console, ảnh đã tối ưu",
+        "[BC175] Chuẩn hóa toàn bộ hệ thiết kế --bo-* (docs/DESIGN_SYSTEM.md, design-system.css), dải 4 loại hình 4:3 sạch (gồm ô Homestay mới không chữ mờ đè), nút Chat nổi 48x48 (44x44 mobile) không che nội dung, 0px tràn ngang 8 viewport (360..1920) & zoom 125%/150%/200%."
       ],
       "missing_parts": [],
       "test_id": "TC-WR-SRCH-001",
@@ -2273,11 +2274,13 @@
       "actual_result": "Đã kiểm chứng đa độ phân giải tại BC170 & BC171.",
       "evidence": [
         "booking_khach_san/index.php",
-        "docs/project_control/ACCEPTANCE_MATRIX.json"
+        "docs/project_control/ACCEPTANCE_MATRIX.json",
+        "evidence/bc175/09_roleplay_qa/05_director_retest/retest_05_home_1440.png",
+        "evidence/bc175/08_a11y_resp_regression/BC175_A11Y_RESP_REGRESSION_QA.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2323,7 +2326,8 @@
       "completed_parts": [
         "ajax/search-destinations.php đạt 14/14 cặp có dấu/không dấu và bao gồm khách sạn active KS #1-4",
         "api-autocomplete.php bao gồm cả khách sạn active (KS #1-#4) và reference cùng bí danh hcm/sapa/hue",
-        "ajax/search-destinations.php sửa xếp hạng ưu tiên chính xác theo tỉnh/điểm đến (hue, sapa, hcm)"
+        "ajax/search-destinations.php sửa xếp hạng ưu tiên chính xác theo tỉnh/điểm đến (hue, sapa, hcm)",
+        "[BC175] Phân tách cứng 5 tab danh mục (Khách sạn=108 / 0 Resort-Biệt thự, Resort=20, Biệt thự=1, Homestay=0 trung thực, Tất cả=129), bổ sung chỉ mục idx_ks_loai_hinh_public được MariaDB EXPLAIN sử dụng trực tiếp, gỡ thanh cuộn lồng sidebar, chuẩn 1 dropdown sắp xếp duy nhất và sửa nút 'Xóa tất cả' xóa sạch keyword."
       ],
       "missing_parts": [],
       "test_id": "TC-WR-SRCH-002",
@@ -2333,11 +2337,13 @@
         "booking_khach_san/api-autocomplete.php",
         "booking_khach_san/ajax/search-destinations.php",
         "evidence/bc172/03_ai_map_img/map_and_catalog_images_audit.json",
-        "evidence/bc172/06_roleplay_qa/qa_customer_172_trace.json"
+        "evidence/bc172/06_roleplay_qa/qa_customer_172_trace.json",
+        "evidence/bc175/09_roleplay_qa/01_customer/qa_customer_bc175_report.json",
+        "evidence/bc175/10_runtime_and_sql/sql_and_perf_reconciliation_bc175.json"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2400,8 +2406,8 @@
         "booking_khach_san/includes/search-demand-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2457,8 +2463,8 @@
         "docs/project_control/ACCEPTANCE_MATRIX.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2509,8 +2515,8 @@
         "docs/project_control/ACCEPTANCE_MATRIX.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2586,8 +2592,8 @@
         "evidence/bc174/08_roleplay_qa/01_customer/05_map_osm_verified_227_bacgiang_desktop_1440.png"
       ],
       "independent_qa_verdict": "PARTIAL_IMPLEMENTATION",
-      "last_reconciled_at": "2026-12-06T19:30:00+07:00",
-      "git_commit_verified": "113dfa4+bc174_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -2644,8 +2650,8 @@
         "BookingOne_AI/tests/test_tinh_khoang_cach.py"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2695,8 +2701,8 @@
         "booking_khach_san/assets/js/bookingone-map.js"
       ],
       "independent_qa_verdict": "PENDING_OWNER_DECISION",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "NEED_OWNER_DECISION"
     },
     {
@@ -2749,8 +2755,8 @@
         "evidence/bc173/06_roleplay_qa/01_customer/11_tim_kiem_clear_pin.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2811,8 +2817,8 @@
         "docs/project_control/ACCEPTANCE_MATRIX.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2867,8 +2873,8 @@
         "BookingOne_AI/tests/test_bc165_ai_suite.py"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2921,8 +2927,8 @@
         "booking_khach_san/xu-ly-dat-phong.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -2975,8 +2981,8 @@
         "evidence/bc173/06_roleplay_qa/05_qa_director/qa_director_extra_verifications_bc173.json"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3028,8 +3034,8 @@
         "evidence/bc173/06_roleplay_qa/01_customer/15b_retest_hotel_card_fav_pass.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3084,8 +3090,8 @@
         "evidence/bc173/06_roleplay_qa/01_customer/16_recently_viewed.png"
       ],
       "independent_qa_verdict": "VERIFIED_PASS_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3136,7 +3142,8 @@
       ],
       "implementation_status": "PASS_E2E_VERIFIED",
       "completed_parts": [
-        "Flask 3.1.1 API với 5 REST endpoints chạy ổn định trên 127.0.0.1:5000 cùng tài khoản chỉ-đọc bookingone_ai_ro"
+        "Flask 3.1.1 API với 5 REST endpoints chạy ổn định trên 127.0.0.1:5000 cùng tài khoản chỉ-đọc bookingone_ai_ro",
+        "[BC175] Thiết kế lại goi-y-khach-san.php theo hành trình OTA 6 bước sạch (gỡ 19/19 rò rỉ kỹ thuật/SQL/ML/bookingone_ai_ro/% chưa hiệu chuẩn), khóa khung ảnh 4:3 (1.333 trên 390/768/1440), bổ sung lọc cứng trước xếp hạng (property_type, strict_budget, radius_km), chẩn đoán 0 kết quả & nút nới tiêu chí 1 bấm; 77/77 pytest PASS (gồm 13 kịch bản AI-BC175-01..13)."
       ],
       "missing_parts": [],
       "test_id": "TC-WR-AI-001",
@@ -3144,11 +3151,13 @@
       "actual_result": "Đã kiểm thử 52/52 pytest và kiểm thử live BC170/BC171.",
       "evidence": [
         "BookingOne_AI/src/api_goi_y.py",
-        "BookingOne_AI/tests/test_api_goi_y.py"
+        "BookingOne_AI/tests/test_api_goi_y.py",
+        "evidence/bc175/07_wave2_impl/w2_ai_ota_proof.json",
+        "evidence/bc175/09_roleplay_qa/05_director_retest/retest_01_ai_768.png"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3196,7 +3205,8 @@
       ],
       "implementation_status": "PASS_E2E_VERIFIED",
       "completed_parts": [
-        "HybridRoomRecommender đạt 0 vi phạm khả năng đặt phòng trên 44 truy vấn và dẫn đầu IC-4 (0.8491), IC-5 Pareto (57.14%)"
+        "HybridRoomRecommender đạt 0 vi phạm khả năng đặt phòng trên 44 truy vấn và dẫn đầu IC-4 (0.8491), IC-5 Pareto (57.14%)",
+        "[BC175] Xác minh live lọc cứng Hotel-only (4 KS, 0 Resort) vs Resort-only (2 Resort, 0 KS), strict_budget bất khả thi -> 0 kết quả + 3 nút nới tiêu chí phục hồi 1 phòng, và kiểm thử 77/77 pytest PASS."
       ],
       "missing_parts": [],
       "test_id": "TC-WR-AI-002",
@@ -3204,11 +3214,13 @@
       "actual_result": "Đã kiểm chứng bằng 52/52 pytest và benchmark BC162/BC171.",
       "evidence": [
         "BookingOne_AI/src/goi_y_ket_hop.py",
-        "BookingOne_AI/outputs/bc162_recommendation_eval.json"
+        "BookingOne_AI/outputs/bc162_recommendation_eval.json",
+        "evidence/bc175/09_roleplay_qa/01_customer/qa_customer_bc175_report.json",
+        "evidence/bc175/10_runtime_and_sql/sql_and_perf_reconciliation_bc175.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3267,8 +3279,8 @@
         "tổng hợp các thống kê báo cáo/171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3330,8 +3342,8 @@
         "evidence/bc172/07_runtime_and_sql/sql_and_perf_reconciliation_bc172.json"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3389,8 +3401,8 @@
         "BookingOne_AI/tests/test_api_dich_vu.py"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3456,8 +3468,8 @@
         "evidence/bc172/06_roleplay_qa/05_qa_director_retest/01_retest_hadm_inline_svc_badge.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3515,8 +3527,8 @@
         "evidence/bc173/06_integ_perf_ai_qa/BC173_INTEG_PERF_AI_SEC_QA.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3561,8 +3573,8 @@
         "BookingOne_AI/outputs/bc162_ml_benchmark.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3610,8 +3622,8 @@
         "BookingOne_AI/outputs/bc162_ml_benchmark.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3669,8 +3681,8 @@
         "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json"
       ],
       "independent_qa_verdict": "BLOCKED_EXTERNAL_DEPENDENCY",
-      "last_reconciled_at": "2026-12-06T19:30:00+07:00",
-      "git_commit_verified": "113dfa4+bc174_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "BLOCKED_EXTERNAL"
     },
     {
@@ -3726,8 +3738,8 @@
         "evidence/bc172/06_roleplay_qa/04_admin_super/02_sadm_he_thong_ai_scheduler.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3788,8 +3800,8 @@
         "evidence/bc172/06_roleplay_qa/05_qa_director_retest/04_retest_sadm_tablet768_noclip.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3858,8 +3870,8 @@
         "evidence/bc172/06_roleplay_qa/01_customer/14_booking_665_cancelled_stock_restored.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3925,8 +3937,8 @@
         "evidence/bc173/06_roleplay_qa/05_qa_director/02_retest_sadm02_dat_phong_694_points_detail_1440.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -3983,8 +3995,8 @@
         "booking_khach_san/xu-ly-dat-phong.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4040,8 +4052,8 @@
         "booking_khach_san/includes/booking-hold-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4094,8 +4106,8 @@
         "booking_khach_san/includes/booking-hold-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4151,8 +4163,8 @@
         "booking_khach_san/api-kiem-tra-ma-giam-gia.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4213,8 +4225,8 @@
         "evidence/bc173/06_roleplay_qa/04_admin_super/12_danh_muc_ma_giam_gia_scope.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_INTERNAL_ROLLBACK_AND_CHROME_UI",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "INTERNAL_TEST_ROLLBACK"
     },
     {
@@ -4273,8 +4285,8 @@
         "evidence/bc173/06_roleplay_qa/04_admin_super/10_member_tier_restored_all_zero.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_INTERNAL_ROLLBACK_AND_CHROME_UI",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "INTERNAL_TEST_ROLLBACK"
     },
     {
@@ -4330,8 +4342,8 @@
         "booking_khach_san/includes/service-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4392,8 +4404,8 @@
         "evidence/bc173/06_roleplay_qa/05_qa_director/02_retest_sadm02_dat_phong_694_points_detail_1440.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4448,8 +4460,8 @@
         "booking_khach_san/xu-ly-dat-phong.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4503,8 +4515,8 @@
         "docs/project_control/ACCEPTANCE_MATRIX.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4559,8 +4571,8 @@
         "tổng hợp các thống kê báo cáo/171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4629,8 +4641,8 @@
         "evidence/bc174/06_wave2_impl/w2_oauth_vnpay_proof.json"
       ],
       "independent_qa_verdict": "BLOCKED_EXTERNAL_DEPENDENCY",
-      "last_reconciled_at": "2026-12-06T19:30:00+07:00",
-      "git_commit_verified": "113dfa4+bc174_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "BLOCKED_EXTERNAL"
     },
     {
@@ -4688,8 +4700,8 @@
         "evidence/bc173/06_roleplay_qa/05_qa_director/02_retest_sadm02_dat_phong_694_points_detail_1440.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_AND_ROLLBACK",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4744,9 +4756,10 @@
         "Gửi email SMTP UTF-8 & ghi EMAIL_LOG hoạt động thực tế (20/20 sent trong DB)",
         "Wave 2 sửa link đặt lại mật khẩu dùng BOOKINGONE_BASE_URL/BASE_URL đã xác thực (chống Host Header Injection tại quen-mat-khau.php L115-120)",
         "Wave 2 sửa bỏ hardcode \"đặt cọc 30%\" sang tỷ lệ cọc động tại mail-functions.php L377, bổ sung giữ chỗ chống trùng nguyên tử INSERT IGNORE (L607-619), thêm mẫu email booking_rescheduled/booking_extended (L416/422), thêm email kích hoạt đối tác và màn hình xem EMAIL_LOG có che PII tại admin/he-thong/index.php (24/24 đã gửi)",
-        "[BC174] Bổ sung hàng đợi email bất đồng bộ & thử lại tự động trên EMAIL_LOG (database/bc174_01_email_queue.sql: +7 cột hàng đợi, +3 chỉ mục; includes/email-queue-functions.php; database/cron_process_email_queue.php có GET_LOCK, backoff lũy tiến 60s->300s->900s->3600s, tối đa 5 lần thử, chống trùng Khoa_Chong_Trung, khôi phục lock treo, chặn root DB)",
+        "[BC174] Bổ sung hàng đợi email bất đồng bộ & thử lại tự động trên EMAIL_LOG (database/bc174_01_email_queue.sql: +10 cột mới + 3 cột mở rộng -> 19 cột tổng trên EMAIL_LOG (không tạo bảng EMAIL_QUEUE riêng), +3 chỉ mục; includes/email-queue-functions.php; database/cron_process_email_queue.php có GET_LOCK, backoff lũy tiến 60s->300s->900s->3600s, tối đa 5 lần thử, chống trùng Khoa_Chong_Trung, khôi phục lock treo, chặn root DB)",
         "[BC174] Đăng ký tác vụ Windows Scheduled Task BookingOne_ProcessEmailQueue (Ready, LastTaskResult=0, chạy mỗi 5 phút; đã xử lý thực tế các email đối tác của đơn QA #713/#714 và bỏ qua an toàn miền .local -> EMAIL_LOG 41 sent / 9 skipped / 0 failed_permanent / 0 tồn đọng)",
-        "[BC174] Bổ sung bảng Giám sát Hàng đợi Email & Thử lại trên admin/he-thong/index.php (kèm nút xử lý thủ công POST+CSRF, xác minh Chrome 1440px + 768px) và kiểm chứng qa_sink (chống trùng, lỗi tạm 421 backoff 60s, thử lại thành công, 0 dòng rác)"
+        "[BC174] Bổ sung bảng Giám sát Hàng đợi Email & Thử lại trên admin/he-thong/index.php (kèm nút xử lý thủ công POST+CSRF, xác minh Chrome 1440px + 768px) và kiểm chứng qa_sink (chống trùng, lỗi tạm 421 backoff 60s, thử lại thành công, 0 dòng rác)",
+        "[BC175] Xác minh độc lập lại vòng đời hàng đợi qa-sink@bookingone.local (TX #545 trong BC175_A11Y_RESP_REGRESSION_QA.json: enqueue -> chống trùng -> lỗi tạm 421 backoff 60s -> chặn lấy sớm 0 -> CLI retry sent lần 2 & xóa Payload_Json -> dọn 1 dòng, 0 dư lượng; EMAIL_LOG hiện tại 56 dòng = 50 gốc BC174 + 6 email hủy đơn QA #715 = 44 sent / 12 skipped)."
       ],
       "missing_parts": [],
       "test_id": "TC-WR-BOOK-016",
@@ -4763,11 +4776,13 @@
         "evidence/bc174/06_wave2_impl/w2_email_queue_proof.json",
         "evidence/bc174/07_perf_sec_ai_qa/BC174_PERF_SEC_AI_QA.json",
         "evidence/bc174/08_roleplay_qa/04_admin_super/02b_he_thong_email_queue_1440x900.png",
-        "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json"
+        "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json",
+        "evidence/bc175/05_ai_and_bc174_reconcile/BC175_AI_UX_CSP_AND_RECONCILE_AUDIT.json",
+        "evidence/bc175/08_a11y_resp_regression/BC175_A11Y_RESP_REGRESSION_QA.json"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED_BC174",
-      "last_reconciled_at": "2026-12-06T19:30:00+07:00",
-      "git_commit_verified": "113dfa4+bc174_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4820,8 +4835,8 @@
         "evidence/bc172/06_roleplay_qa/01_customer/07_voucher_with_service.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4877,8 +4892,8 @@
         "docs/project_control/ACCEPTANCE_MATRIX.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4933,8 +4948,8 @@
         "evidence/bc172/06_roleplay_qa/01_customer/12_loyalty_payments_detail.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -4987,8 +5002,8 @@
         "booking_khach_san/includes/payment-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5042,8 +5057,8 @@
         "booking_khach_san/includes/commission-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5093,8 +5108,8 @@
         "booking_khach_san/dat-phong-cua-toi.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5152,8 +5167,8 @@
         "evidence/bc172/06_roleplay_qa/01_customer/14_booking_665_cancelled_stock_restored.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5209,8 +5224,8 @@
         "booking_khach_san/includes/booking-ops-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5266,8 +5281,8 @@
         "evidence/bc173/06_roleplay_qa/04_admin_super/09_member_tier_temp_saved_audit.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_INTERNAL_ROLLBACK",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "INTERNAL_TEST_ROLLBACK"
     },
     {
@@ -5323,8 +5338,8 @@
         "evidence/bc172/06_roleplay_qa/qa_director_bc172_42_gates.json"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5374,7 +5389,8 @@
         "doi-ngay-dat-phong.php cho đổi cả new_checkin và new_checkout, kiểm tra tồn kho, tính lại giá và đồng bộ DATPHONG/PHONG_TON trong transaction",
         "[BC174] Hoàn thiện quy trình đổi ngày lưu trú 2 chế độ (Mode A instant bảo toàn + Mode B require_approval mặc định trên KS xác minh #1..#4) theo Nhom9 Mục 5.12: bảng YEU_CAU_DOI_NGAY (37 cột, 4 FK, 4 index) + CHINHSACH_KHACHSAN.{Che_Do_Doi_Ngay, Han_Xu_Ly_Doi_Ngay_Gio}",
         "[BC174] Động cơ nguyên tử trong includes/booking-ops-functions.php: khóa tồn kho đa phòng chuẩn ORDER BY Ma_Loai_Phong ASC, Ngay_Luu_Tru ASC FOR UPDATE, chặn gửi trùng 409, chốt idempotency Da_Ap_Dung_Chenh_Lech=0->1, không tự đánh dấu đã thanh toán, tự tạo HOANTIEN khi trả dư, tự hủy yêu cầu khi hủy đơn (INV-07), tự hết hạn trong cron_release_expired_holds.php, và đồng bộ audit LICH_SU_HO_TRO_DON + SECURITY_AUDIT_LOG khi từ chối (OBS-BC174-OPS-01 đã kiểm chứng rollback)",
-        "[BC174] Kiểm chứng 57/57 assertion CLI rollback + kiểm thử Chrome thực tế khép kín 4 vai trò (Customer #613 gửi/tự hủy #23/chặn trùng -> Hotel Admin #1066 duyệt đa phòng #25 + chặn duyệt trùng 409 + tab Chính sách unclipped -> Operator từ chối #24 giữ nguyên tồn -> Admin Tổng đối chiếu -> Customer nhận nút VNPAY và hủy sạch hoàn 100% tồn & 500 điểm)"
+        "[BC174] Kiểm chứng 57/57 assertion CLI rollback + kiểm thử Chrome thực tế khép kín 4 vai trò (Customer #613 gửi/tự hủy #23/chặn trùng -> Hotel Admin #1066 duyệt đa phòng #25 + chặn duyệt trùng 409 + tab Chính sách unclipped -> Operator từ chối #24 giữ nguyên tồn -> Admin Tổng đối chiếu -> Customer nhận nút VNPAY và hủy sạch hoàn 100% tồn & 500 điểm)",
+        "[BC175] Tái kiểm thử Chrome thực tế luồng gửi & tự hủy YEU_CAU_DOI_NGAY #27 trên đơn nhiều phòng #715 (khach_huy) và xác nhận ẩn hoàn toàn mã kỹ thuật 'YEU_CAU_DOI_NGAY' trên giao diện quản trị."
       ],
       "missing_parts": [],
       "test_id": "TC-WR-POST-006",
@@ -5391,11 +5407,13 @@
         "evidence/bc174/08_roleplay_qa/02_hotel_admin/05_req25_approved_flash_and_queue_1440.png",
         "evidence/bc174/08_roleplay_qa/03_operator/05_req24_after_reject_flash_1440.png",
         "evidence/bc174/08_roleplay_qa/05_qa_director/04_retest_hadm02_03_khach_san_policy_1440.png",
-        "evidence/bc174/08_roleplay_qa/05_qa_director/05b_retest_cust_714_reschedule_card_1440.png"
+        "evidence/bc174/08_roleplay_qa/05_qa_director/05b_retest_cust_714_reschedule_card_1440.png",
+        "evidence/bc175/09_roleplay_qa/01_customer/qa_customer_bc175_report.json",
+        "evidence/bc175/09_roleplay_qa/02_hotel_admin/qa_hotel_admin_bc175_report.json"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED_BC174",
-      "last_reconciled_at": "2026-12-06T19:30:00+07:00",
-      "git_commit_verified": "113dfa4+bc174_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5464,8 +5482,8 @@
         "evidence/bc173/06_roleplay_qa/03_operator/19_hop4_ext9_rejected_safe.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_CONTROLLED_NO_DEPOSIT_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E"
     },
     {
@@ -5520,8 +5538,8 @@
         "booking_khach_san/includes/rating-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5583,8 +5601,8 @@
         "evidence/bc172/06_roleplay_qa/05_qa_director_retest/03_retest_ha_grid_4_inbox.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5634,8 +5652,8 @@
         "evidence/bc172/06_roleplay_qa/qa_customer_172_trace.json"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5695,8 +5713,8 @@
         "evidence/bc172/06_roleplay_qa/01_customer/13_retest_def01_and_replies.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5754,8 +5772,8 @@
         "docs/project_control/FULL_PAGE_ROUTE_INVENTORY.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5810,8 +5828,8 @@
         "evidence/bc172/06_roleplay_qa/qa_customer_172_trace.json"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5861,8 +5879,8 @@
         "booking_khach_san/includes/hotel-management-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5916,8 +5934,8 @@
         "evidence/bc173/06_roleplay_qa/02_hotel_admin/24_retest_obs01_pin_copy_1440.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -5970,8 +5988,8 @@
         "evidence/bc173/06_roleplay_qa/02_hotel_admin/07_ha_new_hotel_modal_wr_ha_003.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_INTERNAL_ROLLBACK_AND_CHROME_UI",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "INTERNAL_TEST_ROLLBACK"
     },
     {
@@ -6023,8 +6041,8 @@
         "booking_khach_san/admin/includes/ha-views/dashboard.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6073,8 +6091,8 @@
         "booking_khach_san/admin/includes/ha-views/khach-san.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6123,8 +6141,8 @@
         "booking_khach_san/admin/includes/ha-views/khach-san.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6175,8 +6193,8 @@
         "booking_khach_san/admin/includes/ha-views/khach-san.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6226,8 +6244,8 @@
         "booking_khach_san/admin/includes/ha-views/khach-san.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6281,8 +6299,8 @@
         "evidence/bc172/06_roleplay_qa/02_hotel_admin/05_hadm_amenities_policy.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6335,8 +6353,8 @@
         "booking_khach_san/includes/hotel-management-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6384,8 +6402,8 @@
         "booking_khach_san/admin/loai-phong/index.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6439,8 +6457,8 @@
         "booking_khach_san/admin/includes/ha-views/ton-phong.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6494,8 +6512,8 @@
         "booking_khach_san/admin/includes/ha-views/gia-phong.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6546,8 +6564,8 @@
         "booking_khach_san/admin/includes/ha-views/dich-vu.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6601,8 +6619,8 @@
         "booking_khach_san/admin/includes/ha-views/booking.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6653,8 +6671,8 @@
         "booking_khach_san/admin/includes/ha-views/thanh-toan.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6709,8 +6727,8 @@
         "evidence/bc173/06_roleplay_qa/02_hotel_admin/01_ha_dashboard_1440.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6767,8 +6785,8 @@
         "evidence/bc172/06_roleplay_qa/05_qa_director_retest/01_retest_hadm_inline_svc_badge.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6827,8 +6845,8 @@
         "evidence/bc173/06_roleplay_qa/02_hotel_admin/32_hop5_nd_rooms_housekeeping_ready.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_CONTROLLED_NO_DEPOSIT_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E"
     },
     {
@@ -6880,8 +6898,8 @@
         "evidence/bc172/06_roleplay_qa/02_hotel_admin/06_hadm_review_reply_ui.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6937,8 +6955,8 @@
         "evidence/bc172/06_roleplay_qa/02_hotel_admin/07_hadm_commission_and_reports.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -6994,8 +7012,8 @@
         "evidence/bc173/06_roleplay_qa/04_admin_super/14_khach_san_bao_cao_daily.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7046,8 +7064,8 @@
         "booking_khach_san/admin/includes/ops-views/dashboard.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7102,8 +7120,8 @@
         "booking_khach_san/admin/kiem-duyet-khach-san/index.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7158,8 +7176,8 @@
         "booking_khach_san/includes/contract-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7212,8 +7230,8 @@
         "booking_khach_san/admin/khach-san/kiem-ke-du-lieu.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7264,8 +7282,8 @@
         "booking_khach_san/admin/yeu-cau-dat-phong/index.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7322,8 +7340,8 @@
         "evidence/bc172/06_roleplay_qa/06_wave4_retest/05_w4_ops_extension_req.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7375,8 +7393,8 @@
         "booking_khach_san/includes/refund-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7429,8 +7447,8 @@
         "booking_khach_san/includes/commission-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7486,8 +7504,8 @@
         "booking_khach_san/admin/cam-nang/index.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7539,8 +7557,8 @@
         "docs/project_control/ACCEPTANCE_MATRIX.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7594,8 +7612,8 @@
         "booking_khach_san/admin/includes/adm-views/dashboard.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7646,8 +7664,8 @@
         "booking_khach_san/admin/dashboard/index.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7700,8 +7718,8 @@
         "evidence/bc173/06_roleplay_qa/04_admin_super/13_khach_san_create_modal.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_INTERNAL_ROLLBACK_AND_CHROME_UI",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "INTERNAL_TEST_ROLLBACK"
     },
     {
@@ -7761,8 +7779,8 @@
         "evidence/bc172/06_roleplay_qa/qa_director_bc172_42_gates.json"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7814,8 +7832,8 @@
         "booking_khach_san/includes/user-management-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7868,8 +7886,8 @@
         "evidence/bc172/06_roleplay_qa/04_admin_super/06_sadm_users_create_lastlogin.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7922,8 +7940,8 @@
         "booking_khach_san/admin/dat-phong/index.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -7976,8 +7994,8 @@
         "docs/project_control/DECISION_LOG.md"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -8039,8 +8057,8 @@
         "evidence/bc173/06_roleplay_qa/04_admin_super/19_refund_proof_nonowner_403.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -8095,8 +8113,8 @@
         "booking_khach_san/admin/hoa-hong/index.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -8146,8 +8164,8 @@
         "booking_khach_san/includes/catalog-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -8199,8 +8217,8 @@
         "evidence/bc173/06_roleplay_qa/04_admin_super/12_danh_muc_ma_giam_gia_scope.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_INTERNAL_ROLLBACK_AND_CHROME_UI",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "INTERNAL_TEST_ROLLBACK"
     },
     {
@@ -8254,8 +8272,8 @@
         "booking_khach_san/includes/catalog-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -8314,8 +8332,8 @@
         "evidence/bc173/06_roleplay_qa/03_operator/19_hop4_ext9_rejected_safe.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_CONTROLLED_NO_DEPOSIT_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E"
     },
     {
@@ -8375,8 +8393,8 @@
         "booking_khach_san/includes/dashboard-export-functions.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -8429,8 +8447,8 @@
         "evidence/bc173/06_roleplay_qa/04_admin_super/03_dashboard_tablet768.png"
       ],
       "independent_qa_verdict": "FIXED_AND_RETESTED_LIVE_E2E",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -8481,8 +8499,8 @@
         "booking_khach_san/admin/dashboard/phan-loai-du-lieu.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -8544,8 +8562,8 @@
         "evidence/bc172/06_roleplay_qa/04_admin_super/03_sadm_he_thong_email_audit.png"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -8595,8 +8613,8 @@
         "booking_khach_san/admin/cam-nang/index.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -8677,8 +8695,8 @@
         "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json"
       ],
       "independent_qa_verdict": "PARTIAL_IMPLEMENTATION",
-      "last_reconciled_at": "2026-12-06T19:30:00+07:00",
-      "git_commit_verified": "113dfa4+bc174_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -8726,10 +8744,11 @@
         "0 SQL Injection (PDO), 42/42 POST forms có CSRF, bcrypt 14/14 + AuthPwdFp, session_regenerate_id, DB least privilege đạt chuẩn",
         "Đóng toàn bộ lỗi P0/P1 OWASP: SEC-P0-01 IDOR 403 dat-phong-thanh-cong.php, SEC-P0-02 env host toggle, fail-closed VNPAY HMAC, Stored XSS cam-nang.php (DOMDocument), JSON_HEX_TAG, POST+CSRF trên VNPAY endpoints, HTTP 429 rate-limit + SECURITY_AUDIT_LOG, HTTP security headers (XFO/XCTO/Referrer/Permissions/CSP), xóa X-Powered-By, pymysql thay CLI argv password, chặn PHP/JSON trong assets/images/.htaccess",
         "[BC174] Áp dụng CSP Nonce 128-bit CSPRNG theo từng request toàn hệ thống (0 unsafe-inline trong script-src/script-src-elem; script-src-attr none trên toàn bộ trang khách, chi-tiet-don-dat-phong.php, admin/khach-san/index.php và các trang quản trị chính; 0 thẻ <script> inline thiếu nonce)",
-        "[BC174] Siết chặt hạ tầng cục bộ: MariaDB bind duy nhất 127.0.0.1:3306 (0 wildcard ::), local_infile=OFF, xóa hoàn toàn tài khoản pma (0 dòng), chuẩn hóa php.ini & 7/7 lời gọi fputcsv 5 tham số tương thích PHP 8.4, GD pixel re-encode trên upload ảnh khách sạn & cẩm nang, HTTP 429 rate-limit trên checkout/coupon/vnpay, HTTP 422 khóa nâng nhãn bản quyền ảnh thương mại, NTFS ACL cho storage_private & storage_secure_partner_docs"
+        "[BC174] Siết chặt hạ tầng cục bộ: MariaDB bind duy nhất 127.0.0.1:3306 (0 wildcard ::), local_infile=OFF, xóa hoàn toàn tài khoản pma (0 dòng), chuẩn hóa php.ini & 7/7 lời gọi fputcsv 5 tham số tương thích PHP 8.4, GD pixel re-encode trên upload ảnh khách sạn & cẩm nang, HTTP 429 rate-limit trên checkout/coupon/vnpay, HTTP 422 khóa nâng nhãn bản quyền ảnh thương mại, NTFS ACL cho storage_private & storage_secure_partner_docs",
+        "[BC175] Đóng 100% CSP nghiêm ngặt: 102/102 trang web định tuyến áp dụng script-src-attr 'none' + nonce 128-bit riêng mỗi request ($legacyRoutes=[], 0 thuộc tính on*= toàn mã nguồn PHP+JS, 0 vi phạm CSP khi chạy Chrome). Kiểm chuẩn kỹ thuật WCAG 2.2 AA trên 7 tuyến khách & 3 cổng Admin: --bo-cta #C2410C (5.18:1), #0064D2 (5.59:1), #475569 (7.58:1), 105/105 Tab focus >=2px, drawer mobile inert=true (0 phần tử tab lọt), H1<H2 & <main>, 0 ô nhập liệu thiếu nhãn. Ghi nhận minh bạch: kết quả kiểm thử kỹ thuật KHÔNG thay thế chứng nhận WCAG bên thứ 3 hay pentest độc lập."
       ],
       "missing_parts": [
-        "GATE 30 ranh giới máy chủ thực tế: XAMPP cục bộ vẫn chạy PHP 8.0.30 & MariaDB 10.4.32 (EOL), mật khẩu root@localhost cục bộ chờ siết trên máy chủ triển khai, còn 8 trang quản trị phụ cũ đang dùng transitional script-src-attr, và HTTPS/HSTS chờ máy chủ triển khai có chứng chỉ TLS"
+        "GATE 30 ranh giới máy chủ thực tế & chứng nhận ngoài: XAMPP cục bộ vẫn chạy PHP 8.0.30 & MariaDB 10.4.32 (EOL), mật khẩu root@localhost cục bộ chờ siết trên máy chủ triển khai, HTTPS/HSTS chờ máy chủ có chứng chỉ TLS, và kiểm thử xâm nhập (pentest) + chứng nhận WCAG 2.2 AA độc lập bên thứ 3 chưa thực hiện (lưu ý: 102/102 tuyến CSP script-src-attr 'none' đã đóng hoàn toàn 100% tại BC175)."
       ],
       "test_id": "TC-WR-NFR-002",
       "expected_result": "Khắc phục dứt điểm toàn bộ lỗ hổng P0 & P1 từ BC172 OWASP Audit và xác minh lại đạt 0 P0/P1.",
@@ -8745,11 +8764,14 @@
         "evidence/bc174/06_wave2_impl/w2_imggov_cache_proof.json",
         "evidence/bc174/06_wave2_impl/w3_defect_fix_proof.json",
         "evidence/bc174/08_roleplay_qa/05_qa_director/qa_director_w3_retest_summary_bc174.json",
-        "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json"
+        "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json",
+        "evidence/bc175/07_wave2_impl/w2_admin_sup_csp_proof.json",
+        "evidence/bc175/08_a11y_resp_regression/BC175_A11Y_RESP_REGRESSION_QA.json",
+        "evidence/bc175/09_roleplay_qa/05_director_retest/director_retest_bc175.json"
       ],
       "independent_qa_verdict": "PARTIAL_IMPLEMENTATION",
-      "last_reconciled_at": "2026-12-06T19:30:00+07:00",
-      "git_commit_verified": "113dfa4+bc174_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -8794,8 +8816,8 @@
         "docs/project_control/PROJECT_MASTER_STATE.json"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -8861,8 +8883,8 @@
         "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json"
       ],
       "independent_qa_verdict": "PARTIAL_IMPLEMENTATION",
-      "last_reconciled_at": "2026-12-06T19:30:00+07:00",
-      "git_commit_verified": "113dfa4+bc174_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -8910,8 +8932,8 @@
         "booking_khach_san/cron_extend_rolling_calendar.php"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -8970,8 +8992,8 @@
         "evidence/bc172/07_runtime_and_sql/sql_and_perf_reconciliation_bc172.json"
       ],
       "independent_qa_verdict": "PASS_E2E_VERIFIED",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -9015,8 +9037,8 @@
         "tổng hợp các thống kê báo cáo/171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
       ],
       "independent_qa_verdict": "VERIFIED_PASS",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "LIVE_E2E_VERIFIED"
     },
     {
@@ -9070,8 +9092,8 @@
         "evidence/bc174/08_roleplay_qa/04_admin_super/07_kiem_duyet_anh_http422_refusal_1440x900.png"
       ],
       "independent_qa_verdict": "BLOCKED_EXTERNAL_DEPENDENCY",
-      "last_reconciled_at": "2026-12-06T19:30:00+07:00",
-      "git_commit_verified": "113dfa4+bc174_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "BLOCKED_EXTERNAL"
     },
     {
@@ -9100,9 +9122,11 @@
       "apis": [],
       "db_tables": [],
       "implementation_status": "NEED_OWNER_DECISION",
-      "completed_parts": [],
+      "completed_parts": [
+        "[BC173-BC175] Nền tảng quản lý phòng vật lý cơ bản ĐÃ XÂY DỰNG & kiểm thử thực tế (3 bảng PHONG, PHAN_PHONG_LUUTRU, PHONG_BAO_TRI_LICH — 0 dòng dữ liệu giả mặc định; màn hình admin/phong/index.php với CRUD, đồng bộ PHONG_TON, luồng lễ tân Check-In/Đổi phòng/Phụ thu/Check-Out/Dọn phòng #695, và chế độ chỉ đọc RBAC 403 cho Operator)."
+      ],
       "missing_parts": [
-        "Chưa triển khai sơ đồ tầng & số phòng vật lý (PMS) — cần Chủ dự án xác nhận có giữ ngoài phạm vi OTA BookingOne hay đưa vào lộ trình mở rộng sau khóa luận"
+        "Chưa triển khai sơ đồ tầng/khu vực 2D trực quan (interactive floor/zone map) và quản trị chuỗi đa chi nhánh chuyên sâu (multi-branch chain PMS) — cần Chủ dự án xác nhận giữ ngoài phạm vi OTA BookingOne hay đưa vào lộ trình mở rộng sau khóa luận (phần quản lý phòng vật lý cơ bản PHONG/admin/phong/ đã hoàn thiện)."
       ],
       "test_id": "TC-WR-NFR-009",
       "expected_result": "Chủ dự án chốt phạm vi: giữ mô hình OTA theo Loại phòng + PHONG_TON hoặc phê duyệt mở rộng sơ đồ phòng PMS.",
@@ -9111,11 +9135,13 @@
         "evidence/bc172/01_word_audit/word_extraction_raw_audit.json",
         "evidence/bc173/05_wave2_impl/w2_physical_rooms_pin_proof.json",
         "evidence/bc173/06_roleplay_qa/02_hotel_admin/28_hop2_booking_695_room_transfer.png",
-        "evidence/bc173/06_roleplay_qa/02_hotel_admin/32_hop5_nd_rooms_housekeeping_ready.png"
+        "evidence/bc173/06_roleplay_qa/02_hotel_admin/32_hop5_nd_rooms_housekeeping_ready.png",
+        "evidence/bc175/05_ai_and_bc174_reconcile/BC175_AI_UX_CSP_AND_RECONCILE_AUDIT.json",
+        "evidence/bc175/09_roleplay_qa/03_operator/qa_operator_bc175_report.json"
       ],
       "independent_qa_verdict": "PENDING_OWNER_DECISION",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "NEED_OWNER_DECISION"
     },
     {
@@ -9161,8 +9187,8 @@
         "evidence/bc172/01_word_audit/word_extraction_raw_audit.json"
       ],
       "independent_qa_verdict": "PENDING_OWNER_DECISION",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "NEED_OWNER_DECISION"
     },
     {
@@ -9205,12 +9231,12 @@
         "evidence/bc172/01_word_audit/word_extraction_raw_audit.json"
       ],
       "independent_qa_verdict": "PENDING_OWNER_DECISION",
-      "last_reconciled_at": "2026-12-06T16:14:42+07:00",
-      "git_commit_verified": "6541838+bc173_wave2_wave3",
+      "last_reconciled_at": "2026-12-07T00:00:38+07:00",
+      "git_commit_verified": "ce2a948+bc175_wave2_wave3b",
       "verification_tier": "NEED_OWNER_DECISION"
     }
   ],
-  "updated_at": "2026-12-06T19:30:00+07:00",
+  "updated_at": "2026-12-07T00:00:38+07:00",
   "bc172_wave4_sync_note": "Synchronized 100% programmatically by qa-director-173 post-BC173 Wave 3 (summary == sum(by_domain) == sum(items) == 145; MASTER == TRACEABILITY_MATRIX 100% bit-for-bit).",
   "status_summary_post_wave4": {
     "PASS_E2E_VERIFIED": 102,
@@ -9232,8 +9258,8 @@
     "NEED_OWNER_DECISION": 4,
     "FAIL": 0
   },
-  "reconciled_by": "bc174-qa-director",
-  "baseline_git_commit": "113dfa4+bc174_wave2_wave3",
+  "reconciled_by": "bc175-qa-director",
+  "baseline_git_commit": "ce2a948+bc175_wave2_wave3b",
   "bc173_reconciled_counts": {
     "PASS_E2E_VERIFIED": 102,
     "FIXED_AND_RETESTED": 29,
@@ -9283,5 +9309,31 @@
       "WR-POST-006"
     ],
     "master_equals_traceability_100pct": true
+  },
+  "bc175_reconciled_counts": {
+    "total": 145,
+    "status_breakdown": {
+      "PASS_E2E_VERIFIED": 102,
+      "FIXED_AND_RETESTED": 31,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "IMPLEMENTED_NOT_VERIFIED": 0,
+      "NOT_IMPLEMENTED": 0,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4,
+      "FAIL": 0
+    },
+    "pass_and_retested_combined": 133,
+    "pass_and_retested_pct": 91.72,
+    "verification_tier_breakdown": {
+      "LIVE_E2E_VERIFIED": 123,
+      "BLOCKED_EXTERNAL": 4,
+      "INTERNAL_TEST_ROLLBACK": 7,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "NEED_OWNER_DECISION": 4,
+      "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E": 3
+    },
+    "master_equals_traceability_100pct": true,
+    "reconciled_at": "2026-12-07T00:00:38+07:00",
+    "reconciled_by": "bc175-qa-director"
   }
 }

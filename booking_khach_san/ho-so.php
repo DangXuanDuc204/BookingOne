@@ -463,10 +463,10 @@ include 'includes/navbar.php';
                             <?= e((string)$loyaltySummary['tier_name']) ?>
                         </span>
                     </div>
-                    <div style="font-size:24px;font-weight:800;color:#0f172a;margin-top:4px;line-height:1.2">
+                    <div style="font-size:24px;font-weight:800;color:#0f172a;margin-top:4px;line-height:1.2" class="bo-tabular">
                         <?= number_format((int)$loyaltySummary['available_points']) ?> <span style="font-size:14px;font-weight:600;color:#475569">điểm khả dụng</span>
                     </div>
-                    <div style="font-size:12.5px;color:#475569;margin-top:4px;display:flex;gap:12px;flex-wrap:wrap">
+                    <div style="font-size:12.5px;color:#475569;margin-top:4px;display:flex;gap:12px;flex-wrap:wrap" class="bo-tabular">
                         <span>Đã tích: <strong style="color:#16a34a">+<?= number_format((int)$loyaltySummary['earned_points']) ?></strong></span>
                         <span>Đã đổi: <strong style="color:#ea580c">-<?= number_format((int)$loyaltySummary['redeemed_points']) ?></strong></span>
                         <?php if ((int)$loyaltySummary['refunded_points'] > 0): ?>
@@ -477,7 +477,7 @@ include 'includes/navbar.php';
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                 <a href="<?= BASE_URL ?>diem-thuong.php" class="btn btn-primary" style="font-size:13px;padding:8px 14px">
-                    <i class="fa-solid fa-star"></i> Sổ cái điểm thưởng
+                    <i class="fa-solid fa-star"></i> Lịch sử điểm thưởng
                 </a>
                 <a href="<?= BASE_URL ?>hanh-khach.php" class="btn btn-outline" style="font-size:13px;padding:8px 14px;background:#fff">
                     <i class="fa-solid fa-users"></i> Hành khách đã lưu (<?= $savedPassengersCount ?>)
@@ -487,30 +487,30 @@ include 'includes/navbar.php';
 
         <?php if (is_array($loyaltySummary['next_tier'] ?? null)): ?>
         <div style="margin-top:14px;padding-top:12px;border-top:1px solid #dbeafe">
-            <div style="display:flex;justify-content:space-between;font-size:12.5px;color:#334155;margin-bottom:5px;gap:8px;flex-wrap:wrap">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;color:#334155;margin-bottom:5px;gap:8px;flex-wrap:wrap" class="bo-tabular">
                 <span>Tiến trình lên <strong><?= e((string)$loyaltySummary['next_tier']['ten_hien_thi']) ?></strong></span>
                 <span>Còn thiếu <strong><?= number_format((int)$loyaltySummary['points_to_next_tier']) ?> điểm</strong></span>
             </div>
             <div style="background:#dbeafe;height:7px;border-radius:999px;overflow:hidden">
-                <div style="background:linear-gradient(90deg,#0194f3,#0284c7);height:100%;width:<?= number_format((float)$loyaltySummary['progress_pct'], 1, '.', '') ?>%;border-radius:999px"></div>
+                <div style="background:linear-gradient(90deg,#0064D2,#0052AD);height:100%;width:<?= number_format((float)$loyaltySummary['progress_pct'], 1, '.', '') ?>%;border-radius:999px"></div>
             </div>
         </div>
         <?php endif; ?>
 
         <div style="margin-top:10px;font-size:12.3px;color:#475569;display:flex;align-items:center;gap:7px;flex-wrap:wrap">
-            <i class="fa-solid fa-circle-info" style="color:#0284c7"></i>
+            <i class="fa-solid fa-circle-info" style="color:#0064D2"></i>
             <?php if (!empty($loyaltySummary['tier_discount_active']) || !empty($loyaltySummary['tier_cancel_policy_active'])): ?>
                 <span>
-                    Ưu đãi hạng <strong><?= e((string)$loyaltySummary['tier_name']) ?></strong> đang kích hoạt
+                    Ưu đãi hạng <strong><?= e((string)$loyaltySummary['tier_name']) ?></strong> đang áp dụng
                     <?php if (!empty($loyaltySummary['tier_discount_active'])): ?>
                         (giảm <?= e(rtrim(rtrim(number_format((float)$loyaltySummary['tier_config']['ty_le_giam_gia'], 2, '.', ''), '0'), '.')) ?>%)
                     <?php endif; ?>
                     <?php if (!empty($loyaltySummary['tier_cancel_policy_active'])): ?>
-                        · ưu đãi chính sách hủy đang bật
+                        · ưu đãi chính sách hủy đang áp dụng
                     <?php endif; ?>.
                 </span>
             <?php else: ?>
-                <span>Ưu đãi chiết khấu % &amp; nới lỏng chính sách hủy theo hạng đang chờ Quản trị viên kích hoạt; điểm thưởng có thể dùng đổi trực tiếp khi đặt phòng.</span>
+                <span>Điểm thưởng của bạn có thể dùng để giảm trực tiếp khi đặt phòng. Các ưu đãi chiết khấu riêng theo hạng thành viên sẽ được cập nhật sớm.</span>
             <?php endif; ?>
         </div>
     </div>
@@ -521,9 +521,9 @@ include 'includes/navbar.php';
         <div style="display:flex;align-items:center;gap:16px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid #f1f5f9;flex-wrap:wrap">
             <?php if ($avatarUrl !== ''): ?>
                 <img src="<?= e($avatarUrl) ?>" alt="Ảnh đại diện <?= e($user['Ho_Ten']) ?>"
-                     style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid #bae6fd;box-shadow:0 4px 12px rgba(1,148,243,.16);flex-shrink:0">
+                     style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid #bae6fd;box-shadow:0 4px 12px rgba(0,100,210,.16);flex-shrink:0">
             <?php else: ?>
-                <div style="width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,#0194f3 0%,#0264c8 100%);color:#fff;font-size:28px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 12px rgba(1,148,243,.2)">
+                <div style="width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,#0064D2 0%,#0052AD 100%);color:#fff;font-size:28px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 12px rgba(0,100,210,.2)">
                     <?= e($userInitial) ?>
                 </div>
             <?php endif; ?>
@@ -549,7 +549,8 @@ include 'includes/navbar.php';
             <?php endif; ?>
             <div class="pi-item"><span>Ngày tạo</span><strong><?= dateVN($user['Ngay_Tao']) ?></strong></div>
             <div class="pi-item"><span>Trạng thái</span>
-                <span class="booking-status-badge <?= $user['Trang_Thai']==='active'?'status--done':'status--cancelled' ?>">
+                <span class="booking-status-badge <?= $user['Trang_Thai']==='active'?'status--done':'status--cancelled' ?>" style="display:inline-flex;align-items:center;gap:5px">
+                    <i class="fa-solid <?= $user['Trang_Thai']==='active'?'fa-circle-check':'fa-ban' ?>" aria-hidden="true"></i>
                     <?= $user['Trang_Thai']==='active'?'Hoạt động':'Bị khóa' ?>
                 </span>
             </div>
@@ -564,18 +565,23 @@ include 'includes/navbar.php';
             <input type="hidden" name="action" value="update_profile">
             <div class="pf-grid">
                 <div class="auth-field" style="grid-column:1 / -1">
-                    <label for="avatar">Ảnh đại diện <small style="color:#64748b">(JPG, PNG, WEBP · tối đa 2 MB · tự động cắt 256×256)</small></label>
-                    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc">
-                        <div id="avatarPreviewWrap" style="width:56px;height:56px;border-radius:50%;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,#0194f3,#0264c8);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;border:2px solid #e2e8f0">
+                    <div id="avatarFieldLabel" style="font-size:13.5px;font-weight:600;color:#1e293b;margin-bottom:6px">
+                        Ảnh đại diện <small style="color:#64748b;font-weight:400">(JPG, PNG, WEBP · tối đa 2 MB · tự động cắt vuông 256×256)</small>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 14px;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc">
+                        <div id="avatarPreviewWrap" style="width:56px;height:56px;border-radius:50%;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,#0064D2,#0052AD);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;border:2px solid #e2e8f0">
                             <?php if ($avatarUrl !== ''): ?>
                                 <img id="avatarPreviewImg" src="<?= e($avatarUrl) ?>" alt="Xem trước ảnh đại diện" style="width:100%;height:100%;object-fit:cover">
                             <?php else: ?>
                                 <span id="avatarPreviewInitial"><?= e($userInitial) ?></span>
                             <?php endif; ?>
                         </div>
-                        <div style="flex:1;min-width:200px">
-                            <input type="file" id="avatar" name="avatar" accept="image/jpeg,image/png,image/webp"
-                                   style="width:100%;font-size:13px;color:#334155">
+                        <div class="bo-file-upload" style="flex:1;min-width:220px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                            <input type="file" id="avatar" name="avatar" class="sr-only" accept="image/jpeg,image/png,image/webp" aria-describedby="avatarFieldLabel">
+                            <label for="avatar" class="bo-btn bo-btn--secondary bo-btn--sm" style="margin:0;cursor:pointer">
+                                <i class="fa-solid fa-camera" aria-hidden="true"></i> Chọn ảnh đại diện
+                            </label>
+                            <span id="avatarFileName" class="bo-file-upload__name" style="font-size:13px;color:#64748b">Chưa chọn tệp nào</span>
                         </div>
                     </div>
                 </div>
@@ -588,11 +594,11 @@ include 'includes/navbar.php';
                     </div>
                 </div>
                 <div class="auth-field">
-                    <label>Email <small style="color:#94a3b8">(không thể thay đổi)</small></label>
+                    <label for="profile_email">Email <small style="color:#64748b">(không thể thay đổi)</small></label>
                     <div class="auth-input-wrap">
                         <i class="fa-solid fa-envelope"></i>
-                        <input type="email" value="<?= e($user['Email']) ?>" disabled
-                               style="background:#f6f8fb;color:#94a3b8;cursor:not-allowed">
+                        <input type="email" id="profile_email" value="<?= e($user['Email']) ?>" disabled
+                               style="background:#f6f8fb;color:#64748b;cursor:not-allowed">
                     </div>
                 </div>
                 <?php if ($hasUsernameCol): ?>
@@ -660,7 +666,7 @@ include 'includes/navbar.php';
                         <i class="fa-solid fa-lock"></i>
                         <input type="password" id="pw_new" name="pw_new" minlength="8" maxlength="128"
                                placeholder="Tối thiểu 8 ký tự" required>
-                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_new">
+                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_new" aria-label="Hiện hoặc ẩn mật khẩu mới">
                             <i class="fa-regular fa-eye"></i>
                         </button>
                     </div>
@@ -671,7 +677,7 @@ include 'includes/navbar.php';
                         <i class="fa-solid fa-lock"></i>
                         <input type="password" id="pw_new2" name="pw_new2" minlength="8" maxlength="128"
                                placeholder="Nhập lại mật khẩu mới" required>
-                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_new2">
+                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_new2" aria-label="Hiện hoặc ẩn xác nhận mật khẩu">
                             <i class="fa-regular fa-eye"></i>
                         </button>
                     </div>
@@ -693,7 +699,7 @@ include 'includes/navbar.php';
                         <i class="fa-solid fa-lock"></i>
                         <input type="password" id="pw_current" name="pw_current"
                                placeholder="Nhập mật khẩu hiện tại" required>
-                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_current">
+                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_current" aria-label="Hiện hoặc ẩn mật khẩu hiện tại">
                             <i class="fa-regular fa-eye"></i>
                         </button>
                     </div>
@@ -704,7 +710,7 @@ include 'includes/navbar.php';
                         <i class="fa-solid fa-lock"></i>
                         <input type="password" id="pw_new" name="pw_new" minlength="8" maxlength="128"
                                placeholder="Tối thiểu 8 ký tự" required>
-                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_new">
+                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_new" aria-label="Hiện hoặc ẩn mật khẩu mới">
                             <i class="fa-regular fa-eye"></i>
                         </button>
                     </div>
@@ -715,7 +721,7 @@ include 'includes/navbar.php';
                         <i class="fa-solid fa-lock"></i>
                         <input type="password" id="pw_new2" name="pw_new2" minlength="8" maxlength="128"
                                placeholder="Nhập lại mật khẩu mới" required>
-                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_new2">
+                        <button type="button" class="auth-toggle-pw" data-toggle-pw="pw_new2" aria-label="Hiện hoặc ẩn xác nhận mật khẩu">
                             <i class="fa-regular fa-eye"></i>
                         </button>
                     </div>
@@ -740,12 +746,21 @@ function togglePw(id,btn){
     if(ic) ic.className=i.type==='text'?'fa-regular fa-eye-slash':'fa-regular fa-eye';
 }
 function previewAvatarFile(input){
-    if(!input || !input.files || !input.files[0]) return;
+    var nameEl = document.getElementById('avatarFileName');
+    if(!input || !input.files || !input.files[0]) {
+        if(nameEl) nameEl.textContent = 'Chưa chọn tệp nào';
+        return;
+    }
     var file = input.files[0];
     if(file.size > 2 * 1024 * 1024){
         alert('Ảnh đại diện vượt quá dung lượng tối đa 2 MB.');
         input.value = '';
+        if(nameEl) nameEl.textContent = 'Chưa chọn tệp nào';
         return;
+    }
+    if(nameEl) {
+        nameEl.textContent = file.name;
+        nameEl.style.color = '#0f172a';
     }
     var reader = new FileReader();
     reader.onload = function(e){

@@ -126,7 +126,7 @@ if (empty($errors) && $multiEval !== null) {
     if (empty($multiEval['availability_ok']) && $warningPhong === '') {
         $warningPhong = implode(' ', (array)($multiEval['warnings'] ?? [])) ?: (string)($multiEval['message'] ?? 'Không đủ phòng trống trong khoảng ngày đã chọn.');
     } elseif (empty($hotelDepositPolicy['verified']) && (int)($ks['An_Danh_Muc_Chinh'] ?? 0) === 0 && $warningPhong === '') {
-        $warningPhong = 'Khách sạn này chưa xác minh chính sách đặt cọc & thanh toán thương mại — hệ thống chưa mở đặt và thanh toán trực tiếp.';
+        $warningPhong = 'Khách sạn này hiện chưa mở đặt phòng và thanh toán trực tuyến. Vui lòng chọn khách sạn khác hoặc liên hệ hỗ trợ để được tư vấn.';
     } elseif (!empty($_GET['error'])) {
         $warningPhong = str_replace('|', ' ', trim((string)$_GET['error']));
     }
@@ -322,15 +322,15 @@ if (empty($errors) && $loyaltyUid > 0) {
 
     if (in_array($loyaltyTierCode, ['platinum', 'kim_cuong'], true) || $loyaltyAvailablePoints >= 5000) {
         $loyaltyTierName  = 'Bạch Kim';
-        $loyaltyTierColor = '#0194f3';
+        $loyaltyTierColor = '#0064D2';
         $loyaltyTierIcon  = 'fa-gem';
     } elseif (in_array($loyaltyTierCode, ['gold', 'vang'], true) || $loyaltyAvailablePoints >= 2000) {
         $loyaltyTierName  = 'Vàng';
-        $loyaltyTierColor = '#d97706';
+        $loyaltyTierColor = '#b45309';
         $loyaltyTierIcon  = 'fa-crown';
     } elseif (in_array($loyaltyTierCode, ['silver', 'bac'], true) || $loyaltyAvailablePoints >= 500) {
         $loyaltyTierName  = 'Bạc';
-        $loyaltyTierColor = '#64748b';
+        $loyaltyTierColor = '#475569';
         $loyaltyTierIcon  = 'fa-award';
     }
 
@@ -386,7 +386,7 @@ if (empty($errors) && $hotelId > 0) {
             $initialDisplayTotal = round(max(0.0, $initialDisplayTotal - $initialTierDiscount), 2);
         }
 
-        // Gợi ý minh bạch tối đa 3 ưu đãi KHUYENMAI công khai đang hoạt động để khách chọn 1-click (không cộng dồn)
+        // Gợi ý minh bạch tối đa 3 ưu đãi KHUYENMAI công khai đang hoạt động để khách chọn 1-click (không cộng dồn, loại mã DEMO)
         $stPubPromo = $db->prepare("
             SELECT mg.Ma_Giam_Gia, mg.Code, mg.Loai_Giam, mg.Gia_Tri_Giam, mg.Gia_Tri_Don_Toi_Thieu,
                    mg.Pham_Vi_Ap_Dung AS MG_Pham_Vi_Ngay,
@@ -396,6 +396,9 @@ if (empty($errors) && $hotelId > 0) {
             JOIN KHUYENMAI km ON km.Ma_Khuyen_Mai = mg.Ma_Khuyen_Mai
             WHERE mg.Trang_Thai = 'active'
               AND km.Trang_Thai = 'active'
+              AND UPPER(mg.Code) NOT LIKE 'DEMO%'
+              AND COALESCE(km.Mo_Ta, '') NOT LIKE '%Demo%'
+              AND COALESCE(km.Ten_Khuyen_Mai, '') NOT LIKE '%Demo%'
               AND (mg.Ma_Khach_San IS NULL OR mg.Ma_Khach_San = :hid)
               AND (km.Ma_Khach_San IS NULL OR km.Ma_Khach_San = :hid2)
               AND (mg.So_Luong IS NULL OR mg.So_Luong <= 0 OR mg.So_Lan_Da_Dung < mg.So_Luong)
@@ -479,9 +482,9 @@ include 'includes/navbar.php';
     gap: 5px;
     padding: 4px 8px;
     border-radius: 8px;
-    border: 1px solid #bae6fd;
-    background: #f0f9ff;
-    color: #0369a1;
+    border: 1px solid var(--bo-primary-border, #BFDBFE);
+    background: var(--bo-primary-soft, #EFF6FF);
+    color: var(--bo-primary, #0064D2);
     font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
@@ -489,24 +492,41 @@ include 'includes/navbar.php';
     text-align: left;
 }
 .bo-promo-chip:hover:not(:disabled) {
-    background: #e0f2fe;
-    border-color: #38bdf8;
+    background: #DBEAFE;
+    border-color: var(--bo-primary, #0064D2);
 }
 .bo-promo-chip.is-selected {
-    background: #0284c7;
-    border-color: #0284c7;
+    background: var(--bo-primary, #0064D2);
+    border-color: var(--bo-primary, #0064D2);
     color: #ffffff;
 }
+.booking-hotel-img, .booking-room-img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: center;
+}
+.bs-price-row span:last-child, .bs-total-amount, .tvb-pay-split__row strong, .po-amount strong {
+    font-variant-numeric: tabular-nums;
+}
+.payment-summary-box--compact {
+    padding: 10px 14px;
+    background: var(--bo-bg, #F8FAFC);
+    border: 1px solid var(--bo-border, #E2E8F0);
+    border-radius: var(--bo-radius-md, 8px);
+    font-size: 12.5px;
+}
+.payment-summary-box--compact .psb-row {
+    padding: 4px 0;
+}
 .bo-promo-chip:disabled {
-    opacity: 0.6;
     cursor: not-allowed;
     background: #f1f5f9;
     border-color: #cbd5e1;
-    color: #64748b;
+    color: #475569;
 }
 </style>
 
-<div class="booking-page">
+<main id="mainContent" class="booking-page">
 <div class="booking-container">
 
 <?php if (!empty($errors)): ?>
@@ -524,13 +544,24 @@ include 'includes/navbar.php';
 <?php else: ?>
 
 <!-- Breadcrumb -->
-<nav class="booking-breadcrumb">
+<?php
+$ckLoaiHinh = trim((string)($ks['Loai_Hinh'] ?? 'Khách sạn'));
+$ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array_filter([
+    'id'       => $hotelId,
+    'checkin'  => $checkin,
+    'checkout' => $checkout,
+    'guests'   => $guests,
+    'children' => $children > 0 ? $children : '',
+    'rooms'    => $rooms,
+], static fn($v) => $v !== '')) . '#rooms';
+?>
+<nav class="booking-breadcrumb" aria-label="Breadcrumb">
     <a href="<?= BASE_URL ?>">Trang chủ</a>
-    <i class="fa-solid fa-chevron-right fa-xs"></i>
-    <a href="<?= BASE_URL ?>khach-san.php">Khách sạn</a>
-    <i class="fa-solid fa-chevron-right fa-xs"></i>
-    <a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= $hotelId ?>"><?= e($ks['Ten_Khach_San']) ?></a>
-    <i class="fa-solid fa-chevron-right fa-xs"></i>
+    <i class="fa-solid fa-chevron-right fa-xs" aria-hidden="true"></i>
+    <a href="<?= BASE_URL ?>khach-san.php?loai_hinh=<?= urlencode($ckLoaiHinh) ?>"><?= e($ckLoaiHinh) ?></a>
+    <i class="fa-solid fa-chevron-right fa-xs" aria-hidden="true"></i>
+    <a href="<?= e($ckBackDetailUrl) ?>"><?= e($ks['Ten_Khach_San']) ?></a>
+    <i class="fa-solid fa-chevron-right fa-xs" aria-hidden="true"></i>
     <span>Đặt phòng</span>
 </nav>
 
@@ -605,10 +636,15 @@ include 'includes/navbar.php';
 
         <!-- Card 2: Thông tin phòng (hỗ trợ 1 hoặc nhiều loại phòng trong cùng 1 đơn WR-BOOK-002) -->
         <div class="booking-card">
-            <h2 class="booking-card-title">
-                <i class="fa-solid fa-door-open"></i>
-                <?= $isMultiRoomType ? ('Các phòng đã chọn (' . count($roomLines) . ' loại · ' . $rooms . ' phòng)') : 'Phòng đã chọn' ?>
-            </h2>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+                <h2 class="booking-card-title" style="margin:0">
+                    <i class="fa-solid fa-door-open" aria-hidden="true"></i>
+                    <?= $isMultiRoomType ? ('Các phòng đã chọn (' . count($roomLines) . ' loại · ' . $rooms . ' phòng)') : 'Phòng đã chọn' ?>
+                </h2>
+                <a href="<?= e($ckBackDetailUrl) ?>" class="bo-btn bo-btn--ghost bo-btn--sm" style="color:var(--bo-primary,#0064D2)">
+                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Thay đổi hạng phòng
+                </a>
+            </div>
             <div style="display:flex;flex-direction:column;gap:12px">
                 <?php foreach ($roomLines as $rLine):
                     $rlRoomRow = $rLine['room_row'] ?? [];
@@ -635,7 +671,7 @@ include 'includes/navbar.php';
                         </div>
                         <?php if ($isMultiRoomType && !empty($rLine['price_ok'])): ?>
                         <div style="margin-top:6px;font-size:12.5px;color:#0f172a;font-weight:700">
-                            Tạm tính hạng phòng này (<?= $soNgay ?> đêm × <?= (int)$rLine['so_luong_phong'] ?> phòng): <span style="color:#ff5e1f"><?= formatPrice((float)$rLine['thanh_tien']) ?></span>
+                            Tạm tính hạng phòng này (<?= $soNgay ?> đêm × <?= (int)$rLine['so_luong_phong'] ?> phòng): <span style="color:var(--bo-cta-text,#C2410C)"><?= formatPrice((float)$rLine['thanh_tien']) ?></span>
                         </div>
                         <?php endif; ?>
                     </div>
@@ -665,7 +701,7 @@ include 'includes/navbar.php';
             <div id="boSavedPassengersBar" style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:#f0f9ff;border:1px solid #bae6fd">
                 <div style="font-size:12.5px;font-weight:700;color:#0369a1;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
                     <span><i class="fa-solid fa-address-book"></i> Chọn nhanh từ hành khách đã lưu (<?= count($savedPassengers) ?>)</span>
-                    <a href="<?= BASE_URL ?>hanh-khach.php" target="_blank" style="font-size:11.5px;color:#0284c7;text-decoration:underline">Quản lý danh sách</a>
+                    <a href="<?= BASE_URL ?>hanh-khach.php" target="_blank" style="font-size:11.5px;color:var(--bo-primary,#0064D2);text-decoration:underline">Quản lý danh sách</a>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px">
                     <?php foreach ($savedPassengers as $spIdx => $sp): ?>
@@ -673,9 +709,9 @@ include 'includes/navbar.php';
                             class="bo-saved-pax-chip"
                             data-pax-index="<?= (int)$spIdx ?>"
                             style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid #7dd3fc;background:#fff;color:#0c4a6e;font-size:12px;font-weight:600;cursor:pointer">
-                        <i class="fa-solid fa-user-check fa-xs" style="color:#0284c7"></i>
+                        <i class="fa-solid fa-user-check fa-xs" style="color:var(--bo-primary,#0064D2)"></i>
                         <span><?= e((string)$sp['Ho_Ten']) ?></span>
-                        <?php if (!empty($sp['So_Giay_To'])): ?><small style="color:#64748b">· <?= e((string)$sp['So_Giay_To']) ?></small><?php endif; ?>
+                        <?php if (!empty($sp['So_Giay_To'])): ?><small style="color:#475569">· <?= e((string)$sp['So_Giay_To']) ?></small><?php endif; ?>
                     </button>
                     <?php endforeach; ?>
                 </div>
@@ -712,30 +748,30 @@ include 'includes/navbar.php';
             <div style="margin-top:16px;padding-top:14px;border-top:1px dashed #cbd5e1" id="boStayGuestsSection">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
                     <div>
-                        <strong style="font-size:13.5px;color:#0f172a"><i class="fa-solid fa-passport" style="color:#0284c7"></i> Danh sách khách lưu trú (tùy chọn bổ sung)</strong>
-                        <div style="font-size:11.8px;color:#64748b">Nếu bỏ trống, hệ thống mặc định lưu người liên hệ làm khách lưu trú chính vào hồ sơ nhận phòng.</div>
+                        <strong style="font-size:13.5px;color:#0f172a"><i class="fa-solid fa-passport" style="color:var(--bo-primary,#0064D2)"></i> Danh sách khách lưu trú (tùy chọn bổ sung)</strong>
+                        <div style="font-size:11.8px;color:#475569">Nếu bỏ trống, hệ thống mặc định lưu người liên hệ làm khách lưu trú chính vào hồ sơ nhận phòng.</div>
                     </div>
-                    <button type="button" id="btnAddStayGuestRow" style="padding:6px 11px;border-radius:8px;border:1px solid #0284c7;background:#f0f9ff;color:#0369a1;font-size:12px;font-weight:700;cursor:pointer">
+                    <button type="button" id="btnAddStayGuestRow" style="padding:6px 11px;border-radius:8px;border:1px solid var(--bo-primary,#0064D2);background:#eff6ff;color:var(--bo-primary,#0064D2);font-size:12px;font-weight:700;cursor:pointer">
                         <i class="fa-solid fa-user-plus"></i> Thêm khách lưu trú
                     </button>
                 </div>
                 <div id="boStayGuestsContainer" style="display:flex;flex-direction:column;gap:8px">
                     <div class="bo-stay-guest-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;padding:10px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc">
                         <div>
-                            <label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Họ tên khách #1</label>
-                            <input type="text" name="guests_list[0][ho_ten]" class="bo-g-name" value="<?= e($defaultName) ?>" placeholder="Họ tên khách lưu trú" maxlength="100" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px">
+                            <label for="guest_0_name" style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Họ tên khách #1</label>
+                            <input type="text" id="guest_0_name" name="guests_list[0][ho_ten]" class="bo-g-name" value="<?= e($defaultName) ?>" placeholder="Họ tên khách lưu trú" maxlength="100" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px">
                         </div>
                         <div>
-                            <label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">CCCD / Hộ chiếu</label>
-                            <input type="text" name="guests_list[0][so_giay_to]" class="bo-g-id" placeholder="Tùy chọn" maxlength="50" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px">
+                            <label for="guest_0_id" style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">CCCD / Hộ chiếu</label>
+                            <input type="text" id="guest_0_id" name="guests_list[0][so_giay_to]" class="bo-g-id" placeholder="Tùy chọn" maxlength="50" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px">
                         </div>
                         <div>
-                            <label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Quốc tịch</label>
-                            <input type="text" name="guests_list[0][quoc_tich]" class="bo-g-nation" value="Việt Nam" maxlength="100" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px">
+                            <label for="guest_0_nation" style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Quốc tịch</label>
+                            <input type="text" id="guest_0_nation" name="guests_list[0][quoc_tich]" class="bo-g-nation" value="Việt Nam" maxlength="100" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px">
                         </div>
                         <div>
-                            <label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Ngày sinh</label>
-                            <input type="date" name="guests_list[0][ngay_sinh]" class="bo-g-dob" max="<?= e(date('Y-m-d')) ?>" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px">
+                            <label for="guest_0_dob" style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Ngày sinh</label>
+                            <input type="date" id="guest_0_dob" name="guests_list[0][ngay_sinh]" class="bo-g-dob" max="<?= e(date('Y-m-d')) ?>" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px">
                         </div>
                     </div>
                 </div>
@@ -756,7 +792,7 @@ include 'includes/navbar.php';
                 <div style="display:flex;flex-wrap:wrap;gap:6px">
                     <?php foreach ($bookableServices['included'] as $inc): ?>
                     <span style="background:#fff;border:1px solid #ddd6fe;color:#5b21b6;font-size:12px;padding:4px 10px;border-radius:16px;font-weight:600"<?= !empty($inc['policy_disclosure']) ? (' title="' . e((string)$inc['policy_disclosure']) . '"') : '' ?>>
-                        <i class="fa-solid fa-check"></i> <?= e($inc['ten_dich_vu']) ?> (<?= e($inc['don_vi_tinh']) ?>)<?php if (!empty($inc['provenance_label'])): ?> · <small style="font-weight:500;color:#475569"><?= e((string)$inc['provenance_label']) ?></small><?php endif; ?>
+                        <i class="fa-solid fa-check" aria-hidden="true"></i> <?= e($inc['ten_dich_vu']) ?> (<?= e($inc['don_vi_tinh']) ?>)
                         <?php if (!empty($inc['is_late_checkout']) && ($inc['availability_status'] ?? '') === 'unavailable_for_dates'): ?>
                         · <small style="font-weight:700;color:#b45309">Hết phòng dự phòng ngày trả phòng</small>
                         <?php endif; ?>
@@ -814,7 +850,7 @@ include 'includes/navbar.php';
             <?php endif; ?>
 
             <?php if (empty($bookableServices['selectable'])): ?>
-            <p style="margin:0;color:#64748b;font-size:13.5px">
+            <p style="margin:0;color:#475569;font-size:13.5px">
                 <i class="fa-solid fa-circle-info"></i> Khách sạn hiện chưa cấu hình dịch vụ đi kèm chọn thêm cho loại phòng này.
             </p>
             <?php else: ?>
@@ -838,45 +874,53 @@ include 'includes/navbar.php';
                     $aiMeta = $aiSvcMetaById[$sid] ?? null;
                     $isAiSuggested = $isPrecheckedAi || isset($aiSuggestedIds[$sid]) || isset($aiTopRecById[$sid]);
                     $aiReasonText = trim((string)($aiMeta['reason'] ?? ''));
+                    if ($aiReasonText !== '') {
+                        $aiReasonText = (string)preg_replace('/\s*\(tồn thô[^)]*\)/iu', '', $aiReasonText);
+                        $aiReasonText = (string)preg_replace('/\b#96\b/u', '', $aiReasonText);
+                        $aiRParts = array_values(array_filter(array_map('trim', preg_split('/\s*[·•]\s*/u', $aiReasonText) ?: []), static function (string $seg): bool {
+                            return $seg !== '' && !preg_match('/^(Giá thực tế|Điểm Hybrid|Hybrid Score)/iu', $seg);
+                        }));
+                        $aiReasonText = implode(' · ', $aiRParts);
+                    }
                     if ($isAiSuggested && $aiReasonText === '') {
                         $aiReasonText = $isPrecheckedAi
-                            ? 'Dịch vụ bạn đã chọn từ gợi ý AI phù hợp với lịch trình của bạn'
-                            : 'Gợi ý từ AI phù hợp với chuyến đi — tích chọn nếu có nhu cầu';
+                            ? 'Dịch vụ bạn đã chủ động chọn kèm chuyến đi'
+                            : 'Gợi ý phù hợp với chuyến đi — tích chọn nếu có nhu cầu';
                     }
+                    $cleanSvcDesc = trim((string)($svc['mo_ta'] ?? ''));
+                    $cleanSvcDesc = trim((string)preg_replace('/\s*\([^)]*nội bộ đồ án[^)]*\)/iu', '', $cleanSvcDesc));
                 ?>
-                <div class="booking-service-row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid <?= $isPrecheckedAi ? '#38bdf8' : ($isAiSuggested ? '#bae6fd' : '#e2e8f0') ?>;border-radius:10px;padding:10px 12px;background:<?= $isPrecheckedAi ? '#f0f9ff' : '#fff' ?>">
-                    <label style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:220px;cursor:pointer;margin:0">
+                <div class="booking-service-row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid <?= $isPrecheckedAi ? '#0064D2' : ($isAiSuggested ? '#BFDBFE' : '#e2e8f0') ?>;border-radius:10px;padding:10px 12px;background:<?= $isPrecheckedAi ? '#EFF6FF' : '#fff' ?>">
+                    <label for="svc_cb_<?= $sid ?>" style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:220px;cursor:pointer;margin:0">
                         <input type="checkbox"
+                               id="svc_cb_<?= $sid ?>"
                                class="svc-checkbox"
                                name="selected_services[]"
                                value="<?= $sid ?>"
                                data-sid="<?= $sid ?>"
                                data-price="<?= $isFree ? 0 : $unitPrice ?>"
                                <?= $isPrecheckedAi ? 'checked' : '' ?>
-                               style="margin-top:3px;width:16px;height:16px">
+                               style="margin-top:3px;width:16px;height:16px;accent-color:#0064D2">
                         <div>
                             <div style="font-weight:700;color:#0f172a;font-size:13.5px">
                                 <?= e($svc['ten_dich_vu']) ?>
                                 <?php if ($isAiSuggested): ?>
-                                <span class="ai-svc-badge" style="background:<?= $isPrecheckedAi ? '#0284c7' : '#e0f2fe' ?>;color:<?= $isPrecheckedAi ? '#fff' : '#0369a1' ?>;font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px;margin-left:4px"><i class="fa-solid fa-wand-magic-sparkles"></i> <?= $isPrecheckedAi ? 'AI gợi ý · Đã chọn' : 'AI gợi ý' ?></span>
+                                <span class="ai-svc-badge" style="background:<?= $isPrecheckedAi ? '#0064D2' : '#EFF6FF' ?>;color:<?= $isPrecheckedAi ? '#fff' : '#0064D2' ?>;font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px;margin-left:4px"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> <?= $isPrecheckedAi ? 'Gợi ý · Đã chọn' : 'Gợi ý phù hợp' ?></span>
                                 <?php endif; ?>
                                 <?php if ($isFree): ?>
-                                <span style="background:#dbeafe;color:#1e40af;font-size:11px;padding:2px 7px;border-radius:12px;margin-left:4px">Miễn phí</span>
+                                <span class="bo-badge bo-badge--success" style="margin-left:4px;font-size:11px;padding:2px 7px">Miễn phí</span>
                                 <?php else: ?>
-                                <span style="background:#fef3c7;color:#92400e;font-size:11px;padding:2px 7px;border-radius:12px;margin-left:4px">Thu phí</span>
-                                <?php endif; ?>
-                                <?php if (!empty($svc['provenance_label'])): ?>
-                                <span style="background:<?= !empty($svc['is_internal_service']) ? '#f1f5f9' : '#dcfce7' ?>;color:<?= !empty($svc['is_internal_service']) ? '#334155' : '#166534' ?>;font-size:11px;padding:2px 7px;border-radius:12px;margin-left:4px"><?= e((string)$svc['provenance_label']) ?></span>
+                                <span class="bo-badge bo-badge--neutral" style="margin-left:4px;font-size:11px;padding:2px 7px">Tùy chọn</span>
                                 <?php endif; ?>
                             </div>
                             <?php if ($isAiSuggested && $aiReasonText !== ''): ?>
-                            <div class="ai-svc-rationale" style="font-size:11.8px;color:#0369a1;margin-top:3px;font-weight:500">
-                                <i class="fa-solid fa-sparkles"></i> <strong>AI gợi ý:</strong> <?= e($aiReasonText) ?>
+                            <div class="ai-svc-rationale" style="font-size:11.8px;color:var(--bo-primary,#0064D2);margin-top:3px;font-weight:500">
+                                <i class="fa-solid fa-sparkles" aria-hidden="true"></i> <?= e($aiReasonText) ?>
                             </div>
                             <?php endif; ?>
-                            <div style="font-size:12px;color:#64748b;margin-top:2px">
-                                <?= $isFree ? '0 ₫' : formatPrice($unitPrice) ?> / <?= e($svc['don_vi_tinh']) ?>
-                                <?php if (!empty($svc['mo_ta'])): ?> · <?= e($svc['mo_ta']) ?><?php endif; ?>
+                            <div style="font-size:12px;color:#475569;margin-top:2px">
+                                <span class="bo-tabular"><?= $isFree ? '0 ₫' : formatPrice($unitPrice) ?> / <?= e($svc['don_vi_tinh']) ?></span>
+                                <?php if ($cleanSvcDesc !== ''): ?> · <?= e($cleanSvcDesc) ?><?php endif; ?>
                             </div>
                             <?php if (!empty($svc['policy_disclosure'])):
                                 $svcLc    = is_array($svc['late_checkout_availability'] ?? null) ? $svc['late_checkout_availability'] : null;
@@ -886,9 +930,9 @@ include 'includes/navbar.php';
                                 $svcClean = $svcLc !== null ? (string)($svcLc['cleaning_buffer_disclosure'] ?? '') : '';
                             ?>
                             <div style="font-size:11.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:4px 8px;margin-top:5px;line-height:1.45" data-late-checkout-disclosure="1"<?= $svcRem !== null ? (' data-remaining-turnover-slots="' . $svcRem . '" data-existing-late-checkout-rooms="' . $svcUsed . '"') : '' ?>>
-                                <i class="fa-regular fa-clock"></i> <?= e((string)$svc['policy_disclosure']) ?>
+                                <i class="fa-regular fa-clock" aria-hidden="true"></i> <?= e((string)$svc['policy_disclosure']) ?>
                                 <?php if ($svcLc !== null && !empty($svcLc['available'])): ?>
-                                <span style="color:#166534;font-weight:600"> (Ngày trả phòng hiện còn <?= $svcRem ?>/<?= $svcRaw ?> suất phòng dự phòng quay vòng<?= $svcUsed > 0 ? ('; đã có ' . $svcUsed . ' phòng giữ trả muộn') : '' ?>)</span>
+                                <span style="color:#15803D;font-weight:600"> (Ngày trả phòng hiện còn <?= $svcRem ?>/<?= $svcRaw ?> suất phòng dự phòng quay vòng<?= $svcUsed > 0 ? ('; đã có ' . $svcUsed . ' phòng giữ trả muộn') : '' ?>)</span>
                                 <?php endif; ?>
                                 <?php if ($svcClean !== ''): ?>
                                 <div style="color:#78350f;font-size:11px;margin-top:2px"><?= e($svcClean) ?>.</div>
@@ -899,16 +943,17 @@ include 'includes/navbar.php';
                     </label>
                     <div style="display:flex;align-items:center;gap:10px">
                         <div style="display:flex;align-items:center;gap:4px">
-                            <span style="font-size:12px;color:#475569">SL:</span>
+                            <label for="svc_qty_<?= $sid ?>" style="font-size:12px;color:#475569;margin:0">SL:</label>
                             <input type="number"
                                    class="svc-qty-input"
                                    id="svc_qty_<?= $sid ?>"
                                    name="service_qty[<?= $sid ?>]"
                                    value="1" min="1" max="50"
                                    data-sid="<?= $sid ?>"
+                                   aria-label="Số lượng dịch vụ <?= e($svc['ten_dich_vu']) ?>"
                                    style="width:58px;padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:6px;font-size:13px;text-align:center">
                         </div>
-                        <div style="min-width:95px;text-align:right;font-size:13px;font-weight:700;color:#0f172a" id="svc_sub_<?= $sid ?>">
+                        <div class="bo-tabular" style="min-width:95px;text-align:right;font-size:13px;font-weight:700;color:#0f172a" id="svc_sub_<?= $sid ?>">
                             <?= $isFree ? '0 ₫' : formatPrice($unitPrice) ?>
                         </div>
                     </div>
@@ -918,7 +963,7 @@ include 'includes/navbar.php';
             <?php endif; ?>
         </div>
 
-        <!-- Card 4: Phương thức thanh toán theo Chính sách Khách sạn đã xác minh (BC92) -->
+        <!-- Card 4: Phương thức thanh toán theo chính sách của khách sạn -->
         <?php
         $depCalc   = calculateDepositAmountsForTotal((float)$initialDisplayTotal, $hotelDepositPolicy, (int)$rooms, (int)$soNgay);
         $polMode   = (string)($hotelDepositPolicy['mode'] ?? 'unverified');
@@ -938,21 +983,21 @@ include 'includes/navbar.php';
             </h2>
 
             <div class="tvb-policy-banner">
-                <div class="tvb-policy-row"><i class="fa-solid fa-shield-halved" style="color:#0284c7"></i><span><strong>Chính sách khách sạn áp dụng:</strong> <?= e($hotelDepositPolicy['mode_label']) ?> · <?= e($hotelDepositPolicy['collect_timing_label']) ?></span></div>
+                <div class="tvb-policy-row"><i class="fa-solid fa-shield-halved" style="color:var(--bo-primary,#0064D2)"></i><span><strong>Chính sách khách sạn áp dụng:</strong> <?= e($hotelDepositPolicy['mode_label']) ?> · <?= e($hotelDepositPolicy['collect_timing_label']) ?></span></div>
                 <?php if ($allowDeposit || $polMode === 'prepay_100'): ?>
-                <div class="tvb-policy-row"><i class="fa-regular fa-clock" style="color:#d97706"></i><span><strong>Thời hạn thanh toán cọc/trả trước:</strong> trong vòng <strong><?= (int)$hotelDepositPolicy['payment_deadline_minutes'] ?> phút</strong> · <strong>Phần còn lại:</strong> <?= e($hotelDepositPolicy['balance_timing_label']) ?></span></div>
+                <div class="tvb-policy-row"><i class="fa-regular fa-clock" style="color:#b45309"></i><span><strong>Thời hạn thanh toán cọc/trả trước:</strong> trong vòng <strong><?= (int)$hotelDepositPolicy['payment_deadline_minutes'] ?> phút</strong> · <strong>Phần còn lại:</strong> <?= e($hotelDepositPolicy['balance_timing_label']) ?></span></div>
                 <?php endif; ?>
-                <div class="tvb-policy-row"><i class="fa-solid fa-rotate-left" style="color:#16a34a"></i><span><strong>Chính sách hoàn / hủy:</strong> <?= e($hotelDepositPolicy['cancel_summary']) ?></span></div>
+                <div class="tvb-policy-row"><i class="fa-solid fa-rotate-left" style="color:#15803D"></i><span><strong>Chính sách hoàn / hủy:</strong> <?= e($hotelDepositPolicy['cancel_summary']) ?></span></div>
             </div>
 
             <div class="payment-options">
 
                 <?php if ($allowPayAtHotel): ?>
                 <!-- Option 1: Không yêu cầu đặt cọc — Thanh toán tại khách sạn -->
-                <label class="payment-option" id="opt_pay_hotel">
-                    <input type="radio" name="payment_method" value="pay_at_hotel" <?= $defaultPm === 'pay_at_hotel' ? 'checked' : '' ?>>
-                    <div class="po-icon" style="background:#f0fdf4;color:#16a34a">
-                        <i class="fa-solid fa-hotel"></i>
+                <label class="payment-option" id="opt_pay_hotel" for="pm_pay_at_hotel">
+                    <input type="radio" id="pm_pay_at_hotel" name="payment_method" value="pay_at_hotel" <?= $defaultPm === 'pay_at_hotel' ? 'checked' : '' ?>>
+                    <div class="po-icon" style="background:#f0fdf4;color:#15803D">
+                        <i class="fa-solid fa-hotel" aria-hidden="true"></i>
                     </div>
                     <div class="po-body">
                         <div class="po-title">Không yêu cầu đặt cọc — Thanh toán tại khách sạn</div>
@@ -966,55 +1011,50 @@ include 'includes/navbar.php';
                 <?php endif; ?>
 
                 <?php if ($allowDeposit): ?>
-                <!-- Option 2: Đặt cọc trực tuyến duy nhất qua VNPAY Sandbox 2.1.0 -->
-                <label class="payment-option" id="opt_vnpay_deposit">
-                    <input type="radio" name="payment_method" value="vnpay_deposit" <?= $defaultPm === 'vnpay_deposit' ? 'checked' : '' ?>>
-                    <div class="po-icon" style="background:#eef2ff;color:#1d4ed8">
-                        <i class="fa-solid fa-building-columns"></i>
+                <!-- Option 2: Đặt cọc trực tuyến qua VNPAY -->
+                <label class="payment-option" id="opt_vnpay_deposit" for="pm_vnpay_deposit">
+                    <input type="radio" id="pm_vnpay_deposit" name="payment_method" value="vnpay_deposit" <?= $defaultPm === 'vnpay_deposit' ? 'checked' : '' ?>>
+                    <div class="po-icon" style="background:#EFF6FF;color:#0064D2">
+                        <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
                     </div>
                     <div class="po-body">
-                        <div class="po-title">Đặt cọc <span id="optVnpayDepositTitleAmt"><?= formatPrice($tienCoc) ?></span> qua VNPAY <span class="po-badge po-badge--blue">VNPAY Sandbox 2.1.0</span></div>
+                        <div class="po-title">Đặt cọc <span id="optVnpayDepositTitleAmt"><?= formatPrice($tienCoc) ?></span> qua VNPAY <span class="po-badge po-badge--blue">Cổng VNPAY</span></div>
                         <div class="po-desc"><?= e($depShort) ?> · <?= e($hotelDepositPolicy['collect_timing_label']) ?> · Phần còn lại: <?= e($hotelDepositPolicy['balance_timing_label']) ?>.</div>
                     </div>
                     <div class="po-amount">
-                        <span class="po-now">Cần chuyển VNPAY: <strong style="color:#1d4ed8"><?= formatPrice($tienCoc) ?></strong></span>
+                        <span class="po-now">Thanh toán ngay: <strong style="color:#0064D2"><?= formatPrice($tienCoc) ?></strong></span>
                         <span class="po-later">Còn lại: <strong><?= formatPrice($conLai) ?></strong></span>
                     </div>
                 </label>
                 <?php endif; ?>
 
                 <?php if ($allowFullPay): ?>
-                <!-- Option 3: Thanh toán đủ 100% qua VNPAY Sandbox 2.1.0 -->
-                <label class="payment-option" id="opt_vnpay_full">
-                    <input type="radio" name="payment_method" value="vnpay_full" <?= $defaultPm === 'vnpay_full' ? 'checked' : '' ?>>
-                    <div class="po-icon" style="background:#ecfeff;color:#0e7490">
-                        <i class="fa-solid fa-credit-card"></i>
+                <!-- Option 3: Thanh toán đủ 100% qua VNPAY -->
+                <label class="payment-option" id="opt_vnpay_full" for="pm_vnpay_full">
+                    <input type="radio" id="pm_vnpay_full" name="payment_method" value="vnpay_full" <?= $defaultPm === 'vnpay_full' ? 'checked' : '' ?>>
+                    <div class="po-icon" style="background:#EFF6FF;color:#0064D2">
+                        <i class="fa-solid fa-credit-card" aria-hidden="true"></i>
                     </div>
                     <div class="po-body">
-                        <div class="po-title">Thanh toán <span id="optVnpayFullTitleAmt"><?= formatPrice($initialDisplayTotal) ?></span> qua VNPAY <span class="po-badge po-badge--blue">VNPAY Sandbox 2.1.0</span></div>
+                        <div class="po-title">Thanh toán <span id="optVnpayFullTitleAmt"><?= formatPrice($initialDisplayTotal) ?></span> qua VNPAY <span class="po-badge po-badge--blue">Cổng VNPAY</span></div>
                         <div class="po-desc"><?= e($hotelDepositPolicy['collect_timing_label']) ?> · Số tiền còn lại sau thanh toán: 0 ₫.</div>
                     </div>
                     <div class="po-amount">
-                        <span class="po-now">Cần chuyển VNPAY: <strong style="color:#0e7490"><?= formatPrice($initialDisplayTotal) ?></strong></span>
-                        <span class="po-later" style="color:#16a34a"><i class="fa-solid fa-shield-halved fa-xs"></i> Xác thực IPN</span>
+                        <span class="po-now">Thanh toán ngay: <strong style="color:#0064D2"><?= formatPrice($initialDisplayTotal) ?></strong></span>
+                        <span class="po-later" style="color:#15803D"><i class="fa-solid fa-shield-halved fa-xs" aria-hidden="true"></i> Xác nhận tự động</span>
                     </div>
                 </label>
                 <?php endif; ?>
 
             </div><!-- /.payment-options -->
 
-            <!-- Tóm tắt 4 chỉ tiêu bắt buộc: Tổng tiền, Tỷ lệ/Số tiền cọc, Tiền cần chuyển VNPAY, Số tiền còn lại & Thời hạn -->
-            <div class="payment-summary-box" id="paymentSummaryBox">
+            <!-- Lịch trình thanh toán gọn (tổng chi tiết hiển thị nhất quán tại cột Tóm tắt bên phải) -->
+            <div class="payment-summary-box payment-summary-box--compact" id="paymentSummaryBox">
+                <span id="psbGrandTotal" class="sr-only"><?= formatPrice($initialDisplayTotal) ?></span>
                 <div class="psb-row">
-                    <span>Tổng tiền đặt phòng</span>
-                    <span id="psbGrandTotal" style="font-weight:700"><?= formatPrice($initialDisplayTotal) ?></span>
-                </div>
-                <div class="psb-row">
-                    <span>Chính sách / Tỷ lệ cọc áp dụng</span>
+                    <span>Chính sách đặt cọc áp dụng</span>
                     <span id="psbDepositPolicyInfo" style="font-weight:600;color:#334155">
-                        <?php if ($polMode === 'deposit_percent'): ?>
-                            <?= e($depShort) ?> (<?= formatPrice($tienCoc) ?>)
-                        <?php elseif ($polMode === 'deposit_fixed'): ?>
+                        <?php if ($polMode === 'deposit_percent' || $polMode === 'deposit_fixed'): ?>
                             <?= e($depShort) ?> (<?= formatPrice($tienCoc) ?>)
                         <?php elseif ($polMode === 'prepay_100'): ?>
                             Thanh toán trước 100%
@@ -1024,31 +1064,36 @@ include 'includes/navbar.php';
                     </span>
                 </div>
                 <div class="psb-row psb-highlight" id="psbPayRow" style="display:flex">
-                    <span id="psbPayLabel"><?= $defaultPm === 'pay_at_hotel' ? 'Số tiền cần chuyển qua VNPAY' : 'Tiền cần chuyển qua VNPAY' ?></span>
-                    <span id="psbPayAmt" style="color:#1d4ed8;font-weight:700"><?= formatPrice($defaultPm === 'pay_at_hotel' ? 0 : ($defaultPm === 'vnpay_deposit' ? $tienCoc : $initialDisplayTotal)) ?></span>
+                    <span id="psbPayLabel"><?= $defaultPm === 'pay_at_hotel' ? 'Thanh toán trực tuyến ngay' : 'Cần thanh toán qua VNPAY ngay' ?></span>
+                    <span id="psbPayAmt" class="bo-tabular" style="color:var(--bo-primary,#0064D2);font-weight:700"><?= formatPrice($defaultPm === 'pay_at_hotel' ? 0 : ($defaultPm === 'vnpay_deposit' ? $tienCoc : $initialDisplayTotal)) ?></span>
                 </div>
                 <div class="psb-row" id="psbNowRow">
-                    <span id="psbNowLabel">Số tiền còn lại (<?= e($hotelDepositPolicy['balance_timing_label']) ?>)</span>
-                    <span id="psbNowAmt" style="font-weight:700;color:#ea580c"><?= formatPrice($defaultPm === 'pay_at_hotel' ? $initialDisplayTotal : ($defaultPm === 'vnpay_deposit' ? $conLai : 0)) ?></span>
+                    <span id="psbNowLabel">Phần còn lại (<?= e($hotelDepositPolicy['balance_timing_label']) ?>)</span>
+                    <span id="psbNowAmt" class="bo-tabular" style="font-weight:700;color:var(--bo-cta-text,#C2410C)"><?= formatPrice($defaultPm === 'pay_at_hotel' ? $initialDisplayTotal : ($defaultPm === 'vnpay_deposit' ? $conLai : 0)) ?></span>
                 </div>
                 <div class="psb-row" style="font-size:12px;color:#475569">
                     <span>Thời hạn thanh toán</span>
                     <span>
                         <?php if ($allowDeposit || $polMode === 'prepay_100'): ?>
-                            Hạn chuyển VNPAY trong vòng <?= (int)$hotelDepositPolicy['payment_deadline_minutes'] ?> phút · Phần còn lại: <?= e($hotelDepositPolicy['balance_timing_label']) ?>
+                            Trong vòng <?= (int)$hotelDepositPolicy['payment_deadline_minutes'] ?> phút · Phần còn lại: <?= e($hotelDepositPolicy['balance_timing_label']) ?>
                         <?php else: ?>
                             <?= e($hotelDepositPolicy['collect_timing_label']) ?>
                         <?php endif; ?>
                     </span>
                 </div>
             </div>
+            <?php if ($allowDeposit || $allowFullPay): ?>
+            <p style="margin:8px 0 0;font-size:12px;color:var(--bo-text-muted,#475569)">
+                <i class="fa-solid fa-lock fa-xs" aria-hidden="true"></i> Giao dịch trực tuyến được xử lý an toàn qua cổng VNPAY (môi trường kiểm thử) và chỉ xác nhận hoàn tất sau khi cổng thanh toán phản hồi thành công.
+            </p>
+            <?php endif; ?>
 
         </div><!-- /#paymentCard -->
 
         <!-- Card 5: Điều khoản -->
         <div class="booking-card booking-card--terms">
-            <label class="booking-terms-label">
-                <input type="checkbox" name="agree_terms" value="1" required>
+            <label class="booking-terms-label" for="agree_terms">
+                <input type="checkbox" id="agree_terms" name="agree_terms" value="1" required>
                 <span>Tôi đồng ý với <a href="<?= BASE_URL ?>chinh-sach-huy.php" target="_blank">chính sách đặt phòng</a> và <a href="<?= BASE_URL ?>chinh-sach-huy.php" target="_blank">chính sách hủy</a> của khách sạn.</span>
             </label>
         </div>
@@ -1120,15 +1165,15 @@ include 'includes/navbar.php';
                     <span>Thuế &amp; phí (<?= e($taxFeePctLabel) ?>%)</span>
                     <span><?= formatPrice($thuePhi) ?></span>
                 </div>
-                <div class="bs-price-row" id="bsDiscountRow" style="display:<?= $initialAutoCampaignDiscount > 0 ? 'flex' : 'none' ?>;color:#16a34a;font-weight:600">
+                <div class="bs-price-row" id="bsDiscountRow" style="display:<?= $initialAutoCampaignDiscount > 0 ? 'flex' : 'none' ?>;color:#15803D;font-weight:600">
                     <span>Giảm giá (<span id="bsCouponLabel"><?= $initialAutoCampaignDiscount > 0 ? e((string)($autoCampaignPromo['label'] ?? '')) : '' ?></span>)</span>
                     <span id="bsDiscountAmt">-<?= formatPrice($initialAutoCampaignDiscount) ?></span>
                 </div>
-                <div class="bs-price-row" id="bsTierDiscountRow" style="display:<?= $initialTierDiscount > 0 ? 'flex' : 'none' ?>;color:#0284c7;font-weight:600">
+                <div class="bs-price-row" id="bsTierDiscountRow" style="display:<?= $initialTierDiscount > 0 ? 'flex' : 'none' ?>;color:var(--bo-primary,#0064D2);font-weight:600">
                     <span>Ưu đãi hạng (<span id="bsTierLabel"><?= e((string)($tierDiscountInfo['tier_name'] ?? '')) ?></span>)</span>
                     <span id="bsTierDiscountAmt">-<?= formatPrice($initialTierDiscount) ?></span>
                 </div>
-                <div class="bs-price-row" id="bsLoyaltyRow" style="display:none;color:#059669;font-weight:600">
+                <div class="bs-price-row" id="bsLoyaltyRow" style="display:none;color:#15803D;font-weight:600">
                     <span>Điểm thưởng (<span id="bsLoyaltyPtsLabel">0</span> điểm)</span>
                     <span id="bsLoyaltyAmt">-0 ₫</span>
                 </div>
@@ -1150,7 +1195,7 @@ include 'includes/navbar.php';
                     <input type="text" name="coupon_code" id="couponCodeInput" placeholder="Nhập mã giảm giá"
                            style="flex:1;min-width:0;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13px;text-transform:uppercase">
                     <button type="button" id="btnCheckCoupon"
-                            style="padding:8px 12px;border:none;border-radius:8px;background:#0284c7;color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">
+                            style="padding:8px 12px;border:none;border-radius:8px;background:var(--bo-primary,#0064D2);color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">
                         Áp dụng
                     </button>
                 </div>
@@ -1198,12 +1243,12 @@ include 'includes/navbar.php';
                         <i class="fa-solid <?= e($loyaltyTierIcon) ?>"></i> <?= e($loyaltyTierName) ?> · <?= number_format($loyaltyAvailablePoints) ?> điểm
                     </span>
                     <?php else: ?>
-                    <span style="font-size:11px;font-weight:600;color:#64748b">Thành viên</span>
+                    <span style="font-size:11px;font-weight:600;color:#475569">Thành viên</span>
                     <?php endif; ?>
                 </div>
                 <?php if (!$isLoggedIn): ?>
                 <div style="font-size:11.8px;color:#475569;line-height:1.45">
-                    <a href="<?= BASE_URL ?>dang-nhap.php?redirect=<?= urlencode($_SERVER['REQUEST_URI']) ?>" style="color:#0284c7;font-weight:600">Đăng nhập</a>
+                    <a href="<?= BASE_URL ?>dang-nhap.php?redirect=<?= urlencode($_SERVER['REQUEST_URI']) ?>" style="color:var(--bo-primary,#0064D2);font-weight:600">Đăng nhập</a>
                     để đổi điểm thưởng (<strong>1 điểm = 100 ₫</strong>, tối đa <strong>10% tiền phòng</strong>).
                 </div>
                 <?php elseif ($loyaltyAvailablePoints > 0 && $loyaltyMaxRedeemablePts > 0): ?>
@@ -1216,14 +1261,14 @@ include 'includes/navbar.php';
                            style="margin-top:2px;width:15px;height:15px;accent-color:#d97706">
                     <span>
                         Dùng <strong id="loyaltyUsePtsText"><?= number_format($loyaltyMaxRedeemablePts) ?> điểm</strong>
-                        (giảm <strong id="loyaltyUseAmtText" style="color:#059669"><?= formatPrice($loyaltyPreviewDiscount) ?></strong>)
+                        (giảm <strong id="loyaltyUseAmtText" style="color:#15803D"><?= formatPrice($loyaltyPreviewDiscount) ?></strong>)
                     </span>
                 </label>
                 <div style="margin-top:5px;font-size:11.2px;color:#78350f;line-height:1.4">
                     Tỷ lệ <strong>1 điểm = 100 ₫</strong> · Trần tối đa 10% tiền phòng (<?= formatPrice($loyaltyMaxCapVnd) ?>).<?php if ($loyaltyRedeemedPoints > 0): ?> Đã tích <?= number_format($loyaltyEarnedPoints) ?> · Đã đổi <?= number_format($loyaltyRedeemedPoints) ?> điểm.<?php endif; ?>
                 </div>
                 <?php else: ?>
-                <label for="useLoyaltyPointsInput" style="display:flex;align-items:flex-start;gap:8px;cursor:not-allowed;margin:0;font-size:12.2px;color:#64748b;line-height:1.4">
+                <label for="useLoyaltyPointsInput" style="display:flex;align-items:flex-start;gap:8px;cursor:not-allowed;margin:0;font-size:12.2px;color:#475569;line-height:1.4">
                     <input type="checkbox"
                            name="use_loyalty_points"
                            id="useLoyaltyPointsInput"
@@ -1238,7 +1283,7 @@ include 'includes/navbar.php';
                         <?php endif; ?>
                     </span>
                 </label>
-                <div style="margin-top:4px;font-size:11.2px;color:#64748b;line-height:1.4">
+                <div style="margin-top:4px;font-size:11.2px;color:#475569;line-height:1.4">
                     Tích 1 điểm / 10.000 ₫ cho mỗi đơn đã trả phòng &amp; thanh toán đủ (1 điểm = 100 ₫, tối đa 10% tiền phòng).
                 </div>
                 <?php endif; ?>
@@ -1256,7 +1301,7 @@ include 'includes/navbar.php';
                 </div>
                 <div class="tvb-pay-split__row">
                     <span id="bsPayLaterLabel">Còn lại (<?= e($hotelDepositPolicy['balance_timing_label']) ?>)</span>
-                    <strong id="bsPayLaterAmt" style="color:#ea580c"><?= formatPrice($defaultPm === 'pay_at_hotel' ? $initialDisplayTotal : ($defaultPm === 'vnpay_deposit' ? $conLai : 0)) ?></strong>
+                    <strong id="bsPayLaterAmt" style="color:var(--bo-cta-text,#C2410C)"><?= formatPrice($defaultPm === 'pay_at_hotel' ? $initialDisplayTotal : ($defaultPm === 'vnpay_deposit' ? $conLai : 0)) ?></strong>
                 </div>
             </div>
 
@@ -1283,7 +1328,7 @@ include 'includes/navbar.php';
 
 <?php endif; ?>
 </div><!-- /.booking-container -->
-</div><!-- /.booking-page -->
+</main><!-- /.booking-page -->
 
 <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 var BASE_ROOM_TOTAL = <?= json_encode((float)($tienPhong ?? 0)) ?>;
@@ -1501,7 +1546,7 @@ function updatePaymentUI(method) {
         payRow.style.display = 'flex';
         payLabel.textContent = 'Số tiền cần chuyển qua VNPAY';
         payAmt.textContent   = '0 ₫';
-        payAmt.style.color   = '#16a34a';
+        payAmt.style.color   = '#15803D';
         if (bsNowAmt)   bsNowAmt.textContent   = '0 ₫';
         if (bsLaterAmt) bsLaterAmt.textContent = fmt(TONG_TIEN);
         if (submitBtn) submitBtn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Xác nhận đặt phòng (0 ₫ cọc)';
@@ -1555,7 +1600,7 @@ function applyCouponCheck() {
                 MANUAL_COUPON_APPLIED = true;
                 MANUAL_COUPON_LABEL = data.code || code.toUpperCase();
                 CURRENT_DISCOUNT = parseFloat(data.discount || 0) || 0;
-                msgEl.style.color = '#16a34a';
+                msgEl.style.color = '#15803D';
                 msgEl.textContent = data.message || 'Áp dụng mã thành công.';
             } else {
                 MANUAL_COUPON_APPLIED = false;
@@ -1622,15 +1667,15 @@ document.addEventListener('DOMContentLoaded', function() {
         row.className = 'bo-stay-guest-row';
         row.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;padding:10px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;position:relative';
         row.innerHTML = ''
-            + '<div><label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Họ tên khách #' + (idx + 1) + '</label>'
-            + '<input type="text" name="guests_list[' + idx + '][ho_ten]" class="bo-g-name" placeholder="Họ tên khách lưu trú" maxlength="100" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px"></div>'
-            + '<div><label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">CCCD / Hộ chiếu</label>'
-            + '<input type="text" name="guests_list[' + idx + '][so_giay_to]" class="bo-g-id" placeholder="Tùy chọn" maxlength="50" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px"></div>'
-            + '<div><label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Quốc tịch</label>'
-            + '<input type="text" name="guests_list[' + idx + '][quoc_tich]" class="bo-g-nation" value="Việt Nam" maxlength="100" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px"></div>'
-            + '<div style="display:flex;gap:6px;align-items:flex-end"><div style="flex:1"><label style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Ngày sinh</label>'
-            + '<input type="date" name="guests_list[' + idx + '][ngay_sinh]" class="bo-g-dob" max="<?= e(date('Y-m-d')) ?>" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px"></div>'
-            + '<button type="button" class="bo-rm-guest-btn" title="Xóa dòng" style="height:33px;padding:0 9px;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;cursor:pointer"><i class="fa-solid fa-xmark"></i></button></div>';
+            + '<div><label for="guest_' + idx + '_name" style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Họ tên khách #' + (idx + 1) + '</label>'
+            + '<input type="text" id="guest_' + idx + '_name" name="guests_list[' + idx + '][ho_ten]" class="bo-g-name" placeholder="Họ tên khách lưu trú" maxlength="100" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px"></div>'
+            + '<div><label for="guest_' + idx + '_id" style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">CCCD / Hộ chiếu</label>'
+            + '<input type="text" id="guest_' + idx + '_id" name="guests_list[' + idx + '][so_giay_to]" class="bo-g-id" placeholder="Tùy chọn" maxlength="50" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px"></div>'
+            + '<div><label for="guest_' + idx + '_nation" style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Quốc tịch</label>'
+            + '<input type="text" id="guest_' + idx + '_nation" name="guests_list[' + idx + '][quoc_tich]" class="bo-g-nation" value="Việt Nam" maxlength="100" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px"></div>'
+            + '<div style="display:flex;gap:6px;align-items:flex-end"><div style="flex:1"><label for="guest_' + idx + '_dob" style="display:block;font-size:11.5px;font-weight:600;color:#475569;margin-bottom:3px">Ngày sinh</label>'
+            + '<input type="date" id="guest_' + idx + '_dob" name="guests_list[' + idx + '][ngay_sinh]" class="bo-g-dob" max="<?= e(date('Y-m-d')) ?>" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px"></div>'
+            + '<button type="button" class="bo-rm-guest-btn" aria-label="Xóa dòng khách #' + (idx + 1) + '" title="Xóa dòng" style="height:33px;padding:0 9px;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;cursor:pointer"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>';
         guestsContainer.appendChild(row);
         var rmBtn = row.querySelector('.bo-rm-guest-btn');
         if (rmBtn) rmBtn.addEventListener('click', function(){ row.remove(); });

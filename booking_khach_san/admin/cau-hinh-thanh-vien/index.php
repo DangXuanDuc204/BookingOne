@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $res = boSaveMemberTierConfig($db, $actorId, $actorRole, $payload);
             $_SESSION['bo_tier_cfg_flash'] = !empty($res['success'])
-                ? ['ok' => 'Đã tắt toàn bộ cờ kích hoạt ưu đãi thương mại (Kich_Hoat = 0) trên tất cả 4 hạng thành viên.']
+                ? ['ok' => 'Đã tắt toàn bộ trạng thái kích hoạt ưu đãi thương mại trên tất cả 4 hạng thành viên.']
                 : ['err' => (string)($res['message'] ?? 'Không thể cập nhật.')];
             header('Location: ' . BASE_URL . 'admin/cau-hinh-thanh-vien/');
             exit;
@@ -210,17 +210,17 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <span class="ha-eyebrow"><i class="fa-solid fa-crown"></i> QUẢN TRỊ CHÍNH SÁCH THƯƠNG MẠI · ADMIN TỔNG</span>
             <h1>Cấu hình Hạng thành viên &amp; Ưu đãi Điểm thưởng</h1>
             <p>
-                Quản lý tập trung bảng <code>CAU_HINH_HANG_THANH_VIEN</code>: ngưỡng điểm từng hạng, công tắc phê duyệt thương mại (<code>Kich_Hoat</code>),
+                Quản lý tập trung cấu hình hạng thành viên: ngưỡng điểm từng hạng, công tắc phê duyệt kích hoạt thương mại,
                 tỷ lệ chiết khấu đặt phòng theo hạng và chính sách gia hạn hủy miễn phí / hoàn tiền ưu đãi. Mọi thay đổi đều được ghi nhật ký kiểm toán bảo mật.
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <?php if ($activeTiersCount > 0): ?>
-            <form method="POST" action="" style="margin:0" data-confirm-submit="Tắt ngay toàn bộ cờ Kich_Hoat thương mại trên tất cả 4 hạng về 0?">
+            <form method="POST" action="" style="margin:0" data-confirm-submit="Tắt ngay toàn bộ trạng thái kích hoạt ưu đãi thương mại trên tất cả 4 hạng?">
                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="disable_all_commercial">
-                <button type="submit" class="ha-btn ha-btn--outline ha-btn--sm" style="border-color:#dc2626;color:#dc2626">
-                    <i class="fa-solid fa-power-off"></i> Tắt toàn bộ ưu đãi (Kich_Hoat=0)
+                <button type="submit" class="ha-btn ha-btn--outline ha-btn--sm" style="border-color:#B91C1C;color:#B91C1C">
+                    <i class="fa-solid fa-power-off"></i> Tắt toàn bộ ưu đãi thương mại
                 </button>
             </form>
             <?php endif; ?>
@@ -234,40 +234,40 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     </section>
 
     <?php if ($flashOk !== ''): ?>
-    <div class="ha-alert ha-alert--ok" role="status" style="margin-bottom:14px">
-        <i class="fa-solid fa-circle-check"></i> <?= e($flashOk) ?>
+    <div class="ha-alert ha-alert--success" role="status" style="margin-bottom:14px">
+        <i class="fa-solid fa-circle-check"></i> <div><?= e($flashOk) ?></div>
     </div>
     <?php endif; ?>
     <?php if ($flashErr !== ''): ?>
-    <div class="ha-alert ha-alert--err" role="alert" style="margin-bottom:14px">
-        <i class="fa-solid fa-circle-exclamation"></i> <?= e($flashErr) ?>
+    <div class="ha-alert ha-alert--error" role="alert" style="margin-bottom:14px">
+        <i class="fa-solid fa-circle-exclamation"></i> <div><?= e($flashErr) ?></div>
     </div>
     <?php endif; ?>
 
-    <!-- ═══ 4 KPI CARDS ═══ -->
-    <section class="ha-grad-grid-4">
-        <div class="ha-grad-kpi ha-grad--blue">
-            <div class="ha-grad-lbl">Số hạng thành viên</div>
-            <div class="ha-grad-val"><?= count($tiers) ?></div>
-            <div class="ha-grad-sub">Khách hàng hệ thống: <?= $fmtNum($totalMembersCount) ?> tài khoản</div>
+    <!-- ═══ 4 CALM NEUTRAL WHITE KPI CARDS ═══ -->
+    <section class="adm-stat-strip-4" aria-label="Tổng quan hạng thành viên">
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Số hạng thành viên</span><span class="adm-stat-ico"><i class="fa-solid fa-medal"></i></span></div>
+            <div class="adm-stat-val"><?= count($tiers) ?></div>
+            <div class="adm-stat-sub">Khách hàng hệ thống: <?= $fmtNum($totalMembersCount) ?> tài khoản</div>
         </div>
-        <div class="ha-grad-kpi <?= $activeTiersCount > 0 ? 'ha-grad--emerald' : 'ha-grad--amber' ?>">
-            <div class="ha-grad-lbl">Hạng đang kích hoạt thương mại</div>
-            <div class="ha-grad-val"><?= $activeTiersCount ?> <span style="font-size:15px;opacity:.85">/ <?= count($tiers) ?></span></div>
-            <div class="ha-grad-sub">
+        <div class="adm-stat-card<?= $activeTiersCount === 0 ? ' ha-kpi-accent--warn' : '' ?>">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Hạng đang kích hoạt thương mại</span><span class="adm-stat-ico"><i class="fa-solid fa-toggle-on"></i></span></div>
+            <div class="adm-stat-val"><?= $activeTiersCount ?> <span style="font-size:14px;font-weight:600;color:#64748b">/ <?= count($tiers) ?></span></div>
+            <div class="adm-stat-sub">
                 Giảm giá bật: <?= $activeDiscountCount ?> · Chính sách hủy bật: <?= $activeCancelPolicyCount ?>
             </div>
         </div>
-        <div class="ha-grad-kpi ha-grad--teal">
-            <div class="ha-grad-lbl">Điểm thưởng đang lưu hành</div>
-            <div class="ha-grad-val"><?= $fmtNum($totalCirculatingPts) ?></div>
-            <div class="ha-grad-sub">Sổ cái LICH_SU_DIEM_THUONG: <?= $fmtNum($totalLedgerTxCount) ?> giao dịch</div>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Điểm thưởng đang lưu hành</span><span class="adm-stat-ico"><i class="fa-solid fa-coins"></i></span></div>
+            <div class="adm-stat-val"><?= $fmtNum($totalCirculatingPts) ?></div>
+            <div class="adm-stat-sub">Sổ lịch sử điểm thưởng: <?= $fmtNum($totalLedgerTxCount) ?> giao dịch</div>
         </div>
-        <div class="ha-grad-kpi ha-grad--violet">
-            <div class="ha-grad-lbl">Chế độ an toàn thương mại</div>
-            <div class="ha-grad-val" style="font-size:19px"><?= $activeTiersCount === 0 ? 'Chờ phê duyệt (0%)' : 'Đang áp dụng động' ?></div>
-            <div class="ha-grad-sub">
-                <?= $activeTiersCount === 0 ? 'Tất cả Kich_Hoat=0 · Không áp dụng giảm giá mặc định' : 'Áp dụng trực tiếp từ bảng cấu hình' ?>
+        <div class="adm-stat-card">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Chế độ an toàn thương mại</span><span class="adm-stat-ico"><i class="fa-solid fa-shield-halved"></i></span></div>
+            <div class="adm-stat-val" style="font-size:18px"><?= $activeTiersCount === 0 ? 'Chờ phê duyệt (0%)' : 'Đang áp dụng động' ?></div>
+            <div class="adm-stat-sub">
+                <?= $activeTiersCount === 0 ? 'Trạng thái kích hoạt = Tắt · Không giảm giá mặc định' : 'Áp dụng trực tiếp theo cấu hình đã lưu' ?>
             </div>
         </div>
     </section>
@@ -279,9 +279,9 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <div style="font-size:13px;line-height:1.55">
                 <strong>Nguyên tắc kích hoạt 2 lớp (An toàn thương mại):</strong>
                 Một ưu đãi chỉ thực sự có hiệu lực tại bước đặt phòng / hủy phòng khi <strong>CẢ HAI</strong> điều kiện được bật:
-                (1) Công tắc tổng của hạng <code>Kich_Hoat = 1</code> VÀ
-                (2) Công tắc nhánh tương ứng (<code>Kich_Hoat_Giam_Gia = 1</code> với <code>Ty_Le_Giam_Gia &gt; 0</code>, hoặc <code>Kich_Hoat_Chinh_Sach_Huy = 1</code>).
-                Khi <code>Kich_Hoat = 0</code>, hệ thống luôn trả về mức giảm giá hạng = <strong>0 ₫</strong> và áp dụng nguyên trạng chính sách hủy cơ sở của khách sạn.
+                (1) Công tắc kích hoạt tổng của hạng đang <strong>Bật</strong> VÀ
+                (2) Công tắc nhánh tương ứng đang <strong>Bật</strong> (Công tắc ưu đãi giảm giá với tỷ lệ &gt; 0%, hoặc Công tắc ưu đãi hủy phòng).
+                Khi trạng thái kích hoạt hạng đang <strong>Tắt</strong>, hệ thống luôn áp dụng mức giảm giá hạng = <strong>0 ₫</strong> và giữ nguyên chính sách hủy tiêu chuẩn của khách sạn.
             </div>
         </div>
     </section>
@@ -290,22 +290,34 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <section class="ha-card">
         <div class="ha-card-head">
             <div>
-                <span class="ha-eyebrow"><i class="fa-solid fa-sliders"></i> CAU_HINH_HANG_THANH_VIEN</span>
+                <span class="ha-eyebrow"><i class="fa-solid fa-sliders"></i> CẤU HÌNH HẠNG THÀNH VIÊN</span>
                 <h2 class="ha-card-title">Thiết lập thông số từng Hạng thành viên</h2>
                 <p class="ha-card-sub">
                     Ngưỡng điểm phải tăng dần nghiêm ngặt giữa các hạng (Đồng = 0). Tỷ lệ giảm giá tối đa 50%; số giờ gia hạn hủy miễn phí từ 0 đến 168 giờ (giảm mốc giờ yêu cầu trước check-in, VD: khách sạn yêu cầu 72h + ưu đãi 24h =&gt; thành viên được hủy miễn phí đến trước 48h).
                 </p>
             </div>
             <span class="ha-badge <?= $activeTiersCount === 0 ? 'ha-badge--amber' : 'ha-badge--green' ?>">
-                <?= $activeTiersCount === 0 ? 'Kich_Hoat = 0 (Mặc định an toàn)' : ($activeTiersCount . ' hạng đang kích hoạt') ?>
+                <?= $activeTiersCount === 0 ? 'Trạng thái kích hoạt hạng = Tắt (Mặc định an toàn)' : ($activeTiersCount . ' hạng đang kích hoạt') ?>
             </span>
         </div>
 
+        <style>
+            .adm-tier-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 16px;
+            }
+            @media (max-width: 768px) {
+                .adm-tier-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
         <form method="POST" action="">
             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
             <input type="hidden" name="action" value="save_all_tiers">
 
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
+            <div class="adm-tier-grid">
                 <?php foreach ($tiers as $t):
                     $code       = (string)$t['ma_hang'];
                     $memCnt     = (int)($memberCountsByTier[$code] ?? 0);
@@ -330,81 +342,75 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 </div>
                             </div>
                         </div>
-                        <span class="ha-badge <?= $khOn ? 'ha-badge--green' : 'ha-badge--gray' ?>">
-                            <?= $khOn ? 'Kich_Hoat=1' : 'Kich_Hoat=0' ?>
+                        <span class="ha-badge <?= $khOn ? 'ha-badge--green' : 'ha-badge--slate' ?>">
+                            <?= $khOn ? 'Đang kích hoạt' : 'Đang tắt' ?>
                         </span>
                     </div>
 
                     <div style="display:grid;grid-template-columns:1fr 130px;gap:10px">
                         <div>
-                            <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px">Tên hiển thị</label>
-                            <input type="text" name="tiers[<?= e($code) ?>][ten_hien_thi]" maxlength="80" required
-                                   value="<?= e((string)$t['ten_hien_thi']) ?>"
-                                   style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px">
+                            <label class="ha-label" for="tierName_<?= e($code) ?>">Tên hiển thị</label>
+                            <input id="tierName_<?= e($code) ?>" type="text" name="tiers[<?= e($code) ?>][ten_hien_thi]" maxlength="80" required
+                                   value="<?= e((string)$t['ten_hien_thi']) ?>" class="ha-input">
                         </div>
                         <div>
-                            <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px">Điểm tối thiểu</label>
-                            <input type="number" name="tiers[<?= e($code) ?>][diem_toi_thieu]" min="0" max="10000000" step="1" required
-                                   value="<?= (int)$t['diem_toi_thieu'] ?>" <?= $code === 'bronze' ? 'readonly style="width:100%;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;background:#f8fafc;color:#64748b"' : 'style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px"' ?>>
+                            <label class="ha-label" for="tierPts_<?= e($code) ?>">Điểm tối thiểu</label>
+                            <input id="tierPts_<?= e($code) ?>" type="number" name="tiers[<?= e($code) ?>][diem_toi_thieu]" min="0" max="10000000" step="1" required
+                                   value="<?= (int)$t['diem_toi_thieu'] ?>" <?= $code === 'bronze' ? 'readonly class="ha-input" style="background:#f8fafc;color:#64748b"' : 'class="ha-input"' ?>>
                         </div>
                     </div>
 
-                    <!-- Công tắc tổng Kich_Hoat -->
-                    <label style="display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:10px;background:<?= $khOn ? '#dcfce7' : '#f8fafc' ?>;border:1px solid <?= $khOn ? '#86efac' : '#e2e8f0' ?>;cursor:pointer;font-size:13px;font-weight:700;color:#0f172a">
-                        <input type="checkbox" name="tiers[<?= e($code) ?>][kich_hoat]" value="1" <?= $khOn ? 'checked' : '' ?> style="width:16px;height:16px">
-                        <span>Kích hoạt ưu đãi thương mại cho hạng này (<code>Kich_Hoat</code>)</span>
+                    <!-- Công tắc kích hoạt tổng -->
+                    <label for="tierActive_<?= e($code) ?>" style="display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:10px;background:<?= $khOn ? '#f0fdf4' : '#f8fafc' ?>;border:1px solid <?= $khOn ? '#bbf7d0' : '#e2e8f0' ?>;cursor:pointer;font-size:13px;font-weight:700;color:#0f172a">
+                        <input id="tierActive_<?= e($code) ?>" type="checkbox" name="tiers[<?= e($code) ?>][kich_hoat]" value="1" <?= $khOn ? 'checked' : '' ?> style="width:16px;height:16px">
+                        <span>Kích hoạt ưu đãi thương mại cho hạng này</span>
                     </label>
 
                     <!-- Nhóm Chiết khấu đặt phòng -->
                     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
-                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.6px;font-weight:700;color:#1e293b;margin-bottom:8px">
-                            <input type="checkbox" name="tiers[<?= e($code) ?>][kich_hoat_giam_gia]" value="1" <?= $ggOn ? 'checked' : '' ?> style="width:15px;height:15px">
-                            <span>Bật giảm giá đặt phòng theo hạng (<code>Kich_Hoat_Giam_Gia</code>)</span>
+                        <label for="tierDiscOn_<?= e($code) ?>" style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.6px;font-weight:700;color:#1e293b;margin-bottom:8px">
+                            <input id="tierDiscOn_<?= e($code) ?>" type="checkbox" name="tiers[<?= e($code) ?>][kich_hoat_giam_gia]" value="1" <?= $ggOn ? 'checked' : '' ?> style="width:15px;height:15px">
+                            <span>Công tắc ưu đãi giảm giá đặt phòng theo hạng</span>
                         </label>
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
                             <div>
-                                <label style="display:block;font-size:11.5px;color:#475569;margin-bottom:3px">Tỷ lệ giảm (% · 0–50)</label>
-                                <input type="number" name="tiers[<?= e($code) ?>][ty_le_giam_gia]" min="0" max="50" step="0.5"
-                                       value="<?= e(number_format((float)$t['ty_le_giam_gia'], 2, '.', '')) ?>"
-                                       style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px">
+                                <label class="ha-label" for="tierDiscPct_<?= e($code) ?>" style="font-size:11.5px">Tỷ lệ giảm (% · 0–50)</label>
+                                <input id="tierDiscPct_<?= e($code) ?>" type="number" name="tiers[<?= e($code) ?>][ty_le_giam_gia]" min="0" max="50" step="0.5"
+                                       value="<?= e(number_format((float)$t['ty_le_giam_gia'], 2, '.', '')) ?>" class="ha-input">
                             </div>
                             <div>
-                                <label style="display:block;font-size:11.5px;color:#475569;margin-bottom:3px">Giảm tối đa (VNĐ · 0=không trần)</label>
-                                <input type="number" name="tiers[<?= e($code) ?>][giam_toi_da]" min="0" max="50000000" step="1000"
-                                       value="<?= e(number_format((float)$t['giam_toi_da'], 0, '.', '')) ?>"
-                                       style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px">
+                                <label class="ha-label" for="tierDiscCap_<?= e($code) ?>" style="font-size:11.5px">Giảm tối đa (VNĐ · 0=không trần)</label>
+                                <input id="tierDiscCap_<?= e($code) ?>" type="number" name="tiers[<?= e($code) ?>][giam_toi_da]" min="0" max="50000000" step="1000"
+                                       value="<?= e(number_format((float)$t['giam_toi_da'], 0, '.', '')) ?>" class="ha-input">
                             </div>
                         </div>
                     </div>
 
                     <!-- Nhóm Chính sách hủy -->
                     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
-                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.6px;font-weight:700;color:#1e293b;margin-bottom:8px">
-                            <input type="checkbox" name="tiers[<?= e($code) ?>][kich_hoat_chinh_sach_huy]" value="1" <?= $huyOn ? 'checked' : '' ?> style="width:15px;height:15px">
-                            <span>Bật chính sách hủy ưu đãi (<code>Kich_Hoat_Chinh_Sach_Huy</code>)</span>
+                        <label for="tierCancelOn_<?= e($code) ?>" style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.6px;font-weight:700;color:#1e293b;margin-bottom:8px">
+                            <input id="tierCancelOn_<?= e($code) ?>" type="checkbox" name="tiers[<?= e($code) ?>][kich_hoat_chinh_sach_huy]" value="1" <?= $huyOn ? 'checked' : '' ?> style="width:15px;height:15px">
+                            <span>Công tắc ưu đãi hủy phòng</span>
                         </label>
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
                             <div>
-                                <label style="display:block;font-size:11.5px;color:#475569;margin-bottom:3px">Giờ hủy miễn phí thêm (0–168h)</label>
-                                <input type="number" name="tiers[<?= e($code) ?>][gio_huy_mien_phi_them]" min="0" max="168" step="1"
-                                       value="<?= (int)$t['gio_huy_mien_phi_them'] ?>"
-                                       style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px">
+                                <label class="ha-label" for="tierCancelHrs_<?= e($code) ?>" style="font-size:11.5px">Giờ hủy miễn phí thêm (0–168h)</label>
+                                <input id="tierCancelHrs_<?= e($code) ?>" type="number" name="tiers[<?= e($code) ?>][gio_huy_mien_phi_them]" min="0" max="168" step="1"
+                                       value="<?= (int)$t['gio_huy_mien_phi_them'] ?>" class="ha-input">
                             </div>
                             <div>
-                                <label style="display:block;font-size:11.5px;color:#475569;margin-bottom:3px">Sàn % hoàn khi hủy muộn (trống=gốc)</label>
-                                <input type="number" name="tiers[<?= e($code) ?>][ty_le_hoan_tien_uu_dai]" min="0" max="100" step="1"
+                                <label class="ha-label" for="tierCancelPct_<?= e($code) ?>" style="font-size:11.5px">Sàn % hoàn khi hủy muộn (trống=gốc)</label>
+                                <input id="tierCancelPct_<?= e($code) ?>" type="number" name="tiers[<?= e($code) ?>][ty_le_hoan_tien_uu_dai]" min="0" max="100" step="1"
                                        value="<?= $t['ty_le_hoan_tien_uu_dai'] !== null ? e(number_format((float)$t['ty_le_hoan_tien_uu_dai'], 2, '.', '')) : '' ?>"
-                                       placeholder="Theo KS"
-                                       style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px">
+                                       placeholder="Theo KS" class="ha-input">
                             </div>
                         </div>
                     </div>
 
                     <div>
-                        <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px">Mô tả quyền lợi hiển thị cho khách</label>
-                        <input type="text" name="tiers[<?= e($code) ?>][mo_ta_quyen_loi]" maxlength="255"
-                               value="<?= e((string)$t['mo_ta_quyen_loi']) ?>"
-                               style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.8px">
+                        <label class="ha-label" for="tierDesc_<?= e($code) ?>">Mô tả quyền lợi hiển thị cho khách</label>
+                        <input id="tierDesc_<?= e($code) ?>" type="text" name="tiers[<?= e($code) ?>][mo_ta_quyen_loi]" maxlength="255"
+                               value="<?= e((string)$t['mo_ta_quyen_loi']) ?>" class="ha-input">
                     </div>
 
                     <!-- Tóm tắt hiệu lực thực tế -->
@@ -426,7 +432,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
 
             <div style="margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:14px;border-top:1px solid #e2e8f0">
                 <div style="font-size:12.5px;color:#64748b">
-                    <i class="fa-solid fa-circle-info"></i> Các thay đổi có hiệu lực ngay với đơn đặt mới và được ghi vết vào <code>SECURITY_AUDIT_LOG</code>.
+                    <i class="fa-solid fa-circle-info"></i> Các thay đổi có hiệu lực ngay với đơn đặt mới và được lưu nhật ký kiểm toán bảo mật.
                 </div>
                 <button type="submit" class="ha-btn ha-btn--primary">
                     <i class="fa-solid fa-floppy-disk"></i> Lưu toàn bộ cấu hình hạng thành viên
@@ -439,7 +445,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <section class="ha-card" style="margin-top:16px">
         <div class="ha-card-head">
             <div>
-                <span class="ha-eyebrow"><i class="fa-solid fa-shield-halved"></i> NHẬT KÝ KIỂM TOÁN (SECURITY_AUDIT_LOG)</span>
+                <span class="ha-eyebrow"><i class="fa-solid fa-shield-halved"></i> NHẬT KÝ KIỂM TOÁN</span>
                 <h2 class="ha-card-title">Lịch sử cập nhật Chính sách Hạng thành viên</h2>
             </div>
             <span class="ha-badge ha-badge--cyan"><?= count($auditRows) ?> bản ghi gần nhất</span>
@@ -449,7 +455,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <div class="ha-empty" style="padding:20px">
             <i class="fa-solid fa-clock-rotate-left"></i>
             <div style="font-weight:700;color:#334155">Chưa có thay đổi cấu hình nào được thực hiện</div>
-            <div style="font-size:12.3px;color:#64748b">Hệ thống đang giữ nguyên cấu hình mặc định an toàn từ Stage 2A (tất cả Kich_Hoat = 0).</div>
+            <div style="font-size:12.3px;color:#64748b">Hệ thống đang giữ nguyên cấu hình mặc định an toàn (tất cả ưu đãi thương mại đang tắt).</div>
         </div>
         <?php else: ?>
         <div class="ha-table-wrap">

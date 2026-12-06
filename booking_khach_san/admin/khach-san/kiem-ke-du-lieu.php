@@ -115,11 +115,11 @@ $officialRoomProposals = array_values(getOfficialRoomProposalsCatalog());
 
 $groupTabs = [
     'all'             => ['label' => 'Tất cả KS công khai',             'count' => $counts['all'],             'cls' => ''],
-    'ready_direct'    => ['label' => 'Đủ điều kiện đặt trực tiếp',      'count' => $counts['ready_direct'],    'cls' => 'ha-kpi-accent--green'],
-    'missing_rooms'   => ['label' => 'Thiếu thông tin loại phòng',      'count' => $counts['missing_rooms'],   'cls' => 'ha-kpi-accent--orange'],
-    'missing_price'   => ['label' => 'Có phòng · Thiếu giá xác minh',   'count' => $counts['missing_price'],   'cls' => 'ha-kpi-accent--purple'],
-    'missing_stock'   => ['label' => 'Thiếu tồn phòng xác minh',        'count' => $counts['missing_stock'],   'cls' => 'ha-kpi-accent--cyan'],
-    'missing_partner' => ['label' => 'Chưa có đối tác thương mại',      'count' => $counts['missing_partner'], 'cls' => 'ha-kpi-accent--indigo'],
+    'ready_direct'    => ['label' => 'Đủ điều kiện đặt trực tiếp',      'count' => $counts['ready_direct'],    'cls' => ''],
+    'missing_rooms'   => ['label' => 'Thiếu thông tin loại phòng',      'count' => $counts['missing_rooms'],   'cls' => $counts['missing_rooms'] > 0 ? 'ha-kpi-accent--orange' : ''],
+    'missing_price'   => ['label' => 'Có phòng · Thiếu giá xác minh',   'count' => $counts['missing_price'],   'cls' => ''],
+    'missing_stock'   => ['label' => 'Thiếu tồn phòng xác minh',        'count' => $counts['missing_stock'],   'cls' => ''],
+    'missing_partner' => ['label' => 'Chưa có đối tác thương mại',      'count' => $counts['missing_partner'], 'cls' => ''],
 ];
 
 $pageTitle = 'Kiểm kê dữ liệu khách sạn & loại phòng – ' . SITE_NAME;
@@ -159,7 +159,7 @@ $fmtNum = static fn($v): string => function_exists('admFormatNumber') ? admForma
             $isActTab = ($groupFilter === $gk);
             $tabUrl   = BASE_URL . 'admin/khach-san/kiem-ke-du-lieu.php?' . http_build_query(array_filter(['group' => $gk, 'q' => $searchQ], static fn($v) => $v !== ''));
         ?>
-        <a href="<?= e($tabUrl) ?>" class="ha-kpi-accent <?= e($gt['cls']) ?>" style="text-decoration:none;<?= $isActTab ? 'box-shadow:0 0 0 2px #2563eb' : '' ?>">
+        <a href="<?= e($tabUrl) ?>" class="ha-kpi-accent <?= e($gt['cls']) ?>" style="text-decoration:none;<?= $isActTab ? 'box-shadow:0 0 0 2px #0064D2' : '' ?>">
             <div class="ha-kpi-accent-top"><span><?= e($gt['label']) ?></span></div>
             <div class="ha-kpi-accent-val"><?= $fmtNum($gt['count']) ?></div>
             <div class="ha-kpi-accent-sub">khách sạn công khai</div>

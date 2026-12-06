@@ -276,16 +276,16 @@ $sandboxAlerts = [
             <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
             <input type="hidden" name="action" value="create_sandbox_tx">
             <div class="adm-filter-field" style="flex:2;min-width:260px">
-                <label class="ha-label">Mệnh giá kiểm thử cố định (phía máy chủ)</label>
-                <select name="preset_code" class="ha-select">
+                <label class="ha-label" for="vnpTestPresetCode">Mệnh giá kiểm thử cố định (phía máy chủ)</label>
+                <select id="vnpTestPresetCode" name="preset_code" class="ha-select">
                     <?php foreach ($serverPresets as $pk => $pv): ?>
                     <option value="<?= e($pk) ?>"><?= e($pv['label']) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label">Hình thức thanh toán</label>
-                <select name="pay_type" class="ha-select">
+                <label class="ha-label" for="vnpTestPayType">Hình thức thanh toán</label>
+                <select id="vnpTestPayType" name="pay_type" class="ha-select">
                     <option value="full">Thanh toán 100%</option>
                     <option value="deposit">Đặt cọc 30%</option>
                 </select>

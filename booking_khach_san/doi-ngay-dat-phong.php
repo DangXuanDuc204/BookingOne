@@ -237,15 +237,25 @@ include 'includes/navbar.php';
                 </div>
             </div>
             <div style="background:#fff;border:1px solid #fde68a;border-radius:10px;padding:12px">
-                <div style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:4px">Tổng tiền dự kiến &amp; Chênh lệch</div>
-                <div style="font-size:14px;font-weight:800;color:#0f172a">
-                    <?= formatPrice((float)$activePendingReq['Tong_Tien_Cu']) ?> → <span style="color:#0194f3"><?= formatPrice((float)$activePendingReq['Tong_Tien_Moi']) ?></span>
+                <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:4px">Tổng tiền dự kiến &amp; Chênh lệch</div>
+                <?php $pendPaidSnap = max(0.0, (float)($activePendingReq['Da_Thanh_Toan_Luc_Gui'] ?? 0)); ?>
+                <div class="bo-tabular" style="font-size:14px;font-weight:800;color:#0f172a">
+                    <?= formatPrice((float)$activePendingReq['Tong_Tien_Cu']) ?> → <span style="color:var(--bo-primary,#0064D2)"><?= formatPrice((float)$activePendingReq['Tong_Tien_Moi']) ?></span>
                 </div>
-                <div style="font-size:12.5px;margin-top:2px;font-weight:700;color:<?= $pendDiff > 0.01 ? '#b45309' : ($pendDiff < -0.01 ? '#15803d' : '#475569') ?>">
-                    Chênh lệch: <?= $pendDiff > 0.01 ? '+' : '' ?><?= formatPrice($pendDiff) ?>
-                    <?php if ($pendDue > 0.01): ?> · Cần thanh toán thêm <?= formatPrice($pendDue) ?> sau khi duyệt<?php endif; ?>
-                    <?php if ($pendOver > 0.01): ?> · Dự kiến trả dư <?= formatPrice($pendOver) ?><?php endif; ?>
+                <div class="bo-tabular" style="font-size:12.5px;margin-top:3px;font-weight:700;color:<?= $pendDiff > 0.01 ? '#b45309' : ($pendDiff < -0.01 ? '#15803d' : '#475569') ?>">
+                    Chênh lệch đổi ngày: <?= $pendDiff > 0.01 ? '+' : '' ?><?= formatPrice($pendDiff) ?>
                 </div>
+                <?php if ($pendDue > 0.01): ?>
+                <div class="bo-tabular" style="font-size:12px;margin-top:2px;color:#334155">
+                    Tổng còn phải thanh toán sau khi duyệt: <strong style="color:var(--bo-cta-text,#C2410C)"><?= formatPrice($pendDue) ?></strong>
+                    <span style="color:#64748b">(<?= $pendPaidSnap > 0.01 ? ('đã thanh toán ' . formatPrice($pendPaidSnap)) : 'đơn chưa thanh toán trước đó' ?>)</span>
+                </div>
+                <?php endif; ?>
+                <?php if ($pendOver > 0.01): ?>
+                <div class="bo-tabular" style="font-size:12px;margin-top:2px;color:#15803d">
+                    Dự kiến trả dư (chuyển hoàn tiền): <strong><?= formatPrice($pendOver) ?></strong>
+                </div>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -299,25 +309,25 @@ include 'includes/navbar.php';
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
                 <!-- Ngày nhận phòng mới -->
                 <div>
-                    <label style="display:block;font-weight:600;color:#374151;margin-bottom:6px;font-size:14px">
-                        Ngày nhận phòng mới <span style="color:#ef4444">*</span>
+                    <label for="newCheckin" style="display:block;font-weight:600;color:#374151;margin-bottom:6px;font-size:14px">
+                        Ngày nhận phòng mới <span style="color:#B91C1C">*</span>
                     </label>
                     <input type="date" name="new_checkin" id="newCheckin"
                            min="<?= $minCheckin ?>"
                            value="<?= $dp['Ngay_Nhan_Phong'] >= $today ? e($dp['Ngay_Nhan_Phong']) : $today ?>"
                            required
-                           style="width:100%;height:46px;padding:0 14px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;outline:none;cursor:pointer">
+                           style="width:100%;height:46px;padding:0 14px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;cursor:pointer">
                 </div>
                 <!-- Ngày trả phòng mới -->
                 <div>
-                    <label style="display:block;font-weight:600;color:#374151;margin-bottom:6px;font-size:14px">
-                        Ngày trả phòng mới <span style="color:#ef4444">*</span>
+                    <label for="newCheckout" style="display:block;font-weight:600;color:#374151;margin-bottom:6px;font-size:14px">
+                        Ngày trả phòng mới <span style="color:#B91C1C">*</span>
                     </label>
                     <input type="date" name="new_checkout" id="newCheckout"
                            min="<?= $minCheckout ?>"
                            value="<?= e($dp['Ngay_Tra_Phong']) ?>"
                            required
-                           style="width:100%;height:46px;padding:0 14px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;outline:none;cursor:pointer">
+                           style="width:100%;height:46px;padding:0 14px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;cursor:pointer">
                 </div>
             </div>
 
@@ -335,12 +345,12 @@ include 'includes/navbar.php';
             <!-- Tùy chọn gửi yêu cầu duyệt ngay cả khi KS hỗ trợ đổi tức thì -->
             <div style="margin-bottom:20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;font-size:13.5px">
                 <div style="font-weight:700;color:#334155;margin-bottom:8px">Phương thức thực hiện</div>
-                <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer">
-                    <input type="radio" name="request_mode" value="instant" checked>
+                <label for="reqModeInstant" style="display:flex;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer">
+                    <input type="radio" id="reqModeInstant" name="request_mode" value="instant" checked>
                     <span><strong>Đổi ngày tức thì</strong> — áp dụng ngày mới và tính lại công nợ ngay lập tức</span>
                 </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-                    <input type="radio" name="request_mode" value="require_approval">
+                <label for="reqModeApproval" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                    <input type="radio" id="reqModeApproval" name="request_mode" value="require_approval">
                     <span><strong>Gửi yêu cầu để khách sạn xét duyệt</strong> (trong tối đa <?= (int)$reschedulePolicy['sla_hours'] ?> giờ) — giữ nguyên lịch cũ cho đến khi KS xác nhận</span>
                 </label>
             </div>
@@ -531,7 +541,7 @@ include 'includes/navbar.php';
             diffEl.style.background = '#f8fafc';
             diffEl.style.color      = '#64748b';
             diffEl.style.border     = '1px solid #e2e8f0';
-            diffEl.textContent      = 'Tổng tiền dự kiến không thay đổi (giá thực tế tính theo lịch giá từng đêm khi xác nhận)';
+            diffEl.textContent      = 'Tổng tiền dự kiến không thay đổi (áp dụng theo giá phòng từng đêm khi xác nhận)';
         }
     }
 

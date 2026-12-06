@@ -698,7 +698,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <h1>Check-in / Check-out</h1>
             <p>Quản lý khách sắp nhận phòng, đang lưu trú, dự kiến trả phòng hôm nay, gán phòng vật lý, chuyển phòng giữa kỳ và đối soát chi phí phát sinh trong phạm vi khách sạn được phân công.</p>
             <div style="margin-top:9px;display:flex;gap:8px;flex-wrap:wrap">
-                <a href="<?= BASE_URL ?>admin/phong/index.php<?= $rawHotelId > 0 ? ('?hotel_id=' . (int)$rawHotelId) : '' ?>" class="ha-btn ha-btn--soft-blue ha-btn--sm">
+                <a href="<?= BASE_URL ?>admin/phong/index.php<?= $rawHotelId > 0 ? ('?hotel_id=' . (int)$rawHotelId) : '' ?>" class="ha-btn ha-btn--outline ha-btn--sm">
                     <i class="fa-solid fa-door-open"></i> Quản lý phòng vật lý &amp; Buồng phòng
                 </a>
             </div>
@@ -706,19 +706,19 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <div class="ha-fd-counters">
             <div class="ha-fd-counter">
                 <span>Sắp nhận</span>
-                <strong style="color:#2563eb"><?= $counts['sap_nhan'] ?></strong>
+                <strong style="color:#0f172a"><?= $counts['sap_nhan'] ?></strong>
             </div>
             <div class="ha-fd-counter">
                 <span>Đang ở</span>
-                <strong style="color:#7c3aed"><?= $counts['dang_o'] ?></strong>
+                <strong style="color:#0f172a"><?= $counts['dang_o'] ?></strong>
             </div>
             <div class="ha-fd-counter">
                 <span>Trả hôm nay</span>
-                <strong style="color:#ea580c"><?= $counts['tra_hom_nay'] ?></strong>
+                <strong style="color:#0f172a"><?= $counts['tra_hom_nay'] ?></strong>
             </div>
             <div class="ha-fd-counter">
                 <span>Đã trả</span>
-                <strong style="color:#059669"><?= $counts['da_tra'] ?></strong>
+                <strong style="color:#0f172a"><?= $counts['da_tra'] ?></strong>
             </div>
         </div>
     </section>
@@ -790,7 +790,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <input type="hidden" name="tab" value="<?= e($tab) ?>">
             <input type="hidden" name="data_scope" value="<?= e($dataScope) ?>">
             <?php if ($rawHotelId > 0): ?><input type="hidden" name="hotel_id" value="<?= (int)$rawHotelId ?>"><?php endif; ?>
-            <input type="text" name="q" class="ha-input" style="width:240px" placeholder="Mã đơn, tên khách..." value="<?= e($searchQ) ?>">
+            <label for="cicoSearchQ" class="sr-only">Tìm mã đơn hoặc tên khách hàng</label>
+            <input id="cicoSearchQ" type="text" name="q" class="ha-input" style="width:240px" placeholder="Mã đơn, tên khách..." value="<?= e($searchQ) ?>">
             <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-magnifying-glass"></i> Tìm</button>
         </form>
     </section>
@@ -922,15 +923,15 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     </div>
                     <div class="ha-fd-metric">
                         <span>Tổng tiền</span>
-                        <strong style="color:#ea580c"><?= formatPrice($payInfo['tong_phai_thanh_toan']) ?></strong>
+                        <strong style="color:#0f172a"><?= formatPrice($payInfo['tong_phai_thanh_toan']) ?></strong>
                     </div>
                     <div class="ha-fd-metric">
                         <span>Đã thanh toán</span>
-                        <strong style="color:#059669"><?= formatPrice($payInfo['da_thanh_toan']) ?></strong>
+                        <strong style="color:#047857"><?= formatPrice($payInfo['da_thanh_toan']) ?></strong>
                     </div>
                     <div class="ha-fd-metric">
                         <span>Cần thu còn lại</span>
-                        <strong style="color:<?= $payInfo['con_lai'] > 0 ? '#dc2626' : '#0f172a' ?>"><?= formatPrice($payInfo['con_lai']) ?></strong>
+                        <strong style="color:<?= $payInfo['con_lai'] > 0 ? '#b91c1c' : '#0f172a' ?>"><?= formatPrice($payInfo['con_lai']) ?></strong>
                     </div>
                 </div>
 
@@ -1178,8 +1179,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                             <input type="hidden" name="action" value="add_incidental_charge">
                             <input type="hidden" name="booking_id" value="<?= $bid ?>">
                             <div>
-                                <label style="display:block;font-size:10.5px;font-weight:700;color:#475569;margin-bottom:2px">Nhóm phụ thu</label>
-                                <select name="incidental_category" class="ha-select" style="padding:5px 7px;font-size:12px">
+                                <label for="cicoIncCat_<?= $bid ?>" style="display:block;font-size:10.5px;font-weight:700;color:#475569;margin-bottom:2px">Nhóm phụ thu</label>
+                                <select id="cicoIncCat_<?= $bid ?>" name="incidental_category" class="ha-select" style="padding:5px 7px;font-size:12px">
                                     <option value="Minibar">Minibar</option>
                                     <option value="Giặt ủi">Giặt ủi</option>
                                     <option value="Giường phụ">Giường phụ</option>
@@ -1188,16 +1189,16 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 </select>
                             </div>
                             <div>
-                                <label style="display:block;font-size:10.5px;font-weight:700;color:#475569;margin-bottom:2px">Mô tả chi tiết</label>
-                                <input type="text" name="mo_ta" maxlength="200" class="ha-input" style="padding:5px 8px;font-size:12px" placeholder="VD: 2 chai nước, giặt áo...">
+                                <label for="cicoIncDesc_<?= $bid ?>" style="display:block;font-size:10.5px;font-weight:700;color:#475569;margin-bottom:2px">Mô tả chi tiết</label>
+                                <input id="cicoIncDesc_<?= $bid ?>" type="text" name="mo_ta" maxlength="200" class="ha-input" style="padding:5px 8px;font-size:12px" placeholder="VD: 2 chai nước, giặt áo...">
                             </div>
                             <div>
-                                <label style="display:block;font-size:10.5px;font-weight:700;color:#475569;margin-bottom:2px">Số tiền (₫)</label>
-                                <input type="number" name="so_tien" min="1000" step="1000" required class="ha-input" style="padding:5px 8px;font-size:12px" placeholder="VD: 150000">
+                                <label for="cicoIncAmt_<?= $bid ?>" style="display:block;font-size:10.5px;font-weight:700;color:#475569;margin-bottom:2px">Số tiền (₫)</label>
+                                <input id="cicoIncAmt_<?= $bid ?>" type="number" name="so_tien" min="1000" step="1000" required class="ha-input" style="padding:5px 8px;font-size:12px" placeholder="VD: 150000">
                             </div>
                             <div>
-                                <label style="display:block;font-size:10.5px;font-weight:700;color:#475569;margin-bottom:2px">Trạng thái</label>
-                                <select name="trang_thai" class="ha-select" style="padding:5px 7px;font-size:12px">
+                                <label for="cicoIncSt_<?= $bid ?>" style="display:block;font-size:10.5px;font-weight:700;color:#475569;margin-bottom:2px">Trạng thái</label>
+                                <select id="cicoIncSt_<?= $bid ?>" name="trang_thai" class="ha-select" style="padding:5px 7px;font-size:12px">
                                     <option value="chua_thanh_toan">Chưa thanh toán</option>
                                     <option value="da_thanh_toan">Đã thanh toán</option>
                                     <option value="mien_phi">Miễn phí</option>
@@ -1246,10 +1247,10 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                     for ($slotIdx = 1; $slotIdx <= $qtyNeed; $slotIdx++):
                             ?>
                             <div>
-                                <label style="display:block;font-size:10.5px;font-weight:700;color:#334155;margin-bottom:2px">
+                                <label for="cicoAssign_<?= $bid ?>_<?= $dppId ?>_<?= $slotIdx ?>" style="display:block;font-size:10.5px;font-weight:700;color:#334155;margin-bottom:2px">
                                     <?= e((string)$rl['Ten_Loai_Phong']) ?><?= $qtyNeed > 1 ? (' #' . $slotIdx) : '' ?>
                                 </label>
-                                <select name="assign_rooms[<?= $dppId ?>][]" class="ha-select" style="padding:5px 7px;font-size:12px;width:100%" <?= !empty($availPhys) ? 'required' : '' ?>>
+                                <select id="cicoAssign_<?= $bid ?>_<?= $dppId ?>_<?= $slotIdx ?>" name="assign_rooms[<?= $dppId ?>][]" class="ha-select" style="padding:5px 7px;font-size:12px;width:100%" <?= !empty($availPhys) ? 'required' : '' ?>>
                                     <option value="">-- Chọn số phòng sẵn sàng (<?= count($availPhys) ?>) --</option>
                                     <?php foreach ($availPhys as $ap): ?>
                                     <option value="<?= (int)$ap['Ma_Phong'] ?>">
@@ -1266,14 +1267,17 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 endif;
                             endforeach;
                             ?>
-                            <input type="text" name="so_phong_thuc_te" maxlength="40" class="ha-input" style="padding:5px 8px;font-size:11.8px;width:100%" placeholder="Số phòng nhập tay (nếu dự phòng)" value="<?= e($bkLatestRoomNo) ?>">
+                            <label for="cicoRoomNo_<?= $bid ?>" class="sr-only">Số phòng nhập tay cho đơn #<?= $bid ?></label>
+                            <input id="cicoRoomNo_<?= $bid ?>" type="text" name="so_phong_thuc_te" maxlength="40" class="ha-input" style="padding:5px 8px;font-size:11.8px;width:100%" placeholder="Số phòng nhập tay (nếu dự phòng)" value="<?= e($bkLatestRoomNo) ?>">
                         <?php else: ?>
-                            <input type="text" name="so_phong_thuc_te" maxlength="40" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Số phòng thực tế (VD: P.305)" value="<?= e($bkLatestRoomNo) ?>">
+                            <label for="cicoRoomNo_<?= $bid ?>" class="sr-only">Số phòng thực tế cho đơn #<?= $bid ?></label>
+                            <input id="cicoRoomNo_<?= $bid ?>" type="text" name="so_phong_thuc_te" maxlength="40" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Số phòng thực tế (VD: P.305)" value="<?= e($bkLatestRoomNo) ?>">
                             <div style="font-size:10.5px;color:#64748b;line-height:1.35">
                                 Chế độ nhập tay linh hoạt (KS chưa khai báo bảng phòng vật lý).
                             </div>
                         <?php endif; ?>
-                        <input type="text" name="ghi_chu_le_tan" maxlength="160" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Ghi chú lễ tân (tùy chọn)">
+                        <label for="cicoNoteIn_<?= $bid ?>" class="sr-only">Ghi chú lễ tân khi check-in đơn #<?= $bid ?></label>
+                        <input id="cicoNoteIn_<?= $bid ?>" type="text" name="ghi_chu_le_tan" maxlength="160" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Ghi chú lễ tân (tùy chọn)">
                         <button type="submit" class="ha-btn ha-btn--primary" style="width:100%" data-ha-confirm-title="Xác nhận Check-in" data-ha-confirm="<?= e($ciConfirmTxt) ?>">
                             <i class="fa-solid fa-right-to-bracket"></i> Check-in
                         </button>
@@ -1326,10 +1330,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         </div>
                         <input type="hidden" name="so_phong_thuc_te" value="<?= e($bkLatestRoomNo) ?>">
                         <?php else: ?>
-                        <input type="text" name="so_phong_thuc_te" maxlength="40" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Số phòng trả (VD: P.305)" value="<?= e($bkLatestRoomNo) ?>">
+                        <label for="cicoOutRoom_<?= $bid ?>" class="sr-only">Số phòng trả cho đơn #<?= $bid ?></label>
+                        <input id="cicoOutRoom_<?= $bid ?>" type="text" name="so_phong_thuc_te" maxlength="40" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Số phòng trả (VD: P.305)" value="<?= e($bkLatestRoomNo) ?>">
                         <?php endif; ?>
-                        <input type="text" name="ghi_chu_le_tan" maxlength="160" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Ghi chú trả phòng (tùy chọn)">
-                        <button type="submit" class="ha-btn ha-btn--emerald" style="width:100%" data-ha-confirm-title="Xác nhận Check-out" data-ha-confirm="<?= e($coConfirmTxt) ?>">
+                        <label for="cicoOutNote_<?= $bid ?>" class="sr-only">Ghi chú trả phòng cho đơn #<?= $bid ?></label>
+                        <input id="cicoOutNote_<?= $bid ?>" type="text" name="ghi_chu_le_tan" maxlength="160" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Ghi chú trả phòng (tùy chọn)">
+                        <button type="submit" class="ha-btn ha-btn--primary" style="width:100%" data-ha-confirm-title="Xác nhận Check-out" data-ha-confirm="<?= e($coConfirmTxt) ?>">
                             <i class="fa-solid fa-right-from-bracket"></i> Check-out
                         </button>
                     </form>
@@ -1355,12 +1361,14 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                             <input type="hidden" name="action" value="transfer_physical_room">
                             <input type="hidden" name="booking_id" value="<?= $bid ?>">
-                            <select name="old_room_id" required class="ha-select" style="padding:4px 6px;font-size:11.5px">
+                            <label for="cicoTrOld_<?= $bid ?>" class="sr-only">Phòng hiện tại cần chuyển</label>
+                            <select id="cicoTrOld_<?= $bid ?>" name="old_room_id" required class="ha-select" style="padding:4px 6px;font-size:11.5px">
                                 <?php foreach ($bkActiveAssignments as $oa): ?>
                                 <option value="<?= (int)$oa['Ma_Phong'] ?>">Từ: <?= e((string)$oa['So_Phong']) ?> (<?= e((string)$oa['Ten_Loai_Phong']) ?>)</option>
                                 <?php endforeach; ?>
                             </select>
-                            <select name="new_room_id" required class="ha-select" style="padding:4px 6px;font-size:11.5px">
+                            <label for="cicoTrNew_<?= $bid ?>" class="sr-only">Phòng mới sẵn sàng</label>
+                            <select id="cicoTrNew_<?= $bid ?>" name="new_room_id" required class="ha-select" style="padding:4px 6px;font-size:11.5px">
                                 <option value="">-- Chọn phòng mới sẵn sàng --</option>
                                 <?php foreach ($transferCandidates as $tc): ?>
                                 <option value="<?= (int)$tc['Ma_Phong'] ?>">
@@ -1368,7 +1376,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 </option>
                                 <?php endforeach; ?>
                             </select>
-                            <input type="text" name="transfer_reason" required minlength="3" maxlength="200" class="ha-input" style="padding:4px 6px;font-size:11.5px" placeholder="Lý do chuyển (VD: Điều hòa ồn, khách yêu cầu...)">
+                            <label for="cicoTrReason_<?= $bid ?>" class="sr-only">Lý do chuyển phòng</label>
+                            <input id="cicoTrReason_<?= $bid ?>" type="text" name="transfer_reason" required minlength="3" maxlength="200" class="ha-input" style="padding:4px 6px;font-size:11.5px" placeholder="Lý do chuyển (VD: Điều hòa ồn, khách yêu cầu...)">
                             <label style="font-size:10.8px;color:#334155;display:flex;align-items:center;gap:5px;cursor:pointer">
                                 <input type="checkbox" name="allow_upgrade" value="1"> Cho phép chuyển khác hạng / nâng hạng
                             </label>
@@ -1418,8 +1427,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                         <input type="hidden" name="action" value="mark_room_ready">
                         <input type="hidden" name="ma_phong" value="<?= (int)$clRm['Ma_Phong'] ?>">
-                        <button type="submit" class="ha-btn ha-btn--emerald ha-btn--sm" style="width:100%;justify-content:center">
-                            <i class="fa-solid fa-sparkles"></i> Dọn xong <?= e((string)$clRm['So_Phong']) ?>
+                        <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm" style="width:100%;justify-content:center">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Dọn xong <?= e((string)$clRm['So_Phong']) ?>
                         </button>
                     </form>
                     <?php endforeach; ?>

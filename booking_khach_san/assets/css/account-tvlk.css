@@ -38,7 +38,7 @@
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #0194f3 0%, #0264c8 100%);
+    background: linear-gradient(135deg, var(--bo-primary, #0064D2) 0%, var(--bo-primary-hover, #0052AD) 100%);
     color: #ffffff;
     font-weight: 800;
     font-size: 16px;
@@ -61,7 +61,7 @@
 .upm-info span {
     display: block;
     font-size: 11.8px;
-    color: #64748b;
+    color: var(--bo-text-muted, #475569);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -72,7 +72,7 @@
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #94a3b8;
+    color: var(--bo-text-muted, #475569);
     padding: 8px 10px 4px;
 }
 .user-menu-link {
@@ -90,7 +90,7 @@
 
 /* ── Welcome Header & Stat Cards ── */
 .tva-hero-card {
-    background: linear-gradient(120deg, #0284c7 0%, #0369a1 100%);
+    background: linear-gradient(120deg, var(--bo-primary, #0064D2) 0%, #004BA0 100%);
     color: #ffffff;
     border-radius: 16px;
     padding: 20px 24px;
@@ -117,7 +117,7 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    background: #ff5e1f;
+    background: var(--bo-cta, #C2410C);
     color: #ffffff;
     padding: 10px 16px;
     border-radius: 10px;
@@ -127,7 +127,7 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
     white-space: nowrap;
 }
-.tva-hero-cta:hover { background: #ea580c; color: #ffffff; }
+.tva-hero-cta:hover { background: var(--bo-cta-hover, #9A3412); color: #ffffff; }
 
 .user-stat-card {
     border: 1px solid #e2e8f0;
@@ -168,9 +168,9 @@
     font-weight: 700;
 }
 .booking-tab.active {
-    background: #0194f3;
+    background: var(--bo-primary, #0064D2);
     color: #ffffff;
-    box-shadow: 0 3px 10px rgba(1, 148, 243, 0.25);
+    box-shadow: 0 3px 10px rgba(0, 100, 210, 0.25);
 }
 
 /* ── Booking History Cards ── */

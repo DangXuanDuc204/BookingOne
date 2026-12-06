@@ -60,7 +60,7 @@ $activeScopeHid   = $isHotelAdm ? resolvePartnerActiveHotelScope($manageableHote
 $requestedTab = trim((string)($_REQUEST['tab'] ?? 'messages'));
 if ($requestedTab === 'tickets' && !$isStaffOps) {
     renderBookingOne403Page(
-        'Tài khoản Quản trị khách sạn không có quyền truy cập danh sách phiếu hỗ trợ nền tảng (LIEN_HE_HOTRO).',
+        'Tài khoản Quản trị khách sạn không có quyền truy cập danh sách phiếu hỗ trợ nền tảng.',
         BASE_URL . 'admin/tin-nhan/',
         'Quay về Tin nhắn khách hàng'
     );
@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Enforce RBAC BEFORE CSRF or alongside CSRF on forbidden cross-role actions
     if ($postAction === 'update_ticket' && !$isStaffOps) {
         renderBookingOne403Page(
-            'Tài khoản Quản trị khách sạn không có quyền xử lý phiếu hỗ trợ nền tảng (LIEN_HE_HOTRO).',
+            'Tài khoản Quản trị khách sạn không có quyền xử lý phiếu hỗ trợ nền tảng.',
             BASE_URL . 'admin/tin-nhan/',
             'Quay về Tin nhắn khách hàng'
         );
@@ -91,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $activeTab = 'messages';
         if (!$hasMsgTable) {
             http_response_code(503);
-            $actionError = 'Bảng dữ liệu TINNHAN_KHACHSAN chưa được khởi tạo.';
+            $actionError = 'Hệ thống tin nhắn khách sạn hiện chưa sẵn sàng.';
         } else {
             $replyHotelId    = is_scalar($_POST['ma_khach_san'] ?? null) ? (int)$_POST['ma_khach_san'] : 0;
             $replyCustomerId = is_scalar($_POST['ma_nguoi_dung'] ?? null) ? (int)$_POST['ma_nguoi_dung'] : 0;
@@ -642,7 +642,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
 .bo-chat-bubble--staff {
     align-self: flex-end;
     background: #eff6ff;
-    border: 1px solid #93c5fd;
+    border: 1px solid #bfdbfe;
     color: #0f172a;
 }
 .bo-ticket-card {
@@ -663,7 +663,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <?php if ($isHotelAdm): ?>
                     Tiếp nhận và phản hồi trực tiếp tin nhắn khách hàng gửi tới các khách sạn thuộc phạm vi phân công của bạn.
                 <?php else: ?>
-                    Quản lý toàn bộ hội thoại giữa khách hàng với các khách sạn (<code>TINNHAN_KHACHSAN</code>) và xử lý phiếu liên hệ hỗ trợ (<code>LIEN_HE_HOTRO</code>).
+                    Quản lý toàn bộ hội thoại giữa khách hàng với các khách sạn và xử lý phiếu liên hệ hỗ trợ nền tảng.
                 <?php endif; ?>
             </p>
         </div>
@@ -691,52 +691,52 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <section class="ha-grid-3">
         <div class="ha-card ha-card--tight">
             <div style="font-size:12px;font-weight:700;color:#64748b">Tổng hội thoại khách hàng</div>
-            <div style="font-size:24px;font-weight:900;color:#0f172a;margin-top:4px"><?= (int)$msgStats['total_threads'] ?></div>
-            <div style="font-size:11.5px;color:#475569">Trong <?= count($manageableHotels) ?> khách sạn được phân công</div>
+            <div style="font-size:24px;font-weight:800;color:#0f172a;margin-top:4px;font-variant-numeric:tabular-nums"><?= (int)$msgStats['total_threads'] ?></div>
+            <div style="font-size:11.5px;color:#64748b">Trong <?= count($manageableHotels) ?> khách sạn được phân công</div>
+        </div>
+        <div class="ha-card ha-card--tight" style="<?= (int)$msgStats['unread_messages'] > 0 ? 'border-left:3px solid #d97706;' : '' ?>">
+            <div style="font-size:12px;font-weight:700;color:#64748b">Tin nhắn khách chưa đọc</div>
+            <div style="font-size:24px;font-weight:800;color:#0f172a;margin-top:4px;font-variant-numeric:tabular-nums"><?= (int)$msgStats['unread_messages'] ?></div>
+            <div style="font-size:11.5px;color:#64748b">Tự động đánh dấu đã đọc khi mở hội thoại</div>
         </div>
         <div class="ha-card ha-card--tight">
-            <div style="font-size:12px;font-weight:700;color:#d97706">Tin nhắn khách chưa đọc</div>
-            <div style="font-size:24px;font-weight:900;color:#d97706;margin-top:4px"><?= (int)$msgStats['unread_messages'] ?></div>
-            <div style="font-size:11.5px;color:#475569">Tự động đánh dấu đã đọc khi mở hội thoại</div>
-        </div>
-        <div class="ha-card ha-card--tight">
-            <div style="font-size:12px;font-weight:700;color:#0284c7">Tổng số tin nhắn</div>
-            <div style="font-size:24px;font-weight:900;color:#0284c7;margin-top:4px"><?= (int)$msgStats['total_messages'] ?></div>
-            <div style="font-size:11.5px;color:#475569">Lưu trữ bền vững trong MySQL</div>
+            <div style="font-size:12px;font-weight:700;color:#64748b">Tổng số tin nhắn</div>
+            <div style="font-size:24px;font-weight:800;color:#0f172a;margin-top:4px;font-variant-numeric:tabular-nums"><?= (int)$msgStats['total_messages'] ?></div>
+            <div style="font-size:11.5px;color:#64748b">Lịch sử trao đổi khách hàng &amp; khách sạn</div>
         </div>
     </section>
     <?php else: ?>
     <section class="ha-grid-4">
-        <div class="ha-card ha-card--tight">
-            <div style="font-size:12px;font-weight:700;color:#0284c7">Hội thoại khách – KS</div>
-            <div style="font-size:24px;font-weight:900;color:#0f172a;margin-top:4px"><?= (int)$msgStats['total_threads'] ?></div>
-            <div style="font-size:11.5px;color:#d97706;font-weight:700"><?= (int)$msgStats['unread_messages'] ?> tin chưa đọc</div>
+        <div class="ha-card ha-card--tight" style="<?= (int)$msgStats['unread_messages'] > 0 ? 'border-left:3px solid #d97706;' : '' ?>">
+            <div style="font-size:12px;font-weight:700;color:#64748b">Hội thoại khách – KS</div>
+            <div style="font-size:24px;font-weight:800;color:#0f172a;margin-top:4px;font-variant-numeric:tabular-nums"><?= (int)$msgStats['total_threads'] ?></div>
+            <div style="font-size:11.5px;color:<?= (int)$msgStats['unread_messages'] > 0 ? '#b45309' : '#64748b' ?>;font-weight:600"><?= (int)$msgStats['unread_messages'] ?> tin chưa đọc</div>
+        </div>
+        <div class="ha-card ha-card--tight" style="<?= (int)$ticketStats['moi'] > 0 ? 'border-left:3px solid #d97706;' : '' ?>">
+            <div style="font-size:12px;font-weight:700;color:#64748b">Phiếu hỗ trợ mới</div>
+            <div style="font-size:24px;font-weight:800;color:#0f172a;margin-top:4px;font-variant-numeric:tabular-nums"><?= (int)$ticketStats['moi'] ?></div>
+            <div style="font-size:11.5px;color:#64748b">Cần tiếp nhận xử lý</div>
         </div>
         <div class="ha-card ha-card--tight">
-            <div style="font-size:12px;font-weight:700;color:#d97706">Phiếu hỗ trợ mới</div>
-            <div style="font-size:24px;font-weight:900;color:#d97706;margin-top:4px"><?= (int)$ticketStats['moi'] ?></div>
-            <div style="font-size:11.5px;color:#475569">Cần tiếp nhận xử lý</div>
+            <div style="font-size:12px;font-weight:700;color:#64748b">Đang xử lý</div>
+            <div style="font-size:24px;font-weight:800;color:#0f172a;margin-top:4px;font-variant-numeric:tabular-nums"><?= (int)$ticketStats['dang_xu_ly'] ?></div>
+            <div style="font-size:11.5px;color:#64748b">Nhân viên đang theo dõi</div>
         </div>
         <div class="ha-card ha-card--tight">
-            <div style="font-size:12px;font-weight:700;color:#2563eb">Đang xử lý</div>
-            <div style="font-size:24px;font-weight:900;color:#2563eb;margin-top:4px"><?= (int)$ticketStats['dang_xu_ly'] ?></div>
-            <div style="font-size:11.5px;color:#475569">Nhân viên đang theo dõi</div>
-        </div>
-        <div class="ha-card ha-card--tight">
-            <div style="font-size:12px;font-weight:700;color:#059669">Đã phản hồi / Đóng</div>
-            <div style="font-size:24px;font-weight:900;color:#059669;margin-top:4px"><?= (int)($ticketStats['da_phan_hoi'] + $ticketStats['dong']) ?></div>
-            <div style="font-size:11.5px;color:#475569">Tổng <?= (int)$ticketStats['total'] ?> phiếu hỗ trợ</div>
+            <div style="font-size:12px;font-weight:700;color:#64748b">Đã phản hồi / Đóng</div>
+            <div style="font-size:24px;font-weight:800;color:#0f172a;margin-top:4px;font-variant-numeric:tabular-nums"><?= (int)($ticketStats['da_phan_hoi'] + $ticketStats['dong']) ?></div>
+            <div style="font-size:11.5px;color:#64748b">Tổng <?= (int)$ticketStats['total'] ?> phiếu hỗ trợ</div>
         </div>
     </section>
     <?php endif; ?>
 
     <?php if ($activeTab === 'messages'): ?>
-    <!-- ═══ TAB 1: TINNHAN_KHACHSAN INBOX ═══ -->
+    <!-- ═══ TAB 1: INBOX ═══ -->
     <?php if (!$hasMsgTable): ?>
     <section class="ha-card">
         <div class="ha-empty">
-            <i class="fa-solid fa-database"></i>
-            <div>Bảng <code>TINNHAN_KHACHSAN</code> chưa được khởi tạo trong cơ sở dữ liệu. Vui lòng chạy bản cập nhật CSDL Wave 2B.</div>
+            <i class="fa-solid fa-comments"></i>
+            <div>Hộp thư tin nhắn khách sạn hiện chưa sẵn sàng. Vui lòng liên hệ Quản trị viên hệ thống.</div>
         </div>
     </section>
     <?php else: ?>
@@ -744,12 +744,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <form method="GET" action="<?= BASE_URL ?>admin/tin-nhan/" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end">
             <input type="hidden" name="tab" value="messages">
             <div>
-                <label class="ha-label">Tìm kiếm hội thoại</label>
-                <input type="text" name="q" class="ha-input" value="<?= e($msgSearchQ) ?>" placeholder="Tên khách, email, khách sạn, nội dung...">
+                <label class="ha-label" for="tnFilterQ">Tìm kiếm hội thoại</label>
+                <input id="tnFilterQ" type="text" name="q" class="ha-input" value="<?= e($msgSearchQ) ?>" placeholder="Tên khách, email, khách sạn, nội dung...">
             </div>
             <div>
-                <label class="ha-label">Khách sạn</label>
-                <select name="hotel_id" class="ha-select">
+                <label class="ha-label" for="tnFilterHotel">Khách sạn</label>
+                <select id="tnFilterHotel" name="hotel_id" class="ha-select">
                     <option value="0"><?= $isHotelAdm ? 'Tất cả KS được giao' : 'Tất cả khách sạn' ?></option>
                     <?php foreach ($manageableHotels as $mh): ?>
                     <option value="<?= (int)$mh['Ma_Khach_San'] ?>" <?= (int)$mh['Ma_Khach_San'] === $filterHotelId ? 'selected' : '' ?>>
@@ -885,7 +885,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <textarea id="inpStaffReply" name="noi_dung" rows="3" required maxlength="2000" class="ha-textarea" placeholder="Nhập nội dung phản hồi rõ ràng, lịch sự cho khách hàng..."></textarea>
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px">
                     <span style="font-size:12px;color:#64748b">
-                        Gửi dưới vai trò: <strong><?= e($isHotelAdm ? 'Quản trị khách sạn (hotel_admin)' : ($userRole === 'operator' ? 'Vận hành CSKH (operator)' : 'Admin Tổng (admin)')) ?></strong>
+                        Gửi dưới vai trò: <strong><?= e($isHotelAdm ? 'Quản trị khách sạn' : ($userRole === 'operator' ? 'Vận hành CSKH' : 'Admin Tổng')) ?></strong>
                     </span>
                     <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-paper-plane"></i> Gửi phản hồi</button>
                 </div>
@@ -899,12 +899,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <?php endif; ?>
 
     <?php elseif ($activeTab === 'tickets' && $isStaffOps): ?>
-    <!-- ═══ TAB 2: LIEN_HE_HOTRO SUPPORT TICKETS (Operator & Admin ONLY) ═══ -->
+    <!-- ═══ TAB 2: SUPPORT TICKETS (Operator & Admin ONLY) ═══ -->
     <?php if (!$hasTicketTable): ?>
     <section class="ha-card">
         <div class="ha-empty">
-            <i class="fa-solid fa-database"></i>
-            <div>Bảng <code>LIEN_HE_HOTRO</code> chưa được khởi tạo trong cơ sở dữ liệu. Vui lòng chạy bản cập nhật CSDL Wave 2B.</div>
+            <i class="fa-solid fa-ticket"></i>
+            <div>Hệ thống phiếu liên hệ hỗ trợ hiện chưa sẵn sàng. Vui lòng liên hệ Quản trị viên hệ thống.</div>
         </div>
     </section>
     <?php else: ?>
@@ -921,8 +921,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <input type="hidden" name="tab" value="tickets">
             <input type="hidden" name="ticket_status" value="<?= e($ticketStatus) ?>">
             <div>
-                <label class="ha-label">Tìm phiếu hỗ trợ</label>
-                <input type="text" name="tq" class="ha-input" value="<?= e($ticketSearchQ) ?>" placeholder="Mã ticket (LH-...), họ tên, email, chủ đề...">
+                <label class="ha-label" for="tnTicketSearchQ">Tìm phiếu hỗ trợ</label>
+                <input id="tnTicketSearchQ" type="text" name="tq" class="ha-input" value="<?= e($ticketSearchQ) ?>" placeholder="Mã ticket (LH-...), họ tên, email, chủ đề...">
             </div>
             <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Tìm kiếm</button>
             <a href="<?= BASE_URL ?>admin/tin-nhan/?tab=tickets" class="ha-btn ha-btn--soft">Đặt lại</a>
@@ -985,8 +985,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <input type="hidden" name="ma_lien_he" value="<?= (int)$tk['Ma_Lien_He'] ?>">
 
                     <div>
-                        <label class="ha-label">Trạng thái xử lý</label>
-                        <select name="trang_thai" class="ha-select">
+                        <label class="ha-label" for="tnTicketSt_<?= (int)$tk['Ma_Lien_He'] ?>">Trạng thái xử lý</label>
+                        <select id="tnTicketSt_<?= (int)$tk['Ma_Lien_He'] ?>" name="trang_thai" class="ha-select">
                             <option value="moi" <?= $tkSt === 'moi' ? 'selected' : '' ?>>Mới tiếp nhận</option>
                             <option value="dang_xu_ly" <?= $tkSt === 'dang_xu_ly' ? 'selected' : '' ?>>Đang xử lý</option>
                             <option value="da_phan_hoi" <?= $tkSt === 'da_phan_hoi' ? 'selected' : '' ?>>Đã phản hồi</option>
@@ -994,8 +994,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         </select>
                     </div>
                     <div>
-                        <label class="ha-label">Phản hồi / Ghi chú nhân viên CSKH</label>
-                        <textarea name="phan_hoi_nhan_vien" rows="2" maxlength="3000" class="ha-textarea" placeholder="Nhập nội dung phản hồi cho khách hàng hoặc ghi chú kết quả xử lý..."><?= e((string)($tk['Phan_Hoi_Nhan_Vien'] ?? '')) ?></textarea>
+                        <label class="ha-label" for="tnTicketReply_<?= (int)$tk['Ma_Lien_He'] ?>">Phản hồi / Ghi chú nhân viên CSKH</label>
+                        <textarea id="tnTicketReply_<?= (int)$tk['Ma_Lien_He'] ?>" name="phan_hoi_nhan_vien" rows="2" maxlength="3000" class="ha-textarea" placeholder="Nhập nội dung phản hồi cho khách hàng hoặc ghi chú kết quả xử lý..."><?= e((string)($tk['Phan_Hoi_Nhan_Vien'] ?? '')) ?></textarea>
                         <div style="display:flex;justify-content:flex-end;margin-top:8px">
                             <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-floppy-disk"></i> Lưu trạng thái &amp; phản hồi</button>
                         </div>

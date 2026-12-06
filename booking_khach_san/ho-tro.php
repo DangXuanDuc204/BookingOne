@@ -6,7 +6,7 @@ include 'includes/header.php';
 include 'includes/navbar.php';
 
 $categories = [
-    ['key'=>'booking', 'icon'=>'fa-hotel',       'color'=>'#0194f3', 'bg'=>'#e6f3fe', 'title'=>'Đặt phòng khách sạn'],
+    ['key'=>'booking', 'icon'=>'fa-hotel',       'color'=>'#0064D2', 'bg'=>'#eff6ff', 'title'=>'Đặt phòng khách sạn'],
     ['key'=>'payment', 'icon'=>'fa-credit-card', 'color'=>'#16a34a', 'bg'=>'#f0fdf4', 'title'=>'Thanh toán'],
     ['key'=>'cancel',  'icon'=>'fa-ban',         'color'=>'#dc2626', 'bg'=>'#fef2f2', 'title'=>'Hủy đặt phòng'],
     ['key'=>'refund',  'icon'=>'fa-rotate-left', 'color'=>'#d97706', 'bg'=>'#fff7ed', 'title'=>'Hoàn tiền'],
@@ -33,12 +33,12 @@ $faqs = [
     [
         'cat' => 'payment',
         'q'   => 'Tôi có thể thanh toán tại khách sạn hoặc qua VNPAY không?',
-        'a'   => 'Có. Tùy theo chính sách đặt cọc đã xác minh của từng khách sạn, bạn có thể chọn thanh toán tại nơi lưu trú (nếu không yêu cầu cọc) hoặc đặt cọc / thanh toán 100% trực tuyến qua cổng VNPAY.',
+        'a'   => 'Có. Tùy theo chính sách đặt cọc của từng khách sạn, bạn có thể chọn thanh toán tại nơi lưu trú (nếu không yêu cầu đặt cọc) hoặc đặt cọc / thanh toán 100% trực tuyến qua cổng VNPAY.',
     ],
     [
         'cat' => 'cancel',
         'q'   => 'Tôi có thể hủy đặt phòng không?',
-        'a'   => 'Có. Bạn vào mục "Đặt chỗ của tôi", chọn đơn cần hủy và bấm "Hủy đặt phòng". Mức miễn phí hủy hay phí hủy muộn sẽ áp dụng đúng theo chính sách đã khóa tại thời điểm bạn đặt phòng.',
+        'a'   => 'Có. Bạn vào mục "Đặt chỗ của tôi", chọn đơn cần hủy và bấm "Hủy đặt phòng". Mức miễn phí hủy hay phí hủy muộn sẽ áp dụng đúng theo chính sách đã hiển thị tại thời điểm bạn đặt phòng.',
     ],
     [
         'cat' => 'refund',
@@ -58,17 +58,17 @@ $faqs = [
     [
         'cat' => 'account',
         'q'   => 'Tôi có thể đánh giá khách sạn và tích điểm thưởng sau khi lưu trú không?',
-        'a'   => 'Có. Sau khi hoàn tất lưu trú và thanh toán đầy đủ, bạn có thể đánh giá khách sạn trong "Đặt chỗ của tôi", đồng thời hệ thống tự động tích lũy điểm thưởng vào mục "Điểm thưởng" theo quy tắc 1 điểm / 10.000₫ thực thanh toán.',
+        'a'   => 'Có. Sau khi hoàn tất lưu trú và thanh toán đầy đủ, bạn có thể đánh giá khách sạn trong "Đặt chỗ của tôi", đồng thời hệ thống tự động tích lũy điểm thưởng vào mục "Điểm thưởng" theo quy tắc 1 điểm / 10.000₫ thanh toán hoàn tất.',
     ],
 ];
 ?>
 
 <style>
 .support-category-card.is-active {
-    border-color: #0194f3;
-    background: #f0f9ff;
-    color: #0194f3;
-    box-shadow: 0 4px 16px rgba(1,148,243,.16);
+    border-color: var(--bo-primary, #0064D2);
+    background: #eff6ff;
+    color: var(--bo-primary, #0064D2);
+    box-shadow: 0 4px 16px rgba(0,100,210,.16);
 }
 .faq-filter-bar {
     display: flex;
@@ -101,7 +101,7 @@ $faqs = [
 .faq-reset-btn:hover { text-decoration: underline; }
 </style>
 
-<div class="simple-page">
+<main id="mainContent" class="simple-page">
 
     <!-- Hero -->
     <div class="page-hero page-hero--support">
@@ -109,7 +109,8 @@ $faqs = [
             <div class="ph-content ph-content--center">
                 <h1>Chúng tôi có thể giúp gì cho bạn?</h1>
                 <div class="support-search-box">
-                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <label for="faqSearch" class="sr-only">Tìm kiếm câu hỏi hỗ trợ</label>
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                     <input type="text" id="faqSearch" placeholder="Tìm kiếm vấn đề bạn cần hỗ trợ...">
                 </div>
             </div>
@@ -173,7 +174,7 @@ $faqs = [
             <h2 class="support-section-title">Liên hệ hỗ trợ</h2>
             <div class="support-contact-grid">
                 <div class="support-contact-card">
-                    <div class="scc-icon" style="background:#e6f3fe;color:#0194f3;width:52px;height:52px;font-size:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                    <div class="scc-icon" style="background:#eff6ff;color:#0064D2;width:52px;height:52px;font-size:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
                         <i class="fa-solid fa-phone"></i>
                     </div>
                     <h3>Hotline</h3>
@@ -208,7 +209,7 @@ $faqs = [
         </section>
 
     </div>
-</div>
+</main>
 
 <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 var activeFaqCat = '';

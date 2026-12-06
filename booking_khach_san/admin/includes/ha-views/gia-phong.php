@@ -179,12 +179,24 @@ $formActionQuery = http_build_query(array_filter([
         </div>
         <?php if (!empty($manageableRooms)): ?>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="ha-btn ha-btn--purple" id="btnOpenBulkPriceModal"
-                    onclick="openPriceModal(<?= $defaultModalRoomId ?>, '<?= e($viewStart) ?>', '<?= e(date('Y-m-d', strtotime($viewStart . ' +29 days'))) ?>', '', '', true)">
+            <button type="button" class="ha-btn ha-btn--primary" id="btnOpenBulkPriceModal"
+                    data-open-price-modal="1"
+                    data-rid="<?= $defaultModalRoomId ?>"
+                    data-sdate="<?= e($viewStart) ?>"
+                    data-edate="<?= e(date('Y-m-d', strtotime($viewStart . ' +29 days'))) ?>"
+                    data-listed=""
+                    data-promo=""
+                    data-bulk="1">
                 <i class="fa-solid fa-wand-magic-sparkles"></i> Cập nhật hàng loạt (30/60/90 ngày)
             </button>
-            <button type="button" class="ha-btn ha-btn--emerald" id="btnOpenQuickPriceModal"
-                    onclick="openPriceModal(<?= $defaultModalRoomId ?>, '<?= e($viewStart) ?>', '<?= e($viewStart) ?>', '', '', false)">
+            <button type="button" class="ha-btn ha-btn--outline" id="btnOpenQuickPriceModal"
+                    data-open-price-modal="1"
+                    data-rid="<?= $defaultModalRoomId ?>"
+                    data-sdate="<?= e($viewStart) ?>"
+                    data-edate="<?= e($viewStart) ?>"
+                    data-listed=""
+                    data-promo=""
+                    data-bulk="0">
                 <i class="fa-solid fa-plus"></i> Thêm / Sửa thủ công
             </button>
         </div>
@@ -223,8 +235,8 @@ $formActionQuery = http_build_query(array_filter([
                 <h2 class="ha-card-title" style="margin-bottom:12px">Tìm kiếm</h2>
                 <form method="GET" action="<?= BASE_URL ?>admin/gia-phong/" style="display:flex;flex-direction:column;gap:10px">
                     <div>
-                        <label class="ha-label">Khách sạn</label>
-                        <select name="hotel_id" class="ha-select">
+                        <label class="ha-label" for="haGpFilterHotel">Khách sạn</label>
+                        <select id="haGpFilterHotel" name="hotel_id" class="ha-select">
                             <option value="0">Tất cả KS được giao (<?= count($manageableHotels) ?>)</option>
                             <?php foreach ($manageableHotels as $mh): ?>
                             <option value="<?= (int)$mh['Ma_Khach_San'] ?>" <?= (int)$mh['Ma_Khach_San'] === $filterHotelId ? 'selected' : '' ?>>
@@ -234,12 +246,12 @@ $formActionQuery = http_build_query(array_filter([
                         </select>
                     </div>
                     <div>
-                        <label class="ha-label">Từ ngày</label>
-                        <input type="date" name="view_start" class="ha-input" value="<?= e($viewStart) ?>">
+                        <label class="ha-label" for="haGpFilterStart">Từ ngày</label>
+                        <input id="haGpFilterStart" type="date" name="view_start" class="ha-input" value="<?= e($viewStart) ?>">
                     </div>
                     <div>
-                        <label class="ha-label">Đến ngày (tối đa 31 ngày)</label>
-                        <input type="date" name="view_end" class="ha-input" value="<?= e($viewEnd) ?>">
+                        <label class="ha-label" for="haGpFilterEnd">Đến ngày (tối đa 31 ngày)</label>
+                        <input id="haGpFilterEnd" type="date" name="view_end" class="ha-input" value="<?= e($viewEnd) ?>">
                     </div>
                     <div style="display:flex;gap:6px">
                         <a href="<?= BASE_URL ?>admin/gia-phong/?hotel_id=<?= $filterHotelId ?>&view_start=<?= e($viewStart) ?>&days=7" class="ha-btn ha-btn--sm <?= count($matrixDates) === 7 ? 'ha-btn--primary' : 'ha-btn--soft' ?>" style="flex:1">7 ngày</a>
@@ -247,8 +259,8 @@ $formActionQuery = http_build_query(array_filter([
                         <a href="<?= BASE_URL ?>admin/gia-phong/?hotel_id=<?= $filterHotelId ?>&view_start=<?= e($viewStart) ?>&days=30" class="ha-btn ha-btn--sm <?= count($matrixDates) === 30 ? 'ha-btn--primary' : 'ha-btn--soft' ?>" style="flex:1">30 ngày</a>
                     </div>
                     <div>
-                        <label class="ha-label">Loại phòng</label>
-                        <select name="room_type_id" class="ha-select">
+                        <label class="ha-label" for="haGpFilterRoom">Loại phòng</label>
+                        <select id="haGpFilterRoom" name="room_type_id" class="ha-select">
                             <option value="0">— Tất cả —</option>
                             <?php foreach ($manageableRooms as $rm):
                                 if ($filterHotelId > 0 && (int)$rm['Ma_Khach_San'] !== $filterHotelId) continue;
@@ -260,8 +272,8 @@ $formActionQuery = http_build_query(array_filter([
                         </select>
                     </div>
                     <div>
-                        <label class="ha-label">Tên loại phòng</label>
-                        <input type="text" name="q" class="ha-input" placeholder="Tìm tên phòng..." value="<?= e($filterKeyword) ?>">
+                        <label class="ha-label" for="haGpFilterQ">Tên loại phòng</label>
+                        <input id="haGpFilterQ" type="text" name="q" class="ha-input" placeholder="Tìm tên phòng..." value="<?= e($filterKeyword) ?>">
                     </div>
                     <button type="submit" class="ha-btn ha-btn--primary" style="width:100%">
                         <i class="fa-solid fa-magnifying-glass"></i> Lọc dữ liệu
@@ -387,7 +399,13 @@ $formActionQuery = http_build_query(array_filter([
                                 <td class="<?= $isWk ? 'is-weekend' : '' ?>" data-pricing-mode="<?= e($mode) ?>">
                                     <button type="button" class="ha-price-cell-btn"
                                             style="<?= $mode === 'inherited' ? 'border:1px dashed #d97706;background:#fffdf5;' : ($mode === 'missing' && $isOpen ? 'border:1px solid #fecaca;background:#fef2f2;' : '') ?>"
-                                            onclick="openPriceModal(<?= $rid ?>, '<?= e($d) ?>', '<?= e($d) ?>', '<?= e($prefillL) ?>', '<?= e($prefillP) ?>', false)"
+                                            data-open-price-modal="1"
+                                            data-rid="<?= $rid ?>"
+                                            data-sdate="<?= e($d) ?>"
+                                            data-edate="<?= e($d) ?>"
+                                            data-listed="<?= e($prefillL) ?>"
+                                            data-promo="<?= e($prefillP) ?>"
+                                            data-bulk="0"
                                             title="<?= e($cellTitle) ?>">
                                         <?php if ($mode === 'explicit'): ?>
                                             <span class="ha-price-val"><?= number_format($effActual, 0, ',', '.') ?> đ</span>
@@ -423,10 +441,12 @@ $formActionQuery = http_build_query(array_filter([
                 <p style="margin:0;color:#64748b;font-size:13px">Chưa có biến động thay đổi giá nào được ghi nhận trong phạm vi đang chọn.</p>
                 <?php else: ?>
                 <style>
+                    .ha-price-hist-table { min-width: 860px; }
                     .ha-price-hist-table th,
-                    .ha-price-hist-table td { padding: 8px 6px; font-size: 11.8px; vertical-align: middle; }
+                    .ha-price-hist-table td { padding: 8px 8px; font-size: 11.8px; vertical-align: middle; }
                     .ha-price-hist-table th { font-size: 10.8px; white-space: nowrap; }
                     .ha-price-hist-table .ha-badge { font-size: 10.5px; padding: 2px 7px; white-space: nowrap; }
+                    .ha-price-hist-note { min-width: 220px; white-space: normal; word-break: break-word; line-height: 1.45; }
                 </style>
                 <div class="ha-table-wrap">
                     <table class="ha-table ha-price-hist-table">
@@ -436,9 +456,9 @@ $formActionQuery = http_build_query(array_filter([
                                 <th>Loại phòng</th>
                                 <th>Ngày áp dụng</th>
                                 <th>Loại đêm</th>
-                                <th>Giá trước → Sau</th>
+                                <th class="adm-money" style="white-space:nowrap;text-align:right">Giá trước → Sau</th>
                                 <th>Người thực hiện</th>
-                                <th>Ghi chú</th>
+                                <th class="ha-price-hist-note">Ghi chú</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -448,7 +468,7 @@ $formActionQuery = http_build_query(array_filter([
                             ?>
                             <tr>
                                 <td style="white-space:nowrap;font-size:11.5px"><?= haFormatDateTime((string)$ls['Thoi_Diem_Thay_Doi']) ?></td>
-                                <td><strong><?= e((string)$ls['Ten_Loai_Phong']) ?></strong><div style="font-size:10.8px;color:#64748b"><?= e((string)$ls['Ten_Khach_San']) ?></div></td>
+                                <td style="min-width:140px"><strong><?= e((string)$ls['Ten_Loai_Phong']) ?></strong><div style="font-size:10.8px;color:#64748b"><?= e((string)$ls['Ten_Khach_San']) ?></div></td>
                                 <td style="white-space:nowrap"><strong><?= haFormatDate((string)$ls['Ngay_Ap_Dung']) ?></strong></td>
                                 <td style="white-space:nowrap">
                                     <?php if ((string)$ls['Loai_Ngay'] === 'cuoi_tuan'): ?>
@@ -457,12 +477,12 @@ $formActionQuery = http_build_query(array_filter([
                                         <span class="ha-badge ha-badge--slate">Ngày thường</span>
                                     <?php endif; ?>
                                 </td>
-                                <td style="white-space:nowrap">
+                                <td class="adm-money" style="white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums">
                                     <?= $ls['Gia_Thuc_Te_Truoc'] !== null ? formatPrice((float)$ls['Gia_Thuc_Te_Truoc']) : '<em>Mới tạo</em>' ?>
                                     → <strong style="color:#0284c7"><?= formatPrice((float)$ls['Gia_Thuc_Te_Sau']) ?></strong>
                                 </td>
-                                <td style="font-size:11.5px"><?= e((string)$ls['Ten_Nguoi_Thuc_Hien']) ?></td>
-                                <td style="font-size:11.5px;color:#475569;word-break:break-word">
+                                <td style="font-size:11.5px;white-space:nowrap"><?= e((string)$ls['Ten_Nguoi_Thuc_Hien']) ?></td>
+                                <td class="ha-price-hist-note" style="font-size:11.5px;color:#475569">
                                     <?= e($histNoteFmt) ?>
                                     <?php if (!empty($ls['Ten_Khuyen_Mai'])): ?>
                                         <div style="font-size:10.8px;color:#7c3aed;font-weight:600"><i class="fa-solid fa-tag"></i> <?= e((string)$ls['Ten_Khuyen_Mai']) ?></div>
@@ -493,21 +513,21 @@ $formActionQuery = http_build_query(array_filter([
 
                     <!-- Phạm vi loại phòng (chế độ hàng loạt hỗ trợ 1 phòng hoặc tất cả phòng đang mở bán của KS) -->
                     <div id="pmScopeWrap" style="grid-column:1/-1;display:none;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
-                        <label class="ha-label" style="margin-bottom:6px">Phạm vi áp dụng hàng loạt</label>
+                        <div class="ha-label" style="margin-bottom:6px">Phạm vi áp dụng hàng loạt</div>
                         <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12.8px;font-weight:700;color:#334155">
                             <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
-                                <input type="radio" name="apply_scope" value="single" id="pmScopeSingle" checked onchange="togglePriceBulkScope()">
+                                <input type="radio" name="apply_scope" value="single" id="pmScopeSingle" checked>
                                 Một loại phòng cụ thể
                             </label>
                             <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
-                                <input type="radio" name="apply_scope" value="hotel_active" id="pmScopeHotel" onchange="togglePriceBulkScope()">
+                                <input type="radio" name="apply_scope" value="hotel_active" id="pmScopeHotel">
                                 Tất cả hạng phòng đang mở bán của khách sạn
                             </label>
                         </div>
                     </div>
 
                     <div id="pmRoomWrap" style="grid-column:1/-1">
-                        <label class="ha-label">Loại phòng áp dụng *</label>
+                        <label class="ha-label" for="pmRoomId">Loại phòng áp dụng *</label>
                         <select name="room_type_id" id="pmRoomId" class="ha-select" required>
                             <?php foreach ($manageableRooms as $rm): ?>
                             <option value="<?= (int)$rm['Ma_Loai_Phong'] ?>">[KS #<?= (int)$rm['Ma_Khach_San'] ?>] <?= e($rm['Ten_Khach_San']) ?> — <?= e($rm['Ten_Loai_Phong']) ?></option>
@@ -516,7 +536,7 @@ $formActionQuery = http_build_query(array_filter([
                     </div>
 
                     <div id="pmHotelWrap" style="grid-column:1/-1;display:none">
-                        <label class="ha-label">Khách sạn áp dụng hàng loạt *</label>
+                        <label class="ha-label" for="pmBulkHotelId">Khách sạn áp dụng hàng loạt *</label>
                         <select name="bulk_hotel_id" id="pmBulkHotelId" class="ha-select">
                             <?php foreach ($manageableHotels as $mh): ?>
                             <option value="<?= (int)$mh['Ma_Khach_San'] ?>" <?= (int)$mh['Ma_Khach_San'] === $defaultBulkHotelId ? 'selected' : '' ?>>
@@ -527,25 +547,25 @@ $formActionQuery = http_build_query(array_filter([
                     </div>
 
                     <div>
-                        <label class="ha-label">Từ ngày *</label>
+                        <label class="ha-label" for="pmStart">Từ ngày *</label>
                         <input type="date" name="start_date" id="pmStart" class="ha-input" required value="<?= e($viewStart) ?>">
                     </div>
                     <div>
-                        <label class="ha-label">Đến ngày (tối đa 180 ngày) *</label>
+                        <label class="ha-label" for="pmEnd">Đến ngày (tối đa 180 ngày) *</label>
                         <input type="date" name="end_date" id="pmEnd" class="ha-input" required value="<?= e($viewEnd) ?>">
                     </div>
 
                     <div id="pmPresetBar" style="grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px">
                         <span style="font-size:11.8px;font-weight:700;color:#475569;margin-right:4px">Chọn nhanh chu kỳ:</span>
-                        <button type="button" class="ha-btn ha-btn--sm ha-btn--soft" onclick="applyPriceDurationPreset(7)">7 ngày</button>
-                        <button type="button" class="ha-btn ha-btn--sm ha-btn--soft" onclick="applyPriceDurationPreset(14)">14 ngày</button>
-                        <button type="button" class="ha-btn ha-btn--sm ha-btn--soft-blue" onclick="applyPriceDurationPreset(30)">30 ngày</button>
-                        <button type="button" class="ha-btn ha-btn--sm ha-btn--soft-blue" onclick="applyPriceDurationPreset(60)">60 ngày</button>
-                        <button type="button" class="ha-btn ha-btn--sm ha-btn--soft-blue" onclick="applyPriceDurationPreset(90)">90 ngày</button>
+                        <button type="button" class="ha-btn ha-btn--sm ha-btn--soft" data-price-preset="7">7 ngày</button>
+                        <button type="button" class="ha-btn ha-btn--sm ha-btn--soft" data-price-preset="14">14 ngày</button>
+                        <button type="button" class="ha-btn ha-btn--sm ha-btn--soft-blue" data-price-preset="30">30 ngày</button>
+                        <button type="button" class="ha-btn ha-btn--sm ha-btn--soft-blue" data-price-preset="60">60 ngày</button>
+                        <button type="button" class="ha-btn ha-btn--sm ha-btn--soft-blue" data-price-preset="90">90 ngày</button>
                     </div>
 
                     <div>
-                        <label class="ha-label">Phạm vi đêm áp dụng</label>
+                        <label class="ha-label" for="pmDayScope">Phạm vi đêm áp dụng</label>
                         <select name="day_scope" id="pmDayScope" class="ha-select">
                             <option value="all">Tất cả các đêm trong khoảng</option>
                             <option value="weekday">Chỉ đêm ngày thường (CN – T5)</option>
@@ -553,15 +573,15 @@ $formActionQuery = http_build_query(array_filter([
                         </select>
                     </div>
                     <div>
-                        <label class="ha-label">Giá niêm yết (VNĐ/đêm) *</label>
+                        <label class="ha-label" for="pmListed">Giá niêm yết (VNĐ/đêm) *</label>
                         <input type="number" name="gia_moi_dem" id="pmListed" class="ha-input" min="1000" max="100000000" step="1000" required placeholder="VD: 1200000">
                     </div>
                     <div>
-                        <label class="ha-label">Giá khuyến mãi (tùy chọn)</label>
+                        <label class="ha-label" for="pmPromo">Giá khuyến mãi (tùy chọn)</label>
                         <input type="number" name="gia_khuyen_mai" id="pmPromo" class="ha-input" min="1000" max="100000000" step="1000" placeholder="Nhỏ hơn giá niêm yết">
                     </div>
                     <div>
-                        <label class="ha-label">Chương trình khuyến mãi</label>
+                        <label class="ha-label" for="pmPromoCampaign">Chương trình khuyến mãi</label>
                         <select name="ma_khuyen_mai" id="pmPromoCampaign" class="ha-select">
                             <option value="">— Không gắn chương trình —</option>
                             <?php foreach ($promotions as $km): ?>
@@ -573,22 +593,22 @@ $formActionQuery = http_build_query(array_filter([
                     </div>
                     <div style="grid-column:1/-1;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px">
                         <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.8px;font-weight:700;color:#9a3412;cursor:pointer">
-                            <input type="checkbox" name="use_weekend_price" value="1" id="pmUseWk" onchange="document.getElementById('pmWkBox').style.display=this.checked?'grid':'none'">
+                            <input type="checkbox" name="use_weekend_price" value="1" id="pmUseWk">
                             Áp dụng giá riêng cho <?= e(haGetWeekendRuleLabel()) ?>
                         </label>
                         <div id="pmWkBox" style="display:none;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
                             <div>
-                                <label class="ha-label">Giá niêm yết cuối tuần (T6–T7)</label>
+                                <label class="ha-label" for="pmWkListed">Giá niêm yết cuối tuần (T6–T7)</label>
                                 <input type="number" name="gia_cuoi_tuan" id="pmWkListed" class="ha-input" min="1000" max="100000000" step="1000" placeholder="VD: 1450000">
                             </div>
                             <div>
-                                <label class="ha-label">Giá khuyến mãi cuối tuần (tùy chọn)</label>
+                                <label class="ha-label" for="pmWkPromo">Giá khuyến mãi cuối tuần (tùy chọn)</label>
                                 <input type="number" name="gia_khuyen_mai_cuoi_tuan" id="pmWkPromo" class="ha-input" min="1000" max="100000000" step="1000" placeholder="Nhỏ hơn giá cuối tuần">
                             </div>
                         </div>
                     </div>
                     <div style="grid-column:1/-1">
-                        <label class="ha-label">Ghi chú lý do điều chỉnh</label>
+                        <label class="ha-label" for="pmNote">Ghi chú lý do điều chỉnh</label>
                         <input type="text" name="ghi_chu" id="pmNote" class="ha-input" maxlength="255" placeholder="VD: Phủ giá 90 ngày mùa cao điểm / dịp lễ">
                     </div>
                     <div style="grid-column:1/-1">
@@ -672,6 +692,41 @@ $formActionQuery = http_build_query(array_filter([
 
         window.haOpenModal('haPriceModal');
     }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var scopeSingle = document.getElementById('pmScopeSingle');
+        var scopeHotel = document.getElementById('pmScopeHotel');
+        if (scopeSingle) scopeSingle.addEventListener('change', togglePriceBulkScope);
+        if (scopeHotel) scopeHotel.addEventListener('change', togglePriceBulkScope);
+
+        var useWk = document.getElementById('pmUseWk');
+        if (useWk) {
+            useWk.addEventListener('change', function () {
+                var box = document.getElementById('pmWkBox');
+                if (box) box.style.display = useWk.checked ? 'grid' : 'none';
+            });
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        var openBtn = e.target.closest('[data-open-price-modal]');
+        if (openBtn) {
+            openPriceModal(
+                parseInt(openBtn.getAttribute('data-rid') || '0', 10),
+                openBtn.getAttribute('data-sdate') || '',
+                openBtn.getAttribute('data-edate') || '',
+                openBtn.getAttribute('data-listed') || '',
+                openBtn.getAttribute('data-promo') || '',
+                openBtn.getAttribute('data-bulk') === '1'
+            );
+            return;
+        }
+        var presetBtn = e.target.closest('[data-price-preset]');
+        if (presetBtn) {
+            var d = parseInt(presetBtn.getAttribute('data-price-preset') || '0', 10);
+            if (d > 0) applyPriceDurationPreset(d);
+        }
+    });
     </script>
     <?php endif; ?>
 </div>

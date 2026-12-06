@@ -338,8 +338,8 @@ include 'includes/navbar.php';
                     <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
                     <input type="hidden" name="action" value="delete">
                     <input type="hidden" name="del_id" value="<?= $hkId ?>">
-                    <button type="submit" class="btn btn-sm" style="border:1.5px solid #ef4444;color:#ef4444;background:none" data-confirm-click="Xóa hành khách này khỏi danh sách đã lưu?" title="Xóa">
-                        <i class="fa-solid fa-trash"></i>
+                    <button type="submit" class="btn btn-sm" style="border:1.5px solid #ef4444;color:#ef4444;background:none" data-confirm-click="Xóa hành khách này khỏi danh sách đã lưu?" title="Xóa" aria-label="Xóa hành khách <?= e($hkName) ?>">
+                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
                     </button>
                 </form>
             </div>
@@ -371,17 +371,17 @@ include 'includes/navbar.php';
             <input type="hidden" name="passenger_id" value="<?= (int)$formData['id'] ?>">
             <?php endif; ?>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">
                 <div class="auth-field">
-                    <label>Họ và tên <span class="req">*</span></label>
+                    <label for="hk_ho_ten">Họ và tên <span class="req">*</span></label>
                     <div class="auth-input-wrap"><i class="fa-solid fa-user"></i>
-                        <input type="text" name="ho_ten" placeholder="Nguyễn Văn A" maxlength="120"
+                        <input type="text" id="hk_ho_ten" name="ho_ten" placeholder="Nguyễn Văn A" maxlength="120"
                                value="<?= e($formData['ho_ten']) ?>" required>
                     </div>
                 </div>
                 <div class="auth-field">
-                    <label>Giới tính</label>
-                    <select name="gioi_tinh" style="width:100%;height:44px;padding:0 12px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;background:#fff;outline:none">
+                    <label for="hk_gioi_tinh">Giới tính</label>
+                    <select id="hk_gioi_tinh" name="gioi_tinh" style="width:100%;height:44px;padding:0 12px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;background:#fff;outline:none">
                         <option value="">-- Không chọn --</option>
                         <?php foreach (['Nam', 'Nữ', 'Khác'] as $gOpt): ?>
                         <option value="<?= e($gOpt) ?>" <?= $formData['gioi_tinh'] === $gOpt ? 'selected' : '' ?>><?= e($gOpt) ?></option>
@@ -389,44 +389,44 @@ include 'includes/navbar.php';
                     </select>
                 </div>
                 <div class="auth-field">
-                    <label>Ngày sinh</label>
+                    <label for="hk_ngay_sinh">Ngày sinh</label>
                     <div class="auth-input-wrap"><i class="fa-solid fa-cake-candles"></i>
-                        <input type="date" name="ngay_sinh" max="<?= e(date('Y-m-d')) ?>"
+                        <input type="date" id="hk_ngay_sinh" name="ngay_sinh" max="<?= e(date('Y-m-d')) ?>"
                                value="<?= e($formData['ngay_sinh']) ?>">
                     </div>
                 </div>
                 <div class="auth-field">
-                    <label>Quốc tịch</label>
+                    <label for="hk_quoc_tich">Quốc tịch</label>
                     <div class="auth-input-wrap"><i class="fa-solid fa-globe"></i>
-                        <input type="text" name="quoc_tich" placeholder="Việt Nam" maxlength="80"
+                        <input type="text" id="hk_quoc_tich" name="quoc_tich" placeholder="Việt Nam" maxlength="80"
                                value="<?= e($formData['quoc_tich']) ?>">
                     </div>
                 </div>
                 <div class="auth-field">
-                    <label>Số CCCD / Hộ chiếu</label>
+                    <label for="hk_so_giay_to">Số CCCD / Hộ chiếu</label>
                     <div class="auth-input-wrap"><i class="fa-solid fa-id-card"></i>
-                        <input type="text" name="so_giay_to" placeholder="07909xxxxxxx" maxlength="40"
+                        <input type="text" id="hk_so_giay_to" name="so_giay_to" placeholder="07909xxxxxxx" maxlength="40"
                                value="<?= e($formData['so_giay_to']) ?>">
                     </div>
                 </div>
                 <div class="auth-field">
-                    <label>Số điện thoại</label>
+                    <label for="hk_so_dien_thoai">Số điện thoại</label>
                     <div class="auth-input-wrap"><i class="fa-solid fa-phone"></i>
-                        <input type="tel" name="so_dien_thoai" placeholder="0901234567" maxlength="30"
+                        <input type="tel" id="hk_so_dien_thoai" name="so_dien_thoai" placeholder="0901234567" maxlength="30"
                                value="<?= e($formData['so_dien_thoai']) ?>">
                     </div>
                 </div>
                 <div class="auth-field">
-                    <label>Email</label>
+                    <label for="hk_email">Email</label>
                     <div class="auth-input-wrap"><i class="fa-solid fa-envelope"></i>
-                        <input type="email" name="email" placeholder="email@example.com" maxlength="150"
+                        <input type="email" id="hk_email" name="email" placeholder="email@example.com" maxlength="150"
                                value="<?= e($formData['email']) ?>">
                     </div>
                 </div>
                 <div class="auth-field">
-                    <label>Ghi chú</label>
+                    <label for="hk_ghi_chu">Ghi chú</label>
                     <div class="auth-input-wrap"><i class="fa-solid fa-note-sticky"></i>
-                        <input type="text" name="ghi_chu" placeholder="Ví dụ: Phòng không hút thuốc, trẻ em..." maxlength="255"
+                        <input type="text" id="hk_ghi_chu" name="ghi_chu" placeholder="Ví dụ: Phòng không hút thuốc, trẻ em..." maxlength="255"
                                value="<?= e($formData['ghi_chu']) ?>">
                     </div>
                 </div>

@@ -214,16 +214,16 @@ $pageTitle = 'Xác thực PIN quản lý khách sạn – ' . SITE_NAME;
 include __DIR__ . '/includes/admin-shell-top.php';
 ?>
 <div class="ha-page" style="max-width:620px;margin:24px auto">
-    <section class="ha-card" style="padding:28px 26px;border-radius:18px;box-shadow:0 12px 32px rgba(15,23,42,.06)">
+    <section class="ha-card" style="padding:28px 26px;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 4px 16px rgba(15,23,42,.04)">
         <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
-            <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">
+            <div style="width:48px;height:48px;border-radius:12px;background:#0064d2;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">
                 <i class="fa-solid fa-shield-halved"></i>
             </div>
             <div style="min-width:0">
-                <span class="ha-badge ha-badge--blue" style="margin-bottom:4px">BẢO MẬT QUẢN LÝ KHÁCH SẠN (WR-HA-002)</span>
+                <span class="ha-badge ha-badge--blue" style="margin-bottom:4px">BẢO MẬT QUẢN LÝ KHÁCH SẠN</span>
                 <h1 style="margin:0;font-size:20px;font-weight:800;color:#0f172a">Xác thực mã PIN quản lý</h1>
                 <div style="font-size:13px;color:#475569;margin-top:2px">
-                    <i class="fa-solid fa-hotel" style="color:#0284c7"></i>
+                    <i class="fa-solid fa-hotel" style="color:#64748b"></i>
                     <strong>#<?= (int)$rawHotelId ?> · <?= e((string)$targetHotel['Ten_Khach_San']) ?></strong>
                 </div>
             </div>
@@ -316,7 +316,7 @@ include __DIR__ . '/includes/admin-shell-top.php';
                     </button>
                 </div>
                 <div style="font-size:11.6px;color:#64748b;margin-top:6px">
-                    <i class="fa-solid fa-lock"></i> Mã PIN được bảo vệ bằng PBKDF2-HMAC-SHA256 + salt riêng từng khách sạn. Nhập sai tối đa <strong>5 lần</strong> trong 15 phút.
+                    <i class="fa-solid fa-lock"></i> Mã PIN được mã hóa bảo mật riêng cho từng khách sạn. Nhập sai tối đa <strong>5 lần</strong> trong 15 phút sẽ tạm khóa.
                 </div>
             </div>
 

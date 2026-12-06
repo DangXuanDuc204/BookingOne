@@ -918,9 +918,9 @@ if (!function_exists('admRenderDataScopeSwitcher')) {
         }
         $activeMeta = $options[$activeKey];
 
-        $html  = '<div class="adm-scope-switcher" data-active-scope="' . admEscape($activeKey) . '" style="display:flex;flex-direction:column;gap:8px;padding:12px 15px;border-radius:14px;border:1px solid #dbeafe;background:linear-gradient(135deg,#f8fbff 0%,#f1f5f9 100%)">';
+        $html  = '<div class="adm-scope-switcher" data-active-scope="' . admEscape($activeKey) . '" style="display:flex;flex-direction:column;gap:8px;padding:12px 15px;border-radius:12px;border:1px solid #e2e8f0;background:#ffffff">';
         $html .= '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">';
-        $html .= '<div style="display:inline-flex;align-items:center;gap:7px;font-size:12.2px;font-weight:800;color:#1e3a8a"><i class="fa-solid fa-layer-group"></i> Phạm vi dữ liệu thống kê (6 nguồn BC163): <span class="ha-badge ' . admEscape((string)($activeMeta['badge_class'] ?? 'ha-badge--blue')) . '">' . admEscape((string)$activeMeta['label']) . '</span></div>';
+        $html .= '<div style="display:inline-flex;align-items:center;gap:7px;font-size:12.4px;font-weight:700;color:#0f172a"><i class="fa-solid fa-layer-group" style="color:#0064D2"></i> Phạm vi dữ liệu thống kê: <span class="ha-badge ' . admEscape((string)($activeMeta['badge_class'] ?? 'ha-badge--blue')) . '">' . admEscape((string)$activeMeta['label']) . '</span></div>';
         $html .= '</div>';
 
         $html .= '<div style="display:flex;flex-wrap:wrap;gap:6px" role="tablist" aria-label="Chọn phạm vi dữ liệu">';
@@ -948,7 +948,7 @@ if (!function_exists('admRenderDataScopeSwitcher')) {
         $html .= '</div>';
 
         if (!empty($activeMeta['description'])) {
-            $html .= '<div style="font-size:11.8px;color:#475569;line-height:1.45"><i class="fa-solid fa-circle-info" style="color:#2563eb;margin-right:4px"></i>' . admEscape((string)$activeMeta['description']) . '</div>';
+            $html .= '<div style="font-size:12px;color:#475569;line-height:1.45"><i class="fa-solid fa-circle-info" style="color:#0064D2;margin-right:4px"></i>' . admEscape((string)$activeMeta['description']) . '</div>';
         }
         $html .= '</div>';
         return $html;
@@ -1073,53 +1073,22 @@ if (!function_exists('admRenderKpiCard')) {
         $href      = trim((string)($cfg['href'] ?? ''));
         $hrefLabel = trim((string)($cfg['href_label'] ?? 'Xem chi tiết'));
 
-        if ($variant === 'grad') {
-            $allowedGrad = ['blue', 'amber', 'orange', 'cyan', 'emerald', 'teal', 'coral', 'violet'];
-            $gTone = in_array($tone, $allowedGrad, true) ? $tone : 'blue';
-            $html  = '<div class="ha-grad-kpi ha-grad--' . $gTone . '">';
-            $html .= '<div class="adm-grad-top"><span class="ha-grad-lbl">' . admEscape($label) . '</span>';
-            if ($icon !== '') {
-                $html .= '<span class="adm-grad-ico"><i class="fa-solid ' . admEscape($icon) . '"></i></span>';
-            }
-            $html .= '</div>';
-            $html .= '<div class="ha-grad-val">' . admEscape($value) . '</div>';
-            if ($sub !== '') {
-                $html .= '<div class="ha-grad-sub">' . admEscape($sub) . '</div>';
-            }
-            if ($href !== '') {
-                $html .= '<a href="' . admEscape($href) . '" class="adm-grad-link">' . admEscape($hrefLabel) . ' <i class="fa-solid fa-arrow-right"></i></a>';
-            }
-            $html .= '</div>';
-            return $html;
-        }
-
-        if ($variant === 'accent') {
-            $allowedAcc = ['cyan', 'orange', 'green', 'indigo', 'purple'];
-            $accMod = in_array($tone, $allowedAcc, true) ? (' ha-kpi-accent--' . $tone) : '';
-            $html  = '<div class="ha-kpi-accent' . $accMod . '">';
-            $html .= '<div class="ha-kpi-accent-top"><span>' . admEscape($label) . '</span>';
-            if ($icon !== '') {
-                $html .= '<i class="fa-solid ' . admEscape($icon) . '"></i>';
-            }
-            $html .= '</div>';
-            $html .= '<div class="ha-kpi-accent-val">' . admEscape($value) . '</div>';
-            if ($sub !== '') {
-                $html .= '<div class="ha-kpi-accent-sub">' . admEscape($sub) . '</div>';
-            }
-            $html .= '</div>';
-            return $html;
-        }
-
-        // Default: neutral stat card (Hình 5.28 / 5.29)
-        $html  = '<div class="adm-stat-card">';
+        // Calm neutral white KPI card (replaces legacy saturated gradient/rainbow styles)
+        $isAlert = in_array($tone, ['coral', 'red', 'danger'], true);
+        $isWarn  = in_array($tone, ['amber', 'orange', 'warning'], true);
+        $cardMod = $isAlert ? ' ha-kpi-accent--alert' : ($isWarn ? ' ha-kpi-accent--warn' : '');
+        $html  = '<div class="adm-stat-card' . $cardMod . '">';
         $html .= '<div class="adm-stat-top"><span class="adm-stat-lbl">' . admEscape($label) . '</span>';
         if ($icon !== '') {
-            $html .= '<span class="adm-stat-ico adm-stat-ico--' . admEscape($tone) . '"><i class="fa-solid ' . admEscape($icon) . '"></i></span>';
+            $html .= '<span class="adm-stat-ico"><i class="fa-solid ' . admEscape($icon) . '"></i></span>';
         }
         $html .= '</div>';
         $html .= '<div class="adm-stat-val">' . admEscape($value) . '</div>';
         if ($sub !== '') {
             $html .= '<div class="adm-stat-sub">' . admEscape($sub) . '</div>';
+        }
+        if ($href !== '') {
+            $html .= '<a href="' . admEscape($href) . '" style="display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:12px;font-weight:600;color:#0064D2;text-decoration:none">' . admEscape($hrefLabel) . ' <i class="fa-solid fa-arrow-right"></i></a>';
         }
         $html .= '</div>';
         return $html;

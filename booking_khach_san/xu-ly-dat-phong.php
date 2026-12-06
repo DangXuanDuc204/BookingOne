@@ -172,7 +172,7 @@ $redirectWithError = static function (string $errMsg) use ($hotelId, $roomItems,
 // Validate payment_method — Đặt cọc / thanh toán trực tuyến chỉ dùng VNPAY Sandbox 2.1.0, không hỗ trợ chuyển khoản thủ công
 $validPayments = ['pay_at_hotel', 'vnpay_deposit', 'vnpay_full'];
 if (!in_array($paymentMethod, $validPayments, true)) {
-    $redirectWithError('Đặt cọc và thanh toán trực tuyến chỉ sử dụng cổng VNPAY Sandbox 2.1.0, không hỗ trợ chuyển khoản ngân hàng thủ công.');
+    $redirectWithError('Đặt cọc và thanh toán trực tuyến hiện hỗ trợ qua cổng VNPAY, không hỗ trợ chuyển khoản thủ công.');
 }
 
 $errors = [];
@@ -255,7 +255,7 @@ switch ($paymentMethod) {
         $trangThaiThanhToan   = 'chua_thanh_toan';
         $congThanhToan        = 'vnpay';
         $txTrangThai          = 'cho_thanh_toan';
-        $noiDungTT            = 'Đặt cọc qua VNPAY Sandbox';
+        $noiDungTT            = 'Đặt cọc qua VNPAY';
         $soTienTT             = 0;
         break;
     case 'vnpay_full':
@@ -263,7 +263,7 @@ switch ($paymentMethod) {
         $trangThaiThanhToan   = 'chua_thanh_toan';
         $congThanhToan        = 'vnpay';
         $txTrangThai          = 'cho_thanh_toan';
-        $noiDungTT            = 'Thanh toán 100% qua VNPAY Sandbox';
+        $noiDungTT            = 'Thanh toán 100% qua VNPAY';
         $soTienTT             = 0;
         break;
     default: // pay_at_hotel
@@ -289,13 +289,13 @@ if (!$ksRow) {
 if ((int)$ksRow['An_Danh_Muc_Chinh'] === 0 && function_exists('assessHotelRealBookingReadiness')) {
     $readinessCheck = assessHotelRealBookingReadiness($db, $hotelId);
     if (empty($readinessCheck['ready'])) {
-        $redirectWithError('Khách sạn chưa hoàn tất xác minh hợp đồng đối tác hoặc chưa mở lịch giá/tồn phòng xác thực. Vui lòng sử dụng chức năng Gửi yêu cầu tư vấn.');
+        $redirectWithError('Khách sạn hiện chưa mở đặt phòng trực tuyến. Vui lòng sử dụng chức năng Gửi yêu cầu đặt phòng để được hỗ trợ.');
     }
 }
 
 $hotelDepositPolicy = getHotelDepositPolicy($db, $hotelId);
 if ((int)$ksRow['An_Danh_Muc_Chinh'] === 0 && empty($hotelDepositPolicy['verified'])) {
-    $redirectWithError('Khách sạn chưa xác minh chính sách đặt cọc & thanh toán thương mại — hệ thống chưa mở đặt trực tiếp.');
+    $redirectWithError('Khách sạn hiện chưa hỗ trợ đặt phòng trực tuyến. Vui lòng gửi yêu cầu đặt phòng để được hỗ trợ.');
 }
 
 $polMode = (string)($hotelDepositPolicy['mode'] ?? 'unverified');
@@ -305,7 +305,7 @@ if ($polMode === 'no_deposit' && in_array($paymentMethod, ['deposit', 'vnpay_dep
 } elseif ($polMode === 'prepay_100' && !in_array($paymentMethod, ['vnpay_full', 'full_payment'], true)) {
     $policyPmError = 'Khách sạn áp dụng chính sách Thanh toán trước 100% — không hỗ trợ đặt cọc một phần hoặc trả sau.';
 } elseif (in_array($polMode, ['deposit_percent', 'deposit_fixed'], true) && $paymentMethod === 'pay_at_hotel') {
-    $policyPmError = 'Khách sạn yêu cầu đặt cọc giữ phòng theo chính sách đã xác minh.';
+    $policyPmError = 'Khách sạn yêu cầu đặt cọc giữ phòng theo chính sách thanh toán hiện hành.';
 }
 if ($policyPmError !== '') {
     $redirectWithError($policyPmError);
@@ -404,7 +404,7 @@ try {
     $sortedLockRes = boLockPhongTonRowsSorted($db, $roomItems, $checkin, $checkout, $hasExplicitLateCheckout);
     if (empty($sortedLockRes['ok'])) {
         $db->rollBack();
-        $redirectWithError('Không thể khóa dữ liệu tồn phòng cho các đêm bạn chọn. Vui lòng thử lại.');
+        $redirectWithError('Hệ thống đang kiểm tra phòng trống cho các đêm bạn chọn. Vui lòng thử lại sau giây lát.');
     }
 
     // Bước 2: Kiểm định ĐẦY ĐỦ tồn phòng & Trả phòng muộn #96 cho TẤT CẢ loại phòng TRƯỚC KHI trừ bất kỳ dòng nào
@@ -549,12 +549,12 @@ try {
         $tienCoc            = $soTienCanCoc;
         $soTienTT           = $tienCoc;
         $trangThaiThanhToan = 'chua_thanh_toan';
-        $noiDungTT          = $depShortLbl . ' qua VNPAY Sandbox – ' . formatPrice($tienCoc);
+        $noiDungTT          = $depShortLbl . ' qua VNPAY – ' . formatPrice($tienCoc);
     } elseif ($paymentMethod === 'vnpay_full') {
         $tienCoc            = 0.0;
         $soTienTT           = $tongTien;
         $trangThaiThanhToan = 'chua_thanh_toan';
-        $noiDungTT          = 'Thanh toán 100% qua VNPAY Sandbox – ' . formatPrice($tongTien);
+        $noiDungTT          = 'Thanh toán 100% qua VNPAY – ' . formatPrice($tongTien);
     } else {
         $tienCoc            = 0.0;
         $soTienTT           = $tongTien;

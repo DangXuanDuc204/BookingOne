@@ -740,38 +740,66 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         </div>
     </section>
 
-    <!-- ═══ 4 OVERVIEW STATUS CARDS ═══ -->
-    <section class="ha-grad-grid-4">
-        <div class="ha-grad-kpi <?= !empty($flaskModel['ok']) ? 'ha-grad--emerald' : 'ha-grad--coral' ?>">
-            <div class="ha-grad-lbl">Flask AI (:5000)</div>
-            <div class="ha-grad-val" style="font-size:20px"><?= !empty($flaskModel['ok']) ? 'Trực tuyến' : 'Ngoại tuyến / Fallback' ?></div>
-            <div class="ha-grad-sub">
+    <!-- ═══ 4 OVERVIEW STATUS CARDS (CALM NEUTRAL WHITE, >=7:1 CONTRAST) ═══ -->
+    <?php
+    $emailHasAlert = ($emailSummary['failed_permanent'] > 0 || $emailSummary['failed'] > 0 || $emailSummary['retrying'] > 0 || $emailSummary['stale_locks'] > 0);
+    $rfLocalDs = is_array($localFallbackStatus['vnd_dataset'] ?? null) ? $localFallbackStatus['vnd_dataset'] : [];
+    ?>
+    <section class="adm-stat-strip-4" aria-label="Tổng quan trạng thái kỹ thuật hệ thống">
+        <div class="adm-stat-card<?= empty($flaskModel['ok']) ? ' ha-kpi-accent--alert' : '' ?>">
+            <div class="adm-stat-top">
+                <span class="adm-stat-lbl">Flask AI (:5000)</span>
+                <span class="ha-badge <?= !empty($flaskModel['ok']) ? 'ha-badge--green' : 'ha-badge--red' ?>">
+                    <i class="fa-solid <?= !empty($flaskModel['ok']) ? 'fa-circle-check' : 'fa-circle-exclamation' ?>"></i>
+                    <?= !empty($flaskModel['ok']) ? 'Trực tuyến' : 'Fallback' ?>
+                </span>
+            </div>
+            <div class="adm-stat-val" style="font-size:20px"><?= !empty($flaskModel['ok']) ? 'Hoạt động ổn định' : 'Ngoại tuyến / Fallback' ?></div>
+            <div class="adm-stat-sub">
                 <?= !empty($flaskModel['ok'])
                     ? ('Độ trễ: ' . number_format((float)$flaskModel['latency_ms'], 0) . ' ms · ' . e($aiReadiness))
                     : ('Lỗi: ' . e((string)$flaskModel['error'])) ?>
             </div>
         </div>
-        <div class="ha-grad-kpi <?= $holdStaleAlert ? 'ha-grad--amber' : 'ha-grad--blue' ?>">
-            <div class="ha-grad-lbl">Scheduler Giữ chỗ</div>
-            <div class="ha-grad-val" style="font-size:20px"><?= $holdStaleAlert ? 'Quá hạn >15p' : 'Hoạt động tốt' ?></div>
-            <div class="ha-grad-sub">
+
+        <div class="adm-stat-card<?= $holdStaleAlert ? ' ha-kpi-accent--warn' : '' ?>">
+            <div class="adm-stat-top">
+                <span class="adm-stat-lbl">Scheduler Giữ chỗ</span>
+                <span class="ha-badge <?= $holdStaleAlert ? 'ha-badge--amber' : 'ha-badge--green' ?>">
+                    <i class="fa-solid <?= $holdStaleAlert ? 'fa-triangle-exclamation' : 'fa-circle-check' ?>"></i>
+                    <?= $holdStaleAlert ? 'Quá hạn >15p' : 'Đúng lịch' ?>
+                </span>
+            </div>
+            <div class="adm-stat-val" style="font-size:20px"><?= $holdStaleAlert ? 'Cần kiểm tra' : 'Hoạt động tốt' ?></div>
+            <div class="adm-stat-sub">
                 <?= $holdMinutesAgo !== null ? ('Chạy gần nhất: ' . number_format($holdMinutesAgo) . ' phút trước') : 'Chưa có lượt chạy nào' ?>
             </div>
         </div>
-        <?php
-        $emailHasAlert = ($emailSummary['failed_permanent'] > 0 || $emailSummary['failed'] > 0 || $emailSummary['retrying'] > 0 || $emailSummary['stale_locks'] > 0);
-        ?>
-        <div class="ha-grad-kpi <?= $emailHasAlert ? 'ha-grad--orange' : 'ha-grad--teal' ?>">
-            <div class="ha-grad-lbl">Hàng đợi &amp; Nhật ký Email</div>
-            <div class="ha-grad-val" style="font-size:20px"><?= $fmtNum($emailSummary['sent']) ?> <span style="font-size:14px;opacity:.85">/ <?= $fmtNum($emailSummary['total']) ?></span></div>
-            <div class="ha-grad-sub">
+
+        <div class="adm-stat-card<?= $emailHasAlert ? ' ha-kpi-accent--warn' : '' ?>">
+            <div class="adm-stat-top">
+                <span class="adm-stat-lbl">Hàng đợi &amp; Nhật ký Email</span>
+                <span class="ha-badge <?= $emailHasAlert ? 'ha-badge--amber' : 'ha-badge--green' ?>">
+                    <i class="fa-solid <?= $emailHasAlert ? 'fa-triangle-exclamation' : 'fa-circle-check' ?>"></i>
+                    <?= $emailHasAlert ? 'Có mục chờ/lỗi' : 'Ổn định' ?>
+                </span>
+            </div>
+            <div class="adm-stat-val" style="font-size:20px"><?= $fmtNum($emailSummary['sent']) ?> <span style="font-size:14px;font-weight:600;color:#64748b">/ <?= $fmtNum($emailSummary['total']) ?></span></div>
+            <div class="adm-stat-sub">
                 Chờ: <?= $fmtNum($emailSummary['queued']) ?> · Thử lại: <?= $fmtNum($emailSummary['retrying']) ?> · Lỗi vĩnh viễn: <?= $fmtNum($emailSummary['failed_permanent'] + $emailSummary['failed']) ?>
             </div>
         </div>
-        <div class="ha-grad-kpi ha-grad--violet">
-            <div class="ha-grad-lbl">Bảo mật &amp; Sao lưu</div>
-            <div class="ha-grad-val" style="font-size:20px"><?= $fmtNum(count($backupEntries)) ?> mục</div>
-            <div class="ha-grad-sub">
+
+        <div class="adm-stat-card">
+            <div class="adm-stat-top">
+                <span class="adm-stat-lbl">Bảo mật &amp; Sao lưu</span>
+                <span class="ha-badge <?= $backupSqlCount > 0 ? 'ha-badge--green' : 'ha-badge--amber' ?>">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <?= $backupSqlCount > 0 ? 'Có bản sao lưu' : 'Kiểm tra' ?>
+                </span>
+            </div>
+            <div class="adm-stat-val" style="font-size:20px"><?= $fmtNum(count($backupEntries)) ?> mục</div>
+            <div class="adm-stat-sub">
                 SQL dump: <?= $fmtNum($backupSqlCount) ?> · Sự kiện bảo mật: <?= $secTableExists ? $fmtNum(count($secAuditRows)) : 'Chờ bảng' ?>
             </div>
         </div>
@@ -854,6 +882,19 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <?php else: ?>
                 <div style="font-size:12.4px;color:#64748b;margin-top:4px">Chưa tải được tham chiếu thống kê (Flask chưa phản hồi).</div>
                 <?php endif; ?>
+            </div>
+        </div>
+
+        <div style="padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#334155;margin-bottom:10px;line-height:1.55">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
+                <strong style="color:#0f172a"><i class="fa-solid fa-diagram-project" style="color:#0064D2;margin-right:4px"></i> Mô hình Dự đoán Giá Phòng VNĐ (Random Forest)</strong>
+                <span class="ha-badge <?= $aiModelReady ? 'ha-badge--green' : 'ha-badge--amber' ?>">readiness: <?= e($aiReadiness) ?> · model_ready=<?= $aiModelReady ? 'true' : 'false' ?></span>
+            </div>
+            <div>
+                <?= e((string)($localFallbackStatus['message'] ?? 'Giá đặt phòng luôn áp dụng trực tiếp từ bảng giá chính thức GIA_PHONG (không dùng dự đoán ML).')) ?>
+                · Dữ liệu thực VNĐ: <strong><?= $fmtNum($rfLocalDs['catalog_price_rows'] ?? 0) ?></strong> dòng giá phòng,
+                <strong><?= $fmtNum($rfLocalDs['distinct_hotels'] ?? 0) ?></strong> khách sạn,
+                <strong><?= $fmtNum($rfLocalDs['verified_commercial_paid_rows'] ?? 0) ?></strong> đơn thương mại xác minh đã thanh toán<?php if (!empty($rfLocalDs['sandbox_paid_rows'])): ?> (Sandbox VNPAY: <strong><?= $fmtNum($rfLocalDs['sandbox_paid_rows']) ?></strong>)<?php endif; ?>.
             </div>
         </div>
 
@@ -1133,7 +1174,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </div>
             <?php if (!empty($dailyBackupEncInfo['enabled'])): ?>
             <span class="ha-badge <?= !empty($dailyBackupEncInfo['roundtrip_decrypt_verified']) ? 'ha-badge--green' : 'ha-badge--amber' ?>">
-                <i class="fa-solid <?= !empty($dailyBackupEncInfo['roundtrip_decrypt_verified']) ? 'fa-shield-check' : 'fa-triangle-exclamation' ?>"></i>
+                <i class="fa-solid <?= !empty($dailyBackupEncInfo['roundtrip_decrypt_verified']) ? 'fa-shield-halved' : 'fa-triangle-exclamation' ?>"></i>
                 roundtrip_decrypt_verified: <?= !empty($dailyBackupEncInfo['roundtrip_decrypt_verified']) ? 'Khớp nguyên vẹn' : 'Chưa xác minh' ?>
             </span>
             <?php endif; ?>
@@ -1221,7 +1262,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php
         $flCls = match ((string)($heThongFlash['type'] ?? 'info')) {
             'success' => 'ha-alert--success',
-            'error'   => 'ha-alert--danger',
+            'error'   => 'ha-alert--error',
             default   => 'ha-alert--warn',
         };
         ?>
@@ -1454,7 +1495,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </div>
             <?php else: ?>
             <div class="ha-empty" style="padding:24px">
-                <i class="fa-solid fa-shield-check"></i>
+                <i class="fa-solid fa-shield-halved"></i>
                 <div style="font-weight:700;color:#334155">Chưa phát sinh sự kiện cảnh báo bảo mật</div>
                 <div style="font-size:12.2px;color:#64748b">Các sự kiện đăng nhập thất bại, khóa tốc độ (rate-limit) và quản trị tài khoản sẽ tự động hiển thị tại đây.</div>
             </div>

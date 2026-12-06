@@ -569,7 +569,7 @@ try {
         }
         $kpiCards = [
             ['label' => 'Tổng mã giảm giá',   'value' => admFormatNumber(count($mggAll)), 'sub' => 'Toàn bộ mã ưu đãi trên nền tảng',          'tone' => 'blue',    'icon' => 'fa-ticket'],
-            ['label' => 'Đang khả dụng',      'value' => admFormatNumber($validAct),      'sub' => 'Hoạt động, còn hạn & còn lượt dùng',       'tone' => 'emerald', 'icon' => 'fa-badge-check'],
+            ['label' => 'Đang khả dụng',      'value' => admFormatNumber($validAct),      'sub' => 'Hoạt động, còn hạn & còn lượt dùng',       'tone' => 'emerald', 'icon' => 'fa-circle-check'],
             ['label' => 'Phạm vi áp dụng',    'value' => $globalCnt . ' / ' . $hotelCnt,  'sub' => 'Toàn hệ thống / Riêng theo khách sạn',     'tone' => 'cyan',    'icon' => 'fa-building'],
             ['label' => 'Tổng lượt đã dùng',  'value' => admFormatNumber($totalUsed),     'sub' => 'Đối soát trực tiếp từ đơn đặt phòng',      'tone' => 'purple',  'icon' => 'fa-chart-simple'],
         ];
@@ -588,7 +588,7 @@ try {
         $tnRoom  = (int)$db->query("SELECT COUNT(*) FROM TIENNGHI WHERE Loai_Tien_Nghi = 'room'")->fetchColumn();
         $tnAct   = (int)$db->query("SELECT COUNT(*) FROM TIENNGHI WHERE Trang_Thai = 'active'")->fetchColumn();
         $kpiCards = [
-            ['label' => 'Tổng tiện nghi',       'value' => admFormatNumber($tabCounts['tien_nghi']), 'sub' => $tnAct . ' đang hoạt động',            'tone' => 'blue',    'icon' => 'fa-sparkles'],
+            ['label' => 'Tổng tiện nghi',       'value' => admFormatNumber($tabCounts['tien_nghi']), 'sub' => $tnAct . ' đang hoạt động',            'tone' => 'blue',    'icon' => 'fa-wand-magic-sparkles'],
             ['label' => 'Tiện nghi khách sạn',  'value' => admFormatNumber($tnHotel),                'sub' => 'Phân loại cấp cơ sở lưu trú',         'tone' => 'cyan',    'icon' => 'fa-hotel'],
             ['label' => 'Tiện nghi hạng phòng', 'value' => admFormatNumber($tnRoom),                 'sub' => 'Phân loại bên trong phòng nghỉ',       'tone' => 'purple',  'icon' => 'fa-bed'],
             ['label' => 'Bảo vệ tham chiếu',    'value' => '100%',                                   'sub' => 'Chặn xóa cứng khi đang liên kết',     'tone' => 'emerald', 'icon' => 'fa-shield-halved'],
@@ -629,7 +629,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         'icon'         => $curMeta['icon'],
         'title'        => $curMeta['title'],
         'subtitle'     => $curMeta['sub'],
-        'actions_html' => '<button type="button" class="ha-btn ha-btn--primary" onclick="catOpenCreateModal()"><i class="fa-solid fa-plus"></i> ' . admEscape($curMeta['add_label']) . '</button>',
+        'actions_html' => '<button type="button" class="ha-btn ha-btn--primary" data-cat-action="create"><i class="fa-solid fa-plus"></i> ' . admEscape($curMeta['add_label']) . '</button>',
     ]) ?>
 
     <?= admRenderFlashBanner($actionSuccess, $actionError) ?>
@@ -793,7 +793,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <h2 class="ha-card-title">Danh sách <?= admEscape($curMeta['label']) ?></h2>
                 <p class="ha-card-sub">Khớp bộ lọc <strong><?= number_format($totalRows) ?></strong> / <?= (int)$tabCounts[$tab] ?> bản ghi trong hệ thống (<?= $perPage ?> bản ghi/trang).</p>
             </div>
-            <button type="button" class="ha-btn ha-btn--soft-blue ha-btn--sm" onclick="catOpenCreateModal()">
+            <button type="button" class="ha-btn ha-btn--soft-blue ha-btn--sm" data-cat-action="create">
                 <i class="fa-solid fa-plus"></i> <?= admEscape($curMeta['add_label']) ?>
             </button>
         </div>
@@ -822,8 +822,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <?php elseif ($tab === 'ma_giam_gia'): ?>
                     <tr>
                         <th>Mã giảm giá</th>
-                        <th class="adm-nowrap">Mức giảm</th>
-                        <th class="adm-nowrap">Đơn tối thiểu</th>
+                        <th class="adm-nowrap" style="text-align:right">Mức giảm</th>
+                        <th class="adm-nowrap" style="text-align:right">Đơn tối thiểu</th>
                         <th>Phạm vi áp dụng</th>
                         <th class="adm-nowrap">Thời gian</th>
                         <th class="adm-nowrap">Lượt dùng</th>
@@ -913,7 +913,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                             <?php endif; ?>
                             <div style="font-size:11px;color:#64748b;margin-top:3px">
                                 <i class="fa-regular fa-calendar"></i>
-                                <?= $kmPvn === 'check_in' ? 'Theo ngày nhận phòng (check_in)' : 'Theo ngày đặt phòng (booking_date)' ?>
+                                <?= $kmPvn === 'check_in' ? 'Theo ngày nhận phòng' : 'Theo ngày đặt phòng' ?>
                             </div>
                         </td>
                         <td>
@@ -949,37 +949,43 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <td class="adm-nowrap"><?= admRenderStatusBadge('promo', $effectiveState) ?></td>
                         <td class="adm-col-actions">
                             <div class="adm-actions-cell">
-                                <a href="<?= BASE_URL ?>admin/danh-muc/?tab=ma_giam_gia&km_id=<?= $iid ?>"
-                                   class="adm-icon-btn adm-icon-btn--slate" title="Xem mã giảm giá thuộc chương trình">
-                                    <i class="fa-solid fa-ticket"></i>
-                                </a>
-                                <button type="button" class="adm-icon-btn adm-icon-btn--blue" title="Chỉnh sửa khuyến mãi"
-                                        onclick='catOpenEditModal(<?= json_encode($payloadKm, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>
-                                    <i class="fa-solid fa-pen"></i>
+                                <button type="button" class="ha-btn ha-btn--outline ha-btn--sm"
+                                        data-cat-action="edit"
+                                        data-cat-payload="<?= htmlspecialchars(json_encode($payloadKm, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
+                                    <i class="fa-solid fa-pen"></i> Sửa
                                 </button>
-                                <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=khuyen_mai" style="display:inline;margin:0">
-                                    <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
-                                    <input type="hidden" name="tab" value="khuyen_mai">
-                                    <input type="hidden" name="action" value="toggle">
-                                    <input type="hidden" name="item_id" value="<?= $iid ?>">
-                                    <input type="hidden" name="new_status" value="<?= $isAct ? 'inactive' : 'active' ?>">
-                                    <button type="submit" class="adm-icon-btn <?= $isAct ? 'adm-icon-btn--amber' : 'adm-icon-btn--green' ?>"
-                                            title="<?= $isAct ? 'Tạm tắt chương trình' : 'Kích hoạt chương trình' ?>">
-                                        <i class="fa-solid <?= $isAct ? 'fa-pause' : 'fa-play' ?>"></i>
+                                <div class="adm-action-menu">
+                                    <button type="button" class="adm-action-menu-trigger" data-adm-menu-toggle aria-haspopup="menu" aria-expanded="false">
+                                        Thao tác <i class="fa-solid fa-chevron-down" style="font-size:10px"></i>
                                     </button>
-                                </form>
-                                <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=khuyen_mai" style="display:inline;margin:0">
-                                    <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
-                                    <input type="hidden" name="tab" value="khuyen_mai">
-                                    <input type="hidden" name="action" value="delete">
-                                    <input type="hidden" name="item_id" value="<?= $iid ?>">
-                                    <button type="submit" class="adm-icon-btn adm-icon-btn--red" title="Xóa chương trình"
-                                            data-adm-confirm="Bạn chắc chắn muốn xóa chương trình khuyến mãi #<?= $iid ?>? Thao tác sẽ bị chặn nếu vẫn còn mã giảm giá tham chiếu."
-                                            data-adm-confirm-title="Xóa chương trình khuyến mãi"
-                                            data-adm-confirm-tone="danger">
-                                        <i class="fa-solid fa-trash"></i>
-                                    </button>
-                                </form>
+                                    <div class="adm-action-menu-list" role="menu">
+                                        <a href="<?= BASE_URL ?>admin/danh-muc/?tab=ma_giam_gia&amp;km_id=<?= $iid ?>" class="adm-action-menu-item" role="menuitem">
+                                            <i class="fa-solid fa-ticket"></i> Xem mã giảm giá
+                                        </a>
+                                        <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=khuyen_mai" style="margin:0">
+                                            <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
+                                            <input type="hidden" name="tab" value="khuyen_mai">
+                                            <input type="hidden" name="action" value="toggle">
+                                            <input type="hidden" name="item_id" value="<?= $iid ?>">
+                                            <input type="hidden" name="new_status" value="<?= $isAct ? 'inactive' : 'active' ?>">
+                                            <button type="submit" class="adm-action-menu-item" role="menuitem">
+                                                <i class="fa-solid <?= $isAct ? 'fa-pause' : 'fa-play' ?>"></i> <?= $isAct ? 'Tạm tắt chương trình' : 'Kích hoạt chương trình' ?>
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=khuyen_mai" style="margin:0">
+                                            <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
+                                            <input type="hidden" name="tab" value="khuyen_mai">
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="item_id" value="<?= $iid ?>">
+                                            <button type="submit" class="adm-action-menu-item adm-action-menu-item--danger" role="menuitem"
+                                                    data-adm-confirm="Bạn chắc chắn muốn xóa chương trình khuyến mãi #<?= $iid ?>? Thao tác sẽ bị chặn nếu vẫn còn mã giảm giá tham chiếu."
+                                                    data-adm-confirm-title="Xóa chương trình khuyến mãi"
+                                                    data-adm-confirm-tone="danger">
+                                                <i class="fa-solid fa-trash"></i> Xóa chương trình
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
                             </div>
                         </td>
 
@@ -1039,14 +1045,14 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 · <?= ((string)($it['Pham_Vi_Ap_Dung'] ?? 'booking_date') === 'check_in') ? 'Theo ngày nhận phòng' : 'Theo ngày đặt' ?>
                             </div>
                         </td>
-                        <td class="adm-nowrap">
+                        <td class="adm-money">
                             <?php if ($it['Loai_Giam'] === 'phan_tram'): ?>
                                 <strong style="color:#d97706"><?= rtrim(rtrim(number_format((float)$it['Gia_Tri_Giam'], 2, '.', ''), '0'), '.') ?>%</strong>
                             <?php else: ?>
                                 <strong style="color:#059669"><?= admFormatMoney((float)$it['Gia_Tri_Giam']) ?></strong>
                             <?php endif; ?>
                         </td>
-                        <td class="adm-nowrap">
+                        <td class="adm-money">
                             <?= (float)($it['Gia_Tri_Don_Toi_Thieu'] ?? 0) > 0 ? admFormatMoney((float)$it['Gia_Tri_Don_Toi_Thieu']) : '<span style="color:#94a3b8">Không yêu cầu</span>' ?>
                         </td>
                         <td>
@@ -1077,37 +1083,45 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <td class="adm-nowrap"><?= admRenderStatusBadge('promo', $effCouponState) ?></td>
                         <td class="adm-col-actions">
                             <div class="adm-actions-cell">
-                                <button type="button" class="adm-icon-btn adm-icon-btn--slate" title="Lịch sử sử dụng mã giảm giá"
-                                        onclick='catOpenUsageModal(<?= json_encode($usagePayload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>
-                                    <i class="fa-solid fa-clock-rotate-left"></i>
+                                <button type="button" class="ha-btn ha-btn--outline ha-btn--sm"
+                                        data-cat-action="edit"
+                                        data-cat-payload="<?= htmlspecialchars(json_encode($payloadMgg, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
+                                    <i class="fa-solid fa-pen"></i> Sửa
                                 </button>
-                                <button type="button" class="adm-icon-btn adm-icon-btn--blue" title="Chỉnh sửa mã giảm giá"
-                                        onclick='catOpenEditModal(<?= json_encode($payloadMgg, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>
-                                    <i class="fa-solid fa-pen"></i>
-                                </button>
-                                <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=ma_giam_gia" style="display:inline;margin:0">
-                                    <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
-                                    <input type="hidden" name="tab" value="ma_giam_gia">
-                                    <input type="hidden" name="action" value="toggle">
-                                    <input type="hidden" name="item_id" value="<?= $iid ?>">
-                                    <input type="hidden" name="new_status" value="<?= $isAct ? 'inactive' : 'active' ?>">
-                                    <button type="submit" class="adm-icon-btn <?= $isAct ? 'adm-icon-btn--amber' : 'adm-icon-btn--green' ?>"
-                                            title="<?= $isAct ? 'Tạm tắt mã' : 'Kích hoạt mã' ?>">
-                                        <i class="fa-solid <?= $isAct ? 'fa-pause' : 'fa-play' ?>"></i>
+                                <div class="adm-action-menu">
+                                    <button type="button" class="adm-action-menu-trigger" data-adm-menu-toggle aria-haspopup="menu" aria-expanded="false">
+                                        Thao tác <i class="fa-solid fa-chevron-down" style="font-size:10px"></i>
                                     </button>
-                                </form>
-                                <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=ma_giam_gia" style="display:inline;margin:0">
-                                    <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
-                                    <input type="hidden" name="tab" value="ma_giam_gia">
-                                    <input type="hidden" name="action" value="delete">
-                                    <input type="hidden" name="item_id" value="<?= $iid ?>">
-                                    <button type="submit" class="adm-icon-btn adm-icon-btn--red" title="Xóa mã giảm giá"
-                                            data-adm-confirm="Bạn chắc chắn muốn xóa mã giảm giá <?= admEscape($it['Code']) ?>? Hệ thống tự động chặn xóa nếu mã đã có lượt sử dụng."
-                                            data-adm-confirm-title="Xóa mã giảm giá"
-                                            data-adm-confirm-tone="danger">
-                                        <i class="fa-solid fa-trash"></i>
-                                    </button>
-                                </form>
+                                    <div class="adm-action-menu-list" role="menu">
+                                        <button type="button" class="adm-action-menu-item" role="menuitem"
+                                                data-cat-action="usage"
+                                                data-cat-payload="<?= htmlspecialchars(json_encode($usagePayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
+                                            <i class="fa-solid fa-clock-rotate-left"></i> Lịch sử sử dụng
+                                        </button>
+                                        <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=ma_giam_gia" style="margin:0">
+                                            <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
+                                            <input type="hidden" name="tab" value="ma_giam_gia">
+                                            <input type="hidden" name="action" value="toggle">
+                                            <input type="hidden" name="item_id" value="<?= $iid ?>">
+                                            <input type="hidden" name="new_status" value="<?= $isAct ? 'inactive' : 'active' ?>">
+                                            <button type="submit" class="adm-action-menu-item" role="menuitem">
+                                                <i class="fa-solid <?= $isAct ? 'fa-pause' : 'fa-play' ?>"></i> <?= $isAct ? 'Tạm tắt mã' : 'Kích hoạt mã' ?>
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=ma_giam_gia" style="margin:0">
+                                            <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
+                                            <input type="hidden" name="tab" value="ma_giam_gia">
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="item_id" value="<?= $iid ?>">
+                                            <button type="submit" class="adm-action-menu-item adm-action-menu-item--danger" role="menuitem"
+                                                    data-adm-confirm="Bạn chắc chắn muốn xóa mã giảm giá <?= admEscape($it['Code']) ?>? Hệ thống tự động chặn xóa nếu mã đã có lượt sử dụng."
+                                                    data-adm-confirm-title="Xóa mã giảm giá"
+                                                    data-adm-confirm-tone="danger">
+                                                <i class="fa-solid fa-trash"></i> Xóa mã giảm giá
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
                             </div>
                         </td>
 
@@ -1146,33 +1160,40 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <td class="adm-nowrap"><?= admRenderStatusBadge('service', $isAct ? 'active' : 'inactive') ?></td>
                         <td class="adm-col-actions">
                             <div class="adm-actions-cell">
-                                <button type="button" class="adm-icon-btn adm-icon-btn--blue" title="Chỉnh sửa tỉnh/thành"
-                                        onclick='catOpenEditModal(<?= json_encode($payloadTt, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>
-                                    <i class="fa-solid fa-pen"></i>
+                                <button type="button" class="ha-btn ha-btn--outline ha-btn--sm"
+                                        data-cat-action="edit"
+                                        data-cat-payload="<?= htmlspecialchars(json_encode($payloadTt, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
+                                    <i class="fa-solid fa-pen"></i> Sửa
                                 </button>
-                                <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=tinh_thanh" style="display:inline;margin:0">
-                                    <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
-                                    <input type="hidden" name="tab" value="tinh_thanh">
-                                    <input type="hidden" name="action" value="toggle">
-                                    <input type="hidden" name="item_id" value="<?= $iid ?>">
-                                    <input type="hidden" name="new_status" value="<?= $isAct ? 'inactive' : 'active' ?>">
-                                    <button type="submit" class="adm-icon-btn <?= $isAct ? 'adm-icon-btn--amber' : 'adm-icon-btn--green' ?>"
-                                            title="<?= $isAct ? 'Tạm tắt' : 'Bật hoạt động' ?>">
-                                        <i class="fa-solid <?= $isAct ? 'fa-pause' : 'fa-play' ?>"></i>
+                                <div class="adm-action-menu">
+                                    <button type="button" class="adm-action-menu-trigger" data-adm-menu-toggle aria-haspopup="menu" aria-expanded="false">
+                                        Thao tác <i class="fa-solid fa-chevron-down" style="font-size:10px"></i>
                                     </button>
-                                </form>
-                                <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=tinh_thanh" style="display:inline;margin:0">
-                                    <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
-                                    <input type="hidden" name="tab" value="tinh_thanh">
-                                    <input type="hidden" name="action" value="delete">
-                                    <input type="hidden" name="item_id" value="<?= $iid ?>">
-                                    <button type="submit" class="adm-icon-btn adm-icon-btn--red" title="Xóa tỉnh/thành"
-                                            data-adm-confirm="Bạn chắc chắn muốn xóa tỉnh/thành <?= admEscape($it['Ten_Tinh_Thanh']) ?>? Hệ thống chặn xóa nếu đang có khách sạn tham chiếu."
-                                            data-adm-confirm-title="Xóa tỉnh / thành phố"
-                                            data-adm-confirm-tone="danger">
-                                        <i class="fa-solid fa-trash"></i>
-                                    </button>
-                                </form>
+                                    <div class="adm-action-menu-list" role="menu">
+                                        <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=tinh_thanh" style="margin:0">
+                                            <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
+                                            <input type="hidden" name="tab" value="tinh_thanh">
+                                            <input type="hidden" name="action" value="toggle">
+                                            <input type="hidden" name="item_id" value="<?= $iid ?>">
+                                            <input type="hidden" name="new_status" value="<?= $isAct ? 'inactive' : 'active' ?>">
+                                            <button type="submit" class="adm-action-menu-item" role="menuitem">
+                                                <i class="fa-solid <?= $isAct ? 'fa-pause' : 'fa-play' ?>"></i> <?= $isAct ? 'Tạm tắt' : 'Bật hoạt động' ?>
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=tinh_thanh" style="margin:0">
+                                            <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
+                                            <input type="hidden" name="tab" value="tinh_thanh">
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="item_id" value="<?= $iid ?>">
+                                            <button type="submit" class="adm-action-menu-item adm-action-menu-item--danger" role="menuitem"
+                                                    data-adm-confirm="Bạn chắc chắn muốn xóa tỉnh/thành <?= admEscape($it['Ten_Tinh_Thanh']) ?>? Hệ thống chặn xóa nếu đang có khách sạn tham chiếu."
+                                                    data-adm-confirm-title="Xóa tỉnh / thành phố"
+                                                    data-adm-confirm-tone="danger">
+                                                <i class="fa-solid fa-trash"></i> Xóa tỉnh/thành
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
                             </div>
                         </td>
 
@@ -1207,33 +1228,40 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <td class="adm-nowrap"><?= admRenderStatusBadge('service', $isAct ? 'active' : 'inactive') ?></td>
                         <td class="adm-col-actions">
                             <div class="adm-actions-cell">
-                                <button type="button" class="adm-icon-btn adm-icon-btn--blue" title="Chỉnh sửa tiện nghi"
-                                        onclick='catOpenEditModal(<?= json_encode($payloadTn, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>
-                                    <i class="fa-solid fa-pen"></i>
+                                <button type="button" class="ha-btn ha-btn--outline ha-btn--sm"
+                                        data-cat-action="edit"
+                                        data-cat-payload="<?= htmlspecialchars(json_encode($payloadTn, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
+                                    <i class="fa-solid fa-pen"></i> Sửa
                                 </button>
-                                <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=tien_nghi" style="display:inline;margin:0">
-                                    <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
-                                    <input type="hidden" name="tab" value="tien_nghi">
-                                    <input type="hidden" name="action" value="toggle">
-                                    <input type="hidden" name="item_id" value="<?= $iid ?>">
-                                    <input type="hidden" name="new_status" value="<?= $isAct ? 'inactive' : 'active' ?>">
-                                    <button type="submit" class="adm-icon-btn <?= $isAct ? 'adm-icon-btn--amber' : 'adm-icon-btn--green' ?>"
-                                            title="<?= $isAct ? 'Tạm tắt' : 'Bật hoạt động' ?>">
-                                        <i class="fa-solid <?= $isAct ? 'fa-pause' : 'fa-play' ?>"></i>
+                                <div class="adm-action-menu">
+                                    <button type="button" class="adm-action-menu-trigger" data-adm-menu-toggle aria-haspopup="menu" aria-expanded="false">
+                                        Thao tác <i class="fa-solid fa-chevron-down" style="font-size:10px"></i>
                                     </button>
-                                </form>
-                                <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=tien_nghi" style="display:inline;margin:0">
-                                    <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
-                                    <input type="hidden" name="tab" value="tien_nghi">
-                                    <input type="hidden" name="action" value="delete">
-                                    <input type="hidden" name="item_id" value="<?= $iid ?>">
-                                    <button type="submit" class="adm-icon-btn adm-icon-btn--red" title="Xóa tiện nghi"
-                                            data-adm-confirm="Bạn chắc chắn muốn xóa tiện nghi <?= admEscape($it['Ten_Tien_Nghi']) ?>? Hệ thống chặn xóa nếu đang được tham chiếu."
-                                            data-adm-confirm-title="Xóa tiện nghi"
-                                            data-adm-confirm-tone="danger">
-                                        <i class="fa-solid fa-trash"></i>
-                                    </button>
-                                </form>
+                                    <div class="adm-action-menu-list" role="menu">
+                                        <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=tien_nghi" style="margin:0">
+                                            <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
+                                            <input type="hidden" name="tab" value="tien_nghi">
+                                            <input type="hidden" name="action" value="toggle">
+                                            <input type="hidden" name="item_id" value="<?= $iid ?>">
+                                            <input type="hidden" name="new_status" value="<?= $isAct ? 'inactive' : 'active' ?>">
+                                            <button type="submit" class="adm-action-menu-item" role="menuitem">
+                                                <i class="fa-solid <?= $isAct ? 'fa-pause' : 'fa-play' ?>"></i> <?= $isAct ? 'Tạm tắt' : 'Bật hoạt động' ?>
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="<?= BASE_URL ?>admin/danh-muc/?tab=tien_nghi" style="margin:0">
+                                            <input type="hidden" name="csrf_token" value="<?= admEscape($csrf) ?>">
+                                            <input type="hidden" name="tab" value="tien_nghi">
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="item_id" value="<?= $iid ?>">
+                                            <button type="submit" class="adm-action-menu-item adm-action-menu-item--danger" role="menuitem"
+                                                    data-adm-confirm="Bạn chắc chắn muốn xóa tiện nghi <?= admEscape($it['Ten_Tien_Nghi']) ?>? Hệ thống chặn xóa nếu đang được tham chiếu."
+                                                    data-adm-confirm-title="Xóa tiện nghi"
+                                                    data-adm-confirm-tone="danger">
+                                                <i class="fa-solid fa-trash"></i> Xóa tiện nghi
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
                             </div>
                         </td>
                         <?php endif; ?>
@@ -1323,7 +1351,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 </div>
                 <div>
                     <label class="ha-label" for="fKmPv">Phạm vi áp dụng *</label>
-                    <select id="fKmPv" name="pham_vi_ap_dung" class="ha-select" onchange="var w=document.getElementById('fKmKsWrap'); if(w) w.style.display=(this.value==='khach_san'?'block':'none');">
+                    <select id="fKmPv" name="pham_vi_ap_dung" class="ha-select">
                         <option value="toan_he_thong">Toàn hệ thống (mọi khách sạn)</option>
                         <option value="khach_san">Gắn với khách sạn cụ thể</option>
                     </select>
@@ -1331,8 +1359,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <div>
                     <label class="ha-label" for="fKmPvn">Áp dụng thời hạn theo *</label>
                     <select id="fKmPvn" name="pham_vi_ngay" class="ha-select">
-                        <option value="booking_date">Ngày đặt phòng (booking_date)</option>
-                        <option value="check_in">Ngày nhận phòng (check_in)</option>
+                        <option value="booking_date">Ngày đặt phòng</option>
+                        <option value="check_in">Ngày nhận phòng</option>
                     </select>
                 </div>
                 <div id="fKmKsWrap" style="grid-column:1 / -1;display:none">
@@ -1438,8 +1466,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <div>
                     <label class="ha-label" for="fMggPv">Áp dụng thời hạn theo</label>
                     <select id="fMggPv" name="pham_vi_ap_dung" class="ha-select">
-                        <option value="booking_date">Ngày đặt phòng (booking_date)</option>
-                        <option value="check_in">Ngày nhận phòng (check_in)</option>
+                        <option value="booking_date">Ngày đặt phòng</option>
+                        <option value="check_in">Ngày nhận phòng</option>
                     </select>
                 </div>
                 <div style="display:flex;align-items:flex-end;padding-bottom:6px">
@@ -1621,14 +1649,14 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 + '</div>';
         } else {
             var html = '<div class="adm-table-wrap"><table class="adm-table adm-table--dense"><thead><tr>'
-                + '<th>Mã đơn</th><th>Khách hàng</th><th>Khách sạn</th><th>Giảm giá</th><th>Trạng thái</th><th>Thời gian</th>'
+                + '<th>Mã đơn</th><th>Khách hàng</th><th>Khách sạn</th><th style="text-align:right">Giảm giá</th><th>Trạng thái</th><th>Thời gian</th>'
                 + '</tr></thead><tbody>';
             rows.forEach(function (r) {
                 html += '<tr>'
                     + '<td><span class="adm-code-pill">' + escHtml(r.booking_code) + '</span></td>'
                     + '<td>' + escHtml(r.guest) + '</td>'
                     + '<td>' + escHtml(r.hotel) + '</td>'
-                    + '<td><strong style="color:#059669">' + escHtml(r.discount) + '</strong></td>'
+                    + '<td class="adm-money"><strong style="color:#059669">' + escHtml(r.discount) + '</strong></td>'
                     + '<td>' + escHtml(r.status) + '</td>'
                     + '<td class="adm-nowrap">' + escHtml(r.created_at) + '</td>'
                     + '</tr>';
@@ -1638,6 +1666,32 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         }
         if (window.admOpenModal) window.admOpenModal('catUsageModal');
     };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var fKmPv = document.getElementById('fKmPv');
+        if (fKmPv) {
+            fKmPv.addEventListener('change', function () {
+                var w = document.getElementById('fKmKsWrap');
+                if (w) w.style.display = (fKmPv.value === 'khach_san') ? 'block' : 'none';
+            });
+        }
+        document.addEventListener('click', function (ev) {
+            var btn = ev.target && ev.target.closest ? ev.target.closest('[data-cat-action]') : null;
+            if (!btn) return;
+            var act = btn.getAttribute('data-cat-action');
+            if (act === 'create') {
+                window.catOpenCreateModal();
+                return;
+            }
+            var raw = btn.getAttribute('data-cat-payload') || '';
+            if (!raw) return;
+            try {
+                var data = JSON.parse(raw);
+                if (act === 'edit') window.catOpenEditModal(data);
+                else if (act === 'usage') window.catOpenUsageModal(data);
+            } catch (err) {}
+        });
+    });
 
     <?php if ($editItem): ?>
     document.addEventListener('DOMContentLoaded', function () {

@@ -83,7 +83,7 @@ $cleanCatalogItems = array_merge($verifiedCatalogItems, $unverifiedCatalogItems)
     <section class="ha-card ha-card--tight" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
         <form method="GET" action="<?= BASE_URL ?>admin/dich-vu/" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;flex:1">
             <label for="selHotelId" class="ha-label" style="margin:0">Khách sạn cấu hình:</label>
-            <select id="selHotelId" name="ma_khach_san" class="ha-select" style="max-width:340px" onchange="this.form.submit()">
+            <select id="selHotelId" name="ma_khach_san" class="ha-select" style="max-width:340px" data-auto-submit="1">
                 <?php foreach ($manageableHotels as $h): ?>
                 <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $selectedHotelId ? 'selected' : '' ?>>
                     #<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?>
@@ -112,7 +112,7 @@ $cleanCatalogItems = array_merge($verifiedCatalogItems, $unverifiedCatalogItems)
             <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
 
             <div>
-                <label class="ha-label">Dịch vụ *</label>
+                <label class="ha-label" for="ksDvId">Dịch vụ *</label>
                 <select name="ma_dich_vu" id="ksDvId" class="ha-select" required>
                     <option value="">-- Chọn dịch vụ từ danh mục chuẩn --</option>
                     <?php if (!empty($verifiedCatalogItems)): ?>
@@ -139,23 +139,23 @@ $cleanCatalogItems = array_merge($verifiedCatalogItems, $unverifiedCatalogItems)
                 </select>
             </div>
             <div>
-                <label class="ha-label">Hình thức *</label>
-                <select name="pricing_mode" id="ksPricingMode" class="ha-select" onchange="haToggleSvPrice('ksPricingMode','ksGiaDv')">
+                <label class="ha-label" for="ksPricingMode">Hình thức *</label>
+                <select name="pricing_mode" id="ksPricingMode" class="ha-select">
                     <option value="paid">Thu phí (VNĐ)</option>
                     <option value="free">Miễn phí (0 đ)</option>
                     <option value="included">Bao gồm trong giá phòng</option>
                 </select>
             </div>
             <div>
-                <label class="ha-label">Giá (VNĐ)</label>
+                <label class="ha-label" for="ksGiaDv">Giá (VNĐ)</label>
                 <input type="number" name="gia_dich_vu" id="ksGiaDv" class="ha-input" min="0" step="1000" value="0">
             </div>
             <div>
-                <label class="ha-label">Từ số khách</label>
+                <label class="ha-label" for="ksMinGuests">Từ số khách</label>
                 <input type="number" name="ap_dung_tu_so_nguoi" id="ksMinGuests" class="ha-input" min="1" max="50" value="1">
             </div>
             <div>
-                <label class="ha-label">Trạng thái</label>
+                <label class="ha-label" for="ksTrangThai">Trạng thái</label>
                 <select name="trang_thai" id="ksTrangThai" class="ha-select">
                     <option value="active">Hoạt động</option>
                     <option value="inactive">Tạm tắt</option>
@@ -164,8 +164,8 @@ $cleanCatalogItems = array_merge($verifiedCatalogItems, $unverifiedCatalogItems)
             <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-floppy-disk"></i> Lưu cấu hình</button>
         </form>
         <div style="font-size:12px;color:#475569;margin:-8px 0 14px;display:flex;align-items:center;gap:6px">
-            <i class="fa-solid fa-shield-halved" style="color:#0284c7"></i>
-            <span>Quy trình minh bạch: Cấu hình dịch vụ do Chủ khách sạn cập nhật sẽ ở trạng thái <strong>Chờ Admin xác nhận</strong> (phân biệt rõ <em>Dịch vụ nội bộ đồ án</em> với <em>Xác minh đối tác thương mại</em>) trước khi hiển thị đặt thêm công khai.</span>
+            <i class="fa-solid fa-shield-halved" style="color:#64748b"></i>
+            <span>Quy trình minh bạch: Cấu hình dịch vụ do Chủ khách sạn cập nhật sẽ ở trạng thái <strong>Chờ Admin xác nhận</strong> (phân biệt rõ <em>Dịch vụ nội bộ</em> với <em>Xác minh đối tác thương mại</em>) trước khi hiển thị đặt thêm công khai.</span>
         </div>
         <?php endif; ?>
 
@@ -175,13 +175,20 @@ $cleanCatalogItems = array_merge($verifiedCatalogItems, $unverifiedCatalogItems)
         <div class="ha-table-wrap">
             <table class="ha-table">
                 <thead>
-                    <tr><th>Dịch vụ</th><th>Đơn vị</th><th>Hình thức</th><th style="text-align:right">Giá</th><th>Điều kiện</th><th>Xác minh</th><th>Trạng thái</th><th style="text-align:right">Thao tác</th></tr>
+                    <tr><th>Dịch vụ</th><th>Đơn vị</th><th>Hình thức</th><th class="adm-money">Giá</th><th>Điều kiện</th><th>Xác minh</th><th>Trạng thái</th><th style="text-align:right">Thao tác</th></tr>
                 </thead>
                 <tbody>
                     <?php foreach ($hotelServices as $hs):
                         $mode = ((int)$hs['Bao_Gom_Trong_Gia_Phong'] === 1) ? 'included' : (((int)$hs['Mien_Phi'] === 1) ? 'free' : 'paid');
                         $hsUnit = haFormatServiceUnitDisplay((string)$hs['Don_Vi_Tinh']);
                         $hsProv = $hs['_provenance'] ?? classifyServiceProvenance((string)($hs['Trang_Thai_Xac_Minh'] ?? 'chua_xac_minh'), $hs['Nguon_Xac_Minh_URL'] ?? null);
+                        $hsEditPayload = json_encode([
+                            'id'     => (int)$hs['Ma_Dich_Vu'],
+                            'mode'   => $mode,
+                            'gia'    => (float)$hs['Gia_Dich_Vu'],
+                            'guests' => (int)$hs['Ap_Dung_Tu_So_Nguoi'],
+                            'tt'     => (string)$hs['Trang_Thai'],
+                        ], JSON_UNESCAPED_UNICODE);
                     ?>
                     <tr>
                         <td><strong>#<?= (int)$hs['Ma_Dich_Vu'] ?> · <?= e($hs['Ten_Dich_Vu']) ?></strong></td>
@@ -191,7 +198,7 @@ $cleanCatalogItems = array_merge($verifiedCatalogItems, $unverifiedCatalogItems)
                                 <?= $mode === 'included' ? 'Bao gồm giá phòng' : ($mode === 'free' ? 'Miễn phí' : 'Thu phí') ?>
                             </span>
                         </td>
-                        <td style="text-align:right;font-weight:800"><?= formatPrice((float)$hs['Gia_Dich_Vu']) ?></td>
+                        <td class="adm-money"><?= formatPrice((float)$hs['Gia_Dich_Vu']) ?></td>
                         <td style="font-size:12px">≥ <?= (int)$hs['Ap_Dung_Tu_So_Nguoi'] ?> khách · <?= (int)$hs['So_Don_Da_Phat_Sinh'] ?> đơn</td>
                         <td>
                             <span class="ha-badge <?= e($hsProv['badge_class']) ?>" title="<?= e($hsProv['source_url'] !== '' ? ('Nguồn: ' . $hsProv['source_url']) : 'Chưa xác minh') ?>">
@@ -200,25 +207,39 @@ $cleanCatalogItems = array_merge($verifiedCatalogItems, $unverifiedCatalogItems)
                         </td>
                         <td><?= haRenderEntityStatusBadge((string)$hs['Trang_Thai'], 'service') ?></td>
                         <td style="text-align:right;white-space:nowrap">
-                            <button type="button" class="ha-btn ha-btn--sm ha-btn--soft-blue"
-                                    onclick='haFillKsSv(<?= json_encode(["id"=>(int)$hs["Ma_Dich_Vu"],"mode"=>$mode,"gia"=>(float)$hs["Gia_Dich_Vu"],"guests"=>(int)$hs["Ap_Dung_Tu_So_Nguoi"],"tt"=>$hs["Trang_Thai"]], JSON_HEX_APOS|JSON_HEX_QUOT) ?>)'>Sửa</button>
-                            <form method="POST" action="<?= BASE_URL ?>admin/dich-vu/" style="display:inline">
-                                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-                                <input type="hidden" name="action" value="toggle_hotel_service">
-                                <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
-                                <input type="hidden" name="ma_dich_vu" value="<?= (int)$hs['Ma_Dich_Vu'] ?>">
-                                <input type="hidden" name="target_status" value="<?= $hs['Trang_Thai'] === 'active' ? 'inactive' : 'active' ?>">
-                                <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft"><?= $hs['Trang_Thai'] === 'active' ? 'Tắt' : 'Bật' ?></button>
-                            </form>
-                            <?php if ((int)$hs['So_Don_Da_Phat_Sinh'] === 0): ?>
-                            <form method="POST" action="<?= BASE_URL ?>admin/dich-vu/" style="display:inline" onsubmit="return confirm('Gỡ cấu hình dịch vụ này khỏi khách sạn?');">
-                                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-                                <input type="hidden" name="action" value="delete_hotel_service">
-                                <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
-                                <input type="hidden" name="ma_dich_vu" value="<?= (int)$hs['Ma_Dich_Vu'] ?>">
-                                <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-danger">Gỡ</button>
-                            </form>
-                            <?php endif; ?>
+                            <div style="display:inline-flex;align-items:center;gap:6px;justify-content:flex-end">
+                                <button type="button" class="ha-btn ha-btn--sm ha-btn--soft-blue"
+                                        data-ha-sv-edit="<?= htmlspecialchars((string)$hsEditPayload, ENT_QUOTES, 'UTF-8') ?>">Sửa</button>
+                                <div class="adm-action-menu">
+                                    <button type="button" class="adm-action-menu-trigger" data-adm-menu-toggle aria-expanded="false" aria-haspopup="menu">
+                                        Thêm <i class="fa-solid fa-chevron-down" style="font-size:10px"></i>
+                                    </button>
+                                    <div class="adm-action-menu-list" role="menu">
+                                        <form method="POST" action="<?= BASE_URL ?>admin/dich-vu/">
+                                            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                            <input type="hidden" name="action" value="toggle_hotel_service">
+                                            <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+                                            <input type="hidden" name="ma_dich_vu" value="<?= (int)$hs['Ma_Dich_Vu'] ?>">
+                                            <input type="hidden" name="target_status" value="<?= $hs['Trang_Thai'] === 'active' ? 'inactive' : 'active' ?>">
+                                            <button type="submit" class="adm-action-menu-item" role="menuitem">
+                                                <i class="fa-solid <?= $hs['Trang_Thai'] === 'active' ? 'fa-pause' : 'fa-play' ?>" style="width:14px"></i>
+                                                <?= $hs['Trang_Thai'] === 'active' ? 'Tạm tắt dịch vụ' : 'Bật lại dịch vụ' ?>
+                                            </button>
+                                        </form>
+                                        <?php if ((int)$hs['So_Don_Da_Phat_Sinh'] === 0): ?>
+                                        <form method="POST" action="<?= BASE_URL ?>admin/dich-vu/" data-confirm-submit="Gỡ cấu hình dịch vụ này khỏi khách sạn?">
+                                            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                            <input type="hidden" name="action" value="delete_hotel_service">
+                                            <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+                                            <input type="hidden" name="ma_dich_vu" value="<?= (int)$hs['Ma_Dich_Vu'] ?>">
+                                            <button type="submit" class="adm-action-menu-item adm-action-menu-item--danger" role="menuitem">
+                                                <i class="fa-solid fa-trash-can" style="width:14px"></i> Gỡ khỏi khách sạn
+                                            </button>
+                                        </form>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -244,16 +265,16 @@ $cleanCatalogItems = array_merge($verifiedCatalogItems, $unverifiedCatalogItems)
             <input type="hidden" name="action" value="save_room_service">
             <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
             <div>
-                <label class="ha-label">Loại phòng *</label>
-                <select name="ma_loai_phong" class="ha-select" required>
+                <label class="ha-label" for="lpRoomTypeId">Loại phòng *</label>
+                <select id="lpRoomTypeId" name="ma_loai_phong" class="ha-select" required>
                     <?php foreach ($hotelRoomTypes as $lp): ?>
                     <option value="<?= (int)$lp['Ma_Loai_Phong'] ?>">#<?= (int)$lp['Ma_Loai_Phong'] ?> <?= e($lp['Ten_Loai_Phong']) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div>
-                <label class="ha-label">Dịch vụ *</label>
-                <select name="ma_dich_vu" class="ha-select" required>
+                <label class="ha-label" for="lpDvId">Dịch vụ *</label>
+                <select id="lpDvId" name="ma_dich_vu" class="ha-select" required>
                     <option value="">-- Chọn dịch vụ từ danh mục chuẩn --</option>
                     <?php foreach ($cleanCatalogItems as $dv): ?>
                     <option value="<?= (int)$dv['Ma_Dich_Vu'] ?>">#<?= (int)$dv['Ma_Dich_Vu'] ?> <?= e($dv['Ten_Dich_Vu']) ?> (<?= e($dv['_unit_display']) ?>)</option>
@@ -268,20 +289,20 @@ $cleanCatalogItems = array_merge($verifiedCatalogItems, $unverifiedCatalogItems)
                 </select>
             </div>
             <div>
-                <label class="ha-label">Hình thức</label>
-                <select name="pricing_mode" id="lpPricingMode" class="ha-select" onchange="haToggleSvPrice('lpPricingMode','lpGiaDv')">
+                <label class="ha-label" for="lpPricingMode">Hình thức</label>
+                <select name="pricing_mode" id="lpPricingMode" class="ha-select">
                     <option value="included">Bao gồm giá phòng</option>
                     <option value="free">Miễn phí (0 đ)</option>
                     <option value="paid">Thu phí (VNĐ)</option>
                 </select>
             </div>
             <div>
-                <label class="ha-label">Giá (VNĐ)</label>
+                <label class="ha-label" for="lpGiaDv">Giá (VNĐ)</label>
                 <input type="number" name="gia_dich_vu" id="lpGiaDv" class="ha-input" min="0" step="1000" value="0">
             </div>
             <div>
-                <label class="ha-label">Trạng thái</label>
-                <select name="trang_thai" class="ha-select">
+                <label class="ha-label" for="lpTrangThai">Trạng thái</label>
+                <select id="lpTrangThai" name="trang_thai" class="ha-select">
                     <option value="active">Hoạt động</option>
                     <option value="inactive">Tạm tắt</option>
                 </select>
@@ -295,7 +316,7 @@ $cleanCatalogItems = array_merge($verifiedCatalogItems, $unverifiedCatalogItems)
         <?php else: ?>
         <div class="ha-table-wrap">
             <table class="ha-table">
-                <thead><tr><th>Loại phòng</th><th>Dịch vụ</th><th>Hình thức</th><th style="text-align:right">Giá</th><th>Trạng thái</th><th style="text-align:right">Thao tác</th></tr></thead>
+                <thead><tr><th>Loại phòng</th><th>Dịch vụ</th><th>Hình thức</th><th class="adm-money">Giá</th><th>Trạng thái</th><th style="text-align:right">Thao tác</th></tr></thead>
                 <tbody>
                     <?php foreach ($roomTypeServices as $lps):
                         $lpMode = ((int)$lps['Bao_Gom_Trong_Gia_Phong'] === 1) ? 'included' : (((int)$lps['Mien_Phi'] === 1) ? 'free' : 'paid');
@@ -305,7 +326,7 @@ $cleanCatalogItems = array_merge($verifiedCatalogItems, $unverifiedCatalogItems)
                         <td><strong><?= e($lps['Ten_Loai_Phong']) ?></strong></td>
                         <td><?= e($lps['Ten_Dich_Vu']) ?> (<?= e($lpUnit['display']) ?>)</td>
                         <td><span class="ha-badge ha-badge--purple"><?= $lpMode === 'included' ? 'Bao gồm' : ($lpMode === 'free' ? 'Miễn phí' : 'Thu phí') ?></span></td>
-                        <td style="text-align:right;font-weight:700"><?= formatPrice((float)$lps['Gia_Dich_Vu']) ?></td>
+                        <td class="adm-money"><?= formatPrice((float)$lps['Gia_Dich_Vu']) ?></td>
                         <td><?= haRenderEntityStatusBadge((string)$lps['Trang_Thai'], 'service') ?></td>
                         <td style="text-align:right">
                             <form method="POST" action="<?= BASE_URL ?>admin/dich-vu/" style="display:inline">
@@ -327,24 +348,45 @@ $cleanCatalogItems = array_merge($verifiedCatalogItems, $unverifiedCatalogItems)
     </section>
 
     <script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
-    function haToggleSvPrice(mId, pId) {
-        var m = document.getElementById(mId), p = document.getElementById(pId);
-        if (!m || !p) return;
-        if (m.value === 'free' || m.value === 'included') { p.value = '0'; p.readOnly = true; p.style.background = '#f1f5f9'; }
-        else { p.readOnly = false; p.style.background = '#fff'; }
-    }
-    function haFillKsSv(d) {
-        document.getElementById('ksDvId').value = d.id;
-        document.getElementById('ksPricingMode').value = d.mode;
-        document.getElementById('ksGiaDv').value = d.gia;
-        document.getElementById('ksMinGuests').value = d.guests;
-        document.getElementById('ksTrangThai').value = d.tt;
-        haToggleSvPrice('ksPricingMode', 'ksGiaDv');
-    }
-    document.addEventListener('DOMContentLoaded', function () {
-        haToggleSvPrice('ksPricingMode', 'ksGiaDv');
-        haToggleSvPrice('lpPricingMode', 'lpGiaDv');
-    });
+    (function () {
+        function haToggleSvPrice(mId, pId) {
+            var m = document.getElementById(mId), p = document.getElementById(pId);
+            if (!m || !p) return;
+            if (m.value === 'free' || m.value === 'included') { p.value = '0'; p.readOnly = true; p.style.background = '#f1f5f9'; }
+            else { p.readOnly = false; p.style.background = '#fff'; }
+        }
+        function haFillKsSv(d) {
+            var dv = document.getElementById('ksDvId');
+            var pm = document.getElementById('ksPricingMode');
+            var gp = document.getElementById('ksGiaDv');
+            var mg = document.getElementById('ksMinGuests');
+            var tt = document.getElementById('ksTrangThai');
+            if (dv) dv.value = d.id;
+            if (pm) pm.value = d.mode;
+            if (gp) gp.value = d.gia;
+            if (mg) mg.value = d.guests;
+            if (tt) tt.value = d.tt;
+            haToggleSvPrice('ksPricingMode', 'ksGiaDv');
+            var form = document.getElementById('hotelServiceForm');
+            if (form) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            var ksPm = document.getElementById('ksPricingMode');
+            var lpPm = document.getElementById('lpPricingMode');
+            if (ksPm) ksPm.addEventListener('change', function () { haToggleSvPrice('ksPricingMode', 'ksGiaDv'); });
+            if (lpPm) lpPm.addEventListener('change', function () { haToggleSvPrice('lpPricingMode', 'lpGiaDv'); });
+            haToggleSvPrice('ksPricingMode', 'ksGiaDv');
+            haToggleSvPrice('lpPricingMode', 'lpGiaDv');
+        });
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-ha-sv-edit]');
+            if (!btn) return;
+            try {
+                var d = JSON.parse(btn.getAttribute('data-ha-sv-edit') || '{}');
+                haFillKsSv(d);
+            } catch (err) {}
+        });
+    })();
     </script>
     <?php endif; ?>
 </div>

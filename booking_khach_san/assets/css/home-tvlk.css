@@ -1,7 +1,7 @@
 /* [BC86.1.1] BookingOne Homepage — Streamlined Traveloka-style Layout, Carousels, Promos & Guides */
 body {
     background: #ffffff;
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 /* ── 1. Contained Rounded Hero Banner + Floating Search Card ── */
@@ -120,7 +120,7 @@ body {
 
 .tv-search-float .btn-search {
     height: 52px;
-    background: linear-gradient(135deg, #ff5e1f 0%, #ea580c 100%);
+    background: var(--bo-cta, #C2410C);
     border-radius: 12px;
     font-weight: 700;
     font-size: 15px;
@@ -128,12 +128,12 @@ body {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    box-shadow: 0 6px 16px rgba(255, 94, 31, 0.28);
+    box-shadow: 0 6px 16px rgba(194, 65, 12, 0.28);
 }
 .tv-search-float .btn-search:hover {
-    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+    background: var(--bo-cta-hover, #9A3412);
     transform: translateY(-1px);
-    box-shadow: 0 8px 20px rgba(255, 94, 31, 0.34);
+    box-shadow: 0 8px 20px rgba(154, 52, 18, 0.34);
 }
 
 .tv-search-utils {
@@ -288,7 +288,7 @@ body {
 .tv-promo-badge {
     display: inline-block;
     background: #fff7ed;
-    color: #ea580c;
+    color: var(--bo-cta-text, #C2410C);
     border: 1px solid #fed7aa;
     font-size: 11.5px;
     font-weight: 800;
@@ -647,7 +647,7 @@ body {
 }
 
 .tv-hotel-score {
-    background: #0194f3;
+    background: var(--bo-primary, #0064D2);
     color: #ffffff;
     font-weight: 800;
     font-size: 11.5px;
@@ -688,7 +688,7 @@ body {
 .tv-hotel-price strong {
     font-size: 15px;
     font-weight: 800;
-    color: #ea580c;
+    color: var(--bo-cta-text, #C2410C);
 }
 
 .tv-hotel-price-note {

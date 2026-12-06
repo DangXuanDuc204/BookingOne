@@ -431,6 +431,7 @@ def phan_loai_va_tinh_khoang_cach_khach_san(
     danh_sach_khach_san: Iterable[Dict[str, Any]],
     ban_kinh_toi_da_km: Optional[float] = None,
     so_chu_so_thap_phan: Optional[int] = 4,
+    exclude_estimated: bool = False,
 ) -> Dict[str, Any]:
     """
     Tính khoảng cách từ điểm đến của khách hàng tới danh sách khách sạn,
@@ -516,6 +517,14 @@ def phan_loai_va_tinh_khoang_cach_khach_san(
                 "ma_loi": "invalid_record_type",
                 "ly_do_bo_qua": "Phần tử không phải là kiểu dict.",
             })
+            continue
+
+        if exclude_estimated and int(item.get("Toa_Do_Uoc_Luong") or item.get("toa_do_uoc_luong") or 0) == 1:
+            skipped_copy = dict(item)
+            skipped_copy["khoang_cach_km"] = None
+            skipped_copy["ma_loi_toa_do"] = "estimated_coordinates_excluded"
+            skipped_copy["ly_do_bo_qua"] = "Khách sạn chỉ có vị trí ước lượng theo khu vực, không dùng cho lọc bán kính chính xác."
+            skipped_hotels.append(skipped_copy)
             continue
 
         raw_lat, raw_lng = _trich_xuat_toa_do_tu_ban_ghi(item)
@@ -669,6 +678,7 @@ class HaversineDistanceCalculator:
         kinh_do_diem_den: Any,
         danh_sach_khach_san: Iterable[Dict[str, Any]],
         ban_kinh_toi_da_km: Optional[float] = None,
+        exclude_estimated: bool = False,
     ) -> Dict[str, Any]:
         """
         Tính khoảng cách và xếp hạng danh sách khách sạn tăng dần theo khoảng cách.
@@ -680,6 +690,7 @@ class HaversineDistanceCalculator:
             danh_sach_khach_san=danh_sach_khach_san,
             ban_kinh_toi_da_km=ban_kinh_toi_da_km,
             so_chu_so_thap_phan=self.precision,
+            exclude_estimated=exclude_estimated,
         )
 
 

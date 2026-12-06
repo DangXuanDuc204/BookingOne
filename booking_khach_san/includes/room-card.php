@@ -1,14 +1,12 @@
-
 <?php
 /**
  * includes/room-card.php
- * Card loại phòng – layout giống Traveloka, hỗ trợ chọn số phòng
+ * Card loại phòng chuẩn hóa (khung ảnh 4:3, không bịa giá gạch ngang/gói giá ảo, hỗ trợ chọn số phòng)
  * Biến: $phong, $tnPhong, $id, $checkinDisplay, $checkoutDisplay, $guests, $rooms
  */
 if (!isset($phong)) return;
 
 $giaHienTai      = (float)($phong['Gia_Hien_Tai'] ?? 0);
-$giaCu           = $giaHienTai > 0 ? round($giaHienTai * 1.15) : 0;
 $anhPhong        = imageUrlPhong($phong['Anh_Phong'] ?? null, $phong['Ten_Loai_Phong'] ?? '', '');
 $phongConTrong   = isset($phong['Phong_Con_Trong']) ? max(0, (int)$phong['Phong_Con_Trong']) : 0;
 $availInfo       = $phong['Avail_Info'] ?? null;
@@ -59,16 +57,23 @@ $baseBookingUrl = BASE_URL . 'dat-phong.php?' . http_build_query($baseBookingPar
     <!-- ── CỘT TRÁI ──────────────────────────────────────────────────────── -->
     <div class="room-info-panel">
         <h3 class="room-name"><?= e($phong['Ten_Loai_Phong']) ?></h3>
-        <?php if (array_key_exists('_hybrid_score', $phong) && $phong['_hybrid_score'] !== null): ?>
-        <div style="display:inline-flex;gap:6px;align-items:center;margin:4px 0 8px;padding:4px 9px;border-radius:999px;background:#ecfeff;color:#0e7490;font-size:12px;font-weight:700"><i class="fa-solid fa-wand-magic-sparkles"></i> Đề xuất phù hợp</div>
-        <p style="margin:0 0 8px;color:#0e7490;font-size:12px"><?= e(formatPublicHybridReason((string)($phong['_hybrid_reason'] ?? ''))) ?></p>
+        <?php if (array_key_exists('_hybrid_score', $phong) && $phong['_hybrid_score'] !== null):
+            $rcRawRsn = formatPublicHybridReason((string)($phong['_hybrid_reason'] ?? ''));
+            $rcRawRsn = (string)preg_replace('/\s*\(tồn thô[^)]*\)/iu', '', $rcRawRsn);
+            $rcRawRsn = (string)preg_replace('/\b#96\b/u', '', $rcRawRsn);
+            $rcParts = array_values(array_filter(array_map('trim', preg_split('/\s*[·•]\s*/u', $rcRawRsn) ?: []), static function (string $seg): bool {
+                return $seg !== '' && !preg_match('/^(Giá thực tế|Điểm Hybrid|Hybrid Score|Content=|Price=|Amenity=|Distance=|Toa_Do_Uoc_Luong)/iu', $seg);
+            }));
+            $rcCleanRsn = implode(' · ', $rcParts);
+        ?>
+        <div class="bo-badge bo-badge--info" style="margin:4px 0 8px"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Đề xuất phù hợp</div>
+        <?php if ($rcCleanRsn !== ''): ?>
+        <p style="margin:0 0 8px;color:var(--bo-text-secondary,#475569);font-size:12px"><?= e($rcCleanRsn) ?></p>
+        <?php endif; ?>
         <?php endif; ?>
 
-        <div class="room-image-wrap">
-            <img src="<?= $anhPhong ?>" alt="<?= e($phong['Ten_Loai_Phong']) ?>" loading="lazy">
-            <span class="room-popular-badge">
-                <i class="fa-solid fa-fire-flame-curved"></i> Phòng phổ biến
-            </span>
+        <div class="room-image-wrap bo-media-4x3">
+            <img src="<?= e($anhPhong) ?>" alt="<?= e($phong['Ten_Loai_Phong']) ?>" loading="lazy">
         </div>
 
         <div class="room-features">
@@ -117,22 +122,19 @@ $baseBookingUrl = BASE_URL . 'dat-phong.php?' . http_build_query($baseBookingPar
                 </tr>
             </thead>
             <tbody>
-                <!-- Dòng 1: Room Only -->
+                <!-- Hạng phòng theo bảng giá khách sạn -->
                 <tr class="room-option-row">
                     <td class="room-opt-info">
-                        <strong><?= e($phong['Ten_Loai_Phong']) ?> – Room Only</strong>
-                        <span class="opt-sub">Không gồm bữa sáng</span>
+                        <strong><?= e($phong['Ten_Loai_Phong']) ?></strong>
                         <?php if (!empty($phong['Loai_Giuong'])): ?>
-                        <span class="opt-bed"><i class="fa-solid fa-bed"></i> <?= e($phong['Loai_Giuong']) ?></span>
+                        <span class="opt-bed"><i class="fa-solid fa-bed" aria-hidden="true"></i> <?= e($phong['Loai_Giuong']) ?></span>
                         <?php endif; ?>
-                        <span class="opt-green"><i class="fa-solid fa-circle-check"></i> Miễn phí hủy trước 24h</span>
-                        <span class="opt-blue"><i class="fa-solid fa-credit-card"></i> Thanh toán tại khách sạn</span>
-                        <span class="opt-gray">Áp dụng chính sách hủy phòng</span>
+                        <span class="opt-gray">Chính sách hủy và thanh toán áp dụng theo quy định khách sạn</span>
                     </td>
                     <td style="text-align:center;vertical-align:middle">
                         <div class="room-opt-guests">
                             <?php for ($g = 0; $g < min($soNguoi, 3); $g++): ?>
-                            <i class="fa-solid fa-user" style="font-size:11px;color:#64748b"></i>
+                            <i class="fa-solid fa-user" style="font-size:11px;color:#64748b" aria-hidden="true"></i>
                             <?php endfor; ?>
                             <span><?= $soNguoi ?></span>
                         </div>
@@ -141,33 +143,32 @@ $baseBookingUrl = BASE_URL . 'dat-phong.php?' . http_build_query($baseBookingPar
                         <?php if ($hasValidPrice): ?>
                         <div class="room-price-box">
                             <?php if ($tongTienPhongRC > 0): ?>
-                            <span class="current-price"><?= formatPrice($tongTienPhongRC) ?></span>
+                            <span class="current-price bo-tabular"><?= formatPrice($tongTienPhongRC) ?></span>
                             <span class="price-note">Tổng <?= $soDemRC ?> đêm × <?= $effectiveReqRooms ?> phòng</span>
-                            <span class="price-note">TB: <?= formatPrice($giaHienTai) ?>/đêm (chưa gồm thuế &amp; phí)</span>
+                            <span class="price-note bo-tabular">TB: <?= formatPrice($giaHienTai) ?>/đêm (chưa gồm thuế &amp; phí)</span>
                             <?php else: ?>
-                            <span class="price-special-badge">Đặc biệt!</span>
-                            <span class="old-price"><?= formatPrice($giaCu) ?></span>
-                            <span class="current-price"><?= formatPrice($giaHienTai) ?></span>
-                            <span class="price-note">Chưa gồm thuế &amp; phí</span>
+                            <span class="current-price bo-tabular"><?= formatPrice($giaHienTai) ?></span>
+                            <span class="price-note">/ phòng / đêm (chưa gồm thuế &amp; phí)</span>
                             <?php endif; ?>
                         </div>
                         <?php else: ?>
-                        <span class="price-contact" style="color:#dc2626;font-size:12px">Chưa đủ bảng giá</span>
+                        <span class="price-contact" style="color:var(--bo-text-muted,#64748B);font-size:12px">Chưa có giá cho ngày đã chọn</span>
                         <?php endif; ?>
                     </td>
                     <td style="text-align:center;vertical-align:middle">
                         <!-- Selector số phòng -->
                         <div class="room-qty-wrap">
+                            <label for="<?= $roomCardId ?>_qty1" class="sr-only">Số lượng <?= e($phong['Ten_Loai_Phong']) ?></label>
                             <?php if ($phongConTrong <= 0): ?>
-                            <div class="remaining-room" style="margin-bottom:4px;color:#dc2626;font-weight:600">Hết phòng</div>
+                            <div class="remaining-room" style="margin-bottom:4px;color:#b91c1c;font-weight:600">Hết phòng</div>
                             <select class="room-qty-select" id="<?= $roomCardId ?>_qty1" disabled
-                                    style="width:70px;padding:4px 6px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;text-align:center;background:#f1f5f9;color:#94a3b8;cursor:not-allowed">
+                                    style="width:76px;padding:4px 6px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;text-align:center;background:#f1f5f9;color:#94a3b8;cursor:not-allowed">
                                 <option value="0">0 phòng</option>
                             </select>
                             <?php elseif (!$isRoomAvailable): ?>
-                            <div class="remaining-room" style="margin-bottom:4px;color:#dc2626;font-weight:600">Chỉ còn <?= $phongConTrong ?></div>
+                            <div class="remaining-room" style="margin-bottom:4px;color:#b91c1c;font-weight:600">Chỉ còn <?= $phongConTrong ?></div>
                             <select class="room-qty-select" id="<?= $roomCardId ?>_qty1" disabled
-                                    style="width:70px;padding:4px 6px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;text-align:center;background:#f1f5f9;color:#94a3b8;cursor:not-allowed">
+                                    style="width:76px;padding:4px 6px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;text-align:center;background:#f1f5f9;color:#94a3b8;cursor:not-allowed">
                                 <option value="0">Thiếu phòng</option>
                             </select>
                             <?php else: ?>
@@ -177,7 +178,7 @@ $baseBookingUrl = BASE_URL . 'dat-phong.php?' . http_build_query($baseBookingPar
                             <div class="avail-ok" style="margin-bottom:4px">Còn <?= $phongConTrong ?></div>
                             <?php endif; ?>
                             <select class="room-qty-select" id="<?= $roomCardId ?>_qty1"
-                                    style="width:70px;padding:4px 6px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;text-align:center;cursor:pointer">
+                                    style="width:76px;padding:4px 6px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;text-align:center;cursor:pointer">
                                 <?php for ($q = $minRoomsSelect; $q <= $maxRoomsSelect; $q++): ?>
                                 <option value="<?= $q ?>" <?= $q === $selectedRooms ? 'selected' : '' ?>><?= $q ?> phòng</option>
                                 <?php endfor; ?>
@@ -197,85 +198,11 @@ $baseBookingUrl = BASE_URL . 'dat-phong.php?' . http_build_query($baseBookingPar
                         <?php else: ?>
                         <button type="button" class="choose-room-btn" disabled
                                 style="background:#cbd5e1;color:#64748b;cursor:not-allowed;border:none;opacity:0.8">
-                            <?= !$hasValidPrice ? 'Thiếu bảng giá' : ($phongConTrong <= 0 ? 'Hết phòng' : 'Không đủ phòng') ?>
+                            <?= !$hasValidPrice ? 'Chưa có giá' : ($phongConTrong <= 0 ? 'Hết phòng' : 'Không đủ phòng') ?>
                         </button>
                         <?php endif; ?>
                     </td>
                 </tr>
-
-                <!-- Dòng 2: Thanh toán tại nơi ở (+8%) -->
-                <?php if ($giaHienTai > 0):
-                    $giaOpt2 = round($giaHienTai * 1.08); ?>
-                <tr class="room-option-row room-option-row--alt">
-                    <td class="room-opt-info">
-                        <strong><?= e($phong['Ten_Loai_Phong']) ?> – Tại nơi ở</strong>
-                        <span class="opt-sub">Không gồm bữa sáng</span>
-                        <?php if (!empty($phong['Loai_Giuong'])): ?>
-                        <span class="opt-bed"><i class="fa-solid fa-bed"></i> <?= e($phong['Loai_Giuong']) ?></span>
-                        <?php endif; ?>
-                        <span class="opt-blue"><i class="fa-solid fa-credit-card"></i> Thanh toán khi nhận phòng</span>
-                    </td>
-                    <td style="text-align:center;vertical-align:middle">
-                        <div class="room-opt-guests">
-                            <?php for ($g = 0; $g < min($soNguoi, 3); $g++): ?>
-                            <i class="fa-solid fa-user" style="font-size:11px;color:#64748b"></i>
-                            <?php endfor; ?>
-                            <span><?= $soNguoi ?></span>
-                        </div>
-                    </td>
-                    <td class="room-opt-price">
-                        <div class="room-price-box">
-                            <span class="current-price"><?= formatPrice($giaOpt2) ?></span>
-                            <span class="price-note">Chưa gồm thuế &amp; phí</span>
-                        </div>
-                    </td>
-                    <td style="text-align:center;vertical-align:middle">
-                        <div class="room-qty-wrap">
-                            <?php if ($phongConTrong <= 0): ?>
-                            <div class="remaining-room" style="margin-bottom:4px;color:#dc2626;font-weight:600">Hết phòng</div>
-                            <select class="room-qty-select" id="<?= $roomCardId ?>_qty2" disabled
-                                    style="width:70px;padding:4px 6px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;text-align:center;background:#f1f5f9;color:#94a3b8;cursor:not-allowed">
-                                <option value="0">0 phòng</option>
-                            </select>
-                            <?php elseif (!$isRoomAvailable): ?>
-                            <div class="remaining-room" style="margin-bottom:4px;color:#dc2626;font-weight:600">Chỉ còn <?= $phongConTrong ?></div>
-                            <select class="room-qty-select" id="<?= $roomCardId ?>_qty2" disabled
-                                    style="width:70px;padding:4px 6px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;text-align:center;background:#f1f5f9;color:#94a3b8;cursor:not-allowed">
-                                <option value="0">Thiếu phòng</option>
-                            </select>
-                            <?php else: ?>
-                            <?php if ($phongConTrong <= 5): ?>
-                            <div class="remaining-room" style="margin-bottom:4px">Còn <?= $phongConTrong ?></div>
-                            <?php else: ?>
-                            <div class="avail-ok" style="margin-bottom:4px">Còn <?= $phongConTrong ?></div>
-                            <?php endif; ?>
-                            <select class="room-qty-select" id="<?= $roomCardId ?>_qty2"
-                                    style="width:70px;padding:4px 6px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;text-align:center;cursor:pointer">
-                                <?php for ($q = $minRoomsSelect; $q <= $maxRoomsSelect; $q++): ?>
-                                <option value="<?= $q ?>" <?= $q === $selectedRooms ? 'selected' : '' ?>><?= $q ?> phòng</option>
-                                <?php endfor; ?>
-                            </select>
-                            <?php endif; ?>
-                        </div>
-                    </td>
-                    <td style="text-align:center;vertical-align:middle">
-                        <?php if ($isRoomAvailable): ?>
-                        <a href="<?= e($baseBookingUrl . '&rooms=' . $selectedRooms) ?>"
-                           class="choose-room-btn"
-                           id="<?= $roomCardId ?>_btn2"
-                           data-base="<?= e($baseBookingUrl) ?>"
-                           data-qty="<?= $roomCardId ?>_qty2"
-                           data-max="<?= $phongConTrong ?>"
-                           data-choose-room-qty="1">Chọn</a>
-                        <?php else: ?>
-                        <button type="button" class="choose-room-btn" disabled
-                                style="background:#cbd5e1;color:#64748b;cursor:not-allowed;border:none;opacity:0.8">
-                            <?= !$hasValidPrice ? 'Thiếu bảng giá' : ($phongConTrong <= 0 ? 'Hết phòng' : 'Không đủ phòng') ?>
-                        </button>
-                        <?php endif; ?>
-                    </td>
-                </tr>
-                <?php endif; ?>
             </tbody>
         </table>
     </div>

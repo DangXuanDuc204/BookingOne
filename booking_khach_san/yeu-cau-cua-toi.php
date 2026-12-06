@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $stmt = $db->prepare("
-    SELECT y.*, COALESCE(lp.Ten_Loai_Phong, 'Tư vấn lưu trú cấp khách sạn') AS Ten_Loai_Phong, k.Ten_Khach_San, tt.Ten_Tinh_Thanh
+    SELECT y.*, COALESCE(lp.Ten_Loai_Phong, 'Tư vấn lưu trú theo yêu cầu') AS Ten_Loai_Phong, k.Ten_Khach_San, tt.Ten_Tinh_Thanh
     FROM YEU_CAU_DAT_PHONG y
     LEFT JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = y.Ma_Loai_Phong
     JOIN KHACHSAN k ON k.Ma_Khach_San = y.Ma_Khach_San
@@ -88,14 +88,28 @@ include 'includes/navbar.php';
     <?php if (!$filteredRows): ?>
     <div class="user-empty"><p>Không có yêu cầu nào trong nhóm trạng thái này.</p></div>
     <?php endif; ?>
-    <?php foreach ($filteredRows as $r):
-        $m = $meta[$r['Trang_Thai']] ?? ['label' => $r['Trang_Thai'], 'bg' => '#f1f5f9', 'fg' => '#334155'];
+    <?php
+        $svcStatusMap = [
+            'cho_xac_nhan' => 'Chờ xác nhận',
+            'da_xac_nhan'  => 'Đã xác nhận',
+            'tu_choi'      => 'Không khả dụng',
+            'da_huy'       => 'Đã hủy',
+        ];
+        foreach ($filteredRows as $r):
+        $m = $meta[$r['Trang_Thai']] ?? ['label' => 'Đang cập nhật', 'bg' => '#f1f5f9', 'fg' => '#334155'];
         $nights = max(1, (int)round((strtotime($r['Ngay_Tra']) - strtotime($r['Ngay_Nhan'])) / 86400));
         $step2Done = in_array($r['Trang_Thai'], ['dang_lien_he', 'cho_khach_san_xac_nhan', 'da_xac_nhan'], true);
         $step3Done = ($r['Trang_Thai'] === 'da_xac_nhan');
+        $reqServices = $serviceByReq[(int)$r['Ma_Yeu_Cau']] ?? [];
+        $reqSvcStatuses = !empty($reqServices)
+            ? array_values(array_unique(array_map(
+                static fn(array $sv): string => $svcStatusMap[(string)($sv['Trang_Thai'] ?? '')] ?? 'Đang cập nhật',
+                $reqServices
+            )))
+            : [];
     ?>
     <div class="booking-request-card" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px 20px;margin-bottom:14px;box-shadow:0 1px 6px rgba(15,23,42,.03)">
-        <?php if (!empty($serviceByReq[(int)$r['Ma_Yeu_Cau']])): ?><div class="booking-request-services" style="margin-bottom:10px;padding:8px;background:#f0f9ff;border-radius:8px;font-size:13px"><strong>Dịch vụ đã yêu cầu:</strong> <?= e(implode(', ',array_column($serviceByReq[(int)$r['Ma_Yeu_Cau']],'Ten_Dich_Vu'))) ?> · <?= e(implode(', ',array_column($serviceByReq[(int)$r['Ma_Yeu_Cau']],'Trang_Thai'))) ?> · Giá cần xác nhận</div><?php endif; ?>
+        <?php if (!empty($reqServices)): ?><div class="booking-request-services" style="margin-bottom:10px;padding:8px;background:#f0f9ff;border-radius:8px;font-size:13px"><strong>Dịch vụ đã yêu cầu:</strong> <?= e(implode(', ', array_column($reqServices, 'Ten_Dich_Vu'))) ?> · <?= e(implode(', ', $reqSvcStatuses)) ?> · Giá cần xác nhận</div><?php endif; ?>
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
             <div>
                 <div style="font-size:12.5px;color:#64748b;margin-bottom:2px">Mã tra cứu: <strong style="color:#0369a1"><?= e($r['Ma_Tra_Cuu']) ?></strong> · Gửi lúc <?= e(date('d/m/Y H:i', strtotime($r['Ngay_Tao']))) ?></div>
@@ -115,7 +129,7 @@ include 'includes/navbar.php';
             <div style="color:<?= $step2Done ? '#0369a1' : '#94a3b8' ?>"><i class="fa-solid <?= $step2Done ? 'fa-circle-check' : 'fa-clock' ?>"></i> 2. Liên hệ &amp; kiểm tra phòng</div>
             <div style="color:<?= $step3Done ? '#166534' : (in_array($r['Trang_Thai'], ['tu_choi','da_huy'], true) ? '#b91c1c' : '#94a3b8') ?>">
                 <i class="fa-solid <?= $step3Done ? 'fa-circle-check' : (in_array($r['Trang_Thai'], ['tu_choi','da_huy'], true) ? 'fa-circle-xmark' : 'fa-hourglass-half') ?>"></i>
-                <?= $step3Done ? '3. Đã xác nhận' : ($r['Trang_Thai'] === 'tu_choi' ? '3. Không đáp ứng' : ($r['Trang_Thai'] === 'da_huy' ? '3. Đã hủy' : '3. Chờ KS xác nhận')) ?>
+                <?= $step3Done ? '3. Đã xác nhận' : ($r['Trang_Thai'] === 'tu_choi' ? '3. Không đáp ứng' : ($r['Trang_Thai'] === 'da_huy' ? '3. Đã hủy' : '3. Chờ khách sạn xác nhận')) ?>
             </div>
         </div>
 
@@ -130,7 +144,7 @@ include 'includes/navbar.php';
         <?php if ($r['Trang_Thai'] === 'da_xac_nhan'): ?>
         <div style="margin-top:8px;padding:10px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-size:13px;color:#166534;line-height:1.5">
             <?php if (!empty($r['Nguon_Xac_Nhan']) || !empty($r['Bang_Chung_Xac_Nhan'])): ?>
-            <div><strong>Xác nhận từ khách sạn:</strong> <?= e((string)($r['Nguon_Xac_Nhan'] ?? '')) ?><?= !empty($r['Bang_Chung_Xac_Nhan']) ? ' · Mã/Bằng chứng: ' . e($r['Bang_Chung_Xac_Nhan']) : '' ?></div>
+            <div><strong>Xác nhận từ khách sạn:</strong> <?= e((string)($r['Nguon_Xac_Nhan'] ?? '')) ?><?= !empty($r['Bang_Chung_Xac_Nhan']) ? ' · Mã xác nhận: ' . e($r['Bang_Chung_Xac_Nhan']) : '' ?></div>
             <?php endif; ?>
             <div style="margin-top:4px;font-size:12.5px;color:#15803d"><i class="fa-solid fa-circle-info"></i> Lưu ý: Đây là <strong>yêu cầu đã được xác nhận</strong>, chưa phải đặt phòng được đảm bảo hoặc đã thanh toán.</div>
         </div>

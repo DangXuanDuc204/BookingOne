@@ -1,0 +1,152 @@
+{
+  "campaign": "BC175",
+  "stage": "Stage 2B",
+  "worker": "bc175-w2-cust-book",
+  "role": "Customer Hotel Detail, Room Cards, Checkout, Post-Booking & Account UX Engineer",
+  "generated_at": "2026-12-06T22:16:35+07:00",
+  "status": "PASS",
+  "owned_files_count": 21,
+  "owned_files": [
+    "booking_khach_san/chi-tiet-khach-san.php",
+    "booking_khach_san/includes/room-card-8215.php",
+    "booking_khach_san/includes/room-card.php",
+    "booking_khach_san/includes/user-sidebar.php",
+    "booking_khach_san/assets/js/booking.js",
+    "booking_khach_san/dat-phong.php",
+    "booking_khach_san/dat-phong-thanh-cong.php",
+    "booking_khach_san/dat-phong-cua-toi.php",
+    "booking_khach_san/chi-tiet-don-dat-phong.php",
+    "booking_khach_san/in-phieu-dat-phong.php",
+    "booking_khach_san/doi-ngay-dat-phong.php",
+    "booking_khach_san/gia-han-phong.php",
+    "booking_khach_san/hoan-tien.php",
+    "booking_khach_san/diem-thuong.php",
+    "booking_khach_san/ho-so.php",
+    "booking_khach_san/hanh-khach.php",
+    "booking_khach_san/ho-tro.php",
+    "booking_khach_san/dang-nhap.php",
+    "booking_khach_san/dang-ky.php",
+    "booking_khach_san/ma-giam-gia.php",
+    "booking_khach_san/uu-dai.php"
+  ],
+  "verification": {
+    "php_lint_pass": 20,
+    "php_lint_total": 20,
+    "php_lint_fail": 0,
+    "js_syntax_check": {
+      "file": "booking_khach_san/assets/js/booking.js",
+      "command": "node --check",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "utf8_bom_count": 0,
+    "inline_on_event_handlers_count": 0,
+    "dang_ky_inline_on_before": 2,
+    "dang_ky_inline_on_after": 0,
+    "inline_scripts_missing_csp_nonce": 0,
+    "csp_nonce_coverage_pct": 100,
+    "bucket_a_copy_leak_hits_after": 0,
+    "a11y_unlabeled_inputs_after": 0,
+    "live_http_smoke": {
+      "server": "php -S 127.0.0.1 ephemeral check against MariaDB ql_datphongkhachsan",
+      "routes_tested": [
+        {
+          "route": "/chi-tiet-khach-san.php?id=1",
+          "http_status": 200,
+          "php_warnings": false,
+          "copy_leaks": false,
+          "inline_on_count": 0,
+          "westin_dubai_leak": false,
+          "multi_room_cart_bar_present": true,
+          "gallery_modal_present": true,
+          "gallery_json_valid": true
+        },
+        {
+          "route": "/chi-tiet-khach-san.php?id=140",
+          "http_status": 200,
+          "php_warnings": false,
+          "copy_leaks": false,
+          "inline_on_count": 0,
+          "cc_attribution_rendered": true,
+          "cc_attribution_sample": "Ảnh: FredTC / Wikimedia Commons (CC BY-SA 4.0) + full Wikimedia source link",
+          "gallery_json_valid": true
+        },
+        {
+          "route": "/dang-ky.php",
+          "http_status": 200,
+          "php_warnings": false,
+          "copy_leaks": false,
+          "inline_on_count": 0,
+          "data_toggle_pw_present": true
+        },
+        {
+          "route": "/dang-nhap.php",
+          "http_status": 200,
+          "php_warnings": false,
+          "copy_leaks": false,
+          "inline_on_count": 0
+        },
+        {
+          "route": "/uu-dai.php",
+          "http_status": 200,
+          "php_warnings": false,
+          "copy_leaks": false,
+          "inline_on_count": 0
+        },
+        {
+          "route": "/ho-tro.php",
+          "http_status": 200,
+          "php_warnings": false,
+          "copy_leaks": false,
+          "inline_on_count": 0
+        }
+      ]
+    }
+  },
+  "key_deliverables": {
+    "bucket_a_copy_and_privacy_fixes": [
+      "Removed raw VNPAY_TMN_CODE and VNPAY_HASH_SECRET env var names from dat-phong-thanh-cong.php and chi-tiet-don-dat-phong.php.",
+      "Eliminated raw ANH_KHACHSAN.Mo_Ta output (blocking 'The Westin Dubai' developer note and '[Ảnh minh họa nội bộ đồ án...]') from chi-tiet-khach-san.php HTML and Lightbox JS JSON.",
+      "Filtered DEMO% / %Demo% promo codes out of SQL queries on ma-giam-gia.php, uu-dai.php, and dat-phong.php; replaced 'HOT DEALS' with 'ƯU ĐÃI ĐANG ÁP DỤNG'.",
+      "Removed 'Dịch vụ nội bộ đồ án' provenance tags and '(cấu hình nội bộ đồ án)' from dat-phong.php.",
+      "Sanitized 'VNPAY Sandbox 2.1.0', 'Xác thực IPN', 'IPN/QueryDR', 'server-to-server', 'Return URL', '(PMS)', 'OTA', and 'Chờ xác nhận IPN' across checkout and post-booking pages while keeping all VNPAY IPN security guards untouched.",
+      "Replaced 'AI Service Recommender (Trực tiếp)', '(Checkout)', uncalibrated 'AI gợi ý XX%' badges, and repeated 'Giá thực tế' / '#96' / '(tồn thô...)' telemetry in chi-tiet-khach-san.php, room-card-8215.php, room-card.php, and dat-phong.php.",
+      "Removed raw DB column 'Kich_Hoat = 0', 'Sổ cái điểm thưởng', and internal 'Chờ Quản trị viên kích hoạt' admin wording from diem-thuong.php and ho-so.php while remaining 100% honest that tier discounts are not yet active.",
+      "Removed OAuth '.env', 'Client ID / Client Secret', and 'CSRF state mismatch' leak from dang-nhap.php error text.",
+      "Removed hardcoded fake unread notification badge (2) and 'chat_demo' session key from includes/user-sidebar.php."
+    ],
+    "hotel_detail_gallery_and_rooms": [
+      "Added batch QUAN_TRI_BAN_QUYEN_ANH lookup in chi-tiet-khach-san.php for discreet Creative Commons author/license + Wikimedia source link in .bo-gallery-caption and Lightbox caption (and discreet 'Hình ảnh minh họa' caption when illustrative, with zero loud photo overlay stickers).",
+      "Built 5-photo mosaic from hotel + room photos with 4:3 room thumbnails and 16:9 single-hero clamp.",
+      "Upgraded gallery Lightbox with keyboard open (Enter/Space on tabindex=0 triggers), Tab/Shift+Tab focus trap, Escape & backdrop close with focus restore, Left/Right arrows, and safe JSON encoding (UTF-8 /u regex fix + JSON_INVALID_UTF8_SUBSTITUTE).",
+      "Removed fake +15% strikethrough price, 'Phòng phổ biến', 'Đặc biệt!', and fake +8% row from includes/room-card.php.",
+      "Preserved 100% of #boMultiRoomCartBar multi-room cart logic and explicit opt-in services (0 auto-checked paid services)."
+    ],
+    "checkout_post_booking_and_account": [
+      "Streamlined dat-phong.php payment schedule summary (preserving all JS calculator IDs and formulas), added 'Thay đổi hạng phòng' link, 4:3 thumbnails, and honest VNPAY note.",
+      "Clarified doi-ngay-dat-phong.php incremental diff ('Chênh lệch đổi ngày') vs remaining unpaid balance ('Tổng còn phải thanh toán sau khi duyệt').",
+      "Upgraded ho-so.php avatar upload from raw browser English <input type=file> to accessible Vietnamese .bo-file-upload (.sr-only input + 'Chọn ảnh đại diện' label button + live filename preview in nonced script).",
+      "Applied --bo-* tokens (#0064D2 primary, #EA580C CTA), bo-tabular money/point alignment, bo-col-code, icon+text status pills, and mobile-clean spacing across all owned pages.",
+      "Enhanced assets/js/booking.js BookingOneFormGuard to focus first invalid field on checkValidity() failure."
+    ],
+    "csp_and_accessibility": [
+      "Removed all 2 remaining inline onclick attributes from dang-ky.php via data-toggle-pw + addEventListener inside nonced <script>.",
+      "Verified 0 inline on*= event handlers and 100% boCspNonce() across all 21 owned files.",
+      "Added explicit <label for='...'> or aria-label on all previously unlabeled inputs/selects across chi-tiet-khach-san.php, room-card-8215.php, room-card.php, dat-phong.php, chi-tiet-don-dat-phong.php, doi-ngay-dat-phong.php, gia-han-phong.php, hoan-tien.php, ho-so.php, hanh-khach.php, ho-tro.php, dang-nhap.php, and dang-ky.php."
+    ]
+  },
+  "out_of_scope_audit_note": {
+    "reason": "Strict 21-file ownership boundary; these files from CUSTOMER_COPY_AUDIT_BC175.json belong to other workers or shared includes and were NOT modified by bc175-w2-cust-book.",
+    "files": [
+      "booking_khach_san/includes/rating-functions.php",
+      "booking_khach_san/includes/payment-functions.php",
+      "booking_khach_san/xu-ly-dat-phong.php",
+      "booking_khach_san/thanh-toan-cua-toi.php",
+      "booking_khach_san/yeu-cau-dat-phong.php",
+      "booking_khach_san/yeu-cau-cua-toi.php",
+      "booking_khach_san/thong-bao.php",
+      "booking_khach_san/hop-tac.php"
+    ],
+    "mitigation_applied_in_owned_files": "Owned display pages (dat-phong-thanh-cong.php, dat-phong-cua-toi.php, chi-tiet-don-dat-phong.php, in-phieu-dat-phong.php) actively sanitize payment-functions.php labels ('Chờ xác nhận IPN' -> 'Chờ xác nhận thanh toán', 'VNPAY Sandbox' -> 'Cổng thanh toán VNPAY'), and chi-tiet-khach-san.php no longer calls boRenderIllustrativeMediaBadge()."
+  }
+}
