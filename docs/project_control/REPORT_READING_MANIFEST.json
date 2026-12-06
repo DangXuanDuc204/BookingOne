@@ -4863,12 +4863,18 @@
       ]
     }
   ],
-  "updated_at": "2026-12-06T01:28:47+07:00",
-  "last_bc_checked": "BC171",
+  "updated_at": "2026-12-06T12:22:26+07:00",
+  "last_bc_checked": "BC172",
   "incremental_check_bc171": {
     "unchanged_before_bc170": 278,
     "new_added": 1,
     "total_read": 279,
     "new_file": "170_Autonomous_Swarm_Hoan_Thien_Va_Nghiem_Thu_Dong_Vai_Toan_Bo_BookingOne.pdf"
-  }
+  },
+  "disk_total_reports": 280,
+  "bc172_added_reports": [
+    "170_Autonomous_Swarm_Hoan_Thien_Va_Nghiem_Thu_Dong_Vai_Toan_Bo_BookingOne.pdf",
+    "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
+  ],
+  "note_bc172": "172_...pdf intentionally NOT exported yet per Section XXXI (FINAL_PDF_EXPORT_ELIGIBILITY=PROHIBITED while external/commercial blockers remain)."
 }

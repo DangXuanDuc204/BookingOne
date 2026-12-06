@@ -56,10 +56,20 @@ $stmtTT->execute([':id' => $id]);
 $danhSachThanhToan = $stmtTT->fetchAll(PDO::FETCH_ASSOC);
 $thanhToan = $danhSachThanhToan[0] ?? null;
 
-// Đã đánh giá chưa
-$stmtDG = $db->prepare("SELECT Ma_Danh_Gia FROM DANHGIA WHERE Ma_Dat_Phong = :id AND Ma_Nguoi_Dung = :uid LIMIT 1");
+$latestVnpayTx = null;
+foreach ($danhSachThanhToan as $txCand) {
+    $gwCand  = strtolower(trim((string)($txCand['Cong_Thanh_Toan'] ?? '')));
+    $refCand = strtoupper(trim((string)($txCand['Ma_Giao_Dich'] ?? '')));
+    if (str_contains($gwCand, 'vnpay') || str_starts_with($refCand, 'VNP')) {
+        $latestVnpayTx = $txCand;
+        break;
+    }
+}
+
+// Đã đánh giá chưa (lấy đầy đủ bản ghi đánh giá để hiển thị review card)
+$stmtDG = $db->prepare("SELECT * FROM DANHGIA WHERE Ma_Dat_Phong = :id AND Ma_Nguoi_Dung = :uid ORDER BY Ma_Danh_Gia DESC LIMIT 1");
 $stmtDG->execute([':id' => $id, ':uid' => $uid]);
-$daDanhGia = (bool)$stmtDG->fetchColumn();
+$daDanhGia = $stmtDG->fetch(PDO::FETCH_ASSOC) ?: null;
 
 $statusMap = [
     'cho_xac_nhan' => ['label'=>'Chờ xác nhận','class'=>'status--pending',  'icon'=>'fa-clock'],
@@ -81,16 +91,17 @@ $ttThanhToanMap = [
 $st = $statusMap[$dp['Trang_Thai_Dat_Phong']] ?? ['label'=>$dp['Trang_Thai_Dat_Phong'],'class'=>'','icon'=>'fa-circle'];
 
 $canCancel = in_array($dp['Trang_Thai_Dat_Phong'], ['cho_xac_nhan','da_xac_nhan']);
-// Cho gia hạn: confirmed, checked_in, completed demo — không cho cancelled
-$canExtend = in_array($dp['Trang_Thai_Dat_Phong'], ['da_xac_nhan','da_nhan_phong','da_tra_phong']);
+// Cho gia hạn: chỉ đơn đã xác nhận hoặc đang lưu trú (đồng bộ với gia-han-phong.php)
+$canExtend = in_array($dp['Trang_Thai_Dat_Phong'], ['da_xac_nhan','da_nhan_phong'], true);
 // Cho đổi ngày: chỉ pending hoặc confirmed
 $canChangeDate = in_array($dp['Trang_Thai_Dat_Phong'], ['cho_xac_nhan','da_xac_nhan']);
 
-// Tính phí hủy theo snapshot chính sách hủy đã khóa của đơn
+// Tính phí hủy theo snapshot chính sách hủy đã khóa của đơn (chỉ tính trên số tiền thực tế đã thanh toán ròng)
 require_once __DIR__ . '/includes/deposit-policy-functions.php';
-$netPaidForCancel = getNetPaidAmount($db, $id);
+$netPaidForCancel = max(0.0, (float)getNetPaidAmount($db, $id));
+$hasPaidForCancel = ($netPaidForCancel > 0.01);
 $refundInfo = $canCancel
-    ? calculateBookingCancelRefundByPolicy($dp, $netPaidForCancel > 0.01 ? $netPaidForCancel : (float)$dp['Tong_Tien'])
+    ? calculateBookingCancelRefundByPolicy($dp, $netPaidForCancel)
     : null;
 
 $allowedReviewStatuses = ['da_tra_phong','completed','checked_out','hoan_thanh','success'];
@@ -175,7 +186,7 @@ include 'includes/navbar.php';
             <h3 class="user-card-title"><i class="fa-solid fa-hotel"></i> Khách sạn</h3>
             <div class="bd-hotel">
                 <img src="<?= imageUrlKhachSan($dp['Anh_KS'], $dp['Ten_Khach_San'], $dp['Ten_Tinh_Thanh']) ?>"
-                     alt="<?= e($dp['Ten_Khach_San']) ?>" class="bd-hotel-img">
+                     alt="<?= e($dp['Ten_Khach_San']) ?>" class="bd-hotel-img" loading="lazy" decoding="async">
                 <div>
                     <h4><?= e($dp['Ten_Khach_San']) ?></h4>
                     <p><i class="fa-solid fa-location-dot"></i> <?= e($dp['Dia_Chi']) ?> · <?= e($dp['Ten_Tinh_Thanh']) ?></p>
@@ -248,6 +259,14 @@ include 'includes/navbar.php';
                 <?php endif; ?>
                 <?php if ($dp['So_Tien_Giam'] > 0): ?>
                 <div class="bd-pay-row"><span>Giảm giá<?= !empty($dp['Ma_Code_Giam_Gia']) ? ' (' . e($dp['Ma_Code_Giam_Gia']) . ')' : '' ?></span><span style="color:#16a34a">-<?= formatPrice($dp['So_Tien_Giam']) ?></span></div>
+                <?php endif; ?>
+                <?php
+                $thuePhiDetail = (isset($dp['Thue_Phi']) && (float)$dp['Thue_Phi'] > 0.01)
+                    ? (float)$dp['Thue_Phi']
+                    : max(0.0, round((float)$dp['Tong_Tien'] - ((float)$dp['Tam_Tinh'] + $tongTienDichVu - (float)($dp['So_Tien_Giam'] ?? 0)), 2));
+                if ($thuePhiDetail > 0.01):
+                ?>
+                <div class="bd-pay-row"><span>Thuế VAT &amp; phí dịch vụ</span><span><?= formatPrice($thuePhiDetail) ?></span></div>
                 <?php endif; ?>
                 <div class="bd-pay-row bd-pay-total"><span>Tổng tiền đặt phòng<?= $latestDateChange ? ' (mới)' : '' ?></span><span><?= formatPrice($payInfo['tong_phai_thanh_toan']) ?></span></div>
                 <?php if (!empty($dp['Chinh_Sach_Coc_Ap_Dung'])):
@@ -401,22 +420,37 @@ include 'includes/navbar.php';
                 <?php if ($payInfo['con_lai'] > 0.01 && in_array($dp['Trang_Thai_Dat_Phong'], ['cho_xac_nhan', 'da_xac_nhan'], true)): ?>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
                     <?php if ($payInfo['status'] !== 'dat_coc' && $payInfo['da_thanh_toan'] <= 0.01 && $payInfo['so_tien_can_coc'] > 0.01 && ($payInfo['chinh_sach_coc'] ?? '') !== 'no_deposit'): ?>
-                    <a href="<?= BASE_URL ?>vnpay-create-payment.php?booking_id=<?= $id ?>&pay_type=deposit&from=detail"
-                       class="btn btn-primary btn-sm" style="background:#1d4ed8;border-color:#1d4ed8">
-                        <i class="fa-solid fa-building-columns"></i> Đặt cọc <?= formatPrice($payInfo['so_tien_can_coc']) ?> qua VNPAY
-                    </a>
+                    <form method="POST" action="<?= BASE_URL ?>vnpay-create-payment.php" style="display:inline-block;margin:0">
+                        <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+                        <input type="hidden" name="booking_id" value="<?= $id ?>">
+                        <input type="hidden" name="pay_type" value="deposit">
+                        <input type="hidden" name="from" value="detail">
+                        <button type="submit" class="btn btn-primary btn-sm" style="background:#1d4ed8;border-color:#1d4ed8">
+                            <i class="fa-solid fa-building-columns"></i> Đặt cọc <?= formatPrice($payInfo['so_tien_can_coc']) ?> qua VNPAY
+                        </button>
+                    </form>
                     <?php endif; ?>
                     <?php if (($payInfo['chinh_sach_coc'] ?? '') !== 'no_deposit' || $payInfo['da_thanh_toan'] > 0.01): ?>
-                    <a href="<?= BASE_URL ?>vnpay-create-payment.php?booking_id=<?= $id ?>&pay_type=full&from=detail"
-                       class="btn btn-outline btn-sm" style="border-color:#0e7490;color:#0e7490">
-                        <i class="fa-solid fa-credit-card"></i> <?= $payInfo['da_thanh_toan'] > 0.01 ? 'Thanh toán còn lại ' . formatPrice($payInfo['con_lai']) . ' qua VNPAY' : 'Thanh toán ' . formatPrice($payInfo['con_lai']) . ' qua VNPAY' ?>
-                    </a>
+                    <form method="POST" action="<?= BASE_URL ?>vnpay-create-payment.php" style="display:inline-block;margin:0">
+                        <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+                        <input type="hidden" name="booking_id" value="<?= $id ?>">
+                        <input type="hidden" name="pay_type" value="full">
+                        <input type="hidden" name="from" value="detail">
+                        <button type="submit" class="btn btn-outline btn-sm" style="border-color:#0e7490;color:#0e7490">
+                            <i class="fa-solid fa-credit-card"></i> <?= $payInfo['da_thanh_toan'] > 0.01 ? 'Thanh toán còn lại ' . formatPrice($payInfo['con_lai']) . ' qua VNPAY' : 'Thanh toán ' . formatPrice($payInfo['con_lai']) . ' qua VNPAY' ?>
+                        </button>
+                    </form>
                     <?php endif; ?>
                     <?php if (!empty($latestVnpayTx) && ($latestVnpayTx['Trang_Thai'] ?? '') === 'cho_thanh_toan'): ?>
-                    <a href="<?= BASE_URL ?>vnpay-query-status.php?booking_id=<?= $id ?>&txn_ref=<?= urlencode((string)$latestVnpayTx['Ma_Giao_Dich']) ?>&from=detail"
-                       class="btn btn-outline btn-sm" style="border-color:#475569;color:#334155">
-                        <i class="fa-solid fa-magnifying-glass-dollar"></i> Kiểm tra lại trạng thái VNPAY (QueryDR)
-                    </a>
+                    <form method="POST" action="<?= BASE_URL ?>vnpay-query-status.php" style="display:inline-block;margin:0">
+                        <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+                        <input type="hidden" name="booking_id" value="<?= $id ?>">
+                        <input type="hidden" name="txn_ref" value="<?= e((string)($latestVnpayTx['Ma_Giao_Dich'] ?? '')) ?>">
+                        <input type="hidden" name="from" value="detail">
+                        <button type="submit" class="btn btn-outline btn-sm" style="border-color:#475569;color:#334155">
+                            <i class="fa-solid fa-magnifying-glass-dollar"></i> Kiểm tra lại trạng thái VNPAY (QueryDR)
+                        </button>
+                    </form>
                     <?php endif; ?>
                 </div>
                 <?php if (!empty($_GET['qdr_msg'])): ?>
@@ -449,21 +483,31 @@ include 'includes/navbar.php';
                 <i class="fa-solid fa-star"></i> Đánh giá khách sạn
             </a>
         </div>
-        <?php elseif ($daDanhGia): ?>
+        <?php elseif (is_array($daDanhGia)): ?>
         <div class="brc-done">
             <div class="brc-done-score">
-                <span><?= (int)$daDanhGia['So_Diem'] ?></span>
-                <small>/ 10</small>
+                <span><?= (int)($daDanhGia['So_Diem'] ?? 0) ?></span>
+                <small>/ <?= (int)($daDanhGia['Thang_Diem'] ?? 10) ?></small>
             </div>
             <div class="brc-done-info">
                 <strong><i class="fa-solid fa-circle-check"></i> Bạn đã đánh giá khách sạn này</strong>
                 <?php if (!empty($daDanhGia['Tieu_De'])): ?>
-                <p class="brc-title">"<?= e($daDanhGia['Tieu_De']) ?>"</p>
+                <p class="brc-title">"<?= e((string)$daDanhGia['Tieu_De']) ?>"</p>
                 <?php endif; ?>
-                <?php if (!empty($daDanhGia['Noi_Dung'])): ?>
-                <p class="brc-content"><?= e(mb_substr($daDanhGia['Noi_Dung'], 0, 120)) ?>...</p>
+                <?php if (!empty($daDanhGia['Noi_Dung'])):
+                    $reviewText = (string)$daDanhGia['Noi_Dung'];
+                ?>
+                <p class="brc-content"><?= e(mb_strlen($reviewText, 'UTF-8') > 160 ? mb_substr($reviewText, 0, 160, 'UTF-8') . '...' : $reviewText) ?></p>
                 <?php endif; ?>
+                <?php if (!empty($daDanhGia['Ngay_Tao'])): ?>
                 <span class="brc-date"><i class="fa-regular fa-clock"></i> <?= dateVN($daDanhGia['Ngay_Tao']) ?></span>
+                <?php endif; ?>
+                <?php if (!empty($daDanhGia['Phan_Hoi_Khach_San'])): ?>
+                <div style="margin-top:8px;padding:8px 12px;border-radius:8px;background:#f0f9ff;border:1px solid #bae6fd;font-size:12.5px;color:#0f172a">
+                    <strong style="color:#0369a1"><i class="fa-solid fa-reply"></i> Phản hồi từ khách sạn:</strong>
+                    <span><?= e((string)$daDanhGia['Phan_Hoi_Khach_San']) ?></span>
+                </div>
+                <?php endif; ?>
             </div>
         </div>
         <?php endif; ?>
@@ -535,21 +579,29 @@ include 'includes/navbar.php';
         <!-- Thông tin phí hủy -->
         <div style="padding:20px 24px">
 
+            <?php
+            $cancelRefundPct = (float)($refundInfo['refund_pct'] ?? 0);
+            $cancelRefundAmt = $hasPaidForCancel ? (float)($refundInfo['refund_amount'] ?? 0) : 0.0;
+            $cancelFeeAmt    = $hasPaidForCancel ? (float)($refundInfo['fee_amount'] ?? 0) : 0.0;
+            ?>
             <!-- Chính sách áp dụng -->
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:16px">
                 <div style="font-size:13px;color:#64748b;margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.4px">
                     Chính sách hủy áp dụng
                 </div>
                 <div style="display:flex;align-items:center;gap:8px">
-                    <?php if ($refundInfo['refund_pct'] === 100): ?>
+                    <?php if (!$hasPaidForCancel): ?>
+                    <i class="fa-solid fa-circle-info" style="color:#0284c7;font-size:16px"></i>
+                    <span style="color:#0369a1;font-weight:600">Đơn chưa phát sinh thanh toán — Hủy đơn không phát sinh hoàn tiền</span>
+                    <?php elseif ($cancelRefundPct >= 99.99): ?>
                     <i class="fa-solid fa-circle-check" style="color:#16a34a;font-size:16px"></i>
-                    <span style="color:#15803d;font-weight:600"><?= e($refundInfo['policy_label']) ?></span>
-                    <?php elseif ($refundInfo['refund_pct'] === 50): ?>
+                    <span style="color:#15803d;font-weight:600"><?= e((string)$refundInfo['policy_label']) ?></span>
+                    <?php elseif ($cancelRefundPct > 0.01): ?>
                     <i class="fa-solid fa-circle-exclamation" style="color:#d97706;font-size:16px"></i>
-                    <span style="color:#b45309;font-weight:600"><?= e($refundInfo['policy_label']) ?></span>
+                    <span style="color:#b45309;font-weight:600"><?= e((string)$refundInfo['policy_label']) ?></span>
                     <?php else: ?>
                     <i class="fa-solid fa-circle-xmark" style="color:#dc2626;font-size:16px"></i>
-                    <span style="color:#dc2626;font-weight:600"><?= e($refundInfo['policy_label']) ?></span>
+                    <span style="color:#dc2626;font-weight:600"><?= e((string)$refundInfo['policy_label']) ?></span>
                     <?php endif; ?>
                 </div>
             </div>
@@ -561,20 +613,31 @@ include 'includes/navbar.php';
                     <span style="font-weight:600"><?= formatPrice($dp['Tong_Tien']) ?></span>
                 </div>
                 <div style="display:flex;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #f1f5f9;font-size:14px">
-                    <span style="color:#64748b">Phí hủy (<?= 100 - $refundInfo['refund_pct'] ?>%)</span>
-                    <span style="color:#dc2626;font-weight:600">
-                        <?= $refundInfo['fee_amount'] > 0 ? '-' . formatPrice($refundInfo['fee_amount']) : 'Miễn phí' ?>
+                    <span style="color:#64748b">Đã thanh toán thực tế</span>
+                    <span style="font-weight:600;color:<?= $hasPaidForCancel ? '#16a34a' : '#64748b' ?>"><?= $hasPaidForCancel ? formatPrice($netPaidForCancel) : '0 ₫ (Chưa thanh toán)' ?></span>
+                </div>
+                <?php if ($hasPaidForCancel): ?>
+                <div style="display:flex;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #f1f5f9;font-size:14px">
+                    <span style="color:#64748b">Phí hủy (<?= round(max(0.0, 100.0 - $cancelRefundPct), 2) ?>%)</span>
+                    <span style="color:<?= $cancelFeeAmt > 0.01 ? '#dc2626' : '#16a34a' ?>;font-weight:600">
+                        <?= $cancelFeeAmt > 0.01 ? '-' . formatPrice($cancelFeeAmt) : 'Miễn phí' ?>
                     </span>
                 </div>
-                <div style="display:flex;justify-content:space-between;padding:12px 16px;background:<?= $refundInfo['refund_pct'] > 0 ? '#f0fdf4' : '#fef2f2' ?>;font-size:15px">
+                <div style="display:flex;justify-content:space-between;padding:12px 16px;background:<?= $cancelRefundAmt > 0.01 ? '#f0fdf4' : '#fef2f2' ?>;font-size:15px">
                     <span style="font-weight:700;color:#1e293b">Số tiền hoàn dự kiến</span>
-                    <span style="font-weight:700;font-size:17px;color:<?= $refundInfo['refund_pct'] > 0 ? '#16a34a' : '#dc2626' ?>">
-                        <?= $refundInfo['refund_pct'] > 0 ? formatPrice($refundInfo['refund_amount']) : 'Không hoàn' ?>
+                    <span style="font-weight:700;font-size:17px;color:<?= $cancelRefundAmt > 0.01 ? '#16a34a' : '#dc2626' ?>">
+                        <?= $cancelRefundAmt > 0.01 ? formatPrice($cancelRefundAmt) : 'Không hoàn' ?>
                     </span>
                 </div>
+                <?php else: ?>
+                <div style="display:flex;justify-content:space-between;padding:12px 16px;background:#f8fafc;font-size:15px">
+                    <span style="font-weight:700;color:#1e293b">Số tiền hoàn dự kiến</span>
+                    <span style="font-weight:700;font-size:15px;color:#475569">0 ₫ (Chưa thanh toán)</span>
+                </div>
+                <?php endif; ?>
             </div>
 
-            <?php if ($refundInfo['refund_pct'] > 0): ?>
+            <?php if ($hasPaidForCancel && $cancelRefundAmt > 0.01): ?>
             <p style="font-size:12px;color:#94a3b8;margin:0 0 16px;line-height:1.5">
                 <i class="fa-solid fa-circle-info"></i>
                 Số tiền hoàn sẽ được xử lý trong 3–5 ngày làm việc sau khi hủy thành công.

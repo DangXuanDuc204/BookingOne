@@ -1,6 +1,7 @@
 <?php
 /**
- * [BC86.1.1] Nghiệp vụ Cẩm nang du lịch (CAM_NANG_DU_LICH) & Ưu đãi hợp lệ trên trang chủ.
+ * [BC86.1.1 / BC172 SEC-P1-01 & SEC-P1-06] Nghiệp vụ Cẩm nang du lịch (CAM_NANG_DU_LICH)
+ * & Ưu đãi hợp lệ trên trang chủ — kèm bộ lọc HTML an toàn chống Stored XSS và kiểm định ảnh chặt chẽ.
  */
 
 function getTravelGuideCategories(): array
@@ -11,6 +12,241 @@ function getTravelGuideCategories(): array
         'meo_dat_phong'          => ['label' => 'Mẹo đặt phòng', 'icon' => 'fa-lightbulb'],
         'du_lich_gia_dinh'       => ['label' => 'Du lịch gia đình', 'icon' => 'fa-people-roof'],
     ];
+}
+
+/**
+ * [BC172 SEC-P1-01] Kiểm tra và chuẩn hóa URL an toàn cho thẻ <a>, <img> và Anh_Dai_Dien.
+ * Chặn tuyệt đối javascript:, vbscript:, data:, file:, phar:, protocol-relative // và path traversal.
+ */
+function boSanitizeTravelGuideUrl(string $rawUrl, bool $allowHash = false): string
+{
+    $url = trim($rawUrl);
+    if ($url === '') {
+        return '';
+    }
+    // Giải mã HTML entity và loại bỏ ký tự điều khiển ẩn dùng để vượt qua kiểm tra scheme
+    $decoded = html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $normalizedForCheck = preg_replace('/[\x00-\x20\x7F]+/', '', $decoded) ?? '';
+    if ($normalizedForCheck === '' || strpos($normalizedForCheck, '\\') !== false) {
+        return '';
+    }
+    if ($allowHash && $normalizedForCheck[0] === '#') {
+        return preg_match('/^#[a-zA-Z0-9_\-]+$/', $normalizedForCheck) ? $normalizedForCheck : '';
+    }
+    // Chặn protocol-relative URL (//evil.com)
+    if (strpos($normalizedForCheck, '//') === 0) {
+        return '';
+    }
+    // Nếu có dấu ":" trước dấu "/" đầu tiên thì bắt buộc phải là http:// hoặc https://
+    if (preg_match('/^([a-zA-Z][a-zA-Z0-9+\-.]*):/', $normalizedForCheck, $m)) {
+        $scheme = strtolower($m[1]);
+        if (!in_array($scheme, ['http', 'https'], true)) {
+            return '';
+        }
+        return filter_var($decoded, FILTER_VALIDATE_URL) !== false ? $decoded : '';
+    }
+    // Đường dẫn tương đối an toàn (không chứa ..)
+    if (strpos($normalizedForCheck, '..') !== false) {
+        return '';
+    }
+    return $decoded;
+}
+
+/**
+ * Kiểm tra an toàn riêng cho trường Anh_Dai_Dien của bài viết cẩm nang.
+ */
+function boIsValidGuideCoverPath(string $path): bool
+{
+    $trimmed = trim($path);
+    if ($trimmed === '') {
+        return false;
+    }
+    $clean = boSanitizeTravelGuideUrl($trimmed, false);
+    if ($clean === '') {
+        return false;
+    }
+    if (preg_match('#^https?://#i', $clean)) {
+        return filter_var($clean, FILTER_VALIDATE_URL) !== false;
+    }
+    // Đường dẫn nội bộ chỉ chấp nhận trong assets/images/ (không chứa traversal hay ký tự lạ)
+    return (bool)preg_match('#^assets/images/[a-zA-Z0-9/_\.\-]+$#', $clean)
+        && strpos($clean, '..') === false;
+}
+
+/**
+ * [BC172 SEC-P1-01] Bộ lọc HTML an toàn theo whitelist (allowlist) chống Stored XSS.
+ * - Loại bỏ hoàn toàn <script>, <iframe>, <object>, <embed>, <style>, <svg>, <form>, <math>, <template>...
+ * - Loại bỏ mọi thuộc tính sự kiện on* (onclick, onerror, onload...), style, srcdoc, formaction...
+ * - Loại bỏ mọi URI javascript:/vbscript:/data: trong href/src.
+ * - Giữ nguyên định dạng ngữ nghĩa an toàn: <p><br><b><strong><i><em><u><ul><ol><li><h2><h3><h4><blockquote><a><img>.
+ */
+function boSanitizeTravelGuideHtml(string $html): string
+{
+    $html = trim($html);
+    if ($html === '') {
+        return '';
+    }
+
+    // Xóa bỏ sớm các khối thẻ nguy hiểm kèm nội dung bên trong
+    $html = preg_replace(
+        '#<(script|style|iframe|object|embed|applet|svg|math|template|noscript|form)\b[^>]*>.*?</\1>#is',
+        '',
+        $html
+    ) ?? '';
+    $html = preg_replace(
+        '#<(script|style|iframe|object|embed|applet|svg|math|template|form|input|button|textarea|select|meta|link|base)\b[^>]*/?>#is',
+        '',
+        $html
+    ) ?? '';
+
+    $allowedTags = [
+        'p'          => [],
+        'br'         => [],
+        'b'          => [],
+        'strong'     => [],
+        'i'          => [],
+        'em'         => [],
+        'u'          => [],
+        'ul'         => [],
+        'ol'         => [],
+        'li'         => [],
+        'h2'         => [],
+        'h3'         => [],
+        'h4'         => [],
+        'blockquote' => [],
+        'a'          => ['href', 'title', 'target', 'rel'],
+        'img'        => ['src', 'alt', 'title', 'loading'],
+    ];
+
+    $dropEntireTags = ['script', 'style', 'iframe', 'object', 'embed', 'applet', 'svg', 'math', 'template', 'form', 'head', 'meta', 'link', 'base'];
+
+    if (!class_exists('DOMDocument')) {
+        // Fallback an toàn khi máy chủ thiếu ext-dom
+        $stripped = strip_tags($html, '<p><br><b><strong><i><em><u><ul><ol><li><h2><h3><h4><blockquote><a><img>');
+        $stripped = preg_replace('/\s+on[a-z0-9_\-]*\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $stripped) ?? '';
+        $stripped = preg_replace('/\b(href|src)\s*=\s*(["\']?)\s*(?:javascript|vbscript|data):[^"\'>\s]*\2/i', '', $stripped) ?? '';
+        return trim($stripped);
+    }
+
+    $prevUseErrors = libxml_use_internal_errors(true);
+    try {
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $wrapped = '<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head><body><div id="bo-san-root">'
+            . $html
+            . '</div></body></html>';
+
+        $flags = LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING;
+        $dom->loadHTML($wrapped, $flags);
+
+        $root = $dom->getElementById('bo-san-root');
+        if (!$root) {
+            return htmlspecialchars(strip_tags($html), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        }
+
+        $sanitizeNode = null;
+        $sanitizeNode = static function (DOMNode $node) use (&$sanitizeNode, $allowedTags, $dropEntireTags): void {
+            // Duyệt bản sao danh sách con để có thể xóa/thay thế an toàn
+            $children = [];
+            foreach ($node->childNodes as $child) {
+                $children[] = $child;
+            }
+
+            foreach ($children as $child) {
+                if ($child->nodeType === XML_COMMENT_NODE || $child->nodeType === XML_PI_NODE) {
+                    $node->removeChild($child);
+                    continue;
+                }
+                if ($child->nodeType !== XML_ELEMENT_NODE) {
+                    continue;
+                }
+
+                $tag = strtolower($child->nodeName);
+
+                // Xóa cả thẻ lẫn nội dung với các phần tử thực thi/nhúng nguy hiểm
+                if (in_array($tag, $dropEntireTags, true)) {
+                    $node->removeChild($child);
+                    continue;
+                }
+
+                // Xử lý đệ quy các node con trước
+                $sanitizeNode($child);
+
+                // Nếu thẻ không nằm trong allowlist -> giữ lại nội dung text/thẻ con hợp lệ, gỡ vỏ thẻ
+                if (!array_key_exists($tag, $allowedTags)) {
+                    while ($child->firstChild) {
+                        $node->insertBefore($child->firstChild, $child);
+                    }
+                    $node->removeChild($child);
+                    continue;
+                }
+
+                // Lọc thuộc tính theo allowlist nghiêm ngặt
+                $permittedAttrs = $allowedTags[$tag];
+                $attrsToRemove  = [];
+                if ($child->hasAttributes()) {
+                    foreach ($child->attributes as $attr) {
+                        $attrName = strtolower($attr->nodeName);
+                        if (strpos($attrName, 'on') === 0 || !in_array($attrName, $permittedAttrs, true)) {
+                            $attrsToRemove[] = $attr->nodeName;
+                        }
+                    }
+                }
+                foreach ($attrsToRemove as $attrName) {
+                    if ($child instanceof DOMElement) {
+                        $child->removeAttribute($attrName);
+                    }
+                }
+
+                if ($child instanceof DOMElement) {
+                    if ($tag === 'a') {
+                        if ($child->hasAttribute('href')) {
+                            $safeHref = boSanitizeTravelGuideUrl($child->getAttribute('href'), true);
+                            if ($safeHref === '') {
+                                $child->removeAttribute('href');
+                            } else {
+                                $child->setAttribute('href', $safeHref);
+                            }
+                        }
+                        if ($child->hasAttribute('target')) {
+                            if (strtolower(trim($child->getAttribute('target'))) === '_blank') {
+                                $child->setAttribute('target', '_blank');
+                                $child->setAttribute('rel', 'noopener noreferrer');
+                            } else {
+                                $child->removeAttribute('target');
+                            }
+                        } elseif ($child->hasAttribute('rel')) {
+                            $child->setAttribute('rel', 'noopener noreferrer');
+                        }
+                    } elseif ($tag === 'img') {
+                        $safeSrc = $child->hasAttribute('src')
+                            ? boSanitizeTravelGuideUrl($child->getAttribute('src'), false)
+                            : '';
+                        if ($safeSrc === '') {
+                            $node->removeChild($child);
+                            continue;
+                        }
+                        $child->setAttribute('src', $safeSrc);
+                        if (!$child->hasAttribute('loading')) {
+                            $child->setAttribute('loading', 'lazy');
+                        } else {
+                            $child->setAttribute('loading', 'lazy');
+                        }
+                    }
+                }
+            }
+        };
+
+        $sanitizeNode($root);
+
+        $out = '';
+        foreach ($root->childNodes as $child) {
+            $out .= $dom->saveHTML($child);
+        }
+        return trim($out);
+    } finally {
+        libxml_clear_errors();
+        libxml_use_internal_errors($prevUseErrors);
+    }
 }
 
 /**
@@ -93,6 +329,10 @@ function getAllTravelGuidesForAdmin(PDO $db, string $status = ''): array
 
 function validateAndStoreGuideImage(array $fileData): array
 {
+    if (isset($fileData['error']) && (int)$fileData['error'] !== UPLOAD_ERR_OK) {
+        return ['success' => false, 'message' => 'Tải ảnh thất bại (mã lỗi upload: ' . (int)$fileData['error'] . ').'];
+    }
+
     $origName = basename(str_replace('\\', '/', trim((string)($fileData['name'] ?? ''))));
     $tmpPath  = (string)($fileData['tmp_name'] ?? '');
     $rawBytes = $fileData['raw_content'] ?? null;
@@ -100,28 +340,40 @@ function validateAndStoreGuideImage(array $fileData): array
     if ($origName === '') {
         return ['success' => false, 'message' => 'Tên file ảnh không hợp lệ.'];
     }
-    if (preg_match('/\.(php\d*|phtml|phar|exe|bat|cmd|sh|js|html?|svg)$/i', $origName)) {
+    if (preg_match('/\.(php\d*|phtml|phar|exe|bat|cmd|sh|js|html?|svg|cgi|pl|py)$/i', $origName)) {
         return ['success' => false, 'message' => 'Từ chối định dạng file không an toàn.'];
     }
     $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
     $allowed = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
+    $allowedImageTypes = [
+        'jpg'  => IMAGETYPE_JPEG,
+        'jpeg' => IMAGETYPE_JPEG,
+        'png'  => IMAGETYPE_PNG,
+        'webp' => IMAGETYPE_WEBP,
+    ];
     if (!isset($allowed[$ext])) {
         return ['success' => false, 'message' => 'Chỉ chấp nhận ảnh JPG, PNG hoặc WebP.'];
     }
+
     if ($rawBytes !== null && is_string($rawBytes)) {
         $bytes = $rawBytes;
     } elseif ($tmpPath !== '' && is_file($tmpPath) && is_readable($tmpPath)) {
+        if (PHP_SAPI !== 'cli' && !is_uploaded_file($tmpPath)) {
+            return ['success' => false, 'message' => 'Nguồn tệp tải lên không hợp lệ.'];
+        }
         $bytes = (string)file_get_contents($tmpPath);
     } else {
         return ['success' => false, 'message' => 'Không đọc được file ảnh tải lên.'];
     }
+
     $size = strlen($bytes);
     if ($size < 32 || $size > 5 * 1024 * 1024) {
         return ['success' => false, 'message' => 'Kích thước ảnh phải từ 32 bytes đến 5 MB.'];
     }
-    if (preg_match('/<\?php|<\?=|<script\b/i', substr($bytes, 0, 4096))) {
+    if (preg_match('/<\?php|<\?=|<script\b/i', substr($bytes, 0, 8192))) {
         return ['success' => false, 'message' => 'Phát hiện mã thực thi không hợp lệ trong ảnh.'];
     }
+
     $magicOk = false;
     if ($ext === 'png') {
         $magicOk = (strncmp($bytes, "\x89PNG\r\n\x1a\n", 8) === 0);
@@ -133,16 +385,34 @@ function validateAndStoreGuideImage(array $fileData): array
     if (!$magicOk) {
         return ['success' => false, 'message' => 'Nội dung ảnh không khớp với định dạng khai báo.'];
     }
+
+    // [BC172 SEC-P1-06] Bắt buộc kiểm tra MIME thực tế bằng finfo_open(FILEINFO_MIME_TYPE)
     if (function_exists('finfo_open')) {
         $fi = @finfo_open(FILEINFO_MIME_TYPE);
-        if ($fi) {
-            $mime = (string)@finfo_buffer($fi, $bytes);
-            @finfo_close($fi);
-            if ($mime !== '' && $mime !== $allowed[$ext]) {
-                return ['success' => false, 'message' => "MIME thực tế ({$mime}) không khớp."];
-            }
+        if (!$fi) {
+            return ['success' => false, 'message' => 'Không thể khởi tạo bộ kiểm định MIME ảnh.'];
+        }
+        $mime = ($tmpPath !== '' && is_file($tmpPath) && $rawBytes === null)
+            ? (string)@finfo_file($fi, $tmpPath)
+            : (string)@finfo_buffer($fi, $bytes);
+        @finfo_close($fi);
+        $allowedMimes = array_values(array_unique(array_values($allowed)));
+        if ($mime === '' || !in_array($mime, $allowedMimes, true) || $mime !== $allowed[$ext]) {
+            return ['success' => false, 'message' => "Định dạng MIME thực tế ({$mime}) không hợp lệ hoặc không khớp đuôi tệp."];
         }
     }
+
+    $imgInfo = @getimagesizefromstring($bytes);
+    if (!is_array($imgInfo) || empty($imgInfo[0]) || empty($imgInfo[1])) {
+        return ['success' => false, 'message' => 'Tệp tải lên không phải hình ảnh hợp lệ.'];
+    }
+    if ((int)$imgInfo[0] > 4096 || (int)$imgInfo[1] > 4096) {
+        return ['success' => false, 'message' => 'Kích thước ảnh vượt quá giới hạn 4096×4096 pixels.'];
+    }
+    if ((int)($imgInfo[2] ?? 0) !== $allowedImageTypes[$ext]) {
+        return ['success' => false, 'message' => 'Loại hình ảnh thực tế không khớp với phần mở rộng tệp.'];
+    }
+
     $dir = dirname(__DIR__) . '/assets/images/guides';
     if (!is_dir($dir)) {
         @mkdir($dir, 0755, true);
@@ -166,21 +436,33 @@ function saveTravelGuideAdmin(PDO $db, int $actorId, string $actorRole, array $i
     $tieuDe    = trim((string)($input['tieu_de'] ?? ''));
     $chuyenMuc = trim((string)($input['chuyen_muc'] ?? 'diem_den'));
     $tomTat    = trim((string)($input['tom_tat'] ?? ''));
-    $noiDung   = trim((string)($input['noi_dung'] ?? ''));
-    $anh       = trim((string)($input['anh_dai_dien'] ?? 'assets/images/hotels/hotel_01/cover.jpg'));
+    $noiDungRaw = trim((string)($input['noi_dung'] ?? ''));
+    $noiDung   = boSanitizeTravelGuideHtml($noiDungRaw);
+    $anhInput  = trim((string)($input['anh_dai_dien'] ?? ''));
+    $anh       = $anhInput !== '' ? $anhInput : 'assets/images/hotels/hotel_01/cover.jpg';
     $nguon     = trim((string)($input['nguon_bai_viet'] ?? 'Biên tập BookingOne'));
     $trangThai = trim((string)($input['trang_thai'] ?? 'nhap'));
     $ngayXB    = trim((string)($input['ngay_xuat_ban'] ?? '')) ?: ($trangThai === 'xuat_ban' ? date('Y-m-d') : null);
 
+    // Kiểm tra và từ chối mọi lỗi upload không phải UPLOAD_ERR_OK / UPLOAD_ERR_NO_FILE
     $upImg = $files['anh_dai_dien_file'] ?? null;
-    if (is_array($upImg) && (!empty($upImg['name']) || !empty($upImg['raw_content']))) {
-        if (!isset($upImg['error']) || (int)$upImg['error'] === UPLOAD_ERR_OK) {
+    if (is_array($upImg)) {
+        $uploadErr = isset($upImg['error']) ? (int)$upImg['error'] : UPLOAD_ERR_OK;
+        if ($uploadErr !== UPLOAD_ERR_OK && $uploadErr !== UPLOAD_ERR_NO_FILE) {
+            return ['success' => false, 'http_status' => 400, 'message' => 'Tải ảnh đại diện thất bại (mã lỗi upload: ' . $uploadErr . ').'];
+        }
+        if ($uploadErr === UPLOAD_ERR_OK && (!empty($upImg['name']) || !empty($upImg['raw_content']))) {
             $imgRes = validateAndStoreGuideImage($upImg);
             if (empty($imgRes['success'])) {
                 return ['success' => false, 'http_status' => 400, 'message' => $imgRes['message'] ?? 'Ảnh tải lên không hợp lệ.'];
             }
             $anh = $imgRes['relative_path'];
         }
+    }
+
+    // Từ chối scheme không an toàn trên đường dẫn ảnh đại diện (javascript:, data:, vbscript:, traversal...)
+    if (!boIsValidGuideCoverPath($anh)) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Đường dẫn ảnh đại diện không hợp lệ hoặc sử dụng giao thức không an toàn.'];
     }
 
     $cats = getTravelGuideCategories();
@@ -191,7 +473,7 @@ function saveTravelGuideAdmin(PDO $db, int $actorId, string $actorRole, array $i
         $trangThai = 'nhap';
     }
     if ($tieuDe === '' || $tomTat === '' || $noiDung === '') {
-        return ['success' => false, 'http_status' => 400, 'message' => 'Tiêu đề, Tóm tắt và Nội dung không được để trống.'];
+        return ['success' => false, 'http_status' => 400, 'message' => 'Tiêu đề, Tóm tắt và Nội dung hợp lệ không được để trống.'];
     }
     if ($nguon === '') {
         $nguon = 'Biên tập BookingOne';

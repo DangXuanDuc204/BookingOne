@@ -169,6 +169,17 @@ function getDashboardSixScopeSummary(PDO $db, array $filters = []): array
             $params
         );
 
+        $svcScopeRow = dashboardRunOne(
+            $db,
+            "SELECT COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dpdv.Thanh_Tien ELSE 0 END), 0) AS valid_service_revenue,
+                    COUNT(DISTINCT CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dpdv.Ma_Dat_Phong END) AS service_bookings_count
+             FROM DATPHONG_DICHVU dpdv
+             JOIN DATPHONG dp ON dp.Ma_Dat_Phong = dpdv.Ma_Dat_Phong
+             JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+             WHERE {$baseWhere} AND {$dpScope}",
+            $params
+        );
+
         $pRow = dashboardRunOne(
             $db,
             "SELECT COUNT(*) AS payment_rows,
@@ -229,6 +240,9 @@ function getDashboardSixScopeSummary(PDO $db, array $filters = []): array
         $refunded  = round((float)($rRow['refunded_value'] ?? 0), 2);
         $payRefCnt = (int)($pRow['payment_refund_count'] ?? 0);
         $payRefVal = round((float)($pRow['payment_refund_value'] ?? 0), 2);
+        $validGmvScope = round((float)($bRow['valid_booking_value'] ?? 0), 2);
+        $validSvcScope = round((float)($svcScopeRow['valid_service_revenue'] ?? 0), 2);
+        $validRoomScope = round(max(0.0, $validGmvScope - $validSvcScope), 2);
 
         $out[$scopeKey] = [
             'scope'                   => $scopeKey,
@@ -239,7 +253,10 @@ function getDashboardSixScopeSummary(PDO $db, array $filters = []): array
             'valid_bookings'          => (int)($bRow['valid_bookings'] ?? 0),
             'cancelled_count'         => (int)($bRow['cancelled_count'] ?? 0),
             'booking_value'           => round((float)($bRow['booking_value'] ?? 0), 2),
-            'valid_booking_value'     => round((float)($bRow['valid_booking_value'] ?? 0), 2),
+            'valid_booking_value'     => $validGmvScope,
+            'valid_room_revenue'      => $validRoomScope,
+            'valid_service_revenue'   => $validSvcScope,
+            'service_bookings_count'  => (int)($svcScopeRow['service_bookings_count'] ?? 0),
             'cancelled_value'         => round((float)($bRow['cancelled_value'] ?? 0), 2),
             'payment_rows'            => (int)($pRow['payment_rows'] ?? 0),
             'paid_count'              => (int)($pRow['paid_count'] ?? 0),
@@ -285,11 +302,26 @@ function getDashboardRevenueMetrics(PDO $db, array $filters = []): array
                 COALESCE(SUM(dp.Trang_Thai_Dat_Phong = 'da_huy'), 0) AS cancelled_count,
                 COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong = 'da_huy' THEN dp.Tong_Tien ELSE 0 END), 0) AS cancelled_value,
                 COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dp.Tong_Tien ELSE 0 END), 0) AS valid_booking_value,
+                COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dp.Tam_Tinh ELSE 0 END), 0) AS valid_room_subtotal,
                 COALESCE(SUM(dp.Ma_Don_Dat_Phong LIKE 'R73-DEMO-%'), 0) AS r73_demo_count,
                 COALESCE(SUM(CASE WHEN dp.Ma_Don_Dat_Phong LIKE 'R73-DEMO-%' THEN dp.Tong_Tien ELSE 0 END), 0) AS r73_demo_value,
                 COALESCE(SUM(dp.Ma_Don_Dat_Phong NOT LIKE 'R73-DEMO-%'), 0) AS legacy_may_count,
                 COALESCE(SUM(CASE WHEN dp.Ma_Don_Dat_Phong NOT LIKE 'R73-DEMO-%' THEN dp.Tong_Tien ELSE 0 END), 0) AS legacy_may_value
          FROM DATPHONG dp
+         JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+         WHERE {$where}",
+        $params
+    );
+
+    // [BC172 / AI-P1-02] Separate aggregated DATPHONG_DICHVU query (zero row multiplication, identical scope)
+    $serviceAgg = dashboardRunOne(
+        $db,
+        "SELECT COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dpdv.Thanh_Tien ELSE 0 END), 0) AS valid_service_revenue,
+                COALESCE(SUM(dpdv.Thanh_Tien), 0) AS all_service_revenue,
+                COUNT(DISTINCT CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dpdv.Ma_Dat_Phong END) AS service_bookings_count,
+                COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dpdv.So_Luong ELSE 0 END), 0) AS service_items_count
+         FROM DATPHONG_DICHVU dpdv
+         JOIN DATPHONG dp ON dp.Ma_Dat_Phong = dpdv.Ma_Dat_Phong
          JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
          WHERE {$where}",
         $params
@@ -406,10 +438,32 @@ function getDashboardRevenueMetrics(PDO $db, array $filters = []): array
             'bookings'            => (int)$r['bookings'],
             'booking_value'       => round((float)$r['booking_value'], 2),
             'valid_booking_value' => round((float)$r['valid_booking_value'], 2),
+            'service_revenue'     => 0.0,
+            'room_revenue'        => round((float)$r['valid_booking_value'], 2),
             'collected'           => 0.0,
             'refunded'            => 0.0,
             'net_collected'       => 0.0,
         ];
+    }
+
+    $stSvcPeriod = $db->prepare(
+        "SELECT {$periodBook} AS period,
+                COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dpdv.Thanh_Tien ELSE 0 END), 0) AS service_revenue
+         FROM DATPHONG_DICHVU dpdv
+         JOIN DATPHONG dp ON dp.Ma_Dat_Phong = dpdv.Ma_Dat_Phong
+         JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+         WHERE {$where}
+         GROUP BY period
+         ORDER BY period"
+    );
+    $stSvcPeriod->execute($params);
+    foreach ($stSvcPeriod->fetchAll(PDO::FETCH_ASSOC) as $srSvc) {
+        $p = $srSvc['period'];
+        if (isset($series[$p])) {
+            $svcAmt = round((float)$srSvc['service_revenue'], 2);
+            $series[$p]['service_revenue'] = $svcAmt;
+            $series[$p]['room_revenue']    = round(max(0.0, (float)$series[$p]['valid_booking_value'] - $svcAmt), 2);
+        }
     }
 
     $periodPay = dashboardPeriodSql($grain, 'COALESCE(tt.Ngay_Thanh_Toan, dp.Ngay_Tao)');
@@ -517,6 +571,10 @@ function getDashboardRevenueMetrics(PDO $db, array $filters = []): array
     $cancelledCnt          = (int)($book['cancelled_count'] ?? 0);
     $bookingValue          = round((float)($book['booking_value'] ?? 0), 2);
     $validBookingValue     = round((float)($book['valid_booking_value'] ?? 0), 2);
+    $validRoomSubtotal     = round((float)($book['valid_room_subtotal'] ?? 0), 2);
+    $validServiceRevenue   = round((float)($serviceAgg['valid_service_revenue'] ?? 0), 2);
+    $allServiceRevenue     = round((float)($serviceAgg['all_service_revenue'] ?? 0), 2);
+    $validRoomRevenue      = round(max(0.0, $validBookingValue - $validServiceRevenue), 2);
     $cancelledVal          = round((float)($book['cancelled_value'] ?? 0), 2);
 
     return [
@@ -531,6 +589,12 @@ function getDashboardRevenueMetrics(PDO $db, array $filters = []): array
             'valid_bookings'             => max(0, $bookingsTotal - $cancelledCnt),
             'booking_value'              => $bookingValue,
             'valid_booking_value'        => $validBookingValue,
+            'valid_room_revenue'         => $validRoomRevenue,
+            'valid_room_subtotal'        => $validRoomSubtotal,
+            'valid_service_revenue'      => $validServiceRevenue,
+            'all_service_revenue'        => $allServiceRevenue,
+            'service_bookings_count'     => (int)($serviceAgg['service_bookings_count'] ?? 0),
+            'service_items_count'        => (int)($serviceAgg['service_items_count'] ?? 0),
             'cancelled_count'            => $cancelledCnt,
             'cancelled_value'            => $cancelledVal,
             'pending_receivable'         => round((float)($recRow['pending_receivable'] ?? 0), 2),

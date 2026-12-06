@@ -1,85 +1,159 @@
 <?php
-// Không hiển thị warning/stack trace ra HTML, kể cả khi chạy local qua Apache.
-// Lỗi vẫn được ghi nội bộ để xử lý; tránh lộ đường dẫn, cấu trúc source hoặc dữ liệu phiên.
+// [BC172 SEC-P1-07 / SEC-P2-01] Không hiển thị lỗi/stack trace ra HTTP response, luôn ghi log nội bộ.
 error_reporting(E_ALL);
 ini_set('display_errors', '0');
+ini_set('display_startup_errors', '0');
 ini_set('log_errors', '1');
-ini_set('error_log', dirname(__DIR__, 2) . '/runtime_logs/php_errors.log');
+$boRuntimeLogDir = dirname(__DIR__, 2) . '/runtime_logs';
+if (!is_dir($boRuntimeLogDir)) {
+    @mkdir($boRuntimeLogDir, 0755, true);
+}
+ini_set('error_log', $boRuntimeLogDir . '/php_errors.log');
 
-// Timezone
+// Múi giờ nghiệp vụ chuẩn (+07:00)
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 
-// Session — tăng cường cờ bảo mật HttpOnly, SameSite=Lax và Secure khi chạy qua HTTPS (BC83.5)
+// Nạp cấu hình database & biến môi trường .env TRƯỚC khi cấu hình Proxy/HTTPS/Session/BASE_URL
+require_once __DIR__ . '/database.php';
+
+$boEnv = static function (string $key, string $default = ''): string {
+    $val = getenv($key);
+    if ($val !== false && trim((string)$val) !== '') {
+        return trim((string)$val);
+    }
+    if (isset($_ENV[$key]) && trim((string)$_ENV[$key]) !== '') {
+        return trim((string)$_ENV[$key]);
+    }
+    return $default;
+};
+
+// [BC172 SEC-P2-03] Chỉ tin cậy X-Forwarded-Proto: https khi BOOKINGONE_TRUST_PROXY=1 (triển khai sau Reverse Proxy/TLS)
+$boTrustProxyRaw = strtolower($boEnv('BOOKINGONE_TRUST_PROXY', '0'));
+$boTrustProxy    = in_array($boTrustProxyRaw, ['1', 'true', 'yes', 'on'], true);
+if (!defined('BOOKINGONE_TRUST_PROXY')) {
+    define('BOOKINGONE_TRUST_PROXY', $boTrustProxy);
+}
+
+$boForwardedProto = '';
+if ($boTrustProxy && !empty($_SERVER['HTTP_X_FORWARDED_PROTO'])) {
+    $boForwardedProto = strtolower(trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_PROTO'])[0]));
+}
+
+$boIsHttps = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
+    || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443)
+    || ($boTrustProxy && $boForwardedProto === 'https');
+if (!defined('BOOKINGONE_IS_HTTPS')) {
+    define('BOOKINGONE_IS_HTTPS', $boIsHttps);
+}
+
+// [BC172 SEC-P1-07] Gửi HTTP Security Headers chuẩn thương mại trên mọi web request
+// Giữ tương thích hoàn toàn với MapLibre GL (blob workers/tiles), Chart.js, FontAwesome, Google Fonts & VNPAY/Google OAuth
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    @header_remove('X-Powered-By');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(self)');
+    header(
+        "Content-Security-Policy: default-src 'self' https: data: blob:; "
+        . "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://maps.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; "
+        . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; "
+        . "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; "
+        . "img-src 'self' data: blob: https: http:; "
+        . "worker-src 'self' blob:; "
+        . "connect-src 'self' https: http://127.0.0.1:5000 http://localhost:5000; "
+        . "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+    );
+    if ($boIsHttps) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+}
+
+// Session — cờ bảo mật strict mode, HttpOnly, SameSite=Lax và Secure khi chạy qua HTTPS / Trusted Proxy HTTPS
 if (session_status() === PHP_SESSION_NONE) {
-    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443);
     @ini_set('session.use_strict_mode', '1');
+    @ini_set('session.use_only_cookies', '1');
     @ini_set('session.cookie_httponly', '1');
-    if ($isHttps) {
+    if ($boIsHttps) {
         @ini_set('session.cookie_secure', '1');
     }
     if (PHP_VERSION_ID >= 70300 && !headers_sent()) {
         session_set_cookie_params([
             'lifetime' => 0,
             'path'     => '/',
-            'secure'   => $isHttps,
+            'secure'   => $boIsHttps,
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
     }
-    session_start();
-}
-
-// Nạp cấu hình database & biến môi trường .env trước khi đọc GOOGLE_MAPS_API_KEY / BASE_URL / FLASK_*
-require_once __DIR__ . '/database.php';
-
-// Hằng số chung — ưu tiên Alias chính thức /BookingOne/, hỗ trợ docroot trực tiếp và fallback CLI
-$envBaseUrl = trim((string)(getenv('BOOKINGONE_BASE_URL') ?: ($_ENV['BOOKINGONE_BASE_URL'] ?? '')));
-if ($envBaseUrl !== '') {
-    $resolvedBaseUrl = rtrim($envBaseUrl, '/') . '/';
-} elseif (!empty($_SERVER['HTTP_HOST'])) {
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    $reqUri = (string)($_SERVER['REQUEST_URI'] ?? '');
-    if (strpos($reqUri, '/BookingOne/') === 0 || $reqUri === '/BookingOne') {
-        $resolvedBaseUrl = $scheme . '://' . $_SERVER['HTTP_HOST'] . '/BookingOne/';
-    } elseif (strpos($reqUri, '/PTPMMNM/booking_khach_san/') === 0) {
-        $resolvedBaseUrl = $scheme . '://' . $_SERVER['HTTP_HOST'] . '/PTPMMNM/booking_khach_san/';
-    } else {
-        $resolvedBaseUrl = $scheme . '://' . $_SERVER['HTTP_HOST'] . '/';
+    if (!headers_sent()) {
+        session_start();
     }
-} else {
-    $resolvedBaseUrl = 'http://localhost/BookingOne/';
-}
-define('BASE_URL', $resolvedBaseUrl);
-define('SITE_NAME', 'BookingOne');
-if (!defined('GOOGLE_MAPS_API_KEY')) {
-    define('GOOGLE_MAPS_API_KEY', trim((string)(getenv('GOOGLE_MAPS_API_KEY') ?: ($_ENV['GOOGLE_MAPS_API_KEY'] ?? ''))));
-}
-if (!defined('FLASK_RECOMMENDATION_API_URL')) {
-    $flaskUrl = trim((string)(getenv('FLASK_RECOMMENDATION_API_URL') ?: ($_ENV['FLASK_RECOMMENDATION_API_URL'] ?? '')));
-    define('FLASK_RECOMMENDATION_API_URL', $flaskUrl !== '' ? rtrim($flaskUrl, '/') : 'http://127.0.0.1:5000');
-}
-if (!defined('FLASK_API_TIMEOUT_SECONDS')) {
-    $flaskTimeout = (int)(getenv('FLASK_API_TIMEOUT_SECONDS') ?: ($_ENV['FLASK_API_TIMEOUT_SECONDS'] ?? 8));
-    define('FLASK_API_TIMEOUT_SECONDS', max(1, $flaskTimeout));
 }
 
-// Require hàm tiện ích và lớp Database
-require_once __DIR__ . '/../includes/functions.php';
-require_once __DIR__ . '/../classes/Database.php';
+// [BC172 SEC-P0-02] Env-configurable External Host & Reverse-Proxy Whitelist
+// - Mặc định BOOKINGONE_ALLOW_EXTERNAL_HOST=0 (an toàn trên localhost / ngrok / cloudflared sandbox: chỉ mở vnpay-ipn/return)
+// - Khi triển khai tên miền thương mại / reverse proxy: đặt BOOKINGONE_ALLOW_EXTERNAL_HOST=1 và khai báo BOOKINGONE_ALLOWED_HOSTS
+$boAllowExternalRaw = strtolower($boEnv('BOOKINGONE_ALLOW_EXTERNAL_HOST', '0'));
+$boAllowExternal    = in_array($boAllowExternalRaw, ['1', 'true', 'yes', 'on'], true);
+$boAllowedHostsCsv  = $boEnv('BOOKINGONE_ALLOWED_HOSTS', '');
+$boAllowedHosts     = [];
+if ($boAllowedHostsCsv !== '') {
+    foreach (explode(',', $boAllowedHostsCsv) as $hostItem) {
+        $h = strtolower(trim($hostItem));
+        $h = (string)preg_replace('/^\[([^\]]+)\](?::\d+)?$/', '$1', $h);
+        $h = (string)preg_replace('/:\d+$/', '', $h);
+        if ($h !== '') {
+            $boAllowedHosts[] = $h;
+        }
+    }
+    $boAllowedHosts = array_values(array_unique($boAllowedHosts));
+}
 
-// [BC90] Bảo vệ môi trường thử nghiệm khi mở HTTPS Tunnel (ngrok / cloudflared):
-// Nếu truy cập qua tên miền ngoài localhost hoặc qua proxy X-Forwarded-For, chỉ mở duy nhất
-// endpoint vnpay-ipn.php và vnpay-return.php; chặn tuyệt đối Admin và dữ liệu khách hàng thật.
-(function (): void {
+$boEnvBaseUrl = trim($boEnv('BOOKINGONE_BASE_URL', ''));
+if (empty($boAllowedHosts) && $boEnvBaseUrl !== '') {
+    $parsedEnvHost = parse_url($boEnvBaseUrl, PHP_URL_HOST);
+    if (is_string($parsedEnvHost) && $parsedEnvHost !== '') {
+        $boAllowedHosts[] = strtolower(trim($parsedEnvHost, '[]'));
+    }
+}
+
+(function () use ($boAllowExternal, $boAllowedHosts): void {
     if (PHP_SAPI === 'cli') {
         return;
     }
-    $rawHost = strtolower(trim((string)($_SERVER['HTTP_HOST'] ?? 'localhost')));
-    $hostOnly = preg_replace('/:\d+$/', '', $rawHost);
-    $isLocalHost = in_array($hostOnly, ['localhost', '127.0.0.1', '[::1]', '::1', ''], true);
-    $hasExternalForward = !empty($_SERVER['HTTP_X_FORWARDED_FOR'])
-        && !in_array(trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR'])[0]), ['127.0.0.1', '::1'], true);
+    $rawHost  = strtolower(trim((string)($_SERVER['HTTP_HOST'] ?? 'localhost')));
+    $hostOnly = (string)preg_replace('/^\[([^\]]+)\](?::\d+)?$/', '$1', $rawHost);
+    if ($hostOnly === $rawHost) {
+        $hostOnly = (string)preg_replace('/:\d+$/', '', $rawHost);
+    }
+    $isLocalHost = in_array($hostOnly, ['localhost', '127.0.0.1', '::1', ''], true);
+
+    if ($boAllowExternal) {
+        // Chế độ triển khai domain / reverse proxy: kiểm tra whitelist chống Host Header Injection
+        if (!empty($boAllowedHosts)) {
+            if (!$isLocalHost && !in_array($hostOnly, $boAllowedHosts, true)) {
+                http_response_code(400);
+                header('Content-Type: text/plain; charset=utf-8');
+                echo '400 Bad Request: Unrecognized Host header.';
+                exit;
+            }
+        } elseif (!$isLocalHost && !preg_match('/^[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?)*$/i', $hostOnly)) {
+            http_response_code(400);
+            header('Content-Type: text/plain; charset=utf-8');
+            echo '400 Bad Request: Invalid Host header.';
+            exit;
+        }
+        return;
+    }
+
+    // Chế độ an toàn cục bộ (BOOKINGONE_ALLOW_EXTERNAL_HOST=0):
+    // Nếu truy cập qua tên miền ngoài localhost hoặc qua proxy X-Forwarded-For, chỉ mở duy nhất
+    // endpoint vnpay-ipn.php và vnpay-return.php; chặn tuyệt đối Admin và dữ liệu khách hàng.
+    $firstForwarded = !empty($_SERVER['HTTP_X_FORWARDED_FOR'])
+        ? trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR'])[0])
+        : '';
+    $hasExternalForward = ($firstForwarded !== '' && !in_array($firstForwarded, ['127.0.0.1', '::1'], true));
 
     if (!$isLocalHost || $hasExternalForward) {
         $scriptName = strtolower(basename((string)($_SERVER['SCRIPT_NAME'] ?? '')));
@@ -87,8 +161,127 @@ require_once __DIR__ . '/../classes/Database.php';
         if (!in_array($scriptName, $allowedTunnelScripts, true)) {
             http_response_code(403);
             header('Content-Type: text/plain; charset=utf-8');
-            echo '403 Forbidden: Tunnel Protection Active — Only VNPay Sandbox callback endpoints (vnpay-ipn.php / vnpay-return.php) are accessible externally.';
+            echo '403 Forbidden: External access is disabled (BOOKINGONE_ALLOW_EXTERNAL_HOST=0). Configure BOOKINGONE_ALLOW_EXTERNAL_HOST=1 and BOOKINGONE_ALLOWED_HOSTS for production deployment.';
             exit;
         }
     }
+})();
+
+// [BC172 SEC-P2-02] Hằng số BASE_URL an toàn — ưu tiên BOOKINGONE_BASE_URL (chống Host Header Injection)
+if ($boEnvBaseUrl !== '' && preg_match('#^https?://[a-z0-9.\-:\[\]]+(/.*)?$#i', $boEnvBaseUrl)) {
+    $resolvedBaseUrl = rtrim($boEnvBaseUrl, '/') . '/';
+} elseif (!empty($_SERVER['HTTP_HOST'])) {
+    $rawHost  = trim((string)$_SERVER['HTTP_HOST']);
+    $safeHost = preg_match('/^(?:[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?)*|\[::1\]|127\.0\.0\.1)(?::\d{1,5})?$/i', $rawHost)
+        ? $rawHost
+        : 'localhost';
+    if (!empty($boAllowedHosts)) {
+        $safeHostOnly = strtolower((string)preg_replace('/:\d+$/', '', (string)preg_replace('/^\[([^\]]+)\](?::\d+)?$/', '$1', $safeHost)));
+        if (!in_array($safeHostOnly, $boAllowedHosts, true) && !in_array($safeHostOnly, ['localhost', '127.0.0.1', '::1'], true)) {
+            $safeHost = $boAllowedHosts[0];
+        }
+    }
+    $scheme = $boIsHttps ? 'https' : 'http';
+    $reqUri = (string)($_SERVER['REQUEST_URI'] ?? '');
+    if (strpos($reqUri, '/BookingOne/') === 0 || $reqUri === '/BookingOne') {
+        $resolvedBaseUrl = $scheme . '://' . $safeHost . '/BookingOne/';
+    } elseif (strpos($reqUri, '/PTPMMNM/booking_khach_san/') === 0) {
+        $resolvedBaseUrl = $scheme . '://' . $safeHost . '/PTPMMNM/booking_khach_san/';
+    } else {
+        $resolvedBaseUrl = $scheme . '://' . $safeHost . '/';
+    }
+} else {
+    $resolvedBaseUrl = 'http://localhost/BookingOne/';
+}
+define('BASE_URL', $resolvedBaseUrl);
+define('SITE_NAME', 'BookingOne');
+
+if (!defined('GOOGLE_MAPS_API_KEY')) {
+    define('GOOGLE_MAPS_API_KEY', $boEnv('GOOGLE_MAPS_API_KEY', ''));
+}
+if (!defined('FLASK_RECOMMENDATION_API_URL')) {
+    $flaskUrl = $boEnv('FLASK_RECOMMENDATION_API_URL', '');
+    define('FLASK_RECOMMENDATION_API_URL', $flaskUrl !== '' ? rtrim($flaskUrl, '/') : 'http://127.0.0.1:5000');
+}
+if (!defined('FLASK_API_TIMEOUT_SECONDS')) {
+    $flaskTimeout = (int)$boEnv('FLASK_API_TIMEOUT_SECONDS', '8');
+    define('FLASK_API_TIMEOUT_SECONDS', max(1, $flaskTimeout));
+}
+
+// Require hàm tiện ích, bộ giới hạn tần suất / audit bảo mật, và lớp Database
+require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/rate-limit-functions.php';
+require_once __DIR__ . '/../classes/Database.php';
+
+// [BC172 SEC-P2-07] Session Idle Timeout (mặc định 120 phút không hoạt động -> tự động đăng xuất & chuyển hướng sạch)
+(function () use ($boEnv): void {
+    if (PHP_SAPI === 'cli' || session_status() !== PHP_SESSION_ACTIVE) {
+        return;
+    }
+    $uid = (int)($_SESSION['UserId'] ?? 0);
+    if ($uid <= 0) {
+        return;
+    }
+    $idleMinutes = (int)$boEnv('BOOKINGONE_SESSION_IDLE_MINUTES', '120');
+    if ($idleMinutes < 5) {
+        $idleMinutes = 120;
+    }
+    $idleSeconds = $idleMinutes * 60;
+    $now         = time();
+    $lastActive  = (int)($_SESSION['bo_last_activity'] ?? 0);
+
+    if ($lastActive > 0 && ($now - $lastActive) > $idleSeconds) {
+        $expiredRole = (string)($_SESSION['UserRole'] ?? '');
+        if (function_exists('boLogSecurityAudit')) {
+            boLogSecurityAudit(
+                null,
+                'session_idle_expired',
+                'info',
+                $uid,
+                $expiredRole !== '' ? $expiredRole : null,
+                "Phiên đăng nhập hết hạn do không hoạt động quá {$idleMinutes} phút."
+            );
+        }
+
+        $_SESSION = [];
+        if (!headers_sent()) {
+            session_regenerate_id(true);
+        }
+
+        $scriptName = strtolower(basename((string)($_SERVER['SCRIPT_NAME'] ?? '')));
+        $skipRedirectScripts = ['dang-nhap.php', 'dang-ky.php', 'quen-mat-khau.php', 'dat-lai-mat-khau.php', 'health.php', 'vnpay-ipn.php', 'vnpay-return.php'];
+        if (in_array($scriptName, $skipRedirectScripts, true)) {
+            return;
+        }
+
+        $accept     = strtolower((string)($_SERVER['HTTP_ACCEPT'] ?? ''));
+        $xhr        = strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''));
+        $scriptPath = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
+        $isApiCall  = strpos($accept, 'application/json') !== false
+            || $xhr === 'xmlhttprequest'
+            || strpos($scriptPath, '/api-') !== false
+            || strpos($scriptPath, '/api/') !== false
+            || strpos($scriptPath, '/ajax/') !== false;
+
+        if ($isApiCall) {
+            if (!headers_sent()) {
+                http_response_code(401);
+                header('Content-Type: application/json; charset=utf-8');
+            }
+            echo json_encode([
+                'ok'      => false,
+                'error'   => 'session_expired',
+                'message' => 'Phiên đăng nhập đã hết hạn do không hoạt động. Vui lòng đăng nhập lại.',
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        if (!headers_sent()) {
+            header('Location: ' . BASE_URL . 'dang-nhap.php?expired=1');
+            exit;
+        }
+        return;
+    }
+
+    $_SESSION['bo_last_activity'] = $now;
 })();

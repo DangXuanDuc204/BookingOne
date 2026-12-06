@@ -1,23 +1,104 @@
-
 <?php
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/hotel-management-functions.php';
+require_once __DIR__ . '/includes/vnpay-functions.php';
 require_once __DIR__ . '/includes/service-functions.php';
 require_once __DIR__ . '/includes/payment-functions.php';
 require_once __DIR__ . '/includes/deposit-policy-functions.php';
 $db = (new Database())->getConnection();
 
 $bookingId     = (int)($_GET['booking_id'] ?? 0);
-$paymentMethod = trim($_GET['pm'] ?? 'pay_at_hotel');
-$validPm = ['pay_at_hotel', 'vnpay_deposit', 'vnpay_full'];
-if (!in_array($paymentMethod, $validPm, true)) {
-    $paymentMethod = ($paymentMethod === 'deposit') ? 'vnpay_deposit' : (($paymentMethod === 'full_payment') ? 'vnpay_full' : 'pay_at_hotel');
+$rawPm         = trim((string)($_GET['pm'] ?? ''));
+$validPm       = ['pay_at_hotel', 'vnpay_deposit', 'vnpay_full'];
+$paymentMethod = '';
+if (in_array($rawPm, $validPm, true)) {
+    $paymentMethod = $rawPm;
+} elseif ($rawPm === 'deposit') {
+    $paymentMethod = 'vnpay_deposit';
+} elseif ($rawPm === 'full_payment') {
+    $paymentMethod = 'vnpay_full';
 }
 $vnpayStatus = trim((string)($_GET['vnpay_status'] ?? ''));
 $vnpayError  = trim((string)($_GET['vnpay_error'] ?? ''));
 $vnpayTxnRef = trim((string)($_GET['txn_ref'] ?? ''));
+$receiptTokenIn = trim((string)($_GET['receipt_token'] ?? ''));
+
+// [BC172 SEC-P0-01] Strict authorization gate BEFORE loading or rendering ANY booking PII/totals.
+// Allowed ONLY for:
+//   (a) Logged-in customer owning DATPHONG.Ma_Nguoi_Dung
+//   (b) Logged-in staff (admin/operator, or hotel_admin verified via userCanManageHotel())
+//   (c) Valid session receipt proof ($_SESSION['bo_recent_booking_ids'][$bookingId] or fresh checkout $_SESSION['last_booking_id'])
+//       or valid HMAC receipt token bound to Ma_Dat_Phong & Ma_Don_Dat_Phong.
+$isLogged = isLoggedIn();
+$curUid   = $isLogged ? currentUserId() : 0;
+$curRole  = $isLogged ? currentUserRole() : '';
+
+if ($bookingId <= 0) {
+    if (!$isLogged) {
+        renderBookingOne403Page('Bạn không có quyền truy cập trang xác nhận đặt phòng này. Vui lòng đăng nhập để xem đơn đặt phòng của bạn.');
+    }
+    $authRow = null;
+} else {
+    $stAuth = $db->prepare('SELECT Ma_Dat_Phong, Ma_Don_Dat_Phong, Ma_Nguoi_Dung, Ma_Khach_San FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1');
+    $stAuth->execute([':id' => $bookingId]);
+    $authRow = $stAuth->fetch(PDO::FETCH_ASSOC) ?: null;
+
+    $authorized = false;
+    if ($authRow) {
+        $ownerId = (int)($authRow['Ma_Nguoi_Dung'] ?? 0);
+        $hotelId = (int)($authRow['Ma_Khach_San'] ?? 0);
+
+        // (a) Logged-in booking owner
+        if ($isLogged && $ownerId > 0 && $ownerId === $curUid) {
+            $authorized = true;
+        }
+        // (b) Authorized staff (admin, operator, or assigned hotel_admin)
+        if (!$authorized && $isLogged) {
+            if (isAdmin() || isOperator()) {
+                $authorized = true;
+            } elseif (isHotelAdmin() && $hotelId > 0) {
+                $perm = userCanManageHotel($db, $curUid, $curRole, $hotelId);
+                if (!empty($perm['allowed'])) {
+                    $authorized = true;
+                }
+            }
+        }
+        // (c) Valid session receipt proof (recent VNPAY Return / fresh checkout in this session)
+        if (!$authorized && function_exists('boHasValidSessionBookingReceipt') && boHasValidSessionBookingReceipt($bookingId)) {
+            $authorized = true;
+        }
+        if (!$authorized && isset($_SESSION['last_booking_id']) && (int)$_SESSION['last_booking_id'] === $bookingId) {
+            $authorized = true;
+            if (function_exists('boGrantSessionBookingReceipt')) {
+                boGrantSessionBookingReceipt($bookingId);
+            }
+        }
+        // (c2) Valid HMAC receipt token matched to Ma_Dat_Phong & Ma_Don_Dat_Phong
+        if (!$authorized && $receiptTokenIn !== '' && function_exists('boComputeBookingReceiptToken')) {
+            $expectedTok = boComputeBookingReceiptToken($bookingId, (string)($authRow['Ma_Don_Dat_Phong'] ?? ''));
+            if ($expectedTok !== '' && hash_equals($expectedTok, strtolower($receiptTokenIn))) {
+                $authorized = true;
+                if (function_exists('boGrantSessionBookingReceipt')) {
+                    boGrantSessionBookingReceipt($bookingId);
+                }
+            }
+        }
+    } elseif ($isLogged && (isAdmin() || isOperator())) {
+        // Logged-in staff looking up a nonexistent ID sees clean not-found card
+        $authorized = true;
+    }
+
+    if (!$authorized) {
+        if (function_exists('boLogSecurityAudit')) {
+            boLogSecurityAudit($db, 'booking_receipt_idor_blocked', 'warning', $curUid > 0 ? $curUid : null, $curRole !== '' ? $curRole : 'guest', 'Blocked unauthorized access to dat-phong-thanh-cong.php for booking_id=' . $bookingId);
+        }
+        renderBookingOne403Page('Bạn không có quyền xem thông tin đơn đặt phòng này. Vui lòng đăng nhập bằng tài khoản đã đặt phòng để xem chi tiết.');
+    }
+}
 
 $datPhong = null;
-if ($bookingId > 0) {
+if ($bookingId > 0 && $authRow) {
     $stmt = $db->prepare("
         SELECT dp.*,
                k.Ten_Khach_San, k.Dia_Chi, k.So_Sao,
@@ -30,6 +111,13 @@ if ($bookingId > 0) {
     ");
     $stmt->execute([':id' => $bookingId]);
     $datPhong = $stmt->fetch();
+}
+
+// Consume one-time QueryDR flash message from session (never reflect arbitrary $_GET['qdr_msg'])
+$qdrFlashMsg = '';
+if ($bookingId > 0 && !empty($_SESSION['bo_qdr_flash'][$bookingId]) && is_string($_SESSION['bo_qdr_flash'][$bookingId])) {
+    $qdrFlashMsg = (string)$_SESSION['bo_qdr_flash'][$bookingId];
+    unset($_SESSION['bo_qdr_flash'][$bookingId]);
 }
 
 // Chi tiết phòng
@@ -68,6 +156,40 @@ $daThanhToan = $payInfo['da_thanh_toan'];
 $conLai      = $payInfo['con_lai'];
 $tienCoc     = $payInfo['so_tien_can_coc'];
 $depVnShort  = $payInfo['deposit_vn_short'] ?? 'Đặt cọc';
+
+// [BC172 DEF-CUST-01] Infer payment method from DB booking + latest THANHTOAN when $_GET['pm'] is omitted or invalid
+if ($paymentMethod === '') {
+    if ($datPhong) {
+        $inferredPolicy  = (string)($payInfo['chinh_sach_coc'] ?? ($datPhong['Chinh_Sach_Coc_Ap_Dung'] ?? ''));
+        $inferredPayStat = (string)($payInfo['status'] ?? ($datPhong['Trang_Thai_Thanh_Toan'] ?? ''));
+        $inferredTiming  = (string)($datPhong['Thoi_Diem_Thanh_Toan_Con_Lai'] ?? '');
+        $latestGateway   = is_array($thanhToan) ? strtolower(trim((string)($thanhToan['Cong_Thanh_Toan'] ?? ''))) : '';
+        $latestTxAmount  = is_array($thanhToan) ? round((float)($thanhToan['So_Tien'] ?? 0), 2) : 0.0;
+        $isLatestVnpay   = ($latestGateway === 'vnpay');
+        $isVnpayPartial  = $isLatestVnpay && $tongTien > 0.01 && $latestTxAmount > 0.01 && $latestTxAmount < ($tongTien - 0.01);
+        $isVnpayFullTx   = $isLatestVnpay && $tongTien > 0.01 && $latestTxAmount >= ($tongTien - 0.01);
+
+        if ($inferredPayStat === 'da_thanh_toan' && ($isLatestVnpay || $inferredPolicy !== 'no_deposit')) {
+            $paymentMethod = 'vnpay_full';
+        } elseif ($inferredPolicy === 'prepay_100' || $isVnpayFullTx) {
+            $paymentMethod = 'vnpay_full';
+        } elseif (
+            in_array($inferredPolicy, ['deposit_percent', 'deposit_fixed'], true)
+            || in_array($inferredPayStat, ['cho_xac_nhan_coc', 'dat_coc'], true)
+            || $isVnpayPartial
+        ) {
+            $paymentMethod = 'vnpay_deposit';
+        } elseif ($inferredPolicy === 'no_deposit' || $inferredTiming === 'at_checkin') {
+            $paymentMethod = 'pay_at_hotel';
+        } elseif ($isLatestVnpay) {
+            $paymentMethod = 'vnpay_full';
+        } else {
+            $paymentMethod = 'pay_at_hotel';
+        }
+    } else {
+        $paymentMethod = 'pay_at_hotel';
+    }
+}
 
 // Config hiển thị đồng bộ theo trạng thái thanh toán thực tế trong DB
 $pmConfig = [
@@ -324,14 +446,35 @@ include 'includes/navbar.php';
             Chi tiết thanh toán
         </div>
 
+        <?php
+        $tamTinhPhong    = round((float)($datPhong['Tam_Tinh'] ?? 0), 2);
+        $soTienGiam      = round(max(0.0, (float)($datPhong['So_Tien_Giam'] ?? 0)), 2);
+        $reconciledTax   = round($tongTien - ($tamTinhPhong + $tongTienDichVu - $soTienGiam), 2);
+        $storedTax       = isset($datPhong['Thue_Phi']) ? round((float)$datPhong['Thue_Phi'], 2) : 0.0;
+        $thuePhiHienThi  = ($storedTax > 0.01 && abs($storedTax - $reconciledTax) <= 1.0)
+            ? $storedTax
+            : max(0.0, $reconciledTax);
+        ?>
         <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
             <span style="color:#64748b">Tạm tính tiền phòng</span>
-            <span style="font-weight:600"><?= formatPrice((float)$datPhong['Tam_Tinh']) ?></span>
+            <span style="font-weight:600"><?= formatPrice($tamTinhPhong) ?></span>
         </div>
-        <?php if (!empty($chiTietDichVu)): ?>
+        <?php if (!empty($chiTietDichVu) || $tongTienDichVu > 0.01): ?>
         <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
             <span style="color:#64748b">Tiền dịch vụ đi kèm</span>
             <span style="font-weight:600"><?= formatPrice($tongTienDichVu) ?></span>
+        </div>
+        <?php endif; ?>
+        <?php if ($thuePhiHienThi > 0.01): ?>
+        <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
+            <span style="color:#64748b">Thuế VAT &amp; phí dịch vụ</span>
+            <span style="font-weight:600"><?= formatPrice($thuePhiHienThi) ?></span>
+        </div>
+        <?php endif; ?>
+        <?php if ($soTienGiam > 0.01): ?>
+        <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
+            <span style="color:#16a34a">Giảm giá khuyến mãi<?= !empty($datPhong['Ma_Code_Giam_Gia']) ? ' (' . e((string)$datPhong['Ma_Code_Giam_Gia']) . ')' : '' ?></span>
+            <span style="font-weight:600;color:#16a34a">-<?= formatPrice($soTienGiam) ?></span>
         </div>
         <?php endif; ?>
         <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
@@ -400,12 +543,17 @@ include 'includes/navbar.php';
         <?php elseif ($vnpayStatus === 'pending_ipn'): ?>
             <i class="fa-solid fa-hourglass-half" style="color:#d97706"></i>
             <strong>Đang xác minh thanh toán</strong> — Trình duyệt đã quay lại từ VNPAY Sandbox (mã <code><?= e($vnpayTxnRef) ?></code>), đang chờ IPN thật từ máy chủ VNPAY xác nhận giao dịch.
-            <a href="<?= BASE_URL ?>vnpay-query-status.php?booking_id=<?= $bookingId ?>&txn_ref=<?= urlencode($vnpayTxnRef) ?>&from=success"
-               class="btn btn-outline btn-sm" style="margin-left:8px;padding:3px 10px;font-size:12px">
-                <i class="fa-solid fa-rotate"></i> Kiểm tra lại trạng thái (QueryDR)
-            </a>
-            <?php if (!empty($_GET['qdr_msg'])): ?>
-            <div style="margin-top:6px;font-size:12.5px;color:#475569"><?= e((string)$_GET['qdr_msg']) ?></div>
+            <form method="POST" action="<?= BASE_URL ?>vnpay-query-status.php" style="display:inline-block;margin-left:8px;">
+                <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+                <input type="hidden" name="booking_id" value="<?= $bookingId ?>">
+                <input type="hidden" name="txn_ref" value="<?= e($vnpayTxnRef) ?>">
+                <input type="hidden" name="from" value="success">
+                <button type="submit" class="btn btn-outline btn-sm" style="padding:3px 10px;font-size:12px">
+                    <i class="fa-solid fa-rotate"></i> Kiểm tra lại trạng thái (QueryDR)
+                </button>
+            </form>
+            <?php if ($qdrFlashMsg !== ''): ?>
+            <div style="margin-top:6px;font-size:12.5px;color:#475569"><?= e($qdrFlashMsg) ?></div>
             <?php endif; ?>
         <?php elseif ($vnpayStatus === 'cancelled'): ?>
             <i class="fa-solid fa-ban" style="color:#dc2626"></i>
@@ -440,21 +588,29 @@ include 'includes/navbar.php';
     <?php if ($conLai > 0 && ($datPhong['Trang_Thai_Dat_Phong'] ?? '') !== 'da_huy' && $payInfo['status'] !== 'da_thanh_toan'): ?>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;">
         <?php if ($payInfo['status'] !== 'dat_coc' && $daThanhToan <= 0 && $tienCoc > 0 && ($payInfo['chinh_sach_coc'] ?? '') !== 'no_deposit'): ?>
-        <a href="<?= BASE_URL ?>vnpay-create-payment.php?booking_id=<?= $bookingId ?>&pay_type=deposit"
-           class="btn btn-primary" style="background:#1d4ed8;border-color:#1d4ed8">
-            <i class="fa-solid fa-building-columns"></i> Đặt cọc <?= formatPrice($tienCoc) ?> qua VNPAY
-        </a>
+        <form method="POST" action="<?= BASE_URL ?>vnpay-create-payment.php" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+            <input type="hidden" name="booking_id" value="<?= $bookingId ?>">
+            <input type="hidden" name="pay_type" value="deposit">
+            <button type="submit" class="btn btn-primary" style="background:#1d4ed8;border-color:#1d4ed8">
+                <i class="fa-solid fa-building-columns"></i> Đặt cọc <?= formatPrice($tienCoc) ?> qua VNPAY
+            </button>
+        </form>
         <?php endif; ?>
         <?php if (($payInfo['chinh_sach_coc'] ?? '') !== 'no_deposit' || $daThanhToan > 0): ?>
-        <a href="<?= BASE_URL ?>vnpay-create-payment.php?booking_id=<?= $bookingId ?>&pay_type=full"
-           class="btn btn-outline" style="border-color:#0e7490;color:#0e7490">
-            <i class="fa-solid fa-credit-card"></i> Thanh toán <?= $daThanhToan > 0 ? 'còn lại ' : '' ?><?= formatPrice($conLai) ?> qua VNPAY
-        </a>
+        <form method="POST" action="<?= BASE_URL ?>vnpay-create-payment.php" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+            <input type="hidden" name="booking_id" value="<?= $bookingId ?>">
+            <input type="hidden" name="pay_type" value="full">
+            <button type="submit" class="btn btn-outline" style="border-color:#0e7490;color:#0e7490">
+                <i class="fa-solid fa-credit-card"></i> Thanh toán <?= $daThanhToan > 0 ? 'còn lại ' : '' ?><?= formatPrice($conLai) ?> qua VNPAY
+            </button>
+        </form>
         <?php endif; ?>
     </div>
     <?php endif; ?>
 
-    <?php if (!isset($_SESSION['user_id'])): ?>
+    <?php if (!isLoggedIn()): ?>
     <div class="success-login-hint">
         <i class="fa-solid fa-circle-info"></i>
         <span>

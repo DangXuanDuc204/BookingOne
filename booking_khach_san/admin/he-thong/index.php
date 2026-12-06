@@ -1,0 +1,883 @@
+<?php
+/**
+ * [BC172] admin/he-thong/index.php
+ * Trung tâm Giám sát Hệ thống, AI/ML, Scheduler, Nhật ký Email & Bảo mật (Read-Only).
+ * Dành riêng cho Quản trị viên Tổng (requireAdminStrict).
+ */
+require_once __DIR__ . '/../../config/config.php';
+require_once __DIR__ . '/../../includes/auth.php';
+if (is_file(__DIR__ . '/../../includes/dashboard-functions.php')) {
+    require_once __DIR__ . '/../../includes/dashboard-functions.php';
+}
+if (is_file(__DIR__ . '/../../includes/booking-management-functions.php')) {
+    require_once __DIR__ . '/../../includes/booking-management-functions.php';
+}
+if (is_file(__DIR__ . '/../../includes/vnpay-functions.php')) {
+    require_once __DIR__ . '/../../includes/vnpay-functions.php';
+}
+if (is_file(__DIR__ . '/../../includes/admin-v2-helpers.php')) {
+    require_once __DIR__ . '/../../includes/admin-v2-helpers.php';
+}
+if (is_file(__DIR__ . '/../../includes/ha-ui-helpers.php')) {
+    require_once __DIR__ . '/../../includes/ha-ui-helpers.php';
+}
+
+requireAdminStrict();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    renderBookingOne403Page(
+        'Trang Giám sát Hệ thống chỉ phục vụ quan sát chỉ đọc, không hỗ trợ ghi đè dữ liệu qua POST.',
+        BASE_URL . 'admin/he-thong/',
+        'Quay về Giám sát Hệ thống'
+    );
+}
+
+$db          = (new Database())->getConnection();
+$projectRoot = dirname(__DIR__, 3);
+
+$fmtMoney = static fn($v): string => function_exists('admFormatMoney') ? admFormatMoney($v) : formatPrice((float)$v);
+$fmtNum   = static fn($v): string => function_exists('admFormatNumber') ? admFormatNumber($v) : number_format((float)$v, 0, ',', '.');
+$fmtDT    = static fn(?string $v): string => function_exists('admFormatDateTime')
+    ? admFormatDateTime($v)
+    : (($v !== null && trim($v) !== '') ? date('d/m/Y H:i:s', strtotime($v)) : '—');
+$fmtDate  = static fn(?string $v): string => function_exists('admFormatDate')
+    ? admFormatDate($v)
+    : (($v !== null && trim($v) !== '') ? date('d/m/Y', strtotime($v)) : '—');
+
+/**
+ * Masks email address for privacy-safe admin log previews (e.g. ab***@example.com).
+ */
+$maskEmailPreview = static function (?string $raw): string {
+    $email = trim((string)$raw);
+    if ($email === '') {
+        return '—';
+    }
+    $parts = explode('@', $email, 2);
+    if (count($parts) !== 2) {
+        return mb_substr($email, 0, 2, 'UTF-8') . '***';
+    }
+    [$local, $domain] = $parts;
+    $len = mb_strlen($local, 'UTF-8');
+    if ($len <= 2) {
+        $maskedLocal = mb_substr($local, 0, 1, 'UTF-8') . '***';
+    } else {
+        $maskedLocal = mb_substr($local, 0, 2, 'UTF-8') . str_repeat('*', min(5, $len - 2)) . mb_substr($local, -1, 1, 'UTF-8');
+    }
+    return $maskedLocal . '@' . $domain;
+};
+
+/**
+ * Helper: Safe HTTP GET JSON with strict timeout (never blocks page load).
+ */
+$fetchLocalJson = static function (string $url, int $timeoutSec = 3): array {
+    $t0 = microtime(true);
+    $raw = false;
+    $httpCode = 0;
+    $errMsg = '';
+
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => min(2, $timeoutSec),
+            CURLOPT_TIMEOUT        => $timeoutSec,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_HTTPHEADER     => ['Accept: application/json'],
+        ]);
+        $raw      = curl_exec($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $errMsg   = (string)curl_error($ch);
+        curl_close($ch);
+    } else {
+        $ctx = stream_context_create([
+            'http' => [
+                'method'        => 'GET',
+                'timeout'       => $timeoutSec,
+                'ignore_errors' => true,
+                'header'        => "Accept: application/json\r\n",
+            ],
+        ]);
+        $raw = @file_get_contents($url, false, $ctx);
+        if (isset($http_response_header[0]) && preg_match('/\s(\d{3})\s/', (string)$http_response_header[0], $m)) {
+            $httpCode = (int)$m[1];
+        }
+        if ($raw === false) {
+            $errMsg = 'Không thể kết nối dịch vụ cục bộ.';
+        }
+    }
+
+    $latencyMs = round((microtime(true) - $t0) * 1000, 1);
+    if ($raw === false || $httpCode < 200 || $httpCode >= 300) {
+        return [
+            'ok'         => false,
+            'http_code'  => $httpCode,
+            'latency_ms' => $latencyMs,
+            'error'      => $errMsg !== '' ? $errMsg : ('HTTP ' . $httpCode),
+            'data'       => null,
+        ];
+    }
+    $decoded = json_decode((string)$raw, true);
+    if (!is_array($decoded)) {
+        return [
+            'ok'         => false,
+            'http_code'  => $httpCode,
+            'latency_ms' => $latencyMs,
+            'error'      => 'Phản hồi không phải JSON hợp lệ.',
+            'data'       => null,
+        ];
+    }
+    return [
+        'ok'         => true,
+        'http_code'  => $httpCode,
+        'latency_ms' => $latencyMs,
+        'error'      => '',
+        'data'       => $decoded,
+    ];
+};
+
+// ═══ 1. FLASK AI & ML MODEL HEALTH ════════════════════════════════════════════
+$flaskBaseUrl = defined('AI_API_BASE_URL') ? rtrim((string)AI_API_BASE_URL, '/') : 'http://127.0.0.1:5000';
+$flaskHealth  = $fetchLocalJson($flaskBaseUrl . '/api/health', 2);
+$flaskModel   = $fetchLocalJson($flaskBaseUrl . '/api/price-model-status', 3);
+
+$localFallbackStatus = function_exists('getVndPriceModelStatus') ? getVndPriceModelStatus() : [];
+$aiStatusPayload     = !empty($flaskModel['ok']) && is_array($flaskModel['data'])
+    ? $flaskModel['data']
+    : (is_array($localFallbackStatus) ? $localFallbackStatus : []);
+
+$aiReadiness      = (string)($aiStatusPayload['readiness'] ?? 'CHUA_DU_DU_LIEU');
+$aiModelReady     = !empty($aiStatusPayload['model_ready']);
+$aiCheckoutSrc    = (string)($aiStatusPayload['checkout_price_source'] ?? 'mysql_gia_phong');
+$aiResearchSnap   = is_array($aiStatusPayload['research_snapshot'] ?? null) ? $aiStatusPayload['research_snapshot'] : [];
+$aiLiveRuntime    = is_array($aiStatusPayload['live_runtime_stats'] ?? null) ? $aiStatusPayload['live_runtime_stats'] : [];
+$aiStatRef        = is_array($aiStatusPayload['statistical_reference_vnd'] ?? null) ? $aiStatusPayload['statistical_reference_vnd'] : [];
+$aiVndDataset     = is_array($aiStatusPayload['vnd_dataset'] ?? null) ? $aiStatusPayload['vnd_dataset'] : [];
+$expectedSha256   = (string)($aiResearchSnap['source_sha256'] ?? ($aiVndDataset['snapshot_sha256'] ?? 'c85b7fa68f445b56ebe9ff931b46c10eb4b2b4bda29c6b0b4c3f044638f29446'));
+$qualityJsonPath  = $projectRoot . '/BookingOne_AI/data/bookingone_vnd_price_quality_report.json';
+$actualSha256     = (is_file($qualityJsonPath) && is_readable($qualityJsonPath)) ? (string)@hash_file('sha256', $qualityJsonPath) : '';
+$sha256Matches    = ($actualSha256 !== '' && $expectedSha256 !== '' && hash_equals(strtolower($expectedSha256), strtolower($actualSha256)));
+
+// ═══ 2. SCHEDULER MONITOR (HOLD RELEASE + ROLLING CALENDAR) ═══════════════════
+$holdSweepRuns = [];
+try {
+    $stHsr = $db->query('
+        SELECT Ma_Lan_Chay, Nguon_Kich_Hoat, Thoi_Gian_Bat_Dau, Thoi_Gian_Ket_Thuc,
+               Trang_Thai, So_Don_Quet, So_Don_Giai_Phong, So_Phong_Giai_Phong, Chi_Tiet_Loi
+        FROM   lich_su_chay_tac_vu_giu_phong
+        ORDER  BY Ma_Lan_Chay DESC
+        LIMIT  10
+    ');
+    $holdSweepRuns = $stHsr->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {
+    $holdSweepRuns = [];
+}
+
+$holdStaleAlert    = false;
+$holdMinutesAgo    = null;
+$holdLastRunTime   = '';
+if (!empty($holdSweepRuns)) {
+    $latestRun = $holdSweepRuns[0];
+    $holdLastRunTime = (string)($latestRun['Thoi_Gian_Ket_Thuc'] ?: ($latestRun['Thoi_Gian_Bat_Dau'] ?? ''));
+    if ($holdLastRunTime !== '') {
+        $tsLast = strtotime($holdLastRunTime);
+        if ($tsLast !== false) {
+            $holdMinutesAgo = max(0, (int)floor((time() - $tsLast) / 60));
+            if ($holdMinutesAgo > 15) {
+                $holdStaleAlert = true;
+            }
+        }
+    }
+} else {
+    $holdStaleAlert = true;
+}
+
+// Rolling calendar JSONL log tail (latest 10 entries, newest first)
+$rollingLogPath = $projectRoot . '/storage/logs/rolling_calendar_scheduler.log';
+$rollingEntries = [];
+$rollingLogExists = is_file($rollingLogPath) && is_readable($rollingLogPath);
+if ($rollingLogExists) {
+    $rawLines = @file($rollingLogPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if (is_array($rawLines) && !empty($rawLines)) {
+        $tailLines = array_slice($rawLines, -15);
+        foreach (array_reverse($tailLines) as $ln) {
+            $obj = json_decode(trim((string)$ln), true);
+            if (is_array($obj)) {
+                $rollingEntries[] = $obj;
+                if (count($rollingEntries) >= 10) {
+                    break;
+                }
+            }
+        }
+    }
+}
+$rollingStaleAlert   = false;
+$rollingHoursAgo     = null;
+$rollingLastTs       = '';
+if (!empty($rollingEntries)) {
+    $rollingLastTs = (string)($rollingEntries[0]['timestamp'] ?? '');
+    if ($rollingLastTs !== '') {
+        $tsRol = strtotime($rollingLastTs);
+        if ($tsRol !== false) {
+            $rollingHoursAgo = round(max(0, time() - $tsRol) / 3600, 1);
+            if ($rollingHoursAgo > 26.0) {
+                $rollingStaleAlert = true;
+            }
+        }
+    }
+} else {
+    $rollingStaleAlert = true;
+}
+
+$horizonInfo = ['max_inv_date' => null, 'max_price_date' => null];
+try {
+    $horizonInfo['max_inv_date']   = $db->query('SELECT MAX(Ngay_Luu_Tru) FROM PHONG_TON')->fetchColumn() ?: null;
+    $horizonInfo['max_price_date'] = $db->query("SELECT MAX(Ngay_Ap_Dung) FROM GIA_PHONG WHERE Trang_Thai = 'active'")->fetchColumn() ?: null;
+} catch (Throwable $e) {
+}
+
+// ═══ 3. EMAIL_LOG VIEWER (PAGINATED) ══════════════════════════════════════════
+$emailStatusFilter = trim((string)($_GET['email_status'] ?? ''));
+if (!in_array($emailStatusFilter, ['', 'sent', 'failed', 'skipped'], true)) {
+    $emailStatusFilter = '';
+}
+$emailPerPage    = 15;
+$emailPage       = max(1, (int)($_GET['email_page'] ?? 1));
+$emailTotalRows  = 0;
+$emailTotalPages = 1;
+$emailRows       = [];
+$emailSummary    = ['total' => 0, 'sent' => 0, 'failed' => 0, 'skipped' => 0];
+
+try {
+    foreach ($db->query('SELECT Trang_Thai, COUNT(*) AS cnt FROM EMAIL_LOG GROUP BY Trang_Thai')->fetchAll(PDO::FETCH_ASSOC) as $er) {
+        $stKey = (string)$er['Trang_Thai'];
+        $cnt   = (int)$er['cnt'];
+        $emailSummary['total'] += $cnt;
+        if (isset($emailSummary[$stKey])) {
+            $emailSummary[$stKey] += $cnt;
+        }
+    }
+    $emWhere  = ['1=1'];
+    $emParams = [];
+    if ($emailStatusFilter !== '') {
+        $emWhere[]       = 'el.Trang_Thai = :est';
+        $emParams[':est'] = $emailStatusFilter;
+    }
+    $emWhereSql = implode(' AND ', $emWhere);
+
+    $stEmCnt = $db->prepare("SELECT COUNT(*) FROM EMAIL_LOG el WHERE {$emWhereSql}");
+    $stEmCnt->execute($emParams);
+    $emailTotalRows  = (int)$stEmCnt->fetchColumn();
+    $emailTotalPages = max(1, (int)ceil($emailTotalRows / $emailPerPage));
+    $emailPage       = min($emailPage, $emailTotalPages);
+    $emailOffset     = ($emailPage - 1) * $emailPerPage;
+
+    $stEmRows = $db->prepare("
+        SELECT el.Ma_Email_Log, el.Ma_Dat_Phong, el.Loai_Email, el.Email_Nhan,
+               el.Tieu_De, el.Trang_Thai, el.Thong_Bao_Loi, el.Ngay_Gui,
+               dp.Ma_Don_Dat_Phong
+        FROM   EMAIL_LOG el
+        LEFT JOIN DATPHONG dp ON dp.Ma_Dat_Phong = el.Ma_Dat_Phong
+        WHERE  {$emWhereSql}
+        ORDER  BY el.Ma_Email_Log DESC
+        LIMIT  {$emailPerPage} OFFSET {$emailOffset}
+    ");
+    $stEmRows->execute($emParams);
+    $emailRows = $stEmRows->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {
+    $emailRows = [];
+}
+
+// ═══ 4. SECURITY AUDIT LOG VIEWER & BACKUP DIRECTORY HEALTH ═══════════════════
+$secTableExists = false;
+$secAuditRows   = [];
+try {
+    $chkSal = $db->query("SHOW TABLES LIKE 'SECURITY_AUDIT_LOG'")->fetchColumn();
+    $secTableExists = !empty($chkSal);
+    if ($secTableExists) {
+        $stSal = $db->query('
+            SELECT sal.Ma_Log, sal.Thoi_Gian, sal.Loai_Su_Kien, sal.Muc_Do,
+                   sal.Ma_Nguoi_Dung, sal.Vai_Tro, sal.IP_Address, sal.Duong_Dan, sal.Chi_Tiet,
+                   u.Ho_Ten AS Ten_Nguoi_Dung
+            FROM   SECURITY_AUDIT_LOG sal
+            LEFT JOIN NGUOIDUNG u ON u.Ma_Nguoi_Dung = sal.Ma_Nguoi_Dung
+            ORDER  BY sal.Ma_Log DESC
+            LIMIT  25
+        ');
+        $secAuditRows = $stSal->fetchAll(PDO::FETCH_ASSOC);
+    }
+} catch (Throwable $e) {
+    $secAuditRows = [];
+}
+
+$secFileLogPath  = $projectRoot . '/storage_secure_config/security_audit.log';
+$secFileTail     = [];
+if (is_file($secFileLogPath) && is_readable($secFileLogPath)) {
+    $sLines = @file($secFileLogPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if (is_array($sLines) && !empty($sLines)) {
+        $secFileTail = array_reverse(array_slice($sLines, -12));
+    }
+}
+
+// Backup directory health (metadata ONLY — zero file contents/secrets)
+$backupsDirPath = $projectRoot . '/backups';
+$backupEntries  = [];
+$backupSqlCount = 0;
+$backupTotalBytes = 0;
+if (is_dir($backupsDirPath) && is_readable($backupsDirPath)) {
+    $items = @scandir($backupsDirPath);
+    if (is_array($items)) {
+        foreach ($items as $name) {
+            if ($name === '.' || $name === '..') {
+                continue;
+            }
+            $full = $backupsDirPath . '/' . $name;
+            $isDir = is_dir($full);
+            $mtime = @filemtime($full) ?: 0;
+            $sizeBytes = 0;
+            $fileCnt   = 0;
+            $hasSql    = false;
+
+            if ($isDir) {
+                try {
+                    $it = new RecursiveIteratorIterator(
+                        new RecursiveDirectoryIterator($full, FilesystemIterator::SKIP_DOTS),
+                        RecursiveIteratorIterator::SELF_FIRST
+                    );
+                    foreach ($it as $fi) {
+                        if ($fi->isFile()) {
+                            $fileCnt++;
+                            $sz = (int)$fi->getSize();
+                            $sizeBytes += $sz;
+                            if (strtolower($fi->getExtension()) === 'sql') {
+                                $hasSql = true;
+                                $backupSqlCount++;
+                            }
+                            $fm = (int)$fi->getMTime();
+                            if ($fm > $mtime) {
+                                $mtime = $fm;
+                            }
+                        }
+                    }
+                } catch (Throwable $e) {
+                }
+            } elseif (is_file($full)) {
+                $fileCnt   = 1;
+                $sizeBytes = (int)@filesize($full);
+                if (strtolower(pathinfo($name, PATHINFO_EXTENSION)) === 'sql') {
+                    $hasSql = true;
+                    $backupSqlCount++;
+                }
+            }
+            $backupTotalBytes += $sizeBytes;
+            $backupEntries[] = [
+                'name'       => $name,
+                'is_dir'     => $isDir,
+                'file_count' => $fileCnt,
+                'size_mb'    => round($sizeBytes / (1024 * 1024), 2),
+                'has_sql'    => $hasSql,
+                'mtime'      => $mtime,
+            ];
+        }
+        usort($backupEntries, static fn(array $a, array $b): int => $b['mtime'] <=> $a['mtime']);
+    }
+}
+
+$pageTitle = 'Giám sát Hệ thống, AI, Scheduler, Email & Bảo mật – ' . SITE_NAME;
+include __DIR__ . '/../includes/admin-shell-top.php';
+?>
+<div class="ha-page">
+    <!-- ═══ HERO HEADER ═══ -->
+    <section class="ha-page-hero">
+        <div>
+            <span class="ha-eyebrow"><i class="fa-solid fa-server"></i> TRUNG TÂM GIÁM SÁT HỆ THỐNG · ADMIN TỔNG (CHỈ ĐỌC)</span>
+            <h1>Giám sát Hệ thống, AI/ML, Scheduler, Email &amp; Bảo mật</h1>
+            <p>
+                Quan sát trực tiếp sức khỏe Flask AI (:5000), trạng thái sẵn sàng mô hình giá VNĐ, tác vụ định kỳ giữ chỗ &amp; lịch tồn phòng 365 ngày, sổ nhật ký SMTP Email, nhật ký bảo mật và tình trạng thư mục sao lưu.
+            </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <a href="<?= BASE_URL ?>admin/he-thong/" class="ha-btn ha-btn--primary ha-btn--sm">
+                <i class="fa-solid fa-rotate"></i> Làm mới trạng thái
+            </a>
+            <a href="<?= BASE_URL ?>admin/dashboard/" class="ha-btn ha-btn--outline ha-btn--sm">
+                <i class="fa-solid fa-chart-line"></i> Thống kê doanh thu
+            </a>
+            <a href="<?= BASE_URL ?>admin/" class="ha-btn ha-btn--soft ha-btn--sm">
+                <i class="fa-solid fa-arrow-left"></i> Tổng quan
+            </a>
+        </div>
+    </section>
+
+    <!-- ═══ 4 OVERVIEW STATUS CARDS ═══ -->
+    <section class="ha-grad-grid-4">
+        <div class="ha-grad-kpi <?= !empty($flaskModel['ok']) ? 'ha-grad--emerald' : 'ha-grad--coral' ?>">
+            <div class="ha-grad-lbl">Flask AI (:5000)</div>
+            <div class="ha-grad-val" style="font-size:20px"><?= !empty($flaskModel['ok']) ? 'Trực tuyến' : 'Ngoại tuyến / Fallback' ?></div>
+            <div class="ha-grad-sub">
+                <?= !empty($flaskModel['ok'])
+                    ? ('Độ trễ: ' . number_format((float)$flaskModel['latency_ms'], 0) . ' ms · ' . e($aiReadiness))
+                    : ('Lỗi: ' . e((string)$flaskModel['error'])) ?>
+            </div>
+        </div>
+        <div class="ha-grad-kpi <?= $holdStaleAlert ? 'ha-grad--amber' : 'ha-grad--blue' ?>">
+            <div class="ha-grad-lbl">Scheduler Giữ chỗ</div>
+            <div class="ha-grad-val" style="font-size:20px"><?= $holdStaleAlert ? 'Quá hạn >15p' : 'Hoạt động tốt' ?></div>
+            <div class="ha-grad-sub">
+                <?= $holdMinutesAgo !== null ? ('Chạy gần nhất: ' . number_format($holdMinutesAgo) . ' phút trước') : 'Chưa có lượt chạy nào' ?>
+            </div>
+        </div>
+        <div class="ha-grad-kpi <?= $emailSummary['failed'] > 0 ? 'ha-grad--orange' : 'ha-grad--teal' ?>">
+            <div class="ha-grad-lbl">Nhật ký SMTP Email</div>
+            <div class="ha-grad-val" style="font-size:20px"><?= $fmtNum($emailSummary['sent']) ?> <span style="font-size:14px;opacity:.85">/ <?= $fmtNum($emailSummary['total']) ?></span></div>
+            <div class="ha-grad-sub">Thành công: <?= $fmtNum($emailSummary['sent']) ?> · Lỗi: <?= $fmtNum($emailSummary['failed']) ?> · Bỏ qua: <?= $fmtNum($emailSummary['skipped']) ?></div>
+        </div>
+        <div class="ha-grad-kpi ha-grad--violet">
+            <div class="ha-grad-lbl">Bảo mật &amp; Sao lưu</div>
+            <div class="ha-grad-val" style="font-size:20px"><?= $fmtNum(count($backupEntries)) ?> mục</div>
+            <div class="ha-grad-sub">
+                SQL dump: <?= $fmtNum($backupSqlCount) ?> · Sự kiện bảo mật: <?= $secTableExists ? $fmtNum(count($secAuditRows)) : 'Chờ bảng' ?>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══ SECTION 1: FLASK AI & ML PRICE MODEL HEALTH ═══ -->
+    <section class="ha-card" id="sec-ai-health">
+        <div class="ha-card-head">
+            <div>
+                <span class="ha-eyebrow"><i class="fa-solid fa-robot"></i> FLASK AI &amp; QUẢN TRỊ MÔ HÌNH ML VNĐ</span>
+                <h2 class="ha-card-title">Trạng thái Dịch vụ AI (:5000) &amp; Khóa Toàn vẹn Dữ liệu Giá VNĐ</h2>
+                <p class="ha-card-sub">
+                    Nguồn trực tiếp: <code><?= e($flaskBaseUrl) ?>/api/price-model-status</code> (timeout 3 giây) ·
+                    Nguồn giá Checkout bắt buộc: <strong><?= e($aiCheckoutSrc) ?></strong> ·
+                    Trạng thái ML: <strong><?= $aiModelReady ? 'READY' : 'model_ready=false' ?></strong>.
+                </p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <span class="ha-badge <?= !empty($flaskModel['ok']) ? 'ha-badge--green' : 'ha-badge--red' ?>">
+                    <i class="fa-solid fa-circle"></i> <?= !empty($flaskModel['ok']) ? ('Flask HTTP ' . (int)$flaskModel['http_code'] . ' · ' . $flaskModel['latency_ms'] . 'ms') : 'Flask Fallback' ?>
+                </span>
+                <span class="ha-badge <?= $aiModelReady ? 'ha-badge--green' : 'ha-badge--amber' ?>">
+                    readiness: <?= e($aiReadiness) ?>
+                </span>
+                <span class="ha-badge <?= $sha256Matches ? 'ha-badge--cyan' : 'ha-badge--red' ?>">
+                    <i class="fa-solid fa-fingerprint"></i> SHA-256 <?= $sha256Matches ? 'Khớp nguyên vẹn' : 'Cần kiểm tra' ?>
+                </span>
+            </div>
+        </div>
+
+        <?php if (empty($flaskModel['ok'])): ?>
+        <div class="ha-alert ha-alert--warn" style="margin-bottom:12px">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>Không thể kết nối trực tiếp tới Flask AI (<code><?= e($flaskBaseUrl) ?></code> — <?= e((string)$flaskModel['error']) ?>). Đang hiển thị trạng thái dự phòng cục bộ; quy trình đặt phòng MySQL không bị gián đoạn.</span>
+        </div>
+        <?php endif; ?>
+
+        <div class="ha-grid-3" style="gap:12px;margin-bottom:12px">
+            <!-- Research Snapshot (BC164 Frozen) -->
+            <div class="ha-field-box" style="background:#f8fafc">
+                <div class="ha-field-lbl"><i class="fa-solid fa-snowflake" style="color:#6366f1"></i> Ảnh chụp Nghiên cứu Đóng băng (research_snapshot)</div>
+                <div class="ha-field-val" style="font-size:16px;color:#0f172a">
+                    <?= $fmtNum($aiResearchSnap['booking_price_rows_non_cancelled'] ?? ($aiVndDataset['research_snapshot_booking_price_rows_non_cancelled'] ?? 103)) ?> dòng đơn hợp lệ
+                </div>
+                <div style="font-size:12px;color:#475569;line-height:1.55;margin-top:4px">
+                    Phiên bản: <strong><?= e((string)($aiResearchSnap['audit_version'] ?? 'BC164')) ?></strong><br>
+                    Giá công khai thực (không lặp phẳng): <strong><?= $fmtNum($aiResearchSnap['real_distinct_price_points'] ?? 6) ?></strong> mức giá<br>
+                    Đơn thương mại xác minh: <strong><?= $fmtNum($aiResearchSnap['verified_commercial_paid_rows'] ?? 0) ?></strong> · Sandbox: <strong><?= $fmtNum($aiResearchSnap['sandbox_paid_rows'] ?? 2) ?></strong> · Mẫu ẩn: <strong><?= $fmtNum($aiResearchSnap['historical_demo_any_paid_rows'] ?? 77) ?></strong>
+                </div>
+            </div>
+
+            <!-- Live Runtime Stats (MySQL bookingone_ai_ro) -->
+            <div class="ha-field-box" style="background:#f0fdf4;border-color:#bbf7d0">
+                <div class="ha-field-lbl"><i class="fa-solid fa-database" style="color:#15803d"></i> Trạng thái MySQL Trực tiếp (live_runtime_stats)</div>
+                <div class="ha-field-val" style="font-size:16px;color:#166534">
+                    <?= $fmtNum($aiLiveRuntime['booking_price_rows_non_cancelled'] ?? 0) ?> dòng đơn hợp lệ
+                </div>
+                <div style="font-size:12px;color:#334155;line-height:1.55;margin-top:4px">
+                    Tổng đơn DATPHONG: <strong><?= $fmtNum($aiLiveRuntime['datphong_total'] ?? 0) ?></strong> · Vận hành hợp lệ: <strong><?= $fmtNum($aiLiveRuntime['operational_valid_bookings'] ?? 0) ?></strong><br>
+                    Lịch giá công khai 365 ngày: <strong><?= $fmtNum($aiLiveRuntime['gia_phong_public_future_365d_rows'] ?? 0) ?></strong> dòng (<strong><?= $fmtNum($aiLiveRuntime['gia_phong_public_distinct_prices'] ?? 0) ?></strong> mức giá)<br>
+                    Thương mại xác minh: <strong><?= $fmtNum($aiLiveRuntime['verified_commercial_paid_rows'] ?? 0) ?></strong> · Tài khoản RO: <code><?= e((string)($aiLiveRuntime['db_user'] ?? 'bookingone_ai_ro')) ?></code>
+                </div>
+            </div>
+
+            <!-- Statistical Reference VND (STRICTLY NON-ML) -->
+            <div class="ha-field-box" style="background:#eff6ff;border-color:#bfdbfe;min-width:0;overflow:hidden">
+                <div class="ha-field-lbl" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px">
+                    <span style="min-width:0;overflow-wrap:anywhere"><i class="fa-solid fa-chart-simple" style="color:#0284c7"></i> statistical_reference_vnd</span>
+                    <span class="ha-badge ha-badge--blue" style="font-size:10px;padding:1.5px 6px;max-width:100%">is_ml_prediction=<?= !empty($aiStatRef['is_ml_prediction']) ? 'true' : 'false' ?></span>
+                </div>
+                <?php if (!empty($aiStatRef['available'])): ?>
+                <div class="ha-field-val" style="font-size:15.5px;color:#0369a1;margin-top:2px">
+                    Trung vị: <?= $fmtMoney($aiStatRef['median_vnd'] ?? 0) ?>
+                </div>
+                <div style="font-size:12px;color:#334155;line-height:1.55;margin-top:4px">
+                    Thấp nhất: <strong><?= $fmtMoney($aiStatRef['min_vnd'] ?? 0) ?></strong> · Cao nhất: <strong><?= $fmtMoney($aiStatRef['max_vnd'] ?? 0) ?></strong><br>
+                    Trên <strong><?= $fmtNum($aiStatRef['distinct_room_types'] ?? 0) ?></strong> hạng phòng công khai.<br>
+                    <span style="font-size:11.2px;color:#475569">Thống kê mô tả từ lịch giá GIA_PHONG, <strong>KHÔNG phải dự đoán ML</strong>.</span>
+                </div>
+                <?php else: ?>
+                <div style="font-size:12.4px;color:#64748b;margin-top:4px">Chưa tải được tham chiếu thống kê (Flask chưa phản hồi).</div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <div style="padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#334155;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center">
+            <div style="word-break:break-all">
+                <strong>Khóa SHA-256 (BC164):</strong>
+                <code><?= e($expectedSha256) ?></code>
+                <?php if ($actualSha256 !== ''): ?>
+                    · <span style="color:<?= $sha256Matches ? '#15803d' : '#dc2626' ?>;font-weight:700"><?= $sha256Matches ? 'Đã đối chiếu khớp trên đĩa' : ('Lệch đĩa: ' . e($actualSha256)) ?></span>
+                <?php endif; ?>
+            </div>
+            <?php if (!empty($flaskHealth['ok']) && is_array($flaskHealth['data'])): ?>
+            <span class="ha-badge ha-badge--slate">
+                DB AI: <?= e((string)($flaskHealth['data']['database'] ?? 'ok')) ?> · TZ: <?= e((string)($flaskHealth['data']['server_timezone'] ?? 'Asia/Ho_Chi_Minh')) ?> · <?= $fmtNum($flaskHealth['data']['total_room_types'] ?? 0) ?> hạng phòng
+            </span>
+            <?php endif; ?>
+        </div>
+    </section>
+
+    <!-- ═══ SECTION 2: SCHEDULER MONITOR ═══ -->
+    <section class="ha-card" id="sec-scheduler">
+        <div class="ha-card-head">
+            <div>
+                <span class="ha-eyebrow"><i class="fa-solid fa-clock-rotate-left"></i> GIÁM SÁT TÁC VỤ ĐỊNH KỲ (SCHEDULER)</span>
+                <h2 class="ha-card-title">Lịch chạy ReleaseExpiredHolds &amp; ExtendRollingCalendar</h2>
+                <p class="ha-card-sub">
+                    Ngưỡng cảnh báo trễ hạn giữ chỗ: <strong>&gt; 15 phút</strong> ·
+                    Chân trời tồn phòng hiện tại: <strong><?= e($fmtDate($horizonInfo['max_inv_date'])) ?></strong> ·
+                    Chân trời giá phòng: <strong><?= e($fmtDate($horizonInfo['max_price_date'])) ?></strong>.
+                </p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <span class="ha-badge <?= $holdStaleAlert ? 'ha-badge--amber' : 'ha-badge--green' ?>">
+                    <i class="fa-solid <?= $holdStaleAlert ? 'fa-triangle-exclamation' : 'fa-circle-check' ?>"></i>
+                    ReleaseExpiredHolds: <?= $holdStaleAlert ? 'Quá hạn > 15 phút' : 'Bình thường' ?>
+                </span>
+                <span class="ha-badge <?= $rollingStaleAlert ? 'ha-badge--amber' : 'ha-badge--green' ?>">
+                    <i class="fa-solid <?= $rollingStaleAlert ? 'fa-triangle-exclamation' : 'fa-calendar-check' ?>"></i>
+                    RollingCalendar: <?= $rollingStaleAlert ? 'Cần kiểm tra (>26h)' : 'Đúng lịch' ?>
+                </span>
+            </div>
+        </div>
+
+        <?php if ($holdStaleAlert): ?>
+        <div class="ha-alert ha-alert--warn" style="margin-bottom:12px">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>
+                <strong>Cảnh báo trễ hạn <code>BookingOne_ReleaseExpiredHolds</code>:</strong>
+                <?php if ($holdMinutesAgo !== null): ?>
+                    Lượt chạy gần nhất cách đây <strong><?= number_format($holdMinutesAgo) ?> phút</strong> (vượt ngưỡng 15 phút, lúc <?= e($fmtDT($holdLastRunTime)) ?>). Kiểm tra Windows Task Scheduler hoặc chạy thủ công có xem trước tại <a href="<?= BASE_URL ?>admin/dat-phong/#controlled-hold-panel" style="font-weight:800;color:#92400e">Đơn đặt phòng</a>.
+                <?php else: ?>
+                    Chưa có lượt chạy nào được ghi nhận trong bảng <code>lich_su_chay_tac_vu_giu_phong</code>.
+                <?php endif; ?>
+            </span>
+        </div>
+        <?php endif; ?>
+
+        <h3 style="margin:0 0 8px;font-size:14px;font-weight:800;color:#0f172a">
+            1) 10 lượt gần nhất — <code>BookingOne_ReleaseExpiredHolds</code> (lich_su_chay_tac_vu_giu_phong)
+        </h3>
+        <div class="ha-table-wrap" style="margin-bottom:18px">
+            <table class="adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th style="width:65px">ID</th>
+                        <th style="width:165px">Nguồn kích hoạt</th>
+                        <th style="width:145px">Bắt đầu</th>
+                        <th style="width:145px">Kết thúc</th>
+                        <th style="width:115px">Trạng thái</th>
+                        <th style="width:190px">Kết quả quét</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($holdSweepRuns)): ?>
+                    <tr><td colspan="7" style="text-align:center;color:#64748b;padding:16px">Chưa có bản ghi chạy tác vụ giải phóng giữ chỗ.</td></tr>
+                    <?php else: foreach ($holdSweepRuns as $run):
+                        $trigLbl = function_exists('haGetSweepTriggerLabel') ? haGetSweepTriggerLabel((string)($run['Nguon_Kich_Hoat'] ?? '')) : (string)($run['Nguon_Kich_Hoat'] ?? '');
+                        $stBadge = function_exists('haRenderSweepStatusBadge') ? haRenderSweepStatusBadge((string)($run['Trang_Thai'] ?? '')) : ('<span class="ha-badge ha-badge--slate">' . e((string)($run['Trang_Thai'] ?? '')) . '</span>');
+                    ?>
+                    <tr>
+                        <td><strong>#<?= (int)$run['Ma_Lan_Chay'] ?></strong></td>
+                        <td><?= e($trigLbl) ?></td>
+                        <td class="adm-nowrap"><?= e($fmtDT((string)($run['Thoi_Gian_Bat_Dau'] ?? ''))) ?></td>
+                        <td class="adm-nowrap"><?= e($fmtDT((string)($run['Thoi_Gian_Ket_Thuc'] ?? ''))) ?></td>
+                        <td><?= $stBadge ?></td>
+                        <td class="adm-nowrap"><?= (int)$run['So_Don_Quet'] ?> quét · <strong><?= (int)$run['So_Don_Giai_Phong'] ?></strong> đơn · <?= (int)$run['So_Phong_Giai_Phong'] ?> phòng</td>
+                        <td style="white-space:normal;word-break:break-word;color:#475569;font-size:12px"><?= e(!empty($run['Chi_Tiet_Loi']) ? (string)$run['Chi_Tiet_Loi'] : 'Hoàn tất bình thường') ?></td>
+                    </tr>
+                    <?php endforeach; endif; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 style="margin:0 0 8px;font-size:14px;font-weight:800;color:#0f172a">
+            2) 10 lượt gần nhất — <code>BookingOne_ExtendRollingCalendar</code> (storage/logs/rolling_calendar_scheduler.log)
+        </h3>
+        <?php if (empty($rollingEntries)): ?>
+        <div class="ha-empty" style="padding:18px">
+            <i class="fa-regular fa-file-lines"></i>
+            <div><?= $rollingLogExists ? 'Tệp nhật ký tồn tại nhưng chưa có dòng JSONL hợp lệ.' : 'Không tìm thấy tệp storage/logs/rolling_calendar_scheduler.log.' ?></div>
+        </div>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th style="width:155px">Thời điểm</th>
+                        <th style="width:130px">Runner / Mode</th>
+                        <th style="width:90px">Kết quả</th>
+                        <th style="width:185px">Chân trời (Horizon)</th>
+                        <th style="width:165px">Dòng thêm (Giá / Tồn)</th>
+                        <th style="width:95px">Hạng phòng</th>
+                        <th style="width:85px">Thời lượng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($rollingEntries as $re):
+                        $reOk   = !empty($re['ok']) && (int)($re['exit_code'] ?? 1) === 0;
+                        $reMode = (string)($re['mode'] ?? '');
+                        $reHs   = (string)($re['horizon_start'] ?? '');
+                        $reHe   = (string)($re['horizon_end'] ?? '');
+                    ?>
+                    <tr>
+                        <td class="adm-nowrap"><?= e($fmtDT((string)($re['timestamp'] ?? ''))) ?></td>
+                        <td>
+                            <strong><?= e((string)($re['runner'] ?? '—')) ?></strong>
+                            <span class="ha-badge <?= $reMode === 'apply' ? 'ha-badge--blue' : 'ha-badge--slate' ?>" style="font-size:10px;padding:1px 6px"><?= e($reMode ?: 'n/a') ?></span>
+                        </td>
+                        <td>
+                            <span class="ha-badge <?= $reOk ? 'ha-badge--green' : 'ha-badge--red' ?>">
+                                <?= $reOk ? 'OK (0)' : ('Lỗi (' . (int)($re['exit_code'] ?? -1) . ')') ?>
+                            </span>
+                        </td>
+                        <td class="adm-nowrap"><?= e($fmtDate($reHs)) ?> → <?= e($fmtDate($reHe)) ?></td>
+                        <td class="adm-nowrap">
+                            +<?= $fmtNum($re['pricing_added'] ?? 0) ?> giá · +<?= $fmtNum($re['inventory_added'] ?? 0) ?> tồn
+                        </td>
+                        <td style="text-align:center"><?= $fmtNum($re['eligible_rooms'] ?? 0) ?></td>
+                        <td class="adm-nowrap"><?= $fmtNum($re['duration_ms'] ?? 0) ?> ms</td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
+    </section>
+
+    <!-- ═══ SECTION 3: EMAIL_LOG VIEWER (PAGINATED, MASKED PII) ═══ -->
+    <section class="ha-card" id="sec-email-log">
+        <div class="ha-card-head">
+            <div>
+                <span class="ha-eyebrow"><i class="fa-solid fa-envelope-open-text"></i> NHẬT KÝ GỬI EMAIL SMTP (EMAIL_LOG)</span>
+                <h2 class="ha-card-title">Lịch sử Gửi Email Hệ thống (<?= $fmtNum($emailTotalRows) ?>)</h2>
+                <p class="ha-card-sub">Địa chỉ người nhận được che một phần để bảo vệ dữ liệu cá nhân (PII); phân trang <?= $emailPerPage ?> dòng/trang.</p>
+            </div>
+            <div class="ha-pill-tabs" style="margin:0">
+                <?php foreach ([
+                    ''        => 'Tất cả (' . $emailSummary['total'] . ')',
+                    'sent'    => 'Thành công (' . $emailSummary['sent'] . ')',
+                    'failed'  => 'Thất bại (' . $emailSummary['failed'] . ')',
+                    'skipped' => 'Bỏ qua (' . $emailSummary['skipped'] . ')',
+                ] as $eKey => $eLbl):
+                    $eUrl = BASE_URL . 'admin/he-thong/' . ($eKey !== '' ? ('?email_status=' . urlencode($eKey)) : '') . '#sec-email-log';
+                ?>
+                <a href="<?= e($eUrl) ?>" class="ha-pill-tab <?= $emailStatusFilter === $eKey ? 'is-active' : '' ?>"><?= e($eLbl) ?></a>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
+        <?php if (empty($emailRows)): ?>
+        <div class="ha-empty" style="padding:24px">
+            <i class="fa-regular fa-envelope"></i>
+            <div>Không có bản ghi nào trong EMAIL_LOG phù hợp bộ lọc.</div>
+        </div>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th style="width:60px">#ID</th>
+                        <th style="width:140px">Thời gian</th>
+                        <th style="width:140px">Loại email</th>
+                        <th style="width:175px">Người nhận (che bớt)</th>
+                        <th style="width:120px">Đơn liên quan</th>
+                        <th>Tiêu đề &amp; Ghi chú lỗi</th>
+                        <th style="width:105px">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($emailRows as $er):
+                        $eSt = (string)($er['Trang_Thai'] ?? '');
+                        $eBadge = match ($eSt) {
+                            'sent'    => '<span class="ha-badge ha-badge--green"><i class="fa-solid fa-check"></i> Đã gửi</span>',
+                            'failed'  => '<span class="ha-badge ha-badge--red"><i class="fa-solid fa-xmark"></i> Thất bại</span>',
+                            default   => '<span class="ha-badge ha-badge--slate">Bỏ qua</span>',
+                        };
+                    ?>
+                    <tr>
+                        <td><strong>#<?= (int)$er['Ma_Email_Log'] ?></strong></td>
+                        <td class="adm-nowrap"><?= e($fmtDT((string)($er['Ngay_Gui'] ?? ''))) ?></td>
+                        <td><span class="ha-badge ha-badge--blue" style="font-size:10.8px"><?= e((string)($er['Loai_Email'] ?? '—')) ?></span></td>
+                        <td class="adm-nowrap" style="font-family:monospace;font-size:12px"><?= e($maskEmailPreview((string)($er['Email_Nhan'] ?? ''))) ?></td>
+                        <td class="adm-nowrap">
+                            <?php if (!empty($er['Ma_Dat_Phong'])): ?>
+                            <a href="<?= BASE_URL ?>admin/dat-phong/?view_id=<?= (int)$er['Ma_Dat_Phong'] ?>" style="font-weight:700;color:#2563eb;text-decoration:none">
+                                #<?= (int)$er['Ma_Dat_Phong'] ?><?= !empty($er['Ma_Don_Dat_Phong']) ? (' · ' . e((string)$er['Ma_Don_Dat_Phong'])) : '' ?>
+                            </a>
+                            <?php else: ?>
+                            <span style="color:#94a3b8">—</span>
+                            <?php endif; ?>
+                        </td>
+                        <td style="white-space:normal;word-break:break-word">
+                            <div style="font-weight:600;color:#0f172a;font-size:12.4px"><?= e((string)($er['Tieu_De'] ?? '—')) ?></div>
+                            <?php if (!empty($er['Thong_Bao_Loi'])): ?>
+                            <div style="font-size:11.5px;color:#b91c1c;margin-top:2px">
+                                <i class="fa-solid fa-circle-exclamation"></i> <?= e((string)$er['Thong_Bao_Loi']) ?>
+                            </div>
+                            <?php endif; ?>
+                        </td>
+                        <td><?= $eBadge ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php
+        $emQueryParams = $emailStatusFilter !== '' ? ['email_status' => $emailStatusFilter] : [];
+        if (function_exists('admRenderPagination')) {
+            echo admRenderPagination($emailPage, $emailTotalPages, $emailTotalRows, BASE_URL . 'admin/he-thong/', $emQueryParams, 'email_page');
+        }
+        ?>
+        <?php endif; ?>
+    </section>
+
+    <!-- ═══ SECTION 4: SECURITY AUDIT LOG & BACKUP DIRECTORY HEALTH ═══ -->
+    <div class="ha-grid-2" style="gap:16px">
+        <section class="ha-card" id="sec-security-log">
+            <div class="ha-card-head">
+                <div>
+                    <span class="ha-eyebrow"><i class="fa-solid fa-shield-halved"></i> NHẬT KÝ BẢO MẬT (SECURITY_AUDIT_LOG)</span>
+                    <h2 class="ha-card-title">Sự kiện Bảo mật Gần nhất</h2>
+                    <p class="ha-card-sub">
+                        Trạng thái bảng: <strong><?= $secTableExists ? 'Đã kích hoạt (MySQL)' : 'Chưa tạo bảng (đang chờ migration)' ?></strong>.
+                    </p>
+                </div>
+                <span class="ha-badge <?= $secTableExists ? 'ha-badge--green' : 'ha-badge--amber' ?>">
+                    <?= $secTableExists ? ($fmtNum(count($secAuditRows)) . ' sự kiện') : 'Fallback file' ?>
+                </span>
+            </div>
+
+            <?php if ($secTableExists && !empty($secAuditRows)): ?>
+            <div class="ha-table-wrap">
+                <table class="adm-table adm-table--dense">
+                    <thead>
+                        <tr>
+                            <th style="width:130px">Thời điểm</th>
+                            <th style="width:125px">Sự kiện / Mức</th>
+                            <th style="width:115px">Tài khoản / IP</th>
+                            <th>Chi tiết</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($secAuditRows as $sr):
+                            $sev = strtolower((string)($sr['Muc_Do'] ?? 'info'));
+                            $sevCls = match ($sev) {
+                                'critical', 'high', 'error' => 'ha-badge--red',
+                                'warn', 'warning', 'medium' => 'ha-badge--amber',
+                                default                     => 'ha-badge--blue',
+                            };
+                        ?>
+                        <tr>
+                            <td class="adm-nowrap" style="font-size:11.6px"><?= e($fmtDT((string)($sr['Thoi_Gian'] ?? ''))) ?></td>
+                            <td>
+                                <span class="ha-badge <?= $sevCls ?>" style="font-size:10.3px"><?= e(strtoupper($sev)) ?></span>
+                                <div style="font-size:11.5px;font-weight:700;color:#0f172a;margin-top:2px"><?= e((string)($sr['Loai_Su_Kien'] ?? '')) ?></div>
+                            </td>
+                            <td style="font-size:11.6px">
+                                <div><?= !empty($sr['Ma_Nguoi_Dung']) ? ('#' . (int)$sr['Ma_Nguoi_Dung'] . ' · ' . e((string)($sr['Vai_Tro'] ?? ''))) : 'Khách / Hệ thống' ?></div>
+                                <div style="color:#64748b;font-family:monospace"><?= e((string)($sr['IP_Address'] ?? '—')) ?></div>
+                            </td>
+                            <td style="font-size:12px;color:#334155;white-space:normal;word-break:break-word">
+                                <?= e((string)($sr['Chi_Tiet'] ?? '')) ?>
+                                <?php if (!empty($sr['Duong_Dan'])): ?>
+                                <div style="font-size:11px;color:#64748b"><code><?= e((string)$sr['Duong_Dan']) ?></code></div>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php elseif (!empty($secFileTail)): ?>
+            <div style="font-size:12px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;max-height:280px;overflow:auto;font-family:monospace">
+                <?php foreach ($secFileTail as $sl): ?>
+                <div style="padding:3px 0;border-bottom:1px dashed #e2e8f0"><?= e((string)$sl) ?></div>
+                <?php endforeach; ?>
+            </div>
+            <?php else: ?>
+            <div class="ha-empty" style="padding:24px">
+                <i class="fa-solid fa-shield-check"></i>
+                <div style="font-weight:700;color:#334155">Chưa phát sinh sự kiện cảnh báo bảo mật</div>
+                <div style="font-size:12.2px;color:#64748b">Các sự kiện đăng nhập thất bại, khóa tốc độ (rate-limit) và quản trị tài khoản sẽ tự động hiển thị tại đây.</div>
+            </div>
+            <?php endif; ?>
+        </section>
+
+        <section class="ha-card" id="sec-backups">
+            <div class="ha-card-head">
+                <div>
+                    <span class="ha-eyebrow"><i class="fa-solid fa-hard-drive"></i> SỨC KHỎE SAO LƯU (BACKUPS)</span>
+                    <h2 class="ha-card-title">Thư mục Sao lưu Dữ liệu &amp; Mã nguồn</h2>
+                    <p class="ha-card-sub">
+                        Tổng: <strong><?= $fmtNum(count($backupEntries)) ?></strong> mục ·
+                        Dung lượng: <strong><?= number_format($backupTotalBytes / (1024 * 1024), 2, ',', '.') ?> MB</strong> ·
+                        Tệp SQL dump: <strong><?= $fmtNum($backupSqlCount) ?></strong>.
+                    </p>
+                </div>
+                <span class="ha-badge <?= $backupSqlCount > 0 ? 'ha-badge--green' : 'ha-badge--amber' ?>">
+                    <?= $backupSqlCount > 0 ? 'Có bản sao lưu SQL' : 'Chưa có SQL dump' ?>
+                </span>
+            </div>
+
+            <?php if (empty($backupEntries)): ?>
+            <div class="ha-empty" style="padding:24px">
+                <i class="fa-regular fa-folder-open"></i>
+                <div>Chưa tìm thấy bản sao lưu nào trong thư mục <code>backups/</code>.</div>
+            </div>
+            <?php else: ?>
+            <div class="ha-table-wrap">
+                <table class="adm-table adm-table--dense">
+                    <thead>
+                        <tr>
+                            <th>Bản sao lưu</th>
+                            <th style="text-align:center;width:75px">Số tệp</th>
+                            <th style="text-align:right;width:90px">Dung lượng</th>
+                            <th style="width:140px">Cập nhật cuối</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach (array_slice($backupEntries, 0, 12) as $bkEnt): ?>
+                        <tr>
+                            <td>
+                                <strong style="color:#0f172a;word-break:break-word">
+                                    <i class="fa-solid <?= $bkEnt['is_dir'] ? 'fa-folder' : 'fa-file' ?>" style="color:#0284c7;margin-right:4px"></i>
+                                    <?= e((string)$bkEnt['name']) ?>
+                                </strong>
+                                <?php if (!empty($bkEnt['has_sql'])): ?>
+                                <span class="ha-badge ha-badge--green" style="font-size:10px;padding:1px 5px;margin-left:4px">SQL</span>
+                                <?php endif; ?>
+                            </td>
+                            <td style="text-align:center"><?= $fmtNum($bkEnt['file_count']) ?></td>
+                            <td style="text-align:right" class="adm-nowrap"><?= number_format((float)$bkEnt['size_mb'], 2, ',', '.') ?> MB</td>
+                            <td class="adm-nowrap" style="font-size:11.6px;color:#475569"><?= $bkEnt['mtime'] > 0 ? e(date('d/m/Y H:i', (int)$bkEnt['mtime'])) : '—' ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php endif; ?>
+        </section>
+    </div>
+</div>
+<?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

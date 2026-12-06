@@ -2,6 +2,9 @@
 window.BookingOneMap = (function () {
     'use strict';
 
+    // Primary vector tiles: OpenFreeMap Liberty (no paid API key required).
+    // Note for commercial production go-live: self-host Planetiler/OpenFreeMap tiles or contract a commercial tile SLA provider.
+    // Fallback raster style kept for offline/outage resilience without breaking tile rendering.
     var OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
     var OSM_RASTER_FALLBACK_STYLE = {
         version: 8,
@@ -69,6 +72,14 @@ window.BookingOneMap = (function () {
         var hotels = Array.isArray(opts.hotels) ? opts.hotels : [];
 
         if (!splitWrap || !mapPane || !mapCanvas || !toggleBtn) return;
+
+        // Enforce 100dvh on mobile fullscreen map so bottom controls are never clipped by browser chrome.
+        if (!document.getElementById('bo-map-mobile-dvh-style')) {
+            var dvhStyle = document.createElement('style');
+            dvhStyle.id = 'bo-map-mobile-dvh-style';
+            dvhStyle.textContent = '@media (max-width: 992px){.tvl-split-wrap.is-map-open .tvl-map-pane{height:100vh;height:100dvh;width:100%;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}}';
+            document.head.appendChild(dvhStyle);
+        }
 
         var validHotels = hotels.filter(function (h) {
             var lat = parseFloat(h.lat), lng = parseFloat(h.lng);
@@ -194,7 +205,7 @@ window.BookingOneMap = (function () {
                 ? '<div class="tvl-map-popup-dist"><i class="fa-solid fa-location-dot"></i> ' + esc(h.distanceText) + '</div>'
                 : '';
             return '<div class="tvl-map-popup" data-hotel-id="' + esc(h.id) + '">'
-                + '<img src="' + esc(h.image) + '" alt="' + esc(h.name) + '">'
+                + '<img src="' + esc(h.image) + '" alt="' + esc(h.name) + '" loading="lazy" decoding="async">'
                 + '<div class="tvl-map-popup-body">'
                 + '<h4 class="tvl-map-popup-title">' + esc(h.name) + '</h4>'
                 + '<p class="tvl-map-popup-addr">' + esc(h.address || h.city) + '</p>'
@@ -429,6 +440,11 @@ window.BookingOneMap = (function () {
         }
 
         window.addEventListener('resize', function () {
+            if (window.innerWidth > 992) {
+                mapPane.style.height = '';
+            } else if (splitWrap.classList.contains('is-map-open')) {
+                mapPane.style.height = '100dvh';
+            }
             if (map && splitWrap.classList.contains('is-map-open')) {
                 map.resize();
                 renderClusteredMarkers();
@@ -442,6 +458,9 @@ window.BookingOneMap = (function () {
                 : '<i class="fa-solid fa-map-location-dot"></i> Xem bản đồ';
             if (window.innerWidth <= 992) {
                 document.body.style.overflow = open ? 'hidden' : '';
+                mapPane.style.height = open ? '100dvh' : '';
+            } else {
+                mapPane.style.height = '';
             }
             if (open) {
                 requestAnimationFrame(ensureMapInitialized);

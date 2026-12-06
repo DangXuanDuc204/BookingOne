@@ -240,10 +240,54 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                     <?php endif; ?>
                 </div>
             </div>
+            <?php
+                $haTongTien  = round((float)($payInfo['tong_phai_thanh_toan'] ?? ($dp['Tong_Tien'] ?? 0)), 2);
+                $haTamTinh   = round((float)($dp['Tam_Tinh'] ?? 0), 2);
+                $haSvcTotal  = 0.0;
+                foreach ((array)($detailData['services'] ?? []) as $_svItem) {
+                    $haSvcTotal += (float)($_svItem['Thanh_Tien'] ?? 0);
+                }
+                $haSvcTotal  = round($haSvcTotal, 2);
+                $haDiscount  = round(max(0.0, (float)($dp['So_Tien_Giam'] ?? 0)), 2);
+                $haStoredTax = isset($dp['Thue_Phi']) ? round(max(0.0, (float)$dp['Thue_Phi']), 2) : 0.0;
+                $haResidTax  = ($haTamTinh > 0.01)
+                    ? round($haTongTien - ($haTamTinh + $haSvcTotal - $haDiscount), 2)
+                    : $haStoredTax;
+                $haTaxShow   = ($haStoredTax > 0.01 && abs($haStoredTax - $haResidTax) <= 1.0)
+                    ? $haStoredTax
+                    : max(0.0, $haResidTax);
+            ?>
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Thanh toán (Chỉ đọc)</div>
-                <div style="font-size:12.8px;color:#334155;line-height:1.7">
-                    Tổng tiền: <strong style="color:#0f172a"><?= formatPrice($payInfo['tong_phai_thanh_toan']) ?></strong><br>
+                <div style="font-size:12.6px;color:#334155;line-height:1.6">
+                    <div style="display:flex;flex-direction:column;gap:2px;font-size:12.2px;margin-bottom:6px">
+                        <div style="display:flex;justify-content:space-between;gap:8px">
+                            <span style="color:#64748b">Tiền phòng (Tạm tính):</span>
+                            <strong><?= formatPrice($haTamTinh) ?></strong>
+                        </div>
+                        <?php if ($haSvcTotal > 0.01): ?>
+                        <div style="display:flex;justify-content:space-between;gap:8px">
+                            <span style="color:#64748b">Dịch vụ đi kèm:</span>
+                            <strong><?= formatPrice($haSvcTotal) ?></strong>
+                        </div>
+                        <?php endif; ?>
+                        <?php if ($haDiscount > 0.01): ?>
+                        <div style="display:flex;justify-content:space-between;gap:8px">
+                            <span style="color:#15803d">Giảm giá<?= !empty($dp['Ma_Code_Giam_Gia']) ? ' (' . e((string)$dp['Ma_Code_Giam_Gia']) . ')' : '' ?>:</span>
+                            <strong style="color:#15803d">-<?= formatPrice($haDiscount) ?></strong>
+                        </div>
+                        <?php endif; ?>
+                        <?php if ($haTaxShow > 0.01): ?>
+                        <div style="display:flex;justify-content:space-between;gap:8px">
+                            <span style="color:#64748b">Thuế VAT &amp; phí:</span>
+                            <strong><?= formatPrice($haTaxShow) ?></strong>
+                        </div>
+                        <?php endif; ?>
+                        <div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #e2e8f0;margin-top:3px;padding-top:4px;font-size:12.8px">
+                            <span style="font-weight:700;color:#0f172a">Tổng thanh toán:</span>
+                            <strong style="color:#0f172a"><?= formatPrice($haTongTien) ?></strong>
+                        </div>
+                    </div>
                     <?= $payInfo['status'] === 'dat_coc' ? 'Đã đặt cọc' : 'Đã thanh toán' ?>: <strong style="color:#15803d"><?= formatPrice($payInfo['da_thanh_toan']) ?></strong><br>
                     Còn lại: <strong style="color:<?= $payInfo['con_lai'] > 0 ? '#dc2626' : '#0f172a' ?>"><?= formatPrice($payInfo['con_lai']) ?></strong>
                     <?php if (!empty($dp['Thoi_Han_Giu_Cho'])): ?>
@@ -418,6 +462,14 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                 font-size: 10.5px;
                 border-radius: 8px;
             }
+            .ha-bk-svcbadge {
+                white-space: normal !important;
+                text-align: left;
+                line-height: 1.25;
+                padding: 2px 6px;
+                font-size: 10.3px;
+                border-radius: 8px;
+            }
             .ha-bk-actions {
                 display: flex;
                 flex-direction: column;
@@ -471,12 +523,31 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                             <div style="font-size:10.8px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px" title="<?= e((string)($bk['Email_Lien_He'] ?? '')) ?>"><?= e((string)($bk['Email_Lien_He'] ?? '')) ?></div>
                             <div style="font-size:10.8px;color:#64748b"><?= e($bk['So_Dien_Thoai_Lien_He']) ?></div>
                         </td>
-                        <td style="max-width:148px">
+                        <td style="max-width:215px">
                             <div style="font-weight:700;color:#0f172a;font-size:12px;line-height:1.3"><?= e((string)($bk['Ten_Loai_Phong'] ?? 'Hạng phòng')) ?> × <?= (int)($bk['So_Luong_Phong'] ?? 1) ?></div>
                             <div style="font-size:11px;color:#334155;line-height:1.35;margin-top:2px">
                                 <div><?= e(haFormatDate($bk['Ngay_Nhan_Phong'])) ?></div>
                                 <div>→ <?= e(haFormatDate($bk['Ngay_Tra_Phong'])) ?> <span style="color:#64748b">(<?= (int)$bk['So_Dem'] ?>đ)</span></div>
                             </div>
+                            <?php
+                            $rowSvcs = $dpServicesMap[(int)$bk['Ma_Dat_Phong']] ?? [];
+                            if (!empty($rowSvcs)):
+                            ?>
+                            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">
+                                <?php foreach ($rowSvcs as $rsv):
+                                    $rsvName = (string)($rsv['Ten_Dich_Vu'] ?? 'Dịch vụ');
+                                    $rsvQty  = max(1, (int)($rsv['So_Luong'] ?? 1));
+                                    $rsvAmt  = (float)($rsv['Thanh_Tien'] ?? 0);
+                                    $rsvLow  = mb_strtolower($rsvName, 'UTF-8');
+                                    $rsvLate = ((int)($rsv['Ma_Dich_Vu'] ?? 0) === 96 || str_contains($rsvLow, 'trả phòng muộn') || str_contains($rsvLow, 'late checkout'));
+                                ?>
+                                <span class="ha-badge ha-bk-svcbadge <?= $rsvLate ? 'ha-badge--amber' : 'ha-badge--blue' ?>" title="<?= e($rsvName . ' × ' . $rsvQty . ' (' . ($rsvAmt > 0 ? formatPrice($rsvAmt) : 'Miễn phí') . ')') ?>">
+                                    <i class="fa-solid <?= $rsvLate ? 'fa-clock' : 'fa-concierge-bell' ?>"></i>
+                                    <?= e($rsvName) ?> ×<?= $rsvQty ?> (<?= $rsvAmt > 0 ? formatPrice($rsvAmt) : 'Miễn phí' ?>)
+                                </span>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php endif; ?>
                         </td>
                         <td style="white-space:nowrap">
                             <div style="font-weight:800;color:#059669;font-size:12.5px"><?= formatPrice($payInfo['tong_phai_thanh_toan']) ?></div>

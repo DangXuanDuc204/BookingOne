@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T01:28:47+07:00",
+  "updated_at": "2026-12-06T12:22:26+07:00",
   "phase": "BC170_5AI_ROLEPLAY_ACCEPTANCE_COMPLETE",
   "test_run_id": "BC170_E2E_20261205",
   "project_status": "READY_FOR_OWNER_ACCEPTANCE",
@@ -25,10 +25,10 @@
   "vnpay_live_ipn_status": "BLOCKED_EXTERNAL",
   "backup_manifest": "backups/bc170_before_full_product_completion/backup_manifest_bc170.json",
   "sole_pdf_report": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo\\170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
-  "active_phase": "BC171_COMPLETED_AWAITING_OWNER_ACCEPTANCE",
-  "overall_status": "QA_ACCEPTED_WITH_EXTERNAL_BLOCKERS",
+  "active_phase": "BC172_COMMERCIAL_READINESS_CHECKPOINT_IN_PROGRESS",
+  "overall_status": "IN_PROGRESS_WITH_EXTERNAL_BLOCKERS",
   "owner_acceptance": "NOT_OWNER_ACCEPTED",
-  "software_progress_pct": 93.19,
+  "software_progress_pct": 95.15,
   "software_progress_baseline_pct": 87.23,
   "qa_gates_30": {
     "total_gates": 30,
@@ -37,7 +37,7 @@
     "BLOCKED_EXTERNAL": 2,
     "FAIL": 0
   },
-  "pytest_status": "52/52 PASSED (exact live MySQL SQL cross-check)",
+  "pytest_status": "56/56 PASSED (Waitress 3.0.2 + pymysql + 20s TTL cache)",
   "database_state": {
     "name": "ql_datphongkhachsan",
     "databases_count": 14,
@@ -59,5 +59,41 @@
     "G25: Commercial Go-Live / real revenue (0 VND commercial scope, separated from thesis defense)",
     "OA-07: Owner verification of cash bookings #3/#4 & cash TX #3/#4",
     "Interactive Google OAuth live human login consent"
-  ]
+  ],
+  "thesis_defense_status": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
+  "technically_production_ready": "NOT_YET_MET",
+  "commercial_golive_ready": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
+  "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI",
+  "software_progress_bc171_pct": 93.19,
+  "word_requirements_145": {
+    "word_requirements_inventoried_pct": 100.0,
+    "word_requirements_total_atomic": 145,
+    "word_requirements_verified_or_fixed_pct": 74.48,
+    "word_requirements_implemented_incl_partial_pct": 93.1,
+    "word_requirements_not_implemented_count": 2,
+    "word_requirements_blocked_external_count": 4,
+    "word_requirements_need_owner_decision_count": 4,
+    "gates_42_pass_pct": 59.52,
+    "gates_42_counts": {
+      "PASS": 25,
+      "PARTIAL_IMPLEMENTATION": 12,
+      "BLOCKED_EXTERNAL": 5,
+      "FAIL": 0
+    },
+    "technically_production_ready": false,
+    "commercial_golive_ready": false,
+    "open_p0_p1_defects": 0,
+    "open_qa_defects": 0,
+    "screenshots_bc172": 45,
+    "screenshots_total_bc170_to_bc172": 107
+  },
+  "gates_42": {
+    "total": 42,
+    "PASS": 25,
+    "PARTIAL_IMPLEMENTATION": 12,
+    "BLOCKED_EXTERNAL": 5,
+    "FAIL": 0
+  },
+  "php_lint_status": "72/72 modified/new PHP files PASSED",
+  "qa_credentials_restored": true
 }

@@ -1000,18 +1000,27 @@ foreach (($mapSourceRows ?? $ketQua) as $mk) {
     $mLat = (float)($mk['Vi_Do'] ?? 0);
     $mLng = (float)($mk['Kinh_Do'] ?? 0);
     if ($mLat < 8.0 || $mLat > 24.0 || $mLng < 102.0 || $mLng > 110.0) continue;
-    $mParams = $demand['url_params'];
+    $mParams = appendDestinationParamsToArray($demand['url_params'], $destState);
     $mParams['id'] = (int)$mk['Ma_Khach_San'];
+    $mPrice = (float)($mk['Gia_Thap_Nhat'] ?? 0);
+    $mPriceVerified = (($mk['Trang_Thai'] ?? '') === 'active') && $mPrice > 0;
+    $mDistText = (($mk['Trang_Thai_Khoang_Cach'] ?? '') === 'valid' && !empty($mk['Nhan_Khoang_Cach']))
+        ? (string)$mk['Nhan_Khoang_Cach']
+        : '';
     $mapHotelsPayload[] = [
-        'id'        => (int)$mk['Ma_Khach_San'],
-        'name'      => (string)$mk['Ten_Khach_San'],
-        'shortName' => mb_strimwidth((string)$mk['Ten_Khach_San'], 0, 22, '…', 'UTF-8'),
-        'address'   => (string)($mk['Dia_Chi'] ?? ''),
-        'city'      => (string)($mk['Ten_Tinh_Thanh'] ?? ''),
-        'lat'       => $mLat,
-        'lng'       => $mLng,
-        'image'     => imageUrlKhachSan($mk['Anh_Chinh'] ?? null, $mk['Ten_Khach_San'] ?? '', $mk['Ten_Tinh_Thanh'] ?? '', $mk['Loai_Hinh'] ?? ''),
-        'url'       => BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query($mParams) . '#rooms',
+        'id'            => (int)$mk['Ma_Khach_San'],
+        'name'          => (string)$mk['Ten_Khach_San'],
+        'shortName'     => mb_strimwidth((string)$mk['Ten_Khach_San'], 0, 22, '…', 'UTF-8'),
+        'address'       => (string)($mk['Dia_Chi'] ?? ''),
+        'city'          => (string)($mk['Ten_Tinh_Thanh'] ?? ''),
+        'lat'           => $mLat,
+        'lng'           => $mLng,
+        'price'         => $mPrice,
+        'priceText'     => $mPrice > 0 ? number_format($mPrice, 0, ',', '.') . ' ₫/đêm' : 'Giá cần xác nhận',
+        'priceVerified' => $mPriceVerified,
+        'distanceText'  => $mDistText,
+        'image'         => imageUrlKhachSan($mk['Anh_Chinh'] ?? null, $mk['Ten_Khach_San'] ?? '', $mk['Ten_Tinh_Thanh'] ?? '', $mk['Loai_Hinh'] ?? ''),
+        'url'           => BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query($mParams) . '#rooms',
     ];
 }
 ?>
@@ -1035,13 +1044,13 @@ foreach (($mapSourceRows ?? $ketQua) as $mk) {
 
     if (window.BookingOneMap) {
         window.BookingOneMap.initListingMap({
-            hotels: <?= json_encode($mapHotelsPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>,
+            hotels: <?= json_encode($mapHotelsPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>,
             openOnLoad: <?= (!empty($_GET['open_map']) || !empty($_GET['near_me'])) ? 'true' : 'false' ?>,
             userLocation: <?= (!empty($destState['has_destination']) && !empty($destState['valid'])) ? json_encode([
                 'lat' => (float)$destState['dest_lat'],
                 'lng' => (float)$destState['dest_lng'],
                 'label' => (string)($destState['dest_place'] ?: 'Vị trí của tôi'),
-            ], JSON_UNESCAPED_UNICODE) : 'null' ?>
+            ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) : 'null' ?>
         });
     }
 })();

@@ -31,6 +31,96 @@ foreach ($manageableHotels as $_mh) {
 }
 $activeScopeHid = ($userRole === 'hotel_admin') ? resolvePartnerActiveHotelScope($manageableHotels) : 0;
 
+// [BC172 Wave 4 / WR-HA-019] Defensive schema checks for additive front-desk tables
+$hasIncidentalTable = false;
+$hasStayLogTable    = false;
+try {
+    $hasIncidentalTable = (bool)$db->query("SHOW TABLES LIKE 'CHI_PHI_PHAT_SINH_LUUTRU'")->fetchColumn();
+    $hasStayLogTable    = (bool)$db->query("SHOW TABLES LIKE 'LICHSU_LUUTRU'")->fetchColumn();
+} catch (Throwable $tblErr) {
+    $hasIncidentalTable = false;
+    $hasStayLogTable    = false;
+}
+
+if (!function_exists('boCicoRecordStayHistory')) {
+    function boCicoRecordStayHistory(
+        PDO $db,
+        bool $hasStayLogTable,
+        int $bookingId,
+        int $hotelId,
+        string $hanhDong,
+        string $soPhongThucTe,
+        string $ghiChu,
+        int $actorId
+    ): void {
+        if (!$hasStayLogTable || $bookingId <= 0 || $hotelId <= 0 || $actorId <= 0) {
+            return;
+        }
+        $cleanAction = mb_substr(trim($hanhDong), 0, 40, 'UTF-8');
+        $cleanRoom   = mb_substr(trim($soPhongThucTe), 0, 40, 'UTF-8');
+        $cleanNote   = mb_substr(trim($ghiChu), 0, 500, 'UTF-8');
+        try {
+            $stIns = $db->prepare("
+                INSERT INTO LICHSU_LUUTRU (
+                    Ma_Dat_Phong, Ma_Khach_San, Hanh_Dong, So_Phong_Thuc_Te, Ghi_Chu, Ma_Nguoi_Thuc_Hien, Thoi_Gian
+                ) VALUES (
+                    :bid, :hid, :act, :room_no, :note, :uid, NOW()
+                )
+            ");
+            $stIns->execute([
+                ':bid'     => $bookingId,
+                ':hid'     => $hotelId,
+                ':act'     => $cleanAction !== '' ? $cleanAction : 'update',
+                ':room_no' => $cleanRoom !== '' ? $cleanRoom : null,
+                ':note'    => $cleanNote !== '' ? $cleanNote : null,
+                ':uid'     => $actorId,
+            ]);
+        } catch (Throwable $logErr) {
+            error_log('[WR-HA-019] LICHSU_LUUTRU insert skipped: ' . $logErr->getMessage());
+        }
+    }
+}
+
+if (!function_exists('boCicoGetStayActionMeta')) {
+    function boCicoGetStayActionMeta(string $action): array
+    {
+        return match (strtolower(trim($action))) {
+            'check_in'  => ['label' => 'Nhận phòng',      'badge_class' => 'ha-badge--purple', 'icon' => 'fa-right-to-bracket'],
+            'check_out' => ['label' => 'Trả phòng',       'badge_class' => 'ha-badge--green',  'icon' => 'fa-right-from-bracket'],
+            'no_show'   => ['label' => 'Khách không đến', 'badge_class' => 'ha-badge--red',    'icon' => 'fa-user-slash'],
+            default     => ['label' => 'Cập nhật lưu trú','badge_class' => 'ha-badge--slate',  'icon' => 'fa-clock-rotate-left'],
+        };
+    }
+}
+
+if (!function_exists('boCicoGetIncidentalStatusMeta')) {
+    function boCicoGetIncidentalStatusMeta(string $status): array
+    {
+        return match (strtolower(trim($status))) {
+            'da_thanh_toan'   => ['label' => 'Đã thanh toán',   'badge_class' => 'ha-badge--green'],
+            'mien_phi'        => ['label' => 'Miễn phí',        'badge_class' => 'ha-badge--slate'],
+            default           => ['label' => 'Chưa thanh toán', 'badge_class' => 'ha-badge--amber'],
+        };
+    }
+}
+
+if (!function_exists('boCicoParseMoneyInput')) {
+    function boCicoParseMoneyInput(string $raw): float
+    {
+        $clean = trim($raw);
+        if ($clean === '') {
+            return 0.0;
+        }
+        $clean = str_replace(['₫', 'VND', 'vnd', ' '], '', $clean);
+        if (preg_match('/^\d{1,3}([.,]\d{3})+$/', $clean)) {
+            $clean = str_replace(['.', ','], '', $clean);
+        } else {
+            $clean = str_replace(',', '', $clean);
+        }
+        return is_numeric($clean) ? round((float)$clean, 2) : 0.0;
+    }
+}
+
 $rawHotelId = isset($_GET['switch_hotel_id'])
     ? (int)$_GET['switch_hotel_id']
     : (isset($_GET['hotel_id']) ? (int)$_GET['hotel_id'] : $activeScopeHid);
@@ -48,22 +138,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $act = trim((string)($_POST['action'] ?? ''));
         if ($act === 'transition_status') {
-            $target = trim((string)($_POST['target_status'] ?? ''));
+            $target        = trim((string)($_POST['target_status'] ?? ''));
+            $postBookingId = (int)($_POST['booking_id'] ?? 0);
+            $soPhongThucTe = mb_substr(trim((string)($_POST['so_phong_thuc_te'] ?? '')), 0, 40, 'UTF-8');
+            $ghiChuLeTan   = mb_substr(trim((string)($_POST['ghi_chu_le_tan'] ?? '')), 0, 200, 'UTF-8');
             if (!in_array($target, ['da_nhan_phong', 'da_tra_phong'], true)) {
                 http_response_code(400);
                 $actionError = 'Màn hình Check-in / Check-out chỉ hỗ trợ chuyển trạng thái Nhận phòng hoặc Trả phòng.';
             } else {
+                $noteForTransition = $ghiChuLeTan;
+                if ($soPhongThucTe !== '') {
+                    $roomTag = 'Phòng ' . $soPhongThucTe;
+                    $noteForTransition = $noteForTransition !== '' ? ($roomTag . ' · ' . $noteForTransition) : $roomTag;
+                }
                 $res = transitionManagedBookingStatus(
                     $db,
                     $userId,
                     $userRole,
-                    (int)($_POST['booking_id'] ?? 0),
+                    $postBookingId,
                     $target,
                     '',
-                    trim((string)($_POST['ghi_chu_le_tan'] ?? ''))
+                    $noteForTransition
                 );
                 if (!empty($res['success'])) {
                     $actionSuccess = $res['message'];
+                    if ($hasStayLogTable && $postBookingId > 0) {
+                        $stBkHid = $db->prepare('SELECT Ma_Khach_San FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1');
+                        $stBkHid->execute([':id' => $postBookingId]);
+                        $bkHid = (int)$stBkHid->fetchColumn();
+                        if ($bkHid > 0) {
+                            $permCheck = userCanManageHotel($db, $userId, $userRole, $bkHid);
+                            if (!empty($permCheck['allowed'])) {
+                                boCicoRecordStayHistory(
+                                    $db,
+                                    $hasStayLogTable,
+                                    $postBookingId,
+                                    $bkHid,
+                                    $target === 'da_nhan_phong' ? 'check_in' : 'check_out',
+                                    $soPhongThucTe,
+                                    $ghiChuLeTan !== ''
+                                        ? $ghiChuLeTan
+                                        : ($target === 'da_nhan_phong' ? 'Lễ tân xác nhận nhận phòng' : 'Lễ tân xác nhận hoàn tất trả phòng'),
+                                    $userId
+                                );
+                            }
+                        }
+                    }
+                    if ($soPhongThucTe !== '') {
+                        $actionSuccess .= ' (Phòng thực tế: ' . $soPhongThucTe . ')';
+                    }
                 } else {
                     if (!empty($res['http_status']) && (int)$res['http_status'] >= 400) {
                         http_response_code((int)$res['http_status']);
@@ -72,9 +195,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         } elseif ($act === 'mark_no_show') {
-            $res = executeNoShowHandling($db, $userId, $userRole, (int)($_POST['booking_id'] ?? 0), trim((string)($_POST['ly_do_no_show'] ?? 'Khách không đến nhận phòng')));
+            $postBookingId = (int)($_POST['booking_id'] ?? 0);
+            $lyDoNoShow    = trim((string)($_POST['ly_do_no_show'] ?? 'Khách không đến nhận phòng'));
+            $soPhongThucTe = mb_substr(trim((string)($_POST['so_phong_thuc_te'] ?? '')), 0, 40, 'UTF-8');
+            $res = executeNoShowHandling($db, $userId, $userRole, $postBookingId, $lyDoNoShow);
             if (!empty($res['success'])) {
                 $actionSuccess = $res['message'];
+                if ($hasStayLogTable && $postBookingId > 0) {
+                    $stBkHid = $db->prepare('SELECT Ma_Khach_San FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1');
+                    $stBkHid->execute([':id' => $postBookingId]);
+                    $bkHid = (int)$stBkHid->fetchColumn();
+                    if ($bkHid > 0) {
+                        $permCheck = userCanManageHotel($db, $userId, $userRole, $bkHid);
+                        if (!empty($permCheck['allowed'])) {
+                            boCicoRecordStayHistory(
+                                $db,
+                                $hasStayLogTable,
+                                $postBookingId,
+                                $bkHid,
+                                'no_show',
+                                $soPhongThucTe,
+                                $lyDoNoShow !== '' ? $lyDoNoShow : 'Khách không đến nhận phòng theo lịch',
+                                $userId
+                            );
+                        }
+                    }
+                }
             } else {
                 if (!empty($res['http_status']) && (int)$res['http_status'] >= 400) {
                     http_response_code((int)$res['http_status']);
@@ -90,6 +236,130 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     http_response_code((int)$res['http_status']);
                 }
                 $actionError = $res['message'] ?? 'Không thể giải phóng giữ chỗ quá hạn.';
+            }
+        } elseif ($act === 'add_incidental_charge') {
+            if (!$hasIncidentalTable) {
+                http_response_code(503);
+                $actionError = 'Tính năng chi phí phát sinh lưu trú chưa sẵn sàng trên cơ sở dữ liệu.';
+            } else {
+                $postBookingId = (int)($_POST['booking_id'] ?? 0);
+                $categoryRaw   = trim((string)($_POST['incidental_category'] ?? ''));
+                $allowedCats   = ['Minibar', 'Giặt ủi', 'Giường phụ', 'Hư hỏng', 'Dịch vụ khác'];
+                $categorySafe  = in_array($categoryRaw, $allowedCats, true) ? $categoryRaw : '';
+                $moTaInput     = trim((string)($_POST['mo_ta'] ?? ''));
+                $soTien        = boCicoParseMoneyInput((string)($_POST['so_tien'] ?? ''));
+                $initStatus    = trim((string)($_POST['trang_thai'] ?? 'chua_thanh_toan'));
+                if (!in_array($initStatus, ['chua_thanh_toan', 'da_thanh_toan', 'mien_phi'], true)) {
+                    $initStatus = 'chua_thanh_toan';
+                }
+
+                if ($categorySafe !== '' && $categorySafe !== 'Dịch vụ khác') {
+                    $moTaFinal = $moTaInput !== '' ? ($categorySafe . ' — ' . $moTaInput) : $categorySafe;
+                } else {
+                    $moTaFinal = $moTaInput;
+                }
+                $moTaFinal = mb_substr(trim($moTaFinal), 0, 255, 'UTF-8');
+
+                if ($postBookingId <= 0) {
+                    http_response_code(400);
+                    $actionError = 'Mã đơn đặt phòng không hợp lệ.';
+                } elseif (mb_strlen($moTaFinal, 'UTF-8') < 2) {
+                    http_response_code(400);
+                    $actionError = 'Vui lòng chọn loại phụ thu hoặc nhập mô tả chi phí phát sinh (tối thiểu 2 ký tự).';
+                } elseif ($soTien <= 0.0 || $soTien > 1000000000.0) {
+                    http_response_code(400);
+                    $actionError = 'Số tiền chi phí phát sinh phải lớn hơn 0 ₫ và nằm trong giới hạn hợp lệ.';
+                } else {
+                    $stBk = $db->prepare('SELECT Ma_Dat_Phong, Ma_Don_Dat_Phong, Ma_Khach_San, Trang_Thai_Dat_Phong FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1');
+                    $stBk->execute([':id' => $postBookingId]);
+                    $bkTarget = $stBk->fetch(PDO::FETCH_ASSOC);
+                    if (!$bkTarget) {
+                        http_response_code(404);
+                        $actionError = 'Không tìm thấy đơn đặt phòng.';
+                    } else {
+                        $perm = userCanManageHotel($db, $userId, $userRole, (int)$bkTarget['Ma_Khach_San']);
+                        if (empty($perm['allowed'])) {
+                            http_response_code((int)($perm['http_status'] ?? 403));
+                            $actionError = (string)($perm['message'] ?? 'Bạn không có quyền thêm chi phí phát sinh cho khách sạn này.');
+                        } elseif (!in_array((string)$bkTarget['Trang_Thai_Dat_Phong'], ['da_xac_nhan', 'da_nhan_phong', 'da_tra_phong'], true)) {
+                            http_response_code(409);
+                            $actionError = 'Chỉ ghi nhận chi phí phát sinh cho đơn đã xác nhận, đang lưu trú hoặc đã trả phòng.';
+                        } else {
+                            try {
+                                $stInsCp = $db->prepare("
+                                    INSERT INTO CHI_PHI_PHAT_SINH_LUUTRU (
+                                        Ma_Dat_Phong, Ma_Khach_San, Mo_Ta, So_Tien, Trang_Thai, Ma_Nguoi_Tao, Ngay_Tao
+                                    ) VALUES (
+                                        :bid, :hid, :mo_ta, :so_tien, :st, :uid, NOW()
+                                    )
+                                ");
+                                $stInsCp->execute([
+                                    ':bid'     => $postBookingId,
+                                    ':hid'     => (int)$bkTarget['Ma_Khach_San'],
+                                    ':mo_ta'   => $moTaFinal,
+                                    ':so_tien' => $soTien,
+                                    ':st'      => $initStatus,
+                                    ':uid'     => $userId,
+                                ]);
+                                $stMeta = boCicoGetIncidentalStatusMeta($initStatus);
+                                $actionSuccess = 'Đã thêm chi phí phát sinh "' . $moTaFinal . '" (' . formatPrice($soTien) . ' · ' . $stMeta['label'] . ') cho đơn ' . (string)$bkTarget['Ma_Don_Dat_Phong'] . '.';
+                            } catch (Throwable $cpErr) {
+                                http_response_code(500);
+                                error_log('[WR-HA-019] add_incidental_charge error: ' . $cpErr->getMessage());
+                                $actionError = 'Không thể lưu chi phí phát sinh. Vui lòng thử lại.';
+                            }
+                        }
+                    }
+                }
+            }
+        } elseif ($act === 'update_incidental_status') {
+            if (!$hasIncidentalTable) {
+                http_response_code(503);
+                $actionError = 'Tính năng chi phí phát sinh lưu trú chưa sẵn sàng trên cơ sở dữ liệu.';
+            } else {
+                $chargeId      = (int)($_POST['charge_id'] ?? 0);
+                $postBookingId = (int)($_POST['booking_id'] ?? 0);
+                $newStatus     = trim((string)($_POST['new_status'] ?? ''));
+                if ($chargeId <= 0 || !in_array($newStatus, ['chua_thanh_toan', 'da_thanh_toan', 'mien_phi'], true)) {
+                    http_response_code(400);
+                    $actionError = 'Thông tin cập nhật trạng thái chi phí phát sinh không hợp lệ.';
+                } else {
+                    $stCp = $db->prepare("
+                        SELECT cp.Ma_Chi_Phi, cp.Ma_Dat_Phong, cp.Ma_Khach_San, cp.Mo_Ta, cp.So_Tien, cp.Trang_Thai,
+                               dp.Ma_Don_Dat_Phong
+                        FROM CHI_PHI_PHAT_SINH_LUUTRU cp
+                        JOIN DATPHONG dp ON dp.Ma_Dat_Phong = cp.Ma_Dat_Phong
+                        WHERE cp.Ma_Chi_Phi = :cid
+                        LIMIT 1
+                    ");
+                    $stCp->execute([':cid' => $chargeId]);
+                    $cpRow = $stCp->fetch(PDO::FETCH_ASSOC);
+                    if (!$cpRow || ($postBookingId > 0 && (int)$cpRow['Ma_Dat_Phong'] !== $postBookingId)) {
+                        http_response_code(404);
+                        $actionError = 'Không tìm thấy khoản chi phí phát sinh tương ứng.';
+                    } else {
+                        $perm = userCanManageHotel($db, $userId, $userRole, (int)$cpRow['Ma_Khach_San']);
+                        if (empty($perm['allowed'])) {
+                            http_response_code((int)($perm['http_status'] ?? 403));
+                            $actionError = (string)($perm['message'] ?? 'Bạn không có quyền cập nhật chi phí phát sinh của khách sạn này.');
+                        } else {
+                            try {
+                                $stUpdCp = $db->prepare('UPDATE CHI_PHI_PHAT_SINH_LUUTRU SET Trang_Thai = :st WHERE Ma_Chi_Phi = :cid AND Ma_Khach_San = :hid');
+                                $stUpdCp->execute([
+                                    ':st'  => $newStatus,
+                                    ':cid' => $chargeId,
+                                    ':hid' => (int)$cpRow['Ma_Khach_San'],
+                                ]);
+                                $stMeta = boCicoGetIncidentalStatusMeta($newStatus);
+                                $actionSuccess = 'Đã cập nhật khoản "' . (string)$cpRow['Mo_Ta'] . '" (đơn ' . (string)$cpRow['Ma_Don_Dat_Phong'] . ') sang trạng thái: ' . $stMeta['label'] . '.';
+                            } catch (Throwable $updErr) {
+                                http_response_code(500);
+                                error_log('[WR-HA-019] update_incidental_status error: ' . $updErr->getMessage());
+                                $actionError = 'Không thể cập nhật trạng thái chi phí phát sinh.';
+                            }
+                        }
+                    }
+                }
             }
         } else {
             http_response_code(400);
@@ -112,9 +382,11 @@ $rawScopeInput = isset($_GET['data_scope'])
 if (strtolower($rawScopeInput) === 'public') {
     $rawScopeInput = 'operational';
 }
-$dataScope = function_exists('boNormalizeDataScope')
-    ? boNormalizeDataScope($rawScopeInput, 'operational')
-    : 'operational';
+$dataScope = function_exists('boResolveScopeForRole')
+    ? boResolveScopeForRole($rawScopeInput, $userRole, 'operational')
+    : (function_exists('boNormalizeDataScope')
+        ? boNormalizeDataScope($rawScopeInput, 'operational')
+        : 'operational');
 $scopeMeta = function_exists('boGetDataScopeMeta')
     ? boGetDataScopeMeta($dataScope, 'operational')
     : ['key' => $dataScope, 'label' => 'Vận hành hiện tại', 'short_label' => 'Vận hành', 'badge_class' => 'ha-badge--green', 'description' => ''];
@@ -171,6 +443,71 @@ $cicoTotalPages = max(1, (int)ceil($cicoTotalRows / $cicoPerPage));
 $cicoPage       = max(1, min($cicoTotalPages, is_scalar($_GET['page'] ?? null) ? (int)$_GET['page'] : 1));
 $pagedDisplayRows = array_slice($displayRows, ($cicoPage - 1) * $cicoPerPage, $cicoPerPage);
 
+// [BC172 / AI-P1-01 + WR-HA-019] Batch-load booked services, incidental charges & stay history for front-desk cards
+$cicoServicesMap    = [];
+$cicoIncidentalsMap = [];
+$cicoStayLogsMap    = [];
+if (!empty($pagedDisplayRows)) {
+    $cicoBids = array_values(array_unique(array_filter(array_map(
+        static fn(array $r): int => (int)($r['Ma_Dat_Phong'] ?? 0),
+        $pagedDisplayRows
+    ))));
+    if (!empty($cicoBids)) {
+        $cicoInSql = implode(',', $cicoBids);
+        try {
+            $stCicoSvc = $db->query("
+                SELECT dpdv.Ma_Dat_Phong, dpdv.Ma_Dich_Vu, dpdv.So_Luong, dpdv.Don_Gia, dpdv.Thanh_Tien, dpdv.Ghi_Chu,
+                       dv.Ten_Dich_Vu, dv.Loai_Dich_Vu
+                FROM DATPHONG_DICHVU dpdv
+                JOIN DICHVU dv ON dv.Ma_Dich_Vu = dpdv.Ma_Dich_Vu
+                WHERE dpdv.Ma_Dat_Phong IN ({$cicoInSql})
+                ORDER BY dpdv.Ma_Dat_Phong ASC, dpdv.Ma_DP_Dich_Vu ASC
+            ");
+            foreach ($stCicoSvc->fetchAll(PDO::FETCH_ASSOC) as $svRow) {
+                $cicoServicesMap[(int)$svRow['Ma_Dat_Phong']][] = $svRow;
+            }
+        } catch (Throwable $e) {
+            $cicoServicesMap = [];
+        }
+
+        if ($hasIncidentalTable) {
+            try {
+                $stCicoCp = $db->query("
+                    SELECT cp.Ma_Chi_Phi, cp.Ma_Dat_Phong, cp.Ma_Khach_San, cp.Mo_Ta, cp.So_Tien, cp.Trang_Thai,
+                           cp.Ma_Nguoi_Tao, cp.Ngay_Tao, u.Ho_Ten AS Ten_Nguoi_Tao
+                    FROM CHI_PHI_PHAT_SINH_LUUTRU cp
+                    LEFT JOIN NGUOIDUNG u ON u.Ma_Nguoi_Dung = cp.Ma_Nguoi_Tao
+                    WHERE cp.Ma_Dat_Phong IN ({$cicoInSql})
+                    ORDER BY cp.Ma_Dat_Phong ASC, cp.Ma_Chi_Phi ASC
+                ");
+                foreach ($stCicoCp->fetchAll(PDO::FETCH_ASSOC) as $cpItem) {
+                    $cicoIncidentalsMap[(int)$cpItem['Ma_Dat_Phong']][] = $cpItem;
+                }
+            } catch (Throwable $e) {
+                $cicoIncidentalsMap = [];
+            }
+        }
+
+        if ($hasStayLogTable) {
+            try {
+                $stCicoLog = $db->query("
+                    SELECT ls.Ma_Lich_Su, ls.Ma_Dat_Phong, ls.Ma_Khach_San, ls.Hanh_Dong, ls.So_Phong_Thuc_Te,
+                           ls.Ghi_Chu, ls.Ma_Nguoi_Thuc_Hien, ls.Thoi_Gian, u.Ho_Ten AS Ten_Nguoi_Thuc_Hien
+                    FROM LICHSU_LUUTRU ls
+                    LEFT JOIN NGUOIDUNG u ON u.Ma_Nguoi_Dung = ls.Ma_Nguoi_Thuc_Hien
+                    WHERE ls.Ma_Dat_Phong IN ({$cicoInSql})
+                    ORDER BY ls.Ma_Dat_Phong ASC, ls.Thoi_Gian DESC, ls.Ma_Lich_Su DESC
+                ");
+                foreach ($stCicoLog->fetchAll(PDO::FETCH_ASSOC) as $lgItem) {
+                    $cicoStayLogsMap[(int)$lgItem['Ma_Dat_Phong']][] = $lgItem;
+                }
+            } catch (Throwable $e) {
+                $cicoStayLogsMap = [];
+            }
+        }
+    }
+}
+
 $postQuery = http_build_query(array_filter([
     'tab'        => $tab,
     'q'          => $searchQ !== '' ? $searchQ : null,
@@ -185,11 +522,15 @@ $cicoPaginationQuery = array_filter([
     'hotel_id'   => $rawHotelId > 0 ? $rawHotelId : null,
     'data_scope' => $dataScope,
 ], static fn($v) => $v !== null && $v !== '');
-$cicoScopeTabs = [
-    'operational'     => ['label' => 'Vận hành hiện tại', 'count' => (int)($scopeCounts['operational'] ?? 0)],
-    'historical_demo' => ['label' => 'Lịch sử mẫu',       'count' => (int)($scopeCounts['historical_demo'] ?? 0)],
-    'all'             => ['label' => 'Toàn bộ dữ liệu',   'count' => (int)($scopeCounts['all'] ?? 0)],
-];
+$cicoScopeTabs = $isAdminRole
+    ? [
+        'operational'     => ['label' => 'Vận hành hiện tại', 'count' => (int)($scopeCounts['operational'] ?? 0)],
+        'historical_demo' => ['label' => 'Lịch sử mẫu',       'count' => (int)($scopeCounts['historical_demo'] ?? 0)],
+        'all'             => ['label' => 'Toàn bộ dữ liệu',   'count' => (int)($scopeCounts['all'] ?? 0)],
+    ]
+    : [
+        'operational'     => ['label' => 'Vận hành hiện tại', 'count' => (int)($scopeCounts['operational'] ?? 0)],
+    ];
 if (!isset($cicoScopeTabs[$dataScope])) {
     $cicoScopeTabs[$dataScope] = [
         'label' => (string)($scopeMeta['label'] ?? $dataScope),
@@ -239,7 +580,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <?= haRenderAlertStack($cicoAlertsSummary['alerts'], ['heading' => 'Lưu ý lễ tân & đơn quá hạn', 'max_visible' => 2]) ?>
     <?php endif; ?>
 
-    <?php if ($isAdminRole || (int)($scopeCounts['historical_demo'] ?? 0) > 0): ?>
+    <?php if ($isAdminRole): ?>
     <!-- [BC163] Bộ chuyển phạm vi dữ liệu lễ tân -->
     <section class="ha-card ha-card--tight" aria-label="Phạm vi dữ liệu lễ tân">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
@@ -315,6 +656,30 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             $lc      = $bk['_lifecycle'] ?? evaluateBookingLifecycleState($db, $bk, $payInfo);
             $bid     = (int)$bk['Ma_Dat_Phong'];
             $detailUrl = BASE_URL . 'admin/dat-phong/?view_id=' . $bid . '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 ? '&hotel_id=' . $rawHotelId : '');
+            $bkStayLogs = $cicoStayLogsMap[$bid] ?? [];
+            $bkLatestRoomNo = '';
+            foreach ($bkStayLogs as $_lgTmp) {
+                if (!empty($_lgTmp['So_Phong_Thuc_Te'])) {
+                    $bkLatestRoomNo = (string)$_lgTmp['So_Phong_Thuc_Te'];
+                    break;
+                }
+            }
+            $bkIncidentals    = $cicoIncidentalsMap[$bid] ?? [];
+            $bkIncBillableSum = 0.0;
+            $bkIncUnpaidSum   = 0.0;
+            $bkIncPaidSum     = 0.0;
+            foreach ($bkIncidentals as $_cpTmp) {
+                $_cpAmt = (float)($_cpTmp['So_Tien'] ?? 0);
+                $_cpSt  = (string)($_cpTmp['Trang_Thai'] ?? 'chua_thanh_toan');
+                if ($_cpSt === 'chua_thanh_toan') {
+                    $bkIncBillableSum += $_cpAmt;
+                    $bkIncUnpaidSum   += $_cpAmt;
+                } elseif ($_cpSt === 'da_thanh_toan') {
+                    $bkIncBillableSum += $_cpAmt;
+                    $bkIncPaidSum     += $_cpAmt;
+                }
+            }
+            $canAddIncidental = $hasIncidentalTable && in_array($st, ['da_xac_nhan', 'da_nhan_phong', 'da_tra_phong'], true);
         ?>
         <article class="ha-fd-card">
             <!-- Left Code Box -->
@@ -343,6 +708,9 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <?php endif; ?>
                         <?php if (!empty($lc['is_protected_booking'])): ?>
                         <span class="ha-badge ha-badge--amber" title="<?= e((string)($lc['protected_hold_note'] ?? '')) ?>"><i class="fa-solid fa-shield-halved"></i> Đơn bảo vệ</span>
+                        <?php endif; ?>
+                        <?php if ($bkLatestRoomNo !== ''): ?>
+                        <span class="ha-badge ha-badge--purple" title="Số phòng thực tế ghi nhận tại lễ tân"><i class="fa-solid fa-door-closed"></i> <?= e($bkLatestRoomNo) ?></span>
                         <?php endif; ?>
                         <span class="ha-badge <?= e($lc['schedule_badge_class']) ?>"><?= e($lc['schedule_badge_label']) ?></span>
                         <?= haRenderPaymentStatusBadge((string)$payInfo['status']) ?>
@@ -405,6 +773,194 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         </div>
                     </div>
                 </div>
+
+                <?php
+                $bkServices = $cicoServicesMap[$bid] ?? [];
+                $bkSvcTotal = 0.0;
+                $hasLateCheckout = false;
+                foreach ($bkServices as $_svItem) {
+                    $bkSvcTotal += (float)($_svItem['Thanh_Tien'] ?? 0);
+                    $_svNameLow = mb_strtolower((string)($_svItem['Ten_Dich_Vu'] ?? ''), 'UTF-8');
+                    if ((int)($_svItem['Ma_Dich_Vu'] ?? 0) === 96 || str_contains($_svNameLow, 'trả phòng muộn') || str_contains($_svNameLow, 'late checkout')) {
+                        $hasLateCheckout = true;
+                    }
+                }
+                ?>
+                <div style="margin-top:8px;padding:8px 10px;border-radius:9px;border:1px solid <?= $hasLateCheckout ? '#f59e0b' : (!empty($bkServices) ? '#bfdbfe' : '#e2e8f0') ?>;background:<?= $hasLateCheckout ? '#fffbeb' : (!empty($bkServices) ? '#f0f9ff' : '#f8fafc') ?>">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:<?= !empty($bkServices) ? '5px' : '0' ?>">
+                        <span style="font-size:11.2px;font-weight:800;color:<?= $hasLateCheckout ? '#92400e' : (!empty($bkServices) ? '#0369a1' : '#64748b') ?>;text-transform:uppercase;letter-spacing:.03em">
+                            <i class="fa-solid fa-concierge-bell"></i> Dịch vụ đi kèm đã đặt (<?= count($bkServices) ?>)
+                        </span>
+                        <?php if (!empty($bkServices)): ?>
+                        <span style="font-size:11.5px;font-weight:800;color:#0f172a">
+                            Tổng dịch vụ: <?= $bkSvcTotal > 0 ? formatPrice($bkSvcTotal) : 'Miễn phí' ?>
+                        </span>
+                        <?php else: ?>
+                        <span style="font-size:11.5px;color:#64748b">Không có dịch vụ đặt thêm</span>
+                        <?php endif; ?>
+                    </div>
+                    <?php if (!empty($bkServices)): ?>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                        <?php foreach ($bkServices as $sv):
+                            $svName = (string)($sv['Ten_Dich_Vu'] ?? 'Dịch vụ');
+                            $svQty  = max(1, (int)($sv['So_Luong'] ?? 1));
+                            $svAmt  = (float)($sv['Thanh_Tien'] ?? 0);
+                            $svLow  = mb_strtolower($svName, 'UTF-8');
+                            $isLate = ((int)($sv['Ma_Dich_Vu'] ?? 0) === 96 || str_contains($svLow, 'trả phòng muộn') || str_contains($svLow, 'late checkout'));
+                        ?>
+                        <span class="ha-badge <?= $isLate ? 'ha-badge--amber' : 'ha-badge--blue' ?>" style="font-size:11.3px;padding:3px 8px">
+                            <i class="fa-solid <?= $isLate ? 'fa-clock' : 'fa-check' ?>"></i>
+                            <?= e($svName) ?> × <?= $svQty ?> (<?= $svAmt > 0 ? formatPrice($svAmt) : 'Miễn phí' ?>)
+                        </span>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
+
+                <?php if ($hasStayLogTable && !empty($bkStayLogs)): ?>
+                <!-- [BC172 Wave 4 / WR-HA-019] Nhật ký lưu trú (LICHSU_LUUTRU) -->
+                <div style="margin-top:8px;padding:7px 10px;border-radius:9px;border:1px solid #ddd6fe;background:#faf5ff">
+                    <div style="font-size:11px;font-weight:800;color:#6d28d9;text-transform:uppercase;letter-spacing:.03em;margin-bottom:5px">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Nhật ký lưu trú lễ tân (<?= count($bkStayLogs) ?>)
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                        <?php foreach (array_slice($bkStayLogs, 0, 4) as $lg):
+                            $lgMeta = boCicoGetStayActionMeta((string)($lg['Hanh_Dong'] ?? ''));
+                            $lgRoom = trim((string)($lg['So_Phong_Thuc_Te'] ?? ''));
+                            $lgTime = haFormatDateTime((string)($lg['Thoi_Gian'] ?? ''));
+                            $lgActor = trim((string)($lg['Ten_Nguoi_Thuc_Hien'] ?? ''));
+                            $lgNote = trim((string)($lg['Ghi_Chu'] ?? ''));
+                        ?>
+                        <span class="ha-badge <?= e($lgMeta['badge_class']) ?>" style="font-size:11.1px;padding:3px 8px" title="<?= e($lgNote !== '' ? $lgNote : $lgMeta['label']) ?>">
+                            <i class="fa-solid <?= e($lgMeta['icon']) ?>"></i>
+                            <?= e($lgMeta['label']) ?><?= $lgRoom !== '' ? (' · ' . e($lgRoom)) : '' ?> · <?= e($lgTime) ?><?= $lgActor !== '' ? (' (' . e($lgActor) . ')') : '' ?>
+                        </span>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <?php if ($canAddIncidental || !empty($bkIncidentals)): ?>
+                <!-- [BC172 Wave 4 / WR-HA-019] Chi phí phát sinh lưu trú (CHI_PHI_PHAT_SINH_LUUTRU) -->
+                <div style="margin-top:8px;padding:8px 10px;border-radius:9px;border:1px solid <?= $bkIncUnpaidSum > 0.01 ? '#fcd34d' : (!empty($bkIncidentals) ? '#a7f3d0' : '#e2e8f0') ?>;background:<?= $bkIncUnpaidSum > 0.01 ? '#fffdf2' : (!empty($bkIncidentals) ? '#f0fdf4' : '#f8fafc') ?>">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:<?= !empty($bkIncidentals) ? '6px' : '4px' ?>">
+                        <span style="font-size:11.2px;font-weight:800;color:<?= $bkIncUnpaidSum > 0.01 ? '#92400e' : '#0f766e' ?>;text-transform:uppercase;letter-spacing:.03em">
+                            <i class="fa-solid fa-receipt"></i> Chi phí phát sinh lưu trú (<?= count($bkIncidentals) ?>)
+                        </span>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11.5px;font-weight:700">
+                            <?php if (!empty($bkIncidentals)): ?>
+                            <span style="color:#0f172a">Tổng phụ thu: <?= formatPrice($bkIncBillableSum) ?></span>
+                            <?php if ($bkIncUnpaidSum > 0.01): ?>
+                            <span style="color:#dc2626">Chưa thu: <?= formatPrice($bkIncUnpaidSum) ?></span>
+                            <?php endif; ?>
+                            <?php if ($bkIncPaidSum > 0.01): ?>
+                            <span style="color:#059669">Đã thu: <?= formatPrice($bkIncPaidSum) ?></span>
+                            <?php endif; ?>
+                            <?php else: ?>
+                            <span style="color:#64748b;font-weight:500">Chưa phát sinh phụ thu tại quầy</span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <?php if (!empty($bkIncidentals)): ?>
+                    <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:6px">
+                        <?php foreach ($bkIncidentals as $cp):
+                            $cpId   = (int)$cp['Ma_Chi_Phi'];
+                            $cpSt   = (string)($cp['Trang_Thai'] ?? 'chua_thanh_toan');
+                            $cpMeta = boCicoGetIncidentalStatusMeta($cpSt);
+                            $cpAmt  = (float)($cp['So_Tien'] ?? 0);
+                        ?>
+                        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:7px;background:#fff;border:1px solid #e2e8f0;font-size:12px">
+                            <div style="min-width:0;flex:1">
+                                <strong style="color:#0f172a"><?= e((string)$cp['Mo_Ta']) ?></strong>
+                                <span style="color:#ea580c;font-weight:800;margin-left:6px"><?= formatPrice($cpAmt) ?></span>
+                                <span style="color:#64748b;font-size:11px;margin-left:6px"><?= e(haFormatDateTime((string)($cp['Ngay_Tao'] ?? ''))) ?></span>
+                            </div>
+                            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px">
+                                <span class="ha-badge <?= e($cpMeta['badge_class']) ?>" style="font-size:10.8px;padding:2px 7px"><?= e($cpMeta['label']) ?></span>
+                                <?php if ($hasIncidentalTable): ?>
+                                    <?php if ($cpSt !== 'da_thanh_toan'): ?>
+                                    <form method="POST" action="<?= e($postActionUrl) ?>" style="display:inline;margin:0">
+                                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                        <input type="hidden" name="action" value="update_incidental_status">
+                                        <input type="hidden" name="booking_id" value="<?= $bid ?>">
+                                        <input type="hidden" name="charge_id" value="<?= $cpId ?>">
+                                        <input type="hidden" name="new_status" value="da_thanh_toan">
+                                        <button type="submit" class="ha-btn ha-btn--sm" style="padding:2px 7px;font-size:11px;background:#dcfce7;color:#15803d;border:1px solid #86efac">Đã thu</button>
+                                    </form>
+                                    <?php endif; ?>
+                                    <?php if ($cpSt !== 'mien_phi'): ?>
+                                    <form method="POST" action="<?= e($postActionUrl) ?>" style="display:inline;margin:0">
+                                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                        <input type="hidden" name="action" value="update_incidental_status">
+                                        <input type="hidden" name="booking_id" value="<?= $bid ?>">
+                                        <input type="hidden" name="charge_id" value="<?= $cpId ?>">
+                                        <input type="hidden" name="new_status" value="mien_phi">
+                                        <button type="submit" class="ha-btn ha-btn--sm" style="padding:2px 7px;font-size:11px;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1">Miễn phí</button>
+                                    </form>
+                                    <?php endif; ?>
+                                    <?php if ($cpSt !== 'chua_thanh_toan'): ?>
+                                    <form method="POST" action="<?= e($postActionUrl) ?>" style="display:inline;margin:0">
+                                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                        <input type="hidden" name="action" value="update_incidental_status">
+                                        <input type="hidden" name="booking_id" value="<?= $bid ?>">
+                                        <input type="hidden" name="charge_id" value="<?= $cpId ?>">
+                                        <input type="hidden" name="new_status" value="chua_thanh_toan">
+                                        <button type="submit" class="ha-btn ha-btn--sm" style="padding:2px 7px;font-size:11px;background:#fef3c7;color:#b45309;border:1px solid #fde68a">Chưa thu</button>
+                                    </form>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if ($canAddIncidental): ?>
+                    <details>
+                        <summary style="cursor:pointer;font-size:11.8px;font-weight:700;color:#0369a1;user-select:none">
+                            <i class="fa-solid fa-plus-circle"></i> Thêm chi phí phát sinh (Minibar, Giặt ủi, Giường phụ, Hư hỏng...)
+                        </summary>
+                        <form method="POST" action="<?= e($postActionUrl) ?>" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:7px;align-items:end">
+                            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                            <input type="hidden" name="action" value="add_incidental_charge">
+                            <input type="hidden" name="booking_id" value="<?= $bid ?>">
+                            <div>
+                                <label style="display:block;font-size:10.5px;font-weight:700;color:#475569;margin-bottom:2px">Nhóm phụ thu</label>
+                                <select name="incidental_category" class="ha-select" style="padding:5px 7px;font-size:12px">
+                                    <option value="Minibar">Minibar</option>
+                                    <option value="Giặt ủi">Giặt ủi</option>
+                                    <option value="Giường phụ">Giường phụ</option>
+                                    <option value="Hư hỏng">Hư hỏng</option>
+                                    <option value="Dịch vụ khác">Dịch vụ khác</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:10.5px;font-weight:700;color:#475569;margin-bottom:2px">Mô tả chi tiết</label>
+                                <input type="text" name="mo_ta" maxlength="200" class="ha-input" style="padding:5px 8px;font-size:12px" placeholder="VD: 2 chai nước, giặt áo...">
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:10.5px;font-weight:700;color:#475569;margin-bottom:2px">Số tiền (₫)</label>
+                                <input type="number" name="so_tien" min="1000" step="1000" required class="ha-input" style="padding:5px 8px;font-size:12px" placeholder="VD: 150000">
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:10.5px;font-weight:700;color:#475569;margin-bottom:2px">Trạng thái</label>
+                                <select name="trang_thai" class="ha-select" style="padding:5px 7px;font-size:12px">
+                                    <option value="chua_thanh_toan">Chưa thanh toán</option>
+                                    <option value="da_thanh_toan">Đã thanh toán</option>
+                                    <option value="mien_phi">Miễn phí</option>
+                                </select>
+                            </div>
+                            <div>
+                                <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm" style="width:100%;padding:6px 10px;font-size:12px">
+                                    <i class="fa-solid fa-plus"></i> Ghi nhận
+                                </button>
+                            </div>
+                        </form>
+                    </details>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
             </div>
 
             <!-- Right Action Box -->
@@ -419,11 +975,13 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                             $ciConfirmTxt .= ' ' . $lc['checkin_warning'];
                         }
                     ?>
-                    <form method="POST" action="<?= e($postActionUrl) ?>">
+                    <form method="POST" action="<?= e($postActionUrl) ?>" style="display:flex;flex-direction:column;gap:6px">
                         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                         <input type="hidden" name="action" value="transition_status">
                         <input type="hidden" name="booking_id" value="<?= $bid ?>">
                         <input type="hidden" name="target_status" value="da_nhan_phong">
+                        <input type="text" name="so_phong_thuc_te" maxlength="40" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Số phòng thực tế (VD: P.305)" value="<?= e($bkLatestRoomNo) ?>">
+                        <input type="text" name="ghi_chu_le_tan" maxlength="160" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Ghi chú lễ tân (tùy chọn)">
                         <button type="submit" class="ha-btn ha-btn--primary" style="width:100%" data-ha-confirm-title="Xác nhận Check-in" data-ha-confirm="<?= e($ciConfirmTxt) ?>">
                             <i class="fa-solid fa-right-to-bracket"></i> Check-in
                         </button>
@@ -461,12 +1019,17 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         if ($lc['checkout_warning'] !== '') {
                             $coConfirmTxt .= ' ' . $lc['checkout_warning'];
                         }
+                        if ($bkIncUnpaidSum > 0.01) {
+                            $coConfirmTxt .= ' Lưu ý: Còn ' . formatPrice($bkIncUnpaidSum) . ' chi phí phát sinh lưu trú chưa thanh toán tại quầy.';
+                        }
                     ?>
-                    <form method="POST" action="<?= e($postActionUrl) ?>">
+                    <form method="POST" action="<?= e($postActionUrl) ?>" style="display:flex;flex-direction:column;gap:6px">
                         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                         <input type="hidden" name="action" value="transition_status">
                         <input type="hidden" name="booking_id" value="<?= $bid ?>">
                         <input type="hidden" name="target_status" value="da_tra_phong">
+                        <input type="text" name="so_phong_thuc_te" maxlength="40" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Số phòng trả (VD: P.305)" value="<?= e($bkLatestRoomNo) ?>">
+                        <input type="text" name="ghi_chu_le_tan" maxlength="160" class="ha-input" style="padding:5px 8px;font-size:12px;width:100%" placeholder="Ghi chú trả phòng (tùy chọn)">
                         <button type="submit" class="ha-btn ha-btn--emerald" style="width:100%" data-ha-confirm-title="Xác nhận Check-out" data-ha-confirm="<?= e($coConfirmTxt) ?>">
                             <i class="fa-solid fa-right-from-bracket"></i> Check-out
                         </button>

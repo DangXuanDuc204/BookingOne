@@ -9,42 +9,71 @@ $old   = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $old = [
-        'ho_ten'        => trim($_POST['ho_ten']        ?? ''),
-        'email'         => trim($_POST['email']          ?? ''),
-        'so_dien_thoai' => trim($_POST['so_dien_thoai']  ?? ''),
+        'ho_ten'        => trim((string)($_POST['ho_ten']        ?? '')),
+        'email'         => trim((string)($_POST['email']         ?? '')),
+        'so_dien_thoai' => trim((string)($_POST['so_dien_thoai'] ?? '')),
     ];
-    $pw  = trim($_POST['password']  ?? '');
-    $pw2 = trim($_POST['password2'] ?? '');
+    $pw  = (string)($_POST['password']  ?? '');
+    $pw2 = (string)($_POST['password2'] ?? '');
 
     if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
         http_response_code(403);
         $error = 'Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ. Vui lòng tải lại trang và thử lại.';
-    } elseif (empty($old['ho_ten']))                                    $error = 'Vui lòng nhập họ tên.';
-    elseif (empty($old['email']) || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) $error = 'Email không hợp lệ.';
-    elseif (strlen($pw) < 6)                                      $error = 'Mật khẩu tối thiểu 6 ký tự.';
-    elseif ($pw !== $pw2)                                         $error = 'Mật khẩu nhập lại không khớp.';
-    else {
-        $db = (new Database())->getConnection();
-        $chk = $db->prepare("SELECT Ma_Nguoi_Dung FROM NGUOIDUNG WHERE Email=:e LIMIT 1");
-        $chk->execute([':e' => $old['email']]);
-        if ($chk->fetchColumn()) {
-            $error = 'Email này đã được sử dụng.';
-        } else {
-            $hash = password_hash($pw, PASSWORD_DEFAULT);
-            $ins  = $db->prepare("INSERT INTO NGUOIDUNG(Ho_Ten,Email,So_Dien_Thoai,Mat_Khau_Hash,Vai_Tro,Trang_Thai,Ngay_Tao,Ngay_Cap_Nhat) VALUES(:ht,:em,:sdt,:pw,'customer','active',NOW(),NOW())");
-            $ins->execute([':ht'=>$old['ho_ten'],':em'=>$old['email'],':sdt'=>$old['so_dien_thoai'],':pw'=>$hash]);
-            $newId = (int)$db->lastInsertId();
+    } else {
+        // [BC172 SEC-P1-04] Rate limit registration: max 5 attempts / 10 minutes per IP
+        $rlReg = boRateLimitCheck('register', boGetClientIp(), 5, 600);
+        if (!$rlReg['allowed']) {
+            $retrySec = max(1, (int)$rlReg['retry_after']);
+            $waitMin  = max(1, (int)ceil($retrySec / 60));
+            http_response_code(429);
+            header('Retry-After: ' . $retrySec);
+            $dbAudit = null;
             try {
-                if (is_file(__DIR__ . '/includes/mail-functions.php')) {
-                    require_once __DIR__ . '/includes/mail-functions.php';
-                    if (function_exists('sendRegistrationWelcomeEmail')) {
-                        sendRegistrationWelcomeEmail($old['email'], $old['ho_ten']);
-                    }
+                $dbAudit = (new Database())->getConnection(true);
+            } catch (Throwable $e) {
+                $dbAudit = null;
+            }
+            boLogSecurityAudit($dbAudit, 'register_rate_limited', 'warning', null, null, "Chặn đăng ký vượt giới hạn 5 lần/10 phút (retry_after={$retrySec}s).");
+            $error = "Bạn đã gửi quá nhiều yêu cầu đăng ký. Vui lòng thử lại sau khoảng {$waitMin} phút.";
+        } elseif ($old['ho_ten'] === '') {
+            $error = 'Vui lòng nhập họ tên.';
+        } elseif ($old['email'] === '' || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
+            $error = 'Email không hợp lệ.';
+        } elseif (strlen($pw) < 8 || trim($pw) === '') {
+            $error = 'Mật khẩu tối thiểu 8 ký tự.';
+        } elseif ($pw !== $pw2) {
+            $error = 'Mật khẩu nhập lại không khớp.';
+        } else {
+            $db = (new Database())->getConnection();
+            $chk = $db->prepare("SELECT Ma_Nguoi_Dung FROM NGUOIDUNG WHERE Email=:e LIMIT 1");
+            $chk->execute([':e' => $old['email']]);
+            if ($chk->fetchColumn()) {
+                $error = 'Email này đã được sử dụng.';
+            } else {
+                $hash = password_hash($pw, PASSWORD_DEFAULT);
+                $ins  = $db->prepare("INSERT INTO NGUOIDUNG(Ho_Ten,Email,So_Dien_Thoai,Mat_Khau_Hash,Vai_Tro,Trang_Thai,Ngay_Tao,Ngay_Cap_Nhat) VALUES(:ht,:em,:sdt,:pw,'customer','active',NOW(),NOW())");
+                $ins->execute([':ht'=>$old['ho_ten'],':em'=>$old['email'],':sdt'=>$old['so_dien_thoai'],':pw'=>$hash]);
+                $newId = (int)$db->lastInsertId();
+                try {
+                    $db->prepare("UPDATE NGUOIDUNG SET Lan_Dang_Nhap_Cuoi = NOW() WHERE Ma_Nguoi_Dung = :uid")
+                       ->execute([':uid' => $newId]);
+                } catch (Throwable $e) {
+                    // Safe if Lan_Dang_Nhap_Cuoi is not yet present
                 }
-            } catch (Throwable $mailErr) {}
-            loginUser(['Ma_Nguoi_Dung'=>$newId,'Ho_Ten'=>$old['ho_ten'],'Email'=>$old['email'],'Vai_Tro'=>'customer']);
-            header('Location: ' . BASE_URL . 'index.php');
-            exit;
+                boLogSecurityAudit($db, 'register_success', 'info', $newId, 'customer', 'Đăng ký tài khoản mới: ' . boMaskEmailForAudit($old['email']));
+                try {
+                    if (is_file(__DIR__ . '/includes/mail-functions.php')) {
+                        require_once __DIR__ . '/includes/mail-functions.php';
+                        if (function_exists('sendRegistrationWelcomeEmail')) {
+                            sendRegistrationWelcomeEmail($old['email'], $old['ho_ten']);
+                        }
+                    }
+                } catch (Throwable $mailErr) {}
+                loginUser(['Ma_Nguoi_Dung'=>$newId,'Ho_Ten'=>$old['ho_ten'],'Email'=>$old['email'],'Vai_Tro'=>'customer','Mat_Khau_Hash'=>$hash]);
+                $_SESSION['bo_last_activity'] = time();
+                header('Location: ' . BASE_URL . 'index.php');
+                exit;
+            }
         }
     }
 }
@@ -94,8 +123,8 @@ include 'includes/header.php';
       <label for="password">Mật khẩu <span class="req">*</span></label>
       <div class="auth-input-wrap">
         <i class="fa-solid fa-lock"></i>
-        <input type="password" id="password" name="password" placeholder="Tối thiểu 6 ký tự"
-               required autocomplete="new-password">
+        <input type="password" id="password" name="password" placeholder="Tối thiểu 8 ký tự"
+               minlength="8" required autocomplete="new-password">
         <button type="button" class="auth-toggle-pw" onclick="togglePw('password',this)">
           <i class="fa-regular fa-eye"></i>
         </button>
@@ -106,7 +135,7 @@ include 'includes/header.php';
       <div class="auth-input-wrap">
         <i class="fa-solid fa-lock"></i>
         <input type="password" id="password2" name="password2" placeholder="Nhập lại mật khẩu"
-               required autocomplete="new-password">
+               minlength="8" required autocomplete="new-password">
         <button type="button" class="auth-toggle-pw" onclick="togglePw('password2',this)">
           <i class="fa-regular fa-eye"></i>
         </button>

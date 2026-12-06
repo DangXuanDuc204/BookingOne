@@ -159,9 +159,11 @@ $rawScopeInput = isset($_GET['data_scope'])
 if (strtolower($rawScopeInput) === 'public') {
     $rawScopeInput = 'operational';
 }
-$dataScope = function_exists('boNormalizeDataScope')
-    ? boNormalizeDataScope($rawScopeInput, 'operational')
-    : 'operational';
+$dataScope = function_exists('boResolveScopeForRole')
+    ? boResolveScopeForRole($rawScopeInput, $userRole, 'operational')
+    : (function_exists('boNormalizeDataScope')
+        ? boNormalizeDataScope($rawScopeInput, 'operational')
+        : 'operational');
 $scopeMeta = function_exists('boGetDataScopeMeta')
     ? boGetDataScopeMeta($dataScope, 'operational')
     : ['key' => $dataScope, 'label' => 'Vận hành hiện tại', 'short_label' => 'Vận hành', 'badge_class' => 'ha-badge--green', 'description' => ''];
@@ -201,6 +203,33 @@ if ($viewId > 0) {
     } elseif ($actionError === '' && !empty($detailRes['http_status']) && (int)$detailRes['http_status'] >= 400) {
         http_response_code((int)$detailRes['http_status']);
         $actionError = $detailRes['message'];
+    }
+}
+
+// [BC172 / AI-P1-01 / DEF-HADM-01] Batch-load booked services (DATPHONG_DICHVU + DICHVU) for BOTH Hotel Admin & Admin Tổng list tables
+$dpServicesMap = [];
+if (!empty($bookings)) {
+    $dpBids = array_values(array_unique(array_filter(array_map(
+        static fn(array $r): int => (int)($r['Ma_Dat_Phong'] ?? 0),
+        $bookings
+    ))));
+    if (!empty($dpBids)) {
+        $dpInSql = implode(',', $dpBids);
+        try {
+            $stDpSvc = $db->query("
+                SELECT dpdv.Ma_Dat_Phong, dpdv.Ma_Dich_Vu, dpdv.So_Luong, dpdv.Don_Gia, dpdv.Thanh_Tien,
+                       dv.Ten_Dich_Vu
+                FROM DATPHONG_DICHVU dpdv
+                JOIN DICHVU dv ON dv.Ma_Dich_Vu = dpdv.Ma_Dich_Vu
+                WHERE dpdv.Ma_Dat_Phong IN ({$dpInSql})
+                ORDER BY dpdv.Ma_Dat_Phong ASC, dpdv.Ma_DP_Dich_Vu ASC
+            ");
+            foreach ($stDpSvc->fetchAll(PDO::FETCH_ASSOC) as $svRow) {
+                $dpServicesMap[(int)$svRow['Ma_Dat_Phong']][] = $svRow;
+            }
+        } catch (Throwable $e) {
+            $dpServicesMap = [];
+        }
     }
 }
 
@@ -601,14 +630,60 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
                     <?php endif; ?>
                 </div>
             </div>
+            <?php
+                $dpTongTien  = round((float)($payInfo['tong_phai_thanh_toan'] ?? ($dp['Tong_Tien'] ?? 0)), 2);
+                $dpTamTinh   = round((float)($dp['Tam_Tinh'] ?? 0), 2);
+                $dpSvcTotal  = 0.0;
+                foreach ((array)($detailData['services'] ?? []) as $_svItem) {
+                    $dpSvcTotal += (float)($_svItem['Thanh_Tien'] ?? 0);
+                }
+                $dpSvcTotal  = round($dpSvcTotal, 2);
+                $dpDiscount  = round(max(0.0, (float)($dp['So_Tien_Giam'] ?? 0)), 2);
+                $dpStoredTax = isset($dp['Thue_Phi']) ? round(max(0.0, (float)$dp['Thue_Phi']), 2) : 0.0;
+                $dpResidTax  = ($dpTamTinh > 0.01)
+                    ? round($dpTongTien - ($dpTamTinh + $dpSvcTotal - $dpDiscount), 2)
+                    : $dpStoredTax;
+                $dpTaxShow   = ($dpStoredTax > 0.01 && abs($dpStoredTax - $dpResidTax) <= 1.0)
+                    ? $dpStoredTax
+                    : max(0.0, $dpResidTax);
+            ?>
             <div class="ha-field-box">
                 <div class="ha-field-lbl">Thanh toán (Chỉ đọc)</div>
                 <div style="font-size:12.6px;color:#334155;line-height:1.6">
-                    Trạng thái: <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('payment', (string)($payInfo['status'] ?? '')) : e((string)$payInfo['label']) ?><br>
-                    Tổng tiền: <strong><?= $fmtMoney($payInfo['tong_phai_thanh_toan']) ?></strong>
+                    <div style="margin-bottom:6px">
+                        Trạng thái: <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('payment', (string)($payInfo['status'] ?? '')) : e((string)$payInfo['label']) ?>
+                    </div>
+                    <div style="border-top:1px dashed #cbd5e1;padding-top:6px;margin-bottom:6px;display:flex;flex-direction:column;gap:2px;font-size:12.2px">
+                        <div style="display:flex;justify-content:space-between;gap:8px">
+                            <span style="color:#64748b">Tiền phòng (Tạm tính):</span>
+                            <strong><?= $fmtMoney($dpTamTinh) ?></strong>
+                        </div>
+                        <?php if ($dpSvcTotal > 0.01): ?>
+                        <div style="display:flex;justify-content:space-between;gap:8px">
+                            <span style="color:#64748b">Dịch vụ đi kèm:</span>
+                            <strong><?= $fmtMoney($dpSvcTotal) ?></strong>
+                        </div>
+                        <?php endif; ?>
+                        <?php if ($dpDiscount > 0.01): ?>
+                        <div style="display:flex;justify-content:space-between;gap:8px">
+                            <span style="color:#15803d">Giảm giá<?= !empty($dp['Ma_Code_Giam_Gia']) ? ' (' . e((string)$dp['Ma_Code_Giam_Gia']) . ')' : '' ?>:</span>
+                            <strong style="color:#15803d">-<?= $fmtMoney($dpDiscount) ?></strong>
+                        </div>
+                        <?php endif; ?>
+                        <?php if ($dpTaxShow > 0.01): ?>
+                        <div style="display:flex;justify-content:space-between;gap:8px">
+                            <span style="color:#64748b">Thuế VAT &amp; phí:</span>
+                            <strong><?= $fmtMoney($dpTaxShow) ?></strong>
+                        </div>
+                        <?php endif; ?>
+                        <div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #e2e8f0;margin-top:3px;padding-top:4px;font-size:12.8px">
+                            <span style="font-weight:700;color:#0f172a">Tổng thanh toán:</span>
+                            <strong style="color:#0f172a"><?= $fmtMoney($dpTongTien) ?></strong>
+                        </div>
+                    </div>
                     <?php if (($payInfo['so_tien_can_coc'] ?? 0) > 0 && ($payInfo['chinh_sach_coc'] ?? '') !== 'no_deposit'): ?>
-                    · Mức cọc: <strong style="color:#1d4ed8"><?= $fmtMoney($payInfo['so_tien_can_coc']) ?></strong>
-                    <?php endif; ?><br>
+                    Mức cọc: <strong style="color:#1d4ed8"><?= $fmtMoney($payInfo['so_tien_can_coc']) ?></strong><br>
+                    <?php endif; ?>
                     Đã thu: <strong style="color:#15803d"><?= $fmtMoney($payInfo['da_thanh_toan']) ?></strong> ·
                     <?php if (($payInfo['tra_du'] ?? 0) > 0): ?>
                     Trả dư: <strong style="color:#0284c7"><?= $fmtMoney($payInfo['tra_du']) ?></strong>
@@ -788,6 +863,25 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
                                     <div style="font-size:11.6px;color:#334155;margin-top:2px">
                                         <?= e($fmtDate((string)$bk['Ngay_Nhan_Phong'])) ?> → <?= e($fmtDate((string)$bk['Ngay_Tra_Phong'])) ?> (<?= (int)$bk['So_Dem'] ?> đêm)
                                     </div>
+                                    <?php
+                                    $rowSvcs = $dpServicesMap[(int)$bk['Ma_Dat_Phong']] ?? [];
+                                    if (!empty($rowSvcs)):
+                                    ?>
+                                    <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">
+                                        <?php foreach ($rowSvcs as $rsv):
+                                            $rsvName = (string)($rsv['Ten_Dich_Vu'] ?? 'Dịch vụ');
+                                            $rsvQty  = max(1, (int)($rsv['So_Luong'] ?? 1));
+                                            $rsvAmt  = (float)($rsv['Thanh_Tien'] ?? 0);
+                                            $rsvLow  = mb_strtolower($rsvName, 'UTF-8');
+                                            $rsvLate = ((int)($rsv['Ma_Dich_Vu'] ?? 0) === 96 || str_contains($rsvLow, 'trả phòng muộn') || str_contains($rsvLow, 'late checkout'));
+                                        ?>
+                                        <span class="ha-badge <?= $rsvLate ? 'ha-badge--amber' : 'ha-badge--blue' ?>" style="font-size:10.3px;padding:1.5px 6px" title="<?= e($rsvName . ' × ' . $rsvQty . ' (' . ($rsvAmt > 0 ? $fmtMoney($rsvAmt) : 'Miễn phí') . ')') ?>">
+                                            <i class="fa-solid <?= $rsvLate ? 'fa-clock' : 'fa-concierge-bell' ?>"></i>
+                                            <?= e($rsvName) ?> ×<?= $rsvQty ?> (<?= $rsvAmt > 0 ? $fmtMoney($rsvAmt) : 'Miễn phí' ?>)
+                                        </span>
+                                        <?php endforeach; ?>
+                                    </div>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </td>

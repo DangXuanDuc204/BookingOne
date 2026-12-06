@@ -296,6 +296,12 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
     if (!$validDate($newCheckin) || !$validDate($newCheckout) || $newCheckout <= $newCheckin || $newCheckin < date('Y-m-d')) {
         return ['success' => false, 'http_status' => 400, 'reason' => 'invalid', 'message' => 'Khoảng ngày nhận/trả phòng mới không hợp lệ.'];
     }
+    if (function_exists('boValidateStayDateRange')) {
+        $stayRangeCheck = boValidateStayDateRange($newCheckin, $newCheckout, false);
+        if (empty($stayRangeCheck['valid'])) {
+            return ['success' => false, 'http_status' => 400, 'reason' => 'invalid', 'message' => implode(' ', (array)($stayRangeCheck['errors'] ?? ['Khoảng ngày nhận/trả phòng mới vượt giới hạn cho phép.']))];
+        }
+    }
 
     $lyDo = trim($lyDo);
     if ($lyDo === '') {
@@ -456,17 +462,86 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
             $lateCheckoutEval = boEvaluateLateCheckoutAvailability($db, $rtId, $newCheckout, $soPhongDb, $bookingId, true);
         }
 
-        // 3. Tính tổng tiền mới (phòng + dịch vụ hiện có + thuế 10% - giảm giá)
+        // 3. Tính tổng tiền mới (phòng + dịch vụ hiện có + thuế VAT/phí đối tác động - mã giảm giá tái thẩm định)
         $soDemMoi      = (int)$priceCalc['nights'];
-        $tienPhongMoi  = (float)$priceCalc['room_total'];
+        $tienPhongMoi  = round((float)$priceCalc['room_total'], 2);
         $giaTBMoi      = (float)$priceCalc['avg_nightly_price'];
         $stSvc         = $db->prepare('SELECT COALESCE(SUM(Thanh_Tien), 0) FROM DATPHONG_DICHVU WHERE Ma_Dat_Phong = :id');
         $stSvc->execute([':id' => $bookingId]);
-        $tienDichVu    = (float)$stSvc->fetchColumn();
-        $soTienGiam    = (float)($dp['So_Tien_Giam'] ?? 0);
-        $thuePhiMoi    = round($tienPhongMoi * 0.10);
+        $tienDichVu    = round((float)$stSvc->fetchColumn(), 2);
+
+        // [BC172] Đọc tỷ lệ thuế VAT + phí dịch vụ động theo DOITAC của khách sạn (chỉ fallback 10% khi chưa cấu hình)
+        $taxFeePct = 10.0;
+        try {
+            $stHotelTax = $db->prepare("
+                SELECT COALESCE(dt.Ty_Le_Thue_VAT, 10.00) + COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00) AS total_tax_pct
+                FROM   KHACHSAN ks
+                LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = ks.Ma_Doi_Tac
+                WHERE  ks.Ma_Khach_San = :hid
+                LIMIT  1
+            ");
+            $stHotelTax->execute([':hid' => (int)$dp['Ma_Khach_San']]);
+            $rawTaxPct = $stHotelTax->fetchColumn();
+            if ($rawTaxPct !== false && is_numeric($rawTaxPct)) {
+                $taxFeePct = max(0.0, min(50.0, (float)$rawTaxPct));
+            }
+        } catch (Throwable $taxErr) {
+            $taxFeePct = 10.0;
+        }
+        $thuePhiMoi       = round($tienPhongMoi * ($taxFeePct / 100.0));
+        $tongTruocGiamMoi = round(max(0.0, $tienPhongMoi + $tienDichVu + $thuePhiMoi), 2);
+
+        // [BC172] Tái thẩm định quy tắc mã giảm giá (MA_GIAM_GIA: giá trị đơn tối thiểu & loại phần trăm / cố định + trần giảm)
+        $soTienGiam     = round(max(0.0, (float)($dp['So_Tien_Giam'] ?? 0)), 2);
+        $couponAdjNote  = '';
+        $couponIdDp     = (int)($dp['Ma_Giam_Gia'] ?? 0);
+        $couponCodeDp   = trim((string)($dp['Ma_Code_Giam_Gia'] ?? ''));
+        if ($couponIdDp > 0 || $couponCodeDp !== '') {
+            $couponRow = null;
+            if ($couponIdDp > 0) {
+                $stCp = $db->prepare('SELECT * FROM MA_GIAM_GIA WHERE Ma_Giam_Gia = :cid LIMIT 1');
+                $stCp->execute([':cid' => $couponIdDp]);
+                $couponRow = $stCp->fetch(PDO::FETCH_ASSOC) ?: null;
+            }
+            if (!$couponRow && $couponCodeDp !== '') {
+                $stCp = $db->prepare('SELECT * FROM MA_GIAM_GIA WHERE UPPER(Code) = :code LIMIT 1');
+                $stCp->execute([':code' => strtoupper($couponCodeDp)]);
+                $couponRow = $stCp->fetch(PDO::FETCH_ASSOC) ?: null;
+            }
+            if ($couponRow) {
+                $donToiThieu = round(max(0.0, (float)($couponRow['Gia_Tri_Don_Toi_Thieu'] ?? 0)), 2);
+                $loaiGiam    = strtolower(trim((string)($couponRow['Loai_Giam'] ?? 'phan_tram')));
+                $giaTriGiam  = max(0.0, (float)($couponRow['Gia_Tri_Giam'] ?? 0));
+                $maxCap      = isset($couponRow['Giam_Toi_Da']) && $couponRow['Giam_Toi_Da'] !== null
+                    ? max(0.0, (float)$couponRow['Giam_Toi_Da'])
+                    : 0.0;
+
+                if ($donToiThieu > 0 && $tongTruocGiamMoi + 0.01 < $donToiThieu) {
+                    $soTienGiam = 0.0;
+                    $cpLabel = $couponCodeDp !== '' ? $couponCodeDp : (string)($couponRow['Code'] ?? '');
+                    $couponAdjNote = ' (Mã giảm giá ' . $cpLabel . ' không còn đạt đơn tối thiểu ' . number_format($donToiThieu, 0, ',', '.') . ' ₫ nên mức giảm được đặt lại 0 ₫)';
+                } else {
+                    if (in_array($loaiGiam, ['phan_tram', 'percent'], true)) {
+                        $pct         = min(100.0, $giaTriGiam);
+                        $rawDiscount = round($tongTruocGiamMoi * ($pct / 100.0));
+                        if ($maxCap > 0 && $rawDiscount > $maxCap) {
+                            $rawDiscount = round($maxCap);
+                        }
+                    } else {
+                        $rawDiscount = round($giaTriGiam);
+                    }
+                    $soTienGiam = round(min($tongTruocGiamMoi, max(0.0, $rawDiscount)), 2);
+                }
+            } else {
+                // Không tìm thấy định nghĩa mã (dữ liệu lịch sử): không vượt quá tổng trước giảm
+                $soTienGiam = round(min($tongTruocGiamMoi, $soTienGiam), 2);
+            }
+        } else {
+            $soTienGiam = round(min($tongTruocGiamMoi, $soTienGiam), 2);
+        }
+
         $oldTongTien       = round((float)$dp['Tong_Tien'], 2);
-        $newTongTien       = round(max(0.0, $tienPhongMoi + $tienDichVu + $thuePhiMoi - $soTienGiam), 2);
+        $newTongTien       = round(max(0.0, $tongTruocGiamMoi - $soTienGiam), 2);
         $priceDiff         = round($newTongTien - $oldTongTien, 2);
         $confirmedPaid     = getConfirmedPaidAmount($db, $bookingId);
         $refundSummary     = getRefundObligationSummary($db, $bookingId);
@@ -477,24 +552,47 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
         $conThieu          = round(max(0.0, $nghiaVuMoi - $netPaid), 2);
         $traDu             = round(max(0.0, $netPaid - $nghiaVuMoi), 2);
 
-        // 4. Cập nhật DATPHONG, DATPHONG_PHONG và snapshot DATPHONG_GIA_PHONG
-        $db->prepare("
-            UPDATE DATPHONG
-            SET Ngay_Nhan_Phong = :ci,
-                Ngay_Tra_Phong  = :co,
-                So_Dem          = :nd,
-                Tam_Tinh        = :tam,
-                Tong_Tien       = :tong,
-                Ngay_Cap_Nhat   = NOW()
-            WHERE Ma_Dat_Phong = :id
-        ")->execute([
+        // 4. Cập nhật DATPHONG (bao gồm So_Tien_Giam & Thue_Phi nếu cột tồn tại), DATPHONG_PHONG và snapshot DATPHONG_GIA_PHONG
+        $hasThuePhiCol = array_key_exists('Thue_Phi', $dp);
+        $updDpFields = [
+            'Ngay_Nhan_Phong = :ci',
+            'Ngay_Tra_Phong  = :co',
+            'So_Dem          = :nd',
+            'Tam_Tinh        = :tam',
+            'So_Tien_Giam    = :giam',
+            'Tong_Tien       = :tong',
+            'Ngay_Cap_Nhat   = NOW()',
+        ];
+        $updDpParams = [
             ':ci'   => $newCheckin,
             ':co'   => $newCheckout,
             ':nd'   => $soDemMoi,
             ':tam'  => $tienPhongMoi,
+            ':giam' => $soTienGiam,
             ':tong' => $newTongTien,
             ':id'   => $bookingId,
-        ]);
+        ];
+        if ($hasThuePhiCol) {
+            $updDpFields[]           = 'Thue_Phi        = :thue_phi';
+            $updDpParams[':thue_phi'] = $thuePhiMoi;
+        }
+        // Đồng bộ lại So_Tien_Can_Coc nếu đơn chưa thanh toán cọc và dùng tỷ lệ % hoặc trả trước 100%
+        if ($confirmedPaid <= 0.01) {
+            $depModeDp = (string)($dp['Chinh_Sach_Coc_Ap_Dung'] ?? '');
+            $depPctDp  = isset($dp['Ty_Le_Coc_Ap_Dung']) && $dp['Ty_Le_Coc_Ap_Dung'] !== null ? (float)$dp['Ty_Le_Coc_Ap_Dung'] : null;
+            if ($depModeDp === 'deposit_percent' && $depPctDp !== null && $depPctDp > 0) {
+                $updDpFields[]          = 'So_Tien_Can_Coc = :can_coc';
+                $updDpParams[':can_coc'] = round($newTongTien * ($depPctDp / 100.0));
+            } elseif ($depModeDp === 'prepay_100') {
+                $updDpFields[]          = 'So_Tien_Can_Coc = :can_coc';
+                $updDpParams[':can_coc'] = $newTongTien;
+            } elseif ($depModeDp === 'deposit_fixed' && isset($dp['So_Tien_Can_Coc']) && $dp['So_Tien_Can_Coc'] !== null) {
+                $updDpFields[]          = 'So_Tien_Can_Coc = :can_coc';
+                $updDpParams[':can_coc'] = min($newTongTien, max(0.0, (float)$dp['So_Tien_Can_Coc']));
+            }
+        }
+        $db->prepare('UPDATE DATPHONG SET ' . implode(', ', $updDpFields) . ' WHERE Ma_Dat_Phong = :id')
+           ->execute($updDpParams);
 
         // Đồng bộ trạng thái thanh toán theo công nợ thực tế (không giữ da_thanh_toan nếu còn thiếu tiền)
         $paymentStatusAfter = syncBookingPaymentStatusAfterAmountChange(
@@ -611,7 +709,7 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
             ':t_new'  => $newTongTien,
             ':diff'   => $priceDiff,
             ':paid'   => $netPaid,
-            ':ly_do'  => $lyDo,
+            ':ly_do'  => $lyDo . $couponAdjNote,
         ]);
 
         if ($startedTx) {
@@ -657,6 +755,9 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
             'http_status'                => 200,
             'old_total'                  => $oldTongTien,
             'new_total'                  => $newTongTien,
+            'new_tax_fee'                => $thuePhiMoi,
+            'tax_fee_pct'                => $taxFeePct,
+            'new_discount'               => $soTienGiam,
             'price_diff'                 => $priceDiff,
             'confirmed_paid'             => $confirmedPaid,
             'completed_refunded'         => $completedRefunded,
@@ -666,7 +767,7 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
             'payment_status_after'       => $paymentStatusAfter,
             'auto_refund_id'             => $autoRefundId,
             'late_checkout_availability' => $lateCheckoutEval,
-            'message'                    => 'Đã đổi ngày đơn ' . $dp['Ma_Don_Dat_Phong'] . ' từ ' . $fmtVnDate($oldCheckin) . '→' . $fmtVnDate($oldCheckout) . ' sang ' . $fmtVnDate($newCheckin) . '→' . $fmtVnDate($newCheckout) . ".{$diffMsg}",
+            'message'                    => 'Đã đổi ngày đơn ' . $dp['Ma_Don_Dat_Phong'] . ' từ ' . $fmtVnDate($oldCheckin) . '→' . $fmtVnDate($oldCheckout) . ' sang ' . $fmtVnDate($newCheckin) . '→' . $fmtVnDate($newCheckout) . ".{$diffMsg}{$couponAdjNote}",
         ];
     } catch (Throwable $e) {
         $rollbackStep();

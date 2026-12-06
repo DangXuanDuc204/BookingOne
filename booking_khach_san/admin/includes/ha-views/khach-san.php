@@ -52,13 +52,14 @@ if ($selectedHotel) {
 }
 
 $activeTab = trim((string)($_GET['tab'] ?? 'overview'));
-if (!in_array($activeTab, ['overview', 'edit', 'images', 'policy', 'readiness'], true)) {
+if (!in_array($activeTab, ['overview', 'edit', 'amenities', 'images', 'policy', 'readiness'], true)) {
     $activeTab = 'overview';
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pa = trim((string)($_POST['action'] ?? ''));
     if (in_array($pa, ['upload_hotel_image', 'set_primary_hotel_image', 'delete_hotel_image'], true)) $activeTab = 'images';
     elseif ($pa === 'save_deposit_policy') $activeTab = 'policy';
+    elseif ($pa === 'save_hotel_amenities_policy') $activeTab = 'amenities';
     elseif ($pa === 'update_hotel') $activeTab = 'edit';
 }
 ?>
@@ -190,6 +191,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button type="button" class="ha-tab-btn <?= $activeTab === 'edit' ? 'is-active' : '' ?>" data-ha-tab="edit" data-ha-tab-group="hotelProfile">
                 <i class="fa-solid fa-pen-to-square"></i> Chỉnh sửa &amp; Bản đồ MapLibre
             </button>
+            <button type="button" class="ha-tab-btn <?= $activeTab === 'amenities' ? 'is-active' : '' ?>" data-ha-tab="amenities" data-ha-tab-group="hotelProfile">
+                <i class="fa-solid fa-sliders"></i> Tiện nghi &amp; Nội quy lưu trú (<?= count($hotelAmenities) ?>)
+            </button>
             <button type="button" class="ha-tab-btn <?= $activeTab === 'images' ? 'is-active' : '' ?>" data-ha-tab="images" data-ha-tab-group="hotelProfile">
                 <i class="fa-regular fa-images"></i> Hình ảnh khách sạn (<?= count($hotelImages) ?>)
             </button>
@@ -257,8 +261,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
 
             <div style="border:1px solid #e2e8f0;border-radius:14px;padding:16px">
-                <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:10px">
-                    <i class="fa-solid fa-sparkles" style="color:#2563eb;margin-right:5px"></i> Tiện nghi khách sạn (<?= count($hotelAmenities) ?>)
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+                    <div style="font-size:14px;font-weight:800;color:#0f172a">
+                        <i class="fa-solid fa-sparkles" style="color:#2563eb;margin-right:5px"></i> Tiện nghi khách sạn (<?= count($hotelAmenities) ?>)
+                    </div>
+                    <a href="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>&amp;tab=amenities" class="ha-btn ha-btn--sm ha-btn--soft-blue">
+                        <i class="fa-solid fa-sliders"></i> Chỉnh sửa tiện nghi &amp; giờ nhận/trả phòng
+                    </a>
                 </div>
                 <?php if (empty($hotelAmenities)): ?>
                     <p style="margin:0;color:#64748b;font-size:13px">Chưa cấu hình danh sách tiện nghi cho khách sạn này.</p>
@@ -328,6 +337,97 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
                 <div style="grid-column:1/-1;display:flex;justify-content:flex-end">
                     <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-floppy-disk"></i> Lưu thông tin khách sạn</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- TAB 2B: HOTEL AMENITIES & STAY POLICY EDITOR (WR-HA-009) -->
+        <?php
+            $haAllAmenities = isset($allAmenitiesCatalog) && is_array($allAmenitiesCatalog) ? $allAmenitiesCatalog : [];
+            $haSelAmMap     = isset($selectedAmenityMap) && is_array($selectedAmenityMap) ? $selectedAmenityMap : [];
+            $haHotelAms     = array_values(array_filter($haAllAmenities, static fn(array $a): bool => ($a['Loai_Tien_Nghi'] ?? 'hotel') === 'hotel'));
+            $haRoomAms      = array_values(array_filter($haAllAmenities, static fn(array $a): bool => ($a['Loai_Tien_Nghi'] ?? 'hotel') !== 'hotel'));
+            $haCheckinTime  = substr((string)($hotelPolicyRow['Gio_Nhan_Phong'] ?? '14:00:00'), 0, 5);
+            $haCheckoutTime = substr((string)($hotelPolicyRow['Gio_Tra_Phong'] ?? '12:00:00'), 0, 5);
+        ?>
+        <div id="hotelAmenitiesPolicyCard" data-ha-pane="amenities" data-ha-tab-group="hotelProfile" style="<?= $activeTab === 'amenities' ? '' : 'display:none' ?>">
+            <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>&amp;tab=amenities#hotelAmenitiesPolicyCard" style="display:flex;flex-direction:column;gap:16px">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" value="save_hotel_amenities_policy">
+                <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+                        <div style="font-size:13.5px;font-weight:800;color:#0f172a">
+                            <i class="fa-solid fa-hotel" style="color:#2563eb;margin-right:5px"></i> Tiện nghi chung khách sạn (<?= count($haHotelAms) ?>)
+                        </div>
+                        <div style="display:flex;gap:6px">
+                            <button type="button" class="ha-btn ha-btn--sm ha-btn--soft" onclick="document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=&quot;tien_nghi_ids[]&quot;]').forEach(function(cb){cb.checked=true;})">Chọn tất cả</button>
+                            <button type="button" class="ha-btn ha-btn--sm ha-btn--outline" onclick="document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=&quot;tien_nghi_ids[]&quot;]').forEach(function(cb){cb.checked=false;})">Bỏ chọn</button>
+                        </div>
+                    </div>
+                    <?php if (empty($haAllAmenities)): ?>
+                        <p style="margin:0;color:#64748b;font-size:13px">Danh mục tiện nghi hiện chưa có mục nào đang hoạt động.</p>
+                    <?php else: ?>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px">
+                        <?php foreach ($haHotelAms as $am):
+                            $amId = (int)$am['Ma_Tien_Nghi'];
+                            $isOn = isset($haSelAmMap[$amId]);
+                        ?>
+                        <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid <?= $isOn ? '#93c5fd' : '#e2e8f0' ?>;background:<?= $isOn ? '#eff6ff' : '#fff' ?>;font-size:12.6px;font-weight:600;color:#1e293b;cursor:pointer">
+                            <input type="checkbox" name="tien_nghi_ids[]" value="<?= $amId ?>" <?= $isOn ? 'checked' : '' ?>>
+                            <span><?= e((string)$am['Ten_Tien_Nghi']) ?></span>
+                        </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php if (!empty($haRoomAms)): ?>
+                    <div style="font-size:13.5px;font-weight:800;color:#0f172a;margin:14px 0 8px">
+                        <i class="fa-solid fa-bed" style="color:#2563eb;margin-right:5px"></i> Tiện nghi phòng nổi bật (<?= count($haRoomAms) ?>)
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px">
+                        <?php foreach ($haRoomAms as $am):
+                            $amId = (int)$am['Ma_Tien_Nghi'];
+                            $isOn = isset($haSelAmMap[$amId]);
+                        ?>
+                        <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid <?= $isOn ? '#93c5fd' : '#e2e8f0' ?>;background:<?= $isOn ? '#eff6ff' : '#fff' ?>;font-size:12.6px;font-weight:600;color:#1e293b;cursor:pointer">
+                            <input type="checkbox" name="tien_nghi_ids[]" value="<?= $amId ?>" <?= $isOn ? 'checked' : '' ?>>
+                            <span><?= e((string)$am['Ten_Tien_Nghi']) ?></span>
+                        </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px">
+                    <div>
+                        <label class="ha-label">Giờ nhận phòng (Check-in) *</label>
+                        <input type="time" name="gio_nhan_phong" required value="<?= e($haCheckinTime) ?>" class="ha-input">
+                    </div>
+                    <div>
+                        <label class="ha-label">Giờ trả phòng (Check-out) *</label>
+                        <input type="time" name="gio_tra_phong" required value="<?= e($haCheckoutTime) ?>" class="ha-input">
+                    </div>
+                    <div style="grid-column:1/-1">
+                        <label class="ha-label">Chính sách trẻ em &amp; giường phụ</label>
+                        <textarea name="chinh_sach_tre_em" rows="2" maxlength="1000" class="ha-textarea" placeholder="VD: Trẻ em dưới 6 tuổi miễn phí ngủ chung giường với bố mẹ..."><?= e((string)($hotelPolicyRow['Chinh_Sach_Tre_Em'] ?? '')) ?></textarea>
+                    </div>
+                    <div>
+                        <label class="ha-label">Chính sách thú cưng</label>
+                        <textarea name="chinh_sach_thu_cung" rows="2" maxlength="1000" class="ha-textarea" placeholder="VD: Không cho phép mang thú cưng."><?= e((string)($hotelPolicyRow['Chinh_Sach_Thu_Cung'] ?? '')) ?></textarea>
+                    </div>
+                    <div>
+                        <label class="ha-label">Chính sách hút thuốc</label>
+                        <textarea name="chinh_sach_hut_thuoc" rows="2" maxlength="1000" class="ha-textarea" placeholder="VD: Không hút thuốc trong phòng nghỉ."><?= e((string)($hotelPolicyRow['Chinh_Sach_Hut_Thuoc'] ?? '')) ?></textarea>
+                    </div>
+                    <div style="grid-column:1/-1">
+                        <label class="ha-label">Quy định lưu trú khác</label>
+                        <textarea name="quy_dinh_khac" rows="2" maxlength="2000" class="ha-textarea" placeholder="VD: Xuất trình CCCD/Hộ chiếu khi nhận phòng..."><?= e((string)($hotelPolicyRow['Quy_Dinh_Khac'] ?? '')) ?></textarea>
+                    </div>
+                    <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+                        <span style="font-size:12.2px;color:#475569"><i class="fa-solid fa-circle-info" style="color:#0284c7"></i> Thay đổi tiện nghi &amp; nội quy lưu trú có hiệu lực ngay và không làm thay đổi trạng thái xác minh đặt cọc.</span>
+                        <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-floppy-disk"></i> Lưu tiện nghi &amp; nội quy</button>
+                    </div>
                 </div>
             </form>
         </div>

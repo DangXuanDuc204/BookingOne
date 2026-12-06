@@ -88,7 +88,7 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
 <script>
 (function () {
     var wrap = document.getElementById('customerDestPickerWrap');
-    var kwInput = document.getElementById(<?= json_encode($keywordInputId) ?>);
+    var kwInput = document.getElementById(<?= json_encode($keywordInputId, JSON_HEX_TAG) ?>);
     var form = kwInput ? kwInput.closest('form') : (wrap ? wrap.parentElement.querySelector('form') : null);
     var btnToggle = document.getElementById('btnToggleDestMap');
     var btnClear  = document.getElementById('btnClearDestPin');
@@ -303,10 +303,10 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
             if (!window.maplibregl) {
                 var css = document.createElement('link');
                 css.rel = 'stylesheet';
-                css.href = <?= json_encode(asset('assets/vendor/maplibre/maplibre-gl.css')) ?>;
+                css.href = <?= json_encode(asset('assets/vendor/maplibre/maplibre-gl.css'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?>;
                 document.head.appendChild(css);
                 var sc = document.createElement('script');
-                sc.src = <?= json_encode(asset('assets/vendor/maplibre/maplibre-gl.js')) ?>;
+                sc.src = <?= json_encode(asset('assets/vendor/maplibre/maplibre-gl.js'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?>;
                 sc.onload = initMapIfNeeded;
                 sc.onerror = function () {
                     showBanner('Không thể tải thư viện bản đồ. Bạn vẫn có thể tìm kiếm theo tên địa điểm.', 'warn', false);
@@ -326,6 +326,8 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
                 if (statusEl) statusEl.textContent = 'Hãy nhấp lên bản đồ để chọn vị trí trước.';
                 return;
             }
+            var clearEl = form.querySelector('input[name="clear_dest"]');
+            if (clearEl) clearEl.remove();
             ensureH('dest_lat').value = tempLat.toFixed(6);
             ensureH('dest_lng').value = tempLng.toFixed(6);
             ensureH('dest_place').value = 'Vị trí đã ghim trên bản đồ';
@@ -348,6 +350,7 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
                 var el = form.querySelector('input[name="' + k + '"]');
                 if (el) el.value = '';
             });
+            ensureH('clear_dest').value = '1';
             var sortEl = form.querySelector('input[name="sort"]');
             if (sortEl && sortEl.value === 'khoang_cach') sortEl.remove();
             if (kwInput && (kwInput.value.trim() === 'Vị trí của tôi' || kwInput.value.trim() === 'Vị trí đã ghim trên bản đồ')) {

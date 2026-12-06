@@ -6,7 +6,7 @@ header('Referrer-Policy: no-referrer');
 header('Cache-Control: no-store, no-cache, must-revalidate');
 
 if (isLoggedIn()) {
-    header('Location: ' . BASE_URL . ((isAdmin() || isOperator()) ? 'admin/index.php' : 'index.php'));
+    header('Location: ' . BASE_URL . ((isAdmin() || isOperator() || isHotelAdmin()) ? 'admin/index.php' : 'index.php'));
     exit;
 }
 
@@ -45,59 +45,71 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
         http_response_code(403);
         $error = 'Phiên làm việc không hợp lệ (CSRF). Vui lòng tải lại trang.';
-    } elseif (!$validRow) {
-        $error = 'Liên kết đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được sử dụng.';
     } else {
-        $pw  = trim((string)($_POST['password'] ?? ''));
-        $pw2 = trim((string)($_POST['password2'] ?? ''));
-
-        if (strlen($pw) < 6) {
-            $error = 'Mật khẩu mới tối thiểu 6 ký tự.';
-        } elseif ($pw !== $pw2) {
-            $error = 'Mật khẩu nhập lại không khớp.';
+        $rlReset = boRateLimitCheck('reset_password', boGetClientIp(), 10, 900);
+        if (!$rlReset['allowed']) {
+            $retrySec = max(1, (int)$rlReset['retry_after']);
+            http_response_code(429);
+            header('Retry-After: ' . $retrySec);
+            boLogSecurityAudit($db, 'reset_password_rate_limited', 'warning', null, null, "Chặn đặt lại mật khẩu vượt ngưỡng 10 lần/15 phút.");
+            $error = 'Bạn đã thử quá nhiều lần. Vui lòng thử lại sau ít phút.';
+        } elseif (!$validRow) {
+            boLogSecurityAudit($db, 'reset_password_invalid_token', 'warning', null, null, 'Thử đặt lại mật khẩu bằng token không hợp lệ hoặc đã hết hạn.');
+            $error = 'Liên kết đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được sử dụng.';
         } else {
-            try {
-                $db->beginTransaction();
-                $lockStmt = $db->prepare("
-                    SELECT t.Ma_Token, t.Ma_Nguoi_Dung, t.Used_At, (t.Expires_At > NOW()) AS Is_Not_Expired,
-                           u.Auth_Provider, u.Trang_Thai
-                    FROM PASSWORD_RESET_TOKENS t
-                    JOIN NGUOIDUNG u ON u.Ma_Nguoi_Dung = t.Ma_Nguoi_Dung
-                    WHERE t.Ma_Token = :tid
-                    FOR UPDATE
-                ");
-                $lockStmt->execute([':tid' => (int)$validRow['Ma_Token']]);
-                $locked = $lockStmt->fetch();
+            $pw  = (string)($_POST['password'] ?? '');
+            $pw2 = (string)($_POST['password2'] ?? '');
 
-                if (!$locked
-                    || $locked['Used_At'] !== null
-                    || (int)$locked['Is_Not_Expired'] !== 1
-                    || ($locked['Trang_Thai'] ?? '') !== 'active'
-                    || !in_array((string)($locked['Auth_Provider'] ?? 'local'), ['local', 'both'], true)
-                ) {
-                    $db->rollBack();
-                    $validRow = null;
-                    $error = 'Liên kết đặt lại mật khẩu đã hết hạn hoặc đã được sử dụng.';
-                } else {
-                    $newHash = password_hash($pw, PASSWORD_DEFAULT);
-                    $uid     = (int)$locked['Ma_Nguoi_Dung'];
+            if (strlen($pw) < 8 || trim($pw) === '') {
+                $error = 'Mật khẩu mới tối thiểu 8 ký tự.';
+            } elseif ($pw !== $pw2) {
+                $error = 'Mật khẩu nhập lại không khớp.';
+            } else {
+                try {
+                    $db->beginTransaction();
+                    $lockStmt = $db->prepare("
+                        SELECT t.Ma_Token, t.Ma_Nguoi_Dung, t.Used_At, (t.Expires_At > NOW()) AS Is_Not_Expired,
+                               u.Auth_Provider, u.Trang_Thai, u.Vai_Tro
+                        FROM PASSWORD_RESET_TOKENS t
+                        JOIN NGUOIDUNG u ON u.Ma_Nguoi_Dung = t.Ma_Nguoi_Dung
+                        WHERE t.Ma_Token = :tid
+                        FOR UPDATE
+                    ");
+                    $lockStmt->execute([':tid' => (int)$validRow['Ma_Token']]);
+                    $locked = $lockStmt->fetch();
 
-                    $db->prepare("UPDATE NGUOIDUNG SET Mat_Khau_Hash = :hash, Ngay_Cap_Nhat = NOW() WHERE Ma_Nguoi_Dung = :uid")
-                       ->execute([':hash' => $newHash, ':uid' => $uid]);
+                    if (!$locked
+                        || $locked['Used_At'] !== null
+                        || (int)$locked['Is_Not_Expired'] !== 1
+                        || ($locked['Trang_Thai'] ?? '') !== 'active'
+                        || !in_array((string)($locked['Auth_Provider'] ?? 'local'), ['local', 'both'], true)
+                    ) {
+                        $db->rollBack();
+                        $validRow = null;
+                        $error = 'Liên kết đặt lại mật khẩu đã hết hạn hoặc đã được sử dụng.';
+                    } else {
+                        $newHash = password_hash($pw, PASSWORD_DEFAULT);
+                        $uid     = (int)$locked['Ma_Nguoi_Dung'];
 
-                    // Vô hiệu hóa token hiện tại và mọi token chưa dùng của tài khoản
-                    $db->prepare("UPDATE PASSWORD_RESET_TOKENS SET Used_At = NOW() WHERE Ma_Nguoi_Dung = :uid AND Used_At IS NULL")
-                       ->execute([':uid' => $uid]);
+                        $db->prepare("UPDATE NGUOIDUNG SET Mat_Khau_Hash = :hash, Ngay_Cap_Nhat = NOW() WHERE Ma_Nguoi_Dung = :uid")
+                           ->execute([':hash' => $newHash, ':uid' => $uid]);
 
-                    $db->commit();
-                    $validRow = null;
-                    $success  = 'Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.';
+                        // Vô hiệu hóa token hiện tại và mọi token chưa dùng của tài khoản
+                        $db->prepare("UPDATE PASSWORD_RESET_TOKENS SET Used_At = NOW() WHERE Ma_Nguoi_Dung = :uid AND Used_At IS NULL")
+                           ->execute([':uid' => $uid]);
+
+                        $db->commit();
+                        boLogSecurityAudit($db, 'password_reset_success', 'info', $uid, (string)($locked['Vai_Tro'] ?? ''), 'Đặt lại mật khẩu thành công qua token.');
+                        $validRow = null;
+                        $success  = 'Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.';
+                    }
+                } catch (Throwable $e) {
+                    if ($db->inTransaction()) {
+                        $db->rollBack();
+                    }
+                    error_log('[BookingOne][ResetPassword] Update error: ' . $e->getMessage());
+                    $error = 'Có lỗi xảy ra khi cập nhật mật khẩu. Vui lòng thử lại.';
                 }
-            } catch (Throwable $e) {
-                if ($db->inTransaction()) {
-                    $db->rollBack();
-                }
-                $error = 'Có lỗi xảy ra khi cập nhật mật khẩu. Vui lòng thử lại.';
             }
         }
     }
@@ -130,7 +142,7 @@ include 'includes/header.php';
     <a href="<?= BASE_URL ?>dang-nhap.php">Đăng nhập</a>
   </div>
   <?php else: ?>
-  <p class="auth-desc">Nhập mật khẩu mới cho tài khoản của bạn (tối thiểu 6 ký tự).</p>
+  <p class="auth-desc">Nhập mật khẩu mới cho tài khoản của bạn (tối thiểu 8 ký tự).</p>
   <?php if ($error): ?>
   <div class="auth-alert auth-alert--error"><i class="fa-solid fa-circle-exclamation"></i> <?= e($error) ?></div>
   <?php endif; ?>
@@ -141,7 +153,7 @@ include 'includes/header.php';
       <label for="password">Mật khẩu mới <span class="req">*</span></label>
       <div class="auth-input-wrap">
         <i class="fa-solid fa-lock"></i>
-        <input type="password" id="password" name="password" placeholder="Tối thiểu 6 ký tự" required autocomplete="new-password">
+        <input type="password" id="password" name="password" placeholder="Tối thiểu 8 ký tự" minlength="8" required autocomplete="new-password">
         <button type="button" class="auth-toggle-pw" onclick="togglePw('password',this)">
           <i class="fa-regular fa-eye"></i>
         </button>
@@ -151,7 +163,7 @@ include 'includes/header.php';
       <label for="password2">Nhập lại mật khẩu mới <span class="req">*</span></label>
       <div class="auth-input-wrap">
         <i class="fa-solid fa-lock"></i>
-        <input type="password" id="password2" name="password2" placeholder="Nhập lại mật khẩu mới" required autocomplete="new-password">
+        <input type="password" id="password2" name="password2" placeholder="Nhập lại mật khẩu mới" minlength="8" required autocomplete="new-password">
         <button type="button" class="auth-toggle-pw" onclick="togglePw('password2',this)">
           <i class="fa-regular fa-eye"></i>
         </button>

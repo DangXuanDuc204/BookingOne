@@ -25,7 +25,7 @@ $mysqlIni          = 'C:\xampp\mysql\bin\my.ini'
 $httpdExe          = 'C:\xampp\apache\bin\httpd.exe'
 $phpExe            = 'C:\xampp\php\php.exe'
 $aiDir             = Join-Path $root 'BookingOne_AI'
-$apiScript         = Join-Path $aiDir 'src\api_goi_y.py'
+$wsgiScript        = Join-Path $aiDir 'wsgi.py'
 $dbRuntimeEnvFile  = Join-Path $root 'storage_secure_config\db_runtime.local.env'
 $ipnGatewayScript  = Join-Path $root 'tools\vnpay_ipn_gateway.py'
 $stdoutLog         = Join-Path $logDir 'flask.stdout.log'
@@ -195,7 +195,7 @@ function Resolve-PythonExecutable {
 function Test-PythonDependencies([string]$PythonBin) {
     $pyCode = @'
 import importlib, importlib.metadata, json, sys
-required = ["flask", "flask_cors", "xgboost", "sklearn", "joblib", "numpy", "pandas", "tzdata"]
+required = ["flask", "flask_cors", "waitress", "xgboost", "sklearn", "joblib", "numpy", "pandas", "tzdata"]
 optional = ["pymysql"]
 versions = {}
 missing = []
@@ -404,8 +404,8 @@ if (-not $SkipAI) {
             Write-Error "Python AI dependency check failed (python=$pythonBin, missing=$missingStr)."
             exit 1
         }
-        if (-not (Test-Path -LiteralPath $apiScript)) {
-            Write-Error "Official Flask API script not found at $apiScript"
+        if (-not (Test-Path -LiteralPath $wsgiScript)) {
+            Write-Error "Official Flask WSGI script not found at $wsgiScript"
             exit 1
         }
 
@@ -436,7 +436,11 @@ if (-not $SkipAI) {
             Remove-Item Env:TZ -ErrorAction SilentlyContinue
             $env:DB_HOST             = '127.0.0.1'
             $env:DB_NAME             = $officialDbName
+            $env:FLASK_HOST          = '127.0.0.1'
             $env:FLASK_PORT          = [string]$officialFlaskPort
+            if (-not $env:WAITRESS_THREADS) {
+                $env:WAITRESS_THREADS = '8'
+            }
             $env:BOOKINGONE_TIMEZONE = 'Asia/Ho_Chi_Minh'
             $env:PYTHONIOENCODING    = 'utf-8'
             $env:PYTHONUNBUFFERED    = '1'
@@ -460,12 +464,12 @@ if (-not $SkipAI) {
             }
 
             Start-Process -FilePath $pythonBin `
-                -ArgumentList @($apiScript) `
+                -ArgumentList @($wsgiScript) `
                 -WorkingDirectory $aiDir `
                 -WindowStyle Hidden `
                 -RedirectStandardOutput $stdoutLog `
                 -RedirectStandardError $stderrLog | Out-Null
-            $actionsTaken += 'started_flask_ai'
+            $actionsTaken += 'started_flask_ai_waitress'
 
             for ($attempt = 1; $attempt -le 20; $attempt++) {
                 $resp = Invoke-FlaskHealthCheck $healthUrl 5
@@ -525,6 +529,7 @@ $summary = [PSCustomObject]@{
         python_version    = $pyCheck.python_version
         xgboost_version   = if ($pyCheck.versions.PSObject.Properties['xgboost']) { $pyCheck.versions.xgboost } else { $null }
         flask_version     = if ($pyCheck.versions.PSObject.Properties['flask']) { $pyCheck.versions.flask } else { $null }
+        waitress_version  = if ($pyCheck.versions.PSObject.Properties['waitress']) { $pyCheck.versions.waitress } else { $null }
         sklearn_version   = if ($pyCheck.versions.PSObject.Properties['sklearn']) { $pyCheck.versions.sklearn } else { $null }
         php_pdo_bridge    = $phpCliPresent
         missing_required  = $pyCheck.missing_required
@@ -533,6 +538,8 @@ $summary = [PSCustomObject]@{
     flask_ai       = [PSCustomObject]@{
         port_5000_listening = $flaskListening
         pids                = @(Get-PortPids $officialFlaskPort)
+        wsgi_server         = 'waitress'
+        entrypoint          = 'BookingOne_AI/wsgi.py'
         health_url          = $healthUrl
         status              = if ($health) { $health.status } else { 'unreachable' }
         database_name       = if ($health) { $health.database_name } else { $null }
@@ -553,7 +560,7 @@ if ($Json) {
     Write-Host ("Mode          : {0} ({1})" -f $summary.mode, $summary.checked_at)
     Write-Host ("Apache (:80)  : Listening={0}, HTTP={1} ({2} B), URL={3}" -f $summary.apache.port_80_listening, $summary.apache.http_status, $summary.apache.response_bytes, $summary.apache.url)
     Write-Host ("MariaDB (:3306): Listening={0}, DB={1}, User={2}, EnvSource={3}, SessionTZ={4}, Now={5}" -f $summary.mariadb.port_3306_listening, $summary.mariadb.connected_db, $summary.mariadb.php_current_user, $summary.mariadb.php_env_source, $summary.mariadb.session_tz, $summary.mariadb.mysql_now)
-    Write-Host ("Python & AI   : OK={0}, Python={1}, XGBoost={2}, Flask={3}, Sklearn={4}, PhpPdoBridge={5}" -f $summary.python_ai_deps.ok, $summary.python_ai_deps.python_version, $summary.python_ai_deps.xgboost_version, $summary.python_ai_deps.flask_version, $summary.python_ai_deps.sklearn_version, $summary.python_ai_deps.php_pdo_bridge)
+    Write-Host ("Python & AI   : OK={0}, Python={1}, XGBoost={2}, Flask={3}, Waitress={4}, Sklearn={5}, PhpPdoBridge={6}" -f $summary.python_ai_deps.ok, $summary.python_ai_deps.python_version, $summary.python_ai_deps.xgboost_version, $summary.python_ai_deps.flask_version, $summary.python_ai_deps.waitress_version, $summary.python_ai_deps.sklearn_version, $summary.python_ai_deps.php_pdo_bridge)
     Write-Host ("Flask AI (:5000): Listening={0}, Status={1}, DB={2}, MySQLTZ={3}, ServerTime={4}, RoomTypes={5}" -f $summary.flask_ai.port_5000_listening, $summary.flask_ai.status, $summary.flask_ai.database_name, $summary.flask_ai.mysql_session_tz, $summary.flask_ai.server_time, $summary.flask_ai.total_room_types)
     Write-Host ("Security Surface: SecureDbEnv={0}, WebSecretIsolated={1}, FlaskLoopbackOnly={2}, IPNGatewayStaticOK={3}" -f $summary.security_surface.db_runtime_env_present, $summary.security_surface.web_secret_isolation.isolated_ok, $summary.security_surface.bind_interfaces.flask_5000.loopback_only, $summary.security_surface.vnpay_ipn_gateway.static_isolation_verified)
     Write-Host 'Windows Task Scheduler:'

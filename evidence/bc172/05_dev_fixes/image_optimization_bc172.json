@@ -1,0 +1,629 @@
+{
+  "artifact_id": "image_optimization_bc172",
+  "wave": "BC172 Wave 2B",
+  "engineer": "dev172b-img-perf",
+  "generated_at_utc": "2026-12-06T03:44:40Z",
+  "addressed_findings": [
+    "IMG-P0-01",
+    "IMG-P1-01",
+    "IMG-P2-01",
+    "IMG-P2-02"
+  ],
+  "snapshots_created_before_edits": {
+    "code_snapshot_dir": "backups/bc172_before_commercial_readiness/code_snapshot/booking_khach_san/",
+    "code_files_snapshotted": [
+      "booking_khach_san/assets/images/.htaccess",
+      "booking_khach_san/dat-phong-cua-toi.php",
+      "booking_khach_san/yeu-thich.php",
+      "booking_khach_san/khach-san-da-xem.php",
+      "booking_khach_san/uu-dai.php"
+    ],
+    "images_snapshot_dir": "backups/bc172_before_commercial_readiness/images_snapshot/booking_khach_san/assets/images/",
+    "images_snapshotted_count": 163,
+    "images_snapshotted_total_mb": 139.54
+  },
+  "task_1_license_metadata_htaccess_hardening": {
+    "finding_id": "IMG-P0-01",
+    "file_modified": "booking_khach_san/assets/images/.htaccess",
+    "has_utf8_bom": false,
+    "preserved_existing_rules": [
+      "Options -Indexes",
+      "php_flag engine off (mod_php, mod_php8, mod_php7)",
+      "<FilesMatch \"\\.(php|phtml|phar|php[3-8]|cgi|pl|py|sh)$\"> Require all denied",
+      "Header set X-Content-Type-Options \"nosniff\""
+    ],
+    "added_rule": "<FilesMatch \"(?i)\\.(json|md|txt|log)$\"> Require all denied </FilesMatch>",
+    "all_metadata_blocked_403": true,
+    "all_image_types_served_200": true,
+    "http_checks": {
+      "blocked_metadata_and_listing": [
+        {
+          "url": "http://localhost/BookingOne/assets/images/IMAGE_LICENSES.json",
+          "status_code": 403,
+          "content_type": "text/html; charset=iso-8859-1",
+          "x_content_type_options": "",
+          "content_length": 0
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/IMAGE_MANIFEST_R78_1.json",
+          "status_code": 403,
+          "content_type": "text/html; charset=iso-8859-1",
+          "x_content_type_options": "",
+          "content_length": 0
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/IMAGE_MANIFEST_R78_4.json",
+          "status_code": 403,
+          "content_type": "text/html; charset=iso-8859-1",
+          "x_content_type_options": "",
+          "content_length": 0
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/IMAGE_MANIFEST_R78_6.json",
+          "status_code": 403,
+          "content_type": "text/html; charset=iso-8859-1",
+          "x_content_type_options": "",
+          "content_length": 0
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/IMAGE_MANIFEST_R78_7.json",
+          "status_code": 403,
+          "content_type": "text/html; charset=iso-8859-1",
+          "x_content_type_options": "",
+          "content_length": 0
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/IMAGE_LICENSES.JSON",
+          "status_code": 403,
+          "content_type": "text/html; charset=iso-8859-1",
+          "x_content_type_options": "",
+          "content_length": 0
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/readme.md",
+          "status_code": 403,
+          "content_type": "text/html; charset=iso-8859-1",
+          "x_content_type_options": "",
+          "content_length": 0
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/notes.txt",
+          "status_code": 403,
+          "content_type": "text/html; charset=iso-8859-1",
+          "x_content_type_options": "",
+          "content_length": 0
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/debug.log",
+          "status_code": 403,
+          "content_type": "text/html; charset=iso-8859-1",
+          "x_content_type_options": "",
+          "content_length": 0
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/test.php",
+          "status_code": 403,
+          "content_type": "text/html; charset=iso-8859-1",
+          "x_content_type_options": "",
+          "content_length": 0
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/",
+          "status_code": 403,
+          "content_type": "text/html; charset=iso-8859-1",
+          "x_content_type_options": "",
+          "content_length": 0
+        }
+      ],
+      "allowed_image_assets": [
+        {
+          "url": "http://localhost/BookingOne/assets/images/rooms/hn_suite.jpg",
+          "status_code": 200,
+          "content_type": "image/jpeg",
+          "x_content_type_options": "nosniff",
+          "content_length": 89866
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/rooms/room_396/r81_1_r_02.png",
+          "status_code": 200,
+          "content_type": "image/png",
+          "x_content_type_options": "nosniff",
+          "content_length": 453568
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/rooms/phong2.png",
+          "status_code": 200,
+          "content_type": "image/png",
+          "x_content_type_options": "nosniff",
+          "content_length": 238091
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/rooms/phong4.png",
+          "status_code": 200,
+          "content_type": "image/png",
+          "x_content_type_options": "nosniff",
+          "content_length": 190935
+        },
+        {
+          "url": "http://localhost/BookingOne/assets/images/destinations/hanoi.webp",
+          "status_code": 200,
+          "content_type": "image/webp",
+          "x_content_type_options": "nosniff",
+          "content_length": 188348
+        }
+      ]
+    }
+  },
+  "task_2_public_catalog_image_optimization": {
+    "finding_id": "IMG-P1-01",
+    "threshold_bytes": 500000,
+    "public_oversized_before_count": 163,
+    "optimized_replaced_count": 163,
+    "skipped_not_smaller_count": 0,
+    "public_oversized_after_count": 0,
+    "total_bytes_before": 146317772,
+    "total_bytes_after": 38433787,
+    "total_bytes_saved": 107883985,
+    "total_mb_before": 139.54,
+    "total_mb_after": 36.65,
+    "total_mb_saved": 102.89,
+    "overall_reduction_pct": 73.73,
+    "breakdown_by_format": {
+      "jpeg_jpg": {
+        "count": 140,
+        "before_mb": 113.12,
+        "after_mb": 32.64,
+        "saved_mb": 80.48,
+        "reduction_pct": 71.14
+      },
+      "jpeg_in_png_preserved_filename_and_format": {
+        "count": 2,
+        "before_mb": 1.38,
+        "after_mb": 0.41,
+        "saved_mb": 0.97,
+        "reduction_pct": 70.42
+      },
+      "true_png_preserved_format": {
+        "count": 21,
+        "before_mb": 25.03,
+        "after_mb": 3.6,
+        "saved_mb": 21.43,
+        "reduction_pct": 85.62
+      }
+    },
+    "jpeg_in_png_details": [
+      {
+        "path": "assets/images/rooms/phong2.png",
+        "format": "JPEG",
+        "ext": ".png",
+        "orig_dims": [
+          3008,
+          2000
+        ],
+        "new_dims": [
+          1600,
+          1064
+        ],
+        "orig_bytes": 732423,
+        "new_bytes": 238091,
+        "saved_bytes": 494332,
+        "reduction_pct": 67.49,
+        "strategy": "jpeg_max1600_q82_progressive",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/rooms/phong4.png",
+        "format": "JPEG",
+        "ext": ".png",
+        "orig_dims": [
+          3812,
+          2412
+        ],
+        "new_dims": [
+          1600,
+          1012
+        ],
+        "orig_bytes": 718001,
+        "new_bytes": 190935,
+        "saved_bytes": 527066,
+        "reduction_pct": 73.41,
+        "strategy": "jpeg_max1600_q82_progressive",
+        "replaced": true
+      }
+    ],
+    "pillow_verify_and_load_passed": 163,
+    "pillow_verify_total": 163,
+    "pillow_verify_errors": [],
+    "db_path_integrity_check": {
+      "public_unique_local_paths_checked": 1081,
+      "public_missing_paths_count": 0,
+      "all_db_unique_local_paths_checked": 1457,
+      "all_db_missing_paths_count": 0
+    },
+    "disk_assets_images_summary_after": {
+      "total_image_files_on_disk": 1534,
+      "total_disk_mb_after": 297.58,
+      "remaining_over_500kb_nonpublic_or_orphan_only": 51
+    },
+    "top_15_savings": [
+      {
+        "path": "assets/images/rooms/room_396/r81_1_r_02.png",
+        "format": "PNG",
+        "ext": ".png",
+        "orig_dims": [
+          1600,
+          1280
+        ],
+        "new_dims": [
+          1120,
+          896
+        ],
+        "orig_bytes": 3294692,
+        "new_bytes": 453568,
+        "saved_bytes": 2841124,
+        "reduction_pct": 86.23,
+        "strategy": "png_max1120_fastoctree256_opt",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/hotels/hotel_295/r81_2_h_02.png",
+        "format": "PNG",
+        "ext": ".png",
+        "orig_dims": [
+          1600,
+          664
+        ],
+        "new_dims": [
+          1280,
+          531
+        ],
+        "orig_bytes": 1962421,
+        "new_bytes": 335645,
+        "saved_bytes": 1626776,
+        "reduction_pct": 82.9,
+        "strategy": "png_max1280_fastoctree256_opt",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/hotels/hotel_295/r81_2_h_03.png",
+        "format": "PNG",
+        "ext": ".png",
+        "orig_dims": [
+          1600,
+          664
+        ],
+        "new_dims": [
+          1280,
+          531
+        ],
+        "orig_bytes": 1897315,
+        "new_bytes": 321492,
+        "saved_bytes": 1575823,
+        "reduction_pct": 83.06,
+        "strategy": "png_max1280_fastoctree256_opt",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/hotels/hotel_234/r81_1_h_01.png",
+        "format": "PNG",
+        "ext": ".png",
+        "orig_dims": [
+          1600,
+          1199
+        ],
+        "new_dims": [
+          1280,
+          959
+        ],
+        "orig_bytes": 1750664,
+        "new_bytes": 274951,
+        "saved_bytes": 1475713,
+        "reduction_pct": 84.29,
+        "strategy": "png_max1280_fastoctree256_opt",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/rooms/room_375/r81_1_r_02.jpg",
+        "format": "JPEG",
+        "ext": ".jpg",
+        "orig_dims": [
+          2560,
+          1440
+        ],
+        "new_dims": [
+          1600,
+          900
+        ],
+        "orig_bytes": 1437870,
+        "new_bytes": 149464,
+        "saved_bytes": 1288406,
+        "reduction_pct": 89.61,
+        "strategy": "jpeg_max1600_q82_progressive",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/rooms/room_417/r81_1_r_01.jpg",
+        "format": "JPEG",
+        "ext": ".jpg",
+        "orig_dims": [
+          3021,
+          2638
+        ],
+        "new_dims": [
+          1600,
+          1397
+        ],
+        "orig_bytes": 1498561,
+        "new_bytes": 286396,
+        "saved_bytes": 1212165,
+        "reduction_pct": 80.89,
+        "strategy": "jpeg_max1600_q82_progressive",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/rooms/room_275/r81_1_r_02.png",
+        "format": "PNG",
+        "ext": ".png",
+        "orig_dims": [
+          1000,
+          667
+        ],
+        "new_dims": [
+          1000,
+          667
+        ],
+        "orig_bytes": 1408452,
+        "new_bytes": 198911,
+        "saved_bytes": 1209541,
+        "reduction_pct": 85.88,
+        "strategy": "png_max1280_fastoctree256_opt",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/hotels/hotel_277/r81_1_h_02.jpg",
+        "format": "JPEG",
+        "ext": ".jpg",
+        "orig_dims": [
+          2160,
+          1440
+        ],
+        "new_dims": [
+          1600,
+          1067
+        ],
+        "orig_bytes": 1490551,
+        "new_bytes": 283596,
+        "saved_bytes": 1206955,
+        "reduction_pct": 80.97,
+        "strategy": "jpeg_max1600_q82_progressive",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/rooms/ngu_hanh_son_garden_standard.jpg",
+        "format": "JPEG",
+        "ext": ".jpg",
+        "orig_dims": [
+          6266,
+          4178
+        ],
+        "new_dims": [
+          1600,
+          1067
+        ],
+        "orig_bytes": 1288314,
+        "new_bytes": 126802,
+        "saved_bytes": 1161512,
+        "reduction_pct": 90.16,
+        "strategy": "jpeg_max1600_q82_progressive",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/rooms/room_459/r81_1_r_02.jpg",
+        "format": "JPEG",
+        "ext": ".jpg",
+        "orig_dims": [
+          2160,
+          1440
+        ],
+        "new_dims": [
+          1600,
+          1067
+        ],
+        "orig_bytes": 1362589,
+        "new_bytes": 215088,
+        "saved_bytes": 1147501,
+        "reduction_pct": 84.21,
+        "strategy": "jpeg_max1600_q82_progressive",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/rooms/room_384/r81_1_r_02.jpg",
+        "format": "JPEG",
+        "ext": ".jpg",
+        "orig_dims": [
+          5760,
+          3840
+        ],
+        "new_dims": [
+          1600,
+          1067
+        ],
+        "orig_bytes": 1293475,
+        "new_bytes": 148209,
+        "saved_bytes": 1145266,
+        "reduction_pct": 88.54,
+        "strategy": "jpeg_max1600_q82_progressive",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/rooms/room_262/r81_1_r_02.png",
+        "format": "PNG",
+        "ext": ".png",
+        "orig_dims": [
+          1000,
+          666
+        ],
+        "new_dims": [
+          1000,
+          666
+        ],
+        "orig_bytes": 1285986,
+        "new_bytes": 142181,
+        "saved_bytes": 1143805,
+        "reduction_pct": 88.94,
+        "strategy": "png_max1280_fastoctree256_opt",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/rooms/room_263/r81_1_r_02.png",
+        "format": "PNG",
+        "ext": ".png",
+        "orig_dims": [
+          1000,
+          667
+        ],
+        "new_dims": [
+          1000,
+          667
+        ],
+        "orig_bytes": 1256105,
+        "new_bytes": 134671,
+        "saved_bytes": 1121434,
+        "reduction_pct": 89.28,
+        "strategy": "png_max1280_fastoctree256_opt",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/rooms/room_399/r81_1_r_02.png",
+        "format": "PNG",
+        "ext": ".png",
+        "orig_dims": [
+          1000,
+          665
+        ],
+        "new_dims": [
+          1000,
+          665
+        ],
+        "orig_bytes": 1296125,
+        "new_bytes": 189410,
+        "saved_bytes": 1106715,
+        "reduction_pct": 85.39,
+        "strategy": "png_max1280_fastoctree256_opt",
+        "replaced": true
+      },
+      {
+        "path": "assets/images/rooms/room_368/r81_1_r_02.jpg",
+        "format": "JPEG",
+        "ext": ".jpg",
+        "orig_dims": [
+          5405,
+          3603
+        ],
+        "new_dims": [
+          1600,
+          1067
+        ],
+        "orig_bytes": 1245480,
+        "new_bytes": 151104,
+        "saved_bytes": 1094376,
+        "reduction_pct": 87.87,
+        "strategy": "jpeg_max1600_q82_progressive",
+        "replaced": true
+      }
+    ]
+  },
+  "task_3_missing_local_avatars_fix": {
+    "finding_id": "IMG-P2-02",
+    "db_table_checked": "NGUOIDUNG.Anh_Dai_Dien (read-only)",
+    "missing_local_avatars_before": 2,
+    "missing_local_avatars_after": 0,
+    "avatars_generated": [
+      {
+        "path": "assets/images/admin/avatar-admin.jpg",
+        "size_bytes": 9621,
+        "dims": [
+          256,
+          256
+        ],
+        "format": "JPEG"
+      },
+      {
+        "path": "assets/images/admin/avatar-staff.jpg",
+        "size_bytes": 8923,
+        "dims": [
+          256,
+          256
+        ],
+        "format": "JPEG"
+      }
+    ],
+    "all_avatars_http_200": true,
+    "http_checks": [
+      {
+        "url": "http://localhost/BookingOne/assets/images/admin/avatar-admin.jpg",
+        "status_code": 200,
+        "content_type": "image/jpeg",
+        "x_content_type_options": "nosniff",
+        "content_length": 9621
+      },
+      {
+        "url": "http://localhost/BookingOne/assets/images/admin/avatar-staff.jpg",
+        "status_code": 200,
+        "content_type": "image/jpeg",
+        "x_content_type_options": "nosniff",
+        "content_length": 8923
+      }
+    ]
+  },
+  "task_4_lazy_loading_and_php_lint": {
+    "finding_id": "IMG-P2-01",
+    "php_files_checked": 4,
+    "php_files_modified": 3,
+    "img_tags_updated_with_lazy_async": 3,
+    "all_php_lint_passed": true,
+    "all_zero_utf8_bom": true,
+    "files": [
+      {
+        "file": "booking_khach_san/dat-phong-cua-toi.php",
+        "php_lint_exit_code": 0,
+        "php_lint_output": "No syntax errors detected in D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san\\dat-phong-cua-toi.php",
+        "has_utf8_bom": false,
+        "img_tag_count": 1,
+        "img_tags_with_lazy_and_async": 0,
+        "modified": true,
+        "note": "Added loading=\"lazy\" decoding=\"async\" to looped card <img> tag."
+      },
+      {
+        "file": "booking_khach_san/yeu-thich.php",
+        "php_lint_exit_code": 0,
+        "php_lint_output": "No syntax errors detected in D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san\\yeu-thich.php",
+        "has_utf8_bom": false,
+        "img_tag_count": 1,
+        "img_tags_with_lazy_and_async": 0,
+        "modified": true,
+        "note": "Added loading=\"lazy\" decoding=\"async\" to looped card <img> tag."
+      },
+      {
+        "file": "booking_khach_san/khach-san-da-xem.php",
+        "php_lint_exit_code": 0,
+        "php_lint_output": "No syntax errors detected in D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san\\khach-san-da-xem.php",
+        "has_utf8_bom": false,
+        "img_tag_count": 1,
+        "img_tags_with_lazy_and_async": 0,
+        "modified": true,
+        "note": "Added loading=\"lazy\" decoding=\"async\" to looped card <img> tag."
+      },
+      {
+        "file": "booking_khach_san/uu-dai.php",
+        "php_lint_exit_code": 0,
+        "php_lint_output": "No syntax errors detected in D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san\\uu-dai.php",
+        "has_utf8_bom": false,
+        "img_tag_count": 0,
+        "img_tags_with_lazy_and_async": 0,
+        "modified": false,
+        "note": "No <img> tags exist in uu-dai.php (CSS/FontAwesome voucher cards only); verified clean with php -l and 0 BOM."
+      }
+    ]
+  }
+}

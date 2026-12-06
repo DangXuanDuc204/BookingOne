@@ -869,6 +869,285 @@ def test_t_ai_01_radius_km_generous_and_subset_accurate_counts_and_message():
 
 
 # =============================================================================
+# 3d. [BC172] Security (pymysql / zero CLI argv password), Past Check-in 400,
+#     over_budget Flag & Strict Bao_Gom_Trong_Gia_Phong=1 Exclusion
+# =============================================================================
+
+
+def test_bc172_pymysql_installed_and_zero_cli_password_argv_leak():
+    import pymysql  # noqa: F401
+
+    req_txt = (PROJECT_ROOT / "requirements.txt").read_text(encoding="utf-8")
+    assert "pymysql" in req_txt.lower(), "pymysql must be declared in BookingOne_AI/requirements.txt"
+
+    for fname in ("api_goi_y.py", "goi_y_theo_noi_dung.py", "goi_y_dich_vu.py"):
+        src = (PROJECT_ROOT / "src" / fname).read_text(encoding="utf-8")
+        assert "$argv[4]" not in src, f"DB password must not be read from CLI $argv[4] in {fname}"
+        assert "db_user, db_pass]" not in src, f"db_pass must not be passed in subprocess argv in {fname}"
+
+
+def test_bc172_past_checkin_rejected_http_400_on_recommendations():
+    from datetime import date, timedelta
+    from src.goi_y_theo_noi_dung import get_business_today_ymd
+
+    today_ymd = get_business_today_ymd()
+    today_d = date.fromisoformat(today_ymd)
+    yesterday_ymd = (today_d - timedelta(days=1)).isoformat()
+    tomorrow_ymd = (today_d + timedelta(days=1)).isoformat()
+
+    app = create_app()
+    client = app.test_client()
+
+    # Historical date 2020-01-01 must return HTTP 400 with status_code="past_checkin_date"
+    resp_old = client.post("/api/recommendations", json={
+        "checkin": "2020-01-01",
+        "checkout": "2020-01-02",
+        "adults": 2,
+        "rooms": 1,
+        "mode": "auto",
+    })
+    assert resp_old.status_code == 400
+    body_old = resp_old.get_json()
+    assert body_old["success"] is False
+    assert body_old["status_code"] == "past_checkin_date"
+    assert body_old["error_code"] == "past_checkin_date"
+
+    # Yesterday in Asia/Ho_Chi_Minh must also return HTTP 400
+    resp_yest = client.post("/api/recommendations", json={
+        "checkin": yesterday_ymd,
+        "checkout": today_ymd,
+        "adults": 2,
+        "rooms": 1,
+        "mode": "bookable",
+    })
+    assert resp_yest.status_code == 400
+    assert resp_yest.get_json()["status_code"] == "past_checkin_date"
+
+    # Today -> tomorrow is valid (HTTP 200)
+    resp_today = client.post("/api/recommendations", json={
+        "checkin": today_ymd,
+        "checkout": tomorrow_ymd,
+        "adults": 2,
+        "rooms": 1,
+        "mode": "bookable",
+    })
+    assert resp_today.status_code == 200
+    assert resp_today.get_json()["success"] is True
+
+
+def test_bc172_over_budget_flag_on_soft_budget_recommendations():
+    from datetime import date, timedelta
+    from src.goi_y_theo_noi_dung import get_business_today_ymd
+
+    base_d = date.fromisoformat(get_business_today_ymd())
+    d_in = (base_d + timedelta(days=14)).isoformat()
+    d_out = (base_d + timedelta(days=15)).isoformat()
+
+    app = create_app()
+    client = app.test_client()
+
+    # Low soft budget (400k/night): all active rooms (429k..3.2M) must expose over_budget=True
+    resp_low = client.post("/api/recommendations", json={
+        "checkin": d_in,
+        "checkout": d_out,
+        "adults": 2,
+        "rooms": 1,
+        "budget": 400000,
+        "mode": "bookable",
+        "top_n": 10,
+    })
+    assert resp_low.status_code == 200
+    body_low = resp_low.get_json()
+    assert body_low["configured_weights"] == {
+        "content": 0.40,
+        "price": 0.25,
+        "distance": 0.20,
+        "amenity": 0.15,
+    }
+    recs_low = body_low["recommendations"]
+    assert len(recs_low) >= 1
+    for item in recs_low:
+        assert isinstance(item["over_budget"], bool)
+        if item["actual_price_vnd"] is not None and item["actual_price_vnd"] > 400000:
+            assert item["over_budget"] is True
+            assert item["over_budget_ratio"] is not None and item["over_budget_ratio"] > 1.0
+
+    # Mid budget (2,000,000/night): rooms <= 2M have over_budget=False, rooms > 2M have over_budget=True
+    resp_mid = client.post("/api/recommendations", json={
+        "checkin": d_in,
+        "checkout": d_out,
+        "adults": 2,
+        "rooms": 1,
+        "budget_max": 2000000,
+        "mode": "bookable",
+        "top_n": 10,
+    })
+    assert resp_mid.status_code == 200
+    recs_mid = resp_mid.get_json()["recommendations"]
+    assert any(it["over_budget"] is False for it in recs_mid)
+    assert any(it["over_budget"] is True for it in recs_mid)
+    for item in recs_mid:
+        if item["actual_price_vnd"] is not None:
+            expected_over = float(item["actual_price_vnd"]) > 2000000.0
+            assert item["over_budget"] is expected_over
+
+
+def test_bc172_service_recommendations_excludes_included_in_room_rate_and_respects_budget():
+    # 1) Isolated unit/API check: Bao_Gom_Trong_Gia_Phong=1 on KHACHSAN_DICHVU must NEVER leak
+    #    into ranked_services even when LOAI_PHONG_DICHVU has an override row with Bao_Gom_Trong_Gia_Phong=0
+    svc_catalog = {
+        "services": [
+            {
+                "Ma_Dich_Vu": 97,
+                "Ten_Dich_Vu": "Bữa sáng Buffet tiêu chuẩn",
+                "Mo_Ta": "Đã bao gồm trong giá phòng",
+                "Loai_Dich_Vu": "an_uong",
+                "Don_Vi_Tinh": "người/đêm",
+                "Ma_Tien_Nghi_Lien_Ket": None,
+                "Trang_Thai": "active",
+                "Trang_Thai_Xac_Minh": "da_xac_minh",
+                "Nguon_Xac_Minh_URL": "internal://test/breakfast",
+            },
+            {
+                "Ma_Dich_Vu": 93,
+                "Ten_Dich_Vu": "Đưa đón sân bay nội bộ",
+                "Mo_Ta": "Xe riêng đưa đón sân bay",
+                "Loai_Dich_Vu": "di_chuyen",
+                "Don_Vi_Tinh": "chuyến",
+                "Ma_Tien_Nghi_Lien_Ket": None,
+                "Trang_Thai": "active",
+                "Trang_Thai_Xac_Minh": "da_xac_minh",
+                "Nguon_Xac_Minh_URL": "internal://test/airport",
+            },
+            {
+                "Ma_Dich_Vu": 94,
+                "Ten_Dich_Vu": "Giặt ủi nhanh trong ngày",
+                "Mo_Ta": "Giặt ủi tiện lợi",
+                "Loai_Dich_Vu": "tien_ich",
+                "Don_Vi_Tinh": "kg",
+                "Ma_Tien_Nghi_Lien_Ket": None,
+                "Trang_Thai": "active",
+                "Trang_Thai_Xac_Minh": "da_xac_minh",
+                "Nguon_Xac_Minh_URL": "internal://test/laundry",
+            },
+        ],
+        "hotel_services": [
+            {
+                "Ma_KS_Dich_Vu": 1,
+                "Ma_Khach_San": 1,
+                "Ma_Dich_Vu": 97,
+                "Gia_Dich_Vu": 0.0,
+                "Mien_Phi": 1,
+                "Bao_Gom_Trong_Gia_Phong": 1,
+                "Ap_Dung_Tu_So_Nguoi": 1,
+                "Trang_Thai": "active",
+                "Trang_Thai_Xac_Minh": "da_xac_minh",
+                "Nguon_Xac_Minh_URL": "internal://test/breakfast",
+            },
+            {
+                "Ma_KS_Dich_Vu": 2,
+                "Ma_Khach_San": 1,
+                "Ma_Dich_Vu": 93,
+                "Gia_Dich_Vu": 300000.0,
+                "Mien_Phi": 0,
+                "Bao_Gom_Trong_Gia_Phong": 0,
+                "Ap_Dung_Tu_So_Nguoi": 1,
+                "Trang_Thai": "active",
+                "Trang_Thai_Xac_Minh": "da_xac_minh",
+                "Nguon_Xac_Minh_URL": "internal://test/airport",
+            },
+            {
+                "Ma_KS_Dich_Vu": 3,
+                "Ma_Khach_San": 1,
+                "Ma_Dich_Vu": 94,
+                "Gia_Dich_Vu": 70000.0,
+                "Mien_Phi": 0,
+                "Bao_Gom_Trong_Gia_Phong": 0,
+                "Ap_Dung_Tu_So_Nguoi": 1,
+                "Trang_Thai": "active",
+                "Trang_Thai_Xac_Minh": "da_xac_minh",
+                "Nguon_Xac_Minh_URL": "internal://test/laundry",
+            },
+        ],
+        "room_services": [
+            {
+                "Ma_LP_Dich_Vu": 10,
+                "Ma_Loai_Phong": 1,
+                "Ma_Dich_Vu": 97,
+                "Gia_Dich_Vu": 150000.0,
+                "Mien_Phi": 0,
+                "Bao_Gom_Trong_Gia_Phong": 0,
+                "Trang_Thai": "active",
+            }
+        ],
+        "hotel_amenities": [],
+        "room_amenities": [],
+        "inventory": [],
+        "active_late_checkout_bookings": [],
+    }
+    app_mock = create_app(
+        catalog_loader=build_test_bookable_catalog,
+        service_catalog_loader=lambda: svc_catalog,
+    )
+    client_mock = app_mock.test_client()
+
+    r_low = client_mock.post("/api/service-recommendations", json={
+        "hotel_id": 1,
+        "room_type_id": 1,
+        "adults": 2,
+        "children": 0,
+        "nights": 2,
+        "trip_type": "cap_doi",
+        "service_budget": 100000,
+        "top_k": 10,
+    })
+    assert r_low.status_code == 200
+    j_low = r_low.get_json()
+    ranked_ids = [s["service_id"] for s in j_low["ranked_services"]]
+    included_ids = [s["service_id"] for s in j_low["included_services"]]
+    assert 97 not in ranked_ids, "Bao_Gom_Trong_Gia_Phong=1 service #97 must NEVER appear in ranked_services"
+    assert 97 in included_ids, "Included service #97 must appear in included_services"
+
+    svc93_low = next(s for s in j_low["ranked_services"] if s["service_id"] == 93)
+    svc94_low = next(s for s in j_low["ranked_services"] if s["service_id"] == 94)
+    assert svc93_low["over_service_budget"] is True
+    assert svc94_low["over_service_budget"] is False
+
+    r_high = client_mock.post("/api/service-recommendations", json={
+        "hotel_id": 1,
+        "room_type_id": 1,
+        "adults": 2,
+        "children": 0,
+        "nights": 2,
+        "trip_type": "cap_doi",
+        "service_budget": 400000,
+        "top_k": 10,
+    })
+    assert r_high.status_code == 200
+    svc93_high = next(s for s in r_high.get_json()["ranked_services"] if s["service_id"] == 93)
+    assert svc93_high["over_service_budget"] is False
+    assert svc93_high["score"] > svc93_low["score"]
+
+    # 2) Live MySQL check on KS #1: #97 Buffet Breakfast must be excluded from ranked_services
+    app_live = create_app()
+    r_live = app_live.test_client().post("/api/service-recommendations", json={
+        "hotel_id": 1,
+        "room_type_id": 1,
+        "adults": 2,
+        "children": 0,
+        "nights": 2,
+        "trip_type": "cap_doi",
+        "service_budget": 150000,
+        "top_k": 10,
+    })
+    assert r_live.status_code == 200
+    j_live = r_live.get_json()
+    assert all(s["included_in_room_rate"] is False for s in j_live["ranked_services"])
+    assert 97 not in [s["service_id"] for s in j_live["ranked_services"]]
+    assert 97 in [s["service_id"] for s in j_live["included_services"]]
+
+
+# =============================================================================
 # 4. Code Hygiene: 100% py_compile & 0 UTF-8 BOM
 # =============================================================================
 

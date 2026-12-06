@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T01:28:47+07:00",
+  "generated_at": "2026-12-06T12:22:26+07:00",
   "test_run_id": "BC170_E2E_20261205",
   "scenarios": [
     {
@@ -63,5 +63,12 @@
     "vnpay_live_external_s2s": "BLOCKED_EXTERNAL (localhost IPN offline; VNPAY Sandbox QueryDR API returns HTTP 200 vnp_ResponseCode=99 server-side)",
     "smtp_live_audit": "PASS (EMAIL_LOG 20/20 sent, 6 BC170 live emails, live STARTTLS/AUTH verified)",
     "oauth_audit": "PASS_INTERNAL (302 redirect + CSRF state + cancel/tamper guards) / BLOCKED_EXTERNAL (interactive Google login)"
+  },
+  "bc172_5ai_independent_e2e": {
+    "qa_customer_172": "29/29 PASS (14 PNGs, #665 + svc #96 + msg #9 + ticket LH-20261206-98B8 + return-loop + clean cancel)",
+    "qa_hotel_admin_172": "13/14 -> 14/14 post-DEF-HADM-01 retest (8 PNGs, reply #10, 12/12 RBAC 403)",
+    "qa_operator_172": "14/14 PASS (6 PNGs, ticket LH-20261206-98B8 replied, 3/3 RBAC 403)",
+    "qa_admin_super_172": "16/16 PASS (8 PNGs, admin/he-thong/ live AI+Scheduler+Email+Audit)",
+    "qa_director_172_and_w4": "6/6 QA defects fixed & visually retested + 5/5 Wave 4 UI PNGs + 96/96 concurrent load 200 OK + 56/56 pytest + 72/72 php -l"
   }
 }

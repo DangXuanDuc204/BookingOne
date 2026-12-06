@@ -7,6 +7,9 @@
  */
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../includes/auth.php';
+if (is_file(__DIR__ . '/../../includes/datetime-functions.php')) {
+    require_once __DIR__ . '/../../includes/datetime-functions.php';
+}
 require_once __DIR__ . '/../../includes/booking-ops-functions.php';
 require_once __DIR__ . '/../../includes/booking-management-functions.php';
 if (is_file(__DIR__ . '/../../includes/data-scope-functions.php')) {
@@ -22,6 +25,26 @@ $db        = (new Database())->getConnection();
 $actorId   = currentUserId();
 $actorRole = currentUserRole();
 $csrf      = generateCsrfToken();
+
+// [BC172 Wave 4 / WR-ADM-014] Defensive check for additive YEU_CAU_GIA_HAN table
+$hasExtReqTable = false;
+try {
+    $hasExtReqTable = (bool)$db->query("SHOW TABLES LIKE 'YEU_CAU_GIA_HAN'")->fetchColumn();
+} catch (Throwable $tblErr) {
+    $hasExtReqTable = false;
+}
+
+if (!function_exists('boOpsGetExtensionStatusMeta')) {
+    function boOpsGetExtensionStatusMeta(string $status): array
+    {
+        return match (strtolower(trim($status))) {
+            'da_hoan_tat' => ['label' => 'Đã hoàn tất', 'badge_class' => 'ha-badge--green', 'icon' => 'fa-circle-check'],
+            'da_duyet'    => ['label' => 'Đã duyệt',    'badge_class' => 'ha-badge--blue',  'icon' => 'fa-thumbs-up'],
+            'tu_choi'     => ['label' => 'Từ chối',     'badge_class' => 'ha-badge--red',   'icon' => 'fa-ban'],
+            default       => ['label' => 'Chờ duyệt',   'badge_class' => 'ha-badge--amber', 'icon' => 'fa-clock'],
+        };
+    }
+}
 
 $actionSuccess = '';
 $actionError   = '';
@@ -88,6 +111,370 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         http_response_code((int)$ctrlRes['http_status']);
                     }
                     $actionError = (string)($ctrlRes['message'] ?? 'Không thể thực hiện quét giữ chỗ quá hạn.');
+                }
+            }
+        } elseif (in_array($action, ['approve_extension_request', 'mark_extension_approved', 'reject_extension_request'], true)) {
+            $requestId = (int)($_POST['request_id'] ?? 0);
+            if (!in_array($actorRole, ['operator', 'admin', 'super_admin'], true)) {
+                http_response_code(403);
+                $actionError = 'Bạn không có quyền xét duyệt yêu cầu gia hạn lưu trú.';
+            } elseif (!$hasExtReqTable) {
+                http_response_code(503);
+                $actionError = 'Bảng quản lý yêu cầu gia hạn lưu trú chưa sẵn sàng trên cơ sở dữ liệu.';
+            } elseif ($requestId <= 0) {
+                http_response_code(400);
+                $actionError = 'Mã yêu cầu gia hạn không hợp lệ.';
+            } elseif ($action === 'reject_extension_request') {
+                if ($lyDo === '' || mb_strlen($lyDo, 'UTF-8') < 5) {
+                    http_response_code(400);
+                    $actionError = 'Khi từ chối yêu cầu gia hạn, vui lòng nhập lý do tối thiểu 5 ký tự.';
+                } else {
+                    try {
+                        $db->beginTransaction();
+                        $stReq = $db->prepare('SELECT * FROM YEU_CAU_GIA_HAN WHERE Ma_Yeu_Cau = :rid LIMIT 1 FOR UPDATE');
+                        $stReq->execute([':rid' => $requestId]);
+                        $reqRow = $stReq->fetch(PDO::FETCH_ASSOC);
+                        if (!$reqRow) {
+                            $db->rollBack();
+                            http_response_code(404);
+                            $actionError = 'Không tìm thấy yêu cầu gia hạn #' . $requestId . '.';
+                        } elseif (!in_array((string)$reqRow['Trang_Thai'], ['cho_duyet', 'da_duyet'], true)) {
+                            $db->rollBack();
+                            http_response_code(409);
+                            $actionError = 'Yêu cầu gia hạn #' . $requestId . ' đã ở trạng thái kết thúc, không thể từ chối lại.';
+                        } else {
+                            $prevNote = trim((string)($reqRow['Ghi_Chu'] ?? ''));
+                            $newNote  = ($prevNote !== '' ? ($prevNote . ' | ') : '') . 'Từ chối (' . date('d/m/Y H:i') . '): ' . mb_substr($lyDo, 0, 300, 'UTF-8');
+                            $db->prepare("
+                                UPDATE YEU_CAU_GIA_HAN
+                                SET Trang_Thai = 'tu_choi',
+                                    Ma_Nguoi_Xu_Ly = :uid,
+                                    Ghi_Chu = :note,
+                                    Ngay_Cap_Nhat = NOW()
+                                WHERE Ma_Yeu_Cau = :rid
+                            ")->execute([
+                                ':uid'  => $actorId,
+                                ':note' => $newNote,
+                                ':rid'  => $requestId,
+                            ]);
+                            $db->commit();
+                            $actionSuccess = 'Đã từ chối yêu cầu gia hạn #' . $requestId . '.';
+                        }
+                    } catch (Throwable $rejErr) {
+                        if ($db->inTransaction()) {
+                            $db->rollBack();
+                        }
+                        http_response_code(500);
+                        error_log('[WR-ADM-014] reject_extension_request error: ' . $rejErr->getMessage());
+                        $actionError = 'Không thể từ chối yêu cầu gia hạn. Vui lòng thử lại.';
+                    }
+                }
+            } elseif ($action === 'mark_extension_approved') {
+                try {
+                    $db->beginTransaction();
+                    $stReq = $db->prepare('SELECT * FROM YEU_CAU_GIA_HAN WHERE Ma_Yeu_Cau = :rid LIMIT 1 FOR UPDATE');
+                    $stReq->execute([':rid' => $requestId]);
+                    $reqRow = $stReq->fetch(PDO::FETCH_ASSOC);
+                    if (!$reqRow) {
+                        $db->rollBack();
+                        http_response_code(404);
+                        $actionError = 'Không tìm thấy yêu cầu gia hạn #' . $requestId . '.';
+                    } elseif ((string)$reqRow['Trang_Thai'] !== 'cho_duyet') {
+                        $db->rollBack();
+                        http_response_code(409);
+                        $actionError = 'Chỉ có thể chấp thuận yêu cầu gia hạn đang ở trạng thái Chờ duyệt.';
+                    } else {
+                        $staffNote = $lyDo !== '' ? mb_substr($lyDo, 0, 300, 'UTF-8') : 'Đã duyệt yêu cầu (chờ áp dụng/đối soát khách sạn)';
+                        $prevNote  = trim((string)($reqRow['Ghi_Chu'] ?? ''));
+                        $newNote   = ($prevNote !== '' ? ($prevNote . ' | ') : '') . 'Đã duyệt (' . date('d/m/Y H:i') . '): ' . $staffNote;
+                        $db->prepare("
+                            UPDATE YEU_CAU_GIA_HAN
+                            SET Trang_Thai = 'da_duyet',
+                                Ma_Nguoi_Xu_Ly = :uid,
+                                Ghi_Chu = :note,
+                                Ngay_Cap_Nhat = NOW()
+                            WHERE Ma_Yeu_Cau = :rid
+                        ")->execute([
+                            ':uid'  => $actorId,
+                            ':note' => $newNote,
+                            ':rid'  => $requestId,
+                        ]);
+                        $db->commit();
+                        $actionSuccess = 'Đã chuyển yêu cầu gia hạn #' . $requestId . ' sang trạng thái Đã duyệt.';
+                    }
+                } catch (Throwable $appErr) {
+                    if ($db->inTransaction()) {
+                        $db->rollBack();
+                    }
+                    http_response_code(500);
+                    error_log('[WR-ADM-014] mark_extension_approved error: ' . $appErr->getMessage());
+                    $actionError = 'Không thể cập nhật trạng thái duyệt yêu cầu gia hạn.';
+                }
+            } else {
+                // approve_extension_request: duyệt & áp dụng nguyên tử gia hạn vào DATPHONG + PHONG_TON + LICH_SU_HO_TRO_DON -> da_hoan_tat
+                try {
+                    $db->beginTransaction();
+                    $stReq = $db->prepare('SELECT * FROM YEU_CAU_GIA_HAN WHERE Ma_Yeu_Cau = :rid LIMIT 1 FOR UPDATE');
+                    $stReq->execute([':rid' => $requestId]);
+                    $reqRow = $stReq->fetch(PDO::FETCH_ASSOC);
+                    if (!$reqRow) {
+                        $db->rollBack();
+                        http_response_code(404);
+                        $actionError = 'Không tìm thấy yêu cầu gia hạn #' . $requestId . '.';
+                    } elseif (!in_array((string)$reqRow['Trang_Thai'], ['cho_duyet', 'da_duyet'], true)) {
+                        $db->rollBack();
+                        http_response_code(409);
+                        $actionError = 'Yêu cầu gia hạn #' . $requestId . ' đã được hoàn tất hoặc từ chối trước đó.';
+                    } else {
+                        $reqBid      = (int)$reqRow['Ma_Dat_Phong'];
+                        $newCheckout = substr(trim((string)$reqRow['Ngay_Tra_Moi']), 0, 10);
+
+                        $stDp = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :bid LIMIT 1 FOR UPDATE');
+                        $stDp->execute([':bid' => $reqBid]);
+                        $dpExt = $stDp->fetch(PDO::FETCH_ASSOC);
+
+                        if (!$dpExt || !in_array((string)$dpExt['Trang_Thai_Dat_Phong'], ['da_xac_nhan', 'da_nhan_phong'], true)) {
+                            $db->rollBack();
+                            http_response_code(409);
+                            $actionError = 'Đơn #' . $reqBid . ' không còn ở trạng thái Đã xác nhận hoặc Đang lưu trú để áp dụng gia hạn.';
+                        } else {
+                            $oldCheckinDb  = substr((string)$dpExt['Ngay_Nhan_Phong'], 0, 10);
+                            $oldCheckoutDb = substr((string)$dpExt['Ngay_Tra_Phong'], 0, 10);
+                            $validRange = true;
+                            if ($newCheckout <= $oldCheckoutDb) {
+                                $validRange = false;
+                            } elseif (function_exists('boValidateStayDateRange')) {
+                                $rv = boValidateStayDateRange($oldCheckinDb, $newCheckout, true);
+                                $validRange = !empty($rv['valid']);
+                            }
+                            if (!$validRange) {
+                                $db->rollBack();
+                                http_response_code(409);
+                                $actionError = 'Ngày trả phòng đề xuất (' . admFormatDate($newCheckout) . ') không còn hợp lệ so với ngày trả hiện tại (' . admFormatDate($oldCheckoutDb) . ').';
+                            } else {
+                                $stRm = $db->prepare("
+                                    SELECT Ma_Dat_Phong_Phong, Ma_Loai_Phong, Gia_Moi_Dem, So_Luong_Phong, Thanh_Tien
+                                    FROM DATPHONG_PHONG
+                                    WHERE Ma_Dat_Phong = :bid
+                                    ORDER BY Ma_Dat_Phong_Phong ASC
+                                    FOR UPDATE
+                                ");
+                                $stRm->execute([':bid' => $reqBid]);
+                                $rmRows = $stRm->fetchAll(PDO::FETCH_ASSOC);
+                                if (empty($rmRows)) {
+                                    $db->rollBack();
+                                    http_response_code(409);
+                                    $actionError = 'Đơn #' . $reqBid . ' thiếu chi tiết hạng phòng, không thể áp dụng gia hạn.';
+                                } else {
+                                    $soDemThem = max(1, (int)((strtotime($newCheckout) - strtotime($oldCheckoutDb)) / 86400));
+                                    $soDemMoi  = max(1, (int)((strtotime($newCheckout) - strtotime($oldCheckinDb)) / 86400));
+                                    $hasExplicitLc = function_exists('boBookingHasExplicitLateCheckout') && boBookingHasExplicitLateCheckout($db, $reqBid);
+                                    $tienGiaHan = 0.0;
+                                    $rmUpdates  = [];
+                                    $applyBlock = '';
+
+                                    foreach ($rmRows as $rRow) {
+                                        $rtId    = (int)($rRow['Ma_Loai_Phong'] ?? 0);
+                                        $soPhong = max(1, (int)($rRow['So_Luong_Phong'] ?? 1));
+                                        $pCalc   = calculateMultiNightRoomPrice($db, $rtId, $oldCheckoutDb, $newCheckout, $soPhong);
+                                        if (empty($pCalc['ok'])) {
+                                            $applyBlock = 'Một số đêm gia hạn chưa có lịch giá hợp lệ (' . (string)($pCalc['message'] ?? 'thiếu giá phòng') . ').';
+                                            break;
+                                        }
+                                        $avChk = checkRoomAvailability($db, $rtId, $oldCheckoutDb, $newCheckout, $soPhong, true, $reqBid);
+                                        if (empty($avChk['available']) || !decreaseInventory($db, $rtId, $oldCheckoutDb, $newCheckout, $soPhong, $reqBid)) {
+                                            $applyBlock = 'Không đủ tồn phòng trống cho khoảng ngày gia hạn ' . admFormatDateRange($oldCheckoutDb, $newCheckout) . '.';
+                                            break;
+                                        }
+                                        confirmHeldInventory($db, $rtId, $oldCheckoutDb, $newCheckout, $soPhong);
+                                        if ($hasExplicitLc && function_exists('boAssertLateCheckoutCapacityWithLock')) {
+                                            $lcEval = boAssertLateCheckoutCapacityWithLock($db, $rtId, $newCheckout, $soPhong, $reqBid);
+                                            if (empty($lcEval['ok'])) {
+                                                $applyBlock = 'Không đủ quỹ phòng quay vòng cho dịch vụ Trả phòng muộn 15:00 vào ngày ' . admFormatDate($newCheckout) . '.';
+                                                break;
+                                            }
+                                        }
+                                        $rmExt = round((float)($pCalc['room_total'] ?? 0), 2);
+                                        $tienGiaHan = round($tienGiaHan + $rmExt, 2);
+                                        $rmUpdates[] = [
+                                            'dpp_id'            => (int)$rRow['Ma_Dat_Phong_Phong'],
+                                            'so_phong'          => $soPhong,
+                                            'thanh_tien_moi'    => round((float)$rRow['Thanh_Tien'] + $rmExt, 2),
+                                            'nightly_breakdown' => (array)($pCalc['nightly_breakdown'] ?? []),
+                                        ];
+                                    }
+
+                                    if ($applyBlock !== '') {
+                                        $db->rollBack();
+                                        http_response_code(409);
+                                        $actionError = 'Không thể áp dụng tự động yêu cầu gia hạn #' . $requestId . ': ' . $applyBlock . ' Bạn có thể cập nhật giá/tồn phòng trước hoặc dùng nút "Duyệt chờ xử lý" / "Từ chối".';
+                                    } else {
+                                        $taxFeePct = 10.0;
+                                        try {
+                                            $stTxPct = $db->prepare("
+                                                SELECT COALESCE(dt.Ty_Le_Thue_VAT, 10.00) + COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00)
+                                                FROM KHACHSAN ks
+                                                LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = ks.Ma_Doi_Tac
+                                                WHERE ks.Ma_Khach_San = :hid
+                                                LIMIT 1
+                                            ");
+                                            $stTxPct->execute([':hid' => (int)$dpExt['Ma_Khach_San']]);
+                                            $rawPct = $stTxPct->fetchColumn();
+                                            if ($rawPct !== false && is_numeric($rawPct)) {
+                                                $taxFeePct = max(0.0, min(50.0, (float)$rawPct));
+                                            }
+                                        } catch (Throwable $txErr) {
+                                            $taxFeePct = 10.0;
+                                        }
+
+                                        $hasThuePhiCol = array_key_exists('Thue_Phi', $dpExt);
+                                        $stSvcExt = $db->prepare('SELECT COALESCE(SUM(Thanh_Tien), 0) FROM DATPHONG_DICHVU WHERE Ma_Dat_Phong = :id');
+                                        $stSvcExt->execute([':id' => $reqBid]);
+                                        $tienDichVuExt = round((float)$stSvcExt->fetchColumn(), 2);
+                                        $soTienGiamExt = round(max(0.0, (float)($dpExt['So_Tien_Giam'] ?? 0)), 2);
+                                        $oldTongExt    = round((float)$dpExt['Tong_Tien'], 2);
+                                        $oldTamExt     = round((float)$dpExt['Tam_Tinh'], 2);
+                                        $thueCuExt     = ($hasThuePhiCol && (float)$dpExt['Thue_Phi'] > 0.01)
+                                            ? round((float)$dpExt['Thue_Phi'], 2)
+                                            : round(max(0.0, $oldTongExt - ($oldTamExt + $tienDichVuExt - $soTienGiamExt)), 2);
+                                        $thueGiaHanExt = round($tienGiaHan * ($taxFeePct / 100.0));
+                                        $thuePhiMoiExt = round($thueCuExt + $thueGiaHanExt, 2);
+                                        $tamTinhMoiExt = round($oldTamExt + $tienGiaHan, 2);
+                                        $tongMoiExt    = round(max(0.0, $oldTongExt + $tienGiaHan + $thueGiaHanExt), 2);
+                                        $priceDiffExt  = round($tongMoiExt - $oldTongExt, 2);
+                                        $confirmedPaidExt = getConfirmedPaidAmount($db, $reqBid);
+                                        $newPayStatusExt  = syncBookingPaymentStatusAfterAmountChange(
+                                            $db,
+                                            $reqBid,
+                                            $tongMoiExt,
+                                            (string)$dpExt['Trang_Thai_Thanh_Toan'],
+                                            (string)$dpExt['Trang_Thai_Dat_Phong']
+                                        );
+
+                                        $ghiChuDp = trim(((string)($dpExt['Yeu_Cau_Dac_Biet'] ?? '') !== '' ? $dpExt['Yeu_Cau_Dac_Biet'] . ' | ' : '')
+                                            . 'Duyệt gia hạn #' . $requestId . ' đến ' . date('d/m/Y', strtotime($newCheckout)) . ' (+' . $soDemThem . ' đêm)');
+
+                                        $setExt = [
+                                            'Ngay_Tra_Phong        = :co',
+                                            'So_Dem                = :nd',
+                                            'Tam_Tinh              = :tam',
+                                            'Tong_Tien             = :tong',
+                                            'Trang_Thai_Thanh_Toan = :pay_st',
+                                            'Yeu_Cau_Dac_Biet      = :gc',
+                                            'Ngay_Cap_Nhat         = NOW()',
+                                        ];
+                                        $parExt = [
+                                            ':co'     => $newCheckout,
+                                            ':nd'     => $soDemMoi,
+                                            ':tam'    => $tamTinhMoiExt,
+                                            ':tong'   => $tongMoiExt,
+                                            ':pay_st' => $newPayStatusExt,
+                                            ':gc'     => $ghiChuDp,
+                                            ':id'     => $reqBid,
+                                        ];
+                                        if ($hasThuePhiCol) {
+                                            $setExt[]            = 'Thue_Phi = :thue_phi';
+                                            $parExt[':thue_phi'] = $thuePhiMoiExt;
+                                        }
+                                        $db->prepare('UPDATE DATPHONG SET ' . implode(', ', $setExt) . ' WHERE Ma_Dat_Phong = :id')->execute($parExt);
+
+                                        $stUpdDppExt = $db->prepare('UPDATE DATPHONG_PHONG SET Gia_Moi_Dem = :avg_p, Thanh_Tien = :tt WHERE Ma_Dat_Phong_Phong = :pid');
+                                        $stDelSnExt  = $db->prepare('DELETE FROM DATPHONG_GIA_PHONG WHERE Ma_Dat_Phong_Phong = :pid AND Ngay_Luu_Tru >= :co_old');
+                                        $stInsSnExt  = $db->prepare('INSERT INTO DATPHONG_GIA_PHONG (Ma_Dat_Phong_Phong, Ngay_Luu_Tru, Gia_Moi_Dem) VALUES (:pid, :ngay, :gia)');
+                                        foreach ($rmUpdates as $ru) {
+                                            $avgP = round($ru['thanh_tien_moi'] / max(1, $soDemMoi * $ru['so_phong']), 2);
+                                            $stUpdDppExt->execute([':avg_p' => $avgP, ':tt' => $ru['thanh_tien_moi'], ':pid' => $ru['dpp_id']]);
+                                            $stDelSnExt->execute([':pid' => $ru['dpp_id'], ':co_old' => $oldCheckoutDb]);
+                                            foreach ($ru['nightly_breakdown'] as $nr) {
+                                                $stInsSnExt->execute([':pid' => $ru['dpp_id'], ':ngay' => (string)$nr['ngay'], ':gia' => (float)$nr['gia_thuc_te']]);
+                                            }
+                                        }
+
+                                        $staffApproveNote = $lyDo !== '' ? mb_substr($lyDo, 0, 240, 'UTF-8') : 'Duyệt & áp dụng gia hạn lưu trú theo yêu cầu khách hàng';
+                                        try {
+                                            $db->prepare("
+                                                INSERT INTO LICH_SU_HO_TRO_DON (
+                                                    Ma_Dat_Phong, Ma_Nguoi_Thuc_Hien, Vai_Tro_Thuc_Hien, Thao_Tac,
+                                                    Ngay_Nhan_Truoc, Ngay_Tra_Truoc, Ngay_Nhan_Sau, Ngay_Tra_Sau,
+                                                    Tong_Tien_Truoc, Tong_Tien_Sau, Chenh_Lech_Tien, Da_Thanh_Toan, Ly_Do, Ngay_Thuc_Hien
+                                                ) VALUES (
+                                                    :dp_id, :uid, :role, 'change_date',
+                                                    :ci_old, :co_old, :ci_new, :co_new,
+                                                    :t_old, :t_new, :diff, :paid, :ly_do, NOW()
+                                                )
+                                            ")->execute([
+                                                ':dp_id'  => $reqBid,
+                                                ':uid'    => $actorId,
+                                                ':role'   => $actorRole,
+                                                ':ci_old' => $oldCheckinDb,
+                                                ':co_old' => $oldCheckoutDb,
+                                                ':ci_new' => $oldCheckinDb,
+                                                ':co_new' => $newCheckout,
+                                                ':t_old'  => $oldTongExt,
+                                                ':t_new'  => $tongMoiExt,
+                                                ':diff'   => $priceDiffExt,
+                                                ':paid'   => $confirmedPaidExt,
+                                                ':ly_do'  => sprintf(
+                                                    'Duyệt yêu cầu gia hạn #%d (+%d đêm: %s → %s, thuế/phí %.2f%%, +%s ₫) · %s',
+                                                    $requestId,
+                                                    $soDemThem,
+                                                    date('d/m/Y', strtotime($oldCheckoutDb)),
+                                                    date('d/m/Y', strtotime($newCheckout)),
+                                                    $taxFeePct,
+                                                    number_format($priceDiffExt, 0, ',', '.'),
+                                                    $staffApproveNote
+                                                ),
+                                            ]);
+                                        } catch (Throwable $audErr) {
+                                            error_log('[WR-ADM-014] LICH_SU_HO_TRO_DON insert skipped: ' . $audErr->getMessage());
+                                        }
+
+                                        $prevNote = trim((string)($reqRow['Ghi_Chu'] ?? ''));
+                                        $newNote  = ($prevNote !== '' ? ($prevNote . ' | ') : '')
+                                            . 'Hoàn tất duyệt (' . date('d/m/Y H:i') . '): ' . $staffApproveNote
+                                            . ' (chênh lệch +' . number_format($priceDiffExt, 0, ',', '.') . ' ₫)';
+                                        $db->prepare("
+                                            UPDATE YEU_CAU_GIA_HAN
+                                            SET Ngay_Tra_Cu = :co_old,
+                                                So_Dem_Them = :nights,
+                                                Chi_Phi_Du_Kien = :diff,
+                                                Trang_Thai = 'da_hoan_tat',
+                                                Ma_Nguoi_Xu_Ly = :uid,
+                                                Ghi_Chu = :note,
+                                                Ngay_Cap_Nhat = NOW()
+                                            WHERE Ma_Yeu_Cau = :rid
+                                        ")->execute([
+                                            ':co_old' => $oldCheckoutDb,
+                                            ':nights' => $soDemThem,
+                                            ':diff'   => $priceDiffExt,
+                                            ':uid'    => $actorId,
+                                            ':note'   => $newNote,
+                                            ':rid'    => $requestId,
+                                        ]);
+
+                                        if (function_exists('syncBookingCommissionSnapshot')) {
+                                            syncBookingCommissionSnapshot($db, $reqBid);
+                                        }
+                                        $db->commit();
+
+                                        $conLaiAfter = max(0.0, round($tongMoiExt - $confirmedPaidExt, 2));
+                                        $actionSuccess = 'Đã duyệt & hoàn tất gia hạn yêu cầu #' . $requestId
+                                            . ' cho đơn ' . (string)$dpExt['Ma_Don_Dat_Phong']
+                                            . ' (trả phòng mới ' . admFormatDate($newCheckout) . ', chênh lệch +' . formatPrice($priceDiffExt)
+                                            . ($conLaiAfter > 0.01 ? (', khách còn thanh toán ' . formatPrice($conLaiAfter) . ' qua VNPAY / tại quầy') : '')
+                                            . ').';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (Throwable $extErr) {
+                    if ($db->inTransaction()) {
+                        $db->rollBack();
+                    }
+                    http_response_code(500);
+                    error_log('[WR-ADM-014] approve_extension_request error: ' . $extErr->getMessage());
+                    $actionError = 'Không thể áp dụng yêu cầu gia hạn lưu trú. Vui lòng thử lại.';
                 }
             }
         } elseif ($lyDo === '' || mb_strlen($lyDo, 'UTF-8') < 5) {
@@ -338,8 +725,68 @@ $totalPages  = max(1, (int)ceil($totalRows / $perPage));
 $curPage     = max(1, min($totalPages, (int)($_GET['page'] ?? 1)));
 $pagedBookings = array_slice($bookings, ($curPage - 1) * $perPage, $perPage);
 
+// [BC172 / AI-P1-01 / WR-OPS-006] Batch-load DATPHONG_DICHVU + DICHVU for support booking cards
+$opsServicesMap = [];
+if (!empty($pagedBookings)) {
+    $opsBids = array_values(array_unique(array_filter(array_map(
+        static fn(array $r): int => (int)($r['Ma_Dat_Phong'] ?? 0),
+        $pagedBookings
+    ))));
+    if (!empty($opsBids)) {
+        $opsInSql = implode(',', $opsBids);
+        try {
+            $stOpsSvc = $db->query("
+                SELECT dpdv.Ma_Dat_Phong, dpdv.Ma_Dich_Vu, dpdv.So_Luong, dpdv.Don_Gia, dpdv.Thanh_Tien, dpdv.Ghi_Chu,
+                       dv.Ten_Dich_Vu, dv.Loai_Dich_Vu
+                FROM DATPHONG_DICHVU dpdv
+                JOIN DICHVU dv ON dv.Ma_Dich_Vu = dpdv.Ma_Dich_Vu
+                WHERE dpdv.Ma_Dat_Phong IN ({$opsInSql})
+                ORDER BY dpdv.Ma_Dat_Phong ASC, dpdv.Ma_DP_Dich_Vu ASC
+            ");
+            foreach ($stOpsSvc->fetchAll(PDO::FETCH_ASSOC) as $svRow) {
+                $opsServicesMap[(int)$svRow['Ma_Dat_Phong']][] = $svRow;
+            }
+        } catch (Throwable $e) {
+            $opsServicesMap = [];
+        }
+    }
+}
+
 $history        = getBookingSupportHistory($db, 25);
 $lateExceptions = getLatePaymentExceptions($db, 50);
+
+// [BC172 Wave 4 / WR-ADM-014] Tải danh sách yêu cầu gia hạn lưu trú gần nhất (phòng thủ khi bảng chưa tồn tại)
+$extensionRequests     = [];
+$pendingExtReqCount    = 0;
+if ($hasExtReqTable) {
+    try {
+        $stExtReqs = $db->query("
+            SELECT yc.*,
+                   dp.Ma_Don_Dat_Phong, dp.Trang_Thai_Dat_Phong, dp.Trang_Thai_Thanh_Toan,
+                   dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong AS Ngay_Tra_Hien_Tai, dp.Tong_Tien,
+                   dp.Ten_Nguoi_Lien_He, dp.So_Dien_Thoai_Lien_He,
+                   ks.Ten_Khach_San,
+                   u_req.Ho_Ten AS Ten_Khach_Yeu_Cau,
+                   u_act.Ho_Ten AS Ten_Nguoi_Xu_Ly
+            FROM YEU_CAU_GIA_HAN yc
+            JOIN DATPHONG dp ON dp.Ma_Dat_Phong = yc.Ma_Dat_Phong
+            JOIN KHACHSAN ks ON ks.Ma_Khach_San = yc.Ma_Khach_San
+            LEFT JOIN NGUOIDUNG u_req ON u_req.Ma_Nguoi_Dung = yc.Ma_Nguoi_Dung
+            LEFT JOIN NGUOIDUNG u_act ON u_act.Ma_Nguoi_Dung = yc.Ma_Nguoi_Xu_Ly
+            ORDER BY FIELD(yc.Trang_Thai, 'cho_duyet', 'da_duyet', 'da_hoan_tat', 'tu_choi') ASC, yc.Ma_Yeu_Cau DESC
+            LIMIT 30
+        ");
+        $extensionRequests = $stExtReqs->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($extensionRequests as $_er) {
+            if ((string)($_er['Trang_Thai'] ?? '') === 'cho_duyet') {
+                $pendingExtReqCount++;
+            }
+        }
+    } catch (Throwable $extLoadErr) {
+        $extensionRequests  = [];
+        $pendingExtReqCount = 0;
+    }
+}
 $roleLabel      = function_exists('admGetRoleLabel') ? admGetRoleLabel($actorRole) : 'Vận hành';
 $isAdminActor   = in_array($actorRole, ['admin', 'super_admin'], true);
 $holdPreviewLimit = max(1, min(50, (int)($_REQUEST['hold_limit'] ?? 50)));
@@ -387,6 +834,11 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <?php if ($hasExtReqTable): ?>
+            <a href="#extension-requests" class="ha-btn <?= $pendingExtReqCount > 0 ? 'ha-btn--soft-amber' : 'ha-btn--outline' ?>">
+                <i class="fa-solid fa-calendar-plus"></i> Yêu cầu gia hạn (<?= $pendingExtReqCount ?> chờ duyệt)
+            </a>
+            <?php endif; ?>
             <a href="<?= BASE_URL ?>admin/hoan-tien/" class="ha-btn ha-btn--outline">
                 <i class="fa-solid fa-rotate-left"></i> Hàng đợi hoàn tiền
             </a>
@@ -778,6 +1230,49 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     </div>
                 </div>
 
+                <?php
+                $opsBkServices = $opsServicesMap[$bid] ?? [];
+                $opsBkSvcTotal = 0.0;
+                $opsHasLate    = false;
+                foreach ($opsBkServices as $_osv) {
+                    $opsBkSvcTotal += (float)($_osv['Thanh_Tien'] ?? 0);
+                    $_osvLow = mb_strtolower((string)($_osv['Ten_Dich_Vu'] ?? ''), 'UTF-8');
+                    if ((int)($_osv['Ma_Dich_Vu'] ?? 0) === 96 || str_contains($_osvLow, 'trả phòng muộn') || str_contains($_osvLow, 'late checkout')) {
+                        $opsHasLate = true;
+                    }
+                }
+                ?>
+                <div style="margin-bottom:10px;padding:8px 11px;border-radius:9px;border:1px solid <?= $opsHasLate ? '#f59e0b' : (!empty($opsBkServices) ? '#bfdbfe' : '#e2e8f0') ?>;background:<?= $opsHasLate ? '#fffbeb' : (!empty($opsBkServices) ? '#f0f9ff' : '#f8fafc') ?>">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:<?= !empty($opsBkServices) ? '5px' : '0' ?>">
+                        <span style="font-size:11.4px;font-weight:800;color:<?= $opsHasLate ? '#92400e' : (!empty($opsBkServices) ? '#0369a1' : '#64748b') ?>">
+                            <i class="fa-solid fa-concierge-bell"></i> Dịch vụ đi kèm (<?= count($opsBkServices) ?>)
+                        </span>
+                        <?php if (!empty($opsBkServices)): ?>
+                        <span style="font-size:11.6px;font-weight:800;color:#0f172a">
+                            Tổng dịch vụ: <?= $opsBkSvcTotal > 0 ? formatPrice($opsBkSvcTotal) : 'Miễn phí' ?>
+                        </span>
+                        <?php else: ?>
+                        <span style="font-size:11.5px;color:#64748b">Không có dịch vụ đặt thêm</span>
+                        <?php endif; ?>
+                    </div>
+                    <?php if (!empty($opsBkServices)): ?>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                        <?php foreach ($opsBkServices as $osv):
+                            $osvName = (string)($osv['Ten_Dich_Vu'] ?? 'Dịch vụ');
+                            $osvQty  = max(1, (int)($osv['So_Luong'] ?? 1));
+                            $osvAmt  = (float)($osv['Thanh_Tien'] ?? 0);
+                            $osvLow  = mb_strtolower($osvName, 'UTF-8');
+                            $osvLate = ((int)($osv['Ma_Dich_Vu'] ?? 0) === 96 || str_contains($osvLow, 'trả phòng muộn') || str_contains($osvLow, 'late checkout'));
+                        ?>
+                        <span class="ha-badge <?= $osvLate ? 'ha-badge--amber' : 'ha-badge--blue' ?>" style="font-size:11.4px;padding:3px 8px">
+                            <i class="fa-solid <?= $osvLate ? 'fa-clock' : 'fa-check' ?>"></i>
+                            <?= e($osvName) ?> × <?= $osvQty ?> (<?= $osvAmt > 0 ? formatPrice($osvAmt) : 'Miễn phí' ?>)
+                        </span>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
+
                 <?php if (!empty($lc['confirm_block_reason']) && $bk['Trang_Thai_Dat_Phong'] === 'cho_xac_nhan'): ?>
                 <div style="margin-bottom:10px;padding:8px 11px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12.3px;font-weight:600">
                     <i class="fa-solid fa-circle-info"></i> <?= e((string)$lc['confirm_block_reason']) ?>
@@ -883,6 +1378,152 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php if ($totalPages > 1 && function_exists('admRenderPagination')): ?>
             <?= admRenderPagination($curPage, $totalPages, $totalRows, BASE_URL . 'admin/ho-tro-don/', $currentQuery) ?>
         <?php endif; ?>
+        <?php endif; ?>
+    </section>
+
+    <!-- ═══ [BC172 Wave 4 / WR-ADM-014] YÊU CẦU GIA HẠN LƯU TRÚ ═══ -->
+    <section id="extension-requests" class="ha-card" data-table="YEU_CAU_GIA_HAN" style="border-color:#93c5fd">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title" style="color:#1d4ed8">
+                    <i class="fa-solid fa-calendar-plus"></i> Yêu cầu gia hạn lưu trú (<?= count($extensionRequests) ?>)
+                </h2>
+                <p class="ha-card-sub">
+                    Theo dõi và xét duyệt các yêu cầu gia hạn ngày trả phòng từ khách hàng. Khi duyệt áp dụng, hệ thống tự động kiểm tra tồn phòng, lịch giá từng đêm, thuế/phí và cập nhật công nợ thanh toán trực tuyến qua VNPay.
+                </p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <span class="ha-badge <?= $pendingExtReqCount > 0 ? 'ha-badge--amber' : 'ha-badge--green' ?>">
+                    Chờ duyệt: <?= $pendingExtReqCount ?>
+                </span>
+            </div>
+        </div>
+        <?php if (!$hasExtReqTable): ?>
+            <div class="ha-empty"><p>Chức năng quản lý yêu cầu gia hạn lưu trú đang chờ đồng bộ cấu trúc dữ liệu.</p></div>
+        <?php elseif (empty($extensionRequests)): ?>
+            <?= function_exists('admRenderEmptyState')
+                ? admRenderEmptyState('Chưa có yêu cầu gia hạn lưu trú nào', 'Khi khách hàng thực hiện gia hạn hoặc gửi yêu cầu gia hạn cần duyệt thủ công, danh sách sẽ hiển thị tại đây.', 'fa-calendar-plus')
+                : '<div class="ha-empty"><p>Chưa có yêu cầu gia hạn lưu trú nào.</p></div>' ?>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th style="width:155px">Yêu cầu &amp; Đơn</th>
+                        <th>Khách sạn &amp; Khách hàng</th>
+                        <th style="width:180px">Ngày gia hạn</th>
+                        <th style="width:130px">Chi phí dự kiến</th>
+                        <th style="width:150px">Trạng thái</th>
+                        <th>Ghi chú &amp; Người xử lý</th>
+                        <th class="adm-col-actions" style="width:280px">Xử lý yêu cầu</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($extensionRequests as $er):
+                        $erId   = (int)$er['Ma_Yeu_Cau'];
+                        $erBid  = (int)$er['Ma_Dat_Phong'];
+                        $erSt   = (string)($er['Trang_Thai'] ?? 'cho_duyet');
+                        $erMeta = boOpsGetExtensionStatusMeta($erSt);
+                        $erOld  = function_exists('admFormatDate') ? admFormatDate((string)$er['Ngay_Tra_Cu']) : date('d/m/Y', strtotime((string)$er['Ngay_Tra_Cu']));
+                        $erNew  = function_exists('admFormatDate') ? admFormatDate((string)$er['Ngay_Tra_Moi']) : date('d/m/Y', strtotime((string)$er['Ngay_Tra_Moi']));
+                        $erNote = trim((string)($er['Ghi_Chu'] ?? ''));
+                        if ($erNote !== '' && function_exists('admFormatEmbeddedIsoDates')) {
+                            $erNote = admFormatEmbeddedIsoDates($erNote);
+                        }
+                    ?>
+                    <tr>
+                        <td>
+                            <span class="adm-code-pill">#YC<?= $erId ?> · <?= e((string)$er['Ma_Don_Dat_Phong']) ?></span>
+                            <div style="font-size:11.4px;color:#64748b;margin-top:3px">
+                                Đơn #<?= $erBid ?> · <?= function_exists('admFormatDateTime') ? e(admFormatDateTime((string)$er['Ngay_Tao'])) : e((string)$er['Ngay_Tao']) ?>
+                            </div>
+                        </td>
+                        <td>
+                            <strong><?= e((string)$er['Ten_Khach_San']) ?></strong>
+                            <div style="font-size:11.8px;color:#475569">
+                                <?= e((string)($er['Ten_Nguoi_Lien_He'] ?: $er['Ten_Khach_Yeu_Cau'])) ?>
+                                <?= !empty($er['So_Dien_Thoai_Lien_He']) ? (' · ' . e((string)$er['So_Dien_Thoai_Lien_He'])) : '' ?>
+                            </div>
+                            <div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap">
+                                <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('booking', (string)$er['Trang_Thai_Dat_Phong']) : '' ?>
+                                <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('payment', (string)$er['Trang_Thai_Thanh_Toan']) : '' ?>
+                            </div>
+                        </td>
+                        <td style="font-size:12.2px">
+                            <div><strong><?= e($erOld) ?> → <?= e($erNew) ?></strong></div>
+                            <div style="color:#0284c7;font-weight:700">+<?= (int)$er['So_Dem_Them'] ?> đêm</div>
+                        </td>
+                        <td class="adm-nowrap">
+                            <strong style="color:#ea580c"><?= formatPrice((float)$er['Chi_Phi_Du_Kien']) ?></strong>
+                            <div style="font-size:11.2px;color:#64748b">Tổng đơn: <?= formatPrice((float)$er['Tong_Tien']) ?></div>
+                        </td>
+                        <td>
+                            <span class="ha-badge <?= e($erMeta['badge_class']) ?>">
+                                <i class="fa-solid <?= e($erMeta['icon']) ?>"></i> <?= e($erMeta['label']) ?>
+                            </span>
+                        </td>
+                        <td style="font-size:12px;color:#334155;white-space:normal;max-width:260px">
+                            <div><?= $erNote !== '' ? e($erNote) : '<span style="color:#94a3b8">—</span>' ?></div>
+                            <div style="font-size:11.2px;color:#64748b;margin-top:3px">
+                                <?php if (!empty($er['Ten_Nguoi_Xu_Ly'])): ?>
+                                    Xử lý bởi: <strong><?= e((string)$er['Ten_Nguoi_Xu_Ly']) ?></strong>
+                                <?php elseif ($erSt === 'da_hoan_tat'): ?>
+                                    Xử lý bởi: <strong>Hệ thống tự động</strong>
+                                <?php else: ?>
+                                    Chưa có người xử lý
+                                <?php endif; ?>
+                            </div>
+                        </td>
+                        <td class="adm-col-actions">
+                            <?php if ($erSt === 'cho_duyet' || $erSt === 'da_duyet'): ?>
+                            <div style="display:flex;flex-direction:column;gap:6px;align-items:stretch">
+                                <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#extension-requests"
+                                      style="display:flex;gap:5px;flex-wrap:wrap;align-items:center"
+                                      data-adm-confirm="Duyệt và áp dụng gia hạn yêu cầu #YC<?= $erId ?> cho đơn <?= e((string)$er['Ma_Don_Dat_Phong']) ?> (+<?= (int)$er['So_Dem_Them'] ?> đêm đến <?= e($erNew) ?>)? Hệ thống sẽ giữ thêm tồn phòng và cập nhật công nợ thanh toán."
+                                      data-adm-confirm-title="Duyệt &amp; áp dụng gia hạn lưu trú">
+                                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="action" value="approve_extension_request">
+                                    <input type="hidden" name="request_id" value="<?= $erId ?>">
+                                    <input type="text" name="ly_do" class="ha-input" placeholder="Ghi chú duyệt (tùy chọn)..." style="flex:1;min-width:120px;padding:4px 7px;font-size:11.8px">
+                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary">
+                                        <i class="fa-solid fa-check"></i> Duyệt &amp; áp dụng
+                                    </button>
+                                </form>
+                                <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+                                    <?php if ($erSt === 'cho_duyet'): ?>
+                                    <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#extension-requests" style="margin:0">
+                                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                        <input type="hidden" name="action" value="mark_extension_approved">
+                                        <input type="hidden" name="request_id" value="<?= $erId ?>">
+                                        <button type="submit" class="ha-btn ha-btn--sm ha-btn--outline" title="Chuyển sang trạng thái Đã duyệt trước khi áp dụng tồn phòng">
+                                            <i class="fa-solid fa-thumbs-up"></i> Duyệt chờ xử lý
+                                        </button>
+                                    </form>
+                                    <?php endif; ?>
+                                    <form method="POST" action="<?= BASE_URL ?>admin/ho-tro-don/<?= e($formQuerySuffix) ?>#extension-requests"
+                                          style="display:flex;gap:5px;flex:1;min-width:160px;align-items:center"
+                                          data-adm-confirm="Xác nhận TỪ CHỐI yêu cầu gia hạn #YC<?= $erId ?> của đơn <?= e((string)$er['Ma_Don_Dat_Phong']) ?>?"
+                                          data-adm-confirm-title="Từ chối yêu cầu gia hạn"
+                                          data-adm-confirm-tone="danger">
+                                        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                        <input type="hidden" name="action" value="reject_extension_request">
+                                        <input type="hidden" name="request_id" value="<?= $erId ?>">
+                                        <input type="text" name="ly_do" required minlength="5" class="ha-input" placeholder="Lý do từ chối (>= 5 ký tự)..." style="flex:1;min-width:110px;padding:4px 7px;font-size:11.8px">
+                                        <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-danger">
+                                            <i class="fa-solid fa-xmark"></i> Từ chối
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                            <?php else: ?>
+                            <span class="ha-badge ha-badge--slate">Đã khóa xử lý</span>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
         <?php endif; ?>
     </section>
 

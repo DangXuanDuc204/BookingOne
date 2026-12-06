@@ -121,6 +121,28 @@ try {
     $stHb->execute($hbParams);
     $hotelBreakdown = $stHb->fetchAll(PDO::FETCH_ASSOC);
 
+    // [BC172 / AI-P1-02] Separate per-hotel DATPHONG_DICHVU sum within identical scope
+    $hotelSvcMap = [];
+    $stHbSvc = $db->prepare("
+        SELECT dp.Ma_Khach_San,
+               COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dpdv.Thanh_Tien ELSE 0 END), 0) AS service_value
+        FROM DATPHONG_DICHVU dpdv
+        JOIN DATPHONG dp ON dp.Ma_Dat_Phong = dpdv.Ma_Dat_Phong
+        JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+        WHERE {$scopeWhere}
+        GROUP BY dp.Ma_Khach_San
+    ");
+    $stHbSvc->execute($scopeParams);
+    foreach ($stHbSvc->fetchAll(PDO::FETCH_ASSOC) as $_hsRow) {
+        $hotelSvcMap[(int)$_hsRow['Ma_Khach_San']] = round((float)$_hsRow['service_value'], 2);
+    }
+    foreach ($hotelBreakdown as &$_hbItem) {
+        $_svcVal = $hotelSvcMap[(int)$_hbItem['Ma_Khach_San']] ?? 0.0;
+        $_hbItem['service_value'] = $_svcVal;
+        $_hbItem['room_value']    = round(max(0.0, (float)$_hbItem['booking_value'] - $_svcVal), 2);
+    }
+    unset($_hbItem);
+
     $stPb = $db->prepare("
         SELECT COALESCE(d.Ma_Doi_Tac, 0) AS Ma_Doi_Tac,
                COALESCE(d.Ten_Doi_Tac, 'Chưa gắn hồ sơ đối tác (Khách sạn mẫu/tham khảo)') AS Ten_Doi_Tac,
@@ -410,6 +432,52 @@ $rfReadinessVi = match ($rfReadinessCode) {
         </div>
     </section>
 
+    <!-- ═══ [BC172 / AI-P1-02] PHÂN TÁCH DOANH THU PHÒNG VS DỊCH VỤ ĐI KÈM (CHỈ ĐỌC, CÙNG PHẠM VI) ═══ -->
+    <?php
+    $validGmvTotal = (float)($k['valid_booking_value'] ?? 0);
+    $validRoomRev  = (float)($k['valid_room_revenue'] ?? $validGmvTotal);
+    $validSvcRev   = (float)($k['valid_service_revenue'] ?? 0);
+    $roomSharePct  = $validGmvTotal > 0 ? round(($validRoomRev / $validGmvTotal) * 100, 1) : 0.0;
+    $svcSharePct   = $validGmvTotal > 0 ? round(($validSvcRev / $validGmvTotal) * 100, 1) : 0.0;
+    ?>
+    <section class="ha-card ha-card--tight" aria-label="Phân tách doanh thu phòng và dịch vụ đi kèm">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+            <div>
+                <h2 class="ha-card-title" style="font-size:15px">
+                    <i class="fa-solid fa-concierge-bell" style="color:#0284c7;margin-right:6px"></i>
+                    Phân tách Doanh thu Phòng &amp; Dịch vụ đi kèm (Đơn hợp lệ · <?= e($metrics['scope_meta']['label']) ?>)
+                </h2>
+                <p class="ha-card-sub" style="margin:2px 0 0">Tổng hợp trực tiếp từ DATPHONG và DATPHONG_DICHVU trong cùng phạm vi dữ liệu — không suy diễn hay cộng trộn dữ liệu thương mại.</p>
+            </div>
+            <?php if ($activeScope === 'commercial_verified'): ?>
+            <span class="ha-badge ha-badge--cyan">Thương mại xác minh: Phòng 0 ₫ · Dịch vụ 0 ₫</span>
+            <?php endif; ?>
+        </div>
+        <div class="ha-grid-3" style="gap:10px">
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Doanh thu Phòng (bao gồm thuế/phí phòng)</div>
+                <div class="ha-field-val" style="font-size:18px;color:#0f172a"><?= $fmtMoney($validRoomRev) ?></div>
+                <div style="font-size:11.6px;color:#64748b">
+                    Chiếm <strong><?= $roomSharePct ?>%</strong> GMV hợp lệ · Tạm tính phòng trước VAT: <?= $fmtMoney($k['valid_room_subtotal'] ?? 0) ?>
+                </div>
+            </div>
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Doanh thu Dịch vụ đi kèm (DATPHONG_DICHVU)</div>
+                <div class="ha-field-val" style="font-size:18px;color:#0284c7"><?= $fmtMoney($validSvcRev) ?></div>
+                <div style="font-size:11.6px;color:#64748b">
+                    Chiếm <strong><?= $svcSharePct ?>%</strong> GMV hợp lệ · <?= $fmtNum($k['service_bookings_count'] ?? 0) ?> đơn có dịch vụ (<?= $fmtNum($k['service_items_count'] ?? 0) ?> lượt DV)
+                </div>
+            </div>
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Đối chiếu tổng GMV hợp lệ</div>
+                <div class="ha-field-val" style="font-size:18px;color:#15803d"><?= $fmtMoney($validGmvTotal) ?></div>
+                <div style="font-size:11.6px;color:#64748b">
+                    Phòng + Dịch vụ = <?= $fmtMoney($validRoomRev + $validSvcRev) ?><?= ((float)($k['all_service_revenue'] ?? 0) > $validSvcRev) ? (' · DV trên đơn hủy: ' . $fmtMoney((float)$k['all_service_revenue'] - $validSvcRev)) : '' ?>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- ═══ BIỂU ĐỒ CHART.JS (BL-02 FIXED: r.period formatted across day/month/year) ═══ -->
     <?php if ($totalBookingsK === 0 && empty($metrics['series'])): ?>
     <section class="ha-card">
@@ -509,6 +577,8 @@ $rfReadinessVi = match ($rfReadinessCode) {
                             <th>Tỉnh/Thành</th>
                             <th style="text-align:right">Tổng đơn</th>
                             <th style="text-align:right">Hợp lệ / Hủy</th>
+                            <th style="text-align:right">Doanh thu phòng</th>
+                            <th style="text-align:right">Doanh thu dịch vụ</th>
                             <th style="text-align:right">Giá trị đơn</th>
                             <th style="text-align:right">Tiền đã thu</th>
                         </tr>
@@ -527,6 +597,8 @@ $rfReadinessVi = match ($rfReadinessCode) {
                                 <span class="ha-badge ha-badge--green"><?= (int)$hb['valid_bookings'] ?></span>
                                 <span class="ha-badge ha-badge--red"><?= (int)$hb['cancelled_bookings'] ?></span>
                             </td>
+                            <td style="text-align:right"><?= $fmtMoney($hb['room_value'] ?? $hb['booking_value']) ?></td>
+                            <td style="text-align:right;color:#0284c7;font-weight:700"><?= $fmtMoney($hb['service_value'] ?? 0) ?></td>
                             <td style="text-align:right"><?= $fmtMoney($hb['booking_value']) ?></td>
                             <td style="text-align:right;color:#15803d;font-weight:800"><?= $fmtMoney($hb['collected_value']) ?></td>
                         </tr>
@@ -736,7 +808,10 @@ $rfReadinessVi = match ($rfReadinessCode) {
     <section class="ha-card ha-card--tight">
         <div class="ha-card-head" style="margin-bottom:8px">
             <h2 class="ha-card-title"><i class="fa-solid fa-robot" style="color:#0284c7;margin-right:6px"></i> Trạng thái Mô hình Dự đoán Giá Phòng VNĐ (Random Forest)</h2>
-            <span class="ha-badge ha-badge--amber"><?= e($rfReadinessVi) ?></span>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <span class="ha-badge ha-badge--amber"><?= e($rfReadinessVi) ?></span>
+                <a href="<?= BASE_URL ?>admin/he-thong/" class="ha-btn ha-btn--outline ha-btn--sm"><i class="fa-solid fa-server"></i> Giám sát AI &amp; Hệ thống</a>
+            </div>
         </div>
         <p style="margin:0 0 8px;font-size:13.2px;color:#334155"><?= e($sanitizeSqlCopy((string)($rfStatus['message'] ?? ''))) ?></p>
         <div style="font-size:12.4px;color:#64748b">

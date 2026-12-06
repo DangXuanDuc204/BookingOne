@@ -4,6 +4,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/inventory-functions.php';
 require_once __DIR__ . '/includes/price-functions.php';
 require_once __DIR__ . '/includes/rating-functions.php';
+require_once __DIR__ . '/includes/booking-request-functions.php';
 $db = (new Database())->getConnection();
 
 // ── Nhận tham số ─────────────────────────────────────────────────────────────
@@ -19,6 +20,28 @@ $roomMode        = $demand['room_mode'];
 $checkinDisplay  = $demand['checkin'];
 $checkoutDisplay = $demand['checkout'];
 $soDem           = $demand['nights'];
+
+// Tham số dịch vụ gợi ý AI mang từ trang Gợi ý AI / URL
+$detailPreselectedAiSvc = [];
+if (isset($_GET['ai_svc'])) {
+    $rawDetailAiSvc = is_array($_GET['ai_svc']) ? $_GET['ai_svc'] : explode(',', (string)$_GET['ai_svc']);
+    foreach ($rawDetailAiSvc as $rawSid) {
+        $sidInt = (int)trim((string)$rawSid);
+        if ($sidInt > 0) $detailPreselectedAiSvc[$sidInt] = true;
+    }
+}
+$detailTripType = trim((string)($_GET['trip_type'] ?? ''));
+if (!in_array($detailTripType, ['cong_tac', 'nghi_duong', 'gia_dinh', 'cap_doi', 'nhom_ban', 'mot_minh'], true)) {
+    $detailTripType = '';
+}
+$rawDetailSvcBudget = trim((string)($_GET['service_budget'] ?? ''));
+$detailServiceBudget = ($rawDetailSvcBudget !== '' && is_numeric($rawDetailSvcBudget) && (float)$rawDetailSvcBudget >= 0)
+    ? (float)$rawDetailSvcBudget
+    : null;
+$rawDetailSvcNeeds = $_GET['service_needs'] ?? [];
+$detailServiceNeeds = is_array($rawDetailSvcNeeds)
+    ? array_values(array_filter(array_map('trim', $rawDetailSvcNeeds)))
+    : array_values(array_filter(array_map('trim', explode(',', (string)$rawDetailSvcNeeds))));
 
 // ── Lấy khách sạn ────────────────────────────────────────────────────────────
 $ks = null;
@@ -751,10 +774,10 @@ include 'includes/navbar.php';
                     document.addEventListener('DOMContentLoaded', function () {
                         if (window.BookingOneMap) {
                             window.BookingOneMap.initDetailMap({
-                                lat: <?= json_encode((float)$coordCheckView['vi_do']) ?>,
-                                lng: <?= json_encode((float)$coordCheckView['kinh_do']) ?>,
-                                name: <?= json_encode((string)$ks['Ten_Khach_San'], JSON_UNESCAPED_UNICODE) ?>,
-                                address: <?= json_encode((string)($ks['Dia_Chi'] ?? ''), JSON_UNESCAPED_UNICODE) ?>
+                                lat: <?= json_encode((float)$coordCheckView['vi_do'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+                                lng: <?= json_encode((float)$coordCheckView['kinh_do'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+                                name: <?= json_encode((string)$ks['Ten_Khach_San'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
+                                address: <?= json_encode((string)($ks['Dia_Chi'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>
                             });
                         }
                     });
@@ -1120,6 +1143,9 @@ include 'includes/navbar.php';
                         <input type="hidden" name="dest_lng"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lng']) : '' ?>">
                         <input type="hidden" name="dest_place"  value="<?= $destState['has_destination'] ? e((string)$destState['dest_place']) : '' ?>">
                         <input type="hidden" name="dest_source" value="<?= $destState['has_destination'] ? e((string)$destState['dest_source']) : '' ?>">
+                        <?php if ($detailTripType !== ''): ?><input type="hidden" name="trip_type" value="<?= e($detailTripType) ?>"><?php endif; ?>
+                        <?php if ($detailServiceBudget !== null): ?><input type="hidden" name="service_budget" value="<?= e((string)(int)$detailServiceBudget) ?>"><?php endif; ?>
+                        <?php foreach (array_keys($detailPreselectedAiSvc) as $keepSid): ?><input type="hidden" name="ai_svc[]" value="<?= (int)$keepSid ?>"><?php endforeach; ?>
                         <div class="tvd-rf">
                             <label><i class="fa-regular fa-calendar"></i> Nhận phòng</label>
                             <input type="date" name="checkin" value="<?= e($checkinDisplay) ?>" min="<?= date('Y-m-d') ?>">
@@ -1129,8 +1155,12 @@ include 'includes/navbar.php';
                             <input type="date" name="checkout" value="<?= e($checkoutDisplay) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
                         </div>
                         <div class="tvd-rf">
-                            <label><i class="fa-solid fa-user"></i> Khách</label>
+                            <label><i class="fa-solid fa-user"></i> Người lớn</label>
                             <input type="number" name="guests" value="<?= $guests ?>" min="1" max="20">
+                        </div>
+                        <div class="tvd-rf">
+                            <label><i class="fa-solid fa-child"></i> Trẻ em</label>
+                            <input type="number" name="children" value="<?= (int)$children ?>" min="0" max="10">
                         </div>
                         <div class="tvd-rf">
                             <label><i class="fa-solid fa-door-closed"></i> Phòng</label>
@@ -1149,11 +1179,53 @@ include 'includes/navbar.php';
                             Khách sạn hiện chưa có danh mục loại phòng được công bố. Bạn có thể gửi yêu cầu để được tư vấn trực tiếp.
                         </p>
                         <a class="tvd-btn-orange btn-request-consult"
-                           href="<?= BASE_URL ?>yeu-cau-dat-phong.php?hotel=<?= (int)$id ?>&amp;checkin=<?= e($checkinDisplay) ?>&amp;checkout=<?= e($checkoutDisplay) ?>&amp;adults=<?= (int)$guests ?>&amp;rooms=<?= (int)$rooms ?>">
+                           href="<?= BASE_URL ?>yeu-cau-dat-phong.php?hotel=<?= (int)$id ?>&amp;checkin=<?= e($checkinDisplay) ?>&amp;checkout=<?= e($checkoutDisplay) ?>&amp;adults=<?= (int)$guests ?>&amp;children=<?= (int)$children ?>&amp;rooms=<?= (int)$rooms ?>">
                             <i class="fa-solid fa-paper-plane"></i> Liên hệ tư vấn
                         </a>
                     </div>
                     <?php elseif (!empty($danhSachPhong)): ?>
+                    <script>
+                    window.BO_DETAIL_INIT_AI_SVC = <?= json_encode(array_values(array_map('intval', array_keys($detailPreselectedAiSvc))), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+                    window.getSelectedDetailAiServices = function() {
+                        var boxes = document.querySelectorAll('.tvd-ai-svc-checkbox');
+                        if (!boxes.length) {
+                            return Array.isArray(window.BO_DETAIL_INIT_AI_SVC) ? window.BO_DETAIL_INIT_AI_SVC.slice() : [];
+                        }
+                        var out = [];
+                        boxes.forEach(function(cb) {
+                            if (cb.checked) {
+                                var sid = parseInt(cb.value, 10);
+                                if (sid > 0 && out.indexOf(sid) === -1) out.push(sid);
+                            }
+                        });
+                        return out;
+                    };
+                    function chooseRoomWithQty(btn) {
+                        var qtyId    = btn.getAttribute('data-qty');
+                        var base     = btn.getAttribute('data-base');
+                        var maxAvail = parseInt(btn.getAttribute('data-max') || '0', 10);
+                        var select   = document.getElementById(qtyId);
+                        var rooms    = select ? parseInt(select.value, 10) : 0;
+                        if (!rooms || rooms < 1 || maxAvail < 1 || rooms > maxAvail) {
+                            alert('Số lượng phòng chọn không hợp lệ hoặc vượt quá số phòng còn trống.');
+                            return false;
+                        }
+                        var url = base + '&rooms=' + rooms;
+                        var selSvcs = window.getSelectedDetailAiServices();
+                        if (selSvcs.length) {
+                            url += '&' + selSvcs.map(function(s){ return 'ai_svc[]=' + encodeURIComponent(s); }).join('&');
+                        }
+                        var tripEl = document.getElementById('detailAiTripType');
+                        if (tripEl && tripEl.value) {
+                            url += '&trip_type=' + encodeURIComponent(tripEl.value);
+                        }
+                        var bdgEl = document.getElementById('detailAiSvcBudget');
+                        if (bdgEl && bdgEl.value.trim() !== '') {
+                            url += '&service_budget=' + encodeURIComponent(bdgEl.value.trim());
+                        }
+                        window.location.href = url;
+                    }
+                    </script>
                     <div class="room-list">
                         <?php foreach ($danhSachPhong as $phong):
                             $tnPhong = $tienNghiPhong[$phong['Ma_Loai_Phong']] ?? [];
@@ -1182,48 +1254,313 @@ include 'includes/navbar.php';
                     <?php endif; ?>
                 </section>
 
-                <!-- DỊCH VỤ ĐI KÈM TẠI KHÁCH SẠN (chỉ đọc) -->
-                <?php if (!empty($dichVuDiKem)): ?>
-                <section class="tvd-card" id="services">
-                    <h2 class="tvd-card-title">
-                        <i class="fa-solid fa-concierge-bell"></i> Dịch vụ đi kèm tại khách sạn
-                    </h2>
-                    <p class="tvd-services-sub">
-                        <i class="fa-solid fa-circle-info" style="color:#0194f3"></i>
-                        <span>Tham khảo trước các dịch vụ đi kèm hiện có — Chọn khi đặt phòng.</span>
-                    </p>
-                    <div class="tvd-services-grid">
-                        <?php foreach ($dichVuDiKem as $dv):
-                            $dvIncluded = !empty($dv['Bao_Gom_Trong_Gia_Phong']);
-                            $dvFree     = !$dvIncluded && (!empty($dv['Mien_Phi']) || (float)($dv['Gia_Dich_Vu'] ?? 0) <= 0);
-                            $dvPrice    = (float)($dv['Gia_Dich_Vu'] ?? 0);
-                            $dvUnit     = trim((string)($dv['Don_Vi_Tinh'] ?? 'lần'));
-                            $dvDesc     = trim((string)($dv['Mo_Ta'] ?? ''));
-                        ?>
-                        <div class="tvd-service-item">
-                            <div class="tvd-service-top">
-                                <span class="tvd-service-name"><?= e((string)$dv['Ten_Dich_Vu']) ?></span>
-                                <?php if ($dvIncluded): ?>
-                                <span class="tvd-service-badge tvd-service-badge--inc">Đã bao gồm</span>
-                                <?php elseif ($dvFree): ?>
-                                <span class="tvd-service-badge tvd-service-badge--free">Miễn phí</span>
-                                <?php else: ?>
-                                <span class="tvd-service-badge tvd-service-badge--paid">Tùy chọn</span>
-                                <?php endif; ?>
-                            </div>
-                            <div class="tvd-service-meta">
-                                <span class="tvd-service-price">
-                                    <?= ($dvIncluded || $dvFree) ? '0 ₫' : formatPrice($dvPrice) ?><?php if ($dvUnit !== ''): ?> / <?= e($dvUnit) ?><?php endif; ?>
-                                </span>
-                                <span class="tvd-service-note">Chọn khi đặt phòng</span>
-                            </div>
-                            <?php if ($dvDesc !== ''): ?>
-                            <p class="tvd-service-desc"><?= e($dvDesc) ?></p>
-                            <?php endif; ?>
-                        </div>
-                        <?php endforeach; ?>
+                <!-- DỊCH VỤ ĐI KÈM GỢI Ý BỞI AI (TƯƠNG TÁC CHỌN & MANG SANG ĐẶT PHÒNG) -->
+                <?php if (!empty($dichVuDiKem)):
+                    $firstRoomForAiSvc = !empty($danhSachPhong[0]['Ma_Loai_Phong']) ? (int)$danhSachPhong[0]['Ma_Loai_Phong'] : null;
+                    $detailAiSvcRes = brRecommendServicesForCheckout(
+                        $db,
+                        $id,
+                        $firstRoomForAiSvc,
+                        $guests,
+                        $children,
+                        $soDem,
+                        $detailTripType,
+                        $detailServiceNeeds,
+                        5,
+                        $detailServiceBudget,
+                        $checkoutDisplay,
+                        $rooms
+                    );
+                    $detailIncludedSvcs   = is_array($detailAiSvcRes['included'] ?? null) ? $detailAiSvcRes['included'] : [];
+                    $detailSelectableSvcs = is_array($detailAiSvcRes['all_ranked'] ?? null) ? $detailAiSvcRes['all_ranked'] : [];
+                    $detailTopRecIds = [];
+                    foreach ((array)($detailAiSvcRes['recommended'] ?? []) as $recItem) {
+                        if (!empty($recItem['service_id'])) $detailTopRecIds[(int)$recItem['service_id']] = true;
+                    }
+                    // Nếu khách sạn có dịch vụ chưa xác minh cũ nhưng không nằm trong selectable/included, vẫn tách rõ Bao_Gom_Trong_Gia_Phong=1
+                    if (empty($detailIncludedSvcs) && empty($detailSelectableSvcs)) {
+                        foreach ($dichVuDiKem as $dv) {
+                            if (!empty($dv['Bao_Gom_Trong_Gia_Phong'])) {
+                                $detailIncludedSvcs[] = [
+                                    'service_id'   => (int)$dv['Ma_Dich_Vu'],
+                                    'service_name' => (string)$dv['Ten_Dich_Vu'],
+                                    'unit'         => trim((string)($dv['Don_Vi_Tinh'] ?? '')),
+                                    'description'  => trim((string)($dv['Mo_Ta'] ?? '')),
+                                ];
+                            }
+                        }
+                    }
+                ?>
+                <section class="tvd-card" id="services"
+                         data-hotel-id="<?= (int)$id ?>"
+                         data-room-id="<?= $firstRoomForAiSvc !== null ? (int)$firstRoomForAiSvc : 0 ?>"
+                         data-adults="<?= (int)$guests ?>"
+                         data-children="<?= (int)$children ?>"
+                         data-nights="<?= (int)$soDem ?>"
+                         data-rooms="<?= (int)$rooms ?>"
+                         data-checkout="<?= e($checkoutDisplay) ?>">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+                        <h2 class="tvd-card-title" style="margin:0">
+                            <i class="fa-solid fa-wand-magic-sparkles" style="color:#0194f3"></i> Dịch vụ đi kèm gợi ý bởi AI
+                        </h2>
+                        <span style="font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:#e0f2fe;color:#0369a1" id="detailAiSourceBadge">
+                            <?= ($detailAiSvcRes['source'] ?? '') === 'flask_service_recommender' ? 'AI Service Recommender (Trực tiếp)' : 'Gợi ý thông minh theo tiêu chí' ?>
+                        </span>
                     </div>
+                    <p class="tvd-services-sub" style="margin-bottom:12px">
+                        <i class="fa-solid fa-circle-info" style="color:#0194f3"></i>
+                        <span>Chọn mục đích chuyến đi &amp; tích các dịch vụ mong muốn — hệ thống sẽ tự động mang sang bước đặt phòng (Checkout).</span>
+                    </p>
+
+                    <!-- Thanh lọc nhu cầu AI dịch vụ -->
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:14px">
+                        <label style="font-size:12.5px;font-weight:700;color:#334155;display:inline-flex;align-items:center;gap:6px">
+                            Chuyến đi:
+                            <select id="detailAiTripType" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff">
+                                <option value="" <?= $detailTripType === '' ? 'selected' : '' ?>>-- Tất cả --</option>
+                                <option value="cong_tac" <?= $detailTripType === 'cong_tac' ? 'selected' : '' ?>>Công tác</option>
+                                <option value="nghi_duong" <?= $detailTripType === 'nghi_duong' ? 'selected' : '' ?>>Nghỉ dưỡng</option>
+                                <option value="gia_dinh" <?= $detailTripType === 'gia_dinh' ? 'selected' : '' ?>>Gia đình</option>
+                                <option value="cap_doi" <?= $detailTripType === 'cap_doi' ? 'selected' : '' ?>>Cặp đôi</option>
+                                <option value="nhom_ban" <?= $detailTripType === 'nhom_ban' ? 'selected' : '' ?>>Nhóm bạn</option>
+                                <option value="mot_minh" <?= $detailTripType === 'mot_minh' ? 'selected' : '' ?>>Đi một mình</option>
+                            </select>
+                        </label>
+                        <label style="font-size:12.5px;font-weight:700;color:#334155;display:inline-flex;align-items:center;gap:6px">
+                            Ngân sách DV:
+                            <input type="number" id="detailAiSvcBudget" min="0" step="50000" placeholder="VD: 200000"
+                                   value="<?= $detailServiceBudget !== null ? e((string)(int)$detailServiceBudget) : '' ?>"
+                                   style="width:125px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff">
+                        </label>
+                        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                            <?php foreach (['an_uong' => 'Ăn uống', 'dua don san bay' => 'Đưa đón sân bay', 'spa' => 'Spa / Thư giãn', 'giat ui' => 'Giặt ủi'] as $dnk => $dnl):
+                                $dnAct = in_array($dnk, $detailServiceNeeds, true);
+                            ?>
+                            <button type="button" class="detail-ai-need-chip <?= $dnAct ? 'is-active' : '' ?>" data-need="<?= e($dnk) ?>"
+                                    style="border:1px solid <?= $dnAct ? '#0194f3' : '#cbd5e1' ?>;background:<?= $dnAct ? '#0194f3' : '#fff' ?>;color:<?= $dnAct ? '#fff' : '#334155' ?>;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer">
+                                <?= e($dnl) ?>
+                            </button>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <?php if (!empty($detailIncludedSvcs)): ?>
+                    <div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:10px 12px;margin-bottom:14px">
+                        <div style="font-size:12.5px;font-weight:700;color:#5b21b6;margin-bottom:6px">
+                            <i class="fa-solid fa-gift"></i> Đã bao gồm trong giá phòng (0 ₫ — không cần chọn mua thêm)
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;gap:6px">
+                            <?php foreach ($detailIncludedSvcs as $inc): ?>
+                            <span style="background:#fff;border:1px solid #ddd6fe;color:#5b21b6;font-size:12px;padding:4px 10px;border-radius:999px;font-weight:600">
+                                <i class="fa-solid fa-check"></i> <?= e((string)$inc['service_name']) ?><?php if (!empty($inc['unit'])): ?> (<?= e((string)$inc['unit']) ?>)<?php endif; ?>
+                            </span>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <div id="detailAiServicesGrid" class="tvd-services-grid">
+                        <?php if (!empty($detailSelectableSvcs)): ?>
+                            <?php foreach ($detailSelectableSvcs as $svIdx => $sv):
+                                $sid       = (int)$sv['service_id'];
+                                $svFree    = !empty($sv['is_free']);
+                                $svPrice   = $sv['price_vnd'] !== null ? (float)$sv['price_vnd'] : null;
+                                $svUnit    = trim((string)($sv['unit'] ?? ''));
+                                $svScore   = (float)($sv['score'] ?? 0);
+                                $svIsTop   = isset($detailTopRecIds[$sid]) || ($svIdx < 2 && $svScore >= 0.60);
+                                $svChecked = isset($detailPreselectedAiSvc[$sid]);
+                                $svOverBdg = !empty($sv['over_service_budget']);
+                            ?>
+                            <label class="tvd-service-item detail-ai-svc-card" style="cursor:pointer;border:1.5px solid <?= $svChecked ? '#0194f3' : ($svIsTop ? '#bae6fd' : '#e2e8f0') ?>;background:<?= $svChecked ? '#f0f9ff' : '#fff' ?>;display:block">
+                                <div class="tvd-service-top" style="align-items:flex-start;gap:8px">
+                                    <span style="display:flex;align-items:flex-start;gap:8px">
+                                        <input type="checkbox" class="tvd-ai-svc-checkbox" value="<?= $sid ?>" <?= $svChecked ? 'checked' : '' ?> style="margin-top:3px;width:16px;height:16px">
+                                        <span class="tvd-service-name"><?= e((string)$sv['service_name']) ?></span>
+                                    </span>
+                                    <span style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">
+                                        <?php if ($svIsTop): ?>
+                                        <span class="tvd-service-badge" style="background:#0194f3;color:#fff">AI gợi ý <?= number_format($svScore * 100, 0) ?>%</span>
+                                        <?php endif; ?>
+                                        <?php if ($svFree): ?>
+                                        <span class="tvd-service-badge tvd-service-badge--free">Miễn phí</span>
+                                        <?php else: ?>
+                                        <span class="tvd-service-badge tvd-service-badge--paid">Tùy chọn</span>
+                                        <?php endif; ?>
+                                        <?php if ($svOverBdg): ?>
+                                        <span class="tvd-service-badge" style="background:#fee2e2;color:#b91c1c">Vượt ngân sách DV</span>
+                                        <?php endif; ?>
+                                    </span>
+                                </div>
+                                <div class="tvd-service-meta">
+                                    <span class="tvd-service-price">
+                                        <?= $svPrice === null ? 'Giá cần xác nhận' : ($svFree ? '0 ₫' : formatPrice($svPrice)) ?><?php if ($svUnit !== '' && $svPrice !== null): ?> / <?= e($svUnit) ?><?php endif; ?>
+                                    </span>
+                                    <span class="tvd-service-note"><?= $svChecked ? 'Đã chọn mang sang đặt phòng' : 'Tích để chọn kèm phòng' ?></span>
+                                </div>
+                                <?php if (!empty($sv['reason'])): ?>
+                                <p class="tvd-service-desc" style="color:#0369a1;margin-top:4px"><i class="fa-solid fa-sparkles"></i> <?= e((string)$sv['reason']) ?></p>
+                                <?php elseif (!empty($sv['description'])): ?>
+                                <p class="tvd-service-desc"><?= e((string)$sv['description']) ?></p>
+                                <?php endif; ?>
+                            </label>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <div style="grid-column:1/-1;font-size:13px;color:#64748b;padding:8px 2px">
+                                <i class="fa-solid fa-circle-info"></i> Hiện không có dịch vụ chọn thêm nào khác ngoài các tiện ích đã bao gồm trong giá phòng.
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php if (!empty($detailSelectableSvcs)): ?>
+                    <div style="margin-top:14px;padding:10px 14px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+                        <div id="detailAiSelectedSummary" style="font-size:13px;font-weight:700;color:#0369a1">
+                            <?php $initSelCnt = count(array_intersect(array_keys($detailPreselectedAiSvc), array_map(static fn($x) => (int)$x['service_id'], $detailSelectableSvcs))); ?>
+                            <?= $initSelCnt > 0
+                                ? ('Đã chọn ' . $initSelCnt . ' dịch vụ đi kèm — tự động đính kèm khi bạn bấm Đặt phòng.')
+                                : 'Tích chọn dịch vụ bạn thích ở trên, sau đó chọn phòng để mang thẳng sang trang thanh toán.' ?>
+                        </div>
+                        <a href="#rooms" class="tvd-btn-orange" style="padding:7px 14px;font-size:13px;text-decoration:none">
+                            <i class="fa-solid fa-arrow-up"></i> Chọn phòng &amp; mang sang đặt phòng
+                        </a>
+                    </div>
+                    <?php endif; ?>
                 </section>
+                <script>
+                (function(){
+                    var sec = document.getElementById('services');
+                    var grid = document.getElementById('detailAiServicesGrid');
+                    var tripSel = document.getElementById('detailAiTripType');
+                    var bdgEl = document.getElementById('detailAiSvcBudget');
+                    var summaryEl = document.getElementById('detailAiSelectedSummary');
+                    var srcBadge = document.getElementById('detailAiSourceBadge');
+                    if (!sec || !grid) return;
+
+                    function escHtml(s){ return String(s||'').replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+
+                    function syncDetailRoomCtaLinks() {
+                        var selected = [];
+                        grid.querySelectorAll('.tvd-ai-svc-checkbox').forEach(function(cb){
+                            var card = cb.closest('.detail-ai-svc-card');
+                            if (card) {
+                                card.style.borderColor = cb.checked ? '#0194f3' : '#e2e8f0';
+                                card.style.background = cb.checked ? '#f0f9ff' : '#fff';
+                                var noteEl = card.querySelector('.tvd-service-note');
+                                if (noteEl) noteEl.textContent = cb.checked ? 'Đã chọn mang sang đặt phòng' : 'Tích để chọn kèm phòng';
+                            }
+                            if (cb.checked) {
+                                var sid = parseInt(cb.value, 10);
+                                if (sid > 0) selected.push(sid);
+                            }
+                        });
+                        window.BO_DETAIL_INIT_AI_SVC = selected.slice();
+                        if (summaryEl) {
+                            summaryEl.textContent = selected.length > 0
+                                ? ('Đã chọn ' + selected.length + ' dịch vụ đi kèm — tự động đính kèm khi bạn bấm Đặt phòng.')
+                                : 'Tích chọn dịch vụ bạn thích ở trên, sau đó chọn phòng để mang thẳng sang trang thanh toán.';
+                        }
+                        var extraParts = selected.map(function(s){ return 'ai_svc[]=' + encodeURIComponent(s); });
+                        if (tripSel && tripSel.value) extraParts.push('trip_type=' + encodeURIComponent(tripSel.value));
+                        if (bdgEl && bdgEl.value.trim() !== '') extraParts.push('service_budget=' + encodeURIComponent(bdgEl.value.trim()));
+                        var extraQs = extraParts.join('&');
+
+                        document.querySelectorAll('.tvd-rcard__cta[data-base]').forEach(function(a){
+                            var base = a.getAttribute('data-base') || '';
+                            var qtyEl = document.getElementById(a.getAttribute('data-qty') || '');
+                            var rVal = qtyEl ? parseInt(qtyEl.value || '1', 10) : 1;
+                            a.setAttribute('href', base + '&rooms=' + rVal + (extraQs ? '&' + extraQs : ''));
+                        });
+                        document.querySelectorAll('a.btn-request-room, a.tvd-rcard__cta:not([data-base])').forEach(function(a){
+                            var href = a.getAttribute('href') || '';
+                            if (href.indexOf('yeu-cau-dat-phong.php') === -1) return;
+                            var orig = a.getAttribute('data-orig-href') || href;
+                            if (!a.getAttribute('data-orig-href')) a.setAttribute('data-orig-href', orig);
+                            var clean = orig.replace(/([&?])(ai_svc(\[\])?|trip_type|service_budget)=[^&]*/g, '').replace(/[&?]$/, '');
+                            a.setAttribute('href', clean + (extraQs ? (clean.indexOf('?') === -1 ? '?' : '&') + extraQs : ''));
+                        });
+                    }
+
+                    async function refreshDetailAiServices() {
+                        var checkedSet = new Set(Array.from(grid.querySelectorAll('.tvd-ai-svc-checkbox:checked')).map(function(cb){ return String(cb.value); }));
+                        var needs = Array.from(sec.querySelectorAll('.detail-ai-need-chip.is-active')).map(function(b){ return b.getAttribute('data-need'); });
+                        var budgetNum = bdgEl && bdgEl.value.trim() !== '' ? parseFloat(bdgEl.value.trim()) : null;
+                        try {
+                            var resp = await fetch('<?= BASE_URL ?>api/service-recommendations.php', {
+                                method: 'POST',
+                                headers: {'Content-Type': 'application/json'},
+                                body: JSON.stringify({
+                                    hotel_id: parseInt(sec.getAttribute('data-hotel-id') || '0', 10),
+                                    room_type_id: parseInt(sec.getAttribute('data-room-id') || '0', 10) || null,
+                                    adults: parseInt(sec.getAttribute('data-adults') || '2', 10),
+                                    children: parseInt(sec.getAttribute('data-children') || '0', 10),
+                                    nights: parseInt(sec.getAttribute('data-nights') || '1', 10),
+                                    rooms: parseInt(sec.getAttribute('data-rooms') || '1', 10),
+                                    checkout_date: sec.getAttribute('data-checkout') || '',
+                                    trip_type: tripSel ? tripSel.value : '',
+                                    service_budget: (budgetNum !== null && !isNaN(budgetNum) && budgetNum >= 0) ? budgetNum : null,
+                                    service_needs: needs,
+                                    top_k: 5
+                                })
+                            });
+                            var data = await resp.json();
+                            if (!data || !data.success) return;
+                            if (srcBadge) {
+                                srcBadge.textContent = data.source === 'flask_service_recommender'
+                                    ? 'AI Service Recommender (Trực tiếp)'
+                                    : 'Gợi ý thông minh theo tiêu chí';
+                            }
+                            var recIdSet = new Set((data.recommended || []).map(function(x){ return String(x.service_id); }));
+                            var list = Array.isArray(data.all_ranked) && data.all_ranked.length
+                                ? data.all_ranked
+                                : (data.recommended || []).concat(data.others || []);
+                            if (!list.length) {
+                                grid.innerHTML = '<div style="grid-column:1/-1;font-size:13px;color:#64748b;padding:8px 2px"><i class="fa-solid fa-circle-info"></i> Hiện không có dịch vụ chọn thêm phù hợp.</div>';
+                                syncDetailRoomCtaLinks();
+                                return;
+                            }
+                            var html = '';
+                            list.forEach(function(sv, idx){
+                                var sidStr = String(sv.service_id);
+                                var isChk = checkedSet.has(sidStr);
+                                var scoreNum = parseFloat(sv.score || 0) || 0;
+                                var isTop = recIdSet.has(sidStr) || (idx < 2 && scoreNum >= 0.60);
+                                var badges = '';
+                                if (isTop) badges += '<span class="tvd-service-badge" style="background:#0194f3;color:#fff">AI gợi ý ' + Math.round(scoreNum * 100) + '%</span>';
+                                badges += sv.is_free
+                                    ? '<span class="tvd-service-badge tvd-service-badge--free">Miễn phí</span>'
+                                    : '<span class="tvd-service-badge tvd-service-badge--paid">Tùy chọn</span>';
+                                if (sv.over_service_budget) badges += '<span class="tvd-service-badge" style="background:#fee2e2;color:#b91c1c">Vượt ngân sách DV</span>';
+                                html += '<label class="tvd-service-item detail-ai-svc-card" style="cursor:pointer;border:1.5px solid ' + (isChk ? '#0194f3' : (isTop ? '#bae6fd' : '#e2e8f0')) + ';background:' + (isChk ? '#f0f9ff' : '#fff') + ';display:block">'
+                                    + '<div class="tvd-service-top" style="align-items:flex-start;gap:8px">'
+                                    + '<span style="display:flex;align-items:flex-start;gap:8px"><input type="checkbox" class="tvd-ai-svc-checkbox" value="' + escHtml(sidStr) + '" ' + (isChk ? 'checked' : '') + ' style="margin-top:3px;width:16px;height:16px">'
+                                    + '<span class="tvd-service-name">' + escHtml(sv.service_name) + '</span></span>'
+                                    + '<span style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">' + badges + '</span></div>'
+                                    + '<div class="tvd-service-meta"><span class="tvd-service-price">' + escHtml(sv.price_label || '') + '</span>'
+                                    + '<span class="tvd-service-note">' + (isChk ? 'Đã chọn mang sang đặt phòng' : 'Tích để chọn kèm phòng') + '</span></div>'
+                                    + (sv.reason ? '<p class="tvd-service-desc" style="color:#0369a1;margin-top:4px"><i class="fa-solid fa-sparkles"></i> ' + escHtml(sv.reason) + '</p>' : '')
+                                    + '</label>';
+                            });
+                            grid.innerHTML = html;
+                            grid.querySelectorAll('.tvd-ai-svc-checkbox').forEach(function(cb){ cb.addEventListener('change', syncDetailRoomCtaLinks); });
+                            syncDetailRoomCtaLinks();
+                        } catch (e) {}
+                    }
+
+                    grid.querySelectorAll('.tvd-ai-svc-checkbox').forEach(function(cb){ cb.addEventListener('change', syncDetailRoomCtaLinks); });
+                    sec.querySelectorAll('.detail-ai-need-chip').forEach(function(btn){
+                        btn.addEventListener('click', function(){
+                            var act = btn.classList.toggle('is-active');
+                            btn.style.background = act ? '#0194f3' : '#fff';
+                            btn.style.color = act ? '#fff' : '#334155';
+                            btn.style.borderColor = act ? '#0194f3' : '#cbd5e1';
+                            refreshDetailAiServices();
+                        });
+                    });
+                    if (tripSel) tripSel.addEventListener('change', refreshDetailAiServices);
+                    if (bdgEl) bdgEl.addEventListener('change', refreshDetailAiServices);
+                    document.addEventListener('DOMContentLoaded', syncDetailRoomCtaLinks);
+                    syncDetailRoomCtaLinks();
+                })();
+                </script>
                 <?php endif; ?>
 
                 <!-- CHÍNH SÁCH -->
@@ -1362,7 +1699,7 @@ include 'includes/navbar.php';
                     <p style="font-size:13px;color:#475569;margin:0 0 14px;line-height:1.5">
                         Chưa có thông tin phòng · Liên hệ tư vấn để kiểm tra phòng trống và báo giá.
                     </p>
-                    <a href="<?= BASE_URL ?>yeu-cau-dat-phong.php?hotel=<?= (int)$id ?>&amp;checkin=<?= e($checkinDisplay) ?>&amp;checkout=<?= e($checkoutDisplay) ?>&amp;adults=<?= (int)$guests ?>&amp;rooms=<?= (int)$rooms ?>" class="tvd-btn-orange btn-request-consult" style="width:100%">
+                    <a href="<?= BASE_URL ?>yeu-cau-dat-phong.php?hotel=<?= (int)$id ?>&amp;checkin=<?= e($checkinDisplay) ?>&amp;checkout=<?= e($checkoutDisplay) ?>&amp;adults=<?= (int)$guests ?>&amp;children=<?= (int)$children ?>&amp;rooms=<?= (int)$rooms ?>" class="tvd-btn-orange btn-request-consult" style="width:100%">
                         <i class="fa-solid fa-paper-plane"></i> Liên hệ tư vấn
                     </a>
                     <?php else: ?>
@@ -1376,6 +1713,13 @@ include 'includes/navbar.php';
                     </div>
                     <form method="GET" action="<?= BASE_URL ?>chi-tiet-khach-san.php#rooms" class="bsb-form">
                         <input type="hidden" name="id" value="<?= $id ?>">
+                        <input type="hidden" name="dest_lat"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lat']) : '' ?>">
+                        <input type="hidden" name="dest_lng"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lng']) : '' ?>">
+                        <input type="hidden" name="dest_place"  value="<?= $destState['has_destination'] ? e((string)$destState['dest_place']) : '' ?>">
+                        <input type="hidden" name="dest_source" value="<?= $destState['has_destination'] ? e((string)$destState['dest_source']) : '' ?>">
+                        <?php if ($detailTripType !== ''): ?><input type="hidden" name="trip_type" value="<?= e($detailTripType) ?>"><?php endif; ?>
+                        <?php if ($detailServiceBudget !== null): ?><input type="hidden" name="service_budget" value="<?= e((string)(int)$detailServiceBudget) ?>"><?php endif; ?>
+                        <?php foreach (array_keys($detailPreselectedAiSvc) as $keepSid): ?><input type="hidden" name="ai_svc[]" value="<?= (int)$keepSid ?>"><?php endforeach; ?>
                         <div class="bsb-field">
                             <label><i class="fa-regular fa-calendar"></i> Nhận phòng</label>
                             <input type="date" name="checkin" value="<?= e($checkinDisplay) ?>" min="<?= date('Y-m-d') ?>">
@@ -1386,13 +1730,17 @@ include 'includes/navbar.php';
                         </div>
                         <div class="bsb-row">
                             <div class="bsb-field">
-                                <label><i class="fa-solid fa-user"></i> Khách</label>
+                                <label><i class="fa-solid fa-user"></i> Người lớn</label>
                                 <input type="number" name="guests" value="<?= $guests ?>" min="1" max="20">
                             </div>
                             <div class="bsb-field">
-                                <label><i class="fa-solid fa-door-closed"></i> Phòng</label>
-                                <input type="number" name="rooms" value="<?= $rooms ?>" min="1" max="10">
+                                <label><i class="fa-solid fa-child"></i> Trẻ em</label>
+                                <input type="number" name="children" value="<?= (int)$children ?>" min="0" max="10">
                             </div>
+                        </div>
+                        <div class="bsb-field">
+                            <label><i class="fa-solid fa-door-closed"></i> Số phòng</label>
+                            <input type="number" name="rooms" value="<?= $rooms ?>" min="1" max="10">
                         </div>
                         <button type="submit" class="tvd-btn-orange" style="width:100%">
                             <i class="fa-solid fa-magnifying-glass"></i> Xem phòng trống
@@ -1439,7 +1787,7 @@ $hasRoomCat  = count(array_filter($galleryItems, static fn($it) => $it['cat'] ==
 
 <script>
 // Gallery data (categorized + touch swipe + keyboard)
-var allGalleryItems = <?= json_encode($galleryItems, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+var allGalleryItems = <?= json_encode($galleryItems, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
 var filteredGallery = allGalleryItems.slice();
 var currentGalleryIdx = 0;
 

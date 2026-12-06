@@ -17,6 +17,207 @@ require_once __DIR__ . '/deposit-policy-functions.php';
 
 const VNPAY_DEFAULT_SANDBOX_URL = 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
 
+if (!function_exists('boNormalizeVnpayIpv4')) {
+    /**
+     * [BC172] Chuẩn hóa địa chỉ IP cho tham số vnp_IpAddr theo yêu cầu IPv4 của VNPAY 2.1.0.
+     * Chuyển ::1, ::ffff:x.x.x.x hoặc mọi địa chỉ IPv6/không hợp lệ về IPv4 an toàn (mặc định 127.0.0.1).
+     */
+    function boNormalizeVnpayIpv4(string $ip): string
+    {
+        $clean = trim($ip);
+        if ($clean === '' || $clean === '::1') {
+            return '127.0.0.1';
+        }
+        if (stripos($clean, '::ffff:') === 0) {
+            $mapped = substr($clean, 7);
+            if (filter_var($mapped, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                return $mapped;
+            }
+        }
+        if (filter_var($clean, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return $clean;
+        }
+        return '127.0.0.1';
+    }
+}
+
+if (!function_exists('boResolveVnpayCaBundlePath')) {
+    /**
+     * [BC172] Xác định đường dẫn CA bundle cấu hình được (VNPAY_CA_BUNDLE -> storage_secure_config/cacert.pem -> OS/PHP default).
+     */
+    function boResolveVnpayCaBundlePath(?array $cfg = null): ?string
+    {
+        $candidates = [];
+        if (is_array($cfg) && !empty($cfg['ca_bundle'])) {
+            $candidates[] = trim((string)$cfg['ca_bundle']);
+        }
+        $envCa = trim((string)(getenv('VNPAY_CA_BUNDLE') ?: ($_ENV['VNPAY_CA_BUNDLE'] ?? '')));
+        if ($envCa !== '') {
+            $candidates[] = $envCa;
+        }
+        $candidates[] = dirname(__DIR__, 2) . '/storage_secure_config/cacert.pem';
+        $phpCurlCa = trim((string)ini_get('curl.cainfo'));
+        if ($phpCurlCa !== '') {
+            $candidates[] = $phpCurlCa;
+        }
+        $phpSslCa = trim((string)ini_get('openssl.cafile'));
+        if ($phpSslCa !== '') {
+            $candidates[] = $phpSslCa;
+        }
+        $candidates[] = 'C:/xampp/phpMyAdmin/vendor/composer/ca-bundle/res/cacert.pem';
+
+        foreach ($candidates as $path) {
+            if ($path !== '' && is_file($path) && is_readable($path)) {
+                return $path;
+            }
+        }
+        return null;
+    }
+}
+
+if (!function_exists('boComputeBookingReceiptToken')) {
+    /**
+     * [BC172 SEC-P0-01] Tạo HMAC-SHA256 receipt token gắn chặt với (Ma_Dat_Phong, Ma_Don_Dat_Phong) cho trang xác nhận đặt phòng.
+     */
+    function boComputeBookingReceiptToken(int $bookingId, string $bookingCode): string
+    {
+        $bookingCode = trim($bookingCode);
+        if ($bookingId <= 0 || $bookingCode === '') {
+            return '';
+        }
+        $secretParts = [];
+        $vCfg = function_exists('getVnpayConfig') ? getVnpayConfig() : [];
+        if (!empty($vCfg['hash_secret'])) {
+            $secretParts[] = (string)$vCfg['hash_secret'];
+        }
+        if (defined('DB_PASS') && DB_PASS !== '') {
+            $secretParts[] = (string)DB_PASS;
+        }
+        $secretParts[] = __DIR__;
+        $key = hash('sha256', 'bo_booking_receipt_v1|' . implode('|', $secretParts), true);
+        return hash_hmac('sha256', $bookingId . '|' . $bookingCode, $key);
+    }
+}
+
+if (!function_exists('boGrantSessionBookingReceipt')) {
+    /**
+     * [BC172 SEC-P0-01] Cấp quyền xem biên lai đặt phòng trong phiên hiện tại (cho Return URL / Checkout).
+     */
+    function boGrantSessionBookingReceipt(int $bookingId): void
+    {
+        if ($bookingId <= 0 || session_status() !== PHP_SESSION_ACTIVE) {
+            return;
+        }
+        if (!isset($_SESSION['bo_recent_booking_ids']) || !is_array($_SESSION['bo_recent_booking_ids'])) {
+            $_SESSION['bo_recent_booking_ids'] = [];
+        }
+        $_SESSION['bo_recent_booking_ids'][$bookingId] = time();
+        if (count($_SESSION['bo_recent_booking_ids']) > 25) {
+            asort($_SESSION['bo_recent_booking_ids']);
+            $_SESSION['bo_recent_booking_ids'] = array_slice($_SESSION['bo_recent_booking_ids'], -25, null, true);
+        }
+    }
+}
+
+if (!function_exists('boHasValidSessionBookingReceipt')) {
+    /**
+     * [BC172 SEC-P0-01] Kiểm tra phiên hiện tại có bằng chứng biên lai hợp lệ cho $bookingId hay không.
+     */
+    function boHasValidSessionBookingReceipt(int $bookingId, int $ttlSeconds = 7200): bool
+    {
+        if ($bookingId <= 0 || session_status() !== PHP_SESSION_ACTIVE) {
+            return false;
+        }
+        if (empty($_SESSION['bo_recent_booking_ids']) || !is_array($_SESSION['bo_recent_booking_ids'])) {
+            return false;
+        }
+        if (!array_key_exists($bookingId, $_SESSION['bo_recent_booking_ids'])) {
+            return false;
+        }
+        $val = $_SESSION['bo_recent_booking_ids'][$bookingId];
+        if ($val === true) {
+            return true;
+        }
+        $ts = (int)$val;
+        if ($ts <= 0) {
+            return false;
+        }
+        if ((time() - $ts) > max(60, $ttlSeconds)) {
+            unset($_SESSION['bo_recent_booking_ids'][$bookingId]);
+            return false;
+        }
+        return true;
+    }
+}
+
+if (!function_exists('boMapQueryDrResultToVnpayStatus')) {
+    /**
+     * [BC172] Ánh xạ kết quả QueryDR sang vnpay_status hiển thị — bảo toàn tuyệt đối Criterion 9 (late_reconciliation_required).
+     */
+    function boMapQueryDrResultToVnpayStatus(array $res): string
+    {
+        $status = trim((string)($res['status'] ?? ''));
+        $code   = trim((string)($res['code'] ?? ''));
+        if (
+            $status === 'late_reconciliation_required'
+            || $code === 'late_reconciliation_required'
+            || !empty($res['late_callback_guarded'])
+            || !empty($res['reconciliation_required'])
+        ) {
+            return 'late_reconciliation_required';
+        }
+        if (!empty($res['ok']) && in_array($status, ['confirmed', 'already_confirmed', ''], true)) {
+            return 'confirmed';
+        }
+        return 'pending_ipn';
+    }
+}
+
+if (!function_exists('boReconcileLockState')) {
+    /**
+     * [BC172] Khóa đối soát per-booking có đếm độ sâu lồng nhau (tránh giải phóng sớm khi QueryDR gọi lồng processVnpayIpn).
+     *
+     * @return array{ok: bool, owned_here: bool}
+     */
+    function boReconcileLockState(PDO $db, int $bookingId, string $op, bool $ownedHere = false, int $timeoutSec = 3): array
+    {
+        static $heldDepth = [];
+        if ($bookingId <= 0) {
+            return ['ok' => true, 'owned_here' => false];
+        }
+        if (!function_exists('boAcquireBookingReconcileLock') && is_file(__DIR__ . '/booking-hold-functions.php')) {
+            require_once __DIR__ . '/booking-hold-functions.php';
+        }
+        if (!function_exists('boAcquireBookingReconcileLock')) {
+            return ['ok' => true, 'owned_here' => false];
+        }
+        $connKey = spl_object_id($db) . ':' . $bookingId;
+        if ($op === 'enter') {
+            if (!empty($heldDepth[$connKey])) {
+                $heldDepth[$connKey]++;
+                return ['ok' => true, 'owned_here' => false];
+            }
+            if (!boAcquireBookingReconcileLock($db, $bookingId, $timeoutSec)) {
+                return ['ok' => false, 'owned_here' => false];
+            }
+            $heldDepth[$connKey] = 1;
+            return ['ok' => true, 'owned_here' => true];
+        }
+        if (!empty($heldDepth[$connKey])) {
+            $heldDepth[$connKey]--;
+            if ($heldDepth[$connKey] <= 0) {
+                unset($heldDepth[$connKey]);
+                if ($ownedHere && function_exists('boReleaseBookingReconcileLock')) {
+                    boReleaseBookingReconcileLock($db, $bookingId);
+                }
+            }
+        } elseif ($ownedHere && function_exists('boReleaseBookingReconcileLock')) {
+            boReleaseBookingReconcileLock($db, $bookingId);
+        }
+        return ['ok' => true, 'owned_here' => false];
+    }
+}
+
 /**
  * Đường dẫn file cấu hình bảo mật VNPay nằm NGOÀI public web root.
  */
@@ -79,6 +280,7 @@ function getVnpayConfig(): array
     $appEnv            = strtolower($get('APP_ENV', 'production'));
     $allowProduction   = ($get('VNPAY_ALLOW_PRODUCTION', '0') === '1');
     $allowCustomers    = ($get('VNPAY_SANDBOX_ALLOW_CUSTOMERS', '0') === '1');
+    $caBundle          = $get('VNPAY_CA_BUNDLE', (string)(getenv('VNPAY_CA_BUNDLE') ?: ($_ENV['VNPAY_CA_BUNDLE'] ?? '')));
 
     if ($vnpUrl === '') {
         $vnpUrl = VNPAY_DEFAULT_SANDBOX_URL;
@@ -97,6 +299,7 @@ function getVnpayConfig(): array
         'app_env'                 => $appEnv,
         'allow_production'        => $allowProduction,
         'sandbox_allow_customers' => $allowCustomers,
+        'ca_bundle'               => $caBundle,
     ];
 }
 
@@ -527,7 +730,7 @@ function createVnpayTransactionAndUrl(PDO $db, int $bookingId, string $payType =
 
     $cfg = $configOverride ?? getVnpayConfig();
 
-    $safeIp = filter_var($clientIp, FILTER_VALIDATE_IP) ? $clientIp : '127.0.0.1';
+    $safeIp = boNormalizeVnpayIpv4($clientIp);
     $vnpParams = [
         'vnp_Version'    => '2.1.0',
         'vnp_Command'    => 'pay',
@@ -545,6 +748,7 @@ function createVnpayTransactionAndUrl(PDO $db, int $bookingId, string $payType =
     ];
 
     $paymentUrl = $cfg['vnp_url'] . '?' . buildVnpaySignedQuery($vnpParams, $cfg['hash_secret']);
+    boGrantSessionBookingReceipt($bookingId);
 
     return [
         'ok'          => true,
@@ -579,6 +783,28 @@ function processVnpayIpn(PDO $db, array $inputParams, ?array $config = null): ar
         return ['RspCode' => '01', 'Message' => 'Order not found'];
     }
 
+    if (is_file(__DIR__ . '/booking-hold-functions.php')) {
+        require_once __DIR__ . '/booking-hold-functions.php';
+    }
+
+    // [BC172] Pre-read không khóa để lấy Ma_Dat_Phong -> giữ advisory lock per-booking
+    // và khóa InnoDB theo thứ tự nhất quán DATPHONG -> THANHTOAN (loại bỏ nguy cơ AB-BA deadlock).
+    $stPre = $db->prepare('SELECT Ma_Dat_Phong, Cong_Thanh_Toan FROM THANHTOAN WHERE Ma_Giao_Dich = :ref LIMIT 1');
+    $stPre->execute([':ref' => $txnRef]);
+    $preTx = $stPre->fetch(PDO::FETCH_ASSOC);
+    if (!$preTx || ($preTx['Cong_Thanh_Toan'] ?? '') !== 'vnpay') {
+        return ['RspCode' => '01', 'Message' => 'Order not found'];
+    }
+    $bookingId = (int)$preTx['Ma_Dat_Phong'];
+    if ($bookingId <= 0) {
+        return ['RspCode' => '01', 'Message' => 'Order not found'];
+    }
+
+    $reconcileLock = boReconcileLockState($db, $bookingId, 'enter', false, 5);
+    if (empty($reconcileLock['ok'])) {
+        return ['RspCode' => '99', 'Message' => 'Booking reconciliation lock busy'];
+    }
+
     $startedTx = false;
     try {
         if (!$db->inTransaction()) {
@@ -586,19 +812,19 @@ function processVnpayIpn(PDO $db, array $inputParams, ?array $config = null): ar
             $startedTx = true;
         }
 
-        $stTx = $db->prepare('SELECT * FROM THANHTOAN WHERE Ma_Giao_Dich = :ref LIMIT 1 FOR UPDATE');
-        $stTx->execute([':ref' => $txnRef]);
-        $tx = $stTx->fetch(PDO::FETCH_ASSOC);
-        if (!$tx || ($tx['Cong_Thanh_Toan'] ?? '') !== 'vnpay') {
-            if ($startedTx) $db->rollBack();
-            return ['RspCode' => '01', 'Message' => 'Order not found'];
-        }
-
-        $bookingId = (int)$tx['Ma_Dat_Phong'];
+        // Canonical lock order: DATPHONG -> THANHTOAN
         $stDp = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1 FOR UPDATE');
         $stDp->execute([':id' => $bookingId]);
         $dp = $stDp->fetch(PDO::FETCH_ASSOC);
         if (!$dp) {
+            if ($startedTx) $db->rollBack();
+            return ['RspCode' => '01', 'Message' => 'Order not found'];
+        }
+
+        $stTx = $db->prepare('SELECT * FROM THANHTOAN WHERE Ma_Giao_Dich = :ref AND Ma_Dat_Phong = :id LIMIT 1 FOR UPDATE');
+        $stTx->execute([':ref' => $txnRef, ':id' => $bookingId]);
+        $tx = $stTx->fetch(PDO::FETCH_ASSOC);
+        if (!$tx || ($tx['Cong_Thanh_Toan'] ?? '') !== 'vnpay') {
             if ($startedTx) $db->rollBack();
             return ['RspCode' => '01', 'Message' => 'Order not found'];
         }
@@ -870,6 +1096,8 @@ function processVnpayIpn(PDO $db, array $inputParams, ?array $config = null): ar
             $db->rollBack();
         }
         return ['RspCode' => '99', 'Message' => 'Unknown error'];
+    } finally {
+        boReconcileLockState($db, $bookingId, 'leave', !empty($reconcileLock['owned_here']));
     }
 }
 
@@ -932,6 +1160,10 @@ function inspectVnpayReturn(PDO $db, array $inputParams, ?array $config = null):
         $status = 'pending_ipn';
     }
 
+    if ($bookingId > 0) {
+        boGrantSessionBookingReceipt($bookingId);
+    }
+
     return [
         'status'     => $status,
         'booking_id' => $bookingId,
@@ -963,16 +1195,31 @@ function resolveVnpayOriginalCreateDate(array $tx): ?string
  * Chỉ đồng bộ THANHTOAN/DATPHONG khi máy chủ VNPAY trả về vnp_ResponseCode=00 & vnp_TransactionStatus=00
  * kèm chữ ký/tham số hợp lệ. Không tự suy ra thành công.
  */
-function queryVnpayTransactionDr(PDO $db, int $bookingId, string $txnRef = '', string $clientIp = '127.0.0.1', ?array $config = null): array
+function queryVnpayTransactionDr(PDO $db, int $bookingId, string $txnRef = '', string $clientIp = '127.0.0.1', ?array $config = null, ?callable $httpTransport = null): array
 {
     $cfg = $config ?? getVnpayConfig();
     if ($cfg['tmn_code'] === '' || $cfg['hash_secret'] === '') {
         return ['ok' => false, 'reason' => 'not_configured', 'message' => 'VNPay Sandbox chưa được cấu hình.'];
     }
-    if (!function_exists('curl_init')) {
+    if ($httpTransport === null && !function_exists('curl_init')) {
         return ['ok' => false, 'reason' => 'curl_missing', 'message' => 'Máy chủ PHP chưa bật cURL để gọi QueryDR VNPAY.'];
     }
 
+    if ($bookingId <= 0) {
+        return ['ok' => false, 'reason' => 'invalid_booking', 'message' => 'Mã đơn đặt phòng không hợp lệ.'];
+    }
+
+    $reconcileLock = boReconcileLockState($db, $bookingId, 'enter', false, 3);
+    if (empty($reconcileLock['ok'])) {
+        return [
+            'ok'      => false,
+            'reason'  => 'reconcile_lock_busy',
+            'txn_ref' => $txnRef,
+            'message' => 'Đơn đặt phòng đang được đối soát thanh toán đồng thời. Vui lòng thử lại sau vài giây.',
+        ];
+    }
+
+    try {
     if ($txnRef !== '') {
         $stTx = $db->prepare("SELECT * FROM THANHTOAN WHERE Ma_Dat_Phong = :bid AND Ma_Giao_Dich = :ref AND Cong_Thanh_Toan = 'vnpay' LIMIT 1");
         $stTx->execute([':bid' => $bookingId, ':ref' => $txnRef]);
@@ -1011,8 +1258,8 @@ function queryVnpayTransactionDr(PDO $db, int $bookingId, string $txnRef = '', s
     $command    = 'querydr';
     $tmnCode    = (string)$cfg['tmn_code'];
     $createDate = $now->format('YmdHis');
-    $ipAddr     = ($clientIp !== '' && $clientIp !== '::1') ? $clientIp : '127.0.0.1';
-    $orderInfo  = 'Tra cuu giao dich ' . $txnRef;
+    $ipAddr     = boNormalizeVnpayIpv4($clientIp);
+    $orderInfo  = trim((string)preg_replace('/\s+/', ' ', preg_replace('/[^A-Za-z0-9 ]+/', ' ', 'Tra cuu giao dich ' . $txnRef) ?? ''));
 
     $hashData   = implode('|', [$requestId, $version, $command, $tmnCode, $txnRef, $transDate, $createDate, $ipAddr, $orderInfo]);
     $secureHash = hash_hmac('sha512', $hashData, (string)$cfg['hash_secret']);
@@ -1030,27 +1277,45 @@ function queryVnpayTransactionDr(PDO $db, int $bookingId, string $txnRef = '', s
         'vnp_SecureHash'      => $secureHash,
     ], JSON_UNESCAPED_UNICODE);
 
-    $ch = curl_init($queryUrl);
-    $curlOpts = [
-        CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => $payload,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'User-Agent: BookingOne-VNPAY-Client/2.1.0'],
-        CURLOPT_TIMEOUT        => 15,
-        CURLOPT_SSL_VERIFYPEER => true,
-    ];
-    $caBundle = dirname(__DIR__, 2) . '/storage_secure_config/cacert.pem';
-    if (!is_file($caBundle)) {
-        $caBundle = 'C:/xampp/phpMyAdmin/vendor/composer/ca-bundle/res/cacert.pem';
+    $rawResp  = false;
+    $curlErr  = '';
+    $httpCode = 0;
+
+    if ($httpTransport !== null) {
+        $trRes    = $httpTransport($queryUrl, $payload);
+        $rawResp  = $trRes['raw'] ?? false;
+        $curlErr  = (string)($trRes['error'] ?? '');
+        $httpCode = (int)($trRes['http_code'] ?? 0);
+    } else {
+        $caBundle = boResolveVnpayCaBundlePath($cfg);
+        $maxAttempts = 2;
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+            $ch = curl_init($queryUrl);
+            $curlOpts = [
+                CURLOPT_POST           => true,
+                CURLOPT_POSTFIELDS     => $payload,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Accept: application/json', 'User-Agent: BookingOne-VNPAY-Client/2.1.0'],
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT        => 15,
+                CURLOPT_SSL_VERIFYPEER => true,
+            ];
+            if ($caBundle !== null) {
+                $curlOpts[CURLOPT_CAINFO] = $caBundle;
+            }
+            curl_setopt_array($ch, $curlOpts);
+            $rawResp  = curl_exec($ch);
+            $curlErr  = curl_error($ch);
+            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            $isTransient = ($rawResp === false || $httpCode === 0 || $httpCode >= 500);
+            if (!$isTransient || $attempt >= $maxAttempts) {
+                break;
+            }
+            usleep(300000);
+        }
     }
-    if (is_file($caBundle)) {
-        $curlOpts[CURLOPT_CAINFO] = $caBundle;
-    }
-    curl_setopt_array($ch, $curlOpts);
-    $rawResp = curl_exec($ch);
-    $curlErr = curl_error($ch);
-    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     if ($rawResp === false || $httpCode < 200 || $httpCode >= 300) {
         return ['ok' => false, 'reason' => 'querydr_http_error', 'http_code' => $httpCode, 'message' => 'Không kết nối được QueryDR VNPAY: ' . ($curlErr ?: ('HTTP ' . $httpCode))];
@@ -1078,28 +1343,45 @@ function queryVnpayTransactionDr(PDO $db, int $bookingId, string $txnRef = '', s
         ];
     }
 
-    if (!empty($data['vnp_SecureHash'])) {
-        $respSignFields = [
-            (string)($data['vnp_ResponseId'] ?? ''),
-            (string)($data['vnp_Command'] ?? ''),
-            $respCode,
-            $vnpMsg,
-            (string)($data['vnp_TmnCode'] ?? ''),
-            (string)($data['vnp_TxnRef'] ?? ''),
-            $vnpAmt,
-            (string)($data['vnp_BankCode'] ?? ''),
-            (string)($data['vnp_PayDate'] ?? ''),
-            $vnpTransNo,
-            (string)($data['vnp_TransactionType'] ?? ''),
-            $txStatus,
-            (string)($data['vnp_OrderInfo'] ?? ''),
-            (string)($data['vnp_PromotionCode'] ?? ''),
-            (string)($data['vnp_PromotionAmount'] ?? ''),
+    // [BC172 VNP-P0-03] FAIL-CLOSED HMAC: Khi vnp_ResponseCode === '00', BẮT BUỘC phải có vnp_SecureHash khác rỗng và khớp HMAC-SHA512.
+    $respSecureHash = trim((string)($data['vnp_SecureHash'] ?? ''));
+    if ($respSecureHash === '') {
+        return [
+            'ok'            => false,
+            'reason'        => 'querydr_missing_signature',
+            'vnp_resp_code' => $respCode,
+            'txn_ref'       => $txnRef,
+            'message'       => 'Phản hồi QueryDR (mã 00) thiếu chữ ký bảo mật vnp_SecureHash — từ chối xác nhận giao dịch.',
         ];
-        $expectedRespHash = hash_hmac('sha512', implode('|', $respSignFields), (string)$cfg['hash_secret']);
-        if (!hash_equals($expectedRespHash, strtolower((string)$data['vnp_SecureHash']))) {
-            return ['ok' => false, 'reason' => 'querydr_invalid_signature', 'message' => 'Chữ ký phản hồi QueryDR không hợp lệ.'];
-        }
+    }
+    $respSignFields = [
+        (string)($data['vnp_ResponseId'] ?? ''),
+        (string)($data['vnp_Command'] ?? ''),
+        $respCode,
+        $vnpMsg,
+        (string)($data['vnp_TmnCode'] ?? ''),
+        (string)($data['vnp_TxnRef'] ?? ''),
+        $vnpAmt,
+        (string)($data['vnp_BankCode'] ?? ''),
+        (string)($data['vnp_PayDate'] ?? ''),
+        $vnpTransNo,
+        (string)($data['vnp_TransactionType'] ?? ''),
+        $txStatus,
+        (string)($data['vnp_OrderInfo'] ?? ''),
+        (string)($data['vnp_PromotionCode'] ?? ''),
+        (string)($data['vnp_PromotionAmount'] ?? ''),
+    ];
+    $expectedRespHash = hash_hmac('sha512', implode('|', $respSignFields), (string)$cfg['hash_secret']);
+    if (!hash_equals(strtolower($expectedRespHash), strtolower($respSecureHash))) {
+        return ['ok' => false, 'reason' => 'querydr_invalid_signature', 'txn_ref' => $txnRef, 'message' => 'Chữ ký phản hồi QueryDR không hợp lệ.'];
+    }
+    $respTmn = trim((string)($data['vnp_TmnCode'] ?? ''));
+    if ($respTmn !== '' && !hash_equals($tmnCode, $respTmn)) {
+        return ['ok' => false, 'reason' => 'querydr_invalid_tmn', 'txn_ref' => $txnRef, 'message' => 'Mã TmnCode phản hồi QueryDR không khớp.'];
+    }
+    $respTxnRef = trim((string)($data['vnp_TxnRef'] ?? ''));
+    if ($respTxnRef !== '' && !hash_equals($txnRef, $respTxnRef)) {
+        return ['ok' => false, 'reason' => 'querydr_txn_mismatch', 'txn_ref' => $txnRef, 'message' => 'Mã giao dịch phản hồi QueryDR không khớp.'];
     }
 
     $expectedVnpAmount = (int)round((float)$tx['So_Tien'] * 100);
@@ -1157,6 +1439,9 @@ function queryVnpayTransactionDr(PDO $db, int $bookingId, string $txnRef = '', s
         'txn_ref'       => $txnRef,
         'message'       => 'Giao dịch trên VNPAY chưa thành công (TransactionStatus=' . $txStatus . ').',
     ];
+    } finally {
+        boReconcileLockState($db, $bookingId, 'leave', !empty($reconcileLock['owned_here']));
+    }
 }
 
 /**
@@ -1294,7 +1579,7 @@ function refundVnpayTransaction(PDO $db, int $refundId, int $actorId, string $ac
     $vnpAmount  = (string)((int)round($refundAmt * 100));
     $createBy   = 'admin_' . $actorId;
     $createDate = $now->format('YmdHis');
-    $ipAddr     = ($clientIp !== '' && $clientIp !== '::1') ? $clientIp : '127.0.0.1';
+    $ipAddr     = boNormalizeVnpayIpv4($clientIp);
     $orderInfo  = 'Hoan tien don #' . $bookingId . ' - ' . $txnRef;
 
     $hashData = implode('|', [
@@ -1379,12 +1664,13 @@ function refundVnpayTransaction(PDO $db, int $refundId, int $actorId, string $ac
                 CURLOPT_POST           => true,
                 CURLOPT_POSTFIELDS     => $payload,
                 CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'User-Agent: BookingOne-VNPAY-Client/2.1.0'],
+                CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Accept: application/json', 'User-Agent: BookingOne-VNPAY-Client/2.1.0'],
+                CURLOPT_CONNECTTIMEOUT => 5,
                 CURLOPT_TIMEOUT        => 20,
                 CURLOPT_SSL_VERIFYPEER => true,
             ];
-            $caBundle = dirname(__DIR__, 2) . '/storage_secure_config/cacert.pem';
-            if (is_file($caBundle)) {
+            $caBundle = boResolveVnpayCaBundlePath($cfg);
+            if ($caBundle !== null) {
                 $curlOpts[CURLOPT_CAINFO] = $caBundle;
             }
             curl_setopt_array($ch, $curlOpts);
@@ -1438,7 +1724,14 @@ function refundVnpayTransaction(PDO $db, int $refundId, int $actorId, string $ac
     $respTxNo  = (string)($data['vnp_TransactionNo'] ?? '');
     $txStatus  = (string)($data['vnp_TransactionStatus'] ?? '');
 
-    if (!empty($data['vnp_SecureHash'])) {
+    // [BC172 VNP-P0-03] FAIL-CLOSED HMAC: Khi vnp_ResponseCode === '00', BẮT BUỘC phải có vnp_SecureHash khác rỗng và hợp lệ.
+    $respSecureHash = trim((string)($data['vnp_SecureHash'] ?? ''));
+    if ($respCode === '00' && $respSecureHash === '') {
+        $sigNote = sprintf('VNPAY Refund API (%s) trả mã 00 nhưng thiếu chữ ký vnp_SecureHash — từ chối xác nhận (fail-closed).', $requestId);
+        $markPendingUnknown('missing_signature', $sigNote);
+        return ['ok' => false, 'http_status' => 502, 'reason' => 'refund_missing_signature', 'request_id' => $requestId, 'message' => $sigNote];
+    }
+    if ($respSecureHash !== '') {
         $respSignFields = [
             (string)($data['vnp_ResponseId'] ?? ''),
             (string)($data['vnp_Command'] ?? ''),
@@ -1455,7 +1748,7 @@ function refundVnpayTransaction(PDO $db, int $refundId, int $actorId, string $ac
             (string)($data['vnp_OrderInfo'] ?? ''),
         ];
         $expectedRespHash = hash_hmac('sha512', implode('|', $respSignFields), (string)$cfg['hash_secret']);
-        if (!hash_equals($expectedRespHash, strtolower((string)$data['vnp_SecureHash']))) {
+        if (!hash_equals(strtolower($expectedRespHash), strtolower($respSecureHash))) {
             $sigNote = sprintf('VNPAY Refund API (%s) chữ ký phản hồi không hợp lệ — giữ trạng thái chưa rõ kết quả.', $requestId);
             $markPendingUnknown('invalid_signature', $sigNote);
             return ['ok' => false, 'http_status' => 502, 'reason' => 'refund_invalid_signature', 'request_id' => $requestId, 'message' => $sigNote];

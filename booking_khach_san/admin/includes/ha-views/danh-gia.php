@@ -75,16 +75,31 @@ $revTotalRows  = count($reviews);
 $revTotalPages = max(1, (int)ceil($revTotalRows / $revPerPage));
 $revCurPage    = max(1, min($revTotalPages, (int)($_GET['page'] ?? 1)));
 $pagedReviews  = array_slice($reviews, ($revCurPage - 1) * $revPerPage, $revPerPage);
+$haReplyQuery  = array_filter([
+    'hotel_id' => $filterHotel > 0 ? $filterHotel : null,
+    'stars'    => $filterStars > 0 ? $filterStars : null,
+    'q'        => $searchQ !== '' ? $searchQ : null,
+    'page'     => $revCurPage > 1 ? $revCurPage : null,
+], static fn($v) => $v !== null && $v !== '');
+$haReplyActionUrl = BASE_URL . 'admin/danh-gia/' . (!empty($haReplyQuery) ? ('?' . http_build_query($haReplyQuery)) : '');
+$canHotelReply = !empty($hasHotelReplySupport);
 ?>
 <div class="ha-page">
     <section class="ha-page-hero">
         <div>
             <span class="ha-eyebrow"><i class="fa-solid fa-star"></i> ĐÁNH GIÁ KHÁCH HÀNG</span>
             <h1>Đánh giá khách hàng</h1>
-            <p>Theo dõi điểm trung bình, phân bố số sao và nhận xét thực tế của khách lưu trú (chế độ chỉ đọc theo quyền Quản trị khách sạn).</p>
+            <p>Theo dõi điểm trung bình, phân bố số sao, nhận xét thực tế của khách lưu trú và gửi phản hồi chính thức từ khách sạn trong phạm vi được phân công.</p>
         </div>
-        <span class="ha-badge ha-badge--slate"><i class="fa-solid fa-lock"></i> Chế độ chỉ đọc</span>
+        <span class="ha-badge ha-badge--blue"><i class="fa-solid fa-reply"></i> Phản hồi khách sạn (Không ẩn/xóa)</span>
     </section>
+
+    <?php if (!empty($actionSuccess)): ?>
+    <div class="ha-alert ha-alert--success"><i class="fa-solid fa-circle-check"></i><span><?= e($actionSuccess) ?></span></div>
+    <?php endif; ?>
+    <?php if (!empty($actionError)): ?>
+    <div class="ha-alert ha-alert--error"><i class="fa-solid fa-circle-exclamation"></i><span><?= e($actionError) ?></span></div>
+    <?php endif; ?>
 
     <!-- Rating Overview + Star Distribution (Hinh 5.22) -->
     <section class="ha-card">
@@ -166,7 +181,10 @@ $pagedReviews  = array_slice($reviews, ($revCurPage - 1) * $revPerPage, $revPerP
     <section class="ha-card">
         <div class="ha-card-head">
             <h2 class="ha-card-title">Danh sách đánh giá (<?= count($reviews) ?>)</h2>
-            <span class="ha-badge ha-badge--slate"><i class="fa-solid fa-lock"></i> Chế độ chỉ đọc</span>
+            <span class="ha-badge <?= $canHotelReply ? 'ha-badge--blue' : 'ha-badge--slate' ?>">
+                <i class="fa-solid <?= $canHotelReply ? 'fa-reply' : 'fa-lock' ?>"></i>
+                <?= $canHotelReply ? 'Hỗ trợ phản hồi chính thức' : 'Chế độ chỉ đọc' ?>
+            </span>
         </div>
 
         <?php if (empty($reviews)): ?>
@@ -196,18 +214,22 @@ $pagedReviews  = array_slice($reviews, ($revCurPage - 1) * $revPerPage, $revPerP
                         $rmT = $revRoomMap[(int)($rv['Ma_Dat_Phong'] ?? 0)] ?? '';
                         $formattedDate = haFormatDateTime((string)($rv['Ngay_Tao'] ?? ''));
                         $rvScale = function_exists('boDetectReviewScale') ? boDetectReviewScale($rv) : (((float)$rv['So_Diem'] > 5.0) ? 10 : 5);
+                        $hotelReplyText = trim((string)($rv['Phan_Hoi_Khach_San'] ?? ''));
+                        $hotelReplyDate = !empty($rv['Ngay_Phan_Hoi']) ? haFormatDateTime((string)$rv['Ngay_Phan_Hoi']) : '';
                         $payload = [
-                            'id' => $rid,
-                            'guest' => (string)$rv['Ten_Khach_Hang'],
-                            'email' => $em,
-                            'hotel' => (string)$rv['Ten_Khach_San'],
-                            'room' => $rmT ?: 'Không gắn cụ thể',
-                            'booking' => (string)($rv['Ma_Don_Dat_Phong'] ?? '—'),
-                            'score' => (int)$rv['So_Diem'],
-                            'scale' => $rvScale,
-                            'title' => (string)($rv['Tieu_De'] ?? ''),
-                            'body' => (string)($rv['Noi_Dung'] ?? ''),
-                            'date' => $formattedDate,
+                            'id'         => $rid,
+                            'guest'      => (string)$rv['Ten_Khach_Hang'],
+                            'email'      => $em,
+                            'hotel'      => (string)$rv['Ten_Khach_San'],
+                            'room'       => $rmT ?: 'Không gắn cụ thể',
+                            'booking'    => (string)($rv['Ma_Don_Dat_Phong'] ?? '—'),
+                            'score'      => (int)$rv['So_Diem'],
+                            'scale'      => $rvScale,
+                            'title'      => (string)($rv['Tieu_De'] ?? ''),
+                            'body'       => (string)($rv['Noi_Dung'] ?? ''),
+                            'date'       => $formattedDate,
+                            'reply_text' => $hotelReplyText,
+                            'reply_date' => $hotelReplyDate,
                         ];
                     ?>
                     <tr>
@@ -230,13 +252,30 @@ $pagedReviews  = array_slice($reviews, ($revCurPage - 1) * $revPerPage, $revPerP
                                 <div style="font-weight:700;color:#0f172a;margin-bottom:2px"><?= e($rv['Tieu_De']) ?></div>
                             <?php endif; ?>
                             <div style="font-size:12.6px;color:#475569"><?= e(mb_substr((string)$rv['Noi_Dung'], 0, 120, 'UTF-8')) ?><?= mb_strlen((string)$rv['Noi_Dung'], 'UTF-8') > 120 ? '…' : '' ?></div>
+                            <?php if ($hotelReplyText !== ''): ?>
+                            <div style="margin-top:6px;padding:6px 9px;border-radius:8px;background:#f0f9ff;border-left:3px solid #0284c7;font-size:11.8px;color:#0f172a">
+                                <div style="font-weight:800;color:#0369a1;margin-bottom:2px">
+                                    <i class="fa-solid fa-reply"></i> Phản hồi của khách sạn
+                                    <?php if ($hotelReplyDate !== ''): ?><span style="font-weight:500;color:#64748b">· <?= e($hotelReplyDate) ?></span><?php endif; ?>
+                                </div>
+                                <div><?= e(mb_substr($hotelReplyText, 0, 140, 'UTF-8')) ?><?= mb_strlen($hotelReplyText, 'UTF-8') > 140 ? '…' : '' ?></div>
+                            </div>
+                            <?php endif; ?>
                         </td>
                         <td style="white-space:nowrap;font-size:12px;color:#64748b"><?= e($formattedDate) ?></td>
-                        <td style="text-align:right">
-                            <button type="button" class="ha-btn ha-btn--sm ha-btn--cyan"
-                                    onclick='openReviewDetail(<?= json_encode($payload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>
-                                <i class="fa-regular fa-eye"></i> Chi tiết
-                            </button>
+                        <td style="text-align:right;white-space:nowrap">
+                            <div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+                                <button type="button" class="ha-btn ha-btn--sm ha-btn--cyan"
+                                        onclick='openReviewDetail(<?= json_encode($payload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>
+                                    <i class="fa-regular fa-eye"></i> Chi tiết
+                                </button>
+                                <?php if ($canHotelReply): ?>
+                                <button type="button" class="ha-btn ha-btn--sm <?= $hotelReplyText !== '' ? 'ha-btn--soft-blue' : 'ha-btn--primary' ?>"
+                                        onclick='openHotelReplyModal(<?= json_encode($payload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'>
+                                    <i class="fa-solid fa-reply"></i> <?= $hotelReplyText !== '' ? 'Sửa phản hồi' : 'Phản hồi' ?>
+                                </button>
+                                <?php endif; ?>
+                            </div>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -272,6 +311,36 @@ $pagedReviews  = array_slice($reviews, ($revCurPage - 1) * $revPerPage, $revPerP
             </div>
         </div>
     </div>
+    <!-- Hotel Reply Modal (WR-HA-020) -->
+    <?php if ($canHotelReply): ?>
+    <div class="ha-modal-backdrop" id="haReviewReplyModal" role="dialog" aria-modal="true" aria-labelledby="rrTitle">
+        <div class="ha-modal">
+            <div class="ha-modal-head">
+                <h3 id="rrTitle">Phản hồi chính thức từ khách sạn</h3>
+                <button type="button" class="ha-modal-close" data-ha-modal-close="haReviewReplyModal">&times;</button>
+            </div>
+            <form method="POST" action="<?= e($haReplyActionUrl) ?>">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" value="hotel_reply">
+                <input type="hidden" name="ma_danh_gia" id="rrReviewId" value="0">
+                <div class="ha-modal-body" style="display:flex;flex-direction:column;gap:12px">
+                    <div id="rrGuestPreview" class="ha-field-box" style="font-size:12.6px;color:#334155"></div>
+                    <div>
+                        <label class="ha-label" for="rrReplyInput">Nội dung phản hồi công khai * (5–1.500 ký tự)</label>
+                        <textarea id="rrReplyInput" name="phan_hoi_khach_san" rows="5" required minlength="5" maxlength="1500"
+                                  class="ha-input" style="resize:vertical;min-height:110px"
+                                  placeholder="Cảm ơn quý khách đã lưu trú và chia sẻ nhận xét..."></textarea>
+                    </div>
+                </div>
+                <div class="ha-modal-foot">
+                    <button type="button" class="ha-btn ha-btn--soft" data-ha-modal-close="haReviewReplyModal">Hủy</button>
+                    <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-paper-plane"></i> Lưu phản hồi khách sạn</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <script>
     function openReviewDetail(d) {
         var sc = d.scale || (Number(d.score) > 5 ? 10 : 5);
@@ -283,8 +352,33 @@ $pagedReviews  = array_slice($reviews, ($revCurPage - 1) * $revPerPage, $revPerP
             '<div class="ha-field-box"><div class="ha-field-lbl">Nội dung nhận xét (' + escH(d.date) + ')</div>' +
             (d.title ? '<div style="font-weight:800;margin-bottom:4px">' + escH(d.title) + '</div>' : '') +
             '<div>' + escH(d.body) + '</div></div>';
+        if (d.reply_text) {
+            html += '<div class="ha-field-box" style="margin-top:12px;background:#f0f9ff;border-color:#bae6fd">' +
+                '<div class="ha-field-lbl" style="color:#0369a1">Phản hồi chính thức của khách sạn' + (d.reply_date ? ' (' + escH(d.reply_date) + ')' : '') + '</div>' +
+                '<div style="white-space:pre-line">' + escH(d.reply_text) + '</div></div>';
+        }
         document.getElementById('rmBody').innerHTML = html;
         window.haOpenModal('haReviewModal');
+    }
+    function openHotelReplyModal(d) {
+        var idEl = document.getElementById('rrReviewId');
+        var pvEl = document.getElementById('rrGuestPreview');
+        var txEl = document.getElementById('rrReplyInput');
+        var ttEl = document.getElementById('rrTitle');
+        if (!idEl || !txEl) return;
+        idEl.value = String(d.id || 0);
+        txEl.value = d.reply_text || '';
+        if (ttEl) ttEl.textContent = (d.reply_text ? 'Cập nhật phản hồi' : 'Phản hồi') + ' đánh giá #' + d.id;
+        if (pvEl) {
+            pvEl.innerHTML = '<div style="font-weight:800;color:#0f172a;margin-bottom:3px">' + escH(d.guest) + ' · ' + escH(d.hotel) + '</div>' +
+                '<div>' + escH(d.body) + '</div>';
+        }
+        if (typeof window.haOpenModal === 'function') {
+            window.haOpenModal('haReviewReplyModal');
+        } else {
+            var m = document.getElementById('haReviewReplyModal');
+            if (m) m.classList.add('is-open');
+        }
     }
     function escH(s) {
         return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');

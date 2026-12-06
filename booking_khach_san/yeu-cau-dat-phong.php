@@ -40,8 +40,18 @@ $form = [
     'note'     => '',
 ];
 $tripTypeInit = trim((string)($_GET['trip_type'] ?? $_POST['trip_type'] ?? ''));
+$rawSvcBudgetInit = trim((string)($_GET['service_budget'] ?? $_POST['service_budget'] ?? ''));
+$serviceBudgetInit = ($rawSvcBudgetInit !== '' && is_numeric($rawSvcBudgetInit) && (float)$rawSvcBudgetInit >= 0) ? (float)$rawSvcBudgetInit : null;
 $needsInitRaw = $_GET['service_needs'] ?? $_POST['service_needs'] ?? [];
 $needsInit = is_array($needsInitRaw) ? array_values(array_filter(array_map('trim', $needsInitRaw))) : array_values(array_filter(array_map('trim', explode(',', (string)$needsInitRaw))));
+$preselectedAiSvc = [];
+if (isset($_GET['ai_svc'])) {
+    $rawAi = is_array($_GET['ai_svc']) ? $_GET['ai_svc'] : explode(',', (string)$_GET['ai_svc']);
+    foreach ($rawAi as $sidRaw) {
+        $sidInt = (int)trim((string)$sidRaw);
+        if ($sidInt > 0) $preselectedAiSvc[] = $sidInt;
+    }
+}
 
 if ($room && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
@@ -184,8 +194,10 @@ include 'includes/navbar.php';
             </div>
 
             <?php if (!$isConsultMode && !empty($verifiedServices)):
-                $svcRec = brRecommendServicesForCheckout($db, (int)$room['Ma_Khach_San'], (int)$room['Ma_Loai_Phong'], (int)$form['adults'], (int)$form['children'], $nightsInit, $tripTypeInit, $needsInit, 2);
-                $postedServices = array_map('intval', (array)($_POST['services'] ?? []));
+                $svcRec = brRecommendServicesForCheckout($db, (int)$room['Ma_Khach_San'], (int)$room['Ma_Loai_Phong'], (int)$form['adults'], (int)$form['children'], $nightsInit, $tripTypeInit, $needsInit, 3, $serviceBudgetInit, $form['checkout'], (int)$form['rooms']);
+                $postedServices = $_SERVER['REQUEST_METHOD'] === 'POST'
+                    ? array_map('intval', (array)($_POST['services'] ?? []))
+                    : $preselectedAiSvc;
             ?>
             <div id="brServiceSection" data-hotel-id="<?= (int)$room['Ma_Khach_San'] ?>" data-room-id="<?= (int)$room['Ma_Loai_Phong'] ?>">
                 <h2 class="tvl-section-title"><i class="fa-solid fa-concierge-bell"></i> 4. Dịch vụ đi kèm tại khách sạn (tùy chọn)</h2>
@@ -197,7 +209,17 @@ include 'includes/navbar.php';
                             <option value="cong_tac" <?= $tripTypeInit === 'cong_tac' ? 'selected' : '' ?>>Công tác</option>
                             <option value="nghi_duong" <?= $tripTypeInit === 'nghi_duong' ? 'selected' : '' ?>>Nghỉ dưỡng</option>
                             <option value="gia_dinh" <?= $tripTypeInit === 'gia_dinh' ? 'selected' : '' ?>>Gia đình</option>
+                            <option value="cap_doi" <?= $tripTypeInit === 'cap_doi' ? 'selected' : '' ?>>Cặp đôi</option>
+                            <option value="nhom_ban" <?= $tripTypeInit === 'nhom_ban' ? 'selected' : '' ?>>Nhóm bạn</option>
+                            <option value="mot_minh" <?= $tripTypeInit === 'mot_minh' ? 'selected' : '' ?>>Đi một mình</option>
                         </select>
+                    </label>
+                    <label style="font-size:12.5px;font-weight:700;color:#334155;display:flex;align-items:center;gap:6px">
+                        Ngân sách DV:
+                        <input type="number" name="service_budget" id="brServiceBudget" min="0" step="50000"
+                               value="<?= $serviceBudgetInit !== null ? e((string)(int)$serviceBudgetInit) : '' ?>"
+                               placeholder="VD: 200000"
+                               style="width:125px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff">
                     </label>
                     <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
                         <span style="font-size:12px;font-weight:700;color:#475569">Ưu tiên:</span>
@@ -209,6 +231,19 @@ include 'includes/navbar.php';
                         <?php endforeach; ?>
                     </div>
                 </div>
+
+                <?php if (!empty($svcRec['included'])): ?>
+                <div style="margin-bottom:12px;padding:9px 12px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px">
+                    <div style="font-size:12.5px;font-weight:700;color:#5b21b6;margin-bottom:6px"><i class="fa-solid fa-gift"></i> Đã bao gồm trong giá phòng (không cần chọn thêm)</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                        <?php foreach ($svcRec['included'] as $inc): ?>
+                        <span style="background:#fff;border:1px solid #ddd6fe;color:#5b21b6;font-size:12px;padding:3px 10px;border-radius:999px;font-weight:600">
+                            <i class="fa-solid fa-check"></i> <?= e($inc['service_name']) ?> (0 đ)
+                        </span>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
 
                 <div id="brSvcListsWrap">
                     <?php if (!empty($svcRec['recommended'])): ?>
@@ -365,12 +400,14 @@ include 'includes/navbar.php';
             });
         });
 
-        // Live refresh Dịch vụ gợi ý phù hợp khi đổi chuyến đi / nhu cầu / ngày / số khách
+        // Live refresh Dịch vụ gợi ý phù hợp khi đổi chuyến đi / nhu cầu / ngày / số khách / ngân sách dịch vụ
         const svcSec = document.getElementById('brServiceSection');
         const tripSel = document.getElementById('brTripType');
+        const svcBudgetEl = document.getElementById('brServiceBudget');
         const svcWrap = document.getElementById('brSvcListsWrap');
         const adultsEl = document.getElementById('brAdults');
         const childEl = document.getElementById('brChildren');
+        const roomsElTop = document.getElementById('brRooms');
         function escHtml(s){ return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
         async function refreshServices(){
             if (!svcSec || !svcWrap) return;
@@ -378,6 +415,7 @@ include 'includes/navbar.php';
             const needs = Array.from(document.querySelectorAll('.br-need-chip.is-active')).map(b => b.getAttribute('data-need'));
             const d1 = ci ? new Date(ci.value) : null, d2 = co ? new Date(co.value) : null;
             const nights = (d1 && d2 && d2 > d1) ? Math.round((d2 - d1) / 86400000) : 1;
+            const budgetVal = svcBudgetEl && svcBudgetEl.value.trim() !== '' ? parseFloat(svcBudgetEl.value.trim()) : null;
             const res = await fetch('<?= BASE_URL ?>api/service-recommendations.php', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
@@ -386,9 +424,13 @@ include 'includes/navbar.php';
                     room_type_id: parseInt(svcSec.getAttribute('data-room-id'), 10),
                     adults: adultsEl ? parseInt(adultsEl.value || '2', 10) : 2,
                     children: childEl ? parseInt(childEl.value || '0', 10) : 0,
+                    rooms: roomsElTop ? parseInt(roomsElTop.value || '1', 10) : 1,
                     nights: nights,
+                    checkout_date: co ? co.value : '',
                     trip_type: tripSel ? tripSel.value : '',
-                    service_needs: needs
+                    service_budget: (budgetVal !== null && !isNaN(budgetVal) && budgetVal >= 0) ? budgetVal : null,
+                    service_needs: needs,
+                    top_k: 3
                 })
             });
             const data = await res.json();
@@ -430,7 +472,7 @@ include 'includes/navbar.php';
                 refreshServices();
             });
         });
-        [tripSel, ci, co, adultsEl, childEl].forEach(function(el){ if (el) el.addEventListener('change', refreshServices); });
+        [tripSel, svcBudgetEl, ci, co, adultsEl, childEl, roomsElTop].forEach(function(el){ if (el) el.addEventListener('change', refreshServices); });
 
         // Live đồng bộ sức chứa & tóm tắt phòng khi đổi số người/số phòng trên biểu mẫu
         const roomsEl = document.getElementById('brRooms');
@@ -440,7 +482,7 @@ include 'includes/navbar.php';
         const maxAPerRoom = <?= $isConsultMode ? 200 : max(1, (int)$room['So_Nguoi_Lon_Toi_Da']) ?>;
         const childUnverified = <?= (!$isConsultMode && ($room['So_Tre_Em_Toi_Da'] ?? null) === null) ? 'true' : 'false' ?>;
         const maxCPerRoom = <?= $isConsultMode ? 100 : (($room['So_Tre_Em_Toi_Da'] ?? null) === null ? 2 : max(0, (int)$room['So_Tre_Em_Toi_Da'])) ?>;
-        const roomTypeName = <?= json_encode($isConsultMode ? 'Tư vấn lưu trú' : (string)$room['Ten_Loai_Phong'], JSON_UNESCAPED_UNICODE) ?>;
+        const roomTypeName = <?= json_encode($isConsultMode ? 'Tư vấn lưu trú' : (string)$room['Ten_Loai_Phong'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
         function syncCapacityLive() {
             if (!adultsEl || !roomsEl) return;
             const a = Math.max(1, parseInt(adultsEl.value || '1', 10) || 1);

@@ -111,10 +111,9 @@ if ($rawFilterHotel > 0 && !in_array($rawFilterHotel, $allowedHotelIds, true)) {
 $searchQ     = trim((string)($_GET['q'] ?? ''));
 $isCsvExport = (($_GET['export'] ?? '') === 'csv');
 $scopeOptions = boGetDataScopeOptions();
-$dataScope    = boNormalizeDataScope(
-    is_string($_GET['scope'] ?? null) ? $_GET['scope'] : null,
-    'operational'
-);
+$dataScope    = function_exists('boResolveScopeForRole')
+    ? boResolveScopeForRole(is_string($_GET['scope'] ?? null) ? $_GET['scope'] : null, $userRole, 'operational')
+    : boNormalizeDataScope(is_string($_GET['scope'] ?? null) ? $_GET['scope'] : null, 'operational');
 $scopeMeta = $scopeOptions[$dataScope];
 
 $filters = [
@@ -196,7 +195,53 @@ if (!empty($allowedHotelIds)) {
     ");
     $stCommRows->execute($commParams);
     $filteredCommissionRows = $stCommRows->fetchAll(PDO::FETCH_ASSOC);
-    $reportData['rows']     = $filteredCommissionRows;
+
+    // [BC172 / AI-P1-02] Read-only room vs service revenue split for commission rows & scope total
+    $bookingServiceMap    = [];
+    $scopeValidSvcBase    = 0.0;
+    try {
+        $stCommSvcTot = $db->prepare("
+            SELECT COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' AND hhd.Trang_Thai_Ghi_Nhan != 'da_huy_hoac_hoan' THEN dpdv.Thanh_Tien ELSE 0 END), 0)
+            FROM   DATPHONG_DICHVU dpdv
+            JOIN   HOA_HONG_DON hhd ON hhd.Ma_Dat_Phong = dpdv.Ma_Dat_Phong
+            JOIN   DATPHONG dp      ON dp.Ma_Dat_Phong  = hhd.Ma_Dat_Phong
+            JOIN   KHACHSAN k       ON k.Ma_Khach_San   = hhd.Ma_Khach_San
+            LEFT JOIN DOITAC dt     ON dt.Ma_Doi_Tac    = k.Ma_Doi_Tac
+            WHERE  {$commWhereSql}
+        ");
+        $stCommSvcTot->execute($commParams);
+        $scopeValidSvcBase = round((float)$stCommSvcTot->fetchColumn(), 2);
+    } catch (Throwable $e) {
+        $scopeValidSvcBase = 0.0;
+    }
+    if (!empty($filteredCommissionRows)) {
+        $commDispBids = array_values(array_unique(array_map(static fn($x) => (int)$x['Ma_Dat_Phong'], $filteredCommissionRows)));
+        if (!empty($commDispBids)) {
+            $cbIn = implode(',', $commDispBids);
+            try {
+                $stRowSvc = $db->query("
+                    SELECT Ma_Dat_Phong, COALESCE(SUM(Thanh_Tien), 0) AS svc_sum
+                    FROM   DATPHONG_DICHVU
+                    WHERE  Ma_Dat_Phong IN ({$cbIn})
+                    GROUP  BY Ma_Dat_Phong
+                ");
+                foreach ($stRowSvc->fetchAll(PDO::FETCH_ASSOC) as $_rs) {
+                    $bookingServiceMap[(int)$_rs['Ma_Dat_Phong']] = round((float)$_rs['svc_sum'], 2);
+                }
+            } catch (Throwable $e) {
+            }
+        }
+        foreach ($filteredCommissionRows as &$_cr) {
+            $_crSvc  = $bookingServiceMap[(int)$_cr['Ma_Dat_Phong']] ?? 0.0;
+            $_crBase = (float)($_cr['Co_So_Tinh'] ?? 0);
+            $_cr['Doanh_Thu_Dich_Vu'] = $_crSvc;
+            $_cr['Doanh_Thu_Phong']   = round(max(0.0, $_crBase - $_crSvc), 2);
+        }
+        unset($_cr);
+    }
+    $reportData['rows'] = $filteredCommissionRows;
+    $reportData['summary']['valid_service_base'] = $scopeValidSvcBase;
+    $reportData['summary']['valid_room_base']    = round(max(0.0, (float)($reportData['summary']['co_so_tinh_valid'] ?? 0) - $scopeValidSvcBase), 2);
 }
 
 // Live booking counts per 6 scopes for pill switcher tabs (Admin/Operator)
@@ -252,6 +297,8 @@ if ($isCsvExport) {
         'Doi_Tac',
         'Ngay_Dat',
         'Trang_Thai_Don',
+        'Doanh_Thu_Phong_Truoc_VAT_VND',
+        'Doanh_Thu_Dich_Vu_VND',
         'Co_So_Tinh_VND',
         'Ty_Le_Hoa_Hong_Pct',
         'Hoa_Hong_Du_Kien_VND',
@@ -269,6 +316,8 @@ if ($isCsvExport) {
             $pName !== '' ? $pName : 'Chưa liên kết đối tác',
             !empty($row['Ngay_Tao']) ? date('d/m/Y', strtotime((string)$row['Ngay_Tao'])) : '',
             (string)($row['Trang_Thai_Dat_Phong'] ?? ''),
+            (float)($row['Doanh_Thu_Phong'] ?? ($row['Co_So_Tinh'] ?? 0)),
+            (float)($row['Doanh_Thu_Dich_Vu'] ?? 0),
             (float)($row['Co_So_Tinh'] ?? 0),
             $row['Ty_Le_Hoa_Hong'] !== null ? number_format((float)$row['Ty_Le_Hoa_Hong'], 2, '.', '') : '',
             (float)($row['Tien_Hoa_Hong_Du_Kien'] ?? 0),
@@ -445,11 +494,15 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
     <?php endif; ?>
 
     <!-- 5-Metric Commission Financial Strip -->
+    <?php
+    $commValidSvcBase  = (float)($sum['valid_service_base'] ?? 0.0);
+    $commValidRoomBase = (float)($sum['valid_room_base'] ?? max(0.0, $scopeValidBase - $commValidSvcBase));
+    ?>
     <section class="ha-grad-grid-5">
         <div class="ha-grad-kpi ha-grad--blue">
             <div class="ha-grad-lbl">Cơ sở tính hợp lệ (trước VAT)</div>
             <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($scopeValidBase) ?></div>
-            <div class="ha-grad-sub"><?= (int)$sum['valid_count'] ?> hợp lệ / <?= (int)$sum['count'] ?> đơn (<?= (int)$sum['cancelled_count'] ?> hủy)</div>
+            <div class="ha-grad-sub">Phòng <?= formatPrice($commValidRoomBase) ?> · DV <?= formatPrice($commValidSvcBase) ?> (<?= (int)$sum['valid_count'] ?>/<?= (int)$sum['count'] ?> đơn)</div>
         </div>
         <div class="ha-grad-kpi ha-grad--emerald">
             <div class="ha-grad-lbl">Thực thu theo bộ lọc</div>
@@ -681,10 +734,14 @@ $hasFilters = ($filters['hotel_id'] > 0 || $filters['from_date'] !== '' || $filt
                 </div>
 
                 <div class="adm-recon-metrics">
+                    <?php
+                    $rowSvcVal  = (float)($row['Doanh_Thu_Dich_Vu'] ?? 0.0);
+                    $rowRoomVal = (float)($row['Doanh_Thu_Phong'] ?? max(0.0, $baseVal - $rowSvcVal));
+                    ?>
                     <div class="adm-recon-metric">
-                        <span>Cơ sở tính / Đã thanh toán</span>
+                        <span>Cơ sở tính (Phòng / Dịch vụ) &amp; Thực thu</span>
                         <strong><?= formatPrice($baseVal) ?></strong>
-                        <small style="color:#64748b">Thực thu: <?= formatPrice($paidVal) ?></small>
+                        <small style="color:#64748b">Phòng: <?= formatPrice($rowRoomVal) ?> · DV: <span style="color:#0284c7;font-weight:700"><?= formatPrice($rowSvcVal) ?></span> · Thực thu: <?= formatPrice($paidVal) ?></small>
                     </div>
                     <div class="adm-recon-metric">
                         <span>Tỷ lệ hoa hồng / <?= $cancelRefundDue > 0.01 ? 'Nghĩa vụ hoàn khách' : 'Chuyển KS' ?></span>

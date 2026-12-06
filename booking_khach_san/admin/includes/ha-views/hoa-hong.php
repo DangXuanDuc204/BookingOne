@@ -27,6 +27,49 @@ $totScopeHotels  = (int)($sum['total_scope_hotels_count'] ?? 0);
 $unconfHotels    = max(0, $totScopeHotels - $cfgHotels);
 $missValidCnt    = (int)($sum['missing_rate_valid_count'] ?? 0);
 
+// [BC172 / WR-HA-021] Flash message & uploaded commission payment proofs list (scoped strictly to allowed/filtered hotels)
+$commProofFlash = null;
+if (!empty($_SESSION['ha_comm_proof_flash']) && is_array($_SESSION['ha_comm_proof_flash'])) {
+    $commProofFlash = $_SESSION['ha_comm_proof_flash'];
+    unset($_SESSION['ha_comm_proof_flash']);
+}
+$commProofItems = [];
+$commProofDir   = function_exists('getSecurePartnerDocsDirectory')
+    ? (getSecurePartnerDocsDirectory() . '/commission_proofs')
+    : (dirname(__DIR__, 4) . '/storage_secure_partner_docs/commission_proofs');
+$commProofHotelMap = [];
+foreach ($hotels as $_hp) {
+    $commProofHotelMap[(int)$_hp['Ma_Khach_San']] = (string)$_hp['Ten_Khach_San'];
+}
+$commProofScanIds = ($filters['hotel_id'] > 0 && isset($commProofHotelMap[(int)$filters['hotel_id']]))
+    ? [(int)$filters['hotel_id']]
+    : array_keys($commProofHotelMap);
+foreach ($commProofScanIds as $_scanHid) {
+    $mfPath = $commProofDir . '/manifest_ks' . (int)$_scanHid . '.jsonl';
+    if (!is_file($mfPath) || !is_readable($mfPath)) {
+        continue;
+    }
+    $lines = @file($mfPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if (!is_array($lines)) {
+        continue;
+    }
+    foreach ($lines as $ln) {
+        $rec = json_decode($ln, true);
+        if (!is_array($rec) || empty($rec['file'])) {
+            continue;
+        }
+        $safeFn = basename((string)$rec['file']);
+        if (!is_file($commProofDir . '/' . $safeFn)) {
+            continue;
+        }
+        $rec['file']       = $safeFn;
+        $rec['hotel_name'] = $commProofHotelMap[(int)$_scanHid] ?? ('KS #' . (int)$_scanHid);
+        $commProofItems[]  = $rec;
+    }
+}
+usort($commProofItems, static fn(array $a, array $b): int => strcmp((string)($b['uploaded_at'] ?? ''), (string)($a['uploaded_at'] ?? '')));
+$commProofItems = array_slice($commProofItems, 0, 20);
+
 $commAlerts = [];
 if ($unconfHotels > 0) {
     $commAlerts[] = [
@@ -64,6 +107,13 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
             <div style="font-size:11px;color:#065f46">Dự kiến theo giá trị đơn: <?= formatPrice($commEst) ?></div>
         </div>
     </section>
+
+    <?php if (!empty($commProofFlash)): ?>
+    <div class="ha-alert <?= ($commProofFlash['type'] ?? '') === 'success' ? 'ha-alert--success' : 'ha-alert--error' ?>">
+        <i class="fa-solid <?= ($commProofFlash['type'] ?? '') === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation' ?>"></i>
+        <span><?= e((string)($commProofFlash['message'] ?? '')) ?></span>
+    </div>
+    <?php endif; ?>
 
     <!-- 5-Metric Financial Separation Strip -->
     <section class="ha-grad-grid-5">
@@ -254,4 +304,135 @@ if ((int)($sum['cancelled_count'] ?? 0) > 0) {
             <?php endif; ?>
         </section>
     </div>
+
+    <!-- [BC172 / WR-HA-021] Upload chứng từ thanh toán / đối soát hoa hồng -->
+    <section id="commissionProofCard" class="ha-card">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title"><i class="fa-solid fa-file-arrow-up" style="color:#2563eb;margin-right:6px"></i> Tải lên chứng từ chuyển khoản hoa hồng</h2>
+                <p class="ha-card-sub">Nộp ảnh biên lai / ủy nhiệm chi chuyển khoản đối soát hoa hồng (JPG, PNG, WEBP ≤ 5MB). Tệp được kiểm tra định dạng thực tế, mã hóa lại an toàn (xóa EXIF) và lưu ngoài webroot.</p>
+            </div>
+            <span class="ha-badge ha-badge--blue"><?= count($commProofItems) ?> chứng từ đã nộp</span>
+        </div>
+
+        <?php if (empty($hotels)): ?>
+            <p style="margin:0;color:#64748b;font-size:13px">Tài khoản của bạn chưa có khách sạn được phân công để nộp chứng từ đối soát.</p>
+        <?php else:
+            $defaultProofHid = $filters['hotel_id'] > 0 ? (int)$filters['hotel_id'] : (int)$hotels[0]['Ma_Khach_San'];
+        ?>
+        <form method="POST" enctype="multipart/form-data" action="<?= BASE_URL ?>admin/hoa-hong/upload-chung-tu.php"
+              style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:16px">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+
+            <div>
+                <label class="ha-label">Khách sạn *</label>
+                <select name="ma_khach_san" required class="ha-select">
+                    <?php foreach ($hotels as $h): ?>
+                    <option value="<?= (int)$h['Ma_Khach_San'] ?>" <?= (int)$h['Ma_Khach_San'] === $defaultProofHid ? 'selected' : '' ?>>
+                        #<?= (int)$h['Ma_Khach_San'] ?> · <?= e($h['Ten_Khach_San']) ?>
+                    </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label class="ha-label">Kỳ quyết toán (nếu đã có)</label>
+                <select name="ma_ky_quyet_toan" class="ha-select">
+                    <option value="0">Chứng từ đối soát chung theo khách sạn</option>
+                    <?php foreach ($settlementData['periods'] as $per): ?>
+                    <option value="<?= (int)$per['Ma_Ky_Quyet_Toan'] ?>">
+                        Kỳ #<?= (int)$per['Ma_Ky_Quyet_Toan'] ?> · #<?= (int)$per['Ma_Khach_San'] ?> (<?= formatPrice((float)$per['Tong_Hoa_Hong_Phai_Quyet_Toan']) ?>)
+                    </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label class="ha-label">Mã chứng từ / Mã giao dịch *</label>
+                <input type="text" name="ma_chung_tu" required minlength="3" maxlength="80" class="ha-input" placeholder="VD: UNC-202612-001">
+            </div>
+            <div>
+                <label class="ha-label">Số tiền chuyển khoản (VNĐ)</label>
+                <input type="number" name="so_tien_chuyen" min="0" step="1000" class="ha-input" placeholder="VD: 1500000">
+            </div>
+            <div style="grid-column:1 / -1">
+                <label class="ha-label">Ảnh biên lai / Ủy nhiệm chi (JPG, PNG, WEBP ≤ 5MB) *</label>
+                <input type="file" id="inpCommProofFile" name="proof_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:13px" onchange="previewCommProofImg(this)">
+                <div id="commProofPreviewBox" style="display:none;margin-top:8px;padding:10px;background:#fff;border:1.5px dashed #2563eb;border-radius:10px;align-items:center;gap:12px">
+                    <img id="commProofPreviewImg" src="<?= e(haGetTransparentImagePlaceholderUri()) ?>" alt="Xem trước chứng từ" style="width:110px;height:76px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1">
+                    <div style="font-size:12.2px;color:#334155">
+                        <div style="font-weight:800;color:#2563eb"><i class="fa-solid fa-eye"></i> Xem trước chứng từ trước khi nộp</div>
+                        <div id="commProofPreviewMeta" style="color:#475569;margin-top:2px"></div>
+                    </div>
+                </div>
+            </div>
+            <div style="grid-column:1 / -1;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <input type="text" name="ghi_chu" maxlength="200" class="ha-input" style="flex:1;min-width:220px" placeholder="Ghi chú đối soát (VD: Chuyển khoản hoa hồng đợt 1 tháng 12/2026)...">
+                <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-cloud-arrow-up"></i> Nộp chứng từ đối soát</button>
+            </div>
+        </form>
+        <script>
+        function previewCommProofImg(inp) {
+            var box = document.getElementById('commProofPreviewBox');
+            var img = document.getElementById('commProofPreviewImg');
+            var meta = document.getElementById('commProofPreviewMeta');
+            if (!box || !img || !inp.files || !inp.files[0]) { if (box) box.style.display = 'none'; return; }
+            var f = inp.files[0];
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+                img.src = ev.target.result;
+                if (meta) meta.textContent = f.name + ' (' + Math.round(f.size / 1024) + ' KB · ' + (f.type || 'image') + ')';
+                box.style.display = 'flex';
+            };
+            reader.readAsDataURL(f);
+        }
+        </script>
+        <?php endif; ?>
+
+        <?php if (empty($commProofItems)): ?>
+        <div class="ha-empty" style="padding:18px">
+            <i class="fa-regular fa-file-image"></i>
+            <div>Chưa có chứng từ chuyển khoản hoa hồng nào được tải lên trong phạm vi khách sạn này.</div>
+        </div>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="ha-table">
+                <thead>
+                    <tr>
+                        <th>Thời điểm nộp</th>
+                        <th>Khách sạn / Kỳ</th>
+                        <th>Mã chứng từ</th>
+                        <th>Số tiền</th>
+                        <th>SHA-256 &amp; Ghi chú</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($commProofItems as $cp):
+                        $cpTime = function_exists('haFormatDateTime') ? haFormatDateTime((string)($cp['uploaded_at'] ?? '')) : (string)($cp['uploaded_at'] ?? '');
+                    ?>
+                    <tr>
+                        <td style="white-space:nowrap"><?= e($cpTime) ?></td>
+                        <td>
+                            <strong>#<?= (int)($cp['hotel_id'] ?? 0) ?> · <?= e((string)($cp['hotel_name'] ?? '')) ?></strong>
+                            <div style="font-size:11.5px;color:#64748b"><?= !empty($cp['period_id']) ? ('Kỳ quyết toán #' . (int)$cp['period_id']) : 'Đối soát chung' ?></div>
+                        </td>
+                        <td><span class="ha-badge ha-badge--blue"><?= e((string)($cp['ref_code'] ?? '')) ?></span></td>
+                        <td><?= isset($cp['amount_vnd']) && $cp['amount_vnd'] !== null ? ('<strong>' . formatPrice((float)$cp['amount_vnd']) . '</strong>') : '—' ?></td>
+                        <td>
+                            <div style="font-size:11.2px;color:#475569"><code><?= e(substr((string)($cp['sha256'] ?? ''), 0, 16)) ?>…</code> · <?= round(((int)($cp['size_bytes'] ?? 0)) / 1024, 1) ?> KB</div>
+                            <?php if (!empty($cp['note'])): ?>
+                            <div style="font-size:11.8px;color:#334155;margin-top:2px"><?= e((string)$cp['note']) ?></div>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <a href="<?= BASE_URL ?>admin/hoa-hong/upload-chung-tu.php?view=<?= urlencode((string)$cp['file']) ?>" target="_blank" rel="noopener" class="ha-btn ha-btn--sm ha-btn--outline">
+                                <i class="fa-solid fa-eye"></i> Xem ảnh
+                            </a>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
+    </section>
 </div>

@@ -28,13 +28,72 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(403);
         $errors = ['Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ. Vui lòng tải lại trang và thử lại.'];
     } else {
-        $clientIp = (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '');
-        $reg = submitPartnerOnboardingApplication($db, $_POST, $_FILES, trim(explode(',', $clientIp)[0]));
-        if ($reg['success']) {
-            $submitted          = true;
-            $registrationResult = $reg;
-        } else {
-            $errors = $reg['errors'] ?? ['Có lỗi xảy ra khi kiểm tra thông tin đăng ký.'];
+        $clientIp = function_exists('boGetClientIp')
+            ? boGetClientIp()
+            : trim(explode(',', (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'))[0]);
+
+        // [WR-AUTH-013] Giới hạn tần suất gửi hồ sơ hợp tác (5 lần / 15 phút theo IP)
+        $rateLimited = false;
+        if (function_exists('boRateLimitCheck')) {
+            $rl = boRateLimitCheck('hop_tac_submit', $clientIp, 5, 900);
+            if (empty($rl['allowed'])) {
+                $rateLimited = true;
+                http_response_code(429);
+                $waitMin = max(1, (int)ceil(((int)($rl['retry_after'] ?? 60)) / 60));
+                $errors[] = 'Bạn đã gửi quá số lần đăng ký hợp tác cho phép (tối đa 5 hồ sơ / 15 phút). Vui lòng thử lại sau khoảng ' . $waitMin . ' phút.';
+                if (function_exists('boLogSecurityAudit')) {
+                    boLogSecurityAudit($db, 'partner_submit_rate_limited', 'warning', currentUserId() ?: null, currentUserRole() ?: null, 'hop-tac.php exceeded 5 submits / 15 min');
+                }
+            }
+        }
+
+        // [WR-AUTH-013] Chặn trùng lặp Email hoặc Số điện thoại đang có hồ sơ xử lý / đã duyệt
+        if (!$rateLimited) {
+            $subEmail      = strtolower(trim((string)($_POST['partner_email'] ?? '')));
+            $subPhoneRaw   = trim((string)($_POST['partner_phone'] ?? ''));
+            $subPhoneDigit = preg_replace('/\D+/', '', $subPhoneRaw);
+
+            if ($subEmail !== '' && filter_var($subEmail, FILTER_VALIDATE_EMAIL)) {
+                $stDupEmail = $db->prepare("
+                    SELECT Ma_Ho_So, Trang_Thai
+                    FROM   YEU_CAU_HOP_TAC
+                    WHERE  LOWER(Email) = :email
+                      AND  Trang_Thai IN ('moi_tiep_nhan', 'dang_xac_minh', 'can_bo_sung', 'da_duyet')
+                    ORDER  BY Ma_Yeu_Cau DESC
+                    LIMIT  1
+                ");
+                $stDupEmail->execute([':email' => $subEmail]);
+                $dupEmailRow = $stDupEmail->fetch(PDO::FETCH_ASSOC);
+                if ($dupEmailRow) {
+                    $errors[] = 'Email này đã có hồ sơ đăng ký hợp tác đang xử lý hoặc đã được phê duyệt trên hệ thống. Vui lòng tra cứu trạng thái hồ sơ ở mục bên dưới thay vì gửi trùng.';
+                }
+            }
+
+            if ($subPhoneDigit !== '' && strlen($subPhoneDigit) >= 9) {
+                $stDupPhone = $db->prepare("
+                    SELECT Ma_Ho_So, Trang_Thai
+                    FROM   YEU_CAU_HOP_TAC
+                    WHERE  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(So_Dien_Thoai, ' ', ''), '-', ''), '.', ''), '(', ''), ')', '') = :phone
+                      AND  Trang_Thai IN ('moi_tiep_nhan', 'dang_xac_minh', 'can_bo_sung', 'da_duyet')
+                    ORDER  BY Ma_Yeu_Cau DESC
+                    LIMIT  1
+                ");
+                $stDupPhone->execute([':phone' => $subPhoneDigit]);
+                $dupPhoneRow = $stDupPhone->fetch(PDO::FETCH_ASSOC);
+                if ($dupPhoneRow) {
+                    $errors[] = 'Số điện thoại này đã được đăng ký trong một hồ sơ hợp tác đang xử lý hoặc đã được phê duyệt. Vui lòng kiểm tra mục Tra cứu hồ sơ hoặc liên hệ hỗ trợ.';
+                }
+            }
+
+            if (empty($errors)) {
+                $reg = submitPartnerOnboardingApplication($db, $_POST, $_FILES, $clientIp);
+                if ($reg['success']) {
+                    $submitted          = true;
+                    $registrationResult = $reg;
+                } else {
+                    $errors = $reg['errors'] ?? ['Có lỗi xảy ra khi kiểm tra thông tin đăng ký.'];
+                }
+            }
         }
     }
 }

@@ -3,14 +3,123 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
 requireLogin();
 
+if (!function_exists('boProcessProfileAvatarFile')) {
+    /**
+     * [BC172W4 / WR-AUTH-009] Validate MIME via finfo, center-crop square & re-encode 256x256 JPEG avatar.
+     *
+     * @return array{ok: bool, rel_path?: string, full_path?: string, error?: string}
+     */
+    function boProcessProfileAvatarFile(string $srcPath, int $uid, string $avatarDir, int $maxBytes = 2097152): array
+    {
+        if ($uid <= 0 || $srcPath === '' || !is_file($srcPath) || !is_readable($srcPath)) {
+            return ['ok' => false, 'error' => 'Tệp ảnh đại diện không hợp lệ.'];
+        }
+        $fileSize = @filesize($srcPath);
+        if ($fileSize === false || $fileSize <= 0 || $fileSize > $maxBytes) {
+            return ['ok' => false, 'error' => 'Ảnh đại diện vượt quá dung lượng tối đa 2 MB hoặc tệp rỗng.'];
+        }
+        if (!function_exists('finfo_open')) {
+            return ['ok' => false, 'error' => 'Máy chủ chưa kích hoạt phần mở rộng kiểm tra định dạng ảnh (fileinfo).'];
+        }
+        $finfo = @finfo_open(FILEINFO_MIME_TYPE);
+        $mime  = $finfo ? (string)@finfo_file($finfo, $srcPath) : '';
+        if ($finfo) {
+            @finfo_close($finfo);
+        }
+        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!in_array($mime, $allowedMimes, true)) {
+            return ['ok' => false, 'error' => 'Chỉ chấp nhận ảnh đại diện định dạng JPG, PNG hoặc WEBP.'];
+        }
+        if (!extension_loaded('gd')) {
+            return ['ok' => false, 'error' => 'Máy chủ chưa hỗ trợ xử lý ảnh (GD).'];
+        }
+        $imgInfo = @getimagesize($srcPath);
+        if (!is_array($imgInfo) || empty($imgInfo[0]) || empty($imgInfo[1])) {
+            return ['ok' => false, 'error' => 'Tệp tải lên không phải hình ảnh hợp lệ.'];
+        }
+        $srcW = (int)$imgInfo[0];
+        $srcH = (int)$imgInfo[1];
+        if ($srcW <= 0 || $srcH <= 0 || $srcW > 8000 || $srcH > 8000) {
+            return ['ok' => false, 'error' => 'Kích thước ảnh vượt quá giới hạn cho phép (tối đa 8000×8000 px).'];
+        }
+
+        $srcImg = false;
+        if ($mime === 'image/jpeg' && function_exists('imagecreatefromjpeg')) {
+            $srcImg = @imagecreatefromjpeg($srcPath);
+        } elseif ($mime === 'image/png' && function_exists('imagecreatefrompng')) {
+            $srcImg = @imagecreatefrompng($srcPath);
+        } elseif ($mime === 'image/webp' && function_exists('imagecreatefromwebp')) {
+            $srcImg = @imagecreatefromwebp($srcPath);
+        }
+        if (!$srcImg) {
+            return ['ok' => false, 'error' => 'Không thể giải mã nội dung ảnh. Vui lòng chọn tệp JPG, PNG hoặc WEBP hợp lệ.'];
+        }
+
+        $actualW = imagesx($srcImg);
+        $actualH = imagesy($srcImg);
+        $side    = min($actualW, $actualH);
+        $srcX    = (int)floor(($actualW - $side) / 2);
+        $srcY    = (int)floor(($actualH - $side) / 2);
+
+        $dstSize = 256;
+        $dstImg  = imagecreatetruecolor($dstSize, $dstSize);
+        if (!$dstImg) {
+            imagedestroy($srcImg);
+            return ['ok' => false, 'error' => 'Không thể khởi tạo bộ đệm xử lý ảnh đại diện.'];
+        }
+        $white = imagecolorallocate($dstImg, 255, 255, 255);
+        imagefill($dstImg, 0, 0, $white);
+        imagecopyresampled($dstImg, $srcImg, 0, 0, $srcX, $srcY, $dstSize, $dstSize, $side, $side);
+        imagedestroy($srcImg);
+
+        if (!is_dir($avatarDir) && !@mkdir($avatarDir, 0755, true)) {
+            imagedestroy($dstImg);
+            return ['ok' => false, 'error' => 'Không thể tạo thư mục lưu ảnh đại diện.'];
+        }
+
+        $hash     = bin2hex(random_bytes(8));
+        $filename = 'u' . $uid . '_' . $hash . '.jpg';
+        $fullPath = rtrim($avatarDir, '/\\') . DIRECTORY_SEPARATOR . $filename;
+        $saved    = @imagejpeg($dstImg, $fullPath, 88);
+        imagedestroy($dstImg);
+
+        if (!$saved || !is_file($fullPath)) {
+            return ['ok' => false, 'error' => 'Không thể lưu ảnh đại diện lên máy chủ.'];
+        }
+
+        return [
+            'ok'        => true,
+            'rel_path'  => 'assets/images/avatars/' . $filename,
+            'full_path' => $fullPath,
+        ];
+    }
+}
+
 $db  = (new Database())->getConnection();
 $uid = currentUserId();
 
+// Defensive column discovery for Wave 4 additive columns on NGUOIDUNG
+$userCols = [];
+try {
+    foreach ($db->query('SHOW COLUMNS FROM NGUOIDUNG')->fetchAll(PDO::FETCH_ASSOC) as $cRow) {
+        $userCols[strtolower((string)$cRow['Field'])] = true;
+    }
+} catch (Throwable $e) {
+    $userCols = [];
+}
+$hasNgaySinhCol = isset($userCols['ngay_sinh']);
+$hasDiaChiCol   = isset($userCols['dia_chi']);
+$hasForcePwCol  = isset($userCols['bat_buoc_doi_mat_khau']);
+$hasAvatarCol   = isset($userCols['anh_dai_dien']);
+
 // Lấy thông tin user
 $stmt = $db->prepare("SELECT * FROM NGUOIDUNG WHERE Ma_Nguoi_Dung=:uid LIMIT 1");
-$stmt->execute([':uid'=>$uid]);
-$user = $stmt->fetch();
+$stmt->execute([':uid' => $uid]);
+$user = $stmt->fetch(PDO::FETCH_ASSOC);
 
+$isGoogleOnly = (($user['Auth_Provider'] ?? 'local') === 'google') && !empty($user['Google_Sub']);
+$isForcePw    = ((isset($_GET['force_pw']) && (string)$_GET['force_pw'] === '1')
+    || ($hasForcePwCol && (int)($user['Bat_Buoc_Doi_Mat_Khau'] ?? 0) === 1));
 $msgOk = $msgErr = '';
 
 // Xử lý cập nhật thông tin
@@ -19,44 +128,215 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         http_response_code(403);
         $msgErr = 'Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ.';
     } elseif ($_POST['action'] === 'update_profile') {
-        $hoTen = trim($_POST['ho_ten'] ?? '');
-        $sdt   = trim($_POST['so_dien_thoai'] ?? '');
+        $hoTen     = trim((string)($_POST['ho_ten'] ?? ''));
+        $sdt       = trim((string)($_POST['so_dien_thoai'] ?? ''));
+        $sdtDigits = preg_replace('/\D+/', '', $sdt);
+        $ngaySinh  = trim((string)($_POST['ngay_sinh'] ?? ''));
+        $diaChiRaw = trim((string)($_POST['dia_chi'] ?? ''));
+        $diaChi    = trim((string)preg_replace('/[\r\n\0]+/', ' ', $diaChiRaw));
 
-        if (empty($hoTen)) {
-            $msgErr = 'Họ tên không được để trống.';
-        } else {
-            $db->prepare("UPDATE NGUOIDUNG SET Ho_Ten=:ht, So_Dien_Thoai=:sdt, Ngay_Cap_Nhat=NOW() WHERE Ma_Nguoi_Dung=:uid")
-               ->execute([':ht'=>$hoTen, ':sdt'=>$sdt, ':uid'=>$uid]);
-            // Cập nhật session
-            $_SESSION['UserName'] = $hoTen;
-            $_SESSION['ho_ten']   = $hoTen;
-            $user['Ho_Ten']        = $hoTen;
-            $user['So_Dien_Thoai'] = $sdt;
-            $msgOk = 'Cập nhật thông tin thành công.';
+        $dobValid = true;
+        $dobStore = null;
+        if ($hasNgaySinhCol && $ngaySinh !== '') {
+            if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $ngaySinh, $mDob)) {
+                $dobValid = false;
+            } else {
+                $y = (int)$mDob[1];
+                $m = (int)$mDob[2];
+                $d = (int)$mDob[3];
+                if ($y < 1900 || !checkdate($m, $d, $y) || $ngaySinh > date('Y-m-d')) {
+                    $dobValid = false;
+                } else {
+                    $dobStore = $ngaySinh;
+                }
+            }
         }
 
-    } elseif ($_POST['action'] === 'change_password') {
-        $pwCurrent = trim($_POST['pw_current'] ?? '');
-        $pwNew     = trim($_POST['pw_new']     ?? '');
-        $pwNew2    = trim($_POST['pw_new2']    ?? '');
+        $hasUploadedAvatar = isset($_FILES['avatar'])
+            && is_array($_FILES['avatar'])
+            && (int)($_FILES['avatar']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
 
-        if (empty($pwCurrent) || empty($pwNew) || empty($pwNew2)) {
-            $msgErr = 'Vui lòng điền đầy đủ thông tin mật khẩu.';
-        } elseif (!verifyPassword($pwCurrent, $user['Mat_Khau_Hash'])) {
-            $msgErr = 'Mật khẩu hiện tại không đúng.';
-        } elseif (strlen($pwNew) < 6) {
-            $msgErr = 'Mật khẩu mới phải có ít nhất 6 ký tự.';
+        if ($hoTen === '' || mb_strlen($hoTen, 'UTF-8') > 100) {
+            $msgErr = 'Họ tên không được để trống và tối đa 100 ký tự.';
+        } elseif ($sdt !== '' && (!preg_match('/^[0-9+\-\s().]{9,20}$/', $sdt) || strlen($sdtDigits) < 9 || strlen($sdtDigits) > 15)) {
+            $msgErr = 'Số điện thoại không đúng định dạng (cần 9–15 chữ số).';
+        } elseif (!$dobValid) {
+            $msgErr = 'Ngày sinh không hợp lệ (định dạng YYYY-MM-DD, từ năm 1900 đến hiện tại).';
+        } elseif ($hasDiaChiCol && mb_strlen($diaChi, 'UTF-8') > 255) {
+            $msgErr = 'Địa chỉ tối đa 255 ký tự.';
+        } else {
+            $newAvatarRel = null;
+            if ($hasUploadedAvatar && $hasAvatarCol) {
+                $upErr = (int)($_FILES['avatar']['error'] ?? UPLOAD_ERR_NO_FILE);
+                if ($upErr === UPLOAD_ERR_INI_SIZE || $upErr === UPLOAD_ERR_FORM_SIZE) {
+                    $msgErr = 'Ảnh đại diện vượt quá dung lượng tối đa 2 MB.';
+                } elseif ($upErr !== UPLOAD_ERR_OK) {
+                    $msgErr = 'Không thể tải lên ảnh đại diện (mã lỗi #' . $upErr . '). Vui lòng thử lại.';
+                } else {
+                    $tmpPath = (string)($_FILES['avatar']['tmp_name'] ?? '');
+                    if (!is_uploaded_file($tmpPath)) {
+                        $msgErr = 'Tệp ảnh đại diện tải lên không hợp lệ.';
+                    } else {
+                        $avatarDir = __DIR__ . '/assets/images/avatars';
+                        $proc = boProcessProfileAvatarFile($tmpPath, $uid, $avatarDir, 2 * 1024 * 1024);
+                        if (empty($proc['ok'])) {
+                            $msgErr = (string)($proc['error'] ?? 'Không thể xử lý ảnh đại diện.');
+                        } else {
+                            $newAvatarRel = (string)$proc['rel_path'];
+                        }
+                    }
+                }
+            }
+
+            if ($msgErr === '') {
+                $setClauses = ['Ho_Ten = :ht', 'So_Dien_Thoai = :sdt'];
+                $params     = [':ht' => $hoTen, ':sdt' => $sdt, ':uid' => $uid];
+
+                if ($hasNgaySinhCol) {
+                    $setClauses[]  = 'Ngay_Sinh = :ns';
+                    $params[':ns'] = $dobStore;
+                }
+                if ($hasDiaChiCol) {
+                    $setClauses[]  = 'Dia_Chi = :dc';
+                    $params[':dc'] = ($diaChi !== '') ? $diaChi : null;
+                }
+                if ($hasAvatarCol && $newAvatarRel !== null) {
+                    $setClauses[]  = 'Anh_Dai_Dien = :av';
+                    $params[':av'] = $newAvatarRel;
+                }
+                $setClauses[] = 'Ngay_Cap_Nhat = NOW()';
+
+                $oldAvatar = (string)($user['Anh_Dai_Dien'] ?? '');
+                $db->prepare('UPDATE NGUOIDUNG SET ' . implode(', ', $setClauses) . ' WHERE Ma_Nguoi_Dung = :uid')
+                   ->execute($params);
+
+                // Xóa file ảnh đại diện cục bộ cũ một cách an toàn nếu vừa thay ảnh mới
+                if ($newAvatarRel !== null && $oldAvatar !== '' && $oldAvatar !== $newAvatarRel
+                    && preg_match('#^assets/images/avatars/u\d+_[a-f0-9]+\.jpg$#', $oldAvatar)
+                ) {
+                    $oldFull = __DIR__ . '/' . $oldAvatar;
+                    if (is_file($oldFull)) {
+                        @unlink($oldFull);
+                    }
+                }
+
+                // Cập nhật session & biến hiển thị
+                $_SESSION['UserName'] = $hoTen;
+                $_SESSION['ho_ten']   = $hoTen;
+                $user['Ho_Ten']        = $hoTen;
+                $user['So_Dien_Thoai'] = $sdt;
+                if ($hasNgaySinhCol) {
+                    $user['Ngay_Sinh'] = $dobStore;
+                }
+                if ($hasDiaChiCol) {
+                    $user['Dia_Chi'] = ($diaChi !== '') ? $diaChi : null;
+                }
+                if ($hasAvatarCol && $newAvatarRel !== null) {
+                    $user['Anh_Dai_Dien'] = $newAvatarRel;
+                }
+                $msgOk = $newAvatarRel !== null
+                    ? 'Cập nhật hồ sơ cá nhân và ảnh đại diện thành công.'
+                    : 'Cập nhật thông tin thành công.';
+            }
+        }
+
+    } elseif ($_POST['action'] === 'set_google_password') {
+        $pwNew  = (string)($_POST['pw_new'] ?? '');
+        $pwNew2 = (string)($_POST['pw_new2'] ?? '');
+
+        if (!$isGoogleOnly) {
+            $msgErr = 'Tài khoản của bạn đã có mật khẩu. Vui lòng dùng mục Đổi mật khẩu bên dưới.';
+        } elseif ($pwNew === '' || $pwNew2 === '') {
+            $msgErr = 'Vui lòng nhập đầy đủ mật khẩu mới và xác nhận mật khẩu.';
+        } elseif (strlen($pwNew) < 8 || strlen($pwNew) > 128) {
+            $msgErr = 'Mật khẩu mới phải có từ 8 đến 128 ký tự.';
         } elseif ($pwNew !== $pwNew2) {
             $msgErr = 'Mật khẩu nhập lại không khớp.';
         } else {
             $hash = password_hash($pwNew, PASSWORD_DEFAULT);
-            $db->prepare("UPDATE NGUOIDUNG SET Mat_Khau_Hash=:pw, Ngay_Cap_Nhat=NOW() WHERE Ma_Nguoi_Dung=:uid")
-               ->execute([':pw'=>$hash, ':uid'=>$uid]);
+            $sqlPw = $hasForcePwCol
+                ? "UPDATE NGUOIDUNG SET Mat_Khau_Hash=:pw, Auth_Provider='both', Bat_Buoc_Doi_Mat_Khau=0, Ngay_Cap_Nhat=NOW() WHERE Ma_Nguoi_Dung=:uid"
+                : "UPDATE NGUOIDUNG SET Mat_Khau_Hash=:pw, Auth_Provider='both', Ngay_Cap_Nhat=NOW() WHERE Ma_Nguoi_Dung=:uid";
+            $db->prepare($sqlPw)->execute([':pw' => $hash, ':uid' => $uid]);
             refreshSessionAfterPasswordChange($hash);
+            if (function_exists('boLogSecurityAudit')) {
+                boLogSecurityAudit($db, 'password_set_google', 'info', $uid, currentUserRole(), 'Thiết lập mật khẩu cho tài khoản Google & xóa cờ bắt buộc đổi mật khẩu.');
+            }
+            $user['Mat_Khau_Hash'] = $hash;
+            $user['Auth_Provider'] = 'both';
+            if ($hasForcePwCol) {
+                $user['Bat_Buoc_Doi_Mat_Khau'] = 0;
+            }
+            $isGoogleOnly = false;
+            $isForcePw    = false;
+            $msgOk = 'Thiết lập mật khẩu thành công. Bạn có thể đăng nhập bằng Email & Mật khẩu hoặc Google.';
+        }
+
+    } elseif ($_POST['action'] === 'change_password') {
+        $pwCurrent = (string)($_POST['pw_current'] ?? '');
+        $pwNew     = (string)($_POST['pw_new']     ?? '');
+        $pwNew2    = (string)($_POST['pw_new2']    ?? '');
+
+        if ($isGoogleOnly) {
+            $msgErr = 'Tài khoản đăng nhập bằng Google chưa có mật khẩu riêng. Vui lòng dùng mục Thiết lập mật khẩu bên dưới.';
+        } elseif ($pwCurrent === '' || $pwNew === '' || $pwNew2 === '') {
+            $msgErr = 'Vui lòng điền đầy đủ thông tin mật khẩu.';
+        } elseif (!verifyPassword($pwCurrent, (string)$user['Mat_Khau_Hash'])) {
+            $msgErr = 'Mật khẩu hiện tại không đúng.';
+        } elseif (strlen($pwNew) < 8 || strlen($pwNew) > 128) {
+            $msgErr = 'Mật khẩu mới phải có từ 8 đến 128 ký tự.';
+        } elseif ($pwNew !== $pwNew2) {
+            $msgErr = 'Mật khẩu nhập lại không khớp.';
+        } elseif ($isForcePw && $pwNew === $pwCurrent) {
+            $msgErr = 'Mật khẩu mới phải khác mật khẩu tạm thời hiện tại.';
+        } else {
+            $hash = password_hash($pwNew, PASSWORD_DEFAULT);
+            $sqlPw = $hasForcePwCol
+                ? "UPDATE NGUOIDUNG SET Mat_Khau_Hash=:pw, Bat_Buoc_Doi_Mat_Khau=0, Ngay_Cap_Nhat=NOW() WHERE Ma_Nguoi_Dung=:uid"
+                : "UPDATE NGUOIDUNG SET Mat_Khau_Hash=:pw, Ngay_Cap_Nhat=NOW() WHERE Ma_Nguoi_Dung=:uid";
+            $db->prepare($sqlPw)->execute([':pw' => $hash, ':uid' => $uid]);
+            refreshSessionAfterPasswordChange($hash);
+            if (function_exists('boLogSecurityAudit')) {
+                boLogSecurityAudit($db, 'password_changed', 'info', $uid, currentUserRole(), $isForcePw ? 'Hoàn tất đổi mật khẩu bắt buộc lần đầu.' : 'Người dùng tự đổi mật khẩu trên hồ sơ cá nhân.');
+            }
+            $user['Mat_Khau_Hash'] = $hash;
+            if ($hasForcePwCol) {
+                $user['Bat_Buoc_Doi_Mat_Khau'] = 0;
+            }
+            $isForcePw = false;
             $msgOk = 'Đổi mật khẩu thành công.';
         }
     }
 }
+
+$roleLabelMap = [
+    'customer'    => 'Khách hàng',
+    'hotel_admin' => 'Quản trị Khách sạn',
+    'operator'    => 'Nhân viên Vận hành',
+    'admin'       => 'Quản trị Hệ thống',
+    'super_admin' => 'Quản trị Hệ thống',
+];
+$roleLabel = $roleLabelMap[(string)($user['Vai_Tro'] ?? '')] ?? (string)($user['Vai_Tro'] ?? '');
+$authProviderLabel = match ((string)($user['Auth_Provider'] ?? 'local')) {
+    'google' => 'Google (chưa thiết lập mật khẩu riêng)',
+    'both'   => 'Email/Mật khẩu & Google',
+    default  => 'Email & Mật khẩu',
+};
+
+// Resolve safe avatar URL (local validated file or safe https URL)
+$avatarUrl = '';
+$rawAvatar = trim((string)($user['Anh_Dai_Dien'] ?? ''));
+if ($rawAvatar !== '') {
+    $normAv = str_replace('\\', '/', $rawAvatar);
+    if (preg_match('#^assets/images/avatars/[a-zA-Z0-9._-]+$#', $normAv) && is_file(__DIR__ . '/' . $normAv)) {
+        $avatarUrl = asset($normAv);
+    } elseif (preg_match('#^https?://#i', $normAv)) {
+        $avatarUrl = $normAv;
+    }
+}
+$userInitial = mb_strtoupper(mb_substr(trim((string)($user['Ho_Ten'] ?? 'U')), 0, 1, 'UTF-8'), 'UTF-8') ?: 'U';
+$dobDisplay  = ($hasNgaySinhCol && !empty($user['Ngay_Sinh'])) ? date('d/m/Y', strtotime((string)$user['Ngay_Sinh'])) : '—';
+$addrDisplay = ($hasDiaChiCol && trim((string)($user['Dia_Chi'] ?? '')) !== '') ? trim((string)$user['Dia_Chi']) : '—';
 
 $pageTitle = 'Hồ sơ cá nhân – ' . SITE_NAME;
 include 'includes/header.php';
@@ -72,6 +352,18 @@ include 'includes/navbar.php';
         <h1><i class="fa-solid fa-user-pen"></i> Hồ sơ cá nhân</h1>
     </div>
 
+    <?php if ($isForcePw): ?>
+    <div role="alert" style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:12px;padding:14px 16px;margin-bottom:16px;color:#92400e;font-size:13.8px;line-height:1.55;display:flex;align-items:flex-start;gap:12px">
+        <i class="fa-solid fa-triangle-exclamation" style="color:#d97706;font-size:18px;margin-top:2px;flex-shrink:0"></i>
+        <div>
+            <strong style="display:block;margin-bottom:3px">Yêu cầu bắt buộc đổi mật khẩu</strong>
+            Tài khoản của bạn đang sử dụng mật khẩu tạm thời hoặc được yêu cầu cập nhật bảo mật.
+            Vui lòng đặt mật khẩu mới có <strong>tối thiểu 8 ký tự</strong> tại mục
+            <a href="#passwordSection" style="color:#b45309;font-weight:700;text-decoration:underline">Đổi / Thiết lập mật khẩu bên dưới</a>.
+        </div>
+    </div>
+    <?php endif; ?>
+
     <?php if ($msgOk): ?>
     <div class="alert-success"><i class="fa-solid fa-circle-check"></i> <?= e($msgOk) ?></div>
     <?php endif; ?>
@@ -82,11 +374,28 @@ include 'includes/navbar.php';
     <!-- Thông tin cơ bản -->
     <div class="user-card">
         <h2 class="user-card-title"><i class="fa-solid fa-id-card"></i> Thông tin tài khoản</h2>
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid #f1f5f9;flex-wrap:wrap">
+            <?php if ($avatarUrl !== ''): ?>
+                <img src="<?= e($avatarUrl) ?>" alt="Ảnh đại diện <?= e($user['Ho_Ten']) ?>"
+                     style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid #bae6fd;box-shadow:0 4px 12px rgba(1,148,243,.16);flex-shrink:0">
+            <?php else: ?>
+                <div style="width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,#0194f3 0%,#0264c8 100%);color:#fff;font-size:28px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 12px rgba(1,148,243,.2)">
+                    <?= e($userInitial) ?>
+                </div>
+            <?php endif; ?>
+            <div style="min-width:0">
+                <div style="font-size:18px;font-weight:800;color:#0f172a"><?= e($user['Ho_Ten']) ?></div>
+                <div style="font-size:13.5px;color:#64748b;margin-top:2px"><?= e($user['Email']) ?> · <?= e($roleLabel) ?></div>
+            </div>
+        </div>
         <div class="profile-info-grid">
             <div class="pi-item"><span>Họ tên</span><strong><?= e($user['Ho_Ten']) ?></strong></div>
             <div class="pi-item"><span>Email</span><strong><?= e($user['Email']) ?></strong></div>
             <div class="pi-item"><span>Số điện thoại</span><strong><?= e($user['So_Dien_Thoai'] ?: '—') ?></strong></div>
-            <div class="pi-item"><span>Vai trò</span><strong><?= e($user['Vai_Tro']) ?></strong></div>
+            <div class="pi-item"><span>Ngày sinh</span><strong><?= e($dobDisplay) ?></strong></div>
+            <div class="pi-item"><span>Địa chỉ</span><strong><?= e($addrDisplay) ?></strong></div>
+            <div class="pi-item"><span>Vai trò</span><strong><?= e($roleLabel) ?></strong></div>
+            <div class="pi-item"><span>Phương thức đăng nhập</span><strong><?= e($authProviderLabel) ?></strong></div>
             <div class="pi-item"><span>Ngày tạo</span><strong><?= dateVN($user['Ngay_Tao']) ?></strong></div>
             <div class="pi-item"><span>Trạng thái</span>
                 <span class="booking-status-badge <?= $user['Trang_Thai']==='active'?'status--done':'status--cancelled' ?>">
@@ -99,15 +408,32 @@ include 'includes/navbar.php';
     <!-- Form cập nhật thông tin -->
     <div class="user-card">
         <h2 class="user-card-title"><i class="fa-solid fa-pen-to-square"></i> Cập nhật thông tin</h2>
-        <form method="POST" action="" class="profile-form">
+        <form method="POST" action="" enctype="multipart/form-data" class="profile-form">
             <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
             <input type="hidden" name="action" value="update_profile">
             <div class="pf-grid">
+                <div class="auth-field" style="grid-column:1 / -1">
+                    <label for="avatar">Ảnh đại diện <small style="color:#64748b">(JPG, PNG, WEBP · tối đa 2 MB · tự động cắt 256×256)</small></label>
+                    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc">
+                        <div id="avatarPreviewWrap" style="width:56px;height:56px;border-radius:50%;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,#0194f3,#0264c8);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;border:2px solid #e2e8f0">
+                            <?php if ($avatarUrl !== ''): ?>
+                                <img id="avatarPreviewImg" src="<?= e($avatarUrl) ?>" alt="Xem trước ảnh đại diện" style="width:100%;height:100%;object-fit:cover">
+                            <?php else: ?>
+                                <span id="avatarPreviewInitial"><?= e($userInitial) ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <div style="flex:1;min-width:200px">
+                            <input type="file" id="avatar" name="avatar" accept="image/jpeg,image/png,image/webp"
+                                   onchange="previewAvatarFile(this)"
+                                   style="width:100%;font-size:13px;color:#334155">
+                        </div>
+                    </div>
+                </div>
                 <div class="auth-field">
                     <label for="ho_ten">Họ và tên <span class="req">*</span></label>
                     <div class="auth-input-wrap">
                         <i class="fa-solid fa-user"></i>
-                        <input type="text" id="ho_ten" name="ho_ten"
+                        <input type="text" id="ho_ten" name="ho_ten" maxlength="100"
                                value="<?= e($user['Ho_Ten']) ?>" required>
                     </div>
                 </div>
@@ -128,6 +454,24 @@ include 'includes/navbar.php';
                                placeholder="0901234567">
                     </div>
                 </div>
+                <div class="auth-field">
+                    <label for="ngay_sinh">Ngày sinh</label>
+                    <div class="auth-input-wrap">
+                        <i class="fa-solid fa-cake-candles"></i>
+                        <input type="date" id="ngay_sinh" name="ngay_sinh"
+                               min="1900-01-01" max="<?= e(date('Y-m-d')) ?>"
+                               value="<?= e((string)($user['Ngay_Sinh'] ?? '')) ?>">
+                    </div>
+                </div>
+                <div class="auth-field" style="grid-column:1 / -1">
+                    <label for="dia_chi">Địa chỉ liên hệ</label>
+                    <div class="auth-input-wrap">
+                        <i class="fa-solid fa-location-dot"></i>
+                        <input type="text" id="dia_chi" name="dia_chi" maxlength="255"
+                               value="<?= e((string)($user['Dia_Chi'] ?? '')) ?>"
+                               placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố">
+                    </div>
+                </div>
             </div>
             <button type="submit" class="btn btn-primary" style="margin-top:16px">
                 <i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi
@@ -135,8 +479,47 @@ include 'includes/navbar.php';
         </form>
     </div>
 
-    <!-- Đổi mật khẩu -->
-    <div class="user-card">
+    <!-- Đổi / Thiết lập mật khẩu -->
+    <div class="user-card" id="passwordSection"<?= $isForcePw ? ' style="border:1.5px solid #f59e0b;box-shadow:0 4px 16px rgba(245,158,11,.12)"' : '' ?>>
+        <?php if ($isGoogleOnly): ?>
+        <h2 class="user-card-title"><i class="fa-solid fa-lock"></i> Thiết lập mật khẩu cho tài khoản Google</h2>
+        <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:12px 14px;margin-bottom:16px;color:#0369a1;font-size:13.5px;line-height:1.55">
+            <i class="fa-brands fa-google"></i>
+            Tài khoản của bạn được tạo qua <strong>Đăng nhập bằng Google</strong> nên chưa có mật khẩu riêng.
+            Bạn có thể thiết lập mật khẩu ngay bên dưới mà không cần nhập mật khẩu hiện tại (liên kết Google vẫn được giữ nguyên).
+        </div>
+        <form method="POST" action="" class="profile-form">
+            <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+            <input type="hidden" name="action" value="set_google_password">
+            <div class="pf-grid">
+                <div class="auth-field">
+                    <label for="pw_new">Mật khẩu mới <span class="req">*</span></label>
+                    <div class="auth-input-wrap">
+                        <i class="fa-solid fa-lock"></i>
+                        <input type="password" id="pw_new" name="pw_new" minlength="8" maxlength="128"
+                               placeholder="Tối thiểu 8 ký tự" required>
+                        <button type="button" class="auth-toggle-pw" onclick="togglePw('pw_new',this)">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="auth-field">
+                    <label for="pw_new2">Nhập lại mật khẩu mới <span class="req">*</span></label>
+                    <div class="auth-input-wrap">
+                        <i class="fa-solid fa-lock"></i>
+                        <input type="password" id="pw_new2" name="pw_new2" minlength="8" maxlength="128"
+                               placeholder="Nhập lại mật khẩu mới" required>
+                        <button type="button" class="auth-toggle-pw" onclick="togglePw('pw_new2',this)">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top:16px">
+                <i class="fa-solid fa-key"></i> Thiết lập mật khẩu
+            </button>
+        </form>
+        <?php else: ?>
         <h2 class="user-card-title"><i class="fa-solid fa-lock"></i> Đổi mật khẩu</h2>
         <form method="POST" action="" class="profile-form">
             <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
@@ -157,8 +540,8 @@ include 'includes/navbar.php';
                     <label for="pw_new">Mật khẩu mới <span class="req">*</span></label>
                     <div class="auth-input-wrap">
                         <i class="fa-solid fa-lock"></i>
-                        <input type="password" id="pw_new" name="pw_new"
-                               placeholder="Tối thiểu 6 ký tự" required>
+                        <input type="password" id="pw_new" name="pw_new" minlength="8" maxlength="128"
+                               placeholder="Tối thiểu 8 ký tự" required>
                         <button type="button" class="auth-toggle-pw" onclick="togglePw('pw_new',this)">
                             <i class="fa-regular fa-eye"></i>
                         </button>
@@ -168,7 +551,7 @@ include 'includes/navbar.php';
                     <label for="pw_new2">Nhập lại mật khẩu mới <span class="req">*</span></label>
                     <div class="auth-input-wrap">
                         <i class="fa-solid fa-lock"></i>
-                        <input type="password" id="pw_new2" name="pw_new2"
+                        <input type="password" id="pw_new2" name="pw_new2" minlength="8" maxlength="128"
                                placeholder="Nhập lại mật khẩu mới" required>
                         <button type="button" class="auth-toggle-pw" onclick="togglePw('pw_new2',this)">
                             <i class="fa-regular fa-eye"></i>
@@ -180,6 +563,7 @@ include 'includes/navbar.php';
                 <i class="fa-solid fa-key"></i> Đổi mật khẩu
             </button>
         </form>
+        <?php endif; ?>
     </div>
 
 </main>
@@ -191,6 +575,30 @@ function togglePw(id,btn){
     var i=document.getElementById(id),ic=btn.querySelector('i');
     i.type=i.type==='password'?'text':'password';
     ic.className=i.type==='text'?'fa-regular fa-eye-slash':'fa-regular fa-eye';
+}
+function previewAvatarFile(input){
+    if(!input || !input.files || !input.files[0]) return;
+    var file = input.files[0];
+    if(file.size > 2 * 1024 * 1024){
+        alert('Ảnh đại diện vượt quá dung lượng tối đa 2 MB.');
+        input.value = '';
+        return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(e){
+        var wrap = document.getElementById('avatarPreviewWrap');
+        if(!wrap) return;
+        wrap.innerHTML = '';
+        var img = document.createElement('img');
+        img.id = 'avatarPreviewImg';
+        img.alt = 'Xem trước ảnh đại diện';
+        img.src = String(e.target.result || '');
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.objectFit = 'cover';
+        wrap.appendChild(img);
+    };
+    reader.readAsDataURL(file);
 }
 </script>
 <?php include 'includes/footer.php'; ?>

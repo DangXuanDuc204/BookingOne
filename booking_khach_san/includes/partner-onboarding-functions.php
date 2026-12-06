@@ -301,7 +301,11 @@ function submitPartnerOnboardingApplication(PDO $db, array $input, array $files 
         }
     }
 
-    $submitterUserId = isset($_SESSION['user_id']) && (int)$_SESSION['user_id'] > 0 ? (int)$_SESSION['user_id'] : null;
+    $submitterUserId = (function_exists('currentUserId') && currentUserId() > 0)
+        ? currentUserId()
+        : (isset($_SESSION['UserId']) && (int)$_SESSION['UserId'] > 0
+            ? (int)$_SESSION['UserId']
+            : (isset($_SESSION['user_id']) && (int)$_SESSION['user_id'] > 0 ? (int)$_SESSION['user_id'] : null));
 
     $ins = $db->prepare("
         INSERT INTO YEU_CAU_HOP_TAC (
@@ -461,17 +465,41 @@ function processPartnerApplication(
         return ['success' => false, 'http_status' => 400, 'message' => 'Hồ sơ này đã được duyệt cấp quyền đối tác trước đó.'];
     }
 
-    $prevStatus      = (string)$req['Trang_Thai'];
-    $createdPartner  = $req['Ma_Doi_Tac_Tao'] ? (int)$req['Ma_Doi_Tac_Tao'] : null;
-    $createdHotel    = $req['Ma_Khach_San_Tao'] ? (int)$req['Ma_Khach_San_Tao'] : null;
-    $createdUser     = $req['Ma_Tai_Khoan_Doi_Tac'] ? (int)$req['Ma_Tai_Khoan_Doi_Tac'] : null;
+    $prevStatus       = (string)$req['Trang_Thai'];
+    $createdPartner   = $req['Ma_Doi_Tac_Tao'] ? (int)$req['Ma_Doi_Tac_Tao'] : null;
+    $createdHotel     = $req['Ma_Khach_San_Tao'] ? (int)$req['Ma_Khach_San_Tao'] : null;
+    $createdUser      = $req['Ma_Tai_Khoan_Doi_Tac'] ? (int)$req['Ma_Tai_Khoan_Doi_Tac'] : null;
+    $isNewPartnerUser = false;
+    $rawSetupToken    = null;
+
+    $startedTx    = false;
+    $useSavepoint = false;
+    $rollbackPartnerTx = static function () use ($db, &$startedTx, &$useSavepoint): void {
+        if ($startedTx && $db->inTransaction()) {
+            $db->rollBack();
+            $startedTx = false;
+        } elseif ($useSavepoint && $db->inTransaction()) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT bo_partner_app_sp');
+                $db->exec('RELEASE SAVEPOINT bo_partner_app_sp');
+            } catch (Throwable $spErr) {
+            }
+            $useSavepoint = false;
+        }
+    };
 
     try {
-        $db->beginTransaction();
+        if (!$db->inTransaction()) {
+            $db->beginTransaction();
+            $startedTx = true;
+        } else {
+            $db->exec('SAVEPOINT bo_partner_app_sp');
+            $useSavepoint = true;
+        }
 
         if ($targetStatus === 'da_duyet') {
             if (empty($req['Tai_Lieu_Dinh_Kem']) || empty($req['Tai_Lieu_Sha256'])) {
-                $db->rollBack();
+                $rollbackPartnerTx();
                 return ['success' => false, 'http_status' => 400, 'message' => 'Hồ sơ chưa có tài liệu chứng minh quyền đại diện/hợp tác. Vui lòng yêu cầu bổ sung trước khi duyệt.'];
             }
 
@@ -486,6 +514,8 @@ function processPartnerApplication(
                        ->execute([$createdUser]);
                 }
             } else {
+                // Tạo tài khoản mới với mật khẩu ngẫu nhiên an toàn (tuyệt đối không lưu/log mật khẩu gốc);
+                // sẽ cấp token thiết lập mật khẩu dùng 1 lần gửi qua email cho đối tác.
                 $db->prepare("
                     INSERT INTO NGUOIDUNG (Ho_Ten, Email, So_Dien_Thoai, Mat_Khau_Hash, Vai_Tro, Trang_Thai)
                     VALUES (?, ?, ?, ?, 'hotel_admin', 'active')
@@ -493,9 +523,10 @@ function processPartnerApplication(
                     $req['Ten_Nguoi_Dai_Dien'],
                     $req['Email'],
                     $req['So_Dien_Thoai'],
-                    password_hash(bin2hex(random_bytes(8)), PASSWORD_BCRYPT),
+                    password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT),
                 ]);
-                $createdUser = (int)$db->lastInsertId();
+                $createdUser      = (int)$db->lastInsertId();
+                $isNewPartnerUser = true;
             }
 
             // 2. Tạo bản ghi DOITAC (Duoc_Phep_Nhan_Booking=0, Trang_Thai_Xac_Minh='cho_duyet' chờ ký hợp đồng & nhập giá/tồn thật)
@@ -562,6 +593,44 @@ function processPartnerApplication(
                 }
             }
 
+            // 3b. [BC172] Phân công quản trị khách sạn vào PHANCONG_ADMIN_KHACHSAN (chống lockout tài khoản hotel_admin mới duyệt)
+            if ($createdUser > 0 && $createdHotel > 0) {
+                $db->prepare("
+                    INSERT IGNORE INTO PHANCONG_ADMIN_KHACHSAN (Ma_Nguoi_Dung, Ma_Khach_San)
+                    SELECT :uid, :hid
+                    FROM   DUAL
+                    WHERE  NOT EXISTS (
+                        SELECT 1 FROM PHANCONG_ADMIN_KHACHSAN
+                        WHERE  Ma_Nguoi_Dung = :uid2 AND Ma_Khach_San = :hid2
+                    )
+                ")->execute([
+                    ':uid'  => $createdUser,
+                    ':hid'  => $createdHotel,
+                    ':uid2' => $createdUser,
+                    ':hid2' => $createdHotel,
+                ]);
+            }
+
+            // 3c. [BC172] Cấp mã thiết lập mật khẩu dùng 1 lần (hiệu lực 24 giờ, chỉ lưu SHA-256 hash) cho tài khoản đối tác mới tạo
+            if ($isNewPartnerUser && $createdUser > 0) {
+                try {
+                    $rawSetupToken  = bin2hex(random_bytes(32));
+                    $setupTokenHash = hash('sha256', $rawSetupToken);
+                    $reqIpSafe      = substr((string)($_SERVER['REMOTE_ADDR'] ?? 'partner_approval'), 0, 45);
+                    $db->prepare("
+                        INSERT INTO PASSWORD_RESET_TOKENS (Ma_Nguoi_Dung, Token_Hash, Expires_At, Request_IP, Created_At)
+                        VALUES (:uid, :hash, DATE_ADD(NOW(), INTERVAL 24 HOUR), :ip, NOW())
+                    ")->execute([
+                        ':uid'  => $createdUser,
+                        ':hash' => $setupTokenHash,
+                        ':ip'   => $reqIpSafe,
+                    ]);
+                } catch (Throwable $tokErr) {
+                    $rawSetupToken = null;
+                    error_log('[partner-onboarding] password setup token insert skipped: ' . $tokErr->getMessage());
+                }
+            }
+
             // 4. Ghi nhận tài liệu vào TAI_LIEU_DOITAC (ở trạng thái cho_tham_dinh để Admin thẩm định hợp đồng trước khi mở bán)
             $db->prepare("
                 INSERT INTO TAI_LIEU_DOITAC (
@@ -616,22 +685,54 @@ function processPartnerApplication(
             $actorRole,
         ]);
 
-        $db->commit();
-    } catch (Throwable $e) {
-        if ($db->inTransaction()) {
-            $db->rollBack();
+        if ($startedTx) {
+            $db->commit();
+            $startedTx = false;
+        } elseif ($useSavepoint) {
+            $db->exec('RELEASE SAVEPOINT bo_partner_app_sp');
+            $useSavepoint = false;
         }
-        return ['success' => false, 'http_status' => 500, 'message' => 'Lỗi xử lý hồ sơ hợp tác: ' . $e->getMessage()];
+    } catch (Throwable $e) {
+        $rollbackPartnerTx();
+        error_log('[partner-onboarding] processPartnerApplication error: ' . $e->getMessage());
+        return ['success' => false, 'http_status' => 500, 'message' => 'Lỗi hệ thống khi xử lý hồ sơ hợp tác. Vui lòng thử lại sau.'];
     }
 
+    // [BC172] Gửi email kích hoạt / thiết lập mật khẩu đối tác SAU KHI commit (lỗi SMTP không làm rollback phê duyệt; không bao giờ log mật khẩu/token)
+    $onboardingEmailDispatched = false;
+    if ($targetStatus === 'da_duyet' && !$isTestApplication && !empty($req['Email'])) {
+        try {
+            if (!function_exists('sendPartnerOnboardingApprovedEmail') && is_file(__DIR__ . '/mail-functions.php')) {
+                require_once __DIR__ . '/mail-functions.php';
+            }
+            if (function_exists('sendPartnerOnboardingApprovedEmail')) {
+                $setupUrl = ($rawSetupToken !== null && $rawSetupToken !== '')
+                    ? (boGetSafeEmailBaseUrl() . 'dat-lai-mat-khau.php?token=' . urlencode($rawSetupToken))
+                    : null;
+                $mailRes = sendPartnerOnboardingApprovedEmail(
+                    (string)$req['Email'],
+                    (string)$req['Ten_Nguoi_Dai_Dien'],
+                    (string)$req['Ten_Khach_San'],
+                    (string)$req['Ma_Ho_So'],
+                    $setupUrl
+                );
+                $onboardingEmailDispatched = !empty($mailRes['ok']);
+            }
+        } catch (Throwable $mailErr) {
+            error_log('[partner-onboarding] onboarding email failed: ' . $mailErr->getMessage());
+        }
+    }
+    $rawSetupToken = null;
+
     return [
-        'success'     => true,
-        'http_status' => 200,
-        'status'      => $targetStatus,
-        'partner_id'  => $createdPartner,
-        'hotel_id'    => $createdHotel,
-        'user_id'     => $createdUser,
-        'message'     => "Đã cập nhật hồ sơ {$req['Ma_Ho_So']} sang trạng thái {$targetStatus}.",
+        'success'                  => true,
+        'http_status'              => 200,
+        'status'                   => $targetStatus,
+        'partner_id'               => $createdPartner,
+        'hotel_id'                 => $createdHotel,
+        'user_id'                  => $createdUser,
+        'onboarding_email_sent'    => $onboardingEmailDispatched,
+        'message'                  => "Đã cập nhật hồ sơ {$req['Ma_Ho_So']} sang trạng thái {$targetStatus}.",
     ];
 }
 

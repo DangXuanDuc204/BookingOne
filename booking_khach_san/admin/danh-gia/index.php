@@ -41,13 +41,86 @@ $csrf = generateCsrfToken();
 $actionSuccess = '';
 $actionError   = '';
 
+// [BC172 / WR-HA-020] Defensive column check for DANHGIA hotel reply columns
+$dgReplyCols = ['has_text' => false, 'has_date' => false, 'has_user' => false];
+try {
+    $stDgCols = $db->query('SHOW COLUMNS FROM DANHGIA');
+    foreach ($stDgCols->fetchAll(PDO::FETCH_ASSOC) as $_dgCol) {
+        $_fn = (string)($_dgCol['Field'] ?? '');
+        if ($_fn === 'Phan_Hoi_Khach_San') {
+            $dgReplyCols['has_text'] = true;
+        } elseif ($_fn === 'Ngay_Phan_Hoi') {
+            $dgReplyCols['has_date'] = true;
+        } elseif ($_fn === 'Ma_Nguoi_Phan_Hoi') {
+            $dgReplyCols['has_user'] = true;
+        }
+    }
+} catch (Throwable $e) {
+}
+$hasHotelReplySupport = $dgReplyCols['has_text'];
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!$isOpsOrAdm) {
-        http_response_code(403);
-        $actionError = 'Đối tác khách sạn chỉ được xem phản hồi đánh giá, không được phép tự ẩn hoặc xóa đánh giá của khách hàng.';
-    } elseif (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
+    $postAction = trim((string)($_POST['action'] ?? 'moderate_status'));
+    if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
         http_response_code(403);
         $actionError = 'Mã bảo mật CSRF không hợp lệ.';
+    } elseif ($postAction === 'hotel_reply') {
+        if (!$isPartner && !in_array($userRole, ['admin', 'super_admin'], true)) {
+            http_response_code(403);
+            $actionError = 'Chỉ Quản trị Khách sạn (trong phạm vi được giao) hoặc Quản trị viên mới được gửi phản hồi chính thức.';
+        } elseif (!$hasHotelReplySupport) {
+            http_response_code(503);
+            $actionError = 'Tính năng phản hồi đánh giá đang chờ cập nhật cột Phan_Hoi_Khach_San trong cơ sở dữ liệu.';
+        } else {
+            $revId     = (int)($_POST['ma_danh_gia'] ?? 0);
+            $replyText = trim((string)($_POST['phan_hoi_khach_san'] ?? ''));
+            $replyLen  = mb_strlen($replyText, 'UTF-8');
+            if ($revId <= 0 || $replyLen < 5 || $replyLen > 1500) {
+                http_response_code(400);
+                $actionError = 'Nội dung phản hồi chính thức của khách sạn cần từ 5 đến 1.500 ký tự.';
+            } else {
+                $stChk = $db->prepare('
+                    SELECT dg.Ma_Danh_Gia, dg.Ma_Khach_San, dg.Trang_Thai, dg.Ma_Dat_Phong,
+                           dp.Trang_Thai_Dat_Phong AS DP_Trang_Thai
+                    FROM   DANHGIA dg
+                    LEFT JOIN DATPHONG dp ON dp.Ma_Dat_Phong = dg.Ma_Dat_Phong
+                    WHERE  dg.Ma_Danh_Gia = :id
+                    LIMIT  1
+                ');
+                $stChk->execute([':id' => $revId]);
+                $chkRow = $stChk->fetch(PDO::FETCH_ASSOC);
+                if (!$chkRow) {
+                    http_response_code(404);
+                    $actionError = 'Không tìm thấy đánh giá #' . $revId . '.';
+                } else {
+                    $hid  = (int)$chkRow['Ma_Khach_San'];
+                    $perm = userCanManageHotel($db, $userId, $userRole, $hid);
+                    if (empty($perm['allowed'])) {
+                        http_response_code(403);
+                        $actionError = 'Bạn không có quyền phản hồi đánh giá của khách sạn #' . $hid . ' (ngoài phạm vi được phân công).';
+                    } elseif ($isPartner && ((string)$chkRow['Trang_Thai'] !== 'active' || (!empty($chkRow['Ma_Dat_Phong']) && trim((string)($chkRow['DP_Trang_Thai'] ?? '')) !== 'da_tra_phong'))) {
+                        http_response_code(409);
+                        $actionError = 'Chỉ được gửi phản hồi cho đánh giá hợp lệ đang hiển thị công khai.';
+                    } else {
+                        $setClauses = ['Phan_Hoi_Khach_San = :reply'];
+                        $updParams  = [':reply' => $replyText, ':id' => $revId];
+                        if ($dgReplyCols['has_date']) {
+                            $setClauses[] = 'Ngay_Phan_Hoi = NOW()';
+                        }
+                        if ($dgReplyCols['has_user']) {
+                            $setClauses[]     = 'Ma_Nguoi_Phan_Hoi = :uid';
+                            $updParams[':uid'] = $userId;
+                        }
+                        $stUpd = $db->prepare('UPDATE DANHGIA SET ' . implode(', ', $setClauses) . ' WHERE Ma_Danh_Gia = :id');
+                        $stUpd->execute($updParams);
+                        $actionSuccess = 'Đã lưu phản hồi chính thức từ khách sạn cho đánh giá #' . $revId . '.';
+                    }
+                }
+            }
+        }
+    } elseif (!$isOpsOrAdm) {
+        http_response_code(403);
+        $actionError = 'Đối tác khách sạn chỉ được gửi phản hồi công khai, không được phép tự ẩn hoặc xóa đánh giá của khách hàng.';
     } else {
         $revId     = (int)($_POST['ma_danh_gia'] ?? 0);
         $newStatus = trim((string)($_POST['new_status'] ?? ''));
@@ -575,6 +648,17 @@ $roleLabel = function_exists('admGetRoleLabel') ? admGetRoleLabel($userRole) : '
                             <strong style="display:block;color:#0f172a;margin-bottom:2px"><?= e((string)$rv['Tieu_De']) ?></strong>
                             <?php endif; ?>
                             <span style="font-size:12.5px;color:#334155"><?= e((string)$rv['Noi_Dung']) ?></span>
+                            <?php if (!empty($rv['Phan_Hoi_Khach_San'])): ?>
+                            <div style="margin-top:6px;padding:6px 9px;border-radius:8px;background:#f0f9ff;border-left:3px solid #0284c7;font-size:11.8px;color:#0f172a">
+                                <div style="font-weight:800;color:#0369a1;margin-bottom:2px">
+                                    <i class="fa-solid fa-reply"></i> Phản hồi từ khách sạn
+                                    <?php if (!empty($rv['Ngay_Phan_Hoi'])): ?>
+                                    <span style="font-weight:500;color:#64748b">· <?= e(function_exists('admFormatDateTime') ? admFormatDateTime((string)$rv['Ngay_Phan_Hoi']) : date('d/m/Y H:i', strtotime((string)$rv['Ngay_Phan_Hoi']))) ?></span>
+                                    <?php endif; ?>
+                                </div>
+                                <div><?= e((string)$rv['Phan_Hoi_Khach_San']) ?></div>
+                            </div>
+                            <?php endif; ?>
                         </td>
                         <td>
                             <?php if (empty($modState['can_restore_public'])): ?>

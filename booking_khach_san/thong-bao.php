@@ -5,12 +5,57 @@ requireLogin();
 
 $db  = (new Database())->getConnection();
 $uid = currentUserId();
+
+// Đọc/ghi trạng thái đã đọc bền vững ngoài webroot kết hợp đồng bộ $_SESSION
+$readStateFile = dirname(__DIR__) . '/storage/notifications/read_u' . (int)$uid . '.json';
+$loadPersistentReadKeys = static function (string $file): array {
+    if (!is_file($file) || !is_readable($file)) {
+        return [];
+    }
+    $raw = @file_get_contents($file);
+    $decoded = is_string($raw) ? json_decode($raw, true) : null;
+    if (!is_array($decoded) || !isset($decoded['keys']) || !is_array($decoded['keys'])) {
+        return [];
+    }
+    $out = [];
+    foreach ($decoded['keys'] as $k => $v) {
+        if (is_string($k) && $k !== '' && $v) {
+            $out[$k] = true;
+        }
+    }
+    return $out;
+};
+$savePersistentReadKeys = static function (string $file, array $keys): void {
+    try {
+        $dir = dirname($file);
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0750, true);
+        }
+        // Giữ tối đa 300 khóa gần nhất để tránh phình tệp
+        if (count($keys) > 300) {
+            $keys = array_slice($keys, -300, null, true);
+        }
+        $payload = json_encode(['updated_at' => date('c'), 'keys' => $keys], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (is_string($payload)) {
+            @file_put_contents($file, $payload, LOCK_EX);
+        }
+    } catch (Throwable $e) {
+        // Fallback an toàn vào session nếu filesystem chỉ đọc
+    }
+};
+
 if (!isset($_SESSION['read_notifs']) || !is_array($_SESSION['read_notifs'])) {
     $_SESSION['read_notifs'] = [];
 }
 if (!isset($_SESSION['read_notifs'][$uid]) || !is_array($_SESSION['read_notifs'][$uid])) {
     $_SESSION['read_notifs'][$uid] = [];
 }
+// Hợp nhất trạng thái đã lưu bền vững với session hiện tại
+$persistedKeys = $loadPersistentReadKeys($readStateFile);
+if (!empty($persistedKeys)) {
+    $_SESSION['read_notifs'][$uid] = array_merge($persistedKeys, $_SESSION['read_notifs'][$uid]);
+}
+$readNotifsMap = $_SESSION['read_notifs'][$uid];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
@@ -23,6 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $k = trim((string)($_POST['notif_key'] ?? ''));
         if ($k !== '') {
             $_SESSION['read_notifs'][$uid][$k] = true;
+            $savePersistentReadKeys($readStateFile, $_SESSION['read_notifs'][$uid]);
         }
     } elseif ($act === 'mark_all_read') {
         $keys = $_POST['notif_keys'] ?? [];
@@ -33,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['read_notifs'][$uid][$k] = true;
                 }
             }
+            $savePersistentReadKeys($readStateFile, $_SESSION['read_notifs'][$uid]);
         }
     }
     header('Location: ' . BASE_URL . 'thong-bao.php');
@@ -46,57 +93,69 @@ $stmtDP = $db->prepare("
     FROM DATPHONG dp
     JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
     WHERE dp.Ma_Nguoi_Dung = :uid
-    ORDER BY dp.Ngay_Tao DESC LIMIT 5
+    ORDER BY dp.Ngay_Tao DESC LIMIT 8
 ");
-$stmtDP->execute([':uid'=>$uid]);
-$donGanNhat = $stmtDP->fetchAll();
+$stmtDP->execute([':uid' => $uid]);
+$donGanNhat = $stmtDP->fetchAll(PDO::FETCH_ASSOC);
 
-// Tạo danh sách thông báo từ dữ liệu thật + demo
+// Tạo danh sách thông báo từ dữ liệu thật
 $notifications = [];
 
 foreach ($donGanNhat as $dp) {
     $statusLabel = [
-        'cho_xac_nhan' => 'đang chờ xác nhận',
-        'da_xac_nhan'  => 'đã được xác nhận',
-        'da_nhan_phong'=> 'đang lưu trú',
-        'da_tra_phong' => 'đã hoàn thành',
-        'da_huy'       => 'đã bị hủy',
+        'cho_xac_nhan'  => 'đang chờ xác nhận',
+        'da_xac_nhan'   => 'đã được xác nhận',
+        'da_nhan_phong' => 'đang lưu trú',
+        'da_tra_phong'  => 'đã hoàn thành',
+        'da_huy'        => 'đã bị hủy',
     ][$dp['Trang_Thai_Dat_Phong']] ?? $dp['Trang_Thai_Dat_Phong'];
 
     $icon = [
-        'cho_xac_nhan' => ['fa-clock','#f59e0b'],
-        'da_xac_nhan'  => ['fa-circle-check','#16a34a'],
-        'da_tra_phong' => ['fa-circle-check','#0194f3'],
-        'da_huy'       => ['fa-ban','#ef4444'],
-    ][$dp['Trang_Thai_Dat_Phong']] ?? ['fa-bell','#64748b'];
+        'cho_xac_nhan' => ['fa-clock', '#f59e0b'],
+        'da_xac_nhan'  => ['fa-circle-check', '#16a34a'],
+        'da_tra_phong' => ['fa-circle-check', '#0194f3'],
+        'da_huy'       => ['fa-ban', '#ef4444'],
+    ][$dp['Trang_Thai_Dat_Phong']] ?? ['fa-bell', '#64748b'];
 
+    $dpKey = 'dp_' . (int)$dp['Ma_Dat_Phong'] . '_' . (string)$dp['Trang_Thai_Dat_Phong'];
     $notifications[] = [
+        'key'     => $dpKey,
         'icon'    => $icon[0],
         'color'   => $icon[1],
         'title'   => 'Đặt phòng ' . $statusLabel,
         'content' => 'Đơn ' . $dp['Ma_Don_Dat_Phong'] . ' tại ' . $dp['Ten_Khach_San'],
         'time'    => $dp['Ngay_Tao'],
-        'link'    => BASE_URL . 'chi-tiet-don-dat-phong.php?id=' . $dp['Ma_Dat_Phong'],
-        'read'    => false,
+        'link'    => BASE_URL . 'chi-tiet-don-dat-phong.php?id=' . (int)$dp['Ma_Dat_Phong'],
+        'read'    => !empty($readNotifsMap[$dpKey]),
     ];
 
     // Nhắc check-in nếu trong 2 ngày tới
-    $daysToCheckin = (int)((strtotime($dp['Ngay_Nhan_Phong']) - time()) / 86400);
+    $daysToCheckin = (int)((strtotime((string)$dp['Ngay_Nhan_Phong']) - time()) / 86400);
     if ($daysToCheckin >= 0 && $daysToCheckin <= 2 && $dp['Trang_Thai_Dat_Phong'] === 'da_xac_nhan') {
+        $ciKey = 'ci_' . (int)$dp['Ma_Dat_Phong'] . '_' . (string)$dp['Ngay_Nhan_Phong'];
         $notifications[] = [
-            'icon'    => 'fa-bell-ring',
+            'key'     => $ciKey,
+            'icon'    => 'fa-bell',
             'color'   => '#ff5e1f',
             'title'   => 'Nhắc nhở nhận phòng',
             'content' => 'Bạn sẽ nhận phòng tại ' . $dp['Ten_Khach_San'] . ' vào ' . dateVN($dp['Ngay_Nhan_Phong']),
             'time'    => date('Y-m-d H:i:s'),
-            'link'    => BASE_URL . 'chi-tiet-don-dat-phong.php?id=' . $dp['Ma_Dat_Phong'],
-            'read'    => false,
+            'link'    => BASE_URL . 'chi-tiet-don-dat-phong.php?id=' . (int)$dp['Ma_Dat_Phong'],
+            'read'    => !empty($readNotifsMap[$ciKey]),
         ];
     }
 }
 
-// Thông báo trạng thái hồ sơ hợp tác đối tác (BC84.2)
-$userEmail = trim((string)($_SESSION['user_email'] ?? ''));
+// Thông báo trạng thái hồ sơ hợp tác đối tác (dùng đúng currentUserEmail() thay vì $_SESSION['user_email'])
+$userEmail = trim(currentUserEmail());
+if ($userEmail === '' && $uid > 0) {
+    try {
+        $stUe = $db->prepare('SELECT Email FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :uid LIMIT 1');
+        $stUe->execute([':uid' => $uid]);
+        $userEmail = trim((string)($stUe->fetchColumn() ?: ''));
+    } catch (Throwable $e) {
+    }
+}
 try {
     $stHT = $db->prepare("
         SELECT Ma_Ho_So, Ten_Khach_San, Trang_Thai, Phan_Hoi_Admin, Ngay_Cap_Nhat
@@ -123,14 +182,16 @@ try {
             'da_duyet'      => '#16a34a',
             'tu_choi'       => '#dc2626',
         ][$ht['Trang_Thai']] ?? '#64748b';
+        $htKey = 'ht_' . (string)$ht['Ma_Ho_So'] . '_' . (string)$ht['Trang_Thai'];
         $notifications[] = [
+            'key'     => $htKey,
             'icon'    => 'fa-handshake',
             'color'   => $htColor,
             'title'   => 'Hồ sơ hợp tác ' . $ht['Ma_Ho_So'] . ' ' . $htLabel,
             'content' => $ht['Ten_Khach_San'] . (!empty($ht['Phan_Hoi_Admin']) ? ' — Phản hồi: ' . $ht['Phan_Hoi_Admin'] : ''),
             'time'    => $ht['Ngay_Cap_Nhat'],
             'link'    => BASE_URL . ($ht['Trang_Thai'] === 'da_duyet' ? 'admin/khach-san/' : 'hop-tac.php#partner-lookup'),
-            'read'    => false,
+            'read'    => !empty($readNotifsMap[$htKey]),
         ];
     }
 } catch (Throwable $e) {
@@ -174,13 +235,18 @@ try {
             'content' => $contentYC,
             'time'    => !empty($yc['Ngay_Xu_Ly']) ? $yc['Ngay_Xu_Ly'] : $yc['Ngay_Tao'],
             'link'    => BASE_URL . 'yeu-cau-cua-toi.php',
-            'read'    => ($yc['Trang_Thai'] === 'cho_xu_ly') || !empty($_SESSION['read_notifs'][$uid][$nKey]),
+            'read'    => ($yc['Trang_Thai'] === 'cho_xu_ly') || !empty($readNotifsMap[$nKey]),
         ];
     }
 } catch (Throwable $e) {
 }
 
+usort($notifications, static function (array $a, array $b): int {
+    return (int)strtotime((string)($b['time'] ?? '')) <=> (int)strtotime((string)($a['time'] ?? ''));
+});
+
 $unreadCount = count(array_filter($notifications, fn($n) => !$n['read']));
+$csrfToken = generateCsrfToken();
 
 $pageTitle = 'Thông báo – ' . SITE_NAME;
 include 'includes/header.php';
@@ -201,10 +267,10 @@ include 'includes/navbar.php';
         </div>
         <?php if ($unreadCount > 0): ?>
         <form method="POST" action="<?= BASE_URL ?>thong-bao.php" style="margin:0">
-            <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+            <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
             <input type="hidden" name="action" value="mark_all_read">
             <?php foreach ($notifications as $ni): if (!$ni['read']): ?>
-            <input type="hidden" name="notif_keys[]" value="<?= e((string)($ni['key'] ?? md5($ni['title'] . $ni['time']))) ?>">
+            <input type="hidden" name="notif_keys[]" value="<?= e((string)$ni['key']) ?>">
             <?php endif; endforeach; ?>
             <button type="submit" class="btn btn-outline btn-sm" style="font-size:12.5px"><i class="fa-solid fa-check-double"></i> Đánh dấu tất cả đã đọc</button>
         </form>
@@ -214,28 +280,39 @@ include 'includes/navbar.php';
     <?php if (!empty($notifications)): ?>
     <div class="notification-list">
         <?php foreach ($notifications as $n): ?>
-        <a href="<?= e($n['link']) ?>" class="notification-card <?= !$n['read']?'notif--unread':'' ?>">
-            <div class="notif-icon" style="background:<?= $n['color'] ?>22;color:<?= $n['color'] ?>">
-                <i class="fa-solid <?= $n['icon'] ?>"></i>
-            </div>
-            <div class="notif-body">
-                <div class="notif-title"><?= e($n['title']) ?></div>
-                <div class="notif-content"><?= e($n['content']) ?></div>
-                <div class="notif-time">
-                    <i class="fa-regular fa-clock"></i>
-                    <?php
-                    $diff = time() - strtotime($n['time']);
-                    if ($diff < 60) echo 'Vừa xong';
-                    elseif ($diff < 3600) echo (int)($diff/60) . ' phút trước';
-                    elseif ($diff < 86400) echo (int)($diff/3600) . ' giờ trước';
-                    else echo dateVN($n['time']);
-                    ?>
+        <div class="notification-card <?= !$n['read'] ? 'notif--unread' : '' ?>" style="display:flex;align-items:center;gap:12px">
+            <a href="<?= e($n['link']) ?>" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-decoration:none;color:inherit">
+                <div class="notif-icon" style="background:<?= $n['color'] ?>22;color:<?= $n['color'] ?>">
+                    <i class="fa-solid <?= $n['icon'] ?>"></i>
                 </div>
-            </div>
+                <div class="notif-body">
+                    <div class="notif-title"><?= e($n['title']) ?></div>
+                    <div class="notif-content"><?= e($n['content']) ?></div>
+                    <div class="notif-time">
+                        <i class="fa-regular fa-clock"></i>
+                        <?php
+                        $diff = time() - strtotime((string)$n['time']);
+                        if ($diff < 60) echo 'Vừa xong';
+                        elseif ($diff < 3600) echo (int)($diff / 60) . ' phút trước';
+                        elseif ($diff < 86400) echo (int)($diff / 3600) . ' giờ trước';
+                        else echo dateVN($n['time']);
+                        ?>
+                    </div>
+                </div>
+            </a>
             <?php if (!$n['read']): ?>
+            <form method="POST" action="<?= BASE_URL ?>thong-bao.php" style="margin:0;flex-shrink:0">
+                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                <input type="hidden" name="action" value="mark_read">
+                <input type="hidden" name="notif_key" value="<?= e((string)$n['key']) ?>">
+                <button type="submit" title="Đánh dấu đã đọc"
+                        style="border:1px solid #cbd5e1;background:#fff;color:#0284c7;border-radius:8px;padding:5px 9px;font-size:11.5px;font-weight:600;cursor:pointer">
+                    <i class="fa-solid fa-check"></i> Đã đọc
+                </button>
+            </form>
             <div class="notif-dot"></div>
             <?php endif; ?>
-        </a>
+        </div>
         <?php endforeach; ?>
     </div>
     <?php else: ?>

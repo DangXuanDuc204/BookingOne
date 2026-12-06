@@ -1,0 +1,1005 @@
+{
+  "audit_id": "BC172_QA_DIRECTOR_RUNTIME_SQL_RECONCILIATION",
+  "generated_at": "2026-12-06T12:19:40+07:00",
+  "audit_revision": "post_wave4_retest",
+  "auditor": "qa-director-w4",
+  "prior_auditor_baseline": "qa-director-172 (2026-12-06T11:42:37+07:00)",
+  "independence_declaration": {
+    "product_code_edits": 0,
+    "database_writes_by_sql_audit": 0,
+    "sql_session_mode": "SET SESSION TRANSACTION READ ONLY (+07:00)",
+    "chrome_ui_verification_mode": "read_only_browsing_zero_form_submissions",
+    "pii_and_secrets_masked": true
+  },
+  "git_thesis_final_guard": {
+    "clean_zero_diff": true,
+    "output": ""
+  },
+  "php_lint_all_modified_and_new": {
+    "total_php_files_checked": 72,
+    "passed": 72,
+    "failed_count": 0,
+    "failed": [],
+    "wave4_retested_files_count": 9,
+    "wave4_retested_passed": 9,
+    "wave4_utf8_bom_count": 0,
+    "wave4_files": [
+      "booking_khach_san/ho-so.php",
+      "booking_khach_san/dang-nhap.php",
+      "booking_khach_san/admin/nguoi-dung/index.php",
+      "booking_khach_san/admin/dat-phong/check-in-out.php",
+      "booking_khach_san/gia-han-phong.php",
+      "booking_khach_san/xu-ly-gia-han-phong.php",
+      "booking_khach_san/admin/ho-tro-don/index.php",
+      "booking_khach_san/dat-phong.php",
+      "booking_khach_san/xu-ly-dat-phong.php"
+    ],
+    "files": [
+      "booking_khach_san/admin/danh-gia/index.php",
+      "booking_khach_san/admin/dashboard/index.php",
+      "booking_khach_san/admin/dat-phong/check-in-out.php",
+      "booking_khach_san/admin/dat-phong/index.php",
+      "booking_khach_san/admin/he-thong/index.php",
+      "booking_khach_san/admin/ho-tro-don/index.php",
+      "booking_khach_san/admin/hoa-hong/index.php",
+      "booking_khach_san/admin/hoa-hong/upload-chung-tu.php",
+      "booking_khach_san/admin/includes/admin-shell-top.php",
+      "booking_khach_san/admin/includes/ha-views/bao-cao.php",
+      "booking_khach_san/admin/includes/ha-views/booking.php",
+      "booking_khach_san/admin/includes/ha-views/danh-gia.php",
+      "booking_khach_san/admin/includes/ha-views/hoa-hong.php",
+      "booking_khach_san/admin/includes/ha-views/khach-san.php",
+      "booking_khach_san/admin/khach-san/bao-cao.php",
+      "booking_khach_san/admin/khach-san/index.php",
+      "booking_khach_san/admin/loai-phong/index.php",
+      "booking_khach_san/admin/nguoi-dung/index.php",
+      "booking_khach_san/admin/thanh-toan/index.php",
+      "booking_khach_san/admin/tin-nhan/index.php",
+      "booking_khach_san/ajax/search-destinations.php",
+      "booking_khach_san/api-autocomplete.php",
+      "booking_khach_san/api/service-recommendations.php",
+      "booking_khach_san/cam-nang.php",
+      "booking_khach_san/chat-khach-san.php",
+      "booking_khach_san/chi-tiet-don-dat-phong.php",
+      "booking_khach_san/chi-tiet-khach-san.php",
+      "booking_khach_san/classes/Database.php",
+      "booking_khach_san/config/config.php",
+      "booking_khach_san/dang-ky.php",
+      "booking_khach_san/dang-nhap.php",
+      "booking_khach_san/dat-lai-mat-khau.php",
+      "booking_khach_san/dat-phong-cua-toi.php",
+      "booking_khach_san/dat-phong-thanh-cong.php",
+      "booking_khach_san/dat-phong.php",
+      "booking_khach_san/diem-thuong.php",
+      "booking_khach_san/gia-han-phong.php",
+      "booking_khach_san/goi-y-khach-san.php",
+      "booking_khach_san/gui-tin-nhan.php",
+      "booking_khach_san/hanh-khach.php",
+      "booking_khach_san/health.php",
+      "booking_khach_san/ho-so.php",
+      "booking_khach_san/ho-tro.php",
+      "booking_khach_san/hoan-tien.php",
+      "booking_khach_san/hop-tac.php",
+      "booking_khach_san/in-phieu-dat-phong.php",
+      "booking_khach_san/includes/booking-ops-functions.php",
+      "booking_khach_san/includes/booking-request-functions.php",
+      "booking_khach_san/includes/dashboard-revenue-functions.php",
+      "booking_khach_san/includes/destination-map-picker.php",
+      "booking_khach_san/includes/functions.php",
+      "booking_khach_san/includes/mail-functions.php",
+      "booking_khach_san/includes/partner-onboarding-functions.php",
+      "booking_khach_san/includes/rate-limit-functions.php",
+      "booking_khach_san/includes/travel-guide-functions.php",
+      "booking_khach_san/includes/vnpay-functions.php",
+      "booking_khach_san/index.php",
+      "booking_khach_san/khach-san-da-xem.php",
+      "booking_khach_san/khach-san.php",
+      "booking_khach_san/lien-he.php",
+      "booking_khach_san/ma-giam-gia.php",
+      "booking_khach_san/quen-mat-khau.php",
+      "booking_khach_san/thanh-toan-cua-toi.php",
+      "booking_khach_san/thong-bao.php",
+      "booking_khach_san/tim-kiem.php",
+      "booking_khach_san/tin-nhan.php",
+      "booking_khach_san/vnpay-create-payment.php",
+      "booking_khach_san/vnpay-query-status.php",
+      "booking_khach_san/xu-ly-dat-phong.php",
+      "booking_khach_san/xu-ly-gia-han-phong.php",
+      "booking_khach_san/yeu-cau-dat-phong.php",
+      "booking_khach_san/yeu-thich.php"
+    ]
+  },
+  "pytest_bookingone_ai": {
+    "command": "python -m pytest -q -p no:cacheprovider",
+    "passed": 56,
+    "failed": 0,
+    "total": 56,
+    "duration_seconds": 19.38,
+    "status": "PASS"
+  },
+  "live_http_security_and_ai_checks": {
+    "flask_health_waitress": {
+      "url": "http://127.0.0.1:5000/api/health",
+      "status": 200,
+      "server_header": "BookingOne-AI",
+      "is_waitress_bookingone_ai": true,
+      "has_werkzeug_header": false,
+      "catalog_cache_ttl_sec": 20.0,
+      "database": "connected",
+      "mysql_session_tz": "+07:00",
+      "total_room_types": 557,
+      "total_amenities": 32,
+      "pass": true
+    },
+    "flask_price_model_status": {
+      "url": "http://127.0.0.1:5000/api/price-model-status",
+      "status": 200,
+      "server_header": "BookingOne-AI",
+      "is_waitress_bookingone_ai": true,
+      "has_werkzeug_header": false,
+      "latency_ms": 72.31,
+      "readiness": "CHUA_DU_DU_LIEU",
+      "model_ready": false,
+      "checkout_price_source": "mysql_gia_phong",
+      "research_snapshot_valid": 103,
+      "live_runtime_valid": 102,
+      "live_runtime_total": 133,
+      "live_operational_valid": 5,
+      "live_verified_commercial_paid": 0,
+      "statistical_reference_vnd": {
+        "available": true,
+        "disclaimer": "Đây là thống kê mô tả (min/median/max) tính trực tiếp chỉ đọc từ lịch giá niêm yết công khai GIA_PHONG (bookingone_ai_ro), KHÔNG phải dự đoán Machine Learning, KHÔNG quy đổi từ mô hình EUR và KHÔNG thay thế giá Checkout thực tế theo ngày.",
+        "distinct_listed_prices": 6,
+        "distinct_room_types": 6,
+        "is_ml_prediction": false,
+        "label": "Giá tham khảo thống kê từ lịch giá niêm yết (không phải dự đoán Machine Learning)",
+        "max_vnd": 3200000.0,
+        "median_vnd": 1425000.0,
+        "method": "descriptive_statistics_listed_gia_phong",
+        "min_vnd": 429030.0
+      },
+      "bc164_report_sha256_disk": "c85b7fa68f445b56ebe9ff931b46c10eb4b2b4bda29c6b0b4c3f044638f29446",
+      "bc164_report_sha256_api": "c85b7fa68f445b56ebe9ff931b46c10eb4b2b4bda29c6b0b4c3f044638f29446",
+      "bc164_report_sha256_match": true,
+      "pass": true
+    },
+    "health_php": {
+      "status": 200,
+      "expected": 200,
+      "pass": true,
+      "latency_ms": 51.33,
+      "payload_summary": {
+        "status": "ok",
+        "db_ok": true,
+        "flask_ai_ok": true,
+        "scheduler_last_run": {
+          "release_expired_holds": "2026-12-06 12:03:01",
+          "rolling_calendar": "2026-12-06T11:59:19+07:00"
+        },
+        "app_tz": "Asia/Ho_Chi_Minh",
+        "timestamp": "2026-12-06T12:07:13+07:00"
+      }
+    },
+    "unauth_booking_success_idor": {
+      "url": "http://localhost/BookingOne/dat-phong-thanh-cong.php?booking_id=2",
+      "status": 403,
+      "expected": 403,
+      "pii_leaked": false,
+      "pass": true
+    },
+    "image_licenses_json_blocked": {
+      "url": "http://localhost/BookingOne/assets/images/IMAGE_LICENSES.json",
+      "status": 403,
+      "expected": 403,
+      "pass": true
+    },
+    "assets_images_php_exec_blocked": {
+      "url": "http://localhost/BookingOne/assets/images/evil.php",
+      "status": 403,
+      "expected": 403,
+      "pass": true
+    },
+    "index_security_headers": {
+      "status": 200,
+      "headers": {
+        "x-frame-options": "SAMEORIGIN",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(self)",
+        "content-security-policy": "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://maps.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https: http:; worker-src 'self' blob:; connect-src 'self' https: http://127.0.0.1:5000 http://localhost:5000; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+        "x-powered-by": null,
+        "server": "Apache/2.4.58 (Win64) OpenSSL/3.1.3 PHP/8.0.30"
+      },
+      "has_xfo": true,
+      "has_xcto": true,
+      "has_referrer_policy": true,
+      "has_permissions_policy": true,
+      "has_csp": true,
+      "x_powered_by_hidden": true,
+      "pass": true
+    },
+    "wave4_http_smoke": {
+      "dang_nhap_otp_tab": {
+        "status": 200,
+        "has_otp_action": true,
+        "pass": true
+      },
+      "unauth_ho_so": {
+        "status": 302,
+        "pass": true
+      },
+      "unauth_check_in_out": {
+        "status": 302,
+        "pass": true
+      },
+      "unauth_ho_tro_don": {
+        "status": 302,
+        "pass": true
+      }
+    }
+  },
+  "runtime_stack_configuration_observed": {
+    "flask_wsgi_server": "Waitress 3.0.2 (Server: BookingOne-AI, 8 threads, zero Werkzeug dev banner)",
+    "flask_catalog_ttl_cache_sec": 20.0,
+    "php_version": "8.0.30 (EOL)",
+    "php_zend_opcache_enabled": false,
+    "apache_http_gzip_content_encoding": null,
+    "mariadb_version": "10.4.32-MariaDB (EOL)",
+    "mariadb_innodb_buffer_pool_bytes": 16777216,
+    "mariadb_innodb_buffer_pool_mb": 16
+  },
+  "pre_wave4_baseline_median_latency_3_runs": {
+    "index_php": {
+      "url": "http://localhost/BookingOne/index.php",
+      "method": "GET",
+      "runs_ms": [
+        594.0,
+        671.64,
+        661.5
+      ],
+      "median_ms": 661.5,
+      "min_ms": 594.0,
+      "max_ms": 671.64,
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "response_bytes": 217712
+    },
+    "tim_kiem_php": {
+      "url": "http://localhost/BookingOne/tim-kiem.php",
+      "method": "GET",
+      "runs_ms": [
+        695.36,
+        686.07,
+        686.73
+      ],
+      "median_ms": 686.73,
+      "min_ms": 686.07,
+      "max_ms": 695.36,
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "response_bytes": 254804
+    },
+    "goi_y_khach_san_php": {
+      "url": "http://localhost/BookingOne/goi-y-khach-san.php",
+      "method": "GET",
+      "runs_ms": [
+        704.9,
+        610.93,
+        675.64
+      ],
+      "median_ms": 675.64,
+      "min_ms": 610.93,
+      "max_ms": 704.9,
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "response_bytes": 199929
+    },
+    "health_php": {
+      "url": "http://localhost/BookingOne/health.php",
+      "method": "GET",
+      "runs_ms": [
+        342.96,
+        374.34,
+        396.46
+      ],
+      "median_ms": 374.34,
+      "min_ms": 342.96,
+      "max_ms": 396.46,
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "response_bytes": 231
+    },
+    "flask_price_model_status": {
+      "url": "http://127.0.0.1:5000/api/price-model-status",
+      "method": "GET",
+      "runs_ms": [
+        86.47,
+        58.6,
+        71.48
+      ],
+      "median_ms": 71.48,
+      "min_ms": 58.6,
+      "max_ms": 86.47,
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "response_bytes": 9611
+    },
+    "flask_recommendations": {
+      "url": "http://127.0.0.1:5000/api/recommendations",
+      "method": "POST",
+      "runs_ms": [
+        527.09,
+        554.2,
+        511.85
+      ],
+      "median_ms": 527.09,
+      "min_ms": 511.85,
+      "max_ms": 554.2,
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "response_bytes": 32375
+    }
+  },
+  "post_wave4_waitress_warm_5_runs_and_concurrent_16req_8workers": {
+    "flask_recommendations": {
+      "url": "http://127.0.0.1:5000/api/recommendations",
+      "method": "POST",
+      "server_header": "BookingOne-AI",
+      "warmup_status": 200,
+      "warm_5_runs": {
+        "runs_ms": [
+          8.63,
+          8.43,
+          8.6,
+          7.3,
+          8.53
+        ],
+        "median_ms": 8.53,
+        "p95_ms": 8.62,
+        "min_ms": 7.3,
+        "max_ms": 8.63,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "http_200_rate_pct": 100.0,
+        "response_bytes": 53624
+      },
+      "concurrent_16req_8workers": {
+        "total_requests": 16,
+        "workers": 8,
+        "http_200_count": 16,
+        "http_200_rate_pct": 100.0,
+        "error_count": 0,
+        "wall_seconds": 0.113,
+        "throughput_req_per_sec": 141.68,
+        "p50_ms": 49.65,
+        "p95_ms": 52.21,
+        "min_ms": 14.72,
+        "max_ms": 53.63
+      }
+    },
+    "flask_price_model_status": {
+      "url": "http://127.0.0.1:5000/api/price-model-status",
+      "method": "GET",
+      "server_header": "BookingOne-AI",
+      "warmup_status": 200,
+      "warm_5_runs": {
+        "runs_ms": [
+          67.1,
+          63.34,
+          73.63,
+          47.61,
+          46.65
+        ],
+        "median_ms": 63.34,
+        "p95_ms": 72.32,
+        "min_ms": 46.65,
+        "max_ms": 73.63,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "http_200_rate_pct": 100.0,
+        "response_bytes": 9611
+      },
+      "concurrent_16req_8workers": {
+        "total_requests": 16,
+        "workers": 8,
+        "http_200_count": 16,
+        "http_200_rate_pct": 100.0,
+        "error_count": 0,
+        "wall_seconds": 0.439,
+        "throughput_req_per_sec": 36.41,
+        "p50_ms": 212.78,
+        "p95_ms": 216.68,
+        "min_ms": 207.51,
+        "max_ms": 216.69
+      }
+    },
+    "index_php": {
+      "url": "http://localhost/BookingOne/index.php",
+      "method": "GET",
+      "server_header": "Apache/2.4.58 (Win64) OpenSSL/3.1.3 PHP/8.0.30",
+      "warmup_status": 200,
+      "warm_5_runs": {
+        "runs_ms": [
+          76.39,
+          80.78,
+          75.76,
+          60.76,
+          87.54
+        ],
+        "median_ms": 76.39,
+        "p95_ms": 86.19,
+        "min_ms": 60.76,
+        "max_ms": 87.54,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "http_200_rate_pct": 100.0,
+        "response_bytes": 217694
+      },
+      "concurrent_16req_8workers": {
+        "total_requests": 16,
+        "workers": 8,
+        "http_200_count": 16,
+        "http_200_rate_pct": 100.0,
+        "error_count": 0,
+        "wall_seconds": 0.227,
+        "throughput_req_per_sec": 70.4,
+        "p50_ms": 90.19,
+        "p95_ms": 134.14,
+        "min_ms": 68.02,
+        "max_ms": 147.34
+      }
+    },
+    "tim_kiem_php": {
+      "url": "http://localhost/BookingOne/tim-kiem.php",
+      "method": "GET",
+      "server_header": "Apache/2.4.58 (Win64) OpenSSL/3.1.3 PHP/8.0.30",
+      "warmup_status": 200,
+      "warm_5_runs": {
+        "runs_ms": [
+          101.03,
+          111.06,
+          93.3,
+          82.63,
+          112.67
+        ],
+        "median_ms": 101.03,
+        "p95_ms": 112.35,
+        "min_ms": 82.63,
+        "max_ms": 112.67,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "http_200_rate_pct": 100.0,
+        "response_bytes": 254862
+      },
+      "concurrent_16req_8workers": {
+        "total_requests": 16,
+        "workers": 8,
+        "http_200_count": 16,
+        "http_200_rate_pct": 100.0,
+        "error_count": 0,
+        "wall_seconds": 0.351,
+        "throughput_req_per_sec": 45.56,
+        "p50_ms": 149.8,
+        "p95_ms": 181.81,
+        "min_ms": 123.11,
+        "max_ms": 193.8
+      }
+    },
+    "goi_y_khach_san_php": {
+      "url": "http://localhost/BookingOne/goi-y-khach-san.php",
+      "method": "GET",
+      "server_header": "Apache/2.4.58 (Win64) OpenSSL/3.1.3 PHP/8.0.30",
+      "warmup_status": 200,
+      "warm_5_runs": {
+        "runs_ms": [
+          105.69,
+          130.99,
+          112.37,
+          108.58,
+          125.22
+        ],
+        "median_ms": 112.37,
+        "p95_ms": 129.84,
+        "min_ms": 105.69,
+        "max_ms": 130.99,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "http_200_rate_pct": 100.0,
+        "response_bytes": 199929
+      },
+      "concurrent_16req_8workers": {
+        "total_requests": 16,
+        "workers": 8,
+        "http_200_count": 16,
+        "http_200_rate_pct": 100.0,
+        "error_count": 0,
+        "wall_seconds": 0.611,
+        "throughput_req_per_sec": 26.18,
+        "p50_ms": 299.69,
+        "p95_ms": 311.03,
+        "min_ms": 290.75,
+        "max_ms": 312.01
+      }
+    },
+    "health_php": {
+      "url": "http://localhost/BookingOne/health.php",
+      "method": "GET",
+      "server_header": "Apache/2.4.58 (Win64) OpenSSL/3.1.3 PHP/8.0.30",
+      "warmup_status": 200,
+      "warm_5_runs": {
+        "runs_ms": [
+          31.1,
+          48.79,
+          32.93,
+          46.89,
+          49.4
+        ],
+        "median_ms": 46.89,
+        "p95_ms": 49.28,
+        "min_ms": 31.1,
+        "max_ms": 49.4,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "http_200_rate_pct": 100.0,
+        "response_bytes": 231
+      },
+      "concurrent_16req_8workers": {
+        "total_requests": 16,
+        "workers": 8,
+        "http_200_count": 16,
+        "http_200_rate_pct": 100.0,
+        "error_count": 0,
+        "wall_seconds": 0.083,
+        "throughput_req_per_sec": 193.43,
+        "p50_ms": 23.05,
+        "p95_ms": 44.46,
+        "min_ms": 18.28,
+        "max_ms": 45.81
+      }
+    }
+  },
+  "post_wave4_concurrent_burst_summary": {
+    "protocol": "Controlled read-only burst: 16 requests across 8 concurrent ThreadPoolExecutor workers per endpoint (96 total requests, 0 DB writes)",
+    "total_requests": 96,
+    "total_http_200": 96,
+    "overall_http_200_rate_pct": 100.0,
+    "total_errors": 0,
+    "all_6_warm_medians_under_300ms": true,
+    "ai_recommendations_warm_speedup_vs_pre_wave4": "61.8x faster (527.09 ms -> 8.53 ms)"
+  },
+  "route_inventory_and_automated_backup_audit": {
+    "full_page_route_inventory": {
+      "json_total_php_files_scanned": 174,
+      "disk_php_files_count": 174,
+      "php_count_exact_match": true,
+      "json_total_flask_endpoints": 5,
+      "source_flask_endpoints_count": 5,
+      "flask_endpoints_exact_match": true,
+      "json_total_cron_cli_entrypoints": 17,
+      "cron_cli_exact_match": true,
+      "bc172_added_routes_present": [
+        "health.php",
+        "admin/he-thong/index.php",
+        "admin/tin-nhan/index.php",
+        "admin/hoa-hong/upload-chung-tu.php",
+        "includes/rate-limit-functions.php"
+      ],
+      "pass": true
+    },
+    "automated_daily_backup": {
+      "directory": "backups/automated_daily/",
+      "latest_sql_file": "ql_datphongkhachsan_20261206_115916.sql",
+      "size_bytes": 4411002,
+      "sha256_computed": "9a3416b24dbc26a60514e62563686a24eaa4d9329d4f4088d934b7438669762e",
+      "sha256_manifest": "9a3416b24dbc26a60514e62563686a24eaa4d9329d4f4088d934b7438669762e",
+      "sha256_match": true,
+      "has_dump_completed_footer": true,
+      "acl_restricted_manifest": true,
+      "retention_days": 14,
+      "password_channel": "MYSQL_PWD_child_env_only",
+      "dump_integrity_pass": true,
+      "windows_scheduled_task_registered": false,
+      "offsite_encrypted_copy_present": false,
+      "off_host_restore_drill_executed": false
+    },
+    "windows_scheduled_tasks": {
+      "BookingOne_ReleaseExpiredHolds": {
+        "exists": true,
+        "details": {
+          "TaskName": "\\BookingOne_ReleaseExpiredHolds",
+          "Next Run Time": "12/6/2026 12:08:00 PM",
+          "Status": "Ready",
+          "Logon Mode": "Interactive only",
+          "Last Run Time": "12/6/2026 12:03:01 PM",
+          "Last Result": "0",
+          "Task To Run": "C:\\Windows\\System32\\wscript.exe //B //NoLogo \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_hidden.vbs\" \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_release_expired_holds.bat\" --apply --acquire-lock --max-orders=50 --source=windows_task_scheduler"
+        }
+      },
+      "BookingOne_ExtendRollingCalendar": {
+        "exists": true,
+        "details": {
+          "TaskName": "\\BookingOne_ExtendRollingCalendar",
+          "Next Run Time": "12/7/2026 2:15:00 AM",
+          "Status": "Ready",
+          "Logon Mode": "Interactive only",
+          "Last Run Time": "12/6/2026 2:15:01 AM",
+          "Last Result": "0",
+          "Task To Run": "C:\\Windows\\System32\\wscript.exe //B //NoLogo \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_hidden.vbs\" \"D:\\Do_An_Tot_Nghiep\\BookingOne\\database\\run_extend_rolling_calendar.bat\" --apply --acquire-lock --days=365 --max-rows=3000 --room-types=1,2,3,4,5,6"
+        }
+      },
+      "BookingOne_DailyBackup": {
+        "exists": false
+      }
+    }
+  },
+  "live_sql_audit_readonly": {
+    "databases": {
+      "app_user_visible_count": 3,
+      "app_user_visible_names": [
+        "information_schema",
+        "ql_datphongkhachsan",
+        "test"
+      ],
+      "least_privilege_isolation_verified": true,
+      "default_mariadb_test_schema_tables": 0,
+      "bookingone_test_demo_count": 0,
+      "server_data_dir_schema_count": 13,
+      "server_total_databases_incl_information_schema": 14,
+      "note": "Connected strictly read-only via bookingone_app@localhost (proving DB least-privilege isolation; MariaDB default empty 'test' schema has 0 tables; 0 BookingOne test/demo DBs exist)."
+    },
+    "schema_objects": {
+      "base_tables": 68,
+      "base_tables_delta_wave4": "+4 additive tables (64 -> 68)",
+      "views": 3,
+      "distinct_indexes": 213,
+      "distinct_indexes_delta_wave4": "+10 indexes (203 -> 213)",
+      "foreign_keys": 74
+    },
+    "wave4_additive_schema": {
+      "tables": {
+        "EMAIL_OTP_CODES": {
+          "exists": true,
+          "row_count": 0
+        },
+        "CHI_PHI_PHAT_SINH_LUUTRU": {
+          "exists": true,
+          "row_count": 0
+        },
+        "LICHSU_LUUTRU": {
+          "exists": true,
+          "row_count": 0
+        },
+        "YEU_CAU_GIA_HAN": {
+          "exists": true,
+          "row_count": 0
+        }
+      },
+      "nguoidung_added_columns": [
+        {
+          "COLUMN_NAME": "Bat_Buoc_Doi_Mat_Khau",
+          "COLUMN_TYPE": "tinyint(1)",
+          "IS_NULLABLE": "NO",
+          "COLUMN_DEFAULT": "0"
+        },
+        {
+          "COLUMN_NAME": "Dia_Chi",
+          "COLUMN_TYPE": "varchar(255)",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": "NULL"
+        },
+        {
+          "COLUMN_NAME": "Ngay_Sinh",
+          "COLUMN_TYPE": "date",
+          "IS_NULLABLE": "YES",
+          "COLUMN_DEFAULT": "NULL"
+        }
+      ],
+      "all_4_tables_present": true,
+      "all_3_columns_present": true,
+      "zero_test_pollution_in_new_tables": true
+    },
+    "core_counts": {
+      "DATPHONG_total": 133,
+      "DATPHONG_non_cancelled": 102,
+      "DATPHONG_cancelled": 31,
+      "THANHTOAN_total": 132,
+      "NGUOIDUNG_total": 14,
+      "KHACHSAN_total": 207,
+      "KHACHSAN_active": 50,
+      "KHACHSAN_inactive": 6,
+      "KHACHSAN_pending": 5,
+      "KHACHSAN_reference": 146,
+      "LOAIPHONG_total": 557,
+      "PHONG_TON_total": 25718,
+      "HOP_DONG_DOI_TAC_total": 0,
+      "CAU_HINH_HOA_HONG_total": 0,
+      "KHUYENMAI_active": 0,
+      "EMAIL_OTP_CODES_total": 0,
+      "CHI_PHI_PHAT_SINH_LUUTRU_total": 0,
+      "LICHSU_LUUTRU_total": 0,
+      "YEU_CAU_GIA_HAN_total": 0
+    },
+    "booking_665_and_stock_617": {
+      "booking_665": {
+        "Ma_Dat_Phong": 665,
+        "Ma_Don_Dat_Phong": "BK20261206761F4B",
+        "Ma_Khach_San": 1,
+        "Ngay_Nhan_Phong": "2026-12-28",
+        "Ngay_Tra_Phong": "2026-12-29",
+        "Trang_Thai_Dat_Phong": "da_huy",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Tam_Tinh": 429030.0,
+        "Thue_Phi": 42903.0,
+        "Tong_Tien": 671933.0,
+        "Da_Giai_Phong_Giu_Cho": 1
+      },
+      "phong_ton_617": [
+        {
+          "Ma_Phong_Ton": 617,
+          "Ma_Loai_Phong": 1,
+          "Ngay_Luu_Tru": "2026-12-28",
+          "Tong_So_Phong": 8,
+          "So_Phong_Da_Dat": 0,
+          "So_Phong_Giu_Cho": 0,
+          "So_Phong_Con_Trong": 8
+        }
+      ],
+      "zero_hanging_stock": true
+    },
+    "booking_655_and_stock_770": {
+      "booking_655": {
+        "Ma_Dat_Phong": 655,
+        "Ma_Don_Dat_Phong": "BK20261206E2B170",
+        "Ma_Khach_San": 1,
+        "Ngay_Nhan_Phong": "2026-12-20",
+        "Ngay_Tra_Phong": "2026-12-21",
+        "Trang_Thai_Dat_Phong": "da_huy",
+        "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+        "Tam_Tinh": 429030.0,
+        "Thue_Phi": 0.0,
+        "Tong_Tien": 771933.0,
+        "Da_Giai_Phong_Giu_Cho": 1
+      },
+      "phong_ton_770": [
+        {
+          "Ma_Phong_Ton": 770,
+          "Ma_Loai_Phong": 1,
+          "Ngay_Luu_Tru": "2026-12-20",
+          "Tong_So_Phong": 8,
+          "So_Phong_Da_Dat": 0,
+          "So_Phong_Giu_Cho": 0,
+          "So_Phong_Con_Trong": 8
+        }
+      ],
+      "zero_hanging_stock": true
+    },
+    "recent_cancelled_unreleased_holds": 0,
+    "zero_db_pollution_verified_post_chrome": true,
+    "khach_o_and_services": {
+      "KHACH_O_total": 1,
+      "KHACH_O_for_665": 1,
+      "DATPHONG_DICHVU_total": 2,
+      "DATPHONG_DICHVU_for_665": [
+        {
+          "Ma_DP_Dich_Vu": 145,
+          "Ma_Dat_Phong": 665,
+          "Ma_Dich_Vu": 96,
+          "Ten_Dich_Vu": "Trả phòng muộn đến 15:00",
+          "So_Luong": 1,
+          "Don_Gia": 200000.0,
+          "Thanh_Tien": 200000.0
+        }
+      ]
+    },
+    "messaging_and_tickets": {
+      "TINNHAN_KHACHSAN_total": 2,
+      "TINNHAN_KHACHSAN_rows": [
+        {
+          "Ma_Tin_Nhan": 9,
+          "Ma_Khach_San": 1,
+          "Ma_Nguoi_Dung": 613,
+          "Ma_Dat_Phong": 665,
+          "Vai_Tro_Gui": "customer",
+          "Ma_Nguoi_Gui": 613,
+          "Da_Doc": 1,
+          "Ngay_Gui": "2026-12-06 11:05:20",
+          "snippet": "BC172_E2E_20261206 Xin xác nhận dịch vụ đi kèm cho đơn #665"
+        },
+        {
+          "Ma_Tin_Nhan": 10,
+          "Ma_Khach_San": 1,
+          "Ma_Nguoi_Dung": 613,
+          "Ma_Dat_Phong": 665,
+          "Vai_Tro_Gui": "hotel_admin",
+          "Ma_Nguoi_Gui": 1066,
+          "Da_Doc": 1,
+          "Ngay_Gui": "2026-12-06 11:16:01",
+          "snippet": "BC172_E2E_20261206 Khách sạn Saigon Central đã tiếp nhận yêu cầu Trả phòng muộn 15:00 cho đơn #665."
+        }
+      ],
+      "LIEN_HE_HOTRO_total": 1,
+      "ticket_LH_20261206_98B8": [
+        {
+          "Ma_Lien_He": 4,
+          "Ma_Ticket": "LH-20261206-98B8",
+          "Ma_Nguoi_Dung": 613,
+          "Trang_Thai": "da_phan_hoi",
+          "Ma_Nguoi_Xu_Ly": 1065,
+          "chu_de": "BC172_E2E_20261206 Hỗ trợ hóa đơn VAT",
+          "reply_snippet": "BC172_E2E_20261206 Bộ phận Vận hành đã tiếp nhận yêu cầu hỗ trợ hóa đơn VAT cho đơn #665.",
+          "Ngay_Cap_Nhat": "2026-12-06 11:14:19"
+        }
+      ]
+    },
+    "security_audit_and_email_log": {
+      "SECURITY_AUDIT_LOG_total": 48,
+      "SECURITY_AUDIT_LOG_note": "Delta +11 vs pre-Wave-4 (37 -> 48) strictly from read-only QA login sessions (+9 login_success) and IDOR HTTP 403 probes (+2 booking_receipt_idor_blocked); 0 business mutations.",
+      "SECURITY_AUDIT_LOG_top_types": [
+        {
+          "Loai_Su_Kien": "login_success",
+          "cnt": 27
+        },
+        {
+          "Loai_Su_Kien": "booking_receipt_idor_blocked",
+          "cnt": 11
+        },
+        {
+          "Loai_Su_Kien": "hotel_amenities_policy_updated",
+          "cnt": 3
+        },
+        {
+          "Loai_Su_Kien": "inbox_staff_reply",
+          "cnt": 3
+        },
+        {
+          "Loai_Su_Kien": "support_ticket_updated",
+          "cnt": 3
+        },
+        {
+          "Loai_Su_Kien": "commission_proof_uploaded",
+          "cnt": 1
+        }
+      ],
+      "EMAIL_LOG_total": 24,
+      "EMAIL_LOG_sent": 24,
+      "EMAIL_LOG_failed": 0
+    },
+    "scheduler_hold_runs": {
+      "total_runs": 1312,
+      "completed_runs": 1312,
+      "failed_runs": 0,
+      "latest_run_id": 1322,
+      "latest_end_time": "2026-12-06 12:13:02"
+    },
+    "owner_and_oa07_preserved": {
+      "owner_bookings_1_to_5": [
+        {
+          "Ma_Dat_Phong": 1,
+          "Ma_Don_Dat_Phong": "BK001",
+          "Trang_Thai_Dat_Phong": "da_huy",
+          "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+          "Tong_Tien": 429030.0,
+          "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+          "Moi_Truong_Du_Lieu": "internal_thesis",
+          "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+        },
+        {
+          "Ma_Dat_Phong": 2,
+          "Ma_Don_Dat_Phong": "BK002",
+          "Trang_Thai_Dat_Phong": "da_xac_nhan",
+          "Trang_Thai_Thanh_Toan": "da_thanh_toan",
+          "Tong_Tien": 3200000.0,
+          "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+          "Moi_Truong_Du_Lieu": "internal_thesis",
+          "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+        },
+        {
+          "Ma_Dat_Phong": 3,
+          "Ma_Don_Dat_Phong": "BK202605080A3A9C",
+          "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+          "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+          "Tong_Tien": 1760000.0,
+          "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+          "Moi_Truong_Du_Lieu": "internal_thesis",
+          "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+        },
+        {
+          "Ma_Dat_Phong": 4,
+          "Ma_Don_Dat_Phong": "BK202605110D7D20",
+          "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+          "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+          "Tong_Tien": 3520000.0,
+          "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+          "Moi_Truong_Du_Lieu": "internal_thesis",
+          "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+        },
+        {
+          "Ma_Dat_Phong": 5,
+          "Ma_Don_Dat_Phong": "BK202605111E9331",
+          "Trang_Thai_Dat_Phong": "cho_xac_nhan",
+          "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+          "Tong_Tien": 9240000.0,
+          "Nguon_Du_Lieu_Giao_Dich": "seed_hidden_hotel",
+          "Moi_Truong_Du_Lieu": "historical_demo",
+          "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+        }
+      ],
+      "oa07_transactions_3_4": [
+        {
+          "Ma_Thanh_Toan": 3,
+          "Ma_Dat_Phong": 3,
+          "Cong_Thanh_Toan": "cash",
+          "So_Tien": 1760000.0,
+          "Trang_Thai": "cho_thanh_toan",
+          "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+          "Moi_Truong_Du_Lieu": "internal_thesis",
+          "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+        },
+        {
+          "Ma_Thanh_Toan": 4,
+          "Ma_Dat_Phong": 4,
+          "Cong_Thanh_Toan": "cash",
+          "So_Tien": 3520000.0,
+          "Trang_Thai": "cho_thanh_toan",
+          "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+          "Moi_Truong_Du_Lieu": "internal_thesis",
+          "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh"
+        }
+      ],
+      "all_5_present": true,
+      "oa07_3_4_intact": true
+    },
+    "commercial_verified_truth": {
+      "valid_bookings": 0,
+      "valid_gmv_vnd": 0.0
+    }
+  }
+}

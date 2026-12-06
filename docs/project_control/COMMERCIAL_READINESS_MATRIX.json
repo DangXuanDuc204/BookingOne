@@ -1,0 +1,406 @@
+{
+  "matrix_id": "BC172_COMMERCIAL_READINESS_MATRIX",
+  "generated_at": "2026-12-06T10:05:00+07:00",
+  "generated_by": "auditor-security-ops",
+  "baseline_git_commit": "d8f597d19ceffa59e38261cd6515f7c79af8c882",
+  "pre_bc172_backup_sha256": "1abe0577daad13a19a8267a787b645a55cf19e5fb971351990e26a063db695ca",
+  "overall_verdicts": {
+    "THESIS_DEFENSE_READY": {
+      "status": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
+      "note": "Baseline BC167-BC171 functional/academic requirements are verified on local XAMPP+Flask with honest scope disclosures; owner acceptance (OWNER_ACCEPTED) remains pending."
+    },
+    "TECHNICALLY_PRODUCTION_READY": {
+      "status": "BLOCKED",
+      "passed_criteria": 5,
+      "partial_criteria": 3,
+      "blocked_criteria": 8,
+      "total_criteria": 16,
+      "summary": "Core business logic, PDO parameterization, bcrypt auth, RBAC, DB least privilege, and hold/calendar crons are solid, BUT 8 engineering gates block production deployment: P0 unauthenticated booking PII IDOR, P0 [BC90] non-localhost 403 blocker, P1 Stored/Script XSS, P1 GET/CSRF on VNPAY create/query, P1 missing brute-force/rate-limiting, P1 missing security headers & EOL PHP 8.0/MariaDB 10.4, P1 missing pymysql (argv password leak + 3.5 req/s bottleneck) & Werkzeug dev WSGI, and missing automated backup/monitoring/health endpoints."
+    },
+    "COMMERCIAL_GOLIVE_READY": {
+      "status": "BLOCKED",
+      "passed_criteria": 0,
+      "partial_criteria": 1,
+      "blocked_criteria": 11,
+      "total_criteria": 12,
+      "summary": "Zero verified commercial bookings/revenue (0 VND), zero signed legal partner contracts (HOP_DONG_DOI_TAC=0), zero commission rules (CAU_HINH_HOA_HONG=0), VNPAY Production OFF (VNPAY_ALLOW_PRODUCTION=0) + Sandbox QueryDR/IPN requires public HTTPS, no registered VN e-commerce legal entity/MOIT notification (Decree 52/2013 & 85/2021), illustrative catalog images requiring commercial licensing, no domain/SSL/production hosting, and unresolved owner decisions (OA-04, OA-06, OA-07, OA-08..OA-10, OA-12, OA-14, OA-16, OA-17)."
+    }
+  },
+  "tracks": {
+    "TECHNICALLY_PRODUCTION_READY": [
+      {
+        "id": "TECH-01",
+        "domain": "Access Control & PII Protection",
+        "criterion": "Zero unauthenticated IDOR / customer PII disclosure across all booking, invoice, and partner endpoints",
+        "status": "BLOCKED",
+        "severity": "P0",
+        "current_state": "FAIL on dat-phong-thanh-cong.php (unauthenticated GET ?booking_id=2 returns HTTP 200 with full contact name, email, phone, and payment details). chi-tiet-don-dat-phong.php, in-phieu-dat-phong.php, and admin/khach-san/tai-lieu.php pass.",
+        "exact_blockers": [
+          "SEC-P0-01: booking_khach_san/dat-phong-thanh-cong.php:9-33,290-296"
+        ],
+        "owner": "Engineering"
+      },
+      {
+        "id": "TECH-02",
+        "domain": "Deployment Domain & Reverse-Proxy Readiness",
+        "criterion": "Application serves public domain traffic behind HTTPS reverse proxy with proper Host allowlist and Secure cookies",
+        "status": "BLOCKED",
+        "severity": "P0",
+        "current_state": "FAIL: config/config.php:74-94 ([BC90]) hard-blocks every non-localhost Host or X-Forwarded-For with HTTP 403; config.php ignores X-Forwarded-Proto for Secure cookie flag and BASE_URL; hardcoded developer/XAMPP paths exist.",
+        "exact_blockers": [
+          "SEC-P0-02",
+          "OPS-P0-01",
+          "SEC-P2-02",
+          "SEC-P2-03"
+        ],
+        "owner": "Engineering / DevOps"
+      },
+      {
+        "id": "TECH-03",
+        "domain": "Injection Defense (SQLi & XSS)",
+        "criterion": "Zero SQL injection, Stored XSS, Reflected XSS, or inline-script breakout vulnerabilities",
+        "status": "BLOCKED",
+        "severity": "P1",
+        "current_state": "SQLi parameterized queries PASS (with minor non-parameterized admin query cleanup P2), BUT Stored XSS exists in cam-nang.php:65 (unsanitized Noi_Dung) and inline <script> json_encode() uses JSON_UNESCAPED_SLASHES without JSON_HEX_TAG on khach-san.php, tim-kiem.php, chi-tiet-khach-san.php.",
+        "exact_blockers": [
+          "SEC-P1-01",
+          "SEC-P1-02"
+        ],
+        "owner": "Engineering"
+      },
+      {
+        "id": "TECH-04",
+        "domain": "CSRF Protection",
+        "criterion": "100% of state-changing endpoints require POST + valid CSRF token",
+        "status": "BLOCKED",
+        "severity": "P1",
+        "current_state": "42/42 checked state-changing POST forms verify CSRF, BUT vnpay-create-payment.php and vnpay-query-status.php mutate DB/payment state on GET/POST via $_REQUEST with zero CSRF check; dang-xuat.php is GET-only.",
+        "exact_blockers": [
+          "SEC-P1-03",
+          "SEC-P3-01"
+        ],
+        "owner": "Engineering"
+      },
+      {
+        "id": "TECH-05",
+        "domain": "Brute-Force Protection & Rate Limiting",
+        "criterion": "Rate limiting / lockout enforced on login, registration, forgot-password, checkout, partner upload, coupon API, and AI API",
+        "status": "BLOCKED",
+        "severity": "P1",
+        "current_state": "Only quen-mat-khau.php has rate limiting. Login (dang-nhap.php), registration (dang-ky.php), partner upload (hop-tac.php), checkout (xu-ly-dat-phong.php), coupon check, and Flask :5000 have ZERO rate limiting.",
+        "exact_blockers": [
+          "SEC-P1-04"
+        ],
+        "owner": "Engineering"
+      },
+      {
+        "id": "TECH-06",
+        "domain": "Upload Security & Execution Hardening",
+        "criterion": "All upload directories disable script execution via .htaccess/server config; all upload handlers enforce finfo+magic-byte+re-encoding",
+        "status": "BLOCKED",
+        "severity": "P1",
+        "current_state": "storage_secure_partner_docs/ is well hardened, BUT booking_khach_san/assets/images/ has NO .htaccess execution block and admin/loai-phong/index.php omits finfo/re-encoding.",
+        "exact_blockers": [
+          "SEC-P1-06"
+        ],
+        "owner": "Engineering"
+      },
+      {
+        "id": "TECH-07",
+        "domain": "HTTP Security Headers, Error Handling & Supported Runtime",
+        "criterion": "CSP/XFO/XCTO/Referrer-Policy/Permissions-Policy/HSTS configured; display_errors=Off; supported non-EOL PHP & MariaDB; zero raw exception leaks",
+        "status": "BLOCKED",
+        "severity": "P1",
+        "current_state": "All security headers missing on Apache & Flask; X-Powered-By & Server Full exposed; PHP 8.0.30 (EOL) & MariaDB 10.4.32 (EOL); Database.php:34 dies with raw $e->getMessage().",
+        "exact_blockers": [
+          "SEC-P1-07",
+          "SEC-P2-01"
+        ],
+        "owner": "Engineering / DevOps"
+      },
+      {
+        "id": "TECH-08",
+        "domain": "Performance, Concurrency & Production WSGI",
+        "criterion": "Median page latency <300ms, stable concurrency under production WSGI, native MySQL driver (no php.exe subprocess password leak), OPcache & MySQL indexes tuned",
+        "status": "BLOCKED",
+        "severity": "P1",
+        "current_state": "index.php 571ms, tim-kiem.php 603ms, chi-tiet-khach-san.php?id=149 1054ms; 10 concurrent GETs yield only 3.5-3.9 req/s (p50 2.2-2.5s); pymysql missing (spawns php.exe with DB_PASS in argv); Werkzeug dev WSGI; OPcache OFF; MariaDB buffer pool 16MB; 8 missing composite indexes.",
+        "exact_blockers": [
+          "SEC-P1-05",
+          "PERF-P1-01",
+          "PERF-P1-02",
+          "OPS-P1-01"
+        ],
+        "owner": "Engineering / DevOps"
+      },
+      {
+        "id": "TECH-09",
+        "domain": "Secret Hygiene & Network Isolation",
+        "criterion": "All secrets stored outside webroot with least privilege; DB bound to loopback/private VPC; clean .env templates",
+        "status": "PARTIAL",
+        "severity": "P2",
+        "current_state": "DB & VNPAY secrets are outside webroot with ACLs and zero secrets tracked in git; HOWEVER booking_khach_san/.env still sits inside webroot (SMTP/OAuth/DB fallback), MariaDB listens on wildcard ::, ai_internal_token.local.env is absent, and .env.example is incomplete.",
+        "exact_blockers": [
+          "SEC-P2-04",
+          "SEC-P2-03",
+          "SEC-P3-04",
+          "OPS-P2-01"
+        ],
+        "owner": "DevOps / Engineering"
+      },
+      {
+        "id": "TECH-10",
+        "domain": "Observability, Security Audit Logs & Health Endpoints",
+        "criterion": "Lightweight /health endpoints, Admin system/AI/scheduler monitoring, centralized Security Audit Log, and log rotation",
+        "status": "PARTIAL",
+        "severity": "P1",
+        "current_state": "15 operational domain history tables exist and Flask has /api/health (though slow at 305ms), BUT no PHP /health.php, no Admin AI/Scheduler health dashboard, no centralized auth/403/export SECURITY_AUDIT_LOG, and no log rotation.",
+        "exact_blockers": [
+          "OPS-P1-03",
+          "SEC-P2-08"
+        ],
+        "owner": "Engineering / DevOps"
+      },
+      {
+        "id": "TECH-11",
+        "domain": "Scheduler & Automated Backup/DR",
+        "criterion": "Headless non-interactive scheduled jobs, dynamic room eligibility, automated offsite encrypted backups, and tested restore runbook",
+        "status": "PARTIAL",
+        "severity": "P1",
+        "current_state": "Both scheduled tasks are Enabled and exiting 0 with GET_LOCK, and manual pre-batch backups have SHA-256 + ACLs, BUT tasks require interactive user logon ('dangx'), hardcode --room-types=1..6, duplicate cron script exists, and there is no automated nightly offsite backup or restore drill.",
+        "exact_blockers": [
+          "OPS-P1-02",
+          "OPS-P1-04"
+        ],
+        "owner": "DevOps"
+      },
+      {
+        "id": "TECH-12",
+        "domain": "Database Least Privilege",
+        "criterion": "App and AI DB accounts restricted to minimal schema privileges (no root/DDL/FILE/SUPER)",
+        "status": "PASS",
+        "severity": "INFO",
+        "current_state": "Verified via SHOW GRANTS: bookingone_app@localhost has DML/LOCK/EXECUTE/SHOW VIEW on ql_datphongkhachsan.* only; bookingone_ai_ro@localhost has SELECT/SHOW VIEW only.",
+        "exact_blockers": [],
+        "owner": "DevOps"
+      },
+      {
+        "id": "TECH-13",
+        "domain": "Password Storage & Session Invalidation on Password Change",
+        "criterion": "Modern adaptive hashing (bcrypt) and automatic invalidation of prior sessions on password change",
+        "status": "PASS",
+        "severity": "INFO",
+        "current_state": "14/14 users use bcrypt via password_hash/password_verify; AuthPwdFp invalidates prior sessions immediately; session_regenerate_id(true) runs on login and password change. (Note: raise min length from 6 to 8-12 chars & add idle timeout under P2.)",
+        "exact_blockers": [],
+        "owner": "Engineering"
+      },
+      {
+        "id": "TECH-14",
+        "domain": "Role-Based Access Control (4-Role Isolation)",
+        "criterion": "Strict separation across Customer, Hotel Admin (scoped by assigned hotels), Operator, and Admin Tổng",
+        "status": "PASS",
+        "severity": "INFO",
+        "current_state": "All 31 admin pages enforce strict role and hotel-scope checks with unified HTTP 403 rendering; partner docs vault checks RBAC + hotel scope + SHA-256 integrity.",
+        "exact_blockers": [],
+        "owner": "Engineering"
+      },
+      {
+        "id": "TECH-15",
+        "domain": "Booking Concurrency & Idempotency",
+        "criterion": "Transactional inventory reservation, idempotency keys, paid-booking hold immunity, and late-IPN idempotency",
+        "status": "PASS",
+        "severity": "INFO",
+        "current_state": "UNIQUE Idempotency_Key on DATPHONG/THANHTOAN, GET_LOCK / FOR UPDATE / SAVEPOINT guards, and bidirectional #96 late-checkout protection verified through BC167-BC171.",
+        "exact_blockers": [],
+        "owner": "Engineering"
+      },
+      {
+        "id": "TECH-16",
+        "domain": "Git & Runtime Log Secret Hygiene",
+        "criterion": "Zero secrets, SQL dumps, or customer PII tracked in Git or leaked in runtime logs",
+        "status": "PASS",
+        "severity": "INFO",
+        "current_state": "Verified across 2,177 Git-tracked files and 9 runtime/secure log files: zero tracked .env/secrets/dumps and zero email/phone/password leaks in logs.",
+        "exact_blockers": [],
+        "owner": "Engineering"
+      }
+    ],
+    "COMMERCIAL_GOLIVE_READY": [
+      {
+        "id": "COMM-01",
+        "domain": "Technical Production Readiness Gate",
+        "criterion": "100% of TECHNICALLY_PRODUCTION_READY P0/P1 engineering gates passed and verified on staging",
+        "status": "BLOCKED",
+        "severity": "P0",
+        "current_state": "8 technical production criteria currently BLOCKED (including P0 PII IDOR and P0 localhost-only config block).",
+        "exact_blockers": [
+          "TECH-01..TECH-08"
+        ],
+        "owner": "Engineering / DevOps"
+      },
+      {
+        "id": "COMM-02",
+        "domain": "Vietnam E-Commerce & Legal Compliance",
+        "criterion": "Registered Vietnamese business entity (GPKD), MOIT e-commerce marketplace registration/notification (Decree 52/2013/ND-CP & Decree 85/2021/ND-CP), Decree 13/2023/ND-CP Personal Data Protection compliance, and e-invoice/tax integration",
+        "status": "BLOCKED",
+        "severity": "P0",
+        "current_state": "Academic thesis project with no legal business registration, no MOIT website/marketplace registration badge, no DPO/data-deletion workflow, and no commercial VAT e-invoice integration.",
+        "exact_blockers": [
+          "Legal entity formation",
+          "MOIT online.gov.vn marketplace registration",
+          "Decree 13/2023 PDP impact assessment & user data deletion/consent flow",
+          "Vietnamese e-invoice integration"
+        ],
+        "owner": "Business Owner / Legal"
+      },
+      {
+        "id": "COMM-03",
+        "domain": "Signed Commercial Partner Contracts & Commission Agreements",
+        "criterion": "Legally executed contracts with verified hotel partners (HOP_DONG_DOI_TAC) and approved commission rates (CAU_HINH_HOA_HONG, POL-02)",
+        "status": "BLOCKED",
+        "severity": "P0",
+        "current_state": "HOP_DONG_DOI_TAC = 0 rows; CAU_HINH_HOA_HONG = 0 rows; commercial_verified bookings/revenue = 0 VND; OA-08, OA-09, OA-10 unresolved.",
+        "exact_blockers": [
+          "OA-08: HOP_DONG_DOI_TAC=0",
+          "OA-09: CAU_HINH_HOA_HONG=0",
+          "OA-10: Formal POL-02 commission policy sign-off"
+        ],
+        "owner": "Business Owner / Partnerships"
+      },
+      {
+        "id": "COMM-04",
+        "domain": "Production Payment Gateway (VNPAY Live Merchant)",
+        "criterion": "Approved VNPAY Production merchant contract, live TMN/HashSecret, public HTTPS IPN webhook + QueryDR + Refund API end-to-end verified",
+        "status": "BLOCKED",
+        "severity": "P0",
+        "current_state": "VNPAY_ALLOW_PRODUCTION=0 (Sandbox only); Sandbox QueryDR returned vnp_ResponseCode=99; public HTTPS IPN webhook unavailable on local XAMPP.",
+        "exact_blockers": [
+          "OA-16: VNPAY Production merchant onboarding",
+          "G10: Public HTTPS IPN/QueryDR S2S verification"
+        ],
+        "owner": "Business Owner / Finance / DevOps"
+      },
+      {
+        "id": "COMM-05",
+        "domain": "Public Domain, TLS/SSL & Production Infrastructure",
+        "criterion": "Registered domain name, valid TLS/SSL certificate (HTTPS enforced + HSTS), dedicated production Linux/cloud servers, managed MariaDB with private networking, WAF/CDN",
+        "status": "BLOCKED",
+        "severity": "P0",
+        "current_state": "Running only on local Windows laptop XAMPP (http://localhost/BookingOne/ and 127.0.0.1:5000).",
+        "exact_blockers": [
+          "Production domain & DNS",
+          "TLS certificate & HTTPS enforcement",
+          "Cloud/VPS hosting & managed DB provisioning"
+        ],
+        "owner": "Business Owner / DevOps"
+      },
+      {
+        "id": "COMM-06",
+        "domain": "Real Partner Catalog, Pricing & Licensed Commercial Images",
+        "criterion": "Verified partner-owned hotel/room data, live commercial pricing/inventory agreements, and 100% commercially licensed real hotel photos (zero illustrative/placeholder media)",
+        "status": "BLOCKED",
+        "severity": "P1",
+        "current_state": "Only 4 active operational catalog hotels (with internal/sandbox test history) plus reference hotels; OA-14 (16 partner images requiring commercial rights verification) and OA-12 (DOITAC #39 mojibake) remain open.",
+        "exact_blockers": [
+          "OA-14: Commercial image licensing & real hotel media",
+          "OA-12: DOITAC #39 data cleanup",
+          "Real partner inventory onboarding"
+        ],
+        "owner": "Business Owner / Content Ops"
+      },
+      {
+        "id": "COMM-07",
+        "domain": "Production Third-Party Services & Secret Rotation",
+        "criterion": "Commercial SMTP domain (SPF/DKIM/DMARC), verified Google OAuth production consent screen & live redirect URI, commercial Map/Geocoding tiles & ToS compliance (replacing free Nominatim/OpenFreeMap rate-limited usage), and full secret rotation (SEC-01..SEC-07)",
+        "status": "BLOCKED",
+        "severity": "P1",
+        "current_state": "Local dev SMTP/OAuth config; interactive Google OAuth consent pending; public free OpenFreeMap/Nominatim lacks commercial SLA; OA-17 secret rotation & commercial accounts pending.",
+        "exact_blockers": [
+          "OA-17: Commercial SMTP (SPF/DKIM/DMARC) + Google OAuth prod verification + commercial Maps/Geocoding plan + SEC-01..SEC-07 rotation"
+        ],
+        "owner": "Business Owner / DevOps"
+      },
+      {
+        "id": "COMM-08",
+        "domain": "Legacy & Sandbox Data Hygiene / Owner Sign-Off",
+        "criterion": "All legacy/sandbox/test records resolved or cleanly excluded from production DB; @test.local accounts deactivated; formal OWNER_ACCEPTED sign-off",
+        "status": "BLOCKED",
+        "severity": "P1",
+        "current_state": "owner_acceptance = NOT_OWNER_ACCEPTED; OA-04 (#429), OA-06 (#2), OA-07 (#3/#4 cash) still open; 5 @test.local accounts exist (though blocked fail-closed when APP_ENV=production).",
+        "exact_blockers": [
+          "OWNER_ACCEPTED sign-off",
+          "OA-04 (#429)",
+          "OA-06 (#2)",
+          "OA-07 (#3/#4 cash reconciliation)",
+          "Clean production DB initialization (zero historical demo/sandbox rows)"
+        ],
+        "owner": "Business Owner"
+      },
+      {
+        "id": "COMM-09",
+        "domain": "Commercial AI/ML Price Model Data Sufficiency",
+        "criterion": "Sufficient real verified commercial VND booking/price history if ML price prediction is marketed commercially (or honest disclosure that checkout uses GIA_PHONG + descriptive statistics)",
+        "status": "PARTIAL",
+        "severity": "P2",
+        "current_state": "VND ML price model is honestly gated as CHUA_DU_DU_LIEU (0 verified commercial paid rows), Checkout uses 100% exact MySQL GIA_PHONG, and statistical_reference_vnd is clearly disclaimed as non-ML. Acceptable for go-live ONLY if ML price prediction is not advertised until lawful VND commercial data accumulates.",
+        "exact_blockers": [
+          "G20: Sufficient lawful real commercial VND transaction data (post-launch accumulation)"
+        ],
+        "owner": "Product / Data Science"
+      },
+      {
+        "id": "COMM-10",
+        "domain": "Customer Support, Dispute Resolution & SLA Operations",
+        "criterion": "Live 24/7 or defined-SLA customer support team, escalation SOP for late VNPAY IPN/refunds/overbooking, and verified published contact channels",
+        "status": "BLOCKED",
+        "severity": "P2",
+        "current_state": "Workflow pages exist in software, but no live operational support staff, phone hotline, or production ticketing/SLA system is staffed.",
+        "exact_blockers": [
+          "Support operations staffing & SLA SOP",
+          "Refund reconciliation & accounting workflow"
+        ],
+        "owner": "Business Owner / Operations"
+      },
+      {
+        "id": "COMM-11",
+        "domain": "Independent Penetration Test & Load Test on Production Staging",
+        "criterion": "Pre-launch security pentest + load test (50-200 concurrent users) on production-equivalent staging environment",
+        "status": "BLOCKED",
+        "severity": "P1",
+        "current_state": "Only local 10-concurrency read-only benchmark completed (3.5-3.9 req/s on local XAMPP).",
+        "exact_blockers": [
+          "Production-equivalent staging deployment",
+          "Pre-launch security pentest & capacity load test"
+        ],
+        "owner": "Security / QA / DevOps"
+      },
+      {
+        "id": "COMM-12",
+        "domain": "Disaster Recovery & Business Continuity Readiness",
+        "criterion": "Tested automated offsite backup + restore drill (verified RPO/RTO) and incident response runbook",
+        "status": "BLOCKED",
+        "severity": "P1",
+        "current_state": "Manual local backups only; no offsite replication or tested disaster recovery restore drill.",
+        "exact_blockers": [
+          "OPS-P1-04: Offsite automated backups + tested restore drill"
+        ],
+        "owner": "DevOps"
+      }
+    ]
+  },
+  "updated_at": "2026-12-06T12:22:26+07:00",
+  "post_wave4_summary": {
+    "THESIS_DEFENSE_READY": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS (NOT_OWNER_ACCEPTED)",
+    "TECHNICALLY_PRODUCTION_READY": "NOT_YET_MET (0 FAIL across 42 gates; remaining technical partial items: OPcache/Apache gzip/MariaDB buffer pool tuning, Windows Task Scheduler non-interactive + DailyBackup registration, 2 Word features WR-BOOK-002 multi-room cart & WR-HA-002 physical room inventory, plus external blockers G16/G24/G25/G28)",
+    "COMMERCIAL_GOLIVE_READY": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE (MOIT/Decree 52/85/13 legal compliance, signed HOP_DONG_DOI_TAC & CAU_HINH_HOA_HONG, commercially licensed real hotel photos, Production VNPAY merchant + HTTPS IPN/QueryDR, domain/SSL/cloud hosting, owner OA-07 & sign-off)",
+    "gates_42_counts": {
+      "total": 42,
+      "PASS": 25,
+      "PARTIAL_IMPLEMENTATION": 12,
+      "BLOCKED_EXTERNAL": 5,
+      "NEED_OWNER_DECISION": 0,
+      "FAIL": 0
+    },
+    "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI"
+  }
+}

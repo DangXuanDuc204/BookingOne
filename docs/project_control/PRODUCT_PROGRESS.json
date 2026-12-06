@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-06T01:28:47+07:00",
+  "generated_at": "2026-12-06T12:22:26+07:00",
   "scope": "SOFTWARE_PRODUCT_ONLY (Academic Word/UML/ERD/Slides strictly excluded per Section XX)",
   "fixed_weights_total_pct": 100.0,
   "baseline_before_bc169_software_pct": 87.23,
-  "current_software_pct": 93.19,
+  "current_software_pct": 95.15,
   "groups_count": 22,
   "groups": [
     {
@@ -11,72 +11,72 @@
       "name": "Customer UX/UI",
       "weight_pct": 6.0,
       "baseline_pct": 82,
-      "current_pct": 97,
-      "weighted_score": 5.82,
-      "evidence": "BC171 sửa dứt điểm lỗi lịch US MM/DD/YYYY -> DD/MM/YYYY trên index/tim-kiem, triệt tiêu khoảng trắng 200px->57px khung bản đồ mobile 390x844, thu gọn Chat FAB 44x44 & sửa nhãn PMS đơn đã hủy 'Không áp dụng (đơn đã hủy)' (ảnh BEFORE/AFTER thật)."
+      "current_pct": 98,
+      "weighted_score": 5.88,
+      "evidence": "BC172: Restored AI Advisor UI, real DB messaging/passengers/loyalty/contact tickets, Email OTP login, avatar+DOB+address profile, Checkout FAB clearance, 0px overflow across 360/390/768/1440px."
     },
     {
       "id": "SG-02",
       "name": "Giao diện quản trị (3 cổng)",
       "weight_pct": 5.0,
       "baseline_pct": 92,
-      "current_pct": 96,
-      "weighted_score": 4.8,
-      "evidence": "BC171 kiểm chứng bổ sung biên phân trang ?page=1 & ?page=9999 trên cả 6 phân hệ quản trị .ha-pagination, 0 lỗi console/PHP, 0px tràn ngang trên Hotel Admin/Operator/Admin Tổng."
+      "current_pct": 98,
+      "weighted_score": 4.9,
+      "evidence": "BC172: Added Admin System Monitor (admin/he-thong/), Messaging/Ticket Inbox (admin/tin-nhan/), .ha-grid-4 desktop & 768px tablet wrap fix, itemized VAT & inline service badges."
     },
     {
       "id": "SG-03",
       "name": "Chức năng Customer",
       "weight_pct": 6.0,
       "baseline_pct": 84,
-      "current_pct": 96,
-      "weighted_score": 5.76,
-      "evidence": "Chạy trọn luồng Customer sống: sửa AI-MAP-01 rating trên thẻ phân trang, tạo đơn #655 VNPAY, đơn #656 đổi ngày + hủy, yêu cầu tư vấn #65, hóa đơn, hồ sơ, đăng xuất"
+      "current_pct": 98,
+      "weighted_score": 5.88,
+      "evidence": "BC172: Closed all Customer demo stubs (TINNHAN_KHACHSAN, HANH_KHACH_LUU, LIEN_HE_HOTRO, DB loyalty + checkout redemption, KHACH_O, Email OTP, avatar/DOB/address); 29/29 Chrome QA PASS."
     },
     {
       "id": "SG-04",
       "name": "Chức năng Hotel Admin",
       "weight_pct": 5.0,
       "baseline_pct": 92,
-      "current_pct": 95,
-      "weighted_score": 4.75,
-      "evidence": "QA_HOTEL_ADMIN xác minh sống Dashboard, KS #1..#4, giá/tồn kho (#655/#656), khóa xác nhận đơn chưa thanh toán & chặn 5/5 probe IDOR/403"
+      "current_pct": 97,
+      "weighted_score": 4.85,
+      "evidence": "BC172: Added HotelAdmin review replies, amenities/policy editor, commission proof upload (GD re-encode), Front Desk incidental charges & LICHSU_LUUTRU, inline service badges & strict ?scope=all lock."
     },
     {
       "id": "SG-05",
       "name": "Chức năng Operator",
       "weight_pct": 5.0,
       "baseline_pct": 90,
-      "current_pct": 94,
-      "weighted_score": 4.7,
-      "evidence": "QA_OPERATOR xử lý sống yêu cầu tư vấn #65 (2 log kiểm toán), đối soát #655/#656, kiểm chứng phân trang & chặn quyền Admin Tổng 403"
+      "current_pct": 96,
+      "weighted_score": 4.8,
+      "evidence": "BC172: Added Operator support ticket inbox (LIEN_HE_HOTRO), YEU_CAU_GIA_HAN extension approve/reject workflow & booked-service visibility in ho-tro-don/."
     },
     {
       "id": "SG-06",
       "name": "Chức năng Admin Tổng",
       "weight_pct": 5.0,
       "baseline_pct": 92,
-      "current_pct": 95,
-      "weighted_score": 4.75,
-      "evidence": "QA_ADMIN_SUPER đối soát sống #655/#512/#656/#65, xuất PDF/XLSX nhị phân hợp lệ, phân trang 6 phân hệ, tách bạch doanh thu thương mại 0đ"
+      "current_pct": 98,
+      "weighted_score": 4.9,
+      "evidence": "BC172: Added Super Admin System Monitor (AI/ML/Scheduler/EMAIL_LOG/SECURITY_AUDIT_LOG/Backups), Admin QueryDR button, Direct User Creation + forced temp-password + Lan_Dang_Nhap_Cuoi, Room vs Service revenue split."
     },
     {
       "id": "SG-07",
       "name": "AI gợi ý phòng (Hybrid)",
       "weight_pct": 5.0,
       "baseline_pct": 88,
-      "current_pct": 96,
-      "weighted_score": 4.8,
-      "evidence": "BC171 đối soát 12/12 kịch bản AI sống với MySQL trực tiếp, chuẩn hóa tài liệu trọng số Hybrid (0.40/0.25/0.20/0.15) và nâng cấp DEF-BC170-03 sang đối chiếu SQL chính xác tuyệt đối: 52/52 pytest PASSED."
+      "current_pct": 98,
+      "weighted_score": 4.9,
+      "evidence": "BC172: Installed pymysql (0 CLI password leak) + Waitress 3.0.2 + 20s TTL cache cutting /api/recommendations 527ms->8.53ms (141.7 req/s); past-date 400 guard, over_budget flag; 56/56 pytest PASS."
     },
     {
       "id": "SG-08",
       "name": "AI gợi ý dịch vụ",
       "weight_pct": 4.0,
       "baseline_pct": 88,
-      "current_pct": 92,
-      "weighted_score": 3.68,
-      "evidence": "ServiceRecommender chạy ổn định + đã bổ sung khối xem trước Dịch vụ đi kèm tại khách sạn trên chi-tiet-khach-san.php"
+      "current_pct": 97,
+      "weighted_score": 3.88,
+      "evidence": "BC172: Completed full AI Service Recommendation E2E funnel (goi-y-khach-san -> chi-tiet-khach-san -> ai_svc[] pre-checked dat-phong -> DATPHONG_DICHVU #145 -> 4-role visibility; #97 strictly excluded)."
     },
     {
       "id": "SG-09",
@@ -92,27 +92,27 @@
       "name": "Bản đồ & Định vị",
       "weight_pct": 5.0,
       "baseline_pct": 86,
-      "current_pct": 96,
-      "weighted_score": 4.8,
-      "evidence": "BC171 tối ưu khung vị trí ghim bản đồ mobile 390x844 (.dest-map-picker-bar 261px->124px, .dest-map-picker-info 200px->57px), đưa kết quả tìm kiếm & nút Xem bản đồ lên trên nếp gấp màn hình."
+      "current_pct": 97,
+      "weighted_score": 4.85,
+      "evidence": "BC172: Pure-PHP Haversine 0.13ms (0 python.exe subprocess), 129/129 map popups show distance, btnClear clear_dest=1, active hotels in api-autocomplete & tiered hue/sapa ranking."
     },
     {
       "id": "SG-11",
       "name": "Hình ảnh & Catalog",
       "weight_pct": 5.0,
       "baseline_pct": 80,
-      "current_pct": 95,
-      "weighted_score": 4.75,
-      "evidence": "BC171 xác định nguyên nhân & tối ưu nốt 3 ảnh JPEG mang đuôi .png bị bỏ qua từ BC169 (anh1.png, phong1.png, phong3.png), tiết kiệm thêm 4,076.3 KB (-78.1%) mà không vỡ đường dẫn CSDL."
+      "current_pct": 96,
+      "weighted_score": 4.8,
+      "evidence": "BC172: Optimized 163/163 remaining public catalog images >500KB saving 102.89 MB (-73.73%, 0 >500KB left), blocked IMAGE_LICENSES.json HTTP 403, fixed 2 missing avatars & added lazy-loading; commercial photo licenses remain external blocker."
     },
     {
       "id": "SG-12",
       "name": "Đặt phòng (Booking)",
       "weight_pct": 5.0,
       "baseline_pct": 92,
-      "current_pct": 96,
-      "weighted_score": 4.8,
-      "evidence": "Xác minh sống đặt phòng #655, đổi ngày + hủy #656 trả tồn 100%, prefill liên hệ Checkout (DEF-BC170-02), double-submit guard toàn site"
+      "current_pct": 97,
+      "weighted_score": 4.85,
+      "evidence": "BC172: Fixed xu-ly-gia-han-phong room IDOR/VAT/stock, reschedule coupon+tax, KHACH_O, DATPHONG.Thue_Phi, loyalty cap, YEU_CAU_GIA_HAN; multi-room-type cart (WR-BOOK-002) still open."
     },
     {
       "id": "SG-13",
@@ -128,9 +128,9 @@
       "name": "Thanh toán (VNPAY Sandbox)",
       "weight_pct": 5.0,
       "baseline_pct": 85,
-      "current_pct": 90,
-      "weighted_score": 4.5,
-      "evidence": "BC171 tích hợp gọi VNPAY QueryDR 2.1.0 tự động vào vnpay-return.php + luồng Criterion 9, xác minh rollback 3/3 (Return/IPN/Criterion 9) & chứng minh VNPAY Sandbox QueryDR trả mã 99 từ máy chủ ngoài (BLOCKED_EXTERNAL)."
+      "current_pct": 92,
+      "weighted_score": 4.6,
+      "evidence": "BC172: Closed fail-open VNPAY QueryDR/Refund HMAC, wired boAcquireBookingReconcileLock + canonical lock order, POST+CSRF on VNPAY endpoints, Criterion 9 mapping fix; live Sandbox QueryDR 99 & HTTPS IPN remain BLOCKED_EXTERNAL."
     },
     {
       "id": "SG-15",
@@ -146,70 +146,94 @@
       "name": "Google OAuth & SMTP",
       "weight_pct": 4.0,
       "baseline_pct": 80,
-      "current_pct": 85,
-      "weighted_score": 3.4,
-      "evidence": "BC171 xác minh EMAIL_LOG 20/20 sent (6 email SMTP sống BC170) + bắt tay STARTTLS/AUTH smtp.gmail.com:587 sống không spam + xác minh redirect/CSRF state/chặn lỗi google-callback.php; giới hạn còn lại là đăng nhập Google tương tác & credential thương mại."
+      "current_pct": 87,
+      "weighted_score": 3.48,
+      "evidence": "BC172: Live EMAIL_LOG 24/24 sent, dynamic deposit %, atomic INSERT IGNORE dedupe, partner d/m/Y emails, Email OTP login; live interactive Google OAuth & Prod SMTP credentials remain external."
     },
     {
       "id": "SG-17",
       "name": "Cơ sở dữ liệu (Database)",
       "weight_pct": 5.0,
       "baseline_pct": 96,
-      "current_pct": 96,
-      "weighted_score": 4.8,
-      "evidence": "ql_datphongkhachsan 60 bảng + 3 views + 74 FKs nhất quán, 0 DB test/demo"
+      "current_pct": 98,
+      "weighted_score": 4.9,
+      "evidence": "BC172: Applied 3 idempotent migrations (+13 composite indexes, +8 columns, +8 additive tables -> 68 BASE TABLEs, 213 indexes, 74 FKs, 0 test/demo DBs, 0 DB pollution)."
     },
     {
       "id": "SG-18",
       "name": "Bảo mật & Phân quyền",
       "weight_pct": 5.0,
       "baseline_pct": 90,
-      "current_pct": 90,
-      "weighted_score": 4.5,
-      "evidence": "14/14 bcrypt, bookingone_app/bookingone_ai_ro, NTFS ACL, 70/70 RBAC; giới hạn bind XAMPP cục bộ & seed reset"
+      "current_pct": 96,
+      "weighted_score": 4.8,
+      "evidence": "BC172: Closed SEC-P0-01 IDOR PII 403, SEC-P0-02 env host toggle, Stored XSS cam-nang.php, JSON_HEX_TAG, HTTP 429 rate-limit, security headers, assets/images/.htaccess, GD re-encoding, SECURITY_AUDIT_LOG; local XAMPP PHP 8.0 EOL & server banner noted."
     },
     {
       "id": "SG-19",
       "name": "Hiệu năng (Performance)",
       "weight_pct": 3.0,
       "baseline_pct": 72,
-      "current_pct": 90,
-      "weighted_score": 2.7,
-      "evidence": "Giảm 395.10 MB ảnh + phân trang thật cả Customer (tim-kiem.php) lẫn 6 bảng quản trị Admin (ADM-02)"
+      "current_pct": 95,
+      "weighted_score": 2.85,
+      "evidence": "BC172: Waitress 3.0.2 + pymysql + TTL cache + 13 indexes + 102.89 MB image cut -> index.php 661->76.39ms (70.4 req/s), /api/recommendations 527->8.53ms (141.7 req/s); PHP OPcache/gzip/16MB InnoDB local XAMPP tuning remains."
     },
     {
       "id": "SG-20",
       "name": "Tự động hóa & Vận hành",
       "weight_pct": 3.0,
       "baseline_pct": 96,
-      "current_pct": 96,
-      "weighted_score": 2.88,
-      "evidence": "2 Scheduled Tasks sống --apply (1,138+ lượt completed, 0 lỗi), start_bookingone.ps1"
+      "current_pct": 97,
+      "weighted_score": 2.91,
+      "evidence": "BC172: Silent wscript run_hidden.vbs (0 terminal flash), automated run_daily_backup.ps1 (SHA-256 + ACL + 14d retention), health.php, Admin Scheduler Monitor, DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md."
     },
     {
       "id": "SG-21",
       "name": "Mức độ đáp ứng đề cương",
       "weight_pct": 3.0,
       "baseline_pct": 88,
-      "current_pct": 92,
-      "weighted_score": 2.76,
-      "evidence": "42 yêu cầu RTM đối chiếu sống; còn 3 giới hạn dữ liệu/sandbox được ghi nhận trung thực (VND CHUA_DU_DU_LIEU, Sandbox)"
+      "current_pct": 94,
+      "weighted_score": 2.82,
+      "evidence": "BC172: Extracted 100% of all 3 Owner Word docs = 145 atomic requirements -> 108/145 verified/fixed (74.48%), 0 FAIL, only 2 NOT_IMPLEMENTED left (WR-BOOK-002, WR-HA-002), 4 BLOCKED_EXTERNAL, 4 NEED_OWNER_DECISION."
     },
     {
       "id": "SG-22",
       "name": "Trải nghiệm sử dụng xuyên suốt",
       "weight_pct": 3.0,
       "baseline_pct": 84,
-      "current_pct": 96,
-      "weighted_score": 2.88,
-      "evidence": "BC171 bổ sung 32/32 kiểm tra Chrome 4 vai trò (17 ảnh thật mới, tổng 62 ảnh BC170+BC171), 52/52 pytest SQL chính xác, 0 ô nhiễm CSDL, kiểm định độc lập QA_DIRECTOR 27 PASS / 1 LIMITATION / 2 BLOCKED_EXTERNAL / 0 FAIL."
+      "current_pct": 98,
+      "weighted_score": 2.94,
+      "evidence": "BC172: Verified true 5-AI Independent Acceptance across same live #665 + service #96 + msg #9/#10 + ticket LH-20261206-98B8 + clean cancel restoring PHONG_TON 8/8; 6/6 QA defects fixed & retested."
     }
   ],
-  "delta_software_pct": 1.07,
+  "delta_software_pct": 1.96,
   "anti_inflation_note": "Giữ nguyên 22 trọng số cố định (100%, không trộn hồ sơ học thuật). Không ép 100% do giới hạn thật có chứng cứ: ML giá VNĐ CHUA_DU_DU_LIEU (74%), VNPAY Sandbox IPN/QueryDR S2S BLOCKED_EXTERNAL (90%), OAuth tương tác & SMTP sản xuất (85%), OA-07 #3/#4 chờ chủ dự án (90%), XAMPP bind cục bộ (90%).",
   "bc169_software_pct": 90.78,
   "delta_from_bc169_pct": 2.41,
-  "delta_from_baseline_pct": 5.96,
+  "delta_from_baseline_pct": 7.92,
   "bc170_software_pct": 92.12,
-  "delta_from_bc170_pct": 1.07
+  "delta_from_bc170_pct": 1.07,
+  "bc171_software_pct": 93.19,
+  "delta_from_bc171_pct": 1.96,
+  "section_xxviii_independent_metrics": {
+    "word_requirements_inventoried_pct": 100.0,
+    "word_requirements_total_atomic": 145,
+    "word_requirements_verified_or_fixed_pct": 74.48,
+    "word_requirements_implemented_incl_partial_pct": 93.1,
+    "word_requirements_not_implemented_count": 2,
+    "word_requirements_blocked_external_count": 4,
+    "word_requirements_need_owner_decision_count": 4,
+    "gates_42_pass_pct": 59.52,
+    "gates_42_counts": {
+      "PASS": 25,
+      "PARTIAL_IMPLEMENTATION": 12,
+      "BLOCKED_EXTERNAL": 5,
+      "FAIL": 0
+    },
+    "technically_production_ready": false,
+    "commercial_golive_ready": false,
+    "open_p0_p1_defects": 0,
+    "open_qa_defects": 0,
+    "screenshots_bc172": 45,
+    "screenshots_total_bc170_to_bc172": 107
+  }
 }

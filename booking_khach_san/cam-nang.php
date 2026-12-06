@@ -48,7 +48,7 @@ include __DIR__ . '/includes/navbar.php';
         </nav>
 
         <article style="background:#fff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;max-width:880px;margin:0 auto 32px;box-shadow:0 8px 24px rgba(15,23,42,.06)">
-            <img src="<?= $imgUrl ?>" alt="<?= e($article['Tieu_De']) ?>" style="width:100%;max-height:380px;object-fit:cover;display:block">
+            <img src="<?= e($imgUrl) ?>" alt="<?= e($article['Tieu_De']) ?>" style="width:100%;max-height:380px;object-fit:cover;display:block">
             <div style="padding:28px 32px">
                 <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:13px;color:#64748b">
                     <span style="background:#e8f5fe;color:#0264c8;font-weight:700;padding:4px 10px;border-radius:999px">
@@ -62,7 +62,7 @@ include __DIR__ . '/includes/navbar.php';
                     <?= e($article['Tom_Tat']) ?>
                 </p>
                 <div style="font-size:15.5px;line-height:1.78;color:#1e293b">
-                    <?= $article['Noi_Dung'] ?>
+                    <?= boSanitizeTravelGuideHtml((string)$article['Noi_Dung']) ?>
                 </div>
             </div>
         </article>
@@ -76,7 +76,7 @@ include __DIR__ . '/includes/navbar.php';
                 ?>
                 <a href="<?= BASE_URL ?>cam-nang.php?slug=<?= urlencode($rel['Slug']) ?>"
                    style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column">
-                    <img src="<?= $rImg ?>" alt="<?= e($rel['Tieu_De']) ?>" style="width:100%;height:145px;object-fit:cover">
+                    <img src="<?= e($rImg) ?>" alt="<?= e($rel['Tieu_De']) ?>" style="width:100%;height:145px;object-fit:cover">
                     <div style="padding:12px 14px">
                         <div style="font-size:11.5px;color:#64748b;margin-bottom:4px"><?= !empty($rel['Ngay_Xuat_Ban']) ? e(date('d/m/Y', strtotime((string)$rel['Ngay_Xuat_Ban']))) : '—' ?></div>
                         <h3 style="margin:0;font-size:14.5px;font-weight:700;color:#0f172a;line-height:1.4"><?= e($rel['Tieu_De']) ?></h3>
@@ -109,7 +109,7 @@ include __DIR__ . '/includes/navbar.php';
                 ?>
                 <a href="<?= BASE_URL ?>cam-nang.php?slug=<?= urlencode($a['Slug']) ?>"
                    style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column;box-shadow:0 4px 12px rgba(15,23,42,.04)">
-                    <img src="<?= $aImg ?>" alt="<?= e($a['Tieu_De']) ?>" style="width:100%;height:175px;object-fit:cover">
+                    <img src="<?= e($aImg) ?>" alt="<?= e($a['Tieu_De']) ?>" style="width:100%;height:175px;object-fit:cover">
                     <div style="padding:14px 16px;flex:1;display:flex;flex-direction:column">
                         <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#64748b;margin-bottom:6px">
                             <span style="color:#0264c8;font-weight:700"><?= e($aCat['label']) ?></span>

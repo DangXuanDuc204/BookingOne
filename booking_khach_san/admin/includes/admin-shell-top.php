@@ -52,6 +52,8 @@ $_admShellCounts = [
     'hotels_pending'   => 0,
     'refunds_open'     => 0,
     'bookings_pending' => 0,
+    'messages_unread'  => 0,
+    'tickets_open'     => 0,
 ];
 $_haShellManaged = [];
 $_haShellSelectedId = 0;
@@ -80,6 +82,16 @@ try {
                 $_admShellCounts['refunds_open'] = (int)$db->query("SELECT COUNT(*) FROM HOANTIEN WHERE Trang_Thai IN ('cho_xu_ly','da_chap_thuan','cho_doi_soat_vnpay')")->fetchColumn();
             } catch (Throwable $e) {
                 $_admShellCounts['refunds_open'] = 0;
+            }
+            try {
+                $_admShellCounts['messages_unread'] = (int)$db->query("SELECT COUNT(*) FROM TINNHAN_KHACHSAN WHERE Vai_Tro_Gui = 'customer' AND Da_Doc = 0")->fetchColumn();
+            } catch (Throwable $e) {
+                $_admShellCounts['messages_unread'] = 0;
+            }
+            try {
+                $_admShellCounts['tickets_open'] = (int)$db->query("SELECT COUNT(*) FROM LIEN_HE_HOTRO WHERE Trang_Thai IN ('moi','dang_xu_ly')")->fetchColumn();
+            } catch (Throwable $e) {
+                $_admShellCounts['tickets_open'] = 0;
             }
             if ($_isAdmin) {
                 try {
@@ -117,6 +129,11 @@ try {
                     $ids = implode(',', $scopeIds);
                     $_admPendingNotif = (int)$db->query("SELECT COUNT(*) FROM DATPHONG WHERE Ma_Khach_San IN ($ids) AND Trang_Thai_Dat_Phong = 'cho_xac_nhan'")->fetchColumn();
                     $_admNotifUrl = BASE_URL . 'admin/dat-phong/?status=cho_xac_nhan' . ($_haShellSelectedId > 0 ? '&hotel_id=' . $_haShellSelectedId : '');
+                    try {
+                        $_admShellCounts['messages_unread'] = (int)$db->query("SELECT COUNT(*) FROM TINNHAN_KHACHSAN WHERE Ma_Khach_San IN ($ids) AND Vai_Tro_Gui = 'customer' AND Da_Doc = 0")->fetchColumn();
+                    } catch (Throwable $e) {
+                        $_admShellCounts['messages_unread'] = 0;
+                    }
                 }
             }
         }
@@ -256,6 +273,12 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 <a href="<?= BASE_URL ?>admin/danh-gia/" class="adm-nav-link <?= $_admIsActive('/admin/danh-gia/') ?>">
                     <i class="fa-solid fa-star"></i><span>Đánh giá khách hàng</span>
                 </a>
+                <a href="<?= BASE_URL ?>admin/tin-nhan/" class="adm-nav-link <?= $_admIsActive('/admin/tin-nhan/') ?>">
+                    <i class="fa-solid fa-comments"></i><span>Tin nhắn khách hàng</span>
+                    <?php if ($_admShellCounts['messages_unread'] > 0): ?>
+                        <span class="adm-nav-badge"><?= (int)$_admShellCounts['messages_unread'] ?></span>
+                    <?php endif; ?>
+                </a>
             </div>
 
             <div class="adm-nav-group">
@@ -293,6 +316,13 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 </a>
                 <a href="<?= BASE_URL ?>admin/ho-tro-don/" class="adm-nav-link <?= $_admIsActive('/admin/ho-tro-don/') ?>">
                     <i class="fa-solid fa-headset"></i><span>Hỗ trợ hủy / đổi ngày</span>
+                </a>
+                <?php $_admOpsInboxBadge = $_admShellCounts['messages_unread'] + $_admShellCounts['tickets_open']; ?>
+                <a href="<?= BASE_URL ?>admin/tin-nhan/" class="adm-nav-link <?= $_admIsActive('/admin/tin-nhan/') ?>">
+                    <i class="fa-solid fa-comments"></i><span>Tin nhắn &amp; Phiếu hỗ trợ</span>
+                    <?php if ($_admOpsInboxBadge > 0): ?>
+                        <span class="adm-nav-badge"><?= (int)$_admOpsInboxBadge ?></span>
+                    <?php endif; ?>
                 </a>
                 <a href="<?= BASE_URL ?>admin/danh-gia/" class="adm-nav-link <?= $_admIsActive('/admin/danh-gia/') ?>">
                     <i class="fa-solid fa-star"></i><span>Đánh giá khách sạn</span>
@@ -394,6 +424,13 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 <a href="<?= BASE_URL ?>admin/ho-tro-don/" class="adm-nav-link <?= $_admIsActive('/admin/ho-tro-don/') ?>">
                     <i class="fa-solid fa-headset"></i><span>Hỗ trợ hủy / đổi ngày</span>
                 </a>
+                <?php $_admAllInboxBadge = $_admShellCounts['messages_unread'] + $_admShellCounts['tickets_open']; ?>
+                <a href="<?= BASE_URL ?>admin/tin-nhan/" class="adm-nav-link <?= $_admIsActive('/admin/tin-nhan/') ?>">
+                    <i class="fa-solid fa-comments"></i><span>Tin nhắn &amp; Phiếu hỗ trợ</span>
+                    <?php if ($_admAllInboxBadge > 0): ?>
+                        <span class="adm-nav-badge"><?= (int)$_admAllInboxBadge ?></span>
+                    <?php endif; ?>
+                </a>
                 <a href="<?= BASE_URL ?>admin/gia-phong/" class="adm-nav-link <?= $_admIsActive('/admin/gia-phong/') ?>">
                     <i class="fa-solid fa-tags"></i><span>Quản lý giá phòng</span>
                 </a>
@@ -437,6 +474,9 @@ $_admBodyClass = $_isAdmV2 ? trim('adm-v2 ' . ($_admRoleMeta['body_class'] ?? ''
                 </a>
                 <a href="<?= BASE_URL ?>admin/cam-nang/" class="adm-nav-link <?= $_admIsActive('/admin/cam-nang/') ?>">
                     <i class="fa-solid fa-book-open"></i><span>Cẩm nang du lịch</span>
+                </a>
+                <a href="<?= BASE_URL ?>admin/he-thong/" class="adm-nav-link <?= $_admIsActive('/admin/he-thong/') ?>">
+                    <i class="fa-solid fa-server"></i><span>Giám sát Hệ thống &amp; AI</span>
                 </a>
             </div>
             <?php endif; ?>

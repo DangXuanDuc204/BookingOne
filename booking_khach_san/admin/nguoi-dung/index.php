@@ -19,6 +19,24 @@ $csrf      = generateCsrfToken();
 $actionSuccess = '';
 $actionError   = '';
 
+// [BC172 / WR-ADM-006] Defensive check for NGUOIDUNG.Lan_Dang_Nhap_Cuoi column
+$hasLastLoginCol = false;
+try {
+    $stLlCol = $db->query("SHOW COLUMNS FROM NGUOIDUNG LIKE 'Lan_Dang_Nhap_Cuoi'");
+    $hasLastLoginCol = (bool)$stLlCol->fetch(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {
+    $hasLastLoginCol = false;
+}
+
+// [BC172W4 / WR-AUTH-004] Defensive check for NGUOIDUNG.Bat_Buoc_Doi_Mat_Khau column
+$hasForcePwCol = false;
+try {
+    $stFpCol = $db->query("SHOW COLUMNS FROM NGUOIDUNG LIKE 'Bat_Buoc_Doi_Mat_Khau'");
+    $hasForcePwCol = (bool)$stFpCol->fetch(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {
+    $hasForcePwCol = false;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $postedCsrf = $_POST['csrf_token'] ?? '';
     if (!verifyCsrfToken($postedCsrf)) {
@@ -26,7 +44,116 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $actionError = 'Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ. Thao tác bị từ chối.';
     } else {
         $action = trim((string)($_POST['action'] ?? 'update_user'));
-        if ($action === 'delete_user') {
+        if ($action === 'create_user') {
+            $newHoTen  = trim((string)($_POST['ho_ten'] ?? ''));
+            $newEmail  = strtolower(trim((string)($_POST['email'] ?? '')));
+            $newPhone  = trim((string)($_POST['so_dien_thoai'] ?? ''));
+            $newPwd    = (string)($_POST['mat_khau'] ?? '');
+            $newPwd2   = (string)($_POST['mat_khau_xac_nhan'] ?? '');
+            $newRole   = trim((string)($_POST['vai_tro'] ?? 'customer'));
+            $forcePwChange = !empty($_POST['bat_buoc_doi_mat_khau']) ? 1 : 0;
+            $rawHotels = isset($_POST['assigned_hotels']) && is_array($_POST['assigned_hotels']) ? $_POST['assigned_hotels'] : [];
+            $hotelIds  = array_values(array_unique(array_filter(array_map('intval', $rawHotels), static fn(int $x): bool => $x > 0)));
+
+            if ($newHoTen === '' || mb_strlen($newHoTen, 'UTF-8') > 100) {
+                $res = ['success' => false, 'http_status' => 400, 'message' => 'Họ tên không được để trống và tối đa 100 ký tự.'];
+            } elseif ($newEmail === '' || mb_strlen($newEmail, 'UTF-8') > 100 || !filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
+                $res = ['success' => false, 'http_status' => 400, 'message' => 'Địa chỉ email không hợp lệ.'];
+            } elseif (mb_strlen($newPwd, 'UTF-8') < 8 || mb_strlen($newPwd, 'UTF-8') > 128) {
+                $res = ['success' => false, 'http_status' => 400, 'message' => 'Mật khẩu tài khoản mới bắt buộc tối thiểu 8 ký tự.'];
+            } elseif ($newPwd2 !== '' && $newPwd !== $newPwd2) {
+                $res = ['success' => false, 'http_status' => 400, 'message' => 'Mật khẩu xác nhận không khớp.'];
+            } elseif (!in_array($newRole, ['customer', 'hotel_admin', 'operator', 'admin'], true)) {
+                $res = ['success' => false, 'http_status' => 400, 'message' => 'Vai trò tài khoản không hợp lệ.'];
+            } elseif ($newRole === 'hotel_admin' && empty($hotelIds)) {
+                $res = ['success' => false, 'http_status' => 400, 'message' => 'Khi tạo tài khoản Quản trị Khách sạn (hotel_admin), vui lòng chọn ít nhất 1 khách sạn phân công.'];
+            } else {
+                $stDup = $db->prepare('SELECT Ma_Nguoi_Dung FROM NGUOIDUNG WHERE LOWER(Email) = LOWER(:em) LIMIT 1');
+                $stDup->execute([':em' => $newEmail]);
+                if ($stDup->fetchColumn()) {
+                    $res = ['success' => false, 'http_status' => 409, 'message' => 'Email "' . $newEmail . '" đã tồn tại trong hệ thống.'];
+                } else {
+                    try {
+                        $db->beginTransaction();
+                        if ($newRole === 'hotel_admin' && !empty($hotelIds)) {
+                            $inPh = implode(',', array_fill(0, count($hotelIds), '?'));
+                            $stValidH = $db->prepare("SELECT Ma_Khach_San FROM KHACHSAN WHERE Ma_Khach_San IN ({$inPh})");
+                            $stValidH->execute($hotelIds);
+                            $validHids = array_map('intval', $stValidH->fetchAll(PDO::FETCH_COLUMN));
+                            if (empty($validHids)) {
+                                $db->rollBack();
+                                $res = ['success' => false, 'http_status' => 400, 'message' => 'Danh sách khách sạn phân công không hợp lệ.'];
+                                goto after_user_post;
+                            }
+                            $hotelIds = $validHids;
+                        }
+                        $pwdHash = password_hash($newPwd, PASSWORD_BCRYPT);
+                        if ($hasForcePwCol) {
+                            $stIns = $db->prepare("
+                                INSERT INTO NGUOIDUNG (Ho_Ten, Email, So_Dien_Thoai, Mat_Khau_Hash, Vai_Tro, Trang_Thai, Auth_Provider, Bat_Buoc_Doi_Mat_Khau, Ngay_Tao, Ngay_Cap_Nhat)
+                                VALUES (:ht, :em, :sdt, :pw, :role, 'active', 'local', :fpw, NOW(), NOW())
+                            ");
+                            $stIns->execute([
+                                ':ht'   => $newHoTen,
+                                ':em'   => $newEmail,
+                                ':sdt'  => $newPhone !== '' ? mb_substr($newPhone, 0, 20, 'UTF-8') : null,
+                                ':pw'   => $pwdHash,
+                                ':role' => $newRole,
+                                ':fpw'  => $forcePwChange,
+                            ]);
+                        } else {
+                            $stIns = $db->prepare("
+                                INSERT INTO NGUOIDUNG (Ho_Ten, Email, So_Dien_Thoai, Mat_Khau_Hash, Vai_Tro, Trang_Thai, Auth_Provider, Ngay_Tao, Ngay_Cap_Nhat)
+                                VALUES (:ht, :em, :sdt, :pw, :role, 'active', 'local', NOW(), NOW())
+                            ");
+                            $stIns->execute([
+                                ':ht'   => $newHoTen,
+                                ':em'   => $newEmail,
+                                ':sdt'  => $newPhone !== '' ? mb_substr($newPhone, 0, 20, 'UTF-8') : null,
+                                ':pw'   => $pwdHash,
+                                ':role' => $newRole,
+                            ]);
+                        }
+                        $createdUid = (int)$db->lastInsertId();
+                        if ($newRole === 'hotel_admin' && !empty($hotelIds)) {
+                            $stAssign = $db->prepare('INSERT IGNORE INTO PHANCONG_ADMIN_KHACHSAN (Ma_Nguoi_Dung, Ma_Khach_San) VALUES (:uid, :hid)');
+                            foreach ($hotelIds as $_hid) {
+                                $stAssign->execute([':uid' => $createdUid, ':hid' => $_hid]);
+                            }
+                        }
+                        try {
+                            $db->prepare("
+                                INSERT INTO LICH_SU_QUAN_TRI_TAI_KHOAN (
+                                    Ma_Nguoi_Thuc_Hien, Ma_Nguoi_Dung_Bi_Tac_Dong, Hanh_Dong,
+                                    Vai_Tro_Truoc, Vai_Tro_Sau, Trang_Thai_Truoc, Trang_Thai_Sau, Ly_Do, Ngay_Thuc_Hien
+                                ) VALUES (
+                                    :actor, :target, 'create_user',
+                                    :r_old, :r_new, 'active', 'active', :ly_do, NOW()
+                                )
+                            ")->execute([
+                                ':actor'  => $actorId,
+                                ':target' => $createdUid,
+                                ':r_old'  => $newRole,
+                                ':r_new'  => $newRole,
+                                ':ly_do'  => 'Tạo tài khoản mới bởi Quản trị viên Tổng' . (($hasForcePwCol && $forcePwChange === 1) ? ' (bắt buộc đổi mật khẩu lần đầu)' : ''),
+                            ]);
+                        } catch (Throwable $auditEx) {
+                        }
+                        $db->commit();
+                        if (function_exists('boLogSecurityAudit')) {
+                            boLogSecurityAudit($db, 'admin_create_user', 'info', $actorId, $actorRole, 'Tạo tài khoản #' . $createdUid . ' vai trò ' . $newRole . (($hasForcePwCol && $forcePwChange === 1) ? ' [force_pw=1]' : ''));
+                        }
+                        $res = ['success' => true, 'http_status' => 200, 'message' => 'Đã tạo tài khoản mới #' . $createdUid . ' (' . $newEmail . ') với vai trò ' . $newRole . ' (trạng thái hoạt động' . (($hasForcePwCol && $forcePwChange === 1) ? ', bắt buộc đổi mật khẩu khi đăng nhập lần đầu' : '') . ').'];
+                    } catch (Throwable $e) {
+                        if ($db->inTransaction()) {
+                            $db->rollBack();
+                        }
+                        $res = ['success' => false, 'http_status' => 500, 'message' => 'Không thể tạo tài khoản mới lúc này. Vui lòng thử lại.'];
+                    }
+                }
+            }
+            after_user_post:
+        } elseif ($action === 'delete_user') {
             $res = deleteUserSafeByAdmin($db, $actorId, $actorRole, (int)($_POST['target_user_id'] ?? 0));
         } elseif ($action === 'quick_toggle_status') {
             $tid    = (int)($_POST['target_user_id'] ?? 0);
@@ -129,6 +256,9 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="ha-btn ha-btn--primary ha-btn--sm" onclick="openCreateUserModal()">
+                <i class="fa-solid fa-user-plus"></i> Tạo tài khoản mới
+            </button>
             <span class="ha-badge ha-badge--green"><i class="fa-solid fa-circle-dot"></i> Dữ liệu trực tiếp MySQL</span>
             <a href="<?= BASE_URL ?>admin/" class="ha-btn ha-btn--soft ha-btn--sm">
                 <i class="fa-solid fa-arrow-left"></i> Tổng quan
@@ -372,6 +502,7 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
                         <th style="width:110px">Đăng nhập</th>
                         <th style="width:125px">Vai trò</th>
                         <th style="width:120px">Trạng thái</th>
+                        <th style="width:130px">Đăng nhập cuối</th>
                         <th style="width:125px">KS / Đơn</th>
                         <th class="adm-col-actions" style="width:185px">Điều khiển</th>
                     </tr>
@@ -417,6 +548,12 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
                             <?= function_exists('admRenderStatusBadge')
                                 ? admRenderStatusBadge('user', $statusKey)
                                 : '<span class="ha-badge ha-badge--green">' . e($statusKey) . '</span>' ?>
+                        </td>
+                        <td class="adm-nowrap" style="font-size:11.8px;color:#475569">
+                            <?php
+                            $lastLoginVal = $hasLastLoginCol ? trim((string)($u['Lan_Dang_Nhap_Cuoi'] ?? '')) : '';
+                            ?>
+                            <?= $lastLoginVal !== '' ? e($fmtDT($lastLoginVal)) : '<span style="color:#94a3b8">Chưa ghi nhận</span>' ?>
                         </td>
                         <td class="adm-nowrap">
                             <strong><?= (int)$u['So_KS_Phan_Cong'] ?></strong> KS · <?= (int)$u['So_Don_Dat'] ?> đơn
@@ -508,6 +645,83 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
     </section>
 </div>
 
+<!-- Modal Tạo tài khoản mới (WR-ADM-006) -->
+<div class="ha-modal-backdrop" id="admCreateUserModal" aria-hidden="true">
+    <div class="ha-modal ha-modal--lg" role="dialog" aria-modal="true" aria-labelledby="admCreateUserTitle">
+        <div class="ha-modal-head">
+            <h3 id="admCreateUserTitle" style="margin:0;font-size:16px;font-weight:800"><i class="fa-solid fa-user-plus" style="color:#2563eb;margin-right:6px"></i>Tạo tài khoản mới</h3>
+            <button type="button" class="adm-icon-btn adm-icon-btn--slate" data-adm-modal-close="admCreateUserModal" data-ha-modal-close="admCreateUserModal" aria-label="Đóng">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form method="POST" action="<?= BASE_URL ?>admin/nguoi-dung/">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+            <input type="hidden" name="action" value="create_user">
+            <div class="ha-modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+                <div>
+                    <label class="ha-label" for="cuHoTen">Họ tên *</label>
+                    <input id="cuHoTen" type="text" name="ho_ten" required maxlength="100" placeholder="VD: Nguyễn Văn A" class="ha-input">
+                </div>
+                <div>
+                    <label class="ha-label" for="cuEmail">Email đăng nhập *</label>
+                    <input id="cuEmail" type="email" name="email" required maxlength="100" placeholder="vd@bookingone.vn" class="ha-input">
+                </div>
+                <div>
+                    <label class="ha-label" for="cuPhone">Số điện thoại</label>
+                    <input id="cuPhone" type="text" name="so_dien_thoai" maxlength="20" placeholder="09xxxxxxxx" class="ha-input">
+                </div>
+                <div>
+                    <label class="ha-label" for="cuRole">Vai trò hệ thống *</label>
+                    <select id="cuRole" name="vai_tro" class="ha-select" onchange="toggleCreateUserHotels(this.value)">
+                        <?php foreach ($roleLabelsVi as $rk => $rl): ?>
+                        <option value="<?= e($rk) ?>" <?= $rk === 'operator' ? 'selected' : '' ?>><?= e($rl) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="ha-label" for="cuPassword">Mật khẩu * (tối thiểu 8 ký tự)</label>
+                    <input id="cuPassword" type="password" name="mat_khau" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự" class="ha-input">
+                </div>
+                <div>
+                    <label class="ha-label" for="cuPassword2">Xác nhận mật khẩu *</label>
+                    <input id="cuPassword2" type="password" name="mat_khau_xac_nhan" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu" class="ha-input">
+                </div>
+                <div style="grid-column:1 / -1;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px">
+                    <label for="cuForcePw" style="display:flex;align-items:flex-start;gap:9px;cursor:pointer;font-size:13px;color:#92400e;margin:0">
+                        <input type="checkbox" id="cuForcePw" name="bat_buoc_doi_mat_khau" value="1" checked style="margin-top:3px;flex-shrink:0">
+                        <span>
+                            <strong>Bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên</strong>
+                            <small style="display:block;color:#b45309;margin-top:2px">
+                                Tài khoản cấp mật khẩu tạm thời sẽ tự động chuyển tới trang Hồ sơ cá nhân để đặt mật khẩu mới (≥ 8 ký tự).
+                            </small>
+                        </span>
+                    </label>
+                </div>
+                <div id="cuHotelsWrap" style="grid-column:1 / -1;display:none">
+                    <label class="ha-label">Phân công khách sạn quản lý * (bắt buộc cho Quản trị Khách sạn)</label>
+                    <div class="adm-assign-scroll" style="max-height:170px">
+                        <?php foreach ($allHotels as $h):
+                            $hStVi = $hotelStLabelsVi[(string)$h['Trang_Thai']] ?? 'Khác';
+                        ?>
+                        <label class="adm-assign-item">
+                            <input type="checkbox" name="assigned_hotels[]" value="<?= (int)$h['Ma_Khach_San'] ?>">
+                            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                                <strong>#<?= (int)$h['Ma_Khach_San'] ?></strong> · <?= e($h['Ten_Khach_San']) ?>
+                                <small style="color:#64748b">(<?= e($hStVi) ?>)</small>
+                            </span>
+                        </label>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+            <div class="ha-modal-foot">
+                <button type="button" class="ha-btn ha-btn--soft ha-btn--sm" data-adm-modal-close="admCreateUserModal" data-ha-modal-close="admCreateUserModal">Hủy</button>
+                <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-user-check"></i> Tạo tài khoản</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Modal Khóa / Mở khóa nhanh có ghi lý do kiểm toán -->
 <div class="ha-modal-backdrop" id="admQuickLockModal" aria-hidden="true">
     <div class="ha-modal" role="dialog" aria-modal="true" aria-labelledby="admQuickLockTitle">
@@ -536,6 +750,22 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
 </div>
 
 <script>
+function openCreateUserModal() {
+    var roleSel = document.getElementById('cuRole');
+    if (roleSel) toggleCreateUserHotels(roleSel.value);
+    if (typeof window.admOpenModal === 'function') {
+        window.admOpenModal('admCreateUserModal');
+    } else if (typeof window.haOpenModal === 'function') {
+        window.haOpenModal('admCreateUserModal');
+    } else {
+        var m = document.getElementById('admCreateUserModal');
+        if (m) m.classList.add('is-open');
+    }
+}
+function toggleCreateUserHotels(roleVal) {
+    var w = document.getElementById('cuHotelsWrap');
+    if (w) w.style.display = (roleVal === 'hotel_admin') ? 'block' : 'none';
+}
 function openQuickLockModal(uid, name, nextStatus) {
     var titleEl  = document.getElementById('admQuickLockTitle');
     var sumEl    = document.getElementById('qlSummaryText');

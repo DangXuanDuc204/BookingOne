@@ -107,7 +107,7 @@ include 'includes/navbar.php';
         <div class="booking-history-card">
             <div class="bhc-img">
                 <img src="<?= imageUrlKhachSan($dp['Anh_KS'], $dp['Ten_Khach_San'], $dp['Ten_Tinh_Thanh']) ?>"
-                     alt="<?= e($dp['Ten_Khach_San']) ?>">
+                     alt="<?= e($dp['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
             </div>
             <div class="bhc-body">
                 <div class="bhc-top">

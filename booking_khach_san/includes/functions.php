@@ -1008,79 +1008,225 @@ function appendDestinationParamsToArray(array $queryParams, ?array $destState): 
 }
 
 /**
- * Kết nối và gọi trực tiếp module Python `BookingOne_AI/src/tinh_khoang_cach.py`
- * qua giao diện JSON stdin/stdout (proc_open).
- * Tuyệt đối KHÔNG viết lại công thức Haversine trong PHP.
+ * Tính khoảng cách địa lý Haversine trực tiếp trong PHP thuần bằng `boGeoHaversineKm()`
+ * (R = 6371.0 km), giữ nguyên cấu trúc kết quả tương thích hoàn toàn với contract cũ
+ * mà không cần khởi chạy tiến trình Python bên ngoài.
  */
 function callPythonHaversineModule(array $payload): array
 {
-    $scriptPath = dirname(ROOT_PATH) . DIRECTORY_SEPARATOR . 'BookingOne_AI' . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'tinh_khoang_cach.py';
-    if (!file_exists($scriptPath)) {
+    $mode = strtolower(trim((string)($payload['mode'] ?? 'list')));
+    $precisionRaw = array_key_exists('so_chu_so_thap_phan', $payload) ? $payload['so_chu_so_thap_phan'] : 2;
+    $precision = ($precisionRaw === null) ? null : max(0, (int)$precisionRaw);
+
+    $rawDestLat = array_key_exists('vi_do_diem_den', $payload)
+        ? $payload['vi_do_diem_den']
+        : ($payload['dest_lat'] ?? null);
+    $rawDestLng = array_key_exists('kinh_do_diem_den', $payload)
+        ? $payload['kinh_do_diem_den']
+        : ($payload['dest_lng'] ?? null);
+
+    $checkDest = validateHotelCoordinates($rawDestLat, $rawDestLng);
+    if (!$checkDest['valid'] || $checkDest['is_null']) {
+        $errCode = $checkDest['is_null'] ? 'null_coordinates' : (string)$checkDest['reason'];
         return [
-            'hop_le'    => false,
-            'ma_loi'    => 'missing_python_module',
-            'thong_bao' => 'Không tìm thấy module Python tinh_khoang_cach.py.',
+            'hop_le'              => false,
+            'valid'               => false,
+            'diem_den'            => null,
+            'danh_sach_hop_le'    => [],
+            'danh_sach_bo_qua'    => [],
+            'tong_so_khach_san'   => 0,
+            'so_khach_san_hop_le' => 0,
+            'so_khach_san_bo_qua' => 0,
+            'ma_loi'              => 'destination_' . $errCode,
+            'thong_bao'           => 'Tọa độ điểm đến không hợp lệ: ' . (string)$checkDest['message'],
         ];
     }
 
-    $candidates = [
-        'C:\\Users\\dangx\\AppData\\Local\\Programs\\Python\\Python313\\python.exe',
-        'python',
-    ];
-    $pythonBin = 'python';
-    foreach ($candidates as $bin) {
-        if ($bin !== 'python' && file_exists($bin)) {
-            $pythonBin = $bin;
-            break;
+    $destLat = (float)$checkDest['vi_do'];
+    $destLng = (float)$checkDest['kinh_do'];
+
+    $computeSingle = static function ($hLatRaw, $hLngRaw) use ($destLat, $destLng, $precision): array {
+        $checkHotel = validateHotelCoordinates($hLatRaw, $hLngRaw);
+        if (!$checkHotel['valid'] || $checkHotel['is_null']) {
+            $errCode = $checkHotel['is_null'] ? 'null_coordinates' : (string)$checkHotel['reason'];
+            return [
+                'hop_le'         => false,
+                'valid'          => false,
+                'khoang_cach_km' => null,
+                'distance_km'    => null,
+                'don_vi'         => 'km',
+                'trung_vi_tri'   => false,
+                'diem_den'       => ['vi_do' => $destLat, 'kinh_do' => $destLng],
+                'khach_san'      => null,
+                'ma_loi'         => 'hotel_' . $errCode,
+                'thong_bao'      => 'Tọa độ khách sạn không hợp lệ: ' . (string)$checkHotel['message'],
+            ];
         }
+
+        $hLat = (float)$checkHotel['vi_do'];
+        $hLng = (float)$checkHotel['kinh_do'];
+        $sameLocation = (abs($destLat - $hLat) <= 1e-9 && abs($destLng - $hLng) <= 1e-9);
+        $distKm = $sameLocation ? 0.0 : boGeoHaversineKm($destLat, $destLng, $hLat, $hLng);
+        if ($precision !== null) {
+            $distKm = round($distKm, $precision);
+        }
+
+        return [
+            'hop_le'         => true,
+            'valid'          => true,
+            'khoang_cach_km' => $distKm,
+            'distance_km'    => $distKm,
+            'don_vi'         => 'km',
+            'trung_vi_tri'   => $sameLocation,
+            'diem_den'       => ['vi_do' => $destLat, 'kinh_do' => $destLng],
+            'khach_san'      => ['vi_do' => $hLat, 'kinh_do' => $hLng],
+            'ma_loi'         => 'ok',
+            'thong_bao'      => $sameLocation
+                ? 'Hai vị trí trùng nhau (khoảng cách = 0.0 km).'
+                : 'Tính khoảng cách Haversine thành công.',
+        ];
+    };
+
+    if ($mode === 'single') {
+        $hLatRaw = array_key_exists('vi_do_khach_san', $payload)
+            ? $payload['vi_do_khach_san']
+            : ($payload['Vi_Do'] ?? null);
+        $hLngRaw = array_key_exists('kinh_do_khach_san', $payload)
+            ? $payload['kinh_do_khach_san']
+            : ($payload['Kinh_Do'] ?? null);
+        return $computeSingle($hLatRaw, $hLngRaw);
     }
 
-    $descriptors = [
-        0 => ['pipe', 'r'],
-        1 => ['pipe', 'w'],
-        2 => ['pipe', 'w'],
+    $maxRadius = $payload['ban_kinh_toi_da_km'] ?? null;
+    if ($maxRadius !== null) {
+        if (is_bool($maxRadius) || !is_numeric($maxRadius) || (float)$maxRadius < 0.0) {
+            return [
+                'hop_le'              => false,
+                'valid'               => false,
+                'diem_den'            => ['vi_do' => $destLat, 'kinh_do' => $destLng],
+                'danh_sach_hop_le'    => [],
+                'danh_sach_bo_qua'    => [],
+                'tong_so_khach_san'   => 0,
+                'so_khach_san_hop_le' => 0,
+                'so_khach_san_bo_qua' => 0,
+                'ma_loi'              => 'invalid_max_radius',
+                'thong_bao'           => 'Bán kính tối đa (ban_kinh_toi_da_km) phải là số không âm.',
+            ];
+        }
+        $maxRadius = (float)$maxRadius;
+    }
+
+    $hotelsList = $payload['danh_sach_khach_san'] ?? [];
+    if (!is_array($hotelsList)) {
+        return [
+            'hop_le'              => false,
+            'valid'               => false,
+            'diem_den'            => ['vi_do' => $destLat, 'kinh_do' => $destLng],
+            'danh_sach_hop_le'    => [],
+            'danh_sach_bo_qua'    => [],
+            'tong_so_khach_san'   => 0,
+            'so_khach_san_hop_le' => 0,
+            'so_khach_san_bo_qua' => 0,
+            'ma_loi'              => 'invalid_hotel_list',
+            'thong_bao'           => 'Danh sách khách sạn phải là một mảng bản ghi.',
+        ];
+    }
+
+    $validHotels   = [];
+    $skippedHotels = [];
+    $totalCount    = 0;
+    $latKeys       = ['Vi_Do', 'vi_do', 'lat', 'latitude'];
+    $lngKeys       = ['Kinh_Do', 'kinh_do', 'lng', 'lon', 'longitude'];
+
+    foreach ($hotelsList as $idx => $item) {
+        $totalCount++;
+        if (!is_array($item)) {
+            $skippedHotels[] = [
+                'index'        => $idx,
+                'du_lieu_goc'  => $item,
+                'ma_loi'       => 'invalid_record_type',
+                'ly_do_bo_qua' => 'Phần tử không phải là kiểu mảng/object.',
+            ];
+            continue;
+        }
+
+        $hLatRaw = null;
+        foreach ($latKeys as $k) {
+            if (array_key_exists($k, $item)) {
+                $hLatRaw = $item[$k];
+                break;
+            }
+        }
+        $hLngRaw = null;
+        foreach ($lngKeys as $k) {
+            if (array_key_exists($k, $item)) {
+                $hLngRaw = $item[$k];
+                break;
+            }
+        }
+
+        $detail = $computeSingle($hLatRaw, $hLngRaw);
+        if (empty($detail['hop_le'])) {
+            $skippedCopy = $item;
+            $skippedCopy['khoang_cach_km'] = null;
+            $skippedCopy['ma_loi_toa_do']  = $detail['ma_loi'];
+            $skippedCopy['ly_do_bo_qua']   = $detail['thong_bao'];
+            $skippedHotels[] = $skippedCopy;
+            continue;
+        }
+
+        $distKm = (float)$detail['khoang_cach_km'];
+        if ($maxRadius !== null && $distKm > $maxRadius) {
+            $skippedCopy = $item;
+            $skippedCopy['khoang_cach_km'] = $distKm;
+            $skippedCopy['ma_loi_toa_do']  = 'exceeded_max_radius';
+            $skippedCopy['ly_do_bo_qua']   = sprintf('Khoảng cách (%s km) vượt quá bán kính tối đa (%s km).', $distKm, $maxRadius);
+            $skippedHotels[] = $skippedCopy;
+            continue;
+        }
+
+        $enriched = $item;
+        $enriched['vi_do_hop_le']       = $detail['khach_san']['vi_do'];
+        $enriched['kinh_do_hop_le']     = $detail['khach_san']['kinh_do'];
+        $enriched['khoang_cach_km']     = $distKm;
+        $enriched['distance_km']        = $distKm;
+        $enriched['don_vi_khoang_cach'] = 'km';
+        $enriched['trung_vi_tri']       = $detail['trung_vi_tri'];
+        $validHotels[] = $enriched;
+    }
+
+    usort($validHotels, static function (array $a, array $b): int {
+        $cmp = ((float)$a['khoang_cach_km']) <=> ((float)$b['khoang_cach_km']);
+        if ($cmp !== 0) {
+            return $cmp;
+        }
+        $idA = (int)($a['Ma_Khach_San'] ?? $a['ma_khach_san'] ?? $a['id'] ?? 0);
+        $idB = (int)($b['Ma_Khach_San'] ?? $b['ma_khach_san'] ?? $b['id'] ?? 0);
+        return $idA <=> $idB;
+    });
+
+    foreach ($validHotels as $rankIdx => &$vh) {
+        $vh['thu_hang_khoang_cach'] = $rankIdx + 1;
+    }
+    unset($vh);
+
+    return [
+        'hop_le'              => true,
+        'valid'               => true,
+        'diem_den'            => ['vi_do' => $destLat, 'kinh_do' => $destLng],
+        'danh_sach_hop_le'    => $validHotels,
+        'danh_sach_bo_qua'    => $skippedHotels,
+        'tong_so_khach_san'   => $totalCount,
+        'so_khach_san_hop_le' => count($validHotels),
+        'so_khach_san_bo_qua' => count($skippedHotels),
+        'ma_loi'              => 'ok',
+        'thong_bao'           => sprintf(
+            'Đã tính khoảng cách thành công cho %d/%d khách sạn (bỏ qua %d khách sạn thiếu hoặc sai tọa độ).',
+            count($validHotels),
+            $totalCount,
+            count($skippedHotels)
+        ),
     ];
-
-    $cmd = [$pythonBin, $scriptPath];
-    $process = @proc_open($cmd, $descriptors, $pipes, dirname($scriptPath));
-    if (!is_resource($process)) {
-        return [
-            'hop_le'    => false,
-            'ma_loi'    => 'proc_open_failed',
-            'thong_bao' => 'Không thể khởi chạy tiến trình Python tinh_khoang_cach.py.',
-        ];
-    }
-
-    $jsonInput = json_encode($payload, JSON_UNESCAPED_UNICODE);
-    fwrite($pipes[0], $jsonInput !== false ? $jsonInput : '{}');
-    fclose($pipes[0]);
-
-    $stdout = stream_get_contents($pipes[1]);
-    fclose($pipes[1]);
-
-    $stderr = stream_get_contents($pipes[2]);
-    fclose($pipes[2]);
-
-    proc_close($process);
-
-    if ($stdout === false || trim($stdout) === '') {
-        return [
-            'hop_le'    => false,
-            'ma_loi'    => 'empty_python_output',
-            'thong_bao' => 'Module Python không trả về kết quả JSON. ' . trim((string)$stderr),
-        ];
-    }
-
-    $decoded = json_decode($stdout, true);
-    if (!is_array($decoded)) {
-        return [
-            'hop_le'    => false,
-            'ma_loi'    => 'invalid_python_json',
-            'thong_bao' => 'Kết quả trả về từ module Python không đúng định dạng JSON.',
-        ];
-    }
-
-    return $decoded;
 }
 
 /**
@@ -1813,9 +1959,11 @@ function resolveDestinationKeywordScope(PDO $db, string $keyword): array
             }
         }
     }
+    $normCompact = str_replace(' ', '', $norm);
     foreach ($rows as $r) {
         $tNorm = normalizeSearchAscii((string)$r['Ten_Tinh_Thanh']);
-        if ($tNorm !== '' && ($norm === $tNorm || (strlen($norm) >= 4 && (strpos($tNorm, $norm) !== false || strpos($norm, $tNorm) !== false)))) {
+        $tCompact = str_replace(' ', '', $tNorm);
+        if ($tNorm !== '' && ($norm === $tNorm || ($normCompact !== '' && $normCompact === $tCompact) || (strlen($norm) >= 4 && (strpos($tNorm, $norm) !== false || strpos($norm, $tNorm) !== false)))) {
             return [
                 'matched_tinh_id'   => (int)$r['Ma_Tinh_Thanh'],
                 'matched_tinh_name' => (string)$r['Ten_Tinh_Thanh'],

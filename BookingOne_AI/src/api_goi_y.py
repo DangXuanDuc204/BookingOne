@@ -22,6 +22,7 @@ import logging
 import os
 import subprocess
 import sys
+import threading
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from flask import Flask, jsonify, request
@@ -48,6 +49,7 @@ from src.goi_y_theo_noi_dung import (
     _to_int_or_none,
     get_business_now,
     get_business_today_ymd,
+    get_catalog_cache_ttl_sec,
     load_bookingone_catalog_from_mysql,
 )
 from src.tinh_khoang_cach import kiem_tra_toa_do
@@ -213,6 +215,7 @@ def _format_service_item(svc: Dict[str, Any]) -> Dict[str, Any]:
         "is_free": is_free,
         "is_paid": (pricing_type == "paid"),
         "included_in_room_rate": is_included,
+        "over_service_budget": bool(svc.get("over_service_budget", False)),
         "score": score_val if score_val is not None else 0.0,
         "suitability_score": score_val,
         "score_components": svc.get("diem_thanh_phan"),
@@ -231,6 +234,8 @@ def _format_service_item(svc: Dict[str, Any]) -> Dict[str, Any]:
 def _format_recommendation_item(
     item: Dict[str, Any],
     service_rec: Optional[Dict[str, Any]] = None,
+    budget_per_night: Optional[float] = None,
+    total_stay_budget: Optional[float] = None,
 ) -> Dict[str, Any]:
     """Chuẩn hóa cấu trúc JSON trả về cho từng loại phòng gợi ý."""
     dtp = item.get("diem_thanh_phan", {})
@@ -238,6 +243,26 @@ def _format_recommendation_item(
     rec_services = [_format_service_item(s) for s in svc_payload.get("goi_y_dich_vu", [])]
     included_services = [_format_service_item(s) for s in svc_payload.get("dich_vu_da_bao_gom", [])]
     is_bookable = bool(item.get("bookable", True))
+    actual_price = _to_float_or_none(item.get("gia_thuc_te_vnd"))
+    est_total = _to_float_or_none(item.get("tong_tien_du_kien_vnd"))
+    over_budget = False
+    over_budget_ratio: Optional[float] = None
+    over_budget_amount_vnd: Optional[float] = None
+    if budget_per_night is not None and budget_per_night > 0:
+        if est_total is not None and total_stay_budget is not None and total_stay_budget > 0:
+            if est_total > total_stay_budget:
+                over_budget = True
+                over_budget_ratio = round(est_total / total_stay_budget, 2)
+                over_budget_amount_vnd = round(est_total - total_stay_budget, 2)
+            else:
+                over_budget_amount_vnd = 0.0
+        elif actual_price is not None:
+            if actual_price > budget_per_night:
+                over_budget = True
+                over_budget_ratio = round(actual_price / budget_per_night, 2)
+                over_budget_amount_vnd = round(actual_price - budget_per_night, 2)
+            else:
+                over_budget_amount_vnd = 0.0
     return {
         "rank": item.get("thu_hang"),
         "hotel_id": item.get("ma_khach_san"),
@@ -253,6 +278,9 @@ def _format_recommendation_item(
         ),
         "actual_price_vnd": item.get("gia_thuc_te_vnd"),
         "estimated_total_vnd": item.get("tong_tien_du_kien_vnd"),
+        "over_budget": over_budget,
+        "over_budget_ratio": over_budget_ratio,
+        "over_budget_amount_vnd": over_budget_amount_vnd,
         "nightly_prices": item.get("chi_tiet_gia_tung_dem", []),
         "min_available_rooms": item.get("ton_phong_toi_thieu"),
         "raw_min_available_rooms": item.get("ton_phong_tho_toi_thieu"),
@@ -502,7 +530,10 @@ def load_live_price_runtime_stats_from_mysql(
     except ImportError:
         php_bin = DEFAULT_PHP_CLI if os.path.exists(DEFAULT_PHP_CLI) else "php"
         php_script = (
-            "$pdo = new PDO('mysql:host=' . $argv[1] . ';dbname=' . $argv[2] . ';charset=utf8mb4', $argv[3], $argv[4], "
+            "$dbPass = getenv('AI_DB_PASS'); "
+            "if ($dbPass === false || $dbPass === '') { $dbPass = getenv('MYSQL_PWD'); } "
+            "if ($dbPass === false) { $dbPass = ''; } "
+            "$pdo = new PDO('mysql:host=' . $argv[1] . ';dbname=' . $argv[2] . ';charset=utf8mb4', $argv[3], $dbPass, "
             "[PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_TIMEOUT => 3]);"
             "$pdo->exec(\"SET time_zone = '+07:00'\");"
             "$out = ["
@@ -514,14 +545,23 @@ def load_live_price_runtime_stats_from_mysql(
             "];"
             "echo json_encode($out, JSON_UNESCAPED_UNICODE);"
         )
-        proc = subprocess.run(
-            [php_bin, "-r", php_script, db_host, db_name, db_user, db_pass],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=6,
-            check=True,
-        )
+        bridge_env = os.environ.copy()
+        bridge_env["AI_DB_PASS"] = db_pass
+        bridge_env["MYSQL_PWD"] = db_pass
+        try:
+            proc = subprocess.run(
+                [php_bin, "-r", php_script, db_host, db_name, db_user],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                env=bridge_env,
+                timeout=6,
+                check=True,
+            )
+        except subprocess.CalledProcessError as exc:
+            raise RuntimeError(
+                f"MySQL live runtime stats bridge failed (db={db_name}, user={db_user}, exit_code={exc.returncode})"
+            ) from None
         raw_rows = json.loads(proc.stdout)
 
     meta = (raw_rows or {}).get("meta") or {}
@@ -590,6 +630,17 @@ def _build_unavailable_live_runtime_stats(reason: str = "database_unavailable") 
     }
 
 
+def _parse_bypass_cache_flag(value: Any) -> bool:
+    """Phân tích cờ tùy chọn `bypass_cache` (bool/int/str) từ query hoặc JSON payload."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        return value.strip().lower() in ("1", "true", "yes", "on")
+    return False
+
+
 def create_app(
     catalog_loader: Optional[Callable[[], Dict[str, Any]]] = None,
     allowed_origins: Optional[List[str]] = None,
@@ -617,13 +668,23 @@ def create_app(
         },
     )
 
+    using_default_catalog_loader = catalog_loader is None
+    using_default_service_loader = service_catalog_loader is None
     loader = catalog_loader or load_bookingone_catalog_from_mysql
     svc_loader = service_catalog_loader or load_service_catalog_from_mysql
     runtime_stats_loader = live_runtime_stats_loader or load_live_price_runtime_stats_from_mysql
 
-    def _load_catalog_safe() -> Dict[str, Any]:
+    _index_cache_lock = threading.Lock()
+    _cached_hybrid_entry: Dict[str, Any] = {"catalog_ref": None, "recommender": None}
+    _cached_service_entry: Dict[str, Any] = {"catalog_ref": None, "recommender": None}
+
+    def _load_catalog_safe(bypass_cache: bool = False) -> Dict[str, Any]:
         try:
-            data = loader()
+            data = (
+                load_bookingone_catalog_from_mysql(bypass_cache=bypass_cache)
+                if using_default_catalog_loader
+                else loader()
+            )
             if not isinstance(data, dict) or "rooms" not in data:
                 raise DatabaseConnectionError("Cấu trúc dữ liệu danh mục không hợp lệ.")
             return data
@@ -633,7 +694,7 @@ def create_app(
             logger.error("MySQL catalog load failed: %s", type(exc).__name__)
             raise DatabaseConnectionError("Không thể kết nối cơ sở dữ liệu hệ thống.") from exc
 
-    def _load_service_catalog_safe(raise_on_error: bool = False) -> Dict[str, Any]:
+    def _load_service_catalog_safe(raise_on_error: bool = False, bypass_cache: bool = False) -> Dict[str, Any]:
         empty_cat = {
             "services": [],
             "hotel_services": [],
@@ -643,7 +704,11 @@ def create_app(
             "active_late_checkout_bookings": [],
         }
         try:
-            data = svc_loader()
+            data = (
+                load_service_catalog_from_mysql(bypass_cache=bypass_cache)
+                if using_default_service_loader
+                else svc_loader()
+            )
             if not isinstance(data, dict):
                 return dict(empty_cat)
             return data
@@ -657,6 +722,30 @@ def create_app(
                 raise DatabaseConnectionError("Không thể kết nối cơ sở dữ liệu dịch vụ hệ thống.") from exc
             logger.warning("Service catalog load skipped (%s)", type(exc).__name__)
             return dict(empty_cat)
+
+    def _get_hybrid_recommender(catalog: Dict[str, Any], exclude_booking_id: int = 0) -> HybridRoomRecommender:
+        if exclude_booking_id > 0:
+            return HybridRoomRecommender(catalog_data=dict(catalog, exclude_booking_id=exclude_booking_id))
+        if not using_default_catalog_loader or get_catalog_cache_ttl_sec() <= 0.0:
+            return HybridRoomRecommender(catalog_data=catalog)
+        with _index_cache_lock:
+            if _cached_hybrid_entry["catalog_ref"] is catalog and _cached_hybrid_entry["recommender"] is not None:
+                return _cached_hybrid_entry["recommender"]
+            rec = HybridRoomRecommender(catalog_data=catalog)
+            _cached_hybrid_entry["catalog_ref"] = catalog
+            _cached_hybrid_entry["recommender"] = rec
+            return rec
+
+    def _get_service_recommender(service_catalog: Dict[str, Any]) -> ServiceRecommender:
+        if not using_default_service_loader or get_catalog_cache_ttl_sec() <= 0.0:
+            return ServiceRecommender(service_catalog=service_catalog)
+        with _index_cache_lock:
+            if _cached_service_entry["catalog_ref"] is service_catalog and _cached_service_entry["recommender"] is not None:
+                return _cached_service_entry["recommender"]
+            rec = ServiceRecommender(service_catalog=service_catalog)
+            _cached_service_entry["catalog_ref"] = service_catalog
+            _cached_service_entry["recommender"] = rec
+            return rec
 
     @app.errorhandler(404)
     def handle_not_found(_exc):
@@ -677,8 +766,9 @@ def create_app(
     @app.get("/api/health")
     def health_check():
         now_dt = get_business_now()
+        bypass_cache = _parse_bypass_cache_flag(request.args.get("bypass_cache"))
         try:
-            catalog = _load_catalog_safe()
+            catalog = _load_catalog_safe(bypass_cache=bypass_cache)
             return jsonify({
                 "status": "healthy",
                 "service": "BookingOne Hybrid Recommendation API",
@@ -691,6 +781,7 @@ def create_app(
                 "mysql_now": catalog.get("mysql_now"),
                 "mysql_curdate": catalog.get("mysql_curdate"),
                 "api_port": int(os.getenv("FLASK_PORT", "5000")),
+                "catalog_cache_ttl_sec": get_catalog_cache_ttl_sec(),
                 "total_room_types": len(catalog.get("rooms", [])),
                 "total_amenities": len(catalog.get("amenities", [])),
             }), 200
@@ -806,9 +897,10 @@ def create_app(
         else:
             return jsonify({"success": False, "error_code": "invalid_service_needs", "message": "service_needs phải là chuỗi hoặc mảng."}), 400
 
+        bypass_cache = _parse_bypass_cache_flag(payload.get("bypass_cache"))
         try:
-            catalog = _load_service_catalog_safe(raise_on_error=True)
-            result = ServiceRecommender(service_catalog=catalog).recommend_services(
+            catalog = _load_service_catalog_safe(raise_on_error=True, bypass_cache=bypass_cache)
+            result = _get_service_recommender(catalog).recommend_services(
                 ma_khach_san=hotel_id,
                 ma_loai_phong=room_type_id,
                 so_nguoi_lon=adults,
@@ -906,9 +998,10 @@ def create_app(
         if excl_err is not None:
             return excl_err
 
+        bypass_cache = _parse_bypass_cache_flag(payload.get("bypass_cache"))
         try:
-            catalog = _load_catalog_safe()
-            cb = ContentBasedRoomRecommender(catalog_data=catalog)
+            catalog = _load_catalog_safe(bypass_cache=bypass_cache)
+            cb = _get_hybrid_recommender(catalog, exclude_booking_id=0).content_recommender
         except DatabaseConnectionError:
             return jsonify({
                 "success": False,
@@ -1059,7 +1152,7 @@ def create_app(
         adults = payload.get("adults")
         children = payload.get("children", 0)
         rooms = payload.get("rooms", 1)
-        budget = payload.get("budget")
+        budget = payload.get("budget") if payload.get("budget") is not None else payload.get("budget_max")
         required_amenities = payload.get("required_amenities")
         preferred_amenities = payload.get("preferred_amenities")
         dest_lat = payload.get("dest_lat")
@@ -1162,18 +1255,28 @@ def create_app(
         radius_active = bool(radius_km is not None and radius_km > 0 and has_lat and has_lng)
 
         # 4. Nạp dữ liệu thực từ MySQL và gọi trực tiếp HybridRoomRecommender
+        bypass_cache = _parse_bypass_cache_flag(payload.get("bypass_cache"))
         try:
-            catalog = _load_catalog_safe()
-            catalog_for_req = (
-                dict(catalog, exclude_booking_id=excl_bk_id)
-                if excl_bk_id > 0
-                else catalog
-            )
-            recommender = HybridRoomRecommender(catalog_data=catalog_for_req)
+            catalog = _load_catalog_safe(bypass_cache=bypass_cache)
+            # [BC172 AI-P1-03] Từ chối ngày nhận phòng trong quá khứ (< hôm nay theo Asia/Ho_Chi_Minh) trên CSDL thực
+            stay_nights_chk, date_err_chk = _enumerate_stay_nights(checkin, checkout)
+            if not date_err_chk and stay_nights_chk and catalog.get("source_type") == "mysql":
+                today_ymd = get_business_today_ymd()
+                if checkin < today_ymd:
+                    return jsonify({
+                        "success": False,
+                        "status_code": "past_checkin_date",
+                        "error_code": "past_checkin_date",
+                        "message": f"Ngày nhận phòng ({checkin}) nằm trong quá khứ (< {today_ymd}). Vui lòng chọn từ hôm nay trở đi.",
+                        "server_date": today_ymd,
+                        "server_timezone": BUSINESS_TZ_NAME,
+                    }), 400
+
+            recommender = _get_hybrid_recommender(catalog, exclude_booking_id=excl_bk_id)
             req_mode = str(payload.get("mode", "auto")).strip().lower()
             if req_mode not in ("auto", "bookable", "reference"):
                 req_mode = "auto"
-            query_top_k = max(top_n, len(catalog_for_req.get("rooms", []))) if radius_active else top_n
+            query_top_k = max(top_n, len(catalog.get("rooms", []))) if radius_active else top_n
             result = recommender.recommend(
                 ngay_nhan=checkin,
                 ngay_tra=checkout,
@@ -1243,9 +1346,9 @@ def create_app(
                     f"trong bán kính {radius_label} km theo mô hình Hybrid."
                 )
 
-        service_catalog = _load_service_catalog_safe()
+        service_catalog = _load_service_catalog_safe(bypass_cache=bypass_cache)
         has_any_service_data = bool(service_catalog.get("services")) and bool(service_catalog.get("hotel_services"))
-        service_recommender = ServiceRecommender(service_catalog=service_catalog)
+        service_recommender = _get_service_recommender(service_catalog)
         hybrid_result_for_services = dict(result, goi_y=raw_items) if radius_active else result
         services_by_room = service_recommender.recommend_for_hybrid_result(
             hybrid_result=hybrid_result_for_services,
@@ -1261,17 +1364,19 @@ def create_app(
             exclude_booking_id=excl_bk_id,
         )
 
+        nights_cnt = int(result.get("so_dem", 0) or 0)
+        budget_float = _to_float_or_none(budget) if budget is not None and str(budget).strip() != "" else None
+        total_stay_budget = round(budget_float * max(1, nights_cnt) * max(1, rooms_cnt), 2) if (budget_float is not None and budget_float > 0) else None
+
         formatted_items = [
             _format_recommendation_item(
                 it,
                 services_by_room.get(int(it["ma_loai_phong"])) if it.get("ma_loai_phong") is not None else None,
+                budget_per_night=budget_float,
+                total_stay_budget=total_stay_budget,
             )
             for it in raw_items
         ]
-
-        nights_cnt = int(result.get("so_dem", 0) or 0)
-        budget_float = _to_float_or_none(budget) if budget is not None and str(budget).strip() != "" else None
-        total_stay_budget = round(budget_float * max(1, nights_cnt) * max(1, rooms_cnt), 2) if (budget_float is not None and budget_float > 0) else None
 
         late_checkout_blocked_rooms = [
             x for x in result.get("loai_bo_chi_tiet", [])
@@ -1496,5 +1601,21 @@ def create_app(
 app = create_app()
 
 if __name__ == "__main__":
+    host = os.getenv("FLASK_HOST", "127.0.0.1").strip() or "127.0.0.1"
     port = int(os.getenv("FLASK_PORT", "5000"))
-    app.run(host="127.0.0.1", port=port, debug=False)
+    threads = max(1, int(os.getenv("WAITRESS_THREADS", "8")))
+    if os.getenv("FLASK_USE_WERKZEUG_DEV", "0").strip() != "1":
+        try:
+            from waitress import serve as waitress_serve  # type: ignore
+
+            logger.info(
+                "Starting BookingOne AI production WSGI server via Waitress on %s:%d (threads=%d)",
+                host,
+                port,
+                threads,
+            )
+            waitress_serve(app, host=host, port=port, threads=threads, ident="BookingOne-AI")
+            sys.exit(0)
+        except ImportError:
+            logger.warning("waitress not installed; falling back to Flask Werkzeug server")
+    app.run(host=host, port=port, debug=False)

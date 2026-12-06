@@ -18,7 +18,11 @@ seaborn>=0.12.0            # Statistical data visualization
 # REST API
 flask>=3.0.0               # Flask web framework
 flask-cors>=4.0.0          # CORS policy for BookingOne frontend
+waitress>=3.0.0            # Production multi-threaded WSGI server for Windows (replaces Werkzeug dev server)
 requests>=2.31.0           # HTTP client for API integration testing
+
+# Database (read-only MySQL access via bookingone_ai_ro)
+pymysql>=1.1.0             # Pure-Python MySQL driver (primary DB connector; avoids CLI subprocess overhead)
 
 # Optional: Testing
 # pytest>=7.4.0            # Uncomment if you want to add unit tests

@@ -1,29 +1,25 @@
-# BOOKINGONE — PROJECT HANDOFF (BC171)
+# BOOKINGONE — AUTONOMOUS DIRECTOR HANDOFF (BC172 CHECKPOINT)
 
 ## 1. Current State & Locked Runtime
-- **Branch / Checkpoint:** `main` (BC171 local commit pending SHA stamp; `0` remotes, `0` push).
-- **Sole Database:** MariaDB `10.4.32` `:3306` `ql_datphongkhachsan` (`14` DBs, `0` test/demo, `60` tables, `3` views, `74` FKs, `+07:00`).
-- **Live Services:** Apache `:80` (`http://localhost/BookingOne/`, `bookingone_app`), Flask AI `:5000` (`bookingone_ai_ro`, `52/52 pytest PASSED`), 2 Windows Scheduled Tasks (`1,181/1,181 completed`, `0 failed`).
-- **Live Data:** `DATPHONG=132` (`102` non-cancelled), `THANHTOAN=131`, `EMAIL_LOG=20/20 sent`, `#655=da_huy` (auto-expired `00:43:02`, `PHONG_TON #770=0/8`).
+- **Branch / Status:** `main` (BC172 checkpoint; `0` remotes, `0` push) | **`IN_PROGRESS_WITH_EXTERNAL_BLOCKERS`** | **`NOT_OWNER_ACCEPTED`**.
+- **Sole DB:** MariaDB `10.4.32` `:3306` `ql_datphongkhachsan` (`14` DBs, `0` test/demo, `68` tables, `3` views, `213` indexes, `74` FKs, `+07:00`, `0` hanging stock, `0` DB pollution).
+- **Live Services:** Apache `:80` (`http://localhost/BookingOne/`, `bookingone_app`), **Waitress 3.0.2 WSGI** `:5000` (`bookingone_ai_ro`, `pymysql`, `Server: BookingOne-AI`, `56/56 pytest`), silent Scheduled Tasks (`run_hidden.vbs`, `1,305/1,305 completed`, `0` failed).
 - **Thesis Docs (`docs/thesis_final/`):** `PAUSED` (`DRAFT_BASELINE_PENDING_PRODUCT_FINALIZATION`, `0` diff).
 
-## 2. Progress & Independent QA Verdict
-- **Software Progress (22 fixed weights):** `87.23% -> 90.78% (BC169) -> 92.12% (BC170) -> 93.19% (BC171)` (`+1.07%` vs BC170).
-- **Independent `QA_DIRECTOR` (`qa-director-171`):** **`QA_ACCEPTED_WITH_EXTERNAL_BLOCKERS`** | **`NOT_OWNER_ACCEPTED`**.
-- **30 Original Gates (`G01..G30`):** `27 PASS`, `1 PASS_WITH_DOCUMENTED_LIMITATION` (`G20` VND ML `CHUA_DU_DU_LIEU`), `2 BLOCKED_EXTERNAL` (`G10` Live VNPAY IPN/QueryDR S2S; `G25` Commercial Go-Live), `0 FAIL`.
-- **Function Inventory (`FULL_FUNCTION_INVENTORY.json`):** `56` real functions (`54` `PASS_E2E_VERIFIED`, `2` `PASS_PARTIAL_EXTERNAL_BLOCKED`), `2` BC170 audit items cleanly separated.
+## 2. Authoritative Independent QA Metrics (`qa-director-172` & `qa-director-w4`)
+- **42 Mandatory Gates (`GATE 01..42`):** **`25 PASS` | `12 PARTIAL_IMPLEMENTATION` | `5 BLOCKED_EXTERNAL` | `0 FAIL`**.
+- **145 Atomic Owner Word Requirements:** **`99 PASS_E2E_VERIFIED` + `9 FIXED_AND_RETESTED` (`108/145 = 74.48%`)**, `22 PARTIAL`, `5 IMPL_NOT_VERIFIED`, **`2 NOT_IMPLEMENTED`** (`WR-BOOK-002`, `WR-HA-002`), `4 BLOCKED_EXTERNAL`, `4 NEED_OWNER_DECISION`, **`0 FAIL`**.
+- **Software Progress (22 fixed weights):** `87.23% -> 90.78% -> 92.12% -> 93.19% -> 95.15%` (`+1.96%`).
+- **Verdicts:** `THESIS_DEFENSE_READY=READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS` | `TECHNICALLY_PRODUCTION_READY=NOT_YET_MET` | `COMMERCIAL_GOLIVE_READY=BLOCKED_EXTERNAL_COMMERCIAL_SCOPE` | **Section XXXI Final PDF (`172_...pdf`): `PROHIBITED` (intentionally NOT exported prematurely)**.
 
-## 3. BC171 Verified Fixes (13 Product Files)
-- **VNPAY (`vnpay-functions.php`, `vnpay-return.php`, `dat-phong-thanh-cong.php`):** Auto-calls VNPAY 2.1.0 `queryVnpayTransactionDr()`, propagates Criterion 9 `late_reconciliation_required`, 3/3 rollback closure tests PASS (`0` DB pollution), proved Sandbox QueryDR returns `vnp_ResponseCode=99` server-side (`BLOCKED_EXTERNAL`).
-- **Mobile `390x844` & UX (`tim-kiem.php`, `index.php`, `destination-map-picker.php`, `footer.php`, `chi-tiet-don-dat-phong.php`):** Consistent Vietnamese `DD/MM/YYYY` dates, map card whitespace cut `200px->57px`, `44x44` Chat FAB, `#655` PMS label `Không áp dụng (đơn đã hủy)`.
-- **AI & Tests (`api_goi_y.py`, `test_bc165_ai_suite.py`):** Added honest `statistical_reference_vnd` (`is_ml_prediction=false`, `429,030/1,425,000/3,200,000 VNĐ`), exact live SQL pytest (`52/52`), 12/12 live scenarios PASS.
-- **Images (`anh1.png`, `phong1.png`, `phong3.png`):** Optimized 3 BC169-skipped misnamed-extension JPEGs saving `4,076.3 KB` (`-78.1%`).
+## 3. Major BC172 Completed Waves (Wave 1 -> Wave 4 + 5-AI QA)
+- **Security & Ops:** Closed `SEC-P0-01` IDOR PII 403, `SEC-P0-02` env host toggle, fail-closed VNPAY HMAC + advisory lock, Stored XSS `cam-nang.php`, `assets/images/.htaccess` + `IMAGE_LICENSES.json` 403, GD re-encoding, HTTP 429 rate-limit, security headers, `SECURITY_AUDIT_LOG`, `health.php`, `admin/he-thong/index.php`, `run_daily_backup.ps1`, `DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md`.
+- **Performance:** `pymysql` + `waitress 3.0.2` + 20s TTL cache + 13 composite indexes + 163 images (`-102.89 MB`): `/api/recommendations` `527->8.53ms` (`141.7 req/s`), `index.php` `661->76.39ms` (`70.4 req/s`), `96/96` concurrent 200 OK.
+- **AI & Word Features:** Full AI Room+Service E2E funnel (`goi-y-khach-san` -> `chi-tiet-khach-san` -> `ai_svc[]` Checkout -> 4 roles), real DB messaging (`TINNHAN_KHACHSAN`), tickets (`LIEN_HE_HOTRO`), passengers (`HANH_KHACH_LUU`), loyalty+redemption, `KHACH_O`, Email OTP, forced temp-pw, avatar/DOB/address, Front Desk incidentals & `LICHSU_LUUTRU`, `YEU_CAU_GIA_HAN`, HotelAdmin review reply/amenities/proof upload; 6/6 QA defects fixed & visually retested (45 BC172 PNGs).
 
-## 4. Open External & Owner Blockers (Non-Code)
-- `G10`: Live public VNPAY IPN webhook & Sandbox QueryDR S2S (`vnp_ResponseCode=99` external).
-- `G20`: VND ML dataset (`CHUA_DU_DU_LIEU`); `G25`: Commercial revenue `0 VNĐ` (outside thesis scope).
-- `CUST-11`: Live interactive Google OAuth consent (redirect & CSRF/cancel guards PASS); `OA-07`: Owner decision on cash `#3/#4`.
+## 4. Open Engineering & External Blockers
+- **Code (2 Word items + server ops):** `WR-BOOK-002` multi-room-type cart, `WR-HA-002` physical room inventory, partner-onboarding `Bat_Buoc_Doi_Mat_Khau=1`, server OPcache/gzip/MariaDB tuning & off-host restore drill.
+- **External/Owner (`5 BLOCKED_EXTERNAL` Gates):** `GATE 16` VND ML data, `GATE 24/25` VNPAY live S2S `99`/HTTPS IPN/Prod, `GATE 28` live interactive Google OAuth, `GATE 19/42` commercial photo rights/contracts/MOIT legal/domain/SSL/`OA-07` `#3/#4`.
 
-## 5. Next Step for Owner / Next Session
-- Read sole BC171 PDF in `D:\Do_An_Tot_Nghiep	ổng hợp các thống kê báo cáoy_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf`.
-- Decide `OWNER_ACCEPTED` (and `OA-07` `#3/#4`) before unpausing `docs/thesis_final/`.
+## 5. Next Session Entry Point
+- Read `docs/project_control/NEXT_ACTIONS.md`, `evidence/bc172/06_roleplay_qa/qa_director_bc172_42_gates.json`, and `docs/project_control/COMMERCIAL_READINESS_MATRIX.json` to resume directly without redoing Waves 1–4.

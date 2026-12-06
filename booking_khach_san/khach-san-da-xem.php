@@ -141,7 +141,7 @@ include 'includes/navbar.php';
         <div class="favorite-card">
             <div class="fav-img-wrap">
                 <img src="<?= imageUrlKhachSan($ks['Anh_KS'], $ks['Ten_Khach_San'], $ks['Ten_Tinh_Thanh']) ?>"
-                     alt="<?= e($ks['Ten_Khach_San']) ?>">
+                     alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
                 <form method="POST" action="<?= BASE_URL ?>khach-san-da-xem.php" style="position:absolute;top:10px;right:10px;margin:0;" onsubmit="return confirm('Xóa khách sạn này khỏi lịch sử đã xem?');">
                     <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
                     <input type="hidden" name="action" value="remove_item">

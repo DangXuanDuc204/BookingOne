@@ -78,29 +78,93 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     } elseif ($size <= 0 || $size > 5 * 1024 * 1024) {
                         $res = ['success' => false, 'http_status' => 400, 'message' => 'Kích thước ảnh không được vượt quá 5MB.'];
                     } else {
-                        $imgInfo = @getimagesize($tmp);
-                        $mime = (string)($imgInfo['mime'] ?? '');
+                        // [BC172 / IMG-P0-02 / SEC-P1-06] Strict finfo MIME whitelist + 4096x4096 dimension cap + GD re-encoding (strips EXIF & embedded payloads)
                         $extMap = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-                        if (!$imgInfo || !isset($extMap[$mime])) {
-                            $res = ['success' => false, 'http_status' => 400, 'message' => 'Chỉ chấp nhận tệp ảnh JPG, PNG hoặc WEBP thực tế.'];
-                        } else {
-                            $dirRel = 'assets/images/rooms/room_' . str_pad((string)$rid, 3, '0', STR_PAD_LEFT);
-                            $dirAbs = __DIR__ . '/../../' . $dirRel;
-                            if (!is_dir($dirAbs)) {
-                                @mkdir($dirAbs, 0775, true);
+                        $finfoMime = '';
+                        if (function_exists('finfo_open')) {
+                            $finfo = @finfo_open(FILEINFO_MIME_TYPE);
+                            if ($finfo !== false) {
+                                $finfoMime = (string)@finfo_file($finfo, $tmp);
+                                @finfo_close($finfo);
                             }
-                            $fname  = 'upload_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.' . $extMap[$mime];
-                            $relUrl = $dirRel . '/' . $fname;
-                            if (@move_uploaded_file($tmp, $dirAbs . '/' . $fname)) {
-                                $setPrim = !empty($_POST['la_anh_chinh']) ? 1 : 0;
-                                if ($setPrim === 1) {
-                                    $db->prepare('UPDATE ANH_LOAI_PHONG SET La_Anh_Chinh = 0 WHERE Ma_Loai_Phong = :rid')->execute([':rid' => $rid]);
-                                }
-                                $db->prepare('INSERT INTO ANH_LOAI_PHONG (Ma_Loai_Phong, Duong_Dan_Anh, La_Anh_Chinh, Thu_Tu_Hien_Thi) VALUES (:rid, :p, :prim, 0)')
-                                   ->execute([':rid' => $rid, ':p' => $relUrl, ':prim' => $setPrim]);
-                                $res = ['success' => true, 'http_status' => 200, 'message' => 'Đã tải lên ảnh mới cho loại phòng #' . $rid . '.'];
+                        }
+                        $imgInfo = @getimagesize($tmp);
+                        $imgW    = (int)($imgInfo[0] ?? 0);
+                        $imgH    = (int)($imgInfo[1] ?? 0);
+                        $imgMime = (string)($imgInfo['mime'] ?? '');
+
+                        if ($finfoMime === '' || !isset($extMap[$finfoMime])) {
+                            $res = ['success' => false, 'http_status' => 400, 'message' => 'Chỉ chấp nhận tệp ảnh JPG, PNG hoặc WEBP hợp lệ (kiểm tra định dạng thực tế finfo).'];
+                        } elseif (!$imgInfo || $imgMime !== $finfoMime) {
+                            $res = ['success' => false, 'http_status' => 400, 'message' => 'Nội dung ảnh không khớp định dạng hoặc tệp ảnh bị lỗi.'];
+                        } elseif ($imgW <= 0 || $imgH <= 0 || $imgW > 4096 || $imgH > 4096) {
+                            $res = ['success' => false, 'http_status' => 400, 'message' => 'Kích thước điểm ảnh vượt giới hạn cho phép (tối đa 4096×4096 px).'];
+                        } elseif (!extension_loaded('gd')) {
+                            $res = ['success' => false, 'http_status' => 500, 'message' => 'Máy chủ chưa kích hoạt thư viện GD để xử lý an toàn tệp ảnh.'];
+                        } else {
+                            $srcImg = match ($finfoMime) {
+                                'image/jpeg' => @imagecreatefromjpeg($tmp),
+                                'image/png'  => @imagecreatefrompng($tmp),
+                                'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($tmp) : false,
+                                default      => false,
+                            };
+                            if ($srcImg === false) {
+                                $res = ['success' => false, 'http_status' => 400, 'message' => 'Không thể giải mã tệp ảnh. Tệp có thể bị hỏng hoặc không đúng định dạng ảnh thực tế.'];
                             } else {
-                                $res = ['success' => false, 'http_status' => 500, 'message' => 'Không thể lưu tệp ảnh lên máy chủ.'];
+                                $cleanImg = @imagecreatetruecolor($imgW, $imgH);
+                                if ($cleanImg === false) {
+                                    @imagedestroy($srcImg);
+                                    $res = ['success' => false, 'http_status' => 500, 'message' => 'Không thể khởi tạo bộ đệm xử lý ảnh trên máy chủ.'];
+                                } else {
+                                    if ($finfoMime === 'image/png' || $finfoMime === 'image/webp') {
+                                        imagealphablending($cleanImg, false);
+                                        imagesavealpha($cleanImg, true);
+                                        $transparent = imagecolorallocatealpha($cleanImg, 0, 0, 0, 127);
+                                        imagefilledrectangle($cleanImg, 0, 0, $imgW, $imgH, $transparent);
+                                    }
+                                    imagecopy($cleanImg, $srcImg, 0, 0, 0, 0, $imgW, $imgH);
+                                    @imagedestroy($srcImg);
+
+                                    $dirRel = 'assets/images/rooms/room_' . str_pad((string)$rid, 3, '0', STR_PAD_LEFT);
+                                    $dirAbs = __DIR__ . '/../../' . $dirRel;
+                                    if (!is_dir($dirAbs)) {
+                                        @mkdir($dirAbs, 0775, true);
+                                    }
+                                    $fname    = 'upload_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $extMap[$finfoMime];
+                                    $destPath = $dirAbs . '/' . $fname;
+                                    $relUrl   = $dirRel . '/' . $fname;
+
+                                    $savedOk = match ($finfoMime) {
+                                        'image/jpeg' => @imagejpeg($cleanImg, $destPath, 88),
+                                        'image/png'  => @imagepng($cleanImg, $destPath, 6),
+                                        'image/webp' => function_exists('imagewebp') ? @imagewebp($cleanImg, $destPath, 88) : false,
+                                        default      => false,
+                                    };
+                                    @imagedestroy($cleanImg);
+
+                                    if ($savedOk && is_file($destPath)) {
+                                        try {
+                                            $db->beginTransaction();
+                                            $setPrim = !empty($_POST['la_anh_chinh']) ? 1 : 0;
+                                            if ($setPrim === 1) {
+                                                $db->prepare('UPDATE ANH_LOAI_PHONG SET La_Anh_Chinh = 0 WHERE Ma_Loai_Phong = :rid')->execute([':rid' => $rid]);
+                                            }
+                                            $db->prepare('INSERT INTO ANH_LOAI_PHONG (Ma_Loai_Phong, Duong_Dan_Anh, La_Anh_Chinh, Thu_Tu_Hien_Thi) VALUES (:rid, :p, :prim, 0)')
+                                               ->execute([':rid' => $rid, ':p' => $relUrl, ':prim' => $setPrim]);
+                                            $db->commit();
+                                            $res = ['success' => true, 'http_status' => 200, 'message' => 'Đã kiểm duyệt định dạng, mã hóa lại an toàn (xóa EXIF) và tải lên ảnh mới cho loại phòng #' . $rid . '.'];
+                                        } catch (Throwable $e) {
+                                            if ($db->inTransaction()) {
+                                                $db->rollBack();
+                                            }
+                                            @unlink($destPath);
+                                            $res = ['success' => false, 'http_status' => 500, 'message' => 'Không thể lưu bản ghi ảnh vào cơ sở dữ liệu.'];
+                                        }
+                                    } else {
+                                        @unlink($destPath);
+                                        $res = ['success' => false, 'http_status' => 500, 'message' => 'Không thể mã hóa và lưu tệp ảnh lên máy chủ.'];
+                                    }
+                                }
                             }
                         }
                     }

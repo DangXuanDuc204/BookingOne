@@ -45,10 +45,9 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fromDate) || !preg_match('/^\d{4}-\d{2
 }
 
 $scopeOptions = boGetDataScopeOptions();
-$dataScope    = boNormalizeDataScope(
-    is_string($_GET['scope'] ?? null) ? $_GET['scope'] : null,
-    'operational'
-);
+$dataScope    = function_exists('boResolveScopeForRole')
+    ? boResolveScopeForRole(is_string($_GET['scope'] ?? null) ? $_GET['scope'] : null, $userRole, 'operational')
+    : boNormalizeDataScope(is_string($_GET['scope'] ?? null) ? $_GET['scope'] : null, 'operational');
 $scopeMeta = $scopeOptions[$dataScope];
 
 $targetIds = [];
@@ -64,6 +63,9 @@ $summary = [
     'orders_cancelled'           => 0,
     'cancel_rate'                => 0.0,
     'gross_booking'              => 0.0,
+    'valid_room_revenue'         => 0.0,
+    'valid_service_revenue'      => 0.0,
+    'service_bookings_count'     => 0,
     'paid_total'                 => 0.0,
     'refunded_total'             => 0.0,
     'net_collected'              => 0.0,
@@ -150,6 +152,24 @@ if (!empty($targetIds)) {
             $summary['cancel_rate'] = round(($summary['orders_cancelled'] / $summary['orders_total']) * 100, 1);
         }
     }
+
+    // [BC172 / AI-P1-02] Separate aggregated room vs service revenue split within exact same scope & dates
+    $stSvcSum = $db->prepare("
+        SELECT COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dpdv.Thanh_Tien ELSE 0 END), 0) AS valid_svc,
+               COUNT(DISTINCT CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dpdv.Ma_Dat_Phong END) AS svc_orders
+        FROM DATPHONG_DICHVU dpdv
+        JOIN DATPHONG dp ON dp.Ma_Dat_Phong = dpdv.Ma_Dat_Phong
+        JOIN KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
+        WHERE dp.Ma_Khach_San IN ({$inSql})
+          AND DATE(dp.Ngay_Tao) BETWEEN :f AND :t
+          AND {$dpScopeSql}
+    ");
+    $stSvcSum->execute([':f' => $fromDate, ':t' => $toDate]);
+    if ($rSvcSum = $stSvcSum->fetch(PDO::FETCH_ASSOC)) {
+        $summary['valid_service_revenue']  = round((float)$rSvcSum['valid_svc'], 2);
+        $summary['service_bookings_count'] = (int)$rSvcSum['svc_orders'];
+    }
+    $summary['valid_room_revenue'] = round(max(0.0, $summary['gross_booking'] - $summary['valid_service_revenue']), 2);
 
     $stPaid = $db->prepare("
         SELECT COALESCE(SUM(tt.So_Tien), 0)
@@ -401,6 +421,32 @@ if (!empty($targetIds)) {
     ]);
     $hotelBreakdown = $stBk->fetchAll(PDO::FETCH_ASSOC);
 
+    // [BC172 / AI-P1-02] Per-hotel DATPHONG_DICHVU split within identical scope & date window
+    $hotelSvcMap = [];
+    if (!empty($hotelBreakdown)) {
+        $stBkSvc = $db->prepare("
+            SELECT dp.Ma_Khach_San,
+                   COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dpdv.Thanh_Tien ELSE 0 END), 0) AS dich_vu_gia_tri
+            FROM DATPHONG_DICHVU dpdv
+            JOIN DATPHONG dp ON dp.Ma_Dat_Phong = dpdv.Ma_Dat_Phong
+            JOIN KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
+            WHERE dp.Ma_Khach_San IN ({$inSql})
+              AND DATE(dp.Ngay_Tao) BETWEEN :f AND :t
+              AND {$dpScopeSql}
+            GROUP BY dp.Ma_Khach_San
+        ");
+        $stBkSvc->execute([':f' => $fromDate, ':t' => $toDate]);
+        foreach ($stBkSvc->fetchAll(PDO::FETCH_ASSOC) as $_bsRow) {
+            $hotelSvcMap[(int)$_bsRow['Ma_Khach_San']] = round((float)$_bsRow['dich_vu_gia_tri'], 2);
+        }
+        foreach ($hotelBreakdown as &$_hbRow) {
+            $_hSvc = $hotelSvcMap[(int)$_hbRow['Ma_Khach_San']] ?? 0.0;
+            $_hbRow['dich_vu_gia_tri'] = $_hSvc;
+            $_hbRow['phong_gia_tri']   = round(max(0.0, (float)$_hbRow['tong_gia_tri'] - $_hSvc), 2);
+        }
+        unset($_hbRow);
+    }
+
     // Biểu đồ theo tháng: hợp nhất tháng có đơn, tháng có thanh toán và tháng có hoàn tiền theo đúng 6 phạm vi
     $monthMap = [];
     $stMonBook = $db->prepare("
@@ -523,7 +569,7 @@ if ($isCsvExport) {
     header('Content-Disposition: attachment; filename="Bao_Cao_Khach_San_' . $dataScope . '_' . date('Ymd_His') . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Pham_Vi_Du_Lieu', 'Ma_Khach_San', 'Ten_Khach_San', 'Trang_Thai', 'Tong_Don', 'Don_Hop_Le', 'Gia_Tri_Don_VND', 'Da_Thu_VND', 'Da_Hoan_VND', 'Thuc_Thu_Thuan_VND', 'Hoa_Hong_Du_Kien_VND', 'Hoa_Hong_Thuc_Nhan_VND', 'Con_Phai_Thu_VND']);
+    fputcsv($out, ['Pham_Vi_Du_Lieu', 'Ma_Khach_San', 'Ten_Khach_San', 'Trang_Thai', 'Tong_Don', 'Don_Hop_Le', 'Doanh_Thu_Phong_VND', 'Doanh_Thu_Dich_Vu_VND', 'Gia_Tri_Don_VND', 'Da_Thu_VND', 'Da_Hoan_VND', 'Thuc_Thu_Thuan_VND', 'Hoa_Hong_Du_Kien_VND', 'Hoa_Hong_Thuc_Nhan_VND', 'Con_Phai_Thu_VND']);
     foreach ($hotelBreakdown as $hb) {
         $net = max(0.0, (float)$hb['da_thu'] - (float)$hb['da_hoan']);
         fputcsv($out, [
@@ -533,6 +579,8 @@ if ($isCsvExport) {
             (string)$hb['Trang_Thai'],
             (int)$hb['so_don'],
             (int)$hb['don_hop_le'],
+            (float)($hb['phong_gia_tri'] ?? $hb['tong_gia_tri']),
+            (float)($hb['dich_vu_gia_tri'] ?? 0),
             (float)$hb['tong_gia_tri'],
             (float)$hb['da_thu'],
             (float)$hb['da_hoan'],
@@ -711,7 +759,7 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
         <div class="ha-grad-kpi ha-grad--blue">
             <div class="ha-grad-lbl">Tổng giá trị đơn hợp lệ (GMV)</div>
             <div class="ha-grad-val" style="font-size:19px"><?= formatPrice($summary['gross_booking']) ?></div>
-            <div class="ha-grad-sub">Còn phải thu: <?= formatPrice($summary['pending_receivable']) ?></div>
+            <div class="ha-grad-sub">Phòng: <?= formatPrice($summary['valid_room_revenue']) ?> · DV: <?= formatPrice($summary['valid_service_revenue']) ?></div>
         </div>
         <div class="ha-grad-kpi ha-grad--emerald">
             <div class="ha-grad-lbl">Thực thu thuần</div>
@@ -845,6 +893,8 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
                         <th>Khách sạn</th>
                         <th>Trạng thái</th>
                         <th style="text-align:center">Đơn hợp lệ / Tổng</th>
+                        <th style="text-align:right">Doanh thu phòng</th>
+                        <th style="text-align:right">Doanh thu dịch vụ</th>
                         <th style="text-align:right">Giá trị đơn</th>
                         <th style="text-align:right">Thực thu thuần</th>
                         <th style="text-align:right">Còn phải thu</th>
@@ -858,6 +908,8 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
                         $recH = (float)($hb['con_phai_thu'] ?? 0);
                         $hhDk = (float)($hb['hoa_hong'] ?? 0);
                         $hhTn = (float)($hb['hoa_hong_thuc_nhan'] ?? 0);
+                        $rmValH  = (float)($hb['phong_gia_tri'] ?? $hb['tong_gia_tri']);
+                        $svcValH = (float)($hb['dich_vu_gia_tri'] ?? 0);
                     ?>
                     <tr>
                         <td>
@@ -873,6 +925,8 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
                             <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('hotel', (string)$hb['Trang_Thai']) : e((string)$hb['Trang_Thai']) ?>
                         </td>
                         <td style="text-align:center;white-space:nowrap"><strong><?= (int)$hb['don_hop_le'] ?></strong> / <?= (int)$hb['so_don'] ?></td>
+                        <td style="text-align:right;white-space:nowrap"><?= formatPrice($rmValH) ?></td>
+                        <td style="text-align:right;white-space:nowrap;color:#0284c7;font-weight:700"><?= formatPrice($svcValH) ?></td>
                         <td style="text-align:right;white-space:nowrap;font-weight:700"><?= formatPrice((float)$hb['tong_gia_tri']) ?></td>
                         <td style="text-align:right;white-space:nowrap;font-weight:800;color:#059669"><?= formatPrice($netH) ?></td>
                         <td style="text-align:right;white-space:nowrap;font-weight:700;color:<?= $recH > 0 ? '#d97706' : '#64748b' ?>"><?= formatPrice($recH) ?></td>

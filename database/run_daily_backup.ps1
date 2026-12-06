@@ -1,0 +1,324 @@
+﻿<#
+.SYNOPSIS
+    BookingOne [BC172 GATE 36] - Automated Daily SQL Backup, Integrity & Retention Script.
+
+.DESCRIPTION
+    - Reads least-privilege credentials from `storage_secure_config/db_runtime.local.env`.
+    - Passes DB password EXCLUSIVELY via child-process `MYSQL_PWD` environment variable
+      (ZERO password in CLI arguments, process command line, stdout, or logs).
+    - Dumps `ql_datphongkhachsan` via `mysqldump.exe --single-transaction --routines --triggers --default-character-set=utf8mb4`.
+    - Verifies non-zero SQL file size AND trailing `-- Dump completed` marker.
+    - Computes SHA-256 checksum and writes structured manifest JSON (`*.manifest.json` + `latest_backup_manifest.json`).
+    - Hardens NTFS ACLs via `icacls.exe` (SYSTEM, Administrators, current operator only; inheritance disabled).
+    - Prunes ONLY automated daily backups older than `-RetentionDays` (default 14) strictly inside
+      `backups/automated_daily/` — NEVER touches manual `backups/bc*` snapshots.
+    - Appends a structured JSONL audit record to `storage/logs/daily_backup_scheduler.log`.
+#>
+
+[CmdletBinding()]
+param(
+    [ValidateRange(1, 365)]
+    [int]$RetentionDays = 14,
+
+    [string]$ProjectRoot = '',
+
+    [string]$EnvFile = '',
+
+    [string]$BackupDir = '',
+
+    [string]$MySqlDumpExe = 'C:\xampp\mysql\bin\mysqldump.exe',
+
+    [string]$LogFile = ''
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$sw = [System.Diagnostics.Stopwatch]::StartNew()
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+
+if ([string]::IsNullOrWhiteSpace($ProjectRoot)) {
+    $ProjectRoot = Split-Path -Parent $PSScriptRoot
+}
+$ProjectRoot = [System.IO.Path]::GetFullPath($ProjectRoot)
+
+if ([string]::IsNullOrWhiteSpace($EnvFile)) {
+    $EnvFile = Join-Path $ProjectRoot 'storage_secure_config\db_runtime.local.env'
+}
+if ([string]::IsNullOrWhiteSpace($BackupDir)) {
+    $BackupDir = Join-Path $ProjectRoot 'backups\automated_daily'
+}
+$BackupDir = [System.IO.Path]::GetFullPath($BackupDir)
+
+if ([string]::IsNullOrWhiteSpace($LogFile)) {
+    $LogFile = Join-Path $ProjectRoot 'storage\logs\daily_backup_scheduler.log'
+}
+
+# Safety rail: automated backup & retention pruning MUST stay strictly scoped under backups\automated_daily
+$expectedAutoRoot = [System.IO.Path]::GetFullPath((Join-Path $ProjectRoot 'backups\automated_daily'))
+if (-not ($BackupDir.Equals($expectedAutoRoot, [System.StringComparison]::OrdinalIgnoreCase) -or
+          $BackupDir.StartsWith($expectedAutoRoot + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase))) {
+    throw "SAFETY BLOCK: BackupDir must reside inside '$expectedAutoRoot' to protect manual pre-BC* backups (got: '$BackupDir')."
+}
+
+function Read-BookingOneEnvFile {
+    param([string]$Path)
+    $vars = @{}
+    if (-not (Test-Path -LiteralPath $Path)) {
+        throw "Database runtime env file not found: $Path"
+    }
+    foreach ($rawLine in (Get-Content -LiteralPath $Path -Encoding UTF8)) {
+        $line = ($rawLine -replace "^\uFEFF", '').Trim()
+        if ([string]::IsNullOrEmpty($line) -or $line.StartsWith('#') -or ($line.IndexOf('=') -lt 1)) {
+            continue
+        }
+        $parts = $line.Split('=', 2)
+        $k = $parts[0].Trim()
+        $v = $parts[1].Trim().Trim('"').Trim("'")
+        if (-not [string]::IsNullOrEmpty($k)) {
+            $vars[$k] = $v
+        }
+    }
+    return $vars
+}
+
+function Protect-BookingOnePathAcl {
+    param(
+        [string]$TargetPath,
+        [bool]$IsDirectory = $false
+    )
+    $currentUser = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $perm = if ($IsDirectory) { '(OI)(CI)(F)' } else { '(F)' }
+    $icaclsArgs = @(
+        $TargetPath,
+        '/inheritance:r',
+        '/grant:r',
+        "NT AUTHORITY\SYSTEM:$perm",
+        "BUILTIN\Administrators:$perm",
+        "${currentUser}:$perm"
+    )
+    $out = & icacls.exe @icaclsArgs 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "icacls failed for '$TargetPath' (exit=$LASTEXITCODE): $(($out | Out-String).Trim())"
+    }
+    return $true
+}
+
+function Write-BackupAuditLog {
+    param([hashtable]$Entry)
+    try {
+        $logParent = Split-Path -Parent $LogFile
+        if (-not [string]::IsNullOrEmpty($logParent) -and -not (Test-Path -LiteralPath $logParent)) {
+            New-Item -ItemType Directory -Path $logParent -Force | Out-Null
+        }
+        $jsonLine = ($Entry | ConvertTo-Json -Compress -Depth 6) + [Environment]::NewLine
+        [System.IO.File]::AppendAllText($LogFile, $jsonLine, $utf8NoBom)
+    } catch {
+        # Best-effort logging; never mask primary exit status
+    }
+}
+
+function Test-DumpCompletedTail {
+    param([string]$FilePath)
+    $fs = [System.IO.File]::Open($FilePath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+    try {
+        $len = $fs.Length
+        if ($len -le 0) { return $false }
+        $readBytes = [int][Math]::Min([long]8192, $len)
+        $fs.Seek(-$readBytes, [System.IO.SeekOrigin]::End) | Out-Null
+        $buf = New-Object byte[] $readBytes
+        $actual = $fs.Read($buf, 0, $readBytes)
+        $tailText = [System.Text.Encoding]::UTF8.GetString($buf, 0, $actual)
+        return ($tailText -match '(?m)^--\s+Dump completed')
+    } finally {
+        $fs.Dispose()
+    }
+}
+
+$dumpFile = $null
+$manifestFile = $null
+$dbName = 'ql_datphongkhachsan'
+$dbHost = '127.0.0.1'
+$dbUser = ''
+
+try {
+    $envVars = Read-BookingOneEnvFile -Path $EnvFile
+    $dbHost = if ($envVars.ContainsKey('DB_HOST') -and -not [string]::IsNullOrWhiteSpace($envVars['DB_HOST'])) { $envVars['DB_HOST'] } else { '127.0.0.1' }
+    $dbName = if ($envVars.ContainsKey('DB_NAME') -and -not [string]::IsNullOrWhiteSpace($envVars['DB_NAME'])) { $envVars['DB_NAME'] } else { 'ql_datphongkhachsan' }
+    $dbUser = if ($envVars.ContainsKey('DB_USER')) { $envVars['DB_USER'] } else { '' }
+    $dbPass = if ($envVars.ContainsKey('DB_PASS')) { $envVars['DB_PASS'] } else { '' }
+
+    if ([string]::IsNullOrWhiteSpace($dbUser)) {
+        throw "DB_USER is missing in '$EnvFile'."
+    }
+    if (-not (Test-Path -LiteralPath $MySqlDumpExe)) {
+        $cmdFallback = Get-Command mysqldump -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($null -ne $cmdFallback -and $cmdFallback.Source) {
+            $MySqlDumpExe = $cmdFallback.Source
+        } else {
+            throw "mysqldump.exe not found at '$MySqlDumpExe'."
+        }
+    }
+
+    if (-not (Test-Path -LiteralPath $BackupDir)) {
+        New-Item -ItemType Directory -Path $BackupDir -Force | Out-Null
+    }
+    Protect-BookingOnePathAcl -TargetPath $BackupDir -IsDirectory $true | Out-Null
+
+    $now = Get-Date
+    $tsStamp = $now.ToString('yyyyMMdd_HHmmss')
+    $backupId = "automated_daily_$tsStamp"
+    $dumpFileName = "${dbName}_${tsStamp}.sql"
+    $manifestFileName = "${dbName}_${tsStamp}.manifest.json"
+    $dumpFile = Join-Path $BackupDir $dumpFileName
+    $manifestFile = Join-Path $BackupDir $manifestFileName
+    $latestManifestFile = Join-Path $BackupDir 'latest_backup_manifest.json'
+
+    $dumpFlagsDisplay = '--single-transaction --routines --triggers --default-character-set=utf8mb4'
+
+    # Execute mysqldump with MYSQL_PWD injected ONLY into the child process environment (ZERO CLI password args)
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $MySqlDumpExe
+    $psi.Arguments = "--host=`"$dbHost`" --user=`"$dbUser`" --single-transaction --routines --triggers --default-character-set=utf8mb4 --result-file=`"$dumpFile`" `"$dbName`""
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.EnvironmentVariables['MYSQL_PWD'] = $dbPass
+
+    $proc = New-Object System.Diagnostics.Process
+    $proc.StartInfo = $psi
+    $proc.Start() | Out-Null
+    $stdoutTask = $proc.StandardOutput.ReadToEndAsync()
+    $stderrTask = $proc.StandardError.ReadToEndAsync()
+    $proc.WaitForExit()
+    $dumpExitCode = $proc.ExitCode
+    $dumpStderr = ($stderrTask.Result).Trim()
+    $null = $stdoutTask.Result
+    $proc.Dispose()
+    $psi.EnvironmentVariables.Remove('MYSQL_PWD')
+
+    if ($dumpExitCode -ne 0) {
+        if ($dumpFile -and (Test-Path -LiteralPath $dumpFile)) {
+            Remove-Item -LiteralPath $dumpFile -Force -ErrorAction SilentlyContinue
+        }
+        $safeErr = ($dumpStderr -replace [regex]::Escape($dbPass), '***')
+        throw "mysqldump failed with exit code ${dumpExitCode}: $safeErr"
+    }
+
+    if (-not (Test-Path -LiteralPath $dumpFile)) {
+        throw "mysqldump exited 0 but output file was not created: $dumpFile"
+    }
+    $dumpInfo = Get-Item -LiteralPath $dumpFile
+    $dumpBytes = [long]$dumpInfo.Length
+    if ($dumpBytes -le 0) {
+        Remove-Item -LiteralPath $dumpFile -Force -ErrorAction SilentlyContinue
+        throw "Dump file is empty (0 bytes): $dumpFile"
+    }
+
+    $dumpCompletedOk = Test-DumpCompletedTail -FilePath $dumpFile
+    if (-not $dumpCompletedOk) {
+        Remove-Item -LiteralPath $dumpFile -Force -ErrorAction SilentlyContinue
+        throw "Dump integrity verification failed: missing trailing '-- Dump completed' marker in $dumpFileName"
+    }
+
+    $sha256 = (Get-FileHash -LiteralPath $dumpFile -Algorithm SHA256).Hash.ToLowerInvariant()
+    Protect-BookingOnePathAcl -TargetPath $dumpFile -IsDirectory $false | Out-Null
+
+    # Prune ONLY automated daily backup files older than $RetentionDays strictly inside backups\automated_daily
+    $cutoff = $now.AddDays(-$RetentionDays)
+    $prunedFiles = @()
+    $candidateOld = Get-ChildItem -LiteralPath $BackupDir -File -ErrorAction SilentlyContinue | Where-Object {
+        ($_.Name -like "${dbName}_*.sql" -or $_.Name -like "${dbName}_*.manifest.json") -and
+        ($_.FullName -ne $dumpFile) -and
+        ($_.FullName -ne $manifestFile) -and
+        ($_.LastWriteTime -lt $cutoff)
+    }
+    foreach ($oldItem in $candidateOld) {
+        Remove-Item -LiteralPath $oldItem.FullName -Force -ErrorAction Stop
+        $prunedFiles += $oldItem.Name
+    }
+
+    $sw.Stop()
+    $durationMs = [int]$sw.ElapsedMilliseconds
+    $relDumpPath = ("backups/automated_daily/$dumpFileName")
+    $relManifestPath = ("backups/automated_daily/$manifestFileName")
+
+    $manifest = [ordered]@{
+        ok                             = $true
+        backup_id                      = $backupId
+        backup_type                    = 'automated_daily'
+        created_at                     = $now.ToString('yyyy-MM-ddTHH:mm:ssK')
+        database                       = $dbName
+        dump_host                      = $dbHost
+        dump_user                      = $dbUser
+        env_source                     = 'storage_secure_config/db_runtime.local.env'
+        password_channel               = 'MYSQL_PWD_child_env_only'
+        dump_flags                     = $dumpFlagsDisplay
+        non_zero_size_verified         = $true
+        dump_completed_marker_verified = $true
+        acl_restricted                 = $true
+        retention_days                 = $RetentionDays
+        pruned_files_count             = $prunedFiles.Count
+        pruned_files                   = @($prunedFiles)
+        sql_dump                       = [ordered]@{
+            filename = $dumpFileName
+            rel_path = $relDumpPath
+            bytes    = $dumpBytes
+            sha256   = $sha256
+        }
+        manifest_rel_path              = $relManifestPath
+        duration_ms                    = $durationMs
+        exit_code                      = 0
+    }
+
+    $manifestJson = ($manifest | ConvertTo-Json -Depth 6) + [Environment]::NewLine
+    [System.IO.File]::WriteAllText($manifestFile, $manifestJson, $utf8NoBom)
+    [System.IO.File]::WriteAllText($latestManifestFile, $manifestJson, $utf8NoBom)
+    Protect-BookingOnePathAcl -TargetPath $manifestFile -IsDirectory $false | Out-Null
+    Protect-BookingOnePathAcl -TargetPath $latestManifestFile -IsDirectory $false | Out-Null
+
+    Write-BackupAuditLog -Entry @{
+        timestamp                      = $manifest.created_at
+        task                           = 'BookingOne_DailyBackup'
+        ok                             = $true
+        exit_code                      = 0
+        backup_id                      = $backupId
+        database                       = $dbName
+        dump_user                      = $dbUser
+        rel_path                       = $relDumpPath
+        bytes                          = $dumpBytes
+        sha256                         = $sha256
+        dump_completed_marker_verified = $true
+        acl_restricted                 = $true
+        retention_days                 = $RetentionDays
+        pruned_files_count             = $prunedFiles.Count
+        duration_ms                    = $durationMs
+    }
+
+    Write-Output $manifestJson.TrimEnd()
+    exit 0
+} catch {
+    $sw.Stop()
+    $errMsg = $_.Exception.Message
+    $failPayload = [ordered]@{
+        ok          = $false
+        backup_type = 'automated_daily'
+        created_at  = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ssK')
+        database    = $dbName
+        error       = $errMsg
+        duration_ms = [int]$sw.ElapsedMilliseconds
+        exit_code   = 1
+    }
+    Write-BackupAuditLog -Entry @{
+        timestamp   = $failPayload.created_at
+        task        = 'BookingOne_DailyBackup'
+        ok          = $false
+        exit_code   = 1
+        database    = $dbName
+        error       = $errMsg
+        duration_ms = $failPayload.duration_ms
+    }
+    Write-Output ($failPayload | ConvertTo-Json -Depth 4)
+    exit 1
+}

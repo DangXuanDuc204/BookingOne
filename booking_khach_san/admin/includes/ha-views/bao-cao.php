@@ -18,12 +18,18 @@ $gatewayRows = [];
 
 if (!empty($targetIds)) {
     $inSql = implode(',', array_map('intval', $targetIds));
+    $gwScopeFilter = '';
+    if (isset($dpScopeSql, $ttScopeSql) && $dpScopeSql !== '' && $ttScopeSql !== '') {
+        $gwScopeFilter = " AND {$dpScopeSql} AND {$ttScopeSql}";
+    }
     $stGw = $db->prepare("
         SELECT tt.Cong_Thanh_Toan, COUNT(*) AS cnt, COALESCE(SUM(tt.So_Tien), 0) AS total_amt
         FROM THANHTOAN tt
         JOIN DATPHONG dp ON dp.Ma_Dat_Phong = tt.Ma_Dat_Phong
+        JOIN KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
         WHERE dp.Ma_Khach_San IN ({$inSql})
           AND tt.Trang_Thai = 'thanh_cong'
+          {$gwScopeFilter}
           AND DATE(COALESCE(tt.Ngay_Thanh_Toan, dp.Ngay_Tao)) BETWEEN :f AND :t
         GROUP BY tt.Cong_Thanh_Toan
     ");
@@ -98,22 +104,42 @@ if ($summary['orders_total'] > 0) {
     </div>
     <?php else: ?>
 
-    <?php if (isset($dataScope) && function_exists('admRenderDataScopeSwitcher')): ?>
-    <?= admRenderDataScopeSwitcher(
-        (string)$dataScope,
-        BASE_URL . 'admin/khach-san/bao-cao.php',
-        ['hotel_id' => (int)$rawHotelId, 'from_date' => $fromDate, 'to_date' => $toDate],
-        [],
-        'scope'
-    ) ?>
+    <?php if (isset($dataScope, $scopeOptions) && is_array($scopeOptions)):
+        $partnerAllowedScopes = ['operational', 'sandbox', 'internal_thesis', 'commercial_verified'];
+    ?>
+    <div class="ha-pill-tabs" role="tablist" aria-label="Phạm vi dữ liệu báo cáo khách sạn">
+        <?php foreach ($partnerAllowedScopes as $_pSc):
+            if (!isset($scopeOptions[$_pSc])) continue;
+            $_pMeta = $scopeOptions[$_pSc];
+            $_pUrl  = BASE_URL . 'admin/khach-san/bao-cao.php?' . http_build_query([
+                'scope'     => $_pSc,
+                'hotel_id'  => (int)$rawHotelId,
+                'from_date' => $fromDate,
+                'to_date'   => $toDate,
+            ]);
+            $_pAct = ((string)$dataScope === $_pSc);
+        ?>
+        <a href="<?= e($_pUrl) ?>" class="ha-pill-tab <?= $_pAct ? 'is-active' : '' ?>" title="<?= e((string)$_pMeta['description']) ?>">
+            <span><?= e((string)$_pMeta['short_label']) ?></span>
+            <?php if (isset($scopeCounts[$_pSc])): ?>
+            <span class="ha-badge <?= $_pAct ? 'ha-badge--blue' : 'ha-badge--slate' ?>"><?= number_format((int)$scopeCounts[$_pSc]) ?> đơn</span>
+            <?php endif; ?>
+        </a>
+        <?php endforeach; ?>
+    </div>
     <?php endif; ?>
 
     <!-- 5 Vibrant Gradient KPI Cards (Exact Hinh 5.25 Palette) -->
+    <?php
+    $haValidRoomRev = (float)($summary['valid_room_revenue'] ?? $summary['gross_booking']);
+    $haValidSvcRev  = (float)($summary['valid_service_revenue'] ?? 0.0);
+    $haSvcOrderCnt  = (int)($summary['service_bookings_count'] ?? 0);
+    ?>
     <section class="ha-grad-grid-5">
         <div class="ha-grad-kpi ha-grad--blue">
             <div class="ha-grad-lbl">Tổng giá trị đơn hợp lệ</div>
             <div class="ha-grad-val" style="font-size:21px"><?= number_format($summary['gross_booking'], 0, ',', '.') ?></div>
-            <div class="ha-grad-sub">Còn phải thu: <?= formatPrice($summary['pending_receivable']) ?></div>
+            <div class="ha-grad-sub">Phòng <?= formatPrice($haValidRoomRev) ?> · DV <?= formatPrice($haValidSvcRev) ?></div>
         </div>
         <div class="ha-grad-kpi ha-grad--orange">
             <div class="ha-grad-lbl">Hoa hồng dự kiến</div>
@@ -134,6 +160,29 @@ if ($summary['orders_total'] > 0) {
             <div class="ha-grad-lbl">Thanh toán thành công</div>
             <div class="ha-grad-val"><?= number_format($payTxCount) ?></div>
             <div class="ha-grad-sub"><?= (int)($summary['review_count'] ?? 0) > 0 ? ('Đánh giá: ' . number_format((float)$summary['avg_rating'], 1) . '/' . ((float)$summary['avg_rating'] > 5.0 ? '10' : '5') . ' ★') : 'Chưa có đánh giá' ?></div>
+        </div>
+    </section>
+
+    <!-- [BC172 / AI-P1-02] Room vs Service Revenue Breakdown Strip -->
+    <section class="ha-card ha-card--tight">
+        <div class="ha-grid-3" style="gap:10px">
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Doanh thu Phòng (đơn hợp lệ)</div>
+                <div class="ha-field-val" style="font-size:17px;color:#0f172a"><?= formatPrice($haValidRoomRev) ?></div>
+                <div style="font-size:11.5px;color:#64748b">Còn phải thu: <?= formatPrice($summary['pending_receivable']) ?></div>
+            </div>
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Doanh thu Dịch vụ đi kèm (DATPHONG_DICHVU)</div>
+                <div class="ha-field-val" style="font-size:17px;color:#0284c7"><?= formatPrice($haValidSvcRev) ?></div>
+                <div style="font-size:11.5px;color:#64748b"><?= number_format($haSvcOrderCnt) ?> đơn có dịch vụ đi kèm trong kỳ</div>
+            </div>
+            <div class="ha-field-box">
+                <div class="ha-field-lbl">Tỷ trọng Dịch vụ / GMV hợp lệ</div>
+                <div class="ha-field-val" style="font-size:17px;color:#059669">
+                    <?= $summary['gross_booking'] > 0 ? number_format(($haValidSvcRev / $summary['gross_booking']) * 100, 1) : '0.0' ?>%
+                </div>
+                <div style="font-size:11.5px;color:#64748b">Thương mại xác minh: <?= formatPrice($classBreakdown['actual']['collected'] ?? 0) ?></div>
+            </div>
         </div>
     </section>
 
@@ -241,6 +290,8 @@ if ($summary['orders_total'] > 0) {
                         <th>Khách sạn</th>
                         <th>Trạng thái</th>
                         <th style="text-align:center">Booking hợp lệ / Tổng</th>
+                        <th style="text-align:right">Doanh thu phòng</th>
+                        <th style="text-align:right">Doanh thu dịch vụ</th>
                         <th style="text-align:right">Giá trị đơn</th>
                         <th style="text-align:right">Thực thu thuần</th>
                         <th style="text-align:right">Còn phải thu</th>
@@ -254,6 +305,8 @@ if ($summary['orders_total'] > 0) {
                         $recH = (float)($hb['con_phai_thu'] ?? 0);
                         $hhDk = (float)($hb['hoa_hong'] ?? 0);
                         $hhTn = (float)($hb['hoa_hong_thuc_nhan'] ?? 0);
+                        $rmValH  = (float)($hb['phong_gia_tri'] ?? $hb['tong_gia_tri']);
+                        $svcValH = (float)($hb['dich_vu_gia_tri'] ?? 0);
                     ?>
                     <tr>
                         <td>
@@ -269,6 +322,8 @@ if ($summary['orders_total'] > 0) {
                             <?= function_exists('haRenderEntityStatusBadge') ? haRenderEntityStatusBadge((string)$hb['Trang_Thai'], 'hotel') : '<span class="ha-badge ha-badge--green">' . e($hb['Trang_Thai']) . '</span>' ?>
                         </td>
                         <td style="text-align:center"><strong><?= (int)$hb['don_hop_le'] ?></strong> / <?= (int)$hb['so_don'] ?></td>
+                        <td style="text-align:right"><?= formatPrice($rmValH) ?></td>
+                        <td style="text-align:right;color:#0284c7;font-weight:700"><?= formatPrice($svcValH) ?></td>
                         <td style="text-align:right;font-weight:700"><?= formatPrice((float)$hb['tong_gia_tri']) ?></td>
                         <td style="text-align:right;font-weight:800;color:#059669"><?= formatPrice($netH) ?></td>
                         <td style="text-align:right;font-weight:700;color:<?= $recH > 0 ? '#d97706' : '#64748b' ?>"><?= formatPrice($recH) ?></td>

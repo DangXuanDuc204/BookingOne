@@ -45,7 +45,7 @@ include 'includes/navbar.php';
         <div class="favorite-card">
             <div class="fav-img-wrap">
                 <img src="<?= imageUrlKhachSan($ks['Anh_KS'], $ks['Ten_Khach_San'], $ks['Ten_Tinh_Thanh']) ?>"
-                     alt="<?= e($ks['Ten_Khach_San']) ?>">
+                     alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
                 <button class="fav-heart-btn active" data-id="<?= $ks['Ma_Khach_San'] ?>"
                         title="Bỏ yêu thích">
                     <i class="fa-solid fa-heart"></i>

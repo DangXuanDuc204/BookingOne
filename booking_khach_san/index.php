@@ -51,57 +51,157 @@ $stmtCityTabs = $db->query("
     SELECT tt.Ma_Tinh_Thanh, tt.Ten_Tinh_Thanh, COUNT(*) AS So_KS
     FROM KHACHSAN k
     JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
-    WHERE k.Trang_Thai IN ('active','reference') AND COALESCE(k.An_Danh_Muc_Chinh,0)=0
+    WHERE k.An_Danh_Muc_Chinh = 0 AND k.Trang_Thai IN ('active','reference')
     GROUP BY tt.Ma_Tinh_Thanh, tt.Ten_Tinh_Thanh
     ORDER BY So_KS DESC, tt.Ten_Tinh_Thanh ASC
     LIMIT 5
 ");
 $cityTabs = $stmtCityTabs->fetchAll();
 
-$hotelSelectSql = "
+// [BC172] Bulk-aggregated hotel catalog loader (eliminates 6 correlated subqueries x 7 query loops)
+$baseHotels = $db->query("
     SELECT k.Ma_Khach_San, k.Ma_Tinh_Thanh, k.Ten_Khach_San, k.Slug, tt.Ten_Tinh_Thanh,
-           k.So_Sao, k.Trang_Thai, k.Dia_Chi, k.Loai_Hinh,
-           (SELECT COUNT(*) FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = k.Ma_Khach_San AND lp.Trang_Thai = 'active') AS So_Loai_Phong,
-           (SELECT COUNT(*) FROM DANHGIA dg LEFT JOIN DATPHONG dp_rv ON dp_rv.Ma_Dat_Phong = dg.Ma_Dat_Phong WHERE dg.Ma_Khach_San = k.Ma_Khach_San AND dg.Trang_Thai = 'active' AND (dg.Ma_Dat_Phong IS NULL OR dp_rv.Trang_Thai_Dat_Phong = 'da_tra_phong')) AS So_Danh_Gia,
-           (SELECT ROUND(AVG(dg.So_Diem), 1) FROM DANHGIA dg LEFT JOIN DATPHONG dp_rv ON dp_rv.Ma_Dat_Phong = dg.Ma_Dat_Phong WHERE dg.Ma_Khach_San = k.Ma_Khach_San AND dg.Trang_Thai = 'active' AND (dg.Ma_Dat_Phong IS NULL OR dp_rv.Trang_Thai_Dat_Phong = 'da_tra_phong')) AS Diem_Danh_Gia,
-           (SELECT MIN(
-                CASE
-                    WHEN gp.Gia_Khuyen_Mai IS NOT NULL
-                     AND gp.Gia_Khuyen_Mai > 0
-                     AND gp.Gia_Khuyen_Mai < gp.Gia_Moi_Dem
-                    THEN gp.Gia_Khuyen_Mai
-                    ELSE gp.Gia_Moi_Dem
-                END
-            )
-            FROM LOAI_PHONG lp2
-            JOIN GIA_PHONG gp ON gp.Ma_Loai_Phong = lp2.Ma_Loai_Phong
-            WHERE k.Trang_Thai = 'active'
-              AND lp2.Ma_Khach_San = k.Ma_Khach_San
-              AND lp2.Trang_Thai = 'active'
-              AND gp.Trang_Thai = 'active'
-              AND gp.Gia_Moi_Dem > 0
-              AND (COALESCE(k.An_Danh_Muc_Chinh, 0) = 1 OR COALESCE(gp.Nguon_Cap_Nhat, 'legacy_seed') <> 'legacy_seed')
-              AND gp.Ngay_Ap_Dung = (
-                  SELECT MAX(gp3.Ngay_Ap_Dung)
-                  FROM GIA_PHONG gp3
-                  WHERE gp3.Ma_Loai_Phong = lp2.Ma_Loai_Phong
-                    AND gp3.Trang_Thai = 'active'
-                    AND gp3.Gia_Moi_Dem > 0
-                    AND (COALESCE(k.An_Danh_Muc_Chinh, 0) = 1 OR COALESCE(gp3.Nguon_Cap_Nhat, 'legacy_seed') <> 'legacy_seed')
-                    AND gp3.Ngay_Ap_Dung <= " . $db->quote($defaultCheckin) . "
-              )) AS Gia_Tu,
-           (SELECT a.Duong_Dan_Anh FROM ANH_KHACHSAN a
-            WHERE a.Ma_Khach_San = k.Ma_Khach_San AND a.La_Anh_Chinh = 1
-            ORDER BY a.Thu_Tu_Hien_Thi LIMIT 1) AS Anh_Chinh,
-           (SELECT a.Mo_Ta FROM ANH_KHACHSAN a
-            WHERE a.Ma_Khach_San = k.Ma_Khach_San AND a.La_Anh_Chinh = 1
-            ORDER BY a.Thu_Tu_Hien_Thi LIMIT 1) AS Anh_Chinh_Mo_Ta
+           k.So_Sao, k.Trang_Thai, k.Dia_Chi, k.Loai_Hinh, k.Noi_Bat
     FROM KHACHSAN k
     JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
-    WHERE k.Trang_Thai IN ('active', 'reference')
-      AND COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
-";
-$danhSachKSAll = $db->query($hotelSelectSql . " ORDER BY (So_Loai_Phong > 0) DESC, k.Noi_Bat DESC, k.So_Sao DESC, k.Ma_Khach_San ASC")->fetchAll();
+    WHERE k.An_Danh_Muc_Chinh = 0
+      AND k.Trang_Thai IN ('active', 'reference')
+")->fetchAll();
+
+$allPublicHotels = [];
+$allPublicHotelsById = [];
+if (!empty($baseHotels)) {
+    $roomCountMap = [];
+    foreach ($db->query("
+        SELECT Ma_Khach_San, COUNT(*) AS So_Loai_Phong
+        FROM LOAI_PHONG
+        WHERE Trang_Thai = 'active'
+        GROUP BY Ma_Khach_San
+    ")->fetchAll() as $rcRow) {
+        $roomCountMap[(int)$rcRow['Ma_Khach_San']] = (string)$rcRow['So_Loai_Phong'];
+    }
+
+    $reviewAggMap = [];
+    foreach ($db->query("
+        SELECT dg.Ma_Khach_San,
+               COUNT(*) AS So_Danh_Gia,
+               ROUND(AVG(dg.So_Diem), 1) AS Diem_Danh_Gia
+        FROM DANHGIA dg
+        LEFT JOIN DATPHONG dp_rv ON dp_rv.Ma_Dat_Phong = dg.Ma_Dat_Phong
+        WHERE dg.Trang_Thai = 'active'
+          AND (dg.Ma_Dat_Phong IS NULL OR dp_rv.Trang_Thai_Dat_Phong = 'da_tra_phong')
+        GROUP BY dg.Ma_Khach_San
+    ")->fetchAll() as $rvRow) {
+        $reviewAggMap[(int)$rvRow['Ma_Khach_San']] = [
+            'So_Danh_Gia'   => (string)$rvRow['So_Danh_Gia'],
+            'Diem_Danh_Gia' => $rvRow['Diem_Danh_Gia'],
+        ];
+    }
+
+    $minPriceMap = [];
+    $stmtMinPrice = $db->prepare("
+        SELECT lp2.Ma_Khach_San,
+               MIN(
+                   CASE
+                       WHEN gp.Gia_Khuyen_Mai IS NOT NULL
+                        AND gp.Gia_Khuyen_Mai > 0
+                        AND gp.Gia_Khuyen_Mai < gp.Gia_Moi_Dem
+                       THEN gp.Gia_Khuyen_Mai
+                       ELSE gp.Gia_Moi_Dem
+                   END
+               ) AS Gia_Tu
+        FROM (
+            SELECT Ma_Loai_Phong, MAX(Ngay_Ap_Dung) AS Max_Ngay
+            FROM GIA_PHONG
+            WHERE Trang_Thai = 'active'
+              AND Gia_Moi_Dem > 0
+              AND COALESCE(Nguon_Cap_Nhat, 'legacy_seed') <> 'legacy_seed'
+              AND Ngay_Ap_Dung <= :checkin_max
+            GROUP BY Ma_Loai_Phong
+        ) latest_gp
+        JOIN GIA_PHONG gp
+          ON gp.Ma_Loai_Phong = latest_gp.Ma_Loai_Phong
+         AND gp.Ngay_Ap_Dung = latest_gp.Max_Ngay
+         AND gp.Trang_Thai = 'active'
+         AND gp.Gia_Moi_Dem > 0
+         AND COALESCE(gp.Nguon_Cap_Nhat, 'legacy_seed') <> 'legacy_seed'
+        JOIN LOAI_PHONG lp2
+          ON lp2.Ma_Loai_Phong = gp.Ma_Loai_Phong
+         AND lp2.Trang_Thai = 'active'
+        GROUP BY lp2.Ma_Khach_San
+    ");
+    $stmtMinPrice->execute([':checkin_max' => $defaultCheckin]);
+    foreach ($stmtMinPrice->fetchAll() as $gpRow) {
+        $minPriceMap[(int)$gpRow['Ma_Khach_San']] = $gpRow['Gia_Tu'];
+    }
+
+    $coverAggMap = [];
+    foreach ($db->query("
+        SELECT Ma_Khach_San, Duong_Dan_Anh, Mo_Ta
+        FROM ANH_KHACHSAN
+        WHERE La_Anh_Chinh = 1
+        ORDER BY Ma_Khach_San ASC, Thu_Tu_Hien_Thi ASC, Ma_Anh ASC
+    ")->fetchAll() as $covRow) {
+        $covHid = (int)$covRow['Ma_Khach_San'];
+        if (!isset($coverAggMap[$covHid])) {
+            $coverAggMap[$covHid] = [
+                'Anh_Chinh'       => $covRow['Duong_Dan_Anh'],
+                'Anh_Chinh_Mo_Ta' => $covRow['Mo_Ta'],
+            ];
+        }
+    }
+
+    $sortableHotels = [];
+    foreach ($baseHotels as $bh) {
+        $hid  = (int)$bh['Ma_Khach_San'];
+        $soLp = $roomCountMap[$hid] ?? '0';
+        $rv   = $reviewAggMap[$hid] ?? ['So_Danh_Gia' => '0', 'Diem_Danh_Gia' => null];
+        $cov  = $coverAggMap[$hid] ?? ['Anh_Chinh' => null, 'Anh_Chinh_Mo_Ta' => null];
+        $gia  = ($bh['Trang_Thai'] === 'active' && array_key_exists($hid, $minPriceMap)) ? $minPriceMap[$hid] : null;
+
+        $row = [
+            'Ma_Khach_San'    => $bh['Ma_Khach_San'],
+            'Ma_Tinh_Thanh'   => $bh['Ma_Tinh_Thanh'],
+            'Ten_Khach_San'   => $bh['Ten_Khach_San'],
+            'Slug'            => $bh['Slug'],
+            'Ten_Tinh_Thanh'  => $bh['Ten_Tinh_Thanh'],
+            'So_Sao'          => $bh['So_Sao'],
+            'Trang_Thai'      => $bh['Trang_Thai'],
+            'Dia_Chi'         => $bh['Dia_Chi'],
+            'Loai_Hinh'       => $bh['Loai_Hinh'],
+            'So_Loai_Phong'   => $soLp,
+            'So_Danh_Gia'     => $rv['So_Danh_Gia'],
+            'Diem_Danh_Gia'   => $rv['Diem_Danh_Gia'],
+            'Gia_Tu'          => $gia,
+            'Anh_Chinh'       => $cov['Anh_Chinh'],
+            'Anh_Chinh_Mo_Ta' => $cov['Anh_Chinh_Mo_Ta'],
+        ];
+        $allPublicHotelsById[$hid] = $row;
+        $sortableHotels[] = [
+            'has_rooms' => ((int)$soLp > 0) ? 1 : 0,
+            'noi_bat'   => (int)($bh['Noi_Bat'] ?? 0),
+            'so_sao'    => (int)($bh['So_Sao'] ?? 0),
+            'id'        => $hid,
+            'row'       => $row,
+        ];
+    }
+
+    usort($sortableHotels, static function (array $a, array $b): int {
+        if ($a['has_rooms'] !== $b['has_rooms']) {
+            return $b['has_rooms'] <=> $a['has_rooms'];
+        }
+        if ($a['noi_bat'] !== $b['noi_bat']) {
+            return $b['noi_bat'] <=> $a['noi_bat'];
+        }
+        if ($a['so_sao'] !== $b['so_sao']) {
+            return $b['so_sao'] <=> $a['so_sao'];
+        }
+        return $a['id'] <=> $b['id'];
+    });
+    $allPublicHotels = array_column($sortableHotels, 'row');
+}
+
+$danhSachKSAll = $allPublicHotels;
 $homeHybrid = rankHotelsWithHybrid($danhSachKSAll, [
     'adults' => $defaultGuests, 'children' => 0, 'rooms' => $defaultRooms,
     'city' => '', 'required_amenities' => [],
@@ -110,10 +210,19 @@ $aiRecommendedHotels = !empty($homeHybrid['active']) ? array_slice($homeHybrid['
 $danhSachKSAll = !empty($homeHybrid['active']) ? array_slice($homeHybrid['hotels'], 0, 8) : array_slice($danhSachKSAll, 0, 8);
 
 $hotelsByCity = ['all' => $danhSachKSAll];
-$stmtCityKS = $db->prepare($hotelSelectSql . " AND k.Ma_Tinh_Thanh = :tid ORDER BY (So_Loai_Phong > 0) DESC, k.Noi_Bat DESC, k.So_Sao DESC, k.Ma_Khach_San ASC LIMIT 8");
+$cityBuckets = [];
 foreach ($cityTabs as $ct) {
-    $stmtCityKS->execute([':tid' => (int)$ct['Ma_Tinh_Thanh']]);
-    $hotelsByCity[(string)$ct['Ma_Tinh_Thanh']] = $stmtCityKS->fetchAll();
+    $cityBuckets[(string)$ct['Ma_Tinh_Thanh']] = [];
+}
+foreach ($allPublicHotels as $pubHotel) {
+    $tidKey = (string)$pubHotel['Ma_Tinh_Thanh'];
+    if (isset($cityBuckets[$tidKey]) && count($cityBuckets[$tidKey]) < 8) {
+        $cityBuckets[$tidKey][] = $pubHotel;
+    }
+}
+foreach ($cityTabs as $ct) {
+    $tidKey = (string)$ct['Ma_Tinh_Thanh'];
+    $hotelsByCity[$tidKey] = $cityBuckets[$tidKey];
 }
 
 // F. Khám phá loại hình lưu trú
@@ -121,10 +230,10 @@ $stmtTypes = $db->query("
     SELECT k.Loai_Hinh, COUNT(*) AS So_KS,
            (SELECT a.Duong_Dan_Anh FROM ANH_KHACHSAN a
             JOIN KHACHSAN k2 ON k2.Ma_Khach_San = a.Ma_Khach_San
-            WHERE k2.Loai_Hinh = k.Loai_Hinh AND k2.Trang_Thai IN ('active','reference') AND COALESCE(k2.An_Danh_Muc_Chinh,0)=0
+            WHERE k2.Loai_Hinh = k.Loai_Hinh AND k2.Trang_Thai IN ('active','reference') AND k2.An_Danh_Muc_Chinh = 0
             ORDER BY a.La_Anh_Chinh DESC, a.Thu_Tu_Hien_Thi ASC LIMIT 1) AS Anh_Dai_Dien
     FROM KHACHSAN k
-    WHERE k.Trang_Thai IN ('active','reference') AND COALESCE(k.An_Danh_Muc_Chinh,0)=0
+    WHERE k.An_Danh_Muc_Chinh = 0 AND k.Trang_Thai IN ('active','reference')
       AND k.Loai_Hinh IN ('Khách sạn','Resort','Homestay','Biệt thự','Căn hộ')
     GROUP BY k.Loai_Hinh
     HAVING So_KS > 0
@@ -136,21 +245,14 @@ $loaiHinhList = $stmtTypes->fetchAll();
 $guideCategories = getTravelGuideCategories();
 $travelGuides    = getPublishedTravelGuides($db, '', 4);
 
-// Khách sạn đã xem gần đây (chỉ hiển thị khi có lịch sử thực)
+// Khách sạn đã xem gần đây (chỉ hiển thị khi có lịch sử thực — tái sử dụng tập public catalog, 0 truy vấn bổ sung)
 $recentHotels = [];
 $recentIds = array_values(array_unique(array_filter(array_map('intval', (array)($_SESSION['recently_viewed'] ?? [])), static fn($v) => $v > 0)));
 if (!empty($recentIds)) {
     $recentIds = array_slice($recentIds, 0, 4);
-    $recentPlaceholders = implode(',', array_fill(0, count($recentIds), '?'));
-    $recentStmt = $db->prepare($hotelSelectSql . " AND k.Ma_Khach_San IN ($recentPlaceholders)");
-    $recentStmt->execute($recentIds);
-    $recentMap = [];
-    foreach ($recentStmt->fetchAll() as $recentRow) {
-        $recentMap[(int)$recentRow['Ma_Khach_San']] = $recentRow;
-    }
     foreach ($recentIds as $recentId) {
-        if (isset($recentMap[$recentId])) {
-            $recentHotels[] = $recentMap[$recentId];
+        if (isset($allPublicHotelsById[$recentId])) {
+            $recentHotels[] = $allPublicHotelsById[$recentId];
         }
     }
 }

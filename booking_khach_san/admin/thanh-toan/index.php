@@ -10,6 +10,9 @@ require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/payment-functions.php';
 require_once __DIR__ . '/../../includes/hotel-management-functions.php';
+if (is_file(__DIR__ . '/../../includes/vnpay-functions.php')) {
+    require_once __DIR__ . '/../../includes/vnpay-functions.php';
+}
 
 if (!isLoggedIn()) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -30,11 +33,76 @@ if (!$isOpsOrAdm && !$isPartner) {
     renderBookingOne403Page('Bạn không có quyền truy cập trang theo dõi giao dịch thanh toán.');
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    renderBookingOne403Page('Trang giao dịch thanh toán chỉ phục vụ tra cứu đối soát; không cho phép sửa trạng thái giao dịch tại đây.', BASE_URL . 'admin/thanh-toan/', 'Quay về Nhật ký thanh toán');
-}
+$db   = (new Database())->getConnection();
+$csrf = generateCsrfToken();
 
-$db = (new Database())->getConnection();
+$qdrSuccess = '';
+$qdrWarn    = '';
+$qdrError   = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $postAction = trim((string)($_POST['action'] ?? ''));
+    if (isAdmin() && $postAction === 'querydr_reconcile') {
+        if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
+            http_response_code(403);
+            $qdrError = 'Mã bảo mật CSRF không hợp lệ. Yêu cầu đối soát QueryDR bị từ chối.';
+        } elseif (!function_exists('queryVnpayTransactionDr')) {
+            http_response_code(503);
+            $qdrError = 'Chưa nạp được hàm queryVnpayTransactionDr() để đối soát VNPAY.';
+        } else {
+            $txId = (int)($_POST['ma_thanh_toan'] ?? 0);
+            if ($txId <= 0) {
+                http_response_code(400);
+                $qdrError = 'Mã giao dịch thanh toán không hợp lệ.';
+            } else {
+                $stTx = $db->prepare('SELECT Ma_Thanh_Toan, Ma_Dat_Phong, Ma_Giao_Dich, Cong_Thanh_Toan, Trang_Thai FROM THANHTOAN WHERE Ma_Thanh_Toan = :tid LIMIT 1');
+                $stTx->execute([':tid' => $txId]);
+                $txRow = $stTx->fetch(PDO::FETCH_ASSOC);
+                if (!$txRow) {
+                    http_response_code(404);
+                    $qdrError = 'Không tìm thấy giao dịch thanh toán #' . $txId . '.';
+                } elseif (strtolower((string)$txRow['Cong_Thanh_Toan']) !== 'vnpay') {
+                    http_response_code(400);
+                    $qdrError = 'Giao dịch #' . $txId . ' không thuộc cổng VNPAY nên không hỗ trợ QueryDR.';
+                } elseif ((string)$txRow['Trang_Thai'] !== 'cho_thanh_toan') {
+                    $qdrWarn = 'Giao dịch #' . $txId . ' (' . (string)$txRow['Ma_Giao_Dich'] . ') hiện ở trạng thái "' . (string)$txRow['Trang_Thai'] . '", không phải Chờ thanh toán.';
+                } else {
+                    $clientIp = trim((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'));
+                    if ($clientIp === '' || $clientIp === '::1') {
+                        $clientIp = '127.0.0.1';
+                    }
+                    $qRes = queryVnpayTransactionDr(
+                        $db,
+                        (int)$txRow['Ma_Dat_Phong'],
+                        (string)$txRow['Ma_Giao_Dich'],
+                        $clientIp
+                    );
+                    $qStatus = (string)($qRes['status'] ?? '');
+                    $qReason = (string)($qRes['reason'] ?? '');
+                    $qMsg    = trim((string)($qRes['message'] ?? ''));
+                    $txRefLbl = '#' . $txId . ' (' . (string)$txRow['Ma_Giao_Dich'] . ')';
+                    if (!empty($qRes['ok'])) {
+                        if ($qStatus === 'late_reconciliation_required') {
+                            $qdrWarn = 'QueryDR VNPAY ' . $txRefLbl . ' — CẢNH BÁO THANH TOÁN MUỘN (Tiêu chí 9): ' . ($qMsg !== '' ? $qMsg : 'Đơn đã hủy trước khi tiền về, đã chuyển hàng đợi đối soát ngoại lệ (không tự khôi phục phòng).');
+                        } else {
+                            $qdrSuccess = 'Đối soát QueryDR VNPAY ' . $txRefLbl . ' thành công: ' . ($qMsg !== '' ? $qMsg : 'Đã đồng bộ trạng thái từ máy chủ VNPAY.');
+                        }
+                    } else {
+                        $extraCode = '';
+                        if (!empty($qRes['vnp_response_code'])) {
+                            $extraCode = ' [vnp_ResponseCode=' . (string)$qRes['vnp_response_code'] . ']';
+                        } elseif ($qReason !== '') {
+                            $extraCode = ' [' . $qReason . ']';
+                        }
+                        $qdrError = 'Đối soát QueryDR VNPAY ' . $txRefLbl . ' chưa xác nhận thành công' . $extraCode . ': ' . ($qMsg !== '' ? $qMsg : 'Máy chủ VNPAY chưa xác nhận giao dịch (hệ thống giữ nguyên trạng thái trung thực).');
+                    }
+                }
+            }
+        }
+    } else {
+        renderBookingOne403Page('Trang giao dịch thanh toán chỉ phục vụ tra cứu đối soát; không cho phép sửa trạng thái giao dịch tại đây.', BASE_URL . 'admin/thanh-toan/', 'Quay về Nhật ký thanh toán');
+    }
+}
 $hotels = $isOpsOrAdm
     ? getManageableHotelsForPartner($db, $userId, 'admin')
     : getManageableHotelsForPartner($db, $userId, $userRole);
@@ -302,6 +370,24 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
         <span><?= e($scopeError) ?></span>
     </div>
     <?php endif; ?>
+    <?php if ($qdrSuccess !== ''): ?>
+    <div class="ha-alert ha-alert--success">
+        <i class="fa-solid fa-circle-check"></i>
+        <span><?= e($qdrSuccess) ?></span>
+    </div>
+    <?php endif; ?>
+    <?php if ($qdrWarn !== ''): ?>
+    <div class="ha-alert ha-alert--warn">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span><?= e($qdrWarn) ?></span>
+    </div>
+    <?php endif; ?>
+    <?php if ($qdrError !== ''): ?>
+    <div class="ha-alert ha-alert--error">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span><?= e($qdrError) ?></span>
+    </div>
+    <?php endif; ?>
 
     <!-- 5-Metric Financial Reconciliation Strip -->
     <section class="ha-grad-grid-5">
@@ -509,6 +595,27 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
                             <div style="margin-top:4px;font-size:11px;font-weight:600;line-height:1.35;color:<?= ($stateMeta['severity'] ?? '') === 'danger' ? '#b91c1c' : (($stateMeta['severity'] ?? '') === 'warn' ? '#b45309' : '#0369a1') ?>">
                                 <?= e($cleanStateNote) ?>
                             </div>
+                            <?php endif; ?>
+                            <?php if (isAdmin() && $txSt === 'cho_thanh_toan' && strtolower((string)$row['Cong_Thanh_Toan']) === 'vnpay'):
+                                $qdrActionQs = http_build_query(array_filter([
+                                    'hotel_id'  => $filterHotel > 0 ? $filterHotel : '',
+                                    'gateway'   => $filterGateway,
+                                    'status'    => $filterStatus,
+                                    'from_date' => $fromDate,
+                                    'to_date'   => $toDate,
+                                    'q'         => $searchQ,
+                                    'page'      => $page > 1 ? $page : '',
+                                ], static fn($v) => $v !== '' && $v !== 0));
+                                $qdrFormAction = BASE_URL . 'admin/thanh-toan/' . ($qdrActionQs !== '' ? ('?' . $qdrActionQs) : '');
+                            ?>
+                            <form method="POST" action="<?= e($qdrFormAction) ?>" style="margin-top:6px">
+                                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                <input type="hidden" name="action" value="querydr_reconcile">
+                                <input type="hidden" name="ma_thanh_toan" value="<?= (int)$row['Ma_Thanh_Toan'] ?>">
+                                <button type="submit" class="ha-btn ha-btn--sm ha-btn--outline" style="font-size:11px;padding:4px 8px">
+                                    <i class="fa-solid fa-rotate"></i> Đối soát QueryDR VNPAY
+                                </button>
+                            </form>
                             <?php endif; ?>
                         </td>
                         <td style="font-size:12px;color:#475569;word-break:break-word"><?= e((string)($row['Noi_Dung'] ?? '—')) ?></td>

@@ -18,6 +18,8 @@ import json
 import math
 import os
 import subprocess
+import threading
+import time
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from src.goi_y_theo_noi_dung import (
@@ -35,6 +37,7 @@ from src.goi_y_theo_noi_dung import (
     _to_int_or_none,
     compute_effective_raw_available,
     count_active_late_checkout_rooms,
+    get_catalog_cache_ttl_sec,
 )
 
 LATE_CHECKOUT_SERVICE_ID = 96
@@ -43,17 +46,23 @@ LATE_CHECKOUT_POLICY_DISCLOSURE = (
     "có thể trùng khung giờ nhận phòng 14:00 nếu hết phòng dự phòng"
 )
 
+_SERVICE_CATALOG_CACHE_LOCK = threading.Lock()
+_SERVICE_CATALOG_CACHE: Dict[Tuple[str, str, str], Tuple[float, Dict[str, Any]]] = {}
 
-def load_service_catalog_from_mysql(
-    host: Optional[str] = None,
-    database: Optional[str] = None,
-    user: Optional[str] = None,
-    password: Optional[str] = None,
+
+def invalidate_service_catalog_cache() -> None:
+    """Xóa ngay bộ đệm danh mục dịch vụ trong bộ nhớ (an toàn đa luồng)."""
+    with _SERVICE_CATALOG_CACHE_LOCK:
+        _SERVICE_CATALOG_CACHE.clear()
+
+
+def _fetch_service_catalog_from_mysql(
+    db_host: str,
+    db_name: str,
+    db_user: str,
+    db_pass: str,
 ) -> Dict[str, Any]:
-    """
-    Đọc dữ liệu dịch vụ và tiện nghi liên kết thực tế từ MySQL `QL_DatPhongKhachSan` (chỉ đọc SELECT).
-    """
-    db_host, db_name, db_user, db_pass = _resolve_db_config(host, database, user, password)
+    """Thực thi truy vấn SELECT trực tiếp đọc danh mục dịch vụ từ MySQL."""
     sql_services = """
         SELECT Ma_Dich_Vu, Ten_Dich_Vu, Mo_Ta, Loai_Dich_Vu, Don_Vi_Tinh,
                Ma_Tien_Nghi_Lien_Ket, Trang_Thai, Nguon_Xac_Minh_URL,
@@ -105,6 +114,8 @@ def load_service_catalog_from_mysql(
             database=db_name,
             charset="utf8mb4",
             cursorclass=pymysql.cursors.DictCursor,
+            connect_timeout=3,
+            read_timeout=5,
         )
         with conn:
             with conn.cursor() as cur:
@@ -143,7 +154,10 @@ def load_service_catalog_from_mysql(
 
     php_bin = DEFAULT_PHP_CLI if os.path.exists(DEFAULT_PHP_CLI) else "php"
     php_script = (
-        "$pdo = new PDO('mysql:host=' . $argv[1] . ';dbname=' . $argv[2] . ';charset=utf8mb4', $argv[3], $argv[4], "
+        "$dbPass = getenv('AI_DB_PASS'); "
+        "if ($dbPass === false || $dbPass === '') { $dbPass = getenv('MYSQL_PWD'); } "
+        "if ($dbPass === false) { $dbPass = ''; } "
+        "$pdo = new PDO('mysql:host=' . $argv[1] . ';dbname=' . $argv[2] . ';charset=utf8mb4', $argv[3], $dbPass, "
         "[PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);"
         "$pdo->exec(\"SET time_zone = '+07:00'\");"
         "$meta = $pdo->query(\"SELECT DATABASE() AS db_name, @@session.time_zone AS session_tz\")->fetch(PDO::FETCH_ASSOC);"
@@ -160,14 +174,57 @@ def load_service_catalog_from_mysql(
         "];"
         "echo json_encode($out, JSON_UNESCAPED_UNICODE);"
     )
-    proc = subprocess.run(
-        [php_bin, "-r", php_script, db_host, db_name, db_user, db_pass],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=True,
-    )
+    bridge_env = os.environ.copy()
+    bridge_env["AI_DB_PASS"] = db_pass
+    bridge_env["MYSQL_PWD"] = db_pass
+    try:
+        proc = subprocess.run(
+            [php_bin, "-r", php_script, db_host, db_name, db_user],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env=bridge_env,
+            timeout=10,
+            check=True,
+        )
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(
+            f"MySQL service catalog bridge failed (db={db_name}, user={db_user}, exit_code={exc.returncode})"
+        ) from None
     return json.loads(proc.stdout)
+
+
+def load_service_catalog_from_mysql(
+    host: Optional[str] = None,
+    database: Optional[str] = None,
+    user: Optional[str] = None,
+    password: Optional[str] = None,
+    bypass_cache: bool = False,
+) -> Dict[str, Any]:
+    """
+    Đọc dữ liệu dịch vụ và tiện nghi liên kết thực tế từ MySQL `QL_DatPhongKhachSan` (chỉ đọc SELECT).
+    Tích hợp bộ đệm chỉ đọc đa luồng TTL ngắn trong bộ nhớ (`BOOKINGONE_AI_CATALOG_TTL_SEC`, mặc định 20s;
+    `0` để tắt; luôn bỏ qua bộ đệm khi `bypass_cache=True`).
+    """
+    db_host, db_name, db_user, db_pass = _resolve_db_config(host, database, user, password)
+    ttl_sec = get_catalog_cache_ttl_sec()
+    cache_key = (db_host, db_name, db_user)
+
+    if not bypass_cache and ttl_sec > 0.0:
+        with _SERVICE_CATALOG_CACHE_LOCK:
+            now_mono = time.monotonic()
+            entry = _SERVICE_CATALOG_CACHE.get(cache_key)
+            if entry is not None and (now_mono - entry[0]) < ttl_sec:
+                return entry[1]
+            fresh_data = _fetch_service_catalog_from_mysql(db_host, db_name, db_user, db_pass)
+            _SERVICE_CATALOG_CACHE[cache_key] = (time.monotonic(), fresh_data)
+            return fresh_data
+
+    fresh_data = _fetch_service_catalog_from_mysql(db_host, db_name, db_user, db_pass)
+    if ttl_sec > 0.0:
+        with _SERVICE_CATALOG_CACHE_LOCK:
+            _SERVICE_CATALOG_CACHE[cache_key] = (time.monotonic(), fresh_data)
+    return fresh_data
 
 
 def classify_service_provenance(src_url: Optional[str]) -> Tuple[str, str, bool]:
@@ -764,7 +821,9 @@ class ServiceRecommender:
             # Xác định giá & trạng thái miễn phí / đã bao gồm trong giá phòng
             raw_price = lp_override.get("Gia_Dich_Vu") if (lp_override and lp_override.get("Gia_Dich_Vu") is not None) else link.get("Gia_Dich_Vu")
             is_free = bool(int(lp_override.get("Mien_Phi") or 0)) if lp_override else bool(int(link.get("Mien_Phi") or 0))
-            is_included_in_room = bool(int(lp_override.get("Bao_Gom_Trong_Gia_Phong") or 0)) if lp_override else bool(int(link.get("Bao_Gom_Trong_Gia_Phong") or 0))
+            ks_included = bool(int(link.get("Bao_Gom_Trong_Gia_Phong") or 0))
+            lp_included = bool(int(lp_override.get("Bao_Gom_Trong_Gia_Phong") or 0)) if lp_override else False
+            is_included_in_room = ks_included or lp_included
 
             # Phân biệt rõ dịch vụ nội bộ đồ án (internal://...) vs dịch vụ đối tác xác minh bên ngoài
             # Đồng bộ 100% với PHP `classifyServiceProvenance()` (BC162)
@@ -951,6 +1010,25 @@ class ServiceRecommender:
                     need_score = min(1.0, need_score + 0.18)
                 elif loai_dv == "di_chuyen":
                     need_score = min(1.0, need_score + 0.12)
+            elif trip_type == "cap_doi":
+                if loai_dv == "thu_gian":
+                    need_score = min(1.0, need_score + 0.26)
+                elif loai_dv == "an_uong":
+                    need_score = min(1.0, need_score + 0.18)
+                elif loai_dv == "tien_ich":
+                    need_score = min(1.0, need_score + 0.10)
+            elif trip_type == "nhom_ban":
+                if loai_dv == "di_chuyen":
+                    need_score = min(1.0, need_score + 0.20)
+                elif loai_dv == "an_uong":
+                    need_score = min(1.0, need_score + 0.18)
+                elif loai_dv == "thu_gian":
+                    need_score = min(1.0, need_score + 0.14)
+            elif trip_type == "mot_minh":
+                if loai_dv == "di_chuyen":
+                    need_score = min(1.0, need_score + 0.16)
+                elif loai_dv == "tien_ich":
+                    need_score = min(1.0, need_score + 0.14)
 
             if nights >= 3 and loai_dv == "tien_ich":
                 need_score = min(1.0, need_score + 0.20)
@@ -1027,14 +1105,27 @@ class ServiceRecommender:
                 reasons.append("Phù hợp chuyến nghỉ dưỡng")
             elif trip_type == "gia_dinh" and children > 0 and loai_dv in ("an_uong", "di_chuyen"):
                 reasons.append("Thuận tiện cho gia đình có trẻ nhỏ")
+            elif trip_type == "cap_doi" and loai_dv in ("thu_gian", "an_uong", "tien_ich"):
+                reasons.append("Phù hợp kỳ nghỉ cặp đôi")
+            elif trip_type == "nhom_ban" and loai_dv in ("di_chuyen", "an_uong", "thu_gian"):
+                reasons.append("Phù hợp chuyến đi nhóm bạn")
+            elif trip_type == "mot_minh" and loai_dv in ("di_chuyen", "tien_ich"):
+                reasons.append("Thuận tiện cho khách đi một mình")
             if nights >= 3 and loai_dv in ("tien_ich", "thu_gian"):
                 reasons.append("Hữu ích cho kỳ nghỉ từ 3 đêm")
             if item.get("policy_disclosure"):
                 reasons.append(str(item["policy_disclosure"]))
 
+            over_svc_budget = bool(
+                svc_budget is not None
+                and not item["la_mien_phi"]
+                and gia is not None
+                and gia > svc_budget
+            )
             enriched = dict(item)
             enriched.update({
                 "diem_phu_hop": final_score,
+                "over_service_budget": over_svc_budget,
                 "diem_thanh_phan": {
                     "need_score": round(need_score, 4),
                     "price_score": round(price_score, 4) if price_score is not None else None,
@@ -1115,6 +1206,7 @@ __all__ = [
     "count_existing_late_checkout_rooms",
     "evaluate_late_checkout_availability",
     "calculate_service_line_price",
+    "invalidate_service_catalog_cache",
     "load_service_catalog_from_mysql",
     "ServiceRecommender",
 ]

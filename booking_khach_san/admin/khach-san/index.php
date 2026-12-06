@@ -156,6 +156,159 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 (int)($_POST['ma_khach_san'] ?? 0),
                 (int)($_POST['ma_anh'] ?? 0)
             );
+        } elseif ($action === 'save_hotel_amenities_policy') {
+            $targetHid = (int)($_POST['ma_khach_san'] ?? 0);
+            $perm = userCanManageHotel($db, $userId, $userRole, $targetHid);
+            if (empty($perm['allowed'])) {
+                $res = [
+                    'success'     => false,
+                    'http_status' => (int)($perm['http_status'] ?? 403),
+                    'message'     => (string)($perm['message'] ?? 'Bạn không có quyền cập nhật tiện nghi và nội quy của khách sạn này.'),
+                ];
+            } else {
+                $rawCheckin  = trim((string)($_POST['gio_nhan_phong'] ?? '14:00'));
+                $rawCheckout = trim((string)($_POST['gio_tra_phong'] ?? '12:00'));
+                $parseStayTime = static function (string $val, string $fallback): ?string {
+                    if ($val === '') {
+                        return $fallback;
+                    }
+                    if (preg_match('/^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/', $val, $m)) {
+                        return sprintf('%s:%s:%s', $m[1], $m[2], $m[3] ?? '00');
+                    }
+                    return null;
+                };
+                $gioNhanPhong = $parseStayTime($rawCheckin, '14:00:00');
+                $gioTraPhong  = $parseStayTime($rawCheckout, '12:00:00');
+
+                if ($gioNhanPhong === null || $gioTraPhong === null) {
+                    $res = [
+                        'success'     => false,
+                        'http_status' => 400,
+                        'message'     => 'Giờ nhận phòng hoặc giờ trả phòng không hợp lệ (định dạng HH:MM, từ 00:00 đến 23:59).',
+                    ];
+                } else {
+                    $csTreEm    = trim((string)($_POST['chinh_sach_tre_em'] ?? ''));
+                    $csThuCung  = trim((string)($_POST['chinh_sach_thu_cung'] ?? ''));
+                    $csHutThuoc = trim((string)($_POST['chinh_sach_hut_thuoc'] ?? ''));
+                    $qdKhac     = trim((string)($_POST['quy_dinh_khac'] ?? ''));
+
+                    $csTreEm    = $csTreEm !== '' ? mb_substr($csTreEm, 0, 1000, 'UTF-8') : null;
+                    $csThuCung  = $csThuCung !== '' ? mb_substr($csThuCung, 0, 1000, 'UTF-8') : null;
+                    $csHutThuoc = $csHutThuoc !== '' ? mb_substr($csHutThuoc, 0, 1000, 'UTF-8') : null;
+                    $qdKhac     = $qdKhac !== '' ? mb_substr($qdKhac, 0, 2000, 'UTF-8') : null;
+
+                    $rawAmenityIds = is_array($_POST['tien_nghi_ids'] ?? null) ? $_POST['tien_nghi_ids'] : [];
+                    $reqAmenityIds = array_values(array_unique(array_filter(
+                        array_map(static fn($v): int => is_scalar($v) ? (int)$v : 0, $rawAmenityIds),
+                        static fn(int $v): bool => $v > 0
+                    )));
+
+                    $validActiveIds = array_map(
+                        'intval',
+                        $db->query("SELECT Ma_Tien_Nghi FROM TIENNGHI WHERE Trang_Thai = 'active'")->fetchAll(PDO::FETCH_COLUMN)
+                    );
+                    $validActiveSet = array_flip($validActiveIds);
+                    $cleanAmenityIds = array_values(array_filter(
+                        $reqAmenityIds,
+                        static fn(int $tid): bool => isset($validActiveSet[$tid])
+                    ));
+
+                    $startedTx = false;
+                    try {
+                        if (!$db->inTransaction()) {
+                            $db->beginTransaction();
+                            $startedTx = true;
+                        }
+
+                        // 1. Sync KHACHSAN_TIENNGHI atomically inside transaction
+                        $db->prepare('DELETE FROM KHACHSAN_TIENNGHI WHERE Ma_Khach_San = :hid')
+                           ->execute([':hid' => $targetHid]);
+                        if (!empty($cleanAmenityIds)) {
+                            $insTn = $db->prepare('INSERT INTO KHACHSAN_TIENNGHI (Ma_Khach_San, Ma_Tien_Nghi) VALUES (:hid, :tid)');
+                            foreach ($cleanAmenityIds as $tid) {
+                                $insTn->execute([':hid' => $targetHid, ':tid' => $tid]);
+                            }
+                        }
+
+                        // 2. Upsert CHINHSACH_KHACHSAN stay policy columns ONLY (preserving deposit/cancel verification untouched)
+                        $stCs = $db->prepare('SELECT Ma_Chinh_Sach FROM CHINHSACH_KHACHSAN WHERE Ma_Khach_San = :hid LIMIT 1 FOR UPDATE');
+                        $stCs->execute([':hid' => $targetHid]);
+                        $csId = (int)$stCs->fetchColumn();
+                        if ($csId > 0) {
+                            $db->prepare("
+                                UPDATE CHINHSACH_KHACHSAN
+                                SET Gio_Nhan_Phong = :gnp,
+                                    Gio_Tra_Phong = :gtp,
+                                    Chinh_Sach_Tre_Em = :tre_em,
+                                    Chinh_Sach_Thu_Cung = :thu_cung,
+                                    Chinh_Sach_Hut_Thuoc = :hut_thuoc,
+                                    Quy_Dinh_Khac = :qd_khac
+                                WHERE Ma_Chinh_Sach = :csid
+                            ")->execute([
+                                ':gnp'       => $gioNhanPhong,
+                                ':gtp'       => $gioTraPhong,
+                                ':tre_em'    => $csTreEm,
+                                ':thu_cung'  => $csThuCung,
+                                ':hut_thuoc' => $csHutThuoc,
+                                ':qd_khac'   => $qdKhac,
+                                ':csid'      => $csId,
+                            ]);
+                        } else {
+                            $db->prepare("
+                                INSERT INTO CHINHSACH_KHACHSAN (
+                                    Ma_Khach_San, Gio_Nhan_Phong, Gio_Tra_Phong,
+                                    Chinh_Sach_Tre_Em, Chinh_Sach_Thu_Cung, Chinh_Sach_Hut_Thuoc, Quy_Dinh_Khac
+                                ) VALUES (
+                                    :hid, :gnp, :gtp,
+                                    :tre_em, :thu_cung, :hut_thuoc, :qd_khac
+                                )
+                            ")->execute([
+                                ':hid'       => $targetHid,
+                                ':gnp'       => $gioNhanPhong,
+                                ':gtp'       => $gioTraPhong,
+                                ':tre_em'    => $csTreEm,
+                                ':thu_cung'  => $csThuCung,
+                                ':hut_thuoc' => $csHutThuoc,
+                                ':qd_khac'   => $qdKhac,
+                            ]);
+                        }
+
+                        $db->prepare('UPDATE KHACHSAN SET Ngay_Cap_Nhat = NOW() WHERE Ma_Khach_San = :hid')
+                           ->execute([':hid' => $targetHid]);
+
+                        if ($startedTx) {
+                            $db->commit();
+                        }
+
+                        if (function_exists('boLogSecurityAudit')) {
+                            boLogSecurityAudit(
+                                $db,
+                                'hotel_amenities_policy_updated',
+                                'info',
+                                $userId,
+                                $userRole,
+                                "KS #{$targetHid}: đồng bộ " . count($cleanAmenityIds) . " tiện nghi & giờ nhận/trả " . substr($gioNhanPhong, 0, 5) . "/" . substr($gioTraPhong, 0, 5)
+                            );
+                        }
+
+                        $res = [
+                            'success'     => true,
+                            'http_status' => 200,
+                            'message'     => 'Đã lưu ' . count($cleanAmenityIds) . ' tiện nghi và cập nhật nội quy lưu trú (nhận phòng ' . substr($gioNhanPhong, 0, 5) . ' · trả phòng ' . substr($gioTraPhong, 0, 5) . ') cho khách sạn #' . $targetHid . '.',
+                        ];
+                    } catch (Throwable $e) {
+                        if ($startedTx && $db->inTransaction()) {
+                            $db->rollBack();
+                        }
+                        error_log('[BookingOne][WR-HA-009] save_hotel_amenities_policy failed: ' . $e->getMessage());
+                        $res = [
+                            'success'     => false,
+                            'http_status' => 500,
+                            'message'     => 'Lỗi hệ thống khi lưu tiện nghi và nội quy lưu trú. Vui lòng thử lại.',
+                        ];
+                    }
+                }
+            }
         }
 
         if (!empty($res['success'])) {
@@ -189,6 +342,33 @@ $depPolicyLogs   = $selectedHotel ? getHotelDepositPolicyHistory($db, $selectedH
 $proposalCatalog = getOfficialRoomProposalsCatalog();
 $hotelProposal   = $proposalCatalog[$selectedHotelId] ?? null;
 $isAdminReviewer = in_array($userRole, ['admin', 'super_admin', 'operator'], true);
+
+// [BC172 / WR-HA-009] Danh mục tiện nghi (TIENNGHI) & nội quy lưu trú (CHINHSACH_KHACHSAN) cho khách sạn đang chọn
+$allAmenitiesCatalog = [];
+$selectedAmenityIds  = [];
+$selectedAmenityMap  = [];
+$hotelStayPolicyRow  = null;
+if ($selectedHotel) {
+    try {
+        $allAmenitiesCatalog = $db->query("
+            SELECT Ma_Tien_Nghi, Ten_Tien_Nghi, Icon, COALESCE(Loai_Tien_Nghi, 'hotel') AS Loai_Tien_Nghi
+            FROM   TIENNGHI
+            WHERE  Trang_Thai = 'active'
+            ORDER  BY FIELD(COALESCE(Loai_Tien_Nghi, 'hotel'), 'hotel', 'room'), Ten_Tien_Nghi ASC
+        ")->fetchAll(PDO::FETCH_ASSOC);
+
+        $stCurTn = $db->prepare('SELECT Ma_Tien_Nghi FROM KHACHSAN_TIENNGHI WHERE Ma_Khach_San = :hid');
+        $stCurTn->execute([':hid' => $selectedHotelId]);
+        $selectedAmenityIds = array_map('intval', $stCurTn->fetchAll(PDO::FETCH_COLUMN));
+        $selectedAmenityMap = array_flip($selectedAmenityIds);
+
+        $stStayPol = $db->prepare('SELECT * FROM CHINHSACH_KHACHSAN WHERE Ma_Khach_San = :hid LIMIT 1');
+        $stStayPol->execute([':hid' => $selectedHotelId]);
+        $hotelStayPolicyRow = $stStayPol->fetch(PDO::FETCH_ASSOC) ?: null;
+    } catch (Throwable $e) {
+        error_log('[BookingOne][WR-HA-009] Load amenities/stay policy failed: ' . $e->getMessage());
+    }
+}
 
 $editRoomId = is_scalar($_GET['edit_room_id'] ?? null) ? (int)$_GET['edit_room_id'] : 0;
 $editingRoom = null;
@@ -1349,6 +1529,96 @@ if (!$selectedHotel) {
         <?php endif; ?>
     </section>
     <?php endif; ?>
+
+    <!-- ═══ TIỆN NGHI KHÁCH SẠN & NỘI QUY LƯU TRÚ (WR-HA-009) ═══ -->
+    <?php
+        $admHotelAms = array_values(array_filter($allAmenitiesCatalog, static fn(array $a): bool => ($a['Loai_Tien_Nghi'] ?? 'hotel') === 'hotel'));
+        $admRoomAms  = array_values(array_filter($allAmenitiesCatalog, static fn(array $a): bool => ($a['Loai_Tien_Nghi'] ?? 'hotel') !== 'hotel'));
+        $admCheckinVal  = substr((string)($hotelStayPolicyRow['Gio_Nhan_Phong'] ?? '14:00:00'), 0, 5);
+        $admCheckoutVal = substr((string)($hotelStayPolicyRow['Gio_Tra_Phong'] ?? '12:00:00'), 0, 5);
+    ?>
+    <section id="hotelAmenitiesPolicyCard" class="ha-card">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title"><i class="fa-solid fa-sliders" style="color:#0284c7;margin-right:6px"></i> Tiện nghi Khách sạn &amp; Nội quy Lưu trú (<?= count($selectedAmenityIds) ?> tiện nghi)</h2>
+                <p class="ha-card-sub">Đồng bộ trực tiếp danh mục tiện nghi (<code>KHACHSAN_TIENNGHI</code>) và giờ nhận/trả phòng, nội quy trẻ em, thú cưng, hút thuốc (<code>CHINHSACH_KHACHSAN</code>) hiển thị trên trang chi tiết khách sạn.</p>
+            </div>
+            <span class="ha-badge ha-badge--blue"><?= count($selectedAmenityIds) ?> / <?= count($allAmenitiesCatalog) ?> đang bật</span>
+        </div>
+
+        <form method="POST" action="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$selectedHotelId ?>#hotelAmenitiesPolicyCard" style="display:flex;flex-direction:column;gap:16px">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+            <input type="hidden" name="action" value="save_hotel_amenities_policy">
+            <input type="hidden" name="ma_khach_san" value="<?= (int)$selectedHotelId ?>">
+
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+                    <div style="font-size:13.2px;font-weight:800;color:#0f172a"><i class="fa-solid fa-hotel" style="color:#0284c7;margin-right:5px"></i> Tiện nghi chung khách sạn (<?= count($admHotelAms) ?>)</div>
+                    <div style="display:flex;gap:6px">
+                        <button type="button" class="ha-btn ha-btn--soft ha-btn--sm" onclick="document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=&quot;tien_nghi_ids[]&quot;]').forEach(function(cb){cb.checked=true;})">Chọn tất cả</button>
+                        <button type="button" class="ha-btn ha-btn--outline ha-btn--sm" onclick="document.querySelectorAll('#hotelAmenitiesPolicyCard input[name=&quot;tien_nghi_ids[]&quot;]').forEach(function(cb){cb.checked=false;})">Bỏ chọn</button>
+                    </div>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px">
+                    <?php foreach ($admHotelAms as $am):
+                        $amId = (int)$am['Ma_Tien_Nghi'];
+                        $isOn = isset($selectedAmenityMap[$amId]);
+                    ?>
+                    <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid <?= $isOn ? '#93c5fd' : '#e2e8f0' ?>;background:<?= $isOn ? '#eff6ff' : '#fff' ?>;font-size:12.6px;font-weight:600;color:#1e293b;cursor:pointer">
+                        <input type="checkbox" name="tien_nghi_ids[]" value="<?= $amId ?>" <?= $isOn ? 'checked' : '' ?>>
+                        <span><?= e((string)$am['Ten_Tien_Nghi']) ?></span>
+                    </label>
+                    <?php endforeach; ?>
+                </div>
+
+                <?php if (!empty($admRoomAms)): ?>
+                <div style="font-size:13.2px;font-weight:800;color:#0f172a;margin:14px 0 8px"><i class="fa-solid fa-bed" style="color:#0284c7;margin-right:5px"></i> Tiện nghi phòng nổi bật (<?= count($admRoomAms) ?>)</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px">
+                    <?php foreach ($admRoomAms as $am):
+                        $amId = (int)$am['Ma_Tien_Nghi'];
+                        $isOn = isset($selectedAmenityMap[$amId]);
+                    ?>
+                    <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid <?= $isOn ? '#93c5fd' : '#e2e8f0' ?>;background:<?= $isOn ? '#eff6ff' : '#fff' ?>;font-size:12.6px;font-weight:600;color:#1e293b;cursor:pointer">
+                        <input type="checkbox" name="tien_nghi_ids[]" value="<?= $amId ?>" <?= $isOn ? 'checked' : '' ?>>
+                        <span><?= e((string)$am['Ten_Tien_Nghi']) ?></span>
+                    </label>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px">
+                <div>
+                    <label class="ha-label">Giờ nhận phòng (Check-in) *</label>
+                    <input type="time" name="gio_nhan_phong" required value="<?= e($admCheckinVal) ?>" class="ha-input">
+                </div>
+                <div>
+                    <label class="ha-label">Giờ trả phòng (Check-out) *</label>
+                    <input type="time" name="gio_tra_phong" required value="<?= e($admCheckoutVal) ?>" class="ha-input">
+                </div>
+                <div style="grid-column:1 / -1">
+                    <label class="ha-label">Chính sách trẻ em &amp; giường phụ</label>
+                    <textarea name="chinh_sach_tre_em" rows="2" maxlength="1000" class="ha-textarea" placeholder="VD: Trẻ em dưới 6 tuổi miễn phí ngủ chung giường với bố mẹ..."><?= e((string)($hotelStayPolicyRow['Chinh_Sach_Tre_Em'] ?? '')) ?></textarea>
+                </div>
+                <div>
+                    <label class="ha-label">Chính sách thú cưng</label>
+                    <textarea name="chinh_sach_thu_cung" rows="2" maxlength="1000" class="ha-textarea" placeholder="VD: Không cho phép mang thú cưng."><?= e((string)($hotelStayPolicyRow['Chinh_Sach_Thu_Cung'] ?? '')) ?></textarea>
+                </div>
+                <div>
+                    <label class="ha-label">Chính sách hút thuốc</label>
+                    <textarea name="chinh_sach_hut_thuoc" rows="2" maxlength="1000" class="ha-textarea" placeholder="VD: Không hút thuốc trong phòng; có khu vực hút thuốc riêng."><?= e((string)($hotelStayPolicyRow['Chinh_Sach_Hut_Thuoc'] ?? '')) ?></textarea>
+                </div>
+                <div style="grid-column:1 / -1">
+                    <label class="ha-label">Quy định lưu trú khác</label>
+                    <textarea name="quy_dinh_khac" rows="2" maxlength="2000" class="ha-textarea" placeholder="VD: Vui lòng xuất trình CCCD/Hộ chiếu khi làm thủ tục nhận phòng..."><?= e((string)($hotelStayPolicyRow['Quy_Dinh_Khac'] ?? '')) ?></textarea>
+                </div>
+                <div style="grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+                    <span style="font-size:12px;color:#64748b"><i class="fa-solid fa-shield-halved"></i> Thao tác chỉ cập nhật tiện nghi &amp; nội quy lưu trú, giữ nguyên trạng thái xác minh đặt cọc/hủy.</span>
+                    <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-floppy-disk"></i> Lưu tiện nghi &amp; nội quy lưu trú</button>
+                </div>
+            </div>
+        </form>
+    </section>
 
     <!-- ═══ DUYỆT HÀNG LOẠT LOẠI PHÒNG CHỜ DUYỆT ═══ -->
     <?php

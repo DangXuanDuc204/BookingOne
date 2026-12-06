@@ -26,6 +26,8 @@ import json
 import math
 import os
 import subprocess
+import threading
+import time
 import unicodedata
 from datetime import datetime, timedelta, timezone, tzinfo
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
@@ -418,20 +420,41 @@ def count_active_late_checkout_rooms(
     return 0, [], 0, 0
 
 
-def load_bookingone_catalog_from_mysql(
-    host: Optional[str] = None,
-    database: Optional[str] = None,
-    user: Optional[str] = None,
-    password: Optional[str] = None,
+DEFAULT_AI_CATALOG_TTL_SEC: float = 20.0
+_CATALOG_CACHE_LOCK = threading.Lock()
+_CATALOG_CACHE: Dict[Tuple[str, str, str], Tuple[float, Dict[str, Any]]] = {}
+
+
+def get_catalog_cache_ttl_sec() -> float:
+    """
+    Trả về thời gian sống (TTL, giây) của bộ đệm danh mục chỉ đọc trong bộ nhớ.
+    Cấu hình qua biến môi trường `BOOKINGONE_AI_CATALOG_TTL_SEC` (mặc định 20 giây; `0` để tắt bộ đệm).
+    """
+    raw = os.getenv("BOOKINGONE_AI_CATALOG_TTL_SEC", "").strip()
+    if raw == "":
+        return DEFAULT_AI_CATALOG_TTL_SEC
+    try:
+        val = float(raw)
+        if math.isnan(val) or math.isinf(val):
+            return DEFAULT_AI_CATALOG_TTL_SEC
+        return max(0.0, val)
+    except ValueError:
+        return DEFAULT_AI_CATALOG_TTL_SEC
+
+
+def invalidate_bookingone_catalog_cache() -> None:
+    """Xóa ngay bộ đệm danh mục phòng trong bộ nhớ (an toàn đa luồng)."""
+    with _CATALOG_CACHE_LOCK:
+        _CATALOG_CACHE.clear()
+
+
+def _fetch_bookingone_catalog_from_mysql(
+    db_host: str,
+    db_name: str,
+    db_user: str,
+    db_pass: str,
 ) -> Dict[str, Any]:
-    """
-    Đọc dữ liệu thực tế từ MySQL `QL_DatPhongKhachSan` (chỉ đọc SELECT, không thay đổi DB).
-    Đồng bộ quy tắc đặt phòng với PHP (`dat-phong.php`, `price-functions.php`, `inventory-functions.php`,
-    `deposit-policy-functions.php`): loại bỏ `legacy_seed` đối với khách sạn công khai, kiểm tra
-    chính sách đối tác/đặt cọc xác minh, và trả về `database_name` trực tiếp từ `SELECT DATABASE()`.
-    Ưu tiên driver Python (`pymysql`); nếu chưa cài đặt sẽ dùng PDO PHP CLI.
-    """
-    db_host, db_name, db_user, db_pass = _resolve_db_config(host, database, user, password)
+    """Thực thi truy vấn SELECT trực tiếp đọc danh mục phòng/giá/tồn kho từ MySQL."""
 
     sql_rooms = """
         SELECT
@@ -604,6 +627,8 @@ def load_bookingone_catalog_from_mysql(
             database=db_name,
             charset="utf8mb4",
             cursorclass=pymysql.cursors.DictCursor,
+            connect_timeout=3,
+            read_timeout=5,
         )
         with conn:
             with conn.cursor() as cur:
@@ -663,7 +688,9 @@ def load_bookingone_catalog_from_mysql(
     sql_rooms_no_td = " ".join(sql_rooms.replace("__THANG_DIEM_EXPR__", thang_diem_expr_fallback).split())
     php_bin = DEFAULT_PHP_CLI if os.path.exists(DEFAULT_PHP_CLI) else "php"
     php_script = (
-        "$dbPass = getenv('BOOKINGONE_BRIDGE_DB_PASS'); if ($dbPass === false) { $dbPass = ''; }"
+        "$dbPass = getenv('AI_DB_PASS'); "
+        "if ($dbPass === false || $dbPass === '') { $dbPass = getenv('MYSQL_PWD'); } "
+        "if ($dbPass === false) { $dbPass = ''; } "
         "$pdo = new PDO('mysql:host=' . $argv[1] . ';dbname=' . $argv[2] . ';charset=utf8mb4', $argv[3], $dbPass, "
         "[PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);"
         "$pdo->exec(\"SET time_zone = '+07:00'\");"
@@ -692,7 +719,8 @@ def load_bookingone_catalog_from_mysql(
         "echo json_encode($out, JSON_UNESCAPED_UNICODE);"
     )
     bridge_env = os.environ.copy()
-    bridge_env["BOOKINGONE_BRIDGE_DB_PASS"] = db_pass
+    bridge_env["AI_DB_PASS"] = db_pass
+    bridge_env["MYSQL_PWD"] = db_pass
     try:
         proc = subprocess.run(
             [php_bin, "-r", php_script, db_host, db_name, db_user],
@@ -700,6 +728,7 @@ def load_bookingone_catalog_from_mysql(
             text=True,
             encoding="utf-8",
             env=bridge_env,
+            timeout=10,
             check=True,
         )
     except subprocess.CalledProcessError as exc:
@@ -707,6 +736,43 @@ def load_bookingone_catalog_from_mysql(
             f"MySQL catalog bridge failed (db={db_name}, user={db_user}, exit_code={exc.returncode})"
         ) from None
     return json.loads(proc.stdout)
+
+
+def load_bookingone_catalog_from_mysql(
+    host: Optional[str] = None,
+    database: Optional[str] = None,
+    user: Optional[str] = None,
+    password: Optional[str] = None,
+    bypass_cache: bool = False,
+) -> Dict[str, Any]:
+    """
+    Đọc dữ liệu thực tế từ MySQL `QL_DatPhongKhachSan` (chỉ đọc SELECT, không thay đổi DB).
+    Đồng bộ quy tắc đặt phòng với PHP (`dat-phong.php`, `price-functions.php`, `inventory-functions.php`,
+    `deposit-policy-functions.php`): loại bỏ `legacy_seed` đối với khách sạn công khai, kiểm tra
+    chính sách đối tác/đặt cọc xác minh, và trả về `database_name` trực tiếp từ `SELECT DATABASE()`.
+    Ưu tiên driver Python (`pymysql`); nếu chưa cài đặt sẽ dùng PDO PHP CLI.
+    Tích hợp bộ đệm chỉ đọc đa luồng TTL ngắn trong bộ nhớ (`BOOKINGONE_AI_CATALOG_TTL_SEC`, mặc định 20s;
+    `0` để tắt; luôn bỏ qua bộ đệm khi `bypass_cache=True`).
+    """
+    db_host, db_name, db_user, db_pass = _resolve_db_config(host, database, user, password)
+    ttl_sec = get_catalog_cache_ttl_sec()
+    cache_key = (db_host, db_name, db_user)
+
+    if not bypass_cache and ttl_sec > 0.0:
+        with _CATALOG_CACHE_LOCK:
+            now_mono = time.monotonic()
+            entry = _CATALOG_CACHE.get(cache_key)
+            if entry is not None and (now_mono - entry[0]) < ttl_sec:
+                return entry[1]
+            fresh_data = _fetch_bookingone_catalog_from_mysql(db_host, db_name, db_user, db_pass)
+            _CATALOG_CACHE[cache_key] = (time.monotonic(), fresh_data)
+            return fresh_data
+
+    fresh_data = _fetch_bookingone_catalog_from_mysql(db_host, db_name, db_user, db_pass)
+    if ttl_sec > 0.0:
+        with _CATALOG_CACHE_LOCK:
+            _CATALOG_CACHE[cache_key] = (time.monotonic(), fresh_data)
+    return fresh_data
 
 
 class ContentBasedRoomRecommender:
@@ -1824,10 +1890,13 @@ def goi_y_phong_theo_noi_dung(
 __all__ = [
     "BUSINESS_TZ_NAME",
     "BUSINESS_TZ_OFFSET",
+    "DEFAULT_AI_CATALOG_TTL_SEC",
     "SQL_ACTIVE_LATE_CHECKOUT_BOOKINGS",
     "get_business_tz",
     "get_business_now",
     "get_business_today_ymd",
+    "get_catalog_cache_ttl_sec",
+    "invalidate_bookingone_catalog_cache",
     "compute_effective_raw_available",
     "count_active_late_checkout_rooms",
     "load_bookingone_catalog_from_mysql",

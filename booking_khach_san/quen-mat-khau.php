@@ -7,7 +7,7 @@ header('Referrer-Policy: no-referrer');
 header('Cache-Control: no-store, no-cache, must-revalidate');
 
 if (isLoggedIn()) {
-    header('Location: ' . BASE_URL . ((isAdmin() || isOperator()) ? 'admin/index.php' : 'index.php'));
+    header('Location: ' . BASE_URL . ((isAdmin() || isOperator() || isHotelAdmin()) ? 'admin/index.php' : 'index.php'));
     exit;
 }
 
@@ -20,15 +20,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(403);
         $error = 'Phiên làm việc không hợp lệ (CSRF). Vui lòng tải lại trang và thử lại.';
     } else {
-        $emailIn = trim((string)($_POST['email'] ?? ''));
+        $emailIn  = trim((string)($_POST['email'] ?? ''));
+        $clientIp = boGetClientIp();
+
+        // [BC172 SEC-P1-04] Rate limit forgot-password: 5 attempts / 15 minutes per IP
+        $rlForgot = boRateLimitCheck('forgot_password', $clientIp, 5, 900);
 
         // Giới hạn tần suất gửi yêu cầu theo phiên làm việc (tối đa 5 lần / 10 phút)
         $now = time();
         $rlList = array_values(array_filter($_SESSION['pw_reset_rl'] ?? [], static fn($ts) => ($now - (int)$ts) < 600));
 
         $db = (new Database())->getConnection();
-        $rawIp  = (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-        $ipHash = hash('sha256', $rawIp);
+        $ipHash = hash('sha256', $clientIp);
         $ipRecentCount = 0;
         try {
             $ipStmt = $db->prepare("
@@ -43,7 +46,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ipRecentCount = 0;
         }
 
-        if (count($rlList) >= 5 || $ipRecentCount >= 8) {
+        if (!$rlForgot['allowed'] || count($rlList) >= 5 || $ipRecentCount >= 8) {
+            $retrySec = max((int)($rlForgot['retry_after'] ?? 0), 60);
+            http_response_code(429);
+            header('Retry-After: ' . $retrySec);
+            boLogSecurityAudit($db, 'forgot_password_rate_limited', 'warning', null, null, 'Chặn yêu cầu quên mật khẩu vượt ngưỡng 5 lần/15 phút.');
             $error = 'Bạn đã gửi quá nhiều yêu cầu trong thời gian ngắn. Vui lòng thử lại sau ít phút.';
         } elseif ($emailIn === '' || !filter_var($emailIn, FILTER_VALIDATE_EMAIL)) {
             $error = 'Vui lòng nhập địa chỉ email hợp lệ.';
@@ -56,6 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } catch (Throwable $e) {
                 // Không chặn luồng nếu lỗi ghi log IP rate limit
             }
+
+            boLogSecurityAudit($db, 'forgot_password_requested', 'info', null, null, 'Yêu cầu đặt lại mật khẩu cho ' . boMaskEmailForAudit($emailIn));
 
             $stmt = $db->prepare("
                 SELECT Ma_Nguoi_Dung, Ho_Ten, Email, Auth_Provider, Trang_Thai
@@ -91,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     $rawToken  = bin2hex(random_bytes(32));
                     $tokenHash = hash('sha256', $rawToken);
-                    $ipAddr    = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+                    $ipAddr    = substr($clientIp, 0, 45);
 
                     $ins = $db->prepare("
                         INSERT INTO PASSWORD_RESET_TOKENS (Ma_Nguoi_Dung, Token_Hash, Expires_At, Request_IP, Created_At)
@@ -103,7 +112,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':ip'   => $ipAddr,
                     ]);
 
-                    $resetUrl = BASE_URL . 'dat-lai-mat-khau.php?token=' . urlencode($rawToken);
+                    // [BC172 SEC-P2-02] Sử dụng BOOKINGONE_BASE_URL / BASE_URL đã xác thực (không lấy raw HTTP_HOST)
+                    $configuredBase = trim((string)(getenv('BOOKINGONE_BASE_URL') ?: ($_ENV['BOOKINGONE_BASE_URL'] ?? '')));
+                    $safeResetBase  = ($configuredBase !== '' && preg_match('#^https?://[a-z0-9.\-:\[\]]+(/.*)?$#i', $configuredBase))
+                        ? (rtrim($configuredBase, '/') . '/')
+                        : BASE_URL;
+                    $resetUrl = rtrim($safeResetBase, '/') . '/dat-lai-mat-khau.php?token=' . urlencode($rawToken);
                     $safeName = htmlspecialchars((string)$user['Ho_Ten'], ENT_QUOTES, 'UTF-8');
                     $safeUrl  = htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8');
 

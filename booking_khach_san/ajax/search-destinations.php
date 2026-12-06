@@ -68,14 +68,46 @@ $destinations = [];
 $hotels       = [];
 
 if ($q !== '') {
+    $hasWordMatch = static function (string $hay, string $term): bool {
+        if ($hay === '' || $term === '') {
+            return false;
+        }
+        return preg_match('/(?:^|\s)' . preg_quote($term, '/') . '(?:\s|$)/', $hay) === 1;
+    };
+
     $needle = $fold(mb_substr($q, 0, 80, 'UTF-8'));
     $aliases = [
-        'hcm' => 'ho chi minh', 'tphcm' => 'ho chi minh', 'sai gon' => 'ho chi minh', 'saigon' => 'ho chi minh',
-        'hn'  => 'ha noi', 'dn' => 'da nang', 'pq' => 'phu quoc', 'vt' => 'vung tau', 'dl' => 'da lat',
+        'hcm'                   => 'ho chi minh',
+        'tp hcm'                => 'ho chi minh',
+        'tphcm'                 => 'ho chi minh',
+        'tp ho chi minh'        => 'ho chi minh',
+        'thanh pho ho chi minh' => 'ho chi minh',
+        'sai gon'               => 'ho chi minh',
+        'saigon'                => 'ho chi minh',
+        'sapa'                  => 'sa pa',
+        'sa pa'                 => 'sa pa',
+        'hn'                    => 'ha noi',
+        'hanoi'                 => 'ha noi',
+        'dn'                    => 'da nang',
+        'danang'                => 'da nang',
+        'pq'                    => 'phu quoc',
+        'phuquoc'               => 'phu quoc',
+        'vt'                    => 'vung tau',
+        'vungtau'               => 'vung tau',
+        'dl'                    => 'da lat',
+        'dalat'                 => 'da lat',
+        'hoian'                 => 'hoi an',
+        'nhatrang'              => 'nha trang',
+        'halong'                => 'ha long',
+        'quynhon'               => 'quy nhon',
+        'tp hue'                => 'hue',
+        'thua thien hue'        => 'hue',
     ];
-    $needleAlt = $aliases[$needle] ?? $needle;
+    $canonical = $aliases[$needle] ?? $needle;
+    $needles = array_values(array_unique(array_filter([$canonical, $needle], static fn($v) => $v !== '')));
+    $needleCompact = str_replace(' ', '', $canonical);
 
-    // 2a. Tìm thành phố / tỉnh có khách sạn công khai
+    // 2a. Tìm thành phố / tỉnh có khách sạn công khai (ưu tiên khớp chính xác/từ khóa tỉnh-thành)
     $sqlCities = "
         SELECT tt.Ma_Tinh_Thanh AS id,
                tt.Ten_Tinh_Thanh AS name,
@@ -90,28 +122,53 @@ if ($q !== '') {
         GROUP  BY tt.Ma_Tinh_Thanh, tt.Ten_Tinh_Thanh
         ORDER  BY hotel_count DESC, tt.Ten_Tinh_Thanh ASC
     ";
-    foreach ($db->query($sqlCities)->fetchAll(PDO::FETCH_ASSOC) as $c) {
+    $scoredCities = [];
+    foreach ($db->query($sqlCities)->fetchAll(PDO::FETCH_ASSOC) as $idx => $c) {
         $cNorm = $fold((string)$c['name']);
-        if (str_contains($cNorm, $needle) || str_contains($cNorm, $needleAlt)) {
-            [$lat, $lng] = $resolveCityCoords((int)$c['id'], $c['avg_lat'], $c['avg_lng']);
-            $destinations[] = [
-                'id'          => (int)$c['id'],
-                'name'        => (string)$c['name'],
-                'subtitle'    => 'Việt Nam',
-                'type'        => 'city',
-                'badge'       => 'Thành phố',
-                'hotel_count' => (int)$c['hotel_count'],
-                'lat'         => $lat,
-                'lng'         => $lng,
-                'source'      => 'db_province',
-            ];
-            if (count($destinations) >= 6) {
-                break;
+        $cCompact = str_replace(' ', '', $cNorm);
+        $tier = 0;
+        if ($cNorm === $canonical || $cCompact === $needleCompact) {
+            $tier = 1;
+        } elseif ($hasWordMatch($cNorm, $canonical)) {
+            $tier = 2;
+        } else {
+            foreach ($needles as $t) {
+                if (strlen($t) >= 3 && (str_contains($cNorm, $t) || str_contains($cCompact, str_replace(' ', '', $t)))) {
+                    $tier = 3;
+                    break;
+                }
             }
         }
+        if ($tier > 0) {
+            [$lat, $lng] = $resolveCityCoords((int)$c['id'], $c['avg_lat'], $c['avg_lng']);
+            $scoredCities[] = [
+                'tier' => $tier,
+                'idx'  => $idx,
+                'item' => [
+                    'id'          => (int)$c['id'],
+                    'name'        => (string)$c['name'],
+                    'subtitle'    => 'Việt Nam',
+                    'type'        => 'city',
+                    'badge'       => 'Thành phố',
+                    'hotel_count' => (int)$c['hotel_count'],
+                    'lat'         => $lat,
+                    'lng'         => $lng,
+                    'source'      => 'db_province',
+                ],
+            ];
+        }
+    }
+    usort($scoredCities, static function (array $a, array $b): int {
+        if ($a['tier'] !== $b['tier']) {
+            return $a['tier'] <=> $b['tier'];
+        }
+        return $a['idx'] <=> $b['idx'];
+    });
+    foreach (array_slice($scoredCities, 0, 6) as $sc) {
+        $destinations[] = $sc['item'];
     }
 
-    // 2b. Tìm khách sạn công khai khớp tên, địa chỉ hoặc tỉnh/thành
+    // 2b. Tìm khách sạn công khai: ưu tiên khớp tỉnh/thành phố (tier 1) > khớp tên KS (tier 2) > khớp địa chỉ (tier 3)
     $sqlHotels = "
         SELECT k.Ma_Khach_San AS id,
                k.Ten_Khach_San AS name,
@@ -125,30 +182,68 @@ if ($q !== '') {
           AND  COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
         ORDER  BY (k.Trang_Thai = 'active') DESC, k.Noi_Bat DESC, k.So_Sao DESC, k.Ma_Khach_San ASC
     ";
-    foreach ($db->query($sqlHotels)->fetchAll(PDO::FETCH_ASSOC) as $h) {
-        $hay = $fold($h['name'] . ' ' . $h['address'] . ' ' . $h['city_name']);
-        if (str_contains($hay, $needle) || str_contains($hay, $needleAlt)) {
+    $scoredHotels = [];
+    foreach ($db->query($sqlHotels)->fetchAll(PDO::FETCH_ASSOC) as $idx => $h) {
+        $cityNorm    = $fold((string)$h['city_name']);
+        $cityCompact = str_replace(' ', '', $cityNorm);
+        $nameNorm    = $fold((string)$h['name']);
+        $nameCompact = str_replace(' ', '', $nameNorm);
+        $addrNorm    = $fold((string)$h['address']);
+
+        $tier = 0;
+        if ($cityNorm === $canonical || $cityCompact === $needleCompact || $hasWordMatch($cityNorm, $canonical)) {
+            $tier = 1;
+        } elseif ($hasWordMatch($nameNorm, $canonical) || str_contains($nameCompact, $needleCompact)) {
+            $tier = 2;
+        } else {
+            foreach ($needles as $t) {
+                if ($hasWordMatch($nameNorm, $t) || (strlen($t) >= 4 && str_contains($nameNorm, $t))) {
+                    $tier = 2;
+                    break;
+                }
+            }
+            if ($tier === 0) {
+                foreach ($needles as $t) {
+                    if ($hasWordMatch($addrNorm, $t) || (strlen($t) >= 5 && str_contains($addrNorm, $t))) {
+                        $tier = 3;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if ($tier > 0) {
             $lat = ($h['lat'] !== null && (float)$h['lat'] >= 8.0 && (float)$h['lat'] <= 24.0) ? (float)$h['lat'] : null;
             $lng = ($h['lng'] !== null && (float)$h['lng'] >= 102.0 && (float)$h['lng'] <= 110.0) ? (float)$h['lng'] : null;
             $sub = trim((string)$h['city_name'] . ', Việt Nam', ', ');
             if ($h['address'] !== '') {
                 $sub = mb_strimwidth((string)$h['address'], 0, 52, '…', 'UTF-8') . ' · ' . $h['city_name'];
             }
-            $hotels[] = [
-                'id'          => (int)$h['id'],
-                'name'        => (string)$h['name'],
-                'subtitle'    => $sub,
-                'type'        => 'hotel',
-                'badge'       => 'Khách sạn',
-                'hotel_count' => null,
-                'lat'         => $lat,
-                'lng'         => $lng,
-                'source'      => 'db_hotel',
+            $scoredHotels[] = [
+                'tier' => $tier,
+                'idx'  => $idx,
+                'item' => [
+                    'id'          => (int)$h['id'],
+                    'name'        => (string)$h['name'],
+                    'subtitle'    => $sub,
+                    'type'        => 'hotel',
+                    'badge'       => 'Khách sạn',
+                    'hotel_count' => null,
+                    'lat'         => $lat,
+                    'lng'         => $lng,
+                    'source'      => 'db_hotel',
+                ],
             ];
-            if (count($hotels) >= 8) {
-                break;
-            }
         }
+    }
+    usort($scoredHotels, static function (array $a, array $b): int {
+        if ($a['tier'] !== $b['tier']) {
+            return $a['tier'] <=> $b['tier'];
+        }
+        return $a['idx'] <=> $b['idx'];
+    });
+    foreach (array_slice($scoredHotels, 0, 8) as $sh) {
+        $hotels[] = $sh['item'];
     }
 }
 

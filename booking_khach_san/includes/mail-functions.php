@@ -99,6 +99,25 @@ function isSmtpConfigured(?array $config = null): bool
         && filter_var($cfg['from_email'], FILTER_VALIDATE_EMAIL) !== false;
 }
 
+if (!function_exists('boGetSafeEmailBaseUrl')) {
+    /**
+     * [BC172] Lấy BASE_URL an toàn cho liên kết CTA trong email (ưu tiên BOOKINGONE_BASE_URL cấu hình máy chủ).
+     */
+    function boGetSafeEmailBaseUrl(): string
+    {
+        loadSmtpEnvFiles();
+        $envBase = trim((string)(getenv('BOOKINGONE_BASE_URL') ?: ($_ENV['BOOKINGONE_BASE_URL'] ?? '')));
+        $candidate = $envBase !== ''
+            ? $envBase
+            : (defined('BASE_URL') ? (string)BASE_URL : 'http://localhost/BookingOne/');
+        $candidate = preg_replace('/[\r\n\s]+/', '', $candidate) ?? '';
+        if (!preg_match('#^https?://[A-Za-z0-9.\-:]+(/.*)?$#i', $candidate)) {
+            $candidate = 'http://localhost/BookingOne/';
+        }
+        return rtrim($candidate, '/') . '/';
+    }
+}
+
 function encodeMimeHeaderUtf8(string $text): string
 {
     $clean = str_replace(["\r", "\n"], ' ', trim($text));
@@ -130,30 +149,28 @@ function smtpReadResponse($fp): array
 function smtpExpect($fp, string $command, array $expectedCodes): array
 {
     if ($command !== '') {
-        fwrite($fp, $command . "\r\n");
+        $written = @fwrite($fp, $command . "\r\n");
+        if ($written === false) {
+            return ['ok' => false, 'reason' => 'socket_write_failed', 'smtp_code' => 0, 'error' => 'Lỗi ghi dữ liệu lên kết nối SMTP.'];
+        }
     }
     $resp = smtpReadResponse($fp);
     if (!in_array($resp['code'], $expectedCodes, true)) {
-        return ['ok' => false, 'error' => sprintf('SMTP error (%d): %s', $resp['code'], $resp['text'])];
+        return [
+            'ok'        => false,
+            'reason'    => ($resp['code'] === 0 || ($resp['code'] >= 400 && $resp['code'] < 500)) ? 'transient_smtp_error' : 'smtp_rejected',
+            'smtp_code' => (int)$resp['code'],
+            'error'     => sprintf('SMTP error (%d): %s', $resp['code'], $resp['text']),
+        ];
     }
     return ['ok' => true, 'resp' => $resp];
 }
 
 /**
- * Gửi email MIME UTF-8 qua giao thức SMTP (hỗ trợ TLS/STARTTLS, SSL, hoặc plain local test SMTP).
+ * Thực hiện một lần kết nối & gửi MIME UTF-8 qua SMTP.
  */
-function smtpSendRawEmail(string $toEmail, string $toName, string $subject, string $htmlBody, string $textBody, ?array $config = null): array
+function smtpSendRawEmailAttempt(string $toEmail, string $toName, string $subject, string $htmlBody, string $textBody, array $cfg): array
 {
-    $cfg = $config ?? getSmtpConfig();
-    $toEmail = trim($toEmail);
-
-    if (preg_match('/[\r\n]/', $toEmail) || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
-        return ['ok' => false, 'reason' => 'invalid_recipient', 'error' => 'Địa chỉ email người nhận không hợp lệ.'];
-    }
-    if (!isSmtpConfigured($cfg)) {
-        return ['ok' => false, 'reason' => 'not_configured', 'error' => 'SMTP chưa được cấu hình đầy đủ trong .env.'];
-    }
-
     $scheme = ($cfg['encryption'] === 'ssl') ? 'ssl://' : 'tcp://';
     $errno  = 0;
     $errstr = '';
@@ -165,7 +182,7 @@ function smtpSendRawEmail(string $toEmail, string $toName, string $subject, stri
         STREAM_CLIENT_CONNECT
     );
     if (!$fp) {
-        return ['ok' => false, 'reason' => 'connect_failed', 'error' => 'Không thể kết nối SMTP server: ' . ($errstr !== '' ? $errstr : ('errno ' . $errno))];
+        return ['ok' => false, 'reason' => 'connect_failed', 'transient' => true, 'error' => 'Không thể kết nối SMTP server: ' . ($errstr !== '' ? $errstr : ('errno ' . $errno))];
     }
 
     stream_set_timeout($fp, $cfg['timeout']);
@@ -188,7 +205,7 @@ function smtpSendRawEmail(string $toEmail, string $toName, string $subject, stri
             }
             if (!@stream_socket_enable_crypto($fp, true, $cryptoMethod)) {
                 fclose($fp);
-                return ['ok' => false, 'reason' => 'tls_failed', 'error' => 'Không thể thiết lập kết nối STARTTLS với SMTP server.'];
+                return ['ok' => false, 'reason' => 'tls_failed', 'transient' => true, 'error' => 'Không thể thiết lập kết nối STARTTLS với SMTP server.'];
             }
             $r = smtpExpect($fp, 'EHLO ' . $heloHost, [250]);
             if (!$r['ok']) { fclose($fp); return $r; }
@@ -202,7 +219,7 @@ function smtpSendRawEmail(string $toEmail, string $toName, string $subject, stri
             $r = smtpExpect($fp, base64_encode($cfg['password']), [235]);
             if (!$r['ok']) {
                 fclose($fp);
-                return ['ok' => false, 'reason' => 'auth_failed', 'error' => 'Xác thực SMTP thất bại (kiểm tra SMTP_USERNAME / SMTP_PASSWORD).'];
+                return ['ok' => false, 'reason' => 'auth_failed', 'transient' => false, 'error' => 'Xác thực SMTP thất bại (kiểm tra SMTP_USERNAME / SMTP_PASSWORD).'];
             }
         }
 
@@ -248,7 +265,10 @@ function smtpSendRawEmail(string $toEmail, string $toName, string $subject, stri
 
         $rawMessage = implode("\r\n", $bodyLines);
         $rawMessage = str_replace("\r\n.", "\r\n..", $rawMessage);
-        fwrite($fp, $rawMessage . "\r\n.\r\n");
+        if (@fwrite($fp, $rawMessage . "\r\n.\r\n") === false) {
+            fclose($fp);
+            return ['ok' => false, 'reason' => 'socket_write_failed', 'transient' => true, 'error' => 'Mất kết nối socket khi gửi nội dung email SMTP.'];
+        }
 
         $r = smtpExpect($fp, '', [250]);
         @fwrite($fp, "QUIT\r\n");
@@ -259,8 +279,45 @@ function smtpSendRawEmail(string $toEmail, string $toName, string $subject, stri
         if (is_resource($fp)) {
             fclose($fp);
         }
-        return ['ok' => false, 'reason' => 'smtp_exception', 'error' => substr($e->getMessage(), 0, 400)];
+        return ['ok' => false, 'reason' => 'smtp_exception', 'transient' => true, 'error' => substr($e->getMessage(), 0, 400)];
     }
+}
+
+/**
+ * Gửi email MIME UTF-8 qua giao thức SMTP (hỗ trợ TLS/STARTTLS, SSL, hoặc plain local test SMTP).
+ * [BC172] Tự động thử lại tối đa 1 lần khi gặp lỗi kết nối socket / 4xx tạm thời.
+ */
+function smtpSendRawEmail(string $toEmail, string $toName, string $subject, string $htmlBody, string $textBody, ?array $config = null): array
+{
+    $cfg = $config ?? getSmtpConfig();
+    $toEmail = trim($toEmail);
+
+    if (preg_match('/[\r\n]/', $toEmail) || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
+        return ['ok' => false, 'reason' => 'invalid_recipient', 'error' => 'Địa chỉ email người nhận không hợp lệ.'];
+    }
+    if (!isSmtpConfigured($cfg)) {
+        return ['ok' => false, 'reason' => 'not_configured', 'error' => 'SMTP chưa được cấu hình đầy đủ trong .env.'];
+    }
+
+    $maxAttempts = 2;
+    $lastRes = ['ok' => false, 'reason' => 'smtp_error', 'error' => 'Lỗi gửi email SMTP.'];
+    for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+        $res = smtpSendRawEmailAttempt($toEmail, $toName, $subject, $htmlBody, $textBody, $cfg);
+        if (!empty($res['ok'])) {
+            return $res;
+        }
+        $lastRes = $res;
+        $reason = (string)($res['reason'] ?? '');
+        $smtpCode = (int)($res['smtp_code'] ?? 0);
+        $isTransient = !empty($res['transient'])
+            || in_array($reason, ['connect_failed', 'tls_failed', 'socket_write_failed', 'transient_smtp_error', 'smtp_exception'], true)
+            || ($smtpCode >= 400 && $smtpCode < 500);
+        if (!$isTransient || $attempt >= $maxAttempts) {
+            break;
+        }
+        usleep(250000);
+    }
+    return $lastRes;
 }
 
 /**
@@ -310,12 +367,19 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
     $tenKS     = (string)$dp['Ten_Khach_San'];
     $diaChiKS  = trim((string)$dp['Dia_Chi'] . ', ' . (string)$dp['Ten_Tinh_Thanh'], ', ');
     $tenPhong  = (string)($phong['Ten_Loai_Phong'] ?? 'Phòng khách sạn');
-    $soPhong   = max(1, (int)($phong['So_Phong'] ?? 1));
+    $soPhong   = max(1, (int)($phong['So_Luong_Phong'] ?? ($phong['So_Phong'] ?? 1)));
     $checkin   = date('d/m/Y', strtotime((string)$dp['Ngay_Nhan_Phong']));
     $checkout  = date('d/m/Y', strtotime((string)$dp['Ngay_Tra_Phong']));
     $soDem     = max(1, (int)$dp['So_Dem']);
 
     $fmtMoney = static fn(float $v): string => number_format($v, 0, ',', '.') . ' ₫';
+
+    // [BC172] Lấy chính xác nhãn/tỷ lệ đặt cọc thực tế từ calculateBookingPaymentBreakdown() (không hardcode 30%)
+    $depLabelShort = trim((string)($payInfo['deposit_vn_short'] ?? 'Đặt cọc'));
+    if ($depLabelShort === '') {
+        $depLabelShort = 'Đặt cọc';
+    }
+    $depLabelLower = mb_strtolower(mb_substr($depLabelShort, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($depLabelShort, 1, null, 'UTF-8');
 
     if ($emailType === 'payment_full') {
         $subject  = "[BookingOne] Đã thanh toán thành công đơn {$maDon}";
@@ -324,9 +388,9 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
         $badgeBg  = '#dcfce7';
         $badgeFg  = '#166534';
     } elseif ($emailType === 'payment_deposit') {
-        $subject  = "[BookingOne] Đã xác nhận đặt cọc 30% đơn {$maDon}";
-        $headline = 'Đã xác nhận đặt cọc 30%!';
-        $leadText = 'Khoản đặt cọc 30% của bạn đã được xác nhận. Phần còn lại sẽ thanh toán theo hướng dẫn của đơn đặt phòng.';
+        $subject  = "[BookingOne] Đã xác nhận {$depLabelLower} đơn {$maDon}";
+        $headline = "Đã xác nhận {$depLabelLower}!";
+        $leadText = "Khoản {$depLabelLower} của bạn đã được xác nhận. Phần còn lại sẽ thanh toán theo hướng dẫn của đơn đặt phòng.";
         $badgeBg  = '#ffedd5';
         $badgeFg  = '#9a3412';
     } elseif ($emailType === 'hotel_confirmed') {
@@ -349,6 +413,18 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
         $leadText = 'Đơn đặt phòng của bạn đã được cập nhật sang trạng thái Đã hủy trên hệ thống.';
         $badgeBg  = '#fee2e2';
         $badgeFg  = '#991b1b';
+    } elseif ($emailType === 'booking_rescheduled') {
+        $subject  = "[BookingOne] Xác nhận đổi ngày lưu trú đơn {$maDon}";
+        $headline = 'Đơn đặt phòng đã được đổi ngày!';
+        $leadText = "Lịch lưu trú mới của đơn đặt phòng là {$checkin} → {$checkout} ({$soDem} đêm).";
+        $badgeBg  = '#e0f2fe';
+        $badgeFg  = '#0369a1';
+    } elseif ($emailType === 'booking_extended') {
+        $subject  = "[BookingOne] Xác nhận gia hạn lưu trú đơn {$maDon}";
+        $headline = 'Đơn đặt phòng đã được gia hạn!';
+        $leadText = "Ngày trả phòng mới của đơn đặt phòng là {$checkout} (tổng cộng {$soDem} đêm).";
+        $badgeBg  = '#e0f2fe';
+        $badgeFg  = '#0369a1';
     } elseif ($emailType === 'refund_updated') {
         $subject  = "[BookingOne] Cập nhật yêu cầu hoàn tiền đơn {$maDon}";
         $headline = 'Cập nhật xử lý hoàn tiền';
@@ -391,15 +467,33 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
 
     $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 
-    $tamTinh  = (float)($dp['Tam_Tinh'] ?? 0);
-    $giamGia  = (float)($dp['So_Tien_Giam'] ?? 0);
-    $maGdPay  = ($thanhToan && ($thanhToan['Trang_Thai'] ?? '') === 'thanh_cong') ? trim((string)($thanhToan['Ma_Giao_Dich'] ?? '')) : '';
+    $tamTinh     = round((float)($dp['Tam_Tinh'] ?? 0), 2);
+    $tongDichVu  = 0.0;
+    foreach ($dichVuList as $dvRow) {
+        $tongDichVu += (float)($dvRow['Thanh_Tien'] ?? 0);
+    }
+    $tongDichVu  = round($tongDichVu, 2);
+    $giamGia     = round(max(0.0, (float)($dp['So_Tien_Giam'] ?? 0)), 2);
+    $tongDonHang = round((float)$payInfo['tong_phai_thanh_toan'], 2);
+    $reconciledTax = round($tongDonHang - ($tamTinh + $tongDichVu - $giamGia), 2);
+    $storedTax     = isset($dp['Thue_Phi']) ? round((float)$dp['Thue_Phi'], 2) : 0.0;
+    $thuePhi       = ($storedTax > 0.01 && abs($storedTax - $reconciledTax) <= 1.0) ? $storedTax : max(0.0, $reconciledTax);
+    $maGdPay       = ($thanhToan && ($thanhToan['Trang_Thai'] ?? '') === 'thanh_cong') ? trim((string)($thanhToan['Ma_Giao_Dich'] ?? '')) : '';
+    $bookingDetailUrl = boGetSafeEmailBaseUrl() . 'chi-tiet-don-dat-phong.php?id=' . $bookingId;
 
     $invoiceExtraHtml = '';
     $invoiceExtraText = [];
     if ($tamTinh > 0) {
-        $invoiceExtraHtml .= '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Tạm tính phòng &amp; dịch vụ</td><td style="padding:10px 14px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($fmtMoney($tamTinh)) . '</td></tr>';
-        $invoiceExtraText[] = 'Tạm tính: ' . $fmtMoney($tamTinh);
+        $invoiceExtraHtml .= '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Tạm tính tiền phòng</td><td style="padding:10px 14px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($fmtMoney($tamTinh)) . '</td></tr>';
+        $invoiceExtraText[] = 'Tạm tính tiền phòng: ' . $fmtMoney($tamTinh);
+    }
+    if ($tongDichVu > 0.01) {
+        $invoiceExtraHtml .= '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Tiền dịch vụ đi kèm</td><td style="padding:10px 14px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($fmtMoney($tongDichVu)) . '</td></tr>';
+        $invoiceExtraText[] = 'Tiền dịch vụ đi kèm: ' . $fmtMoney($tongDichVu);
+    }
+    if ($thuePhi > 0.01) {
+        $invoiceExtraHtml .= '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Thuế VAT &amp; phí dịch vụ</td><td style="padding:10px 14px;font-size:13px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($fmtMoney($thuePhi)) . '</td></tr>';
+        $invoiceExtraText[] = 'Thuế VAT & phí dịch vụ: ' . $fmtMoney($thuePhi);
     }
     if ($giamGia > 0) {
         $invoiceExtraHtml .= '<tr><td style="padding:10px 14px;font-size:13px;color:#16a34a;border-bottom:1px solid #e2e8f0;">Giảm giá khuyến mãi</td><td style="padding:10px 14px;font-size:13px;color:#16a34a;font-weight:600;text-align:right;border-bottom:1px solid #e2e8f0;">-' . $esc($fmtMoney($giamGia)) . '</td></tr>';
@@ -441,6 +535,9 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
         . '<tr><td style="padding:10px 14px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Số tiền đã thanh toán</td><td style="padding:10px 14px;font-size:14px;font-weight:700;color:#16a34a;text-align:right;border-bottom:1px solid #e2e8f0;">' . $esc($fmtMoney($payInfo['da_thanh_toan'])) . '</td></tr>'
         . '<tr><td style="padding:10px 14px;font-size:13px;color:#0f172a;font-weight:700;">Số tiền còn lại</td><td style="padding:10px 14px;font-size:15px;font-weight:700;color:#ea580c;text-align:right;">' . $esc($fmtMoney($payInfo['con_lai'])) . '</td></tr>'
         . '</table>'
+        . '<div style="margin-top:20px;text-align:center;">'
+        . '<a href="' . $esc($bookingDetailUrl) . '" style="display:inline-block;padding:11px 22px;background-color:#0194f3;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:700;">Xem chi tiết đơn đặt phòng</a>'
+        . '</div>'
         . '</td></tr>'
         . '<tr><td style="background-color:#f8fafc;padding:14px 24px;font-size:12px;color:#64748b;text-align:center;border-top:1px solid #e2e8f0;">Email tự động từ hệ thống BookingOne. Vui lòng giữ mã đơn <strong>' . $esc($maDon) . '</strong> khi nhận phòng.</td></tr>'
         . '</table></td></tr></table></body></html>';
@@ -463,6 +560,8 @@ function buildBookingEmailContent(PDO $db, int $bookingId, string $emailType = '
         "Tổng tiền: " . $fmtMoney($payInfo['tong_phai_thanh_toan']),
         "Đã thanh toán: " . $fmtMoney($payInfo['da_thanh_toan']),
         "Còn lại: " . $fmtMoney($payInfo['con_lai']),
+        "",
+        "Xem chi tiết đơn đặt phòng: {$bookingDetailUrl}",
     ]));
 
     return [
@@ -505,28 +604,103 @@ function recordEmailLog(PDO $db, int $bookingId, string $emailType, string $dedu
 }
 
 /**
- * Gửi email xác nhận đặt phòng hoặc cập nhật thanh toán (chống gửi trùng, an toàn khi SMTP lỗi).
+ * [BC172 SMTP-P1-01] Giữ chỗ nguyên tử (INSERT IGNORE theo UNIQUE KEY Khoa_Chong_Trung) TRƯỚC khi mở kết nối SMTP
+ * để loại bỏ hoàn toàn race condition check-then-send gây gửi trùng email khi IPN/Return/QueryDR chạy đồng thời.
+ *
+ * @return array{claimed: bool, reason: string}
+ */
+function claimEmailLogDedupeSlot(PDO $db, int $bookingId, string $emailType, string $dedupKey, string $toEmail, string $subject): array
+{
+    $cleanDedup = mb_substr($dedupKey, 0, 120, 'UTF-8');
+    $cleanEmail = mb_substr($toEmail, 0, 150, 'UTF-8');
+    $cleanSubj  = mb_substr($subject, 0, 255, 'UTF-8');
+
+    try {
+        // 1. Atomic INSERT IGNORE: chỉ duy nhất 1 luồng đồng thời thắng được UNIQUE KEY uk_email_log_dedup
+        $stIns = $db->prepare("
+            INSERT IGNORE INTO EMAIL_LOG (Ma_Dat_Phong, Loai_Email, Khoa_Chong_Trung, Email_Nhan, Tieu_De, Trang_Thai, Thong_Bao_Loi, Ngay_Gui)
+            VALUES (:dp_id, :loai, :dedup, :email, :tieu_de, 'skipped', 'sending_in_progress', NOW())
+        ");
+        $stIns->execute([
+            ':dp_id'   => $bookingId,
+            ':loai'    => $emailType,
+            ':dedup'   => $cleanDedup,
+            ':email'   => $cleanEmail,
+            ':tieu_de' => $cleanSubj,
+        ]);
+        if ($stIns->rowCount() === 1) {
+            return ['claimed' => true, 'reason' => 'inserted'];
+        }
+
+        // 2. Bản ghi đã tồn tại: kiểm tra xem đã gửi thành công hay đang có luồng khác gửi
+        $stCheck = $db->prepare("
+            SELECT Trang_Thai, Thong_Bao_Loi, (Ngay_Gui >= DATE_SUB(NOW(), INTERVAL 60 SECOND)) AS is_recent
+            FROM   EMAIL_LOG
+            WHERE  Khoa_Chong_Trung = :k
+            LIMIT  1
+        ");
+        $stCheck->execute([':k' => $cleanDedup]);
+        $row = $stCheck->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return ['claimed' => true, 'reason' => 'fallback'];
+        }
+        $st = (string)($row['Trang_Thai'] ?? '');
+        if ($st === 'sent') {
+            return ['claimed' => false, 'reason' => 'already_sent'];
+        }
+        if ($st === 'skipped' && (string)($row['Thong_Bao_Loi'] ?? '') === 'sending_in_progress' && (int)($row['is_recent'] ?? 0) === 1) {
+            return ['claimed' => false, 'reason' => 'already_in_progress'];
+        }
+
+        // 3. Cho phép thử lại nguyên tử nếu lần trước bị 'failed', bị 'skipped' (do chưa cấu hình) hoặc lock gửi bị treo > 60s
+        $stReclaim = $db->prepare("
+            UPDATE EMAIL_LOG
+            SET Email_Nhan    = :email,
+                Tieu_De       = :tieu_de,
+                Trang_Thai    = 'skipped',
+                Thong_Bao_Loi = 'sending_in_progress',
+                Ngay_Gui      = NOW()
+            WHERE Khoa_Chong_Trung = :dedup
+              AND (
+                  Trang_Thai = 'failed'
+                  OR (
+                      Trang_Thai = 'skipped'
+                      AND (
+                          Thong_Bao_Loi IS NULL
+                          OR Thong_Bao_Loi <> 'sending_in_progress'
+                          OR Ngay_Gui < DATE_SUB(NOW(), INTERVAL 60 SECOND)
+                      )
+                  )
+              )
+        ");
+        $stReclaim->execute([
+            ':email'   => $cleanEmail,
+            ':tieu_de' => $cleanSubj,
+            ':dedup'   => $cleanDedup,
+        ]);
+        if ($stReclaim->rowCount() === 1) {
+            return ['claimed' => true, 'reason' => 'reclaimed'];
+        }
+        return ['claimed' => false, 'reason' => 'already_claimed'];
+    } catch (Throwable $e) {
+        // Không chặn luồng nghiệp vụ nếu bảng EMAIL_LOG gặp lỗi tạm thời
+        return ['claimed' => true, 'reason' => 'log_unavailable'];
+    }
+}
+
+/**
+ * Gửi email xác nhận đặt phòng hoặc cập nhật thanh toán (chống gửi trùng nguyên tử, an toàn khi SMTP lỗi).
  */
 function sendBookingConfirmationEmail(PDO $db, int $bookingId, string $emailType = 'booking_created', string $dedupSuffix = '', ?callable $transportFn = null): array
 {
     if ($bookingId <= 0) {
         return ['ok' => false, 'reason' => 'invalid_booking_id', 'error' => 'Mã đặt phòng không hợp lệ.'];
     }
-    if (!in_array($emailType, ['booking_created', 'payment_deposit', 'payment_full', 'hotel_confirmed', 'hotel_rejected', 'booking_cancelled', 'refund_updated'], true)) {
+    if (!in_array($emailType, ['booking_created', 'payment_deposit', 'payment_full', 'hotel_confirmed', 'hotel_rejected', 'booking_cancelled', 'booking_rescheduled', 'booking_extended', 'refund_updated'], true)) {
         $emailType = 'booking_created';
     }
 
     $dedupKey = $emailType . ':' . $bookingId . ($dedupSuffix !== '' ? ':' . $dedupSuffix : '');
-
-    try {
-        $stCheck = $db->prepare('SELECT Trang_Thai FROM EMAIL_LOG WHERE Khoa_Chong_Trung = :k LIMIT 1');
-        $stCheck->execute([':k' => $dedupKey]);
-        if ($stCheck->fetchColumn() === 'sent') {
-            return ['ok' => true, 'skipped' => true, 'reason' => 'already_sent'];
-        }
-    } catch (Throwable $e) {
-        // Tiếp tục nếu chưa có log
-    }
 
     $content = buildBookingEmailContent($db, $bookingId, $emailType);
     if (!$content) {
@@ -540,6 +714,12 @@ function sendBookingConfirmationEmail(PDO $db, int $bookingId, string $emailType
         $err = 'Email người nhận không hợp lệ.';
         recordEmailLog($db, $bookingId, $emailType, $dedupKey, $toEmail, $subject, 'failed', $err);
         return ['ok' => false, 'reason' => 'invalid_recipient', 'error' => $err];
+    }
+
+    // Atomic INSERT IGNORE claim TRƯỚC khi gửi SMTP
+    $claim = claimEmailLogDedupeSlot($db, $bookingId, $emailType, $dedupKey, $toEmail, $subject);
+    if (empty($claim['claimed'])) {
+        return ['ok' => true, 'skipped' => true, 'reason' => (string)($claim['reason'] ?? 'already_sent')];
     }
 
     if ($transportFn === null && !isSmtpConfigured()) {
@@ -578,14 +758,6 @@ function sendPartnerBookingNotificationEmail(PDO $db, int $bookingId, string $ev
     $loaiEmail = ($eventType === 'booking_cancelled') ? 'partner_booking_cancelled' : 'partner_booking_created';
     $dedupKey  = $loaiEmail . ':' . $bookingId . ($dedupSuffix !== '' ? ':' . $dedupSuffix : '');
 
-    try {
-        $stCheck = $db->prepare('SELECT Trang_Thai FROM EMAIL_LOG WHERE Khoa_Chong_Trung = :k LIMIT 1');
-        $stCheck->execute([':k' => $dedupKey]);
-        if ($stCheck->fetchColumn() === 'sent') {
-            return ['ok' => true, 'skipped' => true, 'reason' => 'already_sent'];
-        }
-    } catch (Throwable $e) {}
-
     $st = $db->prepare("
         SELECT dp.Ma_Don_Dat_Phong, dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong, dp.Tong_Tien,
                k.Ten_Khach_San, dt.Ten_Doi_Tac, nd.Email AS Email_Doi_Tac, nd.Ho_Ten AS Ten_Nguoi_Dai_Dien
@@ -602,10 +774,15 @@ function sendPartnerBookingNotificationEmail(PDO $db, int $bookingId, string $ev
         return ['ok' => false, 'skipped' => true, 'reason' => 'partner_email_unavailable'];
     }
 
-    $toEmail = trim((string)$row['Email_Doi_Tac']);
-    $toName  = trim((string)($row['Ten_Nguoi_Dai_Dien'] ?: $row['Ten_Doi_Tac']));
-    $maDon   = (string)$row['Ma_Don_Dat_Phong'];
-    $tenKS   = (string)$row['Ten_Khach_San'];
+    $toEmail     = trim((string)$row['Email_Doi_Tac']);
+    $toName      = trim((string)($row['Ten_Nguoi_Dai_Dien'] ?: $row['Ten_Doi_Tac']));
+    $maDon       = (string)$row['Ma_Don_Dat_Phong'];
+    $tenKS       = (string)$row['Ten_Khach_San'];
+    $checkinVn   = !empty($row['Ngay_Nhan_Phong']) ? date('d/m/Y', strtotime((string)$row['Ngay_Nhan_Phong'])) : '';
+    $checkoutVn  = !empty($row['Ngay_Tra_Phong']) ? date('d/m/Y', strtotime((string)$row['Ngay_Tra_Phong'])) : '';
+    $tongTienFmt = number_format((float)$row['Tong_Tien'], 0, ',', '.') . ' ₫';
+    $portalUrl   = boGetSafeEmailBaseUrl() . 'admin/dat-phong/index.php';
+
     $subject = ($eventType === 'booking_cancelled')
         ? "[BookingOne Đối tác] Đơn {$maDon} tại {$tenKS} đã bị hủy"
         : "[BookingOne Đối tác] Có đơn đặt phòng mới {$maDon} tại {$tenKS}";
@@ -613,15 +790,28 @@ function sendPartnerBookingNotificationEmail(PDO $db, int $bookingId, string $ev
         ? "Đơn đặt phòng {$maDon} tại {$tenKS} vừa được hủy trên hệ thống."
         : "Khách sạn {$tenKS} vừa nhận được đơn đặt phòng mới {$maDon}. Vui lòng kiểm tra và xác nhận trong trang quản lý đối tác.";
     $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
-    $htmlBody = '<div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:10px;">'
+    $htmlBody = '<div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:10px;color:#1e293b;">'
         . '<h2 style="color:#0194f3;margin-top:0;">BookingOne – Thông báo đối tác</h2>'
         . '<p>Xin chào <strong>' . $esc($toName) . '</strong>,</p>'
         . '<p>' . $esc($lead) . '</p>'
         . '<p><strong>Mã đơn:</strong> ' . $esc($maDon) . '<br>'
-        . '<strong>Nhận phòng:</strong> ' . $esc((string)$row['Ngay_Nhan_Phong']) . ' &rarr; <strong>Trả phòng:</strong> ' . $esc((string)$row['Ngay_Tra_Phong']) . '<br>'
-        . '<strong>Tổng tiền:</strong> ' . number_format((float)$row['Tong_Tien'], 0, ',', '.') . ' ₫</p>'
+        . '<strong>Nhận phòng:</strong> ' . $esc($checkinVn) . ' &rarr; <strong>Trả phòng:</strong> ' . $esc($checkoutVn) . '<br>'
+        . '<strong>Tổng tiền:</strong> ' . $esc($tongTienFmt) . '</p>'
+        . '<p style="margin-top:18px;"><a href="' . $esc($portalUrl) . '" style="display:inline-block;padding:10px 18px;background:#0194f3;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">Mở trang quản lý đơn đặt phòng</a></p>'
         . '</div>';
-    $textBody = "BookingOne Doi tac\nXin chao {$toName},\n{$lead}\nMa don: {$maDon}";
+    $textBody = "BookingOne – Thông báo đối tác\n"
+        . "Xin chào {$toName},\n"
+        . "{$lead}\n"
+        . "Mã đơn: {$maDon}\n"
+        . "Nhận phòng: {$checkinVn} -> Trả phòng: {$checkoutVn}\n"
+        . "Tổng tiền: {$tongTienFmt}\n"
+        . "Quản lý đơn tại: {$portalUrl}";
+
+    // Atomic INSERT IGNORE claim TRƯỚC khi gửi SMTP
+    $claim = claimEmailLogDedupeSlot($db, $bookingId, $loaiEmail, $dedupKey, $toEmail, $subject);
+    if (empty($claim['claimed'])) {
+        return ['ok' => true, 'skipped' => true, 'reason' => (string)($claim['reason'] ?? 'already_sent')];
+    }
 
     if ($transportFn === null && !isSmtpConfigured()) {
         recordEmailLog($db, $bookingId, $loaiEmail, $dedupKey, $toEmail, $subject, 'skipped', 'SMTP chưa cấu hình.');
@@ -651,13 +841,73 @@ function sendRegistrationWelcomeEmail(string $toEmail, string $toName, ?callable
         return ['ok' => false, 'skipped' => true, 'reason' => 'not_configured'];
     }
     $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+    $loginUrl = boGetSafeEmailBaseUrl() . 'dang-nhap.php';
     $subject  = '[BookingOne] Chào mừng bạn đăng ký tài khoản thành công';
-    $htmlBody = '<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:10px;">'
+    $htmlBody = '<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:10px;color:#1e293b;">'
         . '<h2 style="color:#0194f3;margin-top:0;">Chào mừng đến với BookingOne!</h2>'
         . '<p>Xin chào <strong>' . $esc($toName) . '</strong>,</p>'
         . '<p>Tài khoản của bạn đã được tạo thành công trên hệ thống BookingOne. Bạn có thể đăng nhập để đặt phòng khách sạn, quản lý đơn hàng và lưu điểm đến yêu thích.</p>'
+        . '<p style="margin-top:16px;"><a href="' . $esc($loginUrl) . '" style="display:inline-block;padding:10px 18px;background:#0194f3;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">Đăng nhập BookingOne</a></p>'
         . '</div>';
-    $textBody = "Chao mung {$toName} den voi BookingOne! Tai khoan cua ban da duoc tao thanh cong.";
+    $textBody = "Chào mừng {$toName} đến với BookingOne! Tài khoản của bạn đã được tạo thành công.\nĐăng nhập tại: {$loginUrl}";
     $sender   = $transportFn ?? 'smtpSendRawEmail';
+    return $sender($toEmail, $toName, $subject, $htmlBody, $textBody);
+}
+
+/**
+ * [BC172] Gửi email hướng dẫn thiết lập mật khẩu & kích hoạt cổng Đối tác khi Admin phê duyệt hồ sơ hợp tác.
+ * Tuyệt đối không chứa hay ghi log mật khẩu dạng văn bản thuần.
+ */
+function sendPartnerOnboardingApprovedEmail(
+    string $toEmail,
+    string $toName,
+    string $hotelName,
+    string $maHoSo,
+    ?string $setupPasswordUrl = null,
+    ?callable $transportFn = null
+): array {
+    $toEmail = trim($toEmail);
+    if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
+        return ['ok' => false, 'reason' => 'invalid_recipient'];
+    }
+    if ($transportFn === null && !isSmtpConfigured()) {
+        return ['ok' => false, 'skipped' => true, 'reason' => 'not_configured'];
+    }
+
+    $esc       = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+    $baseUrl   = boGetSafeEmailBaseUrl();
+    $portalUrl = $baseUrl . 'admin/index.php';
+    $loginUrl  = $baseUrl . 'dang-nhap.php';
+
+    $subject = "[BookingOne Đối tác] Hồ sơ {$maHoSo} đã được phê duyệt – {$hotelName}";
+    if ($setupPasswordUrl !== null && $setupPasswordUrl !== '') {
+        $ctaBlockHtml = '<p>Tài khoản Quản trị Khách sạn (<code>hotel_admin</code>) của bạn đã được khởi tạo và phân công quản lý <strong>' . $esc($hotelName) . '</strong>. Vui lòng nhấn vào liên kết bảo mật dưới đây (hiệu lực <strong>24 giờ</strong>, dùng 1 lần) để tự thiết lập mật khẩu đăng nhập:</p>'
+            . '<p style="margin:20px 0;"><a href="' . $esc($setupPasswordUrl) . '" style="display:inline-block;padding:12px 22px;background:#0194f3;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">Thiết lập mật khẩu đối tác</a></p>'
+            . '<p style="font-size:12.5px;color:#64748b;">Nếu nút trên không hoạt động, hãy sao chép liên kết sau vào trình duyệt: ' . $esc($setupPasswordUrl) . '</p>';
+        $ctaBlockText = "Tài khoản Quản trị Khách sạn (hotel_admin) của bạn đã được khởi tạo và phân công quản lý {$hotelName}.\n"
+            . "Vui lòng mở liên kết bảo mật sau (hiệu lực 24 giờ, dùng 1 lần) để tự thiết lập mật khẩu:\n{$setupPasswordUrl}\n\n"
+            . "Sau khi thiết lập mật khẩu, đăng nhập Cổng Đối tác tại: {$portalUrl}";
+    } else {
+        $ctaBlockHtml = '<p>Tài khoản của bạn đã được cấp quyền <strong>Quản trị Khách sạn (hotel_admin)</strong> và phân công quản lý <strong>' . $esc($hotelName) . '</strong>. Bạn có thể đăng nhập bằng tài khoản hiện có để hoàn thiện thông tin phòng, lịch giá và hợp đồng.</p>'
+            . '<p style="margin:20px 0;"><a href="' . $esc($loginUrl) . '" style="display:inline-block;padding:12px 22px;background:#0194f3;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">Đăng nhập Cổng Đối tác</a></p>';
+        $ctaBlockText = "Tài khoản của bạn đã được cấp quyền Quản trị Khách sạn (hotel_admin) và phân công quản lý {$hotelName}.\n"
+            . "Đăng nhập tại: {$loginUrl}\n"
+            . "Cổng Đối tác: {$portalUrl}";
+    }
+
+    $htmlBody = '<div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;padding:22px;border:1px solid #e2e8f0;border-radius:12px;color:#1e293b;">'
+        . '<h2 style="color:#0194f3;margin-top:0;">BookingOne – Chào mừng Đối tác mới</h2>'
+        . '<p>Xin chào <strong>' . $esc($toName) . '</strong>,</p>'
+        . '<p>Hồ sơ đăng ký hợp tác <strong>' . $esc($maHoSo) . '</strong> cho cơ sở lưu trú <strong>' . $esc($hotelName) . '</strong> đã được Quản trị viên BookingOne phê duyệt cấp quyền.</p>'
+        . $ctaBlockHtml
+        . '<p style="font-size:12.5px;color:#64748b;margin-top:18px;border-top:1px solid #e2e8f0;padding-top:12px;">Email tự động từ hệ thống BookingOne. Vì lý do bảo mật, BookingOne không bao giờ gửi mật khẩu qua email.</p>'
+        . '</div>';
+
+    $textBody = "BookingOne – Chào mừng Đối tác mới\n"
+        . "Xin chào {$toName},\n\n"
+        . "Hồ sơ đăng ký hợp tác {$maHoSo} cho cơ sở lưu trú {$hotelName} đã được phê duyệt cấp quyền.\n\n"
+        . $ctaBlockText;
+
+    $sender = $transportFn ?? 'smtpSendRawEmail';
     return $sender($toEmail, $toName, $subject, $htmlBody, $textBody);
 }

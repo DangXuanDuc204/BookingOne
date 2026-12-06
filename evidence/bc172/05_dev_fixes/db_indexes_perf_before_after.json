@@ -1,0 +1,1206 @@
+{
+  "task_id": "BC172_WAVE2_DB_INDEXES_SCHEMA_AND_INDEX_PHP_PERF",
+  "engineer": "dev172-db-perf",
+  "generated_at": "2026-12-06T10:28:22+07:00",
+  "database": {
+    "name": "ql_datphongkhachsan",
+    "engine_version": "10.4.32-MariaDB",
+    "migration_file": "database/migrations/bc172_commercial_indexes_and_schema.sql",
+    "idempotency_verified": {
+      "run_1_exit_code": 0,
+      "run_2_exit_code": 0,
+      "run_1_skipped_existing": [
+        "PHONG_TON(Ma_Loai_Phong, Ngay_Luu_Tru) — already covered by UNIQUE uk_phongton_loaiphong_ngay"
+      ],
+      "run_2_all_14_index_guards_and_5_column_guards_skipped": true,
+      "ddl_only_zero_data_mutation": true
+    },
+    "pre_bc172_backup_reference": "backups/bc172_before_commercial_readiness/ql_datphongkhachsan_pre_bc172.sql",
+    "code_snapshot_created": "backups/bc172_before_commercial_readiness/code_snapshot/booking_khach_san/index.php"
+  },
+  "schema_changes_applied": {
+    "composite_indexes_created": [
+      {
+        "table": "DATPHONG",
+        "index": "idx_dp_status_hold_exp",
+        "columns": [
+          "Trang_Thai_Dat_Phong",
+          "Thoi_Han_Giu_Cho"
+        ]
+      },
+      {
+        "table": "DATPHONG",
+        "index": "idx_dp_ks_status_created",
+        "columns": [
+          "Ma_Khach_San",
+          "Trang_Thai_Dat_Phong",
+          "Ngay_Tao"
+        ]
+      },
+      {
+        "table": "DATPHONG",
+        "index": "idx_dp_user_created",
+        "columns": [
+          "Ma_Nguoi_Dung",
+          "Ngay_Tao"
+        ]
+      },
+      {
+        "table": "KHACHSAN",
+        "index": "idx_ks_public_status_city",
+        "columns": [
+          "An_Danh_Muc_Chinh",
+          "Trang_Thai",
+          "Ma_Tinh_Thanh",
+          "So_Sao"
+        ]
+      },
+      {
+        "table": "GIA_PHONG",
+        "index": "idx_gp_date_status",
+        "columns": [
+          "Ngay_Ap_Dung",
+          "Trang_Thai",
+          "Ma_Loai_Phong"
+        ]
+      },
+      {
+        "table": "GIA_PHONG",
+        "index": "idx_gp_room_date_status",
+        "columns": [
+          "Ma_Loai_Phong",
+          "Ngay_Ap_Dung",
+          "Trang_Thai"
+        ]
+      },
+      {
+        "table": "PHONG_TON",
+        "index": "idx_pt_date_room",
+        "columns": [
+          "Ngay_Luu_Tru",
+          "Ma_Loai_Phong"
+        ]
+      },
+      {
+        "table": "THANHTOAN",
+        "index": "idx_tt_dp_status_amt",
+        "columns": [
+          "Ma_Dat_Phong",
+          "Trang_Thai",
+          "So_Tien"
+        ]
+      },
+      {
+        "table": "THANHTOAN",
+        "index": "idx_tt_status_paid_at",
+        "columns": [
+          "Trang_Thai",
+          "Ngay_Thanh_Toan"
+        ]
+      },
+      {
+        "table": "EMAIL_LOG",
+        "index": "idx_email_log_status_date",
+        "columns": [
+          "Trang_Thai",
+          "Ngay_Gui"
+        ]
+      },
+      {
+        "table": "DANHGIA",
+        "index": "idx_dg_ks_status_created",
+        "columns": [
+          "Ma_Khach_San",
+          "Trang_Thai",
+          "Ngay_Tao"
+        ]
+      },
+      {
+        "table": "ANH_KHACHSAN",
+        "index": "idx_anhks_ks_main_order",
+        "columns": [
+          "Ma_Khach_San",
+          "La_Anh_Chinh",
+          "Thu_Tu_Hien_Thi"
+        ]
+      },
+      {
+        "table": "LOAI_PHONG",
+        "index": "idx_lp_ks_status",
+        "columns": [
+          "Ma_Khach_San",
+          "Trang_Thai"
+        ]
+      }
+    ],
+    "composite_indexes_already_present_verified": [
+      {
+        "table": "PHONG_TON",
+        "index": "uk_phongton_loaiphong_ngay",
+        "columns": [
+          "Ma_Loai_Phong",
+          "Ngay_Luu_Tru"
+        ],
+        "unique": true
+      }
+    ],
+    "additive_columns_added": [
+      {
+        "TABLE_NAME": "danhgia",
+        "COLUMN_NAME": "Phan_Hoi_Khach_San",
+        "COLUMN_TYPE": "text",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": "NULL"
+      },
+      {
+        "TABLE_NAME": "danhgia",
+        "COLUMN_NAME": "Ngay_Phan_Hoi",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": "NULL"
+      },
+      {
+        "TABLE_NAME": "danhgia",
+        "COLUMN_NAME": "Ma_Nguoi_Phan_Hoi",
+        "COLUMN_TYPE": "int(11)",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": "NULL"
+      },
+      {
+        "TABLE_NAME": "datphong",
+        "COLUMN_NAME": "Thue_Phi",
+        "COLUMN_TYPE": "decimal(15,2)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "0.00"
+      },
+      {
+        "TABLE_NAME": "nguoidung",
+        "COLUMN_NAME": "Lan_Dang_Nhap_Cuoi",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": "NULL"
+      }
+    ],
+    "tables_created": [
+      {
+        "table": "SECURITY_AUDIT_LOG",
+        "engine": "InnoDB",
+        "collation": "utf8mb4_unicode_ci",
+        "columns": [
+          {
+            "COLUMN_NAME": "Ma_Log",
+            "COLUMN_TYPE": "int(11)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_KEY": "PRI",
+            "EXTRA": "auto_increment"
+          },
+          {
+            "COLUMN_NAME": "Thoi_Gian",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "current_timestamp()",
+            "COLUMN_KEY": "MUL",
+            "EXTRA": ""
+          },
+          {
+            "COLUMN_NAME": "Loai_Su_Kien",
+            "COLUMN_TYPE": "varchar(60)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "NULL",
+            "COLUMN_KEY": "MUL",
+            "EXTRA": ""
+          },
+          {
+            "COLUMN_NAME": "Muc_Do",
+            "COLUMN_TYPE": "varchar(20)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "NULL",
+            "COLUMN_KEY": "",
+            "EXTRA": ""
+          },
+          {
+            "COLUMN_NAME": "Ma_Nguoi_Dung",
+            "COLUMN_TYPE": "int(11)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "NULL",
+            "COLUMN_KEY": "",
+            "EXTRA": ""
+          },
+          {
+            "COLUMN_NAME": "Vai_Tro",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "NULL",
+            "COLUMN_KEY": "",
+            "EXTRA": ""
+          },
+          {
+            "COLUMN_NAME": "IP_Address",
+            "COLUMN_TYPE": "varchar(64)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "NULL",
+            "COLUMN_KEY": "",
+            "EXTRA": ""
+          },
+          {
+            "COLUMN_NAME": "Duong_Dan",
+            "COLUMN_TYPE": "varchar(255)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "NULL",
+            "COLUMN_KEY": "",
+            "EXTRA": ""
+          },
+          {
+            "COLUMN_NAME": "Chi_Tiet",
+            "COLUMN_TYPE": "text",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "NULL",
+            "COLUMN_KEY": "",
+            "EXTRA": ""
+          }
+        ],
+        "indexes": [
+          "PRIMARY(Ma_Log)",
+          "idx_sal_time(Thoi_Gian)",
+          "idx_sal_event(Loai_Su_Kien, Thoi_Gian)"
+        ]
+      }
+    ],
+    "verified_indexes_snapshot": [
+      {
+        "table_name": "ANH_KHACHSAN",
+        "index_name": "idx_anhks_ks_main_order",
+        "non_unique": "1",
+        "columns": "Ma_Khach_San, La_Anh_Chinh, Thu_Tu_Hien_Thi"
+      },
+      {
+        "table_name": "DANHGIA",
+        "index_name": "idx_dg_ks_status_created",
+        "non_unique": "1",
+        "columns": "Ma_Khach_San, Trang_Thai, Ngay_Tao"
+      },
+      {
+        "table_name": "DATPHONG",
+        "index_name": "idx_dp_ks_status_created",
+        "non_unique": "1",
+        "columns": "Ma_Khach_San, Trang_Thai_Dat_Phong, Ngay_Tao"
+      },
+      {
+        "table_name": "DATPHONG",
+        "index_name": "idx_dp_status_hold_exp",
+        "non_unique": "1",
+        "columns": "Trang_Thai_Dat_Phong, Thoi_Han_Giu_Cho"
+      },
+      {
+        "table_name": "DATPHONG",
+        "index_name": "idx_dp_user_created",
+        "non_unique": "1",
+        "columns": "Ma_Nguoi_Dung, Ngay_Tao"
+      },
+      {
+        "table_name": "EMAIL_LOG",
+        "index_name": "idx_email_log_status_date",
+        "non_unique": "1",
+        "columns": "Trang_Thai, Ngay_Gui"
+      },
+      {
+        "table_name": "GIA_PHONG",
+        "index_name": "idx_gp_date_status",
+        "non_unique": "1",
+        "columns": "Ngay_Ap_Dung, Trang_Thai, Ma_Loai_Phong"
+      },
+      {
+        "table_name": "GIA_PHONG",
+        "index_name": "idx_gp_room_date_status",
+        "non_unique": "1",
+        "columns": "Ma_Loai_Phong, Ngay_Ap_Dung, Trang_Thai"
+      },
+      {
+        "table_name": "KHACHSAN",
+        "index_name": "idx_ks_public_status_city",
+        "non_unique": "1",
+        "columns": "An_Danh_Muc_Chinh, Trang_Thai, Ma_Tinh_Thanh, So_Sao"
+      },
+      {
+        "table_name": "LOAI_PHONG",
+        "index_name": "idx_lp_ks_status",
+        "non_unique": "1",
+        "columns": "Ma_Khach_San, Trang_Thai"
+      },
+      {
+        "table_name": "PHONG_TON",
+        "index_name": "idx_pt_date_room",
+        "non_unique": "1",
+        "columns": "Ngay_Luu_Tru, Ma_Loai_Phong"
+      },
+      {
+        "table_name": "PHONG_TON",
+        "index_name": "uk_phongton_loaiphong_ngay",
+        "non_unique": "0",
+        "columns": "Ma_Loai_Phong, Ngay_Luu_Tru"
+      },
+      {
+        "table_name": "SECURITY_AUDIT_LOG",
+        "index_name": "idx_sal_event",
+        "non_unique": "1",
+        "columns": "Loai_Su_Kien, Thoi_Gian"
+      },
+      {
+        "table_name": "SECURITY_AUDIT_LOG",
+        "index_name": "idx_sal_time",
+        "non_unique": "1",
+        "columns": "Thoi_Gian"
+      },
+      {
+        "table_name": "THANHTOAN",
+        "index_name": "idx_tt_dp_status_amt",
+        "non_unique": "1",
+        "columns": "Ma_Dat_Phong, Trang_Thai, So_Tien"
+      },
+      {
+        "table_name": "THANHTOAN",
+        "index_name": "idx_tt_status_paid_at",
+        "non_unique": "1",
+        "columns": "Trang_Thai, Ngay_Thanh_Toan"
+      }
+    ],
+    "app_user_grant_verification": {
+      "grant_scope": "SELECT, INSERT, UPDATE, DELETE, LOCK TABLES, EXECUTE, SHOW VIEW ON ql_datphongkhachsan.*",
+      "live_dml_rollback_smoke_test": {
+        "db_user": "bookingone_app@localhost",
+        "insert_ok": true,
+        "select_ok": true,
+        "update_ok": true,
+        "delete_ok": true,
+        "rolled_back": true,
+        "rows_remaining": 0
+      }
+    },
+    "row_count_integrity": {
+      "before": {
+        "DATPHONG": 132,
+        "KHACHSAN": 207,
+        "LOAI_PHONG": 557,
+        "GIA_PHONG": 2338,
+        "PHONG_TON": 25718,
+        "THANHTOAN": 131,
+        "NGUOIDUNG": 14,
+        "DANHGIA": 120,
+        "EMAIL_LOG": 20,
+        "DATPHONG_DICHVU": 1,
+        "ANH_KHACHSAN": 536
+      },
+      "after": {
+        "DATPHONG": 132,
+        "KHACHSAN": 207,
+        "LOAI_PHONG": 557,
+        "GIA_PHONG": 2338,
+        "PHONG_TON": 25718,
+        "THANHTOAN": 131,
+        "NGUOIDUNG": 14,
+        "DANHGIA": 120,
+        "EMAIL_LOG": 20,
+        "DATPHONG_DICHVU": 1,
+        "ANH_KHACHSAN": 536,
+        "SECURITY_AUDIT_LOG": 0
+      },
+      "all_existing_table_counts_unchanged": true
+    }
+  },
+  "explain_before_vs_after": {
+    "hot_datphong_expired_holds": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "DATPHONG",
+          "type": "ALL",
+          "key": null,
+          "key_len": null,
+          "rows": 133,
+          "extra": "Using where"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "DATPHONG",
+          "type": "range",
+          "key": "idx_dp_status_hold_exp",
+          "key_len": "8",
+          "rows": 1,
+          "extra": "Using index condition"
+        }
+      ],
+      "delta_summary": "type ALL -> range; key NULL -> idx_dp_status_hold_exp; rows 133 -> 1; extra 'Using where' -> 'Using index condition'"
+    },
+    "hot_datphong_by_hotel_status_date": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "DATPHONG",
+          "type": "ref",
+          "key": "fk_datphong_khachsan",
+          "key_len": "4",
+          "rows": 5,
+          "extra": "Using where; Using filesort"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "DATPHONG",
+          "type": "ref",
+          "key": "idx_dp_ks_status_created",
+          "key_len": "6",
+          "rows": 1,
+          "extra": "Using where"
+        }
+      ],
+      "delta_summary": "type ref -> ref; key fk_datphong_khachsan -> idx_dp_ks_status_created; rows 5 -> 1; extra 'Using where; Using filesort' -> 'Using where'"
+    },
+    "hot_datphong_user_history": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "DATPHONG",
+          "type": "ref",
+          "key": "fk_datphong_nguoidung",
+          "key_len": "5",
+          "rows": 1,
+          "extra": "Using where; Using filesort"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "DATPHONG",
+          "type": "ref",
+          "key": "idx_dp_user_created",
+          "key_len": "5",
+          "rows": 1,
+          "extra": "Using where"
+        }
+      ],
+      "delta_summary": "type ref -> ref; key fk_datphong_nguoidung -> idx_dp_user_created; rows 1 -> 1; extra 'Using where; Using filesort' -> 'Using where'"
+    },
+    "hot_khachsan_public_active_city": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "KHACHSAN",
+          "type": "ref",
+          "key": "fk_khachsan_tinhthanh",
+          "key_len": "4",
+          "rows": 29,
+          "extra": "Using where; Using filesort"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "KHACHSAN",
+          "type": "ref",
+          "key": "idx_ks_public_status_city",
+          "key_len": "7",
+          "rows": 2,
+          "extra": "Using where"
+        }
+      ],
+      "delta_summary": "type ref -> ref; key fk_khachsan_tinhthanh -> idx_ks_public_status_city; rows 29 -> 2; extra 'Using where; Using filesort' -> 'Using where'"
+    },
+    "hot_khachsan_public_catalog_group": {
+      "before": null,
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "KHACHSAN",
+          "type": "range",
+          "key": "idx_ks_public_status_city",
+          "key_len": "3",
+          "rows": 129,
+          "extra": "Using where; Using index; Using temporary; Using filesort"
+        }
+      ]
+    },
+    "hot_gia_phong_by_date_status": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "GIA_PHONG",
+          "type": "ALL",
+          "key": null,
+          "key_len": null,
+          "rows": 2338,
+          "extra": "Using where"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "GIA_PHONG",
+          "type": "ref",
+          "key": "idx_gp_date_status",
+          "key_len": "5",
+          "rows": 6,
+          "extra": "Using index condition"
+        }
+      ],
+      "delta_summary": "type ALL -> ref; key NULL -> idx_gp_date_status; rows 2338 -> 6; extra 'Using where' -> 'Using index condition'"
+    },
+    "hot_gia_phong_room_date_status": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "GIA_PHONG",
+          "type": "range",
+          "key": "uk_giaphong_lp_ngay",
+          "key_len": "7",
+          "rows": 5,
+          "extra": "Using index condition; Using where"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "GIA_PHONG",
+          "type": "range",
+          "key": "idx_gp_room_date_status",
+          "key_len": "9",
+          "rows": 5,
+          "extra": "Using where; Using index"
+        }
+      ],
+      "delta_summary": "type range -> range; key uk_giaphong_lp_ngay -> idx_gp_room_date_status; rows 5 -> 5; extra 'Using index condition; Using where' -> 'Using where; Using index'"
+    },
+    "hot_phong_ton_room_date": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "PHONG_TON",
+          "type": "range",
+          "key": "uk_phongton_loaiphong_ngay",
+          "key_len": "7",
+          "rows": 3,
+          "extra": "Using index condition"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "PHONG_TON",
+          "type": "range",
+          "key": "uk_phongton_loaiphong_ngay",
+          "key_len": "7",
+          "rows": 3,
+          "extra": "Using index condition"
+        }
+      ],
+      "delta_summary": "type range -> range; key uk_phongton_loaiphong_ngay -> uk_phongton_loaiphong_ngay; rows 3 -> 3; extra 'Using index condition' -> 'Using index condition'"
+    },
+    "hot_phong_ton_date_sweep": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "PHONG_TON",
+          "type": "ALL",
+          "key": null,
+          "key_len": null,
+          "rows": 25909,
+          "extra": "Using where"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "PHONG_TON",
+          "type": "ref",
+          "key": "idx_pt_date_room",
+          "key_len": "3",
+          "rows": 136,
+          "extra": "Using index condition"
+        }
+      ],
+      "delta_summary": "type ALL -> ref; key NULL -> idx_pt_date_room; rows 25909 -> 136; extra 'Using where' -> 'Using index condition'"
+    },
+    "hot_thanhtoan_by_booking_status": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "THANHTOAN",
+          "type": "ref",
+          "key": "fk_thanhtoan_datphong",
+          "key_len": "4",
+          "rows": 1,
+          "extra": "Using where"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "THANHTOAN",
+          "type": "ref",
+          "key": "idx_tt_dp_status_amt",
+          "key_len": "6",
+          "rows": 1,
+          "extra": "Using where; Using index"
+        }
+      ],
+      "delta_summary": "type ref -> ref; key fk_thanhtoan_datphong -> idx_tt_dp_status_amt; rows 1 -> 1; extra 'Using where' -> 'Using where; Using index'"
+    },
+    "hot_thanhtoan_status_date": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "THANHTOAN",
+          "type": "ALL",
+          "key": null,
+          "key_len": null,
+          "rows": 131,
+          "extra": "Using where"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "THANHTOAN",
+          "type": "ref",
+          "key": "idx_tt_status_paid_at",
+          "key_len": "2",
+          "rows": 80,
+          "extra": "Using index condition"
+        }
+      ],
+      "delta_summary": "type ALL -> ref; key NULL -> idx_tt_status_paid_at; rows 131 -> 80; extra 'Using where' -> 'Using index condition'"
+    },
+    "hot_email_log_status_date": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "EMAIL_LOG",
+          "type": "ALL",
+          "key": null,
+          "key_len": null,
+          "rows": 20,
+          "extra": "Using where; Using filesort"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "EMAIL_LOG",
+          "type": "range",
+          "key": "idx_email_log_status_date",
+          "key_len": "6",
+          "rows": 1,
+          "extra": "Using where"
+        }
+      ],
+      "delta_summary": "type ALL -> range; key NULL -> idx_email_log_status_date; rows 20 -> 1; extra 'Using where; Using filesort' -> 'Using where'"
+    },
+    "hot_danhgia_by_hotel_status": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "DANHGIA",
+          "type": "ref",
+          "key": "fk_danhgia_khachsan",
+          "key_len": "4",
+          "rows": 1,
+          "extra": "Using where; Using filesort"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "DANHGIA",
+          "type": "range",
+          "key": "idx_dg_ks_status_created",
+          "key_len": "6",
+          "rows": 1,
+          "extra": "Using where"
+        }
+      ],
+      "delta_summary": "type ref -> range; key fk_danhgia_khachsan -> idx_dg_ks_status_created; rows 1 -> 1; extra 'Using where; Using filesort' -> 'Using where'"
+    },
+    "hot_anh_khachsan_cover": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "ANH_KHACHSAN",
+          "type": "ref",
+          "key": "fk_anhks_khachsan",
+          "key_len": "4",
+          "rows": 1,
+          "extra": "Using where; Using filesort"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "ANH_KHACHSAN",
+          "type": "range",
+          "key": "idx_anhks_ks_main_order",
+          "key_len": "6",
+          "rows": 1,
+          "extra": "Using where"
+        }
+      ],
+      "delta_summary": "type ref -> range; key fk_anhks_khachsan -> idx_anhks_ks_main_order; rows 1 -> 1; extra 'Using where; Using filesort' -> 'Using where'"
+    },
+    "hot_loai_phong_hotel_status": {
+      "before": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "LOAI_PHONG",
+          "type": "ref",
+          "key": "fk_loaiphong_khachsan",
+          "key_len": "4",
+          "rows": 2,
+          "extra": "Using where"
+        }
+      ],
+      "after": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "LOAI_PHONG",
+          "type": "ref",
+          "key": "idx_lp_ks_status",
+          "key_len": "6",
+          "rows": 2,
+          "extra": "Using where; Using index"
+        }
+      ],
+      "delta_summary": "type ref -> ref; key fk_loaiphong_khachsan -> idx_lp_ks_status; rows 2 -> 2; extra 'Using where' -> 'Using where; Using index'"
+    }
+  },
+  "index_php_optimization": {
+    "file": "booking_khach_san/index.php",
+    "snapshot_before_edit": "backups/bc172_before_commercial_readiness/code_snapshot/booking_khach_san/index.php",
+    "optimization_summary": "Replaced $hotelSelectSql (6 correlated subqueries per hotel row, executed 7 times per load: all hotels + 5 city tabs + recently viewed) with 5 flat, indexed single-pass bulk queries merged in O(N) PHP maps, reusing $allPublicHotels for all 5 city tabs (0 extra queries) and $allPublicHotelsById for recently viewed hotels (0 extra queries), and made An_Danh_Muc_Chinh = 0 SARGable.",
+    "php_lint_and_encoding": {
+      "returncode": 0,
+      "output": "No syntax errors detected in D:\\Do_An_Tot_Nghiep\\BookingOne\\booking_khach_san\\index.php",
+      "stderr": "",
+      "utf8_bom": false
+    },
+    "dependent_subquery_blocks": {
+      "before_all_hotels_query": 7,
+      "before_total_across_6_to_7_runs": "42 to 49 correlated subquery blocks per page load",
+      "after_all_hotels_bulk_queries": 0,
+      "after_city_tab_sql_queries": 0,
+      "after_recently_viewed_sql_queries": 0
+    },
+    "explain_before_legacy_all_hotels": [
+      {
+        "id": "1",
+        "select_type": "PRIMARY",
+        "table": "tt",
+        "type": "ALL",
+        "key": null,
+        "key_len": null,
+        "rows": 44,
+        "extra": "Using temporary; Using filesort"
+      },
+      {
+        "id": "1",
+        "select_type": "PRIMARY",
+        "table": "k",
+        "type": "ref",
+        "key": "fk_khachsan_tinhthanh",
+        "key_len": "4",
+        "rows": 2,
+        "extra": "Using where"
+      },
+      {
+        "id": "8",
+        "select_type": "DEPENDENT SUBQUERY",
+        "table": "a",
+        "type": "ref",
+        "key": "fk_anhks_khachsan",
+        "key_len": "4",
+        "rows": 1,
+        "extra": "Using where; Using filesort"
+      },
+      {
+        "id": "7",
+        "select_type": "DEPENDENT SUBQUERY",
+        "table": "a",
+        "type": "ref",
+        "key": "fk_anhks_khachsan",
+        "key_len": "4",
+        "rows": 1,
+        "extra": "Using where; Using filesort"
+      },
+      {
+        "id": "5",
+        "select_type": "DEPENDENT SUBQUERY",
+        "table": "lp2",
+        "type": "ref",
+        "key": "fk_loaiphong_khachsan",
+        "key_len": "4",
+        "rows": 1,
+        "extra": "Using where"
+      },
+      {
+        "id": "5",
+        "select_type": "DEPENDENT SUBQUERY",
+        "table": "gp",
+        "type": "eq_ref",
+        "key": "uk_giaphong_lp_ngay",
+        "key_len": "7",
+        "rows": 1,
+        "extra": "Using where"
+      },
+      {
+        "id": "6",
+        "select_type": "DEPENDENT SUBQUERY",
+        "table": "gp3",
+        "type": "ref",
+        "key": "uk_giaphong_lp_ngay",
+        "key_len": "4",
+        "rows": 8,
+        "extra": "Using index condition; Using where"
+      },
+      {
+        "id": "4",
+        "select_type": "DEPENDENT SUBQUERY",
+        "table": "dg",
+        "type": "ref",
+        "key": "fk_danhgia_khachsan",
+        "key_len": "4",
+        "rows": 1,
+        "extra": "Using where"
+      },
+      {
+        "id": "4",
+        "select_type": "DEPENDENT SUBQUERY",
+        "table": "dp_rv",
+        "type": "eq_ref",
+        "key": "PRIMARY",
+        "key_len": "4",
+        "rows": 1,
+        "extra": "Using where"
+      },
+      {
+        "id": "3",
+        "select_type": "DEPENDENT SUBQUERY",
+        "table": "dg",
+        "type": "ref",
+        "key": "fk_danhgia_khachsan",
+        "key_len": "4",
+        "rows": 1,
+        "extra": "Using where"
+      },
+      {
+        "id": "3",
+        "select_type": "DEPENDENT SUBQUERY",
+        "table": "dp_rv",
+        "type": "eq_ref",
+        "key": "PRIMARY",
+        "key_len": "4",
+        "rows": 1,
+        "extra": "Using where"
+      },
+      {
+        "id": "2",
+        "select_type": "DEPENDENT SUBQUERY",
+        "table": "lp",
+        "type": "ref",
+        "key": "fk_loaiphong_khachsan",
+        "key_len": "4",
+        "rows": 1,
+        "extra": "Using where"
+      }
+    ],
+    "explain_after_flat_bulk_queries": {
+      "q1_base_hotels": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "k",
+          "type": "ref",
+          "key": "idx_ks_public_status_city",
+          "key_len": "1",
+          "rows": 129,
+          "extra": "Using index condition"
+        },
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "tt",
+          "type": "eq_ref",
+          "key": "PRIMARY",
+          "key_len": "4",
+          "rows": 1,
+          "extra": ""
+        }
+      ],
+      "q2_room_counts": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "LOAI_PHONG",
+          "type": "index",
+          "key": "idx_lp_ks_status",
+          "key_len": "6",
+          "rows": 557,
+          "extra": "Using where; Using index"
+        }
+      ],
+      "q3_review_agg": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "dg",
+          "type": "ALL",
+          "key": null,
+          "key_len": null,
+          "rows": 120,
+          "extra": "Using where; Using temporary; Using filesort"
+        },
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "dp_rv",
+          "type": "eq_ref",
+          "key": "PRIMARY",
+          "key_len": "4",
+          "rows": 1,
+          "extra": "Using where"
+        }
+      ],
+      "q4_price_agg": [
+        {
+          "id": "1",
+          "select_type": "PRIMARY",
+          "table": "<derived2>",
+          "type": "ALL",
+          "key": null,
+          "key_len": null,
+          "rows": 160,
+          "extra": "Using where; Using temporary; Using filesort"
+        },
+        {
+          "id": "1",
+          "select_type": "PRIMARY",
+          "table": "lp2",
+          "type": "eq_ref",
+          "key": "PRIMARY",
+          "key_len": "4",
+          "rows": 1,
+          "extra": "Using where"
+        },
+        {
+          "id": "1",
+          "select_type": "PRIMARY",
+          "table": "gp",
+          "type": "eq_ref",
+          "key": "uk_giaphong_lp_ngay",
+          "key_len": "7",
+          "rows": 1,
+          "extra": "Using where"
+        },
+        {
+          "id": "2",
+          "select_type": "DERIVED",
+          "table": "GIA_PHONG",
+          "type": "range",
+          "key": "idx_gp_date_status",
+          "key_len": "5",
+          "rows": 160,
+          "extra": "Using index condition; Using where; Using temporary; Using filesort"
+        }
+      ],
+      "q5_covers": [
+        {
+          "id": "1",
+          "select_type": "SIMPLE",
+          "table": "ANH_KHACHSAN",
+          "type": "ALL",
+          "key": null,
+          "key_len": null,
+          "rows": 536,
+          "extra": "Using where; Using filesort"
+        }
+      ]
+    },
+    "db_layer_benchmark_ms": {
+      "scope": "5 sequential runs of index.php public hotel catalog + 5 city tabs (pure PDO/MariaDB, excluding Flask HTTP)",
+      "before": {
+        "runs_ms": [
+          20.53,
+          18.42,
+          19.99,
+          18.39,
+          19.46
+        ],
+        "min_ms": 18.39,
+        "median_ms": 19.99,
+        "max_ms": 20.53
+      },
+      "after": {
+        "runs_ms": [
+          4.55,
+          5.12,
+          5.45,
+          5.5,
+          5.63
+        ],
+        "min_ms": 4.55,
+        "median_ms": 5.45,
+        "max_ms": 5.63
+      },
+      "speedup_factor": 3.67,
+      "latency_reduction_pct": 72.7
+    },
+    "data_and_html_parity_verification": {
+      "all_hotels_dataset_sha256_match": true,
+      "all_5_city_tabs_dataset_sha256_match": true,
+      "recently_viewed_lookup_ids_match": true,
+      "http_status_all_200": true,
+      "php_warnings_or_errors_count": 0,
+      "vietnamese_dates_before": [
+        "07/12/2026",
+        "08/12/2026"
+      ],
+      "vietnamese_dates_after": [
+        "07/12/2026",
+        "08/12/2026"
+      ],
+      "html_diff_notes": "Zero diffs across all 48 hotel cards (All + 5 city tabs), 4 AI cards, 8 destinations, promos, guides, layout, and dd/mm/yyyy date pickers. Only two tiny non-layout diffs observed in full 217KB HTML: (1) destination-map-picker.php clear_dest update from sibling Wave 2 worker; (2) 2 tied Anh_Dai_Dien cover images in #loai-hinh-luu-tru where MariaDB switched to idx_ks_public_status_city."
+    }
+  },
+  "http_latency_benchmark_before_vs_after": {
+    "methodology": "5 sequential read-only GET requests via urllib (zero DB writes).",
+    "timing_attribution_note": "End-to-end HTTP latency on index.php (~682-691ms) and tim-kiem.php (~706-711ms) is dominated by the synchronous Flask :5000 /api/recommendations call (~553.5ms measured alone while Werkzeug daemon runs pre-pymysql code pending Wave 2/3 daemon reload) plus disabled PHP OPcache. Pure index.php DB catalog latency improved from 19.99ms to 5.45ms (-72.7%, 3.67x faster).",
+    "measured_flask_hybrid_call_ms_on_index": 553.52,
+    "endpoints": {
+      "GET http://localhost/BookingOne/index.php": {
+        "before": {
+          "url": "http://localhost/BookingOne/index.php",
+          "runs": 5,
+          "status_codes": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "bytes": 217542,
+          "runs_ms": [
+            828.57,
+            594.67,
+            682.03,
+            638.93,
+            691.21
+          ],
+          "min_ms": 594.67,
+          "median_ms": 682.03,
+          "mean_ms": 687.08,
+          "max_ms": 828.57
+        },
+        "after": {
+          "url": "http://localhost/BookingOne/index.php",
+          "runs": 5,
+          "status_codes": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "bytes": 217712,
+          "runs_ms": [
+            719.98,
+            738.32,
+            690.64,
+            649.68,
+            622.77
+          ],
+          "min_ms": 622.77,
+          "median_ms": 690.64,
+          "mean_ms": 684.28,
+          "max_ms": 738.32
+        }
+      },
+      "GET http://localhost/BookingOne/tim-kiem.php": {
+        "before": {
+          "url": "http://localhost/BookingOne/tim-kiem.php",
+          "runs": 5,
+          "status_codes": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "bytes": 254651,
+          "runs_ms": [
+            737.31,
+            728.43,
+            705.62,
+            693.25,
+            664.66
+          ],
+          "min_ms": 664.66,
+          "median_ms": 705.62,
+          "mean_ms": 705.85,
+          "max_ms": 737.31
+        },
+        "after": {
+          "url": "http://localhost/BookingOne/tim-kiem.php",
+          "runs": 5,
+          "status_codes": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "bytes": 254801,
+          "runs_ms": [
+            710.75,
+            632.85,
+            710.0,
+            750.71,
+            944.0
+          ],
+          "min_ms": 632.85,
+          "median_ms": 710.75,
+          "mean_ms": 749.66,
+          "max_ms": 944.0
+        }
+      }
+    }
+  }
+}
