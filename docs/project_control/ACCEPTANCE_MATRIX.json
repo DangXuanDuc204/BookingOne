@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-12-07T17:45:00+07:00",
-  "synchronized_in_cycle": "BC177_QA_DIRECTOR_FINAL_SYNC",
-  "test_run_id": "BC177_E2E_20261207",
-  "authoritative_qa_commit": "9600574+bc177_wave2_wave3b",
-  "manifest_sync_commit": "9600574",
+  "generated_at": "2026-12-07T23:12:00+07:00",
+  "synchronized_in_cycle": "BC178_QA_DIRECTOR_FINAL_SYNC",
+  "test_run_id": "BC178_E2E_20261207",
+  "authoritative_qa_commit": "278f5c7+bc178_wave2_wave3c",
+  "manifest_sync_commit": "278f5c7",
   "qa_director_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
   "owner_acceptance_status": "PENDING_OWNER_REVIEW",
   "thesis_defense_ready": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
   "technically_production_ready": "NOT_YET_MET",
   "commercial_golive_ready": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
   "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI",
-  "gate_41_sync_note": "BC177 QA Director verified GATE 41 PASS after 100% auto-computed 1:1 synchronization across FULL_PAGE_ROUTE_INVENTORY.json, WORD_REQUIREMENTS_MASTER.json == WORD_REQUIREMENTS_TRACEABILITY_MATRIX.json, PROJECT_PROGRESS_ASSESSMENT.json == PRODUCT_PROGRESS.json, COMMERCIAL_READINESS_MATRIX.json, ACCEPTANCE_MATRIX.json, NEXT_ACTIONS.md, HANDOFF.md, BC177_22_CRITERIA_ACCEPTANCE.json, UX_ACCEPTANCE_MATRIX_BC177.json, and zero-stale qa_director_bc177_42_gates.json (Section XXII 6/6 verified).",
+  "gate_41_sync_note": "BC178 QA Director verified GATE 41 PASS after 100% programmatic 1:1 synchronization across ALL docs/project_control/ files (WORD_REQUIREMENTS_MASTER.json == WORD_REQUIREMENTS_TRACEABILITY_MATRIX.json, ACCEPTANCE_MATRIX.json, PROJECT_PROGRESS_ASSESSMENT.json == PRODUCT_PROGRESS.json, COMMERCIAL_READINESS_MATRIX.json, SEVEN_TRACK_SCORECARD_BC178.json, UX_ACCEPTANCE_CRITERIA_BC178.json, VERIFIED_FEATURES.json, PROJECT_MASTER_STATE.json, FULL_PAGE_ROUTE_INVENTORY.json, DECISION_LOG.md, MASTER_BACKLOG.md, DO_NOT_REPEAT.md, NEXT_ACTIONS.md), HANDOFF.md, and DIRECTOR_ACCEPTANCE_AND_RECONCILIATION_BC178.json.",
   "gates_42_summary": {
     "total": 42,
     "PASS": 28,
@@ -116,6 +116,45 @@
       "GATE 40": "PASS",
       "GATE 41": "PASS",
       "GATE 42": "BLOCKED_EXTERNAL"
+    },
+    "bc178_reopened_gates_count": 36,
+    "bc178_reopened_gates_verdicts": {
+      "GATE 03": "PARTIAL_IMPLEMENTATION",
+      "GATE 04": "PASS",
+      "GATE 05": "PASS",
+      "GATE 06": "PASS",
+      "GATE 07": "PASS",
+      "GATE 08": "PASS",
+      "GATE 09": "PASS",
+      "GATE 10": "PASS",
+      "GATE 11": "PASS",
+      "GATE 12": "PASS",
+      "GATE 13": "PASS",
+      "GATE 14": "PASS",
+      "GATE 15": "PASS",
+      "GATE 16": "BLOCKED_EXTERNAL",
+      "GATE 17": "PASS",
+      "GATE 18": "PARTIAL_IMPLEMENTATION",
+      "GATE 19": "BLOCKED_EXTERNAL",
+      "GATE 20": "PASS",
+      "GATE 21": "PASS",
+      "GATE 23": "PASS",
+      "GATE 24": "BLOCKED_EXTERNAL",
+      "GATE 27": "PASS",
+      "GATE 28": "BLOCKED_EXTERNAL",
+      "GATE 29": "PASS",
+      "GATE 30": "PARTIAL_IMPLEMENTATION",
+      "GATE 31": "PASS",
+      "GATE 32": "PASS",
+      "GATE 33": "PASS",
+      "GATE 34": "PARTIAL_IMPLEMENTATION",
+      "GATE 35": "PARTIAL_IMPLEMENTATION",
+      "GATE 36": "PARTIAL_IMPLEMENTATION",
+      "GATE 38": "PASS",
+      "GATE 39": "PASS",
+      "GATE 40": "PASS",
+      "GATE 41": "PASS",
+      "GATE 42": "BLOCKED_EXTERNAL"
     }
   },
   "gates_42_index": [
@@ -129,7 +168,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": false,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": false
     },
     {
       "gate_id": "GATE 02",
@@ -141,7 +182,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": false,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": false
     },
     {
       "gate_id": "GATE 03",
@@ -153,7 +196,9 @@
       "bc175_status": "PARTIAL_IMPLEMENTATION",
       "bc176_status": "PARTIAL_IMPLEMENTATION",
       "reopened_in_bc177": true,
-      "status": "PARTIAL_IMPLEMENTATION"
+      "status": "PARTIAL_IMPLEMENTATION",
+      "bc177_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 04",
@@ -165,7 +210,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 05",
@@ -177,7 +224,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 06",
@@ -189,7 +238,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 07",
@@ -201,7 +252,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 08",
@@ -213,7 +266,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 09",
@@ -225,7 +280,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 10",
@@ -237,7 +294,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": false,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 11",
@@ -249,7 +308,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 12",
@@ -261,7 +322,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 13",
@@ -273,7 +336,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 14",
@@ -285,7 +350,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 15",
@@ -297,7 +364,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 16",
@@ -309,7 +378,9 @@
       "bc175_status": "BLOCKED_EXTERNAL",
       "bc176_status": "BLOCKED_EXTERNAL",
       "reopened_in_bc177": true,
-      "status": "BLOCKED_EXTERNAL"
+      "status": "BLOCKED_EXTERNAL",
+      "bc177_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 17",
@@ -321,7 +392,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 18",
@@ -333,7 +406,9 @@
       "bc175_status": "PARTIAL_IMPLEMENTATION",
       "bc176_status": "PARTIAL_IMPLEMENTATION",
       "reopened_in_bc177": true,
-      "status": "PARTIAL_IMPLEMENTATION"
+      "status": "PARTIAL_IMPLEMENTATION",
+      "bc177_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 19",
@@ -345,7 +420,9 @@
       "bc175_status": "BLOCKED_EXTERNAL",
       "bc176_status": "BLOCKED_EXTERNAL",
       "reopened_in_bc177": true,
-      "status": "BLOCKED_EXTERNAL"
+      "status": "BLOCKED_EXTERNAL",
+      "bc177_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 20",
@@ -357,7 +434,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 21",
@@ -369,7 +448,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": false,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 22",
@@ -381,7 +462,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": false,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": false
     },
     {
       "gate_id": "GATE 23",
@@ -393,7 +476,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 24",
@@ -405,7 +490,9 @@
       "bc175_status": "BLOCKED_EXTERNAL",
       "bc176_status": "BLOCKED_EXTERNAL",
       "reopened_in_bc177": false,
-      "status": "BLOCKED_EXTERNAL"
+      "status": "BLOCKED_EXTERNAL",
+      "bc177_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 25",
@@ -417,7 +504,9 @@
       "bc175_status": "BLOCKED_EXTERNAL",
       "bc176_status": "BLOCKED_EXTERNAL",
       "reopened_in_bc177": false,
-      "status": "BLOCKED_EXTERNAL"
+      "status": "BLOCKED_EXTERNAL",
+      "bc177_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc178": false
     },
     {
       "gate_id": "GATE 26",
@@ -429,7 +518,9 @@
       "bc175_status": "BLOCKED_EXTERNAL",
       "bc176_status": "BLOCKED_EXTERNAL",
       "reopened_in_bc177": false,
-      "status": "BLOCKED_EXTERNAL"
+      "status": "BLOCKED_EXTERNAL",
+      "bc177_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc178": false
     },
     {
       "gate_id": "GATE 27",
@@ -441,7 +532,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": false,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 28",
@@ -453,7 +546,9 @@
       "bc175_status": "BLOCKED_EXTERNAL",
       "bc176_status": "BLOCKED_EXTERNAL",
       "reopened_in_bc177": false,
-      "status": "BLOCKED_EXTERNAL"
+      "status": "BLOCKED_EXTERNAL",
+      "bc177_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 29",
@@ -465,7 +560,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": false,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 30",
@@ -477,7 +574,9 @@
       "bc175_status": "PARTIAL_IMPLEMENTATION",
       "bc176_status": "PARTIAL_IMPLEMENTATION",
       "reopened_in_bc177": true,
-      "status": "PARTIAL_IMPLEMENTATION"
+      "status": "PARTIAL_IMPLEMENTATION",
+      "bc177_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 31",
@@ -489,7 +588,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 32",
@@ -501,7 +602,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 33",
@@ -513,7 +616,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 34",
@@ -525,7 +630,9 @@
       "bc175_status": "PARTIAL_IMPLEMENTATION",
       "bc176_status": "PARTIAL_IMPLEMENTATION",
       "reopened_in_bc177": false,
-      "status": "PARTIAL_IMPLEMENTATION"
+      "status": "PARTIAL_IMPLEMENTATION",
+      "bc177_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 35",
@@ -537,7 +644,9 @@
       "bc175_status": "PARTIAL_IMPLEMENTATION",
       "bc176_status": "PARTIAL_IMPLEMENTATION",
       "reopened_in_bc177": true,
-      "status": "PARTIAL_IMPLEMENTATION"
+      "status": "PARTIAL_IMPLEMENTATION",
+      "bc177_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 36",
@@ -549,7 +658,9 @@
       "bc175_status": "PARTIAL_IMPLEMENTATION",
       "bc176_status": "PARTIAL_IMPLEMENTATION",
       "reopened_in_bc177": true,
-      "status": "PARTIAL_IMPLEMENTATION"
+      "status": "PARTIAL_IMPLEMENTATION",
+      "bc177_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 37",
@@ -561,7 +672,9 @@
       "bc175_status": "PARTIAL_IMPLEMENTATION",
       "bc176_status": "PARTIAL_IMPLEMENTATION",
       "reopened_in_bc177": false,
-      "status": "PARTIAL_IMPLEMENTATION"
+      "status": "PARTIAL_IMPLEMENTATION",
+      "bc177_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc178": false
     },
     {
       "gate_id": "GATE 38",
@@ -573,7 +686,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": false,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 39",
@@ -585,7 +700,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 40",
@@ -597,7 +714,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 41",
@@ -609,7 +728,9 @@
       "bc175_status": "PASS",
       "bc176_status": "PASS",
       "reopened_in_bc177": true,
-      "status": "PASS"
+      "status": "PASS",
+      "bc177_status": "PASS",
+      "reopened_in_bc178": true
     },
     {
       "gate_id": "GATE 42",
@@ -621,7 +742,9 @@
       "bc175_status": "BLOCKED_EXTERNAL",
       "bc176_status": "BLOCKED_EXTERNAL",
       "reopened_in_bc177": true,
-      "status": "BLOCKED_EXTERNAL"
+      "status": "BLOCKED_EXTERNAL",
+      "bc177_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc178": true
     }
   ],
   "word_145_summary": {
@@ -1466,5 +1589,35 @@
     "qa_admin_super_177": "8 AFTER PNGs (Governance v2.3 across 1,842 real images / 374 KS / 66 room_library/, live HTTP 422 Guard 1E, 66 missing-room & 11 est-coord filters, phan-loai-du-lieu.php; 3 observations logged -> 3/3 fixed & retested PASS)",
     "w3_int_sec_a11y_177": "202/202 php -l, 109/109 pytest, 102/102 strict CSP, 282 FA6 icons audited, 7-VP/zoom & WCAG checks, 4/4 schedulers Ready/0, AES-256-GCM round-trip PASS; 2 defects (DEF-BC177-INT-01/02) logged -> 2/2 fixed & retested PASS",
     "qa_director_177": "Direct pixel visual inspection via read_file of 4 after contact sheets + 7 live disk photos + 4 BEFORE/AFTER pairs + 7 exact-viewport post-fix retest PNGs (100% genuine real camera photography confirmed), 10/10 Wave 3B fixes PASS, all 4 QA account hashes bit-for-bit restored, BC177-01..22 (16 PASS / 6 PARTIAL / 0 FAIL), UX-01..15 (13 PASS / 2 PARTIAL, UX-05/06 reopened on real-photo standard, mean 9.63 -> 9.73/10), 42 Gates zero-stale reconciled (28 PASS / 7 PARTIAL / 7 BLOCKED / 0 FAIL; Section XXII 6/6 PASS), PII Guard PASS (0/0)"
+  },
+  "bc178_5ai_qa_summary": {
+    "qa_agents_total": 5,
+    "agents": [
+      "bc178-qa-customer",
+      "bc178-qa-hotel-admin",
+      "bc178-qa-operator",
+      "bc178-qa-admin-super",
+      "bc178-qa-director"
+    ],
+    "wave3_defects_found": 25,
+    "wave3c_fixes_verified_closed": 22,
+    "open_defects_final": {
+      "P0": 0,
+      "P1": 0,
+      "P2": 0,
+      "P3": 0
+    },
+    "waitress_tier3_warm_n50_p50_ms": 24.42,
+    "waitress_tier3_warm_n50_p95_ms": 45.3,
+    "waitress_tier3_slo_lt_150ms": "PASS",
+    "h07_warm_mean_ms": 14.24,
+    "h07_speedup_factor": 24.68,
+    "php_lint": "205/205 PASS",
+    "pytest": "115/115 PASS",
+    "chrome_screenshots_png": 70,
+    "real_photo_contact_sheets": 5,
+    "pii_secret_guard": "PASS (56 files scanned, 18 live needles checked, 0 critical, 0 warnings)",
+    "docs_thesis_final_zero_diff": true,
+    "verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS"
   }
 }

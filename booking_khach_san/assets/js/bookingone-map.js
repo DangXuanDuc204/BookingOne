@@ -251,7 +251,7 @@ window.BookingOneMap = (function () {
             if (h.coordsEstimated) {
                 locStatusHtml = '<div class="tvl-map-popup-est"><i class="fa-solid fa-map-pin" aria-hidden="true"></i> Vị trí ước lượng theo khu vực</div>';
             } else if (h.distanceText) {
-                locStatusHtml = '<div class="tvl-map-popup-dist"><i class="fa-solid fa-route" aria-hidden="true"></i> ' + esc(h.distanceText) + '</div>';
+                locStatusHtml = '<div class="tvl-map-popup-dist"><i class="fa-solid fa-compass" aria-hidden="true"></i> ' + esc(h.distanceText) + '</div>';
             }
             var priceText = h.priceText || 'Liên hệ để biết giá';
             var priceHtml = '<div class="tvl-map-popup-price' + (h.priceVerified ? '' : ' is-unverified') + '">' + esc(priceText) + '</div>';
@@ -509,8 +509,8 @@ window.BookingOneMap = (function () {
                     + '<h4 class="tvl-map-popup-title">' + esc(userLoc.label) + '</h4>'
                     + '<p class="tvl-map-popup-addr">'
                     + (userLoc.isLandmark
-                        ? ('Địa danh du lịch' + (userLoc.city ? (' · ' + esc(userLoc.city)) : '') + (userLoc.radiusKm ? (' · Bán kính ' + esc(String(userLoc.radiusKm)) + ' km') : '') + ' · Khoảng cách đường chim bay (Haversine)')
-                        : 'Vị trí tìm kiếm hiện tại · Khoảng cách đường chim bay (Haversine)')
+                        ? ('Địa danh du lịch' + (userLoc.city ? (' · ' + esc(userLoc.city)) : '') + (userLoc.radiusKm ? (' · Bán kính ' + esc(String(userLoc.radiusKm)) + ' km') : '') + ' · Khoảng cách đường chim bay — không phải quãng đường đường bộ')
+                        : 'Vị trí tìm kiếm hiện tại · Khoảng cách đường chim bay — không phải quãng đường đường bộ')
                     + '</p>'
                     + '</div></div>'
                 );
@@ -701,6 +701,22 @@ window.BookingOneMap = (function () {
             return { inVietnam: bestD <= 2.5, borderDistKm: bestD };
         }
 
+        function resolveSelectedProvince() {
+            if (!provinceMap || !provSelect) return null;
+            var rawVal = String(provSelect.value || '').trim();
+            if (!rawVal) return null;
+            if (provinceMap[rawVal]) return provinceMap[rawVal];
+            var rawLower = rawVal.toLowerCase();
+            var keys = Object.keys(provinceMap);
+            for (var i = 0; i < keys.length; i++) {
+                var p = provinceMap[keys[i]];
+                if (p && p.name && String(p.name).toLowerCase() === rawLower) {
+                    return p;
+                }
+            }
+            return null;
+        }
+
         function evaluateLocation(lat, lng) {
             if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
                 return { valid: false, level: 'error', msg: 'Tọa độ không hợp lệ.' };
@@ -717,8 +733,7 @@ window.BookingOneMap = (function () {
                     msg: 'Từ chối: Tọa độ (' + lat.toFixed(6) + ', ' + lng.toFixed(6) + ') nằm ngoài lãnh thổ Việt Nam' + distStr + '.'
                 };
             }
-            var tid = provSelect ? String(provSelect.value || '') : '';
-            var pInfo = (provinceMap && tid && provinceMap[tid]) ? provinceMap[tid] : null;
+            var pInfo = resolveSelectedProvince();
             if (pInfo) {
                 var dProv = haversineKm(lat, lng, pInfo.lat, pInfo.lng);
                 if (dProv > pInfo.radius_km) {
@@ -758,7 +773,7 @@ window.BookingOneMap = (function () {
 
         var marker = null;
 
-        function placeOrUpdateMarker(lat, lng, panTo, updateInputFields) {
+        function placeOrUpdateMarker(lat, lng, panTo, updateInputFields, pickSource) {
             var ev = evaluateLocation(lat, lng);
             lastGeoValid = ev.valid;
             lastGeoError = ev.valid ? '' : ev.msg;
@@ -777,13 +792,16 @@ window.BookingOneMap = (function () {
                     .addTo(map);
                 marker.on('dragend', function () {
                     var pos = marker.getLngLat();
-                    placeOrUpdateMarker(pos.lat, pos.lng, false, true);
+                    placeOrUpdateMarker(pos.lat, pos.lng, false, true, 'maplibre_marker_drag');
                 });
             } else {
                 marker.setLngLat([lng, lat]);
             }
             if (panTo) {
                 map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 14), duration: 350 });
+            }
+            if (typeof opts.onPick === 'function') {
+                opts.onPick(lat, lng, pickSource || 'maplibre_click', ev);
             }
             return true;
         }
@@ -793,7 +811,7 @@ window.BookingOneMap = (function () {
                 setStatus('Đang tải dữ liệu ranh giới Việt Nam, vui lòng thử lại sau giây lát.', 'warn');
                 return;
             }
-            placeOrUpdateMarker(ev.lngLat.lat, ev.lngLat.lng, false, true);
+            placeOrUpdateMarker(ev.lngLat.lat, ev.lngLat.lng, false, true, 'maplibre_click');
         });
 
         function syncFromInputs() {
@@ -854,6 +872,39 @@ window.BookingOneMap = (function () {
         }).catch(function () {
             setStatus('Không thể tải dữ liệu ranh giới Việt Nam. Hệ thống vẫn kiểm tra ở máy chủ khi lưu.', 'warn');
         });
+
+        return {
+            setPosition: function (lat, lng, panTo, source) {
+                if (!geoReady) {
+                    if (isValidVietnamCoord(lat, lng)) {
+                        latInput.value = Number(lat).toFixed(6);
+                        lngInput.value = Number(lng).toFixed(6);
+                        map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 14), duration: 350 });
+                        if (typeof opts.onPick === 'function') {
+                            opts.onPick(lat, lng, source || 'geocode_search', { valid: true, level: 'info', msg: '' });
+                        }
+                    }
+                    return true;
+                }
+                return placeOrUpdateMarker(lat, lng, panTo !== false, true, source || 'geocode_search');
+            },
+            flyTo: function (lat, lng, zoom) {
+                if (map && isValidVietnamCoord(lat, lng)) {
+                    map.easeTo({ center: [lng, lat], zoom: zoom || 12.5, duration: 400 });
+                }
+            },
+            getProvinceByName: function (name) {
+                if (!provinceMap || !name) return null;
+                var low = String(name).trim().toLowerCase();
+                var keys = Object.keys(provinceMap);
+                for (var i = 0; i < keys.length; i++) {
+                    var p = provinceMap[keys[i]];
+                    if (p && p.name && String(p.name).toLowerCase() === low) return p;
+                }
+                return null;
+            },
+            getMap: function () { return map; }
+        };
     }
 
     return {

@@ -31,7 +31,7 @@ if (!defined('BO_IMG_GOV_DUP_DISCLAIMER')) {
 }
 
 if (!defined('BO_IMG_GOV_POLICY_VERSION')) {
-    define('BO_IMG_GOV_POLICY_VERSION', '2.3-bc177');
+    define('BO_IMG_GOV_POLICY_VERSION', '2.4-bc178');
 }
 
 /**
@@ -272,7 +272,7 @@ function boGetHotelCoverUniquenessAudit(PDO $db, int $hammingThreshold = 6): arr
 }
 
 /**
- * [BC177 Governance v2.3] Thống kê kho 66 ảnh chụp thật thư viện phòng/giường dùng chung hợp lệ (`thu_vien_dung_chung_hop_le`)
+ * [BC178 Governance v2.4] Thống kê kho 18 nhóm / 74 ảnh chụp thật thư viện phòng/giường dùng chung hợp lệ (`thu_vien_dung_chung_hop_le`)
  * kèm đầy đủ nguồn tác giả, giấy phép, chứng cứ camera EXIF, `Hotel_Ref_Count` & `Room_Ref_Count`.
  */
 function boGetSharedRoomLibraryUsageSummary(PDO $db): array
@@ -563,7 +563,7 @@ function boCanMarkImageCommercialVerified(PDO $db, string $imagePath, array $opt
         $primaryErrorCode = 'guard_1e_forensic_class_blocked';
         $forensicLabelsMap = boGetImageForensicClassLabels();
         $fcLabelVi         = $forensicLabelsMap[$forensicClass]['label'] ?? $forensicClass;
-        $reasons[] = "GUARD 1E (v2.3): Phân loại pháp y '{$fcLabelVi}' ({$forensicClass}) tuyệt đối bị cấm nâng lên commercial_verified (HTTP 422).";
+        $reasons[] = "GUARD 1E (v2.4): Phân loại pháp y '{$fcLabelVi}' ({$forensicClass}) tuyệt đối bị cấm nâng lên commercial_verified (HTTP 422).";
     }
     if ($isGuard1eRole) {
         $primaryErrorCode = $primaryErrorCode ?: 'guard_1e_illustrative_or_shared_role_blocked';
@@ -929,6 +929,143 @@ function boApproveRoomTypeImageRights(
 }
 
 /**
+ * [BC178 Governance v2.4] Kiểm định 100% ảnh điểm đến `TINH_THANH.Hinh_Anh` (`DESTINATION_PHOTO`, 0 AI)
+ * và bảng `CAM_NANG_DU_LICH.Anh_Dai_Dien` (0 phi ảnh thật).
+ */
+function boGetDestinationPhotoAudit(PDO $db): array
+{
+    $out = [
+        'total_provinces'             => 0,
+        'non_null_provinces'          => 0,
+        'null_provinces'              => 0,
+        'real_destination_count'      => 0,
+        'ai_or_non_real_count'        => 0,
+        'forensic_breakdown'          => [],
+        'cam_nang_total'              => 0,
+        'cam_nang_non_real_count'     => 0,
+        'is_clean'                    => true,
+    ];
+    try {
+        $rows = $db->query("
+            SELECT tt.Ma_Tinh_Thanh,
+                   tt.Hinh_Anh,
+                   UPPER(TRIM(COALESCE(q.Phan_Loai_Phap_Y, ''))) AS fc
+            FROM TINH_THANH tt
+            LEFT JOIN QUAN_TRI_BAN_QUYEN_ANH q
+                   ON q.Duong_Dan_Anh = TRIM(LEADING '/' FROM REPLACE(COALESCE(tt.Hinh_Anh, ''), '\\\\', '/'))
+        ")->fetchAll(PDO::FETCH_ASSOC);
+        $out['total_provinces'] = count($rows);
+        foreach ($rows as $r) {
+            $img = trim((string)($r['Hinh_Anh'] ?? ''));
+            if ($img === '') {
+                $out['null_provinces']++;
+                continue;
+            }
+            $out['non_null_provinces']++;
+            $fc = (string)$r['fc'];
+            $fcKey = $fc !== '' ? $fc : 'UNTRACKED';
+            $out['forensic_breakdown'][$fcKey] = ($out['forensic_breakdown'][$fcKey] ?? 0) + 1;
+            if ($fc === 'DESTINATION_PHOTO') {
+                $out['real_destination_count']++;
+            } else {
+                $out['ai_or_non_real_count']++;
+            }
+        }
+    } catch (Throwable $e) {
+    }
+
+    try {
+        $cnRows = $db->query("
+            SELECT cn.Ma_Bai_Viet,
+                   UPPER(TRIM(COALESCE(q.Phan_Loai_Phap_Y, ''))) AS fc
+            FROM CAM_NANG_DU_LICH cn
+            LEFT JOIN QUAN_TRI_BAN_QUYEN_ANH q
+                   ON q.Duong_Dan_Anh = TRIM(LEADING '/' FROM REPLACE(COALESCE(cn.Anh_Dai_Dien, ''), '\\\\', '/'))
+            WHERE cn.Anh_Dai_Dien IS NOT NULL AND TRIM(cn.Anh_Dai_Dien) <> ''
+        ")->fetchAll(PDO::FETCH_ASSOC);
+        $out['cam_nang_total'] = count($cnRows);
+        $nonRealSet = ['AI_GENERATED_IMAGE', 'CGI_RENDER', 'GENERATED_GRAPHIC', 'WIREFRAME', 'WRONG_PROPERTY', ''];
+        foreach ($cnRows as $cr) {
+            if (in_array((string)$cr['fc'], $nonRealSet, true)) {
+                $out['cam_nang_non_real_count']++;
+            }
+        }
+    } catch (Throwable $e) {
+    }
+
+    $out['is_clean'] = ($out['ai_or_non_real_count'] === 0 && $out['cam_nang_non_real_count'] === 0);
+    return $out;
+}
+
+/**
+ * [BC178 Governance v2.4] Đối soát đồng bộ 3 chiều trực tiếp:
+ * Disk (`assets/images/*`) == DB (`QUAN_TRI_BAN_QUYEN_ANH`) == Manifest (`IMAGE_LICENSES.json` v2.4-bc178).
+ */
+function boGetImageThreeWayParityAudit(PDO $db): array
+{
+    $out = [
+        'policy_version'              => BO_IMG_GOV_POLICY_VERSION,
+        'manifest_schema_version'     => '',
+        'disk_files_total'            => 0,
+        'db_governance_rows'          => 0,
+        'manifest_tracked_total'      => 0,
+        'manifest_untracked_total'    => 0,
+        'manifest_commercial_verified'=> 0,
+        'exact_three_way_parity'      => false,
+    ];
+
+    try {
+        $out['db_governance_rows'] = (int)$db->query('SELECT COUNT(*) FROM QUAN_TRI_BAN_QUYEN_ANH')->fetchColumn();
+    } catch (Throwable $e) {
+    }
+
+    $imgDir = dirname(__DIR__) . '/assets/images';
+    if (is_dir($imgDir)) {
+        try {
+            $imgExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif'];
+            $it = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($imgDir, FilesystemIterator::SKIP_DOTS)
+            );
+            $cnt = 0;
+            foreach ($it as $file) {
+                if (!$file->isFile()) {
+                    continue;
+                }
+                if (in_array(strtolower($file->getExtension()), $imgExts, true)) {
+                    $cnt++;
+                }
+            }
+            $out['disk_files_total'] = $cnt;
+        } catch (Throwable $e) {
+        }
+    }
+
+    $licPath = $imgDir . '/IMAGE_LICENSES.json';
+    if (is_file($licPath) && is_readable($licPath)) {
+        $raw = @file_get_contents($licPath);
+        if (is_string($raw) && $raw !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded) && is_array($decoded['_schema_and_governance'] ?? null)) {
+                $sg = $decoded['_schema_and_governance'];
+                $out['manifest_schema_version']      = (string)($sg['schema_version'] ?? '');
+                $out['manifest_tracked_total']       = (int)($sg['tracked_disk_files_total'] ?? ($sg['disk_files_total'] ?? 0));
+                $out['manifest_untracked_total']     = (int)($sg['untracked_disk_files_total'] ?? 0);
+                $out['manifest_commercial_verified'] = (int)($sg['verified_commercial_partner_hotel_photos_count'] ?? 0);
+            }
+        }
+    }
+
+    $out['exact_three_way_parity'] = (
+        $out['disk_files_total'] > 0
+        && $out['disk_files_total'] === $out['db_governance_rows']
+        && $out['disk_files_total'] === $out['manifest_tracked_total']
+        && $out['manifest_untracked_total'] === 0
+    );
+
+    return $out;
+}
+
+/**
  * Thống kê KPI trực tiếp từ bảng `QUAN_TRI_BAN_QUYEN_ANH` & cờ `LOAI_PHONG.Xac_Nhan_Quyen_Hinh_Anh`.
  */
 function boGetImageGovernanceSummary(PDO $db): array
@@ -960,8 +1097,13 @@ function boGetImageGovernanceSummary(PDO $db): array
         'duplicate_tagged_rows'            => 0,
         'shared_library_valid_rows'        => 0,
         'shared_room_library_assets_count' => 0,
+        'shared_room_library_groups_count' => 0,
         'shared_room_library'              => [],
         'public_cross_hotel_dup_groups'    => 0,
+        'public_hotels_total'              => 0,
+        'public_exact_property_covers'     => 0,
+        'public_generic_hotel_covers'      => 0,
+        'public_exact_property_covers_pct' => 0.0,
         'room_rights_flagged_count'        => 0,
         'room_rights_false_positive'       => 0,
         'missing_dup_disclaimer_rows'      => 0,
@@ -973,6 +1115,9 @@ function boGetImageGovernanceSummary(PDO $db): array
         'forensic_active_prohibited_count' => 0,
         'provenance_exif_count'            => 0,
         'provenance_source_url_count'      => 0,
+        'open_licensed_missing_source_url' => 0,
+        'destination_audit'                => [],
+        'three_way_parity'                 => [],
         'cover_audit'                      => [
             'total_hotels'            => 0,
             'total_covers_audited'    => 0,
@@ -1012,6 +1157,7 @@ function boGetImageGovernanceSummary(PDO $db): array
                 $summary['role_counts'][(string)$rr['Vai_Tro_Anh']] = (int)$rr['cnt'];
             }
             $summary['shared_room_library_assets_count'] = (int)$db->query("SELECT COUNT(*) FROM QUAN_TRI_BAN_QUYEN_ANH WHERE Duong_Dan_Anh LIKE 'assets/images/room_library/%'")->fetchColumn();
+            $summary['shared_room_library_groups_count'] = (int)$db->query("SELECT COUNT(DISTINCT Nhom_Phong_Thu_Vien) FROM QUAN_TRI_BAN_QUYEN_ANH WHERE Duong_Dan_Anh LIKE 'assets/images/room_library/%' AND Nhom_Phong_Thu_Vien IS NOT NULL AND TRIM(Nhom_Phong_Thu_Vien) <> ''")->fetchColumn();
         } catch (Throwable $e) {
         }
 
@@ -1088,13 +1234,51 @@ function boGetImageGovernanceSummary(PDO $db): array
 
             $provRow = $db->query("
                 SELECT SUM(CASE WHEN Bang_Chung_Camera_Exif IS NOT NULL AND TRIM(Bang_Chung_Camera_Exif) <> '' THEN 1 ELSE 0 END) AS exif_cnt,
-                       SUM(CASE WHEN Url_Trang_Nguon IS NOT NULL AND TRIM(Url_Trang_Nguon) <> '' THEN 1 ELSE 0 END) AS url_cnt
+                       SUM(CASE WHEN Url_Trang_Nguon IS NOT NULL AND TRIM(Url_Trang_Nguon) <> '' THEN 1 ELSE 0 END) AS url_cnt,
+                       SUM(CASE WHEN Trang_Thai_Ban_Quyen IN ('cc_attribution_required', 'cc0_public_domain')
+                                     AND (Url_Trang_Nguon IS NULL OR TRIM(Url_Trang_Nguon) = '') THEN 1 ELSE 0 END) AS open_missing_url
                 FROM QUAN_TRI_BAN_QUYEN_ANH
             ")->fetch(PDO::FETCH_ASSOC) ?: [];
-            $summary['provenance_exif_count']       = (int)($provRow['exif_cnt'] ?? 0);
-            $summary['provenance_source_url_count'] = (int)($provRow['url_cnt'] ?? 0);
+            $summary['provenance_exif_count']            = (int)($provRow['exif_cnt'] ?? 0);
+            $summary['provenance_source_url_count']      = (int)($provRow['url_cnt'] ?? 0);
+            $summary['open_licensed_missing_source_url'] = (int)($provRow['open_missing_url'] ?? 0);
+
+            // [BC178 Governance v2.4] Exact vs generic cover split on public catalog (296 public hotels)
+            $pubCovRows = $db->query("
+                SELECT UPPER(TRIM(COALESCE(q.Phan_Loai_Phap_Y, ''))) AS fc, COUNT(*) AS cnt
+                FROM KHACHSAN k
+                LEFT JOIN ANH_KHACHSAN ak
+                       ON ak.Ma_Anh = (
+                           SELECT ak2.Ma_Anh FROM ANH_KHACHSAN ak2
+                           WHERE ak2.Ma_Khach_San = k.Ma_Khach_San
+                           ORDER BY COALESCE(ak2.La_Anh_Chinh, 0) DESC, ak2.Thu_Tu_Hien_Thi ASC, ak2.Ma_Anh ASC
+                           LIMIT 1
+                       )
+                LEFT JOIN QUAN_TRI_BAN_QUYEN_ANH q
+                       ON q.Duong_Dan_Anh = TRIM(LEADING '/' FROM REPLACE(ak.Duong_Dan_Anh, '\\\\', '/'))
+                WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+                  AND k.Trang_Thai IN ('active', 'reference')
+                GROUP BY fc
+            ")->fetchAll(PDO::FETCH_ASSOC);
+            $pubTotal = 0;
+            foreach ($pubCovRows as $pcr) {
+                $c = (int)$pcr['cnt'];
+                $pubTotal += $c;
+                if ((string)$pcr['fc'] === 'REAL_PROPERTY_PHOTO') {
+                    $summary['public_exact_property_covers'] = $c;
+                } elseif ((string)$pcr['fc'] === 'REAL_GENERIC_HOTEL_PHOTO') {
+                    $summary['public_generic_hotel_covers'] = $c;
+                }
+            }
+            $summary['public_hotels_total'] = $pubTotal;
+            $summary['public_exact_property_covers_pct'] = $pubTotal > 0
+                ? round(($summary['public_exact_property_covers'] / $pubTotal) * 100, 2)
+                : 0.0;
         } catch (Throwable $e) {
         }
+
+        $summary['destination_audit'] = boGetDestinationPhotoAudit($db);
+        $summary['three_way_parity']  = boGetImageThreeWayParityAudit($db);
 
         $summary['shared_room_library'] = boGetSharedRoomLibraryUsageSummary($db);
         if ($summary['shared_room_library_assets_count'] === 0 && !empty($summary['shared_room_library'])) {

@@ -1,6 +1,9 @@
 <?php
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/vnpay-functions.php';
+if (is_file(__DIR__ . '/includes/booking-hold-functions.php')) {
+    require_once __DIR__ . '/includes/booking-hold-functions.php';
+}
 if (is_file(__DIR__ . '/includes/data-scope-functions.php')) {
     require_once __DIR__ . '/includes/data-scope-functions.php';
 }
@@ -93,14 +96,18 @@ if (!empty($res['booking_id'])) {
         // Trường hợp QueryDR thất bại hoặc trả mã khác 00: giữ nguyên pending_ipn an toàn.
     }
 
-    // [BC173 VNP-BC173-04] Ghi nhật ký provenance Return URL ngoài webroot (0 secret/PII)
+    // [BC173 VNP-BC173-04 + BC178 VNP-GAP-04] Ghi nhật ký provenance Return URL ngoài webroot (mask txn_ref & client IP; 0 secret/PII)
     try {
         $retLogDir = dirname(__DIR__) . '/storage_secure_config';
         if (is_dir($retLogDir)) {
+            $rawRetRef    = (string)($res['txn_ref'] ?? '');
+            $maskedRetRef = function_exists('boMaskHoldPii') ? boMaskHoldPii($rawRetRef, 'txn_ref') : '***';
+            $maskedRetIp  = function_exists('boMaskVnpayClientIpForLog') ? boMaskVnpayClientIpForLog((string)($_SERVER['REMOTE_ADDR'] ?? '')) : 'masked';
             $retLine = json_encode([
                 'ts'                     => (new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh')))->format('c'),
                 'booking_id'             => $bookingId,
-                'txn_ref'                => (string)($res['txn_ref'] ?? ''),
+                'ip_masked'              => $maskedRetIp,
+                'txn_ref_masked'         => $maskedRetRef,
                 'vnp_response_code'      => (string)($res['code'] ?? ''),
                 'status'                 => (string)($res['status'] ?? ''),
                 'reconcile_source'       => (string)($res['reconcile_source'] ?? ($confirmedViaQueryDr ? 'vnpay_querydr_api' : 'return_inspect')),

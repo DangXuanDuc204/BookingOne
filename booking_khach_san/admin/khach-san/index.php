@@ -11,6 +11,7 @@ require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/hotel-management-functions.php';
 require_once __DIR__ . '/../../includes/deposit-policy-functions.php';
 require_once __DIR__ . '/../../includes/data-scope-functions.php';
+require_once __DIR__ . '/../../includes/capacity-fit-functions.php';
 
 requireInventoryManager();
 
@@ -827,8 +828,9 @@ if (!$editingRoom) {
             'Ten_Loai_Phong'      => trim((string)$_GET['prefill_name']),
             'Dien_Tich_M2'        => (float)($_GET['prefill_area'] ?? 32),
             'Loai_Giuong'         => trim((string)($_GET['prefill_beds'] ?? '1 giường King')),
-            'So_Nguoi_Lon_Toi_Da' => max(1, (int)($_GET['prefill_adults'] ?? 2)),
+            'So_Nguoi_Lon_Toi_Da' => (isset($_GET['prefill_adults']) && $_GET['prefill_adults'] !== '') ? max(1, (int)$_GET['prefill_adults']) : null,
             'So_Tre_Em_Toi_Da'    => (isset($_GET['prefill_children']) && $_GET['prefill_children'] !== '') ? max(0, (int)$_GET['prefill_children']) : null,
+            'Tong_Suc_Chua_Toi_Da'=> (isset($_GET['prefill_total']) && $_GET['prefill_total'] !== '') ? max(1, (int)$_GET['prefill_total']) : null,
             'So_Luong_Phong'      => null,
             'Nguon_Du_Lieu'       => trim((string)($_GET['prefill_source'] ?? '')),
         ];
@@ -870,6 +872,7 @@ $dirSummary = [
     'inactive'                => 0,
     'public'                  => 0,
     'hidden'                  => 0,
+    'pending_or_inactive'     => 0,
     'public_has_rooms'        => 0,
     'public_missing_rooms'    => 0,
     'public_exact_coords'     => 0,
@@ -898,6 +901,8 @@ foreach ($manageableHotels as $mh) {
         $dirSummary['hidden']++;
     } elseif (in_array($st, ['active', 'reference'], true)) {
         $dirSummary['public']++;
+    } else {
+        $dirSummary['pending_or_inactive']++;
     }
 }
 
@@ -1209,7 +1214,7 @@ if (!$selectedHotel) {
         <a href="<?= BASE_URL ?>admin/khach-san/?scope=all" class="ha-kpi-accent" style="text-decoration:none">
             <div class="ha-kpi-accent-top"><span>Toàn bộ CSDL</span><i class="fa-solid fa-hotel" style="color:#64748b"></i></div>
             <div class="ha-kpi-accent-val"><?= $fmtNum($dirSummary['total']) ?></div>
-            <div class="ha-kpi-accent-sub"><?= $fmtNum($dirSummary['public']) ?> công khai · <?= $fmtNum($dirSummary['hidden']) ?> ẩn</div>
+            <div class="ha-kpi-accent-sub"><?= $fmtNum($dirSummary['public']) ?> công khai · <?= $fmtNum($dirSummary['hidden']) ?> ẩn · <?= $fmtNum($dirSummary['pending_or_inactive']) ?> chờ/ngưng</div>
         </a>
     </section>
 
@@ -1327,7 +1332,7 @@ if (!$selectedHotel) {
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label" for="ksFilterCoord">Độ chính xác tọa độ (W2-MAP-02)</label>
+                <label class="ha-label" for="ksFilterCoord">Độ chính xác tọa độ</label>
                 <select id="ksFilterCoord" name="coord_filter" class="ha-select">
                     <option value="">Tất cả tọa độ</option>
                     <option value="estimated" <?= $dirFilters['coord_filter'] === 'estimated' ? 'selected' : '' ?>>Tọa độ ước lượng (<?= $fmtNum($dirSummary['public_estimated_coords']) ?> KS công khai)</option>
@@ -2491,11 +2496,23 @@ if (!$selectedHotel) {
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($batch['rooms'] as $br): ?>
+                        <?php foreach ($batch['rooms'] as $br):
+                            $brCapFit   = boClassifyRoomCapacityFit($br, 1, 0, 1);
+                            $brCapBadge = boFormatRoomCapacityBadgeVi($brCapFit, true);
+                            $brToneCss  = $brCapBadge['tone'] === 'emerald'
+                                ? 'background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0'
+                                : ($brCapBadge['tone'] === 'amber'
+                                    ? 'background:#fffbeb;color:#92400e;border:1px solid #fcd34d'
+                                    : 'background:#f1f5f9;color:#475569;border:1px solid #cbd5e1');
+                        ?>
                         <tr>
                             <td style="text-align:center"><input type="checkbox" aria-label="Chọn duyệt loại phòng #<?= (int)$br['Ma_Loai_Phong'] ?>" name="room_ids[]" value="<?= (int)$br['Ma_Loai_Phong'] ?>" checked></td>
                             <td><strong><?= e($br['Ten_Loai_Phong']) ?></strong></td>
-                            <td><?= number_format((float)$br['Dien_Tich_M2'], 0) ?> m² · <?= (int)$br['So_Nguoi_Lon_Toi_Da'] ?> NL · <?= e((string)$br['Loai_Giuong']) ?></td>
+                            <td>
+                                <?= number_format((float)$br['Dien_Tich_M2'], 0) ?> m² ·
+                                <span class="ha-badge" style="<?= $brToneCss ?>;font-size:10.5px"><?= e((string)$brCapBadge['detail_vi']) ?></span> ·
+                                <?= e((string)$br['Loai_Giuong']) ?>
+                            </td>
                             <td>TE: <?= ($br['So_Tre_Em_Toi_Da'] ?? null) === null ? 'Chưa xác minh' : (int)$br['So_Tre_Em_Toi_Da'] ?> · SL: <?= ($br['So_Luong_Phong'] ?? null) === null ? 'Chưa xác minh' : (int)$br['So_Luong_Phong'] ?></td>
                             <td><?php if (!empty($br['Nguon_Du_Lieu'])): ?><a href="<?= e($br['Nguon_Du_Lieu']) ?>" target="_blank" rel="noopener"><?= e(mb_substr((string)$br['Nguon_Du_Lieu'], 0, 40)) ?></a><?php else: ?>—<?php endif; ?></td>
                         </tr>
@@ -2570,13 +2587,26 @@ if (!$selectedHotel) {
                         </td>
                         <td class="adm-nowrap"><?= number_format((float)$rt['Dien_Tich_M2'], 0) ?> m²</td>
                         <td>
-                            <?= (int)$rt['So_Nguoi_Lon_Toi_Da'] ?> NL ·
-                            <?php if (($rt['So_Tre_Em_Toi_Da'] ?? null) === null): ?>
-                                <span style="color:#b45309;font-size:11.5px">TE chưa XM</span>
-                            <?php elseif ((int)$rt['So_Tre_Em_Toi_Da'] === 0): ?>
-                                <span style="color:#64748b;font-size:11.5px">0 TE</span>
-                            <?php else: ?>
-                                <?= (int)$rt['So_Tre_Em_Toi_Da'] ?> TE
+                            <?php
+                                $rtCapFit   = boClassifyRoomCapacityFit($rt, 1, 0, 1);
+                                $rtCapBadge = boFormatRoomCapacityBadgeVi($rtCapFit, true);
+                                $rtToneCss  = $rtCapBadge['tone'] === 'emerald'
+                                    ? 'background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0'
+                                    : ($rtCapBadge['tone'] === 'amber'
+                                        ? 'background:#fffbeb;color:#92400e;border:1px solid #fcd34d'
+                                        : 'background:#f1f5f9;color:#475569;border:1px solid #cbd5e1');
+                                $rtTierLabel = $rtCapFit['state'] === BO_CAP_VERIFIED_FIT
+                                    ? 'Xác thực NL'
+                                    : ($rtCapFit['state'] === BO_CAP_CONDITIONAL_FIT ? 'Có điều kiện' : 'Chưa công bố');
+                            ?>
+                            <div>
+                                <span class="ha-badge" style="<?= $rtToneCss ?>;font-size:10.2px;padding:1px 6px"><?= e($rtTierLabel) ?></span>
+                            </div>
+                            <div style="font-size:11.6px;color:#334155;margin-top:3px"><?= e((string)$rtCapBadge['detail_vi']) ?></div>
+                            <?php if (($rt['So_Tre_Em_Toi_Da'] ?? null) === null && $rtCapFit['max_adults'] !== null): ?>
+                                <div style="color:#b45309;font-size:11px">TE: Chưa xác minh (hiệu lực 0)</div>
+                            <?php elseif (($rt['So_Tre_Em_Toi_Da'] ?? null) !== null && (int)$rt['So_Tre_Em_Toi_Da'] === 0): ?>
+                                <div style="color:#64748b;font-size:11px">Không nhận trẻ em (0 TE)</div>
                             <?php endif; ?>
                         </td>
                         <td>
@@ -2686,9 +2716,33 @@ if (!$selectedHotel) {
                 <label class="ha-label" for="admRmArea">Diện tích (m²) *</label>
                 <input id="admRmArea" type="number" name="dien_tich_m2" step="0.5" min="1" max="2000" required value="<?= e((string)($formSrcRoom['Dien_Tich_M2'] ?? '25')) ?>" class="ha-input">
             </div>
+            <?php
+                $isRoomGoLiveMode = (($formSrcRoom['Trang_Thai_Mo_Ban'] ?? '') === 'mo_ban');
+                $rawFormAdults    = $formSrcRoom['So_Nguoi_Lon_Toi_Da'] ?? null;
+                $curFormAdults    = ($rawFormAdults !== null && $rawFormAdults !== '' && (int)$rawFormAdults > 0)
+                    ? (string)(int)$rawFormAdults
+                    : '';
+                $rawFormTotalCap  = $formSrcRoom['Tong_Suc_Chua_Toi_Da'] ?? null;
+                $curFormTotalCap  = ($rawFormTotalCap !== null && $rawFormTotalCap !== '' && (int)$rawFormTotalCap > 0)
+                    ? (string)(int)$rawFormTotalCap
+                    : '';
+            ?>
             <div>
-                <label class="ha-label" for="admRmAdults">Người lớn tối đa *</label>
-                <input id="admRmAdults" type="number" name="so_nguoi_lon_toi_da" min="1" max="20" required value="<?= e((string)($formSrcRoom['So_Nguoi_Lon_Toi_Da'] ?? '2')) ?>" class="ha-input">
+                <label class="ha-label" for="admRmAdults">Người lớn tối đa <?= $isRoomGoLiveMode ? '*' : '(tùy chọn · phòng tham khảo)' ?></label>
+                <input id="admRmAdults" type="number" name="so_nguoi_lon_toi_da" min="1" max="20"
+                       <?= $isRoomGoLiveMode ? 'required' : '' ?>
+                       placeholder="Để trống = Chưa tách giới hạn NL"
+                       value="<?= e($curFormAdults) ?>" class="ha-input">
+                <?php if (!$isRoomGoLiveMode): ?>
+                <div style="font-size:11px;color:#64748b;margin-top:3px">Chỉ bắt buộc (&gt; 0) khi chuyển sang Mở bán (<code>mo_ban</code>); để trống giữ nguyên <code>NULL</code>.</div>
+                <?php endif; ?>
+            </div>
+            <div>
+                <label class="ha-label" for="admRmTotalCap">Tổng sức chứa tối đa (tùy chọn)</label>
+                <input id="admRmTotalCap" type="number" name="tong_suc_chua_toi_da" min="1" max="30"
+                       placeholder="Để trống nếu chưa công bố"
+                       value="<?= e($curFormTotalCap) ?>" class="ha-input">
+                <div style="font-size:11px;color:#64748b;margin-top:3px">Dùng cho phòng chỉ công bố tổng khách tối đa (<code>CONDITIONAL_FIT</code>) hoặc ràng buộc tổng NL+TE.</div>
             </div>
             <?php
                 $rawFormChild = $formSrcRoom['So_Tre_Em_Toi_Da'] ?? null;

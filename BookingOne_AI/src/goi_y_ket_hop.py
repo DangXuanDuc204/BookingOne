@@ -197,6 +197,9 @@ class HybridRoomRecommender:
         landmark_query: Optional[str] = None,
         trip_description: Optional[str] = None,
         include_directory_hotels: bool = False,
+        include_conditional_fit: bool = False,
+        include_unknown_capacity: bool = False,
+        target_hotel_ids: Optional[Any] = None,
     ) -> Dict[str, Any]:
         """
         Gợi ý Top-N phương án phòng / tổ hợp phòng theo điểm tổng hợp Hybrid giảm dần,
@@ -258,6 +261,9 @@ class HybridRoomRecommender:
             landmark_query=landmark_query,
             trip_description=trip_description,
             include_directory_hotels=include_directory_hotels,
+            include_conditional_fit=include_conditional_fit,
+            include_unknown_capacity=include_unknown_capacity,
+            target_hotel_ids=target_hotel_ids,
         )
 
         if not cb_res.get("hop_le"):
@@ -472,9 +478,11 @@ class HybridRoomRecommender:
             })
             hybrid_items.append(enriched)
 
-        # Xếp hạng giảm dần theo điểm tổng hợp; nếu bằng điểm ưu tiên giá thấp hơn, khoảng cách gần hơn, mã ổn định
+        # Xếp hạng theo tầng 4 trạng thái sức chứa (VERIFIED_FIT=1 > CONDITIONAL_FIT=2 > UNKNOWN_CAPACITY=3),
+        # sau đó giảm dần theo điểm tổng hợp; nếu bằng điểm ưu tiên giá thấp hơn, khoảng cách gần hơn, mã ổn định
         hybrid_items.sort(
             key=lambda x: (
+                int(x.get("capacity_fit_rank") or 1),
                 -x["diem_tong_hop"],
                 x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"),
                 x["khoang_cach_km"] if x["khoang_cach_km"] is not None else float("inf"),
@@ -494,6 +502,7 @@ class HybridRoomRecommender:
         )
         hybrid_items.sort(
             key=lambda x: (
+                int(x.get("capacity_fit_rank") or 1),
                 -x["diem_tong_hop"],
                 x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"),
                 x["khoang_cach_km"] if x["khoang_cach_km"] is not None else float("inf"),
@@ -562,6 +571,9 @@ def goi_y_phong_ket_hop(
     landmark_query: Optional[str] = None,
     trip_description: Optional[str] = None,
     include_directory_hotels: bool = False,
+    include_conditional_fit: bool = False,
+    include_unknown_capacity: bool = False,
+    target_hotel_ids: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """Hàm tiện ích gọi nhanh HybridRoomRecommender."""
     recommender = HybridRoomRecommender(catalog_data=catalog_data)
@@ -593,6 +605,9 @@ def goi_y_phong_ket_hop(
         landmark_query=landmark_query,
         trip_description=trip_description,
         include_directory_hotels=include_directory_hotels,
+        include_conditional_fit=include_conditional_fit,
+        include_unknown_capacity=include_unknown_capacity,
+        target_hotel_ids=target_hotel_ids,
     )
 
 

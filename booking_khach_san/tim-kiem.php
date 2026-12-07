@@ -21,6 +21,20 @@ $rawGetCheckout = is_scalar($_GET['checkout'] ?? null) ? trim((string)$_GET['che
 $boUsingDefaultDates = ($rawGetCheckin === '' && $rawGetCheckout === '');
 
 $demandSrc = $_GET;
+// [BC178 W3-UX-01] Hỗ trợ alias tham số tiếng Việt (nguoi_lon, tre_em, so_phong) khi thiếu tham số chuẩn (ưu tiên canonical)
+if ((!isset($demandSrc['adults']) || trim((string)$demandSrc['adults']) === '')
+    && (!isset($demandSrc['guests']) || trim((string)$demandSrc['guests']) === '')
+    && isset($demandSrc['nguoi_lon']) && trim((string)$demandSrc['nguoi_lon']) !== '') {
+    $demandSrc['adults'] = trim((string)$demandSrc['nguoi_lon']);
+}
+if ((!isset($demandSrc['children']) || trim((string)$demandSrc['children']) === '')
+    && isset($demandSrc['tre_em']) && trim((string)$demandSrc['tre_em']) !== '') {
+    $demandSrc['children'] = trim((string)$demandSrc['tre_em']);
+}
+if ((!isset($demandSrc['rooms']) || trim((string)$demandSrc['rooms']) === '')
+    && isset($demandSrc['so_phong']) && trim((string)$demandSrc['so_phong']) !== '') {
+    $demandSrc['rooms'] = trim((string)$demandSrc['so_phong']);
+}
 if ($boUsingDefaultDates) {
     $demandSrc['checkin']  = $defaultStay['checkin'];
     $demandSrc['checkout'] = $defaultStay['checkout'];
@@ -404,6 +418,26 @@ $stmt->execute($params);
 $ketQua = $stmt->fetchAll();
 
 // Đánh giá sức chứa, giá phòng, đánh giá xác thực sau lưu trú (1 truy vấn bulk, 0 N+1)
+$tierOrder = ['A' => 1, 'B' => 2, 'C' => 3];
+$get4StateCapacityTierRank = static function (array $row): int {
+    $ev = $row['_demand_eval'] ?? [];
+    $tier = (string)($ev['tier'] ?? 'C');
+    $capState = (string)($ev['capacity_fit_state'] ?? '');
+    if ($capState === BO_CAP_VERIFIED_FIT || ($tier === 'A' && $capState === '')) return 1;
+    if ($capState === BO_CAP_CONDITIONAL_FIT) return 2;
+    if ($capState === BO_CAP_UNKNOWN_CAPACITY || $tier === 'C') return 3;
+    return 4;
+};
+$get4StateSortRank = static function (array $row) use ($tierOrder): int {
+    $ev = $row['_demand_eval'] ?? [];
+    $tier = (string)($ev['tier'] ?? 'C');
+    $capState = (string)($ev['capacity_fit_state'] ?? '');
+    if ($tier === 'A' && ($capState === '' || $capState === BO_CAP_VERIFIED_FIT)) return 1;
+    if ($capState === BO_CAP_VERIFIED_FIT) return 2;
+    if ($capState === BO_CAP_CONDITIONAL_FIT) return 3;
+    if ($capState === BO_CAP_UNKNOWN_CAPACITY || $tier === 'C') return 4;
+    return ($tierOrder[$tier] ?? 9) + 4;
+};
 $excludedGroupD = [];
 if (!empty($ketQua)) {
     $hotelIds = array_column($ketQua, 'Ma_Khach_San');
@@ -459,12 +493,11 @@ if (!empty($ketQua)) {
         return $rawPrice > 0 ? $rawPrice : 0.0;
     };
 
-    $tierOrder = ['A' => 1, 'B' => 2, 'C' => 3];
-    if ($sortBy === 'de_xuat') {
-        usort($matchedHotels, static function ($a, $b) use ($tierOrder) {
-            $ta = $tierOrder[$a['_demand_eval']['tier'] ?? 'C'] ?? 9;
-            $tb = $tierOrder[$b['_demand_eval']['tier'] ?? 'C'] ?? 9;
-            if ($ta !== $tb) return $ta <=> $tb;
+    if ($sortBy === 'de_xuat' || $sortBy === 'khoang_cach') {
+        usort($matchedHotels, static function ($a, $b) use ($get4StateSortRank) {
+            $ra = $get4StateSortRank($a);
+            $rb = $get4StateSortRank($b);
+            if ($ra !== $rb) return $ra <=> $rb;
             $ba = (float)($a['_demand_eval']['best_plan']['bed_match_ratio'] ?? 0);
             $bb = (float)($b['_demand_eval']['best_plan']['bed_match_ratio'] ?? 0);
             if (abs($ba - $bb) > 0.001) return $bb <=> $ba;
@@ -503,7 +536,7 @@ if (!empty($ketQua)) {
     $ketQua = prioritizeExactHotelNameMatches($matchedHotels, $keyword);
 }
 
-$ketQua = attachAndSortHotelsByDistance($ketQua, $destState, $sortBy === 'khoang_cach', 2);
+$ketQua = attachAndSortHotelsByDistance($ketQua, $destState, false, 2);
 
 // [BC173 Geo Honesty] Không tính khoảng cách giả cho tọa độ ước lượng theo khu vực
 foreach ($ketQua as &$estH) {
@@ -518,17 +551,29 @@ foreach ($ketQua as &$estH) {
 unset($estH);
 
 if ($sortBy === 'khoang_cach' && !empty($destState['has_destination']) && !empty($destState['valid'])) {
-    $verifiedDistHotels    = [];
-    $nonVerifiedDistHotels = [];
-    foreach ($ketQua as $hDist) {
-        if (($hDist['Trang_Thai_Khoang_Cach'] ?? '') === 'valid' && $hDist['Khoang_Cach_Km'] !== null) {
-            $verifiedDistHotels[] = $hDist;
-        } else {
-            $nonVerifiedDistHotels[] = $hDist;
+    // [BC178 DEF-QA-CUST-05] Ưu tiên tuyệt đối tầng sức chứa 4 trạng thái
+    // (VERIFIED_FIT rank 1 > CONDITIONAL_FIT rank 2 > UNKNOWN_CAPACITY rank 3),
+    // sau đó mới sắp xếp tăng dần theo khoảng cách đường chim bay xác thực.
+    usort($ketQua, static function (array $a, array $b) use ($get4StateCapacityTierRank, $get4StateSortRank): int {
+        $capA = $get4StateCapacityTierRank($a);
+        $capB = $get4StateCapacityTierRank($b);
+        if ($capA !== $capB) {
+            return $capA <=> $capB;
         }
-    }
-    usort($verifiedDistHotels, static fn(array $a, array $b): int => (float)$a['Khoang_Cach_Km'] <=> (float)$b['Khoang_Cach_Km']);
-    $ketQua = array_merge($verifiedDistHotels, $nonVerifiedDistHotels);
+        $validA = (($a['Trang_Thai_Khoang_Cach'] ?? '') === 'valid' && $a['Khoang_Cach_Km'] !== null);
+        $validB = (($b['Trang_Thai_Khoang_Cach'] ?? '') === 'valid' && $b['Khoang_Cach_Km'] !== null);
+        if ($validA !== $validB) {
+            return $validA ? -1 : 1;
+        }
+        if ($validA && $validB) {
+            $distA = (float)($a['Khoang_Cach_Duong_Thang_Km'] ?? $a['Khoang_Cach_Km']);
+            $distB = (float)($b['Khoang_Cach_Duong_Thang_Km'] ?? $b['Khoang_Cach_Km']);
+            if (abs($distA - $distB) > 0.0001) {
+                return $distA <=> $distB;
+            }
+        }
+        return $get4StateSortRank($a) <=> $get4StateSortRank($b);
+    });
 }
 
 $excludedEstimatedInRadius = 0;
@@ -614,43 +659,35 @@ if ($tongKetQua === 0 && empty($demand['errors'])) {
             $sqlAlt .= " ORDER BY (k.Ma_Tinh_Thanh = :same_tinh) DESC, k.So_Sao DESC, k.Ma_Khach_San ASC LIMIT 10";
             $stAlt = $db->prepare($sqlAlt);
             $stAlt->execute($altParams);
+            $altCandidates = $stAlt->fetchAll(PDO::FETCH_ASSOC);
+            // [BC178 PERF-N1-01] Tải theo lô tồn phòng & đơn giá cho tối đa 10 KS ứng viên trong 3 truy vấn IN(...)
+            $candHotelIds = array_map(static fn($r) => (int)$r['Ma_Khach_San'], $altCandidates);
+            $ratesBatch = function_exists('boBatchLoadAlternativeHotelRates')
+                ? boBatchLoadAlternativeHotelRates($db, $candHotelIds, $checkin, $checkout)
+                : [];
             $out = [];
-            foreach ($stAlt->fetchAll(PDO::FETCH_ASSOC) as $sah) {
+            foreach ($altCandidates as $sah) {
                 if (count($out) >= 4) break;
                 $sahId = (int)$sah['Ma_Khach_San'];
-                $stSahLp = $db->prepare("SELECT Ma_Loai_Phong, Ten_Loai_Phong FROM LOAI_PHONG WHERE Ma_Khach_San = :hid AND Trang_Thai = 'active' ORDER BY Ma_Loai_Phong ASC");
-                $stSahLp->execute([':hid' => $sahId]);
-                $minSahPrice = null;
-                $minSahAvail = 0;
-                foreach ($stSahLp->fetchAll(PDO::FETCH_ASSOC) as $sLp) {
-                    $avS = checkRoomAvailability($db, (int)$sLp['Ma_Loai_Phong'], $checkin, $checkout, 1);
-                    if (!empty($avS['available'])) {
-                        $prS = calculateMultiNightRoomPrice($db, (int)$sLp['Ma_Loai_Phong'], $checkin, $checkout, 1);
-                        if (!empty($prS['ok'])) {
-                            $pAvgS = (float)$prS['avg_nightly_price'];
-                            if ($minSahPrice === null || $pAvgS < $minSahPrice) {
-                                $minSahPrice = $pAvgS;
-                                $minSahAvail = (int)$avS['min_available'];
-                            }
-                        }
-                    }
+                if (!isset($ratesBatch[$sahId])) {
+                    continue;
                 }
-                if ($minSahPrice !== null) {
-                    $altP = appendDestinationParamsToArray($demand['url_params'], $destState);
-                    $altP['id'] = $sahId;
-                    if (!empty($sah['Loai_Hinh'])) $altP['loai_hinh'] = (string)$sah['Loai_Hinh'];
-                    $out[] = [
-                        'hotel_id'  => $sahId,
-                        'name'      => (string)$sah['Ten_Khach_San'],
-                        'type'      => (string)($sah['Loai_Hinh'] ?? 'Khách sạn'),
-                        'city'      => (string)$sah['Ten_Tinh_Thanh'],
-                        'stars'     => (int)($sah['So_Sao'] ?? 0),
-                        'image'     => imageUrlKhachSan($sah['Anh_Chinh'] ?? null, (string)$sah['Ten_Khach_San'], (string)$sah['Ten_Tinh_Thanh'], (string)($sah['Loai_Hinh'] ?? '')),
-                        'min_price' => $minSahPrice,
-                        'min_avail' => $minSahAvail,
-                        'url'       => BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query($altP) . '#rooms',
-                    ];
-                }
+                $minSahPrice = (float)$ratesBatch[$sahId]['min_price'];
+                $minSahAvail = (int)$ratesBatch[$sahId]['min_avail'];
+                $altP = appendDestinationParamsToArray($demand['url_params'], $destState);
+                $altP['id'] = $sahId;
+                if (!empty($sah['Loai_Hinh'])) $altP['loai_hinh'] = (string)$sah['Loai_Hinh'];
+                $out[] = [
+                    'hotel_id'  => $sahId,
+                    'name'      => (string)$sah['Ten_Khach_San'],
+                    'type'      => (string)($sah['Loai_Hinh'] ?? 'Khách sạn'),
+                    'city'      => (string)$sah['Ten_Tinh_Thanh'],
+                    'stars'     => (int)($sah['So_Sao'] ?? 0),
+                    'image'     => imageUrlKhachSan($sah['Anh_Chinh'] ?? null, (string)$sah['Ten_Khach_San'], (string)$sah['Ten_Tinh_Thanh'], (string)($sah['Loai_Hinh'] ?? '')),
+                    'min_price' => $minSahPrice,
+                    'min_avail' => $minSahAvail,
+                    'url'       => BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query($altP) . '#rooms',
+                ];
             }
             return $out;
         };
@@ -1485,7 +1522,7 @@ $sortOptions = [
                 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">
                     <?php foreach ($searchSameTypeAlternatives as $sahItem): ?>
                     <a href="<?= e($sahItem['url']) ?>" class="bo-alt-card">
-                        <div class="bo-alt-card__img"><img src="<?= e($sahItem['image']) ?>" alt="<?= e($sahItem['name']) ?>" loading="lazy" decoding="async"></div>
+                        <div class="bo-alt-card__img"><img src="<?= e($sahItem['image']) ?>" alt="<?= e($sahItem['name']) ?>" loading="lazy" decoding="async" width="120" height="90"></div>
                         <div style="min-width:0">
                             <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= e($sahItem['name']) ?></div>
                             <div style="font-size:11.5px;color:var(--bo-text-secondary,#475569)"><?= e($sahItem['type']) ?> · <?= e($sahItem['city']) ?> · Còn <?= (int)$sahItem['min_avail'] ?> phòng</div>
@@ -1509,7 +1546,7 @@ $sortOptions = [
                 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">
                     <?php foreach ($searchOtherTypeAlternatives as $othItem): ?>
                     <a href="<?= e($othItem['url']) ?>" class="bo-alt-card">
-                        <div class="bo-alt-card__img"><img src="<?= e($othItem['image']) ?>" alt="<?= e($othItem['name']) ?>" loading="lazy" decoding="async"></div>
+                        <div class="bo-alt-card__img"><img src="<?= e($othItem['image']) ?>" alt="<?= e($othItem['name']) ?>" loading="lazy" decoding="async" width="120" height="90"></div>
                         <div style="min-width:0">
                             <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= e($othItem['name']) ?></div>
                             <div style="font-size:11.5px;color:var(--bo-text-secondary,#475569)"><strong><?= e($othItem['type']) ?></strong> · <?= e($othItem['city']) ?> · Còn <?= (int)$othItem['min_avail'] ?> phòng</div>

@@ -9,6 +9,9 @@ require_once __DIR__ . '/includes/commission-functions.php';
 if (is_file(__DIR__ . '/includes/booking-ops-functions.php')) {
     require_once __DIR__ . '/includes/booking-ops-functions.php';
 }
+if (is_file(__DIR__ . '/includes/physical-room-functions.php')) {
+    require_once __DIR__ . '/includes/physical-room-functions.php';
+}
 if (is_file(__DIR__ . '/includes/service-functions.php')) {
     require_once __DIR__ . '/includes/service-functions.php';
 }
@@ -178,6 +181,12 @@ try {
                 $availNotes[] = 'Cần kiểm tra tồn phòng thủ công';
             }
         }
+        if (function_exists('boAssertAssignedPhysicalRoomsConflictFreeForDates')) {
+            $physReqPeek = boAssertAssignedPhysicalRoomsConflictFreeForDates($db, $bid, $oldCheckinDb, $newCheckout);
+            if (empty($physReqPeek['ok'])) {
+                $availNotes[] = 'Cảnh báo phòng vật lý đang gán bị xung đột lịch (cần chuyển phòng khi duyệt)';
+            }
+        }
         $estTax      = round($estRoomTotal * ($taxFeePct / 100.0));
         $estTotalFee = round(max(0.0, $estRoomTotal + $estTax), 2);
 
@@ -241,6 +250,16 @@ try {
     $maxLockDate = $hasExplicitLateCheckout ? $newCheckout : $maxExtNight;
     if (function_exists('boOpsLockPhongTonSorted') && !empty($roomTypeIdsExt)) {
         boOpsLockPhongTonSorted($db, $roomTypeIdsExt, $oldCheckoutDb, $maxLockDate);
+    }
+
+    // [BC178 PMS-BUG-04] Khóa & kiểm định phòng vật lý đang gán (dang_gan / dang_o) trước khi gia hạn tự động
+    if (function_exists('boAssertAssignedPhysicalRoomsConflictFreeForDates')) {
+        $physExtInstantChk = boAssertAssignedPhysicalRoomsConflictFreeForDates($db, $bid, $oldCheckinDb, $newCheckout);
+        if (empty($physExtInstantChk['ok'])) {
+            $db->rollBack();
+            header('Location: ' . BASE_URL . 'gia-han-phong.php?id=' . $bid . '&error=no_room&reason=physical_room_conflict&suggested_checkout=' . urlencode($newCheckout));
+            exit;
+        }
     }
 
     // Pha 1: Kiểm tra toàn bộ giá + tồn phòng + quỹ Trả phòng muộn 15:00 (#96) cho MỌI hạng phòng trước khi trừ kho

@@ -42,9 +42,13 @@ tools/*.exe
 !database/bc175_*.sql
 !database/bc176_*.sql
 !database/bc177_*.sql
+!database/bc178_*.sql
+!database/bc178_*.py
+!database/run_bc178_migrations.php
 
 # 4. Runtime Logs, Temp, Cache, Sessions & User/Test Uploads
 storage/logs/
+storage/cache/
 runtime_logs/
 database/logs/
 *.log

@@ -5,6 +5,10 @@
  * Không thu tiền, không tạo đơn đặt phòng, không trừ tồn kho. Khách sạn/quản trị xác nhận thủ công.
  */
 
+if (!function_exists('boClassifyRoomCapacityFit') && is_file(__DIR__ . '/capacity-fit-functions.php')) {
+    require_once __DIR__ . '/capacity-fit-functions.php';
+}
+
 function brStatusMeta(): array
 {
     return [
@@ -44,8 +48,9 @@ function brGenerateCode(PDO $db): string
 function brFetchRoom(PDO $db, int $roomId): ?array
 {
     $st = $db->prepare("
-        SELECT lp.Ma_Loai_Phong, lp.Ma_Khach_San, lp.Ten_Loai_Phong, lp.So_Nguoi_Lon_Toi_Da, lp.So_Tre_Em_Toi_Da,
-               lp.Loai_Giuong, lp.Dien_Tich_M2,
+        SELECT lp.Ma_Loai_Phong, lp.Ma_Khach_San, lp.Ten_Loai_Phong,
+               lp.So_Nguoi_Lon_Toi_Da, lp.So_Tre_Em_Toi_Da, lp.Tong_Suc_Chua_Toi_Da,
+               lp.Trang_Thai_Mo_Ban, lp.Loai_Giuong, lp.Dien_Tich_M2,
                k.Ten_Khach_San, k.Trang_Thai AS KS_Trang_Thai, k.Dia_Chi, tt.Ten_Tinh_Thanh
         FROM LOAI_PHONG lp
         JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San
@@ -81,13 +86,31 @@ function brFetchHotelForConsult(PDO $db, int $hotelId): ?array
     // Đây là yêu cầu tư vấn cấp khách sạn, không phải một hạng phòng đã xác minh.
     // Không gán sức chứa thay thế vì điều đó có thể khiến giao diện kết luận sai
     // về số phòng/phù hợp khi khách sạn chưa công bố danh mục phòng.
-    $row['So_Nguoi_Lon_Toi_Da'] = null;
-    $row['So_Tre_Em_Toi_Da']    = null;
-    $row['Loai_Giuong']         = null;
+    $row['So_Nguoi_Lon_Toi_Da']  = null;
+    $row['So_Tre_Em_Toi_Da']     = null;
+    $row['Tong_Suc_Chua_Toi_Da'] = null;
+    $row['Trang_Thai_Mo_Ban']    = 'tham_khao';
+    $row['Loai_Giuong']          = null;
     return $row;
 }
 
-/** @return array{errors: string[], data: array} */
+/**
+ * [BC178 Layer 5] Validate booking consultation request input using the unified 4-state classifier.
+ * - NEVER fabricates adult=1 or child=2 when DB columns are NULL.
+ * - Strictly blocks provable NOT_FIT requests.
+ * - Allows VERIFIED_FIT, and allows CONDITIONAL_FIT / UNKNOWN_CAPACITY consultation requests
+ *   ONLY with explicit recorded `capacity_fit_state` & `requires_adult_limit_confirmation` metadata.
+ *
+ * @return array{
+ *   errors: string[],
+ *   data: array<string, mixed>,
+ *   capacity_fit_state: string,
+ *   requires_adult_limit_confirmation: bool,
+ *   capacity_fit_badge_vi: string,
+ *   capacity_fit_badge_tone: string,
+ *   capacity_fit: array<string, mixed>|null
+ * }
+ */
 function brValidateInput(array $in, array $room): array
 {
     $errors = [];
@@ -119,25 +142,63 @@ function brValidateInput(array $in, array $room): array
     if ($d['rooms'] < 1 || $d['rooms'] > 50) {
         $errors[] = 'Số phòng phải từ 1 đến 50.';
     }
-    $isConsultOnly   = empty($room['Ma_Loai_Phong']);
-    $rawRoomChild    = $room['So_Tre_Em_Toi_Da'] ?? null;
-    $childUnverified = !$isConsultOnly && ($rawRoomChild === null || $rawRoomChild === '');
-    // Giới hạn 200/100 chỉ là hàng rào chống lạm dụng biểu mẫu; chúng không phải
-    // sức chứa được xác minh và không được dùng để suy ra phòng phù hợp.
-    $maxAdults       = $isConsultOnly ? 200 : (max(1, (int)$room['So_Nguoi_Lon_Toi_Da']) * max(1, $d['rooms']));
-    $maxChildren     = $isConsultOnly ? 100 : ($childUnverified ? (2 * max(1, $d['rooms'])) : (max(0, (int)$rawRoomChild) * max(1, $d['rooms'])));
     if ($d['adults'] < 1) {
         $errors[] = 'Cần ít nhất 1 người lớn.';
-    } elseif ($d['adults'] > $maxAdults) {
-        $errors[] = "Hạng phòng này nhận tối đa {$maxAdults} người lớn cho {$d['rooms']} phòng.";
     }
     if ($d['children'] < 0) {
         $errors[] = 'Số trẻ em không hợp lệ.';
-    } elseif (!$childUnverified && !$isConsultOnly && (int)$rawRoomChild === 0 && $d['children'] > 0 && ($d['adults'] + $d['children']) > $maxAdults) {
-        $errors[] = 'Hạng phòng này đã xác minh không nhận thêm trẻ em vượt số khách tiêu chuẩn.';
-    } elseif ($d['children'] > $maxChildren && ($d['adults'] + $d['children']) > ($maxAdults + $maxChildren)) {
-        $errors[] = "Số lượng trẻ em vượt hạn mức tham vấn ({$maxChildren} trẻ em cho {$d['rooms']} phòng).";
     }
+
+    $isConsultOnly        = empty($room['Ma_Loai_Phong']);
+    $capacityFit          = null;
+    $capacityState        = BO_CAP_UNKNOWN_CAPACITY;
+    $requiresAdultConfirm = true;
+    $badgeVi              = 'Chưa công bố sức chứa';
+    $badgeTone            = 'slate';
+
+    if ($isConsultOnly) {
+        // Yêu cầu tư vấn cấp khách sạn (chưa chọn hạng phòng cụ thể): áp dụng hàng rào chống lạm dụng biểu mẫu
+        if ($d['adults'] > 200) {
+            $errors[] = 'Số lượng người lớn vượt giới hạn gửi yêu cầu trực tuyến (tối đa 200 người lớn).';
+        }
+        if ($d['children'] > 100) {
+            $errors[] = 'Số lượng trẻ em vượt giới hạn gửi yêu cầu trực tuyến (tối đa 100 trẻ em).';
+        }
+    } elseif ($d['adults'] >= 1 && $d['children'] >= 0 && $d['rooms'] >= 1) {
+        $capacityFit          = boClassifyRoomCapacityFit($room, $d['adults'], $d['children'], $d['rooms']);
+        $badge                = boFormatRoomCapacityBadgeVi($capacityFit, true);
+        $capacityState        = (string)$capacityFit['state'];
+        $requiresAdultConfirm = !empty($capacityFit['requires_adult_limit_confirmation']);
+        $badgeVi              = (string)$badge['label_vi'];
+        $badgeTone            = (string)$badge['tone'];
+
+        if ($capacityState === BO_CAP_NOT_FIT) {
+            $rc   = (string)($capacityFit['reason_code'] ?? '');
+            $maxA = $capacityFit['max_adults'];
+            $maxC = $capacityFit['max_children'];
+            $effT = $capacityFit['effective_total'];
+            if ($rc === 'adult_limit_exceeded' && $maxA !== null) {
+                $errors[] = 'Hạng phòng này nhận tối đa ' . ((int)$maxA * $d['rooms']) . ' người lớn cho ' . $d['rooms'] . ' phòng (tối đa ' . (int)$maxA . ' người lớn/phòng).';
+            } elseif ($rc === 'child_limit_exceeded') {
+                if ($maxA !== null && $maxC === null) {
+                    $errors[] = 'Hạng phòng này chưa xác minh chính sách trẻ em (mức xác minh hiện tại: 0 trẻ em). Vui lòng điều chỉnh số khách hoặc chọn hạng phòng phù hợp.';
+                } elseif ($maxC !== null && (int)$maxC === 0) {
+                    $errors[] = 'Hạng phòng này đã xác minh không nhận thêm trẻ em.';
+                } else {
+                    $errors[] = 'Số lượng trẻ em (' . $d['children'] . ') vượt sức chứa tối đa của ' . $d['rooms'] . ' phòng (tối đa ' . ((int)$maxC * $d['rooms']) . ' trẻ em).';
+                }
+            } else {
+                $totalGuests = $d['adults'] + $d['children'];
+                $totalCap    = ($effT !== null) ? ((int)$effT * $d['rooms']) : 0;
+                $errors[]    = 'Tổng số khách (' . $totalGuests . ' khách) vượt tổng sức chứa tối đa của ' . $d['rooms'] . ' phòng (tối đa ' . $totalCap . ' khách).';
+            }
+        } elseif ($capacityState === BO_CAP_UNKNOWN_CAPACITY) {
+            if ($d['adults'] > 200 || $d['children'] > 100) {
+                $errors[] = 'Số lượng khách vượt giới hạn gửi yêu cầu trực tuyến (tối đa 200 người lớn, 100 trẻ em).';
+            }
+        }
+    }
+
     if (mb_strlen($d['name']) < 2 || mb_strlen($d['name']) > 100) {
         $errors[] = 'Vui lòng nhập họ tên người liên hệ (2–100 ký tự).';
     }
@@ -150,7 +211,21 @@ function brValidateInput(array $in, array $room): array
     if (mb_strlen($d['note']) > 500) {
         $errors[] = 'Ghi chú tối đa 500 ký tự.';
     }
-    return ['errors' => $errors, 'data' => $d];
+
+    $d['capacity_fit_state']                = $capacityState;
+    $d['requires_adult_limit_confirmation'] = $requiresAdultConfirm;
+    $d['capacity_fit_badge_vi']             = $badgeVi;
+    $d['capacity_fit_badge_tone']           = $badgeTone;
+
+    return [
+        'errors'                            => $errors,
+        'data'                              => $d,
+        'capacity_fit_state'                => $capacityState,
+        'requires_adult_limit_confirmation' => $requiresAdultConfirm,
+        'capacity_fit_badge_vi'             => $badgeVi,
+        'capacity_fit_badge_tone'           => $badgeTone,
+        'capacity_fit'                      => $capacityFit,
+    ];
 }
 
 /** @return array{ok: bool, code?: string, error?: string} */
@@ -190,27 +265,55 @@ function brCreateRequest(PDO $db, int $userId, array $room, array $d, array $ser
         $chkSvc->execute(array_merge([(int)$room['Ma_Khach_San']],$serviceIds));
         if ((int)$chkSvc->fetchColumn() !== count($serviceIds)) return ['ok'=>false,'error'=>'Dịch vụ không thuộc khách sạn hoặc chưa được xác minh.'];
     }
+    $capStateSave = trim((string)($d['capacity_fit_state'] ?? ''));
+    $reqAdultConfSave = !empty($d['requires_adult_limit_confirmation']);
+    if ($capStateSave === '' && !$isConsult && function_exists('boClassifyRoomCapacityFit')) {
+        $fitSave          = boClassifyRoomCapacityFit($room, (int)$d['adults'], (int)$d['children'], max(1, (int)$d['rooms']));
+        $capStateSave     = (string)$fitSave['state'];
+        $reqAdultConfSave = !empty($fitSave['requires_adult_limit_confirmation']);
+    } elseif ($capStateSave === '' && $isConsult) {
+        $capStateSave     = BO_CAP_UNKNOWN_CAPACITY;
+        $reqAdultConfSave = true;
+    }
+    $noteToSave = trim((string)($d['note'] ?? ''));
+    if (in_array($capStateSave, [BO_CAP_CONDITIONAL_FIT, BO_CAP_UNKNOWN_CAPACITY], true) || $reqAdultConfSave) {
+        $metaTag = '[CAP_STATE:' . ($capStateSave !== '' ? $capStateSave : BO_CAP_UNKNOWN_CAPACITY) . '|CONFIRM_ADULT_LIMIT:1]';
+        if (strpos($noteToSave, '[CAP_STATE:') === false) {
+            $noteToSave = trim(($noteToSave !== '' ? ($noteToSave . ' ') : '') . $metaTag);
+        }
+    }
     $ins = $db->prepare("
         INSERT INTO YEU_CAU_DAT_PHONG
             (Ma_Tra_Cuu, Ma_Nguoi_Dung, Ma_Khach_San, Ma_Loai_Phong, Loai_Yeu_Cau, Ngay_Nhan, Ngay_Tra, So_Nguoi_Lon, So_Tre_Em, So_Phong,
              Ho_Ten_Lien_He, Email_Lien_He, SDT_Lien_He, Ghi_Chu_Khach)
         VALUES (:code, :u, :h, :r, :lyc, :ci, :co, :ad, :ch, :ro, :n, :em, :ph, :nt)
     ");
-    $db->beginTransaction();
+    $startedTx = !$db->inTransaction();
+    if ($startedTx) {
+        $db->beginTransaction();
+    }
     try { $ins->execute([
         ':code' => $code, ':u' => $userId, ':h' => (int)$room['Ma_Khach_San'],
         ':r' => $isConsult ? null : (int)$room['Ma_Loai_Phong'],
         ':lyc' => $isConsult ? 'tu_van_khach_san' : 'chon_phong',
         ':ci' => $d['checkin'], ':co' => $d['checkout'], ':ad' => $d['adults'], ':ch' => $d['children'], ':ro' => $d['rooms'],
-        ':n' => $d['name'], ':em' => $d['email'], ':ph' => $d['phone'], ':nt' => ($d['note'] !== '' ? $d['note'] : null),
+        ':n' => $d['name'], ':em' => $d['email'], ':ph' => $d['phone'], ':nt' => ($noteToSave !== '' ? $noteToSave : null),
     ]);
     $reqId=(int)$db->lastInsertId();
     if ($serviceIds && !$isConsult) {
         $sv=$db->prepare("INSERT INTO YEU_CAU_DAT_PHONG_DICHVU (Ma_Yeu_Cau,Ma_Dich_Vu) SELECT :r,dv.Ma_Dich_Vu FROM DICHVU dv JOIN KHACHSAN_DICHVU ksd ON ksd.Ma_Dich_Vu=dv.Ma_Dich_Vu WHERE ksd.Ma_Khach_San=:h AND dv.Ma_Dich_Vu=:s AND ksd.Trang_Thai='active' AND ksd.Trang_Thai_Xac_Minh='da_xac_minh'");
         foreach (array_unique(array_map('intval',$serviceIds)) as $sid) { $sv->execute([':r'=>$reqId,':h'=>(int)$room['Ma_Khach_San'],':s'=>$sid]); }
     }
-    $db->commit(); return ['ok' => true, 'code' => $code];
-    } catch (Throwable $e) { if ($db->inTransaction()) $db->rollBack(); throw $e; }
+    if ($startedTx) {
+        $db->commit();
+    }
+    return [
+        'ok'                                => true,
+        'code'                              => $code,
+        'capacity_fit_state'                => $capStateSave,
+        'requires_adult_limit_confirmation' => $reqAdultConfSave,
+    ];
+    } catch (Throwable $e) { if ($startedTx && $db->inTransaction()) $db->rollBack(); throw $e; }
 }
 
 /** Rút gọn lý do hiển thị cho khách hàng (không lộ công thức, trọng số, JSON). */

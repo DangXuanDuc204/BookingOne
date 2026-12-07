@@ -461,7 +461,7 @@ if ($summary['orders_total'] > 0) {
     <!-- Audit Logs Table -->
     <section class="ha-card">
         <div class="ha-card-head">
-            <h2 class="ha-card-title"><i class="fa-solid fa-clock-rotate-left" style="color:#2563eb;margin-right:6px"></i>Lịch sử thao tác Giá, Tồn phòng &amp; Chính sách (<?= count($auditLogs) ?>)</h2>
+            <h2 class="ha-card-title"><i class="fa-solid fa-clock-rotate-left" style="color:#2563eb;margin-right:6px"></i>Lịch sử thao tác Giá, Tồn phòng, Chính sách &amp; vận hành lưu trú (PMS) (<?= count($auditLogs) ?>)</h2>
         </div>
         <?php if (empty($auditLogs)): ?>
         <p style="margin:0;color:#64748b;font-size:13px">Chưa có lịch sử thao tác nào trong phạm vi khách sạn này.</p>
@@ -477,7 +477,7 @@ if ($summary['orders_total'] > 0) {
                     ?>
                     <tr>
                         <td style="white-space:nowrap;font-size:12px"><?= e($logTime) ?></td>
-                        <td><span class="ha-badge ha-badge--blue"><?= e((string)$lg['Loai']) ?></span></td>
+                        <td><span class="ha-badge <?= (string)$lg['Loai'] === 'Vận hành lưu trú (PMS)' ? 'ha-badge--purple' : 'ha-badge--blue' ?>"><?= e((string)$lg['Loai']) ?></span></td>
                         <td style="font-weight:600">#<?= (int)$lg['Ma_Khach_San'] ?> · <?= e((string)$lg['Ten_Khach_San']) ?></td>
                         <td style="font-size:12.5px"><?= e(function_exists('admFormatEmbeddedIsoDates') ? admFormatEmbeddedIsoDates((string)$lg['Chi_Tiet']) : (string)$lg['Chi_Tiet']) ?></td>
                         <td style="font-size:12px"><?= e((string)$lg['Nguoi_Thuc_Hien']) ?></td>

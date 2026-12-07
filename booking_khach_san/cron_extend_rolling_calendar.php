@@ -38,6 +38,9 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/inventory-functions.php';
 require_once __DIR__ . '/includes/price-functions.php';
 require_once __DIR__ . '/includes/ha-ui-helpers.php';
+if (is_file(__DIR__ . '/includes/physical-room-functions.php')) {
+    require_once __DIR__ . '/includes/physical-room-functions.php';
+}
 
 $defaultLogFile = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'logs' . DIRECTORY_SEPARATOR . 'rolling_calendar_scheduler.log';
 
@@ -535,6 +538,12 @@ try {
         $allOk = false;
     }
 
+    // [BC178 PMS-BUG-09] Sync PHONG.Trang_Thai_Phong for active/expired PHONG_BAO_TRI_LICH blocks on reference date
+    $maintenanceStatusSync = null;
+    if (($scope === 'all' || $scope === 'inventory') && function_exists('boSyncActiveMaintenanceRoomStatuses')) {
+        $maintenanceStatusSync = boSyncActiveMaintenanceRoomStatuses($db, 0, $resolvedRef, !$isApplyMode);
+    }
+
     // Read-only post-run calendar health snapshot
     $diagHotels = !empty($hotelIds)
         ? array_values(array_unique($hotelIds))
@@ -604,8 +613,9 @@ try {
         'batch_limit_reached' => $batchLimitReached,
         'eligibility_config'  => $eligibilityConfig,
         'policy_summary'      => $policySummary,
-        'pricing'             => $pricingResult,
-        'inventory'           => $inventoryResult,
+        'pricing'                 => $pricingResult,
+        'inventory'               => $inventoryResult,
+        'maintenance_status_sync' => $maintenanceStatusSync,
         'calendar_health'     => [
             'active_public_room_count'     => $healthDiag['active_public_room_count'],
             'min_pricing_remaining_days'   => $healthDiag['min_pricing_remaining_days'],

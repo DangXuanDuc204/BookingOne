@@ -224,13 +224,19 @@ if (isHotelAdmin()) {
     exit;
 }
 
-// Tổng giá trị đơn đặt phòng hợp lệ (GMV) khớp phạm vi khách sạn & khoảng ngày đang lọc (chỉ đọc)
+// [BC178 / DEF-ADM-03] Tổng giá trị đơn đặt phòng hợp lệ (GMV) & Công nợ đồng bộ phạm vi đang lọc (kể cả ?q=, ?status=, ?gateway=)
+$hasTxOnlyFilters = ($searchQ !== '' || $filterStatus !== '' || $filterGateway !== '');
 $gmvSummary = [
     'total_bookings'     => 0,
     'valid_bookings'     => 0,
     'cancelled_bookings' => 0,
     'valid_gmv'          => 0.0,
 ];
+$netCollectedDisplay = (float)$summary['net_collected'];
+$verifiedRefSumDisp  = (float)$summary['verified_refund_sum'];
+$verifiedRefCntDisp  = (int)$summary['verified_refund_cnt'];
+$receivablesDisplay  = $summary['receivables'];
+
 if (!empty($allowedHotelIds)) {
     $gmvScopeIds = ($filterHotel > 0 && in_array($filterHotel, $allowedHotelIds, true))
         ? [$filterHotel]
@@ -238,28 +244,112 @@ if (!empty($allowedHotelIds)) {
     $gmvInPh   = implode(',', $gmvScopeIds);
     $gmvWhere  = ["dp.Ma_Khach_San IN ({$gmvInPh})"];
     $gmvParams = [];
-    if ($fromDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fromDate)) {
-        $gmvWhere[]        = 'DATE(dp.Ngay_Tao) >= :gfd';
-        $gmvParams[':gfd'] = $fromDate;
+
+    if ($hasTxOnlyFilters) {
+        $txSubWhere = ['tt_f.Ma_Dat_Phong = dp.Ma_Dat_Phong'];
+        if (in_array($filterStatus, VALID_TRANSACTION_STATUSES, true)) {
+            $txSubWhere[]       = 'tt_f.Trang_Thai = :gst';
+            $gmvParams[':gst']  = $filterStatus;
+        }
+        if (in_array($filterGateway, VALID_PAYMENT_GATEWAYS, true)) {
+            $txSubWhere[]       = 'tt_f.Cong_Thanh_Toan = :ggw';
+            $gmvParams[':ggw']  = $filterGateway;
+        }
+        if ($searchQ !== '') {
+            $txSubWhere[]       = '(dp.Ma_Don_Dat_Phong LIKE :gq1 OR tt_f.Ma_Giao_Dich LIKE :gq2 OR dp.Ten_Nguoi_Lien_He LIKE :gq3)';
+            $gmvParams[':gq1']  = '%' . $searchQ . '%';
+            $gmvParams[':gq2']  = '%' . $searchQ . '%';
+            $gmvParams[':gq3']  = '%' . $searchQ . '%';
+        }
+        if ($fromDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fromDate)) {
+            $txSubWhere[]       = 'DATE(COALESCE(tt_f.Ngay_Thanh_Toan, dp.Ngay_Tao)) >= :gfd';
+            $gmvParams[':gfd']  = $fromDate;
+        }
+        if ($toDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $toDate)) {
+            $txSubWhere[]       = 'DATE(COALESCE(tt_f.Ngay_Thanh_Toan, dp.Ngay_Tao)) <= :gtd';
+            $gmvParams[':gtd']  = $toDate;
+        }
+        $txExistsCond = 'EXISTS (SELECT 1 FROM THANHTOAN tt_f WHERE ' . implode(' AND ', $txSubWhere) . ')';
+        $gmvWhere[]   = $txExistsCond;
+    } else {
+        if ($fromDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fromDate)) {
+            $gmvWhere[]        = 'DATE(dp.Ngay_Tao) >= :gfd';
+            $gmvParams[':gfd'] = $fromDate;
+        }
+        if ($toDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $toDate)) {
+            $gmvWhere[]        = 'DATE(dp.Ngay_Tao) <= :gtd';
+            $gmvParams[':gtd'] = $toDate;
+        }
     }
-    if ($toDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $toDate)) {
-        $gmvWhere[]        = 'DATE(dp.Ngay_Tao) <= :gtd';
-        $gmvParams[':gtd'] = $toDate;
-    }
+
+    $gmvWhereSql = implode(' AND ', $gmvWhere);
     $stGmv = $db->prepare("
         SELECT COUNT(*) AS total_cnt,
                SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN 1 ELSE 0 END) AS valid_cnt,
                SUM(CASE WHEN dp.Trang_Thai_Dat_Phong = 'da_huy' THEN 1 ELSE 0 END) AS cancel_cnt,
                COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dp.Tong_Tien ELSE 0 END), 0) AS valid_gmv
         FROM   DATPHONG dp
-        WHERE  " . implode(' AND ', $gmvWhere)
-    );
+        WHERE  {$gmvWhereSql}
+    ");
     $stGmv->execute($gmvParams);
     if ($gRow = $stGmv->fetch(PDO::FETCH_ASSOC)) {
         $gmvSummary['total_bookings']     = (int)$gRow['total_cnt'];
         $gmvSummary['valid_bookings']     = (int)$gRow['valid_cnt'];
         $gmvSummary['cancelled_bookings'] = (int)$gRow['cancel_cnt'];
         $gmvSummary['valid_gmv']          = round((float)$gRow['valid_gmv'], 2);
+    }
+
+    if ($hasTxOnlyFilters) {
+        $stRefF = $db->prepare("
+            SELECT COUNT(*) AS cnt, COALESCE(SUM(ht.So_Tien_Hoan_Thuc_Te), 0) AS total_amt
+            FROM   HOANTIEN ht
+            JOIN   DATPHONG dp ON dp.Ma_Dat_Phong = ht.Ma_Dat_Phong
+            WHERE  ht.Trang_Thai = 'da_hoan_tien'
+              AND  {$gmvWhereSql}
+        ");
+        $stRefF->execute($gmvParams);
+        $refFRow            = $stRefF->fetch(PDO::FETCH_ASSOC) ?: [];
+        $verifiedRefSumDisp = round((float)($refFRow['total_amt'] ?? 0), 2);
+        $verifiedRefCntDisp = (int)($refFRow['cnt'] ?? 0);
+        $netCollectedDisplay = round(max(0.0, (float)$summary['thanh_cong'] - $verifiedRefSumDisp), 2);
+
+        $stRecF = $db->prepare("
+            SELECT
+                COALESCE(SUM(t.rem_amt), 0) AS total_rec,
+                COALESCE(SUM(CASE WHEN t.is_overdue = 0 THEN t.rem_amt ELSE 0 END), 0) AS upcoming_rec,
+                COALESCE(SUM(CASE WHEN t.is_overdue = 1 THEN t.rem_amt ELSE 0 END), 0) AS overdue_rec,
+                SUM(CASE WHEN t.rem_amt > 0.01 THEN 1 ELSE 0 END) AS rec_bk_cnt,
+                SUM(CASE WHEN t.rem_amt > 0.01 AND t.is_overdue = 0 THEN 1 ELSE 0 END) AS upcoming_cnt,
+                SUM(CASE WHEN t.rem_amt > 0.01 AND t.is_overdue = 1 THEN 1 ELSE 0 END) AS overdue_cnt
+            FROM (
+                SELECT
+                    dp.Ma_Dat_Phong,
+                    GREATEST(0,
+                        dp.Tong_Tien
+                        - COALESCE((SELECT SUM(htg.So_Tien_Hoan_Thuc_Te) FROM HOANTIEN htg WHERE htg.Ma_Dat_Phong = dp.Ma_Dat_Phong AND htg.Trang_Thai = 'da_hoan_tien' AND htg.Loai_Hoan_Tien = 'boi_thuong_uu_dai'), 0)
+                        - GREATEST(0,
+                            COALESCE((SELECT SUM(tp.So_Tien) FROM THANHTOAN tp WHERE tp.Ma_Dat_Phong = dp.Ma_Dat_Phong AND tp.Trang_Thai = 'thanh_cong'), 0)
+                            - COALESCE((SELECT SUM(htr.So_Tien_Hoan_Thuc_Te) FROM HOANTIEN htr WHERE htr.Ma_Dat_Phong = dp.Ma_Dat_Phong AND htr.Trang_Thai = 'da_hoan_tien'), 0)
+                        )
+                    ) AS rem_amt,
+                    CASE WHEN dp.Ngay_Tra_Phong < CURDATE()
+                           OR (dp.Trang_Thai_Dat_Phong = 'cho_xac_nhan' AND dp.Thoi_Han_Giu_Cho IS NOT NULL AND dp.Thoi_Han_Giu_Cho < NOW() AND COALESCE((SELECT SUM(tp2.So_Tien) FROM THANHTOAN tp2 WHERE tp2.Ma_Dat_Phong = dp.Ma_Dat_Phong AND tp2.Trang_Thai = 'thanh_cong'), 0) <= 0.01)
+                         THEN 1 ELSE 0 END AS is_overdue
+                FROM DATPHONG dp
+                WHERE dp.Trang_Thai_Dat_Phong != 'da_huy'
+                  AND {$gmvWhereSql}
+            ) t
+        ");
+        $stRecF->execute($gmvParams);
+        $recFRow = $stRecF->fetch(PDO::FETCH_ASSOC) ?: [];
+        $receivablesDisplay = [
+            'total'        => round((float)($recFRow['total_rec'] ?? 0), 2),
+            'upcoming'     => round((float)($recFRow['upcoming_rec'] ?? 0), 2),
+            'overdue'      => round((float)($recFRow['overdue_rec'] ?? 0), 2),
+            'bookings_cnt' => (int)($recFRow['rec_bk_cnt'] ?? 0),
+            'upcoming_cnt' => (int)($recFRow['upcoming_cnt'] ?? 0),
+            'overdue_cnt'  => (int)($recFRow['overdue_cnt'] ?? 0),
+        ];
     }
 }
 
@@ -389,22 +479,51 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
     </div>
     <?php endif; ?>
 
+    <?php if ($hasTxOnlyFilters): ?>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 13px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12.4px">
+        <span>
+            <i class="fa-solid fa-filter" style="margin-right:5px;color:#2563eb"></i>
+            <strong>Đang lọc theo bộ lọc giao dịch:</strong>
+            Toàn bộ 5 thẻ KPI bên dưới đồng bộ theo <strong><?= number_format($totalRows) ?> giao dịch</strong> / <strong><?= number_format($gmvSummary['total_bookings']) ?> đơn</strong> khớp bộ lọc hiện tại.
+        </span>
+        <a href="<?= BASE_URL ?>admin/thanh-toan/" class="ha-btn ha-btn--outline ha-btn--sm" style="padding:3px 9px;font-size:11.6px">
+            <i class="fa-solid fa-rotate-left"></i> Xóa bộ lọc · Xem toàn hệ thống
+        </a>
+    </div>
+    <?php endif; ?>
+
     <!-- 5-Metric Financial Reconciliation Strip (Calm neutral white cards) -->
     <section class="ha-grad-grid-5" aria-label="Tổng quan tài chính thanh toán">
         <div class="adm-stat-card">
-            <div class="adm-stat-top"><span class="adm-stat-lbl">Tổng giá trị đơn hợp lệ (GMV)</span><span class="adm-stat-ico"><i class="fa-solid fa-file-invoice-dollar"></i></span></div>
+            <div class="adm-stat-top">
+                <span class="adm-stat-lbl">
+                    Tổng giá trị đơn hợp lệ (GMV)
+                    <?php if ($hasTxOnlyFilters): ?>
+                    <span class="ha-badge ha-badge--blue" style="font-size:9.8px;padding:1px 5px;margin-left:4px">Theo bộ lọc (<?= number_format($totalRows) ?> GD)</span>
+                    <?php endif; ?>
+                </span>
+                <span class="adm-stat-ico"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+            </div>
             <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($gmvSummary['valid_gmv']) ?></div>
             <div class="adm-stat-sub"><?= number_format($gmvSummary['valid_bookings']) ?> hợp lệ / <?= number_format($gmvSummary['total_bookings']) ?> đơn (<?= number_format($gmvSummary['cancelled_bookings']) ?> hủy)</div>
         </div>
         <div class="adm-stat-card">
             <div class="adm-stat-top"><span class="adm-stat-lbl">Tiền thực thu thuần</span><span class="adm-stat-ico"><i class="fa-solid fa-sack-dollar"></i></span></div>
-            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($summary['net_collected']) ?></div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($netCollectedDisplay) ?></div>
             <div class="adm-stat-sub"><?= (int)$summary['thanh_cong_cnt'] ?> GD thành công · Sandbox: <?= formatPrice($summary['by_class']['test']['collected']) ?></div>
         </div>
-        <div class="adm-stat-card<?= (float)$summary['receivables']['overdue'] > 0 ? ' ha-kpi-accent--warn' : '' ?>">
-            <div class="adm-stat-top"><span class="adm-stat-lbl">Công nợ còn phải thu</span><span class="adm-stat-ico"><i class="fa-solid fa-hourglass-half"></i></span></div>
-            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($summary['receivables']['total']) ?></div>
-            <div class="adm-stat-sub">Sắp tới: <?= formatPrice($summary['receivables']['upcoming']) ?> · Quá hạn: <?= formatPrice($summary['receivables']['overdue']) ?></div>
+        <div class="adm-stat-card<?= (float)$receivablesDisplay['overdue'] > 0 ? ' ha-kpi-accent--warn' : '' ?>">
+            <div class="adm-stat-top">
+                <span class="adm-stat-lbl">
+                    Công nợ còn phải thu
+                    <?php if ($hasTxOnlyFilters): ?>
+                    <span class="ha-badge ha-badge--blue" style="font-size:9.8px;padding:1px 5px;margin-left:4px">Theo bộ lọc</span>
+                    <?php endif; ?>
+                </span>
+                <span class="adm-stat-ico"><i class="fa-solid fa-hourglass-half"></i></span>
+            </div>
+            <div class="adm-stat-val" style="font-size:19px"><?= formatPrice($receivablesDisplay['total']) ?></div>
+            <div class="adm-stat-sub">Sắp tới: <?= formatPrice($receivablesDisplay['upcoming']) ?> · Quá hạn: <?= formatPrice($receivablesDisplay['overdue']) ?></div>
         </div>
         <div class="adm-stat-card">
             <div class="adm-stat-top"><span class="adm-stat-lbl">Chờ thanh toán (<?= (int)$summary['cho_thanh_toan_cnt'] ?> GD)</span><span class="adm-stat-ico"><i class="fa-solid fa-clock"></i></span></div>
@@ -427,7 +546,7 @@ $hasActiveFilters = ($filterHotel > 0 || $filterGateway !== '' || $filterStatus 
             <strong>Lịch sử chưa xác minh:</strong> <?= formatPrice($summary['by_class']['historical']['collected']) ?> (<?= (int)$summary['by_class']['historical']['cnt'] ?> GD)
         </span>
         <span style="font-size:12px;color:#64748b">
-            Hoàn xác nhận: <strong><?= formatPrice($summary['verified_refund_sum']) ?></strong> (<?= (int)$summary['verified_refund_cnt'] ?>) · Hoàn LS: <?= (int)$summary['unverified_hoan_count'] ?> (<?= formatPrice($summary['unverified_hoan_sum']) ?>)
+            Hoàn xác nhận: <strong><?= formatPrice($verifiedRefSumDisp) ?></strong> (<?= $verifiedRefCntDisp ?>) · Hoàn LS: <?= (int)$summary['unverified_hoan_count'] ?> (<?= formatPrice($summary['unverified_hoan_sum']) ?>)
         </span>
     </div>
 

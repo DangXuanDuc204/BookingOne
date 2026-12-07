@@ -387,7 +387,7 @@ function boBookingHasLateCheckoutPrivilege(PDO $db, int $bookingId): bool
             JOIN   LOAI_PHONG_DICHVU lpdv ON lpdv.Ma_Loai_Phong = dpp.Ma_Loai_Phong
             WHERE  dpp.Ma_Dat_Phong = :bid
               AND  lpdv.Ma_Dich_Vu = 96
-              AND  COALESCE(lpdv.Bao_Gom_Trong_Gia, 0) = 1
+              AND  COALESCE(lpdv.Bao_Gom_Trong_Gia_Phong, 0) = 1
             LIMIT  1
         ");
         $stSuite->execute([':bid' => $bookingId]);
@@ -481,6 +481,11 @@ function boGetHotelPhysicalRooms(PDO $db, int $hotelId, array $filters = []): ar
     if ($floor !== '') {
         $where[] = 'p.Tang = :tang';
         $params[':tang'] = $floor;
+    }
+    $zone = trim((string)($filters['zone'] ?? ''));
+    if ($zone !== '') {
+        $where[] = 'p.Khu_Vuc = :kv';
+        $params[':kv'] = $zone;
     }
     $search = trim((string)($filters['search'] ?? ''));
     if ($search !== '') {
@@ -613,8 +618,147 @@ function boGetHotelPhysicalRoomCountByRoomType(PDO $db, int $hotelId): array
 }
 
 /**
- * List physical rooms currently AVAILABLE and conflict-free for a booking stay range [checkin, checkout).
+ * [BC178 PMS-BUG-02] Soft capacity-sync warning: detect room types where active physical PHONG count
+ * exceeds LOAI_PHONG.So_Luong_Phong.
+ */
+function boGetHotelPhysicalRoomInventoryWarnings(PDO $db, int $hotelId): array
+{
+    if ($hotelId <= 0 || !boPhysicalRoomTablesExist($db)) {
+        return [];
+    }
+    try {
+        $st = $db->prepare("
+            SELECT lp.Ma_Loai_Phong, lp.Ten_Loai_Phong,
+                   COALESCE(lp.So_Luong_Phong, 0) AS Configured_Room_Qty,
+                   COUNT(p.Ma_Phong) AS Active_Physical_Count
+            FROM   LOAI_PHONG lp
+            JOIN   PHONG p
+                   ON p.Ma_Loai_Phong = lp.Ma_Loai_Phong
+                  AND p.Ma_Khach_San  = lp.Ma_Khach_San
+                  AND p.Trang_Thai    = 'active'
+            WHERE  lp.Ma_Khach_San = :hid
+            GROUP  BY lp.Ma_Loai_Phong, lp.Ten_Loai_Phong, lp.So_Luong_Phong
+            HAVING COUNT(p.Ma_Phong) > COALESCE(lp.So_Luong_Phong, 0)
+            ORDER  BY lp.Ma_Loai_Phong ASC
+        ");
+        $st->execute([':hid' => $hotelId]);
+        $warnings = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $warnings[] = [
+                'ma_loai_phong'         => (int)$r['Ma_Loai_Phong'],
+                'ten_loai_phong'        => (string)$r['Ten_Loai_Phong'],
+                'configured_room_qty'   => (int)$r['Configured_Room_Qty'],
+                'active_physical_count' => (int)$r['Active_Physical_Count'],
+                'message'               => 'Hạng phòng "' . (string)$r['Ten_Loai_Phong'] . '" đang có '
+                    . (int)$r['Active_Physical_Count'] . ' phòng vật lý hoạt động, vượt quá So_Luong_Phong ('
+                    . (int)$r['Configured_Room_Qty'] . ') trên cấu hình hạng phòng.',
+            ];
+        }
+        return $warnings;
+    } catch (Throwable $e) {
+        return [];
+    }
+}
+
+/**
+ * [BC178 PMS-BUG-03] Strict date-interval + Late Checkout #96 turnover conflict check on PHAN_PHONG_LUUTRU.
+ *
+ * A booking A occupying [ci_A, co_A) has effective exclusive end:
+ *   co_eff_A = co_A + 1 day if A has Late Checkout #96 (15:00 checkout conflicts with 14:00 check-in),
+ *   else co_A.
+ * Additionally, if A is still physically in-house (dang_o + da_nhan_phong) and overdue past today,
+ * it blocks any check-in on or before today.
+ *
+ * Conflict exists iff: ci_A < co_eff_candidate AND co_eff_A > ci_candidate.
+ */
+function boFindPhysicalRoomAssignmentConflict(
+    PDO $db,
+    int $roomId,
+    string $ciDate,
+    string $coDate,
+    bool $candidateHasLateCo = false,
+    int $excludeBookingId = 0
+): ?array {
+    if ($roomId <= 0 || !boPhysicalRoomTablesExist($db)) {
+        return null;
+    }
+    $ci = substr(trim($ciDate), 0, 10);
+    $co = substr(trim($coDate), 0, 10);
+    if ($ci === '' || $co === '' || $co <= $ci) {
+        $co = date('Y-m-d', strtotime(($ci !== '' ? $ci : date('Y-m-d')) . ' +1 day'));
+    }
+    $candCoBound = $candidateHasLateCo ? date('Y-m-d', strtotime($co . ' +1 day')) : $co;
+    $todayYmd    = date('Y-m-d');
+    $tomorrowYmd = date('Y-m-d', strtotime($todayYmd . ' +1 day'));
+
+    $st = $db->prepare("
+        SELECT ppl.Ma_Phan_Phong, ppl.Ma_Dat_Phong, ppl.Trang_Thai AS Assign_Status,
+               dp.Ma_Don_Dat_Phong, dp.Trang_Thai_Dat_Phong,
+               dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong
+        FROM   PHAN_PHONG_LUUTRU ppl
+        JOIN   DATPHONG dp ON dp.Ma_Dat_Phong = ppl.Ma_Dat_Phong
+        WHERE  ppl.Ma_Phong = :pid
+          AND  ppl.Trang_Thai IN ('dang_gan', 'dang_o')
+          AND  dp.Trang_Thai_Dat_Phong NOT IN ('da_huy', 'da_tra_phong')
+          AND  (:ex_bid = 0 OR ppl.Ma_Dat_Phong <> :ex_bid2)
+        ORDER  BY dp.Ngay_Nhan_Phong ASC, ppl.Ma_Phan_Phong ASC
+    ");
+    $st->execute([
+        ':pid'     => $roomId,
+        ':ex_bid'  => max(0, $excludeBookingId),
+        ':ex_bid2' => max(0, $excludeBookingId),
+    ]);
+
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $otherBid = (int)$row['Ma_Dat_Phong'];
+        $otherCi  = substr((string)$row['Ngay_Nhan_Phong'], 0, 10);
+        $otherCo  = substr((string)$row['Ngay_Tra_Phong'], 0, 10);
+        if ($otherCi === '' || $otherCo === '') {
+            return [
+                'booking_id'         => $otherBid,
+                'booking_code'       => (string)($row['Ma_Don_Dat_Phong'] ?? ('#' . $otherBid)),
+                'assign_status'      => (string)$row['Assign_Status'],
+                'checkin'            => $otherCi,
+                'checkout'           => $otherCo,
+                'late_checkout_96'   => false,
+                'same_day_turnover'  => false,
+                'overdue_in_house'   => false,
+            ];
+        }
+        $otherHasLc  = boBookingHasLateCheckoutPrivilege($db, $otherBid);
+        $otherCoEff  = $otherHasLc ? date('Y-m-d', strtotime($otherCo . ' +1 day')) : $otherCo;
+        $isOverdueIn = ((string)$row['Assign_Status'] === 'dang_o'
+            && (string)$row['Trang_Thai_Dat_Phong'] === 'da_nhan_phong'
+            && $otherCo <= $todayYmd
+            && $ci <= $todayYmd);
+        if ($isOverdueIn && $otherCoEff < $tomorrowYmd) {
+            $otherCoEff = $tomorrowYmd;
+        }
+
+        if ($otherCi < $candCoBound && $otherCoEff > $ci) {
+            $isSameDayLcTurnover = (
+                ($otherHasLc && $otherCo === $ci)
+                || ($candidateHasLateCo && $co === $otherCi)
+            );
+            return [
+                'booking_id'        => $otherBid,
+                'booking_code'      => (string)($row['Ma_Don_Dat_Phong'] ?? ('#' . $otherBid)),
+                'assign_status'     => (string)$row['Assign_Status'],
+                'checkin'           => $otherCi,
+                'checkout'          => $otherCo,
+                'late_checkout_96'  => $otherHasLc || $candidateHasLateCo,
+                'same_day_turnover' => $isSameDayLcTurnover,
+                'overdue_in_house'  => $isOverdueIn,
+            ];
+        }
+    }
+    return null;
+}
+
+/**
+ * List physical rooms conflict-free for a booking stay range [checkin, checkout).
  * Pass $roomTypeId = 0 to retrieve available rooms across all room types in $hotelId (for upgrade transfers).
+ * Pass $forPreAssign = true to include active rooms that are currently OCCUPIED/CLEANING on non-overlapping dates.
  */
 function boGetAvailablePhysicalRoomsForBooking(
     PDO $db,
@@ -623,7 +767,8 @@ function boGetAvailablePhysicalRoomsForBooking(
     string $checkin,
     string $checkout,
     int $excludeBookingId = 0,
-    bool $includeCheckoutDay = false
+    bool $includeCheckoutDay = false,
+    bool $forPreAssign = false
 ): array {
     if ($hotelId <= 0 || !boPhysicalRoomTablesExist($db)) {
         return [];
@@ -635,33 +780,81 @@ function boGetAvailablePhysicalRoomsForBooking(
         $co = date('Y-m-d', strtotime($ci . ' +1 day'));
     }
     $coExclusive = $includeCheckoutDay ? date('Y-m-d', strtotime($co . ' +1 day')) : $co;
+    $todayYmd    = date('Y-m-d');
 
     $params = [
         ':hid'         => $hotelId,
         ':ex_bid'      => max(0, $excludeBookingId),
+        ':ex_bid2'     => max(0, $excludeBookingId),
         ':ci'          => $ci,
+        ':ci2'         => $ci,
+        ':ci3'         => $ci,
+        ':ci4'         => $ci,
         ':co_excl'     => $coExclusive,
+        ':co_excl2'    => $coExclusive,
+        ':today_d1'    => $todayYmd,
+        ':today_d2'    => $todayYmd,
     ];
     $rtSql = '';
     if ($roomTypeId > 0) {
         $rtSql = ' AND p.Ma_Loai_Phong = :rid ';
         $params[':rid'] = $roomTypeId;
     }
+    $statusSql = $forPreAssign
+        ? ($ci <= $todayYmd
+            ? " AND p.Trang_Thai_Phong NOT IN ('OUT_OF_ORDER', 'MAINTENANCE') "
+            : " AND p.Trang_Thai_Phong <> 'OUT_OF_ORDER' ")
+        : " AND p.Trang_Thai_Phong = 'AVAILABLE' ";
 
+    // [BC178 PMS-BUG-03] Strict DATPHONG date-range overlap + Late Checkout #96 same-day turnover check
     $sql = "
         SELECT p.*, lp.Ten_Loai_Phong
         FROM   PHONG p
         JOIN   LOAI_PHONG lp ON lp.Ma_Loai_Phong = p.Ma_Loai_Phong
         WHERE  p.Ma_Khach_San = :hid
           AND  p.Trang_Thai = 'active'
-          AND  p.Trang_Thai_Phong = 'AVAILABLE'
+          {$statusSql}
           {$rtSql}
           AND  NOT EXISTS (
               SELECT 1
               FROM   PHAN_PHONG_LUUTRU ppl
+              JOIN   DATPHONG dp ON dp.Ma_Dat_Phong = ppl.Ma_Dat_Phong
               WHERE  ppl.Ma_Phong = p.Ma_Phong
                 AND  ppl.Trang_Thai IN ('dang_gan', 'dang_o')
-                AND  (:ex_bid = 0 OR ppl.Ma_Dat_Phong <> :ex_bid)
+                AND  dp.Trang_Thai_Dat_Phong NOT IN ('da_huy', 'da_tra_phong')
+                AND  (:ex_bid = 0 OR ppl.Ma_Dat_Phong <> :ex_bid2)
+                AND  dp.Ngay_Nhan_Phong < :co_excl2
+                AND  (
+                    dp.Ngay_Tra_Phong > :ci2
+                    OR (
+                        dp.Ngay_Tra_Phong = :ci3
+                        AND (
+                            EXISTS (
+                                SELECT 1
+                                FROM   DATPHONG_DICHVU dpdv
+                                JOIN   DICHVU dv ON dv.Ma_Dich_Vu = dpdv.Ma_Dich_Vu
+                                WHERE  dpdv.Ma_Dat_Phong = dp.Ma_Dat_Phong
+                                  AND  (dpdv.Ma_Dich_Vu = 96
+                                        OR LOWER(dv.Ten_Dich_Vu) LIKE '%trả phòng muộn%'
+                                        OR LOWER(dv.Ten_Dich_Vu) LIKE '%late checkout%')
+                            )
+                            OR EXISTS (
+                                SELECT 1
+                                FROM   DATPHONG_PHONG dpp_lc
+                                JOIN   LOAI_PHONG_DICHVU lpdv ON lpdv.Ma_Loai_Phong = dpp_lc.Ma_Loai_Phong
+                                WHERE  dpp_lc.Ma_Dat_Phong = dp.Ma_Dat_Phong
+                                  AND  lpdv.Ma_Dich_Vu = 96
+                                  AND  COALESCE(lpdv.Bao_Gom_Trong_Gia_Phong, 0) = 1
+                            )
+                        )
+                    )
+                    OR (
+                        ppl.Trang_Thai = 'dang_o'
+                        AND dp.Trang_Thai_Dat_Phong = 'da_nhan_phong'
+                        AND dp.Ngay_Tra_Phong <= :today_d1
+                        AND :ci4 <= :today_d2
+                    )
+                )
           )
           AND  NOT EXISTS (
               SELECT 1
@@ -825,7 +1018,7 @@ function boSavePhysicalRoom(PDO $db, int $userId, string $role, array $input): a
     }
 
     // Verify room type belongs to the same hotel
-    $stRt = $db->prepare('SELECT Ma_Loai_Phong, Ten_Loai_Phong FROM LOAI_PHONG WHERE Ma_Loai_Phong = :rid AND Ma_Khach_San = :hid LIMIT 1');
+    $stRt = $db->prepare('SELECT Ma_Loai_Phong, Ten_Loai_Phong, COALESCE(So_Luong_Phong, 0) AS So_Luong_Phong FROM LOAI_PHONG WHERE Ma_Loai_Phong = :rid AND Ma_Khach_San = :hid LIMIT 1');
     $stRt->execute([':rid' => $roomTypeId, ':hid' => $hotelId]);
     $rtRow = $stRt->fetch(PDO::FETCH_ASSOC);
     if (!$rtRow) {
@@ -922,11 +1115,21 @@ function boSavePhysicalRoom(PDO $db, int $userId, string $role, array $input): a
             boInvalidateAiCache('catalog');
         }
 
+        $softWarning = '';
+        $stCntRt = $db->prepare("SELECT COUNT(*) FROM PHONG WHERE Ma_Khach_San = :hid AND Ma_Loai_Phong = :rid AND Trang_Thai = 'active'");
+        $stCntRt->execute([':hid' => $hotelId, ':rid' => $roomTypeId]);
+        $activeRtPhys = (int)$stCntRt->fetchColumn();
+        $cfgRtQty     = (int)($rtRow['So_Luong_Phong'] ?? 0);
+        if ($activeFlag === 'active' && $activeRtPhys > $cfgRtQty) {
+            $softWarning = ' Lưu ý: Số phòng vật lý hoạt động của hạng "' . $rtRow['Ten_Loai_Phong'] . '" (' . $activeRtPhys . ') đang vượt quá So_Luong_Phong (' . $cfgRtQty . ').';
+        }
+
         return [
-            'success'     => true,
-            'http_status' => 200,
-            'room_id'     => $roomId,
-            'message'     => 'Đã cập nhật thông tin phòng vật lý ' . $soPhong . '.',
+            'success'      => true,
+            'http_status'  => 200,
+            'room_id'      => $roomId,
+            'soft_warning' => trim($softWarning),
+            'message'      => 'Đã cập nhật thông tin phòng vật lý ' . $soPhong . '.' . $softWarning,
         ];
     }
 
@@ -969,11 +1172,21 @@ function boSavePhysicalRoom(PDO $db, int $userId, string $role, array $input): a
         boInvalidateAiCache('catalog');
     }
 
+    $softWarning = '';
+    $stCntRt = $db->prepare("SELECT COUNT(*) FROM PHONG WHERE Ma_Khach_San = :hid AND Ma_Loai_Phong = :rid AND Trang_Thai = 'active'");
+    $stCntRt->execute([':hid' => $hotelId, ':rid' => $roomTypeId]);
+    $activeRtPhys = (int)$stCntRt->fetchColumn();
+    $cfgRtQty     = (int)($rtRow['So_Luong_Phong'] ?? 0);
+    if ($activeFlag === 'active' && $activeRtPhys > $cfgRtQty) {
+        $softWarning = ' Lưu ý: Số phòng vật lý hoạt động của hạng "' . $rtRow['Ten_Loai_Phong'] . '" (' . $activeRtPhys . ') đang vượt quá So_Luong_Phong (' . $cfgRtQty . ').';
+    }
+
     return [
-        'success'     => true,
-        'http_status' => 200,
-        'room_id'     => $newId,
-        'message'     => 'Đã thêm phòng vật lý ' . $soPhong . ' thuộc loại phòng ' . $rtRow['Ten_Loai_Phong'] . '.',
+        'success'      => true,
+        'http_status'  => 200,
+        'room_id'      => $newId,
+        'soft_warning' => trim($softWarning),
+        'message'      => 'Đã thêm phòng vật lý ' . $soPhong . ' thuộc loại phòng ' . $rtRow['Ten_Loai_Phong'] . '.' . $softWarning,
     ];
 }
 
@@ -1182,14 +1395,575 @@ function boMarkPhysicalRoomHousekeepingReady(
 }
 
 // ============================================================================
-// 4. FRONT-DESK CHECK-IN, MID-STAY TRANSFER & CHECK-OUT (FROZEN CONTRACTS)
+// 4. FRONT-DESK PRE-ASSIGN, CHECK-IN, MID-STAY TRANSFER & CHECK-OUT
 // ============================================================================
 
 /**
+ * [BC178 PMS-BUG-02 + PMS-BUG-03] Pre-assign physical room(s) (PHAN_PHONG_LUUTRU.Trang_Thai = 'dang_gan')
+ * for a confirmed booking BEFORE check-in, enforcing strict date-interval overlap, Late Checkout #96
+ * same-day turnover, and PHONG_BAO_TRI_LICH maintenance guards.
+ *
+ * Does NOT transition PHONG.Trang_Thai_Phong to OCCUPIED until actual check-in.
+ *
+ * @param array $assignmentsByDppId Map [Ma_Dat_Phong_Phong => int|int[]]
+ */
+function boPreAssignPhysicalRoomsForBooking(
+    PDO $db,
+    int $bookingId,
+    array $assignmentsByDppId,
+    int $actorId,
+    string $actorRole = '',
+    string $note = '',
+    bool $replaceExisting = false
+): array {
+    boEnsurePhysicalRoomDependencies();
+    if (!boPhysicalRoomTablesExist($db)) {
+        return ['success' => false, 'http_status' => 503, 'message' => 'Bảng quản lý phòng vật lý chưa được khởi tạo.'];
+    }
+    if ($bookingId <= 0 || $actorId <= 0) {
+        return ['success' => false, 'http_status' => 400, 'message' => 'Thông tin đơn đặt phòng hoặc tài khoản không hợp lệ.'];
+    }
+
+    $resolvedRole = boResolvePhysicalRoomActorRole($db, $actorId, $actorRole);
+    $noteClean    = mb_substr(trim($note), 0, 200, 'UTF-8');
+
+    $tx = boBeginNestedSafeTx($db, 'bo_pr_preassign');
+    try {
+        $stBk = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :bid LIMIT 1 FOR UPDATE');
+        $stBk->execute([':bid' => $bookingId]);
+        $booking = $stBk->fetch(PDO::FETCH_ASSOC);
+        if (!$booking) {
+            $tx['rollback']();
+            return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy đơn đặt phòng.'];
+        }
+
+        $hotelId = (int)$booking['Ma_Khach_San'];
+        $scope = boResolvePhysicalRoomActorScope($db, $actorId, $resolvedRole, $hotelId, true);
+        if (empty($scope['allowed'])) {
+            $tx['rollback']();
+            return ['success' => false, 'http_status' => $scope['http_status'], 'message' => $scope['message']];
+        }
+
+        if ((string)$booking['Trang_Thai_Dat_Phong'] !== 'da_xac_nhan') {
+            $tx['rollback']();
+            return ['success' => false, 'http_status' => 409, 'message' => 'Chỉ có thể phân phòng trước (gán phòng dự kiến) cho đơn ở trạng thái Đã xác nhận.'];
+        }
+
+        // Load room lines ordered deterministically
+        $stLines = $db->prepare("
+            SELECT dpp.Ma_Dat_Phong_Phong, dpp.Ma_Loai_Phong, dpp.So_Luong_Phong, lp.Ten_Loai_Phong
+            FROM   DATPHONG_PHONG dpp
+            JOIN   LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
+            WHERE  dpp.Ma_Dat_Phong = :bid
+            ORDER  BY dpp.Ma_Loai_Phong ASC, dpp.Ma_Dat_Phong_Phong ASC
+        ");
+        $stLines->execute([':bid' => $bookingId]);
+        $linesByDpp = [];
+        foreach ($stLines->fetchAll(PDO::FETCH_ASSOC) as $ln) {
+            $linesByDpp[(int)$ln['Ma_Dat_Phong_Phong']] = $ln;
+        }
+        if (empty($linesByDpp)) {
+            $tx['rollback']();
+            return ['success' => false, 'http_status' => 409, 'message' => 'Đơn đặt phòng thiếu chi tiết hạng phòng.'];
+        }
+
+        // Load existing active assignments (dang_gan / dang_o) for this booking
+        $stEx = $db->prepare("
+            SELECT Ma_Phan_Phong, Ma_Dat_Phong_Phong, Ma_Phong, Trang_Thai
+            FROM   PHAN_PHONG_LUUTRU
+            WHERE  Ma_Dat_Phong = :bid
+              AND  Trang_Thai IN ('dang_gan', 'dang_o')
+            FOR UPDATE
+        ");
+        $stEx->execute([':bid' => $bookingId]);
+        $existingRows = $stEx->fetchAll(PDO::FETCH_ASSOC);
+        $existingPreByKey  = []; // "dppId:roomId" => Ma_Phan_Phong
+        $existingPreCount  = []; // dppId => int
+        $existingStayCount = []; // dppId => int
+        $existingStayRoomIds = [];
+        foreach ($existingRows as $er) {
+            $dId = (int)$er['Ma_Dat_Phong_Phong'];
+            $pId = (int)$er['Ma_Phong'];
+            if ((string)$er['Trang_Thai'] === 'dang_gan') {
+                $existingPreByKey[$dId . ':' . $pId] = (int)$er['Ma_Phan_Phong'];
+                $existingPreCount[$dId] = ($existingPreCount[$dId] ?? 0) + 1;
+            } else {
+                $existingStayCount[$dId] = ($existingStayCount[$dId] ?? 0) + 1;
+                $existingStayRoomIds[$pId] = true;
+            }
+        }
+
+        // Normalize requested rooms
+        $normalizedPlan = [];
+        $seenRoomIds    = [];
+        $perLineSubmitted = [];
+        foreach ($assignmentsByDppId as $rawDppId => $rawRooms) {
+            $dppId = (int)$rawDppId;
+            if ($dppId <= 0 || !isset($linesByDpp[$dppId])) {
+                continue;
+            }
+            $roomList = is_array($rawRooms) ? $rawRooms : [$rawRooms];
+            $perLineSubmitted[$dppId] = [];
+            foreach ($roomList as $rawPid) {
+                $pid = (int)$rawPid;
+                if ($pid <= 0) {
+                    continue;
+                }
+                if (isset($seenRoomIds[$pid]) || isset($existingStayRoomIds[$pid])) {
+                    $tx['rollback']();
+                    return ['success' => false, 'http_status' => 400, 'message' => 'Không thể gán trùng một số phòng vật lý cho hai suất phòng trong cùng đơn.'];
+                }
+                $seenRoomIds[$pid] = true;
+                $perLineSubmitted[$dppId][] = $pid;
+                $normalizedPlan[] = [
+                    'dpp_id'       => $dppId,
+                    'room_type_id' => (int)$linesByDpp[$dppId]['Ma_Loai_Phong'],
+                    'room_id'      => $pid,
+                ];
+            }
+
+            $expectedQty = max(1, (int)$linesByDpp[$dppId]['So_Luong_Phong']);
+            $newCountOnLine = 0;
+            foreach ($perLineSubmitted[$dppId] as $pidChk) {
+                if (!isset($existingPreByKey[$dppId . ':' . $pidChk])) {
+                    $newCountOnLine++;
+                }
+            }
+            $projectedTotal = $replaceExisting
+                ? (($existingStayCount[$dppId] ?? 0) + count($perLineSubmitted[$dppId]))
+                : (($existingStayCount[$dppId] ?? 0) + ($existingPreCount[$dppId] ?? 0) + $newCountOnLine);
+            if ($projectedTotal > $expectedQty) {
+                $tx['rollback']();
+                return ['success' => false, 'http_status' => 400, 'message' => 'Tổng số phòng gán trước cho "' . $linesByDpp[$dppId]['Ten_Loai_Phong'] . '" vượt quá số lượng phòng đã đặt (' . $expectedQty . ').'];
+            }
+        }
+
+        if (empty($normalizedPlan)) {
+            $tx['rollback']();
+            return ['success' => false, 'http_status' => 400, 'message' => 'Vui lòng chọn ít nhất một phòng vật lý để phân phòng trước.'];
+        }
+
+        // Deterministic lock order: ORDER BY Ma_Phong ASC FOR UPDATE
+        $roomIdsSorted = array_keys($seenRoomIds);
+        sort($roomIdsSorted, SORT_NUMERIC);
+        $phList = implode(',', array_fill(0, count($roomIdsSorted), '?'));
+        $stLockP = $db->prepare("SELECT * FROM PHONG WHERE Ma_Phong IN ({$phList}) ORDER BY Ma_Phong ASC FOR UPDATE");
+        $stLockP->execute($roomIdsSorted);
+        $lockedRoomsById = [];
+        foreach ($stLockP->fetchAll(PDO::FETCH_ASSOC) as $pRow) {
+            $lockedRoomsById[(int)$pRow['Ma_Phong']] = $pRow;
+        }
+
+        $ciDate    = substr((string)$booking['Ngay_Nhan_Phong'], 0, 10);
+        $coDate    = substr((string)$booking['Ngay_Tra_Phong'], 0, 10);
+        $hasLateCo = boBookingHasLateCheckoutPrivilege($db, $bookingId);
+        $coBound   = $hasLateCo ? date('Y-m-d', strtotime($coDate . ' +1 day')) : $coDate;
+        if ($coBound <= $ciDate) {
+            $coBound = date('Y-m-d', strtotime($ciDate . ' +1 day'));
+        }
+        $todayYmd = date('Y-m-d');
+
+        $roomLabels = [];
+        foreach ($normalizedPlan as $item) {
+            $pid = $item['room_id'];
+            if (!isset($lockedRoomsById[$pid])) {
+                $tx['rollback']();
+                return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy phòng vật lý #' . $pid . '.'];
+            }
+            $pRow = $lockedRoomsById[$pid];
+            if ((int)$pRow['Ma_Khach_San'] !== $hotelId) {
+                $tx['rollback']();
+                return ['success' => false, 'http_status' => 403, 'message' => 'Phòng ' . $pRow['So_Phong'] . ' không thuộc khách sạn của đơn đặt phòng này.'];
+            }
+            if ((int)$pRow['Ma_Loai_Phong'] !== $item['room_type_id']) {
+                $tx['rollback']();
+                return ['success' => false, 'http_status' => 400, 'message' => 'Phòng ' . $pRow['So_Phong'] . ' không đúng loại phòng đã đặt.'];
+            }
+            if ((string)$pRow['Trang_Thai'] !== 'active') {
+                $tx['rollback']();
+                return ['success' => false, 'http_status' => 409, 'message' => 'Phòng ' . $pRow['So_Phong'] . ' đang ở trạng thái ngưng hoạt động.'];
+            }
+            if ((string)$pRow['Trang_Thai_Phong'] === 'OUT_OF_ORDER') {
+                $tx['rollback']();
+                return ['success' => false, 'http_status' => 409, 'message' => 'Phòng ' . $pRow['So_Phong'] . ' đang ngưng sử dụng (OUT_OF_ORDER), không thể phân phòng trước.'];
+            }
+            if ($ciDate <= $todayYmd && (string)$pRow['Trang_Thai_Phong'] === 'MAINTENANCE') {
+                $tx['rollback']();
+                return ['success' => false, 'http_status' => 409, 'message' => 'Phòng ' . $pRow['So_Phong'] . ' đang bảo trì hôm nay, không thể phân phòng.'];
+            }
+
+            // Strict date-interval overlap + Late Checkout #96 conflict check (PMS-BUG-03)
+            $conflict = boFindPhysicalRoomAssignmentConflict($db, $pid, $ciDate, $coDate, $hasLateCo, $bookingId);
+            if ($conflict !== null) {
+                $tx['rollback']();
+                $extraLc = !empty($conflict['same_day_turnover']) ? ' (xung đột quay vòng Trả phòng muộn 15:00 #96)' : '';
+                return [
+                    'success'     => false,
+                    'http_status' => 409,
+                    'reason'      => !empty($conflict['same_day_turnover']) ? 'late_checkout_turnover_conflict' : 'date_overlap_conflict',
+                    'message'     => 'Phòng ' . $pRow['So_Phong'] . ' bị trùng lịch với đơn ' . $conflict['booking_code']
+                        . ' (' . date('d/m/Y', strtotime((string)$conflict['checkin'])) . ' → ' . date('d/m/Y', strtotime((string)$conflict['checkout'])) . ')' . $extraLc . '.',
+                ];
+            }
+
+            // Maintenance block overlap check
+            $stMaint = $db->prepare("
+                SELECT Tu_Ngay, Den_Ngay, Loai_Khoa
+                FROM   PHONG_BAO_TRI_LICH
+                WHERE  Ma_Phong = :pid
+                  AND  Trang_Thai = 'active'
+                  AND  Tu_Ngay < :co_bound
+                  AND  Den_Ngay >= :ci
+                LIMIT  1
+            ");
+            $stMaint->execute([':pid' => $pid, ':co_bound' => $coBound, ':ci' => $ciDate]);
+            $mRow = $stMaint->fetch(PDO::FETCH_ASSOC);
+            if ($mRow) {
+                $tx['rollback']();
+                return [
+                    'success'     => false,
+                    'http_status' => 409,
+                    'reason'      => 'maintenance_conflict',
+                    'message'     => 'Phòng ' . $pRow['So_Phong'] . ' có lịch bảo trì từ ' . date('d/m/Y', strtotime((string)$mRow['Tu_Ngay'])) . ' đến ' . date('d/m/Y', strtotime((string)$mRow['Den_Ngay'])) . '.',
+                ];
+            }
+
+            $roomLabels[] = (string)$pRow['So_Phong'];
+        }
+
+        // If replaceExisting, cancel old dang_gan rows on submitted lines that are not kept
+        if ($replaceExisting) {
+            $keepKeys = [];
+            foreach ($normalizedPlan as $item) {
+                $keepKeys[$item['dpp_id'] . ':' . $item['room_id']] = true;
+            }
+            $stCancelOld = $db->prepare("
+                UPDATE PHAN_PHONG_LUUTRU
+                SET Trang_Thai = 'da_huy', Thoi_Gian_Tra = NOW(), Ly_Do_Chuyen = 'Thay đổi phân phòng trước Check-in'
+                WHERE Ma_Phan_Phong = :id AND Trang_Thai = 'dang_gan'
+            ");
+            foreach ($existingRows as $er) {
+                $dId = (int)$er['Ma_Dat_Phong_Phong'];
+                $pId = (int)$er['Ma_Phong'];
+                if ((string)$er['Trang_Thai'] === 'dang_gan' && isset($perLineSubmitted[$dId]) && !isset($keepKeys[$dId . ':' . $pId])) {
+                    $stCancelOld->execute([':id' => (int)$er['Ma_Phan_Phong']]);
+                }
+            }
+        }
+
+        $stInsPre = $db->prepare("
+            INSERT INTO PHAN_PHONG_LUUTRU (
+                Ma_Dat_Phong, Ma_Dat_Phong_Phong, Ma_Phong, Ma_Phong_Truoc,
+                Trang_Thai, Thoi_Gian_Nhan, Nguoi_Thuc_Hien
+            ) VALUES (
+                :bid, :dpp_id, :pid, NULL, 'dang_gan', NOW(), :uid
+            )
+        ");
+
+        $preAssignedDetails = [];
+        foreach ($normalizedPlan as $item) {
+            $key = $item['dpp_id'] . ':' . $item['room_id'];
+            if (isset($existingPreByKey[$key])) {
+                $assignId = $existingPreByKey[$key];
+            } else {
+                $stInsPre->execute([
+                    ':bid'    => $bookingId,
+                    ':dpp_id' => $item['dpp_id'],
+                    ':pid'    => $item['room_id'],
+                    ':uid'    => $actorId,
+                ]);
+                $assignId = (int)$db->lastInsertId();
+            }
+            $preAssignedDetails[] = [
+                'ma_phan_phong'      => $assignId,
+                'ma_dat_phong_phong' => $item['dpp_id'],
+                'ma_phong'           => $item['room_id'],
+                'so_phong'           => (string)$lockedRoomsById[$item['room_id']]['So_Phong'],
+                'trang_thai'         => 'dang_gan',
+            ];
+        }
+
+        $roomNosText = implode(', ', $roomLabels);
+        $logNote = $noteClean !== ''
+            ? ('Phân phòng trước Check-in: ' . $noteClean)
+            : 'Lễ tân phân phòng trước (Đã phân trước) cho đơn đã xác nhận';
+        boRecordPhysicalRoomStayLog($db, $bookingId, $hotelId, 'pre_assign', $roomNosText, $logNote, $actorId);
+
+        $tx['commit']();
+
+        boAuditPhysicalRoomEvent(
+            $db,
+            'physical_room_preassigned',
+            $actorId,
+            $resolvedRole,
+            'Booking #' . $bookingId . ' pre-assigned rooms [' . $roomNosText . '] (status=dang_gan)'
+        );
+
+        return [
+            'success'           => true,
+            'http_status'       => 200,
+            'assigned_rooms'    => $preAssignedDetails,
+            'room_numbers_text' => $roomNosText,
+            'message'           => 'Đã phân phòng trước (dự kiến) cho đơn ' . (string)$booking['Ma_Don_Dat_Phong'] . ': ' . $roomNosText . '.',
+        ];
+    } catch (Throwable $e) {
+        $tx['rollback']();
+        error_log('[BC178][PhysicalRooms] boPreAssignPhysicalRoomsForBooking error: ' . $e->getMessage());
+        return ['success' => false, 'http_status' => 500, 'message' => 'Lỗi hệ thống khi phân phòng trước Check-in.'];
+    }
+}
+
+/**
+ * [BC178 PMS-BUG-05] Release any pre-assigned (dang_gan) physical room rows to 'da_huy'
+ * when a booking is cancelled, rejected, marked No-Show, or hold-expired.
+ */
+function boReleasePreAssignedPhysicalRoomsOnCancel(
+    PDO $db,
+    int $bookingId,
+    int $actorId,
+    string $actorRole,
+    string $reason = 'Hủy đơn đặt phòng'
+): int {
+    if ($bookingId <= 0 || !boPhysicalRoomTablesExist($db)) {
+        return 0;
+    }
+    try {
+        $st = $db->prepare("
+            SELECT ppl.Ma_Phan_Phong, ppl.Ma_Phong, p.So_Phong, p.Ma_Khach_San
+            FROM   PHAN_PHONG_LUUTRU ppl
+            JOIN   PHONG p ON p.Ma_Phong = ppl.Ma_Phong
+            WHERE  ppl.Ma_Dat_Phong = :bid
+              AND  ppl.Trang_Thai = 'dang_gan'
+            ORDER  BY ppl.Ma_Phong ASC
+            FOR UPDATE
+        ");
+        $st->execute([':bid' => $bookingId]);
+        $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+        if (empty($rows)) {
+            return 0;
+        }
+        $reasonClean = mb_substr(trim($reason) !== '' ? trim($reason) : 'Giải phóng phân phòng trước do hủy đơn', 0, 255, 'UTF-8');
+        $stUpd = $db->prepare("
+            UPDATE PHAN_PHONG_LUUTRU
+            SET Trang_Thai = 'da_huy', Thoi_Gian_Tra = NOW(), Ly_Do_Chuyen = :reason
+            WHERE Ma_Phan_Phong = :id AND Trang_Thai = 'dang_gan'
+        ");
+        $roomNos = [];
+        $hotelId = (int)$rows[0]['Ma_Khach_San'];
+        foreach ($rows as $r) {
+            $stUpd->execute([':reason' => $reasonClean, ':id' => (int)$r['Ma_Phan_Phong']]);
+            $roomNos[] = (string)$r['So_Phong'];
+        }
+        $roomNosText = implode(', ', $roomNos);
+        if ($actorId > 0) {
+            boRecordPhysicalRoomStayLog($db, $bookingId, $hotelId, 'pre_assign_released', $roomNosText, $reasonClean, $actorId);
+        }
+        boAuditPhysicalRoomEvent(
+            $db,
+            'physical_room_preassign_released',
+            $actorId,
+            $actorRole,
+            'Released ' . count($rows) . ' pre-assigned room(s) [' . $roomNosText . '] for booking #' . $bookingId . ' | ' . $reasonClean
+        );
+        return count($rows);
+    } catch (Throwable $e) {
+        error_log('[BC178][PhysicalRooms] boReleasePreAssignedPhysicalRoomsOnCancel error: ' . $e->getMessage());
+        return 0;
+    }
+}
+
+/**
+ * [BC178 PMS-BUG-04] Lock any actively assigned (dang_gan / dang_o) physical rooms on a booking
+ * and assert zero overlapping PHONG_BAO_TRI_LICH or other booking PHAN_PHONG_LUUTRU conflicts
+ * across the proposed stay date range [$newCheckin, $newCheckout).
+ */
+function boAssertAssignedPhysicalRoomsConflictFreeForDates(
+    PDO $db,
+    int $bookingId,
+    string $newCheckin,
+    string $newCheckout
+): array {
+    if ($bookingId <= 0 || !boPhysicalRoomTablesExist($db)) {
+        return ['ok' => true, 'checked_rooms' => 0];
+    }
+    $ci = substr(trim($newCheckin), 0, 10);
+    $co = substr(trim($newCheckout), 0, 10);
+    if ($ci === '' || $co === '' || $co <= $ci) {
+        return ['ok' => true, 'checked_rooms' => 0];
+    }
+
+    $stAss = $db->prepare("
+        SELECT ppl.Ma_Phan_Phong, ppl.Ma_Phong, ppl.Trang_Thai, p.So_Phong
+        FROM   PHAN_PHONG_LUUTRU ppl
+        JOIN   PHONG p ON p.Ma_Phong = ppl.Ma_Phong
+        WHERE  ppl.Ma_Dat_Phong = :bid
+          AND  ppl.Trang_Thai IN ('dang_gan', 'dang_o')
+        ORDER  BY ppl.Ma_Phong ASC
+        FOR UPDATE
+    ");
+    $stAss->execute([':bid' => $bookingId]);
+    $assigned = $stAss->fetchAll(PDO::FETCH_ASSOC);
+    if (empty($assigned)) {
+        return ['ok' => true, 'checked_rooms' => 0];
+    }
+
+    // Lock PHONG rows in deterministic ascending ID order
+    $pids = array_values(array_unique(array_map(static fn($r) => (int)$r['Ma_Phong'], $assigned)));
+    sort($pids, SORT_NUMERIC);
+    $ph = implode(',', array_fill(0, count($pids), '?'));
+    $db->prepare("SELECT Ma_Phong FROM PHONG WHERE Ma_Phong IN ({$ph}) ORDER BY Ma_Phong ASC FOR UPDATE")
+       ->execute($pids);
+
+    $hasLateCo = boBookingHasLateCheckoutPrivilege($db, $bookingId);
+    $coBound   = $hasLateCo ? date('Y-m-d', strtotime($co . ' +1 day')) : $co;
+
+    $stMaint = $db->prepare("
+        SELECT Tu_Ngay, Den_Ngay, Loai_Khoa
+        FROM   PHONG_BAO_TRI_LICH
+        WHERE  Ma_Phong = :pid
+          AND  Trang_Thai = 'active'
+          AND  Tu_Ngay < :co_bound
+          AND  Den_Ngay >= :ci
+        LIMIT  1
+    ");
+
+    foreach ($assigned as $a) {
+        $pid     = (int)$a['Ma_Phong'];
+        $soPhong = (string)$a['So_Phong'];
+
+        $stMaint->execute([':pid' => $pid, ':co_bound' => $coBound, ':ci' => $ci]);
+        $mRow = $stMaint->fetch(PDO::FETCH_ASSOC);
+        if ($mRow) {
+            return [
+                'ok'          => false,
+                'http_status' => 409,
+                'reason'      => 'physical_room_maintenance_conflict',
+                'room_id'     => $pid,
+                'room_number' => $soPhong,
+                'message'     => 'Không thể gia hạn/đổi ngày: phòng vật lý ' . $soPhong . ' đã có lịch bảo trì từ '
+                    . date('d/m/Y', strtotime((string)$mRow['Tu_Ngay'])) . ' đến ' . date('d/m/Y', strtotime((string)$mRow['Den_Ngay']))
+                    . '. Vui lòng chuyển phòng vật lý trước.',
+            ];
+        }
+
+        $conflict = boFindPhysicalRoomAssignmentConflict($db, $pid, $ci, $co, $hasLateCo, $bookingId);
+        if ($conflict !== null) {
+            $extraLc = !empty($conflict['same_day_turnover']) ? ' (xung đột Trả phòng muộn 15:00 #96)' : '';
+            return [
+                'ok'          => false,
+                'http_status' => 409,
+                'reason'      => 'physical_room_assignment_conflict',
+                'room_id'     => $pid,
+                'room_number' => $soPhong,
+                'conflict'    => $conflict,
+                'message'     => 'Không thể gia hạn/đổi ngày: phòng vật lý ' . $soPhong . ' đã được phân cho đơn '
+                    . $conflict['booking_code'] . ' (' . date('d/m/Y', strtotime((string)$conflict['checkin'])) . ' → '
+                    . date('d/m/Y', strtotime((string)$conflict['checkout'])) . ')' . $extraLc
+                    . '. Vui lòng chuyển phòng hoặc điều chỉnh phân phòng trước.',
+            ];
+        }
+    }
+
+    return ['ok' => true, 'checked_rooms' => count($assigned)];
+}
+
+/**
+ * [BC178 PMS-BUG-01] Check whether a booking's hotel has active physical rooms configured for its room types,
+ * and whether the booking already has complete pre-assigned (dang_gan) rooms ready to be promoted on Check-in.
+ */
+function boInspectBookingPhysicalCheckInReadiness(PDO $db, int $bookingId): array
+{
+    $empty = [
+        'has_physical_inventory' => false,
+        'required_physical_qty'  => 0,
+        'pre_assigned_count'     => 0,
+        'in_house_count'         => 0,
+        'is_fully_pre_assigned'  => false,
+        'pre_assigned_numbers'   => [],
+    ];
+    if ($bookingId <= 0 || !boPhysicalRoomTablesExist($db)) {
+        return $empty;
+    }
+
+    $stDp = $db->prepare('SELECT Ma_Khach_San FROM DATPHONG WHERE Ma_Dat_Phong = :bid LIMIT 1');
+    $stDp->execute([':bid' => $bookingId]);
+    $hotelId = (int)$stDp->fetchColumn();
+    if ($hotelId <= 0) {
+        return $empty;
+    }
+
+    $cfgCounts = boGetHotelPhysicalRoomCountByRoomType($db, $hotelId);
+    if (empty($cfgCounts)) {
+        return $empty;
+    }
+
+    $stLines = $db->prepare('SELECT Ma_Dat_Phong_Phong, Ma_Loai_Phong, So_Luong_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :bid');
+    $stLines->execute([':bid' => $bookingId]);
+    $lines = $stLines->fetchAll(PDO::FETCH_ASSOC);
+
+    $requiredByDpp = [];
+    $totalReq = 0;
+    foreach ($lines as $ln) {
+        $rtId = (int)$ln['Ma_Loai_Phong'];
+        if ((int)($cfgCounts[$rtId] ?? 0) > 0) {
+            $qty = max(1, (int)$ln['So_Luong_Phong']);
+            $requiredByDpp[(int)$ln['Ma_Dat_Phong_Phong']] = $qty;
+            $totalReq += $qty;
+        }
+    }
+    if ($totalReq <= 0) {
+        return $empty;
+    }
+
+    $stAss = $db->prepare("
+        SELECT ppl.Ma_Dat_Phong_Phong, ppl.Trang_Thai, p.So_Phong
+        FROM   PHAN_PHONG_LUUTRU ppl
+        JOIN   PHONG p ON p.Ma_Phong = ppl.Ma_Phong
+        WHERE  ppl.Ma_Dat_Phong = :bid
+          AND  ppl.Trang_Thai IN ('dang_gan', 'dang_o')
+        ORDER  BY ppl.Ma_Phan_Phong ASC
+    ");
+    $stAss->execute([':bid' => $bookingId]);
+    $preByDpp = [];
+    $preCount = 0;
+    $inHouse  = 0;
+    $preNums  = [];
+    foreach ($stAss->fetchAll(PDO::FETCH_ASSOC) as $ar) {
+        $dId = (int)$ar['Ma_Dat_Phong_Phong'];
+        if ((string)$ar['Trang_Thai'] === 'dang_gan') {
+            $preCount++;
+            $preByDpp[$dId] = ($preByDpp[$dId] ?? 0) + 1;
+            $preNums[] = (string)$ar['So_Phong'];
+        } else {
+            $inHouse++;
+            $preByDpp[$dId] = ($preByDpp[$dId] ?? 0) + 1;
+        }
+    }
+
+    $allCovered = true;
+    foreach ($requiredByDpp as $dId => $reqQty) {
+        if (($preByDpp[$dId] ?? 0) < $reqQty) {
+            $allCovered = false;
+            break;
+        }
+    }
+
+    return [
+        'has_physical_inventory' => true,
+        'required_physical_qty'  => $totalReq,
+        'pre_assigned_count'     => $preCount,
+        'in_house_count'         => $inHouse,
+        'is_fully_pre_assigned'  => $allCovered,
+        'pre_assigned_numbers'   => $preNums,
+    ];
+}
+
+/**
  * Assign physical room(s) at check-in for single-room or multi-room bookings,
+ * seamlessly promoting existing pre-assigned (dang_gan) rooms -> dang_o + PHONG -> OCCUPIED,
  * with graceful degradation to free-text room numbers when a hotel has 0 PHONG rows configured.
  *
- * @param array $assignmentsByDppId Map [Ma_Dat_Phong_Phong => int|int[]] (or empty array for free-text fallback)
+ * @param array $assignmentsByDppId Map [Ma_Dat_Phong_Phong => int|int[]] (or empty array to promote existing dang_gan / free-text fallback)
  */
 function boAssignPhysicalRoomsAtCheckIn(
     PDO $db,
@@ -1256,9 +2030,57 @@ function boAssignPhysicalRoomsAtCheckIn(
         $hasPhysicalTables = boPhysicalRoomTablesExist($db);
         $configuredCounts  = $hasPhysicalTables ? boGetHotelPhysicalRoomCountByRoomType($db, $hotelId) : [];
 
+        // [BC178 PMS-BUG-02] Load existing active PHAN_PHONG_LUUTRU rows BEFORE validating counts or promoting dang_gan
+        $existingDangOByDpp    = []; // dppId => int count
+        $existingDangORoomIds  = []; // roomId => true
+        $existingDangGanRows   = []; // list of rows
+        $existingDangGanByKey  = []; // "dppId:roomId" => Ma_Phan_Phong
+        if ($hasPhysicalTables) {
+            $stExPpl = $db->prepare("
+                SELECT Ma_Phan_Phong, Ma_Dat_Phong_Phong, Ma_Phong, Trang_Thai
+                FROM   PHAN_PHONG_LUUTRU
+                WHERE  Ma_Dat_Phong = :bid
+                  AND  Trang_Thai IN ('dang_gan', 'dang_o')
+                ORDER  BY Ma_Phong ASC
+                FOR UPDATE
+            ");
+            $stExPpl->execute([':bid' => $bookingId]);
+            foreach ($stExPpl->fetchAll(PDO::FETCH_ASSOC) as $exRow) {
+                $exDpp = (int)$exRow['Ma_Dat_Phong_Phong'];
+                $exPid = (int)$exRow['Ma_Phong'];
+                if ((string)$exRow['Trang_Thai'] === 'dang_o') {
+                    $existingDangOByDpp[$exDpp] = ($existingDangOByDpp[$exDpp] ?? 0) + 1;
+                    $existingDangORoomIds[$exPid] = true;
+                } else {
+                    $existingDangGanRows[] = $exRow;
+                    $existingDangGanByKey[$exDpp . ':' . $exPid] = (int)$exRow['Ma_Phan_Phong'];
+                }
+            }
+        }
+
+        // If caller passed empty $assignmentsByDppId but booking already has pre-assigned (dang_gan) rooms, promote them automatically!
+        $hasExplicitAssignments = false;
+        foreach ($assignmentsByDppId as $rawDppId => $rawRooms) {
+            $roomList = is_array($rawRooms) ? $rawRooms : [$rawRooms];
+            foreach ($roomList as $rp) {
+                if ((int)$rp > 0) {
+                    $hasExplicitAssignments = true;
+                    break 2;
+                }
+            }
+        }
+        if (!$hasExplicitAssignments && !empty($existingDangGanRows)) {
+            $assignmentsByDppId = [];
+            foreach ($existingDangGanRows as $dgRow) {
+                $dId = (int)$dgRow['Ma_Dat_Phong_Phong'];
+                $assignmentsByDppId[$dId][] = (int)$dgRow['Ma_Phong'];
+            }
+        }
+
         // Normalize requested physical assignments
-        $normalizedPlan = []; // list of ['dpp_id' => int, 'room_type_id' => int, 'room_id' => int]
+        $normalizedPlan = []; // list of ['dpp_id' => int, 'room_type_id' => int, 'room_id' => int, 'promote_ppl_id' => int]
         $seenRoomIds    = [];
+        $submittedDppIds = [];
         foreach ($assignmentsByDppId as $rawDppId => $rawRooms) {
             $dppId = (int)$rawDppId;
             if ($dppId <= 0 || !isset($linesByDpp[$dppId])) {
@@ -1271,26 +2093,37 @@ function boAssignPhysicalRoomsAtCheckIn(
                 if ($pid <= 0) {
                     continue;
                 }
-                if (isset($seenRoomIds[$pid])) {
+                if (isset($seenRoomIds[$pid]) || isset($existingDangORoomIds[$pid])) {
                     $tx['rollback']();
                     return ['success' => false, 'http_status' => 400, 'message' => 'Không thể gán trùng một số phòng vật lý cho hai suất phòng trong cùng đơn.'];
                 }
                 $seenRoomIds[$pid] = true;
                 $validForLine[] = $pid;
+                $submittedDppIds[$dppId] = true;
                 $normalizedPlan[] = [
-                    'dpp_id'       => $dppId,
-                    'room_type_id' => (int)$linesByDpp[$dppId]['Ma_Loai_Phong'],
-                    'room_id'      => $pid,
+                    'dpp_id'         => $dppId,
+                    'room_type_id'   => (int)$linesByDpp[$dppId]['Ma_Loai_Phong'],
+                    'room_id'        => $pid,
+                    'promote_ppl_id' => (int)($existingDangGanByKey[$dppId . ':' . $pid] ?? 0),
                 ];
             }
+            // [BC178 PMS-BUG-02] Subtract pre-existing active dang_o assignments from $expectedQty
             $expectedQty = max(1, (int)$linesByDpp[$dppId]['So_Luong_Phong']);
-            if (count($validForLine) > $expectedQty) {
+            $alreadyOccupiedOnLine = (int)($existingDangOByDpp[$dppId] ?? 0);
+            $remainingAllowed = max(0, $expectedQty - $alreadyOccupiedOnLine);
+            if (count($validForLine) > $remainingAllowed) {
                 $tx['rollback']();
-                return ['success' => false, 'http_status' => 400, 'message' => 'Số phòng vật lý gán cho "' . $linesByDpp[$dppId]['Ten_Loai_Phong'] . '" vượt quá số lượng phòng đã đặt (' . $expectedQty . ').'];
+                return [
+                    'success'     => false,
+                    'http_status' => 400,
+                    'message'     => 'Số phòng vật lý gán cho "' . $linesByDpp[$dppId]['Ten_Loai_Phong'] . '" (' . count($validForLine)
+                        . ($alreadyOccupiedOnLine > 0 ? (' + ' . $alreadyOccupiedOnLine . ' đã gán') : '')
+                        . ') vượt quá số lượng phòng đã đặt (' . $expectedQty . ').',
+                ];
             }
         }
 
-        // Check if any booked room type has active physical rooms configured AND user provided none for that line
+        // Check if any booked room type has active physical rooms configured
         $anyConfigured = false;
         foreach ($roomLines as $ln) {
             $rtId = (int)$ln['Ma_Loai_Phong'];
@@ -1348,19 +2181,17 @@ function boAssignPhysicalRoomsAtCheckIn(
                     return ['success' => false, 'http_status' => 409, 'message' => 'Phòng ' . $pRow['So_Phong'] . ' hiện không sẵn sàng (' . $stMeta['label'] . ').'];
                 }
 
-                // Double-check no active PHAN_PHONG_LUUTRU on this physical room
-                $stActUse = $db->prepare("
-                    SELECT Ma_Dat_Phong
-                    FROM   PHAN_PHONG_LUUTRU
-                    WHERE  Ma_Phong = :pid
-                      AND  Trang_Thai IN ('dang_gan', 'dang_o')
-                    LIMIT  1
-                ");
-                $stActUse->execute([':pid' => $pid]);
-                $conflictBid = (int)$stActUse->fetchColumn();
-                if ($conflictBid > 0) {
+                // [BC178 PMS-BUG-03] Strict date-interval overlap + Late Checkout #96 turnover check (excluding self booking)
+                $conflict = boFindPhysicalRoomAssignmentConflict($db, $pid, $ciDate, $coDate, $hasLateCo, $bookingId);
+                if ($conflict !== null) {
                     $tx['rollback']();
-                    return ['success' => false, 'http_status' => 409, 'message' => 'Phòng ' . $pRow['So_Phong'] . ' đang được sử dụng bởi đơn #' . $conflictBid . '.'];
+                    $extraLc = !empty($conflict['same_day_turnover']) ? ' (xung đột Trả phòng muộn 15:00 #96)' : '';
+                    return [
+                        'success'     => false,
+                        'http_status' => 409,
+                        'reason'      => !empty($conflict['same_day_turnover']) ? 'late_checkout_turnover_conflict' : 'date_overlap_conflict',
+                        'message'     => 'Phòng ' . $pRow['So_Phong'] . ' bị trùng lịch với đơn ' . $conflict['booking_code'] . $extraLc . '.',
+                    ];
                 }
 
                 // Double-check no overlapping active maintenance block
@@ -1410,7 +2241,8 @@ function boAssignPhysicalRoomsAtCheckIn(
                 $bookingId,
                 'da_nhan_phong',
                 '',
-                $noteForBooking
+                $noteForBooking,
+                ['from_physical_room_flow' => true]
             );
             if (empty($trRes['success'])) {
                 $tx['rollback']();
@@ -1423,9 +2255,36 @@ function boAssignPhysicalRoomsAtCheckIn(
             $transitionMsg = (string)($trRes['message'] ?? '');
         }
 
-        // Persist PHAN_PHONG_LUUTRU and mark PHONG = OCCUPIED
+        // Persist or promote PHAN_PHONG_LUUTRU and mark PHONG = OCCUPIED
         $assignedDetails = [];
+        $promotedCount   = 0;
         if ($hasPhysicalTables && !empty($normalizedPlan)) {
+            // Cancel any superseded dang_gan rows for lines being replaced at check-in
+            $promotedPplIds = [];
+            foreach ($normalizedPlan as $item) {
+                if ((int)$item['promote_ppl_id'] > 0) {
+                    $promotedPplIds[(int)$item['promote_ppl_id']] = true;
+                }
+            }
+            if (!empty($existingDangGanRows)) {
+                $stCancelUnusedPre = $db->prepare("
+                    UPDATE PHAN_PHONG_LUUTRU
+                    SET Trang_Thai = 'da_huy', Thoi_Gian_Tra = NOW(), Ly_Do_Chuyen = 'Thay đổi phòng thực tế khi Check-in'
+                    WHERE Ma_Phan_Phong = :id AND Trang_Thai = 'dang_gan'
+                ");
+                foreach ($existingDangGanRows as $dgRow) {
+                    $dgId = (int)$dgRow['Ma_Phan_Phong'];
+                    if (!isset($promotedPplIds[$dgId]) && isset($submittedDppIds[(int)$dgRow['Ma_Dat_Phong_Phong']])) {
+                        $stCancelUnusedPre->execute([':id' => $dgId]);
+                    }
+                }
+            }
+
+            $stPromotePpl = $db->prepare("
+                UPDATE PHAN_PHONG_LUUTRU
+                SET Trang_Thai = 'dang_o', Thoi_Gian_Nhan = NOW(), Nguoi_Thuc_Hien = :uid
+                WHERE Ma_Phan_Phong = :id AND Trang_Thai = 'dang_gan'
+            ");
             $stInsPpl = $db->prepare("
                 INSERT INTO PHAN_PHONG_LUUTRU (
                     Ma_Dat_Phong, Ma_Dat_Phong_Phong, Ma_Phong, Ma_Phong_Truoc,
@@ -1437,18 +2296,29 @@ function boAssignPhysicalRoomsAtCheckIn(
             $stUpdP = $db->prepare("UPDATE PHONG SET Trang_Thai_Phong = 'OCCUPIED', Ngay_Cap_Nhat = NOW() WHERE Ma_Phong = :pid");
             foreach ($normalizedPlan as $item) {
                 $pid = $item['room_id'];
-                $stInsPpl->execute([
-                    ':bid'    => $bookingId,
-                    ':dpp_id' => $item['dpp_id'],
-                    ':pid'    => $pid,
-                    ':uid'    => $actorId,
-                ]);
+                $promoteId = (int)$item['promote_ppl_id'];
+                $wasPromoted = false;
+                if ($promoteId > 0) {
+                    $stPromotePpl->execute([':uid' => $actorId, ':id' => $promoteId]);
+                    $assignId = $promoteId;
+                    $wasPromoted = true;
+                    $promotedCount++;
+                } else {
+                    $stInsPpl->execute([
+                        ':bid'    => $bookingId,
+                        ':dpp_id' => $item['dpp_id'],
+                        ':pid'    => $pid,
+                        ':uid'    => $actorId,
+                    ]);
+                    $assignId = (int)$db->lastInsertId();
+                }
                 $stUpdP->execute([':pid' => $pid]);
                 $assignedDetails[] = [
-                    'ma_phan_phong'      => (int)$db->lastInsertId(),
+                    'ma_phan_phong'      => $assignId,
                     'ma_dat_phong_phong' => $item['dpp_id'],
                     'ma_phong'           => $pid,
                     'so_phong'           => (string)$lockedRoomsById[$pid]['So_Phong'],
+                    'promoted_from_pre'  => $wasPromoted,
                 ];
             }
         }
@@ -1458,7 +2328,9 @@ function boAssignPhysicalRoomsAtCheckIn(
         $logNote = $noteClean !== ''
             ? $noteClean
             : ($mode === 'physical'
-                ? 'Lễ tân xác nhận nhận phòng và gán phòng vật lý'
+                ? ($promotedCount > 0
+                    ? 'Lễ tân xác nhận nhận phòng (chuyển tiếp từ phân phòng trước: Đã phân trước -> Đang ở)'
+                    : 'Lễ tân xác nhận nhận phòng và gán phòng vật lý')
                 : ($anyConfigured
                     ? 'Lễ tân xác nhận nhận phòng (nhập tay số phòng)'
                     : 'Lễ tân xác nhận nhận phòng (chế độ nhập tay linh hoạt — KS chưa cấu hình bảng phòng vật lý)'));
@@ -1480,7 +2352,7 @@ function boAssignPhysicalRoomsAtCheckIn(
             'physical_room_checkin',
             $actorId,
             $resolvedRole,
-            'Booking #' . $bookingId . ' checked in (mode=' . $mode . ', rooms=' . ($roomNosText !== '' ? $roomNosText : 'none') . ')'
+            'Booking #' . $bookingId . ' checked in (mode=' . $mode . ', promoted_pre=' . $promotedCount . ', rooms=' . ($roomNosText !== '' ? $roomNosText : 'none') . ')'
         );
 
         $finalMsg = $transitionMsg !== '' ? $transitionMsg : 'Đã gán phòng nhận lưu trú thành công.';
@@ -1492,6 +2364,7 @@ function boAssignPhysicalRoomsAtCheckIn(
             'success'           => true,
             'http_status'       => 200,
             'mode'              => $mode,
+            'promoted_count'    => $promotedCount,
             'assigned_rooms'    => $assignedDetails,
             'room_numbers_text' => $roomNosText,
             'message'           => $finalMsg,
@@ -1611,15 +2484,7 @@ function boTransferPhysicalRoomDuringStay(
             return ['success' => false, 'http_status' => 409, 'message' => 'Phòng mới ' . $newRoom['So_Phong'] . ' hiện không sẵn sàng (' . $meta['label'] . ').'];
         }
 
-        // Verify new room has no active stay
-        $stNewAct = $db->prepare("SELECT Ma_Dat_Phong FROM PHAN_PHONG_LUUTRU WHERE Ma_Phong = :pid AND Trang_Thai IN ('dang_gan','dang_o') LIMIT 1");
-        $stNewAct->execute([':pid' => $newRoomId]);
-        if ($stNewAct->fetchColumn()) {
-            $tx['rollback']();
-            return ['success' => false, 'http_status' => 409, 'message' => 'Phòng mới ' . $newRoom['So_Phong'] . ' đang được gắn cho đơn đặt phòng khác.'];
-        }
-
-        // Verify new room has no overlapping maintenance for remaining stay
+        // Verify new room has no overlapping stay (PMS-BUG-03) and no overlapping maintenance for remaining stay
         $todayYmd = date('Y-m-d');
         $ciEff    = max($todayYmd, substr((string)$booking['Ngay_Nhan_Phong'], 0, 10));
         $coDate   = substr((string)$booking['Ngay_Tra_Phong'], 0, 10);
@@ -1628,6 +2493,18 @@ function boTransferPhysicalRoomDuringStay(
         if ($coBound <= $ciEff) {
             $coBound = date('Y-m-d', strtotime($ciEff . ' +1 day'));
         }
+
+        $newConflict = boFindPhysicalRoomAssignmentConflict($db, $newRoomId, $ciEff, $coDate, $hasLate, $bookingId);
+        if ($newConflict !== null) {
+            $tx['rollback']();
+            $extraLc = !empty($newConflict['same_day_turnover']) ? ' (xung đột Trả phòng muộn 15:00 #96)' : '';
+            return [
+                'success'     => false,
+                'http_status' => 409,
+                'message'     => 'Phòng mới ' . $newRoom['So_Phong'] . ' bị trùng lịch với đơn ' . $newConflict['booking_code'] . $extraLc . '.',
+            ];
+        }
+
         $stMaint = $db->prepare("
             SELECT Tu_Ngay, Den_Ngay
             FROM   PHONG_BAO_TRI_LICH
@@ -1642,6 +2519,45 @@ function boTransferPhysicalRoomDuringStay(
         if ($mConflict) {
             $tx['rollback']();
             return ['success' => false, 'http_status' => 409, 'message' => 'Phòng mới ' . $newRoom['So_Phong'] . ' có lịch bảo trì trùng thời gian lưu trú còn lại.'];
+        }
+
+        // [BC178 PMS-BUG-08] For cross-type transfers, validate remaining-night PHONG_TON availability on target room type
+        $oldRtId = (int)$oldRoom['Ma_Loai_Phong'];
+        $newRtId = (int)$newRoom['Ma_Loai_Phong'];
+        $targetPhongTonChecked = false;
+        $oldRtName = 'Loại phòng #' . $oldRtId;
+        $newRtName = 'Loại phòng #' . $newRtId;
+        if ($isDifferentType) {
+            $stRtNames = $db->prepare('SELECT Ma_Loai_Phong, Ten_Loai_Phong FROM LOAI_PHONG WHERE Ma_Loai_Phong IN (:r1, :r2)');
+            $stRtNames->execute([':r1' => $oldRtId, ':r2' => $newRtId]);
+            foreach ($stRtNames->fetchAll(PDO::FETCH_ASSOC) as $rtn) {
+                if ((int)$rtn['Ma_Loai_Phong'] === $oldRtId) {
+                    $oldRtName = (string)$rtn['Ten_Loai_Phong'];
+                }
+                if ((int)$rtn['Ma_Loai_Phong'] === $newRtId) {
+                    $newRtName = (string)$rtn['Ten_Loai_Phong'];
+                }
+            }
+
+            if ($ciEff < $coDate && function_exists('checkRoomAvailability')) {
+                $stHasTargetPt = $db->prepare('SELECT COUNT(*) FROM PHONG_TON WHERE Ma_Loai_Phong = :rid AND Ngay_Luu_Tru >= :ci AND Ngay_Luu_Tru < :co');
+                $stHasTargetPt->execute([':rid' => $newRtId, ':ci' => $ciEff, ':co' => $coDate]);
+                if ((int)$stHasTargetPt->fetchColumn() > 0) {
+                    $targetPhongTonChecked = true;
+                    $targetAvail = checkRoomAvailability($db, $newRtId, $ciEff, $coDate, 1, true, $bookingId);
+                    if (empty($targetAvail['available'])) {
+                        $tx['rollback']();
+                        return [
+                            'success'     => false,
+                            'http_status' => 409,
+                            'reason'      => 'target_room_type_no_phong_ton',
+                            'message'     => 'Không thể chuyển sang hạng phòng "' . $newRtName . '" (#' . $newRtId . '): tồn phòng PHONG_TON các đêm còn lại ('
+                                . date('d/m/Y', strtotime($ciEff)) . ' → ' . date('d/m/Y', strtotime($coDate)) . ') không đủ trống ('
+                                . (string)($targetAvail['message'] ?? 'hết tồn phòng') . ').',
+                        ];
+                    }
+                }
+            }
         }
 
         // 1. Close old assignment
@@ -1678,9 +2594,13 @@ function boTransferPhysicalRoomDuringStay(
         $db->prepare("UPDATE PHONG SET Trang_Thai_Phong = 'OCCUPIED', Ngay_Cap_Nhat = NOW() WHERE Ma_Phong = :pid")
            ->execute([':pid' => $newRoomId]);
 
-        // 4. Record LICHSU_LUUTRU room_change event
+        // 4. Record LICHSU_LUUTRU room_change event with explicit Ma_Loai_Phong delta (PMS-BUG-08)
         $transferRoomTag = $oldRoom['So_Phong'] . ' -> ' . $newRoom['So_Phong'];
-        $transferNote    = ($isDifferentType ? '[Chuyển khác hạng phòng · giữ nguyên giá đơn] ' : '') . $reasonClean;
+        $transferNote    = $isDifferentType
+            ? ('[Chuyển khác hạng phòng · giữ nguyên giá đơn · Ma_Loai_Phong #' . $oldRtId . ' (' . $oldRtName . ') -> #' . $newRtId . ' (' . $newRtName . ')'
+                . ($targetPhongTonChecked ? ' · Đã kiểm định PHONG_TON đêm còn lại ' . $ciEff . '..' . $coDate : '')
+                . '] ' . $reasonClean)
+            : $reasonClean;
         boRecordPhysicalRoomStayLog(
             $db,
             $bookingId,
@@ -1698,19 +2618,24 @@ function boTransferPhysicalRoomDuringStay(
             'physical_room_transferred',
             $actorId,
             $resolvedRole,
-            'Booking #' . $bookingId . ' transferred ' . $oldRoom['So_Phong'] . ' (#' . $oldRoomId . ' -> CLEANING) to ' . $newRoom['So_Phong'] . ' (#' . $newRoomId . ' -> OCCUPIED)'
+            'Booking #' . $bookingId . ' transferred ' . $oldRoom['So_Phong'] . ' (#' . $oldRoomId . ', rt#' . $oldRtId . ' -> CLEANING) to '
+                . $newRoom['So_Phong'] . ' (#' . $newRoomId . ', rt#' . $newRtId . ' -> OCCUPIED)'
+                . ($isDifferentType ? ' [cross_type_upgrade=1, phong_ton_checked=' . ($targetPhongTonChecked ? '1' : '0') . ']' : '')
         );
 
         return [
-            'success'           => true,
-            'http_status'       => 200,
-            'new_assignment_id' => $newAssignId,
-            'old_room_id'       => $oldRoomId,
-            'new_room_id'       => $newRoomId,
-            'old_room_number'   => (string)$oldRoom['So_Phong'],
-            'new_room_number'   => (string)$newRoom['So_Phong'],
-            'upgraded_type'     => $isDifferentType,
-            'message'           => 'Đã chuyển phòng ' . $oldRoom['So_Phong'] . ' → ' . $newRoom['So_Phong'] . '. Phòng ' . $oldRoom['So_Phong'] . ' đã chuyển sang Đang dọn phòng.',
+            'success'                => true,
+            'http_status'            => 200,
+            'new_assignment_id'      => $newAssignId,
+            'old_room_id'            => $oldRoomId,
+            'new_room_id'            => $newRoomId,
+            'old_room_type_id'       => $oldRtId,
+            'new_room_type_id'       => $newRtId,
+            'old_room_number'        => (string)$oldRoom['So_Phong'],
+            'new_room_number'        => (string)$newRoom['So_Phong'],
+            'upgraded_type'          => $isDifferentType,
+            'phong_ton_target_checked' => $targetPhongTonChecked,
+            'message'                => 'Đã chuyển phòng ' . $oldRoom['So_Phong'] . ' → ' . $newRoom['So_Phong'] . '. Phòng ' . $oldRoom['So_Phong'] . ' đã chuyển sang Đang dọn phòng.',
         ];
     } catch (Throwable $e) {
         $tx['rollback']();
@@ -1721,7 +2646,10 @@ function boTransferPhysicalRoomDuringStay(
 
 /**
  * Release all active physical rooms on check-out (OCCUPIED -> CLEANING) and record stay log.
- * Respects Late Checkout #96 metadata and works smoothly even when booking used free-text fallback.
+ * Respects Late Checkout #96 metadata, enforces server-side unpaid incidental guard (PMS-BUG-06),
+ * and works smoothly even when booking used free-text fallback.
+ *
+ * @param array{confirm_unpaid_incidentals?:bool} $options
  */
 function boReleasePhysicalRoomsOnCheckOut(
     PDO $db,
@@ -1730,7 +2658,8 @@ function boReleasePhysicalRoomsOnCheckOut(
     string $actorRole = '',
     string $freeTextRoomNo = '',
     string $note = '',
-    bool $transitionBookingStatus = false
+    bool $transitionBookingStatus = false,
+    array $options = []
 ): array {
     boEnsurePhysicalRoomDependencies();
     if ($bookingId <= 0 || $actorId <= 0) {
@@ -1740,6 +2669,7 @@ function boReleasePhysicalRoomsOnCheckOut(
     $resolvedRole  = boResolvePhysicalRoomActorRole($db, $actorId, $actorRole);
     $freeTextClean = mb_substr(trim($freeTextRoomNo), 0, 40, 'UTF-8');
     $noteClean     = mb_substr(trim($note), 0, 200, 'UTF-8');
+    $confirmUnpaid = !empty($options['confirm_unpaid_incidentals']);
 
     $tx = boBeginNestedSafeTx($db, 'bo_pr_checkout');
     try {
@@ -1756,6 +2686,44 @@ function boReleasePhysicalRoomsOnCheckOut(
         if (empty($scope['allowed'])) {
             $tx['rollback']();
             return ['success' => false, 'http_status' => $scope['http_status'], 'message' => $scope['message']];
+        }
+
+        // [BC178 PMS-BUG-06] Server-side unpaid CHI_PHI_PHAT_SINH_LUUTRU verification on Check-out
+        $unpaidIncCount = 0;
+        $unpaidIncTotal = 0.0;
+        try {
+            $hasIncTbl = (bool)$db->query("SHOW TABLES LIKE 'CHI_PHI_PHAT_SINH_LUUTRU'")->fetchColumn();
+            if ($hasIncTbl) {
+                $stUnpaid = $db->prepare("
+                    SELECT COUNT(*) AS cnt, COALESCE(SUM(So_Tien), 0) AS total_unpaid
+                    FROM   CHI_PHI_PHAT_SINH_LUUTRU
+                    WHERE  Ma_Dat_Phong = :bid
+                      AND  Trang_Thai = 'chua_thanh_toan'
+                      AND  So_Tien > 0
+                ");
+                $stUnpaid->execute([':bid' => $bookingId]);
+                $uRow = $stUnpaid->fetch(PDO::FETCH_ASSOC);
+                if ($uRow) {
+                    $unpaidIncCount = (int)($uRow['cnt'] ?? 0);
+                    $unpaidIncTotal = round(max(0.0, (float)($uRow['total_unpaid'] ?? 0)), 2);
+                }
+            }
+        } catch (Throwable $incErr) {
+            $unpaidIncCount = 0;
+            $unpaidIncTotal = 0.0;
+        }
+
+        if ($unpaidIncCount > 0 && $unpaidIncTotal > 0.01 && !$confirmUnpaid) {
+            $tx['rollback']();
+            return [
+                'success'                  => false,
+                'http_status'              => 409,
+                'reason'                   => 'unpaid_incidentals_confirmation_required',
+                'unpaid_incidentals_count' => $unpaidIncCount,
+                'unpaid_incidentals_total' => $unpaidIncTotal,
+                'message'                  => 'Đơn còn ' . $unpaidIncCount . ' khoản chi phí phát sinh chưa thanh toán tại quầy ('
+                    . number_format($unpaidIncTotal, 0, ',', '.') . ' ₫). Vui lòng thu đủ tại quầy hoặc xác nhận rõ ràng (confirm_unpaid_incidentals=1) trước khi hoàn tất Check-out.',
+            ];
         }
 
         $hasPhysicalTables = boPhysicalRoomTablesExist($db);
@@ -1813,7 +2781,11 @@ function boReleasePhysicalRoomsOnCheckOut(
                 $bookingId,
                 'da_tra_phong',
                 '',
-                $noteForBooking
+                $noteForBooking,
+                [
+                    'from_physical_room_flow'    => true,
+                    'confirm_unpaid_incidentals' => $confirmUnpaid,
+                ]
             );
             if (empty($trRes['success'])) {
                 $tx['rollback']();
@@ -1844,6 +2816,14 @@ function boReleasePhysicalRoomsOnCheckOut(
                 $stClean->execute([':pid' => (int)$ar['Ma_Phong']]);
             }
         }
+        if ($hasPhysicalTables) {
+            // Cancel any leftover dang_gan pre-assignments on check-out so zero active rows remain
+            $db->prepare("
+                UPDATE PHAN_PHONG_LUUTRU
+                SET Trang_Thai = 'da_huy', Thoi_Gian_Tra = NOW(), Ly_Do_Chuyen = 'Đóng phân phòng dự kiến khi Check-out'
+                WHERE Ma_Dat_Phong = :bid AND Trang_Thai = 'dang_gan'
+            ")->execute([':bid' => $bookingId]);
+        }
 
         $logNote = $noteClean !== ''
             ? $noteClean
@@ -1852,6 +2832,9 @@ function boReleasePhysicalRoomsOnCheckOut(
                 : 'Lễ tân xác nhận hoàn tất trả phòng');
         if ($hasLateCheckout) {
             $logNote .= ' [Trả phòng muộn 15:00 #96]';
+        }
+        if ($unpaidIncCount > 0 && $unpaidIncTotal > 0.01) {
+            $logNote .= ' [Xác nhận trả phòng còn ' . $unpaidIncCount . ' khoản phụ thu chưa thu: ' . number_format($unpaidIncTotal, 0, ',', '.') . ' ₫]';
         }
 
         boRecordPhysicalRoomStayLog(
@@ -1871,7 +2854,9 @@ function boReleasePhysicalRoomsOnCheckOut(
             'physical_room_checkout',
             $actorId,
             $resolvedRole,
-            'Booking #' . $bookingId . ' checked out (rooms=' . ($roomNosText !== '' ? $roomNosText : 'none') . ', late_checkout_96=' . ($hasLateCheckout ? '1' : '0') . ')'
+            'Booking #' . $bookingId . ' checked out (rooms=' . ($roomNosText !== '' ? $roomNosText : 'none')
+                . ', late_checkout_96=' . ($hasLateCheckout ? '1' : '0')
+                . ', unpaid_inc_count=' . $unpaidIncCount . ', unpaid_inc_total=' . $unpaidIncTotal . ')'
         );
 
         $finalMsg = $transitionMsg !== '' ? $transitionMsg : 'Đã hoàn tất trả phòng vật lý.';
@@ -1880,15 +2865,20 @@ function boReleasePhysicalRoomsOnCheckOut(
         } elseif ($roomNosText !== '') {
             $finalMsg .= ' (Phòng thực tế: ' . $roomNosText . ')';
         }
+        if ($unpaidIncCount > 0 && $unpaidIncTotal > 0.01) {
+            $finalMsg .= ' [Lưu ý: còn ' . $unpaidIncCount . ' khoản phụ thu chưa thanh toán ' . number_format($unpaidIncTotal, 0, ',', '.') . ' ₫ đã ghi nhật ký]';
+        }
 
         return [
-            'success'               => true,
-            'http_status'           => 200,
-            'released_room_ids'     => $releasedRoomIds,
-            'released_room_numbers' => $releasedRoomNumbers,
-            'room_numbers_text'     => $roomNosText,
-            'late_checkout_96'      => $hasLateCheckout,
-            'message'               => $finalMsg,
+            'success'                  => true,
+            'http_status'              => 200,
+            'released_room_ids'        => $releasedRoomIds,
+            'released_room_numbers'    => $releasedRoomNumbers,
+            'room_numbers_text'        => $roomNosText,
+            'late_checkout_96'         => $hasLateCheckout,
+            'unpaid_incidentals_count' => $unpaidIncCount,
+            'unpaid_incidentals_total' => $unpaidIncTotal,
+            'message'                  => $finalMsg,
         ];
     } catch (Throwable $e) {
         $tx['rollback']();
@@ -1993,26 +2983,23 @@ function boCreatePhysicalRoomMaintenanceBlock(
             ];
         }
 
-        // Prevent locking a room currently occupied during the requested dates
+        // [BC178 PMS-BUG-09] Prevent locking a room occupied or pre-assigned during [fromDate, toDate] inclusive,
+        // INCLUDING same-day Late Checkout #96 turnover overlap on fromDate!
         $todayYmd = date('Y-m-d');
-        $stOcc = $db->prepare("
-            SELECT dp.Ma_Don_Dat_Phong, dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong
-            FROM   PHAN_PHONG_LUUTRU ppl
-            JOIN   DATPHONG dp ON dp.Ma_Dat_Phong = ppl.Ma_Dat_Phong
-            WHERE  ppl.Ma_Phong = :pid
-              AND  ppl.Trang_Thai IN ('dang_gan', 'dang_o')
-              AND  dp.Ngay_Nhan_Phong <= :to_d
-              AND  dp.Ngay_Tra_Phong > :from_d
-            LIMIT  1
-        ");
-        $stOcc->execute([':pid' => $roomId, ':to_d' => $toDate, ':from_d' => $fromDate]);
-        $occRow = $stOcc->fetch(PDO::FETCH_ASSOC);
-        if ($occRow || ((string)$room['Trang_Thai_Phong'] === 'OCCUPIED' && $fromDate <= $todayYmd && $toDate >= $todayYmd)) {
+        $maintExclusiveEnd = date('Y-m-d', strtotime($toDate . ' +1 day'));
+        $occConflict = boFindPhysicalRoomAssignmentConflict($db, $roomId, $fromDate, $maintExclusiveEnd, false, 0);
+        if ($occConflict !== null || ((string)$room['Trang_Thai_Phong'] === 'OCCUPIED' && $fromDate <= $todayYmd && $toDate >= $todayYmd)) {
             $tx['rollback']();
+            $extraLc = ($occConflict !== null && !empty($occConflict['same_day_turnover']))
+                ? ' (trùng lịch Trả phòng muộn 15:00 #96)'
+                : '';
             return [
                 'success'     => false,
                 'http_status' => 409,
-                'message'     => 'Phòng ' . $room['So_Phong'] . ' đang có khách lưu trú trong khoảng ngày chọn' . ($occRow ? (' (đơn ' . $occRow['Ma_Don_Dat_Phong'] . ')') : '') . '. Vui lòng chuyển phòng hoặc chờ trả phòng trước.',
+                'reason'      => ($occConflict !== null && !empty($occConflict['same_day_turnover'])) ? 'late_checkout_turnover_conflict' : 'occupied_conflict',
+                'message'     => 'Phòng ' . $room['So_Phong'] . ' đang có khách lưu trú/phân phòng trong khoảng ngày chọn'
+                    . ($occConflict ? (' (đơn ' . $occConflict['booking_code'] . ')') : '') . $extraLc
+                    . '. Vui lòng chuyển phòng hoặc chờ trả phòng trước.',
             ];
         }
 
@@ -2392,5 +3379,182 @@ function boClosePhysicalRoomMaintenanceBlock(
         $tx['rollback']();
         error_log('[BC173][PhysicalRooms] boClosePhysicalRoomMaintenanceBlock error: ' . $e->getMessage());
         return ['success' => false, 'http_status' => 500, 'message' => 'Không thể đóng lịch bảo trì phòng vật lý.'];
+    }
+}
+
+/**
+ * Compatibility alias for boCreatePhysicalRoomMaintenanceBlock().
+ */
+function boSchedulePhysicalRoomMaintenance(
+    PDO $db,
+    int $roomId,
+    string $fromDate,
+    string $toDate,
+    string $blockType,
+    string $reason,
+    int $actorId,
+    string $actorRole = ''
+): array {
+    return boCreatePhysicalRoomMaintenanceBlock($db, $roomId, $fromDate, $toDate, $blockType, $reason, $actorId, $actorRole);
+}
+
+/**
+ * [BC178 PMS-BUG-09] Sync PHONG.Trang_Thai_Phong for maintenance blocks active on $refDate (default CURDATE())
+ * and auto-complete expired blocks (Den_Ngay < $refDate), restoring rooms back to AVAILABLE if no other active block covers today.
+ * Safe inside an active TX (uses SAVEPOINT) and supports dry_run preview.
+ */
+function boSyncActiveMaintenanceRoomStatuses(
+    PDO $db,
+    int $hotelId = 0,
+    ?string $refDate = null,
+    bool $dryRun = false
+): array {
+    if (!boPhysicalRoomTablesExist($db)) {
+        return [
+            'ok'                 => true,
+            'dry_run'            => $dryRun,
+            'ref_date'           => $refDate ?? date('Y-m-d'),
+            'activated_rooms'    => 0,
+            'expired_blocks'     => 0,
+            'restored_rooms'     => 0,
+            'room_ids_activated' => [],
+            'room_ids_restored'  => [],
+        ];
+    }
+
+    $today = ($refDate !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $refDate)) ? $refDate : date('Y-m-d');
+    $hotelFilterPbt = $hotelId > 0 ? ' AND pbt.Ma_Khach_San = :hid ' : '';
+    $hotelFilterP   = $hotelId > 0 ? ' AND p.Ma_Khach_San = :hid ' : '';
+
+    $tx = !$dryRun ? boBeginNestedSafeTx($db, 'bo_pr_maint_sync') : null;
+    try {
+        // 1. Find active maintenance blocks covering $today where room is not OCCUPIED and status != Loai_Khoa
+        $paramsAct = [':td1' => $today, ':td2' => $today];
+        if ($hotelId > 0) {
+            $paramsAct[':hid'] = $hotelId;
+        }
+        $stToActivate = $db->prepare("
+            SELECT pbt.Ma_Phong, pbt.Loai_Khoa, p.So_Phong, p.Trang_Thai_Phong
+            FROM   PHONG_BAO_TRI_LICH pbt
+            JOIN   PHONG p ON p.Ma_Phong = pbt.Ma_Phong
+            WHERE  pbt.Trang_Thai = 'active'
+              AND  pbt.Tu_Ngay <= :td1
+              AND  pbt.Den_Ngay >= :td2
+              AND  p.Trang_Thai = 'active'
+              AND  p.Trang_Thai_Phong <> 'OCCUPIED'
+              AND  p.Trang_Thai_Phong <> pbt.Loai_Khoa
+              {$hotelFilterPbt}
+            ORDER  BY pbt.Ma_Phong ASC, FIELD(pbt.Loai_Khoa, 'OUT_OF_ORDER', 'MAINTENANCE')
+        ");
+        $stToActivate->execute($paramsAct);
+        $toActivateByRoom = [];
+        foreach ($stToActivate->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $pid = (int)$r['Ma_Phong'];
+            if (!isset($toActivateByRoom[$pid])) {
+                $toActivateByRoom[$pid] = (string)$r['Loai_Khoa'];
+            }
+        }
+
+        // 2. Find expired active blocks (Den_Ngay < $today)
+        $paramsExp = [':td' => $today];
+        if ($hotelId > 0) {
+            $paramsExp[':hid'] = $hotelId;
+        }
+        $stExpired = $db->prepare("
+            SELECT pbt.Ma_Khoa_Bao_Tri, pbt.Ma_Phong
+            FROM   PHONG_BAO_TRI_LICH pbt
+            WHERE  pbt.Trang_Thai = 'active'
+              AND  pbt.Den_Ngay < :td
+              {$hotelFilterPbt}
+            ORDER  BY pbt.Ma_Khoa_Bao_Tri ASC
+        ");
+        $stExpired->execute($paramsExp);
+        $expiredBlocks = $stExpired->fetchAll(PDO::FETCH_ASSOC);
+
+        // 3. Find rooms stuck in MAINTENANCE/OUT_OF_ORDER that have ZERO active blocks covering $today
+        $paramsRest = [':td1' => $today, ':td2' => $today];
+        if ($hotelId > 0) {
+            $paramsRest[':hid'] = $hotelId;
+        }
+        $stToRestore = $db->prepare("
+            SELECT p.Ma_Phong, p.So_Phong
+            FROM   PHONG p
+            WHERE  p.Trang_Thai = 'active'
+              AND  p.Trang_Thai_Phong IN ('MAINTENANCE', 'OUT_OF_ORDER')
+              {$hotelFilterP}
+              AND  NOT EXISTS (
+                  SELECT 1
+                  FROM   PHONG_BAO_TRI_LICH pbt
+                  WHERE  pbt.Ma_Phong = p.Ma_Phong
+                    AND  pbt.Trang_Thai = 'active'
+                    AND  pbt.Tu_Ngay <= :td1
+                    AND  pbt.Den_Ngay >= :td2
+              )
+            ORDER  BY p.Ma_Phong ASC
+        ");
+        $stToRestore->execute($paramsRest);
+        $toRestoreIds = array_map('intval', $stToRestore->fetchAll(PDO::FETCH_COLUMN));
+
+        if (!$dryRun) {
+            if (!empty($expiredBlocks)) {
+                $stCloseExp = $db->prepare("UPDATE PHONG_BAO_TRI_LICH SET Trang_Thai = 'completed', Ngay_Cap_Nhat = NOW() WHERE Ma_Khoa_Bao_Tri = :id AND Trang_Thai = 'active'");
+                foreach ($expiredBlocks as $eb) {
+                    $stCloseExp->execute([':id' => (int)$eb['Ma_Khoa_Bao_Tri']]);
+                }
+            }
+            if (!empty($toActivateByRoom)) {
+                $stSetMaint = $db->prepare('UPDATE PHONG SET Trang_Thai_Phong = :st, Ngay_Cap_Nhat = NOW() WHERE Ma_Phong = :pid');
+                foreach ($toActivateByRoom as $pid => $targetSt) {
+                    $stSetMaint->execute([':st' => $targetSt, ':pid' => $pid]);
+                }
+            }
+            if (!empty($toRestoreIds)) {
+                $stRest = $db->prepare("UPDATE PHONG SET Trang_Thai_Phong = 'AVAILABLE', Ngay_Cap_Nhat = NOW() WHERE Ma_Phong = :pid AND Trang_Thai_Phong IN ('MAINTENANCE', 'OUT_OF_ORDER')");
+                foreach ($toRestoreIds as $pid) {
+                    if (!isset($toActivateByRoom[$pid])) {
+                        $stRest->execute([':pid' => $pid]);
+                    }
+                }
+            }
+            if ($tx !== null) {
+                $tx['commit']();
+            }
+            if (!empty($toActivateByRoom) || !empty($expiredBlocks) || !empty($toRestoreIds)) {
+                boAuditPhysicalRoomEvent(
+                    $db,
+                    'physical_room_maintenance_status_synced',
+                    0,
+                    'system',
+                    'Synced maintenance statuses for ' . $today . ': activated=' . count($toActivateByRoom) . ', expired_blocks=' . count($expiredBlocks) . ', restored=' . count($toRestoreIds)
+                );
+            }
+        }
+
+        return [
+            'ok'                 => true,
+            'dry_run'            => $dryRun,
+            'ref_date'           => $today,
+            'activated_rooms'    => count($toActivateByRoom),
+            'expired_blocks'     => count($expiredBlocks),
+            'restored_rooms'     => count($toRestoreIds),
+            'room_ids_activated' => array_keys($toActivateByRoom),
+            'room_ids_restored'  => $toRestoreIds,
+        ];
+    } catch (Throwable $e) {
+        if ($tx !== null) {
+            $tx['rollback']();
+        }
+        error_log('[BC178][PhysicalRooms] boSyncActiveMaintenanceRoomStatuses error: ' . $e->getMessage());
+        return [
+            'ok'                 => false,
+            'dry_run'            => $dryRun,
+            'ref_date'           => $today,
+            'error'              => $e->getMessage(),
+            'activated_rooms'    => 0,
+            'expired_blocks'     => 0,
+            'restored_rooms'     => 0,
+            'room_ids_activated' => [],
+            'room_ids_restored'  => [],
+        ];
     }
 }

@@ -124,22 +124,34 @@ if (!empty($targetIds)) {
     $htrScopeSql = boBuildRefundScopeWhere('htr', 'dp', 'k', $dataScope);
     $ksScopeSql  = boBuildHotelScopeWhere('k', $dataScope);
 
-    // Live 6-scope order counts for pill tabs
-    foreach (array_keys($scopeOptions) as $scKey) {
+    // [BC178 / PERF-N1-03] Live 6-scope order counts computed in 1 single conditional aggregate query (down from 6 loop queries)
+    $scopeKeys = array_keys($scopeOptions);
+    foreach ($scopeKeys as $scKey) {
+        $scopeCounts[$scKey] = 0;
+    }
+    if (!empty($scopeKeys)) {
         try {
-            $scW = boBuildBookingScopeWhere('dp', 'k', $scKey);
+            $scopeSelects = [];
+            foreach ($scopeKeys as $idx => $scKey) {
+                $scW = boBuildBookingScopeWhere('dp', 'k', $scKey);
+                $scopeSelects[] = "COALESCE(SUM(CASE WHEN ({$scW}) THEN 1 ELSE 0 END), 0) AS sc_{$idx}";
+            }
             $stScCnt = $db->prepare("
-                SELECT COUNT(*)
+                SELECT " . implode(', ', $scopeSelects) . "
                 FROM DATPHONG dp
                 JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
                 WHERE dp.Ma_Khach_San IN ({$inSql})
                   AND DATE(dp.Ngay_Tao) BETWEEN :f AND :t
-                  AND {$scW}
             ");
             $stScCnt->execute([':f' => $fromDate, ':t' => $toDate]);
-            $scopeCounts[$scKey] = (int)$stScCnt->fetchColumn();
+            $scRow = $stScCnt->fetch(PDO::FETCH_ASSOC) ?: [];
+            foreach ($scopeKeys as $idx => $scKey) {
+                $scopeCounts[$scKey] = (int)($scRow['sc_' . $idx] ?? 0);
+            }
         } catch (Throwable $e) {
-            $scopeCounts[$scKey] = 0;
+            foreach ($scopeKeys as $scKey) {
+                $scopeCounts[$scKey] = 0;
+            }
         }
     }
 
@@ -323,44 +335,48 @@ if (!empty($targetIds)) {
         $summary['cancelled_unrefunded_cash']  = round((float)$rCc['total_held'], 2);
     }
 
-    // Phân loại nguồn dữ liệu theo 4 nguồn tách bạch trong phạm vi đang chọn (đồng bộ backward-compat actual/historical/test cho ha-views)
-    foreach (['commercial_verified', 'sandbox', 'internal_thesis', 'historical_demo'] as $subKey) {
+    // [BC178 / PERF-N1-03] Phân loại nguồn dữ liệu theo 4 nguồn tách bạch (gộp thành 2 truy vấn tổng hợp thay vì 8 truy vấn trong vòng lặp, bảo toàn 100% 'Thương mại xác minh: 0 ₫')
+    $subKeys4 = ['commercial_verified', 'sandbox', 'internal_thesis', 'historical_demo'];
+    $subBookSelects = [];
+    $subPaySelects  = [];
+    foreach ($subKeys4 as $idx => $subKey) {
         $subDp = boBuildBookingScopeWhere('dp', 'k', $subKey);
         $subTt = boBuildPaymentScopeWhere('tt', 'dp', 'k', $subKey);
-        $stSubB = $db->prepare("
-            SELECT COUNT(*) AS cnt,
-                   COALESCE(SUM(CASE WHEN dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dp.Tong_Tien ELSE 0 END), 0) AS valid_gmv
-            FROM DATPHONG dp
-            JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
-            WHERE dp.Ma_Khach_San IN ({$inSql})
-              AND DATE(dp.Ngay_Tao) BETWEEN :f AND :t
-              AND {$dpScopeSql}
-              AND {$subDp}
-        ");
-        $stSubB->execute([':f' => $fromDate, ':t' => $toDate]);
-        $rSubB = $stSubB->fetch(PDO::FETCH_ASSOC) ?: [];
+        $subBookSelects[] = "COALESCE(SUM(CASE WHEN ({$subDp}) THEN 1 ELSE 0 END), 0) AS cnt_{$idx}";
+        $subBookSelects[] = "COALESCE(SUM(CASE WHEN ({$subDp}) AND dp.Trang_Thai_Dat_Phong != 'da_huy' THEN dp.Tong_Tien ELSE 0 END), 0) AS gmv_{$idx}";
+        $subPaySelects[]  = "COALESCE(SUM(CASE WHEN ({$subDp}) AND ({$subTt}) THEN 1 ELSE 0 END), 0) AS tx_{$idx}";
+        $subPaySelects[]  = "COALESCE(SUM(CASE WHEN ({$subDp}) AND ({$subTt}) THEN tt.So_Tien ELSE 0 END), 0) AS paid_{$idx}";
+    }
+    $stSubBAll = $db->prepare("
+        SELECT " . implode(', ', $subBookSelects) . "
+        FROM DATPHONG dp
+        JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+        WHERE dp.Ma_Khach_San IN ({$inSql})
+          AND DATE(dp.Ngay_Tao) BETWEEN :f AND :t
+          AND {$dpScopeSql}
+    ");
+    $stSubBAll->execute([':f' => $fromDate, ':t' => $toDate]);
+    $rSubBAll = $stSubBAll->fetch(PDO::FETCH_ASSOC) ?: [];
 
-        $stSubP = $db->prepare("
-            SELECT COUNT(*) AS tx_cnt,
-                   COALESCE(SUM(tt.So_Tien), 0) AS paid_amt
-            FROM THANHTOAN tt
-            JOIN DATPHONG dp ON dp.Ma_Dat_Phong = tt.Ma_Dat_Phong
-            JOIN KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
-            WHERE dp.Ma_Khach_San IN ({$inSql})
-              AND tt.Trang_Thai = 'thanh_cong'
-              AND {$dpScopeSql}
-              AND {$subDp}
-              AND {$subTt}
-              AND DATE(COALESCE(tt.Ngay_Thanh_Toan, dp.Ngay_Tao)) BETWEEN :f AND :t
-        ");
-        $stSubP->execute([':f' => $fromDate, ':t' => $toDate]);
-        $rSubP = $stSubP->fetch(PDO::FETCH_ASSOC) ?: [];
+    $stSubPAll = $db->prepare("
+        SELECT " . implode(', ', $subPaySelects) . "
+        FROM THANHTOAN tt
+        JOIN DATPHONG dp ON dp.Ma_Dat_Phong = tt.Ma_Dat_Phong
+        JOIN KHACHSAN k  ON k.Ma_Khach_San  = dp.Ma_Khach_San
+        WHERE dp.Ma_Khach_San IN ({$inSql})
+          AND tt.Trang_Thai = 'thanh_cong'
+          AND {$dpScopeSql}
+          AND DATE(COALESCE(tt.Ngay_Thanh_Toan, dp.Ngay_Tao)) BETWEEN :f AND :t
+    ");
+    $stSubPAll->execute([':f' => $fromDate, ':t' => $toDate]);
+    $rSubPAll = $stSubPAll->fetch(PDO::FETCH_ASSOC) ?: [];
 
+    foreach ($subKeys4 as $idx => $subKey) {
         $classBreakdown[$subKey] = [
-            'orders'    => (int)($rSubB['cnt'] ?? 0),
-            'valid_gmv' => (float)($rSubB['valid_gmv'] ?? 0),
-            'paid_tx'   => (int)($rSubP['tx_cnt'] ?? 0),
-            'collected' => (float)($rSubP['paid_amt'] ?? 0),
+            'orders'    => (int)($rSubBAll['cnt_' . $idx] ?? 0),
+            'valid_gmv' => (float)($rSubBAll['gmv_' . $idx] ?? 0),
+            'paid_tx'   => (int)($rSubPAll['tx_' . $idx] ?? 0),
+            'collected' => (float)($rSubPAll['paid_' . $idx] ?? 0),
         ];
     }
     $classBreakdown['actual'] = $classBreakdown['commercial_verified'];
@@ -742,7 +758,7 @@ if (!empty($targetIds)) {
         $dailySeries = [];
     }
 
-    // Lịch sử thao tác của đối tác / quản trị trên phạm vi khách sạn
+    // [BC178 / PMS-BUG-13b] Lịch sử thao tác của đối tác / quản trị trên phạm vi khách sạn (gộp thêm LICHSU_LUUTRU PMS)
     $auditLogs = $db->query("
         (SELECT g.Thoi_Diem_Thay_Doi AS Thoi_Gian, 'Cập nhật giá phòng' AS Loai,
                 ks.Ma_Khach_San, ks.Ten_Khach_San,
@@ -781,7 +797,48 @@ if (!empty($targetIds)) {
          LEFT JOIN NGUOIDUNG u3 ON u3.Ma_Nguoi_Dung = p.Ma_Nguoi_Thuc_Hien
          WHERE ks3.Ma_Khach_San IN ({$inSql})
          ORDER BY p.Ngay_Thuc_Hien DESC LIMIT 10)
-        ORDER BY Thoi_Gian DESC LIMIT 25
+        UNION ALL
+        (SELECT ls.Thoi_Gian AS Thoi_Gian, 'Vận hành lưu trú (PMS)' AS Loai,
+                ks4.Ma_Khach_San, ks4.Ten_Khach_San,
+                CONCAT(
+                    CASE LOWER(TRIM(ls.Hanh_Dong))
+                        WHEN 'pre_assign' THEN 'Phân phòng trước'
+                        WHEN 'pre_assign_released' THEN 'Hủy phân phòng trước'
+                        WHEN 'room_assign' THEN 'Phân phòng lưu trú'
+                        WHEN 'check_in' THEN 'Nhận phòng'
+                        WHEN 'room_change' THEN 'Chuyển phòng'
+                        WHEN 'in_stay_service' THEN 'Thêm dịch vụ lưu trú'
+                        WHEN 'incidental_add' THEN 'Ghi nhận phí phát sinh'
+                        WHEN 'incidental_edit' THEN 'Điều chỉnh phí phát sinh'
+                        WHEN 'incidental_void' THEN 'Hủy phí phát sinh'
+                        WHEN 'incidental_status' THEN 'Cập nhật thanh toán phát sinh'
+                        WHEN 'check_out' THEN 'Trả phòng'
+                        WHEN 'no_show' THEN 'Khách không đến'
+                        WHEN 'update' THEN 'Cập nhật lưu trú'
+                        WHEN 'nhan_phong' THEN 'Nhận phòng'
+                        WHEN 'tra_phong' THEN 'Trả phòng'
+                        WHEN 'chuyen_phong' THEN 'Chuyển phòng'
+                        WHEN 'gan_phong' THEN 'Phân phòng lưu trú'
+                        WHEN 'phan_phong_truoc' THEN 'Phân phòng trước'
+                        WHEN 'them_chi_phi' THEN 'Ghi nhận phí phát sinh'
+                        WHEN 'cap_nhat_chi_phi' THEN 'Điều chỉnh phí phát sinh'
+                        WHEN 'huy_chi_phi' THEN 'Hủy phí phát sinh'
+                        WHEN 'them_dich_vu' THEN 'Thêm dịch vụ lưu trú'
+                        ELSE 'Cập nhật lưu trú'
+                    END,
+                    CASE WHEN dp4.Ma_Don_Dat_Phong IS NOT NULL THEN CONCAT(' · Đơn ', dp4.Ma_Don_Dat_Phong) ELSE CONCAT(' · Đơn #', ls.Ma_Dat_Phong) END,
+                    CASE WHEN ls.So_Phong_Thuc_Te IS NOT NULL AND ls.So_Phong_Thuc_Te <> '' THEN CONCAT(' · Phòng ', ls.So_Phong_Thuc_Te) ELSE '' END,
+                    CASE WHEN ls.Ghi_Chu IS NOT NULL AND ls.Ghi_Chu <> '' THEN CONCAT(': ', ls.Ghi_Chu) ELSE '' END
+                ) AS Chi_Tiet,
+                COALESCE(u4.Ho_Ten, CONCAT('#', ls.Ma_Nguoi_Thuc_Hien)) AS Nguoi_Thuc_Hien,
+                COALESCE(u4.Vai_Tro, 'hotel_admin') AS Vai_Tro
+         FROM LICHSU_LUUTRU ls
+         JOIN KHACHSAN ks4 ON ks4.Ma_Khach_San = ls.Ma_Khach_San
+         LEFT JOIN DATPHONG dp4 ON dp4.Ma_Dat_Phong = ls.Ma_Dat_Phong
+         LEFT JOIN NGUOIDUNG u4 ON u4.Ma_Nguoi_Dung = ls.Ma_Nguoi_Thuc_Hien
+         WHERE ls.Ma_Khach_San IN ({$inSql})
+         ORDER BY ls.Thoi_Gian DESC LIMIT 12)
+        ORDER BY Thoi_Gian DESC LIMIT 30
     ")->fetchAll(PDO::FETCH_ASSOC);
 }
 
@@ -1360,8 +1417,8 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
     <section class="ha-card">
         <div class="ha-card-head">
             <div>
-                <h2 class="ha-card-title"><i class="fa-solid fa-clock-rotate-left" style="color:#2563eb;margin-right:6px"></i>Lịch sử thao tác giá, tồn phòng &amp; chính sách (<?= count($auditLogs) ?> bản ghi gần nhất)</h2>
-                <p class="ha-card-sub">Ghi nhận tự động các thao tác điều chỉnh giá phòng, lịch tồn kho và chính sách đặt cọc trên phạm vi đang xem.</p>
+                <h2 class="ha-card-title"><i class="fa-solid fa-clock-rotate-left" style="color:#2563eb;margin-right:6px"></i>Lịch sử thao tác giá, tồn phòng, chính sách &amp; lưu trú PMS (<?= count($auditLogs) ?> bản ghi gần nhất)</h2>
+                <p class="ha-card-sub">Ghi nhận tự động các thao tác điều chỉnh giá phòng, lịch tồn kho, chính sách đặt cọc và vận hành lưu trú (check-in/chuyển phòng/check-out/phí phát sinh từ <code>LICHSU_LUUTRU</code>).</p>
             </div>
         </div>
         <?php if (empty($auditLogs)): ?>
@@ -1388,7 +1445,7 @@ $rangeBadgeTxt = function_exists('admFormatDateRange')
                     ?>
                     <tr>
                         <td style="white-space:nowrap;font-size:12px"><?= e($logTime) ?></td>
-                        <td><span class="ha-badge ha-badge--blue"><?= e((string)$lg['Loai']) ?></span></td>
+                        <td><span class="ha-badge <?= (string)$lg['Loai'] === 'Vận hành lưu trú (PMS)' ? 'ha-badge--purple' : 'ha-badge--blue' ?>"><?= e((string)$lg['Loai']) ?></span></td>
                         <td style="font-weight:600">#<?= (int)$lg['Ma_Khach_San'] ?> · <?= e((string)$lg['Ten_Khach_San']) ?></td>
                         <td style="font-size:12.2px;word-break:break-word"><?= e((string)$lg['Chi_Tiet']) ?></td>
                         <td style="font-size:12px">

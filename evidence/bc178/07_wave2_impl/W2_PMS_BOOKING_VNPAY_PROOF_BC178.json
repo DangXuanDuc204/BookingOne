@@ -1,0 +1,343 @@
+{
+  "proof_id": "W2_PMS_BOOKING_VNPAY_PROOF_BC178",
+  "wave": "BC178 Wave 2B",
+  "agent": "bc178-w2-pms-booking",
+  "generated_at": "2026-12-07T21:00:00+07:00",
+  "overall_status": "PASS",
+  "security_hygiene": {
+    "zero_pii": true,
+    "zero_secrets": true,
+    "vnpay_allow_production": 0,
+    "live_querydr_probes_sent": 0,
+    "strict_csp_inline_event_handlers": 0
+  },
+  "strict_file_ownership_modified": [
+    "booking_khach_san/includes/physical-room-functions.php",
+    "booking_khach_san/includes/hotel-management-functions.php",
+    "booking_khach_san/includes/booking-ops-functions.php",
+    "booking_khach_san/includes/booking-management-functions.php",
+    "booking_khach_san/includes/inventory-functions.php",
+    "booking_khach_san/includes/multiroom-booking-functions.php",
+    "booking_khach_san/includes/booking-request-functions.php",
+    "booking_khach_san/includes/service-functions.php",
+    "booking_khach_san/includes/vnpay-functions.php",
+    "booking_khach_san/cron_extend_rolling_calendar.php",
+    "booking_khach_san/admin/phong/index.php",
+    "booking_khach_san/admin/dat-phong/check-in-out.php",
+    "booking_khach_san/admin/dat-phong/index.php",
+    "booking_khach_san/admin/includes/ha-views/booking.php",
+    "booking_khach_san/admin/loai-phong/index.php",
+    "booking_khach_san/dat-phong.php",
+    "booking_khach_san/xu-ly-dat-phong.php",
+    "booking_khach_san/xu-ly-gia-han-phong.php",
+    "booking_khach_san/yeu-cau-dat-phong.php",
+    "booking_khach_san/in-phieu-dat-phong.php",
+    "booking_khach_san/vnpay-ipn.php",
+    "booking_khach_san/vnpay-return.php",
+    "booking_khach_san/vnpay-query-status.php"
+  ],
+  "untouched_shared_and_peer_files_verified": [
+    "booking_khach_san/includes/capacity-fit-functions.php (read-only consumed)",
+    "booking_khach_san/admin/khach-san/bao-cao.php (owned by bc178-w2-admin-ops)",
+    "booking_khach_san/admin/khach-san/index.php (owned by bc178-w2-admin-ops)",
+    "booking_khach_san/admin/ho-tro-don/index.php (owned by bc178-w2-admin-ops)"
+  ],
+  "syntax_and_csp_audit": {
+    "php_lint_files_checked": 25,
+    "php_lint_passed": 25,
+    "php_lint_failed": 0,
+    "inline_on_event_handlers_found": 0,
+    "hardcoded_vnpay_secrets_found": 0
+  },
+  "pms_bug_fixes_bc178": {
+    "PMS-BUG-01": {
+      "severity": "P0",
+      "status": "FIXED_AND_TX_VERIFIED",
+      "files": [
+        "booking_khach_san/includes/booking-management-functions.php",
+        "booking_khach_san/includes/physical-room-functions.php",
+        "booking_khach_san/admin/dat-phong/index.php",
+        "booking_khach_san/admin/includes/ha-views/booking.php"
+      ],
+      "summary": "Wired transitionManagedBookingStatus() with SAVEPOINT atomicity + boInspectBookingPhysicalCheckInReadiness() and boReleasePhysicalRoomsOnCheckOut(). Checking in (da_nhan_phong) on a hotel with active PHONG inventory automatically promotes full dang_gan pre-assignments to dang_o/OCCUPIED or blocks with HTTP 409 physical_room_assignment_required + redirect_url to check-in-out.php. Checking out (da_tra_phong) from any admin view always invokes boReleasePhysicalRoomsOnCheckOut(), releasing PHAN_PHONG_LUUTRU -> da_tra and PHONG OCCUPIED -> CLEANING with zero orphaned rooms."
+    },
+    "PMS-BUG-02": {
+      "severity": "P1",
+      "status": "FIXED_AND_TX_VERIFIED",
+      "files": [
+        "booking_khach_san/includes/physical-room-functions.php",
+        "booking_khach_san/admin/dat-phong/check-in-out.php",
+        "booking_khach_san/admin/phong/index.php"
+      ],
+      "summary": "Added boPreAssignPhysicalRoomsForBooking() (writes PHAN_PHONG_LUUTRU Trang_Thai='dang_gan' with date-interval, LC#96, and maintenance guards + dual LICHSU_LUUTRU/SECURITY_AUDIT_LOG logging) and front-desk pre-assignment UI on confirmed bookings in check-in-out.php. Fixed boAssignPhysicalRoomsAtCheckIn() to subtract already-active dang_o rows when validating expectedQty and seamlessly promote dang_gan -> dang_o + OCCUPIED. Added Floor (Tang) & Zone (Khu_Vuc) filter dropdowns plus soft inventory warning banner when active PHONG count exceeds LOAI_PHONG.So_Luong_Phong in admin/phong/index.php."
+    },
+    "PMS-BUG-03": {
+      "severity": "P1",
+      "status": "FIXED_AND_TX_VERIFIED",
+      "files": [
+        "booking_khach_san/includes/physical-room-functions.php"
+      ],
+      "summary": "Added unified boFindPhysicalRoomAssignmentConflict() and updated availability/assignment/transfer SQL queries to JOIN DATPHONG with strict date-interval overlap (dp.Ngay_Nhan_Phong < :co_bound AND dp.Ngay_Tra_Phong > :ci) PLUS bidirectional same-day Late Checkout #96 turnover conflict detection and overdue in-house dang_o guard."
+    },
+    "PMS-BUG-04": {
+      "severity": "P1",
+      "status": "FIXED_AND_TX_VERIFIED",
+      "files": [
+        "booking_khach_san/includes/physical-room-functions.php",
+        "booking_khach_san/includes/booking-ops-functions.php",
+        "booking_khach_san/xu-ly-gia-han-phong.php"
+      ],
+      "summary": "Added boAssertAssignedPhysicalRoomsConflictFreeForDates() locking actively assigned PHONG rows (dang_gan/dang_o) and blocking stay extensions (boApproveStayExtensionRequest, xu-ly-gia-han-phong.php) and date changes (executeBookingDateChange, boApproveDateChangeRequest) whenever PHONG_BAO_TRI_LICH or another booking's PHAN_PHONG_LUUTRU conflicts on the new stay interval."
+    },
+    "PMS-BUG-05": {
+      "severity": "P2",
+      "status": "FIXED_AND_TX_VERIFIED",
+      "files": [
+        "booking_khach_san/includes/physical-room-functions.php",
+        "booking_khach_san/includes/booking-ops-functions.php",
+        "booking_khach_san/includes/booking-management-functions.php"
+      ],
+      "summary": "Added boReleasePreAssignedPhysicalRoomsOnCancel() and wired it into executeBookingCancellation(), executeNoShowHandling(), and rejectManagedBooking() so any dang_gan rows transition cleanly to da_huy with audit logging."
+    },
+    "PMS-BUG-06": {
+      "severity": "P2",
+      "status": "FIXED_AND_TX_VERIFIED",
+      "files": [
+        "booking_khach_san/includes/physical-room-functions.php",
+        "booking_khach_san/includes/booking-management-functions.php",
+        "booking_khach_san/admin/dat-phong/check-in-out.php",
+        "booking_khach_san/admin/dat-phong/index.php",
+        "booking_khach_san/admin/includes/ha-views/booking.php"
+      ],
+      "summary": "boReleasePhysicalRoomsOnCheckOut() now computes unpaid CHI_PHI_PHAT_SINH_LUUTRU (chua_thanh_toan) server-side, returns HTTP 409 unpaid_incidentals_confirmation_required unless confirm_unpaid_incidentals=1 is explicitly acknowledged, and logs unpaid incidental balances into LICHSU_LUUTRU & SECURITY_AUDIT_LOG. Exposed explicit confirmation checkboxes across check-in-out.php, admin/dat-phong/index.php, and ha-views/booking.php."
+    },
+    "PMS-BUG-07": {
+      "severity": "P2",
+      "status": "FIXED_AND_VERIFIED",
+      "files": [
+        "booking_khach_san/admin/dat-phong/index.php"
+      ],
+      "summary": "Removed dead broken inline stay-extension SQL fallback branch reading undefined $nb['gia']; extension approval unconditionally uses boApproveStayExtensionRequest()."
+    },
+    "PMS-BUG-08": {
+      "severity": "P2",
+      "status": "FIXED_AND_TX_VERIFIED",
+      "files": [
+        "booking_khach_san/includes/physical-room-functions.php"
+      ],
+      "summary": "boTransferPhysicalRoomDuringStay() now validates remaining-night PHONG_TON availability on target room type for cross-type transfers (La_Nang_Hang_Mien_Phi=1) and records explicit old/new Ma_Loai_Phong delta in LICHSU_LUUTRU (Hanh_Dong='room_change') and SECURITY_AUDIT_LOG."
+    },
+    "PMS-BUG-09": {
+      "severity": "P1",
+      "status": "FIXED_AND_TX_VERIFIED",
+      "files": [
+        "booking_khach_san/includes/physical-room-functions.php",
+        "booking_khach_san/includes/inventory-functions.php",
+        "booking_khach_san/cron_extend_rolling_calendar.php",
+        "booking_khach_san/admin/phong/index.php"
+      ],
+      "summary": "boSchedulePhysicalRoomMaintenance() / boCreatePhysicalRoomMaintenanceBlock() checks Late Checkout #96 same-day turnover conflicts via boFindPhysicalRoomAssignmentConflict(). executeRollingInventoryExtension() initializes So_Phong_Bao_Tri and So_Phong_Con_Trong from active PHONG_BAO_TRI_LICH counts. Added boSyncActiveMaintenanceRoomStatuses() wired into cron_extend_rolling_calendar.php and admin/phong/index.php."
+    },
+    "PMS-BUG-10": {
+      "severity": "P1",
+      "status": "FIXED_AND_TX_VERIFIED",
+      "files": [
+        "booking_khach_san/includes/service-functions.php",
+        "booking_khach_san/admin/dat-phong/check-in-out.php"
+      ],
+      "summary": "Added boGetHotelVerifiedInStayCatalogServices() and boAddInStayCatalogService() plus front-desk verified KHACHSAN_DICHVU selector UI in check-in-out.php. Autofills verified price/unit, records into stay incidental folio CHI_PHI_PHAT_SINH_LUUTRU with strict OTA GMV/commission isolation (DATPHONG.Tong_Tien unchanged), and logs to BOTH LICHSU_LUUTRU and SECURITY_AUDIT_LOG."
+    },
+    "PMS-BUG-11": {
+      "severity": "P1",
+      "status": "FIXED_AND_VERIFIED",
+      "files": [
+        "booking_khach_san/admin/dat-phong/check-in-out.php",
+        "booking_khach_san/includes/booking-ops-functions.php"
+      ],
+      "summary": "Added 'Phụ thu trả phòng muộn' to $allowedCats and UI dropdown; added safe edit_incidental_charge and void_incidental_charge actions (zero-DDL accounting-safe void preserving row with [ĐÃ HỦY] tag, So_Tien=0, Trang_Thai='mien_phi') with clean handling in boGetBookingIncidentalCharges()."
+    },
+    "PMS-BUG-12": {
+      "severity": "P2",
+      "status": "FIXED_AND_VERIFIED",
+      "files": [
+        "booking_khach_san/in-phieu-dat-phong.php"
+      ],
+      "summary": "Upgraded in-phieu-dat-phong.php with sequential folio/receipt code FO-YYYY-<Ma_Dat_Phong>, partner Ma_So_Thue & VAT/service-fee breakdown & formal note, itemized THANHTOAN + HOANTIEN payment ledger table, and accurate remaining counter balance (incRemainingCounter = billable incidentals - paid_at_desk incidentals)."
+    },
+    "PMS-BUG-13a": {
+      "severity": "P1",
+      "status": "FIXED_AND_VERIFIED",
+      "files": [
+        "booking_khach_san/admin/dat-phong/check-in-out.php"
+      ],
+      "summary": "Added boCicoAuditIncidentalMutation() writing BOTH LICHSU_LUUTRU and SECURITY_AUDIT_LOG on every incidental charge add, payment-status update, edit, and void action. (Part 13b in admin/khach-san/bao-cao.php is owned by bc178-w2-admin-ops.)"
+    }
+  },
+  "vnpay_hardening_and_tx_harness": {
+    "VNP-GAP-01": {
+      "status": "FIXED_AND_VERIFIED",
+      "file": "booking_khach_san/includes/vnpay-functions.php",
+      "summary": "Removed unreachable legacy $isLateAfterAutoExpire auto-reacquire dead branch below Criterion 9 guard; boGuardLateVnpayCallbackAfterHoldRelease() is now the sole unambiguous policy for late callbacks after hold expiry/release."
+    },
+    "VNP-GAP-02": {
+      "status": "FIXED_AND_TX_VERIFIED",
+      "file": "booking_khach_san/includes/vnpay-functions.php",
+      "summary": "Wrapped inspectVnpayReturn() failed/cancelled update with boReconcileLockState() + SAVEPOINT-safe transaction + canonical DATPHONG -> THANHTOAN FOR UPDATE locking (honoring IPN race wins if already thanh_cong)."
+    },
+    "VNP-GAP-03": {
+      "status": "INFO_DOCUMENTED",
+      "summary": "Intentional C4 20-minute IPN reconciliation grace window (BO_HOLD_IPN_RECONCILE_GRACE_MINUTES=20) preserved so PHONG_TON is released at max(Thoi_Han_Giu_Cho, tx_created+20m) without racing slow IPNs."
+    },
+    "VNP-GAP-04": {
+      "status": "FIXED_AND_VERIFIED",
+      "files": [
+        "booking_khach_san/includes/vnpay-functions.php",
+        "booking_khach_san/vnpay-ipn.php",
+        "booking_khach_san/vnpay-return.php",
+        "booking_khach_san/vnpay-query-status.php"
+      ],
+      "summary": "Added boMaskVnpayClientIpForLog() (subnet mask + salted short hash) and applied boMaskHoldPii(..., 'txn_ref'/'trans_no') + masked client IP across vnpay-ipn.php, vnpay-return.php, and vnpay-query-status.php logs."
+    },
+    "VNP-GAP-05": {
+      "status": "PASS_ROLLED_BACK_TX_VERIFIED",
+      "live_querydr_probes_sent": 0,
+      "live_public_ipn_and_querydr99_status": "BLOCKED_EXTERNAL (honestly preserved; 0 external probes sent)",
+      "tx_harness_scenarios": {
+        "scenario_1_hmac_and_rsp97_invalid_hash": { "passed": true, "RspCode": "97" },
+        "scenario_2_rsp04_tampered_amount": { "passed": true, "RspCode": "04" },
+        "scenario_3_rsp00_then_rsp02_duplicate_idempotency": { "passed": true, "RspCode_sequence": ["00", "02"] },
+        "scenario_4_resp24_cancelled_ipn_and_return": {
+          "passed": true,
+          "ipn_tx_status": "that_bai",
+          "return_tx_status": "that_bai",
+          "return_status": "cancelled",
+          "booking_remains_retryable": true
+        },
+        "scenario_5_criterion9_late_callback_after_expired_hold": {
+          "passed": true,
+          "RspCode": "00",
+          "late_callback_guarded": true,
+          "silent_overwrite_blocked": true,
+          "dp_status_preserved": "da_huy",
+          "phong_ton_unchanged": true,
+          "alert_recorded_in_db": true,
+          "lich_su_giu_phong_rows": 1
+        }
+      }
+    }
+  },
+  "unified_4state_capacity_layers_5_6_7": {
+    "layer_5_checkout_and_booking_request": {
+      "files": [
+        "booking_khach_san/dat-phong.php",
+        "booking_khach_san/includes/booking-request-functions.php",
+        "booking_khach_san/yeu-cau-dat-phong.php"
+      ],
+      "summary": "dat-phong.php strictly requires VERIFIED_FIT (allow_instant_booking=true). brFetchRoom() selects Tong_Suc_Chua_Toi_Da & Trang_Thai_Mo_Ban; brValidateInput() removes NULL->1 adult and NULL->2 child fabrication, delegates to boClassifyRoomCapacityFit(), blocks provable NOT_FIT, and allows CONDITIONAL_FIT/UNKNOWN_CAPACITY consultation requests with explicit capacity_fit_state & requires_adult_limit_confirmation metadata persisted cleanly via brCreateRequest(). Removed fragile regex error-stripping hack in yeu-cau-dat-phong.php and rendered honest 4-state badges."
+    },
+    "layer_6_server_booking_and_inventory_validation": {
+      "files": [
+        "booking_khach_san/includes/inventory-functions.php",
+        "booking_khach_san/includes/multiroom-booking-functions.php",
+        "booking_khach_san/xu-ly-dat-phong.php"
+      ],
+      "summary": "checkRoomCapacityById() selects Tong_Suc_Chua_Toi_Da & Trang_Thai_Mo_Ban; checkRoomCapacity() delegates directly to boClassifyRoomCapacityFit() returning available=true STRICTLY when state===VERIFIED_FIT. multiroom-booking-functions.php removes max($maxA, $rawTotal) override and delegates boValidateAggregateOccupancy() to boClassifyComboCapacityFit(). xu-ly-dat-phong.php strictly enforces state===VERIFIED_FIT & allow_instant_booking===true on every booking commit."
+    },
+    "layer_7_hotel_admin_room_management": {
+      "files": [
+        "booking_khach_san/admin/loai-phong/index.php",
+        "booking_khach_san/includes/hotel-management-functions.php"
+      ],
+      "summary": "Eliminated '0 người lớn'/'Tối đa 0 khách' display on NULL-capacity rooms using boExtractRoomCapacityMeta() & boFormatRoomCapacitySummaryText(). Removed '?? 2' adult prefill trap on tham_khao edit forms; saveManagedRoomType() preserves NULL on tham_khao rooms until explicitly entered and strictly enforces explicit So_Nguoi_Lon_Toi_Da > 0 & Tong_Suc_Chua_Toi_Da >= So_Nguoi_Lon_Toi_Da on mo_ban go-live. Added granular 4-state capacity readiness breakdown (explicit_adult / total_only_conditional / unknown_capacity / invalid_mismatch) in boEvaluateHotelSellabilityChecklist() and admin/loai-phong/index.php sidebar."
+    },
+    "live_runtime_verification_cases": {
+      "LP606_3A1C_T3": { "available": false, "state": "NOT_FIT", "reason": "exceed_total" },
+      "LP607_4A1C_T4": { "available": false, "state": "NOT_FIT", "reason": "exceed_total" },
+      "KS355_LP616_4A0C_T4_A_NULL": {
+        "instant_available": false,
+        "state": "CONDITIONAL_FIT",
+        "consult_allowed": true,
+        "consult_meta_recorded": true
+      },
+      "KS355_LP613_4A0C_T2_A_NULL": { "consult_blocked": true, "state": "NOT_FIT" },
+      "KS385_LP725_2A0C_BOTH_NULL": {
+        "instant_available": false,
+        "state": "UNKNOWN_CAPACITY",
+        "consult_allowed": true
+      },
+      "layer7_save_tham_khao_preserves_null_adult": true,
+      "layer7_save_mo_ban_rejects_null_adult": true,
+      "ks355_readiness_breakdown": {
+        "total_active_rooms": 6,
+        "explicit_adult": 0,
+        "total_only_conditional": 6,
+        "unknown_capacity": 0,
+        "invalid_mismatch": 0
+      },
+      "ks385_readiness_breakdown": {
+        "total_active_rooms": 4,
+        "explicit_adult": 0,
+        "total_only_conditional": 0,
+        "unknown_capacity": 4,
+        "invalid_mismatch": 0
+      }
+    }
+  },
+  "room_photo_picker_18_groups_74_photos": {
+    "status": "PASS",
+    "files": [
+      "booking_khach_san/includes/hotel-management-functions.php",
+      "booking_khach_san/admin/loai-phong/index.php"
+    ],
+    "total_real_camera_photos": 74,
+    "canonical_groups_count": 18,
+    "separated_groups_verified": {
+      "bunk_bed": 4,
+      "sofa_bed": 4,
+      "extra_bed": 4,
+      "family_suite": 4
+    },
+    "all_18_group_counts": {
+      "single_room": 4,
+      "double_room": 5,
+      "twin_room": 5,
+      "triple_room": 4,
+      "quadruple_room": 4,
+      "family_room": 4,
+      "family_suite": 4,
+      "deluxe_room": 5,
+      "king_room": 5,
+      "queen_room": 3,
+      "connecting_room": 3,
+      "apartment": 4,
+      "villa": 4,
+      "bungalow": 4,
+      "bunk_bed": 4,
+      "sofa_bed": 4,
+      "extra_bed": 4,
+      "bathroom_standard": 4
+    }
+  },
+  "rolled_back_mariadb_tx_verification": {
+    "assertions_passed": 53,
+    "assertions_failed": 0,
+    "db_rollback_clean": true,
+    "db_diff": [],
+    "live_db_counts_pre_and_post_identical": {
+      "PHONG": 0,
+      "PHAN_PHONG_LUUTRU": 0,
+      "PHONG_BAO_TRI_LICH": 0,
+      "LICHSU_LUUTRU": 0,
+      "CHI_PHI_PHAT_SINH_LUUTRU": 0,
+      "DATPHONG": 140,
+      "DATPHONG_PHONG": 146,
+      "DATPHONG_DICHVU": 6,
+      "THANHTOAN": 139,
+      "YEU_CAU_GIA_HAN": 0,
+      "YEU_CAU_DAT_PHONG": 4,
+      "SECURITY_AUDIT_LOG": 288,
+      "LICH_SU_GIU_PHONG": 217,
+      "LOAI_PHONG": 1263
+    }
+  }
+}

@@ -6,20 +6,74 @@ $isSupportLoggedIn = function_exists('isLoggedIn') && isLoggedIn();
 $supportUserId     = $isSupportLoggedIn ? (int)currentUserId() : 0;
 $mySupportTickets  = [];
 
+$hasSupportCatCol = false;
+$hasSupportPriCol = false;
 if ($isSupportLoggedIn && $supportUserId > 0) {
     try {
         $dbSupport = (new Database())->getConnection();
+        $lhCols = [];
+        try {
+            foreach ($dbSupport->query('SHOW COLUMNS FROM LIEN_HE_HOTRO')->fetchAll(PDO::FETCH_ASSOC) as $cRow) {
+                $lhCols[strtolower((string)$cRow['Field'])] = true;
+            }
+        } catch (Throwable $ce) {
+            $lhCols = [];
+        }
+        $hasSupportCatCol = isset($lhCols['phan_loai']);
+        $hasSupportPriCol = isset($lhCols['muc_do_uu_tien']);
+        $extraSelect = '';
+        if ($hasSupportCatCol) $extraSelect .= ', Phan_Loai';
+        if ($hasSupportPriCol) $extraSelect .= ', Muc_Do_Uu_Tien';
+
         $stMyTickets = $dbSupport->prepare("
-            SELECT Ma_Ticket, Chu_De, Noi_Dung, Trang_Thai, Phan_Hoi_Nhan_Vien, Ngay_Tao, Ngay_Cap_Nhat
+            SELECT Ma_Ticket, Chu_De, Noi_Dung, Trang_Thai, Phan_Hoi_Nhan_Vien, Ngay_Tao, Ngay_Cap_Nhat{$extraSelect}
             FROM   LIEN_HE_HOTRO
             WHERE  Ma_Nguoi_Dung = :uid
             ORDER  BY Ngay_Tao DESC, Ma_Lien_He DESC
-            LIMIT  20
+            LIMIT  50
         ");
         $stMyTickets->execute([':uid' => $supportUserId]);
         $mySupportTickets = $stMyTickets->fetchAll(PDO::FETCH_ASSOC);
     } catch (Throwable $e) {
         $mySupportTickets = [];
+    }
+}
+
+if (!function_exists('boSupportTicketCategoryLabel')) {
+    function boSupportTicketCategoryLabel(?string $cat, string $ticketCode = ''): string
+    {
+        $norm = strtolower(trim((string)$cat));
+        if ($ticketCode !== '' && str_starts_with(strtoupper(trim($ticketCode)), 'PRV-')
+            && in_array($norm, ['', 'chung', 'general', 'khac', 'other'], true)) {
+            return 'Dữ liệu cá nhân (PDPL)';
+        }
+        return match ($norm) {
+            'chung', 'general'                       => 'Chung / Hỗ trợ',
+            'dat_phong', 'booking'                   => 'Đặt phòng',
+            'thanh_toan', 'payment'                  => 'Thanh toán',
+            'hoan_tien', 'doi_ngay_huy', 'refund'    => 'Hoàn tiền / Hủy phòng',
+            'hoa_don', 'invoice'                     => 'Hóa đơn & Chứng từ',
+            'du_lieu_ca_nhan', 'pdpl_privacy', 'pdpl' => 'Dữ liệu cá nhân (PDPL)',
+            'ky_thuat', 'technical'                  => 'Kỹ thuật',
+            'khieu_nai', 'complaint'                 => 'Khiếu nại',
+            'doi_tac', 'partner'                     => 'Đối tác khách sạn',
+            'khac', 'other'                          => 'Khác',
+            ''                                       => '',
+            default                                  => trim((string)$cat),
+        };
+    }
+}
+
+if (!function_exists('boSupportTicketPriorityMeta')) {
+    function boSupportTicketPriorityMeta(?string $pri): ?array
+    {
+        return match (strtolower(trim((string)$pri))) {
+            'khan_cap', 'urgent' => ['label' => 'Khẩn cấp', 'bg' => '#FEF2F2', 'color' => '#B91C1C', 'border' => '#FECACA'],
+            'cao', 'high'        => ['label' => 'Ưu tiên cao', 'bg' => '#FFF7ED', 'color' => '#C2410C', 'border' => '#FED7AA'],
+            'trung_binh', 'normal' => ['label' => 'Bình thường', 'bg' => '#F8FAFC', 'color' => '#475569', 'border' => '#CBD5E1'],
+            'thap', 'low'        => ['label' => 'Thấp', 'bg' => '#F1F5F9', 'color' => '#64748B', 'border' => '#CBD5E1'],
+            default              => null,
+        };
     }
 }
 
@@ -345,24 +399,51 @@ $faqs = [
                         <thead>
                             <tr>
                                 <th>Mã ticket</th>
-                                <th>Chủ đề</th>
+                                <th>Chủ đề &amp; Nội dung</th>
                                 <th>Trạng thái</th>
-                                <th>Ngày gửi</th>
+                                <th>Thời gian</th>
                                 <th>Phản hồi từ BookingOne</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php foreach ($mySupportTickets as $tk):
-                                $tkMeta = boSupportTicketStatusMeta((string)($tk['Trang_Thai'] ?? 'moi'));
+                                $tkMeta    = boSupportTicketStatusMeta((string)($tk['Trang_Thai'] ?? 'moi'));
                                 $tkCreated = !empty($tk['Ngay_Tao']) ? date('d/m/Y H:i', strtotime((string)$tk['Ngay_Tao'])) : '—';
-                                $tkReply = trim((string)($tk['Phan_Hoi_Nhan_Vien'] ?? ''));
+                                $tkUpdated = !empty($tk['Ngay_Cap_Nhat']) ? date('d/m/Y H:i', strtotime((string)$tk['Ngay_Cap_Nhat'])) : '';
+                                $tkReply   = trim((string)($tk['Phan_Hoi_Nhan_Vien'] ?? ''));
+                                $tkBody    = trim((string)($tk['Noi_Dung'] ?? ''));
+                                $tkIsLong  = (mb_strlen($tkBody, 'UTF-8') > 140);
+                                $tkCatLbl  = $hasSupportCatCol ? boSupportTicketCategoryLabel($tk['Phan_Loai'] ?? null, (string)($tk['Ma_Ticket'] ?? '')) : '';
+                                $tkPriMeta = $hasSupportPriCol ? boSupportTicketPriorityMeta($tk['Muc_Do_Uu_Tien'] ?? null) : null;
                             ?>
                             <tr>
                                 <td><span class="bo-ticket-code"><?= e((string)$tk['Ma_Ticket']) ?></span></td>
                                 <td>
                                     <strong><?= e((string)$tk['Chu_De']) ?></strong>
-                                    <?php if (!empty($tk['Noi_Dung'])): ?>
-                                    <div style="font-size:12px;color:#475569;margin-top:3px"><?= e(mb_strimwidth((string)$tk['Noi_Dung'], 0, 140, '…', 'UTF-8')) ?></div>
+                                    <?php if ($tkCatLbl !== '' || $tkPriMeta !== null): ?>
+                                    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">
+                                        <?php if ($tkCatLbl !== ''): ?>
+                                        <span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE">
+                                            <?= e($tkCatLbl) ?>
+                                        </span>
+                                        <?php endif; ?>
+                                        <?php if ($tkPriMeta !== null): ?>
+                                        <span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:<?= e($tkPriMeta['bg']) ?>;color:<?= e($tkPriMeta['color']) ?>;border:1px solid <?= e($tkPriMeta['border']) ?>">
+                                            <?= e($tkPriMeta['label']) ?>
+                                        </span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <?php endif; ?>
+                                    <?php if ($tkBody !== ''): ?>
+                                        <?php if ($tkIsLong): ?>
+                                        <div style="font-size:12px;color:#475569;margin-top:4px"><?= e(mb_strimwidth($tkBody, 0, 140, '…', 'UTF-8')) ?></div>
+                                        <details style="margin-top:4px;font-size:12px">
+                                            <summary style="cursor:pointer;color:#0064D2;font-weight:600">Xem toàn bộ nội dung</summary>
+                                            <div style="margin-top:5px;padding:8px 10px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;color:#1E293B;white-space:pre-line;line-height:1.5"><?= e($tkBody) ?></div>
+                                        </details>
+                                        <?php else: ?>
+                                        <div style="font-size:12px;color:#475569;margin-top:4px;white-space:pre-line"><?= e($tkBody) ?></div>
+                                        <?php endif; ?>
                                     <?php endif; ?>
                                 </td>
                                 <td>
@@ -370,10 +451,18 @@ $faqs = [
                                         <?= e($tkMeta['label']) ?>
                                     </span>
                                 </td>
-                                <td style="white-space:nowrap;color:#475569"><?= e($tkCreated) ?></td>
+                                <td style="white-space:nowrap;color:#475569;font-size:12.5px">
+                                    <div>Gửi: <?= e($tkCreated) ?></div>
+                                    <?php if ($tkUpdated !== '' && $tkUpdated !== $tkCreated): ?>
+                                    <div style="color:#64748B;font-size:11.5px;margin-top:2px">Cập nhật: <?= e($tkUpdated) ?></div>
+                                    <?php endif; ?>
+                                </td>
                                 <td>
                                     <?php if ($tkReply !== ''): ?>
-                                    <div class="bo-ticket-reply"><?= e($tkReply) ?></div>
+                                    <div class="bo-ticket-reply" style="white-space:pre-line"><?= e($tkReply) ?></div>
+                                    <?php if ($tkUpdated !== ''): ?>
+                                    <div style="font-size:11px;color:#64748B;margin-top:4px">Thời điểm phản hồi/cập nhật: <?= e($tkUpdated) ?></div>
+                                    <?php endif; ?>
                                     <?php else: ?>
                                     <span class="bo-ticket-pending">Đang chờ nhân viên hỗ trợ phản hồi</span>
                                     <?php endif; ?>

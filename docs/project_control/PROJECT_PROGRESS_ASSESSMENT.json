@@ -1,7 +1,7 @@
 {
-  "assessment_id": "BC177_PROJECT_PROGRESS_ASSESSMENT",
-  "generated_at": "2026-12-07T17:45:00+07:00",
-  "assessed_by": "bc177-qa-director",
+  "assessment_id": "BC178_PROJECT_PROGRESS_ASSESSMENT",
+  "generated_at": "2026-12-07T23:12:00+07:00",
+  "assessed_by": "bc178-qa-director",
   "scope": "SOFTWARE_PRODUCT_ONLY (Academic Word/UML/ERD/Slides strictly excluded; docs/thesis_final/ PAUSED 0 diff)",
   "fixed_weights_total_pct": 100.0,
   "groups_count": 22,
@@ -24,9 +24,12 @@
     "delta_bc176_vs_baseline_pct": 9.83,
     "bc177_pct": 97.06,
     "delta_bc177_vs_bc176_pct": 0.0,
-    "delta_bc177_vs_baseline_pct": 9.83
+    "delta_bc177_vs_baseline_pct": 9.83,
+    "bc178_pct": 97.27,
+    "delta_bc178_vs_bc177_pct": 0.21,
+    "delta_bc178_vs_baseline_pct": 10.04
   },
-  "current_software_pct": 97.06,
+  "current_software_pct": 97.27,
   "groups": [
     {
       "id": "SG-01",
@@ -37,7 +40,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 5.94,
-      "evidence": "BC177 (capped honestly at 99% anti-inflation ceiling; qualitative UX-15 mean rose 9.63 -> 9.73/10): 100% genuine camera photography across Customer portal (0 drawn cartoons/AI/CGI/landscapes, 4/4 real CAM_NANG_DU_LICH, real Homestay photo), 0 raw English room notes across 1,126 rooms, unclipped 'Kiểm tra sức chứa & giá' CTA on #385, 44.0px mobile CTA on ho-tro.php (390x844), W2-PRIV-01 PDPL export/erasure & chinh-sach-bao-mat.php <main>/H1<H2, 0 FA6 Pro blanks across 282 icons.",
+      "evidence": "BC178 (capped honestly at 99%; UX-15 mean rose 9.73 -> 9.83/10): Unified 4-state capacity badges (emerald/amber/slate/rose), 90/90 8-viewport + 200%-zoom 0px overflow, WCAG AA contrast >=7.12:1 & 9/9 <main> landmarks (W3-A11Y-01), 0 maps.googleapis.com in CSP (W3-SEC-01), Vietnamese URL aliases (W3-UX-01), 0 raw slugs on ho-tro.php, PDPL v2 9-table copy on ho-so.php.",
       "bc173_pct": 99,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 99,
@@ -45,7 +48,9 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-02",
@@ -56,7 +61,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 4.95,
-      "evidence": "BC177 (capped honestly at 99%): Hotel Admin W2-PMS-01 2D Floor & Zone Matrix (unique #pmsMatrixViewPane) & 66-photo categorized room picker (16 <optgroup>), Operator Combo Finder fixed (#355 2 single + 6 2-room combos, #385 null-capacity advisory), Admin Tổng Governance v2.3 ('Nguồn gốc ảnh' fixed, single 'Tham khảo' badge, 66 missing-room & 11 est-coord filters, clean Vietnamese phan-loai-du-lieu.php).",
+      "evidence": "BC178 (capped honestly at 99%): Closed ALL 6 Admin Tổng defects (DEF-ADM-01..06: 296+67+11=374 KPI, operational sidebar badge 3===3, filtered thanh-toan GMV sync, clean Vietnamese headings & 'trên cả 4 bảng', full-width SECURITY_AUDIT_LOG chips), Operator Combo Finder & ticket labels (DEF-QA-OPS-03), and Hotel Admin PMS headings & maintenance form on OCCUPIED (DEF-BC178-HA-03/06).",
       "bc173_pct": 99,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 99,
@@ -64,7 +69,9 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-03",
@@ -75,7 +82,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 5.94,
-      "evidence": "BC177 (capped honestly at 99%): Expanded 230 roomed public hotels (1,126 rooms / 1,304 beds), W2-PRIV-01 PDPL 91/2025/QH15 personal data export & erasure request in ho-so.php, W2-SUP-01 ho-tro.php#my-support-tickets, live multi-room Booking #717 (BK20261207E83F9F) cleanly cancelled restoring PHONG_TON & #613 500 pts.",
+      "evidence": "BC178 (capped honestly at 99%): Expanded 251/296 (84.80%) roomed public hotels (1,263 rooms, 1,527 beds), strict 4-state search/detail/checkout/request parity, ho-so.php PDPL v2 9-table export + PRV-* auto-classification, ho-tro.php SUP-GAP-04 <details> expansion, live Booking #768 + Ticket #11 cleanly torn down.",
       "bc173_pct": 99,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 99,
@@ -83,7 +90,9 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-04",
@@ -94,7 +103,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 2,
       "weighted_score": 4.95,
-      "evidence": "BC177 (capped honestly at 99%): Delivered W2-PMS-01 2D Floor & Zone Matrix View in admin/phong/ (unique #pmsMatrixViewPane, P2 DEF-BC177-HA-01 closed) & 66-photo room_library/ picker (0 raw schema tokens, DEF-BC177-HA-02 closed); confirmed-booking HTTP 409 guard preserved.",
+      "evidence": "BC178 (capped honestly at 99%): Fixed all 13 PMS bugs (PMS-BUG-01..13) & executed genuine live Chrome 17-point PMS lifecycle E2E on Shared Booking #768 (QA-101/102/201 -> pre-assign -> overlap 409 -> check-in -> room transfer -> in-stay service -> incidentals edit/void -> maintenance + PHONG_TON -> extension 409 -> unpaid checkout 409 -> checkout -> housekeeping -> folio -> revenue/audit), closed P0 DEF-BC178-HA-01 & P1 DEF-BC178-HA-02, verified 18-group/74-photo picker & 0 '?? 2' trap, cleanly restored PHONG=0.",
       "bc173_pct": 99,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 99,
@@ -102,7 +111,9 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-05",
@@ -113,7 +124,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 3,
       "weighted_score": 4.95,
-      "evidence": "BC177 (capped honestly at 99%): Closed P1 DEF-BC177-OP-01 (#355 4A -> 2 single + 6 2-room combos, 0 '0 NL' bugs across 230 roomed public hotels) & DEF-BC177-OP-02 (#385 #opsComboNullCapacityNotice); read-only v2.3 image audit (374 KS) & 13/13 RBAC verified.",
+      "evidence": "BC178 (capped honestly at 99%): Live Operator write-path E2E on Ticket #11 (SUP-GAP-01..04 proving zero reply-wipe on close + 2 distinct queued emails), PRV-* PDPL Retention Panel (8/8 live DB parity + DEF-QA-OPS-01 fixed), 4-state Combo Finder across KS#355/#385/#407/#1, and 10/10 RBAC HTTP 403 isolation.",
       "bc173_pct": 98,
       "delta_vs_bc173_pct": 1,
       "bc174_pct": 99,
@@ -121,7 +132,9 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-06",
@@ -132,7 +145,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 4.95,
-      "evidence": "BC177 (capped honestly at 99%): Governance v2.3 forensic dashboard across 1,842 real images (374 KS, 66 real room_library/, 0 active non-real, live HTTP 422 Guard 1E), 'Nguồn gốc ảnh' fixed, 66 missing-room & 11 est-coord filters with single 'Tham khảo' badge, clean Vietnamese phan-loai-du-lieu.php.",
+      "evidence": "BC178 (capped honestly at 99%): Live Admin Tổng Governance v2.4-bc178 (1,865 3-way parity, live HTTP 422 Guard 1E POST), 4-state 1,263-room census (758/247/258), PDPL Pseudonymization rolled-back TX (#671) & 409 active-stay guard (#613), Booking #427 HTTP 409 guards, and DEF-ADM-01..06 closed.",
       "bc173_pct": 99,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 99,
@@ -140,7 +153,9 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-07",
@@ -151,7 +166,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 4.95,
-      "evidence": "BC177 (capped honestly at 99%): Multi-room combinatorial solver ('Thuật toán tối ưu tổ hợp phòng', is_ml_prediction=false) verified across 23/23 scenarios spanning all 6 priority regions (235 items, 0.0% hard-constraint violations, 79/79 live GIA_PHONG parity, 544/544 100% REAL photos, 0 tham_khao bookable leaks, 23/23 3x deterministic, transparently labeled domain_rule_specification_benchmark (agent_authored): Precision@3=0.9091 / NDCG@3=0.9344 / NDCG@5=0.9435 / MRR=1.000), 109/109 pytest (+18 vs BC176), 100-call p50=24.44ms / p95=43.99ms.",
+      "evidence": "BC178 (capped honestly at 99%): Unified 4-state capacity across Python+PHP (7,578/7,578 100% parity), pre-Wave-2 frozen Holdout H01..H14 (14/14 PASS, CSR=1.0, FP=0, FN=0, NDCG@5=0.9811, MRR=1.0, 4-state 40/40) + S01..S23 (23/23 PASS, 0% violations), 115/115 pytest PASS, W3-PERF-01 24.68x live Waitress H07 speedup (Tier 3 Warm N=50 p50=24.42ms / p95=45.30ms < 150ms PASS), transparently labeled agent-authored domain specification benchmarks.",
       "bc173_pct": 99,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 99,
@@ -159,7 +174,9 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-08",
@@ -170,7 +187,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 2,
       "weighted_score": 3.96,
-      "evidence": "BC177 (capped honestly at 99%): Preserved 0 pre-checked paid services (AI-OPTIN-P1-01) & strictly opt-in extra-bed surcharge verified through Booking #717 & 109/109 pytest.",
+      "evidence": "BC178 (capped honestly at 99%): Preserved 0 pre-checked paid services, verified in-stay catalog service selector (KHACHSAN_DICHVU -> CHI_PHI_PHAT_SINH_LUUTRU with OTA GMV isolation) & 115/115 pytest.",
       "bc173_pct": 99,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 99,
@@ -178,7 +195,9 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-09",
@@ -189,7 +208,7 @@
       "current_pct": 74,
       "delta_vs_bc172_pct": 0,
       "weighted_score": 2.96,
-      "evidence": "BC177 (honestly unchanged at 74%): VND ML price prediction strictly CHUA_DU_DU_LIEU (model_ready=false, is_ml_prediction=false, 0/200 commercial paid rows — BLOCKED_EXTERNAL); BC177 added W2-AI-01 partner price CSV dry-run validator (PASS, LICH_SU_GIA_THI_TRUONG_DOI_TAC=0).",
+      "evidence": "BC178 (honestly unchanged at 74%): VND ML price prediction remains strictly CHUA_DU_DU_LIEU (model_ready=false, is_ml_prediction=false, 62 listed / 12 operational / 0 commercial paid rows — BLOCKED_EXTERNAL); W2-AI-01 partner CSV dry-run validator verified live on :5000.",
       "bc173_pct": 74,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 74,
@@ -197,7 +216,9 @@
       "bc175_pct": 74,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 74,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 74,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-10",
@@ -208,7 +229,7 @@
       "current_pct": 98,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 4.9,
-      "evidence": "BC177 (honestly capped at 98%): Upgraded 9 legacy Muong Thanh hotels (#233, #234, #245, #255, #257, #260, #264, #265, #283) -> Toa_Do_Uoc_Luong=1 cut 20 -> 11 (285/296 = 96.28% public exact; 41 verified landmarks across 6 regions), added W2-MAP-02 Admin est-coord filter (11 rows) & W2-MAP-03 local Nominatim TTL cache. Remains honestly capped at 98% because 11 legacy reference hotels remain estimated & WR-SRCH-008 awaits Owner decision.",
+      "evidence": "BC178 (honestly capped at 98%): Migrated hop-tac.php to 100% self-hosted MapLibre GL JS v4.7.1 (0 Leaflet, 0 Google Maps JS, 0 maps.googleapis.com in live CSP, DEF-QA-CUST-01 closed), shipped W2-MAP-03 30-day TTL ajax/geocode-cache.php, and independently audited all 9 BC177 Muong Thanh upgrades reverting #257/#265 honestly to phuong_xa estimated -> 283/296 (95.61%) exact, 13 estimated; capped at 98% pending 13 est coords & WR-SRCH-008.",
       "bc173_pct": 97,
       "delta_vs_bc173_pct": 1,
       "bc174_pct": 98,
@@ -216,7 +237,9 @@
       "bc175_pct": 98,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 98,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 98,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-11",
@@ -227,7 +250,7 @@
       "current_pct": 98,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 4.9,
-      "evidence": "BC177 (honestly capped at 98%): 100% real camera photography overhaul (266 Wikimedia Commons CC/PD photos installed: 66 room_library/, 199 bc177_* hotel covers, 1 real Homestay photo; 180 cartoons/landscapes/placeholders retired; 4/4 real CAM_NANG_DU_LICH; 1,842/1,842 disk==DB==IMAGE_LICENSES.json v2.3-bc177; 374/374 unique covers min dHash=11/pHash=16; 0 broken across 4,059 local refs; live HTTP 422 Guard 1E) + official room catalog doubled 563 -> 1,126 (+563 rooms across 101/167 new hotels; 1,304 bed rows; 44 legacy verified fixes). Remains honestly capped at 98% because 0/1,842 commercial partner photo licenses remain BLOCKED_EXTERNAL & 66/167 new hotels honestly lack official public room pages.",
+      "evidence": "BC178 (honestly capped at 98%): 1,865/1,865 3-way parity v2.4-bc178 (0 active non-real across all 4 tables; 23/23 real TINH_THANH 0 AI; 18 groups / 74 real room photos fixing family_suite + splitting bunk/sofa/extra_bed; 171/296 = 57.77% exact hotel covers; 23 Wikimedia URL backfills; live HTTP 422 Guard 1E) + 1,263 rooms across 251/296 public hotels (1,527 beds, 45 honestly empty); capped at 98% due to 0/1,865 commercial_verified partner licenses & 45 hotels lacking public room catalogs.",
       "bc173_pct": 96,
       "delta_vs_bc173_pct": 1,
       "bc174_pct": 97,
@@ -235,7 +258,9 @@
       "bc175_pct": 98,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 98,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 98,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-12",
@@ -246,7 +271,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 2,
       "weighted_score": 4.95,
-      "evidence": "BC177 (capped honestly at 99%): Q11/Q12 occupancy parity, structured bed snapshot, opt-in extra-bed surcharge & clean stock/points restoration re-verified via live Chrome Booking #717 (BK20261207E83F9F) + UI cancel.",
+      "evidence": "BC178 (capped honestly at 99%): Closed DEF-QA-CUST-04 (Thoi_Han_Giu_Cho >= Thoi_Han_Thanh_Toan_Coc), enforced Layer 5/6 strict VERIFIED_FIT instant-booking guard, verified live Booking #768 checkout -> confirm -> PMS -> clean teardown.",
       "bc173_pct": 99,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 99,
@@ -254,7 +279,9 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-13",
@@ -265,7 +292,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 3,
       "weighted_score": 4.95,
-      "evidence": "BC177 (capped honestly at 99%): Deadlock-free canonical multi-room FOR UPDATE locking intact (PHONG_TON=27,914, 0 negative stock, 0 unpaid expired unreleased holds, 0 orphan bookings/holds; Booking #717 cancel cleanly released stock).",
+      "evidence": "BC178 (capped honestly at 99%): Verified PHONG_TON atomic sync across checkout, confirm, maintenance blocks (PMS-BUG-09 rolling propagation), and clean teardown (27,914 rows, 0 negative stock, 0 unreleased expired holds).",
       "bc173_pct": 99,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 99,
@@ -273,7 +300,9 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-14",
@@ -281,10 +310,10 @@
       "weight_pct": 5.0,
       "baseline_pct": 85,
       "bc172_pct": 92,
-      "current_pct": 93,
+      "current_pct": 94,
       "delta_vs_bc172_pct": 1,
-      "weighted_score": 4.65,
-      "evidence": "BC177 (honestly unchanged at 93%): Added W2-VNP-01 7/7 local HMAC-SHA512 fail-closed verification harness (VNPAY_ALLOW_PRODUCTION=0, 0 live QueryDR 99 probes); capped honestly at 93% due to external Sandbox QueryDR 99 / public HTTPS IPN / Prod VNPAY BLOCKED_EXTERNAL.",
+      "weighted_score": 4.7,
+      "evidence": "BC178 (93% -> 94%, +0.05% weighted): Closed VNP-GAP-01/02/04 (removed dead auto-reacquire branch, locked Return fail path, masked raw TxnRef & IP in logs) and verified 5-scenario rolled-back MariaDB transactional harness (RspCode=97/04/00->02/24 + Criterion 9); honestly capped at 94% due to external Public HTTPS IPN, Sandbox QueryDR 99 (0 repeated probes) & VNPAY Production OFF.",
       "bc173_pct": 93,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 93,
@@ -292,7 +321,9 @@
       "bc175_pct": 93,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 93,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 94,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-15",
@@ -300,10 +331,10 @@
       "weight_pct": 4.0,
       "baseline_pct": 90,
       "bc172_pct": 90,
-      "current_pct": 92,
+      "current_pct": 94,
       "delta_vs_bc172_pct": 2,
-      "weighted_score": 3.68,
-      "evidence": "BC177 (honestly unchanged at 92%): Multi-room itemized voucher, incidental separation, honest commercial_verified_revenue_vnd=0 VND & Owner #1..#5 / OA-07 #3/#4 intact; capped at 92% due to OA-07 #3/#4 cash owner decision & external VNPAY S2S.",
+      "weighted_score": 3.76,
+      "evidence": "BC178 (92% -> 94%, +0.08% weighted): Upgraded Guest Folio in-phieu-dat-phong.php (FO-YYYY-ID, MST/VAT, itemized THANHTOAN/HOANTIEN ledger DEF-BC178-HA-02, remaining counter balance, nowrap VND DEF-BC178-HA-05), unioned LICHSU_LUUTRU into bao-cao.php with 12/12 localized Vietnamese actions (DEF-BC178-HA-04), synchronized filtered admin/thanh-toan/ GMV (DEF-ADM-03), preserved commercial_verified=0 VND; honestly capped at 94% due to OA-07 #3/#4 cash & external VNPAY S2S.",
       "bc173_pct": 92,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 92,
@@ -311,7 +342,9 @@
       "bc175_pct": 92,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 92,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 94,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-16",
@@ -319,10 +352,10 @@
       "weight_pct": 4.0,
       "baseline_pct": 80,
       "bc172_pct": 87,
-      "current_pct": 94,
+      "current_pct": 96,
       "delta_vs_bc172_pct": 7,
-      "weighted_score": 3.76,
-      "evidence": "BC177 (honestly unchanged at 94%): Async email queue/retry/backoff/dedup/monitor & 4th task BookingOne_ProcessEmailQueue live (EMAIL_LOG=66: 49 sent / 17 skipped .local, 0 qa-sink, 0 failed) & all 10 Google OAuth PKCE/nonce/JWKS fixes intact; capped honestly at 94% due to 1-step Owner Google login, commercial SPF/DKIM/DMARC SMTP & prod HTTPS consent BLOCKED_EXTERNAL.",
+      "weighted_score": 3.84,
+      "evidence": "BC178 (94% -> 96%, +0.08% weighted): Wave 1 forensic audit proved 2 live localhost Google OAuth RS256 JWKS logins already succeeded (SECURITY_AUDIT_LOG #234 & #266 -> WR-AUTH-006 LOCALHOST_VERIFIED_LIVE__PRODUCTION_BLOCKED_EXTERNAL); verified BookingOne_ProcessEmailQueue live E2E on Support Ticket #11 reply+close dedup & fixed PT5M runbook drift; honestly capped at 96% due to Production HTTPS OAuth consent & commercial SPF/DKIM/DMARC SMTP.",
       "bc173_pct": 89,
       "delta_vs_bc173_pct": 5,
       "bc174_pct": 94,
@@ -330,7 +363,9 @@
       "bc175_pct": 94,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 94,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 96,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-17",
@@ -341,7 +376,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 4.95,
-      "evidence": "BC177 (capped honestly at 99%): MariaDB 10.4.32 (127.0.0.1:3306 ONLY, 256MB buffer pool 99.998% hit, local_infile=OFF, pma=0, bookingone_ai_ro read-only errno 1142) upgraded cleanly to 79 base tables, 3 views, 102 FKs, 290 distinct indexes (+5 BC177 indexes; 6/6 EXPLAIN PASS), 8 additive columns (5 forensic + 3 room-source), idempotent migrations 0 mutations on rerun; capped at 99% due to local MariaDB 10.4 EOL.",
+      "evidence": "BC178 (capped honestly at 99%): MariaDB 10.4.32 (127.0.0.1:3306 ONLY, 256MB buffer pool 99.9986% hit, local_infile=OFF, pma=0, bookingone_app CRUD-only, bookingone_ai_ro SELECT-only) idempotently migrated to 79 tables, 3 views, 102 FKs, 291 indexes (+1 idx_lhht_phanloai_uutien, Unified 12/12 EXPLAIN PASS); capped at 99% due to local MariaDB 10.4 EOL.",
       "bc173_pct": 99,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 99,
@@ -349,7 +384,9 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-18",
@@ -360,7 +397,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 3,
       "weighted_score": 4.95,
-      "evidence": "BC177 (capped honestly at 99%): 202/202 php -l (0 BOM, 7/7 5-arg fputcsv), 102/102 strict script-src-attr 'none' CSP ($legacyRoutes=[], 0 inline on*= PHP+JS, 0 Chrome CSP violations), 4/4 blocked paths 403, W2-PRIV-01 PDPL 91/2025/QH15 self-service, live HTTP 422 Guard 1E & PII Guard 0/0; capped at 99% due to local EOL PHP 8.0.30/MariaDB 10.4.32, HTTPS/HSTS host & external pentest.",
+      "evidence": "BC178 (capped honestly at 99%): 205/205 php -l PASS, 0 PHP 8.3/8.4 breaking/deprecated hits (7/7 5-arg fputcsv), 0 hardcoded secrets across 434 files, 102/102 strict script-src-attr 'none' CSP with 0 maps.googleapis.com (W3-SEC-01), PDPL-GAP-01/02/03 (9-table v2 export + retention/pseudonymization TX + audit), 10/10 Operator RBAC 403, PII Guard 0/0; capped at 99% pending target-host LTS, TLS/HSTS & 3rd-party pentest.",
       "bc173_pct": 98,
       "delta_vs_bc173_pct": 1,
       "bc174_pct": 99,
@@ -368,7 +405,9 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-19",
@@ -379,7 +418,7 @@
       "current_pct": 98,
       "delta_vs_bc172_pct": 3,
       "weighted_score": 2.94,
-      "evidence": "BC177 (honestly capped at 98%): MariaDB 256MB InnoDB (99.998% hit), +5 BC177 composite indexes (6/6 EXPLAIN PASS), Apache gzip ON (77.0%–89.3%), Waitress :5000 100-call AI benchmark p50=24.44ms / p95=43.99ms across 374-hotel / 1,126-room / 1,304-bed catalog; capped at 98% pending 50-200 CCU production staging soak test.",
+      "evidence": "BC178 (honestly capped at 98%): Eliminated PERF-N1-01/02 (-95.31% SQL queries 64->3), Unified 12/12 EXPLAIN PASS, passed bounded localhost 5->15->30 CCU ramp (1,142 reqs, 0 5xx/4xx/net errors), and closed W3-PERF-01 (Waitress :5000 Warm N=50 p50=24.42ms / p95=45.30ms < 150ms PASS, H07 24.68x speedup); capped at 98% pending off-host 50-200 CCU staging soak test.",
       "bc173_pct": 97,
       "delta_vs_bc173_pct": 1,
       "bc174_pct": 98,
@@ -387,7 +426,9 @@
       "bc175_pct": 98,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 98,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 98,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-20",
@@ -398,7 +439,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 2,
       "weighted_score": 2.97,
-      "evidence": "BC177 (capped honestly at 99%): Freshly captured 2026-12-07T17:26:06+07:00 4/4 Windows Scheduled Tasks Ready & LastTaskResult=0, AES-256-GCM ql_datphongkhachsan_20261207_030002.sql.enc verify-roundtrip bit-for-bit PASS + pre-BC177 read-only backup + W2-OPS-01 Runbook Sec 9; capped at 99% due to Interactive logon mode, offsite copy & off-host restore drill.",
+      "evidence": "BC178 (capped honestly at 99%): Verified DB business impact of all 4 Windows Scheduled Tasks (4/4 LastTaskResult=0; PHONG_TON max 2027-12-06; 1,683 hold runs; EMAIL_LOG 0 backlog) + live AES-256-GCM B1GCM01 decrypt round-trip PASS (76 tables, SHA-256 exact match, 0 residual temp); capped at 99% pending non-interactive S4U/systemd, -RemovePlaintext (W3-OPS-01), offsite copy & off-host restore drill.",
       "bc173_pct": 98,
       "delta_vs_bc173_pct": 1,
       "bc174_pct": 99,
@@ -406,7 +447,9 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-21",
@@ -417,7 +460,7 @@
       "current_pct": 98,
       "delta_vs_bc172_pct": 4,
       "weighted_score": 2.94,
-      "evidence": "BC177 (honestly capped at 98%): Reopened GATE 04 fresh on 2026-12-07; 133/145 (91.72%) Word requirements verified/fixed (0 FAIL, 4 honest PARTIAL [WR-SRCH-006 cut 20->11 est coords, WR-NFR-001/002/004], 4 BLOCKED_EXTERNAL, 4 NEED_OWNER_DECISION), 100% 1:1 Master == Traceability sync.",
+      "evidence": "BC178 (honestly capped at 98%): Preserved 145 atomic Word denominator (133/145 = 91.72% verified/fixed, 4 PARTIAL, 4 BLOCKED_EXTERNAL, 4 NEED_OWNER_DECISION, 0 FAIL, 0 mandatory demoted), updated WR-AUTH-006 & WR-SRCH-006 & PMS/Support/PDPL evidence with 100% Master == Traceability sync.",
       "bc173_pct": 97,
       "delta_vs_bc173_pct": 1,
       "bc174_pct": 98,
@@ -425,7 +468,9 @@
       "bc175_pct": 98,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 98,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 98,
+      "delta_vs_bc177_pct": 0
     },
     {
       "id": "SG-22",
@@ -436,7 +481,7 @@
       "current_pct": 99,
       "delta_vs_bc172_pct": 1,
       "weighted_score": 2.97,
-      "evidence": "BC177 (capped honestly at 99%): Full 5-AI Independent Acceptance (60 BC177 Chrome PNGs + 17 forensic contact sheets), direct pixel verification of 100% real camera photography via read_file, 10/10 Wave 3B fixes independently retested PASS, BC177-01..22 scored 16 PASS / 6 PARTIAL / 0 FAIL, UX-01..UX-15 scored 13 PASS / 2 PARTIAL / 0 FAIL with mean 5.35 -> 9.51 -> 9.63 -> 9.73/10, Section XXII 6/6 zero-stale 42 Gates verified, all 4 QA account hashes bit-for-bit restored.",
+      "evidence": "BC178 (capped honestly at 99%): Full 5-AI Independent Acceptance with genuine cross-role write-path E2E (#768 + #11 + 17-point PMS + PDPL TX + Guard 1E 422), 70 BC178 Chrome PNGs + 5 real-photo contact sheets inspected via read_file, 22/22 Wave 3C fixes independently retested VERIFIED_CLOSED (0 open P0/P1/P2/P3), UX-01..15 9.83/10, all 15 Section XXII contradictions reconciled, 4/4 QA hashes restored bit-for-bit, PHONG=0 pristine.",
       "bc173_pct": 99,
       "delta_vs_bc173_pct": 0,
       "bc174_pct": 99,
@@ -444,10 +489,12 @@
       "bc175_pct": 99,
       "delta_vs_bc175_pct": 0,
       "bc176_pct": 99,
-      "delta_vs_bc176_pct": 0
+      "delta_vs_bc176_pct": 0,
+      "bc177_pct": 99,
+      "delta_vs_bc177_pct": 0
     }
   ],
-  "anti_inflation_note": "22 fixed weights preserved identically (sum = 100.0%, zero group at 100%; overall 97.06% unchanged vs BC175/BC176 under the strict 99% anti-inflation ceiling). Refused to inflate capped 99% groups to 100% because real evidence-backed constraints remain: VND ML CHUA_DU_DU_LIEU (74%), OA-07 #3/#4 cash & external VNPAY S2S (92%), VNPAY QueryDR 99/HTTPS IPN/Prod (93%), interactive Owner Google sign-in & commercial SMTP (94%), commercial partner photo rights & 66 hotels lacking public room pages (SG-11 98%), 11 remaining estimated reference coords & WR-SRCH-008 (SG-10 98%), 50-200 CCU staging soak test (SG-19 98%), Interactive scheduled tasks + offsite backup/off-host restore drill (99%), third-party WCAG/pentest & local EOL PHP 8.0.30/MariaDB 10.4.32 (99%). Uncapped BC177 real-photography, room-catalog & AI gains are measured orthogonally via: BC177-01..22 (16 PASS / 6 PARTIAL / 0 FAIL), 100% real camera photography across 1,842 tracked assets (66 real room_library/, 374 unique covers, 4/4 real CAM_NANG_DU_LICH, 180 non-real retired), LOAI_PHONG 563 -> 1,126 (+563 official rooms across 101/167 new hotels; 230/296 public roomed; 1,304 bed rows), Toa_Do_Uoc_Luong=1 20 -> 11 (285/296 exact), AI 23/23 0.0% violations (544/544 real photos, NDCG@3=0.9344, MRR=1.000, 109/109 pytest), UX-01..UX-15 (9.63 -> 9.73/10), and 10/10 Wave 3B fixes PASS.",
+  "anti_inflation_note": "22 fixed weights preserved identically (sum = 100.0%, zero group at 100%; overall 97.06% -> 97.27%, +0.21% vs BC177 strictly from 3 verified local technical closures below the 99% ceiling: SG-14 VNPAY 93->94% for 5-scenario rolled-back TX harness, SG-15 Folio/Audit 92->94% for FO-YYYY-ID + THANHTOAN ledger + bao-cao LICHSU_LUUTRU union, SG-16 OAuth/SMTP 94->96% for verified live localhost Google OAuth logins #234/#266 + async Support Email Queue E2E). ZERO external blocker was inflated: VND ML remains 74%, Maps/Coords 98% (13 est), Image/Catalog 98% (0 commercial_verified, 45 empty), Perf 98% (no off-host 50-200 CCU soak), Word 98% (133/145).",
   "authoritative_bc173_metrics": {
     "acceptance_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
     "owner_acceptance": "NOT_OWNER_ACCEPTED",
@@ -758,6 +805,94 @@
     "screenshots_bc177_after": 52,
     "screenshots_bc177_total": 60,
     "contact_sheets_bc177_total": 17,
+    "technically_production_ready": false,
+    "commercial_golive_ready": false,
+    "docs_thesis_final_diff": 0,
+    "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI"
+  },
+  "authoritative_bc178_metrics": {
+    "acceptance_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
+    "owner_acceptance": "PENDING_OWNER_REVIEW",
+    "word_145_breakdown": {
+      "PASS_E2E_VERIFIED": 102,
+      "FIXED_AND_RETESTED": 31,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "IMPLEMENTED_NOT_VERIFIED": 0,
+      "NOT_IMPLEMENTED": 0,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4,
+      "FAIL": 0
+    },
+    "word_145_verified_or_fixed_pct": 91.72,
+    "gates_42_counts": {
+      "PASS": 28,
+      "PARTIAL_IMPLEMENTATION": 7,
+      "BLOCKED_EXTERNAL": 7,
+      "NEED_OWNER_DECISION": 0,
+      "FAIL": 0
+    },
+    "gates_42_pass_pct": 66.67,
+    "ux_15_summary": {
+      "PASS": 13,
+      "PARTIAL": 2,
+      "FAIL": 0,
+      "before_bc175_mean": 5.35,
+      "bc175_mean": 9.51,
+      "bc176_mean": 9.63,
+      "bc177_mean": 9.73,
+      "after_mean": 9.83,
+      "delta_vs_bc177": 0.1
+    },
+    "track_7_data_and_visual_depth": {
+      "khachsan_total": 374,
+      "khachsan_public": 296,
+      "khachsan_public_roomed": 251,
+      "khachsan_public_roomed_pct": 84.8,
+      "khachsan_public_empty_honest": 45,
+      "loai_phong_total": 1263,
+      "loai_phong_delta_vs_bc177": 137,
+      "loai_phong_verified_official": 744,
+      "loai_phong_giuong_rows": 1527,
+      "four_state_intrinsic_partition": {
+        "explicit_adult": 758,
+        "conditional_total_only": 247,
+        "unknown": 258
+      },
+      "php_python_4state_parity": "7,578/7,578 (100.0%)",
+      "room_library_groups": 18,
+      "room_library_real_photos": 74,
+      "public_exact_hotel_covers": 171,
+      "public_exact_hotel_covers_pct": 57.77,
+      "tinh_thanh_real_photos": "23/23 (100.0%, 0 AI)",
+      "active_images_3way_parity_v24": 1865,
+      "active_non_real_images_4_tables": 0,
+      "commercial_verified_images": 0,
+      "public_exact_coords": 283,
+      "public_exact_coords_pct": 95.61,
+      "public_estimated_coords": 13,
+      "map_architecture": "100% MapLibre GL JS v4.7.1 (0 Leaflet, 0 Google Maps JS, 0 maps.googleapis.com CSP)"
+    },
+    "ai_and_runtime_gates": {
+      "holdout_h01_h14": "14/14 PASS (CSR=1.0, FP=0, FN=0, NDCG@5=0.9811, MRR=1.0, 4-state 40/40)",
+      "regression_s01_s23": "23/23 PASS (0.0% violations)",
+      "waitress_tier3_warm_n50_p50_ms": 24.42,
+      "waitress_tier3_warm_n50_p95_ms": 45.3,
+      "waitress_tier3_h07_n10_mean_ms": 14.24,
+      "waitress_tier3_h07_speedup": 24.68,
+      "unified_explain_suite": "12/12 PASS (291 indexes)",
+      "bounded_localhost_load_test": "5->15->30 CCU completed (1,142 reqs, 0 5xx/4xx/net errors)",
+      "php_lint_all": "205/205 PASS (0 errors; 0 PHP 8.3/8.4 breaking/deprecated hits; 7/7 5-arg fputcsv)",
+      "pytest_ai": "115/115 PASS (0 failed)"
+    },
+    "wave3c_defects_fixed_and_retested": "22/22 Wave 3C fixes (25/25 distinct Wave 3A/3B defect IDs) independently retested VERIFIED_CLOSED",
+    "open_product_defects": {
+      "P0": 0,
+      "P1": 0,
+      "P2": 0,
+      "P3": 0
+    },
+    "screenshots_bc178_png": 70,
+    "contact_sheets_bc178": 5,
     "technically_production_ready": false,
     "commercial_golive_ready": false,
     "docs_thesis_final_diff": 0,

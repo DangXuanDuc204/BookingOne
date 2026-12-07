@@ -23,6 +23,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from flask import Flask, jsonify, request
@@ -35,6 +36,9 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from src.bo_giai_to_hop_phong import (
+    CAPACITY_FIT_META,
+    CAPACITY_UNKNOWN_CAPACITY,
+    CAPACITY_VERIFIED_FIT,
     SOLVER_NAME_VI,
     normalize_bed_mode,
     normalize_bed_tokens,
@@ -331,6 +335,20 @@ def _format_recommendation_item(
     rooms_allocated = list(item.get("rooms_allocated") or [])
     explanation_vi = str(item.get("explanation_vi") or item.get("ly_do_khach_hang") or item.get("giai_thich_ket_hop") or "").strip()
 
+    cap_state = str(
+        item.get("capacity_fit_state")
+        or (CAPACITY_VERIFIED_FIT if is_bookable else CAPACITY_UNKNOWN_CAPACITY)
+    )
+    cap_meta = CAPACITY_FIT_META.get(cap_state, CAPACITY_FIT_META[CAPACITY_UNKNOWN_CAPACITY])
+    cap_rank = int(item.get("capacity_fit_rank") or cap_meta["rank_priority"])
+    cap_badge_vi = str(item.get("capacity_fit_badge_vi") or cap_meta["capacity_fit_badge_vi"])
+    cap_req_confirm = bool(
+        item.get("requires_adult_limit_confirmation")
+        if "requires_adult_limit_confirmation" in item
+        else cap_meta["requires_adult_limit_confirmation"]
+    )
+    cap_allow_instant = bool(is_bookable and cap_state == CAPACITY_VERIFIED_FIT)
+
     return {
         "rank": item.get("thu_hang"),
         "hotel_id": item.get("ma_khach_san"),
@@ -351,6 +369,11 @@ def _format_recommendation_item(
             "online_booking" if is_bookable else "reference_consultation_only",
         ),
         "is_directory_reference_only": bool(item.get("is_directory_reference_only", False)),
+        "capacity_fit_state": cap_state,
+        "capacity_fit_rank": cap_rank,
+        "capacity_fit_badge_vi": cap_badge_vi,
+        "requires_adult_limit_confirmation": cap_req_confirm,
+        "allow_instant_booking": cap_allow_instant,
         "allocation_mode": item.get("allocation_mode", "single_room"),
         "is_multi_room_combo": bool(item.get("is_multi_room_combo", False)),
         "rooms_count": rooms_count,
@@ -621,6 +644,23 @@ def load_live_price_runtime_stats_from_mysql(
         "WHERE Trang_Thai_Xac_Minh = 'da_xac_minh' "
         "AND TRIM(COALESCE(Ma_Ho_So_Dong_Y, '')) <> ''"
     )
+    sql_check_ref_price = (
+        "SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS "
+        "WHERE TABLE_SCHEMA = DATABASE() AND LOWER(TABLE_NAME) = 'loai_phong' "
+        "AND LOWER(COLUMN_NAME) = 'gia_tham_khao_vnd'"
+    )
+    sql_listed_market = (
+        "SELECT COUNT(*) AS listed_market_price_rows, "
+        "COUNT(DISTINCT lp.Ma_Khach_San) AS listed_market_price_hotels, "
+        "MIN(lp.Gia_Tham_Khao_VND) AS listed_market_price_min_vnd, "
+        "MAX(lp.Gia_Tham_Khao_VND) AS listed_market_price_max_vnd "
+        "FROM LOAI_PHONG lp "
+        "JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San "
+        "WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 "
+        "AND lp.Trang_Thai = 'active' "
+        "AND lp.Gia_Tham_Khao_VND IS NOT NULL "
+        "AND lp.Gia_Tham_Khao_VND > 0"
+    )
 
     raw_rows: Optional[Dict[str, Any]] = None
     try:
@@ -656,7 +696,22 @@ def load_live_price_runtime_stats_from_mysql(
                     mkt_row = cur.fetchone() or {}
                 else:
                     mkt_row = {"consented_partner_market_rows": 0}
-        raw_rows = {"meta": meta_row, "dp": dp_row, "dpp": dpp_row, "gp": gp_row, "gp_prices": gp_price_rows, "mkt": mkt_row}
+                cur.execute(sql_check_ref_price)
+                has_ref_price = int((cur.fetchone() or {}).get("cnt") or 0) > 0
+                if has_ref_price:
+                    cur.execute(sql_listed_market)
+                    lm_row = cur.fetchone() or {}
+                else:
+                    lm_row = {"listed_market_price_rows": 0, "listed_market_price_hotels": 0}
+        raw_rows = {
+            "meta": meta_row,
+            "dp": dp_row,
+            "dpp": dpp_row,
+            "gp": gp_row,
+            "gp_prices": gp_price_rows,
+            "mkt": mkt_row,
+            "listed_market": lm_row,
+        }
     except ImportError:
         php_bin = DEFAULT_PHP_CLI if os.path.exists(DEFAULT_PHP_CLI) else "php"
         php_script = (
@@ -667,13 +722,15 @@ def load_live_price_runtime_stats_from_mysql(
             "[PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_TIMEOUT => 3]);"
             "$pdo->exec(\"SET time_zone = '+07:00'\");"
             "$hasMkt = ((int)$pdo->query(" + json.dumps(sql_check_mkt) + ")->fetchColumn()) > 0;"
+            "$hasRefP = ((int)$pdo->query(" + json.dumps(sql_check_ref_price) + ")->fetchColumn()) > 0;"
             "$out = ["
             "'meta' => $pdo->query(" + json.dumps(sql_meta) + ")->fetch() ?: [],"
             "'dp' => $pdo->query(" + json.dumps(sql_dp) + ")->fetch() ?: [],"
             "'dpp' => $pdo->query(" + json.dumps(sql_dpp) + ")->fetch() ?: [],"
             "'gp' => $pdo->query(" + json.dumps(sql_gp) + ")->fetch() ?: [],"
             "'gp_prices' => $pdo->query(" + json.dumps(sql_gp_prices) + ")->fetchAll() ?: [],"
-            "'mkt' => $hasMkt ? ($pdo->query(" + json.dumps(sql_mkt) + ")->fetch() ?: []) : ['consented_partner_market_rows' => 0]"
+            "'mkt' => $hasMkt ? ($pdo->query(" + json.dumps(sql_mkt) + ")->fetch() ?: []) : ['consented_partner_market_rows' => 0],"
+            "'listed_market' => $hasRefP ? ($pdo->query(" + json.dumps(sql_listed_market) + ")->fetch() ?: []) : ['listed_market_price_rows' => 0, 'listed_market_price_hotels' => 0]"
             "];"
             "echo json_encode($out, JSON_UNESCAPED_UNICODE);"
         )
@@ -701,6 +758,7 @@ def load_live_price_runtime_stats_from_mysql(
     dpp = (raw_rows or {}).get("dpp") or {}
     gp = (raw_rows or {}).get("gp") or {}
     mkt = (raw_rows or {}).get("mkt") or {}
+    lm = (raw_rows or {}).get("listed_market") or {}
     gp_prices_raw = (raw_rows or {}).get("gp_prices") or []
     price_counts: List[Tuple[float, int]] = []
     for row in gp_prices_raw:
@@ -726,6 +784,10 @@ def load_live_price_runtime_stats_from_mysql(
         "operational_valid_bookings": int(dp.get("operational_valid_bookings") or 0),
         "verified_commercial_paid_rows": int(dp.get("verified_commercial_paid_rows") or 0),
         "consented_partner_market_rows": int(mkt.get("consented_partner_market_rows") or 0),
+        "listed_market_price_rows": int(lm.get("listed_market_price_rows") or 0),
+        "listed_market_price_hotels": int(lm.get("listed_market_price_hotels") or 0),
+        "listed_market_price_min_vnd": _to_float_or_none(lm.get("listed_market_price_min_vnd")),
+        "listed_market_price_max_vnd": _to_float_or_none(lm.get("listed_market_price_max_vnd")),
         "gia_phong_public_total_rows": int(gp.get("gia_phong_public_total_rows") or 0),
         "gia_phong_public_distinct_room_types": int(gp.get("gia_phong_public_distinct_room_types") or 0),
         "gia_phong_public_distinct_prices": int(gp.get("gia_phong_public_distinct_prices") or 0),
@@ -750,6 +812,10 @@ def _build_unavailable_live_runtime_stats(reason: str = "database_unavailable") 
         "operational_valid_bookings": None,
         "verified_commercial_paid_rows": None,
         "consented_partner_market_rows": None,
+        "listed_market_price_rows": None,
+        "listed_market_price_hotels": None,
+        "listed_market_price_min_vnd": None,
+        "listed_market_price_max_vnd": None,
         "gia_phong_public_total_rows": None,
         "gia_phong_public_distinct_room_types": None,
         "gia_phong_public_distinct_prices": None,
@@ -783,6 +849,7 @@ def create_app(
     price_quality_loader: Optional[Callable[[], Dict[str, Any]]] = None,
     internal_api_token: Optional[str] = None,
     live_runtime_stats_loader: Optional[Callable[[], Dict[str, Any]]] = None,
+    cache_custom_loaders: bool = False,
 ) -> Flask:
     """
     Factory khởi tạo Flask app cho Hybrid Recommendation API.
@@ -861,7 +928,8 @@ def create_app(
     def _get_hybrid_recommender(catalog: Dict[str, Any], exclude_booking_id: int = 0) -> HybridRoomRecommender:
         if exclude_booking_id > 0:
             return HybridRoomRecommender(catalog_data=dict(catalog, exclude_booking_id=exclude_booking_id))
-        if not using_default_catalog_loader or get_catalog_cache_ttl_sec() <= 0.0:
+        allow_index_cache = (using_default_catalog_loader and get_catalog_cache_ttl_sec() > 0.0) or cache_custom_loaders
+        if not allow_index_cache:
             return HybridRoomRecommender(catalog_data=catalog)
         with _index_cache_lock:
             if _cached_hybrid_entry["catalog_ref"] is catalog and _cached_hybrid_entry["recommender"] is not None:
@@ -872,7 +940,8 @@ def create_app(
             return rec
 
     def _get_service_recommender(service_catalog: Dict[str, Any]) -> ServiceRecommender:
-        if not using_default_service_loader or get_catalog_cache_ttl_sec() <= 0.0:
+        allow_index_cache = (using_default_service_loader and get_catalog_cache_ttl_sec() > 0.0) or cache_custom_loaders
+        if not allow_index_cache:
             return ServiceRecommender(service_catalog=service_catalog)
         with _index_cache_lock:
             if _cached_service_entry["catalog_ref"] is service_catalog and _cached_service_entry["recommender"] is not None:
@@ -915,17 +984,46 @@ def create_app(
             401,
         )
 
+    def _invalidate_catalog_cache(scope: str = "all") -> List[str]:
+        """Xóa ngay cả bộ đệm đọc DB lẫn chỉ mục Hybrid/Service trong ứng dụng Flask."""
+        scope_clean = str(scope or "all").strip().lower()
+        invalidated_targets: List[str] = []
+        if scope_clean in ("all", "catalog", "rooms"):
+            invalidate_bookingone_catalog_cache()
+            with _index_cache_lock:
+                _cached_hybrid_entry["catalog_ref"] = None
+                _cached_hybrid_entry["recommender"] = None
+            invalidated_targets.append("catalog")
+        if scope_clean in ("all", "service", "services"):
+            invalidate_service_catalog_cache()
+            with _index_cache_lock:
+                _cached_service_entry["catalog_ref"] = None
+                _cached_service_entry["recommender"] = None
+            invalidated_targets.append("service")
+        return invalidated_targets
+
     def _warm_caches() -> Dict[str, Any]:
-        """Nạp sẵn bộ đệm danh mục phòng, chỉ mục Hybrid và dịch vụ ngay khi khởi động Waitress."""
+        """Nạp sẵn bộ đệm danh mục phòng, chỉ mục Hybrid và dịch vụ ngay khi khởi động Waitress (kèm phân tách thời gian)."""
+        t0 = time.perf_counter()
         cat = _load_catalog_safe(bypass_cache=False)
+        t1 = time.perf_counter()
         _get_hybrid_recommender(cat, exclude_booking_id=0)
+        t2 = time.perf_counter()
         svc_cat = _load_service_catalog_safe(raise_on_error=False, bypass_cache=False)
+        t3 = time.perf_counter()
         _get_service_recommender(svc_cat)
+        t4 = time.perf_counter()
         return {
             "rooms_loaded": len(cat.get("rooms", [])),
             "services_loaded": len(svc_cat.get("services", [])),
+            "db_catalog_load_ms": round((t1 - t0) * 1000.0, 2),
+            "hybrid_index_build_ms": round((t2 - t1) * 1000.0, 2),
+            "db_service_load_ms": round((t3 - t2) * 1000.0, 2),
+            "service_index_build_ms": round((t4 - t3) * 1000.0, 2),
+            "total_warm_ms": round((t4 - t0) * 1000.0, 2),
         }
 
+    app.invalidate_catalog_cache = _invalidate_catalog_cache  # type: ignore[attr-defined]
     app.warm_caches = _warm_caches  # type: ignore[attr-defined]
 
     @app.after_request
@@ -1062,20 +1160,7 @@ def create_app(
                 "message": "scope chỉ hỗ trợ: all, catalog, service.",
             }), 400
 
-        invalidated: List[str] = []
-        if scope in ("all", "catalog", "rooms"):
-            invalidate_bookingone_catalog_cache()
-            with _index_cache_lock:
-                _cached_hybrid_entry["catalog_ref"] = None
-                _cached_hybrid_entry["recommender"] = None
-            invalidated.append("catalog")
-
-        if scope in ("all", "service", "services"):
-            invalidate_service_catalog_cache()
-            with _index_cache_lock:
-                _cached_service_entry["catalog_ref"] = None
-                _cached_service_entry["recommender"] = None
-            invalidated.append("service")
+        invalidated = _invalidate_catalog_cache(scope)
 
         logger.info("Cache invalidated via internal API (scope=%s, targets=%s)", scope, ",".join(invalidated))
         return jsonify({
@@ -1428,6 +1513,7 @@ def create_app(
         return jsonify(base_resp | ev), 200
 
     @app.post("/api/recommendations")
+    @app.post("/api/recommend")
     def get_recommendations():
         auth_err = _require_internal_auth("/api/recommendations")
         if auth_err is not None:
@@ -1512,6 +1598,34 @@ def create_app(
         landmark_query = payload.get("landmark_query")
         trip_description = payload.get("trip_description")
         include_directory_hotels = _parse_bypass_cache_flag(payload.get("include_directory_hotels"))
+        include_conditional_fit = _parse_bypass_cache_flag(payload.get("include_conditional_fit"))
+        include_unknown_capacity = _parse_bypass_cache_flag(payload.get("include_unknown_capacity"))
+
+        raw_target_hotel_ids = payload.get("target_hotel_ids")
+        target_hotel_ids_parsed: Optional[List[int]] = None
+        if raw_target_hotel_ids is not None:
+            if isinstance(raw_target_hotel_ids, int) and not isinstance(raw_target_hotel_ids, bool):
+                if raw_target_hotel_ids > 0:
+                    target_hotel_ids_parsed = [raw_target_hotel_ids]
+            elif isinstance(raw_target_hotel_ids, list):
+                parsed_th = []
+                for x in raw_target_hotel_ids:
+                    xi = _to_int_or_none(x)
+                    if xi is None or xi <= 0:
+                        return jsonify({
+                            "success": False,
+                            "error_code": "invalid_target_hotel_ids",
+                            "message": "target_hotel_ids phải là danh sách số nguyên dương.",
+                        }), 400
+                    parsed_th.append(xi)
+                if parsed_th:
+                    target_hotel_ids_parsed = parsed_th
+            else:
+                return jsonify({
+                    "success": False,
+                    "error_code": "invalid_target_hotel_ids",
+                    "message": "target_hotel_ids phải là danh sách số nguyên dương hoặc null.",
+                }), 400
 
         raw_strict_budget = payload.get("strict_budget", payload.get("budget_strict", False))
         strict_budget = _parse_bypass_cache_flag(raw_strict_budget)
@@ -1663,6 +1777,10 @@ def create_app(
                 if req_mode not in ("auto", "bookable", "reference"):
                     req_mode = "auto"
 
+            # Chế độ bookable / bookable_only TUYỆT ĐỐI cấm CONDITIONAL_FIT và UNKNOWN_CAPACITY
+            eff_include_conditional = bool(include_conditional_fit and bookable_only is not True and req_mode != "bookable")
+            eff_include_unknown = bool(include_unknown_capacity and bookable_only is not True and req_mode != "bookable")
+
             result = recommender.recommend(
                 ngay_nhan=checkin,
                 ngay_tra=checkout,
@@ -1691,6 +1809,9 @@ def create_app(
                 landmark_query=landmark_query,
                 trip_description=trip_description,
                 include_directory_hotels=include_directory_hotels,
+                include_conditional_fit=eff_include_conditional,
+                include_unknown_capacity=eff_include_unknown,
+                target_hotel_ids=target_hotel_ids_parsed,
             )
         except DatabaseConnectionError:
             return jsonify({
@@ -1747,23 +1868,26 @@ def create_app(
 
         service_catalog = _load_service_catalog_safe(bypass_cache=bypass_cache)
         has_any_service_data = bool(service_catalog.get("services")) and bool(service_catalog.get("hotel_services"))
-        service_recommender = _get_service_recommender(service_catalog)
-        # Chỉ chấm dịch vụ cho các phương án có Ma_Loai_Phong thực (bỏ qua directory_reference_only)
-        roomed_result_view = dict(result)
-        roomed_result_view["goi_y"] = [it for it in raw_items if it.get("ma_loai_phong") is not None]
-        services_by_room = service_recommender.recommend_for_hybrid_result(
-            hybrid_result=roomed_result_view,
-            so_nguoi_lon=adults,
-            so_tre_em=children,
-            ngan_sach_dich_vu=service_budget,
-            loai_chuyen_di=trip_type,
-            nhu_cau_dich_vu=parsed_service_needs,
-            top_k_services=top_k_services,
-            ngay_tra=checkout,
-            so_phong=rooms_cnt,
-            inventory_map=recommender.content_recommender.inventory_map,
-            exclude_booking_id=excl_bk_id,
-        )
+        if raw_items:
+            service_recommender = _get_service_recommender(service_catalog)
+            # Chỉ chấm dịch vụ cho các phương án có Ma_Loai_Phong thực (bỏ qua directory_reference_only)
+            roomed_result_view = dict(result)
+            roomed_result_view["goi_y"] = [it for it in raw_items if it.get("ma_loai_phong") is not None]
+            services_by_room = service_recommender.recommend_for_hybrid_result(
+                hybrid_result=roomed_result_view,
+                so_nguoi_lon=adults,
+                so_tre_em=children,
+                ngan_sach_dich_vu=service_budget,
+                loai_chuyen_di=trip_type,
+                nhu_cau_dich_vu=parsed_service_needs,
+                top_k_services=top_k_services,
+                ngay_tra=checkout,
+                so_phong=rooms_cnt,
+                inventory_map=recommender.content_recommender.inventory_map,
+                exclude_booking_id=excl_bk_id,
+            )
+        else:
+            services_by_room = {}
 
         nights_cnt = int(result.get("so_dem", 0) or 0)
         budget_float = _to_float_or_none(budget) if budget is not None and str(budget).strip() != "" else None
@@ -1852,6 +1976,8 @@ def create_app(
                 "bed_mode": bed_mode_norm,
                 "bed_filter_applied": bed_hard_applied,
                 "bookable_only": eff_bookable_only,
+                "include_conditional_fit": eff_include_conditional,
+                "include_unknown_capacity": eff_include_unknown,
                 "required_amenities_applied": bool(required_amenities),
                 "applied_before_ranking": has_any_hard_filter,
             },
@@ -1983,14 +2109,43 @@ def create_app(
             }
 
             statistical_reference_vnd = _build_statistical_reference_vnd(live_stats)
+            three_price_targets = {
+                "target_1_listed_market_price": {
+                    "source": "LOAI_PHONG.Gia_Tham_Khao_VND",
+                    "count": live_stats.get("listed_market_price_rows") if live_stats.get("available") else None,
+                    "distinct_hotels": live_stats.get("listed_market_price_hotels") if live_stats.get("available") else None,
+                    "min_vnd": live_stats.get("listed_market_price_min_vnd") if live_stats.get("available") else None,
+                    "max_vnd": live_stats.get("listed_market_price_max_vnd") if live_stats.get("available") else None,
+                    "transactional": False,
+                    "description": "Giá niêm yết/tham khảo tĩnh công bố trên website chính thức (không phải giao dịch thực tế).",
+                },
+                "target_2_nightly_operational_rate": {
+                    "source": "GIA_PHONG (public operational mo_ban rooms)",
+                    "count": live_stats.get("gia_phong_public_distinct_room_types") if live_stats.get("available") else None,
+                    "total_calendar_rows": live_stats.get("gia_phong_public_total_rows") if live_stats.get("available") else None,
+                    "distinct_effective_prices": live_stats.get("gia_phong_public_distinct_prices") if live_stats.get("available") else None,
+                    "transactional": False,
+                    "description": "Lịch giá mở bán vận hành theo đêm (lịch giá phẳng, 0 ngày biến động mùa vụ).",
+                },
+                "target_3_paid_transaction_price": {
+                    "source": "DATPHONG_PHONG + THANHTOAN (commercial verified) + LICH_SU_GIA_THI_TRUONG_DOI_TAC",
+                    "count": live_stats.get("verified_commercial_paid_rows") if live_stats.get("available") else None,
+                    "consented_partner_market_rows": live_stats.get("consented_partner_market_rows") if live_stats.get("available") else None,
+                    "transactional": True,
+                    "description": "Giá giao dịch thực tế đã thanh toán thương mại xác minh.",
+                },
+            }
 
             return jsonify({
                 "success": True,
+                "status": readiness,
                 "readiness": readiness,
+                "is_ml_prediction": False,
                 "model_ready": model_ready,
                 "checkout_price_source": "mysql_gia_phong",
                 "finance_alignment_verified": "verified_commercial_paid_rows" in quality,
                 "snapshot_vs_runtime_separated": True,
+                "three_price_targets": three_price_targets,
                 "message": (
                     "Mô hình Random Forest VNĐ đã sẵn sàng tham khảo."
                     if model_ready

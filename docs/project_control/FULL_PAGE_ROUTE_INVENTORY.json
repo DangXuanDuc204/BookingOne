@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-07T17:28:16+07:00",
-  "checkpoint_id": "BC177",
-  "auditor": "bc177-w4-inventory",
-  "authoritative_path": "evidence/bc177/FULL_PAGE_ROUTE_INVENTORY.json",
+  "generated_at": "2026-12-07T23:12:00+07:00",
+  "checkpoint_id": "BC178",
+  "auditor": "bc178-qa-director",
+  "authoritative_path": "docs/project_control/FULL_PAGE_ROUTE_INVENTORY.json",
   "previous_bc176_location": "evidence/bc176/FULL_PAGE_ROUTE_INVENTORY.json",
-  "git_baseline": "9600574ba7856e06747924b364f45fbeab2992f3",
+  "git_baseline": "278f5c707344701faaeffb261bf7cc7b2769ca49",
   "git_hygiene_verification": {
     "git_head_sha": "9600574ba7856e06747924b364f45fbeab2992f3",
     "docs_thesis_final_status_lines": [],
@@ -19,13 +19,13 @@
     ],
     "sql_gitignore_note": "database/bc177_01_room_expansion_and_legacy_fixes.sql matches .gitignore (*.sql) until force-added at commit."
   },
-  "total_php_files_scanned": 186,
-  "total_database_php_files": 15,
-  "total_combined_core_php_files": 201,
+  "total_php_files_scanned": 188,
+  "total_database_php_files": 16,
+  "total_combined_core_php_files": 204,
   "total_repo_root_utility_php_files": 1,
-  "total_all_php_files_linted": 202,
+  "total_all_php_files_linted": 205,
   "total_routable_web_pages_csp_strict": 102,
-  "total_ai_python_files": 66,
+  "total_ai_python_files": 68,
   "total_flask_endpoints": 6,
   "total_flask_url_rules": 7,
   "total_cron_cli_entrypoints": 27,
@@ -35,7 +35,7 @@
   "total_bc176_sql_migrations": 3,
   "total_bc177_sql_migrations": 1,
   "total_database_sql_migration_scripts": 86,
-  "total_database_sql_files_all": 60,
+  "total_database_sql_files_all": 97,
   "total_production_readiness_suite_topics": 12,
   "total_production_readiness_files": 16,
   "total_bc177_room_library_real_photos": 66,
@@ -43,11 +43,10 @@
   "total_bc177_homestay_real_tiles": 1,
   "total_retired_illustrative_covers_files": 0,
   "total_retired_placeholders_files": 0,
-  "total_tracked_image_assets_v23": 1842,
   "php_lint_verification": {
     "booking_khach_san": {
-      "total_checked": 186,
-      "passed": 186,
+      "total_checked": 188,
+      "passed": 188,
       "failed": 0,
       "failed_files": [],
       "utf8_bom_count": 0,
@@ -56,8 +55,8 @@
       "php_binary": "C:\\xampp\\php\\php.exe"
     },
     "database_cli_php": {
-      "total_checked": 15,
-      "passed": 15,
+      "total_checked": 16,
+      "passed": 16,
       "failed": 0,
       "failed_files": [],
       "utf8_bom_count": 0,
@@ -82,10 +81,10 @@
         }
       ]
     },
-    "combined_core_php_files_checked": 201,
-    "combined_core_php_files_passed": 201,
-    "all_php_files_checked": 202,
-    "all_php_files_passed": 202,
+    "combined_core_php_files_checked": 204,
+    "combined_core_php_files_passed": 204,
+    "all_php_files_checked": 205,
+    "all_php_files_passed": 205,
     "all_php_files_failed": 0,
     "combined_utf8_bom_count": 0,
     "all_passed": true
@@ -6231,5 +6230,21 @@
     "json_errors": [],
     "bom_files": [],
     "overall_passed": true
-  }
+  },
+  "total_bc178_sql_migrations": 2,
+  "total_bc178_room_library_real_photos": 74,
+  "total_bc178_room_library_groups": 18,
+  "total_tracked_image_assets_v24": 1865,
+  "bc178_added_files": [
+    "booking_khach_san/includes/capacity-fit-functions.php",
+    "booking_khach_san/ajax/geocode-cache.php",
+    "database/run_bc178_migrations.php",
+    "database/bc178_01_room_completion_and_coord_audit.sql",
+    "database/bc178_02_support_and_pdpl_schema.sql",
+    "database/bc178_03_sync_real_photos_v24.py",
+    "BookingOne_AI/tests/bc178_holdout_scenarios.json",
+    "BookingOne_AI/tests/eval_bc178_ai_quality.py",
+    "BookingOne_AI/tests/test_bc178_4state_and_holdout.py"
+  ],
+  "previous_bc177_location": "evidence/bc177/FULL_PAGE_ROUTE_INVENTORY.json"
 }

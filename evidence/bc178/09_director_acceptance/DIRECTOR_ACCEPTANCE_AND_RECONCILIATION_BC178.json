@@ -1,0 +1,1224 @@
+{
+  "report_id": "DIRECTOR_ACCEPTANCE_AND_RECONCILIATION_BC178",
+  "schema_version": "bc178_wave4a_director_acceptance_v1",
+  "generated_at": "2026-12-07T23:12:00+07:00",
+  "auditor": "bc178-qa-director (Independent AI QA #5 of 5 — QA Director & Governance Reconciler)",
+  "strict_compliance": {
+    "zero_product_code_edits": true,
+    "zero_docs_thesis_final_diff": true,
+    "zero_git_commit_or_push": true,
+    "zero_pii_or_secrets": true,
+    "all_4_qa_hashes_restored_bit_for_bit": true,
+    "db_baseline_pristine": true,
+    "php_errors_log_delta_bytes": 0
+  },
+  "executive_verdict": {
+    "qa_director_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
+    "owner_acceptance_status": "PENDING_OWNER_REVIEW",
+    "thesis_defense_ready": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
+    "technically_production_ready": "NOT_YET_MET",
+    "commercial_golive_ready": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
+    "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI",
+    "wave3c_retest_summary": "22/22 Wave 3C fixes (25/25 distinct Wave 3A/3B defect IDs) independently retested VERIFIED_CLOSED",
+    "open_product_defects": {
+      "P0": 0,
+      "P1": 0,
+      "P2": 0,
+      "P3": 0
+    },
+    "non_code_staging_ops_note": {
+      "id": "W3-OPS-01",
+      "severity": "INFO_STAGING_OPS",
+      "note": "Local Windows dev backup retains sibling plaintext .sql alongside verified AES-256-GCM .sql.enc; pass -RemovePlaintext on staging/production hosts + configure offsite encrypted replication."
+    }
+  },
+  "waitress_tier3_warm_latency_rebenchmark": {
+    "health_unauth_status": 200,
+    "health_auth_status": 200,
+    "health_auth_summary": {
+      "status": "healthy",
+      "authenticated": true,
+      "total_room_types": 1263,
+      "latency_ms": 29.73
+    },
+    "price_model_status_unauth_401": true,
+    "price_model_status_auth_200": true,
+    "price_model_status_summary": {
+      "status": "CHUA_DU_DU_LIEU",
+      "readiness": "CHUA_DU_DU_LIEU",
+      "is_ml_prediction": false,
+      "model_ready": false,
+      "three_price_targets": {
+        "target_1_listed_market_price": {
+          "count": 62,
+          "description": "Giá niêm yết/tham khảo tĩnh công bố trên website chính thức (không phải giao dịch thực tế).",
+          "distinct_hotels": 13,
+          "max_vnd": 10000000.0,
+          "min_vnd": 650000.0,
+          "source": "LOAI_PHONG.Gia_Tham_Khao_VND",
+          "transactional": false
+        },
+        "target_2_nightly_operational_rate": {
+          "count": 12,
+          "description": "Lịch giá mở bán vận hành theo đêm (lịch giá phẳng, 0 ngày biến động mùa vụ).",
+          "distinct_effective_prices": 12,
+          "source": "GIA_PHONG (public operational mo_ban rooms)",
+          "total_calendar_rows": 4404,
+          "transactional": false
+        },
+        "target_3_paid_transaction_price": {
+          "consented_partner_market_rows": 0,
+          "count": 0,
+          "description": "Giá giao dịch thực tế đã thanh toán thương mại xác minh.",
+          "source": "DATPHONG_PHONG + THANHTOAN (commercial verified) + LICH_SU_GIA_THI_TRUONG_DOI_TAC",
+          "transactional": true
+        }
+      },
+      "latency_ms": 79.38
+    },
+    "warm_n50_all_14_holdout": {
+      "http_200_count": 50,
+      "all_200": true,
+      "stats": {
+        "n": 50,
+        "min_ms": 5.82,
+        "p50_ms": 24.42,
+        "p95_ms": 45.3,
+        "p99_ms": 163.24,
+        "mean_ms": 28.87,
+        "max_ms": 272.84
+      },
+      "slo_target_p95_ms": 150.0,
+      "slo_pass": true,
+      "per_scenario_mean_ms": {
+        "H01": 16.43,
+        "H02": 90.11,
+        "H03": 24.89,
+        "H04": 19.74,
+        "H05": 34.01,
+        "H06": 22.35,
+        "H07": 27.01,
+        "H08": 22.76,
+        "H09": 14.6,
+        "H10": 22.35,
+        "H11": 18.37,
+        "H12": 25.35,
+        "H13": 24.98,
+        "H14": 32.51
+      }
+    },
+    "h07_dedicated_n10_warm": {
+      "stats": {
+        "n": 10,
+        "min_ms": 9.24,
+        "p50_ms": 10.54,
+        "p95_ms": 22.42,
+        "p99_ms": 24.39,
+        "mean_ms": 14.24,
+        "max_ms": 24.88
+      },
+      "before_wave3c_waitress_mean_ms": 351.43,
+      "speedup_factor_live_waitress": 24.68,
+      "zero_results_preserved": true,
+      "relaxation_ids": []
+    },
+    "four_state_live_waitress": {
+      "H01": {
+        "http_status": 200,
+        "returned_count": 1,
+        "states_top5": [
+          "VERIFIED_FIT"
+        ],
+        "allow_instant_top5": [
+          true
+        ]
+      },
+      "H08": {
+        "http_status": 200,
+        "returned_count": 2,
+        "states_top5": [
+          "CONDITIONAL_FIT",
+          "CONDITIONAL_FIT"
+        ],
+        "allow_instant_top5": [
+          false,
+          false
+        ]
+      },
+      "H09": {
+        "http_status": 200,
+        "returned_count": 4,
+        "states_top5": [
+          "UNKNOWN_CAPACITY",
+          "UNKNOWN_CAPACITY",
+          "UNKNOWN_CAPACITY",
+          "UNKNOWN_CAPACITY"
+        ],
+        "allow_instant_top5": [
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    }
+  },
+  "final_static_and_automated_gates": {
+    "php_lint": {
+      "total_files": 205,
+      "passed": 205,
+      "failed": 0,
+      "errors": []
+    },
+    "pytest": {
+      "exit_code": 0,
+      "passed": 115,
+      "failed": 0,
+      "duration_sec": 67.14,
+      "summary_line": "115 passed in 65.74s (0:01:05)"
+    },
+    "live_csp_6_routes": {
+      "/BookingOne/index.php": {
+        "status": 200,
+        "has_script_src_attr_none": true,
+        "has_maps_googleapis": false
+      },
+      "/BookingOne/hop-tac.php": {
+        "status": 200,
+        "has_script_src_attr_none": true,
+        "has_maps_googleapis": false
+      },
+      "/BookingOne/tim-kiem.php": {
+        "status": 200,
+        "has_script_src_attr_none": true,
+        "has_maps_googleapis": false
+      },
+      "/BookingOne/goi-y-khach-san.php": {
+        "status": 200,
+        "has_script_src_attr_none": true,
+        "has_maps_googleapis": false
+      },
+      "/BookingOne/cam-nang.php": {
+        "status": 200,
+        "has_script_src_attr_none": true,
+        "has_maps_googleapis": false
+      },
+      "/BookingOne/ho-tro.php": {
+        "status": 200,
+        "has_script_src_attr_none": true,
+        "has_maps_googleapis": false
+      }
+    },
+    "csp_all_pass": true,
+    "lazy_images_http_200": {
+      "assets/images/room_library/king_room_03.jpg": {
+        "status": 200,
+        "bytes": 233001
+      },
+      "assets/images/room_library/double_room.jpg": {
+        "status": 200,
+        "bytes": 342483
+      },
+      "assets/images/hotels/bc177_ks363.jpg": {
+        "status": 200,
+        "bytes": 370305
+      }
+    }
+  },
+  "retest_22_defects_matrix": [
+    {
+      "fix_no": 1,
+      "defect_ids": [
+        "DEF-BC178-HA-01"
+      ],
+      "severity": "P0",
+      "wave3c_owner": "bc178-w3c-fix-pms-ai",
+      "title": "Fatal Uncaught PDOException in check-in-out.php (Unknown column 'lpdv.Bao_Gom_Trong_Gia')",
+      "files_fixed": [
+        "booking_khach_san/includes/physical-room-functions.php"
+      ],
+      "director_retest_method": "Live Chrome as Hotel Admin #1066 with temporary physical room QA-RETEST-101 on Hotel #1 & Hotel #2 (live da_xac_nhan #427 Luxury Suite) + PHP CLI grep verifying 0 bad occurrences & 2 Bao_Gom_Trong_Gia_Phong; QA-RETEST-101 immediately deleted (PHONG=0).",
+      "director_retest_evidence": {
+        "screenshot": "evidence/bc178/09_director_acceptance/screenshots/retest_01_check_in_out_clean.png",
+        "live_preassign_select_rendered": [
+          "QA-RETEST-101 · Tầng 1 (Khu A)"
+        ],
+        "fatal_pdo_exceptions": 0,
+        "php_errors_log_delta_bytes": 0,
+        "wrong_col_occurrences": 0
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 2,
+      "defect_ids": [
+        "DEF-BC178-HA-02"
+      ],
+      "severity": "P1",
+      "wave3c_owner": "bc178-w3c-fix-pms-ai",
+      "title": "Guest Folio/Voucher silently dropped THANHTOAN payment ledger (Unknown column 'Phuong_Thuc')",
+      "files_fixed": [
+        "booking_khach_san/in-phieu-dat-phong.php"
+      ],
+      "director_retest_method": "Live Chrome as Admin Tổng #614 opening in-phieu-dat-phong.php?id=429 (BK2026112822E356) -> verified itemized THANHTOAN ledger ('SỔ CÁI GIAO DỊCH THANH TOÁN & HOÀN TIỀN (1 THANH TOÁN · 0 HOÀN TIỀN)', 'Thanh toán · VNPAY', '+726.000 đ').",
+      "director_retest_evidence": {
+        "screenshot": "evidence/bc178/09_director_acceptance/screenshots/retest_02_folio_429_ledger.png",
+        "has_vnpay": true,
+        "has_726000": true,
+        "has_2420000": true
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 3,
+      "defect_ids": [
+        "DEF-QA-CUST-01"
+      ],
+      "severity": "P1",
+      "wave3c_owner": "bc178-w3c-fix-cust-ux",
+      "title": "hop-tac.php address search crashed with TypeError on cityInput.options.length & failed to pin MapLibre marker",
+      "files_fixed": [
+        "booking_khach_san/hop-tac.php"
+      ],
+      "director_retest_method": "Live Chrome on hop-tac.php searching 'Chợ Bến Thành' -> verified MapLibre marker pinned (10.772530, 106.698037), #partnerCityInput='TP. Hồ Chí Minh', green 'Tọa độ hợp lệ (MapLibre)' badge, 0 console severe errors.",
+      "director_retest_evidence": {
+        "screenshot": "evidence/bc178/09_director_acceptance/screenshots/retest_03_hoptac_pinned.png",
+        "lat": "10.772530",
+        "lng": "106.698037",
+        "maplibre_markers": 1,
+        "console_severe": 0
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 4,
+      "defect_ids": [
+        "W3-PERF-01"
+      ],
+      "severity": "P2",
+      "wave3c_owner": "bc178-w3c-fix-pms-ai",
+      "title": "Zero-result counterfactual query H07 spiked live Waitress :5000 warm p95 to 307.77ms vs 150ms SLO",
+      "files_fixed": [
+        "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+        "BookingOne_AI/src/api_goi_y.py"
+      ],
+      "director_retest_method": "Live authenticated POST http://127.0.0.1:5000/api/recommend N=50 cycling all 14 Holdout H01..H14 + dedicated N=10 warm H07 + 115/115 pytest.",
+      "director_retest_evidence": {
+        "warm_n50_p50_ms": 24.42,
+        "warm_n50_p95_ms": 45.3,
+        "warm_n50_mean_ms": 28.87,
+        "slo_lt_150ms_pass": true,
+        "h07_dedicated_n10_mean_ms": 14.24,
+        "h07_dedicated_n10_p95_ms": 22.42,
+        "h07_live_waitress_speedup_vs_351_43ms": 24.68
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 5,
+      "defect_ids": [
+        "DEF-QA-CUST-02"
+      ],
+      "severity": "P2",
+      "wave3c_owner": "bc178-w3c-fix-cust-ux",
+      "title": "2-room AI combo cards displayed contradictory '(tổng tối đa 3 khách)'",
+      "files_fixed": [
+        "booking_khach_san/goi-y-khach-san.php"
+      ],
+      "director_retest_method": "Live Chrome on goi-y-khach-san.php 4A/2R -> verified 5/5 combo cards show accurate aggregate totals (6 khách / 4 khách) and 0 occurrences of '(tổng tối đa 3 khách)'.",
+      "director_retest_evidence": {
+        "screenshot": "evidence/bc178/09_director_acceptance/screenshots/retest_04_goi_y_4a2r.png",
+        "cards_checked": 5,
+        "bad_total_3_count": 0
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 6,
+      "defect_ids": [
+        "DEF-QA-CUST-03"
+      ],
+      "severity": "P2",
+      "wave3c_owner": "bc178-w3c-fix-cust-ux",
+      "title": "Reference VERIFIED_FIT hotel cards omitted emerald capacity badge on search results",
+      "files_fixed": [
+        "booking_khach_san/includes/hotel-card.php"
+      ],
+      "director_retest_method": "Live Chrome on tim-kiem.php Chợ Bến Thành 4A/1R -> verified Park Hyatt Saigon renders emerald badge 'Đáp ứng xác thực sức chứa · Gửi yêu cầu kiểm tra phòng' (0 missing badges across 9 cards).",
+      "director_retest_evidence": {
+        "screenshot": "evidence/bc178/09_director_acceptance/screenshots/retest_05_tim_kiem_landmark_tier.png",
+        "missing_badge_count": 0
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 7,
+      "defect_ids": [
+        "DEF-QA-CUST-04"
+      ],
+      "severity": "P2",
+      "wave3c_owner": "bc178-w3c-fix-pms-ai",
+      "title": "Thoi_Han_Giu_Cho (+30m) was earlier than customer-displayed Thoi_Han_Thanh_Toan_Coc (+60m)",
+      "files_fixed": [
+        "booking_khach_san/xu-ly-dat-phong.php"
+      ],
+      "director_retest_method": "PHP CLI & source verification confirming $effectiveHoldMins = max(1, $holdMinutes, $policyHoldMinutes, $depDeadlineMins) aligns Hotel #1 immediate_hold to >= 60m.",
+      "director_retest_evidence": {
+        "has_effectiveHoldMins_max": true,
+        "hotel1_payment_deadline_minutes": 60,
+        "hotel1_collect_timing": "immediate_hold"
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 8,
+      "defect_ids": [
+        "DEF-QA-CUST-05"
+      ],
+      "severity": "P2",
+      "wave3c_owner": "bc178-w3c-fix-cust-ux",
+      "title": "Landmark search auto-distance sort placed CONDITIONAL_FIT & UNKNOWN_CAPACITY ahead of VERIFIED_FIT",
+      "files_fixed": [
+        "booking_khach_san/tim-kiem.php"
+      ],
+      "director_retest_method": "Live Chrome on tim-kiem.php?keyword=Chợ Bến Thành&adults=4&rooms=1 -> verified strict monotonic 4-state tier order (3 VERIFIED_FIT -> 2 CONDITIONAL_FIT -> 4 UNKNOWN_CAPACITY) sorted by distance within each tier.",
+      "director_retest_evidence": {
+        "screenshot": "evidence/bc178/09_director_acceptance/screenshots/retest_05_tim_kiem_landmark_tier.png",
+        "tier_monotonic": true,
+        "cards_checked": 9
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 9,
+      "defect_ids": [
+        "DEF-BC178-HA-03"
+      ],
+      "severity": "P2",
+      "wave3c_owner": "bc178-w3c-fix-pms-ai",
+      "title": "Maintenance scheduling UI form hidden on OCCUPIED rooms blocking post-checkout maintenance via UI",
+      "files_fixed": [
+        "booking_khach_san/admin/phong/index.php"
+      ],
+      "director_retest_method": "Live Chrome as Hotel Admin #1066 on admin/phong/index.php?hotel_id=1 with temp OCCUPIED QA-RETEST-101 -> verified maintenance <details> form & helper hint 'sau trả phòng' render cleanly while backend HTTP 409 overlap guard remains enforced (QA-RETEST-101 deleted immediately).",
+      "director_retest_evidence": {
+        "maint_details_rendered_on_occupied": 1,
+        "occupied_helper_hint_present": true,
+        "phong_count_after": 0
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 10,
+      "defect_ids": [
+        "DEF-BC178-HA-04"
+      ],
+      "severity": "P2",
+      "wave3c_owner": "bc178-w3c-fix-admin-ops",
+      "title": "Hotel Activity Audit Feed leaked 9 raw English LICHSU_LUUTRU.Hanh_Dong enum slugs",
+      "files_fixed": [
+        "booking_khach_san/admin/khach-san/bao-cao.php"
+      ],
+      "director_retest_method": "Live MariaDB execution of bao-cao.php CASE LOWER(TRIM(ls.Hanh_Dong)) across all 12 English snake_case slugs -> 12/12 localized cleanly to Vietnamese.",
+      "director_retest_evidence": {
+        "localized_slugs_12_of_12": {
+          "pre_assign": "Phân phòng trước",
+          "pre_assign_released": "Hủy phân phòng trước",
+          "room_assign": "Phân phòng lưu trú",
+          "check_in": "Nhận phòng",
+          "room_change": "Chuyển phòng",
+          "in_stay_service": "Thêm dịch vụ lưu trú",
+          "incidental_add": "Ghi nhận phí phát sinh",
+          "incidental_edit": "Điều chỉnh phí phát sinh",
+          "incidental_void": "Hủy phí phát sinh",
+          "incidental_status": "Cập nhật thanh toán phát sinh",
+          "check_out": "Trả phòng",
+          "no_show": "Khách không đến"
+        },
+        "all_12_localized": true
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 11,
+      "defect_ids": [
+        "DEF-QA-OPS-01"
+      ],
+      "severity": "P2",
+      "wave3c_owner": "bc178-w3c-fix-cust-ux + bc178-w3c-fix-admin-ops",
+      "title": "PRV-* PDPL erasure tickets defaulted to 'chung'/'trung_binh' & missed by 'du_lieu_ca_nhan' filter",
+      "files_fixed": [
+        "booking_khach_san/ho-so.php",
+        "booking_khach_san/includes/user-management-functions.php",
+        "booking_khach_san/admin/tin-nhan/index.php"
+      ],
+      "director_retest_method": "PHP CLI + rolled-back MariaDB TX confirming ho-so.php sets du_lieu_ca_nhan/cao, boNormalizeSupportTicketCategory('chung', 'PRV-*')==='du_lieu_ca_nhan', and admin/tin-nhan SQL filter matches PRV-* under du_lieu_ca_nhan (1) and excludes from chung (0).",
+      "director_retest_evidence": {
+        "normalize_prv_chung": "du_lieu_ca_nhan",
+        "hoso_sets_du_lieu_ca_nhan_and_cao": true,
+        "rolled_back_tx_filter": {
+          "matched_du_lieu_ca_nhan": 1,
+          "leaked_chung": 0
+        }
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 12,
+      "defect_ids": [
+        "DEF-ADM-01"
+      ],
+      "severity": "P2",
+      "wave3c_owner": "bc178-w3c-fix-admin-ops",
+      "title": "admin/khach-san/ KPI subtitle '296 công khai · 67 ẩn' summed to 363 vs 374",
+      "files_fixed": [
+        "booking_khach_san/admin/khach-san/index.php"
+      ],
+      "director_retest_method": "Live Chrome as Admin Tổng #614 on admin/khach-san/index.php -> verified exact 3-way partition '296 công khai · 67 ẩn · 11 chờ/ngưng' (= 374).",
+      "director_retest_evidence": {
+        "screenshot": "evidence/bc178/09_director_acceptance/screenshots/retest_06_admin_khachsan_374.png",
+        "has_exact_374_partition": true
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 13,
+      "defect_ids": [
+        "DEF-ADM-02"
+      ],
+      "severity": "P2",
+      "wave3c_owner": "bc178-w3c-fix-admin-ops",
+      "title": "Sidebar 'Đơn đặt phòng' pending badge counted hidden historical demo bookings (24 vs 4 operational)",
+      "files_fixed": [
+        "booking_khach_san/admin/includes/admin-shell-top.php"
+      ],
+      "director_retest_method": "Live Chrome as Admin Tổng #614 comparing sidebar badge (3) against default admin/dat-phong/ operational pending count (3) and MariaDB operational pending query (3).",
+      "director_retest_evidence": {
+        "screenshot": "evidence/bc178/09_director_acceptance/screenshots/retest_06_admin_khachsan_374.png",
+        "sidebar_badge": 3,
+        "dat_phong_operational_pending": 3,
+        "db_operational_pending": 3
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 14,
+      "defect_ids": [
+        "DEF-ADM-03"
+      ],
+      "severity": "P2",
+      "wave3c_owner": "bc178-w3c-fix-admin-ops",
+      "title": "admin/thanh-toan/?q= filter did not synchronize GMV & Receivables KPI cards",
+      "files_fixed": [
+        "booking_khach_san/admin/thanh-toan/index.php"
+      ],
+      "director_retest_method": "Live Chrome as Admin Tổng #614 on admin/thanh-toan/?q=BK2026112822E356 -> verified 'Theo bộ lọc (1 GD)' GMV 2.420.000 đ (1 hợp lệ / 1 đơn), Thực thu 726.000 đ, Công nợ 1.694.000 đ, 0 global 576M leak.",
+      "director_retest_evidence": {
+        "screenshot": "evidence/bc178/09_director_acceptance/screenshots/retest_08_admin_thanhtoan_sync.png",
+        "filtered_gmv_2420000": true,
+        "has_global_576m_leak": false
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 15,
+      "defect_ids": [
+        "DEF-QA-CUST-06",
+        "DEF-QA-OPS-02"
+      ],
+      "severity": "P3",
+      "wave3c_owner": "bc178-w3c-fix-cust-ux",
+      "title": "ho-tro.php rendered raw Vietnamese DB slugs ('chung', 'dat_phong') on ticket category chips",
+      "files_fixed": [
+        "booking_khach_san/ho-tro.php"
+      ],
+      "director_retest_method": "PHP CLI unit check across all 8 canonical slugs + PRV-* fallback AND live Chrome as Customer #613 on ho-tro.php#my-support-tickets -> 0 raw slugs.",
+      "director_retest_evidence": {
+        "slug_map_verified": {
+          "chung": "Chung / Hỗ trợ",
+          "dat_phong": "Đặt phòng",
+          "thanh_toan": "Thanh toán",
+          "du_lieu_ca_nhan": "Dữ liệu cá nhân (PDPL)",
+          "ky_thuat": "Kỹ thuật",
+          "khieu_nai": "Khiếu nại",
+          "doi_tac": "Đối tác khách sạn",
+          "prv_fallback": "Dữ liệu cá nhân (PDPL)"
+        },
+        "chrome_raw_slug_hits": 0
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 16,
+      "defect_ids": [
+        "DEF-QA-CUST-07"
+      ],
+      "severity": "P3",
+      "wave3c_owner": "bc178-w3c-fix-cust-ux",
+      "title": "ho-so.php PDPL export card copy described v1 4-table export instead of v2 9-table export",
+      "files_fixed": [
+        "booking_khach_san/ho-so.php"
+      ],
+      "director_retest_method": "Live Chrome as Customer #613 on ho-so.php#privacyRightsCard -> verified updated v2 9-table description copy.",
+      "director_retest_evidence": {
+        "mentions_expanded_v2_tables": true
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 17,
+      "defect_ids": [
+        "DEF-BC178-HA-05"
+      ],
+      "severity": "P3",
+      "wave3c_owner": "bc178-w3c-fix-pms-ai",
+      "title": "VND ₫ currency glyph wrapped onto a separate line in Guest Folio tables",
+      "files_fixed": [
+        "booking_khach_san/in-phieu-dat-phong.php"
+      ],
+      "director_retest_method": "Live Chrome computed-style + visual inspection of in-phieu-dat-phong.php?id=429 -> white-space: nowrap verified on total-row & ledger cells, 0 wrapped ₫.",
+      "director_retest_evidence": {
+        "screenshot": "evidence/bc178/09_director_acceptance/screenshots/retest_02_folio_429_ledger.png",
+        "total_white_space": "nowrap"
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 18,
+      "defect_ids": [
+        "DEF-BC178-HA-06"
+      ],
+      "severity": "P3",
+      "wave3c_owner": "bc178-w3c-fix-pms-ai + bc178-w3c-fix-admin-ops",
+      "title": "Hotel Admin audit heading omitted PMS & stay audit notes embedded raw DB status slugs",
+      "files_fixed": [
+        "booking_khach_san/admin/includes/ha-views/bao-cao.php",
+        "booking_khach_san/admin/dat-phong/check-in-out.php",
+        "booking_khach_san/includes/physical-room-functions.php"
+      ],
+      "director_retest_method": "Live Chrome as Hotel Admin #1066 on admin/khach-san/bao-cao.php?hotel_id=1 + PHP CLI check of boCicoFormatIncidentalStatusLabel & clean pre-assign/check-in notes.",
+      "director_retest_evidence": {
+        "ha_baocao_heading_has_pms": true,
+        "cico_status_formatter_present": true,
+        "zero_raw_dang_gan_arrow": true
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 19,
+      "defect_ids": [
+        "DEF-QA-OPS-03"
+      ],
+      "severity": "P3",
+      "wave3c_owner": "bc178-w3c-fix-admin-ops",
+      "title": "Operator UI exposed raw DB column names & omitted missing-bed badge in Bucket 3 cards",
+      "files_fixed": [
+        "booking_khach_san/admin/tin-nhan/index.php",
+        "booking_khach_san/admin/ho-tro-don/index.php"
+      ],
+      "director_retest_method": "Live Chrome on admin/ho-tro-don/?combo_hotel_id=385&combo_adults=4 & admin/tin-nhan/?tab=tickets -> 0 raw Tong_Suc_Chua_Toi_Da / So_Nguoi_Lon_Toi_Da / (Phan_Loai); Bucket 3 displays 'Chưa có cấu hình giường'.",
+      "director_retest_evidence": {
+        "raw_column_hits": 0,
+        "bucket3_missing_bed_badge": true
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 20,
+      "defect_ids": [
+        "DEF-ADM-04",
+        "DEF-ADM-05",
+        "DEF-ADM-06"
+      ],
+      "severity": "P3",
+      "wave3c_owner": "bc178-w3c-fix-admin-ops",
+      "title": "Admin UI internal tags (W2-MAP-02 / WR-BOOK-016), English 'Email Queue' & 'across 4 bảng', cramped SECURITY_AUDIT_LOG",
+      "files_fixed": [
+        "booking_khach_san/admin/khach-san/index.php",
+        "booking_khach_san/admin/kiem-duyet-anh/index.php",
+        "booking_khach_san/admin/he-thong/index.php"
+      ],
+      "director_retest_method": "Live Chrome as Admin Tổng #614 across all 3 screens -> 0 W2-MAP-02/WR-BOOK-016, 'trên cả 4 bảng', 'Hàng đợi Email & Theo dõi gửi lại', full-width SECURITY_AUDIT_LOG (96% width, 25 .bo-sec-event-chip pills).",
+      "director_retest_evidence": {
+        "screenshots": [
+          "evidence/bc178/09_director_acceptance/screenshots/retest_06_admin_khachsan_374.png",
+          "evidence/bc178/09_director_acceptance/screenshots/retest_07_admin_he_thong_clean.png",
+          "evidence/bc178/09_director_acceptance/screenshots/retest_07b_admin_he_thong_email_vi.png"
+        ],
+        "tren_ca_4_bang": true,
+        "vi_email_heading": true,
+        "sec_log_width_ratio": 0.96,
+        "event_chips": 25
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 21,
+      "defect_ids": [
+        "W3-A11Y-01",
+        "W3-SEC-01"
+      ],
+      "severity": "P3",
+      "wave3c_owner": "bc178-w3c-fix-cust-ux",
+      "title": "WCAG AA contrast (4.47->7.12:1) + <main> landmarks on hop-tac.php & cam-nang.php + residual maps.googleapis.com in CSP",
+      "files_fixed": [
+        "booking_khach_san/hop-tac.php",
+        "booking_khach_san/cam-nang.php",
+        "booking_khach_san/config/config.php"
+      ],
+      "director_retest_method": "Live Chrome DOM contrast/landmark audit on hop-tac.php & cam-nang.php + live HTTP CSP header sweep across 6 public routes.",
+      "director_retest_evidence": {
+        "hop_tac_main_count": 1,
+        "hop_tac_min_contrast": 7.12,
+        "cam_nang_main_count": 1,
+        "live_csp_6_routes_maps_googleapis_hits": 0,
+        "live_csp_6_routes_script_src_attr_none": true
+      },
+      "status": "VERIFIED_CLOSED"
+    },
+    {
+      "fix_no": 22,
+      "defect_ids": [
+        "W3-UX-01"
+      ],
+      "severity": "P3",
+      "wave3c_owner": "bc178-w3c-fix-cust-ux",
+      "title": "Vietnamese query parameter aliases (nguoi_lon, tre_em, so_phong) on tim-kiem.php & chi-tiet-khach-san.php",
+      "files_fixed": [
+        "booking_khach_san/tim-kiem.php",
+        "booking_khach_san/chi-tiet-khach-san.php"
+      ],
+      "director_retest_method": "Live Chrome on tim-kiem.php?nguoi_lon=4&tre_em=1&so_phong=1 & chi-tiet-khach-san.php?id=355&nguoi_lon=4&so_phong=1 -> verified 4 adults / 1 child / 1 room parsed accurately.",
+      "director_retest_evidence": {
+        "tim_kiem_vi_alias": {
+          "adults": "4",
+          "bodyHas4NL": true,
+          "children": "1",
+          "rooms": "1"
+        },
+        "chi_tiet_ks355_vi_alias": {
+          "condBadges": 5,
+          "notFitBadges": 8
+        }
+      },
+      "status": "VERIFIED_CLOSED"
+    }
+  ],
+  "retest_screenshots_and_contact_sheets_visual_qa": {
+    "all_visually_inspected_via_read_file": true,
+    "zero_pii_in_screenshots_verified": true,
+    "director_retest_screenshots_9": [
+      {
+        "file": "evidence/bc178/09_director_acceptance/screenshots/retest_01_check_in_out_clean.png",
+        "exists": true,
+        "bytes": 173371,
+        "sha256": "719baccbcde502f8f1b114f4b88fa7b92b951be364efef8b2ae03f460425901d",
+        "visually_inspected_via_read_file": true,
+        "verdict": "PASS"
+      },
+      {
+        "file": "evidence/bc178/09_director_acceptance/screenshots/retest_02_folio_429_ledger.png",
+        "exists": true,
+        "bytes": 45652,
+        "sha256": "d589194afe39b9a7174eabac7af7d007358c0a6267cf99861031888ade3e763e",
+        "visually_inspected_via_read_file": true,
+        "verdict": "PASS"
+      },
+      {
+        "file": "evidence/bc178/09_director_acceptance/screenshots/retest_03_hoptac_pinned.png",
+        "exists": true,
+        "bytes": 589716,
+        "sha256": "b10af32debb4f79251f731f1bc280d71708c6c8a993392c53a57b0cb8ceeaec8",
+        "visually_inspected_via_read_file": true,
+        "verdict": "PASS"
+      },
+      {
+        "file": "evidence/bc178/09_director_acceptance/screenshots/retest_04_goi_y_4a2r.png",
+        "exists": true,
+        "bytes": 238580,
+        "sha256": "40db73101a7b02a4fb59524c44099eed0283024e5314984061a2b4dde9c061a3",
+        "visually_inspected_via_read_file": true,
+        "verdict": "PASS"
+      },
+      {
+        "file": "evidence/bc178/09_director_acceptance/screenshots/retest_05_tim_kiem_landmark_tier.png",
+        "exists": true,
+        "bytes": 428683,
+        "sha256": "d019093356c0865df7ea2b288788e53a94181664ee3848e5e39cd3883605f676",
+        "visually_inspected_via_read_file": true,
+        "verdict": "PASS"
+      },
+      {
+        "file": "evidence/bc178/09_director_acceptance/screenshots/retest_06_admin_khachsan_374.png",
+        "exists": true,
+        "bytes": 186625,
+        "sha256": "6ec482c29ba273b17b4a1b80b05a618e1285f4b1a20466fe2872fd427ab06441",
+        "visually_inspected_via_read_file": true,
+        "verdict": "PASS"
+      },
+      {
+        "file": "evidence/bc178/09_director_acceptance/screenshots/retest_07_admin_he_thong_clean.png",
+        "exists": true,
+        "bytes": 183098,
+        "sha256": "786aaee18d684c046e617b50fa25b08b8f6f51dcc2a4a5d956063ca94e92377c",
+        "visually_inspected_via_read_file": true,
+        "verdict": "PASS"
+      },
+      {
+        "file": "evidence/bc178/09_director_acceptance/screenshots/retest_07b_admin_he_thong_email_vi.png",
+        "exists": true,
+        "bytes": 190769,
+        "sha256": "18f09b112df0e36ee8825b12de7d4ff02160849e642854e7b9bbf727f938b125",
+        "visually_inspected_via_read_file": true,
+        "verdict": "PASS"
+      },
+      {
+        "file": "evidence/bc178/09_director_acceptance/screenshots/retest_08_admin_thanhtoan_sync.png",
+        "exists": true,
+        "bytes": 187212,
+        "sha256": "fd809db2153f6c61232817041b4ac96822f8e60dda8b47960131b7cedb9f20e3",
+        "visually_inspected_via_read_file": true,
+        "verdict": "PASS"
+      }
+    ],
+    "wave2a2_real_photo_contact_sheets_2": [
+      {
+        "file": "evidence/bc178/03_image_audit/contact_sheets_after/cs_bc178_family_suite_and_split_after.jpg",
+        "exists": true,
+        "bytes": 606103,
+        "sha256": "37110f57a955adbd2f282c0653e8a3b6e9cb36adb2a46823d3293f8967e3d5ab",
+        "visually_inspected_via_read_file": true,
+        "verdict": "PASS"
+      },
+      {
+        "file": "evidence/bc178/03_image_audit/contact_sheets_after/cs_bc178_6_exact_covers_and_15_provinces.jpg",
+        "exists": true,
+        "bytes": 923992,
+        "sha256": "a782c902d4935a8ee954156d2ee217fa21b1e21bbfdf5619532006c32e2787c3",
+        "visually_inspected_via_read_file": true,
+        "verdict": "PASS"
+      }
+    ]
+  },
+  "reconciliation_15_contradictions": [
+    {
+      "id": 1,
+      "code": "SEC_XXII_01_IMAGE_ACCOUNTING_LEDGER",
+      "title": "Image Accounting Ledger (1,772 -> 1,842 -> 1,865) 100%-Balanced 3-Way Parity",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Proved exact BC177 16-file delta (1,772 - 16 in-place room_library overwrites - 180 retired + 266 installed = 1,842) AND exact BC178 balanced equation: 1,842 (pre-BC178) - 8 (overwritten in-place: 4 family_suite + 4 extra_bed) - 6 (retired bc177_ks* covers) + 37 (staged real photos installed: 16 room + 6 exact covers + 15 TINH_THANH) = 1,865 == 1,865 disk == 1,865 QUAN_TRI_BAN_QUYEN_ANH == 1,865 IMAGE_LICENSES.json v2.4-bc178 (0 SHA-256 mismatch, 0 broken refs, 0 commercial_verified).",
+      "evidence_refs": [
+        "evidence/bc178/03_image_audit/IMAGE_LEDGER_RECONCILIATION_BC178.json",
+        "evidence/bc178/03_image_audit/IMAGE_SYNC_PROOF_BC178.json"
+      ]
+    },
+    {
+      "id": 2,
+      "code": "SEC_XXII_02_ACTIVE_VS_ARCHIVED_IMAGES",
+      "title": "Strict Separation of 1,865 Active Disk Assets vs Archived/Backup Retired Assets",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Active webroot booking_khach_san/assets/images/ holds exactly 1,865 tracked files (0 files in retired illustrative_covers/ and placeholders/). Retired pre-BC177 assets reside solely in backups/bc177_*/archived_assets/ (99 files) and git bundle history (97 unreferenced BC176 hotel landscapes); BC178's 6 retired bc177_ks* generic covers were replaced cleanly by bc178_ks* exact real-property covers.",
+      "evidence_refs": [
+        "evidence/bc178/01_baseline_and_reconcile/BC178_BASELINE_AND_15_CONTRADICTIONS_AUDIT.json",
+        "evidence/bc178/03_image_audit/IMAGE_SYNC_PROOF_BC178.json"
+      ]
+    },
+    {
+      "id": 3,
+      "code": "SEC_XXII_03_REAL_PHOTOGRAPHY_SCOPE_AND_TINH_THANH",
+      "title": "100% Real Photography Across ALL 4 Active DB Tables (TINH_THANH 23/23 Real, 0 AI)",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Eliminated ALL 15 legacy AI_GENERATED_IMAGE covers in TINH_THANH by installing 15 real Wikimedia Commons Vietnam destination photos (bc178_dest_*.jpg -> 23/23 non-null TINH_THANH rows are DESTINATION_PHOTO, 0 AI left) and replaced hotel_01/cover.jpg travel-guide fallback with bc178_dest_hoi_an.jpg. Active 4-table audit confirms 0 non-real assets across ANH_KHACHSAN (699), ANH_LOAI_PHONG (1,626), CAM_NANG_DU_LICH (4), and TINH_THANH (23), while transparently disclosing unreferenced legacy files on disk & 2 local UI admin/staff avatars.",
+      "evidence_refs": [
+        "evidence/bc178/03_image_audit/IMAGE_SYNC_PROOF_BC178.json",
+        "evidence/bc178/03_image_audit/contact_sheets_after/cs_bc178_6_exact_covers_and_15_provinces.jpg"
+      ]
+    },
+    {
+      "id": 4,
+      "code": "SEC_XXII_04_FAMILY_SUITE_MULTIBED_FIX",
+      "title": "family_suite.jpg Visual Mismatch Fixed with 4 Genuine Multi-Bed / Multi-Zone Family Suites",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Replaced all 4 family_suite*.jpg files with visually verified real multi-bed / multi-zone camera photographs (directly inspected via read_file on cs_bc178_family_suite_and_split_after.jpg) and applied 173 semantic remappings across 1,263 rooms -> 0 semantic bed/photo mismatches.",
+      "evidence_refs": [
+        "evidence/bc178/03_image_audit/IMAGE_SYNC_PROOF_BC178.json",
+        "evidence/bc178/03_image_audit/contact_sheets_after/cs_bc178_family_suite_and_split_after.jpg"
+      ]
+    },
+    {
+      "id": 5,
+      "code": "SEC_XXII_05_EXTRA_BED_3WAY_SPLIT",
+      "title": "Clean 3-Way Room Library Split: bunk_bed (4) vs sofa_bed (4) vs extra_bed (4) -> 18 Groups / 74 Real Photos",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Expanded room_library/ from 16 groups / 66 photos to 18 canonical groups / 74 unique real camera photos with dedicated bunk_bed (4), sofa_bed (4), extra_bed (4, 0 bunk beds mixed), and upgraded family_suite (4). Updated Hotel Admin picker (admin/loai-phong/index.php) to all 18 groups / 74 HTTP-200 real photos.",
+      "evidence_refs": [
+        "evidence/bc178/03_image_audit/IMAGE_SYNC_PROOF_BC178.json",
+        "evidence/bc178/08_qa_roleplay/QA_02_HOTEL_ADMIN_BC178.json"
+      ]
+    },
+    {
+      "id": 6,
+      "code": "SEC_XXII_06_EXACT_VS_GENERIC_COVERS_AND_ROOM_COVERAGE",
+      "title": "Exact-Property Covers (171/296 = 57.77%) & Public Room Coverage (251/296 = 84.80%, 45 Empty, 1,263 Rooms)",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Upgraded 6 public hotels (#357 Silverland Yến, #387 The Mira Bình Dương, #419 Vung Tau P&T, #439 Somerset Grand Hanoi, #458 JW Marriott Hà Nội, #462 Novotel Hanoi Thai Ha) from generic to exact REAL_PROPERTY_PHOTO -> 171/296 (57.77%) public exact covers (125 generic transparently disclosed; 374/374 unique covers, min dHash=11 / pHash=14). Added +137 verified official rooms (#1178..#1314) across 21 newly roomed hotels -> 251/296 (84.80%) public roomed, 45 honestly lacking official public room catalogs, 1,263 total rooms, 1,527 structured bed rows.",
+      "evidence_refs": [
+        "evidence/bc178/02_room_completion/MIGRATION_EXECUTION_PROOF_BC178.json",
+        "evidence/bc178/03_image_audit/IMAGE_SYNC_PROOF_BC178.json"
+      ]
+    },
+    {
+      "id": 7,
+      "code": "SEC_XXII_07_UNIFIED_4STATE_CAPACITY_8_LAYERS",
+      "title": "Unified 4-State Capacity Contract Across All 8 Layers (Zero Silent NULL->Total/2 Fabrication)",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Implemented shared SSOT capacity-fit-functions.php (PHP) & bo_giai_to_hop_phong.py (Python) with 7,578/7,578 (100.0%) PHP==Python cross-parity across 1,263 rooms (intrinsic partition: 758 explicit_adult + 247 total_only conditional pool + 258 unknown = 1,263, 0 anomalies). Deployed identically across all 8 layers (Search, AI, Operator Combo Finder, Hotel Detail, Checkout/Request, Server Booking Validation, Hotel Admin, Admin Tổng) with strict emerald/amber/slate/rose UI badges, instant booking gated strictly to VERIFIED_FIT + mo_ban, and 0 '?? 2' / '0 người lớn' traps.",
+      "evidence_refs": [
+        "evidence/bc178/07_wave2_impl/W2_AI_4STATE_EVAL_BC178.json",
+        "evidence/bc178/07_wave2_impl/W2_CUST_SEARCH_MAP_PROOF_BC178.json",
+        "evidence/bc178/07_wave2_impl/W2_PMS_BOOKING_VNPAY_PROOF_BC178.json",
+        "evidence/bc178/07_wave2_impl/W2_ADMIN_OPS_GOVERNANCE_PROOF_BC178.json"
+      ]
+    },
+    {
+      "id": 8,
+      "code": "SEC_XXII_08_COORDS_257_265_REVERT_AND_MAPLIBRE_100PCT",
+      "title": "Independent Multi-Source Coordinate Audit (#257/#265 Reverted -> 283/296 Exact, 13 Est) & 100% MapLibre GL JS",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Independently verified all 9 BC177 Muong Thanh upgrades against Official Embed + Wikidata + OSM Overpass/Nominatim: confirmed 7/9 exact (<=288.4m) and honestly reverted #257 Mường Thanh Grand Cửa Lò (1,658.9m conflict) & #265 Mường Thanh Luxury Hà Nam (42.35km conflict + south of Cầu Hồng Phú) to Toa_Do_Uoc_Luong=1 / Muc_Do_Chinh_Xac_Toa_Do='phuong_xa' -> 283/296 (95.61%) exact, 13 estimated. Migrated hop-tac.php to MapLibre GL JS v4.7.1 (0 Leaflet, 0 Google Maps JS, 0 maps.googleapis.com in CSP), shipped W2-MAP-03 30-day TTL ajax/geocode-cache.php, and closed DEF-QA-CUST-01.",
+      "evidence_refs": [
+        "evidence/bc178/04_maps_and_coords/MAP_COORDS_AND_ARCH_AUDIT_BC178.json",
+        "evidence/bc178/02_room_completion/MIGRATION_EXECUTION_PROOF_BC178.json",
+        "evidence/bc178/07_wave2_impl/W2_CUST_SEARCH_MAP_PROOF_BC178.json"
+      ]
+    },
+    {
+      "id": 9,
+      "code": "SEC_XXII_09_GENUINE_17POINT_PMS_E2E_AND_PHONG_0",
+      "title": "Genuine Live 17-Point PMS Lifecycle E2E on #768 + Clean Teardown Restoring PHONG=0 Baseline",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Wave 1 audited all 17 PMS capabilities & logged 13 bugs (PMS-BUG-01..13); Wave 2B fixed all 13 bugs; Wave 3B Hotel Admin QA #2 executed full live Chrome 17-point PMS lifecycle on Shared Booking #768 (QA-101/102/201 create -> Floor/Zone filters -> 2D Matrix -> Pre-Assign -> Overlap 409 -> Check-in OCCUPIED -> Room Transfer -> In-stay catalog service -> Late-checkout incidental + Edit/Void + dual audit -> Maintenance block + PHONG_TON sync -> Extension conflict 409 -> Unpaid check-out 409 -> Check-out CLEANING -> Housekeeping AVAILABLE -> Folio -> Revenue/Audit feed), catching P0 DEF-BC178-HA-01 & P1 DEF-BC178-HA-02 which Wave 3C fixed and Director independently retested PASS. Clean teardown restored PHONG=0 baseline policy bit-for-bit.",
+      "evidence_refs": [
+        "evidence/bc178/05_pms_ops_runtime/PMS_PAYMENT_OPS_AUDIT_BC178.json",
+        "evidence/bc178/08_qa_roleplay/QA_02_HOTEL_ADMIN_BC178.json",
+        "evidence/bc178/08_qa_roleplay/QA_WAVE3B_TEARDOWN_PROOF_BC178.json",
+        "evidence/bc178/08_qa_roleplay/W3C_FIX_PMS_AI_PROOF_BC178.json"
+      ]
+    },
+    {
+      "id": 10,
+      "code": "SEC_XXII_10_AI_3TIER_LATENCY_AND_HOLDOUT_HONESTY",
+      "title": "3-Tier AI Latency Separation (Cold / Warm / Waitress E2E), H07 24.68x Speedup, Agent-Authored Label & VND ML Honesty",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Permanently separated Tier 1 In-Process Cold (p50=837.53ms / p95=966.54ms), Tier 2 In-Process Warm (p50=12.04ms / p95=30.81ms), Tier 3 Live Waitress :5000 Cold (p50=1,681.06ms / p95=1,876.32ms <2,500ms PASS), and Tier 3 Live Waitress :5000 Warm N=50 post-W3-PERF-01 (p50=24.42ms / p95=45.30ms <150ms PASS vs 307.77ms pre-Wave-3C; H07 mean=14.24ms, 24.68x speedup). Evaluated frozen pre-Wave-2 Holdout H01..H14 (14/14 PASS, CSR=1.0, FP=0, FN=0, NDCG@5=0.9811, MRR=1.0, 4-state 40/40) + S01..S23 (23/23 PASS, 0% violations), transparently labeled agent-authored domain specification benchmarks, 115/115 pytest PASS, VND ML strictly CHUA_DU_DU_LIEU (62/12/0, is_ml_prediction=false).",
+      "evidence_refs": [
+        "evidence/bc178/07_wave2_impl/W2_AI_4STATE_EVAL_BC178.json",
+        "evidence/bc178/08_perf_sec_load/W3_PERF_LOAD_SEC_EXPLAIN_BC178.json",
+        "evidence/bc178/08_qa_roleplay/W3C_FIX_PMS_AI_PROOF_BC178.json"
+      ]
+    },
+    {
+      "id": 11,
+      "code": "SEC_XXII_11_SCREENSHOT_ACCOUNTING_AND_MOBILE_COVERAGE",
+      "title": "Exact 1:1 Screenshot Filename Accounting & Explicit Mobile 390x844 Verification",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Reconciled BC177's 15 customer PNGs (8 paired + 1 continuation 02b + 6 showcase; 0 mobile PNGs in 01_customer/) and enforced strict 1:1 filename & viewport accounting in BC178: 70 total BC178 Chrome PNGs (6 Wave 3A incl. index_mobile_390.png + 17 Customer incl. 02_home_mobile.png + 11 Hotel Admin + 11 Operator + 16 Admin Tổng + 9 Director Retest) + 90/90 8-viewport/200%-zoom zero-overflow DOM sweep + 5 real-photo contact sheets directly inspected via read_file.",
+      "evidence_refs": [
+        "evidence/bc178/08_perf_sec_load/W3_PERF_LOAD_SEC_EXPLAIN_BC178.json",
+        "evidence/bc178/08_qa_roleplay/QA_01_CUSTOMER_BC178.json"
+      ]
+    },
+    {
+      "id": 12,
+      "code": "SEC_XXII_12_VNPAY_LOCAL_TX_HARNESS_VS_EXTERNAL_BOUNDARY",
+      "title": "Expanded 5-Scenario Rolled-Back MariaDB VNPAY Harness vs Honest BLOCKED_EXTERNAL Public IPN/QueryDR 99",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Fixed VNP-GAP-01/02/04 (removed dead legacy auto-reacquire branch, locked Return URL fail path, masked raw vnp_TxnRef & IP in logs) and executed 5-scenario rolled-back MariaDB TX harness (RspCode=97 invalid HMAC, RspCode=04 tampered amount, RspCode=00->02 duplicate IPN idempotency, ResponseCode=24 fail/cancel, and Criterion 9 late callback after expired hold preserving da_huy & 0 PHONG_TON double-booking). Kept VNPAY_ALLOW_PRODUCTION=0, 0 repeated QueryDR 99 probes, and Live Public HTTPS IPN/QueryDR 99/Production honestly BLOCKED_EXTERNAL.",
+      "evidence_refs": [
+        "evidence/bc178/05_pms_ops_runtime/PMS_PAYMENT_OPS_AUDIT_BC178.json",
+        "evidence/bc178/07_wave2_impl/W2_PMS_BOOKING_VNPAY_PROOF_BC178.json"
+      ]
+    },
+    {
+      "id": 13,
+      "code": "SEC_XXII_13_UNIFIED_12_EXPLAIN_AND_BOUNDED_LOAD_AND_S4U",
+      "title": "Unified 12/12 EXPLAIN (Reconciling 6/6 vs 8/8), Bounded 5->15->30 CCU Load Test & Windows S4U Boundary",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Replaced BC177's mixed 6/6 vs 8/8 EXPLAIN citations with one canonical Unified 12-Query EXPLAIN Suite (12/12 PASS: 11/12 live key!=NULL + 1/12 0-row PHAN_PHONG_LUUTRU schema/FORCE-INDEX verified, Q11 using new idx_lhht_phanloai_uutien, 0 unintended full scans). Eliminated PERF-N1-01/02 (-95.31% SQL 64->3). Ran bounded localhost 5->15->30 CCU ramp (1,142 reqs, 0 5xx/4xx/net errors, 0 php_errors delta) with explicit disclaimer != off-host 50-200 CCU soak. Verified 4/4 Windows schedulers DB business impact + AES-256-GCM B1GCM01 decrypt round-trip PASS (76 tables, SHA-256 exact match) while transparently documenting Interactive LogonType / non-admin S4U privilege boundary & W3-OPS-01 -RemovePlaintext staging recommendation.",
+      "evidence_refs": [
+        "evidence/bc178/08_perf_sec_load/W3_PERF_LOAD_SEC_EXPLAIN_BC178.json",
+        "evidence/bc178/05_pms_ops_runtime/PMS_PAYMENT_OPS_AUDIT_BC178.json"
+      ]
+    },
+    {
+      "id": 14,
+      "code": "SEC_XXII_14_GENUINE_WRITE_PATH_E2E_GATES_07_08_09_SUPPORT_PDPL_OAUTH",
+      "title": "Genuine Write-Path + Rollback E2E Across All 4 Portals (GATE 07/08/09/10), Support SUP-GAP-01..04, PDPL-GAP-01..03 & WR-AUTH-006 Live Proof",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Eliminated read-only conflation on GATE 07/08/09 by running genuine linked cross-role write-path + rollback E2E: Customer #613 created live Booking #768 + Ticket #11 + PDPL v2 9-table JSON export -> Hotel Admin #1066 ran full 17-point PMS lifecycle on #768 -> Operator #1065 classified/replied/closed Ticket #11 (proving SUP-GAP-02 zero reply-wipe + 2 distinct queued emails), inspected PRV-* PDPL retention panel (8/8 DB parity) & 10/10 RBAC 403 -> Admin Tổng #614 ran live HTTP 422 Guard 1E POST + rolled-back PDPL Pseudonymization TX on #671 & 409 guard on #613 -> clean teardown restored exact baseline. Wave 1 also proved WR-AUTH-006 localhost Google OAuth RS256 JWKS logins already succeeded live (SECURITY_AUDIT_LOG #234 & #266 -> LOCALHOST_VERIFIED_LIVE__PRODUCTION_BLOCKED_EXTERNAL).",
+      "evidence_refs": [
+        "evidence/bc178/08_qa_roleplay/QA_01_CUSTOMER_BC178.json",
+        "evidence/bc178/08_qa_roleplay/QA_02_HOTEL_ADMIN_BC178.json",
+        "evidence/bc178/08_qa_roleplay/QA_03_OPERATOR_BC178.json",
+        "evidence/bc178/08_qa_roleplay/QA_04_ADMIN_SUPER_BC178.json",
+        "evidence/bc178/08_qa_roleplay/QA_WAVE3B_TEARDOWN_PROOF_BC178.json"
+      ]
+    },
+    {
+      "id": 15,
+      "code": "SEC_XXII_15_TWELVE_WORD_ITEMS_AND_PROJECT_CONTROL_1TO1_SYNC",
+      "title": "Original-Word Classification of 12 Remaining Non-PASS Items (145 Denominator Preserved) & 1:1 docs/project_control/ Sync",
+      "status": "RECONCILED_AND_CLOSED",
+      "bc178_verified_resolution": "Preserved full 145 atomic Word denominator (133/145 = 91.72% verified/fixed, 4 PARTIAL, 4 BLOCKED_EXTERNAL, 4 NEED_OWNER_DECISION, 0 NOT_IMPLEMENTED, 0 FAIL) with verbatim Word classification of all 12 remaining items (3 FUNCTIONAL_REQUIRED, 3 NON_FUNCTIONAL_REQUIRED, 1 ACADEMIC_REQUIREMENT, 1 COMMERCIAL_REQUIREMENT, 2 OWNER_DECISION_REQUIRED, 2 OPTIONAL_EXTENSION; 0 mandatory demoted). Synchronized ALL docs/project_control/ files & HANDOFF.md 1:1 to BC178 (eliminating stale BC168/170/172/176/177 headers, '20 est coords', and 'LOCALHOST_READY_AWAITING_1_OWNER_LOGIN').",
+      "evidence_refs": [
+        "evidence/bc178/01_baseline_and_reconcile/BC178_BASELINE_AND_15_CONTRADICTIONS_AUDIT.json",
+        "docs/project_control/SEVEN_TRACK_SCORECARD_BC178.json"
+      ]
+    }
+  ],
+  "seven_independent_tracks": {
+    "scorecard_id": "SEVEN_TRACK_SCORECARD_BC178",
+    "section_ref": "BC178 Section XXIII — 7 Independent Measurement Tracks (Zero Conflation / Zero Inflation)",
+    "generated_at": "2026-12-07T23:12:00+07:00",
+    "assessed_by": "bc178-qa-director",
+    "verdict_bundle": {
+      "qa_director_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
+      "owner_acceptance_status": "PENDING_OWNER_REVIEW",
+      "thesis_defense_ready": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
+      "technically_production_ready": "NOT_YET_MET",
+      "commercial_golive_ready": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
+      "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI"
+    },
+    "track_1_rubric_22_subsystems": {
+      "source_ssot": "docs/project_control/PROJECT_PROGRESS_ASSESSMENT.json",
+      "groups_count": 22,
+      "fixed_weights_sum_pct": 100.0,
+      "pre_bc169_baseline_pct": 87.23,
+      "bc177_pct": 97.06,
+      "bc178_pct": 97.27,
+      "delta_vs_bc177_pct": 0.21,
+      "delta_vs_baseline_pct": 10.04,
+      "groups_at_100_pct": 0,
+      "anti_inflation_ceiling_pct": 99,
+      "non_99_groups": {
+        "SG-09_ML_Price_VND": 74,
+        "SG-14_VNPAY_Sandbox": 94,
+        "SG-15_Folio_Reconciliation": 94,
+        "SG-16_OAuth_SMTP": 96,
+        "SG-10_Maps_Geo": 98,
+        "SG-11_Images_Catalog": 98,
+        "SG-19_Performance": 98,
+        "SG-21_Thesis_Scope": 98
+      }
+    },
+    "track_2_word_requirements_145": {
+      "source_ssot": "docs/project_control/WORD_REQUIREMENTS_MASTER.json",
+      "total_atomic_requirements": 145,
+      "master_equals_traceability_100pct": true,
+      "DONE_verified_or_fixed": 133,
+      "DONE_pct": 91.72,
+      "breakdown": {
+        "PASS_E2E_VERIFIED": 102,
+        "FIXED_AND_RETESTED": 31,
+        "PARTIAL_IMPLEMENTATION": 4,
+        "BLOCKED_EXTERNAL": 4,
+        "NEED_OWNER_DECISION": 4,
+        "IMPLEMENTED_NOT_VERIFIED": 0,
+        "NOT_IMPLEMENTED": 0,
+        "FAIL": 0
+      },
+      "exact_sum_verified": 145,
+      "key_bc178_status_updates": {
+        "WR-AUTH-006": "LOCALHOST_VERIFIED_LIVE__PRODUCTION_BLOCKED_EXTERNAL (SECURITY_AUDIT_LOG #234 & #266)",
+        "WR-SRCH-006": "PARTIAL_IMPLEMENTATION (283/296 exact, 13 est after #257/#265 revert, 100% MapLibre)",
+        "WR-BOOK-014": "BLOCKED_EXTERNAL (5-scenario rolled-back TX harness verified locally; public IPN/QueryDR 99 external)",
+        "WR-HA-018_019": "Upgraded to genuine live Chrome 17-point PMS lifecycle E2E on #768"
+      }
+    },
+    "track_3_acceptance_gates_42": {
+      "source_ssot": "docs/project_control/ACCEPTANCE_MATRIX.json",
+      "total_gates": 42,
+      "PASS": 28,
+      "PARTIAL_IMPLEMENTATION": 7,
+      "BLOCKED_EXTERNAL": 7,
+      "NEED_OWNER_DECISION": 0,
+      "FAIL": 0,
+      "exact_sum_verified": 42,
+      "pass_pct": 66.67,
+      "reopened_and_verified_in_bc178_count": 36,
+      "partial_gate_ids": [
+        "GATE 03",
+        "GATE 18",
+        "GATE 30",
+        "GATE 34",
+        "GATE 35",
+        "GATE 36",
+        "GATE 37"
+      ],
+      "blocked_external_gate_ids": [
+        "GATE 16",
+        "GATE 19",
+        "GATE 24",
+        "GATE 25",
+        "GATE 26",
+        "GATE 28",
+        "GATE 42"
+      ]
+    },
+    "track_4_ux_acceptance_15": {
+      "source_ssot": "docs/project_control/UX_ACCEPTANCE_CRITERIA_BC178.json",
+      "total_criteria": 15,
+      "PASS": 13,
+      "PARTIAL": 2,
+      "FAIL": 0,
+      "partial_ids": [
+        "UX-07",
+        "UX-12"
+      ],
+      "mean_progression": {
+        "pre_bc175": 5.35,
+        "bc175": 9.51,
+        "bc176": 9.63,
+        "bc177": 9.73,
+        "bc178": 9.83
+      },
+      "delta_vs_bc177": 0.1
+    },
+    "track_5_technical_production_readiness_16": {
+      "source_ssot": "docs/project_control/COMMERCIAL_READINESS_MATRIX.json",
+      "verdict": "NOT_YET_MET",
+      "total_criteria": 16,
+      "PASS": 12,
+      "PARTIAL": 4,
+      "BLOCKED": 0,
+      "partial_ids": [
+        "TECH-02",
+        "TECH-07",
+        "TECH-08",
+        "TECH-11"
+      ],
+      "pass_pct": 75.0
+    },
+    "track_6_commercial_golive_12": {
+      "source_ssot": "docs/project_control/COMMERCIAL_READINESS_MATRIX.json",
+      "verdict": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
+      "total_criteria": 12,
+      "FULL_PASS": 0,
+      "PARTIAL": 1,
+      "BLOCKED": 11,
+      "partial_ids": [
+        "COMM-09"
+      ],
+      "verified_commercial_revenue_vnd": 0,
+      "commercial_verified_images": 0,
+      "signed_partner_contracts": 0,
+      "vnpay_allow_production": 0,
+      "owner_acceptance": "PENDING_OWNER_REVIEW"
+    },
+    "track_7_data_and_visual_depth": {
+      "public_hotels_total": 296,
+      "public_hotels_roomed": 251,
+      "public_hotels_roomed_pct": 84.8,
+      "public_hotels_empty_honest": 45,
+      "loai_phong_total": 1263,
+      "loai_phong_verified_official": 744,
+      "loai_phong_giuong_rows": 1527,
+      "loai_phong_with_structured_beds": 1136,
+      "four_state_intrinsic_partition": {
+        "explicit_adult": 758,
+        "conditional_total_only": 247,
+        "unknown": 258,
+        "checksum": "758 + 247 + 258 = 1,263"
+      },
+      "php_python_4state_parity": "7,578 / 7,578 (100.0%)",
+      "room_library_canonical_groups": 18,
+      "room_library_unique_real_photos": 74,
+      "public_exact_property_covers": 171,
+      "public_exact_property_covers_pct": 57.77,
+      "public_generic_real_covers": 125,
+      "tinh_thanh_real_destination_photos": "23 / 23 (100.0%, 0 AI)",
+      "active_images_3way_parity_v24": {
+        "disk": 1865,
+        "quan_tri_ban_quyen_anh": 1865,
+        "image_licenses_v24": 1865,
+        "exact_parity": true
+      },
+      "active_non_real_photos_across_4_tables": 0,
+      "public_exact_coords": 283,
+      "public_exact_coords_pct": 95.61,
+      "public_estimated_coords": 13,
+      "verified_landmarks": 41,
+      "map_library_coverage": "100% MapLibre GL JS v4.7.1 (0 Leaflet, 0 Google Maps JS, 0 maps.googleapis.com CSP)"
+    }
+  },
+  "database_and_account_safety_verification": {
+    "qa_hashes_restored_4_of_4": {
+      "613": {
+        "hash_restored_bit_for_bit": true,
+        "sha256_prefix": "7c3c92af61b390cc"
+      },
+      "614": {
+        "hash_restored_bit_for_bit": true,
+        "sha256_prefix": "7c3c92af61b390cc"
+      },
+      "1065": {
+        "hash_restored_bit_for_bit": true,
+        "sha256_prefix": "2cbfb822844cbeff"
+      },
+      "1066": {
+        "hash_restored_bit_for_bit": true,
+        "sha256_prefix": "2cbfb822844cbeff"
+      }
+    },
+    "live_db_counts_verified": {
+      "PHONG": 0,
+      "PHAN_PHONG_LUUTRU": 0,
+      "PHONG_BAO_TRI_LICH": 0,
+      "LICHSU_LUUTRU": 0,
+      "CHI_PHI_PHAT_SINH_LUUTRU": 0,
+      "YEU_CAU_GIA_HAN": 0,
+      "DATPHONG": 140,
+      "THANHTOAN": 139,
+      "LIEN_HE_HOTRO": 1,
+      "EMAIL_LOG": 66,
+      "LOAI_PHONG": 1263,
+      "KHACHSAN": 374,
+      "QUAN_TRI_BAN_QUYEN_ANH": 1865,
+      "SECURITY_AUDIT_LOG": 325
+    },
+    "phong_count_after_retest": 0,
+    "php_errors_log_delta_bytes": 0,
+    "security_audit_log_policy": "append-only operational audit trail preserved"
+  },
+  "synchronized_governance_files": [
+    "evidence/bc178/09_director_acceptance/DIRECTOR_ACCEPTANCE_AND_RECONCILIATION_BC178.json",
+    "docs/project_control/SEVEN_TRACK_SCORECARD_BC178.json",
+    "docs/project_control/UX_ACCEPTANCE_CRITERIA_BC178.json",
+    "docs/project_control/WORD_REQUIREMENTS_MASTER.json",
+    "docs/project_control/WORD_REQUIREMENTS_TRACEABILITY_MATRIX.json",
+    "docs/project_control/ACCEPTANCE_MATRIX.json",
+    "docs/project_control/PROJECT_PROGRESS_ASSESSMENT.json",
+    "docs/project_control/PRODUCT_PROGRESS.json",
+    "docs/project_control/COMMERCIAL_READINESS_MATRIX.json",
+    "docs/project_control/VERIFIED_FEATURES.json",
+    "docs/project_control/PROJECT_MASTER_STATE.json",
+    "docs/project_control/FULL_PAGE_ROUTE_INVENTORY.json",
+    "docs/project_control/DECISION_LOG.md",
+    "docs/project_control/MASTER_BACKLOG.md",
+    "docs/project_control/DO_NOT_REPEAT.md",
+    "docs/project_control/NEXT_ACTIONS.md",
+    "HANDOFF.md"
+  ],
+  "pii_secret_guard_and_scope_sweep": {
+    "files_scanned": 56,
+    "live_secret_and_qa_pii_needles_checked": 18,
+    "critical_count": 0,
+    "warning_count": 0,
+    "pii_guard_pass": true,
+    "docs_thesis_final_zero_diff": true,
+    "db_baseline_pristine": true,
+    "qa_bcrypt_hashes_restored_4_of_4": true,
+    "handoff_line_count": 29,
+    "handoff_sections": 5
+  }
+}

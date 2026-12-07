@@ -29,6 +29,9 @@ if (!function_exists('boValidateStayDateRange') && is_file(__DIR__ . '/datetime-
 if (!function_exists('checkRoomAvailability') && is_file(__DIR__ . '/inventory-functions.php')) {
     require_once __DIR__ . '/inventory-functions.php';
 }
+if (!function_exists('boClassifyRoomCapacityFit') && is_file(__DIR__ . '/capacity-fit-functions.php')) {
+    require_once __DIR__ . '/capacity-fit-functions.php';
+}
 if (!function_exists('calculateMultiNightRoomPrice') && is_file(__DIR__ . '/price-functions.php')) {
     require_once __DIR__ . '/price-functions.php';
 }
@@ -471,263 +474,260 @@ function boComputeRoomOccupancyCaps(array $roomRow, int $qty = 1, bool $allowRef
 {
     $qtyNorm = max(1, $qty);
     $ten     = trim((string)($roomRow['Ten_Loai_Phong'] ?? $roomRow['ten_loai_phong'] ?? 'Loại phòng'));
-    $ttmb    = strtolower(trim((string)($roomRow['Trang_Thai_Mo_Ban'] ?? $roomRow['trang_thai_mo_ban'] ?? '')));
+    $meta    = boExtractRoomCapacityMeta($roomRow);
 
-    $rawMaxA = $roomRow['So_Nguoi_Lon_Toi_Da'] ?? $roomRow['max_adults_per_room'] ?? null;
-    if ($rawMaxA === null || $rawMaxA === '' || !is_numeric($rawMaxA) || (int)$rawMaxA <= 0) {
-        if ($allowReferenceNullCap && in_array($ttmb, ['tham_khao', 'cho_xac_minh'], true)) {
-            $rawTotalRef = $roomRow['Tong_Suc_Chua_Toi_Da'] ?? $roomRow['max_total_per_room'] ?? null;
-            $hasRefTotal = ($rawTotalRef !== null && $rawTotalRef !== '' && is_numeric($rawTotalRef) && (int)$rawTotalRef > 0);
-            $refTotalInt = $hasRefTotal ? (int)$rawTotalRef : null;
+    // Chặn dữ liệu trẻ em âm không hợp lệ
+    $rawMaxC = $roomRow['So_Tre_Em_Toi_Da'] ?? $roomRow['max_children_per_room'] ?? null;
+    if ($rawMaxC !== null && $rawMaxC !== '' && (!is_numeric($rawMaxC) || (int)$rawMaxC < 0)) {
+        return [
+            'ok'                      => false,
+            'reason'                  => 'missing_capacity_data',
+            'capacity_fit_state'      => BO_CAP_UNKNOWN_CAPACITY,
+            'intrinsic_tier'          => $meta['intrinsic_tier'],
+            'message'                 => 'Loại phòng "' . $ten . '" có dữ liệu sức chứa trẻ em không hợp lệ.',
+            'max_adults_per_room'     => $meta['max_adults'],
+            'max_children_per_room'   => null,
+            'max_total_per_room'      => $meta['effective_total'],
+            'adults_cap_unverified'   => ($meta['max_adults'] === null),
+            'child_policy_unverified' => true,
+            'total_cap_unverified'    => ($meta['effective_total'] === null),
+            'line_max_adults'         => $meta['max_adults'] !== null ? ($meta['max_adults'] * $qtyNorm) : null,
+            'line_max_children'       => 0,
+            'line_max_total'          => $meta['effective_total'] !== null ? ($meta['effective_total'] * $qtyNorm) : null,
+            'qty'                     => $qtyNorm,
+        ];
+    }
+
+    $maxA            = $meta['max_adults'];
+    $maxC            = $meta['max_children'];
+    $effC            = (int)$meta['effective_children'];
+    $effT            = $meta['effective_total'];
+    $childUnverified = ($maxC === null);
+
+    if ($maxA === null) {
+        if ($allowReferenceNullCap) {
+            $hasRefTotal = ($effT !== null && $effT > 0);
             return [
                 'ok'                      => true,
                 'reason'                  => $hasRefTotal ? 'reference_total_cap_only' : 'reference_capacity_unverified',
+                'capacity_fit_state'      => $hasRefTotal ? BO_CAP_CONDITIONAL_FIT : BO_CAP_UNKNOWN_CAPACITY,
+                'intrinsic_tier'          => $meta['intrinsic_tier'],
                 'message'                 => $hasRefTotal
-                    ? ('Sức chứa tổng tối đa ' . $refTotalInt . ' khách/phòng (chi tiết người lớn/trẻ em xác nhận theo khách sạn).')
-                    : 'Sức chứa chi tiết sẽ được khách sạn xác nhận khi liên hệ.',
+                    ? ('Tối đa ' . $effT . ' khách/phòng (chưa tách giới hạn người lớn — cần khách sạn xác nhận).')
+                    : 'Chưa công bố sức chứa (sẽ được khách sạn xác nhận khi liên hệ).',
                 'max_adults_per_room'     => null,
-                'max_children_per_room'   => null,
-                'max_total_per_room'      => $refTotalInt,
+                'max_children_per_room'   => $maxC,
+                'max_total_per_room'      => $effT,
                 'adults_cap_unverified'   => true,
-                'child_policy_unverified' => true,
+                'child_policy_unverified' => $childUnverified,
                 'total_cap_unverified'    => !$hasRefTotal,
                 'line_max_adults'         => null,
-                'line_max_children'       => null,
-                'line_max_total'          => $hasRefTotal ? ($refTotalInt * $qtyNorm) : null,
+                'line_max_children'       => $maxC !== null ? ($maxC * $qtyNorm) : null,
+                'line_max_total'          => $hasRefTotal ? ($effT * $qtyNorm) : null,
                 'qty'                     => $qtyNorm,
             ];
         }
+        $isTotalOnly = ($effT !== null && $effT > 0);
         return [
             'ok'                      => false,
-            'reason'                  => 'missing_capacity_data',
-            'message'                 => 'Loại phòng "' . $ten . '" thiếu thông tin sức chứa người lớn, không thể tiếp tục.',
-            'max_adults_per_room'     => 0,
-            'max_children_per_room'   => 0,
-            'max_total_per_room'      => 0,
+            'reason'                  => $isTotalOnly ? 'conditional_fit_requires_confirmation' : 'missing_capacity_data',
+            'capacity_fit_state'      => $isTotalOnly ? BO_CAP_CONDITIONAL_FIT : BO_CAP_UNKNOWN_CAPACITY,
+            'intrinsic_tier'          => $meta['intrinsic_tier'],
+            'message'                 => $isTotalOnly
+                ? ('Loại phòng "' . $ten . '" chỉ công bố tổng sức chứa (' . $effT . ' khách/phòng), chưa tách giới hạn người lớn nên không hỗ trợ đặt tức thì. Vui lòng gửi yêu cầu đặt phòng để khách sạn xác nhận.')
+                : ('Loại phòng "' . $ten . '" chưa công bố sức chứa người lớn, không thể đặt tức thì.'),
+            'max_adults_per_room'     => null,
+            'max_children_per_room'   => $maxC,
+            'max_total_per_room'      => $effT,
             'adults_cap_unverified'   => true,
-            'child_policy_unverified' => true,
-            'total_cap_unverified'    => true,
+            'child_policy_unverified' => $childUnverified,
+            'total_cap_unverified'    => !$isTotalOnly,
             'line_max_adults'         => 0,
             'line_max_children'       => 0,
-            'line_max_total'          => 0,
+            'line_max_total'          => $isTotalOnly ? ($effT * $qtyNorm) : 0,
             'qty'                     => $qtyNorm,
         ];
     }
-    $maxA = (int)$rawMaxA;
 
-    $rawMaxC         = $roomRow['So_Tre_Em_Toi_Da'] ?? $roomRow['max_children_per_room'] ?? null;
-    $childUnverified = ($rawMaxC === null || $rawMaxC === '');
-    if (!$childUnverified && (!is_numeric($rawMaxC) || (int)$rawMaxC < 0)) {
-        return [
-            'ok'                      => false,
-            'reason'                  => 'missing_capacity_data',
-            'message'                 => 'Loại phòng "' . $ten . '" có dữ liệu sức chứa trẻ em không hợp lệ.',
-            'max_adults_per_room'     => $maxA,
-            'max_children_per_room'   => 0,
-            'max_total_per_room'      => $maxA,
-            'adults_cap_unverified'   => false,
-            'child_policy_unverified' => true,
-            'total_cap_unverified'    => false,
-            'line_max_adults'         => $maxA * $qtyNorm,
-            'line_max_children'       => 0,
-            'line_max_total'          => $maxA * $qtyNorm,
-            'qty'                     => $qtyNorm,
-        ];
-    }
-    $maxC = $childUnverified ? 0 : (int)$rawMaxC;
-
-    $rawTotal = $roomRow['Tong_Suc_Chua_Toi_Da'] ?? $roomRow['max_total_per_room'] ?? null;
-    if ($rawTotal !== null && $rawTotal !== '' && is_numeric($rawTotal) && (int)$rawTotal > 0) {
-        $maxTotal = max($maxA, (int)$rawTotal);
-    } else {
-        $maxTotal = $maxA + $maxC;
-    }
+    // [BC178 Layer 6] Tôn trọng chặt chẽ Tong_Suc_Chua_Toi_Da (KHÔNG nâng max($maxA, $rawTotal)!)
+    $maxTotal    = (int)$effT;
+    $effAdultCap = min($maxA, $maxTotal);
+    $effChildCap = min($effC, $maxTotal);
 
     return [
         'ok'                      => true,
         'reason'                  => 'ok',
+        'capacity_fit_state'      => BO_CAP_VERIFIED_FIT,
+        'intrinsic_tier'          => 'explicit_adult',
         'message'                 => 'Hợp lệ.',
-        'max_adults_per_room'     => $maxA,
-        'max_children_per_room'   => $maxC,
+        'max_adults_per_room'     => $effAdultCap,
+        'max_children_per_room'   => $effChildCap,
         'max_total_per_room'      => $maxTotal,
         'adults_cap_unverified'   => false,
         'child_policy_unverified' => $childUnverified,
         'total_cap_unverified'    => false,
-        'line_max_adults'         => $maxA * $qtyNorm,
-        'line_max_children'       => $maxC * $qtyNorm,
+        'line_max_adults'         => $effAdultCap * $qtyNorm,
+        'line_max_children'       => $effChildCap * $qtyNorm,
         'line_max_total'          => $maxTotal * $qtyNorm,
         'qty'                     => $qtyNorm,
     ];
 }
 
 /**
- * [BC176 + BC177] Unified aggregate occupancy validation across 1 or N room lines
- * (single-room, homogeneous multi-room, or heterogeneous multi-room combos).
- * Enforces ALL 3 server-side caps consistently across dat-phong.php, xu-ly-dat-phong.php, and yeu-cau-dat-phong.php:
- *  1) adults <= SUM(So_Nguoi_Lon_Toi_Da * qty)
- *  2) children <= SUM(COALESCE(So_Tre_Em_Toi_Da, 0) * qty)
- *  3) (adults + children) <= SUM(COALESCE(Tong_Suc_Chua_Toi_Da, So_Nguoi_Lon_Toi_Da + COALESCE(So_Tre_Em_Toi_Da, 0)) * qty)
+ * [BC178 Layer 6] Unified 4-State aggregate occupancy validation across 1 or N room lines,
+ * delegating directly to boClassifyComboCapacityFit().
  *
- * When `$allowReferenceNullCap = true` (yeu-cau-dat-phong.php only), tham_khao rooms with `So_Nguoi_Lon_Toi_Da IS NULL`
- * fall back honestly to `Tong_Suc_Chua_Toi_Da` (if available) or hotel-confirmation mode (if both NULL), without ever
- * fabricating adult/child limits.
+ * - Instant booking (`$allowReferenceNullCap = false`): strictly requires `state === BO_CAP_VERIFIED_FIT` (`allow_instant_booking === true`).
+ * - Consultation request (`$allowReferenceNullCap = true`): strictly blocks `BO_CAP_NOT_FIT`; allows `BO_CAP_VERIFIED_FIT`,
+ *   `BO_CAP_CONDITIONAL_FIT`, and `BO_CAP_UNKNOWN_CAPACITY` while returning `capacity_fit_state` & `requires_adult_limit_confirmation`.
  *
  * @param array<int, array{room_row: array<string, mixed>, qty: int}> $roomEntries
  * @return array<string, mixed>
  */
 function boValidateAggregateOccupancy(array $roomEntries, int $adults, int $children, bool $allowReferenceNullCap = false): array
 {
+    $makeFail = static function (string $reason, string $message, string $state = BO_CAP_NOT_FIT, array $extra = []): array {
+        return array_merge([
+            'ok'                                => false,
+            'reason'                            => $reason,
+            'message'                           => $message,
+            'capacity_fit_state'                => $state,
+            'allow_instant_booking'             => false,
+            'requires_adult_limit_confirmation' => in_array($state, [BO_CAP_CONDITIONAL_FIT, BO_CAP_UNKNOWN_CAPACITY], true),
+            'badge_vi'                          => boCapStateMeta($state)['badge_vi'],
+            'badge_detail_vi'                   => $message,
+            'badge_tone'                        => boCapStateMeta($state)['badge_tone'],
+            'total_rooms'                       => 0,
+            'total_max_adults'                  => 0,
+            'total_max_children'                => 0,
+            'total_max_capacity'                => 0,
+            'has_unverified_adult_cap'          => false,
+            'has_unverified_child_policy'       => false,
+            'has_unverified_total_cap'          => false,
+            'per_line_caps'                     => [],
+            'combo_fit'                         => null,
+        ], $extra);
+    };
+
     if ($adults < 1) {
-        return [
-            'ok'                          => false,
-            'reason'                      => 'invalid_input',
-            'message'                     => 'Số lượng người lớn phải từ 1 trở lên.',
-            'total_rooms'                 => 0,
-            'total_max_adults'            => 0,
-            'total_max_children'          => 0,
-            'total_max_capacity'          => 0,
-            'has_unverified_adult_cap'    => false,
-            'has_unverified_child_policy' => false,
-            'has_unverified_total_cap'    => false,
-            'per_line_caps'               => [],
-        ];
+        return $makeFail('invalid_input', 'Số lượng người lớn phải từ 1 trở lên.');
     }
     if ($children < 0) {
-        return [
-            'ok'                          => false,
-            'reason'                      => 'invalid_input',
-            'message'                     => 'Số lượng trẻ em không hợp lệ.',
-            'total_rooms'                 => 0,
-            'total_max_adults'            => 0,
-            'total_max_children'          => 0,
-            'total_max_capacity'          => 0,
-            'has_unverified_adult_cap'    => false,
-            'has_unverified_child_policy' => false,
-            'has_unverified_total_cap'    => false,
-            'per_line_caps'               => [],
-        ];
+        return $makeFail('invalid_input', 'Số lượng trẻ em không hợp lệ.');
     }
     if (empty($roomEntries)) {
-        return [
-            'ok'                          => false,
-            'reason'                      => 'invalid_input',
-            'message'                     => 'Thiếu thông tin loại phòng cần kiểm tra sức chứa.',
-            'total_rooms'                 => 0,
-            'total_max_adults'            => 0,
-            'total_max_children'          => 0,
-            'total_max_capacity'          => 0,
-            'has_unverified_adult_cap'    => false,
-            'has_unverified_child_policy' => false,
-            'has_unverified_total_cap'    => false,
-            'per_line_caps'               => [],
-        ];
+        return $makeFail('invalid_input', 'Thiếu thông tin loại phòng cần kiểm tra sức chứa.');
     }
 
+    $comboItems            = [];
+    $perLineCaps           = [];
     $totalRooms            = 0;
-    $totalMaxAdults        = 0;
-    $totalMaxChildren      = 0;
-    $totalMaxCapacity      = 0;
     $hasUnverifiedAdultCap = false;
     $hasUnverifiedChildPol = false;
     $hasUnverifiedTotalCap = false;
-    $perLineCaps           = [];
 
     foreach ($roomEntries as $idx => $entry) {
         $row  = is_array($entry['room_row'] ?? null) ? $entry['room_row'] : $entry;
         $qty  = max(1, (int)($entry['qty'] ?? $entry['so_luong_phong'] ?? 1));
         $caps = boComputeRoomOccupancyCaps($row, $qty, $allowReferenceNullCap);
-        if (empty($caps['ok'])) {
-            return [
-                'ok'                          => false,
-                'reason'                      => (string)($caps['reason'] ?? 'missing_capacity_data'),
-                'message'                     => (string)($caps['message'] ?? 'Thiếu thông tin sức chứa loại phòng.'),
-                'total_rooms'                 => $totalRooms,
-                'total_max_adults'            => $totalMaxAdults,
-                'total_max_children'          => $totalMaxChildren,
-                'total_max_capacity'          => $totalMaxCapacity,
-                'has_unverified_adult_cap'    => true,
-                'has_unverified_child_policy' => true,
-                'has_unverified_total_cap'    => true,
-                'per_line_caps'               => $perLineCaps,
-            ];
+
+        if (empty($caps['ok']) && ($caps['reason'] ?? '') === 'missing_capacity_data' && !$allowReferenceNullCap && ($caps['intrinsic_tier'] ?? '') === 'explicit_adult') {
+            return $makeFail('missing_capacity_data', (string)$caps['message'], BO_CAP_UNKNOWN_CAPACITY, ['per_line_caps' => $perLineCaps]);
         }
+
         $totalRooms += $qty;
         if (!empty($caps['adults_cap_unverified'])) {
             $hasUnverifiedAdultCap = true;
-        } else {
-            $totalMaxAdults   += (int)$caps['line_max_adults'];
-            $totalMaxChildren += (int)$caps['line_max_children'];
-        }
-        if (!empty($caps['total_cap_unverified'])) {
-            $hasUnverifiedTotalCap = true;
-        } else {
-            $totalMaxCapacity += (int)$caps['line_max_total'];
         }
         if (!empty($caps['child_policy_unverified'])) {
             $hasUnverifiedChildPol = true;
         }
+        if (!empty($caps['total_cap_unverified'])) {
+            $hasUnverifiedTotalCap = true;
+        }
         $perLineCaps[$idx] = $caps;
+        $comboItems[]      = ['room' => $row, 'qty' => $qty];
     }
+
+    $comboFit  = boClassifyComboCapacityFit($comboItems, $adults, $children);
+    $badge     = boFormatRoomCapacityBadgeVi($comboFit, true);
+    $fitState  = (string)$comboFit['state'];
+    $reasonCod = (string)($comboFit['reason_code'] ?? '');
+    $sumAdults = $comboFit['max_adults'];
+    $sumChild  = (int)$comboFit['effective_children'];
+    $sumTotal  = $comboFit['effective_total'];
+    $totalGuests = $adults + $children;
 
     $base = [
-        'total_rooms'                 => $totalRooms,
-        'total_max_adults'            => $hasUnverifiedAdultCap ? null : $totalMaxAdults,
-        'total_max_children'          => $hasUnverifiedAdultCap ? null : $totalMaxChildren,
-        'total_max_capacity'          => $hasUnverifiedTotalCap ? null : $totalMaxCapacity,
-        'has_unverified_adult_cap'    => $hasUnverifiedAdultCap,
-        'has_unverified_child_policy' => $hasUnverifiedChildPol,
-        'has_unverified_total_cap'    => $hasUnverifiedTotalCap,
-        'per_line_caps'               => $perLineCaps,
+        'capacity_fit_state'                => $fitState,
+        'allow_instant_booking'             => !empty($comboFit['allow_instant_booking']),
+        'requires_adult_limit_confirmation' => !empty($comboFit['requires_adult_limit_confirmation']),
+        'badge_vi'                          => $badge['label_vi'],
+        'badge_detail_vi'                   => $badge['detail_vi'],
+        'badge_tone'                        => $badge['tone'],
+        'total_rooms'                       => $totalRooms,
+        'total_max_adults'                  => $sumAdults,
+        'total_max_children'                => $hasUnverifiedAdultCap ? null : $sumChild,
+        'total_max_capacity'                => $sumTotal,
+        'has_unverified_adult_cap'          => $hasUnverifiedAdultCap,
+        'has_unverified_child_policy'       => $hasUnverifiedChildPol,
+        'has_unverified_total_cap'          => $hasUnverifiedTotalCap,
+        'per_line_caps'                     => $perLineCaps,
+        'combo_fit'                         => $comboFit,
     ];
 
-    if (!$hasUnverifiedAdultCap) {
-        if ($adults > $totalMaxAdults) {
-            return array_merge($base, [
-                'ok'      => false,
-                'reason'  => 'exceed_adults',
-                'message' => 'Tổng sức chứa các phòng đã chọn chỉ tối đa ' . $totalMaxAdults . ' người lớn (' . $totalRooms . ' phòng), không đủ cho ' . $adults . ' người lớn. Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.',
-            ]);
+    if ($fitState === BO_CAP_NOT_FIT) {
+        if ($reasonCod === 'adult_limit_exceeded') {
+            $msg = 'Tổng sức chứa các phòng đã chọn chỉ tối đa ' . (int)$sumAdults . ' người lớn (' . $totalRooms . ' phòng), không đủ cho ' . $adults . ' người lớn. Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.';
+            return array_merge($base, ['ok' => false, 'reason' => 'exceed_adults', 'message' => $msg]);
         }
-
-        if ($children > 0 && $children > $totalMaxChildren) {
+        if ($reasonCod === 'child_limit_exceeded') {
             $reason = $hasUnverifiedChildPol ? 'unverified_child_policy' : 'exceed_children';
             $msg    = $hasUnverifiedChildPol
-                ? 'Một số loại phòng đã chọn chưa xác minh chính sách trẻ em (sức chứa trẻ em đã xác minh: tối đa ' . $totalMaxChildren . ' trẻ em cho ' . $totalRooms . ' phòng), không đủ cho ' . $children . ' trẻ em. Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng gia đình / có sức chứa lớn hơn.'
-                : 'Tổng sức chứa trẻ em của các phòng đã chọn chỉ tối đa ' . $totalMaxChildren . ' trẻ em (' . $totalRooms . ' phòng), không đủ cho ' . $children . ' trẻ em. Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.';
-            return array_merge($base, [
-                'ok'      => false,
-                'reason'  => $reason,
-                'message' => $msg,
-            ]);
+                ? 'Một số loại phòng đã chọn chưa xác minh chính sách trẻ em (sức chứa trẻ em đã xác minh: tối đa ' . $sumChild . ' trẻ em cho ' . $totalRooms . ' phòng), không đủ cho ' . $children . ' trẻ em. Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng gia đình / có sức chứa lớn hơn.'
+                : 'Tổng sức chứa trẻ em của các phòng đã chọn chỉ tối đa ' . $sumChild . ' trẻ em (' . $totalRooms . ' phòng), không đủ cho ' . $children . ' trẻ em. Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.';
+            return array_merge($base, ['ok' => false, 'reason' => $reason, 'message' => $msg]);
         }
+        $msg = 'Tổng số khách (' . $totalGuests . ' khách: ' . $adults . ' người lớn' . ($children > 0 ? ', ' . $children . ' trẻ em' : '') . ') vượt tổng sức chứa tối đa của các phòng đã chọn (' . (int)$sumTotal . ' khách cho ' . $totalRooms . ' phòng). Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.';
+        return array_merge($base, ['ok' => false, 'reason' => 'exceed_total_capacity', 'message' => $msg]);
     }
 
-    $totalGuests = $adults + $children;
-    if (!$hasUnverifiedTotalCap) {
-        if ($totalGuests > $totalMaxCapacity) {
-            return array_merge($base, [
-                'ok'      => false,
-                'reason'  => 'exceed_total_capacity',
-                'message' => 'Tổng số khách (' . $totalGuests . ' khách: ' . $adults . ' người lớn' . ($children > 0 ? ', ' . $children . ' trẻ em' : '') . ') vượt tổng sức chứa tối đa của các phòng đã chọn (' . $totalMaxCapacity . ' khách cho ' . $totalRooms . ' phòng). Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.',
-            ]);
-        }
-    } else {
-        // Hàng rào chống lạm dụng biểu mẫu khi cả So_Nguoi_Lon_Toi_Da và Tong_Suc_Chua_Toi_Da đều NULL (tham_khao)
-        if ($adults > 200 || $children > 100) {
-            return array_merge($base, [
-                'ok'      => false,
-                'reason'  => 'exceed_form_bounds',
-                'message' => 'Số lượng khách vượt giới hạn gửi yêu cầu trực tuyến (tối đa 200 người lớn, 100 trẻ em). Vui lòng liên hệ trực tiếp bộ phận hỗ trợ.',
-            ]);
-        }
+    if ($fitState === BO_CAP_VERIFIED_FIT) {
+        return array_merge($base, [
+            'ok'      => true,
+            'reason'  => 'ok',
+            'message' => 'Hợp lệ.',
+        ]);
+    }
+
+    // CONDITIONAL_FIT hoặc UNKNOWN_CAPACITY: TUYỆT ĐỐI CHẶN đặt tức thì ($allowReferenceNullCap === false)
+    if (!$allowReferenceNullCap) {
+        $reason = ($fitState === BO_CAP_CONDITIONAL_FIT)
+            ? 'conditional_fit_requires_confirmation'
+            : 'unknown_capacity_requires_confirmation';
+        $msg = ($fitState === BO_CAP_CONDITIONAL_FIT)
+            ? 'Một số hạng phòng đã chọn chỉ công bố tổng sức chứa (' . (int)$sumTotal . ' khách cho ' . $totalRooms . ' phòng) và chưa tách giới hạn người lớn nên không đủ điều kiện đặt phòng tức thì. Vui lòng chọn hạng phòng đã xác thực hoặc gửi yêu cầu đặt phòng để khách sạn xác nhận.'
+            : 'Một số hạng phòng đã chọn chưa công bố sức chứa nên không hỗ trợ đặt phòng tức thì. Vui lòng sử dụng chức năng Gửi yêu cầu đặt phòng để khách sạn xác nhận.';
+        return array_merge($base, [
+            'ok'      => false,
+            'reason'  => $reason,
+            'message' => $msg,
+        ]);
+    }
+
+    // Chế độ yêu cầu tư vấn ($allowReferenceNullCap === true): kiểm tra hàng rào chống lạm dụng biểu mẫu khi UNKNOWN_CAPACITY
+    if ($fitState === BO_CAP_UNKNOWN_CAPACITY && ($adults > 200 || $children > 100)) {
+        return array_merge($base, [
+            'ok'      => false,
+            'reason'  => 'exceed_form_bounds',
+            'message' => 'Số lượng khách vượt giới hạn gửi yêu cầu trực tuyến (tối đa 200 người lớn, 100 trẻ em). Vui lòng liên hệ trực tiếp bộ phận hỗ trợ.',
+        ]);
     }
 
     return array_merge($base, [
         'ok'      => true,
-        'reason'  => $hasUnverifiedTotalCap
-            ? 'reference_capacity_unverified'
-            : ($hasUnverifiedAdultCap ? 'reference_total_cap_only' : 'ok'),
-        'message' => 'Hợp lệ.',
+        'reason'  => ($fitState === BO_CAP_CONDITIONAL_FIT) ? 'reference_total_cap_only' : 'reference_capacity_unverified',
+        'message' => 'Hợp lệ (cần khách sạn xác nhận giới hạn người lớn / sức chứa).',
     ]);
 }
 
@@ -980,8 +980,10 @@ function boAllocateGuestsAcrossRooms(array $roomLines, int $totalAdults, int $to
         $maxC  = ($rawC === null || $rawC === '') ? 0 : max(0, (int)$rawC);
         $rawT  = $line['max_total_per_room'] ?? $line['Tong_Suc_Chua_Toi_Da'] ?? null;
         $maxT  = ($rawT !== null && $rawT !== '' && is_numeric($rawT) && (int)$rawT > 0)
-            ? max($maxA, (int)$rawT)
+            ? (int)$rawT
             : ($maxA + $maxC);
+        $maxA  = min($maxA, $maxT);
+        $maxC  = min($maxC, $maxT);
         $lineMaxAdults[$idx] = $maxA * $qty;
         $lineMaxChild[$idx]  = $maxC * $qty;
         $lineMaxTotal[$idx]  = $maxT * $qty;
@@ -1207,11 +1209,16 @@ function boValidateAndPriceMultiRoomItems(
 ): array {
     $emptyResult = static function (string $reason, string $message, array $extra = []) use ($hotelId, $checkin, $checkout, $guests, $children): array {
         return array_merge([
-            'ok'                          => false,
-            'capacity_ok'                 => false,
-            'pricing_ok'                  => false,
-            'availability_ok'             => false,
-            'extra_bed_ok'                => true,
+            'ok'                                => false,
+            'capacity_ok'                       => false,
+            'capacity_fit_state'                => BO_CAP_NOT_FIT,
+            'allow_instant_booking'             => false,
+            'requires_adult_limit_confirmation' => false,
+            'capacity_badge_vi'                 => 'Không đủ sức chứa',
+            'capacity_badge_tone'               => 'rose',
+            'pricing_ok'                        => false,
+            'availability_ok'                   => false,
+            'extra_bed_ok'                      => true,
             'reason'                      => $reason,
             'message'                     => $message,
             'warnings'                    => [],
@@ -1351,21 +1358,26 @@ function boValidateAndPriceMultiRoomItems(
             'qty'      => $qty,
         ];
     }
-    $occCheck = boValidateAggregateOccupancy($occupancyEntries, $guests, $children);
-    if (empty($occCheck['ok'])) {
+    $occCheck = boValidateAggregateOccupancy($occupancyEntries, $guests, $children, false);
+    if (empty($occCheck['ok']) || ($occCheck['capacity_fit_state'] ?? '') !== BO_CAP_VERIFIED_FIT || empty($occCheck['allow_instant_booking'])) {
         return $emptyResult(
             (string)($occCheck['reason'] ?? 'exceed_capacity'),
             (string)($occCheck['message'] ?? 'Số khách vượt quá sức chứa tối đa của các phòng đã chọn.'),
             [
-                'nights'                      => $nights,
-                'total_rooms'                 => $totalRooms,
-                'distinct_room_types'         => count($normalized),
-                'is_multi_room_type'          => (count($normalized) > 1),
-                'total_max_adults'            => (int)($occCheck['total_max_adults'] ?? 0),
-                'total_max_children'          => (int)($occCheck['total_max_children'] ?? 0),
-                'total_max_capacity'          => (int)($occCheck['total_max_capacity'] ?? 0),
-                'has_unverified_child_policy' => !empty($occCheck['has_unverified_child_policy']),
-                'room_items'                  => $normalized,
+                'capacity_fit_state'                => (string)($occCheck['capacity_fit_state'] ?? BO_CAP_NOT_FIT),
+                'allow_instant_booking'             => false,
+                'requires_adult_limit_confirmation' => !empty($occCheck['requires_adult_limit_confirmation']),
+                'capacity_badge_vi'                 => (string)($occCheck['badge_vi'] ?? 'Không đủ sức chứa'),
+                'capacity_badge_tone'               => (string)($occCheck['badge_tone'] ?? 'rose'),
+                'nights'                            => $nights,
+                'total_rooms'                       => $totalRooms,
+                'distinct_room_types'               => count($normalized),
+                'is_multi_room_type'                => (count($normalized) > 1),
+                'total_max_adults'                  => (int)($occCheck['total_max_adults'] ?? 0),
+                'total_max_children'                => (int)($occCheck['total_max_children'] ?? 0),
+                'total_max_capacity'                => (int)($occCheck['total_max_capacity'] ?? 0),
+                'has_unverified_child_policy'       => !empty($occCheck['has_unverified_child_policy']),
+                'room_items'                        => $normalized,
             ]
         );
     }
@@ -1546,11 +1558,16 @@ function boValidateAndPriceMultiRoomItems(
     $grandRoomPlusTax = round($roomPlusExtraBed + $taxFeeAmt, 2);
 
     return [
-        'ok'                          => ($pricingOk && $availabilityOk),
-        'capacity_ok'                 => true,
-        'pricing_ok'                  => $pricingOk,
-        'availability_ok'             => $availabilityOk,
-        'extra_bed_ok'                => true,
+        'ok'                                => ($pricingOk && $availabilityOk),
+        'capacity_ok'                       => true,
+        'capacity_fit_state'                => BO_CAP_VERIFIED_FIT,
+        'allow_instant_booking'             => true,
+        'requires_adult_limit_confirmation' => false,
+        'capacity_badge_vi'                 => (string)($occCheck['badge_vi'] ?? 'Đáp ứng xác thực sức chứa'),
+        'capacity_badge_tone'               => (string)($occCheck['badge_tone'] ?? 'emerald'),
+        'pricing_ok'                        => $pricingOk,
+        'availability_ok'                   => $availabilityOk,
+        'extra_bed_ok'                      => true,
         'reason'                      => ($pricingOk && $availabilityOk) ? 'ok' : $firstReason,
         'message'                     => ($pricingOk && $availabilityOk) ? 'Hợp lệ.' : $firstMessage,
         'warnings'                    => $warnings,

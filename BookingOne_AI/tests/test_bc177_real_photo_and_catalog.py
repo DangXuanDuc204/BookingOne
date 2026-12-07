@@ -95,9 +95,9 @@ def _make_live_client():
 def test_bc177_01_null_adult_capacity_1126_rooms_never_crash_and_never_leak_bookable():
     cat, _, client, _ = _make_live_client()
     rooms = cat["rooms"]
-    assert len(rooms) == 1126
+    assert len(rooms) == 1263  # BC178: 1,126 -> 1,263 room types (+137 verified official)
     null_adult_rooms = [r for r in rooms if r.get("So_Nguoi_Lon_Toi_Da") is None]
-    assert len(null_adult_rooms) == 431
+    assert len(null_adult_rooms) == 505  # BC178: 431 -> 505 NULL max_adults tham_khao rooms
     assert all(str(r.get("Trang_Thai_Mo_Ban") or "").strip().lower() == "tham_khao" for r in null_adult_rooms)
 
     public_roomed_hotels = {
@@ -105,9 +105,9 @@ def test_bc177_01_null_adult_capacity_1126_rooms_never_crash_and_never_leak_book
         for r in rooms
         if int(r.get("An_Danh_Muc_Chinh") or 0) == 0
     }
-    assert len(public_roomed_hotels) == 230
-    assert len(cat.get("directory_reference_hotels", [])) == 66
-    assert len(cat.get("room_beds", [])) == 1304
+    assert len(public_roomed_hotels) == 251  # BC178: 230 -> 251 public roomed hotels
+    assert len(cat.get("directory_reference_hotels", [])) == 45  # BC178: 66 -> 45 honestly empty directory hotels
+    assert len(cat.get("room_beds", [])) == 1527  # BC178: 1,304 -> 1,527 structured bed rows
 
     # Stress-test NULL / empty / malformed numeric casts across ALL capacity & combo helpers
     bad_room: Dict[str, Any] = {
@@ -285,7 +285,7 @@ def test_bc177_04_eleven_remaining_estimated_coords_honesty():
         for h in cat.get("directory_reference_hotels", [])
         if int(h.get("Toa_Do_Uoc_Luong") or 0) == 1
     }
-    assert len(est_roomed_hotels) == 11
+    assert len(est_roomed_hotels) == 13  # BC178: #257 & #265 honestly reverted to estimated coords (11 -> 13)
     assert len(est_dir_hotels) == 0
 
     ci, co = _future_dates(15, 2)

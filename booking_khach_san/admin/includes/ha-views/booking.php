@@ -764,7 +764,12 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
 
         <?php if (!empty($nextOpts)): ?>
         <div style="display:flex;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #e2e8f0;align-items:center">
-            <?php foreach ($nextOpts as $nextCode => $nextLabel):
+            <?php
+            $haDetPhysReady = function_exists('boInspectBookingPhysicalCheckInReadiness')
+                ? boInspectBookingPhysicalCheckInReadiness($db, (int)$dp['Ma_Dat_Phong'])
+                : ['has_physical_inventory' => false, 'is_fully_pre_assigned' => false];
+            $haDetIncUnpaid = (float)($detailData['incidentals']['unpaid'] ?? 0.0);
+            foreach ($nextOpts as $nextCode => $nextLabel):
                 $canRunNext = match ($nextCode) {
                     'da_xac_nhan'   => !empty($lc['can_confirm']),
                     'da_nhan_phong' => !empty($lc['can_checkin']),
@@ -777,6 +782,9 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                     'da_tra_phong'  => (string)($lc['checkout_block_reason'] ?? ''),
                     default         => '',
                 };
+                $haNeedsPhysRedirect = ($nextCode === 'da_nhan_phong'
+                    && !empty($haDetPhysReady['has_physical_inventory'])
+                    && empty($haDetPhysReady['is_fully_pre_assigned']));
                 $confirmPrompt = 'Xác nhận thực hiện: ' . $nextLabel . ' cho đơn ' . $dp['Ma_Don_Dat_Phong'] . '?';
                 if ($nextCode === 'da_nhan_phong' && $lc['checkin_warning'] !== '') {
                     $confirmPrompt .= ' ' . $lc['checkin_warning'];
@@ -784,7 +792,11 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                     $confirmPrompt .= ' ' . $lc['checkout_warning'];
                 }
             ?>
-            <?php if ($canRunNext): ?>
+            <?php if ($canRunNext && $haNeedsPhysRedirect): ?>
+            <a href="<?= BASE_URL ?>admin/dat-phong/check-in-out.php?tab=sap-nhan&amp;q=<?= urlencode((string)$dp['Ma_Don_Dat_Phong']) ?>&amp;hotel_id=<?= (int)$dp['Ma_Khach_San'] ?>" class="ha-btn ha-btn--primary ha-btn--sm">
+                <i class="fa-solid fa-door-open"></i> Phân phòng vật lý &amp; Check-in
+            </a>
+            <?php elseif ($canRunNext): ?>
             <form method="POST" action="<?= e($detailActionUrl) ?>" style="display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center">
                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="transition_status">
@@ -802,6 +814,12 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                     <i class="fa-solid fa-check"></i> <?= e($nextLabel) ?>
                 </button>
                 <?php else: ?>
+                <?php if ($nextCode === 'da_tra_phong' && $haDetIncUnpaid > 0.01): ?>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:5px 9px;cursor:pointer">
+                    <input type="checkbox" name="confirm_unpaid_incidentals" value="1" required>
+                    Xác nhận trả phòng còn <?= formatPrice($haDetIncUnpaid) ?> phụ thu chưa thu
+                </label>
+                <?php endif; ?>
                 <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm" data-ha-confirm-title="<?= e($nextLabel) ?>" data-ha-confirm="<?= e($confirmPrompt) ?>">
                     <i class="fa-solid <?= $nextCode === 'da_tra_phong' ? 'fa-right-from-bracket' : 'fa-right-to-bracket' ?>"></i> <?= e($nextLabel) ?>
                 </button>
@@ -1068,6 +1086,15 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                                         <?php endif; ?>
                                     <?php elseif ($nextCode === 'da_nhan_phong'): ?>
                                         <?php if (!empty($lc['can_checkin'])):
+                                            $haRowPhysReady = function_exists('boInspectBookingPhysicalCheckInReadiness')
+                                                ? boInspectBookingPhysicalCheckInReadiness($db, (int)$bk['Ma_Dat_Phong'])
+                                                : ['has_physical_inventory' => false, 'is_fully_pre_assigned' => false];
+                                            if (!empty($haRowPhysReady['has_physical_inventory']) && empty($haRowPhysReady['is_fully_pre_assigned'])):
+                                        ?>
+                                        <a href="<?= BASE_URL ?>admin/dat-phong/check-in-out.php?tab=sap-nhan&amp;q=<?= urlencode((string)$bk['Ma_Don_Dat_Phong']) ?>&amp;hotel_id=<?= (int)$bk['Ma_Khach_San'] ?>" class="ha-btn ha-btn--sm ha-btn--primary">
+                                            <i class="fa-solid fa-door-open"></i> Phân phòng
+                                        </a>
+                                        <?php else:
                                             $ciPrompt = 'Xác nhận khách đã nhận phòng (Check-in) cho đơn ' . $bk['Ma_Don_Dat_Phong'] . '?' . ($lc['checkin_warning'] !== '' ? (' ' . $lc['checkin_warning']) : '');
                                         ?>
                                         <form method="POST" action="<?= BASE_URL ?>admin/dat-phong/<?= e($scopeQuerySuffix) ?>" style="display:inline">
@@ -1077,6 +1104,7 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                                             <input type="hidden" name="target_status" value="da_nhan_phong">
                                             <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary" data-ha-confirm-title="Xác nhận Check-in" data-ha-confirm="<?= e($ciPrompt) ?>">Check-in</button>
                                         </form>
+                                        <?php endif; ?>
                                         <?php else: ?>
                                         <button type="button" class="ha-btn ha-btn--sm ha-btn--soft" disabled style="opacity:.65;cursor:not-allowed" title="<?= e((string)$lc['checkin_block_reason']) ?>">
                                             <i class="fa-solid fa-lock"></i> Check-in
@@ -1084,6 +1112,13 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                                         <?php endif; ?>
                                     <?php elseif ($nextCode === 'da_tra_phong'): ?>
                                         <?php if (!empty($lc['can_checkout'])):
+                                            $haRowUnpaid = (float)($haRowInc['unpaid'] ?? 0.0);
+                                            if ($haRowUnpaid > 0.01):
+                                        ?>
+                                        <a href="<?= BASE_URL ?>admin/dat-phong/check-in-out.php?tab=dang-o&amp;q=<?= urlencode((string)$bk['Ma_Don_Dat_Phong']) ?>&amp;hotel_id=<?= (int)$bk['Ma_Khach_San'] ?>" class="ha-btn ha-btn--sm ha-btn--soft-amber" title="Còn phụ thu chưa thu tại quầy — đối soát trước khi Check-out">
+                                            <i class="fa-solid fa-receipt"></i> Check-out
+                                        </a>
+                                        <?php else:
                                             $coPrompt = 'Xác nhận hoàn tất trả phòng (Check-out) cho đơn ' . $bk['Ma_Don_Dat_Phong'] . '?' . ($lc['checkout_warning'] !== '' ? (' ' . $lc['checkout_warning']) : '');
                                         ?>
                                         <form method="POST" action="<?= BASE_URL ?>admin/dat-phong/<?= e($scopeQuerySuffix) ?>" style="display:inline">
@@ -1093,6 +1128,7 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                                             <input type="hidden" name="target_status" value="da_tra_phong">
                                             <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary" data-ha-confirm-title="Xác nhận Check-out" data-ha-confirm="<?= e($coPrompt) ?>">Check-out</button>
                                         </form>
+                                        <?php endif; ?>
                                         <?php else: ?>
                                         <button type="button" class="ha-btn ha-btn--sm ha-btn--soft" disabled style="opacity:.65;cursor:not-allowed" title="<?= e((string)$lc['checkout_block_reason']) ?>">
                                             <i class="fa-solid fa-lock"></i> Check-out

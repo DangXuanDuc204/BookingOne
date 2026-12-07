@@ -473,10 +473,20 @@ if ($sortBy === 'de_xuat' && !empty($allRows)) {
         $allRows = $hybrid['hotels'];
     } else {
         $tierOrder = ['A' => 1, 'B' => 2, 'C' => 3];
-        usort($allRows, static function (array $a, array $b) use ($tierOrder): int {
-            $ta = $tierOrder[$a['_demand_eval']['tier'] ?? 'C'] ?? 9;
-            $tb = $tierOrder[$b['_demand_eval']['tier'] ?? 'C'] ?? 9;
-            if ($ta !== $tb) return $ta <=> $tb;
+        $get4StateSortRankKS = static function (array $row) use ($tierOrder): int {
+            $ev = $row['_demand_eval'] ?? [];
+            $tier = (string)($ev['tier'] ?? 'C');
+            $capState = (string)($ev['capacity_fit_state'] ?? '');
+            if ($tier === 'A' && ($capState === '' || $capState === BO_CAP_VERIFIED_FIT)) return 1;
+            if ($capState === BO_CAP_VERIFIED_FIT) return 2;
+            if ($capState === BO_CAP_CONDITIONAL_FIT) return 3;
+            if ($capState === BO_CAP_UNKNOWN_CAPACITY || $tier === 'C') return 4;
+            return ($tierOrder[$tier] ?? 9) + 4;
+        };
+        usort($allRows, static function (array $a, array $b) use ($get4StateSortRankKS): int {
+            $ra = $get4StateSortRankKS($a);
+            $rb = $get4StateSortRankKS($b);
+            if ($ra !== $rb) return $ra <=> $rb;
             $ba = (float)($a['_demand_eval']['best_plan']['bed_match_ratio'] ?? 0);
             $bb = (float)($b['_demand_eval']['best_plan']['bed_match_ratio'] ?? 0);
             if (abs($ba - $bb) > 0.001) return $bb <=> $ba;
@@ -1143,8 +1153,8 @@ $sortOptions = [
                                 Địa danh: <?= e((string)$resolvedLandmark['Ten_Dia_Danh']) ?>
                                 <span style="font-weight:600;color:#B45309">· <?= e((string)($resolvedLandmark['Khu_Vuc_Du_Lich'] ?: $resolvedLandmark['Ten_Tinh_Thanh'])) ?></span>
                             </div>
-                            <div class="bo-landmark-banner__note">
-                                Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ. Chỉ lọc các cơ sở có tọa độ xác minh trên bản đồ.
+                            <div class="bo-landmark-banner__note" title="Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ">
+                                Khoảng cách đường chim bay — không phải quãng đường di chuyển đường bộ. Chỉ lọc các cơ sở có tọa độ xác minh trên bản đồ.
                             </div>
                         </div>
                     </div>
@@ -1153,7 +1163,7 @@ $sortOptions = [
 
                 <?php if (!empty($destState['has_destination']) && !empty($destState['valid'])): ?>
                 <div class="bo-radius-bar" id="boRadiusBarKS" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;background:var(--bo-surface,#FFFFFF);border:1px solid var(--bo-border,#E2E8F0);border-radius:10px;font-size:12.5px">
-                    <span style="font-weight:700;color:var(--bo-text,#0F172A)"><i class="fa-solid fa-bullseye" aria-hidden="true" style="color:var(--bo-primary,#0064D2)"></i> Bán kính (đường chim bay · Haversine):</span>
+                    <span style="font-weight:700;color:var(--bo-text,#0F172A)" title="Khoảng cách đường chim bay (Haversine) — không phải quãng đường đường bộ"><i class="fa-solid fa-bullseye" aria-hidden="true" style="color:var(--bo-primary,#0064D2)"></i> Bán kính (đường chim bay — không phải quãng đường đường bộ):</span>
                     <?php
                     $radiusChoicesKS = [2 => '2 km', 5 => '5 km', 10 => '10 km', 20 => '20 km', 50 => '50 km', 'all' => 'Toàn quốc'];
                     if ($landmarkDefaultRadius !== null && !isset($radiusChoicesKS[(int)$landmarkDefaultRadius]) && !in_array($landmarkDefaultRadius, [2.0, 5.0, 10.0, 20.0, 50.0], true)) {
@@ -1323,7 +1333,7 @@ foreach ($mapSourceRows as $mk) {
     $mPriceVerified = (($mk['Trang_Thai'] ?? '') === 'active') && $mPrice > 0;
     $mCoordsEstimated = ((int)($mk['Toa_Do_Uoc_Luong'] ?? 0) === 1);
     $mDistText = (!$mCoordsEstimated && ($mk['Trang_Thai_Khoang_Cach'] ?? '') === 'valid' && !empty($mk['Nhan_Khoang_Cach']))
-        ? ('Cách điểm đến ' . (string)$mk['Nhan_Khoang_Cach'] . ' (đường chim bay · Haversine)')
+        ? ('Cách điểm đến ' . (string)$mk['Nhan_Khoang_Cach'] . ' (đường chim bay — không phải quãng đường đường bộ)')
         : '';
     $mImgRoleNote = function_exists('boLookupImageRoleNote')
         ? boLookupImageRoleNote($mk['Anh_Chinh'] ?? null, $boMapImageRoles)

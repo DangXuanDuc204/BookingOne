@@ -3,6 +3,7 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/datetime-functions.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/inventory-functions.php';
+require_once __DIR__ . '/includes/capacity-fit-functions.php';
 require_once __DIR__ . '/includes/service-functions.php';
 require_once __DIR__ . '/includes/payment-functions.php';
 require_once __DIR__ . '/includes/price-functions.php';
@@ -199,11 +200,17 @@ if (!empty($errors)) {
     $redirectWithError(implode('|', $errors));
 }
 
-// ── [WR-BOOK-002 + BC176] Kiểm định sức chứa (NL, TE, tổng), giường phụ (opt-in tại server) & tính lại giá nhiều đêm từ live MariaDB GIA_PHONG + thuế thật DOITAC ──
+// ── [WR-BOOK-002 + BC178 Layer 6] Bắt buộc VERIFIED_FIT (chặn CONDITIONAL_FIT / UNKNOWN_CAPACITY / NOT_FIT) & tính lại giá từ live MariaDB ──
 $soNgay    = (int)$stayDateValidation['nights'];
 $multiEval = boValidateAndPriceMultiRoomItems($db, $hotelId, $roomItems, $checkin, $checkout, $guests, $children, $rawExtraBed, $rawExtraBedQty);
-if (empty($multiEval['capacity_ok']) || empty($multiEval['extra_bed_ok']) || empty($multiEval['pricing_ok'])) {
-    $redirectWithError((string)($multiEval['message'] ?? 'Thông tin phòng, sức chứa hoặc bảng giá không hợp lệ.'));
+if (
+    empty($multiEval['capacity_ok'])
+    || ($multiEval['capacity_fit_state'] ?? '') !== BO_CAP_VERIFIED_FIT
+    || empty($multiEval['allow_instant_booking'])
+    || empty($multiEval['extra_bed_ok'])
+    || empty($multiEval['pricing_ok'])
+) {
+    $redirectWithError((string)($multiEval['message'] ?? 'Thông tin phòng, sức chứa chưa xác thực hoặc bảng giá không hợp lệ.'));
 }
 $roomLines     = (array)$multiEval['lines'];
 $rooms         = (int)$multiEval['total_rooms'];
@@ -579,13 +586,19 @@ try {
     }
 
     // 1. Insert DATPHONG (khóa snapshot giá, mã giảm giá, chính sách cọc, số tiền cần cọc & chính sách hoàn/hủy bất biến)
-    $holdMinutes     = getBookingHoldMinutesForHotel($db, $hotelId);
-    $collectTiming   = (string)($hotelDepositPolicy['collect_timing'] ?? 'immediate_hold');
+    $holdMinutes       = getBookingHoldMinutesForHotel($db, $hotelId);
+    $collectTiming     = (string)($hotelDepositPolicy['collect_timing'] ?? 'immediate_hold');
+    $policyHoldMinutes = isset($hotelDepositPolicy['hold_minutes']) ? max(0, (int)$hotelDepositPolicy['hold_minutes']) : 0;
     // Mọi đơn ở trạng thái cho_xac_nhan (kể cả no_deposit / pay_at_hotel) đều có thời hạn giữ chỗ chờ xác nhận/thanh toán, không giữ tồn vô thời hạn; sau khi khách sạn xác nhận (da_xac_nhan) cron sẽ không hủy.
-    $nowBizDt        = new DateTimeImmutable('now', boBusinessTimezone());
-    $holdExpiresAt   = $nowBizDt->modify('+' . max(1, (int)$holdMinutes) . ' minutes')->format('Y-m-d H:i:s');
-    $depDeadlineAt   = ($soTienCanCoc > 0 && $collectTiming !== 'after_hotel_confirm')
-        ? $nowBizDt->modify('+' . max(5, (int)$hotelDepositPolicy['payment_deadline_minutes']) . ' minutes')->format('Y-m-d H:i:s')
+    $nowBizDt          = new DateTimeImmutable('now', boBusinessTimezone());
+    $depDeadlineMins   = ($soTienCanCoc > 0 && $collectTiming !== 'after_hotel_confirm')
+        ? max(5, (int)($hotelDepositPolicy['payment_deadline_minutes'] ?? 60))
+        : 0;
+    // [BC178 DEF-QA-CUST-04] Đảm bảo DATPHONG.Thoi_Han_Giu_Cho KHÔNG BAO GIỜ sớm hơn Thoi_Han_Thanh_Toan_Coc hiển thị cho khách
+    $effectiveHoldMins = max(1, (int)$holdMinutes, $policyHoldMinutes, $depDeadlineMins);
+    $holdExpiresAt     = $nowBizDt->modify('+' . $effectiveHoldMins . ' minutes')->format('Y-m-d H:i:s');
+    $depDeadlineAt     = $depDeadlineMins > 0
+        ? $nowBizDt->modify('+' . $depDeadlineMins . ' minutes')->format('Y-m-d H:i:s')
         : null;
     $cancelSnapJson  = json_encode([
         'free_cancel_allowed' => (bool)$hotelDepositPolicy['free_cancel_allowed'],

@@ -1,0 +1,1153 @@
+{
+  "report_id": "BC178_WAVE1_PMS_PAYMENT_OPS_RUNTIME_AUDIT",
+  "batch": "BC178",
+  "wave": "Wave 1 (Read-Only Deep Audit)",
+  "worker": "bc178-w1-pms-ops-audit",
+  "sections_covered": [
+    "Section XIII (17-Point PMS & Hotel Operations)",
+    "Section XV (VNPAY Sandbox 9-Layer Payment & Reconciliation)",
+    "Section XVI (Support Ticket 4-Role Lifecycle & Personal Data PDPL 91/2025/QH15)",
+    "Section XVII (Google OAuth & Email Queue Pipeline)",
+    "Section XVIII (Runtime, 4 Windows Schedulers Business Impact, PHP 8.3/8.4 Compatibility, EXPLAIN 6/6 vs 8/8, N+1, Image Payload & Bounded Localhost Load-Test Plan)",
+    "Section XXII (#9 Live PMS Lifecycle Rollback Scope, #12 Local Transactional VNPAY Harness Scope, #13 Non-Interactive S4U Privilege Boundary)"
+  ],
+  "generated_at": "2026-12-07T18:55:00+07:00",
+  "environment": {
+    "os": "Windows (non-elevated user session; IsAdministrator=false)",
+    "php_cli_version": "8.0.30 (ZTS, XAMPP)",
+    "database_engine": "MariaDB 10.4.32-MariaDB-log",
+    "sole_database": "ql_datphongkhachsan",
+    "web_root": "booking_khach_san/",
+    "total_php_files_scanned": 202,
+    "php_file_breakdown": {
+      "booking_khach_san": 186,
+      "database": 15,
+      "repo_root_utility": 1
+    }
+  },
+  "compliance_attestation": {
+    "strict_read_only_live_db": true,
+    "strict_read_only_product_code": true,
+    "zero_secret_values_read_or_logged": true,
+    "zero_pii_in_report": true,
+    "zero_vnpay_querydr_99_probes_repeated": true,
+    "vnpay_allow_production_flag": 0,
+    "windows_scheduled_tasks_modified": false,
+    "privilege_escalation_attempted": false
+  },
+  "executive_summary": {
+    "task1_pms_17_point": {
+      "baseline_live_db_counts": {
+        "PHONG": 0,
+        "PHONG_BAO_TRI_LICH": 0,
+        "PHAN_PHONG_LUUTRU": 0,
+        "LICHSU_LUUTRU": 0,
+        "CHI_PHI_PHAT_SINH_LUUTRU": 0,
+        "YEU_CAU_GIA_HAN": 0,
+        "DATPHONG": 140,
+        "DATPHONG_PHONG": 146,
+        "DATPHONG_DICHVU": 6,
+        "THANHTOAN": 139,
+        "SECURITY_AUDIT_LOG": 288
+      },
+      "summary_counts": {
+        "total_capabilities": 17,
+        "implemented_solid": 5,
+        "implemented_with_defects_or_gaps": 11,
+        "missing_feature": 1
+      },
+      "room_transfer_status": "ALREADY_IMPLEMENTED (boTransferPhysicalRoomDuringStay() in booking_khach_san/includes/physical-room-functions.php:1515-1720 + UI in admin/dat-phong/check-in-out.php:1353-1389), requires Wave 2 hardening (PMS-BUG-08).",
+      "critical_wave2_blockers_before_wave3_live_qa": [
+        "PMS-BUG-01 (P0): admin/dat-phong/index.php & ha-views/booking.php call transitionManagedBookingStatus() directly without releasing PHAN_PHONG_LUUTRU or transitioning PHONG OCCUPIED->CLEANING, leaving physical rooms orphaned in OCCUPIED forever.",
+        "PMS-BUG-03 (P1): Double-assignment checks in physical-room-functions.php check ppl.Trang_Thai IN ('dang_gan','dang_o') without DATPHONG date-range overlap joins or Late Checkout #96 turnover overlap.",
+        "PMS-BUG-04 (P1): Stay extension (boApproveStayExtensionRequest) and date change (executeBookingDateChange) never validate PHONG_BAO_TRI_LICH or PHAN_PHONG_LUUTRU conflicts for an already-assigned physical room.",
+        "PMS-BUG-02 (P1): Pre-assignment (dang_gan / da_phan) exists in schema ENUM and read queries, but has no write function or UI action; also boAssignPhysicalRoomsAtCheckIn() does not subtract existing active assignments when called with transitionBookingStatus=false.",
+        "PMS-BUG-10 (P1): No general front-desk UI/function to add hotel catalog services (KHACHSAN_DICHVU -> DATPHONG_DICHVU) during stay (only Late Checkout #96 has boAddLateCheckoutServiceToBooking() and free-form CHI_PHI_PHAT_SINH_LUUTRU exists).",
+        "PMS-BUG-11 (P1): CHI_PHI_PHAT_SINH_LUUTRU add/update writes ZERO entries to LICHSU_LUUTRU or SECURITY_AUDIT_LOG, lacks explicit 'Phụ thu trả phòng muộn' category, and lacks void/edit capability."
+      ],
+      "wave3_live_qa_policy_note": "Because baseline PHONG=0 (zero-synthetic-room policy), BC177 PMS verification was code/empty-state only. Wave 3 MUST execute a full end-to-end live PMS lifecycle QA (create floor/zone physical rooms -> pre-assign -> overlap block test -> check-in -> room transfer -> in-stay service + incidental charge -> stay extension -> maintenance conflict test -> check-out -> housekeeping CLEANING->AVAILABLE -> invoice/revenue reconciliation -> audit log check) on a dedicated QA test hotel and cleanly roll back all QA rows afterward so baseline PHONG=0 remains pristine."
+    },
+    "task2_vnpay_support_pdpl_oauth_email": {
+      "vnpay_9_layer_verdict": "STRONG_LOCAL_CORE_WITH_5_WAVE2_HARDENINGS__LIVE_PUBLIC_IPN_AND_QUERYDR99_BLOCKED_EXTERNAL",
+      "vnpay_secret_rotation_runbook": "READY_AND_VERIFIED (0 secrets exposed)",
+      "vnpay_querydr_99_ticket": "100PCT_READY_FOR_OWNER_SUBMISSION (evidence/bc174/03_oauth_vnpay_audit/VNPAY_SANDBOX_SUPPORT_TICKET_VN.md; 17 differential probes; 0 probes repeated in BC178)",
+      "support_ticket_4_role_verdict": "CORE_LOOP_WORKS_WITH_5_GAPS (P1 data-loss bug SUP-GAP-02: closing ticket without re-entering reply sets Phan_Hoi_Nhan_Vien=NULL, wiping prior staff reply; SUP-GAP-01: missing structured category/priority classification)",
+      "pdpl_91_2025_verdict": "TECHNICAL_FOUNDATION_PRESENT_WITH_4_GAPS__LEGAL_DPO_OBLIGATIONS_EXTERNAL (export + erasure ticket + hard-delete block exist, but missing pseudonymization/anonymization workflow for retention-bound users, missing SECURITY_AUDIT_LOG on hard delete, missing HANH_KHACH_LUU CCCD/passport export, missing explicit timestamped consent ledger)",
+      "google_oauth_verdict": "LOCALHOST_VERIFIED_LIVE__PRODUCTION_BLOCKED_EXTERNAL (SECURITY_AUDIT_LOG #234 on 2026-12-06 19:55:24 & #266 on 2026-12-07 07:32:12 prove 2 successful localhost RS256 JWKS logins! WORD_REQUIREMENTS_MASTER.json WR-AUTH-006 is stale and still shows LOCALHOST_READY_AWAITING_1_OWNER_LOGIN)",
+      "email_queue_verdict": "PASS_LIVE_VERIFIED (49 sent, 17 skipped, 0 stuck/failed_permanent, MariaDB 10.4-safe atomic batch claim, 5-attempt exponential backoff, dedup UNIQUE KEY, secret-auth exclusion, Admin retry UI; minor doc drift: runbook says 2-min interval vs live 5-min PT5M)"
+    },
+    "task3_runtime_schedulers_php84_perf": {
+      "windows_schedulers_business_impact": "4/4 ACTIVE_AND_DB_VERIFIED (ExtendRollingCalendar -> PHONG_TON max 2027-12-06; ReleaseExpiredHolds -> 1,647 completed scheduler runs; DailyBackup -> AES-256-GCM .sql.enc verified 2026-12-07 03:00:02; ProcessEmailQueue -> 49 sent, 0 backlog). Operational gaps: plaintext .sql retained alongside .sql.enc, no off-host backup replication, Interactive LogonType on non-admin dev workstation (S4U strictly requires elevated Admin UAC per 05_setup_least_privilege_schedulers.ps1).",
+      "php_83_84_compatibility_scan": "ZERO_BREAKING_OR_DEPRECATED_HITS_IN_202_FILES (verified by PHP token_get_all() + independent regex + 0 Deprecated lines in runtime_logs/php_errors.log; 39 PHP 8.5+ no-op close calls noted as optional forward hygiene).",
+      "explain_6_vs_8_reconciliation": "EXACT_ROOT_CAUSE_FOUND: BC177 ran 3 distinct EXPLAIN suites — MIGRATION_EXECUTION_PROOF_BC177.json (3/3 indexed, 1 filesort), W2_BOOKING_PERF_PROOF_BC177.json (6/6 indexed, 0 filesort), and sql_and_perf_reconciliation_bc177.json (8/8 indexed, 1 trivial 1-row filesort on query G due to missing Trang_Thai='active' predicate). Summaries mixed 6/6 and 8/8 without naming the suite denominator.",
+      "n_plus_1_and_media_findings": "2 severe N+1 fallback loops found (tim-kiem.php:L618-637 up to ~240 queries; chi-tiet-khach-san.php:L807-826 up to ~120 queries); assets/images/ totals 396 MB across 1,842 files (68 files >500 KB, 16 files >1 MB, max 2,763.5 KB); 11 public PHP templates have 20 <img> tags (14 lazy, 5 missing loading incl. 3/3 in cam-nang.php, 0/20 fetchpriority, 0/20 explicit width+height).",
+      "bounded_localhost_load_test_plan": "DESIGNED_READY_FOR_WAVE3 (5 -> 15 -> 30 CCU bounded ramp, Cold vs Warm split, strict read-only GET + isolated rolled-back TX probe, hard abort guardrails, explicit disclaimer that localhost test != off-host 50-200 CCU k6 staging soak)."
+    }
+  },
+  "task1_pms_17_point_audit": {
+    "schema_verified_tables": {
+      "PHONG": {
+        "live_rows": 0,
+        "key_columns": ["Ma_Phong", "Ma_Khach_San", "Ma_Loai_Phong", "So_Phong", "Tang", "Khu_Vuc", "Trang_Thai_Phong(AVAILABLE|OCCUPIED|CLEANING|MAINTENANCE|OUT_OF_ORDER)", "Ghi_Chu", "Kich_Hoat"],
+        "unique_and_fk_constraints": ["uk_phong_hotel_number(Ma_Khach_San, So_Phong)", "fk_phong_khachsan", "fk_phong_loaiphong"]
+      },
+      "PHONG_BAO_TRI_LICH": {
+        "live_rows": 0,
+        "key_columns": ["Ma_Bao_Tri", "Ma_Phong", "Ma_Khach_San", "Ma_Loai_Phong", "Tu_Ngay", "Den_Ngay", "Ly_Do", "Trang_Thai(dang_ap_dung|hoan_thanh|da_huy)", "Da_Dong_Bo_Ton_Phong"]
+      },
+      "PHAN_PHONG_LUUTRU": {
+        "live_rows": 0,
+        "key_columns": ["Ma_Phan_Phong", "Ma_Dat_Phong", "Ma_Dat_Phong_Phong", "Ma_Phong", "Ma_Phong_Truoc", "Trang_Thai(dang_gan|dang_o|da_chuyen|da_tra|da_huy)", "Thoi_Diem_Gan", "Thoi_Diem_Nhan", "Thoi_Diem_Tra", "La_Nang_Hang_Mien_Phi"]
+      },
+      "LICHSU_LUUTRU": {
+        "live_rows": 0,
+        "key_columns": ["Ma_Lich_Su", "Ma_Dat_Phong", "Ma_Phong", "Ma_Phong_Cu", "Ma_Phong_Moi", "Hanh_Dong", "Ghi_Chu", "Ma_Nguoi_Thuc_Hien", "Ngay_Tao"]
+      },
+      "CHI_PHI_PHAT_SINH_LUUTRU": {
+        "live_rows": 0,
+        "key_columns": ["Ma_Chi_Phi", "Ma_Dat_Phong", "Ma_Khach_San", "Hang_Muc", "Mo_Ta", "So_Luong", "Don_Gia", "Thanh_Tien", "Trang_Thai(chua_thanh_toan|da_thanh_toan|mien_phi|da_huy)"]
+      },
+      "DATPHONG": { "live_rows": 140 },
+      "DATPHONG_PHONG": { "live_rows": 146 },
+      "DATPHONG_DICHVU": { "live_rows": 6 },
+      "YEU_CAU_GIA_HAN": { "live_rows": 0 },
+      "THANHTOAN": { "live_rows": 139 },
+      "admin_hoa_don_folder_exists": false,
+      "invoice_equivalent_files": [
+        "booking_khach_san/in-phieu-dat-phong.php",
+        "booking_khach_san/admin/thanh-toan/index.php",
+        "booking_khach_san/admin/dashboard/export-pdf.php"
+      ]
+    },
+    "capabilities_17_point": [
+      {
+        "point": 1,
+        "name_vi": "Khai báo khu vực / tầng (Tang, Khu_Vuc)",
+        "status": "IMPLEMENTED_MINOR_GAP",
+        "files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/admin/phong/index.php"
+        ],
+        "code_evidence": "PHONG stores Tang & Khu_Vuc; boSavePhysicalRoom() validates/persists both; admin/phong/index.php renders 2D Floor x Zone room matrix.",
+        "gaps": [
+          "boGetHotelPhysicalRooms() (L480-484) supports floor filtering, but admin/phong/index.php filter bar only filters by status/room_type/search and omits Floor (Tang) and Zone (Khu_Vuc) dropdown filters."
+        ],
+        "bug_ids": []
+      },
+      {
+        "point": 2,
+        "name_vi": "Quản lý số phòng vật lý (So_Phong)",
+        "status": "IMPLEMENTED_SOLID",
+        "files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/admin/phong/index.php"
+        ],
+        "code_evidence": "Unique constraint uk_phong_hotel_number(Ma_Khach_San, So_Phong); boSavePhysicalRoom() handles create/edit; boDeleteOrDeactivatePhysicalRoom() safely soft-deactivates (Kich_Hoat=0) when stay/maintenance history exists and hard-deletes only pristine rooms.",
+        "gaps": [],
+        "bug_ids": []
+      },
+      {
+        "point": 3,
+        "name_vi": "Gắn phòng vào hạng phòng (Ma_Loai_Phong)",
+        "status": "IMPLEMENTED_MINOR_GAP",
+        "files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/admin/phong/index.php"
+        ],
+        "code_evidence": "FK fk_phong_loaiphong enforces hotel-scoped room type mapping; boSavePhysicalRoom() blocks changing Ma_Loai_Phong if room is OCCUPIED or has active PHAN_PHONG_LUUTRU / PHONG_BAO_TRI_LICH.",
+        "gaps": [
+          "No soft validation warning when active PHONG count for a Ma_Loai_Phong exceeds LOAI_PHONG.So_Luong_Phong."
+        ],
+        "bug_ids": []
+      },
+      {
+        "point": 4,
+        "name_vi": "Quản lý trạng thái phòng (AVAILABLE, OCCUPIED, CLEANING, MAINTENANCE, OUT_OF_ORDER, da_phan)",
+        "status": "IMPLEMENTED_WITH_GAP",
+        "files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/admin/phong/index.php"
+        ],
+        "code_evidence": "5 physical states enforced by state machine boGetPhysicalRoomAllowedTransitions() & boUpdatePhysicalRoomStatus(); blocks manual OCCUPIED toggling or clearing OCCUPIED with active stay.",
+        "gaps": [
+          "Pre-assigned state (dang_gan / da_phan) exists in PHAN_PHONG_LUUTRU.Trang_Thai ENUM and read queries, yet NO write function or UI action exists to pre-assign a physical room to a confirmed booking prior to check-in."
+        ],
+        "bug_ids": ["PMS-BUG-02"]
+      },
+      {
+        "point": 5,
+        "name_vi": "Phân phòng vật lý cho booking",
+        "status": "IMPLEMENTED_WITH_CRITICAL_DEFECT",
+        "files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/admin/dat-phong/check-in-out.php",
+          "booking_khach_san/admin/dat-phong/index.php",
+          "booking_khach_san/admin/includes/ha-views/booking.php"
+        ],
+        "code_evidence": "boAssignPhysicalRoomsAtCheckIn() works inside admin/dat-phong/check-in-out.php with row locking and room-type matching.",
+        "gaps": [
+          "PMS-BUG-01 (P0): admin/dat-phong/index.php (L41-50, L1680, L1941) and admin/includes/ha-views/booking.php (L790, L1075, L1091) never include physical-room-functions.php and invoke transitionManagedBookingStatus() directly! Checking out from admin/dat-phong/index.php marks DATPHONG='da_tra_phong' while leaving PHAN_PHONG_LUUTRU='dang_o' and PHONG='OCCUPIED' permanently orphaned.",
+          "PMS-BUG-02 (P1): No pre-assignment workflow (dang_gan) before check-in; additionally boAssignPhysicalRoomsAtCheckIn() L1287 validates count($validForLine) > $expectedQty only against current call payload without subtracting pre-existing active PHAN_PHONG_LUUTRU rows when $transitionBookingStatus=false."
+        ],
+        "bug_ids": ["PMS-BUG-01", "PMS-BUG-02"]
+      },
+      {
+        "point": 6,
+        "name_vi": "Kiểm tra xung đột phân phòng (blocking double-assignment on overlapping dates)",
+        "status": "IMPLEMENTED_WITH_DEFECTS",
+        "files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/includes/booking-ops-functions.php",
+          "booking_khach_san/includes/booking-management-functions.php",
+          "booking_khach_san/xu-ly-gia-han-phong.php"
+        ],
+        "code_evidence": "boGetAvailablePhysicalRoomsForBooking(), boAssignPhysicalRoomsAtCheckIn(), and boTransferPhysicalRoomDuringStay() lock PHONG rows in deterministic order and block if PHONG_BAO_TRI_LICH overlaps or if another row has ppl.Trang_Thai IN ('dang_gan','dang_o').",
+        "gaps": [
+          "PMS-BUG-03 (P1): Overlap checks on PHAN_PHONG_LUUTRU (L659-665, L1352-1364, L1615-1620) do NOT join DATPHONG date intervals (Ngay_Nhan_Phong < :co_bound AND Ngay_Tra_Phong > :ci) nor account for Late Checkout #96 same-day turnover conflicts; works only as a blunt in-house lock and cannot safely support date-bounded pre-assignments across non-overlapping future dates.",
+          "PMS-BUG-04 (P1): Stay extension (boApproveStayExtensionRequest() in booking-ops-functions.php:328-780, xu-ly-gia-han-phong.php) and date change (executeBookingDateChange()) do NOT check PHONG_BAO_TRI_LICH or PHAN_PHONG_LUUTRU conflicts for an already-assigned physical room!",
+          "PMS-BUG-05 (P2): executeNoShowHandling(), executeBookingCancellation(), and rejectManagedBooking() never release pre-assigned PHAN_PHONG_LUUTRU rows (dang_gan -> da_huy)."
+        ],
+        "bug_ids": ["PMS-BUG-03", "PMS-BUG-04", "PMS-BUG-05"]
+      },
+      {
+        "point": 7,
+        "name_vi": "Nhận phòng (check-in)",
+        "status": "IMPLEMENTED_WITH_DEFECT",
+        "files": [
+          "booking_khach_san/admin/dat-phong/check-in-out.php",
+          "booking_khach_san/admin/dat-phong/index.php",
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/includes/booking-management-functions.php"
+        ],
+        "code_evidence": "check-in-out.php supports physical room assignment + transition to da_nhan_phong, sets PHONG=OCCUPIED, records LICHSU_LUUTRU and SECURITY_AUDIT_LOG.",
+        "gaps": [
+          "Affected by PMS-BUG-01: admin/dat-phong/index.php allows direct check-in bypass without prompting/enforcing physical room assignment when hotel has active PHONG inventory."
+        ],
+        "bug_ids": ["PMS-BUG-01"]
+      },
+      {
+        "point": 8,
+        "name_vi": "Trả phòng (check-out)",
+        "status": "IMPLEMENTED_WITH_DEFECTS",
+        "files": [
+          "booking_khach_san/admin/dat-phong/check-in-out.php",
+          "booking_khach_san/admin/dat-phong/index.php",
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/includes/booking-management-functions.php"
+        ],
+        "code_evidence": "boReleasePhysicalRoomsOnCheckOut() atomically sets PHAN_PHONG_LUUTRU='da_tra', transitions PHONG OCCUPIED->CLEANING, respects Late Checkout #96 and triggers loyalty points award.",
+        "gaps": [
+          "Affected by PMS-BUG-01: Checking out via admin/dat-phong/index.php bypasses boReleasePhysicalRoomsOnCheckOut(), leaving PHONG stuck in OCCUPIED.",
+          "PMS-BUG-06 (P2): Unpaid incidental charges (CHI_PHI_PHAT_SINH_LUUTRU.Trang_Thai='chua_thanh_toan') are only checked via a client-side confirm dialog in check-in-out.php:1318-1320; backend transition/release has no server-side unpaid-incidental guard or acknowledgement flag."
+        ],
+        "bug_ids": ["PMS-BUG-01", "PMS-BUG-06"]
+      },
+      {
+        "point": 9,
+        "name_vi": "Gia hạn lưu trú (gia-han)",
+        "status": "IMPLEMENTED_WITH_DEFECTS",
+        "files": [
+          "booking_khach_san/gia-han-phong.php",
+          "booking_khach_san/xu-ly-gia-han-phong.php",
+          "booking_khach_san/includes/booking-ops-functions.php",
+          "booking_khach_san/admin/dat-phong/index.php"
+        ],
+        "code_evidence": "Full customer request -> approval workflow via YEU_CAU_GIA_HAN and boApproveStayExtensionRequest() with PHONG_TON deduction, GIA_PHONG calculation, and commission snapshot sync.",
+        "gaps": [
+          "Affected by PMS-BUG-04: Does not check PHONG_BAO_TRI_LICH or PHAN_PHONG_LUUTRU conflicts on the assigned physical room for the newly extended nights.",
+          "PMS-BUG-07 (P2): Legacy fallback branch in admin/dat-phong/index.php:L313 reads $nb['gia'] instead of $nb['gia_thuc_te'] (yields 0 if fallback ever executes) and skips Late Checkout #96 check, commission sync, and LICH_SU_HO_TRO_DON."
+        ],
+        "bug_ids": ["PMS-BUG-04", "PMS-BUG-07"]
+      },
+      {
+        "point": 10,
+        "name_vi": "Chuyển phòng (room move / transfer)",
+        "status": "IMPLEMENTED_WITH_DEFECT",
+        "files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/admin/dat-phong/check-in-out.php"
+        ],
+        "code_evidence": "ALREADY IMPLEMENTED via boTransferPhysicalRoomDuringStay() (physical-room-functions.php:L1515-1720) & UI form (check-in-out.php:L1353-1389): locks old+new PHONG rows in deterministic ID order, marks old assignment da_chuyen & old room CLEANING, creates new dang_o row with Ma_Phong_Truoc chain, marks new room OCCUPIED, supports free upgrade flag without altering Tong_Tien, logs LICHSU_LUUTRU + SECURITY_AUDIT_LOG.",
+        "gaps": [
+          "PMS-BUG-08 (P2): Cross-room-type upgrade transfer keeps PHAN_PHONG_LUUTRU.Ma_Dat_Phong_Phong bound to original room type without documenting or adjusting PHONG_TON room-type allocation for remaining nights; also shares PMS-BUG-03 lack of date-bounded overlap join."
+        ],
+        "bug_ids": ["PMS-BUG-08", "PMS-BUG-03"]
+      },
+      {
+        "point": 11,
+        "name_vi": "Bảo trì phòng (bao_tri / maintenance blocks)",
+        "status": "IMPLEMENTED_WITH_DEFECTS",
+        "files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/admin/phong/index.php",
+          "booking_khach_san/includes/inventory-functions.php",
+          "booking_khach_san/cron_extend_rolling_calendar.php"
+        ],
+        "code_evidence": "boSchedulePhysicalRoomMaintenance() & boEndOrCancelPhysicalRoomMaintenance() persist PHONG_BAO_TRI_LICH, atomically adjust PHONG_TON.So_Phong_Bao_Tri (+1/-1), reject conflicts with active stays, and log LICH_SU_TON_PHONG + SECURITY_AUDIT_LOG.",
+        "gaps": [
+          "PMS-BUG-09 (P1): (a) Maintenance conflict query at physical-room-functions.php:L2005 (dp.Ngay_Tra_Phong > :from_d) ignores Late Checkout #96 same-day turnover on the target occupied physical room; (b) inventory-functions.php and cron_extend_rolling_calendar.php NEVER read PHONG_BAO_TRI_LICH (0 occurrences), so maintenance scheduled beyond existing PHONG_TON horizon will not carry So_Phong_Bao_Tri forward on rolling extension; (c) no automatic transition of PHONG.Trang_Thai_Phong when a future maintenance block starts on CURDATE() or ends after Den_Ngay."
+        ],
+        "bug_ids": ["PMS-BUG-09"]
+      },
+      {
+        "point": 12,
+        "name_vi": "Dọn phòng (CLEANING -> AVAILABLE housekeeping transition)",
+        "status": "IMPLEMENTED_SOLID",
+        "files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/admin/phong/index.php",
+          "booking_khach_san/admin/dat-phong/check-in-out.php"
+        ],
+        "code_evidence": "Implemented in both admin/phong/index.php (list + 2D floor matrix quick button) and admin/dat-phong/check-in-out.php:L1424-1434 via boUpdatePhysicalRoomStatus(); writes SECURITY_AUDIT_LOG.",
+        "gaps": [
+          "Minor: Housekeeping completion logs to SECURITY_AUDIT_LOG only (not to LICHSU_LUUTRU)."
+        ],
+        "bug_ids": []
+      },
+      {
+        "point": 13,
+        "name_vi": "Phát sinh dịch vụ trong lưu trú",
+        "status": "MISSING_FEATURE",
+        "files": [
+          "booking_khach_san/xu-ly-dat-phong.php",
+          "booking_khach_san/includes/service-functions.php",
+          "booking_khach_san/admin/dat-phong/check-in-out.php",
+          "booking_khach_san/admin/dich-vu/index.php"
+        ],
+        "code_evidence": "Exhaustive codebase grep of INSERT INTO DATPHONG_DICHVU shows ONLY 2 write paths: initial checkout (xu-ly-dat-phong.php:L786) and post-booking Late Checkout #96 helper boAddLateCheckoutServiceToBooking() (includes/service-functions.php:L917). During stay, front desk can only log unstructured counter incidentals in CHI_PHI_PHAT_SINH_LUUTRU.",
+        "gaps": [
+          "PMS-BUG-10 (P1): Missing front-desk UI & backend helper to select verified hotel catalog services (KHACHSAN_DICHVU) for an in-house booking (either into DATPHONG_DICHVU or linked catalog-backed stay folio items with unit price autofill and clear OTA-commission isolation policy)."
+        ],
+        "bug_ids": ["PMS-BUG-10"]
+      },
+      {
+        "point": 14,
+        "name_vi": "Phí phát sinh (late checkout / damages / minibar)",
+        "status": "IMPLEMENTED_WITH_DEFECTS",
+        "files": [
+          "booking_khach_san/admin/dat-phong/check-in-out.php"
+        ],
+        "code_evidence": "CHI_PHI_PHAT_SINH_LUUTRU implemented in check-in-out.php:L338-462 with strict separation from OTA GMV and HOA_HONG_DON commission.",
+        "gaps": [
+          "PMS-BUG-11 (P1): (a) $allowedCats at check-in-out.php:L345 has Minibar, Giặt ủi, Giường phụ, Hư hỏng, Dịch vụ khác — missing explicit 'Phụ thu trả phòng muộn' category; (b) add_incidental_charge and update_incidental_status perform ZERO audit logging to LICHSU_LUUTRU or SECURITY_AUDIT_LOG; (c) no void/edit workflow for mistyped incidental amounts (only status dropdown)."
+        ],
+        "bug_ids": ["PMS-BUG-11"]
+      },
+      {
+        "point": 15,
+        "name_vi": "Hóa đơn (hoa-don / guest folio & voucher)",
+        "status": "IMPLEMENTED_WITH_GAPS",
+        "files": [
+          "booking_khach_san/in-phieu-dat-phong.php",
+          "booking_khach_san/admin/thanh-toan/index.php",
+          "booking_khach_san/admin/dashboard/export-pdf.php"
+        ],
+        "code_evidence": "No admin/hoa-don/ module exists; in-phieu-dat-phong.php serves as printable booking confirmation voucher + counter incidental summary for customer/partner/admin.",
+        "gaps": [
+          "PMS-BUG-12 (P2): in-phieu-dat-phong.php lacks formal folio/receipt completeness: no sequential folio/receipt number, no itemized THANHTOAN/HOANTIEN payment ledger table, no partner Ma_So_Thue or VAT rate breakdown, and L426 sums all non-cancelled/non-free incidentals without subtracting already-paid-at-desk (da_thanh_toan) items to show remaining balance due."
+        ],
+        "bug_ids": ["PMS-BUG-12"]
+      },
+      {
+        "point": 16,
+        "name_vi": "Đối soát doanh thu (bao-cao, tách bạch Thương mại xác minh: 0 ₫)",
+        "status": "IMPLEMENTED_SOLID",
+        "files": [
+          "booking_khach_san/admin/khach-san/bao-cao.php",
+          "booking_khach_san/admin/includes/ha-views/bao-cao.php"
+        ],
+        "code_evidence": "Clean 4-tier revenue segregation (commercial_verified, sandbox, internal_thesis, historical_demo) explicitly surfacing 'Thương mại xác minh: 0 ₫', separating room revenue vs booked services vs counter incidental stay charges (outside OTA commission), and isolating cancelled-unrefunded cash.",
+        "gaps": [
+          "Minor performance note: bao-cao.php has 2 loop-embedded prepared queries (L128-131, L327-330) — see N+1 section."
+        ],
+        "bug_ids": []
+      },
+      {
+        "point": 17,
+        "name_vi": "Nhật ký thao tác (SECURITY_AUDIT_LOG / LICHSU_LUUTRU / LICH_SU_*)",
+        "status": "IMPLEMENTED_WITH_GAPS",
+        "files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/admin/dat-phong/check-in-out.php",
+          "booking_khach_san/admin/khach-san/bao-cao.php"
+        ],
+        "code_evidence": "Extensive audit tables exist (SECURITY_AUDIT_LOG: 288 rows, LICHSU_LUUTRU, LICH_SU_TON_PHONG, LICH_SU_GIA_PHONG, LICH_SU_HO_TRO_DON, LICH_SU_GIU_PHONG, LICH_SU_CHINH_SACH_THANH_TOAN).",
+        "gaps": [
+          "PMS-BUG-13 (P1): (a) Incidental charge mutations (add_incidental_charge / update_incidental_status) write zero audit entries; (b) admin/khach-san/bao-cao.php:L746-785 hotel activity audit feed unions Price/Inventory/Deposit logs but omits LICHSU_LUUTRU (physical room check-in/transfer/check-out history)."
+        ],
+        "bug_ids": ["PMS-BUG-13"]
+      }
+    ],
+    "wave2_pms_bug_catalog": [
+      {
+        "bug_id": "PMS-BUG-01",
+        "severity": "P0",
+        "owner_wave2": "bc178-w2-pms-booking",
+        "title": "Check-in / Check-out in admin/dat-phong/index.php & ha-views/booking.php bypasses physical room sync",
+        "files": [
+          "booking_khach_san/admin/dat-phong/index.php",
+          "booking_khach_san/admin/includes/ha-views/booking.php",
+          "booking_khach_san/includes/booking-management-functions.php"
+        ],
+        "recommended_fix": "Wire transitionManagedBookingStatus() (or admin/dat-phong/index.php handlers) to invoke boReleasePhysicalRoomsOnCheckOut() on da_tra_phong and enforce/redirect to physical-room assignment when hotel has active PHONG rows on da_nhan_phong."
+      },
+      {
+        "bug_id": "PMS-BUG-02",
+        "severity": "P1",
+        "owner_wave2": "bc178-w2-pms-booking",
+        "title": "Missing pre-assignment (dang_gan) write flow + assignment quantity check ignores existing active rows",
+        "files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/admin/dat-phong/check-in-out.php"
+        ],
+        "recommended_fix": "Add boPreAssignPhysicalRoomsForBooking() (sets PHAN_PHONG_LUUTRU='dang_gan' with date-overlap guard) + UI trigger on confirmed bookings, and fix boAssignPhysicalRoomsAtCheckIn() L1287 to count existing active rows against $expectedQty."
+      },
+      {
+        "bug_id": "PMS-BUG-03",
+        "severity": "P1",
+        "owner_wave2": "bc178-w2-pms-booking",
+        "title": "Physical-room conflict check lacks DATPHONG date-interval overlap & Late Checkout #96 turnover check",
+        "files": ["booking_khach_san/includes/physical-room-functions.php"],
+        "recommended_fix": "Join DATPHONG on PHAN_PHONG_LUUTRU conflict queries (L659, L1352, L1615) using strict overlap (dp.Ngay_Nhan_Phong < :co AND dp.Ngay_Tra_Phong > :ci) plus same-day turnover check if existing booking carries Late Checkout #96."
+      },
+      {
+        "bug_id": "PMS-BUG-04",
+        "severity": "P1",
+        "owner_wave2": "bc178-w2-pms-booking",
+        "title": "Stay extension & date change do not verify PHONG_BAO_TRI_LICH or PHAN_PHONG_LUUTRU conflicts on assigned physical room",
+        "files": [
+          "booking_khach_san/includes/booking-ops-functions.php",
+          "booking_khach_san/xu-ly-gia-han-phong.php",
+          "booking_khach_san/includes/booking-management-functions.php"
+        ],
+        "recommended_fix": "Before approving stay extension or date change on a booking with active PHAN_PHONG_LUUTRU, lock the assigned PHONG row and assert zero overlapping PHONG_BAO_TRI_LICH or other booking PHAN_PHONG_LUUTRU rows on the new date range."
+      },
+      {
+        "bug_id": "PMS-BUG-05",
+        "severity": "P2",
+        "owner_wave2": "bc178-w2-pms-booking",
+        "title": "Cancel / No-Show / Reject flows do not release pre-assigned PHAN_PHONG_LUUTRU rows",
+        "files": ["booking_khach_san/includes/booking-management-functions.php"],
+        "recommended_fix": "Mark any PHAN_PHONG_LUUTRU rows with Trang_Thai='dang_gan' as 'da_huy' inside executeBookingCancellation(), executeNoShowHandling(), and rejectManagedBooking()."
+      },
+      {
+        "bug_id": "PMS-BUG-06",
+        "severity": "P2",
+        "owner_wave2": "bc178-w2-pms-booking",
+        "title": "Check-out lacks server-side check/summary for unpaid CHI_PHI_PHAT_SINH_LUUTRU items",
+        "files": [
+          "booking_khach_san/admin/dat-phong/check-in-out.php",
+          "booking_khach_san/includes/physical-room-functions.php"
+        ],
+        "recommended_fix": "Compute unpaid incidental count/total server-side on check-out; require explicit confirm_unpaid_incidentals=1 POST flag or log unpaid balance into LICHSU_LUUTRU."
+      },
+      {
+        "bug_id": "PMS-BUG-07",
+        "severity": "P2",
+        "owner_wave2": "bc178-w2-pms-booking",
+        "title": "Dead fallback branch in admin/dat-phong/index.php:L313 reads $nb['gia'] instead of $nb['gia_thuc_te']",
+        "files": ["booking_khach_san/admin/dat-phong/index.php"],
+        "recommended_fix": "Remove dead legacy inline extension SQL branch and require boApproveStayExtensionRequest() unconditionally."
+      },
+      {
+        "bug_id": "PMS-BUG-08",
+        "severity": "P2",
+        "owner_wave2": "bc178-w2-pms-booking",
+        "title": "Cross-type room upgrade transfer does not reconcile/flag PHONG_TON room-type shift for remaining nights",
+        "files": ["booking_khach_san/includes/physical-room-functions.php"],
+        "recommended_fix": "Record old/new Ma_Loai_Phong delta explicitly in LICHSU_LUUTRU and validate remaining-night PHONG_TON availability on target room type when La_Nang_Hang_Mien_Phi=1."
+      },
+      {
+        "bug_id": "PMS-BUG-09",
+        "severity": "P1",
+        "owner_wave2": "bc178-w2-pms-booking",
+        "title": "Maintenance schedule misses Late Checkout #96 overlap, rolling-calendar propagation, and daily auto-status sync",
+        "files": [
+          "booking_khach_san/includes/physical-room-functions.php",
+          "booking_khach_san/includes/inventory-functions.php",
+          "booking_khach_san/cron_extend_rolling_calendar.php"
+        ],
+        "recommended_fix": "Include Late Checkout #96 check in boSchedulePhysicalRoomMaintenance() L2005; read active PHONG_BAO_TRI_LICH count when rolling-calendar creates new PHONG_TON dates; add helper to sync PHONG.Trang_Thai_Phong for maintenance blocks active on CURDATE()."
+      },
+      {
+        "bug_id": "PMS-BUG-10",
+        "severity": "P1",
+        "owner_wave2": "bc178-w2-pms-booking",
+        "title": "Missing front-desk workflow to attach hotel catalog services (KHACHSAN_DICHVU) during stay",
+        "files": [
+          "booking_khach_san/admin/dat-phong/check-in-out.php",
+          "booking_khach_san/includes/service-functions.php"
+        ],
+        "recommended_fix": "Add catalog service selector in check-in-out.php backed by KHACHSAN_DICHVU (prefilling verified unit price & unit, writing to CHI_PHI_PHAT_SINH_LUUTRU or in-stay service table while preserving OTA GMV/commission isolation and logging to LICHSU_LUUTRU)."
+      },
+      {
+        "bug_id": "PMS-BUG-11",
+        "severity": "P1",
+        "owner_wave2": "bc178-w2-pms-booking",
+        "title": "Incidental charges lack 'Phụ thu trả phòng muộn' category, void/edit, and ALL audit logging",
+        "files": ["booking_khach_san/admin/dat-phong/check-in-out.php"],
+        "recommended_fix": "Add 'Phụ thu trả phòng muộn' to $allowedCats, log both LICHSU_LUUTRU & SECURITY_AUDIT_LOG on add/update/void, and support safe correction/cancellation with audit trail."
+      },
+      {
+        "bug_id": "PMS-BUG-12",
+        "severity": "P2",
+        "owner_wave2": "bc178-w2-pms-booking",
+        "title": "in-phieu-dat-phong.php folio/invoice missing receipt number, payment ledger, MST/VAT, and remaining counter balance",
+        "files": ["booking_khach_san/in-phieu-dat-phong.php"],
+        "recommended_fix": "Add folio code, itemized THANHTOAN/HOANTIEN table, partner Ma_So_Thue & VAT note, and compute remaining counter balance = billable incidentals minus da_thanh_toan incidentals."
+      },
+      {
+        "bug_id": "PMS-BUG-13",
+        "severity": "P1",
+        "owner_wave2": "bc178-w2-pms-booking",
+        "title": "Hotel audit feed in admin/khach-san/bao-cao.php omits LICHSU_LUUTRU & incidental mutations lack audit logs",
+        "files": [
+          "booking_khach_san/admin/khach-san/bao-cao.php",
+          "booking_khach_san/admin/dat-phong/check-in-out.php"
+        ],
+        "recommended_fix": "Union LICHSU_LUUTRU into admin/khach-san/bao-cao.php:L746-785 hotel activity log and write SECURITY_AUDIT_LOG + LICHSU_LUUTRU on incidental changes."
+      }
+    ]
+  },
+  "task2_vnpay_support_pdpl_oauth_email": {
+    "vnpay_sandbox_9_layers": {
+      "files_audited": [
+        "booking_khach_san/vnpay-create-payment.php",
+        "booking_khach_san/vnpay-return.php",
+        "booking_khach_san/vnpay-ipn.php",
+        "booking_khach_san/vnpay-query-status.php",
+        "booking_khach_san/includes/vnpay-functions.php",
+        "booking_khach_san/includes/booking-hold-functions.php"
+      ],
+      "safe_non_secret_config_verified": {
+        "vnpay_env_file_exists_outside_webroot": true,
+        "vnpay_url": "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
+        "vnpay_return_url": "http://localhost/BookingOne/vnpay-return.php",
+        "vnpay_allow_production": 0,
+        "hardcoded_secrets_in_php": 0,
+        "bc174_bug_VNP_BC174_01_newPayStatus_already_fixed": true
+      },
+      "nine_layer_verification_matrix": [
+        {
+          "layer": 1,
+          "name": "Payment Initiation & Signed Redirect",
+          "endpoint": "vnpay-create-payment.php",
+          "status": "PASS_CODE_VERIFIED",
+          "controls": "POST + CSRF + one-time checkout nonce + rate-limit 429 + VNPAY_ALLOW_PRODUCTION=0 gate + IPv4 normalization + unique vnp_TxnRef + HMAC-SHA512."
+        },
+        {
+          "layer": 2,
+          "name": "Return URL Display-Only & Failure Handling",
+          "endpoint": "vnpay-return.php -> inspectVnpayReturn()",
+          "status": "PASS_WITH_MINOR_GAP",
+          "controls": "Verifies HMAC-SHA512; NEVER confirms payment directly from browser query params (reads DB or triggers server-to-server QueryDR); marks failed/cancelled ResponseCode!=00 as that_bai.",
+          "gap_ref": "VNP-GAP-02, VNP-GAP-04"
+        },
+        {
+          "layer": 3,
+          "name": "Failed Payment Edge Case (ResponseCode != 00)",
+          "endpoint": "vnpay-ipn.php & vnpay-return.php",
+          "status": "PASS_CODE_VERIFIED",
+          "controls": "Valid HMAC + ResponseCode!=00 updates THANHTOAN -> that_bai without confirming DATPHONG; booking remains cho_thanh_toan (retryable while hold valid) until hold expires."
+        },
+        {
+          "layer": 4,
+          "name": "Customer Closing Browser Tab Mid-Payment (Hold Expiry)",
+          "endpoint": "database/cron_release_expired_holds.php -> booking-hold-functions.php",
+          "status": "PASS_LIVE_VERIFIED",
+          "controls": "BookingOne_ReleaseExpiredHolds runs every 5 min; applies intentional C4 20-minute IPN reconciliation grace window (BO_HOLD_IPN_RECONCILE_GRACE_MINUTES=20) so PHONG_TON is released at max(Thoi_Han_Giu_Cho, tx_created+20m) without racing slow IPNs."
+        },
+        {
+          "layer": 5,
+          "name": "Duplicate Callback Idempotency (RspCode=02)",
+          "endpoint": "vnpay-ipn.php -> processVnpayIpn()",
+          "status": "PASS_CODE_VERIFIED_NEEDS_LOCAL_TX_TEST",
+          "controls": "Per-booking advisory lock (boReconcileLockState) + canonical DATPHONG->THANHTOAN row locking + early RspCode=02 ('Order already confirmed') whenever THANHTOAN.Trang_Thai !== 'cho_thanh_toan'.",
+          "gap_ref": "VNP-GAP-05"
+        },
+        {
+          "layer": 6,
+          "name": "Tampered vnp_Amount & Invalid vnp_SecureHash (RspCode=04 & 97)",
+          "endpoint": "vnpay-ipn.php -> processVnpayIpn()",
+          "status": "PASS_CODE_VERIFIED",
+          "controls": "Invalid/missing HMAC returns RspCode=97; TmnCode mismatch returns 97; unknown TxnRef returns 01; exact integer comparison round(So_Tien*100) !== vnp_Amount returns RspCode=04."
+        },
+        {
+          "layer": 7,
+          "name": "Expired Hold + Late Callback Guard (Criterion 9)",
+          "endpoint": "processVnpayIpn() -> boGuardLateVnpayCallbackAfterHoldRelease()",
+          "status": "PASS_WITH_DEAD_CODE_CLEANUP",
+          "controls": "When booking is already da_huy or Da_Giai_Phong_Giu_Cho=1, Criterion 9 guard executes FIRST (L887): preserves da_huy, does NOT deduct PHONG_TON (zero double-booking!), records verified VNPAY payment proof in THANHTOAN, appends [LATE_VNPAY_RECONCILE_ALERT], logs LICH_SU_GIU_PHONG + in-app alert + sanitized JSONL alert file.",
+          "gap_ref": "VNP-GAP-01"
+        },
+        {
+          "layer": 8,
+          "name": "Live Public IPN Callback & QueryDR / Refund API S2S",
+          "endpoint": "Public HTTPS IPN + https://sandbox.vnpayment.vn/merchant_webapi/api/transaction",
+          "status": "BLOCKED_EXTERNAL",
+          "controls": "Fail-closed 15-field HMAC on QueryDR & Refund API; pre-commit Vnp_Request_Id before refund HTTP call; post-flush IPN email dispatch (zero SMTP blocking). Live Public IPN requires public HTTPS domain + VNPAY portal IPN registration; QueryDR Sandbox returns external code 99 (zero probes repeated in BC178)."
+        },
+        {
+          "layer": 9,
+          "name": "Secret Rotation Runbook & QueryDR 99 Support Ticket Readiness",
+          "endpoint": "docs/production_readiness/09_SECRET_ROTATION_AND_LOG_REDACTION.md & evidence/bc174/03_oauth_vnpay_audit/VNPAY_SANDBOX_SUPPORT_TICKET_VN.md",
+          "status": "READY_AND_VERIFIED",
+          "controls": "Complete 7-class secret rotation runbook (Sec 2.4 VNPAY HashSecret + DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md Sec 8 + 6-step Sandbox checklist); QueryDR 99 ticket is 100% ready (17 differential probes, 0 secrets/PII, awaiting only Owner contact info + full 8-char TmnCode to send to VNPAY Sandbox official support desk)."
+        }
+      ],
+      "wave2_vnpay_gaps": [
+        {
+          "gap_id": "VNP-GAP-01",
+          "severity": "P2",
+          "owner_wave2": "bc178-w2-pms-booking",
+          "description": "Unreachable legacy auto-reacquire branch ($isLateAfterAutoExpire) at includes/vnpay-functions.php:L975-1068 sits below the Criterion 9 early return (L887-912). Remove dead code so Criterion 9 is the sole unambiguous late-callback policy."
+        },
+        {
+          "gap_id": "VNP-GAP-02",
+          "severity": "P2",
+          "owner_wave2": "bc178-w2-pms-booking",
+          "description": "inspectVnpayReturn() L1255-1267 marks failed/cancelled Return URL transactions that_bai without per-booking reconcile lock or FOR UPDATE; wrap with boReconcileLockState() to eliminate theoretical Return-vs-IPN race."
+        },
+        {
+          "gap_id": "VNP-GAP-03",
+          "severity": "INFO",
+          "owner_wave2": "bc178-w2-pms-booking",
+          "description": "Browser-tab-closed abandonment releases PHONG_TON after max(Thoi_Han_Giu_Cho, tx_created + 20 min C4 grace window). Intentional safeguard — document clearly in user/ops guidance."
+        },
+        {
+          "gap_id": "VNP-GAP-04",
+          "severity": "P1",
+          "owner_wave2": "bc178-w2-pms-booking",
+          "description": "vnpay-ipn.php:L30-31 & vnpay-return.php:L103 log raw vnp_TxnRef and raw client IP into storage_secure_config/vnpay_ipn_requests.log, contradicting 09_SECRET_ROTATION_AND_LOG_REDACTION.md Sec 3.1. Mask via boMaskHoldPii($ref, 'txn_ref') and hashed/masked IP."
+        },
+        {
+          "gap_id": "VNP-GAP-05",
+          "severity": "P1",
+          "owner_wave2": "bc178-w2-pms-booking",
+          "description": "BC177's 7/7 local VNPAY tests (W2_BOOKING_PERF_PROOF_BC177.json) tested only pure HMAC generation/tampering & RspCode=97. Wave 2/3 should expand local transactional rollback harness to verify RspCode=02 duplicate idempotency, RspCode=04 amount mismatch, ResponseCode=24 failure, and Criterion 9 expired-hold late callback in rolled-back MariaDB TX (keeping Live Public IPN & QueryDR 99 honestly BLOCKED_EXTERNAL)."
+        }
+      ]
+    },
+    "support_ticket_4_role_lifecycle": {
+      "files_audited": [
+        "booking_khach_san/lien-he.php",
+        "booking_khach_san/ho-tro.php",
+        "booking_khach_san/admin/tin-nhan/index.php"
+      ],
+      "live_db_state": {
+        "table": "LIEN_HE_HOTRO",
+        "live_rows": 1,
+        "status_breakdown": { "da_phan_hoi": 1 },
+        "with_staff_reply": 1
+      },
+      "role_matrix_verified": {
+        "customer": "Creates LH-* ticket via lien-he.php (or PRV-* via ho-so.php); views Ma_Ticket, Chu_De, Trang_Thai badge (incl. 'Đã đóng' for dong), and Phan_Hoi_Nhan_Vien at ho-tro.php#my-support-tickets and lien-he.php.",
+        "hotel_admin": "Strictly blocked (HTTP 403) from ?tab=tickets and action=update_ticket in admin/tin-nhan/index.php.",
+        "operator": "Receives all tickets in admin/tin-nhan/index.php?tab=tickets, updates Trang_Thai (moi|dang_xu_ly|da_phan_hoi|dong) and Phan_Hoi_Nhan_Vien, writes support_ticket_updated to SECURITY_AUDIT_LOG.",
+        "super_admin": "Same ticket management authority as Operator plus user governance in admin/nguoi-dung/index.php."
+      },
+      "wave2_support_gaps": [
+        {
+          "gap_id": "SUP-GAP-01",
+          "severity": "P1",
+          "owner_wave2": "bc178-w2-admin-ops",
+          "description": "LIEN_HE_HOTRO has only free-text Chu_De — no structured Phan_Loai (booking/payment/refund/pdpl_privacy/technical/complaint) or Muc_Do_Uu_Tien column, preventing Operator from formally classifying or filtering PDPL (PRV-*) vs standard tickets."
+        },
+        {
+          "gap_id": "SUP-GAP-02",
+          "severity": "P1",
+          "owner_wave2": "bc178-w2-admin-ops",
+          "description": "DATA-LOSS BUG in admin/tin-nhan/index.php:L237 & L261: Phan_Hoi_Nhan_Vien is required only when $newStatus==='da_phan_hoi'. When Operator transitions a ticket to 'dong' without re-typing text, L261 writes Phan_Hoi_Nhan_Vien = NULL, silently WIPING OUT the previous staff reply shown to Customer! Fix: preserve existing Phan_Hoi_Nhan_Vien when empty on close, or require non-empty reply before closing."
+        },
+        {
+          "gap_id": "SUP-GAP-03",
+          "severity": "P2",
+          "owner_wave2": "bc178-w2-admin-ops",
+          "description": "update_ticket does not enqueue an email (boEnqueueEmail) when Operator replies or closes a ticket, despite lien-he.php:L221 promising email notification."
+        },
+        {
+          "gap_id": "SUP-GAP-04",
+          "severity": "P2",
+          "owner_wave2": "bc178-w2-admin-ops",
+          "description": "ho-tro.php:L365 truncates customer Noi_Dung at 140 chars with no expand view, never displays Ngay_Cap_Nhat (reply/close timestamp), caps at LIMIT 20 without pagination, and logged-out guest submitters (Ma_Nguoi_Dung IS NULL) have no ticket lookup."
+        },
+        {
+          "gap_id": "SUP-GAP-05",
+          "severity": "P2",
+          "owner_wave2": "bc178-w2-admin-ops",
+          "description": "Single flat Phan_Hoi_Nhan_Vien column (no multi-turn ticket replies or separation of internal staff notes vs customer-facing reply)."
+        }
+      ]
+    },
+    "pdpl_91_2025_personal_data_lifecycle": {
+      "files_audited": [
+        "booking_khach_san/ho-so.php",
+        "booking_khach_san/admin/nguoi-dung/index.php",
+        "booking_khach_san/includes/user-management-functions.php",
+        "docs/production_readiness/11_VIETNAM_LEGAL_COMPLIANCE_2025_2026.md"
+      ],
+      "implemented_technical_controls": [
+        "Customer self-service JSON data export (ho-so.php action=export_personal_data, excludes Mat_Khau_Hash/Google_Sub/tokens, Cache-Control: no-store, logs personal_data_export to SECURITY_AUDIT_LOG).",
+        "Customer self-service erasure ticket intake (ho-so.php action=request_data_erasure -> PRV-YYYYMMDD-XXXX in LIEN_HE_HOTRO, logs personal_data_erasure_request).",
+        "Admin hard-delete retention guard deleteUserSafeByAdmin() (includes/user-management-functions.php:L225-279) returns HTTP 409 if user has any DATPHONG, HOANTIEN, HUY_DATPHONG, LICH_SU_KIEM_DUYET_KHACHSAN, LICH_SU_HO_TRO_DON, or DOITAC records."
+      ],
+      "wave2_pdpl_technical_gaps": [
+        {
+          "gap_id": "PDPL-GAP-01",
+          "severity": "P1",
+          "owner_wave2": "bc178-w2-admin-ops",
+          "description": "No controlled PII pseudonymization/anonymization action for retention-bound users (who have DATPHONG/THANHTOAN/HOANTIEN statutory accounting/dispute obligations) — Admin can only Lock account without scrubbing optional profile PII (So_Dien_Thoai, Ngay_Sinh, Dia_Chi, Anh_Dai_Dien, HANH_KHACH_LUU, YEUTHICH_KHACHSAN, KHACHSAN_DA_XEM). Also admin/tin-nhan/index.php?tab=tickets does not surface a live retention/active-booking/open-refund/dispute check panel on PRV-* tickets."
+        },
+        {
+          "gap_id": "PDPL-GAP-02",
+          "severity": "P1",
+          "owner_wave2": "bc178-w2-admin-ops",
+          "description": "deleteUserSafeByAdmin() (L225-279) omits retention checks for YEU_CAU_DAT_PHONG, CHI_PHI_PHAT_SINH_LUUTRU, TINNHAN_KHACHSAN, DANHGIA, and open LIEN_HE_HOTRO tickets, deletes LICH_SU_QUAN_TRI_TAI_KHOAN rows (L275), and does NOT write a SECURITY_AUDIT_LOG entry on hard deletion!"
+        },
+        {
+          "gap_id": "PDPL-GAP-03",
+          "severity": "P2",
+          "owner_wave2": "bc178-w2-admin-ops",
+          "description": "ho-so.php JSON export omits user-owned PII tables: HANH_KHACH_LUU (saved passenger CCCD/passport info!), DANHGIA, YEU_CAU_DAT_PHONG, LICH_SU_DIEM_THUONG, and TINNHAN_KHACHSAN."
+        },
+        {
+          "gap_id": "PDPL-GAP-04",
+          "severity": "P2",
+          "owner_wave2": "bc178-w2-admin-ops",
+          "description": "No timestamped affirmative opt-in consent record table/columns (required by Law 91/2025/QH15 for registration, booking checkout, and partner onboarding)."
+        }
+      ],
+      "technical_controls_vs_external_legal_dpo_obligations": {
+        "engineering_technical_controls_in_scope": [
+          "Data export (JSON download, no secret fields, audit logged)",
+          "Erasure ticket intake (PRV-*), retention guard against financial/accounting/dispute deletion, and PII pseudonymization workflow",
+          "Timestamped consent capture, RBAC least privilege, AES-256-GCM backup encryption, sanitized logging (0 PII)"
+        ],
+        "external_legal_dpo_obligations_out_of_code_scope": [
+          "Formal appointment of Data Protection Officer (DPO) / personal data protection department under Law 91/2025/QH15 & Decree 356/2025/ND-CP",
+          "Preparation and submission of Data Protection Impact Assessment (DPIA) within statutory 60-day window to Ministry of Public Security (A05)",
+          "Outbound Transfer Impact Assessment (OTIA) filing for cross-border data transfers (Google OAuth, overseas SMTP/CDN/cloud hosts)",
+          "Formal 72-hour personal data breach notification SOP & legal counsel sign-off on Privacy Policy / Terms / statutory accounting retention schedule (Law on Accounting 88/2015/QH13: 5-10 years)"
+        ]
+      }
+    },
+    "google_oauth_and_email_queue": {
+      "google_oauth": {
+        "files_audited": [
+          "booking_khach_san/google-login.php",
+          "booking_khach_san/google-callback.php"
+        ],
+        "bc174_wave2_hardenings_verified_present": [
+          "PKCE S256 (code_verifier/code_challenge)",
+          "OIDC nonce verification",
+          "10-minute state TTL",
+          "clearGoogleOAuthFlowSession() on cancel/error",
+          "Local RS256 JWKS signature verification (offline-capable cache)",
+          "Session bo_last_activity & Lan_Dang_Nhap_Cuoi updates",
+          "SECURITY_AUDIT_LOG event logging",
+          "Force-password-change & admin-redirect blocks"
+        ],
+        "live_localhost_proof_in_db": {
+          "verified_live_localhost_logins": 2,
+          "security_audit_log_evidence": [
+            { "audit_id": 234, "timestamp": "2026-12-06 19:55:24", "user_id": 671, "method": "local_rs256_jwks", "result": "success" },
+            { "audit_id": 266, "timestamp": "2026-12-07 07:32:12", "user_id": 671, "method": "local_rs256_jwks", "result": "success" }
+          ],
+          "stale_tracking_finding": "docs/project_control/WORD_REQUIREMENTS_MASTER.json WR-AUTH-006 still reads LOCALHOST_READY_AWAITING_1_OWNER_LOGIN__PRODUCTION_BLOCKED_EXTERNAL even though 2 genuine localhost RS256 JWKS logins succeeded. Update status to LOCALHOST_VERIFIED_LIVE__PRODUCTION_BLOCKED_EXTERNAL (keeping Production tier=BLOCKED_EXTERNAL pending HTTPS domain & Google OAuth consent screen publishing)."
+        }
+      },
+      "email_queue": {
+        "files_audited": [
+          "booking_khach_san/database/cron_process_email_queue.php",
+          "booking_khach_san/includes/email-queue-functions.php",
+          "booking_khach_san/admin/he-thong/index.php"
+        ],
+        "verified_controls": {
+          "cli_only_and_refuses_root_db_user": true,
+          "advisory_lock": "GET_LOCK('bookingone_email_queue_lock', 0)",
+          "mariadb_10_4_safe_atomic_claim": true,
+          "exponential_backoff_schedule_sec": [60, 300, 900, 3600],
+          "max_attempts_before_failed_permanent": 5,
+          "stale_processing_recovery_minutes": 5,
+          "idempotency_dedup_key": "UNIQUE KEY uk_email_log_dedup (Khoa_Chong_Trung)",
+          "forbids_secret_auth_emails_in_payload": true,
+          "prunes_payload_json_on_sent": true,
+          "zero_smtp_inside_db_transactions": true,
+          "admin_monitor_and_manual_retry_ui": "admin/he-thong/index.php (logs SECURITY_AUDIT_LOG)"
+        },
+        "live_db_proof": {
+          "EMAIL_LOG_total": 66,
+          "sent": 49,
+          "skipped": 17,
+          "queued": 0,
+          "processing": 0,
+          "retrying": 0,
+          "failed_permanent": 0,
+          "last_sent_at": "2026-12-07 16:46:09"
+        },
+        "minor_doc_drift": "docs/DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md:L110 documents 'Every 2 minutes / run_process_email_queue.bat' whereas live Windows Scheduled Task runs every 5 minutes (PT5M) via run_email_queue.bat."
+      }
+    }
+  },
+  "task3_runtime_schedulers_php84_perf": {
+    "windows_scheduled_tasks_4_audit": {
+      "current_session_is_administrator": false,
+      "all_tasks_logon_type": "Interactive",
+      "all_tasks_run_level": "Limited",
+      "vbs_hidden_wrapper_verified": "database/run_hidden.vbs executes .bat hidden (SW_HIDE=0, wait=True) and propagates exact exit code via WScript.Quit rc.",
+      "non_interactive_s4u_privilege_verdict": {
+        "requires_elevated_admin_uac": true,
+        "proof_source": "docs/production_readiness/05_setup_least_privilege_schedulers.ps1 (#Requires -RunAsAdministrator) configures dedicated least-privilege account .\\BookingOneSvc with SeBatchLogonRight + SeDenyInteractiveLogonRight (or S4U non-interactive LogonType).",
+        "bc178_action": "READ-ONLY VERIFIED — did NOT elevate privileges or alter working Interactive tasks on dev workstation; remains documented staging/production OS admin cutover step."
+      },
+      "tasks": [
+        {
+          "task_name": "BookingOne_ExtendRollingCalendar",
+          "schedule": "Daily at 02:15",
+          "script": "booking_khach_san/cron_extend_rolling_calendar.php --apply --acquire-lock --days=365 --max-rows=3000",
+          "logon_type": "Interactive",
+          "last_task_result": 0,
+          "log_file_proof": {
+            "path": "storage/logs/rolling_calendar_scheduler.log",
+            "size_bytes": 28673,
+            "last_entry_ts": "2026-12-07T02:15:02+07:00",
+            "ok": true,
+            "exit_code": 0,
+            "eligible_rooms": 6,
+            "total_rows_added": 12,
+            "breakdown": "6 pricing + 6 inventory",
+            "horizon_end": "2027-12-06"
+          },
+          "db_business_impact_proof": {
+            "PHONG_TON_max_date": "2027-12-06 (364 days ahead of 2026-12-07)",
+            "PHONG_TON_rolling_calendar_rows": 1218,
+            "last_db_update": "2026-12-07 02:15:01"
+          },
+          "operational_note": "Dynamically excludes active hotels lacking verified CHINHSACH_KHACHSAN (Trang_Thai_Xac_Minh_Chinh_Sach='da_xac_minh'); currently extends 6 fully verified mo_ban room types. Does not yet read PHONG_BAO_TRI_LICH for future maintenance carryover (PMS-BUG-09)."
+        },
+        {
+          "task_name": "BookingOne_ReleaseExpiredHolds",
+          "schedule": "Every 5 minutes (PT5M)",
+          "script": "database/cron_release_expired_holds.php --apply --acquire-lock --max-orders=50 --source=windows_task_scheduler",
+          "logon_type": "Interactive",
+          "last_task_result": 0,
+          "log_file_proof": {
+            "path": "database/logs/release_expired_holds.log",
+            "size_bytes": 704372,
+            "last_entry_ts": "2026-12-07T18:43:02+07:00",
+            "exit_code": 0,
+            "last_run_metrics": { "scanned": 1, "released": 0, "paid_protected": 1 },
+            "audit_jsonl_path": "runtime_logs/expired_hold_release_audit.jsonl",
+            "audit_jsonl_bytes": 423493
+          },
+          "db_business_impact_proof": {
+            "table": "LICH_SU_CHAY_TAC_VU_GIU_PHONG",
+            "completed_scheduler_runs": 1647,
+            "cumulative_scanned": 699,
+            "cumulative_released": 6,
+            "last_run_at": "2026-12-07 18:43:02"
+          },
+          "operational_note": "Actively protects paid/reconciling orders and honors C4 20-min IPN grace window."
+        },
+        {
+          "task_name": "BookingOne_DailyBackup",
+          "schedule": "Daily at 03:00",
+          "script": "database/run_daily_backup.bat -> run_daily_backup.ps1 -Encrypt (AES-256-GCM)",
+          "logon_type": "Interactive",
+          "last_task_result": 0,
+          "log_file_proof": {
+            "path": "storage/logs/daily_backup_scheduler.log",
+            "size_bytes": 3420,
+            "last_entry_ts": "2026-12-07T03:00:02+07:00",
+            "ok": true,
+            "exit_code": 0,
+            "duration_ms": 2585
+          },
+          "file_artifact_proof": {
+            "encrypted_file": "backups/automated_daily/ql_datphongkhachsan_20261207_030002.sql.enc",
+            "size_bytes": 5491608,
+            "sha256_sidecar_present": true,
+            "manifest": "backups/automated_daily/latest_backup_manifest.json",
+            "gcm_tag_verified": true,
+            "roundtrip_decrypt_verified": true,
+            "bit_for_bit_match": true,
+            "acl_restricted": true
+          },
+          "operational_gaps": [
+            "plaintext_retained=true: Plaintext .sql (5,491,227 B) is kept beside .sql.enc because run_daily_backup.bat does not pass -RemovePlaintext (recommend enabling -RemovePlaintext in Wave 2/staging/prod).",
+            "offsite_replication.configured=false: Backups reside on local disk only; off-host/cloud encrypted replication remains external staging/production dependency."
+          ]
+        },
+        {
+          "task_name": "BookingOne_ProcessEmailQueue",
+          "schedule": "Every 5 minutes (PT5M)",
+          "script": "database/cron_process_email_queue.php --execute --acquire-lock --batch=20 --transport=smtp --source=windows_task_scheduler",
+          "logon_type": "Interactive",
+          "last_task_result": 0,
+          "log_file_proof": {
+            "path": "database/logs/process_email_queue.log",
+            "size_bytes": 220016,
+            "last_entry_ts": "2026-12-07T18:41:01+07:00",
+            "ok": true,
+            "exit_code": 0,
+            "duration_ms": 50
+          },
+          "db_business_impact_proof": {
+            "table": "EMAIL_LOG",
+            "sent": 49,
+            "skipped": 17,
+            "due_now": 0,
+            "stale_locks": 0,
+            "failed_permanent": 0,
+            "last_sent_at": "2026-12-07 16:46:09"
+          },
+          "operational_note": "Update DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md:L110 from '2 minutes / run_process_email_queue.bat' to '5 minutes / run_email_queue.bat'."
+        }
+      ]
+    },
+    "php_83_84_static_compatibility_scan": {
+      "methodology": "Dual-pass static scan across all 202 PHP files using native PHP token_get_all() AST/token inspection + independent PowerShell regex verification + runtime_logs/php_errors.log deprecation check.",
+      "total_php_files_scanned": 202,
+      "classes_found_in_codebase": [
+        "booking_khach_san/classes/Database.php",
+        "booking_khach_san/classes/Hotel.php"
+      ],
+      "breaking_or_deprecated_php81_84_hits": {
+        "implicit_nullable_params_php84": 0,
+        "fputcsv_fgetcsv_str_getcsv_missing_escape_php84": 0,
+        "dollar_brace_string_interpolation_php82_84": 0,
+        "dynamic_class_properties_php82_84": 0,
+        "utf8_encode_utf8_decode_php82_84": 0,
+        "strftime_gmstrftime_php81_84": 0,
+        "mcrypt_or_create_function_or_each_or_money_format": 0,
+        "get_class_or_get_parent_class_zero_arg_php83": 0,
+        "E_STRICT_or_E_USER_ERROR_deprecated_php84": 0,
+        "mb_convert_encoding_html_entities_php82": 0,
+        "runtime_php_errors_log_deprecated_lines": 0,
+        "total_php83_84_actionable_fixes_required": 0
+      },
+      "fputcsv_verified_5arg_calls": {
+        "total_calls": 7,
+        "all_explicit_escape_arg": true,
+        "locations": [
+          "booking_khach_san/admin/hoa-hong/index.php (2 calls)",
+          "booking_khach_san/admin/khach-san/bao-cao.php (4 calls)",
+          "booking_khach_san/includes/dashboard-export-functions.php (1 call)"
+        ]
+      },
+      "forward_compat_php85_informational_notes": {
+        "curl_close_calls": 9,
+        "finfo_close_calls": 9,
+        "imagedestroy_calls": 21,
+        "database_php_untyped_properties": "booking_khach_san/classes/Database.php declares untyped private properties (valid in PHP 8.3/8.4; optional scalar types for strict style).",
+        "note": "No-op resource close functions remain valid without warnings in PHP 8.3 and PHP 8.4 (deprecated only in PHP 8.5)."
+      },
+      "upgrade_readiness_caveat": "Static compatibility with PHP 8.3/8.4 is 100% clean (0 hits across 202 files). Runtime validation on an actual PHP 8.3/8.4 binary (Apache mod_php/FPM + extensions pdo_mysql, curl, gd, mbstring, fileinfo, openssl) remains an environment upgrade step outside XAMPP PHP 8.0.30."
+    },
+    "explain_6_vs_8_forensic_reconciliation": {
+      "inconsistency_resolved": true,
+      "root_cause": "BC177 produced THREE separate EXPLAIN suites with different query counts and cited 6/6 vs 8/8 across different reports without naming the suite denominator.",
+      "suites_compared": [
+        {
+          "suite": "MIGRATION_EXECUTION_PROOF_BC177.json",
+          "path": "evidence/bc177/04_hotel_room_expansion/MIGRATION_EXECUTION_PROOF_BC177.json",
+          "query_count": 3,
+          "indexed_count": 3,
+          "zero_full_table_scan": true,
+          "filesort_count": 1,
+          "filesort_detail": "khachsan_public_default_rank showed uses_filesort=true due to mixed ORDER BY direction on MariaDB 10.4."
+        },
+        {
+          "suite": "W2_BOOKING_PERF_PROOF_BC177.json (w2_perf_01_sql_explain) — source of '6/6'",
+          "path": "evidence/bc177/06_integration/W2_BOOKING_PERF_PROOF_BC177.json",
+          "query_count": 6,
+          "indexed_count": 6,
+          "zero_full_table_scan": true,
+          "filesort_count": 0,
+          "query_ids": [
+            "Q1_loai_phong_hotel1_ordered_by_adults_id",
+            "Q2_loai_phong_hotel355_tham_khao_ordered",
+            "Q3_loai_phong_adults_range_filter",
+            "Q4_anh_loai_phong_main_thumb_room607",
+            "Q5_anh_loai_phong_main_thumb_room613",
+            "Q6_multiroom_correlated_subquery_hotel1_items"
+          ],
+          "cited_in": ["qa_director_bc177_42_gates.json (GATE 39)", "UX_ACCEPTANCE_MATRIX_BC177.json"]
+        },
+        {
+          "suite": "sql_and_perf_reconciliation_bc177.json (explain_plans_bc177) — source of '8/8'",
+          "path": "evidence/bc177/10_runtime_and_sql/sql_and_perf_reconciliation_bc177.json",
+          "query_count": 8,
+          "indexed_count": 8,
+          "zero_full_table_scan": true,
+          "filesort_count": 1,
+          "filesort_detail": "G_bc177_anh_loai_phong_main_thumb (WHERE Ma_Loai_Phong=611 ORDER BY La_Anh_Chinh DESC, Thu_Tu_Hien_Thi ASC LIMIT 1) picked fk_anhlp_loaiphong (rows=1) with 'Using where; Using filesort' because query omitted Trang_Thai='active' from idx_anhlp_lp_main_order.",
+          "query_ids": [
+            "A_khach_san_loai_hinh_indexed",
+            "B_homestay_loai_hinh_indexed",
+            "C_loai_phong_mo_ban_cap4_indexed",
+            "D_khachsan_khu_vuc_binh_duong_indexed",
+            "E_dia_danh_du_lich_region_indexed",
+            "F_bc177_loai_phong_hotel_rooms_order",
+            "G_bc177_anh_loai_phong_main_thumb",
+            "H_bc177_governance_forensic_indexed"
+          ]
+        }
+      ],
+      "bc178_standardization_rule": "Unify into ONE canonical 12-query EXPLAIN suite (8 Wave 4 + 4 non-overlapping Wave 2 queries; adding Trang_Thai='active' on query G to match live app query) and always report 3 explicit metrics: indexed_ratio (e.g. 12/12), zero_full_table_scan (true), and filesort_count."
+    },
+    "n_plus_1_and_media_payload_audit": {
+      "n_plus_1_static_findings": [
+        {
+          "id": "PERF-N1-01",
+          "severity": "P1",
+          "owner_wave2": "bc178-w2-cust-search-map",
+          "file": "booking_khach_san/tim-kiem.php:L618-637",
+          "detail": "$loadAlternatives() loops up to 10 alternative hotels, runs a per-hotel LOAI_PHONG SELECT, and inside an inner room loop runs checkRoomAvailability() + calculateMultiNightRoomPrice(). Called TWICE ('same' + 'other' category) = up to ~240 sequential DB queries on a single zero-result search!",
+          "recommended_fix": "Batch-load active LOAI_PHONG, PHONG_TON (MIN availability across date range), and GIA_PHONG (AVG nightly price) for all 10 candidate hotel IDs in 2-3 IN(...) grouped queries."
+        },
+        {
+          "id": "PERF-N1-02",
+          "severity": "P1",
+          "owner_wave2": "bc178-w2-cust-search-map",
+          "file": "booking_khach_san/chi-tiet-khach-san.php:L807-826",
+          "detail": "Sold-out alternative hotels loop repeats the exact same nested hotel -> room -> checkRoomAvailability() + calculateMultiNightRoomPrice() pattern (up to ~120 sequential DB queries per sold-out detail view).",
+          "recommended_fix": "Reuse the same batched helper proposed for PERF-N1-01."
+        },
+        {
+          "id": "PERF-N1-03",
+          "severity": "P2",
+          "owner_wave2": "bc178-w2-admin-ops",
+          "file": "booking_khach_san/admin/khach-san/bao-cao.php:L128-131 & L327-330",
+          "detail": "Loop-embedded prepared queries inside hotel revenue report.",
+          "recommended_fix": "Pre-aggregate counts with GROUP BY in a single SQL query."
+        },
+        {
+          "id": "PERF-N1-04",
+          "severity": "P2",
+          "owner_wave2": "bc178-w2-pms-booking",
+          "file": "booking_khach_san/includes/inventory-functions.php:L501-525",
+          "detail": "Per-date loop prepares/executes inventory statement inside loop; move $stmt = $db->prepare(...) outside loop (or batch multi-row query)."
+        }
+      ],
+      "image_payload_audit": {
+        "directory": "booking_khach_san/assets/images/",
+        "total_files": 1842,
+        "total_size_mb": 396.0,
+        "avg_size_kb": 220.1,
+        "max_size_kb": 2763.5,
+        "largest_file": "assets/images/properties/anh2.png",
+        "files_over_500kb": 68,
+        "files_over_1mb": 16,
+        "recommendation": "Compress/resize >500 KB assets (especially the 16 >1 MB property/hero PNG/JPGs) or serve WebP derivatives with <=1600px max dimension and ~80% quality."
+      },
+      "lazy_loading_and_cls_audit": {
+        "templates_scanned": 11,
+        "totals": {
+          "img_tags": 20,
+          "loading_lazy": 14,
+          "loading_eager": 1,
+          "missing_loading_attr": 5,
+          "decoding_async": 11,
+          "fetchpriority_set": 0,
+          "explicit_width_and_height": 0
+        },
+        "per_file": [
+          { "file": "index.php", "imgs": 6, "lazy": 5, "eager": 0, "no_loading": 1, "decoding_async": 6, "fetchpriority": 0, "width_height": 0 },
+          { "file": "tim-kiem.php", "imgs": 2, "lazy": 2, "eager": 0, "no_loading": 0, "decoding_async": 2, "fetchpriority": 0, "width_height": 0 },
+          { "file": "chi-tiet-khach-san.php", "imgs": 5, "lazy": 3, "eager": 1, "no_loading": 1, "decoding_async": 1, "fetchpriority": 0, "width_height": 0 },
+          { "file": "cam-nang.php", "imgs": 3, "lazy": 0, "eager": 0, "no_loading": 3, "decoding_async": 0, "fetchpriority": 0, "width_height": 0 },
+          { "file": "goi-y-khach-san.php", "imgs": 1, "lazy": 1, "eager": 0, "no_loading": 0, "decoding_async": 0, "fetchpriority": 0, "width_height": 0 },
+          { "file": "includes/hotel-card.php", "imgs": 1, "lazy": 1, "eager": 0, "no_loading": 0, "decoding_async": 1, "fetchpriority": 0, "width_height": 0 },
+          { "file": "includes/room-card.php", "imgs": 1, "lazy": 1, "eager": 0, "no_loading": 0, "decoding_async": 1, "fetchpriority": 0, "width_height": 0 },
+          { "file": "includes/room-card-8215.php", "imgs": 1, "lazy": 1, "eager": 0, "no_loading": 0, "decoding_async": 0, "fetchpriority": 0, "width_height": 0 }
+        ],
+        "wave2_media_fixes": [
+          "Add loading='lazy' decoding='async' to all 3 below-the-fold cards in cam-nang.php and the 1 missing <img> in chi-tiet-khach-san.php.",
+          "Add fetchpriority='high' to above-the-fold LCP hero image on index.php and primary hotel gallery image on chi-tiet-khach-san.php.",
+          "Add explicit aspect-matching width & height attributes (e.g., width='1200' height='900' on 4:3 room cards / 16:10 hotel cards) to eliminate CLS."
+        ]
+      }
+    },
+    "safe_bounded_localhost_load_test_plan": {
+      "objective": "Measure bounded concurrency latency, throughput, error rate, and MariaDB pool/connection stability on localhost XAMPP + Waitress without crashing the workstation or mutating production/thesis data.",
+      "honest_scope_boundary": "A localhost 5 -> 15 -> 30 CCU ramp verifies local application concurrency, lock discipline, and zero PHP/MariaDB collapse; it explicitly does NOT substitute for off-host 50-200 CCU staging soak tests (docs/production_readiness/08_STAGING_SOAK_LOAD_TEST_PLAN_K6.md), so WR-NFR-001 remains PARTIAL_IMPLEMENTATION until staging k6 soak runs.",
+      "safety_and_abort_guards": {
+        "max_concurrency_cap": 30,
+        "request_timeout_sec": 8,
+        "hard_abort_triggers": [
+          "HTTP 5xx error rate > 2.0% in any stage",
+          "Timeout / network failure rate > 5.0%",
+          "Stage p95 latency > 2,000 ms (PHP GET routes) or > 3,000 ms (AI recommendation route)",
+          "MariaDB Threads_connected > 80% of max_connections",
+          "Host CPU sustained > 90% for 15 consecutive seconds"
+        ],
+        "zero_data_mutation_rule": "All HTTP load stages hit strictly READ-ONLY GET routes. Concurrency lock contention (booking hold / PHONG_TON FOR UPDATE) is tested separately in a dedicated rolled-back PHP PDO transaction script leaving 0 residual DB rows."
+      },
+      "stages": [
+        {
+          "stage": "Stage 0 — Cold Cache Baseline",
+          "concurrency": 1,
+          "requests_per_route": 1,
+          "purpose": "Capture cold-start first-byte/full-body latency immediately after cache-cold interval (reported separately from warm medians — resolves BC177 homepage 1,445 ms cold spike vs 115 ms warm p50)."
+        },
+        {
+          "stage": "Stage 1 — Warm Low Concurrency",
+          "concurrency": 5,
+          "duration_sec": 20,
+          "purpose": "Verify warm baseline p50/p95/p99, gzip compression, CSP nonce uniqueness under concurrent requests, and 0 errors."
+        },
+        {
+          "stage": "Stage 2 — Warm Moderate Concurrency",
+          "concurrency": 15,
+          "duration_sec": 30,
+          "purpose": "Stress Apache worker pool + MariaDB 256MB InnoDB buffer pool + Waitress AI threads; verify slow_queries delta = 0."
+        },
+        {
+          "stage": "Stage 3 — Bounded Peak Localhost Concurrency",
+          "concurrency": 30,
+          "duration_sec": 30,
+          "purpose": "Validate graceful degradation and zero HTTP 5xx/deadlocks at bounded workstation ceiling; immediately abort if any hard_abort_trigger trips."
+        }
+      ],
+      "target_routes_strictly_read_only": [
+        { "route": "GET /BookingOne/index.php", "weight_pct": 25, "sla_warm_p95_ms": 400 },
+        { "route": "GET /BookingOne/khach-san.php", "weight_pct": 20, "sla_warm_p95_ms": 500 },
+        { "route": "GET /BookingOne/tim-kiem.php?tinh_thanh=TP.+H%E1%BB%93+Ch%C3%AD+Minh&guests=2", "weight_pct": 20, "sla_warm_p95_ms": 600 },
+        { "route": "GET /BookingOne/chi-tiet-khach-san.php?id=1", "weight_pct": 20, "sla_warm_p95_ms": 500 },
+        { "route": "GET /BookingOne/chi-tiet-khach-san.php?id=355", "weight_pct": 10, "sla_warm_p95_ms": 500 },
+        { "route": "GET http://127.0.0.1:5000/api/health", "weight_pct": 5, "sla_warm_p95_ms": 200 }
+      ],
+      "telemetry_captured_pre_and_post": [
+        "Per-stage & per-route: count, HTTP status distribution, RPS, min/p50/p95/p99/max latency (ms), cold vs warm separated",
+        "MariaDB SHOW GLOBAL STATUS deltas: Questions, Slow_queries, Threads_connected, Max_used_connections, Innodb_buffer_pool_read_requests, Innodb_buffer_pool_reads, Innodb_row_lock_waits, Aborted_connects",
+        "Apache & Python Waitress process RSS memory + CPU snapshot",
+        "Zero new PHP Fatal/Warning entries in runtime_logs/php_errors.log"
+      ]
+    }
+  },
+  "consolidated_wave2_action_backlog": {
+    "bc178-w2-pms-booking": [
+      "PMS-BUG-01 (P0): Wire physical-room checkout release & check-in assignment sync into admin/dat-phong/index.php & ha-views/booking.php (or inside transitionManagedBookingStatus).",
+      "PMS-BUG-02 (P1): Implement pre-assignment (dang_gan) write helper + UI action and fix boAssignPhysicalRoomsAtCheckIn() existing-row count check.",
+      "PMS-BUG-03 (P1): Add DATPHONG date-interval overlap join & Late Checkout #96 turnover overlap check to physical-room conflict queries.",
+      "PMS-BUG-04 (P1): Guard stay extension (boApproveStayExtensionRequest) & date change against PHONG_BAO_TRI_LICH and PHAN_PHONG_LUUTRU conflicts.",
+      "PMS-BUG-09 (P1): Add Late Checkout #96 overlap check to maintenance scheduling, propagate PHONG_BAO_TRI_LICH in rolling calendar extension, and sync CURDATE() maintenance status.",
+      "PMS-BUG-10 (P1): Add front-desk in-stay catalog service selector backed by KHACHSAN_DICHVU.",
+      "PMS-BUG-11 & PMS-BUG-13 (P1): Add 'Phụ thu trả phòng muộn' category, void/edit support, SECURITY_AUDIT_LOG + LICHSU_LUUTRU logging on incidentals, and include LICHSU_LUUTRU in admin/khach-san/bao-cao.php audit feed.",
+      "VNP-GAP-04 & VNP-GAP-05 (P1): Mask vnp_TxnRef & IP in vnpay_ipn_requests.log; expand local rolled-back transactional VNPAY harness to cover RspCode=02, 04, ResponseCode=24, and Criterion 9 late callback.",
+      "PMS-BUG-05/06/07/08/12, VNP-GAP-01/02, PERF-N1-04 (P2): Pre-assigned cancel cleanup, server-side unpaid incidental check, remove dead $nb['gia'] branch, upgrade transfer room-type note, folio/invoice enhancements, remove unreachable VNPAY auto-reacquire branch, lock Return URL fail update."
+    ],
+    "bc178-w2-admin-ops": [
+      "SUP-GAP-02 (P1): Fix admin/tin-nhan/index.php:L261 so closing a ticket without re-entering reply preserves existing Phan_Hoi_Nhan_Vien instead of wiping it to NULL.",
+      "SUP-GAP-01 (P1): Add structured ticket category (Phan_Loai) & priority (Muc_Do_Uu_Tien) classification and PRV-* filter.",
+      "PDPL-GAP-01 & PDPL-GAP-02 (P1): Add controlled PII pseudonymization/anonymization workflow for retention-bound accounts + PRV-* retention-check panel in tin-nhan?tab=tickets + SECURITY_AUDIT_LOG on hard delete + complete retention checks.",
+      "SUP-GAP-03/04, PDPL-GAP-03/04, PERF-N1-03 (P2): Ticket reply/close email notification, full message expand + updated_at in ho-tro.php, add HANH_KHACH_LUU/DANHGIA/etc. to ho-so.php export, timestamped consent ledger, fix bao-cao.php loop queries.",
+      "DOCS/TRACKING SYNC: Update WR-AUTH-006 in WORD_REQUIREMENTS_MASTER.json to LOCALHOST_VERIFIED_LIVE__PRODUCTION_BLOCKED_EXTERNAL (citing SECURITY_AUDIT_LOG #234 & #266); fix DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md:L110 email-queue interval (2m -> 5m / run_email_queue.bat)."
+    ],
+    "bc178-w2-cust-search-map": [
+      "PERF-N1-01 & PERF-N1-02 (P1): Eliminate nested N+1 alternative-hotel queries in tim-kiem.php:L618-637 and chi-tiet-khach-san.php:L807-826 via batched IN(...) SQL queries.",
+      "MEDIA/CLS (P2): Add loading='lazy' decoding='async' on cam-nang.php (3/3) & chi-tiet-khach-san.php, fetchpriority='high' on LCP hero/main images, and explicit width+height on card images."
+    ]
+  }
+}

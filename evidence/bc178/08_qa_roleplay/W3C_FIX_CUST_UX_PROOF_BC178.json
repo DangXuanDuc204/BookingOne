@@ -1,0 +1,227 @@
+{
+  "schema_version": "bc178_w3c_defect_fix_proof_v1",
+  "report_id": "W3C_FIX_CUST_UX_PROOF_BC178",
+  "wave": "Wave 3C",
+  "agent": "bc178-w3c-fix-cust-ux",
+  "generated_at": "2026-12-07T22:45:30+07:00",
+  "zero_pii_or_secrets": true,
+  "strict_file_ownership": {
+    "owned_php_files_edited": [
+      "booking_khach_san/hop-tac.php",
+      "booking_khach_san/goi-y-khach-san.php",
+      "booking_khach_san/includes/hotel-card.php",
+      "booking_khach_san/tim-kiem.php",
+      "booking_khach_san/chi-tiet-khach-san.php",
+      "booking_khach_san/ho-tro.php",
+      "booking_khach_san/ho-so.php",
+      "booking_khach_san/cam-nang.php",
+      "booking_khach_san/config/config.php"
+    ],
+    "edited_count": 9,
+    "out_of_scope_files_touched": 0
+  },
+  "static_verification": {
+    "php_lint_passed": 9,
+    "php_lint_total": 9,
+    "php_lint_errors": 0,
+    "php_lint_by_file": {
+      "hop-tac.php": "PASS",
+      "goi-y-khach-san.php": "PASS",
+      "includes/hotel-card.php": "PASS",
+      "tim-kiem.php": "PASS",
+      "chi-tiet-khach-san.php": "PASS",
+      "ho-tro.php": "PASS",
+      "ho-so.php": "PASS",
+      "cam-nang.php": "PASS",
+      "config/config.php": "PASS"
+    },
+    "inline_html_on_attr_hits": 0,
+    "config_maps_googleapis_hits": 0,
+    "php_errors_log_delta": 0
+  },
+  "defects_fixed": [
+    {
+      "defect_ids": ["DEF-QA-CUST-01", "W3-A11Y-01"],
+      "severity": "P1 / P3",
+      "file": "booking_khach_san/hop-tac.php",
+      "summary": "Fixed trySelectCityOption() to read datalist #partnerCityList options safely (plus accent-normalized fallback) instead of undefined cityInput.options; wrapped primary content in <main id=\"mainContent\" class=\"simple-page\">; darkened #64748b body/helper copy on #f6f8fb/#ffffff/#f1f5f9 to #475569.",
+      "live_verification": {
+        "http_status": 200,
+        "browser": "Google Chrome 158.0.8127.108 (headless=new, Selenium 4.32)",
+        "main_landmark_count": 1,
+        "maplibre_canvas_px": "1038x338",
+        "partner_step_min_contrast_ratio": 7.12,
+        "partner_benefit_min_contrast_ratio": 7.58,
+        "wcag_aa_contrast_failures": 0,
+        "suggestion_click_query": "Chợ Bến Thành",
+        "suggestion_click_result": {
+          "city": "TP. Hồ Chí Minh",
+          "address": "Chợ Bến Thành, TP. Hồ Chí Minh, Việt Nam",
+          "lat": "10.772530",
+          "lng": "106.698037",
+          "confirm_lat": "10.772530",
+          "confirm_lng": "106.698037",
+          "confirm_badge": "Tọa độ hợp lệ (MapLibre)",
+          "maplibre_marker_count": 1,
+          "console_severe_errors": 0,
+          "js_runtime_errors": 0
+        },
+        "search_button_autopick_query": "Đà Lạt",
+        "search_button_autopick_result": {
+          "city": "Đà Lạt",
+          "lat": "11.943436",
+          "lng": "108.437178",
+          "confirm_badge": "Tọa độ hợp lệ (MapLibre)",
+          "maplibre_marker_count": 1,
+          "js_runtime_errors": 0
+        }
+      },
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "defect_ids": ["DEF-QA-CUST-02"],
+      "severity": "P2",
+      "file": "booking_khach_san/goi-y-khach-san.php",
+      "summary": "Computed multi-room combo aggregate total capacity from Flask API total_max_capacity / total_capacity / tong_suc_chua_to_hop / guest_allocation.total_capacity_total or summed rooms_allocated (qty * effective_total), eliminating fallback to single-room Tong_Suc_Chua_Toi_Da.",
+      "live_verification": {
+        "url": "http://localhost/BookingOne/goi-y-khach-san.php?adults=4&children=0&rooms=2&room_mode=manual&checkin=2026-12-28&checkout=2026-12-30&bookable_only=1",
+        "http_status": 200,
+        "cards_checked": 5,
+        "contradictory_single_room_total_pills": 0,
+        "console_severe_errors": 0,
+        "verified_pills": [
+          "Card #1 (1 x Superior Twin + 1 x Deluxe Double): Tối đa 4 người lớn, 2 trẻ em (tổng tối đa 6 khách)",
+          "Card #2 (2 x Deluxe Double): Tối đa 4 người lớn, 2 trẻ em (tổng tối đa 6 khách)",
+          "Card #3 (1 x Standard Solo Single + 1 x Deluxe Triple City View): Tối đa 4 người lớn, 1 trẻ em (tổng tối đa 4 khách)",
+          "Card #4 (2 x Ocean Deluxe): Tối đa 4 người lớn, 2 trẻ em (tổng tối đa 6 khách)",
+          "Card #5 (2 x Lake View Room): Tối đa 4 người lớn, 2 trẻ em (tổng tối đa 6 khách)"
+        ]
+      },
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "defect_ids": ["DEF-QA-CUST-03"],
+      "severity": "P2",
+      "file": "booking_khach_san/includes/hotel-card.php",
+      "summary": "Added elseif ($cardCapState === 'VERIFIED_FIT') branch (and included VERIFIED_FIT in outer container guard) so reference hotels with VERIFIED_FIT render an emerald data-capacity-fit-state=\"VERIFIED_FIT\" badge ('Đáp ứng xác thực sức chứa · Gửi yêu cầu kiểm tra phòng') distinct from instant online booking.",
+      "live_verification": {
+        "url": "http://localhost/BookingOne/tim-kiem.php?tinh_thanh_id=1&adults=4&children=0&rooms=1&room_mode=manual&checkin=2026-12-28&checkout=2026-12-30",
+        "cards_checked": 14,
+        "missing_capacity_badge_count": 0,
+        "reference_verified_fit_with_badge_count": 2,
+        "sample_reference_verified_cards": [
+          "Park Hyatt Saigon -> VERIFIED_FIT (Đáp ứng xác thực sức chứa · Gửi yêu cầu kiểm tra phòng)",
+          "KunKin Garden Aparthotel -> VERIFIED_FIT (Đáp ứng xác thực sức chứa · Gửi yêu cầu kiểm tra phòng)"
+        ]
+      },
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "defect_ids": ["DEF-QA-CUST-05", "W3-UX-01"],
+      "severity": "P2 / P3",
+      "files": [
+        "booking_khach_san/tim-kiem.php",
+        "booking_khach_san/chi-tiet-khach-san.php"
+      ],
+      "summary": "Enforced 4-state capacity tier primary ordering (VERIFIED_FIT rank 1 > CONDITIONAL_FIT rank 2 > UNKNOWN_CAPACITY rank 3) with straight-line distance ascending secondary ordering even under sort=khoang_cach; mapped Vietnamese query aliases nguoi_lon, tre_em, so_phong when canonical adults/guests, children, rooms are omitted while preserving canonical precedence.",
+      "live_verification": {
+        "landmark_search_url": "http://localhost/BookingOne/tim-kiem.php?keyword=Ch%E1%BB%A3%20B%E1%BA%BFn%20Th%C3%A0nh&adults=4&children=0&rooms=1&room_mode=manual&checkin=2026-12-28&checkout=2026-12-30",
+        "landmark_cards_checked": 9,
+        "landmark_missing_badges": 0,
+        "strict_4state_tier_monotonic": true,
+        "distance_asc_within_each_tier": true,
+        "landmark_ordered_sequence": [
+          "1. Saigon Central Hotel | VERIFIED_FIT | 0.51 km",
+          "2. Park Hyatt Saigon | VERIFIED_FIT | 0.80 km",
+          "3. Saigon Luxury Palace | VERIFIED_FIT | 1.99 km",
+          "4. Khách sạn Sunrise Central | CONDITIONAL_FIT | 0.18 km",
+          "5. Khách sạn Sofitel Plaza Saigon | CONDITIONAL_FIT | 1.37 km",
+          "6. Khách sạn Sheraton Saigon | UNKNOWN_CAPACITY | 0.74 km",
+          "7. Hilton Saigon | UNKNOWN_CAPACITY | 0.88 km",
+          "8. Base Backpacker Hostel | UNKNOWN_CAPACITY | 0.90 km",
+          "9. Khách sạn Le Méridien Sài Gòn | UNKNOWN_CAPACITY | 1.31 km"
+        ],
+        "vi_alias_tim_kiem_4a_1c_1r": {
+          "url": "http://localhost/BookingOne/tim-kiem.php?nguoi_lon=4&tre_em=1&so_phong=1",
+          "adults": "4",
+          "children": "1",
+          "rooms": "1",
+          "room_mode": "manual",
+          "summary_verified": true
+        },
+        "canonical_precedence_tim_kiem": {
+          "url": "http://localhost/BookingOne/tim-kiem.php?adults=2&nguoi_lon=4&rooms=2&so_phong=1",
+          "adults": "2",
+          "rooms": "2"
+        },
+        "vi_alias_chi_tiet_ks355": {
+          "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=355&nguoi_lon=4&so_phong=1",
+          "adults": "4",
+          "rooms": "1",
+          "conditional_badges": 5,
+          "not_fit_badges": 8
+        },
+        "canonical_precedence_chi_tiet_ks355": {
+          "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=355&adults=2&nguoi_lon=4&rooms=1&so_phong=3",
+          "adults": "2",
+          "rooms": "1"
+        },
+        "console_severe_errors": 0
+      },
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "defect_ids": ["DEF-QA-CUST-06", "DEF-QA-OPS-02"],
+      "severity": "P3",
+      "file": "booking_khach_san/ho-tro.php",
+      "summary": "Expanded boSupportTicketCategoryLabel() to map all Vietnamese DB slugs (chung, dat_phong, thanh_toan, hoan_tien, doi_ngay_huy, hoa_don, du_lieu_ca_nhan, ky_thuat, khieu_nai, doi_tac, khac) and English aliases to Vietnamese labels, plus PRV-* ticket code PDPL fallback.",
+      "live_verification": {
+        "http_status": 200,
+        "main_landmark_count": 1,
+        "console_severe_errors": 0,
+        "unit_tests_passed": 19,
+        "unit_tests_total": 19
+      },
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "defect_ids": ["DEF-QA-OPS-01 (Part A)", "DEF-QA-CUST-07"],
+      "severity": "P2 / P3",
+      "file": "booking_khach_san/ho-so.php",
+      "summary": "Updated action=request_data_erasure PRV-* INSERT into LIEN_HE_HOTRO to explicitly set Phan_Loai='du_lieu_ca_nhan' and Muc_Do_Uu_Tien='cao' (guarded by SHOW COLUMNS check); updated PDPL export card copy at L1095 to accurately describe all 9 v2 user-scoped data groups.",
+      "live_verification": {
+        "prv_insert_sets_du_lieu_ca_nhan": true,
+        "prv_insert_sets_cao": true,
+        "db_columns_verified": true,
+        "rolled_back_tx_probe_row": {
+          "Phan_Loai": "du_lieu_ca_nhan",
+          "Muc_Do_Uu_Tien": "cao",
+          "Trang_Thai": "moi"
+        },
+        "tx_rolled_back_zero_db_residue": true,
+        "pdpl_v2_9table_copy_verified": true
+      },
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "defect_ids": ["W3-A11Y-01", "W3-SEC-01"],
+      "severity": "P3",
+      "files": [
+        "booking_khach_san/cam-nang.php",
+        "booking_khach_san/config/config.php"
+      ],
+      "summary": "Wrapped cam-nang.php primary content in <main id=\"mainContent\"> and darkened muted #64748b text to #475569; removed residual https://maps.googleapis.com from CSP script-src and script-src-elem in config/config.php.",
+      "live_verification": {
+        "cam_nang_http_status": 200,
+        "cam_nang_main_landmark_count": 1,
+        "cam_nang_subtitle_contrast_ratio": 7.24,
+        "cam_nang_console_severe_errors": 0,
+        "config_maps_googleapis_hits": 0,
+        "live_csp_maps_googleapis_hits_across_6_routes": 0,
+        "live_csp_script_src_attr_none_across_6_routes": true
+      },
+      "status": "FIXED_AND_VERIFIED"
+    }
+  ],
+  "overall_verdict": "ALL_7_DEFECT_GROUPS_FIXED_AND_VERIFIED"
+}

@@ -1,56 +1,57 @@
 {
-  "generated_at": "2026-12-05T22:38:51+07:00",
-  "baseline_commit": "1d587018f99678d4e345d66fa78296697714aa5d",
+  "generated_at": "2026-12-07T23:12:00+07:00",
+  "synchronized_in_cycle": "BC178_QA_DIRECTOR_FINAL_SYNC",
+  "baseline_commit": "278f5c7+bc178_wave2_wave3c",
   "verified_pillars": [
     {
       "id": "VF-01",
-      "module": "Auth & Security",
+      "module": "Auth, Security, CSP & PDPL 91/2025/QH15",
       "status": "VERIFIED_CURRENT",
-      "source": "BC166-BC168",
-      "summary": "14/14 bcrypt (0 plaintext fallback), bookingone_app & bookingone_ai_ro least-privilege DB accounts, outside-webroot config, NTFS ACLs, CSRF + AuthPwdFp, 70/70 RBAC probes."
+      "source": "BC166-BC178",
+      "summary": "14/14 bcrypt, AuthPwdFp session invalidation, 102/102 strict script-src-attr 'none' CSP (0 inline on*=, 0 maps.googleapis.com), 205/205 php -l (0 PHP 8.3/8.4 hits, 7/7 5-arg fputcsv), 0 hardcoded secrets across 434 files, PDPL v2 9-table export + retention/pseudonymization workflow, live localhost Google OAuth RS256 JWKS logins (#234/#266), 10/10 Operator RBAC 403, PII Guard 0/0."
     },
     {
       "id": "VF-02",
-      "module": "Core Booking & Concurrency",
+      "module": "Core Booking, 17-Point PMS & Concurrency",
       "status": "VERIFIED_CURRENT",
-      "source": "BC88-BC167",
-      "summary": "FOR UPDATE stock locking, anti-double-booking, anti-double-refund, bidirectional #96 late-checkout protection, fail-closed HTTP 403 exclude_booking_id guard."
+      "source": "BC88-BC178",
+      "summary": "FOR UPDATE stock locking, anti-double-booking, Thoi_Han_Giu_Cho >= Thoi_Han_Thanh_Toan_Coc, genuine live Chrome 17-point PMS lifecycle E2E on #768 (13 PMS bugs + P0 DEF-BC178-HA-01 & P1 DEF-BC178-HA-02 closed), Guest Folio FO-YYYY-ID + itemized THANHTOAN ledger, bao-cao.php LICHSU_LUUTRU union, PHONG=0 baseline cleanly restored."
     },
     {
       "id": "VF-03",
-      "module": "Payment VNPAY Sandbox & Refund",
+      "module": "Payment VNPAY Sandbox Local TX Harness & Finance",
       "status": "VERIFIED_CURRENT",
-      "source": "BC90-BC167",
-      "summary": "VNPAY Sandbox 2.1.0, idempotent IPN + Criterion 9 late-callback guard, GET_LOCK Refund API hardening (BC96-BC97), 6/6 finance scopes & 18/18 XLSX/PDF/CSV exports reconciled."
+      "source": "BC90-BC178",
+      "summary": "VNPAY Sandbox 2.1.0 (VNPAY_ALLOW_PRODUCTION=0, 0 repeated QueryDR 99 probes), VNP-GAP-01/02/04 log masking & lock hardening, 5-scenario rolled-back MariaDB TX harness (RspCode=97/04/00->02/24 + Criterion 9), filtered admin/thanh-toan/ GMV sync, commercial_verified=0 VND honestly isolated (live public HTTPS IPN/QueryDR 99/Production honestly BLOCKED_EXTERNAL)."
     },
     {
       "id": "VF-04",
-      "module": "AI Hybrid Room & Service Recommender",
+      "module": "AI Hybrid Recommender & Unified 4-State Capacity",
       "status": "VERIFIED_CURRENT",
-      "source": "BC82-BC168",
-      "summary": "Flask :5000 (bookingone_ai_ro), Hybrid 0.40/0.25/0.20/0.15 + Haversine + ServiceRecommender, 44q & IC-1..IC-5, OBS-02 fixed (research_snapshot 103 vs live_runtime_stats 102), 49/49 pytest."
+      "source": "BC82-BC178",
+      "summary": "Waitress :5000 (bookingone_ai_ro SELECT-only), unified 4-state capacity across 8 layers (7,578/7,578 PHP==Python parity; 758/247/258), Holdout H01..H14 14/14 PASS + S01..S23 23/23 PASS (0% violations), 115/115 pytest PASS, W3-PERF-01 Tier 3 Warm N=50 p50=24.42ms / p95=45.30ms (<150ms PASS; H07 24.68x speedup), VND ML strictly CHUA_DU_DU_LIEU (62/12/0)."
     },
     {
       "id": "VF-05",
-      "module": "MapLibre & Geolocation",
+      "module": "100% MapLibre GL JS & Verified Vietnam Coordinates",
       "status": "VERIFIED_CURRENT",
-      "source": "BC87-BC113",
-      "summary": "MapLibre GL JS + OpenFreeMap/OSM fallback + Nominatim + Vietnam GeoJSON MultiPolygon bounds + Haversine distance sync."
+      "source": "BC87-BC178",
+      "summary": "100% self-hosted MapLibre GL JS v4.7.1 across all screens incl. hop-tac.php (0 Leaflet, 0 Google Maps JS, 0 maps.googleapis.com CSP), W2-MAP-03 30-day TTL ajax/geocode-cache.php, 41/41 landmarks, visible '(đường chim bay)' Haversine, 283/296 (95.61%) exact coords & 13 honestly estimated (#257/#265 reverted)."
     },
     {
       "id": "VF-06",
-      "module": "Automation & Schedulers",
+      "module": "Real Photography v2.4-bc178 & Official Room Catalog",
       "status": "VERIFIED_CURRENT",
-      "source": "BC162-BC168",
-      "summary": "BookingOne_ExtendRollingCalendar (365d LIVE_APPLY_NOOP) & BookingOne_ReleaseExpiredHolds (PT5M, 1,138+ completed, 0 failed, paid_immune=1)."
+      "source": "BC176-BC178",
+      "summary": "1,865/1,865 3-way parity (disk == DB == IMAGE_LICENSES.json v2.4-bc178, 0 active non-real across all 4 tables, 23/23 real TINH_THANH 0 AI, 18/74 room library, 171/296 exact covers, 0 commercial_verified protected by live HTTP 422 Guard 1E) + 1,263 rooms across 251/296 public hotels (1,527 beds, 45 honestly empty)."
     },
     {
       "id": "VF-07",
-      "module": "Database Integrity",
+      "module": "Database Integrity, Performance & 4 Schedulers",
       "status": "VERIFIED_CURRENT",
-      "source": "BC166-BC168",
-      "summary": "Single official ql_datphongkhachsan (60 BASE TABLEs = 39 core + 21 audit/ops, 3 VIEWs, 74 physical FKs, 14 MariaDB DBs, 0 test/demo DBs)."
+      "source": "BC166-BC178",
+      "summary": "Single official ql_datphongkhachsan (127.0.0.1:3306 ONLY, 79 base tables, 3 views, 102 FKs, 291 indexes, Unified 12/12 EXPLAIN PASS, 99.9986% InnoDB hit), PERF-N1-01/02 eliminated (-95.31% SQL), bounded 5->15->30 CCU ramp (1,142 reqs, 0 errors), 4/4 Windows Scheduled Tasks DB-verified + AES-256-GCM B1GCM01 decrypt round-trip PASS."
     }
   ],
-  "do_not_repeat_count": 35
+  "do_not_repeat_count": 42
 }

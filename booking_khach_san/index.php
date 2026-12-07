@@ -441,9 +441,9 @@ $heroNights = max(1, (int)round((strtotime($defaultCheckout) - strtotime($defaul
             <a href="<?= BASE_URL ?>tim-kiem.php" class="tv-sec-link">Xem tất cả chỗ nghỉ <i class="fa-solid fa-chevron-right fa-xs" aria-hidden="true"></i></a>
         </div>
         <div class="tv-types-grid--4">
-            <?php foreach ($categoryStrip as $catItem): ?>
+            <?php foreach ($categoryStrip as $catIdx => $catItem): ?>
             <a href="<?= BASE_URL ?>khach-san.php?loai_hinh=<?= urlencode($catItem['type']) ?>" class="tv-type-card">
-                <img src="<?= e($catItem['image']) ?>" alt="<?= e($catItem['type']) ?>" decoding="async">
+                <img src="<?= e($catItem['image']) ?>" alt="<?= e($catItem['type']) ?>" <?= $catIdx === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"' ?> decoding="async" width="600" height="400">
                 <div class="tv-type-card__overlay">
                     <h3><?= e($catItem['type']) ?></h3>
                     <span class="tv-type-card__meta">
@@ -469,7 +469,7 @@ $heroNights = max(1, (int)round((strtotime($defaultCheckout) - strtotime($defaul
         <div class="tv-dest-grid">
             <?php foreach ($danhSachTinh as $tinh): ?>
             <a href="<?= BASE_URL ?>tim-kiem.php?tinh_thanh_id=<?= (int)$tinh['Ma_Tinh_Thanh'] ?>&amp;<?= e($cardQuerySuffix) ?>" class="tv-dest-card">
-                <img src="<?= imageUrlKhachSan($tinh['Hinh_Anh'], $tinh['Ten_Tinh_Thanh'], $tinh['Ten_Tinh_Thanh']) ?>" alt="<?= e($tinh['Ten_Tinh_Thanh']) ?>" loading="lazy" decoding="async">
+                <img src="<?= imageUrlKhachSan($tinh['Hinh_Anh'], $tinh['Ten_Tinh_Thanh'], $tinh['Ten_Tinh_Thanh']) ?>" alt="<?= e($tinh['Ten_Tinh_Thanh']) ?>" loading="lazy" decoding="async" width="600" height="400">
                 <div class="tv-dest-card__overlay">
                     <div>
                         <h3><?= e($tinh['Ten_Tinh_Thanh']) ?></h3>
@@ -519,7 +519,7 @@ $heroNights = max(1, (int)round((strtotime($defaultCheckout) - strtotime($defaul
                 ?>
                 <a href="<?= e($detailHref) ?>" class="tv-hotel-card">
                     <div class="tv-hotel-card__media">
-                        <img src="<?= $anhKS ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
+                        <img src="<?= $anhKS ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async" width="1200" height="900">
                         <?php if (!empty($ks['Loai_Hinh'])): ?>
                         <span class="tv-hotel-card__type"><?= e($ks['Loai_Hinh']) ?></span>
                         <?php endif; ?>
@@ -651,7 +651,7 @@ $heroNights = max(1, (int)round((strtotime($defaultCheckout) - strtotime($defaul
             ?>
             <a href="<?= e($aiHref) ?>" class="tv-hotel-card">
                 <div class="tv-hotel-card__media">
-                    <img src="<?= $anhAI ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
+                    <img src="<?= $anhAI ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async" width="1200" height="900">
                     <?php if (!empty($ks['Loai_Hinh'])): ?>
                     <span class="tv-hotel-card__type"><?= e($ks['Loai_Hinh']) ?></span>
                     <?php endif; ?>
@@ -712,7 +712,7 @@ $heroNights = max(1, (int)round((strtotime($defaultCheckout) - strtotime($defaul
             ?>
             <a href="<?= e($recentHref) ?>" class="tv-hotel-card">
                 <div class="tv-hotel-card__media">
-                    <img src="<?= $recentImg ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
+                    <img src="<?= $recentImg ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async" width="1200" height="900">
                     <?php if (!empty($ks['Loai_Hinh'])): ?>
                     <span class="tv-hotel-card__type"><?= e($ks['Loai_Hinh']) ?></span>
                     <?php endif; ?>
@@ -750,7 +750,7 @@ $heroNights = max(1, (int)round((strtotime($defaultCheckout) - strtotime($defaul
                 $gImg = imageUrlKhachSan($g['Anh_Dai_Dien'], $g['Tieu_De'], '', 'Khách sạn');
             ?>
             <a href="<?= BASE_URL ?>cam-nang.php?slug=<?= urlencode($g['Slug']) ?>" class="tv-guide-article-card">
-                <img src="<?= $gImg ?>" alt="<?= e($g['Tieu_De']) ?>" loading="lazy" decoding="async">
+                <img src="<?= $gImg ?>" alt="<?= e($g['Tieu_De']) ?>" loading="lazy" decoding="async" width="600" height="360">
                 <div class="tv-guide-article-card__body">
                     <div class="tv-guide-article-card__meta">
                         <span class="tv-guide-cat-pill"><?= e($gCat) ?></span>

@@ -456,18 +456,175 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $favoritesExport = [];
         }
 
+        // [BC178 PDPL-GAP-03] Bổ sung đầy đủ các bảng PII thuộc sở hữu của chính tài khoản đăng nhập:
+        // HANH_KHACH_LUU (che số giấy tờ CCCD/Hộ chiếu), DANHGIA, YEU_CAU_DAT_PHONG, LICH_SU_DIEM_THUONG, TINNHAN_KHACHSAN
+        $maskDocNumber = static function (?string $raw): ?string {
+            $val = trim((string)$raw);
+            if ($val === '') {
+                return null;
+            }
+            $len = mb_strlen($val, 'UTF-8');
+            if ($len <= 4) {
+                return str_repeat('*', $len);
+            }
+            return str_repeat('*', max(4, $len - 4)) . mb_substr($val, -4, 4, 'UTF-8');
+        };
+
+        $passengersExport = [];
+        try {
+            $stPaxExp = $db->prepare("
+                SELECT Ma_Hanh_Khach, Ho_Ten, Gioi_Tinh, Ngay_Sinh, Quoc_Tich,
+                       So_Giay_To, So_Dien_Thoai, Email, Ghi_Chu, Ngay_Tao
+                FROM   HANH_KHACH_LUU
+                WHERE  Ma_Nguoi_Dung = :uid
+                ORDER  BY Ma_Hanh_Khach DESC
+            ");
+            $stPaxExp->execute([':uid' => $uid]);
+            foreach ($stPaxExp->fetchAll(PDO::FETCH_ASSOC) as $pRow) {
+                $passengersExport[] = [
+                    'ma_hanh_khach'    => (int)$pRow['Ma_Hanh_Khach'],
+                    'ho_ten'           => (string)($pRow['Ho_Ten'] ?? ''),
+                    'gioi_tinh'        => $pRow['Gioi_Tinh'] ?? null,
+                    'ngay_sinh'        => $pRow['Ngay_Sinh'] ?? null,
+                    'quoc_tich'        => $pRow['Quoc_Tich'] ?? null,
+                    'so_giay_to_masked'=> $maskDocNumber($pRow['So_Giay_To'] ?? null),
+                    'so_dien_thoai'    => $pRow['So_Dien_Thoai'] ?? null,
+                    'email'            => $pRow['Email'] ?? null,
+                    'ghi_chu'          => $pRow['Ghi_Chu'] ?? null,
+                    'ngay_tao'         => $pRow['Ngay_Tao'] ?? null,
+                ];
+            }
+        } catch (Throwable $e) {
+            $passengersExport = [];
+        }
+
+        $reviewsExport = [];
+        try {
+            $stRevExp = $db->prepare("
+                SELECT dg.Ma_Danh_Gia, k.Ten_Khach_San, dg.So_Diem, dg.Thang_Diem,
+                       dg.Tieu_De, dg.Noi_Dung, dg.Phan_Hoi_Khach_San, dg.Trang_Thai, dg.Ngay_Tao
+                FROM   DANHGIA dg
+                LEFT JOIN KHACHSAN k ON k.Ma_Khach_San = dg.Ma_Khach_San
+                WHERE  dg.Ma_Nguoi_Dung = :uid
+                ORDER  BY dg.Ngay_Tao DESC, dg.Ma_Danh_Gia DESC
+            ");
+            $stRevExp->execute([':uid' => $uid]);
+            foreach ($stRevExp->fetchAll(PDO::FETCH_ASSOC) as $rRow) {
+                $reviewsExport[] = [
+                    'ma_danh_gia'        => (int)$rRow['Ma_Danh_Gia'],
+                    'ten_khach_san'      => (string)($rRow['Ten_Khach_San'] ?? ''),
+                    'so_diem'            => isset($rRow['So_Diem']) ? (float)$rRow['So_Diem'] : null,
+                    'thang_diem'         => isset($rRow['Thang_Diem']) ? (int)$rRow['Thang_Diem'] : null,
+                    'tieu_de'            => $rRow['Tieu_De'] ?? null,
+                    'noi_dung'           => $rRow['Noi_Dung'] ?? null,
+                    'phan_hoi_khach_san' => $rRow['Phan_Hoi_Khach_San'] ?? null,
+                    'trang_thai'         => (string)($rRow['Trang_Thai'] ?? ''),
+                    'ngay_tao'           => $rRow['Ngay_Tao'] ?? null,
+                ];
+            }
+        } catch (Throwable $e) {
+            $reviewsExport = [];
+        }
+
+        $bookingRequestsExport = [];
+        try {
+            $stBrExp = $db->prepare("
+                SELECT yc.Ma_Tra_Cuu, k.Ten_Khach_San, yc.Loai_Yeu_Cau, yc.Ngay_Nhan, yc.Ngay_Tra,
+                       yc.So_Nguoi_Lon, yc.So_Tre_Em, yc.So_Phong, yc.Ho_Ten_Lien_He,
+                       yc.Email_Lien_He, yc.SDT_Lien_He, yc.Ghi_Chu_Khach, yc.Trang_Thai, yc.Ngay_Tao
+                FROM   YEU_CAU_DAT_PHONG yc
+                LEFT JOIN KHACHSAN k ON k.Ma_Khach_San = yc.Ma_Khach_San
+                WHERE  yc.Ma_Nguoi_Dung = :uid
+                ORDER  BY yc.Ngay_Tao DESC, yc.Ma_Yeu_Cau DESC
+            ");
+            $stBrExp->execute([':uid' => $uid]);
+            foreach ($stBrExp->fetchAll(PDO::FETCH_ASSOC) as $brRow) {
+                $bookingRequestsExport[] = [
+                    'ma_tra_cuu'     => (string)($brRow['Ma_Tra_Cuu'] ?? ''),
+                    'ten_khach_san'  => (string)($brRow['Ten_Khach_San'] ?? ''),
+                    'loai_yeu_cau'   => (string)($brRow['Loai_Yeu_Cau'] ?? ''),
+                    'ngay_nhan'      => $brRow['Ngay_Nhan'] ?? null,
+                    'ngay_tra'       => $brRow['Ngay_Tra'] ?? null,
+                    'so_nguoi_lon'   => (int)($brRow['So_Nguoi_Lon'] ?? 0),
+                    'so_tre_em'      => (int)($brRow['So_Tre_Em'] ?? 0),
+                    'so_phong'       => (int)($brRow['So_Phong'] ?? 0),
+                    'ho_ten_lien_he' => $brRow['Ho_Ten_Lien_He'] ?? null,
+                    'email_lien_he'  => $brRow['Email_Lien_He'] ?? null,
+                    'sdt_lien_he'    => $brRow['SDT_Lien_He'] ?? null,
+                    'ghi_chu_khach'  => $brRow['Ghi_Chu_Khach'] ?? null,
+                    'trang_thai'     => (string)($brRow['Trang_Thai'] ?? ''),
+                    'ngay_tao'       => $brRow['Ngay_Tao'] ?? null,
+                ];
+            }
+        } catch (Throwable $e) {
+            $bookingRequestsExport = [];
+        }
+
+        $loyaltyExport = [];
+        try {
+            $stLoyExp = $db->prepare("
+                SELECT Ma_Giao_Dich_Diem, Ma_Dat_Phong, Loai_Giao_Dich, So_Diem, So_Du_Sau, Mo_Ta, Ngay_Tao
+                FROM   LICH_SU_DIEM_THUONG
+                WHERE  Ma_Nguoi_Dung = :uid
+                ORDER  BY Ngay_Tao DESC, Ma_Giao_Dich_Diem DESC
+            ");
+            $stLoyExp->execute([':uid' => $uid]);
+            foreach ($stLoyExp->fetchAll(PDO::FETCH_ASSOC) as $lRow) {
+                $loyaltyExport[] = [
+                    'ma_giao_dich'   => (int)$lRow['Ma_Giao_Dich_Diem'],
+                    'ma_dat_phong'   => $lRow['Ma_Dat_Phong'] !== null ? (int)$lRow['Ma_Dat_Phong'] : null,
+                    'loai_giao_dich' => (string)($lRow['Loai_Giao_Dich'] ?? ''),
+                    'so_diem'        => (int)($lRow['So_Diem'] ?? 0),
+                    'so_du_sau'      => (int)($lRow['So_Du_Sau'] ?? 0),
+                    'mo_ta'          => $lRow['Mo_Ta'] ?? null,
+                    'ngay_tao'       => $lRow['Ngay_Tao'] ?? null,
+                ];
+            }
+        } catch (Throwable $e) {
+            $loyaltyExport = [];
+        }
+
+        $messagesExport = [];
+        try {
+            $stMsgExp = $db->prepare("
+                SELECT tm.Ma_Tin_Nhan, k.Ten_Khach_San, tm.Ma_Dat_Phong, tm.Vai_Tro_Gui, tm.Noi_Dung, tm.Ngay_Gui
+                FROM   TINNHAN_KHACHSAN tm
+                LEFT JOIN KHACHSAN k ON k.Ma_Khach_San = tm.Ma_Khach_San
+                WHERE  tm.Ma_Nguoi_Dung = :uid
+                ORDER  BY tm.Ngay_Gui DESC, tm.Ma_Tin_Nhan DESC
+            ");
+            $stMsgExp->execute([':uid' => $uid]);
+            foreach ($stMsgExp->fetchAll(PDO::FETCH_ASSOC) as $mRow) {
+                $messagesExport[] = [
+                    'ma_tin_nhan'   => (int)$mRow['Ma_Tin_Nhan'],
+                    'ten_khach_san' => (string)($mRow['Ten_Khach_San'] ?? ''),
+                    'ma_dat_phong'  => $mRow['Ma_Dat_Phong'] !== null ? (int)$mRow['Ma_Dat_Phong'] : null,
+                    'vai_tro_gui'   => (string)($mRow['Vai_Tro_Gui'] ?? ''),
+                    'noi_dung'      => (string)($mRow['Noi_Dung'] ?? ''),
+                    'ngay_gui'      => $mRow['Ngay_Gui'] ?? null,
+                ];
+            }
+        } catch (Throwable $e) {
+            $messagesExport = [];
+        }
+
         if (function_exists('boLogSecurityAudit')) {
-            boLogSecurityAudit($db, 'personal_data_export', 'info', $uid, currentUserRole(), 'Người dùng tải bản sao dữ liệu cá nhân (JSON - Luật 91/2025/QH15).');
+            boLogSecurityAudit($db, 'personal_data_export', 'info', $uid, currentUserRole(), 'Người dùng tải bản sao dữ liệu cá nhân (JSON v2 - Luật 91/2025/QH15).');
         }
 
         $exportPayload = [
-            'schema_version'         => 'bookingone-pdpl-91-2025-v1',
-            'legal_basis'            => 'Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15',
-            'exported_at'            => date('c'),
-            'ho_so_ca_nhan'          => $safeProfile,
-            'lich_su_dat_phong'      => $bookingsExport,
-            'yeu_cau_ho_tro_bao_mat' => $ticketsExport,
-            'cho_nghi_yeu_thich'     => $favoritesExport,
+            'schema_version'          => 'bookingone-pdpl-91-2025-v2',
+            'legal_basis'             => 'Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15',
+            'exported_at'             => date('c'),
+            'ho_so_ca_nhan'           => $safeProfile,
+            'hanh_khach_da_luu'       => $passengersExport,
+            'lich_su_dat_phong'       => $bookingsExport,
+            'yeu_cau_dat_phong'       => $bookingRequestsExport,
+            'danh_gia_da_gui'         => $reviewsExport,
+            'lich_su_diem_thuong'     => $loyaltyExport,
+            'tin_nhan_khach_san'      => $messagesExport,
+            'yeu_cau_ho_tro_bao_mat'  => $ticketsExport,
+            'cho_nghi_yeu_thich'      => $favoritesExport,
         ];
 
         $fileName = 'bookingone-du-lieu-ca-nhan-u' . (int)$uid . '-' . date('Ymd') . '.json';
@@ -497,19 +654,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 . "Thời điểm xác nhận: " . date('Y-m-d H:i:s') . "\n"
                 . "Ghi chú của chủ thể dữ liệu: " . ($erasureReason !== '' ? $erasureReason : 'Không ghi chú thêm.');
             try {
-                $stmtPrv = $db->prepare("
-                    INSERT INTO LIEN_HE_HOTRO (
-                        Ma_Ticket, Ma_Nguoi_Dung, Ho_Ten, Email, So_Dien_Thoai,
-                        Chu_De, Noi_Dung, Trang_Thai, Ngay_Tao, Ngay_Cap_Nhat
-                    ) VALUES (
-                        :ticket, :uid, :ho_ten, :email, :sdt,
-                        :chu_de, :noi_dung, 'moi', NOW(), NOW()
-                    )
-                ");
+                // [BC178 DEF-QA-OPS-01] Gắn tường minh Phan_Loai='du_lieu_ca_nhan' & Muc_Do_Uu_Tien='cao' cho mọi phiếu PRV-*
+                $lhColsPrv = [];
+                try {
+                    foreach ($db->query('SHOW COLUMNS FROM LIEN_HE_HOTRO')->fetchAll(PDO::FETCH_ASSOC) as $cRowPrv) {
+                        $lhColsPrv[strtolower((string)$cRowPrv['Field'])] = true;
+                    }
+                } catch (Throwable $cePrv) {
+                    $lhColsPrv = [];
+                }
+                $hasPrvCatCol = isset($lhColsPrv['phan_loai']);
+                $hasPrvPriCol = isset($lhColsPrv['muc_do_uu_tien']);
+
+                $prvInsertCols = ['Ma_Ticket', 'Ma_Nguoi_Dung', 'Ho_Ten', 'Email', 'So_Dien_Thoai', 'Chu_De', 'Noi_Dung', 'Trang_Thai'];
+                $prvInsertVals = [':ticket', ':uid', ':ho_ten', ':email', ':sdt', ':chu_de', ':noi_dung', "'moi'"];
+                if ($hasPrvCatCol) {
+                    $prvInsertCols[] = 'Phan_Loai';
+                    $prvInsertVals[] = ':phan_loai';
+                }
+                if ($hasPrvPriCol) {
+                    $prvInsertCols[] = 'Muc_Do_Uu_Tien';
+                    $prvInsertVals[] = ':muc_do_uu_tien';
+                }
+                $prvInsertCols[] = 'Ngay_Tao';
+                $prvInsertCols[] = 'Ngay_Cap_Nhat';
+                $prvInsertVals[] = 'NOW()';
+                $prvInsertVals[] = 'NOW()';
+
+                $stmtPrv = $db->prepare(
+                    'INSERT INTO LIEN_HE_HOTRO (' . implode(', ', $prvInsertCols) . ') VALUES (' . implode(', ', $prvInsertVals) . ')'
+                );
                 for ($attempt = 0; $attempt < 5; $attempt++) {
                     $candidate = 'PRV-' . $datePart . '-' . strtoupper(bin2hex(random_bytes(2)));
                     try {
-                        $stmtPrv->execute([
+                        $prvParams = [
                             ':ticket'   => $candidate,
                             ':uid'      => $uid,
                             ':ho_ten'   => (string)($user['Ho_Ten'] ?? 'Khách hàng'),
@@ -517,7 +695,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                             ':sdt'      => !empty($user['So_Dien_Thoai']) ? (string)$user['So_Dien_Thoai'] : null,
                             ':chu_de'   => 'Yêu cầu xóa / ẩn danh dữ liệu cá nhân (Luật 91/2025/QH15)',
                             ':noi_dung' => $ticketBody,
-                        ]);
+                        ];
+                        if ($hasPrvCatCol) {
+                            $prvParams[':phan_loai'] = 'du_lieu_ca_nhan';
+                        }
+                        if ($hasPrvPriCol) {
+                            $prvParams[':muc_do_uu_tien'] = 'cao';
+                        }
+                        $stmtPrv->execute($prvParams);
                         $insertedTicket = $candidate;
                         break;
                     } catch (PDOException $ex) {
@@ -935,7 +1120,7 @@ include 'includes/navbar.php';
                     Bản sao dữ liệu cá nhân
                 </h3>
                 <p style="margin:0 0 14px;font-size:13px;color:#475569;line-height:1.55">
-                    Tải xuống tệp JSON gồm thông tin hồ sơ tài khoản, tóm tắt lịch sử đặt phòng, chỗ nghỉ yêu thích và danh sách yêu cầu hỗ trợ của riêng bạn (không bao gồm mật khẩu hay mã xác thực bảo mật).
+                    Tải xuống tệp JSON (phiên bản v2, gồm 9 nhóm dữ liệu của riêng bạn): hồ sơ tài khoản, hành khách đã lưu (đã che số giấy tờ), lịch sử đặt phòng, yêu cầu đặt phòng, đánh giá đã gửi, lịch sử điểm thưởng, tin nhắn với khách sạn, yêu cầu hỗ trợ &amp; bảo mật và chỗ nghỉ yêu thích (không bao gồm mật khẩu hay mã xác thực bảo mật).
                 </p>
                 <form method="POST" action="">
                     <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">

@@ -21,7 +21,6 @@ $existingHotelsList = $stmtExistingHotels->fetchAll(PDO::FETCH_ASSOC);
 $submitted          = false;
 $errors             = [];
 $registrationResult = null;
-$googleMapsApiKey   = defined('GOOGLE_MAPS_API_KEY') ? GOOGLE_MAPS_API_KEY : '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
@@ -108,8 +107,17 @@ $pageTitle = 'Hợp tác với chúng tôi – ' . SITE_NAME;
 include 'includes/header.php';
 include 'includes/navbar.php';
 ?>
+<link rel="stylesheet" href="<?= asset('assets/vendor/maplibre/maplibre-gl.css') ?>?v=<?= filemtime(__DIR__ . '/assets/vendor/maplibre/maplibre-gl.css') ?>">
+<link rel="stylesheet" href="<?= asset('assets/css/map-tvlk.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/map-tvlk.css') ?>">
+<style>
+/* [BC178 W3-A11Y-01] Đảm bảo độ tương phản WCAG AA/AAA (>= 7.0:1) cho chữ phụ trên nền #f6f8fb và #ffffff */
+.simple-page .partner-step p,
+.simple-page .partner-benefit-card p {
+    color: #475569;
+}
+</style>
 
-<div class="simple-page">
+<main id="mainContent" class="simple-page">
 
     <!-- Hero -->
     <div class="page-hero page-hero--partner">
@@ -346,61 +354,42 @@ include 'includes/navbar.php';
                             </div>
                         </div>
 
-                        <!-- ═══ KHUNG CHỌN VỊ TRÍ KHÁCH SẠN TRÊN GOOGLE MAPS ═══ -->
+                        <!-- ═══ KHUNG CHỌN VỊ TRÍ KHÁCH SẠN TRÊN BẢN ĐỒ MAPLIBRE (OSM) ═══ -->
                         <div class="auth-field pf-full" id="partnerMapSection" style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px">
                             <label style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:700;color:#1e293b">
-                                <span><i class="fa-solid fa-map-location-dot" style="color:#0194f3"></i> Định vị &amp; Chọn vị trí khách sạn trên Google Maps</span>
+                                <span><i class="fa-solid fa-map-location-dot" style="color:#0194f3" aria-hidden="true"></i> Định vị &amp; Chọn vị trí khách sạn trên bản đồ</span>
                                 <span id="mapModeBadge" style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;background:#e0f2fe;color:#0369a1">
-                                    <?= $googleMapsApiKey !== '' ? 'Bản đồ Google Maps' : 'Bản đồ tương tác BookingOne' ?>
+                                    Bản đồ tương tác MapLibre (OSM)
                                 </span>
                             </label>
 
                             <!-- Hướng dẫn sử dụng bản đồ tương tác -->
-                            <div id="mapApiStatusBanner" style="<?= $googleMapsApiKey === '' ? 'display:flex;' : 'display:none;' ?>align-items:center;gap:8px;background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;padding:9px 12px;border-radius:8px;font-size:12.5px;margin-bottom:10px">
-                                <i class="fa-solid fa-circle-info"></i>
+                            <div id="mapApiStatusBanner" style="display:flex;align-items:center;gap:8px;background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;padding:9px 12px;border-radius:8px;font-size:12.5px;margin-bottom:10px">
+                                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                                 <span id="mapApiStatusText">
-                                    Bạn có thể tìm kiếm địa chỉ bằng ô bên dưới, nhấp chọn điểm hoặc kéo thả ghim trực tiếp trên bản đồ để đánh dấu vị trí chính xác của khách sạn.
+                                    Tìm kiếm địa chỉ bằng ô bên dưới, hoặc nhấp chọn / kéo thả ghim trực tiếp trên bản đồ để đánh dấu vị trí thực tế của khách sạn trong lãnh thổ Việt Nam.
                                 </span>
                             </div>
 
-                            <!-- Thanh tìm kiếm địa chỉ Place Autocomplete -->
+                            <!-- Thanh tìm kiếm địa chỉ qua bộ đệm địa lý nội bộ BookingOne -->
                             <div style="position:relative;margin-bottom:10px">
                                 <div style="display:flex;gap:8px">
                                     <div class="auth-input-wrap" style="flex:1;background:#fff">
-                                        <i class="fa-solid fa-magnifying-glass"></i>
+                                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                                         <input type="text" id="mapSearchInput" autocomplete="off"
-                                               placeholder="Nhập địa chỉ hoặc tên đường để tìm trên bản đồ (VD: Số 15 Ngô Quyền, Hoàn Kiếm, Hà Nội)...">
+                                               placeholder="Nhập tên địa danh, đường phố hoặc thành phố (VD: Chợ Bến Thành, Đà Lạt, Mỹ Khê)...">
                                     </div>
                                     <button type="button" id="btnSearchAddress" class="btn btn-primary btn-sm" style="white-space:nowrap;padding:0 14px">
-                                        <i class="fa-solid fa-location-crosshairs"></i> Tìm vị trí
+                                        <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Tìm vị trí
                                     </button>
                                 </div>
                                 <div id="placeSuggestionsDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;z-index:50;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.12);max-height:210px;overflow-y:auto;margin-top:4px"></div>
                             </div>
 
-                            <!-- Khung bản đồ tương tác -->
-                            <div id="partnerMapCanvas" style="position:relative;width:100%;height:300px;border-radius:10px;border:1px solid #cbd5e1;overflow:hidden;background:#e2e8f0;cursor:crosshair;user-select:none">
-                                <!-- Lớp bản đồ tương tác ghim vị trí -->
-                                <div id="fallbackMapViewport" style="width:100%;height:100%;position:relative;background:linear-gradient(135deg,#dbeafe 0%,#eff6ff 45%,#f0fdf4 100%)">
-                                    <svg width="100%" height="100%" style="position:absolute;inset:0;opacity:0.45">
-                                        <defs>
-                                            <pattern id="mapGrid" width="40" height="40" patternUnits="userSpaceOnUse">
-                                                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-width="0.7"/>
-                                            </pattern>
-                                        </defs>
-                                        <rect width="100%" height="100%" fill="url(#mapGrid)" />
-                                    </svg>
-                                    <div style="position:absolute;top:8px;left:10px;background:rgba(255,255,255,.92);padding:5px 10px;border-radius:6px;font-size:12px;color:#334155;border:1px solid #cbd5e1;pointer-events:none">
-                                        <i class="fa-solid fa-hand-pointer" style="color:#0194f3"></i> Nhấp lên bản đồ để đặt ghim hoặc kéo thả ghim đỏ để đổi vị trí
-                                        · Khu vực: <strong id="fallbackRegionLabel">TP. Hồ Chí Minh</strong>
-                                    </div>
-                                    <!-- Ghim (Marker) có thể kéo thả -->
-                                    <div id="fallbackMapMarker" title="Kéo thả để thay đổi vị trí khách sạn"
-                                         style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);cursor:grab;z-index:10;text-align:center">
-                                        <i class="fa-solid fa-location-dot" style="font-size:32px;color:#ef4444;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))"></i>
-                                        <div style="width:8px;height:4px;background:rgba(0,0,0,.3);border-radius:50%;margin:-3px auto 0"></div>
-                                    </div>
-                                </div>
+                            <!-- Khung bản đồ tương tác MapLibre GL JS v4.7.1 (OpenFreeMap Liberty + OSM Raster fallback) -->
+                            <div id="partnerMapCanvas" style="position:relative;width:100%;height:340px;border-radius:10px;border:1px solid #cbd5e1;overflow:hidden;background:#e2e8f0"></div>
+                            <div id="partnerMapPickerStatus" style="margin-top:8px;font-size:12.5px;font-weight:600;color:#0064D2;line-height:1.45">
+                                Đang tải bản đồ &amp; dữ liệu ranh giới Việt Nam...
                             </div>
 
                             <!-- 2 ô Vĩ độ (Vi_Do) và Kinh độ (Kinh_Do) -->
@@ -433,7 +422,7 @@ include 'includes/navbar.php';
                             <div id="locationConfirmBox" style="margin-top:12px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;font-size:13px">
                                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                                     <strong style="color:#0f172a"><i class="fa-solid fa-thumbtack" style="color:#ef4444"></i> Thông tin vị trí ghim trên bản đồ:</strong>
-                                    <span id="confirmStatusBadge" style="font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px;background:#f1f5f9;color:#64748b">
+                                    <span id="confirmStatusBadge" style="font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px;background:#f1f5f9;color:#475569">
                                         Chưa chọn vị trí
                                     </span>
                                 </div>
@@ -518,7 +507,7 @@ include 'includes/navbar.php';
         </section>
 
     </div>
-</div>
+</main>
 
 <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 function toggleRegType(val) {
@@ -544,12 +533,17 @@ function toggleRegType(val) {
     }
 })();
 </script>
+<script src="<?= asset('assets/vendor/maplibre/maplibre-gl.js') ?>?v=<?= filemtime(__DIR__ . '/assets/vendor/maplibre/maplibre-gl.js') ?>"></script>
+<script src="<?= asset('assets/js/bookingone-map.js') ?>?v=<?= filemtime(__DIR__ . '/assets/js/bookingone-map.js') ?>"></script>
 <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 (function () {
     var formEl = document.getElementById('partnerRegistrationForm');
     if (!formEl) return;
 
-    var GOOGLE_API_KEY = <?= json_encode($googleMapsApiKey) ?>;
+    var GEOCODE_ENDPOINT = <?= json_encode(BASE_URL . 'ajax/geocode-cache.php', JSON_UNESCAPED_SLASHES) ?>;
+    var BOUNDARY_URL     = <?= json_encode(asset('assets/data/vietnam-boundary.geojson') . '?v=' . filemtime(__DIR__ . '/assets/data/vietnam-boundary.geojson'), JSON_UNESCAPED_SLASHES) ?>;
+    var PROVINCES_URL    = <?= json_encode(asset('assets/data/vietnam-provinces.json') . '?v=' . filemtime(__DIR__ . '/assets/data/vietnam-provinces.json'), JSON_UNESCAPED_SLASHES) ?>;
+
     var cityInput      = document.getElementById('partnerCityInput');
     var addrInput      = document.getElementById('partnerAddressInput');
     var latInput       = document.getElementById('partnerLatInput');
@@ -558,61 +552,11 @@ function toggleRegType(val) {
     var searchInput    = document.getElementById('mapSearchInput');
     var searchBtn      = document.getElementById('btnSearchAddress');
     var suggDropdown   = document.getElementById('placeSuggestionsDropdown');
-    var mapCanvas      = document.getElementById('partnerMapCanvas');
-    var fallbackView   = document.getElementById('fallbackMapViewport');
-    var fallbackMarker = document.getElementById('fallbackMapMarker');
-    var fallbackRegion = document.getElementById('fallbackRegionLabel');
-    var apiBanner      = document.getElementById('mapApiStatusBanner');
-    var apiText        = document.getElementById('mapApiStatusText');
-    var modeBadge      = document.getElementById('mapModeBadge');
 
     var confirmAddrEl  = document.getElementById('confirmAddrText');
     var confirmLatEl   = document.getElementById('confirmLatText');
     var confirmLngEl   = document.getElementById('confirmLngText');
     var confirmBadgeEl = document.getElementById('confirmStatusBadge');
-
-    // Dữ liệu trung tâm & địa điểm thực tế tại 7 tỉnh/thành phố phục vụ tìm kiếm & ghim bản đồ
-    var CITY_CENTERS = {
-        'TP. Hồ Chí Minh': { lat: 10.776889, lng: 106.700806, spanLat: 0.08, spanLng: 0.08 },
-        'Hà Nội':          { lat: 21.028511, lng: 105.854167, spanLat: 0.08, spanLng: 0.08 },
-        'Đà Nẵng':         { lat: 16.061944, lng: 108.245833, spanLat: 0.08, spanLng: 0.08 },
-        'Đà Lạt':          { lat: 11.940419, lng: 108.458313, spanLat: 0.06, spanLng: 0.06 },
-        'Nha Trang':       { lat: 12.238791, lng: 109.196749, spanLat: 0.06, spanLng: 0.06 },
-        'Vũng Tàu':        { lat: 10.345990, lng: 107.084260, spanLat: 0.06, spanLng: 0.06 },
-        'Phú Quốc':        { lat: 10.217000, lng: 103.957000, spanLat: 0.10, spanLng: 0.10 }
-    };
-
-    var KNOWN_PLACES = [
-        { address: 'Số 8 Đồng Khởi, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh', city: 'TP. Hồ Chí Minh', lat: 10.774512, lng: 106.706318 },
-        { address: 'Số 19 Công trường Lam Sơn, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh', city: 'TP. Hồ Chí Minh', lat: 10.776530, lng: 106.703190 },
-        { address: 'Số 76 Lê Lai, Phường Bến Thành, Quận 1, TP. Hồ Chí Minh', city: 'TP. Hồ Chí Minh', lat: 10.770215, lng: 106.693920 },
-        { address: 'Số 15 Ngô Quyền, Phường Tràng Tiền, Quận Hoàn Kiếm, Hà Nội', city: 'Hà Nội', lat: 21.025611, lng: 105.855528 },
-        { address: 'Số 16 Lê Thái Tổ, Phường Hàng Trống, Quận Hoàn Kiếm, Hà Nội', city: 'Hà Nội', lat: 21.030950, lng: 105.851120 },
-        { address: 'Số 200 Võ Nguyên Giáp, Phường Phước Mỹ, Quận Sơn Trà, Đà Nẵng', city: 'Đà Nẵng', lat: 16.061944, lng: 108.245833 },
-        { address: 'Số 36 Bạch Đằng, Quận Hải Châu, Đà Nẵng', city: 'Đà Nẵng', lat: 16.077120, lng: 108.224310 },
-        { address: 'Số 12 Trần Phú, Phường 3, Đà Lạt', city: 'Đà Lạt', lat: 11.936230, lng: 108.437890 },
-        { address: 'Số 44 Trần Phú, Phường Lộc Thọ, Nha Trang', city: 'Nha Trang', lat: 12.238791, lng: 109.196749 },
-        { address: 'Số 159 Thùy Vân, Phường Thắng Tam, Vũng Tàu', city: 'Vũng Tàu', lat: 10.341250, lng: 107.094320 },
-        { address: 'Số 100 Trần Hưng Đạo, Phường Dương Đông, Phú Quốc', city: 'Phú Quốc', lat: 10.211560, lng: 103.960120 }
-    ];
-
-    var currentCenter = CITY_CENTERS['TP. Hồ Chí Minh'];
-    var gMap          = null;
-    var gMarker       = null;
-    var gGeocoder     = null;
-
-    function detectCityFromText(text) {
-        if (!text) return '';
-        var lower = text.toLowerCase();
-        if (lower.includes('hồ chí minh') || lower.includes('tp.hcm') || lower.includes('sài gòn')) return 'TP. Hồ Chí Minh';
-        if (lower.includes('hà nội') || lower.includes('ha noi')) return 'Hà Nội';
-        if (lower.includes('đà nẵng') || lower.includes('da nang')) return 'Đà Nẵng';
-        if (lower.includes('đà lạt') || lower.includes('da lat')) return 'Đà Lạt';
-        if (lower.includes('nha trang')) return 'Nha Trang';
-        if (lower.includes('vũng tàu') || lower.includes('vung tau')) return 'Vũng Tàu';
-        if (lower.includes('phú quốc') || lower.includes('phu quoc')) return 'Phú Quốc';
-        return '';
-    }
 
     function validateLatLngJS(latStr, lngStr) {
         if (latStr === '' && lngStr === '') return { valid: true, isNull: true, msg: 'Chưa chọn vị trí' };
@@ -620,202 +564,234 @@ function toggleRegType(val) {
         var numRx = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
         if (!numRx.test(latStr) || !numRx.test(lngStr)) return { valid: false, isNull: false, msg: 'Tọa độ không phải số' };
         var lat = parseFloat(latStr), lng = parseFloat(lngStr);
-        if (lat < -90 || lat > 90) return { valid: false, isNull: false, msg: 'Vĩ độ ngoài [-90, 90]' };
-        if (lng < -180 || lng > 180) return { valid: false, isNull: false, msg: 'Kinh độ ngoài [-180, 180]' };
+        if (lat < 8.0 || lat > 24.0 || lng < 102.0 || lng > 110.0) {
+            return { valid: false, isNull: false, msg: 'Tọa độ nằm ngoài phạm vi Việt Nam' };
+        }
         return { valid: true, isNull: false, lat: lat, lng: lng, msg: 'Tọa độ hợp lệ' };
     }
 
     function updateConfirmationSummary() {
-        var latStr = latInput.value.trim();
-        var lngStr = lngInput.value.trim();
-        var addr   = addrInput.value.trim();
+        var latStr = latInput ? latInput.value.trim() : '';
+        var lngStr = lngInput ? lngInput.value.trim() : '';
+        var addr   = addrInput ? addrInput.value.trim() : '';
         var check  = validateLatLngJS(latStr, lngStr);
 
-        confirmAddrEl.textContent = addr !== '' ? addr : 'Chưa nhập địa chỉ';
-        confirmLatEl.textContent  = latStr !== '' ? latStr : '—';
-        confirmLngEl.textContent  = lngStr !== '' ? lngStr : '—';
+        if (confirmAddrEl) confirmAddrEl.textContent = addr !== '' ? addr : 'Chưa nhập địa chỉ';
+        if (confirmLatEl)  confirmLatEl.textContent  = latStr !== '' ? latStr : '—';
+        if (confirmLngEl)  confirmLngEl.textContent  = lngStr !== '' ? lngStr : '—';
 
+        if (!confirmBadgeEl) return;
         if (check.isNull) {
             confirmBadgeEl.textContent = 'Chưa ghim tọa độ (Chờ duyệt)';
             confirmBadgeEl.style.background = '#f1f5f9';
-            confirmBadgeEl.style.color      = '#64748b';
+            confirmBadgeEl.style.color      = '#475569';
         } else if (!check.valid) {
             confirmBadgeEl.textContent = 'Lỗi: ' + check.msg;
             confirmBadgeEl.style.background = '#fef2f2';
             confirmBadgeEl.style.color      = '#dc2626';
         } else {
-            confirmBadgeEl.textContent = 'Tọa độ hợp lệ';
+            confirmBadgeEl.textContent = 'Tọa độ hợp lệ (MapLibre)';
             confirmBadgeEl.style.background = '#dcfce7';
             confirmBadgeEl.style.color      = '#15803d';
         }
     }
 
-    function setPinPosition(lat, lng, source, formattedAddress, detectedCity) {
-        var rLat = Number(lat).toFixed(6);
-        var rLng = Number(lng).toFixed(6);
-        latInput.value = rLat;
-        lngInput.value = rLng;
-        if (source) srcInput.value = source;
-
-        if (formattedAddress) {
-            addrInput.value = formattedAddress;
-        }
-        var c = detectedCity || detectCityFromText(formattedAddress || addrInput.value || cityInput.value);
-        if (c && CITY_CENTERS[c]) {
-            cityInput.value = c;
-            currentCenter   = CITY_CENTERS[c];
-            if (fallbackRegion) fallbackRegion.textContent = c;
-        }
-
-        // Cập nhật vị trí ghim trên bản đồ dự phòng
-        if (fallbackMarker && fallbackView) {
-            fallbackMarker.style.display = 'block';
-            var pctX = 50 + ((parseFloat(rLng) - currentCenter.lng) / currentCenter.spanLng) * 100;
-            var pctY = 50 - ((parseFloat(rLat) - currentCenter.lat) / currentCenter.spanLat) * 100;
-            pctX = Math.max(8, Math.min(92, pctX));
-            pctY = Math.max(12, Math.min(88, pctY));
-            fallbackMarker.style.left = pctX + '%';
-            fallbackMarker.style.top  = pctY + '%';
-        }
-
-        // Cập nhật vị trí ghim trên Google Maps nếu đang hoạt động
-        if (gMap && gMarker && window.google && window.google.maps) {
-            var pos = new google.maps.LatLng(parseFloat(rLat), parseFloat(rLng));
-            gMarker.setPosition(pos);
-            gMap.panTo(pos);
-        }
-
-        updateConfirmationSummary();
+    function normalizeCityMatchKey(str) {
+        return String(str || '').toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .replace(/^(?:tp\.?|thanh pho|tinh)\s+/g, '')
+            .replace(/\s+city$/g, '')
+            .trim();
     }
 
-    // ── Tương tác trên bản đồ dự phòng (Click đặt ghim & Kéo thả ghim) ───────
-    if (fallbackView && fallbackMarker) {
-        function clientXYToLatLng(clientX, clientY) {
-            var rect = fallbackView.getBoundingClientRect();
-            var relX = Math.max(0.05, Math.min(0.95, (clientX - rect.left) / rect.width));
-            var relY = Math.max(0.08, Math.min(0.92, (clientY - rect.top) / rect.height));
-            var lat  = currentCenter.lat + (0.5 - relY) * currentCenter.spanLat;
-            var lng  = currentCenter.lng + (relX - 0.5) * currentCenter.spanLng;
-            return { lat: lat, lng: lng, pctX: relX * 100, pctY: relY * 100 };
+    function trySelectCityOption(cityName) {
+        if (!cityInput || !cityName) return;
+        var rawCity = String(cityName).trim();
+        if (!rawCity) return;
+        var norm = rawCity.toLowerCase();
+        var cityList = document.getElementById('partnerCityList');
+        var opts = [];
+        if (cityInput.tagName === 'SELECT' && cityInput.options) {
+            opts = Array.prototype.slice.call(cityInput.options);
+        } else if (cityList && cityList.options) {
+            opts = Array.prototype.slice.call(cityList.options);
+        } else if (cityList) {
+            opts = Array.prototype.slice.call(cityList.querySelectorAll('option'));
         }
-
-        fallbackView.addEventListener('click', function (e) {
-            if (e.target === fallbackMarker || fallbackMarker.contains(e.target)) return;
-            var pt = clientXYToLatLng(e.clientX, e.clientY);
-            fallbackMarker.style.display = 'block';
-            fallbackMarker.style.left    = pt.pctX + '%';
-            fallbackMarker.style.top     = pt.pctY + '%';
-            setPinPosition(pt.lat, pt.lng, 'map_click_pin', addrInput.value, cityInput.value);
-        });
-
-        var isDraggingPin = false;
-        fallbackMarker.addEventListener('mousedown', function (e) {
-            isDraggingPin = true;
-            fallbackMarker.style.cursor = 'grabbing';
-            e.preventDefault();
-        });
-        document.addEventListener('mousemove', function (e) {
-            if (!isDraggingPin) return;
-            var pt = clientXYToLatLng(e.clientX, e.clientY);
-            fallbackMarker.style.left = pt.pctX + '%';
-            fallbackMarker.style.top  = pt.pctY + '%';
-            setPinPosition(pt.lat, pt.lng, 'map_drag_pin', addrInput.value, cityInput.value);
-        });
-        document.addEventListener('mouseup', function () {
-            if (isDraggingPin) {
-                isDraggingPin = false;
-                fallbackMarker.style.cursor = 'grab';
+        for (var i = 0; i < opts.length; i++) {
+            var optValRaw = String((opts[i] && opts[i].value) || '').trim();
+            var optVal = optValRaw.toLowerCase();
+            if (optVal && (optVal === norm || norm.indexOf(optVal) !== -1 || optVal.indexOf(norm) !== -1)) {
+                cityInput.value = optValRaw;
+                return;
             }
-        });
+        }
+        var normAscii = normalizeCityMatchKey(rawCity);
+        if (normAscii) {
+            for (var j = 0; j < opts.length; j++) {
+                var ovRaw = String((opts[j] && opts[j].value) || '').trim();
+                var ovAscii = normalizeCityMatchKey(ovRaw);
+                if (ovAscii && (ovAscii === normAscii || normAscii.indexOf(ovAscii) !== -1 || ovAscii.indexOf(normAscii) !== -1)) {
+                    cityInput.value = ovRaw;
+                    return;
+                }
+            }
+        }
+        if (!cityInput.value.trim()) {
+            cityInput.value = rawCity;
+        }
     }
 
-    // Khi đổi Tỉnh/Thành phố -> cập nhật vùng bản đồ trung tâm
-    if (cityInput) {
-        cityInput.addEventListener('change', function () {
-            var c = detectCityFromText(cityInput.value);
-            if (c && CITY_CENTERS[c]) {
-                currentCenter = CITY_CENTERS[c];
-                if (fallbackRegion) fallbackRegion.textContent = c;
-                if (gMap && window.google && window.google.maps) {
-                    gMap.panTo({ lat: currentCenter.lat, lng: currentCenter.lng });
+    function reverseGeocodeIfNeeded(lat, lng) {
+        if (!addrInput) return;
+        fetch(GEOCODE_ENDPOINT + '?mode=reverse&lat=' + encodeURIComponent(lat.toFixed(5)) + '&lng=' + encodeURIComponent(lng.toFixed(5)))
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                if (!data || !data.ok || !data.result) return;
+                if (!addrInput.value.trim() && data.result.display_name) {
+                    addrInput.value = data.result.display_name;
+                }
+                if (data.result.city && (!cityInput || !cityInput.value)) {
+                    trySelectCityOption(data.result.city);
+                }
+                updateConfirmationSummary();
+            })
+            .catch(function () {});
+    }
+
+    var pickerHandle = null;
+    if (window.BookingOneMap && typeof window.BookingOneMap.initCoordinatePicker === 'function') {
+        pickerHandle = window.BookingOneMap.initCoordinatePicker({
+            mapId: 'partnerMapCanvas',
+            latInputId: 'partnerLatInput',
+            lngInputId: 'partnerLngInput',
+            statusId: 'partnerMapPickerStatus',
+            provinceSelectSelector: '#partnerCityInput',
+            addressInputSelector: '#partnerAddressInput',
+            boundaryUrl: BOUNDARY_URL,
+            provincesUrl: PROVINCES_URL,
+            onPick: function (lat, lng, source) {
+                if (srcInput && source) srcInput.value = source;
+                updateConfirmationSummary();
+                if (source === 'maplibre_click' || source === 'maplibre_marker_drag') {
+                    reverseGeocodeIfNeeded(lat, lng);
                 }
             }
         });
     }
 
-    // ── Autocomplete & Tìm kiếm địa chỉ ─────────────────────────────────────
-    function renderPlaceSuggestions(query) {
-        if (!suggDropdown) return;
-        query = (query || '').trim().toLowerCase();
-        if (!query) {
-            suggDropdown.style.display = 'none';
-            return;
-        }
-        var matches = KNOWN_PLACES.filter(function (p) {
-            return p.address.toLowerCase().includes(query) || p.city.toLowerCase().includes(query);
+    if (cityInput) {
+        cityInput.addEventListener('change', function () {
+            if (!pickerHandle || !cityInput.value) return;
+            var pInfo = pickerHandle.getProvinceByName(cityInput.value);
+            if (pInfo && typeof pInfo.lat === 'number' && typeof pInfo.lng === 'number') {
+                pickerHandle.flyTo(pInfo.lat, pInfo.lng, 12);
+            }
         });
-        // Nếu người dùng nhập địa chỉ cụ thể bất kỳ kèm tên thành phố, tạo gợi ý định vị theo thành phố đó
-        var detectedCity = detectCityFromText(query);
-        if (detectedCity && CITY_CENTERS[detectedCity]) {
-            matches.unshift({
-                address: searchInput.value.trim(),
-                city: detectedCity,
-                lat: CITY_CENTERS[detectedCity].lat,
-                lng: CITY_CENTERS[detectedCity].lng
-            });
-        }
-        if (matches.length === 0) {
+    }
+
+    // ── Tìm kiếm địa chỉ thông qua ajax/geocode-cache.php (30-day cached, offline-safe) ──
+    var searchTimer = null;
+    function escapeHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderGeocodeSuggestions(items) {
+        if (!suggDropdown) return;
+        if (!Array.isArray(items) || items.length === 0) {
             suggDropdown.style.display = 'none';
+            suggDropdown.innerHTML = '';
             return;
         }
         suggDropdown.innerHTML = '';
-        matches.slice(0, 6).forEach(function (item) {
+        items.slice(0, 6).forEach(function (item) {
             var row = document.createElement('div');
+            row.setAttribute('data-geocode-suggestion', '1');
+            row.setAttribute('role', 'option');
             row.style.cssText = 'padding:9px 12px;cursor:pointer;border-bottom:1px solid #f1f5f9;font-size:13px;display:flex;align-items:center;gap:8px';
-            row.innerHTML = '<i class="fa-solid fa-location-dot" style="color:#0194f3"></i>'
-                + '<div><div style="font-weight:600;color:#1e293b">' + item.address.replace(/</g, '&lt;') + '</div>'
-                + '<small style="color:#64748b">Tọa độ: ' + item.lat.toFixed(6) + ', ' + item.lng.toFixed(6) + ' · ' + item.city + '</small></div>';
+            row.innerHTML = '<i class="fa-solid fa-location-dot" style="color:#0194f3" aria-hidden="true"></i>'
+                + '<div><div style="font-weight:600;color:#1e293b">' + escapeHtml(item.display_name || item.name) + '</div>'
+                + '<small style="color:#475569">Tọa độ: ' + Number(item.lat).toFixed(6) + ', ' + Number(item.lng).toFixed(6)
+                + (item.city ? (' · ' + escapeHtml(item.city)) : '') + '</small></div>';
             row.addEventListener('click', function () {
-                searchInput.value = item.address;
-                suggDropdown.style.display = 'none';
-                setPinPosition(item.lat, item.lng, 'place_autocomplete', item.address, item.city);
+                if (searchInput) searchInput.value = item.display_name || item.name || '';
+                if (addrInput && (item.display_name || item.name)) {
+                    addrInput.value = item.display_name || item.name;
+                }
+                if (item.city) trySelectCityOption(item.city);
+                if (suggDropdown) suggDropdown.style.display = 'none';
+                var latNum = Number(item.lat);
+                var lngNum = Number(item.lng);
+                if (pickerHandle) {
+                    pickerHandle.setPosition(latNum, lngNum, true, item.source || 'geocode_cache');
+                } else if (Number.isFinite(latNum) && Number.isFinite(lngNum)) {
+                    if (latInput) latInput.value = latNum.toFixed(6);
+                    if (lngInput) lngInput.value = lngNum.toFixed(6);
+                    if (srcInput) srcInput.value = item.source || 'geocode_cache';
+                }
+                updateConfirmationSummary();
             });
             suggDropdown.appendChild(row);
         });
         suggDropdown.style.display = 'block';
     }
 
+    function runGeocodeSearch(query, autoPickFirst) {
+        query = (query || '').trim();
+        if (query.length < 2) {
+            renderGeocodeSuggestions([]);
+            return;
+        }
+        fetch(GEOCODE_ENDPOINT + '?mode=search&q=' + encodeURIComponent(query))
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                var list = (data && data.ok && Array.isArray(data.results)) ? data.results : [];
+                if (autoPickFirst && list.length > 0) {
+                    var top = list[0];
+                    if (addrInput && !addrInput.value.trim()) {
+                        addrInput.value = top.display_name || top.name || query;
+                    }
+                    if (top.city) trySelectCityOption(top.city);
+                    var topLat = Number(top.lat);
+                    var topLng = Number(top.lng);
+                    if (pickerHandle) {
+                        pickerHandle.setPosition(topLat, topLng, true, top.source || 'geocode_cache');
+                    } else if (Number.isFinite(topLat) && Number.isFinite(topLng)) {
+                        if (latInput) latInput.value = topLat.toFixed(6);
+                        if (lngInput) lngInput.value = topLng.toFixed(6);
+                        if (srcInput) srcInput.value = top.source || 'geocode_cache';
+                    }
+                    renderGeocodeSuggestions([]);
+                    updateConfirmationSummary();
+                } else {
+                    renderGeocodeSuggestions(list);
+                }
+            })
+            .catch(function () {
+                renderGeocodeSuggestions([]);
+            });
+    }
+
     if (searchInput) {
         searchInput.addEventListener('input', function () {
-            if (!gMap) renderPlaceSuggestions(searchInput.value);
+            if (searchTimer) clearTimeout(searchTimer);
+            searchTimer = setTimeout(function () {
+                runGeocodeSearch(searchInput.value, false);
+            }, 260);
+        });
+        searchInput.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter') {
+                ev.preventDefault();
+                runGeocodeSearch(searchInput.value, true);
+            }
         });
     }
     if (searchBtn) {
         searchBtn.addEventListener('click', function () {
             var q = (searchInput ? searchInput.value.trim() : '') || (addrInput ? addrInput.value.trim() : '');
-            if (!q) return;
-            if (gGeocoder && gMap) {
-                gGeocoder.geocode({ address: q + ', Việt Nam' }, function (results, status) {
-                    if (status === 'OK' && results[0]) {
-                        var loc = results[0].geometry.location;
-                        setPinPosition(loc.lat(), loc.lng(), 'google_geocoder', results[0].formatted_address, '');
-                    }
-                });
-                return;
-            }
-            // Fallback geocode
-            var lower = q.toLowerCase();
-            var matched = KNOWN_PLACES.find(function (p) {
-                return p.address.toLowerCase().includes(lower) || lower.includes(p.address.toLowerCase());
-            });
-            if (matched) {
-                setPinPosition(matched.lat, matched.lng, 'place_autocomplete', matched.address, matched.city);
-            } else {
-                var c = detectCityFromText(q + ' ' + (cityInput ? cityInput.value : '')) || 'TP. Hồ Chí Minh';
-                var center = CITY_CENTERS[c] || CITY_CENTERS['TP. Hồ Chí Minh'];
-                setPinPosition(center.lat, center.lng, 'address_search', q, c);
-            }
-            if (suggDropdown) suggDropdown.style.display = 'none';
+            if (q) runGeocodeSearch(q, true);
         });
     }
 
@@ -828,80 +804,6 @@ function toggleRegType(val) {
     if (latInput) latInput.addEventListener('input', updateConfirmationSummary);
     if (lngInput) lngInput.addEventListener('input', updateConfirmationSummary);
     if (addrInput) addrInput.addEventListener('input', updateConfirmationSummary);
-
-    // ── Khởi tạo Google Maps JavaScript API + Places Autocomplete khi có API Key ──
-    window.gm_authFailure = function () {
-        gMap = null;
-        if (apiBanner) apiBanner.style.display = 'flex';
-        if (apiText) apiText.textContent = 'Bản đồ Google Maps tạm thời không khả dụng. Hệ thống đã chuyển sang bản đồ tương tác để bạn tiếp tục tìm kiếm hoặc ghim vị trí khách sạn.';
-        if (modeBadge) modeBadge.textContent = 'Bản đồ tương tác BookingOne';
-    };
-
-    window.initPartnerGoogleMap = function () {
-        try {
-            if (!window.google || !window.google.maps) return;
-            var initCenter = { lat: currentCenter.lat, lng: currentCenter.lng };
-            gMap = new google.maps.Map(mapCanvas, {
-                center: initCenter,
-                zoom: 15,
-                mapTypeControl: false,
-                streetViewControl: false
-            });
-            gGeocoder = new google.maps.Geocoder();
-            gMarker = new google.maps.Marker({
-                position: initCenter,
-                map: gMap,
-                draggable: true,
-                title: 'Kéo thả ghim để chọn vị trí khách sạn'
-            });
-
-            // Click trên Google Map để đặt ghim
-            gMap.addListener('click', function (e) {
-                var lat = e.latLng.lat(), lng = e.latLng.lng();
-                gGeocoder.geocode({ location: { lat: lat, lng: lng } }, function (results, status) {
-                    var fmtAddr = (status === 'OK' && results[0]) ? results[0].formatted_address : addrInput.value;
-                    setPinPosition(lat, lng, 'google_map_click', fmtAddr, '');
-                });
-            });
-
-            // Kéo thả ghim trên Google Map
-            gMarker.addListener('dragend', function (e) {
-                var lat = e.latLng.lat(), lng = e.latLng.lng();
-                gGeocoder.geocode({ location: { lat: lat, lng: lng } }, function (results, status) {
-                    var fmtAddr = (status === 'OK' && results[0]) ? results[0].formatted_address : addrInput.value;
-                    setPinPosition(lat, lng, 'google_marker_drag', fmtAddr, '');
-                });
-            });
-
-            // Google Places Autocomplete
-            if (google.maps.places && searchInput) {
-                var autocomplete = new google.maps.places.Autocomplete(searchInput, {
-                    componentRestrictions: { country: 'vn' },
-                    fields: ['formatted_address', 'geometry', 'name']
-                });
-                autocomplete.addListener('place_changed', function () {
-                    var place = autocomplete.getPlace();
-                    if (!place.geometry || !place.geometry.location) return;
-                    var lat = place.geometry.location.lat();
-                    var lng = place.geometry.location.lng();
-                    gMap.setCenter(place.geometry.location);
-                    gMap.setZoom(17);
-                    setPinPosition(lat, lng, 'google_places_autocomplete', place.formatted_address || place.name, '');
-                });
-            }
-        } catch (err) {
-            window.gm_authFailure();
-        }
-    };
-
-    if (GOOGLE_API_KEY !== '') {
-        var s = document.createElement('script');
-        s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(GOOGLE_API_KEY) + '&libraries=places&callback=initPartnerGoogleMap';
-        s.async = true;
-        s.defer = true;
-        s.addEventListener('error', function () { window.gm_authFailure(); });
-        document.head.appendChild(s);
-    }
 
     updateConfirmationSummary();
 })();

@@ -1,42 +1,22 @@
-# MASTER BACKLOG — BOOKINGONE AUTONOMOUS PROJECT DIRECTOR (BC170)
-- Cập nhật: `2026-12-06T00:40:13+07:00` | Toàn bộ 7 nhiệm vụ BC169 + 6 hạng mục cải thiện BC170 + 3 defect bắt sống bởi đội 5 AI nghiệm thu đều đã `FIXED_AND_RETESTED` (`0` defect mở).
+# MASTER BACKLOG — BOOKINGONE AUTONOMOUS PROJECT DIRECTOR (BC178)
+- Cập nhật: `2026-12-07T23:12:00+07:00` (`bc178-qa-director`) | `0` defect sản phẩm mở (`0 P0, 0 P1, 0 P2, 0 P3`); toàn bộ **22 bản sửa Wave 3C** (`25/25` mã lỗi Wave 3A/3B) đã được QA Director tái kiểm độc lập **`VERIFIED_CLOSED`**.
 
-| ID | Ưu tiên | Trạng thái | Mô tả |
-|---|---|---|---|
-| `BC169 (7 tasks)` | P1–P3 | `ACCEPTED` | `T-AI-01`, `T-SRCH-01`, `T-UI-01`, `T-UI-02`, `T-MAP-01`, `T-UX-03`, `T-PERF-01` (kế thừa, không làm lại) |
-| `AI-MAP-01` | **P1** | `FIXED_AND_RETESTED` | Chuyển lát phân trang `tim-kiem.php` sau `boFetchHotelRatingSummaries()` để giữ điểm đánh giá trên thẻ phân trang |
-| `AI-MAP-02` | **P2** | `FIXED_AND_RETESTED` | Sửa chồng nút `"Đổi vị trí ghim"` trên `#selectedDestBadge` mobile `390px` |
-| `ADM-01` | **P2** | `FIXED_AND_RETESTED` | Bổ sung khóa chống bấm gửi kép toàn cục cho 111 form POST Admin v2 (`assets/js/admin-v2.js`) |
-| `CUST-AUDIT-01` | **P2** | `FIXED_AND_RETESTED` | Bổ sung khóa chống bấm gửi kép toàn cục cho 16 trang POST khách hàng còn lại (`includes/footer.php`) |
-| `ADM-02` | **P2** | `FIXED_AND_RETESTED` | Thay cắt `LIMIT` cứng bằng phân trang SQL thật `.ha-pagination` trên 6 trang quản trị |
-| `CUST-AUDIT-02` | **P3** | `FIXED_AND_RETESTED` | Đồng bộ dấu gạch ngang `– BookingOne` trên 4 trang xác thực |
-| `DEF-BC170-01` | **P2** | `FIXED_AND_RETESTED` | Sửa lỗi DOM `form.id` bị `<input name="id">` che bóng trong `admin-v2.js` (bắt sống bởi `QA_OPERATOR`) |
-| `DEF-BC170-02` | **P3** | `FIXED_AND_RETESTED` | Sửa lỗi `dat-phong.php` không tự điền `contact_email`/`contact_name` khi đã đăng nhập (bắt sống bởi `QA_CUSTOMER`) |
-| `DEF-BC170-03` | **P3** | `FIXED_AND_RETESTED` | Bỏ hằng số cứng `130/102/2190` trong `test_bc165_ai_suite.py` sang kiểm tra nhất quán động → `51/51 pytest PASS` (bắt bởi `QA_DIRECTOR`) |
+## Các Giai đoạn Kỹ thuật Đã Hoàn tất & Nghiệm thu (BC169–BC178)
+- [x] `BC169–BC172`: Đóng 7 nhiệm vụ nền tảng, 9 lỗ hổng bảo mật P0/P1, 145 yêu cầu Word gốc (`OWNER_ORIGINAL`), Waitress WSGI + `pymysql`, 13 chỉ mục, 107 ảnh chụp Chrome E2E.
+- [x] `ENG-WORD-01` (`BC173–BC174`): Đóng hoàn toàn `WR-BOOK-002` (giỏ nhiều loại phòng), `WR-HA-002` (mã PIN quản lý & bảng `PHONG`/`admin/phong/`), `WR-BOOK-016` (hàng đợi Email bất đồng bộ + tác vụ thứ 4), `WR-POST-006` (đổi ngày 2 chế độ), bộ 16 tài liệu `docs/production_readiness/` (`GATE 41 PASS`).
+- [x] `BC175`: Đóng `102/102` CSP nghiêm ngặt `script-src-attr 'none'`, dọn rò rỉ biến môi trường, nâng cấp thiết kế & UX 15 tiêu chí (`5.35 -> 9.51/10`).
+- [x] `BC176`: Mở rộng danh mục công khai lên `296` khách sạn xác minh (`374` tổng CSDL), `41` địa danh du lịch, `45` tỉnh thành, `696` dòng giường chuẩn hóa, AI `17/17` kịch bản (`91/91 pytest`).
+- [x] `BC177`: Chuyển đổi 100% ảnh chụp thật Wikimedia Commons CC/PD (`180` ảnh đồ họa/placeholder nghỉ hưu), nhân đôi danh mục phòng chính thức (`563 -> 1.126`), `W2-PRIV-01` PDPL export/erasure, `W2-PMS-01` sơ đồ tầng/khu vực 2D, `W2-VNP-01` 7/7 HMAC, `W2-AI-01` CSV validator (`109/109 pytest`).
+- [x] `BC178-W1`: Sao lưu khóa chỉ đọc trước BC178 (`ql_datphongkhachsan_pre_bc178.sql` + `bookingone_pre_bc178.bundle`), đối soát 286/286 báo cáo, kiểm toán 15 mâu thuẫn Mục XXII, phân loại nguyên văn 12 mục Word còn lại, đóng băng bộ Holdout AI `H01..H14`, kiểm định đa nguồn tọa độ (`#257/#265`), kiểm toán 17 điểm PMS / VNPAY / Support / PDPL / PHP 8.3-8.4 / EXPLAIN.
+- [x] `BC178-W2A`: Chạy 2 migration idempotent (`291` chỉ mục), bổ sung `+137` phòng chính thức (`1.263` phòng across `251/296 = 84,80%` KS công khai, `1.527` giường), hoàn nguyên trung thực `#257/#265` (`283/296 = 95,61%` chính xác, `13` ước lượng); đồng bộ `37` ảnh chụp thật `v2.4-bc178` (`1.865` đối soát 3 chiều, `18` nhóm/`74` ảnh phòng tách `bunk_bed/sofa_bed/extra_bed` + sửa `family_suite`, `171/296` ảnh bìa thật, `23/23` `TINH_THANH` thật `0` AI).
+- [x] `BC178-W2B`: Hợp đồng sức chứa 4 trạng thái xuyên 8 tầng (`7.578/7.578` PHP==Python, `758/247/258`), chuyển `hop-tac.php` sang MapLibre GL JS + `W2-MAP-03` `ajax/geocode-cache.php`, loại bỏ `PERF-N1-01/02` (`-95,31%` SQL), đóng 13 lỗi PMS (`PMS-BUG-01..13`), đóng `VNP-GAP-01..05` (5 kịch bản TX rollback), đóng `SUP-GAP-01..04` & `PDPL-GAP-01..03` (export v2 9 bảng + ẩn danh hóa theo quy định lưu trữ), Holdout `H01..H14` `14/14` + `S01..S23` `23/23` (`115/115 pytest`).
+- [x] `BC178-W3A/3B`: Kiểm định hiệu năng/bảo mật (`205/205 php -l`, `0` lỗi PHP 8.3/8.4, `0` secret/434 tệp, `90/90` 8-viewport 0 overflow, Unified `12/12` EXPLAIN, tải cục bộ `5->15->30 CCU` `1.142` req `0` lỗi, giải mã `AES-256-GCM` PASS) + 4 AI QA chạy vòng đời liên thông ghi thật (`#768` + `#11` + 17 điểm PMS + PDPL TX + Guard 1E `422`) + dọn sạch nguyên trạng (`PHONG=0`).
+- [x] `BC178-W3C & W4A`: Đóng & QA Director tái kiểm trực tiếp **`22/22` bản sửa Wave 3C** (`25/25` mã lỗi: P0 `DEF-BC178-HA-01`, P1 `DEF-BC178-HA-02` & `DEF-QA-CUST-01`, P2 `W3-PERF-01` tăng tốc Waitress `H07` `24,68×` đạt `p95=45,30ms < 150ms PASS`, cùng toàn bộ P2/P3 UX/Operator/Admin), đồng bộ 1:1 `docs/project_control/` + 7 Track + `HANDOFF.md`, PII Guard `0/0`.
 
-## BC171 Closed Items (2026-12-06T01:28:47+07:00)
-- [x] `BC171-FIX-01` (P1): Wired `queryVnpayTransactionDr()` in `vnpay-return.php` + Criterion 9 `late_reconciliation_required` banner + 3/3 rollback closure tests + Sandbox QueryDR `code=99` root-cause proof.
-- [x] `BC171-FIX-02` (P1): Fixed mobile `390x844` `MM/DD/YYYY` date clash (`.bo-date-vi-wrap` `DD/MM/YYYY`), eliminated `200px->57px` map card whitespace, compacted Chat FAB (`44x44`) with TRUE BEFORE/AFTER screenshots.
-- [x] `BC171-FIX-03` (P2): Added non-ML `statistical_reference_vnd` to `/api/price-model-status` + replaced weak `>= 130` pytest check with exact live MySQL SQL cross-check (`52/52 PASSED`) + 12 live AI scenarios.
-- [x] `BC171-FIX-04` (P2): Diagnosed & optimized 3 BC169-skipped misnamed-extension JPEGs (`anh1.png`, `phong1.png`, `phong3.png`), saving `4,076.3 KB` (`-78.1%`).
-- [x] `BC171-FIX-05` (P3): Fixed cancelled booking PMS label on `chi-tiet-don-dat-phong.php` (`Không áp dụng (đơn đã hủy)`).
-- [x] `DISC-01..DISC-12`: Closed all 12 BC170 discrepancies including `FULL_FUNCTION_INVENTORY.json` (`56` functions) & `PRODUCT_PROGRESS.json` (`93.19%`).
-
-## Remaining External / Owner-Approval Blockers (Non-Code)
-- [ ] `EXT-VNPAY-S2S`: Permanent HTTPS public IPN endpoint or VNPAY Sandbox WebAPI QueryDR `code=99` enablement (external).
-- [ ] `EXT-OAUTH-LIVE`: Interactive human Google OAuth sign-in verification (external).
-- [ ] `EXT-ML-VND`: Sufficient real VND booking data (`>= 300` verified rows) before training VND ML model.
-- [ ] `OWNER-OA07`: Owner confirmation of legacy cash bookings `#3/#4` & cash transactions `#3/#4`.
-- [ ] `OWNER-ACCEPTANCE`: Formal Owner sign-off (`OWNER_ACCEPTED`) before unpausing `docs/thesis_final/`.
-
-## BC172 Closed Engineering Waves (2026-12-06T12:22:26+07:00)
-- [x] `BC172-W1`: Extracted 145 atomic Word requirements from all 3 Owner Word docs + pre-BC172 ACL SQL backup (`4.38 MB`, SHA-256) + Security/Perf/AI/Map/Image/4-Role/VNPAY audits.
-- [x] `BC172-W2`: Closed 2 P0 + 7 P1 security findings, full AI Room+Service E2E funnel (`goi-y-khach-san.php` -> `chi-tiet-khach-san.php` -> `dat-phong.php` -> 4 roles), fail-closed VNPAY HMAC + advisory lock, `pymysql`, 13 DB composite indexes, `admin/he-thong/index.php`, `health.php`, `DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md`.
-- [x] `BC172-W2B`: Real DB `TINNHAN_KHACHSAN` messaging, `HANH_KHACH_LUU` passengers, `LIEN_HE_HOTRO` contact tickets, DB loyalty, `KHACH_O`, HotelAdmin amenities/review-reply/commission-proof, 163/163 catalog images optimized (`-102.89 MB`), `IMAGE_LICENSES.json` HTTP `403`, 2 avatar 404s fixed.
-- [x] `BC172-W3/3.5`: 5-AI Independent Acceptance (`qa-customer-172`, `qa-hotel-admin-172`, `qa-operator-172`, `qa-admin-super-172`, `qa-director-172`) across live `#665` + service `#96` + msg `#9/#10` + ticket `LH-20261206-98B8` + clean cancel (`8/8` restored); all 6 QA defects fixed & visually retested.
-- [x] `BC172-W4`: `waitress 3.0.2` WSGI + 20s TTL cache (`527ms->8.53ms`, `141.7 req/s`), `run_daily_backup.ps1` + `run_hidden.vbs`, Email OTP (`WR-AUTH-003`), forced temp-password (`WR-AUTH-004`), avatar/DOB/address (`WR-AUTH-009`), Front Desk incidental charges & `LICHSU_LUUTRU` (`WR-HA-019`), `YEU_CAU_GIA_HAN` (`WR-ADM-014`), Checkout loyalty redemption (`WR-BOOK-008/015`), `FULL_PAGE_ROUTE_INVENTORY.json` (`174` PHP + `5` Flask + `17` CLI).
-
-## Remaining Engineering & External/Owner Blockers (Post-BC172 Checkpoint)
-- [ ] `ENG-WORD-01`: `WR-BOOK-002` (multi-room-type cart checkout) & `WR-HA-002` (physical room number inventory table/CRUD).
-- [ ] `ENG-OPS-01`: Server/hosting tuning (PHP 8.2+/OPcache/Apache gzip/MariaDB buffer pool, non-interactive Scheduled Tasks + register `BookingOne_DailyBackup`, non-destructive restore drill on staging host, partner-onboarding `Bat_Buoc_Doi_Mat_Khau=1` hook).
-- [ ] `EXT-BLOCKERS (5 Gates)`: `GATE 16` VND ML data scarcity, `GATE 24/25` VNPAY live S2S QueryDR `99`/HTTPS IPN & Prod VNPAY, `GATE 28` live interactive Google OAuth, `GATE 19/42` licensed commercial hotel photos, signed `HOP_DONG_DOI_TAC`/`CAU_HINH_HOA_HONG`, VN MOIT Decree 52/85/13 legal compliance, domain/SSL, `OA-07` `#3/#4`, and `OWNER_ACCEPTED`.
+## Hạng mục Còn Mở (Hạ tầng Máy chủ Đích & Ngoại biên / Chủ dự án)
+- [ ] `INFRA-TARGET-01` (`TECH-02/07/08/11`, `GATE 30/34/35/36/37`): Triển khai Linux staging/prod chạy PHP 8.3/8.4 LTS & MariaDB 10.11/11.4 LTS, siết mật khẩu `root@localhost`, bật HTTPS/TLS/HSTS, chuyển 4 scheduler từ `Interactive` sang `S4U`/`systemd`, bật `-RemovePlaintext` (`W3-OPS-01`) + sao lưu offsite mã hóa + diễn tập khôi phục off-host, chạy k6 soak test `50–200 CCU`, pentest độc lập & chứng nhận WCAG 2.2 AA bên thứ 3.
+- [ ] `EXT-VNPAY-S2S` (`WR-BOOK-014`, `GATE 24/25/26`): Gửi ticket `VNPAY_SANDBOX_SUPPORT_TICKET_VN.md` xử lý QueryDR `code=99`, đăng ký Public HTTPS IPN URL & nâng cấp Merchant VNPAY Production.
+- [ ] `EXT-OAUTH-SMTP` (`WR-AUTH-006`, `GATE 28`): Xác minh Google OAuth Consent Screen trên tên miền HTTPS thật (localhost đã `LOCALHOST_VERIFIED_LIVE` qua `#234/#266`) & cấu hình SMTP thương mại SPF/DKIM/DMARC.
+- [ ] `EXT-ML-VND` (`WR-AI-010`, `GATE 16`): Tích lũy giao dịch VNĐ thương mại thật hợp pháp trước khi huấn luyện ML dự báo giá VNĐ (hiện giữ trung thực `CHUA_DU_DU_LIEU`, `62/12/0`).
+- [ ] `EXT-CATALOG-MEDIA` (`GATE 18/19`): Hợp đồng bản quyền ảnh đối tác thương mại (`0/1.865` `commercial_verified`), danh mục phòng cho `45` KS tham khảo chưa công khai phòng, xác minh tọa độ cho `13` KS ước lượng.
+- [ ] `OWNER-DECISIONS` (`GATE 42`): Quyết định `WR-SRCH-008`, `WR-NFR-009..011`, `OA-04..17` (`OA-07` `#3/#4`), pháp lý TMĐT MOIT/DPO/E-Invoice và ký duyệt `OWNER_ACCEPTED` trước khi mở lại `docs/thesis_final/`.

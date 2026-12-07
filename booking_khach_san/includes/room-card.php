@@ -14,22 +14,33 @@ $requestedGuests = isset($guests) ? max(1, (int)$guests) : 2;
 $requestedChild  = isset($children) ? max(0, (int)$children) : 0;
 $requestedRooms  = isset($rooms) ? max(1, (int)$rooms) : 1;
 
-// Kiểm tra sức chứa phòng: KHÔNG tự giả định sức chứa khi thiếu dữ liệu và KHÔNG hiển thị phòng không đủ sức chứa
+// Kiểm tra sức chứa phòng theo mô hình 4 trạng thái thống nhất (BC178)
+if (!function_exists('boClassifyRoomCapacityFit')) {
+    require_once __DIR__ . '/capacity-fit-functions.php';
+}
 if (!function_exists('checkRoomCapacity')) {
     require_once __DIR__ . '/inventory-functions.php';
 }
-$capInfo = $phong['Cap_Info'] ?? checkRoomCapacity($phong, $requestedGuests, $requestedRooms, $requestedChild);
-$isRefRoomCard = (($phong['Trang_Thai_Mo_Ban'] ?? '') === 'tham_khao');
-if (!$capInfo['available'] && !$isRefRoomCard) {
+$capFit        = is_array($phong['Cap_Fit'] ?? null)
+    ? $phong['Cap_Fit']
+    : boClassifyRoomCapacityFit($phong, $requestedGuests, $requestedChild, $requestedRooms);
+$capBadge      = is_array($phong['Cap_Badge'] ?? null)
+    ? $phong['Cap_Badge']
+    : boFormatRoomCapacityBadgeVi($capFit, true);
+$capState      = (string)($capFit['state'] ?? BO_CAP_UNKNOWN_CAPACITY);
+$capTone       = (string)($capBadge['tone'] ?? 'slate');
+$capInfo       = $phong['Cap_Info'] ?? checkRoomCapacity($phong, $requestedGuests, $requestedRooms, $requestedChild);
+$isRefRoomCard = (($phong['Trang_Thai_Mo_Ban'] ?? '') !== 'mo_ban');
+if ($capState !== BO_CAP_VERIFIED_FIT && !$isRefRoomCard) {
     return;
 }
-$soNguoi         = !empty($capInfo['max_adults_per_room']) ? (int)$capInfo['max_adults_per_room'] : 0;
-$roomCapLabelVi  = function_exists('boFormatRoomCapacityLabelVi') ? boFormatRoomCapacityLabelVi($phong) : 'Liên hệ xác nhận sức chứa';
+$soNguoi         = $capFit['max_adults'] !== null ? (int)$capFit['max_adults'] : 0;
+$roomCapLabelVi  = (string)$capBadge['detail_vi'];
 $roomImgNoteRC   = trim((string)($phong['_img_role_note'] ?? ''));
 $refPriceVndRC   = ($isRefRoomCard && isset($phong['Gia_Tham_Khao_VND']) && is_numeric($phong['Gia_Tham_Khao_VND']) && (float)$phong['Gia_Tham_Khao_VND'] > 0)
     ? (float)$phong['Gia_Tham_Khao_VND']
     : 0.0;
-$minRoomsSelect  = max(1, (int)($capInfo['min_rooms_needed'] ?? 1));
+$minRoomsSelect  = max(1, (int)($capFit['min_rooms_verified'] ?? ($capFit['min_rooms_conditional'] ?? 1)));
 $effectiveReqRooms = max($requestedRooms, $minRoomsSelect);
 
 // Không tự gán số phòng trống mặc định khi hết phòng, thiếu tồn kho hoặc thiếu giá ngày lưu trú
@@ -37,7 +48,7 @@ $priceCalc       = $phong['Price_Calc'] ?? null;
 $hasValidPrice   = (!$isRefRoomCard && $giaHienTai > 0 && ($priceCalc === null || !empty($priceCalc['ok'])));
 $tongTienPhongRC = (float)($phong['Tong_Tien_Phong'] ?? 0);
 $soDemRC         = (int)($phong['So_Dem_Luu_Tru'] ?? 1);
-$isRoomAvailable = (!$isRefRoomCard && $phongConTrong > 0 && $phongConTrong >= $effectiveReqRooms && $minRoomsSelect <= 5 && $hasValidPrice);
+$isRoomAvailable = (!$isRefRoomCard && $capState === BO_CAP_VERIFIED_FIT && !empty($capFit['allow_instant_booking']) && $phongConTrong > 0 && $phongConTrong >= $effectiveReqRooms && $minRoomsSelect <= 5 && $hasValidPrice);
 $maxRoomsSelect  = $isRoomAvailable ? min(5, $phongConTrong) : 0;
 $selectedRooms   = $isRoomAvailable ? min(max($requestedRooms, $minRoomsSelect), $maxRoomsSelect) : 0;
 $roomCardId      = 'rc_' . $phong['Ma_Loai_Phong'];
@@ -79,7 +90,7 @@ $baseBookingUrl = BASE_URL . 'dat-phong.php?' . http_build_query($baseBookingPar
         <?php endif; ?>
 
         <div class="room-image-wrap bo-media-4x3">
-            <img src="<?= e($anhPhong) ?>" alt="<?= e($phong['Ten_Loai_Phong']) ?>" loading="lazy" decoding="async">
+            <img src="<?= e($anhPhong) ?>" alt="<?= e($phong['Ten_Loai_Phong']) ?>" loading="lazy" decoding="async" width="1200" height="900">
         </div>
         <?php if ($roomImgNoteRC !== ''): ?>
         <span class="bo-media-illus-note"><?= e($roomImgNoteRC) ?></span>
@@ -93,6 +104,7 @@ $baseBookingUrl = BASE_URL . 'dat-phong.php?' . http_build_query($baseBookingPar
             <span class="rf-item"><i class="fa-solid fa-bed" aria-hidden="true"></i> <?= e($phong['Loai_Giuong']) ?></span>
             <?php endif; ?>
             <span class="rf-item"><i class="fa-solid fa-user-group" aria-hidden="true"></i> <?= e($roomCapLabelVi) ?></span>
+            <span class="bo-cap-badge bo-cap-badge--<?= e($capTone) ?>" data-capacity-fit-state="<?= e($capState) ?>"><?= e($capBadge['label_vi']) ?></span>
             <?php foreach (array_slice($tnPhong ?? [], 0, 3) as $tn): ?>
             <span class="rf-item">
                 <i class="<?= !empty($tn['Icon']) ? e($tn['Icon']) : 'fa-solid fa-check' ?>"></i>

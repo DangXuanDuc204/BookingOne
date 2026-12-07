@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/capacity-fit-functions.php';
 require_once __DIR__ . '/includes/booking-request-functions.php';
 require_once __DIR__ . '/includes/multiroom-booking-functions.php';
 
@@ -94,21 +95,22 @@ if ($room && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $form = $v['data'];
         $errors = $v['errors'];
 
-        // [BC176 + BC177] Đồng bộ kiểm định sức chứa cho phòng đã xác minh và xử lý trung thực So_Nguoi_Lon_Toi_Da IS NULL trên phòng tham_khao
-        if (!$isConsultMode) {
-            $errors = array_values(array_filter($errors, static function (string $msg): bool {
-                return mb_strpos($msg, 'Hạng phòng này nhận tối đa') === false
-                    && mb_strpos($msg, 'Hạng phòng này đã xác minh không nhận thêm trẻ em') === false
-                    && mb_strpos($msg, 'Số lượng trẻ em vượt hạn mức tham vấn') === false;
-            }));
-            $occEntries = !empty($reqMultiRooms)
-                ? $reqMultiRooms
-                : [['room_row' => $room, 'qty' => max(1, (int)$form['rooms'])]];
-            $occRes = boValidateAggregateOccupancy($occEntries, (int)$form['adults'], (int)$form['children'], true);
+        // [BC178 Layer 5] Kiểm định 4 trạng thái chuẩn (KHÔNG regex xóa lỗi!): chặn NOT_FIT, cho phép VERIFIED_FIT & lưu metadata trên CONDITIONAL_FIT / UNKNOWN_CAPACITY
+        $reqCapState        = (string)($v['capacity_fit_state'] ?? BO_CAP_UNKNOWN_CAPACITY);
+        $reqNeedsAdultConf  = !empty($v['requires_adult_limit_confirmation']);
+        if (!$isConsultMode && count($reqMultiRooms) > 1) {
+            // Tổ hợp nhiều loại phòng: kiểm định trực tiếp bằng boValidateAggregateOccupancy (ủy quyền boClassifyComboCapacityFit)
+            $vBaseOnly = brValidateInput($_POST, ['Ma_Loai_Phong' => null, 'Ma_Khach_San' => $room['Ma_Khach_San']]);
+            $errors    = $vBaseOnly['errors'];
+            $occRes    = boValidateAggregateOccupancy($reqMultiRooms, (int)$form['adults'], (int)$form['children'], true);
+            $reqCapState       = (string)($occRes['capacity_fit_state'] ?? BO_CAP_NOT_FIT);
+            $reqNeedsAdultConf = !empty($occRes['requires_adult_limit_confirmation']);
             if (empty($occRes['ok'])) {
-                $errors[] = (string)($occRes['message'] ?? 'Số lượng khách vượt sức chứa tối đa của hạng phòng đã chọn.');
+                $errors[] = (string)($occRes['message'] ?? 'Số lượng khách vượt sức chứa tối đa của tổ hợp phòng đã chọn.');
             }
         }
+        $form['capacity_fit_state']                = $reqCapState;
+        $form['requires_adult_limit_confirmation'] = $reqNeedsAdultConf;
 
         if ($requestExtraBedOptIn && !$isConsultMode && (int)($room['Cho_Phep_Giuong_Phu'] ?? 0) !== 1) {
             $errors[] = 'Hạng phòng này không hỗ trợ kê thêm giường phụ.';
@@ -248,6 +250,22 @@ include 'includes/navbar.php';
     $hotelThumbMeta   = boResolvePhotoForensicMeta($hotelThumbRaw, $photoForensicMap);
     $roomThumbMeta    = boResolvePhotoForensicMeta($roomThumbRaw, $photoForensicMap);
     $nightsInit = max(1, (int)round((strtotime($form['checkout']) - strtotime($form['checkin'])) / 86400));
+
+    // [BC178 Layer 5] Đánh giá trạng thái sức chứa 4 trạng thái hiện hành để hiển thị badge trung thực
+    $activeCapFit = null;
+    if ($isConsultMode) {
+        $activeCapState = BO_CAP_UNKNOWN_CAPACITY;
+        $activeCapBadge = ['label_vi' => 'Chưa công bố sức chứa', 'detail_vi' => 'Tư vấn theo khách sạn — nhân viên sẽ xác nhận loại phòng phù hợp', 'tone' => 'slate'];
+    } elseif (count($reqMultiRooms) > 1) {
+        $comboItemsDisp = array_map(static fn(array $e): array => ['room' => $e['room_row'], 'qty' => (int)$e['qty']], $reqMultiRooms);
+        $activeCapFit   = boClassifyComboCapacityFit($comboItemsDisp, (int)$form['adults'], (int)$form['children']);
+        $activeCapState = (string)$activeCapFit['state'];
+        $activeCapBadge = boFormatRoomCapacityBadgeVi($activeCapFit, true);
+    } else {
+        $activeCapFit   = boClassifyRoomCapacityFit($room, (int)$form['adults'], (int)$form['children'], max(1, (int)$form['rooms']));
+        $activeCapState = (string)$activeCapFit['state'];
+        $activeCapBadge = boFormatRoomCapacityBadgeVi($activeCapFit, true);
+    }
 ?>
     <div class="tvl-stepper">
         <a href="<?= BASE_URL ?>chi-tiet-khach-san.php?id=<?= (int)$room['Ma_Khach_San'] ?>#rooms" class="tvl-step tvl-step--done"><i class="fa-solid fa-check"></i> 1. Chọn phòng</a>
@@ -281,6 +299,19 @@ include 'includes/navbar.php';
                 <div class="tvl-notice-strip">
                     <i class="fa-solid fa-circle-info" style="color:#0194f3;margin-right:4px"></i>
                     Chưa phát sinh giao dịch thanh toán ở bước này. Yêu cầu sau khi gửi sẽ ở trạng thái <strong>Chờ khách sạn xác nhận</strong> (giá và chính sách thanh toán áp dụng theo xác nhận của khách sạn).
+                </div>
+                <?php if ($activeCapState === BO_CAP_CONDITIONAL_FIT): ?>
+                <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:12.8px;line-height:1.5" data-capacity-fit-state="CONDITIONAL_FIT" data-requires-adult-limit-confirmation="1">
+                    <i class="fa-solid fa-triangle-exclamation" style="color:#d97706"></i>
+                    <strong><?= e($activeCapBadge['label_vi']) ?>:</strong> <?= e($activeCapBadge['detail_vi']) ?>.
+                    Hạng phòng hiện chưa tách giới hạn người lớn — bạn vẫn có thể gửi yêu cầu tư vấn này và khách sạn sẽ xác nhận cụ thể số người lớn tối đa trước khi chốt phòng.
+                </div>
+                <?php elseif ($activeCapState === BO_CAP_UNKNOWN_CAPACITY && !$isConsultMode): ?>
+                <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #cbd5e1;color:#334155;font-size:12.8px;line-height:1.5" data-capacity-fit-state="UNKNOWN_CAPACITY" data-requires-adult-limit-confirmation="1">
+                    <i class="fa-solid fa-circle-question" style="color:#64748b"></i>
+                    <strong><?= e($activeCapBadge['label_vi']) ?>:</strong> Hạng phòng tham khảo chưa công bố sức chứa chi tiết. Yêu cầu của bạn sẽ được gắn cờ xác nhận sức chứa để khách sạn phản hồi trực tiếp.
+                </div>
+                <?php endif; ?>
             </div>
 
             <div>
@@ -492,15 +523,7 @@ include 'includes/navbar.php';
                         $crId       = (int)$cr['Ma_Loai_Phong'];
                         $crPhotoUrl = imageUrlPhong($cr['Anh_Phong'] ?? null, (string)$cr['Ten_Loai_Phong']);
                         $crMeta     = boResolvePhotoForensicMeta($cr['Anh_Phong'] ?? null, $photoForensicMap);
-                        $crCaps     = boComputeRoomOccupancyCaps($cr, 1, true);
-                        if (!empty($crCaps['total_cap_unverified'])) {
-                            $crCapTxt = 'Sức chứa: Khách sạn xác nhận';
-                        } elseif (!empty($crCaps['adults_cap_unverified'])) {
-                            $crCapTxt = 'Tối đa ' . (int)$crCaps['max_total_per_room'] . ' khách/phòng';
-                        } else {
-                            $crCapTxt = 'Tối đa ' . (int)$crCaps['max_adults_per_room'] . ' NL'
-                                . ((int)$crCaps['max_children_per_room'] > 0 ? (', ' . (int)$crCaps['max_children_per_room'] . ' TE') : '');
-                        }
+                        $crCapTxt   = boFormatRoomCapacitySummaryText($cr);
                         $crSelectUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query([
                             'room'     => $crId,
                             'checkin'  => $form['checkin'],
@@ -529,21 +552,15 @@ include 'includes/navbar.php';
             <?php else:
                 $sumBedText = trim((string)($room['bed_summary_vi'] ?? $room['Loai_Giuong'] ?? ''));
                 $sumBedZones = trim((string)($room['bed_zones_vi'] ?? ''));
-                $sumAdultsUnverified = !empty($roomCaps['adults_cap_unverified']);
-                $sumTotalUnverified  = !empty($roomCaps['total_cap_unverified']);
-                $sumMaxA = !$sumAdultsUnverified ? (int)($roomCaps['max_adults_per_room'] ?? 0) : 0;
-                $sumMaxC = !$sumAdultsUnverified ? (int)($roomCaps['max_children_per_room'] ?? 0) : 0;
-                $sumMaxT = !$sumTotalUnverified ? (int)($roomCaps['max_total_per_room'] ?? ($sumMaxA + $sumMaxC)) : 0;
                 $sumChildPolicy = trim((string)($room['Chinh_Sach_Tuoi_Tre_Em'] ?? ''));
-                if ($sumTotalUnverified) {
-                    $sumCapSummary = 'Sức chứa: Khách sạn xác nhận khi liên hệ';
-                } elseif ($sumAdultsUnverified) {
-                    $sumCapSummary = 'Tối đa ' . $sumMaxT . ' khách/phòng (chi tiết NL/TE xác nhận theo khách sạn)';
-                } else {
-                    $sumCapSummary = 'Tối đa ' . $sumMaxA . ' người lớn'
-                        . ($sumMaxC > 0 ? (', ' . $sumMaxC . ' trẻ em') : '')
-                        . ' (tổng tối đa ' . $sumMaxT . ' khách/phòng)';
-                }
+                $sumCapSummary = boFormatRoomCapacitySummaryText($room);
+                $sumBadgeColors = [
+                    'emerald' => ['bg' => '#ecfdf5', 'fg' => '#047857', 'bd' => '#a7f3d0'],
+                    'amber'   => ['bg' => '#fffbeb', 'fg' => '#92400e', 'bd' => '#fcd34d'],
+                    'slate'   => ['bg' => '#f1f5f9', 'fg' => '#334155', 'bd' => '#cbd5e1'],
+                    'rose'    => ['bg' => '#fff1f2', 'fg' => '#be123c', 'bd' => '#fecdd3'],
+                ];
+                $sumToneSty = $sumBadgeColors[$activeCapBadge['tone'] ?? 'slate'] ?? $sumBadgeColors['slate'];
             ?>
             <div style="padding:14px 0;border-bottom:1px solid #f1f5f9">
                 <div style="margin-bottom:10px">
@@ -555,6 +572,11 @@ include 'includes/navbar.php';
                     <?php endif; ?>
                 </div>
                 <div id="brSummaryRoomQtyTitle" style="font-size:15px;font-weight:800;color:#0f172a;margin-bottom:6px"><?= (int)$form['rooms'] ?> × <?= e($room['Ten_Loai_Phong']) ?></div>
+                <div style="margin-bottom:6px">
+                    <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:<?= $sumToneSty['bg'] ?>;color:<?= $sumToneSty['fg'] ?>;border:1px solid <?= $sumToneSty['bd'] ?>" data-capacity-fit-badge="<?= e($activeCapState) ?>">
+                        <?= e($activeCapBadge['label_vi']) ?>
+                    </span>
+                </div>
                 <div id="brSummaryGuestLine" style="font-size:12.5px;color:#0264c8;font-weight:700;margin-bottom:6px"><?= (int)$form['adults'] ?> người lớn<?= $form['children'] > 0 ? ', ' . (int)$form['children'] . ' trẻ em' : '' ?> · <?= (int)$form['rooms'] ?> phòng</div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px 12px;font-size:12.5px;color:#475569">
                     <?php if (!empty($room['Dien_Tich_M2'])): ?><span><i class="fa-solid fa-expand" style="color:#0194f3" aria-hidden="true"></i> <?= (int)$room['Dien_Tich_M2'] ?> m²</span><?php endif; ?>

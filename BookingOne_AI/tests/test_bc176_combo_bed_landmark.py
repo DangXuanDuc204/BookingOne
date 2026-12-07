@@ -80,11 +80,11 @@ def test_bc176_01_live_catalog_loads_beds_landmarks_and_flexible_groups():
     cat = load_bookingone_catalog_from_mysql(bypass_cache=True)
     assert cat.get("has_bc176_bed_schema") is True
     assert cat.get("has_bc176_landmarks") is True
-    assert len(cat.get("rooms", [])) == 1126  # BC177: 563 -> 1,126 room types
+    assert len(cat.get("rooms", [])) == 1263  # BC178: 1,126 -> 1,263 room types (+137 verified official)
     assert len(cat.get("bed_types", [])) == 7
-    assert len(cat.get("room_beds", [])) >= 1304  # BC177: 696 -> 1,304 structured bed rows
+    assert len(cat.get("room_beds", [])) >= 1527  # BC178: 1,304 -> 1,527 structured bed rows
     assert len(cat.get("landmarks", [])) == 41
-    assert len(cat.get("directory_reference_hotels", [])) == 66  # BC177: 101 of 167 newly roomed -> 66 honestly empty directory hotels
+    assert len(cat.get("directory_reference_hotels", [])) == 45  # BC178: 122 of 167 newly roomed -> 45 honestly empty directory hotels
 
     cb = ContentBasedRoomRecommender(catalog_data=cat)
     by_lp = {r["_ma_loai_phong"]: r for r in cb.rooms}

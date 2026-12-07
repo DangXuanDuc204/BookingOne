@@ -8,6 +8,9 @@ require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/booking-management-functions.php';
 require_once __DIR__ . '/../../includes/booking-ops-functions.php';
 require_once __DIR__ . '/../../includes/hotel-management-functions.php';
+if (is_file(__DIR__ . '/../../includes/physical-room-functions.php')) {
+    require_once __DIR__ . '/../../includes/physical-room-functions.php';
+}
 if (is_file(__DIR__ . '/../../includes/data-scope-functions.php')) {
     require_once __DIR__ . '/../../includes/data-scope-functions.php';
 }
@@ -46,7 +49,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 (int)($_POST['booking_id'] ?? 0),
                 trim((string)($_POST['target_status'] ?? '')),
                 trim((string)($_POST['ma_xac_nhan_khach_san'] ?? '')),
-                trim((string)($_POST['ghi_chu_xac_nhan'] ?? ''))
+                trim((string)($_POST['ghi_chu_xac_nhan'] ?? '')),
+                [
+                    'confirm_unpaid_incidentals' => !empty($_POST['confirm_unpaid_incidentals']),
+                ]
             );
             if (!empty($res['success'])) {
                 $actionSuccess = $res['message'];
@@ -211,8 +217,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             }
                         }
                     } else {
-                        // approve_extension_request — call shared boApproveStayExtensionRequest() when available
-                        if (function_exists('boApproveStayExtensionRequest')) {
+                        // [BC178 PMS-BUG-07] Always delegate to shared boApproveStayExtensionRequest() unconditionally
+                        if (!function_exists('boApproveStayExtensionRequest')) {
+                            http_response_code(500);
+                            $actionError = 'Không thể duyệt gia hạn: thiếu dịch vụ boApproveStayExtensionRequest().';
+                        } else {
                             $extRes = boApproveStayExtensionRequest(
                                 $db,
                                 $extReqId,
@@ -228,131 +237,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     http_response_code((int)$extRes['http_status']);
                                 }
                                 $actionError = (string)($extRes['message'] ?? 'Không thể duyệt yêu cầu gia hạn #' . $extReqId . '.');
-                            }
-                        } else {
-                            // Atomic multi-room sorted-lock fallback when sibling helper is not yet loaded
-                            try {
-                                $db->beginTransaction();
-                                $stReq = $db->prepare('SELECT * FROM YEU_CAU_GIA_HAN WHERE Ma_Yeu_Cau = :rid LIMIT 1 FOR UPDATE');
-                                $stReq->execute([':rid' => $extReqId]);
-                                $reqRow = $stReq->fetch(PDO::FETCH_ASSOC);
-                                if (!$reqRow || !in_array((string)$reqRow['Trang_Thai'], ['cho_duyet', 'da_duyet'], true)) {
-                                    $db->rollBack();
-                                    http_response_code(409);
-                                    $actionError = 'Yêu cầu gia hạn #' . $extReqId . ' đã được xử lý trước đó.';
-                                } else {
-                                    $reqBid = (int)$reqRow['Ma_Dat_Phong'];
-                                    $newCheckout = substr(trim((string)$reqRow['Ngay_Tra_Moi']), 0, 10);
-                                    $stDp = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :bid LIMIT 1 FOR UPDATE');
-                                    $stDp->execute([':bid' => $reqBid]);
-                                    $dpExt = $stDp->fetch(PDO::FETCH_ASSOC);
-                                    if (!$dpExt || !in_array((string)$dpExt['Trang_Thai_Dat_Phong'], ['da_xac_nhan', 'da_nhan_phong'], true)) {
-                                        $db->rollBack();
-                                        http_response_code(409);
-                                        $actionError = 'Đơn #' . $reqBid . ' không còn ở trạng thái Đã xác nhận hoặc Đang lưu trú để áp dụng gia hạn.';
-                                    } else {
-                                        $oldCheckinDb  = substr((string)$dpExt['Ngay_Nhan_Phong'], 0, 10);
-                                        $oldCheckoutDb = substr((string)$dpExt['Ngay_Tra_Phong'], 0, 10);
-                                        if ($newCheckout <= $oldCheckoutDb) {
-                                            $db->rollBack();
-                                            http_response_code(409);
-                                            $actionError = 'Ngày trả phòng đề xuất không hợp lệ so với ngày trả hiện tại.';
-                                        } else {
-                                            $stRm = $db->prepare("
-                                                SELECT Ma_Dat_Phong_Phong, Ma_Loai_Phong, Gia_Moi_Dem, So_Luong_Phong, Thanh_Tien
-                                                FROM DATPHONG_PHONG
-                                                WHERE Ma_Dat_Phong = :bid
-                                                ORDER BY Ma_Loai_Phong ASC, Ma_Dat_Phong_Phong ASC
-                                                FOR UPDATE
-                                            ");
-                                            $stRm->execute([':bid' => $reqBid]);
-                                            $rmRows = $stRm->fetchAll(PDO::FETCH_ASSOC);
-                                            if (empty($rmRows)) {
-                                                $db->rollBack();
-                                                http_response_code(409);
-                                                $actionError = 'Đơn #' . $reqBid . ' thiếu chi tiết hạng phòng.';
-                                            } else {
-                                                $soDemMoi = max(1, (int)((strtotime($newCheckout) - strtotime($oldCheckinDb)) / 86400));
-                                                $tienGiaHan = 0.0;
-                                                $rmUpdates = [];
-                                                $applyBlock = '';
-                                                foreach ($rmRows as $rRow) {
-                                                    $rtId = (int)$rRow['Ma_Loai_Phong'];
-                                                    $soPhong = max(1, (int)$rRow['So_Luong_Phong']);
-                                                    $pCalc = calculateMultiNightRoomPrice($db, $rtId, $oldCheckoutDb, $newCheckout, $soPhong);
-                                                    if (empty($pCalc['ok'])) {
-                                                        $applyBlock = 'Thiếu lịch giá hợp lệ cho các đêm gia hạn.';
-                                                        break;
-                                                    }
-                                                    $avChk = checkRoomAvailability($db, $rtId, $oldCheckoutDb, $newCheckout, $soPhong, true, $reqBid);
-                                                    if (empty($avChk['available']) || !decreaseInventory($db, $rtId, $oldCheckoutDb, $newCheckout, $soPhong, $reqBid)) {
-                                                        $applyBlock = 'Không đủ tồn phòng trống cho khoảng ngày gia hạn.';
-                                                        break;
-                                                    }
-                                                    confirmHeldInventory($db, $rtId, $oldCheckoutDb, $newCheckout, $soPhong);
-                                                    $rmExt = round((float)($pCalc['room_total'] ?? 0), 2);
-                                                    $tienGiaHan = round($tienGiaHan + $rmExt, 2);
-                                                    $rmUpdates[] = [
-                                                        'dpp_id'            => (int)$rRow['Ma_Dat_Phong_Phong'],
-                                                        'so_phong'          => $soPhong,
-                                                        'thanh_tien_moi'    => round((float)$rRow['Thanh_Tien'] + $rmExt, 2),
-                                                        'nightly_breakdown' => (array)($pCalc['nightly_breakdown'] ?? []),
-                                                    ];
-                                                }
-                                                if ($applyBlock !== '') {
-                                                    $db->rollBack();
-                                                    http_response_code(409);
-                                                    $actionError = 'Không thể duyệt gia hạn #' . $extReqId . ': ' . $applyBlock;
-                                                } else {
-                                                    foreach ($rmUpdates as $ru) {
-                                                        $newAvgNight = round($ru['thanh_tien_moi'] / max(1, $soDemMoi * $ru['so_phong']), 2);
-                                                        $db->prepare('UPDATE DATPHONG_PHONG SET Gia_Moi_Dem = :g, Thanh_Tien = :tt WHERE Ma_Dat_Phong_Phong = :id')
-                                                           ->execute([':g' => $newAvgNight, ':tt' => $ru['thanh_tien_moi'], ':id' => $ru['dpp_id']]);
-                                                        $insNight = $db->prepare('INSERT INTO DATPHONG_GIA_PHONG (Ma_Dat_Phong_Phong, Ngay_Luu_Tru, Gia_Moi_Dem) VALUES (:dpp, :ngay, :gia) ON DUPLICATE KEY UPDATE Gia_Moi_Dem = VALUES(Gia_Moi_Dem)');
-                                                        foreach ($ru['nightly_breakdown'] as $nb) {
-                                                            $insNight->execute([':dpp' => $ru['dpp_id'], ':ngay' => $nb['ngay'], ':gia' => $nb['gia']]);
-                                                        }
-                                                    }
-                                                    $newTamTinh = round((float)$dpExt['Tam_Tinh'] + $tienGiaHan, 2);
-                                                    $stTax = $db->prepare('SELECT COALESCE(dt.Ty_Le_Thue_VAT, 0) AS vat, COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0) AS fee FROM KHACHSAN ks LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = ks.Ma_Doi_Tac WHERE ks.Ma_Khach_San = :hid LIMIT 1');
-                                                    $stTax->execute([':hid' => (int)$dpExt['Ma_Khach_San']]);
-                                                    $txR = $stTax->fetch(PDO::FETCH_ASSOC) ?: ['vat' => 0, 'fee' => 0];
-                                                    $extraTax = round($tienGiaHan * (((float)$txR['vat'] + (float)$txR['fee']) / 100), 2);
-                                                    $newTax = round((float)($dpExt['Thue_Phi'] ?? 0) + $extraTax, 2);
-                                                    $newTongTien = round((float)$dpExt['Tong_Tien'] + $tienGiaHan + $extraTax, 2);
-                                                    $db->prepare('UPDATE DATPHONG SET Ngay_Tra_Phong = :co, So_Dem = :sd, Tam_Tinh = :tt, Thue_Phi = :tp, Tong_Tien = :tong, Ngay_Cap_Nhat = NOW() WHERE Ma_Dat_Phong = :bid')
-                                                       ->execute([':co' => $newCheckout, ':sd' => $soDemMoi, ':tt' => $newTamTinh, ':tp' => $newTax, ':tong' => $newTongTien, ':bid' => $reqBid]);
-                                                    $oldGc = trim((string)($reqRow['Ghi_Chu'] ?? ''));
-                                                    $finGc = trim(($oldGc !== '' ? ($oldGc . ' | ') : '') . 'Đã duyệt áp dụng (' . $userRole . ')' . ($extNote !== '' ? (': ' . $extNote) : ''));
-                                                    $db->prepare("UPDATE YEU_CAU_GIA_HAN SET Trang_Thai = 'da_hoan_tat', Chi_Phi_Du_Kien = :cp, Ghi_Chu = :gc, Ma_Nguoi_Xu_Ly = :uid, Ngay_Cap_Nhat = NOW() WHERE Ma_Yeu_Cau = :rid")
-                                                       ->execute([':cp' => round($tienGiaHan + $extraTax, 2), ':gc' => mb_substr($finGc, 0, 1000, 'UTF-8'), ':uid' => $userId, ':rid' => $extReqId]);
-                                                    if (function_exists('boEmitInAppBookingAlert')) {
-                                                        boEmitInAppBookingAlert(
-                                                            $db,
-                                                            $reqBid,
-                                                            (int)$dpExt['Ma_Khach_San'],
-                                                            (int)$reqRow['Ma_Nguoi_Dung'],
-                                                            'Yêu cầu gia hạn lưu trú #' . $extReqId . ' đã được chấp thuận',
-                                                            'Đơn #' . $reqBid . ' đã được gia hạn đến ' . date('d/m/Y', strtotime($newCheckout)) . ' (phụ thu +' . number_format($tienGiaHan + $extraTax, 0, ',', '.') . ' ₫).',
-                                                            'extension_approved',
-                                                            $userRole,
-                                                            $userId
-                                                        );
-                                                    }
-                                                    $db->commit();
-                                                    $actionSuccess = 'Đã duyệt và áp dụng gia hạn #' . $extReqId . ' cho đơn #' . $reqBid . ' đến ' . date('d/m/Y', strtotime($newCheckout)) . ' (+' . formatPrice($tienGiaHan + $extraTax) . ').';
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            } catch (Throwable $extErr) {
-                                if ($db->inTransaction()) {
-                                    $db->rollBack();
-                                }
-                                http_response_code(500);
-                                error_log('[WR-ADM-014] approve_extension_request fallback error: ' . $extErr->getMessage());
-                                $actionError = 'Lỗi hệ thống khi áp dụng gia hạn lưu trú.';
                             }
                         }
                     }
@@ -1660,7 +1544,12 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
             $lc = $detailData['lifecycle'] ?? evaluateBookingLifecycleState($db, $dp, $payInfo);
         ?>
         <div style="display:flex;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #edf2f7;align-items:center">
-            <?php foreach ($nextOpts as $nextCode => $nextLabel):
+            <?php
+            $detPhysReady = function_exists('boInspectBookingPhysicalCheckInReadiness')
+                ? boInspectBookingPhysicalCheckInReadiness($db, (int)$dp['Ma_Dat_Phong'])
+                : ['has_physical_inventory' => false, 'is_fully_pre_assigned' => false];
+            $detIncUnpaid = (float)($detailData['incidentals']['unpaid'] ?? 0.0);
+            foreach ($nextOpts as $nextCode => $nextLabel):
                 $canRunNext = match ($nextCode) {
                     'da_xac_nhan'   => !empty($lc['can_confirm']),
                     'da_nhan_phong' => !empty($lc['can_checkin']),
@@ -1673,8 +1562,15 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
                     'da_tra_phong'  => (string)($lc['checkout_block_reason'] ?? ''),
                     default         => '',
                 };
+                $needsPhysRedirect = ($nextCode === 'da_nhan_phong'
+                    && !empty($detPhysReady['has_physical_inventory'])
+                    && empty($detPhysReady['is_fully_pre_assigned']));
             ?>
-            <?php if ($canRunNext): ?>
+            <?php if ($canRunNext && $needsPhysRedirect): ?>
+            <a href="<?= BASE_URL ?>admin/dat-phong/check-in-out.php?tab=sap-nhan&amp;q=<?= urlencode((string)$dp['Ma_Don_Dat_Phong']) ?>&amp;hotel_id=<?= (int)$dp['Ma_Khach_San'] ?>" class="ha-btn ha-btn--primary ha-btn--sm">
+                <i class="fa-solid fa-door-open"></i> Phân phòng vật lý &amp; Check-in
+            </a>
+            <?php elseif ($canRunNext): ?>
             <form method="POST" action="<?= BASE_URL ?>admin/dat-phong/?view_id=<?= (int)$dp['Ma_Dat_Phong'] ?>" style="display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center">
                 <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="transition_status">
@@ -1688,6 +1584,11 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
                 <label class="sr-only" for="dpHotelConfirmNote">Ghi chú xác nhận</label>
                 <input id="dpHotelConfirmNote" type="text" name="ghi_chu_xac_nhan" maxlength="255" placeholder="Ghi chú xác nhận (tùy chọn)"
                        class="ha-input" style="width:200px;padding:7px 10px">
+                <?php elseif ($nextCode === 'da_tra_phong' && $detIncUnpaid > 0.01): ?>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:5px 9px;cursor:pointer">
+                    <input type="checkbox" name="confirm_unpaid_incidentals" value="1" required>
+                    Xác nhận trả phòng dù còn <?= formatPrice($detIncUnpaid) ?> phụ thu chưa thu
+                </label>
                 <?php endif; ?>
                 <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-check"></i> <?= e($nextLabel) ?></button>
             </form>
@@ -1908,8 +1809,34 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
                                                 $rowExtraMenuItems[] = ['type' => 'release', 'label' => 'Giải phóng giữ chỗ', 'icon' => 'fa-clock-rotate-left', 'danger' => true];
                                             }
                                         }
-                                    } elseif (($nextCode === 'da_nhan_phong' && !empty($bkLc['can_checkin'])) || ($nextCode === 'da_tra_phong' && !empty($bkLc['can_checkout']))) {
-                                        $rowExtraMenuItems[] = ['type' => 'transition', 'code' => $nextCode, 'label' => $nextLabel, 'icon' => $nextCode === 'da_nhan_phong' ? 'fa-door-open' : 'fa-door-closed', 'danger' => false];
+                                    } elseif ($nextCode === 'da_nhan_phong' && !empty($bkLc['can_checkin'])) {
+                                        $rowPhysReady = function_exists('boInspectBookingPhysicalCheckInReadiness')
+                                            ? boInspectBookingPhysicalCheckInReadiness($db, (int)$bk['Ma_Dat_Phong'])
+                                            : ['has_physical_inventory' => false, 'is_fully_pre_assigned' => false];
+                                        if (!empty($rowPhysReady['has_physical_inventory']) && empty($rowPhysReady['is_fully_pre_assigned'])) {
+                                            $rowExtraMenuItems[] = [
+                                                'type'   => 'link',
+                                                'label'  => 'Phân phòng & Check-in',
+                                                'icon'   => 'fa-door-open',
+                                                'href'   => BASE_URL . 'admin/dat-phong/check-in-out.php?tab=sap-nhan&q=' . urlencode((string)$bk['Ma_Don_Dat_Phong']) . '&hotel_id=' . (int)$bk['Ma_Khach_San'],
+                                                'danger' => false,
+                                            ];
+                                        } else {
+                                            $rowExtraMenuItems[] = ['type' => 'transition', 'code' => $nextCode, 'label' => $nextLabel, 'icon' => 'fa-door-open', 'danger' => false];
+                                        }
+                                    } elseif ($nextCode === 'da_tra_phong' && !empty($bkLc['can_checkout'])) {
+                                        $rowIncUnpaid = (float)($dpIncidentalsMap[(int)$bk['Ma_Dat_Phong']]['unpaid'] ?? 0.0);
+                                        if ($rowIncUnpaid > 0.01) {
+                                            $rowExtraMenuItems[] = [
+                                                'type'   => 'link',
+                                                'label'  => 'Đối soát phụ thu & Check-out',
+                                                'icon'   => 'fa-receipt',
+                                                'href'   => BASE_URL . 'admin/dat-phong/check-in-out.php?tab=dang-o&q=' . urlencode((string)$bk['Ma_Don_Dat_Phong']) . '&hotel_id=' . (int)$bk['Ma_Khach_San'],
+                                                'danger' => false,
+                                            ];
+                                        } else {
+                                            $rowExtraMenuItems[] = ['type' => 'transition', 'code' => $nextCode, 'label' => $nextLabel, 'icon' => 'fa-door-closed', 'danger' => false];
+                                        }
                                     }
                                 }
                             ?>

@@ -1,0 +1,538 @@
+{
+  "schema_version": "bc178_qa_roleplay_report_v1",
+  "report_id": "QA_02_HOTEL_ADMIN_BC178",
+  "wave": "Wave 3B",
+  "role": "Hotel Admin (#1066, Hotel #1 - Saigon Central Hotel)",
+  "auditor_agent": "bc178-qa-hotel-admin",
+  "generated_at": "2026-12-07T22:28:00+07:00",
+  "environment": {
+    "base_url": "http://localhost/BookingOne/",
+    "browser": "Google Chrome 158.0.8127.108 (real headless=new via Selenium 4.32.0)",
+    "viewport": "1440x900 desktop",
+    "php_errors_log_delta_bytes": 12248,
+    "php_errors_log_delta_note": "12,248 bytes of PHP Fatal Uncaught PDOException entries caused exclusively by P0 defect DEF-BC178-HA-01 (physical-room-functions.php:L870 Unknown column 'lpdv.Bao_Gom_Trong_Gia' called from check-in-out.php:L1629, L1701, L1781).",
+    "product_source_files_modified": 0
+  },
+  "privacy_and_account_safety": {
+    "hotel_admin_id": 1066,
+    "hotel_id": 1,
+    "hotel_admin_hash_sha256_prefix": "2cbfb822844cbeff",
+    "hotel_admin_hash_restored_verified": true,
+    "restored_in_guaranteed_try_finally": true,
+    "shared_booking_preserved_not_deleted": true,
+    "shared_booking_checkin_restored_to_original": "2026-12-28",
+    "zero_pii_or_secrets_in_report": true
+  },
+  "shared_booking_pre_pms_confirmation": {
+    "booking_id": 768,
+    "booking_code": "BK2026120729B173",
+    "hold_expires_at_original": "2026-12-07 22:22:42",
+    "confirmed_at_approx": "2026-12-07 22:18:01",
+    "beat_hold_expiry": true,
+    "confirm_blocked_before_deposit_verified": true,
+    "sandbox_deposit_settlement_tag": "[BC178_QA_SANDBOX_SIM]",
+    "thanhtoan_id": 565,
+    "hotel_confirmation_code": "PMS-KS1-768",
+    "phong_ton_transition_verified": {
+      "dates": ["2026-12-28", "2026-12-29"],
+      "so_phong_giu_cho": "1 -> 0",
+      "so_phong_da_xac_nhan": "0 -> 1",
+      "so_phong_con_trong": 7
+    }
+  },
+  "summary": {
+    "pms_points_total": 17,
+    "pms_points_passed": 11,
+    "pms_points_passed_with_defects": 4,
+    "pms_points_failed": 2,
+    "layer7_room_management_status": "PASS",
+    "screenshots_captured": 11,
+    "screenshots_visually_inspected": 11,
+    "defects_total": 6,
+    "defects_by_severity": {
+      "P0": 1,
+      "P1": 1,
+      "P2": 2,
+      "P3": 2
+    },
+    "overall_verdict": "FAIL_WITH_1_P0_AND_1_P1_BLOCKERS"
+  },
+  "pms_17_point_results": [
+    {
+      "point": 1,
+      "code": "PMS-01",
+      "name": "Zero-Synthetic Empty State & Create Physical Rooms (QA-101, QA-102, QA-201)",
+      "status": "PASS",
+      "page": "admin/phong/index.php?hotel_id=1",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/01_phong_matrix_created.png",
+      "evidence": {
+        "zero_synthetic_empty_state_verified": true,
+        "created_rooms": [
+          { "ma_phong": 33, "so_phong": "QA-101", "ma_loai_phong": 1, "tang": "Tầng 1", "khu_vuc": "Khu A", "status": "AVAILABLE" },
+          { "ma_phong": 34, "so_phong": "QA-102", "ma_loai_phong": 1, "tang": "Tầng 1", "khu_vuc": "Khu A", "status": "AVAILABLE" },
+          { "ma_phong": 35, "so_phong": "QA-201", "ma_loai_phong": 2, "tang": "Tầng 2", "khu_vuc": "Khu B", "status": "AVAILABLE" }
+        ],
+        "security_audit_log_ids": [425, 426, 427]
+      }
+    },
+    {
+      "point": 2,
+      "code": "PMS-02",
+      "name": "Floor (Tang) & Zone (Khu_Vuc) Filters",
+      "status": "PASS",
+      "page": "admin/phong/index.php?hotel_id=1",
+      "evidence": {
+        "floor_tang_1_matches_qa101_qa102_only": true,
+        "zone_khu_b_matches_qa201_only": true
+      }
+    },
+    {
+      "point": 3,
+      "code": "PMS-03",
+      "name": "2D Floor x Zone Matrix View Render",
+      "status": "PASS",
+      "page": "admin/phong/index.php?hotel_id=1&view=matrix",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/01_phong_matrix_created.png",
+      "evidence": {
+        "floors_rendered": ["Tầng 1 (2 phòng)", "Tầng 2 (1 phòng)"],
+        "zones_rendered": ["KHU A (2)", "KHU B (1)"],
+        "zero_broken_imgs": true,
+        "zero_horizontal_overflow": true
+      }
+    },
+    {
+      "point": 4,
+      "code": "PMS-04",
+      "name": "Pre-Assignment UI Dropdown Rendering on Check-in/Check-out (PMS-BUG-02)",
+      "status": "FAIL",
+      "defect_refs": ["DEF-BC178-HA-01"],
+      "page": "admin/dat-phong/check-in-out.php?tab=sap-nhan&q=BK2026120729B173&hotel_id=1",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/02_preassign_qa101.png",
+      "evidence": {
+        "php_fatal_error": "Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'lpdv.Bao_Gom_Trong_Gia' in 'where clause'",
+        "crash_stack": "includes/physical-room-functions.php:870 <- admin/dat-phong/check-in-out.php:1701",
+        "ui_impact": "HTML truncates mid-card inside <details> 'Phân phòng trước'; pre-assign <select>, No-Show note, Chi tiết đơn button, and footer never render."
+      }
+    },
+    {
+      "point": 5,
+      "code": "PMS-05",
+      "name": "Pre-Assignment Backend Execution (QA-101 -> dang_gan) & Dual Audit (PMS-BUG-02)",
+      "status": "PASS",
+      "page": "admin/dat-phong/check-in-out.php (POST action=pre_assign_physical_room)",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/02_preassign_qa101.png",
+      "evidence": {
+        "early_checkin_guard_visible_on_future_date": true,
+        "http_status": 200,
+        "phan_phong_luutru_id": 30,
+        "trang_thai": "dang_gan",
+        "ma_phong": 33,
+        "qa101_room_status_unchanged": "AVAILABLE",
+        "lichsu_luutru_id": 45,
+        "lichsu_hanh_dong": "pre_assign",
+        "security_audit_log_id": 429,
+        "security_audit_event": "physical_room_preassigned"
+      }
+    },
+    {
+      "point": 6,
+      "code": "PMS-06",
+      "name": "Double-Assignment Date Overlap Conflict Block (PMS-BUG-03)",
+      "status": "PASS",
+      "defect_refs": ["DEF-BC178-HA-01"],
+      "evidence": {
+        "probe_mode": "isolated_rolled_back_mariadb_transaction",
+        "probe_dates": "2026-12-28..2026-12-30",
+        "target_room": "QA-101 (#33)",
+        "blocked_http_status": 409,
+        "blocked_reason": "date_overlap_conflict",
+        "blocked_message": "Phòng QA-101 bị trùng lịch với đơn BK2026120729B173 (28/12/2026 → 30/12/2026).",
+        "residual_probe_rows": 0,
+        "caveat": "Standard overlap conflict works cleanly; however boBookingHasLateCheckoutPrivilege() at physical-room-functions.php:L390 also references wrong column lpdv.Bao_Gom_Trong_Gia (silently caught -> returns false for Suite-included Late Checkout #96)."
+      }
+    },
+    {
+      "point": 7,
+      "code": "PMS-07",
+      "name": "Check-in & Pre-Assign Promotion (dang_gan -> dang_o, QA-101 -> OCCUPIED, PMS-BUG-01)",
+      "status": "PASS_WITH_DEFECTS",
+      "defect_refs": ["DEF-BC178-HA-01"],
+      "page": "admin/dat-phong/?view_id=768&hotel_id=1 & admin/dat-phong/check-in-out.php",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/03_checkin_occupied.png",
+      "evidence": {
+        "bc158_early_checkin_blocked_for_2026_12_28": true,
+        "arrival_day_simulated_for_qa": "2026-12-07 (restored to 2026-12-28 after check-out)",
+        "cico_checkin_dropdown_crashed_at_L1629": true,
+        "checkin_via_admin_dat_phong_ui_succeeded": true,
+        "datphong_status": "da_nhan_phong",
+        "phan_phong_luutru_promoted_same_row": { "ma_phan_phong": 30, "trang_thai": "dang_o" },
+        "qa101_status": "OCCUPIED",
+        "lichsu_luutru_id": 46,
+        "security_audit_log_id": 430
+      }
+    },
+    {
+      "point": 8,
+      "code": "PMS-08",
+      "name": "Unpaid Incidental Server Guard & Clean Check-out Release (PMS-BUG-01 & PMS-BUG-06)",
+      "status": "PASS",
+      "page": "admin/dat-phong/?view_id=768&hotel_id=1 & admin/dat-phong/check-in-out.php?tab=da-tra",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/07_checkout_cleaning.png",
+      "evidence": {
+        "cico_unpaid_checkbox_rendered": true,
+        "cico_checkout_without_confirm_blocked_http": 409,
+        "admin_dat_phong_checkout_without_confirm_blocked_http": 409,
+        "unpaid_amount_blocked_vnd": 200000,
+        "catalog_incidental_21_marked_paid_via_ui": true,
+        "checkout_via_admin_dat_phong_ui_with_confirm": true,
+        "datphong_status": "da_tra_phong",
+        "phan_phong_luutru_32_status": "da_tra",
+        "qa102_status": "CLEANING",
+        "orphaned_occupied_rooms_on_hotel_1": 0,
+        "cico_tab_da_tra_clean_render": true,
+        "lichsu_luutru_id": 55,
+        "security_audit_log_id": 441
+      }
+    },
+    {
+      "point": 9,
+      "code": "PMS-09",
+      "name": "Maintenance Block Scheduling, Occupied Guard & PHONG_TON Atomic Delta Sync (PMS-BUG-09)",
+      "status": "PASS_WITH_DEFECTS",
+      "defect_refs": ["DEF-BC178-HA-03"],
+      "page": "admin/phong/index.php?hotel_id=1",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/06_maintenance_block.png",
+      "evidence": {
+        "occupied_overlap_2026_12_28_29_blocked_http": 409,
+        "ui_form_hidden_while_qa102_occupied": true,
+        "ui_form_visible_on_available_qa201": true,
+        "future_maintenance_block_id": 12,
+        "maintenance_range": "2026-12-30..2026-12-31",
+        "phong_ton_before": [
+          { "date": "2026-12-30", "so_phong_bao_tri": 0, "so_phong_con_trong": 8 },
+          { "date": "2026-12-31", "so_phong_bao_tri": 0, "so_phong_con_trong": 8 }
+        ],
+        "phong_ton_during": [
+          { "date": "2026-12-30", "so_phong_bao_tri": 1, "so_phong_con_trong": 7 },
+          { "date": "2026-12-31", "so_phong_bao_tri": 1, "so_phong_con_trong": 7 }
+        ],
+        "phong_ton_after_ui_cancel": [
+          { "date": "2026-12-30", "so_phong_bao_tri": 0, "so_phong_con_trong": 8 },
+          { "date": "2026-12-31", "so_phong_bao_tri": 0, "so_phong_con_trong": 8 }
+        ],
+        "lich_su_ton_phong_ids": [13813, 13814, 13815, 13816],
+        "security_audit_log_ids": [438, 439]
+      }
+    },
+    {
+      "point": 10,
+      "code": "PMS-10",
+      "name": "Mid-Stay Room Transfer (QA-101 -> QA-102) & Cross-Type Upgrade Guard (PMS-BUG-08)",
+      "status": "PASS_WITH_DEFECTS",
+      "defect_refs": ["DEF-BC178-HA-01"],
+      "page": "admin/dat-phong/check-in-out.php?tab=dang-o&q=BK2026120729B173&hotel_id=1",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/04_transfer_qa102.png",
+      "evidence": {
+        "cico_transfer_drawer_crashed_at_L1781": true,
+        "cross_type_without_allow_upgrade_blocked_http": 400,
+        "complimentary_upgrade_rolledback_probe": {
+          "success": true,
+          "upgraded_type": true,
+          "phong_ton_target_checked": true,
+          "tong_tien_untouched": 943866.0
+        },
+        "same_type_transfer_qa101_to_qa102": {
+          "old_assignment": { "ma_phan_phong": 30, "ma_phong": 33, "trang_thai": "da_chuyen" },
+          "new_assignment": { "ma_phan_phong": 32, "ma_phong": 34, "ma_phong_truoc": 33, "trang_thai": "dang_o" },
+          "qa101_status": "CLEANING",
+          "qa102_status": "OCCUPIED",
+          "lichsu_luutru_id": 48,
+          "security_audit_log_id": 432
+        }
+      }
+    },
+    {
+      "point": 11,
+      "code": "PMS-11",
+      "name": "Stay Extension Conflict Guard vs Active Physical Maintenance (PMS-BUG-04)",
+      "status": "PASS",
+      "page": "admin/dat-phong/?view_id=768&hotel_id=1 (POST action=approve_extension_request)",
+      "evidence": {
+        "temp_extension_request_id": 13,
+        "requested_checkout": "2026-12-31",
+        "blocked_http_status": 409,
+        "blocked_message": "Không thể gia hạn/đổi ngày: phòng vật lý QA-102 đã có lịch bảo trì từ 30/12/2026 đến 31/12/2026. Vui lòng chuyển phòng vật lý trước.",
+        "booking_checkout_remained": "2026-12-30"
+      }
+    },
+    {
+      "point": 12,
+      "code": "PMS-12",
+      "name": "Housekeeping Transition (QA-101 & QA-102 CLEANING -> AVAILABLE)",
+      "status": "PASS",
+      "page": "admin/phong/index.php?hotel_id=1",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/08_housekeeping_available.png",
+      "evidence": {
+        "qa101_final_status": "AVAILABLE",
+        "qa102_final_status": "AVAILABLE",
+        "qa201_final_status": "AVAILABLE",
+        "security_audit_log_ids": [442, 443]
+      }
+    },
+    {
+      "point": 13,
+      "code": "PMS-13",
+      "name": "In-Stay Verified Hotel Catalog Service Selector & OTA GMV Isolation (PMS-BUG-10)",
+      "status": "PASS",
+      "page": "admin/dat-phong/check-in-out.php?tab=dang-o&q=BK2026120729B173&hotel_id=1",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/05_in_stay_services_incidentals.png",
+      "evidence": {
+        "service_id": 94,
+        "service_name": "Giặt ủi nhanh trong ngày",
+        "quantity": 2,
+        "unit_price_auto_filled_vnd": 70000.0,
+        "line_total_vnd": 140000.0,
+        "chi_phi_id": 21,
+        "ota_gmv_before": 943866.0,
+        "ota_gmv_after": 943866.0,
+        "ota_gmv_untouched": true,
+        "hoa_hong_co_so_tinh_untouched": 858060.0,
+        "lichsu_luutru_id": 49,
+        "security_audit_log_id": 433
+      }
+    },
+    {
+      "point": 14,
+      "code": "PMS-14",
+      "name": "Late-Checkout Incidental + Safe Edit/Void + Dual Audit Trail (PMS-BUG-11 & PMS-BUG-13a)",
+      "status": "PASS",
+      "page": "admin/dat-phong/check-in-out.php?tab=dang-o&q=BK2026120729B173&hotel_id=1",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/05_in_stay_services_incidentals.png",
+      "evidence": {
+        "late_checkout_incidental": { "ma_chi_phi": 22, "category": "Phụ thu trả phòng muộn", "amount_vnd": 200000.0, "status": "chua_thanh_toan" },
+        "edit_and_void_test_item": {
+          "ma_chi_phi": 23,
+          "initial_amount_vnd": 50000.0,
+          "edited_amount_vnd": 60000.0,
+          "voided_amount_vnd": 0.0,
+          "voided_status": "mien_phi",
+          "voided_prefix_preserved": "[ĐÃ HỦY]",
+          "hard_deleted": false
+        },
+        "lichsu_luutru_actions_logged": ["in_stay_service", "incidental_add", "incidental_add", "incidental_edit", "incidental_void", "incidental_status"],
+        "security_audit_events_logged": ["incidental_catalog_service_added", "incidental_charge_added", "incidental_charge_added", "incidental_charge_edited", "incidental_charge_voided", "incidental_charge_status_updated"]
+      }
+    },
+    {
+      "point": 15,
+      "code": "PMS-15",
+      "name": "Guest Folio / Printable Voucher Verification (PMS-BUG-12)",
+      "status": "FAIL",
+      "defect_refs": ["DEF-BC178-HA-02", "DEF-BC178-HA-05"],
+      "page": "in-phieu-dat-phong.php?id=768",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/09_folio_voucher_768.png",
+      "evidence": {
+        "folio_code_FO_2026_768_rendered": true,
+        "partner_mst_vat_10pct_note_rendered": true,
+        "assigned_room_qa102_rendered": true,
+        "itemized_thanhtoan_ledger_rendered": false,
+        "vnpay_tx_ref_rendered": false,
+        "incidentals_rendered_count": 3,
+        "incidental_billable_total_vnd": 340000,
+        "incidental_paid_at_desk_vnd": 140000,
+        "incidental_remaining_vnd": 200000,
+        "total_counter_remaining_vnd": 907899,
+        "failure_root_cause": "in-phieu-dat-phong.php:L148 selects non-existent THANHTOAN.Phuong_Thuc instead of Cong_Thanh_Toan; silently caught PDOException leaves $paymentLedger empty."
+      }
+    },
+    {
+      "point": 16,
+      "code": "PMS-16",
+      "name": "Revenue Report Commercial Honesty & Incidental Isolation (admin/khach-san/bao-cao.php)",
+      "status": "PASS",
+      "page": "admin/khach-san/bao-cao.php?hotel_id=1",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/10_baocao_revenue_audit.png",
+      "evidence": {
+        "thuong_mai_xac_minh_0_vnd_visible": true,
+        "incidental_strip_separated_from_ota_gmv": {
+          "ota_room_revenue_vnd": 943866,
+          "counter_incidentals_total_vnd": 340000,
+          "counter_incidentals_paid_vnd": 140000,
+          "counter_incidentals_unpaid_vnd": 200000
+        },
+        "charts_rendered_zero_errors": true
+      }
+    },
+    {
+      "point": 17,
+      "code": "PMS-17",
+      "name": "Hotel Activity Audit Feed PMS (LICHSU_LUUTRU) Integration (PMS-BUG-13b)",
+      "status": "PASS_WITH_DEFECTS",
+      "defect_refs": ["DEF-BC178-HA-04", "DEF-BC178-HA-06"],
+      "page": "admin/khach-san/bao-cao.php?hotel_id=1",
+      "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/10_baocao_revenue_audit.png",
+      "evidence": {
+        "pms_badge_van_hanh_luu_tru_visible": true,
+        "pms_rows_rendered_from_lichsu_luutru": true,
+        "raw_english_hanh_dong_slugs_leaked_in_ui": [
+          "pre_assign",
+          "check_in",
+          "room_change",
+          "in_stay_service",
+          "incidental_add",
+          "incidental_edit",
+          "incidental_void",
+          "incidental_status",
+          "check_out"
+        ]
+      }
+    }
+  ],
+  "layer7_room_management_audit": {
+    "status": "PASS",
+    "page": "admin/loai-phong/index.php?hotel_id=1",
+    "screenshot": "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/11_loai_phong_picker.png",
+    "checks": {
+      "zero_0_nguoi_lon_or_0_nl": true,
+      "four_state_capacity_sidebar_and_badges_verified": true,
+      "zero_prefill_2_trap_on_new_tham_khao_modal": true,
+      "new_modal_adults_value": "",
+      "new_modal_total_capacity_input_present": true,
+      "room_library_groups_count": 18,
+      "room_library_photos_count": 74,
+      "all_74_photos_http_200": true,
+      "bunk_bed_sofa_bed_extra_bed_family_suite_cleanly_separated": {
+        "bunk_bed": 4,
+        "sofa_bed": 4,
+        "extra_bed": 4,
+        "family_suite": 4
+      },
+      "live_preview_loaded": { "complete": true, "natural_width": 1200, "natural_height": 900 },
+      "bed_mismatch_warning_displayed": true,
+      "zero_broken_imgs": true,
+      "zero_console_severe_errors": true
+    }
+  },
+  "defects_found": [
+    {
+      "id": "DEF-BC178-HA-01",
+      "severity": "P0",
+      "pms_points_affected": [4, 6, 7, 10],
+      "files": [
+        "booking_khach_san/includes/physical-room-functions.php:L847",
+        "booking_khach_san/includes/physical-room-functions.php:L390",
+        "booking_khach_san/admin/dat-phong/check-in-out.php:L1629,L1701,L1781"
+      ],
+      "title": "Fatal Uncaught PDOException crashes check-in-out.php when physical rooms exist (Unknown column 'lpdv.Bao_Gom_Trong_Gia')",
+      "root_cause": "SQL in boGetAvailablePhysicalRoomsForBooking() (L847) and boBookingHasLateCheckoutPrivilege() (L390) references `lpdv.Bao_Gom_Trong_Gia`, whereas the actual column on `LOAI_PHONG_DICHVU` is `Bao_Gom_Trong_Gia_Phong`. Because L870 is not wrapped in try/catch, opening `admin/dat-phong/check-in-out.php` for any hotel with >=1 active `PHONG` row throws a PHP Fatal error whenever a booking card is `da_xac_nhan` (L1629/L1701) or `da_nhan_phong` (L1781), truncating HTML mid-card and completely breaking Pre-Assign, Check-in, and Room Transfer selectors in the UI. At L390, the silent catch causes Suite-included Late Checkout #96 turnover detection to always return false.",
+      "recommended_fix": "Replace `lpdv.Bao_Gom_Trong_Gia` with `lpdv.Bao_Gom_Trong_Gia_Phong` at both `includes/physical-room-functions.php:L390` and `L847`.",
+      "screenshots": [
+        "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/02_preassign_qa101.png",
+        "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/04_transfer_qa102.png"
+      ]
+    },
+    {
+      "id": "DEF-BC178-HA-02",
+      "severity": "P1",
+      "pms_points_affected": [15],
+      "files": [
+        "booking_khach_san/in-phieu-dat-phong.php:L148",
+        "booking_khach_san/in-phieu-dat-phong.php:L493"
+      ],
+      "title": "Guest Folio/Voucher silently drops entire itemized THANHTOAN payment ledger (Unknown column 'Phuong_Thuc')",
+      "root_cause": "Line 148 queries `SELECT Ma_Thanh_Toan, Ma_Giao_Dich, Phuong_Thuc, So_Tien, Trang_Thai, Ngay_Thanh_Toan, Noi_Dung FROM THANHTOAN ...`, but table `THANHTOAN` has column `Cong_Thanh_Toan` (not `Phuong_Thuc`). The catch block at L151-153 silently resets `$paymentLedger = []`, so the 'Sổ cái giao dịch thanh toán & hoàn tiền' table never renders for paid/deposited bookings (and L493 also reads `$pl['Phuong_Thuc']`).",
+      "recommended_fix": "Select `Cong_Thanh_Toan` instead of `Phuong_Thuc` at `in-phieu-dat-phong.php:L148` and display localized gateway label from `$pl['Cong_Thanh_Toan']` at `L493`.",
+      "screenshots": [
+        "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/09_folio_voucher_768.png"
+      ]
+    },
+    {
+      "id": "DEF-BC178-HA-03",
+      "severity": "P2",
+      "pms_points_affected": [9],
+      "files": [
+        "booking_khach_san/admin/phong/index.php:L742"
+      ],
+      "title": "Maintenance scheduling UI form is hidden on OCCUPIED rooms, blocking future post-checkout maintenance via UI",
+      "root_cause": "Line 742 gates the maintenance `<details>` form with `if ($isActive && $stCode !== 'OCCUPIED')`, whereas backend `boCreatePhysicalRoomMaintenanceBlock()` explicitly allows scheduling non-overlapping future maintenance blocks (e.g., post-checkout `2026-12-30..2026-12-31`) on a currently occupied room while still rejecting overlapping stay dates with HTTP 409.",
+      "recommended_fix": "Change `if ($isActive && $stCode !== 'OCCUPIED')` to `if ($isActive)` at `admin/phong/index.php:L742` (optionally defaulting `tu_ngay` to the active booking's checkout date when occupied).",
+      "screenshots": [
+        "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/06_maintenance_block.png"
+      ]
+    },
+    {
+      "id": "DEF-BC178-HA-04",
+      "severity": "P2",
+      "pms_points_affected": [17],
+      "files": [
+        "booking_khach_san/admin/khach-san/bao-cao.php:L804-815"
+      ],
+      "title": "Hotel Activity Audit Feed leaks 9 raw English LICHSU_LUUTRU.Hanh_Dong enum strings",
+      "root_cause": "SQL `CASE ls.Hanh_Dong` maps Vietnamese action strings (`nhan_phong`, `tra_phong`, `chuyen_phong`, `phan_phong_truoc`, `them_chi_phi`, `cap_nhat_chi_phi`, `huy_chi_phi`, `them_dich_vu`) instead of the actual English snake_case values written into `LICHSU_LUUTRU` (`pre_assign`, `pre_assign_released`, `check_in`, `check_out`, `room_change`, `in_stay_service`, `incidental_add`, `incidental_status`, `incidental_edit`, `incidental_void`, `no_show`). Every PMS row falls through to `ELSE ls.Hanh_Dong`.",
+      "recommended_fix": "Map the actual English snake_case `Hanh_Dong` values (keeping legacy Vietnamese aliases if needed) in `admin/khach-san/bao-cao.php:L804-815` matching `boCicoGetStayActionMeta()`.",
+      "screenshots": [
+        "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/10_baocao_revenue_audit.png"
+      ]
+    },
+    {
+      "id": "DEF-BC178-HA-05",
+      "severity": "P3",
+      "pms_points_affected": [15],
+      "files": [
+        "booking_khach_san/in-phieu-dat-phong.php:L540,L565"
+      ],
+      "title": "VND currency symbol wraps onto a separate line in Guest Folio incidental table & counter balance row",
+      "root_cause": "Price cells in the incidental table and counter total box lack `white-space: nowrap`, causing `140.000 ₫`, `200.000 ₫`, and `907.899 ₫` to split the `₫` glyph onto a second line.",
+      "recommended_fix": "Add `white-space: nowrap` to `.service-table td:last-child` and `.total-row strong`.",
+      "screenshots": [
+        "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/09_folio_voucher_768.png"
+      ]
+    },
+    {
+      "id": "DEF-BC178-HA-06",
+      "severity": "P3",
+      "pms_points_affected": [17],
+      "files": [
+        "booking_khach_san/admin/includes/ha-views/bao-cao.php:L464",
+        "booking_khach_san/admin/dat-phong/check-in-out.php:L528,L592",
+        "booking_khach_san/includes/physical-room-functions.php:L2332"
+      ],
+      "title": "Minor audit UI copy omits PMS in section heading and embeds raw DB status slugs in Vietnamese notes",
+      "root_cause": "The audit table heading in `ha-views/bao-cao.php:L464` reads 'Lịch sử thao tác Giá, Tồn phòng & Chính sách' (omitting 'Lưu trú (PMS)'), and detail notes written by `check-in-out.php` and `physical-room-functions.php` include raw enum tokens (`chua_thanh_toan -> da_thanh_toan`, `dang_gan -> dang_o`).",
+      "recommended_fix": "Update heading to include '& Lưu trú (PMS)' and localize status transitions inside audit note messages.",
+      "screenshots": [
+        "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/10_baocao_revenue_audit.png"
+      ]
+    }
+  ],
+  "cleanup_manifest": {
+    "note": "Shared Booking #768 NOT deleted per Wave 3B rules; all temporary QA rows created by bc178-qa-hotel-admin are listed below for deterministic coordinator teardown.",
+    "shared_booking_id_preserved": 768,
+    "shared_booking_code_preserved": "BK2026120729B173",
+    "thanhtoan_id_sandbox_settled": 565,
+    "hoa_hong_don_id_synced": 42348,
+    "email_log_ids_created_by_confirm": [570],
+    "lich_su_giu_phong_ids_created_by_confirm": [364],
+    "phong_ids": [33, 34, 35],
+    "phan_phong_ids": [30, 32],
+    "bao_tri_ids": [12],
+    "lich_su_luu_tru_ids": [45, 46, 48, 49, 50, 51, 52, 53, 54, 55],
+    "chi_phi_ids": [21, 22, 23],
+    "lich_su_ton_phong_ids": [13813, 13814, 13815, 13816],
+    "yeu_cau_gia_han_ids": [13],
+    "audit_log_ids_created": [421, 424, 425, 426, 427, 428, 429, 430, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443]
+  },
+  "screenshots": [
+    "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/01_phong_matrix_created.png",
+    "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/02_preassign_qa101.png",
+    "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/03_checkin_occupied.png",
+    "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/04_transfer_qa102.png",
+    "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/05_in_stay_services_incidentals.png",
+    "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/06_maintenance_block.png",
+    "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/07_checkout_cleaning.png",
+    "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/08_housekeeping_available.png",
+    "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/09_folio_voucher_768.png",
+    "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/10_baocao_revenue_audit.png",
+    "evidence/bc178/08_qa_roleplay/screenshots/hotel_admin/11_loai_phong_picker.png"
+  ]
+}

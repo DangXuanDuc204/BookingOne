@@ -15,6 +15,10 @@
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/data-scope-functions.php';
+require_once __DIR__ . '/../../includes/capacity-fit-functions.php';
+if (is_file(__DIR__ . '/../../includes/image-governance-functions.php')) {
+    require_once __DIR__ . '/../../includes/image-governance-functions.php';
+}
 
 requireAdminStrict();
 
@@ -234,16 +238,30 @@ try {
 }
 
 $plRoomStats = [
-    'total'             => 0,
-    'structured'        => 0,
-    'bed_rows'          => 0,
-    'public_has_rooms'  => 0,
-    'public_miss_rooms' => 0,
-    'public_exact_geo'  => 0,
-    'public_est_geo'    => 0,
-    'tracked_images'    => 0,
-    'comm_images'       => 0,
-    'categories'        => [],
+    'total'                    => 0,
+    'structured'               => 0,
+    'bed_rows'                 => 0,
+    'public_has_rooms'         => 0,
+    'public_miss_rooms'        => 0,
+    'public_exact_geo'         => 0,
+    'public_est_geo'           => 0,
+    'tracked_images'           => 0,
+    'comm_images'              => 0,
+    'active_non_real_images'   => 0,
+    'room_lib_groups'          => 0,
+    'room_lib_photos'          => 0,
+    'pub_exact_covers'         => 0,
+    'tinh_thanh_real_dest'     => 0,
+    'tinh_thanh_non_null'      => 0,
+    'tinh_thanh_ai_left'       => 0,
+    'three_way_parity'         => false,
+    'gov_version'              => defined('BO_IMG_GOV_POLICY_VERSION') ? BO_IMG_GOV_POLICY_VERSION : '2.4-bc178',
+    'cap4_explicit_adult'      => 0,
+    'cap4_conditional_pool'    => 0,
+    'cap4_unknown_pool'        => 0,
+    'cap4_anomalies'           => 0,
+    'cap4_by_sale_status'      => [],
+    'categories'               => [],
 ];
 try {
     $plRoomStats['total']      = (int)$db->query('SELECT COUNT(*) FROM LOAI_PHONG')->fetchColumn();
@@ -263,12 +281,53 @@ try {
     $plRoomStats['public_miss_rooms'] = (int)($plComp['miss_rooms'] ?? 0);
     $plRoomStats['public_exact_geo']  = (int)($plComp['exact_geo'] ?? 0);
     $plRoomStats['public_est_geo']    = (int)($plComp['est_geo'] ?? 0);
-    $plImg = $db->query("
-        SELECT COUNT(*) AS cnt, COALESCE(SUM(Da_Xac_Minh_Thuong_Mai = 1), 0) AS comm_cnt
-        FROM QUAN_TRI_BAN_QUYEN_ANH
-    ")->fetch(PDO::FETCH_ASSOC) ?: [];
-    $plRoomStats['tracked_images'] = (int)($plImg['cnt'] ?? 0);
-    $plRoomStats['comm_images']    = (int)($plImg['comm_cnt'] ?? 0);
+
+    // [BC178 Layer 8] Live 4-state capacity census across all LOAI_PHONG rows using unified boExtractRoomCapacityMeta()
+    $allCapRows = $db->query('SELECT So_Nguoi_Lon_Toi_Da, So_Tre_Em_Toi_Da, Tong_Suc_Chua_Toi_Da, Trang_Thai_Mo_Ban FROM LOAI_PHONG')->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($allCapRows as $cr) {
+        $cm = boExtractRoomCapacityMeta($cr);
+        $stMo = (string)($cr['Trang_Thai_Mo_Ban'] ?? 'tham_khao');
+        if (!isset($plRoomStats['cap4_by_sale_status'][$stMo])) {
+            $plRoomStats['cap4_by_sale_status'][$stMo] = ['explicit_adult' => 0, 'total_only' => 0, 'unknown' => 0, 'total' => 0];
+        }
+        $tier = (string)$cm['intrinsic_tier'];
+        $plRoomStats['cap4_by_sale_status'][$stMo][$tier]++;
+        $plRoomStats['cap4_by_sale_status'][$stMo]['total']++;
+        if ($tier === 'explicit_adult') {
+            $plRoomStats['cap4_explicit_adult']++;
+            if ($cm['max_total'] !== null && $cm['max_total'] < $cm['max_adults']) {
+                $plRoomStats['cap4_anomalies']++;
+            }
+        } elseif ($tier === 'total_only') {
+            $plRoomStats['cap4_conditional_pool']++;
+        } else {
+            $plRoomStats['cap4_unknown_pool']++;
+        }
+    }
+
+    if (function_exists('boGetImageGovernanceSummary')) {
+        $plGov = boGetImageGovernanceSummary($db);
+        $plRoomStats['gov_version']            = (string)($plGov['policy_version'] ?? $plRoomStats['gov_version']);
+        $plRoomStats['tracked_images']         = (int)($plGov['total'] ?? 0);
+        $plRoomStats['comm_images']            = (int)($plGov['commercial_verified'] ?? 0);
+        $plRoomStats['active_non_real_images'] = (int)($plGov['forensic_active_prohibited_count'] ?? 0)
+            + (int)($plGov['destination_audit']['ai_or_non_real_count'] ?? 0)
+            + (int)($plGov['destination_audit']['cam_nang_non_real_count'] ?? 0);
+        $plRoomStats['room_lib_groups']        = (int)($plGov['shared_room_library_groups_count'] ?? 0);
+        $plRoomStats['room_lib_photos']        = (int)($plGov['shared_room_library_assets_count'] ?? 0);
+        $plRoomStats['pub_exact_covers']       = (int)($plGov['public_exact_property_covers'] ?? 0);
+        $plRoomStats['tinh_thanh_real_dest']   = (int)($plGov['destination_audit']['real_destination_count'] ?? 0);
+        $plRoomStats['tinh_thanh_non_null']    = (int)($plGov['destination_audit']['non_null_provinces'] ?? 0);
+        $plRoomStats['tinh_thanh_ai_left']     = (int)($plGov['destination_audit']['ai_or_non_real_count'] ?? 0);
+        $plRoomStats['three_way_parity']       = !empty($plGov['three_way_parity']['exact_three_way_parity']);
+    } else {
+        $plImg = $db->query("
+            SELECT COUNT(*) AS cnt, COALESCE(SUM(Da_Xac_Minh_Thuong_Mai = 1), 0) AS comm_cnt
+            FROM QUAN_TRI_BAN_QUYEN_ANH
+        ")->fetch(PDO::FETCH_ASSOC) ?: [];
+        $plRoomStats['tracked_images'] = (int)($plImg['cnt'] ?? 0);
+        $plRoomStats['comm_images']    = (int)($plImg['comm_cnt'] ?? 0);
+    }
     $plRoomStats['categories'] = $db->query("
         SELECT COALESCE(NULLIF(Hang_Phong_Chuan, ''), 'Chưa gắn hạng') AS Cat_Name, COUNT(*) AS cnt
         FROM LOAI_PHONG GROUP BY Cat_Name ORDER BY cnt DESC LIMIT 8
@@ -624,8 +683,14 @@ $renderPhysicalEnvBadge = static function (?string $env): string {
                         Tọa độ chính xác: <strong><?= $fmtNum($plRoomStats['public_exact_geo']) ?></strong> · Ước lượng: <strong><?= $fmtNum($plRoomStats['public_est_geo']) ?></strong>
                     </a>
                     <a href="<?= BASE_URL ?>admin/kiem-duyet-anh/?tab=governance" class="ha-badge ha-badge--slate" style="text-decoration:none">
-                        Ảnh theo dõi (v2.3): <strong><?= $fmtNum($plRoomStats['tracked_images']) ?></strong> (TM: <?= $fmtNum($plRoomStats['comm_images']) ?>)
+                        Quản trị ảnh (v<?= e((string)$plRoomStats['gov_version']) ?>): <strong><?= $fmtNum($plRoomStats['tracked_images']) ?></strong> tệp · <strong><?= $fmtNum($plRoomStats['active_non_real_images']) ?></strong> phi ảnh thật · TM: <?= $fmtNum($plRoomStats['comm_images']) ?>
                     </a>
+                </div>
+                <div style="font-size:11.8px;color:#475569;margin-bottom:6px">
+                    Thư viện phòng: <strong><?= $fmtNum($plRoomStats['room_lib_groups']) ?> nhóm / <?= $fmtNum($plRoomStats['room_lib_photos']) ?> ảnh thật</strong> ·
+                    Bìa KS công khai chính cơ sở: <strong><?= $fmtNum($plRoomStats['pub_exact_covers']) ?> / <?= $fmtNum($plPublicTotal) ?></strong> ·
+                    <code>TINH_THANH</code>: <strong><?= $fmtNum($plRoomStats['tinh_thanh_real_dest']) ?>/<?= $fmtNum($plRoomStats['tinh_thanh_non_null']) ?></strong> ảnh thật (<strong><?= $fmtNum($plRoomStats['tinh_thanh_ai_left']) ?></strong> AI) ·
+                    3-Way Parity: <strong><?= $plRoomStats['three_way_parity'] ? 'Khớp 100%' : 'Cần đối soát' ?></strong>.
                 </div>
                 Cấu trúc giường: <strong><?= $fmtNum($plRoomStats['structured']) ?>/<?= $fmtNum($plRoomStats['total']) ?></strong> hạng phòng (<strong><?= $fmtNum($plRoomStats['bed_rows']) ?></strong> dòng cấu hình giường chuẩn) · Doanh thu thương mại xác minh: <strong><?= $fmtMoney($canonicalRows['commercial_verified']['thuc_thu'] ?? 0) ?></strong>.
                 <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">
@@ -681,6 +746,80 @@ $renderPhysicalEnvBadge = static function (?string $env): string {
                 Hệ thống tuyệt đối không sinh chỉ số dự báo/RMSE giả; giá bán và thanh toán luôn lấy trực tiếp từ bảng giá phòng hiệu lực.
             </div>
         </div>
+    </section>
+
+    <!-- [BC178 Layer 8] Kiểm kê Sức chứa 4 Trạng thái trên toàn bộ LOAI_PHONG -->
+    <?php
+        $cap4Sum = $plRoomStats['cap4_explicit_adult'] + $plRoomStats['cap4_conditional_pool'] + $plRoomStats['cap4_unknown_pool'];
+        $cap4ExactMatch = ($cap4Sum === $plRoomStats['total']);
+        $saleStatusLabelsVi = [
+            'mo_ban'       => 'Đang mở bán (mo_ban)',
+            'tham_khao'    => 'Tham khảo công khai (tham_khao)',
+            'cho_xac_minh' => 'Chờ xác minh (cho_xac_minh)',
+            'tam_dung'     => 'Tạm dừng / Demo ẩn (tam_dung)',
+        ];
+    ?>
+    <section class="ha-card" id="capacity-4state-census">
+        <div class="ha-card-head">
+            <div>
+                <span class="ha-eyebrow"><i class="fa-solid fa-users-viewfinder"></i> KIỂM KÊ SỨC CHỨA 4 TRẠNG THÁI · GOVERNANCE v<?= e((string)$plRoomStats['gov_version']) ?></span>
+                <h2 class="ha-card-title">Phân vùng Sức chứa Hạng phòng Toàn danh mục (<?= $fmtNum($plRoomStats['total']) ?> Hạng phòng)</h2>
+                <p class="ha-card-sub">
+                    Phân tách minh bạch 3 nhóm nguồn dữ liệu sức chứa (để phân loại động 4 trạng thái <code>VERIFIED_FIT</code> / <code>CONDITIONAL_FIT</code> / <code>UNKNOWN_CAPACITY</code> / <code>NOT_FIT</code>):
+                    <strong><?= $fmtNum($plRoomStats['cap4_explicit_adult']) ?></strong> xác thực người lớn +
+                    <strong><?= $fmtNum($plRoomStats['cap4_conditional_pool']) ?></strong> chỉ có tổng khách +
+                    <strong><?= $fmtNum($plRoomStats['cap4_unknown_pool']) ?></strong> chưa công bố =
+                    <strong><?= $fmtNum($cap4Sum) ?> / <?= $fmtNum($plRoomStats['total']) ?></strong>
+                    <?= $cap4ExactMatch ? '· Khớp 100%' : '· Cần đối soát' ?> (Bất thường <code>Tong &lt; NL</code>: <strong><?= (int)$plRoomStats['cap4_anomalies'] ?></strong>).
+                </p>
+            </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px">
+            <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:10px 12px">
+                <div style="font-size:11.6px;font-weight:700;color:#065f46">Nhóm 1 · Xác thực giới hạn NL (VERIFIED_FIT / NOT_FIT)</div>
+                <div style="font-size:24px;font-weight:900;color:#065f46;margin-top:2px"><?= $fmtNum($plRoomStats['cap4_explicit_adult']) ?></div>
+                <div style="font-size:11.3px;color:#047857"><code>So_Nguoi_Lon_Toi_Da &gt; 0</code> · Đủ điều kiện kiểm tra đặt ngay</div>
+            </div>
+            <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:10px 12px">
+                <div style="font-size:11.6px;font-weight:700;color:#92400e">Nhóm 2 · Chỉ công bố tổng khách (CONDITIONAL_FIT pool)</div>
+                <div style="font-size:24px;font-weight:900;color:#92400e;margin-top:2px"><?= $fmtNum($plRoomStats['cap4_conditional_pool']) ?></div>
+                <div style="font-size:11.3px;color:#b45309"><code>NL IS NULL, Tong &gt; 0</code> · Tư vấn có điều kiện, chặn đặt tức thì</div>
+            </div>
+            <div style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px">
+                <div style="font-size:11.6px;font-weight:700;color:#475569">Nhóm 3 · Chưa công bố sức chứa (UNKNOWN_CAPACITY pool)</div>
+                <div style="font-size:24px;font-weight:900;color:#334155;margin-top:2px"><?= $fmtNum($plRoomStats['cap4_unknown_pool']) ?></div>
+                <div style="font-size:11.3px;color:#64748b"><code>NL IS NULL &amp; Tong IS NULL</code> · Giữ danh mục tham khảo, không bịa số</div>
+            </div>
+        </div>
+        <?php if (!empty($plRoomStats['cap4_by_sale_status'])): ?>
+        <div class="ha-table-wrap">
+            <table class="adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th>Trạng thái mở bán (<code>Trang_Thai_Mo_Ban</code>)</th>
+                        <th style="text-align:right">Xác thực NL</th>
+                        <th style="text-align:right">Chỉ tổng khách (Có điều kiện)</th>
+                        <th style="text-align:right">Chưa công bố</th>
+                        <th style="text-align:right">Tổng hạng phòng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach (['mo_ban', 'tham_khao', 'cho_xac_minh', 'tam_dung'] as $stKey):
+                        if (!isset($plRoomStats['cap4_by_sale_status'][$stKey])) continue;
+                        $sr = $plRoomStats['cap4_by_sale_status'][$stKey];
+                    ?>
+                    <tr>
+                        <td><strong><?= e($saleStatusLabelsVi[$stKey] ?? $stKey) ?></strong></td>
+                        <td style="text-align:right;color:#065f46;font-weight:700"><?= $fmtNum($sr['explicit_adult']) ?></td>
+                        <td style="text-align:right;color:#92400e;font-weight:700"><?= $fmtNum($sr['total_only']) ?></td>
+                        <td style="text-align:right;color:#475569;font-weight:700"><?= $fmtNum($sr['unknown']) ?></td>
+                        <td style="text-align:right"><strong><?= $fmtNum($sr['total']) ?></strong></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
     </section>
 </div>
 

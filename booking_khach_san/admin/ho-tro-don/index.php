@@ -18,6 +18,7 @@ if (is_file(__DIR__ . '/../../includes/data-scope-functions.php')) {
 if (is_file(__DIR__ . '/../../includes/admin-v2-helpers.php')) {
     require_once __DIR__ . '/../../includes/admin-v2-helpers.php';
 }
+require_once __DIR__ . '/../../includes/capacity-fit-functions.php';
 
 requireOperatorOrAdmin();
 
@@ -695,7 +696,7 @@ try {
     $opsHoldSchedLatest = null;
 }
 
-// [BC176 Section XXII] Quick Support Helper: Multi-Room & Alternative Bed Combo Finder (read-only)
+// [BC178 / DEF-BC177-OP-01 FIX] Quick Support Helper: Unified 4-State Multi-Room & Alternative Bed Combo Finder (read-only)
 $comboHotelsList = [];
 try {
     $comboHotelsList = $db->query("
@@ -710,19 +711,23 @@ try {
     ")->fetchAll(PDO::FETCH_ASSOC);
 } catch (Throwable $e) {
 }
-$comboBedTypes          = function_exists('boGetCanonicalBedTypes') ? boGetCanonicalBedTypes($db) : [];
-$comboHotelId           = max(0, (int)($_GET['combo_hotel_id'] ?? 0));
-$comboAdults            = max(1, min(16, (int)($_GET['combo_adults'] ?? 4)));
-$comboChildren          = max(0, min(12, (int)($_GET['combo_children'] ?? 0)));
-$comboBedTypeId         = max(0, (int)($_GET['combo_bed_type'] ?? 0));
-$comboSingleOpts        = [];
-$comboMultiOpts         = [];
-$comboAnyBedMatch       = ($comboBedTypeId === 0);
-$comboMissingBedRooms   = 0;
-$comboNullCapRooms      = 0;
-$comboTotalActiveRooms  = 0;
-$comboAllNullCapacity   = false;
-$comboSelectedBedLabel  = '';
+$comboBedTypes                = function_exists('boGetCanonicalBedTypes') ? boGetCanonicalBedTypes($db) : [];
+$comboHotelId                 = max(0, (int)($_GET['combo_hotel_id'] ?? 0));
+$comboAdults                  = max(1, min(16, (int)($_GET['combo_adults'] ?? 4)));
+$comboChildren                = max(0, min(12, (int)($_GET['combo_children'] ?? 0)));
+$comboBedTypeId               = max(0, (int)($_GET['combo_bed_type'] ?? 0));
+$comboVerifiedSingleOpts      = [];
+$comboVerifiedMultiOpts       = [];
+$comboConditionalSingleOpts   = [];
+$comboConditionalMultiOpts    = [];
+$comboUnknownRooms            = [];
+$comboNotFitSingleCount       = 0;
+$comboAnyBedMatch             = ($comboBedTypeId === 0);
+$comboMissingBedRooms         = 0;
+$comboNullCapRooms            = 0;
+$comboTotalActiveRooms        = 0;
+$comboAllNullCapacity         = false;
+$comboSelectedBedLabel        = '';
 foreach ($comboBedTypes as $_cbt) {
     if ((int)$_cbt['Ma_Loai_Giuong'] === $comboBedTypeId) {
         $comboSelectedBedLabel = (string)$_cbt['Ten_Tieng_Viet'];
@@ -731,19 +736,21 @@ foreach ($comboBedTypes as $_cbt) {
 }
 if ($comboHotelId > 0) {
     try {
+        // Strictly select raw nullable capacity fields (ZERO blind COALESCE adult/child fabrication!)
         $stCR = $db->prepare("
             SELECT lp.Ma_Loai_Phong, lp.Ten_Loai_Phong, lp.Hang_Phong_Chuan, lp.Loai_Giuong,
-                   lp.So_Nguoi_Lon_Toi_Da, COALESCE(lp.So_Tre_Em_Toi_Da, 0) AS So_Tre_Em_Toi_Da,
-                   lp.Tong_Suc_Chua_Toi_Da AS Raw_Tong_Suc_Chua_Toi_Da,
-                   COALESCE(lp.So_Nguoi_Lon_Toi_Da, lp.Tong_Suc_Chua_Toi_Da, 0) AS Suc_Chua_Nguoi_Lon_Hieu_Luc,
-                   COALESCE(lp.Tong_Suc_Chua_Toi_Da, lp.So_Nguoi_Lon_Toi_Da + COALESCE(lp.So_Tre_Em_Toi_Da, 0), 0) AS Tong_Suc_Chua_Toi_Da,
-                   lp.Dien_Tich_M2, lp.Cho_Phep_Giuong_Phu
+                   lp.So_Nguoi_Lon_Toi_Da, lp.So_Tre_Em_Toi_Da, lp.Tong_Suc_Chua_Toi_Da,
+                   lp.Dien_Tich_M2, lp.Cho_Phep_Giuong_Phu, lp.Trang_Thai_Mo_Ban
             FROM LOAI_PHONG lp
             JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San
             WHERE lp.Ma_Khach_San = :hid
               AND lp.Trang_Thai = 'active'
               AND COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
-            ORDER BY COALESCE(lp.So_Nguoi_Lon_Toi_Da, lp.Tong_Suc_Chua_Toi_Da, 0) DESC, lp.Ma_Loai_Phong ASC
+            ORDER BY (lp.So_Nguoi_Lon_Toi_Da IS NULL) ASC,
+                     lp.So_Nguoi_Lon_Toi_Da DESC,
+                     (lp.Tong_Suc_Chua_Toi_Da IS NULL) ASC,
+                     lp.Tong_Suc_Chua_Toi_Da DESC,
+                     lp.Ma_Loai_Phong ASC
         ");
         $stCR->execute([':hid' => $comboHotelId]);
         $cRooms = $stCR->fetchAll(PDO::FETCH_ASSOC);
@@ -751,24 +758,19 @@ if ($comboHotelId > 0) {
         $cRids  = array_map(static fn($r) => (int)$r['Ma_Loai_Phong'], $cRooms);
         $cBeds  = (!empty($cRids) && function_exists('boGetRoomTypeBedConfigs')) ? boGetRoomTypeBedConfigs($db, $cRids) : [];
         $needTotal = $comboAdults + $comboChildren;
-        $enriched  = [];
+        $knownCapRooms = [];
         foreach ($cRooms as $cr) {
-            $crId = (int)$cr['Ma_Loai_Phong'];
+            $crId  = (int)$cr['Ma_Loai_Phong'];
             $bList = $cBeds[$crId] ?? [];
             $hasStructuredBeds = !empty($bList);
             if (!$hasStructuredBeds) {
                 $comboMissingBedRooms++;
             }
-            $hasMissingCap = ($cr['So_Nguoi_Lon_Toi_Da'] === null && $cr['Raw_Tong_Suc_Chua_Toi_Da'] === null);
-            if ($hasMissingCap) {
-                $comboNullCapRooms++;
-            }
-            $effCap = (int)($cr['So_Nguoi_Lon_Toi_Da'] ?? $cr['Raw_Tong_Suc_Chua_Toi_Da'] ?? 0);
-            $effTot = (int)($cr['Tong_Suc_Chua_Toi_Da'] ?? $effCap);
-            $cr['_has_missing_cap']     = $hasMissingCap;
-            $cr['_used_total_fallback'] = ($cr['So_Nguoi_Lon_Toi_Da'] === null && $cr['Raw_Tong_Suc_Chua_Toi_Da'] !== null);
-            $cr['_eff_adults']          = $effCap;
-            $cr['_eff_total']           = $effTot;
+            $fit   = boClassifyRoomCapacityFit($cr, $comboAdults, $comboChildren, 1);
+            $badge = boFormatRoomCapacityBadgeVi($fit, true);
+
+            $cr['_fit']                 = $fit;
+            $cr['_badge']               = $badge;
             $cr['_has_structured_beds'] = $hasStructuredBeds;
             $cr['_bed_summary'] = ($hasStructuredBeds && function_exists('boFormatBedConfigRowsVi'))
                 ? boFormatBedConfigRowsVi($bList)
@@ -784,50 +786,65 @@ if ($comboHotelId > 0) {
                 $comboAnyBedMatch = true;
             }
             $cr['_matches_bed'] = $hasPreferredBed;
-            $enriched[] = $cr;
-            if (!$hasMissingCap && $effCap >= $comboAdults && $effTot >= $needTotal) {
-                $comboSingleOpts[] = $cr;
+
+            if ($fit['state'] === BO_CAP_UNKNOWN_CAPACITY) {
+                $comboNullCapRooms++;
+                $comboUnknownRooms[] = $cr;
+            } else {
+                $knownCapRooms[] = $cr;
+                if ($fit['state'] === BO_CAP_VERIFIED_FIT) {
+                    $comboVerifiedSingleOpts[] = $cr;
+                } elseif ($fit['state'] === BO_CAP_CONDITIONAL_FIT) {
+                    $comboConditionalSingleOpts[] = $cr;
+                } else {
+                    $comboNotFitSingleCount++;
+                }
             }
         }
         $comboAllNullCapacity = ($comboTotalActiveRooms > 0 && $comboNullCapRooms === $comboTotalActiveRooms);
-        // Build up to 6 practical 2-room combinations (same or paired room types)
-        $nEn = count($enriched);
+
+        // Build 2-room combinations strictly via unified boClassifyComboCapacityFit() (enforces adults, children & total!)
+        $nEn = count($knownCapRooms);
         for ($i = 0; $i < $nEn; $i++) {
             for ($j = $i; $j < $nEn; $j++) {
-                $rA = $enriched[$i];
-                $rB = $enriched[$j];
-                if (!empty($rA['_has_missing_cap']) || !empty($rB['_has_missing_cap'])) {
+                $rA = $knownCapRooms[$i];
+                $rB = $knownCapRooms[$j];
+                $comboItems = ($i === $j)
+                    ? [['room' => $rA, 'qty' => 2]]
+                    : [['room' => $rA, 'qty' => 1], ['room' => $rB, 'qty' => 1]];
+                $comboFit = boClassifyComboCapacityFit($comboItems, $comboAdults, $comboChildren);
+                if ($comboFit['state'] !== BO_CAP_VERIFIED_FIT && $comboFit['state'] !== BO_CAP_CONDITIONAL_FIT) {
                     continue;
                 }
-                $effCapA = (int)($rA['_eff_adults'] ?? ($rA['So_Nguoi_Lon_Toi_Da'] ?? $rA['Raw_Tong_Suc_Chua_Toi_Da'] ?? 0));
-                $effCapB = (int)($rB['_eff_adults'] ?? ($rB['So_Nguoi_Lon_Toi_Da'] ?? $rB['Raw_Tong_Suc_Chua_Toi_Da'] ?? 0));
-                if ($effCapA <= 0 || $effCapB <= 0) {
-                    continue;
-                }
-                $sumAd  = $effCapA + $effCapB;
-                $sumTot = (int)$rA['_eff_total'] + (int)$rB['_eff_total'];
-                if ($sumAd >= $comboAdults && $sumTot >= $needTotal) {
-                    $bedMatchScore = ($rA['_matches_bed'] ? 1 : 0) + ($rB['_matches_bed'] ? 1 : 0);
-                    $comboMultiOpts[] = [
-                        'room_a'              => $rA,
-                        'room_b'              => $rB,
-                        'same_type'           => ($i === $j),
-                        'sum_adults'          => $sumAd,
-                        'sum_total'           => $sumTot,
-                        'bed_score'           => $bedMatchScore,
-                        'slack'               => $sumTot - $needTotal,
-                        'used_total_fallback' => (!empty($rA['_used_total_fallback']) || !empty($rB['_used_total_fallback'])),
-                    ];
+                $comboBadge    = boFormatRoomCapacityBadgeVi($comboFit, true);
+                $bedMatchScore = ($rA['_matches_bed'] ? 1 : 0) + ($rB['_matches_bed'] ? 1 : 0);
+                $sumTot        = (int)($comboFit['effective_total'] ?? $comboFit['max_total'] ?? $needTotal);
+                $entry = [
+                    'room_a'    => $rA,
+                    'room_b'    => $rB,
+                    'same_type' => ($i === $j),
+                    'fit'       => $comboFit,
+                    'badge'     => $comboBadge,
+                    'bed_score' => $bedMatchScore,
+                    'slack'     => max(0, $sumTot - $needTotal),
+                ];
+                if ($comboFit['state'] === BO_CAP_VERIFIED_FIT) {
+                    $comboVerifiedMultiOpts[] = $entry;
+                } else {
+                    $comboConditionalMultiOpts[] = $entry;
                 }
             }
         }
-        usort($comboMultiOpts, static function (array $a, array $b): int {
+        $sortComboFn = static function (array $a, array $b): int {
             if ($b['bed_score'] !== $a['bed_score']) {
                 return $b['bed_score'] <=> $a['bed_score'];
             }
             return $a['slack'] <=> $b['slack'];
-        });
-        $comboMultiOpts = array_slice($comboMultiOpts, 0, 6);
+        };
+        usort($comboVerifiedMultiOpts, $sortComboFn);
+        usort($comboConditionalMultiOpts, $sortComboFn);
+        $comboVerifiedMultiOpts    = array_slice($comboVerifiedMultiOpts, 0, 6);
+        $comboConditionalMultiOpts = array_slice($comboConditionalMultiOpts, 0, 6);
     } catch (Throwable $e) {
     }
 }
@@ -1693,18 +1710,29 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </div>
         </form>
 
-        <?php if ($comboHotelId > 0): ?>
-        <?php if ($comboAllNullCapacity): ?>
-        <div id="opsComboNullCapacityNotice" style="margin-top:10px;padding:10px 12px;border-radius:9px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12.2px;font-weight:600;display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap">
-            <span class="ha-badge ha-badge--blue" style="font-size:10.5px;flex-shrink:0"><i class="fa-solid fa-circle-info"></i> Chưa công bố sức chứa (<?= $comboTotalActiveRooms ?> hạng phòng)</span>
-            <span style="flex:1 1 200px;min-width:0">Cơ sở này chưa công bố sức chứa tối đa trên website chính thức — vui lòng liên hệ xác nhận sức chứa trực tiếp với khách sạn.</span>
+        <?php if ($comboHotelId > 0):
+            $verifiedTotalCount    = count($comboVerifiedSingleOpts) + count($comboVerifiedMultiOpts);
+            $conditionalTotalCount = count($comboConditionalSingleOpts) + count($comboConditionalMultiOpts);
+            $unknownTotalCount     = count($comboUnknownRooms);
+        ?>
+        <!-- [BC178 / DEF-BC177-OP-01] 4-State Capacity Summary Strip -->
+        <div id="opsCombo4StateSummary" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px">
+            <span class="ha-badge" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0">
+                <i class="fa-solid fa-circle-check"></i> Đáp ứng xác thực (VERIFIED_FIT): <?= $verifiedTotalCount ?> phương án (<?= count($comboVerifiedSingleOpts) ?> đơn · <?= count($comboVerifiedMultiOpts) ?> ghép 2P)
+            </span>
+            <span class="ha-badge" style="background:#fffbeb;color:#92400e;border:1px solid #fcd34d">
+                <i class="fa-solid fa-triangle-exclamation"></i> Phù hợp có điều kiện (CONDITIONAL_FIT): <?= $conditionalTotalCount ?> phương án (<?= count($comboConditionalSingleOpts) ?> đơn · <?= count($comboConditionalMultiOpts) ?> ghép 2P)
+            </span>
+            <span class="ha-badge" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1">
+                <i class="fa-solid fa-circle-question"></i> Chưa công bố (UNKNOWN_CAPACITY): <?= $unknownTotalCount ?> hạng phòng
+            </span>
+            <?php if ($comboNotFitSingleCount > 0): ?>
+            <span style="color:#9f1239;font-size:11.6px;font-weight:700">
+                <i class="fa-solid fa-ban"></i> Đã loại <?= $comboNotFitSingleCount ?> hạng phòng đơn không đủ sức chứa (NOT_FIT)
+            </span>
+            <?php endif; ?>
         </div>
-        <?php elseif ($comboNullCapRooms > 0): ?>
-        <div style="margin-top:8px;padding:8px 12px;border-radius:9px;background:#f8fafc;border:1px solid #cbd5e1;color:#334155;font-size:11.8px;display:flex;align-items:flex-start;gap:8px">
-            <i class="fa-solid fa-circle-info" style="margin-top:2px;color:#0284c7;flex-shrink:0"></i>
-            <span>Lưu ý sức chứa: Cơ sở này có <strong><?= $comboNullCapRooms ?>/<?= $comboTotalActiveRooms ?></strong> hạng phòng chưa công bố sức chứa tối đa trên website chính thức nên tạm chưa đưa vào gợi ý ghép phòng tự động.</span>
-        </div>
-        <?php endif; ?>
+
         <?php if ($comboBedTypeId > 0 && !$comboAnyBedMatch): ?>
         <div style="margin-top:10px;padding:9px 12px;border-radius:9px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.2px;font-weight:600;display:flex;align-items:flex-start;gap:8px">
             <i class="fa-solid fa-circle-info" style="margin-top:2px;color:#d97706;flex-shrink:0"></i>
@@ -1717,25 +1745,42 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <span>Lưu ý QC: Khách sạn có <strong><?= $comboMissingBedRooms ?></strong> hạng phòng đang hiển thị theo mô tả văn bản gốc do chưa có cấu hình giường chuẩn (được gắn nhãn nhắc nhở bên dưới).</span>
         </div>
         <?php endif; ?>
-        <div class="ops-combo-results-grid">
-            <div style="border:1px solid #e2e8f0;border-radius:10px;padding:11px;background:#ffffff">
-                <div style="font-size:12.6px;font-weight:800;color:#0f172a;margin-bottom:8px">
-                    <i class="fa-solid fa-door-open" style="color:#059669"></i> Phương án 1 phòng đáp ứng (<?= count($comboSingleOpts) ?>)
+
+        <!-- ═══ BUCKET 1: VERIFIED_FIT (EMERALD GREEN #ecfdf5) ═══ -->
+        <div id="opsComboBucketVerified" style="margin-top:12px;border:1.5px solid #a7f3d0;border-radius:12px;padding:12px;background:#ecfdf5">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+                <div style="font-size:13.2px;font-weight:800;color:#065f46">
+                    <i class="fa-solid fa-shield-check"></i> Tầng 1 · Đáp ứng xác thực sức chứa (VERIFIED_FIT) — Đủ giới hạn người lớn, trẻ em &amp; tổng khách
                 </div>
-                <?php if (empty($comboSingleOpts)): ?>
-                    <?php if ($comboAllNullCapacity): ?>
-                    <div style="font-size:12px;color:#475569">Chưa thể đối chiếu phương án 1 phòng do cơ sở chưa công bố sức chứa tối đa — vui lòng liên hệ xác nhận sức chứa trực tiếp với khách sạn.</div>
+                <span class="ha-badge" style="background:#065f46;color:#ffffff;font-size:10.5px">Đủ điều kiện tư vấn chốt / đặt ngay (nếu đang mở bán)</span>
+            </div>
+            <?php if ($verifiedTotalCount === 0): ?>
+            <div style="background:#ffffff;border:1px dashed #6ee7b7;border-radius:8px;padding:10px 12px;font-size:12.2px;color:#065f46">
+                Không có phương án <strong>VERIFIED_FIT</strong> nào (có giới hạn người lớn tách bạch rõ ràng) cho <?= $comboAdults ?> người lớn<?= $comboChildren > 0 ? (' + ' . $comboChildren . ' trẻ em') : '' ?> tại khách sạn này.
+                <?php if ($conditionalTotalCount > 0): ?>
+                    Xem <strong><?= $conditionalTotalCount ?> phương án Phù hợp có điều kiện (tầng Hổ phách)</strong> bên dưới và bắt buộc xác nhận giới hạn người lớn với khách sạn.
+                <?php elseif ($unknownTotalCount > 0): ?>
+                    Mở <strong>Ngăn kéo tham khảo Chưa công bố sức chứa (tầng Xám)</strong> bên dưới để liên hệ khách sạn xác nhận trực tiếp.
+                <?php endif; ?>
+            </div>
+            <?php else: ?>
+            <div class="ops-combo-results-grid" style="margin-top:0">
+                <div style="border:1px solid #a7f3d0;border-radius:10px;padding:11px;background:#ffffff">
+                    <div style="font-size:12.4px;font-weight:800;color:#065f46;margin-bottom:8px">
+                        <i class="fa-solid fa-door-open"></i> 1 phòng đơn lẻ xác thực (<?= count($comboVerifiedSingleOpts) ?>)
+                    </div>
+                    <?php if (empty($comboVerifiedSingleOpts)): ?>
+                        <div style="font-size:12px;color:#64748b">Không có 1 phòng đơn lẻ xác thực đáp ứng <?= $comboAdults ?> NL<?= $comboChildren > 0 ? (' + ' . $comboChildren . ' TE') : '' ?>.</div>
                     <?php else: ?>
-                    <div style="font-size:12px;color:#64748b">Không có 1 phòng đơn lẻ đáp ứng <?= $comboAdults ?> NL<?= $comboChildren > 0 ? (' + ' . $comboChildren . ' TE') : '' ?> — xem gợi ý tổ hợp 2 phòng bên cạnh.</div>
-                    <?php endif; ?>
-                <?php else: ?>
                     <div style="display:flex;flex-direction:column;gap:6px">
-                        <?php foreach ($comboSingleOpts as $so):
-                            $soArea = (float)($so['Dien_Tich_M2'] ?? 0);
+                        <?php foreach ($comboVerifiedSingleOpts as $so):
+                            $soArea  = (float)($so['Dien_Tich_M2'] ?? 0);
+                            $soBadge = $so['_badge'];
                         ?>
-                        <div style="padding:7px 9px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:12px">
-                            <div style="font-weight:800;color:#0f172a;display:flex;flex-wrap:wrap;align-items:center;gap:5px">
-                                <span><?= e((string)$so['Ten_Loai_Phong']) ?></span>
+                        <div style="padding:8px 10px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:12px">
+                            <div style="font-weight:800;color:#065f46;display:flex;flex-wrap:wrap;align-items:center;gap:5px">
+                                <span>#<?= (int)$so['Ma_Loai_Phong'] ?> · <?= e((string)$so['Ten_Loai_Phong']) ?></span>
+                                <span class="ha-badge" style="background:#d1fae5;color:#065f46;font-size:9.8px;padding:1px 6px"><?= e((string)$soBadge['label_vi']) ?></span>
                                 <?php if (!empty($so['_matches_bed']) && $comboBedTypeId > 0): ?>
                                     <span class="ha-badge ha-badge--green" style="font-size:9.8px;padding:1px 5px">Khớp loại giường</span>
                                 <?php endif; ?>
@@ -1744,36 +1789,28 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 <?php endif; ?>
                             </div>
                             <div style="color:#0369a1;margin-top:2px"><i class="fa-solid fa-bed"></i> <?= e((string)$so['_bed_summary']) ?></div>
-                            <div style="color:#475569;font-size:11.2px">
-                                <?php if (!empty($so['_used_total_fallback'])): ?>
-                                    Sức chứa tối đa: <?= (int)$so['_eff_total'] ?> khách (theo tổng sức chứa công bố)
-                                <?php else: ?>
-                                    Sức chứa: <?= (int)$so['_eff_adults'] ?> NL · Tối đa <?= (int)$so['_eff_total'] ?> khách
-                                <?php endif; ?>
-                                <?= $soArea > 0 ? (' · ' . number_format($soArea, 0) . ' m²') : '' ?>
+                            <div style="color:#065f46;font-size:11.3px;margin-top:2px">
+                                <?= e((string)$soBadge['detail_vi']) ?><?= $soArea > 0 ? (' · ' . number_format($soArea, 0) . ' m²') : '' ?>
                             </div>
                         </div>
                         <?php endforeach; ?>
                     </div>
-                <?php endif; ?>
-            </div>
-            <div style="border:1px solid #e2e8f0;border-radius:10px;padding:11px;background:#ffffff">
-                <div style="font-size:12.6px;font-weight:800;color:#0f172a;margin-bottom:8px">
-                    <i class="fa-solid fa-layer-group" style="color:#0284c7"></i> Gợi ý tổ hợp 2 phòng ghép (<?= count($comboMultiOpts) ?>)
-                </div>
-                <?php if (empty($comboMultiOpts)): ?>
-                    <?php if ($comboAllNullCapacity): ?>
-                    <div style="font-size:12px;color:#475569">Chưa thể ghép tổ hợp 2 phòng do cơ sở chưa công bố sức chứa tối đa — vui lòng liên hệ xác nhận sức chứa trực tiếp với khách sạn.</div>
-                    <?php else: ?>
-                    <div style="font-size:12px;color:#64748b">Chưa đủ dữ liệu hạng phòng để ghép tổ hợp 2 phòng cho <?= $comboAdults ?> NL<?= $comboChildren > 0 ? (' + ' . $comboChildren . ' TE') : '' ?>.</div>
                     <?php endif; ?>
-                <?php else: ?>
+                </div>
+                <div style="border:1px solid #a7f3d0;border-radius:10px;padding:11px;background:#ffffff">
+                    <div style="font-size:12.4px;font-weight:800;color:#065f46;margin-bottom:8px">
+                        <i class="fa-solid fa-layer-group"></i> Tổ hợp 2 phòng xác thực (<?= count($comboVerifiedMultiOpts) ?>)
+                    </div>
+                    <?php if (empty($comboVerifiedMultiOpts)): ?>
+                        <div style="font-size:12px;color:#64748b">Không có tổ hợp 2 phòng xác thực cho <?= $comboAdults ?> NL<?= $comboChildren > 0 ? (' + ' . $comboChildren . ' TE') : '' ?>.</div>
+                    <?php else: ?>
                     <div style="display:flex;flex-direction:column;gap:6px">
-                        <?php foreach ($comboMultiOpts as $mo):
+                        <?php foreach ($comboVerifiedMultiOpts as $mo):
                             $moMissingBeds = empty($mo['room_a']['_has_structured_beds']) || empty($mo['room_b']['_has_structured_beds']);
+                            $moBadge = $mo['badge'];
                         ?>
-                        <div style="padding:7px 9px;border-radius:8px;background:#f8fafc;border:1px solid #cbd5e1;font-size:12px">
-                            <div style="font-weight:800;color:#0f172a;display:flex;flex-wrap:wrap;align-items:center;gap:5px">
+                        <div style="padding:8px 10px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:12px">
+                            <div style="font-weight:800;color:#065f46;display:flex;flex-wrap:wrap;align-items:center;gap:5px">
                                 <span>
                                 <?php if ($mo['same_type']): ?>
                                     2× <?= e((string)$mo['room_a']['Ten_Loai_Phong']) ?>
@@ -1781,6 +1818,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                     1× <?= e((string)$mo['room_a']['Ten_Loai_Phong']) ?> + 1× <?= e((string)$mo['room_b']['Ten_Loai_Phong']) ?>
                                 <?php endif; ?>
                                 </span>
+                                <span class="ha-badge" style="background:#d1fae5;color:#065f46;font-size:9.8px;padding:1px 6px"><?= e((string)$moBadge['label_vi']) ?></span>
                                 <?php if ($comboBedTypeId > 0 && (int)($mo['bed_score'] ?? 0) > 0): ?>
                                     <span class="ha-badge ha-badge--green" style="font-size:9.8px;padding:1px 5px">Khớp loại giường ưu tiên</span>
                                 <?php endif; ?>
@@ -1796,19 +1834,143 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                     P1: <?= e((string)$mo['room_a']['_bed_summary']) ?> | P2: <?= e((string)$mo['room_b']['_bed_summary']) ?>
                                 <?php endif; ?>
                             </div>
-                            <div style="color:#475569;font-size:11.2px">
-                                <?php if (!empty($mo['used_total_fallback'])): ?>
-                                    Tổng đáp ứng: tối đa <?= (int)$mo['sum_total'] ?> khách (theo tổng sức chứa công bố)
-                                <?php else: ?>
-                                    Tổng đáp ứng: tối đa <?= (int)$mo['sum_adults'] ?> NL · tổng <?= (int)$mo['sum_total'] ?> khách
-                                <?php endif; ?>
+                            <div style="color:#065f46;font-size:11.3px;margin-top:2px">
+                                Tổng tổ hợp: <?= e((string)$moBadge['detail_vi']) ?>
                             </div>
                         </div>
                         <?php endforeach; ?>
                     </div>
-                <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+        </div>
+
+        <!-- ═══ BUCKET 2: CONDITIONAL_FIT (AMBER #fffbeb) ═══ -->
+        <?php if ($conditionalTotalCount > 0): ?>
+        <div id="opsComboBucketConditional" style="margin-top:12px;border:1.5px solid #fcd34d;border-radius:12px;padding:12px;background:#fffbeb">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                <div style="font-size:13.2px;font-weight:800;color:#92400e">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Tầng 2 · Phù hợp có điều kiện — cần xác nhận giới hạn người lớn (CONDITIONAL_FIT)
+                </div>
+                <span class="ha-badge" style="background:#92400e;color:#ffffff;font-size:10.5px">BẮT BUỘC XÁC NHẬN VỚI KHÁCH SẠN</span>
+            </div>
+            <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:8px 10px;font-size:11.9px;color:#92400e;margin-bottom:10px;font-weight:600">
+                <i class="fa-solid fa-phone-volume"></i> Lưu ý vận hành bắt buộc: Các hạng phòng dưới đây chỉ công bố <strong>tổng sức chứa tối đa</strong>, chưa tách rõ <strong>giới hạn người lớn tối đa</strong>. Tuyệt đối KHÔNG cam kết tức thì — nhân viên CSKH phải liên hệ khách sạn xác nhận giới hạn người lớn/phụ thu trước khi chốt cho khách.
+            </div>
+            <div class="ops-combo-results-grid" style="margin-top:0">
+                <div style="border:1px solid #fcd34d;border-radius:10px;padding:11px;background:#ffffff">
+                    <div style="font-size:12.4px;font-weight:800;color:#92400e;margin-bottom:8px">
+                        <i class="fa-solid fa-door-open"></i> 1 phòng có điều kiện (<?= count($comboConditionalSingleOpts) ?>)
+                    </div>
+                    <?php if (empty($comboConditionalSingleOpts)): ?>
+                        <div style="font-size:12px;color:#78716c">Không có phương án 1 phòng có điều kiện cho <?= $comboAdults ?> NL<?= $comboChildren > 0 ? (' + ' . $comboChildren . ' TE') : '' ?>.</div>
+                    <?php else: ?>
+                    <div style="display:flex;flex-direction:column;gap:6px">
+                        <?php foreach ($comboConditionalSingleOpts as $so):
+                            $soArea  = (float)($so['Dien_Tich_M2'] ?? 0);
+                            $soBadge = $so['_badge'];
+                        ?>
+                        <div style="padding:8px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fcd34d;font-size:12px">
+                            <div style="font-weight:800;color:#92400e;display:flex;flex-wrap:wrap;align-items:center;gap:5px">
+                                <span>#<?= (int)$so['Ma_Loai_Phong'] ?> · <?= e((string)$so['Ten_Loai_Phong']) ?></span>
+                                <span class="ha-badge" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-size:9.8px;padding:1px 6px"><?= e((string)$soBadge['label_vi']) ?></span>
+                                <?php if (!empty($so['_matches_bed']) && $comboBedTypeId > 0): ?>
+                                    <span class="ha-badge ha-badge--green" style="font-size:9.8px;padding:1px 5px">Khớp loại giường</span>
+                                <?php endif; ?>
+                                <?php if (empty($so['_has_structured_beds'])): ?>
+                                    <span class="ha-badge ha-badge--amber" style="font-size:9.8px;padding:1px 5px"><i class="fa-solid fa-circle-info"></i> Chưa có cấu hình giường</span>
+                                <?php endif; ?>
+                            </div>
+                            <div style="color:#0369a1;margin-top:2px"><i class="fa-solid fa-bed"></i> <?= e((string)$so['_bed_summary']) ?></div>
+                            <div style="color:#92400e;font-size:11.3px;margin-top:2px">
+                                <?= e((string)$soBadge['detail_vi']) ?><?= $soArea > 0 ? (' · ' . number_format($soArea, 0) . ' m²') : '' ?>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                <div style="border:1px solid #fcd34d;border-radius:10px;padding:11px;background:#ffffff">
+                    <div style="font-size:12.4px;font-weight:800;color:#92400e;margin-bottom:8px">
+                        <i class="fa-solid fa-layer-group"></i> Tổ hợp 2 phòng có điều kiện (<?= count($comboConditionalMultiOpts) ?>)
+                    </div>
+                    <?php if (empty($comboConditionalMultiOpts)): ?>
+                        <div style="font-size:12px;color:#78716c">Không có tổ hợp 2 phòng có điều kiện.</div>
+                    <?php else: ?>
+                    <div style="display:flex;flex-direction:column;gap:6px">
+                        <?php foreach ($comboConditionalMultiOpts as $mo):
+                            $moMissingBeds = empty($mo['room_a']['_has_structured_beds']) || empty($mo['room_b']['_has_structured_beds']);
+                            $moBadge = $mo['badge'];
+                        ?>
+                        <div style="padding:8px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fcd34d;font-size:12px">
+                            <div style="font-weight:800;color:#92400e;display:flex;flex-wrap:wrap;align-items:center;gap:5px">
+                                <span>
+                                <?php if ($mo['same_type']): ?>
+                                    2× <?= e((string)$mo['room_a']['Ten_Loai_Phong']) ?>
+                                <?php else: ?>
+                                    1× <?= e((string)$mo['room_a']['Ten_Loai_Phong']) ?> + 1× <?= e((string)$mo['room_b']['Ten_Loai_Phong']) ?>
+                                <?php endif; ?>
+                                </span>
+                                <span class="ha-badge" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-size:9.8px;padding:1px 6px"><?= e((string)$moBadge['label_vi']) ?></span>
+                                <?php if ($moMissingBeds): ?>
+                                    <span class="ha-badge ha-badge--amber" style="font-size:9.8px;padding:1px 5px"><i class="fa-solid fa-circle-info"></i> Chưa có cấu hình giường</span>
+                                <?php endif; ?>
+                            </div>
+                            <div style="color:#0369a1;font-size:11.4px;margin-top:2px">
+                                <i class="fa-solid fa-bed"></i>
+                                <?php if ($mo['same_type']): ?>
+                                    Mỗi phòng: <?= e((string)$mo['room_a']['_bed_summary']) ?>
+                                <?php else: ?>
+                                    P1: <?= e((string)$mo['room_a']['_bed_summary']) ?> | P2: <?= e((string)$mo['room_b']['_bed_summary']) ?>
+                                <?php endif; ?>
+                            </div>
+                            <div style="color:#92400e;font-size:11.3px;margin-top:2px">
+                                Tổng tổ hợp: <?= e((string)$moBadge['detail_vi']) ?>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
+        <?php endif; ?>
+
+        <!-- ═══ BUCKET 3: UNKNOWN_CAPACITY (SLATE COLLAPSED CONSULTATION DRAWER) ═══ -->
+        <?php if ($unknownTotalCount > 0): ?>
+        <details id="opsComboUnknownDrawer" <?= ($verifiedTotalCount === 0 && $conditionalTotalCount === 0) ? 'open' : '' ?> style="margin-top:12px;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px 13px;background:#f1f5f9">
+            <summary style="cursor:pointer;font-size:13px;font-weight:800;color:#475569;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+                <span>
+                    <i class="fa-solid fa-folder-open"></i> Tầng 3 · Ngăn kéo tham khảo — Chưa công bố sức chứa (<?= $unknownTotalCount ?> hạng phòng UNKNOWN_CAPACITY)
+                </span>
+                <span class="ha-badge" style="background:#475569;color:#ffffff;font-size:10.5px">Chưa công bố sức chứa · Gọi xác nhận KS</span>
+            </summary>
+            <div style="margin-top:9px;font-size:12px;color:#475569;margin-bottom:8px">
+                Cơ sở chưa công bố cả <strong>giới hạn người lớn tối đa</strong> lẫn <strong>tổng sức chứa tối đa</strong> cho các hạng phòng này. Hệ thống giữ lại trong ngăn kéo tham khảo để nhân viên vận hành tư vấn và gọi xác nhận trực tiếp với khách sạn (không đưa vào phương án khớp tự động).
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">
+                <?php foreach ($comboUnknownRooms as $ur):
+                    $urArea  = (float)($ur['Dien_Tich_M2'] ?? 0);
+                    $urBadge = $ur['_badge'];
+                ?>
+                <div style="padding:8px 10px;border-radius:8px;background:#ffffff;border:1px solid #cbd5e1;font-size:12px">
+                    <div style="font-weight:800;color:#334155;display:flex;flex-wrap:wrap;align-items:center;gap:5px">
+                        <span>#<?= (int)$ur['Ma_Loai_Phong'] ?> · <?= e((string)$ur['Ten_Loai_Phong']) ?></span>
+                        <span class="ha-badge" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;font-size:9.8px;padding:1px 6px"><?= e((string)$urBadge['label_vi']) ?></span>
+                        <?php if (empty($ur['_has_structured_beds'])): ?>
+                            <span class="ha-badge ha-badge--amber" style="font-size:9.8px;padding:1px 5px"><i class="fa-solid fa-circle-info"></i> Chưa có cấu hình giường</span>
+                        <?php endif; ?>
+                    </div>
+                    <div style="color:#0369a1;margin-top:2px;font-size:11.4px"><i class="fa-solid fa-bed"></i> <?= e((string)$ur['_bed_summary']) ?></div>
+                    <div style="color:#64748b;font-size:11.2px;margin-top:2px">
+                        <?= e((string)$urBadge['detail_vi']) ?><?= $urArea > 0 ? (' · ' . number_format($urArea, 0) . ' m²') : '' ?>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </details>
+        <?php endif; ?>
         <?php endif; ?>
     </section>
 

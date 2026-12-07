@@ -1,0 +1,1117 @@
+{
+  "report_id": "BC178-W1-MAP-COORDS-AND-ARCH-AUDIT",
+  "generated_at": "2026-12-07T18:57:00+07:00",
+  "auditor": "bc178-w1-map-coords",
+  "scope_sections": [
+    "BC178 Section XIV (Coordinate Integrity & Map Architecture)",
+    "BC178 Section XXII #8 (MapLibre vs Leaflet, 41-Landmark, Attribution, Nominatim Cache, Haversine Honesty)"
+  ],
+  "strict_compliance": {
+    "read_only_live_db_and_product_code": true,
+    "db_session_mode": "SET SESSION TRANSACTION READ ONLY",
+    "zero_fabricated_coordinates": true,
+    "zero_paid_map_apis": true,
+    "zero_pii_or_secrets_exposed": true,
+    "strict_file_ownership_path": "D:\\Do_An_Tot_Nghiep\\BookingOne\\evidence\\bc178\\04_maps_and_coords\\MAP_COORDS_AND_ARCH_AUDIT_BC178.json"
+  },
+  "executive_summary": {
+    "live_db_baseline_snapshot": {
+      "khachsan_total_rows": 374,
+      "khachsan_public_total": 296,
+      "khachsan_public_active": 4,
+      "khachsan_public_reference": 292,
+      "khachsan_public_exact_coords_current": 285,
+      "khachsan_public_exact_coords_pct_current": 96.28,
+      "khachsan_public_estimated_coords_current": 11,
+      "khachsan_non_public_breakdown": {
+        "hidden_active_demo_an_1": {
+          "total": 46,
+          "exact": 44,
+          "null_coords": 2,
+          "null_coord_ids": [6, 7]
+        },
+        "hidden_reference_an_1": {
+          "total": 21,
+          "exact": 21,
+          "estimated": 0
+        },
+        "inactive_an_0": {
+          "total": 6,
+          "exact": 3,
+          "null_coords": 3,
+          "null_coord_ids": [141, 144, 147]
+        },
+        "pending_an_0": {
+          "total": 5,
+          "exact": 5,
+          "estimated": 0
+        }
+      }
+    },
+    "task_1_bc177_9_coord_upgrades_audit": {
+      "total_audited": 9,
+      "confirmed_exact_count": 7,
+      "confirmed_exact_ids": [233, 234, 245, 255, 260, 264, 283],
+      "conflict_revert_to_estimated_count": 2,
+      "conflict_revert_to_estimated_ids": [257, 265],
+      "key_forensic_findings": [
+        "KS#257 (Mường Thanh Grand Cửa Lò): CONFLICT_REVERT_TO_ESTIMATED — Unresolved 1,658.9 m discrepancy between Official Muong Thanh embed (18.801348, 105.709884, zoomed-out !1d15107.7m inland viewport) and Wikidata Q111862660 (18.804464, 105.725296). OSM has 0 named Mường Thanh POIs in Cửa Lò (way/1202271596 at 119.9 m is an unnamed building=hotel), and Nominatim forward address ('232 Bình Minh, Cửa Lò') lands 3,188.1 m SE due to missing OSM house numbers along 5 km beachfront Đường Bình Minh. Cannot confirm exact hotel building identity with >=2 independent sources <=300 m.",
+        "KS#265 (Mường Thanh Luxury Hà Nam): CONFLICT_REVERT_TO_ESTIMATED — Massive 42,346.2 m (42.35 km) discrepancy between Official Muong Thanh embed (20.703956, 105.545966, zoomed-out !1d477715.8m landing in Xã Nật Sơn, Tỉnh Phú Thọ) and Wikidata Q111862705 (20.539480, 105.912960). Furthermore, live OSM geometry PROVES a directional contradiction: OSM Cầu Hồng Phú (way/167101322, center 20.541100, 105.910512) lies 312.1 m NORTHWEST of live DB coord — meaning live DB coord (20.539480) sits ~190 m SOUTH of Cầu Hồng Phú & Vòng Xoay Ga Phủ Lý in Châu Cầu (80.7-81.6 m from competing hotels River View and Inco 515.9), directly contradicting the official address 'Khu Đất phía Bắc Cầu Hồng Phú' (north bank / former Phường Quang Trung).",
+        "KS#233, #234, #245, #255, #260, #264: CONFIRMED_EXACT via triple independent corroboration — Official Muong Thanh embed + Wikidata QID agree within 22.5 m to 288.4 m (<=300 m) AND OSM Overpass/Nominatim confirm exact street, ward, and nearby building footprint.",
+        "KS#283 (Mường Thanh Luxury Sài Gòn): CONFIRMED_EXACT with zero conflict — Official zoomed-in embed (!1d1959.6m, 10.798352, 106.671284) corroborated independently by OSM Nominatim forward geocoding (193.3 m <=300 m), exact OSM corner intersection (Nguyễn Văn Trỗi 18.8 m x Nguyễn Trọng Tuyển 38.8 m), corner building way/1046150252 (23.9 m), and odd-number block bracketing (#235 at 301.9 m SE, #273 at 121.6 m S, opposite #144 at 74.8 m NW). Transparently notes missing Wikidata QID & named OSM hotel POI."
+      ]
+    },
+    "task_2_remaining_11_estimated_coords_audit": {
+      "total_audited": 11,
+      "proposed_upgrades_count": 0,
+      "remain_estimated_count": 11,
+      "remain_estimated_ids": [237, 244, 246, 249, 256, 259, 266, 268, 270, 272, 276],
+      "projected_post_wave2_public_coords": {
+        "public_exact_coords": 283,
+        "public_total": 296,
+        "public_exact_pct": 95.61,
+        "public_estimated_coords": 13,
+        "public_estimated_ids": [237, 244, 246, 249, 256, 257, 259, 265, 266, 268, 270, 272, 276]
+      }
+    },
+    "task_3_map_arch_landmarks_attribution_haversine": {
+      "production_map_library": "MapLibre GL JS v4.7.1 (3-Clause BSD, self-hosted at assets/vendor/maplibre/maplibre-gl.{js,css})",
+      "primary_tile_source": "OpenFreeMap Liberty vector style (https://tiles.openfreemap.org/styles/liberty)",
+      "fallback_tile_source": "OpenStreetMap Raster tiles (https://tile.openstreetmap.org/{z}/{x}/{y}.png)",
+      "leaflet_in_product_codebase": 0,
+      "leaflet_stale_references_repo_wide": 1,
+      "leaflet_stale_reference_location": "evidence/bc172/04_4roles_payment/roles_and_booking_gaps_audit.json:128 (historical audit artifact only; 0 files in booking_khach_san/, BookingOne_AI/, docs/, or evidence/bc177/)",
+      "critical_map_arch_gap_found": "booking_khach_san/hop-tac.php (lines 349-904) is the ONLY screen still using legacy Google Maps JS API + synthetic SVG grid fallback (#fallbackMapViewport, 7 hardcoded cities, 11 hardcoded places) with visible heading 'Google Maps' instead of MapLibre GL JS (BookingOneMap.initCoordinatePicker). Flagged for Wave 2 migration.",
+      "landmarks_41_status": "PASS (41/41 active, 41/41 valid VN coords, 0 accent-stripping mismatches, 40/41 Osm_Ref, 34/41 Wikidata_Qid, 41/41 externally referenced, 100% Bình Dương / Vũng Tàu / Đà Lạt tourist-name vs NQ 202/2025/QH15 DVHC preservation; 40/41 have 4-39 exact-coord hotels in default radius; #28 Nội Bài Airport honestly has 0 within 10 km, nearest is 16.04 km)",
+      "tile_attribution_compliance": "PASS (attributionControl: true everywhere, 0 CSS rules hiding .maplibregl-ctrl-attrib, live OpenFreeMap TileJSON & OSM fallback both provide required OSM credits)",
+      "nominatim_ttl_cache_readiness_w2_map_03": "NOT_YET_IMPLEMENTED (0 runtime Nominatim calls today -> 0 ToS violations, but W2-MAP-03 server-side TTL cache proxy & pluggable map-provider adapter still needed for Wave 2)",
+      "haversine_honesty_compliance": "PASS_WITH_MINOR_UI_POLISH (0 instances misrepresenting Haversine as road/driving distance; minor Wave 2 polish recommended on hotel-card.php visible '(đường chim bay)' suffix for touch devices, replacing road-style fa-route icon, and harmonizing technical 'Haversine' wording in khach-san.php with tim-kiem.php)"
+    }
+  },
+  "task_1_bc177_9_upgraded_hotels_audit": [
+    {
+      "Ma_Khach_San": 233,
+      "Ten_Khach_San": "Mường Thanh Holiday Hội An",
+      "Ten_Tinh_Thanh": "Hội An",
+      "Dia_Chi_Live_DB": "Khu Ô9, KĐT Phước Trạch - Phước Hải, Đường Âu Cơ, Phường Hội An Đông, Thành phố Đà Nẵng,Việt Nam",
+      "official_website": "https://booking.muongthanh.com/khach-san-muong-thanh-holiday-hoi-an",
+      "official_subsite": "https://holidayhoian.muongthanh.com/",
+      "live_db_state": {
+        "Vi_Do": 15.893084,
+        "Kinh_Do": 108.371475,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+        "Wikidata_Qid": "Q111862654",
+        "Nguon_Toa_Do": "Official Muong Thanh Embed + Wikidata Q111862654 + OSM Nominatim Reverse"
+      },
+      "old_pre_bc177_estimated_coord": [15.8801, 108.338],
+      "sources": {
+        "official_embed": {
+          "lat": 15.893084,
+          "lng": 108.371475,
+          "zoom_1d_m": 3837.3,
+          "place_label": "Muong Thanh Hoi An Hotel"
+        },
+        "wikidata": {
+          "qid": "Q111862654",
+          "label_en": "Muong Thanh Holiday Hoi An Hotel",
+          "lat": 15.893002,
+          "lng": 108.371721
+        },
+        "osm_overpass_and_api06": {
+          "named_muong_thanh_poi": null,
+          "nearest_building": "way/603196469 (building=yes, unnamed, 15.892534, 108.371966)",
+          "matching_street": "way/31064004 (Âu Cơ)",
+          "surrounding_corridor": "Between Victoria Hoi An Beach Resort (316.6 m), KOI Resort & Spa (320.5 m), and Golden Sands Resort (328.2 m) along Đường Âu Cơ / Cửa Đại beachfront"
+        },
+        "nominatim_reverse_zoom18": {
+          "osm_ref": "way/514065103",
+          "lat": 15.892899,
+          "lng": 108.37179,
+          "display_name": "Phường Hội An Đông, Hội An, Thành phố Đà Nẵng, 51320, Việt Nam",
+          "ward_match": true
+        },
+        "nominatim_forward_address": {
+          "matched": false,
+          "note": "OSM lacks house/lot numbering for Khu Ô9 KĐT Phước Trạch - Phước Hải"
+        }
+      },
+      "haversine_distances_m": {
+        "db_vs_official_embed_m": 0.1,
+        "db_vs_wikidata_m": 27.8,
+        "official_embed_vs_wikidata_m": 27.9,
+        "db_vs_osm_street_au_co_m": 78.1,
+        "db_vs_osm_building_m": 80.6,
+        "db_vs_nominatim_reverse_m": 39.5,
+        "db_vs_nominatim_forward_addr_m": null
+      },
+      "verdict": "CONFIRMED_EXACT",
+      "wave2_action": "KEEP_EXACT",
+      "rationale": "Official Muong Thanh embed and independent Wikidata entity Q111862654 agree within 27.9 m (<=300 m) inside Phường Hội An Đông directly adjacent to OSM Đường Âu Cơ (78.1 m) and building footprint way/603196469 (80.6 m), flanked by verified Âu Cơ beachfront resorts."
+    },
+    {
+      "Ma_Khach_San": 234,
+      "Ten_Khach_San": "Mường Thanh Luxury Sông Hàn",
+      "Ten_Tinh_Thanh": "Đà Nẵng",
+      "Dia_Chi_Live_DB": "115 Nguyễn Văn Linh, Phường Hải Châu, Thành phố Đà Nẵng, Việt Nam",
+      "official_website": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-song-han",
+      "official_subsite": "https://luxurysonghan.muongthanh.com/",
+      "live_db_state": {
+        "Vi_Do": 16.060492,
+        "Kinh_Do": 108.21669,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+        "Wikidata_Qid": "Q112004628",
+        "Nguon_Toa_Do": "Official Muong Thanh Embed + Wikidata Q112004628 + OSM Nominatim Reverse"
+      },
+      "old_pre_bc177_estimated_coord": [16.0544, 108.2022],
+      "sources": {
+        "official_embed": {
+          "lat": 16.060492,
+          "lng": 108.21669,
+          "zoom_1d_m": 285.0,
+          "place_label": "Khách sạn Mường Thanh Luxury Sông Hàn"
+        },
+        "wikidata": {
+          "qid": "Q112004628",
+          "label_en": "Muong Thanh Luxury Song Han Hotel",
+          "lat": 16.060612,
+          "lng": 108.21652
+        },
+        "osm_overpass_and_api06": {
+          "named_muong_thanh_poi": null,
+          "nearest_building": "way/1046775777 (building=yes, 16.060268, 108.216706)",
+          "matching_street": "Đường Nguyễn Văn Linh",
+          "housenumber_bracketing": "Dead-center between OSM #103 Nguyễn Văn Linh (Flóra Hotel, node/4611974790, 192.7 m E) and OSM #123 Nguyễn Văn Linh (node/6530479479, 81.3 m W) -> exact #115 odd-side block"
+        },
+        "nominatim_reverse_zoom18": {
+          "osm_ref": "node/728153491",
+          "lat": 16.060541,
+          "lng": 108.216575,
+          "display_name": "Đường Nguyễn Văn Linh, Tổ dân phố 50 Nam Dương, Phường Hải Châu, Thành phố Đà Nẵng, 02363, Việt Nam",
+          "street_match": true,
+          "ward_match": true
+        },
+        "nominatim_forward_address": {
+          "matched": true,
+          "osm_ref": "way/695506825",
+          "lat": 16.060525,
+          "lng": 108.21557,
+          "display_name": "Đường Nguyễn Văn Linh, Tổ dân phố 50 Nam Dương, Phường Hải Châu, Thành phố Đà Nẵng"
+        }
+      },
+      "haversine_distances_m": {
+        "db_vs_official_embed_m": 0.0,
+        "db_vs_wikidata_m": 22.5,
+        "official_embed_vs_wikidata_m": 22.6,
+        "db_vs_osm_building_m": 24.9,
+        "db_vs_nominatim_reverse_m": 13.5,
+        "db_vs_nominatim_forward_addr_m": 119.7
+      },
+      "verdict": "CONFIRMED_EXACT",
+      "wave2_action": "KEEP_EXACT",
+      "rationale": "Building-zoom Official embed (!1d285m) and Wikidata Q112004628 agree within 22.5 m; OSM building footprint is 24.9 m away; OSM housenumbers #103 (192.7 m E) and #123 (81.3 m W) bracket #115 Nguyễn Văn Linh exactly; Nominatim reverse & forward both match Đường Nguyễn Văn Linh, Phường Hải Châu."
+    },
+    {
+      "Ma_Khach_San": 245,
+      "Ten_Khach_San": "Mường Thanh Grand Nha Trang",
+      "Ten_Tinh_Thanh": "Nha Trang",
+      "Dia_Chi_Live_DB": "Số 6 Dương Hiến Quyền, phường Bắc Nha Trang, tỉnh Khánh Hòa, Việt Nam",
+      "official_website": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-nha-trang",
+      "official_subsite": "https://grandnhatrang.muongthanh.com/",
+      "live_db_state": {
+        "Vi_Do": 12.2901,
+        "Kinh_Do": 109.205,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+        "Wikidata_Qid": "Q117326071",
+        "Nguon_Toa_Do": "Wikidata Q117326071 + Official Muong Thanh Embed + OSM Nominatim Street Match"
+      },
+      "old_pre_bc177_estimated_coord": [12.2388, 109.1967],
+      "sources": {
+        "official_embed": {
+          "lat": 12.29033,
+          "lng": 109.203356,
+          "zoom_1d_m": 3898.4,
+          "place_label": "Mường Thanh Grand Nha Trang Hotel"
+        },
+        "wikidata": {
+          "qid": "Q117326071",
+          "label_en": "Muong Thanh Grand Nha Trang Hotel",
+          "lat": 12.2901,
+          "lng": 109.205
+        },
+        "osm_overpass_and_api06": {
+          "named_muong_thanh_poi": null,
+          "nearest_building": "way/475310427 (building=yes, building:levels=20 high-rise tower at 12.290351, 109.205546)",
+          "matching_street": "way/1244168533 & way/1356597154 (Dương Hiến Quyền)"
+        },
+        "nominatim_reverse_zoom18": {
+          "osm_ref": "way/1244168533",
+          "lat": 12.290188,
+          "lng": 109.204954,
+          "display_name": "Duơng Hiến Quyền, Phường Bắc Nha Trang, Nha Trang, Khánh Hòa, 57124, Việt Nam",
+          "street_match": true,
+          "ward_match": true
+        },
+        "nominatim_forward_address": {
+          "matched": true,
+          "osm_ref": "way/1356597154",
+          "lat": 12.289916,
+          "lng": 109.205677,
+          "display_name": "Dương Hiến Quyền, Phường Bắc Nha Trang, Nha Trang, Tỉnh Khánh Hòa, Việt Nam"
+        }
+      },
+      "haversine_distances_m": {
+        "db_vs_official_embed_m": 180.4,
+        "db_vs_wikidata_m": 0.0,
+        "official_embed_vs_wikidata_m": 180.4,
+        "db_vs_osm_20floor_building_m": 65.6,
+        "db_vs_nominatim_reverse_m": 11.0,
+        "db_vs_nominatim_forward_addr_m": 76.3
+      },
+      "verdict": "CONFIRMED_EXACT",
+      "wave2_action": "KEEP_EXACT",
+      "rationale": "Wikidata Q117326071 and Official Muong Thanh embed agree within 180.4 m (<=300 m); OSM Overpass identifies a 20-story high-rise footprint (way/475310427) just 65.6 m away; Nominatim reverse (11.0 m) and forward (76.3 m) match Dương Hiến Quyền, Phường Bắc Nha Trang."
+    },
+    {
+      "Ma_Khach_San": 255,
+      "Ten_Khach_San": "Mường Thanh Cửa Đông",
+      "Ten_Tinh_Thanh": "Vinh",
+      "Dia_Chi_Live_DB": "Số 167, Đường Nguyễn Phong Sắc, Phường Trường Vinh, Tỉnh Nghệ An, Việt Nam",
+      "official_website": "https://booking.muongthanh.com/khach-san-muong-thanh-cua-dong",
+      "official_subsite": "https://cuadong.muongthanh.com/",
+      "live_db_state": {
+        "Vi_Do": 18.68618,
+        "Kinh_Do": 105.69982,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+        "Wikidata_Qid": "Q112004346",
+        "Nguon_Toa_Do": "Wikidata Q112004346 + Official Muong Thanh Embed + OSM Nominatim Reverse"
+      },
+      "old_pre_bc177_estimated_coord": [18.6796, 105.6813],
+      "sources": {
+        "official_embed": {
+          "lat": 18.685959,
+          "lng": 105.697092,
+          "zoom_1d_m": 3779.5,
+          "place_label": "Khách sạn Mường Thanh Cửa Đông"
+        },
+        "wikidata": {
+          "qid": "Q112004346",
+          "label_en": "Muong Thanh Cua Dong Hotel",
+          "lat": 18.68618,
+          "lng": 105.69982
+        },
+        "osm_overpass_and_api06": {
+          "named_muong_thanh_poi": null,
+          "nearest_building": "way/1043696957 (building=yes, 111.5 m) adjacent to hospital (way/1226053995, 100.4 m) & university (way/1536841061, 101.6 m) at Cầu Kênh Bắc (92.3 m)",
+          "matching_street": "way/1184793360 & way/1451902708 (Đường Nguyễn Phong Sắc)"
+        },
+        "nominatim_reverse_zoom18": {
+          "osm_ref": "way/1184793360",
+          "lat": 18.686086,
+          "lng": 105.699983,
+          "display_name": "Đường Nguyễn Phong Sắc, Phường Trường Vinh, Tỉnh Nghệ An, Việt Nam",
+          "street_match": true,
+          "ward_match": true
+        },
+        "nominatim_forward_address": {
+          "matched": true,
+          "osm_ref": "way/1451902708",
+          "lat": 18.686676,
+          "lng": 105.700315,
+          "display_name": "Đường Nguyễn Phong Sắc, Phường Vinh Phú, Tỉnh Nghệ An, Việt Nam"
+        }
+      },
+      "haversine_distances_m": {
+        "db_vs_official_embed_m": 288.4,
+        "db_vs_wikidata_m": 0.0,
+        "official_embed_vs_wikidata_m": 288.4,
+        "db_vs_osm_building_m": 111.5,
+        "db_vs_nominatim_reverse_m": 20.1,
+        "db_vs_nominatim_forward_addr_m": 75.8
+      },
+      "verdict": "CONFIRMED_EXACT",
+      "wave2_action": "KEEP_EXACT",
+      "rationale": "Wikidata Q112004346 and Official Muong Thanh embed agree within 288.4 m (<=300 m); Nominatim reverse (20.1 m) and forward (75.8 m) land directly on Đường Nguyễn Phong Sắc, Phường Trường Vinh next to Bệnh viện Đa khoa Cửa Đông & ĐH Y Khoa Vinh."
+    },
+    {
+      "Ma_Khach_San": 257,
+      "Ten_Khach_San": "Mường Thanh Grand Cửa Lò",
+      "Ten_Tinh_Thanh": "Vinh",
+      "Dia_Chi_Live_DB": "Số 232, Đường Bình Minh, Phường Cửa Lò, Tỉnh Nghệ An, Việt Nam",
+      "official_website": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-cua-lo",
+      "official_subsite": "https://grandcualo.muongthanh.com/",
+      "live_db_state": {
+        "Vi_Do": 18.804464,
+        "Kinh_Do": 105.725296,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+        "Wikidata_Qid": "Q111862660",
+        "Nguon_Toa_Do": "Wikidata Q111862660 + OSM Nominatim Reverse Street Verification"
+      },
+      "old_pre_bc177_estimated_coord": [18.6796, 105.6813],
+      "sources": {
+        "official_embed": {
+          "lat": 18.801348,
+          "lng": 105.709884,
+          "zoom_1d_m": 15107.7,
+          "place_label": "Mường Thanh Cửa lò",
+          "nominatim_reverse_embed": "Phường Cửa Lò, Tỉnh Nghệ An, 43212, Việt Nam (1.66 km inland from beachfront Đường Bình Minh — zoomed-out 15.1 km viewport center)"
+        },
+        "wikidata": {
+          "qid": "Q111862660",
+          "label_en": "Muong Thanh Grand Cua Lo Hotel",
+          "lat": 18.804464,
+          "lng": 105.725296
+        },
+        "osm_overpass_and_api06": {
+          "named_muong_thanh_poi": null,
+          "nearest_building": "way/1202271596 (building=hotel, UNNAMED, 47.1m x 51.6m at 18.805043, 105.724335, 119.9 m NW)",
+          "matching_street": "way/864852617 (Bình Minh, 28.8 m); nearby cross-streets Nguyễn Thức Tự (92.5 m), Đinh Hồng Phiên (189.3 m), Sào Nam (205.0 m)",
+          "quang_truong_binh_minh_distance_m": 903.3
+        },
+        "nominatim_reverse_zoom18": {
+          "osm_ref": "way/864852617",
+          "lat": 18.804514,
+          "lng": 105.725381,
+          "display_name": "Bình Minh, Phường Cửa Lò, Tỉnh Nghệ An, 43212, Việt Nam",
+          "street_match": true,
+          "ward_match": true
+        },
+        "nominatim_forward_address": {
+          "matched": true,
+          "osm_ref": "way/866554586",
+          "lat": 18.781621,
+          "lng": 105.7436,
+          "display_name": "Bình Minh, Phường Cửa Lò, Tỉnh Nghệ An, 43212, Việt Nam (no house numbers mapped in OSM along 5 km beachfront avenue)"
+        }
+      },
+      "haversine_distances_m": {
+        "db_vs_official_embed_m": 1658.9,
+        "db_vs_wikidata_m": 0.0,
+        "official_embed_vs_wikidata_m": 1658.9,
+        "db_vs_osm_unnamed_hotel_building_m": 119.9,
+        "db_vs_osm_street_binh_minh_m": 28.8,
+        "db_vs_nominatim_reverse_m": 10.6,
+        "db_vs_nominatim_forward_addr_m": 3188.1
+      },
+      "verdict": "CONFLICT_REVERT_TO_ESTIMATED",
+      "wave2_action": "REVERT_TO_ESTIMATED_FLAG",
+      "wave2_recommended_db_values": {
+        "Toa_Do_Uoc_Luong": 1,
+        "Muc_Do_Chinh_Xac_Toa_Do": "phuong_xa",
+        "Vi_Do_keep_ward_level": 18.804464,
+        "Kinh_Do_keep_ward_level": 105.725296,
+        "Nguon_Toa_Do": "Wikidata Q111862660 (Unresolved 1,658.9m conflict vs official embed; 0 named OSM POI -> flagged estimated)",
+        "rationale_keeping_cua_lo_coord_with_flag_1": "Keeping (18.804464, 105.725296) with Toa_Do_Uoc_Luong=1 & Muc_Do_Chinh_Xac_Toa_Do='phuong_xa' keeps the visual area pin on Cửa Lò beachfront (avoiding a 14.6 km Vinh-city regression) while honestly suppressing Haversine km badges, excluding it from strict landmark radius filters, and routing Google Maps directions by street address ('Số 232, Đường Bình Minh, Phường Cửa Lò')."
+      },
+      "rationale": "FAILS multi-source <=300 m confirmation bar: Official Muong Thanh embed (both booking.muongthanh.com and grandcualo.muongthanh.com) disagrees with Wikidata Q111862660 by 1,658.9 m (inland viewport center). OSM has 0 named Mường Thanh POIs along Đường Bình Minh (way/1202271596 is unnamed and cannot be proven to be #232 rather than another Cửa Lò beachfront hotel), and Nominatim forward geocoding lands 3,188.1 m SE. Only 1 hotel-pin source exists with an unresolved 1.66 km conflict -> MUST honestly revert Toa_Do_Uoc_Luong = 1 in Wave 2."
+    },
+    {
+      "Ma_Khach_San": 260,
+      "Ten_Khach_San": "Mường Thanh Holiday Con Cuông",
+      "Ten_Tinh_Thanh": "Vinh",
+      "Dia_Chi_Live_DB": "Thôn Lam Sơn, xã Con Cuông, Tỉnh Nghệ An, Việt Nam",
+      "official_website": "https://booking.muongthanh.com/khach-san-muong-thanh-holiday-con-cuong",
+      "official_subsite": "https://holidayconcuong.muongthanh.com/",
+      "live_db_state": {
+        "Vi_Do": 19.04852,
+        "Kinh_Do": 104.88727,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+        "Wikidata_Qid": "Q112004373",
+        "Nguon_Toa_Do": "Wikidata Q112004373 + Official Muong Thanh Embed + OSM Nominatim Reverse"
+      },
+      "old_pre_bc177_estimated_coord": [18.6796, 105.6813],
+      "sources": {
+        "official_embed": {
+          "lat": 19.049351,
+          "lng": 104.885283,
+          "zoom_1d_m": 3771.3,
+          "place_label": "Khách sạn Mường Thanh Con Cuông"
+        },
+        "wikidata": {
+          "qid": "Q112004373",
+          "label_en": "Muong Thanh Holiday Con Cuong Hotel",
+          "lat": 19.04852,
+          "lng": 104.88727
+        },
+        "osm_overpass_and_api06": {
+          "named_muong_thanh_poi": null,
+          "nearest_building": "way/969818550 (building=yes, 19.048523, 104.887860)",
+          "matching_street": "way/477535156 (Quốc lộ 7, Xã Con Cuông)"
+        },
+        "nominatim_reverse_zoom18": {
+          "osm_ref": "way/477535156",
+          "lat": 19.048486,
+          "lng": 104.887226,
+          "display_name": "Quốc lộ 7, Xã Con Cuông, Tỉnh Nghệ An, Việt Nam",
+          "ward_match": true
+        },
+        "nominatim_forward_address": {
+          "matched": false,
+          "note": "Rural hamlet Thôn Lam Sơn is not indexed in Nominatim"
+        }
+      },
+      "haversine_distances_m": {
+        "db_vs_official_embed_m": 228.4,
+        "db_vs_wikidata_m": 0.0,
+        "official_embed_vs_wikidata_m": 228.4,
+        "db_vs_osm_building_m": 62.0,
+        "db_vs_nominatim_reverse_m": 6.0,
+        "db_vs_nominatim_forward_addr_m": null
+      },
+      "verdict": "CONFIRMED_EXACT",
+      "wave2_action": "KEEP_EXACT",
+      "rationale": "Wikidata Q112004373 and Official Muong Thanh embed agree within 228.4 m (<=300 m) inside Xã Con Cuông along Quốc lộ 7, corroborated by OSM building footprint way/969818550 (62.0 m) and fixing a 93.08 km Vinh-centroid error."
+    },
+    {
+      "Ma_Khach_San": 264,
+      "Ten_Khach_San": "Mường Thanh Vinh",
+      "Ten_Tinh_Thanh": "Vinh",
+      "Dia_Chi_Live_DB": "Số 1 Phan Bội Châu, Phường Vinh Hưng, tỉnh Nghệ An, Việt Nam",
+      "official_website": "https://booking.muongthanh.com/khach-san-muong-thanh-vinh",
+      "official_subsite": "https://vinh.muongthanh.com/",
+      "live_db_state": {
+        "Vi_Do": 18.687831,
+        "Kinh_Do": 105.666319,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+        "Wikidata_Qid": "Q112004351",
+        "Nguon_Toa_Do": "Official Muong Thanh Embed + Wikidata Q112004351 + OSM Nominatim Reverse"
+      },
+      "old_pre_bc177_estimated_coord": [18.6796, 105.6813],
+      "sources": {
+        "official_embed": {
+          "lat": 18.687831,
+          "lng": 105.666319,
+          "zoom_1d_m": 60471.5,
+          "place_label": "Mường Thanh Vinh"
+        },
+        "wikidata": {
+          "qid": "Q112004351",
+          "label_en": "Muong Thanh Vinh Hotel",
+          "lat": 18.68766,
+          "lng": 105.66617
+        },
+        "osm_overpass_and_api06": {
+          "named_muong_thanh_poi": null,
+          "matching_street": "way/1374083302 (Phan Bội Châu) at intersection with Lê Ninh (Ga Vinh corner — exact #1 Phan Bội Châu)"
+        },
+        "nominatim_reverse_zoom18": {
+          "osm_ref": "way/1374083302",
+          "lat": 18.687552,
+          "lng": 105.666287,
+          "display_name": "Phan Bội Châu, Khối 3 Quán Bàu, Phường Vinh Hưng, Tỉnh Nghệ An, Việt Nam",
+          "street_match": true,
+          "ward_match": true
+        },
+        "nominatim_forward_address": {
+          "matched": true,
+          "osm_ref": "way/37725350",
+          "lat": 18.687118,
+          "lng": 105.670653,
+          "display_name": "Phan Bội Châu, Khối 2 Quán Bàu, Phường Vinh Hưng, Tỉnh Nghệ An, Việt Nam (street midpoint, no house numbers)"
+        }
+      },
+      "haversine_distances_m": {
+        "db_vs_official_embed_m": 0.0,
+        "db_vs_wikidata_m": 24.7,
+        "official_embed_vs_wikidata_m": 24.7,
+        "db_vs_nominatim_reverse_m": 31.3,
+        "db_vs_nominatim_forward_addr_m": 463.4
+      },
+      "verdict": "CONFIRMED_EXACT",
+      "wave2_action": "KEEP_EXACT",
+      "rationale": "Official Muong Thanh embed and Wikidata Q112004351 agree within 24.7 m (<=300 m) right at the Phan Bội Châu x Lê Ninh corner (#1 Phan Bội Châu); Nominatim reverse matches Phan Bội Châu, Quán Bàu, Phường Vinh Hưng at 31.3 m."
+    },
+    {
+      "Ma_Khach_San": 265,
+      "Ten_Khach_San": "Mường Thanh Luxury Hà Nam",
+      "Ten_Tinh_Thanh": "Ninh Bình",
+      "Dia_Chi_Live_DB": "Khu Đất phía Bắc Cầu Hồng Phú, Phường Phủ Lý, Tỉnh Ninh Bình, Việt Nam",
+      "official_website": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-ha-nam",
+      "official_subsite": "https://luxuryhanam.muongthanh.com/",
+      "live_db_state": {
+        "Vi_Do": 20.53948,
+        "Kinh_Do": 105.91296,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+        "Wikidata_Qid": "Q111862705",
+        "Nguon_Toa_Do": "Wikidata Q111862705 + OSM Nominatim Reverse Street Verification"
+      },
+      "old_pre_bc177_estimated_coord": [20.2506, 105.9745],
+      "sources": {
+        "official_embed": {
+          "lat": 20.703956,
+          "lng": 105.545966,
+          "zoom_1d_m": 477715.8,
+          "place_label": "Khách sạn Mường Thanh Luxury Hà Nam",
+          "nominatim_reverse_embed": "Xã Nật Sơn, Tỉnh Phú Thọ, Việt Nam (corrupted 477.7 km zoomed-out viewport center 42.35 km NW of Phủ Lý!)"
+        },
+        "wikidata": {
+          "qid": "Q111862705",
+          "label_en": "Muong Thanh Luxury Ha Nam",
+          "lat": 20.53948,
+          "lng": 105.91296
+        },
+        "osm_overpass_and_api06": {
+          "named_muong_thanh_poi": null,
+          "cau_hong_phu_bridge": {
+            "osm_ref": "way/167101322",
+            "center_lat": 20.5411,
+            "center_lng": 105.910512,
+            "west_end": [20.540994, 105.909498],
+            "east_end": [20.541265, 105.911953],
+            "dist_from_db_m": 312.1,
+            "directional_contradiction": "Cầu Hồng Phú sits at latitude 20.5410-20.5413 (NORTH of DB coord 20.53948!). Live DB coord lies ~190 m SOUTH of Cầu Hồng Phú & Vòng Xoay Ga Phủ Lý (20.5413), directly contradicting official address 'Khu Đất phía Bắc Cầu Hồng Phú'!"
+          },
+          "competing_hotels_at_db_coord": [
+            "node/12347790940 River View Hotel (20.539755, 105.912243 — 80.7 m away)",
+            "node/5444713422 Inco 515.9 Hotel (20.539103, 105.912288 — 81.6 m away)"
+          ]
+        },
+        "nominatim_reverse_zoom18": {
+          "osm_ref": "way/39998149",
+          "lat": 20.539473,
+          "lng": 105.91272,
+          "display_name": "Đường Lê Hoàn, Châu Cầu, Phường Phủ Lý, Tỉnh Ninh Bình, Việt Nam",
+          "ward_or_subarea_mismatch": "Lands in Châu Cầu (SOUTH of Cầu Hồng Phú / Vòng Xoay Ga Phủ Lý), whereas official pre-2025 address is 'Khu đất phía Bắc cầu Hồng Phú, Phường Quang Trung, TP. Phủ Lý'"
+        },
+        "nominatim_forward_address": {
+          "matched": false,
+          "note": "No OSM POI or address match for 'Mường Thanh Luxury Hà Nam, Phủ Lý'"
+        }
+      },
+      "haversine_distances_m": {
+        "db_vs_official_embed_m": 42346.2,
+        "db_vs_wikidata_m": 0.0,
+        "official_embed_vs_wikidata_m": 42346.2,
+        "db_vs_osm_cau_hong_phu_bridge_m": 312.1,
+        "db_vs_nominatim_reverse_m": 25.0,
+        "db_vs_nominatim_forward_addr_m": null
+      },
+      "verdict": "CONFLICT_REVERT_TO_ESTIMATED",
+      "wave2_action": "REVERT_TO_ESTIMATED_FLAG",
+      "wave2_recommended_db_values": {
+        "Toa_Do_Uoc_Luong": 1,
+        "Muc_Do_Chinh_Xac_Toa_Do": "phuong_xa",
+        "Vi_Do_keep_ward_level": 20.53948,
+        "Kinh_Do_keep_ward_level": 105.91296,
+        "Nguon_Toa_Do": "Wikidata Q111862705 (42.35 km conflict vs official embed + 312m SE / south side of OSM Cầu Hồng Phú -> flagged estimated)",
+        "rationale_keeping_phu_ly_coord_with_flag_1": "Keeping Phủ Lý area coord (20.539480, 105.912960) with Toa_Do_Uoc_Luong=1 & Muc_Do_Chinh_Xac_Toa_Do='phuong_xa' avoids regressing 32.76 km back to Ninh Bình city while honestly marking coordinates as estimated (hiding Haversine km, excluding from strict landmark radius, and sending Google Maps directions by real street address 'Khu Đất phía Bắc Cầu Hồng Phú, Phường Phủ Lý')."
+      },
+      "rationale": "DOUBLE FAILURE: (1) Massive 42,346.2 m conflict between Official Muong Thanh embed (Xã Nật Sơn, Phú Thọ) and Wikidata Q111862705 with 0 named OSM hotel POI; AND (2) OSM geometry proves live DB coord (20.539480, 105.912960) is 312.1 m SOUTHEAST (on the SOUTH side, in Châu Cầu next to Inco 515.9 & River View hotels) of OSM Cầu Hồng Phú (way/167101322, 20.541100, 105.910512), contradicting official address 'Khu Đất phía Bắc Cầu Hồng Phú'. MUST revert Toa_Do_Uoc_Luong = 1 in Wave 2."
+    },
+    {
+      "Ma_Khach_San": 283,
+      "Ten_Khach_San": "Mường Thanh Luxury Sài Gòn",
+      "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+      "Dia_Chi_Live_DB": "Số 261C, Đường Nguyễn Văn Trỗi, Phường Phú Nhuận, TP Hồ Chí Minh, Việt Nam",
+      "official_website": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-sai-gon",
+      "official_subsite": "https://luxurysaigon.muongthanh.com/",
+      "live_db_state": {
+        "Vi_Do": 10.798352,
+        "Kinh_Do": 106.671284,
+        "Toa_Do_Uoc_Luong": 0,
+        "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+        "Wikidata_Qid": null,
+        "Nguon_Toa_Do": "Official Muong Thanh Embed + OSM Nominatim Reverse Street Verification"
+      },
+      "old_pre_bc177_estimated_coord": [10.7769, 106.7009],
+      "sources": {
+        "official_embed": {
+          "lat": 10.798352,
+          "lng": 106.671284,
+          "zoom_1d_m": 1959.6,
+          "place_label": "Khách sạn Mường Thanh Luxury Sài Gòn"
+        },
+        "wikidata": {
+          "qid": null,
+          "note": "No Wikidata entity exists for Mường Thanh Luxury Sài Gòn"
+        },
+        "osm_overpass_and_api06": {
+          "named_muong_thanh_poi": null,
+          "nearest_corner_building": "way/1046150252 (20.3m x 26.0m at 10.798255, 106.671480, 23.9 m SE) & way/1046150432 (15.9 m)",
+          "exact_intersection_match": "way/864549476 Nguyễn Văn Trỗi (18.8 m) x way/220971019 Nguyễn Trọng Tuyển (38.8 m) — matches official location 'mũi tàu / ngã ba Nguyễn Văn Trỗi – Nguyễn Trọng Tuyển'",
+          "housenumber_bracketing": "Bracketed cleanly on Nguyễn Văn Trỗi between OSM #235 (Eastin Grand, way/262966596, 301.9 m SE) and OSM #273 (Viện Y Dược học Dân tộc, way/358051927, 121.6 m S), directly across from #144 (Vissai Saigon, way/196546231, 74.8 m NW) and 59.8 m W of #250 Nguyễn Trọng Tuyển (way/500848732)"
+        },
+        "nominatim_reverse_zoom18": {
+          "osm_ref": "node/6284329386",
+          "lat": 10.79826,
+          "lng": 106.671209,
+          "display_name": "Đường Nguyễn Văn Trỗi, Khu phố 1, Phường Phú Nhuận, Thành phố Hồ Chí Minh, 72221, Việt Nam",
+          "street_match": true,
+          "ward_match": true
+        },
+        "nominatim_forward_address": {
+          "matched": true,
+          "osm_ref": "way/864549476",
+          "lat": 10.799108,
+          "lng": 106.66969,
+          "display_name": "Nguyễn Văn Trỗi, Khu phố 1, Phường Phú Nhuận, Thành phố Hồ Chí Minh, 72221, Việt Nam"
+        }
+      },
+      "haversine_distances_m": {
+        "db_vs_official_embed_m": 0.0,
+        "db_vs_wikidata_m": null,
+        "db_vs_osm_nguyen_van_troi_m": 18.8,
+        "db_vs_osm_nguyen_trong_tuyen_m": 38.8,
+        "db_vs_osm_corner_building_m": 23.9,
+        "db_vs_nominatim_reverse_m": 13.1,
+        "db_vs_nominatim_forward_addr_m": 193.3
+      },
+      "verdict": "CONFIRMED_EXACT",
+      "wave2_action": "KEEP_EXACT",
+      "non_blocking_note": "No Wikidata QID or named OSM hotel node exists yet; coordinate is locked within <=193.3 m with zero conflict by zoomed-in Official Embed + OSM Nominatim forward + exact street-corner geometry (Nguyễn Văn Trỗi x Nguyễn Trọng Tuyển) + OSM odd-number block bracketing (#235 to #273)."
+    }
+  ],
+  "task_2_remaining_11_estimated_hotels_audit": [
+    {
+      "Ma_Khach_San": 237,
+      "Ten_Khach_San": "Mường Thanh Luxury Điện Biên",
+      "Dia_Chi": "Tổ dân phố 2, Phường Điện Biên Phủ, Tỉnh Điện Biên, Việt Nam",
+      "live_db_coord": [21.386, 103.023],
+      "official_embed": null,
+      "wikidata": null,
+      "osm_overpass_result": "0 matching POIs (OSM node/4369429494 is sister property Mường Thanh Holiday Điện Biên Phủ at 514 Đường 7 Tháng 5 = KS#236)",
+      "verdict": "REMAIN_ESTIMATED",
+      "reason": "0 independent coordinate sources exist."
+    },
+    {
+      "Ma_Khach_San": 244,
+      "Ten_Khach_San": "Mường Thanh Luxury Xuân Thành",
+      "Dia_Chi": "Thôn Thành Vân, xã Tiên Điền, tỉnh Hà Tĩnh, Việt Nam",
+      "live_db_coord": [18.3428, 105.9057],
+      "official_embed": {
+        "lat": 18.629977,
+        "lng": 105.808893,
+        "zoom_1d_m": 3780.8
+      },
+      "wikidata": null,
+      "osm_overpass_result": "0 hotels or Mường Thanh POIs within 3.5 km of (18.6300, 105.8089)",
+      "verdict": "REMAIN_ESTIMATED",
+      "reason": "Single source only (official embed); no Wikidata entity, no OSM POI, no street name in OSM to corroborate <=300 m."
+    },
+    {
+      "Ma_Khach_San": 246,
+      "Ten_Khach_San": "Mường Thanh Luxury Khánh Hòa",
+      "Dia_Chi": "Khu 1 - Khu dân cư Cồn Tân Lập, Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam",
+      "live_db_coord": [12.2388, 109.1967],
+      "official_embed": {
+        "lat": 12.247787,
+        "lng": 109.186643,
+        "zoom_1d_m": 15596.0,
+        "rejected": "Zoomed-out 15.6 km viewport shifted ~1.2 km west onto Bà Triệu / Hẻm 18 Thái Nguyên / Yersin (not Cồn Tân Lập / Trần Phú)"
+      },
+      "wikidata": null,
+      "osm_api06_result": "0 Mường Thanh POIs around Cồn Tân Lập (12.2530, 109.1965) or official embed",
+      "verdict": "REMAIN_ESTIMATED",
+      "reason": "Official embed is viewport-shifted ~1.2 km west; 0 Wikidata/OSM hotel POIs."
+    },
+    {
+      "Ma_Khach_San": 249,
+      "Ten_Khach_San": "Mường Thanh Lai Châu",
+      "Dia_Chi": "Số 113 Lê Duẩn, phường Tân Phong, tỉnh Lai Châu, Việt Nam",
+      "live_db_coord": [22.3964, 103.4582],
+      "official_embed": {
+        "lat": 22.39453,
+        "lng": 103.472811,
+        "zoom_1d_m": 3688.9
+      },
+      "wikidata": {
+        "qid": "Q117325940",
+        "lat": 22.3976,
+        "lng": 103.472
+      },
+      "official_vs_wikidata_m": 351.4,
+      "osm_api06_result": "0 named Mường Thanh POIs; nearest unnamed hotel node/4950010821 at 22.397965, 103.472045; roads within 300 m are Thanh Niên / Tô Hiến Thành / Chu Huy Mân (NOT Đường Lê Duẩn)",
+      "verdict": "REMAIN_ESTIMATED",
+      "reason": "Official embed and Wikidata Q117325940 disagree by 351.4 m (>300 m) and neither lands on Đường Lê Duẩn (#113 Lê Duẩn)."
+    },
+    {
+      "Ma_Khach_San": 256,
+      "Ten_Khach_San": "Mường Thanh Diễn Châu",
+      "Dia_Chi": "Khối 4, xã Diễn Châu, tỉnh Nghệ An, Việt Nam",
+      "live_db_coord": [18.6796, 105.6813],
+      "official_embed": {
+        "lat": null,
+        "lng": null,
+        "note": "Text-search iframe only (no embedded coordinates)"
+      },
+      "wikidata": {
+        "qid": "Q112004366",
+        "lat": 18.977512,
+        "lng": 105.601218
+      },
+      "osm_api06_result": "0 Mường Thanh POIs; 0 named streets within 300 m of Wikidata coord",
+      "verdict": "REMAIN_ESTIMATED",
+      "reason": "Single source only (Wikidata Q112004366); no official embed coords and no OSM POI/street corroboration."
+    },
+    {
+      "Ma_Khach_San": 259,
+      "Ten_Khach_San": "Mường Thanh Grand Phương Đông",
+      "Dia_Chi": "Số 2 Đường Trường Thi, Phường Trường Vinh, Tỉnh Nghệ An, Việt Nam",
+      "live_db_coord": [18.6796, 105.6813],
+      "official_embed": {
+        "lat": 18.66738,
+        "lng": 105.68426,
+        "zoom_1d_m": 1123.8
+      },
+      "wikidata": {
+        "qid": "Q112004343",
+        "lat": 18.66558,
+        "lng": 105.69029
+      },
+      "official_vs_wikidata_m": 666.0,
+      "osm_api06_result": "0 Mường Thanh / Phương Đông POIs; roads within 300 m are Lục Niên, Hoàng Danh Sưởng, Văn Thánh (neither pin hits Đường Trường Thi)",
+      "verdict": "REMAIN_ESTIMATED",
+      "reason": "666.0 m (>300 m) conflict between Official embed and Wikidata Q112004343, and neither reverse-geocodes onto Đường Trường Thi."
+    },
+    {
+      "Ma_Khach_San": 266,
+      "Ten_Khach_San": "Mường Thanh Luxury Ninh Bình",
+      "Dia_Chi": "Đường Đinh Tiên Hoàng, Tổ dân phố Ninh Khánh 3, Phường Hoa Lư, Tỉnh Ninh Bình",
+      "live_db_coord": [20.2506, 105.9745],
+      "official_embed": {
+        "lat": 20.284215,
+        "lng": 105.965991,
+        "zoom_1d_m": 4478.2
+      },
+      "wikidata": null,
+      "osm_api06_result": "0 Mường Thanh POIs; roads within 300 m are Phạm Ngọc Thạch, TTHCC Ninh Bình, Vạn Hạnh (NOT Đường Đinh Tiên Hoàng)",
+      "verdict": "REMAIN_ESTIMATED",
+      "reason": "Single source only (official embed); no Wikidata/OSM POI and ~480 m off OSM Đường Đinh Tiên Hoàng."
+    },
+    {
+      "Ma_Khach_San": 268,
+      "Ten_Khach_San": "Mường Thanh Grand Bãi Cháy",
+      "Dia_Chi": "Số 20, đường Hạ Long, Phường Bãi Cháy, Tỉnh Quảng Ninh, Việt Nam",
+      "live_db_coord": [20.9599, 107.0425],
+      "official_embed": {
+        "lat": 20.958312,
+        "lng": 106.988828,
+        "zoom_1d_m": 119227.4,
+        "rejected": "Zoomed-out 119.2 km viewport shifted 5.5 km west onto Đường Hoàng Quốc Việt"
+      },
+      "wikidata": null,
+      "osm_api06_result": "0 named Mường Thanh Grand Bãi Cháy POIs in Bãi Cháy cluster",
+      "verdict": "REMAIN_ESTIMATED",
+      "reason": "Official embed shifted 5.5 km west; 0 Wikidata/OSM hotel POIs."
+    },
+    {
+      "Ma_Khach_San": 270,
+      "Ten_Khach_San": "Mường Thanh Holiday Suối Mơ",
+      "Dia_Chi": "Tổ 7 khu 4, phường Bãi Cháy, tỉnh Quảng Ninh, Việt Nam",
+      "live_db_coord": [20.9599, 107.0425],
+      "official_embed": {
+        "lat": 20.95781,
+        "lng": 107.047316,
+        "zoom_1d_m": 14903.5
+      },
+      "wikidata": null,
+      "osm_api06_result": "0 named Mường Thanh Holiday Suối Mơ POIs (relation/19730969 is unnamed leisure=resort multipolygon)",
+      "verdict": "REMAIN_ESTIMATED",
+      "reason": "Single source zoomed-out embed (!1d14903m) in dense multi-property Mường Thanh Bãi Cháy cluster; no Wikidata or named OSM POI."
+    },
+    {
+      "Ma_Khach_San": 272,
+      "Ten_Khach_San": "Mường Thanh Luxury Hạ Long Centre II",
+      "Dia_Chi": "Khu 2 Đường Hạ Long, Phường Bãi Cháy, Tỉnh Quảng Ninh, Việt Nam",
+      "live_db_coord": [20.9599, 107.0425],
+      "official_embed": {
+        "lat": 20.955864,
+        "lng": 107.043801,
+        "zoom_1d_m": 3725.9,
+        "place_label": "Mường Thanh Luxury Ha Long Residence"
+      },
+      "wikidata": null,
+      "osm_api06_result": "OSM relation/19730970 is 'Khách sạn Mường Thanh Luxury Hạ Long Centre' (website .../ha-long-centre, 415.9 m east); 0 separate Centre II POI",
+      "verdict": "REMAIN_ESTIMATED",
+      "reason": "415.9 m (>300 m) offset from OSM relation/19730970 (Centre I) with no separate Centre II Wikidata or OSM POI."
+    },
+    {
+      "Ma_Khach_San": 276,
+      "Ten_Khach_San": "Mường Thanh Luxury Nhật Lệ",
+      "Dia_Chi": "Số 121, đường Trương Pháp, phường Đồng Hới, tỉnh Quảng Trị, Việt Nam",
+      "live_db_coord": [16.8163, 107.1003],
+      "official_embed": {
+        "lat": 17.50705,
+        "lng": 106.615054,
+        "zoom_1d_m": 3805.0,
+        "place_label": "Muong Thanh Nhat Le"
+      },
+      "wikidata": {
+        "qid": "Q117325931",
+        "lat": 17.4868,
+        "lng": 106.627
+      },
+      "official_vs_wikidata_m": 2583.6,
+      "osm_overpass_result": "OSM node/6447209434 is sister property 'Mường Thanh Holiday Quảng Trị' (119 Trương Pháp = KS#275) at 17.486359, 106.626811 (52.9 m from Wikidata Q117325931); 0 OSM POI at official embed (only Khách sạn Việt Lào 78.3 m away)",
+      "verdict": "REMAIN_ESTIMATED",
+      "reason": "Severe 2,583.6 m conflict between Official embed and Wikidata Q117325931 (which appears to collide with sister hotel KS#275 at 119 Trương Pháp)."
+    }
+  ],
+  "task_3_map_architecture_and_41_landmarks_audit": {
+    "maplibre_vs_leaflet_reconciliation": {
+      "authoritative_production_stack": {
+        "library": "MapLibre GL JS v4.7.1",
+        "license": "3-Clause BSD",
+        "hosting": "Self-hosted locally (zero external CDN script dependency)",
+        "local_files": [
+          "booking_khach_san/assets/vendor/maplibre/maplibre-gl.js",
+          "booking_khach_san/assets/vendor/maplibre/maplibre-gl.css",
+          "booking_khach_san/assets/js/bookingone-map.js",
+          "booking_khach_san/assets/css/map-tvlk.css"
+        ],
+        "tile_providers": {
+          "primary": "OpenFreeMap Liberty vector style (https://tiles.openfreemap.org/styles/liberty)",
+          "fallback": "OpenStreetMap Raster (https://tile.openstreetmap.org/{z}/{x}/{y}.png) auto-triggered on style error or 6.5 s load watchdog",
+          "carto_used": false,
+          "stadia_used": false
+        },
+        "csp_compatibility": "booking_khach_san/config/config.php:133,152-153 explicitly configures worker-src 'self' blob: and connect-src 'self' https: for MapLibre GL 4.7.1."
+      },
+      "leaflet_audit": {
+        "leaflet_files_in_booking_khach_san": 0,
+        "leaflet_script_or_css_tags": 0,
+        "leaflet_references_in_booking_khach_san": 0,
+        "leaflet_references_in_BookingOne_AI": 0,
+        "leaflet_references_in_docs": 0,
+        "leaflet_references_in_evidence_bc177": 0,
+        "stale_doc_references_found": [
+          {
+            "file": "evidence/bc172/04_4roles_payment/roles_and_booking_gaps_audit.json",
+            "line": 128,
+            "excerpt": "Leaflet interactive map with markers/filters; AI chat widget, recommendations, and price prediction endpoints wired into customer views.",
+            "severity": "INFO_HISTORICAL_ONLY",
+            "action": "Do NOT delete historical BC172 evidence; ensure all BC178+ docs, Wave 2 code comments, and thesis materials exclusively state 'MapLibre GL JS v4.7.1 (OpenFreeMap + OSM fallback)' — zero Leaflet references."
+          }
+        ],
+        "why_confusion_arose": "BC172 historical audit loosely called the interactive OSM map 'Leaflet' as a generic shorthand, and later narrative summaries carried that misnomer forward. The actual codebase has used self-hosted MapLibre GL JS v4.7.1 exclusively since BC87."
+      }
+    },
+    "screen_by_screen_map_inventory": [
+      {
+        "screen": "booking_khach_san/index.php",
+        "lines": "399, 402",
+        "components_included": ["includes/near-me-bar.php", "includes/destination-map-picker.php"],
+        "map_library_loaded": "MapLibre GL JS v4.7.1 (lazy-loaded on button click from assets/vendor/maplibre/)",
+        "status": "OK"
+      },
+      {
+        "screen": "booking_khach_san/tim-kiem.php",
+        "lines": "752, 895, 898, 1574-1575, 1644",
+        "components_included": ["assets/vendor/maplibre/maplibre-gl.{css,js}", "assets/js/bookingone-map.js (initListingMap)", "includes/destination-map-picker.php", "includes/near-me-bar.php"],
+        "map_library_loaded": "MapLibre GL JS v4.7.1",
+        "status": "OK"
+      },
+      {
+        "screen": "booking_khach_san/khach-san.php",
+        "lines": "619, 739, 742, 1352-1353, 1422",
+        "components_included": ["assets/vendor/maplibre/maplibre-gl.{css,js}", "assets/js/bookingone-map.js (initListingMap)", "includes/destination-map-picker.php", "includes/near-me-bar.php"],
+        "map_library_loaded": "MapLibre GL JS v4.7.1",
+        "status": "OK_WITH_MINOR_POLISH",
+        "note": "Lines 1156 & 1326 expose technical term 'Haversine' in visible customer UI; align with tim-kiem.php plain Vietnamese '(đường chim bay — không phải quãng đường đường bộ)'."
+      },
+      {
+        "screen": "booking_khach_san/chi-tiet-khach-san.php",
+        "lines": "861, 1214-1290",
+        "components_included": ["assets/vendor/maplibre/maplibre-gl.{css,js}", "assets/js/bookingone-map.js (initDetailMap)"],
+        "map_library_loaded": "MapLibre GL JS v4.7.1",
+        "external_link_only": "Google Maps Directions deep-link (https://www.google.com/maps/dir/?api=1&destination=...) — switches automatically from lat,lng to real street address when Toa_Do_Uoc_Luong=1",
+        "status": "OK"
+      },
+      {
+        "screen": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "816-835, 1124, 1534-1536",
+        "components_included": ["includes/destination-map-picker.php"],
+        "map_library_loaded": "MapLibre GL JS v4.7.1 (lazy-loaded via destination-map-picker.php)",
+        "status": "OK"
+      },
+      {
+        "screen": "booking_khach_san/hop-tac.php",
+        "lines": "24, 349-451, 552-907",
+        "components_included": ["Optional Google Maps JS API (maps.googleapis.com when GOOGLE_MAPS_API_KEY !== '')", "Synthetic SVG grid fallback (#fallbackMapViewport with 7 hardcoded CITY_CENTERS & 11 KNOWN_PLACES)"],
+        "map_library_loaded": "LEGACY_GOOGLE_MAPS_OR_FAKE_SVG_GRID (NOT MapLibre GL JS!)",
+        "status": "DEFECT_FLAGGED_FOR_WAVE2",
+        "defect_id": "DEF-BC178-MAP-01",
+        "details": "Only screen in the entire app not migrated to MapLibre GL JS! When GOOGLE_MAPS_API_KEY is empty (default local/academic setup), partner registration displays an empty blue SVG grid with linear interpolation over 7 hardcoded cities instead of real MapLibre street tiles, while still labeling the card 'Định vị & Chọn vị trí khách sạn trên Google Maps'. Wave 2 (bc178-w2-cust-search-map) should replace #fallbackMapViewport with BookingOneMap.initCoordinatePicker() (MapLibre GL JS + Vietnam GeoJSON boundary guard) while preserving optional Google Places upgrade if key exists."
+      },
+      {
+        "screen": "booking_khach_san/admin/khach-san/index.php",
+        "lines": "1333-1343, 1432-1433, 1819, 2892-2905",
+        "components_included": ["assets/vendor/maplibre/maplibre-gl.{css,js}", "assets/js/bookingone-map.js (initCoordinatePicker + Vietnam GeoJSON boundary check)", "Estimated-coordinate filter pill (W2-MAP-02 already wired)"],
+        "map_library_loaded": "MapLibre GL JS v4.7.1",
+        "status": "OK"
+      },
+      {
+        "screen": "booking_khach_san/admin/includes/ha-views/khach-san.php",
+        "lines": "200, 224, 326, 384-387, 938-955",
+        "components_included": ["assets/vendor/maplibre/maplibre-gl.{css,js}", "assets/js/bookingone-map.js (initCoordinatePicker + Vietnam GeoJSON boundary check)"],
+        "map_library_loaded": "MapLibre GL JS v4.7.1",
+        "status": "OK"
+      }
+    ],
+    "landmarks_41_audit": {
+      "table": "dia_danh_du_lich",
+      "total_rows": 41,
+      "active_rows": 41,
+      "valid_vietnam_bounds_count": 41,
+      "ten_khong_dau_exact_parity_count": 41,
+      "accent_insensitive_keywords_present_count": 41,
+      "osm_ref_count": 40,
+      "wikidata_qid_count": 34,
+      "externally_referenced_count": 41,
+      "zero_schema_or_data_defects": true,
+      "distribution_by_khu_vuc_du_lich": {
+        "TP. Hồ Chí Minh": 8,
+        "Hà Nội": 7,
+        "Đà Nẵng": 7,
+        "Bình Dương": 6,
+        "Vũng Tàu": 6,
+        "Đà Lạt": 6,
+        "Hồ Tràm": 1
+      },
+      "tourist_name_vs_dvhc_nq202_2025_preservation": {
+        "status": "PASS",
+        "dvhc_total_rows": 34,
+        "verified_destinations": [
+          {
+            "tourist_name": "Bình Dương",
+            "Ma_Tinh_Thanh": 77,
+            "Loai_Diem_Den": "diem_du_lich",
+            "Ma_DVHC": 2,
+            "Ten_DVHC": "TP. Hồ Chí Minh",
+            "Gom_Tu": "TP. Hồ Chí Minh, Bình Dương, Bà Rịa - Vũng Tàu",
+            "public_hotels": 20,
+            "landmarks": 6,
+            "aliases_in_search_destinations_php": ["bd", "binh duong", "binhduong", "thu dau mot", "thudaumot", "thuan an", "di an"],
+            "pure_city_guard_in_functions_php": true
+          },
+          {
+            "tourist_name": "Vũng Tàu",
+            "Ma_Tinh_Thanh": 6,
+            "Loai_Diem_Den": "diem_du_lich",
+            "Ma_DVHC": 2,
+            "Ten_DVHC": "TP. Hồ Chí Minh",
+            "Gom_Tu": "TP. Hồ Chí Minh, Bình Dương, Bà Rịa - Vũng Tàu",
+            "public_hotels": 34,
+            "landmarks": 7,
+            "aliases_in_search_destinations_php": ["vt", "vungtau", "ho tram", "hotram", "ba ria vung tau"],
+            "pure_city_guard_in_functions_php": true
+          },
+          {
+            "tourist_name": "Đà Lạt",
+            "Ma_Tinh_Thanh": 4,
+            "Loai_Diem_Den": "diem_du_lich",
+            "Ma_DVHC": 15,
+            "Ten_DVHC": "Lâm Đồng",
+            "Gom_Tu": "Lâm Đồng, Đắk Nông, Bình Thuận",
+            "public_hotels": 32,
+            "landmarks": 6,
+            "aliases_in_search_destinations_php": ["dl", "dalat"],
+            "pure_city_guard_in_functions_php": true
+          }
+        ]
+      },
+      "default_radius_hotel_coverage": {
+        "landmarks_with_ge_1_exact_hotel_in_default_radius": 40,
+        "landmarks_with_0_hotels_in_default_radius": [
+          {
+            "Ma_Dia_Danh": 28,
+            "Ma_Code": "HN_SAN_BAY_NOI_BAI",
+            "Ten_Dia_Danh": "Sân bay Quốc tế Nội Bài",
+            "Ban_Kinh_Mac_Dinh_Km": 10.0,
+            "nearest_public_exact_hotel": {
+              "Ma_Khach_San": 447,
+              "Ten_Khach_San": "L7 Hotels by Lotte West Lake Hanoi",
+              "haversine_km": 16.04
+            },
+            "note": "Honest catalog sparsity around Nội Bài airport (not a coordinate defect); user can widen radius selector to 20 km or see zero-result guidance."
+          }
+        ]
+      }
+    },
+    "tile_attribution_and_mobile_ux_audit": {
+      "attribution_compliance": {
+        "status": "PASS",
+        "maplibre_attribution_control_enabled": [
+          "booking_khach_san/assets/js/bookingone-map.js:83 (attributionControl: true)",
+          "booking_khach_san/includes/destination-map-picker.php:243 (attributionControl: true)"
+        ],
+        "css_hiding_attribution_rules_count": 0,
+        "live_openfreemap_tilejson_attribution": "<a href=\"https://openfreemap.org\" target=\"_blank\">OpenFreeMap</a> <a href=\"https://www.openmaptiles.org/\" target=\"_blank\">&copy; OpenMapTiles</a> Data from <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap</a>",
+        "osm_raster_fallback_attribution": "© OpenStreetMap contributors",
+        "carto_or_stadia_attribution_needed": false
+      },
+      "mobile_map_ux": {
+        "status": "PASS_WITH_MINOR_CSS_CLEANUP",
+        "verified_behaviors": [
+          "Fullscreen overlay <=992px with 100dvh + env(safe-area-inset-top/bottom) and body scroll lock (bookingone-map.js:71,547,561-563)",
+          "Touch-friendly destination-map-picker responsive column layout <=480px (destination-map-picker.php:24-28)",
+          "4:3 popup photo aspect-ratio with fallback icon on broken image (bookingone-map.js:56-58,406-415)"
+        ],
+        "minor_css_cleanup": "booking_khach_san/assets/css/map-tvlk.css:430-431 still specifies height: 100vh; width: 100vw; (subsequently overridden by JS-injected style 100dvh; width: 100%). Updating map-tvlk.css directly to 100dvh; width: 100% avoids pre-JS mobile viewport jump."
+      }
+    },
+    "nominatim_ttl_cache_readiness_w2_map_03": {
+      "current_runtime_nominatim_calls_in_webroot": 0,
+      "current_tos_violation_risk": "NONE (no uncached client/server calls currently exist)",
+      "current_limitations": [
+        "includes/near-me-bar.php uses browser navigator.geolocation -> passes generic 'Vị trí của tôi' without reverse-geocoded ward/district name; fallback dropdown has 9 hardcoded cities.",
+        "includes/destination-map-picker.php passes generic 'Vị trí đã ghim trên bản đồ' on map click without reverse-geocoding.",
+        "ajax/search-destinations.php searches local DB only (TINH_THANH, DIA_DANH_DU_LICH, KHACHSAN) without free-text street address geocoding fallback."
+      ],
+      "wave2_w2_map_03_recommended_architecture": {
+        "server_proxy_endpoint": "booking_khach_san/ajax/geocode-proxy.php (JSON, GET only, mode=reverse|search, strict VN bounding box [8-24, 102-110], countrycodes=vn)",
+        "local_ttl_cache": "File-based JSON cache under BookingOne/storage/cache/nominatim/ (SHA-256 keyed by rounded 4-decimal lat,lng or normalized query; TTL = 30 days; atomic write + size cap)",
+        "rate_limit_politeness": "File-locked global throttle enforcing >= 1.1 s interval between upstream Nominatim HTTP requests (<= 0.9 req/s, compliant with OSM Nominatim Usage Policy) + identifying User-Agent header 'BookingOne/1.0 (+academic-thesis-local)'",
+        "pluggable_provider_adapter": "Central config key MAP_TILE_PROVIDER (openfreemap | osm_raster | custom_style_url) and GEOCODE_PROVIDER (nominatim_cached | db_only | google_optional) in config/config.php -> injected cleanly into BookingOneMap without buying any paid API key."
+      }
+    },
+    "haversine_honesty_audit": {
+      "status": "PASS_WITH_MINOR_UI_POLISH",
+      "misrepresented_as_road_or_driving_distance_count": 0,
+      "verified_honesty_controls": [
+        "includes/functions.php:1499-1525: Only labels 'Khoảng cách đường bộ (Google Routes)' when real Google Routes API returns ROUTE_EXISTS; when GOOGLE_MAPS_API_KEY is empty (current setup), strictly outputs Loai_Khoang_Cach='straight_line' and Nhan_Loai_Khoang_Cach='Khoảng cách đường chim bay (Haversine)'.",
+        "BookingOne_AI/src/tinh_khoang_cach.py: explicitly computes great-circle Haversine (R=6371.0 km) and excludes Toa_Do_Uoc_Luong=1 from exact radius filtering.",
+        "tim-kiem.php:1316-1326,1548 & goi-y-khach-san.php:816-835,1535-1536 & chi-tiet-khach-san.php:1238-1241 & bookingone-map.js:512-513: explicitly state straight-line ('đường chim bay — không phải quãng đường đường bộ') and suppress distance badges entirely for Toa_Do_Uoc_Luong=1 hotels."
+      ],
+      "wave2_ui_polish_recommendations": [
+        {
+          "file": "booking_khach_san/includes/hotel-card.php",
+          "lines": "189-192",
+          "issue": "Visible card text reads 'Cách điểm đến X km' without '(đường chim bay)' (straight-line note is only in HTML title tooltip, inaccessible on mobile touchscreens), and uses road-style icon fa-route.",
+          "fix": "Append '(đường chim bay)' visibly when Loai_Khoang_Cach !== 'road' and swap fa-route -> fa-location-arrow or fa-compass."
+        },
+        {
+          "file": "booking_khach_san/khach-san.php",
+          "lines": "1156, 1326",
+          "issue": "Exposes technical algorithm name 'Haversine' in visible customer UI ('đường chim bay · Haversine'), inconsistent with tim-kiem.php ('đường chim bay — không phải quãng đường đường bộ').",
+          "fix": "Harmonize visible text to plain Vietnamese '(đường chim bay — không phải quãng đường đường bộ)' while keeping '(Haversine)' in title tooltip."
+        },
+        {
+          "file": "booking_khach_san/assets/js/bookingone-map.js & chi-tiet-khach-san.php & goi-y-khach-san.php",
+          "lines": "bookingone-map.js:254, chi-tiet-khach-san.php:1239, goi-y-khach-san.php:1536",
+          "issue": "Uses road-routing icon fa-route alongside straight-line text.",
+          "fix": "Swap fa-route -> fa-compass or fa-location-arrow whenever displaying straight-line Haversine distance."
+        }
+      ]
+    }
+  },
+  "wave2_action_handoff_summary": {
+    "bc178-w2-db-catalog": [
+      "Revert KS#257 (Mường Thanh Grand Cửa Lò) and KS#265 (Mường Thanh Luxury Hà Nam) to Toa_Do_Uoc_Luong = 1, Muc_Do_Chinh_Xac_Toa_Do = 'phuong_xa' with transparent conflict notes in Nguon_Toa_Do (keeping ward-level Cửa Lò / Phủ Lý pins to avoid 14.6-32.8 km city-centroid regressions while honestly hiding km & forcing address-based Google Maps directions).",
+      "Keep KS#233, #234, #245, #255, #260, #264, #283 as Toa_Do_Uoc_Luong = 0 (CONFIRMED_EXACT).",
+      "Keep all 11 remaining estimated hotels (#237, #244, #246, #249, #256, #259, #266, #268, #270, #272, #276) as Toa_Do_Uoc_Luong = 1 (REMAIN_ESTIMATED; final public exact coverage = 283/296 = 95.61%, 13 estimated)."
+    ],
+    "bc178-w2-cust-search-map": [
+      "DEF-BC178-MAP-01: Migrate booking_khach_san/hop-tac.php from legacy Google Maps + fake SVG grid fallback to self-hosted MapLibre GL JS (BookingOneMap.initCoordinatePicker) and update UI title.",
+      "W2-MAP-03: Implement server-side Nominatim TTL cache proxy (ajax/geocode-proxy.php, <=1 req/1.1s, 30-day local cache) + pluggable map provider config.",
+      "Polish straight-line distance visibility on hotel-card.php, harmonize khach-san.php Haversine wording with tim-kiem.php, replace fa-route icon on straight-line badges, and update map-tvlk.css:430-431 to 100dvh; width: 100%."
+    ]
+  }
+}

@@ -1,0 +1,280 @@
+{
+  "schema_version": "bc178_w3c_defect_fix_proof_v1",
+  "proof_id": "W3C_FIX_ADMIN_OPS_PROOF_BC178",
+  "wave": "Wave 3C (Defect-Fix Sprint)",
+  "agent": "bc178-w3c-fix-admin-ops",
+  "generated_at": "2026-12-07T22:44:00+07:00",
+  "zero_pii_or_secrets": true,
+  "zero_file_overlap_verified": true,
+  "residual_db_mutations": 0,
+  "owned_files_modified": [
+    {
+      "path": "booking_khach_san/includes/user-management-functions.php",
+      "sha256_prefix": "447273bee3d342ed",
+      "php_lint_pass": true,
+      "inline_csp_on_attrs": 0
+    },
+    {
+      "path": "booking_khach_san/admin/tin-nhan/index.php",
+      "sha256_prefix": "81942932f9d5739a",
+      "php_lint_pass": true,
+      "inline_csp_on_attrs": 0
+    },
+    {
+      "path": "booking_khach_san/admin/ho-tro-don/index.php",
+      "sha256_prefix": "5f4bcf165c182f5e",
+      "php_lint_pass": true,
+      "inline_csp_on_attrs": 0
+    },
+    {
+      "path": "booking_khach_san/admin/khach-san/bao-cao.php",
+      "sha256_prefix": "78cfe04e91b6d8d2",
+      "php_lint_pass": true,
+      "inline_csp_on_attrs": 0
+    },
+    {
+      "path": "booking_khach_san/admin/includes/ha-views/bao-cao.php",
+      "sha256_prefix": "daacc2799ef33fc5",
+      "php_lint_pass": true,
+      "inline_csp_on_attrs": 0
+    },
+    {
+      "path": "booking_khach_san/admin/khach-san/index.php",
+      "sha256_prefix": "c2d9155b9adf0a70",
+      "php_lint_pass": true,
+      "inline_csp_on_attrs": 0
+    },
+    {
+      "path": "booking_khach_san/admin/includes/admin-shell-top.php",
+      "sha256_prefix": "d64d402a13bb95e2",
+      "php_lint_pass": true,
+      "inline_csp_on_attrs": 0
+    },
+    {
+      "path": "booking_khach_san/admin/thanh-toan/index.php",
+      "sha256_prefix": "32434273f4ec0f9c",
+      "php_lint_pass": true,
+      "inline_csp_on_attrs": 0
+    },
+    {
+      "path": "booking_khach_san/admin/kiem-duyet-anh/index.php",
+      "sha256_prefix": "4506864d3a5f10e5",
+      "php_lint_pass": true,
+      "inline_csp_on_attrs": 0
+    },
+    {
+      "path": "booking_khach_san/admin/he-thong/index.php",
+      "sha256_prefix": "b0f7bc928e476077",
+      "php_lint_pass": true,
+      "inline_csp_on_attrs": 0
+    }
+  ],
+  "defects_fixed": [
+    {
+      "id": "DEF-QA-OPS-01",
+      "severity": "P2",
+      "scope": "Parts B & C (Normalization + Admin/Operator Queue Filter & Priority Default)",
+      "files": [
+        "booking_khach_san/includes/user-management-functions.php",
+        "booking_khach_san/admin/tin-nhan/index.php"
+      ],
+      "summary": "Updated boNormalizeSupportTicketCategory() to normalize any PRV-* ticket code with empty/'chung'/'general' raw category to 'du_lieu_ca_nhan' before matching $aliasMap['chung']; updated admin/tin-nhan/index.php SQL filter so ticket_category=du_lieu_ca_nhan matches (Phan_Loai = 'du_lieu_ca_nhan' OR Ma_Ticket LIKE 'PRV-%') and ticket_category=chung excludes legacy PRV-%; defaulted untouched legacy PRV-* priority badge to 'cao'.",
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "id": "DEF-QA-OPS-03",
+      "severity": "P3",
+      "scope": "Operator Ticket Form & 4-State Combo Finder UI Copy + Bucket 2/3 Bed-Config Badge",
+      "files": [
+        "booking_khach_san/admin/tin-nhan/index.php",
+        "booking_khach_san/admin/ho-tro-don/index.php"
+      ],
+      "summary": "Replaced 'Phân loại (Phan_Loai)' with 'Phân loại yêu cầu' in admin/tin-nhan/index.php; removed raw DB column names Tong_Suc_Chua_Toi_Da and So_Nguoi_Lon_Toi_Da from visible Operator UI banners in admin/ho-tro-don/index.php (using 'tổng sức chứa tối đa' and 'giới hạn người lớn tối đa'); rendered 'Chưa có cấu hình giường' badge on Bucket 3 (#opsComboUnknownDrawer) and Bucket 2 room cards whenever _has_structured_beds is empty.",
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "id": "DEF-BC178-HA-04",
+      "severity": "P2",
+      "scope": "Hotel Activity Audit Feed LICHSU_LUUTRU.Hanh_Dong Localization",
+      "files": [
+        "booking_khach_san/admin/khach-san/bao-cao.php"
+      ],
+      "summary": "Updated CASE LOWER(TRIM(ls.Hanh_Dong)) in admin/khach-san/bao-cao.php to map all English snake_case LICHSU_LUUTRU slugs (pre_assign, pre_assign_released, room_assign, check_in, room_change, in_stay_service, incidental_add, incidental_edit, incidental_void, incidental_status, check_out, no_show, update) alongside legacy Vietnamese aliases with safe Vietnamese fallback ('Cập nhật lưu trú') so zero raw English slugs leak.",
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "id": "DEF-BC178-HA-06",
+      "severity": "P3",
+      "scope": "Hotel Admin Audit Feed Section Heading & PMS Badge Parity",
+      "files": [
+        "booking_khach_san/admin/includes/ha-views/bao-cao.php"
+      ],
+      "summary": "Updated Hotel Admin audit feed heading to 'Lịch sử thao tác Giá, Tồn phòng, Chính sách & vận hành lưu trú (PMS)' and styled 'Vận hành lưu trú (PMS)' badges with ha-badge--purple matching Admin Tổng view.",
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "id": "DEF-ADM-01",
+      "severity": "P2",
+      "scope": "Toàn bộ CSDL KPI Subtitle Exact Partition Arithmetic",
+      "files": [
+        "booking_khach_san/admin/khach-san/index.php"
+      ],
+      "summary": "Added exact 3-way partition counter pending_or_inactive in $dirSummary so public (296) + hidden (67) + pending_or_inactive (11) === total (374), rendered as '296 công khai · 67 ẩn · 11 chờ/ngưng'.",
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "id": "DEF-ADM-02",
+      "severity": "P2",
+      "scope": "Sidebar Đơn đặt phòng Pending Badge Operational Scope Parity",
+      "files": [
+        "booking_khach_san/admin/includes/admin-shell-top.php"
+      ],
+      "summary": "Scoped Admin Tổng sidebar bookings_pending query with boBuildBookingScopeWhere('dp', 'k', 'operational') (joining KHACHSAN and excluding hidden historical_demo hotels) so the badge matches the default operational view in admin/dat-phong/.",
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "id": "DEF-ADM-03",
+      "severity": "P2",
+      "scope": "Payment Ledger KPI Scope Consistency Under Keyword/Status/Gateway Filters",
+      "files": [
+        "booking_khach_san/admin/thanh-toan/index.php"
+      ],
+      "summary": "Synchronized GMV, Net Collected (via filtered verified refunds), and Receivables KPI cards with active ?q=, ?status=, and ?gateway= filters using matching THANHTOAN EXISTS subqueries, and added explicit 'Theo bộ lọc' badges + active filter summary strip.",
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "id": "DEF-ADM-04",
+      "severity": "P3",
+      "scope": "Remove Internal Tags & Translate English Email Queue Heading",
+      "files": [
+        "booking_khach_san/admin/khach-san/index.php",
+        "booking_khach_san/admin/he-thong/index.php"
+      ],
+      "summary": "Removed '(W2-MAP-02)' from coordinate filter label in admin/khach-san/index.php; removed '(EMAIL_LOG · WR-BOOK-016)' and '(Loi_Cuoi)' and translated 'Email Queue & Retry Monitor' to 'Hàng đợi Email & Theo dõi gửi lại' in admin/he-thong/index.php.",
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "id": "DEF-ADM-05",
+      "severity": "P3",
+      "scope": "Vietnamese Copy Consistency on Forensic Parity Badge",
+      "files": [
+        "booking_khach_san/admin/kiem-duyet-anh/index.php"
+      ],
+      "summary": "Replaced '100% Ảnh chụp thật across 4 bảng (0 vi phạm)' with '100% Ảnh chụp thật trên cả 4 bảng (0 vi phạm)'.",
+      "status": "FIXED_AND_VERIFIED"
+    },
+    {
+      "id": "DEF-ADM-06",
+      "severity": "P3",
+      "scope": "SECURITY_AUDIT_LOG Full-Width Layout & Event Chip Wrapping",
+      "files": [
+        "booking_khach_san/admin/he-thong/index.php"
+      ],
+      "summary": "Promoted #sec-security-log and #sec-backups from cramped 2-column ha-grid-2 into full-width stacked cards, expanded event column to 295px (min-width 255px), styled event names with .bo-sec-event-chip pill/chip CSS, and added underscore <wbr> break points so long uppercase event slugs like IMAGE_COMMERCIAL_PROMOTION_BLOCKED never break awkwardly mid-word.",
+      "status": "FIXED_AND_VERIFIED"
+    }
+  ],
+  "verification_summary": {
+    "all_passed": true,
+    "php_lint": {
+      "passed": 10,
+      "total": 10,
+      "errors": 0
+    },
+    "csp_inline_event_handlers_total": 0,
+    "cli_assertions": {
+      "boNormalizeSupportTicketCategory_prv_chung_to_du_lieu_ca_nhan": {
+        "pass": true,
+        "cases_passed": 8,
+        "cases_total": 8,
+        "key_check": "boNormalizeSupportTicketCategory('chung', 'PRV-20261207-TEST') === 'du_lieu_ca_nhan'"
+      },
+      "tin_nhan_pdpl_sql_filter_rolled_back_tx": {
+        "pass": true,
+        "matched_in_du_lieu_ca_nhan": 1,
+        "leaked_into_chung": 0
+      },
+      "tin_nhan_clean_label": {
+        "pass": true
+      },
+      "ho_tro_don_clean_copy_and_bucket3_badge": {
+        "pass": true,
+        "raw_Tong_Suc_Chua_Toi_Da_in_ui": false,
+        "raw_So_Nguoi_Lon_Toi_Da_in_ui": false,
+        "bucket3_missing_bed_badge_present": true,
+        "ks385_rooms_missing_bed_config": 2
+      },
+      "bao_cao_hanh_dong_sql_case_live_mariadb": {
+        "pass": true,
+        "mapped_slugs_verified": 14,
+        "required_10_english_slugs_verified": [
+          "pre_assign",
+          "room_assign",
+          "check_in",
+          "room_change",
+          "in_stay_service",
+          "incidental_add",
+          "incidental_edit",
+          "incidental_void",
+          "incidental_status",
+          "check_out"
+        ]
+      },
+      "ha_views_bao_cao_heading_includes_pms": {
+        "pass": true
+      },
+      "khach_san_kpi_partition_374": {
+        "pass": true,
+        "total": 374,
+        "public": 296,
+        "hidden": 67,
+        "pending_or_inactive": 11,
+        "sum_matches_total": true
+      },
+      "khach_san_zero_w2_map_02": {
+        "pass": true
+      },
+      "admin_shell_top_operational_pending_parity": {
+        "pass": true,
+        "shell_operational_pending": 3,
+        "dat_phong_operational_pending": 3,
+        "unfiltered_all_pending_including_hidden_demo": 23,
+        "note": "Post-Wave-3B teardown baseline is 3 operational pending bookings (vs 23 unfiltered including 20 hidden historical_demo); matches admin/dat-phong/ default operational count 100%."
+      },
+      "thanh_toan_filtered_gmv_and_receivables_parity": {
+        "pass": true,
+        "sample_booking_code": "BK2026112822E356",
+        "expected_tong_tien": 2420000,
+        "filtered_total_bookings": 1,
+        "filtered_valid_bookings": 1,
+        "filtered_valid_gmv": 2420000,
+        "filtered_receivables": 1694000,
+        "nonexistent_query_bookings": 0
+      },
+      "kiem_duyet_anh_vietnamese_copy": {
+        "pass": true
+      },
+      "he_thong_email_heading_and_no_wr_tag": {
+        "pass": true
+      },
+      "he_thong_security_audit_layout_and_chip": {
+        "pass": true
+      },
+      "zero_residual_db_mutations": {
+        "pass": true,
+        "before_counts": {
+          "LIEN_HE_HOTRO": 1,
+          "DATPHONG": 140,
+          "KHACHSAN": 374,
+          "THANHTOAN": 139
+        },
+        "after_counts": {
+          "LIEN_HE_HOTRO": 1,
+          "DATPHONG": 140,
+          "KHACHSAN": 374,
+          "THANHTOAN": 139
+        }
+      }
+    }
+  }
+}

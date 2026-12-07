@@ -478,7 +478,7 @@ function saveTravelGuideAdmin(PDO $db, int $actorId, string $actorRole, array $i
     $noiDungRaw = trim((string)($input['noi_dung'] ?? ''));
     $noiDung   = boSanitizeTravelGuideHtml($noiDungRaw);
     $anhInput  = trim((string)($input['anh_dai_dien'] ?? ''));
-    $anh       = $anhInput !== '' ? $anhInput : 'assets/images/hotels/hotel_01/cover.jpg';
+    $anh       = $anhInput !== '' ? $anhInput : 'assets/images/destinations/bc178_dest_hoi_an.jpg';
     $nguon     = trim((string)($input['nguon_bai_viet'] ?? 'Biên tập BookingOne'));
     $trangThai = trim((string)($input['trang_thai'] ?? 'nhap'));
     $ngayXB    = trim((string)($input['ngay_xuat_ban'] ?? '')) ?: ($trangThai === 'xuat_ban' ? date('Y-m-d') : null);

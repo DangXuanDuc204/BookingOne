@@ -16,6 +16,9 @@ if (!function_exists('boInvalidateAiCache') && is_file(__DIR__ . '/ai-recommenda
 if (!function_exists('boCanMarkImageCommercialVerified') && is_file(__DIR__ . '/image-governance-functions.php')) {
     require_once __DIR__ . '/image-governance-functions.php';
 }
+if (!function_exists('boClassifyRoomCapacityFit') && is_file(__DIR__ . '/capacity-fit-functions.php')) {
+    require_once __DIR__ . '/capacity-fit-functions.php';
+}
 
 function makeRoomTypeSlug(string $text): string
 {
@@ -552,7 +555,14 @@ function saveManagedRoomType(PDO $db, int $userId, string $role, array $input): 
     $tenLP       = trim((string)($input['ten_loai_phong'] ?? ''));
     $loaiGiuong  = trim((string)($input['loai_giuong'] ?? ''));
     $dienTich    = $input['dien_tich_m2'] ?? '';
-    $maxAdult    = (int)($input['so_nguoi_lon_toi_da'] ?? 0);
+    $rawMaxAdult = array_key_exists('so_nguoi_lon_toi_da', $input)
+        ? trim((string)$input['so_nguoi_lon_toi_da'])
+        : (isset($existingRoom['So_Nguoi_Lon_Toi_Da']) && $existingRoom['So_Nguoi_Lon_Toi_Da'] !== null ? (string)(int)$existingRoom['So_Nguoi_Lon_Toi_Da'] : '');
+    $sellModeTarget = strtolower(trim((string)($input['trang_thai_mo_ban'] ?? ($existingRoom['Trang_Thai_Mo_Ban'] ?? 'tham_khao'))));
+    if (!in_array($sellModeTarget, ['mo_ban', 'tham_khao', 'cho_xac_minh', 'tam_ngung'], true)) {
+        $sellModeTarget = (string)($existingRoom['Trang_Thai_Mo_Ban'] ?? 'tham_khao');
+    }
+    $isGoLiveRoom = ($sellModeTarget === 'mo_ban');
     $childMode   = trim((string)($input['chinh_sach_tre_em'] ?? ''));
     $rawMaxChild = trim((string)($input['so_tre_em_toi_da'] ?? ''));
     $rawSoPhong  = trim((string)($input['so_luong_phong'] ?? ''));
@@ -686,8 +696,20 @@ function saveManagedRoomType(PDO $db, int $userId, string $role, array $input): 
     if (!is_numeric($dienTich) || (float)$dienTich <= 0 || (float)$dienTich > 2000) {
         return ['success' => false, 'http_status' => 400, 'message' => 'Diện tích phòng (m²) phải lớn hơn 0 và không vượt quá 2000.'];
     }
-    if ($maxAdult < 1 || $maxAdult > 20) {
-        return ['success' => false, 'http_status' => 400, 'message' => 'Sức chứa người lớn tối đa phải từ 1 đến 20.'];
+
+    // [BC178 Layer 7] Bảo toàn NULL trên hạng phòng tham_khao / cho_xac_minh khi chưa khai báo người lớn;
+    // chỉ bắt buộc So_Nguoi_Lon_Toi_Da > 0 & Tong_Suc_Chua_Toi_Da >= So_Nguoi_Lon_Toi_Da khi mở bán (mo_ban).
+    $maxAdult = null;
+    if ($rawMaxAdult === '') {
+        if ($isGoLiveRoom) {
+            return ['success' => false, 'http_status' => 400, 'message' => 'Hạng phòng đang mở bán trực tuyến (mo_ban) bắt buộc khai báo Sức chứa người lớn tối đa từ 1 đến 20.'];
+        }
+        $maxAdult = null;
+    } else {
+        if (!ctype_digit($rawMaxAdult) || (int)$rawMaxAdult < 1 || (int)$rawMaxAdult > 20) {
+            return ['success' => false, 'http_status' => 400, 'message' => 'Sức chứa người lớn tối đa phải là số nguyên từ 1 đến 20 (hoặc để trống trên phòng tham khảo chưa xác minh).'];
+        }
+        $maxAdult = (int)$rawMaxAdult;
     }
 
     // 1. Tách rõ chính sách trẻ em: 'unverified' -> NULL (Chưa xác minh), 'not_allowed' -> 0 (Không cho phép TE), 'verified' -> 1..15
@@ -711,20 +733,25 @@ function saveManagedRoomType(PDO $db, int $userId, string $role, array $input): 
         }
     }
 
-    // [BC176] Kiểm tra cứng Tong_Suc_Chua_Toi_Da >= So_Nguoi_Lon_Toi_Da
+    // [BC176 + BC178 Layer 7] Kiểm tra cứng Tong_Suc_Chua_Toi_Da >= So_Nguoi_Lon_Toi_Da khi đã khai báo người lớn; bảo toàn NULL khi cả 2 cùng trống trên phòng tham_khao
     if ($rawTotalCap !== '') {
         if (!ctype_digit($rawTotalCap) || (int)$rawTotalCap < 1 || (int)$rawTotalCap > 30) {
             return ['success' => false, 'http_status' => 400, 'message' => 'Tổng sức chứa tối đa (người lớn + trẻ em) phải là số nguyên từ 1 đến 30.'];
         }
         $tongSucChua = (int)$rawTotalCap;
-        if ($tongSucChua < $maxAdult) {
+        if ($maxAdult !== null && $tongSucChua < $maxAdult) {
             return ['success' => false, 'http_status' => 400, 'message' => 'Tổng sức chứa tối đa (' . $tongSucChua . ' khách) không được nhỏ hơn số người lớn tối đa (' . $maxAdult . ' người lớn).'];
         }
     } else {
-        $defaultCap  = $maxAdult + ($maxChild !== null ? $maxChild : 0);
-        $tongSucChua = isset($existingRoom['Tong_Suc_Chua_Toi_Da']) && (int)$existingRoom['Tong_Suc_Chua_Toi_Da'] >= $maxAdult
-            ? (int)$existingRoom['Tong_Suc_Chua_Toi_Da']
-            : min(30, max($maxAdult, $defaultCap));
+        if ($maxAdult !== null) {
+            $defaultCap  = $maxAdult + ($maxChild !== null ? $maxChild : 0);
+            $tongSucChua = isset($existingRoom['Tong_Suc_Chua_Toi_Da']) && (int)$existingRoom['Tong_Suc_Chua_Toi_Da'] >= $maxAdult
+                ? (int)$existingRoom['Tong_Suc_Chua_Toi_Da']
+                : min(30, max($maxAdult, $defaultCap));
+        } else {
+            // Cả So_Nguoi_Lon_Toi_Da và Tong_Suc_Chua_Toi_Da đều bỏ trống trên phòng tham_khao -> giữ NULL (UNKNOWN_CAPACITY), không tự bịa số
+            $tongSucChua = null;
+        }
     }
 
     // 2. Số lượng phòng vật lý (So_Luong_Phong): để trống / 0 = NULL (Chưa xác minh, không giả định mặc định 1 phòng vật lý)
@@ -1090,7 +1117,8 @@ function moderateManagedRoomType(
 
     $prevStatus = (string)($room['Trang_Thai'] ?? 'pending');
     if ($decision === 'approve') {
-        if ((float)($room['Dien_Tich_M2'] ?? 0) <= 0 || (int)($room['So_Nguoi_Lon_Toi_Da'] ?? 0) < 1) {
+        $isMoBanApprove = (strtolower(trim((string)($room['Trang_Thai_Mo_Ban'] ?? ''))) === 'mo_ban');
+        if ((float)($room['Dien_Tich_M2'] ?? 0) <= 0 || ($isMoBanApprove && (int)($room['So_Nguoi_Lon_Toi_Da'] ?? 0) < 1)) {
             return ['success' => false, 'http_status' => 400, 'message' => 'Loại phòng chưa đủ thông số diện tích hoặc sức chứa hợp lệ để phê duyệt.'];
         }
         if (trim((string)($room['Nguon_Du_Lieu'] ?? '')) === '') {
@@ -3750,9 +3778,9 @@ function boSyncRoomTypeAmenities(PDO $db, int $roomTypeId, array $amenityIds): v
 function boCheckRoomTypeConfirmedFutureBookingConflict(
     PDO $db,
     int $roomTypeId,
-    int $newMaxAdults,
+    ?int $newMaxAdults,
     ?int $newMaxChildren,
-    int $newTotalCapacity,
+    ?int $newTotalCapacity,
     ?int $newPhysicalQty = null
 ): array {
     $res = [
@@ -3809,13 +3837,17 @@ function boCheckRoomTypeConfirmedFutureBookingConflict(
             $totalPerRm  = (int)ceil((max(1, (int)$b['So_Nguoi_Lon']) + max(0, (int)$b['So_Tre_Em'])) / $lineRooms);
 
             $reasons = [];
-            if ($newMaxAdults < $adultsPerRm) {
+            if ($newMaxAdults === null) {
+                $reasons[] = 'không được xóa trống sức chứa người lớn khi đang có đơn tương lai hiệu lực';
+            } elseif ($newMaxAdults < $adultsPerRm) {
                 $reasons[] = "người lớn/phòng yêu cầu {$adultsPerRm} > mới {$newMaxAdults}";
             }
             if ($newMaxChildren !== null && $childPerRm > $newMaxChildren) {
                 $reasons[] = "trẻ em/phòng yêu cầu {$childPerRm} > mới {$newMaxChildren}";
             }
-            if ($newTotalCapacity < $totalPerRm) {
+            if ($newTotalCapacity === null) {
+                $reasons[] = 'không được xóa trống tổng sức chứa khi đang có đơn tương lai hiệu lực';
+            } elseif ($newTotalCapacity < $totalPerRm) {
                 $reasons[] = "tổng khách/phòng yêu cầu {$totalPerRm} > mới {$newTotalCapacity}";
             }
             if ($newPhysicalQty !== null && $newPhysicalQty < $lineRooms) {
@@ -3843,7 +3875,8 @@ function boCheckRoomTypeConfirmedFutureBookingConflict(
 }
 
 /**
- * [BC177 Governance v2.3] Metadata 16 nhóm ảnh chụp thật trong thư viện phòng dùng chung (`assets/images/room_library/`).
+ * [BC178 Governance v2.4] Metadata 18 nhóm ảnh chụp thật trong thư viện phòng dùng chung (`assets/images/room_library/` — 74 ảnh thật).
+ * Tách bạch 100% `bunk_bed`, `sofa_bed`, `extra_bed`, `family_suite` (0 trộn lẫn giường tầng vào extra_bed).
  * Phục vụ phân nhóm `<optgroup>` & kiểm tra tương thích cấu hình giường trực tiếp trên màn hình Quản lý Loại phòng.
  */
 function boGetSharedRoomLibraryCategoryMeta(): array
@@ -3933,14 +3966,26 @@ function boGetSharedRoomLibraryCategoryMeta(): array
             'bed_hint'   => 'Phù hợp Bungalow sân vườn / ven biển',
             'bed_codes'  => ['KING', 'QUEEN', 'DOUBLE', 'SINGLE'],
         ],
-        'extra_bed' => [
+        'bunk_bed' => [
             'order'      => 15,
-            'label'      => 'Giường Tầng / Giường Phụ (Bunk & Extra Bed)',
-            'bed_hint'   => 'Phù hợp phòng có giường tầng (Bunk), sofa bed hoặc giường phụ',
-            'bed_codes'  => ['BUNK', 'SOFA_BED', 'EXTRA_BED'],
+            'label'      => 'Phòng Giường Tầng (Bunk Bed)',
+            'bed_hint'   => 'Phù hợp phòng giường tầng (Bunk Bed / Dorm / phòng gia đình có giường tầng)',
+            'bed_codes'  => ['BUNK'],
+        ],
+        'sofa_bed' => [
+            'order'      => 16,
+            'label'      => 'Phòng Giường Sofa (Sofa Bed)',
+            'bed_hint'   => 'Phù hợp phòng hoặc Suite có giường sofa (Sofa Bed)',
+            'bed_codes'  => ['SOFA_BED'],
+        ],
+        'extra_bed' => [
+            'order'      => 17,
+            'label'      => 'Giường Phụ Kê Thêm (Extra Bed / Rollaway)',
+            'bed_hint'   => 'Phù hợp phòng có hỗ trợ kê thêm giường phụ (Extra Bed)',
+            'bed_codes'  => ['EXTRA_BED'],
         ],
         'bathroom_standard' => [
-            'order'      => 16,
+            'order'      => 18,
             'label'      => 'Phòng Tắm Riêng Tiêu Chuẩn (Ảnh phụ)',
             'bed_hint'   => 'Ảnh phòng tắm dùng làm ảnh phụ minh họa (khuyến nghị đặt ảnh giường làm ảnh chính)',
             'bed_codes'  => ['*'],
@@ -3949,8 +3994,8 @@ function boGetSharedRoomLibraryCategoryMeta(): array
 }
 
 /**
- * [BC177 Governance v2.3] Tự động phát hiện toàn bộ 66 ảnh chụp thật trong `assets/images/room_library/`
- * chia theo 16 nhóm hạng phòng/giường chuẩn, kèm nguồn tác giả, giấy phép & chứng cứ Camera EXIF.
+ * [BC178 Governance v2.4] Tự động phát hiện toàn bộ 74 ảnh chụp thật trong `assets/images/room_library/`
+ * chia theo 18 nhóm hạng phòng/giường chuẩn, kèm nguồn tác giả, giấy phép & chứng cứ Camera EXIF.
  * Mọi tệp đều mang `Phan_Loai_Phap_Y = 'REAL_GENERIC_ROOM_PHOTO'`, `thu_vien_dung_chung_hop_le`, `commercial_verified = 0`.
  */
 function boGetSharedRoomLibraryCatalog(PDO $db): array
@@ -4043,7 +4088,7 @@ function boGetSharedRoomLibraryCatalog(PDO $db): array
 }
 
 /**
- * [BC177] Nhóm danh mục 66 ảnh thật thư viện phòng thành 16 nhóm `<optgroup>` theo thứ tự chuẩn.
+ * [BC178] Nhóm danh mục 74 ảnh thật thư viện phòng thành 18 nhóm `<optgroup>` theo thứ tự chuẩn.
  */
 function boGroupSharedRoomLibraryCatalog(array $items): array
 {
@@ -4439,19 +4484,61 @@ function boEvaluateHotelSellabilityChecklist(PDO $conn, int $hotelId): array
         $baseUrl . 'admin/loai-phong/?hotel_id=' . $hotelId
     );
 
-    // Step 4: Sức chứa
-    $capValidCount = 0;
-    $capIssues     = 0;
+    // Step 4: Sức chứa (BC178 Layer 7 — phân tách 4 trạng thái VERIFIED_FIT / CONDITIONAL_FIT / UNKNOWN_CAPACITY / lệch tổng)
+    $capValidCount       = 0;
+    $capTotalOnlyCount   = 0;
+    $capUnknownCount     = 0;
+    $capMismatchCount    = 0;
     foreach ($activeRooms as $ar) {
-        $ad  = (int)($ar['So_Nguoi_Lon_Toi_Da'] ?? 0);
-        $tot = isset($ar['Tong_Suc_Chua_Toi_Da']) && $ar['Tong_Suc_Chua_Toi_Da'] !== null ? (int)$ar['Tong_Suc_Chua_Toi_Da'] : $ad;
-        if ($ad >= 1 && $tot >= $ad) {
-            $capValidCount++;
+        $meta = function_exists('boExtractRoomCapacityMeta')
+            ? boExtractRoomCapacityMeta($ar)
+            : [
+                'max_adults'      => (isset($ar['So_Nguoi_Lon_Toi_Da']) && (int)$ar['So_Nguoi_Lon_Toi_Da'] > 0) ? (int)$ar['So_Nguoi_Lon_Toi_Da'] : null,
+                'max_total'       => (isset($ar['Tong_Suc_Chua_Toi_Da']) && (int)$ar['Tong_Suc_Chua_Toi_Da'] > 0) ? (int)$ar['Tong_Suc_Chua_Toi_Da'] : null,
+                'effective_total' => (isset($ar['Tong_Suc_Chua_Toi_Da']) && (int)$ar['Tong_Suc_Chua_Toi_Da'] > 0) ? (int)$ar['Tong_Suc_Chua_Toi_Da'] : ((isset($ar['So_Nguoi_Lon_Toi_Da']) && (int)$ar['So_Nguoi_Lon_Toi_Da'] > 0) ? (int)$ar['So_Nguoi_Lon_Toi_Da'] : null),
+                'intrinsic_tier'  => (isset($ar['So_Nguoi_Lon_Toi_Da']) && (int)$ar['So_Nguoi_Lon_Toi_Da'] > 0) ? 'explicit_adult' : ((isset($ar['Tong_Suc_Chua_Toi_Da']) && (int)$ar['Tong_Suc_Chua_Toi_Da'] > 0) ? 'total_only' : 'unknown'),
+            ];
+        if ($meta['intrinsic_tier'] === 'explicit_adult') {
+            $ad  = (int)$meta['max_adults'];
+            $tot = (int)($meta['effective_total'] ?? $ad);
+            if ($tot >= $ad) {
+                $capValidCount++;
+            } else {
+                $capMismatchCount++;
+            }
+        } elseif ($meta['intrinsic_tier'] === 'total_only') {
+            $capTotalOnlyCount++;
         } else {
-            $capIssues++;
+            $capUnknownCount++;
         }
     }
+    $capIssues = $capTotalOnlyCount + $capUnknownCount + $capMismatchCount;
+    $capacityReadinessBreakdown = [
+        'total_active_rooms'     => count($activeRooms),
+        'explicit_adult'         => $capValidCount,
+        'total_only_conditional' => $capTotalOnlyCount,
+        'unknown_capacity'       => $capUnknownCount,
+        'invalid_mismatch'       => $capMismatchCount,
+    ];
     $s4Pass = count($activeRooms) > 0 && $capIssues === 0;
+    $s4DetailParts = [];
+    if (count($activeRooms) === 0) {
+        $s4Detail = 'Chưa có hạng phòng để kiểm tra sức chứa.';
+    } elseif ($s4Pass) {
+        $s4Detail = $capValidCount . '/' . count($activeRooms) . ' hạng phòng đã xác thực giới hạn người lớn & tổng sức chứa (sẵn sàng VERIFIED_FIT).';
+    } else {
+        $s4DetailParts[] = $capValidCount . '/' . count($activeRooms) . ' xác thực NL';
+        if ($capTotalOnlyCount > 0) {
+            $s4DetailParts[] = $capTotalOnlyCount . ' chỉ có tổng khách (CONDITIONAL_FIT — cần bổ sung người lớn tối đa trước khi mở bán)';
+        }
+        if ($capUnknownCount > 0) {
+            $s4DetailParts[] = $capUnknownCount . ' chưa công bố sức chứa (UNKNOWN_CAPACITY)';
+        }
+        if ($capMismatchCount > 0) {
+            $s4DetailParts[] = $capMismatchCount . ' lệch tổng sức chứa < người lớn';
+        }
+        $s4Detail = implode(' · ', $s4DetailParts) . '.';
+    }
     $addStep(
         4,
         '04_suc_chua',
@@ -4459,9 +4546,7 @@ function boEvaluateHotelSellabilityChecklist(PDO $conn, int $hotelId): array
         'hotel_admin',
         'hard_blocker',
         $s4Pass,
-        count($activeRooms) === 0
-            ? 'Chưa có hạng phòng để kiểm tra sức chứa.'
-            : ($s4Pass ? ($capValidCount . '/' . count($activeRooms) . ' hạng phòng đạt chuẩn tổng sức chứa tối đa ≥ số người lớn.') : ('Có ' . $capIssues . ' hạng phòng thiếu hoặc lệch sức chứa tối đa.')),
+        $s4Detail,
         $baseUrl . 'admin/loai-phong/?hotel_id=' . $hotelId
     );
 
@@ -4705,7 +4790,8 @@ function boEvaluateHotelSellabilityChecklist(PDO $conn, int $hotelId): array
         'admin_steps_total'       => 2,
         'hard_blockers'           => $hardBlockers,
         'warnings'                => $warnings,
-        'steps'                   => $steps,
-        'provenance'              => $provenance,
+        'steps'                        => $steps,
+        'capacity_readiness_breakdown' => $capacityReadinessBreakdown,
+        'provenance'                   => $provenance,
     ];
 }

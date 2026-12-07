@@ -169,12 +169,14 @@ if ($stCode === 'confirmed' && function_exists('boEnsureVnpayRecordProvenance'))
 try {
     $qdrLogDir = dirname(__DIR__) . '/storage_secure_config';
     if (is_dir($qdrLogDir)) {
+        $rawLogRef = (string)($res['txn_ref'] ?? $txnRef);
+        $maskedLogRef = function_exists('boMaskHoldPii') ? boMaskHoldPii($rawLogRef, 'txn_ref') : ($rawLogRef !== '' ? ('***' . substr($rawLogRef, -4)) : '');
         $qdrLine = json_encode([
             'ts'            => (new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh')))->format('c'),
             'actor_id'      => $actorUid,
             'actor_role'    => $actorRole,
             'booking_id'    => $bookingId,
-            'txn_ref'       => (string)($res['txn_ref'] ?? $txnRef),
+            'txn_ref'       => $maskedLogRef,
             'mapped_status' => $stCode,
             'vnp_resp_code' => (string)($res['vnp_resp_code'] ?? ''),
             'vnp_tx_status' => (string)($res['vnp_tx_status'] ?? ''),

@@ -427,8 +427,8 @@
         position: fixed;
         inset: 0;
         top: 0;
-        height: 100vh;
-        width: 100vw;
+        height: 100dvh;
+        width: 100%;
         z-index: 1300;
         border-radius: 0;
         border: 0;

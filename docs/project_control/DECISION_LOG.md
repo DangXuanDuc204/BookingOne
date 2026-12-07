@@ -1,30 +1,38 @@
-# DECISION LOG — CÁC VẤN ĐỀ CẦN CHỦ DỰ ÁN QUYẾT ĐỊNH (CẬP NHẬT BC170)
-- Cập nhật: `2026-12-06T00:40:13+07:00` | Không hỏi lại các quyết định đã phê duyệt (`OA-01`, `OA-02`, `OA-03`, `OA-13`).
+# DECISION LOG — CÁC VẤN ĐỀ CẦN CHỦ DỰ ÁN QUYẾT ĐỊNH (CẬP NHẬT BC178)
+- Cập nhật: `2026-12-07T23:12:00+07:00` (`bc178-qa-director`) | Không hỏi lại các quyết định đã phê duyệt (`OA-01`, `OA-02`, `OA-03`, `OA-13`).
 
-## DEC-01 — OA-07: Đơn tiền mặt `#3` & `#4` (`TX #3/#4`, tổng `5.280.000đ`)
-- **Trạng thái:** `NEED_OWNER_CONFIRMATION` (giữ nguyên 100%, không chạm trong BC170).
+## Quyết định đang chờ Chủ dự án (Open Owner Decisions)
+
+### DEC-01 — OA-07: Đơn tiền mặt `#3` & `#4` (`TX #3/#4`, tổng `5.280.000đ`)
+- **Trạng thái:** `NEED_OWNER_CONFIRMATION` (bảo toàn 100%, không tự động sửa đổi).
 - **Khuyến nghị:** Chủ dự án xác nhận bằng văn bản trạng thái thu tiền mặt ngoài hệ thống nếu muốn đóng sổ.
 
-## DEC-02 — 3 mã giảm giá `DEMO10`, `DEMO15`, `DEMO20` đang `active` trong `MA_GIAM_GIA`
-- **Trạng thái:** `NEED_OWNER_DECISION` (giữ nguyên cho kịch bản thử nghiệm).
+### DEC-02 — Kích hoạt thương mại mã giảm giá, hạng thành viên & cổng thanh toán
+- **Trạng thái:** `NEED_OWNER_DECISION` (`0` mã `DEMO10/15/20` active, `0/4` hạng thành viên active, `KHUYENMAI.Tu_Dong_Ap_Dung=0`, `VNPAY_ALLOW_PRODUCTION=0`).
 
-## DEC-03 — Đăng ký lại Public HTTPS IPN URL với VNPAY Sandbox (`G10 BLOCKED_EXTERNAL`)
-- **Trạng thái:** `BLOCKED_EXTERNAL` (cổng VNPAY Sandbox & Return URL đã `PASS_SANDBOX_GATEWAY` với đơn `#655`/`#512`, nhưng Quick Tunnel cũ `trycloudflare.com` đã offline -> VNPAY server-to-server IPN không thể gọi vào `localhost`).
-- **Khuyến nghị:** Khi cần kiểm thử IPN live từ máy chủ VNPAY, Chủ dự án cấu hình Named Tunnel HTTPS cố định và đăng ký IPN URL tương ứng trên VNPAY Merchant Portal (không mở toàn bộ Apache/MariaDB/Admin ra Internet).
+### DEC-03 — VNPAY Sandbox QueryDR `code=99` & Public HTTPS IPN URL (`WR-BOOK-014` / `GATE 24/25`)
+- **Trạng thái:** `BLOCKED_EXTERNAL` (đã xác minh cục bộ `VNP-GAP-01/02/04/05` qua 5 kịch bản MariaDB TX rollback: `RspCode=97`, `04`, `00->02`, `ResponseCode=24`, Criterion 9; `0` lần gọi lại QueryDR `99`).
+- **Khuyến nghị:** Chủ dự án điền thông tin liên hệ + `TmnCode` 8 ký tự và gửi ticket sẵn sàng 100% tại `evidence/bc174/03_oauth_vnpay_audit/VNPAY_SANDBOX_SUPPORT_TICKET_VN.md`; cấu hình Named Tunnel/HTTPS domain khi cần kiểm thử S2S IPN live.
 
-## DEC-04 — 10/17 Hạng mục chặn Thương mại hóa Go-Live (`G25 COMMERCIAL_GOLIVE_BLOCKED`)
-- **Trạng thái:** `BLOCKED_EXTERNAL` (tách riêng hoàn toàn: `verified_commercial_paid_rows=0`, VNPAY Production tắt, cần hợp đồng đối tác thật, credential sản xuất, dữ liệu giao dịch VNĐ thật cho ML dự báo giá).
+### DEC-04 — 11/12 Hạng mục chặn Thương mại hóa Go-Live (`GATE 42` / `COMM-01..12`)
+- **Trạng thái:** `BLOCKED_EXTERNAL_COMMERCIAL_SCOPE` (`commercial_verified=0 VND`, `HOP_DONG_DOI_TAC=0`, `CAU_HINH_HOA_HONG=0`, `0/1.865` ảnh có hợp đồng bản quyền thương mại đối tác, chưa có pháp nhân/MOIT Nghị định 52/85/DPO chính thức/E-Invoice/tên miền/SSL).
 
-## DEC-05 — Trạng thái Hồ sơ Học thuật BC168 (`docs/thesis_final/`)
-- **Trạng thái:** `DRAFT_BASELINE_PENDING_PRODUCT_FINALIZATION` (tạm dừng 100% theo Mục XIX cho đến khi Chủ dự án trực tiếp nghiệm thu và xác nhận `OWNER_ACCEPTED`).
+### DEC-05 — Hồ sơ Học thuật `docs/thesis_final/` & Nghiệm thu Chủ dự án
+- **Trạng thái:** `PAUSED` (`0` diff) | `owner_acceptance_status = PENDING_OWNER_REVIEW` | Xuất PDF 100% theo Mục XXXI: `PROHIBITED`.
 
-## BC171 Decisions (2026-12-06T01:28:47+07:00)
-- **DEC-BC171-01 (VNPAY QueryDR & Classification Honesty):** Wired official VNPAY 2.1.0 `queryVnpayTransactionDr()` into `vnpay-return.php` with Criterion 9 `late_reconciliation_required` handling (never marking paid from Return URL alone, never reviving `#655`). Proved via 5 read-only probes that VNPAY Sandbox `merchant_webapi/api/transaction` returns HTTP 200 `vnp_ResponseCode=99` server-side before HMAC/lookup even on historical-paid TX `#375` and dummy 8-char TMN -> classified live external S2S honestly as `BLOCKED_EXTERNAL` while internal rollback closure is `PASS_MOCK_CALLBACK_ROLLBACK`.
-- **DEC-BC171-02 (Honest Statistical VND Reference Price):** Kept VND ML model strictly `CHUA_DU_DU_LIEU` (`model_ready=false`) and immutable BC164 SHA-256 report; added live read-only `statistical_reference_vnd` (`is_ml_prediction=false`, min/median/max from `GIA_PHONG`) + upgraded `DEF-BC170-03` pytest to exact live MySQL SQL cross-check (`52/52 PASSED`).
-- **DEC-BC171-03 (Misnamed `.png` JPEG Optimization):** Diagnosed BC169's 3 skipped PNGs (`anh1.png`, `phong1.png`, `phong3.png`) as JPEG payloads carrying `.png` extensions; optimized in-place as JPEG (`max 1600px, q=84`) after ACL backup, saving `4,076.3 KB` (`-78.1%`) with zero DB path breakage.
-- **DEC-BC171-04 (Inventory & Progress Honesty):** Separated 2 misplaced BC170 audit records (`CUST-AUDIT-01/02`) out of `FULL_FUNCTION_INVENTORY.json` (true inventory = `56` functions: `54` `PASS_E2E_VERIFIED`, `2` `PASS_PARTIAL_EXTERNAL_BLOCKED`) and fixed stale `delta_software_pct` in `PRODUCT_PROGRESS.json` (`92.12% -> 93.19%`).
+### DEC-06 — 4 Yêu cầu Word `NEED_OWNER_DECISION` (bảo toàn nguyên vẹn mẫu số 145)
+- `WR-SRCH-008`: Mua API bản đồ/định tuyến đường bộ thương mại (Google/Goong/VietMap) trên nền `W2-MAP-03` TTL cache hay giữ MapLibre + Haversine.
+- `WR-NFR-009`: Quản trị chuỗi đa chi nhánh chuyên sâu (vượt ngoài `PHONG`/`admin/phong/` + 17 điểm PMS đã kiểm chứng live).
+- `WR-NFR-010`: Tích hợp riêng ví MoMo/ZaloPay/cổng thẻ quốc tế ngoài VNPAY.
+- `WR-NFR-011`: Native Mobile App, Chatbot AI hội thoại & OTA Channel Manager (Agoda/Booking.com/Traveloka).
 
-## BC172 Decisions (2026-12-06T12:22:26+07:00)
-- **DEC-BC172-01 (100% Owner Word Spec Extraction):** Confirmed `4_DangXuanDuc.docx/.pdf`, `01_Chuc_Nang_He_Thong.docx`, and `Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx` (owner is Member #3 of Nhóm 9) as `OWNER_ORIGINAL`, extracting 145 atomic testable requirements into `WORD_REQUIREMENTS_MASTER.json` & `WORD_REQUIREMENTS_TRACEABILITY_MATRIX.json`.
-- **DEC-BC172-02 (Commercial Hardening & Production WSGI):** Closed all Wave 1 P0/P1 findings (`SEC-P0-01` IDOR 403, `SEC-P0-02` env host toggle, fail-closed VNPAY HMAC, Stored XSS `cam-nang.php`, `assets/images/.htaccess`, GD re-encode, HTTP 429 rate-limiting, `pymysql` eliminating CLI password leak, `waitress 3.0.2` + 20s TTL cache achieving `8.53ms` / `141.7 req/s` AI & `76.39ms` / `70.4 req/s` homepage, 13 composite indexes, 102.89 MB image savings, and real DB messaging/loyalty/passengers/tickets/incidental charges/extension workflow).
-- **DEC-BC172-03 (Strict Section XXXI PDF Discipline):** Following independent `qa-director-w4` ruling (`FINAL_PDF_EXPORT_ELIGIBILITY = PROHIBITED`: 25 PASS / 12 PARTIAL / 5 BLOCKED_EXTERNAL / 0 FAIL across 42 gates; `TECHNICALLY_PRODUCTION_READY = NOT_YET_MET`), intentionally withheld exporting `172_...pdf` until external blockers & remaining commercial/Word items are resolved or owner decides scope.
+## Nhật ký Quyết định Kỹ thuật Đã Đóng (BC171–BC178)
+- **DEC-BC171-01..04:** Tích hợp `queryVnpayTransactionDr()`, chứng minh QueryDR `99` ngoại biên, bổ sung `statistical_reference_vnd` (`is_ml_prediction=false`), khóa chuẩn danh mục chức năng.
+- **DEC-BC172-01..03:** Xác nhận 3 bộ tài liệu Word gốc `OWNER_ORIGINAL` (`145` yêu cầu nguyên tử), triển khai Waitress WSGI + bảo mật OWASP + tuân thủ cấm xuất PDF 100% khi còn blocker ngoại biên.
+- **DEC-BC173..177:** Đóng `102/102` CSP nghiêm ngặt `script-src-attr 'none'`, hoàn thiện đa loại phòng `WR-BOOK-002`, bảng phòng vật lý `PHONG` + sơ đồ tầng/khu vực 2D, hàng đợi email bất đồng bộ (`BookingOne_ProcessEmailQueue`), mã hóa sao lưu `AES-256-GCM`, chuyển đổi 100% ảnh chụp thật Wikimedia Commons CC/PD + khóa HTTP `422` Guard 1E.
+- **DEC-BC178-01 (Hoàn nguyên trung thực tọa độ `#257` & `#265`):** Kiểm định độc lập đa nguồn (Official Embed + Wikidata + OSM Overpass/Nominatim) giữ 7/9 nâng cấp Mường Thanh và hoàn nguyên trung thực `#257` Mường Thanh Grand Cửa Lò (lệch `1.658,9m`) & `#265` Mường Thanh Luxury Hà Nam (lệch `42,35km` + nằm nam Cầu Hồng Phú) sang `Toa_Do_Uoc_Luong=1` / `phuong_xa` → `283/296 (95,61%)` chính xác, `13` ước lượng.
+- **DEC-BC178-02 (Hợp đồng sức chứa 4 trạng thái xuyên 8 tầng):** Loại bỏ hoàn toàn fallback `COALESCE` ngầm/mặc định `2`; thống nhất `VERIFIED_FIT / CONDITIONAL_FIT / UNKNOWN_CAPACITY / NOT_FIT` với độ khớp `7.578/7.578 (100%)` PHP==Python trên `1.263` phòng (`758 / 247 / 258`), chỉ mở đặt ngay khi `VERIFIED_FIT` & `mo_ban`.
+- **DEC-BC178-03 (Chính sách `PHONG=0` & Nghiệm thu PMS 17 điểm live):** Xác minh đầy đủ 17 điểm PMS thực tế trên Chrome (đơn `#768`, phòng tạm `QA-101/102/201`) rồi dọn sạch khôi phục nguyên trạng `PHONG=0` (không để phòng ảo tồn dư).
+- **DEC-BC178-04 (`WR-AUTH-006` Localhost Live vs Production External):** Xác nhận bằng chứng nhật ký `SECURITY_AUDIT_LOG #234` & `#266` cho 2 phiên đăng nhập Google OAuth RS256 JWKS thành công trên localhost; tách bạch trạng thái thành `LOCALHOST_VERIFIED_LIVE__PRODUCTION_BLOCKED_EXTERNAL`.
+- **DEC-BC178-05 (Tách 3 tầng độ trễ AI & Tối ưu `W3-PERF-01`):** Tách rõ Tier 1 Cold / Tier 2 Warm / Tier 3 Waitress E2E; tối ưu truy vấn phản thực tế `H07` tăng tốc `24,68×` trên Waitress `:5000` (`351,43ms -> 14,24ms`; Warm `N=50` `p50=24,42ms / p95=45,30ms < 150ms PASS`).
+- **DEC-BC178-06 (100% MapLibre GL JS & Ảnh thật 4 bảng):** Chuyển đổi màn hình cuối `hop-tac.php` sang MapLibre GL JS v4.7.1 (`0` Leaflet, `0` `maps.googleapis.com` trong CSP), thay toàn bộ `15` ảnh AI trong `TINH_THANH` (`23/23` thật), tách `bunk_bed/sofa_bed/extra_bed` & nâng cấp `family_suite` (`18` nhóm / `74` ảnh), khóa đối soát 3 chiều `1.865 == 1.865 == 1.865` (`v2.4-bc178`).

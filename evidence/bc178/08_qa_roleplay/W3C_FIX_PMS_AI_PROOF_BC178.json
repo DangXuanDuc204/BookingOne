@@ -1,0 +1,211 @@
+{
+  "schema_version": "bc178_wave3c_defect_fix_proof_v1",
+  "proof_id": "W3C_FIX_PMS_AI_PROOF_BC178",
+  "wave": "Wave 3C",
+  "agent": "bc178-w3c-fix-pms-ai",
+  "generated_at": "2026-12-07T22:52:00+07:00",
+  "privacy_and_hygiene": {
+    "zero_pii": true,
+    "zero_secrets": true,
+    "waitress_5000_restarted_by_worker": false,
+    "waitress_5000_restart_note": "Deferred cleanly to coordinator per Wave 3C protocol.",
+    "zero_residual_db_mutations": true,
+    "db_counts_verified": {
+      "PHONG": 0,
+      "DATPHONG": 140,
+      "PHAN_PHONG_LUUTRU": 0,
+      "PHONG_BAO_TRI_LICH": 0,
+      "LICHSU_LUUTRU": 0,
+      "SECURITY_AUDIT_LOG": 322
+    }
+  },
+  "owned_files_modified": [
+    "booking_khach_san/includes/physical-room-functions.php",
+    "booking_khach_san/in-phieu-dat-phong.php",
+    "booking_khach_san/admin/phong/index.php",
+    "booking_khach_san/admin/dat-phong/check-in-out.php",
+    "booking_khach_san/xu-ly-dat-phong.php",
+    "BookingOne_AI/src/api_goi_y.py",
+    "BookingOne_AI/src/goi_y_theo_noi_dung.py"
+  ],
+  "owned_files_inspected_no_change_needed": [
+    "BookingOne_AI/src/goi_y_ket_hop.py"
+  ],
+  "defects_fixed": [
+    {
+      "id": "DEF-BC178-HA-01",
+      "severity": "P0",
+      "file": "booking_khach_san/includes/physical-room-functions.php",
+      "lines": [390, 847],
+      "fix_summary": "Replaced non-existent column lpdv.Bao_Gom_Trong_Gia with actual MariaDB LOAI_PHONG_DICHVU column lpdv.Bao_Gom_Trong_Gia_Phong in both boBookingHasLateCheckoutPrivilege() (L390) and boGetAvailablePhysicalRoomsForBooking() (L847). Confirmed 0 remaining occurrences of wrong column name.",
+      "verification": {
+        "schema_column_confirmed": "LOAI_PHONG_DICHVU.Bao_Gom_Trong_Gia_Phong (tinyint(1))",
+        "rolled_back_mariadb_tx_pass": true,
+        "pdo_exceptions": 0,
+        "boGetAvailablePhysicalRoomsForBooking_returned_temp_room": true,
+        "boBookingHasLateCheckoutPrivilege_suite_96_detected": true,
+        "suite_late96_turnover_overlap_blocked_http_409": true
+      }
+    },
+    {
+      "id": "DEF-BC178-HA-02",
+      "severity": "P1",
+      "file": "booking_khach_san/in-phieu-dat-phong.php",
+      "lines": [148, 487, 493],
+      "fix_summary": "Replaced non-existent THANHTOAN.Phuong_Thuc with live schema column Cong_Thanh_Toan in payment ledger SELECT (L148), mapped gateway enum ('vnpay','bank_transfer','momo','cash') to clean Vietnamese/gateway labels at L493, and verified all selected columns in both THANHTOAN and HOANTIEN queries exist in MariaDB.",
+      "verification": {
+        "schema_column_confirmed": "THANHTOAN.Cong_Thanh_Toan (enum('cash','bank_transfer','momo','vnpay'))",
+        "tested_existing_paid_booking_id": 429,
+        "tested_existing_paid_booking_code": "BK2026112822E356",
+        "payment_ledger_rows_returned": 1,
+        "payment_ledger_gateways": ["vnpay"],
+        "refund_ledger_query_ok": true
+      }
+    },
+    {
+      "id": "DEF-BC178-HA-05",
+      "severity": "P3",
+      "file": "booking_khach_san/in-phieu-dat-phong.php",
+      "lines": [193, 197, 200, 496, 513, 540, 561, 565],
+      "fix_summary": "Added white-space:nowrap to currency cells (.service-table td:last-child, .breakdown-row strong, .total-row strong with flex-shrink:0, and inline on L496, L513, L540, L561, L565) so VND currency values and ₫ never wrap onto a second line.",
+      "verification": {
+        "white_space_nowrap_occurrences": 10,
+        "pass": true
+      }
+    },
+    {
+      "id": "DEF-BC178-HA-03",
+      "severity": "P2",
+      "file": "booking_khach_san/admin/phong/index.php",
+      "lines": [742, 770],
+      "fix_summary": "Removed $stCode !== 'OCCUPIED' UI gate on the maintenance scheduling <details> form so active OCCUPIED rooms can schedule future post-checkout maintenance via UI, defaulted dates to Active_Ngay_Tra..+1d when occupied, and displayed helper hint 'Phòng đang có khách — chỉ lập lịch bảo trì cho khoảng ngày sau trả phòng'. Kept delete_room OCCUPIED gate and backend HTTP 409 active-stay overlap guard 100% enforced.",
+      "verification": {
+        "ui_occupied_gate_removed": true,
+        "helper_hint_present": true,
+        "backend_overlap_blocked_http_status": 409,
+        "backend_overlap_blocked_reason": "occupied_conflict",
+        "backend_post_checkout_allowed_http_status": 200
+      }
+    },
+    {
+      "id": "DEF-BC178-HA-06",
+      "severity": "P3",
+      "files": [
+        "booking_khach_san/admin/dat-phong/check-in-out.php",
+        "booking_khach_san/includes/physical-room-functions.php"
+      ],
+      "lines": {
+        "check-in-out.php": [161, 528, 592, 729],
+        "physical-room-functions.php": [1689, 2332]
+      },
+      "fix_summary": "Added boCicoFormatIncidentalStatusLabel() mapping ('Chưa thanh toán', 'Đã thanh toán', 'Miễn phí', 'Đã hủy') and formatted incidental add/status-transition/void notes in LICHSU_LUUTRU.Ghi_Chu without raw snake_case slugs. Cleaned physical-room-functions.php pre-assign and check-in notes ('dang_gan -> dang_o' -> 'Đã phân trước -> Đang ở').",
+      "verification": {
+        "cico_uses_vietnamese_formatter": true,
+        "cico_zero_raw_status_transition": true,
+        "physical_room_clean_checkin_note": true
+      }
+    },
+    {
+      "id": "DEF-QA-CUST-04",
+      "severity": "P2",
+      "file": "booking_khach_san/xu-ly-dat-phong.php",
+      "lines": [589, 601],
+      "fix_summary": "Computed $depDeadlineMins from verified deposit policy payment_deadline_minutes when $soTienCanCoc > 0 and collect_timing !== 'after_hotel_confirm', and enforced $effectiveHoldMins = max(1, (int)$holdMinutes, $policyHoldMinutes, $depDeadlineMins) so DATPHONG.Thoi_Han_Giu_Cho is NEVER earlier than customer-displayed DATPHONG.Thoi_Han_Thanh_Toan_Coc.",
+      "verification": {
+        "hotel1_live_policy_mode": "deposit_percent",
+        "hotel1_collect_timing": "immediate_hold",
+        "hotel1_raw_hold_minutes": 30,
+        "hotel1_payment_deadline_minutes": 60,
+        "hotel1_effective_hold_minutes": 60,
+        "invariant_hold_ge_deposit_deadline_verified_all_cases": true
+      }
+    },
+    {
+      "id": "W3-PERF-01",
+      "severity": "P2",
+      "files": [
+        "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+        "BookingOne_AI/src/api_goi_y.py"
+      ],
+      "root_cause_profiled": "cProfile on H07 (n=15 warm in-process mean 154.85ms, p95 255.29ms; live Waitress 351.43ms) showed 14 _filter_candidates calls executing 37,876 redundant _normalize_text calls across 1,126 rooms, rebuilding rejected diagnostic combos via 29 Branch-and-Bound solver runs (446 _assemble_combo_record + urlencode calls) inside discarded counterfactual probes, un-memoized per-room availability/price/sorted-date lookups across probes, and uncached landmark resolution.",
+      "fix_summary": "Pre-normalized static room/hotel attributes, pre-partitioned public active bookable vs reference rooms, pre-sorted GIA_PHONG dates with bisect_right lookup, pre-indexed active late-checkout #96 bookings by (lp_id, date), cached landmark resolution per immutable catalog instance, shared request-scoped price/availability/distance caches across primary filtering and all counterfactual probes, added collect_rejections=False fast mode for counterfactual probes skipping discarded rejection-classification solver runs, pre-filtered hotel rooms by required room-level bed tags before Branch-and-Bound, and short-circuited service recommendation scoring on zero-result responses in api_goi_y.py.",
+      "verification": {
+        "pytest_suite": {
+          "passed": 115,
+          "failed": 0,
+          "total": 115,
+          "duration_sec": 64.45
+        },
+        "h07_warm_in_process_n15_before_ms": {
+          "min": 141.85,
+          "p50": 147.31,
+          "mean": 154.85,
+          "p95": 255.29,
+          "max": 255.29
+        },
+        "h07_warm_in_process_n15_after_ms": {
+          "min": 5.93,
+          "p50": 8.06,
+          "mean": 7.74,
+          "p95": 9.41,
+          "max": 9.41
+        },
+        "h07_speedup_factor": 20.01,
+        "h07_latency_reduction_pct": 95.0,
+        "h07_target_under_80ms_pass": true,
+        "h07_semantics_identical": {
+          "failed_constraints": [["capacity", 7]],
+          "relaxation_suggestions": [
+            ["increase_rooms_2_and_clear_bed_types", 13],
+            ["increase_rooms_2_and_clear_city", 1],
+            ["clear_bed_types_and_clear_city", 1]
+          ]
+        },
+        "all_14_holdout_mean_ms_before": {
+          "H01": 11.95,
+          "H02": 11.07,
+          "H03": 11.03,
+          "H04": 8.40,
+          "H05": 15.53,
+          "H06": 23.32,
+          "H07": 151.77,
+          "H08": 4.66,
+          "H09": 5.17,
+          "H10": 10.44,
+          "H11": 10.09,
+          "H12": 14.72,
+          "H13": 15.10,
+          "H14": 33.48
+        },
+        "all_14_holdout_mean_ms_after": {
+          "H01": 6.25,
+          "H02": 10.95,
+          "H03": 8.42,
+          "H04": 4.43,
+          "H05": 12.31,
+          "H06": 7.39,
+          "H07": 8.72,
+          "H08": 3.01,
+          "H09": 3.24,
+          "H10": 5.06,
+          "H11": 4.37,
+          "H12": 7.81,
+          "H13": 6.98,
+          "H14": 17.20
+        }
+      }
+    }
+  ],
+  "php_syntax_and_csp_audit": {
+    "php_lint_all_5_files_pass": true,
+    "inline_on_event_attr_hits_total": 0,
+    "files_checked": [
+      { "file": "booking_khach_san/includes/physical-room-functions.php", "php_l": "OK", "inline_on_attr_hits": 0 },
+      { "file": "booking_khach_san/in-phieu-dat-phong.php", "php_l": "OK", "inline_on_attr_hits": 0 },
+      { "file": "booking_khach_san/admin/phong/index.php", "php_l": "OK", "inline_on_attr_hits": 0 },
+      { "file": "booking_khach_san/admin/dat-phong/check-in-out.php", "php_l": "OK", "inline_on_attr_hits": 0 },
+      { "file": "booking_khach_san/xu-ly-dat-phong.php", "php_l": "OK", "inline_on_attr_hits": 0 }
+    ]
+  },
+  "overall_verdict": "PASS_ALL_6_DEFECTS_FIXED_AND_VERIFIED"
+}

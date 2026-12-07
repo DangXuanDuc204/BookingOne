@@ -155,6 +155,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             after_user_post:
         } elseif ($action === 'delete_user') {
             $res = deleteUserSafeByAdmin($db, $actorId, $actorRole, (int)($_POST['target_user_id'] ?? 0));
+        } elseif ($action === 'pseudonymize_user') {
+            $pUid    = (int)($_POST['target_user_id'] ?? 0);
+            $pReason = trim((string)($_POST['ly_do'] ?? ''));
+            $pTicket = trim((string)($_POST['ticket_code'] ?? ''));
+            $pConf   = trim((string)($_POST['confirm_pseudonymize'] ?? ''));
+            if ($pConf !== '1') {
+                $res = ['success' => false, 'http_status' => 400, 'message' => 'Vui lòng đánh dấu xác nhận hiểu rõ thao tác ẩn danh hóa PII không thể hoàn tác.'];
+            } else {
+                $res = boPseudonymizeRetentionBoundUser($db, $actorId, $actorRole, $pUid, $pReason, $pTicket !== '' ? $pTicket : null);
+            }
         } elseif ($action === 'quick_toggle_status') {
             $tid    = (int)($_POST['target_user_id'] ?? 0);
             $newSt  = trim((string)($_POST['trang_thai'] ?? ''));
@@ -218,11 +228,13 @@ foreach ($db->query('SELECT Vai_Tro, Trang_Thai, COUNT(*) AS cnt FROM NGUOIDUNG 
 $activePct = $kpiUsers['total'] > 0 ? round(($kpiUsers['active'] / $kpiUsers['total']) * 100, 1) : 0.0;
 
 $editUid    = is_scalar($_REQUEST['edit_user_id'] ?? null) ? (int)$_REQUEST['edit_user_id'] : (is_scalar($_POST['target_user_id'] ?? null) ? (int)$_POST['target_user_id'] : 0);
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && trim((string)($_POST['action'] ?? '')) !== 'update_user') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !in_array(trim((string)($_POST['action'] ?? '')), ['update_user', 'pseudonymize_user'], true)) {
     $editUid = is_scalar($_GET['edit_user_id'] ?? null) ? (int)$_GET['edit_user_id'] : 0;
 }
-$editDetail = $editUid > 0 ? getUserDetailForAdmin($db, $editUid) : null;
-$auditLogs  = getUserAdminAuditHistory($db, 25);
+$editDetail      = $editUid > 0 ? getUserDetailForAdmin($db, $editUid) : null;
+$editPdplSummary = ($editDetail && $editUid > 0) ? boGetUserPdplRetentionSummary($db, $editUid) : null;
+$prefillPrvCode  = is_string($_GET['prv_ticket'] ?? null) ? trim((string)$_GET['prv_ticket']) : '';
+$auditLogs       = getUserAdminAuditHistory($db, 25);
 
 // Localized role options (zero raw enum codes in display labels)
 $roleLabelsVi = [
@@ -490,6 +502,71 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
             </div>
         </form>
     </section>
+
+    <?php if ($editPdplSummary && !empty($editPdplSummary['found'])):
+        $epc      = $editPdplSummary['counts'];
+        $epIsSelf = ((int)$eu['Ma_Nguoi_Dung'] === $actorId);
+        $epRec    = (string)$editPdplSummary['recommended_action'];
+        $epBg     = $epRec === 'hard_delete' ? '#ecfdf5' : ($epRec === 'pseudonymize' ? '#eff6ff' : ($epRec === 'already_pseudonymized' ? '#f1f5f9' : '#fff1f2'));
+        $epFg     = $epRec === 'hard_delete' ? '#065f46' : ($epRec === 'pseudonymize' ? '#1e40af' : ($epRec === 'already_pseudonymized' ? '#475569' : '#9f1239'));
+        $epBd     = $epRec === 'hard_delete' ? '#a7f3d0' : ($epRec === 'pseudonymize' ? '#bfdbfe' : ($epRec === 'already_pseudonymized' ? '#cbd5e1' : '#fecdd3'));
+    ?>
+    <section class="ha-card" id="pdplActionCard" style="border:1.5px solid #c4b5fd;background:#fdfcff">
+        <div class="ha-card-head">
+            <div>
+                <span class="ha-eyebrow" style="color:#6d28d9"><i class="fa-solid fa-user-shield"></i> QUẢN TRỊ DỮ LIỆU CÁ NHÂN · PDPL 91/2025/QH15 &amp; LUẬT KẾ TOÁN 88/2015/QH13</span>
+                <h2 class="ha-card-title">Kiểm tra Lưu trữ Chứng từ &amp; Ẩn danh hóa PII — TK #<?= (int)$eu['Ma_Nguoi_Dung'] ?></h2>
+            </div>
+            <?php if (!$epIsSelf && !empty($editPdplSummary['pseudonymize_allowed'])): ?>
+            <button type="button"
+                    class="ha-btn ha-btn--sm ha-btn--primary"
+                    data-pseudonymize-uid="<?= (int)$eu['Ma_Nguoi_Dung'] ?>"
+                    data-pseudonymize-name="<?= e((string)$eu['Ho_Ten']) ?>"
+                    data-pseudonymize-ticket="<?= e($prefillPrvCode) ?>">
+                <i class="fa-solid fa-user-secret"></i> Ẩn danh hóa PII (PDPL)
+            </button>
+            <?php endif; ?>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:12px;font-size:12.4px">
+            <div style="background:#fff;border:1px solid #e9d5ff;border-radius:10px;padding:10px">
+                <div style="color:#64748b">Đơn đặt phòng</div>
+                <strong style="font-size:17px;color:#0f172a"><?= (int)$epc['datphong_total'] ?></strong>
+                <div style="font-size:11.5px;color:<?= (int)$epc['datphong_active_or_instay'] > 0 ? '#dc2626' : '#15803d' ?>;font-weight:700"><?= (int)$epc['datphong_active_or_instay'] ?> đang ở / sắp nhận</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e9d5ff;border-radius:10px;padding:10px">
+                <div style="color:#64748b">Thanh toán / Hoàn tiền</div>
+                <strong style="font-size:17px;color:#0f172a"><?= (int)$epc['thanhtoan_total'] ?> TT · <?= (int)$epc['hoantien_total'] ?> HT</strong>
+                <div style="font-size:11.5px;color:<?= (int)$epc['hoantien_open'] > 0 ? '#dc2626' : '#15803d' ?>;font-weight:700"><?= (int)$epc['hoantien_open'] ?> hoàn tiền đang mở</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e9d5ff;border-radius:10px;padding:10px">
+                <div style="color:#64748b">Hỗ trợ / Tranh chấp</div>
+                <strong style="font-size:17px;color:#0f172a"><?= (int)$epc['lien_he_hotro_open_disputes'] ?> khiếu nại mở</strong>
+                <div style="font-size:11.5px;color:#64748b"><?= (int)$epc['yeu_cau_dat_phong_open'] ?> yêu cầu tư vấn mở</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e9d5ff;border-radius:10px;padding:10px">
+                <div style="color:#64748b">Lịch sử tương tác</div>
+                <strong style="font-size:16px;color:#0f172a"><?= (int)$epc['danhgia_total'] ?> ĐG · <?= (int)$epc['tinnhan_khachsan_total'] ?> TN</strong>
+                <div style="font-size:11.5px;color:#64748b"><?= (int)$epc['lich_su_quan_tri_total'] ?> nhật ký quản trị</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e9d5ff;border-radius:10px;padding:10px">
+                <div style="color:#64748b">PII tùy chọn sẽ xóa</div>
+                <strong style="font-size:16px;color:#0f172a"><?= (int)$epc['hanh_khach_luu_total'] ?> HK · <?= (int)$epc['yeuthich_total'] ?> YT</strong>
+                <div style="font-size:11.5px;color:#64748b"><?= (int)$epc['khachsan_da_xem_total'] ?> lịch sử đã xem</div>
+            </div>
+        </div>
+
+        <div style="background:<?= e($epBg) ?>;color:<?= e($epFg) ?>;border:1px solid <?= e($epBd) ?>;border-radius:10px;padding:10px 12px;font-size:12.8px">
+            <strong>Kết luận thẩm định:</strong> <?= e((string)$editPdplSummary['verdict_vi']) ?>
+            <?php if (!empty($editPdplSummary['pseudonymize_blockers'])): ?>
+            <div style="margin-top:4px;font-size:12px"><strong>Đang chặn ẩn danh hóa:</strong> <?= e(implode('; ', $editPdplSummary['pseudonymize_blockers'])) ?>.</div>
+            <?php endif; ?>
+            <div style="margin-top:4px;font-size:11.8px;opacity:.9">
+                Ẩn danh hóa sẽ thay <code>Ho_Ten</code>, <code>Email</code> sang định danh ẩn danh, xóa <code>So_Dien_Thoai</code>/<code>Ngay_Sinh</code>/<code>Dia_Chi</code>/<code>Anh_Dai_Dien</code>/<code>HANH_KHACH_LUU</code>/<code>YEUTHICH_KHACHSAN</code>/<code>KHACHSAN_DA_XEM</code>, khóa đăng nhập vĩnh viễn và <strong>bảo toàn 100%</strong> <code>DATPHONG</code>, <code>THANHTOAN</code>, <code>HOANTIEN</code>, <code>LICH_SU_QUAN_TRI_TAI_KHOAN</code>, <code>SECURITY_AUDIT_LOG</code>.
+            </div>
+        </div>
+    </section>
+    <?php endif; ?>
     <?php endif; ?>
 
     <!-- ═══ DANH SÁCH TÀI KHOẢN (Nhóm 9 Hình 5.29) ═══ -->
@@ -593,6 +670,17 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
                                                 <i class="fa-solid <?= $statusKey === 'active' ? 'fa-lock' : 'fa-lock-open' ?>"></i>
                                                 <?= $statusKey === 'active' ? 'Khóa tài khoản' : 'Mở khóa tài khoản' ?>
                                             </button>
+                                            <?php if (!boIsUserPseudonymizedRow($u)): ?>
+                                            <button type="button"
+                                                    class="adm-action-menu-item"
+                                                    role="menuitem"
+                                                    data-pseudonymize-uid="<?= $uid ?>"
+                                                    data-pseudonymize-name="<?= e((string)$u['Ho_Ten']) ?>"
+                                                    data-pseudonymize-ticket="">
+                                                <i class="fa-solid fa-user-secret"></i>
+                                                Ẩn danh hóa PII (PDPL)
+                                            </button>
+                                            <?php endif; ?>
                                             <form method="POST" action="<?= BASE_URL ?>admin/nguoi-dung/" style="margin:0"
                                                   data-adm-confirm="Xác nhận xóa tài khoản #<?= $uid ?> (<?= e($u['Ho_Ten']) ?>)? Hệ thống sẽ tự động chặn nếu tài khoản đã có dữ liệu phát sinh."
                                                   data-adm-confirm-title="Xóa tài khoản an toàn"
@@ -775,6 +863,53 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
     </div>
 </div>
 
+<!-- Modal Ẩn danh hóa PII (PDPL 91/2025/QH15) cho tài khoản có chứng từ lưu trữ -->
+<div class="ha-modal-backdrop" id="admPseudonymizeModal" aria-hidden="true">
+    <div class="ha-modal" role="dialog" aria-modal="true" aria-labelledby="admPseudoTitle">
+        <div class="ha-modal-head">
+            <h3 id="admPseudoTitle" style="margin:0;font-size:16px;font-weight:800;color:#4c1d95">
+                <i class="fa-solid fa-user-secret" style="color:#6d28d9;margin-right:6px"></i>Ẩn danh hóa PII theo PDPL 91/2025/QH15
+            </h3>
+            <button type="button" class="adm-icon-btn adm-icon-btn--slate" data-adm-modal-close="admPseudonymizeModal" data-ha-modal-close="admPseudonymizeModal" aria-label="Đóng">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form method="POST" action="<?= BASE_URL ?>admin/nguoi-dung/">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+            <input type="hidden" name="action" value="pseudonymize_user">
+            <input type="hidden" name="target_user_id" id="psTargetUserId" value="0">
+            <div class="ha-modal-body" style="display:flex;flex-direction:column;gap:10px">
+                <p id="psSummaryText" style="margin:0;font-size:13.2px;color:#334155"></p>
+                <div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:10px 12px;font-size:12.2px;color:#4c1d95;line-height:1.5">
+                    <strong>Phạm vi xử lý kỹ thuật:</strong>
+                    <ul style="margin:4px 0 0 18px;padding:0">
+                        <li>Xóa sạch PII hồ sơ tùy chọn (SĐT, ngày sinh, địa chỉ, ảnh đại diện, Google Sub) và dữ liệu <code>HANH_KHACH_LUU</code>, <code>YEUTHICH_KHACHSAN</code>, <code>KHACHSAN_DA_XEM</code>.</li>
+                        <li>Đổi họ tên → <code>Người dùng đã ẩn danh #ID</code>, email → <code>anon_ID@pseudonymized.bookingone.local</code>, khóa tài khoản vĩnh viễn.</li>
+                        <li><strong>Bảo toàn 100%</strong> <code>DATPHONG</code>, <code>THANHTOAN</code>, <code>HOANTIEN</code>, <code>LICH_SU_QUAN_TRI_TAI_KHOAN</code>, <code>SECURITY_AUDIT_LOG</code> theo Luật Kế toán 88/2015/QH13.</li>
+                        <li>Hệ thống tự động chặn (HTTP 409) nếu tài khoản còn đơn đang/sắp lưu trú, hoàn tiền đang mở hoặc khiếu nại chưa đóng.</li>
+                    </ul>
+                </div>
+                <div>
+                    <label class="ha-label" for="psTicketCodeInput">Mã phiếu yêu cầu PDPL (tùy chọn, VD: PRV-20261207-XXXX)</label>
+                    <input id="psTicketCodeInput" type="text" name="ticket_code" maxlength="32" placeholder="PRV-..." class="ha-input">
+                </div>
+                <div>
+                    <label class="ha-label" for="psReasonInput">Lý do &amp; căn cứ xử lý * (Tối thiểu 5 ký tự)</label>
+                    <input id="psReasonInput" type="text" name="ly_do" required minlength="5" placeholder="VD: Xử lý yêu cầu xóa dữ liệu cá nhân theo phiếu PRV-..." class="ha-input">
+                </div>
+                <label style="display:flex;align-items:flex-start;gap:8px;font-size:12.6px;color:#991b1b;font-weight:700;cursor:pointer;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:8px 10px">
+                    <input type="checkbox" name="confirm_pseudonymize" value="1" required style="margin-top:3px;flex-shrink:0">
+                    <span>Tôi xác nhận thao tác ẩn danh hóa PII này không thể khôi phục thông tin liên hệ cũ và đã kiểm tra quyền xử lý PDPL.</span>
+                </label>
+            </div>
+            <div class="ha-modal-foot">
+                <button type="button" class="ha-btn ha-btn--soft ha-btn--sm" data-adm-modal-close="admPseudonymizeModal" data-ha-modal-close="admPseudonymizeModal">Hủy</button>
+                <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-user-secret"></i> Xác nhận ẩn danh hóa PII</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
 function openCreateUserModal() {
     var roleSel = document.getElementById('cuRole');
@@ -819,6 +954,29 @@ function openQuickLockModal(uid, name, nextStatus) {
         if (m) m.classList.add('is-open');
     }
 }
+function openPseudonymizeModal(uid, name, ticketCode) {
+    var uidEl    = document.getElementById('psTargetUserId');
+    var sumEl    = document.getElementById('psSummaryText');
+    var tkEl     = document.getElementById('psTicketCodeInput');
+    var reasonEl = document.getElementById('psReasonInput');
+    if (!uidEl) return;
+    uidEl.value = String(uid);
+    if (sumEl) {
+        sumEl.textContent = 'Thực hiện ẩn danh hóa dữ liệu cá nhân (PII) và khóa tài khoản #' + uid + ' (' + name + ') theo Luật 91/2025/QH15.';
+    }
+    if (tkEl) tkEl.value = ticketCode || '';
+    if (reasonEl) {
+        reasonEl.value = ticketCode ? ('Xử lý yêu cầu xóa/ẩn danh dữ liệu cá nhân theo phiếu ' + ticketCode) : '';
+    }
+    if (typeof window.admOpenModal === 'function') {
+        window.admOpenModal('admPseudonymizeModal');
+    } else if (typeof window.haOpenModal === 'function') {
+        window.haOpenModal('admPseudonymizeModal');
+    } else {
+        var m = document.getElementById('admPseudonymizeModal');
+        if (m) m.classList.add('is-open');
+    }
+}
 document.addEventListener('DOMContentLoaded', function () {
     var cuRole = document.getElementById('cuRole');
     if (cuRole) {
@@ -831,6 +989,14 @@ document.addEventListener('DOMContentLoaded', function () {
         var createBtn = ev.target && ev.target.closest ? ev.target.closest('[data-open-create-user]') : null;
         if (createBtn) {
             openCreateUserModal();
+            return;
+        }
+        var pseudoBtn = ev.target && ev.target.closest ? ev.target.closest('[data-pseudonymize-uid]') : null;
+        if (pseudoBtn) {
+            var pUid = parseInt(pseudoBtn.getAttribute('data-pseudonymize-uid') || '0', 10);
+            var pNm  = pseudoBtn.getAttribute('data-pseudonymize-name') || '';
+            var pTk  = pseudoBtn.getAttribute('data-pseudonymize-ticket') || '';
+            if (pUid > 0) openPseudonymizeModal(pUid, pNm, pTk);
             return;
         }
         var lockBtn = ev.target && ev.target.closest ? ev.target.closest('[data-quick-lock-uid]') : null;

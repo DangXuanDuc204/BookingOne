@@ -14,6 +14,10 @@
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/hotel-management-functions.php';
+require_once __DIR__ . '/../../includes/user-management-functions.php';
+if (is_file(__DIR__ . '/../../includes/email-queue-functions.php')) {
+    require_once __DIR__ . '/../../includes/email-queue-functions.php';
+}
 
 if (!isLoggedIn()) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST' || isApiOrJsonRequest()) {
@@ -39,11 +43,15 @@ $db   = (new Database())->getConnection();
 $csrf = generateCsrfToken();
 
 // Defensive schema presence checks (graceful fallback if migration not yet applied)
-$hasMsgTable    = false;
-$hasTicketTable = false;
+$hasMsgTable         = false;
+$hasTicketTable      = false;
+$hasTicketClassCols  = false;
 try {
     $hasMsgTable    = (bool)$db->query("SHOW TABLES LIKE 'TINNHAN_KHACHSAN'")->fetchColumn();
     $hasTicketTable = (bool)$db->query("SHOW TABLES LIKE 'LIEN_HE_HOTRO'")->fetchColumn();
+    if ($hasTicketTable) {
+        $hasTicketClassCols = (bool)$db->query("SHOW COLUMNS FROM LIEN_HE_HOTRO LIKE 'Phan_Loai'")->fetch(PDO::FETCH_ASSOC);
+    }
 } catch (Throwable $e) {
     error_log('[BookingOne][admin/tin-nhan] SHOW TABLES failed: ' . $e->getMessage());
 }
@@ -226,60 +234,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             http_response_code(503);
             $actionError = 'Bảng dữ liệu LIEN_HE_HOTRO chưa được khởi tạo.';
         } else {
-            $ticketId   = is_scalar($_POST['ma_lien_he'] ?? null) ? (int)$_POST['ma_lien_he'] : 0;
-            $newStatus  = trim((string)($_POST['trang_thai'] ?? ''));
-            $staffReply = trim((string)($_POST['phan_hoi_nhan_vien'] ?? ''));
-
-            $allowedStatuses = ['moi', 'dang_xu_ly', 'da_phan_hoi', 'dong'];
-            if ($ticketId <= 0 || !in_array($newStatus, $allowedStatuses, true)) {
-                http_response_code(400);
-                $actionError = 'Mã phiếu hỗ trợ hoặc trạng thái cập nhật không hợp lệ.';
-            } elseif ($newStatus === 'da_phan_hoi' && $staffReply === '') {
-                http_response_code(400);
-                $actionError = 'Vui lòng nhập nội dung phản hồi nhân viên trước khi chuyển trạng thái sang Đã phản hồi.';
-            } elseif (mb_strlen($staffReply, 'UTF-8') > 3000) {
-                http_response_code(400);
-                $actionError = 'Nội dung phản hồi nhân viên tối đa 3.000 ký tự.';
+            $tkRes = boUpdateSupportTicketByStaff($db, $userId, $userRole, $_POST);
+            if (!empty($tkRes['success'])) {
+                $actionSuccess = (string)$tkRes['message'];
             } else {
-                try {
-                    $stChk = $db->prepare('SELECT Ma_Lien_He, Ma_Ticket, Trang_Thai FROM LIEN_HE_HOTRO WHERE Ma_Lien_He = :id LIMIT 1');
-                    $stChk->execute([':id' => $ticketId]);
-                    $tkRow = $stChk->fetch(PDO::FETCH_ASSOC);
-                    if (!$tkRow) {
-                        http_response_code(404);
-                        $actionError = 'Không tìm thấy phiếu hỗ trợ #' . $ticketId . '.';
-                    } else {
-                        $db->prepare("
-                            UPDATE LIEN_HE_HOTRO
-                            SET Trang_Thai = :st,
-                                Phan_Hoi_Nhan_Vien = :rep,
-                                Ma_Nguoi_Xu_Ly = :uid,
-                                Ngay_Cap_Nhat = NOW()
-                            WHERE Ma_Lien_He = :id
-                        ")->execute([
-                            ':st'  => $newStatus,
-                            ':rep' => $staffReply !== '' ? $staffReply : null,
-                            ':uid' => $userId,
-                            ':id'  => $ticketId,
-                        ]);
-
-                        if (function_exists('boLogSecurityAudit')) {
-                            boLogSecurityAudit(
-                                $db,
-                                'support_ticket_updated',
-                                'info',
-                                $userId,
-                                $userRole,
-                                "Ticket {$tkRow['Ma_Ticket']} (#{$ticketId}): {$tkRow['Trang_Thai']} -> {$newStatus}"
-                            );
-                        }
-                        $actionSuccess = 'Đã cập nhật phiếu hỗ trợ ' . (string)$tkRow['Ma_Ticket'] . ' thành công.';
-                    }
-                } catch (Throwable $e) {
-                    error_log('[BookingOne][WR-POST-009] update_ticket failed: ' . $e->getMessage());
-                    http_response_code(500);
-                    $actionError = 'Lỗi hệ thống khi cập nhật phiếu hỗ trợ. Vui lòng thử lại.';
+                if (!empty($tkRes['http_status']) && (int)$tkRes['http_status'] >= 400) {
+                    http_response_code((int)$tkRes['http_status']);
                 }
+                $actionError = (string)($tkRes['message'] ?? 'Không thể cập nhật phiếu hỗ trợ.');
             }
         }
     } else {
@@ -317,11 +279,23 @@ if ($isHotelAdm && $selThreadHid > 0 && !isset($allowedHotelMap[$selThreadHid]))
     );
 }
 
+$ticketCategoriesMeta = boGetSupportTicketCategories();
+$ticketPrioritiesMeta = boGetSupportTicketPriorities();
+
 $msgSearchQ   = is_string($_GET['q'] ?? null) ? trim((string)$_GET['q']) : '';
 $unreadOnly   = !empty($_GET['unread_only']);
 $ticketStatus = is_string($_GET['ticket_status'] ?? null) ? trim((string)$_GET['ticket_status']) : '';
 if (!in_array($ticketStatus, ['', 'moi', 'dang_xu_ly', 'da_phan_hoi', 'dong'], true)) {
     $ticketStatus = '';
+}
+$ticketCategory = is_string($_GET['ticket_category'] ?? null) ? trim((string)$_GET['ticket_category']) : '';
+if ($ticketCategory !== '' && $ticketCategory !== 'prv_only') {
+    $normCat = boNormalizeSupportTicketCategory($ticketCategory);
+    $ticketCategory = isset($ticketCategoriesMeta[$normCat]) ? $normCat : '';
+}
+$ticketPriority = is_string($_GET['ticket_priority'] ?? null) ? trim((string)$_GET['ticket_priority']) : '';
+if (!in_array($ticketPriority, ['', 'thap', 'trung_binh', 'cao', 'khan_cap'], true)) {
+    $ticketPriority = '';
 }
 $ticketSearchQ = is_string($_GET['tq'] ?? null) ? trim((string)$_GET['tq']) : '';
 
@@ -509,8 +483,10 @@ $ticketStats = [
     'dang_xu_ly'  => 0,
     'da_phan_hoi' => 0,
     'dong'        => 0,
+    'prv_total'   => 0,
 ];
 $ticketsList = [];
+$pdplRetentionByUid = [];
 if ($isStaffOps && $hasTicketTable) {
     try {
         $stTkCnt = $db->query('SELECT Trang_Thai, COUNT(*) AS cnt FROM LIEN_HE_HOTRO GROUP BY Trang_Thai');
@@ -522,12 +498,30 @@ if ($isStaffOps && $hasTicketTable) {
             }
             $ticketStats['total'] += $v;
         }
+        $prvSql = $hasTicketClassCols
+            ? "SELECT COUNT(*) FROM LIEN_HE_HOTRO WHERE Ma_Ticket LIKE 'PRV-%' OR Phan_Loai = 'du_lieu_ca_nhan'"
+            : "SELECT COUNT(*) FROM LIEN_HE_HOTRO WHERE Ma_Ticket LIKE 'PRV-%'";
+        $ticketStats['prv_total'] = (int)$db->query($prvSql)->fetchColumn();
 
         $tkWhere  = ['1=1'];
         $tkParams = [];
         if ($ticketStatus !== '') {
             $tkWhere[]         = 'lh.Trang_Thai = :tst';
             $tkParams[':tst']  = $ticketStatus;
+        }
+        if ($ticketCategory === 'prv_only' || $ticketCategory === 'du_lieu_ca_nhan') {
+            $tkWhere[] = $hasTicketClassCols
+                ? "(lh.Phan_Loai = 'du_lieu_ca_nhan' OR lh.Ma_Ticket LIKE 'PRV-%')"
+                : "lh.Ma_Ticket LIKE 'PRV-%'";
+        } elseif ($ticketCategory === 'chung' && $hasTicketClassCols) {
+            $tkWhere[] = "(lh.Phan_Loai = 'chung' AND lh.Ma_Ticket NOT LIKE 'PRV-%')";
+        } elseif ($ticketCategory !== '' && $hasTicketClassCols) {
+            $tkWhere[]        = 'lh.Phan_Loai = :tcat';
+            $tkParams[':tcat'] = $ticketCategory;
+        }
+        if ($ticketPriority !== '' && $hasTicketClassCols) {
+            $tkWhere[]        = 'lh.Muc_Do_Uu_Tien = :tprio';
+            $tkParams[':tprio'] = $ticketPriority;
         }
         if ($ticketSearchQ !== '') {
             $tqLike = '%' . $ticketSearchQ . '%';
@@ -539,6 +533,9 @@ if ($isStaffOps && $hasTicketTable) {
             $tkParams[':tq5']  = $tqLike;
         }
         $tkWhereSql = implode(' AND ', $tkWhere);
+        $tkOrderSql = $hasTicketClassCols
+            ? "FIELD(lh.Trang_Thai, 'moi', 'dang_xu_ly', 'da_phan_hoi', 'dong'), FIELD(lh.Muc_Do_Uu_Tien, 'khan_cap', 'cao', 'trung_binh', 'thap'), lh.Ngay_Tao DESC"
+            : "FIELD(lh.Trang_Thai, 'moi', 'dang_xu_ly', 'da_phan_hoi', 'dong'), lh.Ngay_Tao DESC";
 
         $stTks = $db->prepare("
             SELECT lh.*,
@@ -548,11 +545,23 @@ if ($isStaffOps && $hasTicketTable) {
             LEFT JOIN NGUOIDUNG u_staff ON u_staff.Ma_Nguoi_Dung = lh.Ma_Nguoi_Xu_Ly
             LEFT JOIN NGUOIDUNG u_cust  ON u_cust.Ma_Nguoi_Dung  = lh.Ma_Nguoi_Dung
             WHERE {$tkWhereSql}
-            ORDER BY FIELD(lh.Trang_Thai, 'moi', 'dang_xu_ly', 'da_phan_hoi', 'dong'), lh.Ngay_Tao DESC
+            ORDER BY {$tkOrderSql}
             LIMIT 80
         ");
         $stTks->execute($tkParams);
         $ticketsList = $stTks->fetchAll(PDO::FETCH_ASSOC);
+
+        // [BC178 / PDPL-GAP-01] Pre-load live PDPL retention/dispute summaries for PRV-* / PDPL tickets
+        foreach ($ticketsList as $tkRowItem) {
+            $tkCodeItem = strtoupper(trim((string)($tkRowItem['Ma_Ticket'] ?? '')));
+            $tkCatItem  = (string)($tkRowItem['Phan_Loai'] ?? '');
+            $tkUidItem  = (int)($tkRowItem['Ma_Nguoi_Dung'] ?? 0);
+            if ($tkUidItem > 0 && (str_starts_with($tkCodeItem, 'PRV-') || $tkCatItem === 'du_lieu_ca_nhan')) {
+                if (!isset($pdplRetentionByUid[$tkUidItem])) {
+                    $pdplRetentionByUid[$tkUidItem] = boGetUserPdplRetentionSummary($db, $tkUidItem);
+                }
+            }
+        }
     } catch (Throwable $e) {
         error_log('[BookingOne][admin/tin-nhan] Load tickets failed: ' . $e->getMessage());
     }
@@ -910,21 +919,43 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <?php else: ?>
     <section class="ha-card ha-card--tight">
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
-            <a href="<?= BASE_URL ?>admin/tin-nhan/?tab=tickets" class="ha-btn ha-btn--sm <?= $ticketStatus === '' ? 'ha-btn--primary' : 'ha-btn--soft' ?>">Tất cả (<?= (int)$ticketStats['total'] ?>)</a>
+            <a href="<?= BASE_URL ?>admin/tin-nhan/?tab=tickets" class="ha-btn ha-btn--sm <?= ($ticketStatus === '' && $ticketCategory === '' && $ticketPriority === '') ? 'ha-btn--primary' : 'ha-btn--soft' ?>">Tất cả (<?= (int)$ticketStats['total'] ?>)</a>
             <?php foreach ($ticketStatusMeta as $stKey => $stInfo): ?>
-            <a href="<?= BASE_URL ?>admin/tin-nhan/?tab=tickets&amp;ticket_status=<?= urlencode($stKey) ?>" class="ha-btn ha-btn--sm <?= $ticketStatus === $stKey ? 'ha-btn--primary' : 'ha-btn--soft' ?>">
+            <a href="<?= BASE_URL ?>admin/tin-nhan/?tab=tickets&amp;ticket_status=<?= urlencode($stKey) ?>" class="ha-btn ha-btn--sm <?= ($ticketStatus === $stKey && $ticketCategory !== 'prv_only') ? 'ha-btn--primary' : 'ha-btn--soft' ?>">
                 <?= e($stInfo['label']) ?> (<?= (int)($ticketStats[$stKey] ?? 0) ?>)
             </a>
             <?php endforeach; ?>
+            <a href="<?= BASE_URL ?>admin/tin-nhan/?tab=tickets&amp;ticket_category=prv_only" class="ha-btn ha-btn--sm <?= $ticketCategory === 'prv_only' ? 'ha-btn--primary' : 'ha-btn--outline' ?>">
+                <i class="fa-solid fa-user-shield"></i> Quyền dữ liệu PDPL / PRV-* (<?= (int)$ticketStats['prv_total'] ?>)
+            </a>
         </div>
-        <form method="GET" action="<?= BASE_URL ?>admin/tin-nhan/" style="display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:end">
+        <form method="GET" action="<?= BASE_URL ?>admin/tin-nhan/" style="display:grid;grid-template-columns:minmax(200px,1.5fr) repeat(2,minmax(160px,1fr)) auto auto;gap:10px;align-items:end">
             <input type="hidden" name="tab" value="tickets">
             <input type="hidden" name="ticket_status" value="<?= e($ticketStatus) ?>">
             <div>
                 <label class="ha-label" for="tnTicketSearchQ">Tìm phiếu hỗ trợ</label>
-                <input id="tnTicketSearchQ" type="text" name="tq" class="ha-input" value="<?= e($ticketSearchQ) ?>" placeholder="Mã ticket (LH-...), họ tên, email, chủ đề...">
+                <input id="tnTicketSearchQ" type="text" name="tq" class="ha-input" value="<?= e($ticketSearchQ) ?>" placeholder="Mã ticket (LH-..., PRV-...), họ tên, email, chủ đề...">
             </div>
-            <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Tìm kiếm</button>
+            <div>
+                <label class="ha-label" for="tnTicketCat">Phân loại phiếu</label>
+                <select id="tnTicketCat" name="ticket_category" class="ha-select">
+                    <option value="">Tất cả phân loại</option>
+                    <option value="prv_only" <?= $ticketCategory === 'prv_only' ? 'selected' : '' ?>>Chỉ phiếu PDPL (PRV-*)</option>
+                    <?php foreach ($ticketCategoriesMeta as $catKey => $catMeta): ?>
+                    <option value="<?= e($catKey) ?>" <?= $ticketCategory === $catKey ? 'selected' : '' ?>><?= e($catMeta['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label class="ha-label" for="tnTicketPrio">Mức độ ưu tiên</label>
+                <select id="tnTicketPrio" name="ticket_priority" class="ha-select">
+                    <option value="">Tất cả mức độ</option>
+                    <?php foreach ($ticketPrioritiesMeta as $prKey => $prMeta): ?>
+                    <option value="<?= e($prKey) ?>" <?= $ticketPriority === $prKey ? 'selected' : '' ?>><?= e($prMeta['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <button type="submit" class="ha-btn ha-btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Lọc</button>
             <a href="<?= BASE_URL ?>admin/tin-nhan/?tab=tickets" class="ha-btn ha-btn--soft">Đặt lại</a>
         </form>
     </section>
@@ -933,7 +964,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <div class="ha-card-head">
             <div>
                 <h2 class="ha-card-title">Danh sách Phiếu liên hệ hỗ trợ (<?= count($ticketsList) ?>)</h2>
-                <p class="ha-card-sub">Quy trình xử lý chuẩn: <strong>Mới tiếp nhận → Đang xử lý → Đã phản hồi → Đã đóng</strong>.</p>
+                <p class="ha-card-sub">Quy trình xử lý chuẩn: <strong>Mới tiếp nhận → Đang xử lý → Đã phản hồi → Đã đóng</strong>. Khi phản hồi/đóng phiếu, hệ thống tự động xếp hàng đợi email thông báo khách hàng và bảo toàn phản hồi cũ nếu để trống.</p>
             </div>
         </div>
 
@@ -943,18 +974,45 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <div>Không có phiếu hỗ trợ nào phù hợp bộ lọc hiện tại.</div>
         </div>
         <?php else: ?>
-            <?php foreach ($ticketsList as $tk):
+            <?php
+            $tkFilterQs = http_build_query(array_filter([
+                'tab'             => 'tickets',
+                'ticket_status'   => $ticketStatus !== '' ? $ticketStatus : null,
+                'ticket_category' => $ticketCategory !== '' ? $ticketCategory : null,
+                'ticket_priority' => $ticketPriority !== '' ? $ticketPriority : null,
+                'tq'              => $ticketSearchQ !== '' ? $ticketSearchQ : null,
+            ], static fn($v) => $v !== null));
+            foreach ($ticketsList as $tk):
+                $tkId     = (int)$tk['Ma_Lien_He'];
+                $tkCode   = (string)$tk['Ma_Ticket'];
                 $tkSt     = (string)($tk['Trang_Thai'] ?? 'moi');
                 $tkMeta   = $ticketStatusMeta[$tkSt] ?? ['label' => $tkSt, 'badge' => 'ha-badge--slate'];
+                $tkCat    = boNormalizeSupportTicketCategory((string)($tk['Phan_Loai'] ?? ''), $tkCode);
+                $tkCatMeta = $ticketCategoriesMeta[$tkCat] ?? ['label' => 'Chung / Khác', 'badge' => 'ha-badge--slate'];
+                $isPrvPrefix = str_starts_with(strtoupper(trim($tkCode)), 'PRV-');
+                $rawPrio  = trim((string)($tk['Muc_Do_Uu_Tien'] ?? ''));
+                if ($rawPrio === '' || ($isPrvPrefix && $rawPrio === 'trung_binh' && empty($tk['Ma_Nguoi_Xu_Ly']))) {
+                    $tkPrio = $isPrvPrefix ? 'cao' : 'trung_binh';
+                } else {
+                    $tkPrio = $rawPrio;
+                }
+                $tkPrioMeta = $ticketPrioritiesMeta[$tkPrio] ?? ['label' => 'Trung bình', 'badge' => 'ha-badge--blue'];
+                $isPrvTicket = $isPrvPrefix || $tkCat === 'du_lieu_ca_nhan';
+                $tkCustUid   = (int)($tk['Ma_Nguoi_Dung'] ?? 0);
+                $pdplSummary = ($isPrvTicket && $tkCustUid > 0 && isset($pdplRetentionByUid[$tkCustUid]))
+                    ? $pdplRetentionByUid[$tkCustUid]
+                    : null;
             ?>
-            <article class="bo-ticket-card" id="ticket-<?= (int)$tk['Ma_Lien_He'] ?>">
+            <article class="bo-ticket-card" id="ticket-<?= $tkId ?>" style="<?= $isPrvTicket ? 'border-color:#c4b5fd;background:#fdfcff;' : '' ?>">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px">
                     <div>
-                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                            <span style="font-weight:900;font-size:14.5px;color:#0284c7"><?= e((string)$tk['Ma_Ticket']) ?></span>
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                            <span style="font-weight:900;font-size:14.5px;color:<?= $isPrvTicket ? '#6d28d9' : '#0284c7' ?>"><?= e($tkCode) ?></span>
                             <span class="ha-badge <?= e($tkMeta['badge']) ?>"><?= e($tkMeta['label']) ?></span>
-                            <?php if (!empty($tk['Ma_Nguoi_Dung'])): ?>
-                            <span class="ha-badge ha-badge--slate">TK #<?= (int)$tk['Ma_Nguoi_Dung'] ?></span>
+                            <span class="ha-badge <?= e($tkCatMeta['badge']) ?>"><?= e($tkCatMeta['label']) ?></span>
+                            <span class="ha-badge <?= e($tkPrioMeta['badge']) ?>">Ưu tiên: <?= e($tkPrioMeta['label']) ?></span>
+                            <?php if ($tkCustUid > 0): ?>
+                            <span class="ha-badge ha-badge--slate">TK #<?= $tkCustUid ?></span>
                             <?php endif; ?>
                         </div>
                         <h3 style="margin:6px 0 2px;font-size:15px;font-weight:800;color:#0f172a"><?= e((string)$tk['Chu_De']) ?></h3>
@@ -968,6 +1026,9 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     </div>
                     <div style="text-align:right;font-size:11.6px;color:#64748b">
                         <div>Tạo lúc: <strong><?= e($fmtInboxDT((string)$tk['Ngay_Tao'])) ?></strong></div>
+                        <?php if (!empty($tk['Ngay_Cap_Nhat'])): ?>
+                        <div>Cập nhật: <strong><?= e($fmtInboxDT((string)$tk['Ngay_Cap_Nhat'])) ?></strong></div>
+                        <?php endif; ?>
                         <?php if (!empty($tk['Staff_Name'])): ?>
                         <div>Người xử lý: <strong><?= e((string)$tk['Staff_Name']) ?></strong></div>
                         <?php endif; ?>
@@ -978,25 +1039,103 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <?= nl2br(e((string)$tk['Noi_Dung'])) ?>
                 </div>
 
-                <form method="POST" action="<?= BASE_URL ?>admin/tin-nhan/?tab=tickets<?= $ticketStatus !== '' ? ('&amp;ticket_status=' . urlencode($ticketStatus)) : '' ?>#ticket-<?= (int)$tk['Ma_Lien_He'] ?>"
-                      style="display:grid;grid-template-columns:220px 1fr;gap:12px;align-items:start;background:#fafdff;border:1px solid #dbeafe;border-radius:10px;padding:12px">
+                <?php if ($isPrvTicket): ?>
+                <!-- [BC178 / PDPL-GAP-01] Live PDPL 91/2025/QH15 Retention & Dispute Check Panel -->
+                <div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:12px 14px;margin-bottom:12px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                        <div style="font-size:12.5px;font-weight:800;color:#4c1d95">
+                            <i class="fa-solid fa-scale-balanced"></i> Kiểm tra lưu trữ &amp; tranh chấp PDPL 91/2025/QH15 (trực tiếp từ CSDL)
+                        </div>
+                        <?php if ($pdplSummary && !empty($pdplSummary['found']) && isAdmin()): ?>
+                        <a href="<?= BASE_URL ?>admin/nguoi-dung/?edit_user_id=<?= $tkCustUid ?>&amp;prv_ticket=<?= urlencode($tkCode) ?>#pdplActionCard"
+                           class="ha-btn ha-btn--sm ha-btn--outline">
+                            <i class="fa-solid fa-user-shield"></i> Mở xử lý PDPL TK #<?= $tkCustUid ?>
+                        </a>
+                        <?php endif; ?>
+                    </div>
+                    <?php if (!$pdplSummary || empty($pdplSummary['found'])): ?>
+                    <div style="font-size:12.2px;color:#5b21b6">
+                        Phiếu không gắn mã tài khoản đăng nhập (khách gửi qua biểu mẫu khách vãng lai). Vui lòng đối chiếu email trong <a href="<?= BASE_URL ?>admin/nguoi-dung/?keyword=<?= urlencode((string)$tk['Email']) ?>">Quản lý tài khoản</a> trước khi xử lý.
+                    </div>
+                    <?php else:
+                        $pc = $pdplSummary['counts'];
+                        $recAct = (string)$pdplSummary['recommended_action'];
+                        $verdictBg = $recAct === 'hard_delete' ? '#ecfdf5' : ($recAct === 'pseudonymize' ? '#eff6ff' : ($recAct === 'already_pseudonymized' ? '#f1f5f9' : '#fff1f2'));
+                        $verdictFg = $recAct === 'hard_delete' ? '#065f46' : ($recAct === 'pseudonymize' ? '#1e40af' : ($recAct === 'already_pseudonymized' ? '#475569' : '#9f1239'));
+                        $verdictBd = $recAct === 'hard_delete' ? '#a7f3d0' : ($recAct === 'pseudonymize' ? '#bfdbfe' : ($recAct === 'already_pseudonymized' ? '#cbd5e1' : '#fecdd3'));
+                    ?>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;font-size:12px">
+                        <div style="background:#fff;border:1px solid #e9d5ff;border-radius:8px;padding:7px 9px">
+                            <div style="color:#64748b">Đơn đặt phòng</div>
+                            <strong style="font-size:14px;color:#0f172a"><?= (int)$pc['datphong_total'] ?></strong>
+                            <span style="color:<?= (int)$pc['datphong_active_or_instay'] > 0 ? '#dc2626' : '#15803d' ?>;font-weight:700"> (<?= (int)$pc['datphong_active_or_instay'] ?> đang/sắp ở)</span>
+                        </div>
+                        <div style="background:#fff;border:1px solid #e9d5ff;border-radius:8px;padding:7px 9px">
+                            <div style="color:#64748b">Giao dịch TT</div>
+                            <strong style="font-size:14px;color:#0f172a"><?= (int)$pc['thanhtoan_total'] ?></strong>
+                        </div>
+                        <div style="background:#fff;border:1px solid #e9d5ff;border-radius:8px;padding:7px 9px">
+                            <div style="color:#64748b">Hoàn tiền</div>
+                            <strong style="font-size:14px;color:#0f172a"><?= (int)$pc['hoantien_total'] ?></strong>
+                            <span style="color:<?= (int)$pc['hoantien_open'] > 0 ? '#dc2626' : '#15803d' ?>;font-weight:700"> (<?= (int)$pc['hoantien_open'] ?> đang mở)</span>
+                        </div>
+                        <div style="background:#fff;border:1px solid #e9d5ff;border-radius:8px;padding:7px 9px">
+                            <div style="color:#64748b">Khiếu nại mở</div>
+                            <strong style="font-size:14px;color:<?= (int)$pc['lien_he_hotro_open_disputes'] > 0 ? '#dc2626' : '#0f172a' ?>"><?= (int)$pc['lien_he_hotro_open_disputes'] ?></strong>
+                        </div>
+                        <div style="background:#fff;border:1px solid #e9d5ff;border-radius:8px;padding:7px 9px">
+                            <div style="color:#64748b">PII tùy chọn</div>
+                            <strong style="font-size:13px;color:#0f172a"><?= (int)$pc['hanh_khach_luu_total'] ?> HK · <?= (int)$pc['yeuthich_total'] ?> YT</strong>
+                        </div>
+                    </div>
+                    <div style="background:<?= e($verdictBg) ?>;color:<?= e($verdictFg) ?>;border:1px solid <?= e($verdictBd) ?>;border-radius:8px;padding:8px 10px;font-size:12.2px;font-weight:700">
+                        <?= e((string)$pdplSummary['verdict_vi']) ?>
+                        <div style="font-weight:500;margin-top:3px;opacity:.9">Căn cứ: <?= e((string)$pdplSummary['legal_basis_vi']) ?></div>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
+
+                <form method="POST" action="<?= BASE_URL ?>admin/tin-nhan/?<?= e($tkFilterQs) ?>#ticket-<?= $tkId ?>"
+                      style="display:grid;grid-template-columns:minmax(220px,260px) 1fr;gap:12px;align-items:start;background:#fafdff;border:1px solid #dbeafe;border-radius:10px;padding:12px">
                     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                     <input type="hidden" name="action" value="update_ticket">
-                    <input type="hidden" name="ma_lien_he" value="<?= (int)$tk['Ma_Lien_He'] ?>">
+                    <input type="hidden" name="ma_lien_he" value="<?= $tkId ?>">
 
-                    <div>
-                        <label class="ha-label" for="tnTicketSt_<?= (int)$tk['Ma_Lien_He'] ?>">Trạng thái xử lý</label>
-                        <select id="tnTicketSt_<?= (int)$tk['Ma_Lien_He'] ?>" name="trang_thai" class="ha-select">
-                            <option value="moi" <?= $tkSt === 'moi' ? 'selected' : '' ?>>Mới tiếp nhận</option>
-                            <option value="dang_xu_ly" <?= $tkSt === 'dang_xu_ly' ? 'selected' : '' ?>>Đang xử lý</option>
-                            <option value="da_phan_hoi" <?= $tkSt === 'da_phan_hoi' ? 'selected' : '' ?>>Đã phản hồi</option>
-                            <option value="dong" <?= $tkSt === 'dong' ? 'selected' : '' ?>>Đã đóng</option>
-                        </select>
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                        <div>
+                            <label class="ha-label" for="tnTicketSt_<?= $tkId ?>">Trạng thái xử lý</label>
+                            <select id="tnTicketSt_<?= $tkId ?>" name="trang_thai" class="ha-select">
+                                <option value="moi" <?= $tkSt === 'moi' ? 'selected' : '' ?>>Mới tiếp nhận</option>
+                                <option value="dang_xu_ly" <?= $tkSt === 'dang_xu_ly' ? 'selected' : '' ?>>Đang xử lý</option>
+                                <option value="da_phan_hoi" <?= $tkSt === 'da_phan_hoi' ? 'selected' : '' ?>>Đã phản hồi</option>
+                                <option value="dong" <?= $tkSt === 'dong' ? 'selected' : '' ?>>Đã đóng</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="ha-label" for="tnTicketCat_<?= $tkId ?>">Phân loại yêu cầu</label>
+                            <select id="tnTicketCat_<?= $tkId ?>" name="phan_loai" class="ha-select">
+                                <?php foreach ($ticketCategoriesMeta as $catKey => $catMeta): ?>
+                                <option value="<?= e($catKey) ?>" <?= $tkCat === $catKey ? 'selected' : '' ?>><?= e($catMeta['label']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="ha-label" for="tnTicketPrio_<?= $tkId ?>">Mức độ ưu tiên</label>
+                            <select id="tnTicketPrio_<?= $tkId ?>" name="muc_do_uu_tien" class="ha-select">
+                                <?php foreach ($ticketPrioritiesMeta as $prKey => $prMeta): ?>
+                                <option value="<?= e($prKey) ?>" <?= $tkPrio === $prKey ? 'selected' : '' ?>><?= e($prMeta['label']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
                     </div>
                     <div>
-                        <label class="ha-label" for="tnTicketReply_<?= (int)$tk['Ma_Lien_He'] ?>">Phản hồi / Ghi chú nhân viên CSKH</label>
-                        <textarea id="tnTicketReply_<?= (int)$tk['Ma_Lien_He'] ?>" name="phan_hoi_nhan_vien" rows="2" maxlength="3000" class="ha-textarea" placeholder="Nhập nội dung phản hồi cho khách hàng hoặc ghi chú kết quả xử lý..."><?= e((string)($tk['Phan_Hoi_Nhan_Vien'] ?? '')) ?></textarea>
-                        <div style="display:flex;justify-content:flex-end;margin-top:8px">
+                        <label class="ha-label" for="tnTicketReply_<?= $tkId ?>">Phản hồi / Ghi chú nhân viên CSKH</label>
+                        <textarea id="tnTicketReply_<?= $tkId ?>" name="phan_hoi_nhan_vien" rows="4" maxlength="3000" class="ha-textarea" placeholder="Nhập nội dung phản hồi cho khách hàng hoặc ghi chú kết quả xử lý..."><?= e((string)($tk['Phan_Hoi_Nhan_Vien'] ?? '')) ?></textarea>
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px">
+                            <span style="font-size:11.6px;color:#64748b">
+                                <i class="fa-solid fa-shield-check" style="color:#0284c7"></i> Khi đóng phiếu, phản hồi trước đó sẽ được bảo toàn nếu không nhập nội dung mới; tự động xếp hàng đợi email thông báo khách hàng.
+                            </span>
                             <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-floppy-disk"></i> Lưu trạng thái &amp; phản hồi</button>
                         </div>
                     </div>

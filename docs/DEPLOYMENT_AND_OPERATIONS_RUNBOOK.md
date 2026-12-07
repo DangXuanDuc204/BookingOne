@@ -107,7 +107,7 @@ Four scheduled jobs maintain inventory integrity, async email reliability, and e
 | **Expired Hold Release** (`BookingOne_ReleaseExpiredHolds`) | Every **5 minutes** | `database/run_release_expired_holds.bat` -> `database/cron_release_expired_holds.php` | Advisory lock `bookingone_release_holds_lock`, batch cap `<= 50`, paid-booking immunity, late-VNPAY guard (C1–C9). |
 | **Rolling Calendar Extension** (`BookingOne_ExtendRollingCalendar`) | Daily at **02:15 (+07:00)** | `database/run_extend_rolling_calendar.bat` -> `booking_khach_san/cron_extend_rolling_calendar.php` | Dynamic discovery + 9 eligibility checks + verified hotel policy guard + advisory lock + `--max-rows=3000`. |
 | **Encrypted Daily Backup** (`BookingOne_DailyBackup`) | Daily at **03:00 (+07:00)** | `database/run_daily_backup.bat -Encrypt` -> `database/run_daily_backup.ps1` + `database/backup_crypto.php` | `MYSQL_PWD` & `BO_BACKUP_KEY_FILE` child env only, AES-256-GCM AEAD (`B1GCM01`), round-trip decrypt SHA-256 verify, ACL lock, 14-day retention strictly inside `backups/automated_daily/`. |
-| **Async Email Queue Worker** (`BookingOne_ProcessEmailQueue`) | Every **2 minutes** | `database/run_process_email_queue.bat` -> `database/cron_process_email_queue.php` *(Wave 2 WR-BOOK-016)* | Advisory lock, bounded retry/backoff, masked PII logging, zero checkout blocking. |
+| **Async Email Queue Worker** (`BookingOne_ProcessEmailQueue`) | Every **5 minutes (PT5M)** | `database/run_email_queue.bat` -> `database/cron_process_email_queue.php` *(WR-BOOK-016)* | Advisory lock, bounded retry/backoff, masked PII logging, zero checkout blocking. |
 
 ### 5.1 Windows Production: Dedicated Least-Privilege `BookingOneSvc` / AD `gMSA` (EXPLICITLY NOT `SYSTEM`!)
 > **Security Rule (BC174):** **DO NOT** run PHP/PowerShell/batch scheduled tasks as `NT AUTHORITY\SYSTEM`! Running application automation as `SYSTEM` violates Principle of Least Privilege because script compromise yields full OS takeover.
@@ -142,10 +142,10 @@ Full technical procedures reside in `docs/production_readiness/06_BACKUP_ENCRYPT
 
 ---
 
-## 7. Media Licensing Governance (`IMAGE_LICENSES.json` v2.0-bc173)
+## 7. Media Licensing Governance (`IMAGE_LICENSES.json` v2.4-bc178)
 
-- `booking_khach_san/assets/images/IMAGE_LICENSES.json` (HTTP `403` blocked) accounts for **100% (1,534 / 1,534)** of disk image files with **0** untracked assets.
-- **Honest Commercial Status:** `verified_commercial_partner_hotel_photos_count = 0` (`commercial_verified = false`). All academic-reference and illustrative demo assets MUST be replaced with commercially licensed hotel/guide imagery before public launch.
+- `booking_khach_san/assets/images/IMAGE_LICENSES.json` (HTTP `403` blocked) accounts for **100% (1,865 / 1,865)** of disk image files with **0** untracked assets and exact 3-way parity (`disk == QUAN_TRI_BAN_QUYEN_ANH == IMAGE_LICENSES.json v2.4-bc178`).
+- **Honest Commercial Status:** `verified_commercial_partner_hotel_photos_count = 0` (`commercial_verified = false`, Guard 1E HTTP `422` locked, `LOAI_PHONG.Xac_Nhan_Quyen_Hinh_Anh = 0`). All academic-reference and illustrative demo assets MUST be replaced with commercially licensed hotel/guide imagery before public launch.
 
 ---
 

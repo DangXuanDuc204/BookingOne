@@ -568,16 +568,18 @@ function buildBookableNowSqlFilter(array $demand, ?int $rooms, int $adults, int 
     $roomMode = (string)($demand['room_mode'] ?? ($rooms === null ? 'auto' : 'manual'));
     $isSingleManual = ($roomMode === 'manual' && $rooms === 1);
 
-    $capClauses = '';
+    $capClauses = " AND lp_bk.Trang_Thai_Mo_Ban = 'mo_ban'"
+        . " AND lp_bk.So_Nguoi_Lon_Toi_Da IS NOT NULL"
+        . " AND lp_bk.So_Nguoi_Lon_Toi_Da > 0";
     if ($isSingleManual) {
-        $params[':bn_adults'] = max(1, $adults);
-        $capClauses .= ' AND COALESCE(lp_bk.So_Nguoi_Lon_Toi_Da, 0) >= :bn_adults';
-        if ($children > 0) {
-            $params[':bn_children'] = $children;
-            $params[':bn_total']    = max(1, $adults) + $children;
-            $capClauses .= ' AND COALESCE(lp_bk.So_Tre_Em_Toi_Da, 0) >= :bn_children'
-                . ' AND COALESCE(lp_bk.Tong_Suc_Chua_Toi_Da, lp_bk.So_Nguoi_Lon_Toi_Da + COALESCE(lp_bk.So_Tre_Em_Toi_Da, 0)) >= :bn_total';
-        }
+        $reqAdults   = max(1, $adults);
+        $reqChildren = max(0, $children);
+        $params[':bn_adults']   = $reqAdults;
+        $params[':bn_children'] = $reqChildren;
+        $params[':bn_total']    = $reqAdults + $reqChildren;
+        $capClauses .= ' AND lp_bk.So_Nguoi_Lon_Toi_Da >= :bn_adults'
+            . ' AND COALESCE(lp_bk.So_Tre_Em_Toi_Da, 0) >= :bn_children'
+            . ' AND COALESCE(lp_bk.Tong_Suc_Chua_Toi_Da, lp_bk.So_Nguoi_Lon_Toi_Da + COALESCE(lp_bk.So_Tre_Em_Toi_Da, 0)) >= :bn_total';
     }
 
     $stockDateClause = "pt_bk.Ngay_Luu_Tru >= CURDATE() AND pt_bk.So_Phong_Con_Trong >= 1 AND COALESCE(pt_bk.Dung_Ban, 0) = 0";

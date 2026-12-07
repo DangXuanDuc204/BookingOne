@@ -1343,6 +1343,28 @@ include 'includes/navbar.php';
                     }
                 }
                 $roomMetaDb = $aiRoomMetaMap[$roomId] ?? [];
+                // [BC178] Phân loại sức chứa 4 trạng thái từ Flask AI (fallback boClassifyRoomCapacityFit nếu payload cũ)
+                $aiFallbackRow = [
+                    'So_Nguoi_Lon_Toi_Da'  => $item['max_adults'] ?? ($roomMetaDb['So_Nguoi_Lon_Toi_Da'] ?? null),
+                    'So_Tre_Em_Toi_Da'     => $item['max_children'] ?? ($roomMetaDb['So_Tre_Em_Toi_Da'] ?? null),
+                    'Tong_Suc_Chua_Toi_Da' => $item['max_total'] ?? ($item['total_max_guests'] ?? ($roomMetaDb['Tong_Suc_Chua_Toi_Da'] ?? null)),
+                ];
+                $aiLocalFit = function_exists('boClassifyRoomCapacityFit')
+                    ? boClassifyRoomCapacityFit($aiFallbackRow, $adults, $children, max(1, (int)($item['rooms_count'] ?? 1)))
+                    : null;
+                $aiCapState = !empty($item['capacity_fit_state'])
+                    ? (string)$item['capacity_fit_state']
+                    : (string)($aiLocalFit['state'] ?? BO_CAP_UNKNOWN_CAPACITY);
+                $aiCapMeta = function_exists('boCapStateMeta') ? boCapStateMeta($aiCapState) : ['badge_vi' => '', 'badge_tone' => 'slate', 'allow_instant_booking' => false, 'requires_adult_limit_confirmation' => true];
+                $aiCapBadgeText = !empty($item['capacity_fit_badge_vi'])
+                    ? (string)$item['capacity_fit_badge_vi']
+                    : (string)$aiCapMeta['badge_vi'];
+                $aiCapTone = (string)$aiCapMeta['badge_tone'];
+                $aiAllowInstant = array_key_exists('allow_instant_booking', $item)
+                    ? ((bool)$item['allow_instant_booking'] && $aiCapState === BO_CAP_VERIFIED_FIT)
+                    : ($aiCapState === BO_CAP_VERIFIED_FIT);
+                $aiCanInstantBook = !empty($item['bookable']) && $item['actual_price_vnd'] !== null && $aiAllowInstant;
+
                 $refPriceAiVnd = isset($item['reference_price_vnd']) && is_numeric($item['reference_price_vnd']) && (float)$item['reference_price_vnd'] > 0
                     ? (float)$item['reference_price_vnd']
                     : (isset($roomMetaDb['Gia_Tham_Khao_VND']) && is_numeric($roomMetaDb['Gia_Tham_Khao_VND']) && (float)$roomMetaDb['Gia_Tham_Khao_VND'] > 0
@@ -1447,11 +1469,11 @@ include 'includes/navbar.php';
                 $consultBaseUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query($consultBaseParams);
                 $consultUrl = $consultBaseUrl;
             ?>
-            <article class="ai-rec-card bo-ai-card <?= $isOverBudget ? 'bo-ai-card--warn' : '' ?>" data-ai-card="<?= (int)$cardIdx ?>">
+            <article class="ai-rec-card bo-ai-card <?= $isOverBudget ? 'bo-ai-card--warn' : '' ?>" data-ai-card="<?= (int)$cardIdx ?>" data-capacity-fit-state="<?= e($aiCapState) ?>">
                 <!-- Khung ảnh khóa cứng tỷ lệ 4:3 + ghi chú minh họa tinh tế bên dưới (không đè lên ảnh, không bị clip) -->
                 <div class="bo-ai-card__media-col">
                     <div class="bo-ai-card__media">
-                        <img src="<?= $imgUrl ?>" alt="<?= e((string)$item['hotel_name'] . ' – ' . $roomTitleDisp) ?>" loading="lazy">
+                        <img src="<?= $imgUrl ?>" alt="<?= e((string)$item['hotel_name'] . ' – ' . $roomTitleDisp) ?>" loading="lazy" decoding="async" width="1200" height="900">
                         <span class="bo-ai-card__rank">
                             <?= $rankNum === 1 ? '#1 Đề xuất hàng đầu' : ('Lựa chọn #' . $rankNum) ?>
                         </span>
@@ -1481,7 +1503,7 @@ include 'includes/navbar.php';
                         </div>
 
                         <div class="bo-ai-card__price-col">
-                            <?php if (!empty($item['bookable']) && $item['actual_price_vnd'] !== null): ?>
+                            <?php if ($aiCanInstantBook): ?>
                             <div class="bo-ai-card__price-total">
                                 <?= formatPrice((float)$item['estimated_total_vnd']) ?>
                             </div>
@@ -1533,7 +1555,7 @@ include 'includes/navbar.php';
 
                         <?php if ($item['distance_km'] !== null && empty($item['is_estimated_coordinates'])): ?>
                         <span class="bo-ai-fact bo-ai-fact--ok" title="Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ">
-                            <i class="fa-solid fa-route" aria-hidden="true"></i> Cách điểm chọn <?= e(number_format((float)$item['distance_km'], 1, ',', '.')) ?> km (đường chim bay)
+                            <i class="fa-solid fa-compass" aria-hidden="true"></i> Cách điểm chọn <?= e(number_format((float)$item['distance_km'], 1, ',', '.')) ?> km (đường chim bay)
                         </span>
                         <?php elseif (!empty($item['is_estimated_coordinates'])): ?>
                         <span class="bo-ai-fact bo-ai-fact--warn">
@@ -1542,11 +1564,78 @@ include 'includes/navbar.php';
                         <?php endif; ?>
 
                         <?php
+                        // [BC178 DEF-QA-CUST-02] Tính tổng sức chứa nhất quán cho tổ hợp nhiều phòng,
+                        // tuyệt đối không rơi về Tong_Suc_Chua_Toi_Da của 1 phòng đơn khi hiển thị combo 2+ phòng.
                         $dispMaxAd = isset($item['total_max_adults']) && $item['total_max_adults'] !== null ? (int)$item['total_max_adults'] : $maxAd;
                         $dispMaxCh = isset($item['total_max_children']) && $item['total_max_children'] !== null ? (int)$item['total_max_children'] : $maxCh;
-                        $dispMaxTot = isset($item['total_max_guests']) && $item['total_max_guests'] !== null
-                            ? (int)$item['total_max_guests']
-                            : (isset($roomMetaDb['Tong_Suc_Chua_Toi_Da']) && $roomMetaDb['Tong_Suc_Chua_Toi_Da'] !== null ? (int)$roomMetaDb['Tong_Suc_Chua_Toi_Da'] : null);
+                        $dispMaxTot = null;
+                        foreach ([
+                            $item['total_max_capacity'] ?? null,
+                            $item['total_capacity'] ?? null,
+                            $item['tong_suc_chua_to_hop'] ?? null,
+                            $item['total_max_guests'] ?? null,
+                            is_array($item['guest_allocation'] ?? null) ? ($item['guest_allocation']['total_capacity_total'] ?? null) : null,
+                        ] as $candTot) {
+                            if ($candTot !== null && $candTot !== '' && is_numeric($candTot) && (int)$candTot > 0) {
+                                $dispMaxTot = (int)$candTot;
+                                break;
+                            }
+                        }
+                        if ($dispMaxTot === null) {
+                            if ($isMultiCombo || count($roomsAllocated) > 1 || $itemRoomsCount > 1) {
+                                if (!empty($roomsAllocated)) {
+                                    $sumComboTot = 0;
+                                    $allAllocKnown = true;
+                                    foreach ($roomsAllocated as $raCapLine) {
+                                        $raCapQty = max(1, (int)($raCapLine['qty'] ?? 1));
+                                        $raEffTot = null;
+                                        foreach (['total_cap', 'effective_total', 'max_total', 'Tong_Suc_Chua_Toi_Da'] as $tkCap) {
+                                            if (isset($raCapLine[$tkCap]) && is_numeric($raCapLine[$tkCap]) && (int)$raCapLine[$tkCap] > 0) {
+                                                $raEffTot = (int)$raCapLine[$tkCap];
+                                                break;
+                                            }
+                                        }
+                                        if ($raEffTot === null) {
+                                            $raCapRid = (int)($raCapLine['room_type_id'] ?? 0);
+                                            if ($raCapRid > 0 && isset($aiRoomMetaMap[$raCapRid]) && function_exists('boExtractRoomCapacityMeta')) {
+                                                $rmCapMeta = boExtractRoomCapacityMeta($aiRoomMetaMap[$raCapRid]);
+                                                if ($rmCapMeta['effective_total'] !== null && (int)$rmCapMeta['effective_total'] > 0) {
+                                                    $raEffTot = (int)$rmCapMeta['effective_total'];
+                                                }
+                                            }
+                                        }
+                                        if ($raEffTot === null && isset($raCapLine['max_adults']) && is_numeric($raCapLine['max_adults']) && (int)$raCapLine['max_adults'] > 0) {
+                                            $raEffTot = (int)$raCapLine['max_adults'] + max(0, (int)($raCapLine['max_children'] ?? 0));
+                                        }
+                                        if ($raEffTot === null || $raEffTot <= 0) {
+                                            $allAllocKnown = false;
+                                            break;
+                                        }
+                                        $sumComboTot += ($raCapQty * $raEffTot);
+                                    }
+                                    if ($allAllocKnown && $sumComboTot > 0) {
+                                        $dispMaxTot = $sumComboTot;
+                                    }
+                                }
+                                if ($dispMaxTot === null && $itemRoomsCount > 1 && !empty($roomMetaDb)) {
+                                    $singleMetaCap = function_exists('boExtractRoomCapacityMeta') ? boExtractRoomCapacityMeta($roomMetaDb) : null;
+                                    $singleEffTot = ($singleMetaCap !== null && $singleMetaCap['effective_total'] !== null)
+                                        ? (int)$singleMetaCap['effective_total']
+                                        : ((isset($roomMetaDb['Tong_Suc_Chua_Toi_Da']) && is_numeric($roomMetaDb['Tong_Suc_Chua_Toi_Da']) && (int)$roomMetaDb['Tong_Suc_Chua_Toi_Da'] > 0)
+                                            ? (int)$roomMetaDb['Tong_Suc_Chua_Toi_Da']
+                                            : null);
+                                    if ($singleEffTot !== null && $singleEffTot > 0) {
+                                        $dispMaxTot = $singleEffTot * $itemRoomsCount;
+                                    }
+                                }
+                            } else {
+                                if (isset($item['max_total']) && is_numeric($item['max_total']) && (int)$item['max_total'] > 0) {
+                                    $dispMaxTot = (int)$item['max_total'];
+                                } elseif (isset($roomMetaDb['Tong_Suc_Chua_Toi_Da']) && $roomMetaDb['Tong_Suc_Chua_Toi_Da'] !== null && (int)$roomMetaDb['Tong_Suc_Chua_Toi_Da'] > 0) {
+                                    $dispMaxTot = (int)$roomMetaDb['Tong_Suc_Chua_Toi_Da'];
+                                }
+                            }
+                        }
                         $aiCapLabel = function_exists('boFormatRoomCapacityLabelVi')
                             ? boFormatRoomCapacityLabelVi([
                                 'So_Nguoi_Lon_Toi_Da'  => $dispMaxAd,
@@ -1554,9 +1643,29 @@ include 'includes/navbar.php';
                                 'Tong_Suc_Chua_Toi_Da' => $dispMaxTot,
                             ])
                             : ($dispMaxAd !== null ? ($dispMaxAd . ' người lớn' . ($dispMaxCh !== null && $dispMaxCh > 0 ? ', ' . $dispMaxCh . ' trẻ em' : '')) : 'Liên hệ xác nhận sức chứa');
+                        if ($isMultiCombo && $dispMaxAd !== null && $dispMaxTot !== null && $dispMaxTot > 0 && mb_strpos($aiCapLabel, 'tổng tối đa', 0, 'UTF-8') === false) {
+                            $aiCapLabel .= ' (tổng tối đa ' . $dispMaxTot . ' khách)';
+                        }
                         ?>
                         <span class="bo-ai-fact">
                             <i class="fa-solid fa-user-group" aria-hidden="true"></i> <?= e($aiCapLabel) ?>
+                        </span>
+                        <?php
+                        $aiCapBadgeStyle = match ($aiCapTone) {
+                            'emerald' => 'background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46',
+                            'amber'   => 'background:#fffbeb;border:1px solid #fcd34d;color:#92400e',
+                            'rose'    => 'background:#fff1f2;border:1px solid #fecdd3;color:#9f1239',
+                            default   => 'background:#f1f5f9;border:1px solid #cbd5e1;color:#475569',
+                        };
+                        $aiCapIcon = match ($aiCapState) {
+                            BO_CAP_VERIFIED_FIT     => 'fa-circle-check',
+                            BO_CAP_CONDITIONAL_FIT  => 'fa-triangle-exclamation',
+                            BO_CAP_NOT_FIT          => 'fa-circle-xmark',
+                            default                 => 'fa-circle-question',
+                        };
+                        ?>
+                        <span class="bo-ai-fact" data-capacity-fit-state="<?= e($aiCapState) ?>" style="<?= $aiCapBadgeStyle ?>">
+                            <i class="fa-solid <?= $aiCapIcon ?>" aria-hidden="true"></i> <?= e($aiCapBadgeText) ?>
                         </span>
 
                         <?php if ($areaM2 !== null && $areaM2 > 0 && !$isMultiCombo): ?>
@@ -1747,16 +1856,20 @@ include 'includes/navbar.php';
                         <a href="<?= e($detailUrl) ?>" class="bo-btn bo-btn--secondary ai-card-detail-link" data-base="<?= e($detailBaseUrl) ?>" data-hash="#services">
                             <i class="fa-solid fa-door-open" aria-hidden="true"></i> Xem chi tiết phòng
                         </a>
-                        <?php if (!empty($item['bookable']) && $item['actual_price_vnd'] !== null):
+                        <?php if ($aiCanInstantBook):
                             $ctaEmptyLbl = $isMultiCombo ? 'Đặt tổ hợp phòng này' : 'Chọn phòng ngay';
                             $ctaSelLbl   = $isMultiCombo ? 'Đặt tổ hợp & {n} dịch vụ đã chọn' : 'Chọn phòng & {n} dịch vụ đã chọn';
                         ?>
                         <a href="<?= e($bookUrl) ?>" class="bo-btn bo-btn--cta ai-card-book-link" data-base="<?= e($bookBaseUrl) ?>" data-label-empty="<?= e($ctaEmptyLbl) ?>" data-label-selected="<?= e($ctaSelLbl) ?>">
                             <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> <span class="ai-book-cta-text"><?= e($ctaEmptyLbl) ?></span>
                         </a>
-                        <?php else: ?>
-                        <a href="<?= e($consultUrl) ?>" class="bo-btn bo-btn--primary ai-card-book-link" data-base="<?= e($consultBaseUrl) ?>" data-label-empty="Gửi yêu cầu đặt phòng" data-label-selected="Gửi yêu cầu &amp; {n} dịch vụ đã chọn">
-                            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> <span class="ai-book-cta-text">Gửi yêu cầu đặt phòng</span>
+                        <?php else:
+                            $consultEmptyLbl = ($aiCapState === BO_CAP_CONDITIONAL_FIT || $aiCapState === BO_CAP_UNKNOWN_CAPACITY)
+                                ? 'Kiểm tra sức chứa & gửi yêu cầu'
+                                : 'Gửi yêu cầu đặt phòng';
+                        ?>
+                        <a href="<?= e($consultUrl) ?>" class="bo-btn bo-btn--primary ai-card-book-link" data-base="<?= e($consultBaseUrl) ?>" data-label-empty="<?= e($consultEmptyLbl) ?>" data-label-selected="Gửi yêu cầu &amp; {n} dịch vụ đã chọn">
+                            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> <span class="ai-book-cta-text"><?= e($consultEmptyLbl) ?></span>
                         </a>
                         <?php endif; ?>
                     </div>

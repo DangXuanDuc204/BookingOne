@@ -34,6 +34,54 @@ HAVERSINE_DISTANCE_DISCLAIMER_VI = (
     "Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ"
 )
 
+# Frozen BC178 Unified 4-State Capacity Contract (100% parity with PHP includes/capacity-fit-functions.php)
+CAPACITY_VERIFIED_FIT = "VERIFIED_FIT"
+CAPACITY_CONDITIONAL_FIT = "CONDITIONAL_FIT"
+CAPACITY_UNKNOWN_CAPACITY = "UNKNOWN_CAPACITY"
+CAPACITY_NOT_FIT = "NOT_FIT"
+
+CAPACITY_FIT_STATES: Tuple[str, ...] = (
+    CAPACITY_VERIFIED_FIT,
+    CAPACITY_CONDITIONAL_FIT,
+    CAPACITY_UNKNOWN_CAPACITY,
+    CAPACITY_NOT_FIT,
+)
+
+CAPACITY_FIT_META: Dict[str, Dict[str, Any]] = {
+    CAPACITY_VERIFIED_FIT: {
+        "rank_priority": 1,
+        "allow_instant_booking": True,
+        "allow_strict_bookable_ai": True,
+        "requires_adult_limit_confirmation": False,
+        "capacity_fit_badge_vi": "Đáp ứng xác thực sức chứa",
+        "badge_tone": "emerald",
+    },
+    CAPACITY_CONDITIONAL_FIT: {
+        "rank_priority": 2,
+        "allow_instant_booking": False,
+        "allow_strict_bookable_ai": False,
+        "requires_adult_limit_confirmation": True,
+        "capacity_fit_badge_vi": "Phù hợp có điều kiện — cần xác nhận giới hạn người lớn",
+        "badge_tone": "amber",
+    },
+    CAPACITY_UNKNOWN_CAPACITY: {
+        "rank_priority": 3,
+        "allow_instant_booking": False,
+        "allow_strict_bookable_ai": False,
+        "requires_adult_limit_confirmation": True,
+        "capacity_fit_badge_vi": "Chưa công bố sức chứa",
+        "badge_tone": "slate",
+    },
+    CAPACITY_NOT_FIT: {
+        "rank_priority": 4,
+        "allow_instant_booking": False,
+        "allow_strict_bookable_ai": False,
+        "requires_adult_limit_confirmation": False,
+        "capacity_fit_badge_vi": "Không đủ sức chứa",
+        "badge_tone": "rose",
+    },
+}
+
 CANONICAL_BED_CODES: Tuple[str, ...] = (
     "single",
     "double",
@@ -312,6 +360,487 @@ def compute_room_capacity(room_row: Dict[str, Any]) -> Dict[str, Any]:
         "max_children_verified": max_children_verified,
         "eff_total_cap": eff_total_cap,
     }
+
+
+def _extract_room_capacity_bounds(
+    room: Dict[str, Any],
+) -> Tuple[Optional[int], Optional[int], Optional[int]]:
+    """
+    Chuẩn hóa thông số sức chứa theo hợp đồng 4 trạng thái BC178
+    (đồng bộ 100% với PHP `boClassifyRoomCapacityFit`):
+    - `max_adults`:   int > 0 nếu `So_Nguoi_Lon_Toi_Da` IS NOT NULL và > 0, ngược lại `None`.
+    - `max_children`: int >= 0 nếu `So_Tre_Em_Toi_Da` IS NOT NULL và >= 0, ngược lại `None`.
+    - `max_total`:    int > 0 nếu `Tong_Suc_Chua_Toi_Da` IS NOT NULL và > 0, ngược lại `None`.
+    """
+    if not isinstance(room, dict):
+        return None, None, None
+    raw_a = (
+        _to_int(room["So_Nguoi_Lon_Toi_Da"])
+        if "So_Nguoi_Lon_Toi_Da" in room
+        else _to_int(room.get("max_adults"))
+    )
+    raw_c = (
+        _to_int(room["So_Tre_Em_Toi_Da"])
+        if "So_Tre_Em_Toi_Da" in room
+        else _to_int(room.get("max_children"))
+    )
+    raw_t = (
+        _to_int(room["Tong_Suc_Chua_Toi_Da"])
+        if "Tong_Suc_Chua_Toi_Da" in room
+        else _to_int(room.get("max_total"))
+    )
+    max_adults = raw_a if (raw_a is not None and raw_a > 0) else None
+    max_children = raw_c if (raw_c is not None and raw_c >= 0) else None
+    max_total = raw_t if (raw_t is not None and raw_t > 0) else None
+    return max_adults, max_children, max_total
+
+
+def _build_capacity_fit_payload(
+    state: str,
+    max_adults: Optional[int],
+    max_children: Optional[int],
+    effective_children: int,
+    max_total: Optional[int],
+    effective_total: Optional[int],
+    reason_code: str,
+    min_rooms_verified: Optional[int] = None,
+    min_rooms_conditional: Optional[int] = None,
+    extra: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    meta = CAPACITY_FIT_META[state]
+    out: Dict[str, Any] = {
+        "capacity_fit_state": state,
+        "state": state,
+        "rank_priority": int(meta["rank_priority"]),
+        "is_verified_fit": (state == CAPACITY_VERIFIED_FIT),
+        "is_conditional_fit": (state == CAPACITY_CONDITIONAL_FIT),
+        "is_unknown_capacity": (state == CAPACITY_UNKNOWN_CAPACITY),
+        "is_not_fit": (state == CAPACITY_NOT_FIT),
+        "allow_instant_booking": bool(meta["allow_instant_booking"]),
+        "requires_adult_limit_confirmation": bool(meta["requires_adult_limit_confirmation"]),
+        "max_adults": max_adults,
+        "max_children": max_children,
+        "effective_children": int(effective_children),
+        "max_total": max_total,
+        "effective_total": effective_total,
+        "min_rooms_verified": min_rooms_verified,
+        "min_rooms_conditional": min_rooms_conditional,
+        "reason_code": reason_code,
+        "capacity_fit_badge_vi": str(meta["capacity_fit_badge_vi"]),
+        "badge_vi": str(meta["capacity_fit_badge_vi"]),
+        "badge_tone": str(meta["badge_tone"]),
+    }
+    if extra:
+        out.update(extra)
+    return out
+
+
+def classify_room_capacity_fit(
+    room: Dict[str, Any],
+    adults: int,
+    children: int = 0,
+    rooms: int = 1,
+) -> Dict[str, Any]:
+    """
+    Phân loại sức chứa 4 trạng thái chuẩn BC178 (đồng bộ 100% với PHP `boClassifyRoomCapacityFit`):
+    1. `VERIFIED_FIT`: `max_adults IS NOT NULL` và đủ `(adults, children, adults+children)` qua `rooms` phòng
+       với `effective_children = COALESCE(max_children, 0)` và `effective_total = COALESCE(max_total, max_adults + effective_children)`.
+    2. `CONDITIONAL_FIT`: `max_adults IS NULL AND max_total IS NOT NULL` và đủ tổng sức chứa `max_total`
+       (cùng `max_children IS NULL OR max_children >= children`). Tuyệt đối KHÔNG tự thăng hạng thành `VERIFIED_FIT`.
+    3. `UNKNOWN_CAPACITY`: `max_adults IS NULL AND max_total IS NULL`. Không bao giờ gán mặc định 1 hay 2 người lớn.
+    4. `NOT_FIT`: mọi trường hợp còn lại (vượt giới hạn người lớn, trẻ em hoặc tổng sức chứa).
+    """
+    a_parsed = _to_int(adults)
+    c_parsed = _to_int(children)
+    r_parsed = _to_int(rooms)
+    req_a = max(1, a_parsed if a_parsed is not None else 1)
+    req_c = max(0, c_parsed if c_parsed is not None else 0)
+    req_r = max(1, r_parsed if r_parsed is not None else 1)
+    req_t = req_a + req_c
+
+    max_adults, max_children, max_total = _extract_room_capacity_bounds(room)
+
+    # Trạng thái 3: Cả giới hạn người lớn và tổng sức chứa đều NULL -> UNKNOWN_CAPACITY
+    if max_adults is None and max_total is None:
+        eff_c = max_children if max_children is not None else 0
+        return _build_capacity_fit_payload(
+            state=CAPACITY_UNKNOWN_CAPACITY,
+            max_adults=None,
+            max_children=max_children,
+            effective_children=eff_c,
+            max_total=None,
+            effective_total=None,
+            reason_code="unknown_both_null",
+            min_rooms_verified=None,
+            min_rooms_conditional=None,
+        )
+
+    # Nhánh có So_Nguoi_Lon_Toi_Da tường minh -> chỉ có thể là VERIFIED_FIT hoặc NOT_FIT
+    if max_adults is not None:
+        eff_c = max_children if max_children is not None else 0
+        eff_t = max_total if max_total is not None else (max_adults + eff_c)
+        per_room_a = min(max_adults, eff_t)
+        per_room_c = min(eff_c, eff_t)
+        per_room_t = eff_t
+
+        min_rooms_v: Optional[int] = None
+        if req_c == 0 or per_room_c > 0:
+            r_a = math.ceil(req_a / float(max(1, per_room_a)))
+            r_c = math.ceil(req_c / float(max(1, per_room_c))) if req_c > 0 else 1
+            r_t = math.ceil(req_t / float(max(1, per_room_t)))
+            min_rooms_v = max(1, r_a, r_c, r_t)
+
+        if (
+            per_room_a * req_r >= req_a
+            and per_room_c * req_r >= req_c
+            and per_room_t * req_r >= req_t
+        ):
+            return _build_capacity_fit_payload(
+                state=CAPACITY_VERIFIED_FIT,
+                max_adults=max_adults,
+                max_children=max_children,
+                effective_children=eff_c,
+                max_total=max_total,
+                effective_total=eff_t,
+                reason_code="verified_fit",
+                min_rooms_verified=min_rooms_v,
+                min_rooms_conditional=None,
+            )
+        if max_adults * req_r < req_a:
+            reason = "adult_limit_exceeded"
+        elif eff_c * req_r < req_c:
+            reason = "child_limit_exceeded"
+        else:
+            reason = "total_limit_exceeded"
+        return _build_capacity_fit_payload(
+            state=CAPACITY_NOT_FIT,
+            max_adults=max_adults,
+            max_children=max_children,
+            effective_children=eff_c,
+            max_total=max_total,
+            effective_total=eff_t,
+            reason_code=reason,
+            min_rooms_verified=min_rooms_v,
+            min_rooms_conditional=None,
+        )
+
+    # Nhánh max_adults IS NULL AND max_total IS NOT NULL -> CONDITIONAL_FIT hoặc NOT_FIT
+    assert max_total is not None
+    eff_c = max_children if max_children is not None else 0
+    eff_t = max_total
+    child_ok = (max_children is None) or (min(max_children, max_total) * req_r >= req_c)
+
+    min_rooms_c: Optional[int] = None
+    if req_c == 0 or max_children is None or max_children > 0:
+        r_t = math.ceil(req_t / float(max(1, max_total)))
+        r_c = (
+            math.ceil(req_c / float(max(1, min(max_children, max_total))))
+            if (req_c > 0 and max_children is not None)
+            else 1
+        )
+        min_rooms_c = max(1, r_t, r_c)
+
+    if max_total * req_r >= req_t and child_ok:
+        return _build_capacity_fit_payload(
+            state=CAPACITY_CONDITIONAL_FIT,
+            max_adults=None,
+            max_children=max_children,
+            effective_children=eff_c,
+            max_total=max_total,
+            effective_total=eff_t,
+            reason_code="conditional_total_only",
+            min_rooms_verified=None,
+            min_rooms_conditional=min_rooms_c,
+        )
+    reason = "total_limit_exceeded" if (max_total * req_r < req_t) else "child_limit_exceeded"
+    return _build_capacity_fit_payload(
+        state=CAPACITY_NOT_FIT,
+        max_adults=None,
+        max_children=max_children,
+        effective_children=eff_c,
+        max_total=max_total,
+        effective_total=eff_t,
+        reason_code=reason,
+        min_rooms_verified=None,
+        min_rooms_conditional=min_rooms_c,
+    )
+
+
+def classify_combo_capacity_fit(
+    combo_rooms: Sequence[Any],
+    adults: int,
+    children: int = 0,
+) -> Dict[str, Any]:
+    """
+    Phân loại sức chứa 4 trạng thái cho tổ hợp nhiều phòng (`combo_rooms`) theo đúng
+    4 quy tắc bảo thủ BC178 (đồng bộ 100% với PHP `boClassifyComboCapacityFit`):
+    - Chấp nhận phần tử dạng `{'room': dict, 'qty': int}`, `(dict, int)` hoặc `dict` phòng trực tiếp.
+    - Bất kỳ phòng thành viên nào có `max_adults IS NULL AND max_total IS NULL` -> `UNKNOWN_CAPACITY`
+      (không bao giờ thăng hạng thành `VERIFIED_FIT` hoặc `CONDITIONAL_FIT`).
+    - Mọi phòng đều có `max_adults IS NOT NULL` và phân bổ được `(adults, children)` -> `VERIFIED_FIT`.
+    - Không có phòng `UNKNOWN_CAPACITY`, có ít nhất 1 phòng `max_adults IS NULL AND max_total IS NOT NULL`
+      và phân bổ được `(adults, children)` -> `CONDITIONAL_FIT` (không bao giờ `VERIFIED_FIT`).
+    - Ngược lại -> `NOT_FIT`.
+    """
+    a_parsed = _to_int(adults)
+    c_parsed = _to_int(children)
+    req_a = max(1, a_parsed if a_parsed is not None else 1)
+    req_c = max(0, c_parsed if c_parsed is not None else 0)
+    req_t = req_a + req_c
+
+    normalized_items: List[Tuple[Dict[str, Any], int]] = []
+    for entry in (combo_rooms or []):
+        if isinstance(entry, (tuple, list)) and len(entry) == 2 and isinstance(entry[0], dict):
+            q_val = _to_int(entry[1]) or 0
+            if q_val > 0:
+                normalized_items.append((entry[0], q_val))
+        elif isinstance(entry, dict) and isinstance(entry.get("room"), dict):
+            q_val = _to_int(entry.get("qty", 1))
+            q_int = q_val if q_val is not None else 1
+            if q_int > 0:
+                normalized_items.append((entry["room"], q_int))
+        elif isinstance(entry, dict):
+            q_val = _to_int(entry.get("qty", 1)) if "qty" in entry else 1
+            q_int = q_val if q_val is not None else 1
+            if q_int > 0:
+                normalized_items.append((entry, q_int))
+
+    if not normalized_items:
+        return _build_capacity_fit_payload(
+            state=CAPACITY_NOT_FIT,
+            max_adults=0,
+            max_children=0,
+            effective_children=0,
+            max_total=0,
+            effective_total=0,
+            reason_code="empty_combo",
+            extra={"per_room_states": [], "allocation_plan": []},
+        )
+
+    per_room_states: List[Dict[str, Any]] = []
+    any_unknown = False
+    any_conditional = False
+    all_have_explicit_children = True
+    all_have_explicit_total = True
+    sum_max_adults = 0
+    sum_max_children = 0
+    sum_eff_children = 0
+    sum_max_total = 0
+    sum_eff_total = 0
+    slots: List[Dict[str, Any]] = []
+
+    for room_row, qty in normalized_items:
+        max_a, max_c, max_t = _extract_room_capacity_bounds(room_row)
+        rt_id = _to_int(room_row.get("Ma_Loai_Phong") or room_row.get("_ma_loai_phong") or room_row.get("room_type_id")) or 0
+        rt_name = str(room_row.get("Ten_Loai_Phong") or room_row.get("room_type_name") or "")
+
+        if max_a is None and max_t is None:
+            any_unknown = True
+            room_kind = CAPACITY_UNKNOWN_CAPACITY
+            eff_c = max_c if max_c is not None else 0
+            eff_t = None
+            if max_c is None:
+                all_have_explicit_children = False
+            else:
+                sum_max_children += max_c * qty
+            all_have_explicit_total = False
+            sum_eff_children += eff_c * qty
+        elif max_a is not None:
+            room_kind = CAPACITY_VERIFIED_FIT
+            eff_c = max_c if max_c is not None else 0
+            eff_t = max_t if max_t is not None else (max_a + eff_c)
+            sum_max_adults += max_a * qty
+            if max_c is None:
+                all_have_explicit_children = False
+            else:
+                sum_max_children += max_c * qty
+            if max_t is None:
+                all_have_explicit_total = False
+            else:
+                sum_max_total += max_t * qty
+            sum_eff_children += eff_c * qty
+            sum_eff_total += eff_t * qty
+            for _ in range(qty):
+                slots.append({
+                    "room_type_id": rt_id,
+                    "room_type_name": rt_name,
+                    "max_adults": max_a,
+                    "eff_max_children": eff_c,
+                    "eff_total_cap": eff_t,
+                })
+        else:
+            assert max_t is not None
+            any_conditional = True
+            room_kind = CAPACITY_CONDITIONAL_FIT
+            eff_c = max_c if max_c is not None else 0
+            eff_t = max_t
+            if max_c is None:
+                all_have_explicit_children = False
+            else:
+                sum_max_children += max_c * qty
+            sum_max_total += max_t * qty
+            sum_eff_children += eff_c * qty
+            sum_eff_total += eff_t * qty
+            slot_c_bound = max_c if max_c is not None else max_t
+            for _ in range(qty):
+                slots.append({
+                    "room_type_id": rt_id,
+                    "room_type_name": rt_name,
+                    "max_adults": max_t,
+                    "eff_max_children": slot_c_bound,
+                    "eff_total_cap": max_t,
+                })
+
+        per_room_states.append({
+            "room_type_id": rt_id,
+            "room_type_name": rt_name,
+            "qty": qty,
+            "room_capacity_tier": room_kind,
+            "max_adults": max_a,
+            "max_children": max_c,
+            "max_total": max_t,
+        })
+
+    agg_max_a = sum_max_adults if (not any_unknown and not any_conditional) else None
+    agg_max_c = sum_max_children if all_have_explicit_children else None
+    agg_max_t = sum_max_total if all_have_explicit_total else None
+    agg_eff_t = None if any_unknown else sum_eff_total
+
+    if any_unknown:
+        if all_have_explicit_children and sum_max_children < req_c:
+            return _build_capacity_fit_payload(
+                state=CAPACITY_NOT_FIT,
+                max_adults=None,
+                max_children=agg_max_c,
+                effective_children=sum_eff_children,
+                max_total=None,
+                effective_total=None,
+                reason_code="child_limit_exceeded",
+                extra={"per_room_states": per_room_states, "allocation_plan": []},
+            )
+        return _build_capacity_fit_payload(
+            state=CAPACITY_UNKNOWN_CAPACITY,
+            max_adults=None,
+            max_children=agg_max_c,
+            effective_children=sum_eff_children,
+            max_total=None,
+            effective_total=None,
+            reason_code="unknown_member_room",
+            extra={"per_room_states": per_room_states, "allocation_plan": []},
+        )
+
+    # Thuật toán gán nguyên lồi từng đoạn (100% đồng bộ PHP boClassifyComboCapacityFit):
+    # Với mỗi phòng i có (A_i, C_i, T_i) chuẩn hóa A_i <= T_i, C_i <= T_i:
+    # F_i = min(A_i, T_i - C_i) là số chỗ người lớn không làm giảm chỗ trẻ em.
+    norm_slots: List[Dict[str, Any]] = []
+    sum_cap_a = 0
+    sum_cap_c = 0
+    sum_cap_t = 0
+    sum_free_a = 0
+    for idx_s, s in enumerate(slots, start=1):
+        cap_t = int(s["eff_total_cap"])
+        cap_a = min(int(s["max_adults"]), cap_t)
+        cap_c = min(int(s["eff_max_children"]), cap_t)
+        free_a = max(0, min(cap_a, cap_t - cap_c))
+        shared_a = max(0, cap_a - free_a)
+        norm_slots.append({
+            "slot_no": idx_s,
+            "room_type_id": s["room_type_id"],
+            "room_type_name": s["room_type_name"],
+            "cap_a": cap_a,
+            "cap_c": cap_c,
+            "cap_t": cap_t,
+            "free_a": free_a,
+            "shared_a": shared_a,
+            "alloc_a": 0,
+            "alloc_c": 0,
+        })
+        sum_cap_a += cap_a
+        sum_cap_c += cap_c
+        sum_cap_t += cap_t
+        sum_free_a += free_a
+
+    max_children_given_adults = sum_cap_c - max(0, req_a - sum_free_a)
+    feasible = (
+        sum_cap_a >= req_a
+        and sum_cap_c >= req_c
+        and sum_cap_t >= req_t
+        and max_children_given_adults >= req_c
+    )
+
+    if feasible:
+        rem_a = req_a
+        for ns in norm_slots:
+            if rem_a <= 0:
+                break
+            take = min(ns["free_a"], rem_a)
+            ns["alloc_a"] += take
+            rem_a -= take
+        for ns in norm_slots:
+            if rem_a <= 0:
+                break
+            take = min(ns["shared_a"], rem_a)
+            ns["alloc_a"] += take
+            rem_a -= take
+        rem_c = req_c
+        for ns in norm_slots:
+            if rem_c <= 0:
+                break
+            rem_cap_c = min(ns["cap_c"], ns["cap_t"] - ns["alloc_a"])
+            take = min(max(0, rem_cap_c), rem_c)
+            ns["alloc_c"] += take
+            rem_c -= take
+
+        alloc_plan = [
+            {
+                "slot_no": ns["slot_no"],
+                "room_type_id": ns["room_type_id"],
+                "room_type_name": ns["room_type_name"],
+                "adults": ns["alloc_a"],
+                "children": ns["alloc_c"],
+                "total": ns["alloc_a"] + ns["alloc_c"],
+            }
+            for ns in norm_slots
+        ]
+        if any_conditional:
+            return _build_capacity_fit_payload(
+                state=CAPACITY_CONDITIONAL_FIT,
+                max_adults=None,
+                max_children=agg_max_c,
+                effective_children=sum_eff_children,
+                max_total=agg_max_t,
+                effective_total=agg_eff_t,
+                reason_code="conditional_combo_total_only",
+                extra={"per_room_states": per_room_states, "allocation_plan": alloc_plan},
+            )
+        return _build_capacity_fit_payload(
+            state=CAPACITY_VERIFIED_FIT,
+            max_adults=agg_max_a,
+            max_children=agg_max_c,
+            effective_children=sum_eff_children,
+            max_total=agg_max_t,
+            effective_total=agg_eff_t,
+            reason_code="verified_combo_fit",
+            extra={"per_room_states": per_room_states, "allocation_plan": alloc_plan},
+        )
+
+    if sum_cap_a < req_a:
+        reason = "adult_limit_exceeded"
+    elif sum_cap_c < req_c:
+        reason = "child_limit_exceeded"
+    else:
+        reason = "total_limit_exceeded"
+
+    return _build_capacity_fit_payload(
+        state=CAPACITY_NOT_FIT,
+        max_adults=agg_max_a,
+        max_children=agg_max_c,
+        effective_children=sum_eff_children,
+        max_total=agg_max_t,
+        effective_total=agg_eff_t,
+        reason_code=reason,
+        extra={"per_room_states": per_room_states, "allocation_plan": []},
+    )
 
 
 def _parse_single_bed_segment(segment: str) -> List[Dict[str, Any]]:
@@ -1879,6 +2408,12 @@ __all__ = [
     "SOLVER_ALGORITHM_LABEL",
     "HAVERSINE_DISTANCE_LABEL_VI",
     "HAVERSINE_DISTANCE_DISCLAIMER_VI",
+    "CAPACITY_VERIFIED_FIT",
+    "CAPACITY_CONDITIONAL_FIT",
+    "CAPACITY_UNKNOWN_CAPACITY",
+    "CAPACITY_NOT_FIT",
+    "CAPACITY_FIT_STATES",
+    "CAPACITY_FIT_META",
     "CANONICAL_BED_CODES",
     "CANONICAL_BED_NAMES_VI",
     "CANONICAL_BED_FILTER_TOKENS",
@@ -1886,6 +2421,8 @@ __all__ = [
     "normalize_bed_tokens",
     "normalize_bed_mode",
     "compute_room_capacity",
+    "classify_room_capacity_fit",
+    "classify_combo_capacity_fit",
     "build_room_bed_profile",
     "evaluate_single_room_bed_match",
     "evaluate_combo_bed_match",

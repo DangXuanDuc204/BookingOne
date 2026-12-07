@@ -3,6 +3,7 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/datetime-functions.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/inventory-functions.php';
+require_once __DIR__ . '/includes/capacity-fit-functions.php';
 require_once __DIR__ . '/includes/service-functions.php';
 require_once __DIR__ . '/includes/price-functions.php';
 require_once __DIR__ . '/includes/deposit-policy-functions.php';
@@ -76,10 +77,14 @@ if (empty($errors)) {
     if (!$ks) {
         $errors[] = 'Không tìm thấy khách sạn.';
     } else {
-        // [WR-BOOK-002] Kiểm tra sức chứa tổng hợp, định giá từng đêm từ live MariaDB GIA_PHONG & tồn phòng PHONG_TON cho 1 hoặc N loại phòng
+        // [WR-BOOK-002 + BC178 Layer 5/6] Bắt buộc trạng thái VERIFIED_FIT cho đặt phòng tức thì
         $multiEval = boValidateAndPriceMultiRoomItems($db, $hotelId, $roomItems, $checkin, $checkout, $guests, $children);
-        if (empty($multiEval['capacity_ok'])) {
-            $errors[] = (string)($multiEval['message'] ?? 'Thông tin loại phòng hoặc sức chứa không hợp lệ.');
+        if (
+            empty($multiEval['capacity_ok'])
+            || ($multiEval['capacity_fit_state'] ?? '') !== BO_CAP_VERIFIED_FIT
+            || empty($multiEval['allow_instant_booking'])
+        ) {
+            $errors[] = (string)($multiEval['message'] ?? 'Thông tin loại phòng hoặc sức chứa chưa đạt chuẩn xác thực để đặt phòng tức thì.');
         } else {
             $roomLines = (array)$multiEval['lines'];
             $phong     = $roomLines[0]['room_row'] ?? null;
@@ -730,9 +735,11 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
                     $rlMaxTotal     = (int)($rLine['max_total_per_room'] ?? ($rlMaxA + $rlMaxC));
                     $rlChildPolicy  = trim((string)($rLine['chinh_sach_tuoi_tre_em'] ?? ''));
                     $rlHangChuan    = trim((string)($rLine['hang_phong_chuan'] ?? ''));
-                    $rlCapLabel     = 'Tối đa ' . $rlMaxA . ' người lớn'
-                        . ($rlMaxC > 0 ? (', ' . $rlMaxC . ' trẻ em') : '')
-                        . ($rlMaxTotal > 0 ? (' · tổng tối đa ' . $rlMaxTotal . ' khách/phòng') : '/phòng');
+                    $rlCapLabel     = function_exists('boFormatRoomCapacitySummaryText') && !empty($rlRoomRow)
+                        ? boFormatRoomCapacitySummaryText($rlRoomRow)
+                        : ('Tối đa ' . $rlMaxA . ' người lớn'
+                            . ($rlMaxC > 0 ? (', ' . $rlMaxC . ' trẻ em') : '')
+                            . ($rlMaxTotal > 0 ? (' · tổng tối đa ' . $rlMaxTotal . ' khách/phòng') : '/phòng'));
                     $rlPhotoUrl        = imageUrlPhong($rLine['anh_phong'] ?? null, (string)$rLine['ten_loai_phong'], '');
                     $rlPhotoForensic   = (string)($rLine['anh_phan_loai_phap_y'] ?? '');
                     $rlPhotoDisclosure = (string)($rLine['anh_disclosure_label'] ?? '');

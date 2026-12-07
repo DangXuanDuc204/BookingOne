@@ -15,6 +15,9 @@
 if (!function_exists('boInvalidateAiCache') && is_file(__DIR__ . '/ai-recommendation-functions.php')) {
     require_once __DIR__ . '/ai-recommendation-functions.php';
 }
+if (!function_exists('boClassifyRoomCapacityFit') && is_file(__DIR__ . '/capacity-fit-functions.php')) {
+    require_once __DIR__ . '/capacity-fit-functions.php';
+}
 
 // ── Helper: sinh danh sách ngày [checkin, checkout) ──────────────────────────
 /**
@@ -754,168 +757,203 @@ function checkRoomAvailabilityExtend(
  * @param int              $rooms     Số phòng yêu cầu (>= 1)
  * @param int              $children  Số trẻ em yêu cầu (>= 0)
  * @return array [
- *   'available'             => bool,
- *   'reason'                => string, // 'ok'|'invalid_input'|'missing_capacity_data'|'exceed_adults'|'exceed_children'
- *   'max_adults_per_room'   => int|null,
- *   'max_children_per_room' => int|null,
- *   'total_max_adults'      => int,
- *   'total_max_children'    => int,
- *   'min_rooms_needed'      => int,
- *   'message'               => string,
+ *   'available'                         => bool, // TRUE strictly iff state === BO_CAP_VERIFIED_FIT
+ *   'reason'                            => string,
+ *   'capacity_fit_state'                => string, // VERIFIED_FIT|CONDITIONAL_FIT|UNKNOWN_CAPACITY|NOT_FIT
+ *   'allow_instant_booking'             => bool,
+ *   'requires_adult_limit_confirmation' => bool,
+ *   'badge_vi'                          => string,
+ *   'badge_detail_vi'                   => string,
+ *   'badge_tone'                        => string,
+ *   'max_adults_per_room'               => int|null,
+ *   'max_children_per_room'             => int|null,
+ *   'max_total_per_room'                => int|null,
+ *   'total_max_adults'                  => int,
+ *   'total_max_children'                => int,
+ *   'total_max_capacity'                => int,
+ *   'min_rooms_needed'                  => int,
+ *   'message'                           => string,
+ *   'fit_result'                        => array|null,
  * ]
  */
 function checkRoomCapacity($roomRow, int $adults, int $rooms = 1, int $children = 0): array
 {
     if ($adults < 1 || $rooms < 1 || $children < 0 || !is_array($roomRow) || empty($roomRow)) {
         return [
-            'available'             => false,
-            'reason'                => 'invalid_input',
-            'max_adults_per_room'   => null,
-            'max_children_per_room' => null,
-            'total_max_adults'      => 0,
-            'total_max_children'    => 0,
-            'min_rooms_needed'      => 0,
-            'message'               => 'Thông tin số lượng khách hoặc số phòng không hợp lệ.',
+            'available'                         => false,
+            'reason'                            => 'invalid_input',
+            'capacity_fit_state'                => defined('BO_CAP_NOT_FIT') ? BO_CAP_NOT_FIT : 'NOT_FIT',
+            'allow_instant_booking'             => false,
+            'requires_adult_limit_confirmation' => false,
+            'badge_vi'                          => 'Không đủ sức chứa',
+            'badge_detail_vi'                   => 'Thông tin số lượng khách hoặc số phòng không hợp lệ.',
+            'badge_tone'                        => 'rose',
+            'max_adults_per_room'               => null,
+            'max_children_per_room'             => null,
+            'max_total_per_room'                => null,
+            'total_max_adults'                  => 0,
+            'total_max_children'                => 0,
+            'total_max_capacity'                => 0,
+            'min_rooms_needed'                  => 0,
+            'message'                           => 'Thông tin số lượng khách hoặc số phòng không hợp lệ.',
+            'fit_result'                        => null,
         ];
     }
 
-    $rawMaxAdults   = $roomRow['So_Nguoi_Lon_Toi_Da'] ?? null;
-    $rawMaxChildren = $roomRow['So_Tre_Em_Toi_Da']    ?? null;
-
-    // Không tự giả định sức chứa người lớn khi thiếu dữ liệu hoặc không hợp lệ
-    if ($rawMaxAdults === null || $rawMaxAdults === '' || !is_numeric($rawMaxAdults) || (int)$rawMaxAdults <= 0) {
+    // Bảo vệ dữ liệu trẻ em âm không hợp lệ (nếu cột tồn tại nhưng có giá trị âm)
+    $rawMaxChildren = $roomRow['So_Tre_Em_Toi_Da'] ?? null;
+    if ($rawMaxChildren !== null && $rawMaxChildren !== '' && (!is_numeric($rawMaxChildren) || (int)$rawMaxChildren < 0)) {
+        $rawAInt = (isset($roomRow['So_Nguoi_Lon_Toi_Da']) && is_numeric($roomRow['So_Nguoi_Lon_Toi_Da']) && (int)$roomRow['So_Nguoi_Lon_Toi_Da'] > 0)
+            ? (int)$roomRow['So_Nguoi_Lon_Toi_Da'] : null;
         return [
-            'available'             => false,
-            'reason'                => 'missing_capacity_data',
-            'max_adults_per_room'   => null,
-            'max_children_per_room' => null,
-            'total_max_adults'      => 0,
-            'total_max_children'    => 0,
-            'min_rooms_needed'      => 0,
-            'message'               => 'Loại phòng này thiếu dữ liệu sức chứa người lớn, không thể đặt phòng.',
+            'available'                         => false,
+            'reason'                            => 'missing_capacity_data',
+            'capacity_fit_state'                => defined('BO_CAP_UNKNOWN_CAPACITY') ? BO_CAP_UNKNOWN_CAPACITY : 'UNKNOWN_CAPACITY',
+            'allow_instant_booking'             => false,
+            'requires_adult_limit_confirmation' => true,
+            'badge_vi'                          => 'Chưa công bố sức chứa',
+            'badge_detail_vi'                   => 'Dữ liệu sức chứa trẻ em không hợp lệ.',
+            'badge_tone'                        => 'slate',
+            'max_adults_per_room'               => $rawAInt,
+            'max_children_per_room'             => null,
+            'max_total_per_room'                => null,
+            'total_max_adults'                  => $rawAInt !== null ? ($rawAInt * $rooms) : 0,
+            'total_max_children'                => 0,
+            'total_max_capacity'                => 0,
+            'min_rooms_needed'                  => $rawAInt !== null ? (int)ceil($adults / $rawAInt) : 0,
+            'message'                           => 'Dữ liệu sức chứa trẻ em không hợp lệ.',
+            'fit_result'                        => null,
         ];
     }
 
-    $maxAdultsPerRoom   = (int)$rawMaxAdults;
-    $totalMaxAdults     = $maxAdultsPerRoom * $rooms;
-    $minRoomsForAdults  = (int)ceil($adults / $maxAdultsPerRoom);
-    $childUnverified    = ($rawMaxChildren === null || $rawMaxChildren === '');
+    // [BC178 Layer 6] Ủy quyền 100% cho bộ phân loại 4 trạng thái chuẩn (enforce cả Tong_Suc_Chua_Toi_Da!)
+    $fit = boClassifyRoomCapacityFit($roomRow, $adults, $children, $rooms);
+    $badge = boFormatRoomCapacityBadgeVi($fit, true);
 
-    if (!$childUnverified && (!is_numeric($rawMaxChildren) || (int)$rawMaxChildren < 0)) {
+    $state      = (string)$fit['state'];
+    $reasonCode = (string)($fit['reason_code'] ?? '');
+    $maxA       = $fit['max_adults'];
+    $maxC       = $fit['max_children'];
+    $effT       = $fit['effective_total'];
+    $totalMaxA  = ($maxA !== null) ? ((int)$maxA * $rooms) : 0;
+    $totalMaxC  = ($maxC !== null) ? ((int)$maxC * $rooms) : 0;
+    $totalMaxT  = ($effT !== null) ? ((int)$effT * $rooms) : 0;
+    $minRooms   = (int)($fit['min_rooms_verified'] ?? $fit['min_rooms_conditional'] ?? 0);
+    $totalGuest = $adults + $children;
+
+    if ($state === BO_CAP_VERIFIED_FIT) {
         return [
-            'available'             => false,
-            'reason'                => 'missing_capacity_data',
-            'max_adults_per_room'   => $maxAdultsPerRoom,
-            'max_children_per_room' => null,
-            'total_max_adults'      => $totalMaxAdults,
-            'total_max_children'    => 0,
-            'min_rooms_needed'      => $minRoomsForAdults,
-            'message'               => 'Dữ liệu sức chứa trẻ em không hợp lệ.',
+            'available'                         => true,
+            'reason'                            => 'ok',
+            'capacity_fit_state'                => BO_CAP_VERIFIED_FIT,
+            'allow_instant_booking'             => true,
+            'requires_adult_limit_confirmation' => false,
+            'badge_vi'                          => $badge['label_vi'],
+            'badge_detail_vi'                   => $badge['detail_vi'],
+            'badge_tone'                        => $badge['tone'],
+            'max_adults_per_room'               => $maxA,
+            'max_children_per_room'             => $maxC,
+            'max_total_per_room'                => $effT,
+            'total_max_adults'                  => $totalMaxA,
+            'total_max_children'                => $totalMaxC,
+            'total_max_capacity'                => $totalMaxT,
+            'min_rooms_needed'                  => max(1, $minRooms),
+            'message'                           => 'Đủ sức chứa.',
+            'fit_result'                        => $fit,
         ];
     }
 
-    // Nếu chính sách trẻ em CHƯA XÁC MINH (NULL): cho phép đoàn không có trẻ em; nếu có trẻ em thì giữ ở chế độ cần xác nhận (chặn đặt trực tiếp)
-    if ($childUnverified) {
-        if ($children > 0) {
-            return [
-                'available'             => false,
-                'reason'                => 'unverified_child_policy',
-                'max_adults_per_room'   => $maxAdultsPerRoom,
-                'max_children_per_room' => null,
-                'total_max_adults'      => $totalMaxAdults,
-                'total_max_children'    => 0,
-                'min_rooms_needed'      => $minRoomsForAdults,
-                'message'               => 'Chính sách trẻ em của loại phòng này chưa được xác minh — vui lòng gửi yêu cầu để khách sạn xác nhận.',
-            ];
-        }
-        if ($adults > $totalMaxAdults) {
-            return [
-                'available'             => false,
-                'reason'                => 'exceed_adults',
-                'max_adults_per_room'   => $maxAdultsPerRoom,
-                'max_children_per_room' => null,
-                'total_max_adults'      => $totalMaxAdults,
-                'total_max_children'    => 0,
-                'min_rooms_needed'      => $minRoomsForAdults,
-                'message'               => "Số lượng người lớn ({$adults}) vượt quá sức chứa của {$rooms} phòng (tối đa {$totalMaxAdults} người lớn).",
-            ];
-        }
+    if ($state === BO_CAP_CONDITIONAL_FIT) {
         return [
-            'available'             => true,
-            'reason'                => 'ok',
-            'max_adults_per_room'   => $maxAdultsPerRoom,
-            'max_children_per_room' => null,
-            'total_max_adults'      => $totalMaxAdults,
-            'total_max_children'    => 0,
-            'min_rooms_needed'      => $minRoomsForAdults,
-            'message'               => 'Sức chứa hợp lệ.',
+            'available'                         => false,
+            'reason'                            => 'conditional_fit_requires_confirmation',
+            'capacity_fit_state'                => BO_CAP_CONDITIONAL_FIT,
+            'allow_instant_booking'             => false,
+            'requires_adult_limit_confirmation' => true,
+            'badge_vi'                          => $badge['label_vi'],
+            'badge_detail_vi'                   => $badge['detail_vi'],
+            'badge_tone'                        => $badge['tone'],
+            'max_adults_per_room'               => null,
+            'max_children_per_room'             => $maxC,
+            'max_total_per_room'                => $effT,
+            'total_max_adults'                  => 0,
+            'total_max_children'                => $totalMaxC,
+            'total_max_capacity'                => $totalMaxT,
+            'min_rooms_needed'                  => $minRooms,
+            'message'                           => 'Loại phòng chỉ công bố tổng sức chứa (' . $totalMaxT . ' khách cho ' . $rooms . ' phòng) và chưa tách giới hạn người lớn — không hỗ trợ đặt tức thì, vui lòng gửi yêu cầu đặt phòng để khách sạn xác nhận.',
+            'fit_result'                        => $fit,
         ];
     }
 
-    $maxChildrenPerRoom = (int)$rawMaxChildren;
-    $totalMaxChildren   = $maxChildrenPerRoom * $rooms;
-    if ($children > 0) {
-        if ($maxChildrenPerRoom <= 0) {
-            return [
-                'available'             => false,
-                'reason'                => 'exceed_children',
-                'max_adults_per_room'   => $maxAdultsPerRoom,
-                'max_children_per_room' => $maxChildrenPerRoom,
-                'total_max_adults'      => $totalMaxAdults,
-                'total_max_children'    => $totalMaxChildren,
-                'min_rooms_needed'      => 0,
-                'message'               => 'Loại phòng này không hỗ trợ thêm trẻ em.',
-            ];
+    if ($state === BO_CAP_UNKNOWN_CAPACITY) {
+        return [
+            'available'                         => false,
+            'reason'                            => 'missing_capacity_data',
+            'capacity_fit_state'                => BO_CAP_UNKNOWN_CAPACITY,
+            'allow_instant_booking'             => false,
+            'requires_adult_limit_confirmation' => true,
+            'badge_vi'                          => $badge['label_vi'],
+            'badge_detail_vi'                   => $badge['detail_vi'],
+            'badge_tone'                        => $badge['tone'],
+            'max_adults_per_room'               => null,
+            'max_children_per_room'             => $maxC,
+            'max_total_per_room'                => null,
+            'total_max_adults'                  => 0,
+            'total_max_children'                => $totalMaxC,
+            'total_max_capacity'                => 0,
+            'min_rooms_needed'                  => 0,
+            'message'                           => 'Loại phòng này chưa công bố sức chứa người lớn và tổng số khách — không thể đặt trực tiếp, vui lòng gửi yêu cầu tư vấn để khách sạn xác nhận.',
+            'fit_result'                        => $fit,
+        ];
+    }
+
+    // BO_CAP_NOT_FIT
+    if ($reasonCode === 'adult_limit_exceeded') {
+        $reason = 'exceed_adults';
+        $msg    = 'Số lượng khách (' . $adults . ' người lớn) vượt quá sức chứa tối đa của '
+            . $rooms . ' phòng (tối đa ' . $totalMaxA . ' người lớn, ' . (int)$maxA . ' người lớn/phòng).';
+    } elseif ($reasonCode === 'child_limit_exceeded') {
+        if ($maxA !== null && $maxC === null) {
+            $reason = 'unverified_child_policy';
+            $msg    = 'Chính sách trẻ em của loại phòng này chưa được xác minh — vui lòng gửi yêu cầu để khách sạn xác nhận.';
+        } elseif ($maxC !== null && (int)$maxC <= 0) {
+            $reason = 'exceed_children';
+            $msg    = 'Loại phòng này không hỗ trợ thêm trẻ em.';
+        } else {
+            $reason = 'exceed_children';
+            $msg    = 'Số lượng trẻ em (' . $children . ' trẻ em) vượt quá sức chứa tối đa của '
+                . $rooms . ' phòng (tối đa ' . $totalMaxC . ' trẻ em, ' . (int)$maxC . ' trẻ em/phòng).';
         }
-        $minRoomsForChildren = (int)ceil($children / $maxChildrenPerRoom);
     } else {
-        $minRoomsForChildren = 1;
-    }
-
-    $minRoomsNeeded = max(1, $minRoomsForAdults, $minRoomsForChildren);
-
-    if ($adults > $totalMaxAdults) {
-        return [
-            'available'             => false,
-            'reason'                => 'exceed_adults',
-            'max_adults_per_room'   => $maxAdultsPerRoom,
-            'max_children_per_room' => $maxChildrenPerRoom,
-            'total_max_adults'      => $totalMaxAdults,
-            'total_max_children'    => $totalMaxChildren,
-            'min_rooms_needed'      => $minRoomsNeeded,
-            'message'               => 'Số lượng khách (' . $adults . ' người lớn) vượt quá sức chứa tối đa của '
-                . $rooms . ' phòng (tối đa ' . $totalMaxAdults . ' người lớn, ' . $maxAdultsPerRoom . ' người lớn/phòng).',
-        ];
-    }
-
-    if ($children > $totalMaxChildren) {
-        return [
-            'available'             => false,
-            'reason'                => 'exceed_children',
-            'max_adults_per_room'   => $maxAdultsPerRoom,
-            'max_children_per_room' => $maxChildrenPerRoom,
-            'total_max_adults'      => $totalMaxAdults,
-            'total_max_children'    => $totalMaxChildren,
-            'min_rooms_needed'      => $minRoomsNeeded,
-            'message'               => 'Số lượng trẻ em (' . $children . ' trẻ em) vượt quá sức chứa tối đa của '
-                . $rooms . ' phòng (tối đa ' . $totalMaxChildren . ' trẻ em, ' . $maxChildrenPerRoom . ' trẻ em/phòng).',
-        ];
+        $reason = 'exceed_total';
+        $msg    = 'Tổng số khách (' . $totalGuest . ' khách: ' . $adults . ' người lớn'
+            . ($children > 0 ? ', ' . $children . ' trẻ em' : '')
+            . ') vượt tổng sức chứa tối đa của ' . $rooms . ' phòng (tối đa ' . $totalMaxT . ' khách, ' . (int)$effT . ' khách/phòng).';
     }
 
     return [
-        'available'             => true,
-        'reason'                => 'ok',
-        'max_adults_per_room'   => $maxAdultsPerRoom,
-        'max_children_per_room' => $maxChildrenPerRoom,
-        'total_max_adults'      => $totalMaxAdults,
-        'total_max_children'    => $totalMaxChildren,
-        'min_rooms_needed'      => $minRoomsNeeded,
-        'message'               => 'Đủ sức chứa.',
+        'available'                         => false,
+        'reason'                            => $reason,
+        'capacity_fit_state'                => BO_CAP_NOT_FIT,
+        'allow_instant_booking'             => false,
+        'requires_adult_limit_confirmation' => false,
+        'badge_vi'                          => $badge['label_vi'],
+        'badge_detail_vi'                   => $badge['detail_vi'],
+        'badge_tone'                        => $badge['tone'],
+        'max_adults_per_room'               => $maxA,
+        'max_children_per_room'             => $maxC,
+        'max_total_per_room'                => $effT,
+        'total_max_adults'                  => $totalMaxA,
+        'total_max_children'                => $totalMaxC,
+        'total_max_capacity'                => $totalMaxT,
+        'min_rooms_needed'                  => $minRooms,
+        'message'                           => $msg,
+        'fit_result'                        => $fit,
     ];
 }
 
 /**
- * Truy vấn LOAI_PHONG theo Ma_Loai_Phong và kiểm tra sức chứa.
+ * Truy vấn LOAI_PHONG theo Ma_Loai_Phong và kiểm tra sức chứa (kèm Tong_Suc_Chua_Toi_Da).
  */
 function checkRoomCapacityById(PDO $db, int $roomTypeId, int $adults, int $rooms = 1, int $children = 0): array
 {
@@ -925,7 +963,8 @@ function checkRoomCapacityById(PDO $db, int $roomTypeId, int $adults, int $rooms
     try {
         $stmt = $db->prepare("
             SELECT Ma_Loai_Phong, Ma_Khach_San, Ten_Loai_Phong,
-                   So_Nguoi_Lon_Toi_Da, So_Tre_Em_Toi_Da, So_Luong_Phong, Trang_Thai
+                   So_Nguoi_Lon_Toi_Da, So_Tre_Em_Toi_Da, Tong_Suc_Chua_Toi_Da,
+                   So_Luong_Phong, Trang_Thai, Trang_Thai_Mo_Ban
             FROM   LOAI_PHONG
             WHERE  Ma_Loai_Phong = :rid AND Trang_Thai = 'active'
             LIMIT  1
@@ -3563,7 +3602,7 @@ function executeRollingInventoryExtension(PDO $db, array $options = []): array
                 So_Phong_Con_Trong, Dung_Ban, Nguon_Cap_Nhat, Nguoi_Cap_Nhat, Thoi_Gian_Cap_Nhat
             )
             SELECT :rid, :d,
-                   :tong, 0, 0, 0, 0,
+                   :tong, 0, 0, 0, :bao_tri,
                    :avail, 0, :src, :uid, NOW()
             FROM   DUAL
             WHERE  NOT EXISTS (
@@ -3573,6 +3612,37 @@ function executeRollingInventoryExtension(PDO $db, array $options = []): array
                   AND  ex.Ngay_Luu_Tru  = :d_chk
             )
         ");
+
+        // [BC178 PMS-BUG-09] Pre-load active PHONG_BAO_TRI_LICH blocks for planned room types across the horizon
+        // so future maintenance scheduled beyond existing PHONG_TON horizon carries So_Phong_Bao_Tri forward accurately.
+        $activeMaintBlocksByRt = [];
+        try {
+            $hasMaintTbl = (bool)$db->query("SHOW TABLES LIKE 'PHONG_BAO_TRI_LICH'")->fetchColumn();
+            $planRids = array_values(array_unique(array_filter(array_map('intval', array_keys($insertPlan)), static fn($v) => $v > 0)));
+            if ($hasMaintTbl && !empty($planRids)) {
+                $inRids = implode(',', $planRids);
+                $stMb = $db->prepare("
+                    SELECT Ma_Loai_Phong, Tu_Ngay, Den_Ngay
+                    FROM   PHONG_BAO_TRI_LICH
+                    WHERE  Ma_Loai_Phong IN ({$inRids})
+                      AND  Trang_Thai = 'active'
+                      AND  Tu_Ngay <= :h_end
+                      AND  Den_Ngay >= :h_start
+                ");
+                $stMb->execute([
+                    ':h_end'   => (string)$plan['horizon_end'],
+                    ':h_start' => (string)$plan['horizon_start'],
+                ]);
+                foreach ($stMb->fetchAll(PDO::FETCH_ASSOC) as $mbRow) {
+                    $activeMaintBlocksByRt[(int)$mbRow['Ma_Loai_Phong']][] = [
+                        'from' => substr((string)$mbRow['Tu_Ngay'], 0, 10),
+                        'to'   => substr((string)$mbRow['Den_Ngay'], 0, 10),
+                    ];
+                }
+            }
+        } catch (Throwable $mbErr) {
+            $activeMaintBlocksByRt = [];
+        }
 
         $stInsertLog = $db->prepare("
             INSERT INTO LICH_SU_TON_PHONG (
@@ -3614,11 +3684,26 @@ function executeRollingInventoryExtension(PDO $db, array $options = []): array
                 if ($totalInserted >= $maxRowsPerRun) {
                     break 2;
                 }
+                $maintForDay = 0;
+                if (!empty($activeMaintBlocksByRt[$rid])) {
+                    foreach ($activeMaintBlocksByRt[$rid] as $mb) {
+                        if ($mb['from'] <= $d && $mb['to'] >= $d) {
+                            $maintForDay++;
+                        }
+                    }
+                    $maintForDay = min($physCnt, $maintForDay);
+                }
+                $availForDay = max(0, $physCnt - $maintForDay);
+                $noteDay     = $maintForDay > 0
+                    ? mb_substr($noteBase . ' | bao_tri=' . $maintForDay, 0, 255, 'UTF-8')
+                    : $noteFinal;
+
                 $stInsertStock->execute([
                     ':rid'     => $rid,
                     ':d'       => $d,
                     ':tong'    => $physCnt,
-                    ':avail'   => $physCnt,
+                    ':bao_tri' => $maintForDay,
+                    ':avail'   => $availForDay,
                     ':src'     => $sourceTag,
                     ':uid'     => $actorUserId,
                     ':rid_chk' => $rid,
@@ -3630,11 +3715,11 @@ function executeRollingInventoryExtension(PDO $db, array $options = []): array
                         ':rid'    => $rid,
                         ':d'      => $d,
                         ':t_post' => $physCnt,
-                        ':a_post' => $physCnt,
+                        ':a_post' => $availForDay,
                         ':src'    => $sourceTag,
                         ':uid'    => $actorUserId,
                         ':role'   => $actorRole,
-                        ':note'   => $noteFinal,
+                        ':note'   => $noteDay,
                     ]);
                     $actualAddedByRoom[$rid]++;
                     $totalInserted++;

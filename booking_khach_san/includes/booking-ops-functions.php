@@ -23,6 +23,9 @@ if (is_file(__DIR__ . '/data-scope-functions.php')) {
 if (is_file(__DIR__ . '/loyalty-functions.php')) {
     require_once __DIR__ . '/loyalty-functions.php';
 }
+if (is_file(__DIR__ . '/physical-room-functions.php')) {
+    require_once __DIR__ . '/physical-room-functions.php';
+}
 
 /**
  * [BC173 WR-BOOK-002] Khóa các dòng PHONG_TON theo đúng thứ tự chuẩn
@@ -279,9 +282,14 @@ function boGetBookingIncidentalCharges(PDO $db, int $bookingId): array
     foreach ($rows as $r) {
         $amt   = round(max(0.0, (float)($r['So_Tien'] ?? 0)), 2);
         $stVal = strtolower(trim((string)($r['Trang_Thai'] ?? 'chua_thanh_toan')));
+        $moTa  = trim((string)($r['Mo_Ta'] ?? ''));
+        $isVoided = str_starts_with($moTa, '[ĐÃ HỦY]') || ($stVal === 'mien_phi' && $amt <= 0.001 && str_contains($moTa, '[ĐÃ HỦY]'));
         $grossTotal = round($grossTotal + $amt, 2);
 
-        if (in_array($stVal, ['da_thanh_toan', 'da_thu_tai_quay'], true)) {
+        if ($isVoided) {
+            $stLabel = 'Đã hủy khoản';
+            $stKey   = 'voided';
+        } elseif (in_array($stVal, ['da_thanh_toan', 'da_thu_tai_quay'], true)) {
             $paidAtDesk = round($paidAtDesk + $amt, 2);
             $stLabel    = 'Đã thu tại quầy';
             $stKey      = 'paid';
@@ -465,6 +473,20 @@ function boApproveStayExtensionRequest(
         if (empty($rmRows)) {
             $rollbackStep();
             return ['success' => false, 'http_status' => 409, 'reason' => 'missing_room_lines', 'message' => 'Đơn #' . $reqBid . ' thiếu chi tiết hạng phòng, không thể áp dụng gia hạn.'];
+        }
+
+        // [BC178 PMS-BUG-04] Lock any actively assigned physical room (dang_gan / dang_o) and block extension if PHONG_BAO_TRI_LICH or PHAN_PHONG_LUUTRU conflicts
+        if (function_exists('boAssertAssignedPhysicalRoomsConflictFreeForDates')) {
+            $physExtChk = boAssertAssignedPhysicalRoomsConflictFreeForDates($db, $reqBid, $oldCheckinDb, $newCheckout);
+            if (empty($physExtChk['ok'])) {
+                $rollbackStep();
+                return [
+                    'success'     => false,
+                    'http_status' => (int)($physExtChk['http_status'] ?? 409),
+                    'reason'      => (string)($physExtChk['reason'] ?? 'physical_room_conflict'),
+                    'message'     => (string)($physExtChk['message'] ?? 'Phòng vật lý đang gán cho đơn bị xung đột lịch trong khoảng ngày gia hạn.'),
+                ];
+            }
         }
 
         $soDemThem     = max(1, (int)((strtotime($newCheckout) - strtotime($oldCheckoutDb)) / 86400));
@@ -917,6 +939,11 @@ function executeBookingCancellation(PDO $db, int $actorId, string $actorRole, in
         $db->prepare("UPDATE DATPHONG SET Trang_Thai_Dat_Phong = 'da_huy', Da_Giai_Phong_Giu_Cho = 1, Ly_Do_Giai_Phong = COALESCE(Ly_Do_Giai_Phong, :ly_do_rel), Thoi_Gian_Giai_Phong = COALESCE(Thoi_Gian_Giai_Phong, NOW()), Ngay_Cap_Nhat = NOW() WHERE Ma_Dat_Phong = :id")
            ->execute([':ly_do_rel' => 'Hủy đơn: ' . mb_substr($lyDo, 0, 200, 'UTF-8'), ':id' => $bookingId]);
 
+        // [BC178 PMS-BUG-05] Giải phóng phân phòng dự kiến (dang_gan -> da_huy) khi hủy đơn
+        if (function_exists('boReleasePreAssignedPhysicalRoomsOnCancel')) {
+            boReleasePreAssignedPhysicalRoomsOnCancel($db, $bookingId, $actorId, $actorRole, 'Hủy đơn đặt phòng: ' . $lyDo);
+        }
+
         // [BC160 / BUG-BK-01] Đóng các giao dịch cho_thanh_toan còn treo về that_bai khi hủy đơn (bảo toàn 100% giao dịch thanh_cong / hoan_tien).
         $db->prepare("
             UPDATE THANHTOAN
@@ -1215,6 +1242,20 @@ function executeBookingDateChange(PDO $db, int $actorId, string $actorRole, int 
         if (empty($roomLines)) {
             $rollbackStep();
             return ['success' => false, 'http_status' => 400, 'reason' => 'missing_room', 'message' => 'Đơn thiếu thông tin loại phòng.'];
+        }
+
+        // [BC178 PMS-BUG-04] Lock any assigned physical rooms (dang_gan / dang_o) and verify zero maintenance or overlap conflicts on new dates
+        if (function_exists('boAssertAssignedPhysicalRoomsConflictFreeForDates')) {
+            $physDcChk = boAssertAssignedPhysicalRoomsConflictFreeForDates($db, $bookingId, $newCheckin, $newCheckout);
+            if (empty($physDcChk['ok'])) {
+                $rollbackStep();
+                return [
+                    'success'     => false,
+                    'http_status' => (int)($physDcChk['http_status'] ?? 409),
+                    'reason'      => (string)($physDcChk['reason'] ?? 'physical_room_conflict'),
+                    'message'     => (string)($physDcChk['message'] ?? 'Phòng vật lý đang gán cho đơn bị xung đột lịch trong khoảng ngày mới.'),
+                ];
+            }
         }
 
         // 1. Tính giá nhiều đêm mới từ GIA_PHONG cho TẤT CẢ các dòng phòng (chặn nếu thiếu giá ở bất kỳ hạng phòng/đêm nào)
@@ -3343,6 +3384,11 @@ function executeNoShowHandling(
             WHERE Ma_Dat_Phong = :id
         ")->execute([':r' => mb_substr($reasonFull, 0, 250, 'UTF-8'), ':id' => $bookingId]);
 
+        // [BC178 PMS-BUG-05] Giải phóng phân phòng dự kiến (dang_gan -> da_huy) khi đánh dấu No-Show
+        if (function_exists('boReleasePreAssignedPhysicalRoomsOnCancel')) {
+            boReleasePreAssignedPhysicalRoomsOnCancel($db, $bookingId, $actorId, $actorRole, '[NO_SHOW] ' . $note);
+        }
+
         // [BC162] Đóng mọi giao dịch cho_thanh_toan còn treo khi đánh dấu No-Show (bảo toàn 100% thanh_cong / hoan_tien)
         $db->prepare("
             UPDATE THANHTOAN
@@ -5008,6 +5054,20 @@ if (!function_exists('boApproveDateChangeRequest')) {
             if (empty($roomLines)) {
                 $rollbackStep();
                 return ['success' => false, 'http_status' => 409, 'reason' => 'missing_room', 'message' => 'Đơn #' . $bookingId . ' thiếu chi tiết hạng phòng.'];
+            }
+
+            // [BC178 PMS-BUG-04] Lock any assigned physical rooms (dang_gan / dang_o) and verify zero maintenance or overlap conflicts on new dates
+            if (function_exists('boAssertAssignedPhysicalRoomsConflictFreeForDates')) {
+                $physYcdnChk = boAssertAssignedPhysicalRoomsConflictFreeForDates($db, $bookingId, $newCheckin, $newCheckout);
+                if (empty($physYcdnChk['ok'])) {
+                    $rollbackStep();
+                    return [
+                        'success'     => false,
+                        'http_status' => (int)($physYcdnChk['http_status'] ?? 409),
+                        'reason'      => (string)($physYcdnChk['reason'] ?? 'physical_room_conflict'),
+                        'message'     => (string)($physYcdnChk['message'] ?? 'Phòng vật lý đang gán cho đơn bị xung đột lịch trong khoảng ngày đề xuất.'),
+                    ];
+                }
             }
 
             // INV-04: Tái định giá live từ GIA_PHONG + thuế DOITAC + dịch vụ + mã giảm giá + điểm thưởng

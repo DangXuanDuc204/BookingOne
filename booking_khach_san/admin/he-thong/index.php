@@ -714,6 +714,37 @@ if (is_dir($backupsDirPath) && is_readable($backupsDirPath)) {
     }
 }
 
+// ═══ 6. PDPL 91/2025/QH15 TECHNICAL CONTROLS & RETENTION TELEMETRY (BC178) ═══
+$pdplMonitor = [
+    'prv_tickets_open'       => 0,
+    'prv_tickets_total'      => 0,
+    'pseudonymized_accounts' => 0,
+    'audit_exports'          => 0,
+    'audit_erasure_reqs'     => 0,
+    'audit_pseudonymized'    => 0,
+    'audit_hard_deleted'     => 0,
+];
+try {
+    $pdplMonitor['prv_tickets_total'] = (int)$db->query("SELECT COUNT(*) FROM LIEN_HE_HOTRO WHERE Ma_Ticket LIKE 'PRV-%'")->fetchColumn();
+    $pdplMonitor['prv_tickets_open']  = (int)$db->query("SELECT COUNT(*) FROM LIEN_HE_HOTRO WHERE Ma_Ticket LIKE 'PRV-%' AND Trang_Thai <> 'dong'")->fetchColumn();
+    $pdplMonitor['pseudonymized_accounts'] = (int)$db->query("SELECT COUNT(*) FROM NGUOIDUNG WHERE Email LIKE '%@pseudonymized.bookingone.local'")->fetchColumn();
+    $stPdplEv = $db->query("
+        SELECT Loai_Su_Kien, COUNT(*) AS cnt
+        FROM SECURITY_AUDIT_LOG
+        WHERE Loai_Su_Kien IN ('personal_data_export','personal_data_erasure_request','user_pii_pseudonymized','user_hard_deleted')
+        GROUP BY Loai_Su_Kien
+    ");
+    foreach ($stPdplEv->fetchAll(PDO::FETCH_ASSOC) as $prRow) {
+        $evk = (string)($prRow['Loai_Su_Kien'] ?? '');
+        $cnt = (int)($prRow['cnt'] ?? 0);
+        if ($evk === 'personal_data_export') $pdplMonitor['audit_exports'] = $cnt;
+        elseif ($evk === 'personal_data_erasure_request') $pdplMonitor['audit_erasure_reqs'] = $cnt;
+        elseif ($evk === 'user_pii_pseudonymized') $pdplMonitor['audit_pseudonymized'] = $cnt;
+        elseif ($evk === 'user_hard_deleted') $pdplMonitor['audit_hard_deleted'] = $cnt;
+    }
+} catch (Throwable $e) {
+}
+
 $pageTitle = 'Giám sát Hệ thống, AI, Scheduler, Email & Bảo mật – ' . SITE_NAME;
 include __DIR__ . '/../includes/admin-shell-top.php';
 ?>
@@ -1238,8 +1269,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <section class="ha-card" id="sec-email-log">
         <div class="ha-card-head">
             <div>
-                <span class="ha-eyebrow"><i class="fa-solid fa-envelope-open-text"></i> GIÁM SÁT HÀNG ĐỢI &amp; THỬ LẠI EMAIL (EMAIL_LOG · WR-BOOK-016)</span>
-                <h2 class="ha-card-title">Email Queue &amp; Retry Monitor (<?= $fmtNum($emailTotalRows) ?>)</h2>
+                <span class="ha-eyebrow"><i class="fa-solid fa-envelope-open-text"></i> GIÁM SÁT HÀNG ĐỢI &amp; THỬ LẠI EMAIL</span>
+                <h2 class="ha-card-title">Hàng đợi Email &amp; Theo dõi gửi lại (<?= $fmtNum($emailTotalRows) ?>)</h2>
                 <p class="ha-card-sub">
                     Địa chỉ người nhận được che một phần để bảo vệ PII; phân trang <?= $emailPerPage ?> dòng/trang.
                     Tác vụ nền <code>BookingOne_ProcessEmailQueue</code> (mỗi 5 phút, backoff 60s → 300s → 900s → 3600s):
@@ -1337,7 +1368,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                         <th style="width:155px">Loại &amp; Ưu tiên</th>
                         <th style="width:165px">Người nhận (che bớt)</th>
                         <th style="width:115px">Đơn liên quan</th>
-                        <th>Tiêu đề &amp; Lỗi cuối (Loi_Cuoi)</th>
+                        <th>Tiêu đề &amp; Lỗi gần nhất</th>
                         <th style="width:125px">Lần thử / Hẹn lại</th>
                         <th style="width:115px">Trạng thái</th>
                         <th style="width:108px;text-align:right">Thao tác</th>
@@ -1430,79 +1461,100 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php endif; ?>
     </section>
 
-    <!-- ═══ SECTION 4: SECURITY AUDIT LOG & BACKUP DIRECTORY HEALTH ═══ -->
-    <div class="ha-grid-2" style="gap:16px">
-        <section class="ha-card" id="sec-security-log">
-            <div class="ha-card-head">
-                <div>
-                    <span class="ha-eyebrow"><i class="fa-solid fa-shield-halved"></i> NHẬT KÝ BẢO MẬT (SECURITY_AUDIT_LOG)</span>
-                    <h2 class="ha-card-title">Sự kiện Bảo mật Gần nhất</h2>
-                    <p class="ha-card-sub">
-                        Trạng thái bảng: <strong><?= $secTableExists ? 'Đã kích hoạt (MySQL)' : 'Chưa tạo bảng (đang chờ migration)' ?></strong>.
-                    </p>
-                </div>
-                <span class="ha-badge <?= $secTableExists ? 'ha-badge--green' : 'ha-badge--amber' ?>">
-                    <?= $secTableExists ? ($fmtNum(count($secAuditRows)) . ' sự kiện') : 'Fallback file' ?>
-                </span>
+    <!-- ═══ SECTION 4: SECURITY AUDIT LOG & BACKUP DIRECTORY HEALTH (FULL-WIDTH FOR SCANNABILITY) ═══ -->
+    <section class="ha-card" id="sec-security-log">
+        <div class="ha-card-head">
+            <div>
+                <span class="ha-eyebrow"><i class="fa-solid fa-shield-halved"></i> NHẬT KÝ BẢO MẬT (SECURITY_AUDIT_LOG)</span>
+                <h2 class="ha-card-title">Sự kiện Bảo mật Gần nhất</h2>
+                <p class="ha-card-sub">
+                    Trạng thái bảng: <strong><?= $secTableExists ? 'Đã kích hoạt (MySQL)' : 'Chưa tạo bảng (đang chờ migration)' ?></strong>.
+                </p>
             </div>
+            <span class="ha-badge <?= $secTableExists ? 'ha-badge--green' : 'ha-badge--amber' ?>">
+                <?= $secTableExists ? ($fmtNum(count($secAuditRows)) . ' sự kiện') : 'Fallback file' ?>
+            </span>
+        </div>
 
-            <?php if ($secTableExists && !empty($secAuditRows)): ?>
-            <div class="ha-table-wrap">
-                <table class="adm-table adm-table--dense">
-                    <thead>
-                        <tr>
-                            <th style="width:130px">Thời điểm</th>
-                            <th style="width:125px">Sự kiện / Mức</th>
-                            <th style="width:115px">Tài khoản / IP</th>
-                            <th>Chi tiết</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($secAuditRows as $sr):
-                            $sev = strtolower((string)($sr['Muc_Do'] ?? 'info'));
-                            $sevCls = match ($sev) {
-                                'critical', 'high', 'error' => 'ha-badge--red',
-                                'warn', 'warning', 'medium' => 'ha-badge--amber',
-                                default                     => 'ha-badge--blue',
-                            };
-                        ?>
-                        <tr>
-                            <td class="adm-nowrap" style="font-size:11.6px"><?= e($fmtDT((string)($sr['Thoi_Gian'] ?? ''))) ?></td>
-                            <td>
-                                <span class="ha-badge <?= $sevCls ?>" style="font-size:10.3px"><?= e(strtoupper($sev)) ?></span>
-                                <div style="font-size:11.5px;font-weight:700;color:#0f172a;margin-top:2px"><?= e((string)($sr['Loai_Su_Kien'] ?? '')) ?></div>
-                            </td>
-                            <td style="font-size:11.6px">
-                                <div><?= !empty($sr['Ma_Nguoi_Dung']) ? ('#' . (int)$sr['Ma_Nguoi_Dung'] . ' · ' . e((string)($sr['Vai_Tro'] ?? ''))) : 'Khách / Hệ thống' ?></div>
-                                <div style="color:#64748b;font-family:monospace"><?= e((string)($sr['IP_Address'] ?? '—')) ?></div>
-                            </td>
-                            <td style="font-size:12px;color:#334155;white-space:normal;word-break:break-word">
-                                <?= e((string)($sr['Chi_Tiet'] ?? '')) ?>
-                                <?php if (!empty($sr['Duong_Dan'])): ?>
-                                <div style="font-size:11px;color:#64748b"><code><?= e((string)$sr['Duong_Dan']) ?></code></div>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-            <?php elseif (!empty($secFileTail)): ?>
-            <div style="font-size:12px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;max-height:280px;overflow:auto;font-family:monospace">
-                <?php foreach ($secFileTail as $sl): ?>
-                <div style="padding:3px 0;border-bottom:1px dashed #e2e8f0"><?= e((string)$sl) ?></div>
-                <?php endforeach; ?>
-            </div>
-            <?php else: ?>
-            <div class="ha-empty" style="padding:24px">
-                <i class="fa-solid fa-shield-halved"></i>
-                <div style="font-weight:700;color:#334155">Chưa phát sinh sự kiện cảnh báo bảo mật</div>
-                <div style="font-size:12.2px;color:#64748b">Các sự kiện đăng nhập thất bại, khóa tốc độ (rate-limit) và quản trị tài khoản sẽ tự động hiển thị tại đây.</div>
-            </div>
-            <?php endif; ?>
-        </section>
+        <?php if ($secTableExists && !empty($secAuditRows)): ?>
+        <style>
+            .bo-sec-audit-table th,
+            .bo-sec-audit-table td { vertical-align: top; }
+            .bo-sec-event-chip {
+                display: inline-block;
+                max-width: 100%;
+                margin-top: 4px;
+                padding: 2px 7px;
+                border-radius: 6px;
+                background: #f1f5f9;
+                border: 1px solid #cbd5e1;
+                color: #0f172a;
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 11.2px;
+                font-weight: 700;
+                line-height: 1.4;
+                white-space: normal;
+                word-break: normal;
+                overflow-wrap: break-word;
+            }
+        </style>
+        <div class="ha-table-wrap">
+            <table class="adm-table adm-table--dense bo-sec-audit-table">
+                <thead>
+                    <tr>
+                        <th style="width:130px;min-width:120px">Thời điểm</th>
+                        <th style="width:295px;min-width:255px">Sự kiện / Mức</th>
+                        <th style="width:145px;min-width:130px">Tài khoản / IP</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($secAuditRows as $sr):
+                        $sev = strtolower((string)($sr['Muc_Do'] ?? 'info'));
+                        $sevCls = match ($sev) {
+                            'critical', 'high', 'error' => 'ha-badge--red',
+                            'warn', 'warning', 'medium' => 'ha-badge--amber',
+                            default                     => 'ha-badge--blue',
+                        };
+                        $evSlugSafe = str_replace('_', '_<wbr>', e((string)($sr['Loai_Su_Kien'] ?? '')));
+                    ?>
+                    <tr>
+                        <td class="adm-nowrap" style="font-size:11.6px"><?= e($fmtDT((string)($sr['Thoi_Gian'] ?? ''))) ?></td>
+                        <td>
+                            <div><span class="ha-badge <?= $sevCls ?>" style="font-size:10.3px"><?= e(strtoupper($sev)) ?></span></div>
+                            <code class="bo-sec-event-chip"><?= $evSlugSafe ?></code>
+                        </td>
+                        <td style="font-size:11.6px">
+                            <div class="adm-nowrap"><?= !empty($sr['Ma_Nguoi_Dung']) ? ('#' . (int)$sr['Ma_Nguoi_Dung'] . ' · ' . e((string)($sr['Vai_Tro'] ?? ''))) : 'Khách / Hệ thống' ?></div>
+                            <div style="color:#64748b;font-family:monospace"><?= e((string)($sr['IP_Address'] ?? '—')) ?></div>
+                        </td>
+                        <td style="font-size:12px;color:#334155;white-space:normal;overflow-wrap:break-word;word-break:normal">
+                            <?= e((string)($sr['Chi_Tiet'] ?? '')) ?>
+                            <?php if (!empty($sr['Duong_Dan'])): ?>
+                            <div style="font-size:11px;color:#64748b;margin-top:2px;overflow-wrap:anywhere"><code><?= e((string)$sr['Duong_Dan']) ?></code></div>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php elseif (!empty($secFileTail)): ?>
+        <div style="font-size:12px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;max-height:280px;overflow:auto;font-family:monospace">
+            <?php foreach ($secFileTail as $sl): ?>
+            <div style="padding:3px 0;border-bottom:1px dashed #e2e8f0"><?= e((string)$sl) ?></div>
+            <?php endforeach; ?>
+        </div>
+        <?php else: ?>
+        <div class="ha-empty" style="padding:24px">
+            <i class="fa-solid fa-shield-halved"></i>
+            <div style="font-weight:700;color:#334155">Chưa phát sinh sự kiện cảnh báo bảo mật</div>
+            <div style="font-size:12.2px;color:#64748b">Các sự kiện đăng nhập thất bại, khóa tốc độ (rate-limit) và quản trị tài khoản sẽ tự động hiển thị tại đây.</div>
+        </div>
+        <?php endif; ?>
+    </section>
 
-        <section class="ha-card" id="sec-backups">
+    <section class="ha-card" id="sec-backups">
             <div class="ha-card-head">
                 <div>
                     <span class="ha-eyebrow"><i class="fa-solid fa-hard-drive"></i> SỨC KHỎE SAO LƯU (BACKUPS)</span>
@@ -1597,7 +1649,50 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 </table>
             </div>
             <?php endif; ?>
-        </section>
-    </div>
+    </section>
+
+    <!-- ═══ 6. PDPL 91/2025/QH15 TECHNICAL CONTROLS & RETENTION MONITOR (BC178) ═══ -->
+    <section class="ha-card" id="sec-pdpl-governance" style="border-color:#ddd6fe">
+        <div class="ha-card-head">
+            <div>
+                <span class="ha-eyebrow" style="color:#6d28d9"><i class="fa-solid fa-user-shield"></i> BẢO VỆ DỮ LIỆU CÁ NHÂN · PDPL 91/2025/QH15 &amp; LUẬT KẾ TOÁN 88/2015/QH13</span>
+                <h2 class="ha-card-title">Kiểm soát Kỹ thuật Quyền Dữ liệu Cá nhân &amp; Bảo toàn Chứng từ</h2>
+                <p class="ha-card-sub">Theo dõi trực tiếp phiếu yêu cầu <code>PRV-*</code>, ẩn danh hóa PII có kiểm soát (<code>user_pii_pseudonymized</code>) và xóa cứng an toàn có nhật ký kiểm toán (<code>user_hard_deleted</code>).</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <a href="<?= BASE_URL ?>admin/tin-nhan/?tab=tickets&amp;ticket_category=prv_only" class="ha-btn ha-btn--sm ha-btn--outline">
+                    <i class="fa-solid fa-ticket"></i> Phiếu PRV-* (<?= $fmtNum($pdplMonitor['prv_tickets_open']) ?> mở)
+                </a>
+                <a href="<?= BASE_URL ?>admin/nguoi-dung/" class="ha-btn ha-btn--sm ha-btn--soft">
+                    <i class="fa-solid fa-users-gear"></i> Quản trị tài khoản
+                </a>
+            </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-bottom:12px">
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+                <div style="font-size:11.6px;color:#64748b;font-weight:700">Phiếu yêu cầu PRV-*</div>
+                <div style="font-size:20px;font-weight:900;color:#0f172a;margin-top:2px"><?= $fmtNum($pdplMonitor['prv_tickets_total']) ?></div>
+                <div style="font-size:11.4px;color:<?= $pdplMonitor['prv_tickets_open'] > 0 ? '#b45309' : '#15803d' ?>;font-weight:700"><?= $fmtNum($pdplMonitor['prv_tickets_open']) ?> đang chờ xử lý</div>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+                <div style="font-size:11.6px;color:#64748b;font-weight:700">Tài khoản đã ẩn danh PII</div>
+                <div style="font-size:20px;font-weight:900;color:#4c1d95;margin-top:2px"><?= $fmtNum($pdplMonitor['pseudonymized_accounts']) ?></div>
+                <div style="font-size:11.4px;color:#64748b">Audit: <?= $fmtNum($pdplMonitor['audit_pseudonymized']) ?> lượt ẩn danh</div>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+                <div style="font-size:11.6px;color:#64748b;font-weight:700">Xuất dữ liệu cá nhân (JSON)</div>
+                <div style="font-size:20px;font-weight:900;color:#0f172a;margin-top:2px"><?= $fmtNum($pdplMonitor['audit_exports']) ?></div>
+                <div style="font-size:11.4px;color:#64748b">Yêu cầu xóa gửi vào: <?= $fmtNum($pdplMonitor['audit_erasure_reqs']) ?></div>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+                <div style="font-size:11.6px;color:#64748b;font-weight:700">Xóa cứng an toàn (0 lịch sử)</div>
+                <div style="font-size:20px;font-weight:900;color:#0f172a;margin-top:2px"><?= $fmtNum($pdplMonitor['audit_hard_deleted']) ?></div>
+                <div style="font-size:11.4px;color:#15803d;font-weight:700">Bảo toàn 100% nhật ký kiểm toán</div>
+            </div>
+        </div>
+        <div style="font-size:12px;color:#475569;background:#f5f3ff;border:1px solid #e9d5ff;border-radius:10px;padding:9px 12px;line-height:1.55">
+            <strong>Ranh giới kiểm soát kỹ thuật vs nghĩa vụ pháp lý ngoài mã nguồn:</strong> Hệ thống thực thi kỹ thuật xuất dữ liệu JSON, hàng rào bảo toàn chứng từ <code>DATPHONG</code>/<code>THANHTOAN</code>/<code>HOANTIEN</code>/<code>LICH_SU_QUAN_TRI_TAI_KHOAN</code>, ẩn danh hóa PII và ghi <code>SECURITY_AUDIT_LOG</code>. Các thủ tục pháp lý tổ chức (bổ nhiệm DPO, nộp hồ sơ DPIA/OTIA tới Cục A05 trong 60 ngày, quy trình thông báo sự cố 72 giờ) thuộc trách nhiệm vận hành pháp chế ngoài phạm vi mã nguồn.
+        </div>
+    </section>
 </div>
 <?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

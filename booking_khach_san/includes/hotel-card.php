@@ -96,9 +96,10 @@ $distStatus   = (string)($ks['Trang_Thai_Khoang_Cach'] ?? '');
 $distKmVal    = $ks['Khoang_Cach_Km'] ?? null;
 $soSao        = max(0, min(5, (int)($ks['So_Sao'] ?? 0)));
 $dEval        = is_array($ks['_demand_eval'] ?? null) ? $ks['_demand_eval'] : null;
+$cardCapState = is_array($dEval) ? (string)($dEval['capacity_fit_state'] ?? '') : '';
 $isInstantBook = !$isReference && (
-    ($dEval !== null && ($dEval['tier'] ?? '') === 'A')
-    || (!empty($ks['Tong_Tien_Thap_Nhat']) || !empty($ks['Gia_Thap_Nhat']))
+    ($dEval !== null && ($dEval['tier'] ?? '') === 'A' && ($cardCapState === '' || $cardCapState === 'VERIFIED_FIT'))
+    || ($dEval === null && (!empty($ks['Tong_Tien_Thap_Nhat']) || !empty($ks['Gia_Thap_Nhat'])))
 );
 $hasRoomPlan  = !empty($dEval['best_plan']['label']);
 $isNoRoomHotel = (array_key_exists('So_Loai_Phong', $ks) && (int)$ks['So_Loai_Phong'] === 0)
@@ -131,7 +132,7 @@ $planBedSummary = trim((string)($dEval['best_plan']['bed_summary_vi'] ?? ''));
     <!-- Cột 1: Khung ảnh khóa tỷ lệ 4:3 sạch badge -->
     <div class="tvl-hcard__media-col">
         <a href="<?= e($roomsHref) ?>" class="tvl-hcard__media" aria-label="Xem <?= e($ks['Ten_Khach_San']) ?>">
-            <img src="<?= $anhKS ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
+            <img src="<?= $anhKS ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async" width="1200" height="900">
             <?php if (!empty($ks['Loai_Hinh'])): ?>
             <span class="tvl-hcard__type"><?= e($ks['Loai_Hinh']) ?></span>
             <?php endif; ?>
@@ -185,18 +186,32 @@ $planBedSummary = trim((string)($dEval['best_plan']['bed_summary_vi'] ?? ''));
                 <i class="fa-solid fa-map-pin" aria-hidden="true"></i> Vị trí ước lượng theo khu vực
             </span>
         </div>
-        <?php elseif ($distKmVal !== null && $distStatus === 'valid'): ?>
-        <div class="tvl-hcard__dist" title="Khoảng cách đường chim bay (Haversine) đến điểm đến đã chọn">
-            <i class="fa-solid fa-route" aria-hidden="true"></i>
-            <span>Cách điểm đến <?= e($ks['Nhan_Khoang_Cach'] ?? (number_format((float)$distKmVal, 1, ',', '.') . ' km')) ?></span>
+        <?php elseif ($distKmVal !== null && $distStatus === 'valid'):
+            $isRoadDistCard = (($ks['Loai_Khoang_Cach'] ?? 'straight_line') === 'road');
+        ?>
+        <div class="tvl-hcard__dist" title="<?= $isRoadDistCard ? 'Khoảng cách đường bộ ước tính đến điểm đến đã chọn' : 'Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ' ?>">
+            <i class="fa-solid <?= $isRoadDistCard ? 'fa-road' : 'fa-compass' ?>" aria-hidden="true"></i>
+            <span>Cách điểm đến <?= e($ks['Nhan_Khoang_Cach'] ?? (number_format((float)$distKmVal, 1, ',', '.') . ' km')) ?><?= $isRoadDistCard ? ' (đường bộ)' : ' (đường chim bay)' ?></span>
         </div>
         <?php endif; ?>
 
-        <?php if ($isInstantBook || $hasRoomPlan): ?>
+        <?php if ($isInstantBook || $hasRoomPlan || $cardCapState === 'VERIFIED_FIT' || $cardCapState === 'CONDITIONAL_FIT' || $cardCapState === 'UNKNOWN_CAPACITY'): ?>
         <div style="margin-top:2px;display:flex;flex-direction:column;gap:4px">
             <?php if ($isInstantBook): ?>
-            <span style="display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:var(--bo-success-bg,#F0FDF4);border:1px solid var(--bo-success-border,#BBF7D0);color:var(--bo-success,#15803D)">
-                <i class="fa-solid fa-bolt" aria-hidden="true"></i> Đặt ngay trực tuyến
+            <span style="display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46" data-capacity-fit-state="VERIFIED_FIT">
+                <i class="fa-solid fa-bolt" aria-hidden="true"></i> Đặt ngay trực tuyến · Đáp ứng xác thực sức chứa
+            </span>
+            <?php elseif ($cardCapState === 'VERIFIED_FIT'): ?>
+            <span style="display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46" data-capacity-fit-state="VERIFIED_FIT">
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Đáp ứng xác thực sức chứa<?= $isReference ? ' · Gửi yêu cầu kiểm tra phòng' : '' ?>
+            </span>
+            <?php elseif ($cardCapState === 'CONDITIONAL_FIT'): ?>
+            <span style="display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:#fffbeb;border:1px solid #fcd34d;color:#92400e" data-capacity-fit-state="CONDITIONAL_FIT">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Phù hợp có điều kiện — cần xác nhận giới hạn người lớn
+            </span>
+            <?php elseif ($cardCapState === 'UNKNOWN_CAPACITY'): ?>
+            <span style="display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:#f1f5f9;border:1px solid #cbd5e1;color:#475569" data-capacity-fit-state="UNKNOWN_CAPACITY">
+                <i class="fa-solid fa-circle-question" aria-hidden="true"></i> Chưa công bố sức chứa
             </span>
             <?php endif; ?>
             <?php if ($hasRoomPlan): ?>

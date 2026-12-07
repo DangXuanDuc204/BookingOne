@@ -1,0 +1,175 @@
+{
+  "scorecard_id": "SEVEN_TRACK_SCORECARD_BC178",
+  "section_ref": "BC178 Section XXIII — 7 Independent Measurement Tracks (Zero Conflation / Zero Inflation)",
+  "generated_at": "2026-12-07T23:12:00+07:00",
+  "assessed_by": "bc178-qa-director",
+  "verdict_bundle": {
+    "qa_director_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
+    "owner_acceptance_status": "PENDING_OWNER_REVIEW",
+    "thesis_defense_ready": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
+    "technically_production_ready": "NOT_YET_MET",
+    "commercial_golive_ready": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
+    "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI"
+  },
+  "track_1_rubric_22_subsystems": {
+    "source_ssot": "docs/project_control/PROJECT_PROGRESS_ASSESSMENT.json",
+    "groups_count": 22,
+    "fixed_weights_sum_pct": 100.0,
+    "pre_bc169_baseline_pct": 87.23,
+    "bc177_pct": 97.06,
+    "bc178_pct": 97.27,
+    "delta_vs_bc177_pct": 0.21,
+    "delta_vs_baseline_pct": 10.04,
+    "groups_at_100_pct": 0,
+    "anti_inflation_ceiling_pct": 99,
+    "non_99_groups": {
+      "SG-09_ML_Price_VND": 74,
+      "SG-14_VNPAY_Sandbox": 94,
+      "SG-15_Folio_Reconciliation": 94,
+      "SG-16_OAuth_SMTP": 96,
+      "SG-10_Maps_Geo": 98,
+      "SG-11_Images_Catalog": 98,
+      "SG-19_Performance": 98,
+      "SG-21_Thesis_Scope": 98
+    }
+  },
+  "track_2_word_requirements_145": {
+    "source_ssot": "docs/project_control/WORD_REQUIREMENTS_MASTER.json",
+    "total_atomic_requirements": 145,
+    "master_equals_traceability_100pct": true,
+    "DONE_verified_or_fixed": 133,
+    "DONE_pct": 91.72,
+    "breakdown": {
+      "PASS_E2E_VERIFIED": 102,
+      "FIXED_AND_RETESTED": 31,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4,
+      "IMPLEMENTED_NOT_VERIFIED": 0,
+      "NOT_IMPLEMENTED": 0,
+      "FAIL": 0
+    },
+    "exact_sum_verified": 145,
+    "key_bc178_status_updates": {
+      "WR-AUTH-006": "LOCALHOST_VERIFIED_LIVE__PRODUCTION_BLOCKED_EXTERNAL (SECURITY_AUDIT_LOG #234 & #266)",
+      "WR-SRCH-006": "PARTIAL_IMPLEMENTATION (283/296 exact, 13 est after #257/#265 revert, 100% MapLibre)",
+      "WR-BOOK-014": "BLOCKED_EXTERNAL (5-scenario rolled-back TX harness verified locally; public IPN/QueryDR 99 external)",
+      "WR-HA-018_019": "Upgraded to genuine live Chrome 17-point PMS lifecycle E2E on #768"
+    }
+  },
+  "track_3_acceptance_gates_42": {
+    "source_ssot": "docs/project_control/ACCEPTANCE_MATRIX.json",
+    "total_gates": 42,
+    "PASS": 28,
+    "PARTIAL_IMPLEMENTATION": 7,
+    "BLOCKED_EXTERNAL": 7,
+    "NEED_OWNER_DECISION": 0,
+    "FAIL": 0,
+    "exact_sum_verified": 42,
+    "pass_pct": 66.67,
+    "reopened_and_verified_in_bc178_count": 36,
+    "partial_gate_ids": [
+      "GATE 03",
+      "GATE 18",
+      "GATE 30",
+      "GATE 34",
+      "GATE 35",
+      "GATE 36",
+      "GATE 37"
+    ],
+    "blocked_external_gate_ids": [
+      "GATE 16",
+      "GATE 19",
+      "GATE 24",
+      "GATE 25",
+      "GATE 26",
+      "GATE 28",
+      "GATE 42"
+    ]
+  },
+  "track_4_ux_acceptance_15": {
+    "source_ssot": "docs/project_control/UX_ACCEPTANCE_CRITERIA_BC178.json",
+    "total_criteria": 15,
+    "PASS": 13,
+    "PARTIAL": 2,
+    "FAIL": 0,
+    "partial_ids": [
+      "UX-07",
+      "UX-12"
+    ],
+    "mean_progression": {
+      "pre_bc175": 5.35,
+      "bc175": 9.51,
+      "bc176": 9.63,
+      "bc177": 9.73,
+      "bc178": 9.83
+    },
+    "delta_vs_bc177": 0.1
+  },
+  "track_5_technical_production_readiness_16": {
+    "source_ssot": "docs/project_control/COMMERCIAL_READINESS_MATRIX.json",
+    "verdict": "NOT_YET_MET",
+    "total_criteria": 16,
+    "PASS": 12,
+    "PARTIAL": 4,
+    "BLOCKED": 0,
+    "partial_ids": [
+      "TECH-02",
+      "TECH-07",
+      "TECH-08",
+      "TECH-11"
+    ],
+    "pass_pct": 75.0
+  },
+  "track_6_commercial_golive_12": {
+    "source_ssot": "docs/project_control/COMMERCIAL_READINESS_MATRIX.json",
+    "verdict": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
+    "total_criteria": 12,
+    "FULL_PASS": 0,
+    "PARTIAL": 1,
+    "BLOCKED": 11,
+    "partial_ids": [
+      "COMM-09"
+    ],
+    "verified_commercial_revenue_vnd": 0,
+    "commercial_verified_images": 0,
+    "signed_partner_contracts": 0,
+    "vnpay_allow_production": 0,
+    "owner_acceptance": "PENDING_OWNER_REVIEW"
+  },
+  "track_7_data_and_visual_depth": {
+    "public_hotels_total": 296,
+    "public_hotels_roomed": 251,
+    "public_hotels_roomed_pct": 84.8,
+    "public_hotels_empty_honest": 45,
+    "loai_phong_total": 1263,
+    "loai_phong_verified_official": 744,
+    "loai_phong_giuong_rows": 1527,
+    "loai_phong_with_structured_beds": 1136,
+    "four_state_intrinsic_partition": {
+      "explicit_adult": 758,
+      "conditional_total_only": 247,
+      "unknown": 258,
+      "checksum": "758 + 247 + 258 = 1,263"
+    },
+    "php_python_4state_parity": "7,578 / 7,578 (100.0%)",
+    "room_library_canonical_groups": 18,
+    "room_library_unique_real_photos": 74,
+    "public_exact_property_covers": 171,
+    "public_exact_property_covers_pct": 57.77,
+    "public_generic_real_covers": 125,
+    "tinh_thanh_real_destination_photos": "23 / 23 (100.0%, 0 AI)",
+    "active_images_3way_parity_v24": {
+      "disk": 1865,
+      "quan_tri_ban_quyen_anh": 1865,
+      "image_licenses_v24": 1865,
+      "exact_parity": true
+    },
+    "active_non_real_photos_across_4_tables": 0,
+    "public_exact_coords": 283,
+    "public_exact_coords_pct": 95.61,
+    "public_estimated_coords": 13,
+    "verified_landmarks": 41,
+    "map_library_coverage": "100% MapLibre GL JS v4.7.1 (0 Leaflet, 0 Google Maps JS, 0 maps.googleapis.com CSP)"
+  }
+}

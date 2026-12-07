@@ -242,13 +242,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ── Dữ liệu trực tiếp QUAN_TRI_BAN_QUYEN_ANH (Governance v2.3), Cover Uniqueness & 66-Photo Shared Room Library ──
+// ── Dữ liệu trực tiếp QUAN_TRI_BAN_QUYEN_ANH (Governance v2.4-bc178), Cover Uniqueness, 18-Group/74-Photo Room Library, TINH_THANH & 3-Way Parity ──
 $govSummary     = boGetImageGovernanceSummary($db);
+$govPolicyVer   = (string)($govSummary['policy_version'] ?? (defined('BO_IMG_GOV_POLICY_VERSION') ? BO_IMG_GOV_POLICY_VERSION : '2.4-bc178'));
 $dupGroups      = boGetPublicCrossHotelDuplicateGroups($db);
 $coverAudit     = is_array($govSummary['cover_audit'] ?? null) ? $govSummary['cover_audit'] : (function_exists('boGetHotelCoverUniquenessAudit') ? boGetHotelCoverUniquenessAudit($db, 6) : []);
 $sharedLibUsage = !empty($govSummary['shared_room_library']) && is_array($govSummary['shared_room_library'])
     ? $govSummary['shared_room_library']
     : (function_exists('boGetSharedRoomLibraryUsageSummary') ? boGetSharedRoomLibraryUsageSummary($db) : []);
+$sharedLibGroupsCount = (int)($govSummary['shared_room_library_groups_count'] ?? 0);
+$sharedLibAssetsCount = (int)($govSummary['shared_room_library_assets_count'] ?? count($sharedLibUsage));
+$destAudit            = is_array($govSummary['destination_audit'] ?? null) ? $govSummary['destination_audit'] : [];
+$threeWayParity       = is_array($govSummary['three_way_parity'] ?? null) ? $govSummary['three_way_parity'] : [];
+$pubHotelsTotal       = (int)($govSummary['public_hotels_total'] ?? 0);
+$pubExactCovers       = (int)($govSummary['public_exact_property_covers'] ?? 0);
+$pubExactCoversPct    = (float)($govSummary['public_exact_property_covers_pct'] ?? 0.0);
+$pubGenericCovers     = (int)($govSummary['public_generic_hotel_covers'] ?? 0);
 $forensicActiveCounts = is_array($govSummary['forensic_counts'] ?? null) ? $govSummary['forensic_counts'] : [];
 $forensicAllCounts    = is_array($govSummary['forensic_counts_all'] ?? null) ? $govSummary['forensic_counts_all'] : [];
 $forensicCoverCounts  = is_array($govSummary['forensic_cover_counts'] ?? null) ? $govSummary['forensic_cover_counts'] : [];
@@ -484,11 +493,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             ?>
             <p>
                 Tài khoản: <strong><?= e(currentUserName()) ?></strong> (<?= e($roleLabel) ?>) ·
-                Chính sách <strong>Governance v2.3</strong> (Ảnh chụp thật 100%): theo dõi <strong><?= number_format($govSummary['total']) ?></strong> tệp ảnh,
-                kiểm định độc nhất ảnh bìa <strong><?= number_format($coverAuditedHotels) ?>/<?= number_format($coverAuditedHotels) ?></strong> khách sạn (SHA-256 &amp; dHash/pHash ≤ 6),
-                <strong><?= number_format((int)($govSummary['shared_room_library_assets_count'] ?? count($sharedLibUsage))) ?></strong> ảnh chụp thật thư viện phòng dùng chung hợp lệ,
-                <strong><?= number_format($forensicActiveProhibited) ?></strong> đồ họa/AI/CGI/wireframe trên KS &amp; phòng hiển thị,
-                và cưỡng chế khóa cứng <strong>GUARD 1E (HTTP 422)</strong>.
+                Chính sách <strong>Governance v<?= e($govPolicyVer) ?></strong> (Ảnh chụp thật 100%): đồng bộ 3 chiều <strong><?= number_format($govSummary['total']) ?></strong> tệp ảnh,
+                độc nhất ảnh bìa <strong><?= number_format($coverAuditedHotels) ?>/<?= number_format($coverAuditedHotels) ?></strong> KS (<strong><?= number_format($pubExactCovers) ?>/<?= number_format($pubHotelsTotal) ?></strong> ảnh thật chính cơ sở công khai),
+                <strong><?= number_format($sharedLibGroupsCount) ?> nhóm / <?= number_format($sharedLibAssetsCount) ?></strong> ảnh chụp thật thư viện phòng,
+                <strong><?= number_format((int)($destAudit['real_destination_count'] ?? 0)) ?>/<?= number_format((int)($destAudit['non_null_provinces'] ?? 0)) ?></strong> ảnh thật <code>TINH_THANH</code> (<strong><?= number_format((int)($destAudit['ai_or_non_real_count'] ?? 0)) ?></strong> AI),
+                <strong><?= number_format($forensicActiveProhibited) ?></strong> đồ họa/AI/CGI trên KS &amp; phòng hiển thị,
+                và khóa cứng <strong>GUARD 1E (HTTP 422)</strong>.
             </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -541,14 +551,14 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <?php endif; ?>
 
     <?php if ($activeTab === 'governance' || $activeTab === 'duplicates'): ?>
-    <!-- ═══ KPI PHÂN LOẠI BẢN QUYỀN ẢNH — GOVERNANCE v2.3 (THẺ TRẮNG TRUNG TÍNH) ═══ -->
-    <section class="adm-stat-strip-4" aria-label="Tổng quan quản trị bản quyền ảnh Governance v2.3">
+    <!-- ═══ KPI PHÂN LOẠI BẢN QUYỀN ẢNH — GOVERNANCE v2.4-bc178 (THẺ TRẮNG TRUNG TÍNH) ═══ -->
+    <section class="adm-stat-strip-4" aria-label="Tổng quan quản trị bản quyền ảnh Governance v<?= e($govPolicyVer) ?>">
         <div class="adm-stat-card">
-            <div class="adm-stat-top"><span class="adm-stat-lbl">Tổng kho ảnh (Policy v2.3)</span><span class="adm-stat-ico"><i class="fa-solid fa-images"></i></span></div>
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Tổng kho ảnh (v<?= e($govPolicyVer) ?>)</span><span class="adm-stat-ico"><i class="fa-solid fa-images"></i></span></div>
             <div class="adm-stat-val"><?= number_format($govSummary['total']) ?></div>
             <div class="adm-stat-sub">
-                CSDL: <?= number_format($dbHotelImgCount) ?> ảnh KS · <?= number_format($dbRoomImgCount) ?> ảnh phòng ·
-                EXIF/Nguồn: <strong><?= number_format((int)($govSummary['provenance_exif_count'] ?? 0)) ?></strong>
+                3 chiều: Disk <strong><?= number_format((int)($threeWayParity['disk_files_total'] ?? 0)) ?></strong> · DB <strong><?= number_format((int)($threeWayParity['db_governance_rows'] ?? $govSummary['total'])) ?></strong> · Manifest <strong><?= number_format((int)($threeWayParity['manifest_tracked_total'] ?? 0)) ?></strong>
+                <?= !empty($threeWayParity['exact_three_way_parity']) ? '<span style="color:#0F766E;font-weight:700"> (Khớp 100%)</span>' : '<span style="color:#B91C1C;font-weight:700"> (Cần đối soát)</span>' ?>
             </div>
         </div>
         <div class="adm-stat-card">
@@ -556,56 +566,65 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <div class="adm-stat-val"><?= number_format($govSummary['commercial_verified']) ?></div>
             <div class="adm-stat-sub">
                 Cờ quyền ảnh phòng: <strong><?= number_format($govSummary['room_rights_flagged_count']) ?></strong> (0 dương tính giả) ·
-                CC/CC0: <strong><?= number_format($govSummary['cc_attribution_required'] + $govSummary['cc0_public_domain']) ?></strong>
+                CC/CC0: <strong><?= number_format($govSummary['cc_attribution_required'] + $govSummary['cc0_public_domain']) ?></strong> (<?= (int)($govSummary['open_licensed_missing_source_url'] ?? 0) ?> thiếu URL)
             </div>
         </div>
         <div class="adm-stat-card<?= $coverHasIssue ? ' ha-kpi-accent--alert' : '' ?>">
-            <div class="adm-stat-top"><span class="adm-stat-lbl">Độc nhất Ảnh bìa KS (<?= number_format($coverAuditedHotels) ?>/<?= number_format($coverAuditedHotels) ?>)</span><span class="adm-stat-ico"><i class="fa-solid fa-fingerprint"></i></span></div>
-            <div class="adm-stat-val" style="color:<?= $coverHasIssue ? '#B91C1C' : '#0F766E' ?>"><?= $coverHasIssue ? ($coverShaDups + $coverPhashDups) : '0 trùng' ?></div>
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Ảnh bìa KS (<?= number_format($coverAuditedHotels) ?>/<?= number_format($coverAuditedHotels) ?>)</span><span class="adm-stat-ico"><i class="fa-solid fa-fingerprint"></i></span></div>
+            <div class="adm-stat-val" style="color:<?= $coverHasIssue ? '#B91C1C' : '#0F766E' ?>"><?= number_format($pubExactCovers) ?>/<?= number_format($pubHotelsTotal) ?> <span style="font-size:13px;font-weight:700">(<?= number_format($pubExactCoversPct, 2) ?>%)</span></div>
             <div class="adm-stat-sub">
-                Kiểm định <strong><?= number_format($coverAuditedHotels) ?>/<?= number_format($coverAuditedHotels) ?></strong> KS:
-                SHA-256 trùng: <strong><?= $coverShaDups ?></strong> · dHash/pHash ≤ 6: <strong><?= $coverPhashDups ?></strong>
+                Công khai: <strong><?= number_format($pubExactCovers) ?></strong> chính cơ sở · <strong><?= number_format($pubGenericCovers) ?></strong> minh họa thật ·
+                Trùng SHA/pHash: <strong><?= $coverShaDups ?>/<?= $coverPhashDups ?></strong>
             </div>
         </div>
-        <div class="adm-stat-card<?= ((int)$govSummary['public_cross_hotel_dup_groups'] > 0 || $forensicActiveProhibited > 0) ? ' ha-kpi-accent--warn' : '' ?>">
-            <div class="adm-stat-top"><span class="adm-stat-lbl">Thư viện thật &amp; Pháp y hiển thị</span><span class="adm-stat-ico"><i class="fa-solid fa-camera"></i></span></div>
-            <div class="adm-stat-val"><?= number_format((int)($govSummary['shared_room_library_assets_count'] ?? count($sharedLibUsage))) ?> <span style="font-size:13px;font-weight:700;color:#0E7490">ảnh thật</span></div>
+        <div class="adm-stat-card<?= ((int)$govSummary['public_cross_hotel_dup_groups'] > 0 || $forensicActiveProhibited > 0 || (int)($destAudit['ai_or_non_real_count'] ?? 0) > 0) ? ' ha-kpi-accent--warn' : '' ?>">
+            <div class="adm-stat-top"><span class="adm-stat-lbl">Thư viện Phòng &amp; Điểm đến</span><span class="adm-stat-ico"><i class="fa-solid fa-camera"></i></span></div>
+            <div class="adm-stat-val"><?= number_format($sharedLibGroupsCount) ?> nhóm · <?= number_format($sharedLibAssetsCount) ?> <span style="font-size:13px;font-weight:700;color:#0E7490">ảnh</span></div>
             <div class="adm-stat-sub">
-                Đồ họa/AI/CGI hiển thị: <strong style="color:<?= $forensicActiveProhibited > 0 ? '#B91C1C' : '#0F766E' ?>"><?= number_format($forensicActiveProhibited) ?></strong> ·
-                Trùng vi phạm: <strong style="color:<?= (int)$govSummary['public_cross_hotel_dup_groups'] > 0 ? '#B91C1C' : '#0F172A' ?>"><?= number_format($govSummary['public_cross_hotel_dup_groups']) ?> nhóm</strong>
+                <code>TINH_THANH</code>: <strong><?= number_format((int)($destAudit['real_destination_count'] ?? 0)) ?>/<?= number_format((int)($destAudit['non_null_provinces'] ?? 0)) ?></strong> thật (<strong><?= number_format((int)($destAudit['ai_or_non_real_count'] ?? 0)) ?></strong> AI) ·
+                KS/Phòng phi thật: <strong style="color:<?= $forensicActiveProhibited > 0 ? '#B91C1C' : '#0F766E' ?>"><?= number_format($forensicActiveProhibited) ?></strong>
             </div>
         </div>
     </section>
 
-    <!-- ═══ KIỂM ĐỊNH PHÁP Y ẢNH CHỤP THẬT GOVERNANCE v2.3 (`Phan_Loai_Phap_Y`) ═══ -->
-    <section class="ha-card" id="forensicV23AuditSection" aria-label="Kiểm định pháp y ảnh chụp thật Governance v2.3">
+    <!-- ═══ KIỂM ĐỊNH PHÁP Y ẢNH CHỤP THẬT GOVERNANCE v2.4-bc178 (`Phan_Loai_Phap_Y`) ═══ -->
+    <section class="ha-card" id="forensicV23AuditSection" aria-label="Kiểm định pháp y ảnh chụp thật Governance v<?= e($govPolicyVer) ?>">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px">
             <div>
                 <h2 style="margin:0;font-size:15.5px;font-weight:800;color:#0f172a">
                     <i class="fa-solid fa-microscope" style="color:#0284c7"></i>
-                    Phân loại Pháp y Hình ảnh (Governance v2.3)
+                    Phân loại Pháp y Hình ảnh &amp; Đối soát 3 Chiều (Governance v<?= e($govPolicyVer) ?>)
                 </h2>
                 <p style="margin:3px 0 0;font-size:12.3px;color:#64748b">
-                    Thống kê trực tiếp trên ảnh đang gắn cho <strong>Khách sạn &amp; Hạng phòng</strong>: đảm bảo 100% ảnh chụp thật và <strong>0</strong> ảnh vẽ/AI/CGI/khung dây/phong cảnh trên giao diện khách hàng.
+                    Thống kê trực tiếp trên ảnh đang gắn cho <strong>Khách sạn, Hạng phòng, Cẩm nang &amp; Tỉnh/Thành</strong>: đảm bảo 100% ảnh chụp thật và <strong>0</strong> ảnh vẽ/AI/CGI/khung dây trên giao diện khách hàng.
                 </p>
             </div>
-            <span class="ha-badge <?= $forensicActiveProhibited === 0 ? 'ha-badge--green' : 'ha-badge--red' ?>" style="font-size:11.4px">
-                <i class="fa-solid <?= $forensicActiveProhibited === 0 ? 'fa-circle-check' : 'fa-triangle-exclamation' ?>"></i>
-                <?= $forensicActiveProhibited === 0 ? '100% Ảnh chụp thật trên KS &amp; Phòng (0 vi phạm)' : ($forensicActiveProhibited . ' tệp phi ảnh thật còn gắn') ?>
-            </span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <span class="ha-badge <?= ($forensicActiveProhibited === 0 && !empty($destAudit['is_clean'])) ? 'ha-badge--green' : 'ha-badge--red' ?>" style="font-size:11.4px">
+                    <i class="fa-solid <?= ($forensicActiveProhibited === 0 && !empty($destAudit['is_clean'])) ? 'fa-circle-check' : 'fa-triangle-exclamation' ?>"></i>
+                    <?= ($forensicActiveProhibited === 0 && !empty($destAudit['is_clean'])) ? '100% Ảnh chụp thật trên cả 4 bảng (0 vi phạm)' : ($forensicActiveProhibited . ' KS/phòng + ' . (int)($destAudit['ai_or_non_real_count'] ?? 0) . ' tỉnh/thành vi phạm') ?>
+                </span>
+                <span class="ha-badge <?= !empty($threeWayParity['exact_three_way_parity']) ? 'ha-badge--green' : 'ha-badge--amber' ?>" style="font-size:11.4px">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                    3-Way Parity: <?= number_format((int)($threeWayParity['disk_files_total'] ?? 0)) ?> == <?= number_format((int)($threeWayParity['db_governance_rows'] ?? 0)) ?> == <?= number_format((int)($threeWayParity['manifest_tracked_total'] ?? 0)) ?> (v<?= e((string)($threeWayParity['manifest_schema_version'] ?: $govPolicyVer)) ?>)
+                </span>
+            </div>
         </div>
 
         <div class="kda-forensic-grid" style="margin-bottom:10px">
             <?php
-            $v23RealKeys = [
+            $v24RealKeys = [
                 'REAL_PROPERTY_PHOTO'      => 'Ảnh chụp thật cơ sở lưu trú',
                 'REAL_ROOM_PHOTO'          => 'Ảnh chụp thật phòng KS',
                 'REAL_GENERIC_HOTEL_PHOTO' => 'Ảnh thật minh họa chỗ nghỉ',
                 'REAL_GENERIC_ROOM_PHOTO'  => 'Ảnh thật minh họa loại phòng',
                 'REAL_AMENITY_PHOTO'       => 'Ảnh thật tiện ích / không gian',
+                'DESTINATION_PHOTO'        => 'Ảnh điểm đến TINH_THANH',
             ];
-            foreach ($v23RealKeys as $fk => $fTitle):
-                $actCnt = (int)($forensicActiveCounts[$fk] ?? 0);
+            foreach ($v24RealKeys as $fk => $fTitle):
+                $actCnt = $fk === 'DESTINATION_PHOTO'
+                    ? (int)($destAudit['real_destination_count'] ?? 0)
+                    : (int)($forensicActiveCounts[$fk] ?? 0);
                 $allCnt = (int)($forensicAllCounts[$fk] ?? 0);
             ?>
             <div class="kda-forensic-tile">
@@ -621,8 +640,8 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:9px 11px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px">
             <strong style="color:#0f172a"><i class="fa-solid fa-ban" style="color:#0f766e"></i> Nhóm cấm trên ảnh bìa KS &amp; phòng hiển thị:</strong>
             <?php
-            $v23ProhibitedKeys = ['GENERATED_GRAPHIC', 'AI_GENERATED_IMAGE', 'CGI_RENDER', 'WIREFRAME', 'DESTINATION_PHOTO'];
-            foreach ($v23ProhibitedKeys as $pk):
+            $v24ProhibitedKeys = ['GENERATED_GRAPHIC', 'AI_GENERATED_IMAGE', 'CGI_RENDER', 'WIREFRAME', 'DESTINATION_PHOTO'];
+            foreach ($v24ProhibitedKeys as $pk):
                 $pAct = (int)($forensicActiveCounts[$pk] ?? 0);
             ?>
             <span class="ha-badge <?= $pAct === 0 ? 'ha-badge--green' : 'ha-badge--red' ?>" style="font-size:10.8px">
@@ -630,7 +649,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </span>
             <?php endforeach; ?>
             <span style="color:#64748b;font-size:11.4px">
-                (Ảnh bìa 374 KS: <?= number_format((int)($forensicCoverCounts['REAL_PROPERTY_PHOTO'] ?? 0)) ?> ảnh chụp chính cơ sở · <?= number_format((int)($forensicCoverCounts['REAL_GENERIC_HOTEL_PHOTO'] ?? 0)) ?> ảnh thật minh họa chỗ nghỉ · 0 đồ họa/AI/CGI)
+                (Ảnh bìa <?= number_format($coverAuditedHotels) ?> KS: <?= number_format((int)($forensicCoverCounts['REAL_PROPERTY_PHOTO'] ?? 0)) ?> chính cơ sở [<?= number_format($pubExactCovers) ?>/<?= number_format($pubHotelsTotal) ?> công khai] · <?= number_format((int)($forensicCoverCounts['REAL_GENERIC_HOTEL_PHOTO'] ?? 0)) ?> minh họa thật · <code>TINH_THANH</code>: <?= number_format((int)($destAudit['real_destination_count'] ?? 0)) ?>/<?= number_format((int)($destAudit['non_null_provinces'] ?? 0)) ?> <code>DESTINATION_PHOTO</code> · <code>CAM_NANG</code>: <?= number_format((int)($destAudit['cam_nang_non_real_count'] ?? 0)) ?> phi thật)
             </span>
         </div>
     </section>
@@ -639,10 +658,10 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <div style="display:flex;align-items:flex-start;gap:10px;font-size:12.6px;color:#92400E;line-height:1.55">
             <i class="fa-solid fa-shield-halved" style="font-size:16px;margin-top:2px;color:#B45309;flex-shrink:0"></i>
             <div class="kda-policy-note">
-                <strong>Chính sách Governance v2.3 &amp; Khóa cứng GUARD 1E (HTTP 422):</strong>
-                (1) Ảnh bìa khách sạn phải <strong>duy nhất tuyệt đối</strong> theo SHA-256 và Perceptual Hash (<code>dHash/pHash &le; 6</code>) trên toàn bộ <strong><?= number_format($coverAuditedHotels) ?>/<?= number_format($coverAuditedHotels) ?></strong> khách sạn.
-                (2) <strong><?= number_format((int)($govSummary['shared_room_library_assets_count'] ?? count($sharedLibUsage))) ?> ảnh chụp thật thư viện hạng phòng/giường</strong> (<code>assets/images/room_library/</code> · thư viện dùng chung hợp lệ) có đầy đủ tác giả, giấy phép &amp; EXIF camera, được phép tái sử dụng hợp lệ liên khách sạn và <em>không bị tính là vi phạm trùng lặp</em>.
-                (3) <strong>GUARD 1E khóa cứng HTTP 422</strong> đối với mọi ảnh thuộc nhóm cấm (<code>GENERATED_GRAPHIC</code>, <code>AI_GENERATED_IMAGE</code>, <code>CGI_RENDER</code>, <code>WIREFRAME</code>, <code>DESTINATION_PHOTO</code>), ảnh chụp thật minh họa dùng chung hoặc ảnh bìa minh họa chỗ nghỉ khi cố xác thực bản quyền thương mại (luôn giữ trạng thái chưa xác thực thương mại).
+                <strong>Chính sách Governance v<?= e($govPolicyVer) ?> &amp; Khóa cứng GUARD 1E (HTTP 422):</strong>
+                (1) Ảnh bìa khách sạn phải <strong>duy nhất tuyệt đối</strong> theo SHA-256 và Perceptual Hash (<code>dHash/pHash &le; 6</code>) trên toàn bộ <strong><?= number_format($coverAuditedHotels) ?>/<?= number_format($coverAuditedHotels) ?></strong> khách sạn (<strong><?= number_format($pubExactCovers) ?>/<?= number_format($pubHotelsTotal) ?></strong> công khai là ảnh thật chính cơ sở).
+                (2) <strong><?= number_format($sharedLibGroupsCount) ?> nhóm chuẩn / <?= number_format($sharedLibAssetsCount) ?> ảnh chụp thật thư viện hạng phòng/giường</strong> (<code>assets/images/room_library/</code>, tách bạch <code>family_suite</code>, <code>bunk_bed</code>, <code>sofa_bed</code>, <code>extra_bed</code>) có đầy đủ tác giả, giấy phép &amp; EXIF camera, được phép tái sử dụng hợp lệ liên khách sạn và <em>không bị tính là vi phạm trùng lặp</em>.
+                (3) <strong>GUARD 1E khóa cứng HTTP 422</strong> đối với mọi ảnh thuộc nhóm cấm (<code>GENERATED_GRAPHIC</code>, <code>AI_GENERATED_IMAGE</code>, <code>CGI_RENDER</code>, <code>WIREFRAME</code>, <code>DESTINATION_PHOTO</code>), ảnh chụp thật minh họa dùng chung hoặc ảnh bìa minh họa chỗ nghỉ khi cố xác thực bản quyền thương mại (luôn giữ <code>commercial_verified = 0</code>).
                 <?php if (!$isStrictAdm): ?>
                     <strong style="color:#B91C1C"> (Chế độ chỉ đọc — Vận hành không được gửi yêu cầu thay đổi quản trị bản quyền.)</strong>
                 <?php endif; ?>
@@ -670,7 +689,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         </div>
 
         <?php if (empty($dupGroups)): ?>
-            <div class="ha-empty"><p>Không phát hiện nhóm ảnh trùng lặp SHA-256 vi phạm nào trên danh mục công khai (66 ảnh chụp thật trong thư viện phòng dùng chung hợp lệ đã được miễn trừ theo Chính sách Governance v2.3).</p></div>
+            <div class="ha-empty"><p>Không phát hiện nhóm ảnh trùng lặp SHA-256 vi phạm nào trên danh mục công khai (<?= number_format($sharedLibGroupsCount) ?> nhóm / <?= number_format($sharedLibAssetsCount) ?> ảnh chụp thật trong thư viện phòng dùng chung hợp lệ đã được miễn trừ theo Chính sách Governance v<?= e($govPolicyVer) ?>).</p></div>
         <?php else: ?>
         <div class="kda-dup-grid">
             <?php foreach ($dupGroups as $idx => $grp):
@@ -748,16 +767,16 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php endif; ?>
     </section>
 
-    <!-- ═══ KIỂM ĐỊNH ĐỘC NHẤT ẢNH BÌA & THƯ VIỆN 66 ẢNH CHỤP THẬT PHÒNG DÙNG CHUNG HỢP LỆ (POLICY v2.3) ═══ -->
+    <!-- ═══ KIỂM ĐỊNH ĐỘC NHẤT ẢNH BÌA & THƯ VIỆN 18 NHÓM / 74 ẢNH CHỤP THẬT PHÒNG DÙNG CHUNG HỢP LỆ (POLICY v2.4-bc178) ═══ -->
     <section class="ha-card" id="policyV23AuditSection">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px">
             <div>
                 <h2 style="margin:0;font-size:15.5px;font-weight:800;color:#0f172a">
                     <i class="fa-solid fa-layer-group" style="color:#0e7490"></i>
-                    Đối soát Ảnh bìa Độc nhất (<?= number_format($coverAuditedHotels) ?>/<?= number_format($coverAuditedHotels) ?> KS) &amp; Kho <?= count($sharedLibUsage) ?> Ảnh Chụp Thật Thư viện Phòng
+                    Đối soát Ảnh bìa Độc nhất (<?= number_format($coverAuditedHotels) ?>/<?= number_format($coverAuditedHotels) ?> KS) &amp; Kho <?= number_format($sharedLibGroupsCount) ?> Nhóm / <?= count($sharedLibUsage) ?> Ảnh Chụp Thật Thư viện Phòng
                 </h2>
                 <p style="margin:3px 0 0;font-size:12.3px;color:#64748b">
-                    Phân tách rõ: ảnh bìa khách sạn phải duy nhất tuyệt đối (<strong>0</strong> trùng SHA-256 &amp; <strong>0</strong> trùng gần dHash/pHash &le; 6); ngược lại, <strong><?= count($sharedLibUsage) ?> ảnh chụp thật</strong> trong thư viện phòng dùng chung (<code>assets/images/room_library/</code>) thuộc nhóm <strong>Ảnh thật minh họa loại phòng / Thư viện dùng chung hợp lệ</strong> (không báo lỗi trùng lặp, nhưng bị GUARD 1E khóa xác thực thương mại HTTP 422).
+                    Phân tách rõ: ảnh bìa khách sạn phải duy nhất tuyệt đối (<strong>0</strong> trùng SHA-256 &amp; <strong>0</strong> trùng gần dHash/pHash &le; 6); ngược lại, <strong><?= number_format($sharedLibGroupsCount) ?> nhóm chuẩn / <?= count($sharedLibUsage) ?> ảnh chụp thật</strong> trong thư viện phòng dùng chung (<code>assets/images/room_library/</code>) thuộc nhóm <strong>Ảnh thật minh họa loại phòng / Thư viện dùng chung hợp lệ</strong> (không báo lỗi trùng lặp, nhưng bị GUARD 1E khóa xác thực thương mại HTTP 422).
                 </p>
             </div>
             <span class="ha-badge <?= ($coverShaDups === 0 && $coverPhashDups === 0) ? 'ha-badge--green' : 'ha-badge--red' ?>" style="font-size:11.5px">
@@ -769,7 +788,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         <?php if (!empty($sharedLibUsage)): ?>
         <details <?= $activeTab === 'duplicates' ? 'open' : '' ?> style="border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;background:#f8fafc">
             <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#0f172a;list-style:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-                <span style="min-width:0;flex:1 1 200px;overflow-wrap:anywhere"><i class="fa-solid fa-images" style="color:#0e7490"></i> Danh mục <?= count($sharedLibUsage) ?> ảnh chụp thật thư viện phòng dùng chung hợp lệ (<code>assets/images/room_library/</code>)</span>
+                <span style="min-width:0;flex:1 1 200px;overflow-wrap:anywhere"><i class="fa-solid fa-images" style="color:#0e7490"></i> Danh mục <?= number_format($sharedLibGroupsCount) ?> nhóm / <?= count($sharedLibUsage) ?> ảnh chụp thật thư viện phòng dùng chung hợp lệ (<code>assets/images/room_library/</code>)</span>
                 <span class="ha-badge ha-badge--cyan" style="font-size:10.5px;white-space:normal;max-width:100%">Ảnh thật minh họa phòng · Khóa GUARD 1E (422)</span>
             </summary>
             <div class="kda-lib-grid">
@@ -814,7 +833,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <?php endif; ?>
 
     <?php if ($activeTab === 'governance'): ?>
-    <!-- ═══ BỘ LỌC & DANH SÁCH QUAN_TRI_BAN_QUYEN_ANH (GOVERNANCE v2.3) ═══ -->
+    <!-- ═══ BỘ LỌC & DANH SÁCH QUAN_TRI_BAN_QUYEN_ANH (GOVERNANCE v2.4-bc178) ═══ -->
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/kiem-duyet-anh/" class="kda-filter-grid">
             <input type="hidden" name="tab" value="governance">
@@ -823,7 +842,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <input id="govSearchInput" type="text" name="gov_q" class="ha-input" value="<?= e($govSearchQ) ?>" placeholder="VD: room_library/, Canon, CC BY, bc177...">
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label" for="govForensicSel">Phân loại pháp y (v2.3)</label>
+                <label class="ha-label" for="govForensicSel">Phân loại pháp y (v<?= e($govPolicyVer) ?>)</label>
                 <select id="govForensicSel" name="forensic_class" class="ha-select">
                     <option value="all" <?= $govFilterForensic === 'all' ? 'selected' : '' ?>>Tất cả phân loại pháp y</option>
                     <?php foreach ($forensicLabels as $fKey => $fMeta):
@@ -850,7 +869,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 </select>
             </div>
             <div class="adm-filter-field">
-                <label class="ha-label" for="govRoleSel">Vai trò ảnh (v2.3)</label>
+                <label class="ha-label" for="govRoleSel">Vai trò ảnh (v<?= e($govPolicyVer) ?>)</label>
                 <select id="govRoleSel" name="asset_role" class="ha-select">
                     <option value="all" <?= $govFilterRole === 'all' ? 'selected' : '' ?>>Tất cả vai trò</option>
                     <?php
@@ -903,7 +922,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <table class="ha-table" style="width:100%;font-size:12.4px">
                 <thead>
                     <tr>
-                        <th>Ảnh, Vai trò &amp; Pháp y (v2.3)</th>
+                        <th>Ảnh, Vai trò &amp; Pháp y (v<?= e($govPolicyVer) ?>)</th>
                         <th>Bản quyền &amp; Nguồn gốc (Tác giả / EXIF)</th>
                         <th>SHA-256 &amp; Trùng lặp</th>
                         <th>Hợp đồng &amp; Chứng từ</th>
@@ -1095,11 +1114,11 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </table>
         </div>
 
-        <!-- Modal Kiểm tra Chi tiết Nguồn gốc, Giấy phép & Chứng cứ Camera EXIF (Governance v2.3) -->
+        <!-- Modal Kiểm tra Chi tiết Nguồn gốc, Giấy phép & Chứng cứ Camera EXIF (Governance v2.4-bc178) -->
         <div class="ha-modal-backdrop" id="kdaProvenanceModal" role="dialog" aria-modal="true" aria-labelledby="kdaProvModalTitle">
             <div class="ha-modal ha-modal--lg" style="max-width:740px">
                 <div class="ha-modal-head">
-                    <h3 id="kdaProvModalTitle">Chi tiết Nguồn gốc &amp; Chứng cứ Pháp y Ảnh (Governance v2.3)</h3>
+                    <h3 id="kdaProvModalTitle">Chi tiết Nguồn gốc &amp; Chứng cứ Pháp y Ảnh (Governance v<?= e($govPolicyVer) ?>)</h3>
                     <button type="button" class="ha-modal-close" data-kda-modal-close="1" aria-label="Đóng hộp thoại chi tiết ảnh">&times;</button>
                 </div>
                 <div class="ha-modal-body">

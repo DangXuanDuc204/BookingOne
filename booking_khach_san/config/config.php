@@ -143,8 +143,8 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
         : "script-src-attr 'none'";
     header(
         "Content-Security-Policy: default-src 'self' https: data: blob:; "
-        . "script-src 'self' 'nonce-{$boCspNonce}' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com; "
-        . "script-src-elem 'self' 'nonce-{$boCspNonce}' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maps.googleapis.com; "
+        . "script-src 'self' 'nonce-{$boCspNonce}' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "
+        . "script-src-elem 'self' 'nonce-{$boCspNonce}' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "
         . "{$boScriptAttrDirective}; "
         . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; "
         . "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; "

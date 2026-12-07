@@ -154,6 +154,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $userRole,
                 trim((string)($_POST['room_next_status'] ?? 'AVAILABLE'))
             );
+        } elseif ($act === 'sync_maintenance_statuses') {
+            $syncHid = (int)($_POST['ma_khach_san'] ?? $selectedHotelId);
+            $syncScope = boResolvePhysicalRoomActorScope($db, $userId, $userRole, $syncHid, true);
+            if (empty($syncScope['allowed'])) {
+                $res = ['success' => false, 'http_status' => $syncScope['http_status'] ?? 403, 'message' => $syncScope['message'] ?? 'Không có quyền đồng bộ trạng thái bảo trì.'];
+            } else {
+                $syncOut = boSyncActiveMaintenanceRoomStatuses($db, $syncHid);
+                $res = [
+                    'success'     => !empty($syncOut['ok']),
+                    'http_status' => !empty($syncOut['ok']) ? 200 : 500,
+                    'message'     => !empty($syncOut['ok'])
+                        ? ('Đã đồng bộ trạng thái bảo trì hôm nay: kích hoạt ' . (int)$syncOut['activated_rooms'] . ' phòng, đóng ' . (int)$syncOut['expired_blocks'] . ' lịch quá hạn, khôi phục ' . (int)$syncOut['restored_rooms'] . ' phòng.')
+                        : 'Không thể đồng bộ trạng thái bảo trì phòng.',
+                ];
+            }
         }
 
         if (!empty($res['success'])) {
@@ -167,10 +182,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Filters & View Mode (list | matrix — W2-PMS-01)
+// Filters & View Mode (list | matrix — W2-PMS-01 + BC178 PMS-BUG-02 Floor/Zone filters)
 $filterRoomTypeId = isset($_GET['room_type_id']) ? (int)$_GET['room_type_id'] : 0;
 $filterStatusRaw  = trim((string)($_GET['status'] ?? ''));
 $filterStatus     = $filterStatusRaw !== '' ? (boNormalizePhysicalRoomStatus($filterStatusRaw) ?? '') : '';
+$filterFloor      = trim((string)($_GET['floor'] ?? ''));
+$filterZone       = trim((string)($_GET['zone'] ?? ''));
 $filterSearch     = trim((string)($_GET['q'] ?? ''));
 $showInactive     = isset($_GET['show_inactive']) && (string)$_GET['show_inactive'] === '1';
 $viewModeRaw      = strtolower(trim((string)($_GET['view'] ?? 'list')));
@@ -180,6 +197,9 @@ $roomTypes         = [];
 $roomStats         = boGetHotelPhysicalRoomStats($db, $selectedHotelId);
 $physicalRooms     = [];
 $maintenanceBlocks = [];
+$floorOptions      = [];
+$zoneOptions       = [];
+$roomCapWarnings   = [];
 $pinStatusInfo     = $selectedHotelId > 0 ? boGetHotelManagerPinStatus($db, $selectedHotelId) : null;
 
 if ($selectedHotelId > 0) {
@@ -192,19 +212,34 @@ if ($selectedHotelId > 0) {
     $stRt->execute([':hid' => $selectedHotelId]);
     $roomTypes = $stRt->fetchAll(PDO::FETCH_ASSOC);
 
+    $stFl = $db->prepare("SELECT DISTINCT Tang FROM PHONG WHERE Ma_Khach_San = :hid AND Tang IS NOT NULL AND TRIM(Tang) <> '' ORDER BY Tang ASC");
+    $stFl->execute([':hid' => $selectedHotelId]);
+    $floorOptions = array_values(array_filter(array_map('trim', $stFl->fetchAll(PDO::FETCH_COLUMN))));
+
+    $stZn = $db->prepare("SELECT DISTINCT Khu_Vuc FROM PHONG WHERE Ma_Khach_San = :hid AND Khu_Vuc IS NOT NULL AND TRIM(Khu_Vuc) <> '' ORDER BY Khu_Vuc ASC");
+    $stZn->execute([':hid' => $selectedHotelId]);
+    $zoneOptions = array_values(array_filter(array_map('trim', $stZn->fetchAll(PDO::FETCH_COLUMN))));
+
     $physicalRooms = boGetHotelPhysicalRooms($db, $selectedHotelId, [
         'room_type_id'     => $filterRoomTypeId,
         'status'           => $filterStatus,
+        'floor'            => $filterFloor,
+        'zone'             => $filterZone,
         'search'           => $filterSearch,
         'include_inactive' => $showInactive,
     ]);
     $maintenanceBlocks = boGetHotelMaintenanceBlocks($db, $selectedHotelId, ['limit' => 40]);
+    if (function_exists('boGetHotelPhysicalRoomInventoryWarnings')) {
+        $roomCapWarnings = boGetHotelPhysicalRoomInventoryWarnings($db, $selectedHotelId);
+    }
 }
 
 $postQuery = http_build_query(array_filter([
     'hotel_id'      => $selectedHotelId > 0 ? $selectedHotelId : null,
     'room_type_id'  => $filterRoomTypeId > 0 ? $filterRoomTypeId : null,
     'status'        => $filterStatus !== '' ? $filterStatus : null,
+    'floor'         => $filterFloor !== '' ? $filterFloor : null,
+    'zone'          => $filterZone !== '' ? $filterZone : null,
     'q'             => $filterSearch !== '' ? $filterSearch : null,
     'show_inactive' => $showInactive ? '1' : null,
     'view'          => $viewMode !== 'list' ? $viewMode : null,
@@ -385,6 +420,21 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     </div>
     <?php endif; ?>
 
+    <?php if (!empty($roomCapWarnings)): ?>
+    <!-- [BC178 PMS-BUG-02] Soft warning when active PHONG count exceeds LOAI_PHONG.So_Luong_Phong -->
+    <div class="ha-alert ha-alert--warn" style="background:#fffbeb;border:1px solid #fcd34d;color:#92400e">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <div>
+            <strong>Cảnh báo đồng bộ số lượng phòng vật lý:</strong>
+            <ul style="margin:4px 0 0 18px;padding:0;font-size:12.6px">
+                <?php foreach ($roomCapWarnings as $cw): ?>
+                <li><?= e((string)$cw['message']) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <!-- Hotel & Filter Bar -->
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/phong/index.php" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
@@ -423,6 +473,24 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <option value="CLEANING" <?= $filterStatus === 'CLEANING' ? 'selected' : '' ?>>Đang dọn phòng</option>
                     <option value="MAINTENANCE" <?= $filterStatus === 'MAINTENANCE' ? 'selected' : '' ?>>Đang bảo trì</option>
                     <option value="OUT_OF_ORDER" <?= $filterStatus === 'OUT_OF_ORDER' ? 'selected' : '' ?>>Ngưng sử dụng</option>
+                </select>
+            </div>
+            <div style="min-width:130px">
+                <label for="haPhysFloorSel" style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Tầng</label>
+                <select id="haPhysFloorSel" name="floor" class="ha-select">
+                    <option value="">Tất cả tầng</option>
+                    <?php foreach ($floorOptions as $flOpt): ?>
+                    <option value="<?= e($flOpt) ?>" <?= $filterFloor === $flOpt ? 'selected' : '' ?>><?= e($flOpt) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div style="min-width:140px">
+                <label for="haPhysZoneSel" style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Khu vực</label>
+                <select id="haPhysZoneSel" name="zone" class="ha-select">
+                    <option value="">Tất cả khu vực</option>
+                    <?php foreach ($zoneOptions as $znOpt): ?>
+                    <option value="<?= e($znOpt) ?>" <?= $filterZone === $znOpt ? 'selected' : '' ?>><?= e($znOpt) ?></option>
+                    <?php endforeach; ?>
                 </select>
             </div>
             <div style="min-width:165px;flex:1">
@@ -671,7 +739,18 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     </form>
                     <?php endif; ?>
 
-                    <?php if ($isActive && $stCode !== 'OCCUPIED'): ?>
+                    <?php if ($isActive):
+                        $maintDefaultFrom = $todayYmd;
+                        $maintDefaultTo   = $tomorrowYmd;
+                        if ($stCode === 'OCCUPIED' && !empty($rm['Active_Ngay_Tra'])) {
+                            $activeCoYmd = substr((string)$rm['Active_Ngay_Tra'], 0, 10);
+                            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $activeCoYmd) && $activeCoYmd >= $todayYmd) {
+                                $maintDefaultFrom = $activeCoYmd;
+                                $nextCoTs = strtotime($activeCoYmd . ' +1 day');
+                                $maintDefaultTo = $nextCoTs !== false ? date('Y-m-d', $nextCoTs) : $activeCoYmd;
+                            }
+                        }
+                    ?>
                     <details style="width:100%">
                         <summary style="cursor:pointer;font-size:11.8px;font-weight:700;color:#0064d2;user-select:none">
                             <i class="fa-solid fa-screwdriver-wrench"></i> Lập lịch bảo trì / ngưng dùng (đồng bộ lịch tồn phòng)
@@ -680,14 +759,19 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                             <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                             <input type="hidden" name="action" value="create_maintenance">
                             <input type="hidden" name="ma_phong" value="<?= $pid ?>">
+                            <?php if ($stCode === 'OCCUPIED'): ?>
+                            <div style="font-size:11.2px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:5px 8px;line-height:1.4">
+                                <i class="fa-solid fa-circle-info"></i> Phòng đang có khách — chỉ lập lịch bảo trì cho khoảng ngày sau trả phòng<?= !empty($rm['Active_Ngay_Tra']) ? (' (' . e(haFormatDate((string)$rm['Active_Ngay_Tra'])) . ')') : '' ?>.
+                            </div>
+                            <?php endif; ?>
                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
                                 <div>
                                     <label for="haMaintFrom_<?= $pid ?>" style="display:block;font-size:10.5px;font-weight:700;color:#475569">Từ ngày</label>
-                                    <input id="haMaintFrom_<?= $pid ?>" type="date" name="tu_ngay" required class="ha-input" style="padding:4px 6px;font-size:11.8px" value="<?= e($todayYmd) ?>">
+                                    <input id="haMaintFrom_<?= $pid ?>" type="date" name="tu_ngay" required class="ha-input" style="padding:4px 6px;font-size:11.8px" value="<?= e($maintDefaultFrom) ?>">
                                 </div>
                                 <div>
                                     <label for="haMaintTo_<?= $pid ?>" style="display:block;font-size:10.5px;font-weight:700;color:#475569">Đến ngày</label>
-                                    <input id="haMaintTo_<?= $pid ?>" type="date" name="den_ngay" required class="ha-input" style="padding:4px 6px;font-size:11.8px" value="<?= e($tomorrowYmd) ?>">
+                                    <input id="haMaintTo_<?= $pid ?>" type="date" name="den_ngay" required class="ha-input" style="padding:4px 6px;font-size:11.8px" value="<?= e($maintDefaultTo) ?>">
                                 </div>
                             </div>
                             <label for="haMaintType_<?= $pid ?>" class="sr-only">Loại khóa lịch phòng #<?= $pid ?></label>

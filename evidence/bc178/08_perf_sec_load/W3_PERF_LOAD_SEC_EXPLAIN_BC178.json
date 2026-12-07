@@ -1,0 +1,3142 @@
+{
+  "proof_id": "W3_PERF_LOAD_SEC_EXPLAIN_BC178",
+  "schema_version": "bc178_wave3a_perf_load_sec_explain_v1",
+  "batch": "BC178",
+  "wave": "Wave 3A",
+  "worker": "bc178-w3-load-sec-int",
+  "generated_at": "2026-12-07T22:00:59+07:00",
+  "safety_and_compliance_attestation": {
+    "read_only_live_db": true,
+    "zero_product_files_modified": true,
+    "zero_db_rows_committed": true,
+    "zero_secrets_logged_or_saved": true,
+    "zero_pii_in_report": true,
+    "zero_vnpay_querydr_99_probes": true,
+    "vnpay_allow_production_untouched": true,
+    "zero_residual_temp_decrypted_files": true
+  },
+  "executive_gate_summary": {
+    "php_lint_all_files": "205/205 PASS (0 errors)",
+    "php_83_84_static_scan": "0 breaking/deprecated hits; 7/7 fputcsv 5-arg; 0 Deprecated log lines",
+    "ai_pytest_suite": "115/115 PASS (0 failed, 0 skipped, 119.87s)",
+    "strict_csp_and_secrets": "script-src-attr 'none' LIVE; 0 inline on*= (source & DOM); 0 hardcoded secrets across 434 files",
+    "legacy_cleanup_gates": "0 Leaflet refs (booking_khach_san/AI/docs); 0 maps.googleapis.com & 0 fallbackMapViewport in hop-tac.php; 0 hotel_01/cover.jpg in cam-nang",
+    "chrome_8vp_zoom_wcag_sweep": "90/90 0 overflow; 0 console errors; 0 4xx/5xx assets; 0 broken visible imgs; 0 fake SVG/data-URI photos; 15/15 bc178_dest_*.jpg verified; MapLibre + attrib visible; 6 screenshots visually verified",
+    "waitress_tier3_e2e": "health 10/10 200; price-model-status CHUA_DU_DU_LIEU (62/12/0, is_ml=false); unauth 401 fail-closed; 4-state live on :5000; cold p50=1681.06ms p95=1876.32ms (PASS <2500ms); warm N=50 p50=42.27ms p95=307.77ms (P2 outlier H07=351.43ms; 13/14 non-H07 mean 19.68-81.02ms)",
+    "unified_12_explain_suite": "12/12 PASS (11/12 live key!=NULL + 1/12 empty 0-row PHAN_PHONG_LUUTRU schema/FORCE-INDEX verified; 0 unintended large full scans; Q11 uses idx_lhht_phanloai_uutien)",
+    "bounded_localhost_load_test": "5 -> 15 -> 30 CCU completed=True, total_reqs=1142, 5xx=0, 4xx=0, net_err=0, php_err_delta=0",
+    "windows_schedulers_and_gcm_decrypt": "4/4 LastTaskResult=0; PHONG_TON max=2027-12-06; holds=1683 runs; EMAIL_LOG=68; AES-256-GCM B1GCM01 decrypt PASS (76 tables, SHA-256 exact match, 0 residual temp file)",
+    "defects_count_by_severity": {
+      "P0": 0,
+      "P1": 0,
+      "P2": 1,
+      "P3": 4
+    }
+  },
+  "deliverable_1_static_and_security_gates": {
+    "php_lint": {
+      "total_files": 205,
+      "passed": 205,
+      "failed": 0,
+      "breakdown": {
+        "booking_khach_san": 188,
+        "database": 16,
+        "root": 1
+      },
+      "errors": []
+    },
+    "php_83_84_static_scan": {
+      "total_files_scanned": 205,
+      "total_breaking_or_deprecated_hits": 0,
+      "hits_by_category": {
+        "implicit_nullable_params": 0,
+        "csv_missing_escape": 0,
+        "dollar_brace_interpolation": 0,
+        "deprecated_functions": 0,
+        "zero_arg_get_class": 0,
+        "e_strict_or_e_user_error": 0,
+        "mb_convert_encoding_html_entities": 0
+      },
+      "hit_details": {
+        "implicit_nullable_params": [],
+        "csv_missing_escape": [],
+        "dollar_brace_interpolation": [],
+        "deprecated_functions": [],
+        "zero_arg_get_class": [],
+        "e_strict_or_e_user_error": [],
+        "mb_convert_encoding_html_entities": []
+      },
+      "fputcsv_total_calls": 7,
+      "fputcsv_5arg_clean_count": 7,
+      "fputcsv_calls": [
+        {
+          "file": "booking_khach_san/admin/hoa-hong/index.php",
+          "line": 292,
+          "arg_count": 5,
+          "php84_clean": true
+        },
+        {
+          "file": "booking_khach_san/admin/hoa-hong/index.php",
+          "line": 311,
+          "arg_count": 5,
+          "php84_clean": true
+        },
+        {
+          "file": "booking_khach_san/admin/khach-san/bao-cao.php",
+          "line": 838,
+          "arg_count": 5,
+          "php84_clean": true
+        },
+        {
+          "file": "booking_khach_san/admin/khach-san/bao-cao.php",
+          "line": 841,
+          "arg_count": 5,
+          "php84_clean": true
+        },
+        {
+          "file": "booking_khach_san/admin/khach-san/bao-cao.php",
+          "line": 869,
+          "arg_count": 5,
+          "php84_clean": true
+        },
+        {
+          "file": "booking_khach_san/admin/khach-san/bao-cao.php",
+          "line": 876,
+          "arg_count": 5,
+          "php84_clean": true
+        },
+        {
+          "file": "booking_khach_san/includes/dashboard-export-functions.php",
+          "line": 157,
+          "arg_count": 5,
+          "php84_clean": true
+        }
+      ],
+      "runtime_php_errors_log_total_lines": 1346,
+      "runtime_php_errors_log_deprecated_lines": 0
+    },
+    "ai_pytest_suite": {
+      "command": "python -m pytest -v --tb=short (cwd: BookingOne_AI/)",
+      "collected": 115,
+      "passed": 115,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "pass_rate_pct": 100.0,
+      "pytest_duration_sec": 119.87,
+      "wall_duration_sec": 121.99,
+      "exit_code": 0
+    },
+    "strict_csp_audit": {
+      "live_http_header_verified": true,
+      "csp_source_file": "booking_khach_san/config/config.php",
+      "script_src_attr_none_present": true,
+      "per_request_nonce_present": true,
+      "security_headers_live": {
+        "X-Frame-Options": "SAMEORIGIN",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=(self)"
+      },
+      "source_files_scanned": 188,
+      "source_inline_on_attr_hits": 0,
+      "rendered_dom_inline_on_attr_hits": 0
+    },
+    "hardcoded_secrets_audit": {
+      "files_scanned": 434,
+      "secret_hits_count": 0,
+      "hits": []
+    },
+    "leaflet_reference_audit": {
+      "booking_khach_san_hits": 0,
+      "BookingOne_AI_hits": 0,
+      "docs_hits": 0,
+      "total_hits": 0,
+      "details": {
+        "booking_khach_san": [],
+        "BookingOne_AI": [],
+        "docs": []
+      }
+    },
+    "hop_tac_maplibre_static_audit": {
+      "maps_googleapis_hits": 0,
+      "fallbackMapViewport_hits": 0,
+      "maplibre_gl_present": true,
+      "bookingone_map_picker_present": true
+    },
+    "legacy_cgi_fallback_audit": {
+      "booking_khach_san/includes/travel-guide-functions.php": {
+        "hotel_01_cover_hits": 0,
+        "bc178_dest_hoi_an_present": true
+      },
+      "booking_khach_san/admin/cam-nang/index.php": {
+        "hotel_01_cover_hits": 0,
+        "bc178_dest_hoi_an_present": true
+      }
+    }
+  },
+  "deliverable_2_chrome_8vp_zoom_wcag_and_dom_sweep": {
+    "engine": "Real Google Chrome Headless (--headless=new, ANGLE SwiftShader WebGL) via Chrome DevTools Protocol",
+    "viewports_tested": [
+      "360x800",
+      "390x844",
+      "430x932",
+      "768x1024",
+      "1024x768",
+      "1280x800",
+      "1440x900",
+      "1920x1080",
+      "zoom_200pct_1440",
+      "zoom_200pct_1280"
+    ],
+    "canonical_demand_param_note": "BookingOne public pages parse canonical query parameters `adults`, `rooms`, `room_mode=manual` (not `nguoi_lon`/`so_phong`). Legacy `tim-kiem.php?nguoi_lon=4&so_phong=1` still returns HTTP 200 (defaults to 2 adults auto) and is recorded as a minor alias observation.",
+    "summary": {
+      "pages_tested": 9,
+      "viewport_page_combinations_tested": 90,
+      "total_overflow_violations": 0,
+      "total_console_errors": 0,
+      "total_failed_4xx_5xx_assets": 0,
+      "total_broken_visible_images": 0,
+      "total_fake_svg_or_datauri_photos": 0,
+      "total_rendered_inline_on_attrs": 0,
+      "all_15_bc178_dest_verified": true,
+      "screenshots_count": 6
+    },
+    "all_15_bc178_dest_http_verification": {
+      "total_files": 15,
+      "all_200_valid_jpeg": true,
+      "files": [
+        {
+          "file": "bc178_dest_can_tho.jpg",
+          "http_status": 200,
+          "bytes": 276297,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_cat_ba.jpg",
+          "http_status": 200,
+          "bytes": 222472,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_con_dao.jpg",
+          "http_status": 200,
+          "bytes": 272875,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_hai_phong.jpg",
+          "http_status": 200,
+          "bytes": 440865,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_hoi_an.jpg",
+          "http_status": 200,
+          "bytes": 338708,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_hue.jpg",
+          "http_status": 200,
+          "bytes": 316791,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_ly_son.jpg",
+          "http_status": 200,
+          "bytes": 189297,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_moc_chau.jpg",
+          "http_status": 200,
+          "bytes": 172390,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_ninh_binh.jpg",
+          "http_status": 200,
+          "bytes": 441673,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_phan_thiet.jpg",
+          "http_status": 200,
+          "bytes": 424981,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_phu_quoc.jpg",
+          "http_status": 200,
+          "bytes": 393210,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_quy_nhon.jpg",
+          "http_status": 200,
+          "bytes": 488801,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_sa_pa.jpg",
+          "http_status": 200,
+          "bytes": 329560,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_tam_dao.jpg",
+          "http_status": 200,
+          "bytes": 237500,
+          "valid_jpeg": true
+        },
+        {
+          "file": "bc178_dest_tuy_hoa.jpg",
+          "http_status": 200,
+          "bytes": 222632,
+          "valid_jpeg": true
+        }
+      ]
+    },
+    "tinh_thanh_db_parity": {
+      "non_null_provinces": 23,
+      "real_destination_photos": 23,
+      "bc178_dest_wikimedia_jpgs": 15,
+      "verified_webp_destinations": 8,
+      "ai_generated_destinations_left": 0
+    },
+    "wcag_aa_summary": {
+      "html_lang_vi_all_9_pages": true,
+      "missing_img_alt_total": 0,
+      "solid_bg_contrast_failures_total": 4,
+      "pages_missing_main_landmark": [
+        "hop_tac",
+        "cam_nang"
+      ],
+      "per_page": {
+        "index": {
+          "html_lang": "vi",
+          "landmarks": {
+            "header": 1,
+            "nav": 5,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "missing_img_alt": 0,
+          "unlabeled_visible_inputs": 1,
+          "solid_bg_contrast_checked": 82,
+          "solid_bg_contrast_failures": 0,
+          "contrast_min_ratio": 5.14,
+          "contrast_median_ratio": 7.58,
+          "contrast_failure_samples": []
+        },
+        "tim_kiem_4a": {
+          "html_lang": "vi",
+          "landmarks": {
+            "header": 1,
+            "nav": 7,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "missing_img_alt": 0,
+          "unlabeled_visible_inputs": 1,
+          "solid_bg_contrast_checked": 160,
+          "solid_bg_contrast_failures": 0,
+          "contrast_min_ratio": 5.14,
+          "contrast_median_ratio": 7.58,
+          "contrast_failure_samples": []
+        },
+        "detail_ks1": {
+          "html_lang": "vi",
+          "landmarks": {
+            "header": 1,
+            "nav": 7,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "missing_img_alt": 0,
+          "unlabeled_visible_inputs": 0,
+          "solid_bg_contrast_checked": 138,
+          "solid_bg_contrast_failures": 0,
+          "contrast_min_ratio": 4.76,
+          "contrast_median_ratio": 7.57,
+          "contrast_failure_samples": []
+        },
+        "detail_ks355": {
+          "html_lang": "vi",
+          "landmarks": {
+            "header": 1,
+            "nav": 7,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "missing_img_alt": 0,
+          "unlabeled_visible_inputs": 0,
+          "solid_bg_contrast_checked": 100,
+          "solid_bg_contrast_failures": 0,
+          "contrast_min_ratio": 4.76,
+          "contrast_median_ratio": 7.58,
+          "contrast_failure_samples": []
+        },
+        "detail_ks385": {
+          "html_lang": "vi",
+          "landmarks": {
+            "header": 1,
+            "nav": 7,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "missing_img_alt": 0,
+          "unlabeled_visible_inputs": 0,
+          "solid_bg_contrast_checked": 91,
+          "solid_bg_contrast_failures": 0,
+          "contrast_min_ratio": 4.76,
+          "contrast_median_ratio": 7.58,
+          "contrast_failure_samples": []
+        },
+        "goi_y": {
+          "html_lang": "vi",
+          "landmarks": {
+            "header": 2,
+            "nav": 6,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "missing_img_alt": 0,
+          "unlabeled_visible_inputs": 0,
+          "solid_bg_contrast_checked": 167,
+          "solid_bg_contrast_failures": 0,
+          "contrast_min_ratio": 5.14,
+          "contrast_median_ratio": 17.85,
+          "contrast_failure_samples": []
+        },
+        "hop_tac": {
+          "html_lang": "vi",
+          "landmarks": {
+            "header": 1,
+            "nav": 5,
+            "main": 0,
+            "footer": 1,
+            "h1": 1
+          },
+          "missing_img_alt": 0,
+          "unlabeled_visible_inputs": 4,
+          "solid_bg_contrast_checked": 87,
+          "solid_bg_contrast_failures": 4,
+          "contrast_min_ratio": 4.47,
+          "contrast_median_ratio": 9.13,
+          "contrast_failure_samples": [
+            {
+              "tag": "P",
+              "cls": "",
+              "text": "Điền form đăng ký và ghim vị trí khách sạn trên bả",
+              "ratio": 4.47,
+              "required": 4.5,
+              "fg": "rgb(100, 116, 139)",
+              "bg": "rgb(246,248,251)"
+            },
+            {
+              "tag": "P",
+              "cls": "",
+              "text": "Đội ngũ chúng tôi xác minh địa chỉ, tọa độ và liên",
+              "ratio": 4.47,
+              "required": 4.5,
+              "fg": "rgb(100, 116, 139)",
+              "bg": "rgb(246,248,251)"
+            },
+            {
+              "tag": "P",
+              "cls": "",
+              "text": "Khách sạn sau khi xác thực sẽ xuất hiện trên hệ th",
+              "ratio": 4.47,
+              "required": 4.5,
+              "fg": "rgb(100, 116, 139)",
+              "bg": "rgb(246,248,251)"
+            },
+            {
+              "tag": "P",
+              "cls": "",
+              "text": "Bắt đầu nhận đặt phòng và tăng doanh thu ngay hôm ",
+              "ratio": 4.47,
+              "required": 4.5,
+              "fg": "rgb(100, 116, 139)",
+              "bg": "rgb(246,248,251)"
+            }
+          ]
+        },
+        "cam_nang": {
+          "html_lang": "vi",
+          "landmarks": {
+            "header": 1,
+            "nav": 5,
+            "main": 0,
+            "footer": 1,
+            "h1": 1
+          },
+          "missing_img_alt": 0,
+          "unlabeled_visible_inputs": 0,
+          "solid_bg_contrast_checked": 51,
+          "solid_bg_contrast_failures": 0,
+          "contrast_min_ratio": 4.55,
+          "contrast_median_ratio": 7.58,
+          "contrast_failure_samples": []
+        },
+        "ho_tro": {
+          "html_lang": "vi",
+          "landmarks": {
+            "header": 1,
+            "nav": 5,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "missing_img_alt": 0,
+          "unlabeled_visible_inputs": 0,
+          "solid_bg_contrast_checked": 71,
+          "solid_bg_contrast_failures": 0,
+          "contrast_min_ratio": 4.76,
+          "contrast_median_ratio": 12.02,
+          "contrast_failure_samples": []
+        }
+      }
+    },
+    "screenshots": [
+      {
+        "file": "evidence/bc178/08_perf_sec_load/screenshots/index_desktop_1440.png",
+        "exists": true,
+        "size_bytes": 856523,
+        "sha256": "05f696cf3a1c3cd5669023491d1e764b19190e619f4f5a71fc1e6df3fae8018a",
+        "visually_inspected": true
+      },
+      {
+        "file": "evidence/bc178/08_perf_sec_load/screenshots/index_mobile_390.png",
+        "exists": true,
+        "size_bytes": 633245,
+        "sha256": "bfa54749a63abd529bd3540463f6d118b9d9d385d984f3c5ed045856d3779778",
+        "visually_inspected": true
+      },
+      {
+        "file": "evidence/bc178/08_perf_sec_load/screenshots/tim_kiem_4a_1440.png",
+        "exists": true,
+        "size_bytes": 303976,
+        "sha256": "fde8b3380348899f722f85e195b8e7adab70d044e3f7915cd4ebfe7a99cd84a2",
+        "visually_inspected": true
+      },
+      {
+        "file": "evidence/bc178/08_perf_sec_load/screenshots/hop_tac_maplibre_1440.png",
+        "exists": true,
+        "size_bytes": 269900,
+        "sha256": "dc8bef60b4775249aa45cedcc039bcd52edd7ce17a3cb4b131c00d8b69369cec",
+        "visually_inspected": true
+      },
+      {
+        "file": "evidence/bc178/08_perf_sec_load/screenshots/detail_ks355_amber_1440.png",
+        "exists": true,
+        "size_bytes": 169217,
+        "sha256": "79e231e71a0a0bd150c228927b681a93ea5abc7050a3dfc6cc5ebc128e4c6ff7",
+        "visually_inspected": true
+      },
+      {
+        "file": "evidence/bc178/08_perf_sec_load/screenshots/detail_ks385_slate_1440.png",
+        "exists": true,
+        "size_bytes": 179727,
+        "sha256": "a2160580876eb4a9f4f58edd3ec5ce1b05db879bcbce6b896b3c5c659e965b5e",
+        "visually_inspected": true
+      }
+    ],
+    "per_page_results": {
+      "index": {
+        "url": "http://localhost/BookingOne/index.php",
+        "http_status": 200,
+        "console_errors_count": 0,
+        "console_errors": [],
+        "failed_4xx_5xx_count": 0,
+        "failed_4xx_5xx": [],
+        "network_loading_failed": [],
+        "images": {
+          "total_img_tags": 68,
+          "visible_checked_ok_count": 68,
+          "broken_visible_count": 0,
+          "broken_visible_details": [],
+          "hidden_lightbox_placeholders_count": 0,
+          "fake_svg_or_datauri_photo_count": 0,
+          "fake_details": [],
+          "missing_alt_attr_count": 0,
+          "dest_imgs_on_page": [
+            {
+              "file": "tphcm.webp",
+              "loaded": true,
+              "naturalWidth": 1376,
+              "naturalHeight": 768
+            },
+            {
+              "file": "danang.webp",
+              "loaded": true,
+              "naturalWidth": 1376,
+              "naturalHeight": 768
+            },
+            {
+              "file": "hanoi.webp",
+              "loaded": true,
+              "naturalWidth": 1376,
+              "naturalHeight": 768
+            },
+            {
+              "file": "vungtau.webp",
+              "loaded": true,
+              "naturalWidth": 1376,
+              "naturalHeight": 768
+            },
+            {
+              "file": "dalat.webp",
+              "loaded": true,
+              "naturalWidth": 1376,
+              "naturalHeight": 768
+            },
+            {
+              "file": "vinh.webp",
+              "loaded": true,
+              "naturalWidth": 1376,
+              "naturalHeight": 768
+            },
+            {
+              "file": "nhatrang.webp",
+              "loaded": true,
+              "naturalWidth": 1376,
+              "naturalHeight": 768
+            }
+          ],
+          "suspected_ai_dest_count": 0
+        },
+        "rendered_inline_on_attrs": {
+          "count": 0,
+          "samples": []
+        },
+        "maplibre": {
+          "present": false
+        },
+        "wcag_aa": {
+          "html_lang": "vi",
+          "title_non_empty": true,
+          "landmarks": {
+            "header": 1,
+            "nav": 5,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "unlabeled_visible_inputs": 1,
+          "solid_bg_contrast_samples_checked": 82,
+          "solid_bg_contrast_aa_failures_count": 0,
+          "solid_bg_contrast_aa_failure_samples": [],
+          "contrast_min_ratio": 5.14,
+          "contrast_median_ratio": 7.58
+        },
+        "four_state_markers": {
+          "has_conditional_vi": false,
+          "has_unknown_vi": false,
+          "has_verified_vi": false,
+          "has_not_fit_vi": false,
+          "has_4_adults_displayed": false,
+          "has_zero_nl_anomaly": false
+        },
+        "viewports": {
+          "360x800": {
+            "scrollWidth": 360,
+            "clientWidth": 360,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "390x844": {
+            "scrollWidth": 390,
+            "clientWidth": 390,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "430x932": {
+            "scrollWidth": 430,
+            "clientWidth": 430,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "768x1024": {
+            "scrollWidth": 768,
+            "clientWidth": 768,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1024x768": {
+            "scrollWidth": 1009,
+            "clientWidth": 1009,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1280x800": {
+            "scrollWidth": 1265,
+            "clientWidth": 1265,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1440x900": {
+            "scrollWidth": 1425,
+            "clientWidth": 1425,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1920x1080": {
+            "scrollWidth": 1905,
+            "clientWidth": 1905,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1440": {
+            "scrollWidth": 705,
+            "clientWidth": 705,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1280": {
+            "scrollWidth": 625,
+            "clientWidth": 625,
+            "overflow_px": 0,
+            "offenders": []
+          }
+        },
+        "all_viewports_zero_overflow": true
+      },
+      "tim_kiem_4a": {
+        "url": "http://localhost/BookingOne/tim-kiem.php?adults=4&rooms=1&room_mode=manual",
+        "http_status": 200,
+        "console_errors_count": 0,
+        "console_errors": [],
+        "failed_4xx_5xx_count": 0,
+        "failed_4xx_5xx": [],
+        "network_loading_failed": [],
+        "images": {
+          "total_img_tags": 20,
+          "visible_checked_ok_count": 20,
+          "broken_visible_count": 0,
+          "broken_visible_details": [],
+          "hidden_lightbox_placeholders_count": 0,
+          "fake_svg_or_datauri_photo_count": 0,
+          "fake_details": [],
+          "missing_alt_attr_count": 0,
+          "dest_imgs_on_page": [],
+          "suspected_ai_dest_count": 0
+        },
+        "rendered_inline_on_attrs": {
+          "count": 0,
+          "samples": []
+        },
+        "maplibre": {
+          "present": false
+        },
+        "wcag_aa": {
+          "html_lang": "vi",
+          "title_non_empty": true,
+          "landmarks": {
+            "header": 1,
+            "nav": 7,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "unlabeled_visible_inputs": 1,
+          "solid_bg_contrast_samples_checked": 160,
+          "solid_bg_contrast_aa_failures_count": 0,
+          "solid_bg_contrast_aa_failure_samples": [],
+          "contrast_min_ratio": 5.14,
+          "contrast_median_ratio": 7.58
+        },
+        "four_state_markers": {
+          "has_conditional_vi": false,
+          "has_unknown_vi": false,
+          "has_verified_vi": true,
+          "has_not_fit_vi": false,
+          "has_4_adults_displayed": true,
+          "has_zero_nl_anomaly": false
+        },
+        "viewports": {
+          "360x800": {
+            "scrollWidth": 360,
+            "clientWidth": 360,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "390x844": {
+            "scrollWidth": 390,
+            "clientWidth": 390,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "430x932": {
+            "scrollWidth": 430,
+            "clientWidth": 430,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "768x1024": {
+            "scrollWidth": 768,
+            "clientWidth": 768,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1024x768": {
+            "scrollWidth": 1009,
+            "clientWidth": 1009,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1280x800": {
+            "scrollWidth": 1265,
+            "clientWidth": 1265,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1440x900": {
+            "scrollWidth": 1425,
+            "clientWidth": 1425,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1920x1080": {
+            "scrollWidth": 1905,
+            "clientWidth": 1905,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1440": {
+            "scrollWidth": 705,
+            "clientWidth": 705,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1280": {
+            "scrollWidth": 625,
+            "clientWidth": 625,
+            "overflow_px": 0,
+            "offenders": []
+          }
+        },
+        "all_viewports_zero_overflow": true
+      },
+      "detail_ks1": {
+        "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=1&adults=2&rooms=1&room_mode=manual",
+        "http_status": 200,
+        "console_errors_count": 0,
+        "console_errors": [],
+        "failed_4xx_5xx_count": 0,
+        "failed_4xx_5xx": [],
+        "network_loading_failed": [],
+        "images": {
+          "total_img_tags": 11,
+          "visible_checked_ok_count": 11,
+          "broken_visible_count": 0,
+          "broken_visible_details": [],
+          "hidden_lightbox_placeholders_count": 0,
+          "fake_svg_or_datauri_photo_count": 0,
+          "fake_details": [],
+          "missing_alt_attr_count": 0,
+          "dest_imgs_on_page": [],
+          "suspected_ai_dest_count": 0
+        },
+        "rendered_inline_on_attrs": {
+          "count": 0,
+          "samples": []
+        },
+        "maplibre": {
+          "present": true,
+          "canvas_width": 820,
+          "canvas_height": 308,
+          "attrib_present": true,
+          "attrib_visible": true,
+          "attrib_text": "MapLibre | OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
+          "fallbackMapViewport_present": false,
+          "google_maps_script_present": false
+        },
+        "wcag_aa": {
+          "html_lang": "vi",
+          "title_non_empty": true,
+          "landmarks": {
+            "header": 1,
+            "nav": 7,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "unlabeled_visible_inputs": 0,
+          "solid_bg_contrast_samples_checked": 138,
+          "solid_bg_contrast_aa_failures_count": 0,
+          "solid_bg_contrast_aa_failure_samples": [],
+          "contrast_min_ratio": 4.76,
+          "contrast_median_ratio": 7.57
+        },
+        "four_state_markers": {
+          "has_conditional_vi": false,
+          "has_unknown_vi": false,
+          "has_verified_vi": true,
+          "has_not_fit_vi": true,
+          "has_4_adults_displayed": true,
+          "has_zero_nl_anomaly": false
+        },
+        "viewports": {
+          "360x800": {
+            "scrollWidth": 360,
+            "clientWidth": 360,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "390x844": {
+            "scrollWidth": 390,
+            "clientWidth": 390,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "430x932": {
+            "scrollWidth": 430,
+            "clientWidth": 430,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "768x1024": {
+            "scrollWidth": 768,
+            "clientWidth": 768,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1024x768": {
+            "scrollWidth": 1009,
+            "clientWidth": 1009,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1280x800": {
+            "scrollWidth": 1265,
+            "clientWidth": 1265,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1440x900": {
+            "scrollWidth": 1425,
+            "clientWidth": 1425,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1920x1080": {
+            "scrollWidth": 1905,
+            "clientWidth": 1905,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1440": {
+            "scrollWidth": 705,
+            "clientWidth": 705,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1280": {
+            "scrollWidth": 625,
+            "clientWidth": 625,
+            "overflow_px": 0,
+            "offenders": []
+          }
+        },
+        "all_viewports_zero_overflow": true
+      },
+      "detail_ks355": {
+        "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=355&adults=4&rooms=1&room_mode=manual",
+        "http_status": 200,
+        "console_errors_count": 0,
+        "console_errors": [],
+        "failed_4xx_5xx_count": 0,
+        "failed_4xx_5xx": [],
+        "network_loading_failed": [],
+        "images": {
+          "total_img_tags": 12,
+          "visible_checked_ok_count": 12,
+          "broken_visible_count": 0,
+          "broken_visible_details": [],
+          "hidden_lightbox_placeholders_count": 0,
+          "fake_svg_or_datauri_photo_count": 0,
+          "fake_details": [],
+          "missing_alt_attr_count": 0,
+          "dest_imgs_on_page": [],
+          "suspected_ai_dest_count": 0
+        },
+        "rendered_inline_on_attrs": {
+          "count": 0,
+          "samples": []
+        },
+        "maplibre": {
+          "present": true,
+          "canvas_width": 820,
+          "canvas_height": 308,
+          "attrib_present": true,
+          "attrib_visible": true,
+          "attrib_text": "MapLibre | OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
+          "fallbackMapViewport_present": false,
+          "google_maps_script_present": false
+        },
+        "wcag_aa": {
+          "html_lang": "vi",
+          "title_non_empty": true,
+          "landmarks": {
+            "header": 1,
+            "nav": 7,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "unlabeled_visible_inputs": 0,
+          "solid_bg_contrast_samples_checked": 100,
+          "solid_bg_contrast_aa_failures_count": 0,
+          "solid_bg_contrast_aa_failure_samples": [],
+          "contrast_min_ratio": 4.76,
+          "contrast_median_ratio": 7.58
+        },
+        "four_state_markers": {
+          "has_conditional_vi": true,
+          "has_unknown_vi": false,
+          "has_verified_vi": false,
+          "has_not_fit_vi": true,
+          "has_4_adults_displayed": true,
+          "has_zero_nl_anomaly": false
+        },
+        "viewports": {
+          "360x800": {
+            "scrollWidth": 360,
+            "clientWidth": 360,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "390x844": {
+            "scrollWidth": 390,
+            "clientWidth": 390,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "430x932": {
+            "scrollWidth": 430,
+            "clientWidth": 430,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "768x1024": {
+            "scrollWidth": 768,
+            "clientWidth": 768,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1024x768": {
+            "scrollWidth": 1009,
+            "clientWidth": 1009,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1280x800": {
+            "scrollWidth": 1265,
+            "clientWidth": 1265,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1440x900": {
+            "scrollWidth": 1425,
+            "clientWidth": 1425,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1920x1080": {
+            "scrollWidth": 1905,
+            "clientWidth": 1905,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1440": {
+            "scrollWidth": 705,
+            "clientWidth": 705,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1280": {
+            "scrollWidth": 625,
+            "clientWidth": 625,
+            "overflow_px": 0,
+            "offenders": []
+          }
+        },
+        "all_viewports_zero_overflow": true
+      },
+      "detail_ks385": {
+        "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=385&adults=4&rooms=1&room_mode=manual",
+        "http_status": 200,
+        "console_errors_count": 0,
+        "console_errors": [],
+        "failed_4xx_5xx_count": 0,
+        "failed_4xx_5xx": [],
+        "network_loading_failed": [],
+        "images": {
+          "total_img_tags": 10,
+          "visible_checked_ok_count": 10,
+          "broken_visible_count": 0,
+          "broken_visible_details": [],
+          "hidden_lightbox_placeholders_count": 0,
+          "fake_svg_or_datauri_photo_count": 0,
+          "fake_details": [],
+          "missing_alt_attr_count": 0,
+          "dest_imgs_on_page": [],
+          "suspected_ai_dest_count": 0
+        },
+        "rendered_inline_on_attrs": {
+          "count": 0,
+          "samples": []
+        },
+        "maplibre": {
+          "present": true,
+          "canvas_width": 820,
+          "canvas_height": 308,
+          "attrib_present": true,
+          "attrib_visible": true,
+          "attrib_text": "MapLibre | OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
+          "fallbackMapViewport_present": false,
+          "google_maps_script_present": false
+        },
+        "wcag_aa": {
+          "html_lang": "vi",
+          "title_non_empty": true,
+          "landmarks": {
+            "header": 1,
+            "nav": 7,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "unlabeled_visible_inputs": 0,
+          "solid_bg_contrast_samples_checked": 91,
+          "solid_bg_contrast_aa_failures_count": 0,
+          "solid_bg_contrast_aa_failure_samples": [],
+          "contrast_min_ratio": 4.76,
+          "contrast_median_ratio": 7.58
+        },
+        "four_state_markers": {
+          "has_conditional_vi": false,
+          "has_unknown_vi": true,
+          "has_verified_vi": false,
+          "has_not_fit_vi": false,
+          "has_4_adults_displayed": true,
+          "has_zero_nl_anomaly": false
+        },
+        "viewports": {
+          "360x800": {
+            "scrollWidth": 360,
+            "clientWidth": 360,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "390x844": {
+            "scrollWidth": 390,
+            "clientWidth": 390,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "430x932": {
+            "scrollWidth": 430,
+            "clientWidth": 430,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "768x1024": {
+            "scrollWidth": 768,
+            "clientWidth": 768,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1024x768": {
+            "scrollWidth": 1009,
+            "clientWidth": 1009,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1280x800": {
+            "scrollWidth": 1265,
+            "clientWidth": 1265,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1440x900": {
+            "scrollWidth": 1425,
+            "clientWidth": 1425,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1920x1080": {
+            "scrollWidth": 1905,
+            "clientWidth": 1905,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1440": {
+            "scrollWidth": 705,
+            "clientWidth": 705,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1280": {
+            "scrollWidth": 625,
+            "clientWidth": 625,
+            "overflow_px": 0,
+            "offenders": []
+          }
+        },
+        "all_viewports_zero_overflow": true
+      },
+      "goi_y": {
+        "url": "http://localhost/BookingOne/goi-y-khach-san.php",
+        "http_status": 200,
+        "console_errors_count": 0,
+        "console_errors": [],
+        "failed_4xx_5xx_count": 0,
+        "failed_4xx_5xx": [],
+        "network_loading_failed": [],
+        "images": {
+          "total_img_tags": 5,
+          "visible_checked_ok_count": 5,
+          "broken_visible_count": 0,
+          "broken_visible_details": [],
+          "hidden_lightbox_placeholders_count": 0,
+          "fake_svg_or_datauri_photo_count": 0,
+          "fake_details": [],
+          "missing_alt_attr_count": 0,
+          "dest_imgs_on_page": [],
+          "suspected_ai_dest_count": 0
+        },
+        "rendered_inline_on_attrs": {
+          "count": 0,
+          "samples": []
+        },
+        "maplibre": {
+          "present": false
+        },
+        "wcag_aa": {
+          "html_lang": "vi",
+          "title_non_empty": true,
+          "landmarks": {
+            "header": 2,
+            "nav": 6,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "unlabeled_visible_inputs": 0,
+          "solid_bg_contrast_samples_checked": 167,
+          "solid_bg_contrast_aa_failures_count": 0,
+          "solid_bg_contrast_aa_failure_samples": [],
+          "contrast_min_ratio": 5.14,
+          "contrast_median_ratio": 17.85
+        },
+        "four_state_markers": {
+          "has_conditional_vi": false,
+          "has_unknown_vi": false,
+          "has_verified_vi": true,
+          "has_not_fit_vi": false,
+          "has_4_adults_displayed": false,
+          "has_zero_nl_anomaly": false
+        },
+        "viewports": {
+          "360x800": {
+            "scrollWidth": 360,
+            "clientWidth": 360,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "390x844": {
+            "scrollWidth": 390,
+            "clientWidth": 390,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "430x932": {
+            "scrollWidth": 430,
+            "clientWidth": 430,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "768x1024": {
+            "scrollWidth": 768,
+            "clientWidth": 768,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1024x768": {
+            "scrollWidth": 1009,
+            "clientWidth": 1009,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1280x800": {
+            "scrollWidth": 1265,
+            "clientWidth": 1265,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1440x900": {
+            "scrollWidth": 1425,
+            "clientWidth": 1425,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1920x1080": {
+            "scrollWidth": 1905,
+            "clientWidth": 1905,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1440": {
+            "scrollWidth": 705,
+            "clientWidth": 705,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1280": {
+            "scrollWidth": 625,
+            "clientWidth": 625,
+            "overflow_px": 0,
+            "offenders": []
+          }
+        },
+        "all_viewports_zero_overflow": true
+      },
+      "hop_tac": {
+        "url": "http://localhost/BookingOne/hop-tac.php",
+        "http_status": 200,
+        "console_errors_count": 0,
+        "console_errors": [],
+        "failed_4xx_5xx_count": 0,
+        "failed_4xx_5xx": [],
+        "network_loading_failed": [],
+        "images": {
+          "total_img_tags": 0,
+          "visible_checked_ok_count": 0,
+          "broken_visible_count": 0,
+          "broken_visible_details": [],
+          "hidden_lightbox_placeholders_count": 0,
+          "fake_svg_or_datauri_photo_count": 0,
+          "fake_details": [],
+          "missing_alt_attr_count": 0,
+          "dest_imgs_on_page": [],
+          "suspected_ai_dest_count": 0
+        },
+        "rendered_inline_on_attrs": {
+          "count": 0,
+          "samples": []
+        },
+        "maplibre": {
+          "present": true,
+          "canvas_width": 1038,
+          "canvas_height": 338,
+          "attrib_present": true,
+          "attrib_visible": true,
+          "attrib_text": "MapLibre | OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
+          "fallbackMapViewport_present": false,
+          "google_maps_script_present": false
+        },
+        "wcag_aa": {
+          "html_lang": "vi",
+          "title_non_empty": true,
+          "landmarks": {
+            "header": 1,
+            "nav": 5,
+            "main": 0,
+            "footer": 1,
+            "h1": 1
+          },
+          "unlabeled_visible_inputs": 4,
+          "solid_bg_contrast_samples_checked": 87,
+          "solid_bg_contrast_aa_failures_count": 4,
+          "solid_bg_contrast_aa_failure_samples": [
+            {
+              "tag": "P",
+              "cls": "",
+              "text": "Điền form đăng ký và ghim vị trí khách sạn trên bả",
+              "ratio": 4.47,
+              "required": 4.5,
+              "fg": "rgb(100, 116, 139)",
+              "bg": "rgb(246,248,251)"
+            },
+            {
+              "tag": "P",
+              "cls": "",
+              "text": "Đội ngũ chúng tôi xác minh địa chỉ, tọa độ và liên",
+              "ratio": 4.47,
+              "required": 4.5,
+              "fg": "rgb(100, 116, 139)",
+              "bg": "rgb(246,248,251)"
+            },
+            {
+              "tag": "P",
+              "cls": "",
+              "text": "Khách sạn sau khi xác thực sẽ xuất hiện trên hệ th",
+              "ratio": 4.47,
+              "required": 4.5,
+              "fg": "rgb(100, 116, 139)",
+              "bg": "rgb(246,248,251)"
+            },
+            {
+              "tag": "P",
+              "cls": "",
+              "text": "Bắt đầu nhận đặt phòng và tăng doanh thu ngay hôm ",
+              "ratio": 4.47,
+              "required": 4.5,
+              "fg": "rgb(100, 116, 139)",
+              "bg": "rgb(246,248,251)"
+            }
+          ],
+          "contrast_min_ratio": 4.47,
+          "contrast_median_ratio": 9.13
+        },
+        "four_state_markers": {
+          "has_conditional_vi": false,
+          "has_unknown_vi": false,
+          "has_verified_vi": false,
+          "has_not_fit_vi": false,
+          "has_4_adults_displayed": false,
+          "has_zero_nl_anomaly": false
+        },
+        "viewports": {
+          "360x800": {
+            "scrollWidth": 360,
+            "clientWidth": 360,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "390x844": {
+            "scrollWidth": 390,
+            "clientWidth": 390,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "430x932": {
+            "scrollWidth": 430,
+            "clientWidth": 430,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "768x1024": {
+            "scrollWidth": 768,
+            "clientWidth": 768,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1024x768": {
+            "scrollWidth": 1009,
+            "clientWidth": 1009,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1280x800": {
+            "scrollWidth": 1265,
+            "clientWidth": 1265,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1440x900": {
+            "scrollWidth": 1425,
+            "clientWidth": 1425,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1920x1080": {
+            "scrollWidth": 1905,
+            "clientWidth": 1905,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1440": {
+            "scrollWidth": 705,
+            "clientWidth": 705,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1280": {
+            "scrollWidth": 625,
+            "clientWidth": 625,
+            "overflow_px": 0,
+            "offenders": []
+          }
+        },
+        "all_viewports_zero_overflow": true
+      },
+      "cam_nang": {
+        "url": "http://localhost/BookingOne/cam-nang.php",
+        "http_status": 200,
+        "console_errors_count": 0,
+        "console_errors": [],
+        "failed_4xx_5xx_count": 0,
+        "failed_4xx_5xx": [],
+        "network_loading_failed": [],
+        "images": {
+          "total_img_tags": 4,
+          "visible_checked_ok_count": 4,
+          "broken_visible_count": 0,
+          "broken_visible_details": [],
+          "hidden_lightbox_placeholders_count": 0,
+          "fake_svg_or_datauri_photo_count": 0,
+          "fake_details": [],
+          "missing_alt_attr_count": 0,
+          "dest_imgs_on_page": [],
+          "suspected_ai_dest_count": 0
+        },
+        "rendered_inline_on_attrs": {
+          "count": 0,
+          "samples": []
+        },
+        "maplibre": {
+          "present": false
+        },
+        "wcag_aa": {
+          "html_lang": "vi",
+          "title_non_empty": true,
+          "landmarks": {
+            "header": 1,
+            "nav": 5,
+            "main": 0,
+            "footer": 1,
+            "h1": 1
+          },
+          "unlabeled_visible_inputs": 0,
+          "solid_bg_contrast_samples_checked": 51,
+          "solid_bg_contrast_aa_failures_count": 0,
+          "solid_bg_contrast_aa_failure_samples": [],
+          "contrast_min_ratio": 4.55,
+          "contrast_median_ratio": 7.58
+        },
+        "four_state_markers": {
+          "has_conditional_vi": false,
+          "has_unknown_vi": false,
+          "has_verified_vi": false,
+          "has_not_fit_vi": false,
+          "has_4_adults_displayed": false,
+          "has_zero_nl_anomaly": false
+        },
+        "viewports": {
+          "360x800": {
+            "scrollWidth": 360,
+            "clientWidth": 360,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "390x844": {
+            "scrollWidth": 390,
+            "clientWidth": 390,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "430x932": {
+            "scrollWidth": 430,
+            "clientWidth": 430,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "768x1024": {
+            "scrollWidth": 768,
+            "clientWidth": 768,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1024x768": {
+            "scrollWidth": 1009,
+            "clientWidth": 1009,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1280x800": {
+            "scrollWidth": 1265,
+            "clientWidth": 1265,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1440x900": {
+            "scrollWidth": 1425,
+            "clientWidth": 1425,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1920x1080": {
+            "scrollWidth": 1905,
+            "clientWidth": 1905,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1440": {
+            "scrollWidth": 705,
+            "clientWidth": 705,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1280": {
+            "scrollWidth": 625,
+            "clientWidth": 625,
+            "overflow_px": 0,
+            "offenders": []
+          }
+        },
+        "all_viewports_zero_overflow": true
+      },
+      "ho_tro": {
+        "url": "http://localhost/BookingOne/ho-tro.php",
+        "http_status": 200,
+        "console_errors_count": 0,
+        "console_errors": [],
+        "failed_4xx_5xx_count": 0,
+        "failed_4xx_5xx": [],
+        "network_loading_failed": [],
+        "images": {
+          "total_img_tags": 0,
+          "visible_checked_ok_count": 0,
+          "broken_visible_count": 0,
+          "broken_visible_details": [],
+          "hidden_lightbox_placeholders_count": 0,
+          "fake_svg_or_datauri_photo_count": 0,
+          "fake_details": [],
+          "missing_alt_attr_count": 0,
+          "dest_imgs_on_page": [],
+          "suspected_ai_dest_count": 0
+        },
+        "rendered_inline_on_attrs": {
+          "count": 0,
+          "samples": []
+        },
+        "maplibre": {
+          "present": false
+        },
+        "wcag_aa": {
+          "html_lang": "vi",
+          "title_non_empty": true,
+          "landmarks": {
+            "header": 1,
+            "nav": 5,
+            "main": 1,
+            "footer": 1,
+            "h1": 1
+          },
+          "unlabeled_visible_inputs": 0,
+          "solid_bg_contrast_samples_checked": 71,
+          "solid_bg_contrast_aa_failures_count": 0,
+          "solid_bg_contrast_aa_failure_samples": [],
+          "contrast_min_ratio": 4.76,
+          "contrast_median_ratio": 12.02
+        },
+        "four_state_markers": {
+          "has_conditional_vi": false,
+          "has_unknown_vi": false,
+          "has_verified_vi": false,
+          "has_not_fit_vi": false,
+          "has_4_adults_displayed": false,
+          "has_zero_nl_anomaly": false
+        },
+        "viewports": {
+          "360x800": {
+            "scrollWidth": 360,
+            "clientWidth": 360,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "390x844": {
+            "scrollWidth": 390,
+            "clientWidth": 390,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "430x932": {
+            "scrollWidth": 430,
+            "clientWidth": 430,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "768x1024": {
+            "scrollWidth": 768,
+            "clientWidth": 768,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1024x768": {
+            "scrollWidth": 1009,
+            "clientWidth": 1009,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1280x800": {
+            "scrollWidth": 1265,
+            "clientWidth": 1265,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1440x900": {
+            "scrollWidth": 1425,
+            "clientWidth": 1425,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "1920x1080": {
+            "scrollWidth": 1905,
+            "clientWidth": 1905,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1440": {
+            "scrollWidth": 705,
+            "clientWidth": 705,
+            "overflow_px": 0,
+            "offenders": []
+          },
+          "zoom_200pct_1280": {
+            "scrollWidth": 625,
+            "clientWidth": 625,
+            "overflow_px": 0,
+            "offenders": []
+          }
+        },
+        "all_viewports_zero_overflow": true
+      }
+    }
+  },
+  "deliverable_3_tier3_waitress_e2e_latency": {
+    "target_daemon": "http://127.0.0.1:5000",
+    "token_loaded_from_outside_webroot": "config_secrets/ai_internal_token.local.env",
+    "secret_logged": false,
+    "health_endpoint_n10": {
+      "all_200": true,
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "latency": {
+        "n": 10,
+        "min_ms": 58.08,
+        "p50_ms": 76.75,
+        "p95_ms": 135.63,
+        "p99_ms": 154.87,
+        "mean_ms": 85.94,
+        "max_ms": 159.68
+      },
+      "unauth_sample_response": {
+        "authenticated": false,
+        "service": "BookingOne Hybrid Recommendation API",
+        "status": "healthy",
+        "version": "bc173"
+      },
+      "auth_health_status": 200,
+      "auth_health_db_name": "ql_datphongkhachsan",
+      "auth_health_ok": true
+    },
+    "price_model_status": {
+      "unauth_fail_closed_401": true,
+      "auth_http_status": 200,
+      "auth_latency_ms": 153.43,
+      "status": "CHUA_DU_DU_LIEU",
+      "readiness": "CHUA_DU_DU_LIEU",
+      "is_ml_prediction": false,
+      "model_ready": false,
+      "checkout_price_source": "mysql_gia_phong",
+      "three_price_targets_summary": {
+        "target_1_listed_market_price": 62,
+        "target_2_nightly_operational_rate": 12,
+        "target_3_paid_transaction_price": 0
+      }
+    },
+    "fail_closed_401_on_recommend": {
+      "missing_header_status": 401,
+      "missing_header_error_code": "unauthorized_internal_api",
+      "invalid_token_status": 401,
+      "invalid_token_error_code": "unauthorized_internal_api",
+      "pass": true
+    },
+    "live_4state_contract_on_waitress": {
+      "checks": {
+        "H01": {
+          "http_status": 200,
+          "latency_ms": 37.79,
+          "returned_count": 1,
+          "all_4_fields_present": true,
+          "fields_present": {
+            "capacity_fit_state": true,
+            "capacity_fit_badge_vi": true,
+            "requires_adult_limit_confirmation": true,
+            "allow_instant_booking": true
+          },
+          "states_seen_top5": [
+            "VERIFIED_FIT"
+          ],
+          "top_items_preview": [
+            {
+              "hotel_id": 1,
+              "room_type_id": 607,
+              "capacity_fit_state": "VERIFIED_FIT",
+              "capacity_fit_badge_vi": "Đáp ứng xác thực sức chứa",
+              "requires_adult_limit_confirmation": false,
+              "allow_instant_booking": true
+            }
+          ],
+          "top_level_keys": [
+            "algorithm",
+            "bidirectional_96_protection",
+            "budget_scope",
+            "budget_unit",
+            "configured_weights",
+            "exclude_booking_id",
+            "guest_constraints",
+            "hard_filter",
+            "has_valid_destination",
+            "landmark_resolved",
+            "late_checkout_blocked_rooms",
+            "message",
+            "nights",
+            "recommendation_mode",
+            "recommendations",
+            "requested_city",
+            "requested_property_type",
+            "server_date",
+            "server_time",
+            "server_timezone",
+            "service_status",
+            "silent_fallback_applied",
+            "solver_info",
+            "status_code",
+            "success"
+          ]
+        },
+        "H08": {
+          "http_status": 200,
+          "latency_ms": 14.41,
+          "returned_count": 2,
+          "all_4_fields_present": true,
+          "fields_present": {
+            "capacity_fit_state": true,
+            "capacity_fit_badge_vi": true,
+            "requires_adult_limit_confirmation": true,
+            "allow_instant_booking": true
+          },
+          "states_seen_top5": [
+            "CONDITIONAL_FIT",
+            "CONDITIONAL_FIT"
+          ],
+          "top_items_preview": [
+            {
+              "hotel_id": 355,
+              "room_type_id": 616,
+              "capacity_fit_state": "CONDITIONAL_FIT",
+              "capacity_fit_badge_vi": "Phù hợp có điều kiện — cần xác nhận giới hạn người lớn",
+              "requires_adult_limit_confirmation": true,
+              "allow_instant_booking": false
+            },
+            {
+              "hotel_id": 355,
+              "room_type_id": 618,
+              "capacity_fit_state": "CONDITIONAL_FIT",
+              "capacity_fit_badge_vi": "Phù hợp có điều kiện — cần xác nhận giới hạn người lớn",
+              "requires_adult_limit_confirmation": true,
+              "allow_instant_booking": false
+            }
+          ],
+          "top_level_keys": [
+            "algorithm",
+            "bidirectional_96_protection",
+            "budget_scope",
+            "budget_unit",
+            "configured_weights",
+            "exclude_booking_id",
+            "guest_constraints",
+            "hard_filter",
+            "has_valid_destination",
+            "landmark_resolved",
+            "late_checkout_blocked_rooms",
+            "message",
+            "nights",
+            "recommendation_mode",
+            "recommendations",
+            "requested_city",
+            "requested_property_type",
+            "server_date",
+            "server_time",
+            "server_timezone",
+            "service_status",
+            "silent_fallback_applied",
+            "solver_info",
+            "status_code",
+            "success"
+          ]
+        },
+        "H09": {
+          "http_status": 200,
+          "latency_ms": 17.49,
+          "returned_count": 4,
+          "all_4_fields_present": true,
+          "fields_present": {
+            "capacity_fit_state": true,
+            "capacity_fit_badge_vi": true,
+            "requires_adult_limit_confirmation": true,
+            "allow_instant_booking": true
+          },
+          "states_seen_top5": [
+            "UNKNOWN_CAPACITY",
+            "UNKNOWN_CAPACITY",
+            "UNKNOWN_CAPACITY",
+            "UNKNOWN_CAPACITY"
+          ],
+          "top_items_preview": [
+            {
+              "hotel_id": 385,
+              "room_type_id": 725,
+              "capacity_fit_state": "UNKNOWN_CAPACITY",
+              "capacity_fit_badge_vi": "Chưa công bố sức chứa",
+              "requires_adult_limit_confirmation": true,
+              "allow_instant_booking": false
+            },
+            {
+              "hotel_id": 385,
+              "room_type_id": 726,
+              "capacity_fit_state": "UNKNOWN_CAPACITY",
+              "capacity_fit_badge_vi": "Chưa công bố sức chứa",
+              "requires_adult_limit_confirmation": true,
+              "allow_instant_booking": false
+            },
+            {
+              "hotel_id": 385,
+              "room_type_id": 727,
+              "capacity_fit_state": "UNKNOWN_CAPACITY",
+              "capacity_fit_badge_vi": "Chưa công bố sức chứa",
+              "requires_adult_limit_confirmation": true,
+              "allow_instant_booking": false
+            }
+          ],
+          "top_level_keys": [
+            "algorithm",
+            "bidirectional_96_protection",
+            "budget_scope",
+            "budget_unit",
+            "configured_weights",
+            "exclude_booking_id",
+            "guest_constraints",
+            "hard_filter",
+            "has_valid_destination",
+            "landmark_resolved",
+            "late_checkout_blocked_rooms",
+            "message",
+            "nights",
+            "recommendation_mode",
+            "recommendations",
+            "requested_city",
+            "requested_property_type",
+            "server_date",
+            "server_time",
+            "server_timezone",
+            "service_status",
+            "silent_fallback_applied",
+            "solver_info",
+            "status_code",
+            "success"
+          ]
+        }
+      },
+      "all_200": true,
+      "all_4_fields_live_on_waitress": true
+    },
+    "tier_3_e2e_http_latency": {
+      "e2e_http_cold_ms": {
+        "method": "POST /api/cache/invalidate followed by authenticated POST /api/recommend over TCP 127.0.0.1:5000",
+        "invalidate_statuses": [
+          200,
+          200,
+          200
+        ],
+        "recommend_statuses": [
+          200,
+          200,
+          200
+        ],
+        "samples_ms": [
+          1681.06,
+          1898.02,
+          1669.07
+        ],
+        "stats": {
+          "n": 3,
+          "min_ms": 1669.07,
+          "p50_ms": 1681.06,
+          "p95_ms": 1876.32,
+          "p99_ms": 1893.68,
+          "mean_ms": 1749.38,
+          "max_ms": 1898.02
+        },
+        "slo_target_p95_ms": 2500.0,
+        "slo_pass": true
+      },
+      "e2e_http_warm_ms": {
+        "method": "5 warmup calls + N=50 authenticated POST /api/recommend cycling Holdout H01..H14 over TCP 127.0.0.1:5000",
+        "all_200": true,
+        "http_200_count": 50,
+        "stats": {
+          "n": 50,
+          "min_ms": 12.12,
+          "p50_ms": 42.27,
+          "p95_ms": 307.77,
+          "p99_ms": 395.59,
+          "mean_ms": 65.77,
+          "max_ms": 415.35
+        },
+        "slo_target_p95_ms": 150.0,
+        "slo_pass": false,
+        "per_scenario_mean_ms": {
+          "H01": 37.52,
+          "H02": 36.87,
+          "H03": 42.46,
+          "H04": 24.55,
+          "H05": 50.35,
+          "H06": 59.96,
+          "H07": 351.43,
+          "H08": 25.77,
+          "H09": 19.68,
+          "H10": 28.59,
+          "H11": 37.27,
+          "H12": 52.54,
+          "H13": 38.6,
+          "H14": 81.02
+        }
+      },
+      "cold_vs_warm_three_tier_comparison": {
+        "tier_1_in_process_cold_wave2b": {
+          "p50_ms": 837.53,
+          "p95_ms": 966.54,
+          "source": "W2_AI_4STATE_EVAL_BC178.json"
+        },
+        "tier_2_in_process_warm_wave2b": {
+          "p50_ms": 12.04,
+          "p95_ms": 30.81,
+          "source": "W2_AI_4STATE_EVAL_BC178.json"
+        },
+        "tier_3_waitress_e2e_http_cold_wave3a": {
+          "p50_ms": 1681.06,
+          "p95_ms": 1876.32
+        },
+        "tier_3_waitress_e2e_http_warm_wave3a": {
+          "p50_ms": 42.27,
+          "p95_ms": 307.77
+        },
+        "separation_note": "Cold cache latency reflects full MariaDB catalog load + vector index build upon cold start or explicit /api/cache/invalidate; warm cache latency reflects steady-state Waitress HTTP/TCP serving over cached catalog with live MySQL availability/price checks."
+      },
+      "h07_outlier_isolation_note": {
+        "h07_mean_ms": 351.43,
+        "non_h07_13_scenarios_mean_min_ms": 19.68,
+        "non_h07_13_scenarios_mean_max_ms": 81.02,
+        "root_cause": "H07 triggers multi-axis zero-result counterfactual relaxation running multiple sequential unpooled MySQL queries on localhost; all 13 non-H07 scenarios remain well under <150ms."
+      }
+    }
+  },
+  "deliverable_4_unified_12_explain_suite": {
+    "suite_name": "BC178_UNIFIED_12_QUERY_EXPLAIN_SUITE",
+    "reconciles_bc177_6_vs_8_permanently": true,
+    "reconciliation_note": "Permanently unifies BC177's inconsistent 3/3, 6/6 (W2_BOOKING_PERF_PROOF), and 8/8 (sql_and_perf_reconciliation) EXPLAIN suites into ONE canonical 12-query suite (Q01-Q06 Core Booking/Inventory/Price/Hold/PMS + Q07-Q12 Catalog/Bed-Batch/41-Landmark/Image-Gov/Support-Ticket/Security-Audit). Reports 3 explicit metrics: indexed_ratio, zero_unintended_large_full_table_scan, and filesort_count.",
+    "summary": {
+      "total_queries": 12,
+      "indexed_gate_passed_count": 12,
+      "indexed_ratio": "12/12",
+      "live_optimizer_key_non_null_count": 11,
+      "empty_zero_row_pms_tables_schema_verified": 1,
+      "zero_unintended_large_full_table_scan": true,
+      "unintended_large_full_table_scan_count": 0,
+      "filesort_count": 1
+    },
+    "plans": [
+      {
+        "id": "Q01",
+        "group": "Core Booking & Operations (Q01-Q06)",
+        "name": "Q01_datphong_hotel_status_created",
+        "table_primary": "DATPHONG",
+        "expected_index": "idx_dp_ks_status_created",
+        "purpose": "Hotel Admin booking queue filtered by hotel, status, ordered by created date",
+        "sql": "SELECT Ma_Dat_Phong, Ma_Don_Dat_Phong, Trang_Thai_Dat_Phong, Ngay_Nhan_Phong, Ngay_Tra_Phong, Tong_Tien FROM DATPHONG WHERE Ma_Khach_San = 1 AND Trang_Thai_Dat_Phong = 'da_xac_nhan' ORDER BY Ngay_Tao DESC LIMIT 20",
+        "tabular_explain": [
+          {
+            "table": "DATPHONG",
+            "type": "ref",
+            "possible_keys": "fk_datphong_khachsan,idx_dp_status_hold_exp,idx_dp_ks_status_created",
+            "key": "idx_dp_ks_status_created",
+            "key_len": "6",
+            "ref": "const,const",
+            "rows": 1,
+            "Extra": "Using where"
+          }
+        ],
+        "live_optimizer_key_non_null": true,
+        "indexed_gate_pass": true,
+        "uses_filesort": false,
+        "unintended_large_full_scan": false,
+        "empty_or_tiny_table_note": null,
+        "force_index_proof": null
+      },
+      {
+        "id": "Q02",
+        "group": "Core Booking & Operations (Q01-Q06)",
+        "name": "Q02_phong_ton_availability_range",
+        "table_primary": "PHONG_TON",
+        "expected_index": "uk_phongton_loaiphong_ngay",
+        "purpose": "Multi-night room inventory check across date range via uk_phongton_loaiphong_ngay",
+        "sql": "SELECT Ma_Loai_Phong, Ngay_Luu_Tru, Tong_So_Phong, So_Phong_Da_Dat, So_Phong_Giu_Cho, So_Phong_Bao_Tri, Dung_Ban FROM PHONG_TON WHERE Ma_Loai_Phong = 607 AND Ngay_Luu_Tru >= '2026-12-20' AND Ngay_Luu_Tru < '2026-12-25'",
+        "tabular_explain": [
+          {
+            "table": "PHONG_TON",
+            "type": "range",
+            "possible_keys": "uk_phongton_loaiphong_ngay,idx_pt_date_room",
+            "key": "uk_phongton_loaiphong_ngay",
+            "key_len": "7",
+            "ref": null,
+            "rows": 5,
+            "Extra": "Using index condition"
+          }
+        ],
+        "live_optimizer_key_non_null": true,
+        "indexed_gate_pass": true,
+        "uses_filesort": false,
+        "unintended_large_full_scan": false,
+        "empty_or_tiny_table_note": null,
+        "force_index_proof": null
+      },
+      {
+        "id": "Q03",
+        "group": "Core Booking & Operations (Q01-Q06)",
+        "name": "Q03_gia_phong_nightly_rate_lookup",
+        "table_primary": "GIA_PHONG",
+        "expected_index": "idx_gp_room_date_status",
+        "purpose": "Active nightly rate calculation across stay window via uk_giaphong_lp_ngay / idx_gp_room_date_status",
+        "sql": "SELECT Ma_Loai_Phong, Ngay_Ap_Dung, Gia_Moi_Dem, Gia_Khuyen_Mai, Trang_Thai FROM GIA_PHONG WHERE Ma_Loai_Phong = 607 AND Ngay_Ap_Dung >= '2026-12-20' AND Ngay_Ap_Dung < '2026-12-25' AND Trang_Thai = 'active'",
+        "tabular_explain": [
+          {
+            "table": "GIA_PHONG",
+            "type": "range",
+            "possible_keys": "uk_giaphong_lp_ngay,idx_gp_date_status,idx_gp_room_date_status",
+            "key": "uk_giaphong_lp_ngay",
+            "key_len": "7",
+            "ref": null,
+            "rows": 5,
+            "Extra": "Using index condition; Using where"
+          }
+        ],
+        "live_optimizer_key_non_null": true,
+        "indexed_gate_pass": true,
+        "uses_filesort": false,
+        "unintended_large_full_scan": false,
+        "empty_or_tiny_table_note": null,
+        "force_index_proof": null
+      },
+      {
+        "id": "Q04",
+        "group": "Core Booking & Operations (Q01-Q06)",
+        "name": "Q04_hold_release_expired_scan",
+        "table_primary": "DATPHONG",
+        "expected_index": "idx_dp_status_hold_exp",
+        "purpose": "Scheduler BookingOne_ReleaseExpiredHolds scanning expired cho_xac_nhan holds via idx_dp_status_hold_exp",
+        "sql": "SELECT Ma_Dat_Phong, Ma_Don_Dat_Phong, Thoi_Han_Giu_Cho FROM DATPHONG WHERE Trang_Thai_Dat_Phong = 'cho_xac_nhan' AND Thoi_Han_Giu_Cho IS NOT NULL AND Thoi_Han_Giu_Cho <= NOW() ORDER BY Thoi_Han_Giu_Cho ASC LIMIT 50",
+        "tabular_explain": [
+          {
+            "table": "DATPHONG",
+            "type": "range",
+            "possible_keys": "idx_dp_status_hold_exp",
+            "key": "idx_dp_status_hold_exp",
+            "key_len": "8",
+            "ref": null,
+            "rows": 1,
+            "Extra": "Using index condition"
+          }
+        ],
+        "live_optimizer_key_non_null": true,
+        "indexed_gate_pass": true,
+        "uses_filesort": false,
+        "unintended_large_full_scan": false,
+        "empty_or_tiny_table_note": null,
+        "force_index_proof": null
+      },
+      {
+        "id": "Q05",
+        "group": "Core Booking & Operations (Q01-Q06)",
+        "name": "Q05_phan_phong_luutru_overlap_check",
+        "table_primary": "PHAN_PHONG_LUUTRU",
+        "expected_index": "idx_ppl_phong_active",
+        "purpose": "PMS physical room conflict/double-assignment check joining DATPHONG dates via idx_ppl_phong_active",
+        "sql": "SELECT ppl.Ma_Phan_Phong, ppl.Ma_Dat_Phong, ppl.Ma_Phong, ppl.Trang_Thai, dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong FROM PHAN_PHONG_LUUTRU ppl INNER JOIN DATPHONG dp ON dp.Ma_Dat_Phong = ppl.Ma_Dat_Phong WHERE ppl.Ma_Phong = 1 AND ppl.Trang_Thai IN ('dang_gan', 'dang_o') AND dp.Ngay_Nhan_Phong < '2026-12-25' AND dp.Ngay_Tra_Phong > '2026-12-20'",
+        "tabular_explain": [
+          {
+            "table": "ppl",
+            "type": "ALL",
+            "possible_keys": "idx_ppl_booking,idx_ppl_phong_active",
+            "key": null,
+            "key_len": null,
+            "ref": null,
+            "rows": 1,
+            "Extra": "Using where"
+          },
+          {
+            "table": "dp",
+            "type": "eq_ref",
+            "possible_keys": "PRIMARY",
+            "key": "PRIMARY",
+            "key_len": "4",
+            "ref": "ql_datphongkhachsan.ppl.Ma_Dat_Phong",
+            "rows": 1,
+            "Extra": "Using where"
+          }
+        ],
+        "live_optimizer_key_non_null": false,
+        "indexed_gate_pass": true,
+        "uses_filesort": false,
+        "unintended_large_full_scan": false,
+        "empty_or_tiny_table_note": "Table PHAN_PHONG_LUUTRU has 0 live rows (BC178 zero-synthetic-room policy); MariaDB 10.4 optimizer short-circuits empty tables with type=ALL. Schema index 'idx_ppl_phong_active' verified via SHOW INDEX & FORCE INDEX.",
+        "force_index_proof": {
+          "expected_index": "idx_ppl_phong_active",
+          "index_columns": [
+            "Ma_Phong",
+            "Trang_Thai"
+          ],
+          "live_rows": 0,
+          "force_index_plan": [
+            {
+              "table": "ppl",
+              "type": "range",
+              "possible_keys": "idx_ppl_phong_active",
+              "key": "idx_ppl_phong_active",
+              "rows": 1,
+              "Extra": "Using index condition"
+            },
+            {
+              "table": "dp",
+              "type": "eq_ref",
+              "possible_keys": "PRIMARY",
+              "key": "PRIMARY",
+              "rows": 1,
+              "Extra": "Using where"
+            }
+          ]
+        }
+      },
+      {
+        "id": "Q06",
+        "group": "Core Booking & Operations (Q01-Q06)",
+        "name": "Q06_phong_bao_tri_lich_conflict",
+        "table_primary": "PHONG_BAO_TRI_LICH",
+        "expected_index": "idx_pbt_phong_dates",
+        "purpose": "PMS physical room maintenance overlap guard via idx_pbt_phong_dates",
+        "sql": "SELECT Ma_Khoa_Bao_Tri, Ma_Phong, Tu_Ngay, Den_Ngay, Trang_Thai FROM PHONG_BAO_TRI_LICH WHERE Ma_Phong = 1 AND Trang_Thai = 'active' AND Tu_Ngay <= '2026-12-25' AND Den_Ngay >= '2026-12-20'",
+        "tabular_explain": [
+          {
+            "table": "PHONG_BAO_TRI_LICH",
+            "type": "ref",
+            "possible_keys": "idx_pbt_phong_dates",
+            "key": "idx_pbt_phong_dates",
+            "key_len": "5",
+            "ref": "const,const",
+            "rows": 1,
+            "Extra": "Using where; Using index"
+          }
+        ],
+        "live_optimizer_key_non_null": true,
+        "indexed_gate_pass": true,
+        "uses_filesort": false,
+        "unintended_large_full_scan": false,
+        "empty_or_tiny_table_note": null,
+        "force_index_proof": {
+          "expected_index": "idx_pbt_phong_dates",
+          "index_columns": [
+            "Ma_Phong",
+            "Trang_Thai",
+            "Tu_Ngay",
+            "Den_Ngay"
+          ],
+          "live_rows": 0,
+          "force_index_plan": [
+            {
+              "table": "PHONG_BAO_TRI_LICH",
+              "type": "ref",
+              "possible_keys": "idx_pbt_phong_dates",
+              "key": "idx_pbt_phong_dates",
+              "rows": 1,
+              "Extra": "Using where; Using index"
+            }
+          ]
+        }
+      },
+      {
+        "id": "Q07",
+        "group": "Public Catalog, AI & Governance (Q07-Q12)",
+        "name": "Q07_khachsan_public_catalog_city_search",
+        "table_primary": "KHACHSAN",
+        "expected_index": "idx_ks_public_status_city",
+        "purpose": "Public hotel catalog search by visibility, active status & city via idx_ks_public_status_city",
+        "sql": "SELECT Ma_Khach_San, Ten_Khach_San, So_Sao, Diem_Danh_Gia, Vi_Do, Kinh_Do FROM KHACHSAN WHERE An_Danh_Muc_Chinh = 0 AND Trang_Thai = 'active' AND Ma_Tinh_Thanh = 1 ORDER BY So_Sao DESC LIMIT 24",
+        "tabular_explain": [
+          {
+            "table": "KHACHSAN",
+            "type": "ref",
+            "possible_keys": "fk_khachsan_tinhthanh,idx_ks_public_status_city,idx_ks_public_coord,idx_ks_public_status_rank",
+            "key": "idx_ks_public_status_city",
+            "key_len": "7",
+            "ref": "const,const,const",
+            "rows": 2,
+            "Extra": "Using where"
+          }
+        ],
+        "live_optimizer_key_non_null": true,
+        "indexed_gate_pass": true,
+        "uses_filesort": false,
+        "unintended_large_full_scan": false,
+        "empty_or_tiny_table_note": null,
+        "force_index_proof": null
+      },
+      {
+        "id": "Q08",
+        "group": "Public Catalog, AI & Governance (Q07-Q12)",
+        "name": "Q08_loai_phong_and_bed_batch_lookup",
+        "table_primary": "LOAI_PHONG + loai_phong_giuong",
+        "expected_index": "idx_lp_ks_status_adults_id + idx_lpg_loai_phong",
+        "purpose": "Batched room + structured bed lookup for hotel detail & N+1-free alternative cards",
+        "sql": "SELECT lp.Ma_Loai_Phong, lp.Ten_Loai_Phong, lp.So_Nguoi_Lon_Toi_Da, lp.Tong_Suc_Chua_Toi_Da, lpg.Ma_Loai_Giuong, lpg.So_Luong_Giuong, lpg.Nhom_Cau_Hinh FROM LOAI_PHONG lp LEFT JOIN loai_phong_giuong lpg ON lpg.Ma_Loai_Phong = lp.Ma_Loai_Phong WHERE lp.Ma_Khach_San IN (1, 2, 3, 4) AND lp.Trang_Thai = 'active' ORDER BY lp.So_Nguoi_Lon_Toi_Da ASC, lp.Ma_Loai_Phong ASC",
+        "tabular_explain": [
+          {
+            "table": "lp",
+            "type": "range",
+            "possible_keys": "fk_loaiphong_khachsan,idx_lp_ks_status,idx_lp_ks_status_hang_cap,idx_lp_ks_status_adults_id,idx_lp_ks_ten_phong",
+            "key": "fk_loaiphong_khachsan",
+            "key_len": "4",
+            "ref": null,
+            "rows": 12,
+            "Extra": "Using index condition; Using where; Using filesort"
+          },
+          {
+            "table": "lpg",
+            "type": "ref",
+            "possible_keys": "uq_lpg_room_group_bed_zone,idx_lpg_loai_phong",
+            "key": "uq_lpg_room_group_bed_zone",
+            "key_len": "4",
+            "ref": "ql_datphongkhachsan.lp.Ma_Loai_Phong",
+            "rows": 1,
+            "Extra": ""
+          }
+        ],
+        "live_optimizer_key_non_null": true,
+        "indexed_gate_pass": true,
+        "uses_filesort": true,
+        "unintended_large_full_scan": false,
+        "empty_or_tiny_table_note": null,
+        "force_index_proof": null
+      },
+      {
+        "id": "Q09",
+        "group": "Public Catalog, AI & Governance (Q07-Q12)",
+        "name": "Q09_dia_danh_du_lich_41_landmark_lookup",
+        "table_primary": "DIA_DANH_DU_LICH",
+        "expected_index": "idx_dddl_tinh_status",
+        "purpose": "41-landmark spatial lookup by province/status/priority via idx_dddl_tinh_status",
+        "sql": "SELECT Ma_Dia_Danh, Ten_Dia_Danh, Slug, Vi_Do, Kinh_Do, Ban_Kinh_Mac_Dinh_Km FROM DIA_DANH_DU_LICH WHERE Ma_Tinh_Thanh = 1 AND Trang_Thai = 'active' ORDER BY Uu_Tien_Hien_Thi DESC",
+        "tabular_explain": [
+          {
+            "table": "DIA_DANH_DU_LICH",
+            "type": "ref",
+            "possible_keys": "idx_dddl_tinh_status",
+            "key": "idx_dddl_tinh_status",
+            "key_len": "5",
+            "ref": "const,const",
+            "rows": 8,
+            "Extra": "Using where"
+          }
+        ],
+        "live_optimizer_key_non_null": true,
+        "indexed_gate_pass": true,
+        "uses_filesort": false,
+        "unintended_large_full_scan": false,
+        "empty_or_tiny_table_note": null,
+        "force_index_proof": null
+      },
+      {
+        "id": "Q10",
+        "group": "Public Catalog, AI & Governance (Q07-Q12)",
+        "name": "Q10_quan_tri_ban_quyen_anh_governance",
+        "table_primary": "QUAN_TRI_BAN_QUYEN_ANH",
+        "expected_index": "idx_qtbqa_status",
+        "purpose": "Admin image rights governance filter by copyright status & commercial flag via idx_qtbqa_status",
+        "sql": "SELECT Ma_Ban_Quyen, Duong_Dan_Anh, Phan_Loai_Phap_Y, Trang_Thai_Ban_Quyen, Da_Xac_Minh_Thuong_Mai FROM QUAN_TRI_BAN_QUYEN_ANH WHERE Trang_Thai_Ban_Quyen = 'cc_attribution_required' AND Da_Xac_Minh_Thuong_Mai = 0 LIMIT 50",
+        "tabular_explain": [
+          {
+            "table": "QUAN_TRI_BAN_QUYEN_ANH",
+            "type": "ref",
+            "possible_keys": "idx_qtbqa_status",
+            "key": "idx_qtbqa_status",
+            "key_len": "2",
+            "ref": "const,const",
+            "rows": 404,
+            "Extra": "Using index condition"
+          }
+        ],
+        "live_optimizer_key_non_null": true,
+        "indexed_gate_pass": true,
+        "uses_filesort": false,
+        "unintended_large_full_scan": false,
+        "empty_or_tiny_table_note": null,
+        "force_index_proof": null
+      },
+      {
+        "id": "Q11",
+        "group": "Public Catalog, AI & Governance (Q07-Q12)",
+        "name": "Q11_lien_he_hotro_category_priority_filter",
+        "table_primary": "LIEN_HE_HOTRO",
+        "expected_index": "idx_lhht_phanloai_uutien",
+        "purpose": "Support ticket triage queue filtered by Phan_Loai & Muc_Do_Uu_Tien using new Wave 2B index idx_lhht_phanloai_uutien",
+        "sql": "SELECT Ma_Lien_He, Ma_Ticket, Phan_Loai, Muc_Do_Uu_Tien, Trang_Thai, Ngay_Tao FROM LIEN_HE_HOTRO WHERE Phan_Loai = 'chung' AND Muc_Do_Uu_Tien = 'trung_binh'",
+        "tabular_explain": [
+          {
+            "table": "LIEN_HE_HOTRO",
+            "type": "ref",
+            "possible_keys": "idx_lhht_phanloai_uutien",
+            "key": "idx_lhht_phanloai_uutien",
+            "key_len": "203",
+            "ref": "const,const",
+            "rows": 2,
+            "Extra": "Using index condition"
+          }
+        ],
+        "live_optimizer_key_non_null": true,
+        "indexed_gate_pass": true,
+        "uses_filesort": false,
+        "unintended_large_full_scan": false,
+        "empty_or_tiny_table_note": null,
+        "force_index_proof": {
+          "expected_index": "idx_lhht_phanloai_uutien",
+          "index_columns": [
+            "Phan_Loai",
+            "Muc_Do_Uu_Tien",
+            "Trang_Thai"
+          ],
+          "live_rows": 2,
+          "force_index_plan": [
+            {
+              "table": "LIEN_HE_HOTRO",
+              "type": "ref",
+              "possible_keys": "idx_lhht_phanloai_uutien",
+              "key": "idx_lhht_phanloai_uutien",
+              "rows": 2,
+              "Extra": "Using index condition"
+            }
+          ]
+        }
+      },
+      {
+        "id": "Q12",
+        "group": "Public Catalog, AI & Governance (Q07-Q12)",
+        "name": "Q12_security_audit_log_feed",
+        "table_primary": "SECURITY_AUDIT_LOG",
+        "expected_index": "PRIMARY",
+        "purpose": "Admin he-thong/index.php:L618-626 latest 25 security audit log feed with user join via PRIMARY backwards index scan (0 filesort)",
+        "sql": "SELECT sal.Ma_Log, sal.Thoi_Gian, sal.Loai_Su_Kien, sal.Muc_Do, sal.Ma_Nguoi_Dung, u.Ho_Ten FROM SECURITY_AUDIT_LOG sal LEFT JOIN NGUOIDUNG u ON u.Ma_Nguoi_Dung = sal.Ma_Nguoi_Dung ORDER BY sal.Ma_Log DESC LIMIT 25",
+        "tabular_explain": [
+          {
+            "table": "sal",
+            "type": "index",
+            "possible_keys": null,
+            "key": "PRIMARY",
+            "key_len": "4",
+            "ref": null,
+            "rows": 25,
+            "Extra": ""
+          },
+          {
+            "table": "u",
+            "type": "eq_ref",
+            "possible_keys": "PRIMARY",
+            "key": "PRIMARY",
+            "key_len": "4",
+            "ref": "ql_datphongkhachsan.sal.Ma_Nguoi_Dung",
+            "rows": 1,
+            "Extra": "Using where"
+          }
+        ],
+        "live_optimizer_key_non_null": true,
+        "indexed_gate_pass": true,
+        "uses_filesort": false,
+        "unintended_large_full_scan": false,
+        "empty_or_tiny_table_note": null,
+        "force_index_proof": null
+      }
+    ]
+  },
+  "deliverable_5_bounded_localhost_load_test": {
+    "scope_disclaimer": "Bounded Localhost Ramp (5 -> 15 -> 30 CCU on XAMPP Windows Apache/MariaDB/Waitress dev host) — NOT equivalent to off-host 50–200 CCU Staging/Production k6 soak test.",
+    "read_only_routes_only": true,
+    "zero_db_writes_by_load_test": true,
+    "preflight_all_200": true,
+    "preflight_results": [
+      {
+        "id": "php_index",
+        "status": 200,
+        "bytes": 221231,
+        "ms": 1834.76
+      },
+      {
+        "id": "php_tim_kiem_4a",
+        "status": 200,
+        "bytes": 379888,
+        "ms": 284.75
+      },
+      {
+        "id": "php_detail_ks1",
+        "status": 200,
+        "bytes": 174182,
+        "ms": 202.54
+      },
+      {
+        "id": "php_khach_san",
+        "status": 200,
+        "bytes": 380948,
+        "ms": 336.24
+      },
+      {
+        "id": "php_ajax_dest",
+        "status": 200,
+        "bytes": 6789,
+        "ms": 55.22
+      },
+      {
+        "id": "ai_recommend",
+        "status": 200,
+        "bytes": 16696,
+        "ms": 28.27
+      }
+    ],
+    "guardrails": {
+      "max_5xx_rate_pct": 5.0,
+      "max_stage_p95_ms": 5000.0,
+      "max_mariadb_threads_connected_ratio": 0.7,
+      "max_mariadb_threads_connected_limit": 105,
+      "request_timeout_sec": 8.0
+    },
+    "ramp_completed_all_3_stages": true,
+    "ramp_aborted": false,
+    "ramp_abort_reason": null,
+    "total_requests_all_stages": 1142,
+    "total_5xx_all_stages": 0,
+    "total_4xx_all_stages": 0,
+    "total_net_err_all_stages": 0,
+    "runtime_php_errors_log_lines_before": 1346,
+    "runtime_php_errors_log_lines_after": 1346,
+    "runtime_php_errors_log_total_delta": 0,
+    "stages": [
+      {
+        "stage": 1,
+        "name": "Stage 1: 5 CCU (10s)",
+        "ccu": 5,
+        "configured_duration_sec": 10,
+        "actual_duration_sec": 10.31,
+        "total_requests": 233,
+        "rps": 22.61,
+        "http_status_distribution": {
+          "200": 233
+        },
+        "errors": {
+          "4xx_count": 0,
+          "4xx_rate_pct": 0.0,
+          "5xx_count": 0,
+          "5xx_rate_pct": 0.0,
+          "network_timeout_count": 0,
+          "network_timeout_rate_pct": 0.0
+        },
+        "latency_overall_ms": {
+          "n": 233,
+          "min_ms": 13.52,
+          "p50_ms": 198.77,
+          "p95_ms": 501.24,
+          "p99_ms": 585.56,
+          "mean_ms": 218.67,
+          "max_ms": 753.86
+        },
+        "latency_php_routes_ms": {
+          "n": 179,
+          "min_ms": 36.24,
+          "p50_ms": 241.67,
+          "p95_ms": 537.82,
+          "p99_ms": 612.91,
+          "mean_ms": 271.51,
+          "max_ms": 753.86
+        },
+        "latency_ai_recommend_ms": {
+          "n": 54,
+          "min_ms": 13.52,
+          "p50_ms": 39.62,
+          "p95_ms": 81.01,
+          "p99_ms": 96.23,
+          "mean_ms": 43.5,
+          "max_ms": 98.95
+        },
+        "per_route_latency_ms": {
+          "ai_recommend": {
+            "n": 54,
+            "min_ms": 13.52,
+            "p50_ms": 39.62,
+            "p95_ms": 81.01,
+            "p99_ms": 96.23,
+            "mean_ms": 43.5,
+            "max_ms": 98.95,
+            "errors": 0
+          },
+          "php_ajax_dest": {
+            "n": 19,
+            "min_ms": 36.24,
+            "p50_ms": 41.86,
+            "p95_ms": 110.31,
+            "p99_ms": 115.88,
+            "mean_ms": 55.79,
+            "max_ms": 117.27,
+            "errors": 0
+          },
+          "php_detail_ks1": {
+            "n": 47,
+            "min_ms": 166.94,
+            "p50_ms": 246.9,
+            "p95_ms": 510.19,
+            "p99_ms": 671.74,
+            "mean_ms": 273.83,
+            "max_ms": 753.86,
+            "errors": 0
+          },
+          "php_index": {
+            "n": 56,
+            "min_ms": 132.42,
+            "p50_ms": 179.56,
+            "p95_ms": 286.26,
+            "p99_ms": 420.27,
+            "mean_ms": 190.59,
+            "max_ms": 443.73,
+            "errors": 0
+          },
+          "php_khach_san": {
+            "n": 30,
+            "min_ms": 316.11,
+            "p50_ms": 393.31,
+            "p95_ms": 536.67,
+            "p99_ms": 580.88,
+            "mean_ms": 408.6,
+            "max_ms": 590.38,
+            "errors": 0
+          },
+          "php_tim_kiem_4a": {
+            "n": 27,
+            "min_ms": 307.58,
+            "p50_ms": 416.19,
+            "p95_ms": 564.4,
+            "p99_ms": 659.92,
+            "mean_ms": 434.79,
+            "max_ms": 692.77,
+            "errors": 0
+          }
+        },
+        "mariadb_telemetry": {
+          "max_connections": 151,
+          "abort_threshold_70pct": 105,
+          "peak_threads_connected": 6,
+          "peak_threads_running": 10,
+          "max_used_connections_server_lifetime": 6,
+          "questions_delta": 8082,
+          "slow_queries_delta": 0,
+          "aborted_connects_delta": 0,
+          "innodb_row_lock_waits_delta": 0,
+          "innodb_buffer_pool_hit_rate_cumulative_pct": 99.9984,
+          "innodb_buffer_pool_hit_rate_stage_delta_pct": 100.0,
+          "monitor_samples": 12
+        },
+        "process_memory_snapshot": {
+          "httpd": {
+            "process_count": 2,
+            "rss_mb": 126
+          },
+          "mysqld": {
+            "process_count": 1,
+            "rss_mb": 62.4
+          },
+          "python": {
+            "process_count": 3,
+            "rss_mb": 279.3
+          }
+        },
+        "php_errors_log_delta_lines": 0,
+        "guardrail_abort_triggered": false,
+        "guardrail_abort_reasons": []
+      },
+      {
+        "stage": 2,
+        "name": "Stage 2: 15 CCU (15s)",
+        "ccu": 15,
+        "configured_duration_sec": 15,
+        "actual_duration_sec": 15.51,
+        "total_requests": 427,
+        "rps": 27.53,
+        "http_status_distribution": {
+          "200": 427
+        },
+        "errors": {
+          "4xx_count": 0,
+          "4xx_rate_pct": 0.0,
+          "5xx_count": 0,
+          "5xx_rate_pct": 0.0,
+          "network_timeout_count": 0,
+          "network_timeout_rate_pct": 0.0
+        },
+        "latency_overall_ms": {
+          "n": 427,
+          "min_ms": 19.0,
+          "p50_ms": 590.23,
+          "p95_ms": 1168.82,
+          "p99_ms": 1387.67,
+          "mean_ms": 534.62,
+          "max_ms": 1627.59
+        },
+        "latency_php_routes_ms": {
+          "n": 341,
+          "min_ms": 37.71,
+          "p50_ms": 658.61,
+          "p95_ms": 1219.94,
+          "p99_ms": 1403.85,
+          "mean_ms": 636.35,
+          "max_ms": 1627.59
+        },
+        "latency_ai_recommend_ms": {
+          "n": 86,
+          "min_ms": 19.0,
+          "p50_ms": 107.62,
+          "p95_ms": 295.74,
+          "p99_ms": 415.74,
+          "mean_ms": 131.24,
+          "max_ms": 464.05
+        },
+        "per_route_latency_ms": {
+          "ai_recommend": {
+            "n": 86,
+            "min_ms": 19.0,
+            "p50_ms": 107.62,
+            "p95_ms": 295.74,
+            "p99_ms": 415.74,
+            "mean_ms": 131.24,
+            "max_ms": 464.05,
+            "errors": 0
+          },
+          "php_ajax_dest": {
+            "n": 44,
+            "min_ms": 37.71,
+            "p50_ms": 54.42,
+            "p95_ms": 106.96,
+            "p99_ms": 160.6,
+            "mean_ms": 63.74,
+            "max_ms": 176.36,
+            "errors": 0
+          },
+          "php_detail_ks1": {
+            "n": 87,
+            "min_ms": 566.64,
+            "p50_ms": 830.42,
+            "p95_ms": 1348.97,
+            "p99_ms": 1487.68,
+            "mean_ms": 910.72,
+            "max_ms": 1627.59,
+            "errors": 0
+          },
+          "php_index": {
+            "n": 77,
+            "min_ms": 284.09,
+            "p50_ms": 450.98,
+            "p95_ms": 818.59,
+            "p99_ms": 882.42,
+            "mean_ms": 487.43,
+            "max_ms": 930.26,
+            "errors": 0
+          },
+          "php_khach_san": {
+            "n": 61,
+            "min_ms": 544.05,
+            "p50_ms": 664.82,
+            "p95_ms": 907.43,
+            "p99_ms": 1063.31,
+            "mean_ms": 697.23,
+            "max_ms": 1154.2,
+            "errors": 0
+          },
+          "php_tim_kiem_4a": {
+            "n": 72,
+            "min_ms": 510.4,
+            "p50_ms": 684.26,
+            "p95_ms": 1162.07,
+            "p99_ms": 1357.08,
+            "mean_ms": 762.42,
+            "max_ms": 1398.9,
+            "errors": 0
+          }
+        },
+        "mariadb_telemetry": {
+          "max_connections": 151,
+          "abort_threshold_70pct": 105,
+          "peak_threads_connected": 16,
+          "peak_threads_running": 11,
+          "max_used_connections_server_lifetime": 17,
+          "questions_delta": 16501,
+          "slow_queries_delta": 0,
+          "aborted_connects_delta": 0,
+          "innodb_row_lock_waits_delta": 0,
+          "innodb_buffer_pool_hit_rate_cumulative_pct": 99.9985,
+          "innodb_buffer_pool_hit_rate_stage_delta_pct": 100.0,
+          "monitor_samples": 17
+        },
+        "process_memory_snapshot": {
+          "httpd": {
+            "process_count": 2,
+            "rss_mb": 209.3
+          },
+          "mysqld": {
+            "process_count": 1,
+            "rss_mb": 75.6
+          },
+          "python": {
+            "process_count": 2,
+            "rss_mb": 233.6
+          }
+        },
+        "php_errors_log_delta_lines": 0,
+        "guardrail_abort_triggered": false,
+        "guardrail_abort_reasons": []
+      },
+      {
+        "stage": 3,
+        "name": "Stage 3: 30 CCU (15s)",
+        "ccu": 30,
+        "configured_duration_sec": 15,
+        "actual_duration_sec": 15.83,
+        "total_requests": 482,
+        "rps": 30.44,
+        "http_status_distribution": {
+          "200": 482
+        },
+        "errors": {
+          "4xx_count": 0,
+          "4xx_rate_pct": 0.0,
+          "5xx_count": 0,
+          "5xx_rate_pct": 0.0,
+          "network_timeout_count": 0,
+          "network_timeout_rate_pct": 0.0
+        },
+        "latency_overall_ms": {
+          "n": 482,
+          "min_ms": 35.25,
+          "p50_ms": 1054.96,
+          "p95_ms": 2109.12,
+          "p99_ms": 2358.09,
+          "mean_ms": 954.64,
+          "max_ms": 2507.13
+        },
+        "latency_php_routes_ms": {
+          "n": 376,
+          "min_ms": 36.93,
+          "p50_ms": 1179.29,
+          "p95_ms": 2171.39,
+          "p99_ms": 2378.53,
+          "mean_ms": 1151.94,
+          "max_ms": 2507.13
+        },
+        "latency_ai_recommend_ms": {
+          "n": 106,
+          "min_ms": 35.25,
+          "p50_ms": 134.42,
+          "p95_ms": 828.85,
+          "p99_ms": 1039.6,
+          "mean_ms": 254.78,
+          "max_ms": 1387.46
+        },
+        "per_route_latency_ms": {
+          "ai_recommend": {
+            "n": 106,
+            "min_ms": 35.25,
+            "p50_ms": 134.42,
+            "p95_ms": 828.85,
+            "p99_ms": 1039.6,
+            "mean_ms": 254.78,
+            "max_ms": 1387.46,
+            "errors": 0
+          },
+          "php_ajax_dest": {
+            "n": 57,
+            "min_ms": 36.93,
+            "p50_ms": 51.57,
+            "p95_ms": 128.97,
+            "p99_ms": 152.05,
+            "mean_ms": 61.31,
+            "max_ms": 152.1,
+            "errors": 0
+          },
+          "php_detail_ks1": {
+            "n": 85,
+            "min_ms": 845.44,
+            "p50_ms": 1890.17,
+            "p95_ms": 2373.31,
+            "p99_ms": 2478.37,
+            "mean_ms": 1862.9,
+            "max_ms": 2507.13,
+            "errors": 0
+          },
+          "php_index": {
+            "n": 89,
+            "min_ms": 528.35,
+            "p50_ms": 945.96,
+            "p95_ms": 1284.43,
+            "p99_ms": 1388.14,
+            "mean_ms": 955.9,
+            "max_ms": 1560.88,
+            "errors": 0
+          },
+          "php_khach_san": {
+            "n": 85,
+            "min_ms": 883.9,
+            "p50_ms": 1278.42,
+            "p95_ms": 1597.0,
+            "p99_ms": 1670.46,
+            "mean_ms": 1293.94,
+            "max_ms": 1679.63,
+            "errors": 0
+          },
+          "php_tim_kiem_4a": {
+            "n": 60,
+            "min_ms": 999.33,
+            "p50_ms": 1234.22,
+            "p95_ms": 1557.7,
+            "p99_ms": 1635.8,
+            "mean_ms": 1270.48,
+            "max_ms": 1736.85,
+            "errors": 0
+          }
+        },
+        "mariadb_telemetry": {
+          "max_connections": 151,
+          "abort_threshold_70pct": 105,
+          "peak_threads_connected": 31,
+          "peak_threads_running": 12,
+          "max_used_connections_server_lifetime": 31,
+          "questions_delta": 17115,
+          "slow_queries_delta": 1,
+          "aborted_connects_delta": 0,
+          "innodb_row_lock_waits_delta": 0,
+          "innodb_buffer_pool_hit_rate_cumulative_pct": 99.9986,
+          "innodb_buffer_pool_hit_rate_stage_delta_pct": 100.0,
+          "monitor_samples": 17
+        },
+        "process_memory_snapshot": {
+          "httpd": {
+            "process_count": 2,
+            "rss_mb": 261.3
+          },
+          "mysqld": {
+            "process_count": 1,
+            "rss_mb": 76.1
+          },
+          "python": {
+            "process_count": 2,
+            "rss_mb": 237.4
+          }
+        },
+        "php_errors_log_delta_lines": 0,
+        "guardrail_abort_triggered": false,
+        "guardrail_abort_reasons": []
+      }
+    ]
+  },
+  "deliverable_6_schedulers_and_aes256_gcm_decrypt": {
+    "windows_scheduled_tasks": [
+      {
+        "task_name": "BookingOne_ExtendRollingCalendar",
+        "state": "Ready",
+        "logon_type": "Interactive",
+        "run_level": "Limited",
+        "last_task_result": 0,
+        "last_run_time": "2026-12-07T02:15:01+07:00",
+        "next_run_time": "2026-12-08T02:15:00+07:00",
+        "number_of_missed_runs": 0
+      },
+      {
+        "task_name": "BookingOne_ReleaseExpiredHolds",
+        "state": "Ready",
+        "logon_type": "Interactive",
+        "run_level": "Limited",
+        "last_task_result": 0,
+        "last_run_time": "2026-12-07T21:53:01+07:00",
+        "next_run_time": "2026-12-07T21:58:00+07:00",
+        "number_of_missed_runs": 0
+      },
+      {
+        "task_name": "BookingOne_DailyBackup",
+        "state": "Ready",
+        "logon_type": "Interactive",
+        "run_level": "Limited",
+        "last_task_result": 0,
+        "last_run_time": "2026-12-07T03:00:01+07:00",
+        "next_run_time": "2026-12-08T03:00:00+07:00",
+        "number_of_missed_runs": 0
+      },
+      {
+        "task_name": "BookingOne_ProcessEmailQueue",
+        "state": "Ready",
+        "logon_type": "Interactive",
+        "run_level": "Limited",
+        "last_task_result": 0,
+        "last_run_time": "2026-12-07T21:56:01+07:00",
+        "next_run_time": "2026-12-07T22:01:00+07:00",
+        "number_of_missed_runs": 0
+      }
+    ],
+    "all_4_tasks_registered_and_last_result_zero": true,
+    "db_business_impact": {
+      "phong_ton_rolling_calendar": {
+        "total_rows": 27914,
+        "min_date": "2026-05-11",
+        "max_date": "2027-12-06",
+        "rolling_calendar_rows": 1218,
+        "last_updated": "2026-12-07 21:52:42",
+        "rows_by_nguon_cap_nhat": {
+          "admin_manual": 1024,
+          "bc176_qa_scenario": 2190,
+          "legacy_seed": 23480,
+          "partner_portal": 2,
+          "rolling_calendar": 1218
+        }
+      },
+      "release_expired_holds": {
+        "total_runs": 1683,
+        "completed_runs": 1683,
+        "cumulative_scanned": 733,
+        "cumulative_released": 9,
+        "last_run_at": "2026-12-07 21:53:02"
+      },
+      "email_queue_log": {
+        "total_rows": 68,
+        "counts_by_status": {
+          "sent": 50,
+          "skipped": 18
+        },
+        "last_sent_at": "2026-12-07 21:56:07"
+      }
+    },
+    "aes_256_gcm_decrypt_roundtrip_verification": {
+      "latest_encrypted_file": "backups/automated_daily/ql_datphongkhachsan_20261207_030002.sql.enc",
+      "encrypted_size_bytes": 5491608,
+      "encrypted_sha256": "4d8c4ab5ea1c7e20b9e41f41500934af379d6cbf008a79010ab0f542eaaf66ce",
+      "sha256_sidecar_exists": true,
+      "sha256_sidecar_matches": true,
+      "latest_manifest_exists": true,
+      "raw_envelope_magic": "B1GCM01",
+      "raw_envelope_version": 1,
+      "cipher": "aes-256-gcm",
+      "key_id_non_secret_8hex": "3b7036ba",
+      "gcm_decrypt_exit_ok": true,
+      "gcm_auth_tags_verified": true,
+      "decrypted_bytes": 5491227,
+      "decrypted_sha256": "9e00e84f32bc65a749c8799b47d54147c9beb68047ef5f9ceaeaf6d7d66199ca",
+      "sha256_matches_authenticated_aad": true,
+      "bytes_matches_authenticated_aad": true,
+      "valid_sql_dump_header": true,
+      "create_table_count": 76,
+      "core_bookingone_tables_present": true,
+      "trailing_dump_completed_marker": true,
+      "temp_decrypted_file_immediately_deleted": true,
+      "zero_residual_temp_plaintext": true,
+      "operational_note_sibling_plaintext_retained": true,
+      "roundtrip_integrity_pass": true
+    }
+  },
+  "defects_and_findings": [
+    {
+      "id": "W3-PERF-01",
+      "severity": "P2",
+      "category": "ai_waitress_tier3_latency",
+      "title": "Zero-result multi-axis counterfactual query (H07) spikes live Waitress :5000 warm p95 to 307.77ms vs 150ms SLO",
+      "evidence": {
+        "all_14_holdout_warm_n50": {
+          "n": 50,
+          "min_ms": 12.12,
+          "p50_ms": 42.27,
+          "p95_ms": 307.77,
+          "p99_ms": 395.59,
+          "mean_ms": 65.77,
+          "max_ms": 415.35
+        },
+        "h07_mean_ms": 351.43,
+        "other_13_scenarios_mean_range_ms": [
+          19.68,
+          81.02
+        ]
+      },
+      "root_cause": "On impossible multi-constraint queries (H07: 4A+2C/1R + HCM + bunk required, bookable_only), the counterfactual relaxation loop triggers multiple sequential unpooled MySQL availability checks (~50-70ms each on Windows localhost), pushing aggregate N=50 p95 to 307.77ms while p50=42.27ms and all 13 non-H07 scenarios average 19.68-81.02ms.",
+      "recommendation": "Reuse a single request-scoped MariaDB connection (or short-TTL availability cache / connection pool) across counterfactual sub-probes inside /api/recommend."
+    },
+    {
+      "id": "W3-A11Y-01",
+      "severity": "P3",
+      "category": "wcag_aa_accessibility",
+      "title": "Minor WCAG AA polish items: #64748b muted text on #f6f8fb (4.47:1 vs 4.50:1) in hop-tac.php & missing <main> landmark on hop-tac.php / cam-nang.php",
+      "evidence": {
+        "solid_bg_contrast_failures_total": 4,
+        "pages_missing_main_landmark": [
+          "hop_tac",
+          "cam_nang"
+        ],
+        "missing_img_alt_total": 0
+      },
+      "recommendation": "Darken #64748b muted paragraphs on #f6f8fb to #475569 (contrast ~7.0:1) and wrap primary content in <main> on hop-tac.php and cam-nang.php."
+    },
+    {
+      "id": "W3-SEC-01",
+      "severity": "P3",
+      "category": "csp_hygiene",
+      "title": "Residual https://maps.googleapis.com entry in CSP script-src allowlist (config/config.php) after hop-tac.php MapLibre migration",
+      "evidence": {
+        "hop_tac_maps_googleapis_hits": 0,
+        "csp_header_has_script_src_attr_none": true,
+        "inline_on_attr_hits_source": 0,
+        "inline_on_attr_hits_dom": 0
+      },
+      "recommendation": "Remove unused https://maps.googleapis.com origin from CSP script-src / script-src-elem in booking_khach_san/config/config.php."
+    },
+    {
+      "id": "W3-OPS-01",
+      "severity": "P3",
+      "category": "backup_ops_hardening",
+      "title": "Daily backup retains sibling plaintext .sql alongside AES-256-GCM .sql.enc on local dev host",
+      "evidence": {
+        "encrypted_backup_verified": true,
+        "sibling_plaintext_retained": true
+      },
+      "recommendation": "Pass -RemovePlaintext to run_daily_backup.ps1 in staging/production hosts (and configure off-host encrypted backup replication)."
+    },
+    {
+      "id": "W3-UX-01",
+      "severity": "P3",
+      "category": "url_param_alias",
+      "title": "Search/detail pages parse canonical `adults`/`rooms`/`room_mode` params rather than Vietnamese aliases `nguoi_lon`/`so_phong`",
+      "evidence": {
+        "canonical_working_url": "/tim-kiem.php?adults=4&rooms=1&room_mode=manual",
+        "vietnamese_alias_behavior": "HTTP 200 (falls back to default 2 adults auto mode)"
+      },
+      "recommendation": "Optionally map `nguoi_lon` -> `adults` and `so_phong` -> `rooms` aliases in parseSearchDemand() for deep-link resilience."
+    }
+  ]
+}

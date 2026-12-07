@@ -75,24 +75,31 @@ $requestedRooms    = isset($phong['Effective_Rooms_Needed'])
     ? max(1, (int)$phong['Effective_Rooms_Needed'])
     : (isset($rooms) ? max(1, (int)$rooms) : 1);
 
+if (!function_exists('boClassifyRoomCapacityFit')) {
+    require_once __DIR__ . '/capacity-fit-functions.php';
+}
 if (!function_exists('checkRoomCapacity')) {
     require_once __DIR__ . '/inventory-functions.php';
 }
-$capInfo = $phong['Cap_Info'] ?? checkRoomCapacity($phong, $requestedGuests, $requestedRooms, $requestedChild);
-$multiRoomEligible = !empty($phong['Multi_Room_Eligible']);
-$isRefDisplayOnly  = !empty($phong['Reference_Display_Only']) || (($phong['Trang_Thai_Mo_Ban'] ?? '') === 'tham_khao');
-if (!$capInfo['available'] && !$multiRoomEligible && !$isRefDisplayOnly) {
+$capFit            = is_array($phong['Cap_Fit'] ?? null)
+    ? $phong['Cap_Fit']
+    : boClassifyRoomCapacityFit($phong, $requestedGuests, $requestedChild, $requestedRooms);
+$capBadge          = is_array($phong['Cap_Badge'] ?? null)
+    ? $phong['Cap_Badge']
+    : boFormatRoomCapacityBadgeVi($capFit, true);
+$capState          = (string)($capFit['state'] ?? BO_CAP_UNKNOWN_CAPACITY);
+$capTone           = (string)($capBadge['tone'] ?? 'slate');
+$capInfo           = $phong['Cap_Info'] ?? checkRoomCapacity($phong, $requestedGuests, $requestedRooms, $requestedChild);
+$multiRoomEligible = !empty($phong['Multi_Room_Eligible']) && $capFit['max_adults'] !== null && (($phong['Trang_Thai_Mo_Ban'] ?? '') === 'mo_ban');
+$isRefDisplayOnly  = !empty($phong['Reference_Display_Only']) || (($phong['Trang_Thai_Mo_Ban'] ?? '') !== 'mo_ban');
+if ($capState !== BO_CAP_VERIFIED_FIT && !$multiRoomEligible && !$isRefDisplayOnly) {
     return;
 }
-$singleCapOk       = !empty($capInfo['available']);
-$rawMaxAdults      = $capInfo['max_adults_per_room'] ?? ($phong['Max_Adults_Per_Room'] ?? ($phong['So_Nguoi_Lon_Toi_Da'] ?? null));
-$soNguoi           = ($rawMaxAdults !== null && $rawMaxAdults !== '' && (int)$rawMaxAdults > 0) ? (int)$rawMaxAdults : 0;
-$rawMaxChild       = $phong['Max_Children_Per_Room'] ?? ($phong['So_Tre_Em_Toi_Da'] ?? null);
-$maxChildPerRoom   = ($rawMaxChild !== null && $rawMaxChild !== '' && is_numeric($rawMaxChild)) ? max(0, (int)$rawMaxChild) : 0;
-$maxTotalPerRoom   = (!empty($phong['Tong_Suc_Chua_Toi_Da']) && (int)$phong['Tong_Suc_Chua_Toi_Da'] > 0)
-    ? max($soNguoi, (int)$phong['Tong_Suc_Chua_Toi_Da'])
-    : ($soNguoi > 0 ? ($soNguoi + $maxChildPerRoom) : 0);
-$roomCapLabelVi    = function_exists('boFormatRoomCapacityLabelVi') ? boFormatRoomCapacityLabelVi($phong) : 'Liên hệ xác nhận sức chứa';
+$singleCapOk       = ($capState === BO_CAP_VERIFIED_FIT);
+$soNguoi           = $capFit['max_adults'] !== null ? (int)$capFit['max_adults'] : 0;
+$maxChildPerRoom   = (int)$capFit['effective_children'];
+$maxTotalPerRoom   = $capFit['effective_total'] !== null ? (int)$capFit['effective_total'] : 0;
+$roomCapLabelVi    = (string)$capBadge['detail_vi'];
 $refPriceVndRC     = ($isRefDisplayOnly && isset($phong['Gia_Tham_Khao_VND']) && is_numeric($phong['Gia_Tham_Khao_VND']) && (float)$phong['Gia_Tham_Khao_VND'] > 0)
     ? (float)$phong['Gia_Tham_Khao_VND']
     : 0.0;
@@ -104,18 +111,19 @@ $roomImgIllusNote  = trim((string)($phong['_img_role_note'] ?? ''));
 $roomMatchesBed    = !empty($phong['_matches_bed_filter']);
 $extraBedAllowed   = ((int)($phong['Cho_Phep_Giuong_Phu'] ?? 0) === 1);
 $extraBedFee       = isset($phong['Phi_Giuong_Phu']) && is_numeric($phong['Phi_Giuong_Phu']) ? (float)$phong['Phi_Giuong_Phu'] : 0.0;
-$minRoomsSelect    = max(1, (int)($capInfo['min_rooms_needed'] ?? 1));
+$minRoomsSelect    = max(1, (int)($capFit['min_rooms_verified'] ?? ($capFit['min_rooms_conditional'] ?? 1)));
 $effectiveReqRooms = max($requestedRooms, $minRoomsSelect);
 
-$verifiedContract  = !$isRefDisplayOnly && !empty($phong['Verified_Contract']);
+$verifiedContract  = !$isRefDisplayOnly && !empty($phong['Verified_Contract']) && (($phong['Trang_Thai_Mo_Ban'] ?? '') === 'mo_ban');
 $verifiedPayPolicy = trim((string)($phong['Verified_Pay_Policy_Txt'] ?? ''));
 $priceCalc         = $phong['Price_Calc'] ?? null;
 $hasValidPrice     = ($verifiedContract && $giaHienTai > 0 && ($priceCalc === null || !empty($priceCalc['ok'])));
 $tongTienPhongRC   = (float)($phong['Tong_Tien_Phong'] ?? 0);
 $oneRoomTotalRC    = (float)($phong['One_Room_Total'] ?? ($priceCalc['one_room_total'] ?? ($giaHienTai * max(1, (int)($phong['So_Dem_Luu_Tru'] ?? 1)))));
 $soDemRC           = (int)($phong['So_Dem_Luu_Tru'] ?? 1);
-$isRoomAvailable   = (!$isRefDisplayOnly && $singleCapOk && $verifiedContract && $phongConTrong > 0 && $phongConTrong >= $effectiveReqRooms && $minRoomsSelect <= 20 && $hasValidPrice);
-$isCartBookable    = (!$isRefDisplayOnly && !empty($enableMultiRoomCart) && $verifiedContract && $hasValidPrice && $phongConTrong > 0 && $oneRoomTotalRC > 0);
+// STRICT BC178 GATE: Đặt ngay trực tuyến CHỈ khi state === VERIFIED_FIT VÀ Trang_Thai_Mo_Ban === 'mo_ban'
+$isRoomAvailable   = (!$isRefDisplayOnly && $singleCapOk && !empty($capFit['allow_instant_booking']) && $verifiedContract && $phongConTrong > 0 && $phongConTrong >= $effectiveReqRooms && $minRoomsSelect <= 20 && $hasValidPrice);
+$isCartBookable    = (!$isRefDisplayOnly && $capFit['max_adults'] !== null && !empty($enableMultiRoomCart) && $verifiedContract && $hasValidPrice && $phongConTrong > 0 && $oneRoomTotalRC > 0);
 $maxRoomsSelect    = $isRoomAvailable ? min(20, $phongConTrong) : 0;
 $maxCartSelect     = $isCartBookable ? min(10, $phongConTrong) : 0;
 $selectedRooms     = $isRoomAvailable ? min(max($requestedRooms, $minRoomsSelect), $maxRoomsSelect) : $effectiveReqRooms;
@@ -149,7 +157,7 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
 <div class="tvd-rcard"<?= $roomMatchesBed ? ' style="border-color:var(--bo-primary,#0064D2)"' : '' ?>>
     <div class="tvd-rcard__left">
         <div class="tvd-rcard__img-wrap bo-media-4x3">
-            <img src="<?= e($anhPhong) ?>" alt="<?= e($phong['Ten_Loai_Phong']) ?>" loading="lazy">
+            <img src="<?= e($anhPhong) ?>" alt="<?= e($phong['Ten_Loai_Phong']) ?>" loading="lazy" decoding="async" width="1200" height="900">
         </div>
         <?php if ($roomImgIllusNote !== ''): ?>
         <span class="bo-media-illus-note"><?= e($roomImgIllusNote) ?></span>
@@ -167,7 +175,11 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
             <?php if ($roomBedIconsHtml !== ''): ?>
             <span class="tvd-rcard__spec"><?= $roomBedIconsHtml ?></span>
             <?php endif; ?>
-            <span class="tvd-rcard__spec"><i class="fa-solid fa-user-group" aria-hidden="true"></i> <?= e($roomCapLabelVi) ?><?= ($soNguoi > 0 && $maxTotalPerRoom > 0) ? (' · Tổng ' . $maxTotalPerRoom . ' khách') : '' ?></span>
+            <span class="tvd-rcard__spec"><i class="fa-solid fa-user-group" aria-hidden="true"></i> <?= e($roomCapLabelVi) ?></span>
+            <span class="bo-cap-badge bo-cap-badge--<?= e($capTone) ?>" data-capacity-fit-state="<?= e($capState) ?>">
+                <i class="fa-solid <?= $capState === BO_CAP_VERIFIED_FIT ? 'fa-circle-check' : ($capState === BO_CAP_CONDITIONAL_FIT ? 'fa-triangle-exclamation' : ($capState === BO_CAP_UNKNOWN_CAPACITY ? 'fa-circle-question' : 'fa-circle-xmark')) ?>" aria-hidden="true"></i>
+                <span><?= e($capBadge['label_vi']) ?></span>
+            </span>
             <?php if ($extraBedAllowed): ?>
             <span class="tvd-rcard__spec"><i class="fa-solid fa-circle-plus" aria-hidden="true"></i> Có hỗ trợ giường phụ<?= $extraBedFee > 0 ? (' (+' . formatPrice($extraBedFee) . '/đêm)') : '' ?></span>
             <?php endif; ?>

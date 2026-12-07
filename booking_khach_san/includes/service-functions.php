@@ -3296,3 +3296,282 @@ function getBookingServicesByBookingId(PDO $db, int $bookingId): array
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
+/**
+ * [BC178 PMS-BUG-10] Lấy danh mục dịch vụ khách sạn đã xác minh (KHACHSAN_DICHVU + DICHVU)
+ * để lễ tân gắn phát sinh trong kỳ lưu trú kèm đơn giá và đơn vị tính chuẩn hóa từ CSDL.
+ */
+function boGetHotelVerifiedInStayCatalogServices(PDO $db, int $hotelId): array
+{
+    if ($hotelId <= 0) {
+        return [];
+    }
+    try {
+        $st = $db->prepare("
+            SELECT ksdv.Ma_KS_Dich_Vu, ksdv.Ma_Khach_San, ksdv.Ma_Dich_Vu,
+                   ksdv.Gia_Dich_Vu, ksdv.Mien_Phi, ksdv.Bao_Gom_Trong_Gia_Phong,
+                   dv.Ten_Dich_Vu, dv.Loai_Dich_Vu, dv.Don_Vi_Tinh
+            FROM   KHACHSAN_DICHVU ksdv
+            JOIN   DICHVU dv ON dv.Ma_Dich_Vu = ksdv.Ma_Dich_Vu
+            WHERE  ksdv.Ma_Khach_San       = :hid
+              AND  ksdv.Trang_Thai         = 'active'
+              AND  ksdv.Trang_Thai_Xac_Minh = 'da_xac_minh'
+              AND  dv.Trang_Thai           = 'active'
+              AND  dv.Trang_Thai_Xac_Minh  = 'da_xac_minh'
+            ORDER  BY dv.Loai_Dich_Vu ASC, dv.Ten_Dich_Vu ASC, ksdv.Ma_Dich_Vu ASC
+        ");
+        $st->execute([':hid' => $hotelId]);
+        $rows = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            if (function_exists('isLegacyDemoOrCorruptedServiceName')
+                && isLegacyDemoOrCorruptedServiceName((string)($r['Ten_Dich_Vu'] ?? ''), (string)($r['Don_Vi_Tinh'] ?? ''))) {
+                continue;
+            }
+            $isFree    = ((int)($r['Mien_Phi'] ?? 0) === 1 || (int)($r['Bao_Gom_Trong_Gia_Phong'] ?? 0) === 1);
+            $unitPrice = $isFree ? 0.0 : round(max(0.0, (float)($r['Gia_Dich_Vu'] ?? 0.0)), 2);
+            $r['Is_Free']        = $isFree;
+            $r['Effective_Price'] = $unitPrice;
+            $rows[] = $r;
+        }
+        return $rows;
+    } catch (Throwable $e) {
+        error_log('[BC178][PMS-BUG-10] boGetHotelVerifiedInStayCatalogServices error: ' . $e->getMessage());
+        return [];
+    }
+}
+
+/**
+ * [BC178 PMS-BUG-10] Gắn dịch vụ từ danh mục KHACHSAN_DICHVU đã xác minh của khách sạn vào sổ phụ thu lưu trú
+ * (CHI_PHI_PHAT_SINH_LUUTRU) trong kỳ lưu trú.
+ *
+ * Bảo toàn tuyệt đối nguyên tắc tách bạch kế toán OTA:
+ * - Tự động điền đơn giá & đơn vị tính chuẩn từ KHACHSAN_DICHVU + DICHVU (chống sửa giá tùy tiện).
+ * - KHÔNG làm biến đổi DATPHONG.Tong_Tien hay cơ sở tính hoa hồng HOA_HONG_DON.
+ * - Ghi đồng thời cả LICHSU_LUUTRU ('in_stay_service') và SECURITY_AUDIT_LOG ('incidental_catalog_service_added').
+ */
+function boAddInStayCatalogService(
+    PDO $db,
+    int $bookingId,
+    int $serviceId,
+    int $quantity,
+    int $actorId,
+    string $actorRole = '',
+    string $paymentStatus = 'chua_thanh_toan',
+    string $note = ''
+): array {
+    if ($bookingId <= 0 || $serviceId <= 0 || $actorId <= 0) {
+        return ['success' => false, 'http_status' => 400, 'reason' => 'invalid_input', 'message' => 'Thông tin đơn đặt phòng, dịch vụ hoặc tài khoản lễ tân không hợp lệ.'];
+    }
+    if ($quantity < 1 || $quantity > 50) {
+        return ['success' => false, 'http_status' => 400, 'reason' => 'invalid_quantity', 'message' => 'Số lượng dịch vụ phải từ 1 đến 50.'];
+    }
+
+    if (!function_exists('userCanManageHotel') && is_file(__DIR__ . '/hotel-management-functions.php')) {
+        require_once __DIR__ . '/hotel-management-functions.php';
+    }
+    if (!function_exists('boLogSecurityAudit') && is_file(__DIR__ . '/rate-limit-functions.php')) {
+        require_once __DIR__ . '/rate-limit-functions.php';
+    }
+
+    $resolvedRole = trim($actorRole);
+    if ($resolvedRole === '' && function_exists('currentUserRole')) {
+        $resolvedRole = trim((string)currentUserRole());
+    }
+    if ($resolvedRole === '') {
+        try {
+            $stRole = $db->prepare('SELECT Vai_Tro FROM NGUOIDUNG WHERE Ma_Nguoi_Dung = :uid LIMIT 1');
+            $stRole->execute([':uid' => $actorId]);
+            $resolvedRole = trim((string)($stRole->fetchColumn() ?: ''));
+        } catch (Throwable $e) {
+            $resolvedRole = '';
+        }
+    }
+    if (!in_array($resolvedRole, ['admin', 'super_admin', 'hotel_admin', 'doi_tac'], true)) {
+        return ['success' => false, 'http_status' => 403, 'reason' => 'forbidden', 'message' => 'Bạn không có quyền thêm dịch vụ phát sinh tại lễ tân.'];
+    }
+
+    $ownTx = !$db->inTransaction();
+    $useSp = false;
+    $spName = 'bo_instay_svc_sp';
+    $rollbackFn = static function () use ($db, &$ownTx, &$useSp, $spName): void {
+        if ($ownTx && $db->inTransaction()) {
+            $db->rollBack();
+            $ownTx = false;
+        } elseif ($useSp && $db->inTransaction()) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT ' . $spName);
+                $db->exec('RELEASE SAVEPOINT ' . $spName);
+            } catch (Throwable $e) {
+            }
+            $useSp = false;
+        }
+    };
+
+    try {
+        if ($ownTx) {
+            $db->beginTransaction();
+        } else {
+            $db->exec('SAVEPOINT ' . $spName);
+            $useSp = true;
+        }
+
+        $stBk = $db->prepare('SELECT Ma_Dat_Phong, Ma_Don_Dat_Phong, Ma_Khach_San, Trang_Thai_Dat_Phong FROM DATPHONG WHERE Ma_Dat_Phong = :bid LIMIT 1 FOR UPDATE');
+        $stBk->execute([':bid' => $bookingId]);
+        $bk = $stBk->fetch(PDO::FETCH_ASSOC);
+        if (!$bk) {
+            $rollbackFn();
+            return ['success' => false, 'http_status' => 404, 'reason' => 'booking_not_found', 'message' => 'Không tìm thấy đơn đặt phòng.'];
+        }
+
+        $hotelId = (int)$bk['Ma_Khach_San'];
+        if (function_exists('userCanManageHotel')) {
+            $perm = userCanManageHotel($db, $actorId, $resolvedRole, $hotelId);
+            if (empty($perm['allowed'])) {
+                $rollbackFn();
+                return ['success' => false, 'http_status' => (int)($perm['http_status'] ?? 403), 'reason' => 'forbidden_hotel', 'message' => (string)($perm['message'] ?? 'Bạn không có quyền quản lý khách sạn này.')];
+            }
+        }
+
+        if (!in_array((string)$bk['Trang_Thai_Dat_Phong'], ['da_xac_nhan', 'da_nhan_phong'], true)) {
+            $rollbackFn();
+            return ['success' => false, 'http_status' => 409, 'reason' => 'invalid_booking_status', 'message' => 'Chỉ có thể gắn dịch vụ danh mục khách sạn cho đơn Đã xác nhận hoặc Đang lưu trú.'];
+        }
+
+        $stSvc = $db->prepare("
+            SELECT ksdv.Ma_KS_Dich_Vu, ksdv.Ma_Dich_Vu, ksdv.Gia_Dich_Vu, ksdv.Mien_Phi, ksdv.Bao_Gom_Trong_Gia_Phong,
+                   dv.Ten_Dich_Vu, dv.Don_Vi_Tinh, dv.Loai_Dich_Vu
+            FROM   KHACHSAN_DICHVU ksdv
+            JOIN   DICHVU dv ON dv.Ma_Dich_Vu = ksdv.Ma_Dich_Vu
+            WHERE  ksdv.Ma_Khach_San        = :hid
+              AND  ksdv.Ma_Dich_Vu          = :sid
+              AND  ksdv.Trang_Thai          = 'active'
+              AND  ksdv.Trang_Thai_Xac_Minh = 'da_xac_minh'
+              AND  dv.Trang_Thai            = 'active'
+              AND  dv.Trang_Thai_Xac_Minh   = 'da_xac_minh'
+            LIMIT  1
+        ");
+        $stSvc->execute([':hid' => $hotelId, ':sid' => $serviceId]);
+        $svc = $stSvc->fetch(PDO::FETCH_ASSOC);
+        if (!$svc || (function_exists('isLegacyDemoOrCorruptedServiceName') && isLegacyDemoOrCorruptedServiceName((string)$svc['Ten_Dich_Vu'], (string)$svc['Don_Vi_Tinh']))) {
+            $rollbackFn();
+            return ['success' => false, 'http_status' => 404, 'reason' => 'service_not_verified', 'message' => 'Dịch vụ #' . $serviceId . ' không tồn tại trong danh mục dịch vụ đã xác minh của khách sạn này.'];
+        }
+
+        $isFree    = ((int)$svc['Mien_Phi'] === 1 || (int)$svc['Bao_Gom_Trong_Gia_Phong'] === 1);
+        $unitPrice = $isFree ? 0.0 : round(max(0.0, (float)$svc['Gia_Dich_Vu']), 2);
+        $lineTotal = round($unitPrice * $quantity, 2);
+
+        $effStatus = trim($paymentStatus);
+        if ($isFree || $lineTotal <= 0.0) {
+            $effStatus = 'mien_phi';
+        } elseif (!in_array($effStatus, ['chua_thanh_toan', 'da_thanh_toan', 'mien_phi'], true)) {
+            $effStatus = 'chua_thanh_toan';
+        }
+
+        $unitLabel = trim((string)($svc['Don_Vi_Tinh'] ?? ''));
+        $noteClean = mb_substr(trim($note), 0, 100, 'UTF-8');
+        $desc = '[DV KS #' . $serviceId . '] ' . trim((string)$svc['Ten_Dich_Vu'])
+            . ' × ' . $quantity . ($unitLabel !== '' ? (' ' . $unitLabel) : '')
+            . ($isFree ? ' (Miễn phí)' : (' (' . number_format($unitPrice, 0, ',', '.') . ' ₫' . ($unitLabel !== '' ? ('/' . $unitLabel) : '') . ')'));
+        if ($noteClean !== '') {
+            $desc .= ' — ' . $noteClean;
+        }
+        $desc = mb_substr($desc, 0, 255, 'UTF-8');
+
+        $stIns = $db->prepare("
+            INSERT INTO CHI_PHI_PHAT_SINH_LUUTRU (
+                Ma_Dat_Phong, Ma_Khach_San, Mo_Ta, So_Tien, Trang_Thai, Ma_Nguoi_Tao, Ngay_Tao
+            ) VALUES (
+                :bid, :hid, :mo_ta, :so_tien, :st, :uid, NOW()
+            )
+        ");
+        $stIns->execute([
+            ':bid'     => $bookingId,
+            ':hid'     => $hotelId,
+            ':mo_ta'   => $desc,
+            ':so_tien' => $lineTotal,
+            ':st'      => $effStatus,
+            ':uid'     => $actorId,
+        ]);
+        $chargeId = (int)$db->lastInsertId();
+
+        // Resolve active physical room label (if any) for LICHSU_LUUTRU context
+        $roomNosText = '';
+        try {
+            if ((bool)$db->query("SHOW TABLES LIKE 'PHAN_PHONG_LUUTRU'")->fetchColumn()) {
+                $stRm = $db->prepare("
+                    SELECT GROUP_CONCAT(p.So_Phong ORDER BY p.So_Phong ASC SEPARATOR ', ')
+                    FROM   PHAN_PHONG_LUUTRU ppl
+                    JOIN   PHONG p ON p.Ma_Phong = ppl.Ma_Phong
+                    WHERE  ppl.Ma_Dat_Phong = :bid AND ppl.Trang_Thai = 'dang_o'
+                ");
+                $stRm->execute([':bid' => $bookingId]);
+                $roomNosText = trim((string)($stRm->fetchColumn() ?: ''));
+            }
+        } catch (Throwable $e) {
+            $roomNosText = '';
+        }
+
+        // Write LICHSU_LUUTRU ('in_stay_service')
+        try {
+            if ((bool)$db->query("SHOW TABLES LIKE 'LICHSU_LUUTRU'")->fetchColumn()) {
+                $db->prepare("
+                    INSERT INTO LICHSU_LUUTRU (
+                        Ma_Dat_Phong, Ma_Khach_San, Hanh_Dong, So_Phong_Thuc_Te, Ghi_Chu, Ma_Nguoi_Thuc_Hien, Thoi_Gian
+                    ) VALUES (
+                        :bid, :hid, 'in_stay_service', :room_no, :note, :uid, NOW()
+                    )
+                ")->execute([
+                    ':bid'     => $bookingId,
+                    ':hid'     => $hotelId,
+                    ':room_no' => $roomNosText !== '' ? mb_substr($roomNosText, 0, 40, 'UTF-8') : null,
+                    ':note'    => mb_substr($desc . ' | Tổng: ' . number_format($lineTotal, 0, ',', '.') . ' ₫ | Trạng thái: ' . $effStatus . ' (tách biệt GMV/hoa hồng OTA)', 0, 1000, 'UTF-8'),
+                    ':uid'     => $actorId,
+                ]);
+            }
+        } catch (Throwable $logErr) {
+            error_log('[BC178][PMS-BUG-10] LICHSU_LUUTRU insert skipped: ' . $logErr->getMessage());
+        }
+
+        // Write SECURITY_AUDIT_LOG ('incidental_catalog_service_added')
+        if (function_exists('boLogSecurityAudit')) {
+            boLogSecurityAudit(
+                $db,
+                'incidental_catalog_service_added',
+                'info',
+                $actorId,
+                $resolvedRole,
+                mb_substr('Booking #' . $bookingId . ' (Hotel #' . $hotelId . ') added catalog service #' . $serviceId . ' x' . $quantity . ' = ' . number_format($lineTotal, 0, ',', '.') . ' VND (charge #' . $chargeId . ', status=' . $effStatus . ', ota_gmv_isolated=1)', 0, 500, 'UTF-8')
+            );
+        }
+
+        if ($ownTx) {
+            $db->commit();
+            $ownTx = false;
+        } elseif ($useSp) {
+            $db->exec('RELEASE SAVEPOINT ' . $spName);
+            $useSp = false;
+        }
+
+        return [
+            'success'           => true,
+            'http_status'       => 200,
+            'charge_id'         => $chargeId,
+            'booking_id'        => $bookingId,
+            'service_id'        => $serviceId,
+            'service_name'      => (string)$svc['Ten_Dich_Vu'],
+            'unit'              => $unitLabel,
+            'quantity'          => $quantity,
+            'unit_price'        => $unitPrice,
+            'line_total'        => $lineTotal,
+            'payment_status'    => $effStatus,
+            'ota_gmv_isolated'  => true,
+            'message'           => 'Đã ghi nhận dịch vụ lưu trú "' . (string)$svc['Ten_Dich_Vu'] . '" × ' . $quantity
+                . ' (' . number_format($lineTotal, 0, ',', '.') . ' ₫) vào sổ phụ thu tại quầy cho đơn ' . (string)$bk['Ma_Don_Dat_Phong'] . '.',
+        ];
+    } catch (Throwable $e) {
+        $rollbackFn();
+        error_log('[BC178][PMS-BUG-10] boAddInStayCatalogService error: ' . $e->getMessage());
+        return ['success' => false, 'http_status' => 500, 'reason' => 'db_error', 'message' => 'Lỗi hệ thống khi ghi nhận dịch vụ phát sinh trong kỳ lưu trú.'];
+    }
+}
+

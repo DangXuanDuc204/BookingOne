@@ -16,10 +16,14 @@ if ($id <= 0) { header('Location: ' . BASE_URL . 'dat-phong-cua-toi.php'); exit;
 
 $stmt = $db->prepare("
     SELECT dp.*, k.Ten_Khach_San, k.Dia_Chi, k.So_Sao,
-           tt.Ten_Tinh_Thanh
+           tt.Ten_Tinh_Thanh,
+           dt.Ten_Doi_Tac, dt.Ten_Cong_Ty, dt.Ma_So_Thue, dt.Dia_Chi AS Dia_Chi_Doi_Tac,
+           COALESCE(dt.Ty_Le_Thue_VAT, 10.00) AS Ty_Le_Thue_VAT,
+           COALESCE(dt.Ty_Le_Phi_Dich_Vu, 0.00) AS Ty_Le_Phi_Dich_Vu
     FROM DATPHONG dp
     JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
     JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
+    LEFT JOIN DOITAC dt ON dt.Ma_Doi_Tac = k.Ma_Doi_Tac
     WHERE dp.Ma_Dat_Phong = :id LIMIT 1
 ");
 $stmt->execute([':id' => $id]);
@@ -128,6 +132,38 @@ $tongTienDon  = (float)($dp['Tong_Tien'] ?? 0);
 $thuePhi      = (isset($dp['Thue_Phi']) && (float)$dp['Thue_Phi'] > 0.01)
     ? (float)$dp['Thue_Phi']
     : max(0.0, round($tongTienDon - ($tamTinhPhong + $tongTienDichVu - $soTienGiam), 2));
+
+// [BC178 PMS-BUG-12] Sequential folio/receipt code FO-YYYY-<Ma_Dat_Phong>, partner MST/VAT, itemized THANHTOAN/HOANTIEN ledger
+$folioYear = !empty($dp['Ngay_Tao']) ? date('Y', strtotime((string)$dp['Ngay_Tao'])) : date('Y');
+$folioCode = 'FO-' . $folioYear . '-' . $id;
+$vatRatePct = isset($dp['Ty_Le_Thue_VAT']) && is_numeric($dp['Ty_Le_Thue_VAT']) ? round((float)$dp['Ty_Le_Thue_VAT'], 2) : 10.0;
+$svcFeePct  = isset($dp['Ty_Le_Phi_Dich_Vu']) && is_numeric($dp['Ty_Le_Phi_Dich_Vu']) ? round((float)$dp['Ty_Le_Phi_Dich_Vu'], 2) : 0.0;
+$partnerMst = trim((string)($dp['Ma_So_Thue'] ?? ''));
+$partnerLegalName = trim((string)($dp['Ten_Cong_Ty'] ?? '')) !== ''
+    ? trim((string)$dp['Ten_Cong_Ty'])
+    : trim((string)($dp['Ten_Doi_Tac'] ?? ''));
+
+$paymentLedger = [];
+try {
+    $stPayLedger = $db->prepare('SELECT Ma_Thanh_Toan, Ma_Giao_Dich, Cong_Thanh_Toan, So_Tien, Trang_Thai, Ngay_Thanh_Toan, Noi_Dung FROM THANHTOAN WHERE Ma_Dat_Phong = :id ORDER BY Ngay_Thanh_Toan ASC, Ma_Thanh_Toan ASC');
+    $stPayLedger->execute([':id' => $id]);
+    $paymentLedger = $stPayLedger->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $plErr) {
+    $paymentLedger = [];
+}
+
+$refundLedger = [];
+try {
+    $stRefLedger = $db->prepare('SELECT Ma_Hoan_Tien, Loai_Hoan_Tien, Phuong_Thuc, Kenh_Hoan_Tien, So_Tien_De_Nghi, So_Tien_Hoan_Thuc_Te, Trang_Thai, Ma_Tham_Chieu_Hoan_Tien, Ngay_Yeu_Cau, Ngay_Hoan_Thanh FROM HOANTIEN WHERE Ma_Dat_Phong = :id ORDER BY Ngay_Yeu_Cau ASC, Ma_Hoan_Tien ASC');
+    $stRefLedger->execute([':id' => $id]);
+    $refundLedger = $stRefLedger->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $rlErr) {
+    $refundLedger = [];
+}
+
+$incBillableTotal    = round((float)($incidentalSummary['total'] ?? 0.0), 2);
+$incPaidAtDeskTotal  = round((float)($incidentalSummary['paid_at_desk'] ?? 0.0), 2);
+$incRemainingCounter = max(0.0, round($incBillableTotal - $incPaidAtDeskTotal, 2));
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -154,14 +190,14 @@ body { font-family:'Segoe UI',sans-serif; font-size:14px; color:#0f172a; backgro
 .breakdown-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 14px; border-bottom:1px solid #f1f5f9; font-size:13.5px; }
 .breakdown-row:last-child { border-bottom:none; }
 .breakdown-row span { color:#475569; }
-.breakdown-row strong { color:#0f172a; font-weight:700; }
+.breakdown-row strong { color:#0f172a; font-weight:700; white-space:nowrap; }
 .service-table { width:100%; border-collapse:collapse; font-size:13.5px; }
 .service-table th, .service-table td { padding:7px 10px; border-bottom:1px solid #f1f5f9; text-align:left; }
 .service-table th { font-size:11.5px; color:#64748b; text-transform:uppercase; background:#f8fafc; }
-.service-table td:last-child, .service-table th:last-child { text-align:right; }
-.total-row { display:flex; justify-content:space-between; align-items:center; background:#f6f8fb; border-radius:8px; padding:12px 16px; margin-top:12px; }
+.service-table td:last-child, .service-table th:last-child { text-align:right; white-space:nowrap; }
+.total-row { display:flex; justify-content:space-between; align-items:center; gap:12px; background:#f6f8fb; border-radius:8px; padding:12px 16px; margin-top:12px; }
 .total-row span { font-size:14px; font-weight:600; }
-.total-row strong { font-size:20px; font-weight:900; color:#C2410C; font-variant-numeric:tabular-nums; }
+.total-row strong { font-size:20px; font-weight:900; color:#C2410C; font-variant-numeric:tabular-nums; white-space:nowrap; flex-shrink:0; }
 .status-badge { display:inline-block; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700; background:#fff7ed; color:#d97706; border:1px solid #fed7aa; }
 .footer-note { text-align:center; font-size:12px; color:#94a3b8; margin-top:20px; padding-top:16px; border-top:1px dashed #e5e7eb; }
 @media print {
@@ -194,8 +230,22 @@ if (isOperator() && !$isOwner) {
 
 <div class="ticket">
     <div class="ticket-header">
-        <h1>🏨 <?= e($dp['Ten_Khach_San']) ?></h1>
-        <p><?= e($dp['Dia_Chi']) ?> · <?= e($dp['Ten_Tinh_Thanh']) ?></p>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+            <div>
+                <h1>🏨 <?= e($dp['Ten_Khach_San']) ?></h1>
+                <p><?= e($dp['Dia_Chi']) ?> · <?= e($dp['Ten_Tinh_Thanh']) ?></p>
+                <?php if ($partnerLegalName !== '' || $partnerMst !== ''): ?>
+                <p style="font-size:12px;opacity:.88;margin-top:4px">
+                    Đơn vị cung cấp: <strong><?= e($partnerLegalName !== '' ? $partnerLegalName : (string)$dp['Ten_Khach_San']) ?></strong>
+                    · MST: <strong><?= e($partnerMst !== '' ? $partnerMst : 'Chưa cập nhật MST') ?></strong>
+                </p>
+                <?php endif; ?>
+            </div>
+            <div style="text-align:right">
+                <div style="font-size:11px;text-transform:uppercase;letter-spacing:.6px;opacity:.85">Số Folio / Biên lai</div>
+                <div style="font-size:14.5px;font-weight:800;background:rgba(255,255,255,.16);padding:4px 10px;border-radius:6px;margin-top:3px;font-variant-numeric:tabular-nums"><?= e($folioCode) ?></div>
+            </div>
+        </div>
         <div class="ticket-code"><?= e($dp['Ma_Don_Dat_Phong']) ?></div>
     </div>
     <div class="ticket-body">
@@ -380,9 +430,16 @@ if (isOperator() && !$isOwner) {
                 </div>
                 <?php endif; ?>
                 <div class="breakdown-row">
-                    <span>Thuế VAT &amp; phí dịch vụ</span>
+                    <span>Thuế VAT (<?= number_format($vatRatePct, 2, ',', '.') ?>%)<?= $svcFeePct > 0.0 ? (' &amp; phí dịch vụ (' . number_format($svcFeePct, 2, ',', '.') . '%)') : ' &amp; phí dịch vụ' ?></span>
                     <strong><?= formatPrice($thuePhi) ?></strong>
                 </div>
+            </div>
+            <div style="font-size:11.8px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.45">
+                <strong>Thông tin thuế &amp; hóa đơn GTGT:</strong>
+                Đơn vị: <?= e($partnerLegalName !== '' ? $partnerLegalName : (string)$dp['Ten_Khach_San']) ?> ·
+                Mã số thuế: <strong><?= e($partnerMst !== '' ? $partnerMst : 'Chưa cập nhật') ?></strong> ·
+                Thuế suất VAT áp dụng: <?= number_format($vatRatePct, 2, ',', '.') ?>%<?= $svcFeePct > 0.0 ? (' · Phí dịch vụ: ' . number_format($svcFeePct, 2, ',', '.') . '%') : '' ?>.
+                Phiếu này là chứng từ xác nhận đặt phòng &amp; Guest Folio (hóa đơn GTGT điện tử do cơ sở lưu trú xuất theo quy định pháp luật).
             </div>
             <div class="total-row">
                 <span>Tổng tiền đặt phòng</span>
@@ -396,11 +453,84 @@ if (isOperator() && !$isOwner) {
                 </div>
                 <div class="info-item"><span>Đã thanh toán / đặt cọc</span><strong style="color:#16a34a"><?= formatPrice($payInfo['da_thanh_toan']) ?></strong></div>
                 <?php if (!$isCancelledVoucher): ?>
-                <div class="info-item"><span>Số tiền còn lại</span><strong style="color:#ea580c"><?= formatPrice($payInfo['con_lai']) ?></strong></div>
+                <div class="info-item"><span>Số tiền phòng còn lại</span><strong style="color:#ea580c"><?= formatPrice($payInfo['con_lai']) ?></strong></div>
                 <?php endif; ?>
             </div>
         </div>
-        <?php if ((int)($incidentalSummary['count'] ?? 0) > 0): ?>
+        <?php if (!empty($paymentLedger) || !empty($refundLedger)): ?>
+        <div class="section">
+            <div class="section-title">Sổ cái giao dịch thanh toán &amp; hoàn tiền (<?= count($paymentLedger) ?> thanh toán · <?= count($refundLedger) ?> hoàn tiền)</div>
+            <table class="service-table">
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Loại &amp; Kênh</th>
+                        <th>Mã tham chiếu</th>
+                        <th>Trạng thái</th>
+                        <th>Số tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php
+                    $txStMap = [
+                        'thanh_cong'     => 'Thành công',
+                        'cho_thanh_toan' => 'Chờ thanh toán',
+                        'that_bai'       => 'Thất bại / Hủy',
+                        'hoan_tien'      => 'Đã hoàn tiền',
+                    ];
+                    $rfStMap = [
+                        'cho_xu_ly'     => 'Chờ xử lý',
+                        'da_chap_thuan' => 'Đã chấp thuận',
+                        'da_hoan_tien'  => 'Đã hoàn tiền',
+                        'tu_choi'       => 'Từ chối',
+                    ];
+                    $gwMap = [
+                        'vnpay'         => 'VNPAY',
+                        'bank_transfer' => 'Chuyển khoản',
+                        'momo'          => 'MoMo',
+                        'cash'          => 'Tiền mặt tại quầy',
+                    ];
+                    foreach ($paymentLedger as $pl):
+                        $plSt = (string)($pl['Trang_Thai'] ?? '');
+                        $plRefRaw = trim((string)($pl['Ma_Giao_Dich'] ?? ''));
+                        $plRef = $plRefRaw !== '' ? $plRefRaw : ('TT#' . (int)$pl['Ma_Thanh_Toan']);
+                        $plGwRaw = strtolower(trim((string)($pl['Cong_Thanh_Toan'] ?? '')));
+                        $plGwLabel = $gwMap[$plGwRaw] ?? ($plGwRaw !== '' ? strtoupper($plGwRaw) : 'VNPAY');
+                    ?>
+                    <tr>
+                        <td style="white-space:nowrap"><?= !empty($pl['Ngay_Thanh_Toan']) ? e(date('d/m/Y H:i', strtotime((string)$pl['Ngay_Thanh_Toan']))) : '—' ?></td>
+                        <td>Thanh toán · <?= e($plGwLabel) ?></td>
+                        <td style="font-family:monospace;font-size:12px"><?= e($plRef) ?></td>
+                        <td><?= e($txStMap[$plSt] ?? $plSt) ?></td>
+                        <td style="white-space:nowrap"><strong style="color:<?= $plSt === 'thanh_cong' ? '#15803d' : '#64748b' ?>">+<?= formatPrice((float)($pl['So_Tien'] ?? 0)) ?></strong></td>
+                    </tr>
+                    <?php endforeach; ?>
+                    <?php foreach ($refundLedger as $rl):
+                        $rlSt  = (string)($rl['Trang_Thai'] ?? '');
+                        $rlAmt = ($rlSt === 'da_hoan_tien' && (float)($rl['So_Tien_Hoan_Thuc_Te'] ?? 0) > 0)
+                            ? (float)$rl['So_Tien_Hoan_Thuc_Te']
+                            : (float)($rl['So_Tien_De_Nghi'] ?? 0);
+                        $rlRef = trim((string)($rl['Ma_Tham_Chieu_Hoan_Tien'] ?? '')) !== ''
+                            ? trim((string)$rl['Ma_Tham_Chieu_Hoan_Tien'])
+                            : ('HT#' . (int)$rl['Ma_Hoan_Tien']);
+                    ?>
+                    <tr>
+                        <td style="white-space:nowrap"><?= !empty($rl['Ngay_Hoan_Thanh']) ? e(date('d/m/Y H:i', strtotime((string)$rl['Ngay_Hoan_Thanh']))) : (!empty($rl['Ngay_Yeu_Cau']) ? e(date('d/m/Y H:i', strtotime((string)$rl['Ngay_Yeu_Cau']))) : '—') ?></td>
+                        <td>Hoàn tiền · <?= e((string)($rl['Phuong_Thuc'] ?? '')) ?></td>
+                        <td style="font-family:monospace;font-size:12px"><?= e($rlRef) ?></td>
+                        <td><?= e($rfStMap[$rlSt] ?? $rlSt) ?></td>
+                        <td style="white-space:nowrap"><strong style="color:<?= $rlSt === 'da_hoan_tien' ? '#b91c1c' : '#64748b' ?>">-<?= formatPrice($rlAmt) ?></strong></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
+        <?php if ((int)($incidentalSummary['count'] ?? 0) > 0):
+            $totalRemainingAtCounter = $isCancelledVoucher
+                ? $incRemainingCounter
+                : round((float)$payInfo['con_lai'] + $incRemainingCounter, 2);
+        ?>
         <div class="section">
             <div class="section-title">Chi phí phát sinh tại khách sạn (<?= (int)$incidentalSummary['count'] ?> mục · quyết toán riêng tại quầy)</div>
             <table class="service-table">
@@ -416,14 +546,32 @@ if (isOperator() && !$isOwner) {
                     <tr>
                         <td><strong><?= e((string)$inc['Mo_Ta']) ?></strong></td>
                         <td><?= e((string)$inc['Trang_Thai_Label']) ?></td>
-                        <td><strong><?= formatPrice((float)$inc['So_Tien']) ?></strong></td>
+                        <td style="white-space:nowrap"><strong><?= formatPrice((float)$inc['So_Tien']) ?></strong></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
+            <div class="breakdown-list" style="margin-top:10px">
+                <div class="breakdown-row">
+                    <span>Tổng chi phí phát sinh tính phí tại quầy</span>
+                    <strong><?= formatPrice($incBillableTotal) ?></strong>
+                </div>
+                <div class="breakdown-row">
+                    <span>Phụ thu đã thanh toán tại quầy</span>
+                    <strong style="color:#16a34a">-<?= formatPrice($incPaidAtDeskTotal) ?></strong>
+                </div>
+                <div class="breakdown-row">
+                    <span>Phụ thu còn phải thu tại quầy</span>
+                    <strong style="color:<?= $incRemainingCounter > 0.01 ? '#b91c1c' : '#16a34a' ?>"><?= formatPrice($incRemainingCounter) ?></strong>
+                </div>
+            </div>
             <div class="total-row" style="background:#fff7ed;border:1px solid #fed7aa">
-                <span>Tổng chi phí lưu trú bao gồm phụ thu tại quầy (Tiền phòng <?= formatPrice($payInfo['tong_phai_thanh_toan']) ?> + Phát sinh <?= formatPrice((float)$incidentalSummary['total']) ?>)</span>
-                <strong style="color:#9a3412"><?= formatPrice(round($payInfo['tong_phai_thanh_toan'] + (float)$incidentalSummary['total'], 2)) ?></strong>
+                <span>Tổng chi phí lưu trú (Tiền phòng <?= formatPrice($payInfo['tong_phai_thanh_toan']) ?> + Phát sinh <?= formatPrice($incBillableTotal) ?>)</span>
+                <strong style="color:#9a3412;white-space:nowrap"><?= formatPrice(round($payInfo['tong_phai_thanh_toan'] + $incBillableTotal, 2)) ?></strong>
+            </div>
+            <div class="total-row" style="background:<?= $totalRemainingAtCounter > 0.01 ? '#fef2f2' : '#f0fdf4' ?>;border:1px solid <?= $totalRemainingAtCounter > 0.01 ? '#fecaca' : '#bbf7d0' ?>">
+                <span>Số dư còn phải quyết toán tại quầy (Phòng còn lại <?= formatPrice($isCancelledVoucher ? 0.0 : (float)$payInfo['con_lai']) ?> + Phụ thu chưa thu <?= formatPrice($incRemainingCounter) ?>)</span>
+                <strong style="color:<?= $totalRemainingAtCounter > 0.01 ? '#b91c1c' : '#15803d' ?>;white-space:nowrap"><?= formatPrice($totalRemainingAtCounter) ?></strong>
             </div>
         </div>
         <?php endif; ?>

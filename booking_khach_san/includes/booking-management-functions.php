@@ -27,6 +27,9 @@ if (is_file(__DIR__ . '/data-scope-functions.php')) {
 if (is_file(__DIR__ . '/booking-hold-functions.php')) {
     require_once __DIR__ . '/booking-hold-functions.php';
 }
+if (is_file(__DIR__ . '/physical-room-functions.php')) {
+    require_once __DIR__ . '/physical-room-functions.php';
+}
 
 function formatBookingAmountSafe(float $amount): string
 {
@@ -850,7 +853,8 @@ function transitionManagedBookingStatus(
     int $bookingId,
     string $targetStatus,
     string $hotelConfirmationCode = '',
-    string $confirmationNote = ''
+    string $confirmationNote = '',
+    array $options = []
 ): array {
     if ($userId <= 0 || !in_array($role, ['admin', 'super_admin', 'hotel_admin', 'doi_tac'], true)) {
         return ['success' => false, 'http_status' => 403, 'message' => 'Bạn không có quyền xử lý đơn đặt phòng.'];
@@ -865,37 +869,69 @@ function transitionManagedBookingStatus(
 
     $hotelConfirmationCode = trim($hotelConfirmationCode);
     $confirmationNote      = trim($confirmationNote);
+    $fromPhysicalRoomFlow  = !empty($options['from_physical_room_flow']);
+    $confirmUnpaidInc      = !empty($options['confirm_unpaid_incidentals']);
+    $physicalSyncNote      = '';
+    $releasedRoomNumbers   = [];
+    $promotedRoomNumbers   = [];
 
-    $startedTx = false;
+    $startedTx    = false;
+    $useSavepoint = false;
+    $spName       = 'bo_trans_st_sp_' . (int)$bookingId;
+    $rollbackLocal = static function () use ($db, &$startedTx, &$useSavepoint, $spName): void {
+        if ($startedTx && $db->inTransaction()) {
+            $db->rollBack();
+            $startedTx = false;
+        } elseif ($useSavepoint && $db->inTransaction()) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT ' . $spName);
+                $db->exec('RELEASE SAVEPOINT ' . $spName);
+            } catch (Throwable $spErr) {
+            }
+            $useSavepoint = false;
+        }
+    };
+    $commitLocal = static function () use ($db, &$startedTx, &$useSavepoint, $spName): void {
+        if ($startedTx && $db->inTransaction()) {
+            $db->commit();
+            $startedTx = false;
+        } elseif ($useSavepoint && $db->inTransaction()) {
+            $db->exec('RELEASE SAVEPOINT ' . $spName);
+            $useSavepoint = false;
+        }
+    };
     try {
         if (!$db->inTransaction()) {
             $db->beginTransaction();
             $startedTx = true;
+        } else {
+            $db->exec('SAVEPOINT ' . $spName);
+            $useSavepoint = true;
         }
 
         $st = $db->prepare('SELECT * FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1 FOR UPDATE');
         $st->execute([':id' => $bookingId]);
         $dp = $st->fetch(PDO::FETCH_ASSOC);
         if (!$dp) {
-            if ($startedTx) $db->rollBack();
+            $rollbackLocal();
             return ['success' => false, 'http_status' => 404, 'message' => 'Không tìm thấy đơn đặt phòng.'];
         }
 
         $perm = userCanManageHotel($db, $userId, $role, (int)$dp['Ma_Khach_San']);
         if (empty($perm['allowed'])) {
-            if ($startedTx) $db->rollBack();
+            $rollbackLocal();
             return ['success' => false, 'http_status' => $perm['http_status'], 'message' => $perm['message']];
         }
 
         $currentStatus = (string)$dp['Trang_Thai_Dat_Phong'];
         if ($currentStatus === $targetStatus) {
-            if ($startedTx) $db->rollBack();
+            $rollbackLocal();
             return ['success' => false, 'http_status' => 409, 'message' => 'Đơn đặt phòng đã ở trạng thái này trước đó (chống thao tác lặp).'];
         }
 
         $transitions = getPartnerBookingTransitions();
         if (empty($transitions[$currentStatus][$targetStatus])) {
-            if ($startedTx) $db->rollBack();
+            $rollbackLocal();
             return [
                 'success'     => false,
                 'http_status' => 409,
@@ -914,7 +950,7 @@ function transitionManagedBookingStatus(
         // kiểm tra hết hạn giữ chỗ, quá ngày lưu trú, chính sách đặt cọc/trả trước và bắt buộc có Mã xác nhận KS.
         if ($targetStatus === 'da_xac_nhan') {
             if (empty($lifecycle['can_confirm'])) {
-                if ($startedTx) $db->rollBack();
+                $rollbackLocal();
                 return [
                     'success'     => false,
                     'http_status' => 409,
@@ -928,7 +964,7 @@ function transitionManagedBookingStatus(
                 $hotelConfirmationCode = trim((string)($dp['Ma_Xac_Nhan_Khach_San'] ?? ''));
             }
             if ($hotelConfirmationCode === '' || mb_strlen($hotelConfirmationCode, 'UTF-8') < 4) {
-                if ($startedTx) $db->rollBack();
+                $rollbackLocal();
                 return [
                     'success'     => false,
                     'http_status' => 400,
@@ -936,7 +972,7 @@ function transitionManagedBookingStatus(
                 ];
             }
             if (strcasecmp($hotelConfirmationCode, (string)$dp['Ma_Don_Dat_Phong']) === 0) {
-                if ($startedTx) $db->rollBack();
+                $rollbackLocal();
                 return [
                     'success'     => false,
                     'http_status' => 400,
@@ -1013,7 +1049,7 @@ function transitionManagedBookingStatus(
         } elseif ($targetStatus === 'da_nhan_phong') {
             // [BC158] Check-in guardrail: chặn nhận phòng sớm trước ngày lưu trú, quá ngày trả phòng hoặc thiếu điều kiện thanh toán bắt buộc
             if (empty($lifecycle['can_checkin'])) {
-                if ($startedTx) $db->rollBack();
+                $rollbackLocal();
                 return [
                     'success'     => false,
                     'http_status' => 409,
@@ -1022,6 +1058,32 @@ function transitionManagedBookingStatus(
                         : 'Đơn đặt phòng chưa đủ điều kiện Check-in.',
                 ];
             }
+
+            // [BC178 PMS-BUG-01] Khi khách sạn đã có kho PHONG vật lý và gọi trực tiếp transitionManagedBookingStatus():
+            // bắt buộc đã phân phòng trước (dang_gan) để tự động chuyển tiếp sang dang_o + OCCUPIED, hoặc yêu cầu phân phòng tại check-in-out.php!
+            $mustPromotePreAssigned = false;
+            if (!$fromPhysicalRoomFlow && function_exists('boInspectBookingPhysicalCheckInReadiness')) {
+                $physReady = boInspectBookingPhysicalCheckInReadiness($db, $bookingId);
+                if (!empty($physReady['has_physical_inventory'])) {
+                    if (!empty($physReady['is_fully_pre_assigned'])) {
+                        $mustPromotePreAssigned = true;
+                    } else {
+                        $rollbackLocal();
+                        $redirUrl = (defined('BASE_URL') ? BASE_URL : '/') . 'admin/dat-phong/check-in-out.php?tab=sap-nhan&q='
+                            . urlencode((string)$dp['Ma_Don_Dat_Phong']) . '&hotel_id=' . (int)$dp['Ma_Khach_San'];
+                        return [
+                            'success'      => false,
+                            'http_status'  => 409,
+                            'reason'       => 'physical_room_assignment_required',
+                            'redirect_url' => $redirUrl,
+                            'message'      => 'Khách sạn đã cấu hình danh sách phòng vật lý nhưng đơn ' . (string)$dp['Ma_Don_Dat_Phong']
+                                . ' chưa gán đủ số phòng vật lý (' . (int)$physReady['pre_assigned_count'] . '/' . (int)$physReady['required_physical_qty']
+                                . '). Vui lòng phân phòng tại màn hình Lễ tân Check-in / Check-out trước khi nhận phòng.',
+                        ];
+                    }
+                }
+            }
+
             $existingNote = trim((string)($dp['Ghi_Chu_Xac_Nhan_Khach_San'] ?? ''));
             $stampParts   = ['Check-in #' . $userId . ' ' . date('d/m H:i')];
             if (!empty($lifecycle['checkin_timing_note'])) {
@@ -1038,11 +1100,38 @@ function transitionManagedBookingStatus(
 
             $upd = $db->prepare('UPDATE DATPHONG SET Trang_Thai_Dat_Phong = :st, Ghi_Chu_Xac_Nhan_Khach_San = :note, Ngay_Cap_Nhat = NOW() WHERE Ma_Dat_Phong = :id');
             $upd->execute([':st' => $targetStatus, ':note' => $combinedNote, ':id' => $bookingId]);
+
+            if ($mustPromotePreAssigned && function_exists('boAssignPhysicalRoomsAtCheckIn')) {
+                $promRes = boAssignPhysicalRoomsAtCheckIn(
+                    $db,
+                    $bookingId,
+                    [],
+                    $userId,
+                    $role,
+                    '',
+                    $confirmationNote,
+                    false
+                );
+                if (empty($promRes['success'])) {
+                    $rollbackLocal();
+                    return [
+                        'success'     => false,
+                        'http_status' => (int)($promRes['http_status'] ?? 409),
+                        'reason'      => (string)($promRes['reason'] ?? 'physical_room_promote_failed'),
+                        'message'     => (string)($promRes['message'] ?? 'Không thể kích hoạt phòng vật lý đã phân trước khi Check-in.'),
+                    ];
+                }
+                if (!empty($promRes['room_numbers_text'])) {
+                    $physicalSyncNote = ' (Đã kích hoạt phòng vật lý: ' . (string)$promRes['room_numbers_text'] . ')';
+                    $promotedRoomNumbers = array_values(array_map('trim', explode(',', (string)$promRes['room_numbers_text'])));
+                }
+            }
+
             $lifecycleWarning = trim(($lifecycle['checkin_timing_note'] !== '' ? ($lifecycle['checkin_timing_note'] . '. ') : '') . $lifecycle['checkin_warning']);
         } elseif ($targetStatus === 'da_tra_phong') {
             // [BC158] Check-out guardrail: chặn trả phòng trước ngày nhận phòng; ghi dấu trả phòng sớm/công nợ còn lại
             if (empty($lifecycle['can_checkout'])) {
-                if ($startedTx) $db->rollBack();
+                $rollbackLocal();
                 return [
                     'success'     => false,
                     'http_status' => 409,
@@ -1064,6 +1153,37 @@ function transitionManagedBookingStatus(
 
             $upd = $db->prepare('UPDATE DATPHONG SET Trang_Thai_Dat_Phong = :st, Ghi_Chu_Xac_Nhan_Khach_San = :note, Ngay_Cap_Nhat = NOW() WHERE Ma_Dat_Phong = :id');
             $upd->execute([':st' => $targetStatus, ':note' => $combinedNote, ':id' => $bookingId]);
+
+            // [BC178 PMS-BUG-01 + PMS-BUG-06] Luôn giải phóng PHAN_PHONG_LUUTRU (dang_o -> da_tra) & PHONG (OCCUPIED -> CLEANING)
+            // và kiểm định phụ thu chưa thanh toán ngay cả khi Check-out từ admin/dat-phong/index.php hoặc ha-views/booking.php!
+            if (!$fromPhysicalRoomFlow && function_exists('boReleasePhysicalRoomsOnCheckOut')) {
+                $relRes = boReleasePhysicalRoomsOnCheckOut(
+                    $db,
+                    $bookingId,
+                    $userId,
+                    $role,
+                    '',
+                    $confirmationNote,
+                    false,
+                    ['confirm_unpaid_incidentals' => $confirmUnpaidInc]
+                );
+                if (empty($relRes['success'])) {
+                    $rollbackLocal();
+                    return [
+                        'success'                  => false,
+                        'http_status'              => (int)($relRes['http_status'] ?? 409),
+                        'reason'                   => (string)($relRes['reason'] ?? 'physical_room_checkout_failed'),
+                        'unpaid_incidentals_count' => (int)($relRes['unpaid_incidentals_count'] ?? 0),
+                        'unpaid_incidentals_total' => (float)($relRes['unpaid_incidentals_total'] ?? 0.0),
+                        'message'                  => (string)($relRes['message'] ?? 'Không thể giải phóng phòng vật lý khi Check-out.'),
+                    ];
+                }
+                if (!empty($relRes['released_room_numbers'])) {
+                    $releasedRoomNumbers = (array)$relRes['released_room_numbers'];
+                    $physicalSyncNote = ' (Đã giải phóng phòng ' . implode(', ', $releasedRoomNumbers) . ' → Đang dọn)';
+                }
+            }
+
             $lifecycleWarning = $lifecycle['checkout_warning'];
 
             // [BC173 WR-BOOK-015] Tự động tích điểm thưởng idempotent cho đơn hoàn tất trả phòng đã thanh toán đủ
@@ -1087,9 +1207,7 @@ function transitionManagedBookingStatus(
             syncBookingCommissionSnapshot($db, $bookingId);
         }
 
-        if ($startedTx) {
-            $db->commit();
-        }
+        $commitLocal();
 
         logBookingLifecycleAuditEvent([
             'action'            => 'transition_' . $targetStatus,
@@ -1131,13 +1249,13 @@ function transitionManagedBookingStatus(
             'success'                 => true,
             'http_status'             => 200,
             'hotel_confirmation_code' => $hotelConfirmationCode,
+            'released_room_numbers'   => $releasedRoomNumbers,
+            'promoted_room_numbers'   => $promotedRoomNumbers,
             'warning'                 => $lifecycleWarning,
-            'message'                 => 'Đã cập nhật đơn ' . $dp['Ma_Don_Dat_Phong'] . ' sang trạng thái: ' . $meta['label'] . $extraMsg . '.' . $warnSuffix,
+            'message'                 => 'Đã cập nhật đơn ' . $dp['Ma_Don_Dat_Phong'] . ' sang trạng thái: ' . $meta['label'] . $extraMsg . '.' . $physicalSyncNote . $warnSuffix,
         ];
     } catch (Throwable $e) {
-        if ($startedTx && $db->inTransaction()) {
-            $db->rollBack();
-        }
+        $rollbackLocal();
         return ['success' => false, 'http_status' => 500, 'message' => 'Không thể cập nhật trạng thái đơn đặt phòng.'];
     }
 }
@@ -1228,6 +1346,11 @@ function rejectManagedBooking(
             ':reason' => 'hotel_rejected',
             ':id'     => $bookingId,
         ]);
+
+        // [BC178 PMS-BUG-05] Giải phóng phân phòng dự kiến (dang_gan -> da_huy) khi khách sạn từ chối đơn
+        if (function_exists('boReleasePreAssignedPhysicalRoomsOnCancel')) {
+            boReleasePreAssignedPhysicalRoomsOnCancel($db, $bookingId, $userId, $role, $noteText);
+        }
 
         // [BC158] Vô hiệu hóa các giao dịch cho_thanh_toan còn treo khi khách sạn từ chối đơn (tránh tồn đọng công nợ ảo như #383/#444).
         // Bảo toàn 100% các giao dịch thanh_cong / hoan_tien đã phát sinh.

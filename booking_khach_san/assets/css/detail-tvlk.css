@@ -1067,3 +1067,68 @@ body {
     }
     .tvd-policy-item--full { grid-column: span 1; }
 }
+
+/* ── BC178 Unified 4-State Capacity Fit Badges ── */
+.bo-cap-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    width: fit-content;
+    max-width: 100%;
+}
+.bo-cap-badge--emerald {
+    color: #065f46;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+}
+.bo-cap-badge--amber {
+    color: #92400e;
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+}
+.bo-cap-badge--slate {
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+}
+.bo-cap-badge--rose {
+    color: #9f1239;
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+}
+.bo-cap-plan-box {
+    margin: 12px 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 13px;
+}
+.bo-cap-plan-box--emerald {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+}
+.bo-cap-plan-box--amber {
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    color: #92400e;
+}
+.bo-cap-plan-box--slate {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+}
+.bo-cap-plan-box--rose {
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    color: #9f1239;
+}

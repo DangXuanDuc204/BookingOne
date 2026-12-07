@@ -218,6 +218,30 @@ if (!function_exists('boReconcileLockState')) {
     }
 }
 
+if (!function_exists('boMaskVnpayClientIpForLog')) {
+    /**
+     * [BC178 VNP-GAP-04] Mask client IP address before writing to VNPAY request logs
+     * (compliant with 09_SECRET_ROTATION_AND_LOG_REDACTION.md Sec 3.1 — zero raw IP / PII in logs).
+     */
+    function boMaskVnpayClientIpForLog(?string $ip): string
+    {
+        $raw = trim((string)$ip);
+        if ($raw === '') {
+            return 'unknown';
+        }
+        $hashTag = substr(hash('sha256', 'bo_ip_mask_v1|' . $raw), 0, 8);
+        if (filter_var($raw, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+            $parts = explode('.', $raw);
+            return $parts[0] . '.' . $parts[1] . '.x.x#' . $hashTag;
+        }
+        if (filter_var($raw, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+            $segs = explode(':', $raw);
+            return ($segs[0] ?? '0') . ':' . ($segs[1] ?? '0') . '::xxxx#' . $hashTag;
+        }
+        return 'masked#' . $hashTag;
+    }
+}
+
 /**
  * Đường dẫn file cấu hình bảo mật VNPay nằm NGOÀI public web root.
  */
@@ -868,23 +892,21 @@ function processVnpayIpn(PDO $db, array $inputParams, ?array $config = null): ar
             && function_exists('boIsBookingHoldExpiredOrReleasedForLateCallback')
             && boIsBookingHoldExpiredOrReleasedForLateCallback($dp, $tx);
 
-        $isLateAfterAutoExpire = (($tx['Trang_Thai'] ?? '') === 'that_bai')
-            && $respCode === '00' && $txStatusCode === '00'
-            && (($dp['Trang_Thai_Dat_Phong'] ?? '') === 'da_huy')
-            && (int)($dp['Da_Giai_Phong_Giu_Cho'] ?? 0) === 1
-            && (
-                strpos((string)($tx['Noi_Dung'] ?? ''), 'Auto-expired') !== false
-                || $isLateAfterHoldRelease
-            );
+        $txCurStatus = (string)($tx['Trang_Thai'] ?? '');
+        $allowLateGuardReconcile = $isLateAfterHoldRelease && in_array($txCurStatus, ['cho_thanh_toan', 'that_bai'], true);
 
-        if (($tx['Trang_Thai'] ?? '') !== 'cho_thanh_toan' && !$isLateAfterAutoExpire) {
+        if ($txCurStatus !== 'cho_thanh_toan' && !$allowLateGuardReconcile) {
             if ($startedTx) $db->rollBack();
             return ['RspCode' => '02', 'Message' => 'Order already confirmed'];
         }
 
-        // [BC165 Section 8 Criterion 9] Paid callback arriving after hold expiry/release:
-        // preserve da_huy & PHONG_TON (NEVER silently overwrite), record verified payment proof + DB & JSONL reconciliation alerts.
-        if ($isLateAfterHoldRelease && function_exists('boGuardLateVnpayCallbackAfterHoldRelease')) {
+        // [BC165 Section 8 Criterion 9 + BC178 VNP-GAP-01] Sole unambiguous policy for paid callbacks arriving after hold expiry/release:
+        // preserve da_huy & PHONG_TON (NEVER silently overwrite or reacquire), record verified payment proof + DB & JSONL reconciliation alerts.
+        if ($isLateAfterHoldRelease) {
+            if (!function_exists('boGuardLateVnpayCallbackAfterHoldRelease')) {
+                if ($startedTx) $db->rollBack();
+                return ['RspCode' => '99', 'Message' => 'Late callback guard unavailable'];
+            }
             $guardOpts = [];
             if (array_key_exists('suppress_file_log', $cfg) && !empty($cfg['suppress_file_log'])) {
                 $guardOpts['write_file_log'] = false;
@@ -913,7 +935,7 @@ function processVnpayIpn(PDO $db, array $inputParams, ?array $config = null): ar
 
         if ($respCode === '00' && $txStatusCode === '00') {
             $noteAppend = sprintf(
-                $isLateAfterAutoExpire ? ' | Late VNPay IPN after hold-expired (TransNo: %s, Bank: %s)' : ' | VNPay OK (TransNo: %s, Bank: %s)',
+                ' | VNPay OK (TransNo: %s, Bank: %s)',
                 $vnpTransNo !== '' ? $vnpTransNo : 'N/A',
                 $vnpBankCode !== '' ? $vnpBankCode : 'N/A'
             );
@@ -924,7 +946,7 @@ function processVnpayIpn(PDO $db, array $inputParams, ?array $config = null): ar
                     Vnp_Transaction_No = COALESCE(NULLIF(:vnp_tno, ''), Vnp_Transaction_No),
                     Vnp_Pay_Date       = COALESCE(NULLIF(:vnp_pdt, ''), Vnp_Pay_Date),
                     Ngay_Thanh_Toan    = NOW()
-                WHERE Ma_Thanh_Toan = :tx_id AND Trang_Thai IN ('cho_thanh_toan', 'that_bai')
+                WHERE Ma_Thanh_Toan = :tx_id AND Trang_Thai = 'cho_thanh_toan'
             ");
             $updTx->execute([
                 ':note'    => $noteAppend,
@@ -955,8 +977,7 @@ function processVnpayIpn(PDO $db, array $inputParams, ?array $config = null): ar
                 $newBookingStatus = $oldBookingStatus;
             }
 
-            // [BC160 BUG-FIN-01 / BUG-BK-04] Nạp sẵn inventory & booking-ops helpers cho cả nhánh IPN muộn và nhánh tự động xác nhận đủ 100%
-            if ($isLateAfterAutoExpire || ($oldBookingStatus === 'cho_xac_nhan' && $newBookingStatus === 'da_xac_nhan')) {
+            if ($oldBookingStatus === 'cho_xac_nhan' && $newBookingStatus === 'da_xac_nhan') {
                 require_once __DIR__ . '/inventory-functions.php';
                 require_once __DIR__ . '/booking-ops-functions.php';
             }
@@ -970,162 +991,65 @@ function processVnpayIpn(PDO $db, array $inputParams, ?array $config = null): ar
                 return mb_substr($code, 0, 80, 'UTF-8');
             };
 
-            $autoConfCode       = null;
-            $extraReleaseReason = null;
-            if ($isLateAfterAutoExpire) {
-                // [BC173 WR-BOOK-002] Kiểm tra lại tồn kho cho TẤT CẢ các dòng DATPHONG_PHONG theo thứ tự Ma_Loai_Phong ASC,
-                // khóa PHONG_TON sorted FOR UPDATE và chỉ trừ kho khi MỌI loại phòng đều đủ (chống trừ tồn một phần!).
-                $stRoom = $db->prepare('SELECT Ma_Loai_Phong, So_Luong_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id ORDER BY Ma_Loai_Phong ASC, Ma_Dat_Phong_Phong ASC');
-                $stRoom->execute([':id' => $bookingId]);
-                $allLateRooms = $stRoom->fetchAll(PDO::FETCH_ASSOC);
-                $reacquired = false;
-                if (!empty($allLateRooms) && function_exists('checkRoomAvailability') && function_exists('decreaseInventory')) {
-                    if (function_exists('boOpsLockPhongTonSorted') && !empty($dp['Ngay_Nhan_Phong']) && !empty($dp['Ngay_Tra_Phong'])) {
-                        boOpsLockPhongTonSorted(
-                            $db,
-                            array_map(static fn(array $x): int => (int)$x['Ma_Loai_Phong'], $allLateRooms),
-                            (string)$dp['Ngay_Nhan_Phong'],
-                            (string)$dp['Ngay_Tra_Phong']
-                        );
-                    }
-                    $allAvail = true;
-                    foreach ($allLateRooms as $rm) {
-                        $rid  = (int)$rm['Ma_Loai_Phong'];
-                        $rqty = max(1, (int)$rm['So_Luong_Phong']);
-                        $avail = checkRoomAvailability($db, $rid, (string)$dp['Ngay_Nhan_Phong'], (string)$dp['Ngay_Tra_Phong'], $rqty, true, $bookingId);
-                        if (empty($avail['available'])) {
-                            $allAvail = false;
-                            break;
-                        }
-                    }
-                    if ($allAvail) {
-                        $db->exec('SAVEPOINT bo_late_reacq_sp');
-                        $allDeducted = true;
-                        foreach ($allLateRooms as $rm) {
-                            $rid  = (int)$rm['Ma_Loai_Phong'];
-                            $rqty = max(1, (int)$rm['So_Luong_Phong']);
-                            if (!decreaseInventory($db, $rid, (string)$dp['Ngay_Nhan_Phong'], (string)$dp['Ngay_Tra_Phong'], $rqty, $bookingId)) {
-                                $allDeducted = false;
-                                break;
-                            }
-                        }
-                        if ($allDeducted) {
-                            $reacquired = true;
-                            $newBookingStatus = ($newPayStatus === 'da_thanh_toan') ? 'da_xac_nhan' : 'cho_xac_nhan';
-                            if ($newBookingStatus === 'da_xac_nhan') {
-                                if (function_exists('confirmHeldInventory')) {
-                                    foreach ($allLateRooms as $rm) {
-                                        confirmHeldInventory($db, (int)$rm['Ma_Loai_Phong'], (string)$dp['Ngay_Nhan_Phong'], (string)$dp['Ngay_Tra_Phong'], max(1, (int)$rm['So_Luong_Phong']));
-                                    }
-                                }
-                                if ($existingHotelConf === '') {
-                                    $autoConfCode = $buildAutoConfCode();
-                                }
-                            }
-                            if (function_exists('logRoomHoldAudit')) {
-                                foreach ($allLateRooms as $rm) {
-                                    logRoomHoldAudit($db, $bookingId, (int)$dp['Ma_Khach_San'], (int)$rm['Ma_Loai_Phong'], max(1, (int)$rm['So_Luong_Phong']), 'hold_created', $dp['Thoi_Han_Giu_Cho'] ?? null, 'da_huy', $newBookingStatus, null, 'vnpay_ipn', 'IPN đến muộn nhưng còn phòng: đã giữ lại tồn kho và khôi phục đơn.' . ($autoConfCode !== null ? (' (Mã XN: ' . $autoConfCode . ')') : ''));
-                                }
-                            }
-                            $db->exec('RELEASE SAVEPOINT bo_late_reacq_sp');
-                        } else {
-                            $db->exec('ROLLBACK TO SAVEPOINT bo_late_reacq_sp');
-                            $db->exec('RELEASE SAVEPOINT bo_late_reacq_sp');
-                        }
-                    }
+            $autoConfCode = null;
+            if ($oldBookingStatus === 'cho_xac_nhan' && $newBookingStatus === 'da_xac_nhan') {
+                if ($existingHotelConf === '') {
+                    $autoConfCode = $buildAutoConfCode();
                 }
-                if (!$reacquired) {
-                    $newBookingStatus = 'da_huy';
-                    $extraReleaseReason = trim((string)($dp['Ly_Do_Giai_Phong'] ?? '') . ' | [NGOAI_LE_THANH_TOAN_MUON] Đã thu tiền VNPAY sau khi hết hạn và hết phòng - Chờ Operator/Admin đối soát.');
+                $stRooms = $db->prepare('SELECT Ma_Loai_Phong, So_Luong_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id ORDER BY Ma_Loai_Phong ASC, Ma_Dat_Phong_Phong ASC');
+                $stRooms->execute([':id' => $bookingId]);
+                $ipnConfirmRooms = $stRooms->fetchAll(PDO::FETCH_ASSOC);
+                if (!empty($ipnConfirmRooms) && function_exists('boOpsLockPhongTonSorted') && !empty($dp['Ngay_Nhan_Phong']) && !empty($dp['Ngay_Tra_Phong'])) {
+                    boOpsLockPhongTonSorted(
+                        $db,
+                        array_map(static fn(array $x): int => (int)$x['Ma_Loai_Phong'], $ipnConfirmRooms),
+                        (string)$dp['Ngay_Nhan_Phong'],
+                        (string)$dp['Ngay_Tra_Phong']
+                    );
+                }
+                foreach ($ipnConfirmRooms as $rm) {
+                    $rid  = (int)$rm['Ma_Loai_Phong'];
+                    $rqty = max(1, (int)$rm['So_Luong_Phong']);
+                    if (function_exists('confirmHeldInventory')) {
+                        confirmHeldInventory($db, $rid, (string)$dp['Ngay_Nhan_Phong'], (string)$dp['Ngay_Tra_Phong'], $rqty);
+                    }
                     if (function_exists('logRoomHoldAudit')) {
-                        foreach ($allLateRooms as $rm) {
-                            logRoomHoldAudit($db, $bookingId, (int)$dp['Ma_Khach_San'], (int)$rm['Ma_Loai_Phong'], max(1, (int)$rm['So_Luong_Phong']), 'hold_release_blocked', $dp['Thoi_Han_Giu_Cho'] ?? null, 'da_huy', 'da_huy', null, 'vnpay_ipn', 'IPN đến muộn nhưng hết phòng: giữ bằng chứng thanh toán, chuyển ngoại lệ đối soát.');
-                        }
-                    }
-                }
-
-                $updDp = $db->prepare("
-                    UPDATE DATPHONG
-                    SET Trang_Thai_Thanh_Toan      = :pay_st,
-                        Trang_Thai_Dat_Phong       = :dp_st,
-                        Da_Giai_Phong_Giu_Cho      = :rel_flag,
-                        Ly_Do_Giai_Phong           = COALESCE(:rel_reason, Ly_Do_Giai_Phong),
-                        Ma_Xac_Nhan_Khach_San      = COALESCE(NULLIF(TRIM(Ma_Xac_Nhan_Khach_San), ''), :macks1),
-                        Ngay_Xac_Nhan_Khach_San    = CASE WHEN :macks2 IS NOT NULL AND Ngay_Xac_Nhan_Khach_San IS NULL THEN NOW() ELSE Ngay_Xac_Nhan_Khach_San END,
-                        Ghi_Chu_Xac_Nhan_Khach_San = CASE WHEN :macks3 IS NOT NULL AND (Ghi_Chu_Xac_Nhan_Khach_San IS NULL OR Ghi_Chu_Xac_Nhan_Khach_San = '') THEN 'Tự động xác nhận sau thanh toán đủ 100% qua VNPay IPN' ELSE Ghi_Chu_Xac_Nhan_Khach_San END,
-                        Ngay_Cap_Nhat              = NOW()
-                    WHERE Ma_Dat_Phong = :id
-                ");
-                $updDp->execute([
-                    ':pay_st'     => $newPayStatus,
-                    ':dp_st'      => $newBookingStatus,
-                    ':rel_flag'   => $reacquired ? 0 : 1,
-                    ':rel_reason' => $extraReleaseReason,
-                    ':macks1'     => $autoConfCode,
-                    ':macks2'     => $autoConfCode,
-                    ':macks3'     => $autoConfCode,
-                    ':id'         => $bookingId,
-                ]);
-            } else {
-                if ($oldBookingStatus === 'cho_xac_nhan' && $newBookingStatus === 'da_xac_nhan') {
-                    if ($existingHotelConf === '') {
-                        $autoConfCode = $buildAutoConfCode();
-                    }
-                    $stRooms = $db->prepare('SELECT Ma_Loai_Phong, So_Luong_Phong FROM DATPHONG_PHONG WHERE Ma_Dat_Phong = :id ORDER BY Ma_Loai_Phong ASC, Ma_Dat_Phong_Phong ASC');
-                    $stRooms->execute([':id' => $bookingId]);
-                    $ipnConfirmRooms = $stRooms->fetchAll(PDO::FETCH_ASSOC);
-                    if (!empty($ipnConfirmRooms) && function_exists('boOpsLockPhongTonSorted') && !empty($dp['Ngay_Nhan_Phong']) && !empty($dp['Ngay_Tra_Phong'])) {
-                        boOpsLockPhongTonSorted(
+                        logRoomHoldAudit(
                             $db,
-                            array_map(static fn(array $x): int => (int)$x['Ma_Loai_Phong'], $ipnConfirmRooms),
-                            (string)$dp['Ngay_Nhan_Phong'],
-                            (string)$dp['Ngay_Tra_Phong']
+                            $bookingId,
+                            (int)$dp['Ma_Khach_San'],
+                            $rid,
+                            $rqty,
+                            'hold_confirmed',
+                            $dp['Thoi_Han_Giu_Cho'] ?? null,
+                            $oldBookingStatus,
+                            'da_xac_nhan',
+                            null,
+                            'vnpay_ipn',
+                            'Tự động xác nhận phòng sau thanh toán đủ 100% qua VNPay IPN' . ($autoConfCode !== null ? (' (Mã XN: ' . $autoConfCode . ')') : '')
                         );
                     }
-                    foreach ($ipnConfirmRooms as $rm) {
-                        $rid  = (int)$rm['Ma_Loai_Phong'];
-                        $rqty = max(1, (int)$rm['So_Luong_Phong']);
-                        if (function_exists('confirmHeldInventory')) {
-                            confirmHeldInventory($db, $rid, (string)$dp['Ngay_Nhan_Phong'], (string)$dp['Ngay_Tra_Phong'], $rqty);
-                        }
-                        if (function_exists('logRoomHoldAudit')) {
-                            logRoomHoldAudit(
-                                $db,
-                                $bookingId,
-                                (int)$dp['Ma_Khach_San'],
-                                $rid,
-                                $rqty,
-                                'hold_confirmed',
-                                $dp['Thoi_Han_Giu_Cho'] ?? null,
-                                $oldBookingStatus,
-                                'da_xac_nhan',
-                                null,
-                                'vnpay_ipn',
-                                'Tự động xác nhận phòng sau thanh toán đủ 100% qua VNPay IPN' . ($autoConfCode !== null ? (' (Mã XN: ' . $autoConfCode . ')') : '')
-                            );
-                        }
-                    }
                 }
-
-                $updDp = $db->prepare("
-                    UPDATE DATPHONG
-                    SET Trang_Thai_Thanh_Toan      = :pay_st,
-                        Trang_Thai_Dat_Phong       = :dp_st,
-                        Ma_Xac_Nhan_Khach_San      = COALESCE(NULLIF(TRIM(Ma_Xac_Nhan_Khach_San), ''), :macks1),
-                        Ngay_Xac_Nhan_Khach_San    = CASE WHEN :macks2 IS NOT NULL AND Ngay_Xac_Nhan_Khach_San IS NULL THEN NOW() ELSE Ngay_Xac_Nhan_Khach_San END,
-                        Ghi_Chu_Xac_Nhan_Khach_San = CASE WHEN :macks3 IS NOT NULL AND (Ghi_Chu_Xac_Nhan_Khach_San IS NULL OR Ghi_Chu_Xac_Nhan_Khach_San = '') THEN 'Tự động xác nhận sau thanh toán đủ 100% qua VNPay IPN' ELSE Ghi_Chu_Xac_Nhan_Khach_San END,
-                        Ngay_Cap_Nhat              = NOW()
-                    WHERE Ma_Dat_Phong = :id
-                ");
-                $updDp->execute([
-                    ':pay_st' => $newPayStatus,
-                    ':dp_st'  => $newBookingStatus,
-                    ':macks1' => $autoConfCode,
-                    ':macks2' => $autoConfCode,
-                    ':macks3' => $autoConfCode,
-                    ':id'     => $bookingId,
-                ]);
             }
+
+            $updDp = $db->prepare("
+                UPDATE DATPHONG
+                SET Trang_Thai_Thanh_Toan      = :pay_st,
+                    Trang_Thai_Dat_Phong       = :dp_st,
+                    Ma_Xac_Nhan_Khach_San      = COALESCE(NULLIF(TRIM(Ma_Xac_Nhan_Khach_San), ''), :macks1),
+                    Ngay_Xac_Nhan_Khach_San    = CASE WHEN :macks2 IS NOT NULL AND Ngay_Xac_Nhan_Khach_San IS NULL THEN NOW() ELSE Ngay_Xac_Nhan_Khach_San END,
+                    Ghi_Chu_Xac_Nhan_Khach_San = CASE WHEN :macks3 IS NOT NULL AND (Ghi_Chu_Xac_Nhan_Khach_San IS NULL OR Ghi_Chu_Xac_Nhan_Khach_San = '') THEN 'Tự động xác nhận sau thanh toán đủ 100% qua VNPay IPN' ELSE Ghi_Chu_Xac_Nhan_Khach_San END,
+                    Ngay_Cap_Nhat              = NOW()
+                WHERE Ma_Dat_Phong = :id
+            ");
+            $updDp->execute([
+                ':pay_st' => $newPayStatus,
+                ':dp_st'  => $newBookingStatus,
+                ':macks1' => $autoConfCode,
+                ':macks2' => $autoConfCode,
+                ':macks3' => $autoConfCode,
+                ':id'     => $bookingId,
+            ]);
             // [BC173 WR-BOOK-015] Nếu đơn đã hoàn tất trả phòng và vừa thanh toán đủ 100%, tích điểm thưởng idempotent
             if ($newPayStatus === 'da_thanh_toan' && $newBookingStatus === 'da_tra_phong') {
                 if (!function_exists('boAwardLoyaltyPointsForCompletedBooking') && is_file(__DIR__ . '/loyalty-functions.php')) {
@@ -1252,20 +1176,75 @@ function inspectVnpayReturn(PDO $db, array $inputParams, ?array $config = null):
             }
         }
     } elseif ($respCode !== '' && $respCode !== '00') {
+        // [BC178 VNP-GAP-02] Wrap failure/cancel update with boReconcileLockState() + FOR UPDATE in canonical DATPHONG -> THANHTOAN order
+        $status = ($respCode === '24') ? 'cancelled' : 'failed';
         if ($dbTxSt === 'cho_thanh_toan') {
-            $noteRet = sprintf(' | VNPay Return %s (RespCode: %s)', $respCode === '24' ? 'CANCEL' : 'FAIL', $respCode);
-            $db->prepare("
-                UPDATE THANHTOAN
-                SET Trang_Thai = 'that_bai',
-                    Noi_Dung = CONCAT(COALESCE(Noi_Dung, ''), :note)
-                WHERE Ma_Thanh_Toan = :tx_id AND Trang_Thai = 'cho_thanh_toan'
-            ")->execute([':note' => $noteRet, ':tx_id' => (int)$tx['Ma_Thanh_Toan']]);
-            if (getNetPaidAmount($db, $bookingId) <= 0.01) {
-                $db->prepare("UPDATE DATPHONG SET Trang_Thai_Thanh_Toan = 'chua_thanh_toan', Ngay_Cap_Nhat = NOW() WHERE Ma_Dat_Phong = :id AND Trang_Thai_Thanh_Toan IN ('chua_thanh_toan','cho_xac_nhan_coc','that_bai')")
-                   ->execute([':id' => $bookingId]);
+            $retLock = boReconcileLockState($db, $bookingId, 'enter');
+            $ownTx   = false;
+            $useSp   = false;
+            $spName  = 'bo_vnp_ret_fail_' . $bookingId;
+            try {
+                if (!empty($retLock['ok'])) {
+                    if (!$db->inTransaction()) {
+                        $db->beginTransaction();
+                        $ownTx = true;
+                    } else {
+                        $db->exec('SAVEPOINT ' . $spName);
+                        $useSp = true;
+                    }
+
+                    // Canonical lock order: DATPHONG -> THANHTOAN
+                    $stLockDp = $db->prepare('SELECT Ma_Dat_Phong, Trang_Thai_Thanh_Toan FROM DATPHONG WHERE Ma_Dat_Phong = :id LIMIT 1 FOR UPDATE');
+                    $stLockDp->execute([':id' => $bookingId]);
+                    $lockedDp = $stLockDp->fetch(PDO::FETCH_ASSOC);
+
+                    $stLockTx = $db->prepare('SELECT Ma_Thanh_Toan, Trang_Thai FROM THANHTOAN WHERE Ma_Thanh_Toan = :tx_id LIMIT 1 FOR UPDATE');
+                    $stLockTx->execute([':tx_id' => (int)$tx['Ma_Thanh_Toan']]);
+                    $lockedTx = $stLockTx->fetch(PDO::FETCH_ASSOC);
+                    $lockedTxSt = (string)($lockedTx['Trang_Thai'] ?? '');
+
+                    if ($lockedTxSt === 'thanh_cong') {
+                        // IPN won the race and already confirmed payment — preserve confirmed status
+                        $status = 'confirmed';
+                    } elseif ($lockedTxSt === 'cho_thanh_toan') {
+                        $noteRet = sprintf(' | VNPay Return %s (RespCode: %s)', $respCode === '24' ? 'CANCEL' : 'FAIL', $respCode);
+                        $db->prepare("
+                            UPDATE THANHTOAN
+                            SET Trang_Thai = 'that_bai',
+                                Noi_Dung = CONCAT(COALESCE(Noi_Dung, ''), :note)
+                            WHERE Ma_Thanh_Toan = :tx_id AND Trang_Thai = 'cho_thanh_toan'
+                        ")->execute([':note' => $noteRet, ':tx_id' => (int)$tx['Ma_Thanh_Toan']]);
+                        if ($lockedDp && getNetPaidAmount($db, $bookingId) <= 0.01) {
+                            $db->prepare("UPDATE DATPHONG SET Trang_Thai_Thanh_Toan = 'chua_thanh_toan', Ngay_Cap_Nhat = NOW() WHERE Ma_Dat_Phong = :id AND Trang_Thai_Thanh_Toan IN ('chua_thanh_toan','cho_xac_nhan_coc','that_bai')")
+                               ->execute([':id' => $bookingId]);
+                        }
+                    }
+
+                    if ($ownTx) {
+                        $db->commit();
+                        $ownTx = false;
+                    } elseif ($useSp) {
+                        $db->exec('RELEASE SAVEPOINT ' . $spName);
+                        $useSp = false;
+                    }
+                }
+            } catch (Throwable $retFailErr) {
+                if ($ownTx && $db->inTransaction()) {
+                    $db->rollBack();
+                } elseif ($useSp && $db->inTransaction()) {
+                    try {
+                        $db->exec('ROLLBACK TO SAVEPOINT ' . $spName);
+                        $db->exec('RELEASE SAVEPOINT ' . $spName);
+                    } catch (Throwable $spErr) {
+                    }
+                }
+                error_log('[BC178][VNP-GAP-02] inspectVnpayReturn locked update error: ' . $retFailErr->getMessage());
+            } finally {
+                if (!empty($retLock['ok'])) {
+                    boReconcileLockState($db, $bookingId, 'leave', !empty($retLock['owned_here']));
+                }
             }
         }
-        $status = ($respCode === '24') ? 'cancelled' : 'failed';
     } elseif ($dbTxSt === 'that_bai') {
         $status = 'failed';
     } else {

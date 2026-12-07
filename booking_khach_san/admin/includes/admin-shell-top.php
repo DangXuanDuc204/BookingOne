@@ -98,7 +98,19 @@ try {
             }
             if ($_isAdmin) {
                 try {
-                    $_admShellCounts['bookings_pending'] = (int)$db->query("SELECT COUNT(*) FROM DATPHONG WHERE Trang_Thai_Dat_Phong = 'cho_xac_nhan'")->fetchColumn();
+                    if (!function_exists('boBuildBookingScopeWhere') && is_file(__DIR__ . '/../../includes/data-scope-functions.php')) {
+                        require_once __DIR__ . '/../../includes/data-scope-functions.php';
+                    }
+                    $_admPendingScopeSql = function_exists('boBuildBookingScopeWhere')
+                        ? boBuildBookingScopeWhere('dp', 'k', 'operational')
+                        : 'COALESCE(k.An_Danh_Muc_Chinh, 0) = 0';
+                    $_admShellCounts['bookings_pending'] = (int)$db->query("
+                        SELECT COUNT(*)
+                        FROM DATPHONG dp
+                        JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+                        WHERE dp.Trang_Thai_Dat_Phong = 'cho_xac_nhan'
+                          AND {$_admPendingScopeSql}
+                    ")->fetchColumn();
                 } catch (Throwable $e) {
                     $_admShellCounts['bookings_pending'] = 0;
                 }

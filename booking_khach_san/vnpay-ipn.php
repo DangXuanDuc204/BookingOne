@@ -1,6 +1,9 @@
 <?php
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/vnpay-functions.php';
+if (is_file(__DIR__ . '/includes/booking-hold-functions.php')) {
+    require_once __DIR__ . '/includes/booking-hold-functions.php';
+}
 require_once __DIR__ . '/includes/data-scope-functions.php';
 require_once __DIR__ . '/includes/booking-ops-functions.php';
 require_once __DIR__ . '/includes/mail-functions.php';
@@ -25,13 +28,19 @@ $tzVnNow = (new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh')))-
 try {
     $ipnLogDir = dirname(__DIR__) . '/storage_secure_config';
     if (is_dir($ipnLogDir)) {
+        // [BC178 VNP-GAP-04] Mask vnp_TxnRef, vnp_TransactionNo & client IP per 09_SECRET_ROTATION_AND_LOG_REDACTION.md Sec 3.1
+        $rawIpnTxnRef = (string)($_GET['vnp_TxnRef'] ?? '');
+        $rawIpnTxnNo  = (string)($_GET['vnp_TransactionNo'] ?? '');
+        $maskedIpnRef = function_exists('boMaskHoldPii') ? boMaskHoldPii($rawIpnTxnRef, 'txn_ref') : '***';
+        $maskedIpnTno = $rawIpnTxnNo !== '' ? (function_exists('boMaskHoldPii') ? boMaskHoldPii($rawIpnTxnNo, 'trans_no') : '****') : '';
+        $maskedIpnIp  = function_exists('boMaskVnpayClientIpForLog') ? boMaskVnpayClientIpForLog((string)($_SERVER['REMOTE_ADDR'] ?? '')) : 'masked';
         $logLine = json_encode([
             'ts'                       => $tzVnNow,
-            'ip'                       => $_SERVER['REMOTE_ADDR'] ?? '',
-            'txn_ref'                  => (string)($_GET['vnp_TxnRef'] ?? ''),
+            'ip_masked'                => $maskedIpnIp,
+            'txn_ref_masked'           => $maskedIpnRef,
             'response_code'            => (string)($_GET['vnp_ResponseCode'] ?? ''),
             'txn_status'               => (string)($_GET['vnp_TransactionStatus'] ?? ''),
-            'txn_no'                   => (string)($_GET['vnp_TransactionNo'] ?? ''),
+            'txn_no_masked'            => $maskedIpnTno,
             'pay_date'                 => (string)($_GET['vnp_PayDate'] ?? ''),
             'amount'                   => (string)($_GET['vnp_Amount'] ?? ''),
             'rsp_code'                 => (string)($res['RspCode'] ?? ''),

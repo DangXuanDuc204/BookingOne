@@ -388,6 +388,21 @@ def fetch_raw_price_sources_from_mysql(
         SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES
         WHERE TABLE_SCHEMA = DATABASE() AND LOWER(TABLE_NAME) = 'lich_su_gia_thi_truong_doi_tac'
     """
+    sql_check_ref_price_col = """
+        SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND LOWER(TABLE_NAME) = 'loai_phong'
+          AND LOWER(COLUMN_NAME) = 'gia_tham_khao_vnd'
+    """
+    sql_listed_market_prices = """
+        SELECT lp.Ma_Loai_Phong, lp.Ma_Khach_San, lp.Gia_Tham_Khao_VND
+        FROM   LOAI_PHONG lp
+        JOIN   KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San
+        WHERE  COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+          AND  lp.Trang_Thai = 'active'
+          AND  lp.Gia_Tham_Khao_VND IS NOT NULL
+          AND  lp.Gia_Tham_Khao_VND > 0
+        ORDER  BY lp.Ma_Loai_Phong ASC
+    """
     lp_tier_present = "lp.Hang_Phong_Chuan, lp.Tong_Suc_Chua_Toi_Da,"
     lp_tier_fallback = "NULL AS Hang_Phong_Chuan, NULL AS Tong_Suc_Chua_Toi_Da,"
 
@@ -422,11 +437,19 @@ def fetch_raw_price_sources_from_mysql(
                     market_rows = list(cur.fetchall())
                 else:
                     market_rows = []
+                cur.execute(sql_check_ref_price_col)
+                has_ref_p = int((cur.fetchone() or {}).get("cnt") or 0) > 0
+                if has_ref_p:
+                    cur.execute(sql_listed_market_prices)
+                    listed_market_rows = list(cur.fetchall())
+                else:
+                    listed_market_rows = []
         return {
             "mysql_session_tz": mysql_session_tz,
             "catalog_prices": catalog_rows,
             "booking_prices": booking_rows,
             "consented_partner_market_prices": market_rows,
+            "listed_market_prices": listed_market_rows,
         }
     except ImportError:
         pass
@@ -439,11 +462,13 @@ def fetch_raw_price_sources_from_mysql(
         "[PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);"
         "$pdo->exec(\"SET time_zone = '+07:00'\");"
         "$hasMkt = ((int)$pdo->query(" + json.dumps(" ".join(sql_check_market_tbl.split())) + ")->fetchColumn()) > 0;"
+        "$hasRefP = ((int)$pdo->query(" + json.dumps(" ".join(sql_check_ref_price_col.split())) + ")->fetchColumn()) > 0;"
         "$out = ["
         "'mysql_session_tz' => $pdo->query('SELECT @@session.time_zone')->fetchColumn(),"
         "'catalog_prices' => $pdo->query(" + json.dumps(sql_cat_fb) + ")->fetchAll(PDO::FETCH_ASSOC),"
         "'booking_prices' => $pdo->query(" + json.dumps(sql_bk_fb) + ")->fetchAll(PDO::FETCH_ASSOC),"
-        "'consented_partner_market_prices' => $hasMkt ? $pdo->query(" + json.dumps(" ".join(sql_market_prices.split())) + ")->fetchAll(PDO::FETCH_ASSOC) : []"
+        "'consented_partner_market_prices' => $hasMkt ? $pdo->query(" + json.dumps(" ".join(sql_market_prices.split())) + ")->fetchAll(PDO::FETCH_ASSOC) : [],"
+        "'listed_market_prices' => $hasRefP ? $pdo->query(" + json.dumps(" ".join(sql_listed_market_prices.split())) + ")->fetchAll(PDO::FETCH_ASSOC) : []"
         "];"
         "echo json_encode($out, JSON_UNESCAPED_UNICODE);"
     )
@@ -623,9 +648,24 @@ def build_vnd_price_dataset(raw_sources: Dict[str, List[Dict[str, Any]]]) -> Tup
         and (_safe_float(r.get("Gia_Thuc_Te_VND"), default=0.0) or 0.0) > 0
     ]
 
+    listed_market_rows = [
+        r for r in raw_sources.get("listed_market_prices", [])
+        if isinstance(r, dict)
+        and (_safe_float(r.get("Gia_Tham_Khao_VND"), default=0.0) or 0.0) > 0
+    ]
+
     df = pd.DataFrame(records)
     audit = audit_dataset_quality(df, skipped_rows)
     audit["consented_partner_market_rows"] = int(len(consented_market_rows))
+    audit["listed_market_price_rows"] = int(len(listed_market_rows))
+    audit["listed_market_price_hotels"] = int(
+        len({_safe_int(r.get("Ma_Khach_San"), default=0) for r in listed_market_rows if _safe_int(r.get("Ma_Khach_San"), default=0) > 0})
+    )
+    audit["three_price_targets"] = {
+        "listed_market_price": int(len(listed_market_rows)),
+        "nightly_operational_rate": int(audit.get("real_distinct_room_types", 0)),
+        "paid_transaction_price": int(audit.get("verified_commercial_paid_rows", 0)),
+    }
     audit["is_ml_prediction"] = False
     if raw_sources.get("mysql_session_tz") is not None:
         audit["mysql_session_tz"] = raw_sources.get("mysql_session_tz")

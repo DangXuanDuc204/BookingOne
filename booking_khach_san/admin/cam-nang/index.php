@@ -198,7 +198,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <label class="ha-label" for="cnAnhFile">Ảnh đại diện (Tải tệp JPG/PNG/WebP hoặc nhập đường dẫn)</label>
                     <input id="cnAnhFile" type="file" name="anh_dai_dien_file" accept=".jpg,.jpeg,.png,.webp" style="font-size:12.5px;margin-bottom:6px;display:block">
                     <label class="sr-only" for="cnAnhPath">Đường dẫn ảnh đại diện</label>
-                    <input id="cnAnhPath" type="text" name="anh_dai_dien" class="ha-input" value="<?= e((string)($editing['Anh_Dai_Dien'] ?? 'assets/images/hotels/hotel_01/cover.jpg')) ?>">
+                    <input id="cnAnhPath" type="text" name="anh_dai_dien" class="ha-input" value="<?= e((string)($editing['Anh_Dai_Dien'] ?? 'assets/images/destinations/bc178_dest_hoi_an.jpg')) ?>">
                 </div>
                 <div>
                     <label class="ha-label" for="cnNgayXuatBan">Ngày xuất bản &amp; Nguồn biên tập</label>

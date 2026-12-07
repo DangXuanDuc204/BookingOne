@@ -9,6 +9,9 @@ require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/hotel-management-functions.php';
 require_once __DIR__ . '/../../includes/ha-ui-helpers.php';
+if (is_file(__DIR__ . '/../../includes/capacity-fit-functions.php')) {
+    require_once __DIR__ . '/../../includes/capacity-fit-functions.php';
+}
 if (is_file(__DIR__ . '/../../includes/inventory-functions.php')) {
     require_once __DIR__ . '/../../includes/inventory-functions.php';
 }
@@ -454,9 +457,20 @@ if (!empty($roomsMissingOwnPhoto)) {
 $cntAll = count($allRooms);
 $cntAct = 0;
 $cntOff = 0;
+$cntCapExplicit = 0;
+$cntCapTotalOnly = 0;
+$cntCapUnknown = 0;
 foreach ($allRooms as $r) {
     if (($r['Trang_Thai'] ?? '') === 'active') $cntAct++;
     else $cntOff++;
+    $rCapMeta = function_exists('boExtractRoomCapacityMeta') ? boExtractRoomCapacityMeta($r) : ['intrinsic_tier' => 'unknown'];
+    if (($rCapMeta['intrinsic_tier'] ?? '') === 'explicit_adult') {
+        $cntCapExplicit++;
+    } elseif (($rCapMeta['intrinsic_tier'] ?? '') === 'total_only') {
+        $cntCapTotalOnly++;
+    } else {
+        $cntCapUnknown++;
+    }
 }
 
 $filteredRooms = array_values(array_filter($allRooms, static function (array $r) use ($filterQ, $filterStatus): bool {
@@ -688,6 +702,22 @@ body.adm-v2 .ha-rt-thumb {
                     <span class="ha-badge ha-badge--slate"><?= $cntOff ?></span>
                 </div>
             </div>
+            <!-- [BC178 Layer 7] Phân tầng 4 trạng thái sức chứa trung thực -->
+            <div style="margin-top:12px;padding-top:12px;border-top:1px solid #edf2f7;display:flex;flex-direction:column;gap:7px">
+                <span class="ha-eyebrow" style="margin-bottom:2px">SẴN SÀNG SỨC CHỨA (4 TRẠNG THÁI)</span>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.6px;font-weight:700;color:#047857">
+                    <span>Đã xác thực NL</span>
+                    <span class="ha-badge ha-badge--green"><?= $cntCapExplicit ?></span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.6px;font-weight:700;color:#b45309">
+                    <span>Chỉ tổng khách (Có ĐK)</span>
+                    <span class="ha-badge ha-badge--amber"><?= $cntCapTotalOnly ?></span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.6px;font-weight:700;color:#475569">
+                    <span>Chưa công bố</span>
+                    <span class="ha-badge ha-badge--slate"><?= $cntCapUnknown ?></span>
+                </div>
+            </div>
         </aside>
 
         <!-- Right Visual Room Type Cards -->
@@ -726,9 +756,13 @@ body.adm-v2 .ha-rt-thumb {
                     $bedRows = $roomBedConfigsMap[$rid] ?? [];
                     $bedSumDisplay = !empty($bedRows) ? boFormatBedConfigRowsVi($bedRows) : (string)($rt['Loai_Giuong'] ?: 'Chưa rõ giường');
                     $roomCatStd = trim((string)($rt['Hang_Phong_Chuan'] ?? ''));
-                    $totCapVal  = isset($rt['Tong_Suc_Chua_Toi_Da']) && $rt['Tong_Suc_Chua_Toi_Da'] !== null
-                        ? (int)$rt['Tong_Suc_Chua_Toi_Da']
-                        : ((int)$rt['So_Nguoi_Lon_Toi_Da'] + (int)($rt['So_Tre_Em_Toi_Da'] ?? 0));
+                    $rtCapMeta  = function_exists('boExtractRoomCapacityMeta')
+                        ? boExtractRoomCapacityMeta($rt)
+                        : ['max_adults' => null, 'max_children' => null, 'max_total' => null, 'effective_total' => null, 'intrinsic_tier' => 'unknown'];
+                    $rtCapTier  = (string)$rtCapMeta['intrinsic_tier'];
+                    $rtCapText  = function_exists('boFormatRoomCapacitySummaryText')
+                        ? boFormatRoomCapacitySummaryText($rt)
+                        : 'Chưa công bố sức chứa';
                     $sellSt     = (string)($rt['Trang_Thai_Mo_Ban'] ?? '');
                     $refPr   = $roomRefPriceMap[$rid] ?? null;
                     $dupPeers = $duplicateRoomPeerMap[$rid] ?? [];
@@ -776,14 +810,28 @@ body.adm-v2 .ha-rt-thumb {
                             <?php if ($sellSt === 'cho_xac_minh'): ?>
                                 <span class="ha-badge ha-badge--amber" style="font-size:10.5px"><i class="fa-solid fa-clipboard-check"></i> Cần xác minh QC</span>
                             <?php endif; ?>
+                            <?php if ($rtCapTier === 'explicit_adult'): ?>
+                                <span class="ha-badge ha-badge--green" style="font-size:10.5px" data-cap-tier="explicit_adult"><i class="fa-solid fa-user-check"></i> Sức chứa xác thực</span>
+                            <?php elseif ($rtCapTier === 'total_only'): ?>
+                                <span class="ha-badge ha-badge--amber" style="font-size:10.5px" data-cap-tier="total_only"><i class="fa-solid fa-triangle-exclamation"></i> Chưa tách giới hạn NL</span>
+                            <?php else: ?>
+                                <span class="ha-badge ha-badge--slate" style="font-size:10.5px" data-cap-tier="unknown"><i class="fa-solid fa-circle-question"></i> Chưa công bố sức chứa</span>
+                            <?php endif; ?>
                             <span class="ha-badge ha-badge--slate">#<?= $hid ?> · <?= e($rt['_hotel_name']) ?></span>
                         </div>
 
                         <div class="ha-spec-chips">
                             <span class="ha-spec-chip"><i class="fa-solid fa-bed" style="color:#2563eb"></i> <?= e($bedSumDisplay) ?></span>
-                            <span class="ha-spec-chip"><i class="fa-solid fa-user" style="color:#0284c7"></i> <?= (int)$rt['So_Nguoi_Lon_Toi_Da'] ?> người lớn</span>
-                            <span class="ha-spec-chip"><i class="fa-solid fa-child" style="color:#06b6d4"></i> <?= ($rt['So_Tre_Em_Toi_Da'] === null) ? 'TE chưa xác minh' : ((int)$rt['So_Tre_Em_Toi_Da'] . ' trẻ em') ?></span>
-                            <span class="ha-spec-chip"><i class="fa-solid fa-users" style="color:#0f766e"></i> Tối đa <?= $totCapVal ?> khách</span>
+                            <?php if ($rtCapTier === 'explicit_adult'): ?>
+                                <span class="ha-spec-chip"><i class="fa-solid fa-user" style="color:#0284c7"></i> <?= (int)$rtCapMeta['max_adults'] ?> người lớn</span>
+                                <span class="ha-spec-chip"><i class="fa-solid fa-child" style="color:#06b6d4"></i> <?= ($rtCapMeta['max_children'] === null) ? 'TE chưa xác minh' : ((int)$rtCapMeta['max_children'] . ' trẻ em') ?></span>
+                                <span class="ha-spec-chip"><i class="fa-solid fa-users" style="color:#0f766e"></i> Tối đa <?= (int)$rtCapMeta['effective_total'] ?> khách</span>
+                            <?php elseif ($rtCapTier === 'total_only'): ?>
+                                <span class="ha-spec-chip" style="background:#fffbeb;border-color:#fde68a;color:#92400e"><i class="fa-solid fa-users" style="color:#d97706"></i> <?= e($rtCapText) ?></span>
+                                <span class="ha-spec-chip"><i class="fa-solid fa-child" style="color:#06b6d4"></i> <?= ($rtCapMeta['max_children'] === null) ? 'TE chưa xác minh' : ((int)$rtCapMeta['max_children'] . ' trẻ em') ?></span>
+                            <?php else: ?>
+                                <span class="ha-spec-chip" style="background:#f1f5f9;color:#475569"><i class="fa-solid fa-users" style="color:#64748b"></i> Chưa công bố sức chứa</span>
+                            <?php endif; ?>
                             <span class="ha-spec-chip"><i class="fa-solid fa-ruler-combined" style="color:#7c3aed"></i> <?= number_format((float)$rt['Dien_Tich_M2'], 0) ?> m²</span>
                             <span class="ha-spec-chip"><i class="fa-solid fa-door-closed" style="color:#059669"></i> <?= ((int)$rt['So_Luong_Phong'] > 0) ? ((int)$rt['So_Luong_Phong'] . ' phòng') : 'SL chưa xác minh' ?></span>
                             <?php if (!empty($rt['Cho_Phep_Giuong_Phu'])): ?>
@@ -901,11 +949,20 @@ body.adm-v2 .ha-rt-thumb {
         }
         $fAmenityIds = $editingRoom ? ($roomAmenityIdsMap[(int)$editingRoom['Ma_Loai_Phong']] ?? []) : [];
         $fAmenitySet = array_flip($fAmenityIds);
-        $fTotalCap   = isset($fRoom['Tong_Suc_Chua_Toi_Da']) && $fRoom['Tong_Suc_Chua_Toi_Da'] !== null
+        $fSellStatus = strtolower(trim((string)($fRoom['Trang_Thai_Mo_Ban'] ?? 'tham_khao')));
+        if (!in_array($fSellStatus, ['mo_ban', 'tham_khao', 'cho_xac_minh', 'tam_ngung'], true)) {
+            $fSellStatus = 'tham_khao';
+        }
+        $isMoBanForm = ($fSellStatus === 'mo_ban');
+        // [BC178 Layer 7] TUYỆT ĐỐI KHÔNG tự điền '2' khi So_Nguoi_Lon_Toi_Da IS NULL trên phòng tham_khao!
+        $fAdultsVal = (isset($fRoom['So_Nguoi_Lon_Toi_Da']) && $fRoom['So_Nguoi_Lon_Toi_Da'] !== null && $fRoom['So_Nguoi_Lon_Toi_Da'] !== '' && (int)$fRoom['So_Nguoi_Lon_Toi_Da'] > 0)
+            ? (int)$fRoom['So_Nguoi_Lon_Toi_Da']
+            : null;
+        $fTotalCapVal = (isset($fRoom['Tong_Suc_Chua_Toi_Da']) && $fRoom['Tong_Suc_Chua_Toi_Da'] !== null && $fRoom['Tong_Suc_Chua_Toi_Da'] !== '' && (int)$fRoom['Tong_Suc_Chua_Toi_Da'] > 0)
             ? (int)$fRoom['Tong_Suc_Chua_Toi_Da']
-            : ((int)($fRoom['So_Nguoi_Lon_Toi_Da'] ?? 2) + (int)($fRoom['So_Tre_Em_Toi_Da'] ?? 0));
+            : null;
         $editingFutureBookingInfo = $editingRoom
-            ? boCheckRoomTypeConfirmedFutureBookingConflict($db, (int)$editingRoom['Ma_Loai_Phong'], (int)($fRoom['So_Nguoi_Lon_Toi_Da'] ?? 2), $rawChild !== null ? (int)$rawChild : null, max(1, $fTotalCap), !empty($fRoom['So_Luong_Phong']) ? (int)$fRoom['So_Luong_Phong'] : null)
+            ? boCheckRoomTypeConfirmedFutureBookingConflict($db, (int)$editingRoom['Ma_Loai_Phong'], $fAdultsVal, $rawChild !== null ? (int)$rawChild : null, $fTotalCapVal, !empty($fRoom['So_Luong_Phong']) ? (int)$fRoom['So_Luong_Phong'] : null)
             : ['has_active_future_bookings' => false, 'active_bookings_count' => 0];
     ?>
     <div class="ha-modal-backdrop <?= $editingRoom ? 'is-open' : '' ?>" id="haRoomFormModal" role="dialog" aria-modal="true" aria-labelledby="haRoomModalTitle">
@@ -919,6 +976,7 @@ body.adm-v2 .ha-rt-thumb {
                     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                     <input type="hidden" name="action" value="save_room_type">
                     <input type="hidden" name="ma_loai_phong" value="<?= (int)($editingRoom['Ma_Loai_Phong'] ?? 0) ?>">
+                    <input type="hidden" name="trang_thai_mo_ban" value="<?= e($fSellStatus) ?>">
                     <input type="hidden" name="bed_editor_submitted" value="1">
                     <input type="hidden" name="room_amenities_submitted" value="1">
 
@@ -1043,10 +1101,10 @@ body.adm-v2 .ha-rt-thumb {
                         </div>
                     </div>
 
-                    <!-- Occupancy & Extra Bed -->
+                    <!-- Occupancy & Extra Bed (BC178 Layer 7: giữ trống -> NULL trên tham_khao, chỉ required trên mo_ban) -->
                     <div>
-                        <label class="ha-label" for="lpModAdults">Người lớn tối đa *</label>
-                        <input id="lpModAdults" type="number" name="so_nguoi_lon_toi_da" class="ha-input" min="1" max="20" required value="<?= e((string)($fRoom['So_Nguoi_Lon_Toi_Da'] ?? '2')) ?>">
+                        <label class="ha-label" for="lpModAdults">Người lớn tối đa <?= $isMoBanForm ? '*' : '(tùy chọn trên tham khảo)' ?></label>
+                        <input id="lpModAdults" type="number" name="so_nguoi_lon_toi_da" class="ha-input" min="1" max="20" <?= $isMoBanForm ? 'required' : '' ?> value="<?= $fAdultsVal !== null ? (int)$fAdultsVal : '' ?>" placeholder="<?= $isMoBanForm ? 'VD: 2' : 'Để trống nếu chưa xác minh' ?>">
                     </div>
                     <div>
                         <label class="ha-label" for="haModChildPolicy">Chính sách trẻ em *</label>
@@ -1061,8 +1119,8 @@ body.adm-v2 .ha-rt-thumb {
                         <input type="number" id="haModChild" name="so_tre_em_toi_da" class="ha-input" min="1" max="15" value="<?= $childPol === 'verified' ? (int)$rawChild : '' ?>" <?= $childPol !== 'verified' ? 'disabled' : '' ?>>
                     </div>
                     <div>
-                        <label class="ha-label" for="lpModTotalCap">Tổng sức chứa tối đa (NL+TE) *</label>
-                        <input id="lpModTotalCap" type="number" name="tong_suc_chua_toi_da" class="ha-input" min="1" max="30" required value="<?= max(1, $fTotalCap) ?>">
+                        <label class="ha-label" for="lpModTotalCap">Tổng sức chứa tối đa (NL+TE) <?= $isMoBanForm ? '*' : '(tùy chọn)' ?></label>
+                        <input id="lpModTotalCap" type="number" name="tong_suc_chua_toi_da" class="ha-input" min="1" max="30" <?= $isMoBanForm ? 'required' : '' ?> value="<?= $fTotalCapVal !== null ? (int)$fTotalCapVal : '' ?>" placeholder="<?= $isMoBanForm ? 'VD: 2' : 'Để trống nếu chưa công bố' ?>">
                     </div>
                     <div>
                         <label class="ha-label" for="lpModQty">Số phòng vật lý</label>
@@ -1093,7 +1151,7 @@ body.adm-v2 .ha-rt-thumb {
                             <span id="lpPreviewCatBadge" class="ha-badge ha-badge--blue" style="font-size:10.5px"><?= e((string)($fRoom['Hang_Phong_Chuan'] ?? 'Chưa chọn hạng chuẩn')) ?></span>
                         </div>
                         <div id="lpPreviewTitle" style="font-size:15px;font-weight:800;color:#0f172a"><?= e((string)($fRoom['Ten_Loai_Phong'] ?? 'Tên loại phòng')) ?></div>
-                        <div id="lpPreviewSummary" style="font-size:13px;font-weight:700;color:#334155;margin-top:4px">1 giường đôi · 2 người lớn · 28 m²</div>
+                        <div id="lpPreviewSummary" style="font-size:13px;font-weight:700;color:#334155;margin-top:4px"><?= $editingRoom ? e(boFormatRoomCapacitySummaryText($fRoom)) : 'Đang đồng bộ xem trước cấu hình phòng...' ?></div>
                         <div id="lpPreviewSub" style="font-size:11.8px;color:#64748b;margin-top:3px"></div>
                         <div id="lpLivePreviewWarn" style="display:none;margin-top:8px;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:700"></div>
                     </div>
@@ -1117,11 +1175,11 @@ body.adm-v2 .ha-rt-thumb {
                     </div>
                     <?php endif; ?>
 
-                    <!-- Optional Curated 66-Photo Real Room Library Picker (BC177 Governance v2.3) -->
+                    <!-- Optional Curated 74-Photo / 18-Group Real Room Library Picker (BC178 Governance v2.4) -->
                     <div style="grid-column:1/-1;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:11px 12px">
                         <label class="ha-label" for="lpModRoomLib">
                             <i class="fa-solid fa-camera" style="color:#0284c7"></i>
-                            Chọn ảnh chụp thật từ thư viện phòng dùng chung (<?= count($sharedRoomLibrary) ?> ảnh thật · <?= count($sharedRoomLibGroups) ?> nhóm giường · ảnh minh họa dùng chung, chưa xác thực thương mại)
+                            Chọn ảnh chụp thật từ thư viện phòng dùng chung (<?= count($sharedRoomLibrary) ?> ảnh thật · <?= count($sharedRoomLibGroups) ?> nhóm hạng phòng/giường · ảnh minh họa dùng chung, chưa xác thực thương mại)
                         </label>
                         <select id="lpModRoomLib" name="room_library_path" class="ha-select">
                             <option value="">-- Không đổi ảnh (hoặc tải ảnh chụp thật riêng bằng nút Ảnh) --</option>
@@ -1225,7 +1283,7 @@ body.adm-v2 .ha-rt-thumb {
                     <div style="flex:1;min-width:240px">
                         <label class="ha-label" for="haRoomLibSelect" style="color:#0f172a">
                             <i class="fa-solid fa-camera" style="color:#0284c7"></i>
-                            Hoặc chọn từ kho <?= count($sharedRoomLibrary) ?> ảnh chụp thật thư viện phòng (<?= count($sharedRoomLibGroups) ?> nhóm giường · ảnh chụp thật minh họa dùng chung, chưa xác thực thương mại)
+                            Hoặc chọn từ kho <?= count($sharedRoomLibrary) ?> ảnh chụp thật thư viện phòng (<?= count($sharedRoomLibGroups) ?> nhóm hạng phòng/giường · ảnh chụp thật minh họa dùng chung, chưa xác thực thương mại)
                         </label>
                         <select id="haRoomLibSelect"
                                 name="room_library_path"
@@ -1376,18 +1434,28 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!bedText) bedText = 'Chưa có cấu hình giường hợp lệ';
         if (bedSumInp) bedSumInp.value = bedText;
 
-        var adults = parseInt(adultsInp ? adultsInp.value : '2', 10) || 0;
+        var adultsRaw = adultsInp ? adultsInp.value.trim() : '';
+        var adults = adultsRaw !== '' ? (parseInt(adultsRaw, 10) || 0) : null;
         var childPolicy = cpSel ? cpSel.value : 'unverified';
         var children = (childPolicy === 'verified') ? (parseInt(cpInp ? cpInp.value : '0', 10) || 0) : (childPolicy === 'not_allowed' ? 0 : null);
-        var totCap = parseInt(totCapInp ? totCapInp.value : '0', 10) || 0;
+        var totCapRaw = totCapInp ? totCapInp.value.trim() : '';
+        var totCap = totCapRaw !== '' ? (parseInt(totCapRaw, 10) || 0) : null;
         var area = areaInp ? areaInp.value : '28';
         var rName = (nameInp && nameInp.value.trim()) ? nameInp.value.trim() : 'Tên hạng phòng';
         var rCat = (catSel && catSel.value) ? catSel.value : 'Chưa chọn hạng chuẩn';
 
-        var guestStr = adults + ' người lớn';
-        if (children !== null && children > 0) guestStr += ', ' + children + ' trẻ em';
-        else if (children === 0) guestStr += ' (không nhận trẻ em)';
-        else guestStr += ' (trẻ em chưa xác minh)';
+        var guestStr = '';
+        if (adults !== null && adults > 0) {
+            guestStr = 'Tối đa ' + adults + ' người lớn';
+            if (children !== null && children > 0) guestStr += ', ' + children + ' trẻ em';
+            else if (children === 0) guestStr += ' (không nhận trẻ em)';
+            else guestStr += ' (TE chưa xác minh)';
+            if (totCap !== null && totCap > 0) guestStr += ' · Tổng tối đa ' + totCap + ' khách';
+        } else if (totCap !== null && totCap > 0) {
+            guestStr = 'Tối đa ' + totCap + ' khách (chưa tách giới hạn người lớn)';
+        } else {
+            guestStr = 'Chưa công bố sức chứa';
+        }
 
         var pTitle = document.getElementById('lpPreviewTitle');
         var pCat = document.getElementById('lpPreviewCatBadge');
@@ -1397,7 +1465,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (pTitle) pTitle.textContent = rName;
         if (pCat) pCat.textContent = rCat;
-        if (pSum) pSum.textContent = bedText + ' · ' + guestStr + ' · Tối đa ' + totCap + ' khách · ' + area + ' m²';
+        if (pSum) pSum.textContent = bedText + ' · ' + guestStr + ' · ' + area + ' m²';
 
         var subParts = [];
         if (extraSel && extraSel.value === '1') {
@@ -1419,11 +1487,11 @@ document.addEventListener('DOMContentLoaded', function () {
             warns.push('Phải có ít nhất 1 giường với số lượng nguyên dương (> 0).');
             isHardErr = true;
         }
-        if (totCap < adults) {
+        if (adults !== null && totCap !== null && totCap < adults) {
             warns.push('Lỗi sức chứa: Tổng sức chứa tối đa (' + totCap + ') nhỏ hơn số người lớn tối đa (' + adults + '). Máy chủ sẽ từ chối lưu.');
             isHardErr = true;
         }
-        if (maxBedCap > 0 && adults > (maxBedCap + extraAllowance)) {
+        if (adults !== null && maxBedCap > 0 && adults > (maxBedCap + extraAllowance)) {
             warns.push('Cảnh báo lệch cấu hình giường: ' + adults + ' người lớn vượt quá sức chứa tiêu chuẩn của cấu hình giường hiện tại (' + maxBedCap + ' chỗ nằm' + (extraAllowance ? ' + 1 giường phụ' : '') + '). Vui lòng kiểm tra lại số giường hoặc sức chứa!');
         }
 

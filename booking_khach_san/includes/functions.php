@@ -9,6 +9,11 @@ if (!defined('ROOT_PATH')) {
     define('ROOT_PATH', rtrim(str_replace('\\', '/', dirname(__DIR__)), '/'));
 }
 
+// ─── Unified 4-State Capacity Fit Classifier (BC178 Frozen Contract) ─────────
+if (is_file(__DIR__ . '/capacity-fit-functions.php')) {
+    require_once __DIR__ . '/capacity-fit-functions.php';
+}
+
 // ─── Bảng map đường dẫn ảnh cũ → thư mục mới ───────────────────────────────
 // Dùng để chuẩn hoá đường dẫn SQL lưu sai thư mục
 const IMAGE_DIR_MAP = [
@@ -2709,14 +2714,17 @@ if (!function_exists('boBuildRoomBedTags')) {
 
 if (!function_exists('boFormatRoomCapacityLabelVi')) {
     /**
-     * [BC177] Nhãn sức chứa phòng tiếng Việt trung thực 100% (KHÔNG bịa 2 hoặc 4 người lớn khi NULL):
-     * - Có cả So_Nguoi_Lon_Toi_Da (>0) & So_Tre_Em_Toi_Da (>=0): "X người lớn, Y trẻ em"
-     * - Hoặc có Tong_Suc_Chua_Toi_Da (>0): "Tối đa X khách"
-     * - Hoặc chỉ có So_Nguoi_Lon_Toi_Da (>0): "Tối đa X người lớn"
-     * - Thiếu thông số (NULL trên phòng tham_khao): "Liên hệ xác nhận sức chứa"
+     * [BC178] Nhãn sức chứa phòng tiếng Việt trung thực 100% theo mô hình 4 trạng thái
+     * (KHÔNG bịa 2 hoặc 4 người lớn khi NULL, KHÔNG bao giờ in '0 người lớn' / '0 NL'):
+     * - Có So_Nguoi_Lon_Toi_Da (>0): "Tối đa X người lớn[, Y trẻ em] [(tổng tối đa T khách)]"
+     * - Chỉ có Tong_Suc_Chua_Toi_Da (>0), So_Nguoi_Lon_Toi_Da IS NULL: "Tối đa T khách (chưa tách giới hạn người lớn)"
+     * - Cả hai đều NULL: "Chưa công bố sức chứa"
      */
     function boFormatRoomCapacityLabelVi(array $roomRow): string
     {
+        if (function_exists('boFormatRoomCapacitySummaryText')) {
+            return boFormatRoomCapacitySummaryText($roomRow);
+        }
         $rawA = $roomRow['So_Nguoi_Lon_Toi_Da'] ?? null;
         $rawC = $roomRow['So_Tre_Em_Toi_Da'] ?? null;
         $rawT = $roomRow['Tong_Suc_Chua_Toi_Da'] ?? null;
@@ -2725,16 +2733,22 @@ if (!function_exists('boFormatRoomCapacityLabelVi')) {
         $hasC = ($rawC !== null && $rawC !== '' && is_numeric($rawC) && (int)$rawC >= 0);
         $hasT = ($rawT !== null && $rawT !== '' && is_numeric($rawT) && (int)$rawT > 0);
 
-        if ($hasA && $hasC) {
-            return (int)$rawA . ' người lớn, ' . (int)$rawC . ' trẻ em';
+        if ($hasA) {
+            $txt = 'Tối đa ' . (int)$rawA . ' người lớn';
+            if ($hasC && (int)$rawC > 0) {
+                $txt .= ', ' . (int)$rawC . ' trẻ em';
+                if ($hasT && (int)$rawT !== ((int)$rawA + (int)$rawC)) {
+                    $txt .= ' (tổng tối đa ' . (int)$rawT . ' khách)';
+                }
+            } elseif ($hasT && (int)$rawT !== (int)$rawA) {
+                $txt .= ' (tổng tối đa ' . (int)$rawT . ' khách)';
+            }
+            return $txt;
         }
         if ($hasT) {
-            return 'Tối đa ' . (int)$rawT . ' khách';
+            return 'Tối đa ' . (int)$rawT . ' khách (chưa tách giới hạn người lớn)';
         }
-        if ($hasA) {
-            return 'Tối đa ' . (int)$rawA . ' người lớn';
-        }
-        return 'Liên hệ xác nhận sức chứa';
+        return 'Chưa công bố sức chứa';
     }
 }
 
