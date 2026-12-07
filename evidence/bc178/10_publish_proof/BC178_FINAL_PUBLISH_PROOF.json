@@ -1,0 +1,60 @@
+{
+  "proof_id": "BC178_FINAL_PUBLISH_PROOF",
+  "schema_version": "bc178_wave4b_publish_proof_v1",
+  "generated_at": "2026-12-07T23:47:42+07:00",
+  "publisher_agent": "bc178-w4-git-pdf-pub",
+  "git_local_commits": {
+    "branch": "main",
+    "feature_sha_short": "cd520ea",
+    "feature_sha_full": "cd520ea6a97c7fdc3412e02d3fc4082c10e6d6c1",
+    "manifest_sha_note": "Committed immediately after generating this proof alongside REPORT_READING_MANIFEST.json & HANDOFF.md",
+    "git_remote_v_empty": true,
+    "git_push_count": 0,
+    "docs_thesis_final_diff_count": 0,
+    "redundant_staged_real_photos_removed": 37,
+    "staged_contact_sheets_and_manifest_preserved": true
+  },
+  "sole_authoritative_bc178_pdf": {
+    "path": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo\\178_Autonomous_Swarm_Hoan_Thien_Chieu_Sau_San_Pham_Du_Lieu_Anh_That_AI_PMS_Ban_Do_VNPAY_Van_Hanh_Va_Nghiem_Thu_BookingOne.pdf",
+    "filename": "178_Autonomous_Swarm_Hoan_Thien_Chieu_Sau_San_Pham_Du_Lieu_Anh_That_AI_PMS_Ban_Do_VNPAY_Van_Hanh_Va_Nghiem_Thu_BookingOne.pdf",
+    "sole_bc178_pdf_count_repo_and_reports": 1,
+    "bytes": 5892188,
+    "size_mb": 5.62,
+    "sha256": "0970a553f52c1a05de988aeb2c6227f45862efcec82c90dc922536861765cbb3",
+    "pages": 16,
+    "empty_pages": 0,
+    "unique_embedded_images_fitz_verified": 17,
+    "broken_or_zero_byte_images": 0,
+    "all_pages_visually_inspected_via_read_file": true,
+    "visual_qa_verdict": "PASS (0 overlapping text, 0 clipped tables, 0 garbled Vietnamese, 0 empty cells)",
+    "pii_and_secret_guard": {
+      "scanned_chars": 63284,
+      "critical_count": 0,
+      "warning_count": 0,
+      "verdict": "PASS"
+    }
+  },
+  "report_reading_manifest_verification": {
+    "manifest_path": "docs/project_control/REPORT_READING_MANIFEST.json",
+    "disk_total_reports": 287,
+    "manifest_total_files": 287,
+    "sha256_integrity_verified": "287/287",
+    "missing_on_disk": 0,
+    "untracked_on_disk": 0,
+    "sha256_mismatches": 0,
+    "total_pdf_pages_read": 1064,
+    "bc_range": [
+      1,
+      178
+    ]
+  },
+  "verdict_lock_compliance": {
+    "qa_director_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
+    "owner_acceptance_status": "PENDING_OWNER_REVIEW",
+    "technically_production_ready": "NOT_YET_MET",
+    "commercial_golive_ready": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
+    "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI",
+    "live_db_modified_by_wave4b": false,
+    "product_code_modified_by_wave4b": false
+  }
+}

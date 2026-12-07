@@ -1,8 +1,8 @@
 {
   "generated_at": "2026-12-06T00:40:13+07:00",
   "report_root": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo",
-  "total_files_found": 286,
-  "total_files_read": 286,
+  "total_files_found": 287,
+  "total_files_read": 287,
   "coverage_pct": 100.0,
   "exact_sha256_duplicates": 0,
   "semantic_near_duplicates_count": 9,
@@ -56,15 +56,15 @@
   "unreadable_files_count": 0,
   "unreadable_files": [],
   "image_only_pdfs_count": 0,
-  "total_pdf_pages_read": 1048,
+  "total_pdf_pages_read": 1064,
   "ext_counts": {
     ".json": 1,
     ".md": 127,
-    ".pdf": 158
+    ".pdf": 159
   },
   "bc_range": [
     1,
-    177
+    178
   ],
   "classification_counts": {
     "SUPERSEDED": 2,
@@ -75,7 +75,7 @@
     "BLOCKED_EXTERNAL": 5,
     "TEST_ONLY": 4,
     "PENDING_OWNER_DECISION": 2,
-    "COMPLETED_VERIFIED": 121,
+    "COMPLETED_VERIFIED": 123,
     "PARTIAL_OR_BLOCKED_EXTERNAL": 6,
     "SUPERSEDED_BY_LATER_REPORT": 12,
     "NEAR_DUPLICATE_EXPORT": 4,
@@ -114,9 +114,9 @@
     "IMPLEMENTED_PRODUCT_FREEZE_CANDIDATE": 1,
     "SECURITY_HARDENING_RELEASE_GATE": 1,
     "LIVE_OPS_ACTIVATION_RELEASE_GATE": 1,
-    "LATEST_AUTHORITATIVE_BASELINE": 2,
     "SUPERSEDED_INDEX_HISTORICAL": 1,
-    "VERIFIED_CURRENT": 1
+    "VERIFIED_CURRENT": 1,
+    "LATEST_AUTHORITATIVE_BASELINE": 1
   },
   "files": [
     {
@@ -4820,7 +4820,7 @@
       "near_duplicate_of": null,
       "read_status": "READ_FULL_TEXT",
       "era_id": "era4_bc150_168_misc",
-      "classification": "LATEST_AUTHORITATIVE_BASELINE",
+      "classification": "COMPLETED_VERIFIED",
       "scope": "Thesis defense finalization: 42-requirement RTM against 4_DangXuanDuc.docx, OBS-02 fix (+2 pytest -> 49/49), 173-file docs/thesis_final/ package (25 UML, 9 ERD for 60 tables + 3 views, AI Chapter 4 + 5 charts + 6 verified refs, DOCX draft, 15-slide PPTX, demo script, 46 Q&A), and 20/20 independent audit.",
       "git_commits": [
         "02384bf",
@@ -5009,10 +5009,30 @@
       "near_duplicate_of": null,
       "read_status": "READ_FULL_TEXT",
       "era_id": "bc177_real_photography_room_catalog_honest_ai_5ai_qa",
-      "classification": "LATEST_AUTHORITATIVE_BASELINE",
+      "classification": "COMPLETED_VERIFIED",
       "scope": "BC177 Authoritative Autonomous Swarm Checkpoint Report (PENDING_OWNER_REVIEW; ACCEPT_WITH_EXTERNAL_BLOCKERS; NOT 100% / NOT_OWNER_ACCEPTED): 100% real camera photography replacing all BC176 Pillow 2D drawings, AI/CGI renders, wireframes, inline SVG & regional landscape covers (pre-BC177 read-only backup SHA-256 04b5877b...; forensic audit of 1,772+1 assets; 266 new Wikimedia Commons CC0/PD/CC-BY/CC-BY-SA real photos installed [66 room_library/ across 16 groups + 199 bc177_* hotel covers + 1 real Homestay tile] + 4/4 real CAM_NANG_DU_LICH; 180 cartoons/landscapes/placeholders permanently retired; 1,842/1,842 disk==DB==IMAGE_LICENSES.json v2.3-bc177 parity, 0 NULL Phan_Loai_Phap_Y, 0 active non-real, 374/374 unique covers min dHash=11/pHash=16, 4,059/4,059 local DB refs 0 broken, 0/1,842 commercial_verified + live HTTP 422 Guard 1E), Official Real Room Catalog Expansion (+563 verified official rooms #613..#1175 across 101/167 new hotels -> 1,126 total LOAI_PHONG, 129 -> 230 roomed public hotels, 66 honestly lacking official public room pages, 696 -> 1,304 loai_phong_giuong, 57 official VND Gia_Tham_Khao_VND, 44 legacy verified official fixes, 20 -> 11 est coords = 285/296 [96.28%] exact, 0 fake prices/stock/auto-open), Honest AI Evaluation (23/23 six-region scenarios 0.0% violations, 544/544 real AI photos, 79/79 live GIA_PHONG parity, 0 tham_khao bookable leaks, transparently labeled domain_rule_specification_benchmark [agent_authored] NOT external human annotators, NDCG@3=0.9344 / MRR=1.000, 109/109 pytest, p50=24.44ms, VND ML strictly CHUA_DU_DU_LIEU + W2-AI-01 dry-run), 10 Safe Local Word Upgrades (W2-MAP/PRIV Law 91/SUP/PMS 2D/PERF +5 indexes/VNP HMAC 7/7/OPS Runbook Sec 9), 5-AI Independent Acceptance & 10/10 Wave 3B Retest Closure (60 Chrome PNGs + 17 contact sheets; BC177-01..22 16 PASS / 6 PARTIAL / 0 FAIL; UX-01..15 13/2/0 [5.35 -> 9.51 -> 9.63 -> 9.73/10, UX-05/06 reopened]; 42 Gates 28/7/7/0 [28 reopened, Section XXII 6/6 zero-stale PASS, 42/42 bc177-qa-director]; 133/145 [91.72%] Word MASTER==TRACE; 97.06% 22-subsystem progress [0 group at 100%]; 102/102 strict CSP, 202/202 php -l, 4/4 live 2026-12-07 schedulers & AES-256-GCM round-trip PASS; 30-page PDF with 42/42 fitz-verified unique embedded images; PII Guard PASS 0/0; docs/thesis_final/ PAUSED 0 diff).",
       "git_commits": [
         "304df78"
+      ]
+    },
+    {
+      "filename": "178_Autonomous_Swarm_Hoan_Thien_Chieu_Sau_San_Pham_Du_Lieu_Anh_That_AI_PMS_Ban_Do_VNPAY_Van_Hanh_Va_Nghiem_Thu_BookingOne.pdf",
+      "rel_path": "178_Autonomous_Swarm_Hoan_Thien_Chieu_Sau_San_Pham_Du_Lieu_Anh_That_AI_PMS_Ban_Do_VNPAY_Van_Hanh_Va_Nghiem_Thu_BookingOne.pdf",
+      "bc_number": 178,
+      "ext": ".pdf",
+      "bytes": 5892188,
+      "mtime": "2026-12-07T23:45:47+07:00",
+      "pages": 16,
+      "embedded_images": 17,
+      "sha256": "0970a553f52c1a05de988aeb2c6227f45862efcec82c90dc922536861765cbb3",
+      "exact_duplicate_of": null,
+      "near_duplicate_of": null,
+      "read_status": "READ_FULL_TEXT",
+      "era_id": "bc178_product_depth_4state_1865_real_photos_ai_pms17_maplibre_vnpay_5ai_qa",
+      "classification": "LATEST_AUTHORITATIVE_BASELINE",
+      "scope": "BC178 Authoritative Autonomous Swarm Checkpoint Report (PENDING_OWNER_REVIEW; ACCEPT_WITH_EXTERNAL_BLOCKERS; TECHNICALLY_PRODUCTION_READY=NOT_YET_MET [12/16]; COMMERCIAL_GOLIVE_READY=BLOCKED_EXTERNAL_COMMERCIAL_SCOPE [0/12]; PROHIBITED_PER_SECTION_XXXI; main@cd520ea): Full closure of 15/15 Section XXII contradictions, +137 verified official rooms (#1178..#1314 -> 251/296 [84.80%] public roomed, 1,263 LOAI_PHONG, 1,527 loai_phong_giuong, 198 enrichments across 46/88 hotels, 45 honestly empty), independent 9-hotel coord audit reverting #257/#265 to phuong_xa (283/296 [95.61%] exact / 13 est), Unified 4-State Capacity Contract across 8 layers (758/247/258 = 1,263, 7,578/7,578 100.0% PHP==Python parity, DEF-BC177-OP-01 closed), 100% Real Photography Ledger v2.4-bc178 (1,842 - 8 - 6 + 37 = 1,865 == 1,865 == 1,865, 18 groups / 74 room_library photos fixing family_suite + 3-way split bunk_bed/sofa_bed/extra_bed, 173 semantic fixes [0 mismatches], 171/296 [57.77%] exact covers, 23/23 real TINH_THANH [0 AI left across all 4 active tables], 0 commercial_verified + live Guard 1E HTTP 422), AI Holdout H01..H14 (14/14 PASS, CSR=1.0, NDCG@5=0.9811, MRR=1.0) + S01..S23 (23/23 PASS) + 115/115 pytest (transparently agent_authored), 3-tier latency (Tier 3 Waitress :5000 Warm N=50 p50=24.42ms / p95=45.30ms < 150ms PASS after H07 24.68x speedup), VND ML strictly CHUA_DU_DU_LIEU (62/12/0), genuine live Chrome 17-point PMS E2E on Shared Booking #768 (PMS-BUG-01..13 fixed, clean PHONG=0 teardown), 100% MapLibre GL JS v4.7.1 incl. hop-tac.php (0 Leaflet, 0 maps.googleapis.com CSP, W2-MAP-03 30-day TTL ajax/geocode-cache.php), VNPAY VNP-GAP-01..05 5-scenario rolled-back TX harness vs BLOCKED_EXTERNAL public IPN/QueryDR 99, Support SUP-GAP-01..04 on Ticket #11 (0 reply wipe), PDPL v2 9-table export + retention/pseudonymization TX, WR-AUTH-006 localhost OAuth verified (#234/#266) / prod blocked, PERF-N1-01/02 (-95.31% SQL), Unified 12/12 EXPLAIN, bounded localhost 5->15->30 CCU (1,142 reqs, 0% err != off-host 50-200 CCU soak), 90/90 8-viewport+200%-zoom 0 overflow, 205/205 php -l (0 PHP 8.3/8.4 hits), 102/102 strict CSP, 4/4 schedulers & AES-256-GCM B1GCM01 decrypt PASS, 5-AI independent acceptance & 22/22 Wave 3C fixes (25/25 defect IDs) VERIFIED_CLOSED (0 P0..P3 open), 7-Track Scorecard (97.27% 22-subsystem [0 at 100%], 133/145 [91.72%] Word MASTER==TRACE, 28/42 Gates, UX-01..15 13/2/0 mean 9.83/10), 16-page PDF with 17/17 fitz-verified unique embedded images, PII Guard PASS 0/0, docs/thesis_final/ PAUSED 0 diff.",
+      "git_commits": [
+        "cd520ea"
       ]
     }
   ],
@@ -5024,7 +5044,7 @@
     "total_read": 279,
     "new_file": "170_Autonomous_Swarm_Hoan_Thien_Va_Nghiem_Thu_Dong_Vai_Toan_Bo_BookingOne.pdf"
   },
-  "disk_total_reports": 286,
+  "disk_total_reports": 287,
   "bc172_added_reports": [
     "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
     "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
@@ -5052,5 +5072,9 @@
   "bc177_added_reports": [
     "177_Autonomous_Swarm_Thay_Anh_Do_Hoa_Bang_Anh_Chup_That_Hoan_Thien_Du_Lieu_Phong_Khach_San_AI_Va_Nghiem_Thu_BookingOne.pdf"
   ],
-  "note_bc177": "Published and indexed sole BC177 authoritative PDF report (30 pages, 3605421 bytes [3.44 MB], 42/42 fitz-verified unique embedded images [5 direct Graphic->Real-Photo pairs + 2 contact sheets + 8 strict 1:1 same-viewport BEFORE/AFTER pairs + 14 Net-New/3-Portal Showcase], SHA-256 f46a05b4a8928363..., FEATURE_SHA 304df78, PII Guard PASS 0/0, visual QA PASS) with all aggregate counts recomputed programmatically from files[] (286/286 on disk)."
+  "note_bc177": "Published and indexed sole BC177 authoritative PDF report (30 pages, 3605421 bytes [3.44 MB], 42/42 fitz-verified unique embedded images [5 direct Graphic->Real-Photo pairs + 2 contact sheets + 8 strict 1:1 same-viewport BEFORE/AFTER pairs + 14 Net-New/3-Portal Showcase], SHA-256 f46a05b4a8928363..., FEATURE_SHA 304df78, PII Guard PASS 0/0, visual QA PASS) with all aggregate counts recomputed programmatically from files[] (286/286 on disk).",
+  "bc178_added_reports": [
+    "178_Autonomous_Swarm_Hoan_Thien_Chieu_Sau_San_Pham_Du_Lieu_Anh_That_AI_PMS_Ban_Do_VNPAY_Van_Hanh_Va_Nghiem_Thu_BookingOne.pdf"
+  ],
+  "note_bc178": "Published and indexed sole BC178 authoritative PDF report (16 pages, 5892188 bytes [5.62 MB], 17/17 fitz-verified unique embedded images [2 full-width real-photo contact sheets + 15 live Chrome QA/Director retest screenshots], SHA-256 0970a553f52c1a05..., FEATURE_SHA cd520ea, PII Guard PASS 0/0, 16/16 pages visually inspected via read_file) with all aggregate counts & SHA-256 integrity verified programmatically across files[] (287/287 on disk)."
 }
