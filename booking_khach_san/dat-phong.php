@@ -50,6 +50,7 @@ if (!$stayDateCheck['valid']) {
 
 // ── Lấy dữ liệu nếu validate OK ──────────────────────────────────────────────
 $ks = $phong = $anhKS = $anhPhong = null;
+$anhKSForensicMeta = ['phan_loai_phap_y' => '', 'vai_tro_anh' => '', 'disclosure_label' => '', 'is_generic_room_photo' => false, 'is_generic_hotel_photo' => false];
 $roomLines = [];
 $multiEval = null;
 $availCheck = ['available' => false, 'min_available' => 0];
@@ -93,7 +94,7 @@ if (empty($errors)) {
 }
 
 if (empty($errors) && $multiEval !== null) {
-    // Ảnh khách sạn
+    // Ảnh khách sạn & phân loại pháp y ảnh (BC177 Governance v2.3)
     $stmtA = $db->prepare("
         SELECT Duong_Dan_Anh FROM ANH_KHACHSAN
         WHERE  Ma_Khach_San = :hid AND La_Anh_Chinh = 1
@@ -101,6 +102,10 @@ if (empty($errors) && $multiEval !== null) {
     ");
     $stmtA->execute([':hid' => $hotelId]);
     $anhKS = $stmtA->fetchColumn();
+    if ($anhKS) {
+        $ksPhotoMap        = boFetchPhotoForensicMetaBatch($db, [(string)$anhKS]);
+        $anhKSForensicMeta = boResolvePhotoForensicMeta((string)$anhKS, $ksPhotoMap);
+    }
 
     $nightlyBreakdown = (count($roomLines) === 1) ? (array)($roomLines[0]['nightly_breakdown'] ?? []) : [];
     $taxFeePct        = (float)$multiEval['tax_fee_pct'];
@@ -505,6 +510,45 @@ include 'includes/navbar.php';
     object-fit: cover;
     object-position: center;
 }
+.booking-hotel-media,
+.booking-room-media {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+.booking-hotel-media {
+    width: 120px;
+}
+.booking-room-media {
+    width: 140px;
+}
+.booking-hotel-media .booking-hotel-img,
+.booking-room-media .booking-room-img {
+    width: 100%;
+    height: auto;
+}
+.bo-room-photo-disclosure {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 5px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: #F1F5F9;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.3;
+    width: 100%;
+    box-sizing: border-box;
+}
+@media (max-width: 600px) {
+    .booking-hotel-media,
+    .booking-room-media {
+        width: 100%;
+    }
+}
 .bs-price-row span:last-child, .bs-total-amount, .tvb-pay-split__row strong, .po-amount strong {
     font-variant-numeric: tabular-nums;
 }
@@ -629,8 +673,15 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
                 <i class="fa-solid fa-hotel"></i> Thông tin khách sạn
             </h2>
             <div class="booking-hotel-info">
-                <img src="<?= imageUrlKhachSan($anhKS, $ks['Ten_Khach_San'], $ks['Ten_Tinh_Thanh'] ?? '') ?>"
-                     alt="<?= e($ks['Ten_Khach_San']) ?>" class="booking-hotel-img">
+                <div class="booking-hotel-media">
+                    <img src="<?= e(imageUrlKhachSan($anhKS, $ks['Ten_Khach_San'], $ks['Ten_Tinh_Thanh'] ?? '')) ?>"
+                         alt="<?= e($ks['Ten_Khach_San']) ?>" class="booking-hotel-img">
+                    <?php if (($anhKSForensicMeta['phan_loai_phap_y'] ?? '') === 'REAL_GENERIC_HOTEL_PHOTO' && !empty($anhKSForensicMeta['disclosure_label'])): ?>
+                    <span class="bo-room-photo-disclosure" data-photo-forensic="REAL_GENERIC_HOTEL_PHOTO">
+                        <i class="fa-solid fa-camera" aria-hidden="true"></i> <?= e((string)$anhKSForensicMeta['disclosure_label']) ?>
+                    </span>
+                    <?php endif; ?>
+                </div>
                 <div class="booking-hotel-detail">
                     <h3><?= e($ks['Ten_Khach_San']) ?></h3>
                     <div class="booking-stars">
@@ -682,10 +733,20 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
                     $rlCapLabel     = 'Tối đa ' . $rlMaxA . ' người lớn'
                         . ($rlMaxC > 0 ? (', ' . $rlMaxC . ' trẻ em') : '')
                         . ($rlMaxTotal > 0 ? (' · tổng tối đa ' . $rlMaxTotal . ' khách/phòng') : '/phòng');
+                    $rlPhotoUrl        = imageUrlPhong($rLine['anh_phong'] ?? null, (string)$rLine['ten_loai_phong'], '');
+                    $rlPhotoForensic   = (string)($rLine['anh_phan_loai_phap_y'] ?? '');
+                    $rlPhotoDisclosure = (string)($rLine['anh_disclosure_label'] ?? '');
                 ?>
                 <div class="booking-room-info" style="<?= $isMultiRoomType ? 'padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc' : '' ?>">
-                    <img src="<?= imageUrlPhong($rLine['anh_phong'] ?? null, (string)$rLine['ten_loai_phong'], '') ?>"
-                         alt="<?= e((string)$rLine['ten_loai_phong']) ?>" class="booking-room-img">
+                    <div class="booking-room-media">
+                        <img src="<?= e($rlPhotoUrl) ?>"
+                             alt="<?= e((string)$rLine['ten_loai_phong']) ?>" class="booking-room-img">
+                        <?php if ($rlPhotoForensic === 'REAL_GENERIC_ROOM_PHOTO' && $rlPhotoDisclosure !== ''): ?>
+                        <span class="bo-room-photo-disclosure" data-photo-forensic="REAL_GENERIC_ROOM_PHOTO">
+                            <i class="fa-solid fa-camera" aria-hidden="true"></i> <?= e($rlPhotoDisclosure) ?>
+                        </span>
+                        <?php endif; ?>
+                    </div>
                     <div class="booking-room-detail" style="flex:1;min-width:0">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
                             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">

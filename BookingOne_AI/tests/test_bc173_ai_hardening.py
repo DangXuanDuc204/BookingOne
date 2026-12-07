@@ -307,8 +307,9 @@ def test_bc173_live_mysql_54_centroid_hotels_have_null_distance_and_unverified_c
         if int(r.get("Toa_Do_Uoc_Luong") or 0) == 0
         and str(r.get("Muc_Do_Chinh_Xac_Toa_Do") or "").strip().lower() == "chinh_xac"
     }
-    assert len(flagged_hotels) == 20  # BC176: #236 upgraded to exact OSM node (21 -> 20)
-    assert len(osm_verified_hotels) == 34  # BC176: 33 -> 34 roomed exact OSM-verified hotels
+    assert len(flagged_hotels) == 11  # BC177: 9 more hotels upgraded to exact OSM coords (20 -> 11 remaining estimated)
+    assert len({h for h in osm_verified_hotels if h <= 345}) == 43  # BC177: 34 -> 43 legacy roomed exact OSM hotels
+    assert len(osm_verified_hotels) == 144  # BC177: 43 legacy + 101 newly roomed exact OSM hotels = 144
     assert flagged_hotels.isdisjoint(osm_verified_hotels)
     for r in cat["rooms"]:
         if int(r["Ma_Khach_San"]) in osm_verified_hotels:
@@ -371,7 +372,7 @@ def test_bc173_live_mysql_54_centroid_hotels_have_null_distance_and_unverified_c
         assert it["is_estimated_coordinates"] is False
         assert it["distance_km"] is not None and float(it["distance_km"]) <= 5.0
 
-    # Verify all 33 OSM-verified hotels resolve as verified (co_toa_do_xac_minh=True) in the recommender
+    # Verify all 144 BC177 roomed exact OSM-verified hotels (43 legacy + 101 newly roomed) resolve as verified (co_toa_do_xac_minh=True)
     engine = HybridRoomRecommender(catalog_data=cat)
     res_all = engine.recommend(
         ngay_nhan=ci,
@@ -380,8 +381,9 @@ def test_bc173_live_mysql_54_centroid_hotels_have_null_distance_and_unverified_c
         so_phong=1,
         vi_do_diem_den=16.0544,
         kinh_do_diem_den=108.2022,
-        top_k=len(cat["rooms"]),
+        top_k=len(cat["rooms"]) + len(cat.get("directory_reference_hotels", [])),
         che_do="reference",
+        include_directory_hotels=True,
     )
     assert res_all["hop_le"] is True
     verified_emitted = {

@@ -1,8 +1,13 @@
 {
   "schema_version": "bc176_human_rubric_v1",
+  "provenance_status": "CORRECTED_IN_BC177_AGENT_AUTHORED_DOMAIN_RULE_BENCHMARK",
+  "benchmark_type": "domain_rule_specification_benchmark (agent_authored)",
+  "provenance_audit_ref": "evidence/bc177/02_image_forensic/IMAGE_FORENSIC_AUDIT_BC177.json#bc176_human_relevance_rubric_provenance_audit",
+  "superseded_by": "BookingOne_AI/tests/bc177_domain_rule_benchmark.json",
+  "honest_provenance_banner": "IMPORTANT PROVENANCE CORRECTION (BC177): Despite its legacy filename kept strictly for backward compatibility with BC176 scripts, this rubric was authored by the BC176 AI engineering agent from explicit OTA domain rules — NOT by independent external human annotators and NOT from production user click/booking logs. Use BookingOne_AI/tests/bc177_domain_rule_benchmark.json for BC177 23-scenario evaluation.",
   "authored_date": "2026-12-07",
-  "authoring_protocol": "Independent human-authored OTA domain relevance rubric written from explicit hospitality rules (room/bed suitability, guest-to-capacity fit, strict budget compliance, verified Haversine proximity bands, property-type purity, and zero-fallback honesty) BEFORE executing any recommender algorithm. Grades are NEVER derived from Hybrid/Cosine score outputs.",
-  "academic_honesty_note": "Precision@K, NDCG@K, and MRR computed against this rubric measure alignment with human OTA domain rules on the live MariaDB catalog (not production click/booking logs). They are reported separately from unit-test pass rates and paired with 100% objective hard-constraint violation rates and live GIA_PHONG price parity checks.",
+  "authoring_protocol": "Internal agent-authored OTA domain-rule specification benchmark (NOT independent external human annotators) written from explicit hospitality rules (room/bed suitability, guest-to-capacity fit, strict budget compliance, verified Haversine proximity bands, property-type purity, and zero-fallback honesty) BEFORE executing any recommender algorithm. Grades are NEVER derived from Hybrid/Cosine score outputs.",
+  "academic_honesty_note": "Precision@K, NDCG@K, and MRR computed against this benchmark measure alignment with internal agent-authored OTA domain-rule specifications on the live MariaDB catalog (NOT external human annotator judgments and NOT production click/booking logs). They are reported separately from unit-test pass rates and paired with 100% objective hard-constraint violation rates and live GIA_PHONG price parity checks.",
   "relevance_scale": {
     "0": "Invalid / Irrelevant (violates hard constraint, wrong bed/property/radius, NULL child-cap risk, or hidden demo leak)",
     "1": "Acceptable (satisfies all hard constraints but noticeably oversized, higher price tier, or farther distance band)",

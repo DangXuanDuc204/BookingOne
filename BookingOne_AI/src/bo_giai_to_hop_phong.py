@@ -500,7 +500,7 @@ def build_room_bed_profile(
         primary_tags.add("family")
 
     is_connecting = (
-        bool(int(room_row.get("Co_Phong_Thong_Nhau") or 0))
+        bool(_to_int(room_row.get("Co_Phong_Thong_Nhau")) or 0)
         or hang_chuan_norm == "connecting room"
         or "connecting" in room_name_norm
         or "thong nhau" in room_name_norm
@@ -509,7 +509,7 @@ def build_room_bed_profile(
         all_tags.add("connecting")
         primary_tags.add("connecting")
 
-    extra_bed_allowed = bool(int(room_row.get("Cho_Phep_Giuong_Phu") or 0)) or ("extra_bed" in all_tags)
+    extra_bed_allowed = bool(_to_int(room_row.get("Cho_Phep_Giuong_Phu")) or 0) or ("extra_bed" in all_tags)
     if extra_bed_allowed:
         all_tags.add("extra_bed")
         primary_tags.add("extra_bed")
@@ -523,7 +523,7 @@ def build_room_bed_profile(
     else:
         bed_summary_vi = raw_bed_text
 
-    is_flexible = bool(len(option_groups) >= 2 or int(room_row.get("Cau_Hinh_Giuong_Linh_Hoat") or 0) == 1)
+    is_flexible = bool(len(option_groups) >= 2 or (_to_int(room_row.get("Cau_Hinh_Giuong_Linh_Hoat")) or 0) == 1)
     primary_beds = option_groups[0]["beds"] if option_groups else []
 
     return {
@@ -685,9 +685,9 @@ def assign_guests_to_combo(
     if k <= 0 or adults < 1 or children < 0:
         return False, []
 
-    max_a = [int(s["max_adults"]) for s in room_slots]
-    max_c = [int(s["eff_max_children"]) for s in room_slots]
-    max_t = [int(s["eff_total_cap"]) for s in room_slots]
+    max_a = [_to_int(s.get("max_adults")) or 0 for s in room_slots]
+    max_c = [_to_int(s.get("eff_max_children")) or 0 for s in room_slots]
+    max_t = [_to_int(s.get("eff_total_cap")) or 0 for s in room_slots]
 
     if any(a <= 0 or t <= 0 for a, t in zip(max_a, max_t)):
         return False, []
@@ -931,17 +931,22 @@ def _assemble_combo_record(
         cap = r.get("_capacity_info") or compute_room_capacity(r)
         if not cap["valid"]:
             return None
+        cap_max_a = _to_int(cap.get("max_adults")) or 0
+        cap_max_c = _to_int(cap.get("eff_max_children")) or 0
+        cap_max_t = _to_int(cap.get("eff_total_cap")) or 0
+        if cap_max_a <= 0 or cap_max_t <= 0:
+            return None
         for _ in range(int(qty)):
             room_slots.append({
                 "room_type_id": int(r["_ma_loai_phong"]),
                 "room_type_name": str(r.get("Ten_Loai_Phong") or ""),
-                "max_adults": int(cap["max_adults"]),
-                "eff_max_children": int(cap["eff_max_children"]),
-                "eff_total_cap": int(cap["eff_total_cap"]),
+                "max_adults": cap_max_a,
+                "eff_max_children": cap_max_c,
+                "eff_total_cap": cap_max_t,
             })
-        total_max_adults += int(cap["max_adults"]) * int(qty)
-        total_max_children += int(cap["eff_max_children"]) * int(qty)
-        total_max_capacity += int(cap["eff_total_cap"]) * int(qty)
+        total_max_adults += cap_max_a * int(qty)
+        total_max_children += cap_max_c * int(qty)
+        total_max_capacity += cap_max_t * int(qty)
         if not cap["max_children_verified"]:
             any_unverified_children = True
 
@@ -1033,9 +1038,9 @@ def _assemble_combo_record(
             "flexible_bed_options": prof.get("option_groups") or [],
             "is_flexible_bed": bool(prof.get("is_flexible", False)),
             "room_category_standard": prof.get("hang_phong_chuan"),
-            "max_adults": int(cap["max_adults"]),
+            "max_adults": _to_int(cap.get("max_adults")) or 0,
             "max_children": cap["raw_max_children"] if cap["max_children_verified"] else 0,
-            "total_cap": int(cap["eff_total_cap"]),
+            "total_cap": _to_int(cap.get("eff_total_cap")) or 0,
             "extra_bed_allowed": bool(prof.get("extra_bed_allowed", False)),
             "extra_bed_fee_vnd": prof.get("extra_bed_fee_vnd"),
             "min_available": r_min_avail,
@@ -1043,8 +1048,10 @@ def _assemble_combo_record(
             "nightly_price_vnd": r_nightly,
             "subtotal_price": r_sub_stay,
             "stay_total_vnd": r_sub_stay,
+            "reference_price_vnd": _to_float(r.get("_gia_tham_khao_vnd")) if not bookable else None,
             "image_url": r.get("_image_url"),
             "image_role": r.get("_image_role"),
+            "image_forensic_class": r.get("_image_forensic_class"),
         }
         rooms_allocated.append(alloc_entry)
         bed_details.append({
@@ -1054,9 +1061,9 @@ def _assemble_combo_record(
             "beds": prof.get("primary_beds") or [],
             "flexible_bed_options": prof.get("option_groups") or [],
             "bed_summary_vi": alloc_entry["bed_summary_vi"],
-            "max_adults": int(cap["max_adults"]),
+            "max_adults": _to_int(cap.get("max_adults")) or 0,
             "max_children": cap["raw_max_children"] if cap["max_children_verified"] else 0,
-            "total_cap": int(cap["eff_total_cap"]),
+            "total_cap": _to_int(cap.get("eff_total_cap")) or 0,
             "min_available": r_min_avail,
             "nightly_price_vnd": r_nightly,
             "stay_total_vnd": r_sub_stay,
@@ -1125,13 +1132,13 @@ def _assemble_combo_record(
             for d in date_order
         ]
 
-    # Tính weighted average diện tích
-    area_vals = [
-        (float(r["_dien_tich"]) * int(qty), int(qty))
-        for r, qty in ordered_entries
-        if r.get("_dien_tich") is not None and float(r["_dien_tich"]) > 0
-    ]
-    total_area_m2 = round(sum(a for a, _ in area_vals), 2) if area_vals else primary_room.get("_dien_tich")
+    # Tính weighted average diện tích (an toàn với NULL / chuỗi rỗng / NaN)
+    area_vals: List[Tuple[float, int]] = []
+    for r, qty in ordered_entries:
+        a_f = _to_float(r.get("_dien_tich"))
+        if a_f is not None and a_f > 0:
+            area_vals.append((a_f * int(qty), int(qty)))
+    total_area_m2 = round(sum(a for a, _ in area_vals), 2) if area_vals else _to_float(primary_room.get("_dien_tich"))
 
     return {
         "hotel_id": hotel_id,
@@ -1400,7 +1407,7 @@ def _solve_large_k_greedy_dp(
     strategies = [
         lambda r: (
             -evaluate_single_room_bed_match(r.get("_bed_profile") or {}, requested_bed_types)[1],
-            (float(r["_one_room_stay_total"]) / max(1, int((r.get("_capacity_info") or compute_room_capacity(r))["eff_total_cap"])))
+            (float(r["_one_room_stay_total"]) / max(1, int((r.get("_capacity_info") or compute_room_capacity(r))["eff_total_cap"] or 1)))
             if (bookable and r.get("_one_room_stay_total"))
             else 0.0,
             -int((r.get("_capacity_info") or compute_room_capacity(r))["max_adults"] or 0),

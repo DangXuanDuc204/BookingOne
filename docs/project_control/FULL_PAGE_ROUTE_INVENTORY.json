@@ -1,60 +1,63 @@
 {
-  "generated_at": "2026-12-07T13:31:34+07:00",
-  "checkpoint_id": "BC176",
-  "auditor": "bc176-w4-inventory",
-  "authoritative_path": "evidence/bc176/FULL_PAGE_ROUTE_INVENTORY.json",
-  "previous_bc175_location": "evidence/bc175/FULL_PAGE_ROUTE_INVENTORY.json",
-  "git_baseline": "67119cb58d6b19cb730ea678b42d29f971b48c96",
+  "generated_at": "2026-12-07T17:28:16+07:00",
+  "checkpoint_id": "BC177",
+  "auditor": "bc177-w4-inventory",
+  "authoritative_path": "evidence/bc177/FULL_PAGE_ROUTE_INVENTORY.json",
+  "previous_bc176_location": "evidence/bc176/FULL_PAGE_ROUTE_INVENTORY.json",
+  "git_baseline": "9600574ba7856e06747924b364f45fbeab2992f3",
   "git_hygiene_verification": {
-    "git_head_sha": "67119cb58d6b19cb730ea678b42d29f971b48c96",
+    "git_head_sha": "9600574ba7856e06747924b364f45fbeab2992f3",
     "docs_thesis_final_status_lines": [],
     "docs_thesis_final_diff_files": [],
     "docs_thesis_final_diff_count": 0,
     "docs_thesis_final_clean": true,
-    "tracked_files_total": 2775,
+    "tracked_files_total": 3098,
     "tracked_secrets_or_credentials_count": 0,
     "tracked_secrets_or_credentials_files": [],
     "tracked_safe_env_templates": [
       "booking_khach_san/.env.example"
     ],
-    "sql_gitignore_note": "database/bc176_01..03*.sql match .gitignore (*.sql) until force-added at commit."
+    "sql_gitignore_note": "database/bc177_01_room_expansion_and_legacy_fixes.sql matches .gitignore (*.sql) until force-added at commit."
   },
   "total_php_files_scanned": 186,
-  "total_database_php_files": 14,
-  "total_combined_core_php_files": 200,
+  "total_database_php_files": 15,
+  "total_combined_core_php_files": 201,
   "total_repo_root_utility_php_files": 1,
-  "total_all_php_files_linted": 201,
+  "total_all_php_files_linted": 202,
   "total_routable_web_pages_csp_strict": 102,
-  "total_ai_python_files": 64,
+  "total_ai_python_files": 66,
   "total_flask_endpoints": 6,
   "total_flask_url_rules": 7,
-  "total_cron_cli_entrypoints": 25,
+  "total_cron_cli_entrypoints": 27,
   "total_bc173_sql_migrations": 4,
   "total_bc174_sql_migrations": 3,
   "total_bc175_sql_migrations": 2,
   "total_bc176_sql_migrations": 3,
-  "total_database_sql_migration_scripts": 83,
-  "total_database_sql_files_all": 59,
+  "total_bc177_sql_migrations": 1,
+  "total_database_sql_migration_scripts": 86,
+  "total_database_sql_files_all": 60,
   "total_production_readiness_suite_topics": 12,
   "total_production_readiness_files": 16,
-  "total_bc176_room_library_assets": 16,
-  "total_bc176_illustrative_covers": 65,
-  "total_bc176_hotel_cover_files": 139,
-  "total_tracked_image_assets_v22": 1772,
+  "total_bc177_room_library_real_photos": 66,
+  "total_bc177_hotel_real_covers": 199,
+  "total_bc177_homestay_real_tiles": 1,
+  "total_retired_illustrative_covers_files": 0,
+  "total_retired_placeholders_files": 0,
+  "total_tracked_image_assets_v23": 1842,
   "php_lint_verification": {
     "booking_khach_san": {
-      "php_binary": "C:\\xampp\\php\\php.exe",
       "total_checked": 186,
       "passed": 186,
       "failed": 0,
       "failed_files": [],
       "utf8_bom_count": 0,
       "utf8_bom_files": [],
-      "all_passed": true
+      "all_passed": true,
+      "php_binary": "C:\\xampp\\php\\php.exe"
     },
     "database_cli_php": {
-      "total_checked": 14,
-      "passed": 14,
+      "total_checked": 15,
+      "passed": 15,
       "failed": 0,
       "failed_files": [],
       "utf8_bom_count": 0,
@@ -79,10 +82,10 @@
         }
       ]
     },
-    "combined_core_php_files_checked": 200,
-    "combined_core_php_files_passed": 200,
-    "all_php_files_checked": 201,
-    "all_php_files_passed": 201,
+    "combined_core_php_files_checked": 201,
+    "combined_core_php_files_passed": 201,
+    "all_php_files_checked": 202,
+    "all_php_files_passed": 202,
     "all_php_files_failed": 0,
     "combined_utf8_bom_count": 0,
     "all_passed": true
@@ -95,9 +98,9 @@
     "strict_script_src_attr_none_coverage": "102/102",
     "inline_on_attr_hits_sitewide_php": 0,
     "inline_on_attr_hits_sitewide_js": 0,
-    "nonced_inline_scripts": 70,
+    "nonced_inline_scripts": 72,
     "external_scripts": 23,
-    "data_block_scripts": 0,
+    "data_block_scripts": 1,
     "unnonced_executable_inline_scripts": 0,
     "unnonced_regex_false_positives_excluded": 3,
     "unnonced_regex_false_positives_note": "3 PHP preg_match upload-sanitizer patterns (/<script\\b/i) in includes/hotel-management-functions.php:2041, includes/partner-onboarding-functions.php:64, and includes/travel-guide-functions.php:373 verified as server-side XSS filters, not HTML <script> tags.",
@@ -109,7 +112,7 @@
     "fa_css_bytes": 102526,
     "fa_css_defined_icons_count": 2465,
     "files_scanned_excluding_vendor": 208,
-    "unique_fa_icons_used": 277,
+    "unique_fa_icons_used": 282,
     "unique_fa_utils_used": 5,
     "fa_regular_free_icons_verified": 29,
     "fa_brands_free_icons_verified": 5,
@@ -145,8 +148,8 @@
   },
   "summary_by_cron_cli_kind": {
     "cli_backup_crypto_php": 1,
-    "cli_image_governance_sync_py": 1,
-    "cli_migration_runner_php": 4,
+    "cli_image_governance_sync_py": 2,
+    "cli_migration_runner_php": 5,
     "cli_verification_php": 7,
     "cron_batch_wrapper": 3,
     "deprecated_cron_stub_php": 1,
@@ -157,127 +160,145 @@
   },
   "pytest_ai_verification": {
     "command": "pytest -q (BookingOne_AI/)",
-    "executed_at": "2026-12-07T13:17:51+07:00",
-    "passed": 91,
+    "executed_at": "2026-12-07T17:15:10+07:00",
+    "passed": 109,
     "failed": 0,
-    "total": 91,
+    "total": 109,
     "pass_rate_pct": 100.0,
-    "duration_s": 34.69,
-    "delta_vs_bc175": "+14 tests (77 -> 91)",
-    "bc176_added_modules_and_tests": [
-      "BookingOne_AI/src/bo_giai_to_hop_phong.py",
-      "BookingOne_AI/tests/test_bc176_combo_bed_landmark.py",
-      "BookingOne_AI/tests/eval_bc176_ai_quality.py",
-      "BookingOne_AI/tests/bc176_human_relevance_rubric.json"
+    "duration_s": 55.36,
+    "delta_vs_bc176": "+18 tests (91 -> 109)",
+    "bc177_added_modules_and_tests": [
+      "BookingOne_AI/tests/test_bc177_real_photo_and_catalog.py",
+      "BookingOne_AI/tests/eval_bc177_ai_quality.py",
+      "BookingOne_AI/tests/bc177_domain_rule_benchmark.json"
     ],
-    "bc176_human_relevance_rubric": {
-      "path": "BookingOne_AI/tests/bc176_human_relevance_rubric.json",
+    "bc177_domain_rule_benchmark": {
+      "path": "BookingOne_AI/tests/bc177_domain_rule_benchmark.json",
       "exists": true,
-      "bytes": 18682,
-      "sha256": "3350e74a00fb1a2c8f5fef577cca09f6fc07d3ca2718121ee719d890c01233fb",
+      "bytes": 31501,
+      "sha256": "77ab4dd7e4f9827202f48b4d84b9769d9511ef69c6a38bc8cdc2652ef1a61edc",
       "top_keys": [
         "schema_version",
+        "benchmark_type",
         "authored_date",
+        "authored_by",
+        "provenance_audit_ref",
         "authoring_protocol",
         "academic_honesty_note",
+        "stratification_buckets",
         "relevance_scale",
         "scenarios"
       ],
+      "scenarios_count": 23
+    },
+    "bc176_human_relevance_rubric": {
+      "path": "BookingOne_AI/tests/bc176_human_relevance_rubric.json",
+      "exists": true,
+      "bytes": 19628,
+      "sha256": "3730adc89c1933bed9f7da4798f872acb7e39d40e430db65c5ea562b4cb6ca8f",
       "scenarios_count": 17
     }
   },
-  "bc176_migration_and_sync_idempotency_checks": {
-    "run_bc176_migrations_php": {
-      "script_path": "database/run_bc176_migrations.php",
-      "script_sha256": "429cf8f3ad451bc19ad476bbbc6a31a8aa93c1a282890112b6975c94a1106337",
+  "bc177_migration_and_sync_idempotency_checks": {
+    "run_bc177_migrations_php": {
+      "script_path": "database/run_bc177_migrations.php",
+      "script_sha256": "ba31b91642ef7c5c34b0a4e7f9985dd5ad275a855c01a029e43d28d5ac7b4045",
       "execution_mode": "dry_idempotent_rerun_scratch_outputs_zero_repo_writes",
-      "executed_at": "2026-12-07T13:20:17+07:00",
+      "executed_at": "2026-12-07T17:15:05+07:00",
       "exit_code": 0,
       "errors_count": 0,
       "total_mutations_this_run": 0,
       "all_invariants_passed": true,
       "repo_files_mutated": 0,
-      "sql_files_verified": [
-        {
-          "file": "bc176_01_room_bed_occupancy_schema.sql",
-          "sha256": "b65b351cd0e3b8de713ce6c193c62b7f64a847799833f2d4ff88cdc0b09d3849",
-          "statements_run": 65,
-          "dml_rows_changed": 0,
-          "skip_notes_count": 12,
-          "status_marker": "bc176_01_room_bed_occupancy_schema_done"
-        },
-        {
-          "file": "bc176_02_landmarks_and_6region_hotels.sql",
-          "sha256": "4ae315b6dc8d3138f1e29c635b6e488fff84a3ea9bc92760550cc16217457310",
-          "statements_run": 77,
-          "dml_rows_changed": 0,
-          "skip_notes_count": 6,
-          "status_marker": "bc176_02_landmarks_and_6region_hotels_done"
-        },
-        {
-          "file": "bc176_03_image_governance_v22_schema.sql",
-          "sha256": "3c4e8f21cbbc04eb01d5759f9ed3ae90a35099c4cadc5cac15bd0cc3685f099f",
-          "statements_run": 89,
-          "dml_rows_changed": 0,
-          "skip_notes_count": 15,
-          "status_marker": "bc176_03_image_governance_v22_schema_done"
-        }
-      ],
-      "backfill_557_mutations": 0,
-      "qa_rooms_6_mutations": 0,
-      "hotels_167_inserted": 0,
-      "hotels_167_dedup_existing": 167
+      "sql_migration_verified": {
+        "file": "bc177_01_room_expansion_and_legacy_fixes.sql",
+        "sha256": "8be89ce76a4f8d6dd1894162efdfb990e479117784850dee4246b8240f7e884b",
+        "statements_run": 76,
+        "ddl_applied": 0,
+        "dml_rows_changed": 0,
+        "skip_notes_count": 13,
+        "status_marker": "bc177_01_room_expansion_and_legacy_fixes_done"
+      },
+      "legacy_44_summary": {
+        "verified_fixes_total": 44,
+        "future_bookings_asserted": 0,
+        "lp_row_mutations": 0,
+        "bed_row_mutations": 0,
+        "upgraded_cho_xac_minh_to_tk": 0,
+        "downgraded_unverified_to_cho": 0
+      },
+      "new_563_rooms_summary": {
+        "total_new_hotels": 167,
+        "hotels_with_verified_rooms": 101,
+        "hotels_honestly_empty": 66,
+        "total_verified_rooms": 563,
+        "rooms_inserted": 0,
+        "rooms_existing_dedup": 563,
+        "rooms_updated": 0,
+        "bed_row_mutations": 0,
+        "amenities_rows_inserted": 0
+      }
     },
-    "bc176_04_sync_images_and_library_py": {
-      "script_path": "database/bc176_04_sync_images_and_library.py",
-      "script_sha256": "09be351384af160cb012e666c59e5ce52380dd925302204d42b087c2a687d1cb",
-      "execution_mode": "standalone_idempotent_check_no_manifests",
-      "executed_at": "2026-12-07T13:20:03+07:00",
+    "bc177_02_sync_real_photos_v23_py": {
+      "script_path": "database/bc177_02_sync_real_photos_v23.py",
+      "script_sha256": "e717d009856101df6027bd7982150628a7e797fd4e7f30258a031b3d972579bd",
+      "execution_mode": "standalone_idempotent_check_zero_mutations",
+      "executed_at": "2026-12-07T17:15:08+07:00",
       "exit_code": 0,
       "status": "OK",
+      "schema_version": "2.3-bc177",
       "anh_khachsan_mutations": 0,
       "anh_loai_phong_mutations": 0,
+      "cam_nang_du_lich_mutations": 0,
       "quan_tri_ban_quyen_anh_mutations": 0,
+      "stale_qtbqa_deleted": 0,
       "total_db_mutations": 0,
       "image_licenses_json_mutated": 0,
       "image_licenses_sha256_before_after_identical": true,
-      "image_licenses_sha256": "78fb1180f520eb39c68b0abf960d2377dd3ba8e10da22c0b71e40bdbbd873636",
-      "disk_files_total": 1772,
-      "tracked_files_total": 1772,
+      "image_licenses_sha256": "6ff4c34230a324e9e6767ba09da5c2a8c00172ec5a78d5daf6a448fc8c3889bd",
+      "disk_files_total": 1842,
+      "tracked_files_total": 1842,
       "untracked_files_total": 0,
       "cover_sha256_duplicate_groups": 0,
       "cover_phash_near_dup_pairs": 0,
+      "cover_min_dhash_hamming": 11,
+      "cover_min_phash_hamming": 16,
       "commercial_verified_gov_count": 0,
       "loai_phong_xac_nhan_quyen_hinh_anh_1_count": 0,
       "missing_hotel_covers": 0,
-      "missing_room_images": 0
+      "missing_room_images": 0,
+      "anh_khachsan_non_real_count": 0,
+      "anh_loai_phong_non_real_count": 0,
+      "cam_nang_du_lich_non_real_count": 0
     }
   },
   "database_scripts_summary": {
-    "total_files_in_database_dir": 187,
+    "total_files_in_database_dir": 190,
     "by_extension": {
       ".bat": 4,
-      ".php": 14,
+      ".php": 15,
       ".ps1": 2,
-      ".py": 105,
-      ".sql": 59,
+      ".py": 106,
+      ".sql": 60,
       ".txt": 1,
       ".vbs": 2
     },
-    "total_sql_files": 59,
+    "total_sql_files": 60,
     "sql_by_category": {
       "bc173_sql_migration": 4,
       "bc174_sql_migration": 3,
       "bc175_sql_migration": 2,
       "bc176_sql_migration": 3,
+      "bc177_sql_migration": 1,
       "historical_report_sql_migration": 39,
       "sql_backup_or_snapshot": 8
     },
-    "total_sql_migration_scripts": 83,
+    "total_sql_migration_scripts": 86,
     "bc173_sql_migrations_count": 4,
     "bc174_sql_migrations_count": 3,
     "bc175_sql_migrations_count": 2,
-    "bc176_sql_migrations_count": 3
+    "bc176_sql_migrations_count": 3,
+    "bc177_sql_migrations_count": 1
   },
   "bc172_added_routes_verified": [
     "health.php",
@@ -308,9 +329,7 @@
     "database/bc175_01_category_and_copy_hygiene.sql",
     "database/bc175_02_image_quality_and_rights_sync.sql",
     "database/run_bc175_migrations.php",
-    "BookingOne_AI/tests/test_bc175_ai_ota_scenarios.py",
-    "booking_khach_san/assets/images/placeholders/ (18 authored 1200x900 4:3 JPEGs)",
-    "booking_khach_san/assets/images/IMAGE_LICENSES.json (v2.1-bc175)"
+    "BookingOne_AI/tests/test_bc175_ai_ota_scenarios.py"
   ],
   "bc176_added_artifacts_verified": [
     "database/bc176_01_room_bed_occupancy_schema.sql",
@@ -322,11 +341,22 @@
     "BookingOne_AI/tests/test_bc176_combo_bed_landmark.py",
     "BookingOne_AI/tests/eval_bc176_ai_quality.py",
     "BookingOne_AI/tests/bc176_human_relevance_rubric.json",
-    "booking_khach_san/assets/images/room_library/ (16 curated 1200x900 4:3 shared room & bed illustrations)",
-    "booking_khach_san/assets/images/illustrative_covers/ (65 unique 1200x900 4:3 architectural hotel covers)",
-    "booking_khach_san/assets/images/hotels/bc176_* (139 verified Wikimedia/regional 1200x900 4:3 hotel covers)",
-    "booking_khach_san/assets/images/IMAGE_LICENSES.json (v2.2-bc176, 1,772 tracked files, 0 untracked, 0 broken)",
     "booking_khach_san/assets/data/vietnam-provinces.json (45 entries incl. #77 Binh Duong)"
+  ],
+  "bc177_added_artifacts_verified": [
+    "database/bc177_01_room_expansion_and_legacy_fixes.sql",
+    "database/run_bc177_migrations.php",
+    "database/bc177_02_sync_real_photos_v23.py",
+    "BookingOne_AI/tests/test_bc177_real_photo_and_catalog.py",
+    "BookingOne_AI/tests/eval_bc177_ai_quality.py",
+    "BookingOne_AI/tests/bc177_domain_rule_benchmark.json",
+    "booking_khach_san/assets/images/room_library/ (66 real camera room photos across 16 groups)",
+    "booking_khach_san/assets/images/hotels/bc177_* (199 real hotel covers + 1 real homestay category tile)",
+    "Retired assets/images/illustrative_covers/ (0 files) & assets/images/placeholders/ (0 files)",
+    "booking_khach_san/assets/images/IMAGE_LICENSES.json (v2.3-bc177, 1,842 tracked == 1,842 disk == 1,842 DB)",
+    "docs/DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md",
+    "docs/DESIGN_SYSTEM.md",
+    "docs/production_readiness/ (16 files across 12 numbered topics)"
   ],
   "bc173_retired_webroot_stubs": [
     {
@@ -337,1158 +367,717 @@
       "http_blocked_403": true
     }
   ],
-  "bc176_assets_and_docs": {
+  "bc177_assets_and_docs": {
     "room_library": {
-      "count": 16,
-      "all_1200x900": true,
-      "all_4_3": true,
+      "count": 66,
+      "groups_count": 16,
+      "all_real_camera_photos": true,
       "files": [
         {
           "path": "booking_khach_san/assets/images/room_library/apartment.jpg",
           "rel_path": "assets/images/room_library/apartment.jpg",
           "filename": "apartment.jpg",
-          "bytes": 86217,
+          "bytes": 306283,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "2b18bfdab26f77e1306b7d3f089c89a9c2eb69c1292d8ff5c5f5b7d1e054d263"
+          "sha256": "6b834a7d0a73fb347333f727fab41461b5a07c2528b0c3361cca92064dee5bca"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/apartment_02.jpg",
+          "rel_path": "assets/images/room_library/apartment_02.jpg",
+          "filename": "apartment_02.jpg",
+          "bytes": 206303,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "08e7636c8ed027b9ea2d1e67bbbf040050bc902fdddd16622b58852aa435a69c"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/apartment_03.jpg",
+          "rel_path": "assets/images/room_library/apartment_03.jpg",
+          "filename": "apartment_03.jpg",
+          "bytes": 234452,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "b29ee40f7841821f930724cf5047d4d2b8345bad99c863cb711b68da12f8aa67"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/apartment_04.jpg",
+          "rel_path": "assets/images/room_library/apartment_04.jpg",
+          "filename": "apartment_04.jpg",
+          "bytes": 223137,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "fa5b3f975f4af453089394c8f31fcdfee6983d246c952da6be331a89ccf5c09d"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/bathroom_standard.jpg",
           "rel_path": "assets/images/room_library/bathroom_standard.jpg",
           "filename": "bathroom_standard.jpg",
-          "bytes": 69316,
+          "bytes": 330868,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "fe1e07852d07ff93ee0f3834b2947eb3ff264e69872d431d5b11c4847256b374"
+          "sha256": "b7965935fee397321ce9d52f0ea3dc4403a8bb89b010006dce3c99b16a067d2d"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/bathroom_standard_02.jpg",
+          "rel_path": "assets/images/room_library/bathroom_standard_02.jpg",
+          "filename": "bathroom_standard_02.jpg",
+          "bytes": 212118,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "9f867535c500c96850bfb5f918637108804eb819e17003c06b3a07aaae9ab22c"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/bathroom_standard_03.jpg",
+          "rel_path": "assets/images/room_library/bathroom_standard_03.jpg",
+          "filename": "bathroom_standard_03.jpg",
+          "bytes": 297164,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "54541dd086287d81724cacafd21be4e488540a5499c5a63af654f5e928634e4b"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/bathroom_standard_04.jpg",
+          "rel_path": "assets/images/room_library/bathroom_standard_04.jpg",
+          "filename": "bathroom_standard_04.jpg",
+          "bytes": 143919,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "562076bf0564f42aa7c7c0bc930f0c300ce49d2b3ead72e4885b59e748a52ebe"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/bungalow.jpg",
           "rel_path": "assets/images/room_library/bungalow.jpg",
           "filename": "bungalow.jpg",
-          "bytes": 107966,
+          "bytes": 241561,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "e9910292d2bacd32700a161cdb9fc3e5c530d5976b3272ac54999aeecff9809e"
+          "sha256": "7bf9e4c504f0176eda4a24f50a1e753611d6e008d5d872ad6c86b4b9ad921f05"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/bungalow_02.jpg",
+          "rel_path": "assets/images/room_library/bungalow_02.jpg",
+          "filename": "bungalow_02.jpg",
+          "bytes": 254450,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "57fc62a5e73c0401cda3dee28b28baefcb483cbfbb80b81d79f46e93eb585ec0"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/bungalow_03.jpg",
+          "rel_path": "assets/images/room_library/bungalow_03.jpg",
+          "filename": "bungalow_03.jpg",
+          "bytes": 330260,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "39919a1cded1d7e67663ec4e51f4d6ca5fd4320ca156aec2047f35dc96a39878"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/bungalow_04.jpg",
+          "rel_path": "assets/images/room_library/bungalow_04.jpg",
+          "filename": "bungalow_04.jpg",
+          "bytes": 219375,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "9301f1d18e1b94f71cf13ad57b1e23472b32ff2d0f0a9aef11a676bcc1b48fd0"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/connecting_room.jpg",
           "rel_path": "assets/images/room_library/connecting_room.jpg",
           "filename": "connecting_room.jpg",
-          "bytes": 97107,
+          "bytes": 188321,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "8b3b77c4ea26a66d7a2ac1e55ab8a3d9055450f47dbe416fee1cca395bf0c3e0"
+          "sha256": "c2e517cedd94b7ab265a0dbac5cef8e97158e0b392f6effa7efeea427057d525"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/connecting_room_02.jpg",
+          "rel_path": "assets/images/room_library/connecting_room_02.jpg",
+          "filename": "connecting_room_02.jpg",
+          "bytes": 269819,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "bac0f6e8ba5256117f11b2646467a6bfaa052909f43debfc56a633b8c2902491"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/connecting_room_03.jpg",
+          "rel_path": "assets/images/room_library/connecting_room_03.jpg",
+          "filename": "connecting_room_03.jpg",
+          "bytes": 253453,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "32f83e6e6d166860b6cc7191276cb3907d11ab7e6bbd96bfd09bc15dd0269e06"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/deluxe_room.jpg",
           "rel_path": "assets/images/room_library/deluxe_room.jpg",
           "filename": "deluxe_room.jpg",
-          "bytes": 118799,
+          "bytes": 179848,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "3ec02154026eeddcbc060c09f508cf99fe3348556c94d2e3db87eef42257cb28"
+          "sha256": "ded84ab5ede40dc65cc6a830ce4bcc0a2fb2d7ff0f642a623a43e3db3a164a92"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/deluxe_room_02.jpg",
+          "rel_path": "assets/images/room_library/deluxe_room_02.jpg",
+          "filename": "deluxe_room_02.jpg",
+          "bytes": 185161,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "3ab0abea4979470a6a7d9571bf383bff6f6f66371787af8d121624e995581d5d"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/deluxe_room_03.jpg",
+          "rel_path": "assets/images/room_library/deluxe_room_03.jpg",
+          "filename": "deluxe_room_03.jpg",
+          "bytes": 290850,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "818d3f2b1824188da6c42ac5f17ed291109345e12b110a9ec4fb2b016de4a32f"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/deluxe_room_04.jpg",
+          "rel_path": "assets/images/room_library/deluxe_room_04.jpg",
+          "filename": "deluxe_room_04.jpg",
+          "bytes": 211012,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "8e88b25d9e55144c3a2c82151f4d57a4ece1256c4334658b2977ac5cb3b32876"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/deluxe_room_05.jpg",
+          "rel_path": "assets/images/room_library/deluxe_room_05.jpg",
+          "filename": "deluxe_room_05.jpg",
+          "bytes": 157556,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "bf2e76b9444c5f8f62478d18eb2e9b8b8ec6cc0e342cf7fff900aa9726526ec5"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/double_room.jpg",
           "rel_path": "assets/images/room_library/double_room.jpg",
           "filename": "double_room.jpg",
-          "bytes": 89468,
+          "bytes": 342483,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "4d5a0ea8d3cae8dcb1c4fff797f62c35e327e59046bb9449cb403514b5538b17"
+          "sha256": "53a783bf98cd7c2d767f2411075cef75802d6e01650d73037c48004d529b56c7"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/double_room_02.jpg",
+          "rel_path": "assets/images/room_library/double_room_02.jpg",
+          "filename": "double_room_02.jpg",
+          "bytes": 220186,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "524bbe77189b8cca9f65d556150c636f197b24afbd06a70872bcd1409b7dbfac"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/double_room_03.jpg",
+          "rel_path": "assets/images/room_library/double_room_03.jpg",
+          "filename": "double_room_03.jpg",
+          "bytes": 277289,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "6f833d35293aa4c2671016e8688c3aa64f31402656d99a1fca3f546f1538ea2e"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/double_room_04.jpg",
+          "rel_path": "assets/images/room_library/double_room_04.jpg",
+          "filename": "double_room_04.jpg",
+          "bytes": 248660,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "72c38b65846efc596a02add3fd96d768e004719310b8e6ab1783f49610c9a202"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/double_room_05.jpg",
+          "rel_path": "assets/images/room_library/double_room_05.jpg",
+          "filename": "double_room_05.jpg",
+          "bytes": 200279,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "67c963c03e13809ba4ef6605cf705bf1296b2748f6b1136f60273826ebfb9cd2"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/extra_bed.jpg",
           "rel_path": "assets/images/room_library/extra_bed.jpg",
           "filename": "extra_bed.jpg",
-          "bytes": 92626,
+          "bytes": 254183,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "67378da04827afce979035ba7785f2fa1bdb35420a140766e58f79e7c725ccc8"
+          "sha256": "2d0556270ae905ce93261cadc9564e5a4af666d99dd67eca6b696b3af1439ef8"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/extra_bed_02.jpg",
+          "rel_path": "assets/images/room_library/extra_bed_02.jpg",
+          "filename": "extra_bed_02.jpg",
+          "bytes": 189171,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "b6a77968b7303366bbdf09e0ac937be80d5f6d5051083754e4d7a8bc5b05395c"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/extra_bed_03.jpg",
+          "rel_path": "assets/images/room_library/extra_bed_03.jpg",
+          "filename": "extra_bed_03.jpg",
+          "bytes": 260427,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "73fdc09f1f9443fe5308868a82e0022ad02c4fedd0b3305d88ade7ff1e51ca4b"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/extra_bed_04.jpg",
+          "rel_path": "assets/images/room_library/extra_bed_04.jpg",
+          "filename": "extra_bed_04.jpg",
+          "bytes": 198338,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "df19b2199666f3b71ecaeb3b9d9f246c6da8cf63f8ddad7697946f4874b98278"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/family_room.jpg",
           "rel_path": "assets/images/room_library/family_room.jpg",
           "filename": "family_room.jpg",
-          "bytes": 99603,
+          "bytes": 275202,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "45b0241ca25fd1c0d710771c1df9881743ceda4137d661ef035967a0a0456122"
+          "sha256": "7ee517ff314fe3829069546a68ae2e79241f022ffe8f64cdc962f938e7cea0d9"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/family_room_02.jpg",
+          "rel_path": "assets/images/room_library/family_room_02.jpg",
+          "filename": "family_room_02.jpg",
+          "bytes": 210672,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "dc554777f8769056c1aaa14faa120015d68406b833c62dd547002303af618b68"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/family_room_03.jpg",
+          "rel_path": "assets/images/room_library/family_room_03.jpg",
+          "filename": "family_room_03.jpg",
+          "bytes": 324859,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "f9462f2c843635311079139e17c10fd31d7b3b99c8f3dd146c736a6ef59d41fc"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/family_room_04.jpg",
+          "rel_path": "assets/images/room_library/family_room_04.jpg",
+          "filename": "family_room_04.jpg",
+          "bytes": 285629,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "5995540507d41ae5c2a307391e2c5728c5921d2abdfbc911eecc2507f717d8e5"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/family_suite.jpg",
           "rel_path": "assets/images/room_library/family_suite.jpg",
           "filename": "family_suite.jpg",
-          "bytes": 114597,
+          "bytes": 242917,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "d1d10214b0f0040247806ca74b024214a6a7db866faebea169ac17515c4c76e1"
+          "sha256": "9f6610cf86605f53dfe097dbf7ba6ec14b565d37cc8f0769425a1c1bc4023c37"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/family_suite_02.jpg",
+          "rel_path": "assets/images/room_library/family_suite_02.jpg",
+          "filename": "family_suite_02.jpg",
+          "bytes": 246217,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "03b582bbfabeae90e493ccf5bc94aecdadd3bd97cf47cbd85204ff33fa0670bb"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/family_suite_03.jpg",
+          "rel_path": "assets/images/room_library/family_suite_03.jpg",
+          "filename": "family_suite_03.jpg",
+          "bytes": 225684,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "81e8e447931c1b7f20710ba0d7c323a9dd0d7056cefd844b473d6cf8f749df34"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/family_suite_04.jpg",
+          "rel_path": "assets/images/room_library/family_suite_04.jpg",
+          "filename": "family_suite_04.jpg",
+          "bytes": 261481,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "f79975b93b976aa330b8cdc650acea71ab1e7a9c9d3cfe0b402d2d0d0584a2fc"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/king_room.jpg",
           "rel_path": "assets/images/room_library/king_room.jpg",
           "filename": "king_room.jpg",
-          "bytes": 83636,
+          "bytes": 297204,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "699581c1235e68b330326f4b5d621e885d505b8509cb6cb3eb29d42cff0986af"
+          "sha256": "d05283ccca1756fba7ad37289e87b1b54c46f868eb5a5db3a27446b2e8e22684"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/king_room_02.jpg",
+          "rel_path": "assets/images/room_library/king_room_02.jpg",
+          "filename": "king_room_02.jpg",
+          "bytes": 288583,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "a60d6c690015c0756f517db05632b3313902bbbb9636a6e821b3350b6ea1a53c"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/king_room_03.jpg",
+          "rel_path": "assets/images/room_library/king_room_03.jpg",
+          "filename": "king_room_03.jpg",
+          "bytes": 233001,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "8162cea2e597e977c7612f3b5f84260f173391ff81041c779cb48c95a012e5fd"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/king_room_04.jpg",
+          "rel_path": "assets/images/room_library/king_room_04.jpg",
+          "filename": "king_room_04.jpg",
+          "bytes": 206739,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "5b7a84789de2f20f56e0a371f9e2695fad74af7cbf4c82e63bedd8abb4d4a920"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/king_room_05.jpg",
+          "rel_path": "assets/images/room_library/king_room_05.jpg",
+          "filename": "king_room_05.jpg",
+          "bytes": 206703,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "71bee37cb17957b0fcc8432916ede041c00e3f507ffaff0becaa935fcc086d27"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/quadruple_room.jpg",
           "rel_path": "assets/images/room_library/quadruple_room.jpg",
           "filename": "quadruple_room.jpg",
-          "bytes": 94434,
+          "bytes": 188579,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "2fee2c2cd8826c3e8c794f1d1ae652382363b133bb88d19af098abfad8625e0d"
+          "sha256": "e184860b8a31b6b6add7993239df4c83c7f46eac9ffecb38a364c1d64c1d064e"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/quadruple_room_02.jpg",
+          "rel_path": "assets/images/room_library/quadruple_room_02.jpg",
+          "filename": "quadruple_room_02.jpg",
+          "bytes": 279269,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "dca87912463dd3a0c6e4c57fc1f98eed595529455b3ecb374301718cf98a9816"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/quadruple_room_03.jpg",
+          "rel_path": "assets/images/room_library/quadruple_room_03.jpg",
+          "filename": "quadruple_room_03.jpg",
+          "bytes": 270331,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "a469ac475d460064816f1abbfb7865740fcf62de5242d747cb373b34b12835f6"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/quadruple_room_04.jpg",
+          "rel_path": "assets/images/room_library/quadruple_room_04.jpg",
+          "filename": "quadruple_room_04.jpg",
+          "bytes": 260432,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "6d7cd64aba515d004bbf3f0a0199dc8a3fd8f9d5aa6ee85462098f42cda353c9"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/queen_room.jpg",
           "rel_path": "assets/images/room_library/queen_room.jpg",
           "filename": "queen_room.jpg",
-          "bytes": 86289,
+          "bytes": 270115,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "3ec4b4944302da75009962ceae036df1828b641f7d6973067fad4fa7bd14eeab"
+          "sha256": "c80e5d6b77769a2e15bb76d74d96daad3d0ce1bf74a319cf0640206d1421543a"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/queen_room_02.jpg",
+          "rel_path": "assets/images/room_library/queen_room_02.jpg",
+          "filename": "queen_room_02.jpg",
+          "bytes": 234915,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "2254c320b4bf62431b990330ddce12d28e1ba74fa15db3bdedfd72856e49e932"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/queen_room_03.jpg",
+          "rel_path": "assets/images/room_library/queen_room_03.jpg",
+          "filename": "queen_room_03.jpg",
+          "bytes": 284919,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "9ec81452b83a4e9dd079e21afa64b6c5f6f511a83a54da5f40228698cc5279ad"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/single_room.jpg",
           "rel_path": "assets/images/room_library/single_room.jpg",
           "filename": "single_room.jpg",
-          "bytes": 87804,
+          "bytes": 231326,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "5a805c4efadc17200fc09eb67a9141d47493f3e3c561a762725676de8c0dea27"
+          "sha256": "91b10313d2e70690df6f3221f2b69979517881b110a111aa859a7804ddc0bf89"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/single_room_02.jpg",
+          "rel_path": "assets/images/room_library/single_room_02.jpg",
+          "filename": "single_room_02.jpg",
+          "bytes": 290602,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "395fb7a0aefd3b815194004a5d26c9a82f1f60090ce8f223822e58717bcc90eb"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/single_room_03.jpg",
+          "rel_path": "assets/images/room_library/single_room_03.jpg",
+          "filename": "single_room_03.jpg",
+          "bytes": 161445,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "203e382d171ce72d7e50c62350ca86ab114e8aa425546d8a26ef23e1338decaf"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/single_room_04.jpg",
+          "rel_path": "assets/images/room_library/single_room_04.jpg",
+          "filename": "single_room_04.jpg",
+          "bytes": 189063,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "a9b2c047b6adef9c6f7644d3e1374e90dfb0241c5307ddcfec4b59e6459fc343"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/triple_room.jpg",
           "rel_path": "assets/images/room_library/triple_room.jpg",
           "filename": "triple_room.jpg",
-          "bytes": 99276,
+          "bytes": 230807,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "9bbde9f2085c0290a444827b8c2fc2db08288fc376b019438531e42b1c32735a"
+          "sha256": "722c06df7d07735eff718a1416d3adbc5ec6093c4dad2608e68018df50954fe4"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/triple_room_02.jpg",
+          "rel_path": "assets/images/room_library/triple_room_02.jpg",
+          "filename": "triple_room_02.jpg",
+          "bytes": 215437,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "cfbc9143abba634d70f89ac7a8c9008cd154ea415a881afadd82f68a6b7a6918"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/triple_room_03.jpg",
+          "rel_path": "assets/images/room_library/triple_room_03.jpg",
+          "filename": "triple_room_03.jpg",
+          "bytes": 163240,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "f9bf2edb975cbfc0cc74612d7308ae6fa16f58a9ac9451875c755e82e0845635"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/triple_room_04.jpg",
+          "rel_path": "assets/images/room_library/triple_room_04.jpg",
+          "filename": "triple_room_04.jpg",
+          "bytes": 283699,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "7af4d5ff28dd1e6976753c98c28dfe24f909bb130292b841e72917c332cb9e0b"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/twin_room.jpg",
           "rel_path": "assets/images/room_library/twin_room.jpg",
           "filename": "twin_room.jpg",
-          "bytes": 96641,
+          "bytes": 245424,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "b79d290e90624239552ddef7c2fe93371e87a44252228868c453e9fc852ae3ad"
+          "sha256": "5ac717e1c56d793615979cf6f594e88273459cd8fd550bfa2edc1abb733ccb09"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/twin_room_02.jpg",
+          "rel_path": "assets/images/room_library/twin_room_02.jpg",
+          "filename": "twin_room_02.jpg",
+          "bytes": 353706,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "165776a768a93bebee9b5032c1b871ac3abc1a35f8501830e05fecb39816314a"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/twin_room_03.jpg",
+          "rel_path": "assets/images/room_library/twin_room_03.jpg",
+          "filename": "twin_room_03.jpg",
+          "bytes": 129998,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "612998d6e87d1c92b2404bb1f62aa92f215bc6a999726f6e6fcd9fe84721ac2f"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/twin_room_04.jpg",
+          "rel_path": "assets/images/room_library/twin_room_04.jpg",
+          "filename": "twin_room_04.jpg",
+          "bytes": 254917,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "b10cf3e6f65418423d6ea4a46b6fe9c766830176d2b569d694f69f5880b9cf0a"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/twin_room_05.jpg",
+          "rel_path": "assets/images/room_library/twin_room_05.jpg",
+          "filename": "twin_room_05.jpg",
+          "bytes": 214055,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "c4cdda44a0b1ebf6881fcecb8c5743f5c20b0260e207816331bb22ddf7ddd2b7"
         },
         {
           "path": "booking_khach_san/assets/images/room_library/villa.jpg",
           "rel_path": "assets/images/room_library/villa.jpg",
           "filename": "villa.jpg",
-          "bytes": 116027,
+          "bytes": 318800,
           "width": 1200,
           "height": 900,
           "aspect_ratio": 1.3333,
-          "sha256": "90d0f7f8e75d7948f0e62c9f71f4169f35bb53ed2c74a3f721ea4a62057c3fc3"
+          "sha256": "0db68482e2617baab4f0a4afbbc6b8037f30b237e7bfeab025a63686472d8589"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/villa_02.jpg",
+          "rel_path": "assets/images/room_library/villa_02.jpg",
+          "filename": "villa_02.jpg",
+          "bytes": 421079,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "5cf188b9fb59c0a392c7eee3648162ac296cb1f87a3cb4e3e4497387f22ecd30"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/villa_03.jpg",
+          "rel_path": "assets/images/room_library/villa_03.jpg",
+          "filename": "villa_03.jpg",
+          "bytes": 232325,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "a262d188f3ed67509934228cc7391320cc9113ffe9bab0a60abba19ccc7dc313"
+        },
+        {
+          "path": "booking_khach_san/assets/images/room_library/villa_04.jpg",
+          "rel_path": "assets/images/room_library/villa_04.jpg",
+          "filename": "villa_04.jpg",
+          "bytes": 234143,
+          "width": 1200,
+          "height": 900,
+          "aspect_ratio": 1.3333,
+          "sha256": "31dd48b29bd756ed0c267ebd7d41232d0d8fc17e5a9df4e647b5cb779b43904e"
         }
       ]
     },
-    "illustrative_covers": {
-      "directory": "booking_khach_san/assets/images/illustrative_covers",
-      "count": 65,
-      "all_1200x900": true,
-      "all_4_3": true,
-      "files": [
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks12_ha_noi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks12_ha_noi_khach_san.jpg",
-          "filename": "bc176_cov_ks12_ha_noi_khach_san.jpg",
-          "bytes": 70218,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "6860ac185c1397d247381a90e13a21c9e5546d133a211137e513e5d86ee86876"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks15_ha_noi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks15_ha_noi_khach_san.jpg",
-          "filename": "bc176_cov_ks15_ha_noi_khach_san.jpg",
-          "bytes": 96319,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "7b14b0421eb125734960425b8a2f096cc8a0c904f8a21c0effc5f7da85ce8871"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks167_tp_ho_chi_mi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks167_tp_ho_chi_mi_khach_san.jpg",
-          "filename": "bc176_cov_ks167_tp_ho_chi_mi_khach_san.jpg",
-          "bytes": 96595,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "1b64e6b2483de238bfea37838fab0203ad1c1305d8bb7a98ea7478031c4f6b4f"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks17_a_nang_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks17_a_nang_khach_san.jpg",
-          "filename": "bc176_cov_ks17_a_nang_khach_san.jpg",
-          "bytes": 73832,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "dcb94867a31a6e1f80310c2f43ec244d971c685c18b1f2f119cd7c6ccdda1c2a"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks183_sa_pa_hostel.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks183_sa_pa_hostel.jpg",
-          "filename": "bc176_cov_ks183_sa_pa_hostel.jpg",
-          "bytes": 93193,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "7971260e41f43eb06f909d6f17fdb8042db837294c8d1c6034f4e63c70fe1274"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks197_a_lat_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks197_a_lat_khach_san.jpg",
-          "filename": "bc176_cov_ks197_a_lat_khach_san.jpg",
-          "bytes": 74046,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "fcf3efa8d0f1984f176c42a174669fa8c7561304ce2bfb8a720bf6f0f5f82cfe"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks206_ninh_binh_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks206_ninh_binh_resort.jpg",
-          "filename": "bc176_cov_ks206_ninh_binh_resort.jpg",
-          "bytes": 81280,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "4e5a6d9938e9f2980478c75b0e144c449cec9507a5356612a04a49ee202d085c"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks212_ly_son_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks212_ly_son_khach_san.jpg",
-          "filename": "bc176_cov_ks212_ly_son_khach_san.jpg",
-          "bytes": 87856,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "b2cb506964e230b7e3b80c2a4740d50e0dbf911061e4639f0a0b4aa97bc3f42e"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks241_ha_noi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks241_ha_noi_khach_san.jpg",
-          "filename": "bc176_cov_ks241_ha_noi_khach_san.jpg",
-          "bytes": 75793,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "a2b66cdaef6be468866f291e39e8d44c1973bf5d3203c26df632613d48b35aae"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks2_tp_ho_chi_mi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks2_tp_ho_chi_mi_khach_san.jpg",
-          "filename": "bc176_cov_ks2_tp_ho_chi_mi_khach_san.jpg",
-          "bytes": 78280,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "05a82d44ec38664f64fa56ac2a8d07706847a1634b9df2705a938dcc5d643a86"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks308_quy_nhon_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks308_quy_nhon_resort.jpg",
-          "filename": "bc176_cov_ks308_quy_nhon_resort.jpg",
-          "bytes": 95028,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "966f5194e057d4a1081e2696a397926751aa4cf105be9b61e0488faee27891b5"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks344_tp_ho_chi_mi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks344_tp_ho_chi_mi_khach_san.jpg",
-          "filename": "bc176_cov_ks344_tp_ho_chi_mi_khach_san.jpg",
-          "bytes": 70317,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "5b8821a429244e61a4769a4a97fef7107074182e259587ea6b8dfe75eee36e29"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks345_hoi_an_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks345_hoi_an_resort.jpg",
-          "filename": "bc176_cov_ks345_hoi_an_resort.jpg",
-          "bytes": 66084,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "7d8ec98014157990ae597f447a4e0e3ed3cb4fbaed3818bd1d83209ef5219e51"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks35_ha_long_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks35_ha_long_khach_san.jpg",
-          "filename": "bc176_cov_ks35_ha_long_khach_san.jpg",
-          "bytes": 76142,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "a464425c521c2e1d56380566b543aea7d2adcd4f315a4bca9fae92f570293af4"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks36_ha_long_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks36_ha_long_resort.jpg",
-          "filename": "bc176_cov_ks36_ha_long_resort.jpg",
-          "bytes": 66972,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "e5f5c5864e9b3d641f6c42953f69cc29b0105f3d86c74c63a8fd18158ace37fd"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks379_tp_ho_chi_mi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks379_tp_ho_chi_mi_khach_san.jpg",
-          "filename": "bc176_cov_ks379_tp_ho_chi_mi_khach_san.jpg",
-          "bytes": 95942,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "f2a07c2c140fdfdb83959356c42fc8fb7f0629d09485bfac9984e7aecbe4baa3"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks37_quy_nhon_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks37_quy_nhon_resort.jpg",
-          "filename": "bc176_cov_ks37_quy_nhon_resort.jpg",
-          "bytes": 83563,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "ef7c6b9efba9dc8262342d36b31b2c5bca45ba873f8be2073d2046ff768e1a77"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks380_tp_ho_chi_mi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks380_tp_ho_chi_mi_khach_san.jpg",
-          "filename": "bc176_cov_ks380_tp_ho_chi_mi_khach_san.jpg",
-          "bytes": 91125,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "98fb95a12bc64de016f1fbcd5b9c61e7de9bceabc324920c38cac8824d1fc951"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks381_tp_ho_chi_mi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks381_tp_ho_chi_mi_khach_san.jpg",
-          "filename": "bc176_cov_ks381_tp_ho_chi_mi_khach_san.jpg",
-          "bytes": 82562,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "c8557393dbd4df7166ec7f264f7a77020d02f93ea9c8d6bd2d087b99b1936d16"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks382_tp_ho_chi_mi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks382_tp_ho_chi_mi_khach_san.jpg",
-          "filename": "bc176_cov_ks382_tp_ho_chi_mi_khach_san.jpg",
-          "bytes": 72616,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "0d7297bae7c4ce2489a869970f2ca5403acc5b129027c5a40d5a497f348d523f"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks383_tp_ho_chi_mi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks383_tp_ho_chi_mi_khach_san.jpg",
-          "filename": "bc176_cov_ks383_tp_ho_chi_mi_khach_san.jpg",
-          "bytes": 99684,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "4d2c06b7940d4b715f37cc2b93b6d23881f9b510fef501c480d0892f381e13e1"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks384_tp_ho_chi_mi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks384_tp_ho_chi_mi_khach_san.jpg",
-          "filename": "bc176_cov_ks384_tp_ho_chi_mi_khach_san.jpg",
-          "bytes": 86913,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "31c5f81c6959223dbc940217267e7d1daffd7a7ce5005c23eaa4144cf7c094b8"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks38_quy_nhon_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks38_quy_nhon_khach_san.jpg",
-          "filename": "bc176_cov_ks38_quy_nhon_khach_san.jpg",
-          "bytes": 74993,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "aca20b516cdd011efa40fb875d2676a64d0a8d0e0caaaa55f4813bd8e9b34991"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks399_binh_duong_can_ho.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks399_binh_duong_can_ho.jpg",
-          "filename": "bc176_cov_ks399_binh_duong_can_ho.jpg",
-          "bytes": 64144,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "df95efd7f13fc0e739411c43a910ce35f4c79a9d9191399b7f5c897667f6ed02"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks39_ninh_binh_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks39_ninh_binh_resort.jpg",
-          "filename": "bc176_cov_ks39_ninh_binh_resort.jpg",
-          "bytes": 93902,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "345e41ed3ad398276e25695ebb63a665f7dc5e4c5a0405ea7384e481e6641f41"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks400_binh_duong_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks400_binh_duong_khach_san.jpg",
-          "filename": "bc176_cov_ks400_binh_duong_khach_san.jpg",
-          "bytes": 66065,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "c5670c4558f484d00f9a825a9731a1504af0476519a8396437d4ac8be175c942"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks401_binh_duong_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks401_binh_duong_resort.jpg",
-          "filename": "bc176_cov_ks401_binh_duong_resort.jpg",
-          "bytes": 68726,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "c947b6c1967e4d5de451fdc8c2dce1373f496d227bfc735f8c757ddebc664a51"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks402_binh_duong_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks402_binh_duong_resort.jpg",
-          "filename": "bc176_cov_ks402_binh_duong_resort.jpg",
-          "bytes": 79798,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "ce3104e540742f21cb20e8d0964b0fad3f9c3314efd930d6273c5483d621178a"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks404_binh_duong_can_ho.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks404_binh_duong_can_ho.jpg",
-          "filename": "bc176_cov_ks404_binh_duong_can_ho.jpg",
-          "bytes": 69825,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "049c4c24a398dc1f14778a741a7e821fa6c588637c865b0511a4c5520117288e"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks40_ninh_binh_homestay.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks40_ninh_binh_homestay.jpg",
-          "filename": "bc176_cov_ks40_ninh_binh_homestay.jpg",
-          "bytes": 89176,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "0b51abb355a65a759a156c3013d516079f2c89121cd1b11d8b104267f7bb7e84"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks41_phan_thiet_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks41_phan_thiet_resort.jpg",
-          "filename": "bc176_cov_ks41_phan_thiet_resort.jpg",
-          "bytes": 81846,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "da5288d320052ef9135a77dff5785abb118710aed37e4bda464a6e97eca55263"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks423_vung_tau_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks423_vung_tau_resort.jpg",
-          "filename": "bc176_cov_ks423_vung_tau_resort.jpg",
-          "bytes": 106820,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "c6260abf0b970ce28a6fa15297908ea633033469ee209f8b3768590d127f27f3"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks424_vung_tau_biet_thu.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks424_vung_tau_biet_thu.jpg",
-          "filename": "bc176_cov_ks424_vung_tau_biet_thu.jpg",
-          "bytes": 100360,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "25d7a4d14869cda6fe3716fa8047a9b20e60977ac7900b03b974902046e65a7c"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks428_ho_tram_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks428_ho_tram_resort.jpg",
-          "filename": "bc176_cov_ks428_ho_tram_resort.jpg",
-          "bytes": 62805,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "5e1902aa9bc7d9b9e830aa510f87f85689601a401a0c3376fb593e6fcf986a37"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks429_ho_tram_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks429_ho_tram_resort.jpg",
-          "filename": "bc176_cov_ks429_ho_tram_resort.jpg",
-          "bytes": 76520,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "cd1e88990ea3741824804e8f0e40d8f400fa2d18ccb529fd10db1d527cd1c8d5"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks430_ho_tram_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks430_ho_tram_resort.jpg",
-          "filename": "bc176_cov_ks430_ho_tram_resort.jpg",
-          "bytes": 77236,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "73061f9119c85e75ba976aa1b1e511df4a93bad72429eb2ae9a95b072dab1426"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks431_ho_tram_homestay.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks431_ho_tram_homestay.jpg",
-          "filename": "bc176_cov_ks431_ho_tram_homestay.jpg",
-          "bytes": 89603,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "e59e3fa4b0e9f8567e03a7b4c299df49db99afc59e1f58561c47ea81cbb42ecf"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks432_vung_tau_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks432_vung_tau_resort.jpg",
-          "filename": "bc176_cov_ks432_vung_tau_resort.jpg",
-          "bytes": 84838,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "8f1473ba50a2d9cc06472b03f07ea013958abebe5297972cc8a0443e9cb62f65"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks433_vung_tau_biet_thu.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks433_vung_tau_biet_thu.jpg",
-          "filename": "bc176_cov_ks433_vung_tau_biet_thu.jpg",
-          "bytes": 98391,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "9bbdee145fb5877329fc1a02d6d91bfda9fc67df3b188437d036bd5856ef8e36"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks43_can_tho_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks43_can_tho_khach_san.jpg",
-          "filename": "bc176_cov_ks43_can_tho_khach_san.jpg",
-          "bytes": 86712,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "f17cc62e8fec17d6ba1b9146ae57ec4f996847af746095bf6ba83abada1e40bb"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks44_hai_phong_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks44_hai_phong_khach_san.jpg",
-          "filename": "bc176_cov_ks44_hai_phong_khach_san.jpg",
-          "bytes": 74947,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "b4c84a147ab20a90582102d7088bdd0a9810edbbad126b1747fffcf8e45305f2"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks458_ha_noi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks458_ha_noi_khach_san.jpg",
-          "filename": "bc176_cov_ks458_ha_noi_khach_san.jpg",
-          "bytes": 72404,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "7b67e3b038ad5b049c65eb06cc34ce1ee569caa18e38475745d0689a7de6eb7f"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks45_con_ao_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks45_con_ao_resort.jpg",
-          "filename": "bc176_cov_ks45_con_ao_resort.jpg",
-          "bytes": 65480,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "d2fec0fcda2198e1311895ce51955012da8125af67de90f6568c50261a77ef02"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks461_ha_noi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks461_ha_noi_khach_san.jpg",
-          "filename": "bc176_cov_ks461_ha_noi_khach_san.jpg",
-          "bytes": 82697,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "bcf1382d3b0683702f5b8df900beed76768acb328cc0254bef72bdc87d4d96f9"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks462_ha_noi_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks462_ha_noi_khach_san.jpg",
-          "filename": "bc176_cov_ks462_ha_noi_khach_san.jpg",
-          "bytes": 70927,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "f2bb06efbaac90396cb9d206a3e9b190430955f890025c50ffdd861fc77719b0"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks47_moc_chau_homestay.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks47_moc_chau_homestay.jpg",
-          "filename": "bc176_cov_ks47_moc_chau_homestay.jpg",
-          "bytes": 97308,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "d88885b4ffaaa8510a42f4745965b5aa2aaaac8f44cf8c0761d38d4f0bcc35ad"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks482_a_lat_homestay.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks482_a_lat_homestay.jpg",
-          "filename": "bc176_cov_ks482_a_lat_homestay.jpg",
-          "bytes": 67012,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "df461d0e4ceaf6b3e756d66e88166e3beb52d1b7382d691c0bea59552996de31"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks483_a_lat_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks483_a_lat_khach_san.jpg",
-          "filename": "bc176_cov_ks483_a_lat_khach_san.jpg",
-          "bytes": 72621,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "7e703800eed0132e21c5cc9e56b704739ecbecc7b2c1c938ac9bd6fa263de2b0"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks484_a_lat_homestay.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks484_a_lat_homestay.jpg",
-          "filename": "bc176_cov_ks484_a_lat_homestay.jpg",
-          "bytes": 57366,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "cce83c709e51fa9d0c3715f95d395ac5d596c00d6d45c9b46c6c9d2cf95fcd52"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks485_a_lat_biet_thu.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks485_a_lat_biet_thu.jpg",
-          "filename": "bc176_cov_ks485_a_lat_biet_thu.jpg",
-          "bytes": 73938,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "3ae8d3d9e69ea8ee1be6f35c631a231d3dc0604a49ea47fc5a6bedf359ee40f7"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks486_a_lat_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks486_a_lat_resort.jpg",
-          "filename": "bc176_cov_ks486_a_lat_resort.jpg",
-          "bytes": 77158,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "3997ffde6cfcb816f222f7977858c3fbc915e4b286e4936abeb8e00772f1780f"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks487_a_lat_homestay.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks487_a_lat_homestay.jpg",
-          "filename": "bc176_cov_ks487_a_lat_homestay.jpg",
-          "bytes": 80965,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "1c6d854dcf4d1420212d6170260112dadc3f0e9d43aaba043945d5214d7e9c0c"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks488_a_lat_homestay.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks488_a_lat_homestay.jpg",
-          "filename": "bc176_cov_ks488_a_lat_homestay.jpg",
-          "bytes": 94421,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "5920c48708d0ce5eec4efd9af1046f496ce758ba5b7094829cbf3152914ec93a"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks489_a_lat_homestay.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks489_a_lat_homestay.jpg",
-          "filename": "bc176_cov_ks489_a_lat_homestay.jpg",
-          "bytes": 79214,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "5e546f5da9d152f0865670cc4395d8d8a33899dd8ff633cd6fcd136cf32b96de"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks48_cat_ba_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks48_cat_ba_khach_san.jpg",
-          "filename": "bc176_cov_ks48_cat_ba_khach_san.jpg",
-          "bytes": 82657,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "c685a7386305796f39d213d46d13056543c9598cd6dfc66f8aa44be6a87ca003"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks490_a_lat_biet_thu.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks490_a_lat_biet_thu.jpg",
-          "filename": "bc176_cov_ks490_a_lat_biet_thu.jpg",
-          "bytes": 74992,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "d96333610a7f07ad203581c681a2c994e6d41fd51a87f3d139caa2793de7bea6"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks491_a_lat_can_ho.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks491_a_lat_can_ho.jpg",
-          "filename": "bc176_cov_ks491_a_lat_can_ho.jpg",
-          "bytes": 83083,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "a43eba0ce3bef52117248df60732ed8d9ea020f05a4016bfb0ba9515f9f69e74"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks494_a_nang_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks494_a_nang_khach_san.jpg",
-          "filename": "bc176_cov_ks494_a_nang_khach_san.jpg",
-          "bytes": 75164,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "e60d21b273248afee4bb219a130dd2fed493a51e458daf82ba82ccc71f3250ff"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks495_a_nang_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks495_a_nang_khach_san.jpg",
-          "filename": "bc176_cov_ks495_a_nang_khach_san.jpg",
-          "bytes": 68868,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "de5015846bc1ac6dc87bdca52a60762b4f084844a215a70da41c717a0e87e3c4"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks49_ly_son_homestay.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks49_ly_son_homestay.jpg",
-          "filename": "bc176_cov_ks49_ly_son_homestay.jpg",
-          "bytes": 92392,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "7e9aef71d71d8ac460fd09bf3675698c5b384cfa56df25a8d3b6a67c380b1664"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks50_tuy_hoa_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks50_tuy_hoa_resort.jpg",
-          "filename": "bc176_cov_ks50_tuy_hoa_resort.jpg",
-          "bytes": 71171,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "48c501767db03dc96018ab396a20a0bfb3d16f1198a826d742c4913e5b840c2a"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks521_a_nang_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks521_a_nang_khach_san.jpg",
-          "filename": "bc176_cov_ks521_a_nang_khach_san.jpg",
-          "bytes": 92024,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "88bd8f97aba66fe00ac60c571cbd38634d813916602bb6b06700390f0a3a6901"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks6_nha_trang_khach_san.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks6_nha_trang_khach_san.jpg",
-          "filename": "bc176_cov_ks6_nha_trang_khach_san.jpg",
-          "bytes": 95694,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "00df0812269fe268d3543f881cc98f0b7e274de59e054ca3a53b4ade783978fd"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks7_phu_quoc_resort.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks7_phu_quoc_resort.jpg",
-          "filename": "bc176_cov_ks7_phu_quoc_resort.jpg",
-          "bytes": 77384,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "1a7c885c44b66ed2f5ee38555846f0ee2aae28ab1d10017cdb16d8e05663dd61"
-        },
-        {
-          "path": "booking_khach_san/assets/images/illustrative_covers/bc176_cov_ks9_tp_ho_chi_mi_biet_thu.jpg",
-          "rel_path": "assets/images/illustrative_covers/bc176_cov_ks9_tp_ho_chi_mi_biet_thu.jpg",
-          "filename": "bc176_cov_ks9_tp_ho_chi_mi_biet_thu.jpg",
-          "bytes": 90988,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "2c60578b049e05960099f420de6d6c56e90650a6782ad0034f2b9f1ac0c5ef7d"
-        }
-      ]
+    "hotels_bc177_covers": {
+      "covers_count": 199,
+      "homestay_category_tiles_count": 1,
+      "total_bc177_prefixed_files": 200,
+      "homestay_tile_file": "assets/images/hotels/bc177_homestay_category_real.jpg",
+      "homestay_tile_sha256": "7e6c7109d9787afbe821ebdc9921a8bd5d624e4e5b786502199cbc732b4d8b03",
+      "homestay_tile_bytes": 667622
     },
-    "hotels_bc176_covers": {
-      "count": 139,
-      "all_1200x900": true,
-      "all_4_3": true,
-      "sample_first_10": [
-        {
-          "path": "booking_khach_san/assets/images/hotels/bc176_ks146_ks_146_melia_hanoi.jpg",
-          "rel_path": "assets/images/hotels/bc176_ks146_ks_146_melia_hanoi.jpg",
-          "filename": "bc176_ks146_ks_146_melia_hanoi.jpg",
-          "bytes": 510968,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "37f86d0400f98b267f889bda2c18333b59f12943177cf50a43c6e643c77ee658"
-        },
-        {
-          "path": "booking_khach_san/assets/images/hotels/bc176_ks154_ks_154_sheraton_nha_trang_ho.jpg",
-          "rel_path": "assets/images/hotels/bc176_ks154_ks_154_sheraton_nha_trang_ho.jpg",
-          "filename": "bc176_ks154_ks_154_sheraton_nha_trang_ho.jpg",
-          "bytes": 367271,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "52bc3b945d5bdb1336d40d29947accf517e58f560d9e1704a3b9a8086ea75f85"
-        },
-        {
-          "path": "booking_khach_san/assets/images/hotels/bc176_ks155_ks_155_the_imperial_hotel_vu.jpg",
-          "rel_path": "assets/images/hotels/bc176_ks155_ks_155_the_imperial_hotel_vu.jpg",
-          "filename": "bc176_ks155_ks_155_the_imperial_hotel_vu.jpg",
-          "bytes": 273853,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "8a6a2a8c1bcdb29f79acb49a4e76bd4bad6ceaa87f5b5600510a40badee13e0a"
-        },
-        {
-          "path": "booking_khach_san/assets/images/hotels/bc176_ks158_muong_thanh_grand_da_nang.jpg",
-          "rel_path": "assets/images/hotels/bc176_ks158_muong_thanh_grand_da_nang.jpg",
-          "filename": "bc176_ks158_muong_thanh_grand_da_nang.jpg",
-          "bytes": 194746,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "c030c964c10c676227651d8af05da017cc32f4a239dabc0379e28b2ccc7ceded"
-        },
-        {
-          "path": "booking_khach_san/assets/images/hotels/bc176_ks160_muong_thanh_luxury_da_nang.jpg",
-          "rel_path": "assets/images/hotels/bc176_ks160_muong_thanh_luxury_da_nang.jpg",
-          "filename": "bc176_ks160_muong_thanh_luxury_da_nang.jpg",
-          "bytes": 288981,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "9faf7a95542c77b39aa060cc0878fab23d92995f85c8768d1461d4343a478a0d"
-        },
-        {
-          "path": "booking_khach_san/assets/images/hotels/bc176_ks182_ks_182_biet_thu_hang_nga_cra.jpg",
-          "rel_path": "assets/images/hotels/bc176_ks182_ks_182_biet_thu_hang_nga_cra.jpg",
-          "filename": "bc176_ks182_ks_182_biet_thu_hang_nga_cra.jpg",
-          "bytes": 422507,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "da953bc8c5f1094ab1568ea30628bc078da6d3bfa968b451e0d934fa4bb9ede9"
-        },
-        {
-          "path": "booking_khach_san/assets/images/hotels/bc176_ks192_ks_192_grand_hotel_sai_gon.jpg",
-          "rel_path": "assets/images/hotels/bc176_ks192_ks_192_grand_hotel_sai_gon.jpg",
-          "filename": "bc176_ks192_ks_192_grand_hotel_sai_gon.jpg",
-          "bytes": 380817,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "7c20309711844d8bd420fc634dc6001ab2913799ef855195eb68b658f5a9c175"
-        },
-        {
-          "path": "booking_khach_san/assets/images/hotels/bc176_ks355_tp_ho_chi_mi_scenic.jpg",
-          "rel_path": "assets/images/hotels/bc176_ks355_tp_ho_chi_mi_scenic.jpg",
-          "filename": "bc176_ks355_tp_ho_chi_mi_scenic.jpg",
-          "bytes": 260224,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "3be466be6d57f9e96e69c1d305ed492d03e2a77099ae60b0bec0b4dbc339cc69"
-        },
-        {
-          "path": "booking_khach_san/assets/images/hotels/bc176_ks356_tp_ho_chi_mi_scenic.jpg",
-          "rel_path": "assets/images/hotels/bc176_ks356_tp_ho_chi_mi_scenic.jpg",
-          "filename": "bc176_ks356_tp_ho_chi_mi_scenic.jpg",
-          "bytes": 366967,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "f31eee20cdebb7ff3d97ad945b1134136728b27657da9110539a87776af0f3b4"
-        },
-        {
-          "path": "booking_khach_san/assets/images/hotels/bc176_ks357_tp_ho_chi_mi_scenic.jpg",
-          "rel_path": "assets/images/hotels/bc176_ks357_tp_ho_chi_mi_scenic.jpg",
-          "filename": "bc176_ks357_tp_ho_chi_mi_scenic.jpg",
-          "bytes": 336769,
-          "width": 1200,
-          "height": 900,
-          "aspect_ratio": 1.3333,
-          "sha256": "8f1e74f8819f43b84e59085700b06cb4c6ba900d1898706ddee3547d1763edab"
-        }
-      ],
-      "filenames": [
-        "bc176_ks146_ks_146_melia_hanoi.jpg",
-        "bc176_ks154_ks_154_sheraton_nha_trang_ho.jpg",
-        "bc176_ks155_ks_155_the_imperial_hotel_vu.jpg",
-        "bc176_ks158_muong_thanh_grand_da_nang.jpg",
-        "bc176_ks160_muong_thanh_luxury_da_nang.jpg",
-        "bc176_ks182_ks_182_biet_thu_hang_nga_cra.jpg",
-        "bc176_ks192_ks_192_grand_hotel_sai_gon.jpg",
-        "bc176_ks355_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks356_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks357_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks358_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks359_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks360_hilton_saigon.jpg",
-        "bc176_ks361_khach_san_sheraton_saigon.jpg",
-        "bc176_ks362_khach_san_renaissance_rivers.jpg",
-        "bc176_ks363_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks364_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks365_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks366_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks367_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks368_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks369_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks370_little_saigon_homestay.jpg",
-        "bc176_ks371_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks372_khach_san_sofitel_plaza_saig.jpg",
-        "bc176_ks373_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks374_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks375_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks376_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks377_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks378_tp_ho_chi_mi_scenic.jpg",
-        "bc176_ks385_becamex_hotel_thu_dau_mot.jpg",
-        "bc176_ks386_binh_duong_scenic.jpg",
-        "bc176_ks387_binh_duong_scenic.jpg",
-        "bc176_ks388_binh_duong_scenic.jpg",
-        "bc176_ks389_binh_duong_scenic.jpg",
-        "bc176_ks390_binh_duong_scenic.jpg",
-        "bc176_ks391_binh_duong_scenic.jpg",
-        "bc176_ks392_binh_duong_scenic.jpg",
-        "bc176_ks393_binh_duong_scenic.jpg",
-        "bc176_ks394_binh_duong_scenic.jpg",
-        "bc176_ks395_binh_duong_scenic.jpg",
-        "bc176_ks396_binh_duong_scenic.jpg",
-        "bc176_ks397_binh_duong_scenic.jpg",
-        "bc176_ks398_binh_duong_scenic.jpg",
-        "bc176_ks403_bcons_city_hotel_di_an.jpg",
-        "bc176_ks405_vung_tau_scenic.jpg",
-        "bc176_ks406_vias_hotel_vung_tau.jpg",
-        "bc176_ks407_malibu_hotel_vung_tau.jpg",
-        "bc176_ks408_ibis_styles_vung_tau.jpg",
-        "bc176_ks409_vung_tau_scenic.jpg",
-        "bc176_ks410_vung_tau_scenic.jpg",
-        "bc176_ks411_vung_tau_scenic.jpg",
-        "bc176_ks412_vung_tau_scenic.jpg",
-        "bc176_ks413_vung_tau_scenic.jpg",
-        "bc176_ks414_vung_tau_scenic.jpg",
-        "bc176_ks415_vung_tau_scenic.jpg",
-        "bc176_ks416_palace_hotel_vung_tau.jpg",
-        "bc176_ks417_grand_hotel_vung_tau.jpg",
-        "bc176_ks418_vung_tau_scenic.jpg",
-        "bc176_ks419_vung_tau_scenic.jpg",
-        "bc176_ks420_khach_san_o_cap_vung_tau.jpg",
-        "bc176_ks421_vung_tau_scenic.jpg",
-        "bc176_ks422_vung_tau_scenic.jpg",
-        "bc176_ks425_melia_ho_tram_beach_resort.jpg",
-        "bc176_ks426_ixora_ho_tram_by_fusion.jpg",
-        "bc176_ks427_angsana_dhawa_ho_tram.jpg",
-        "bc176_ks434_ha_noi_scenic.jpg",
-        "bc176_ks435_ha_noi_scenic.jpg",
-        "bc176_ks436_ha_noi_scenic.jpg",
-        "bc176_ks437_ha_noi_scenic.jpg",
-        "bc176_ks438_ha_noi_scenic.jpg",
-        "bc176_ks439_ha_noi_scenic.jpg",
-        "bc176_ks440_ha_noi_scenic.jpg",
-        "bc176_ks441_ha_noi_scenic.jpg",
-        "bc176_ks442_ha_noi_scenic.jpg",
-        "bc176_ks443_silk_path_hotel_hanoi.jpg",
-        "bc176_ks444_ha_noi_scenic.jpg",
-        "bc176_ks445_ha_noi_scenic.jpg",
-        "bc176_ks446_sheraton_hanoi_hotel.jpg",
-        "bc176_ks447_ha_noi_scenic.jpg",
-        "bc176_ks448_pan_pacific_hanoi.jpg",
-        "bc176_ks449_ha_noi_scenic.jpg",
-        "bc176_ks450_ha_noi_scenic.jpg",
-        "bc176_ks451_the_hanoi_club_hotel_residen.jpg",
-        "bc176_ks452_lotte_hotel_hanoi.jpg",
-        "bc176_ks453_pullman_hanoi.jpg",
-        "bc176_ks454_khach_san_ha_noi_daewoo.jpg",
-        "bc176_ks455_ha_noi_scenic.jpg",
-        "bc176_ks456_ha_noi_scenic.jpg",
-        "bc176_ks457_fortuna_hotel_hanoi.jpg",
-        "bc176_ks459_intercontinental_hanoi_landm.jpg",
-        "bc176_ks460_hyatt_regency_west_hanoi.jpg",
-        "bc176_ks463_khach_san_grand_plaza_hanoi.jpg",
-        "bc176_ks464_a_lat_scenic.jpg",
-        "bc176_ks465_a_lat_scenic.jpg",
-        "bc176_ks466_a_lat_scenic.jpg",
-        "bc176_ks467_a_lat_scenic.jpg",
-        "bc176_ks468_a_lat_scenic.jpg",
-        "bc176_ks469_ttc_hotel_ngoc_lan.jpg",
-        "bc176_ks470_a_lat_scenic.jpg",
-        "bc176_ks471_a_lat_scenic.jpg",
-        "bc176_ks472_saigon_dalat_hotel.jpg",
-        "bc176_ks473_sammy_hotel_dalat.jpg",
-        "bc176_ks474_a_lat_scenic.jpg",
-        "bc176_ks475_a_lat_scenic.jpg",
-        "bc176_ks476_a_lat_scenic.jpg",
-        "bc176_ks477_a_lat_scenic.jpg",
-        "bc176_ks478_a_lat_scenic.jpg",
-        "bc176_ks479_mercure_dalat_resort.jpg",
-        "bc176_ks480_a_lat_scenic.jpg",
-        "bc176_ks481_a_lat_scenic.jpg",
-        "bc176_ks492_wyndham_soleil_danang.jpg",
-        "bc176_ks493_four_points_by_sheraton_dana.jpg",
-        "bc176_ks496_a_nang_scenic.jpg",
-        "bc176_ks497_a_nang_scenic.jpg",
-        "bc176_ks498_a_la_carte_danang_beach.jpg",
-        "bc176_ks499_grand_tourane_hotel.jpg",
-        "bc176_ks500_a_nang_scenic.jpg",
-        "bc176_ks501_a_nang_scenic.jpg",
-        "bc176_ks502_a_nang_scenic.jpg",
-        "bc176_ks503_a_nang_scenic.jpg",
-        "bc176_ks504_a_nang_scenic.jpg",
-        "bc176_ks505_hyatt_regency_danang_resort_.jpg",
-        "bc176_ks506_a_nang_scenic.jpg",
-        "bc176_ks507_a_nang_scenic.jpg",
-        "bc176_ks508_a_nang_scenic.jpg",
-        "bc176_ks509_a_nang_scenic.jpg",
-        "bc176_ks510_a_nang_scenic.jpg",
-        "bc176_ks511_a_nang_scenic.jpg",
-        "bc176_ks512_wyndham_danang_golden_bay_ho.jpg",
-        "bc176_ks513_a_nang_scenic.jpg",
-        "bc176_ks514_a_nang_scenic.jpg",
-        "bc176_ks515_a_nang_scenic.jpg",
-        "bc176_ks516_a_nang_scenic.jpg",
-        "bc176_ks517_a_nang_scenic.jpg",
-        "bc176_ks518_melia_vinpearl_danang_riverf.jpg",
-        "bc176_ks519_a_nang_scenic.jpg",
-        "bc176_ks520_vanda_hotel_danang_city.jpg"
-      ]
+    "retired_directories": {
+      "illustrative_covers_dir_exists": false,
+      "illustrative_covers_files_count": 0,
+      "placeholders_dir_exists": false,
+      "placeholders_files_count": 0,
+      "all_retired_clean": true
     },
     "image_licenses_json": {
       "path": "booking_khach_san/assets/images/IMAGE_LICENSES.json",
-      "bytes": 2241100,
-      "sha256": "78fb1180f520eb39c68b0abf960d2377dd3ba8e10da22c0b71e40bdbbd873636",
-      "schema_version": "2.2-bc176",
-      "reconciliation_cycle": "BC176_STAGE2A2_IMG_LIBRARY_AND_UNIQUE_COVERS",
-      "disk_images_total": 1772,
-      "tracked_files_total": 1772,
-      "untracked_on_disk_count": 0,
-      "untracked_on_disk": [],
-      "broken_in_licenses_count": 0,
-      "broken_in_licenses": [],
-      "section_counts": {
-        "wikimedia_commons_attributed": 273,
-        "academic_reference_unlicensed_for_commercial": 986,
-        "internal_illustrative_demo_assets": 93,
-        "room_library": 16,
-        "illustrative_covers": 65,
-        "hotels_nested": 62,
-        "rooms_nested": 277
-      },
-      "verified_commercial_partner_hotel_photos_count": 0
+      "exists": true,
+      "bytes": 2759583,
+      "sha256": "6ff4c34230a324e9e6767ba09da5c2a8c00172ec5a78d5daf6a448fc8c3889bd",
+      "schema_version": "2.3-bc177",
+      "reconciled_at": "2026-12-07T17:04:40+07:00",
+      "disk_files_total": 1842,
+      "tracked_disk_files_total": 1842,
+      "untracked_disk_files_total": 0,
+      "verified_commercial_partner_hotel_photos_count": 0,
+      "bc177_real_room_photos_count": 66,
+      "bc177_real_hotel_covers_count": 199,
+      "bc177_homestay_category_real_photo_installed": true
     },
     "vietnam_provinces_json": {
       "path": "booking_khach_san/assets/data/vietnam-provinces.json",
       "exists": true,
       "bytes": 4863,
       "sha256": "24dc1978170b74c6a32841851369aaa7d7e3f5ca6367592132cc8e8ec20d19f7",
-      "root_type": "dict",
-      "entry_count": 45,
-      "top_keys": [
-        "1",
-        "2",
-        "3",
-        "4",
-        "5",
-        "6",
-        "7",
-        "8",
-        "9",
-        "10",
-        "11",
-        "12",
-        "13",
-        "14",
-        "15",
-        "16",
-        "17",
-        "18",
-        "19",
-        "20",
-        "21",
-        "22",
-        "23",
-        "24",
-        "25",
-        "26",
-        "27",
-        "28",
-        "29",
-        "30",
-        "31",
-        "32",
-        "33",
-        "34",
-        "35",
-        "36",
-        "37",
-        "38",
-        "71",
-        "72",
-        "73",
-        "74",
-        "75",
-        "76",
-        "77"
-      ],
-      "binh_duong_entry_77_verified": true
+      "entries_count": 45
+    },
+    "deployment_and_operations_runbook": {
+      "path": "docs/DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md",
+      "exists": true,
+      "bytes": 25572,
+      "lines": 230,
+      "sha256": "cc1493f10f4d0704fee528107a4ee130d5739c4d3c5a3a599c0045d191ee030f"
     },
     "design_system_doc": {
       "path": "docs/DESIGN_SYSTEM.md",
@@ -1558,7 +1147,7 @@
       "handler": "health_check",
       "source_file": "BookingOne_AI/src/api_goi_y.py",
       "wsgi_entrypoint": "BookingOne_AI/wsgi.py",
-      "line": 951,
+      "line": 955,
       "internal_token_header": "X-BookingOne-Internal-Token",
       "requires_internal_token": false,
       "auth_requirement": "optional_token_for_full_diagnostics",
@@ -1566,7 +1155,8 @@
       "bc173_added": false,
       "bc175_live_verified": true,
       "summary": "Health check endpoint for BookingOne AI Flask/Waitress service; unauthenticated returns lightweight SELECT 1 liveness JSON, authenticated with X-BookingOne-Internal-Token returns full DB/cache diagnostics.",
-      "bc176_live_verified": true
+      "bc176_live_verified": true,
+      "bc177_live_verified": true
     },
     {
       "route": "/api/cache/invalidate",
@@ -1580,7 +1170,7 @@
       "handler": "invalidate_cache_endpoint",
       "source_file": "BookingOne_AI/src/api_goi_y.py",
       "wsgi_entrypoint": "BookingOne_AI/wsgi.py",
-      "line": 1033,
+      "line": 1036,
       "internal_token_header": "X-BookingOne-Internal-Token",
       "requires_internal_token": true,
       "auth_requirement": "required_fail_closed",
@@ -1588,7 +1178,8 @@
       "bc173_added": true,
       "bc175_live_verified": true,
       "summary": "BC173 internal cache-invalidation endpoint clearing room catalog and/or service TTL caches immediately after PHP DB mutations (scope: all/catalog/service). Strictly fail-closed on X-BookingOne-Internal-Token.",
-      "bc176_live_verified": true
+      "bc176_live_verified": true,
+      "bc177_live_verified": true
     },
     {
       "route": "/api/service-recommendations",
@@ -1600,7 +1191,7 @@
       "handler": "get_service_recommendations",
       "source_file": "BookingOne_AI/src/api_goi_y.py",
       "wsgi_entrypoint": "BookingOne_AI/wsgi.py",
-      "line": 1086,
+      "line": 1090,
       "internal_token_header": "X-BookingOne-Internal-Token",
       "requires_internal_token": true,
       "auth_requirement": "required_when_configured",
@@ -1608,7 +1199,8 @@
       "bc173_added": false,
       "bc175_live_verified": false,
       "summary": "Ranks verified ancillary hotel services for a specific hotel without re-running hybrid room selection; requires X-BookingOne-Internal-Token.",
-      "bc176_live_verified": true
+      "bc176_live_verified": true,
+      "bc177_live_verified": true
     },
     {
       "route": "/api/room-availability",
@@ -1620,7 +1212,7 @@
       "handler": "check_room_availability_endpoint",
       "source_file": "BookingOne_AI/src/api_goi_y.py",
       "wsgi_entrypoint": "BookingOne_AI/wsgi.py",
-      "line": 1244,
+      "line": 1248,
       "internal_token_header": "X-BookingOne-Internal-Token",
       "requires_internal_token": true,
       "auth_requirement": "required_when_configured",
@@ -1628,7 +1220,8 @@
       "bc173_added": false,
       "bc175_live_verified": false,
       "summary": "Two-way room inventory availability check (including #96 late-checkout turnover) synced with PHP checkRoomAvailability(), defaulting to live bypass_cache=True with singleflight protection; requires X-BookingOne-Internal-Token.",
-      "bc176_live_verified": true
+      "bc176_live_verified": true,
+      "bc177_live_verified": true
     },
     {
       "route": "/api/recommendations",
@@ -1640,7 +1233,7 @@
       "handler": "get_recommendations",
       "source_file": "BookingOne_AI/src/api_goi_y.py",
       "wsgi_entrypoint": "BookingOne_AI/wsgi.py",
-      "line": 1409,
+      "line": 1430,
       "internal_token_header": "X-BookingOne-Internal-Token",
       "requires_internal_token": true,
       "auth_requirement": "required_when_configured",
@@ -1648,7 +1241,8 @@
       "bc173_added": false,
       "bc175_live_verified": true,
       "summary": "Hybrid AI hotel/room recommendation engine (0.40/0.25/0.20/0.15) with SWR+singleflight caching, past-date 400 validation, over_budget flagging, and honest estimated-coordinate precision flags; requires X-BookingOne-Internal-Token.",
-      "bc176_live_verified": true
+      "bc176_live_verified": true,
+      "bc177_live_verified": true
     },
     {
       "route": "/api/price-model-status",
@@ -1660,7 +1254,7 @@
       "handler": "price_model_status",
       "source_file": "BookingOne_AI/src/api_goi_y.py",
       "wsgi_entrypoint": "BookingOne_AI/wsgi.py",
-      "line": 1852,
+      "line": 1873,
       "internal_token_header": "X-BookingOne-Internal-Token",
       "requires_internal_token": true,
       "auth_requirement": "required_when_configured",
@@ -1668,521 +1262,472 @@
       "bc173_added": false,
       "bc175_live_verified": true,
       "summary": "Reports VND ML price model readiness, honest is_ml_prediction=false statistical reference disclosure, quality gate status, and artifact SHA-256 verification; requires X-BookingOne-Internal-Token.",
-      "bc176_live_verified": true
+      "bc176_live_verified": true,
+      "bc177_live_verified": true
     }
   ],
   "python_files_bookingone_ai": [
     {
       "path": "BookingOne_AI/src/__init__.py",
+      "area": "src",
       "bytes": 95,
       "lines": 5,
-      "sha256": "585897a9d62d9f63b3bbc51a46459e33586e3f3c2f348f1fde09c7650057186b",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "585897a9d62d9f63b3bbc51a46459e33586e3f3c2f348f1fde09c7650057186b"
     },
     {
       "path": "BookingOne_AI/src/api_goi_y.py",
-      "bytes": 102116,
-      "lines": 2057,
-      "sha256": "902d8f3b653c19f784913423951835168a4f18398a6f09907a9680dc02a063dc",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "area": "src",
+      "bytes": 103439,
+      "lines": 2079,
+      "sha256": "434b5e0a8bacf3b214b5524877fa30343459e63a78709a5c41c2a0d87af6867c"
     },
     {
       "path": "BookingOne_AI/src/benchmark_ml_bc162.py",
+      "area": "src",
       "bytes": 21436,
       "lines": 554,
-      "sha256": "1215a85d386176436825fdf38fff63ead7b54cb7b91c634e88eedadd1751500d",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "1215a85d386176436825fdf38fff63ead7b54cb7b91c634e88eedadd1751500d"
     },
     {
       "path": "BookingOne_AI/src/bo_giai_to_hop_phong.py",
-      "bytes": 76385,
-      "lines": 1890,
-      "sha256": "6923f221ac2179b921f071b67c701fc25d2ae3b6a6a83763ffc64a994fe3ae67",
-      "ast_syntax_ok": true,
-      "bc176_added": true
+      "area": "src",
+      "bytes": 76901,
+      "lines": 1897,
+      "sha256": "01fc90126bd7a204e510379e4c7b812b1c67ae891b770703e53899e38a0af7bc"
     },
     {
       "path": "BookingOne_AI/src/danh_gia_he_tu_van.py",
+      "area": "src",
       "bytes": 23897,
       "lines": 482,
-      "sha256": "6b8c7506281b3e20e91731aaeabe532a78f9cac11672bb51675ee10f3444dd79",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "6b8c7506281b3e20e91731aaeabe532a78f9cac11672bb51675ee10f3444dd79"
     },
     {
       "path": "BookingOne_AI/src/danh_gia_mo_hinh.py",
+      "area": "src",
       "bytes": 14392,
       "lines": 411,
-      "sha256": "d954e5e909a6bcaacf8cad0df8eb5155ade94a5a35204725a03b1a2e1a7e18ae",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "d954e5e909a6bcaacf8cad0df8eb5155ade94a5a35204725a03b1a2e1a7e18ae"
     },
     {
       "path": "BookingOne_AI/src/eval_bc162_scientific.py",
+      "area": "src",
       "bytes": 52574,
       "lines": 885,
-      "sha256": "d4b70d5e8b1aa8424d008d66c61edc92af9dc397212f6357b47817c0359ffc45",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "d4b70d5e8b1aa8424d008d66c61edc92af9dc397212f6357b47817c0359ffc45"
     },
     {
       "path": "BookingOne_AI/src/generate_report_827_pdf.py",
+      "area": "src",
       "bytes": 16401,
       "lines": 75,
-      "sha256": "61539d0f129ef83ece6fb64cbdb40e781e3e5b58d32b0bf4aba79bf203c3f590",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "61539d0f129ef83ece6fb64cbdb40e781e3e5b58d32b0bf4aba79bf203c3f590"
     },
     {
       "path": "BookingOne_AI/src/generate_report_828_pdf.py",
+      "area": "src",
       "bytes": 5338,
       "lines": 22,
-      "sha256": "858ce78cd7c91209ccbf85542070123b75a79759aa4041f17460446edacd5a5a",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "858ce78cd7c91209ccbf85542070123b75a79759aa4041f17460446edacd5a5a"
     },
     {
       "path": "BookingOne_AI/src/goi_y_dich_vu.py",
+      "area": "src",
       "bytes": 60749,
       "lines": 1291,
-      "sha256": "e3626b3b1215c64924eacede14c1ac31b9f9a7889f8bab591009e654331f77ca",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "e3626b3b1215c64924eacede14c1ac31b9f9a7889f8bab591009e654331f77ca"
     },
     {
       "path": "BookingOne_AI/src/goi_y_ket_hop.py",
-      "bytes": 29479,
-      "lines": 603,
-      "sha256": "e70929617aa3397d52c2b317024cd7dd05317555061a73b67a8309d526ea93c9",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "area": "src",
+      "bytes": 29752,
+      "lines": 605,
+      "sha256": "c49d1c680919d68b166f7528ff59bddf000bafc2b27b608669efd0421860af42"
     },
     {
       "path": "BookingOne_AI/src/goi_y_theo_noi_dung.py",
-      "bytes": 185939,
-      "lines": 3786,
-      "sha256": "657d4fd2d886e0d40cb8c6bab015a038f407f79ec5b652e732ce8dab11cc59e4",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "area": "src",
+      "bytes": 199047,
+      "lines": 3983,
+      "sha256": "c2d0a5d9cd6c02ad209520d13349f59c28dc73fb524588210efc5ed301244cef"
     },
     {
       "path": "BookingOne_AI/src/huan_luyen_mo_hinh_gia.py",
+      "area": "src",
       "bytes": 13249,
       "lines": 396,
-      "sha256": "2d1bcba97b122b0aa9d11a9b23a3583bf9bd5c19a9cbeaa3718a8bab5393b4af",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "2d1bcba97b122b0aa9d11a9b23a3583bf9bd5c19a9cbeaa3718a8bab5393b4af"
     },
     {
       "path": "BookingOne_AI/src/make_8210_pdf.py",
+      "area": "src",
       "bytes": 5061,
       "lines": 14,
-      "sha256": "85582866566ba05c1fffd82861f27d85a44143ce058dd9fc27236dbaefaee9d8",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "85582866566ba05c1fffd82861f27d85a44143ce058dd9fc27236dbaefaee9d8"
     },
     {
       "path": "BookingOne_AI/src/make_8211_pdf.py",
+      "area": "src",
       "bytes": 5824,
       "lines": 14,
-      "sha256": "ad41764ab8a7db7ae67a1307715a29504251d84d5a31209ccc978890d9edf8c7",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "ad41764ab8a7db7ae67a1307715a29504251d84d5a31209ccc978890d9edf8c7"
     },
     {
       "path": "BookingOne_AI/src/make_8212_pdf.py",
+      "area": "src",
       "bytes": 6589,
       "lines": 14,
-      "sha256": "e0668df81063fcabdd19932f24a4781a6646814318e48cd09ac957ea1ea94189",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "e0668df81063fcabdd19932f24a4781a6646814318e48cd09ac957ea1ea94189"
     },
     {
       "path": "BookingOne_AI/src/make_8214_pdf.py",
+      "area": "src",
       "bytes": 5424,
       "lines": 14,
-      "sha256": "42bc694baa29fec37dbc4c28b8cc9e22532e79304c26127a8b1ac581fe62e83f",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "42bc694baa29fec37dbc4c28b8cc9e22532e79304c26127a8b1ac581fe62e83f"
     },
     {
       "path": "BookingOne_AI/src/make_82152_pdf.py",
+      "area": "src",
       "bytes": 5104,
       "lines": 16,
-      "sha256": "01a6c032d465d435bf09db4dc5c268968626e1c832b41814b974272c3f74b7e2",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "01a6c032d465d435bf09db4dc5c268968626e1c832b41814b974272c3f74b7e2"
     },
     {
       "path": "BookingOne_AI/src/make_8215_1_pdf.py",
+      "area": "src",
       "bytes": 5098,
       "lines": 15,
-      "sha256": "88c319844aa68e32851ebd9db64573fb412f4644e673c0cf8388d9fcf9f7bc41",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "88c319844aa68e32851ebd9db64573fb412f4644e673c0cf8388d9fcf9f7bc41"
     },
     {
       "path": "BookingOne_AI/src/make_8215_pdf.py",
+      "area": "src",
       "bytes": 5439,
       "lines": 15,
-      "sha256": "ee73acf0b393a783f40e0d3afee3de8dc78f5031abc6ed31332a22d68b060a20",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "ee73acf0b393a783f40e0d3afee3de8dc78f5031abc6ed31332a22d68b060a20"
     },
     {
       "path": "BookingOne_AI/src/make_82161_pdf.py",
+      "area": "src",
       "bytes": 3525,
       "lines": 18,
-      "sha256": "65747d78507053a7d5450fb7c68558335a0d1f136388fe24a83d2cc06f0ee048",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "65747d78507053a7d5450fb7c68558335a0d1f136388fe24a83d2cc06f0ee048"
     },
     {
       "path": "BookingOne_AI/src/make_821621_pdf.py",
+      "area": "src",
       "bytes": 4216,
       "lines": 27,
-      "sha256": "de3a540e4adf8f8391770375b8f7aac1b7e1adab4c361c24cb68f341b1992aa0",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "de3a540e4adf8f8391770375b8f7aac1b7e1adab4c361c24cb68f341b1992aa0"
     },
     {
       "path": "BookingOne_AI/src/make_821622_pdf.py",
+      "area": "src",
       "bytes": 4323,
       "lines": 28,
-      "sha256": "b8c5ff1c314dc7dcb2495b74e3cb1fd93bd1f3a2e159fd957ceafb0a1cba6ebb",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "b8c5ff1c314dc7dcb2495b74e3cb1fd93bd1f3a2e159fd957ceafb0a1cba6ebb"
     },
     {
       "path": "BookingOne_AI/src/make_82162_pdf.py",
+      "area": "src",
       "bytes": 4087,
       "lines": 25,
-      "sha256": "3de87f4e12c909d38f75b839f17d3440e6a649a63599d0a80ba5686731edb2f4",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "3de87f4e12c909d38f75b839f17d3440e6a649a63599d0a80ba5686731edb2f4"
     },
     {
       "path": "BookingOne_AI/src/make_821631_pdf.py",
+      "area": "src",
       "bytes": 12888,
       "lines": 152,
-      "sha256": "bbff8014f413825e78125e382f2fe20f74d692ac03cdc747ee5647915204fe46",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "bbff8014f413825e78125e382f2fe20f74d692ac03cdc747ee5647915204fe46"
     },
     {
       "path": "BookingOne_AI/src/make_82163_pdf.py",
+      "area": "src",
       "bytes": 4324,
       "lines": 29,
-      "sha256": "ec8ed26254ad45f950997b250150f4963622afcc69198be2d64e15ba0af3a935",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "ec8ed26254ad45f950997b250150f4963622afcc69198be2d64e15ba0af3a935"
     },
     {
       "path": "BookingOne_AI/src/make_8216_pdf.py",
+      "area": "src",
       "bytes": 4371,
       "lines": 12,
-      "sha256": "d3a689c57137f2fdbeeef970c69c67a677b54722344c22a7da44d87a0ba459d9",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "d3a689c57137f2fdbeeef970c69c67a677b54722344c22a7da44d87a0ba459d9"
     },
     {
       "path": "BookingOne_AI/src/make_828_simple.py",
+      "area": "src",
       "bytes": 3564,
       "lines": 17,
-      "sha256": "ac8d7513475d4df217a4f1dcfef48633113ebbb58e4b4846b70d6ffb7f2ed759",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "ac8d7513475d4df217a4f1dcfef48633113ebbb58e4b4846b70d6ffb7f2ed759"
     },
     {
       "path": "BookingOne_AI/src/make_829_pdf.py",
+      "area": "src",
       "bytes": 4086,
       "lines": 16,
-      "sha256": "321154a69af20e963d4d7519080553b6805782949cc4c1c0de980e9c66c7a5b5",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "321154a69af20e963d4d7519080553b6805782949cc4c1c0de980e9c66c7a5b5"
     },
     {
       "path": "BookingOne_AI/src/make_report_832_pdf.py",
+      "area": "src",
       "bytes": 12764,
       "lines": 172,
-      "sha256": "b01c4cdf83923de70a4af5e64add252e37e1e2b706643412be8e70bf72d20df4",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "b01c4cdf83923de70a4af5e64add252e37e1e2b706643412be8e70bf72d20df4"
     },
     {
       "path": "BookingOne_AI/src/make_report_86_pdf.py",
+      "area": "src",
       "bytes": 10776,
       "lines": 140,
-      "sha256": "175c1f03c41f49524c9729da0a383b4c9902f63871508dddd22404a37c1a0c56",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "175c1f03c41f49524c9729da0a383b4c9902f63871508dddd22404a37c1a0c56"
     },
     {
       "path": "BookingOne_AI/src/make_report_94_pdf.py",
+      "area": "src",
       "bytes": 13282,
       "lines": 156,
-      "sha256": "fdd39a124799d35df72ac1473a23b74c49cd579d4b61f003db968d77747f2e03",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "fdd39a124799d35df72ac1473a23b74c49cd579d4b61f003db968d77747f2e03"
     },
     {
       "path": "BookingOne_AI/src/pipeline_827_audit_train.py",
+      "area": "src",
       "bytes": 10075,
       "lines": 192,
-      "sha256": "4ddfac65073d1ef403d63c87e7c73b092224194e74ac4a07268a44afc9285ee6",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "4ddfac65073d1ef403d63c87e7c73b092224194e74ac4a07268a44afc9285ee6"
     },
     {
       "path": "BookingOne_AI/src/tinh_khoang_cach.py",
+      "area": "src",
       "bytes": 29594,
       "lines": 786,
-      "sha256": "52d508cd4efe1e79d0f26a9ae51e0a97f9bef2c40cfa9db0a1c700da71dc3af3",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "52d508cd4efe1e79d0f26a9ae51e0a97f9bef2c40cfa9db0a1c700da71dc3af3"
     },
     {
       "path": "BookingOne_AI/src/xay_dung_du_lieu_gia_vnd.py",
-      "bytes": 48897,
-      "lines": 957,
-      "sha256": "15abf061787d3b7f84fbc8bf3feb8c34df5682396f6b9c394d0d04934e0f1323",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "area": "src",
+      "bytes": 49199,
+      "lines": 959,
+      "sha256": "d651a3591f3b84d6b990ea42c927c54eba8252f3a34aed2d4dc2a67959426789"
     },
     {
       "path": "BookingOne_AI/src/xu_ly_du_lieu.py",
+      "area": "src",
       "bytes": 10176,
       "lines": 294,
-      "sha256": "d9fd50995320f2736f81fbd7f3e75fb692a4e794ece6039cc6d56e3bcc8cc279",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "d9fd50995320f2736f81fbd7f3e75fb692a4e794ece6039cc6d56e3bcc8cc279"
     },
     {
       "path": "BookingOne_AI/tests/capture_82152_rooms.py",
+      "area": "tests",
       "bytes": 3117,
       "lines": 31,
-      "sha256": "f7bc1b5b7f5b6c1db40f166e13e9dff209016237e9a5df7d080eed585b5d462b",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "f7bc1b5b7f5b6c1db40f166e13e9dff209016237e9a5df7d080eed585b5d462b"
     },
     {
       "path": "BookingOne_AI/tests/capture_82162_service.py",
+      "area": "tests",
       "bytes": 3121,
       "lines": 32,
-      "sha256": "368e116211ab56f160baff66a8e50e81720d1d95e09fee2410ad777a83bb9d9b",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "368e116211ab56f160baff66a8e50e81720d1d95e09fee2410ad777a83bb9d9b"
     },
     {
       "path": "BookingOne_AI/tests/capture_report_8211.py",
+      "area": "tests",
       "bytes": 3198,
       "lines": 34,
-      "sha256": "0fb2ecb3f383c8ce0e96247a760088a161c65ad75546c43a160892dbf25ab4e3",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "0fb2ecb3f383c8ce0e96247a760088a161c65ad75546c43a160892dbf25ab4e3"
     },
     {
       "path": "BookingOne_AI/tests/capture_report_827.py",
+      "area": "tests",
       "bytes": 3804,
       "lines": 56,
-      "sha256": "d7de77a50da3e20e619a89e00a6b8e589dd6e0b9299f2032f66243c8fb9d54c4",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "d7de77a50da3e20e619a89e00a6b8e589dd6e0b9299f2032f66243c8fb9d54c4"
     },
     {
       "path": "BookingOne_AI/tests/e2e_82163_chrome.py",
+      "area": "tests",
       "bytes": 4375,
       "lines": 44,
-      "sha256": "911432680e5b6aac5925a8b7be30a491d6ea8823937493fd930fdfb59b77a066",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "911432680e5b6aac5925a8b7be30a491d6ea8823937493fd930fdfb59b77a066"
     },
     {
       "path": "BookingOne_AI/tests/e2e_832_dashboard_chrome.py",
+      "area": "tests",
       "bytes": 6449,
       "lines": 165,
-      "sha256": "f120da0de93a04e054f8949ba5ec8838f3a50bca3beadf03867df32c74344fe8",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "f120da0de93a04e054f8949ba5ec8838f3a50bca3beadf03867df32c74344fe8"
     },
     {
       "path": "BookingOne_AI/tests/e2e_86_ui_headless.py",
+      "area": "tests",
       "bytes": 5835,
       "lines": 119,
-      "sha256": "95db384417bc489b8255b5fd1f4727edbe411cf84c1498784d4c94d9eb9ee101",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "95db384417bc489b8255b5fd1f4727edbe411cf84c1498784d4c94d9eb9ee101"
     },
     {
       "path": "BookingOne_AI/tests/e2e_94_catalog_safety.py",
+      "area": "tests",
       "bytes": 5337,
       "lines": 117,
-      "sha256": "d60685f186a9fb4a2caea2f7b01caea567e5e1d0d77f2ce757fc598789d1f150",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "d60685f186a9fb4a2caea2f7b01caea567e5e1d0d77f2ce757fc598789d1f150"
     },
     {
       "path": "BookingOne_AI/tests/eval_bc176_ai_quality.py",
-      "bytes": 55608,
-      "lines": 1116,
-      "sha256": "3ebcc6e35439a2e2914a9214e8db67b5eca502b035197f6b5c636f9b4bcf292d",
-      "ast_syntax_ok": true,
-      "bc176_added": true
+      "area": "tests",
+      "bytes": 55914,
+      "lines": 1120,
+      "sha256": "5ecec9ede8d5f2533b3bbdb2acfd7be6ca435d1347126013e508d7bf5dba3c6d"
+    },
+    {
+      "path": "BookingOne_AI/tests/eval_bc177_ai_quality.py",
+      "area": "tests",
+      "bytes": 73438,
+      "lines": 1443,
+      "sha256": "03c797ca197be724edb65c302c044906f0ef6c7ab5c0931fcfc919001bc58143"
     },
     {
       "path": "BookingOne_AI/tests/mock_bookable_catalog.py",
+      "area": "tests",
       "bytes": 8916,
       "lines": 77,
-      "sha256": "b3bab5dead963d51e8e48205d8dcdf8a5a49b2c4bafd617d1b3c25f5b380d816",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "b3bab5dead963d51e8e48205d8dcdf8a5a49b2c4bafd617d1b3c25f5b380d816"
     },
     {
       "path": "BookingOne_AI/tests/test_api_dich_vu.py",
+      "area": "tests",
       "bytes": 16218,
       "lines": 362,
-      "sha256": "dd5bb5fa9601dbe4c7f372ad023022184811cd8f58230fc4612587cd1721dfbd",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "dd5bb5fa9601dbe4c7f372ad023022184811cd8f58230fc4612587cd1721dfbd"
     },
     {
       "path": "BookingOne_AI/tests/test_api_goi_y.py",
+      "area": "tests",
       "bytes": 20618,
       "lines": 435,
-      "sha256": "b5d461ec05812edb2f2f45229777b28dfaacb3a58c0f492d07a8fb789882b39f",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "b5d461ec05812edb2f2f45229777b28dfaacb3a58c0f492d07a8fb789882b39f"
     },
     {
       "path": "BookingOne_AI/tests/test_bc161_ai_suite.py",
+      "area": "tests",
       "bytes": 26854,
       "lines": 524,
-      "sha256": "722a445bffeddd1c450389950495f19ab8c913fc23375596da533dbe64c3d0f9",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "722a445bffeddd1c450389950495f19ab8c913fc23375596da533dbe64c3d0f9"
     },
     {
       "path": "BookingOne_AI/tests/test_bc162_ai_suite.py",
+      "area": "tests",
       "bytes": 20405,
       "lines": 364,
-      "sha256": "37595051329cd5802dfbd5d31dbcaf9dc91d703271f0ba99d4bd4b4e99db72dd",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "37595051329cd5802dfbd5d31dbcaf9dc91d703271f0ba99d4bd4b4e99db72dd"
     },
     {
       "path": "BookingOne_AI/tests/test_bc163_ai_suite.py",
-      "bytes": 28341,
-      "lines": 512,
-      "sha256": "8115ee74d8aea888ddf033bef78f8395d0e061a7fee3dac7eac1304e0087f89f",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "area": "tests",
+      "bytes": 28492,
+      "lines": 513,
+      "sha256": "05eacbb6839105ddc5cdd4f0edf90d6d3bba4905e8db1ee3d68293a168a35661"
     },
     {
       "path": "BookingOne_AI/tests/test_bc164_ai_suite.py",
+      "area": "tests",
       "bytes": 24598,
       "lines": 458,
-      "sha256": "48c651992e1cc8c8180bf49edd9e445d2e732a7d8ecb0e6c1871baedd439a4b1",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "48c651992e1cc8c8180bf49edd9e445d2e732a7d8ecb0e6c1871baedd439a4b1"
     },
     {
       "path": "BookingOne_AI/tests/test_bc165_ai_suite.py",
+      "area": "tests",
       "bytes": 56222,
       "lines": 1224,
-      "sha256": "77858b129e6e28d6e7c1f2ed0becb2495d2b8975967eb0e456d1b958a8ef42f5",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "77858b129e6e28d6e7c1f2ed0becb2495d2b8975967eb0e456d1b958a8ef42f5"
     },
     {
       "path": "BookingOne_AI/tests/test_bc173_ai_hardening.py",
-      "bytes": 17325,
-      "lines": 406,
-      "sha256": "619b3c6b58c6cf240b32632ab7444682773e9acc8c868756cca97878fa3baa9a",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "area": "tests",
+      "bytes": 17604,
+      "lines": 408,
+      "sha256": "7d0a9c46e7e25292891eb39106940c3411ca7798b1995a09398d5db92f5bb672"
     },
     {
       "path": "BookingOne_AI/tests/test_bc175_ai_ota_scenarios.py",
-      "bytes": 34102,
-      "lines": 692,
-      "sha256": "2b02421b5d87eee3616b5890f67ce59306b29ae5745f4908e06d067971116cb2",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "area": "tests",
+      "bytes": 34663,
+      "lines": 701,
+      "sha256": "f7ffb88f7ff4c7135c3df9b04de2dd3ce69a0cda32155dd7cb082c8271010165"
     },
     {
       "path": "BookingOne_AI/tests/test_bc176_combo_bed_landmark.py",
-      "bytes": 24341,
-      "lines": 527,
-      "sha256": "8785f91e6ffb756c21312b981d95bfc8badf624c70babd8889250526ac4a550c",
-      "ast_syntax_ok": true,
-      "bc176_added": true
+      "area": "tests",
+      "bytes": 24535,
+      "lines": 528,
+      "sha256": "43b7a3337e88e853298178e7fad91893beffebecdf677547586eda592995d5d1"
+    },
+    {
+      "path": "BookingOne_AI/tests/test_bc177_real_photo_and_catalog.py",
+      "area": "tests",
+      "bytes": 20614,
+      "lines": 473,
+      "sha256": "e8cbd9fa71ad113c1dd68b953bb664490bcd6e964e35e1d48933e84d189f3a52"
     },
     {
       "path": "BookingOne_AI/tests/test_du_lieu_gia_vnd.py",
+      "area": "tests",
       "bytes": 5543,
       "lines": 110,
-      "sha256": "8402cac6e30fb5ddba3eb6339527550f72078c6d4f23c3c5ba5426025bf50dc4",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "8402cac6e30fb5ddba3eb6339527550f72078c6d4f23c3c5ba5426025bf50dc4"
     },
     {
       "path": "BookingOne_AI/tests/test_goi_y_dich_vu.py",
+      "area": "tests",
       "bytes": 18205,
       "lines": 282,
-      "sha256": "f7e4a2f0365913e805038b90b68dd1fc53f2bc7ae330f23aa50918cfda7fc498",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "f7e4a2f0365913e805038b90b68dd1fc53f2bc7ae330f23aa50918cfda7fc498"
     },
     {
       "path": "BookingOne_AI/tests/test_goi_y_ket_hop.py",
+      "area": "tests",
       "bytes": 18740,
       "lines": 357,
-      "sha256": "87a1157ab577ef82ab913204afa201b04228d1ce6dcde836808d433526ea5338",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "87a1157ab577ef82ab913204afa201b04228d1ce6dcde836808d433526ea5338"
     },
     {
       "path": "BookingOne_AI/tests/test_goi_y_theo_noi_dung.py",
+      "area": "tests",
       "bytes": 20724,
       "lines": 384,
-      "sha256": "4469b68b569dd3d61bdec6da3b9e015c40e0e475556633958be1923ae1b8d7ff",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "4469b68b569dd3d61bdec6da3b9e015c40e0e475556633958be1923ae1b8d7ff"
     },
     {
       "path": "BookingOne_AI/tests/test_random_forest_gia.py",
+      "area": "tests",
       "bytes": 9796,
       "lines": 184,
-      "sha256": "3b819f31b19bfb2050f161a4eddc47996e62988da6d2d8ff214fc1811a639466",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "3b819f31b19bfb2050f161a4eddc47996e62988da6d2d8ff214fc1811a639466"
     },
     {
       "path": "BookingOne_AI/tests/test_report828_destination.py",
+      "area": "tests",
       "bytes": 2999,
       "lines": 35,
-      "sha256": "f8a2d32dd1b3d133f9ad0d8742f18ccde429396a643c1dfd315b3768bdf71bd6",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "f8a2d32dd1b3d133f9ad0d8742f18ccde429396a643c1dfd315b3768bdf71bd6"
     },
     {
       "path": "BookingOne_AI/tests/test_tinh_khoang_cach.py",
+      "area": "tests",
       "bytes": 18089,
       "lines": 362,
-      "sha256": "aad5822e5b77d6a90d3ae68f778ef65015d809fb8d38983b3d3abc707d7fb280",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "aad5822e5b77d6a90d3ae68f778ef65015d809fb8d38983b3d3abc707d7fb280"
     },
     {
       "path": "BookingOne_AI/wsgi.py",
+      "area": "root",
       "bytes": 2241,
       "lines": 73,
-      "sha256": "f5f94fd2fbe47295f1805e31865933bb3c6b83cd11628656b3e1bda1d45d8848",
-      "ast_syntax_ok": true,
-      "bc176_added": false
+      "sha256": "f5f94fd2fbe47295f1805e31865933bb3c6b83cd11628656b3e1bda1d45d8848"
     }
   ],
   "cron_cli_entrypoints": [
@@ -2224,6 +1769,14 @@
       "purpose": "BC176 idempotent image governance v2.2 & 16-asset room_library syncer: enforces unique 374 hotel covers (0 SHA-256 & 0 dHash/pHash<=6 collisions), migrates 79 queued public room photos + 6 QA rooms to room_library/, syncs QUAN_TRI_BAN_QUYEN_ANH & IMAGE_LICENSES.json v2.2-bc176 (1,772 tracked files, 0 untracked, commercial_verified=0 hard guard).",
       "ast_syntax_ok": true,
       "bc176_added": true
+    },
+    {
+      "path": "database/bc177_02_sync_real_photos_v23.py",
+      "area": "database",
+      "kind": "cli_image_governance_sync_py",
+      "status": "active",
+      "bytes": 95217,
+      "purpose": "BC177 Wave 2A-2 + Wave 3B idempotent real photography & Governance v2.3 syncer (66 real room_library photos, 199 real covers + 1 real homestay tile, 4/4 real CAM_NANG_DU_LICH, retires drawn/wireframe dirs, syncs 1,842 QUAN_TRI_BAN_QUYEN_ANH & IMAGE_LICENSES.json v2.3-bc177)."
     },
     {
       "path": "database/cron_process_email_queue.php",
@@ -2357,6 +1910,15 @@
       "bc176_added": true
     },
     {
+      "path": "database/run_bc177_migrations.php",
+      "area": "database",
+      "kind": "cli_migration_runner_php",
+      "status": "active",
+      "bytes": 99142,
+      "purpose": "BC177 Wave 2A-1 idempotent migration runner (Governance v2.3 schema, W2-PERF-01 covering indexes, 9 exact coordinate upgrades, 44 official legacy room fixes, +563 verified official reference room types across 101 new hotels).",
+      "php_lint_ok": true
+    },
+    {
       "path": "database/run_daily_backup.bat",
       "area": "database",
       "kind": "scheduled_backup_script",
@@ -2417,105 +1979,103 @@
   "database_bc173_sql_migrations": [
     {
       "path": "database/bc173_01_physical_rooms.sql",
-      "kind": "bc173_sql_migration",
       "bytes": 4902,
       "sha256": "a13bb93cc000e7b2e90c669ea0619209dd24b923862bfffebe6d35dd8a08eecd",
-      "runner": "database/run_bc173_migrations.php",
-      "purpose": ""
+      "kind": "bc173_sql_migration",
+      "runner": "database/run_bc173_migrations.php"
     },
     {
       "path": "database/bc173_02_loyalty_and_tier_config.sql",
-      "kind": "bc173_sql_migration",
       "bytes": 7159,
       "sha256": "c9f0b31e4c0186380c014f0b87380f88766afd26eb64d2eb0e0e22d5891be4ce",
-      "runner": "database/run_bc173_migrations.php",
-      "purpose": ""
+      "kind": "bc173_sql_migration",
+      "runner": "database/run_bc173_migrations.php"
     },
     {
       "path": "database/bc173_03_partial_closures_and_geo.sql",
-      "kind": "bc173_sql_migration",
       "bytes": 15205,
       "sha256": "910258b84862386018af74a190cadb606ba3d98a1fa177673c38f91c9aac0e43",
-      "runner": "database/run_bc173_migrations.php",
-      "purpose": ""
+      "kind": "bc173_sql_migration",
+      "runner": "database/run_bc173_migrations.php"
     },
     {
       "path": "database/bc173_04_normalize_wrong_ext_images.sql",
-      "kind": "bc173_sql_migration",
       "bytes": 1203,
       "sha256": "7831a5655ab7bfb7720e7988ada59f71d1844841745c7bb57aa9e6e48fe02325",
-      "runner": "database/run_bc173_migrations.php",
-      "purpose": ""
+      "kind": "bc173_sql_migration",
+      "runner": "database/run_bc173_migrations.php"
     }
   ],
   "database_bc174_sql_migrations": [
     {
       "path": "database/bc174_01_email_queue.sql",
-      "kind": "bc174_sql_migration",
       "bytes": 9773,
       "sha256": "70c754521c24a0f0107fe1a06c607329ea357f2a43aca2debf58bb74d73a6ca4",
-      "runner": "database/run_bc174_migrations.php",
-      "purpose": ""
+      "kind": "bc174_sql_migration",
+      "runner": "database/run_bc174_migrations.php"
     },
     {
       "path": "database/bc174_02_reschedule_approval.sql",
-      "kind": "bc174_sql_migration",
       "bytes": 5257,
       "sha256": "6fdf5458e3bf8bfb5c0a157e332eee68f6d20b824ee546ab6f95e8ae94a757d7",
-      "runner": "database/run_bc174_migrations.php",
-      "purpose": ""
+      "kind": "bc174_sql_migration",
+      "runner": "database/run_bc174_migrations.php"
     },
     {
       "path": "database/bc174_03_geo_image_ml_schema.sql",
-      "kind": "bc174_sql_migration",
       "bytes": 32490,
       "sha256": "e4f0a3e97ee178972743fd79a4d422b15d0bc3394fc538197985fec661bc2e92",
-      "runner": "database/run_bc174_migrations.php",
-      "purpose": ""
+      "kind": "bc174_sql_migration",
+      "runner": "database/run_bc174_migrations.php"
     }
   ],
   "database_bc175_sql_migrations": [
     {
       "path": "database/bc175_01_category_and_copy_hygiene.sql",
-      "kind": "bc175_sql_migration",
       "bytes": 7013,
       "sha256": "1d3e5d9b8edfdd86092cddee3255fe0795a324db7b93df11c9b603a9f91417c2",
-      "runner": "database/run_bc175_migrations.php",
-      "purpose": "BC175 Stage 2A idempotent DDL/DML creating composite index idx_ks_loai_hinh_public on KHACHSAN(Loai_Hinh, Trang_Thai, An_Danh_Muc_Chinh), applying exact 14 confirmed non-public taxonomy fixes (0 public hotels altered, 8 ambiguous untouched, 46 hidden demos preserved), and 9 live public DB copy hygiene fixes."
+      "kind": "bc175_sql_migration",
+      "runner": "database/run_bc175_migrations.php"
     },
     {
       "path": "database/bc175_02_image_quality_and_rights_sync.sql",
-      "kind": "bc175_sql_migration",
       "bytes": 26815,
       "sha256": "45216cf35b8180d8901f9a57fba540da80347b73b7d9da7e39a71b55b2c8fc97",
-      "runner": "database/run_bc175_migrations.php",
-      "purpose": "BC175 Stage 2A idempotent DML swapping 9 poor-aspect hotel covers to own landscape gallery images, assigning 18 authored 4:3 (1200x900) placeholders to resolve 2 zero-photo public hotels (#344/#345) and eliminate all 13 public cross-hotel SHA-256 duplicate room groups (down to 0), fixing 5 misclassified CC rows while strictly enforcing 0 commercial_verified and 0 LOAI_PHONG rights flags."
+      "kind": "bc175_sql_migration",
+      "runner": "database/run_bc175_migrations.php"
     }
   ],
   "database_bc176_sql_migrations": [
     {
       "path": "database/bc176_01_room_bed_occupancy_schema.sql",
-      "kind": "bc176_sql_migration",
       "bytes": 11991,
       "sha256": "b65b351cd0e3b8de713ce6c193c62b7f64a847799833f2d4ff88cdc0b09d3849",
-      "runner": "database/run_bc176_migrations.php",
-      "purpose": "Adds loai_giuong_chuan (7 canonical bed types), loai_phong_giuong structured bed junction table, LOAI_PHONG standardized class/occupancy/sellability columns & composite indexes."
+      "kind": "bc176_sql_migration",
+      "runner": "database/run_bc176_migrations.php"
     },
     {
       "path": "database/bc176_02_landmarks_and_6region_hotels.sql",
-      "kind": "bc176_sql_migration",
       "bytes": 39454,
       "sha256": "4ae315b6dc8d3138f1e29c635b6e488fff84a3ea9bc92760550cc16217457310",
-      "runner": "database/run_bc176_migrations.php",
-      "purpose": "Adds dia_danh_du_lich (41 verified landmarks across 6 priority regions), TINH_THANH #77 Binh Duong, KHACHSAN verified travel-zone/Wikidata/verification columns, and KS#236 exact OSM upgrade."
+      "kind": "bc176_sql_migration",
+      "runner": "database/run_bc176_migrations.php"
     },
     {
       "path": "database/bc176_03_image_governance_v22_schema.sql",
-      "kind": "bc176_sql_migration",
       "bytes": 11247,
       "sha256": "3c4e8f21cbbc04eb01d5759f9ed3ae90a35099c4cadc5cac15bd0cc3685f099f",
-      "runner": "database/run_bc176_migrations.php",
-      "purpose": "Upgrades QUAN_TRI_BAN_QUYEN_ANH to v2.2-bc176 with Vai_Tro_Anh, Nhom_Phong_Thu_Vien, Cho_Phep_Tai_Su_Dung_Lien_KS, 64-bit dHash/pHash/aHash, dimensions, aspect ratio, and thu_vien_dung_chung_hop_le reuse status."
+      "kind": "bc176_sql_migration",
+      "runner": "database/run_bc176_migrations.php"
+    }
+  ],
+  "database_bc177_sql_migrations": [
+    {
+      "path": "database/bc177_01_room_expansion_and_legacy_fixes.sql",
+      "bytes": 17788,
+      "sha256": "8be89ce76a4f8d6dd1894162efdfb990e479117784850dee4246b8240f7e884b",
+      "kind": "bc177_sql_migration",
+      "runner": "database/run_bc177_migrations.php",
+      "purpose": "Governance v2.3 forensic columns/index on QUAN_TRI_BAN_QUYEN_ANH, official provenance/reference rate columns on LOAI_PHONG, W2-PERF-01 covering indexes, and 9 multi-source exact coordinate upgrades (20 -> 11 public estimated)."
     }
   ],
   "database_sql_migrations": [
@@ -2614,6 +2174,18 @@
       "sha256": "3c4e8f21cbbc04eb01d5759f9ed3ae90a35099c4cadc5cac15bd0cc3685f099f",
       "runner": "database/run_bc176_migrations.php",
       "purpose": "Upgrades QUAN_TRI_BAN_QUYEN_ANH to v2.2-bc176 with Vai_Tro_Anh, Nhom_Phong_Thu_Vien, Cho_Phep_Tai_Su_Dung_Lien_KS, 64-bit dHash/pHash/aHash, dimensions, aspect ratio, and thu_vien_dung_chung_hop_le reuse status."
+    },
+    {
+      "path": "database/bc177_01_room_expansion_and_legacy_fixes.sql",
+      "kind": "bc177_sql_migration",
+      "bytes": 17788,
+      "sha256": "8be89ce76a4f8d6dd1894162efdfb990e479117784850dee4246b8240f7e884b"
+    },
+    {
+      "path": "database/bc177_02_sync_real_photos_v23.py",
+      "kind": "bc177_python_image_sync",
+      "bytes": 95217,
+      "sha256": "e717d009856101df6027bd7982150628a7e797fd4e7f30258a031b3d972579bd"
     },
     {
       "path": "database/migration_report54_loai_hoan_tien.sql",
@@ -3040,6 +2612,12 @@
       "kind": "bc161_to_bc165_sql_migration",
       "bytes": 2558,
       "sha256": "497caa3bee1ea32244f7f78f0777c8accdad91c854807e816df87339f0f44de3"
+    },
+    {
+      "path": "database/run_bc177_migrations.php",
+      "kind": "bc177_php_migration_runner",
+      "bytes": 99142,
+      "sha256": "ba31b91642ef7c5c34b0a4e7f9985dd5ad275a855c01a029e43d28d5ac7b4045"
     }
   ],
   "production_readiness_suite": {
@@ -3219,7 +2797,7 @@
       "sha256": "7fb7174b50dfc2d1475d189238ddf46f350197426c2e3f53794ac3508bfe2af4",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": false
+      "bc177_added": false
     },
     {
       "path": "database/cron_process_email_queue.php",
@@ -3227,7 +2805,7 @@
       "sha256": "2503bf5e3a728b35ccb2861fe9cdd864a236cd8ac9d0686b24a542a40a9657cd",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": false
+      "bc177_added": false
     },
     {
       "path": "database/cron_release_expired_holds.php",
@@ -3235,7 +2813,7 @@
       "sha256": "83c349fd7758d9cca82ba177e4a4a0ef4fa0e0d03f27dbe16b4a44eb0fae3eac",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": false
+      "bc177_added": false
     },
     {
       "path": "database/r83_3_verify_real_booking_flow.php",
@@ -3243,7 +2821,7 @@
       "sha256": "3d89e653c9856530d2d91343d856cb08639fa7e14da07e16a3be6d458dd20450",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": false
+      "bc177_added": false
     },
     {
       "path": "database/r83_4_verify_production_readiness.php",
@@ -3251,7 +2829,7 @@
       "sha256": "9eeb17d6850200688ea95cc5271cd74fc57141b954dfa841042b680ba58ba8c9",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": false
+      "bc177_added": false
     },
     {
       "path": "database/r83_5_verify_operations_and_first_partner.php",
@@ -3259,7 +2837,7 @@
       "sha256": "93d3de1a1779e7e04ac948d25413bf8bade318a02a18abcf3b35c805d71d174a",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": false
+      "bc177_added": false
     },
     {
       "path": "database/r83_6_verify_final_operations.php",
@@ -3267,7 +2845,7 @@
       "sha256": "0a781cb1973a6af4d4e6f1d7a029a608072a67532c4e48aacee5fad38215bd69",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": false
+      "bc177_added": false
     },
     {
       "path": "database/r84_1_verify_partner_onboarding.php",
@@ -3275,7 +2853,7 @@
       "sha256": "4ffd26001d2ed9b3b384942bc2a2d7003e5030a6850703d6a795bfc8d07b0cd2",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": false
+      "bc177_added": false
     },
     {
       "path": "database/r85_verify_new_hotel_and_partner_portal.php",
@@ -3283,7 +2861,7 @@
       "sha256": "67ead7625504d5615db24b6fc9ce11282dcced90711c996c0832133e9c5ed6e9",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": false
+      "bc177_added": false
     },
     {
       "path": "database/r86_1_2_verify_promos_and_guides.php",
@@ -3291,7 +2869,7 @@
       "sha256": "a6478550e6909ccaacfd7f7f04c62c18c048e40ce6f74780b4ca482e10ec24c8",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": false
+      "bc177_added": false
     },
     {
       "path": "database/run_bc173_migrations.php",
@@ -3299,7 +2877,7 @@
       "sha256": "10a82e257f4787d78ca3a5d1ff279eed6da47bf9b5539dd2a74c464fae48674b",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": false
+      "bc177_added": false
     },
     {
       "path": "database/run_bc174_migrations.php",
@@ -3307,7 +2885,7 @@
       "sha256": "41ea2bd60a3beac30c7ab853b02f833ff7840ddffd6c79b07932b587085a6140",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": false
+      "bc177_added": false
     },
     {
       "path": "database/run_bc175_migrations.php",
@@ -3315,7 +2893,7 @@
       "sha256": "35dff076327406020dcd6585a5ea0311f52a6911c23f6bc6406e8710745ef1ec",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": false
+      "bc177_added": false
     },
     {
       "path": "database/run_bc176_migrations.php",
@@ -3323,7 +2901,15 @@
       "sha256": "429cf8f3ad451bc19ad476bbbc6a31a8aa93c1a282890112b6975c94a1106337",
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc176_added": true
+      "bc177_added": false
+    },
+    {
+      "path": "database/run_bc177_migrations.php",
+      "bytes": 99142,
+      "sha256": "ba31b91642ef7c5c34b0a4e7f9985dd5ad275a855c01a029e43d28d5ac7b4045",
+      "php_lint_ok": true,
+      "utf8_bom": false,
+      "bc177_added": true
     }
   ],
   "php_routes": [
@@ -3363,7 +2949,6 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc173_added": true,
       "sha256": "7e2c639d6b42dd82354011fc1f03f40111d212f62ddda2be65d11ad842fc5644"
     },
     {
@@ -3498,7 +3083,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 38079,
+      "bytes": 41373,
       "page_titles": [
         "Phân loại dữ liệu giao dịch – "
       ],
@@ -3508,7 +3093,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "d555af69b44a141ec29eabc6b00c42094405e780f1116aa1096e750e5deea9fe"
+      "sha256": "c74fa831cf0398622c2a9731de734b4db959e7d7bd4250d9584c80bb928f30af"
     },
     {
       "route": "admin/dat-phong/check-in-out.php",
@@ -3608,7 +3193,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 149582,
+      "bytes": 154351,
       "page_titles": [
         "Hỗ trợ hủy & đổi ngày đơn đặt phòng – "
       ],
@@ -3618,7 +3203,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "69ae6f07d3a888960c725c8bbe337d168e992d11d648e811e32f0d8185399c41"
+      "sha256": "9c19b3283be562521c469dc74e7ce9380a6a0bec2c2922f875f9cd3d1704f146"
     },
     {
       "route": "admin/hoa-hong/index.php",
@@ -3688,7 +3273,6 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc173_added": true,
       "sha256": "19db37bea98664b7e3b8ed7f53095e62850d17a18f0660e4b89b5cb0a8e9b71b"
     },
     {
@@ -3697,8 +3281,8 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
-      "bytes": 73160,
+      "csp_script_src_attr": null,
+      "bytes": 77831,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -3706,7 +3290,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "d2ba849f5cd95986a223c4e725743169b87e948324549edcd7f7fbd029b3665c"
+      "sha256": "f681fec1de708fb3bae4aabc4a0482d474edc7eed50fa2408411c270ba902419"
     },
     {
       "route": "admin/includes/admin-shell-bottom.php",
@@ -3714,7 +3298,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 4183,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3731,7 +3315,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 48464,
       "page_titles": [],
       "raw_title_tags": [
@@ -3750,7 +3334,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 538,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3767,7 +3351,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 313,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3784,7 +3368,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 34727,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3801,7 +3385,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 85295,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3818,7 +3402,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 23990,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3835,7 +3419,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 40941,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3852,7 +3436,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 25243,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3869,7 +3453,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 46093,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3886,7 +3470,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 27643,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3903,7 +3487,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 10675,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3920,8 +3504,8 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
-      "bytes": 73953,
+      "csp_script_src_attr": null,
+      "bytes": 74834,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -3929,7 +3513,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "3d9e934a06d333f68e0d510e3e6ab653ba048ab3d3261fe1e475d6ed6b2da47c"
+      "sha256": "94285e8e8cf217f650a0ce3e26a287939c7b6b07ab773381ce41da0a9b7ac850"
     },
     {
       "route": "admin/includes/ha-views/thanh-toan.php",
@@ -3937,7 +3521,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 16018,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3954,7 +3538,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 35891,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3971,7 +3555,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 313,
       "page_titles": [],
       "raw_title_tags": [],
@@ -3988,8 +3572,8 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
-      "bytes": 51385,
+      "csp_script_src_attr": null,
+      "bytes": 53948,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -3997,7 +3581,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "2422733f77bca148de0d5f496af82914450dee9f15a408eec736e82b7117a1f1"
+      "sha256": "d5b1c21e979cde2819d6e8d1ab3ace6459831dc23b1c45534571b26601f46b55"
     },
     {
       "route": "admin/includes/sidebar.php",
@@ -4005,7 +3589,7 @@
       "role_area": "admin_or_operator_or_hotel_admin",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 313,
       "page_titles": [],
       "raw_title_tags": [],
@@ -4057,7 +3641,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 189508,
+      "bytes": 197116,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -4065,7 +3649,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "4e04d5be498c58f417318a40bbff225e2856f54dcdcee741a08b4fbe98da32ac"
+      "sha256": "aa33bed4d82fa864f945ba9e12ecadd314ebff040bdce023a2498a770dc3672c"
     },
     {
       "route": "admin/khach-san/kiem-ke-du-lieu.php",
@@ -4110,7 +3694,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 75164,
+      "bytes": 97043,
       "page_titles": [
         "Quản trị bản quyền ảnh & Kiểm duyệt ảnh – "
       ],
@@ -4120,7 +3704,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "1bcfc6b31da3e496bed3145b799552234e250b6279d059282a6601752c115b34"
+      "sha256": "c25e99a8b57333b223060e91d5c606c2643ea7eb47d5aa7b55d13cfb68e3ff6b"
     },
     {
       "route": "admin/kiem-duyet-khach-san/export-hop-dong-pdf.php",
@@ -4184,7 +3768,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 94828,
+      "bytes": 105887,
       "page_titles": [
         "Quản lý loại phòng – "
       ],
@@ -4194,7 +3778,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "e32f4e0f98bd67cc3db61bb4fb1b1de2cf0d59e8de8779b6dd52b2a729bc3087"
+      "sha256": "8f1af1627ce4a939cf1ee95b1fac5985b532eef5d44ba187df12500b53c9e228"
     },
     {
       "route": "admin/nguoi-dung/index.php",
@@ -4222,7 +3806,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 45104,
+      "bytes": 63677,
       "page_titles": [
         "Quản lý phòng vật lý – "
       ],
@@ -4232,8 +3816,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc173_added": true,
-      "sha256": "0d6fc6f9680f1ea86b0e78b91db5af207b3c52ca9bfa4a311785c8f0c94de5af"
+      "sha256": "d9430ab303cc6095e94f3d95d2d5e2351a1b145a231dbf8922465f1127a4430d"
     },
     {
       "route": "admin/thanh-toan/index.php",
@@ -4322,7 +3905,6 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc173_added": true,
       "sha256": "f40d9a84a84bd353d5d216e094d3e2085b90406e9f704a0b2ced9cf177420293"
     },
     {
@@ -4474,7 +4056,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 186320,
+      "bytes": 197468,
       "page_titles": [
         "Không tìm thấy khách sạn"
       ],
@@ -4484,7 +4066,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "8896ac4cf2d18147eb903c90c5dbb667f60140179cdcb5170e21d4783bbbbcff"
+      "sha256": "8149520c258768884f99b1344e04fd3af51b078cc6ec14eb6a6a4233836f78ed"
     },
     {
       "route": "chinh-sach-bao-mat.php",
@@ -4493,7 +4075,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 5090,
+      "bytes": 7013,
       "page_titles": [
         "Chính sách bảo mật – "
       ],
@@ -4503,7 +4085,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "47dfb7bd4532e7e537b4dd8723646c0da201244a8d3baf7394e5664fc0e7a91f"
+      "sha256": "c305bf7c43eb6dc2537ba8a861fb07fb9396e3fb98746d5e65fe37d16ab4dec9"
     },
     {
       "route": "chinh-sach-huy.php",
@@ -4530,7 +4112,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 3100,
       "page_titles": [],
       "raw_title_tags": [
@@ -4549,7 +4131,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 1231,
       "page_titles": [],
       "raw_title_tags": [],
@@ -4566,7 +4148,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 17028,
       "page_titles": [],
       "raw_title_tags": [],
@@ -4583,7 +4165,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 1503,
       "page_titles": [],
       "raw_title_tags": [],
@@ -4600,7 +4182,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 16323,
       "page_titles": [],
       "raw_title_tags": [],
@@ -4609,7 +4191,6 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc173_added": true,
       "sha256": "7543e06fa59fb63f1dcf7477fa4bfda7a383ad3c5adc1bfe722532efd109e3e3"
     },
     {
@@ -4618,7 +4199,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 2014,
       "page_titles": [],
       "raw_title_tags": [],
@@ -4627,7 +4208,6 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc173_added": true,
       "sha256": "6e94e4cc6c816a9aa171ea899f2f442c0eb7500f9bb7be5e905331793db18303"
     },
     {
@@ -4636,7 +4216,7 @@
       "role_area": "cron_cli_entrypoint",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 31982,
       "page_titles": [],
       "raw_title_tags": [],
@@ -4653,7 +4233,7 @@
       "role_area": "cron_cli_entrypoint",
       "status": "retired_stub",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 1391,
       "page_titles": [],
       "raw_title_tags": [],
@@ -4802,7 +4382,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 123365,
+      "bytes": 125892,
       "page_titles": [
         "Đặt phòng – "
       ],
@@ -4812,7 +4392,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "d4eadff42b154126dd6507e8eb6d6ce0b25e6190ec76dd9ab2114e34b6fb0d61"
+      "sha256": "431609b4b2e216ab81c91f28f34cdb2784305b0f7003c773764603a78013480d"
     },
     {
       "route": "diem-thuong.php",
@@ -4933,7 +4513,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 126905,
+      "bytes": 129737,
       "page_titles": [
         "Gợi ý chỗ nghỉ phù hợp – "
       ],
@@ -4943,7 +4523,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "0007a5dd07801dda5e88e60c1c1550d0dd0b0aeffb2c325fa48710078ba7771a"
+      "sha256": "636151fed2042f722d8a11b8dfd4b947341970cd84271e14db65b633038e661b"
     },
     {
       "route": "google-callback.php",
@@ -5041,7 +4621,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 45123,
+      "bytes": 61554,
       "page_titles": [
         "Hồ sơ cá nhân – "
       ],
@@ -5051,7 +4631,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "f6536ce95ca938517ad597e04df5637de5f8559d798f225c7938c31f43076c0a"
+      "sha256": "14774fc23b7ead9b448ba50ac626b7a0db81d79190cb787560874744d06b0b74"
     },
     {
       "route": "ho-tro-don-dat-phong.php",
@@ -5079,7 +4659,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 16458,
+      "bytes": 25793,
       "page_titles": [
         "Trung tâm hỗ trợ – "
       ],
@@ -5089,7 +4669,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "c547141e97267ee74fd62f7d14aaea7e58ca3023aed497d0f550165a72604c29"
+      "sha256": "083290b3dcbe35b108d19ed1b6cfda448a4a0b944221238d1c48590b90a39e82"
     },
     {
       "route": "hoan-tien.php",
@@ -5172,7 +4752,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 136477,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5189,7 +4769,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 69119,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5206,7 +4786,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 19531,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5215,7 +4795,6 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc173_added": true,
       "sha256": "928853ac3825e03f26346a9e174e8a9c58c8e9be21e8e2a0e26f1e7de853c524"
     },
     {
@@ -5224,7 +4803,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 27905,
       "page_titles": [],
       "raw_title_tags": [
@@ -5243,7 +4822,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 100589,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5260,7 +4839,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 77581,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5277,7 +4856,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 310219,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5294,7 +4873,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 30206,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5311,7 +4890,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 29486,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5328,7 +4907,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 10376,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5345,7 +4924,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 83064,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5362,7 +4941,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 80174,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5379,7 +4958,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 6072,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5396,7 +4975,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 16536,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5413,7 +4992,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 8815,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5430,7 +5009,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 33835,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5447,7 +5026,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 578,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5464,7 +5043,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 53641,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5481,7 +5060,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 18818,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5498,7 +5077,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 42876,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5515,7 +5094,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 21650,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5532,7 +5111,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 551,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5549,7 +5128,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 55690,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5558,7 +5137,6 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc174_added": true,
       "sha256": "2a632ca22b8ace6ce5cc33b5cf43a90f720dcda58dbef30a6a7b177ef9aa621a"
     },
     {
@@ -5567,7 +5145,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 2543,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5584,7 +5162,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 16308,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5601,8 +5179,8 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
-      "bytes": 126134,
+      "csp_script_src_attr": null,
+      "bytes": 129864,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -5610,7 +5188,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "c44ceaa3486507f16548e5a763de04a394fa5ecdef8744441c23b3e7e56fc1d9"
+      "sha256": "58198e23bfc1e21f37faf0304eff281bac825bd16af0fa5e0c89062eafe325c2"
     },
     {
       "route": "includes/google-oauth.php",
@@ -5618,7 +5196,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 50332,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5635,7 +5213,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 5521,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5652,7 +5230,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 88270,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5669,7 +5247,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 1940,
       "page_titles": [],
       "raw_title_tags": [
@@ -5688,7 +5266,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 17970,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5705,8 +5283,8 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
-      "bytes": 220837,
+      "csp_script_src_attr": null,
+      "bytes": 228269,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -5714,7 +5292,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "0ab849bb359967c8f01bcbf614b30ec9e54d9a2c32b745a6c65a9ea1b8b2299f"
+      "sha256": "c947d17a0d61f978a629f06e33dfd0e519fdc784b4a907612bdba19d0f0aacb4"
     },
     {
       "route": "includes/hotel-moderation-functions.php",
@@ -5722,7 +5300,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 17059,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5739,8 +5317,8 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
-      "bytes": 63515,
+      "csp_script_src_attr": null,
+      "bytes": 78615,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -5748,8 +5326,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc174_added": true,
-      "sha256": "1e4c3ccdd445b9e1111df4863cf37a33657d6ec5e8e10b567bd09cca213b237d"
+      "sha256": "7c5894386f7552e9ab8779aa88938b45964c72afc59a4e935395d5cb1646341a"
     },
     {
       "route": "includes/inventory-functions.php",
@@ -5757,7 +5334,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 174830,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5774,7 +5351,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 27567,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5791,7 +5368,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 77811,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5800,7 +5377,6 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc173_added": true,
       "sha256": "dd194b6b1db640ad06ff2e939b5ce8fe6c712d90b456be0e13ff0c78df4d8799"
     },
     {
@@ -5809,7 +5385,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 84811,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5826,8 +5402,8 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
-      "bytes": 78473,
+      "csp_script_src_attr": null,
+      "bytes": 87303,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -5835,8 +5411,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc173_added": true,
-      "sha256": "b0c192829c97a7c2e23e53302ec9cda7de61cf3ee672ee8c486013360755d0f2"
+      "sha256": "b7def5b5c3e292ec9b3e2d71b03ef1e0d5b7373e476a05cf1f8df57026652a7e"
     },
     {
       "route": "includes/navbar.php",
@@ -5844,7 +5419,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 31515,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5861,7 +5436,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 9394,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5878,7 +5453,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 37404,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5895,7 +5470,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 50554,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5912,7 +5487,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 102928,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5921,7 +5496,6 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "bc173_added": true,
       "sha256": "91e0e209aa7e3acb880b27b1f92b413d788201c13eadecc7e8e66aa35a0106f9"
     },
     {
@@ -5930,7 +5504,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 92753,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5947,7 +5521,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 15059,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5964,7 +5538,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 28209,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5981,7 +5555,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 56791,
       "page_titles": [],
       "raw_title_tags": [],
@@ -5998,8 +5572,8 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
-      "bytes": 17638,
+      "csp_script_src_attr": null,
+      "bytes": 22421,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -6007,7 +5581,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "af9312511a68bbff39c78a8fdd52155f07ee8da2fa4e4d3ed18dadc9817bf2e1"
+      "sha256": "ce573a81847d0cc97722a2c6c12efa3e98ce64f8de7c1f0d6439bda0ba0744c0"
     },
     {
       "route": "includes/room-card.php",
@@ -6015,8 +5589,8 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
-      "bytes": 14033,
+      "csp_script_src_attr": null,
+      "bytes": 15325,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": false,
@@ -6024,7 +5598,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "f654fbb048282a6f9663f8f4624e1bfc6063607041ec6fd3f2dda1859602bbc9"
+      "sha256": "39e8e157109f121db634c0af024246327bce968a1586e8e5c0785882fc71b0f3"
     },
     {
       "route": "includes/search-demand-functions.php",
@@ -6032,7 +5606,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 56985,
       "page_titles": [],
       "raw_title_tags": [],
@@ -6049,7 +5623,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 4055,
       "page_titles": [],
       "raw_title_tags": [],
@@ -6066,7 +5640,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 141382,
       "page_titles": [],
       "raw_title_tags": [],
@@ -6083,7 +5657,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 27215,
       "page_titles": [],
       "raw_title_tags": [],
@@ -6100,7 +5674,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 13947,
       "page_titles": [],
       "raw_title_tags": [],
@@ -6117,7 +5691,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 13831,
       "page_titles": [],
       "raw_title_tags": [],
@@ -6134,7 +5708,7 @@
       "role_area": "internal_module",
       "status": "active",
       "routable_web_page": false,
-      "csp_script_src_attr": "n/a_non_routable",
+      "csp_script_src_attr": null,
       "bytes": 98357,
       "page_titles": [],
       "raw_title_tags": [],
@@ -6152,7 +5726,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 49465,
+      "bytes": 46531,
       "page_titles": [
         "Trang chủ - Khám phá & đặt phòng khách sạn tại Việt Nam"
       ],
@@ -6162,7 +5736,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "0df3a6b9f10aa6ae08bfc4969c8f841eb75c5e4b795a74b00813ef74f4252924"
+      "sha256": "afb321eb8aad2bfd18a5c75edddf6bfcf62742ad544c1c9817aada4b614db56c"
     },
     {
       "route": "khach-san-da-xem.php",
@@ -6190,7 +5764,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 85877,
+      "bytes": 86417,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -6198,7 +5772,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "462a46f7c8b89362358bdd713a37620c73dcbe6d0abdadeee6346538ae63a5b9"
+      "sha256": "5f5a38b63ca4e1abf091779e1208013eacc911528757563d0e14f10bc8529b73"
     },
     {
       "route": "lien-he.php",
@@ -6338,7 +5912,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 97510,
+      "bytes": 98036,
       "page_titles": [],
       "raw_title_tags": [],
       "has_form": true,
@@ -6346,7 +5920,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "89b0a36aa6eff0f7ca9e0c1010f4959371ecc87ca759c209ab8373ac84eb43be"
+      "sha256": "989248801cb9571d0c1f8df6ca36c0febfd3ecdfed3daadf24bdf8d8557d118d"
     },
     {
       "route": "tin-nhan.php",
@@ -6610,7 +6184,7 @@
       "status": "active",
       "routable_web_page": true,
       "csp_script_src_attr": "none",
-      "bytes": 49529,
+      "bytes": 59258,
       "page_titles": [
         "Gửi yêu cầu đặt phòng – "
       ],
@@ -6620,7 +6194,7 @@
       "has_dup_title_risk": false,
       "php_lint_ok": true,
       "utf8_bom": false,
-      "sha256": "0556b3bd04e34a355f2d2beb731383b43f3aa185d3e754515ad48efc14ad60f7"
+      "sha256": "204ce19d2ca7261344ae53b1a6a7ea0c271252b57475b073d0ac2857b96c4940"
     },
     {
       "route": "yeu-thich.php",
@@ -6643,15 +6217,19 @@
     }
   ],
   "pii_guard_v2_verification": {
-    "guard_version": "BC166-2.0-equivalent",
+    "guard_version": "BC177-PII-SECRET-GUARD-v2.3",
     "files_scanned": [
-      "evidence/bc176/FULL_PAGE_ROUTE_INVENTORY.json",
-      "evidence/bc176/10_runtime_and_sql/sql_and_perf_reconciliation_bc176.json"
+      "evidence/bc177/FULL_PAGE_ROUTE_INVENTORY.json",
+      "evidence/bc177/10_runtime_and_sql/sql_and_perf_reconciliation_bc177.json"
     ],
     "total_critical": 0,
     "total_warnings": 0,
+    "json_errors_count": 0,
+    "bom_files_count": 0,
     "critical_findings": [],
     "warning_findings": [],
+    "json_errors": [],
+    "bom_files": [],
     "overall_passed": true
   }
 }

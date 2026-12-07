@@ -18,11 +18,11 @@ const IMAGE_DIR_MAP = [
     'assets/images/room/'    => 'assets/images/rooms/',
 ];
 
-// ─── Ảnh mặc định theo type ──────────────────────────────────────────────────
+// ─── Ảnh mặc định theo type (BC177: 100% ảnh chụp thực tế, 0 đồ họa/SVG/placeholder) ──
 const IMAGE_DEFAULTS = [
-    'banner'   => 'assets/images/banners/default-banner.jpg',
-    'property' => 'assets/images/properties/default-property.jpg',
-    'room'     => 'assets/images/rooms/default-room.jpg',
+    'banner'   => 'assets/images/banners/hero-banner.jpg',
+    'property' => 'assets/images/hotels/bc177_homestay_category_real.jpg',
+    'room'     => 'assets/images/room_library/double_room.jpg',
 ];
 
 // ─── Thư mục đích theo type ──────────────────────────────────────────────────
@@ -90,8 +90,11 @@ function imageUrl(?string $path, string $type = 'property'): string
         return asset($default);
     }
 
-    // Chuẩn hoá dấu gạch chéo
+    // Chuẩn hoá dấu gạch chéo & chặn tuyệt đối URI data: (BC177: 100% ảnh chụp thực tế trên đĩa)
     $path = str_replace('\\', '/', trim($path));
+    if (stripos($path, 'data:') === 0) {
+        return asset($default);
+    }
 
     // Bước 0: Nếu đường dẫn gốc tồn tại thực tế trên đĩa → trả về trực tiếp
     $directPhysical = ROOT_PATH . '/' . ltrim($path, '/');
@@ -109,7 +112,7 @@ function imageUrl(?string $path, string $type = 'property'): string
 
     // Bước 2: Kiểm tra file tồn tại theo đường dẫn đã map
     $physicalPath = ROOT_PATH . '/' . ltrim($path, '/');
-    if (file_exists($physicalPath)) {
+    if (is_file($physicalPath)) {
         return asset($path);
     }
 
@@ -119,17 +122,17 @@ function imageUrl(?string $path, string $type = 'property'): string
     $tryPath   = $targetDir . $filename;
     $tryPhysical = ROOT_PATH . '/' . $tryPath;
 
-    if (file_exists($tryPhysical)) {
+    if (is_file($tryPhysical)) {
         return asset($tryPath);
     }
 
-    // Bước 4: Trả về ảnh default
+    // Bước 4: Trả về ảnh chụp thực tế mặc định
     return asset($default);
 }
 
 /**
  * Tìm ảnh phù hợp cho khách sạn dựa theo tên/slug/thành phố.
- * Ưu tiên: ảnh DB → ảnh local theo tên → ảnh theo thành phố → default
+ * Ưu tiên: ảnh DB → ảnh local theo tên → ảnh theo thành phố → ảnh chụp thực tế mặc định (BC177)
  *
  * @param string|null $dbPath     Đường dẫn ảnh từ DB (ANH_KHACHSAN)
  * @param string      $tenKS      Tên khách sạn (dùng để tìm ảnh local)
@@ -138,11 +141,17 @@ function imageUrl(?string $path, string $type = 'property'): string
  */
 function imageUrlKhachSan(?string $dbPath, string $tenKS = '', string $tinhThanh = '', string $loaiHinh = ''): string
 {
-    // Bước 1: Thử ảnh từ DB
+    // Bước 1: Thử ảnh từ DB (trả trực tiếp nếu tệp thực sự tồn tại trên đĩa)
     if (!empty($dbPath)) {
+        $normRel = ltrim(str_replace('\\', '/', trim((string)$dbPath)), '/');
+        if ($normRel !== ''
+            && stripos($normRel, 'data:') !== 0
+            && is_file(ROOT_PATH . '/' . $normRel)
+        ) {
+            return asset($normRel);
+        }
         $url = imageUrl($dbPath, 'property');
-        // Nếu không phải default thì dùng
-        if (strpos($url, 'default-property') === false) {
+        if ($url !== asset(IMAGE_DEFAULTS['property']) && strpos($url, 'default-property') === false) {
             return $url;
         }
     }
@@ -158,7 +167,7 @@ function imageUrlKhachSan(?string $dbPath, string $tenKS = '', string $tinhThanh
         $slug . '_1.png',
     ];
     foreach ($candidates as $f) {
-        if (file_exists($dir . $f)) {
+        if (is_file($dir . $f)) {
             return asset('assets/images/properties/' . $f);
         }
     }
@@ -167,10 +176,12 @@ function imageUrlKhachSan(?string $dbPath, string $tenKS = '', string $tinhThanh
     // chỉ fallback theo tỉnh/thành đối với mô hình/danh mục không phải reference.
     if (strtolower(trim($loaiHinh)) !== 'reference' && strpos($tenKS, 'The Reverie') === false && strpos($tenKS, 'Four Seasons') === false) {
         $cityImg = _cityFallbackImage($tinhThanh);
-        if ($cityImg) return asset('assets/images/properties/' . $cityImg);
+        if ($cityImg && is_file($dir . $cityImg)) {
+            return asset('assets/images/properties/' . $cityImg);
+        }
     }
 
-    return asset('assets/images/properties/default-property.jpg');
+    return asset(IMAGE_DEFAULTS['property']);
 }
 
 /**
@@ -180,17 +191,23 @@ function imageUrlDiemDen(?string $dbPath, string $tenTinh = ''): string
 {
     // Bước 1: Thử ảnh DB
     if (!empty($dbPath)) {
+        $normRel = ltrim(str_replace('\\', '/', trim((string)$dbPath)), '/');
+        if ($normRel !== '' && is_file(ROOT_PATH . '/' . $normRel)) {
+            return asset($normRel);
+        }
         $url = imageUrl($dbPath, 'property');
-        if (strpos($url, 'default-property') === false) {
+        if ($url !== asset(IMAGE_DEFAULTS['property']) && strpos($url, 'default-property') === false) {
             return $url;
         }
     }
 
     // Bước 2: Tìm ảnh local theo tên tỉnh
     $cityImg = _cityFallbackImage($tenTinh);
-    if ($cityImg) return asset('assets/images/properties/' . $cityImg);
+    if ($cityImg && is_file(ROOT_PATH . '/assets/images/properties/' . $cityImg)) {
+        return asset('assets/images/properties/' . $cityImg);
+    }
 
-    return asset('assets/images/properties/default-property.jpg');
+    return asset(IMAGE_DEFAULTS['property']);
 }
 
 /**
@@ -199,8 +216,15 @@ function imageUrlDiemDen(?string $dbPath, string $tenTinh = ''): string
 function imageUrlPhong(?string $dbPath, string $tenPhong = '', string $tenKS = ''): string
 {
     if (!empty($dbPath)) {
+        $normRel = ltrim(str_replace('\\', '/', trim((string)$dbPath)), '/');
+        if ($normRel !== ''
+            && stripos($normRel, 'data:') !== 0
+            && is_file(ROOT_PATH . '/' . $normRel)
+        ) {
+            return asset($normRel);
+        }
         $url = imageUrl($dbPath, 'room');
-        if (strpos($url, 'default-room') === false) {
+        if ($url !== asset(IMAGE_DEFAULTS['room']) && strpos($url, 'default-room') === false) {
             return $url;
         }
     }
@@ -218,13 +242,13 @@ function imageUrlPhong(?string $dbPath, string $tenPhong = '', string $tenKS = '
             $slug . '_deluxe.jpg',
         ];
         foreach ($candidates as $f) {
-            if (file_exists($dir . $f)) {
+            if (is_file($dir . $f)) {
                 return asset('assets/images/rooms/' . $f);
             }
         }
     }
 
-    return asset('assets/images/rooms/default-room.jpg');
+    return asset(IMAGE_DEFAULTS['room']);
 }
 
 // ── Private helpers ──────────────────────────────────────────────────────────
@@ -2683,8 +2707,39 @@ if (!function_exists('boBuildRoomBedTags')) {
     }
 }
 
+if (!function_exists('boFormatRoomCapacityLabelVi')) {
+    /**
+     * [BC177] Nhãn sức chứa phòng tiếng Việt trung thực 100% (KHÔNG bịa 2 hoặc 4 người lớn khi NULL):
+     * - Có cả So_Nguoi_Lon_Toi_Da (>0) & So_Tre_Em_Toi_Da (>=0): "X người lớn, Y trẻ em"
+     * - Hoặc có Tong_Suc_Chua_Toi_Da (>0): "Tối đa X khách"
+     * - Hoặc chỉ có So_Nguoi_Lon_Toi_Da (>0): "Tối đa X người lớn"
+     * - Thiếu thông số (NULL trên phòng tham_khao): "Liên hệ xác nhận sức chứa"
+     */
+    function boFormatRoomCapacityLabelVi(array $roomRow): string
+    {
+        $rawA = $roomRow['So_Nguoi_Lon_Toi_Da'] ?? null;
+        $rawC = $roomRow['So_Tre_Em_Toi_Da'] ?? null;
+        $rawT = $roomRow['Tong_Suc_Chua_Toi_Da'] ?? null;
+
+        $hasA = ($rawA !== null && $rawA !== '' && is_numeric($rawA) && (int)$rawA > 0);
+        $hasC = ($rawC !== null && $rawC !== '' && is_numeric($rawC) && (int)$rawC >= 0);
+        $hasT = ($rawT !== null && $rawT !== '' && is_numeric($rawT) && (int)$rawT > 0);
+
+        if ($hasA && $hasC) {
+            return (int)$rawA . ' người lớn, ' . (int)$rawC . ' trẻ em';
+        }
+        if ($hasT) {
+            return 'Tối đa ' . (int)$rawT . ' khách';
+        }
+        if ($hasA) {
+            return 'Tối đa ' . (int)$rawA . ' người lớn';
+        }
+        return 'Liên hệ xác nhận sức chứa';
+    }
+}
+
 /**
- * [BC176] Định dạng chuỗi mô tả giường + sức chứa tiếng Việt sạch, tự nhiên từ LOAI_PHONG_GIUONG.
+ * [BC176 / BC177] Định dạng chuỗi mô tả giường + sức chứa tiếng Việt sạch, tự nhiên từ LOAI_PHONG_GIUONG.
  */
 if (!function_exists('boFormatRoomBedSummaryVi')) {
     function boFormatRoomBedSummaryVi(array $roomRow, ?array $bedCfg = null, bool $includeGuests = false): string
@@ -2698,13 +2753,7 @@ if (!function_exists('boFormatRoomBedSummaryVi')) {
         if (!$includeGuests) {
             return $bedSummary;
         }
-        $maxA = max(1, (int)($roomRow['So_Nguoi_Lon_Toi_Da'] ?? 2));
-        $rawC = $roomRow['So_Tre_Em_Toi_Da'] ?? null;
-        $maxC = ($rawC === null || $rawC === '') ? null : max(0, (int)$rawC);
-        $guestPart = $maxA . ' người lớn';
-        if ($maxC !== null && $maxC > 0) {
-            $guestPart .= ', ' . $maxC . ' trẻ em';
-        }
+        $guestPart = boFormatRoomCapacityLabelVi($roomRow);
         return $bedSummary !== '' ? ($bedSummary . ' · ' . $guestPart) : $guestPart;
     }
 }
@@ -2755,8 +2804,8 @@ if (!function_exists('boRenderRoomBedIconsHtml')) {
 }
 
 /**
- * [BC176] Tải vai trò hình ảnh (Vai_Tro_Anh) theo lô từ QUAN_TRI_BAN_QUYEN_ANH (1 truy vấn bulk).
- * Dùng để hiển thị ghi chú minh họa tinh tế bên dưới/cạnh ảnh khi ảnh là shared_room_illustration / illustrative_hotel_cover.
+ * [BC176 / BC177] Tải phân loại pháp y (Phan_Loai_Phap_Y) & vai trò hình ảnh (Vai_Tro_Anh) theo lô
+ * từ QUAN_TRI_BAN_QUYEN_ANH (1 truy vấn bulk).
  */
 if (!function_exists('boGetImageRolesBatch')) {
     function boGetImageRolesBatch(PDO $conn, array $paths): array
@@ -2775,12 +2824,13 @@ if (!function_exists('boGetImageRolesBatch')) {
             return [];
         }
         $out = [];
+        $list = array_keys($cleanPaths);
+        $ph = implode(',', array_fill(0, count($list), '?'));
         try {
-            $list = array_keys($cleanPaths);
-            $ph = implode(',', array_fill(0, count($list), '?'));
             $st = $conn->prepare("
-                SELECT Duong_Dan_Anh, Vai_Tro_Anh, Nhom_Phong_Thu_Vien, Trang_Thai_Ban_Quyen,
-                       Can_Ghi_Nguon_Tac_Gia, Giay_Phep, Ghi_Chu_Tac_Gia
+                SELECT Duong_Dan_Anh, Vai_Tro_Anh, Phan_Loai_Phap_Y, Nhom_Phong_Thu_Vien,
+                       Trang_Thai_Ban_Quyen, Can_Ghi_Nguon_Tac_Gia, Giay_Phep,
+                       Ghi_Chu_Tac_Gia, Tac_Gia_Anh, Url_Trang_Nguon
                 FROM   QUAN_TRI_BAN_QUYEN_ANH
                 WHERE  Duong_Dan_Anh IN ($ph)
             ");
@@ -2792,7 +2842,23 @@ if (!function_exists('boGetImageRolesBatch')) {
                 }
             }
         } catch (Throwable $e) {
-            return [];
+            try {
+                $st = $conn->prepare("
+                    SELECT Duong_Dan_Anh, Vai_Tro_Anh, Nhom_Phong_Thu_Vien, Trang_Thai_Ban_Quyen,
+                           Can_Ghi_Nguon_Tac_Gia, Giay_Phep, Ghi_Chu_Tac_Gia
+                    FROM   QUAN_TRI_BAN_QUYEN_ANH
+                    WHERE  Duong_Dan_Anh IN ($ph)
+                ");
+                $st->execute($list);
+                foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                    $k = ltrim(str_replace('\\', '/', trim((string)$r['Duong_Dan_Anh'])), '/');
+                    if ($k !== '') {
+                        $out[$k] = $r;
+                    }
+                }
+            } catch (Throwable $e2) {
+                return [];
+            }
         }
         return $out;
     }
@@ -2800,7 +2866,10 @@ if (!function_exists('boGetImageRolesBatch')) {
 
 if (!function_exists('boLookupImageRoleNote')) {
     /**
-     * Trả về nhãn minh họa dịu, trung thực cho khách hàng theo Vai_Tro_Anh ('' nếu là ảnh thực tế).
+     * [BC177] Trả về chú thích công bố ảnh chụp minh họa trung thực theo QUAN_TRI_BAN_QUYEN_ANH.Phan_Loai_Phap_Y:
+     * - REAL_GENERIC_ROOM_PHOTO  -> "Ảnh chụp minh họa loại phòng"
+     * - REAL_GENERIC_HOTEL_PHOTO -> "Ảnh chụp minh họa chỗ nghỉ"
+     * - REAL_PROPERTY_PHOTO / REAL_ROOM_PHOTO -> "" (không thêm nhãn thừa; ghi nguồn CC tinh tế trong lightbox nếu cần)
      */
     function boLookupImageRoleNote(?string $rawPath, array $rolesMap): string
     {
@@ -2810,12 +2879,22 @@ if (!function_exists('boLookupImageRoleNote')) {
             ?? $rolesMap['assets/images/hotels/' . $p]
             ?? $rolesMap['assets/images/rooms/' . $p]
             ?? null;
+        $forensic = strtoupper(trim((string)($row['Phan_Loai_Phap_Y'] ?? '')));
+        if ($forensic === 'REAL_GENERIC_ROOM_PHOTO') {
+            return 'Ảnh chụp minh họa loại phòng';
+        }
+        if ($forensic === 'REAL_GENERIC_HOTEL_PHOTO') {
+            return 'Ảnh chụp minh họa chỗ nghỉ';
+        }
+        if (in_array($forensic, ['REAL_PROPERTY_PHOTO', 'REAL_ROOM_PHOTO', 'REAL_AMENITY_PHOTO'], true)) {
+            return '';
+        }
         $role = (string)($row['Vai_Tro_Anh'] ?? '');
         if ($role === 'shared_room_illustration' || $role === 'shared_bed_illustration' || strpos($p, 'room_library/') !== false) {
-            return 'Ảnh minh họa loại phòng';
+            return 'Ảnh chụp minh họa loại phòng';
         }
-        if ($role === 'illustrative_hotel_cover' || strpos($p, 'illustrative_covers/') !== false) {
-            return 'Ảnh minh họa chỗ nghỉ';
+        if ($role === 'illustrative_hotel_cover') {
+            return 'Ảnh chụp minh họa chỗ nghỉ';
         }
         return '';
     }

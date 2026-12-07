@@ -308,9 +308,12 @@ $roomBedConfigsMap = [];
 $roomRefPriceMap  = [];
 $hotelCoverMap = !empty($targetHids) ? getHotelCoverImageMap($db, $targetHids) : [];
 
-$canonicalRoomCats = boGetCanonicalRoomCategories();
-$canonicalBedTypes = boGetCanonicalBedTypes($db);
-$sharedRoomLibrary = boGetSharedRoomLibraryCatalog($db);
+$canonicalRoomCats  = boGetCanonicalRoomCategories();
+$canonicalBedTypes  = boGetCanonicalBedTypes($db);
+$sharedRoomLibrary  = boGetSharedRoomLibraryCatalog($db);
+$sharedRoomLibGroups = function_exists('boGroupSharedRoomLibraryCatalog')
+    ? boGroupSharedRoomLibraryCatalog($sharedRoomLibrary)
+    : [];
 $allRoomAmenitiesCatalog = [];
 try {
     $allRoomAmenitiesCatalog = $db->query("
@@ -1012,6 +1015,7 @@ body.adm-v2 .ha-rt-thumb {
                                         <?php foreach ($canonicalBedTypes as $bt): ?>
                                         <option value="<?= (int)$bt['Ma_Loai_Giuong'] ?>"
                                                 data-cap="<?= (int)$bt['Suc_Chua_Mac_Dinh'] ?>"
+                                                data-code="<?= e((string)($bt['Ma_Code'] ?? '')) ?>"
                                                 data-label="<?= e((string)$bt['Ten_Tieng_Viet']) ?>"
                                                 <?= (int)($bRow['Ma_Loai_Giuong'] ?? 2) === (int)$bt['Ma_Loai_Giuong'] ? 'selected' : '' ?>>
                                             <?= e((string)$bt['Ten_Tieng_Viet']) ?> (<?= (int)$bt['Suc_Chua_Mac_Dinh'] ?> khách)
@@ -1084,7 +1088,7 @@ body.adm-v2 .ha-rt-thumb {
                     <div id="lpLivePreviewCard" style="grid-column:1/-1;background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
                             <span style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#0284c7">
-                                <i class="fa-solid fa-eye"></i> Xem trước thẻ phòng phía Khách hàng (Live Preview)
+                                <i class="fa-solid fa-eye"></i> Xem trước thẻ phòng phía Khách hàng
                             </span>
                             <span id="lpPreviewCatBadge" class="ha-badge ha-badge--blue" style="font-size:10.5px"><?= e((string)($fRoom['Hang_Phong_Chuan'] ?? 'Chưa chọn hạng chuẩn')) ?></span>
                         </div>
@@ -1113,16 +1117,41 @@ body.adm-v2 .ha-rt-thumb {
                     </div>
                     <?php endif; ?>
 
-                    <!-- Optional Curated Shared Room Library Illustration -->
-                    <div style="grid-column:1/-1">
-                        <label class="ha-label" for="lpModRoomLib">Chọn ảnh minh họa từ thư viện dùng chung (tùy chọn · ảnh minh họa mẫu, chưa xác thực thương mại)</label>
+                    <!-- Optional Curated 66-Photo Real Room Library Picker (BC177 Governance v2.3) -->
+                    <div style="grid-column:1/-1;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:11px 12px">
+                        <label class="ha-label" for="lpModRoomLib">
+                            <i class="fa-solid fa-camera" style="color:#0284c7"></i>
+                            Chọn ảnh chụp thật từ thư viện phòng dùng chung (<?= count($sharedRoomLibrary) ?> ảnh thật · <?= count($sharedRoomLibGroups) ?> nhóm giường · ảnh minh họa dùng chung, chưa xác thực thương mại)
+                        </label>
                         <select id="lpModRoomLib" name="room_library_path" class="ha-select">
                             <option value="">-- Không đổi ảnh (hoặc tải ảnh chụp thật riêng bằng nút Ảnh) --</option>
-                            <?php foreach ($sharedRoomLibrary as $libOpt): ?>
-                            <option value="<?= e($libOpt['path']) ?>"><?= e($libOpt['label']) ?> (<?= e($libOpt['filename']) ?>)</option>
+                            <?php foreach ($sharedRoomLibGroups as $libGrp): ?>
+                            <optgroup label="<?= e((string)$libGrp['group_label']) ?> (<?= count($libGrp['items']) ?> ảnh thật)">
+                                <?php foreach ($libGrp['items'] as $libOpt): ?>
+                                <option value="<?= e($libOpt['path']) ?>"
+                                        data-url="<?= e($libOpt['url']) ?>"
+                                        data-group="<?= e((string)$libOpt['group_key']) ?>"
+                                        data-group-label="<?= e((string)$libOpt['group_label']) ?>"
+                                        data-bed-hint="<?= e((string)$libOpt['bed_hint']) ?>"
+                                        data-bed-codes="<?= e(implode(',', (array)$libOpt['bed_codes'])) ?>"
+                                        data-license="<?= e((string)($libOpt['license'] ?: 'Wikimedia CC')) ?>"
+                                        data-author="<?= e((string)($libOpt['author'] ?: 'Wikimedia Commons')) ?>"
+                                        data-dims="<?= (int)$libOpt['width'] ?>×<?= (int)$libOpt['height'] ?>">
+                                    <?= e($libOpt['label']) ?> (<?= e($libOpt['filename']) ?>)
+                                </option>
+                                <?php endforeach; ?>
+                            </optgroup>
                             <?php endforeach; ?>
                         </select>
                         <input type="hidden" id="lpModImgMode" name="che_do_hinh_anh" value="default_system">
+                        <div id="lpModRoomLibPreview" style="display:none;margin-top:9px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:10px;gap:12px;align-items:flex-start;flex-wrap:wrap">
+                            <img id="lpModRoomLibPreviewImg" src="<?= e(haGetTransparentImagePlaceholderUri()) ?>" alt="Xem trước ảnh thư viện phòng thật" style="width:128px;height:96px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;flex-shrink:0">
+                            <div style="flex:1;min-width:190px;font-size:12px;color:#334155;line-height:1.45">
+                                <div id="lpModRoomLibPreviewTitle" style="font-weight:800;color:#0f172a"></div>
+                                <div id="lpModRoomLibPreviewMeta" style="font-size:11.4px;color:#64748b;margin-top:2px"></div>
+                                <div id="lpModRoomLibBedNotice" style="margin-top:6px;padding:6px 8px;border-radius:7px;font-size:11.6px;font-weight:700"></div>
+                            </div>
+                        </div>
                     </div>
 
                     <div style="grid-column:1/-1">
@@ -1182,24 +1211,58 @@ body.adm-v2 .ha-rt-thumb {
                     </div>
                 </form>
 
-                <?php if (!empty($sharedRoomLibrary)): ?>
+                <?php if (!empty($sharedRoomLibrary)):
+                    $imgRoomBedRows   = $roomBedConfigsMap[$mRid] ?? [];
+                    $imgRoomBedCodes  = array_values(array_unique(array_filter(array_map(static fn(array $br): string => strtoupper(trim((string)($br['Ma_Code'] ?? ''))), $imgRoomBedRows))));
+                    $imgRoomBedSumTxt = !empty($imgRoomBedRows) ? boFormatBedConfigRowsVi($imgRoomBedRows) : (string)($imgRoom['Loai_Giuong'] ?? '');
+                ?>
                 <form method="POST" action="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>&img_room_id=<?= $mRid ?>"
-                      style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:12px;margin-bottom:14px">
+                      style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:14px">
                     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                     <input type="hidden" name="action" value="attach_room_library_image">
                     <input type="hidden" name="ma_khach_san" value="<?= $mHid ?>">
                     <input type="hidden" name="ma_loai_phong" value="<?= $mRid ?>">
                     <div style="flex:1;min-width:240px">
-                        <label class="ha-label" for="haRoomLibSelect" style="color:#0369a1">Hoặc chọn ảnh minh họa từ thư viện dùng chung BookingOne (ảnh minh họa mẫu · chưa xác thực thương mại)</label>
-                        <select id="haRoomLibSelect" name="room_library_path" class="ha-select" required>
-                            <option value="">-- Chọn mẫu ảnh minh họa hạng phòng --</option>
-                            <?php foreach ($sharedRoomLibrary as $libOpt): ?>
-                            <option value="<?= e($libOpt['path']) ?>"><?= e($libOpt['label']) ?> (<?= e($libOpt['filename']) ?>)</option>
+                        <label class="ha-label" for="haRoomLibSelect" style="color:#0f172a">
+                            <i class="fa-solid fa-camera" style="color:#0284c7"></i>
+                            Hoặc chọn từ kho <?= count($sharedRoomLibrary) ?> ảnh chụp thật thư viện phòng (<?= count($sharedRoomLibGroups) ?> nhóm giường · ảnh chụp thật minh họa dùng chung, chưa xác thực thương mại)
+                        </label>
+                        <select id="haRoomLibSelect"
+                                name="room_library_path"
+                                class="ha-select"
+                                data-room-bed-codes="<?= e(implode(',', $imgRoomBedCodes)) ?>"
+                                data-room-bed-summary="<?= e($imgRoomBedSumTxt) ?>"
+                                required>
+                            <option value="">-- Chọn ảnh chụp thật khớp nhóm giường của phòng --</option>
+                            <?php foreach ($sharedRoomLibGroups as $libGrp): ?>
+                            <optgroup label="<?= e((string)$libGrp['group_label']) ?> (<?= count($libGrp['items']) ?> ảnh thật)">
+                                <?php foreach ($libGrp['items'] as $libOpt): ?>
+                                <option value="<?= e($libOpt['path']) ?>"
+                                        data-url="<?= e($libOpt['url']) ?>"
+                                        data-group="<?= e((string)$libOpt['group_key']) ?>"
+                                        data-group-label="<?= e((string)$libOpt['group_label']) ?>"
+                                        data-bed-hint="<?= e((string)$libOpt['bed_hint']) ?>"
+                                        data-bed-codes="<?= e(implode(',', (array)$libOpt['bed_codes'])) ?>"
+                                        data-license="<?= e((string)($libOpt['license'] ?: 'Wikimedia CC')) ?>"
+                                        data-author="<?= e((string)($libOpt['author'] ?: 'Wikimedia Commons')) ?>"
+                                        data-dims="<?= (int)$libOpt['width'] ?>×<?= (int)$libOpt['height'] ?>">
+                                    <?= e($libOpt['label']) ?> (<?= e($libOpt['filename']) ?>)
+                                </option>
+                                <?php endforeach; ?>
+                            </optgroup>
                             <?php endforeach; ?>
                         </select>
                     </div>
                     <label style="font-size:12.2px;font-weight:700;display:inline-flex;align-items:center;gap:5px;padding-bottom:8px"><input type="checkbox" name="la_anh_chinh" value="1" checked> Đặt ảnh chính</label>
                     <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-blue"><i class="fa-solid fa-layer-group"></i> Gắn ảnh thư viện</button>
+                    <div id="haRoomLibPreview" style="display:none;width:100%;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:10px;gap:12px;align-items:flex-start;flex-wrap:wrap">
+                        <img id="haRoomLibPreviewImg" src="<?= e(haGetTransparentImagePlaceholderUri()) ?>" alt="Xem trước ảnh thư viện phòng thật" style="width:128px;height:96px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;flex-shrink:0">
+                        <div style="flex:1;min-width:190px;font-size:12px;color:#334155;line-height:1.45">
+                            <div id="haRoomLibPreviewTitle" style="font-weight:800;color:#0f172a"></div>
+                            <div id="haRoomLibPreviewMeta" style="font-size:11.4px;color:#64748b;margin-top:2px"></div>
+                            <div id="haRoomLibBedNotice" style="margin-top:6px;padding:6px 8px;border-radius:7px;font-size:11.6px;font-weight:700"></div>
+                        </div>
+                    </div>
                 </form>
                 <?php endif; ?>
                 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px">
@@ -1214,7 +1277,7 @@ body.adm-v2 .ha-rt-thumb {
                                 <?= haRenderMissingImagePlaceholder('Tệp ảnh không tồn tại', '', 'sm') ?>
                             <?php endif; ?>
                             <?php if ($isP): ?><span class="ha-badge ha-badge--blue" style="position:absolute;top:6px;left:6px">Ảnh chính</span><?php endif; ?>
-                            <?php if (!empty($mi['_is_shared_library'])): ?><span class="ha-badge ha-badge--cyan" style="position:absolute;bottom:6px;left:6px;font-size:9.8px">Thư viện mẫu (0)</span><?php endif; ?>
+                            <?php if (!empty($mi['_is_shared_library'])): ?><span class="ha-badge ha-badge--cyan" style="position:absolute;bottom:6px;left:6px;font-size:9.8px">Thư viện mẫu</span><?php endif; ?>
                         </div>
                         <div style="padding:8px;display:flex;gap:6px;flex-wrap:wrap">
                             <?php if (!$isP): ?>
@@ -1247,7 +1310,7 @@ body.adm-v2 .ha-rt-thumb {
     <?php endif; ?>
     <?php endif; ?>
 </div>
-<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+<script<?= function_exists('boCspNonceAttr') ? boCspNonceAttr() : (function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '') ?>>
 document.addEventListener('DOMContentLoaded', function () {
     var cpSel = document.getElementById('haModChildPolicy');
     var cpInp = document.getElementById('haModChild');
@@ -1268,6 +1331,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var bedTypeCatalog = <?= json_encode(array_map(static fn($bt) => [
         'id'    => (int)$bt['Ma_Loai_Giuong'],
+        'code'  => (string)($bt['Ma_Code'] ?? ''),
         'label' => (string)$bt['Ten_Tieng_Viet'],
         'cap'   => (int)$bt['Suc_Chua_Mac_Dinh'],
     ], $canonicalBedTypes), JSON_UNESCAPED_UNICODE) ?>;
@@ -1382,7 +1446,7 @@ document.addEventListener('DOMContentLoaded', function () {
         div.className = 'lp-bed-row';
 
         var optsHtml = bedTypeCatalog.map(function (b) {
-            return '<option value="' + b.id + '" data-cap="' + b.cap + '" data-label="' + b.label.replace(/"/g, '&quot;') + '">' + b.label + ' (' + b.cap + ' khách)</option>';
+            return '<option value="' + b.id + '" data-cap="' + b.cap + '" data-code="' + (b.code || '').replace(/"/g, '&quot;') + '" data-label="' + b.label.replace(/"/g, '&quot;') + '">' + b.label + ' (' + b.cap + ' khách)</option>';
         }).join('');
 
         div.innerHTML =
@@ -1424,9 +1488,98 @@ document.addEventListener('DOMContentLoaded', function () {
             updateRoomLivePreview();
         });
     }
+    function getEditorSelectedBedCodes() {
+        var codes = [];
+        var totalSingle = 0;
+        var rows = bedContainer ? bedContainer.querySelectorAll('.lp-bed-row') : [];
+        rows.forEach(function (row) {
+            var typSel = row.querySelector('.lp-bed-type');
+            var qtyInp = row.querySelector('.lp-bed-qty');
+            var opt = typSel && typSel.options[typSel.selectedIndex] ? typSel.options[typSel.selectedIndex] : null;
+            var code = opt ? (opt.getAttribute('data-code') || '').toUpperCase() : '';
+            var qty = parseInt(qtyInp ? qtyInp.value : '1', 10) || 1;
+            if (code && codes.indexOf(code) === -1) codes.push(code);
+            if (code === 'SINGLE') totalSingle += qty;
+        });
+        return { codes: codes, totalSingle: totalSingle };
+    }
+
+    function renderRoomLibraryPreview(selEl, boxId, imgId, titleId, metaId, noticeId, roomBedCodes, roomBedSummary) {
+        var box = document.getElementById(boxId);
+        if (!selEl || !box) return;
+        var opt = selEl.options[selEl.selectedIndex];
+        if (!opt || !selEl.value) {
+            box.style.display = 'none';
+            return;
+        }
+        var url = opt.getAttribute('data-url') || '';
+        var grpKey = opt.getAttribute('data-group') || '';
+        var grpLbl = opt.getAttribute('data-group-label') || '';
+        var bedHint = opt.getAttribute('data-bed-hint') || '';
+        var expectedRaw = opt.getAttribute('data-bed-codes') || '';
+        var expected = expectedRaw ? expectedRaw.split(',').filter(Boolean) : [];
+        var lic = opt.getAttribute('data-license') || '';
+        var author = opt.getAttribute('data-author') || '';
+        var dims = opt.getAttribute('data-dims') || '';
+
+        var imgEl = document.getElementById(imgId);
+        var titleEl = document.getElementById(titleId);
+        var metaEl = document.getElementById(metaId);
+        var noticeEl = document.getElementById(noticeId);
+
+        if (imgEl && url) imgEl.src = url;
+        if (titleEl) titleEl.textContent = opt.textContent.trim();
+        if (metaEl) {
+            metaEl.textContent = 'Ảnh chụp thật minh họa loại phòng (thư viện dùng chung · chưa xác thực thương mại) · ' + dims + 'px · ' + lic + (author ? (' · Tác giả: ' + author) : '');
+        }
+        if (noticeEl) {
+            var isMatch = true;
+            var msg = '';
+            if (grpKey === 'bathroom_standard') {
+                isMatch = false;
+                msg = 'Lưu ý tương thích: ' + bedHint;
+            } else if (expected.indexOf('*') !== -1 || !roomBedCodes || roomBedCodes.length === 0) {
+                isMatch = true;
+                msg = 'Gợi ý tương thích giường: ' + bedHint + (roomBedSummary ? (' (Phòng hiện tại: ' + roomBedSummary + ')') : '') + '.';
+            } else {
+                var overlap = roomBedCodes.some(function (c) { return expected.indexOf(c) !== -1; });
+                isMatch = overlap;
+                msg = overlap
+                    ? ('Khớp cấu hình giường: ảnh nhóm "' + grpLbl + '" tương thích với "' + (roomBedSummary || roomBedCodes.join(', ')) + '".')
+                    : ('Cảnh báo lệch giường: ảnh nhóm "' + grpLbl + '" (' + bedHint + ') có thể chưa khớp với cấu hình phòng hiện tại ("' + (roomBedSummary || roomBedCodes.join(', ')) + '"). Hãy chọn đúng nhóm giường!');
+            }
+            noticeEl.textContent = msg;
+            noticeEl.style.background = isMatch ? '#F0FDF4' : '#FFFBEB';
+            noticeEl.style.border = '1px solid ' + (isMatch ? '#BBF7D0' : '#FDE68A');
+            noticeEl.style.color = isMatch ? '#166534' : '#92400E';
+        }
+        box.style.display = 'flex';
+    }
+
+    function updateModalRoomLibPreview() {
+        if (!roomLibSel) return;
+        var st = getEditorSelectedBedCodes();
+        var sum = bedSumInp ? bedSumInp.value : '';
+        renderRoomLibraryPreview(roomLibSel, 'lpModRoomLibPreview', 'lpModRoomLibPreviewImg', 'lpModRoomLibPreviewTitle', 'lpModRoomLibPreviewMeta', 'lpModRoomLibBedNotice', st.codes, sum);
+    }
+
     if (roomLibSel && imgModeInp) {
         roomLibSel.addEventListener('change', function () {
             imgModeInp.value = roomLibSel.value ? 'room_library' : 'default_system';
+            updateModalRoomLibPreview();
+        });
+    }
+    if (bedContainer) {
+        bedContainer.addEventListener('change', updateModalRoomLibPreview);
+        bedContainer.addEventListener('input', updateModalRoomLibPreview);
+    }
+
+    var imgLibSel = document.getElementById('haRoomLibSelect');
+    if (imgLibSel) {
+        var rmCodes = (imgLibSel.getAttribute('data-room-bed-codes') || '').split(',').filter(Boolean);
+        var rmSum = imgLibSel.getAttribute('data-room-bed-summary') || '';
+        imgLibSel.addEventListener('change', function () {
+            renderRoomLibraryPreview(imgLibSel, 'haRoomLibPreview', 'haRoomLibPreviewImg', 'haRoomLibPreviewTitle', 'haRoomLibPreviewMeta', 'haRoomLibBedNotice', rmCodes, rmSum);
         });
     }
     [adultsInp, cpInp, totCapInp, nameInp, catSel, areaInp, extraSel, extraFeeInp, childAgeInp].forEach(function (el) {

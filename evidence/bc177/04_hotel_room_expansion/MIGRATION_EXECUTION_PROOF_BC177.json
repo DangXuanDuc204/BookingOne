@@ -1,0 +1,458 @@
+{
+    "proof_id": "MIGRATION_EXECUTION_PROOF_BC177",
+    "generated_by": "bc177-w2-db-rooms",
+    "database": "ql_datphongkhachsan",
+    "latest_run_at": "2026-12-07T15:45:18+07:00",
+    "total_runs_recorded": 2,
+    "idempotency_verified": true,
+    "baseline_before_bc177": {
+        "source": "evidence/bc176/02_room_bed_audit/MIGRATION_EXECUTION_PROOF_BC176.json#after_latest_run",
+        "base_tables": 79,
+        "views": 3,
+        "total_tables_and_views": 82,
+        "foreign_keys": 102,
+        "unique_indexes": 285,
+        "khachsan_total": 374,
+        "khachsan_public_total": 296,
+        "khachsan_public_active": 4,
+        "khachsan_public_reference": 292,
+        "khachsan_hidden_active_demo": 46,
+        "khachsan_public_estimated_coords": 20,
+        "khachsan_public_exact_coords": 276,
+        "khachsan_public_exact_coords_pct": 93.24,
+        "khachsan_public_roomed_hotels": 129,
+        "loai_phong_total": 563,
+        "loai_phong_by_trang_thai_mo_ban": {
+            "mo_ban": 12,
+            "tam_dung": 130,
+            "tham_khao": 327,
+            "cho_xac_minh": 94
+        },
+        "loai_phong_by_nguon_xac_minh": {
+            "qa_scenario": 142,
+            "illustrative_research": 327,
+            "legacy_unverified": 94
+        },
+        "loai_phong_giuong_count": 696,
+        "loai_phong_with_structured_beds": 560,
+        "loai_phong_tiennghi_count": 1338,
+        "phong_ton_total": 27914,
+        "gia_phong_total": 4534,
+        "danhgia_total": 120,
+        "commercial_verified_images": 0,
+        "loai_phong_image_rights_approved": 0,
+        "loyalty_tiers_active": 0
+    },
+    "after_latest_run": {
+        "base_tables": 79,
+        "views": 3,
+        "total_tables_and_views": 82,
+        "foreign_keys": 102,
+        "unique_indexes": 290,
+        "khachsan_total": 374,
+        "khachsan_public_total": 296,
+        "khachsan_public_active": 4,
+        "khachsan_public_reference": 292,
+        "khachsan_hidden_active_demo": 46,
+        "khachsan_public_estimated_coords": 11,
+        "khachsan_public_exact_coords": 285,
+        "khachsan_public_exact_coords_pct": 96.28,
+        "khachsan_public_roomed_hotels": 230,
+        "khachsan_new167_roomed_hotels": 101,
+        "khachsan_new167_empty_hotels": 66,
+        "loai_phong_total": 1126,
+        "loai_phong_new167_total": 563,
+        "loai_phong_by_trang_thai_mo_ban": {
+            "mo_ban": 12,
+            "tam_dung": 130,
+            "tham_khao": 901,
+            "cho_xac_minh": 83
+        },
+        "loai_phong_by_nguon_xac_minh": {
+            "verified_official": 607,
+            "qa_scenario": 142,
+            "illustrative_research": 294,
+            "legacy_unverified": 83
+        },
+        "loai_phong_by_hang_chuan": {
+            "Deluxe": 270,
+            "Suite": 237,
+            "Twin": 124,
+            "Family Suite": 79,
+            "Standard": 77,
+            "Superior": 58,
+            "Apartment": 53,
+            "Executive": 51,
+            "Triple": 47,
+            "Villa": 40,
+            "Family Room": 32,
+            "Studio": 27,
+            "Bungalow": 12,
+            "Double": 7,
+            "Connecting Room": 5,
+            "Quadruple": 4,
+            "Single": 3
+        },
+        "loai_phong_with_url_nguon": 607,
+        "loai_phong_with_gia_tham_khao_vnd": 57,
+        "loai_phong_with_null_max_adults": 431,
+        "loai_phong_with_missing_bed_text": 124,
+        "loai_phong_giuong_count": 1304,
+        "loai_phong_with_structured_beds": 1001,
+        "loai_phong_flexible_beds_count": 189,
+        "loai_phong_tiennghi_count": 3423,
+        "phong_ton_total": 27914,
+        "gia_phong_total": 4534,
+        "danhgia_total": 120,
+        "datphong_total": 139,
+        "commercial_verified_images": 0,
+        "loai_phong_image_rights_approved": 0,
+        "loyalty_tiers_active": 0,
+        "governance_v23_schema": {
+            "Phan_Loai_Phap_Y": true,
+            "Tac_Gia_Anh": true,
+            "Url_Trang_Nguon": true,
+            "Url_Tep_Goc": true,
+            "Bang_Chung_Camera_Exif": true,
+            "idx_qt_phan_loai_phap_y": true
+        },
+        "loai_phong_bc177_schema": {
+            "Url_Nguon_Thong_So": true,
+            "Ngay_Xac_Minh_Thong_So": true,
+            "Gia_Tham_Khao_VND": true,
+            "idx_lp_ks_status_adults_id": true,
+            "idx_lp_ks_ten_phong": true,
+            "idx_anhlp_lp_main_order": true,
+            "idx_ks_public_status_rank": true
+        },
+        "room_3_snapshot": {
+            "Ma_Loai_Phong": "3",
+            "Ma_Khach_San": "2",
+            "Ten_Loai_Phong": "Luxury Suite",
+            "Hang_Phong_Chuan": "Suite",
+            "Dien_Tich_M2": "55.00",
+            "So_Nguoi_Lon_Toi_Da": "3",
+            "So_Tre_Em_Toi_Da": "2",
+            "Tong_Suc_Chua_Toi_Da": "4",
+            "Loai_Giuong": "1 Giường King + 1 Sofa giường",
+            "So_Luong_Phong": "4",
+            "Trang_Thai": "active",
+            "Trang_Thai_Mo_Ban": "mo_ban",
+            "Nguon_Xac_Minh_Du_Lieu": "qa_scenario"
+        },
+        "lp_563_snapshot": {
+            "Ma_Loai_Phong": "563",
+            "Ten_Loai_Phong": "Three-Bedroom Villa",
+            "Trang_Thai_Mo_Ban": "cho_xac_minh",
+            "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+            "bed_rows": "0"
+        },
+        "w2_perf_01_explain": {
+            "loai_phong_hotel_rooms_order": {
+                "key": "idx_lp_ks_status_adults_id",
+                "type": "range",
+                "rows": 5,
+                "extra": "Using where",
+                "uses_filesort": false
+            },
+            "anh_loai_phong_main_thumb": {
+                "key": "idx_anhlp_lp_main_order",
+                "type": "ref",
+                "rows": 1,
+                "extra": "Using where",
+                "uses_filesort": false
+            },
+            "khachsan_public_default_rank": {
+                "key": "idx_ks_public_status_city",
+                "type": "ref",
+                "rows": 296,
+                "extra": "Using index condition; Using where; Using filesort",
+                "uses_filesort": true
+            }
+        }
+    },
+    "delta_summary": {
+        "base_tables_delta": 0,
+        "foreign_keys_delta": 0,
+        "unique_indexes_added": 5,
+        "public_estimated_coords_before": 20,
+        "public_estimated_coords_after": 11,
+        "public_estimated_coords_delta": -9,
+        "public_roomed_hotels_before": 129,
+        "public_roomed_hotels_after": 230,
+        "public_roomed_hotels_delta": 101,
+        "loai_phong_before": 563,
+        "loai_phong_after": 1126,
+        "loai_phong_added": 563,
+        "loai_phong_giuong_before": 696,
+        "loai_phong_giuong_after": 1304,
+        "loai_phong_giuong_delta": 608,
+        "loai_phong_tiennghi_before": 1338,
+        "loai_phong_tiennghi_after": 3423,
+        "loai_phong_tiennghi_added": 2085,
+        "phong_ton_delta": 0,
+        "gia_phong_delta": 0,
+        "danhgia_delta": 0
+    },
+    "invariants_and_grants": {
+        "all_passed": true,
+        "checks": {
+            "commercial_verified_images_eq_0": {
+                "pass": true,
+                "actual": 0,
+                "expected": 0
+            },
+            "loai_phong_image_rights_eq_0": {
+                "pass": true,
+                "actual": 0,
+                "expected": 0
+            },
+            "loyalty_tiers_active_eq_0": {
+                "pass": true,
+                "actual": 0,
+                "expected": 0
+            },
+            "hidden_active_demos_eq_46": {
+                "pass": true,
+                "actual": 46,
+                "expected": 46
+            },
+            "public_active_bookable_eq_4": {
+                "pass": true,
+                "actual": 4,
+                "expected": 4
+            },
+            "public_reference_hotels_eq_292": {
+                "pass": true,
+                "actual": 292,
+                "expected": 292
+            },
+            "estimated_coords_reduced_20_to_11": {
+                "pass": true,
+                "actual": 11,
+                "expected": 11
+            },
+            "upgraded_9_hotels_all_exact": {
+                "pass": true,
+                "actual": 9,
+                "expected": 9
+            },
+            "remaining_11_estimated_untouched": {
+                "pass": true,
+                "actual": 11,
+                "expected": 11
+            },
+            "loai_phong_total_eq_1126": {
+                "pass": true,
+                "actual": 1126,
+                "expected": 1126
+            },
+            "new_167_rooms_eq_563": {
+                "pass": true,
+                "actual": 563,
+                "expected": 563
+            },
+            "public_roomed_hotels_129_to_230": {
+                "pass": true,
+                "actual": 230,
+                "expected": 230
+            },
+            "new_167_roomed_hotels_eq_101": {
+                "pass": true,
+                "actual": 101,
+                "expected": 101
+            },
+            "new_563_strictly_tham_khao_zero_stock_verified": {
+                "pass": true,
+                "actual": 0,
+                "expected": 0
+            },
+            "new_563_zero_fake_phong_ton": {
+                "pass": true,
+                "actual": 0,
+                "expected": 0
+            },
+            "new_563_zero_fake_gia_phong": {
+                "pass": true,
+                "actual": 0,
+                "expected": 0
+            },
+            "new_167_zero_auto_opened_hotels": {
+                "pass": true,
+                "actual": 0,
+                "expected": 0
+            },
+            "new_167_zero_fake_reviews": {
+                "pass": true,
+                "actual": 0,
+                "expected": 0
+            },
+            "new_563_official_ref_price_eq_57": {
+                "pass": true,
+                "actual": 57,
+                "expected": 57
+            },
+            "new_563_with_structured_beds_eq_439": {
+                "pass": true,
+                "actual": 439,
+                "expected": 439
+            },
+            "new_563_missing_beds_honest_eq_124": {
+                "pass": true,
+                "actual": 124,
+                "expected": 124
+            },
+            "legacy_44_all_verified_official_tham_khao": {
+                "pass": true,
+                "actual": 44,
+                "expected": 44
+            },
+            "legacy_26_unverified_kept_cho_xac_minh": {
+                "pass": true,
+                "actual": 26,
+                "expected": 26
+            },
+            "lp_563_zero_fabricated_beds": {
+                "pass": true,
+                "actual": 0,
+                "expected": 0
+            },
+            "room_3_luxury_suite_untouched": {
+                "pass": true,
+                "actual": true,
+                "expected": true
+            },
+            "governance_v23_schema_complete": {
+                "pass": true,
+                "actual": true,
+                "expected": true
+            },
+            "bookingone_ai_ro_strictly_readonly": {
+                "pass": true,
+                "actual": "READ_ONLY",
+                "expected": "READ_ONLY"
+            }
+        },
+        "bookingone_app_grants": [
+            "GRANT USAGE ON *.* TO `bookingone_app`@`localhost` IDENTIFIED BY PASSWORD '<REDACTED>'",
+            "GRANT SELECT, INSERT, UPDATE, DELETE, LOCK TABLES, EXECUTE, SHOW VIEW ON `ql_datphongkhachsan`.* TO `bookingone_app`@`localhost`",
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON `ql_datphongkhachsan`.`loai_phong_giuong` TO `bookingone_app`@`localhost`",
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON `ql_datphongkhachsan`.`dia_danh_du_lich` TO `bookingone_app`@`localhost`",
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON `ql_datphongkhachsan`.`loai_giuong_chuan` TO `bookingone_app`@`localhost`"
+        ],
+        "bookingone_ai_ro_grants": [
+            "GRANT USAGE ON *.* TO `bookingone_ai_ro`@`localhost` IDENTIFIED BY PASSWORD '<REDACTED>'",
+            "GRANT SELECT, SHOW VIEW ON `ql_datphongkhachsan`.* TO `bookingone_ai_ro`@`localhost`",
+            "GRANT SELECT ON `ql_datphongkhachsan`.`phong_ton` TO `bookingone_ai_ro`@`localhost`",
+            "GRANT SELECT ON `ql_datphongkhachsan`.`gia_phong` TO `bookingone_ai_ro`@`localhost`",
+            "GRANT SELECT ON `ql_datphongkhachsan`.`tinh_thanh` TO `bookingone_ai_ro`@`localhost`",
+            "GRANT SELECT ON `ql_datphongkhachsan`.`khachsan` TO `bookingone_ai_ro`@`localhost`",
+            "GRANT SELECT ON `ql_datphongkhachsan`.`loai_phong` TO `bookingone_ai_ro`@`localhost`",
+            "GRANT SELECT ON `ql_datphongkhachsan`.`dia_danh_du_lich` TO `bookingone_ai_ro`@`localhost`",
+            "GRANT SELECT ON `ql_datphongkhachsan`.`loai_phong_giuong` TO `bookingone_ai_ro`@`localhost`",
+            "GRANT SELECT ON `ql_datphongkhachsan`.`loai_giuong_chuan` TO `bookingone_ai_ro`@`localhost`"
+        ]
+    },
+    "runs": [
+        {
+            "run_number": 1,
+            "started_at": "2026-12-07T15:45:17+07:00",
+            "completed_at": "2026-12-07T15:45:18+07:00",
+            "errors_count": 0,
+            "total_mutations": 5,
+            "sql_migration": {
+                "file": "bc177_01_room_expansion_and_legacy_fixes.sql",
+                "sha256": "8be89ce76a4f8d6dd1894162efdfb990e479117784850dee4246b8240f7e884b",
+                "statements_run": 76,
+                "ddl_applied": 0,
+                "dml_rows_changed": 0,
+                "skip_notes_count": 13,
+                "skip_notes": [
+                    "SKIP: QUAN_TRI_BAN_QUYEN_ANH.Phan_Loai_Phap_Y already exists",
+                    "SKIP: QUAN_TRI_BAN_QUYEN_ANH.Tac_Gia_Anh already exists",
+                    "SKIP: QUAN_TRI_BAN_QUYEN_ANH.Url_Trang_Nguon already exists",
+                    "SKIP: QUAN_TRI_BAN_QUYEN_ANH.Url_Tep_Goc already exists",
+                    "SKIP: QUAN_TRI_BAN_QUYEN_ANH.Bang_Chung_Camera_Exif already exists",
+                    "SKIP: idx_qt_phan_loai_phap_y already exists",
+                    "SKIP: LOAI_PHONG.Url_Nguon_Thong_So already exists",
+                    "SKIP: LOAI_PHONG.Ngay_Xac_Minh_Thong_So already exists",
+                    "SKIP: LOAI_PHONG.Gia_Tham_Khao_VND already exists",
+                    "SKIP: idx_lp_ks_status_adults_id already exists",
+                    "SKIP: idx_lp_ks_ten_phong already exists",
+                    "SKIP: idx_anhlp_lp_main_order already exists",
+                    "SKIP: idx_ks_public_status_rank already exists"
+                ],
+                "status_marker": "bc177_01_room_expansion_and_legacy_fixes_done"
+            },
+            "legacy_44_summary": {
+                "verified_fixes_total": 44,
+                "future_bookings_asserted": 0,
+                "lp_row_mutations": 5,
+                "bed_row_mutations": 0,
+                "upgraded_cho_xac_minh_to_tk": 0,
+                "downgraded_unverified_to_cho": 5
+            },
+            "new_563_rooms_summary": {
+                "total_new_hotels": 167,
+                "hotels_with_verified_rooms": 101,
+                "hotels_honestly_empty": 66,
+                "total_verified_rooms": 563,
+                "rooms_inserted": 0,
+                "rooms_existing_dedup": 563,
+                "rooms_updated": 0,
+                "bed_row_mutations": 0,
+                "amenities_rows_inserted": 0
+            }
+        },
+        {
+            "run_number": 2,
+            "started_at": "2026-12-07T15:45:18+07:00",
+            "completed_at": "2026-12-07T15:45:18+07:00",
+            "errors_count": 0,
+            "total_mutations": 0,
+            "sql_migration": {
+                "file": "bc177_01_room_expansion_and_legacy_fixes.sql",
+                "sha256": "8be89ce76a4f8d6dd1894162efdfb990e479117784850dee4246b8240f7e884b",
+                "statements_run": 76,
+                "ddl_applied": 0,
+                "dml_rows_changed": 0,
+                "skip_notes_count": 13,
+                "skip_notes": [
+                    "SKIP: QUAN_TRI_BAN_QUYEN_ANH.Phan_Loai_Phap_Y already exists",
+                    "SKIP: QUAN_TRI_BAN_QUYEN_ANH.Tac_Gia_Anh already exists",
+                    "SKIP: QUAN_TRI_BAN_QUYEN_ANH.Url_Trang_Nguon already exists",
+                    "SKIP: QUAN_TRI_BAN_QUYEN_ANH.Url_Tep_Goc already exists",
+                    "SKIP: QUAN_TRI_BAN_QUYEN_ANH.Bang_Chung_Camera_Exif already exists",
+                    "SKIP: idx_qt_phan_loai_phap_y already exists",
+                    "SKIP: LOAI_PHONG.Url_Nguon_Thong_So already exists",
+                    "SKIP: LOAI_PHONG.Ngay_Xac_Minh_Thong_So already exists",
+                    "SKIP: LOAI_PHONG.Gia_Tham_Khao_VND already exists",
+                    "SKIP: idx_lp_ks_status_adults_id already exists",
+                    "SKIP: idx_lp_ks_ten_phong already exists",
+                    "SKIP: idx_anhlp_lp_main_order already exists",
+                    "SKIP: idx_ks_public_status_rank already exists"
+                ],
+                "status_marker": "bc177_01_room_expansion_and_legacy_fixes_done"
+            },
+            "legacy_44_summary": {
+                "verified_fixes_total": 44,
+                "future_bookings_asserted": 0,
+                "lp_row_mutations": 0,
+                "bed_row_mutations": 0,
+                "upgraded_cho_xac_minh_to_tk": 0,
+                "downgraded_unverified_to_cho": 0
+            },
+            "new_563_rooms_summary": {
+                "total_new_hotels": 167,
+                "hotels_with_verified_rooms": 101,
+                "hotels_honestly_empty": 66,
+                "total_verified_rooms": 563,
+                "rooms_inserted": 0,
+                "rooms_existing_dedup": 563,
+                "rooms_updated": 0,
+                "bed_row_mutations": 0,
+                "amenities_rows_inserted": 0
+            }
+        }
+    ]
+}

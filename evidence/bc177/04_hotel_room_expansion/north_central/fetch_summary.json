@@ -1,0 +1,4295 @@
+[
+  {
+    "Ma_Khach_San": 434,
+    "Ten_Khach_San": "Hotel de l'Opera Hanoi",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://hoteldelopera.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 6,
+    "total_bed_hits": 96,
+    "pages_fetched": [
+      {
+        "url": "https://hoteldelopera.com/",
+        "title": "Hotel de l'Opera Hanoi - MGallery - Hotel Overview",
+        "text_len": 6685,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://hoteldelopera.com/rooms-suites/",
+        "title": "Hotel de l'Opera Hanoi - MGallery - Rooms & Suites",
+        "text_len": 4731,
+        "sqm_hits": 3,
+        "bed_hits": 15
+      },
+      {
+        "url": "https://hoteldelopera.com/rooms-suites/deluxe-room-king-or-twin-bed/",
+        "title": "Hotel de l'Opera Hanoi - MGallery - Deluxe Room (King or Twin Bed)",
+        "text_len": 3849,
+        "sqm_hits": 0,
+        "bed_hits": 20
+      },
+      {
+        "url": "https://hoteldelopera.com/rooms-suites/grand-deluxe-room/",
+        "title": "Hotel de l'Opera Hanoi - MGallery - Grand Deluxe Room",
+        "text_len": 3774,
+        "sqm_hits": 0,
+        "bed_hits": 9
+      },
+      {
+        "url": "https://hoteldelopera.com/rooms-suites/suite-twin/",
+        "title": "Hotel de l'Opera Hanoi - MGallery - Suite Twin",
+        "text_len": 3734,
+        "sqm_hits": 0,
+        "bed_hits": 12
+      },
+      {
+        "url": "https://hoteldelopera.com/rooms-suites/suite-king/",
+        "title": "Hotel de l'Opera Hanoi - MGallery - Suite King",
+        "text_len": 3445,
+        "sqm_hits": 0,
+        "bed_hits": 12
+      },
+      {
+        "url": "https://hoteldelopera.com/rooms-suites/junior-suite-opera-house-view/",
+        "title": "Hotel de l'Opera Hanoi - MGallery - Junior Suite - Opera House View",
+        "text_len": 3533,
+        "sqm_hits": 1,
+        "bed_hits": 7
+      },
+      {
+        "url": "https://hoteldelopera.com/rooms-suites/lopera-suite-opera-house-view/",
+        "title": "Hotel de l'Opera Hanoi - MGallery - L’Opera Suite - Opera House View",
+        "text_len": 3546,
+        "sqm_hits": 1,
+        "bed_hits": 7
+      },
+      {
+        "url": "https://hoteldelopera.com/rooms-suites/executive-suite-opera-house-view-with-balcony/",
+        "title": "Hotel de l'Opera Hanoi - MGallery - Executive Suite - Opera House View with Balcony",
+        "text_len": 3612,
+        "sqm_hits": 1,
+        "bed_hits": 7
+      },
+      {
+        "url": "https://hoteldelopera.com/rooms-suites/executive-room/",
+        "title": "Hotel de l'Opera Hanoi - MGallery - Executive Room",
+        "text_len": 3472,
+        "sqm_hits": 0,
+        "bed_hits": 7
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 435,
+    "Ten_Khach_San": "Hilton Garden Inn Hanoi",
+    "region_group": "Hà Nội",
+    "status": "official_site_blocked",
+    "official_url": "https://www.hilton.com/en/hotels/hanopgi-hilton-garden-inn-hanoi/",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 436,
+    "Ten_Khach_San": "Hyatt Centric Hanoi Centre",
+    "region_group": "Hà Nội",
+    "status": "official_site_blocked",
+    "official_url": "https://www.hyatt.com/hyatt-centric/en-US/hanct-hyatt-centric-hanoi-centre",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 437,
+    "Ten_Khach_San": "Tru by Hilton Hanoi Station",
+    "region_group": "Hà Nội",
+    "status": "official_site_blocked",
+    "official_url": "https://www.hilton.com/en/hotels/handsru-tru-hanoi-station/",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 438,
+    "Ten_Khach_San": "Hotel du Parc Hanoi",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://hotelduparchanoi.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 9,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "https://hotelduparchanoi.com/",
+        "title": "HÔTEL du PARC HANOÏ - A comfortable space beside the park",
+        "text_len": 3874,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://hotelduparchanoi.com/room/",
+        "title": "ACCOMMODATIONS | HÔTEL du PARC HANOÏ",
+        "text_len": 2288,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://hotelduparchanoi.com/room/deluxe/",
+        "title": "DELUXE | HÔTEL du PARC HANOÏ",
+        "text_len": 2394,
+        "sqm_hits": 1,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://hotelduparchanoi.com/room/grand-deluxe/",
+        "title": "GRAND DELUXE | HÔTEL du PARC HANOÏ",
+        "text_len": 2447,
+        "sqm_hits": 1,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://hotelduparchanoi.com/room/premier-quad/",
+        "title": "PREMIER QUAD | HÔTEL du PARC HANOÏ",
+        "text_len": 2493,
+        "sqm_hits": 1,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://hotelduparchanoi.com/room/executive/",
+        "title": "EXECUTIVE | HÔTEL du PARC HANOÏ",
+        "text_len": 2807,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://hotelduparchanoi.com/room/parkview-executive/",
+        "title": "PARK VIEW EXECUTIVE | HÔTEL du PARC HANOÏ",
+        "text_len": 2718,
+        "sqm_hits": 1,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://hotelduparchanoi.com/room/executive-suite/",
+        "title": "EXECUTIVE SUITE | HÔTEL du PARC HANOÏ",
+        "text_len": 2701,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://hotelduparchanoi.com/room/presidental-suite/",
+        "title": "PRESIDENTIAL SUITE | HÔTEL du PARC HANOÏ",
+        "text_len": 2591,
+        "sqm_hits": 1,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://hotelduparchanoi.com/room/long-stay/",
+        "title": "LONG STAY | HÔTEL du PARC HANOÏ",
+        "text_len": 2026,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 439,
+    "Ten_Khach_San": "Somerset Grand Hanoi",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://www.discoverasr.com/en/somerset-serviced-residence/vietnam/somerset-grand-hanoi",
+    "pages_count": 10,
+    "total_sqm_hits": 20,
+    "total_bed_hits": 3,
+    "pages_fetched": [
+      {
+        "url": "https://www.discoverasr.com/en/somerset-serviced-residence/vietnam/somerset-grand-hanoi",
+        "title": "Serviced Apartments Hotel in Hanoi | Somerset Grand Hanoi",
+        "text_len": 12599,
+        "sqm_hits": 10
+      },
+      {
+        "url": "https://www.discoverasr.com/en/somerset-serviced-residence/vietnam/somerset-grand-hanoi/apartment",
+        "title": "Hotel Accommodation Hanoi | Somerset Grand Hanoi Apartments",
+        "text_len": 7079,
+        "sqm_hits": 10,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://www.discoverasr.com/en/somerset-serviced-residence/vietnam/somerset-grand-hanoi/1-bedroom-deluxe",
+        "title": "Hanoi Furnished Apartments | 1 Bedroom, Somerset Grand Hanoi",
+        "text_len": 4965,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.discoverasr.com/en/somerset-serviced-residence/vietnam/somerset-grand-hanoi/1-bedroom-executive",
+        "title": "1 Bedroom Apartment in Hanoi | Somerset Grand Hanoi",
+        "text_len": 4959,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.discoverasr.com/en/somerset-serviced-residence/vietnam/somerset-grand-hanoi/1-bedroom-premier-twin",
+        "title": "1-Bedroom Premier Twin | Somerset Grand Hanoi | English",
+        "text_len": 4966,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.discoverasr.com/en/somerset-serviced-residence/vietnam/somerset-grand-hanoi/2-bedroom-deluxe",
+        "title": "Hanoi Serviced Apartment | 2 Bedroom, Somerset Grand Hanoi",
+        "text_len": 4963,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.discoverasr.com/en/somerset-serviced-residence/vietnam/somerset-grand-hanoi/2-bedroom-executive",
+        "title": "Hanoi Family Hotel | 2-Bedroom | Somerset Grand Hanoi",
+        "text_len": 4961,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.discoverasr.com/en/somerset-serviced-residence/vietnam/somerset-grand-hanoi/2-bedroom-premier",
+        "title": "Apartments Hanoi Old Quarter | Somerset Grand Hanoi",
+        "text_len": 4957,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.discoverasr.com/en/somerset-serviced-residence/vietnam/somerset-grand-hanoi/3-bedroom-deluxe",
+        "title": "Long Term Apartment in Hanoi | Somerset Grand Hanoi",
+        "text_len": 4956,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.discoverasr.com/en/somerset-serviced-residence/vietnam/somerset-grand-hanoi/3-bedroom-executive",
+        "title": "Hotel Near Hoan Kiem Lake | 3-Bedroom | Somerset Grand Hanoi",
+        "text_len": 4968,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 440,
+    "Ten_Khach_San": "Khách sạn Mercure Hanoi La Gare",
+    "region_group": "Hà Nội",
+    "status": "http_404",
+    "official_url": "https://all.accor.com/hotel/6984/index.en.shtml",
+    "http_status": 404,
+    "error": null,
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 441,
+    "Ten_Khach_San": "Apricot Hotel",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://apricothotels.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 19,
+    "total_bed_hits": 20,
+    "pages_fetched": [
+      {
+        "url": "https://apricothotels.com/",
+        "title": "Luxury Art Boutique Five Star Hotel in Hanoi – Apricot Hotel – Luxury Art Boutique Five Star Hotel in Hanoi",
+        "text_len": 4631,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://apricothotels.com/apricot-rooms",
+        "title": "Apricot’s Rooms – Luxury Art Boutique Five Star Hotel in Hanoi – Apricot Hotel",
+        "text_len": 3041,
+        "sqm_hits": 10,
+        "bed_hits": 11
+      },
+      {
+        "url": "https://apricothotels.com/room/masterpiece-garden",
+        "title": "MASTERPIECE GARDEN – Luxury Art Boutique Five Star Hotel in Hanoi – Apricot Hotel",
+        "text_len": 2362,
+        "sqm_hits": 1,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://apricothotels.com/room/masterpiece",
+        "title": "MASTERPIECE – Luxury Art Boutique Five Star Hotel in Hanoi – Apricot Hotel",
+        "text_len": 2233,
+        "sqm_hits": 1,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://apricothotels.com/room/canvas-garden",
+        "title": "CANVAS GARDEN – Luxury Art Boutique Five Star Hotel in Hanoi – Apricot Hotel",
+        "text_len": 2118,
+        "sqm_hits": 1,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://apricothotels.com/room/canvas-lake-view",
+        "title": "CANVAS LAKE VIEW – Luxury Art Boutique Five Star Hotel in Hanoi – Apricot Hotel",
+        "text_len": 2111,
+        "sqm_hits": 1,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://apricothotels.com/room/canvas",
+        "title": "CANVAS – Luxury Art Boutique Five Star Hotel in Hanoi – Apricot Hotel",
+        "text_len": 2136,
+        "sqm_hits": 1,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://apricothotels.com/room/studio",
+        "title": "STUDIO – Luxury Art Boutique Five Star Hotel in Hanoi – Apricot Hotel",
+        "text_len": 2213,
+        "sqm_hits": 2,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://apricothotels.com/room/junior-studio-2",
+        "title": "JUNIOR STUDIO – Luxury Art Boutique Five Star Hotel in Hanoi – Apricot Hotel",
+        "text_len": 2236,
+        "sqm_hits": 1,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://apricothotels.com/room/sketch",
+        "title": "SKETCH – Luxury Art Boutique Five Star Hotel in Hanoi – Apricot Hotel",
+        "text_len": 2142,
+        "sqm_hits": 1,
+        "bed_hits": 2
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 442,
+    "Ten_Khach_San": "Khách Sạn La Siesta Trendy",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://lasiestahotels.com/trendy/",
+    "pages_count": 5,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "https://lasiestahotels.com/trendy/",
+        "title": "La Siesta Hotels",
+        "text_len": 5221,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://lasiestahotels.com/rooms/",
+        "title": "La Siesta Hotels",
+        "text_len": 5221,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://lasiestahotels.com/accommodation/",
+        "title": "La Siesta Hotels",
+        "text_len": 5221,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://lasiestahotels.com/rooms-suites/",
+        "title": "La Siesta Hotels",
+        "text_len": 5221,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://lasiestahotels.com/phong-nghi/",
+        "title": "La Siesta Hotels",
+        "text_len": 5221,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 443,
+    "Ten_Khach_San": "Silk Path Hotel Hanoi",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://silkpathhotel.com/",
+    "pages_count": 6,
+    "total_sqm_hits": 40,
+    "total_bed_hits": 75,
+    "pages_fetched": [
+      {
+        "url": "https://silkpathhotel.com/",
+        "title": "Silk Path Hotels & Resorts | Top Hotels in Vietnam’s Heritage Destinations",
+        "text_len": 25324,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://silkpathhotel.com/accommodation/",
+        "title": "Silk Path Grand Sapa | Top Mountain View Rooms in Sapa",
+        "text_len": 7536,
+        "sqm_hits": 12,
+        "bed_hits": 18
+      },
+      {
+        "url": "https://silkpathhotel.com/accommondationhanoi/",
+        "title": "Silk Path Hotel Hanoi | Hotel Rooms with Old Quarter Views",
+        "text_len": 4731,
+        "sqm_hits": 7,
+        "bed_hits": 12
+      },
+      {
+        "url": "https://silkpathhotel.com/slphueaccommonation/",
+        "title": "Silk Path Grand Hue | Rooms & Suites | 5* hotel in Hue Vietnam",
+        "text_len": 6082,
+        "sqm_hits": 9,
+        "bed_hits": 16
+      },
+      {
+        "url": "https://silkpathhotel.com/journalhanoiboutique/",
+        "title": "Things to do in Hanoi, Vietnam | Silk Path Travel Guide",
+        "text_len": 9230,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://silkpathhotel.com/vi/accommodation/",
+        "title": "Silk Path Grand Sapa | Phòng nghỉ",
+        "text_len": 7571,
+        "sqm_hits": 12,
+        "bed_hits": 29
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 444,
+    "Ten_Khach_San": "Khách Sạn Hanoi Serenity Diamond",
+    "region_group": "Hà Nội",
+    "status": "official_site_unreachable",
+    "official_url": "https://www.serenitydiamondhotel.com/",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 445,
+    "Ten_Khach_San": "GM Premium Hotel",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://gmpremiumhotel.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 95,
+    "total_bed_hits": 199,
+    "pages_fetched": [
+      {
+        "url": "https://gmpremiumhotel.com/",
+        "title": "GM Premium Hotel Hanoi - Official Site - The Best Hotel in Hanoi",
+        "text_len": 10980,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://gmpremiumhotel.com/rooms-suites",
+        "title": "Rooms & Suites | GM Premium Hotel",
+        "text_len": 10761,
+        "sqm_hits": 18,
+        "bed_hits": 24
+      },
+      {
+        "url": "https://gmpremiumhotel.com/rooms-suites/junior-balcony-double-twin-room",
+        "title": "Junior Balcony Double/Twin Room | GM Premium Hotel",
+        "text_len": 9191,
+        "sqm_hits": 10,
+        "bed_hits": 27
+      },
+      {
+        "url": "https://gmpremiumhotel.com/rooms-suites/deluxe-window-double-twin-room",
+        "title": "Deluxe Window Double/Twin Room | GM Premium Hotel",
+        "text_len": 9074,
+        "sqm_hits": 10,
+        "bed_hits": 28
+      },
+      {
+        "url": "https://gmpremiumhotel.com/rooms-suites/family-connecting-room",
+        "title": "Family Connecting Room | GM Premium Hotel",
+        "text_len": 9020,
+        "sqm_hits": 9,
+        "bed_hits": 23
+      },
+      {
+        "url": "https://gmpremiumhotel.com/rooms-suites/city-view-room",
+        "title": "City View Balcony Room | GM Premium Hotel",
+        "text_len": 8689,
+        "sqm_hits": 9,
+        "bed_hits": 19
+      },
+      {
+        "url": "https://gmpremiumhotel.com/rooms-suites/honeymoon-city-view-room",
+        "title": "Honeymoon City View Room | GM Premium Hotel",
+        "text_len": 8975,
+        "sqm_hits": 10,
+        "bed_hits": 19
+      },
+      {
+        "url": "https://gmpremiumhotel.com/rooms-suites/terrace-suite-city-view",
+        "title": "Terrace Suite City View | GM Premium Hotel",
+        "text_len": 8795,
+        "sqm_hits": 9,
+        "bed_hits": 18
+      },
+      {
+        "url": "https://gmpremiumhotel.com/rooms-suites/gm-premium-suite",
+        "title": "GM Premium Suite | GM Premium Hotel",
+        "text_len": 8801,
+        "sqm_hits": 10,
+        "bed_hits": 19
+      },
+      {
+        "url": "https://gmpremiumhotel.com/rooms-suites/family-suite",
+        "title": "Family Suite | GM Premium Hotel",
+        "text_len": 9187,
+        "sqm_hits": 10,
+        "bed_hits": 22
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 446,
+    "Ten_Khach_San": "Sheraton Hanoi Hotel",
+    "region_group": "Hà Nội",
+    "status": "official_site_blocked",
+    "official_url": "https://www.marriott.com/en-us/hotels/hanhs-sheraton-hanoi-hotel/overview/",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 447,
+    "Ten_Khach_San": "L7 Hotels by Lotte West Lake Hanoi",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://www.lottehotel.com/westlakehanoi-l7/en",
+    "pages_count": 1,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "https://www.lottehotel.com/westlakehanoi-l7/en",
+        "title": "LOTTE HOTELS & RESORTS",
+        "text_len": 33,
+        "sqm_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 448,
+    "Ten_Khach_San": "Pan Pacific Hanoi",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://www.panpacific.com/en/hotels-and-resorts/pp-hanoi.html",
+    "pages_count": 10,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 2,
+    "pages_fetched": [
+      {
+        "url": "https://www.panpacific.com/en/hotels-and-resorts/pp-hanoi.html",
+        "title": "Hanoi Hotel | Official Site of Pan Pacific Hanoi | Luxury Hotels",
+        "text_len": 27021,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://www.panpacific.com/en/hotels-and-resorts/pp-whistler-village-centre.html",
+        "title": "Whistler Village Hotel | Pan Pacific Whistler Village Centre Official Site",
+        "text_len": 26342,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.panpacific.com/en/serviced-suites/pp-ss-ningbo.html",
+        "title": "Ningbo luxury Hotel | Pan Pacific Serviced Suites Ningbo",
+        "text_len": 24776,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.panpacific.com/en/serviced-suites/pr-ss-jakarta.html",
+        "title": "Service Apartment Jakarta | PARKROYAL Serviced Suites Jakarta",
+        "text_len": 20736,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.panpacific.com/en/serviced-suites/pp-ss-nairobi.html",
+        "title": "Serviced Apartments Nairobi | Pan Pacific Serviced Suites Nairobi",
+        "text_len": 20950,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.panpacific.com/en/serviced-suites/pp-ss-kuala-lumpur.html",
+        "title": "Kuala Lumpur Serviced Apartments | Pan Pacific Serviced Suites Kuala Lumpur",
+        "text_len": 27861,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.panpacific.com/en/serviced-suites/pr-ss-kuala-lumpur.html",
+        "title": "Serviced Apartment KL | PARKROYAL Serviced Suites Kuala Lumpur",
+        "text_len": 21231,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.panpacific.com/en/serviced-suites/pp-ss-beach-road.html",
+        "title": "Best Serviced Apartments Singapore | Pan Pacific Serviced Suites Beach Road",
+        "text_len": 25447,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.panpacific.com/en/serviced-suites/pp-ss-orchard.html",
+        "title": "Apartment Hotel Singapore | Pan Pacific Serviced Suites Orchard, Singapore",
+        "text_len": 25008,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.panpacific.com/en/serviced-suites/pr-ss-singapore.html",
+        "title": "Serviced‌ ‌Apartments‌ ‌Singapore‌ ‌|‌ ‌PARKROYAL‌ ‌Serviced‌ ‌Suites‌ ‌",
+        "text_len": 21407,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 449,
+    "Ten_Khach_San": "Khách sạn Fraser Suites Hà Nội",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://www.frasershospitality.com/vi/vietnam/hanoi/fraser-suites-hanoi/",
+    "pages_count": 10,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 14,
+    "pages_fetched": [
+      {
+        "url": "https://www.frasershospitality.com/vi/vietnam/hanoi/fraser-suites-hanoi/",
+        "title": "Căn hộ dịch vụ và khách sạn cao cấp tại Hà Nội | Fraser Suites Hà Nội",
+        "text_len": 8104,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://www.frasershospitality.com/vi/vietnam/hanoi/fraser-suites-hanoi/accommodation/",
+        "title": "Căn hộ dịch vụ cho thuê tại Hà Nội | Fraser Suites Hà Nội",
+        "text_len": 4528,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.frasershospitality.com/vi/vietnam/hanoi/fraser-suites-hanoi/accommodation/studio/",
+        "title": "Căn hộ dịch vụ Studio tại Hà Nội | Fraser Suites Hà Nội",
+        "text_len": 4120,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.frasershospitality.com/vi/vietnam/hanoi/fraser-suites-hanoi/accommodation/studio-executive/",
+        "title": "Căn hộ dịch vụ Studio tại Hà Nội | Fraser Suites Hà Nội",
+        "text_len": 4039,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.frasershospitality.com/vi/vietnam/hanoi/fraser-suites-hanoi/accommodation/one-bedroom-deluxe/",
+        "title": "Căn hộ một phòng ngủ trang bị sẵn nội thất cho thuê tại Hà Nội | Fraser Suites Hà Nội",
+        "text_len": 4125,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.frasershospitality.com/vi/vietnam/hanoi/fraser-suites-hanoi/accommodation/one-bedroom-executive/",
+        "title": "Căn hộ một phòng ngủ có gian bếp nhỏ | Fraser Suites Hà Nội",
+        "text_len": 4143,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.frasershospitality.com/vi/vietnam/hanoi/fraser-suites-hanoi/accommodation/two-bedroom-deluxe/",
+        "title": "Căn hộ hai phòng ngủ cho thuê Hà Nội | Fraser Suites Hà Nội",
+        "text_len": 4144,
+        "sqm_hits": 0,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://www.frasershospitality.com/vi/vietnam/hanoi/fraser-suites-hanoi/accommodation/two-bedroom-executive/",
+        "title": "Căn hộ dịch vụ hai phòng ngủ Executive tại Hà Nội | Fraser Suites Hà Nội",
+        "text_len": 4133,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.frasershospitality.com/vi/vietnam/hanoi/fraser-suites-hanoi/accommodation/three-bedroom-deluxe/",
+        "title": "Căn hộ dịch vụ dành cho gia đình tại Hà Nội | Fraser Suites Hà Nội",
+        "text_len": 4569,
+        "sqm_hits": 0,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://www.frasershospitality.com/vi/vietnam/hanoi/fraser-suites-hanoi/accommodation/three-bedroom-executive/",
+        "title": "Căn hộ dịch vụ dành cho gia đình tại Hà Nội | Fraser Suites Hà Nội",
+        "text_len": 4543,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 450,
+    "Ten_Khach_San": "Oakwood Residence Hanoi",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://www.discoverasr.com/en/oakwood",
+    "pages_count": 1,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "https://www.discoverasr.com/en/oakwood",
+        "title": "Oakwood | Hotels and Apartments | DiscoverAsr",
+        "text_len": 45,
+        "sqm_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 451,
+    "Ten_Khach_San": "The Hanoi Club Hotel & Residences",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://www.thehanoiclub.com/",
+    "pages_count": 9,
+    "total_sqm_hits": 4,
+    "total_bed_hits": 40,
+    "pages_fetched": [
+      {
+        "url": "https://www.thehanoiclub.com/",
+        "title": "The Hanoi Club – Hotel & Residences",
+        "text_len": 3452,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://www.thehanoiclub.com/residences/",
+        "title": "RESIDENCES – The Hanoi Club",
+        "text_len": 3154,
+        "sqm_hits": 0,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://www.thehanoiclub.com/hotel-residences/",
+        "title": "Hotel & Residences – The Hanoi Club",
+        "text_len": 2692,
+        "sqm_hits": 0,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://www.thehanoiclub.com/apartment-one-bed-room/",
+        "title": "Apartment One Bed Room – The Hanoi Club",
+        "text_len": 1650,
+        "sqm_hits": 1,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://www.thehanoiclub.com/apartment-two-bed-rooms/",
+        "title": "Apartment Two Bed Rooms – The Hanoi Club",
+        "text_len": 1653,
+        "sqm_hits": 1,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://www.thehanoiclub.com/apartment-three-bed-rooms/",
+        "title": "Apartment Three Bed Rooms – The Hanoi Club",
+        "text_len": 1658,
+        "sqm_hits": 1,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://www.thehanoiclub.com/residences/?lang=ja",
+        "title": "RESIDENCES – The Hanoi Club",
+        "text_len": 3036,
+        "sqm_hits": 0,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://www.thehanoiclub.com/hotel-residences/?lang=ja",
+        "title": "Hotel & Residences – The Hanoi Club",
+        "text_len": 2574,
+        "sqm_hits": 0,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://www.thehanoiclub.com/apartment-one-bed-room/?lang=ja",
+        "title": "Apartment One Bed Room – The Hanoi Club",
+        "text_len": 1532,
+        "sqm_hits": 1,
+        "bed_hits": 5
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 452,
+    "Ten_Khach_San": "Lotte Hotel Hanoi",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://www.lottehotel.com/hanoi-hotel/en",
+    "pages_count": 1,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "https://www.lottehotel.com/hanoi-hotel/en",
+        "title": "LOTTE HOTELS & RESORTS",
+        "text_len": 33,
+        "sqm_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 453,
+    "Ten_Khach_San": "Pullman Hanoi",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://pullman-hanoi.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 4,
+    "total_bed_hits": 6,
+    "pages_fetched": [
+      {
+        "url": "https://pullman-hanoi.com/",
+        "title": "Pullman Hanoi - The Hotel",
+        "text_len": 2905,
+        "sqm_hits": 1
+      },
+      {
+        "url": "https://pullman-hanoi.com/rooms-suites/",
+        "title": "Pullman Hanoi - Rooms & Suites",
+        "text_len": 3190,
+        "sqm_hits": 1,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://pullman-hanoi.com/rooms-suites/premium-deluxe-room/",
+        "title": "Pullman Hanoi - Premium deluxe room",
+        "text_len": 1723,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://pullman-hanoi.com/rooms-suites/executive-suite/",
+        "title": "Pullman Hanoi - Executive suite",
+        "text_len": 1729,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://pullman-hanoi.com/rooms-suites/premium-superior-room/",
+        "title": "Pullman Hanoi - Premium superior room",
+        "text_len": 1725,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://pullman-hanoi.com/rooms-suites/superior-room/",
+        "title": "Pullman Hanoi - Superior Room",
+        "text_len": 1943,
+        "sqm_hits": 1,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://pullman-hanoi.com/rooms-suites/deluxe-room/",
+        "title": "Pullman Hanoi - Deluxe Room",
+        "text_len": 1996,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://pullman-hanoi.com/rooms-suites/deluxe-executive-room/",
+        "title": "Pullman Hanoi - Deluxe Executive",
+        "text_len": 2055,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://pullman-hanoi.com/rooms-suites/deluxe-suites/",
+        "title": "Pullman Hanoi - Deluxe Suites",
+        "text_len": 1755,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://pullman-hanoi.com/vi/rooms-suites/",
+        "title": "Pullman Hanoi - Hệ thống phòng lưu trú",
+        "text_len": 2861,
+        "sqm_hits": 1,
+        "bed_hits": 2
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 454,
+    "Ten_Khach_San": "Khách sạn Hà Nội Daewoo",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://daewoohotel.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 108,
+    "total_bed_hits": 1,
+    "pages_fetched": [
+      {
+        "url": "https://daewoohotel.com/",
+        "title": "Hanoi Daewoo Hotel | 5-Star Hotel in Hanoi Since 1996",
+        "text_len": 9098,
+        "sqm_hits": 19
+      },
+      {
+        "url": "https://daewoohotel.com/accommodations/",
+        "title": "Hotel Rooms & Suites in Hanoi | Hanoi Daewoo Hotel",
+        "text_len": 3993,
+        "sqm_hits": 11,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://daewoohotel.com/accommodation/deluxe-room/",
+        "title": "Deluxe Room with City View in Hanoi | Hanoi Daewoo Hotel",
+        "text_len": 3458,
+        "sqm_hits": 9,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://daewoohotel.com/accommodation/grand-deluxe-room/",
+        "title": "Lake View Hotel Room in Hanoi | Hanoi Daewoo Hotel",
+        "text_len": 3399,
+        "sqm_hits": 10,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://daewoohotel.com/accommodation/club-room/",
+        "title": "Club Room with Lake View in Hanoi | Hanoi Daewoo Hotel",
+        "text_len": 4068,
+        "sqm_hits": 10,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://daewoohotel.com/accommodation/deluxe-suite/",
+        "title": "Spacious Luxury Suite in Hanoi | Hanoi Daewoo Hotel",
+        "text_len": 4114,
+        "sqm_hits": 10,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://daewoohotel.com/accommodation/club-suite/",
+        "title": "Executive Suite in Hanoi Hotel | Hanoi Daewoo Hotel",
+        "text_len": 4151,
+        "sqm_hits": 10,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://daewoohotel.com/accommodation/senator-suite/",
+        "title": "Senator Suite – Extended Stay in Hanoi | Hanoi Daewoo Hotel",
+        "text_len": 4304,
+        "sqm_hits": 10,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://daewoohotel.com/accommodation/presidential-suite/",
+        "title": "https://daewoohotel.com/accommodation/presidential-suite/",
+        "text_len": 4358,
+        "sqm_hits": 10,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://daewoohotel.com/accommodation/royal-suite/",
+        "title": "Royal Suite in Hanoi | Hanoi Daewoo Hotel",
+        "text_len": 4480,
+        "sqm_hits": 9,
+        "bed_hits": 1
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 455,
+    "Ten_Khach_San": "Grand Mercure Hanoi",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://www.grandmercurehanoi.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 17,
+    "total_bed_hits": 17,
+    "pages_fetched": [
+      {
+        "url": "https://www.grandmercurehanoi.com/",
+        "title": "Grand Mercure Hanoi | 5-Star Hotel In Vietnam | Accor Hotel",
+        "text_len": 4009,
+        "sqm_hits": 2
+      },
+      {
+        "url": "https://www.grandmercurehanoi.com/our-rooms/",
+        "title": "Grand Mercure Hanoi - OUR ROOMS",
+        "text_len": 3144,
+        "sqm_hits": 3,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.grandmercurehanoi.com/our-rooms/deluxe-room/",
+        "title": "Grand Mercure Hanoi - DELUXE ROOM",
+        "text_len": 2910,
+        "sqm_hits": 1,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://www.grandmercurehanoi.com/our-rooms/grand-deluxe-room/",
+        "title": "Grand Mercure Hanoi - GRAND DELUXE ROOM",
+        "text_len": 2684,
+        "sqm_hits": 2,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.grandmercurehanoi.com/our-rooms/executive-room/",
+        "title": "Grand Mercure Hanoi - EXECUTIVE ROOM",
+        "text_len": 2848,
+        "sqm_hits": 2,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.grandmercurehanoi.com/our-rooms/deluxe-suite/",
+        "title": "Grand Mercure Hanoi - DELUXE SUITE",
+        "text_len": 2980,
+        "sqm_hits": 2,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://www.grandmercurehanoi.com/our-rooms/presidential-suite/",
+        "title": "Grand Mercure Hanoi - PRESIDENTIAL SUITE",
+        "text_len": 2703,
+        "sqm_hits": 1,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://www.grandmercurehanoi.com/vi/our-rooms/",
+        "title": "Grand Mercure Hanoi - HẠNG PHÒNG",
+        "text_len": 3099,
+        "sqm_hits": 2,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://www.grandmercurehanoi.com/vi/our-rooms/deluxe-room/",
+        "title": "Grand Mercure Hanoi - Phòng Deluxe",
+        "text_len": 2259,
+        "sqm_hits": 1,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.grandmercurehanoi.com/vi/our-rooms/grand-deluxe-room/",
+        "title": "Grand Mercure Hanoi - Phòng Grand Deluxe",
+        "text_len": 2030,
+        "sqm_hits": 1,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 456,
+    "Ten_Khach_San": "Dolce by Wyndham Hanoi Golden Lake",
+    "region_group": "Hà Nội",
+    "status": "official_site_unreachable",
+    "official_url": "https://dolcehanoigoldenlake.com/",
+    "http_status": null,
+    "error": "HTTPSConnectionPool(host='dolcehanoigoldenlake.com', port=443): Read timed out. (read timeout=14)",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 457,
+    "Ten_Khach_San": "Fortuna Hotel Hanoi",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://fortuna.vn/",
+    "pages_count": 10,
+    "total_sqm_hits": 25,
+    "total_bed_hits": 27,
+    "pages_fetched": [
+      {
+        "url": "https://fortuna.vn/",
+        "title": "Home - Fortuna Hotel",
+        "text_len": 9329,
+        "sqm_hits": 5
+      },
+      {
+        "url": "https://fortuna.vn/accommodations",
+        "title": "Rooms - Fortuna Hotel",
+        "text_len": 3506,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://fortuna.vn/rooms/deluxe-king",
+        "title": "Deluxe King - Fortuna Hotel",
+        "text_len": 2138,
+        "sqm_hits": 3,
+        "bed_hits": 8
+      },
+      {
+        "url": "https://fortuna.vn/rooms/premier-room-xr",
+        "title": "Executive Premier - Fortuna Hotel",
+        "text_len": 2519,
+        "sqm_hits": 3,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://fortuna.vn/rooms/suite-xr",
+        "title": "Executive Suite - Fortuna Hotel",
+        "text_len": 2721,
+        "sqm_hits": 3,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://fortuna.vn/categories/deluxe",
+        "title": "Deluxe Room - Fortuna Hotel",
+        "text_len": 1144,
+        "sqm_hits": 3,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://fortuna.vn/categories/grande-room",
+        "title": "Grande Room - Fortuna Hotel",
+        "text_len": 1110,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://fortuna.vn/categories/premier",
+        "title": "Premier Room - Fortuna Hotel",
+        "text_len": 961,
+        "sqm_hits": 1,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://fortuna.vn/categories/executive-rooms",
+        "title": "Executive Rooms & Suite - Fortuna Hotel",
+        "text_len": 1323,
+        "sqm_hits": 4,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://fortuna.vn/rooms/executive-grande-king",
+        "title": "Executive Grande King - Fortuna Hotel",
+        "text_len": 2203,
+        "sqm_hits": 3,
+        "bed_hits": 7
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 458,
+    "Ten_Khach_San": "Khách sạn JW Marriott Hà Nội",
+    "region_group": "Hà Nội",
+    "status": "official_site_blocked",
+    "official_url": "https://www.marriott.com/en-us/hotels/hanjw-jw-marriott-hotel-hanoi/overview/",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 459,
+    "Ten_Khach_San": "InterContinental Hanoi Landmark72",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://landmark72.intercontinental.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 1,
+    "total_bed_hits": 30,
+    "pages_fetched": [
+      {
+        "url": "https://landmark72.intercontinental.com/",
+        "title": "Luxury Hotel in Hanoi - InterContinental Hanoi Landmark72 - Official Site : InterContinental Hanoi Landmark72",
+        "text_len": 7515,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://landmark72.intercontinental.com/stay/",
+        "title": "Hanoi Luxury Accommodation | InterContinental Hanoi Landmark72 : InterContinental Hanoi Landmark72",
+        "text_len": 7233,
+        "sqm_hits": 0,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://landmark72.intercontinental.com/accommodations/classic-room/",
+        "title": "Luxury Hotels in Hanoi Vietnam | Classic Room | InterContinental Hanoi Landmark72 : InterContinental",
+        "text_len": 4127,
+        "sqm_hits": 0,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://landmark72.intercontinental.com/accommodations/premium-room/",
+        "title": "5 Star Hotel Rooms Hanoi | Premium Room | InterContinental Hanoi Landmark72 : InterContinental Hanoi",
+        "text_len": 3594,
+        "sqm_hits": 1,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://landmark72.intercontinental.com/accommodations/club-intercontinental-room/",
+        "title": "Five Star Hotel Hanoi | Club Intercontinental | InterContinental Hanoi Landmark72 : InterContinental",
+        "text_len": 4823,
+        "sqm_hits": 0,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://landmark72.intercontinental.com/accommodations/premium-club-intercontinental-room/",
+        "title": "Where to Stay in Hanoi | Premium Club Room | InterContinental Hanoi Landmark72 : InterContinental Ha",
+        "text_len": 4730,
+        "sqm_hits": 0,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://landmark72.intercontinental.com/accommodations/junior-suite/",
+        "title": "Hanoi Luxury Suite | Junior Suite | InterContinental Hanoi Landmark72 : InterContinental Hanoi Landm",
+        "text_len": 4784,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://landmark72.intercontinental.com/accommodations/premier-suite/",
+        "title": "Hanoi Hotel Suites | Premier Suite | InterContinental Hanoi Landmark72 : InterContinental Hanoi Land",
+        "text_len": 5037,
+        "sqm_hits": 0,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://landmark72.intercontinental.com/accommodations/ambassador-suite/",
+        "title": "Hanoi Accommodation | Ambassador Suite | InterContinental Hanoi Landmark72 : InterContinental Hanoi ",
+        "text_len": 4871,
+        "sqm_hits": 0,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://landmark72.intercontinental.com/accommodations/royal-suite-2/",
+        "title": "Five Star Hotels in Hanoi | Royal Suite | InterContinental Hanoi Landmark72 : InterContinental Hanoi",
+        "text_len": 5083,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 460,
+    "Ten_Khach_San": "Hyatt Regency West Hanoi",
+    "region_group": "Hà Nội",
+    "status": "official_site_blocked",
+    "official_url": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-westhanoi/hanrh",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 461,
+    "Ten_Khach_San": "Novotel Suites Hanoi",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://www.novotelsuiteshanoi.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 4,
+    "total_bed_hits": 5,
+    "pages_fetched": [
+      {
+        "url": "https://www.novotelsuiteshanoi.com/",
+        "title": "Novotel Suites Hanoi - Refined Contemporary Hotel in Hanoi",
+        "text_len": 4982,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://www.novotelsuiteshanoi.com/guest-rooms/",
+        "title": "Novotel Suites Hanoi - Guest Rooms",
+        "text_len": 2715,
+        "sqm_hits": 1,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://www.novotelsuiteshanoi.com/guest-rooms/superior-studio/",
+        "title": "Novotel Suites Hanoi - Superior Studio",
+        "text_len": 2667,
+        "sqm_hits": 2,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.novotelsuiteshanoi.com/guest-rooms/deluxe-studio/",
+        "title": "Novotel Suites Hanoi - Deluxe Studio",
+        "text_len": 2643,
+        "sqm_hits": 1,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.novotelsuiteshanoi.com/guest-rooms/1-2-bedroom-apartments/",
+        "title": "Novotel Suites Hanoi - 1–2 Bedroom Apartments",
+        "text_len": 2980,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.novotelsuiteshanoi.com/guest-rooms/terrace-apartments/",
+        "title": "Novotel Suites Hanoi - Terrace Apartments",
+        "text_len": 2482,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.novotelsuiteshanoi.com/sustainable-development/novotel-suites-hanoi-has-officially-achieved-the-green-key-certification/",
+        "title": "Novotel Suites Hanoi - Novotel Suites Hanoi has officially achieved the Green Key certification",
+        "text_len": 2557,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.novotelsuiteshanoi.com/sustainable-development/novotel-suites-hanoi-officially-certificated-by-green-key/",
+        "title": "Novotel Suites Hanoi - Novotel Suites Hanoi officially certificated by Green Key",
+        "text_len": 2513,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.novotelsuiteshanoi.com/sustainable-development/novotel-suites-hanoi-is-officially-haccp-certified/",
+        "title": "Novotel Suites Hanoi - Novotel Suites Hanoi is officially HACCP certified",
+        "text_len": 2256,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.novotelsuiteshanoi.com/novotel-suites-hanoi/location/",
+        "title": "Novotel Suites Hanoi - Location",
+        "text_len": 1846,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 462,
+    "Ten_Khach_San": "Novotel Hanoi Thai Ha",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://novotelhanoithaiha.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 4,
+    "total_bed_hits": 10,
+    "pages_fetched": [
+      {
+        "url": "https://novotelhanoithaiha.com/",
+        "title": "Novotel Hanoi Thai Ha - NOVOTEL HANOI THAI HA",
+        "text_len": 5749,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://novotelhanoithaiha.com/rooms-suites/",
+        "title": "Rooms & Suites - Novotel Hanoi Thai Ha",
+        "text_len": 2965,
+        "sqm_hits": 1,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://novotelhanoithaiha.com/rooms-suites/superior/",
+        "title": "Superior Room at Novotel Hanoi Thai Ha",
+        "text_len": 2722,
+        "sqm_hits": 0,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://novotelhanoithaiha.com/rooms-suites/deluxe-studio/",
+        "title": "Deluxe Studio at Novotel Hanoi Thai Ha",
+        "text_len": 2802,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://novotelhanoithaiha.com/rooms-suites/executive-apartment/",
+        "title": "Executive Apartment at Novotel Hanoi Thai Ha",
+        "text_len": 2853,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://novotelhanoithaiha.com/rooms-suites/suite/",
+        "title": "Suite at Novotel Hanoi Thai Ha",
+        "text_len": 2869,
+        "sqm_hits": 1,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://novotelhanoithaiha.com/vi/rooms-suites/",
+        "title": "Các loại phòng ở và tiện ích - Novotel Hanoi Thai Ha",
+        "text_len": 2681,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://novotelhanoithaiha.com/vi/rooms-suites/phong-superior/",
+        "title": "Hạng phòng Superior tại Novotel Ha Noi Thai Ha",
+        "text_len": 3044,
+        "sqm_hits": 0,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://novotelhanoithaiha.com/vi/rooms-suites/phong-studio-deluxe/",
+        "title": "Hạng phòng Deluxe Studio tại Novotel Ha Noi Thai Ha",
+        "text_len": 2948,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://novotelhanoithaiha.com/zh-hans/%E4%BA%AB%E5%8F%97%E5%B1%9E%E4%BA%8E%E8%87%AA%E5%B7%B1%E7%9A%84%E4%B8%96%E7%95%8C/studio-deluxe-%E6%88%BF%E9%97%B4/",
+        "title": "河內泰河诺富特酒店的Deluxe Studio房间",
+        "text_len": 1502,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 463,
+    "Ten_Khach_San": "Khách sạn Grand Plaza Hanoi",
+    "region_group": "Hà Nội",
+    "status": "fetched",
+    "official_url": "https://grandplazahanoi.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 44,
+    "total_bed_hits": 50,
+    "pages_fetched": [
+      {
+        "url": "https://grandplazahanoi.com/",
+        "title": "Grand Plaza Hotel Hanoi",
+        "text_len": 4060,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://grandplazahanoi.com/room-category/rooms/",
+        "title": "Rooms - Grand Plaza Hotel Hanoi",
+        "text_len": 3144,
+        "sqm_hits": 2,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://grandplazahanoi.com/room-category/suites/",
+        "title": "Suites - Grand Plaza Hotel Hanoi",
+        "text_len": 3117,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://grandplazahanoi.com/room-category/signature-suite/",
+        "title": "Signature Suite - Grand Plaza Hotel Hanoi",
+        "text_len": 4797,
+        "sqm_hits": 6,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://grandplazahanoi.com/room-category/residence/",
+        "title": "Residence - Grand Plaza Hotel Hanoi",
+        "text_len": 3243,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://grandplazahanoi.com/vi/loai-phong/phong-nghi/",
+        "title": "Phòng nghỉ - Grand Plaza Hotel Hanoi",
+        "text_len": 2833,
+        "sqm_hits": 2,
+        "bed_hits": 8
+      },
+      {
+        "url": "https://grandplazahanoi.com/room/grand-king/",
+        "title": "Grand King - Grand Plaza Hotel Hanoi",
+        "text_len": 4709,
+        "sqm_hits": 9,
+        "bed_hits": 11
+      },
+      {
+        "url": "https://grandplazahanoi.com/room/grand-twin/",
+        "title": "Grand Twin - Grand Plaza Hotel Hanoi",
+        "text_len": 4751,
+        "sqm_hits": 9,
+        "bed_hits": 11
+      },
+      {
+        "url": "https://grandplazahanoi.com/vi/loai-phong/suites/",
+        "title": "Suites - Grand Plaza Hotel Hanoi",
+        "text_len": 2807,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://grandplazahanoi.com/room/hanoi-suite/",
+        "title": "Hanoi Suite - Grand Plaza Hotel Hanoi",
+        "text_len": 4879,
+        "sqm_hits": 10,
+        "bed_hits": 8
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 464,
+    "Ten_Khach_San": "Dalat Edensee Lake Resort & Spa",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://www.dalatedensee.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 36,
+    "total_bed_hits": 43,
+    "pages_fetched": [
+      {
+        "url": "https://www.dalatedensee.com/",
+        "title": "Dalat Edensee Lake Resort & Spa, Đà Lạt - Trang Web Chính Thức",
+        "text_len": 11844,
+        "sqm_hits": 5
+      },
+      {
+        "url": "https://www.dalatedensee.com/phong-nghi/",
+        "title": "PHÒNG NGHỈ - Dalat Edensee",
+        "text_len": 4124,
+        "sqm_hits": 4,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://www.dalatedensee.com/dat-phong/",
+        "title": "Đặt phòng trực tuyến Dalat Edensee Lake Resort & Spa, Da Lat - Trang Web Chính Thức",
+        "text_len": 1195,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.dalatedensee.com/phong-nghi/phong-mimosa-deluxe/",
+        "title": "MIMOSA DELUXE - Dalat Edensee",
+        "text_len": 4008,
+        "sqm_hits": 5,
+        "bed_hits": 8
+      },
+      {
+        "url": "https://www.dalatedensee.com/phong-nghi/phong-larose-luxury/",
+        "title": "LAROSE VILLA - Dalat Edensee",
+        "text_len": 3974,
+        "sqm_hits": 6,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://www.dalatedensee.com/phong-nghi/phong-camellia-suites/",
+        "title": "CAMELLIA SUITES - Dalat Edensee",
+        "text_len": 4101,
+        "sqm_hits": 5,
+        "bed_hits": 9
+      },
+      {
+        "url": "https://www.dalatedensee.com/phong-nghi/biet-thu-sakura/",
+        "title": "SAKURA VILLA - Dalat Edensee",
+        "text_len": 3980,
+        "sqm_hits": 5,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://www.dalatedensee.com/su-kien-hoi-hop/phong-hop-vip/",
+        "title": "PHÒNG VIP - Dalat Edensee",
+        "text_len": 1498,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.dalatedensee.com/su-kien-hoi-hop/phong-germania/",
+        "title": "PHÒNG GERMANIA - Dalat Edensee",
+        "text_len": 1557,
+        "sqm_hits": 1,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.dalatedensee.com/phong-nghi/phong-jasmine-luxury/",
+        "title": "JASMINE LUXURY - Dalat Edensee",
+        "text_len": 4008,
+        "sqm_hits": 5,
+        "bed_hits": 8
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 465,
+    "Ten_Khach_San": "Sacom Resort",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://samtuyenlamresort.com.vn/?lang=en",
+    "pages_count": 9,
+    "total_sqm_hits": 29,
+    "total_bed_hits": 38,
+    "pages_fetched": [
+      {
+        "url": "https://samtuyenlamresort.com.vn/?lang=en",
+        "title": "Home - Sam Tuyền Lâm - Resort",
+        "text_len": 1759,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://samtuyenlamresort.com.vn/category-stay/accommodation/",
+        "title": "Lưu trữ Phòng nghỉ - Sam Tuyền Lâm - Resort",
+        "text_len": 1793,
+        "sqm_hits": 4,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://samtuyenlamresort.com.vn/category-stay/accommodation/?lang=en",
+        "title": "Lưu trữ Accommodation - Sam Tuyền Lâm - Resort",
+        "text_len": 1753,
+        "sqm_hits": 4,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://samtuyenlamresort.com.vn/category-stay/accommodation/",
+        "title": "Lưu trữ Phòng nghỉ - Sam Tuyền Lâm - Resort",
+        "text_len": 1793,
+        "sqm_hits": 4,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://samtuyenlamresort.com.vn/category-stay/accommodation/?lang=en",
+        "title": "Lưu trữ Accommodation - Sam Tuyền Lâm - Resort",
+        "text_len": 1753,
+        "sqm_hits": 4,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://samtuyenlamresort.com.vn/stay/standard-room/",
+        "title": "Standard Room - Sam Tuyền Lâm - Resort",
+        "text_len": 1617,
+        "sqm_hits": 4,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://samtuyenlamresort.com.vn/stay/deluxe-lake-view/",
+        "title": "Deluxe Lake View - Sam Tuyền Lâm - Resort",
+        "text_len": 1565,
+        "sqm_hits": 3,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://samtuyenlamresort.com.vn/stay/deluxe-garden-view/",
+        "title": "Deluxe Garden View - Sam Tuyền Lâm - Resort",
+        "text_len": 1519,
+        "sqm_hits": 3,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://samtuyenlamresort.com.vn/stay/suite-lake-view/",
+        "title": "Suite Lake View - Sam Tuyền Lâm - Resort",
+        "text_len": 1557,
+        "sqm_hits": 3,
+        "bed_hits": 3
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 466,
+    "Ten_Khach_San": "The Lake House Dalat",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://accounts.google.com/v3/signin/identifier?continue=https://sites.google.com/view/thelakehousedalat&followup=https://sites.google.com/view/thelakehousedalat&osid=1&passive=1209600&service=wise&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S-1741773569:1796630091699794",
+    "pages_count": 1,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "https://accounts.google.com/v3/signin/identifier?continue=https://sites.google.com/view/thelakehousedalat&followup=https://sites.google.com/view/thelakehousedalat&osid=1&passive=1209600&service=wise&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S-1741773569:1796630091699794",
+        "title": "Google Drive: Sign-in",
+        "text_len": 201,
+        "sqm_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 467,
+    "Ten_Khach_San": "New Century Dalat Hotel",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://newcenturyhotel.vn/",
+    "pages_count": 8,
+    "total_sqm_hits": 92,
+    "total_bed_hits": 60,
+    "pages_fetched": [
+      {
+        "url": "https://newcenturyhotel.vn/",
+        "title": "New Century Hotel",
+        "text_len": 3053,
+        "sqm_hits": 12
+      },
+      {
+        "url": "https://newcenturyhotel.vn/phong-nghi",
+        "title": "New Century Hotel",
+        "text_len": 2617,
+        "sqm_hits": 12,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://newcenturyhotel.vn/phong-duplex-suite-balcony.1.html",
+        "title": "New Century Hotel",
+        "text_len": 4046,
+        "sqm_hits": 12,
+        "bed_hits": 8
+      },
+      {
+        "url": "https://newcenturyhotel.vn/phong-executive.2.html",
+        "title": "New Century Hotel",
+        "text_len": 3866,
+        "sqm_hits": 11,
+        "bed_hits": 9
+      },
+      {
+        "url": "https://newcenturyhotel.vn/phong-deluxe-double-balcony.3.html",
+        "title": "New Century Hotel",
+        "text_len": 3834,
+        "sqm_hits": 11,
+        "bed_hits": 9
+      },
+      {
+        "url": "https://newcenturyhotel.vn/phong-deluxe.4.html",
+        "title": "New Century Hotel",
+        "text_len": 3819,
+        "sqm_hits": 12,
+        "bed_hits": 9
+      },
+      {
+        "url": "https://newcenturyhotel.vn/phong-superior-double-balcony.5.html",
+        "title": "New Century Hotel",
+        "text_len": 3819,
+        "sqm_hits": 11,
+        "bed_hits": 10
+      },
+      {
+        "url": "https://newcenturyhotel.vn/phong-superior-double.6.html",
+        "title": "New Century Hotel",
+        "text_len": 3789,
+        "sqm_hits": 11,
+        "bed_hits": 10
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 468,
+    "Ten_Khach_San": "Osaka Village Dalat",
+    "region_group": "Đà Lạt",
+    "status": "no_public_official_website",
+    "official_url": null,
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 469,
+    "Ten_Khach_San": "TTC Hotel - Ngọc Lan",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://ttchospitality.vn/",
+    "pages_count": 1,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "https://ttchospitality.vn/",
+        "title": "TTC HOSPITALITY",
+        "text_len": 6486,
+        "sqm_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 470,
+    "Ten_Khach_San": "Hôtel Colline Dalat",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://hotelcolline.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 50,
+    "total_bed_hits": 88,
+    "pages_fetched": [
+      {
+        "url": "https://hotelcolline.com/",
+        "title": "Colline Hotel",
+        "text_len": 3728,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://hotelcolline.com/rooms-suites",
+        "title": "Rooms & Suites",
+        "text_len": 3514,
+        "sqm_hits": 0,
+        "bed_hits": 8
+      },
+      {
+        "url": "https://hotelcolline.com/am-thuc-phong-phu-tai-colline",
+        "title": "IN-ROOM DINING | Room Service | Colline Dalat",
+        "text_len": 4618,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://hotelcolline.com/our-function-room",
+        "title": "Meetings & conferences",
+        "text_len": 4872,
+        "sqm_hits": 8,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://hotelcolline.com/colline-suite-colline-junior-suite-rooms",
+        "title": "Colline Suite & Colline Junior Suite Rooms",
+        "text_len": 4953,
+        "sqm_hits": 11,
+        "bed_hits": 16
+      },
+      {
+        "url": "https://hotelcolline.com/colline-da-lat",
+        "title": "Hotel",
+        "text_len": 8115,
+        "sqm_hits": 11,
+        "bed_hits": 16
+      },
+      {
+        "url": "https://hotelcolline.com/rooms-suites",
+        "title": "Rooms & Suites",
+        "text_len": 3514,
+        "sqm_hits": 0,
+        "bed_hits": 8
+      },
+      {
+        "url": "https://hotelcolline.com/vi/rooms-suites",
+        "title": "CÁC HẠNG PHÒNG CỦA COLLINE",
+        "text_len": 3542,
+        "sqm_hits": 0,
+        "bed_hits": 8
+      },
+      {
+        "url": "https://hotelcolline.com/colline-suite",
+        "title": "COLLINE SUITE",
+        "text_len": 4259,
+        "sqm_hits": 10,
+        "bed_hits": 16
+      },
+      {
+        "url": "https://hotelcolline.com/colline-junior-suite",
+        "title": "COLLINE JUNIOR SUITE",
+        "text_len": 4048,
+        "sqm_hits": 10,
+        "bed_hits": 16
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 471,
+    "Ten_Khach_San": "Golf Valley Hotel",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://nestahotel.com.vn/",
+    "pages_count": 10,
+    "total_sqm_hits": 68,
+    "total_bed_hits": 121,
+    "pages_fetched": [
+      {
+        "url": "https://nestahotel.com.vn/",
+        "title": "Trang chủ - Nesta Hotel Group",
+        "text_len": 8757,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://nestahotel.com.vn/dat-phong/",
+        "title": "Đặt phòng - Nesta Hotel Group",
+        "text_len": 1832,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://nestahotel.com.vn/chinh-sach-dat-nhan-phong/",
+        "title": "Chính sách đặt nhận phòng - Nesta Hotel Group",
+        "text_len": 2849,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://nestahotel.com.vn/accommodation/nesta-hanoi-hotel/",
+        "title": "Nesta Hanoi Hotel - Nesta Hotel Group",
+        "text_len": 7303,
+        "sqm_hits": 8,
+        "bed_hits": 12
+      },
+      {
+        "url": "https://nestahotel.com.vn/accommodation/nesta-celia-danang-hotel/",
+        "title": "Nesta Celia Danang Hotel - Nesta Hotel Group",
+        "text_len": 10453,
+        "sqm_hits": 17,
+        "bed_hits": 34
+      },
+      {
+        "url": "https://nestahotel.com.vn/accommodation/nesta-danang-hotel/",
+        "title": "Nesta Danang Hotel - Nesta Hotel Group",
+        "text_len": 11317,
+        "sqm_hits": 14,
+        "bed_hits": 24
+      },
+      {
+        "url": "https://nestahotel.com.vn/accommodation/nesta-valley-dalat-hotel/",
+        "title": "Nesta Valley Dalat Hotel (Formerly Golf Valley Dalat)",
+        "text_len": 9198,
+        "sqm_hits": 20,
+        "bed_hits": 27
+      },
+      {
+        "url": "https://nestahotel.com.vn/accommodation/nesta-saigon-hotel/",
+        "title": "Nesta Saigon Hotel - Nesta Hotel Group",
+        "text_len": 6981,
+        "sqm_hits": 8,
+        "bed_hits": 24
+      },
+      {
+        "url": "https://nestahotel.com.vn/dich-vu/phong-hoi-nghi-celestia/",
+        "title": "Phòng Hội Nghị Celestia - Nesta Hotel Group",
+        "text_len": 3647,
+        "sqm_hits": 1,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://nestahotel.com.vn/dat-phong/nesta-hanoi-hotel/",
+        "title": "Đặt Phòng Nesta Hanoi Hotel - Nesta Hotel Group",
+        "text_len": 1866,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 472,
+    "Ten_Khach_San": "Saigon-Dalat Hotel",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://saigondalathotel.com/",
+    "pages_count": 9,
+    "total_sqm_hits": 37,
+    "total_bed_hits": 51,
+    "pages_fetched": [
+      {
+        "url": "https://saigondalathotel.com/",
+        "title": "Khách sạn Sài Gòn - Đà Lạt",
+        "text_len": 5449,
+        "sqm_hits": 6
+      },
+      {
+        "url": "https://saigondalathotel.com/phong-nghi",
+        "title": "Phòng nghỉ - Khách sạn Sài Gòn - Đà Lạt",
+        "text_len": 3111,
+        "sqm_hits": 6,
+        "bed_hits": 11
+      },
+      {
+        "url": "https://saigondalathotel.com/phong-superior.html",
+        "title": "Phòng Superior - Khách sạn Sài Gòn - Đà Lạt",
+        "text_len": 3372,
+        "sqm_hits": 3,
+        "bed_hits": 20
+      },
+      {
+        "url": "https://saigondalathotel.com/phong-deluxe.html",
+        "title": "Phòng Deluxe  - Khách sạn Sài Gòn - Đà Lạt",
+        "text_len": 4369,
+        "sqm_hits": 4,
+        "bed_hits": 16
+      },
+      {
+        "url": "https://saigondalathotel.com/phong-junior-suite.html",
+        "title": "Phòng Junior Suite - Khách sạn Sài Gòn - Đà Lạt",
+        "text_len": 4055,
+        "sqm_hits": 4,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://saigondalathotel.com/phong-executive-suite.html",
+        "title": "Phòng Executive Suite  - Khách sạn Sài Gòn - Đà Lạt",
+        "text_len": 4421,
+        "sqm_hits": 5,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://saigondalathotel.com/phong-penthouse.html",
+        "title": "Phòng Penthouse - Khách sạn Sài Gòn - Đà Lạt",
+        "text_len": 5073,
+        "sqm_hits": 5,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://saigondalathotel.com/phong-presidential-suite.html",
+        "title": "Phòng Presidential Suite - Khách sạn Sài Gòn - Đà Lạt",
+        "text_len": 7766,
+        "sqm_hits": 4,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://saigondalathotel.com/images/dalat.mp4",
+        "title": "",
+        "text_len": 1757154,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 473,
+    "Ten_Khach_San": "Sammy Hotel Dalat",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://sammyhotel.vn/login_up.php?success_redirect_url=%2F",
+    "pages_count": 1,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "https://sammyhotel.vn/login_up.php?success_redirect_url=%2F",
+        "title": "Plesk Obsidian 18.0.37",
+        "text_len": 22,
+        "sqm_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 474,
+    "Ten_Khach_San": "Empress Hotel Dalat",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://empressdalathotel.com/",
+    "pages_count": 8,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 2,
+    "pages_fetched": [
+      {
+        "url": "https://empressdalathotel.com/",
+        "title": "Empress DaLat Hotel",
+        "text_len": 3886,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://empressdalathotel.com/hotel-rooms/",
+        "title": "HOTEL ROOMS – Empress DaLat Hotel",
+        "text_len": 1991,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://empressdalathotel.com/deluxe-quadruple-room/",
+        "title": "Phòng Deluxe 4 người – Empress DaLat Hotel",
+        "text_len": 3088,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://empressdalathotel.com/standard-double-room/",
+        "title": "Phòng Standard 2 người – Empress DaLat Hotel",
+        "text_len": 3089,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://empressdalathotel.com/superior-double-room/",
+        "title": "Phòng Superior 2 người – Empress DaLat Hotel",
+        "text_len": 3088,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://empressdalathotel.com/deluxe-double-room/",
+        "title": "Phòng Deluxe 2 người – Empress DaLat Hotel",
+        "text_len": 3089,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://empressdalathotel.com/standard-quadruple-room/",
+        "title": "Phòng Standard 4 người – Empress DaLat Hotel",
+        "text_len": 3079,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://empressdalathotel.com/superior-quadruple-room/",
+        "title": "Phòng Superior 4 người – Empress DaLat Hotel",
+        "text_len": 3086,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 475,
+    "Ten_Khach_San": "An Phu Hotel",
+    "region_group": "Đà Lạt",
+    "status": "no_public_official_website",
+    "official_url": null,
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 476,
+    "Ten_Khach_San": "Nón Lá Guest House",
+    "region_group": "Đà Lạt",
+    "status": "no_public_official_website",
+    "official_url": null,
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 477,
+    "Ten_Khach_San": "Pretty Backpackers House",
+    "region_group": "Đà Lạt",
+    "status": "official_site_unreachable",
+    "official_url": "https://prettybackpackershouse.com",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 478,
+    "Ten_Khach_San": "MerPerle Dalat Hotel",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://merperledalat.vn/",
+    "pages_count": 10,
+    "total_sqm_hits": 16,
+    "total_bed_hits": 30,
+    "pages_fetched": [
+      {
+        "url": "https://merperledalat.vn/",
+        "title": "TRANG CHỦ - MerPerle Dalat Hotel",
+        "text_len": 10596,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://merperledalat.vn/dat-phong/",
+        "title": "Đặt phòng - MerPerle Dalat Hotel",
+        "text_len": 3401,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://merperledalat.vn/loai-phong/hoi-nghi/",
+        "title": "HỘI NGHỊ - MerPerle Dalat Hotel",
+        "text_len": 4085,
+        "sqm_hits": 6,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://merperledalat.vn/loai-phong/tiec-cuoi/",
+        "title": "TIỆC CƯỚI - MerPerle Dalat Hotel",
+        "text_len": 4476,
+        "sqm_hits": 4,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://merperledalat.vn/loai-phong/tiec-ca-nhan/",
+        "title": "TIỆC CÁ NHÂN - MerPerle Dalat Hotel",
+        "text_len": 3888,
+        "sqm_hits": 1,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://merperledalat.vn/luu-tru-nghi-duong/deluxe-double/",
+        "title": "DELUXE DOUBLE - MerPerle Dalat Hotel",
+        "text_len": 4129,
+        "sqm_hits": 1,
+        "bed_hits": 7
+      },
+      {
+        "url": "https://merperledalat.vn/luu-tru-nghi-duong/deluxe-twin/",
+        "title": "DELUXE TWIN - MerPerle Dalat Hotel",
+        "text_len": 4190,
+        "sqm_hits": 1,
+        "bed_hits": 7
+      },
+      {
+        "url": "https://merperledalat.vn/luu-tru-nghi-duong/deluxe-triple/",
+        "title": "DELUXE TRIPLE - MerPerle Dalat Hotel",
+        "text_len": 4262,
+        "sqm_hits": 1,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://merperledalat.vn/luu-tru-nghi-duong/phong-gia-dinh-tai-merperle/",
+        "title": "DELUXE FAMILY - MerPerle Dalat Hotel",
+        "text_len": 4171,
+        "sqm_hits": 1,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://merperledalat.vn/luu-tru-nghi-duong/executive-suite/",
+        "title": "EXECUTIVE SUITE - MerPerle Dalat Hotel",
+        "text_len": 4408,
+        "sqm_hits": 1,
+        "bed_hits": 6
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 479,
+    "Ten_Khach_San": "Mercure Dalat Resort",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://www.grandmercuredalat.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 132,
+    "total_bed_hits": 636,
+    "pages_fetched": [
+      {
+        "url": "https://www.grandmercuredalat.com/",
+        "title": "Grand Mercure Dalat - 5-star luxury resort in Vietnam",
+        "text_len": 29468,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://www.grandmercuredalat.com/rooms-suites/",
+        "title": "Accommodation in Dalat | Elegance Room at Grand Mercure Dalat",
+        "text_len": 19967,
+        "sqm_hits": 14,
+        "bed_hits": 74
+      },
+      {
+        "url": "https://www.grandmercuredalat.com/rooms-suites/superior-room-double-bed/",
+        "title": "Superior Room, 1 Double Bed | Timeless Elegance & Comfort",
+        "text_len": 18864,
+        "sqm_hits": 15,
+        "bed_hits": 70
+      },
+      {
+        "url": "https://www.grandmercuredalat.com/rooms-suites/superior-room-twin/",
+        "title": "Superior Room - 2 Singe Beds | French-Inspired Comfort",
+        "text_len": 18898,
+        "sqm_hits": 15,
+        "bed_hits": 69
+      },
+      {
+        "url": "https://www.grandmercuredalat.com/rooms-suites/superior-hollywood/",
+        "title": "Superior Hollywood Room | Luxury & Glamour Stays",
+        "text_len": 19234,
+        "sqm_hits": 15,
+        "bed_hits": 72
+      },
+      {
+        "url": "https://www.grandmercuredalat.com/rooms-suites/junior-suite/",
+        "title": "Junior Suite, Ideal for Family | Spacious Family Accommodation in Dalat",
+        "text_len": 19470,
+        "sqm_hits": 15,
+        "bed_hits": 74
+      },
+      {
+        "url": "https://www.grandmercuredalat.com/rooms-suites/junior-suite-with-balcony/",
+        "title": "Junior Suite With Balcony | Luxury Family Retreat in Dalat",
+        "text_len": 19538,
+        "sqm_hits": 15,
+        "bed_hits": 71
+      },
+      {
+        "url": "https://www.grandmercuredalat.com/rooms-suites/executive-king-executive-pass/",
+        "title": "Executive Room - Executive Pass | Luxury Stay with Credit",
+        "text_len": 19577,
+        "sqm_hits": 14,
+        "bed_hits": 70
+      },
+      {
+        "url": "https://www.grandmercuredalat.com/rooms-suites/executive-twin-executive-pass/",
+        "title": "Executive Twin Bed - Executive Pass I Grand Mercure Dalat",
+        "text_len": 19391,
+        "sqm_hits": 14,
+        "bed_hits": 68
+      },
+      {
+        "url": "https://www.grandmercuredalat.com/rooms-suites/executive-hollywood-executive-pass/",
+        "title": "Executive Hollywood Room | Grand Mercure Dalat",
+        "text_len": 19275,
+        "sqm_hits": 15,
+        "bed_hits": 68
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 480,
+    "Ten_Khach_San": "Clivia Hotel",
+    "region_group": "Đà Lạt",
+    "status": "no_public_official_website",
+    "official_url": null,
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 481,
+    "Ten_Khach_San": "Le Hoang Villa",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "http://www.bietthulehoang.com/",
+    "pages_count": 1,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "http://www.bietthulehoang.com/",
+        "title": "Biệt Thự Nghỉ Dưỡng Đà Lạt Cho Thuê | Khách Sạn Đà Lạt cho thuê giá rẻ",
+        "text_len": 1613,
+        "sqm_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 482,
+    "Ten_Khach_San": "Pinus CASA",
+    "region_group": "Đà Lạt",
+    "status": "no_public_official_website",
+    "official_url": null,
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 483,
+    "Ten_Khach_San": "Khách sạn Ladalat",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://ladalathotel.com.vn/vi",
+    "pages_count": 10,
+    "total_sqm_hits": 6,
+    "total_bed_hits": 25,
+    "pages_fetched": [
+      {
+        "url": "https://ladalathotel.com.vn/vi",
+        "title": "Trang chủ - Khách sạn 5 sao Ladalat",
+        "text_len": 5122,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://ladalathotel.com.vn/vi/phong",
+        "title": "Phòng nghỉ - Khách sạn 5 sao Ladalat",
+        "text_len": 3326,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://ladalathotel.com.vn/vi/uu-dai/tiec-tat-nien-tai-ladalat-hotel-tu-hao-sai-buoc-ruc-ro-sang-trang",
+        "title": "TIỆC TẤT NIÊN TẠI LADALAT HOTEL - TỰ HÀO SẢI BƯỚC, RỰC RỠ SANG TRANG - Khách sạn 5 sao Ladalat",
+        "text_len": 2786,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://ladalathotel.com.vn/vi/uu-dai/hoi-hop-day-cam-hung-kien-tao-dau-an-tai-ladalat-hotel",
+        "title": "HỘI HỌP ĐẦY CẢM HỨNG & KIẾN TẠO DẤU ẤN TẠI LADALAT HOTEL - Khách sạn 5 sao Ladalat",
+        "text_len": 3417,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://ladalathotel.com.vn/vi/phong/phong-standard",
+        "title": "PHÒNG STANDARD - Khách sạn 5 sao Ladalat",
+        "text_len": 1899,
+        "sqm_hits": 1,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://ladalathotel.com.vn/vi/phong/phong-standard-triple",
+        "title": "PHÒNG STANDARD TRIPLE - Khách sạn 5 sao Ladalat",
+        "text_len": 1919,
+        "sqm_hits": 1,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://ladalathotel.com.vn/vi/phong/phong-superior",
+        "title": "PHÒNG SUPERIOR - Khách sạn 5 sao Ladalat",
+        "text_len": 1954,
+        "sqm_hits": 1,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://ladalathotel.com.vn/vi/phong/phong-superior-triple",
+        "title": "PHÒNG SUPERIOR TRIPLE - Khách sạn 5 sao Ladalat",
+        "text_len": 1936,
+        "sqm_hits": 1,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://ladalathotel.com.vn/vi/phong/phong-superior-family",
+        "title": "PHÒNG SUPERIOR FAMILY - Khách sạn 5 sao Ladalat",
+        "text_len": 1917,
+        "sqm_hits": 1,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://ladalathotel.com.vn/vi/phong/phong-deluxe",
+        "title": "PHÒNG DELUXE - Khách sạn 5 sao Ladalat",
+        "text_len": 1918,
+        "sqm_hits": 1,
+        "bed_hits": 6
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 484,
+    "Ten_Khach_San": "Homestay Da Lat - The November Stay",
+    "region_group": "Đà Lạt",
+    "status": "no_public_official_website",
+    "official_url": null,
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 485,
+    "Ten_Khach_San": "Villa Hotel Thao Nguyen",
+    "region_group": "Đà Lạt",
+    "status": "no_public_official_website",
+    "official_url": null,
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 486,
+    "Ten_Khach_San": "Zen Valley Dalat",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "https://zenvalleydalat.vn/",
+    "pages_count": 10,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 37,
+    "pages_fetched": [
+      {
+        "url": "https://zenvalleydalat.vn/",
+        "title": "Trang chủ - Zen Valley Đà Lạt",
+        "text_len": 2724,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://zenvalleydalat.vn/rooms/",
+        "title": "Phòng - Zen Valley Đà Lạt",
+        "text_len": 3075,
+        "sqm_hits": 0,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://zenvalleydalat.vn/chinh-sach-huy-phong-hoan-tien/",
+        "title": "Chính sách hủy phòng & hoàn tiền - Zen Valley Đà Lạt",
+        "text_len": 1067,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://zenvalleydalat.vn/superior-king-room/",
+        "title": "Superior King Room - Zen Valley Đà Lạt",
+        "text_len": 1677,
+        "sqm_hits": 0,
+        "bed_hits": 7
+      },
+      {
+        "url": "https://zenvalleydalat.vn/deluxe-king-room/",
+        "title": "Deluxe King Room - Zen Valley Đà Lạt",
+        "text_len": 1875,
+        "sqm_hits": 0,
+        "bed_hits": 8
+      },
+      {
+        "url": "https://zenvalleydalat.vn/deluxe-triple-room/",
+        "title": "Deluxe Triple Room - Zen Valley Đà Lạt",
+        "text_len": 1902,
+        "sqm_hits": 0,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://zenvalleydalat.vn/superior-bungalow/",
+        "title": "Superior Bungalow - Zen Valley Đà Lạt",
+        "text_len": 1905,
+        "sqm_hits": 0,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://zenvalleydalat.vn/deluxe-bungalow/",
+        "title": "Deluxe Bungalow - Zen Valley Đà Lạt",
+        "text_len": 1890,
+        "sqm_hits": 0,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://zenvalleydalat.vn/family-bungalow/",
+        "title": "Family Bungalow - Zen Valley Đà Lạt",
+        "text_len": 1936,
+        "sqm_hits": 0,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://zenvalleydalat.vn/deluxe-family-bungalow/",
+        "title": "Deluxe Family Bungalow - Zen Valley Đà Lạt",
+        "text_len": 1975,
+        "sqm_hits": 0,
+        "bed_hits": 3
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 487,
+    "Ten_Khach_San": "Khôi Nguyên Homestay Đà Lạt - K&N homestay",
+    "region_group": "Đà Lạt",
+    "status": "no_public_official_website",
+    "official_url": null,
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 488,
+    "Ten_Khach_San": "D. House Đà Lạt Homestay",
+    "region_group": "Đà Lạt",
+    "status": "fetched",
+    "official_url": "http://dhousedalatvilla.com/",
+    "pages_count": 1,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "http://dhousedalatvilla.com/",
+        "title": "",
+        "text_len": 0,
+        "sqm_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 489,
+    "Ten_Khach_San": "Dalat Sa - LemonGrass",
+    "region_group": "Đà Lạt",
+    "status": "no_public_official_website",
+    "official_url": null,
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 490,
+    "Ten_Khach_San": "A Villa In Dalat",
+    "region_group": "Đà Lạt",
+    "status": "no_public_official_website",
+    "official_url": null,
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 491,
+    "Ten_Khach_San": "Da Lat Apartments",
+    "region_group": "Đà Lạt",
+    "status": "no_public_official_website",
+    "official_url": null,
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 492,
+    "Ten_Khach_San": "Wyndham Soleil Danang",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://www.wyndhamhotels.com/wyndham/danang-vietnam/wyndham-soleil-danang",
+    "pages_count": 10,
+    "total_sqm_hits": 2,
+    "total_bed_hits": 5,
+    "pages_fetched": [
+      {
+        "url": "https://www.wyndhamhotels.com/wyndham/danang-vietnam/wyndham-soleil-danang",
+        "title": "Wyndham Soleil Danang | Danang, ** Hotels",
+        "text_len": 15031,
+        "sqm_hits": 2
+      },
+      {
+        "url": "https://www.wyndhamhotels.com/echo-suites",
+        "title": "ECHO Suites by Wyndham - Book Hotel Discount Rates & Deals",
+        "text_len": 6540,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.wyndhamhotels.com/hawthorn-extended-stay",
+        "title": "Hawthorn Extended Stay by Wyndham - Book Hotel Discount Rates & Deals",
+        "text_len": 7248,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.wyndhamhotels.com/waterwalk",
+        "title": "WaterWalk by Wyndham - Book Hotel Discount Rates & Deals",
+        "text_len": 7833,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.wyndhamhotels.com/echo-suites/locations",
+        "title": "Locations",
+        "text_len": 3521,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.wyndhamhotels.com/echo-suites/sitemap",
+        "title": "Sitemap",
+        "text_len": 5488,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.wyndhamhotels.com/extended-stay",
+        "title": "Extended Stay Hotels",
+        "text_len": 7142,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.wyndhamhotels.com/hawthorn-extended-stay/locations",
+        "title": "Extended Stay Hotel Locations - Hawthorn Suites by Wyndham",
+        "text_len": 4219,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.wyndhamhotels.com/hawthorn-extended-stay/sitemap",
+        "title": "Sitemap",
+        "text_len": 6130,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.wyndhamhotels.com/waterwalk/huntsville-alabama/waterwalk-extended-stay-huntsville",
+        "title": "WaterWalk Extended Stay Huntsville | Huntsville, Alabama",
+        "text_len": 9728,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 493,
+    "Ten_Khach_San": "Four Points by Sheraton Danang",
+    "region_group": "Đà Nẵng",
+    "status": "official_site_blocked",
+    "official_url": "https://www.marriott.com/en-us/hotels/dadfp-four-points-by-sheraton-danang/overview/",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 494,
+    "Ten_Khach_San": "Hilton Garden Inn Da Nang",
+    "region_group": "Đà Nẵng",
+    "status": "official_site_blocked",
+    "official_url": "https://www.hilton.com/en/hotels/daddagi-hilton-garden-inn-da-nang/",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 495,
+    "Ten_Khach_San": "Belle Maison Parosand Hotel",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://bellemaisonparosand.com/",
+    "pages_count": 1,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "https://bellemaisonparosand.com/",
+        "title": "Gcr77 - Belle Maison Parosand Da Nang Hotel",
+        "text_len": 5025,
+        "sqm_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 496,
+    "Ten_Khach_San": "Balcona Hotel",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://balconahotel.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 20,
+    "total_bed_hits": 18,
+    "pages_fetched": [
+      {
+        "url": "https://balconahotel.com/",
+        "title": "Home - Balcona Hotel Danang",
+        "text_len": 2171,
+        "sqm_hits": 2
+      },
+      {
+        "url": "https://balconahotel.com/room/balcony-superior/",
+        "title": "Balcony Superior - Balcona Hotel Danang",
+        "text_len": 2024,
+        "sqm_hits": 2,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://balconahotel.com/room/balcony-deluxe/",
+        "title": "Balcony Deluxe - Balcony Hotel Danang",
+        "text_len": 2183,
+        "sqm_hits": 1,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://balconahotel.com/room/balcony-premier-sea-front/",
+        "title": "Balcony Premier Sea Front - Balcona Hotel Danang",
+        "text_len": 2086,
+        "sqm_hits": 2,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://balconahotel.com/room/balcony-excutive-premier/",
+        "title": "Balcony Executive Premier - Balcona Hotel Danang",
+        "text_len": 2113,
+        "sqm_hits": 1,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://balconahotel.com/room/studio-sea-side/",
+        "title": "Studio Sea Side - Balcona Hotel Danang",
+        "text_len": 2207,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://balconahotel.com/room/studio-city/",
+        "title": "Studio City - Balcona Hotel Danang",
+        "text_len": 2187,
+        "sqm_hits": 3,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://balconahotel.com/room/studio-sea-front/",
+        "title": "Studio Sea Front - Balcona Hotel Danang",
+        "text_len": 2290,
+        "sqm_hits": 3,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://balconahotel.com/room/grand-premium/",
+        "title": "Grand Premium - Balcona Hotel Danang",
+        "text_len": 2089,
+        "sqm_hits": 2,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://balconahotel.com/room/balcony-triple-sea-front/",
+        "title": "Balcony Triple Sea Front - Balcona Hotel Danang",
+        "text_len": 2206,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 497,
+    "Ten_Khach_San": "Haian Beach Hotel & Spa",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://haianbeachhotelspa.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 21,
+    "total_bed_hits": 28,
+    "pages_fetched": [
+      {
+        "url": "https://haianbeachhotelspa.com/",
+        "title": "HAIAN Beach Hotel Spa, Danang | Official Website",
+        "text_len": 5764,
+        "sqm_hits": 12
+      },
+      {
+        "url": "https://haianbeachhotelspa.com/rooms/",
+        "title": "Rooms - HAIAN Beach Hotel Spa | Official Website",
+        "text_len": 2686,
+        "sqm_hits": 9,
+        "bed_hits": 15
+      },
+      {
+        "url": "https://haianbeachhotelspa.com/accommodation/royal-penthouse-3-bedrooms/",
+        "title": "Royal Penthouse 3 Bedrooms - HAIAN Beach Hotel Spa | Official Website",
+        "text_len": 4238,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://haianbeachhotelspa.com/accommodation/royal-penthouse-2-bedrooms/",
+        "title": "Royal Penthouse 2 Bedrooms - HAIAN Beach Hotel Spa | Official Website",
+        "text_len": 4318,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://haianbeachhotelspa.com/accommodation/royal-penthouse-1-bedroom/",
+        "title": "Royal Penthouse 1 Bedroom - HAIAN Beach Hotel Spa | Official Website",
+        "text_len": 4074,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://haianbeachhotelspa.com/accommodation/beachfront-1-bedroom-apartment/",
+        "title": "Beachfront 1 Bedroom Apartment - HAIAN Beach Hotel Spa | Official Website",
+        "text_len": 4074,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://haianbeachhotelspa.com/accommodation/superior-triple-room/",
+        "title": "Superior Triple Room - HAIAN Beach Hotel Spa | Official Website",
+        "text_len": 4031,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://haianbeachhotelspa.com/accommodation/superior-room/",
+        "title": "Superior Room - HAIAN Beach Hotel Spa | Official Website",
+        "text_len": 4037,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://haianbeachhotelspa.com/accommodation/beachfront-diamond-oasis/",
+        "title": "Beachfront Diamond Oasis - HAIAN Beach Hotel Spa | Official Website",
+        "text_len": 4063,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://haianbeachhotelspa.com/accommodation/beachfront-oasis/",
+        "title": "Beachfront Oasis - HAIAN Beach Hotel Spa | Official Website",
+        "text_len": 4080,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 498,
+    "Ten_Khach_San": "A La Carte Danang Beach",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://alacartedanangbeach.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 154,
+    "total_bed_hits": 41,
+    "pages_fetched": [
+      {
+        "url": "https://alacartedanangbeach.com/",
+        "title": "Trang chủ - À La Carte Danang Beach",
+        "text_len": 113600,
+        "sqm_hits": 16
+      },
+      {
+        "url": "https://alacartedanangbeach.com/our-rooms/",
+        "title": "Our Rooms - À La Carte Danang Beach",
+        "text_len": 4876,
+        "sqm_hits": 17,
+        "bed_hits": 17
+      },
+      {
+        "url": "https://alacartedanangbeach.com/accommodation/ultralight/",
+        "title": "Ultralight Ocean View - À La Carte Danang Beach",
+        "text_len": 2688,
+        "sqm_hits": 15,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://alacartedanangbeach.com/accommodation/highlight-plus-ocean-view/",
+        "title": "Highlight Plus Ocean View - À La Carte Danang Beach",
+        "text_len": 2641,
+        "sqm_hits": 15,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://alacartedanangbeach.com/accommodation/highlight-ocean-view/",
+        "title": "Highlight Ocean View - À La Carte Danang Beach",
+        "text_len": 2670,
+        "sqm_hits": 15,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://alacartedanangbeach.com/accommodation/delight-plus/",
+        "title": "Delight Plus - À La Carte Danang Beach",
+        "text_len": 2725,
+        "sqm_hits": 16,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://alacartedanangbeach.com/accommodation/light-studio/",
+        "title": "Light Studio - À La Carte Danang Beach",
+        "text_len": 2592,
+        "sqm_hits": 15,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://alacartedanangbeach.com/accommodation/light-plus-studio/",
+        "title": "Light Plus - À La Carte Danang Beach",
+        "text_len": 2591,
+        "sqm_hits": 15,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://alacartedanangbeach.com/accommodation/delight-city-view/",
+        "title": "Delight City View - À La Carte Danang Beach",
+        "text_len": 2581,
+        "sqm_hits": 15,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://alacartedanangbeach.com/accommodation/delight-ocean-view/",
+        "title": "Delight Ocean View - À La Carte Danang Beach",
+        "text_len": 2617,
+        "sqm_hits": 15,
+        "bed_hits": 2
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 499,
+    "Ten_Khach_San": "Grand Tourane Hotel",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://grandtouranehotel.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 32,
+    "total_bed_hits": 54,
+    "pages_fetched": [
+      {
+        "url": "https://grandtouranehotel.com/",
+        "title": "Grand Tourane Hotel Đà Nẵng – Khách sạn 5 sao bên biển Mỹ Khê",
+        "text_len": 5019,
+        "sqm_hits": 8
+      },
+      {
+        "url": "https://grandtouranehotel.com/phong-nghi/",
+        "title": "Phòng nghỉ hướng biển Mỹ Khê | Grand Tourane Hotel Đà Nẵng",
+        "text_len": 5025,
+        "sqm_hits": 8,
+        "bed_hits": 25
+      },
+      {
+        "url": "https://grandtouranehotel.com/sanh-hoi-nghi/ballroom/",
+        "title": "Ballroom | Hội nghị & Sự kiện Grand Tourane Đà Nẵng",
+        "text_len": 2270,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://grandtouranehotel.com/sanh-hoi-nghi/board-room/",
+        "title": "Board Room | Hội nghị & Sự kiện Grand Tourane Đà Nẵng",
+        "text_len": 2252,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://grandtouranehotel.com/sanh-hoi-nghi/grand-ballroom/",
+        "title": "Grand Ballroom | Hội nghị & Sự kiện Grand Tourane Đà Nẵng",
+        "text_len": 2360,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://grandtouranehotel.com/room/city-deluxe-queen/",
+        "title": "City Deluxe Queen | Phòng nghỉ Grand Tourane Hotel Đà Nẵng",
+        "text_len": 2118,
+        "sqm_hits": 2,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://grandtouranehotel.com/room/city-deluxe-twin/",
+        "title": "City Deluxe Twin | Phòng nghỉ Grand Tourane Hotel Đà Nẵng",
+        "text_len": 2131,
+        "sqm_hits": 2,
+        "bed_hits": 8
+      },
+      {
+        "url": "https://grandtouranehotel.com/room/city-senior-deluxe-twin/",
+        "title": "City Senior Deluxe Twin | Phòng nghỉ Grand Tourane Hotel Đà Nẵng",
+        "text_len": 2222,
+        "sqm_hits": 2,
+        "bed_hits": 7
+      },
+      {
+        "url": "https://grandtouranehotel.com/room/grand-tourane-suite/",
+        "title": "Grand Tourane Suite | Phòng nghỉ Grand Tourane Hotel Đà Nẵng",
+        "text_len": 2234,
+        "sqm_hits": 2,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://grandtouranehotel.com/room/ocean-deluxe-hollywood/",
+        "title": "Ocean Deluxe Hollywood | Phòng nghỉ Grand Tourane Hotel Đà Nẵng",
+        "text_len": 2197,
+        "sqm_hits": 2,
+        "bed_hits": 4
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 500,
+    "Ten_Khach_San": "Monarque Hotel",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://monarquehotel.vn/",
+    "pages_count": 10,
+    "total_sqm_hits": 21,
+    "total_bed_hits": 192,
+    "pages_fetched": [
+      {
+        "url": "https://monarquehotel.vn/",
+        "title": "Monarque Hotel Da Nang | Stay with a view | Official Website",
+        "text_len": 3797,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://monarquehotel.vn/phong-nghi/",
+        "title": "Phòng nghỉ - Monarque Hotel",
+        "text_len": 6853,
+        "sqm_hits": 14,
+        "bed_hits": 48
+      },
+      {
+        "url": "https://monarquehotel.vn/room/deluxe-double/",
+        "title": "Deluxe Double - Monarque Hotel",
+        "text_len": 2416,
+        "sqm_hits": 1,
+        "bed_hits": 20
+      },
+      {
+        "url": "https://monarquehotel.vn/room/deluxe-twin/",
+        "title": "Deluxe Twin - Monarque Hotel",
+        "text_len": 2445,
+        "sqm_hits": 1,
+        "bed_hits": 21
+      },
+      {
+        "url": "https://monarquehotel.vn/room/royal-family-sea-view/",
+        "title": "Royal Family Sea View - Monarque Hotel",
+        "text_len": 2603,
+        "sqm_hits": 1,
+        "bed_hits": 19
+      },
+      {
+        "url": "https://monarquehotel.vn/room/suite-double-with-living-room/",
+        "title": "Suite Double with Living Room - Monarque Hotel",
+        "text_len": 2478,
+        "sqm_hits": 1,
+        "bed_hits": 21
+      },
+      {
+        "url": "https://monarquehotel.vn/room/suite-twin-room/",
+        "title": "Suite Twin Room - Monarque Hotel",
+        "text_len": 2387,
+        "sqm_hits": 1,
+        "bed_hits": 21
+      },
+      {
+        "url": "https://monarquehotel.vn/room/suite-family-with-two-bedrooms/",
+        "title": "Suite Family with Two Bedrooms - Monarque Hotel",
+        "text_len": 2577,
+        "sqm_hits": 2,
+        "bed_hits": 17
+      },
+      {
+        "url": "https://monarquehotel.vn/chinh-sach-dat-phong-thanh-toan-hoan-huy/",
+        "title": "CHÍNH SÁCH ĐẶT PHÒNG/ THANH TOÁN/ HOÀN HỦY - Monarque Hotel",
+        "text_len": 5119,
+        "sqm_hits": 0,
+        "bed_hits": 10
+      },
+      {
+        "url": "https://monarquehotel.vn/danh-sach-vat-dung-phong/",
+        "title": "Danh sách vật dụng phòng - Monarque Hotel",
+        "text_len": 7945,
+        "sqm_hits": 0,
+        "bed_hits": 15
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 501,
+    "Ten_Khach_San": "Olalani Resort & Condotel",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "http://olalani.net/",
+    "pages_count": 1,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "http://olalani.net/",
+        "title": "",
+        "text_len": 0,
+        "sqm_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 502,
+    "Ten_Khach_San": "Risemount Premier Resort",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://risemountresortdanang.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 73,
+    "total_bed_hits": 100,
+    "pages_fetched": [
+      {
+        "url": "https://risemountresortdanang.com/",
+        "title": "Risemount Premier Resort Đà Nẵng",
+        "text_len": 3910,
+        "sqm_hits": 1
+      },
+      {
+        "url": "https://risemountresortdanang.com/accommodation/",
+        "title": "Khám phá Tiện Nghi Nghỉ Dưỡng | Risemount Premier Resort Đà Nẵng",
+        "text_len": 2755,
+        "sqm_hits": 8,
+        "bed_hits": 10
+      },
+      {
+        "url": "https://risemountresortdanang.com/room/superior-room/",
+        "title": "Phòng Superior | Risemount Premier Resort Đà Nẵng",
+        "text_len": 3775,
+        "sqm_hits": 8,
+        "bed_hits": 12
+      },
+      {
+        "url": "https://risemountresortdanang.com/room/deluxe-room/",
+        "title": "Phòng Deluxe | Risemount Premier Resort Đà Nẵng",
+        "text_len": 3643,
+        "sqm_hits": 8,
+        "bed_hits": 12
+      },
+      {
+        "url": "https://risemountresortdanang.com/room/elite-deluxe-room/",
+        "title": "Phòng Elite Deluxe | Risemount Premier Resort Đà Nẵng",
+        "text_len": 3640,
+        "sqm_hits": 8,
+        "bed_hits": 12
+      },
+      {
+        "url": "https://risemountresortdanang.com/room/junior-suite-room/",
+        "title": "Phòng Junior Suite | Risemount Premier Resort Đà Nẵng",
+        "text_len": 3593,
+        "sqm_hits": 8,
+        "bed_hits": 12
+      },
+      {
+        "url": "https://risemountresortdanang.com/room/junior-triple-suite-room/",
+        "title": "Phòng Junior Triple Suite | Risemount Premier Resort Đà Nẵng",
+        "text_len": 3543,
+        "sqm_hits": 8,
+        "bed_hits": 10
+      },
+      {
+        "url": "https://risemountresortdanang.com/room/thera-room/",
+        "title": "Phòng Thera Suite | Risemount Premier Resort Đà Nẵng",
+        "text_len": 3516,
+        "sqm_hits": 8,
+        "bed_hits": 11
+      },
+      {
+        "url": "https://risemountresortdanang.com/room/santorin-suite-room/",
+        "title": "Phòng Santorin Suite | Risemount Premier Resort Đà Nẵng",
+        "text_len": 3670,
+        "sqm_hits": 8,
+        "bed_hits": 11
+      },
+      {
+        "url": "https://risemountresortdanang.com/room/duplex-residence-room/",
+        "title": "Căn hộ 2 Phòng Ngủ thông tầng | Risemount Premier Resort Đà Nẵng",
+        "text_len": 3631,
+        "sqm_hits": 8,
+        "bed_hits": 10
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 503,
+    "Ten_Khach_San": "Nghe Home - Homestay Da Nang",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://nghehomestaydanang.com/",
+    "pages_count": 6,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "https://nghehomestaydanang.com/",
+        "title": "Nghe Home ÄÃ  Náºµng",
+        "text_len": 4911,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://nghehomestaydanang.com/nghe_home_dat_phong.html",
+        "title": "Nghe Home ÄÃ  Náºµng - ÄÄÌ£t PhoÌng",
+        "text_len": 1398,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://nghehomestaydanang.com/nghe_home_homestay.html",
+        "title": "Nghe Home ÄÃ  Náºµng - CÄn hÃ´Ì£",
+        "text_len": 2671,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://nghehomestaydanang.com/nghe_home_homestay_01.html",
+        "title": "Nghe Home ÄÃ  Náºµng - PhoÌng Studio",
+        "text_len": 3448,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://nghehomestaydanang.com/nghe_home_homestay_02.html",
+        "title": "Nghe Home ÄÃ  Náºµng - CÄn hÃ´Ì£ 1 phoÌng nguÌ",
+        "text_len": 3478,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://nghehomestaydanang.com/nghe_home_kham_pha_nha_hang.html",
+        "title": "Nghe Home ÄÃ  Náºµng - NhaÌ HaÌng QuaÌn Än",
+        "text_len": 4929,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 504,
+    "Ten_Khach_San": "Tâm House Villa Hotel",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "http://www.tamhousevillahotel.com/",
+    "pages_count": 7,
+    "total_sqm_hits": 2,
+    "total_bed_hits": 4,
+    "pages_fetched": [
+      {
+        "url": "http://www.tamhousevillahotel.com/",
+        "title": "Tam House Villa ÄÃ  Náºµng",
+        "text_len": 2441,
+        "sqm_hits": 2
+      },
+      {
+        "url": "http://www.tamhousevillahotel.com/vn/room-view-13/deluxe-room/",
+        "title": "Tam House Villa ÄÃ  Náºµng",
+        "text_len": 1249,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "http://www.tamhousevillahotel.com/vn/room-view-14/family-room/",
+        "title": "Tam House Villa ÄÃ  Náºµng",
+        "text_len": 1304,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "http://www.tamhousevillahotel.com/vn/room-view-12/pool-view/",
+        "title": "Tam House Villa ÄÃ  Náºµng",
+        "text_len": 1137,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "http://www.tamhousevillahotel.com/en/room-view-13/deluxe-room/",
+        "title": "Tam House Villa ÄÃ  Náºµng",
+        "text_len": 1004,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "http://www.tamhousevillahotel.com/en/room-view-14/family-room/",
+        "title": "Tam House Villa ÄÃ  Náºµng",
+        "text_len": 1030,
+        "sqm_hits": 0,
+        "bed_hits": 2
+      },
+      {
+        "url": "http://www.tamhousevillahotel.com/en/room-view-12/pool-view/",
+        "title": "Tam House Villa ÄÃ  Náºµng",
+        "text_len": 908,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 505,
+    "Ten_Khach_San": "Hyatt Regency Danang Resort and Spa",
+    "region_group": "Đà Nẵng",
+    "status": "official_site_blocked",
+    "official_url": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-danang-resort-and-spa/danhr",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 506,
+    "Ten_Khach_San": "Sheraton Grand Danang Resort & Spa",
+    "region_group": "Đà Nẵng",
+    "status": "official_site_blocked",
+    "official_url": "https://www.marriott.com/en-us/hotels/dadsi-sheraton-grand-danang-resort/overview/",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 507,
+    "Ten_Khach_San": "Danang Marriott Resort & Spa",
+    "region_group": "Đà Nẵng",
+    "status": "official_site_blocked",
+    "official_url": "https://www.marriott.com/en-us/hotels/dadmr-danang-marriott-resort-and-spa/overview/",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 508,
+    "Ten_Khach_San": "Crowne Plaza Danang",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://www.ihg.com/crowneplaza/hotels/us/en/danang/dadch/hoteldetail",
+    "pages_count": 10,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/us/en/danang/dadch/hoteldetail",
+        "title": "Crowne Plaza Danang - Danang City, Vietnam",
+        "text_len": 7242,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://www.ihg.com/hotels/us/en/stay-mgmt/ManageYourStay",
+        "title": "",
+        "text_len": 2423,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/us/en/stay-mgmt/ManageYourStay",
+        "title": "",
+        "text_len": 2223,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/us/en/danang/dadch/hoteldetail/amenities",
+        "title": "Crowne Plaza Danang - Business Hotel, Best Price Guarantee",
+        "text_len": 5049,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/us/en/danang/dadch/hoteldetail/local-guide-whats-nearby",
+        "title": "Things to do in Danang City near Crowne Plaza Danang Hotel",
+        "text_len": 2866,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/us/en/danang/dadch/hoteldetail/hotel-reviews",
+        "title": "Crowne Plaza Danang - Hotel Reviews & Photos",
+        "text_len": 2736,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/us/en/danang/dadch/hoteldetail/directions",
+        "title": "Crowne Plaza Danang Map & Driving Directions",
+        "text_len": 3431,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/gb/en/danang/dadch/hoteldetail",
+        "title": "Crowne Plaza Danang - Danang City, Vietnam",
+        "text_len": 5787,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/it/it/danang/dadch/hoteldetail",
+        "title": "Crowne Plaza Danang Danang City, Vietnam",
+        "text_len": 4988,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/us/en/danang/dadch/hoteldetail/accessibility",
+        "title": "Crowne Plaza Danang Accessibility",
+        "text_len": 3412,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 509,
+    "Ten_Khach_San": "Naman Retreat",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://namanretreat.com/en",
+    "pages_count": 10,
+    "total_sqm_hits": 21,
+    "total_bed_hits": 32,
+    "pages_fetched": [
+      {
+        "url": "https://namanretreat.com/en",
+        "title": "Naman Retreat",
+        "text_len": 7423,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://namanretreat.com/en/accommodation",
+        "title": "Accommodation",
+        "text_len": 2550,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://namanretreat.com/accommodation",
+        "title": "Phòng & Villa",
+        "text_len": 2529,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://namanretreat.com/en/accommodation/babylon-room",
+        "title": "Babylon Serenity",
+        "text_len": 2569,
+        "sqm_hits": 2,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://namanretreat.com/en/accommodation/pool-villa",
+        "title": "Pool Villa",
+        "text_len": 2440,
+        "sqm_hits": 2,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://namanretreat.com/en/accommodation/garden-pool-villa",
+        "title": "Garden Pool Villa",
+        "text_len": 2827,
+        "sqm_hits": 4,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://namanretreat.com/en/accommodation/beachfront-villa",
+        "title": "Beach Front Villa",
+        "text_len": 2686,
+        "sqm_hits": 2,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://namanretreat.com/en/accommodation/sunlit",
+        "title": "Bliss Sunlit Suites",
+        "text_len": 3233,
+        "sqm_hits": 3,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://namanretreat.com/accommodation/babylon-room",
+        "title": "Babylon Serenity",
+        "text_len": 2364,
+        "sqm_hits": 2,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://namanretreat.com/accommodation/pool-villa",
+        "title": "Pool Villa",
+        "text_len": 2022,
+        "sqm_hits": 2,
+        "bed_hits": 4
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 510,
+    "Ten_Khach_San": "Tia Wellness Resort",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://tiawellnessresort.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 28,
+    "total_bed_hits": 10,
+    "pages_fetched": [
+      {
+        "url": "https://tiawellnessresort.com/",
+        "title": "TIA Wellness Resort - Luxury Wellness Resort in Da Nang, Vietnam",
+        "text_len": 7391,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://tiawellnessresort.com/pool-villas/",
+        "title": "Luxury Private Pool Villa for a Wellness Escape in Da Nang, Vietnam",
+        "text_len": 2837,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://tiawellnessresort.com/vi/pool-villas-2/",
+        "title": "Biệt Thự Có Hồ Bơi Riêng | Resort Cao Cấp Đà Nẵng",
+        "text_len": 2827,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://tiawellnessresort.com/pool-villas/one-bedroom-private-pool-villa/",
+        "title": "One Bedroom Private Pool Villa | TIA Wellness Resort",
+        "text_len": 1819,
+        "sqm_hits": 4,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://tiawellnessresort.com/pool-villas/two-bedroom-private-pool-villa/",
+        "title": "TWO-BEDROOM PRIVATE POOL VILLA (GARDEN VIEW) | TIA Wellness Resort",
+        "text_len": 1869,
+        "sqm_hits": 4,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://tiawellnessresort.com/pool-villas/two-bedroom-private-pool-villa-ocean-front/",
+        "title": "TWO-BEDROOM PRIVATE POOL VILLA (OCEAN FRONT) | TIA Wellness Resort",
+        "text_len": 1842,
+        "sqm_hits": 4,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://tiawellnessresort.com/pool-villas/three-bedroom-private-pool-villa-ocean-front/",
+        "title": "THREE-BEDROOM PRIVATE POOL VILLA (OCEAN FRONT) | TIA Wellness Resort",
+        "text_len": 1837,
+        "sqm_hits": 4,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://tiawellnessresort.com/vi/pool-villas-2/biet-thu-ho-boi-mot-phong-ngu/",
+        "title": "Biệt Thự Hồ Bơi 1 Phòng Ngủ | TIA Wellness Resort",
+        "text_len": 1849,
+        "sqm_hits": 4,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://tiawellnessresort.com/vi/pool-villas-2/biet-thu-ho-boi-hai-phong-ngu/",
+        "title": "Biệt Thự Hồ Bơi 2 Phòng Ngủ | TIA Wellness Resort",
+        "text_len": 1943,
+        "sqm_hits": 4,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://tiawellnessresort.com/vi/pool-villas-2/biet-thu-ho-boi-hai-phong-ngu-huong-bien/",
+        "title": "Biệt Thự Hồ Bơi 2 Phòng Ngủ Hướng Biển | TIA Wellness Resort",
+        "text_len": 1945,
+        "sqm_hits": 4,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 511,
+    "Ten_Khach_San": "Meliá Danang Beach Resort",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-danang-beach-resort",
+    "pages_count": 10,
+    "total_sqm_hits": 79,
+    "total_bed_hits": 125,
+    "pages_fetched": [
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-danang-beach-resort",
+        "title": "Meliá Danang Beach Resort | Best online price 5 star hotel in Da Nang | Melia.com",
+        "text_len": 25327,
+        "sqm_hits": 13
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-danang-beach-resort/rooms",
+        "title": "Rooms in Meliá Danang Beach Resort | Melia.com",
+        "text_len": 14929,
+        "sqm_hits": 9,
+        "bed_hits": 17
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-danang-beach-resort/rooms/prestige-suite",
+        "title": "Prestige Suite at Meliá Danang Beach Resort | Melia.com",
+        "text_len": 15441,
+        "sqm_hits": 9,
+        "bed_hits": 17
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-danang-beach-resort/rooms/premium-with-partial-sea-view",
+        "title": "Premium with Partial Sea View at Meliá Danang Beach Resort | Melia.com",
+        "text_len": 14702,
+        "sqm_hits": 9,
+        "bed_hits": 19
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-danang-beach-resort/rooms/the-level-premium",
+        "title": "The Level Premium at Meliá Danang Beach Resort | Melia.com",
+        "text_len": 15653,
+        "sqm_hits": 9,
+        "bed_hits": 17
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-danang-beach-resort/rooms/the-level-family-two-bedroom",
+        "title": "The Level Family Two Bedroom at Meliá Danang Beach Resort | Melia.com",
+        "text_len": 15717,
+        "sqm_hits": 9,
+        "bed_hits": 19
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-danang-beach-resort/rooms/the-level-two-bedrooms",
+        "title": "The Level Two Bedrooms at Meliá Danang Beach Resort | Melia.com",
+        "text_len": 14930,
+        "sqm_hits": 9,
+        "bed_hits": 19
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/hai-phong/melia-vinpearl-hai-phong-rivera",
+        "title": "Meliá Vinpearl Hai Phong Rivera | Best online price 5-star hotel in Hai Phong | Melia.com",
+        "text_len": 21293,
+        "sqm_hits": 8,
+        "bed_hits": 11
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/hai-phong",
+        "title": "Hotels in Hai Phong Find your ideal hotel with Meliá | Melia.com",
+        "text_len": 12589,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-danang-beach-resort/the-level",
+        "title": "Let yourself be carried away by a world of distinction and exclusive amenities at Meliá Danang Beach",
+        "text_len": 14743,
+        "sqm_hits": 4,
+        "bed_hits": 6
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 512,
+    "Ten_Khach_San": "Wyndham Danang Golden Bay Hotel",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://www.dananggoldenbay.com/en",
+    "pages_count": 10,
+    "total_sqm_hits": 40,
+    "total_bed_hits": 30,
+    "pages_fetched": [
+      {
+        "url": "https://www.dananggoldenbay.com/en",
+        "title": "Wyndham Danang Golden Bay | 5-Star Hotel in Da Nang",
+        "text_len": 11722,
+        "sqm_hits": 9
+      },
+      {
+        "url": "https://www.dananggoldenbay.com/en/rooms",
+        "title": "Rooms | Wyndham Danang Golden Bay",
+        "text_len": 4255,
+        "sqm_hits": 9,
+        "bed_hits": 8
+      },
+      {
+        "url": "https://www.dananggoldenbay.com/en/rooms/deluxe",
+        "title": "Deluxe | Wyndham Danang Golden Bay",
+        "text_len": 4524,
+        "sqm_hits": 3,
+        "bed_hits": 8
+      },
+      {
+        "url": "https://www.dananggoldenbay.com/en/rooms/executive",
+        "title": "Executive | Wyndham Danang Golden Bay",
+        "text_len": 4124,
+        "sqm_hits": 3,
+        "bed_hits": 2
+      },
+      {
+        "url": "https://www.dananggoldenbay.com/en/rooms/superior",
+        "title": "Superior | Wyndham Danang Golden Bay",
+        "text_len": 3916,
+        "sqm_hits": 3,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://www.dananggoldenbay.com/en/rooms/deluxe-golden-bay",
+        "title": "Deluxe Golden Bay | Wyndham Danang Golden Bay",
+        "text_len": 4372,
+        "sqm_hits": 3,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://www.dananggoldenbay.com/en/rooms/president-suite",
+        "title": "President Suite | Wyndham Danang Golden Bay",
+        "text_len": 4309,
+        "sqm_hits": 5,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.dananggoldenbay.com/en/rooms/corner-suite",
+        "title": "Corner Suite | Wyndham Danang Golden Bay",
+        "text_len": 4296,
+        "sqm_hits": 5,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.dananggoldenbay.com/en/journal/fireworks-from-above",
+        "title": "Watch the Fireworks from Above at Wyndham Danang Golden Bay",
+        "text_len": 3450,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.dananggoldenbay.com/en/journal/diff-2026-danang-fireworks",
+        "title": "DIFF 2026 – Da Nang International Fireworks Festival 2026",
+        "text_len": 3311,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 513,
+    "Ten_Khach_San": "Sontra Sea Hotel",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://sontraseahotel.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 52,
+    "total_bed_hits": 38,
+    "pages_fetched": [
+      {
+        "url": "https://sontraseahotel.com/",
+        "title": "SONTRA SEA HOTEL",
+        "text_len": 5817,
+        "sqm_hits": 8
+      },
+      {
+        "url": "https://sontraseahotel.com/phong-can-ho/",
+        "title": "Phòng & Căn hộ - SONTRA SEA HOTEL",
+        "text_len": 1736,
+        "sqm_hits": 8,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://sontraseahotel.com/hang-phong-sontra-sea-hotel/",
+        "title": "Hạng Phòng Sontra Sea Hotel – Nên Chọn Phòng Nào?",
+        "text_len": 12995,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://sontraseahotel.com/loai-phong/phong-view-bien/",
+        "title": "PHÒNG VIEW BIỂN - SONTRA SEA HOTEL.1",
+        "text_len": 3694,
+        "sqm_hits": 6,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://sontraseahotel.com/loai-phong/phong-view-bien-02-phong-ngu/",
+        "title": "PHÒNG VIEW BIỂN 02 PHÒNG NGỦ - SONTRA SEA HOTEL.1",
+        "text_len": 3793,
+        "sqm_hits": 6,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://sontraseahotel.com/loai-phong/phong-gia-dinh/",
+        "title": "PHÒNG GIA ĐÌNH - SONTRA SEA HOTEL.1",
+        "text_len": 3671,
+        "sqm_hits": 6,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://sontraseahotel.com/loai-phong/can-ho-view-bien-02-phong-ngu/",
+        "title": "CĂN HỘ VIEW BIỂN02 PHÒNG NGỦ - SONTRA SEA HOTEL.1",
+        "text_len": 3509,
+        "sqm_hits": 2,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://sontraseahotel.com/loai-phong/can-ho-studio/",
+        "title": "CĂN HỘ STUDIO - SONTRA SEA HOTEL.1",
+        "text_len": 3503,
+        "sqm_hits": 2,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://sontraseahotel.com/loai-phong/phong-view-nui-khu-b/",
+        "title": "PHÒNG VIEW NÚI KHU B - SONTRA SEA HOTEL.1",
+        "text_len": 3652,
+        "sqm_hits": 6,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://sontraseahotel.com/loai-phong/phong-view-nui-khu-a/",
+        "title": "PHÒNG VIEW NÚI KHU A - SONTRA SEA HOTEL.1",
+        "text_len": 3702,
+        "sqm_hits": 6,
+        "bed_hits": 5
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 514,
+    "Ten_Khach_San": "Son Tra Resort & Spa",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://www.sontraliving.com/en",
+    "pages_count": 3,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 0,
+    "pages_fetched": [
+      {
+        "url": "https://www.sontraliving.com/en",
+        "title": "SonTraLiving — Luxury Resort Booking in Da Nang, Vietnam | SonTraLiving",
+        "text_len": 1297,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://www.sontraliving.com/en/search",
+        "title": "Search Available Rooms | SonTra Living | SonTraLiving",
+        "text_len": 591,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.sontraliving.com/en/search",
+        "title": "Search Available Rooms | SonTra Living | SonTraLiving",
+        "text_len": 591,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 515,
+    "Ten_Khach_San": "Crowne Plaza Danang City Centre by IHG",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://www.ihg.com/crowneplaza/hotels/us/en/da-nang/dadcc/hoteldetail",
+    "pages_count": 7,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 3,
+    "pages_fetched": [
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/us/en/da-nang/dadcc/hoteldetail",
+        "title": "Crowne Plaza Danang City Centre - Da Nang",
+        "text_len": 10360,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/us/en/da-nang/dadcc/hoteldetail/rooms",
+        "title": "Premium Hotel in city Crowne Plaza Danang City Centre",
+        "text_len": 3753,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://www.ihg.com/hotels/us/en/stay-mgmt/ManageYourStay",
+        "title": "",
+        "text_len": 2423,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/us/en/stay-mgmt/ManageYourStay",
+        "title": "",
+        "text_len": 2223,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/gb/en/da-nang/dadcc/hoteldetail/rooms",
+        "title": "Premium Hotel in city Crowne Plaza Danang City Centre",
+        "text_len": 3863,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      },
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/pl/pl/da-nang/dadcc/hoteldetail/rooms",
+        "title": "Premium Hotel in city Crowne Plaza Danang City Centre",
+        "text_len": 4292,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.ihg.com/crowneplaza/hotels/vn/vi/da-nang/dadcc/hoteldetail/rooms",
+        "title": "Khách sạn Hạng sang ở thành phố Crowne Plaza Danang City Centre",
+        "text_len": 4425,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 516,
+    "Ten_Khach_San": "Sanouva Danang Hotel",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://www.sanouvadanang.com/",
+    "pages_count": 9,
+    "total_sqm_hits": 0,
+    "total_bed_hits": 68,
+    "pages_fetched": [
+      {
+        "url": "https://www.sanouvadanang.com/",
+        "title": "Sanouva Danang | 4 Star Boutique Hotel | Danang Hotels | Danang City Centre | Official Website",
+        "text_len": 755,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://www.sanouvadanang.com/en/room-suite.html",
+        "title": "Rooms & Reservations",
+        "text_len": 2496,
+        "sqm_hits": 0,
+        "bed_hits": 17
+      },
+      {
+        "url": "https://www.sanouvadanang.com/en/signature-suite.html",
+        "title": "Signature Suite",
+        "text_len": 1457,
+        "sqm_hits": 0,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://www.sanouvadanang.com/en/location/sanouva-danang-hotel.html",
+        "title": "Sanouva Danang Hotel",
+        "text_len": 1278,
+        "sqm_hits": 0,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://www.sanouvadanang.com/en/sanouva-danang.html",
+        "title": "Sanouva Danang",
+        "text_len": 1917,
+        "sqm_hits": 0,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://www.sanouvadanang.com/en/room-suite.html/p-2",
+        "title": "Rooms & Reservations",
+        "text_len": 1181,
+        "sqm_hits": 0,
+        "bed_hits": 7
+      },
+      {
+        "url": "https://www.sanouvadanang.com/vn/phong-khach-san.html",
+        "title": "Phòng Sanouva & Đặt phòng",
+        "text_len": 2692,
+        "sqm_hits": 0,
+        "bed_hits": 18
+      },
+      {
+        "url": "https://www.sanouvadanang.com/vn/signature-suite.html",
+        "title": "Signature Suite",
+        "text_len": 1451,
+        "sqm_hits": 0,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://www.sanouvadanang.com/vn/vi-tri/sanouva-danang-hotel.html",
+        "title": "Khách sạn Sanouva Đà Nẵng",
+        "text_len": 1361,
+        "sqm_hits": 0,
+        "bed_hits": 5
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 517,
+    "Ten_Khach_San": "Khách sạn Green Plaza",
+    "region_group": "Đà Nẵng",
+    "status": "official_site_unreachable",
+    "official_url": "https://greenplazahotel.vn/",
+    "pages_fetched": []
+  },
+  {
+    "Ma_Khach_San": 518,
+    "Ten_Khach_San": "Meliá Vinpearl Danang Riverfront",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-vinpearl-danang-riverfront",
+    "pages_count": 10,
+    "total_sqm_hits": 58,
+    "total_bed_hits": 105,
+    "pages_fetched": [
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-vinpearl-danang-riverfront",
+        "title": "Meliá Vinpearl Danang Riverfront | Best online price for 5-star hotel in Da Nang | Melia.com",
+        "text_len": 21320,
+        "sqm_hits": 9
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-vinpearl-danang-riverfront/rooms",
+        "title": "Rooms in Meliá Vinpearl Danang Riverfront | Melia.com",
+        "text_len": 13540,
+        "sqm_hits": 7,
+        "bed_hits": 18
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-vinpearl-danang-riverfront/rooms/suite-panoramic-river-view",
+        "title": "Suite Panoramic River View at Meliá Vinpearl Danang Riverfront | Melia.com",
+        "text_len": 13400,
+        "sqm_hits": 7,
+        "bed_hits": 18
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/hai-phong/melia-vinpearl-hai-phong-rivera",
+        "title": "Meliá Vinpearl Hai Phong Rivera | Best online price 5-star hotel in Hai Phong | Melia.com",
+        "text_len": 21293,
+        "sqm_hits": 8,
+        "bed_hits": 11
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-vinpearl-danang-riverfront/rooms/suite",
+        "title": "Suite at Meliá Vinpearl Danang Riverfront | Melia.com",
+        "text_len": 13443,
+        "sqm_hits": 7,
+        "bed_hits": 17
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-vinpearl-danang-riverfront/rooms/family-suite",
+        "title": "Family Suite at Meliá Vinpearl Danang Riverfront | Melia.com",
+        "text_len": 13545,
+        "sqm_hits": 7,
+        "bed_hits": 18
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/hai-phong",
+        "title": "Hotels in Hai Phong Find your ideal hotel with Meliá | Melia.com",
+        "text_len": 12589,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-vinpearl-danang-riverfront/reviews",
+        "title": "Reviews of Meliá Vinpearl Danang Riverfront | Real customers | Melia.com",
+        "text_len": 12538,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.melia.com/en/brands/premium/innside",
+        "title": "INNSiDE by Meliá, Stay curious! | Melia.com",
+        "text_len": 14748,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://www.melia.com/en/hotels/vietnam/da-nang/melia-danang-beach-resort",
+        "title": "Meliá Danang Beach Resort | Best online price 5 star hotel in Da Nang | Melia.com",
+        "text_len": 25327,
+        "sqm_hits": 13,
+        "bed_hits": 23
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 519,
+    "Ten_Khach_San": "Grand Mercure Danang",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://grandmercuredanang.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 10,
+    "total_bed_hits": 12,
+    "pages_fetched": [
+      {
+        "url": "https://grandmercuredanang.com/",
+        "title": "Grand Mercure Danang | 5-Star Hotel in Da Nang",
+        "text_len": 10030,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://grandmercuredanang.com/our-rooms/",
+        "title": "Rooms & Suites - Grand Mercure Danang",
+        "text_len": 2092,
+        "sqm_hits": 3,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://grandmercuredanang.com/our-rooms/superior-room/",
+        "title": "Superior Hotel Room Danang - Grand Mercure Danang",
+        "text_len": 2914,
+        "sqm_hits": 2,
+        "bed_hits": 4
+      },
+      {
+        "url": "https://grandmercuredanang.com/our-rooms/deluxe-room/",
+        "title": "Deluxe room - Grand Mercure Danang - 5 Star Hotel - Vietnam",
+        "text_len": 2958,
+        "sqm_hits": 2,
+        "bed_hits": 3
+      },
+      {
+        "url": "https://grandmercuredanang.com/our-rooms/suite/",
+        "title": "Hotel Suite Danang - Grand Mercure Danang",
+        "text_len": 2769,
+        "sqm_hits": 1,
+        "bed_hits": 5
+      },
+      {
+        "url": "https://grandmercuredanang.com/grand-mercure-danang/location/",
+        "title": "Grand Mercure Danang Location | Near Airport & Dragon Bridge",
+        "text_len": 3867,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://grandmercuredanang.com/grand-mercure-danang/destination-shuttle/",
+        "title": "Grand Mercure Danang - Destination & Shuttle",
+        "text_len": 2334,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://grandmercuredanang.com/grand-mercure-danang/hotel-directory/",
+        "title": "Grand Mercure Danang - Hotel Directory",
+        "text_len": 1679,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://grandmercuredanang.com/zh-hans/our-rooms/",
+        "title": "探索我们的各种客房 - Grand Mercure Danang",
+        "text_len": 1315,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://grandmercuredanang.com/vi/our-rooms/",
+        "title": "Phòng Nghỉ & Suite - Grand Mercure Danang",
+        "text_len": 2063,
+        "sqm_hits": 2,
+        "bed_hits": 0
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 520,
+    "Ten_Khach_San": "Vanda Hotel Danang",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://www.vandahotel.vn/",
+    "pages_count": 10,
+    "total_sqm_hits": 14,
+    "total_bed_hits": 107,
+    "pages_fetched": [
+      {
+        "url": "https://www.vandahotel.vn/",
+        "title": "Vanda Hotel  in Danang City Center - Book a Luxury hotel 5 mins from Danang International Airport",
+        "text_len": 4704,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://www.vandahotel.vn/rooms/",
+        "title": "Rooms Danang City Center Hotel - Vanda Hotel  5 mins from Danang International Airport",
+        "text_len": 2576,
+        "sqm_hits": 2,
+        "bed_hits": 14
+      },
+      {
+        "url": "https://www.vandahotel.vn/rooms/superior-city-view-doubletwin/",
+        "title": "Rooms - Superior City View Double/Twin Danang City Center Hotel - Vanda Hotel  5 mins from Danang In",
+        "text_len": 1753,
+        "sqm_hits": 2,
+        "bed_hits": 14
+      },
+      {
+        "url": "https://www.vandahotel.vn/rooms/deluxe-city-view-doubletwin/",
+        "title": "Rooms - Deluxe City View Double/Twin Danang City Center Hotel - Vanda Hotel  5 mins from Danang Inte",
+        "text_len": 1806,
+        "sqm_hits": 2,
+        "bed_hits": 14
+      },
+      {
+        "url": "https://www.vandahotel.vn/rooms/deluxe-river-view-doubletwin-room/",
+        "title": "Rooms - Deluxe River View Double/Twin Danang City Center Hotel - Vanda Hotel  5 mins from Danang Int",
+        "text_len": 1773,
+        "sqm_hits": 1,
+        "bed_hits": 14
+      },
+      {
+        "url": "https://www.vandahotel.vn/rooms/family-junior-suite/",
+        "title": "Rooms - Family Junior Suite Danang City Center Hotel - Vanda Hotel  5 mins from Danang International",
+        "text_len": 1845,
+        "sqm_hits": 2,
+        "bed_hits": 10
+      },
+      {
+        "url": "https://www.vandahotel.vn/rooms/grand-suite/",
+        "title": "Rooms - Grand Suite Danang City Center Hotel - Vanda Hotel  5 mins from Danang International Airport",
+        "text_len": 1781,
+        "sqm_hits": 2,
+        "bed_hits": 7
+      },
+      {
+        "url": "https://www.vandahotel.vn/airport-transfer-and-tour-services-at-vanda-hotel-danang/",
+        "title": "AIRPORT TRANSFER AND TOUR SERVICES AT VANDA HOTEL DANANG Danang City Center Hotel - Vanda Hotel  5 m",
+        "text_len": 2219,
+        "sqm_hits": 0,
+        "bed_hits": 6
+      },
+      {
+        "url": "https://www.vandahotel.vn/vi/rooms/",
+        "title": "Phòng ở Đà Nẵng Khách sạn - Vanda Hotel",
+        "text_len": 2484,
+        "sqm_hits": 2,
+        "bed_hits": 14
+      },
+      {
+        "url": "https://www.vandahotel.vn/vi/rooms/superior-doubletwin/",
+        "title": "Phòng ở - Superior City View Double/Twin Đà NẵngKhách sạn - Vanda Hotel",
+        "text_len": 1739,
+        "sqm_hits": 1,
+        "bed_hits": 14
+      }
+    ]
+  },
+  {
+    "Ma_Khach_San": 521,
+    "Ten_Khach_San": "Wink Danang Riverside",
+    "region_group": "Đà Nẵng",
+    "status": "fetched",
+    "official_url": "https://wink-hotels.com/",
+    "pages_count": 10,
+    "total_sqm_hits": 35,
+    "total_bed_hits": 155,
+    "pages_fetched": [
+      {
+        "url": "https://wink-hotels.com/",
+        "title": "Wink Hotels: Lifestyle & Boutique Hotels in Top Cities, Vietnam",
+        "text_len": 5334,
+        "sqm_hits": 0
+      },
+      {
+        "url": "https://wink-hotels.com/suites/",
+        "title": "Wink Live© Serviced Residences: Long-Stay Comfort in Vietnam",
+        "text_len": 6104,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://wink-hotels.com/hotel/wink-hotel-hai-phong/",
+        "title": "Wink Hai Phong Centre Unscripted by Hyatt - Wink Hotels",
+        "text_len": 10089,
+        "sqm_hits": 6,
+        "bed_hits": 25
+      },
+      {
+        "url": "https://wink-hotels.com/hotel/wink-hotel-danang-centre/",
+        "title": "Wink Hotel Danang Centre | Boutique Hotel in Danang",
+        "text_len": 9349,
+        "sqm_hits": 8,
+        "bed_hits": 32
+      },
+      {
+        "url": "https://wink-hotels.com/hotel/wink-icon-danang-riverside/",
+        "title": "Wink Icon Danang Riverside | Boutique Hotel in Danang",
+        "text_len": 13191,
+        "sqm_hits": 15,
+        "bed_hits": 56
+      },
+      {
+        "url": "https://wink-hotels.com",
+        "title": "Wink Hotels: Lifestyle & Boutique Hotels in Top Cities, Vietnam",
+        "text_len": 5334,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://wink-hotels.com/vi/wink-residences/",
+        "title": "Wink Live© Serviced Residences: Kì Nghỉ Dài Ngày Tại Việt Nam",
+        "text_len": 6962,
+        "sqm_hits": 0,
+        "bed_hits": 8
+      },
+      {
+        "url": "https://wink-hotels.com",
+        "title": "Wink Hotels: Lifestyle & Boutique Hotels in Top Cities, Vietnam",
+        "text_len": 5334,
+        "sqm_hits": 0,
+        "bed_hits": 0
+      },
+      {
+        "url": "https://wink-hotels.com/vi/hotel/wink-hai-phong-centre/",
+        "title": "Wink Hai Phong Centre Unscripted by Hyatt - Wink Hotels",
+        "text_len": 10471,
+        "sqm_hits": 6,
+        "bed_hits": 33
+      },
+      {
+        "url": "https://wink-hotels.com/your-2-day-hai-phong-itinerary/",
+        "title": "Nobody Told Us Hai Phong Was This Good: Your 2-Day Hai Phong Itinerary",
+        "text_len": 12398,
+        "sqm_hits": 0,
+        "bed_hits": 1
+      }
+    ]
+  }
+]

@@ -41,6 +41,7 @@ tools/*.exe
 !database/bc174_*.sql
 !database/bc175_*.sql
 !database/bc176_*.sql
+!database/bc177_*.sql
 
 # 4. Runtime Logs, Temp, Cache, Sessions & User/Test Uploads
 storage/logs/

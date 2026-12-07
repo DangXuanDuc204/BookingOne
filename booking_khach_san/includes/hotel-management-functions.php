@@ -3843,35 +3843,128 @@ function boCheckRoomTypeConfirmedFutureBookingConflict(
 }
 
 /**
- * Danh sách 16 tệp ảnh minh họa hạng phòng dùng chung trong `assets/images/room_library/`.
- * Mọi tệp đều mang nhãn `shared_room_illustration` / `thu_vien_dung_chung_hop_le`, `commercial_verified = 0`.
+ * [BC177 Governance v2.3] Metadata 16 nhóm ảnh chụp thật trong thư viện phòng dùng chung (`assets/images/room_library/`).
+ * Phục vụ phân nhóm `<optgroup>` & kiểm tra tương thích cấu hình giường trực tiếp trên màn hình Quản lý Loại phòng.
+ */
+function boGetSharedRoomLibraryCategoryMeta(): array
+{
+    return [
+        'single_room' => [
+            'order'      => 1,
+            'label'      => 'Phòng Đơn (1 giường đơn)',
+            'bed_hint'   => 'Phù hợp cấu hình 1 giường đơn (Single)',
+            'bed_codes'  => ['SINGLE'],
+        ],
+        'double_room' => [
+            'order'      => 2,
+            'label'      => 'Phòng Đôi Tiêu Chuẩn (1 giường đôi)',
+            'bed_hint'   => 'Phù hợp cấu hình 1 giường đôi (Double / Queen)',
+            'bed_codes'  => ['DOUBLE', 'QUEEN', 'KING'],
+        ],
+        'twin_room' => [
+            'order'      => 3,
+            'label'      => 'Phòng 2 Giường Đơn (Twin)',
+            'bed_hint'   => 'Phù hợp cấu hình 2 giường đơn tách biệt (Twin)',
+            'bed_codes'  => ['SINGLE'],
+        ],
+        'triple_room' => [
+            'order'      => 4,
+            'label'      => 'Phòng Ba Người (Triple)',
+            'bed_hint'   => 'Phù hợp 1 giường đôi + 1 giường đơn hoặc 3 giường đơn',
+            'bed_codes'  => ['SINGLE', 'DOUBLE', 'QUEEN', 'KING'],
+        ],
+        'quadruple_room' => [
+            'order'      => 5,
+            'label'      => 'Phòng Bốn Người (2 Giường Đôi)',
+            'bed_hint'   => 'Phù hợp 2 giường đôi lớn hoặc 4 khách',
+            'bed_codes'  => ['DOUBLE', 'QUEEN', 'KING', 'SINGLE'],
+        ],
+        'family_room' => [
+            'order'      => 6,
+            'label'      => 'Phòng Gia Đình (Family Room)',
+            'bed_hint'   => 'Phù hợp phòng gia đình nhiều giường / 2 giường lớn',
+            'bed_codes'  => ['DOUBLE', 'QUEEN', 'KING', 'SINGLE', 'BUNK'],
+        ],
+        'family_suite' => [
+            'order'      => 7,
+            'label'      => 'Family Suite (Phòng Khách & Đa Khu Ngủ)',
+            'bed_hint'   => 'Phù hợp Suite gia đình có phòng khách hoặc nhiều phòng ngủ',
+            'bed_codes'  => ['KING', 'QUEEN', 'DOUBLE', 'SINGLE', 'SOFA_BED'],
+        ],
+        'deluxe_room' => [
+            'order'      => 8,
+            'label'      => 'Phòng Deluxe Cao Cấp',
+            'bed_hint'   => 'Phù hợp phòng Deluxe giường đôi / King / Queen',
+            'bed_codes'  => ['KING', 'QUEEN', 'DOUBLE', 'SINGLE'],
+        ],
+        'king_room' => [
+            'order'      => 9,
+            'label'      => 'Phòng Giường King (2.0m)',
+            'bed_hint'   => 'Phù hợp cấu hình giường King cỡ lớn',
+            'bed_codes'  => ['KING'],
+        ],
+        'queen_room' => [
+            'order'      => 10,
+            'label'      => 'Phòng Giường Queen (1.8m)',
+            'bed_hint'   => 'Phù hợp cấu hình giường Queen cỡ lớn',
+            'bed_codes'  => ['QUEEN', 'DOUBLE'],
+        ],
+        'connecting_room' => [
+            'order'      => 11,
+            'label'      => 'Phòng Thông Nhau (Connecting Room)',
+            'bed_hint'   => 'Phù hợp 2 phòng ngủ liền kề có cửa thông nhau',
+            'bed_codes'  => ['KING', 'QUEEN', 'DOUBLE', 'SINGLE'],
+        ],
+        'apartment' => [
+            'order'      => 12,
+            'label'      => 'Căn Hộ Dịch Vụ (Apartment / Studio)',
+            'bed_hint'   => 'Phù hợp căn hộ có phòng khách & bếp riêng',
+            'bed_codes'  => ['KING', 'QUEEN', 'DOUBLE', 'SINGLE', 'SOFA_BED'],
+        ],
+        'villa' => [
+            'order'      => 13,
+            'label'      => 'Biệt Thự Nghỉ Dưỡng (Villa)',
+            'bed_hint'   => 'Phù hợp biệt thự nghỉ dưỡng / hồ bơi riêng',
+            'bed_codes'  => ['KING', 'QUEEN', 'DOUBLE', 'SINGLE', 'SOFA_BED'],
+        ],
+        'bungalow' => [
+            'order'      => 14,
+            'label'      => 'Bungalow Sân Vườn / Ven Biển',
+            'bed_hint'   => 'Phù hợp Bungalow sân vườn / ven biển',
+            'bed_codes'  => ['KING', 'QUEEN', 'DOUBLE', 'SINGLE'],
+        ],
+        'extra_bed' => [
+            'order'      => 15,
+            'label'      => 'Giường Tầng / Giường Phụ (Bunk & Extra Bed)',
+            'bed_hint'   => 'Phù hợp phòng có giường tầng (Bunk), sofa bed hoặc giường phụ',
+            'bed_codes'  => ['BUNK', 'SOFA_BED', 'EXTRA_BED'],
+        ],
+        'bathroom_standard' => [
+            'order'      => 16,
+            'label'      => 'Phòng Tắm Riêng Tiêu Chuẩn (Ảnh phụ)',
+            'bed_hint'   => 'Ảnh phòng tắm dùng làm ảnh phụ minh họa (khuyến nghị đặt ảnh giường làm ảnh chính)',
+            'bed_codes'  => ['*'],
+        ],
+    ];
+}
+
+/**
+ * [BC177 Governance v2.3] Tự động phát hiện toàn bộ 66 ảnh chụp thật trong `assets/images/room_library/`
+ * chia theo 16 nhóm hạng phòng/giường chuẩn, kèm nguồn tác giả, giấy phép & chứng cứ Camera EXIF.
+ * Mọi tệp đều mang `Phan_Loai_Phap_Y = 'REAL_GENERIC_ROOM_PHOTO'`, `thu_vien_dung_chung_hop_le`, `commercial_verified = 0`.
  */
 function boGetSharedRoomLibraryCatalog(PDO $db): array
 {
-    $rootDir = defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__);
-    $libDir  = $rootDir . '/assets/images/room_library';
-    $labelMap = [
-        'standard_double.jpg'  => 'Standard / 1 giường đôi (Double)',
-        'standard_twin.jpg'    => 'Standard / 2 giường đơn (Twin)',
-        'standard_single.jpg'  => 'Standard / 1 giường đơn (Single)',
-        'superior_double.jpg'  => 'Superior / Giường đôi hiện đại',
-        'superior_twin.jpg'    => 'Superior / 2 giường đơn (Twin)',
-        'deluxe_king.jpg'      => 'Deluxe / Giường King',
-        'deluxe_twin.jpg'      => 'Deluxe / 2 giường đơn cao cấp',
-        'executive_king.jpg'   => 'Executive / Thương gia giường King',
-        'suite_luxury.jpg'     => 'Suite / Phòng Suite có phòng khách',
-        'family_room.jpg'      => 'Family Room / Phòng gia đình 2 giường lớn',
-        'family_suite.jpg'     => 'Family Suite / Suite gia đình nhiều phòng ngủ',
-        'triple_room.jpg'      => 'Triple / Phòng 3 khách',
-        'quadruple_room.jpg'   => 'Quadruple / Phòng 4 khách',
-        'connecting_room.jpg'  => 'Connecting Room / Phòng thông nhau',
-        'studio_apartment.jpg' => 'Studio / Căn hộ dịch vụ',
-        'villa_bungalow.jpg'   => 'Villa / Bungalow nghỉ dưỡng',
-    ];
+    $rootDir  = defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__);
+    $libDir   = $rootDir . '/assets/images/room_library';
+    $catMeta  = boGetSharedRoomLibraryCategoryMeta();
+
     $govMetaByPath = [];
     try {
         $rows = $db->query("
-            SELECT Duong_Dan_Anh, Vai_Tro_Anh, Nhom_Phong_Thu_Vien, Chieu_Rong, Chieu_Cao, Trang_Thai_Trung_Lap
+            SELECT Duong_Dan_Anh, Vai_Tro_Anh, Phan_Loai_Phap_Y, Nhom_Phong_Thu_Vien,
+                   Chieu_Rong, Chieu_Cao, Trang_Thai_Trung_Lap,
+                   Tac_Gia_Anh, Giay_Phep, Url_Trang_Nguon, Bang_Chung_Camera_Exif
             FROM QUAN_TRI_BAN_QUYEN_ANH
             WHERE Duong_Dan_Anh LIKE 'assets/images/room_library/%'
         ")->fetchAll(PDO::FETCH_ASSOC);
@@ -3889,26 +3982,89 @@ function boGetSharedRoomLibraryCatalog(PDO $db): array
             if ($fn === '.' || $fn === '..' || !preg_match('/^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/i', $fn)) {
                 continue;
             }
-            $rel = 'assets/images/room_library/' . $fn;
-            $gm  = $govMetaByPath[$rel] ?? [];
+            $rel  = 'assets/images/room_library/' . $fn;
+            $gm   = $govMetaByPath[$rel] ?? [];
+            $stem = pathinfo($fn, PATHINFO_FILENAME);
+
+            $variantNo = 1;
+            $derivedGroup = $stem;
+            if (preg_match('/^(.+?)_(\d+)$/', $stem, $m)) {
+                $derivedGroup = $m[1];
+                $variantNo    = max(1, (int)$m[2]);
+            }
+            $groupKey = trim((string)($gm['Nhom_Phong_Thu_Vien'] ?? ''));
+            if ($groupKey === '' || !isset($catMeta[$groupKey])) {
+                $groupKey = isset($catMeta[$derivedGroup]) ? $derivedGroup : $derivedGroup;
+            }
+            $gMeta = $catMeta[$groupKey] ?? [
+                'order'     => 99,
+                'label'     => ucwords(str_replace('_', ' ', $groupKey)),
+                'bed_hint'  => 'Ảnh chụp thật minh họa loại phòng',
+                'bed_codes' => ['*'],
+            ];
+
+            $variantTag = $variantNo === 1 ? 'Ảnh chính #1' : ('Biến thể #' . $variantNo);
             $items[] = [
-                'filename'      => $fn,
-                'path'          => $rel,
-                'url'           => (defined('BASE_URL') ? BASE_URL : '/') . $rel,
-                'label'         => $labelMap[$fn] ?? ucwords(str_replace(['_', '.jpg', '.png', '.webp'], [' ', '', '', ''], $fn)),
-                'category_tag'  => (string)($gm['Nhom_Phong_Thu_Vien'] ?? pathinfo($fn, PATHINFO_FILENAME)),
-                'vai_tro_anh'   => (string)($gm['Vai_Tro_Anh'] ?? 'shared_room_illustration'),
-                'width'         => (int)($gm['Chieu_Rong'] ?? 1200),
-                'height'        => (int)($gm['Chieu_Cao'] ?? 900),
-                'dup_status'    => (string)($gm['Trang_Thai_Trung_Lap'] ?? 'thu_vien_dung_chung_hop_le'),
+                'filename'        => $fn,
+                'path'            => $rel,
+                'url'             => (defined('BASE_URL') ? BASE_URL : '/') . $rel,
+                'label'           => $gMeta['label'] . ' — ' . $variantTag,
+                'category_tag'    => $groupKey,
+                'group_key'       => $groupKey,
+                'group_label'     => $gMeta['label'],
+                'group_order'     => (int)$gMeta['order'],
+                'variant_no'      => $variantNo,
+                'bed_hint'        => (string)$gMeta['bed_hint'],
+                'bed_codes'       => (array)$gMeta['bed_codes'],
+                'vai_tro_anh'     => (string)($gm['Vai_Tro_Anh'] ?? 'shared_room_illustration'),
+                'forensic_class'  => (string)($gm['Phan_Loai_Phap_Y'] ?? 'REAL_GENERIC_ROOM_PHOTO'),
+                'author'          => trim((string)($gm['Tac_Gia_Anh'] ?? '')),
+                'license'         => trim((string)($gm['Giay_Phep'] ?? '')),
+                'source_url'      => trim((string)($gm['Url_Trang_Nguon'] ?? '')),
+                'camera_exif'     => trim((string)($gm['Bang_Chung_Camera_Exif'] ?? '')),
+                'width'           => (int)($gm['Chieu_Rong'] ?? 1200),
+                'height'          => (int)($gm['Chieu_Cao'] ?? 900),
+                'dup_status'      => (string)($gm['Trang_Thai_Trung_Lap'] ?? 'thu_vien_dung_chung_hop_le'),
             ];
         }
     }
+
+    usort($items, static function (array $a, array $b): int {
+        if ($a['group_order'] !== $b['group_order']) {
+            return $a['group_order'] <=> $b['group_order'];
+        }
+        if ($a['variant_no'] !== $b['variant_no']) {
+            return $a['variant_no'] <=> $b['variant_no'];
+        }
+        return strcmp($a['filename'], $b['filename']);
+    });
+
     return $items;
 }
 
 /**
- * [BC176] Gắn ảnh minh họa từ thư viện dùng chung (`assets/images/room_library/`) cho một hạng phòng.
+ * [BC177] Nhóm danh mục 66 ảnh thật thư viện phòng thành 16 nhóm `<optgroup>` theo thứ tự chuẩn.
+ */
+function boGroupSharedRoomLibraryCatalog(array $items): array
+{
+    $grouped = [];
+    foreach ($items as $it) {
+        $gk = (string)($it['group_key'] ?? $it['category_tag'] ?? 'other');
+        if (!isset($grouped[$gk])) {
+            $grouped[$gk] = [
+                'group_key'   => $gk,
+                'group_label' => (string)($it['group_label'] ?? $gk),
+                'bed_hint'    => (string)($it['bed_hint'] ?? ''),
+                'items'       => [],
+            ];
+        }
+        $grouped[$gk]['items'][] = $it;
+    }
+    return $grouped;
+}
+
+/**
+ * [BC177 Governance v2.3] Gắn ảnh chụp thật minh họa từ thư viện dùng chung (`assets/images/room_library/`) cho một hạng phòng.
  * Luôn giữ `Xac_Nhan_Quyen_Hinh_Anh = 0` và `commercial_verified = 0` (khóa GUARD 1E HTTP 422).
  */
 function boAttachRoomLibraryImage(
@@ -3946,7 +4102,7 @@ function boAttachRoomLibraryImage(
         $stEx = $db->prepare('SELECT Ma_Anh FROM ANH_LOAI_PHONG WHERE Ma_Loai_Phong = :rid AND Duong_Dan_Anh = :p LIMIT 1');
         $stEx->execute([':rid' => $roomTypeId, ':p' => $relClean]);
         $exId = (int)$stEx->fetchColumn();
-        $caption = 'Ảnh minh họa hạng phòng từ thư viện dùng chung BookingOne (shared_room_illustration · không phải ảnh thương mại độc quyền của cơ sở).';
+        $caption = 'Ảnh chụp thực tế minh họa loại phòng từ thư viện dùng chung BookingOne (REAL_GENERIC_ROOM_PHOTO · không phải ảnh chụp trực tiếp phòng đối tác · commercial_verified = 0).';
         if ($exId > 0) {
             if ($setPrimary) {
                 $db->prepare('UPDATE ANH_LOAI_PHONG SET La_Anh_Chinh = 1, Mo_Ta = :m WHERE Ma_Anh = :aid')->execute([':m' => $caption, ':aid' => $exId]);
@@ -3967,7 +4123,7 @@ function boAttachRoomLibraryImage(
         return [
             'success'     => true,
             'http_status' => 200,
-            'message'     => 'Đã gắn ảnh minh họa thư viện phòng (' . basename($relClean) . ') cho loại phòng #' . $roomTypeId . ' (ảnh minh họa dùng chung · chưa xác thực thương mại).',
+            'message'     => 'Đã gắn ảnh chụp thật thư viện phòng (' . basename($relClean) . ') cho loại phòng #' . $roomTypeId . ' (REAL_GENERIC_ROOM_PHOTO · chưa xác thực thương mại).',
         ];
     } catch (Throwable $e) {
         if ($db->inTransaction()) {
@@ -4145,20 +4301,25 @@ function boEvaluateHotelSellabilityChecklist(PDO $conn, int $hotelId): array
     $stPol->execute([':hid' => $hotelId]);
     $stayPol = $stPol->fetch(PDO::FETCH_ASSOC) ?: null;
 
-    // Hotel images + Governance v2.2 checks
+    // Hotel images + Governance v2.3 checks
     $stHImg = $conn->prepare('SELECT Duong_Dan_Anh, La_Anh_Chinh FROM ANH_KHACHSAN WHERE Ma_Khach_San = :hid ORDER BY La_Anh_Chinh DESC, Ma_Anh ASC');
     $stHImg->execute([':hid' => $hotelId]);
     $hotelImgs      = $stHImg->fetchAll(PDO::FETCH_ASSOC);
     $coverPath      = !empty($hotelImgs) ? ltrim((string)$hotelImgs[0]['Duong_Dan_Anh'], '/') : '';
     $coverDupViolation = false;
+    $coverNonReal      = false;
     $commercialImgCnt  = 0;
     try {
         if ($coverPath !== '') {
-            $stCovGov = $conn->prepare('SELECT Trang_Thai_Trung_Lap, Nhom_Trung_Phash, Trang_Thai_Ban_Quyen FROM QUAN_TRI_BAN_QUYEN_ANH WHERE Duong_Dan_Anh = :p LIMIT 1');
+            $stCovGov = $conn->prepare('SELECT Trang_Thai_Trung_Lap, Nhom_Trung_Phash, Trang_Thai_Ban_Quyen, Phan_Loai_Phap_Y FROM QUAN_TRI_BAN_QUYEN_ANH WHERE Duong_Dan_Anh = :p LIMIT 1');
             $stCovGov->execute([':p' => $coverPath]);
             $covGov = $stCovGov->fetch(PDO::FETCH_ASSOC) ?: null;
             if ($covGov && (($covGov['Trang_Thai_Trung_Lap'] ?? '') === 'trung_lap_can_thay' || !empty($covGov['Nhom_Trung_Phash']))) {
                 $coverDupViolation = true;
+            }
+            $covFc = strtoupper(trim((string)($covGov['Phan_Loai_Phap_Y'] ?? '')));
+            if (in_array($covFc, ['GENERATED_GRAPHIC', 'AI_GENERATED_IMAGE', 'CGI_RENDER', 'WIREFRAME', 'DESTINATION_PHOTO', 'WRONG_PROPERTY'], true)) {
+                $coverNonReal = true;
             }
             if ($covGov && ($covGov['Trang_Thai_Ban_Quyen'] ?? '') === 'commercial_verified') {
                 $commercialImgCnt++;
@@ -4370,18 +4531,20 @@ function boEvaluateHotelSellabilityChecklist(PDO $conn, int $hotelId): array
         $baseUrl . 'admin/khach-san/?ma_khach_san=' . $hotelId . '&tab=policy'
     );
 
-    // Step 9: Hình ảnh & Bản quyền (Governance v2.2)
+    // Step 9: Hình ảnh & Bản quyền (Governance v2.3)
     $hasCover = $coverPath !== '';
-    $s9Pass   = $hasCover && !$coverDupViolation && (count($activeRooms) > 0 && $roomImgRooms > 0);
+    $s9Pass   = $hasCover && !$coverDupViolation && !$coverNonReal && (count($activeRooms) > 0 && $roomImgRooms > 0);
     $s9Note   = !$hasCover
         ? 'Chưa có ảnh đại diện khách sạn.'
-        : ($coverDupViolation
-            ? 'Ảnh bìa vi phạm trùng lặp SHA-256/pHash — bắt buộc thay ảnh riêng.'
-            : (count($hotelImgs) . ' ảnh KS · ' . $roomImgRooms . '/' . count($activeRooms) . ' hạng phòng có ảnh' . ($commercialImgCnt === 0 ? ' (chưa có chứng từ ảnh xác thực thương mại — khuyến nghị tải ảnh thật có quyền sử dụng).' : ' (đã có ảnh xác thực thương mại).')));
+        : ($coverNonReal
+            ? 'Ảnh bìa không đạt chuẩn ảnh chụp thật (Governance v2.3) — bắt buộc thay bằng ảnh chụp thật cơ sở.'
+            : ($coverDupViolation
+                ? 'Ảnh bìa vi phạm trùng lặp SHA-256/pHash — bắt buộc thay ảnh riêng.'
+                : (count($hotelImgs) . ' ảnh KS · ' . $roomImgRooms . '/' . count($activeRooms) . ' hạng phòng có ảnh chụp thật' . ($commercialImgCnt === 0 ? ' (chưa có chứng từ ảnh xác thực thương mại — khuyến nghị tải ảnh thật có quyền sử dụng).' : ' (đã có ảnh xác thực thương mại).'))));
     $addStep(
         9,
         '09_hinh_anh_ban_quyen',
-        'Hình ảnh & Bản quyền (v2.2)',
+        'Hình ảnh & Bản quyền (v2.3)',
         'hotel_admin',
         'hard_blocker',
         $s9Pass,

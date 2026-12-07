@@ -604,6 +604,16 @@ if (!empty($recommendations)) {
         foreach ($stR->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $roomImages[(int)$row['Ma_Loai_Phong']] = $row['Duong_Dan_Anh'];
         }
+        $aiRoomMetaMap = [];
+        try {
+            $stRm = $db->prepare("SELECT Ma_Loai_Phong, So_Nguoi_Lon_Toi_Da, So_Tre_Em_Toi_Da, Tong_Suc_Chua_Toi_Da, Gia_Tham_Khao_VND, Trang_Thai_Mo_Ban FROM LOAI_PHONG WHERE Ma_Loai_Phong IN ($phR)");
+            $stRm->execute($rIds);
+            foreach ($stRm->fetchAll(PDO::FETCH_ASSOC) as $rmRow) {
+                $aiRoomMetaMap[(int)$rmRow['Ma_Loai_Phong']] = $rmRow;
+            }
+        } catch (Throwable $e) {
+            $aiRoomMetaMap = [];
+        }
         if (function_exists('boGetRoomBedConfigsBatch')) {
             $aiRoomBedsMap = boGetRoomBedConfigsBatch($db, $rIds);
         }
@@ -1318,13 +1328,26 @@ include 'includes/navbar.php';
                 $cardImgRoleNote = function_exists('boLookupImageRoleNote')
                     ? boLookupImageRoleNote($imgPath, $aiImgRolesMap)
                     : '';
-                if ($cardImgRoleNote === '' && !empty($item['image_role'])) {
-                    if (in_array((string)$item['image_role'], ['shared_room_illustration', 'shared_bed_illustration'], true)) {
-                        $cardImgRoleNote = 'Ảnh minh họa loại phòng';
-                    } elseif ((string)$item['image_role'] === 'illustrative_hotel_cover') {
-                        $cardImgRoleNote = 'Ảnh minh họa chỗ nghỉ';
+                if ($cardImgRoleNote === '') {
+                    $itemForensic = strtoupper(trim((string)($item['image_forensic_class'] ?? '')));
+                    if ($itemForensic === 'REAL_GENERIC_ROOM_PHOTO') {
+                        $cardImgRoleNote = 'Ảnh chụp minh họa loại phòng';
+                    } elseif ($itemForensic === 'REAL_GENERIC_HOTEL_PHOTO') {
+                        $cardImgRoleNote = 'Ảnh chụp minh họa chỗ nghỉ';
+                    } elseif ($itemForensic === '' && !empty($item['image_role'])) {
+                        if (in_array((string)$item['image_role'], ['shared_room_illustration', 'shared_bed_illustration'], true)) {
+                            $cardImgRoleNote = 'Ảnh chụp minh họa loại phòng';
+                        } elseif ((string)$item['image_role'] === 'illustrative_hotel_cover') {
+                            $cardImgRoleNote = 'Ảnh chụp minh họa chỗ nghỉ';
+                        }
                     }
                 }
+                $roomMetaDb = $aiRoomMetaMap[$roomId] ?? [];
+                $refPriceAiVnd = isset($item['reference_price_vnd']) && is_numeric($item['reference_price_vnd']) && (float)$item['reference_price_vnd'] > 0
+                    ? (float)$item['reference_price_vnd']
+                    : (isset($roomMetaDb['Gia_Tham_Khao_VND']) && is_numeric($roomMetaDb['Gia_Tham_Khao_VND']) && (float)$roomMetaDb['Gia_Tham_Khao_VND'] > 0
+                        ? (float)$roomMetaDb['Gia_Tham_Khao_VND']
+                        : 0.0);
                 $isOverBudget    = !empty($item['over_budget']);
                 $overBudgetAmt   = isset($item['over_budget_amount_vnd']) && $item['over_budget_amount_vnd'] !== null ? (float)$item['over_budget_amount_vnd'] : null;
                 $publicReasons   = function_exists('boFormatAiPublicReasons') ? boFormatAiPublicReasons($item) : [];
@@ -1479,9 +1502,16 @@ include 'includes/navbar.php';
                             </div>
                             <?php endif; ?>
                             <?php else: ?>
+                            <?php if ($refPriceAiVnd > 0): ?>
+                            <div class="bo-ai-card__price-total" style="font-size:14.5px">
+                                Giá tham khảo: <?= formatPrice($refPriceAiVnd) ?>/đêm
+                            </div>
+                            <span class="bo-ai-card__price-sub">(website chính thức · Chưa mở đặt trực tuyến)</span>
+                            <?php else: ?>
                             <span class="bo-ai-fact bo-ai-fact--info">
-                                <i class="fa-regular fa-comment-dots" aria-hidden="true"></i> Gửi yêu cầu báo giá
+                                <i class="fa-regular fa-comment-dots" aria-hidden="true"></i> Chưa mở đặt trực tuyến · Gửi yêu cầu báo giá
                             </span>
+                            <?php endif; ?>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -1514,12 +1544,20 @@ include 'includes/navbar.php';
                         <?php
                         $dispMaxAd = isset($item['total_max_adults']) && $item['total_max_adults'] !== null ? (int)$item['total_max_adults'] : $maxAd;
                         $dispMaxCh = isset($item['total_max_children']) && $item['total_max_children'] !== null ? (int)$item['total_max_children'] : $maxCh;
-                        if ($dispMaxAd !== null):
+                        $dispMaxTot = isset($item['total_max_guests']) && $item['total_max_guests'] !== null
+                            ? (int)$item['total_max_guests']
+                            : (isset($roomMetaDb['Tong_Suc_Chua_Toi_Da']) && $roomMetaDb['Tong_Suc_Chua_Toi_Da'] !== null ? (int)$roomMetaDb['Tong_Suc_Chua_Toi_Da'] : null);
+                        $aiCapLabel = function_exists('boFormatRoomCapacityLabelVi')
+                            ? boFormatRoomCapacityLabelVi([
+                                'So_Nguoi_Lon_Toi_Da'  => $dispMaxAd,
+                                'So_Tre_Em_Toi_Da'     => $dispMaxCh,
+                                'Tong_Suc_Chua_Toi_Da' => $dispMaxTot,
+                            ])
+                            : ($dispMaxAd !== null ? ($dispMaxAd . ' người lớn' . ($dispMaxCh !== null && $dispMaxCh > 0 ? ', ' . $dispMaxCh . ' trẻ em' : '')) : 'Liên hệ xác nhận sức chứa');
                         ?>
                         <span class="bo-ai-fact">
-                            <i class="fa-solid fa-user-group" aria-hidden="true"></i> Sức chứa tối đa <?= $dispMaxAd ?> người lớn<?= ($dispMaxCh !== null && $dispMaxCh > 0) ? ', ' . $dispMaxCh . ' trẻ em' : '' ?>
+                            <i class="fa-solid fa-user-group" aria-hidden="true"></i> <?= e($aiCapLabel) ?>
                         </span>
-                        <?php endif; ?>
 
                         <?php if ($areaM2 !== null && $areaM2 > 0 && !$isMultiCombo): ?>
                         <span class="bo-ai-fact">

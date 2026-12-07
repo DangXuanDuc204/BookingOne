@@ -38,20 +38,32 @@ window.BookingOneMap = (function () {
         return 'fa-hotel';
     }
 
+    function isSafeRealPhotoUrl(url) {
+        var s = String(url || '').trim();
+        if (!s) return false;
+        var low = s.toLowerCase();
+        if (low.indexOf('data:') === 0) return false;
+        if (low.indexOf('default-property') !== -1 || low.indexOf('default-room') !== -1) return false;
+        return true;
+    }
+
     function ensurePopupStyles() {
         if (document.getElementById('bo-map-popup-bc175-style')) return;
         var st = document.createElement('style');
         st.id = 'bo-map-popup-bc175-style';
         st.textContent = ''
-            + '.tvl-map-popup-media{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;background:#F1F5F9}'
-            + '.tvl-map-popup-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}'
-            + '.tvl-map-popup-type{position:absolute;top:8px;left:8px;z-index:2;background:rgba(15,23,42,.84);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px}'
-            + '.tvl-map-popup-meta{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:11.5px;font-weight:600;color:#64748B}'
+            + '.maplibregl-popup-content{padding:0;overflow:hidden;border-radius:12px}'
+            + '.tvl-map-popup-media{position:relative;width:100%;aspect-ratio:4/3;margin:0;padding:0;line-height:0;overflow:hidden;background:#F1F5F9;display:block}'
+            + '.tvl-map-popup-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block;border:0}'
+            + '.tvl-map-popup-media--empty{display:flex;align-items:center;justify-content:center;color:#64748B;font-size:24px}'
+            + '.tvl-map-popup-illus-note{display:block;margin:0;padding:4px 10px;background:#F1F5F9;color:#475569;font-size:11px;font-weight:500;line-height:1.35;border-bottom:1px solid #E2E8F0}'
+            + '.tvl-map-popup-type{position:absolute;top:8px;left:8px;z-index:2;background:rgba(15,23,42,.84);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;line-height:1.3}'
+            + '.tvl-map-popup-meta{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:11.5px;font-weight:600;color:#475569}'
             + '.tvl-map-popup-meta .fa-star{color:#F59E0B}'
             + '.tvl-map-popup-est{margin:0 0 6px;display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:#FFFBEB;border:1px solid #FDE68A;color:#B45309;font-size:11.5px;font-weight:600}'
             + '.tvl-map-popup-dist{margin:0 0 6px;font-size:11.5px;font-weight:600;color:#0064D2;display:flex;align-items:center;gap:5px}'
             + '.tvl-map-popup-price{font-variant-numeric:tabular-nums;color:#C2410C}'
-            + '.tvl-map-popup-price.is-unverified{color:#64748B;font-weight:600}'
+            + '.tvl-map-popup-price.is-unverified{color:#475569;font-weight:600}'
             + '.tvl-map-pin,.tvl-map-cluster{background:#0064D2}'
             + '.tvl-map-cluster:hover{background:#0052AD}'
             + '.tvl-map-landmark-pin{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#B45309;color:#FFFFFF;border:2px solid #FFFFFF;box-shadow:0 4px 12px rgba(15,23,42,.28);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}'
@@ -244,11 +256,23 @@ window.BookingOneMap = (function () {
             var priceText = h.priceText || 'Liên hệ để biết giá';
             var priceHtml = '<div class="tvl-map-popup-price' + (h.priceVerified ? '' : ' is-unverified') + '">' + esc(priceText) + '</div>';
 
+            var hasPhoto = isSafeRealPhotoUrl(h.image);
+            var mediaHtml = hasPhoto
+                ? '<div class="tvl-map-popup-media">'
+                    + '<img src="' + esc(h.image) + '" alt="' + esc(h.name) + '" loading="lazy" decoding="async" data-popup-photo="1">'
+                    + typePillHtml
+                    + '</div>'
+                : '<div class="tvl-map-popup-media tvl-map-popup-media--empty" aria-label="' + esc(h.name) + '">'
+                    + '<i class="fa-solid ' + propertyTypeIcon(pType) + '" aria-hidden="true"></i>'
+                    + typePillHtml
+                    + '</div>';
+            var illusNoteHtml = (hasPhoto && h.imageRoleNote)
+                ? '<div class="tvl-map-popup-illus-note">' + esc(h.imageRoleNote) + '</div>'
+                : '';
+
             return '<div class="tvl-map-popup" data-hotel-id="' + esc(h.id) + '">'
-                + '<div class="tvl-map-popup-media">'
-                + '<img src="' + esc(h.image) + '" alt="' + esc(h.name) + '" loading="lazy" decoding="async">'
-                + typePillHtml
-                + '</div>'
+                + mediaHtml
+                + illusNoteHtml
                 + '<div class="tvl-map-popup-body">'
                 + metaHtml
                 + '<h4 class="tvl-map-popup-title">' + esc(h.name) + '</h4>'
@@ -376,6 +400,20 @@ window.BookingOneMap = (function () {
                 .setLngLat(lngLat)
                 .setHTML(buildPopupHtml(h))
                 .addTo(map);
+            var popupEl = activePopup.getElement ? activePopup.getElement() : null;
+            var popupImg = popupEl ? popupEl.querySelector('img[data-popup-photo="1"]') : null;
+            if (popupImg) {
+                popupImg.addEventListener('error', function () {
+                    var wrap = popupImg.parentElement;
+                    if (!wrap) return;
+                    popupImg.remove();
+                    wrap.classList.add('tvl-map-popup-media--empty');
+                    var icon = document.createElement('i');
+                    icon.className = 'fa-solid ' + propertyTypeIcon(h.propertyType);
+                    icon.setAttribute('aria-hidden', 'true');
+                    wrap.insertBefore(icon, wrap.firstChild);
+                }, { once: true });
+            }
 
             if (panTo) {
                 map.easeTo({ center: lngLat, zoom: Math.max(map.getZoom(), 15), duration: 450 });

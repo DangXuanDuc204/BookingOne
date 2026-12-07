@@ -1,0 +1,2430 @@
+{
+  "report_id": "BC177_WAVE4_SQL_RUNTIME_AND_PERF_RECONCILIATION",
+  "generated_at": "2026-12-07T17:28:16+07:00",
+  "auditor": "bc177-w4-inventory",
+  "sole_database": "ql_datphongkhachsan",
+  "git_baseline": "9600574ba7856e06747924b364f45fbeab2992f3",
+  "independence_attestation": {
+    "read_only_sql_audit": true,
+    "product_code_edited": false,
+    "docs_thesis_final_diff": 0,
+    "zero_pii_or_secrets": true,
+    "bc177_migration_dry_idempotent_rerun_mutations": 0,
+    "bc177_image_sync_standalone_idempotent_mutations": 0,
+    "bc177_image_sync_json_mutations": 0
+  },
+  "static_php_fa6_and_ai_verification": {
+    "booking_khach_san_php_files": 186,
+    "database_php_files": 15,
+    "total_core_php_files": 201,
+    "repo_root_utility_php_files": 1,
+    "total_all_php_files_linted": 202,
+    "php_lint_passed": 202,
+    "php_lint_failed": 0,
+    "utf8_bom_files": 0,
+    "inline_on_attr_sitewide_php": 0,
+    "inline_on_attr_sitewide_js": 0,
+    "csp_legacy_routes": [],
+    "csp_strict_script_src_attr_none_coverage": "102/102",
+    "fputcsv_total_calls": 7,
+    "fputcsv_lt5_arg_calls": 0,
+    "nonced_inline_scripts": 72,
+    "external_scripts": 23,
+    "data_block_scripts": 1,
+    "unnonced_executable_inline_scripts": 0,
+    "fontawesome6_unique_icons_used": 282,
+    "fontawesome6_missing_or_pro_only_icons": 0,
+    "pytest_ai_live_run": {
+      "command": "pytest -q (BookingOne_AI/)",
+      "passed": 109,
+      "failed": 0,
+      "total": 109,
+      "pass_rate_pct": 100.0,
+      "duration_s": 55.36
+    }
+  },
+  "live_mariadb_10_4_32_verification": {
+    "version": "10.4.32-MariaDB-log",
+    "current_database": "ql_datphongkhachsan",
+    "databases_count": 14,
+    "bookingone_created_test_demo_dbs": 2,
+    "network_binding": {
+      "listening_sockets": [
+        "TCP    127.0.0.1:3306         0.0.0.0:0              LISTENING       10948"
+      ],
+      "loopback_only_127_0_0_1": true,
+      "wildcard_ipv4_or_ipv6_count": 0
+    },
+    "hardening_variables": {
+      "bind_address": "127.0.0.1",
+      "innodb_buffer_pool_size_bytes": 268435456,
+      "innodb_buffer_pool_size_mb": 256,
+      "local_infile": "OFF",
+      "slow_query_log": "ON",
+      "long_query_time_s": 1.0,
+      "session_time_zone": "SYSTEM",
+      "global_time_zone": "SYSTEM",
+      "system_time_zone": "Asia/Bangkok",
+      "db_now_local": "2026-12-07 17:25:50"
+    },
+    "runtime_status": {
+      "innodb_buffer_pool_hit_ratio_pct": 99.998,
+      "innodb_buffer_pool_read_requests": 90006820,
+      "innodb_buffer_pool_reads": 1760,
+      "slow_queries": 42,
+      "aborted_connects": 2,
+      "max_used_connections": 6,
+      "uptime_s": 27511
+    },
+    "privilege_and_user_hygiene": {
+      "pma_localhost_absent": true,
+      "pma_users_count": 0,
+      "bookingone_db_users": [
+        "bookingone_ai_ro@127.0.0.1",
+        "bookingone_ai_ro@localhost",
+        "bookingone_app@127.0.0.1",
+        "bookingone_app@localhost"
+      ],
+      "bookingone_ai_ro_strictly_readonly": true,
+      "grants_redacted": {
+        "bookingone_ai_ro@127.0.0.1": [
+          "GRANT USAGE ON *.* TO `bookingone_ai_ro`@`127.0.0.1` IDENTIFIED BY PASSWORD '<REDACTED>'",
+          "GRANT SELECT, SHOW VIEW ON `ql_datphongkhachsan`.* TO `bookingone_ai_ro`@`127.0.0.1`"
+        ],
+        "bookingone_ai_ro@localhost": [
+          "GRANT USAGE ON *.* TO `bookingone_ai_ro`@`localhost` IDENTIFIED BY PASSWORD '<REDACTED>'",
+          "GRANT SELECT, SHOW VIEW ON `ql_datphongkhachsan`.* TO `bookingone_ai_ro`@`localhost`",
+          "GRANT SELECT ON `ql_datphongkhachsan`.`phong_ton` TO `bookingone_ai_ro`@`localhost`",
+          "GRANT SELECT ON `ql_datphongkhachsan`.`gia_phong` TO `bookingone_ai_ro`@`localhost`",
+          "GRANT SELECT ON `ql_datphongkhachsan`.`tinh_thanh` TO `bookingone_ai_ro`@`localhost`",
+          "GRANT SELECT ON `ql_datphongkhachsan`.`khachsan` TO `bookingone_ai_ro`@`localhost`",
+          "GRANT SELECT ON `ql_datphongkhachsan`.`loai_phong` TO `bookingone_ai_ro`@`localhost`",
+          "GRANT SELECT ON `ql_datphongkhachsan`.`dia_danh_du_lich` TO `bookingone_ai_ro`@`localhost`",
+          "GRANT SELECT ON `ql_datphongkhachsan`.`loai_phong_giuong` TO `bookingone_ai_ro`@`localhost`",
+          "GRANT SELECT ON `ql_datphongkhachsan`.`loai_giuong_chuan` TO `bookingone_ai_ro`@`localhost`"
+        ],
+        "bookingone_app@127.0.0.1": [
+          "GRANT USAGE ON *.* TO `bookingone_app`@`127.0.0.1` IDENTIFIED BY PASSWORD '<REDACTED>'",
+          "GRANT SELECT, INSERT, UPDATE, DELETE, LOCK TABLES, EXECUTE, SHOW VIEW ON `ql_datphongkhachsan`.* TO `bookingone_app`@`127.0.0.1`"
+        ],
+        "bookingone_app@localhost": [
+          "GRANT USAGE ON *.* TO `bookingone_app`@`localhost` IDENTIFIED BY PASSWORD '<REDACTED>'",
+          "GRANT SELECT, INSERT, UPDATE, DELETE, LOCK TABLES, EXECUTE, SHOW VIEW ON `ql_datphongkhachsan`.* TO `bookingone_app`@`localhost`",
+          "GRANT SELECT, INSERT, UPDATE, DELETE ON `ql_datphongkhachsan`.`loai_phong_giuong` TO `bookingone_app`@`localhost`",
+          "GRANT SELECT, INSERT, UPDATE, DELETE ON `ql_datphongkhachsan`.`dia_danh_du_lich` TO `bookingone_app`@`localhost`",
+          "GRANT SELECT, INSERT, UPDATE, DELETE ON `ql_datphongkhachsan`.`loai_giuong_chuan` TO `bookingone_app`@`localhost`"
+        ]
+      }
+    },
+    "schema_counts": {
+      "base_tables": 79,
+      "base_tables_delta_vs_bc176": 0,
+      "views": 3,
+      "total_tables_and_views": 82,
+      "foreign_keys": 102,
+      "foreign_keys_delta_vs_bc176": 0,
+      "distinct_indexes": 290,
+      "distinct_indexes_delta_vs_bc176": 5,
+      "triggers": 2,
+      "routines": 0,
+      "events": 0,
+      "bc176_3_core_tables": {
+        "loai_giuong_chuan": {
+          "exists": true,
+          "row_count": 7
+        },
+        "loai_phong_giuong": {
+          "exists": true,
+          "row_count": 1304
+        },
+        "dia_danh_du_lich": {
+          "exists": true,
+          "row_count": 41
+        }
+      },
+      "bc177_additive_columns_verified": {
+        "QUAN_TRI_BAN_QUYEN_ANH.Phan_Loai_Phap_Y": true,
+        "QUAN_TRI_BAN_QUYEN_ANH.Tac_Gia_Anh": true,
+        "QUAN_TRI_BAN_QUYEN_ANH.Url_Trang_Nguon": true,
+        "QUAN_TRI_BAN_QUYEN_ANH.Url_Tep_Goc": true,
+        "QUAN_TRI_BAN_QUYEN_ANH.Bang_Chung_Camera_Exif": true,
+        "LOAI_PHONG.Url_Nguon_Thong_So": true,
+        "LOAI_PHONG.Ngay_Xac_Minh_Thong_So": true,
+        "LOAI_PHONG.Gia_Tham_Khao_VND": true
+      },
+      "bc177_5_new_indexes_verified": {
+        "idx_qt_phan_loai_phap_y": true,
+        "idx_lp_ks_status_adults_id": true,
+        "idx_lp_ks_ten_phong": true,
+        "idx_anhlp_lp_main_order": true,
+        "idx_ks_public_status_rank": true
+      }
+    },
+    "khachsan_catalog_reconciliation": {
+      "total_khachsan": 374,
+      "public_visible_total": 296,
+      "public_active_operational_1_to_4": 4,
+      "public_verified_reference": 292,
+      "public_roomed_hotels": 230,
+      "public_missing_rooms_hotels": 66,
+      "new167_roomed_hotels": 101,
+      "new167_honestly_empty_hotels": 66,
+      "hidden_active_demos_isolated": 46,
+      "hidden_reference_isolated": 21,
+      "inactive": 6,
+      "pending": 5,
+      "status_hidden_est_matrix": [
+        {
+          "Trang_Thai": "active",
+          "An_Danh_Muc_Chinh": 0,
+          "Toa_Do_Uoc_Luong": 0,
+          "cnt": 4
+        },
+        {
+          "Trang_Thai": "active",
+          "An_Danh_Muc_Chinh": 1,
+          "Toa_Do_Uoc_Luong": 0,
+          "cnt": 46
+        },
+        {
+          "Trang_Thai": "inactive",
+          "An_Danh_Muc_Chinh": 0,
+          "Toa_Do_Uoc_Luong": 0,
+          "cnt": 6
+        },
+        {
+          "Trang_Thai": "pending",
+          "An_Danh_Muc_Chinh": 0,
+          "Toa_Do_Uoc_Luong": 0,
+          "cnt": 5
+        },
+        {
+          "Trang_Thai": "reference",
+          "An_Danh_Muc_Chinh": 0,
+          "Toa_Do_Uoc_Luong": 0,
+          "cnt": 281
+        },
+        {
+          "Trang_Thai": "reference",
+          "An_Danh_Muc_Chinh": 0,
+          "Toa_Do_Uoc_Luong": 1,
+          "cnt": 11
+        },
+        {
+          "Trang_Thai": "reference",
+          "An_Danh_Muc_Chinh": 1,
+          "Toa_Do_Uoc_Luong": 0,
+          "cnt": 21
+        }
+      ],
+      "public_active_4_hotels": [
+        {
+          "Ma_Khach_San": 1,
+          "Ten_Khach_San": "Saigon Central Hotel",
+          "Loai_Hinh": "Khách sạn",
+          "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+          "mo_ban_rooms": 5
+        },
+        {
+          "Ma_Khach_San": 2,
+          "Ten_Khach_San": "Saigon Luxury Palace",
+          "Loai_Hinh": "Khách sạn",
+          "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+          "mo_ban_rooms": 2
+        },
+        {
+          "Ma_Khach_San": 3,
+          "Ten_Khach_San": "Hanoi Lake View Hotel",
+          "Loai_Hinh": "Khách sạn",
+          "Ten_Tinh_Thanh": "Hà Nội",
+          "mo_ban_rooms": 2
+        },
+        {
+          "Ma_Khach_San": 4,
+          "Ten_Khach_San": "Danang Beach Resort",
+          "Loai_Hinh": "Resort",
+          "Ten_Tinh_Thanh": "Đà Nẵng",
+          "mo_ban_rooms": 3
+        }
+      ],
+      "public_by_6_priority_regions": {
+        "TP.HCM": 48,
+        "Bình Dương": 20,
+        "Vũng Tàu/Hồ Tràm": 34,
+        "Hà Nội": 38,
+        "Đà Lạt": 32,
+        "Đà Nẵng": 41,
+        "others": 83
+      },
+      "public_by_6_priority_regions_sum": 296,
+      "public_roomed_vs_missing_by_6_regions": {
+        "TP.HCM": {
+          "public_hotels": 48,
+          "roomed_hotels": 38,
+          "missing_rooms_hotels": 10
+        },
+        "Bình Dương": {
+          "public_hotels": 20,
+          "roomed_hotels": 9,
+          "missing_rooms_hotels": 11
+        },
+        "Vũng Tàu/Hồ Tràm": {
+          "public_hotels": 34,
+          "roomed_hotels": 27,
+          "missing_rooms_hotels": 7
+        },
+        "Hà Nội": {
+          "public_hotels": 38,
+          "roomed_hotels": 27,
+          "missing_rooms_hotels": 11
+        },
+        "Đà Lạt": {
+          "public_hotels": 32,
+          "roomed_hotels": 15,
+          "missing_rooms_hotels": 17
+        },
+        "Đà Nẵng": {
+          "public_hotels": 41,
+          "roomed_hotels": 31,
+          "missing_rooms_hotels": 10
+        },
+        "others": {
+          "public_hotels": 83,
+          "roomed_hotels": 83,
+          "missing_rooms_hotels": 0
+        }
+      },
+      "public_by_khu_vuc_du_lich_column": {
+        "TP. Hồ Chí Minh": 48,
+        "Đà Nẵng": 41,
+        "Hà Nội": 38,
+        "Đà Lạt": 32,
+        "Vũng Tàu": 27,
+        "Bình Dương": 20,
+        "Vinh": 10,
+        "Nha Trang": 9,
+        "Hạ Long": 7,
+        "Hồ Tràm": 7,
+        "Phú Quốc": 4,
+        "Sa Pa": 4,
+        "Huế": 3,
+        "Hội An": 3,
+        "Ninh Bình": 3,
+        "Quy Nhơn": 3,
+        "Quảng Trị": 3,
+        "Biên Hòa (Đồng Nai)": 2,
+        "Bắc Ninh": 2,
+        "Cần Thơ": 2,
+        "Hà Tĩnh": 2,
+        "Mộc Châu": 2,
+        "Phan Thiết": 2,
+        "Điện Biên Phủ": 2,
+        "Buôn Ma Thuột": 1,
+        "Cao Bằng": 1,
+        "Cao Lãnh (Đồng Tháp)": 1,
+        "Cà Mau": 1,
+        "Cát Bà": 1,
+        "Côn Đảo": 1,
+        "Hải Phòng": 1,
+        "Lai Châu": 1,
+        "Lào Cai": 1,
+        "Lý Sơn": 1,
+        "Lạng Sơn": 1,
+        "Pleiku": 1,
+        "Sơn La": 1,
+        "Tam Đảo": 1,
+        "Thanh Hóa": 1,
+        "Thái Nguyên": 1,
+        "Tuy Hòa": 1,
+        "Tuyên Quang": 1,
+        "Tây Ninh": 1,
+        "Việt Trì": 1
+      },
+      "public_by_6_canonical_loai_hinh": {
+        "Khách sạn": 220,
+        "Resort": 45,
+        "Homestay": 9,
+        "Căn hộ": 9,
+        "Biệt thự": 9,
+        "Hostel": 4
+      },
+      "public_by_6_canonical_loai_hinh_sum": 296,
+      "all_statuses_by_loai_hinh": [
+        {
+          "Loai_Hinh": "Khách sạn",
+          "public_total": 220,
+          "public_active": 3,
+          "public_reference": 217,
+          "hidden_total": 35,
+          "inactive_or_pending": 9,
+          "total": 264
+        },
+        {
+          "Loai_Hinh": "Resort",
+          "public_total": 45,
+          "public_active": 1,
+          "public_reference": 44,
+          "hidden_total": 20,
+          "inactive_or_pending": 1,
+          "total": 66
+        },
+        {
+          "Loai_Hinh": "Biệt thự",
+          "public_total": 9,
+          "public_active": 0,
+          "public_reference": 9,
+          "hidden_total": 5,
+          "inactive_or_pending": 0,
+          "total": 14
+        },
+        {
+          "Loai_Hinh": "Căn hộ",
+          "public_total": 9,
+          "public_active": 0,
+          "public_reference": 9,
+          "hidden_total": 0,
+          "inactive_or_pending": 0,
+          "total": 9
+        },
+        {
+          "Loai_Hinh": "Homestay",
+          "public_total": 9,
+          "public_active": 0,
+          "public_reference": 9,
+          "hidden_total": 7,
+          "inactive_or_pending": 0,
+          "total": 16
+        },
+        {
+          "Loai_Hinh": "Hostel",
+          "public_total": 4,
+          "public_active": 0,
+          "public_reference": 4,
+          "hidden_total": 0,
+          "inactive_or_pending": 1,
+          "total": 5
+        }
+      ],
+      "coordinates": {
+        "public_exact_coords": 285,
+        "public_exact_coords_pct": 96.28,
+        "toa_do_uoc_luong_1_total": 11,
+        "toa_do_uoc_luong_1_public": 11,
+        "bc177_coord_upgrades_9_verified": [
+          {
+            "Ma_Khach_San": 233,
+            "Ten_Khach_San": "Mường Thanh Holiday Hội An",
+            "Vi_Do": "15.893084",
+            "Kinh_Do": "108.371475",
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Official Muong Thanh Embed + Wikidata Q111862654 + OSM Nominatim Reverse",
+            "Wikidata_Qid": "Q111862654"
+          },
+          {
+            "Ma_Khach_San": 234,
+            "Ten_Khach_San": "Mường Thanh Luxury Sông Hàn",
+            "Vi_Do": "16.060492",
+            "Kinh_Do": "108.216690",
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Official Muong Thanh Embed + Wikidata Q112004628 + OSM Nominatim Reverse",
+            "Wikidata_Qid": "Q112004628"
+          },
+          {
+            "Ma_Khach_San": 245,
+            "Ten_Khach_San": "Mường Thanh Grand Nha Trang",
+            "Vi_Do": "12.290100",
+            "Kinh_Do": "109.205000",
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Wikidata Q117326071 + Official Muong Thanh Embed + OSM Nominatim Street Match",
+            "Wikidata_Qid": "Q117326071"
+          },
+          {
+            "Ma_Khach_San": 255,
+            "Ten_Khach_San": "Mường Thanh Cửa Đông",
+            "Vi_Do": "18.686180",
+            "Kinh_Do": "105.699820",
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Wikidata Q112004346 + Official Muong Thanh Embed + OSM Nominatim Reverse",
+            "Wikidata_Qid": "Q112004346"
+          },
+          {
+            "Ma_Khach_San": 257,
+            "Ten_Khach_San": "Mường Thanh Grand Cửa Lò",
+            "Vi_Do": "18.804464",
+            "Kinh_Do": "105.725296",
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Wikidata Q111862660 + OSM Nominatim Reverse Street Verification",
+            "Wikidata_Qid": "Q111862660"
+          },
+          {
+            "Ma_Khach_San": 260,
+            "Ten_Khach_San": "Mường Thanh Holiday Con Cuông",
+            "Vi_Do": "19.048520",
+            "Kinh_Do": "104.887270",
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Wikidata Q112004373 + Official Muong Thanh Embed + OSM Nominatim Reverse",
+            "Wikidata_Qid": "Q112004373"
+          },
+          {
+            "Ma_Khach_San": 264,
+            "Ten_Khach_San": "Mường Thanh Vinh",
+            "Vi_Do": "18.687831",
+            "Kinh_Do": "105.666319",
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Official Muong Thanh Embed + Wikidata Q112004351 + OSM Nominatim Reverse",
+            "Wikidata_Qid": "Q112004351"
+          },
+          {
+            "Ma_Khach_San": 265,
+            "Ten_Khach_San": "Mường Thanh Luxury Hà Nam",
+            "Vi_Do": "20.539480",
+            "Kinh_Do": "105.912960",
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Wikidata Q111862705 + OSM Nominatim Reverse Street Verification",
+            "Wikidata_Qid": "Q111862705"
+          },
+          {
+            "Ma_Khach_San": 283,
+            "Ten_Khach_San": "Mường Thanh Luxury Sài Gòn",
+            "Vi_Do": "10.798352",
+            "Kinh_Do": "106.671284",
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Official Muong Thanh Embed + OSM Nominatim Reverse Street Verification",
+            "Wikidata_Qid": null
+          }
+        ],
+        "breakdown_by_accuracy_and_source": [
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "OpenStreetMap Overpass/Nominatim (ODbL)",
+            "cnt": 163
+          },
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chua_xac_minh",
+            "Nguon_Toa_Do": "NULL",
+            "cnt": 149
+          },
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "OpenStreetMap Nominatim (ODbL)",
+            "cnt": 33
+          },
+          {
+            "Toa_Do_Uoc_Luong": 1,
+            "Muc_Do_Chinh_Xac_Toa_Do": "tinh_thanh",
+            "Nguon_Toa_Do": "NULL",
+            "cnt": 11
+          },
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Wikidata (CC0)",
+            "cnt": 5
+          },
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "quan_huyen",
+            "Nguon_Toa_Do": "NULL",
+            "cnt": 4
+          },
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Official Muong Thanh Embed + Wikidata Q111862654 + OSM Nominatim Reverse",
+            "cnt": 1
+          },
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Official Muong Thanh Embed + OSM Nominatim Reverse Street Verification",
+            "cnt": 1
+          },
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Wikidata Q112004373 + Official Muong Thanh Embed + OSM Nominatim Reverse",
+            "cnt": 1
+          },
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Wikidata Q117326071 + Official Muong Thanh Embed + OSM Nominatim Street Match",
+            "cnt": 1
+          },
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Official Muong Thanh Embed + Wikidata Q112004628 + OSM Nominatim Reverse",
+            "cnt": 1
+          },
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Official Muong Thanh Embed + Wikidata Q112004351 + OSM Nominatim Reverse",
+            "cnt": 1
+          },
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Wikidata Q112004346 + Official Muong Thanh Embed + OSM Nominatim Reverse",
+            "cnt": 1
+          },
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Wikidata Q111862705 + OSM Nominatim Reverse Street Verification",
+            "cnt": 1
+          },
+          {
+            "Toa_Do_Uoc_Luong": 0,
+            "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+            "Nguon_Toa_Do": "Wikidata Q111862660 + OSM Nominatim Reverse Street Verification",
+            "cnt": 1
+          }
+        ]
+      },
+      "tinh_thanh_count": 45,
+      "binh_duong_tinh_thanh": {
+        "Ma_Tinh_Thanh": 77,
+        "Ten_Tinh_Thanh": "Bình Dương",
+        "Slug": "binh-duong",
+        "Hinh_Anh": null,
+        "Mo_Ta": "Khu vực du lịch, công nghiệp và nghỉ dưỡng Bình Dương (Thủ Dầu Một, Thuận An, Dĩ An, Khu du lịch Đại Nam, Aeon Mall Canary, VSIP 1 — thuộc ĐVHC TP. Hồ Chí Minh theo NQ 202/2025/QH15).",
+        "Trang_Thai": "active",
+        "Ngay_Tao": "2026-12-07T11:05:40",
+        "Ma_DVHC": 2,
+        "Loai_Diem_Den": "diem_du_lich"
+      },
+      "dia_danh_du_lich": {
+        "total": 41,
+        "active": 41,
+        "by_khu_vuc": {
+          "Bình Dương": 6,
+          "Đà Lạt": 6,
+          "Đà Nẵng": 7,
+          "Hà Nội": 7,
+          "Hồ Tràm": 1,
+          "TP. Hồ Chí Minh": 8,
+          "Vũng Tàu": 6
+        },
+        "by_loai": {
+          "di_tich": 10,
+          "trung_tam": 8,
+          "khu_du_lich": 5,
+          "ho_cong_vien": 5,
+          "bai_bien": 5,
+          "cho_dem": 3,
+          "san_bay": 3,
+          "trung_tam_thuong_mai": 1,
+          "khu_cong_nghiep": 1
+        }
+      }
+    },
+    "loai_phong_and_beds_reconciliation": {
+      "loai_phong_total": 1126,
+      "loai_phong_delta_vs_bc176": 563,
+      "loai_giuong_chuan_count": 7,
+      "loai_phong_giuong_rows": 1304,
+      "loai_phong_with_structured_beds": 1001,
+      "loai_phong_tiennghi_rows": 3423,
+      "loai_phong_with_url_nguon_thong_so": 607,
+      "loai_phong_with_gia_tham_khao_vnd": 57,
+      "loai_phong_with_null_max_adults": 431,
+      "loai_phong_with_missing_bed_text_honest": 124,
+      "loai_phong_mo_ban_count": 12,
+      "by_trang_thai_mo_ban": {
+        "tham_khao": 901,
+        "tam_dung": 130,
+        "cho_xac_minh": 83,
+        "mo_ban": 12
+      },
+      "by_nguon_xac_minh_du_lieu": {
+        "verified_official": 607,
+        "illustrative_research": 294,
+        "qa_scenario": 142,
+        "legacy_unverified": 83
+      },
+      "by_hang_phong_chuan": {
+        "Deluxe": 270,
+        "Suite": 237,
+        "Twin": 124,
+        "Family Suite": 79,
+        "Standard": 77,
+        "Superior": 58,
+        "Apartment": 53,
+        "Executive": 51,
+        "Triple": 47,
+        "Villa": 40,
+        "Family Room": 32,
+        "Studio": 27,
+        "Bungalow": 12,
+        "Double": 7,
+        "Connecting Room": 5,
+        "Quadruple": 4,
+        "Single": 3
+      },
+      "newly_verified_rooms_by_6_regions": {
+        "TP.HCM": {
+          "bc177_new_hotels_rooms": 112,
+          "bc177_new_roomed_hotels": 20,
+          "bc177_new_rooms_with_structured_beds": 94,
+          "bc177_new_rooms_with_official_ref_price": 4,
+          "all_verified_official_rooms_incl_legacy44": 114,
+          "all_verified_official_hotels_incl_legacy44": 22
+        },
+        "Bình Dương": {
+          "bc177_new_hotels_rooms": 50,
+          "bc177_new_roomed_hotels": 9,
+          "bc177_new_rooms_with_structured_beds": 36,
+          "bc177_new_rooms_with_official_ref_price": 12,
+          "all_verified_official_rooms_incl_legacy44": 50,
+          "all_verified_official_hotels_incl_legacy44": 9
+        },
+        "Vũng Tàu/Hồ Tràm": {
+          "bc177_new_hotels_rooms": 125,
+          "bc177_new_roomed_hotels": 22,
+          "bc177_new_rooms_with_structured_beds": 99,
+          "bc177_new_rooms_with_official_ref_price": 18,
+          "all_verified_official_rooms_incl_legacy44": 127,
+          "all_verified_official_hotels_incl_legacy44": 24
+        },
+        "Hà Nội": {
+          "bc177_new_hotels_rooms": 110,
+          "bc177_new_roomed_hotels": 19,
+          "bc177_new_rooms_with_structured_beds": 69,
+          "bc177_new_rooms_with_official_ref_price": 5,
+          "all_verified_official_rooms_incl_legacy44": 112,
+          "all_verified_official_hotels_incl_legacy44": 21
+        },
+        "Đà Lạt": {
+          "bc177_new_hotels_rooms": 63,
+          "bc177_new_roomed_hotels": 11,
+          "bc177_new_rooms_with_structured_beds": 54,
+          "bc177_new_rooms_with_official_ref_price": 16,
+          "all_verified_official_rooms_incl_legacy44": 63,
+          "all_verified_official_hotels_incl_legacy44": 11
+        },
+        "Đà Nẵng": {
+          "bc177_new_hotels_rooms": 103,
+          "bc177_new_roomed_hotels": 20,
+          "bc177_new_rooms_with_structured_beds": 87,
+          "bc177_new_rooms_with_official_ref_price": 2,
+          "all_verified_official_rooms_incl_legacy44": 104,
+          "all_verified_official_hotels_incl_legacy44": 21
+        },
+        "others": {
+          "bc177_new_hotels_rooms": 0,
+          "bc177_new_roomed_hotels": 0,
+          "bc177_new_rooms_with_structured_beds": 0,
+          "bc177_new_rooms_with_official_ref_price": 0,
+          "all_verified_official_rooms_incl_legacy44": 37,
+          "all_verified_official_hotels_incl_legacy44": 35
+        }
+      },
+      "newly_verified_rooms_new167_sum": 563,
+      "all_verified_official_rooms_sum": 607,
+      "by_bed_type": [
+        {
+          "Ma_Loai_Giuong": 1,
+          "Ma_Code": "single",
+          "Ten_Tieng_Viet": "Giường đơn",
+          "Ten_Tieng_Anh": "Single Bed",
+          "Kich_Thuoc_Tham_Khao": "0.9m - 1.2m",
+          "Goi_Y_Suc_Chua_Nguoi": 1,
+          "junction_rows": 425,
+          "distinct_room_types": 423,
+          "total_beds_configured": 833
+        },
+        {
+          "Ma_Loai_Giuong": 2,
+          "Ma_Code": "double",
+          "Ten_Tieng_Viet": "Giường đôi",
+          "Ten_Tieng_Anh": "Double Bed",
+          "Kich_Thuoc_Tham_Khao": "1.4m - 1.5m",
+          "Goi_Y_Suc_Chua_Nguoi": 2,
+          "junction_rows": 199,
+          "distinct_room_types": 199,
+          "total_beds_configured": 259
+        },
+        {
+          "Ma_Loai_Giuong": 3,
+          "Ma_Code": "queen",
+          "Ten_Tieng_Viet": "Giường Queen",
+          "Ten_Tieng_Anh": "Queen Bed",
+          "Kich_Thuoc_Tham_Khao": "1.6m x 2.0m",
+          "Goi_Y_Suc_Chua_Nguoi": 2,
+          "junction_rows": 99,
+          "distinct_room_types": 99,
+          "total_beds_configured": 113
+        },
+        {
+          "Ma_Loai_Giuong": 4,
+          "Ma_Code": "king",
+          "Ten_Tieng_Viet": "Giường King",
+          "Ten_Tieng_Anh": "King Bed",
+          "Kich_Thuoc_Tham_Khao": "1.8m - 2.0m",
+          "Goi_Y_Suc_Chua_Nguoi": 2,
+          "junction_rows": 555,
+          "distinct_room_types": 553,
+          "total_beds_configured": 575
+        },
+        {
+          "Ma_Loai_Giuong": 5,
+          "Ma_Code": "bunk",
+          "Ten_Tieng_Viet": "Giường tầng",
+          "Ten_Tieng_Anh": "Bunk Bed",
+          "Kich_Thuoc_Tham_Khao": "2 tầng x 1.0m",
+          "Goi_Y_Suc_Chua_Nguoi": 2,
+          "junction_rows": 12,
+          "distinct_room_types": 12,
+          "total_beds_configured": 12
+        },
+        {
+          "Ma_Loai_Giuong": 6,
+          "Ma_Code": "sofa_bed",
+          "Ten_Tieng_Viet": "Sofa giường",
+          "Ten_Tieng_Anh": "Sofa Bed",
+          "Kich_Thuoc_Tham_Khao": "1.2m - 1.4m",
+          "Goi_Y_Suc_Chua_Nguoi": 1,
+          "junction_rows": 13,
+          "distinct_room_types": 11,
+          "total_beds_configured": 13
+        },
+        {
+          "Ma_Loai_Giuong": 7,
+          "Ma_Code": "extra_bed",
+          "Ten_Tieng_Viet": "Giường phụ",
+          "Ten_Tieng_Anh": "Extra / Rollaway",
+          "Kich_Thuoc_Tham_Khao": "0.9m - 1.1m",
+          "Goi_Y_Suc_Chua_Nguoi": 1,
+          "junction_rows": 1,
+          "distinct_room_types": 1,
+          "total_beds_configured": 1
+        }
+      ],
+      "phong_ton_stats": {
+        "total_rows": 27914,
+        "past_rows": 2474,
+        "future_or_today_rows": 25440,
+        "min_date": "2026-05-11",
+        "max_date": "2027-12-06"
+      },
+      "gia_phong_total": 4534,
+      "danhgia_total": 120
+    },
+    "image_governance_v23_and_forensic_reconciliation": {
+      "schema_version": "2.3-bc177",
+      "physical_disk_images_total": 1842,
+      "quan_tri_ban_quyen_anh_rows": 1842,
+      "image_licenses_tracked_total": 1842,
+      "exact_three_way_parity": true,
+      "untracked_disk_files_vs_qtbqa": 0,
+      "orphan_qtbqa_rows": 0,
+      "disk_sha256_mismatches": 0,
+      "null_phan_loai_phap_y_rows": 0,
+      "broken_disk_paths_all_tables": 0,
+      "zero_photo_hotels": 0,
+      "zero_photo_rooms": 0,
+      "commercial_verified_count": 0,
+      "loai_phong_xac_nhan_quyen_hinh_anh_1_count": 0,
+      "covers_374_uniqueness": {
+        "total_covers_checked": 374,
+        "missing_covers": 0,
+        "sha256_duplicate_groups": 0,
+        "dhash_or_phash_le_6_collision_pairs": 0,
+        "min_dhash_all_374": 11,
+        "min_phash_all_374": 16,
+        "min_dhash_public_296": 11,
+        "min_phash_public_296": 16
+      },
+      "room_library_66_governance": {
+        "total_assets": 66,
+        "valid_thu_vien_dung_chung_hop_le_count": 66,
+        "real_camera_photos_count": 66,
+        "public_anh_loai_phong_rows_using_room_library": 658
+      },
+      "cam_nang_du_lich_4_real_photos": {
+        "total_articles": 4,
+        "real_photos_count": 4,
+        "non_real_count": 0,
+        "forensic_breakdown": {
+          "REAL_GENERIC_HOTEL_PHOTO": 1,
+          "REAL_PROPERTY_PHOTO": 3
+        },
+        "articles": [
+          {
+            "Ma_Bai_Viet": 1,
+            "Anh_Dai_Dien": "assets/images/hotels/batch01_hotel-continental-saigon/02_exterior.jpg",
+            "Phan_Loai_Phap_Y": "REAL_PROPERTY_PHOTO",
+            "Giay_Phep": "CC BY-SA 4.0"
+          },
+          {
+            "Ma_Bai_Viet": 2,
+            "Anh_Dai_Dien": "assets/images/hotels/hotel_04/cover.jpg",
+            "Phan_Loai_Phap_Y": "REAL_GENERIC_HOTEL_PHOTO",
+            "Giay_Phep": "Project Local Demo Asset"
+          },
+          {
+            "Ma_Bai_Viet": 3,
+            "Anh_Dai_Dien": "assets/images/hotels/batch01_jw-marriott-phu-quoc-emerald-bay-resort-spa/01_exterior.jpg",
+            "Phan_Loai_Phap_Y": "REAL_PROPERTY_PHOTO",
+            "Giay_Phep": "CC BY-SA 4.0"
+          },
+          {
+            "Ma_Bai_Viet": 4,
+            "Anh_Dai_Dien": "assets/images/hotels/batch01_vinpearl-resort-nha-trang/02_commons.jpg",
+            "Phan_Loai_Phap_Y": "REAL_PROPERTY_PHOTO",
+            "Giay_Phep": "CC BY 3.0"
+          }
+        ]
+      },
+      "active_db_forensic_cleanliness": {
+        "anh_khachsan_forensic_breakdown": {
+          "hidden::cover::REAL_GENERIC_HOTEL_PHOTO": 49,
+          "hidden::cover::REAL_PROPERTY_PHOTO": 18,
+          "hidden::gallery::REAL_GENERIC_HOTEL_PHOTO": 12,
+          "hidden::gallery::REAL_PROPERTY_PHOTO": 26,
+          "public::cover::REAL_GENERIC_HOTEL_PHOTO": 133,
+          "public::cover::REAL_PROPERTY_PHOTO": 174,
+          "public::gallery::REAL_PROPERTY_PHOTO": 287
+        },
+        "anh_khachsan_non_real_count": 0,
+        "anh_loai_phong_forensic_breakdown": {
+          "hidden::REAL_GENERIC_ROOM_PHOTO": 260,
+          "public::REAL_GENERIC_ROOM_PHOTO": 658,
+          "public::REAL_ROOM_PHOTO": 571
+        },
+        "anh_loai_phong_non_real_count": 0,
+        "cam_nang_du_lich_non_real_count": 0,
+        "total_non_real_across_active_covers_rooms_guides": 0,
+        "zero_non_real_active_guarantee": true
+      },
+      "by_vai_tro_anh": {
+        "destination_banner": 14,
+        "hotel_cover": 192,
+        "hotel_gallery": 370,
+        "illustrative_hotel_cover": 257,
+        "real_room_photo": 940,
+        "shared_bed_illustration": 8,
+        "shared_room_illustration": 58,
+        "ui_asset": 3
+      },
+      "by_trang_thai_trung_lap": {
+        "duy_nhat": 1776,
+        "thu_vien_dung_chung_hop_le": 66
+      },
+      "by_trang_thai_ban_quyen": {
+        "academic_reference_unlicensed": 986,
+        "cc0_public_domain": 63,
+        "cc_attribution_required": 384,
+        "demo_seed": 409
+      },
+      "by_pham_vi_su_dung": {
+        "academic_reference_unlicensed_for_commercial": 986,
+        "cc0_public_domain": 63,
+        "cc_attribution_required": 384,
+        "internal_illustrative_demo": 409
+      },
+      "by_phan_loai_phap_y_all_1842_disk_files": {
+        "AI_GENERATED_IMAGE": 315,
+        "CGI_RENDER": 4,
+        "DESTINATION_PHOTO": 8,
+        "GENERATED_GRAPHIC": 21,
+        "REAL_AMENITY_PHOTO": 1,
+        "REAL_GENERIC_HOTEL_PHOTO": 245,
+        "REAL_GENERIC_ROOM_PHOTO": 140,
+        "REAL_PROPERTY_PHOTO": 516,
+        "REAL_ROOM_PHOTO": 591,
+        "WRONG_PROPERTY": 1
+      },
+      "table_by_table_image_path_breakdown": {
+        "core_catalog_and_copyright_tables": {
+          "ANH_KHACHSAN": {
+            "total_non_empty_rows": 699,
+            "local_paths_checked": 699,
+            "external_urls_skipped": 0,
+            "broken_local_paths_count": 0,
+            "broken_samples": []
+          },
+          "ANH_LOAI_PHONG": {
+            "total_non_empty_rows": 1489,
+            "local_paths_checked": 1489,
+            "external_urls_skipped": 0,
+            "broken_local_paths_count": 0,
+            "broken_samples": []
+          },
+          "QUAN_TRI_BAN_QUYEN_ANH": {
+            "total_non_empty_rows": 1842,
+            "local_paths_checked": 1842,
+            "external_urls_skipped": 0,
+            "broken_local_paths_count": 0,
+            "broken_samples": []
+          },
+          "sum_3_core_tables_local_paths": 4030
+        },
+        "auxiliary_tables": {
+          "TINH_THANH": {
+            "total_non_empty_rows": 23,
+            "local_paths_checked": 23,
+            "external_urls_skipped": 0,
+            "broken_local_paths_count": 0,
+            "broken_samples": []
+          },
+          "CAM_NANG_DU_LICH": {
+            "total_non_empty_rows": 4,
+            "local_paths_checked": 4,
+            "external_urls_skipped": 0,
+            "broken_local_paths_count": 0,
+            "broken_samples": []
+          },
+          "NGUOIDUNG": {
+            "total_non_empty_rows": 5,
+            "local_paths_checked": 2,
+            "external_urls_skipped": 3,
+            "broken_local_paths_count": 0,
+            "broken_samples": []
+          },
+          "HOANTIEN": {
+            "total_non_empty_rows": 0,
+            "local_paths_checked": 0,
+            "external_urls_skipped": 0,
+            "broken_local_paths_count": 0,
+            "broken_samples": []
+          },
+          "sum_auxiliary_local_paths": 29,
+          "sum_auxiliary_all_non_empty": 32
+        },
+        "grand_total_local_paths_all_tables": 4059,
+        "grand_total_all_non_empty_paths_all_tables": 4062,
+        "grand_total_broken_paths": 0
+      },
+      "image_licenses_untracked_total": 0,
+      "image_licenses_schema_version": "2.3-bc177",
+      "illustrative_covers_dir_exists": false,
+      "placeholders_dir_exists": false
+    },
+    "safety_and_revenue_invariants": {
+      "datphong_total": 140,
+      "verified_commercial_bookings": 0,
+      "verified_commercial_revenue_vnd": 0.0,
+      "datphong_by_verification_scope": [
+        {
+          "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh",
+          "Moi_Truong_Du_Lieu": "historical_demo",
+          "Nguon_Du_Lieu_Giao_Dich": "seed_r73_demo",
+          "cnt": 115
+        },
+        {
+          "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh",
+          "Moi_Truong_Du_Lieu": "staging",
+          "Nguon_Du_Lieu_Giao_Dich": "website",
+          "cnt": 10
+        },
+        {
+          "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh",
+          "Moi_Truong_Du_Lieu": "sandbox",
+          "Nguon_Du_Lieu_Giao_Dich": "vnpay_sandbox",
+          "cnt": 10
+        },
+        {
+          "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh",
+          "Moi_Truong_Du_Lieu": "internal_thesis",
+          "Nguon_Du_Lieu_Giao_Dich": "website_internal",
+          "cnt": 4
+        },
+        {
+          "Trang_Thai_Xac_Minh_Du_Lieu": "chua_xac_minh",
+          "Moi_Truong_Du_Lieu": "historical_demo",
+          "Nguon_Du_Lieu_Giao_Dich": "seed_hidden_hotel",
+          "cnt": 1
+        }
+      ],
+      "loyalty_tiers_total": 4,
+      "loyalty_tiers_active": 0,
+      "loyalty_tiers_rows": [
+        {
+          "Ma_Hang": "bronze",
+          "Ten_Hien_Thi": "Thành viên Đồng",
+          "Kich_Hoat": 0,
+          "Kich_Hoat_Giam_Gia": 0,
+          "Kich_Hoat_Chinh_Sach_Huy": 0
+        },
+        {
+          "Ma_Hang": "silver",
+          "Ten_Hien_Thi": "Thành viên Bạc",
+          "Kich_Hoat": 0,
+          "Kich_Hoat_Giam_Gia": 0,
+          "Kich_Hoat_Chinh_Sach_Huy": 0
+        },
+        {
+          "Ma_Hang": "gold",
+          "Ten_Hien_Thi": "Thành viên Vàng",
+          "Kich_Hoat": 0,
+          "Kich_Hoat_Giam_Gia": 0,
+          "Kich_Hoat_Chinh_Sach_Huy": 0
+        },
+        {
+          "Ma_Hang": "platinum",
+          "Ten_Hien_Thi": "Thành viên Bạch Kim",
+          "Kich_Hoat": 0,
+          "Kich_Hoat_Giam_Gia": 0,
+          "Kich_Hoat_Chinh_Sach_Huy": 0
+        }
+      ],
+      "pin_enabled_hotels": 0,
+      "promo_auto_apply_khuyenmai": 0,
+      "promo_auto_apply_ma_giam_gia": 0,
+      "demo_coupons_status": [
+        {
+          "Code": "DEMO10",
+          "Trang_Thai": "inactive",
+          "Tu_Dong_Ap_Dung": 0
+        },
+        {
+          "Code": "DEMO15",
+          "Trang_Thai": "inactive",
+          "Tu_Dong_Ap_Dung": 0
+        },
+        {
+          "Code": "DEMO20",
+          "Trang_Thai": "inactive",
+          "Tu_Dong_Ap_Dung": 0
+        }
+      ],
+      "active_demo_coupons_count": 0,
+      "active_non_demo_coupons_count": 9,
+      "zero_baseline_tables": {
+        "PHONG": 0,
+        "PHAN_PHONG_LUUTRU": 0,
+        "PHONG_BAO_TRI_LICH": 0,
+        "YEU_CAU_GIA_HAN": 0,
+        "CHI_PHI_PHAT_SINH_LUUTRU": 0,
+        "LICHSU_LUUTRU": 0,
+        "HOP_DONG_DOI_TAC": 0,
+        "CAU_HINH_HOA_HONG": 0,
+        "LICH_SU_GIA_THI_TRUONG_DOI_TAC": 0
+      },
+      "email_log": {
+        "total": 66,
+        "by_status": {
+          "sent": 49,
+          "skipped": 17
+        },
+        "qa_sink_residual": 0,
+        "reconciliation_note": "62 BC176 baseline (47 sent / 15 skipped) + 4 BC177 Wave 3 QA booking #717 (BK20261207E83F9F) lifecycle emails (2 partner sent + 2 test-customer skipped; booking #717 cleanly cancelled da_huy) = 66 total (49 sent / 17 skipped), 0 qa-sink residual, 0 queued/failed."
+      },
+      "operational_cleanliness": {
+        "unpaid_expired_unreleased_holds": 0,
+        "pending_date_change_requests": 0,
+        "phong_ton_anomalies": 1,
+        "orphan_datphong_phong": 0,
+        "orphan_datphong_dichvu": 0,
+        "orphan_datphong_gia_phong": 0,
+        "orphan_datphong_khachsan": 0,
+        "orphan_loai_phong_giuong": 0,
+        "total_orphan_bookings_or_holds": 0,
+        "lien_he_hotro_total": 1,
+        "residual_prv_tickets_count": 0,
+        "security_audit_log_rows": 280,
+        "qa_customer_613_points": 500,
+        "owner_bookings_1_to_5_intact": 5,
+        "qa_bookings_ge_713": [
+          {
+            "Ma_Dat_Phong": 713,
+            "Ma_Don_Dat_Phong": "BK2026120647BA96",
+            "Ma_Khach_San": 1,
+            "Trang_Thai_Dat_Phong": "da_huy",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Tong_Tien": 943866.0,
+            "Ngay_Tao": "2026-12-06T18:33:39"
+          },
+          {
+            "Ma_Dat_Phong": 714,
+            "Ma_Don_Dat_Phong": "BK20261206B2EA2A",
+            "Ma_Khach_San": 1,
+            "Trang_Thai_Dat_Phong": "da_huy",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Tong_Tien": 5130799.0,
+            "Ngay_Tao": "2026-12-06T18:34:16"
+          },
+          {
+            "Ma_Dat_Phong": 715,
+            "Ma_Don_Dat_Phong": "BK20261206392455",
+            "Ma_Khach_San": 1,
+            "Trang_Thai_Dat_Phong": "da_huy",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Tong_Tien": 3503866.0,
+            "Ngay_Tao": "2026-12-06T22:49:26"
+          },
+          {
+            "Ma_Dat_Phong": 716,
+            "Ma_Don_Dat_Phong": "BK20261207232EFE",
+            "Ma_Khach_San": 1,
+            "Trang_Thai_Dat_Phong": "da_huy",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Tong_Tien": 3553866.0,
+            "Ngay_Tao": "2026-12-07T12:51:27"
+          },
+          {
+            "Ma_Dat_Phong": 717,
+            "Ma_Don_Dat_Phong": "BK20261207E83F9F",
+            "Ma_Khach_San": 1,
+            "Trang_Thai_Dat_Phong": "da_huy",
+            "Trang_Thai_Thanh_Toan": "chua_thanh_toan",
+            "Tong_Tien": 1626933.0,
+            "Ngay_Tao": "2026-12-07T16:45:40"
+          }
+        ]
+      }
+    },
+    "explain_plans_bc177": {
+      "A_khach_san_loai_hinh_indexed": {
+        "sql": "SELECT k.Ma_Khach_San, k.Ten_Khach_San, k.Loai_Hinh FROM KHACHSAN k WHERE k.Loai_Hinh = 'Khách sạn' AND k.Trang_Thai IN ('active','reference') AND k.An_Danh_Muc_Chinh = 0",
+        "plan": [
+          {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "k",
+            "type": "ref",
+            "possible_keys": "idx_ks_public_status_city,idx_ks_public_coord,idx_ks_loai_hinh_public,idx_ks_public_status_rank",
+            "key": "idx_ks_loai_hinh_public",
+            "key_len": "403",
+            "ref": "const",
+            "rows": "220",
+            "Extra": "Using index condition"
+          }
+        ]
+      },
+      "B_homestay_loai_hinh_indexed": {
+        "sql": "SELECT k.Ma_Khach_San, k.Ten_Khach_San, k.Loai_Hinh FROM KHACHSAN k WHERE k.Loai_Hinh = 'Homestay' AND k.Trang_Thai IN ('active','reference') AND k.An_Danh_Muc_Chinh = 0",
+        "plan": [
+          {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "k",
+            "type": "range",
+            "possible_keys": "idx_ks_public_status_city,idx_ks_public_coord,idx_ks_loai_hinh_public,idx_ks_public_status_rank",
+            "key": "idx_ks_loai_hinh_public",
+            "key_len": "406",
+            "ref": null,
+            "rows": "10",
+            "Extra": "Using index condition"
+          }
+        ]
+      },
+      "C_loai_phong_mo_ban_cap4_indexed": {
+        "sql": "SELECT lp.Ma_Loai_Phong, lp.Ma_Khach_San, lp.Ten_Loai_Phong FROM LOAI_PHONG lp WHERE lp.Trang_Thai_Mo_Ban = 'mo_ban' AND lp.So_Nguoi_Lon_Toi_Da >= 4",
+        "plan": [
+          {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "lp",
+            "type": "range",
+            "possible_keys": "idx_lp_mo_ban_cap",
+            "key": "idx_lp_mo_ban_cap",
+            "key_len": "6",
+            "ref": null,
+            "rows": "4",
+            "Extra": "Using index condition"
+          }
+        ]
+      },
+      "D_khachsan_khu_vuc_binh_duong_indexed": {
+        "sql": "SELECT k.Ma_Khach_San, k.Ten_Khach_San FROM KHACHSAN k WHERE k.Khu_Vuc_Du_Lich = 'Bình Dương' AND k.Trang_Thai IN ('active','reference') AND k.An_Danh_Muc_Chinh = 0",
+        "plan": [
+          {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "k",
+            "type": "range",
+            "possible_keys": "idx_ks_public_status_city,idx_ks_public_coord,idx_ks_khu_vuc_du_lich,idx_ks_public_status_rank",
+            "key": "idx_ks_khu_vuc_du_lich",
+            "key_len": "406",
+            "ref": null,
+            "rows": "21",
+            "Extra": "Using index condition"
+          }
+        ]
+      },
+      "E_dia_danh_du_lich_region_indexed": {
+        "sql": "SELECT Ma_Dia_Danh, Ten_Dia_Danh, Vi_Do, Kinh_Do FROM dia_danh_du_lich WHERE Khu_Vuc_Du_Lich = 'Bình Dương' AND Trang_Thai = 'active'",
+        "plan": [
+          {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "dia_danh_du_lich",
+            "type": "ref",
+            "possible_keys": "idx_dddl_khu_vuc",
+            "key": "idx_dddl_khu_vuc",
+            "key_len": "403",
+            "ref": "const,const",
+            "rows": "6",
+            "Extra": "Using index condition"
+          }
+        ]
+      },
+      "F_bc177_loai_phong_hotel_rooms_order": {
+        "sql": "SELECT lp.Ma_Loai_Phong, lp.Ten_Loai_Phong FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = 355 AND lp.Trang_Thai = 'active' ORDER BY lp.So_Nguoi_Lon_Toi_Da, lp.Ma_Loai_Phong",
+        "plan": [
+          {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "lp",
+            "type": "range",
+            "possible_keys": "fk_loaiphong_khachsan,idx_lp_ks_status,idx_lp_ks_status_hang_cap,idx_lp_ks_status_adults_id,idx_lp_ks_ten_phong",
+            "key": "idx_lp_ks_status_adults_id",
+            "key_len": "6",
+            "ref": null,
+            "rows": "6",
+            "Extra": "Using where"
+          }
+        ]
+      },
+      "G_bc177_anh_loai_phong_main_thumb": {
+        "sql": "SELECT a.Duong_Dan_Anh FROM ANH_LOAI_PHONG a WHERE a.Ma_Loai_Phong = 611 ORDER BY a.La_Anh_Chinh DESC, a.Thu_Tu_Hien_Thi ASC LIMIT 1",
+        "plan": [
+          {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "a",
+            "type": "ref",
+            "possible_keys": "fk_anhlp_loaiphong,idx_anhlp_lp_main_order",
+            "key": "fk_anhlp_loaiphong",
+            "key_len": "4",
+            "ref": "const",
+            "rows": "1",
+            "Extra": "Using where; Using filesort"
+          }
+        ]
+      },
+      "H_bc177_governance_forensic_indexed": {
+        "sql": "SELECT Duong_Dan_Anh, Phan_Loai_Phap_Y FROM QUAN_TRI_BAN_QUYEN_ANH WHERE Phan_Loai_Phap_Y = 'REAL_PROPERTY_PHOTO'",
+        "plan": [
+          {
+            "id": 1,
+            "select_type": "SIMPLE",
+            "table": "QUAN_TRI_BAN_QUYEN_ANH",
+            "type": "ref",
+            "possible_keys": "idx_qt_phan_loai_phap_y",
+            "key": "idx_qt_phan_loai_phap_y",
+            "key_len": "163",
+            "ref": "const",
+            "rows": "516",
+            "Extra": "Using index condition"
+          }
+        ]
+      }
+    }
+  },
+  "live_apache_and_waitress_probes": {
+    "probed_at": "2026-12-07T17:25:51+07:00",
+    "iterations_per_route": 5,
+    "apache_80_routes": [
+      {
+        "label": "homepage",
+        "route": "index.php",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 26388,
+        "avg_decoded_bytes": 218966,
+        "gzip_reduction_pct": 87.95,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            1445.26,
+            115.0,
+            119.57,
+            106.15,
+            85.91
+          ],
+          "min": 85.91,
+          "p50": 115.0,
+          "p95": 1180.13,
+          "max": 1445.26,
+          "mean": 374.38
+        }
+      },
+      {
+        "label": "listing_all",
+        "route": "khach-san.php",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 43880.8,
+        "avg_decoded_bytes": 380825,
+        "gzip_reduction_pct": 88.48,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            187.34,
+            199.9,
+            211.1,
+            204.51,
+            170.72
+          ],
+          "min": 170.72,
+          "p50": 199.9,
+          "p95": 209.78,
+          "max": 211.1,
+          "mean": 194.72
+        }
+      },
+      {
+        "label": "listing_homestay",
+        "route": "khach-san.php?loai_hinh=Homestay",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 29019.8,
+        "avg_decoded_bytes": 216570,
+        "gzip_reduction_pct": 86.6,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            41.49,
+            80.3,
+            64.93,
+            70.07,
+            68.62
+          ],
+          "min": 41.49,
+          "p50": 68.62,
+          "p95": 78.26,
+          "max": 80.3,
+          "mean": 65.08
+        }
+      },
+      {
+        "label": "search_binh_duong",
+        "route": "tim-kiem.php?keyword=B%C3%ACnh+D%C6%B0%C6%A1ng",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 31567.8,
+        "avg_decoded_bytes": 292064,
+        "gzip_reduction_pct": 89.19,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            102.93,
+            99.29,
+            100.97,
+            110.04,
+            87.32
+          ],
+          "min": 87.32,
+          "p50": 100.97,
+          "p95": 108.62,
+          "max": 110.04,
+          "mean": 100.11
+        }
+      },
+      {
+        "label": "search_landmark_dai_nam",
+        "route": "tim-kiem.php?keyword=Kh%C3%A1ch+s%E1%BA%A1n+g%E1%BA%A7n+%C4%90%E1%BA%A1i+Nam",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 30314.2,
+        "avg_decoded_bytes": 222753,
+        "gzip_reduction_pct": 86.39,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            220.11,
+            201.99,
+            200.03,
+            250.98,
+            231.41
+          ],
+          "min": 200.03,
+          "p50": 220.11,
+          "p95": 247.07,
+          "max": 250.98,
+          "mean": 220.9
+        }
+      },
+      {
+        "label": "search_4A_1R",
+        "route": "tim-kiem.php?adults=4&rooms=1",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 35131,
+        "avg_decoded_bytes": 327223,
+        "gzip_reduction_pct": 89.26,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            233.49,
+            198.28,
+            171.87,
+            176.42,
+            232.93
+          ],
+          "min": 171.87,
+          "p50": 198.28,
+          "p95": 233.38,
+          "max": 233.49,
+          "mean": 202.6
+        }
+      },
+      {
+        "label": "hotel_detail_1",
+        "route": "chi-tiet-khach-san.php?id=1",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 28610,
+        "avg_decoded_bytes": 173252,
+        "gzip_reduction_pct": 83.49,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            142.8,
+            104.28,
+            139.56,
+            121.7,
+            94.73
+          ],
+          "min": 94.73,
+          "p50": 121.7,
+          "p95": 142.15,
+          "max": 142.8,
+          "mean": 120.61
+        }
+      },
+      {
+        "label": "hotel_detail_355",
+        "route": "chi-tiet-khach-san.php?id=355",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 20003,
+        "avg_decoded_bytes": 115581,
+        "gzip_reduction_pct": 82.69,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            603.36,
+            630.72,
+            765.9,
+            639.2,
+            611.91
+          ],
+          "min": 603.36,
+          "p50": 630.72,
+          "p95": 740.56,
+          "max": 765.9,
+          "mean": 650.22
+        }
+      },
+      {
+        "label": "hotel_detail_385",
+        "route": "chi-tiet-khach-san.php?id=385",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 19286,
+        "avg_decoded_bytes": 98818,
+        "gzip_reduction_pct": 80.48,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            458.38,
+            531.93,
+            522.58,
+            675.47,
+            484.81
+          ],
+          "min": 458.38,
+          "p50": 522.58,
+          "p95": 646.76,
+          "max": 675.47,
+          "mean": 534.63
+        }
+      },
+      {
+        "label": "ai_recommend_page",
+        "route": "goi-y-khach-san.php",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 31189.4,
+        "avg_decoded_bytes": 260631,
+        "gzip_reduction_pct": 88.03,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            140.63,
+            142.94,
+            149.83,
+            230.45,
+            76.61
+          ],
+          "min": 76.61,
+          "p50": 142.94,
+          "p95": 214.33,
+          "max": 230.45,
+          "mean": 148.09
+        }
+      },
+      {
+        "label": "checkout_qa_room_607_4A",
+        "route": "dat-phong.php?hotel_id=1&items%5B607%5D=1&adults=4",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 22651.8,
+        "avg_decoded_bytes": 114386,
+        "gzip_reduction_pct": 80.2,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            47.18,
+            68.37,
+            64.7,
+            59.83,
+            62.84
+          ],
+          "min": 47.18,
+          "p50": 62.84,
+          "p95": 67.63,
+          "max": 68.37,
+          "mean": 60.58
+        }
+      },
+      {
+        "label": "privacy_policy",
+        "route": "chinh-sach-bao-mat.php",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 10331,
+        "avg_decoded_bytes": 44982,
+        "gzip_reduction_pct": 77.03,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            7.73,
+            32.24,
+            7.04,
+            8.06,
+            7.06
+          ],
+          "min": 7.04,
+          "p50": 7.73,
+          "p95": 27.4,
+          "max": 32.24,
+          "mean": 12.42
+        }
+      },
+      {
+        "label": "support_page",
+        "route": "ho-tro.php",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 13038,
+        "avg_decoded_bytes": 64028,
+        "gzip_reduction_pct": 79.64,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            8.48,
+            7.58,
+            8.32,
+            26.58,
+            9.01
+          ],
+          "min": 7.58,
+          "p50": 8.48,
+          "p95": 23.07,
+          "max": 26.58,
+          "mean": 12.0
+        }
+      },
+      {
+        "label": "health_php",
+        "route": "health.php",
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "server_headers": [
+          "Apache"
+        ],
+        "x_powered_by_present": false,
+        "content_encoding": "gzip",
+        "gzip_enabled": true,
+        "avg_wire_bytes": 184,
+        "avg_decoded_bytes": 231,
+        "gzip_reduction_pct": 20.35,
+        "csp_script_src_attr_none": true,
+        "csp_script_src_elem_nonce": true,
+        "csp_no_unsafe_inline_in_scripts": true,
+        "nonces_collected": 5,
+        "unique_nonces": 5,
+        "all_nonces_unique": true,
+        "security_headers": {
+          "x_content_type_options": "nosniff",
+          "x_frame_options": "SAMEORIGIN",
+          "referrer_policy": "strict-origin-when-cross-origin",
+          "permissions_policy": "camera=(), microphone=(), geolocation=(self)"
+        },
+        "latency_ms": {
+          "samples": [
+            62.3,
+            71.73,
+            58.58,
+            66.04,
+            52.25
+          ],
+          "min": 52.25,
+          "p50": 62.3,
+          "p95": 70.59,
+          "max": 71.73,
+          "mean": 62.18
+        }
+      }
+    ],
+    "apache_80_summary": {
+      "total_routes_probed": 14,
+      "http_200_routes": 14,
+      "all_routes_http_200": true,
+      "all_server_apache_only": true,
+      "zero_x_powered_by_headers": true,
+      "all_routes_gzip_enabled": true,
+      "gzip_wire_reduction_pct_html_range": [
+        77.03,
+        89.26
+      ],
+      "all_routes_csp_script_src_attr_none": true,
+      "all_routes_csp_script_src_elem_nonce": true,
+      "all_routes_zero_unsafe_inline_scripts": true,
+      "all_routes_unique_per_request_nonces": true
+    },
+    "health_php_live_body": {
+      "status": "ok",
+      "db_ok": true,
+      "flask_ai_ok": true,
+      "scheduler_last_run": {
+        "release_expired_holds": "2026-12-07 17:23:01",
+        "rolling_calendar": "2026-12-07T02:15:02+07:00"
+      },
+      "app_tz": "Asia/Ho_Chi_Minh",
+      "timestamp": "2026-12-07T17:26:05+07:00"
+    },
+    "blocked_web_paths_http": {
+      ".env": 403,
+      "assets/images/IMAGE_LICENSES.json": 403,
+      "config/config.php": 403,
+      "cron_release_expired_holds.php": 403
+    },
+    "waitress_ai_5000": {
+      "listening_sockets": [
+        "TCP    127.0.0.1:5000         0.0.0.0:0              LISTENING       19492"
+      ],
+      "loopback_only_127_0_0_1": true,
+      "server_header": "BookingOne-AI",
+      "token_loaded_from_secure_env": true,
+      "health_unauth": {
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "authenticated_field": false,
+        "status_field": "healthy",
+        "latency_ms": {
+          "samples": [
+            57.37,
+            61.7,
+            44.47,
+            65.83,
+            46.88
+          ],
+          "min": 44.47,
+          "p50": 57.37,
+          "p95": 65.01,
+          "max": 65.83,
+          "mean": 55.25
+        }
+      },
+      "health_auth": {
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "authenticated_field": true,
+        "status_field": "healthy",
+        "rooms_count_reported": 1126,
+        "diagnostics_snapshot": {
+          "api_port": 5000,
+          "authenticated": true,
+          "catalog_cache_swr_sec": 60.0,
+          "catalog_cache_ttl_sec": 20.0,
+          "database": "connected",
+          "database_name": "ql_datphongkhachsan",
+          "mysql_curdate": "2026-12-07",
+          "mysql_now": "2026-12-07 17:25:52",
+          "mysql_session_tz": "+07:00",
+          "server_date": "2026-12-07",
+          "server_time": "2026-12-07T17:26:06+07:00",
+          "server_timezone": "Asia/Ho_Chi_Minh",
+          "service": "BookingOne Hybrid Recommendation API",
+          "status": "healthy",
+          "total_amenities": 32,
+          "total_room_types": 1126,
+          "version": "bc173"
+        },
+        "latency_ms": {
+          "samples": [
+            3.43,
+            24.82,
+            3.52,
+            3.85,
+            2.89
+          ],
+          "min": 2.89,
+          "p50": 3.52,
+          "p95": 20.62,
+          "max": 24.82,
+          "mean": 7.7
+        },
+        "total_room_types_reported": 1126
+      },
+      "recommendations_unauth_http_status": 401,
+      "recommendations_4A_1R": {
+        "request": {
+          "city": "TP. Hồ Chí Minh",
+          "checkin": "2026-12-20",
+          "checkout": "2026-12-22",
+          "adults": 4,
+          "children": 0,
+          "rooms": 1,
+          "budget": 6000000
+        },
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "response_summary": {
+          "success": true,
+          "recommendation_mode": "bookable",
+          "total_returned": 2,
+          "recommendations_count": 2,
+          "silent_fallback_applied": false,
+          "requested_city": "TP. Hồ Chí Minh",
+          "guest_constraints": {
+            "adults": 4,
+            "children": 0,
+            "guest_structure_known": true,
+            "rooms": 1,
+            "rooms_mode": "exact",
+            "total_guests": null
+          },
+          "single_room_count": 2,
+          "multi_room_combo_count": 0,
+          "allocation_modes": [
+            "single_room"
+          ],
+          "sample_top_item": {
+            "hotel_id": 1,
+            "hotel_name": "Saigon Central Hotel",
+            "room_type_name": "Family Quad Room",
+            "allocation_mode": "single_room",
+            "is_multi_room_combo": false,
+            "rooms_count": 1,
+            "bed_summary_vi": "2 giường đôi",
+            "estimated_total_vnd": 3900000.0
+          }
+        },
+        "latency_ms": {
+          "samples": [
+            18.22,
+            21.69,
+            21.03,
+            15.74,
+            28.54
+          ],
+          "min": 15.74,
+          "p50": 21.03,
+          "p95": 27.17,
+          "max": 28.54,
+          "mean": 21.04
+        }
+      },
+      "recommendations_4A_2R": {
+        "request": {
+          "city": "TP. Hồ Chí Minh",
+          "checkin": "2026-12-20",
+          "checkout": "2026-12-22",
+          "adults": 4,
+          "children": 0,
+          "rooms": 2,
+          "budget": 6000000
+        },
+        "iterations": 5,
+        "http_statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200": true,
+        "response_summary": {
+          "success": true,
+          "recommendation_mode": "bookable",
+          "total_returned": 5,
+          "recommendations_count": 5,
+          "silent_fallback_applied": false,
+          "requested_city": "TP. Hồ Chí Minh",
+          "guest_constraints": {
+            "adults": 4,
+            "children": 0,
+            "guest_structure_known": true,
+            "rooms": 2,
+            "rooms_mode": "exact",
+            "total_guests": null
+          },
+          "single_room_count": 0,
+          "multi_room_combo_count": 5,
+          "allocation_modes": [
+            "multi_room_heterogeneous",
+            "multi_room_homogeneous"
+          ],
+          "sample_top_item": {
+            "hotel_id": 1,
+            "hotel_name": "Saigon Central Hotel",
+            "room_type_name": "2 × Phòng Deluxe Double",
+            "allocation_mode": "multi_room_homogeneous",
+            "is_multi_room_combo": true,
+            "rooms_count": 2,
+            "bed_summary_vi": "2 phòng (mỗi phòng 1 giường đôi hoặc 2 giường đơn)",
+            "estimated_total_vnd": 4200000.0
+          }
+        },
+        "latency_ms": {
+          "samples": [
+            35.54,
+            18.66,
+            41.38,
+            19.84,
+            18.52
+          ],
+          "min": 18.52,
+          "p50": 19.84,
+          "p95": 40.21,
+          "max": 41.38,
+          "mean": 26.79
+        }
+      },
+      "price_model_status": {
+        "unauth_http_status": 401,
+        "iterations_auth": 5,
+        "http_statuses_auth": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "all_http_200_auth": true,
+        "readiness": "CHUA_DU_DU_LIEU",
+        "model_ready": false,
+        "checkout_price_source": "mysql_gia_phong",
+        "finance_alignment_verified": true,
+        "live_response_keys": [
+          "checkout_price_source",
+          "finance_alignment_verified",
+          "legacy_eur_model",
+          "live_runtime_stats",
+          "message",
+          "model_ready",
+          "readiness",
+          "research_snapshot",
+          "snapshot_vs_runtime_separated",
+          "statistical_reference_vnd",
+          "success",
+          "vnd_dataset"
+        ],
+        "latency_ms": {
+          "samples": [
+            61.01,
+            51.37,
+            70.55,
+            95.33,
+            93.52
+          ],
+          "min": 51.37,
+          "p50": 70.55,
+          "p95": 94.96,
+          "max": 95.33,
+          "mean": 74.35
+        }
+      },
+      "cache_invalidate_unauth_http_status": 401
+    },
+    "honest_host_boundary": "All HTTP & AI latencies measured on single local Windows 11 XAMPP dev laptop (5 sequential iterations per route). Proves local response hygiene, gzip compression, strict CSP nonces, multi-room combo & landmark route readiness, and fast local p50/p95; does NOT claim an unmeasured 50-200 CCU production staging soak SLA."
+  },
+  "schedulers_and_encrypted_backup": {
+    "capture_timestamp": "2026-12-07T17:26:06+07:00",
+    "tasks_count": 4,
+    "all_4_tasks_ready_and_zero_result": true,
+    "windows_scheduled_tasks": [
+      {
+        "TaskName": "BookingOne_DailyBackup",
+        "State": "Ready",
+        "LogonType": "Interactive",
+        "ScheduleCadence": "Daily every 1d at 2026-12-06T03:00:00+07:00",
+        "LastTaskResult": 0,
+        "NumberOfMissedRuns": 0,
+        "LastRunTime": "2026-12-07T03:00:01+07:00",
+        "NextRunTime": "2026-12-08T03:00:00+07:00",
+        "CadenceHuman": "Daily at 03:00 (+07:00)"
+      },
+      {
+        "TaskName": "BookingOne_ExtendRollingCalendar",
+        "State": "Ready",
+        "LogonType": "Interactive",
+        "ScheduleCadence": "Daily every 1d at 2026-12-05T02:15:00",
+        "LastTaskResult": 0,
+        "NumberOfMissedRuns": 0,
+        "LastRunTime": "2026-12-07T02:15:01+07:00",
+        "NextRunTime": "2026-12-08T02:15:00+07:00",
+        "CadenceHuman": "Daily at 02:15 (+07:00)"
+      },
+      {
+        "TaskName": "BookingOne_ProcessEmailQueue",
+        "State": "Ready",
+        "LogonType": "Interactive",
+        "ScheduleCadence": "Every PT5M (start=2026-12-06T18:11:00)",
+        "LastTaskResult": 0,
+        "NumberOfMissedRuns": 0,
+        "LastRunTime": "2026-12-07T17:26:01+07:00",
+        "NextRunTime": "2026-12-07T17:31:00+07:00",
+        "CadenceHuman": "Every 5 minutes (PT5M)"
+      },
+      {
+        "TaskName": "BookingOne_ReleaseExpiredHolds",
+        "State": "Ready",
+        "LogonType": "Interactive",
+        "ScheduleCadence": "Every PT5M (start=2026-12-05T20:08:00)",
+        "LastTaskResult": 0,
+        "NumberOfMissedRuns": 0,
+        "LastRunTime": "2026-12-07T17:23:01+07:00",
+        "NextRunTime": "2026-12-07T17:28:00+07:00",
+        "CadenceHuman": "Every 5 minutes (PT5M)"
+      }
+    ],
+    "aes256_gcm_latest_backup": {
+      "verified_at": "2026-12-07T17:26:09+07:00",
+      "algorithm": "AES-256-GCM",
+      "mode": "chunked",
+      "chunk_size_bytes": null,
+      "chunks_count": 2,
+      "format_magic": "B1GCM01",
+      "format_version": 1,
+      "key_id": null,
+      "backup_id": "automated_daily_20261207_030002",
+      "database": "ql_datphongkhachsan",
+      "created_at": "2026-12-07T03:00:02+07:00",
+      "encrypted_filename": "ql_datphongkhachsan_20261207_030002.sql.enc",
+      "encrypted_bytes": 5491608,
+      "plaintext_bytes": 5491227,
+      "enc_sha256_live": "4d8c4ab5ea1c7e20b9e41f41500934af379d6cbf008a79010ab0f542eaaf66ce",
+      "enc_sha256_sidecar_verified": true,
+      "enc_sha256_prefix": "4d8c4ab5ea1c7e20",
+      "plain_sha256_prefix": "9e00e84f32bc65a7",
+      "inspect_exit_code": 0,
+      "inspect_ok": true,
+      "roundtrip_exit_code": 0,
+      "roundtrip_verify_ok": true,
+      "roundtrip_bit_for_bit_match": true,
+      "roundtrip_gcm_tags_verified": true,
+      "key_material_exposed": false,
+      "offsite_copy_exists": false,
+      "off_host_restore_drill_executed": false
+    }
+  },
+  "route_inventory_1_to_1_sync": {
+    "inventory_file": "evidence/bc177/FULL_PAGE_ROUTE_INVENTORY.json",
+    "booking_khach_san_php": 186,
+    "database_php": 15,
+    "combined_core_php": 201,
+    "repo_root_php": 1,
+    "all_php_linted": 202,
+    "routable_web_pages_strict_csp": 102,
+    "fontawesome6_missing_or_pro_icons": 0,
+    "ai_python_files": 66,
+    "flask_endpoints": 6,
+    "flask_url_rules": 7,
+    "pytest_passed": 109,
+    "cron_cli_entrypoints": 27,
+    "database_sql_files_all": 60,
+    "database_sql_migrations": 86,
+    "bc177_sql_migrations": 1,
+    "bc177_room_library_real_photos": 66,
+    "bc177_hotel_real_covers": 199,
+    "bc177_homestay_real_tiles": 1,
+    "retired_illustrative_covers_files": 0,
+    "retired_placeholders_files": 0,
+    "docs_production_readiness_files": 16,
+    "image_licenses_version": "2.3-bc177",
+    "image_licenses_tracked_files": 1842,
+    "vietnam_provinces_entries": 45,
+    "requirements_lock_distinct_packages": 37,
+    "docs_thesis_final_clean": true,
+    "tracked_secrets_count": 0,
+    "synced_1_to_1": true
+  },
+  "pii_guard_v2_verification": {
+    "guard_version": "BC177-PII-SECRET-GUARD-v2.3",
+    "files_scanned": [
+      "evidence/bc177/FULL_PAGE_ROUTE_INVENTORY.json",
+      "evidence/bc177/10_runtime_and_sql/sql_and_perf_reconciliation_bc177.json"
+    ],
+    "total_critical": 0,
+    "total_warnings": 0,
+    "json_errors_count": 0,
+    "bom_files_count": 0,
+    "critical_findings": [],
+    "warning_findings": [],
+    "json_errors": [],
+    "bom_files": [],
+    "overall_passed": true
+  }
+}

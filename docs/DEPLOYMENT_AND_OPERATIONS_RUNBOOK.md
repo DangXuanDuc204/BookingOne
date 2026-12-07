@@ -170,3 +170,61 @@ Full master checklist is maintained in `docs/production_readiness/10_MIGRATION_R
 - [ ] **Electronic Invoices:** **Decree No. 70/2025/ND-CP** & **Circular No. 32/2025/TT-BTC** (effective 2025-06-01) — authorized GDT e-invoice integration for commission fees and compliant adjustment/replacement workflow.
 - [ ] **Platform Tax Withholding:** **Decree No. 117/2025/ND-CP** (effective 2025-07-01) — partner corporate vs individual/household business tax classification & monthly VAT/PIT withholding/remittance workflow.
 - [ ] Signed partner contracts (`HOP_DONG_DOI_TAC`), verified commissions (`CAU_HINH_HOA_HONG`), commercially licensed imagery, authenticated SMTP (SPF/DKIM/DMARC), and verified Google OAuth production consent screen.
+
+---
+
+## 9. BC177 Real-Photography Governance v2.3, Room Catalog Expansion & Post-BC177 Restore Drill (`W2-OPS-01`)
+
+> **Scope:** Repeatable, idempotent local & staging operational procedures introduced in **BC177** covering Governance v2.3 real-photography enforcement (`1,842` tracked assets, `66` real camera room photos, `374/374` unique covers, `0` non-real active refs, `commercial_verified = 0`), official-source room catalog expansion (`1,126` room types / `1,304` bed rows / `230` roomed public hotels / `66` awaiting room catalogs / `285` exact coords + `11` estimated), and isolated local restore drill verification on post-BC177 AES-256-GCM `.sql.enc` backups.
+
+### 9.1 Idempotent Database Migration Runner (`database/run_bc177_migrations.php`)
+- **Pre-Flight Backup Mandatory:** Capture a full pre-change backup (`ql_datphongkhachsan` SQL + SHA-256 + git bundle) under `backups/` before executing any migration.
+- **Execution (Strictly CLI-only, never HTTP-accessible):**
+  ```powershell
+  # Run #1: Applies Governance v2.3 forensic columns, W2-PERF-01 covering indexes,
+  #         9 exact coordinate upgrades, 44 official-verified legacy room fixes,
+  #         and +563 verified official reference room types (LP#613..#1175).
+  C:\xampp\php\php.exe D:\Do_An_Tot_Nghiep\BookingOne\database\run_bc177_migrations.php
+
+  # Run #2 (Mandatory Idempotency Verification): MUST report 0 errors and 0 DB mutations!
+  C:\xampp\php\php.exe D:\Do_An_Tot_Nghiep\BookingOne\database\run_bc177_migrations.php
+  ```
+- **Hard Safety Invariants Verified Automatically:**
+  - `LOAI_PHONG` = **`1,126`** (`+563` new `LP#613..#1175` strictly at `Trang_Thai_Mo_Ban='tham_khao'`, `So_Luong_Phong=0`, `0` fake `GIA_PHONG`, `0` fake `PHONG_TON`).
+  - `loai_phong_giuong` = **`1,304`**; public roomed hotels = **`230/296`** (`66` public hotels honestly awaiting room catalogs); exact public coordinates = **`285/296`** (`11` remaining `Toa_Do_Uoc_Luong = 1`).
+  - `46` hidden historical demos (`An_Danh_Muc_Chinh = 1`) remain strictly isolated; **`0`** hotels auto-opened; **`0`** active/future confirmed bookings modified (Booking `#427` / Room `#3` intact).
+  - Covering indexes (`idx_lp_ks_status_adults_id`, `idx_anhlp_lp_main_order`, `idx_ks_public_status_rank`, `idx_qt_phan_loai_phap_y`) active with `Using filesort = false` on room/thumb queries.
+
+### 9.2 Idempotent Real-Photography & Governance v2.3 Sync (`database/bc177_02_sync_real_photos_v23.py`)
+- **Strict Scope:** Updates only `ANH_KHACHSAN`, `ANH_LOAI_PHONG`, `QUAN_TRI_BAN_QUYEN_ANH`, `assets/images/room_library/` (`66` genuine real camera photos across `16` canonical groups), `assets/images/hotels/bc177_*.jpg`, and `booking_khach_san/assets/images/IMAGE_LICENSES.json` (`schema_version = 2.3-bc177`).
+- **Execution & Idempotency Check:**
+  ```powershell
+  # Run #1: Installs verified real photographs, populates Phan_Loai_Phap_Y + author/URL/EXIF provenance,
+  #         retires 0-ref legacy graphic/wireframe files, and syncs IMAGE_LICENSES.json v2.3-bc177.
+  python D:\Do_An_Tot_Nghiep\BookingOne\database\bc177_02_sync_real_photos_v23.py
+
+  # Run #2 (Mandatory Idempotency Verification): MUST report 0 DB mutations and 0 manifest mutations!
+  python D:\Do_An_Tot_Nghiep\BookingOne\database\bc177_02_sync_real_photos_v23.py
+  ```
+- **Post-Sync Governance v2.3 Checks:**
+  - `374/374` hotel covers unique (`0` SHA-256 duplicates, `0` dHash/pHash `<= 6` collisions).
+  - **`0`** `GENERATED_GRAPHIC`, `AI_GENERATED_IMAGE`, `CGI_RENDER`, `WIREFRAME`, or `DESTINATION_PHOTO` on active hotel covers & room references.
+  - **`66`** valid real `room_library/` photos tracked with `Phan_Loai_Phap_Y = 'REAL_GENERIC_ROOM_PHOTO'` and `Trang_Thai_Trung_Lap = 'thu_vien_dung_chung_hop_le'`.
+  - **`commercial_verified = 0`** across all `1,842` tracked files, **`LOAI_PHONG.Xac_Nhan_Quyen_Hinh_Anh = 0`** across all `1,126` rooms, and **HTTP `422` Guard 1E** strictly blocking promotion of `REAL_GENERIC_*` / non-real / unlicensed assets.
+  - After catalog/media sync, invalidate or reload the loopback Flask AI service (`127.0.0.1:5000`) cache so new room & forensic metadata refreshes cleanly.
+
+### 9.3 Post-BC177 Encrypted Backup & Isolated Local Restore Drill Verification (`:3307` Only)
+> **ABSOLUTE RULE:** **NEVER** import or test-restore any dump against live port `3306` (`ql_datphongkhachsan`). Always run restore verification against an ephemeral isolated MariaDB instance on `127.0.0.1:3307` (`docs/production_readiness/07_OFFHOST_STAGING_RESTORE_DRILL_PLAYBOOK.md`).
+
+1. **Trigger Post-BC177 AES-256-GCM Encrypted Snapshot:**
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File D:\Do_An_Tot_Nghiep\BookingOne\database\run_daily_backup.ps1 -Encrypt
+   ```
+   Verify `backups/automated_daily/latest_backup_manifest.json` reports `"ok": true`, `"algorithm": "AES-256-GCM"`, `"gcm_tag_verified": true`, `"roundtrip_decrypt_verified": true`, and `"bit_for_bit_match": true`.
+2. **Execute Isolated Local Decrypt & `:3307` Restore Verification:**
+   - Follow Steps 1–4 of `docs/production_readiness/07_OFFHOST_STAGING_RESTORE_DRILL_PLAYBOOK.md` (`backup_crypto.php decrypt` with `BO_BACKUP_KEY_FILE` child env only -> import into `127.0.0.1:3307` / `bookingone_restore_drill`).
+   - Assert exact post-BC177 parity on `127.0.0.1:3307`:
+     - Schema: **`79`** base tables, **`3`** views, **`102`** foreign keys, Governance v2.3 columns (`Phan_Loai_Phap_Y`, `Tac_Gia_Anh`, `Url_Trang_Nguon`, `Url_Tep_Goc`, `Bang_Chung_Camera_Exif`), and W2-PERF-01 covering indexes present.
+     - Domain counts: `KHACHSAN = 374` (`296` public: `230` roomed / `66` awaiting rooms; `46` hidden demos; `285` exact / `11` estimated coords), `LOAI_PHONG = 1,126`, `loai_phong_giuong = 1,304`, `QUAN_TRI_BAN_QUYEN_ANH = 1,842` (`commercial_verified = 0`, `66` `room_library/` rows).
+     - Safety invariants: `0` broken `PHONG_TON` rows (`So_Phong_Con_Trong < 0` or conservation mismatch), `0` `LOAI_PHONG.Xac_Nhan_Quyen_Hinh_Anh = 1`, `0` fake `PHONG` rows (`PHONG = 0`).
+3. **Mandatory Teardown:** Destroy the ephemeral `:3307` container (`docker rm -f bo_restore_drill_3307`) and securely delete the temporary decrypted `.sql` workspace under `$env:TEMP` immediately after recording measured RTO/RPO.

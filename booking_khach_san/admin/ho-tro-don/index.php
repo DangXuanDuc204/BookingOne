@@ -719,6 +719,9 @@ $comboSingleOpts        = [];
 $comboMultiOpts         = [];
 $comboAnyBedMatch       = ($comboBedTypeId === 0);
 $comboMissingBedRooms   = 0;
+$comboNullCapRooms      = 0;
+$comboTotalActiveRooms  = 0;
+$comboAllNullCapacity   = false;
 $comboSelectedBedLabel  = '';
 foreach ($comboBedTypes as $_cbt) {
     if ((int)$_cbt['Ma_Loai_Giuong'] === $comboBedTypeId) {
@@ -731,17 +734,20 @@ if ($comboHotelId > 0) {
         $stCR = $db->prepare("
             SELECT lp.Ma_Loai_Phong, lp.Ten_Loai_Phong, lp.Hang_Phong_Chuan, lp.Loai_Giuong,
                    lp.So_Nguoi_Lon_Toi_Da, COALESCE(lp.So_Tre_Em_Toi_Da, 0) AS So_Tre_Em_Toi_Da,
-                   COALESCE(lp.Tong_Suc_Chua_Toi_Da, lp.So_Nguoi_Lon_Toi_Da + COALESCE(lp.So_Tre_Em_Toi_Da, 0)) AS Tong_Suc_Chua_Toi_Da,
+                   lp.Tong_Suc_Chua_Toi_Da AS Raw_Tong_Suc_Chua_Toi_Da,
+                   COALESCE(lp.So_Nguoi_Lon_Toi_Da, lp.Tong_Suc_Chua_Toi_Da, 0) AS Suc_Chua_Nguoi_Lon_Hieu_Luc,
+                   COALESCE(lp.Tong_Suc_Chua_Toi_Da, lp.So_Nguoi_Lon_Toi_Da + COALESCE(lp.So_Tre_Em_Toi_Da, 0), 0) AS Tong_Suc_Chua_Toi_Da,
                    lp.Dien_Tich_M2, lp.Cho_Phep_Giuong_Phu
             FROM LOAI_PHONG lp
             JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San
             WHERE lp.Ma_Khach_San = :hid
               AND lp.Trang_Thai = 'active'
               AND COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
-            ORDER BY lp.So_Nguoi_Lon_Toi_Da DESC, lp.Ma_Loai_Phong ASC
+            ORDER BY COALESCE(lp.So_Nguoi_Lon_Toi_Da, lp.Tong_Suc_Chua_Toi_Da, 0) DESC, lp.Ma_Loai_Phong ASC
         ");
         $stCR->execute([':hid' => $comboHotelId]);
         $cRooms = $stCR->fetchAll(PDO::FETCH_ASSOC);
+        $comboTotalActiveRooms = count($cRooms);
         $cRids  = array_map(static fn($r) => (int)$r['Ma_Loai_Phong'], $cRooms);
         $cBeds  = (!empty($cRids) && function_exists('boGetRoomTypeBedConfigs')) ? boGetRoomTypeBedConfigs($db, $cRids) : [];
         $needTotal = $comboAdults + $comboChildren;
@@ -753,6 +759,16 @@ if ($comboHotelId > 0) {
             if (!$hasStructuredBeds) {
                 $comboMissingBedRooms++;
             }
+            $hasMissingCap = ($cr['So_Nguoi_Lon_Toi_Da'] === null && $cr['Raw_Tong_Suc_Chua_Toi_Da'] === null);
+            if ($hasMissingCap) {
+                $comboNullCapRooms++;
+            }
+            $effCap = (int)($cr['So_Nguoi_Lon_Toi_Da'] ?? $cr['Raw_Tong_Suc_Chua_Toi_Da'] ?? 0);
+            $effTot = (int)($cr['Tong_Suc_Chua_Toi_Da'] ?? $effCap);
+            $cr['_has_missing_cap']     = $hasMissingCap;
+            $cr['_used_total_fallback'] = ($cr['So_Nguoi_Lon_Toi_Da'] === null && $cr['Raw_Tong_Suc_Chua_Toi_Da'] !== null);
+            $cr['_eff_adults']          = $effCap;
+            $cr['_eff_total']           = $effTot;
             $cr['_has_structured_beds'] = $hasStructuredBeds;
             $cr['_bed_summary'] = ($hasStructuredBeds && function_exists('boFormatBedConfigRowsVi'))
                 ? boFormatBedConfigRowsVi($bList)
@@ -769,28 +785,38 @@ if ($comboHotelId > 0) {
             }
             $cr['_matches_bed'] = $hasPreferredBed;
             $enriched[] = $cr;
-            if ((int)$cr['So_Nguoi_Lon_Toi_Da'] >= $comboAdults && (int)$cr['Tong_Suc_Chua_Toi_Da'] >= $needTotal) {
+            if (!$hasMissingCap && $effCap >= $comboAdults && $effTot >= $needTotal) {
                 $comboSingleOpts[] = $cr;
             }
         }
+        $comboAllNullCapacity = ($comboTotalActiveRooms > 0 && $comboNullCapRooms === $comboTotalActiveRooms);
         // Build up to 6 practical 2-room combinations (same or paired room types)
         $nEn = count($enriched);
         for ($i = 0; $i < $nEn; $i++) {
             for ($j = $i; $j < $nEn; $j++) {
                 $rA = $enriched[$i];
                 $rB = $enriched[$j];
-                $sumAd  = (int)$rA['So_Nguoi_Lon_Toi_Da'] + (int)$rB['So_Nguoi_Lon_Toi_Da'];
-                $sumTot = (int)$rA['Tong_Suc_Chua_Toi_Da'] + (int)$rB['Tong_Suc_Chua_Toi_Da'];
+                if (!empty($rA['_has_missing_cap']) || !empty($rB['_has_missing_cap'])) {
+                    continue;
+                }
+                $effCapA = (int)($rA['_eff_adults'] ?? ($rA['So_Nguoi_Lon_Toi_Da'] ?? $rA['Raw_Tong_Suc_Chua_Toi_Da'] ?? 0));
+                $effCapB = (int)($rB['_eff_adults'] ?? ($rB['So_Nguoi_Lon_Toi_Da'] ?? $rB['Raw_Tong_Suc_Chua_Toi_Da'] ?? 0));
+                if ($effCapA <= 0 || $effCapB <= 0) {
+                    continue;
+                }
+                $sumAd  = $effCapA + $effCapB;
+                $sumTot = (int)$rA['_eff_total'] + (int)$rB['_eff_total'];
                 if ($sumAd >= $comboAdults && $sumTot >= $needTotal) {
                     $bedMatchScore = ($rA['_matches_bed'] ? 1 : 0) + ($rB['_matches_bed'] ? 1 : 0);
                     $comboMultiOpts[] = [
-                        'room_a'     => $rA,
-                        'room_b'     => $rB,
-                        'same_type'  => ($i === $j),
-                        'sum_adults' => $sumAd,
-                        'sum_total'  => $sumTot,
-                        'bed_score'  => $bedMatchScore,
-                        'slack'      => $sumTot - $needTotal,
+                        'room_a'              => $rA,
+                        'room_b'              => $rB,
+                        'same_type'           => ($i === $j),
+                        'sum_adults'          => $sumAd,
+                        'sum_total'           => $sumTot,
+                        'bed_score'           => $bedMatchScore,
+                        'slack'               => $sumTot - $needTotal,
+                        'used_total_fallback' => (!empty($rA['_used_total_fallback']) || !empty($rB['_used_total_fallback'])),
                     ];
                 }
             }
@@ -1668,6 +1694,17 @@ include __DIR__ . '/../includes/admin-shell-top.php';
         </form>
 
         <?php if ($comboHotelId > 0): ?>
+        <?php if ($comboAllNullCapacity): ?>
+        <div id="opsComboNullCapacityNotice" style="margin-top:10px;padding:10px 12px;border-radius:9px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12.2px;font-weight:600;display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap">
+            <span class="ha-badge ha-badge--blue" style="font-size:10.5px;flex-shrink:0"><i class="fa-solid fa-circle-info"></i> Chưa công bố sức chứa (<?= $comboTotalActiveRooms ?> hạng phòng)</span>
+            <span style="flex:1 1 200px;min-width:0">Cơ sở này chưa công bố sức chứa tối đa trên website chính thức — vui lòng liên hệ xác nhận sức chứa trực tiếp với khách sạn.</span>
+        </div>
+        <?php elseif ($comboNullCapRooms > 0): ?>
+        <div style="margin-top:8px;padding:8px 12px;border-radius:9px;background:#f8fafc;border:1px solid #cbd5e1;color:#334155;font-size:11.8px;display:flex;align-items:flex-start;gap:8px">
+            <i class="fa-solid fa-circle-info" style="margin-top:2px;color:#0284c7;flex-shrink:0"></i>
+            <span>Lưu ý sức chứa: Cơ sở này có <strong><?= $comboNullCapRooms ?>/<?= $comboTotalActiveRooms ?></strong> hạng phòng chưa công bố sức chứa tối đa trên website chính thức nên tạm chưa đưa vào gợi ý ghép phòng tự động.</span>
+        </div>
+        <?php endif; ?>
         <?php if ($comboBedTypeId > 0 && !$comboAnyBedMatch): ?>
         <div style="margin-top:10px;padding:9px 12px;border-radius:9px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.2px;font-weight:600;display:flex;align-items:flex-start;gap:8px">
             <i class="fa-solid fa-circle-info" style="margin-top:2px;color:#d97706;flex-shrink:0"></i>
@@ -1686,10 +1723,16 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <i class="fa-solid fa-door-open" style="color:#059669"></i> Phương án 1 phòng đáp ứng (<?= count($comboSingleOpts) ?>)
                 </div>
                 <?php if (empty($comboSingleOpts)): ?>
+                    <?php if ($comboAllNullCapacity): ?>
+                    <div style="font-size:12px;color:#475569">Chưa thể đối chiếu phương án 1 phòng do cơ sở chưa công bố sức chứa tối đa — vui lòng liên hệ xác nhận sức chứa trực tiếp với khách sạn.</div>
+                    <?php else: ?>
                     <div style="font-size:12px;color:#64748b">Không có 1 phòng đơn lẻ đáp ứng <?= $comboAdults ?> NL<?= $comboChildren > 0 ? (' + ' . $comboChildren . ' TE') : '' ?> — xem gợi ý tổ hợp 2 phòng bên cạnh.</div>
+                    <?php endif; ?>
                 <?php else: ?>
                     <div style="display:flex;flex-direction:column;gap:6px">
-                        <?php foreach ($comboSingleOpts as $so): ?>
+                        <?php foreach ($comboSingleOpts as $so):
+                            $soArea = (float)($so['Dien_Tich_M2'] ?? 0);
+                        ?>
                         <div style="padding:7px 9px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:12px">
                             <div style="font-weight:800;color:#0f172a;display:flex;flex-wrap:wrap;align-items:center;gap:5px">
                                 <span><?= e((string)$so['Ten_Loai_Phong']) ?></span>
@@ -1701,7 +1744,14 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                 <?php endif; ?>
                             </div>
                             <div style="color:#0369a1;margin-top:2px"><i class="fa-solid fa-bed"></i> <?= e((string)$so['_bed_summary']) ?></div>
-                            <div style="color:#475569;font-size:11.2px">Sức chứa: <?= (int)$so['So_Nguoi_Lon_Toi_Da'] ?> NL · Tối đa <?= (int)$so['Tong_Suc_Chua_Toi_Da'] ?> khách · <?= number_format((float)$so['Dien_Tich_M2'], 0) ?> m²</div>
+                            <div style="color:#475569;font-size:11.2px">
+                                <?php if (!empty($so['_used_total_fallback'])): ?>
+                                    Sức chứa tối đa: <?= (int)$so['_eff_total'] ?> khách (theo tổng sức chứa công bố)
+                                <?php else: ?>
+                                    Sức chứa: <?= (int)$so['_eff_adults'] ?> NL · Tối đa <?= (int)$so['_eff_total'] ?> khách
+                                <?php endif; ?>
+                                <?= $soArea > 0 ? (' · ' . number_format($soArea, 0) . ' m²') : '' ?>
+                            </div>
                         </div>
                         <?php endforeach; ?>
                     </div>
@@ -1712,7 +1762,11 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                     <i class="fa-solid fa-layer-group" style="color:#0284c7"></i> Gợi ý tổ hợp 2 phòng ghép (<?= count($comboMultiOpts) ?>)
                 </div>
                 <?php if (empty($comboMultiOpts)): ?>
+                    <?php if ($comboAllNullCapacity): ?>
+                    <div style="font-size:12px;color:#475569">Chưa thể ghép tổ hợp 2 phòng do cơ sở chưa công bố sức chứa tối đa — vui lòng liên hệ xác nhận sức chứa trực tiếp với khách sạn.</div>
+                    <?php else: ?>
                     <div style="font-size:12px;color:#64748b">Chưa đủ dữ liệu hạng phòng để ghép tổ hợp 2 phòng cho <?= $comboAdults ?> NL<?= $comboChildren > 0 ? (' + ' . $comboChildren . ' TE') : '' ?>.</div>
+                    <?php endif; ?>
                 <?php else: ?>
                     <div style="display:flex;flex-direction:column;gap:6px">
                         <?php foreach ($comboMultiOpts as $mo):
@@ -1742,7 +1796,13 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                                     P1: <?= e((string)$mo['room_a']['_bed_summary']) ?> | P2: <?= e((string)$mo['room_b']['_bed_summary']) ?>
                                 <?php endif; ?>
                             </div>
-                            <div style="color:#475569;font-size:11.2px">Tổng đáp ứng: tối đa <?= (int)$mo['sum_adults'] ?> NL · tổng <?= (int)$mo['sum_total'] ?> khách</div>
+                            <div style="color:#475569;font-size:11.2px">
+                                <?php if (!empty($mo['used_total_fallback'])): ?>
+                                    Tổng đáp ứng: tối đa <?= (int)$mo['sum_total'] ?> khách (theo tổng sức chứa công bố)
+                                <?php else: ?>
+                                    Tổng đáp ứng: tối đa <?= (int)$mo['sum_adults'] ?> NL · tổng <?= (int)$mo['sum_total'] ?> khách
+                                <?php endif; ?>
+                            </div>
                         </div>
                         <?php endforeach; ?>
                     </div>

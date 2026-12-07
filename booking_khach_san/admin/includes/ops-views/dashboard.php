@@ -65,10 +65,17 @@ $opsStats = [
     'period_support_logs'   => 0,
     'period_mod_logs'       => 0,
     'period_cancellations'  => 0,
-    'qc_rooms_need_verify'  => 0,
-    'qc_rooms_missing_beds' => 0,
+    'qc_rooms_need_verify'    => 0,
+    'qc_rooms_missing_beds'   => 0,
+    'qc_hotels_public_total'  => 0,
+    'qc_hotels_with_rooms'    => 0,
     'qc_hotels_missing_rooms' => 0,
-    'qc_rooms_bookable'     => 0,
+    'qc_rooms_bookable'       => 0,
+    'qc_rooms_total'          => 0,
+    'qc_bed_rows_total'       => 0,
+    'qc_exact_coords'         => 0,
+    'qc_estimated_coords'     => 0,
+    'qc_tracked_images'       => 0,
 ];
 
 $opsOverduePublic   = [];
@@ -150,8 +157,32 @@ try {
             FROM KHACHSAN k
             WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
               AND k.Trang_Thai IN ('active', 'reference')
-              AND NOT EXISTS (SELECT 1 FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = k.Ma_Khach_San AND lp.Trang_Thai = 'active')
+              AND NOT EXISTS (SELECT 1 FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = k.Ma_Khach_San)
         ")->fetchColumn();
+        $opsStats['qc_hotels_with_rooms'] = (int)$db->query("
+            SELECT COUNT(*)
+            FROM KHACHSAN k
+            WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND k.Trang_Thai IN ('active', 'reference')
+              AND EXISTS (SELECT 1 FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = k.Ma_Khach_San)
+        ")->fetchColumn();
+        $opsStats['qc_hotels_public_total'] = $opsStats['qc_hotels_with_rooms'] + $opsStats['qc_hotels_missing_rooms'];
+        $opsStats['qc_rooms_total']         = (int)$db->query("SELECT COUNT(*) FROM LOAI_PHONG")->fetchColumn();
+        $opsStats['qc_bed_rows_total']      = (int)$db->query("SELECT COUNT(*) FROM loai_phong_giuong")->fetchColumn();
+        $opsStats['qc_estimated_coords']    = (int)$db->query("
+            SELECT COUNT(*) FROM KHACHSAN k
+            WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND k.Trang_Thai IN ('active', 'reference')
+              AND COALESCE(k.Toa_Do_Uoc_Luong, 0) = 1
+        ")->fetchColumn();
+        $opsStats['qc_exact_coords']        = (int)$db->query("
+            SELECT COUNT(*) FROM KHACHSAN k
+            WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND k.Trang_Thai IN ('active', 'reference')
+              AND COALESCE(k.Toa_Do_Uoc_Luong, 0) = 0
+              AND k.Vi_Do IS NOT NULL AND k.Kinh_Do IS NOT NULL
+        ")->fetchColumn();
+        $opsStats['qc_tracked_images']      = (int)$db->query("SELECT COUNT(*) FROM QUAN_TRI_BAN_QUYEN_ANH")->fetchColumn();
     } catch (Throwable $e) {
     }
 
@@ -429,38 +460,41 @@ $opsFinOpenTotal    = $opsStats['refunds_open'] + $opsStats['contracts_pending']
         </a>
     </section>
 
-    <!-- ═══ [BC176 Section XXII] QC ĐẦY ĐỦ HẠNG PHÒNG & CẤU HÌNH GIƯỜNG (DANH MỤC CÔNG KHAI) ═══ -->
-    <section class="ha-card ha-card--tight" aria-label="Kiểm soát chất lượng phòng và cấu hình giường">
+    <!-- ═══ [BC177 Section XVIII] QC ĐẦY ĐỦ DANH MỤC HẠNG PHÒNG, TỌA ĐỘ & ẢNH THẬT (DANH MỤC CÔNG KHAI) ═══ -->
+    <section class="ha-card ha-card--tight" aria-label="Kiểm soát chất lượng phòng, tọa độ và kho ảnh thật">
         <div class="ha-card-head" style="margin-bottom:10px">
             <div>
-                <h2 class="ha-card-title"><i class="fa-solid fa-bed" style="color:#0284c7"></i> QC Hạng phòng &amp; Cấu hình Giường (Danh mục công khai)</h2>
-                <p class="ha-card-sub">Theo dõi độ đầy đủ cấu trúc phòng/giường để hỗ trợ khách đoàn, đặt đa phòng và điều phối thẩm định đối tác (chỉ tính danh mục công khai, loại trừ 46 mẫu ẩn).</p>
+                <h2 class="ha-card-title"><i class="fa-solid fa-bed" style="color:#0284c7"></i> QC Danh mục Công khai (<?= number_format($opsStats['qc_hotels_public_total']) ?> KS), Hạng phòng &amp; Tọa độ</h2>
+                <p class="ha-card-sub">Theo dõi trực tiếp độ đầy đủ hạng phòng, cấu trúc giường, độ chính xác tọa độ và kho ảnh thật Governance v2.3 (loại trừ 46 mẫu ẩn · doanh thu thương mại xác minh: <strong>0 ₫</strong> · ML: <code>CHUA_DU_DU_LIEU</code>).</p>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
                 <a href="<?= BASE_URL ?>admin/ho-tro-don/#multi-room-combo-helper" class="ha-btn ha-btn--sm ha-btn--soft-blue">
                     <i class="fa-solid fa-layer-group"></i> Tra cứu tổ hợp đa phòng
                 </a>
-                <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=hotels" class="ha-btn ha-btn--sm ha-btn--outline">
-                    <i class="fa-solid fa-clipboard-check"></i> Hàng đợi kiểm duyệt
+                <a href="<?= BASE_URL ?>admin/kiem-duyet-anh/?tab=governance" class="ha-btn ha-btn--sm ha-btn--outline">
+                    <i class="fa-solid fa-images"></i> Kho ảnh (<?= number_format($opsStats['qc_tracked_images']) ?>)
+                </a>
+                <a href="<?= BASE_URL ?>admin/khach-san/kiem-ke-du-lieu.php" class="ha-btn ha-btn--sm ha-btn--outline">
+                    <i class="fa-solid fa-clipboard-list"></i> Kiểm kê danh mục
                 </a>
             </div>
         </div>
         <div class="adm-pulse-grid">
             <div class="adm-pulse-tile">
-                <span>Phòng chờ xác minh QC (<code>cho_xac_minh</code>)</span>
-                <strong style="color:<?= $opsStats['qc_rooms_need_verify'] > 0 ? '#b45309' : '#0f172a' ?>"><?= number_format($opsStats['qc_rooms_need_verify']) ?></strong>
+                <span>KS công khai có / chưa có hạng phòng</span>
+                <strong style="color:#0f172a"><?= number_format($opsStats['qc_hotels_with_rooms']) ?> <span style="font-size:12.5px;color:#b45309">/ <?= number_format($opsStats['qc_hotels_missing_rooms']) ?> chờ</span></strong>
             </div>
             <div class="adm-pulse-tile">
-                <span>Phòng hoạt động thiếu cấu hình giường</span>
-                <strong style="color:<?= $opsStats['qc_rooms_missing_beds'] > 0 ? '#b91c1c' : '#047857' ?>"><?= number_format($opsStats['qc_rooms_missing_beds']) ?></strong>
+                <span>Tổng hạng phòng / dòng giường chuẩn</span>
+                <strong style="color:#0f172a"><?= number_format($opsStats['qc_rooms_total']) ?> <span style="font-size:12.5px;color:#475569">/ <?= number_format($opsStats['qc_bed_rows_total']) ?> giường</span></strong>
             </div>
             <div class="adm-pulse-tile">
-                <span>KS công khai chưa thiết lập hạng phòng</span>
-                <strong style="color:#334155"><?= number_format($opsStats['qc_hotels_missing_rooms']) ?></strong>
+                <span>Tọa độ chính xác / ước lượng (công khai)</span>
+                <strong style="color:#0f172a"><?= number_format($opsStats['qc_exact_coords']) ?> <span style="font-size:12.5px;color:<?= $opsStats['qc_estimated_coords'] > 0 ? '#b45309' : '#047857' ?>">/ <?= number_format($opsStats['qc_estimated_coords']) ?> ước lượng</span></strong>
             </div>
             <div class="adm-pulse-tile">
-                <span>Hạng phòng đang mở bán trực tiếp</span>
-                <strong style="color:#047857"><?= number_format($opsStats['qc_rooms_bookable']) ?></strong>
+                <span>Phòng mở bán / chờ QC / ảnh theo dõi</span>
+                <strong style="color:#047857"><?= number_format($opsStats['qc_rooms_bookable']) ?> <span style="font-size:12px;color:#475569">· <?= number_format($opsStats['qc_rooms_need_verify']) ?> QC · <?= number_format($opsStats['qc_tracked_images']) ?> ảnh</span></strong>
             </div>
         </div>
     </section>

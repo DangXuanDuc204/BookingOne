@@ -1,0 +1,708 @@
+{
+    "proof_id": "W2_BOOKING_PERF_PROOF_BC177",
+    "batch": "BC177",
+    "wave": "Wave 2B",
+    "worker": "bc177-w2-booking-perf",
+    "generated_at": "2026-12-07T16:27:13+07:00",
+    "overall_status": "PASS",
+    "summary_counts": {
+        "php_lint": "4/4",
+        "unit_regression": "12/12",
+        "vnpay_hmac_w2": "7/7",
+        "sql_explain_w2": "6/6",
+        "live_http_probes": "10/10",
+        "zero_db_mutations": true
+    },
+    "strict_file_ownership": {
+        "owned_php_files_count": 4,
+        "out_of_scope_touches": 0,
+        "static_guardrails": {
+            "php_lint_passed": 4,
+            "php_lint_total": 4,
+            "legacy_placeholders": 0,
+            "legacy_illustrative": 0,
+            "inline_on_events": 0,
+            "unnonced_scripts": 0,
+            "fa6_pro_icons": 0
+        },
+        "files": {
+            "booking_khach_san/includes/multiroom-booking-functions.php": {
+                "sha256": "b7def5b5c3e292ec9b3e2d71b03ef1e0d5b7373e476a05cf1f8df57026652a7e",
+                "bytes": 87303,
+                "php_lint_pass": true,
+                "php_lint_output": "No syntax errors detected in D:/Do_An_Tot_Nghiep/BookingOne/booking_khach_san/includes/multiroom-booking-functions.php",
+                "script_tags_total": 0,
+                "legacy_placeholders": 0,
+                "legacy_illustrative": 0,
+                "inline_on_events": 0,
+                "unnonced_scripts": 0,
+                "fa6_pro_icons": 0
+            },
+            "booking_khach_san/dat-phong.php": {
+                "sha256": "431609b4b2e216ab81c91f28f34cdb2784305b0f7003c773764603a78013480d",
+                "bytes": 125892,
+                "php_lint_pass": true,
+                "php_lint_output": "No syntax errors detected in D:/Do_An_Tot_Nghiep/BookingOne/booking_khach_san/dat-phong.php",
+                "script_tags_total": 2,
+                "legacy_placeholders": 0,
+                "legacy_illustrative": 0,
+                "inline_on_events": 0,
+                "unnonced_scripts": 0,
+                "fa6_pro_icons": 0
+            },
+            "booking_khach_san/xu-ly-dat-phong.php": {
+                "sha256": "7de8ec0189a98b7545c985ea3b8aaefaaa022adb3c9f00d14e1454ceeeab1407",
+                "bytes": 49953,
+                "php_lint_pass": true,
+                "php_lint_output": "No syntax errors detected in D:/Do_An_Tot_Nghiep/BookingOne/booking_khach_san/xu-ly-dat-phong.php",
+                "script_tags_total": 0,
+                "legacy_placeholders": 0,
+                "legacy_illustrative": 0,
+                "inline_on_events": 0,
+                "unnonced_scripts": 0,
+                "fa6_pro_icons": 0
+            },
+            "booking_khach_san/yeu-cau-dat-phong.php": {
+                "sha256": "204ce19d2ca7261344ae53b1a6a7ea0c271252b57475b073d0ac2857b96c4940",
+                "bytes": 59258,
+                "php_lint_pass": true,
+                "php_lint_output": "No syntax errors detected in D:/Do_An_Tot_Nghiep/BookingOne/booking_khach_san/yeu-cau-dat-phong.php",
+                "script_tags_total": 3,
+                "legacy_placeholders": 0,
+                "legacy_illustrative": 0,
+                "inline_on_events": 0,
+                "unnonced_scripts": 0,
+                "fa6_pro_icons": 0
+            }
+        }
+    },
+    "deliverables_summary": {
+        "1_real_photo_and_null_cap_alignment": {
+            "status": "DONE",
+            "legacy_placeholders_refs": 0,
+            "legacy_illustrative_refs": 0,
+            "helpers_added": [
+                "boFetchPhotoForensicMetaBatch()",
+                "boResolvePhotoForensicMeta()"
+            ],
+            "helpers_upgraded": [
+                "boComputeRoomOccupancyCaps()",
+                "boValidateAggregateOccupancy()",
+                "boEnrichRoomRowWithOccupancyAndBeds()",
+                "boValidateAndPriceMultiRoomItems()"
+            ],
+            "disclosure_spec": {
+                "trigger": "QUAN_TRI_BAN_QUYEN_ANH.Phan_Loai_Phap_Y = 'REAL_GENERIC_ROOM_PHOTO'",
+                "label_vi": "Ảnh chụp minh họa loại phòng",
+                "foreground": "#475569",
+                "background": "#F1F5F9",
+                "contrast_wcag": "6.92:1 (WCAG AA+)"
+            },
+            "null_cap_handling": "yeu-cau-dat-phong.php passes allowReferenceNullCap=true so tham_khao rooms with So_Nguoi_Lon_Toi_Da IS NULL honestly enforce Tong_Suc_Chua_Toi_Da (142 rooms e.g. #613) or hotel-confirmation mode (289 rooms with both NULL) without ever fabricating adult/child splits or rendering \"0 người lớn\"; meanwhile dat-phong.php and xu-ly-dat-phong.php keep strict mode and reject all non-mo_ban rooms (#613..#1175) with room_not_bookable."
+        }
+    },
+    "guardrails_verification": {
+        "php_lint_100_pct_pass": true,
+        "inline_on_event_attributes": 0,
+        "unnonced_script_tags": 0,
+        "fa6_pro_icons": 0,
+        "prechecked_paid_services": 0,
+        "prechecked_extra_beds": 0,
+        "vnpay_allow_production": 0,
+        "live_querydr_99_probes": 0,
+        "sql_payment_confirmations": 0,
+        "residual_db_mutations": 0
+    },
+    "section_xx_unit_regression": {
+        "date_window": {
+            "checkin": "2026-12-17",
+            "checkout": "2026-12-19",
+            "nights": 2
+        },
+        "total": 12,
+        "passed": 12,
+        "failed": 0,
+        "cases": {
+            "U01_double_2_2A": {
+                "pass": true,
+                "room_subtotal_vnd": 2100000,
+                "live_gia_phong_vnd": 2100000,
+                "tax_fee_pct": 10,
+                "tax_fee_vnd": 210000,
+                "grand_total_vnd": 2310000,
+                "deposit_required_vnd": 577500,
+                "deposit_policy_mode": "deposit_percent",
+                "bed_summary_vi": "1 Giường đôi hoặc 2 Giường đơn",
+                "anh_phong": "assets/images/room_library/deluxe_room.jpg",
+                "anh_phan_loai_phap_y": "REAL_GENERIC_ROOM_PHOTO",
+                "anh_disclosure_label": "Ảnh chụp minh họa loại phòng"
+            },
+            "U02_twin_1_2A": {
+                "pass": true,
+                "room_subtotal_vnd": 858060,
+                "live_gia_phong_vnd": 858060,
+                "tax_fee_vnd": 85806,
+                "grand_total_vnd": 943866,
+                "deposit_required_vnd": 235967,
+                "bed_summary_vi": "2 Giường đơn",
+                "anh_phong": "assets/images/room_library/twin_room.jpg"
+            },
+            "U03_triple_606_3A": {
+                "pass": true,
+                "room_subtotal_vnd": 3100000,
+                "live_gia_phong_vnd": 3100000,
+                "tax_fee_vnd": 310000,
+                "bed_summary_vi": "1 Giường đôi + 1 Giường đơn",
+                "anh_phong": "assets/images/room_library/triple_room.jpg"
+            },
+            "U04_family_quad_607_4A_and_2A2C": {
+                "pass": true,
+                "room_subtotal_vnd": 3900000,
+                "live_gia_phong_vnd": 3900000,
+                "alloc_4A": {
+                    "adults": 4,
+                    "children": 0
+                },
+                "alloc_2A2C": {
+                    "adults": 2,
+                    "children": 2
+                },
+                "bed_summary_vi": "2 Giường đôi",
+                "anh_phong": "assets/images/room_library/family_room.jpg"
+            },
+            "U05_mixed_combo_1_plus_2_for_4A": {
+                "pass": true,
+                "room_subtotal_vnd": 2958060,
+                "live_gia_phong_vnd": 2958060,
+                "tax_fee_vnd": 295806,
+                "grand_total_vnd": 3253866,
+                "deposit_required_vnd": 813467,
+                "summary_text": "Phòng Superior Twin ×1, Phòng Deluxe Double ×1",
+                "allocated_adults_sum": 4
+            },
+            "U06_family_bunk_609_and_suite_610_4A2C": {
+                "pass": true,
+                "room_609_2A2C_ok": true,
+                "room_609_4A_ok": true,
+                "room_609_4A2C_rejected": true,
+                "room_609_4A2C_reason": "exceed_total_capacity",
+                "room_609_total_cap": 4,
+                "room_609_subtotal_vnd": 4200000,
+                "room_609_live_gia_vnd": 4200000,
+                "room_609_deposit_50pct": 2310000,
+                "room_609_anh_phong": "assets/images/room_library/extra_bed_02.jpg",
+                "room_610_4A2C_ok": true,
+                "room_610_subtotal_vnd": 8400000,
+                "room_610_live_gia_vnd": 8400000
+            },
+            "U07_6A_combo_607_plus_1": {
+                "pass": true,
+                "room_subtotal_vnd": 4758060,
+                "live_gia_phong_vnd": 4758060,
+                "tax_fee_vnd": 475806,
+                "grand_total_vnd": 5233866,
+                "allocated_adults_sum": 6
+            },
+            "U08_2A_10C_rejected": {
+                "pass": true,
+                "reason": "exceed_children"
+            },
+            "U09_tham_khao_613_rejected_instant_checkout": {
+                "pass": true,
+                "same_hotel_reason": "room_not_bookable",
+                "cross_hotel_reason": "invalid_room_type"
+            },
+            "U10_tham_khao_null_cap_and_hotel355_request_pipeline": {
+                "pass": true,
+                "room_613_2A_req_ok": true,
+                "room_613_3A_req_reason": "exceed_total_capacity",
+                "room_613_4A_2r_ok": true,
+                "room_613_strict_reason": "missing_capacity_data",
+                "both_null_room_id": 629,
+                "both_null_req_reason": "reference_capacity_unverified",
+                "room_539_2A2C_reason": "unverified_child_policy",
+                "hotel355_consult_rooms_count": 6,
+                "hotel355_real_lib_disclosed": 6
+            },
+            "U11_optin_extra_bed_and_antispoof": {
+                "pass": true,
+                "optout_extra_bed_vnd": 0,
+                "optin_607_2n_vnd": 700000,
+                "expected_607_2n_vnd": 700000,
+                "spoof_room1_reason": "extra_bed_not_allowed",
+                "spoof_room609_reason": "extra_bed_not_allowed"
+            },
+            "U12_optin_services_zero_prechecked_and_vnd_parity": {
+                "pass": true,
+                "default_unchecked_subtotal_vnd": 0,
+                "optin_93x1_94x2_subtotal_vnd": 440000,
+                "expected_93x1_94x2_vnd": 440000,
+                "selectable_count_hotel1": 4,
+                "included_count_hotel1": 1
+            }
+        }
+    },
+    "w2_vnp_01_local_hmac_harness": {
+        "scope": "Strictly local cryptographic HMAC-SHA512 verification; ZERO live QueryDR 99 probes; ZERO DB payment mutations.",
+        "vnpay_allow_production": 0,
+        "live_querydr_99_probes": 0,
+        "total": 7,
+        "passed": 7,
+        "failed": 0,
+        "cases": {
+            "V1_valid_hmac_sha512_generation_and_verify": {
+                "pass": true,
+                "hash_len_hex": 128,
+                "ipv4_norm": "127.0.0.1"
+            },
+            "V2_tampered_vnp_Amount_rejected": {
+                "pass": true,
+                "original_amount": "107250000",
+                "tampered_amount": "10000",
+                "verify_result": false
+            },
+            "V3_tampered_vnp_ResponseCode_rejected": {
+                "pass": true,
+                "original_code": "00",
+                "tampered_code": "24",
+                "verify_result": false
+            },
+            "V4_missing_vnp_SecureHash_rejected": {
+                "pass": true,
+                "verify_result": false
+            },
+            "V5_invalid_hmac_rejected": {
+                "pass": true,
+                "verify_result": false
+            },
+            "V6_vnpay_allow_production_0_strictly_locked": {
+                "pass": true,
+                "live_env_mode": "SANDBOX",
+                "allow_production_flag": false,
+                "forced_prod_url_mode": "PRODUCTION_BLOCKED"
+            },
+            "V7_ipn_handler_rejects_tampered_signature_rsp97": {
+                "pass": true,
+                "response": {
+                    "RspCode": "97",
+                    "Message": "Invalid signature"
+                }
+            }
+        },
+        "five_payment_stages": [
+            {
+                "stage": 1,
+                "name": "Redirect",
+                "endpoint": "vnpay-create-payment.php -> https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
+                "status": "LOCAL_HARNESS_VERIFIED",
+                "description": "Signed HMAC-SHA512 Sandbox URL generated with IPv4 normalization and unique vnp_TxnRef; VNPAY_ALLOW_PRODUCTION=0 strictly locked."
+            },
+            {
+                "stage": 2,
+                "name": "Return URL",
+                "endpoint": "vnpay-return.php",
+                "status": "LOCAL_HARNESS_VERIFIED",
+                "description": "Browser return displays DB state only; verifies HMAC-SHA512 and NEVER marks bookings paid directly from client query parameters."
+            },
+            {
+                "stage": 3,
+                "name": "Internal IPN",
+                "endpoint": "vnpay-ipn.php -> processVnpayIpn()",
+                "status": "LOCAL_HARNESS_VERIFIED",
+                "description": "Server-to-server single source of truth; enforces HMAC-SHA512 (RspCode=97 on tampered/missing/invalid signature), TmnCode, TxnRef, and exact amount match."
+            },
+            {
+                "stage": 4,
+                "name": "Live Public IPN",
+                "endpoint": "Public HTTPS webhook callback from VNPAY Sandbox servers",
+                "status": "BLOCKED_EXTERNAL",
+                "description": "Localhost XAMPP environment without persistent verified public merchant IPN registration on VNPAY Sandbox portal; never simulated via SQL."
+            },
+            {
+                "stage": 5,
+                "name": "QueryDR",
+                "endpoint": "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction",
+                "status": "BLOCKED_EXTERNAL",
+                "description": "External VNPAY Sandbox QueryDR API previously returned error 99 due to external Sandbox merchant configuration; ZERO live QueryDR 99 probes repeated in BC177."
+            }
+        ]
+    },
+    "w2_perf_01_sql_explain": {
+        "db_totals": {
+            "loai_phong_total": 1126,
+            "anh_loai_phong_total": 1489,
+            "room_library_photos": 918,
+            "legacy_placeholders": 0,
+            "legacy_illustrative": 0
+        },
+        "total": 6,
+        "passed": 6,
+        "failed": 0,
+        "queries": {
+            "Q1_loai_phong_hotel1_ordered_by_adults_id": {
+                "pass": true,
+                "expected_index": "idx_lp_ks_status_adults_id",
+                "index_used": true,
+                "using_filesort": false,
+                "using_temporary": false,
+                "rows_returned": 5,
+                "elapsed_ms": 1.033,
+                "plan": [
+                    {
+                        "select_type": "SIMPLE",
+                        "table": "LOAI_PHONG",
+                        "type": "range",
+                        "possible_keys": "fk_loaiphong_khachsan,idx_lp_ks_status,idx_lp_ks_status_hang_cap,idx_lp_ks_status_adults_id,idx_lp_ks_ten_phong",
+                        "key": "idx_lp_ks_status_adults_id",
+                        "key_len": "6",
+                        "rows": 5,
+                        "extra": "Using where"
+                    }
+                ]
+            },
+            "Q2_loai_phong_hotel355_tham_khao_ordered": {
+                "pass": true,
+                "expected_index": "idx_lp_ks_status_adults_id",
+                "index_used": true,
+                "using_filesort": false,
+                "using_temporary": false,
+                "rows_returned": 6,
+                "elapsed_ms": 1.03,
+                "plan": [
+                    {
+                        "select_type": "SIMPLE",
+                        "table": "LOAI_PHONG",
+                        "type": "range",
+                        "possible_keys": "fk_loaiphong_khachsan,idx_lp_ks_status,idx_lp_ks_status_hang_cap,idx_lp_ks_status_adults_id,idx_lp_ks_ten_phong",
+                        "key": "idx_lp_ks_status_adults_id",
+                        "key_len": "6",
+                        "rows": 6,
+                        "extra": "Using where"
+                    }
+                ]
+            },
+            "Q3_loai_phong_adults_range_filter": {
+                "pass": true,
+                "expected_index": "idx_lp_ks_status_adults_id",
+                "index_used": true,
+                "using_filesort": false,
+                "using_temporary": false,
+                "rows_returned": 4,
+                "elapsed_ms": 1.085,
+                "plan": [
+                    {
+                        "select_type": "SIMPLE",
+                        "table": "LOAI_PHONG",
+                        "type": "range",
+                        "possible_keys": "fk_loaiphong_khachsan,idx_lp_ks_status,idx_lp_ks_status_hang_cap,idx_lp_ks_status_adults_id,idx_lp_ks_ten_phong",
+                        "key": "idx_lp_ks_status_adults_id",
+                        "key_len": "11",
+                        "rows": 4,
+                        "extra": "Using index condition"
+                    }
+                ]
+            },
+            "Q4_anh_loai_phong_main_thumb_room607": {
+                "pass": true,
+                "expected_index": "idx_anhlp_lp_main_order",
+                "index_used": true,
+                "using_filesort": false,
+                "using_temporary": false,
+                "rows_returned": 1,
+                "elapsed_ms": 0.519,
+                "plan": [
+                    {
+                        "select_type": "SIMPLE",
+                        "table": "ANH_LOAI_PHONG",
+                        "type": "range",
+                        "possible_keys": "fk_anhlp_loaiphong,idx_anhlp_lp_main_order",
+                        "key": "idx_anhlp_lp_main_order",
+                        "key_len": "6",
+                        "rows": 1,
+                        "extra": "Using where"
+                    }
+                ]
+            },
+            "Q5_anh_loai_phong_main_thumb_room613": {
+                "pass": true,
+                "expected_index": "idx_anhlp_lp_main_order",
+                "index_used": true,
+                "using_filesort": false,
+                "using_temporary": false,
+                "rows_returned": 1,
+                "elapsed_ms": 0.575,
+                "plan": [
+                    {
+                        "select_type": "SIMPLE",
+                        "table": "ANH_LOAI_PHONG",
+                        "type": "range",
+                        "possible_keys": "fk_anhlp_loaiphong,idx_anhlp_lp_main_order",
+                        "key": "idx_anhlp_lp_main_order",
+                        "key_len": "6",
+                        "rows": 1,
+                        "extra": "Using where"
+                    }
+                ]
+            },
+            "Q6_multiroom_correlated_subquery_hotel1_items": {
+                "pass": true,
+                "expected_index": "idx_anhlp_lp_main_order",
+                "index_used": true,
+                "using_filesort": false,
+                "using_temporary": false,
+                "rows_returned": 4,
+                "elapsed_ms": 1.033,
+                "plan": [
+                    {
+                        "select_type": "PRIMARY",
+                        "table": "lp",
+                        "type": "range",
+                        "possible_keys": "PRIMARY,fk_loaiphong_khachsan,idx_lp_ks_status,idx_lp_ks_status_hang_cap,idx_lp_ks_status_adults_id,idx_lp_ks_ten_phong",
+                        "key": "PRIMARY",
+                        "key_len": "4",
+                        "rows": 4,
+                        "extra": "Using where"
+                    },
+                    {
+                        "select_type": "DEPENDENT SUBQUERY",
+                        "table": "alp",
+                        "type": "ref",
+                        "possible_keys": "fk_anhlp_loaiphong,idx_anhlp_lp_main_order",
+                        "key": "idx_anhlp_lp_main_order",
+                        "key_len": "6",
+                        "rows": 1,
+                        "extra": "Using where"
+                    }
+                ]
+            }
+        }
+    },
+    "live_apache_http_probes": {
+        "base_url": "http://localhost/BookingOne/",
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "probes": {
+            "H1_dat_phong_hotel1_607_4A": {
+                "pass": true,
+                "url": "http://localhost/BookingOne/dat-phong.php?hotel_id=1&items[607]=1&adults=4",
+                "http_status": 200,
+                "csp_script_src_attr_none": true,
+                "error_card_rendered": false,
+                "php_warnings_or_errors": false,
+                "inline_on_attr_count": 0,
+                "unnonced_inline_script_count": 0,
+                "external_self_scripts_count": 2,
+                "room_library_urls": [
+                    "assets/images/room_library/family_room.jpg"
+                ],
+                "room_library_count": 1,
+                "legacy_placeholders_found": false,
+                "legacy_illustrative_found": false,
+                "room_photo_disclosure_count": 1,
+                "has_forensic_data_attr": true,
+                "has_aa_disclosure_palette": true,
+                "prechecked_extra_beds": 0,
+                "prechecked_paid_services": 0
+            },
+            "H2_dat_phong_hotel1_1_plus_2_4A": {
+                "pass": true,
+                "url": "http://localhost/BookingOne/dat-phong.php?hotel_id=1&items[1]=1&items[2]=1&adults=4",
+                "http_status": 200,
+                "csp_script_src_attr_none": true,
+                "error_card_rendered": false,
+                "php_warnings_or_errors": false,
+                "inline_on_attr_count": 0,
+                "unnonced_inline_script_count": 0,
+                "external_self_scripts_count": 2,
+                "room_library_urls": [
+                    "assets/images/room_library/twin_room.jpg",
+                    "assets/images/room_library/deluxe_room.jpg"
+                ],
+                "room_library_count": 2,
+                "legacy_placeholders_found": false,
+                "legacy_illustrative_found": false,
+                "room_photo_disclosure_count": 2,
+                "has_forensic_data_attr": true,
+                "has_aa_disclosure_palette": true,
+                "prechecked_extra_beds": 0,
+                "prechecked_paid_services": 0
+            },
+            "H3_dat_phong_hotel1_606_3A": {
+                "pass": true,
+                "url": "http://localhost/BookingOne/dat-phong.php?hotel_id=1&items[606]=1&adults=3",
+                "http_status": 200,
+                "csp_script_src_attr_none": true,
+                "error_card_rendered": false,
+                "php_warnings_or_errors": false,
+                "inline_on_attr_count": 0,
+                "unnonced_inline_script_count": 0,
+                "external_self_scripts_count": 2,
+                "room_library_urls": [
+                    "assets/images/room_library/triple_room.jpg"
+                ],
+                "room_library_count": 1,
+                "legacy_placeholders_found": false,
+                "legacy_illustrative_found": false,
+                "room_photo_disclosure_count": 1,
+                "has_forensic_data_attr": true,
+                "has_aa_disclosure_palette": true,
+                "prechecked_extra_beds": 0,
+                "prechecked_paid_services": 0
+            },
+            "H4_dat_phong_hotel3_609_bunk_2A2C": {
+                "pass": true,
+                "url": "http://localhost/BookingOne/dat-phong.php?hotel_id=3&items[609]=1&adults=2&children=2",
+                "http_status": 200,
+                "csp_script_src_attr_none": true,
+                "error_card_rendered": false,
+                "php_warnings_or_errors": false,
+                "inline_on_attr_count": 0,
+                "unnonced_inline_script_count": 0,
+                "external_self_scripts_count": 2,
+                "room_library_urls": [
+                    "assets/images/room_library/extra_bed_02.jpg"
+                ],
+                "room_library_count": 1,
+                "legacy_placeholders_found": false,
+                "legacy_illustrative_found": false,
+                "room_photo_disclosure_count": 1,
+                "has_forensic_data_attr": true,
+                "has_aa_disclosure_palette": true,
+                "prechecked_extra_beds": 0,
+                "prechecked_paid_services": 0
+            },
+            "H5_dat_phong_hotel1_607_plus_1_6A": {
+                "pass": true,
+                "url": "http://localhost/BookingOne/dat-phong.php?hotel_id=1&items[607]=1&items[1]=1&adults=6",
+                "http_status": 200,
+                "csp_script_src_attr_none": true,
+                "error_card_rendered": false,
+                "php_warnings_or_errors": false,
+                "inline_on_attr_count": 0,
+                "unnonced_inline_script_count": 0,
+                "external_self_scripts_count": 2,
+                "room_library_urls": [
+                    "assets/images/room_library/twin_room.jpg",
+                    "assets/images/room_library/family_room.jpg"
+                ],
+                "room_library_count": 2,
+                "legacy_placeholders_found": false,
+                "legacy_illustrative_found": false,
+                "room_photo_disclosure_count": 2,
+                "has_forensic_data_attr": true,
+                "has_aa_disclosure_palette": true,
+                "prechecked_extra_beds": 0,
+                "prechecked_paid_services": 0
+            },
+            "H6_dat_phong_hotel1_607_with_services_optin_guard": {
+                "pass": true,
+                "url": "http://localhost/BookingOne/dat-phong.php?hotel_id=1&items[607]=1&adults=4&services[]=93&services[]=94",
+                "http_status": 200,
+                "csp_script_src_attr_none": true,
+                "error_card_rendered": false,
+                "php_warnings_or_errors": false,
+                "inline_on_attr_count": 0,
+                "unnonced_inline_script_count": 0,
+                "external_self_scripts_count": 2,
+                "room_library_urls": [
+                    "assets/images/room_library/family_room.jpg"
+                ],
+                "room_library_count": 1,
+                "legacy_placeholders_found": false,
+                "legacy_illustrative_found": false,
+                "room_photo_disclosure_count": 1,
+                "has_forensic_data_attr": true,
+                "has_aa_disclosure_palette": true,
+                "prechecked_extra_beds": 0,
+                "prechecked_paid_services": 0
+            },
+            "H7_dat_phong_hotel355_tham_khao_613_rejected": {
+                "pass": true,
+                "url": "http://localhost/BookingOne/dat-phong.php?hotel_id=355&items[613]=1&adults=2",
+                "http_status": 200,
+                "csp_script_src_attr_none": true,
+                "error_card_rendered": true,
+                "php_warnings_or_errors": false,
+                "inline_on_attr_count": 0,
+                "unnonced_inline_script_count": 0,
+                "external_self_scripts_count": 2,
+                "room_library_urls": [],
+                "room_library_count": 0,
+                "legacy_placeholders_found": false,
+                "legacy_illustrative_found": false,
+                "room_photo_disclosure_count": 0,
+                "has_forensic_data_attr": false,
+                "has_aa_disclosure_palette": true,
+                "prechecked_extra_beds": 0,
+                "prechecked_paid_services": 0
+            },
+            "H8_dat_phong_hotel1_607_2A10C_rejected": {
+                "pass": true,
+                "url": "http://localhost/BookingOne/dat-phong.php?hotel_id=1&items[607]=1&adults=2&children=10",
+                "http_status": 200,
+                "csp_script_src_attr_none": true,
+                "error_card_rendered": true,
+                "php_warnings_or_errors": false,
+                "inline_on_attr_count": 0,
+                "unnonced_inline_script_count": 0,
+                "external_self_scripts_count": 2,
+                "room_library_urls": [],
+                "room_library_count": 0,
+                "legacy_placeholders_found": false,
+                "legacy_illustrative_found": false,
+                "room_photo_disclosure_count": 0,
+                "has_forensic_data_attr": false,
+                "has_aa_disclosure_palette": true,
+                "prechecked_extra_beds": 0,
+                "prechecked_paid_services": 0
+            },
+            "H9_yeu_cau_dat_phong_hotel355_auth_gate_and_redirect_200": {
+                "pass": true,
+                "url": "http://localhost/BookingOne/yeu-cau-dat-phong.php?hotel_id=355",
+                "unauthenticated_http_status": 302,
+                "redirect_location": "http://localhost/BookingOne/dang-nhap.php?redirect=http%3A%2F%2Flocalhost%2FBookingOne%2Fyeu-cau-dat-phong.php%3Fhotel%3D355",
+                "redirect_followed_http_status": 200,
+                "csp_script_src_attr_none": true,
+                "php_warnings_or_errors": false,
+                "inline_on_attr_count": 0,
+                "unnonced_inline_script_count": 0,
+                "note": "Auth gate strictly preserved (HTTP 302 -> dang-nhap.php -> HTTP 200). Hotel #355 consult-mode room_library/ photos (6/6) & REAL_GENERIC_ROOM_PHOTO disclosures verified in U10 read-only pipeline check."
+            },
+            "H10_yeu_cau_dat_phong_room613_auth_gate_and_redirect_200": {
+                "pass": true,
+                "url": "http://localhost/BookingOne/yeu-cau-dat-phong.php?room=613",
+                "unauthenticated_http_status": 302,
+                "redirect_location": "http://localhost/BookingOne/dang-nhap.php?redirect=http%3A%2F%2Flocalhost%2FBookingOne%2Fyeu-cau-dat-phong.php%3Froom%3D613",
+                "redirect_followed_http_status": 200,
+                "csp_script_src_attr_none": true,
+                "php_warnings_or_errors": false,
+                "inline_on_attr_count": 0,
+                "unnonced_inline_script_count": 0
+            }
+        }
+    },
+    "zero_residual_db_mutations_proof": {
+        "pass": true,
+        "before": {
+            "DATPHONG": 139,
+            "DATPHONG_PHONG": 144,
+            "THANHTOAN": 138,
+            "PHONG_TON": 27914,
+            "GIA_PHONG": 4534,
+            "LOAI_PHONG": 1126,
+            "ANH_LOAI_PHONG": 1489,
+            "YEU_CAU_DAT_PHONG": 4
+        },
+        "after": {
+            "DATPHONG": 139,
+            "DATPHONG_PHONG": 144,
+            "THANHTOAN": 138,
+            "PHONG_TON": 27914,
+            "GIA_PHONG": 4534,
+            "LOAI_PHONG": 1126,
+            "ANH_LOAI_PHONG": 1489,
+            "YEU_CAU_DAT_PHONG": 4
+        }
+    }
+}

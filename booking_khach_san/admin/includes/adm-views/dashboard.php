@@ -271,15 +271,45 @@ try {
     }
 
     $admRoomBedBreakdown = [
-        'total_rooms'      => 0,
-        'structured_rooms' => 0,
-        'total_bed_rows'   => 0,
-        'top_categories'   => [],
+        'total_rooms'                => 0,
+        'structured_rooms'           => 0,
+        'total_bed_rows'             => 0,
+        'public_has_rooms'           => 0,
+        'public_missing_rooms'       => 0,
+        'public_exact_coords'        => 0,
+        'public_estimated_coords'    => 0,
+        'tracked_images_total'       => 0,
+        'commercial_verified_images' => 0,
+        'shared_room_library_count'  => 0,
+        'top_categories'             => [],
     ];
     try {
         $admRoomBedBreakdown['total_rooms']      = (int)$db->query('SELECT COUNT(*) FROM LOAI_PHONG')->fetchColumn();
         $admRoomBedBreakdown['structured_rooms'] = (int)$db->query('SELECT COUNT(DISTINCT Ma_Loai_Phong) FROM loai_phong_giuong')->fetchColumn();
         $admRoomBedBreakdown['total_bed_rows']   = (int)$db->query('SELECT COUNT(*) FROM loai_phong_giuong')->fetchColumn();
+        $compStats = $db->query("
+            SELECT
+                COALESCE(SUM(EXISTS (SELECT 1 FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = k.Ma_Khach_San)), 0) AS has_rooms,
+                COALESCE(SUM(NOT EXISTS (SELECT 1 FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = k.Ma_Khach_San)), 0) AS missing_rooms,
+                COALESCE(SUM(COALESCE(k.Toa_Do_Uoc_Luong, 0) = 1), 0) AS est_coords,
+                COALESCE(SUM(COALESCE(k.Toa_Do_Uoc_Luong, 0) = 0 AND k.Vi_Do IS NOT NULL AND k.Kinh_Do IS NOT NULL), 0) AS exact_coords
+            FROM KHACHSAN k
+            WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND k.Trang_Thai IN ('active', 'reference')
+        ")->fetch(PDO::FETCH_ASSOC) ?: [];
+        $admRoomBedBreakdown['public_has_rooms']        = (int)($compStats['has_rooms'] ?? 0);
+        $admRoomBedBreakdown['public_missing_rooms']    = (int)($compStats['missing_rooms'] ?? 0);
+        $admRoomBedBreakdown['public_estimated_coords'] = (int)($compStats['est_coords'] ?? 0);
+        $admRoomBedBreakdown['public_exact_coords']     = (int)($compStats['exact_coords'] ?? 0);
+        $imgStats = $db->query("
+            SELECT COUNT(*) AS total_imgs,
+                   COALESCE(SUM(Da_Xac_Minh_Thuong_Mai = 1), 0) AS comm_imgs,
+                   COALESCE(SUM(Duong_Dan_Anh LIKE 'assets/images/room_library/%'), 0) AS lib_imgs
+            FROM QUAN_TRI_BAN_QUYEN_ANH
+        ")->fetch(PDO::FETCH_ASSOC) ?: [];
+        $admRoomBedBreakdown['tracked_images_total']       = (int)($imgStats['total_imgs'] ?? 0);
+        $admRoomBedBreakdown['commercial_verified_images'] = (int)($imgStats['comm_imgs'] ?? 0);
+        $admRoomBedBreakdown['shared_room_library_count']  = (int)($imgStats['lib_imgs'] ?? 0);
         $admRoomBedBreakdown['top_categories']   = $db->query("
             SELECT COALESCE(NULLIF(Hang_Phong_Chuan, ''), 'Chưa gắn hạng') AS Cat_Name, COUNT(*) AS cnt
             FROM LOAI_PHONG
@@ -906,10 +936,30 @@ $buildPeriodUrl = static function (string $p) use ($periodQueryBase): string {
                 <?php endforeach; ?>
             </div>
             <div style="border-top:1px solid #edf2f7;padding-top:10px">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 145px),1fr));gap:8px;margin-bottom:10px">
+                    <a href="<?= BASE_URL ?>admin/khach-san/?visibility=public&amp;room_filter=has_rooms" style="text-decoration:none;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;background:#ffffff;color:inherit;display:block">
+                        <div style="font-size:11px;font-weight:700;color:#475569">KS công khai có / thiếu phòng</div>
+                        <div style="font-size:15.5px;font-weight:900;color:#0f172a;margin-top:2px">
+                            <?= $fmtNum($admRoomBedBreakdown['public_has_rooms'] ?? 0) ?> <span style="font-size:11.5px;font-weight:700;color:#b45309">/ <?= $fmtNum($admRoomBedBreakdown['public_missing_rooms'] ?? 0) ?> chờ</span>
+                        </div>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/khach-san/?visibility=public&amp;coord_filter=estimated" style="text-decoration:none;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;background:#ffffff;color:inherit;display:block">
+                        <div style="font-size:11px;font-weight:700;color:#475569">Tọa độ chính xác / ước lượng</div>
+                        <div style="font-size:15.5px;font-weight:900;color:#0f172a;margin-top:2px">
+                            <?= $fmtNum($admRoomBedBreakdown['public_exact_coords'] ?? 0) ?> <span style="font-size:11.5px;font-weight:700;color:#b45309">/ <?= $fmtNum($admRoomBedBreakdown['public_estimated_coords'] ?? 0) ?> ước lượng</span>
+                        </div>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/kiem-duyet-anh/?tab=governance" style="text-decoration:none;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;background:#ffffff;color:inherit;display:block">
+                        <div style="font-size:11px;font-weight:700;color:#475569">Kho ảnh thật (v2.3)</div>
+                        <div style="font-size:15.5px;font-weight:900;color:#0f172a;margin-top:2px">
+                            <?= $fmtNum($admRoomBedBreakdown['tracked_images_total'] ?? 0) ?> <span style="font-size:11px;font-weight:700;color:#0e7490">· <?= $fmtNum($admRoomBedBreakdown['shared_room_library_count'] ?? 0) ?> thư viện</span>
+                        </div>
+                    </a>
+                </div>
                 <div style="font-size:12px;font-weight:800;color:#334155;margin-bottom:6px">
                     <i class="fa-solid fa-bed" style="color:#0284c7"></i>
-                    Độ phủ cấu trúc giường: <strong><?= $fmtNum($admRoomBedBreakdown['structured_rooms'] ?? 0) ?>/<?= $fmtNum($admRoomBedBreakdown['total_rooms'] ?? 0) ?></strong> hạng phòng
-                    (<?= $fmtNum($admRoomBedBreakdown['total_bed_rows'] ?? 0) ?> dòng <code>loai_phong_giuong</code>)
+                    Độ phủ hạng phòng &amp; giường: <strong><?= $fmtNum($admRoomBedBreakdown['total_rooms'] ?? 0) ?></strong> hạng phòng
+                    (<strong><?= $fmtNum($admRoomBedBreakdown['structured_rooms'] ?? 0) ?></strong> có cấu trúc giường · <strong><?= $fmtNum($admRoomBedBreakdown['total_bed_rows'] ?? 0) ?></strong> dòng <code>loai_phong_giuong</code>)
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px">
                     <?php foreach (($admRoomBedBreakdown['top_categories'] ?? []) as $catRow): ?>
@@ -1013,7 +1063,7 @@ $buildPeriodUrl = static function (string $p) use ($periodQueryBase): string {
 </div>
 
 <script src="<?= BASE_URL ?>assets/js/vendor/chart.umd.min.js"></script>
-<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+<script<?= function_exists('boCspNonceAttr') ? boCspNonceAttr() : (function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '') ?>>
 (function () {
     if (typeof Chart === 'undefined') return;
     var el = document.getElementById('admSystemTrendChart');

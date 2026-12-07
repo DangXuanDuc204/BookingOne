@@ -2,7 +2,7 @@
   "schema_version": "BC173_WORD_REQUIREMENTS_TRACEABILITY_MATRIX_v2.0",
   "generated_at": "2026-12-06T10:17:53.250551+07:00",
   "generated_by": "ba-word-analyst",
-  "batch": "BC176",
+  "batch": "BC177",
   "authoritative_master_file": "docs/project_control/WORD_REQUIREMENTS_MASTER.json",
   "raw_word_extraction_audit": "evidence/bc172/01_word_audit/word_extraction_raw_audit.json",
   "required_21_fields_schema": [
@@ -2301,7 +2301,7 @@
       "missing_parts": "20 legacy reference hotels still have estimated province-centroid coordinates (Toa_Do_Uoc_Luong=1, honestly flagged & excluded from strict radius).",
       "test_id": "TC-WR-SRCH-006",
       "expected_result": "Khách chọn/đổi/xóa ghim trên bản đồ chính xác, popup hiển thị đủ giá & khoảng cách, không tự phục sinh ghim sau khi xóa.",
-      "actual_result": "BC176 upgraded: MapLibre + OpenFreeMap + Nominatim + 41 verified landmarks (dia_danh_du_lich) across 6 priority regions, natural landmark search ('Khách sạn gần Đại Nam' -> 8 verified hotels, 0 visible 'Haversine' jargon), and Toa_Do_Uoc_Luong=1 reduced 21 -> 20 (#236 upgraded to OSM node/4369429494; 276/296 public hotels exact). Honestly remains PARTIAL_IMPLEMENTATION because 20 legacy reference hotels still carry province-centroid estimated coords.",
+      "actual_result": "BC177 upgraded (W2-MAP-01/02/03): MapLibre + OpenFreeMap + Nominatim local TTL cache + 41 verified landmarks (dia_danh_du_lich) across 6 priority regions; upgraded 9 legacy Muong Thanh hotels (#233, #234, #245, #255, #257, #260, #264, #265, #283) via Official Embed + Wikidata + OSM Nominatim -> Toa_Do_Uoc_Luong=1 cut 20 -> 11 (285/296 = 96.28% public exact); added Admin coord_filter=estimated (11 rows); 0 visible 'Haversine'. Honestly kept PARTIAL_IMPLEMENTATION because 11 legacy reference hotels remain province-centroid estimated.",
       "evidence": [
         "booking_khach_san/includes/destination-map-picker.php",
         "booking_khach_san/tim-kiem.php",
@@ -2315,7 +2315,9 @@
         "evidence/bc174/06_wave2_impl/stage2a_db_migration_proof.json",
         "evidence/bc174/07_perf_sec_ai_qa/BC174_PERF_SEC_AI_QA.json",
         "evidence/bc174/08_roleplay_qa/01_customer/05_map_osm_verified_227_bacgiang_desktop_1440.png",
-        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_04_landmark_dainam_1440.png"
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_04_landmark_dainam_1440.png",
+        "evidence/bc177/04_hotel_room_expansion/LEGACY_ROOMS_COORDS_WORD_AUDIT_BC177.json",
+        "evidence/bc177/09_roleplay_qa/06_director_retest/retest_07_sadm_ks_single_badge_1440.png"
       ],
       "independent_qa_verdict": "PARTIAL_IMPLEMENTATION",
       "last_reconciled_at": "2026-12-07T00:00:38+07:00",
@@ -2421,10 +2423,11 @@
       ],
       "test_id": "TC-WR-SRCH-008",
       "expected_result": "Chủ dự án xác nhận giữ MapLibre+OpenFreeMap cho khóa luận và phê duyệt phương án provider thương mại cho Go-Live.",
-      "actual_result": "Đang dùng OpenFreeMap + Nominatim + Haversine; chờ quyết định Chủ dự án cho lộ trình thương mại.",
+      "actual_result": "BC177 delivered W2-MAP-03 local Nominatim TTL cache & pluggable geocoding/routing provider interface alongside OpenFreeMap + Haversine; commercial paid Map/Routing API key & ToS plan still await Owner decision.",
       "evidence": [
         "docs/project_control/BUSINESS_REQUIREMENT_TRACEABILITY.json",
-        "booking_khach_san/assets/js/bookingone-map.js"
+        "booking_khach_san/assets/js/bookingone-map.js",
+        "evidence/bc177/06_integration/W2_CUST_UI_PROOF_BC177.json"
       ],
       "independent_qa_verdict": "PENDING_OWNER_DECISION",
       "last_reconciled_at": "2026-12-07T00:00:38+07:00",
@@ -3398,13 +3401,15 @@
       ],
       "test_id": "TC-WR-AI-010",
       "expected_result": "Khi có đủ dữ liệu VNĐ thực tế đa mùa vụ, mô hình ML VNĐ đạt ngưỡng mới kích hoạt dự đoán giá ML.",
-      "actual_result": "BC174 BLOCKED_EXTERNAL (CHUA_DU_DU_LIEU được chứng minh khoa học qua 3 thí nghiệm có kiểm soát): Live Waitress /api/price-model-status trả readiness=CHUA_DU_DU_LIEU, model_ready=false, verified_commercial_paid_rows=0, checkout_price_source=mysql_gia_phong; không thổi phồng hay gán nhãn ML sai sự thật.",
+      "actual_result": "BC177 BLOCKED_EXTERNAL (CHUA_DU_DU_LIEU preserved honestly): Live Waitress :5000 /api/price-model-status strictly returns readiness='CHUA_DU_DU_LIEU', model_ready=false, is_ml_prediction=false, checkout_price_source='mysql_gia_phong' (0 verified commercial paid rows). BC177 added W2-AI-01 partner price CSV dry-run validator (PASS, LICH_SU_GIA_THI_TRUONG_DOI_TAC=0); real VND ML training remains externally blocked until lawful commercial price history accumulates.",
       "evidence": [
         "BookingOne_AI/data/bookingone_vnd_price_quality_report.json",
         "docs/project_control/DECISION_LOG.md",
         "evidence/bc174/04_ml_map_catalog/BC174_ML_MAP_CATALOG_AUDIT.json",
         "evidence/bc174/04_ml_map_catalog/ml_scientific_feasibility_experiment.json",
-        "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json"
+        "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json",
+        "evidence/bc177/05_ai_eval/AI_QUALITY_EVAL_BC177.json",
+        "evidence/bc177/10_runtime_and_sql/sql_and_perf_reconciliation_bc177.json"
       ],
       "independent_qa_verdict": "BLOCKED_EXTERNAL_DEPENDENCY",
       "last_reconciled_at": "2026-12-07T00:00:38+07:00",
@@ -4357,14 +4362,15 @@
       ],
       "test_id": "TC-WR-BOOK-014",
       "expected_result": "Máy chủ VNPAY gọi trực tiếp IPN HTTPS xác nhận giao dịch thành công/thất bại và đối soát QueryDR trả mã 00.",
-      "actual_result": "BC174 BLOCKED_EXTERNAL: Đã sửa VNP-BC174-01 và đối chiếu 0 giao dịch treo; vẫn bị chặn bởi hạ tầng ngoài gồm lỗi máy chủ VNPAY Sandbox QueryDR mã 99 trước bước HMAC, thiếu Public HTTPS IPN cố định trên localhost, và VNPAY_ALLOW_PRODUCTION=0 chờ hợp đồng Merchant chính thức.",
+      "actual_result": "BC177 BLOCKED_EXTERNAL: Delivered W2-VNP-01 7/7 local HMAC-SHA512 fail-closed harness (VNPAY_ALLOW_PRODUCTION=0, 0 live QueryDR 99 probes repeated); live S2S reconciliation remains externally blocked by VNPAY Sandbox QueryDR server-side vnp_ResponseCode=99, lack of public HTTPS IPN endpoint & Production VNPAY Merchant onboarding.",
       "evidence": [
         "booking_khach_san/vnpay-ipn.php",
         "docs/project_control/DECISION_LOG.md",
         "tổng hợp các thống kê báo cáo/171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf",
         "evidence/bc174/03_oauth_vnpay_audit/BC174_OAUTH_AND_VNPAY_AUDIT.json",
         "evidence/bc174/03_oauth_vnpay_audit/VNPAY_SANDBOX_SUPPORT_TICKET_VN.md",
-        "evidence/bc174/06_wave2_impl/w2_oauth_vnpay_proof.json"
+        "evidence/bc174/06_wave2_impl/w2_oauth_vnpay_proof.json",
+        "evidence/bc177/06_integration/W2_BOOKING_PERF_PROOF_BC177.json"
       ],
       "independent_qa_verdict": "BLOCKED_EXTERNAL_DEPENDENCY",
       "last_reconciled_at": "2026-12-07T00:00:38+07:00",
@@ -8406,7 +8412,7 @@
       ],
       "test_id": "TC-WR-NFR-001",
       "expected_result": "Bổ sung đủ composite index, cài pymysql/tối ưu truy vấn AI, giảm N+1 và tối ưu ảnh quá cỡ.",
-      "actual_result": "BC174 PARTIAL_IMPLEMENTATION (nâng cấp lớn cục bộ): MariaDB 256 MB InnoDB (99,9997% hit, 0 slow query), ZTS env-loader an toàn đa luồng 128/128 HTTP 200 (0 HTTP 503, 0 Aborted_connects), 20/20 AB-BA 0 deadlock, 47 điểm làm mới cache AI; giữ trung thực PARTIAL_IMPLEMENTATION vì chưa đo soak test 50-200 CCU trên máy chủ staging/production.",
+      "actual_result": "BC177 PARTIAL_IMPLEMENTATION (nâng cấp cục bộ W2-PERF-01): MariaDB 256 MB InnoDB (99.998% hit), +5 composite BC177 indexes (290 total; 6/6 live EXPLAIN plans PASS), Apache gzip ON (77.0%–89.3%), Waitress :5000 100-call AI benchmark p50=24.44ms / p95=43.99ms across 374 hotels / 1,126 rooms, 128/128 32w burst & 20/20 AB-BA 0 deadlocks. Remains PARTIAL_IMPLEMENTATION pending 50-200 CCU production staging soak test.",
       "evidence": [
         "evidence/bc172/02_security_perf_ops/performance_and_deploy_audit.json",
         "evidence/bc172/03_ai_map_img/map_and_catalog_images_audit.json",
@@ -8418,7 +8424,9 @@
         "evidence/bc174/06_wave2_impl/w3_defect_fix_proof.json",
         "evidence/bc174/07_perf_sec_ai_qa/BC174_PERF_SEC_AI_QA.json",
         "evidence/bc174/08_roleplay_qa/05_qa_director/qa_director_w3_retest_summary_bc174.json",
-        "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json"
+        "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json",
+        "evidence/bc177/06_integration/W2_BOOKING_PERF_PROOF_BC177.json",
+        "evidence/bc177/10_runtime_and_sql/sql_and_perf_reconciliation_bc177.json"
       ],
       "independent_qa_verdict": "PARTIAL_IMPLEMENTATION",
       "last_reconciled_at": "2026-12-07T00:00:38+07:00",
@@ -8478,7 +8486,7 @@
       ],
       "test_id": "TC-WR-NFR-002",
       "expected_result": "Khắc phục dứt điểm toàn bộ lỗ hổng P0 & P1 từ BC172 OWASP Audit và xác minh lại đạt 0 P0/P1.",
-      "actual_result": "BC174 PARTIAL_IMPLEMENTATION (siết chặt sâu bảo mật ứng dụng & mạng cục bộ): CSP Nonce 128-bit toàn trang, script-src-attr none mở rộng tới admin/khach-san/ & chi-tiet-don-dat-phong.php (0 CSP violations), MariaDB chỉ 127.0.0.1:3306, pma=0, local_infile=OFF, GD re-encode, HTTP 429/422, 7/7 fputcsv PHP 8.4; giữ trung thực PARTIAL_IMPLEMENTATION do EOL PHP/MariaDB cục bộ, 8 trang quản trị phụ transitional và HTTPS/HSTS trên host đích.",
+      "actual_result": "BC177 PARTIAL_IMPLEMENTATION (siết chặt bảo mật + W2-PRIV-01 PDPL 91/2025/QH15): 202/202 php -l (0 BOM, 7/7 5-arg fputcsv), 102/102 strict script-src-attr 'none' CSP (0 runtime violations), 0 FA6 Pro blanks across 282 icons, PDPL 91/2025/QH15 personal data JSON export & erasure request live in ho-so.php + semantic <main>/H1<H2 on chinh-sach-bao-mat.php, PII Guard 0/0. Remains PARTIAL_IMPLEMENTATION strictly due to local EOL PHP 8.0.30/MariaDB 10.4.32, production HTTPS/HSTS host, third-party pentest & formal WCAG screen-reader certification.",
       "evidence": [
         "evidence/bc172/02_security_perf_ops/security_owasp_audit.json",
         "evidence/bc172/04_4roles_payment/vnpay_oauth_smtp_deep_audit.json",
@@ -8493,7 +8501,9 @@
         "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json",
         "evidence/bc175/07_wave2_impl/w2_admin_sup_csp_proof.json",
         "evidence/bc175/08_a11y_resp_regression/BC175_A11Y_RESP_REGRESSION_QA.json",
-        "evidence/bc175/09_roleplay_qa/05_director_retest/director_retest_bc175.json"
+        "evidence/bc175/09_roleplay_qa/05_director_retest/director_retest_bc175.json",
+        "evidence/bc177/09_roleplay_qa/05_int_sec_a11y/BC177_INT_SEC_A11Y_REGRESSION.json",
+        "evidence/bc177/06_integration/W2_CUST_UI_PROOF_BC177.json"
       ],
       "independent_qa_verdict": "PARTIAL_IMPLEMENTATION",
       "last_reconciled_at": "2026-12-07T00:00:38+07:00",
@@ -8594,7 +8604,7 @@
       ],
       "test_id": "TC-WR-NFR-004",
       "expected_result": "Hệ thống tự động sao lưu MariaDB hàng ngày ra thư mục bảo vệ ACL có manifest SHA-256 và quy trình khôi phục chuẩn.",
-      "actual_result": "BC174 PARTIAL_IMPLEMENTATION (tiến bộ mạnh sao lưu mã hóa & vận hành): 4/4 tác vụ Ready/LastTaskResult=0, sao lưu AES-256-GCM .sql.enc + roundtrip bit-for-bit PASS hiển thị trên Admin UI, bộ triển khai 16 tệp docs/production_readiness/ & requirements.lock; giữ trung thực PARTIAL_IMPLEMENTATION do chế độ Interactive cục bộ, chưa có bản offsite và chưa diễn tập restore ngoài máy chủ.",
+      "actual_result": "BC177 PARTIAL_IMPLEMENTATION (nâng cấp W2-OPS-01): 4/4 Windows Scheduled Tasks freshly verified 2026-12-07T17:26:06+07:00 Ready & LastTaskResult=0, AES-256-GCM ql_datphongkhachsan_20261207_030002.sql.enc verify-roundtrip bit-for-bit PASS, and W2-OPS-01 Runbook Sec 9 idempotent migrations & :3307 restore drill procedure documented. Remains PARTIAL_IMPLEMENTATION pending non-interactive SYSTEM/S4U or systemd timers, encrypted offsite copy & off-host staging restore drill.",
       "evidence": [
         "evidence/bc172/01_word_audit/word_extraction_raw_audit.json",
         "backups/automated_daily/latest_backup_manifest.json",
@@ -8606,7 +8616,9 @@
         "evidence/bc174/06_wave2_impl/stage2a_prod_infra_proof.json",
         "evidence/bc174/08_roleplay_qa/05_qa_director/01_retest_sadm01_he_thong_scheduler_enc_1440.png",
         "evidence/bc174/08_roleplay_qa/05_qa_director/01b_retest_sadm01_he_thong_backups_enc_1440.png",
-        "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json"
+        "evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json",
+        "evidence/bc177/10_runtime_and_sql/sql_and_perf_reconciliation_bc177.json",
+        "docs/production_readiness/09_DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md"
       ],
       "independent_qa_verdict": "PARTIAL_IMPLEMENTATION",
       "last_reconciled_at": "2026-12-07T00:00:38+07:00",
@@ -8809,13 +8821,15 @@
       ],
       "test_id": "TC-WR-NFR-008",
       "expected_result": "Chủ dự án hoàn tất pháp lý, ký hợp đồng đối tác thật, cấp tài khoản VNPAY Production và triển khai hạ tầng HTTPS domain trước khi Go-Live.",
-      "actual_result": "BC174 BLOCKED_EXTERNAL: Các chốt chặn kỹ thuật quản trị bản quyền ảnh HTTP 422 và kiểm kê pháp lý đã hoàn thiện, nhưng điều kiện thương mại/pháp lý ngoài phần mềm (pháp nhân, đăng ký Bộ Công Thương, hợp đồng đối tác, ảnh bản quyền thương mại, VNPAY Production, tên miền/SSL) vẫn bị chặn bên ngoài.",
+      "actual_result": "BC177 BLOCKED_EXTERNAL: All 1,842 active assets are now 100% genuine Wikimedia Commons CC/PD camera photography tracked in QUAN_TRI_BAN_QUYEN_ANH v2.3 with HTTP 422 Guard 1E & commercial_verified=0 locked, and W2-PRIV-01 delivered PDPL self-service export/erasure code; however external commercial/legal prerequisites (VN business entity, MOIT Decree 52/85 registration, formal DPO/e-invoice, signed partner contracts & commercial photo licenses) remain BLOCKED_EXTERNAL.",
       "evidence": [
         "docs/project_control/DECISION_LOG.md",
         "docs/project_control/BUSINESS_REQUIREMENT_TRACEABILITY.json",
         "evidence/bc174/05_sec_perf_prod_audit/BC174_SEC_PERF_PROD_AUDIT.json",
         "evidence/bc174/06_wave2_impl/w2_imggov_cache_proof.json",
-        "evidence/bc174/08_roleplay_qa/04_admin_super/07_kiem_duyet_anh_http422_refusal_1440x900.png"
+        "evidence/bc174/08_roleplay_qa/04_admin_super/07_kiem_duyet_anh_http422_refusal_1440x900.png",
+        "evidence/bc177/03_real_photos/IMAGE_CONTENT_QUALITY_BC177.json",
+        "docs/project_control/COMMERCIAL_READINESS_MATRIX.json"
       ],
       "independent_qa_verdict": "BLOCKED_EXTERNAL_DEPENDENCY",
       "last_reconciled_at": "2026-12-07T00:00:38+07:00",
@@ -8856,14 +8870,16 @@
       ],
       "test_id": "TC-WR-NFR-009",
       "expected_result": "Chủ dự án chốt phạm vi: giữ mô hình OTA theo Loại phòng + PHONG_TON hoặc phê duyệt mở rộng sơ đồ phòng PMS.",
-      "actual_result": "BC173 delivered foundational physical room inventory (PHONG, PHAN_PHONG_LUUTRU, PHONG_BAO_TRI_LICH, admin/phong/index.php + check-in/transfer/checkout/housekeeping verified via CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E on #695, 0 fake rooms left), while full multi-branch hotel-chain management and visual interactive floor/zone room-map PMS (Nhom9 Kết luận Mục 2) remain strictly NEED_OWNER_DECISION.",
+      "actual_result": "BC177 delivered W2-PMS-01 2D Floor & Zone Matrix View inside admin/phong/ (unique #pmsMatrixViewPane verified live in Chrome; P2 DEF-BC177-HA-01 closed) atop existing physical room CRUD (PHONG, PHAN_PHONG_LUUTRU, PHONG_BAO_TRI_LICH); full multi-branch enterprise chain PMS & drag-and-drop floor-plan builder remain NEED_OWNER_DECISION.",
       "evidence": [
         "evidence/bc172/01_word_audit/word_extraction_raw_audit.json",
         "evidence/bc173/05_wave2_impl/w2_physical_rooms_pin_proof.json",
         "evidence/bc173/06_roleplay_qa/02_hotel_admin/28_hop2_booking_695_room_transfer.png",
         "evidence/bc173/06_roleplay_qa/02_hotel_admin/32_hop5_nd_rooms_housekeeping_ready.png",
         "evidence/bc175/05_ai_and_bc174_reconcile/BC175_AI_UX_CSP_AND_RECONCILE_AUDIT.json",
-        "evidence/bc175/09_roleplay_qa/03_operator/qa_operator_bc175_report.json"
+        "evidence/bc175/09_roleplay_qa/03_operator/qa_operator_bc175_report.json",
+        "evidence/bc177/06_integration/W2_ADMIN_V23_PROOF_BC177.json",
+        "evidence/bc177/09_roleplay_qa/06_director_retest/director_retest_bc177.json"
       ],
       "independent_qa_verdict": "PENDING_OWNER_DECISION",
       "last_reconciled_at": "2026-12-07T00:00:38+07:00",
@@ -8952,9 +8968,11 @@
       ],
       "test_id": "TC-WR-NFR-011",
       "expected_result": "Chủ dự án xác nhận giữ các hạng mục này trong lộ trình tương lai sau khóa luận.",
-      "actual_result": "Đúng phân loại hướng phát triển dài hạn từ Nhóm 9 Kết luận Mục 3.",
+      "actual_result": "BC177 delivered W2-SUP-01 customer ticket history in ho-tro.php#my-support-tickets (44.0px mobile CTA verified at 390x844); long-term Group 9 expansion roadmap (Native Mobile App, NLP Chatbot, OTA Channel Manager) remains NEED_OWNER_DECISION.",
       "evidence": [
-        "evidence/bc172/01_word_audit/word_extraction_raw_audit.json"
+        "evidence/bc172/01_word_audit/word_extraction_raw_audit.json",
+        "evidence/bc177/06_integration/W2_CUST_UI_PROOF_BC177.json",
+        "evidence/bc177/09_roleplay_qa/06_director_retest/retest_02_hotro_390.png"
       ],
       "independent_qa_verdict": "PENDING_OWNER_DECISION",
       "last_reconciled_at": "2026-12-07T00:00:38+07:00",
@@ -8962,7 +8980,7 @@
       "verification_tier": "NEED_OWNER_DECISION"
     }
   ],
-  "updated_at": "2026-12-07T13:51:53+07:00",
+  "updated_at": "2026-12-07T17:45:00+07:00",
   "bc172_wave4_sync_note": "Synchronized 100% programmatically by qa-director-173 post-BC173 Wave 3 (summary == sum(by_domain) == sum(items) == 145; MASTER == TRACEABILITY_MATRIX 100% bit-for-bit).",
   "status_summary_post_wave4": {
     "PASS_E2E_VERIFIED": 102,
@@ -8984,8 +9002,8 @@
     "NEED_OWNER_DECISION": 4,
     "FAIL": 0
   },
-  "reconciled_by": "bc176-qa-director",
-  "baseline_git_commit": "67119cb+bc176_wave2_wave3b",
+  "reconciled_by": "bc177-qa-director",
+  "baseline_git_commit": "9600574+bc177_wave2_wave3b",
   "bc173_reconciled_counts": {
     "PASS_E2E_VERIFIED": 102,
     "FIXED_AND_RETESTED": 29,
@@ -9063,6 +9081,34 @@
     "reconciled_by": "bc175-qa-director"
   },
   "bc176_reconciled_counts": {
+    "total": 145,
+    "status_breakdown": {
+      "PASS_E2E_VERIFIED": 102,
+      "FIXED_AND_RETESTED": 31,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "IMPLEMENTED_NOT_VERIFIED": 0,
+      "NOT_IMPLEMENTED": 0,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4,
+      "FAIL": 0
+    },
+    "pass_and_retested_combined": 133,
+    "pass_and_retested_pct": 91.72,
+    "verification_tier_breakdown": {
+      "LIVE_E2E_VERIFIED": 123,
+      "BLOCKED_EXTERNAL": 4,
+      "INTERNAL_TEST_ROLLBACK": 7,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "NEED_OWNER_DECISION": 4,
+      "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E": 3
+    },
+    "master_equals_traceability_100pct": true,
+    "gate_04_fresh_reverification_date": "2026-12-07T13:51:53+07:00",
+    "reconciled_at": "2026-12-07T13:51:53+07:00",
+    "reconciled_by": "bc176-qa-director",
+    "bc176_delta_note": "GATE 04 freshly reopened & re-verified (closing Sec XXVIII #10): WR-SRCH-006 updated with +41 verified landmarks (dia_danh_du_lich) and Toa_Do_Uoc_Luong=1 reduced 21 -> 20 (#236 OSM node/4369429494; honestly still PARTIAL due to 20 remaining legacy reference coords); 201/201 php -l, 91/91 pytest, 102/102 strict CSP, 66 BC176 Chrome PNGs, 22/22 Wave 3B fixes PASS."
+  },
+  "bc177_reconciled_counts": {
     "total": 145,
     "status_breakdown": {
       "PASS_E2E_VERIFIED": 102,

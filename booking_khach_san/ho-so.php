@@ -124,6 +124,7 @@ $isGoogleOnly = (($user['Auth_Provider'] ?? 'local') === 'google') && !empty($us
 $isForcePw    = ((isset($_GET['force_pw']) && (string)$_GET['force_pw'] === '1')
     || ($hasForcePwCol && (int)($user['Bat_Buoc_Doi_Mat_Khau'] ?? 0) === 1));
 $msgOk = $msgErr = '';
+$privacyTicketCreated = '';
 
 // Xử lý cập nhật thông tin
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
@@ -363,6 +364,183 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $isForcePw = false;
             $msgOk = 'Đổi mật khẩu thành công.';
         }
+
+    } elseif ($_POST['action'] === 'export_personal_data') {
+        // [BC177 W2-PRIV-01] Tải bản sao dữ liệu cá nhân (JSON) theo Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15
+        // Chỉ xuất trường an toàn của chính tài khoản đăng nhập (TUYỆT ĐỐI loại trừ Mat_Khau_Hash, Google_Sub, token, PII người khác)
+        $safeProfile = [
+            'ma_nguoi_dung'      => (int)($user['Ma_Nguoi_Dung'] ?? $uid),
+            'ho_ten'             => (string)($user['Ho_Ten'] ?? ''),
+            'email'              => (string)($user['Email'] ?? ''),
+            'ten_dang_nhap'      => $hasUsernameCol ? ($user['Ten_Dang_Nhap'] ?? null) : null,
+            'so_dien_thoai'      => $user['So_Dien_Thoai'] ?? null,
+            'ngay_sinh'          => $hasNgaySinhCol ? ($user['Ngay_Sinh'] ?? null) : null,
+            'dia_chi'            => $hasDiaChiCol ? ($user['Dia_Chi'] ?? null) : null,
+            'vai_tro'            => (string)($user['Vai_Tro'] ?? 'customer'),
+            'phuong_thuc_dn'     => (string)($user['Auth_Provider'] ?? 'local'),
+            'trang_thai'         => (string)($user['Trang_Thai'] ?? 'active'),
+            'cap_thanh_vien'     => (string)($user['Cap_Thanh_Vien'] ?? 'bronze'),
+            'diem_tich_luy'      => (int)($user['Diem_Tich_Luy'] ?? 0),
+            'ngay_tao'           => $user['Ngay_Tao'] ?? null,
+            'ngay_cap_nhat'      => $user['Ngay_Cap_Nhat'] ?? null,
+            'lan_dang_nhap_cuoi' => $user['Lan_Dang_Nhap_Cuoi'] ?? null,
+        ];
+
+        $bookingsExport = [];
+        try {
+            $stBkExp = $db->prepare("
+                SELECT dp.Ma_Don_Dat_Phong, k.Ten_Khach_San, dp.Ngay_Nhan_Phong, dp.Ngay_Tra_Phong,
+                       dp.So_Dem, dp.Tong_Tien, dp.Trang_Thai_Dat_Phong, dp.Trang_Thai_Thanh_Toan, dp.Ngay_Tao
+                FROM   DATPHONG dp
+                LEFT JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+                WHERE  dp.Ma_Nguoi_Dung = :uid
+                ORDER  BY dp.Ngay_Tao DESC, dp.Ma_Dat_Phong DESC
+            ");
+            $stBkExp->execute([':uid' => $uid]);
+            foreach ($stBkExp->fetchAll(PDO::FETCH_ASSOC) as $bRow) {
+                $bookingsExport[] = [
+                    'ma_don_dat_phong'      => (string)($bRow['Ma_Don_Dat_Phong'] ?? ''),
+                    'ten_khach_san'         => (string)($bRow['Ten_Khach_San'] ?? ''),
+                    'ngay_nhan_phong'       => $bRow['Ngay_Nhan_Phong'] ?? null,
+                    'ngay_tra_phong'        => $bRow['Ngay_Tra_Phong'] ?? null,
+                    'so_dem'                => (int)($bRow['So_Dem'] ?? 0),
+                    'tong_tien_vnd'         => (float)($bRow['Tong_Tien'] ?? 0),
+                    'trang_thai_dat_phong'  => (string)($bRow['Trang_Thai_Dat_Phong'] ?? ''),
+                    'trang_thai_thanh_toan' => (string)($bRow['Trang_Thai_Thanh_Toan'] ?? ''),
+                    'ngay_tao'              => $bRow['Ngay_Tao'] ?? null,
+                ];
+            }
+        } catch (Throwable $e) {
+            $bookingsExport = [];
+        }
+
+        $ticketsExport = [];
+        try {
+            $stTkExp = $db->prepare("
+                SELECT Ma_Ticket, Chu_De, Trang_Thai, Ngay_Tao, Ngay_Cap_Nhat
+                FROM   LIEN_HE_HOTRO
+                WHERE  Ma_Nguoi_Dung = :uid
+                ORDER  BY Ngay_Tao DESC, Ma_Lien_He DESC
+            ");
+            $stTkExp->execute([':uid' => $uid]);
+            foreach ($stTkExp->fetchAll(PDO::FETCH_ASSOC) as $tRow) {
+                $ticketsExport[] = [
+                    'ma_ticket'     => (string)($tRow['Ma_Ticket'] ?? ''),
+                    'chu_de'        => (string)($tRow['Chu_De'] ?? ''),
+                    'trang_thai'    => (string)($tRow['Trang_Thai'] ?? ''),
+                    'ngay_tao'      => $tRow['Ngay_Tao'] ?? null,
+                    'ngay_cap_nhat' => $tRow['Ngay_Cap_Nhat'] ?? null,
+                ];
+            }
+        } catch (Throwable $e) {
+            $ticketsExport = [];
+        }
+
+        $favoritesExport = [];
+        try {
+            $stFavExp = $db->prepare("
+                SELECT k.Ten_Khach_San, yt.Ngay_Tao
+                FROM   YEUTHICH_KHACHSAN yt
+                JOIN   KHACHSAN k ON k.Ma_Khach_San = yt.Ma_Khach_San
+                WHERE  yt.Ma_Nguoi_Dung = :uid
+                ORDER  BY yt.Ngay_Tao DESC
+            ");
+            $stFavExp->execute([':uid' => $uid]);
+            foreach ($stFavExp->fetchAll(PDO::FETCH_ASSOC) as $fRow) {
+                $favoritesExport[] = [
+                    'ten_khach_san' => (string)($fRow['Ten_Khach_San'] ?? ''),
+                    'ngay_luu'      => $fRow['Ngay_Tao'] ?? null,
+                ];
+            }
+        } catch (Throwable $e) {
+            $favoritesExport = [];
+        }
+
+        if (function_exists('boLogSecurityAudit')) {
+            boLogSecurityAudit($db, 'personal_data_export', 'info', $uid, currentUserRole(), 'Người dùng tải bản sao dữ liệu cá nhân (JSON - Luật 91/2025/QH15).');
+        }
+
+        $exportPayload = [
+            'schema_version'         => 'bookingone-pdpl-91-2025-v1',
+            'legal_basis'            => 'Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15',
+            'exported_at'            => date('c'),
+            'ho_so_ca_nhan'          => $safeProfile,
+            'lich_su_dat_phong'      => $bookingsExport,
+            'yeu_cau_ho_tro_bao_mat' => $ticketsExport,
+            'cho_nghi_yeu_thich'     => $favoritesExport,
+        ];
+
+        $fileName = 'bookingone-du-lieu-ca-nhan-u' . (int)$uid . '-' . date('Ymd') . '.json';
+        header('Content-Type: application/json; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $fileName . '"');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: no-store, no-cache, must-revalidate, private');
+        echo json_encode($exportPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+
+    } elseif ($_POST['action'] === 'request_data_erasure') {
+        // [BC177 W2-PRIV-01] Gửi yêu cầu xóa / ẩn danh dữ liệu cá nhân (lưu ticket theo dõi trong LIEN_HE_HOTRO)
+        $confirmErasure = ((string)($_POST['confirm_erasure'] ?? '') === '1');
+        $erasureReasonRaw = trim((string)($_POST['erasure_reason'] ?? ''));
+        $erasureReason = trim((string)preg_replace('/[\r\n\0]+/', ' ', $erasureReasonRaw));
+
+        if (!$confirmErasure) {
+            $msgErr = 'Vui lòng tích chọn ô xác nhận trước khi gửi yêu cầu xóa hoặc ẩn danh dữ liệu cá nhân.';
+        } elseif (mb_strlen($erasureReason, 'UTF-8') > 1000) {
+            $msgErr = 'Ghi chú lý do yêu cầu tối đa 1.000 ký tự.';
+        } else {
+            $datePart = date('Ymd');
+            $insertedTicket = '';
+            $ticketBody = "Yêu cầu thực hiện quyền xóa / ẩn danh dữ liệu cá nhân theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15.\n"
+                . "Mã tài khoản: #" . (int)$uid . "\n"
+                . "Email tài khoản: " . (string)($user['Email'] ?? '') . "\n"
+                . "Thời điểm xác nhận: " . date('Y-m-d H:i:s') . "\n"
+                . "Ghi chú của chủ thể dữ liệu: " . ($erasureReason !== '' ? $erasureReason : 'Không ghi chú thêm.');
+            try {
+                $stmtPrv = $db->prepare("
+                    INSERT INTO LIEN_HE_HOTRO (
+                        Ma_Ticket, Ma_Nguoi_Dung, Ho_Ten, Email, So_Dien_Thoai,
+                        Chu_De, Noi_Dung, Trang_Thai, Ngay_Tao, Ngay_Cap_Nhat
+                    ) VALUES (
+                        :ticket, :uid, :ho_ten, :email, :sdt,
+                        :chu_de, :noi_dung, 'moi', NOW(), NOW()
+                    )
+                ");
+                for ($attempt = 0; $attempt < 5; $attempt++) {
+                    $candidate = 'PRV-' . $datePart . '-' . strtoupper(bin2hex(random_bytes(2)));
+                    try {
+                        $stmtPrv->execute([
+                            ':ticket'   => $candidate,
+                            ':uid'      => $uid,
+                            ':ho_ten'   => (string)($user['Ho_Ten'] ?? 'Khách hàng'),
+                            ':email'    => (string)($user['Email'] ?? ''),
+                            ':sdt'      => !empty($user['So_Dien_Thoai']) ? (string)$user['So_Dien_Thoai'] : null,
+                            ':chu_de'   => 'Yêu cầu xóa / ẩn danh dữ liệu cá nhân (Luật 91/2025/QH15)',
+                            ':noi_dung' => $ticketBody,
+                        ]);
+                        $insertedTicket = $candidate;
+                        break;
+                    } catch (PDOException $ex) {
+                        if ((string)$ex->getCode() === '23000') {
+                            continue;
+                        }
+                        throw $ex;
+                    }
+                }
+                if ($insertedTicket !== '') {
+                    $privacyTicketCreated = $insertedTicket;
+                    if (function_exists('boLogSecurityAudit')) {
+                        boLogSecurityAudit($db, 'personal_data_erasure_request', 'info', $uid, currentUserRole(), 'Tạo yêu cầu xóa/ẩn danh dữ liệu cá nhân: ' . $insertedTicket);
+                    }
+                    $msgOk = 'Đã tiếp nhận yêu cầu xóa / ẩn danh dữ liệu cá nhân với mã theo dõi ' . $insertedTicket . '. Bộ phận bảo vệ dữ liệu sẽ kiểm tra và phản hồi theo quy định.';
+                } else {
+                    $msgErr = 'Không thể tạo mã theo dõi yêu cầu lúc này. Vui lòng thử lại sau.';
+                }
+            } catch (Throwable $e) {
+                error_log('[BookingOne][ho-so] request_data_erasure error: ' . $e->getMessage());
+                $msgErr = 'Không thể lưu yêu cầu xóa / ẩn danh dữ liệu lúc này. Vui lòng thử lại sau.';
+            }
+        }
     }
 }
 
@@ -423,7 +601,7 @@ include 'includes/navbar.php';
 <div class="container">
 <div class="user-layout">
 <?php include 'includes/user-sidebar.php'; ?>
-<main class="user-content">
+<main class="user-content" id="mainContent">
 
     <div class="user-page-header">
         <h1><i class="fa-solid fa-user-pen"></i> Hồ sơ cá nhân</h1>
@@ -442,7 +620,13 @@ include 'includes/navbar.php';
     <?php endif; ?>
 
     <?php if ($msgOk): ?>
-    <div class="alert-success"><i class="fa-solid fa-circle-check"></i> <?= e($msgOk) ?></div>
+    <div class="alert-success">
+        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+        <span><?= e($msgOk) ?></span>
+        <?php if ($privacyTicketCreated !== ''): ?>
+        <a href="<?= BASE_URL ?>ho-tro.php#my-support-tickets" style="margin-left:8px;font-weight:700;color:#15803D;text-decoration:underline">Theo dõi yêu cầu hỗ trợ</a>
+        <?php endif; ?>
+    </div>
     <?php endif; ?>
     <?php if ($msgErr): ?>
     <div class="alert-error"><i class="fa-solid fa-circle-exclamation"></i> <?= e($msgErr) ?></div>
@@ -732,6 +916,73 @@ include 'includes/navbar.php';
             </button>
         </form>
         <?php endif; ?>
+    </div>
+
+    <!-- [BC177 W2-PRIV-01] Quyền dữ liệu cá nhân theo Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 -->
+    <div class="user-card" id="privacyRightsCard" style="border:1px solid #CBD5E1">
+        <h2 class="user-card-title"><i class="fa-solid fa-user-shield" aria-hidden="true"></i> Quyền dữ liệu cá nhân</h2>
+        <p style="margin:0 0 16px;font-size:13.5px;color:#475569;line-height:1.6">
+            Theo <strong>Luật Bảo vệ dữ liệu cá nhân (91/2025/QH15)</strong> và
+            <a href="<?= BASE_URL ?>chinh-sach-bao-mat.php" style="color:#0064D2;font-weight:600;text-decoration:underline">Chính sách bảo mật</a>,
+            bạn có quyền yêu cầu cung cấp bản sao dữ liệu cá nhân của mình hoặc gửi yêu cầu xóa / ẩn danh dữ liệu lưu trữ trên hệ thống.
+        </p>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start">
+            <!-- 1. Tải bản sao dữ liệu cá nhân (JSON) -->
+            <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:16px">
+                <h3 style="margin:0 0 6px;font-size:15px;font-weight:700;color:#0F172A">
+                    <i class="fa-solid fa-file-arrow-down" style="color:#0064D2;margin-right:6px" aria-hidden="true"></i>
+                    Bản sao dữ liệu cá nhân
+                </h3>
+                <p style="margin:0 0 14px;font-size:13px;color:#475569;line-height:1.55">
+                    Tải xuống tệp JSON gồm thông tin hồ sơ tài khoản, tóm tắt lịch sử đặt phòng, chỗ nghỉ yêu thích và danh sách yêu cầu hỗ trợ của riêng bạn (không bao gồm mật khẩu hay mã xác thực bảo mật).
+                </p>
+                <form method="POST" action="">
+                    <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+                    <input type="hidden" name="action" value="export_personal_data">
+                    <button type="submit" class="btn btn-primary" id="btnExportPersonalData" style="background:#0064D2;border-color:#0064D2;color:#FFFFFF;font-size:13.5px">
+                        <i class="fa-solid fa-download" aria-hidden="true"></i> Tải bản sao dữ liệu cá nhân (JSON)
+                    </button>
+                </form>
+            </div>
+
+            <!-- 2. Gửi yêu cầu xóa / ẩn danh dữ liệu cá nhân -->
+            <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:16px">
+                <h3 style="margin:0 0 6px;font-size:15px;font-weight:700;color:#991B1B">
+                    <i class="fa-solid fa-user-slash" style="color:#B91C1C;margin-right:6px" aria-hidden="true"></i>
+                    Yêu cầu xóa / ẩn danh dữ liệu cá nhân
+                </h3>
+                <p style="margin:0 0 12px;font-size:13px;color:#475569;line-height:1.55">
+                    Yêu cầu được ghi nhận thành phiếu theo dõi để đội ngũ quản trị rà soát nghĩa vụ lưu giữ hóa đơn/đặt phòng theo pháp luật trước khi xóa hoặc ẩn danh dữ liệu.
+                </p>
+                <form method="POST" action="" id="privacyErasureForm">
+                    <input type="hidden" name="csrf_token" value="<?= e(generateCsrfToken()) ?>">
+                    <input type="hidden" name="action" value="request_data_erasure">
+                    <div style="margin-bottom:10px">
+                        <label for="erasure_reason" style="display:block;font-size:12.5px;font-weight:600;color:#1E293B;margin-bottom:5px">
+                            Lý do / phạm vi yêu cầu (tùy chọn)
+                        </label>
+                        <textarea id="erasure_reason" name="erasure_reason" rows="2" maxlength="1000"
+                                  placeholder="Ví dụ: Đề nghị ẩn danh thông tin liên hệ sau khi hoàn tất lưu trú..."
+                                  style="width:100%;padding:8px 10px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;color:#0F172A;background:#FFFFFF;resize:vertical"></textarea>
+                    </div>
+                    <label for="confirm_erasure" style="display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:#1E293B;line-height:1.45;margin-bottom:12px;cursor:pointer">
+                        <input type="checkbox" id="confirm_erasure" name="confirm_erasure" value="1" required style="margin-top:3px;flex-shrink:0">
+                        <span>Tôi xác nhận muốn gửi yêu cầu xóa hoặc ẩn danh dữ liệu cá nhân gắn với tài khoản này và hiểu rằng một số chứng từ giao dịch có thể cần giữ lại theo quy định pháp luật.</span>
+                    </label>
+                    <button type="submit" class="btn" id="btnRequestDataErasure" style="background:#B91C1C;border:1px solid #B91C1C;color:#FFFFFF;font-size:13.5px;font-weight:600">
+                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Gửi yêu cầu xóa / ẩn danh dữ liệu cá nhân
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid #E2E8F0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:#475569">
+            <span><i class="fa-solid fa-circle-info" style="color:#0064D2;margin-right:5px" aria-hidden="true"></i> Bạn có thể theo dõi tiến độ xử lý các phiếu yêu cầu bảo mật tại Trung tâm hỗ trợ.</span>
+            <a href="<?= BASE_URL ?>ho-tro.php#my-support-tickets" style="color:#0064D2;font-weight:700;text-decoration:none">
+                Xem yêu cầu hỗ trợ của bạn <i class="fa-solid fa-arrow-right fa-xs" aria-hidden="true"></i>
+            </a>
+        </div>
     </div>
 
 </main>

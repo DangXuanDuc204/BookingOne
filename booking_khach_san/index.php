@@ -223,59 +223,9 @@ foreach ($stmtTypes->fetchAll() as $tRow) {
     ];
 }
 
-// [BC175 DEF-BC175-CUST-05] Text-free architectural Homestay illustration (4:3, zero baked-in watermark text)
-$homestayFallbackSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">'
-    . '<defs>'
-    . '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">'
-    . '<stop offset="0%" stop-color="#1E3A5F"/>'
-    . '<stop offset="52%" stop-color="#355C7D"/>'
-    . '<stop offset="100%" stop-color="#C06C54"/>'
-    . '</linearGradient>'
-    . '<linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">'
-    . '<stop offset="0%" stop-color="#2A4D5E"/>'
-    . '<stop offset="100%" stop-color="#1B3442"/>'
-    . '</linearGradient>'
-    . '<linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1">'
-    . '<stop offset="0%" stop-color="#22433E"/>'
-    . '<stop offset="100%" stop-color="#142926"/>'
-    . '</linearGradient>'
-    . '<linearGradient id="lawn" x1="0" y1="0" x2="0" y2="1">'
-    . '<stop offset="0%" stop-color="#1E3A32"/>'
-    . '<stop offset="100%" stop-color="#0F172A"/>'
-    . '</linearGradient>'
-    . '<linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">'
-    . '<stop offset="0%" stop-color="#FDE68A"/>'
-    . '<stop offset="100%" stop-color="#F59E0B"/>'
-    . '</linearGradient>'
-    . '</defs>'
-    . '<rect width="800" height="600" fill="url(#sky)"/>'
-    . '<circle cx="620" cy="140" r="46" fill="#FDE68A" opacity="0.24"/>'
-    . '<circle cx="620" cy="140" r="28" fill="#FEF3C7" opacity="0.55"/>'
-    . '<path d="M0 320 Q180 215 390 278 T800 250 L800 600 L0 600 Z" fill="url(#hill1)"/>'
-    . '<path d="M0 370 Q210 295 430 350 T800 325 L800 600 L0 600 Z" fill="url(#hill2)"/>'
-    . '<path d="M0 420 Q360 390 800 430 L800 600 L0 600 Z" fill="url(#lawn)"/>'
-    . '<g fill="#122726">'
-    . '<polygon points="105,395 140,290 175,395"/>'
-    . '<polygon points="150,405 180,315 210,405"/>'
-    . '<polygon points="625,400 662,285 699,400"/>'
-    . '<polygon points="682,415 715,320 748,415"/>'
-    . '</g>'
-    . '<rect x="275" y="295" width="250" height="145" rx="6" fill="#3B2A22"/>'
-    . '<polygon points="240,305 400,192 560,305" fill="#1F2937"/>'
-    . '<polygon points="256,302 400,204 544,302" fill="#5C3D2E"/>'
-    . '<polygon points="348,256 400,218 452,256" fill="url(#glow)" opacity="0.92"/>'
-    . '<rect x="302" y="330" width="70" height="62" rx="4" fill="url(#glow)" opacity="0.92"/>'
-    . '<line x1="337" y1="330" x2="337" y2="392" stroke="#3B2A22" stroke-width="4"/>'
-    . '<line x1="302" y1="361" x2="372" y2="361" stroke="#3B2A22" stroke-width="4"/>'
-    . '<rect x="428" y="330" width="70" height="62" rx="4" fill="url(#glow)" opacity="0.92"/>'
-    . '<line x1="463" y1="330" x2="463" y2="392" stroke="#3B2A22" stroke-width="4"/>'
-    . '<line x1="428" y1="361" x2="498" y2="361" stroke="#3B2A22" stroke-width="4"/>'
-    . '<rect x="383" y="346" width="34" height="94" rx="3" fill="#2A1D17"/>'
-    . '<circle cx="400" cy="318" r="6" fill="#FDE68A"/>'
-    . '<rect x="258" y="432" width="284" height="14" rx="4" fill="#6B4F3B"/>'
-    . '<ellipse cx="400" cy="482" rx="88" ry="12" fill="#F59E0B" opacity="0.16"/>'
-    . '</svg>';
-$homestayFallbackDataUri = 'data:image/svg+xml;base64,' . base64_encode($homestayFallbackSvg);
+// [BC177 Section XVII] Ảnh chụp thực tế homestay vùng cao cho thẻ danh mục Homestay (0 inline SVG, 0 ảnh đồ họa)
+$homestayCategoryRealRel = 'assets/images/hotels/bc177_homestay_category_real.jpg';
+$categoryPhotoFallback   = asset(IMAGE_DEFAULTS['property']);
 
 $categoryStrip = [
     [
@@ -284,7 +234,7 @@ $categoryStrip = [
         'count'    => $typeStatsMap['Khách sạn']['count'] ?? 0,
         'image'    => !empty($typeStatsMap['Khách sạn']['image'])
             ? imageUrlKhachSan($typeStatsMap['Khách sạn']['image'], 'Khách sạn', '', 'Khách sạn')
-            : asset('assets/images/placeholders/hotel_344_city_luxury.jpg'),
+            : $categoryPhotoFallback,
     ],
     [
         'type'     => 'Resort',
@@ -292,15 +242,17 @@ $categoryStrip = [
         'count'    => $typeStatsMap['Resort']['count'] ?? 0,
         'image'    => !empty($typeStatsMap['Resort']['image'])
             ? imageUrlKhachSan($typeStatsMap['Resort']['image'], 'Resort', '', 'Resort')
-            : asset('assets/images/placeholders/hotel_345_coastal_resort.jpg'),
+            : $categoryPhotoFallback,
     ],
     [
         'type'     => 'Homestay',
         'subtitle' => 'Ấm cúng & gần gũi',
         'count'    => $typeStatsMap['Homestay']['count'] ?? 0,
-        'image'    => !empty($typeStatsMap['Homestay']['image'])
-            ? imageUrlKhachSan($typeStatsMap['Homestay']['image'], 'Homestay', '', 'Homestay')
-            : $homestayFallbackDataUri,
+        'image'    => is_file(__DIR__ . '/' . $homestayCategoryRealRel)
+            ? asset($homestayCategoryRealRel)
+            : (!empty($typeStatsMap['Homestay']['image'])
+                ? imageUrlKhachSan($typeStatsMap['Homestay']['image'], 'Homestay', '', 'Homestay')
+                : $categoryPhotoFallback),
     ],
     [
         'type'     => 'Biệt thự',
@@ -308,7 +260,7 @@ $categoryStrip = [
         'count'    => $typeStatsMap['Biệt thự']['count'] ?? 0,
         'image'    => !empty($typeStatsMap['Biệt thự']['image'])
             ? imageUrlKhachSan($typeStatsMap['Biệt thự']['image'], 'Biệt thự', '', 'Biệt thự')
-            : asset('assets/images/placeholders/room_157_553_three_bedroom_villa.jpg'),
+            : $categoryPhotoFallback,
     ],
 ];
 

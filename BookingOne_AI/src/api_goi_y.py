@@ -368,6 +368,11 @@ def _format_recommendation_item(
         "room_category_standard": item.get("hang_phong_chuan"),
         "image_url": item.get("image_url"),
         "image_role": item.get("image_role"),
+        "image_forensic_class": item.get("image_forensic_class"),
+        "reference_price_vnd": _to_float_or_none(item.get("gia_tham_khao_vnd")) if not is_bookable else None,
+        "has_reference_rooms": bool(item.get("has_reference_rooms", item.get("ma_loai_phong") is not None)),
+        "reference_room_count": _to_int_or_none(item.get("reference_room_count")),
+        "reference_rooms_preview": list(item.get("reference_rooms_preview") or []),
         "total_max_adults": item.get("total_max_adults", item.get("suc_chua_nguoi_lon")),
         "total_max_children": item.get("total_max_children", item.get("suc_chua_tre_em")),
         "total_max_capacity": item.get("total_max_capacity"),
@@ -1380,6 +1385,23 @@ def create_app(
                 "message": "Loại phòng đang tạm ngừng hoạt động.",
             }), 200
 
+        lp_sale_status = room_row.get("_trang_thai_mo_ban") or _normalize_text(room_row.get("Trang_Thai_Mo_Ban") or "")
+        if lp_sale_status and lp_sale_status != "mo_ban":
+            return jsonify(base_resp | {
+                "available": False,
+                "min_available": 0,
+                "raw_min_available": 0,
+                "blocking_date": checkin,
+                "dates_checked": len(stay_nights),
+                "missing_dates": [],
+                "reason": "reference_room_not_open",
+                "late_checkout_reserved_on_blocking_date": 0,
+                "late_checkout_by_date": {},
+                "late_checkout_holding_booking_ids": [],
+                "late_checkout_blocked": False,
+                "message": "Hạng phòng hiện chỉ mang tính tham khảo và chưa mở bán trực tuyến.",
+            }), 200
+
         today_ymd = get_business_today_ymd()
         if catalog.get("source_type") == "mysql" and checkin < today_ymd:
             return jsonify(base_resp | {
@@ -1531,12 +1553,12 @@ def create_app(
 
         top_n = _to_int_or_none(top_n_raw)
         # top_n là giới hạn số kết quả trả về, không phải giới hạn số ứng viên được chấm.
-        # Cho phép đủ lớn để PHP yêu cầu toàn bộ tập hợp lệ hiện tại (495 room types).
-        if top_n is None or top_n < 1 or top_n > 1000:
+        # Cho phép đủ lớn để PHP yêu cầu toàn bộ tập hợp lệ hiện tại (1,126 room types BC177).
+        if top_n is None or top_n < 1 or top_n > 2000:
             return jsonify({
                 "success": False,
                 "error_code": "invalid_top_n",
-                "message": "Tham số top_n phải là số nguyên trong khoảng [1, 1000].",
+                "message": "Tham số top_n phải là số nguyên trong khoảng [1, 2000].",
             }), 400
 
         top_k_services = _to_int_or_none(top_k_services_raw)

@@ -1,0 +1,249 @@
+{
+  "report_id": "IMAGE_CONTENT_QUALITY_BC177",
+  "schema_version": "2.3-bc177",
+  "generated_at": "2026-12-07T16:03:48+07:00",
+  "generated_by": "bc177-w2-real-media",
+  "overall_gate_status": "PASS",
+  "before_vs_after_customer_quality": {
+    "before_forensic_audit_ref": "evidence/bc177/02_image_forensic/IMAGE_FORENSIC_AUDIT_BC177.json",
+    "before_non_real_on_active_db": {
+      "drawn_illustrative_covers": 65,
+      "drawn_room_library_files": 16,
+      "drawn_room_library_db_refs": 85,
+      "wireframe_placeholders_on_disk": 18,
+      "regional_landscape_hotel_covers": 94,
+      "ai_generated_hotel_covers": 21,
+      "cgi_render_hotel_covers": 2,
+      "wrong_property_hotel_covers": 10,
+      "brand_mismatch_or_logo_covers_and_galleries": 11,
+      "ai_generated_public_room_photos": 9,
+      "ai_generated_hidden_room_photos": 185,
+      "inline_svg_homestay_tile": 1
+    },
+    "after_live_db_counts": {
+      "drawn_graphics_on_hotel_covers_and_galleries": 0,
+      "drawn_graphics_on_room_photos": 0,
+      "ai_generated_on_hotel_covers_and_galleries": 0,
+      "ai_generated_on_room_photos": 0,
+      "cgi_renders_on_hotel_covers_and_galleries": 0,
+      "cgi_renders_on_room_photos": 0,
+      "wireframe_placeholders_on_disk_or_db": 0,
+      "regional_landscape_hotel_covers": 0,
+      "brand_mismatch_on_hotel_covers_and_galleries": 0,
+      "wrong_property_on_hotel_covers": 0,
+      "wrong_room_configuration_on_public_rooms": 0,
+      "cam_nang_du_lich_non_real_thumbnails": 0,
+      "homestay_real_photo_asset_installed": true
+    }
+  },
+  "hotel_cover_quality_374": {
+    "total_hotels": 374,
+    "public_active_reference_hotels": 296,
+    "hidden_or_inactive_hotels": 78,
+    "public_covers_by_forensic_class": {
+      "REAL_GENERIC_HOTEL_PHOTO": 131,
+      "REAL_PROPERTY_PHOTO": 165
+    },
+    "hidden_covers_by_forensic_class": {
+      "REAL_GENERIC_HOTEL_PHOTO": 51,
+      "REAL_PROPERTY_PHOTO": 27
+    },
+    "public_galleries_by_forensic_class": {
+      "REAL_PROPERTY_PHOTO": 280
+    },
+    "hidden_galleries_by_forensic_class": {
+      "REAL_GENERIC_HOTEL_PHOTO": 12,
+      "REAL_PROPERTY_PHOTO": 33
+    },
+    "missing_hotel_covers": 0,
+    "sha256_duplicate_cover_groups": 0,
+    "perceptual_near_dup_pairs_le_6": 0,
+    "min_pairwise_dhash_hamming": 11,
+    "min_pairwise_phash_hamming": 16,
+    "cover_uniqueness_clean": true
+  },
+  "room_photo_quality_1126": {
+    "total_loai_phong": 1126,
+    "loai_phong_with_real_photos": 1126,
+    "missing_room_images": 0,
+    "total_anh_loai_phong_rows": 1489,
+    "public_room_rows_by_forensic_class": {
+      "REAL_GENERIC_ROOM_PHOTO": 658,
+      "REAL_ROOM_PHOTO": 571
+    },
+    "hidden_room_rows_by_forensic_class": {
+      "REAL_GENERIC_ROOM_PHOTO": 260
+    },
+    "room_library_live_files_count": 66,
+    "room_library_groups_count": 16,
+    "room_library_group_db_usage": {
+      "apartment": 79,
+      "bungalow": 11,
+      "connecting_room": 4,
+      "deluxe_room": 87,
+      "double_room": 32,
+      "extra_bed": 13,
+      "family_room": 24,
+      "family_suite": 122,
+      "king_room": 287,
+      "quadruple_room": 6,
+      "queen_room": 105,
+      "single_room": 3,
+      "triple_room": 50,
+      "twin_room": 55,
+      "villa": 40
+    },
+    "public_cross_hotel_non_library_dup_groups": 0
+  },
+  "cam_nang_du_lich_quality_4": {
+    "total_articles": 4,
+    "real_photos_count": 4,
+    "real_photos_ratio": "4/4",
+    "non_real_count": 0,
+    "forensic_class_breakdown": {
+      "REAL_GENERIC_HOTEL_PHOTO": 1,
+      "REAL_PROPERTY_PHOTO": 3
+    },
+    "articles": [
+      {
+        "Ma_Bai_Viet": 1,
+        "Anh_Dai_Dien": "assets/images/hotels/batch01_hotel-continental-saigon/02_exterior.jpg",
+        "Phan_Loai_Phap_Y": "REAL_PROPERTY_PHOTO",
+        "Giay_Phep": "CC BY-SA 4.0",
+        "replaces": "assets/images/hotels/hotel_01/cover.jpg (CGI_RENDER)"
+      },
+      {
+        "Ma_Bai_Viet": 2,
+        "Anh_Dai_Dien": "assets/images/hotels/hotel_04/cover.jpg",
+        "Phan_Loai_Phap_Y": "REAL_GENERIC_HOTEL_PHOTO",
+        "Giay_Phep": "Project Local Demo Asset",
+        "replaces": null
+      },
+      {
+        "Ma_Bai_Viet": 3,
+        "Anh_Dai_Dien": "assets/images/hotels/batch01_jw-marriott-phu-quoc-emerald-bay-resort-spa/01_exterior.jpg",
+        "Phan_Loai_Phap_Y": "REAL_PROPERTY_PHOTO",
+        "Giay_Phep": "CC BY-SA 4.0",
+        "replaces": "assets/images/hotels/hotel_06/cover.jpg (AI_GENERATED_IMAGE)"
+      },
+      {
+        "Ma_Bai_Viet": 4,
+        "Anh_Dai_Dien": "assets/images/hotels/batch01_vinpearl-resort-nha-trang/02_commons.jpg",
+        "Phan_Loai_Phap_Y": "REAL_PROPERTY_PHOTO",
+        "Giay_Phep": "CC BY 3.0",
+        "replaces": "assets/images/hotels/hotel_07/cover.jpg (AI_GENERATED_IMAGE)"
+      }
+    ],
+    "verified_pass": true
+  },
+  "three_way_parity_and_governance_v23": {
+    "image_licenses_schema_version": "2.3-bc177",
+    "disk_files_total": 1842,
+    "quan_tri_ban_quyen_anh_rows": 1842,
+    "image_licenses_tracked_total": 1842,
+    "image_licenses_untracked_total": 0,
+    "exact_three_way_parity": true,
+    "broken_db_paths": 0,
+    "null_phan_loai_phap_y_rows": 0,
+    "illustrative_covers_dir_exists": false,
+    "placeholders_dir_exists": false,
+    "asset_role_breakdown": {
+      "destination_banner": 14,
+      "hotel_cover": 192,
+      "hotel_gallery": 370,
+      "illustrative_hotel_cover": 257,
+      "real_room_photo": 940,
+      "shared_bed_illustration": 8,
+      "shared_room_illustration": 58,
+      "ui_asset": 3
+    },
+    "forensic_class_breakdown_all_disk_files": {
+      "AI_GENERATED_IMAGE": 315,
+      "CGI_RENDER": 4,
+      "DESTINATION_PHOTO": 8,
+      "GENERATED_GRAPHIC": 21,
+      "REAL_AMENITY_PHOTO": 1,
+      "REAL_GENERIC_HOTEL_PHOTO": 245,
+      "REAL_GENERIC_ROOM_PHOTO": 140,
+      "REAL_PROPERTY_PHOTO": 516,
+      "REAL_ROOM_PHOTO": 591,
+      "WRONG_PROPERTY": 1
+    },
+    "usage_scope_breakdown": {
+      "academic_reference_unlicensed_for_commercial": 986,
+      "cc0_public_domain": 63,
+      "cc_attribution_required": 384,
+      "internal_illustrative_demo": 409
+    }
+  },
+  "safety_invariants": {
+    "commercial_verified_gov_count": 0,
+    "loai_phong_xac_nhan_quyen_hinh_anh_1_count": 0,
+    "guard_1e_http_422_locked": true
+  },
+  "idempotency_proof": {
+    "script": "database/bc177_02_sync_real_photos_v23.py",
+    "run_1_summary": {
+      "disk_copied_rooms": 66,
+      "disk_copied_covers": 199,
+      "disk_copied_homestay": 1,
+      "retired_files_total": 180,
+      "anh_khachsan_mutations": 215,
+      "anh_loai_phong_mutations": 918,
+      "quan_tri_ban_quyen_anh_mutations": 2022,
+      "total_db_mutations": 3155,
+      "image_licenses_json_mutated": 1
+    },
+    "run_2_summary": {
+      "disk_copied_rooms": 0,
+      "disk_copied_covers": 0,
+      "disk_copied_homestay": 0,
+      "retired_files_total": 0,
+      "anh_khachsan_mutations": 0,
+      "anh_loai_phong_mutations": 0,
+      "quan_tri_ban_quyen_anh_mutations": 0,
+      "total_db_mutations": 0,
+      "image_licenses_json_mutated": 0
+    },
+    "run_2_strict_zero_mutations_verified": true,
+    "wave3b_cam_nang_du_lich_re_run": {
+      "run_1_cam_nang_du_lich_mutations": 3,
+      "run_1_total_db_mutations": 3,
+      "run_1_image_licenses_json_mutated": 1,
+      "run_2_cam_nang_du_lich_mutations": 0,
+      "run_2_total_db_mutations": 0,
+      "run_2_image_licenses_json_mutated": 0,
+      "run_2_strict_zero_mutations_verified": true
+    }
+  },
+  "visual_qa_contact_sheets_after": [
+    {
+      "file": "cs_after_room_library_66_p1.jpg",
+      "rel_path": "evidence/bc177/03_real_photos/contact_sheets_after/cs_after_room_library_66_p1.jpg",
+      "bytes": 635323,
+      "sha256": "6be596d1ded7a742b7deebaa29531b6c9e3f96536e4fd035e319fc058ad5e0db",
+      "visually_inspected_via_read_file": true
+    },
+    {
+      "file": "cs_after_room_library_66_p2.jpg",
+      "rel_path": "evidence/bc177/03_real_photos/contact_sheets_after/cs_after_room_library_66_p2.jpg",
+      "bytes": 666782,
+      "sha256": "95e04498efc0ce4c6d5607ba671434a1caabc735059644b76cf2758bd90925d4",
+      "visually_inspected_via_read_file": true
+    },
+    {
+      "file": "cs_compare_covers_before_after.jpg",
+      "rel_path": "evidence/bc177/03_real_photos/contact_sheets_after/cs_compare_covers_before_after.jpg",
+      "bytes": 677132,
+      "sha256": "74db47239807082c935e916e132b35d91b57e00c6c23561f0dc3f2f1ab252b56",
+      "visually_inspected_via_read_file": true
+    },
+    {
+      "file": "cs_compare_rooms_before_after.jpg",
+      "rel_path": "evidence/bc177/03_real_photos/contact_sheets_after/cs_compare_rooms_before_after.jpg",
+      "bytes": 548579,
+      "sha256": "bb71536368762d0620e7d7556714b4e6c9aa33bab5a8cd342e6aca5969faa77a",
+      "visually_inspected_via_read_file": true
+    }
+  ]
+}

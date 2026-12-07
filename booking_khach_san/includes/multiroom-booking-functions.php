@@ -371,22 +371,132 @@ function boFetchStructuredBedsForRoomTypes(PDO $db, array $roomTypeIds): array
 }
 
 /**
- * [BC176] Unified single-room-type occupancy capacity computation.
+ * [BC177] Bulk-fetch forensic photo classification (`QUAN_TRI_BAN_QUYEN_ANH.Phan_Loai_Phap_Y`)
+ * and customer-safe disclosure label for room/hotel image paths in 1 query (0 N+1).
+ *
+ * When `Phan_Loai_Phap_Y === 'REAL_GENERIC_ROOM_PHOTO'`, emits discreet disclosure
+ * `"Ảnh chụp minh họa loại phòng"`. When `Phan_Loai_Phap_Y === 'REAL_GENERIC_HOTEL_PHOTO'`,
+ * emits `"Ảnh chụp minh họa khách sạn"`.
+ *
+ * @param array<int, string|null> $paths
+ * @return array<string, array{phan_loai_phap_y: string, vai_tro_anh: string, disclosure_label: string, is_generic_room_photo: bool, is_generic_hotel_photo: bool}>
+ */
+function boFetchPhotoForensicMetaBatch(PDO $db, array $paths): array
+{
+    $cleanPaths = [];
+    foreach ($paths as $raw) {
+        $norm = ltrim(str_replace('\\', '/', trim((string)$raw)), '/');
+        if ($norm !== '') {
+            $cleanPaths[$norm] = $norm;
+        }
+    }
+    if (empty($cleanPaths)) {
+        return [];
+    }
+
+    $idList = array_values($cleanPaths);
+    $ph     = implode(',', array_fill(0, count($idList), '?'));
+    $out    = [];
+    try {
+        $st = $db->prepare("
+            SELECT Duong_Dan_Anh, Phan_Loai_Phap_Y, Vai_Tro_Anh
+            FROM   QUAN_TRI_BAN_QUYEN_ANH
+            WHERE  Duong_Dan_Anh IN ({$ph})
+        ");
+        $st->execute($idList);
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $k = ltrim(str_replace('\\', '/', trim((string)($row['Duong_Dan_Anh'] ?? ''))), '/');
+            if ($k === '') {
+                continue;
+            }
+            $plpy = strtoupper(trim((string)($row['Phan_Loai_Phap_Y'] ?? '')));
+            $role = strtolower(trim((string)($row['Vai_Tro_Anh'] ?? '')));
+            $isGenericRoom  = ($plpy === 'REAL_GENERIC_ROOM_PHOTO');
+            $isGenericHotel = ($plpy === 'REAL_GENERIC_HOTEL_PHOTO');
+            $disclosure     = $isGenericRoom
+                ? 'Ảnh chụp minh họa loại phòng'
+                : ($isGenericHotel ? 'Ảnh chụp minh họa khách sạn' : '');
+            $out[$k] = [
+                'phan_loai_phap_y'       => $plpy,
+                'vai_tro_anh'            => $role,
+                'disclosure_label'       => $disclosure,
+                'is_generic_room_photo'  => $isGenericRoom,
+                'is_generic_hotel_photo' => $isGenericHotel,
+            ];
+        }
+    } catch (Throwable $e) {
+        return [];
+    }
+    return $out;
+}
+
+/**
+ * [BC177] Resolve forensic classification & disclosure metadata for a single image path.
+ *
+ * @param array<string, array<string, mixed>> $forensicMap
+ * @return array{phan_loai_phap_y: string, vai_tro_anh: string, disclosure_label: string, is_generic_room_photo: bool, is_generic_hotel_photo: bool}
+ */
+function boResolvePhotoForensicMeta(?string $rawPath, array $forensicMap): array
+{
+    $norm = ltrim(str_replace('\\', '/', trim((string)$rawPath)), '/');
+    if ($norm !== '' && isset($forensicMap[$norm])) {
+        return $forensicMap[$norm];
+    }
+    return [
+        'phan_loai_phap_y'       => '',
+        'vai_tro_anh'            => '',
+        'disclosure_label'       => '',
+        'is_generic_room_photo'  => false,
+        'is_generic_hotel_photo' => false,
+    ];
+}
+
+/**
+ * [BC176 + BC177] Unified single-room-type occupancy capacity computation.
  * Eliminates the Wave 1 Q11/Q12 divergence (NEVER defaults NULL So_Tre_Em_Toi_Da to 2):
- *  - max_adults_per_room   = So_Nguoi_Lon_Toi_Da (must be > 0)
- *  - max_children_per_room = COALESCE(So_Tre_Em_Toi_Da, 0)
- *  - max_total_per_room    = COALESCE(Tong_Suc_Chua_Toi_Da, So_Nguoi_Lon_Toi_Da + COALESCE(So_Tre_Em_Toi_Da, 0))
+ *  - Strict mode (`$allowReferenceNullCap = false`, default for instant checkout dat-phong.php & xu-ly-dat-phong.php):
+ *      - max_adults_per_room   = So_Nguoi_Lon_Toi_Da (must be > 0; NULL rejected!)
+ *      - max_children_per_room = COALESCE(So_Tre_Em_Toi_Da, 0)
+ *      - max_total_per_room    = COALESCE(Tong_Suc_Chua_Toi_Da, So_Nguoi_Lon_Toi_Da + COALESCE(So_Tre_Em_Toi_Da, 0))
+ *  - Reference request mode (`$allowReferenceNullCap = true`, strictly for tham_khao/cho_xac_minh rooms on yeu-cau-dat-phong.php):
+ *      - Honestly handles `So_Nguoi_Lon_Toi_Da IS NULL` without fabricating adult/child splits:
+ *        * If `Tong_Suc_Chua_Toi_Da > 0`, enforces total capacity (`adults + children <= Tong_Suc_Chua_Toi_Da * qty`).
+ *        * If both `So_Nguoi_Lon_Toi_Da` and `Tong_Suc_Chua_Toi_Da` are NULL, marks `total_cap_unverified = true`
+ *          so the request form allows submitting for hotel confirmation instead of displaying "0 người lớn".
  *
  * @param array<string, mixed> $roomRow
  * @return array<string, mixed>
  */
-function boComputeRoomOccupancyCaps(array $roomRow, int $qty = 1): array
+function boComputeRoomOccupancyCaps(array $roomRow, int $qty = 1, bool $allowReferenceNullCap = false): array
 {
     $qtyNorm = max(1, $qty);
     $ten     = trim((string)($roomRow['Ten_Loai_Phong'] ?? $roomRow['ten_loai_phong'] ?? 'Loại phòng'));
+    $ttmb    = strtolower(trim((string)($roomRow['Trang_Thai_Mo_Ban'] ?? $roomRow['trang_thai_mo_ban'] ?? '')));
 
     $rawMaxA = $roomRow['So_Nguoi_Lon_Toi_Da'] ?? $roomRow['max_adults_per_room'] ?? null;
     if ($rawMaxA === null || $rawMaxA === '' || !is_numeric($rawMaxA) || (int)$rawMaxA <= 0) {
+        if ($allowReferenceNullCap && in_array($ttmb, ['tham_khao', 'cho_xac_minh'], true)) {
+            $rawTotalRef = $roomRow['Tong_Suc_Chua_Toi_Da'] ?? $roomRow['max_total_per_room'] ?? null;
+            $hasRefTotal = ($rawTotalRef !== null && $rawTotalRef !== '' && is_numeric($rawTotalRef) && (int)$rawTotalRef > 0);
+            $refTotalInt = $hasRefTotal ? (int)$rawTotalRef : null;
+            return [
+                'ok'                      => true,
+                'reason'                  => $hasRefTotal ? 'reference_total_cap_only' : 'reference_capacity_unverified',
+                'message'                 => $hasRefTotal
+                    ? ('Sức chứa tổng tối đa ' . $refTotalInt . ' khách/phòng (chi tiết người lớn/trẻ em xác nhận theo khách sạn).')
+                    : 'Sức chứa chi tiết sẽ được khách sạn xác nhận khi liên hệ.',
+                'max_adults_per_room'     => null,
+                'max_children_per_room'   => null,
+                'max_total_per_room'      => $refTotalInt,
+                'adults_cap_unverified'   => true,
+                'child_policy_unverified' => true,
+                'total_cap_unverified'    => !$hasRefTotal,
+                'line_max_adults'         => null,
+                'line_max_children'       => null,
+                'line_max_total'          => $hasRefTotal ? ($refTotalInt * $qtyNorm) : null,
+                'qty'                     => $qtyNorm,
+            ];
+        }
         return [
             'ok'                      => false,
             'reason'                  => 'missing_capacity_data',
@@ -394,7 +504,9 @@ function boComputeRoomOccupancyCaps(array $roomRow, int $qty = 1): array
             'max_adults_per_room'     => 0,
             'max_children_per_room'   => 0,
             'max_total_per_room'      => 0,
+            'adults_cap_unverified'   => true,
             'child_policy_unverified' => true,
+            'total_cap_unverified'    => true,
             'line_max_adults'         => 0,
             'line_max_children'       => 0,
             'line_max_total'          => 0,
@@ -413,7 +525,9 @@ function boComputeRoomOccupancyCaps(array $roomRow, int $qty = 1): array
             'max_adults_per_room'     => $maxA,
             'max_children_per_room'   => 0,
             'max_total_per_room'      => $maxA,
+            'adults_cap_unverified'   => false,
             'child_policy_unverified' => true,
+            'total_cap_unverified'    => false,
             'line_max_adults'         => $maxA * $qtyNorm,
             'line_max_children'       => 0,
             'line_max_total'          => $maxA * $qtyNorm,
@@ -436,7 +550,9 @@ function boComputeRoomOccupancyCaps(array $roomRow, int $qty = 1): array
         'max_adults_per_room'     => $maxA,
         'max_children_per_room'   => $maxC,
         'max_total_per_room'      => $maxTotal,
+        'adults_cap_unverified'   => false,
         'child_policy_unverified' => $childUnverified,
+        'total_cap_unverified'    => false,
         'line_max_adults'         => $maxA * $qtyNorm,
         'line_max_children'       => $maxC * $qtyNorm,
         'line_max_total'          => $maxTotal * $qtyNorm,
@@ -445,17 +561,21 @@ function boComputeRoomOccupancyCaps(array $roomRow, int $qty = 1): array
 }
 
 /**
- * [BC176] Unified aggregate occupancy validation across 1 or N room lines
+ * [BC176 + BC177] Unified aggregate occupancy validation across 1 or N room lines
  * (single-room, homogeneous multi-room, or heterogeneous multi-room combos).
  * Enforces ALL 3 server-side caps consistently across dat-phong.php, xu-ly-dat-phong.php, and yeu-cau-dat-phong.php:
  *  1) adults <= SUM(So_Nguoi_Lon_Toi_Da * qty)
  *  2) children <= SUM(COALESCE(So_Tre_Em_Toi_Da, 0) * qty)
  *  3) (adults + children) <= SUM(COALESCE(Tong_Suc_Chua_Toi_Da, So_Nguoi_Lon_Toi_Da + COALESCE(So_Tre_Em_Toi_Da, 0)) * qty)
  *
+ * When `$allowReferenceNullCap = true` (yeu-cau-dat-phong.php only), tham_khao rooms with `So_Nguoi_Lon_Toi_Da IS NULL`
+ * fall back honestly to `Tong_Suc_Chua_Toi_Da` (if available) or hotel-confirmation mode (if both NULL), without ever
+ * fabricating adult/child limits.
+ *
  * @param array<int, array{room_row: array<string, mixed>, qty: int}> $roomEntries
  * @return array<string, mixed>
  */
-function boValidateAggregateOccupancy(array $roomEntries, int $adults, int $children): array
+function boValidateAggregateOccupancy(array $roomEntries, int $adults, int $children, bool $allowReferenceNullCap = false): array
 {
     if ($adults < 1) {
         return [
@@ -466,7 +586,9 @@ function boValidateAggregateOccupancy(array $roomEntries, int $adults, int $chil
             'total_max_adults'            => 0,
             'total_max_children'          => 0,
             'total_max_capacity'          => 0,
+            'has_unverified_adult_cap'    => false,
             'has_unverified_child_policy' => false,
+            'has_unverified_total_cap'    => false,
             'per_line_caps'               => [],
         ];
     }
@@ -479,7 +601,9 @@ function boValidateAggregateOccupancy(array $roomEntries, int $adults, int $chil
             'total_max_adults'            => 0,
             'total_max_children'          => 0,
             'total_max_capacity'          => 0,
+            'has_unverified_adult_cap'    => false,
             'has_unverified_child_policy' => false,
+            'has_unverified_total_cap'    => false,
             'per_line_caps'               => [],
         ];
     }
@@ -492,7 +616,9 @@ function boValidateAggregateOccupancy(array $roomEntries, int $adults, int $chil
             'total_max_adults'            => 0,
             'total_max_children'          => 0,
             'total_max_capacity'          => 0,
+            'has_unverified_adult_cap'    => false,
             'has_unverified_child_policy' => false,
+            'has_unverified_total_cap'    => false,
             'per_line_caps'               => [],
         ];
     }
@@ -501,13 +627,15 @@ function boValidateAggregateOccupancy(array $roomEntries, int $adults, int $chil
     $totalMaxAdults        = 0;
     $totalMaxChildren      = 0;
     $totalMaxCapacity      = 0;
+    $hasUnverifiedAdultCap = false;
     $hasUnverifiedChildPol = false;
+    $hasUnverifiedTotalCap = false;
     $perLineCaps           = [];
 
     foreach ($roomEntries as $idx => $entry) {
         $row  = is_array($entry['room_row'] ?? null) ? $entry['room_row'] : $entry;
         $qty  = max(1, (int)($entry['qty'] ?? $entry['so_luong_phong'] ?? 1));
-        $caps = boComputeRoomOccupancyCaps($row, $qty);
+        $caps = boComputeRoomOccupancyCaps($row, $qty, $allowReferenceNullCap);
         if (empty($caps['ok'])) {
             return [
                 'ok'                          => false,
@@ -517,14 +645,24 @@ function boValidateAggregateOccupancy(array $roomEntries, int $adults, int $chil
                 'total_max_adults'            => $totalMaxAdults,
                 'total_max_children'          => $totalMaxChildren,
                 'total_max_capacity'          => $totalMaxCapacity,
+                'has_unverified_adult_cap'    => true,
                 'has_unverified_child_policy' => true,
+                'has_unverified_total_cap'    => true,
                 'per_line_caps'               => $perLineCaps,
             ];
         }
-        $totalRooms       += $qty;
-        $totalMaxAdults   += (int)$caps['line_max_adults'];
-        $totalMaxChildren += (int)$caps['line_max_children'];
-        $totalMaxCapacity += (int)$caps['line_max_total'];
+        $totalRooms += $qty;
+        if (!empty($caps['adults_cap_unverified'])) {
+            $hasUnverifiedAdultCap = true;
+        } else {
+            $totalMaxAdults   += (int)$caps['line_max_adults'];
+            $totalMaxChildren += (int)$caps['line_max_children'];
+        }
+        if (!empty($caps['total_cap_unverified'])) {
+            $hasUnverifiedTotalCap = true;
+        } else {
+            $totalMaxCapacity += (int)$caps['line_max_total'];
+        }
         if (!empty($caps['child_policy_unverified'])) {
             $hasUnverifiedChildPol = true;
         }
@@ -533,58 +671,75 @@ function boValidateAggregateOccupancy(array $roomEntries, int $adults, int $chil
 
     $base = [
         'total_rooms'                 => $totalRooms,
-        'total_max_adults'            => $totalMaxAdults,
-        'total_max_children'          => $totalMaxChildren,
-        'total_max_capacity'          => $totalMaxCapacity,
+        'total_max_adults'            => $hasUnverifiedAdultCap ? null : $totalMaxAdults,
+        'total_max_children'          => $hasUnverifiedAdultCap ? null : $totalMaxChildren,
+        'total_max_capacity'          => $hasUnverifiedTotalCap ? null : $totalMaxCapacity,
+        'has_unverified_adult_cap'    => $hasUnverifiedAdultCap,
         'has_unverified_child_policy' => $hasUnverifiedChildPol,
+        'has_unverified_total_cap'    => $hasUnverifiedTotalCap,
         'per_line_caps'               => $perLineCaps,
     ];
 
-    if ($adults > $totalMaxAdults) {
-        return array_merge($base, [
-            'ok'      => false,
-            'reason'  => 'exceed_adults',
-            'message' => 'Tổng sức chứa các phòng đã chọn chỉ tối đa ' . $totalMaxAdults . ' người lớn (' . $totalRooms . ' phòng), không đủ cho ' . $adults . ' người lớn. Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.',
-        ]);
-    }
+    if (!$hasUnverifiedAdultCap) {
+        if ($adults > $totalMaxAdults) {
+            return array_merge($base, [
+                'ok'      => false,
+                'reason'  => 'exceed_adults',
+                'message' => 'Tổng sức chứa các phòng đã chọn chỉ tối đa ' . $totalMaxAdults . ' người lớn (' . $totalRooms . ' phòng), không đủ cho ' . $adults . ' người lớn. Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.',
+            ]);
+        }
 
-    if ($children > 0 && $children > $totalMaxChildren) {
-        $reason = $hasUnverifiedChildPol ? 'unverified_child_policy' : 'exceed_children';
-        $msg    = $hasUnverifiedChildPol
-            ? 'Một số loại phòng đã chọn chưa xác minh chính sách trẻ em (sức chứa trẻ em đã xác minh: tối đa ' . $totalMaxChildren . ' trẻ em cho ' . $totalRooms . ' phòng), không đủ cho ' . $children . ' trẻ em. Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng gia đình / có sức chứa lớn hơn.'
-            : 'Tổng sức chứa trẻ em của các phòng đã chọn chỉ tối đa ' . $totalMaxChildren . ' trẻ em (' . $totalRooms . ' phòng), không đủ cho ' . $children . ' trẻ em. Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.';
-        return array_merge($base, [
-            'ok'      => false,
-            'reason'  => $reason,
-            'message' => $msg,
-        ]);
+        if ($children > 0 && $children > $totalMaxChildren) {
+            $reason = $hasUnverifiedChildPol ? 'unverified_child_policy' : 'exceed_children';
+            $msg    = $hasUnverifiedChildPol
+                ? 'Một số loại phòng đã chọn chưa xác minh chính sách trẻ em (sức chứa trẻ em đã xác minh: tối đa ' . $totalMaxChildren . ' trẻ em cho ' . $totalRooms . ' phòng), không đủ cho ' . $children . ' trẻ em. Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng gia đình / có sức chứa lớn hơn.'
+                : 'Tổng sức chứa trẻ em của các phòng đã chọn chỉ tối đa ' . $totalMaxChildren . ' trẻ em (' . $totalRooms . ' phòng), không đủ cho ' . $children . ' trẻ em. Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.';
+            return array_merge($base, [
+                'ok'      => false,
+                'reason'  => $reason,
+                'message' => $msg,
+            ]);
+        }
     }
 
     $totalGuests = $adults + $children;
-    if ($totalGuests > $totalMaxCapacity) {
-        return array_merge($base, [
-            'ok'      => false,
-            'reason'  => 'exceed_total_capacity',
-            'message' => 'Tổng số khách (' . $totalGuests . ' khách: ' . $adults . ' người lớn' . ($children > 0 ? ', ' . $children . ' trẻ em' : '') . ') vượt tổng sức chứa tối đa của các phòng đã chọn (' . $totalMaxCapacity . ' khách cho ' . $totalRooms . ' phòng). Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.',
-        ]);
+    if (!$hasUnverifiedTotalCap) {
+        if ($totalGuests > $totalMaxCapacity) {
+            return array_merge($base, [
+                'ok'      => false,
+                'reason'  => 'exceed_total_capacity',
+                'message' => 'Tổng số khách (' . $totalGuests . ' khách: ' . $adults . ' người lớn' . ($children > 0 ? ', ' . $children . ' trẻ em' : '') . ') vượt tổng sức chứa tối đa của các phòng đã chọn (' . $totalMaxCapacity . ' khách cho ' . $totalRooms . ' phòng). Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.',
+            ]);
+        }
+    } else {
+        // Hàng rào chống lạm dụng biểu mẫu khi cả So_Nguoi_Lon_Toi_Da và Tong_Suc_Chua_Toi_Da đều NULL (tham_khao)
+        if ($adults > 200 || $children > 100) {
+            return array_merge($base, [
+                'ok'      => false,
+                'reason'  => 'exceed_form_bounds',
+                'message' => 'Số lượng khách vượt giới hạn gửi yêu cầu trực tuyến (tối đa 200 người lớn, 100 trẻ em). Vui lòng liên hệ trực tiếp bộ phận hỗ trợ.',
+            ]);
+        }
     }
 
     return array_merge($base, [
         'ok'      => true,
-        'reason'  => 'ok',
+        'reason'  => $hasUnverifiedTotalCap
+            ? 'reference_capacity_unverified'
+            : ($hasUnverifiedAdultCap ? 'reference_total_cap_only' : 'ok'),
         'message' => 'Hợp lệ.',
     ]);
 }
 
 /**
- * [BC176] Enrich a room row (e.g. from brFetchRoom() on yeu-cau-dat-phong.php) with live
- * BC176 occupancy columns (`Tong_Suc_Chua_Toi_Da`, `Hang_Phong_Chuan`, `Chinh_Sach_Tuoi_Tre_Em`,
- * `Cho_Phep_Giuong_Phu`, `Phi_Giuong_Phu`, `Cau_Hinh_Giuong_Linh_Hoat`) and structured bed details.
+ * [BC176 + BC177] Enrich a room row (e.g. from brFetchRoom() on yeu-cau-dat-phong.php) with live
+ * BC176/BC177 occupancy columns (`Tong_Suc_Chua_Toi_Da`, `Hang_Phong_Chuan`, `Chinh_Sach_Tuoi_Tre_Em`,
+ * `Cho_Phep_Giuong_Phu`, `Phi_Giuong_Phu`, `Cau_Hinh_Giuong_Linh_Hoat`, `Trang_Thai_Mo_Ban`) and structured bed details.
  *
  * @param array<string, mixed> $roomRow
  * @return array<string, mixed>
  */
-function boEnrichRoomRowWithOccupancyAndBeds(PDO $db, array $roomRow): array
+function boEnrichRoomRowWithOccupancyAndBeds(PDO $db, array $roomRow, bool $allowReferenceNullCap = false): array
 {
     $rid = (int)($roomRow['Ma_Loai_Phong'] ?? 0);
     if ($rid <= 0) {
@@ -628,7 +783,7 @@ function boEnrichRoomRowWithOccupancyAndBeds(PDO $db, array $roomRow): array
     $roomRow['bed_total_count']           = is_array($bedInfo) ? (int)($bedInfo['total_beds_primary'] ?? 0) : 0;
     $roomRow['cau_hinh_giuong_linh_hoat'] = (is_array($bedInfo) && !empty($bedInfo['is_flexible']))
         || ((int)($roomRow['Cau_Hinh_Giuong_Linh_Hoat'] ?? 0) === 1);
-    $roomRow['occupancy_caps']            = boComputeRoomOccupancyCaps($roomRow, 1);
+    $roomRow['occupancy_caps']            = boComputeRoomOccupancyCaps($roomRow, 1, $allowReferenceNullCap);
 
     return $roomRow;
 }
@@ -1158,11 +1313,11 @@ function boValidateAndPriceMultiRoomItems(
             return $emptyResult('invalid_room_type', 'Loại phòng #' . $rid . ' không tồn tại, không thuộc khách sạn đã chọn hoặc đang ngừng kinh doanh.');
         }
         $lpCheck = $fetchedRows[$rid];
-        if (array_key_exists('Trang_Thai_Mo_Ban', $lpCheck) && $lpCheck['Trang_Thai_Mo_Ban'] !== null && (string)$lpCheck['Trang_Thai_Mo_Ban'] !== '') {
-            $ttmb = strtolower(trim((string)$lpCheck['Trang_Thai_Mo_Ban']));
+        if (array_key_exists('Trang_Thai_Mo_Ban', $lpCheck)) {
+            $ttmb = strtolower(trim((string)($lpCheck['Trang_Thai_Mo_Ban'] ?? '')));
             if ($ttmb !== 'mo_ban') {
                 $tenLp = trim((string)($lpCheck['Ten_Loai_Phong'] ?? ('#' . $rid)));
-                $msgMb = in_array($ttmb, ['tham_khao', 'cho_xac_minh'], true)
+                $msgMb = in_array($ttmb, ['tham_khao', 'cho_xac_minh', ''], true)
                     ? 'Loại phòng "' . $tenLp . '" hiện đang ở trạng thái tham khảo hoặc chờ xác minh, chưa mở đặt phòng trực tuyến.'
                     : 'Loại phòng "' . $tenLp . '" hiện đang tạm ngưng mở bán trực tuyến.';
                 return $emptyResult('room_not_bookable', $msgMb, [
@@ -1178,6 +1333,15 @@ function boValidateAndPriceMultiRoomItems(
 
     // [BC176] Bulk-fetch structured bed configurations from loai_phong_giuong + loai_giuong_chuan (1 query, 0 N+1)
     $structuredBedsByRoom = boFetchStructuredBedsForRoomTypes($db, $roomIds);
+
+    // [BC177] Bulk-fetch forensic photo classification (Phan_Loai_Phap_Y) for room photos (1 query, 0 N+1)
+    $roomPhotoPaths = [];
+    foreach ($fetchedRows as $rPhotoRow) {
+        if (!empty($rPhotoRow['Anh_Phong'])) {
+            $roomPhotoPaths[] = (string)$rPhotoRow['Anh_Phong'];
+        }
+    }
+    $photoForensicByPath = boFetchPhotoForensicMetaBatch($db, $roomPhotoPaths);
 
     // [BC176] Unified aggregate capacity validation (adults, children, AND Tong_Suc_Chua_Toi_Da total capacity)
     $occupancyEntries = [];
@@ -1229,6 +1393,8 @@ function boValidateAndPriceMultiRoomItems(
             ? round((float)$lp['Phi_Giuong_Phu'], 2)
             : null;
 
+        $photoMeta = boResolvePhotoForensicMeta($lp['Anh_Phong'] ?? null, $photoForensicByPath);
+
         $preLines[] = [
             'ma_loai_phong'             => $rid,
             'ten_loai_phong'            => (string)$lp['Ten_Loai_Phong'],
@@ -1252,6 +1418,9 @@ function boValidateAndPriceMultiRoomItems(
             'extra_bed_selected_qty'    => 0,
             'extra_bed_subtotal'        => 0.0,
             'anh_phong'                 => $lp['Anh_Phong'] ?? null,
+            'anh_phan_loai_phap_y'      => $photoMeta['phan_loai_phap_y'],
+            'anh_disclosure_label'      => $photoMeta['disclosure_label'],
+            'anh_is_generic_room'       => $photoMeta['is_generic_room_photo'],
             'room_row'                  => $lp,
         ];
     }

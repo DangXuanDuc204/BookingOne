@@ -167,12 +167,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Filters
+// Filters & View Mode (list | matrix — W2-PMS-01)
 $filterRoomTypeId = isset($_GET['room_type_id']) ? (int)$_GET['room_type_id'] : 0;
 $filterStatusRaw  = trim((string)($_GET['status'] ?? ''));
 $filterStatus     = $filterStatusRaw !== '' ? (boNormalizePhysicalRoomStatus($filterStatusRaw) ?? '') : '';
 $filterSearch     = trim((string)($_GET['q'] ?? ''));
 $showInactive     = isset($_GET['show_inactive']) && (string)$_GET['show_inactive'] === '1';
+$viewModeRaw      = strtolower(trim((string)($_GET['view'] ?? 'list')));
+$viewMode         = in_array($viewModeRaw, ['list', 'matrix'], true) ? $viewModeRaw : 'list';
 
 $roomTypes         = [];
 $roomStats         = boGetHotelPhysicalRoomStats($db, $selectedHotelId);
@@ -205,15 +207,121 @@ $postQuery = http_build_query(array_filter([
     'status'        => $filterStatus !== '' ? $filterStatus : null,
     'q'             => $filterSearch !== '' ? $filterSearch : null,
     'show_inactive' => $showInactive ? '1' : null,
+    'view'          => $viewMode !== 'list' ? $viewMode : null,
 ]));
 $postActionUrl = BASE_URL . 'admin/phong/index.php' . ($postQuery !== '' ? ('?' . $postQuery) : '');
 $todayYmd      = date('Y-m-d');
 $tomorrowYmd   = date('Y-m-d', strtotime('+1 day'));
 
+// [W2-PMS-01] Group real PHONG rows by Tang (Floor) & Khu_Vuc (Zone) for 2D Matrix View (0 synthetic rooms ever)
+$pmsMatrixFloors = [];
+foreach ($physicalRooms as $_rm) {
+    $floorRaw = trim((string)($_rm['Tang'] ?? ''));
+    $zoneRaw  = trim((string)($_rm['Khu_Vuc'] ?? ''));
+    $floorKey = $floorRaw !== '' ? $floorRaw : 'Chưa phân tầng';
+    $zoneKey  = $zoneRaw !== '' ? $zoneRaw : 'Khu vực chung';
+    $pmsMatrixFloors[$floorKey][$zoneKey][] = $_rm;
+}
+uksort($pmsMatrixFloors, static function (string $a, string $b): int {
+    if ($a === 'Chưa phân tầng' && $b !== 'Chưa phân tầng') return 1;
+    if ($b === 'Chưa phân tầng' && $a !== 'Chưa phân tầng') return -1;
+    return strnatcasecmp($a, $b);
+});
+foreach ($pmsMatrixFloors as $fk => &$zonesArr) {
+    uksort($zonesArr, static function (string $a, string $b): int {
+        if ($a === 'Khu vực chung' && $b !== 'Khu vực chung') return 1;
+        if ($b === 'Khu vực chung' && $a !== 'Khu vực chung') return -1;
+        return strnatcasecmp($a, $b);
+    });
+    foreach ($zonesArr as &$zRooms) {
+        usort($zRooms, static fn(array $r1, array $r2): int => strnatcasecmp((string)($r1['So_Phong'] ?? ''), (string)($r2['So_Phong'] ?? '')));
+    }
+    unset($zRooms);
+}
+unset($zonesArr);
+
+$pmsMapStatusToMatrixKey = static function (string $statusCode): array {
+    return match (strtoupper(trim($statusCode))) {
+        'OCCUPIED'     => ['slug' => 'dang_o',   'label' => 'Đang ở',        'badge' => 'ha-badge--purple', 'border' => '#c4b5fd', 'bg' => '#faf5ff', 'dot' => '#7c3aed'],
+        'CLEANING'     => ['slug' => 'dang_don', 'label' => 'Đang dọn',      'badge' => 'ha-badge--amber',  'border' => '#fcd34d', 'bg' => '#fffbeb', 'dot' => '#d97706'],
+        'MAINTENANCE'  => ['slug' => 'bao_tri',  'label' => 'Bảo trì',       'badge' => 'ha-badge--blue',   'border' => '#93c5fd', 'bg' => '#eff6ff', 'dot' => '#2563eb'],
+        'OUT_OF_ORDER' => ['slug' => 'bao_tri',  'label' => 'Ngưng sử dụng', 'badge' => 'ha-badge--red',    'border' => '#fca5a5', 'bg' => '#fef2f2', 'dot' => '#dc2626'],
+        default        => ['slug' => 'trong',    'label' => 'Trống',         'badge' => 'ha-badge--green',  'border' => '#86efac', 'bg' => '#f0fdf4', 'dot' => '#16a34a'],
+    };
+};
+
 $pageTitle = 'Quản lý phòng vật lý – ' . SITE_NAME;
 include __DIR__ . '/../includes/admin-shell-top.php';
 ?>
-<div class="ha-page">
+<div class="ha-page pms-page">
+    <style>
+        body.adm-v2 .pms-page,
+        body.adm-v2 .pms-page > section {
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        body.adm-v2 .pms-view-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        body.adm-v2 .pms-floor-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            background: #ffffff;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+        }
+        body.adm-v2 .pms-floor-head {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        body.adm-v2 .pms-zone-block {
+            margin-bottom: 10px;
+        }
+        body.adm-v2 .pms-zone-block:last-child {
+            margin-bottom: 0;
+        }
+        body.adm-v2 .pms-zone-title {
+            font-size: 11.8px;
+            font-weight: 800;
+            color: #475569;
+            margin-bottom: 7px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        body.adm-v2 .pms-matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr));
+            gap: 9px;
+        }
+        body.adm-v2 .pms-matrix-tile {
+            border-radius: 10px;
+            padding: 9px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+            box-sizing: border-box;
+        }
+        body.adm-v2 .pms-legend-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            font-size: 12px;
+            color: #475569;
+        }
+    </style>
     <!-- Hero Section -->
     <section class="ha-page-hero">
         <div>
@@ -280,6 +388,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     <!-- Hotel & Filter Bar -->
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/phong/index.php" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+            <input type="hidden" name="view" id="pmsFilterViewInput" value="<?= e($viewMode) ?>">
             <div style="min-width:240px;flex:1.4">
                 <label for="haPhysHotelSel" style="display:block;font-size:11.5px;font-weight:800;color:#475569;margin-bottom:4px">Khách sạn đang xem</label>
                 <select id="haPhysHotelSel" name="hotel_id" class="ha-select" data-auto-submit="1">
@@ -351,9 +460,12 @@ include __DIR__ . '/../includes/admin-shell-top.php';
                 <div>
                     <label for="haAddRoomType" style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px">Loại phòng <span style="color:#dc2626">*</span></label>
                     <select id="haAddRoomType" name="ma_loai_phong" required class="ha-select">
-                        <?php foreach ($roomTypes as $rt): ?>
+                        <?php foreach ($roomTypes as $rt):
+                            $rtStOpt = (string)($rt['Trang_Thai'] ?? 'active');
+                            $rtStVi  = $rtStOpt === 'pending' ? 'Chờ duyệt' : ($rtStOpt === 'inactive' ? 'Ngưng hoạt động' : $rtStOpt);
+                        ?>
                         <option value="<?= (int)$rt['Ma_Loai_Phong'] ?>">
-                            <?= e((string)$rt['Ten_Loai_Phong']) ?><?= (string)$rt['Trang_Thai'] !== 'active' ? (' (' . e((string)$rt['Trang_Thai']) . ')') : '' ?>
+                            <?= e((string)$rt['Ten_Loai_Phong']) ?><?= $rtStOpt !== 'active' ? (' (' . e($rtStVi) . ')') : '' ?>
                         </option>
                         <?php endforeach; ?>
                     </select>
@@ -385,28 +497,85 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     </section>
     <?php endif; ?>
 
-    <!-- Physical Rooms List / Clean Empty State -->
-    <?php if ((int)$roomStats['total_active'] === 0 && !$showInactive): ?>
-    <section class="ha-card ha-empty" style="padding:36px 24px">
-        <i class="fa-solid fa-bed" style="font-size:34px;color:#0284c7;margin-bottom:10px"></i>
-        <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:6px">
-            <?= $canWrite ? 'Chưa có số phòng vật lý nào được khai báo cho khách sạn này' : 'Chưa có phòng vật lý nào được tạo cho khách sạn này.' ?>
+    <!-- [W2-PMS-01] View Mode Toggle: Danh sách thẻ vs Sơ đồ tầng & khu vực (2D) -->
+    <section class="ha-card ha-card--tight" aria-label="Chuyển đổi chế độ hiển thị sơ đồ buồng phòng">
+        <div class="pms-view-toolbar">
+            <div class="ha-seg-group" role="tablist" aria-label="Chế độ xem phòng vật lý">
+                <button type="button"
+                        role="tab"
+                        id="pmsTabBtnList"
+                        class="ha-seg-btn <?= $viewMode === 'list' ? 'is-active' : '' ?>"
+                        data-pms-view-btn="list"
+                        aria-selected="<?= $viewMode === 'list' ? 'true' : 'false' ?>"
+                        aria-controls="pmsListViewPane">
+                    <i class="fa-solid fa-list"></i> Danh sách thẻ (<?= count($physicalRooms) ?>)
+                </button>
+                <button type="button"
+                        role="tab"
+                        id="pmsTabBtnMatrix"
+                        class="ha-seg-btn <?= $viewMode === 'matrix' ? 'is-active' : '' ?>"
+                        data-pms-view-btn="matrix"
+                        aria-selected="<?= $viewMode === 'matrix' ? 'true' : 'false' ?>"
+                        aria-controls="pmsMatrixViewPane">
+                    <i class="fa-solid fa-table-cells"></i> Sơ đồ tầng &amp; khu vực (2D)
+                </button>
+            </div>
+            <div class="pms-legend-row" aria-label="Chú giải trạng thái buồng phòng">
+                <span style="font-weight:700;color:#334155">Trạng thái:</span>
+                <span class="ha-badge ha-badge--green" data-pms-legend="trong">Trống (<?= (int)$roomStats['AVAILABLE'] ?>)</span>
+                <span class="ha-badge ha-badge--purple" data-pms-legend="dang_o">Đang ở (<?= (int)$roomStats['OCCUPIED'] ?>)</span>
+                <span class="ha-badge ha-badge--amber" data-pms-legend="dang_don">Đang dọn (<?= (int)$roomStats['CLEANING'] ?>)</span>
+                <span class="ha-badge ha-badge--blue" data-pms-legend="bao_tri">Bảo trì / Ngưng (<?= (int)$maintOutCnt ?>)</span>
+            </div>
         </div>
-        <p style="max-width:620px;margin:0 auto;font-size:13.2px;color:#475569;line-height:1.65">
-            <?php if ($canWrite): ?>
-            BookingOne <strong>không tự sinh số phòng giả</strong> (như P.101, P.102...). Khi bạn chưa cấu hình bảng phòng vật lý, lễ tân vẫn thực hiện Check-in / Check-out bình thường bằng ô nhập tay số phòng. Hãy thêm các số phòng thực tế đã xác minh ở biểu mẫu phía trên để kích hoạt sơ đồ buồng phòng, gán phòng tự động, chuyển phòng giữa kỳ và đồng bộ bảo trì tồn kho.
-            <?php else: ?>
-            BookingOne <strong>không tự sinh số phòng giả</strong> (như P.101, P.102...). Chế độ hiện tại là chỉ xem dành cho Nhân viên vận hành; khi đối tác khách sạn hoặc Quản trị viên Tổng khai báo số phòng thực tế, danh sách sơ đồ buồng phòng sẽ hiển thị tại đây.
-            <?php endif; ?>
-        </p>
     </section>
+
+    <!-- Physical Rooms List + 2D Floor/Zone Matrix View / Clean Empty State -->
+    <?php if ((int)$roomStats['total_active'] === 0 && !$showInactive): ?>
+    <div id="pmsListViewPane" role="tabpanel" aria-labelledby="pmsTabBtnList" style="<?= $viewMode === 'list' ? '' : 'display:none' ?>">
+        <section class="ha-card ha-empty" style="padding:36px 24px">
+            <i class="fa-solid fa-bed" style="font-size:34px;color:#0284c7;margin-bottom:10px"></i>
+            <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:6px">
+                <?= $canWrite ? 'Chưa có số phòng vật lý nào được khai báo cho khách sạn này' : 'Chưa có phòng vật lý nào được tạo cho khách sạn này.' ?>
+            </div>
+            <p style="max-width:620px;margin:0 auto;font-size:13.2px;color:#475569;line-height:1.65">
+                <?php if ($canWrite): ?>
+                BookingOne <strong>không tự sinh số phòng giả</strong> (như P.101, P.102...). Khi bạn chưa cấu hình bảng phòng vật lý, lễ tân vẫn thực hiện Check-in / Check-out bình thường bằng ô nhập tay số phòng. Hãy thêm các số phòng thực tế đã xác minh ở biểu mẫu phía trên để kích hoạt sơ đồ buồng phòng, gán phòng tự động, chuyển phòng giữa kỳ và đồng bộ bảo trì tồn kho.
+                <?php else: ?>
+                BookingOne <strong>không tự sinh số phòng giả</strong> (như P.101, P.102...). Chế độ hiện tại là chỉ xem dành cho Nhân viên vận hành; khi đối tác khách sạn hoặc Quản trị viên Tổng khai báo số phòng thực tế, danh sách sơ đồ buồng phòng sẽ hiển thị tại đây.
+                <?php endif; ?>
+            </p>
+        </section>
+    </div>
+    <div id="pmsMatrixViewPane" role="tabpanel" aria-labelledby="pmsTabBtnMatrix" style="<?= $viewMode === 'matrix' ? '' : 'display:none' ?>">
+        <section class="ha-card ha-empty" style="padding:36px 24px">
+            <i class="fa-solid fa-table-cells" style="font-size:34px;color:#0284c7;margin-bottom:10px"></i>
+            <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:6px">
+                Sơ đồ tầng &amp; khu vực (2D) chưa có phòng vật lý nào (hiện có 0 phòng được khai báo)
+            </div>
+            <p style="max-width:640px;margin:0 auto 12px;font-size:13.2px;color:#475569;line-height:1.65">
+                Hệ thống cam kết <strong>0 phòng vật lý giả lập</strong>. Ngay khi <?= $canWrite ? 'bạn khai báo các số phòng thực tế kèm Tầng &amp; Khu vực ở biểu mẫu phía trên' : 'Quản trị khách sạn hoặc Quản trị viên Tổng khai báo số phòng thực tế' ?>, sơ đồ 2D sẽ tự động gom nhóm trực quan theo từng <strong>Tầng</strong> và <strong>Khu vực</strong> với mã màu trạng thái <strong>Trống</strong> · <strong>Đang ở</strong> · <strong>Đang dọn</strong> · <strong>Bảo trì</strong>.
+            </p>
+        </section>
+    </div>
     <?php elseif (empty($physicalRooms)): ?>
-    <section class="ha-card ha-empty">
-        <i class="fa-solid fa-filter-circle-xmark"></i>
-        <div style="font-weight:700;color:#334155;margin-bottom:4px">Không có phòng vật lý nào khớp bộ lọc hiện tại</div>
-        <div style="font-size:12.8px">Hãy đặt lại bộ lọc trạng thái hoặc từ khóa tìm kiếm.</div>
-    </section>
+    <div id="pmsListViewPane" role="tabpanel" aria-labelledby="pmsTabBtnList" style="<?= $viewMode === 'list' ? '' : 'display:none' ?>">
+        <section class="ha-card ha-empty">
+            <i class="fa-solid fa-filter-circle-xmark"></i>
+            <div style="font-weight:700;color:#334155;margin-bottom:4px">Không có phòng vật lý nào khớp bộ lọc hiện tại</div>
+            <div style="font-size:12.8px">Hãy đặt lại bộ lọc trạng thái hoặc từ khóa tìm kiếm.</div>
+        </section>
+    </div>
+    <div id="pmsMatrixViewPane" role="tabpanel" aria-labelledby="pmsTabBtnMatrix" style="<?= $viewMode === 'matrix' ? '' : 'display:none' ?>">
+        <section class="ha-card ha-empty">
+            <i class="fa-solid fa-table-cells"></i>
+            <div style="font-weight:700;color:#334155;margin-bottom:4px">Không có phòng nào hiển thị trên sơ đồ 2D theo bộ lọc hiện tại</div>
+            <div style="font-size:12.8px">Hãy đặt lại bộ lọc để xem toàn bộ tầng và khu vực.</div>
+        </section>
+    </div>
     <?php else: ?>
+    <!-- Pane 1: Existing List Card View (100% preserved) -->
+    <div id="pmsListViewPane" role="tabpanel" aria-labelledby="pmsTabBtnList" style="<?= $viewMode === 'list' ? '' : 'display:none' ?>">
     <section class="ha-card">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px">
             <h2 style="margin:0;font-size:15.5px;font-weight:800;color:#0f172a">
@@ -421,7 +590,7 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%, 310px),1fr));gap:14px">
             <?php foreach ($physicalRooms as $rm):
                 $pid       = (int)$rm['Ma_Phong'];
                 $stCode    = (string)$rm['Trang_Thai_Phong'];
@@ -592,6 +761,110 @@ include __DIR__ . '/../includes/admin-shell-top.php';
             <?php endforeach; ?>
         </div>
     </section>
+    </div>
+
+    <!-- Pane 2: [W2-PMS-01] 2D Floor & Zone Matrix View (Tang x Khu_Vuc) -->
+    <div id="pmsMatrixViewPane" role="tabpanel" aria-labelledby="pmsTabBtnMatrix" style="<?= $viewMode === 'matrix' ? '' : 'display:none' ?>">
+        <section class="ha-card">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px">
+                <div>
+                    <h2 style="margin:0;font-size:15.5px;font-weight:800;color:#0f172a">
+                        <i class="fa-solid fa-table-cells" style="color:#0284c7"></i> Sơ đồ tầng &amp; khu vực (2D) — <?= count($pmsMatrixFloors) ?> tầng · <?= count($physicalRooms) ?> phòng thực tế
+                    </h2>
+                    <p style="margin:3px 0 0;font-size:12.2px;color:#64748b">
+                        Gom nhóm trực tiếp theo danh sách phòng vật lý thực tế (Tầng &times; Khu vực) · <?= $canWrite ? 'Có thể chuyển nhanh trạng thái dọn phòng trực tiếp.' : 'Chế độ chỉ xem dành cho Nhân viên vận hành.' ?>
+                    </p>
+                </div>
+            </div>
+
+            <?php foreach ($pmsMatrixFloors as $floorLabel => $zonesMap):
+                $floorTotal = 0;
+                $floorStCnt = ['trong' => 0, 'dang_o' => 0, 'dang_don' => 0, 'bao_tri' => 0];
+                foreach ($zonesMap as $zList) {
+                    foreach ($zList as $zr) {
+                        $floorTotal++;
+                        $mk = $pmsMapStatusToMatrixKey((string)($zr['Trang_Thai_Phong'] ?? 'AVAILABLE'));
+                        if (isset($floorStCnt[$mk['slug']])) {
+                            $floorStCnt[$mk['slug']]++;
+                        }
+                    }
+                }
+            ?>
+            <div class="pms-floor-card">
+                <div class="pms-floor-head">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                        <strong style="font-size:14.2px;color:#0f172a">
+                            <i class="fa-solid fa-layer-group" style="color:#0284c7"></i> <?= e($floorLabel) ?>
+                        </strong>
+                        <span class="ha-badge ha-badge--slate"><?= $floorTotal ?> phòng</span>
+                    </div>
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;font-size:11px">
+                        <span class="ha-badge ha-badge--green">Trống: <?= $floorStCnt['trong'] ?></span>
+                        <span class="ha-badge ha-badge--purple">Đang ở: <?= $floorStCnt['dang_o'] ?></span>
+                        <span class="ha-badge ha-badge--amber">Đang dọn: <?= $floorStCnt['dang_don'] ?></span>
+                        <span class="ha-badge ha-badge--blue">Bảo trì: <?= $floorStCnt['bao_tri'] ?></span>
+                    </div>
+                </div>
+
+                <?php foreach ($zonesMap as $zoneLabel => $zoneRooms): ?>
+                <div class="pms-zone-block">
+                    <div class="pms-zone-title">
+                        <i class="fa-solid fa-location-dot" style="color:#64748b"></i> <?= e($zoneLabel) ?> (<?= count($zoneRooms) ?>)
+                    </div>
+                    <div class="pms-matrix-grid">
+                        <?php foreach ($zoneRooms as $mRm):
+                            $mPid   = (int)$mRm['Ma_Phong'];
+                            $mCode  = (string)$mRm['Trang_Thai_Phong'];
+                            $mAct   = ((string)$mRm['Trang_Thai'] === 'active');
+                            $mMeta  = $pmsMapStatusToMatrixKey($mCode);
+                        ?>
+                        <div class="pms-matrix-tile"
+                             data-pms-status="<?= e($mMeta['slug']) ?>"
+                             style="border:1.5px solid <?= !$mAct ? '#cbd5e1' : $mMeta['border'] ?>;background:<?= !$mAct ? '#f8fafc' : $mMeta['bg'] ?>">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                                <strong style="font-size:14.5px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= e((string)$mRm['So_Phong']) ?></strong>
+                                <span class="ha-badge <?= e($mMeta['badge']) ?>" style="font-size:10px;padding:1px 6px;white-space:nowrap"><?= e($mMeta['label']) ?></span>
+                            </div>
+                            <div style="font-size:11.4px;font-weight:700;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="<?= e((string)$mRm['Ten_Loai_Phong']) ?>">
+                                <?= e((string)$mRm['Ten_Loai_Phong']) ?>
+                            </div>
+                            <?php if (!empty($mRm['Active_Ma_Dat_Phong'])): ?>
+                            <div style="font-size:10.8px;color:#5b21b6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="<?= e((string)$mRm['Active_Ten_Khach']) ?>">
+                                <i class="fa-solid fa-user"></i> <?= e((string)$mRm['Active_Ten_Khach']) ?>
+                            </div>
+                            <?php elseif (!$mAct): ?>
+                            <div style="font-size:10.6px;color:#64748b">Ngưng hoạt động</div>
+                            <?php else: ?>
+                            <div style="font-size:10.6px;color:#64748b"><?= e((string)($mRm['Ghi_Chu'] ?: 'Sẵn sàng điều phối')) ?></div>
+                            <?php endif; ?>
+
+                            <?php if ($canWrite && $mAct && ($mCode === 'CLEANING' || $mCode === 'AVAILABLE')): ?>
+                            <form method="POST" action="<?= e($postActionUrl) ?>" style="margin:3px 0 0">
+                                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                                <input type="hidden" name="ma_phong" value="<?= $mPid ?>">
+                                <?php if ($mCode === 'CLEANING'): ?>
+                                    <input type="hidden" name="action" value="mark_room_ready">
+                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary" style="width:100%;justify-content:center;padding:3px 6px;font-size:10.8px">
+                                        <i class="fa-solid fa-check"></i> Dọn xong
+                                    </button>
+                                <?php else: ?>
+                                    <input type="hidden" name="action" value="transition_room_status">
+                                    <input type="hidden" name="target_status" value="CLEANING">
+                                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-amber" style="width:100%;justify-content:center;padding:3px 6px;font-size:10.8px">
+                                        <i class="fa-solid fa-broom"></i> Chuyển dọn
+                                    </button>
+                                <?php endif; ?>
+                            </form>
+                            <?php endif; ?>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <?php endforeach; ?>
+        </section>
+    </div>
     <?php endif; ?>
 
     <!-- Maintenance Blocks Table (PHONG_BAO_TRI_LICH) -->
@@ -673,4 +946,39 @@ include __DIR__ . '/../includes/admin-shell-top.php';
     </section>
     <?php endif; ?>
 </div>
+<script<?= function_exists('boCspNonceAttr') ? boCspNonceAttr() : (function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '') ?>>
+document.addEventListener('DOMContentLoaded', function () {
+    var btns = document.querySelectorAll('[data-pms-view-btn]');
+    var listPane = document.getElementById('pmsListViewPane');
+    var matrixPane = document.getElementById('pmsMatrixViewPane');
+    var viewInput = document.getElementById('pmsFilterViewInput');
+    if (!btns.length || !listPane || !matrixPane) return;
+
+    function applyPmsView(mode) {
+        var isMatrix = (mode === 'matrix');
+        listPane.style.display = isMatrix ? 'none' : '';
+        matrixPane.style.display = isMatrix ? '' : 'none';
+        if (viewInput) viewInput.value = isMatrix ? 'matrix' : 'list';
+        btns.forEach(function (b) {
+            var active = (b.getAttribute('data-pms-view-btn') === (isMatrix ? 'matrix' : 'list'));
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        if (window.history && typeof window.history.replaceState === 'function') {
+            try {
+                var u = new URL(window.location.href);
+                if (isMatrix) u.searchParams.set('view', 'matrix');
+                else u.searchParams.delete('view');
+                window.history.replaceState(null, '', u.toString());
+            } catch (e) {}
+        }
+    }
+
+    btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            applyPmsView(btn.getAttribute('data-pms-view-btn') || 'list');
+        });
+    });
+});
+</script>
 <?php include __DIR__ . '/../includes/admin-shell-bottom.php'; ?>

@@ -19,19 +19,25 @@ if (!function_exists('checkRoomCapacity')) {
     require_once __DIR__ . '/inventory-functions.php';
 }
 $capInfo = $phong['Cap_Info'] ?? checkRoomCapacity($phong, $requestedGuests, $requestedRooms, $requestedChild);
-if (!$capInfo['available']) {
+$isRefRoomCard = (($phong['Trang_Thai_Mo_Ban'] ?? '') === 'tham_khao');
+if (!$capInfo['available'] && !$isRefRoomCard) {
     return;
 }
-$soNguoi         = (int)$capInfo['max_adults_per_room'];
-$minRoomsSelect  = max(1, (int)$capInfo['min_rooms_needed']);
+$soNguoi         = !empty($capInfo['max_adults_per_room']) ? (int)$capInfo['max_adults_per_room'] : 0;
+$roomCapLabelVi  = function_exists('boFormatRoomCapacityLabelVi') ? boFormatRoomCapacityLabelVi($phong) : 'Liên hệ xác nhận sức chứa';
+$roomImgNoteRC   = trim((string)($phong['_img_role_note'] ?? ''));
+$refPriceVndRC   = ($isRefRoomCard && isset($phong['Gia_Tham_Khao_VND']) && is_numeric($phong['Gia_Tham_Khao_VND']) && (float)$phong['Gia_Tham_Khao_VND'] > 0)
+    ? (float)$phong['Gia_Tham_Khao_VND']
+    : 0.0;
+$minRoomsSelect  = max(1, (int)($capInfo['min_rooms_needed'] ?? 1));
 $effectiveReqRooms = max($requestedRooms, $minRoomsSelect);
 
 // Không tự gán số phòng trống mặc định khi hết phòng, thiếu tồn kho hoặc thiếu giá ngày lưu trú
 $priceCalc       = $phong['Price_Calc'] ?? null;
-$hasValidPrice   = ($giaHienTai > 0 && ($priceCalc === null || !empty($priceCalc['ok'])));
+$hasValidPrice   = (!$isRefRoomCard && $giaHienTai > 0 && ($priceCalc === null || !empty($priceCalc['ok'])));
 $tongTienPhongRC = (float)($phong['Tong_Tien_Phong'] ?? 0);
 $soDemRC         = (int)($phong['So_Dem_Luu_Tru'] ?? 1);
-$isRoomAvailable = ($phongConTrong > 0 && $phongConTrong >= $effectiveReqRooms && $minRoomsSelect <= 5 && $hasValidPrice);
+$isRoomAvailable = (!$isRefRoomCard && $phongConTrong > 0 && $phongConTrong >= $effectiveReqRooms && $minRoomsSelect <= 5 && $hasValidPrice);
 $maxRoomsSelect  = $isRoomAvailable ? min(5, $phongConTrong) : 0;
 $selectedRooms   = $isRoomAvailable ? min(max($requestedRooms, $minRoomsSelect), $maxRoomsSelect) : 0;
 $roomCardId      = 'rc_' . $phong['Ma_Loai_Phong'];
@@ -73,22 +79,20 @@ $baseBookingUrl = BASE_URL . 'dat-phong.php?' . http_build_query($baseBookingPar
         <?php endif; ?>
 
         <div class="room-image-wrap bo-media-4x3">
-            <img src="<?= e($anhPhong) ?>" alt="<?= e($phong['Ten_Loai_Phong']) ?>" loading="lazy">
+            <img src="<?= e($anhPhong) ?>" alt="<?= e($phong['Ten_Loai_Phong']) ?>" loading="lazy" decoding="async">
         </div>
+        <?php if ($roomImgNoteRC !== ''): ?>
+        <span class="bo-media-illus-note"><?= e($roomImgNoteRC) ?></span>
+        <?php endif; ?>
 
         <div class="room-features">
             <?php if (!empty($phong['Dien_Tich_M2'])): ?>
-            <span class="rf-item"><i class="fa-solid fa-expand"></i> <?= (int)$phong['Dien_Tich_M2'] ?>m²</span>
+            <span class="rf-item"><i class="fa-solid fa-expand" aria-hidden="true"></i> <?= (int)$phong['Dien_Tich_M2'] ?>m²</span>
             <?php endif; ?>
             <?php if (!empty($phong['Loai_Giuong'])): ?>
-            <span class="rf-item"><i class="fa-solid fa-bed"></i> <?= e($phong['Loai_Giuong']) ?></span>
+            <span class="rf-item"><i class="fa-solid fa-bed" aria-hidden="true"></i> <?= e($phong['Loai_Giuong']) ?></span>
             <?php endif; ?>
-            <?php if ($soNguoi > 0): ?>
-            <span class="rf-item"><i class="fa-solid fa-user"></i> <?= $soNguoi ?> người lớn</span>
-            <?php endif; ?>
-            <?php if (!empty($phong['So_Tre_Em_Toi_Da'])): ?>
-            <span class="rf-item"><i class="fa-solid fa-child"></i> <?= (int)$phong['So_Tre_Em_Toi_Da'] ?> trẻ em</span>
-            <?php endif; ?>
+            <span class="rf-item"><i class="fa-solid fa-user-group" aria-hidden="true"></i> <?= e($roomCapLabelVi) ?></span>
             <?php foreach (array_slice($tnPhong ?? [], 0, 3) as $tn): ?>
             <span class="rf-item">
                 <i class="<?= !empty($tn['Icon']) ? e($tn['Icon']) : 'fa-solid fa-check' ?>"></i>
@@ -133,10 +137,14 @@ $baseBookingUrl = BASE_URL . 'dat-phong.php?' . http_build_query($baseBookingPar
                     </td>
                     <td style="text-align:center;vertical-align:middle">
                         <div class="room-opt-guests">
+                            <?php if ($soNguoi > 0): ?>
                             <?php for ($g = 0; $g < min($soNguoi, 3); $g++): ?>
-                            <i class="fa-solid fa-user" style="font-size:11px;color:#64748b" aria-hidden="true"></i>
+                            <i class="fa-solid fa-user" style="font-size:11px;color:#475569" aria-hidden="true"></i>
                             <?php endfor; ?>
                             <span><?= $soNguoi ?></span>
+                            <?php else: ?>
+                            <span style="font-size:11.5px;color:#475569"><?= e($roomCapLabelVi) ?></span>
+                            <?php endif; ?>
                         </div>
                     </td>
                     <td class="room-opt-price">
@@ -151,8 +159,13 @@ $baseBookingUrl = BASE_URL . 'dat-phong.php?' . http_build_query($baseBookingPar
                             <span class="price-note">/ phòng / đêm (chưa gồm thuế &amp; phí)</span>
                             <?php endif; ?>
                         </div>
+                        <?php elseif ($refPriceVndRC > 0): ?>
+                        <div class="room-price-box">
+                            <span class="current-price bo-tabular" style="font-size:13.5px">Giá tham khảo: <?= formatPrice($refPriceVndRC) ?>/đêm (website chính thức)</span>
+                            <span class="price-note">Chưa mở đặt trực tuyến</span>
+                        </div>
                         <?php else: ?>
-                        <span class="price-contact" style="color:var(--bo-text-muted,#64748B);font-size:12px">Chưa có giá cho ngày đã chọn</span>
+                        <span class="price-contact" style="color:var(--bo-text-secondary,#475569);font-size:12px"><?= $isRefRoomCard ? 'Chưa mở đặt trực tuyến' : 'Chưa có giá cho ngày đã chọn' ?></span>
                         <?php endif; ?>
                     </td>
                     <td style="text-align:center;vertical-align:middle">

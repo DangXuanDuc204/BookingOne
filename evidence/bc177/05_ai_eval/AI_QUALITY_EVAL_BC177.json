@@ -1,0 +1,3112 @@
+{
+  "evaluation_id": "BC177_AI_QUALITY_EVAL_23_SCENARIOS",
+  "generated_at": "2026-12-07T16:27:24+07:00",
+  "benchmark_type": "domain_rule_specification_benchmark (agent_authored)",
+  "benchmark_file": "BookingOne_AI/tests/bc177_domain_rule_benchmark.json",
+  "solver_name_vi": "Thuật toán tối ưu tổ hợp phòng",
+  "is_ml_prediction": false,
+  "academic_honesty_disclaimer": "Objective hard-constraint compliance (0.0% violation across 10 dimensions, live GIA_PHONG price parity, Governance v2.3 real-photo forensic purity, and bookable-vs-tham_khao separation) is reported separately from ranking metrics (Precision@K, NDCG@K, MRR). Ranking grades come from `bc177_domain_rule_benchmark.json`, explicitly labeled `domain_rule_specification_benchmark (agent_authored)` — NOT independent external human annotators and NOT production click/booking logs. The multi-room allocator is a deterministic combinatorial algorithm ('Thuật toán tối ưu tổ hợp phòng'), not Machine Learning. VNĐ ML price prediction remains strictly CHUA_DU_DU_LIEU (is_ml_prediction=false).",
+  "live_catalog_snapshot_bc177": {
+    "total_loai_phong": 1126,
+    "null_adult_capacity_tham_khao_rooms": 431,
+    "tham_khao_rooms_total": 901,
+    "public_roomed_hotels": 230,
+    "empty_directory_reference_hotels": 66,
+    "remaining_estimated_coord_roomed_hotels": 11,
+    "structured_bed_rows": 1304,
+    "verified_landmarks": 41,
+    "has_bc177_image_forensics": true
+  },
+  "summary": {
+    "scenarios_total": 23,
+    "scenarios_passed": 23,
+    "all_scenarios_passed": true,
+    "bucket_pass_summary": {
+      "bucket_1_live_bookable_qa": {
+        "total": 13,
+        "passed": 13,
+        "scenario_ids": [
+          "S01",
+          "S02",
+          "S03",
+          "S04",
+          "S05",
+          "S06",
+          "S07",
+          "S08",
+          "S09",
+          "S10",
+          "S11",
+          "S13",
+          "S16"
+        ]
+      },
+      "bucket_2_controlled_fixtures_and_guards": {
+        "total": 4,
+        "passed": 4,
+        "scenario_ids": [
+          "S12",
+          "S14",
+          "S15",
+          "S17"
+        ]
+      },
+      "bucket_3_six_region_expanded_catalog": {
+        "total": 6,
+        "passed": 6,
+        "scenario_ids": [
+          "S18",
+          "S19",
+          "S20",
+          "S21",
+          "S22",
+          "S23"
+        ]
+      }
+    },
+    "total_recommended_items_audited": 235,
+    "all_hard_constraint_violations_zero_pct": true,
+    "live_gia_phong_price_parity_checked": 79,
+    "live_gia_phong_price_parity_mismatches": 0,
+    "live_gia_phong_price_parity_pass": true,
+    "real_photo_forensic_audited_count": 544,
+    "non_real_photo_violations": 0,
+    "real_photo_forensic_purity_pass": true,
+    "real_photo_forensic_class_breakdown": {
+      "REAL_GENERIC_ROOM_PHOTO": 409,
+      "REAL_ROOM_PHOTO": 98,
+      "REAL_GENERIC_HOTEL_PHOTO": 30,
+      "REAL_PROPERTY_PHOTO": 7
+    },
+    "tham_khao_bookable_leaks": 0,
+    "tham_khao_separation_pass": true,
+    "determinism_3x_identical_scenarios": "23/23",
+    "determinism_stability_pct": 100.0,
+    "domain_rule_benchmark_precision_at_3": 0.9091,
+    "domain_rule_benchmark_precision_at_3_adaptive": 0.9394,
+    "domain_rule_benchmark_ndcg_at_3": 0.9344,
+    "domain_rule_benchmark_ndcg_at_5": 0.9435,
+    "domain_rule_benchmark_mrr": 1.0,
+    "latency_p50_ms": 24.44,
+    "latency_p95_ms": 43.99,
+    "vnd_ml_and_w2_ai_01_pass": true
+  },
+  "hard_constraint_violation_rates_pct": {
+    "capacity_violation_rate_pct": 0.0,
+    "room_count_violation_rate_pct": 0.0,
+    "bed_constraint_violation_rate_required_mode_pct": 0.0,
+    "strict_budget_violation_rate_pct": 0.0,
+    "inventory_and_late_checkout_96_violation_rate_pct": 0.0,
+    "property_type_violation_rate_pct": 0.0,
+    "radius_and_estimated_coord_violation_rate_pct": 0.0,
+    "hidden_demo_leak_rate_pct": 0.0,
+    "technical_jargon_leak_rate_pct": 0.0,
+    "service_availability_violation_rate_pct": 0.0
+  },
+  "hard_constraint_raw_counts": {
+    "total_items_audited": 235,
+    "capacity_violations": 0,
+    "room_count_violations": 0,
+    "bed_required_violations": 0,
+    "strict_budget_violations": 0,
+    "inventory_96_violations": 0,
+    "property_type_violations": 0,
+    "radius_est_coord_violations": 0,
+    "hidden_demo_leaks": 0,
+    "jargon_leaks": 0,
+    "service_availability_violations": 0,
+    "price_parity_checked": 79,
+    "price_parity_mismatches": 0,
+    "photos_audited": 544,
+    "non_real_photo_violations": 0,
+    "tham_khao_bookable_leaks": 0
+  },
+  "four_way_baseline_comparison_overall": {
+    "bc177_bed_aware_multi_room_hybrid": {
+      "ranked_scenarios_count": 22,
+      "mean_precision_at_3": 0.9091,
+      "mean_precision_at_3_adaptive": 0.9394,
+      "mean_precision_at_5": 0.7909,
+      "mean_precision_at_5_adaptive": 0.8833,
+      "mean_ndcg_at_3": 0.9344,
+      "mean_ndcg_at_5": 0.9435,
+      "mean_mrr": 1.0
+    },
+    "baseline_1_price_only": {
+      "ranked_scenarios_count": 22,
+      "mean_precision_at_3": 0.803,
+      "mean_precision_at_3_adaptive": 0.8333,
+      "mean_precision_at_5": 0.7091,
+      "mean_precision_at_5_adaptive": 0.8015,
+      "mean_ndcg_at_3": 0.8329,
+      "mean_ndcg_at_5": 0.8592,
+      "mean_mrr": 0.9409
+    },
+    "baseline_2_distance_only": {
+      "ranked_scenarios_count": 22,
+      "mean_precision_at_3": 0.8333,
+      "mean_precision_at_3_adaptive": 0.8636,
+      "mean_precision_at_5": 0.7455,
+      "mean_precision_at_5_adaptive": 0.8379,
+      "mean_ndcg_at_3": 0.8972,
+      "mean_ndcg_at_5": 0.9094,
+      "mean_mrr": 0.9636
+    },
+    "baseline_3_legacy_bc175_hybrid": {
+      "ranked_scenarios_count": 22,
+      "mean_precision_at_3": 0.5,
+      "mean_precision_at_3_adaptive": 0.5606,
+      "mean_precision_at_5": 0.4,
+      "mean_precision_at_5_adaptive": 0.5152,
+      "mean_ndcg_at_3": 0.5628,
+      "mean_ndcg_at_5": 0.5681,
+      "mean_mrr": 0.6315
+    }
+  },
+  "stratified_bucket_baseline_comparison": {
+    "bucket_1_live_bookable_qa": {
+      "bc177_bed_aware_multi_room_hybrid": {
+        "ranked_scenarios_count": 12,
+        "mean_precision_at_3": 0.8611,
+        "mean_precision_at_3_adaptive": 0.8889,
+        "mean_precision_at_5": 0.6833,
+        "mean_precision_at_5_adaptive": 0.8028,
+        "mean_ndcg_at_3": 0.9273,
+        "mean_ndcg_at_5": 0.9495,
+        "mean_mrr": 1.0
+      },
+      "baseline_1_price_only": {
+        "ranked_scenarios_count": 12,
+        "mean_precision_at_3": 0.8334,
+        "mean_precision_at_3_adaptive": 0.8611,
+        "mean_precision_at_5": 0.6667,
+        "mean_precision_at_5_adaptive": 0.7861,
+        "mean_ndcg_at_3": 0.9023,
+        "mean_ndcg_at_5": 0.9222,
+        "mean_mrr": 1.0
+      },
+      "baseline_2_distance_only": {
+        "ranked_scenarios_count": 12,
+        "mean_precision_at_3": 0.8056,
+        "mean_precision_at_3_adaptive": 0.8333,
+        "mean_precision_at_5": 0.65,
+        "mean_precision_at_5_adaptive": 0.7694,
+        "mean_ndcg_at_3": 0.8778,
+        "mean_ndcg_at_5": 0.8931,
+        "mean_mrr": 1.0
+      },
+      "baseline_3_legacy_bc175_hybrid": {
+        "ranked_scenarios_count": 12,
+        "mean_precision_at_3": 0.7222,
+        "mean_precision_at_3_adaptive": 0.7778,
+        "mean_precision_at_5": 0.55,
+        "mean_precision_at_5_adaptive": 0.6945,
+        "mean_ndcg_at_3": 0.7844,
+        "mean_ndcg_at_5": 0.7714,
+        "mean_mrr": 0.875
+      }
+    },
+    "bucket_2_controlled_fixtures_and_guards": {
+      "bc177_bed_aware_multi_room_hybrid": {
+        "ranked_scenarios_count": 4,
+        "mean_precision_at_3": 0.9167,
+        "mean_precision_at_3_adaptive": 1.0,
+        "mean_precision_at_5": 0.8,
+        "mean_precision_at_5_adaptive": 0.95,
+        "mean_ndcg_at_3": 0.8571,
+        "mean_ndcg_at_5": 0.8404,
+        "mean_mrr": 1.0
+      },
+      "baseline_1_price_only": {
+        "ranked_scenarios_count": 4,
+        "mean_precision_at_3": 0.5,
+        "mean_precision_at_3_adaptive": 0.5834,
+        "mean_precision_at_5": 0.45,
+        "mean_precision_at_5_adaptive": 0.6,
+        "mean_ndcg_at_3": 0.5469,
+        "mean_ndcg_at_5": 0.5869,
+        "mean_mrr": 0.675
+      },
+      "baseline_2_distance_only": {
+        "ranked_scenarios_count": 4,
+        "mean_precision_at_3": 0.6667,
+        "mean_precision_at_3_adaptive": 0.75,
+        "mean_precision_at_5": 0.65,
+        "mean_precision_at_5_adaptive": 0.8,
+        "mean_ndcg_at_3": 0.8013,
+        "mean_ndcg_at_5": 0.8225,
+        "mean_mrr": 0.8
+      },
+      "baseline_3_legacy_bc175_hybrid": {
+        "ranked_scenarios_count": 4,
+        "mean_precision_at_3": 0.1666,
+        "mean_precision_at_3_adaptive": 0.3333,
+        "mean_precision_at_5": 0.1,
+        "mean_precision_at_5_adaptive": 0.3,
+        "mean_ndcg_at_3": 0.259,
+        "mean_ndcg_at_5": 0.2575,
+        "mean_mrr": 0.3333
+      }
+    },
+    "bucket_3_six_region_expanded_catalog": {
+      "bc177_bed_aware_multi_room_hybrid": {
+        "ranked_scenarios_count": 6,
+        "mean_precision_at_3": 1.0,
+        "mean_precision_at_3_adaptive": 1.0,
+        "mean_precision_at_5": 1.0,
+        "mean_precision_at_5_adaptive": 1.0,
+        "mean_ndcg_at_3": 1.0,
+        "mean_ndcg_at_5": 1.0,
+        "mean_mrr": 1.0
+      },
+      "baseline_1_price_only": {
+        "ranked_scenarios_count": 6,
+        "mean_precision_at_3": 0.9445,
+        "mean_precision_at_3_adaptive": 0.9445,
+        "mean_precision_at_5": 0.9667,
+        "mean_precision_at_5_adaptive": 0.9667,
+        "mean_ndcg_at_3": 0.8848,
+        "mean_ndcg_at_5": 0.9146,
+        "mean_mrr": 1.0
+      },
+      "baseline_2_distance_only": {
+        "ranked_scenarios_count": 6,
+        "mean_precision_at_3": 1.0,
+        "mean_precision_at_3_adaptive": 1.0,
+        "mean_precision_at_5": 1.0,
+        "mean_precision_at_5_adaptive": 1.0,
+        "mean_ndcg_at_3": 1.0,
+        "mean_ndcg_at_5": 1.0,
+        "mean_mrr": 1.0
+      },
+      "baseline_3_legacy_bc175_hybrid": {
+        "ranked_scenarios_count": 6,
+        "mean_precision_at_3": 0.2778,
+        "mean_precision_at_3_adaptive": 0.2778,
+        "mean_precision_at_5": 0.3,
+        "mean_precision_at_5_adaptive": 0.3,
+        "mean_ndcg_at_3": 0.3222,
+        "mean_ndcg_at_5": 0.3686,
+        "mean_mrr": 0.3431
+      }
+    },
+    "bucket_a_s01_s17": {
+      "bc177_bed_aware_multi_room_hybrid": {
+        "ranked_scenarios_count": 16,
+        "mean_precision_at_3": 0.875,
+        "mean_precision_at_3_adaptive": 0.9167,
+        "mean_precision_at_5": 0.7125,
+        "mean_precision_at_5_adaptive": 0.8396,
+        "mean_ndcg_at_3": 0.9098,
+        "mean_ndcg_at_5": 0.9223,
+        "mean_mrr": 1.0
+      },
+      "baseline_1_price_only": {
+        "ranked_scenarios_count": 16,
+        "mean_precision_at_3": 0.75,
+        "mean_precision_at_3_adaptive": 0.7917,
+        "mean_precision_at_5": 0.6125,
+        "mean_precision_at_5_adaptive": 0.7396,
+        "mean_ndcg_at_3": 0.8135,
+        "mean_ndcg_at_5": 0.8384,
+        "mean_mrr": 0.9187
+      },
+      "baseline_2_distance_only": {
+        "ranked_scenarios_count": 16,
+        "mean_precision_at_3": 0.7708,
+        "mean_precision_at_3_adaptive": 0.8125,
+        "mean_precision_at_5": 0.65,
+        "mean_precision_at_5_adaptive": 0.7771,
+        "mean_ndcg_at_3": 0.8587,
+        "mean_ndcg_at_5": 0.8754,
+        "mean_mrr": 0.95
+      },
+      "baseline_3_legacy_bc175_hybrid": {
+        "ranked_scenarios_count": 16,
+        "mean_precision_at_3": 0.5833,
+        "mean_precision_at_3_adaptive": 0.6667,
+        "mean_precision_at_5": 0.4375,
+        "mean_precision_at_5_adaptive": 0.5958,
+        "mean_ndcg_at_3": 0.6531,
+        "mean_ndcg_at_5": 0.6429,
+        "mean_mrr": 0.7396
+      }
+    },
+    "bucket_b_6region_s18_s23": {
+      "bc177_bed_aware_multi_room_hybrid": {
+        "ranked_scenarios_count": 6,
+        "mean_precision_at_3": 1.0,
+        "mean_precision_at_3_adaptive": 1.0,
+        "mean_precision_at_5": 1.0,
+        "mean_precision_at_5_adaptive": 1.0,
+        "mean_ndcg_at_3": 1.0,
+        "mean_ndcg_at_5": 1.0,
+        "mean_mrr": 1.0
+      },
+      "baseline_1_price_only": {
+        "ranked_scenarios_count": 6,
+        "mean_precision_at_3": 0.9445,
+        "mean_precision_at_3_adaptive": 0.9445,
+        "mean_precision_at_5": 0.9667,
+        "mean_precision_at_5_adaptive": 0.9667,
+        "mean_ndcg_at_3": 0.8848,
+        "mean_ndcg_at_5": 0.9146,
+        "mean_mrr": 1.0
+      },
+      "baseline_2_distance_only": {
+        "ranked_scenarios_count": 6,
+        "mean_precision_at_3": 1.0,
+        "mean_precision_at_3_adaptive": 1.0,
+        "mean_precision_at_5": 1.0,
+        "mean_precision_at_5_adaptive": 1.0,
+        "mean_ndcg_at_3": 1.0,
+        "mean_ndcg_at_5": 1.0,
+        "mean_mrr": 1.0
+      },
+      "baseline_3_legacy_bc175_hybrid": {
+        "ranked_scenarios_count": 6,
+        "mean_precision_at_3": 0.2778,
+        "mean_precision_at_3_adaptive": 0.2778,
+        "mean_precision_at_5": 0.3,
+        "mean_precision_at_5_adaptive": 0.3,
+        "mean_ndcg_at_3": 0.3222,
+        "mean_ndcg_at_5": 0.3686,
+        "mean_mrr": 0.3431
+      }
+    }
+  },
+  "vnd_ml_status_and_w2_ai_01_dry_run": {
+    "vnd_ml_readiness": "CHUA_DU_DU_LIEU",
+    "is_ml_prediction": false,
+    "consented_partner_market_rows_live": 0,
+    "verified_commercial_paid_rows": 0,
+    "w2_ai_01_valid_csv_file_dry_run": {
+      "valid": true,
+      "dry_run": true,
+      "is_ml_prediction": false,
+      "total_rows": 1,
+      "valid_rows": 1,
+      "invalid_rows": 0,
+      "missing_columns": [],
+      "errors": []
+    },
+    "w2_ai_01_invalid_rows_rejected": {
+      "valid": false,
+      "dry_run": true,
+      "is_ml_prediction": false,
+      "total_rows": 1,
+      "valid_rows": 0,
+      "invalid_rows": 1,
+      "missing_columns": [],
+      "errors": [
+        "Dòng 1: Ma_Khach_San phải là số nguyên dương; Ma_Loai_Phong phải là số nguyên dương hoặc để trống; Ngay_Ap_Dung phải có định dạng YYYY-MM-DD hợp lệ; Mua_Vu không hợp lệ (fake_season); Gia_Niem_Yet_VND phải > 0; Gia_Thuc_Te_VND phải > 0; Nguon_Du_Lieu không hợp lệ (unconsented_scrape); Ma_Ho_So_Dong_Y bắt buộc khác rỗng (chứng từ đồng ý của đối tác)"
+      ]
+    },
+    "passed": true
+  },
+  "latency_benchmark_100_calls": {
+    "iterations": 100,
+    "p50_ms": 24.44,
+    "p95_ms": 43.99,
+    "p99_ms": 57.41,
+    "mean_ms": 25.28,
+    "max_ms": 87.45,
+    "target_p95_lt_100ms_pass": true
+  },
+  "determinism_3x_audit": [
+    {
+      "scenario_id": "S01",
+      "bucket": "bucket_1_live_bookable_qa",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:1",
+        "lp:605",
+        "lp:2"
+      ]
+    },
+    {
+      "scenario_id": "S02",
+      "bucket": "bucket_1_live_bookable_qa",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:2",
+        "lp:5",
+        "lp:4"
+      ]
+    },
+    {
+      "scenario_id": "S03",
+      "bucket": "bucket_1_live_bookable_qa",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:1",
+        "lp:2",
+        "lp:608"
+      ]
+    },
+    {
+      "scenario_id": "S04",
+      "bucket": "bucket_1_live_bookable_qa",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:607",
+        "lp:609",
+        "lp:3"
+      ]
+    },
+    {
+      "scenario_id": "S05",
+      "bucket": "bucket_1_live_bookable_qa",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:607",
+        "lp:609",
+        "lp:608"
+      ]
+    },
+    {
+      "scenario_id": "S06",
+      "bucket": "bucket_1_live_bookable_qa",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "combo:2=2",
+        "combo:2=1,606=1",
+        "combo:606=2"
+      ]
+    },
+    {
+      "scenario_id": "S07",
+      "bucket": "bucket_1_live_bookable_qa",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "combo:1=2",
+        "combo:1=1,2=1",
+        "combo:2=2"
+      ]
+    },
+    {
+      "scenario_id": "S08",
+      "bucket": "bucket_1_live_bookable_qa",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "combo:2=3",
+        "combo:605=2,607=1",
+        "combo:2=1,605=1,606=1"
+      ]
+    },
+    {
+      "scenario_id": "S09",
+      "bucket": "bucket_1_live_bookable_qa",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:3",
+        "lp:1",
+        "lp:605"
+      ]
+    },
+    {
+      "scenario_id": "S10",
+      "bucket": "bucket_1_live_bookable_qa",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "combo:1=2",
+        "combo:1=1,2=1"
+      ]
+    },
+    {
+      "scenario_id": "S11",
+      "bucket": "bucket_1_live_bookable_qa",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:1",
+        "lp:2",
+        "lp:606"
+      ]
+    },
+    {
+      "scenario_id": "S12",
+      "bucket": "bucket_2_controlled_fixtures_and_guards",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "combo:353=2",
+        "combo:351=1,353=1",
+        "combo:352=1,353=1"
+      ]
+    },
+    {
+      "scenario_id": "S13",
+      "bucket": "bucket_1_live_bookable_qa",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:5",
+        "lp:6",
+        "lp:610"
+      ]
+    },
+    {
+      "scenario_id": "S14",
+      "bucket": "bucket_2_controlled_fixtures_and_guards",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:735",
+        "lp:736",
+        "lp:734"
+      ]
+    },
+    {
+      "scenario_id": "S15",
+      "bucket": "bucket_2_controlled_fixtures_and_guards",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "combo:1=1,2=1",
+        "combo:2=2"
+      ]
+    },
+    {
+      "scenario_id": "S16",
+      "bucket": "bucket_1_live_bookable_qa",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": []
+    },
+    {
+      "scenario_id": "S17",
+      "bucket": "bucket_2_controlled_fixtures_and_guards",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:5",
+        "lp:609",
+        "lp:3"
+      ]
+    },
+    {
+      "scenario_id": "S18",
+      "bucket": "bucket_3_six_region_expanded_catalog",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:170",
+        "lp:171",
+        "lp:169"
+      ]
+    },
+    {
+      "scenario_id": "S19",
+      "bucket": "bucket_3_six_region_expanded_catalog",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:735",
+        "lp:736",
+        "lp:734"
+      ]
+    },
+    {
+      "scenario_id": "S20",
+      "bucket": "bucket_3_six_region_expanded_catalog",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:192",
+        "lp:193",
+        "lp:585"
+      ]
+    },
+    {
+      "scenario_id": "S21",
+      "bucket": "bucket_3_six_region_expanded_catalog",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:164",
+        "lp:165",
+        "lp:166"
+      ]
+    },
+    {
+      "scenario_id": "S22",
+      "bucket": "bucket_3_six_region_expanded_catalog",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:354",
+        "lp:353",
+        "lp:351"
+      ]
+    },
+    {
+      "scenario_id": "S23",
+      "bucket": "bucket_3_six_region_expanded_catalog",
+      "runs": 3,
+      "identical": true,
+      "top_3_keys": [
+        "lp:151",
+        "lp:152",
+        "lp:1114"
+      ]
+    }
+  ],
+  "companion_checks": {
+    "S06_heterogeneous_4a_2r_hcm": {
+      "passed": true,
+      "keys": [
+        "combo:1=1,2=1",
+        "combo:2=2",
+        "combo:605=1,606=1",
+        "combo:3=2",
+        "combo:3=1,608=1",
+        "combo:608=2"
+      ]
+    },
+    "S08_4a2c_2r_and_10a_5r": {
+      "4a2c_count": 10,
+      "4a2c_violations": 0,
+      "10a_5r_count": 5,
+      "passed": true
+    },
+    "S10_below_floor_counterfactual": {
+      "passed": true
+    },
+    "S11_all_6_region_landmarks": {
+      "passed": true,
+      "landmarks": [
+        {
+          "query": "Khách sạn gần Đại Nam",
+          "slug": "khu-du-lich-dai-nam",
+          "count": 10,
+          "passed": true
+        },
+        {
+          "query": "gần Chợ Bến Thành",
+          "slug": "cho-ben-thanh",
+          "count": 10,
+          "passed": true
+        },
+        {
+          "query": "gần Bãi Sau Vũng Tàu",
+          "slug": "bai-sau-thuy-van",
+          "count": 10,
+          "passed": true
+        },
+        {
+          "query": "gần Biển Mỹ Khê",
+          "slug": "bien-my-khe",
+          "count": 10,
+          "passed": true
+        },
+        {
+          "query": "gần chợ Đà Lạt",
+          "slug": "cho-da-lat",
+          "count": 10,
+          "passed": true
+        },
+        {
+          "query": "gần Hồ Hoàn Kiếm",
+          "slug": "ho-hoan-kiem",
+          "count": 10,
+          "passed": true
+        }
+      ]
+    },
+    "S12_dalat_null_child_and_1r_guard": {
+      "no_ks298_leak": true,
+      "strict_1r_valid_or_honest_zero": true,
+      "passed": true
+    },
+    "S13_homestay_villa_strict_separation": {
+      "passed": true
+    },
+    "S15_sold_out_and_96_switch_and_live_427": {
+      "sold_out_empty": true,
+      "fixture_96_switched_to_1x1_1x2": true,
+      "live_lp3_2026_12_17_parity": true,
+      "passed": true
+    },
+    "S17_price_stock_drift_and_soft_king": {
+      "pre_drift_count": 2,
+      "post_drift_lp1_available": false,
+      "post_drift_overbudget_count": 0,
+      "soft_king_top1_is_king": true,
+      "soft_king_kept_all_11": true,
+      "passed": true
+    },
+    "S18_hcm_d1_bookable_separation": {
+      "passed": true,
+      "bookable_hotels": [
+        1,
+        2
+      ],
+      "zero_tham_khao_bookable": true,
+      "expanded_new167_present": true
+    },
+    "S19_binh_duong_zero_fake_bookable": {
+      "passed": true,
+      "binh_duong_bookable_zero": true,
+      "distinct_hotels": 14,
+      "has_expanded_official_rooms": true
+    },
+    "S20_vung_tau_ho_tram_resort_separation": {
+      "passed": true,
+      "vung_tau_resort_bookable_zero": true,
+      "distinct_resorts": 9,
+      "expanded_new167_present": true
+    },
+    "S21_hanoi_hoan_kiem_bookable_separation": {
+      "passed": true,
+      "bookable_hotels": [
+        3
+      ],
+      "only_ks3_bookable": true,
+      "expanded_new167_present": true
+    },
+    "S22_dalat_family_homestay_separation": {
+      "passed": true,
+      "dalat_ref_homestays": 6,
+      "dalat_bookable_homestay_zero": true,
+      "expanded_new167_present": true
+    },
+    "S23_danang_my_khe_resort_separation": {
+      "passed": true,
+      "bookable_hotels": [
+        4
+      ],
+      "only_ks4_bookable": true,
+      "expanded_new167_present": true
+    }
+  },
+  "scenarios": [
+    {
+      "id": "S01",
+      "bucket": "bucket_1_live_bookable_qa",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "Solo traveler (1A / 1R, TP. Hồ Chí Minh)",
+      "category": "single_room_occupancy",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 174.23,
+      "deterministic_3_of_3": true,
+      "returned_count": 7,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 7,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 7,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 7,
+        "price_parity_mismatches": 0,
+        "photos_audited": 14,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 14
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 7,
+        "top_5_keys": [
+          "lp:1",
+          "lp:605",
+          "lp:2",
+          "lp:606",
+          "lp:607"
+        ],
+        "top_5_grades": [
+          3,
+          3,
+          2,
+          1,
+          1
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.6,
+          "precision_at_5_adaptive": 0.6,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.6,
+          "precision_at_5_adaptive": 0.6,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.6,
+          "precision_at_5_adaptive": 0.6,
+          "ndcg_at_3": 0.9595,
+          "ndcg_at_5": 0.9619,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.6,
+          "precision_at_5_adaptive": 0.6,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        }
+      },
+      "extra_notes": {}
+    },
+    {
+      "id": "S02",
+      "bucket": "bucket_1_live_bookable_qa",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "Couple wanting Double/King bed (2A / 1R, bed_mode=required)",
+      "category": "bed_hard_constraint",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 173.99,
+      "deterministic_3_of_3": true,
+      "returned_count": 10,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 10,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 10,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 10,
+        "price_parity_mismatches": 0,
+        "photos_audited": 20,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 20
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 10,
+        "top_5_keys": [
+          "lp:2",
+          "lp:5",
+          "lp:4",
+          "lp:606",
+          "lp:607"
+        ],
+        "top_5_grades": [
+          3,
+          3,
+          3,
+          1,
+          1
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.6,
+          "precision_at_5_adaptive": 0.6,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 0.9059,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.6,
+          "precision_at_5_adaptive": 0.6,
+          "ndcg_at_3": 0.7989,
+          "ndcg_at_5": 0.8819,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 0.3333,
+          "precision_at_3_adaptive": 0.3333,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.4,
+          "ndcg_at_3": 0.5451,
+          "ndcg_at_5": 0.5648,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.6,
+          "precision_at_5_adaptive": 0.6,
+          "ndcg_at_3": 0.5307,
+          "ndcg_at_5": 0.6516,
+          "mrr": 0.5
+        }
+      },
+      "extra_notes": {}
+    },
+    {
+      "id": "S03",
+      "bucket": "bucket_1_live_bookable_qa",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "2 friends wanting Twin beds (2A / 1R, bed_mode=required)",
+      "category": "bed_hard_constraint",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 194.68,
+      "deterministic_3_of_3": true,
+      "returned_count": 3,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 3,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 3,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 3,
+        "price_parity_mismatches": 0,
+        "photos_audited": 6,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 6
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 3,
+        "top_5_keys": [
+          "lp:1",
+          "lp:2",
+          "lp:608"
+        ],
+        "top_5_grades": [
+          3,
+          2,
+          1
+        ],
+        "bc177": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.6667,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.6667,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.6667,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.4,
+          "ndcg_at_3": 0.9468,
+          "ndcg_at_5": 0.9468,
+          "mrr": 1.0
+        }
+      },
+      "extra_notes": {}
+    },
+    {
+      "id": "S04",
+      "bucket": "bucket_1_live_bookable_qa",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "Family 2A + 2C in 1 room (family bed_mode=required)",
+      "category": "family_occupancy_and_null_child_guard",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 182.14,
+      "deterministic_3_of_3": true,
+      "returned_count": 6,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 6,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 6,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 6,
+        "price_parity_mismatches": 0,
+        "photos_audited": 12,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 12
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 6,
+        "top_5_keys": [
+          "lp:607",
+          "lp:609",
+          "lp:3",
+          "lp:6",
+          "lp:608"
+        ],
+        "top_5_grades": [
+          3,
+          3,
+          2,
+          2,
+          3
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.8659,
+          "ndcg_at_5": 0.8861,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.8659,
+          "ndcg_at_5": 0.8861,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.8308,
+          "ndcg_at_5": 0.8678,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.8659,
+          "ndcg_at_5": 0.8861,
+          "mrr": 1.0
+        }
+      },
+      "extra_notes": {
+        "null_child_2a_10c_rejected": true
+      }
+    },
+    {
+      "id": "S05",
+      "bucket": "bucket_1_live_bookable_qa",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "4A / 1R CRITICAL single-room quad/family capacity guard",
+      "category": "single_room_capacity_guard",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 178.3,
+      "deterministic_3_of_3": true,
+      "returned_count": 4,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 4,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 4,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 4,
+        "price_parity_mismatches": 0,
+        "photos_audited": 8,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 8
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 4,
+        "top_5_keys": [
+          "lp:607",
+          "lp:609",
+          "lp:608",
+          "lp:610"
+        ],
+        "top_5_grades": [
+          3,
+          2,
+          3,
+          3
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.8,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.8308,
+          "ndcg_at_5": 0.9506,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.8,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.8308,
+          "ndcg_at_5": 0.9506,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.8,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.8659,
+          "ndcg_at_5": 0.9829,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.8,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.8308,
+          "ndcg_at_5": 0.9506,
+          "mrr": 1.0
+        }
+      },
+      "extra_notes": {
+        "single_room_4a_ids": [
+          607,
+          609,
+          608,
+          610
+        ]
+      }
+    },
+    {
+      "id": "S06",
+      "bucket": "bucket_1_live_bookable_qa",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "4A / 2R Double rooms (TP. Hồ Chí Minh, double required)",
+      "category": "multi_room_combo_and_bed",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 208.13,
+      "deterministic_3_of_3": true,
+      "returned_count": 6,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 27,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 6,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 6,
+        "price_parity_mismatches": 0,
+        "photos_audited": 14,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 14
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 6,
+        "top_5_keys": [
+          "combo:2=2",
+          "combo:2=1,606=1",
+          "combo:606=2",
+          "combo:3=2",
+          "combo:3=1,608=1"
+        ],
+        "top_5_grades": [
+          3,
+          2,
+          1,
+          2,
+          1
+        ],
+        "bc177": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.6,
+          "precision_at_5_adaptive": 0.6,
+          "ndcg_at_3": 0.9038,
+          "ndcg_at_5": 0.9172,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.6,
+          "precision_at_5_adaptive": 0.6,
+          "ndcg_at_3": 0.9038,
+          "ndcg_at_5": 0.9172,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.6,
+          "precision_at_5_adaptive": 0.6,
+          "ndcg_at_3": 0.9038,
+          "ndcg_at_5": 0.9172,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.6667,
+          "ndcg_at_3": 0.9038,
+          "ndcg_at_5": 0.7781,
+          "mrr": 1.0
+        }
+      },
+      "extra_notes": {}
+    },
+    {
+      "id": "S07",
+      "bucket": "bucket_1_live_bookable_qa",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "4 friends wanting separate beds (4A / 2R Twin required)",
+      "category": "multi_room_combo_and_bed",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 210.82,
+      "deterministic_3_of_3": true,
+      "returned_count": 4,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 16,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 4,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 4,
+        "price_parity_mismatches": 0,
+        "photos_audited": 9,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 9
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 4,
+        "top_5_keys": [
+          "combo:1=2",
+          "combo:1=1,2=1",
+          "combo:2=2",
+          "combo:608=2"
+        ],
+        "top_5_grades": [
+          3,
+          2,
+          1,
+          1
+        ],
+        "bc177": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.5,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.5,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.5,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.0,
+          "precision_at_3_adaptive": 0.0,
+          "precision_at_5": 0.0,
+          "precision_at_5_adaptive": 0.0,
+          "ndcg_at_3": 0.1065,
+          "ndcg_at_5": 0.1018,
+          "mrr": 0.0
+        }
+      },
+      "extra_notes": {
+        "top_twin_combo": {
+          "1": 2
+        }
+      }
+    },
+    {
+      "id": "S08",
+      "bucket": "bucket_1_live_bookable_qa",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "6 guests multi-room (6A / 3R bookable + 4A+2C/2R guest allocation check)",
+      "category": "multi_room_medium_group",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 220.02,
+      "deterministic_3_of_3": true,
+      "returned_count": 10,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 145,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 10,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 10,
+        "price_parity_mismatches": 0,
+        "photos_audited": 27,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 27
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 10,
+        "top_5_keys": [
+          "combo:2=3",
+          "combo:605=2,607=1",
+          "combo:2=1,605=1,606=1",
+          "combo:4=3",
+          "combo:5=3"
+        ],
+        "top_5_grades": [
+          3,
+          2,
+          2,
+          3,
+          3
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.6967,
+          "ndcg_at_5": 0.7808,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.6967,
+          "ndcg_at_5": 0.7058,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.6967,
+          "ndcg_at_5": 0.6974,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.8,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 0.7853,
+          "mrr": 1.0
+        }
+      },
+      "extra_notes": {}
+    },
+    {
+      "id": "S09",
+      "bucket": "bucket_1_live_bookable_qa",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "Business traveler (1A / 1R HCM, cong_tac, King preferred)",
+      "category": "business_and_soft_bed_preference",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 189.46,
+      "deterministic_3_of_3": true,
+      "returned_count": 7,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 7,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 7,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 7,
+        "price_parity_mismatches": 0,
+        "photos_audited": 14,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 14
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 7,
+        "top_5_keys": [
+          "lp:3",
+          "lp:1",
+          "lp:605",
+          "lp:2",
+          "lp:606"
+        ],
+        "top_5_grades": [
+          3,
+          2,
+          3,
+          3,
+          2
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.8308,
+          "ndcg_at_5": 0.9539,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.8,
+          "precision_at_5_adaptive": 0.8,
+          "ndcg_at_3": 0.7318,
+          "ndcg_at_5": 0.7252,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.8,
+          "precision_at_5_adaptive": 0.8,
+          "ndcg_at_3": 0.7318,
+          "ndcg_at_5": 0.7252,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.8,
+          "precision_at_5_adaptive": 0.8,
+          "ndcg_at_3": 0.7318,
+          "ndcg_at_5": 0.7252,
+          "mrr": 1.0
+        }
+      },
+      "extra_notes": {
+        "soft_preferred_retained_all_7_hcm": true
+      }
+    },
+    {
+      "id": "S10",
+      "bucket": "bucket_1_live_bookable_qa",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "Strict budget cutoff (4A / 2R HCM, budget=900,000 VND/room/night)",
+      "category": "strict_budget_hard_filter",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 197.05,
+      "deterministic_3_of_3": true,
+      "returned_count": 2,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 14,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 2,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 2,
+        "price_parity_mismatches": 0,
+        "photos_audited": 5,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 5
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 2,
+        "top_5_keys": [
+          "combo:1=2",
+          "combo:1=1,2=1"
+        ],
+        "top_5_grades": [
+          3,
+          3
+        ],
+        "bc177": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.3333,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.2,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.6131,
+          "ndcg_at_5": 0.6131,
+          "mrr": 1.0
+        }
+      },
+      "extra_notes": {}
+    },
+    {
+      "id": "S11",
+      "bucket": "bucket_1_live_bookable_qa",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "Near tourist landmark (Chợ Bến Thành bookable + 6-region landmark resolution)",
+      "category": "landmark_proximity_haversine",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 183.11,
+      "deterministic_3_of_3": true,
+      "returned_count": 6,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 6,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": {
+        "applied_radius_km": 3.0,
+        "category": "cho_dem",
+        "city": "TP. Hồ Chí Minh",
+        "code": "HCM_CHO_BEN_THANH",
+        "default_radius_km": 2.0,
+        "distance_disclaimer": "Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ",
+        "distance_method": "Khoảng cách đường chim bay (Haversine)",
+        "landmark_id": 1,
+        "lat": 10.7725301,
+        "lng": 106.6980365,
+        "name": "Chợ Bến Thành",
+        "name_en": "Ben Thanh Market",
+        "osm_ref": "way/39514795",
+        "slug": "cho-ben-thanh",
+        "source": "OpenStreetMap / Wikidata (ODbL)",
+        "tinh_thanh_id": 1,
+        "wikidata_qid": "Q3232879"
+      },
+      "hard_constraint_audit": {
+        "checked_items": 6,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 6,
+        "price_parity_mismatches": 0,
+        "photos_audited": 12,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 12
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 6,
+        "top_5_keys": [
+          "lp:1",
+          "lp:2",
+          "lp:606",
+          "lp:607",
+          "lp:3"
+        ],
+        "top_5_grades": [
+          3,
+          3,
+          2,
+          2,
+          2
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.6,
+          "precision_at_5_adaptive": 0.6,
+          "ndcg_at_3": 0.8839,
+          "ndcg_at_5": 0.8183,
+          "mrr": 1.0
+        }
+      },
+      "extra_notes": {}
+    },
+    {
+      "id": "S12",
+      "bucket": "bucket_2_controlled_fixtures_and_guards",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "Family room Đà Lạt (2A + 2C, auto room solver near Chợ Đà Lạt, NULL child guard)",
+      "category": "family_dalat_auto_combo_and_null_guard",
+      "mode": "reference",
+      "passed": true,
+      "avg_latency_ms": 224.54,
+      "deterministic_3_of_3": true,
+      "returned_count": 10,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 638,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "auto"
+      },
+      "landmark_resolved": {
+        "applied_radius_km": 5.0,
+        "category": "cho_dem",
+        "city": "Đà Lạt",
+        "code": "DL_CHO_DA_LAT",
+        "default_radius_km": 3.0,
+        "distance_disclaimer": "Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ",
+        "distance_method": "Khoảng cách đường chim bay (Haversine)",
+        "landmark_id": 29,
+        "lat": 11.943436,
+        "lng": 108.437178,
+        "name": "Chợ Đà Lạt",
+        "name_en": "Da Lat Market",
+        "osm_ref": "relation/4119185",
+        "slug": "cho-da-lat",
+        "source": "OpenStreetMap / Wikidata (ODbL)",
+        "tinh_thanh_id": 4,
+        "wikidata_qid": "Q10748819"
+      },
+      "hard_constraint_audit": {
+        "checked_items": 10,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 0,
+        "price_parity_mismatches": 0,
+        "photos_audited": 26,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_ROOM_PHOTO": 16,
+          "REAL_GENERIC_ROOM_PHOTO": 10
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 10,
+        "top_5_keys": [
+          "combo:353=2",
+          "combo:351=1,353=1",
+          "combo:352=1,353=1",
+          "combo:153=2",
+          "combo:153=3"
+        ],
+        "top_5_grades": [
+          3,
+          3,
+          3,
+          2,
+          2
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.4,
+          "ndcg_at_3": 0.5189,
+          "ndcg_at_5": 0.4835,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.0,
+          "precision_at_3_adaptive": 0.0,
+          "precision_at_5": 0.0,
+          "precision_at_5_adaptive": 0.0,
+          "ndcg_at_3": 0.205,
+          "ndcg_at_5": 0.2295,
+          "mrr": 0.0
+        }
+      },
+      "extra_notes": {}
+    },
+    {
+      "id": "S13",
+      "bucket": "bucket_1_live_bookable_qa",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "Resort Đà Nẵng (strict property type separation, zero Hotel/demo leaks)",
+      "category": "property_type_hard_filter",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 181.74,
+      "deterministic_3_of_3": true,
+      "returned_count": 3,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 3,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 3,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 3,
+        "price_parity_mismatches": 0,
+        "photos_audited": 6,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 6
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 3,
+        "top_5_keys": [
+          "lp:5",
+          "lp:6",
+          "lp:610"
+        ],
+        "top_5_grades": [
+          3,
+          2,
+          1
+        ],
+        "bc177": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.6667,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.6667,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.6667,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 0.6667,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        }
+      },
+      "extra_notes": {}
+    },
+    {
+      "id": "S14",
+      "bucket": "bucket_2_controlled_fixtures_and_guards",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "Hotel near Đại Nam (Bình Dương, verified OSM <=10km, excludes Căn hộ #392)",
+      "category": "landmark_6region_binh_duong",
+      "mode": "reference",
+      "passed": true,
+      "avg_latency_ms": 182.96,
+      "deterministic_3_of_3": true,
+      "returned_count": 16,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 5,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": {
+        "applied_radius_km": 10.0,
+        "category": "khu_du_lich",
+        "city": "Bình Dương",
+        "code": "BD_KHU_DU_LICH_DAI_NAM",
+        "default_radius_km": 8.0,
+        "distance_disclaimer": "Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ",
+        "distance_method": "Khoảng cách đường chim bay (Haversine)",
+        "landmark_id": 9,
+        "lat": 11.04233,
+        "lng": 106.62911,
+        "name": "Khu du lịch Đại Nam",
+        "name_en": "Dai Nam Van Hien Tourist Area",
+        "osm_ref": "way/147614676",
+        "slug": "khu-du-lich-dai-nam",
+        "source": "OpenStreetMap / Wikidata (ODbL)",
+        "tinh_thanh_id": 77,
+        "wikidata_qid": "Q8079949"
+      },
+      "hard_constraint_audit": {
+        "checked_items": 16,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 0,
+        "price_parity_mismatches": 0,
+        "photos_audited": 47,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 36,
+          "REAL_GENERIC_HOTEL_PHOTO": 10,
+          "REAL_PROPERTY_PHOTO": 1
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 16,
+        "top_5_keys": [
+          "lp:735",
+          "lp:736",
+          "lp:734",
+          "lp:737",
+          "lp:738"
+        ],
+        "top_5_grades": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.4286,
+          "ndcg_at_5": 0.4286,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.8,
+          "precision_at_5_adaptive": 0.8,
+          "ndcg_at_3": 0.4637,
+          "ndcg_at_5": 0.4539,
+          "mrr": 0.5
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.0,
+          "precision_at_3_adaptive": 0.0,
+          "precision_at_5": 0.0,
+          "precision_at_5_adaptive": 0.0,
+          "ndcg_at_3": 0.0,
+          "ndcg_at_5": 0.0,
+          "mrr": 0.0
+        }
+      },
+      "extra_notes": {
+        "dai_nam_verified_hotel_count": 12,
+        "excluded_can_ho_392": true
+      }
+    },
+    {
+      "id": "S15",
+      "bucket": "bucket_2_controlled_fixtures_and_guards",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "Sold out / no stock & #96 late-checkout 2-way combo switch",
+      "category": "inventory_and_late_checkout_96",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 2.67,
+      "deterministic_3_of_3": true,
+      "returned_count": 2,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 8,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 2,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 0,
+        "price_parity_mismatches": 0,
+        "photos_audited": 0,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {},
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 2,
+        "top_5_keys": [
+          "combo:1=1,2=1",
+          "combo:2=2"
+        ],
+        "top_5_grades": [
+          3,
+          2
+        ],
+        "bc177": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.4,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.3333,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.2,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.3374,
+          "ndcg_at_5": 0.3374,
+          "mrr": 1.0
+        }
+      },
+      "extra_notes": {}
+    },
+    {
+      "id": "S16",
+      "bucket": "bucket_1_live_bookable_qa",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "No matching bed (4A / 1R connecting required -> honest zero-match + counterfactuals)",
+      "category": "zero_match_bed_honesty",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 333.84,
+      "deterministic_3_of_3": true,
+      "returned_count": 0,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 0,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 0,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 0,
+        "price_parity_mismatches": 0,
+        "photos_audited": 0,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {},
+        "violation_details": []
+      },
+      "ranking_metrics": null,
+      "extra_notes": {
+        "zero_match_verified": true,
+        "counterfactual_relaxation_verified": true
+      }
+    },
+    {
+      "id": "S17",
+      "bucket": "bucket_2_controlled_fixtures_and_guards",
+      "parent_bucket": "bucket_a_s01_s17",
+      "name": "Price/stock drift after recommendation + soft bed_mode=preferred & determinism",
+      "category": "drift_soft_bed_and_stability",
+      "mode": "bookable",
+      "passed": true,
+      "avg_latency_ms": 221.82,
+      "deterministic_3_of_3": true,
+      "returned_count": 11,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 11,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 11,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 11,
+        "price_parity_mismatches": 0,
+        "photos_audited": 22,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 22
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 11,
+        "top_5_keys": [
+          "lp:5",
+          "lp:609",
+          "lp:3",
+          "lp:1",
+          "lp:6"
+        ],
+        "top_5_grades": [
+          3,
+          2,
+          2,
+          1,
+          2
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 0.8,
+          "precision_at_5_adaptive": 0.8,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 0.9329,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 0.0,
+          "precision_at_3_adaptive": 0.0,
+          "precision_at_5": 0.2,
+          "precision_at_5_adaptive": 0.2,
+          "ndcg_at_3": 0.205,
+          "ndcg_at_5": 0.4102,
+          "mrr": 0.2
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 0.0,
+          "precision_at_3_adaptive": 0.0,
+          "precision_at_5": 0.2,
+          "precision_at_5_adaptive": 0.2,
+          "ndcg_at_3": 0.205,
+          "ndcg_at_5": 0.2898,
+          "mrr": 0.2
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.3333,
+          "precision_at_3_adaptive": 0.3333,
+          "precision_at_5": 0.2,
+          "precision_at_5_adaptive": 0.2,
+          "ndcg_at_3": 0.4937,
+          "ndcg_at_5": 0.4631,
+          "mrr": 0.3333
+        }
+      },
+      "extra_notes": {}
+    },
+    {
+      "id": "S18",
+      "bucket": "bucket_3_six_region_expanded_catalog",
+      "parent_bucket": "bucket_b_6region_s18_s23",
+      "name": "6-Region BC177: TP.HCM District 1 expanded catalog & bookable separation",
+      "category": "six_region_catalog_hcm_d1",
+      "mode": "reference",
+      "passed": true,
+      "avg_latency_ms": 209.8,
+      "deterministic_3_of_3": true,
+      "returned_count": 20,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 63,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": {
+        "applied_radius_km": 3.0,
+        "category": "cho_dem",
+        "city": "TP. Hồ Chí Minh",
+        "code": "HCM_CHO_BEN_THANH",
+        "default_radius_km": 2.0,
+        "distance_disclaimer": "Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ",
+        "distance_method": "Khoảng cách đường chim bay (Haversine)",
+        "landmark_id": 1,
+        "lat": 10.7725301,
+        "lng": 106.6980365,
+        "name": "Chợ Bến Thành",
+        "name_en": "Ben Thanh Market",
+        "osm_ref": "way/39514795",
+        "slug": "cho-ben-thanh",
+        "source": "OpenStreetMap / Wikidata (ODbL)",
+        "tinh_thanh_id": 1,
+        "wikidata_qid": "Q3232879"
+      },
+      "hard_constraint_audit": {
+        "checked_items": 20,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 0,
+        "price_parity_mismatches": 0,
+        "photos_audited": 40,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_ROOM_PHOTO": 36,
+          "REAL_GENERIC_ROOM_PHOTO": 4
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 20,
+        "top_5_keys": [
+          "lp:170",
+          "lp:171",
+          "lp:169",
+          "lp:141",
+          "lp:140"
+        ],
+        "top_5_grades": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.0,
+          "precision_at_3_adaptive": 0.0,
+          "precision_at_5": 0.0,
+          "precision_at_5_adaptive": 0.0,
+          "ndcg_at_3": 0.1429,
+          "ndcg_at_5": 0.1429,
+          "mrr": 0.0588
+        }
+      },
+      "extra_notes": {
+        "bookable_hotels": [
+          1,
+          2
+        ],
+        "zero_tham_khao_bookable": true,
+        "expanded_new167_present": true
+      }
+    },
+    {
+      "id": "S19",
+      "bucket": "bucket_3_six_region_expanded_catalog",
+      "parent_bucket": "bucket_b_6region_s18_s23",
+      "name": "6-Region BC177: Bình Dương near Thủ Dầu Một / Đại Nam expanded catalog & 0 fake bookable",
+      "category": "six_region_catalog_binh_duong",
+      "mode": "reference",
+      "passed": true,
+      "avg_latency_ms": 311.58,
+      "deterministic_3_of_3": true,
+      "returned_count": 18,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 5,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": {
+        "applied_radius_km": 10.0,
+        "category": "trung_tam",
+        "city": "Bình Dương",
+        "code": "BD_TRUNG_TAM_THU_DAU_MOT",
+        "default_radius_km": 5.0,
+        "distance_disclaimer": "Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ",
+        "distance_method": "Khoảng cách đường chim bay (Haversine)",
+        "landmark_id": 11,
+        "lat": 10.98051,
+        "lng": 106.6543,
+        "name": "Trung tâm Thủ Dầu Một (Ngã sáu Thủ Dầu Một)",
+        "name_en": "Thu Dau Mot City Center",
+        "osm_ref": "way/264294895",
+        "slug": "trung-tam-thu-dau-mot-nga-sau-thu-dau-mot",
+        "source": "OpenStreetMap / Wikidata (ODbL)",
+        "tinh_thanh_id": 77,
+        "wikidata_qid": "Q524553"
+      },
+      "hard_constraint_audit": {
+        "checked_items": 18,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 0,
+        "price_parity_mismatches": 0,
+        "photos_audited": 50,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 37,
+          "REAL_GENERIC_HOTEL_PHOTO": 12,
+          "REAL_PROPERTY_PHOTO": 1
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 18,
+        "top_5_keys": [
+          "lp:735",
+          "lp:736",
+          "lp:734",
+          "lp:737",
+          "lp:738"
+        ],
+        "top_5_grades": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.8,
+          "precision_at_5_adaptive": 0.8,
+          "ndcg_at_3": 0.7462,
+          "ndcg_at_5": 0.8166,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.0,
+          "precision_at_3_adaptive": 0.0,
+          "precision_at_5": 0.0,
+          "precision_at_5_adaptive": 0.0,
+          "ndcg_at_3": 0.1429,
+          "ndcg_at_5": 0.1429,
+          "mrr": 0.0
+        }
+      },
+      "extra_notes": {
+        "binh_duong_bookable_zero": true,
+        "distinct_hotels": 14,
+        "has_expanded_official_rooms": true
+      }
+    },
+    {
+      "id": "S20",
+      "bucket": "bucket_3_six_region_expanded_catalog",
+      "parent_bucket": "bucket_b_6region_s18_s23",
+      "name": "6-Region BC177: Vũng Tàu / Hồ Tràm beach resort expanded catalog & 0 fake bookable",
+      "category": "six_region_catalog_vung_tau_ho_tram",
+      "mode": "reference",
+      "passed": true,
+      "avg_latency_ms": 243.15,
+      "deterministic_3_of_3": true,
+      "returned_count": 25,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 22,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": null,
+      "hard_constraint_audit": {
+        "checked_items": 25,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 0,
+        "price_parity_mismatches": 0,
+        "photos_audited": 65,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_ROOM_PHOTO": 4,
+          "REAL_GENERIC_ROOM_PHOTO": 58,
+          "REAL_PROPERTY_PHOTO": 2,
+          "REAL_GENERIC_HOTEL_PHOTO": 1
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 25,
+        "top_5_keys": [
+          "lp:192",
+          "lp:193",
+          "lp:585",
+          "lp:583",
+          "lp:584"
+        ],
+        "top_5_grades": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        }
+      },
+      "extra_notes": {
+        "vung_tau_resort_bookable_zero": true,
+        "distinct_resorts": 9,
+        "expanded_new167_present": true
+      }
+    },
+    {
+      "id": "S21",
+      "bucket": "bucket_3_six_region_expanded_catalog",
+      "parent_bucket": "bucket_b_6region_s18_s23",
+      "name": "6-Region BC177: Hà Nội Old Quarter / Hoàn Kiếm expanded catalog & bookable separation",
+      "category": "six_region_catalog_ha_noi_hoan_kiem",
+      "mode": "reference",
+      "passed": true,
+      "avg_latency_ms": 224.61,
+      "deterministic_3_of_3": true,
+      "returned_count": 20,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 27,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": {
+        "applied_radius_km": 3.0,
+        "category": "ho_cong_vien",
+        "city": "Hà Nội",
+        "code": "HN_HO_HOAN_KIEM",
+        "default_radius_km": 3.0,
+        "distance_disclaimer": "Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ",
+        "distance_method": "Khoảng cách đường chim bay (Haversine)",
+        "landmark_id": 22,
+        "lat": 21.028831,
+        "lng": 105.852536,
+        "name": "Hồ Hoàn Kiếm",
+        "name_en": "Hoan Kiem Lake",
+        "osm_ref": "relation/198437",
+        "slug": "ho-hoan-kiem",
+        "source": "OpenStreetMap / Wikidata (ODbL)",
+        "tinh_thanh_id": 2,
+        "wikidata_qid": "Q1151254"
+      },
+      "hard_constraint_audit": {
+        "checked_items": 20,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 0,
+        "price_parity_mismatches": 0,
+        "photos_audited": 40,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_ROOM_PHOTO": 20,
+          "REAL_GENERIC_ROOM_PHOTO": 20
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 20,
+        "top_5_keys": [
+          "lp:164",
+          "lp:165",
+          "lp:166",
+          "lp:148",
+          "lp:149"
+        ],
+        "top_5_grades": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.0,
+          "precision_at_3_adaptive": 0.0,
+          "precision_at_5": 0.0,
+          "precision_at_5_adaptive": 0.0,
+          "ndcg_at_3": 0.1429,
+          "ndcg_at_5": 0.1429,
+          "mrr": 0.0
+        }
+      },
+      "extra_notes": {
+        "bookable_hotels": [
+          3
+        ],
+        "only_ks3_bookable": true,
+        "expanded_new167_present": true
+      }
+    },
+    {
+      "id": "S22",
+      "bucket": "bucket_3_six_region_expanded_catalog",
+      "parent_bucket": "bucket_b_6region_s18_s23",
+      "name": "6-Region BC177: Đà Lạt Family / Homestay expanded catalog & 0 fake bookable",
+      "category": "six_region_catalog_da_lat_family_homestay",
+      "mode": "reference",
+      "passed": true,
+      "avg_latency_ms": 205.67,
+      "deterministic_3_of_3": true,
+      "returned_count": 25,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 35,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": {
+        "applied_radius_km": 5.0,
+        "category": "cho_dem",
+        "city": "Đà Lạt",
+        "code": "DL_CHO_DA_LAT",
+        "default_radius_km": 3.0,
+        "distance_disclaimer": "Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ",
+        "distance_method": "Khoảng cách đường chim bay (Haversine)",
+        "landmark_id": 29,
+        "lat": 11.943436,
+        "lng": 108.437178,
+        "name": "Chợ Đà Lạt",
+        "name_en": "Da Lat Market",
+        "osm_ref": "relation/4119185",
+        "slug": "cho-da-lat",
+        "source": "OpenStreetMap / Wikidata (ODbL)",
+        "tinh_thanh_id": 4,
+        "wikidata_qid": "Q10748819"
+      },
+      "hard_constraint_audit": {
+        "checked_items": 25,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 0,
+        "price_parity_mismatches": 0,
+        "photos_audited": 64,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_ROOM_PHOTO": 14,
+          "REAL_GENERIC_ROOM_PHOTO": 47,
+          "REAL_PROPERTY_PHOTO": 2,
+          "REAL_GENERIC_HOTEL_PHOTO": 1
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 25,
+        "top_5_keys": [
+          "lp:354",
+          "lp:353",
+          "lp:351",
+          "lp:352",
+          "lp:153"
+        ],
+        "top_5_grades": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.6967,
+          "ndcg_at_5": 0.6974,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.0,
+          "precision_at_3_adaptive": 0.0,
+          "precision_at_5": 0.0,
+          "precision_at_5_adaptive": 0.0,
+          "ndcg_at_3": 0.1429,
+          "ndcg_at_5": 0.1429,
+          "mrr": 0.0
+        }
+      },
+      "extra_notes": {
+        "dalat_ref_homestays": 6,
+        "dalat_bookable_homestay_zero": true,
+        "expanded_new167_present": true
+      }
+    },
+    {
+      "id": "S23",
+      "bucket": "bucket_3_six_region_expanded_catalog",
+      "parent_bucket": "bucket_b_6region_s18_s23",
+      "name": "6-Region BC177: Đà Nẵng Mỹ Khê Resort expanded catalog & bookable separation",
+      "category": "six_region_catalog_da_nang_my_khe",
+      "mode": "reference",
+      "passed": true,
+      "avg_latency_ms": 213.22,
+      "deterministic_3_of_3": true,
+      "returned_count": 20,
+      "solver_info": {
+        "is_ml_prediction": false,
+        "multi_room_combos_evaluated": 13,
+        "name_vi": "Thuật toán tối ưu tổ hợp phòng",
+        "rooms_mode": "exact"
+      },
+      "landmark_resolved": {
+        "applied_radius_km": 10.0,
+        "category": "bai_bien",
+        "city": "Đà Nẵng",
+        "code": "DN_BIEN_MY_KHE",
+        "default_radius_km": 4.0,
+        "distance_disclaimer": "Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ",
+        "distance_method": "Khoảng cách đường chim bay (Haversine)",
+        "landmark_id": 35,
+        "lat": 16.075625,
+        "lng": 108.246878,
+        "name": "Biển Mỹ Khê",
+        "name_en": "My Khe Beach",
+        "osm_ref": "relation/19000664",
+        "slug": "bien-my-khe",
+        "source": "OpenStreetMap / Wikidata (ODbL)",
+        "tinh_thanh_id": 3,
+        "wikidata_qid": "Q10796763"
+      },
+      "hard_constraint_audit": {
+        "checked_items": 20,
+        "capacity_violations": 0,
+        "room_count_violations": 0,
+        "bed_required_violations": 0,
+        "strict_budget_violations": 0,
+        "inventory_96_violations": 0,
+        "property_type_violations": 0,
+        "radius_est_coord_violations": 0,
+        "hidden_demo_leaks": 0,
+        "jargon_leaks": 0,
+        "service_availability_violations": 0,
+        "price_parity_checked": 0,
+        "price_parity_mismatches": 0,
+        "photos_audited": 43,
+        "non_real_photo_violations": 0,
+        "tham_khao_bookable_leaks": 0,
+        "forensic_class_counts": {
+          "REAL_ROOM_PHOTO": 8,
+          "REAL_GENERIC_ROOM_PHOTO": 28,
+          "REAL_GENERIC_HOTEL_PHOTO": 6,
+          "REAL_PROPERTY_PHOTO": 1
+        },
+        "violation_details": []
+      },
+      "ranking_metrics": {
+        "returned_count": 20,
+        "top_5_keys": [
+          "lp:151",
+          "lp:152",
+          "lp:1114",
+          "lp:1115",
+          "lp:1113"
+        ],
+        "top_5_grades": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "bc177": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_1_price_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 0.8659,
+          "ndcg_at_5": 0.9739,
+          "mrr": 1.0
+        },
+        "baseline_2_distance_only": {
+          "precision_at_3": 1.0,
+          "precision_at_3_adaptive": 1.0,
+          "precision_at_5": 1.0,
+          "precision_at_5_adaptive": 1.0,
+          "ndcg_at_3": 1.0,
+          "ndcg_at_5": 1.0,
+          "mrr": 1.0
+        },
+        "baseline_3_legacy_bc175_hybrid": {
+          "precision_at_3": 0.6667,
+          "precision_at_3_adaptive": 0.6667,
+          "precision_at_5": 0.8,
+          "precision_at_5_adaptive": 0.8,
+          "ndcg_at_3": 0.3615,
+          "ndcg_at_5": 0.64,
+          "mrr": 1.0
+        }
+      },
+      "extra_notes": {
+        "bookable_hotels": [
+          4
+        ],
+        "only_ks4_bookable": true,
+        "expanded_new167_present": true
+      }
+    }
+  ]
+}

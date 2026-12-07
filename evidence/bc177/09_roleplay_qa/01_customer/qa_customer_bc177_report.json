@@ -1,0 +1,900 @@
+{
+  "checkpoint": "BC177_ROLEPLAY_QA_CUSTOMER",
+  "role": "AI #1 of 5: Independent QA_CUSTOMER",
+  "agent": "bc177-qa-customer",
+  "verdict": "PASS_WITH_DEFECTS_TO_FIX",
+  "verdict_summary": "All 8 paired 1440x900 BEFORE->AFTER routes, Hotel #1 (5 rooms), Showcase hotels (#355/#385/#434/#357/#465), 6 regions + Dai Nam landmark (8 real covers), W2-PRIV-01 JSON export + erasure ticket, W2-SUP-01 ho-tro.php tickets, chinh-sach-bao-mat.php, and full #1 multi-room booking/cancel + #613 tham_khao rejection PASS with 0 CSP violations, 0 JS errors, 0 broken images (eager-verified), and 0px overflow at 1440/768/390. One P1 non-real cover leak found in homepage 'Cẩm nang du lịch' (CAM_NANG_DU_LICH rows #1/#3/#4 still reference legacy CGI/AI hotel_01/06/07 covers), plus 2 minor P3 UI polish items.",
+  "timestamp_utc": "2026-12-07T09:52:27.219055+00:00",
+  "strict_independence_and_cleanup": {
+    "product_code_edits": 0,
+    "account_scope": "customer_613_only",
+    "untouched_accounts": [
+      614,
+      1065,
+      1066
+    ],
+    "account_613_bcrypt_hash_restored": {
+      "status": "RESTORED_EXACT_MATCH",
+      "original_sha256": "7c3c92af61b390cc8ef164dbe0e425b28b6f1a705d539ae654666b7ace3cbfb0",
+      "restored_sha256": "7c3c92af61b390cc8ef164dbe0e425b28b6f1a705d539ae654666b7ace3cbfb0",
+      "bit_for_bit_match": true,
+      "sha256_match": true
+    },
+    "temp_qa_booking_cancelled_da_huy": true,
+    "phong_ton_100pct_restored": true,
+    "account_613_loyalty_points": 500,
+    "temp_privacy_ticket_deleted": true,
+    "residual_prv_tickets": 0,
+    "lien_he_hotro_count_restored_to_baseline": 1,
+    "commercial_verified_vnd": 0,
+    "commercial_verified_rows": 0,
+    "clean_logout_verified": true,
+    "zero_pii_or_secrets_in_report": true
+  },
+  "defects_and_observations": [
+    {
+      "id": "DEF-BC177-CUST-01",
+      "severity": "P1",
+      "title": "Homepage 'Cẩm nang du lịch' (CAM_NANG_DU_LICH) still renders 3 legacy CGI/AI hotel cover files",
+      "route": "index.php (section 'Cẩm nang du lịch') & cam-nang-du-lich.php",
+      "evidence": [
+        {
+          "table": "cam_nang_du_lich",
+          "row_id": 1,
+          "column": "Anh_Dai_Dien",
+          "path": "assets/images/hotels/hotel_01/cover.jpg",
+          "forensic_class": "CGI_RENDER"
+        },
+        {
+          "table": "cam_nang_du_lich",
+          "row_id": 3,
+          "column": "Anh_Dai_Dien",
+          "path": "assets/images/hotels/hotel_06/cover.jpg",
+          "forensic_class": "AI_GENERATED_IMAGE"
+        },
+        {
+          "table": "cam_nang_du_lich",
+          "row_id": 4,
+          "column": "Anh_Dai_Dien",
+          "path": "assets/images/hotels/hotel_07/cover.jpg",
+          "forensic_class": "AI_GENERATED_IMAGE"
+        }
+      ],
+      "note": "While 100% of active ANH_KHACHSAN hotel covers, ANH_LOAI_PHONG room photos, #loai-hinh-luu-tru tiles, search results (6 regions + Đại Nam), AI cards, checkout, and map popups are 100% real camera photographs (0 forbidden classes), the 3 editorial article thumbnails in CAM_NANG_DU_LICH were not migrated off legacy hotel_01/06/07 covers.",
+      "recommended_fix": "Point CAM_NANG_DU_LICH rows #1, #3, #4 Anh_Dai_Dien to verified REAL_GENERIC_HOTEL_PHOTO or REAL_PROPERTY_PHOTO assets already tracked in QUAN_TRI_BAN_QUYEN_ANH (commercial_verified=0)."
+    },
+    {
+      "id": "DEF-BC177-CUST-02",
+      "severity": "P3",
+      "title": "CTA button text 'Yêu cầu kiểm tra sức chứa' clips trailing character at 1440px on reference hotel room card",
+      "route": "chi-tiet-khach-san.php?id=385",
+      "screenshot": "10_showcase_hotel385_bd_1440.png",
+      "note": "Visually confirmed via read_file: on Standard Suite (NULL capacity), the orange CTA button renders 'Yêu cầu kiểm tra sức chứ' due to right-column width/nowrap clipping.",
+      "recommended_fix": "Allow text wrap / slightly reduce horizontal padding or shorten label to 'Kiểm tra sức chứa' on narrow right-column room CTA."
+    },
+    {
+      "id": "DEF-BC177-CUST-03",
+      "severity": "P3",
+      "title": "Newly imported official reference room descriptions display English source-verification notes on Vietnamese UI",
+      "route": "chi-tiet-khach-san.php?id=355, ?id=385, ?id=357",
+      "screenshots": [
+        "09_showcase_hotel355_rooms_1440.png",
+        "10_showcase_hotel385_bd_1440.png",
+        "10c_showcase_hotel357_rackrate_1440.png"
+      ],
+      "note": "Strings such as \"Official page states Queen-size bed (2m x 1m6), tailored for up to 2 guests.\" and \"Published starting rate 'From 3.240.000 vnđ/night' on official hotel page.\" appear verbatim in Vietnamese room cards. Grounded and truthful, but Vietnamese localization would improve UX consistency."
+    }
+  ],
+  "defect_counts": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 0,
+    "P3": 2
+  },
+  "screenshots_summary": {
+    "paired_before_after_count": 8,
+    "showcase_count": 7,
+    "total_screenshots": 15,
+    "all_exact_1440x900": true,
+    "all_visually_inspected_via_read_file": true
+  },
+  "paired_after_screenshots": [
+    {
+      "file": "01_after_home_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/01_after_home_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 1075982,
+      "sha256": "ac97e4e342ea4108ccac2f51fd11b7f63d9857abe1bae189cff369a5ca4979d0",
+      "url": "http://localhost/BookingOne/index.php",
+      "tiles_info": [
+        {
+          "alt": "Khách sạn",
+          "naturalHeight": 900,
+          "naturalWidth": 1200,
+          "src": "http://localhost/BookingOne/assets/images/hotels/bc176_ks192_ks_192_grand_hotel_sai_gon.jpg"
+        },
+        {
+          "alt": "Resort",
+          "naturalHeight": 900,
+          "naturalWidth": 1200,
+          "src": "http://localhost/BookingOne/assets/images/hotels/bc177_ks345.jpg"
+        },
+        {
+          "alt": "Homestay",
+          "naturalHeight": 900,
+          "naturalWidth": 1200,
+          "src": "http://localhost/BookingOne/assets/images/hotels/bc177_homestay_category_real.jpg"
+        },
+        {
+          "alt": "Biệt thự",
+          "naturalHeight": 900,
+          "naturalWidth": 1200,
+          "src": "http://localhost/BookingOne/assets/images/hotels/bc176_ks182_ks_182_biet_thu_hang_nga_cra.jpg"
+        }
+      ],
+      "kim_thai_hits": 0,
+      "svg_visible_count": 0,
+      "overflow_px": 0,
+      "forensic": {
+        "checked_count": 4,
+        "forbidden_count": 0,
+        "class_counts": {
+          "REAL_PROPERTY_PHOTO": 2,
+          "REAL_GENERIC_HOTEL_PHOTO": 2
+        },
+        "forbidden": []
+      },
+      "broken_visible_count_after_eager_scroll": 0,
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900): #loai-hinh-luu-tru renders 4 real photographs — Grand Hotel Saigon for Khách sạn (0 Kim Thái logo), tropical palm Resort, real highland wooden cabin Homestay (0 SVG cartoon), and Crazy House Biệt thự; popular destination photos crisp."
+    },
+    {
+      "file": "02_after_chi_tiet_hotel1_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/02_after_chi_tiet_hotel1_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 241959,
+      "sha256": "88a9d6dcb14bffb6208eeb4b57201ac91cf79b2c0785a96d43bfae581711ae2f",
+      "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=1",
+      "rooms_h1": [
+        {
+          "alt": "Phòng Superior Twin",
+          "img_src": "http://localhost/BookingOne/assets/images/room_library/twin_room.jpg",
+          "naturalWidth": 1200,
+          "note_color": "rgb(71, 85, 105)",
+          "note_text": "Ảnh chụp minh họa loại phòng"
+        },
+        {
+          "alt": "Phòng Deluxe Double",
+          "img_src": "http://localhost/BookingOne/assets/images/room_library/deluxe_room.jpg",
+          "naturalWidth": 1200,
+          "note_color": "rgb(71, 85, 105)",
+          "note_text": "Ảnh chụp minh họa loại phòng"
+        },
+        {
+          "alt": "Deluxe Triple City View",
+          "img_src": "http://localhost/BookingOne/assets/images/room_library/triple_room.jpg",
+          "naturalWidth": 1200,
+          "note_color": "rgb(71, 85, 105)",
+          "note_text": "Ảnh chụp minh họa loại phòng"
+        },
+        {
+          "alt": "Standard Solo Single",
+          "img_src": "http://localhost/BookingOne/assets/images/room_library/single_room.jpg",
+          "naturalWidth": 1200,
+          "note_color": "rgb(71, 85, 105)",
+          "note_text": "Ảnh chụp minh họa loại phòng"
+        },
+        {
+          "alt": "Family Quad Room",
+          "img_src": "http://localhost/BookingOne/assets/images/room_library/family_room.jpg",
+          "naturalWidth": 1200,
+          "note_color": "rgb(71, 85, 105)",
+          "note_text": "Ảnh chụp minh họa loại phòng"
+        }
+      ],
+      "overflow_px": 0,
+      "forensic": {
+        "checked_count": 6,
+        "forbidden_count": 0,
+        "class_counts": {
+          "REAL_GENERIC_HOTEL_PHOTO": 1,
+          "REAL_GENERIC_ROOM_PHOTO": 5
+        },
+        "forbidden": []
+      },
+      "disclosure_present": true,
+      "broken_visible_count_after_eager_scroll": 0,
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900): Saigon Central Hotel (#1) #rooms renders real camera bedroom photography for Phòng Superior Twin (2 real single beds) and Deluxe Double with AA+ #475569 disclosure 'Ảnh chụp minh họa loại phòng'; 0 drawn cartoons."
+    },
+    {
+      "file": "03_after_ai_4guests_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/03_after_ai_4guests_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 250135,
+      "sha256": "c16e7b39b561d267d5276dca892f2ae1c706ed82f34e55f66477569e33e671ad",
+      "url": "http://localhost/BookingOne/goi-y-khach-san.php?manual_guests=1&bookable_only=1&adults=4&children=0&rooms=1",
+      "visible_srcs": [
+        "http://localhost/BookingOne/assets/images/room_library/family_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/extra_bed_02.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/family_suite.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/family_suite_02.jpg"
+      ],
+      "overflow_px": 0,
+      "forensic": {
+        "checked_count": 4,
+        "forbidden_count": 0,
+        "class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 4
+        },
+        "forbidden": []
+      },
+      "scroll_info": {
+        "matched_text": "Đang lọc:\n                                    \n                 08/12 – 09/12 (1",
+        "scrolled_to": 1212.140625
+      },
+      "broken_visible_count_after_eager_scroll": 0,
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900, exact 1:1 framing match to 03_before): AI 4A/1R result #1 (Saigon Central Hotel – Family Quad Room) shows real bedroom photo with 2 double beds + 'Ảnh chụp minh họa loại phòng' + 0 pre-checked optional services; 0 drawn cartoons."
+    },
+    {
+      "file": "04_after_ai_4a2r_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/04_after_ai_4a2r_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 255251,
+      "sha256": "013276b570bc8982421baab03f4eac5d737df1cdee1433cd59fe2525b0105fe3",
+      "url": "http://localhost/BookingOne/goi-y-khach-san.php?manual_guests=1&bookable_only=1&adults=4&children=0&rooms=2",
+      "visible_srcs": [
+        "http://localhost/BookingOne/assets/images/room_library/twin_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/deluxe_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/single_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/king_room_03.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/double_room.jpg"
+      ],
+      "has_combo_badge": true,
+      "overflow_px": 0,
+      "forensic": {
+        "checked_count": 5,
+        "forbidden_count": 0,
+        "class_counts": {
+          "REAL_GENERIC_ROOM_PHOTO": 5
+        },
+        "forbidden": []
+      },
+      "scroll_info": {
+        "matched_text": "Đang lọc:\n                                    \n                 08/12 – 09/12 (1",
+        "scrolled_to": 1212.140625
+      },
+      "broken_visible_count_after_eager_scroll": 0,
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900, exact 1:1 framing match to 04_before): AI 4A/2R combo #1 (1x Superior Twin + 1x Deluxe Double) shows real twin bedroom photo with 2 single beds + multi-room combo breakdown + 'Ảnh chụp minh họa loại phòng'; 0 drawn cartoons."
+    },
+    {
+      "file": "05_after_khach_san_binhduong_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/05_after_khach_san_binhduong_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 474881,
+      "sha256": "d1233e6a3eb0715e46b539e7ae2aecf92a28e6f19e8d6b83ef62809e6524b408",
+      "url": "http://localhost/BookingOne/tim-kiem.php?keyword=B%C3%ACnh+D%C6%B0%C6%A1ng",
+      "hotel_cards_count": 20,
+      "legacy_graphic_count": 0,
+      "overflow_px": 0,
+      "forensic": {
+        "checked_count": 20,
+        "forbidden_count": 0,
+        "class_counts": {
+          "REAL_PROPERTY_PHOTO": 1,
+          "REAL_GENERIC_HOTEL_PHOTO": 19
+        },
+        "forbidden": []
+      },
+      "broken_visible_count_after_eager_scroll": 0,
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900, exact 1:1 framing match to 05_before): TC Hotel Bình Dương New City now displays a real white high-rise hotel building (was water-hyacinth river), Saigon Park Resort Bình Dương displays a real tropical palm resort (was purple cartoon skyline), Becamex Hotel Thủ Dầu Một displays real building photo; all 20 Bình Dương cards have 0 drawings and 0 river/swamp landscapes."
+    },
+    {
+      "file": "06_after_search_4a1r_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/06_after_search_4a1r_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 364058,
+      "sha256": "209076c7174a5fe13331d93754bb4898cc1d766de0e09d943e50429853904ee0",
+      "url": "http://localhost/BookingOne/tim-kiem.php?adults=4&rooms=1",
+      "has_family_quad": true,
+      "overflow_px": 0,
+      "forensic": {
+        "checked_count": 20,
+        "forbidden_count": 0,
+        "class_counts": {
+          "REAL_PROPERTY_PHOTO": 15,
+          "REAL_GENERIC_HOTEL_PHOTO": 5
+        },
+        "forbidden": []
+      },
+      "broken_visible_count_after_eager_scroll": 0,
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900, exact 1:1 framing match to 06_before): 33 hotels found for 4A/1R (up from 16; 4 instant-book, 29 on-request). Saigon Central Hotel (Family Quad Room) & Hanoi Lake View Hotel display clean real architectural covers with 'Ảnh chụp minh họa chỗ nghỉ'."
+    },
+    {
+      "file": "07_after_checkout_family_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/07_after_checkout_family_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 229094,
+      "sha256": "f0eebebb21750e7fef4b73ffb4d933cef74ac3397b45d518415bf6c0fc3e1168",
+      "url": "http://localhost/BookingOne/dat-phong.php?hotel_id=1&items[607]=1&adults=4",
+      "checkout_a11y": {
+        "disclosure_color": "rgb(71, 85, 105)",
+        "disclosure_present": true,
+        "disclosure_text": "Ảnh chụp minh họa loại phòng / Ảnh chụp minh họa khách sạn",
+        "extra_bed_prechecked": 0,
+        "opt_service_prechecked": 0,
+        "req_star_color": "rgb(185, 28, 28)",
+        "req_star_present": true,
+        "room_img_natural_w": 1200,
+        "room_img_src": "http://localhost/BookingOne/assets/images/room_library/family_room.jpg",
+        "disclosure_selector": ".bo-room-photo-disclosure",
+        "disclosure_aa_pass_475569": true,
+        "req_star_aa_pass_b91c1c": true
+      },
+      "overflow_px": 0,
+      "forensic": {
+        "checked_count": 2,
+        "forbidden_count": 0,
+        "class_counts": {
+          "REAL_GENERIC_HOTEL_PHOTO": 1,
+          "REAL_GENERIC_ROOM_PHOTO": 1
+        },
+        "forbidden": []
+      },
+      "broken_visible_count_after_eager_scroll": 0,
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900, exact 1:1 framing match to 07_before): Saigon Central Hotel & Family Quad Room checkout displays real exterior + real 2-double-bed room photography with camera icon AA+ #475569 disclosures ('Ảnh chụp minh họa khách sạn' / 'Ảnh chụp minh họa loại phòng'), #B91C1C required '*', and unchecked extra bed checkbox."
+    },
+    {
+      "file": "08_after_map_popup_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/08_after_map_popup_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 606784,
+      "sha256": "93974ae5d0cded9a1bbc1ba7afca44e852f4da696017bf3df40fbc397b8825f1",
+      "url": "http://localhost/BookingOne/tim-kiem.php?open_map=1",
+      "map_info": {
+        "clicked": "208",
+        "pins_count": 24
+      },
+      "popup_check": {
+        "gap_px": 0,
+        "popup_img_natural_w": 1200,
+        "popup_img_src": "http://localhost/BookingOne/assets/images/hotels/hotel_208/r79_4_gal_01.jpg",
+        "popup_present": true,
+        "popup_title": "Flamingo Cát Bà Resorts"
+      },
+      "overflow_px": 0,
+      "forensic": {
+        "checked_count": 20,
+        "forbidden_count": 0,
+        "class_counts": {
+          "REAL_PROPERTY_PHOTO": 14,
+          "REAL_GENERIC_HOTEL_PHOTO": 6
+        },
+        "forbidden": []
+      },
+      "broken_visible_count_after_eager_scroll": 0,
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900): Split-view MapLibre map (296 hotels) with active Flamingo Cát Bà Resorts popup displaying real coastal resort cover photo, 0px split gap, and synchronized highlighted card on left."
+    }
+  ],
+  "showcase_screenshots": [
+    {
+      "file": "02b_after_chi_tiet_hotel1_lower_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/02b_after_chi_tiet_hotel1_lower_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 289653,
+      "sha256": "463f1552044fc7f821c5d12226f5caa2e2a41fca093ae434acec140d2e52c628",
+      "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=1",
+      "note": "Lower rooms of Hotel #1 showing Triple, Solo Single, and Family Quad real photos",
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900): Lower rooms of Hotel #1 — Standard Solo Single (1 real single bed) and Family Quad Room (2 real double beds) render crisp real camera bedroom photographs with 'Ảnh chụp minh họa loại phòng'."
+    },
+    {
+      "file": "09_showcase_hotel355_rooms_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/09_showcase_hotel355_rooms_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 226548,
+      "sha256": "589d79d9a68e269fce33c7bd526278479e9255d06cec1d6122a10a988e7c4dfc",
+      "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=355",
+      "hotel_id": 355,
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900): Hotel #355 Khách sạn Sunrise Central (TP.HCM) renders 6 new official rooms with real bed-matching bedroom photos, honest capacity 'Tối đa 2 khách' (0 fabricated 2 adults), and 'Chưa mở đặt trực tuyến'. Minor P3: English provenance description copy visible."
+    },
+    {
+      "file": "10_showcase_hotel385_bd_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/10_showcase_hotel385_bd_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 232940,
+      "sha256": "355b371e8d1f33b51baea9665c90c93a615203418c038343285e4bf8abf29c46",
+      "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=385",
+      "hotel_id": 385,
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900): Hotel #385 Becamex Hotel Thủ Dầu Một (Bình Dương) renders 4 new official rooms with real bedroom photos, honest NULL-capacity label 'Liên hệ xác nhận sức chứa', and 'Chưa mở đặt trực tuyến'. Minor P3: CTA button text 'Yêu cầu kiểm tra sức chứa' clips trailing 'a' at 1440px, and English provenance note appears in description."
+    },
+    {
+      "file": "10b_showcase_landmark_dainam_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/10b_showcase_landmark_dainam_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 373401,
+      "sha256": "d3f8db043e5f5013a9a6eeb74170f81f2d5b1da7f689bedb06d68b3f2c1dfd6f",
+      "url": "http://localhost/BookingOne/tim-kiem.php?keyword=Kh%C3%A1ch+s%E1%BA%A1n+g%E1%BA%A7n+%C4%90%E1%BA%A1i+Nam",
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900): Landmark search 'Khách sạn gần Đại Nam' returns 8 hotels within 8km air-line radius with verified real hotel building photographs (8/8 REAL_GENERIC_HOTEL_PHOTO, 0 drawings/landscapes)."
+    },
+    {
+      "file": "11_showcase_hoso_privacy_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/11_showcase_hoso_privacy_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 183864,
+      "sha256": "73b2df9641ee2749870faa4a359a29ca6820826b025967ea4b1f121eba2f129d",
+      "url": "http://localhost/BookingOne/ho-so.php",
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900): Logged-in (#613, 500 Điểm) ho-so.php #privacyRightsCard renders cleanly with PDPL 91/2025/QH15 citation, JSON personal data export button, unchecked-by-default erasure opt-in checkbox, and link to ho-tro.php#my-support-tickets."
+    },
+    {
+      "file": "12_showcase_hotro_tickets_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/12_showcase_hotro_tickets_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 140596,
+      "sha256": "d7b96a2d3f70ca97c9ce23e2bd05aa91b11bb37fab47ad48381533c4e5dc8e26",
+      "url": "http://localhost/BookingOne/ho-tro.php#my-support-tickets",
+      "created_prv_code_visible": true,
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900): Logged-in (#613) ho-tro.php#my-support-tickets renders newly submitted privacy erasure ticket PRV-20261207-A0EB ('Mới tiếp nhận') alongside existing support ticket LH-20261206-98B8 cleanly."
+    },
+    {
+      "file": "10c_showcase_hotel357_rackrate_1440.png",
+      "rel_path": "evidence/bc177/09_roleplay_qa/01_customer/10c_showcase_hotel357_rackrate_1440.png",
+      "target_viewport": "1440x900",
+      "actual_png_size": "1440x900",
+      "viewport_exact_match": true,
+      "size_bytes": 190129,
+      "sha256": "1ba310e762aaea263fcf192a76020ea90f0f37cb597c0c35fc3f0fb114b97197",
+      "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=357",
+      "broken_after_eager": 0,
+      "visually_inspected_via_read_file": true,
+      "visual_observation": "Visually verified via read_file (1440x900): Hotel #357 Khách sạn Silverland Yến (TP.HCM) renders real Queen bedroom photo, honest 'Tối đa 2 khách', official verified VND rack rate 'Giá tham khảo: 3.240.000 đ/đêm (website chính thức)', and 'Chưa mở đặt trực tuyến'."
+    }
+  ],
+  "showcase_hotels_audit": {
+    "hotel_355": {
+      "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=355",
+      "has_adults_children_cap": false,
+      "has_honest_contact_cap": false,
+      "has_honest_total_cap": true,
+      "has_non_bookable_status": true,
+      "has_ref_price_official": false,
+      "has_room_disclosure": true,
+      "hotel_h1": "Khách sạn Sunrise Central",
+      "room_imgs_count": 6,
+      "sample_room_srcs": [
+        "http://localhost/BookingOne/assets/images/room_library/queen_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/triple_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/triple_room_02.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/quadruple_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/triple_room_03.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/family_room.jpg"
+      ],
+      "overflow_px": 0,
+      "forensic": {
+        "checked_count": 7,
+        "forbidden_count": 0,
+        "class_counts": {
+          "REAL_GENERIC_HOTEL_PHOTO": 1,
+          "REAL_GENERIC_ROOM_PHOTO": 6
+        },
+        "forbidden": []
+      },
+      "room_imgs_broken_after_eager_scroll": 0
+    },
+    "hotel_385": {
+      "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=385",
+      "has_adults_children_cap": false,
+      "has_honest_contact_cap": true,
+      "has_honest_total_cap": false,
+      "has_non_bookable_status": true,
+      "has_ref_price_official": false,
+      "has_room_disclosure": true,
+      "hotel_h1": "Becamex Hotel Thủ Dầu Một",
+      "room_imgs_count": 4,
+      "sample_room_srcs": [
+        "http://localhost/BookingOne/assets/images/room_library/triple_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/deluxe_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/deluxe_room_02.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/deluxe_room_03.jpg"
+      ],
+      "overflow_px": 0,
+      "forensic": {
+        "checked_count": 5,
+        "forbidden_count": 0,
+        "class_counts": {
+          "REAL_PROPERTY_PHOTO": 1,
+          "REAL_GENERIC_ROOM_PHOTO": 4
+        },
+        "forbidden": []
+      },
+      "room_imgs_broken_after_eager_scroll": 0
+    },
+    "hotel_434": {
+      "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=434",
+      "has_adults_children_cap": false,
+      "has_honest_contact_cap": true,
+      "has_honest_total_cap": false,
+      "has_non_bookable_status": true,
+      "has_ref_price_official": false,
+      "has_room_disclosure": true,
+      "hotel_h1": "Hotel de l'Opera Hanoi",
+      "room_imgs_count": 7,
+      "sample_room_srcs": [
+        "http://localhost/BookingOne/assets/images/room_library/twin_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/king_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/king_room_02.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/twin_room_02.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/king_room_03.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/king_room_04.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/king_room_05.jpg"
+      ],
+      "overflow_px": 0,
+      "forensic": {
+        "checked_count": 8,
+        "forbidden_count": 0,
+        "class_counts": {
+          "REAL_GENERIC_HOTEL_PHOTO": 1,
+          "REAL_GENERIC_ROOM_PHOTO": 7
+        },
+        "forbidden": []
+      },
+      "room_imgs_broken_after_eager_scroll": 0
+    },
+    "hotel_357": {
+      "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=357",
+      "has_adults_children_cap": false,
+      "has_honest_contact_cap": false,
+      "has_honest_total_cap": true,
+      "has_non_bookable_status": true,
+      "has_ref_price_official": true,
+      "has_room_disclosure": true,
+      "hotel_h1": "Khách sạn Silverland Yến",
+      "room_imgs_count": 4,
+      "sample_room_srcs": [
+        "http://localhost/BookingOne/assets/images/room_library/queen_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/deluxe_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/triple_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/triple_room_02.jpg"
+      ],
+      "overflow_px": 0,
+      "forensic": {
+        "checked_count": 5,
+        "forbidden_count": 0,
+        "class_counts": {
+          "REAL_GENERIC_HOTEL_PHOTO": 1,
+          "REAL_GENERIC_ROOM_PHOTO": 4
+        },
+        "forbidden": []
+      },
+      "room_imgs_broken_after_eager_scroll": 0
+    },
+    "hotel_465": {
+      "url": "http://localhost/BookingOne/chi-tiet-khach-san.php?id=465",
+      "has_adults_children_cap": false,
+      "has_honest_contact_cap": true,
+      "has_honest_total_cap": false,
+      "has_non_bookable_status": true,
+      "has_ref_price_official": true,
+      "has_room_disclosure": true,
+      "hotel_h1": "Sacom Resort",
+      "room_imgs_count": 4,
+      "sample_room_srcs": [
+        "http://localhost/BookingOne/assets/images/room_library/king_room.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/king_room_02.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/king_room_03.jpg",
+        "http://localhost/BookingOne/assets/images/room_library/deluxe_room.jpg"
+      ],
+      "overflow_px": 0,
+      "forensic": {
+        "checked_count": 5,
+        "forbidden_count": 0,
+        "class_counts": {
+          "REAL_GENERIC_HOTEL_PHOTO": 1,
+          "REAL_GENERIC_ROOM_PHOTO": 4
+        },
+        "forbidden": []
+      },
+      "room_imgs_broken_after_eager_scroll": 0
+    }
+  },
+  "regions_and_landmark_audit": {
+    "TP.HCM": {
+      "url": "http://localhost/BookingOne/tim-kiem.php?keyword=TP.HCM",
+      "rendered_hotel_covers": 20,
+      "legacy_graphic_count": 0,
+      "forensic_forbidden_count": 0,
+      "forensic_classes": {
+        "REAL_PROPERTY_PHOTO": 17,
+        "REAL_GENERIC_HOTEL_PHOTO": 3
+      },
+      "overflow_px": 0,
+      "broken_visible_count_after_eager_scroll": 0
+    },
+    "Bình Dương": {
+      "url": "http://localhost/BookingOne/tim-kiem.php?keyword=B%C3%ACnh+D%C6%B0%C6%A1ng",
+      "rendered_hotel_covers": 20,
+      "legacy_graphic_count": 0,
+      "forensic_forbidden_count": 0,
+      "forensic_classes": {
+        "REAL_PROPERTY_PHOTO": 1,
+        "REAL_GENERIC_HOTEL_PHOTO": 19
+      },
+      "overflow_px": 0,
+      "broken_visible_count_after_eager_scroll": 0
+    },
+    "Vũng Tàu": {
+      "url": "http://localhost/BookingOne/tim-kiem.php?keyword=V%C5%A9ng+T%C3%A0u",
+      "rendered_hotel_covers": 20,
+      "legacy_graphic_count": 0,
+      "forensic_forbidden_count": 0,
+      "forensic_classes": {
+        "REAL_PROPERTY_PHOTO": 10,
+        "REAL_GENERIC_HOTEL_PHOTO": 10
+      },
+      "overflow_px": 0,
+      "broken_visible_count_after_eager_scroll": 0
+    },
+    "Hà Nội": {
+      "url": "http://localhost/BookingOne/tim-kiem.php?keyword=H%C3%A0+N%E1%BB%99i",
+      "rendered_hotel_covers": 20,
+      "legacy_graphic_count": 0,
+      "forensic_forbidden_count": 0,
+      "forensic_classes": {
+        "REAL_PROPERTY_PHOTO": 11,
+        "REAL_GENERIC_HOTEL_PHOTO": 9
+      },
+      "overflow_px": 0,
+      "broken_visible_count_after_eager_scroll": 0
+    },
+    "Đà Lạt": {
+      "url": "http://localhost/BookingOne/tim-kiem.php?keyword=%C4%90%C3%A0+L%E1%BA%A1t",
+      "rendered_hotel_covers": 20,
+      "legacy_graphic_count": 0,
+      "forensic_forbidden_count": 0,
+      "forensic_classes": {
+        "REAL_PROPERTY_PHOTO": 10,
+        "REAL_GENERIC_HOTEL_PHOTO": 10
+      },
+      "overflow_px": 0,
+      "broken_visible_count_after_eager_scroll": 0
+    },
+    "Đà Nẵng": {
+      "url": "http://localhost/BookingOne/tim-kiem.php?keyword=%C4%90%C3%A0+N%E1%BA%B5ng",
+      "rendered_hotel_covers": 20,
+      "legacy_graphic_count": 0,
+      "forensic_forbidden_count": 0,
+      "forensic_classes": {
+        "REAL_PROPERTY_PHOTO": 14,
+        "REAL_GENERIC_HOTEL_PHOTO": 6
+      },
+      "overflow_px": 0,
+      "broken_visible_count_after_eager_scroll": 0
+    },
+    "landmark_dai_nam_keyword": {
+      "url": "http://localhost/BookingOne/tim-kiem.php?keyword=Kh%C3%A1ch+s%E1%BA%A1n+g%E1%BA%A7n+%C4%90%E1%BA%A1i+Nam",
+      "rendered_hotel_covers": 8,
+      "legacy_graphic_count": 0,
+      "forensic_forbidden_count": 0,
+      "forensic_classes": {
+        "REAL_GENERIC_HOTEL_PHOTO": 8
+      },
+      "overflow_px": 0,
+      "broken_visible_count_after_eager_scroll": 0
+    }
+  },
+  "privacy_and_support_e2e": {
+    "privacy_card_state": {
+      "card_present": true,
+      "confirm_erasure_missing_validity": true,
+      "confirm_erasure_present": true,
+      "confirm_erasure_required": true,
+      "confirm_erasure_unchecked_by_default": true,
+      "export_btn_present": true,
+      "has_csrf": true
+    },
+    "export_personal_data_audit": {
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "chrome_download_triggered_and_valid_json": true,
+      "top_level_keys": [
+        "cho_nghi_yeu_thich",
+        "exported_at",
+        "ho_so_ca_nhan",
+        "legal_basis",
+        "lich_su_dat_phong",
+        "schema_version",
+        "yeu_cau_ho_tro_bao_mat"
+      ],
+      "contains_user_613_only": true,
+      "other_user_id_leaks": [],
+      "secret_key_or_hash_leaks": [],
+      "ho_so_ca_nhan_user_id": 613,
+      "lich_su_dat_phong_count": 13,
+      "cho_nghi_yeu_thich_count": 0,
+      "yeu_cau_ho_tro_bao_mat_count": 1,
+      "legal_basis": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+      "schema_version": "bookingone-pdpl-91-2025-v1"
+    },
+    "erasure_request_e2e": {
+      "created_ticket_code": "PRV-20261207-A0EB",
+      "visible_in_ho_tro_my_support_tickets": true,
+      "cleanup_deleted_rows": 1,
+      "residual_prv_tickets_for_613": 0
+    }
+  },
+  "chinh_sach_bao_mat_audit": {
+    "url": "http://localhost/BookingOne/chinh-sach-bao-mat.php",
+    "h1_before_h2": true,
+    "h1_text": "Chính sách bảo mật",
+    "h2_count": 7,
+    "has_main_id_mainContent": true,
+    "overflow_px_by_viewport": {
+      "1440x900": 0,
+      "768x1024": 0,
+      "390x844": 0
+    },
+    "all_zero_overflow": true
+  },
+  "multi_room_booking_regression": {
+    "tham_khao_room_613_rejection": {
+      "get_url_after_redirect": "http://localhost/BookingOne/dat-phong.php?hotel_id=355&items[613]=1&adults=2",
+      "get_blocked_no_booking_form": true,
+      "post_http_status": 302,
+      "post_redirect_location": "http://localhost/BookingOne/dat-phong.php?hotel_id=355&checkin=2026-12-17&checkout=2026-12-18&adults=2&guests=2&children=0&room_id=613&rooms=1&error=Lo%E1%BA%A1i+ph%C3%B2ng+%22Superior+Double+with+window%22+hi%E1%BB%87n+%C4%91ang+%E1%BB%9F+tr%E1%BA%A1ng+th%C3%A1i+tham+kh%E1%BA%A3o+ho%E1%BA%B7c+ch%E1%BB%9D+x%C3%A1c+minh%2C+ch%C6%B0a+m%E1%BB%9F+%C4%91%E1%BA%B7t+ph%C3%B2ng+tr%E1%BB%B1c+tuy%E1%BA%BFn.",
+      "bookings_created_delta": 0,
+      "rejected_cleanly": true
+    },
+    "family_quad_607_checkout_a11y": {
+      "disclosure_color": "rgb(71, 85, 105)",
+      "disclosure_present": true,
+      "disclosure_text": "Ảnh chụp minh họa loại phòng / Ảnh chụp minh họa khách sạn",
+      "extra_bed_prechecked": 0,
+      "opt_service_prechecked": 0,
+      "req_star_color": "rgb(185, 28, 28)",
+      "req_star_present": true,
+      "room_img_natural_w": 1200,
+      "room_img_src": "http://localhost/BookingOne/assets/images/room_library/family_room.jpg",
+      "disclosure_selector": ".bo-room-photo-disclosure",
+      "disclosure_aa_pass_475569": true,
+      "req_star_aa_pass_b91c1c": true
+    },
+    "multi_room_pre_checks": {
+      "broken_imgs": 0,
+      "extra_bed_prechecked": 0,
+      "has_double_room": true,
+      "has_twin_room": true,
+      "loyalty_prechecked": false,
+      "opt_services_prechecked": 0
+    },
+    "booking_id": 717,
+    "booking_code": "BK20261207E83F9F",
+    "checkin": "2026-12-17",
+    "checkout": "2026-12-18",
+    "rooms_booked": [
+      {
+        "Ma_Loai_Phong": 1,
+        "So_Luong_Phong": 1
+      },
+      {
+        "Ma_Loai_Phong": 2,
+        "So_Luong_Phong": 1
+      }
+    ],
+    "dat_phong_thanh_cong_verified": true,
+    "chi_tiet_don_dat_phong_verified": true,
+    "cancel_modal_opened": true,
+    "status_after_ui_cancel": "da_huy",
+    "phong_ton_available_before": {
+      "1": 8,
+      "2": 5,
+      "607": 4
+    },
+    "phong_ton_available_after_create": {
+      "1": 7,
+      "2": 4,
+      "607": 4
+    },
+    "phong_ton_available_after_cancel": {
+      "1": 8,
+      "2": 5,
+      "607": 4
+    },
+    "phong_ton_decremented_on_create": true,
+    "phong_ton_100pct_restored": true,
+    "user_613_points_after_cancel": 500,
+    "commercial_verified_vnd": 0.0,
+    "commercial_verified_rows": 0,
+    "post_submit_redirect_host": "https://sandbox.vnpayment.vn/paymentv2/Transaction/PaymentMethod.html"
+  },
+  "responsive_overflow_matrix": {
+    "index": {
+      "1440x900": 0,
+      "768x1024": 0,
+      "390x844": 0
+    },
+    "chi_tiet_hotel1": {
+      "1440x900": 0,
+      "768x1024": 0,
+      "390x844": 0
+    },
+    "tim_kiem_binh_duong": {
+      "1440x900": 0,
+      "768x1024": 0,
+      "390x844": 0
+    },
+    "goi_y_ai": {
+      "1440x900": 0,
+      "768x1024": 0,
+      "390x844": 0
+    },
+    "dat_phong_607": {
+      "1440x900": 0,
+      "768x1024": 0,
+      "390x844": 0
+    },
+    "ho_so": {
+      "1440x900": 0,
+      "768x1024": 0,
+      "390x844": 0
+    },
+    "ho_tro": {
+      "1440x900": 0,
+      "768x1024": 0,
+      "390x844": 0
+    },
+    "chinh_sach_bao_mat": {
+      "1440x900": 0,
+      "768x1024": 0,
+      "390x844": 0
+    }
+  },
+  "global_runtime_health": {
+    "pages_audited": 26,
+    "total_csp_violations": 0,
+    "total_js_errors": 0,
+    "total_broken_visible_images_after_eager_scroll": 0,
+    "total_legacy_graphic_images": 0,
+    "active_hotel_and_room_forbidden_forensic_images": 0,
+    "cam_nang_du_lich_forbidden_forensic_images": 3,
+    "all_viewports_1440_768_390_zero_overflow": true
+  }
+}

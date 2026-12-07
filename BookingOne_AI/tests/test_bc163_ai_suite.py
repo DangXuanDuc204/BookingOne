@@ -113,8 +113,9 @@ def test_bc163_11_1_zero_hidden_demo_hotels_and_strict_reference_separation():
     )
     assert res_ref["hop_le"] is True
     ref_items = res_ref["goi_y"]
-    assert len(ref_items) == 421
-    assert len({int(x["ma_khach_san"]) for x in ref_items}) == 125
+    # BC177: 563 new official tham_khao rooms added (431 with NULL max_adults safely excluded, 132 fitting 2A -> 421+132=553 across 125+28=153 hotels)
+    assert len(ref_items) == 553
+    assert len({int(x["ma_khach_san"]) for x in ref_items}) == 153
     assert all(int(x["ma_khach_san"]) not in hidden_hotel_ids for x in ref_items)
     assert all(
         x["bookable"] is False

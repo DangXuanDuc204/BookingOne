@@ -25,7 +25,7 @@ $db   = (new Database())->getConnection();
 $room = $roomId > 0 ? brFetchRoom($db, $roomId) : ($hotelId > 0 ? brFetchHotelForConsult($db, $hotelId) : null);
 $isConsultMode = $room && empty($room['Ma_Loai_Phong']);
 if ($room && !$isConsultMode) {
-    $room = boEnrichRoomRowWithOccupancyAndBeds($db, $room);
+    $room = boEnrichRoomRowWithOccupancyAndBeds($db, $room, true);
 }
 $reqMultiRooms = [];
 if ($room && !$isConsultMode && count($reqParsedItems) > 1) {
@@ -33,15 +33,15 @@ if ($room && !$isConsultMode && count($reqParsedItems) > 1) {
         $mRow = ($mRid === (int)$room['Ma_Loai_Phong']) ? $room : brFetchRoom($db, $mRid);
         if ($mRow && (int)$mRow['Ma_Khach_San'] === (int)$room['Ma_Khach_San']) {
             if ($mRid !== (int)$room['Ma_Loai_Phong']) {
-                $mRow = boEnrichRoomRowWithOccupancyAndBeds($db, $mRow);
+                $mRow = boEnrichRoomRowWithOccupancyAndBeds($db, $mRow, true);
             }
             $reqMultiRooms[] = ['room_row' => $mRow, 'qty' => max(1, (int)$mQty)];
         }
     }
 }
 $roomCaps = ($room && !$isConsultMode)
-    ? (is_array($room['occupancy_caps'] ?? null) ? $room['occupancy_caps'] : boComputeRoomOccupancyCaps($room, 1))
-    : ['ok' => true, 'max_adults_per_room' => 200, 'max_children_per_room' => 100, 'max_total_per_room' => 200, 'child_policy_unverified' => false];
+    ? (is_array($room['occupancy_caps'] ?? null) ? $room['occupancy_caps'] : boComputeRoomOccupancyCaps($room, 1, true))
+    : ['ok' => true, 'max_adults_per_room' => 200, 'max_children_per_room' => 100, 'max_total_per_room' => 200, 'adults_cap_unverified' => false, 'child_policy_unverified' => false, 'total_cap_unverified' => false];
 $verifiedServices = [];
 if ($room) {
     $svc = $db->prepare("SELECT dv.Ma_Dich_Vu,dv.Ten_Dich_Vu,dv.Mo_Ta,ksd.Gia_Dich_Vu,ksd.Mien_Phi,ksd.Nguon_Xac_Minh_URL
@@ -94,8 +94,7 @@ if ($room && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $form = $v['data'];
         $errors = $v['errors'];
 
-        // [BC176] Đồng bộ tuyệt đối kiểm định sức chứa với dat-phong.php & xu-ly-dat-phong.php
-        // (loại bỏ lỗi cũ mặc định NULL So_Tre_Em_Toi_Da = 2 và kiểm tra đầy đủ NL, TE, Tong_Suc_Chua_Toi_Da)
+        // [BC176 + BC177] Đồng bộ kiểm định sức chứa cho phòng đã xác minh và xử lý trung thực So_Nguoi_Lon_Toi_Da IS NULL trên phòng tham_khao
         if (!$isConsultMode) {
             $errors = array_values(array_filter($errors, static function (string $msg): bool {
                 return mb_strpos($msg, 'Hạng phòng này nhận tối đa') === false
@@ -105,7 +104,7 @@ if ($room && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $occEntries = !empty($reqMultiRooms)
                 ? $reqMultiRooms
                 : [['room_row' => $room, 'qty' => max(1, (int)$form['rooms'])]];
-            $occRes = boValidateAggregateOccupancy($occEntries, (int)$form['adults'], (int)$form['children']);
+            $occRes = boValidateAggregateOccupancy($occEntries, (int)$form['adults'], (int)$form['children'], true);
             if (empty($occRes['ok'])) {
                 $errors[] = (string)($occRes['message'] ?? 'Số lượng khách vượt sức chứa tối đa của hạng phòng đã chọn.');
             }
@@ -159,6 +158,11 @@ include 'includes/navbar.php';
 .br-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .br-chip{border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
 .br-chip:hover{border-color:#0194f3;color:#0264c8;background:#e8f5fe}
+.bo-room-photo-disclosure{display:inline-flex;align-items:center;gap:4px;margin-top:5px;padding:3px 8px;border-radius:6px;background:#F1F5F9;color:#475569;font-size:11px;font-weight:500;line-height:1.35}
+.br-consult-rooms{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.br-consult-room-item{display:flex;gap:10px;align-items:flex-start;padding:8px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;text-decoration:none;color:inherit;transition:border-color .15s,background .15s}
+.br-consult-room-item:hover{border-color:#0064D2;background:#eff6ff}
+.br-consult-room-thumb{width:76px;height:57px;border-radius:8px;object-fit:cover;flex-shrink:0}
 </style>
 <?php if (!$room): ?>
     <div class="user-empty">
@@ -187,17 +191,62 @@ include 'includes/navbar.php';
         </div>
     </div>
 <?php else:
-    $hotelThumbStmt = $db->prepare("SELECT Duong_Dan_Anh FROM ANH_KHACHSAN WHERE Ma_Khach_San = :id ORDER BY La_Anh_Chinh DESC, Thu_Tu_Hien_Thi ASC LIMIT 1");
+    $hotelThumbStmt = $db->prepare("SELECT Duong_Dan_Anh FROM ANH_KHACHSAN WHERE Ma_Khach_San = :id AND La_Anh_Chinh = 1 ORDER BY Thu_Tu_Hien_Thi ASC LIMIT 1");
     $hotelThumbStmt->execute([':id' => (int)$room['Ma_Khach_San']]);
     $hotelThumbRaw = (string)($hotelThumbStmt->fetchColumn() ?: '');
+    if ($hotelThumbRaw === '') {
+        $hotelThumbFb = $db->prepare("SELECT Duong_Dan_Anh FROM ANH_KHACHSAN WHERE Ma_Khach_San = :id ORDER BY Thu_Tu_Hien_Thi ASC LIMIT 1");
+        $hotelThumbFb->execute([':id' => (int)$room['Ma_Khach_San']]);
+        $hotelThumbRaw = (string)($hotelThumbFb->fetchColumn() ?: '');
+    }
     $hotelThumbUrl = imageUrlKhachSan($hotelThumbRaw, (string)$room['Ten_Khach_San']);
+
+    $roomThumbRaw = '';
     $roomThumbUrl = '';
+    $consultRefRooms = [];
     if (!$isConsultMode) {
-        $roomThumbStmt = $db->prepare("SELECT Duong_Dan_Anh FROM ANH_LOAI_PHONG WHERE Ma_Loai_Phong = :rid ORDER BY La_Anh_Chinh DESC, Thu_Tu_Hien_Thi ASC LIMIT 1");
+        $roomThumbStmt = $db->prepare("SELECT Duong_Dan_Anh FROM ANH_LOAI_PHONG WHERE Ma_Loai_Phong = :rid AND La_Anh_Chinh = 1 ORDER BY Thu_Tu_Hien_Thi ASC LIMIT 1");
         $roomThumbStmt->execute([':rid' => (int)$room['Ma_Loai_Phong']]);
         $roomThumbRaw = (string)($roomThumbStmt->fetchColumn() ?: '');
+        if ($roomThumbRaw === '') {
+            $roomThumbFb = $db->prepare("SELECT Duong_Dan_Anh FROM ANH_LOAI_PHONG WHERE Ma_Loai_Phong = :rid AND La_Anh_Chinh = 0 ORDER BY Thu_Tu_Hien_Thi ASC LIMIT 1");
+            $roomThumbFb->execute([':rid' => (int)$room['Ma_Loai_Phong']]);
+            $roomThumbRaw = (string)($roomThumbFb->fetchColumn() ?: '');
+        }
         $roomThumbUrl = imageUrlPhong($roomThumbRaw, (string)$room['Ten_Loai_Phong']);
+    } else {
+        // [BC177] Hiển thị các hạng phòng tham khảo (kèm ảnh phòng thực từ room_library/) ngay trong chế độ tư vấn khách sạn
+        try {
+            $stRefRooms = $db->prepare("
+                SELECT lp.Ma_Loai_Phong, lp.Ten_Loai_Phong, lp.So_Nguoi_Lon_Toi_Da, lp.So_Tre_Em_Toi_Da,
+                       lp.Tong_Suc_Chua_Toi_Da, lp.Dien_Tich_M2, lp.Loai_Giuong, lp.Trang_Thai_Mo_Ban,
+                       (SELECT alp.Duong_Dan_Anh
+                        FROM   ANH_LOAI_PHONG alp
+                        WHERE  alp.Ma_Loai_Phong = lp.Ma_Loai_Phong AND alp.La_Anh_Chinh = 1
+                        ORDER  BY alp.Thu_Tu_Hien_Thi ASC
+                        LIMIT  1) AS Anh_Phong
+                FROM   LOAI_PHONG lp
+                WHERE  lp.Ma_Khach_San = :hid
+                  AND  lp.Trang_Thai = 'active'
+                ORDER  BY lp.So_Nguoi_Lon_Toi_Da ASC, lp.Ma_Loai_Phong ASC
+                LIMIT  6
+            ");
+            $stRefRooms->execute([':hid' => (int)$room['Ma_Khach_San']]);
+            $consultRefRooms = $stRefRooms->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {
+            $consultRefRooms = [];
+        }
     }
+
+    $forensicLookupPaths = array_filter([$hotelThumbRaw, $roomThumbRaw]);
+    foreach ($consultRefRooms as $crItem) {
+        if (!empty($crItem['Anh_Phong'])) {
+            $forensicLookupPaths[] = (string)$crItem['Anh_Phong'];
+        }
+    }
+    $photoForensicMap = boFetchPhotoForensicMetaBatch($db, $forensicLookupPaths);
+    $hotelThumbMeta   = boResolvePhotoForensicMeta($hotelThumbRaw, $photoForensicMap);
+    $roomThumbMeta    = boResolvePhotoForensicMeta($roomThumbRaw, $photoForensicMap);
     $nightsInit = max(1, (int)round((strtotime($form['checkout']) - strtotime($form['checkin'])) / 86400));
 ?>
     <div class="tvl-stepper">
@@ -419,31 +468,92 @@ include 'includes/navbar.php';
 
             <div class="tvl-summary-full" id="tvlSummaryFull">
             <h2 class="tvl-section-title" style="margin-bottom:14px"><i class="fa-solid fa-receipt"></i> Tóm tắt đặt phòng</h2>
-            <div style="display:flex;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid #f1f5f9">
+            <div style="display:flex;gap:12px;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid #f1f5f9">
                 <img src="<?= e($hotelThumbUrl) ?>" alt="<?= e($room['Ten_Khach_San']) ?>" style="width:68px;height:68px;border-radius:10px;object-fit:cover;flex-shrink:0">
                 <div>
                     <div style="font-size:12px;color:#0194f3;font-weight:700"><?= e($room['Ten_Tinh_Thanh']) ?></div>
                     <div style="font-size:15.5px;font-weight:800;color:#0f172a;line-height:1.35"><?= e($room['Ten_Khach_San']) ?></div>
+                    <?php if (($hotelThumbMeta['phan_loai_phap_y'] ?? '') === 'REAL_GENERIC_HOTEL_PHOTO' && !empty($hotelThumbMeta['disclosure_label'])): ?>
+                    <span class="bo-room-photo-disclosure" data-photo-forensic="REAL_GENERIC_HOTEL_PHOTO">
+                        <i class="fa-solid fa-camera" aria-hidden="true"></i> <?= e((string)$hotelThumbMeta['disclosure_label']) ?>
+                    </span>
+                    <?php endif; ?>
+                </div>
             </div>
 
             <?php if ($isConsultMode): ?>
             <div style="padding:14px 0;border-bottom:1px solid #f1f5f9">
                 <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#e8f5fe;color:#0264c8;font-size:12px;font-weight:700;margin-bottom:6px">Tư vấn lưu trú</span>
                 <p style="margin:0;font-size:13px;color:#475569;line-height:1.5">Nhân viên sẽ hỗ trợ kiểm tra phòng trống và báo giá trực tiếp cho bạn.</p>
+                <?php if (!empty($consultRefRooms)): ?>
+                <div style="margin-top:12px;font-size:12px;font-weight:700;color:#334155">Các hạng phòng tham khảo (chọn để gửi yêu cầu cụ thể):</div>
+                <div class="br-consult-rooms">
+                    <?php foreach ($consultRefRooms as $cr):
+                        $crId       = (int)$cr['Ma_Loai_Phong'];
+                        $crPhotoUrl = imageUrlPhong($cr['Anh_Phong'] ?? null, (string)$cr['Ten_Loai_Phong']);
+                        $crMeta     = boResolvePhotoForensicMeta($cr['Anh_Phong'] ?? null, $photoForensicMap);
+                        $crCaps     = boComputeRoomOccupancyCaps($cr, 1, true);
+                        if (!empty($crCaps['total_cap_unverified'])) {
+                            $crCapTxt = 'Sức chứa: Khách sạn xác nhận';
+                        } elseif (!empty($crCaps['adults_cap_unverified'])) {
+                            $crCapTxt = 'Tối đa ' . (int)$crCaps['max_total_per_room'] . ' khách/phòng';
+                        } else {
+                            $crCapTxt = 'Tối đa ' . (int)$crCaps['max_adults_per_room'] . ' NL'
+                                . ((int)$crCaps['max_children_per_room'] > 0 ? (', ' . (int)$crCaps['max_children_per_room'] . ' TE') : '');
+                        }
+                        $crSelectUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query([
+                            'room'     => $crId,
+                            'checkin'  => $form['checkin'],
+                            'checkout' => $form['checkout'],
+                            'adults'   => (int)$form['adults'],
+                            'children' => (int)$form['children'],
+                            'rooms'    => (int)$form['rooms'],
+                        ]);
+                    ?>
+                    <a href="<?= e($crSelectUrl) ?>" class="br-consult-room-item">
+                        <img src="<?= e($crPhotoUrl) ?>" alt="<?= e((string)$cr['Ten_Loai_Phong']) ?>" class="br-consult-room-thumb">
+                        <div style="flex:1;min-width:0">
+                            <div style="font-size:12.5px;font-weight:700;color:#0f172a;line-height:1.3"><?= e((string)$cr['Ten_Loai_Phong']) ?></div>
+                            <div style="font-size:11.5px;color:#475569;margin-top:2px"><?= e($crCapTxt) ?><?php if (!empty($cr['Dien_Tich_M2'])): ?> · <?= (int)$cr['Dien_Tich_M2'] ?> m²<?php endif; ?></div>
+                            <?php if (($crMeta['phan_loai_phap_y'] ?? '') === 'REAL_GENERIC_ROOM_PHOTO' && !empty($crMeta['disclosure_label'])): ?>
+                            <span class="bo-room-photo-disclosure" data-photo-forensic="REAL_GENERIC_ROOM_PHOTO">
+                                <i class="fa-solid fa-camera" aria-hidden="true"></i> <?= e((string)$crMeta['disclosure_label']) ?>
+                            </span>
+                            <?php endif; ?>
+                        </div>
+                    </a>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
             </div>
             <?php else:
                 $sumBedText = trim((string)($room['bed_summary_vi'] ?? $room['Loai_Giuong'] ?? ''));
                 $sumBedZones = trim((string)($room['bed_zones_vi'] ?? ''));
-                $sumMaxA = (int)($roomCaps['max_adults_per_room'] ?? max(1, (int)$room['So_Nguoi_Lon_Toi_Da']));
-                $sumMaxC = (int)($roomCaps['max_children_per_room'] ?? 0);
-                $sumMaxT = (int)($roomCaps['max_total_per_room'] ?? ($sumMaxA + $sumMaxC));
+                $sumAdultsUnverified = !empty($roomCaps['adults_cap_unverified']);
+                $sumTotalUnverified  = !empty($roomCaps['total_cap_unverified']);
+                $sumMaxA = !$sumAdultsUnverified ? (int)($roomCaps['max_adults_per_room'] ?? 0) : 0;
+                $sumMaxC = !$sumAdultsUnverified ? (int)($roomCaps['max_children_per_room'] ?? 0) : 0;
+                $sumMaxT = !$sumTotalUnverified ? (int)($roomCaps['max_total_per_room'] ?? ($sumMaxA + $sumMaxC)) : 0;
                 $sumChildPolicy = trim((string)($room['Chinh_Sach_Tuoi_Tre_Em'] ?? ''));
-                $sumCapSummary = 'Tối đa ' . $sumMaxA . ' người lớn'
-                    . ($sumMaxC > 0 ? (', ' . $sumMaxC . ' trẻ em') : '')
-                    . ' (tổng tối đa ' . $sumMaxT . ' khách/phòng)';
+                if ($sumTotalUnverified) {
+                    $sumCapSummary = 'Sức chứa: Khách sạn xác nhận khi liên hệ';
+                } elseif ($sumAdultsUnverified) {
+                    $sumCapSummary = 'Tối đa ' . $sumMaxT . ' khách/phòng (chi tiết NL/TE xác nhận theo khách sạn)';
+                } else {
+                    $sumCapSummary = 'Tối đa ' . $sumMaxA . ' người lớn'
+                        . ($sumMaxC > 0 ? (', ' . $sumMaxC . ' trẻ em') : '')
+                        . ' (tổng tối đa ' . $sumMaxT . ' khách/phòng)';
+                }
             ?>
             <div style="padding:14px 0;border-bottom:1px solid #f1f5f9">
-                <img src="<?= e($roomThumbUrl) ?>" alt="<?= e($room['Ten_Loai_Phong']) ?>" style="width:100%;height:145px;border-radius:10px;object-fit:cover;margin-bottom:10px">
+                <div style="margin-bottom:10px">
+                    <img src="<?= e($roomThumbUrl) ?>" alt="<?= e($room['Ten_Loai_Phong']) ?>" style="width:100%;height:145px;border-radius:10px;object-fit:cover;display:block">
+                    <?php if (($roomThumbMeta['phan_loai_phap_y'] ?? '') === 'REAL_GENERIC_ROOM_PHOTO' && !empty($roomThumbMeta['disclosure_label'])): ?>
+                    <span class="bo-room-photo-disclosure" data-photo-forensic="REAL_GENERIC_ROOM_PHOTO">
+                        <i class="fa-solid fa-camera" aria-hidden="true"></i> <?= e((string)$roomThumbMeta['disclosure_label']) ?>
+                    </span>
+                    <?php endif; ?>
+                </div>
                 <div id="brSummaryRoomQtyTitle" style="font-size:15px;font-weight:800;color:#0f172a;margin-bottom:6px"><?= (int)$form['rooms'] ?> × <?= e($room['Ten_Loai_Phong']) ?></div>
                 <div id="brSummaryGuestLine" style="font-size:12.5px;color:#0264c8;font-weight:700;margin-bottom:6px"><?= (int)$form['adults'] ?> người lớn<?= $form['children'] > 0 ? ', ' . (int)$form['children'] . ' trẻ em' : '' ?> · <?= (int)$form['rooms'] ?> phòng</div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px 12px;font-size:12.5px;color:#475569">
@@ -616,10 +726,12 @@ include 'includes/navbar.php';
         const sumTitleEl = document.getElementById('brSummaryRoomQtyTitle');
         const sumGuestEl = document.getElementById('brSummaryGuestLine');
         const isConsultMode = <?= $isConsultMode ? 'true' : 'false' ?>;
-        const maxAPerRoom = <?= $isConsultMode ? 200 : (int)$roomCaps['max_adults_per_room'] ?>;
+        const adultsCapUnverified = <?= (!$isConsultMode && !empty($roomCaps['adults_cap_unverified'])) ? 'true' : 'false' ?>;
+        const totalCapUnverified = <?= (!$isConsultMode && !empty($roomCaps['total_cap_unverified'])) ? 'true' : 'false' ?>;
+        const maxAPerRoom = <?= $isConsultMode ? 200 : (int)($roomCaps['max_adults_per_room'] ?? 0) ?>;
         const childUnverified = <?= (!$isConsultMode && !empty($roomCaps['child_policy_unverified'])) ? 'true' : 'false' ?>;
-        const maxCPerRoom = <?= $isConsultMode ? 100 : (int)$roomCaps['max_children_per_room'] ?>;
-        const maxTotalPerRoom = <?= $isConsultMode ? 200 : (int)$roomCaps['max_total_per_room'] ?>;
+        const maxCPerRoom = <?= $isConsultMode ? 100 : (int)($roomCaps['max_children_per_room'] ?? 0) ?>;
+        const maxTotalPerRoom = <?= $isConsultMode ? 200 : (int)($roomCaps['max_total_per_room'] ?? 0) ?>;
         const roomTypeName = <?= json_encode($isConsultMode ? 'Tư vấn lưu trú' : (string)$room['Ten_Loai_Phong'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
         function syncCapacityLive() {
             if (!adultsEl || !roomsEl) return;
@@ -628,8 +740,28 @@ include 'includes/navbar.php';
             const r = Math.max(1, parseInt(roomsEl.value || '1', 10) || 1);
             if (sumTitleEl) sumTitleEl.textContent = r + ' × ' + roomTypeName;
             if (sumGuestEl) sumGuestEl.textContent = a + ' người lớn' + (c > 0 ? ', ' + c + ' trẻ em' : '') + ' · ' + r + ' phòng';
-            if (!capWarnEl || isConsultMode) return;
+            if (!capWarnEl || isConsultMode || totalCapUnverified) {
+                if (capWarnEl) {
+                    capWarnEl.style.display = 'none';
+                    capWarnEl.innerHTML = '';
+                }
+                return;
+            }
             const totalGuests = a + c;
+            if (adultsCapUnverified) {
+                if (maxTotalPerRoom > 0 && totalGuests > maxTotalPerRoom * r) {
+                    const needR = Math.max(1, Math.ceil(totalGuests / maxTotalPerRoom));
+                    capWarnEl.style.display = 'block';
+                    capWarnEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Tổng số khách (' + totalGuests + ' khách) vượt sức chứa tối đa của ' + r + ' phòng ' + escHtml(roomTypeName) + ' (tối đa ' + maxTotalPerRoom + ' khách/phòng). Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng lớn hơn.'
+                        + (needR <= 50 ? ' <button type="button" id="brBtnFixRooms" style="margin-left:6px;padding:3px 9px;border:none;border-radius:6px;background:#c2410c;color:#fff;font-weight:700;cursor:pointer">Đề xuất ' + needR + ' phòng</button>' : '');
+                    const fixBtn = document.getElementById('brBtnFixRooms');
+                    if (fixBtn) fixBtn.addEventListener('click', function(){ roomsEl.value = String(needR); syncCapacityLive(); });
+                } else {
+                    capWarnEl.style.display = 'none';
+                    capWarnEl.innerHTML = '';
+                }
+                return;
+            }
             const exceedA = (a > maxAPerRoom * r);
             const exceedC = (c > 0 && c > maxCPerRoom * r);
             const exceedT = (totalGuests > maxTotalPerRoom * r);

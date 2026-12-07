@@ -1,5 +1,39 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/auth.php';
+
+$isSupportLoggedIn = function_exists('isLoggedIn') && isLoggedIn();
+$supportUserId     = $isSupportLoggedIn ? (int)currentUserId() : 0;
+$mySupportTickets  = [];
+
+if ($isSupportLoggedIn && $supportUserId > 0) {
+    try {
+        $dbSupport = (new Database())->getConnection();
+        $stMyTickets = $dbSupport->prepare("
+            SELECT Ma_Ticket, Chu_De, Noi_Dung, Trang_Thai, Phan_Hoi_Nhan_Vien, Ngay_Tao, Ngay_Cap_Nhat
+            FROM   LIEN_HE_HOTRO
+            WHERE  Ma_Nguoi_Dung = :uid
+            ORDER  BY Ngay_Tao DESC, Ma_Lien_He DESC
+            LIMIT  20
+        ");
+        $stMyTickets->execute([':uid' => $supportUserId]);
+        $mySupportTickets = $stMyTickets->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        $mySupportTickets = [];
+    }
+}
+
+if (!function_exists('boSupportTicketStatusMeta')) {
+    function boSupportTicketStatusMeta(string $status): array
+    {
+        return match ($status) {
+            'dang_xu_ly'  => ['label' => 'Đang xử lý',    'bg' => '#FFFBEB', 'color' => '#B45309', 'border' => '#FDE68A'],
+            'da_phan_hoi' => ['label' => 'Đã phản hồi',   'bg' => '#F0FDF4', 'color' => '#15803D', 'border' => '#BBF7D0'],
+            'dong'        => ['label' => 'Đã đóng',       'bg' => '#F1F5F9', 'color' => '#475569', 'border' => '#CBD5E1'],
+            default       => ['label' => 'Mới tiếp nhận', 'bg' => '#EFF6FF', 'color' => '#0064D2', 'border' => '#BFDBFE'],
+        };
+    }
+}
 
 $pageTitle = 'Trung tâm hỗ trợ – ' . SITE_NAME;
 include 'includes/header.php';
@@ -99,6 +133,82 @@ $faqs = [
     font-size: 13px;
 }
 .faq-reset-btn:hover { text-decoration: underline; }
+.bo-support-tickets-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+.bo-support-tickets-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+.bo-support-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.bo-support-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    min-width: 640px;
+}
+.bo-support-table th {
+    text-align: left;
+    padding: 10px 12px;
+    background: #F8FAFC;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    border-bottom: 1px solid #E2E8F0;
+    white-space: nowrap;
+}
+.bo-support-table td {
+    padding: 12px;
+    border-bottom: 1px solid #F1F5F9;
+    color: #0F172A;
+    vertical-align: top;
+    line-height: 1.5;
+}
+.bo-support-table tr:last-child td { border-bottom: none; }
+.bo-ticket-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 700;
+    color: #0064D2;
+    white-space: nowrap;
+}
+.bo-ticket-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+.bo-ticket-reply {
+    font-size: 12.8px;
+    color: #334155;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    white-space: pre-line;
+}
+.bo-ticket-pending {
+    font-size: 12.5px;
+    color: #475569;
+}
 </style>
 
 <main id="mainContent" class="simple-page">
@@ -200,13 +310,104 @@ $faqs = [
             </div>
             <div style="text-align:center;margin-top:24px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap">
                 <a href="<?= BASE_URL ?>lien-he.php" class="btn btn-primary btn-lg">
-                    <i class="fa-solid fa-paper-plane"></i> Gửi yêu cầu hỗ trợ
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Gửi yêu cầu hỗ trợ
                 </a>
                 <a href="<?= BASE_URL ?>tin-nhan.php" class="btn btn-outline-primary btn-lg">
-                    <i class="fa-solid fa-comments"></i> Mở trung tâm tin nhắn
+                    <i class="fa-solid fa-comments" aria-hidden="true"></i> Mở trung tâm tin nhắn
+                </a>
+                <?php if ($isSupportLoggedIn): ?>
+                <a href="<?= BASE_URL ?>ho-so.php#privacyRightsCard" class="btn btn-outline-primary btn-lg">
+                    <i class="fa-solid fa-user-shield" aria-hidden="true"></i> Quyền dữ liệu cá nhân
+                </a>
+                <?php endif; ?>
+            </div>
+        </section>
+
+        <!-- [BC177 W2-SUP-01] Yêu cầu hỗ trợ của bạn (LIEN_HE_HOTRO của tài khoản đăng nhập) -->
+        <?php if ($isSupportLoggedIn): ?>
+        <section class="support-section" id="my-support-tickets" style="scroll-margin-top:90px">
+            <div class="bo-support-tickets-card">
+                <div class="bo-support-tickets-head">
+                    <div>
+                        <h2 class="support-section-title" style="margin:0">Yêu cầu hỗ trợ của bạn</h2>
+                        <p style="margin:4px 0 0;font-size:13px;color:#475569">
+                            Theo dõi trạng thái xử lý và phản hồi từ đội ngũ BookingOne (bao gồm cả yêu cầu hỗ trợ &amp; bảo vệ dữ liệu cá nhân).
+                        </p>
+                    </div>
+                    <a href="<?= BASE_URL ?>lien-he.php" class="btn btn-primary" style="font-size:13px;padding:8px 14px;background:#0064D2;border-color:#0064D2;color:#FFFFFF">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Tạo yêu cầu mới
+                    </a>
+                </div>
+
+                <?php if (!empty($mySupportTickets)): ?>
+                <div class="bo-support-table-wrap">
+                    <table class="bo-support-table">
+                        <thead>
+                            <tr>
+                                <th>Mã ticket</th>
+                                <th>Chủ đề</th>
+                                <th>Trạng thái</th>
+                                <th>Ngày gửi</th>
+                                <th>Phản hồi từ BookingOne</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($mySupportTickets as $tk):
+                                $tkMeta = boSupportTicketStatusMeta((string)($tk['Trang_Thai'] ?? 'moi'));
+                                $tkCreated = !empty($tk['Ngay_Tao']) ? date('d/m/Y H:i', strtotime((string)$tk['Ngay_Tao'])) : '—';
+                                $tkReply = trim((string)($tk['Phan_Hoi_Nhan_Vien'] ?? ''));
+                            ?>
+                            <tr>
+                                <td><span class="bo-ticket-code"><?= e((string)$tk['Ma_Ticket']) ?></span></td>
+                                <td>
+                                    <strong><?= e((string)$tk['Chu_De']) ?></strong>
+                                    <?php if (!empty($tk['Noi_Dung'])): ?>
+                                    <div style="font-size:12px;color:#475569;margin-top:3px"><?= e(mb_strimwidth((string)$tk['Noi_Dung'], 0, 140, '…', 'UTF-8')) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <span class="bo-ticket-badge" style="background:<?= e($tkMeta['bg']) ?>;color:<?= e($tkMeta['color']) ?>;border-color:<?= e($tkMeta['border']) ?>">
+                                        <?= e($tkMeta['label']) ?>
+                                    </span>
+                                </td>
+                                <td style="white-space:nowrap;color:#475569"><?= e($tkCreated) ?></td>
+                                <td>
+                                    <?php if ($tkReply !== ''): ?>
+                                    <div class="bo-ticket-reply"><?= e($tkReply) ?></div>
+                                    <?php else: ?>
+                                    <span class="bo-ticket-pending">Đang chờ nhân viên hỗ trợ phản hồi</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <?php else: ?>
+                <div style="text-align:center;padding:24px 16px;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:10px">
+                    <p style="margin:0 0 12px;font-size:14px;color:#475569">
+                        Bạn chưa có yêu cầu hỗ trợ nào được ghi nhận trên hệ thống.
+                    </p>
+                    <a href="<?= BASE_URL ?>lien-he.php" class="btn btn-primary" style="background:#0064D2;border-color:#0064D2;color:#FFFFFF;font-size:13.5px">
+                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Gửi yêu cầu hỗ trợ đầu tiên
+                    </a>
+                </div>
+                <?php endif; ?>
+            </div>
+        </section>
+        <?php else: ?>
+        <section class="support-section" id="my-support-tickets">
+            <div class="bo-support-tickets-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#F8FAFC">
+                <div style="font-size:13.5px;color:#334155">
+                    <i class="fa-solid fa-ticket" style="color:#0064D2;margin-right:6px" aria-hidden="true"></i>
+                    <strong>Theo dõi yêu cầu hỗ trợ của bạn:</strong> Đăng nhập để xem danh sách mã ticket đã gửi và phản hồi từ BookingOne.
+                </div>
+                <a href="<?= BASE_URL ?>dang-nhap.php?redirect=<?= urlencode('ho-tro.php#my-support-tickets') ?>" class="btn btn-outline-primary" style="border-color:#0064D2;color:#0064D2;background:#FFFFFF;font-size:13px;padding:7px 14px;min-height:44px;display:inline-flex;align-items:center;justify-content:center">
+                    Đăng nhập để xem
                 </a>
             </div>
         </section>
+        <?php endif; ?>
 
     </div>
 </main>

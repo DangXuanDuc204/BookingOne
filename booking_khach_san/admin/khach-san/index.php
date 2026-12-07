@@ -859,17 +859,21 @@ $fmtDT  = static fn(?string $v): string => function_exists('admFormatDateTime') 
 $fmtDate = static fn(?string $v): string => function_exists('admFormatDate') ? admFormatDate($v) : ($v ? date('d/m/Y', strtotime($v)) : '—');
 
 $dirSummary = [
-    'total'              => count($manageableHotels),
-    'active'             => 0,
-    'operational_active' => 0,
-    'historical_demo'    => 0,
-    'reference'          => 0,
-    'reference_public'   => 0,
-    'reference_hidden'   => 0,
-    'pending'            => 0,
-    'inactive'           => 0,
-    'public'             => 0,
-    'hidden'             => 0,
+    'total'                   => count($manageableHotels),
+    'active'                  => 0,
+    'operational_active'      => 0,
+    'historical_demo'         => 0,
+    'reference'               => 0,
+    'reference_public'        => 0,
+    'reference_hidden'        => 0,
+    'pending'                 => 0,
+    'inactive'                => 0,
+    'public'                  => 0,
+    'hidden'                  => 0,
+    'public_has_rooms'        => 0,
+    'public_missing_rooms'    => 0,
+    'public_exact_coords'     => 0,
+    'public_estimated_coords' => 0,
 ];
 foreach ($manageableHotels as $mh) {
     $st = (string)($mh['Trang_Thai'] ?? '');
@@ -897,6 +901,24 @@ foreach ($manageableHotels as $mh) {
     }
 }
 
+try {
+    $compRow = $db->query("
+        SELECT
+            COALESCE(SUM(EXISTS (SELECT 1 FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = k.Ma_Khach_San)), 0) AS pub_has_rooms,
+            COALESCE(SUM(NOT EXISTS (SELECT 1 FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = k.Ma_Khach_San)), 0) AS pub_missing_rooms,
+            COALESCE(SUM(COALESCE(k.Toa_Do_Uoc_Luong, 0) = 1), 0) AS pub_est_coords,
+            COALESCE(SUM(COALESCE(k.Toa_Do_Uoc_Luong, 0) = 0 AND k.Vi_Do IS NOT NULL AND k.Kinh_Do IS NOT NULL), 0) AS pub_exact_coords
+        FROM KHACHSAN k
+        WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+          AND k.Trang_Thai IN ('active', 'reference')
+    ")->fetch(PDO::FETCH_ASSOC) ?: [];
+    $dirSummary['public_has_rooms']        = (int)($compRow['pub_has_rooms'] ?? 0);
+    $dirSummary['public_missing_rooms']    = (int)($compRow['pub_missing_rooms'] ?? 0);
+    $dirSummary['public_estimated_coords'] = (int)($compRow['pub_est_coords'] ?? 0);
+    $dirSummary['public_exact_coords']     = (int)($compRow['pub_exact_coords'] ?? 0);
+} catch (Throwable $e) {
+}
+
 $dataScopeOptions = boGetDataScopeOptions();
 $scopeCounts = [];
 foreach ($dataScopeOptions as $scKey => $_scMeta) {
@@ -920,13 +942,15 @@ if (!$scopeParamMalformed) {
     }
 }
 $dirFilters = [
-    'scope'      => '',
-    'q'          => is_string($_GET['q'] ?? null) ? trim((string)$_GET['q']) : '',
-    'status'     => is_string($_GET['status'] ?? null) ? trim((string)$_GET['status']) : '',
-    'tinh_id'    => is_scalar($_GET['tinh_id'] ?? null) ? max(0, (int)$_GET['tinh_id']) : 0,
-    'region'     => is_string($_GET['region'] ?? null) ? trim((string)$_GET['region']) : '',
-    'visibility' => is_string($_GET['visibility'] ?? null) ? trim((string)$_GET['visibility']) : '',
-    'partner'    => is_string($_GET['partner'] ?? null) ? trim((string)$_GET['partner']) : '',
+    'scope'        => '',
+    'q'            => is_string($_GET['q'] ?? null) ? trim((string)$_GET['q']) : '',
+    'status'       => is_string($_GET['status'] ?? null) ? trim((string)$_GET['status']) : '',
+    'tinh_id'      => is_scalar($_GET['tinh_id'] ?? null) ? max(0, (int)$_GET['tinh_id']) : 0,
+    'region'       => is_string($_GET['region'] ?? null) ? trim((string)$_GET['region']) : '',
+    'visibility'   => is_string($_GET['visibility'] ?? null) ? trim((string)$_GET['visibility']) : '',
+    'partner'      => is_string($_GET['partner'] ?? null) ? trim((string)$_GET['partner']) : '',
+    'room_filter'  => is_string($_GET['room_filter'] ?? null) ? trim((string)$_GET['room_filter']) : '',
+    'coord_filter' => is_string($_GET['coord_filter'] ?? null) ? trim((string)$_GET['coord_filter']) : '',
 ];
 $bc176PriorityRegions = [
     'TP. Hồ Chí Minh' => 'TP. Hồ Chí Minh',
@@ -946,8 +970,15 @@ if (!in_array($dirFilters['status'], ['', 'active', 'reference', 'pending', 'ina
 if (!in_array($dirFilters['visibility'], ['', 'public', 'hidden'], true)) {
     $dirFilters['visibility'] = '';
 }
-$hasExplicitSubFilter = ($dirFilters['q'] !== '' || $dirFilters['status'] !== '' || $dirFilters['tinh_id'] > 0 || $dirFilters['region'] !== '' || $dirFilters['visibility'] !== '' || $dirFilters['partner'] !== '');
-$hasLocationOrKeywordFilter = ($dirFilters['q'] !== '' || $dirFilters['tinh_id'] > 0 || $dirFilters['region'] !== '');
+if (!in_array($dirFilters['room_filter'], ['', 'missing_rooms', 'has_rooms'], true)) {
+    $dirFilters['room_filter'] = '';
+}
+if (!in_array($dirFilters['coord_filter'], ['', 'estimated', 'exact'], true)) {
+    $dirFilters['coord_filter'] = '';
+}
+$hasCompletenessFilter = ($dirFilters['room_filter'] !== '' || $dirFilters['coord_filter'] !== '');
+$hasExplicitSubFilter = ($dirFilters['q'] !== '' || $dirFilters['status'] !== '' || $dirFilters['tinh_id'] > 0 || $dirFilters['region'] !== '' || $dirFilters['visibility'] !== '' || $dirFilters['partner'] !== '' || $hasCompletenessFilter);
+$hasLocationOrKeywordFilter = ($dirFilters['q'] !== '' || $dirFilters['tinh_id'] > 0 || $dirFilters['region'] !== '' || $hasCompletenessFilter);
 $scopeExplicit = (!$scopeParamMalformed && $rawScopeParam !== '');
 $scopeExplicitLocked = (!empty($_GET['lock_scope']) && (string)$_GET['lock_scope'] === '1');
 $isExplicitAllPublic = ($scopeExplicit && strtolower(trim($rawScopeParam)) === 'all_public');
@@ -1045,6 +1076,16 @@ if (!$selectedHotel) {
         $where[]         = 'k.Ma_Doi_Tac = :pid';
         $params[':pid']  = (int)$dirFilters['partner'];
     }
+    if ($dirFilters['room_filter'] === 'missing_rooms') {
+        $where[] = 'NOT EXISTS (SELECT 1 FROM LOAI_PHONG lp_f WHERE lp_f.Ma_Khach_San = k.Ma_Khach_San)';
+    } elseif ($dirFilters['room_filter'] === 'has_rooms') {
+        $where[] = 'EXISTS (SELECT 1 FROM LOAI_PHONG lp_f WHERE lp_f.Ma_Khach_San = k.Ma_Khach_San)';
+    }
+    if ($dirFilters['coord_filter'] === 'estimated') {
+        $where[] = 'COALESCE(k.Toa_Do_Uoc_Luong, 0) = 1';
+    } elseif ($dirFilters['coord_filter'] === 'exact') {
+        $where[] = 'COALESCE(k.Toa_Do_Uoc_Luong, 0) = 0 AND k.Vi_Do IS NOT NULL AND k.Kinh_Do IS NOT NULL';
+    }
 
     $whereSql = implode(' AND ', $where);
     $stCnt = $db->prepare("
@@ -1064,6 +1105,8 @@ if (!$selectedHotel) {
     $stList = $db->prepare("
         SELECT k.Ma_Khach_San, k.Ten_Khach_San, k.Dia_Chi, k.So_Sao, k.Trang_Thai,
                COALESCE(k.An_Danh_Muc_Chinh, 0) AS An_Danh_Muc_Chinh,
+               COALESCE(k.Toa_Do_Uoc_Luong, 0) AS Toa_Do_Uoc_Luong,
+               k.Vi_Do, k.Kinh_Do,
                k.Nguon_Du_Lieu, k.Ma_Doi_Tac, k.Loai_Hinh,
                k.Khu_Vuc_Du_Lich, k.Osm_Id, k.Wikidata_Qid, k.Ngay_Xac_Minh_Ho_So,
                tt.Ten_Tinh_Thanh,
@@ -1202,7 +1245,7 @@ if (!$selectedHotel) {
 
         <style>
             body.adm-v2 .adm-filter-bar.adm-ks-filter-bar {
-                grid-template-columns: minmax(185px, 1.15fr) minmax(165px, 0.95fr) minmax(225px, 1.25fr) minmax(175px, 1fr) minmax(175px, 1fr);
+                grid-template-columns: repeat(4, minmax(0, 1fr));
             }
             @media (max-width: 1180px) {
                 body.adm-v2 .adm-filter-bar.adm-ks-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1275,10 +1318,36 @@ if (!$selectedHotel) {
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="adm-filter-actions" style="grid-column:1 / -1;justify-content:flex-end">
-                <a href="<?= BASE_URL ?>admin/khach-san/" class="ha-btn ha-btn--soft ha-btn--sm">Vận hành mặc định</a>
-                <a href="<?= BASE_URL ?>admin/khach-san/?scope=all" class="ha-btn ha-btn--outline ha-btn--sm">Xem toàn bộ (<?= $fmtNum($dirSummary['total']) ?>)</a>
-                <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-magnifying-glass"></i> Lọc danh mục</button>
+            <div class="adm-filter-field">
+                <label class="ha-label" for="ksFilterRoom">Độ phủ hạng phòng</label>
+                <select id="ksFilterRoom" name="room_filter" class="ha-select">
+                    <option value="">Tất cả trạng thái phòng</option>
+                    <option value="missing_rooms" <?= $dirFilters['room_filter'] === 'missing_rooms' ? 'selected' : '' ?>>Chưa có hạng phòng (<?= $fmtNum($dirSummary['public_missing_rooms']) ?> KS công khai)</option>
+                    <option value="has_rooms" <?= $dirFilters['room_filter'] === 'has_rooms' ? 'selected' : '' ?>>Đã có hạng phòng (<?= $fmtNum($dirSummary['public_has_rooms']) ?> KS công khai)</option>
+                </select>
+            </div>
+            <div class="adm-filter-field">
+                <label class="ha-label" for="ksFilterCoord">Độ chính xác tọa độ (W2-MAP-02)</label>
+                <select id="ksFilterCoord" name="coord_filter" class="ha-select">
+                    <option value="">Tất cả tọa độ</option>
+                    <option value="estimated" <?= $dirFilters['coord_filter'] === 'estimated' ? 'selected' : '' ?>>Tọa độ ước lượng (<?= $fmtNum($dirSummary['public_estimated_coords']) ?> KS công khai)</option>
+                    <option value="exact" <?= $dirFilters['coord_filter'] === 'exact' ? 'selected' : '' ?>>Tọa độ chính xác (<?= $fmtNum($dirSummary['public_exact_coords']) ?> KS công khai)</option>
+                </select>
+            </div>
+            <div class="adm-filter-actions" style="grid-column:1 / -1;justify-content:space-between;flex-wrap:wrap;gap:8px">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                    <a href="<?= BASE_URL ?>admin/khach-san/?visibility=public&amp;room_filter=missing_rooms" class="ha-btn ha-btn--sm <?= $dirFilters['room_filter'] === 'missing_rooms' ? 'ha-btn--primary' : 'ha-btn--outline' ?>">
+                        <i class="fa-solid fa-bed"></i> Chưa có hạng phòng (<?= $fmtNum($dirSummary['public_missing_rooms']) ?>)
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/khach-san/?visibility=public&amp;coord_filter=estimated" class="ha-btn ha-btn--sm <?= $dirFilters['coord_filter'] === 'estimated' ? 'ha-btn--primary' : 'ha-btn--outline' ?>">
+                        <i class="fa-solid fa-location-crosshairs"></i> Tọa độ ước lượng (<?= $fmtNum($dirSummary['public_estimated_coords']) ?>)
+                    </a>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                    <a href="<?= BASE_URL ?>admin/khach-san/" class="ha-btn ha-btn--soft ha-btn--sm">Vận hành mặc định</a>
+                    <a href="<?= BASE_URL ?>admin/khach-san/?scope=all" class="ha-btn ha-btn--outline ha-btn--sm">Xem toàn bộ (<?= $fmtNum($dirSummary['total']) ?>)</a>
+                    <button type="submit" class="ha-btn ha-btn--primary ha-btn--sm"><i class="fa-solid fa-magnifying-glass"></i> Lọc danh mục</button>
+                </div>
             </div>
         </form>
     </section>
@@ -1360,11 +1429,25 @@ if (!$selectedHotel) {
                                                 <i class="fa-solid fa-globe"></i> <?= !empty($row['Wikidata_Qid']) ? e((string)$row['Wikidata_Qid']) : 'OSM' ?>
                                             </span>
                                         <?php endif; ?>
+                                        <?php if ((int)($row['Toa_Do_Uoc_Luong'] ?? 0) === 1): ?>
+                                            <span class="ha-badge ha-badge--amber" style="font-size:10px;padding:1px 6px" title="Tọa độ ước lượng theo khu vực — cần xác minh ghim MapLibre chính xác">
+                                                <i class="fa-solid fa-location-crosshairs"></i> Tọa độ ước lượng
+                                            </span>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                             </div>
                         </td>
                         <td>
+                            <?php
+                                $rowStatusLbl = function_exists('admGetStatusMeta')
+                                    ? (string)(admGetStatusMeta('hotel', $st)['label'] ?? '')
+                                    : (string)($hotelStatusLabels[$st]['label'] ?? $st);
+                                $rowScopeLbl  = trim((string)($rowClass['scope_label'] ?? ''));
+                                $showScopePill = ($rowScopeLbl !== ''
+                                    && mb_strtolower($rowScopeLbl, 'UTF-8') !== mb_strtolower(trim($rowStatusLbl), 'UTF-8')
+                                    && !($st === 'reference' && $isHid));
+                            ?>
                             <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start">
                                 <?= function_exists('admRenderStatusBadge')
                                     ? admRenderStatusBadge('hotel', $st)
@@ -1372,9 +1455,11 @@ if (!$selectedHotel) {
                                 <?php if (!empty($rowChecklist['is_internal_operational'])): ?>
                                     <span class="ha-badge ha-badge--blue" style="font-size:10.5px"><i class="fa-solid fa-building-shield"></i> Vận hành nội bộ</span>
                                 <?php endif; ?>
+                                <?php if ($showScopePill): ?>
                                 <span class="ha-badge <?= e((string)$rowClass['badge_class']) ?>" title="<?= e((string)$rowClass['reason']) ?>">
-                                    <?= e((string)$rowClass['scope_label']) ?>
+                                    <?= e($rowScopeLbl) ?>
                                 </span>
+                                <?php endif; ?>
                                 <?php if ($isPub): ?>
                                     <span class="ha-badge ha-badge--green"><i class="fa-solid fa-globe"></i> Công khai</span>
                                 <?php elseif ($isHid): ?>
@@ -1397,9 +1482,16 @@ if (!$selectedHotel) {
                                 <span style="font-size:12px;color:#94a3b8">Chưa gắn đối tác</span>
                             <?php endif; ?>
                         </td>
-                        <td>
+                        <td style="min-width:165px">
+                            <?php $totRm = (int)($row['Total_Rooms'] ?? $actRm); ?>
                             <div style="font-size:12.2px;font-weight:700;color:#0f172a;margin-bottom:4px">
-                                <?= $actRm > 0 ? ($actRm . ' hạng phòng mở') : '<span style="color:#dc2626">0 hạng phòng mở</span>' ?>
+                                <?php if ($totRm === 0): ?>
+                                    <span class="ha-badge ha-badge--amber" style="font-size:10.5px">Chưa có hạng phòng</span>
+                                <?php elseif ($actRm > 0): ?>
+                                    <?= $actRm ?> hạng phòng mở
+                                <?php else: ?>
+                                    <span style="color:#dc2626">0 hạng phòng mở</span> (<?= $totRm ?> tổng)
+                                <?php endif; ?>
                             </div>
                             <div style="display:flex;flex-wrap:wrap;gap:4px">
                                 <span class="ha-badge <?= $prRm > 0 ? 'ha-badge--green' : 'ha-badge--slate' ?>" style="font-size:10.8px;padding:2px 7px">
@@ -1628,12 +1720,21 @@ if (!$selectedHotel) {
                 <a href="<?= BASE_URL ?>admin/khach-san/bao-cao.php?hotel_id=<?= (int)$selectedHotelId ?>" class="ha-btn ha-btn--outline ha-btn--sm">
                     <i class="fa-solid fa-chart-pie"></i> Báo cáo KS
                 </a>
+                <?php
+                    $selStVal     = (string)$selectedHotel['Trang_Thai'];
+                    $selStatusLbl = function_exists('admGetStatusMeta')
+                        ? (string)(admGetStatusMeta('hotel', $selStVal)['label'] ?? '')
+                        : (string)($hotelStatusLabels[$selStVal]['label'] ?? $selStVal);
+                    $selScopeLbl  = trim((string)($selectedHotelClass['scope_label'] ?? ''));
+                    if ($selScopeLbl !== '' && mb_strtolower($selScopeLbl, 'UTF-8') !== mb_strtolower(trim($selStatusLbl), 'UTF-8')):
+                ?>
                 <span class="ha-badge <?= e((string)$selectedHotelClass['badge_class']) ?>" title="<?= e((string)$selectedHotelClass['reason']) ?>">
-                    <?= e((string)$selectedHotelClass['scope_label']) ?>
+                    <?= e($selScopeLbl) ?>
                 </span>
+                <?php endif; ?>
                 <?= function_exists('admRenderStatusBadge')
-                    ? admRenderStatusBadge('hotel', (string)$selectedHotel['Trang_Thai'])
-                    : '<span class="ha-badge ha-badge--blue">' . e($hotelStatusLabels[$selectedHotel['Trang_Thai']]['label'] ?? $selectedHotel['Trang_Thai']) . '</span>' ?>
+                    ? admRenderStatusBadge('hotel', $selStVal)
+                    : '<span class="ha-badge ha-badge--blue">' . e($hotelStatusLabels[$selStVal]['label'] ?? $selStVal) . '</span>' ?>
             </div>
         </div>
 
@@ -1760,7 +1861,7 @@ if (!$selectedHotel) {
                 </div>
             </div>
         </form>
-        <script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+        <script<?= function_exists('boCspNonceAttr') ? boCspNonceAttr() : (function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '') ?>>
         function previewHotelUploadImage(inp) {
             var box = document.getElementById('hotelUploadPreviewBox');
             var img = document.getElementById('hotelUploadPreviewImg');
@@ -2791,7 +2892,7 @@ if (!$selectedHotel) {
 <link rel="stylesheet" href="<?= asset('assets/vendor/maplibre/maplibre-gl.css') ?>?v=<?= filemtime(__DIR__ . '/../../assets/vendor/maplibre/maplibre-gl.css') ?>">
 <script src="<?= asset('assets/vendor/maplibre/maplibre-gl.js') ?>?v=<?= filemtime(__DIR__ . '/../../assets/vendor/maplibre/maplibre-gl.js') ?>"></script>
 <script src="<?= asset('assets/js/bookingone-map.js') ?>?v=<?= filemtime(__DIR__ . '/../../assets/js/bookingone-map.js') ?>"></script>
-<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+<script<?= function_exists('boCspNonceAttr') ? boCspNonceAttr() : (function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '') ?>>
 document.addEventListener('DOMContentLoaded', function () {
     if (window.BookingOneMap && document.getElementById('admHotelMapPicker')) {
         window.BookingOneMap.initCoordinatePicker({

@@ -4,18 +4,21 @@
 BC176 Independent 17-Scenario AI Quality Evaluation (Section XXV)
 =================================================================
 Evaluates the BC176 Bed-Aware Multi-Room Hybrid + Deterministic Combinatorial
-Solver against an INDEPENDENT human-authored OTA domain relevance rubric
-(`tests/bc176_human_relevance_rubric.json`) on the live read-only MariaDB
-catalog (`bookingone_ai_ro`) plus controlled fixtures for sold-out/#96/drift.
+Solver against an internal agent-authored OTA domain-rule specification benchmark
+(`tests/bc176_human_relevance_rubric.json` — legacy filename; NOT external human
+annotators; superseded in BC177 by `tests/bc177_domain_rule_benchmark.json`) on
+the live read-only MariaDB catalog (`bookingone_ai_ro`) plus controlled fixtures
+for sold-out/#96/drift.
 
 STRICT SCIENTIFIC & HONESTY RULES:
 1. Hard constraint violation rates MUST be 0.0% across ALL 17 scenarios
    (capacity, room count, required bed, strict budget, inventory/#96,
    property type, radius & verified coords, hidden demo, jargon, service avail).
 2. Exact live price parity check against `GIA_PHONG` (0 VND mismatch).
-3. Precision@3/5, NDCG@3/5, MRR computed ONLY against the independent human
-   domain rubric (NEVER generated from Hybrid scores) and compared against 3
-   baselines: Price-Only, Distance-Only, Legacy BC175 Single-Room-Type Hybrid.
+3. Precision@3/5, NDCG@3/5, MRR computed against the internal agent-authored
+   OTA domain-rule specification benchmark (NOT external human annotators and
+   NEVER generated from Hybrid scores) and compared against 3 baselines:
+   Price-Only, Distance-Only, Legacy BC175 Single-Room-Type Hybrid.
 4. Clearly separates test pass rate vs rubric relevance quality.
 5. Measures warm latency (p50/p95/p99/max over 100 calls) & 3/3 determinism.
 """
@@ -924,7 +927,7 @@ def main() -> int:
             }
             scenario_passed = scenario_passed and ok_drift and ok_pref
 
-        # Compute independent human rubric ranking metrics + 3 baselines for ranked scenarios
+        # Compute internal agent-authored domain-rule benchmark ranking metrics + 3 baselines for ranked scenarios
         ranking_block: Optional[Dict[str, Any]] = None
         if not is_zero_expected:
             ideal_grades = _ideal_grades_for_scenario(sc)
@@ -1053,8 +1056,9 @@ def main() -> int:
         "rubric_file": str(RUBRIC_PATH.relative_to(REPO_ROOT)).replace("\\", "/"),
         "academic_honesty_disclaimer": (
             "Unit/scenario pass rate (objective hard-constraint compliance) and ranking quality "
-            "(Precision@K, NDCG@K, MRR against an independent human-authored OTA domain rubric on the "
-            "live read-only MariaDB catalog — NOT production click logs) are reported separately. "
+            "(Precision@K, NDCG@K, MRR against an internal agent-authored OTA domain-rule specification "
+            "benchmark on the live read-only MariaDB catalog — NOT external human annotators and NOT "
+            "production click logs) are reported separately. "
             "The multi-room allocator is a deterministic combinatorial algorithm ('Thuật toán tối ưu tổ hợp phòng'), "
             "not Machine Learning. VND ML price prediction remains strictly CHUA_DU_DU_LIEU (is_ml_prediction=false)."
         ),
@@ -1096,7 +1100,7 @@ def main() -> int:
     print(f"Live GIA_PHONG price parity: {agg_violations['price_parity_checked']} checked, {agg_violations['price_parity_mismatches']} mismatches")
     print(f"Determinism (3/3 identical): {det_passed_cnt}/{len(determinism_checks)}")
     print(f"Latency (100 calls): p50={latency_summary['p50_ms']}ms, p95={latency_summary['p95_ms']}ms, max={latency_summary['max_ms']}ms")
-    print("--- 4-Way Independent Human Rubric Comparison ---")
+    print("--- 4-Way Domain-Rule Specification Benchmark (agent_authored) Comparison ---")
     for name, m in baseline_comparison.items():
         print(
             f"  {name:36s} | P@3={m['mean_precision_at_3']:.4f} (adapt {m['mean_precision_at_3_adaptive']:.4f}) "

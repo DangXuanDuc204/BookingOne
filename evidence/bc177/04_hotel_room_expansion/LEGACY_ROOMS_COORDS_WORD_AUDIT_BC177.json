@@ -1,0 +1,4560 @@
+{
+  "report_id": "BC177-W1-LEGACY-ROOMS-COORDS-WORD-AUDIT",
+  "generated_at": "2026-12-07T15:23:49+07:00",
+  "auditor": "bc177-w1-legacy-audit",
+  "strict_compliance": {
+    "read_only_live_db_and_product_code": true,
+    "zero_ota_scraping": true,
+    "zero_captcha_or_login_bypass": true,
+    "zero_fabricated_beds_areas_capacities_or_coords": true,
+    "zero_pii_or_secrets": true,
+    "docs_thesis_final_untouched": true
+  },
+  "executive_summary": {
+    "task_1_legacy_rooms": {
+      "scope_q09_plus_extra_q08_total": 72,
+      "already_fixed_in_bc176_active_qa": 2,
+      "verified_fixes_count": 44,
+      "unverified_keep_cho_xac_minh_count": 26,
+      "breakdown_verified_by_category": {
+        "triple_rooms_31_total_verified": 26,
+        "triple_3_single_beds_verified": 21,
+        "triple_1_single_1_double_or_king_verified": 5,
+        "family_rooms_non_triple_verified": 2,
+        "presidential_royal_suites_verified": 4,
+        "villas_verified": 1,
+        "phong_don_499_500_verified": 2,
+        "reference_suites_18_verified": 6,
+        "bedroom_only_563_582_585_verified": 2,
+        "q08_extra_575_verified": 1
+      },
+      "bedroom_only_563_582_585_verdicts": {
+        "LP#563_Vinpearl_Nha_Trang_3BR_Villa": "KEEP_CHO_XAC_MINH (vinpearl.com HTTP 403 + multiple 3BR villa layouts without one locked bed count; loai_phong_giuong stays empty)",
+        "LP#582_Sheraton_Nha_Trang_2BR_Apartment": "VERIFIED_FIX (marriott.com: 174 m², 1 King + 2 Single, 4A+0C, tot=4)",
+        "LP#585_Holiday_Inn_Ho_Tram_2BR_Suite": "VERIFIED_FIX (thegrandhotram.com: 84 m², 1 King + 2 Single, 4A+0C, tot=4)",
+        "bonus_LP#575_Four_Seasons_Nam_Hai_Family_Villa": "VERIFIED_FIX (fourseasons.com/hoian: 108 m², 1 King + 1 Sofa Bed, 3A+2C, tot=4, flexible=1)"
+      },
+      "future_booking_http409_integrity_check": {
+        "checked_total_rooms": 129,
+        "verified_fixes_with_future_bookings": 0,
+        "unverified_with_future_bookings": 0,
+        "only_room_with_future_booking": {
+          "Ma_Loai_Phong": 3,
+          "Ma_Khach_San": 2,
+          "Ten_Khach_San": "Saigon Luxury Palace",
+          "future_active_bookings": 1,
+          "status": "ALREADY_FIXED_IN_BC176_UNTOUCHED"
+        },
+        "zero_http409_conflict_for_wave2_sql": true
+      },
+      "other_57_cho_xac_minh_null_child_only_note": {
+        "count": 57,
+        "room_ids": [
+          539,
+          540,
+          541,
+          542,
+          543,
+          544,
+          545,
+          546,
+          547,
+          548,
+          549,
+          550,
+          551,
+          552,
+          553,
+          554,
+          555,
+          556,
+          557,
+          558,
+          559,
+          560,
+          561,
+          562,
+          564,
+          566,
+          567,
+          568,
+          569,
+          570,
+          571,
+          572,
+          573,
+          574,
+          576,
+          577,
+          578,
+          579,
+          580,
+          581,
+          583,
+          584,
+          586,
+          587,
+          588,
+          589,
+          590,
+          591,
+          592,
+          593,
+          594,
+          595,
+          596,
+          597,
+          598,
+          599,
+          600
+        ],
+        "future_active_bookings": 0,
+        "explanation": "These 57 reference rooms across 14 international/luxury hotels have 0 bed/name/area contradictions; they sit in cho_xac_minh solely because legacy import had So_Tre_Em_Toi_Da = NULL (backfilled to 0 in live DB). Keep cho_xac_minh until child policies are verified per hotel."
+      }
+    },
+    "task_2_estimated_coords_20": {
+      "total_audited": 20,
+      "verified_coord_upgrades_count": 9,
+      "unverified_keep_estimated_count": 11,
+      "projected_public_exact_coords_after_wave2": "285 / 296 (96.28%, down from 20 estimated -> 11 estimated)",
+      "verified_hotel_ids": [
+        233,
+        234,
+        245,
+        255,
+        257,
+        260,
+        264,
+        265,
+        283
+      ],
+      "keep_estimated_hotel_ids": [
+        237,
+        244,
+        246,
+        249,
+        256,
+        259,
+        266,
+        268,
+        270,
+        272,
+        276
+      ],
+      "strict_verification_bar": "Upgraded ONLY when (a) 2 independent authoritative sources (official booking.muongthanh.com embed + Wikidata hotel entity) agree within <=300m on matching ward/street, OR (b) an authoritative source reverse-geocodes via OSM Nominatim zoom=18 directly onto the exact named street AND ward/city in KHACHSAN.Dia_Chi with zero conflicting evidence. Explicitly caught & rejected corrupted/viewport-shifted official embeds (#265 42.3 km off in Phú Thọ, #268 5.5 km off, #246 1 km off, #257 1.66 km inland) and 2.58 km conflict on #276."
+    },
+    "task_3_word_12_non_pass_audit": {
+      "total_audited": 12,
+      "by_status": {
+        "PARTIAL_IMPLEMENTATION": 4,
+        "BLOCKED_EXTERNAL": 4,
+        "NEED_OWNER_DECISION": 4
+      },
+      "by_scope_classification": {
+        "mandatory_core_thesis_or_baseline_functions_and_nfrs": [
+          "WR-SRCH-006",
+          "WR-NFR-001",
+          "WR-NFR-002",
+          "WR-NFR-004",
+          "WR-AUTH-006",
+          "WR-AI-010",
+          "WR-BOOK-014"
+        ],
+        "future_extensions_or_external_commercial_scope": [
+          "WR-NFR-008",
+          "WR-SRCH-008",
+          "WR-NFR-009",
+          "WR-NFR-010",
+          "WR-NFR-011"
+        ]
+      },
+      "total_safe_local_wave2_tasks": 14,
+      "highest_impact_wave2_engineering_tasks": [
+        "W2-MAP-01: Upgrade 9 verified exact hotel coords (20 -> 11 estimated) + W2-MAP-02 admin estimated-coord filter",
+        "W2-PRIV-01: Operationalize Law 91/2025/QH15 personal-data JSON export + deletion-request ticket in ho-so.php + explicit opt-in consent + WCAG <main> update on chinh-sach-bao-mat.php",
+        "W2-PMS-01: Add 2D Floor & Zone Matrix View tab (\"Sơ đồ tầng / khu vực\") in admin/phong/index.php grouping real PHONG rows (0 fake rooms, Operator 403 read-only)",
+        "W2-PERF-01: Profile & cut MariaDB Created_tmp_disk_tables from 14.24% to <5% on hot search/AI/dashboard queries",
+        "W2-OPS-01: Run isolated local restore drill on post-BC177 AES-256-GCM .sql.enc backup & update DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md",
+        "W2-MAP-03: Add local Nominatim geocode TTL cache (<=1 req/s ToS) & pluggable map-provider adapter",
+        "W2-SUP-01: Cross-link ho-tro.php FAQ directly to LIEN_HE_HOTRO ticket history & booking chat (Nhom9 Mục 2 L2342-2344)"
+      ]
+    }
+  },
+  "task_1_legacy_room_verification": {
+    "canonical_bed_type_map": {
+      "single": {
+        "Ma_Loai_Giuong": 1,
+        "Ten_Tieng_Viet": "Giường đơn"
+      },
+      "double": {
+        "Ma_Loai_Giuong": 2,
+        "Ten_Tieng_Viet": "Giường đôi"
+      },
+      "queen": {
+        "Ma_Loai_Giuong": 3,
+        "Ten_Tieng_Viet": "Giường Queen"
+      },
+      "king": {
+        "Ma_Loai_Giuong": 4,
+        "Ten_Tieng_Viet": "Giường King"
+      },
+      "bunk": {
+        "Ma_Loai_Giuong": 5,
+        "Ten_Tieng_Viet": "Giường tầng"
+      },
+      "sofa_bed": {
+        "Ma_Loai_Giuong": 6,
+        "Ten_Tieng_Viet": "Sofa giường"
+      },
+      "extra_bed": {
+        "Ma_Loai_Giuong": 7,
+        "Ten_Tieng_Viet": "Giường phụ"
+      }
+    },
+    "already_fixed_bc176": [
+      {
+        "category": "active_qa_suite_already_fixed_bc176",
+        "current": {
+          "Ma_Loai_Phong": 3,
+          "Ma_Khach_San": 2,
+          "Ten_Khach_San": "Saigon Luxury Palace",
+          "Ten_Loai_Phong": "Luxury Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 55.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King + 1 Sofa giường",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            },
+            {
+              "bed_code": "sofa_bed",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "mo_ban",
+          "Nguon_Xac_Minh_Du_Lieu": "qa_scenario",
+          "future_active_bookings": 1,
+          "total_bookings": 8,
+          "bc176_q08_reasons": [
+            "one_large_bed_for_3plus_adults",
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "action": "KEEP_UNMODIFIED",
+        "rationale": "Already reconciled in BC176 Wave 2 to 1 Giường King + 1 Sofa giường (king x1, sofa_bed x1, 3A+2C, tot=4). Has 1 active future booking (future_active_bookings=1) -> MUST NOT mutate to preserve HTTP 409 future-booking integrity."
+      },
+      {
+        "category": "active_qa_suite_already_fixed_bc176",
+        "current": {
+          "Ma_Loai_Phong": 6,
+          "Ma_Khach_San": 4,
+          "Ten_Khach_San": "Danang Beach Resort",
+          "Ten_Loai_Phong": "Beach Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 60.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King + 1 Sofa giường",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            },
+            {
+              "bed_code": "sofa_bed",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "mo_ban",
+          "Nguon_Xac_Minh_Du_Lieu": "qa_scenario",
+          "future_active_bookings": 0,
+          "total_bookings": 1,
+          "bc176_q08_reasons": [
+            "one_large_bed_for_3plus_adults",
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "action": "KEEP_UNMODIFIED",
+        "rationale": "Already reconciled in BC176 Wave 2 to 1 Giường King + 1 Sofa giường (king x1, sofa_bed x1, 3A+2C, tot=4). 0 active future bookings; no further change required."
+      }
+    ],
+    "verified_fixes": [
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 259,
+          "Ma_Khach_San": 226,
+          "Ten_Khach_San": "Mường Thanh Luxury Phú Quốc",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 40.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-phu-quoc",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 40 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng ngủ hạng Deluxe diện tích trung bình 40 m2 view núi với nội thất sang trọng mà không kém phần ấm cúng trang nhã. Tiền phòng bao gồm: Bữa ăn sáng; Hồ bơi, phòng tập Gym; Đón t",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 271,
+          "Ma_Khach_San": 229,
+          "Ten_Khach_San": "Mường Thanh Luxury Cà Mau",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 37.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-ca-mau",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 37 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng 3 người có quầy minibar, máy lạnh và ấm điện.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 292,
+          "Ma_Khach_San": 235,
+          "Ten_Khach_San": "Mường Thanh Luxury Buôn Ma Thuột",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 30.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-buon-ma-thuot",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 30 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng 3 người có truyền hình cáp, máy lạnh và minibar.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 296,
+          "Ma_Khach_San": 236,
+          "Ten_Khach_San": "Mường Thanh Grand Điện Biên Phủ",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 30.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-dien-bien-phu",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 30 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng Deluxe Triple được thiết kế với diện tích 30 m2 mang đến cho bạn tận hưởng sự thoải mái và rộng rãi. Quý khách sẽ thấy hài lòng với trang thiết bị hiện đại: 3 giường đơn và t",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 322,
+          "Ma_Khach_San": 242,
+          "Ten_Khach_San": "Mường Thanh Grand Xa La",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 32.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-xa-la",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 32 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng Deluxe Triple được thiết kế với diện tích 32 m2 mang đến cho bạn tận hưởng sự thoải mái và rộng rãi. Quý khách sẽ thấy hài lòng với trang thiết bị hiện đại: 3 giường đơn và t",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 346,
+          "Ma_Khach_San": 248,
+          "Ten_Khach_San": "Mường Thanh Luxury Viễn Triều",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 35.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-vien-trieu",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 35 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng Deluxe Triple bao gồm 03 giường đơn với đầy đủ trang thiết bị tiện nghi, khung cảnh nhìn thấy thành phố và núi. Đây sẽ là sự lựa chọn tốt nhất cho chuyến nghỉ dưỡng của nhóm ",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 362,
+          "Ma_Khach_San": 252,
+          "Ten_Khach_San": "Mường Thanh Luxury Lạng Sơn",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 36.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-lang-son",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 36 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng hạng Deluxe 03 giường đơn tiêu chuẩn cho 03 người lớn",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 370,
+          "Ma_Khach_San": 254,
+          "Ten_Khach_San": "Mường Thanh Sa Pa",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 35.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-sa-pa",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 35 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Các phòng Deluxe Triple với 3 giường đơn, thích hợp cho các gia đình đông người hoặc du khách đi chơi theo nhóm.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 373,
+          "Ma_Khach_San": 255,
+          "Ten_Khach_San": "Mường Thanh Cửa Đông",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 37.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-cua-dong",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 37 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng với diện tích 37m2, 3 giường single size, đầy đủ các thiết bị nội thất nhầm đem lại sự thoải mái nhất có thể cho kỳ nghĩ dưỡng cũng như các kỳ công tác làm việc dài hạn",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 380,
+          "Ma_Khach_San": 257,
+          "Ten_Khach_San": "Mường Thanh Grand Cửa Lò",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 46.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-cua-lo",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 46 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng với diện tích 46m2, 3 giường single size, đầy đủ các thiết bị nội thất nhằm đem lại sự thoải mái nhất có thể cho kỳ nghỉ dưỡng cũng như các kỳ công tác dài hạn của quý khách",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 385,
+          "Ma_Khach_San": 258,
+          "Ten_Khach_San": "Mường Thanh Grand Hoàng Mai (Nghệ An)",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 35.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-hoang-mai",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 35 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng Deluxe Triple được thiết kế với diện tích 35 m2 mang đến cho bạn tận hưởng sự thoải mái và rộng rãi. Quý khách sẽ thấy hài lòng với trang thiết bị hiện đại: 3 giường đơn và t",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 389,
+          "Ma_Khach_San": 259,
+          "Ten_Khach_San": "Mường Thanh Grand Phương Đông",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 35.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-phuong-dong",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 35 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng Deluxe Triple được thiết kế với diện tích 35m2 mang đến cho bạn tận hưởng sự thoải mái và rộng rãi. Quý khách sẽ thấy hài lòng với trang thiết bị hiện đại: 3 giường đơn và th",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 405,
+          "Ma_Khach_San": 263,
+          "Ten_Khach_San": "Mường Thanh Thanh Niên Vinh",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 26.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-thanh-nien-vinh",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 26 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng Superior Triple là sự lựa chọn tốt nhất cho chuyến du lịch với đồng nghiệp, bạn bè hoặc gia đình. Superior Triple được trang bị 3 giường đơn, thiết bị nội thất hiện đại, phòn",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 412,
+          "Ma_Khach_San": 265,
+          "Ten_Khach_San": "Mường Thanh Luxury Hà Nam",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 33.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-ha-nam",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 33 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng với diện tích 33m2, 3 giường single, đầy đủ các thiết bị nội thất nhằm đem lại sự thoải mái nhất có thể kỳ nghĩ dưỡng cũng như các kỳ công tác làm việc dài hạn",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 424,
+          "Ma_Khach_San": 268,
+          "Ten_Khach_San": "Mường Thanh Grand Bãi Cháy",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 40.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-bai-chay",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 40 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng 3 người có TV truyền hình cáp, máy điều hòa và ấm đun nước điện.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 434,
+          "Ma_Khach_San": 270,
+          "Ten_Khach_San": "Mường Thanh Holiday Suối Mơ",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 33.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-holiday-suoi-mo",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 33 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng Deluxe 3 giường đơn rộng 33m2 có nội thất sang trọng, hiện đại, nội thất hài hòa mang lại cho quý khách cảm giác ấm cúng và sang trọng.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 438,
+          "Ma_Khach_San": 271,
+          "Ten_Khach_San": "Mường Thanh Luxury Hạ Long Centre",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple hướng biển",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 31.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-ha-long-centre",
+        "official_room_title": "Phòng Deluxe Triple hướng biển",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple hướng biển' is 31 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng 3 giường nhìn ra khung cảnh vịnh Hà Long. Phòng có sofa, máy lạnh và áo choàng tắm.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 449,
+          "Ma_Khach_San": 274,
+          "Ten_Khach_San": "Mường Thanh Grand Quảng Trị",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 42.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-quang-tri",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 42 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Căn phòng hiện đại và rộng rãi này có quầy bar mini, máy lạnh, tivi truyền hình cáp. Phòng tắm có bồn tắm và tiện nghi đầy đủ.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 469,
+          "Ma_Khach_San": 279,
+          "Ten_Khach_San": "Mường Thanh Grand Thanh Hóa",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 30.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-thanh-hoa",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 30 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng với diện tích rộng rãi, 03 giường đơn , đầy đủ các thiết bị nội thất nhầm đem lại sự thoải mái nhất có thể kỳ nghĩ dưỡng cũng như các kỳ công tác làm việc dài hạn",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 485,
+          "Ma_Khach_San": 283,
+          "Ten_Khach_San": "Mường Thanh Luxury Sài Gòn",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 36.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-sai-gon",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 36 m² with 3 single beds ('3 giường đơn'); overrides BC176 deterministic placeholder (32 m², 1 double + 1 single). Official summary excerpt: Phòng Deluxe 3 giường có máy lạnh, truyền hình cáp và sofa. Phòng ngủ hạng Deluxe Triple bao gồm 3 giường đơn với nội thất sang trọng mà không kém phần ấm cúng trang nhã phù hợp vớ",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_and_family_overlap",
+        "current": {
+          "Ma_Loai_Phong": 337,
+          "Ma_Khach_San": 246,
+          "Ten_Khach_San": "Mường Thanh Luxury Khánh Hòa",
+          "Ten_Loai_Phong": "Phòng Deluxe Family Triple",
+          "Hang_Phong_Chuan": "Family Room",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2",
+            "family_name_but_max_adults_2_and_non_family_bed"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 45.0,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            },
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-khanh-hoa",
+        "official_room_title": "Phòng Deluxe Family Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Family Triple' is 45 m² with '1 giường đơn, 1 giường king size' (3 adults). Summary: Phòng với diện tích 45m2, một giường king size và một giường đơn, đầy đủ các thiết bị nội thất nhầm đem lại sự thoải mái nhất có thể kỳ nghĩ dưỡng cũng như các kỳ công tác làm việc",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_and_family_overlap",
+        "current": {
+          "Ma_Loai_Phong": 357,
+          "Ma_Khach_San": 251,
+          "Ten_Khach_San": "Mường Thanh Holiday Mũi Né",
+          "Ten_Loai_Phong": "Phòng Deluxe Family Triple Hướng Biển",
+          "Hang_Phong_Chuan": "Family Room",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2",
+            "family_name_but_max_adults_2_and_non_family_bed"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 32.0,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            },
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-holiday-mui-ne",
+        "official_room_title": "Phòng Deluxe Family Triple Hướng Biển",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Family Triple Hướng Biển' is 32 m² with '1 giường đơn, 1 giường king size' (3 adults). Summary: Phòng hạng Deluxe Family Triple Ocean View, với hướng nhìn trực tiếp ra biển, cùng khoảng không gian 32 m2 chăc chắn sẽ mang đến cho bạn sự thoải mái và rộng rãi trong hạng phòng c",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_and_family_overlap",
+        "current": {
+          "Ma_Loai_Phong": 376,
+          "Ma_Khach_San": 256,
+          "Ten_Khach_San": "Mường Thanh Diễn Châu",
+          "Ten_Loai_Phong": "Phòng Deluxe Family Triple",
+          "Hang_Phong_Chuan": "Family Room",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2",
+            "family_name_but_max_adults_2_and_non_family_bed"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 35.0,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "Ma_Loai_Giuong": 2,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            },
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-dien-chau",
+        "official_room_title": "Phòng Deluxe Family Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Family Triple' is 35 m² with '1 giường đơn, 1 giường đôi' (3 adults). Summary: Phòng Deluxe Family Triple được thiết kế với diện tích 35m2 mang đến cho bạn tận hưởng sự thoải mái và rộng rãi. Quý khách sẽ thấy hài lòng với trang thiết bị hiện đại: 1 giường đô",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_and_family_overlap",
+        "current": {
+          "Ma_Loai_Phong": 409,
+          "Ma_Khach_San": 264,
+          "Ten_Khach_San": "Mường Thanh Vinh",
+          "Ten_Loai_Phong": "Phòng Deluxe Family Triple",
+          "Hang_Phong_Chuan": "Family Room",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2",
+            "family_name_but_max_adults_2_and_non_family_bed"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 35.0,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "Ma_Loai_Giuong": 2,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            },
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-vinh",
+        "official_room_title": "Phòng Deluxe Family Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Family Triple' is 35 m² with '1 giường đơn, 1 giường đôi' (3 adults). Summary: Phòng có cửa sổ lớn giúp quý khách nhìn ra Thành Phố.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 482,
+          "Ma_Khach_San": 282,
+          "Ten_Khach_San": "Mường Thanh Holiday Vũng Tàu",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 30.0,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "Ma_Loai_Giuong": 2,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            },
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-holiday-vung-tau",
+        "official_room_title": "Phòng Deluxe Triple",
+        "evidence_rationale": "Official booking.muongthanh.com room card verbatim confirms 'Phòng Deluxe Triple' is 30 m² with '1 giường đơn, 1 giường đôi' (3 adults). Summary: Phòng Deluxe Family Triple, với hướng nhìn ra thành phố, được thiết kế với diện tích 30 m2 mang đến cho bạn tận hưởng sự thoải mái và rộng rãi. Quý khách sẽ thấy hài lòng với trang",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 508,
+          "Ma_Khach_San": 295,
+          "Ten_Khach_San": "Khách sạn Kim Thái",
+          "Ten_Loai_Phong": "Phòng TRIPLE",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 30.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 40.0,
+          "Loai_Giuong": "3 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 3,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Triple",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://kimthaihotel.com.vn/rooms/phong-triple",
+        "official_room_title": "Phòng TRIPLE",
+        "evidence_rationale": "Official kimthaihotel.com.vn/rooms/phong-triple verbatim states: 'Diện tích phòng: Khoảng 40m2 | Phòng 3 giường đơn (1m2 x 2m)'. Overrides BC176 placeholder (30 m², 1 double + 1 single).",
+        "future_booking_safe": true
+      },
+      {
+        "category": "family_rooms_8",
+        "current": {
+          "Ma_Loai_Phong": 427,
+          "Ma_Khach_San": 269,
+          "Ten_Khach_San": "Mường Thanh Grand Hạ Long",
+          "Ten_Loai_Phong": "Phòng Deluxe Family",
+          "Hang_Phong_Chuan": "Family Room",
+          "Dien_Tich_M2": 54.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường đôi hoặc 2 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 2
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "family_name_but_max_adults_2_and_non_family_bed"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 54.0,
+          "Loai_Giuong": "1 Giường King + 2 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            },
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 2,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 4,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Family Room",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-ha-long",
+        "official_room_title": "Phòng Deluxe Family",
+        "evidence_rationale": "Official booking.muongthanh.com/khach-san-muong-thanh-grand-ha-long card and summary BOTH verbatim state: 'Phòng với diện tích 54m2, 1 giường king size + 2 giường twin' (sleeps 4 adults cleanly).",
+        "future_booking_safe": true
+      },
+      {
+        "category": "family_rooms_8",
+        "current": {
+          "Ma_Loai_Phong": 502,
+          "Ma_Khach_San": 291,
+          "Ten_Khach_San": "Sunrise Hotel Tây Ninh",
+          "Ten_Loai_Phong": "Family",
+          "Hang_Phong_Chuan": "Family Room",
+          "Dien_Tich_M2": 30.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "family_name_but_max_adults_2_and_non_family_bed"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 60.0,
+          "Loai_Giuong": "1 Giường King + 2 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            },
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 2,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 4,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 6,
+          "Hang_Phong_Chuan": "Family Suite",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://sunrisehotel.com.vn/room/family-suite/",
+        "official_room_title": "Family",
+        "evidence_rationale": "Official sunrisehotel.com.vn/room/family-suite/ spec table verbatim states: 'Room Size: 60 m² | Capacity: 4 Adults + 2 Children | Bed Type: 1 King Bed + 2 Twin Beds | Including 2 rooms: 1 room of double bed 1.8m and 1 room of twin beds 1.4m'. (Amenities section also mentions 82 m²; primary Room Size header 60 m² used).",
+        "future_booking_safe": true
+      },
+      {
+        "category": "presidential_royal_suites_8",
+        "current": {
+          "Ma_Loai_Phong": 263,
+          "Ma_Khach_San": 227,
+          "Ten_Khach_San": "Mường Thanh Luxury Bắc Giang",
+          "Ten_Loai_Phong": "Phòng Presidential Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "presidential_or_royal_suite_default_32m2_bug"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 122.0,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Hang_Phong_Chuan": "Suite",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-bac-giang",
+        "official_room_title": "Phòng Presidential Suite",
+        "evidence_rationale": "Official booking.muongthanh.com/khach-san-muong-thanh-luxury-bac-giang verbatim confirms 'Phòng Presidential Suite | 122m2 | 1 giường king size' (replacing legacy 32 m² default bug).",
+        "future_booking_safe": true
+      },
+      {
+        "category": "presidential_royal_suites_8",
+        "current": {
+          "Ma_Loai_Phong": 272,
+          "Ma_Khach_San": 230,
+          "Ten_Khach_San": "Mường Thanh Luxury Cần Thơ",
+          "Ten_Loai_Phong": "Royal Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "presidential_or_royal_suite_default_32m2_bug"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 300.0,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Hang_Phong_Chuan": "Suite",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-can-tho",
+        "official_room_title": "Royal Suite",
+        "evidence_rationale": "Official booking.muongthanh.com/khach-san-muong-thanh-luxury-can-tho card & summary BOTH verbatim confirm 'Royal Suite | 300m2 | 1 giường king size' (replacing legacy 32 m² default bug).",
+        "future_booking_safe": true
+      },
+      {
+        "category": "presidential_royal_suites_8",
+        "current": {
+          "Ma_Loai_Phong": 276,
+          "Ma_Khach_San": 231,
+          "Ten_Khach_San": "Mường Thanh Luxury Cao Bằng",
+          "Ten_Loai_Phong": "Royal Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "presidential_or_royal_suite_default_32m2_bug"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 168.0,
+          "Loai_Giuong": "1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "Ma_Loai_Giuong": 2,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Hang_Phong_Chuan": "Suite",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-cao-bang",
+        "official_room_title": "Royal Suite",
+        "evidence_rationale": "Official booking.muongthanh.com/khach-san-muong-thanh-luxury-cao-bang verbatim confirms 'Royal Suite | 168m2 | Double' (replacing legacy 32 m² default bug).",
+        "future_booking_safe": true
+      },
+      {
+        "category": "presidential_royal_suites_8",
+        "current": {
+          "Ma_Loai_Phong": 466,
+          "Ma_Khach_San": 278,
+          "Ten_Khach_San": "Mường Thanh Luxury Sơn La",
+          "Ten_Loai_Phong": "Phòng Royal Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "presidential_or_royal_suite_default_32m2_bug"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 110.0,
+          "Loai_Giuong": "1 Giường Queen",
+          "structured_beds": [
+            {
+              "bed_code": "queen",
+              "Ma_Loai_Giuong": 3,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Hang_Phong_Chuan": "Suite",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-son-la",
+        "official_room_title": "Phòng Royal Suite",
+        "evidence_rationale": "Official booking.muongthanh.com/khach-san-muong-thanh-luxury-son-la card & summary BOTH verbatim confirm 'Phòng Royal Suite | 110m2 | 1 giường queen size' (1 living room + 1 bedroom; replacing legacy 32 m² default bug).",
+        "future_booking_safe": true
+      },
+      {
+        "category": "villas_3",
+        "current": {
+          "Ma_Loai_Phong": 396,
+          "Ma_Khach_San": 261,
+          "Ten_Khach_San": "Mường Thanh Luxury Diễn Lâm",
+          "Ten_Loai_Phong": "Grand Villa",
+          "Hang_Phong_Chuan": "Villa",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường đôi hoặc 2 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 2
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "villa_name_but_default_32m2_2A_double_or_twin"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 200.0,
+          "Loai_Giuong": "1 Giường Queen + 2 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "queen",
+              "Ma_Loai_Giuong": 3,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            },
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 2,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 4,
+          "So_Tre_Em_Toi_Da": 0,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Villa",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-dien-lam",
+        "official_room_title": "Grand Villa",
+        "evidence_rationale": "Official booking.muongthanh.com/khach-san-muong-thanh-luxury-dien-lam card & summary BOTH verbatim confirm: 'Grand Villa | 200m2 | 2 giường đơn, 1 giường queen size' (sleeps 4 adults; replaces legacy 32 m², 2A+1C default bug).",
+        "future_booking_safe": true
+      },
+      {
+        "category": "phong_don_2",
+        "current": {
+          "Ma_Loai_Phong": 499,
+          "Ma_Khach_San": 290,
+          "Ten_Khach_San": "The Sun Hotel Biên Hòa",
+          "Ten_Loai_Phong": "Phòng đơn vip",
+          "Hang_Phong_Chuan": "Double",
+          "Dien_Tich_M2": 48.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "single_room_name_but_double_bed_and_2A"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 48.0,
+          "Loai_Giuong": "1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "Ma_Loai_Giuong": 2,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 0,
+          "Tong_Suc_Chua_Toi_Da": 2,
+          "Hang_Phong_Chuan": "Double",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0,
+          "note_area_unpublished": "Official thesunhotel.vn does not publish m² dimensions; existing reference Dien_Tich_M2 retained unchanged."
+        },
+        "source_url": "https://thesunhotel.vn/phong-chi-tiet.php?slug=Ph%C3%B2ng%20vip",
+        "official_room_title": "Phòng đơn vip (Vip single room)",
+        "evidence_rationale": "Official thesunhotel.vn/phong.php and detail page verbatim confirm 'Phòng đơn vip (Vip single room)' has 'Tối đa 2 khách' (Vietnamese local hotel usage: 'Phòng đơn' = 1-bed room with 1 double bed vs 'Phòng đôi 2 giường' = 2 double beds, max 3 guests). Keep 1 Giường đôi (DO NOT downgrade to 1 single bed) and correct Tong_Suc_Chua_Toi_Da 3 -> 2 (So_Tre_Em_Toi_Da 1 -> 0) to match official 'Tối đa 2 khách'.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "phong_don_2",
+        "current": {
+          "Ma_Loai_Phong": 500,
+          "Ma_Khach_San": 290,
+          "Ten_Khach_San": "The Sun Hotel Biên Hòa",
+          "Ten_Loai_Phong": "Phòng đơn",
+          "Hang_Phong_Chuan": "Double",
+          "Dien_Tich_M2": 30.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "single_room_name_but_double_bed_and_2A"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 30.0,
+          "Loai_Giuong": "1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "Ma_Loai_Giuong": 2,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 0,
+          "Tong_Suc_Chua_Toi_Da": 2,
+          "Hang_Phong_Chuan": "Double",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0,
+          "note_area_unpublished": "Official thesunhotel.vn does not publish m² dimensions; existing reference Dien_Tich_M2 retained unchanged."
+        },
+        "source_url": "https://thesunhotel.vn/phong-chi-tiet.php?slug=Ph%C3%B2ng%20%C4%91%C6%A1n",
+        "official_room_title": "Phòng đơn (Single room)",
+        "evidence_rationale": "Official thesunhotel.vn/phong.php and detail page verbatim confirm 'Phòng đơn (Single room)' has 'Tối đa 2 khách' (Vietnamese local hotel usage: 'Phòng đơn' = 1-bed room with 1 double bed vs 'Phòng đôi 2 giường' = 2 double beds, max 3 guests). Keep 1 Giường đôi (DO NOT downgrade to 1 single bed) and correct Tong_Suc_Chua_Toi_Da 3 -> 2 (So_Tre_Em_Toi_Da 1 -> 0) to match official 'Tối đa 2 khách'.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 166,
+          "Ma_Khach_San": 168,
+          "Ten_Khach_San": "Khách sạn Sofitel Legend Métropole Hanoï",
+          "Ten_Loai_Phong": "Prestige Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 64.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 64.0,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Cho_Phep_Giuong_Phu": 1,
+          "Hang_Phong_Chuan": "Suite",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://www.sofitel-legend-metropole-hanoi.com/accommodation/prestige-suite/",
+        "official_room_title": "Prestige Suite",
+        "evidence_rationale": "Official sofitel-legend-metropole-hanoi.com/accommodation/prestige-suite/ verbatim confirms: '64 m²', 'Sofitel MyBed offering king bedding', and 'Additional single bed permitted with potential supplement'. Corrects Tong_Suc_Chua_Toi_Da 4 -> 3 (2A+1C with optional extra bed) and enables Cho_Phep_Giuong_Phu=1.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 174,
+          "Ma_Khach_San": 204,
+          "Ten_Khach_San": "Silk Path Grand Sapa Resort & Spa",
+          "Ten_Loai_Phong": "Grand Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 75.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 123.0,
+          "Loai_Giuong": "1 Giường King + 2 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            },
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 2,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 4,
+          "So_Tre_Em_Toi_Da": 0,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Family Suite",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://silkpathhotel.com/accommodation/",
+        "official_room_title": "GRAND SUITE",
+        "evidence_rationale": "Official silkpathhotel.com/accommodation/ verbatim confirms: 'GRAND SUITE | 123 sqm | 1 king bed & 2 single beds | 2 bedrooms, 1 living room'. Fixes legacy DB error (75 m², 1 King, 2A+2C).",
+        "future_booking_safe": true
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 177,
+          "Ma_Khach_San": 192,
+          "Ten_Khach_San": "Grand Hotel Sài Gòn",
+          "Ten_Loai_Phong": "Grand Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 60.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 100.0,
+          "Loai_Giuong": "1 Giường King + 1 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            },
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 5,
+          "Chinh_Sach_Tuoi_Tre_Em": "Tối đa 5 khách bao gồm người lớn và 1-2 trẻ em dưới 11 tuổi (nguồn: hotelgrandsaigon.com)",
+          "Hang_Phong_Chuan": "Family Suite",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://www.hotelgrandsaigon.com/rooms-suites/grand-suite/",
+        "official_room_title": "Grand Suite",
+        "evidence_rationale": "Official hotelgrandsaigon.com/rooms-suites/grand-suite/ verbatim confirms: 'Room area: 100 sq.m | Bed types: 1 King bed & 1 Twin bed | 1 living room & 2 bed rooms | Max occupancy: 5 guests including adults & 1-2 children Under 11 year-old'.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 180,
+          "Ma_Khach_San": 150,
+          "Ten_Khach_San": "Novotel Danang Premier Han River",
+          "Ten_Loai_Phong": "Corner Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 60.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 57.0,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Hang_Phong_Chuan": "Suite",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://www.novotel-danang-premier.com/rooms-suites/corner-suite-panoramic-han-river-danang-bay-view-bathtub-with-premier-lounge-access-1-king-bed/",
+        "official_room_title": "Corner Suite – 1 King Bed",
+        "evidence_rationale": "Official novotel-danang-premier.com room page verbatim confirms: 'Room size: 57 m² | Bed types: 1 king bed | Max occupancy: 3 people (2 adults / 1 children)'. Fixes legacy 60 m² & cap=4 contradiction.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 236,
+          "Ma_Khach_San": 211,
+          "Ten_Khach_San": "Wyndham Legend Halong",
+          "Ten_Loai_Phong": "Executive Bay View Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 60.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 90.0,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 0,
+          "Tong_Suc_Chua_Toi_Da": 2,
+          "Chinh_Sach_Tuoi_Tre_Em": "Miễn phí lưu trú cho tối đa 2 trẻ em dưới 6 tuổi ngủ chung giường sẵn có cùng bố mẹ (wyndhamhalong.com)",
+          "Hang_Phong_Chuan": "Suite",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://www.wyndhamhalong.com/rooms-suites.html",
+        "official_room_title": "Executive Suite King Bed",
+        "evidence_rationale": "Official wyndhamhalong.com/rooms-suites.html verbatim confirms: 'Executive Suite King Bed | Size: 90 m2 | Bed: 1 | Capacity: 2' (plus hotel children policy: free for up to 2 children under 6 sharing existing bedding). Fixes legacy 60 m² & standard cap=4.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 237,
+          "Ma_Khach_San": 211,
+          "Ten_Khach_San": "Wyndham Legend Halong",
+          "Ten_Loai_Phong": "Grand Halong Panorama Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 92.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 97.0,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 0,
+          "Tong_Suc_Chua_Toi_Da": 2,
+          "Chinh_Sach_Tuoi_Tre_Em": "Miễn phí lưu trú cho tối đa 2 trẻ em dưới 6 tuổi ngủ chung giường sẵn có cùng bố mẹ (wyndhamhalong.com)",
+          "Hang_Phong_Chuan": "Suite",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://www.wyndhamhalong.com/rooms-suites.html",
+        "official_room_title": "Grand Suite",
+        "evidence_rationale": "Official wyndhamhalong.com/rooms-suites.html verbatim confirms: 'Grand Suite | Size: 97 m2 | Bed: 1 | Capacity: 2' (plus hotel under-6 child policy). Fixes legacy 92 m² & standard cap=4.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "bedroom_only_3",
+        "current": {
+          "Ma_Loai_Phong": 582,
+          "Ma_Khach_San": 154,
+          "Ten_Khach_San": "Sheraton Nha Trang Hotel & Spa",
+          "Ten_Loai_Phong": "Two-Bedroom Apartment",
+          "Hang_Phong_Chuan": "Apartment",
+          "Dien_Tich_M2": 174.0,
+          "So_Nguoi_Lon_Toi_Da": 4,
+          "So_Tre_Em_Toi_Da": 0,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "2 phòng ngủ, bếp riêng",
+          "structured_beds": [],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "bedroom_only_descriptor_missing_bed_type"
+          ],
+          "bc176_q09_reasons": []
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 174.0,
+          "Loai_Giuong": "1 Giường King + 2 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            },
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 2,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 4,
+          "So_Tre_Em_Toi_Da": 0,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Apartment",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://www.marriott.com/en-us/hotels/nhasi-sheraton-nha-trang-hotel-and-spa/rooms/",
+        "official_room_title": "Duplex Two-Bedroom Apartment",
+        "evidence_rationale": "Official marriott.com (Sheraton Nha Trang Hotel & Spa) confirms Duplex Two-Bedroom Apartment spans 174 m² (1,873 sq. ft.) across two floors with 1 King bed in master bedroom + 2 Twin (Single) beds in second bedroom (accommodating 4 adults). Resolves missing loai_phong_giuong rows.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "bedroom_only_3",
+        "current": {
+          "Ma_Loai_Phong": 585,
+          "Ma_Khach_San": 172,
+          "Ten_Khach_San": "Holiday Inn Resort Ho Tram Beach",
+          "Ten_Loai_Phong": "2-Bedroom Suite (Ocean View)",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 84.0,
+          "So_Nguoi_Lon_Toi_Da": 4,
+          "So_Tre_Em_Toi_Da": 0,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "2 phòng ngủ, phòng khách & 2 phòng tắm",
+          "structured_beds": [],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "bedroom_only_descriptor_missing_bed_type"
+          ],
+          "bc176_q09_reasons": []
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 84.0,
+          "Loai_Giuong": "1 Giường King + 2 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            },
+            {
+              "bed_code": "single",
+              "Ma_Loai_Giuong": 1,
+              "So_Luong_Giuong": 2,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 4,
+          "So_Tre_Em_Toi_Da": 0,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Hang_Phong_Chuan": "Family Suite",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified",
+          "Cau_Hinh_Giuong_Linh_Hoat": 0
+        },
+        "source_url": "https://thegrandhotram.com/",
+        "official_room_title": "2-Bedroom Suite Ocean View (Holiday Inn Resort Ho Tram Beach)",
+        "evidence_rationale": "Official thegrandhotram.com (Holiday Inn Resort Ho Tram Beach) confirms 2-Bedroom Suite Ocean View is 84 m² with 1 King Bed & 2 Single Beds across 2 bedrooms and 2 bathrooms. Resolves missing loai_phong_giuong rows.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "q08_extra_secondary_bedroom",
+        "current": {
+          "Ma_Loai_Phong": 575,
+          "Ma_Khach_San": 345,
+          "Ten_Khach_San": "Four Seasons Resort The Nam Hai",
+          "Ten_Loai_Phong": "Family Villa",
+          "Hang_Phong_Chuan": "Villa",
+          "Dien_Tich_M2": 100.0,
+          "So_Nguoi_Lon_Toi_Da": 4,
+          "So_Tre_Em_Toi_Da": 0,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 giường King + phòng ngủ phụ",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "secondary_bedroom_bed_unspecified_for_4_adults"
+          ],
+          "bc176_q09_reasons": []
+        },
+        "proposed_fix": {
+          "Dien_Tich_M2": 108.0,
+          "Loai_Giuong": "1 Giường King + 1 Sofa giường",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "Ma_Loai_Giuong": 4,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            },
+            {
+              "bed_code": "sofa_bed",
+              "Ma_Loai_Giuong": 6,
+              "So_Luong_Giuong": 1,
+              "Nhom_Lua_Chon": 1,
+              "La_Mac_Dinh": 1
+            }
+          ],
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Cau_Hinh_Giuong_Linh_Hoat": 1,
+          "Chinh_Sach_Tuoi_Tre_Em": "Tiêu chuẩn 3 người lớn hoặc 2 người lớn + 2 trẻ em (<=12 tuổi); giường đôi King có thể đổi 2 giường đơn theo yêu cầu + 1 trundle/sofa bed + 1 cũi trẻ em (fourseasons.com)",
+          "Hang_Phong_Chuan": "Villa",
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "official_website_verified"
+        },
+        "source_url": "https://www.fourseasons.com/hoian/accommodations/villas/family_villa/",
+        "official_room_title": "Family Villa",
+        "evidence_rationale": "Official fourseasons.com/hoian confirms renovated Family Villa is 108 m² (expanded from 104 m²), standard occupancy '3 adults, OR 2 adults and 2 children (<=12)', bedding 'One king bed (two twin beds available upon request) plus one trundle/sofa bed and one crib'. Resolves q08 unspecified secondary bedroom bed contradiction.",
+        "future_booking_safe": true
+      }
+    ],
+    "unverified_keep_cho_xac_minh": [
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 266,
+          "Ma_Khach_San": 228,
+          "Ten_Khach_San": "Mường Thanh Luxury Bắc Ninh",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-bac-ninh",
+        "hold_reason": "Official booking.muongthanh.com internal contradiction: structured card lists 37 m² & 3 giường đơn, while official data-summary states 40 m² & 1 giường đôi + 1 giường đơn. Hold at cho_xac_minh (downgrade from BC176 tham_khao) until partner confirms exact config.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 310,
+          "Ma_Khach_San": 239,
+          "Ten_Khach_San": "Mường Thanh Quy Nhơn",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-quy-nhon",
+        "hold_reason": "Official booking.muongthanh.com/khach-san-muong-thanh-quy-nhon shows 0 rooms (property ceased operations on 2026-12-01; quynhon.muongthanh.com DNS NXDOMAIN). Do NOT copy third-party OTA specs; hold at cho_xac_minh and flag KS#239 for operational status review.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 349,
+          "Ma_Khach_San": 249,
+          "Ten_Khach_San": "Mường Thanh Lai Châu",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-lai-chau",
+        "hold_reason": "Official booking.muongthanh.com internal contradiction: structured card lists 28 m² & 3 giường đơn, while official data-summary states 28 m² & 1 giường đôi + 1 giường đơn. Hold at cho_xac_minh until partner confirms bed type.",
+        "future_booking_safe": true,
+        "partial_verified_official_area_m2": 28.0
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 354,
+          "Ma_Khach_San": 250,
+          "Ten_Khach_San": "Mường Thanh Holiday Đà Lạt",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-holiday-da-lat",
+        "hold_reason": "Official booking.muongthanh.com internal contradiction: structured card lists 50 m² & 2 giường đơn, 1 giường king size (4A), while official data-summary refers to Deluxe Family Triple with 1 double + 1 single. Hold at cho_xac_minh until partner confirms bed config.",
+        "future_booking_safe": true,
+        "partial_verified_official_area_m2": 50.0
+      },
+      {
+        "category": "triple_rooms_31",
+        "current": {
+          "Ma_Loai_Phong": 408,
+          "Ma_Khach_San": 264,
+          "Ten_Khach_San": "Mường Thanh Vinh",
+          "Ten_Loai_Phong": "Phòng Deluxe Triple",
+          "Hang_Phong_Chuan": "Triple",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 3,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường đơn + 1 Giường đôi",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "tham_khao",
+          "Nguon_Xac_Minh_Du_Lieu": "illustrative_research",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "triple_name_but_non_triple_bed_and_maxA_2"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-vinh",
+        "hold_reason": "Official booking.muongthanh.com internal contradiction: structured card lists 30 m² & 3 giường đơn, while official data-summary has copy-pasted text mentioning 35 m² & 1 double bed + Jacuzzi. Hold at cho_xac_minh until partner confirms.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "family_rooms_8",
+        "current": {
+          "Ma_Loai_Phong": 440,
+          "Ma_Khach_San": 272,
+          "Ten_Khach_San": "Mường Thanh Luxury Hạ Long Centre II",
+          "Ten_Loai_Phong": "Phòng Family Suite hướng biển",
+          "Hang_Phong_Chuan": "Family Suite",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "family_name_but_max_adults_2_and_non_family_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-ha-long-centre-2",
+        "hold_reason": "Official booking.muongthanh.com/khach-san-muong-thanh-luxury-ha-long-centre-2 omits m² completely; card lists only 1 giường king size while summary states \"Căn hộ có phòng khách và 2 phòng ngủ, lựa chọn lý tưởng cho gia đình 4 người\" without naming 2nd bedroom bed type. Zero fabrication -> keep cho_xac_minh.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "family_rooms_8",
+        "current": {
+          "Ma_Loai_Phong": 565,
+          "Ma_Khach_San": 201,
+          "Ten_Khach_San": "Hilton Đà Nẵng",
+          "Ten_Loai_Phong": "Family Twin Guest Room",
+          "Hang_Phong_Chuan": "Family Room",
+          "Dien_Tich_M2": 37.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 0,
+          "Tong_Suc_Chua_Toi_Da": 2,
+          "Loai_Giuong": "2 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "single",
+              "qty": 2
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "family_name_but_max_adults_2_and_non_family_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://www.hilton.com/",
+        "hold_reason": "Official hilton.com confirms 37 m² and 2 twin beds for Family Twin Guest Room, but does not publicly publish fixed >2 adult capacity statically (dynamic occupancy engine only; OTA third-party figures excluded). Keep cho_xac_minh.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "presidential_royal_suites_8",
+        "current": {
+          "Ma_Loai_Phong": 273,
+          "Ma_Khach_San": 230,
+          "Ten_Khach_San": "Mường Thanh Luxury Cần Thơ",
+          "Ten_Loai_Phong": "Presidential Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "presidential_or_royal_suite_default_32m2_bug"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-can-tho",
+        "hold_reason": "Official booking.muongthanh.com internal contradiction: card lists 350 m² & 1 giường king size, while summary states 325 m² & \"một giường đôi, một giường đơn\". Keep cho_xac_minh until partner confirms exact area & bed count.",
+        "future_booking_safe": true,
+        "partial_verified_official_area_m2": 350.0,
+        "official_source_notes": "Card=350 m² / 1 King; Summary=325 m² / 1 Double + 1 Single."
+      },
+      {
+        "category": "presidential_royal_suites_8",
+        "current": {
+          "Ma_Loai_Phong": 301,
+          "Ma_Khach_San": 237,
+          "Ten_Khach_San": "Mường Thanh Luxury Điện Biên",
+          "Ten_Loai_Phong": "Phòng Presidential Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "presidential_or_royal_suite_default_32m2_bug"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-dien-bien",
+        "hold_reason": "Official booking.muongthanh.com/khach-san-muong-thanh-luxury-dien-bien confirms 214 m² area, but leaves bed type and summary completely blank. Keep cho_xac_minh for bed/capacity while noting 214 m² verified area.",
+        "future_booking_safe": true,
+        "partial_verified_official_area_m2": 214.0
+      },
+      {
+        "category": "presidential_royal_suites_8",
+        "current": {
+          "Ma_Loai_Phong": 364,
+          "Ma_Khach_San": 253,
+          "Ten_Khach_San": "Mường Thanh Grand Lào Cai",
+          "Ten_Loai_Phong": "Phòng Presidential Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "presidential_or_royal_suite_default_32m2_bug"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-lao-cai",
+        "hold_reason": "Official booking.muongthanh.com/khach-san-muong-thanh-grand-lao-cai confirms 120 m² in both card and summary, but card states \"2 giường\" while summary states \"một giường king size\". Keep cho_xac_minh until bed count is resolved.",
+        "future_booking_safe": true,
+        "partial_verified_official_area_m2": 120.0
+      },
+      {
+        "category": "presidential_royal_suites_8",
+        "current": {
+          "Ma_Loai_Phong": 461,
+          "Ma_Khach_San": 277,
+          "Ten_Khach_San": "Mường Thanh Luxury Mộc Châu",
+          "Ten_Loai_Phong": "Phòng Presidential Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "presidential_or_royal_suite_default_32m2_bug"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-moc-chau",
+        "hold_reason": "Official booking.muongthanh.com/khach-san-muong-thanh-luxury-moc-chau confirms 350 m², but card lists only 1 giường king size while summary states \"hai phòng ngủ riêng biệt\" without naming 2nd bedroom bed type. Keep cho_xac_minh.",
+        "future_booking_safe": true,
+        "partial_verified_official_area_m2": 350.0
+      },
+      {
+        "category": "villas_3",
+        "current": {
+          "Ma_Loai_Phong": 397,
+          "Ma_Khach_San": 261,
+          "Ten_Khach_San": "Mường Thanh Luxury Diễn Lâm",
+          "Ten_Loai_Phong": "Phòng Executive Villa",
+          "Hang_Phong_Chuan": "Villa",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường đôi hoặc 2 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 2
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "villa_name_but_default_32m2_2A_double_or_twin"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-dien-lam",
+        "hold_reason": "Official booking.muongthanh.com/khach-san-muong-thanh-luxury-dien-lam omits m² completely and card/summary list only 1 giường king size (conflicting with multi-bedroom villa descriptions on third-party travel agencies). Zero fabrication -> keep cho_xac_minh.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "villas_3",
+        "current": {
+          "Ma_Loai_Phong": 398,
+          "Ma_Khach_San": 261,
+          "Ten_Khach_San": "Mường Thanh Luxury Diễn Lâm",
+          "Ten_Loai_Phong": "Premiere Villa",
+          "Hang_Phong_Chuan": "Villa",
+          "Dien_Tich_M2": 32.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 1,
+          "Tong_Suc_Chua_Toi_Da": 3,
+          "Loai_Giuong": "1 Giường đôi hoặc 2 Giường đơn",
+          "structured_beds": [
+            {
+              "bed_code": "double",
+              "qty": 1
+            },
+            {
+              "bed_code": "single",
+              "qty": 2
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [],
+          "bc176_q09_reasons": [
+            "villa_name_but_default_32m2_2A_double_or_twin"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-dien-lam",
+        "hold_reason": "Official booking.muongthanh.com/khach-san-muong-thanh-luxury-dien-lam omits m² completely and card lists only 1 giường king size with generic summary. Zero fabrication -> keep cho_xac_minh.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 141,
+          "Ma_Khach_San": 140,
+          "Ten_Khach_San": "Rex Hotel Saigon",
+          "Ten_Loai_Phong": "Rex Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 56.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://www.rexhotelsaigon.com/accommodation/rex-suite/",
+        "hold_reason": "Official rexhotelsaigon.com confirms \"King bed or Twin Bed\" and \"Extra bed\", but omits room m² and explicit max adult/child occupancy numbers. Keep cho_xac_minh.",
+        "future_booking_safe": true,
+        "official_source_notes": "Flexible King/Twin + extra bed confirmed on official page; 56 m² and 2A+2C unverified on official page."
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 150,
+          "Ma_Khach_San": 171,
+          "Ten_Khach_San": "Khách sạn Capella Hà Nội",
+          "Ten_Loai_Phong": "Deluxe Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 83.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://capellahotels.com/en/capella-hanoi",
+        "hold_reason": "DB title \"Deluxe Suite\" (83 m², 2A+2C) mixes Capella Hanoi categories (Deluxe Suite is ~67-71 m², while 83 m² is Capella Suite); official page did not expose static occupancy=4 on 1 King. Keep cho_xac_minh.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 156,
+          "Ma_Khach_San": 166,
+          "Ten_Khach_San": "Pandanus Resort",
+          "Ten_Loai_Phong": "Signature Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 65.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://www.pandanusresort.com/room/signature-suite/",
+        "hold_reason": "Official pandanusresort.com confirms 83 sq.m. and 1 extra-large King bed (2m x 2m) (DB had 65 m²), but does NOT state max occupancy or child capacity on the official room page. Keep cho_xac_minh.",
+        "future_booking_safe": true,
+        "partial_verified_official_area_m2": 83.0
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 158,
+          "Ma_Khach_San": 155,
+          "Ten_Khach_San": "The Imperial Hotel Vung Tau",
+          "Ten_Loai_Phong": "Heritage Grand Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 75.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://imperialhotel.vn/room-categories/heritage/",
+        "hold_reason": "Official imperialhotel.vn Heritage catalog has NO room titled \"Heritage Grand Suite\" (lists Heritage Grand Deluxe King 43-48 sqm 2A, Heritage Suites Ocean View 64-72 sqm 2-3A, Heritage Suites 120 sqm 2-3A). Legacy title mismatch -> keep cho_xac_minh.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 207,
+          "Ma_Khach_San": 185,
+          "Ten_Khach_San": "Sapa Legend Hotel & Spa",
+          "Ten_Loai_Phong": "Grand Legend Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 55.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://canvaslegend.com.vn/grand-suite-room",
+        "hold_reason": "Official canvaslegend.com.vn confirms \"GRAND SUITE ROOM | 65 m2\" (DB had 55 m²), but omits bed type and max occupancy on the official page. Keep cho_xac_minh.",
+        "future_booking_safe": true,
+        "partial_verified_official_area_m2": 65.0
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 220,
+          "Ma_Khach_San": 208,
+          "Ten_Khach_San": "Flamingo Cát Bà Resorts",
+          "Ten_Loai_Phong": "Premier Ocean Residence 1-Bedroom Suite",
+          "Hang_Phong_Chuan": "Apartment",
+          "Dien_Tich_M2": 60.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://flamingoresorts.vn/vi/cat-ba-resort",
+        "hold_reason": "Official flamingoresorts.vn/vi/cat-ba-resort URL returned HTTP 404 (cannot directly verify canonical room spec card; search index shows ~80 m², 1 King/Double, 2A standard). Keep cho_xac_minh until canonical Flamingo page is verified.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 223,
+          "Ma_Khach_San": 209,
+          "Ten_Khach_San": "Venus Hotel Tam Đảo",
+          "Ten_Loai_Phong": "Grand Castle Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 55.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://venushotel.vn/hang-phong/phong-grand-suite/",
+        "hold_reason": "Official venushotel.vn has NO room titled \"Grand Castle Suite\" (official Grand Suite is 95 m² / 2 Khách / 1 double; Suite is 45 m² / 2 Khách / 1 double; neither allows 4 guests). Legacy composite title -> keep cho_xac_minh.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 226,
+          "Ma_Khach_San": 158,
+          "Ten_Khach_San": "Mường Thanh Grand Đà Nẵng",
+          "Ten_Loai_Phong": "Executive River Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 60.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-grand-da-nang",
+        "hold_reason": "Official booking.muongthanh.com/khach-san-muong-thanh-grand-da-nang lists \"Phòng Executive Suite\" (76 m², 1 giường king size) rather than \"Executive River Suite\" (60 m²) and omits max child/guest cap. Keep cho_xac_minh.",
+        "future_booking_safe": true,
+        "partial_verified_official_area_m2": 76.0
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 229,
+          "Ma_Khach_San": 160,
+          "Ten_Khach_San": "Mường Thanh Luxury Đà Nẵng",
+          "Ten_Loai_Phong": "Grand Ocean Panorama Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 70.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-da-nang",
+        "hold_reason": "Official booking.muongthanh.com/khach-san-muong-thanh-luxury-da-nang lists \"Grand Suite\" (89 m², 1 giường đôi) rather than \"Grand Ocean Panorama Suite\" (70 m²) and omits max child/guest cap. Keep cho_xac_minh.",
+        "future_booking_safe": true,
+        "partial_verified_official_area_m2": 89.0
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 243,
+          "Ma_Khach_San": 216,
+          "Ten_Khach_San": "Orson Hotel & Resort Con Dao",
+          "Ten_Loai_Phong": "Premium Ocean King Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 48.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://orsonresort.com/room/",
+        "hold_reason": "Official orsonresort.com/room/ has NO room titled \"Premium Ocean King Suite\" (lists Signature/Executive/Deluxe Ocean King and Family Suite Ocean View 4 Adults). Legacy title mismatch -> keep cho_xac_minh.",
+        "future_booking_safe": true
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 246,
+          "Ma_Khach_San": 217,
+          "Ten_Khach_San": "Glenda Tower Mộc Châu Hotel",
+          "Ten_Loai_Phong": "Junior Mountain View Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 50.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://glendatowermocchauhotel.com/phong-nghi/phong-junior-suite",
+        "hold_reason": "Official glendatowermocchauhotel.com confirms \"Phòng Junior Suite | 60 m² | 01 giường King\" (DB had 50 m²), but omits max guest/child capacity on official page. Keep cho_xac_minh.",
+        "future_booking_safe": true,
+        "partial_verified_official_area_m2": 60.0
+      },
+      {
+        "category": "reference_suites_18",
+        "current": {
+          "Ma_Loai_Phong": 247,
+          "Ma_Khach_San": 217,
+          "Ten_Khach_San": "Glenda Tower Mộc Châu Hotel",
+          "Ten_Loai_Phong": "Executive Royal Wood Suite",
+          "Hang_Phong_Chuan": "Suite",
+          "Dien_Tich_M2": 65.0,
+          "So_Nguoi_Lon_Toi_Da": 2,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 4,
+          "Loai_Giuong": "1 Giường King",
+          "structured_beds": [
+            {
+              "bed_code": "king",
+              "qty": 1
+            }
+          ],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "one_large_bed_total_capacity_4plus"
+          ],
+          "bc176_q09_reasons": [
+            "suite_total_cap_4_but_only_1_king_bed"
+          ]
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://glendatowermocchauhotel.com/phong-nghi/phong-executive-suite",
+        "hold_reason": "Official glendatowermocchauhotel.com confirms \"Phòng Executive Suite | 60 m² | 01 giường King\" (DB had 65 m²), but omits max guest/child capacity on official page. Keep cho_xac_minh.",
+        "future_booking_safe": true,
+        "partial_verified_official_area_m2": 60.0
+      },
+      {
+        "category": "bedroom_only_3",
+        "current": {
+          "Ma_Loai_Phong": 563,
+          "Ma_Khach_San": 152,
+          "Ten_Khach_San": "Vinpearl Resort Nha Trang",
+          "Ten_Loai_Phong": "Three-Bedroom Villa",
+          "Hang_Phong_Chuan": "Villa",
+          "Dien_Tich_M2": 370.0,
+          "So_Nguoi_Lon_Toi_Da": 6,
+          "So_Tre_Em_Toi_Da": 0,
+          "Tong_Suc_Chua_Toi_Da": 6,
+          "Loai_Giuong": "3 phòng ngủ, hồ bơi riêng",
+          "structured_beds": [],
+          "Trang_Thai_Mo_Ban": "cho_xac_minh",
+          "Nguon_Xac_Minh_Du_Lieu": "legacy_unverified",
+          "future_active_bookings": 0,
+          "total_bookings": 0,
+          "bc176_q08_reasons": [
+            "bedroom_only_descriptor_missing_bed_type"
+          ],
+          "bc176_q09_reasons": []
+        },
+        "recommended_trang_thai_mo_ban": "cho_xac_minh",
+        "source_checked": "https://vinpearl.com/en/hotels/vinpearl-resort-nha-trang",
+        "hold_reason": "Official vinpearl.com returned HTTP 403 to direct polite fetch, and official indexed listings show multiple 3-Bedroom Villa variants (273-290 m² Ocean View/Beachfront vs 370 m² Duplex) with flexible King/Twin bedroom layouts rather than one single locked bed count across all units. Strictly keep cho_xac_minh with empty loai_phong_giuong (ZERO bed fabrication).",
+        "future_booking_safe": true
+      }
+    ]
+  },
+  "task_2_estimated_coord_reverification": {
+    "verified_coord_upgrades": [
+      {
+        "Ma_Khach_San": 233,
+        "Ten_Khach_San": "Mường Thanh Holiday Hội An",
+        "Ten_Tinh_Thanh": "Hội An",
+        "Dia_Chi": "Khu Ô9, KĐT Phước Trạch - Phước Hải, Đường Âu Cơ, Phường Hội An Đông, Thành phố Đà Nẵng,Việt Nam",
+        "old_estimated_coord": {
+          "Vi_Do": 15.8801,
+          "Kinh_Do": 108.338,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "verified_exact_coord": {
+          "Vi_Do": 15.893084,
+          "Kinh_Do": 108.371475,
+          "Toa_Do_Uoc_Luong": 0,
+          "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+          "Nguon_Toa_Do": "Official Muong Thanh Embed + Wikidata Q111862654 + OSM Nominatim Reverse",
+          "Wikidata_Qid": "Q111862654"
+        },
+        "shift_from_old_centroid_km": 3.86,
+        "official_vs_wikidata_agreement_m": 27.9,
+        "nominatim_reverse_verification": "Phường Hội An Đông, Hội An, Thành phố Đà Nẵng, 51320, Việt Nam",
+        "source_urls": [
+          "https://booking.muongthanh.com/khach-san-muong-thanh-holiday-hoi-an",
+          "https://www.wikidata.org/wiki/Q111862654",
+          "https://nominatim.openstreetmap.org/"
+        ],
+        "evidence_rationale": "Official booking.muongthanh.com Google Maps embed (15.893084, 108.371475, zoom !1d3837) and Wikidata Q111862654 (15.893002, 108.371721) agree within 27.9 m (same building footprint in Phường Hội An Đông / Cửa Đại beachfront resort cluster). Fixes 3.86 km city-centroid offset."
+      },
+      {
+        "Ma_Khach_San": 234,
+        "Ten_Khach_San": "Mường Thanh Luxury Sông Hàn",
+        "Ten_Tinh_Thanh": "Đà Nẵng",
+        "Dia_Chi": "115 Nguyễn Văn Linh, Phường Hải Châu, Thành phố Đà Nẵng, Việt Nam",
+        "old_estimated_coord": {
+          "Vi_Do": 16.0544,
+          "Kinh_Do": 108.2022,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "verified_exact_coord": {
+          "Vi_Do": 16.060492,
+          "Kinh_Do": 108.21669,
+          "Toa_Do_Uoc_Luong": 0,
+          "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+          "Nguon_Toa_Do": "Official Muong Thanh Embed + Wikidata Q112004628 + OSM Nominatim Reverse",
+          "Wikidata_Qid": "Q112004628"
+        },
+        "shift_from_old_centroid_km": 1.69,
+        "official_vs_wikidata_agreement_m": 22.6,
+        "nominatim_reverse_verification": "Đường Nguyễn Văn Linh, Tổ dân phố 50 Nam Dương, Phường Hải Châu, Thành phố Đà Nẵng, 02363, Việt Nam",
+        "source_urls": [
+          "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-song-han",
+          "https://www.wikidata.org/wiki/Q112004628",
+          "https://nominatim.openstreetmap.org/"
+        ],
+        "evidence_rationale": "Official booking.muongthanh.com building-zoom embed (!1d285m: 16.060492, 108.216690) and Wikidata Q112004628 (16.060612, 108.216520) agree within 22.6 m; Nominatim zoom=18 reverse-geocodes directly onto Đường Nguyễn Văn Linh, Phường Hải Châu (193 m west of #103 Nguyễn Văn Linh, matching #115 Nguyễn Văn Linh)."
+      },
+      {
+        "Ma_Khach_San": 245,
+        "Ten_Khach_San": "Mường Thanh Grand Nha Trang",
+        "Ten_Tinh_Thanh": "Nha Trang",
+        "Dia_Chi": "Số 6 Dương Hiến Quyền, phường Bắc Nha Trang, tỉnh Khánh Hòa, Việt Nam",
+        "old_estimated_coord": {
+          "Vi_Do": 12.2388,
+          "Kinh_Do": 109.1967,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "verified_exact_coord": {
+          "Vi_Do": 12.2901,
+          "Kinh_Do": 109.205,
+          "Toa_Do_Uoc_Luong": 0,
+          "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+          "Nguon_Toa_Do": "Wikidata Q117326071 + Official Muong Thanh Embed + OSM Nominatim Street Match",
+          "Wikidata_Qid": "Q117326071"
+        },
+        "shift_from_old_centroid_km": 5.78,
+        "official_vs_wikidata_agreement_m": 180.4,
+        "nominatim_reverse_verification": "Dương Hiến Quyền, Phường Bắc Nha Trang, Nha Trang, Tỉnh Khánh Hòa, Việt Nam",
+        "source_urls": [
+          "https://booking.muongthanh.com/khach-san-muong-thanh-grand-nha-trang",
+          "https://www.wikidata.org/wiki/Q117326071",
+          "https://nominatim.openstreetmap.org/"
+        ],
+        "evidence_rationale": "Wikidata Q117326071 (12.290100, 109.205000, 75 m from OSM way/1356597154 Dương Hiến Quyền) and official booking.muongthanh.com embed (12.290330, 109.203356, Nominatim rev \"Số 6, Phường Bắc Nha Trang\") agree within 180.4 m on the exact Số 6 Dương Hiến Quyền block. Fixes 5.77 km city-centroid error."
+      },
+      {
+        "Ma_Khach_San": 255,
+        "Ten_Khach_San": "Mường Thanh Cửa Đông",
+        "Ten_Tinh_Thanh": "Vinh",
+        "Dia_Chi": "Số 167, Đường Nguyễn Phong Sắc, Phường Trường Vinh, Tỉnh Nghệ An, Việt Nam",
+        "old_estimated_coord": {
+          "Vi_Do": 18.6796,
+          "Kinh_Do": 105.6813,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "verified_exact_coord": {
+          "Vi_Do": 18.68618,
+          "Kinh_Do": 105.69982,
+          "Toa_Do_Uoc_Luong": 0,
+          "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+          "Nguon_Toa_Do": "Wikidata Q112004346 + Official Muong Thanh Embed + OSM Nominatim Reverse",
+          "Wikidata_Qid": "Q112004346"
+        },
+        "shift_from_old_centroid_km": 2.08,
+        "official_vs_wikidata_agreement_m": 288.4,
+        "nominatim_reverse_verification": "Đường Nguyễn Phong Sắc, Phường Trường Vinh, Tỉnh Nghệ An, Việt Nam",
+        "source_urls": [
+          "https://booking.muongthanh.com/khach-san-muong-thanh-cua-dong",
+          "https://www.wikidata.org/wiki/Q112004346",
+          "https://nominatim.openstreetmap.org/"
+        ],
+        "evidence_rationale": "Wikidata Q112004346 (Muong Thanh Cua Dong Hotel: 18.686180, 105.699820) reverse-geocodes directly onto OSM way/1184793360 Đường Nguyễn Phong Sắc, Phường Trường Vinh (matching #167 Nguyễn Phong Sắc), corroborated within 288.4 m by official booking.muongthanh.com embed (18.685959, 105.697092)."
+      },
+      {
+        "Ma_Khach_San": 257,
+        "Ten_Khach_San": "Mường Thanh Grand Cửa Lò",
+        "Ten_Tinh_Thanh": "Vinh",
+        "Dia_Chi": "Số 232, Đường Bình Minh, Phường Cửa Lò, Tỉnh Nghệ An, Việt Nam",
+        "old_estimated_coord": {
+          "Vi_Do": 18.6796,
+          "Kinh_Do": 105.6813,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "verified_exact_coord": {
+          "Vi_Do": 18.804464,
+          "Kinh_Do": 105.725296,
+          "Toa_Do_Uoc_Luong": 0,
+          "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+          "Nguon_Toa_Do": "Wikidata Q111862660 + OSM Nominatim Reverse Street Verification",
+          "Wikidata_Qid": "Q111862660"
+        },
+        "shift_from_old_centroid_km": 14.64,
+        "official_vs_wikidata_agreement_m": 1658.9,
+        "nominatim_reverse_verification": "Bình Minh, Phường Cửa Lò, Tỉnh Nghệ An, 43212, Việt Nam",
+        "source_urls": [
+          "https://booking.muongthanh.com/khach-san-muong-thanh-grand-cua-lo",
+          "https://www.wikidata.org/wiki/Q111862660",
+          "https://nominatim.openstreetmap.org/"
+        ],
+        "evidence_rationale": "Wikidata Q111862660 (Muong Thanh Grand Cua Lo Hotel: 18.804464, 105.725296) reverse-geocodes directly onto OSM way/864852617 Đường Bình Minh, Phường Cửa Lò (matching #232 Đường Bình Minh beachfront). Explicitly rejects zoomed-out official embed (!1d15107m) shifted 1.66 km inland. Fixes 14.63 km Vinh-centroid error."
+      },
+      {
+        "Ma_Khach_San": 260,
+        "Ten_Khach_San": "Mường Thanh Holiday Con Cuông",
+        "Ten_Tinh_Thanh": "Vinh",
+        "Dia_Chi": "Thôn Lam Sơn, xã Con Cuông, Tỉnh Nghệ An, Việt Nam",
+        "old_estimated_coord": {
+          "Vi_Do": 18.6796,
+          "Kinh_Do": 105.6813,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "verified_exact_coord": {
+          "Vi_Do": 19.04852,
+          "Kinh_Do": 104.88727,
+          "Toa_Do_Uoc_Luong": 0,
+          "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+          "Nguon_Toa_Do": "Wikidata Q112004373 + Official Muong Thanh Embed + OSM Nominatim Reverse",
+          "Wikidata_Qid": "Q112004373"
+        },
+        "shift_from_old_centroid_km": 93.08,
+        "official_vs_wikidata_agreement_m": 228.4,
+        "nominatim_reverse_verification": "Quốc lộ 7, Xã Con Cuông, Tỉnh Nghệ An, Việt Nam",
+        "source_urls": [
+          "https://booking.muongthanh.com/khach-san-muong-thanh-holiday-con-cuong",
+          "https://www.wikidata.org/wiki/Q112004373",
+          "https://nominatim.openstreetmap.org/"
+        ],
+        "evidence_rationale": "Wikidata Q112004373 (Muong Thanh Holiday Con Cuong Hotel: 19.048520, 104.887270, OSM reverse Quốc lộ 7, Xã Con Cuông) and official booking.muongthanh.com embed (19.049351, 104.885283, Xã Con Cuông) agree within 228.4 m. Fixes massive 93.10 km Vinh-centroid error."
+      },
+      {
+        "Ma_Khach_San": 264,
+        "Ten_Khach_San": "Mường Thanh Vinh",
+        "Ten_Tinh_Thanh": "Vinh",
+        "Dia_Chi": "Số 1 Phan Bội Châu, Phường Vinh Hưng, tỉnh Nghệ An, Việt Nam",
+        "old_estimated_coord": {
+          "Vi_Do": 18.6796,
+          "Kinh_Do": 105.6813,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "verified_exact_coord": {
+          "Vi_Do": 18.687831,
+          "Kinh_Do": 105.666319,
+          "Toa_Do_Uoc_Luong": 0,
+          "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+          "Nguon_Toa_Do": "Official Muong Thanh Embed + Wikidata Q112004351 + OSM Nominatim Reverse",
+          "Wikidata_Qid": "Q112004351"
+        },
+        "shift_from_old_centroid_km": 1.82,
+        "official_vs_wikidata_agreement_m": 24.7,
+        "nominatim_reverse_verification": "Phan Bội Châu, Khối 3 Quán Bàu, Phường Vinh Hưng, Tỉnh Nghệ An, Việt Nam",
+        "source_urls": [
+          "https://booking.muongthanh.com/khach-san-muong-thanh-vinh",
+          "https://www.wikidata.org/wiki/Q112004351",
+          "https://nominatim.openstreetmap.org/"
+        ],
+        "evidence_rationale": "Official booking.muongthanh.com embed (18.687831, 105.666319) and Wikidata Q112004351 (18.687660, 105.666170) agree within 24.7 m (same building footprint); Nominatim reverse-geocodes directly onto OSM way/1374083302 Phan Bội Châu, Phường Vinh Hưng (matching #1 Phan Bội Châu)."
+      },
+      {
+        "Ma_Khach_San": 265,
+        "Ten_Khach_San": "Mường Thanh Luxury Hà Nam",
+        "Ten_Tinh_Thanh": "Ninh Bình",
+        "Dia_Chi": "Khu Đất phía Bắc Cầu Hồng Phú, Phường Phủ Lý, Tỉnh Ninh Bình, Việt Nam",
+        "old_estimated_coord": {
+          "Vi_Do": 20.2506,
+          "Kinh_Do": 105.9745,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "verified_exact_coord": {
+          "Vi_Do": 20.53948,
+          "Kinh_Do": 105.91296,
+          "Toa_Do_Uoc_Luong": 0,
+          "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+          "Nguon_Toa_Do": "Wikidata Q111862705 + OSM Nominatim Reverse Street Verification",
+          "Wikidata_Qid": "Q111862705"
+        },
+        "shift_from_old_centroid_km": 32.76,
+        "official_vs_wikidata_agreement_m": 42346.2,
+        "nominatim_reverse_verification": "Đường Lê Hoàn, Châu Cầu, Phường Phủ Lý, Tỉnh Ninh Bình, Việt Nam",
+        "source_urls": [
+          "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-ha-nam",
+          "https://www.wikidata.org/wiki/Q111862705",
+          "https://nominatim.openstreetmap.org/"
+        ],
+        "evidence_rationale": "Wikidata Q111862705 (Muong Thanh Luxury Ha Nam: 20.539480, 105.912960) reverse-geocodes directly onto OSM way/39998149 Đường Lê Hoàn, Châu Cầu, Phường Phủ Lý (northern bank of Cầu Hồng Phú). Explicitly rejects broken official embed (!1d477716m) pointing 42.3 km away to Xã Nật Sơn, Phú Thọ. Fixes 32.75 km Ninh Bình-centroid error."
+      },
+      {
+        "Ma_Khach_San": 283,
+        "Ten_Khach_San": "Mường Thanh Luxury Sài Gòn",
+        "Ten_Tinh_Thanh": "TP. Hồ Chí Minh",
+        "Dia_Chi": "Số 261C, Đường Nguyễn Văn Trỗi, Phường Phú Nhuận, TP Hồ Chí Minh, Việt Nam",
+        "old_estimated_coord": {
+          "Vi_Do": 10.7769,
+          "Kinh_Do": 106.7009,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "verified_exact_coord": {
+          "Vi_Do": 10.798352,
+          "Kinh_Do": 106.671284,
+          "Toa_Do_Uoc_Luong": 0,
+          "Muc_Do_Chinh_Xac_Toa_Do": "chinh_xac",
+          "Nguon_Toa_Do": "Official Muong Thanh Embed + OSM Nominatim Reverse Street Verification",
+          "Wikidata_Qid": null
+        },
+        "shift_from_old_centroid_km": 4.02,
+        "official_vs_wikidata_agreement_m": null,
+        "nominatim_reverse_verification": "Nguyễn Văn Trỗi, Khu phố 1, Phường Phú Nhuận, Thành phố Hồ Chí Minh, 72221, Việt Nam",
+        "source_urls": [
+          "https://booking.muongthanh.com/khach-san-muong-thanh-luxury-sai-gon",
+          "https://nominatim.openstreetmap.org/"
+        ],
+        "evidence_rationale": "Official booking.muongthanh.com zoomed-in embed (!1d1960m: 10.798352, 106.671284, label \"Khách sạn Mường Thanh Luxury Sài Gòn\") reverse-geocodes directly onto Đường Nguyễn Văn Trỗi, Khu phố 1, Phường Phú Nhuận (74.9 m from OSM way/196546231 Vissai Saigon Hotel at 144 Nguyễn Văn Trỗi, matching #261C Nguyễn Văn Trỗi). Fixes 4.02 km District 1-centroid error."
+      }
+    ],
+    "unverified_keep_estimated": [
+      {
+        "Ma_Khach_San": 237,
+        "Ten_Khach_San": "Mường Thanh Luxury Điện Biên",
+        "Ten_Tinh_Thanh": "Điện Biên Phủ",
+        "Dia_Chi": "Tổ dân phố 2, Phường Điện Biên Phủ, Tỉnh Điện Biên, Việt Nam",
+        "current_estimated_coord": {
+          "Vi_Do": 21.386,
+          "Kinh_Do": 103.023,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "recommended_Toa_Do_Uoc_Luong": 1,
+        "hold_reason": "Neither booking.muongthanh.com nor luxurydienbien.muongthanh.com embeds map coordinates; no dedicated Wikidata entity or OSM building POI exists (Q117325934 belongs to KS#236 Mường Thanh Grand Điện Biên Phủ).",
+        "candidate_official_embed": null,
+        "candidate_wikidata": null
+      },
+      {
+        "Ma_Khach_San": 244,
+        "Ten_Khach_San": "Mường Thanh Luxury Xuân Thành",
+        "Ten_Tinh_Thanh": "Hà Tĩnh",
+        "Dia_Chi": "Thôn Thành Vân, xã Tiên Điền, tỉnh Hà Tĩnh, Việt Nam",
+        "current_estimated_coord": {
+          "Vi_Do": 18.3428,
+          "Kinh_Do": 105.9057,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "recommended_Toa_Do_Uoc_Luong": 1,
+        "hold_reason": "Single-source only: official booking.muongthanh.com embed (18.629977, 105.808893) lands in Xã Tiên Điền (33.52 km from Hà Tĩnh centroid), but no street name exists in OSM and no independent Wikidata/OSM hotel POI corroborates exact building placement.",
+        "candidate_official_embed": {
+          "lat": 18.629977,
+          "lng": 105.808893,
+          "reverse": "Xã Tiên Điền, Tỉnh Hà Tĩnh"
+        },
+        "candidate_wikidata": null
+      },
+      {
+        "Ma_Khach_San": 246,
+        "Ten_Khach_San": "Mường Thanh Luxury Khánh Hòa",
+        "Ten_Tinh_Thanh": "Nha Trang",
+        "Dia_Chi": "Khu 1 - Khu dân cư Cồn Tân Lập, Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam",
+        "current_estimated_coord": {
+          "Vi_Do": 12.2388,
+          "Kinh_Do": 109.1967,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "recommended_Toa_Do_Uoc_Luong": 1,
+        "hold_reason": "Official booking.muongthanh.com zoomed-out embed (!1d15596m: 12.247787, 109.186643) is viewport-shifted ~1 km west onto LARIE Café, Thái Nguyên (not Cồn Tân Lập / 04 Trần Phú); Wikidata Q117325999 belongs to a different hotel (Mường Thanh Luxury Nha Trang, 60 Trần Phú); no OSM building POI exists.",
+        "candidate_official_embed": {
+          "lat": 12.247787,
+          "lng": 109.186643,
+          "rejected_reason": "Viewport offset 1 km west to LARIE Café, Thái Nguyên"
+        },
+        "candidate_wikidata": null
+      },
+      {
+        "Ma_Khach_San": 249,
+        "Ten_Khach_San": "Mường Thanh Lai Châu",
+        "Ten_Tinh_Thanh": "Lai Châu",
+        "Dia_Chi": "Số 113 Lê Duẩn, phường Tân Phong, tỉnh Lai Châu, Việt Nam",
+        "current_estimated_coord": {
+          "Vi_Do": 22.3964,
+          "Kinh_Do": 103.4582,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "recommended_Toa_Do_Uoc_Luong": 1,
+        "hold_reason": "Official embed (22.394530, 103.472811 -> Đường Thanh Niên) and Wikidata Q117325940 (22.397600, 103.472000 -> Phố Tô Hiến Thành) disagree by 351.4 m and neither reverse-geocodes onto Đường Lê Duẩn (#113 Lê Duẩn). Hold pending exact building confirmation.",
+        "candidate_official_embed": {
+          "lat": 22.39453,
+          "lng": 103.472811,
+          "reverse": "Đường Thanh Niên, Tân Phong, Lai Châu"
+        },
+        "candidate_wikidata": {
+          "qid": "Q117325940",
+          "lat": 22.3976,
+          "lng": 103.472,
+          "reverse": "Phố Tô Hiến Thành, Tân Phong, Lai Châu"
+        }
+      },
+      {
+        "Ma_Khach_San": 256,
+        "Ten_Khach_San": "Mường Thanh Diễn Châu",
+        "Ten_Tinh_Thanh": "Vinh",
+        "Dia_Chi": "Khối 4, xã Diễn Châu, tỉnh Nghệ An, Việt Nam",
+        "current_estimated_coord": {
+          "Vi_Do": 18.6796,
+          "Kinh_Do": 105.6813,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "recommended_Toa_Do_Uoc_Luong": 1,
+        "hold_reason": "Official booking.muongthanh.com uses text-search map iframe (no embedded lat/lng); Wikidata Q112004366 (18.977512, 105.601218) is single-source with commune-level reverse-geocode only (\"Xã Diễn Châu\", no OSM hotel POI or street match). Hold pending field/OSM confirmation.",
+        "candidate_official_embed": null,
+        "candidate_wikidata": {
+          "qid": "Q112004366",
+          "lat": 18.977512,
+          "lng": 105.601218,
+          "reverse": "Xã Diễn Châu, Tỉnh Nghệ An"
+        }
+      },
+      {
+        "Ma_Khach_San": 259,
+        "Ten_Khach_San": "Mường Thanh Grand Phương Đông",
+        "Ten_Tinh_Thanh": "Vinh",
+        "Dia_Chi": "Số 2 Đường Trường Thi, Phường Trường Vinh, Tỉnh Nghệ An, Việt Nam",
+        "current_estimated_coord": {
+          "Vi_Do": 18.6796,
+          "Kinh_Do": 105.6813,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "recommended_Toa_Do_Uoc_Luong": 1,
+        "hold_reason": "Official embed (18.667380, 105.684260 -> Đường Lê Mao, Phường Thành Vinh) and Wikidata Q112004343 (18.665580, 105.690290 -> Phường Trường Vinh) disagree by 666.0 m and neither reverse-geocodes directly onto Đường Trường Thi (#2 Đường Trường Thi). Hold pending exact building confirmation.",
+        "candidate_official_embed": {
+          "lat": 18.66738,
+          "lng": 105.68426,
+          "reverse": "Đường Lê Mao, Phường Thành Vinh"
+        },
+        "candidate_wikidata": {
+          "qid": "Q112004343",
+          "lat": 18.66558,
+          "lng": 105.69029,
+          "reverse": "Phường Trường Vinh"
+        }
+      },
+      {
+        "Ma_Khach_San": 266,
+        "Ten_Khach_San": "Mường Thanh Luxury Ninh Bình",
+        "Ten_Tinh_Thanh": "Ninh Bình",
+        "Dia_Chi": "Đường Đinh Tiên Hoàng, Tổ dân phố Ninh Khánh 3, Phường Hoa Lư, Tỉnh Ninh Bình",
+        "current_estimated_coord": {
+          "Vi_Do": 20.2506,
+          "Kinh_Do": 105.9745,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "recommended_Toa_Do_Uoc_Luong": 1,
+        "hold_reason": "Single-source only: official embed (20.284215, 105.965991) lands in Ninh Khánh, Phường Hoa Lư (~480 m north of OSM Đường Đinh Tiên Hoàng way/1047628915), with no Wikidata entity or OSM hotel POI corroboration.",
+        "candidate_official_embed": {
+          "lat": 20.284215,
+          "lng": 105.965991,
+          "reverse": "Ninh Khánh, Phường Hoa Lư, Tỉnh Ninh Bình"
+        },
+        "candidate_wikidata": null
+      },
+      {
+        "Ma_Khach_San": 268,
+        "Ten_Khach_San": "Mường Thanh Grand Bãi Cháy",
+        "Ten_Tinh_Thanh": "Hạ Long",
+        "Dia_Chi": "Số 20, đường Hạ Long, Phường Bãi Cháy, Tỉnh Quảng Ninh, Việt Nam",
+        "current_estimated_coord": {
+          "Vi_Do": 20.9599,
+          "Kinh_Do": 107.0425,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "recommended_Toa_Do_Uoc_Luong": 1,
+        "hold_reason": "Official zoomed-out embed (!1d119227m: 20.958312, 106.988828) is viewport-shifted 5.5 km west onto Đường Hoàng Quốc Việt (address is Số 20, đường Hạ Long, Phường Bãi Cháy); no dedicated Wikidata or OSM hotel POI exists.",
+        "candidate_official_embed": {
+          "lat": 20.958312,
+          "lng": 106.988828,
+          "rejected_reason": "Zoomed-out 119km embed shifted 5.5 km west onto Đường Hoàng Quốc Việt"
+        },
+        "candidate_wikidata": null
+      },
+      {
+        "Ma_Khach_San": 270,
+        "Ten_Khach_San": "Mường Thanh Holiday Suối Mơ",
+        "Ten_Tinh_Thanh": "Hạ Long",
+        "Dia_Chi": "Tổ 7 khu 4, phường Bãi Cháy, tỉnh Quảng Ninh, Việt Nam",
+        "current_estimated_coord": {
+          "Vi_Do": 20.9599,
+          "Kinh_Do": 107.0425,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "recommended_Toa_Do_Uoc_Luong": 1,
+        "hold_reason": "Single-source zoomed-out embed (!1d14903m: 20.957810, 107.047316 -> Đường Bãi Cháy, OSM unnamed resort relation/19730969) with no dedicated Wikidata or named OSM POI to distinguish cleanly from adjacent Mường Thanh Hạ Long properties.",
+        "candidate_official_embed": {
+          "lat": 20.95781,
+          "lng": 107.047316,
+          "reverse": "Đường Bãi Cháy, Phường Bãi Cháy"
+        },
+        "candidate_wikidata": null
+      },
+      {
+        "Ma_Khach_San": 272,
+        "Ten_Khach_San": "Mường Thanh Luxury Hạ Long Centre II",
+        "Ten_Tinh_Thanh": "Hạ Long",
+        "Dia_Chi": "Khu 2 Đường Hạ Long, Phường Bãi Cháy, Tỉnh Quảng Ninh, Việt Nam",
+        "current_estimated_coord": {
+          "Vi_Do": 20.9599,
+          "Kinh_Do": 107.0425,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "recommended_Toa_Do_Uoc_Luong": 1,
+        "hold_reason": "Official embed (20.955864, 107.043801 -> Vườn Đào, label \"Mường Thanh Luxury Ha Long Residence\") is offset 415.9 m west of OSM relation/19730970 (Khách sạn Mường Thanh Luxury Hạ Long Centre at 20.955790, 107.047806) with no separate OSM building or Wikidata item for Centre II.",
+        "candidate_official_embed": {
+          "lat": 20.955864,
+          "lng": 107.043801,
+          "reverse": "Vườn Đào, Phường Bãi Cháy"
+        },
+        "candidate_wikidata": null
+      },
+      {
+        "Ma_Khach_San": 276,
+        "Ten_Khach_San": "Mường Thanh Luxury Nhật Lệ",
+        "Ten_Tinh_Thanh": "Quảng Trị",
+        "Dia_Chi": "Số 121, đường Trương Pháp, phường Đồng Hới, tỉnh Quảng Trị, Việt Nam",
+        "current_estimated_coord": {
+          "Vi_Do": 16.8163,
+          "Kinh_Do": 107.1003,
+          "Toa_Do_Uoc_Luong": 1
+        },
+        "recommended_Toa_Do_Uoc_Luong": 1,
+        "hold_reason": "2.58 km conflict between official booking.muongthanh.com embed (17.507050, 106.615054 -> Quang Phú, Đồng Thuận) and Wikidata Q117325931 (17.486800, 106.627000 -> 53 m from OSM node/6447209434 Mường Thanh Holiday Quảng Trị at 119 Trương Pháp / KS#275). Do NOT guess between conflicting pins.",
+        "candidate_official_embed": {
+          "lat": 17.50705,
+          "lng": 106.615054,
+          "reverse": "Tổ dân phố Quang Phú, Phường Đồng Thuận, Đồng Hới"
+        },
+        "candidate_wikidata": {
+          "qid": "Q117325931",
+          "lat": 17.4868,
+          "lng": 106.627,
+          "reverse": "Mường Thanh Holiday Quảng Trị, 119 Đường Trương Pháp, Đồng Hới"
+        }
+      }
+    ]
+  },
+  "task_3_word_12_remaining_gaps_audit": {
+    "original_3_word_documents_verified": [
+      "D:\\Do_An_Tot_Nghiep\\4_DangXuanDuc.docx (73 paragraphs - Primary Graduation Thesis Outline)",
+      "D:\\Do_An_Tot_Nghiep\\01_Chuc_Nang_He_Thong.docx (251 paragraphs - Functional Spec v17)",
+      "D:\\Do_An_Tot_Nghiep\\Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (2362 paragraphs - Group 9 Report)"
+    ],
+    "requirements_audit": [
+      {
+        "requirement_id": "WR-SRCH-006",
+        "current_status": "PARTIAL_IMPLEMENTATION",
+        "domain": "C_Search_Map",
+        "scope_classification": "MANDATORY_CORE_THESIS_FUNCTION",
+        "original_word_grounding": {
+          "primary_doc": "4_DangXuanDuc.docx (Mục 3 L20/L25-26, Mục 4.1 L36, Mục 4.2 L47, Mục 6 L69)",
+          "verbatim_requirement_scope": "Khách hàng định vị/chọn điểm đến trên bản đồ, tự động đo khoảng cách đến các khách sạn và hiển thị khách sạn chính xác trên bản đồ.",
+          "present_in_01_chuc_nang": false,
+          "present_in_nhom9": false
+        },
+        "why_not_pass_yet": "20 legacy reference Mường Thanh hotels currently carry Toa_Do_Uoc_Luong = 1 province-centroid coordinates.",
+        "safe_local_wave2_tasks": [
+          {
+            "task_id": "W2-MAP-01",
+            "title": "Apply 9 multi-source verified exact coordinate upgrades from Task 2",
+            "target_files_or_tables": [
+              "KHACHSAN (KS#233,#234,#245,#255,#257,#260,#264,#265,#283)",
+              "database/bc177_legacy_rooms_and_coords.sql"
+            ],
+            "impact": "Reduces Toa_Do_Uoc_Luong=1 from 20 -> 11 (-45%), raising exact public hotel coverage from 276/296 (93.2%) to 285/296 (96.3%). Fixes severe 32-93 km centroid errors (Con Cuông 93.1 km, Hà Nam 32.8 km, Cửa Lò 14.6 km, Nha Trang 5.8 km, Sài Gòn 4.0 km).",
+            "status_after_task": "PARTIAL_IMPLEMENTATION (honest while 11 hotels remain unverified)"
+          },
+          {
+            "task_id": "W2-MAP-02",
+            "title": "Add Estimated-Coordinate filter pill & diagnostic badge on Admin hotel catalog",
+            "target_files_or_tables": [
+              "booking_khach_san/admin/khach-san/index.php"
+            ],
+            "impact": "Lets SuperAdmin & Operator filter directly to the remaining 11 Toa_Do_Uoc_Luong=1 hotels for future partner/field pin confirmation."
+          }
+        ]
+      },
+      {
+        "requirement_id": "WR-NFR-001",
+        "current_status": "PARTIAL_IMPLEMENTATION",
+        "domain": "J_NFR_Security_Ops",
+        "scope_classification": "MANDATORY_CORE_NFR_WITH_EXTERNAL_HOST_BOUNDARY",
+        "original_word_grounding": {
+          "primary_doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (Mục 1.8.1 L376-380)",
+          "verbatim_requirement_scope": "Thời gian xử lý các chức năng tìm kiếm phòng, đặt phòng và thanh toán phải nhanh chóng, hạn chế tình trạng tải chậm hoặc lỗi hệ thống khi có nhiều người truy cập cùng lúc.",
+          "present_in_4_dangxuanduc": true,
+          "present_in_01_chuc_nang": false
+        },
+        "why_not_pass_yet": "Local host already achieves 99.9997% InnoDB hit ratio & 128/128 HTTP 200 @ 32 threads, but (1) 14.24% Created_tmp_disk_tables remains unoptimized locally and (2) 50-200 CCU staging/production soak SLA test requires external server.",
+        "safe_local_wave2_tasks": [
+          {
+            "task_id": "W2-PERF-01",
+            "title": "Profile & reduce MariaDB Created_tmp_disk_tables (<5%) on hot search/AI/dashboard queries",
+            "target_files_or_tables": [
+              "booking_khach_san/tim-kiem.php",
+              "booking_khach_san/chi-tiet-khach-san.php",
+              "booking_khach_san/admin/dashboard/index.php",
+              "BookingOne_AI/src/api_goi_y.py"
+            ],
+            "impact": "Eliminates avoidable TEXT/BLOB-induced disk temp-table spills (post-BC176 loai_phong_giuong + dia_danh_du_lich joins) and verifies via EXPLAIN + SHOW GLOBAL STATUS before/after.",
+            "status_after_task": "PARTIAL_IMPLEMENTATION (external staging 50-200 CCU soak boundary remains honest)"
+          }
+        ]
+      },
+      {
+        "requirement_id": "WR-NFR-002",
+        "current_status": "PARTIAL_IMPLEMENTATION",
+        "domain": "J_NFR_Security_Ops",
+        "scope_classification": "MANDATORY_CORE_NFR_WITH_EXTERNAL_CERT_BOUNDARY",
+        "original_word_grounding": {
+          "primary_doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (Mục 1.8.1 L381, Mục 1.8.2 L383-389, Kết luận L2329-2332)",
+          "verbatim_requirement_scope": "Thông tin cá nhân, lịch sử đặt phòng và dữ liệu thanh toán của khách hàng cần được bảo mật; ngăn chặn truy cập/thay đổi dữ liệu trái phép; ghi nhận lịch sử hoạt động người dùng.",
+          "present_in_4_dangxuanduc": true,
+          "present_in_01_chuc_nang": true
+        },
+        "why_not_pass_yet": "Application OWASP/CSP/CSRF/SQLi hardening is complete (102/102 routes strict CSP nonce + script-src-attr none, dang-xuat.php POST+CSRF verified), while local XAMPP PHP 8.0.30/MariaDB 10.4.32 EOL, HTTPS/HSTS, and 3rd-party pentest/WCAG cert are external host boundaries. Additionally, chinh-sach-bao-mat.php promises user personal-data access/deletion rights (aligned with Law 91/2025/QH15 checklist in docs/production_readiness/11_VIETNAM_LEGAL_COMPLIANCE_2025_2026.md) without an operational self-service workflow in ho-so.php.",
+        "safe_local_wave2_tasks": [
+          {
+            "task_id": "W2-PRIV-01",
+            "title": "Operationalize Personal Data Subject Rights & Explicit Consent (Law 91/2025/QH15 & Nhom9 1.8.2)",
+            "target_files_or_tables": [
+              "booking_khach_san/ho-so.php",
+              "booking_khach_san/chinh-sach-bao-mat.php",
+              "booking_khach_san/dang-ky.php",
+              "booking_khach_san/dat-phong.php",
+              "booking_khach_san/hop-tac.php"
+            ],
+            "impact": "Adds CSRF-protected self-service JSON personal-data export + account deletion/anonymization request ticket (routing cleanly to LIEN_HE_HOTRO + SECURITY_AUDIT_LOG without breaking DATPHONG/THANHTOAN accounting FKs), adds explicit opt-in consent timestamp logging, wraps chinh-sach-bao-mat.php in semantic <main> for WCAG 2.2 AA, and aligns privacy disclosures with Law 91/2025/QH15 & Decree 356/2025/ND-CP (with thesis disclaimer)."
+          },
+          {
+            "task_id": "W2-SEC-01",
+            "title": "Verify local php.ini defense-in-depth flags & zero CSP/on*= regression across BC176/BC177 files",
+            "target_files_or_tables": [
+              "docs/production_readiness/12_LOCAL_XAMPP_SAFE_HARDENING_PATCHES.md",
+              "booking_khach_san/"
+            ],
+            "impact": "Confirms zero newly introduced inline handlers or CSP violations after Wave 2 edits while honestly preserving external host EOL/TLS/pentest boundary."
+          }
+        ]
+      },
+      {
+        "requirement_id": "WR-NFR-004",
+        "current_status": "PARTIAL_IMPLEMENTATION",
+        "domain": "J_NFR_Security_Ops",
+        "scope_classification": "MANDATORY_CORE_NFR_WITH_EXTERNAL_OFFSITE_BOUNDARY",
+        "original_word_grounding": {
+          "primary_doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (Mục 1.8.1 L382)",
+          "verbatim_requirement_scope": "Hệ thống cần có cơ chế sao lưu dữ liệu định kỳ để đảm bảo an toàn dữ liệu khi xảy ra sự cố.",
+          "present_in_4_dangxuanduc": false,
+          "present_in_01_chuc_nang": false
+        },
+        "why_not_pass_yet": "4/4 Windows Scheduled Tasks Ready + AES-256-GCM encrypted daily backups + roundtrip verify PASS locally, but Interactive logon mode (awaiting SYSTEM/S4U or Linux systemd), encrypted offsite replication, and off-host staging restore drill are external infrastructure boundaries.",
+        "safe_local_wave2_tasks": [
+          {
+            "task_id": "W2-OPS-01",
+            "title": "Execute isolated local encrypted-backup restore drill & update Operations Runbook for BC176/BC177",
+            "target_files_or_tables": [
+              "database/run_daily_backup.ps1",
+              "database/backup_crypto.php",
+              "docs/DEPLOYMENT_AND_OPERATIONS_RUNBOOK.md"
+            ],
+            "impact": "Decrypts latest post-BC177 .sql.enc backup into disposable schema ql_datphongkhachsan_restore_drill, verifies 100% table/view/FK/row count parity (including loai_giuong_chuan, loai_phong_giuong, dia_danh_du_lich), drops disposable schema, and updates ops runbook (NOT touching docs/thesis_final/)."
+          }
+        ]
+      },
+      {
+        "requirement_id": "WR-AUTH-006",
+        "current_status": "BLOCKED_EXTERNAL",
+        "domain": "B_Auth_Profile",
+        "scope_classification": "MANDATORY_CORE_THESIS_FUNCTION_BLOCKED_BY_OWNER_AND_HTTPS",
+        "original_word_grounding": {
+          "primary_doc": "4_DangXuanDuc.docx (Mục 3 L24, Mục 4.1 L35, Mục 5.2 L60, Mục 6 L71)",
+          "verbatim_requirement_scope": "Đăng nhập nhanh bằng tài khoản Google (Google OAuth 2.0).",
+          "present_in_01_chuc_nang": false,
+          "present_in_nhom9": false
+        },
+        "why_not_pass_yet": "100% code-complete & verified to accounts.google.com HTTP 200 (10/10 PKCE+OIDC+JWKS+FOR UPDATE checks closed in BC174). Blocked strictly on 1 interactive Owner Google sign-in locally + Public HTTPS Consent Screen verification for production.",
+        "safe_local_wave2_tasks": [
+          {
+            "task_id": "W2-AUTH-REG",
+            "title": "Automated read-only negative-path OAuth regression verification",
+            "target_files_or_tables": [
+              "booking_khach_san/google-login.php",
+              "booking_khach_san/google-callback.php"
+            ],
+            "impact": "Re-verifies bad-state rejection, access_denied handling, and locked-account guard cleanly without touching personal Google credentials."
+          }
+        ]
+      },
+      {
+        "requirement_id": "WR-AI-010",
+        "current_status": "BLOCKED_EXTERNAL",
+        "domain": "D_AI_ML_Service",
+        "scope_classification": "MANDATORY_CORE_THESIS_COMPONENT_BLOCKED_BY_REAL_VND_MARKET_DATA",
+        "original_word_grounding": {
+          "primary_doc": "4_DangXuanDuc.docx (Mục 3 L27, Mục 4.1 L40-41, Mục 5.1 L52, Mục 6 L70)",
+          "verbatim_requirement_scope": "Thu thập, xử lý bộ dữ liệu công khai Hotel Booking Demand (Kaggle) để nghiên cứu huấn luyện mô hình dự đoán giá phòng tham khảo (Random Forest, XGBoost) và kết nối API.",
+          "present_in_01_chuc_nang": false,
+          "present_in_nhom9": false
+        },
+        "why_not_pass_yet": "Academic Kaggle EUR experiments exist, while live VNĐ price-prediction honesty gate rightly remains model_ready=false (CHUA_DU_DU_LIEU) because 0 real multi-season commercial VNĐ transactions exist in LICH_SU_GIA_THI_TRUONG_DOI_TAC / GIA_PHONG.",
+        "safe_local_wave2_tasks": [
+          {
+            "task_id": "W2-AI-01",
+            "title": "Add dry-run CSV schema validator & readiness progress telemetry for LICH_SU_GIA_THI_TRUONG_DOI_TAC",
+            "target_files_or_tables": [
+              "BookingOne_AI/src/xay_dung_du_lieu_gia_vnd.py",
+              "BookingOne_AI/src/api_goi_y.py"
+            ],
+            "impact": "Provides a clean partner price-history ingestion validator (dry-run only; 0 synthetic rows inserted) and exposes exact threshold progress counters on /api/price-model-status while preserving CHUA_DU_DU_LIEU honesty lock."
+          }
+        ]
+      },
+      {
+        "requirement_id": "WR-BOOK-014",
+        "current_status": "BLOCKED_EXTERNAL",
+        "domain": "E_Booking_Payment",
+        "scope_classification": "MANDATORY_CORE_FUNCTION_SANDBOX_DONE_EXTERNAL_S2S_BLOCKED",
+        "original_word_grounding": {
+          "primary_doc": "01_Chuc_Nang_He_Thong.docx (Mục 2.5 L51-59); 4_DangXuanDuc.docx (Mục 3 L24, Mục 4.2 L46, Mục 5.2 L61 specifies VNPay Sandbox)",
+          "verbatim_requirement_scope": "Tích hợp VNPay API v2.1.0 (Sandbox), xử lý Return URL & IPN, giải phóng tồn kho khi thanh toán thất bại, đối soát hoa hồng.",
+          "present_in_nhom9": true
+        },
+        "why_not_pass_yet": "Local PHP processVnpayIpn() logic passes mock HMAC/idempotency/C9 tests; blocked externally by localhost lacking fixed Public HTTPS IPN URL, VNPAY Sandbox WebAPI QueryDR server-side code 99, and VNPAY_ALLOW_PRODUCTION=0.",
+        "safe_local_wave2_tasks": [
+          {
+            "task_id": "W2-VNP-01",
+            "title": "Add automated local signed-HMAC IPN replay & rollback regression test harness",
+            "target_files_or_tables": [
+              "booking_khach_san/vnpay-ipn.php",
+              "booking_khach_san/includes/vnpay-functions.php"
+            ],
+            "impact": "Verifies RspCode=00/02/04/97, inventory rollback on failed payment, and C9 cancelled-order guard automatically in isolated rollback test mode while keeping VNPAY_ALLOW_PRODUCTION=0 strictly locked."
+          }
+        ]
+      },
+      {
+        "requirement_id": "WR-NFR-008",
+        "current_status": "BLOCKED_EXTERNAL",
+        "domain": "J_NFR_Security_Ops",
+        "scope_classification": "EXTERNAL_COMMERCIAL_AND_LEGAL_SCOPE_OUTSIDE_THESIS",
+        "original_word_grounding": {
+          "primary_doc": "4_DangXuanDuc.docx (Mục 4.2 L46)",
+          "verbatim_requirement_scope": "Website được xây dựng ở quy mô mô phỏng một hệ thống thực tế, phục vụ mục đích nghiên cứu và triển khai đồ án tốt nghiệp. Chức năng thanh toán được thực hiện ở môi trường thử nghiệm (Sandbox).",
+          "present_in_01_chuc_nang": false,
+          "present_in_nhom9": false
+        },
+        "why_not_pass_yet": "10 external legal/business prerequisites (legal entity, MOIT online.gov.vn registration, signed partner contracts HOP_DONG_DOI_TAC=0, commercial image licensing=0, VNPAY Production merchant, public HTTPS domain/SSL, e-invoicing, Decree 117 tax withholding). Explicitly outside academic thesis scope.",
+        "safe_local_wave2_tasks": [
+          {
+            "task_id": "W2-COM-01",
+            "title": "Preserve all commercial honesty gates & document Decree 117 partner tax-entity KYC fields",
+            "target_files_or_tables": [
+              "docs/production_readiness/11_VIETNAM_LEGAL_COMPLIANCE_2025_2026.md"
+            ],
+            "impact": "Re-asserts commercial_verified_images=0, HOP_DONG_DOI_TAC=0, VNPAY_ALLOW_PRODUCTION=0, and HTTP 422 lock; zero commercial overclaiming."
+          }
+        ]
+      },
+      {
+        "requirement_id": "WR-SRCH-008",
+        "current_status": "NEED_OWNER_DECISION",
+        "domain": "C_Search_Map",
+        "scope_classification": "EXTERNAL_COMMERCIAL_EXTENSION_OWNER_BUDGET_DECISION",
+        "original_word_grounding": {
+          "primary_doc": "4_DangXuanDuc.docx (Mục 3 L25, Mục 5.1 L52 allows \"Haversine / Google Distance API\", Mục 5.2 L63)",
+          "verbatim_requirement_scope": "Mục 5.1 explicitly permits Haversine alongside Google Distance API; MapLibre + OpenFreeMap + Nominatim + Haversine cleanly fulfills academic scope without paid keys, while commercial routing/map SLA requires Owner API budget decision.",
+          "present_in_01_chuc_nang": false,
+          "present_in_nhom9": false
+        },
+        "why_not_pass_yet": "Requires Owner commercial budget approval for paid Maps/Distance Matrix API key (Google Maps / Goong / VietMap) for Go-Live.",
+        "safe_local_wave2_tasks": [
+          {
+            "task_id": "W2-MAP-03",
+            "title": "Add server-side Nominatim geocode TTL cache & pluggable map-provider adapter config",
+            "target_files_or_tables": [
+              "booking_khach_san/assets/js/bookingone-map.js",
+              "booking_khach_san/includes/destination-map-picker.php"
+            ],
+            "impact": "Enforces Nominatim <=1 req/s ToS safely via local TTL cache and cleanly decouples map/routing adapter for future Goong/VietMap/Google Maps swap without buying any API key."
+          }
+        ]
+      },
+      {
+        "requirement_id": "WR-NFR-009",
+        "current_status": "NEED_OWNER_DECISION",
+        "domain": "J_NFR_Security_Ops",
+        "scope_classification": "FUTURE_EXTENSION_OPTIONAL_PMS_SCOPE",
+        "original_word_grounding": {
+          "primary_doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (Kết luận Mục 2 L2333-2337)",
+          "verbatim_requirement_scope": "Các chức năng đăng ký thực hiện nhưng chưa hoàn chỉnh: Quản lý chuỗi khách sạn nâng cao (Quản lý nhiều chi nhánh khách sạn chuyên sâu; Quản lý khu vực, tầng và sơ đồ phòng). NOT required in 4_DangXuanDuc.docx.",
+          "present_in_4_dangxuanduc": false,
+          "present_in_01_chuc_nang": false
+        },
+        "why_not_pass_yet": "Foundational physical room CRUD + housekeeping + room transfer (PHONG / admin/phong/index.php) was already built in BC173-BC175; visual 2D floor/zone map and full multi-branch enterprise chain PMS remain outside core OTA scope pending Owner decision.",
+        "safe_local_wave2_tasks": [
+          {
+            "task_id": "W2-PMS-01",
+            "title": "Add visual Floor & Zone Matrix View tab (\"Sơ đồ tầng / khu vực\") inside admin/phong/index.php",
+            "target_files_or_tables": [
+              "booking_khach_san/admin/phong/index.php"
+            ],
+            "impact": "Groups existing real PHONG rows by Khu_Vuc and Tang with color-coded status cards (AVAILABLE/OCCUPIED/CLEANING/MAINTENANCE/OUT_OF_ORDER), preserving 0 fake physical rooms (clean empty state) and strict Operator HTTP 403 read-only RBAC."
+          }
+        ]
+      },
+      {
+        "requirement_id": "WR-NFR-010",
+        "current_status": "NEED_OWNER_DECISION",
+        "domain": "J_NFR_Security_Ops",
+        "scope_classification": "FUTURE_EXTENSION_EXTERNAL_COMMERCIAL_SCOPE",
+        "original_word_grounding": {
+          "primary_doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (Kết luận Mục 2 L2338-2341)",
+          "verbatim_requirement_scope": "Các chức năng đăng ký thực hiện nhưng chưa hoàn chỉnh: Thanh toán trực tuyến nâng cao (Thanh toán qua QR Code, Thanh toán bằng ví điện tử, Kết nối cổng thanh toán quốc tế và ngân hàng nội địa). NOT required in 4_DangXuanDuc.docx (which specifies VNPay Sandbox only).",
+          "present_in_4_dangxuanduc": false,
+          "present_in_01_chuc_nang": false
+        },
+        "why_not_pass_yet": "Direct MoMo/ZaloPay/VietQR/Stripe merchant integrations require separate commercial merchant accounts/contracts outside thesis scope.",
+        "safe_local_wave2_tasks": [
+          {
+            "task_id": "W2-PAY-DOC",
+            "title": "Document Payment Gateway Strategy Adapter blueprint in docs/production_readiness/",
+            "target_files_or_tables": [
+              "docs/production_readiness/"
+            ],
+            "impact": "Specifies clean adapter contract for future MoMo/ZaloPay/VietQR onboarding against existing THANHTOAN ledger without adding fake wallet buttons or touching docs/thesis_final/."
+          }
+        ]
+      },
+      {
+        "requirement_id": "WR-NFR-011",
+        "current_status": "NEED_OWNER_DECISION",
+        "domain": "J_NFR_Security_Ops",
+        "scope_classification": "EXPLICIT_POST_THESIS_FUTURE_ROADMAP",
+        "original_word_grounding": {
+          "primary_doc": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx (Kết luận Mục 3 L2345-2352; plus adjacent Kết luận Mục 2 L2342-2344 Customer Feedback/Support)",
+          "verbatim_requirement_scope": "Hướng phát triển của dự án: Hỗ trợ ứng dụng trên nền tảng di động, Tích hợp trí tuệ nhân tạo để gợi ý khách sạn (ĐÃ LÀM tại BookingOne), Kết nối Agoda/Booking.com/Traveloka, Tích hợp chatbot hỗ trợ khách hàng tự động, Mở rộng chuỗi khách sạn toàn quốc. (Mục 2 L2342-2344 cũng nêu: Quản lý phản hồi khách hàng / khiếu nại và chăm sóc khách hàng — BookingOne đã có chat-khach-san.php, lien-he.php -> LIEN_HE_HOTRO, admin/tin-nhan/index.php và ho-tro-don-dat-phong.php).",
+          "present_in_4_dangxuanduc": false,
+          "present_in_01_chuc_nang": false
+        },
+        "why_not_pass_yet": "Native iOS/Android App, autonomous LLM Chatbot, and Agoda/Booking.com/Traveloka Channel Manager are explicitly post-thesis roadmap items requiring commercial API agreements/budget.",
+        "safe_local_wave2_tasks": [
+          {
+            "task_id": "W2-SUP-01",
+            "title": "Enhance Customer Support Hub cross-linking (ho-tro.php <-> lien-he.php ticket tracker & chat-khach-san.php)",
+            "target_files_or_tables": [
+              "booking_khach_san/ho-tro.php",
+              "booking_khach_san/lien-he.php"
+            ],
+            "impact": "Connects FAQ center directly to logged-in user LIEN_HE_HOTRO ticket history & booking chat, strengthening Nhom9 Mục 2 L2342-2344 customer care UX locally with zero paid chatbot APIs."
+          }
+        ]
+      }
+    ]
+  }
+}

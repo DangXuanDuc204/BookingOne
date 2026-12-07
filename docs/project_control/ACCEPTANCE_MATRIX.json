@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-12-07T13:51:53+07:00",
-  "synchronized_in_cycle": "BC176_QA_DIRECTOR_FINAL_SYNC",
-  "test_run_id": "BC176_E2E_20261207",
-  "authoritative_qa_commit": "67119cb+bc176_wave2_wave3b",
-  "manifest_sync_commit": "67119cb",
+  "generated_at": "2026-12-07T17:45:00+07:00",
+  "synchronized_in_cycle": "BC177_QA_DIRECTOR_FINAL_SYNC",
+  "test_run_id": "BC177_E2E_20261207",
+  "authoritative_qa_commit": "9600574+bc177_wave2_wave3b",
+  "manifest_sync_commit": "9600574",
   "qa_director_verdict": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
   "owner_acceptance_status": "PENDING_OWNER_REVIEW",
   "thesis_defense_ready": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
   "technically_production_ready": "NOT_YET_MET",
   "commercial_golive_ready": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE",
   "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI",
-  "gate_41_sync_note": "BC176 QA Director verified GATE 41 PASS after 100% auto-computed 1:1 synchronization across FULL_PAGE_ROUTE_INVENTORY.json, WORD_REQUIREMENTS_MASTER.json == WORD_REQUIREMENTS_TRACEABILITY_MATRIX.json, PROJECT_PROGRESS_ASSESSMENT.json == PRODUCT_PROGRESS.json, COMMERCIAL_READINESS_MATRIX.json, ACCEPTANCE_MATRIX.json, NEXT_ACTIONS.md, HANDOFF.md, BC176_28_CRITERIA_ACCEPTANCE.json, UX_ACCEPTANCE_MATRIX_BC176.json, and qa_director_bc176_42_gates.json.",
+  "gate_41_sync_note": "BC177 QA Director verified GATE 41 PASS after 100% auto-computed 1:1 synchronization across FULL_PAGE_ROUTE_INVENTORY.json, WORD_REQUIREMENTS_MASTER.json == WORD_REQUIREMENTS_TRACEABILITY_MATRIX.json, PROJECT_PROGRESS_ASSESSMENT.json == PRODUCT_PROGRESS.json, COMMERCIAL_READINESS_MATRIX.json, ACCEPTANCE_MATRIX.json, NEXT_ACTIONS.md, HANDOFF.md, BC177_22_CRITERIA_ACCEPTANCE.json, UX_ACCEPTANCE_MATRIX_BC177.json, and zero-stale qa_director_bc177_42_gates.json (Section XXII 6/6 verified).",
   "gates_42_summary": {
     "total": 42,
     "PASS": 28,
@@ -85,6 +85,37 @@
       "GATE 39": "PASS",
       "GATE 40": "PASS",
       "GATE 41": "PASS"
+    },
+    "bc177_reopened_gates_count": 28,
+    "bc177_reopened_gates_verdicts": {
+      "GATE 03": "PARTIAL_IMPLEMENTATION",
+      "GATE 04": "PASS",
+      "GATE 05": "PASS",
+      "GATE 06": "PASS",
+      "GATE 07": "PASS",
+      "GATE 08": "PASS",
+      "GATE 09": "PASS",
+      "GATE 11": "PASS",
+      "GATE 12": "PASS",
+      "GATE 13": "PASS",
+      "GATE 14": "PASS",
+      "GATE 15": "PASS",
+      "GATE 16": "BLOCKED_EXTERNAL",
+      "GATE 17": "PASS",
+      "GATE 18": "PARTIAL_IMPLEMENTATION",
+      "GATE 19": "BLOCKED_EXTERNAL",
+      "GATE 20": "PASS",
+      "GATE 23": "PASS",
+      "GATE 30": "PARTIAL_IMPLEMENTATION",
+      "GATE 31": "PASS",
+      "GATE 32": "PASS",
+      "GATE 33": "PASS",
+      "GATE 35": "PARTIAL_IMPLEMENTATION",
+      "GATE 36": "PARTIAL_IMPLEMENTATION",
+      "GATE 39": "PASS",
+      "GATE 40": "PASS",
+      "GATE 41": "PASS",
+      "GATE 42": "BLOCKED_EXTERNAL"
     }
   },
   "gates_42_index": [
@@ -96,7 +127,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": false,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": false,
       "status": "PASS"
     },
     {
@@ -107,7 +139,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": false,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": false,
       "status": "PASS"
     },
     {
@@ -118,7 +151,8 @@
       "bc173_status": "PARTIAL_IMPLEMENTATION",
       "bc174_status": "PARTIAL_IMPLEMENTATION",
       "bc175_status": "PARTIAL_IMPLEMENTATION",
-      "reopened_in_bc176": false,
+      "bc176_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc177": true,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -129,7 +163,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -140,7 +175,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -151,7 +187,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -162,7 +199,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -173,7 +211,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -184,7 +223,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -195,7 +235,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": false,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": false,
       "status": "PASS"
     },
     {
@@ -206,7 +247,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -217,7 +259,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -228,7 +271,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -239,7 +283,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -250,7 +295,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -261,7 +307,8 @@
       "bc173_status": "BLOCKED_EXTERNAL",
       "bc174_status": "BLOCKED_EXTERNAL",
       "bc175_status": "BLOCKED_EXTERNAL",
-      "reopened_in_bc176": false,
+      "bc176_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc177": true,
       "status": "BLOCKED_EXTERNAL"
     },
     {
@@ -272,7 +319,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -283,7 +331,8 @@
       "bc173_status": "PARTIAL_IMPLEMENTATION",
       "bc174_status": "PARTIAL_IMPLEMENTATION",
       "bc175_status": "PARTIAL_IMPLEMENTATION",
-      "reopened_in_bc176": true,
+      "bc176_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc177": true,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -294,7 +343,8 @@
       "bc173_status": "BLOCKED_EXTERNAL",
       "bc174_status": "BLOCKED_EXTERNAL",
       "bc175_status": "BLOCKED_EXTERNAL",
-      "reopened_in_bc176": true,
+      "bc176_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc177": true,
       "status": "BLOCKED_EXTERNAL"
     },
     {
@@ -305,7 +355,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -316,7 +367,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": false,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": false,
       "status": "PASS"
     },
     {
@@ -327,7 +379,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": false,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": false,
       "status": "PASS"
     },
     {
@@ -338,7 +391,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": false,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -349,7 +403,8 @@
       "bc173_status": "BLOCKED_EXTERNAL",
       "bc174_status": "BLOCKED_EXTERNAL",
       "bc175_status": "BLOCKED_EXTERNAL",
-      "reopened_in_bc176": false,
+      "bc176_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc177": false,
       "status": "BLOCKED_EXTERNAL"
     },
     {
@@ -360,7 +415,8 @@
       "bc173_status": "BLOCKED_EXTERNAL",
       "bc174_status": "BLOCKED_EXTERNAL",
       "bc175_status": "BLOCKED_EXTERNAL",
-      "reopened_in_bc176": false,
+      "bc176_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc177": false,
       "status": "BLOCKED_EXTERNAL"
     },
     {
@@ -371,7 +427,8 @@
       "bc173_status": "PARTIAL_IMPLEMENTATION",
       "bc174_status": "BLOCKED_EXTERNAL",
       "bc175_status": "BLOCKED_EXTERNAL",
-      "reopened_in_bc176": false,
+      "bc176_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc177": false,
       "status": "BLOCKED_EXTERNAL"
     },
     {
@@ -382,7 +439,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": false,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": false,
       "status": "PASS"
     },
     {
@@ -393,7 +451,8 @@
       "bc173_status": "BLOCKED_EXTERNAL",
       "bc174_status": "BLOCKED_EXTERNAL",
       "bc175_status": "BLOCKED_EXTERNAL",
-      "reopened_in_bc176": false,
+      "bc176_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc177": false,
       "status": "BLOCKED_EXTERNAL"
     },
     {
@@ -404,7 +463,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": false,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": false,
       "status": "PASS"
     },
     {
@@ -415,7 +475,8 @@
       "bc173_status": "PARTIAL_IMPLEMENTATION",
       "bc174_status": "PARTIAL_IMPLEMENTATION",
       "bc175_status": "PARTIAL_IMPLEMENTATION",
-      "reopened_in_bc176": true,
+      "bc176_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc177": true,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -426,7 +487,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -437,7 +499,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -448,7 +511,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -459,7 +523,8 @@
       "bc173_status": "PARTIAL_IMPLEMENTATION",
       "bc174_status": "PARTIAL_IMPLEMENTATION",
       "bc175_status": "PARTIAL_IMPLEMENTATION",
-      "reopened_in_bc176": false,
+      "bc176_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc177": false,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -470,7 +535,8 @@
       "bc173_status": "PARTIAL_IMPLEMENTATION",
       "bc174_status": "PARTIAL_IMPLEMENTATION",
       "bc175_status": "PARTIAL_IMPLEMENTATION",
-      "reopened_in_bc176": true,
+      "bc176_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc177": true,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -481,7 +547,8 @@
       "bc173_status": "PARTIAL_IMPLEMENTATION",
       "bc174_status": "PARTIAL_IMPLEMENTATION",
       "bc175_status": "PARTIAL_IMPLEMENTATION",
-      "reopened_in_bc176": true,
+      "bc176_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc177": true,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -492,7 +559,8 @@
       "bc173_status": "PARTIAL_IMPLEMENTATION",
       "bc174_status": "PARTIAL_IMPLEMENTATION",
       "bc175_status": "PARTIAL_IMPLEMENTATION",
-      "reopened_in_bc176": false,
+      "bc176_status": "PARTIAL_IMPLEMENTATION",
+      "reopened_in_bc177": false,
       "status": "PARTIAL_IMPLEMENTATION"
     },
     {
@@ -503,7 +571,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": false,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": false,
       "status": "PASS"
     },
     {
@@ -514,7 +583,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -525,7 +595,8 @@
       "bc173_status": "PASS",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -536,7 +607,8 @@
       "bc173_status": "PARTIAL_IMPLEMENTATION",
       "bc174_status": "PASS",
       "bc175_status": "PASS",
-      "reopened_in_bc176": true,
+      "bc176_status": "PASS",
+      "reopened_in_bc177": true,
       "status": "PASS"
     },
     {
@@ -547,7 +619,8 @@
       "bc173_status": "BLOCKED_EXTERNAL",
       "bc174_status": "BLOCKED_EXTERNAL",
       "bc175_status": "BLOCKED_EXTERNAL",
-      "reopened_in_bc176": false,
+      "bc176_status": "BLOCKED_EXTERNAL",
+      "reopened_in_bc177": true,
       "status": "BLOCKED_EXTERNAL"
     }
   ],
@@ -984,7 +1057,7 @@
     "pii_guard_v2": "PASS (critical=0, warnings=0 across ALL BC174 JSON/MD deliverables)"
   },
   "ux_15_acceptance": {
-    "source": "evidence/bc176/09_roleplay_qa/UX_ACCEPTANCE_MATRIX_BC176.json",
+    "source": "evidence/bc177/09_roleplay_qa/UX_ACCEPTANCE_MATRIX_BC177.json",
     "summary": {
       "total_criteria": 15,
       "PASS": 13,
@@ -992,15 +1065,20 @@
       "FAIL": 0,
       "before_bc175_mean_score_out_of_10": 5.35,
       "bc175_mean_score_out_of_10": 9.51,
-      "after_mean_score_out_of_10": 9.63,
-      "delta_vs_bc175": 0.12,
-      "delta_vs_pre_bc175_baseline": 4.28,
+      "bc176_mean_score_out_of_10": 9.63,
+      "after_mean_score_out_of_10": 9.73,
+      "delta_vs_bc176": 0.1,
+      "delta_vs_bc175": 0.22,
+      "delta_vs_pre_bc175_baseline": 4.38,
       "partial_ids": [
         "UX-07",
         "UX-12"
       ],
-      "wave3b_fixes_independently_retested": "22/22 PASS (8/8 Customer + 15/15 Admin defect IDs covering all 14 distinct fixes; 11 post-fix PNGs visually inspected; 0 CSP violations; 0 unexpected JS errors)",
-      "bc175_p3_cosmetic_observations_closed": "2/2 CLOSED (OBS-BC175-DIR-01 & OBS-BC175-DIR-02)"
+      "reopened_real_photography_ids": [
+        "UX-05",
+        "UX-06"
+      ],
+      "wave3b_fixes_independently_retested": "10/10 PASS (4/4 Customer + 6/6 Admin incl. P1 DEF-BC177-OP-01 & P2 DEF-BC177-HA-01; 7 post-fix PNGs visually inspected via read_file; 0 CSP violations; 0 unexpected JS errors; 0 broken images)"
     },
     "criteria_index": [
       {
@@ -1008,120 +1086,150 @@
         "name": "Design System & Visual Consistency",
         "before_bc175_score": 5.5,
         "bc175_score": 9.6,
+        "bc176_score": 9.7,
         "after_score": 9.7,
-        "status": "PASS"
+        "status": "PASS",
+        "reopened_on_100pct_real_photography_standard": false
       },
       {
         "id": "UX-02",
         "name": "Brand & Copy Hygiene",
         "before_bc175_score": 4.5,
         "bc175_score": 9.6,
-        "after_score": 9.8,
-        "status": "PASS"
+        "bc176_score": 9.8,
+        "after_score": 9.9,
+        "status": "PASS",
+        "reopened_on_100pct_real_photography_standard": false
       },
       {
         "id": "UX-03",
         "name": "Category & Taxonomy Integrity",
         "before_bc175_score": 4.0,
         "bc175_score": 9.7,
+        "bc176_score": 9.8,
         "after_score": 9.8,
-        "status": "PASS"
+        "status": "PASS",
+        "reopened_on_100pct_real_photography_standard": false
       },
       {
         "id": "UX-04",
         "name": "Search & Filter Ergonomics",
         "before_bc175_score": 4.8,
         "bc175_score": 9.6,
+        "bc176_score": 9.7,
         "after_score": 9.7,
-        "status": "PASS"
+        "status": "PASS",
+        "reopened_on_100pct_real_photography_standard": false
       },
       {
         "id": "UX-05",
         "name": "Card & Image 4:3 Consistency",
         "before_bc175_score": 4.2,
         "bc175_score": 9.4,
-        "after_score": 9.6,
-        "status": "PASS"
+        "bc176_score": 9.6,
+        "after_score": 9.8,
+        "status": "PASS",
+        "reopened_on_100pct_real_photography_standard": true
       },
       {
         "id": "UX-06",
         "name": "Detail & Lightbox Experience",
         "before_bc175_score": 6.0,
         "bc175_score": 9.6,
-        "after_score": 9.7,
-        "status": "PASS"
+        "bc176_score": 9.7,
+        "after_score": 9.8,
+        "status": "PASS",
+        "reopened_on_100pct_real_photography_standard": true
       },
       {
         "id": "UX-07",
         "name": "Map & Geo Honesty",
         "before_bc175_score": 6.2,
         "bc175_score": 8.8,
-        "after_score": 9.0,
-        "status": "PARTIAL"
+        "bc176_score": 9.0,
+        "after_score": 9.2,
+        "status": "PARTIAL",
+        "reopened_on_100pct_real_photography_standard": false
       },
       {
         "id": "UX-08",
         "name": "Checkout & Post-Booking Clarity",
         "before_bc175_score": 6.8,
         "bc175_score": 9.5,
+        "bc176_score": 9.7,
         "after_score": 9.7,
-        "status": "PASS"
+        "status": "PASS",
+        "reopened_on_100pct_real_photography_standard": false
       },
       {
         "id": "UX-09",
         "name": "Account & Utility Consistency",
         "before_bc175_score": 6.4,
         "bc175_score": 9.5,
-        "after_score": 9.5,
-        "status": "PASS"
+        "bc176_score": 9.5,
+        "after_score": 9.7,
+        "status": "PASS",
+        "reopened_on_100pct_real_photography_standard": false
       },
       {
         "id": "UX-10",
         "name": "Responsive 7-Viewport & 200% Zoom",
         "before_bc175_score": 6.0,
         "bc175_score": 9.6,
-        "after_score": 9.7,
-        "status": "PASS"
+        "bc176_score": 9.7,
+        "after_score": 9.8,
+        "status": "PASS",
+        "reopened_on_100pct_real_photography_standard": false
       },
       {
         "id": "UX-11",
         "name": "6-Step OTA AI Assistant",
         "before_bc175_score": 3.5,
         "bc175_score": 9.7,
-        "after_score": 9.8,
-        "status": "PASS"
+        "bc176_score": 9.8,
+        "after_score": 9.9,
+        "status": "PASS",
+        "reopened_on_100pct_real_photography_standard": false
       },
       {
         "id": "UX-12",
         "name": "WCAG 2.2 AA Tested Criteria",
         "before_bc175_score": 5.0,
         "bc175_score": 9.2,
-        "after_score": 9.3,
-        "status": "PARTIAL"
+        "bc176_score": 9.3,
+        "after_score": 9.4,
+        "status": "PARTIAL",
+        "reopened_on_100pct_real_photography_standard": false
       },
       {
         "id": "UX-13",
         "name": "Hotel Admin Calm Daily-Ops UX",
         "before_bc175_score": 5.8,
         "bc175_score": 9.6,
-        "after_score": 9.7,
-        "status": "PASS"
+        "bc176_score": 9.7,
+        "after_score": 9.8,
+        "status": "PASS",
+        "reopened_on_100pct_real_photography_standard": false
       },
       {
         "id": "UX-14",
         "name": "Operator Priority-Queue UX",
         "before_bc175_score": 6.2,
         "bc175_score": 9.6,
-        "after_score": 9.7,
-        "status": "PASS"
+        "bc176_score": 9.7,
+        "after_score": 9.8,
+        "status": "PASS",
+        "reopened_on_100pct_real_photography_standard": false
       },
       {
         "id": "UX-15",
         "name": "Admin Tổng Executive/Charts/Governance UX",
         "before_bc175_score": 5.4,
         "bc175_score": 9.7,
-        "after_score": 9.8,
-        "status": "PASS"
+        "bc176_score": 9.8,
+        "after_score": 9.9,
+        "status": "PASS",
+        "reopened_on_100pct_real_photography_standard": false
       }
     ]
   },
@@ -1280,5 +1388,83 @@
     "qa_admin_super_176": "9 AFTER PNGs (Governance v2.2, live HTTP 422 Guard 1E & 403 CSRF, 6-region Bình Dương filter, #355 13-step checklist, Alert Center; 7 defects incl. P1 DEF-SADM-BC176-01 logged -> 7/7 fixed & retested PASS)",
     "w3_int_sec_a11y_176": "201/201 php -l, 91/91 pytest, 102/102 strict CSP, Auth/OAuth PKCE/CSRF/RBAC live probes, 277 FA6 icons audited, WCAG contrast & 7-VP/zoom checks; 2 defects (DEF-BC176-INT-01/02) logged -> 2/2 fixed & retested PASS",
     "qa_director_176": "11 exact-viewport post-fix retest PNGs + 8 BEFORE + 6 pre-Wave-3B defect PNGs visually inspected via read_file, 22/22 Wave 3B fixes PASS (incl. P1 DEF-BC176-HA-01 read-only Room #3 / Booking #427 check + live HTTP 422 Guard 1E), all 4 QA account hashes restored bit-for-bit, BC176-01..28 (23 PASS / 5 PARTIAL / 0 FAIL), UX-01..15 (13 PASS / 2 PARTIAL, mean 9.51->9.63/10), 42 Gates reconciled (28 PASS / 7 PARTIAL / 7 BLOCKED / 0 FAIL; GATE 04 freshly reopened), Section XXVIII 10/10 reconciled, PII Guard PASS (0/0)"
+  },
+  "bc177_22_criteria_acceptance": {
+    "source": "evidence/bc177/09_roleplay_qa/BC177_22_CRITERIA_ACCEPTANCE.json",
+    "summary": {
+      "total_criteria": 22,
+      "PASS": 16,
+      "PARTIAL": 6,
+      "FAIL": 0,
+      "pass_pct": 72.73,
+      "partial_ids": [
+        "BC177-10",
+        "BC177-11",
+        "BC177-14",
+        "BC177-19",
+        "BC177-20",
+        "BC177-22"
+      ],
+      "honest_scope_note": "Zero criteria inflated: all 6 PARTIAL items (BC177-10 11 est coords, BC177-11 0/1,842 commercial photo licenses vs academic CC/PD, BC177-14 101/167 new hotels roomed / 66 honestly lacking official public room pages, BC177-19 VND ML commercial training data, BC177-20 formal 3rd-party WCAG cert & pentest, BC177-22 remaining 12 Word / 4 target-host / 11 commercial Go-Live external blockers) align 1:1 with UX-07/UX-12, GATE 03/16/18/19/24-26/28/30/34-37/42, and TECH-02/07/08/11."
+    }
+  },
+  "section_xxii_zero_stale_reconciliation": [
+    {
+      "item": 1,
+      "gate_id": "GATE 03",
+      "bc176_stale_issue": "Cited '21/207 estimated reference coords'",
+      "bc177_current_value": "11/296 public estimated reference coords (285/296 = 96.28% exact), 133/145 (91.72%) Word + W2 local upgrades",
+      "zero_stale_verified": true
+    },
+    {
+      "item": 2,
+      "gate_id": "GATE 04",
+      "bc176_stale_issue": "Cited '95 BC174 PNGs, 64/64 pytest, 198/198 php -l'",
+      "bc177_current_value": "60 BC177 Chrome PNGs + 17 contact sheets, 109/109 pytest, 202/202 php -l, 102/102 strict CSP, 1,842 real images",
+      "zero_stale_verified": true
+    },
+    {
+      "item": 3,
+      "gate_id": "GATE 18",
+      "bc176_stale_issue": "Cited '21/207 reference hotels remain estimated' in actual_result",
+      "bc177_current_value": "20 -> 11 estimated coords (9 verified upgrades; 285/296 = 96.28% exact; W2-MAP-02/03)",
+      "zero_stale_verified": true
+    },
+    {
+      "item": 4,
+      "gate_id": "GATE 19",
+      "bc176_stale_issue": "Cited '1,552/1,552 images v2.1-bc175' in actual_result",
+      "bc177_current_value": "1,842/1,842 real camera photos v2.3-bc177 (66 room_library/, 374 unique covers, 4/4 CAM_NANG_DU_LICH, 0 active non-real, 0/1,842 commercial_verified)",
+      "zero_stale_verified": true
+    },
+    {
+      "item": 5,
+      "gate_id": "GATE 31",
+      "bc176_stale_issue": "Cited '76 BASE TABLEs, 98 FKs, 261 indexes, KHACHSAN=207, 1,552 images, EMAIL_LOG=56'",
+      "bc177_current_value": "79 base tables, 102 FKs, 290 indexes (+5 BC177), KHACHSAN=374 (296 public), LOAI_PHONG=1,126, loai_phong_giuong=1,304, QUAN_TRI_BAN_QUYEN_ANH=1,842, EMAIL_LOG=66 (49 sent/17 skipped), SECURITY_AUDIT_LOG=280",
+      "zero_stale_verified": true
+    },
+    {
+      "item": 6,
+      "gate_id": "GATE 40 & GATE 42",
+      "bc176_stale_issue": "GATE 40 cited '199/199 php -l, 77/77 pytest, 25/25 Wave 3B'; GATE 42 cited '0/1,534 photos'; all 42 gates had auditor='bc175-qa-director'",
+      "bc177_current_value": "GATE 40: 10/10 Wave 3B, 202/202 php -l, 109/109 pytest, 23/23 AI eval; GATE 42: 0/1,842 commercial_verified photos, 66 missing-room / 11 est-coord; ALL 42/42 gates auditor='bc177-qa-director'",
+      "zero_stale_verified": true
+    }
+  ],
+  "bc177_5ai_qa_summary": {
+    "total_chrome_pngs_bc177": 60,
+    "before_baseline_pngs": 8,
+    "after_qa_and_director_pngs": 52,
+    "forensic_contact_sheets_jpg": 17,
+    "php_lint_all": "202/202 PASS (186 booking_khach_san + 15 database = 201 core + 1 root; 0 UTF-8 BOM, 7/7 5-arg fputcsv, 0 inline on*= PHP+JS, 102/102 strict script-src-attr 'none', 0 FA6 Pro blanks across 282 icons)",
+    "pytest_ai": "109/109 PASS (+18 vs BC176)",
+    "wave3b_retest": "10/10 PASS (4/4 Customer + 6/6 Admin incl. P1 DEF-BC177-OP-01 & P2 DEF-BC177-HA-01; 7 post-fix PNGs visually inspected via read_file; 0 CSP violations; 0 unexpected JS errors; 0 broken images)",
+    "qa_customer_177": "15 AFTER PNGs (real photography across Home/Detail/AI/Search/BinhDuong, W2-PRIV-01 PDPL export & erasure, W2-SUP-01 ticket history, live Booking #717 clean cancel; 3 defects logged -> 3/3 fixed & retested PASS)",
+    "qa_hotel_admin_177": "9 AFTER PNGs (W2-PMS-01 2D Floor & Zone Matrix, 66-photo categorized room picker, RBAC 403; 2 defects incl. P2 DEF-BC177-HA-01 logged -> 2/2 fixed & retested PASS)",
+    "qa_operator_177": "13 AFTER PNGs (Combo Finder across 230 roomed public hotels, #385 null-capacity advisory, v2.3 read-only image audit, 13/13 RBAC; 2 defects incl. P1 DEF-BC177-OP-01 logged -> 2/2 fixed & retested PASS)",
+    "qa_admin_super_177": "8 AFTER PNGs (Governance v2.3 across 1,842 real images / 374 KS / 66 room_library/, live HTTP 422 Guard 1E, 66 missing-room & 11 est-coord filters, phan-loai-du-lieu.php; 3 observations logged -> 3/3 fixed & retested PASS)",
+    "w3_int_sec_a11y_177": "202/202 php -l, 109/109 pytest, 102/102 strict CSP, 282 FA6 icons audited, 7-VP/zoom & WCAG checks, 4/4 schedulers Ready/0, AES-256-GCM round-trip PASS; 2 defects (DEF-BC177-INT-01/02) logged -> 2/2 fixed & retested PASS",
+    "qa_director_177": "Direct pixel visual inspection via read_file of 4 after contact sheets + 7 live disk photos + 4 BEFORE/AFTER pairs + 7 exact-viewport post-fix retest PNGs (100% genuine real camera photography confirmed), 10/10 Wave 3B fixes PASS, all 4 QA account hashes bit-for-bit restored, BC177-01..22 (16 PASS / 6 PARTIAL / 0 FAIL), UX-01..15 (13 PASS / 2 PARTIAL, UX-05/06 reopened on real-photo standard, mean 9.63 -> 9.73/10), 42 Gates zero-stale reconciled (28 PASS / 7 PARTIAL / 7 BLOCKED / 0 FAIL; Section XXII 6/6 PASS), PII Guard PASS (0/0)"
   }
 }

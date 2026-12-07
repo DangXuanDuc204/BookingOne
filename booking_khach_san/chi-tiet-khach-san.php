@@ -190,10 +190,10 @@ foreach ($danhSachAnh as $a) {
     $url = imageUrlKhachSan($a['Duong_Dan_Anh'], $tenKS_gallery, $tinhThanh_gallery);
     $moTaAnh = trim((string)($a['Mo_Ta'] ?? ''));
     $rawRel = $boNormImgRel($a['Duong_Dan_Anh'] ?? '');
-    if (boIsIllustrativeMediaCaption($moTaAnh) || stripos($rawRel, 'placeholders/') !== false) {
+    if (boIsIllustrativeMediaCaption($moTaAnh)) {
         $heroIllustrative = true;
     }
-    if (strpos($url, 'default-property') === false) {
+    if ($url !== '' && strpos($url, 'default-property') === false) {
         $galleryUrls[] = $url;
         if (!isset($galleryRawPathByUrl[$url]) && $rawRel !== '') {
             $galleryRawPathByUrl[$url] = $rawRel;
@@ -282,7 +282,8 @@ try {
         $candList = array_keys($relCandidates);
         $phImg = implode(',', array_fill(0, count($candList), '?'));
         $stGov = $db->prepare("
-            SELECT Duong_Dan_Anh, Vai_Tro_Anh, Trang_Thai_Ban_Quyen, Can_Ghi_Nguon_Tac_Gia, Giay_Phep, Ghi_Chu_Tac_Gia
+            SELECT Duong_Dan_Anh, Vai_Tro_Anh, Phan_Loai_Phap_Y, Trang_Thai_Ban_Quyen,
+                   Can_Ghi_Nguon_Tac_Gia, Giay_Phep, Ghi_Chu_Tac_Gia, Tac_Gia_Anh, Url_Trang_Nguon
             FROM   QUAN_TRI_BAN_QUYEN_ANH
             WHERE  Duong_Dan_Anh IN ($phImg)
         ");
@@ -301,16 +302,21 @@ $boBuildCcCredit = static function (?array $govRow): array {
     $needCc = ((int)($govRow['Can_Ghi_Nguon_Tac_Gia'] ?? 0) === 1)
         || (($govRow['Trang_Thai_Ban_Quyen'] ?? '') === 'cc_attribution_required');
     if (!$needCc) return ['credit' => '', 'url' => ''];
+    $author  = trim((string)($govRow['Tac_Gia_Anh'] ?? ''));
     $rawNote = trim((string)($govRow['Ghi_Chu_Tac_Gia'] ?? ''));
     $lic     = trim((string)($govRow['Giay_Phep'] ?? ''));
-    $srcUrl  = '';
-    if (preg_match('#https?://\S+#u', $rawNote, $mUrl)) {
+    $srcUrl  = trim((string)($govRow['Url_Trang_Nguon'] ?? ''));
+    if ($srcUrl === '' && preg_match('#https?://\S+#u', $rawNote, $mUrl)) {
         $srcUrl = rtrim($mUrl[0], '.,;>');
     }
-    $cleanNote = trim((string)preg_replace('#\s*(?:—|–|-)\s*https?://\S+#iu', '', $rawNote));
-    $cleanNote = trim((string)preg_replace('/^Photo:\s*/iu', 'Ảnh: ', $cleanNote));
-    if ($cleanNote === '') {
-        $cleanNote = 'Ảnh: Wikimedia Commons' . ($lic !== '' ? ' (' . $lic . ')' : '');
+    if ($author !== '') {
+        $cleanNote = 'Ảnh: ' . $author . ($lic !== '' ? ' (' . $lic . ')' : '');
+    } else {
+        $cleanNote = trim((string)preg_replace('#\s*(?:—|–|-)\s*https?://\S+#iu', '', $rawNote));
+        $cleanNote = trim((string)preg_replace('/^Photo:\s*/iu', 'Ảnh: ', $cleanNote));
+        if ($cleanNote === '') {
+            $cleanNote = 'Ảnh: Wikimedia Commons' . ($lic !== '' ? ' (' . $lic . ')' : '');
+        }
     }
     return ['credit' => $cleanNote, 'url' => $srcUrl];
 };
@@ -325,23 +331,31 @@ foreach ($galleryRawEntries as $ge) {
         ?? $imgRightsByPath['assets/images/rooms/' . $rp]
         ?? null;
     $ccInfo = $boBuildCcCredit($govRow);
-    $vRole = (string)($govRow['Vai_Tro_Anh'] ?? '');
-    $isIllusCover = ($vRole === 'illustrative_hotel_cover' || strpos($rp, 'illustrative_covers/') !== false);
-    $isIllusRoom  = ($vRole === 'shared_room_illustration' || $vRole === 'shared_bed_illustration' || strpos($rp, 'room_library/') !== false);
-    $isIllus = $isIllusCover
-        || $isIllusRoom
-        || boIsIllustrativeMediaCaption($ge['mo_ta'])
-        || stripos($rp, 'placeholders/') !== false
-        || (($govRow['Trang_Thai_Ban_Quyen'] ?? '') === 'demo_seed');
-    if ($isIllusCover && $heroIllusRoleNote === '') {
-        $heroIllusRoleNote = 'Ảnh minh họa chỗ nghỉ';
-    } elseif ($isIllus) {
-        $heroIllustrative = true;
+    $vRole  = (string)($govRow['Vai_Tro_Anh'] ?? '');
+    $fClass = strtoupper(trim((string)($govRow['Phan_Loai_Phap_Y'] ?? '')));
+    $itemIllusNote = '';
+    if ($fClass === 'REAL_GENERIC_HOTEL_PHOTO') {
+        $itemIllusNote = 'Ảnh chụp minh họa chỗ nghỉ';
+    } elseif ($fClass === 'REAL_GENERIC_ROOM_PHOTO') {
+        $itemIllusNote = 'Ảnh chụp minh họa loại phòng';
+    } elseif (!in_array($fClass, ['REAL_PROPERTY_PHOTO', 'REAL_ROOM_PHOTO', 'REAL_AMENITY_PHOTO'], true)) {
+        if ($vRole === 'illustrative_hotel_cover') {
+            $itemIllusNote = 'Ảnh chụp minh họa chỗ nghỉ';
+        } elseif ($vRole === 'shared_room_illustration' || $vRole === 'shared_bed_illustration' || strpos($rp, 'room_library/') !== false) {
+            $itemIllusNote = 'Ảnh chụp minh họa loại phòng';
+        }
+    }
+    $isIllus = ($itemIllusNote !== '');
+    if ($ge['cat'] === 'hotel' && $itemIllusNote === 'Ảnh chụp minh họa chỗ nghỉ' && $heroIllusRoleNote === '') {
+        $heroIllusRoleNote = 'Ảnh chụp minh họa chỗ nghỉ';
+    } elseif ($ge['cat'] === 'hotel' && in_array($fClass, ['REAL_PROPERTY_PHOTO', 'REAL_ROOM_PHOTO'], true)) {
+        // Ảnh chụp thực tế cơ sở lưu trú: không gắn nhãn minh họa chung
+        $heroIllustrative = false;
     }
     if ($ccInfo['credit'] !== '' && count($galleryCcCredits) < 2 && !isset($galleryCcCredits[$ccInfo['credit']])) {
         $galleryCcCredits[$ccInfo['credit']] = $ccInfo['url'];
     }
-    // KHÔNG bao giờ xuất raw ANH_KHACHSAN.Mo_Ta nội bộ (VD: ghi chú đồ án / The Westin Dubai) ra HTML/JS khách hàng
+    // KHÔNG bao giờ xuất raw ANH_KHACHSAN.Mo_Ta nội bộ ra HTML/JS khách hàng
     $galleryItems[] = [
         'url'             => $ge['url'],
         'cat'             => $ge['cat'],
@@ -349,6 +363,7 @@ foreach ($galleryRawEntries as $ge) {
         'cc_credit'       => $ccInfo['credit'],
         'cc_url'          => $ccInfo['url'],
         'is_illustrative' => $isIllus,
+        'illus_note'      => $itemIllusNote,
     ];
 }
 
@@ -368,6 +383,63 @@ $cleanCustomerRoomReason = static function (string $raw): string {
     }
     return implode(' · ', $kept);
 };
+
+if (!function_exists('boLocalizeRoomDescVi')) {
+    /**
+     * Chuyển đổi ghi chú đối chiếu nguồn tiếng Anh ở mô tả ngắn phòng sang tiếng Việt chuẩn khi hiển thị
+     * (chỉ xử lý tầng hiển thị, không thay đổi dữ liệu gốc trong CSDL).
+     */
+    function boLocalizeRoomDescVi(string $raw): string
+    {
+        $s = trim($raw);
+        if ($s === '') {
+            return '';
+        }
+        $viOfficialNote = 'Thông số phòng đối chiếu từ website chính thức của cơ sở lưu trú';
+        $enProvPattern = '/\b(?:Official|Published|Source\s*:|URL\s+slug|Spec\s+card|Detail\s+page|Header\s+badge|Body\s+states|'
+            . 'Area,\s*bed|Area\s+set\s+to|Vietnamese\s+page|Features\s+bullet|beds\s+left\s+empty|zero-assumption|'
+            . 'CMS\s+snippet|available\s+on\s+request|not\s+stated|not\s+specified|explicitly\s+(?:states|specifies|prints)|'
+            . 'page\s+(?:states|specifies|displays|describes)|description\s+(?:states|specifies|explicitly)|'
+            . 'listing\s+(?:states|specifies|card)|card\s+(?:specifies|notes|prints)|spec\s+(?:states|lists)|'
+            . 'master\s+plan\s+specifies|archive\s+specifies|official\s+page|official\s+hotel\s+page)\b/iu';
+        $viDiacriticPattern = '/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/iu';
+        $enCommonPattern = '/\b(?:the|with|and|for|from|bed|beds|guests|adults|children|room|rooms|suite|states|specifies|lists|prints|official|published|source|available|request|bedroom|living|window|windowless|maximum|suitable|sleeps|crib|extra)\b/iu';
+
+        $parts = preg_split('/\s*\|\s*/u', $s) ?: [$s];
+        $out = [];
+        $hasOfficialNote = false;
+        foreach ($parts as $part) {
+            $part = trim($part);
+            if ($part === '') {
+                continue;
+            }
+            $stripped = trim((string)preg_replace('/\s*[\(\[\-—;·]?\s*(?:Source\s*:|Official\s+verified\s+room\s+spec)[^\n]*$/iu', '', $part));
+            if ($stripped !== $part) {
+                $hasOfficialNote = true;
+                $part = $stripped;
+            }
+            if ($part === '') {
+                continue;
+            }
+            $isEnProv = (bool)preg_match($enProvPattern, $part);
+            $isPureEn = !preg_match($viDiacriticPattern, $part) && (bool)preg_match($enCommonPattern, $part);
+            if ($isEnProv || $isPureEn) {
+                $hasOfficialNote = true;
+            } else {
+                $part = (string)preg_replace('/\bsqm\b/iu', 'm²', $part);
+                $part = (string)preg_replace('/\btotal\b/iu', 'tổng diện tích', $part);
+                $part = (string)preg_replace('/\bindoor\b/iu', 'trong nhà', $part);
+                $part = (string)preg_replace('/\boutdoor\b/iu', 'ngoài trời', $part);
+                $part = (string)preg_replace('/\bpool\b/iu', 'hồ bơi', $part);
+                $out[] = $part;
+            }
+        }
+        if ($hasOfficialNote) {
+            $out[] = $viOfficialNote;
+        }
+        return implode(' · ', $out);
+    }
+}
 
 // ── Giá thấp nhất (chỉ lấy khi khách sạn thương mại đã xác minh hợp đồng & tồn phòng) ──
 $giaThapNhat = 0.0;
@@ -442,8 +514,10 @@ if ($guests >= 1 && $children >= 0) {
         FROM   LOAI_PHONG lp
         WHERE  lp.Ma_Khach_San        = :id
           AND  lp.Trang_Thai          = 'active'
-          AND  lp.So_Nguoi_Lon_Toi_Da IS NOT NULL
-          AND  lp.So_Nguoi_Lon_Toi_Da > 0
+          AND  (
+                 (lp.So_Nguoi_Lon_Toi_Da IS NOT NULL AND lp.So_Nguoi_Lon_Toi_Da > 0)
+                 OR lp.Trang_Thai_Mo_Ban = 'tham_khao'
+               )
           AND  (lp.So_Tre_Em_Toi_Da IS NULL OR lp.So_Tre_Em_Toi_Da >= 0)
         ORDER  BY lp.Ma_Loai_Phong ASC
     ");
@@ -485,11 +559,46 @@ if ($guests >= 1 && $children >= 0) {
     $hasAnyAvailableRoomNow = false;
     foreach ($rawRoomsList as $phongItem) {
         $ridItem = (int)$phongItem['Ma_Loai_Phong'];
-        $maxAItem = max(1, (int)$phongItem['So_Nguoi_Lon_Toi_Da']);
+        $isRefModeItem = (($phongItem['Trang_Thai_Mo_Ban'] ?? '') === 'tham_khao');
+        $hasAdultsItem = isset($phongItem['So_Nguoi_Lon_Toi_Da'])
+            && $phongItem['So_Nguoi_Lon_Toi_Da'] !== ''
+            && (int)$phongItem['So_Nguoi_Lon_Toi_Da'] > 0;
         $rawCItem = $phongItem['So_Tre_Em_Toi_Da'] ?? null;
         $childUnverifiedItem = ($rawCItem === null || $rawCItem === '');
         $maxCItem = $childUnverifiedItem ? 0 : max(0, (int)$rawCItem);
         $effCItem = $childUnverifiedItem ? 0 : $maxCItem;
+
+        // [BC177] Phòng tham_khao có So_Nguoi_Lon_Toi_Da = NULL: hiển thị trung thực, KHÔNG bịa sức chứa và KHÔNG mở đặt ngay
+        if ($isRefModeItem && !$hasAdultsItem) {
+            $rawTotItem = (isset($phongItem['Tong_Suc_Chua_Toi_Da']) && (int)$phongItem['Tong_Suc_Chua_Toi_Da'] > 0)
+                ? (int)$phongItem['Tong_Suc_Chua_Toi_Da']
+                : null;
+            $effRoomsRef = ($roomMode === 'auto')
+                ? ($rawTotItem !== null ? max(1, (int)ceil(($guests + $children) / $rawTotItem)) : 1)
+                : max(1, (int)$roomsDisplayVal);
+            $phongItem['Phong_Con_Trong']         = 0;
+            $phongItem['Avail_Info']              = ['available' => false, 'min_available' => 0, 'reason' => 'reference_only'];
+            $phongItem['Cap_Info']                = ['available' => false, 'reason' => 'reference_null_adults', 'max_adults_per_room' => null, 'min_rooms_needed' => $effRoomsRef];
+            $phongItem['Price_Calc']              = ['ok' => false, 'avg_nightly_price' => 0.0, 'room_total' => 0.0];
+            $phongItem['Effective_Rooms_Needed']  = $effRoomsRef;
+            $phongItem['Verified_Contract']       = false;
+            $phongItem['Verified_Pay_Policy_Txt'] = '';
+            $phongItem['Gia_Hien_Tai']            = 0.0;
+            $phongItem['Tong_Tien_Phong']         = 0.0;
+            $phongItem['One_Room_Total']          = 0.0;
+            $phongItem['Max_Adults_Per_Room']     = null;
+            $phongItem['Max_Children_Per_Room']   = $childUnverifiedItem ? null : $maxCItem;
+            $phongItem['Multi_Room_Eligible']     = false;
+            $phongItem['Reference_Display_Only']  = true;
+            $phongItem['So_Dem_Luu_Tru']          = $soDem;
+            $danhSachPhong[] = $phongItem;
+            continue;
+        }
+
+        if (!$hasAdultsItem) {
+            continue;
+        }
+        $maxAItem = (int)$phongItem['So_Nguoi_Lon_Toi_Da'];
         $autoRoomsNeeded = max(
             1,
             (int)ceil($guests / $maxAItem),
@@ -500,10 +609,11 @@ if ($guests >= 1 && $children >= 0) {
         $capInfo = checkRoomCapacity($phongItem, $guests, $effRooms, $children);
         $multiEligibleItem = false;
         $oneRoomTotalVal   = 0.0;
+        $isBookableRoomItem = ($hasVerifiedCommercialContract && (($phongItem['Trang_Thai_Mo_Ban'] ?? 'mo_ban') === 'mo_ban'));
 
         if (!$capInfo['available']) {
             // [WR-BOOK-002] Nếu khách sạn thương mại có 2+ loại phòng: KHÔNG ẩn loại phòng chỉ vì 1 hạng phòng đơn lẻ chưa đủ sức chứa — cho phép ghép nhiều loại phòng trong giỏ!
-            if ($hasVerifiedCommercialContract && $hotelHasMultipleRoomTypes) {
+            if ($isBookableRoomItem && $hotelHasMultipleRoomTypes) {
                 $availInfo = checkRoomAvailability($db, $ridItem, $checkinDisplay, $checkoutDisplay, 1);
                 $priceCalc = calculateMultiNightRoomPrice($db, $ridItem, $checkinDisplay, $checkoutDisplay, 1);
                 if (!empty($availInfo['available']) && !empty($priceCalc['ok'])) {
@@ -513,17 +623,21 @@ if ($guests >= 1 && $children >= 0) {
             } elseif (($capInfo['reason'] ?? '') === 'unverified_child_policy' && $guests <= ($maxAItem * $effRooms) && $children <= (2 * $effRooms)) {
                 $availInfo = ['available' => false, 'min_available' => 0, 'reason' => 'unverified_child_policy'];
                 $priceCalc = ['ok' => false, 'avg_nightly_price' => 0.0, 'room_total' => 0.0];
+            } elseif ($isRefModeItem) {
+                $availInfo = ['available' => false, 'min_available' => 0, 'reason' => 'reference_only'];
+                $priceCalc = ['ok' => false, 'avg_nightly_price' => 0.0, 'room_total' => 0.0];
+                $phongItem['Reference_Display_Only'] = true;
             } else {
                 continue;
             }
         } else {
-            $availInfo = $hasVerifiedCommercialContract
+            $availInfo = $isBookableRoomItem
                 ? checkRoomAvailability($db, $ridItem, $checkinDisplay, $checkoutDisplay, $effRooms)
-                : ['available' => false, 'min_available' => 0, 'reason' => 'unverified_contract'];
-            $priceCalc = $hasVerifiedCommercialContract
+                : ['available' => false, 'min_available' => 0, 'reason' => $isRefModeItem ? 'reference_only' : 'unverified_contract'];
+            $priceCalc = $isBookableRoomItem
                 ? calculateMultiNightRoomPrice($db, $ridItem, $checkinDisplay, $checkoutDisplay, $effRooms)
                 : ['ok' => false, 'avg_nightly_price' => 0.0, 'room_total' => 0.0];
-            if ($hasVerifiedCommercialContract && !empty($priceCalc['ok'])) {
+            if ($isBookableRoomItem && !empty($priceCalc['ok'])) {
                 $oneRoomTotalVal = (float)($priceCalc['one_room_total'] ?? 0);
                 if ((int)($availInfo['min_available'] ?? 0) > 0) {
                     $multiEligibleItem = true;
@@ -536,10 +650,10 @@ if ($guests >= 1 && $children >= 0) {
         $phongItem['Cap_Info']                = $capInfo;
         $phongItem['Price_Calc']              = $priceCalc;
         $phongItem['Effective_Rooms_Needed']  = $effRooms;
-        $phongItem['Verified_Contract']       = $hasVerifiedCommercialContract;
-        $phongItem['Verified_Pay_Policy_Txt'] = $verifiedPayPolicyText;
-        $phongItem['Gia_Hien_Tai']            = ($hasVerifiedCommercialContract && !empty($priceCalc['ok'])) ? (float)$priceCalc['avg_nightly_price'] : 0.0;
-        $phongItem['Tong_Tien_Phong']         = ($hasVerifiedCommercialContract && !empty($priceCalc['ok'])) ? (float)$priceCalc['room_total'] : 0.0;
+        $phongItem['Verified_Contract']       = $isBookableRoomItem;
+        $phongItem['Verified_Pay_Policy_Txt'] = $isBookableRoomItem ? $verifiedPayPolicyText : '';
+        $phongItem['Gia_Hien_Tai']            = ($isBookableRoomItem && !empty($priceCalc['ok'])) ? (float)$priceCalc['avg_nightly_price'] : 0.0;
+        $phongItem['Tong_Tien_Phong']         = ($isBookableRoomItem && !empty($priceCalc['ok'])) ? (float)$priceCalc['room_total'] : 0.0;
         $phongItem['One_Room_Total']          = $oneRoomTotalVal;
         $phongItem['Max_Adults_Per_Room']     = $maxAItem;
         $phongItem['Max_Children_Per_Room']   = $maxCItem;
@@ -549,7 +663,7 @@ if ($guests >= 1 && $children >= 0) {
             $bookableCartRoomCount++;
             $hasAnyAvailableRoomNow = true;
         }
-        if ($hasVerifiedCommercialContract && !empty($priceCalc['ok']) && !empty($availInfo['available'])) {
+        if ($isBookableRoomItem && !empty($priceCalc['ok']) && !empty($availInfo['available'])) {
             $hasAnyAvailableRoomNow = true;
             $avgP = (float)$priceCalc['avg_nightly_price'];
             if ($minValidStayAvg === null || $avgP < $minValidStayAvg) {
@@ -787,7 +901,7 @@ include 'includes/navbar.php';
 .bo-bed-glyph { font-size: 12px; position: relative; display: inline-flex; align-items: center; }
 .bo-bed-glyph--single { font-size: 11px; }
 .bo-bed-glyph--king .bo-bed-glyph__sup { font-size: 7.5px; color: #D97706; margin-left: -3px; margin-top: -7px; }
-.bo-media-illus-note { display: block; margin-top: 5px; font-size: 11px; font-weight: 500; color: #64748B; line-height: 1.3; }
+.bo-media-illus-note { display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 6px; background: #F1F5F9; color: #475569; font-size: 11px; font-weight: 500; line-height: 1.35; }
 @media (max-width: 640px) {
     .tvd-tabs-wrap .container { padding-left: 12px; padding-right: 12px; }
     .tvd-tabs-wrap .container::after {
@@ -995,9 +1109,9 @@ include 'includes/navbar.php';
         <?php if (!empty($galleryCcCredits) || $heroIllustrative || $heroIllusRoleNote !== ''): ?>
         <div class="bo-gallery-caption">
             <?php if ($heroIllusRoleNote !== ''): ?>
-            <span><i class="fa-regular fa-image" aria-hidden="true"></i> <?= e($heroIllusRoleNote) ?></span>
+            <span class="bo-media-illus-note" style="margin-top:0"><i class="fa-regular fa-image" aria-hidden="true"></i> <?= e($heroIllusRoleNote) ?></span>
             <?php elseif ($heroIllustrative): ?>
-            <span><i class="fa-regular fa-image" aria-hidden="true"></i> Ảnh minh họa chỗ nghỉ</span>
+            <span class="bo-media-illus-note" style="margin-top:0"><i class="fa-regular fa-image" aria-hidden="true"></i> Ảnh chụp minh họa chỗ nghỉ</span>
             <?php endif; ?>
             <?php if (!empty($galleryCcCredits)): ?>
             <span>
@@ -1404,19 +1518,37 @@ include 'includes/navbar.php';
                     <?php endif; ?>
                     <div class="tvd-rooms-list">
                         <?php foreach ($refRoomsList as $rp):
-                            $rpImg = imageUrlPhong($rp['Anh_Phong'] ?? '', $rp['Ten_Loai_Phong'], $ks['Ten_Khach_San'] ?? '');
-                            $rpMaxA = max(1, (int)($rp['So_Nguoi_Lon_Toi_Da'] ?? 2));
+                            $rpRawImgPath = trim((string)($rp['Anh_Phong'] ?? ''));
+                            $rpImg = imageUrlPhong($rpRawImgPath, $rp['Ten_Loai_Phong'], $ks['Ten_Khach_San'] ?? '');
+                            $rpHasAdults = isset($rp['So_Nguoi_Lon_Toi_Da']) && $rp['So_Nguoi_Lon_Toi_Da'] !== '' && is_numeric($rp['So_Nguoi_Lon_Toi_Da']) && (int)$rp['So_Nguoi_Lon_Toi_Da'] > 0;
+                            $rpMaxA = $rpHasAdults ? (int)$rp['So_Nguoi_Lon_Toi_Da'] : null;
                             $rpRawC = $rp['So_Tre_Em_Toi_Da'] ?? null;
                             $rpChildUnverified = ($rpRawC === null || $rpRawC === '');
-                            $rpMaxC = $rpChildUnverified ? 0 : max(0, (int)$rpRawC);
-                            // Thiếu chính sách trẻ em không được thay bằng một con số giả định.
-                            $rpEffC = $rpChildUnverified ? 0 : $rpMaxC;
-                            $rpRoomsForA = (int)ceil($guests / $rpMaxA);
-                            $rpRoomsForC = ($children > 0 && $rpEffC > 0) ? (int)ceil($children / $rpEffC) : (($children > 0 && $rpMaxC === 0 && !$rpChildUnverified) ? (int)ceil(($guests + $children) / $rpMaxA) : 1);
-                            $rpRoomsNeeded = max(1, $rpRoomsForA, $rpRoomsForC);
-                            $rpRoomsToSend = ($roomMode === 'auto') ? $rpRoomsNeeded : $roomsDisplayVal;
-                            $rpAdultCapacityOk = ($rpMaxA * $roomsDisplayVal >= $guests);
-                            $rpFitsManual = ($roomMode === 'auto') || ($rpAdultCapacityOk && ($rpChildUnverified || (($rpMaxA + $rpEffC) * $roomsDisplayVal >= ($guests + $children))));
+                            $rpMaxC = $rpChildUnverified ? null : max(0, (int)$rpRawC);
+                            $rpHasTotal = isset($rp['Tong_Suc_Chua_Toi_Da']) && $rp['Tong_Suc_Chua_Toi_Da'] !== '' && is_numeric($rp['Tong_Suc_Chua_Toi_Da']) && (int)$rp['Tong_Suc_Chua_Toi_Da'] > 0;
+                            $rpMaxTotal = $rpHasTotal ? (int)$rp['Tong_Suc_Chua_Toi_Da'] : null;
+                            $rpCapLabel = function_exists('boFormatRoomCapacityLabelVi') ? boFormatRoomCapacityLabelVi($rp) : 'Liên hệ xác nhận sức chứa';
+                            $rpCapUnknown = (!$rpHasAdults && !$rpHasTotal);
+                            $rpRefPriceVnd = (isset($rp['Gia_Tham_Khao_VND']) && is_numeric($rp['Gia_Tham_Khao_VND']) && (float)$rp['Gia_Tham_Khao_VND'] > 0)
+                                ? (float)$rp['Gia_Tham_Khao_VND']
+                                : 0.0;
+
+                            // Không bao giờ bịa 2 hoặc 4 người lớn khi So_Nguoi_Lon_Toi_Da = NULL
+                            if ($rpHasAdults) {
+                                $rpEffC = $rpChildUnverified ? 0 : (int)$rpMaxC;
+                                $rpRoomsForA = (int)ceil($guests / $rpMaxA);
+                                $rpRoomsForC = ($children > 0 && $rpEffC > 0) ? (int)ceil($children / $rpEffC) : (($children > 0 && $rpMaxC === 0 && !$rpChildUnverified) ? (int)ceil(($guests + $children) / $rpMaxA) : 1);
+                                $rpRoomsNeeded = max(1, $rpRoomsForA, $rpRoomsForC);
+                                $rpAdultCapacityOk = ($rpMaxA * $roomsDisplayVal >= $guests);
+                                $rpFitsManual = ($roomMode === 'auto') || ($rpAdultCapacityOk && ($rpChildUnverified || (($rpMaxA + $rpEffC) * $roomsDisplayVal >= ($guests + $children))));
+                            } elseif ($rpHasTotal) {
+                                $rpRoomsNeeded = max(1, (int)ceil(($guests + $children) / $rpMaxTotal));
+                                $rpFitsManual = ($roomMode === 'auto') || (($rpMaxTotal * $roomsDisplayVal) >= ($guests + $children));
+                            } else {
+                                $rpRoomsNeeded = null;
+                                $rpFitsManual = true;
+                            }
+                            $rpRoomsToSend = ($roomMode === 'auto') ? ($rpRoomsNeeded ?? 1) : $roomsDisplayVal;
                             $rpBedIconsHtml = function_exists('boRenderRoomBedIconsHtml')
                                 ? boRenderRoomBedIconsHtml($rp, $rp['_bed_config'] ?? null)
                                 : (!empty($rp['Loai_Giuong']) ? '<i class="fa-solid fa-bed" aria-hidden="true"></i> ' . e((string)$rp['Loai_Giuong']) : '');
@@ -1431,16 +1563,17 @@ include 'includes/navbar.php';
                                 'child_ages' => !empty($demand['child_ages']) ? implode(',', $demand['child_ages']) : '',
                                 'rooms'      => (int)$rpRoomsToSend,
                             ], static fn($v) => $v !== ''));
+                            $rpNeedCapConfirmCta = $rpCapUnknown || ($rpChildUnverified && $children > 0);
                         ?>
                         <div class="tvd-room" <?= $isPlanCard ? 'style="border:2px solid var(--bo-primary,#0064D2);background:#f8fbff"' : '' ?>>
                             <div class="tvd-room__left">
-                                <?php if (strpos($rpImg, 'default-room') !== false): ?>
-                                <div class="tvd-room__img" style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f1f5f9;color:#64748b;border:1px dashed #cbd5e1;gap:6px;font-size:12px;font-weight:600">
-                                    <i class="fa-regular fa-image" style="font-size:22px;color:#94a3b8"></i>
+                                <?php if ($rpRawImgPath === ''): ?>
+                                <div class="tvd-room__img" style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:#F1F5F9;color:#475569;border:1px dashed #CBD5E1;gap:6px;font-size:12px;font-weight:600">
+                                    <i class="fa-regular fa-image" style="font-size:22px;color:#64748B" aria-hidden="true"></i>
                                     <span>Đang cập nhật ảnh phòng</span>
                                 </div>
                                 <?php else: ?>
-                                <img src="<?= e($rpImg) ?>" alt="<?= e($rp['Ten_Loai_Phong']) ?>" class="tvd-room__img" loading="lazy">
+                                <img src="<?= e($rpImg) ?>" alt="<?= e($rp['Ten_Loai_Phong']) ?>" class="tvd-room__img" loading="lazy" decoding="async">
                                 <?php if ($rpImgIllusNote !== ''): ?>
                                 <span class="bo-media-illus-note"><?= e($rpImgIllusNote) ?></span>
                                 <?php endif; ?>
@@ -1454,8 +1587,10 @@ include 'includes/navbar.php';
                                 <div class="tvd-room__specs">
                                     <?php if (!empty($rp['Dien_Tich_M2'])): ?><span><i class="fa-solid fa-expand" aria-hidden="true"></i> <?= (int)$rp['Dien_Tich_M2'] ?> m²</span><?php endif; ?>
                                     <?php if ($rpBedIconsHtml !== ''): ?><span><?= $rpBedIconsHtml ?></span><?php endif; ?>
-                                    <span><i class="fa-solid fa-user-group"></i> Tối đa <?= $rpMaxA ?> người lớn<?= $rpChildUnverified ? ' · Trẻ em: Cần xác nhận' : ($rpMaxC > 0 ? ', ' . $rpMaxC . ' trẻ em/phòng' : ' · Không nhận trẻ em') ?></span>
-                                    <span style="color:var(--bo-primary,#0064D2);font-weight:700"><i class="fa-solid fa-calculator"></i> Đáp ứng <?= $guests ?> người lớn<?= $children > 0 ? ', ' . $children . ' trẻ em' : '' ?>: cần <?= $rpRoomsNeeded ?> phòng<?= ($children > 0 && $rpChildUnverified) ? ' (chờ xác nhận TE)' : '' ?></span>
+                                    <span><i class="fa-solid fa-user-group" aria-hidden="true"></i> <?= e($rpCapLabel) ?></span>
+                                    <?php if ($rpRoomsNeeded !== null): ?>
+                                    <span style="color:var(--bo-primary,#0064D2);font-weight:700"><i class="fa-solid fa-calculator" aria-hidden="true"></i> Đáp ứng <?= $guests ?> người lớn<?= $children > 0 ? ', ' . $children . ' trẻ em' : '' ?>: dự kiến <?= $rpRoomsNeeded ?> phòng<?= ($children > 0 && $rpChildUnverified) ? ' (cần xác nhận TE)' : '' ?></span>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                             <div class="tvd-room__mid">
@@ -1468,34 +1603,53 @@ include 'includes/navbar.php';
                                 <p class="tvd-ai-reason"><?= e($cleanRefReason) ?></p>
                                 <?php endif; ?>
                                 <?php endif; ?>
-                                <?php if (!empty($rp['Mo_Ta_Ngan'])): ?>
-                                <p style="margin:0;font-size:13px;color:#475569;line-height:1.5"><?= e($rp['Mo_Ta_Ngan']) ?></p>
+                                <?php if (!empty($rp['Mo_Ta_Ngan'])):
+                                    $rpDisplayDesc = boLocalizeRoomDescVi((string)$rp['Mo_Ta_Ngan']);
+                                ?>
+                                <?php if ($rpDisplayDesc !== ''): ?>
+                                <p style="margin:0;font-size:13px;color:#475569;line-height:1.5"><?= e($rpDisplayDesc) ?></p>
+                                <?php endif; ?>
                                 <?php endif; ?>
                                 <?php $thisRoomAmenities = $roomAmenitiesMap[(int)$rp['Ma_Loai_Phong']] ?? []; ?>
                                 <?php if (!empty($thisRoomAmenities)): ?>
                                 <div class="tvd-room__ams">
                                     <?php foreach ($thisRoomAmenities as $ra): ?>
-                                    <span class="tvd-room__am-pill"><i class="fa-solid fa-check"></i> <?= e($ra['Ten_Tien_Nghi']) ?></span>
+                                    <span class="tvd-room__am-pill"><i class="fa-solid fa-check" aria-hidden="true"></i> <?= e($ra['Ten_Tien_Nghi']) ?></span>
                                     <?php endforeach; ?>
                                 </div>
                                 <?php endif; ?>
                                 <div class="tvd-room__policy">
-                                    <i class="fa-solid fa-shield-halved"></i>
+                                    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
                                     <span><?= e($verifiedPayPolicyText !== '' ? $verifiedPayPolicyText : 'Chờ khách sạn xác nhận phòng, giá & chính sách thanh toán') ?></span>
                                 </div>
                             </div>
                             <div class="tvd-room__right">
                                 <div>
-                                    <div class="tvd-room__confirm-lbl">Chưa có giá cho ngày đã chọn</div>
+                                    <?php if ($rpRefPriceVnd > 0): ?>
+                                    <div class="tvd-room__ref-price bo-tabular" style="font-size:13.5px;font-weight:700;color:var(--bo-cta-text,#C2410C);line-height:1.4">
+                                        Giá tham khảo: <?= formatPrice($rpRefPriceVnd) ?>/đêm (website chính thức)
+                                    </div>
+                                    <div class="tvd-room__confirm-lbl" style="margin-top:3px;font-size:12px;color:var(--bo-text-secondary,#475569)">Chưa mở đặt trực tuyến</div>
+                                    <?php else: ?>
+                                    <div class="tvd-room__confirm-lbl" style="color:var(--bo-text-secondary,#475569)">Chưa mở đặt trực tuyến</div>
+                                    <?php endif; ?>
                                     <div class="tvd-room__sub"><?= (int)$rpRoomsToSend ?> × <?= e($rp['Ten_Loai_Phong']) ?></div>
                                 </div>
                                 <?php if ($rpFitsManual): ?>
-                                <a class="tvd-btn-orange btn-request-booking" data-room-id="<?= (int)$rp['Ma_Loai_Phong'] ?>" data-max-a="<?= $rpMaxA ?>" data-max-c="<?= $rpMaxC ?>" data-child-unverified="<?= $rpChildUnverified ? '1' : '0' ?>" data-room-name="<?= e($rp['Ten_Loai_Phong']) ?>" style="width:100%;padding:10px 12px"
+                                <a class="tvd-btn-orange btn-request-booking"
+                                   data-room-id="<?= (int)$rp['Ma_Loai_Phong'] ?>"
+                                   data-max-a="<?= $rpHasAdults ? (int)$rpMaxA : '' ?>"
+                                   data-max-c="<?= $rpChildUnverified ? '' : (int)$rpMaxC ?>"
+                                   data-max-total="<?= $rpHasTotal ? (int)$rpMaxTotal : '' ?>"
+                                   data-cap-unknown="<?= $rpCapUnknown ? '1' : '0' ?>"
+                                   data-child-unverified="<?= $rpChildUnverified ? '1' : '0' ?>"
+                                   data-room-name="<?= e($rp['Ten_Loai_Phong']) ?>"
+                                   style="width:100%;padding:10px 12px;white-space:normal;line-height:1.3;min-height:44px;text-align:center"
                                    href="<?= e($reqHref) ?>">
-                                    <i class="fa-solid fa-paper-plane"></i> <?= $rpChildUnverified && $children > 0 ? 'Yêu cầu kiểm tra sức chứa' : 'Gửi yêu cầu đặt phòng' ?>
+                                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> <?= $rpNeedCapConfirmCta ? 'Kiểm tra sức chứa &amp; giá' : 'Gửi yêu cầu đặt phòng' ?>
                                 </a>
                                 <?php else: ?>
-                                <span style="font-size:12px;color:#b91c1c;font-weight:700;text-align:center">Không đủ sức chứa trong <?= (int)$roomsDisplayVal ?> phòng (cần <?= (int)$rpRoomsNeeded ?> phòng)</span>
+                                <span style="font-size:12px;color:#B91C1C;font-weight:700;text-align:center">Không đủ sức chứa trong <?= (int)$roomsDisplayVal ?> phòng (dự kiến cần <?= (int)$rpRoomsNeeded ?> phòng)</span>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -1528,24 +1682,35 @@ include 'includes/navbar.php';
                             const isAuto = !mode || mode.value === 'auto';
                             const manualRooms = rm ? Math.max(1, parseInt(rm.value || '1', 10) || 1) : 1;
                             document.querySelectorAll('.btn-request-booking[data-room-id]').forEach(function(a){
-                                const maxA = Math.max(1, parseInt(a.getAttribute('data-max-a') || '2', 10));
-                                const maxC = Math.max(0, parseInt(a.getAttribute('data-max-c') || '0', 10));
+                                const rawMaxA = a.getAttribute('data-max-a') || '';
+                                const rawMaxC = a.getAttribute('data-max-c') || '';
+                                const rawMaxTot = a.getAttribute('data-max-total') || '';
+                                const capUnknown = a.getAttribute('data-cap-unknown') === '1';
+                                const maxA = rawMaxA ? parseInt(rawMaxA, 10) : 0;
+                                const maxC = rawMaxC ? parseInt(rawMaxC, 10) : 0;
+                                const maxTot = rawMaxTot ? parseInt(rawMaxTot, 10) : 0;
                                 const childUnverified = a.getAttribute('data-child-unverified') === '1';
-                                const needed = isAuto
-                                    ? Math.max(1, Math.ceil(adults / maxA), (children > 0 && !childUnverified && maxC > 0) ? Math.ceil(children / maxC) : 1)
-                                    : manualRooms;
+                                let needed = manualRooms;
+                                if (isAuto) {
+                                    if (maxA > 0) {
+                                        needed = Math.max(1, Math.ceil(adults / maxA), (children > 0 && !childUnverified && maxC > 0) ? Math.ceil(children / maxC) : 1);
+                                    } else if (maxTot > 0) {
+                                        needed = Math.max(1, Math.ceil((adults + children) / maxTot));
+                                    } else {
+                                        needed = 1;
+                                    }
+                                }
                                 const q = 'checkin=' + encodeURIComponent(ci.value) + '&checkout=' + encodeURIComponent(co.value)
                                     + '&adults=' + encodeURIComponent(adults) + '&children=' + encodeURIComponent(children)
                                     + '&rooms=' + encodeURIComponent(needed);
                                 a.href = '<?= BASE_URL ?>yeu-cau-dat-phong.php?room=' + a.getAttribute('data-room-id') + '&' + q;
-                                a.innerHTML = '<i class="fa-solid fa-paper-plane"></i> ' + (children > 0 && childUnverified ? 'Yêu cầu kiểm tra sức chứa' : 'Gửi yêu cầu đặt phòng');
+                                a.innerHTML = '<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> ' + ((capUnknown || (children > 0 && childUnverified)) ? 'Kiểm tra sức chứa &amp; giá' : 'Gửi yêu cầu đặt phòng');
                                 const sub = a.closest('.tvd-room__right')?.querySelector('.tvd-room__sub');
                                 if (sub && a.getAttribute('data-room-name')) {
                                     sub.textContent = needed + ' × ' + a.getAttribute('data-room-name');
                                 }
                             });
                             document.querySelectorAll('.btn-request-consult[data-hotel-id]').forEach(function(a){
-                                // Chưa có danh mục phòng: không tự suy ra 2 khách/phòng.
                                 const rConsult = isAuto ? 1 : manualRooms;
                                 const q = 'checkin=' + encodeURIComponent(ci.value) + '&checkout=' + encodeURIComponent(co.value)
                                     + '&adults=' + encodeURIComponent(adults) + '&children=' + encodeURIComponent(children)
@@ -2548,10 +2713,11 @@ function renderGalleryFrame() {
     if (capEl) {
         capEl.textContent = '';
         var baseText = (currentGalleryIdx + 1) + ' / ' + filteredGallery.length + ' · ' + (item.label || '');
+        if (item.illus_note) {
+            baseText += ' · ' + item.illus_note;
+        }
         if (item.cc_credit) {
             baseText += ' · ' + item.cc_credit;
-        } else if (item.is_illustrative) {
-            baseText += ' · Hình ảnh minh họa';
         }
         capEl.appendChild(document.createTextNode(baseText));
         if (item.cc_credit && item.cc_url && /^https?:\/\//i.test(item.cc_url)) {

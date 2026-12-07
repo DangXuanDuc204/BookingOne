@@ -164,6 +164,8 @@ class HybridRoomRecommender:
         self._dir_hotel_index: Dict[int, Dict[str, Any]] = {
             h["_ma_khach_san"]: h for h in self.content_recommender.directory_reference_hotels
         }
+        for h in getattr(self.content_recommender, "unverified_capacity_reference_hotels", []):
+            self._dir_hotel_index.setdefault(h["_ma_khach_san"], h)
 
     def recommend(
         self,
@@ -320,7 +322,7 @@ class HybridRoomRecommender:
         hybrid_items: List[Dict[str, Any]] = []
         for it in cb_items:
             lp_id = _to_int_or_none(it.get("ma_loai_phong"))
-            ks_id = int(it["ma_khach_san"])
+            ks_id = _to_int_or_none(it.get("ma_khach_san")) or 0
             if lp_id is not None and lp_id in self._room_index:
                 room_raw = self._room_index[lp_id]
             else:
@@ -361,7 +363,7 @@ class HybridRoomRecommender:
             is_estimated_coords = bool(
                 it.get("_toa_do_uoc_luong")
                 or room_raw.get("_toa_do_uoc_luong")
-                or int(room_raw.get("Toa_Do_Uoc_Luong") or 0) == 1
+                or (_to_int_or_none(room_raw.get("Toa_Do_Uoc_Luong")) or 0) == 1
             )
             coord_accuracy = str(
                 it.get("_muc_do_chinh_xac_toa_do")
@@ -476,8 +478,8 @@ class HybridRoomRecommender:
                 -x["diem_tong_hop"],
                 x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"),
                 x["khoang_cach_km"] if x["khoang_cach_km"] is not None else float("inf"),
-                int(x["ma_khach_san"]),
-                int(x["ma_loai_phong"] or 0),
+                _to_int_or_none(x.get("ma_khach_san")) or 0,
+                _to_int_or_none(x.get("ma_loai_phong")) or 0,
                 str(x.get("allocation_mode") or ""),
             )
         )
@@ -495,8 +497,8 @@ class HybridRoomRecommender:
                 -x["diem_tong_hop"],
                 x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"),
                 x["khoang_cach_km"] if x["khoang_cach_km"] is not None else float("inf"),
-                int(x["ma_khach_san"]),
-                int(x["ma_loai_phong"] or 0),
+                _to_int_or_none(x.get("ma_khach_san")) or 0,
+                _to_int_or_none(x.get("ma_loai_phong")) or 0,
                 str(x.get("allocation_mode") or ""),
             )
         )

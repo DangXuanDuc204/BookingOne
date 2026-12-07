@@ -213,8 +213,17 @@ def test_ai_bc175_02_homestay_and_villa_zero_match_and_zero_hidden_demo_leak():
     diag_hs = j_hs["zero_match_diagnostics"]
     assert any(fc["filter"] == "property_type" for fc in diag_hs["failed_constraints"])
     assert any(opt["id"] == "clear_property_type" and opt["preview_match_count"] >= 4 for opt in diag_hs["relaxation_suggestions"])
-    # Must NOT offer bogus reference Homestay pill (because all 7 Homestays are hidden demos)
-    assert not any(opt["id"] == "include_reference_consultation" for opt in diag_hs["relaxation_suggestions"])
+    # BC177: Public reference Homestay (#431 Sala Ho Tram) now has 5 verified official tham_khao rooms (0 bookable, 0 hidden demos!)
+    ref_hs_opt = next((opt for opt in diag_hs["relaxation_suggestions"] if opt["id"] == "include_reference_consultation"), None)
+    assert ref_hs_opt is not None and int(ref_hs_opt["preview_match_count"]) == 5
+    r_hs_ref = client.post("/api/recommendations", json={
+        "checkin": ci, "checkout": co, "adults": 2, "rooms": 1,
+        "property_type": "Homestay", "mode": "reference", "top_n": 20,
+    })
+    assert r_hs_ref.status_code == 200
+    hs_ref_items = r_hs_ref.get_json()["recommendations"]
+    assert len(hs_ref_items) == 5
+    assert all(int(x["hotel_id"]) == 431 and x["bookable"] is False for x in hs_ref_items)
 
     # Biệt thự / Villa alias -> 0 bookable, offers BOTH all bookable AND 1 public reference Villa (#182)
     r_villa = client.post("/api/recommendations", json={

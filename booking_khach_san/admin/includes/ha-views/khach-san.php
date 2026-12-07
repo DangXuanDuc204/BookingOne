@@ -194,8 +194,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         : 'Chưa có đánh giá';
                     ?>
                     <div class="ha-field-box">
-                        <div class="ha-field-lbl">Đánh giá &amp; Loại phòng</div>
-                        <div class="ha-field-val"><?= e($selRatingText) ?> · <?= count($roomTypes) ?> loại phòng</div>
+                        <div class="ha-field-lbl">Đánh giá, Phòng &amp; Tọa độ</div>
+                        <div class="ha-field-val" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center">
+                            <span><?= e($selRatingText) ?> · <?= count($roomTypes) ?> loại phòng</span>
+                            <?php if ((int)($selectedHotel['Toa_Do_Uoc_Luong'] ?? 0) === 1): ?>
+                                <span class="ha-badge ha-badge--amber" style="font-size:10px;padding:1px 6px"><i class="fa-solid fa-location-crosshairs"></i> Tọa độ ước lượng</span>
+                            <?php elseif (!empty($selectedHotel['Vi_Do']) && !empty($selectedHotel['Kinh_Do'])): ?>
+                                <span class="ha-badge ha-badge--green" style="font-size:10px;padding:1px 6px"><i class="fa-solid fa-location-dot"></i> Tọa độ chính xác</span>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </div>
 
@@ -506,7 +513,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
             </form>
-            <script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+            <script<?= function_exists('boCspNonceAttr') ? boCspNonceAttr() : (function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '') ?>>
             function previewHotelUploadImage(inp) {
                 var box = document.getElementById('hotelUploadPreviewBox');
                 var img = document.getElementById('hotelUploadPreviewImg');
@@ -931,7 +938,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <link rel="stylesheet" href="<?= asset('assets/vendor/maplibre/maplibre-gl.css') ?>?v=<?= filemtime(__DIR__ . '/../../../assets/vendor/maplibre/maplibre-gl.css') ?>">
 <script src="<?= asset('assets/vendor/maplibre/maplibre-gl.js') ?>?v=<?= filemtime(__DIR__ . '/../../../assets/vendor/maplibre/maplibre-gl.js') ?>"></script>
 <script src="<?= asset('assets/js/bookingone-map.js') ?>?v=<?= filemtime(__DIR__ . '/../../../assets/js/bookingone-map.js') ?>"></script>
-<script<?= function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+<script<?= function_exists('boCspNonceAttr') ? boCspNonceAttr() : (function_exists('boCspNonce') ? ' nonce="' . htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') . '"' : '') ?>>
 document.addEventListener('DOMContentLoaded', function () {
     var mapInited = false;
     function ensureMap() {

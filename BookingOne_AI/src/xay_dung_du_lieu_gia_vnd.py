@@ -72,10 +72,10 @@ def classify_booking_payment_scope(row: Dict[str, Any]) -> str:
     env = str(row.get("Moi_Truong_Du_Lieu") or "").strip().lower()
     verif = str(row.get("Trang_Thai_Xac_Minh_Du_Lieu") or "").strip().lower()
     src = str(row.get("Nguon_Du_Lieu_Giao_Dich") or "").strip().lower()
-    an_dm = int(row.get("An_Danh_Muc_Chinh") or 0)
+    an_dm = _safe_int(row.get("An_Danh_Muc_Chinh"), default=0)
     ten_ks = str(row.get("Ten_Khach_San") or "")
     ma_don = str(row.get("Ma_Don_Dat_Phong") or "")
-    sandbox_tx_cnt = int(row.get("So_GD_Sandbox_Thanh_Cong") or 0)
+    sandbox_tx_cnt = _safe_int(row.get("So_GD_Sandbox_Thanh_Cong"), default=0)
 
     if env == "production" and verif == "da_xac_minh":
         return "commercial_verified"
@@ -471,16 +471,16 @@ def build_vnd_price_dataset(raw_sources: Dict[str, List[Dict[str, Any]]]) -> Tup
             skipped_rows.append({"nguon": "GIA_PHONG", "id": row.get("Ma_Gia_Phong"), "ly_do": "inactive"})
             continue
 
-        gia_niem_yet = float(row["Gia_Niem_Yet_VND"])
-        gia_km = float(row["Gia_Khuyen_Mai_VND"]) if row.get("Gia_Khuyen_Mai_VND") is not None else None
-        gia_ban_thuc_te = float(row["Gia_Ban_Thuc_Te_VND"])
-        if gia_ban_thuc_te <= 0:
+        gia_niem_yet = _safe_float(row.get("Gia_Niem_Yet_VND"), default=None)
+        gia_km = _safe_float(row.get("Gia_Khuyen_Mai_VND"), default=None)
+        gia_ban_thuc_te = _safe_float(row.get("Gia_Ban_Thuc_Te_VND"), default=None)
+        if gia_niem_yet is None or gia_ban_thuc_te is None or gia_ban_thuc_te <= 0:
             skipped_rows.append({"nguon": "GIA_PHONG", "id": row.get("Ma_Gia_Phong"), "ly_do": "non_positive_price"})
             continue
 
         ngay_str = str(row["Ngay_Ap_Dung"])
         dt = datetime.strptime(ngay_str, "%Y-%m-%d")
-        an_danh_muc = int(row.get("An_Danh_Muc_Chinh") or 0)
+        an_danh_muc = _safe_int(row.get("An_Danh_Muc_Chinh"), default=0)
         nguon_cn = str(row.get("Nguon_Cap_Nhat") or "legacy_seed")
         ten_ks = str(row.get("Ten_Khach_San") or "")
         is_demo_row = 1 if (an_danh_muc == 1 or ten_ks.startswith("[Demo]") or nguon_cn == "legacy_seed") else 0
@@ -488,6 +488,7 @@ def build_vnd_price_dataset(raw_sources: Dict[str, List[Dict[str, Any]]]) -> Tup
         max_adults_c = _safe_int(row.get("So_Nguoi_Lon_Toi_Da"), default=2)
         max_children_c = _safe_int(row.get("So_Tre_Em_Toi_Da"), default=0)
         total_cap_c = _safe_int(row.get("Tong_Suc_Chua_Toi_Da"), default=max_adults_c + max_children_c)
+        dien_tich_c = _safe_float(row.get("Dien_Tich_M2"), default=None)
         records.append({
             "nguon_du_lieu": "GIA_PHONG",
             "ma_ban_ghi_nguon": _safe_int(row.get("Ma_Gia_Phong")),
@@ -501,7 +502,7 @@ def build_vnd_price_dataset(raw_sources: Dict[str, List[Dict[str, Any]]]) -> Tup
             "so_sao": _safe_int(row.get("So_Sao"), default=0),
             "diem_danh_gia": float(_safe_float(row.get("Diem_Danh_Gia"), default=0.0) or 0.0),
             "so_luong_danh_gia": _safe_int(row.get("So_Luong_Danh_Gia"), default=0),
-            "dien_tich_m2": float(row["Dien_Tich_M2"]) if row.get("Dien_Tich_M2") is not None else np.nan,
+            "dien_tich_m2": dien_tich_c if dien_tich_c is not None else np.nan,
             "so_nguoi_lon_toi_da": max_adults_c,
             "so_tre_em_toi_da": max_children_c,
             "tong_suc_chua_toi_da": total_cap_c,
@@ -539,8 +540,8 @@ def build_vnd_price_dataset(raw_sources: Dict[str, List[Dict[str, Any]]]) -> Tup
             skipped_rows.append({"nguon": "DATPHONG", "id": row.get("Ma_Dat_Phong"), "ly_do": "cancelled_booking"})
             continue
 
-        gia_1dem = float(row["Gia_Phong_1Dem_VND"])
-        if gia_1dem <= 0:
+        gia_1dem = _safe_float(row.get("Gia_Phong_1Dem_VND"), default=None)
+        if gia_1dem is None or gia_1dem <= 0:
             skipped_rows.append({"nguon": "DATPHONG", "id": row.get("Ma_Dat_Phong"), "ly_do": "non_positive_price"})
             continue
 
@@ -549,26 +550,27 @@ def build_vnd_price_dataset(raw_sources: Dict[str, List[Dict[str, Any]]]) -> Tup
         st_tt = str(row.get("Trang_Thai_Thanh_Toan") or "chua_thanh_toan")
         paid_1dem = round(gia_1dem, 2) if st_tt == "da_thanh_toan" else np.nan
 
-        an_danh_muc = int(row.get("An_Danh_Muc_Chinh") or 0)
+        an_danh_muc = _safe_int(row.get("An_Danh_Muc_Chinh"), default=0)
         ten_ks = str(row.get("Ten_Khach_San") or "")
         ma_don = str(row.get("Ma_Don_Dat_Phong") or "")
         booking_scope = classify_booking_payment_scope(row)
         is_demo_bk = 1 if booking_scope == "historical_demo" else 0
         raw_tx_ok = row.get("So_GD_Thanh_Cong")
         if raw_tx_ok is not None:
-            has_successful_tx = 1 if int(raw_tx_ok or 0) > 0 else 0
+            has_successful_tx = 1 if _safe_int(raw_tx_ok, default=0) > 0 else 0
         else:
             has_successful_tx = 1 if st_tt in ("da_thanh_toan", "dat_coc") else 0
         raw_comm_tx = row.get("So_GD_Thuong_Mai_Xac_Minh")
         if raw_comm_tx is not None:
-            has_verified_comm_tx = 1 if (booking_scope == "commercial_verified" and int(raw_comm_tx or 0) > 0) else 0
+            has_verified_comm_tx = 1 if (booking_scope == "commercial_verified" and _safe_int(raw_comm_tx, default=0) > 0) else 0
         else:
             has_verified_comm_tx = 1 if (booking_scope == "commercial_verified" and st_tt in ("da_thanh_toan", "dat_coc")) else 0
-        collected_vnd = round(float(row.get("Tong_Tien_Da_Thu_VND") or 0.0), 2)
+        collected_vnd = round(float(_safe_float(row.get("Tong_Tien_Da_Thu_VND"), default=0.0) or 0.0), 2)
 
         max_adults_b = _safe_int(row.get("So_Nguoi_Lon_Toi_Da"), default=2)
         max_children_b = _safe_int(row.get("So_Tre_Em_Toi_Da"), default=0)
         total_cap_b = _safe_int(row.get("Tong_Suc_Chua_Toi_Da"), default=max_adults_b + max_children_b)
+        dien_tich_b = _safe_float(row.get("Dien_Tich_M2"), default=None)
         records.append({
             "nguon_du_lieu": "DATPHONG_PHONG",
             "ma_ban_ghi_nguon": _safe_int(row.get("Ma_Dat_Phong")),
@@ -582,7 +584,7 @@ def build_vnd_price_dataset(raw_sources: Dict[str, List[Dict[str, Any]]]) -> Tup
             "so_sao": _safe_int(row.get("So_Sao"), default=0),
             "diem_danh_gia": float(_safe_float(row.get("Diem_Danh_Gia"), default=0.0) or 0.0),
             "so_luong_danh_gia": _safe_int(row.get("So_Luong_Danh_Gia"), default=0),
-            "dien_tich_m2": float(row["Dien_Tich_M2"]) if row.get("Dien_Tich_M2") is not None else np.nan,
+            "dien_tich_m2": dien_tich_b if dien_tich_b is not None else np.nan,
             "so_nguoi_lon_toi_da": max_adults_b,
             "so_tre_em_toi_da": max_children_b,
             "tong_suc_chua_toi_da": total_cap_b,

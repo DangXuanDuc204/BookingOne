@@ -626,6 +626,7 @@ $sortOptions = [
 .bo-topbar-row2-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 240px;min-width:0}
 .bo-topbar-row2-controls{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
 .bo-city-item[hidden]{display:none !important}
+.bo-media-illus-note{display:inline-block;margin-top:6px;padding:3px 8px;border-radius:6px;background:#F1F5F9;color:#475569;font-size:11px;font-weight:500;line-height:1.35}
 @media (max-width:768px){
   .tvl-search-utils{flex-direction:column;align-items:stretch}
   .tvl-search-utils .dest-map-picker-wrap{flex:1 1 auto;width:100%}
@@ -1306,6 +1307,9 @@ $sortOptions = [
 
 <?php
 $mapHotelsPayload = [];
+$boMapImageRoles = (!empty($mapSourceRows) && function_exists('boGetImageRolesBatch'))
+    ? boGetImageRolesBatch($db, array_column($mapSourceRows, 'Anh_Chinh'))
+    : [];
 foreach ($mapSourceRows as $mk) {
     $mLat = (float)($mk['Vi_Do'] ?? 0);
     $mLng = (float)($mk['Kinh_Do'] ?? 0);
@@ -1320,6 +1324,9 @@ foreach ($mapSourceRows as $mk) {
     $mCoordsEstimated = ((int)($mk['Toa_Do_Uoc_Luong'] ?? 0) === 1);
     $mDistText = (!$mCoordsEstimated && ($mk['Trang_Thai_Khoang_Cach'] ?? '') === 'valid' && !empty($mk['Nhan_Khoang_Cach']))
         ? ('Cách điểm đến ' . (string)$mk['Nhan_Khoang_Cach'] . ' (đường chim bay · Haversine)')
+        : '';
+    $mImgRoleNote = function_exists('boLookupImageRoleNote')
+        ? boLookupImageRoleNote($mk['Anh_Chinh'] ?? null, $boMapImageRoles)
         : '';
     $mapHotelsPayload[] = [
         'id'              => (int)$mk['Ma_Khach_San'],
@@ -1337,6 +1344,7 @@ foreach ($mapSourceRows as $mk) {
         'priceVerified'   => $mPriceVerified,
         'distanceText'    => $mDistText,
         'image'           => imageUrlKhachSan($mk['Anh_Chinh'] ?? null, $mk['Ten_Khach_San'] ?? '', $mk['Ten_Tinh_Thanh'] ?? '', $mk['Loai_Hinh'] ?? ''),
+        'imageRoleNote'   => $mImgRoleNote,
         'url'             => BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query($mParams) . '#rooms',
     ];
 }

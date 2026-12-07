@@ -233,11 +233,42 @@ try {
 } catch (Throwable $e) {
 }
 
-$plRoomStats = ['total' => 0, 'structured' => 0, 'bed_rows' => 0, 'categories' => []];
+$plRoomStats = [
+    'total'             => 0,
+    'structured'        => 0,
+    'bed_rows'          => 0,
+    'public_has_rooms'  => 0,
+    'public_miss_rooms' => 0,
+    'public_exact_geo'  => 0,
+    'public_est_geo'    => 0,
+    'tracked_images'    => 0,
+    'comm_images'       => 0,
+    'categories'        => [],
+];
 try {
     $plRoomStats['total']      = (int)$db->query('SELECT COUNT(*) FROM LOAI_PHONG')->fetchColumn();
     $plRoomStats['structured'] = (int)$db->query('SELECT COUNT(DISTINCT Ma_Loai_Phong) FROM loai_phong_giuong')->fetchColumn();
     $plRoomStats['bed_rows']   = (int)$db->query('SELECT COUNT(*) FROM loai_phong_giuong')->fetchColumn();
+    $plComp = $db->query("
+        SELECT
+            COALESCE(SUM(EXISTS (SELECT 1 FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = k.Ma_Khach_San)), 0) AS has_rooms,
+            COALESCE(SUM(NOT EXISTS (SELECT 1 FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = k.Ma_Khach_San)), 0) AS miss_rooms,
+            COALESCE(SUM(COALESCE(k.Toa_Do_Uoc_Luong, 0) = 1), 0) AS est_geo,
+            COALESCE(SUM(COALESCE(k.Toa_Do_Uoc_Luong, 0) = 0 AND k.Vi_Do IS NOT NULL AND k.Kinh_Do IS NOT NULL), 0) AS exact_geo
+        FROM KHACHSAN k
+        WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+          AND k.Trang_Thai IN ('active', 'reference')
+    ")->fetch(PDO::FETCH_ASSOC) ?: [];
+    $plRoomStats['public_has_rooms']  = (int)($plComp['has_rooms'] ?? 0);
+    $plRoomStats['public_miss_rooms'] = (int)($plComp['miss_rooms'] ?? 0);
+    $plRoomStats['public_exact_geo']  = (int)($plComp['exact_geo'] ?? 0);
+    $plRoomStats['public_est_geo']    = (int)($plComp['est_geo'] ?? 0);
+    $plImg = $db->query("
+        SELECT COUNT(*) AS cnt, COALESCE(SUM(Da_Xac_Minh_Thuong_Mai = 1), 0) AS comm_cnt
+        FROM QUAN_TRI_BAN_QUYEN_ANH
+    ")->fetch(PDO::FETCH_ASSOC) ?: [];
+    $plRoomStats['tracked_images'] = (int)($plImg['cnt'] ?? 0);
+    $plRoomStats['comm_images']    = (int)($plImg['comm_cnt'] ?? 0);
     $plRoomStats['categories'] = $db->query("
         SELECT COALESCE(NULLIF(Hang_Phong_Chuan, ''), 'Chưa gắn hạng') AS Cat_Name, COUNT(*) AS cnt
         FROM LOAI_PHONG GROUP BY Cat_Name ORDER BY cnt DESC LIMIT 8
@@ -548,7 +579,7 @@ $renderPhysicalEnvBadge = static function (?string $env): string {
                             <?= function_exists('admRenderStatusBadge') ? admRenderStatusBadge('data_verify', (string)($lg['Trang_Thai_Moi'] ?? 'chua_xac_minh')) : e((string)$lg['Trang_Thai_Moi']) ?>
                         </td>
                         <td style="white-space:normal;word-break:break-word"><?= e((string)($lg['Ly_Do'] ?? '')) ?></td>
-                        <td><?= e((string)($lg['Ten_Nguoi_Thuc_Hien'] ?? ($lg['Nguoi_Thuc_Hien'] !== null ? ('#' . (int)$lg['Nguoi_Thuc_Hien']) : 'Hệ thống (Migration)'))) ?></td>
+                        <td><?= e((string)($lg['Ten_Nguoi_Thuc_Hien'] ?? ($lg['Nguoi_Thuc_Hien'] !== null ? ('#' . (int)$lg['Nguoi_Thuc_Hien']) : 'Hệ thống (Đồng bộ tự động)'))) ?></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -581,8 +612,22 @@ $renderPhysicalEnvBadge = static function (?string $env): string {
                     </tbody>
                 </table>
             </div>
-            <div style="font-size:12px;color:#334155">
-                Cấu trúc giường: <strong><?= $fmtNum($plRoomStats['structured']) ?>/<?= $fmtNum($plRoomStats['total']) ?></strong> hạng phòng (<?= $fmtNum($plRoomStats['bed_rows']) ?> bản ghi <code>loai_phong_giuong</code>).
+            <div style="font-size:12px;color:#334155;line-height:1.55">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+                    <a href="<?= BASE_URL ?>admin/khach-san/?visibility=public&amp;room_filter=has_rooms" class="ha-badge ha-badge--green" style="text-decoration:none">
+                        Có hạng phòng: <strong><?= $fmtNum($plRoomStats['public_has_rooms']) ?></strong> / <?= $fmtNum($plPublicTotal) ?>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/khach-san/?visibility=public&amp;room_filter=missing_rooms" class="ha-badge ha-badge--amber" style="text-decoration:none">
+                        Chưa có hạng phòng: <strong><?= $fmtNum($plRoomStats['public_miss_rooms']) ?></strong>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/khach-san/?visibility=public&amp;coord_filter=estimated" class="ha-badge ha-badge--blue" style="text-decoration:none">
+                        Tọa độ chính xác: <strong><?= $fmtNum($plRoomStats['public_exact_geo']) ?></strong> · Ước lượng: <strong><?= $fmtNum($plRoomStats['public_est_geo']) ?></strong>
+                    </a>
+                    <a href="<?= BASE_URL ?>admin/kiem-duyet-anh/?tab=governance" class="ha-badge ha-badge--slate" style="text-decoration:none">
+                        Ảnh theo dõi (v2.3): <strong><?= $fmtNum($plRoomStats['tracked_images']) ?></strong> (TM: <?= $fmtNum($plRoomStats['comm_images']) ?>)
+                    </a>
+                </div>
+                Cấu trúc giường: <strong><?= $fmtNum($plRoomStats['structured']) ?>/<?= $fmtNum($plRoomStats['total']) ?></strong> hạng phòng (<strong><?= $fmtNum($plRoomStats['bed_rows']) ?></strong> dòng cấu hình giường chuẩn) · Doanh thu thương mại xác minh: <strong><?= $fmtMoney($canonicalRows['commercial_verified']['thuc_thu'] ?? 0) ?></strong>.
                 <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">
                     <?php foreach ($plRoomStats['categories'] as $cRow): ?>
                     <span class="ha-badge ha-badge--slate" style="font-size:10.8px"><?= e((string)$cRow['Cat_Name']) ?>: <?= $fmtNum($cRow['cnt']) ?></span>
@@ -608,7 +653,7 @@ $renderPhysicalEnvBadge = static function (?string $env): string {
                     </thead>
                     <tbody>
                         <tr>
-                            <td>Đơn thương mại đã thanh toán (<code>production</code> + <code>da_xac_minh</code>)</td>
+                            <td>Đơn thương mại đã thanh toán (môi trường thực tế, đã xác minh)</td>
                             <td style="text-align:right"><strong><?= $fmtNum($plMl['paid_rows']) ?> / <?= (int)$plMl['paid_min'] ?></strong></td>
                             <td><span class="ha-badge <?= $plMl['paid_rows'] >= $plMl['paid_min'] ? 'ha-badge--green' : 'ha-badge--amber' ?>"><?= $plMl['paid_rows'] >= $plMl['paid_min'] ? 'Đạt' : 'Chưa đủ' ?></span></td>
                         </tr>
@@ -623,7 +668,7 @@ $renderPhysicalEnvBadge = static function (?string $env): string {
                             <td><span class="ha-badge <?= $plMl['months_cnt'] >= $plMl['months_min'] ? 'ha-badge--green' : 'ha-badge--amber' ?>"><?= $plMl['months_cnt'] >= $plMl['months_min'] ? 'Đạt' : 'Chưa đủ' ?></span></td>
                         </tr>
                         <tr>
-                            <td>Nguồn giá đối tác có hồ sơ đồng ý (<code>LICH_SU_GIA_THI_TRUONG_DOI_TAC</code>)</td>
+                            <td>Nguồn giá đối tác có hồ sơ đồng ý (lịch sử giá thị trường đối tác)</td>
                             <td style="text-align:right"><strong><?= $fmtNum($plMl['imports_cnt']) ?> / <?= (int)$plMl['imports_min'] ?></strong></td>
                             <td><span class="ha-badge <?= $plMl['imports_cnt'] >= $plMl['imports_min'] ? 'ha-badge--green' : 'ha-badge--amber' ?>"><?= $plMl['imports_cnt'] >= $plMl['imports_min'] ? 'Đạt' : 'Chưa đủ' ?></span></td>
                         </tr>
@@ -632,8 +677,8 @@ $renderPhysicalEnvBadge = static function (?string $env): string {
             </div>
             <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:9px 11px;font-size:12px;color:#92400E;line-height:1.5">
                 <i class="fa-solid fa-shield-halved" style="color:#B45309"></i>
-                Trạng thái hiện tại: <strong><code><?= e($plMl['status_code']) ?></code></strong> (<code>model_ready = <?= $plMl['model_ready'] ? 'true' : 'false' ?></code>).
-                Hệ thống tuyệt đối không sinh chỉ số dự báo/RMSE giả; giá bán và thanh toán luôn lấy trực tiếp từ <code>GIA_PHONG</code>.
+                Trạng thái hiện tại: <strong><?= $plMl['model_ready'] ? 'Sẵn sàng huấn luyện' : 'Chưa đủ dữ liệu huấn luyện' ?></strong> (<code><?= e($plMl['status_code']) ?></code> · <?= $plMl['model_ready'] ? 'mô hình đã sẵn sàng' : 'mô hình chưa sẵn sàng' ?>).
+                Hệ thống tuyệt đối không sinh chỉ số dự báo/RMSE giả; giá bán và thanh toán luôn lấy trực tiếp từ bảng giá phòng hiệu lực.
             </div>
         </div>
     </section>

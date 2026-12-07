@@ -1,8 +1,8 @@
 {
-  "matrix_id": "BC176_COMMERCIAL_READINESS_MATRIX",
-  "generated_at": "2026-12-07T13:51:53+07:00",
-  "generated_by": "bc176-qa-director",
-  "baseline_git_commit": "67119cb+bc176_wave2_wave3b",
+  "matrix_id": "BC177_COMMERCIAL_READINESS_MATRIX",
+  "generated_at": "2026-12-07T17:45:00+07:00",
+  "generated_by": "bc177-qa-director",
+  "baseline_git_commit": "9600574+bc177_wave2_wave3b",
   "pre_bc173_backup_sha256": "73557bff110c79a4bf2d06bebf701b8e9ff872b8a9f0b102029b2ecd12ef10e2",
   "overall_verdicts": {
     "WORD_REQUIREMENTS_COMPLETION": {
@@ -20,12 +20,12 @@
         "NEED_OWNER_DECISION": 4,
         "FAIL": 0
       },
-      "note": "GATE 04 freshly reopened & re-verified on 2026-12-07: 133/145 (91.72%) verified/fixed (0 NOT_IMPLEMENTED, 0 IMPLEMENTED_NOT_VERIFIED, 0 FAIL); 4 honest PARTIAL (WR-SRCH-006 reduced 21->20 est coords + 41 landmarks, WR-NFR-001/002/004), 4 BLOCKED_EXTERNAL, 4 NEED_OWNER_DECISION."
+      "note": "GATE 04 freshly reopened & re-verified on 2026-12-07 (BC177): 133/145 (91.72%) verified/fixed (0 NOT_IMPLEMENTED, 0 IMPLEMENTED_NOT_VERIFIED, 0 FAIL); 4 honest PARTIAL (WR-SRCH-006 cut 20->11 est coords + W2-MAP-02/03, WR-NFR-001 +5 indexes, WR-NFR-002 W2-PRIV-01 PDPL, WR-NFR-004 W2-OPS-01), 4 BLOCKED_EXTERNAL, 4 NEED_OWNER_DECISION."
     },
     "THESIS_DEFENSE_READY": {
       "status": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS",
       "owner_acceptance": "PENDING_OWNER_REVIEW",
-      "note": "BC176 achieved 133/145 (91.72%) verified/fixed Word requirements, 28/42 Gates PASS (7 PARTIAL, 7 BLOCKED_EXTERNAL, 0 FAIL), BC176-01..28 23 PASS / 5 PARTIAL / 0 FAIL, UX-01..UX-15 13 PASS / 2 PARTIAL / 0 FAIL (mean 5.35 -> 9.51 -> 9.63/10), 374 hotels (296 public / 6 regions / 6 types / 41 landmarks), 560/563 structured beds (696 rows), AI 17/17 0.0% violations (NDCG@3=0.9371, 91/91 pytest), 102/102 strict CSP, 201/201 php -l, 66 BC176 Chrome PNGs, 22/22 Wave 3B fixes independently retested PASS, 0 DB pollution, and 0 diff on docs/thesis_final/."
+      "note": "BC177 achieved 133/145 (91.72%) verified/fixed Word requirements, 28/42 Gates PASS (7 PARTIAL, 7 BLOCKED_EXTERNAL, 0 FAIL; Section XXII 6/6 zero-stale verified), BC177-01..22 16 PASS / 6 PARTIAL / 0 FAIL, UX-01..UX-15 13 PASS / 2 PARTIAL / 0 FAIL (mean 5.35 -> 9.51 -> 9.63 -> 9.73/10; UX-05/06 reopened on 100%-real-photography standard), 100% real camera photography across 1,842 tracked assets (66 real room_library/, 374 unique covers, 4/4 real CAM_NANG_DU_LICH, 0 active non-real), 1,126 rooms (+563 official across 101/167 new hotels; 230/296 public roomed; 1,304 bed rows), 285/296 exact coords (11 est), AI 23/23 0.0% violations (544/544 real photos, NDCG@3=0.9344, 109/109 pytest), 102/102 strict CSP, 202/202 php -l, 60 BC177 Chrome PNGs + 17 contact sheets, 10/10 Wave 3B fixes independently retested PASS, 0 DB pollution, and 0 diff on docs/thesis_final/."
     },
     "TECHNICALLY_PRODUCTION_READY": {
       "status": "NOT_YET_MET",
@@ -41,7 +41,7 @@
       "partial_criteria": 1,
       "blocked_criteria": 11,
       "total_criteria": 12,
-      "summary": "Strictly BLOCKED_EXTERNAL_COMMERCIAL_SCOPE (0/12 PASS, 1/12 PARTIAL, 11/12 BLOCKED): 0 VND verified commercial GMV, 0 signed legal partner contracts (HOP_DONG_DOI_TAC=0), 0 commercial commission rules (CAU_HINH_HOA_HONG=0), VNPAY Production OFF (VNPAY_ALLOW_PRODUCTION=0) + Sandbox QueryDR 99 / public HTTPS IPN, 0/1,772 commercially licensed partner hotel photos (HTTP 422 Guard 1E re-verified live), no registered VN legal entity / MOIT Decree 52/85/PDPD/E-Invoice compliance, no domain/SSL/cloud hosting, and PENDING_OWNER_REVIEW sign-off."
+      "summary": "Strictly BLOCKED_EXTERNAL_COMMERCIAL_SCOPE (0/12 PASS, 1/12 PARTIAL, 11/12 BLOCKED): 0 VND verified commercial GMV, 0 signed legal partner contracts (HOP_DONG_DOI_TAC=0), 0 commercial commission rules (CAU_HINH_HOA_HONG=0), VNPAY Production OFF (VNPAY_ALLOW_PRODUCTION=0) + Sandbox QueryDR 99 / public HTTPS IPN, 0/1,842 commercially licensed partner hotel photos (HTTP 422 Guard 1E re-verified live despite 100% real open-license academic photography), no registered VN legal entity / MOIT Decree 52/85 / formal DPO / E-Invoice compliance (despite W2-PRIV-01 PDPL self-service code), no domain/SSL/cloud hosting, and PENDING_OWNER_REVIEW sign-off."
     }
   },
   "tracks": {
@@ -114,7 +114,7 @@
         "criterion": "CSP/XFO/XCTO/Referrer-Policy/Permissions-Policy/HSTS configured; display_errors=Off; supported non-EOL PHP & MariaDB; zero raw exception leaks",
         "status": "PARTIAL",
         "severity": "P1",
-        "current_state": "PARTIAL (CSP 102/102 CLOSED in BC175): 102/102 routable pages (100.0%) enforce strict script-src-attr 'none' + per-request 128-bit CSPRNG script-src-elem nonces ($legacyRoutes=[], 0 unsafe-inline in script directives, 0 inline on*= across PHP+JS, 0 un-nonced executable scripts, 0 runtime Chrome CSP violations), Server: Apache, X-Powered-By absent, php.ini hardened, 7/7 PHP 8.4 5-arg fputcsv, ZTS thread-safe env-loader.php, and VNPAY/bookingone_ai_ro leaks purged. HOWEVER local XAMPP still runs EOL PHP 8.0.30 & MariaDB 10.4.32, and HSTS awaits production HTTPS host.",
+        "current_state": "PARTIAL (CSP 102/102 CLOSED): 102/102 routable pages (100.0%) enforce strict script-src-attr 'none' + per-request 128-bit CSPRNG script-src-elem nonces ($legacyRoutes=[], 0 inline on*= PHP+JS, 0 un-nonced executable scripts, 0 Chrome CSP violations), 202/202 php -l (0 BOM, 7/7 PHP 8.4 5-arg fputcsv), Server: Apache, X-Powered-By absent, 0 FA6 Pro blanks across 282 icons. HOWEVER local XAMPP still runs EOL PHP 8.0.30 & MariaDB 10.4.32, and HSTS awaits production HTTPS host.",
         "exact_blockers": [
           "Upgrade target host to PHP 8.3/8.4 LTS & MariaDB 10.11/11.4 LTS",
           "Enable HSTS over valid TLS certificate on production HTTPS host"
@@ -127,7 +127,7 @@
         "criterion": "Median page latency <300ms, stable concurrency under production WSGI, native MySQL driver (no php.exe subprocess password leak), OPcache, gzip & MySQL indexes tuned",
         "status": "PARTIAL",
         "severity": "P2",
-        "current_state": "PARTIAL: MariaDB 256MB InnoDB (99.996% hit), Apache gzip ON, Waitress :5000 100-call AI benchmark p50=14.7ms / p95=22.64ms across 374 hotels / 563 rooms / 41 landmarks, 91/91 pytest PASS, 128/128 32w burst & 20/20 AB-BA 0 deadlocks. HOWEVER local dev laptop measurements do not replace a 50-200 CCU production staging soak test.",
+        "current_state": "PARTIAL: MariaDB 256MB InnoDB (99.998% hit) + 5 BC177 composite indexes (290 total; 6/6 EXPLAIN PASS), Apache gzip ON (77.0%–89.3%), Waitress :5000 100-call AI benchmark p50=24.44ms / p95=43.99ms across 374 hotels / 1,126 rooms / 1,304 beds / 41 landmarks, 109/109 pytest PASS, 128/128 32w burst & 20/20 AB-BA 0 deadlocks. HOWEVER local dev laptop measurements do not replace a 50-200 CCU production staging soak test.",
         "exact_blockers": [
           "Run 50-200 concurrent staging soak test (docs/production_readiness/08_K6_LOAD_TEST_SCRIPT.js) on target server"
         ],
@@ -149,7 +149,7 @@
         "criterion": "Lightweight /health endpoints, Admin system/AI/scheduler monitoring, centralized Security Audit Log, and structured telemetry",
         "status": "PASS",
         "severity": "INFO",
-        "current_state": "PASS: health.php (200 gzip, Server: Apache, 0 X-Powered-By, 0 secrets), Waitress /api/health & /api/price-model-status (401/200), admin/he-thong/index.php unified monitor with Email Queue & Retry Monitor, 4 Scheduled Tasks, AES-256-GCM .sql.enc / .sql.enc.sha256 / key_id=3b7036ba / Khop nguyen ven cards (DEF-BC174-SADM-01), masked EMAIL_LOG (41 sent / 9 skipped), and SECURITY_AUDIT_LOG (188 events).",
+        "current_state": "PASS: health.php (200 gzip, Server: Apache, 0 X-Powered-By, 0 secrets), Waitress :5000 /api/health (total_room_types=1,126) & /api/price-model-status (401/200), admin/he-thong/ unified monitor with Email Queue & Retry Monitor, 4 Scheduled Tasks, AES-256-GCM .sql.enc / .sql.enc.sha256 verified cards, masked EMAIL_LOG=66 (49 sent / 17 skipped, 0 failed), and SECURITY_AUDIT_LOG=280 events.",
         "exact_blockers": [],
         "owner": "Engineering / DevOps"
       },
@@ -159,7 +159,7 @@
         "criterion": "Headless non-interactive scheduled jobs, dynamic room eligibility, automated offsite encrypted backups, and tested restore runbook",
         "status": "PARTIAL",
         "severity": "P1",
-        "current_state": "PARTIAL: 4/4 Windows Scheduled Tasks freshly captured 2026-12-07T13:31:33+07:00 Ready & LastTaskResult=0, AES-256-GCM chunked daily backup ql_datphongkhachsan_20261207_030002.sql.enc (key_id=3b7036ba) verify-roundtrip bit-for-bit PASS, and 16-file docs/production_readiness/ suite delivered. HOWEVER local tasks use LogonType=Interactive, zero offsite copy exists, and zero off-host restore drill has been run.",
+        "current_state": "PARTIAL: 4/4 Windows Scheduled Tasks freshly captured 2026-12-07T17:26:06+07:00 Ready & LastTaskResult=0, AES-256-GCM chunked daily backup ql_datphongkhachsan_20261207_030002.sql.enc verify-roundtrip bit-for-bit PASS, and 16-file docs/production_readiness/ suite upgraded with W2-OPS-01 Runbook Sec 9. HOWEVER local tasks use LogonType=Interactive, zero offsite copy exists, and zero off-host restore drill has been run.",
         "exact_blockers": [
           "Switch scheduled tasks to SYSTEM/S4U non-interactive service account (or Linux systemd timers on target server)",
           "Configure encrypted offsite backup replication & execute off-host staging restore drill"
@@ -172,7 +172,7 @@
         "criterion": "App and AI DB accounts restricted to minimal schema privileges (no root/DDL/FILE/SUPER)",
         "status": "PASS",
         "severity": "INFO",
-        "current_state": "PASS: Re-verified post-BC176 idempotent migrations (79 base tables, 3 views, 102 FKs, 285 indexes): pma user dropped (0 rows), local_infile=OFF, bookingone_app (DML-only) & bookingone_ai_ro (SELECT/SHOW VIEW only, errno 1142 write rejection verified).",
+        "current_state": "PASS: Re-verified post-BC177 idempotent migrations (79 base tables, 3 views, 102 FKs, 290 distinct indexes [+5 BC177], 8 additive cols): pma user dropped (0 rows), local_infile=OFF, bookingone_app (DML-only) & bookingone_ai_ro (SELECT/SHOW VIEW only, errno 1142 write rejection verified).",
         "exact_blockers": [],
         "owner": "DevOps"
       },
@@ -212,7 +212,7 @@
         "criterion": "Zero secrets, SQL dumps, or customer PII tracked in Git or leaked in runtime logs & QA artifacts",
         "status": "PASS",
         "severity": "INFO",
-        "current_state": "PASS: 0 tracked secrets in Git, config_secrets/backup_master.key gitignored & ACL-locked, 0 VNPAY env var / DB username leaks in customer UI, and PII & Secret Hygiene Guard PASS (0 critical, 0 warnings) across ALL BC176 deliverables, docs/project_control/*, HANDOFF.md & docs/DESIGN_SYSTEM.md.",
+        "current_state": "PASS: 0 tracked secrets in Git, config_secrets/backup_master.key gitignored & ACL-locked, 0 VNPAY env var / DB username leaks in customer UI, all 4 QA account hashes restored bit-for-bit, and PII & Secret Hygiene Guard PASS (0 critical, 0 warnings) across ALL BC177 deliverables, docs/project_control/* & HANDOFF.md.",
         "exact_blockers": [],
         "owner": "Engineering"
       }
@@ -239,7 +239,7 @@
         "criterion": "Registered Vietnamese business entity (GPKD), MOIT e-commerce marketplace registration/notification (Decree 52/2013/ND-CP & Decree 85/2021/ND-CP), Decree 13/2023/ND-CP Personal Data Protection compliance, and e-invoice/tax integration",
         "status": "BLOCKED",
         "severity": "P0",
-        "current_state": "Academic thesis project with no legal business registration, no MOIT website/marketplace registration badge, no DPO/data-deletion workflow, and no commercial VAT e-invoice integration.",
+        "current_state": "Academic thesis project with W2-PRIV-01 PDPL 91/2025/QH15 personal data JSON export & erasure request code delivered in ho-so.php, but no legal business registration (GPKD), no MOIT online.gov.vn marketplace registration badge, no formal DPO/legal impact assessment, and no commercial VAT e-invoice integration.",
         "exact_blockers": [
           "Legal entity formation",
           "MOIT online.gov.vn marketplace registration",
@@ -268,7 +268,7 @@
         "criterion": "Approved VNPAY Production merchant contract, live TMN/HashSecret, public HTTPS IPN webhook + QueryDR + Refund API end-to-end verified",
         "status": "BLOCKED",
         "severity": "P0",
-        "current_state": "VNPAY_ALLOW_PRODUCTION=0 (Sandbox only); Sandbox QueryDR returned vnp_ResponseCode=99; public HTTPS IPN webhook unavailable on local XAMPP.",
+        "current_state": "VNPAY_ALLOW_PRODUCTION=0 (Sandbox only; W2-VNP-01 7/7 local HMAC-SHA512 harness verified without repeating Sandbox QueryDR 99 probes); public HTTPS IPN webhook & Production VNPAY Merchant onboarding unavailable on local XAMPP.",
         "exact_blockers": [
           "OA-16: VNPAY Production merchant onboarding",
           "G10: Public HTTPS IPN/QueryDR S2S verification"
@@ -295,7 +295,7 @@
         "criterion": "Verified partner-owned hotel/room data, live commercial pricing/inventory agreements, and 100% commercially licensed real hotel photos (zero illustrative/placeholder media)",
         "status": "BLOCKED",
         "severity": "P1",
-        "current_state": "All 1,772 disk images governed in QUAN_TRI_BAN_QUYEN_ANH & IMAGE_LICENSES.json v2.2-bc176 (0 commercial_verified, 0 LOAI_PHONG rights=1, live HTTP 422 Guard 1E re-verified, 374/374 unique hotel covers with 0 SHA/pHash collisions, 16 curated 4:3 room_library/ assets, 0 broken paths across 3,441 local refs); 276/296 public coords exact / 20 legacy estimated. Commercial partner photo contracts & OA-12/OA-14 remain BLOCKED_EXTERNAL.",
+        "current_state": "All 1,842 disk images are 100% genuine Wikimedia Commons CC/PD camera photography governed in QUAN_TRI_BAN_QUYEN_ANH & IMAGE_LICENSES.json v2.3-bc177 (0 active non-real assets, 0 commercial_verified, 0 LOAI_PHONG rights=1, live HTTP 422 Guard 1E re-verified, 374/374 unique hotel covers min dHash=11/pHash=16, 66 real room_library/, 4/4 real CAM_NANG_DU_LICH, 0 broken across 4,059 local refs); 285/296 public coords exact (11 legacy est); 1,126 rooms across 230/296 public hotels (66 honestly lacking official public room pages). Commercial partner photo contracts & OA-12/OA-14 remain BLOCKED_EXTERNAL.",
         "exact_blockers": [
           "OA-14: Commercial image licensing & real hotel media",
           "OA-12: DOITAC #39 data cleanup",
@@ -337,7 +337,7 @@
         "criterion": "Sufficient real verified commercial VND booking/price history if ML price prediction is marketed commercially (or honest disclosure that checkout uses GIA_PHONG + descriptive statistics)",
         "status": "PARTIAL",
         "severity": "P2",
-        "current_state": "VND ML price model mathematically & empirically proven CHUA_DU_DU_LIEU across 3 controlled BC174 experiments (0 verified commercial paid rows, 6 flat catalog prices); empty LICH_SU_GIA_THI_TRUONG_DOI_TAC schema provisioned; Checkout uses 100% live MySQL GIA_PHONG.",
+        "current_state": "VND ML price model mathematically & empirically proven CHUA_DU_DU_LIEU (0 verified commercial paid rows, empty LICH_SU_GIA_THI_TRUONG_DOI_TAC=0); W2-AI-01 partner price CSV dry-run validator delivered & PASS; Checkout uses 100% live MySQL GIA_PHONG.",
         "exact_blockers": [
           "G20: Sufficient lawful real commercial VND transaction data (post-launch accumulation)"
         ],
@@ -383,7 +383,7 @@
       }
     ]
   },
-  "updated_at": "2026-12-07T13:51:53+07:00",
+  "updated_at": "2026-12-07T17:45:00+07:00",
   "post_bc173_summary": {
     "ACCEPTANCE_VERDICT": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
     "THESIS_DEFENSE_READY": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS (NOT_OWNER_ACCEPTED)",
@@ -688,6 +688,118 @@
         "COMMERCIAL_GOLIVE": {
           "BLOCKED_EXTERNAL": 1
         }
+      }
+    },
+    "word_145_counts": {
+      "PASS_E2E_VERIFIED": 102,
+      "FIXED_AND_RETESTED": 31,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "IMPLEMENTED_NOT_VERIFIED": 0,
+      "NOT_IMPLEMENTED": 0,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4,
+      "FAIL": 0
+    },
+    "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI"
+  },
+  "pre_bc177_backup_sha256": "04b5877b254fb3a5a0d9ddfac115bf31ab84337024c3712b1110351eb8f3ca01",
+  "post_bc177_summary": {
+    "ACCEPTANCE_VERDICT": "ACCEPT_WITH_EXTERNAL_BLOCKERS",
+    "OWNER_ACCEPTANCE_STATUS": "PENDING_OWNER_REVIEW",
+    "WORD_REQUIREMENTS_COMPLETION": "133/145 (91.72%)",
+    "THESIS_DEFENSE_READY": "READY_WITH_DOCUMENTED_LOCAL_LIMITATIONS (PENDING_OWNER_REVIEW)",
+    "TECHNICALLY_PRODUCTION_READY": "NOT_YET_MET (12/16 PASS, 4/16 PARTIAL [TECH-02/07/08/11], 0/16 BLOCKED; 28/42 Gates PASS, 7 PARTIAL, 7 BLOCKED_EXTERNAL, 0 FAIL)",
+    "COMMERCIAL_GOLIVE_READY": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE (0/12 PASS, 1/12 PARTIAL, 11/12 BLOCKED)",
+    "BC177_22_CRITERIA_SUMMARY": {
+      "total_criteria": 22,
+      "PASS": 16,
+      "PARTIAL": 6,
+      "FAIL": 0,
+      "pass_pct": 72.73,
+      "partial_ids": [
+        "BC177-10",
+        "BC177-11",
+        "BC177-14",
+        "BC177-19",
+        "BC177-20",
+        "BC177-22"
+      ],
+      "honest_scope_note": "Zero criteria inflated: all 6 PARTIAL items (BC177-10 11 est coords, BC177-11 0/1,842 commercial photo licenses vs academic CC/PD, BC177-14 101/167 new hotels roomed / 66 honestly lacking official public room pages, BC177-19 VND ML commercial training data, BC177-20 formal 3rd-party WCAG cert & pentest, BC177-22 remaining 12 Word / 4 target-host / 11 commercial Go-Live external blockers) align 1:1 with UX-07/UX-12, GATE 03/16/18/19/24-26/28/30/34-37/42, and TECH-02/07/08/11."
+    },
+    "UX_15_SUMMARY": {
+      "PASS": 13,
+      "PARTIAL": 2,
+      "FAIL": 0,
+      "before_bc175_mean": 5.35,
+      "bc175_mean": 9.51,
+      "bc176_mean": 9.63,
+      "after_mean": 9.73,
+      "delta_vs_bc176": 0.1
+    },
+    "SOFTWARE_PROGRESS_22_GROUPS_PCT": 97.06,
+    "gates_42_counts": {
+      "total": 42,
+      "PASS": 28,
+      "PARTIAL_IMPLEMENTATION": 7,
+      "BLOCKED_EXTERNAL": 7,
+      "NEED_OWNER_DECISION": 0,
+      "FAIL": 0,
+      "pass_pct": 66.67,
+      "by_category": {
+        "WORD_REQUIREMENTS": {
+          "PASS": 4,
+          "PARTIAL_IMPLEMENTATION": 1
+        },
+        "FUNCTIONAL_E2E": {
+          "PASS": 8
+        },
+        "AI_MAP_IMG": {
+          "PASS": 3,
+          "BLOCKED_EXTERNAL": 2,
+          "PARTIAL_IMPLEMENTATION": 1
+        },
+        "BOOKING_PAYMENT": {
+          "PASS": 5,
+          "BLOCKED_EXTERNAL": 4
+        },
+        "SECURITY_PERF_OPS": {
+          "PASS": 8,
+          "PARTIAL_IMPLEMENTATION": 5
+        },
+        "COMMERCIAL_GOLIVE": {
+          "BLOCKED_EXTERNAL": 1
+        }
+      },
+      "reopened_in_bc177_count": 28,
+      "reopened_in_bc177_verdicts": {
+        "GATE 03": "PARTIAL_IMPLEMENTATION",
+        "GATE 04": "PASS",
+        "GATE 05": "PASS",
+        "GATE 06": "PASS",
+        "GATE 07": "PASS",
+        "GATE 08": "PASS",
+        "GATE 09": "PASS",
+        "GATE 11": "PASS",
+        "GATE 12": "PASS",
+        "GATE 13": "PASS",
+        "GATE 14": "PASS",
+        "GATE 15": "PASS",
+        "GATE 16": "BLOCKED_EXTERNAL",
+        "GATE 17": "PASS",
+        "GATE 18": "PARTIAL_IMPLEMENTATION",
+        "GATE 19": "BLOCKED_EXTERNAL",
+        "GATE 20": "PASS",
+        "GATE 23": "PASS",
+        "GATE 30": "PARTIAL_IMPLEMENTATION",
+        "GATE 31": "PASS",
+        "GATE 32": "PASS",
+        "GATE 33": "PASS",
+        "GATE 35": "PARTIAL_IMPLEMENTATION",
+        "GATE 36": "PARTIAL_IMPLEMENTATION",
+        "GATE 39": "PASS",
+        "GATE 40": "PASS",
+        "GATE 41": "PASS",
+        "GATE 42": "BLOCKED_EXTERNAL"
       }
     },
     "word_145_counts": {
