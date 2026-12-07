@@ -1,8 +1,8 @@
 {
   "generated_at": "2026-12-06T00:40:13+07:00",
   "report_root": "D:\\Do_An_Tot_Nghiep\\tổng hợp các thống kê báo cáo",
-  "total_files_found": 285,
-  "total_files_read": 285,
+  "total_files_found": 286,
+  "total_files_read": 286,
   "coverage_pct": 100.0,
   "exact_sha256_duplicates": 0,
   "semantic_near_duplicates_count": 9,
@@ -56,15 +56,15 @@
   "unreadable_files_count": 0,
   "unreadable_files": [],
   "image_only_pdfs_count": 0,
-  "total_pdf_pages_read": 1018,
+  "total_pdf_pages_read": 1048,
   "ext_counts": {
     ".json": 1,
     ".md": 127,
-    ".pdf": 157
+    ".pdf": 158
   },
   "bc_range": [
     1,
-    176
+    177
   ],
   "classification_counts": {
     "SUPERSEDED": 2,
@@ -75,7 +75,7 @@
     "BLOCKED_EXTERNAL": 5,
     "TEST_ONLY": 4,
     "PENDING_OWNER_DECISION": 2,
-    "COMPLETED_VERIFIED": 120,
+    "COMPLETED_VERIFIED": 121,
     "PARTIAL_OR_BLOCKED_EXTERNAL": 6,
     "SUPERSEDED_BY_LATER_REPORT": 12,
     "NEAR_DUPLICATE_EXPORT": 4,
@@ -4990,22 +4990,41 @@
       "near_duplicate_of": null,
       "read_status": "READ_FULL_TEXT",
       "era_id": "bc176_6region_multibed_imgv22_ai_combo_5ai_qa",
-      "classification": "LATEST_AUTHORITATIVE_BASELINE",
+      "classification": "COMPLETED_VERIFIED",
       "scope": "BC176 Authoritative Autonomous Swarm Checkpoint Report (PENDING_OWNER_REVIEW; ACCEPT_WITH_EXTERNAL_BLOCKERS; NOT 100% / NOT_OWNER_ACCEPTED): P1 single-bed root-cause closure across 8 layers + 12 diagnostic questions, normalized multi-bed DDL (76 -> 79 base tables: loai_giuong_chuan=7, loai_phong_giuong=696, dia_danh_du_lich=41; 98 -> 102 FKs; 261 -> 285 indexes; 560/563 structured beds, 3 bedroom-only cho_xac_minh; 6 QA rooms #605..#610 raising #1..#4 to 12 mo_ban rooms), 6-region OSM/Wikidata catalog expansion (+167 verified stays: 207 -> 374 total / 296 public across TP.HCM 48, Binh Duong 20 [#77], Vung Tau/Ho Tram 34, Ha Noi 38, Da Lat 32, Da Nang 41; all 6 canonical types incl. 9 Homestays; 46 hidden demos isolated; #236 OSM 21 -> 20 est coords; 41 landmarks & 6 mandatory queries), Image Governance v2.2 (374/374 unique covers 0 SHA & 0 dHash/pHash<=6, 16 curated 4:3 room_library/ assets, 1,772/1,772 disk/DB/manifest parity, exact 3,412 core / 3,441 local table-by-table path breakdown with 0 broken, 0 commercial_verified + live HTTP 422 Guard 1E), Deterministic AI Multi-Room Combo Solver (17/17 scenarios 0.0% hard-constraint violations, 79/79 live GIA_PHONG parity, 4-way human OTA rubric NDCG@3 0.6403 -> 0.9371 / MRR 1.000, 91/91 pytest, p50=14.70ms, VND ML honestly CHUA_DU_DU_LIEU), Multi-room Booking #716 + VNPAY Sandbox + 13-step sellability + Hotel Admin P1 HTTP 409 guard (#3/#427) + Operator Combo Finder + Admin Tong Governance v2.2, BC176-01..28 23 PASS / 5 PARTIAL / 0 FAIL, UX-01..15 13/2/0 (5.35 -> 9.51 -> 9.63/10, OBS-BC175-DIR-01/02 closed), 42 Gates 28/7/7/0 (24 reopened), 133/145 (91.72%) Word MASTER==TRACE, 97.06% 22-subsystem progress (0 group at 100%), Section XXVIII 10/10 reconciled, 102/102 strict CSP, 201/201 php -l, 4/4 live 2026-12-07 schedulers & AES-256-GCM round-trip PASS, 66 BC176 Chrome PNGs (34 fitz-verified unique images embedded in 28-page PDF: 8 exact same-viewport BEFORE/AFTER pairs + 14 Net-New/4-Portal Showcase + 4 room_library/), 22/22 Wave 3B retest PASS, PII Guard PASS (0/0), docs/thesis_final/ PAUSED 0 diff.",
       "git_commits": [
         "155af39"
       ]
+    },
+    {
+      "filename": "177_Autonomous_Swarm_Thay_Anh_Do_Hoa_Bang_Anh_Chup_That_Hoan_Thien_Du_Lieu_Phong_Khach_San_AI_Va_Nghiem_Thu_BookingOne.pdf",
+      "rel_path": "177_Autonomous_Swarm_Thay_Anh_Do_Hoa_Bang_Anh_Chup_That_Hoan_Thien_Du_Lieu_Phong_Khach_San_AI_Va_Nghiem_Thu_BookingOne.pdf",
+      "bc_number": 177,
+      "ext": ".pdf",
+      "bytes": 3605421,
+      "mtime": "2026-12-07T18:06:43+07:00",
+      "pages": 30,
+      "sha256": "f46a05b4a8928363e1121396b18b61312efc3a8ff14fa0b1cc60375346d89d44",
+      "exact_duplicate_of": null,
+      "near_duplicate_of": null,
+      "read_status": "READ_FULL_TEXT",
+      "era_id": "bc177_real_photography_room_catalog_honest_ai_5ai_qa",
+      "classification": "LATEST_AUTHORITATIVE_BASELINE",
+      "scope": "BC177 Authoritative Autonomous Swarm Checkpoint Report (PENDING_OWNER_REVIEW; ACCEPT_WITH_EXTERNAL_BLOCKERS; NOT 100% / NOT_OWNER_ACCEPTED): 100% real camera photography replacing all BC176 Pillow 2D drawings, AI/CGI renders, wireframes, inline SVG & regional landscape covers (pre-BC177 read-only backup SHA-256 04b5877b...; forensic audit of 1,772+1 assets; 266 new Wikimedia Commons CC0/PD/CC-BY/CC-BY-SA real photos installed [66 room_library/ across 16 groups + 199 bc177_* hotel covers + 1 real Homestay tile] + 4/4 real CAM_NANG_DU_LICH; 180 cartoons/landscapes/placeholders permanently retired; 1,842/1,842 disk==DB==IMAGE_LICENSES.json v2.3-bc177 parity, 0 NULL Phan_Loai_Phap_Y, 0 active non-real, 374/374 unique covers min dHash=11/pHash=16, 4,059/4,059 local DB refs 0 broken, 0/1,842 commercial_verified + live HTTP 422 Guard 1E), Official Real Room Catalog Expansion (+563 verified official rooms #613..#1175 across 101/167 new hotels -> 1,126 total LOAI_PHONG, 129 -> 230 roomed public hotels, 66 honestly lacking official public room pages, 696 -> 1,304 loai_phong_giuong, 57 official VND Gia_Tham_Khao_VND, 44 legacy verified official fixes, 20 -> 11 est coords = 285/296 [96.28%] exact, 0 fake prices/stock/auto-open), Honest AI Evaluation (23/23 six-region scenarios 0.0% violations, 544/544 real AI photos, 79/79 live GIA_PHONG parity, 0 tham_khao bookable leaks, transparently labeled domain_rule_specification_benchmark [agent_authored] NOT external human annotators, NDCG@3=0.9344 / MRR=1.000, 109/109 pytest, p50=24.44ms, VND ML strictly CHUA_DU_DU_LIEU + W2-AI-01 dry-run), 10 Safe Local Word Upgrades (W2-MAP/PRIV Law 91/SUP/PMS 2D/PERF +5 indexes/VNP HMAC 7/7/OPS Runbook Sec 9), 5-AI Independent Acceptance & 10/10 Wave 3B Retest Closure (60 Chrome PNGs + 17 contact sheets; BC177-01..22 16 PASS / 6 PARTIAL / 0 FAIL; UX-01..15 13/2/0 [5.35 -> 9.51 -> 9.63 -> 9.73/10, UX-05/06 reopened]; 42 Gates 28/7/7/0 [28 reopened, Section XXII 6/6 zero-stale PASS, 42/42 bc177-qa-director]; 133/145 [91.72%] Word MASTER==TRACE; 97.06% 22-subsystem progress [0 group at 100%]; 102/102 strict CSP, 202/202 php -l, 4/4 live 2026-12-07 schedulers & AES-256-GCM round-trip PASS; 30-page PDF with 42/42 fitz-verified unique embedded images; PII Guard PASS 0/0; docs/thesis_final/ PAUSED 0 diff).",
+      "git_commits": [
+        "304df78"
+      ]
     }
   ],
-  "updated_at": "2026-12-07T14:11:11+07:00",
-  "last_bc_checked": "BC176",
+  "updated_at": "2026-12-07T18:07:42+07:00",
+  "last_bc_checked": "BC177",
   "incremental_check_bc171": {
     "unchanged_before_bc170": 278,
     "new_added": 1,
     "total_read": 279,
     "new_file": "170_Autonomous_Swarm_Hoan_Thien_Va_Nghiem_Thu_Dong_Vai_Toan_Bo_BookingOne.pdf"
   },
-  "disk_total_reports": 285,
+  "disk_total_reports": 286,
   "bc172_added_reports": [
     "170_Autonomous_Swarm_Hoan_Thien_San_Pham_Nghiem_Thu_Thuc_Te_4_Vai_Tro_Va_VNPAY_Sandbox_BookingOne.pdf",
     "171_Autonomous_Swarm_Khep_Kin_VNPAY_Hoan_Thien_AI_Giao_Dien_Va_Nghiem_Thu_Toan_Dien_BookingOne.pdf"
@@ -5029,5 +5048,9 @@
   "bc176_added_reports": [
     "176_Autonomous_Swarm_Mo_Rong_Khach_San_Chuan_Hoa_Loai_Phong_Giuong_Suc_Chua_Hinh_Anh_AI_Va_Tong_Nghiem_Thu_BookingOne.pdf"
   ],
-  "note_bc176": "Published and indexed sole BC176 authoritative PDF report (28 pages, 3419933 bytes, 34 fitz-verified unique embedded images [8 strict 1:1 same-viewport BEFORE/AFTER pairs + 14 Net-New/4-Portal Showcase + 4 room_library/], SHA-256 0826b157c3d122aa..., PII Guard PASS 0/0, visual QA PASS) with all aggregate counts recomputed programmatically from files[] (285/285 on disk)."
+  "note_bc176": "Published and indexed sole BC176 authoritative PDF report (28 pages, 3419933 bytes, 34 fitz-verified unique embedded images [8 strict 1:1 same-viewport BEFORE/AFTER pairs + 14 Net-New/4-Portal Showcase + 4 room_library/], SHA-256 0826b157c3d122aa..., PII Guard PASS 0/0, visual QA PASS) with all aggregate counts recomputed programmatically from files[] (285/285 on disk).",
+  "bc177_added_reports": [
+    "177_Autonomous_Swarm_Thay_Anh_Do_Hoa_Bang_Anh_Chup_That_Hoan_Thien_Du_Lieu_Phong_Khach_San_AI_Va_Nghiem_Thu_BookingOne.pdf"
+  ],
+  "note_bc177": "Published and indexed sole BC177 authoritative PDF report (30 pages, 3605421 bytes [3.44 MB], 42/42 fitz-verified unique embedded images [5 direct Graphic->Real-Photo pairs + 2 contact sheets + 8 strict 1:1 same-viewport BEFORE/AFTER pairs + 14 Net-New/3-Portal Showcase], SHA-256 f46a05b4a8928363..., FEATURE_SHA 304df78, PII Guard PASS 0/0, visual QA PASS) with all aggregate counts recomputed programmatically from files[] (286/286 on disk)."
 }
