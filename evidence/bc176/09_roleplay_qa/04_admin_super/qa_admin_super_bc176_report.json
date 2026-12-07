@@ -1,0 +1,595 @@
+{
+  "meta": {
+    "agent": "bc176-qa-admin-super",
+    "qa_role": "Independent QA Agent #4 of 5 — Admin Tổng (Super Admin + GATE 09 Transactional E2E)",
+    "milestone": "BC176",
+    "qa_account_id": 614,
+    "other_accounts_untouched": [613, 1065, 1066],
+    "base_url": "http://localhost/BookingOne/",
+    "sole_database": "ql_datphongkhachsan",
+    "executed_at_local": "2026-12-07 12:38:43+07:00",
+    "browser_engine": "Google Chrome Headless (Selenium 4.32.0 + CDP)",
+    "product_code_edited_by_qa": false,
+    "contains_pii_or_secrets": false,
+    "evidence_dir": "BookingOne/evidence/bc176/09_roleplay_qa/04_admin_super/"
+  },
+  "executive_verdict": {
+    "overall_acceptance": "PASS_WITH_DEFECTS_TO_FIX",
+    "gate_09_transactional_verdict": "PASS",
+    "p0_critical_defects": 0,
+    "p1_high_defects": 1,
+    "p2_medium_defects": 4,
+    "p3_low_defects": 3,
+    "total_defects": 8,
+    "defect_ids": [
+      "DEF-SADM-BC176-01",
+      "DEF-SADM-BC176-02",
+      "DEF-SADM-BC176-03",
+      "DEF-SADM-BC176-04",
+      "DEF-SADM-BC176-05",
+      "DEF-SADM-BC176-06",
+      "DEF-SADM-BC176-07",
+      "DEF-SADM-BC176-08"
+    ],
+    "screenshots_captured_and_visually_inspected": 9,
+    "csp_runtime_violations_total": 0,
+    "csp_script_src_attr_none_routes": "8/8",
+    "csp_distinct_per_request_nonces": 8,
+    "inline_on_attrs_total": 0,
+    "unnonced_inline_scripts_total": 0,
+    "fa6_blank_icons_total": 0,
+    "fa6_icons_checked_total": 579,
+    "unlabeled_visible_controls_total": 0,
+    "js_errors_total": 0,
+    "severe_console_errors_total": 0,
+    "broken_visible_images_total": 0,
+    "obs_bc175_dir_02_closed": true,
+    "post_csrf_logout_verdict": "PASS",
+    "account_614_hash_restored_bit_for_bit": true
+  },
+  "account_safety_and_db_invariants": {
+    "account_614_restore": {
+      "account_id": 614,
+      "role": "admin",
+      "original_hash_sha256": "7c3c92af61b390cc8ef164dbe0e425b28b6f1a705d539ae654666b7ace3cbfb0",
+      "restored_hash_sha256": "7c3c92af61b390cc8ef164dbe0e425b28b6f1a705d539ae654666b7ace3cbfb0",
+      "original_hash_len": 60,
+      "restored_hash_len": 60,
+      "bit_for_bit_match": true,
+      "sha256_match": true,
+      "accounts_613_1065_1066_untouched": true
+    },
+    "post_qa_db_invariants": {
+      "hotels_total": 374,
+      "hotels_active_public": 4,
+      "hotels_reference_public": 292,
+      "hotels_public_total": 296,
+      "hotels_hidden_active_demo": 46,
+      "hotels_pending": 5,
+      "hotels_inactive": 6,
+      "hotel_355_trang_thai": "reference",
+      "auto_opened_reference_hotels": 0,
+      "governance_total_rows": 1772,
+      "commercial_verified_images": 0,
+      "shared_library_valid_rows": 16,
+      "room_rights_flagged_count": 0,
+      "loyalty_active_tiers": 0,
+      "loyalty_total_tiers": 4,
+      "commercial_verified_bookings": 0,
+      "ton_phong_immutable_raw_db_bare_slp_rows_preserved": 203
+    }
+  },
+  "scenario_1_khach_san_6regions_sellability_provenance": {
+    "route": "admin/khach-san/index.php",
+    "verdict": "PASS_WITH_MINOR_OVERFLOW_AND_UX_NOTE",
+    "screenshots": [
+      "01_sadm_khach_san_6regions_1440.png",
+      "02_sadm_khach_san_mobile_390.png",
+      "01b_sadm_khach_san_355_checklist_1440.png"
+    ],
+    "six_priority_regions_public_counts": {
+      "Bình Dương": {
+        "expected": 20,
+        "observed": 20,
+        "exact_match": true,
+        "page1_rows": 15,
+        "osm_or_wikidata_badges_on_page1": 15,
+        "sellability_13b_badges_on_page1": 15,
+        "hidden_badges_on_page1": 0
+      },
+      "TP. Hồ Chí Minh": {
+        "expected": 48,
+        "observed": 48,
+        "exact_match": true,
+        "page1_rows": 15,
+        "internal_operational_badges_on_page1": 2,
+        "sellability_13b_badges_on_page1": 15,
+        "hidden_badges_on_page1": 0
+      },
+      "Đà Lạt": {
+        "expected": 32,
+        "observed": 32,
+        "exact_match": true,
+        "page1_rows": 15,
+        "osm_or_wikidata_badges_on_page1": 12,
+        "sellability_13b_badges_on_page1": 15,
+        "hidden_badges_on_page1": 0
+      },
+      "Đà Nẵng": {
+        "expected": 41,
+        "observed": 41,
+        "exact_match": true,
+        "page1_rows": 15,
+        "internal_operational_badges_on_page1": 1,
+        "osm_or_wikidata_badges_on_page1": 5,
+        "sellability_13b_badges_on_page1": 15,
+        "hidden_badges_on_page1": 0
+      },
+      "Vũng Tàu": {
+        "expected": 34,
+        "observed": 34,
+        "exact_match": true,
+        "page1_rows": 15,
+        "osm_or_wikidata_badges_on_page1": 11,
+        "sellability_13b_badges_on_page1": 15,
+        "hidden_badges_on_page1": 0
+      },
+      "Hà Nội": {
+        "expected": 38,
+        "observed": 38,
+        "exact_match": true,
+        "page1_rows": 15,
+        "internal_operational_badges_on_page1": 1,
+        "osm_or_wikidata_badges_on_page1": 10,
+        "sellability_13b_badges_on_page1": 15,
+        "hidden_badges_on_page1": 0
+      }
+    },
+    "hidden_demo_isolation": {
+      "scope_historical_demo_count": 46,
+      "checklist_badges_shown_on_hidden_demos": 0,
+      "hidden_badge_on_all_visible_rows": true,
+      "kpi_strip_summary": {
+        "operational_active": 4,
+        "reference": 313,
+        "pending": 5,
+        "historical_demo": 46,
+        "inactive": 6,
+        "total": 374
+      }
+    },
+    "sellability_13_step_checklist_verification": {
+      "hotel_355_sunrise_central": {
+        "status": "reference",
+        "passed_steps": "1/13",
+        "hard_blockers": 10,
+        "warnings": 2,
+        "osm_provenance_rendered": "node/4214941891",
+        "no_auto_open_badge_rendered": true,
+        "visually_verified_all_13_cards": true,
+        "db_status_unchanged_reference": true
+      },
+      "hotel_1_saigon_central": {
+        "internal_operational_badge_rendered": true,
+        "passed_steps": "11/13",
+        "no_auto_open_badge_rendered": true
+      },
+      "hotel_5_hidden_demo": {
+        "hidden_demo_quarantine_banner_rendered": true,
+        "excluded_from_13_step_details": true
+      }
+    },
+    "responsive_overflow": {
+      "directory_default_1440_768_390_px": [0, 0, 0],
+      "directory_binh_duong_1440_768_390_px": [0, 0, 0],
+      "detail_hotel_355_1440_768_390_px": [0, 5, 147]
+    }
+  },
+  "scenario_2_kiem_duyet_anh_v22_and_gate_09": {
+    "route": "admin/kiem-duyet-anh/index.php",
+    "gate_09_live_post_verdict": "PASS",
+    "ui_rendering_verdict": "FAIL_DISPLAY_BUGS_DEF_01_02_04",
+    "screenshots": [
+      "03_sadm_kiem_duyet_anh_v22_1440.png"
+    ],
+    "db_and_helper_truth": {
+      "policy_version": "2.2-bc176",
+      "total_tracked_images": 1772,
+      "commercial_verified_count": 0,
+      "room_rights_flagged_count": 0,
+      "shared_room_library_assets_count": 16,
+      "shared_library_valid_rows": 16,
+      "public_cross_hotel_dup_violation_groups": 0,
+      "cover_uniqueness_audit_fn": {
+        "total_hotels_audited": 374,
+        "sha256_duplicate_groups": 0,
+        "dhash_near_dup_pairs": 0,
+        "phash_near_dup_pairs": 0,
+        "combined_near_dup_pairs": 0,
+        "is_clean": true
+      }
+    },
+    "live_ui_rendered_checks": {
+      "total_tracked_displayed": "1,772",
+      "commercial_verified_displayed": "0",
+      "room_rights_flagged_displayed": "0",
+      "shared_library_valid_displayed": "16 tệp hợp lệ / 16 bản ghi",
+      "public_dup_violation_groups_displayed": "0 nhóm",
+      "shared_library_filter_rows": 16,
+      "shared_library_disabled_guard_1e_buttons": 16,
+      "shared_library_thumbnails_loaded": "16/16 (0 broken)",
+      "cover_audit_count_displayed_in_3_ui_spots": "0 KS (BUG DEF-SADM-BC176-01: should be 374 KS)",
+      "shared_library_hotel_count_displayed_on_16_cards": "0 KS on all 16 cards (BUG DEF-SADM-BC176-02: reads Hotel_Count instead of Hotel_Ref_Count)",
+      "responsive_overflow_1440_768_390_px": [0, 0, 119]
+    },
+    "gate_09_live_same_origin_authenticated_post_probes": {
+      "probe_1_shared_room_illustration": {
+        "action": "mark_commercial_verified",
+        "ma_ban_quyen": 1772,
+        "path": "assets/images/room_library/family_room.jpg",
+        "role": "shared_room_illustration",
+        "expected_http_status": 422,
+        "observed_http_status": 422,
+        "guard_1e_message_verified": true,
+        "security_audit_log_id": 269,
+        "security_audit_event": "IMAGE_COMMERCIAL_PROMOTION_BLOCKED",
+        "db_commercial_verified_after": 0,
+        "verdict": "PASS"
+      },
+      "probe_2_illustrative_hotel_cover": {
+        "action": "mark_commercial_verified",
+        "ma_ban_quyen": 126,
+        "path": "assets/images/hotels/hotel_01/cover.jpg",
+        "role": "illustrative_hotel_cover",
+        "expected_http_status": 422,
+        "observed_http_status": 422,
+        "guard_1e_message_verified": true,
+        "security_audit_log_id": 270,
+        "security_audit_event": "IMAGE_COMMERCIAL_PROMOTION_BLOCKED",
+        "db_commercial_verified_after": 0,
+        "verdict": "PASS"
+      },
+      "probe_3_invalid_csrf": {
+        "action": "mark_commercial_verified",
+        "csrf_token": "invalid_csrf_token_qa_bc176_probe",
+        "expected_http_status": 403,
+        "observed_http_status": 403,
+        "error_message": "Mã bảo mật CSRF không hợp lệ.",
+        "verdict": "PASS"
+      },
+      "probe_4_approve_room_image_rights_lp1": {
+        "action": "approve_room_image_rights",
+        "ma_loai_phong": 1,
+        "expected_http_status": 422,
+        "observed_http_status": 422,
+        "guard_1e_message_verified": true,
+        "security_audit_log_id": 271,
+        "security_audit_event": "IMAGE_COMMERCIAL_PROMOTION_BLOCKED",
+        "db_room_rights_flagged_after": 0,
+        "verdict": "PASS"
+      }
+    }
+  },
+  "scenario_3_dashboard_phan_loai_ton_phong_loyalty": {
+    "admin_index_dashboard": {
+      "route": "admin/index.php",
+      "screenshots": [
+        "04_sadm_dashboard_catalog_1440.png",
+        "08_sadm_dashboard_mobile_390.png"
+      ],
+      "calm_4_card_executive_kpis": true,
+      "commercial_verified_0_vnd_honestly_shown": true,
+      "chart_admSystemTrendChart_rendered": true,
+      "public_296_regional_distribution_exact": {
+        "TP. Hồ Chí Minh": 48,
+        "Đà Nẵng": 41,
+        "Hà Nội": 38,
+        "Vũng Tàu": 34,
+        "Đà Lạt": 32,
+        "Bình Dương": 20,
+        "Các khu vực khác": 83,
+        "sum": 296
+      },
+      "bed_room_breakdown_rendered": "560/563 hạng phòng (696 dòng loai_phong_giuong); Deluxe: 148, Suite: 119, Twin: 93, Standard: 61, Family Suite: 47, Triple: 28",
+      "honest_ml_vnd_readiness": {
+        "status_code": "CHUA_DU_DU_LIEU",
+        "paid_rows": "0/200",
+        "hotels": "0/20",
+        "months": "0/12",
+        "consented_partner_imports": "0/10"
+      },
+      "alert_center_issue": "False-positive duplicate room photo alert for LP #6, #606, #608, #609, #610 (all valid room_library/ shared assets — see DEF-SADM-BC176-03)",
+      "responsive_overflow_1440_768_390_px": [0, 0, 0],
+      "verdict": "PASS_WITH_DEF_03"
+    },
+    "phan_loai_du_lieu": {
+      "route": "admin/dashboard/phan-loai-du-lieu.php",
+      "screenshots": [
+        "05_sadm_phan_loai_ml_1440.png"
+      ],
+      "disjoint_6_scope_reconciliation": "0 + 18 + 4 + 116 = 138/138 exact match",
+      "public_296_regional_distribution_exact": true,
+      "bed_room_breakdown_rendered": true,
+      "honest_ml_vnd_readiness": {
+        "status_code": "CHUA_DU_DU_LIEU",
+        "paid_rows": "0/200",
+        "hotels": "0/20",
+        "months": "0/12",
+        "consented_partner_imports": "0/10"
+      },
+      "responsive_overflow_1440_768_390_px": [0, 0, 0],
+      "verdict": "PASS"
+    },
+    "ton_phong_obs_bc175_dir_02": {
+      "route": "admin/ton-phong/?room_type_id=1",
+      "screenshots": [
+        "06_sadm_ton_phong_history_1440.png"
+      ],
+      "history_section_rendered": true,
+      "history_rows_displayed": 15,
+      "bare_So_Luong_Phong_in_rendered_history": 0,
+      "bare_So_Luong_Phong_in_entire_visible_page": 0,
+      "localized_vietnamese_phrase_occurrences": 11,
+      "immutable_db_rows_preserved_untouched": 203,
+      "responsive_overflow_1440_768_390_px": [0, 0, 0],
+      "obs_bc175_dir_02_status": "CLOSED_VERIFIED",
+      "verdict": "PASS"
+    },
+    "cau_hinh_thanh_vien": {
+      "route": "admin/cau-hinh-thanh-vien/",
+      "screenshots": [
+        "07_sadm_cau_hinh_thanh_vien_1440.png"
+      ],
+      "tier_cards_count": 4,
+      "balanced_2x2_grid_at_1440": true,
+      "active_tiers": "0/4",
+      "checked_checkboxes": "0/12",
+      "responsive_overflow_1440_768_390_px": [0, 0, 0],
+      "verdict": "PASS"
+    }
+  },
+  "cross_cutting_security_a11y_and_logout": {
+    "routes_audited_count": 8,
+    "all_http_200": true,
+    "all_csp_script_src_attr_none": true,
+    "distinct_csp_nonces_count": 8,
+    "csp_runtime_violations": 0,
+    "inline_on_event_handlers": 0,
+    "unnonced_inline_scripts": 0,
+    "fa6_icons_checked": 579,
+    "fa6_blank_icons": 0,
+    "unlabeled_visible_controls": 0,
+    "js_runtime_errors": 0,
+    "severe_console_errors": 0,
+    "broken_visible_images": 0,
+    "logout_flow": {
+      "endpoint": "admin/dang-xuat.php",
+      "method": "POST",
+      "csrf_token_present": true,
+      "redirected_to_login": true,
+      "post_logout_admin_access_blocked_and_redirected": true,
+      "verdict": "PASS"
+    },
+    "per_route_summary": [
+      {
+        "route": "admin/khach-san/",
+        "http": 200,
+        "csp_attr_none": true,
+        "fa_checked": 73,
+        "fa_blank": 0,
+        "unlabeled": 0,
+        "js_err": 0,
+        "overflow_1440_768_390": [0, 0, 0]
+      },
+      {
+        "route": "admin/khach-san/?scope=all&visibility=public&region=Bình+Dương",
+        "http": 200,
+        "csp_attr_none": true,
+        "fa_checked": 140,
+        "fa_blank": 0,
+        "unlabeled": 0,
+        "js_err": 0,
+        "overflow_1440_768_390": [0, 0, 0]
+      },
+      {
+        "route": "admin/khach-san/?ma_khach_san=355",
+        "http": 200,
+        "csp_attr_none": true,
+        "fa_checked": 79,
+        "fa_blank": 0,
+        "unlabeled": 0,
+        "js_err": 0,
+        "overflow_1440_768_390": [0, 5, 147]
+      },
+      {
+        "route": "admin/kiem-duyet-anh/",
+        "http": 200,
+        "csp_attr_none": true,
+        "fa_checked": 72,
+        "fa_blank": 0,
+        "unlabeled": 0,
+        "js_err": 0,
+        "overflow_1440_768_390": [0, 0, 119]
+      },
+      {
+        "route": "admin/index.php",
+        "http": 200,
+        "csp_attr_none": true,
+        "fa_checked": 102,
+        "fa_blank": 0,
+        "unlabeled": 0,
+        "js_err": 0,
+        "overflow_1440_768_390": [0, 0, 0]
+      },
+      {
+        "route": "admin/dashboard/phan-loai-du-lieu.php",
+        "http": 200,
+        "csp_attr_none": true,
+        "fa_checked": 46,
+        "fa_blank": 0,
+        "unlabeled": 0,
+        "js_err": 0,
+        "overflow_1440_768_390": [0, 0, 0]
+      },
+      {
+        "route": "admin/ton-phong/?room_type_id=1",
+        "http": 200,
+        "csp_attr_none": true,
+        "fa_checked": 49,
+        "fa_blank": 0,
+        "unlabeled": 0,
+        "js_err": 0,
+        "overflow_1440_768_390": [0, 0, 0]
+      },
+      {
+        "route": "admin/cau-hinh-thanh-vien/",
+        "http": 200,
+        "csp_attr_none": true,
+        "fa_checked": 51,
+        "fa_blank": 0,
+        "unlabeled": 0,
+        "js_err": 0,
+        "overflow_1440_768_390": [0, 0, 0]
+      }
+    ]
+  },
+  "defects": [
+    {
+      "id": "DEF-SADM-BC176-01",
+      "severity": "P1",
+      "route": "admin/kiem-duyet-anh/index.php",
+      "title": "Cover Uniqueness Audit renders '0 KS' (instead of '374 KS') in 3 UI locations and reads missing key 'perceptual_near_dup_pairs' (false-negative blind spot)",
+      "evidence": "03_sadm_kiem_duyet_anh_v22_1440.png shows: Hero 'kiểm định độc nhất ảnh bìa 0 khách sạn', KPI Card #3 sub 'Kiểm định 0 KS', and Policy v2.2 green badge 'Ảnh bìa 0 KS: 0 SHA-256 trùng · 0 pHash/dHash ≤ 6'.",
+      "root_cause": "boGetImageGovernanceSummary() in includes/image-governance-functions.php (L940-949) builds $summary['cover_audit'] with keys 'total_covers_audited' / 'total_hotels' and 'combined_near_dup_pairs', dropping the alias keys 'total_hotels_audited' and 'perceptual_near_dup_pairs' returned by boGetHotelCoverUniquenessAudit(). admin/kiem-duyet-anh/index.php (L247, L361, L436, L443, L584) uses $govSummary['cover_audit'] and reads 'total_hotels_audited' and 'perceptual_near_dup_pairs' with ?? 0 fallback.",
+      "recommended_fix": "Preserve 'total_hotels_audited' => (int)$coverAudit['total_covers_audited'] and 'perceptual_near_dup_pairs' => (int)$coverAudit['combined_near_dup_pairs'] in boGetImageGovernanceSummary(), and read with fallback in admin/kiem-duyet-anh/index.php."
+    },
+    {
+      "id": "DEF-SADM-BC176-02",
+      "severity": "P2",
+      "route": "admin/kiem-duyet-anh/index.php",
+      "title": "All 16 Shared Room Library cards display '0 KS' despite multi-hotel room usage (key mismatch Hotel_Count vs Hotel_Ref_Count)",
+      "evidence": "03_sadm_kiem_duyet_anh_v22_1440.png shows e.g. 'king_room.jpg: 43 ảnh phòng · 0 KS' (DB reality: 16 KS), 'twin_room.jpg: 9 ảnh phòng · 0 KS' (DB reality: 8 KS), 'villa.jpg: 11 ảnh phòng · 0 KS' (DB reality: 6 KS).",
+      "root_cause": "boGetSharedRoomLibraryUsageSummary() in includes/image-governance-functions.php (L233) aliases COUNT(DISTINCT lp.Ma_Khach_San) AS Hotel_Ref_Count, while admin/kiem-duyet-anh/index.php (L612) reads $libItem['Hotel_Count'] ?? 0.",
+      "recommended_fix": "Use $libItem['Hotel_Ref_Count'] ?? ($libItem['Hotel_Count'] ?? 0) in admin/kiem-duyet-anh/index.php L612."
+    },
+    {
+      "id": "DEF-SADM-BC176-03",
+      "severity": "P2",
+      "route": "admin/index.php",
+      "title": "False-positive duplicate room photo alert in Executive Alert Center contradicts Governance v2.2 ('thu_vien_dung_chung_hop_le')",
+      "evidence": "04_sadm_dashboard_catalog_1440.png & 08_sadm_dashboard_mobile_390.png show operational alert 'Có 5 hạng phòng đang mở bán dùng chung tệp ảnh đại diện trùng lặp (2 nhóm trùng): LP #6, #606, #608, #609, #610'. DB confirms all 5 primary photos are assets/images/room_library/triple_room.jpg and family_suite.jpg tagged Vai_Tro_Anh='shared_room_illustration' & Trang_Thai_Trung_Lap='thu_vien_dung_chung_hop_le'.",
+      "root_cause": "_admAlertsDetectDuplicateRoomPhotos() in includes/admin-alerts-functions.php (L566-584, L1828-1848) hashes ANH_LOAI_PHONG primary photos without joining QUAN_TRI_BAN_QUYEN_ANH to exclude Governance v2.2 valid shared room library assets (thu_vien_dung_chung_hop_le / Cho_Phep_Tai_Su_Dung_Lien_KS=1).",
+      "recommended_fix": "Exclude assets with Trang_Thai_Trung_Lap='thu_vien_dung_chung_hop_le', Cho_Phep_Tai_Su_Dung_Lien_KS=1, or Vai_Tro_Anh IN ('shared_room_illustration','shared_bed_illustration') in _admAlertsDetectDuplicateRoomPhotos() so Dashboard Alert Center matches Governance v2.2."
+    },
+    {
+      "id": "DEF-SADM-BC176-04",
+      "severity": "P2",
+      "route": "admin/kiem-duyet-anh/index.php",
+      "title": "119px horizontal overflow at 390×844 mobile viewport",
+      "evidence": "Live Chrome 390×844 audit measured scrollWidth=509 (overflow_px=119); culprit element is span.ha-badge.ha-badge--cyan ('thu_vien_dung_chung_hop_le · GUARD 1E (422)') inside #policyV22AuditSection details > summary (width=259, right=509).",
+      "root_cause": "Flex summary row lacks flex-wrap:wrap and badge uses white-space:nowrap without shrinking/wrapping on 390px screens.",
+      "recommended_fix": "Add flex-wrap:wrap to #policyV22AuditSection details > summary and allow badge text wrapping / max-width:100% on mobile."
+    },
+    {
+      "id": "DEF-SADM-BC176-05",
+      "severity": "P2",
+      "route": "admin/khach-san/?ma_khach_san=355",
+      "title": "Horizontal overflow on Hotel Detail workspace at 768×1024 (5px) and 390×844 (147px)",
+      "evidence": "Live Chrome audit on admin/khach-san/?ma_khach_san=355 measured overflow_px=5 at 768×1024 (#admCtrDen right=773) and overflow_px=147 at 390×844 (scrollWidth=537; partner contract form inputs #admCtrSoHD, #admCtrPtxn, #admCtrTu, #admCtrDen).",
+      "root_cause": "Partner contract form grid inside Hotel Detail workspace lacks minmax(0,1fr) / responsive single-column collapse below 768px.",
+      "recommended_fix": "Ensure partner contract form grid uses repeat(auto-fit, minmax(min(100%, 220px), 1fr)) and min-width:0 on children/inputs."
+    },
+    {
+      "id": "DEF-SADM-BC176-06",
+      "severity": "P3",
+      "route": "admin/khach-san/index.php",
+      "title": "Selecting region 'Bình Dương' from default directory view yields 0 results because hidden input locks scope=operational",
+      "evidence": "Submitting #ksFilterRegion='Bình Dương' on default admin/khach-san/ sends ?scope=operational&region=Bình+Dương -> 'Danh sách Cơ sở Lưu trú · Vận hành hiện tại (0 kết quả)'.",
+      "root_cause": "Line 1192 embeds <input type=\"hidden\" name=\"scope\" value=\"operational\">, bypassing L957's intended auto-widen ($hasExplicitSubFilter ? 'all' : 'operational') whenever a user filters directly on initial load.",
+      "recommended_fix": "Omit the hidden scope input when scope was not explicitly chosen via query string (or auto-widen to 'all' when region/status/q is non-empty and scope=='operational' yields 0)."
+    },
+    {
+      "id": "DEF-SADM-BC176-07",
+      "severity": "P3",
+      "route": "admin/index.php, admin/dashboard/phan-loai-du-lieu.php, admin/khach-san/?ma_khach_san=355",
+      "title": "Minor raw DB table/column identifiers still visible in Admin Tổng UI copy",
+      "evidence": "Observed 'loai_phong_giuong', 'production + da_xac_minh', 'LICH_SU_GIA_THI_TRUONG_DOI_TAC', 'GIA_PHONG', 'model_ready = false' in 04_sadm_dashboard_catalog_1440.png & 05_sadm_phan_loai_ml_1440.png; and 'LOAI_PHONG', 'GIA_PHONG', 'PHONG_TON', 'CHINHSACH_KHACHSAN', 'DOITAC' in 01b_sadm_khach_san_355_checklist_1440.png.",
+      "root_cause": "Technical schema names included directly in Vietnamese admin descriptions.",
+      "recommended_fix": "Use plain Vietnamese business phrasing in visible copy (keep schema names strictly in code/audit logs)."
+    },
+    {
+      "id": "DEF-SADM-BC176-08",
+      "severity": "P3",
+      "route": "admin/index.php, admin/dashboard/phan-loai-du-lieu.php",
+      "title": "3 active public reference room types lack structured loai_phong_giuong rows (560/563)",
+      "evidence": "Dashboard & phan-loai-du-lieu honestly report 560/563 rooms structured; DB query identifies LP #563 (KS#152 Three-Bedroom Villa), LP #582 (KS#154 Two-Bedroom Apartment), and LP #585 (KS#172 2-Bedroom Suite Ocean View).",
+      "root_cause": "Backfill left 3 multi-bedroom reference room types without explicit loai_phong_giuong rows.",
+      "recommended_fix": "Backfill structured loai_phong_giuong rows for LP #563, #582, #585 to reach 563/563."
+    }
+  ],
+  "screenshots_inventory": [
+    {
+      "file": "01_sadm_khach_san_6regions_1440.png",
+      "route": "admin/khach-san/?scope=all&visibility=public&region=Bình+Dương",
+      "viewport": "1440x900",
+      "visually_inspected": true,
+      "notes": "Calm 6 KPI strip (4/313/5/46/6/374), 6-region selector with Bình Dương active, 20 kết quả, Wikidata/OSM provenance badges (Q117326091, Q117326092, Q117325976, OSM), 13B: 1/13 · 10 chặn badges, 0px overflow."
+    },
+    {
+      "file": "02_sadm_khach_san_mobile_390.png",
+      "route": "admin/khach-san/?scope=all&visibility=public&region=Bình+Dương",
+      "viewport": "390x844",
+      "visually_inspected": true,
+      "notes": "Clean 2-col KPI stack, single-column filter form, horizontal-scroll-wrapped table inside card, 0px document horizontal overflow."
+    },
+    {
+      "file": "01b_sadm_khach_san_355_checklist_1440.png",
+      "route": "admin/khach-san/?ma_khach_san=355",
+      "viewport": "1440x900",
+      "visually_inspected": true,
+      "notes": "Expanded 13-step Sellability Checklist for #355 Sunrise Central: 1/13 đạt, 10 chặn cứng · 2 khuyến nghị, Không tự mở bán badge, OSM node/4214941891 provenance, MapLibre pin rendered cleanly."
+    },
+    {
+      "file": "03_sadm_kiem_duyet_anh_v22_1440.png",
+      "route": "admin/kiem-duyet-anh/",
+      "viewport": "1440x900",
+      "visually_inspected": true,
+      "notes": "Governance v2.2 KPIs (1,772 tracked, 0 commercial_verified, 0 dup violation groups, 16 valid room_library/ assets with crisp thumbnails). Visual inspection directly caught DEF-SADM-BC176-01 ('0 KS' instead of '374 KS') and DEF-SADM-BC176-02 ('0 KS' on all 16 shared library cards)."
+    },
+    {
+      "file": "04_sadm_dashboard_catalog_1440.png",
+      "route": "admin/index.php",
+      "viewport": "1440x900",
+      "visually_inspected": true,
+      "notes": "Calm 4-card executive KPIs (Thương mại xác minh: 0 ₫), crisp admSystemTrendChart, 296-public regional breakdown (48/41/38/34/32/20/83), bed/room coverage (560/563), honest ML VNĐ readiness (CHUA_DU_DU_LIEU, 0/200, 0/20, 0/12, 0/10). Visual inspection caught DEF-SADM-BC176-03 false-positive duplicate room photo alert."
+    },
+    {
+      "file": "05_sadm_phan_loai_ml_1440.png",
+      "route": "admin/dashboard/phan-loai-du-lieu.php",
+      "viewport": "1440x900",
+      "visually_inspected": true,
+      "notes": "6-scope reconciliation (138/138 exact), 296-public regional table (48/41/38/34/32/20/83), bed breakdown, honest ML VNĐ readiness (CHUA_DU_DU_LIEU, 0/200, 0/20, 0/12, 0/10), 0px overflow."
+    },
+    {
+      "file": "06_sadm_ton_phong_history_1440.png",
+      "route": "admin/ton-phong/?room_type_id=1",
+      "viewport": "1440x900",
+      "visually_inspected": true,
+      "notes": "OBS-BC175-DIR-02 verified CLOSED: Nhật ký Thay đổi Tồn phòng Gần nhất (15) renders 'số lượng phòng hoạt động' with 0 bare 'So_Luong_Phong' text while preserving 203 immutable DB rows."
+    },
+    {
+      "file": "07_sadm_cau_hinh_thanh_vien_1440.png",
+      "route": "admin/cau-hinh-thanh-vien/",
+      "viewport": "1440x900",
+      "visually_inspected": true,
+      "notes": "0/4 active loyalty tiers (0/12 checkboxes enabled) on balanced 2x2 grid (two 532px columns, equal 603px card heights), 0px overflow."
+    },
+    {
+      "file": "08_sadm_dashboard_mobile_390.png",
+      "route": "admin/index.php",
+      "viewport": "390x844",
+      "visually_inspected": true,
+      "notes": "Clean single-column mobile executive dashboard with 0px horizontal overflow."
+    }
+  ]
+}

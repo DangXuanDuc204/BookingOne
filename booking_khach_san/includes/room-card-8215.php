@@ -29,6 +29,17 @@ if (!$capInfo['available'] && !$multiRoomEligible) {
 $singleCapOk       = !empty($capInfo['available']);
 $soNguoi           = max(1, (int)($capInfo['max_adults_per_room'] ?? ($phong['Max_Adults_Per_Room'] ?? ($phong['So_Nguoi_Lon_Toi_Da'] ?? 2))));
 $maxChildPerRoom   = (int)($phong['Max_Children_Per_Room'] ?? (($phong['So_Tre_Em_Toi_Da'] !== null && $phong['So_Tre_Em_Toi_Da'] !== '') ? (int)$phong['So_Tre_Em_Toi_Da'] : 0));
+$maxTotalPerRoom   = (!empty($phong['Tong_Suc_Chua_Toi_Da']) && (int)$phong['Tong_Suc_Chua_Toi_Da'] > 0)
+    ? max($soNguoi, (int)$phong['Tong_Suc_Chua_Toi_Da'])
+    : ($soNguoi + $maxChildPerRoom);
+$roomBedCfg        = is_array($phong['_bed_config'] ?? null) ? $phong['_bed_config'] : null;
+$roomBedIconsHtml  = function_exists('boRenderRoomBedIconsHtml')
+    ? boRenderRoomBedIconsHtml($phong, $roomBedCfg)
+    : (!empty($phong['Loai_Giuong']) ? '<i class="fa-solid fa-bed" aria-hidden="true"></i> ' . e((string)$phong['Loai_Giuong']) : '');
+$roomImgIllusNote  = trim((string)($phong['_img_role_note'] ?? ''));
+$roomMatchesBed    = !empty($phong['_matches_bed_filter']);
+$extraBedAllowed   = ((int)($phong['Cho_Phep_Giuong_Phu'] ?? 0) === 1);
+$extraBedFee       = isset($phong['Phi_Giuong_Phu']) && is_numeric($phong['Phi_Giuong_Phu']) ? (float)$phong['Phi_Giuong_Phu'] : 0.0;
 $minRoomsSelect    = max(1, (int)($capInfo['min_rooms_needed'] ?? 1));
 $effectiveReqRooms = max($requestedRooms, $minRoomsSelect);
 
@@ -51,6 +62,7 @@ $baseBookingParams = [
     'room_id'  => (int)$phong['Ma_Loai_Phong'],
     'checkin'  => $checkinDisplay,
     'checkout' => $checkoutDisplay,
+    'adults'   => $requestedGuests,
     'guests'   => $requestedGuests,
 ];
 if ($requestedChild > 0) {
@@ -70,24 +82,32 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
     'rooms'    => $effectiveReqRooms,
 ], static fn($v) => $v !== ''));
 ?>
-<div class="tvd-rcard">
+<div class="tvd-rcard"<?= $roomMatchesBed ? ' style="border-color:var(--bo-primary,#0064D2)"' : '' ?>>
     <div class="tvd-rcard__left">
         <div class="tvd-rcard__img-wrap bo-media-4x3">
             <img src="<?= e($anhPhong) ?>" alt="<?= e($phong['Ten_Loai_Phong']) ?>" loading="lazy">
         </div>
-        <h3 class="tvd-rcard__name"><?= e($phong['Ten_Loai_Phong']) ?></h3>
+        <?php if ($roomImgIllusNote !== ''): ?>
+        <span class="bo-media-illus-note"><?= e($roomImgIllusNote) ?></span>
+        <?php endif; ?>
+        <h3 class="tvd-rcard__name">
+            <?= e($phong['Ten_Loai_Phong']) ?>
+            <?php if ($roomMatchesBed): ?>
+            <span style="display:inline-block;margin-left:5px;padding:1px 7px;border-radius:999px;background:#EFF6FF;border:1px solid #BFDBFE;color:#0064D2;font-size:11px;font-weight:700;vertical-align:middle">Khớp bộ lọc giường</span>
+            <?php endif; ?>
+        </h3>
         <div class="tvd-rcard__specs">
             <?php if (!empty($phong['Dien_Tich_M2'])): ?>
-            <span class="tvd-rcard__spec"><i class="fa-solid fa-expand"></i> <?= (int)$phong['Dien_Tich_M2'] ?> m²</span>
+            <span class="tvd-rcard__spec"><i class="fa-solid fa-expand" aria-hidden="true"></i> <?= (int)$phong['Dien_Tich_M2'] ?> m²</span>
             <?php endif; ?>
-            <?php if (!empty($phong['Loai_Giuong'])): ?>
-            <span class="tvd-rcard__spec"><i class="fa-solid fa-bed"></i> <?= e($phong['Loai_Giuong']) ?></span>
+            <?php if ($roomBedIconsHtml !== ''): ?>
+            <span class="tvd-rcard__spec"><?= $roomBedIconsHtml ?></span>
             <?php endif; ?>
             <?php if ($soNguoi > 0): ?>
-            <span class="tvd-rcard__spec"><i class="fa-solid fa-user-group"></i> <?= $soNguoi ?> người lớn</span>
+            <span class="tvd-rcard__spec"><i class="fa-solid fa-user-group" aria-hidden="true"></i> Tối đa <?= $soNguoi ?> người lớn<?= $maxChildPerRoom > 0 ? (', ' . $maxChildPerRoom . ' trẻ em') : '' ?><?= $maxTotalPerRoom > 0 ? (' · Tổng ' . $maxTotalPerRoom . ' khách') : '' ?></span>
             <?php endif; ?>
-            <?php if (!empty($phong['So_Tre_Em_Toi_Da'])): ?>
-            <span class="tvd-rcard__spec"><i class="fa-solid fa-child"></i> <?= (int)$phong['So_Tre_Em_Toi_Da'] ?> trẻ em</span>
+            <?php if ($extraBedAllowed): ?>
+            <span class="tvd-rcard__spec"><i class="fa-solid fa-circle-plus" aria-hidden="true"></i> Có hỗ trợ giường phụ<?= $extraBedFee > 0 ? (' (+' . formatPrice($extraBedFee) . '/đêm)') : '' ?></span>
             <?php endif; ?>
         </div>
     </div>
@@ -227,6 +247,7 @@ $requestFallbackUrl = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(arr
                            data-cart-max-avail="<?= (int)$maxCartSelect ?>"
                            data-cart-max-adults="<?= (int)$soNguoi ?>"
                            data-cart-max-children="<?= (int)$maxChildPerRoom ?>"
+                           data-cart-max-total="<?= (int)$maxTotalPerRoom ?>"
                            aria-label="Số lượng ghép phòng <?= e($phong['Ten_Loai_Phong']) ?>"
                            style="width:44px;height:26px;text-align:center;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;font-weight:700;background:#fff">
                     <button type="button"

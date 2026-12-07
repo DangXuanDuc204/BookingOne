@@ -207,6 +207,83 @@ try {
     $recentLogs = [];
 }
 
+// [BC176 Sections XVI–XVIII, XXVI] Live regional public catalog distribution, room/bed coverage & honest ML VNĐ readiness
+$plRegionsOrder = ['TP. Hồ Chí Minh', 'Đà Nẵng', 'Hà Nội', 'Vũng Tàu', 'Đà Lạt', 'Bình Dương'];
+$plRegionsMap   = array_fill_keys($plRegionsOrder, 0);
+$plRegionsMap['Các khu vực khác'] = 0;
+$plPublicTotal  = 0;
+try {
+    $rRows = $db->query("
+        SELECT COALESCE(NULLIF(tt.Ten_Tinh_Thanh, ''), NULLIF(k.Khu_Vuc_Du_Lich, ''), 'Khác') AS Region_Name, COUNT(*) AS cnt
+        FROM KHACHSAN k
+        LEFT JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
+        WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0 AND k.Trang_Thai IN ('active', 'reference')
+        GROUP BY Region_Name
+    ")->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($rRows as $rr) {
+        $rn = (string)$rr['Region_Name'];
+        $rc = (int)$rr['cnt'];
+        $plPublicTotal += $rc;
+        if (isset($plRegionsMap[$rn])) {
+            $plRegionsMap[$rn] += $rc;
+        } else {
+            $plRegionsMap['Các khu vực khác'] += $rc;
+        }
+    }
+} catch (Throwable $e) {
+}
+
+$plRoomStats = ['total' => 0, 'structured' => 0, 'bed_rows' => 0, 'categories' => []];
+try {
+    $plRoomStats['total']      = (int)$db->query('SELECT COUNT(*) FROM LOAI_PHONG')->fetchColumn();
+    $plRoomStats['structured'] = (int)$db->query('SELECT COUNT(DISTINCT Ma_Loai_Phong) FROM loai_phong_giuong')->fetchColumn();
+    $plRoomStats['bed_rows']   = (int)$db->query('SELECT COUNT(*) FROM loai_phong_giuong')->fetchColumn();
+    $plRoomStats['categories'] = $db->query("
+        SELECT COALESCE(NULLIF(Hang_Phong_Chuan, ''), 'Chưa gắn hạng') AS Cat_Name, COUNT(*) AS cnt
+        FROM LOAI_PHONG GROUP BY Cat_Name ORDER BY cnt DESC LIMIT 8
+    ")->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {
+}
+
+$plMl = [
+    'status_code' => 'CHUA_DU_DU_LIEU',
+    'model_ready' => false,
+    'paid_rows'   => 0, 'paid_min'    => 200,
+    'hotels_cnt'  => 0, 'hotels_min'  => 20,
+    'months_cnt'  => 0, 'months_min'  => 12,
+    'imports_cnt' => 0, 'imports_min' => 10,
+];
+try {
+    $mRow = $db->query("
+        SELECT COUNT(*) AS paid_rows,
+               COUNT(DISTINCT dp.Ma_Khach_San) AS hotels_cnt,
+               COUNT(DISTINCT DATE_FORMAT(dp.Ngay_Nhan_Phong, '%Y-%m')) AS months_cnt
+        FROM DATPHONG dp
+        JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+        WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+          AND COALESCE(dp.Moi_Truong_Du_Lieu, '') = 'production'
+          AND COALESCE(dp.Trang_Thai_Xac_Minh_Du_Lieu, '') = 'da_xac_minh'
+          AND dp.Trang_Thai_Thanh_Toan = 'da_thanh_toan'
+          AND dp.Trang_Thai_Dat_Phong <> 'da_huy'
+    ")->fetch(PDO::FETCH_ASSOC) ?: [];
+    $plMl['paid_rows']  = (int)($mRow['paid_rows'] ?? 0);
+    $plMl['hotels_cnt'] = (int)($mRow['hotels_cnt'] ?? 0);
+    $plMl['months_cnt'] = (int)($mRow['months_cnt'] ?? 0);
+} catch (Throwable $e) {
+}
+try {
+    $plMl['imports_cnt'] = (int)$db->query("
+        SELECT COUNT(DISTINCT Ma_Khach_San)
+        FROM LICH_SU_GIA_THI_TRUONG_DOI_TAC
+        WHERE Trang_Thai_Xac_Minh = 'da_xac_minh' AND Ma_Ho_So_Dong_Y IS NOT NULL
+    ")->fetchColumn();
+} catch (Throwable $e) {
+}
+if ($plMl['paid_rows'] >= $plMl['paid_min'] && $plMl['hotels_cnt'] >= $plMl['hotels_min'] && $plMl['months_cnt'] >= $plMl['months_min'] && $plMl['imports_cnt'] >= $plMl['imports_min']) {
+    $plMl['status_code'] = 'SAN_SANG_HUAN_LUYEN';
+    $plMl['model_ready'] = true;
+}
+
 $pageTitle = 'Phân loại dữ liệu giao dịch – ' . SITE_NAME;
 include __DIR__ . '/../includes/admin-shell-top.php';
 
@@ -478,6 +555,87 @@ $renderPhysicalEnvBadge = static function (?string $env): string {
             </table>
         </div>
         <?php endif; ?>
+    </section>
+
+    <!-- [BC176] Phân bố danh mục 6 vùng công khai & Sẵn sàng huấn luyện ML giá VNĐ -->
+    <section id="ml-readiness-panel" class="ha-grid-2">
+        <div class="ha-card">
+            <div class="ha-card-head">
+                <div>
+                    <h2 class="ha-card-title"><i class="fa-solid fa-map-location-dot" style="color:#0284c7;margin-right:6px"></i> Phân bố Danh mục Công khai (<?= $fmtNum($plPublicTotal) ?> KS) &amp; Phòng/Giường</h2>
+                    <p class="ha-card-sub">Phân bố theo 6 vùng trọng điểm (gồm Bình Dương) trên danh mục công khai và độ phủ cấu trúc giường.</p>
+                </div>
+            </div>
+            <div class="ha-table-wrap" style="margin-bottom:10px">
+                <table class="adm-table adm-table--dense">
+                    <thead>
+                        <tr><th>Khu vực trọng điểm</th><th style="text-align:right">Số khách sạn công khai</th></tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($plRegionsMap as $rName => $rVal): ?>
+                        <tr>
+                            <td><strong><?= e($rName) ?></strong></td>
+                            <td style="text-align:right"><strong><?= $fmtNum($rVal) ?></strong></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <div style="font-size:12px;color:#334155">
+                Cấu trúc giường: <strong><?= $fmtNum($plRoomStats['structured']) ?>/<?= $fmtNum($plRoomStats['total']) ?></strong> hạng phòng (<?= $fmtNum($plRoomStats['bed_rows']) ?> bản ghi <code>loai_phong_giuong</code>).
+                <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">
+                    <?php foreach ($plRoomStats['categories'] as $cRow): ?>
+                    <span class="ha-badge ha-badge--slate" style="font-size:10.8px"><?= e((string)$cRow['Cat_Name']) ?>: <?= $fmtNum($cRow['cnt']) ?></span>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+
+        <div class="ha-card">
+            <div class="ha-card-head">
+                <div>
+                    <h2 class="ha-card-title"><i class="fa-solid fa-database" style="color:#0f766e;margin-right:6px"></i> Ngưỡng Sẵn sàng Dữ liệu Huấn luyện ML Giá VNĐ</h2>
+                    <p class="ha-card-sub">Chỉ dữ liệu thương mại xác minh &amp; nguồn giá đối tác có đồng ý mới được tính vào tập huấn luyện.</p>
+                </div>
+                <span class="ha-badge <?= $plMl['model_ready'] ? 'ha-badge--green' : 'ha-badge--amber' ?>">
+                    <?= e($plMl['status_code']) ?>
+                </span>
+            </div>
+            <div class="ha-table-wrap" style="margin-bottom:10px">
+                <table class="adm-table adm-table--dense">
+                    <thead>
+                        <tr><th>Tiêu chí chất lượng dữ liệu</th><th style="text-align:right">Hiện có / Ngưỡng</th><th>Trạng thái</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Đơn thương mại đã thanh toán (<code>production</code> + <code>da_xac_minh</code>)</td>
+                            <td style="text-align:right"><strong><?= $fmtNum($plMl['paid_rows']) ?> / <?= (int)$plMl['paid_min'] ?></strong></td>
+                            <td><span class="ha-badge <?= $plMl['paid_rows'] >= $plMl['paid_min'] ? 'ha-badge--green' : 'ha-badge--amber' ?>"><?= $plMl['paid_rows'] >= $plMl['paid_min'] ? 'Đạt' : 'Chưa đủ' ?></span></td>
+                        </tr>
+                        <tr>
+                            <td>Khách sạn thương mại có giao dịch thực</td>
+                            <td style="text-align:right"><strong><?= $fmtNum($plMl['hotels_cnt']) ?> / <?= (int)$plMl['hotels_min'] ?></strong></td>
+                            <td><span class="ha-badge <?= $plMl['hotels_cnt'] >= $plMl['hotels_min'] ? 'ha-badge--green' : 'ha-badge--amber' ?>"><?= $plMl['hotels_cnt'] >= $plMl['hotels_min'] ? 'Đạt' : 'Chưa đủ' ?></span></td>
+                        </tr>
+                        <tr>
+                            <td>Chuỗi thời gian mùa vụ (số tháng phủ)</td>
+                            <td style="text-align:right"><strong><?= $fmtNum($plMl['months_cnt']) ?> / <?= (int)$plMl['months_min'] ?></strong></td>
+                            <td><span class="ha-badge <?= $plMl['months_cnt'] >= $plMl['months_min'] ? 'ha-badge--green' : 'ha-badge--amber' ?>"><?= $plMl['months_cnt'] >= $plMl['months_min'] ? 'Đạt' : 'Chưa đủ' ?></span></td>
+                        </tr>
+                        <tr>
+                            <td>Nguồn giá đối tác có hồ sơ đồng ý (<code>LICH_SU_GIA_THI_TRUONG_DOI_TAC</code>)</td>
+                            <td style="text-align:right"><strong><?= $fmtNum($plMl['imports_cnt']) ?> / <?= (int)$plMl['imports_min'] ?></strong></td>
+                            <td><span class="ha-badge <?= $plMl['imports_cnt'] >= $plMl['imports_min'] ? 'ha-badge--green' : 'ha-badge--amber' ?>"><?= $plMl['imports_cnt'] >= $plMl['imports_min'] ? 'Đạt' : 'Chưa đủ' ?></span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:9px 11px;font-size:12px;color:#92400E;line-height:1.5">
+                <i class="fa-solid fa-shield-halved" style="color:#B45309"></i>
+                Trạng thái hiện tại: <strong><code><?= e($plMl['status_code']) ?></code></strong> (<code>model_ready = <?= $plMl['model_ready'] ? 'true' : 'false' ?></code>).
+                Hệ thống tuyệt đối không sinh chỉ số dự báo/RMSE giả; giá bán và thanh toán luôn lấy trực tiếp từ <code>GIA_PHONG</code>.
+            </div>
+        </div>
     </section>
 </div>
 

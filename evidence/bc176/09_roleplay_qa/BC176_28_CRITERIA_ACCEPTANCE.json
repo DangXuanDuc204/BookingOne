@@ -1,0 +1,347 @@
+{
+  "report_id": "BC176_28_MANDATORY_CRITERIA_ACCEPTANCE",
+  "checkpoint": "BC176",
+  "generated_at": "2026-12-07T13:51:53+07:00",
+  "adjudicated_by": "bc176-qa-director (Independent QA Agent #5 of 5)",
+  "independence_declaration": {
+    "product_code_edited": false,
+    "business_db_mutated": false,
+    "docs_thesis_final_diff": 0,
+    "all_11_retest_and_8_before_pngs_visually_inspected": true,
+    "qa_accounts_613_614_1065_1066_restored_bit_for_bit": true
+  },
+  "summary": {
+    "total_criteria": 28,
+    "PASS": 23,
+    "PARTIAL": 5,
+    "FAIL": 0,
+    "pass_pct": 82.14,
+    "partial_ids": [
+      "BC176-07",
+      "BC176-11",
+      "BC176-20",
+      "BC176-25",
+      "BC176-26"
+    ],
+    "honest_scope_note": "Zero criteria inflated: all 5 PARTIAL items (BC176-07 20 est coords, BC176-11 commercial photo licenses, BC176-20 VND ML commercial training data, BC176-25 formal 3rd-party WCAG cert, BC176-26 target-host LTS/offsite/soak) honestly mirror UX-07/UX-12, GATE 16/18/19/30/34-37, and TECH-02/07/08/11."
+  },
+  "criteria": [
+    {
+      "id": "BC176-01",
+      "title": "Pre-BC176 Full Database/Git Backup & Rollback Proof",
+      "category": "Baseline & Safety",
+      "status": "PASS",
+      "evidence": [
+        "backups/bc176_before_hotel_room_bed_expansion/ql_datphongkhachsan_pre_bc176.sql (5,507,967 B, 76 CREATE TABLE, SHA-256 86c1453c862249309e53a2c12b7ca6608b52feb81edd92d5ab90d556866d03b4, icacls read-only)",
+        "backups/bc176_before_hotel_room_bed_expansion/bookingone_pre_bc176.bundle (SHA-256 05e7581f9f5cb2ed822bf064fa93f4c89b87531ba716c478a0c05af6a30d14ec, 14 artifacts hashed)",
+        "evidence/bc176/01_before_screenshots/ (8 exact-viewport BEFORE PNGs visually inspected)"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-02",
+      "title": "BC175 Section XXVIII 10/10 Discrepancy Reconciliation",
+      "category": "Baseline & Governance",
+      "status": "PASS",
+      "evidence": [
+        "evidence/bc176/01_baseline_and_reconcile/BC176_BASELINE_AND_BC175_RECONCILE.json",
+        "All 10/10 BC175-XXVIII-01..10 items reconciled with live SQL, Chrome, and single-source JSON verification"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-03",
+      "title": "Structured Multi-Bed & Occupancy Database Schema",
+      "category": "Database & Migration",
+      "status": "PASS",
+      "evidence": [
+        "3 new normalized tables (76 -> 79 base tables, 98 -> 102 FKs, 261 -> 285 indexes): loai_giuong_chuan (7 canonical bed types), loai_phong_giuong (696 rows), dia_danh_du_lich (41 landmarks)",
+        "LOAI_PHONG extended with occupancy/extra-bed/standard-tier/bed-summary columns",
+        "database/run_bc176_migrations.php idempotency dry-rerun verified: 0 errors, 0 mutations"
+      ],
+      "honest_limits": "Local dev host remains MariaDB 10.4.32 (target host upgrade tracked under TECH-07)."
+    },
+    {
+      "id": "BC176-04",
+      "title": "Room Bed Backfill, 6 QA Scenario Rooms & Zero Fabricated Beds",
+      "category": "Catalog & Data Integrity",
+      "status": "PASS",
+      "evidence": [
+        "LOAI_PHONG: 563 total (557 legacy + 6 QA scenario rooms #605..#610 on active hotels #1..#4 -> 12 mo_ban rooms covering Single/Double/Twin/Triple/Quad/Family/Suite/Bunk/SofaBed)",
+        "560/563 rooms carry verified structured loai_phong_giuong rows (696 rows); PHONG_TON=27,914; GIA_PHONG=4,534",
+        "3 legacy bedroom-only reference rooms (#563, #582, #585) honestly preserved as cho_xac_minh with zero fabricated beds"
+      ],
+      "honest_limits": "3 legacy bedroom-only reference rooms intentionally await real partner confirmation before bed assignment."
+    },
+    {
+      "id": "BC176-05",
+      "title": "Real Verified 6-Region Hotel Expansion (OSM/Wikidata, Zero Fake Data)",
+      "category": "Catalog Expansion",
+      "status": "PASS",
+      "evidence": [
+        "KHACHSAN: 207 -> 374 total (+167 verified OSM/Wikidata reference hotels); 296 public (4 active #1..#4 + 292 verified reference); 46 hidden active demos strictly isolated (An_Danh_Muc_Chinh=1)",
+        "6 priority regions populated publicly: TP.HCM (48), Bình Dương (20), Vũng Tàu/Hồ Tràm (34), Hà Nội (38), Đà Lạt (32), Đà Nẵng (41), Others (83) = 296",
+        "All 6 canonical property types non-zero publicly: Khách sạn (220), Resort (45), Homestay (9), Căn hộ (9), Biệt thự (9), Hostel (4)",
+        "0 fabricated prices, 0 fabricated rooms, 0 fake star ratings, 0 fake reviews, 0 fake partner contracts on expanded reference hotels"
+      ],
+      "honest_limits": "Expanded 167 properties are directory reference profiles (khong_hoat_dong/tham_khao non-bookable online) until signed partner contracts & live inventory onboarding."
+    },
+    {
+      "id": "BC176-06",
+      "title": "Bình Dương Province (#77) & 41 Verified Tourist Landmarks",
+      "category": "Geo & Landmarks",
+      "status": "PASS",
+      "evidence": [
+        "TINH_THANH expanded to 45 provinces including #77 Bình Dương (20 public hotels)",
+        "dia_danh_du_lich populated with 41 verified landmarks across all 6 priority regions (incl. Khu du lịch Đại Nam, Chợ Bến Thành, Hồ Hoàn Kiếm, Bãi Sau, Hồ Xuân Hương, Cầu Rồng)"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-07",
+      "title": "Coordinate Accuracy & Honest Handling of Remaining Estimated Coords",
+      "category": "Geo & Landmarks",
+      "status": "PARTIAL",
+      "evidence": [
+        "Toa_Do_Uoc_Luong=1 reduced 21 -> 20 (#236 Mường Thanh Grand Điện Biên Phủ upgraded to verified OSM node/4369429494)",
+        "All 167 newly expanded hotels carry verified OSM/Wikidata street/building coordinates (Toa_Do_Uoc_Luong=0); 276/296 public hotels verified exact",
+        "Remaining 20 legacy estimated hotels are honestly flagged and excluded from strict radius queries"
+      ],
+      "honest_limits": "Honestly PARTIAL: 20 legacy reference hotels still lack verified street-level coordinates (Toa_Do_Uoc_Luong=1) and commercial Maps/Routing API (WR-SRCH-008) awaits Owner decision."
+    },
+    {
+      "id": "BC176-08",
+      "title": "13-Step Hotel Sellability Readiness Checklist & Zero Silent Auto-Open",
+      "category": "Sellability Governance",
+      "status": "PASS",
+      "evidence": [
+        "evidence/bc176/02_room_bed_audit/HOTEL_SELLABILITY_AUDIT_BC176.json",
+        "13-step readiness checklist rendered cleanly in Vietnamese (0 raw schema tokens) in Hotel Admin & Admin Tổng (#355 verified in retest_10_sadm_ks355_390.png); 0 silent auto-open mutations"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-09",
+      "title": "Image Governance v2.2 — 374/374 Unique Hotel Covers (SHA-256 & pHash)",
+      "category": "Image Governance",
+      "status": "PASS",
+      "evidence": [
+        "evidence/bc176/04_image_library/IMAGE_CONTENT_QUALITY_BC176.json & live PHP read-only audit",
+        "All 374/374 hotels audited: 0 missing covers, 0 SHA-256 duplicate groups, 0 dHash/pHash<=6 near-duplicate pairs (min_dhash=12, min_phash=14)",
+        "Verified live in Admin Tổng & Operator kiem-duyet-anh/ (retest_07_sadm_kiem_duyet_anh_1440.png)"
+      ],
+      "honest_limits": "None on technical uniqueness."
+    },
+    {
+      "id": "BC176-10",
+      "title": "16 Curated 4:3 Room Library Assets & Zero False-Positive Dup Alerts",
+      "category": "Image Governance",
+      "status": "PASS",
+      "evidence": [
+        "16 curated 1200x900 (4:3) room_library/ assets registered as thu_vien_dung_chung_hop_le (85 public ANH_LOAI_PHONG refs, 0 wireframe/brand-logo leaks)",
+        "DEF-SADM-BC176-02 verified fixed: all 16 cards show accurate Hotel_Ref_Count (king_room.jpg: 43 rooms / 16 KS, twin_room.jpg: 9/8 KS, family_suite.jpg: 7/7 KS, villa.jpg: 11/6 KS)",
+        "DEF-SADM-BC176-03 verified fixed: Admin Executive Alert Center emits 0 false-positive duplicate-image alerts on valid room_library/ assets"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-11",
+      "title": "Commercial Image Rights Guard 1E (HTTP 422) vs Commercial Photo Licensing",
+      "category": "Image Governance & Commercial Scope",
+      "status": "PARTIAL",
+      "evidence": [
+        "Technical Guard 1E PASS: commercial_verified=0, LOAI_PHONG.Xac_Nhan_Quyen_Hinh_Anh=0, live HTTP 422 promotion block verified in Admin Tổng Chrome session (DEF-SADM-BC176-01)"
+      ],
+      "honest_limits": "Honestly PARTIAL / BLOCKED_EXTERNAL for commercial scope: 0/1,772 images are commercially licensed by signed hotel partners (GATE 19 / COMM-06)."
+    },
+    {
+      "id": "BC176-12",
+      "title": "IMAGE_LICENSES.json v2.2-bc176 1:1 Disk & DB Parity",
+      "category": "Image Governance",
+      "status": "PASS",
+      "evidence": [
+        "1,772 disk files == 1,772 QUAN_TRI_BAN_QUYEN_ANH == 1,772 IMAGE_LICENSES.json v2.2-bc176 (0 untracked, 0 broken)",
+        "All 3,412 core DB refs (715 ANH_KHACHSAN + 925 ANH_LOAI_PHONG + 1,772 QUAN_TRI_BAN_QUYEN_ANH) + 29 auxiliary local refs = 3,441 local refs verified intact on disk",
+        "database/bc176_04_sync_images_and_library.py standalone rerun verified: 0 DB mutations, 0 manifest mutations"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-13",
+      "title": "Multi-Guest & Multi-Room Search (4A/1R vs 4A/2R Combo Parity)",
+      "category": "Customer Search",
+      "status": "PASS",
+      "evidence": [
+        "tim-kiem.php supports adults, children, rooms, room_mode (auto/manual)",
+        "DEF-CUST-BC176-02 & DEF-CUST-BC176-06 verified in retest_03_search_4a2r_1440.png: Saigon Central Hotel clearly distinguishes headline 2x Superior Twin (858.060 ₫) vs alternative flexible combo 1x Twin + 1x Deluxe (1.479.030 ₫); 0 'phòng Phòng'"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-14",
+      "title": "8 Bed/Family Filters (Required/Preferred) & Zero Silent Fallback",
+      "category": "Customer Search",
+      "status": "PASS",
+      "evidence": [
+        "8 structured bed/family filters operational on tim-kiem.php & goi-y-khach-san.php",
+        "Impossible query tim-kiem.php?adults=2&children=10&rooms=1 returns honest 0-card empty state (0 silent fallback); clicking 'Xóa bộ lọc' resets cleanly to tim-kiem.php (drops children=10&rooms=1, restores 20 cards)"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-15",
+      "title": "Landmark Natural-Query Search & Honest Straight-Line Copy",
+      "category": "Customer Search & Map",
+      "status": "PASS",
+      "evidence": [
+        "retest_04_landmark_dainam_1440.png: 'Khách sạn gần Đại Nam' matches Khu du lịch Đại Nam (Bình Dương) with 8 verified hotels, MapLibre sync, honest 'Khoảng cách đường chim bay — không phải quãng đường đường bộ' banner, and 0 visible 'Haversine' jargon (DEF-CUST-BC176-04)"
+      ],
+      "honest_limits": "Driving-route distance API remains WR-SRCH-008 NEED_OWNER_DECISION."
+    },
+    {
+      "id": "BC176-16",
+      "title": "Checkout Occupancy Parity (Q11/Q12), Bed Snapshot & Opt-In Extra Bed E2E",
+      "category": "Booking & Checkout",
+      "status": "PASS",
+      "evidence": [
+        "evidence/bc176/06_search_customer/W2_BOOKING_SAFE_PROOF_BC176.json & 09_roleplay_qa/01_customer/qa_customer_bc176_report.json",
+        "Live Chrome E2E Booking #716 (BK20261207232EFE) multi-room + VNPAY Sandbox live redirect + date-change #28 + UI cancel cleanly restoring PHONG_TON & #613 500 pts (0 VND commercial revenue)"
+      ],
+      "honest_limits": "Live VNPAY S2S IPN/QueryDR/Production settlement remains BLOCKED_EXTERNAL (GATE 24/25/26)."
+    },
+    {
+      "id": "BC176-17",
+      "title": "Closure of Both BC175 P3 Cosmetic Observations (OBS-01 & OBS-02)",
+      "category": "UI & Copy Polish",
+      "status": "PASS",
+      "evidence": [
+        "OBS-BC175-DIR-01 & DEF-CUST-BC176-05 verified live: 0 #ef4444 remaining in .req or #btnOpenCancelModal; computed rgb(185,28,28) on white = 6.47:1 WCAG AA+",
+        "OBS-BC175-DIR-02 verified: admFormatAuditNote() on admin/ton-phong/ cleanly formats legacy So_Luong_Phong notes while keeping 203 immutable DB audit rows untouched"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-18",
+      "title": "AI Multi-Room Combinatorial Solver (Non-ML Labeled, 17/17 0% Violations, 91/91 Pytest)",
+      "category": "AI Recommendation Engine",
+      "status": "PASS",
+      "evidence": [
+        "evidence/bc176/08_ai_eval/AI_QUALITY_EVAL_BC176.json: 17/17 scenarios PASS, 101 items audited, 0.0% hard-constraint violations across 10 constraints, 79/79 live GIA_PHONG parity (0 mismatches), 17/17 3x deterministic",
+        "Honestly labeled 'Thuật toán tối ưu tổ hợp phòng' (is_ml_prediction=false); 91/91 pytest PASS (+14 vs BC175); 100-call benchmark p50=14.7ms, p95=22.64ms"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-19",
+      "title": "Independent Human-Authored AI Ranking Quality Benchmark",
+      "category": "AI Quality Evaluation",
+      "status": "PASS",
+      "evidence": [
+        "bc176_human_relevance_rubric.json 4-way benchmark: BC176 Hybrid+Combo achieves Precision@3=0.875 (0.9167 adaptive), NDCG@3=0.9371, NDCG@5=0.9519, MRR=1.000 — outperforming Price-Only (NDCG@3=0.8169), Distance-Only (0.8587), and Legacy BC175 (0.6403)"
+      ],
+      "honest_limits": "Evaluation reflects the 4 public active bookable hotels (12 mo_ban room types) + 292 reference profiles available in thesis scope."
+    },
+    {
+      "id": "BC176-20",
+      "title": "Honest VND ML Price Prediction Guard (CHUA_DU_DU_LIEU)",
+      "category": "AI / ML Honesty",
+      "status": "PARTIAL",
+      "evidence": [
+        "Anti-fabrication guard PASS: Flask /api/price-model-status strictly enforces CHUA_DU_DU_LIEU (model_ready=false, is_ml_prediction=false, 0/200 verified commercial paid rows)"
+      ],
+      "honest_limits": "Honestly PARTIAL / BLOCKED_EXTERNAL: commercial VND training dataset does not exist prior to go-live (GATE 16 / COMM-09)."
+    },
+    {
+      "id": "BC176-21",
+      "title": "Hotel Admin Multi-Bed CRUD, Live E2E & P1 Confirmed-Booking Protection",
+      "category": "Portal 2: Hotel Admin",
+      "status": "PASS",
+      "evidence": [
+        "qa_hotel_admin_bc176_report.json: real Create Room #612 + 2 loai_phong_giuong rows + AI cache invalidation + Delete #612 E2E PASS",
+        "P1 DEF-BC176-HA-01 verified fixed read-only on KS #2 Room #3 (Booking #427 BK202611282FFF00): boCheckRoomTypeConfirmedFutureBookingConflict(3,1,0,1,1) returns blocking=true, conflicting_booking_count=1 (HTTP 409); Edit modal renders yellow protection banner (retest_05b_ha_room3_protection_1440.png); zero mutation to #427 or #3",
+        "DEF-BC176-HA-02/03 verified: 'Nhóm 1 (Chính)' 163px unclipped, 0 raw schema tokens (retest_05_ha_loai_phong_modal_1440.png)"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-22",
+      "title": "Operator Multi-Room Combo Finder, Read-Only Audit & Mobile 390px Polish",
+      "category": "Portal 3: Operator",
+      "status": "PASS",
+      "evidence": [
+        "retest_06_ops_combo_1440.png: Combo Finder loads all 129 roomed public hotels, renders no-match bed & missing-bed advisory pills cleanly",
+        "Operator kiem-duyet-anh/ read-only shows 374 KS (0 collisions); kiem-ke-du-lieu.php displays 'Chưa phân hạng' (0 '0 sao' hits); 0px overflow at 390x844 across all 3 upgraded routes; 13/13 RBAC verified"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-23",
+      "title": "Admin Tổng Governance v2.2, 6-Region Filter & Alert Center Hygiene",
+      "category": "Portal 4: Admin Tổng",
+      "status": "PASS",
+      "evidence": [
+        "retest_07_sadm_kiem_duyet_anh_1440.png & retest_08_sadm_kiem_duyet_anh_390.png: 374 KS unique covers, 16 room_library/ accurate Hotel_Ref_Count, 0px overflow at 390x844, live HTTP 422 Guard 1E & 403 CSRF",
+        "retest_09_sadm_khach_san_bd_1440.png & retest_10_sadm_ks355_390.png: Bình Dương filter immediately shows all 20 public hotels (0 hidden demos); #355 clean Vietnamese 13-step checklist & 0px overflow at 768/390",
+        "admin/index.php Executive Alert Center emits 0 false-positive room_library/ duplicate alerts"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-24",
+      "title": "Code Lint, Strict CSP 102/102, Zero FA6 Pro Blanks & Auth/CSRF/RBAC",
+      "category": "Security & Static Quality",
+      "status": "PASS",
+      "evidence": [
+        "201/201 PHP files php -l PASS (186 webroot + 14 database + 1 root; combined core 200/200), 0 UTF-8 BOM, 0 <5-arg fputcsv",
+        "102/102 routable pages enforce strict script-src-attr 'none' ($legacyRoutes=[], 0 inline on*= PHP+JS, 0 un-nonced executable scripts, 0 Chrome CSP violations)",
+        "0 missing/Pro-only FA6 icons across 277 used icons (vnpay-return.php fa-triangle-exclamation & dat-phong-thanh-cong.php fa-shield-halved verified live); Auth/OAuth PKCE/CSRF/RBAC live probes PASS"
+      ],
+      "honest_limits": "Local dev runtime PHP 8.0.30 / MariaDB 10.4.32 EOL & external pentest tracked under TECH-07 / GATE 30."
+    },
+    {
+      "id": "BC176-25",
+      "title": "WCAG 2.2 AA Tested Criteria & Multi-Viewport Responsive Reflow",
+      "category": "Accessibility & Responsive",
+      "status": "PARTIAL",
+      "evidence": [
+        "Tested criteria PASS: #B91C1C (6.47:1), AI caption (6.92:1), #0064D2 (5.59:1), #C2410C (5.18:1), 0px overflow across Customer 7-VP/zoom + GPS 768px (341/341) + Operator/Admin Tổng 390/768/1440"
+      ],
+      "honest_limits": "Honestly PARTIAL (mirroring UX-12): automated & Chrome checks do not substitute for formal third-party WCAG 2.2 AA screen-reader legal certification."
+    },
+    {
+      "id": "BC176-26",
+      "title": "Runtime Hardening, Fresh 4/4 Schedulers & AES-256-GCM Backup Roundtrip",
+      "category": "Infrastructure & Ops",
+      "status": "PARTIAL",
+      "evidence": [
+        "MariaDB 127.0.0.1:3306 ONLY, 256MB buffer pool (99.996% hit), local_infile=OFF, pma=0, bookingone_ai_ro read-only (errno 1142 verified)",
+        "4/4 Windows Scheduled Tasks freshly captured 2026-12-07T13:31:33+07:00 Ready/LastTaskResult=0; AES-256-GCM ql_datphongkhachsan_20261207_030002.sql.enc (key_id=3b7036ba) verify-roundtrip bit-for-bit PASS"
+      ],
+      "honest_limits": "Honestly PARTIAL (mirroring TECH-02/07/08/11): target Linux/LTS host, public HTTPS/HSTS, non-interactive schedulers, offsite backup/off-host restore drill & 50-200 CCU staging soak test remain pending target server provisioning."
+    },
+    {
+      "id": "BC176-27",
+      "title": "Independent 5-AI Acceptance, 22/22 Wave 3B Retest & Bit-for-Bit Restore",
+      "category": "Independent QA Sign-Off",
+      "status": "PASS",
+      "evidence": [
+        "66 BC176 Chrome PNGs on disk (8 BEFORE + 58 AFTER: 16 Cust + 10 HA + 12 Ops + 9 SAdm + 11 Dir)",
+        "Independent QA Director retested 22/22 Wave 3B fixes PASS (8/8 Customer + 15/15 Admin defect IDs covering all 14 fixes), visually inspected all 11 post-fix PNGs via read_file, 0 CSP violations, 0 unexpected JS errors, 0 business DB mutations",
+        "All 4 QA account bcrypt hashes (#613, #614, #1065, #1066) verified exact SHA-256 bit-for-bit restored"
+      ],
+      "honest_limits": "None."
+    },
+    {
+      "id": "BC176-28",
+      "title": "Honest 3-Track Governance, PENDING_OWNER_REVIEW, Thesis Guard & PII 0/0",
+      "category": "Governance & Compliance",
+      "status": "PASS",
+      "evidence": [
+        "All 8 docs/project_control/ files + HANDOFF.md (<60 lines, 5 sections) 100% 1:1 synced",
+        "3 independent verdicts strictly preserved: WORD 133/145 (91.72%), TECHNICALLY_PRODUCTION_READY=NOT_YET_MET (12/16 PASS, 4 PARTIAL), COMMERCIAL_GOLIVE_READY=BLOCKED_EXTERNAL_COMMERCIAL_SCOPE (0/12 PASS, 1 PARTIAL, 11 BLOCKED)",
+        "owner_acceptance_status=PENDING_OWNER_REVIEW, docs/thesis_final/ 0 diff, commercial_verified=0 VND, 0/4 tiers active, 0 DEMO10/15/20, PII & Secret Guard PASS (0/0)"
+      ],
+      "honest_limits": "Formal Owner acceptance & commercial go-live prerequisites remain external."
+    }
+  ]
+}

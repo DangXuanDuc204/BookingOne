@@ -40,6 +40,8 @@
         var hSrc   = ensureHidden(form, 'dest_source');
         var hType  = ensureHidden(form, 'destination_type');
         var hHid   = ensureHidden(form, 'selected_hotel_id');
+        var hLmId  = ensureHidden(form, 'landmark_id');
+        var hLmSlug = ensureHidden(form, 'landmark_slug');
 
         var qs = new URLSearchParams(window.location.search);
         if (!hPlace.value && qs.get('dest_place')) hPlace.value = qs.get('dest_place');
@@ -47,6 +49,8 @@
         if (!hLng.value && qs.get('dest_lng')) hLng.value = qs.get('dest_lng');
         if (!hSrc.value && qs.get('dest_source')) hSrc.value = qs.get('dest_source');
         if (!hType.value && qs.get('destination_type')) hType.value = qs.get('destination_type');
+        if (!hLmId.value && qs.get('landmark_id')) hLmId.value = qs.get('landmark_id');
+        if (!hLmSlug.value && qs.get('landmark_slug')) hLmSlug.value = qs.get('landmark_slug');
         if (!input.value && hPlace.value) input.value = hPlace.value;
 
         // Remove legacy autocomplete container if present
@@ -75,6 +79,8 @@
             + '      <select>'
             + '        <option value="">-- Chọn tỉnh/thành --</option>'
             + '        <option value="10.7769,106.7009|TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>'
+            + '        <option value="10.9805,106.6543|Bình Dương">Bình Dương</option>'
+            + '        <option value="10.3460,107.0843|Vũng Tàu">Vũng Tàu</option>'
             + '        <option value="21.0285,105.8542|Hà Nội">Hà Nội</option>'
             + '        <option value="16.0610,108.2270|Đà Nẵng">Đà Nẵng</option>'
             + '        <option value="11.9404,108.4583|Đà Lạt">Đà Lạt</option>'
@@ -128,9 +134,9 @@
                 var idx = currentItems.length;
                 currentItems.push(item);
                 var isSel = (hPlace.value && hPlace.value === item.name && hType.value === item.type);
-                var iconCls = item.type === 'hotel' ? 'fa-hotel' : 'fa-location-dot';
+                var iconCls = item.type === 'hotel' ? 'fa-hotel' : (item.type === 'landmark' ? 'fa-landmark' : 'fa-location-dot');
                 var countHtml = (item.hotel_count !== null && item.hotel_count !== undefined)
-                    ? '<span class="bo-dest-count">' + item.hotel_count + ' khách sạn</span>' : '';
+                    ? '<span class="bo-dest-count">' + item.hotel_count + ' chỗ nghỉ</span>' : '';
                 html += '<button type="button" class="bo-dest-item bo-dest-item--' + esc(item.type) + (isSel ? ' is-selected' : '') + '" data-idx="' + idx + '" role="option">'
                     + '<span class="bo-dest-item__left">'
                     + '  <span class="bo-dest-item__icon"><i class="fa-solid ' + iconCls + '"></i></span>'
@@ -140,7 +146,7 @@
                     + '  </span>'
                     + '</span>'
                     + '<span class="bo-dest-item__right">'
-                    + '  <span class="bo-dest-badge">' + esc(item.badge || (item.type === 'hotel' ? 'Khách sạn' : 'Thành phố')) + '</span>'
+                    + '  <span class="bo-dest-badge">' + esc(item.badge || (item.type === 'hotel' ? 'Khách sạn' : (item.type === 'landmark' ? 'Địa danh' : 'Thành phố'))) + '</span>'
                     + countHtml
                     + '</span>'
                     + '</button>';
@@ -154,11 +160,15 @@
             var html = '';
             if (!q) {
                 html += renderGroup('Điểm đến phổ biến', data.popular || []);
+                if (data.popular_landmarks && data.popular_landmarks.length) {
+                    html += renderGroup('Địa danh du lịch nổi bật', data.popular_landmarks);
+                }
             } else {
+                html += renderGroup('Địa danh du lịch', data.landmarks || []);
                 html += renderGroup('Điểm đến', data.destinations || []);
-                html += renderGroup('Khách sạn', data.hotels || []);
+                html += renderGroup('Khách sạn & chỗ nghỉ', data.hotels || []);
                 if (!html) {
-                    html = '<div class="bo-dest-empty">Không tìm thấy địa điểm hoặc khách sạn khớp "' + esc(q) + '".</div>';
+                    html = '<div class="bo-dest-empty">Không tìm thấy địa danh, thành phố hoặc khách sạn khớp "' + esc(q) + '".</div>';
                 }
             }
             resultsEl.innerHTML = html;
@@ -175,10 +185,21 @@
             hPlace.value = item.name;
             hLat.value = item.lat !== null && item.lat !== undefined ? String(item.lat) : '';
             hLng.value = item.lng !== null && item.lng !== undefined ? String(item.lng) : '';
-            hSrc.value = item.source || (item.type === 'hotel' ? 'db_hotel' : 'db_province');
+            hSrc.value = item.source || (item.type === 'hotel' ? 'db_hotel' : (item.type === 'landmark' ? 'db_landmark' : 'db_province'));
             hType.value = item.type;
             hHid.value = item.type === 'hotel' ? String(item.id) : '';
-            if (item.type !== 'near_me') {
+            hLmId.value = item.type === 'landmark' ? String(item.id) : '';
+            hLmSlug.value = item.type === 'landmark' ? String(item.slug || '') : '';
+            if (item.type === 'landmark') {
+                ensureHidden(form, 'sort', 'khoang_cach');
+                if (item.default_radius_km) {
+                    ensureHidden(form, 'radius', String(item.default_radius_km));
+                }
+                ['near_me'].forEach(function (nm) {
+                    var extra = form.querySelector('input[name="' + nm + '"]');
+                    if (extra) extra.remove();
+                });
+            } else if (item.type !== 'near_me') {
                 ['near_me', 'radius', 'open_map'].forEach(function (nm) {
                     var extra = form.querySelector('input[name="' + nm + '"]');
                     if (extra) extra.remove();
@@ -196,6 +217,8 @@
             hSrc.value = '';
             hType.value = '';
             hHid.value = '';
+            hLmId.value = '';
+            hLmSlug.value = '';
             ['near_me', 'open_map'].forEach(function (nm) {
                 var extra = form.querySelector('input[name="' + nm + '"]');
                 if (extra) extra.remove();

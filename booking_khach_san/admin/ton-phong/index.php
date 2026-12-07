@@ -13,6 +13,9 @@ if (is_file(__DIR__ . '/../../includes/price-functions.php')) {
 if (is_file(__DIR__ . '/../../includes/ha-ui-helpers.php')) {
     require_once __DIR__ . '/../../includes/ha-ui-helpers.php';
 }
+if (is_file(__DIR__ . '/../../includes/admin-v2-helpers.php')) {
+    require_once __DIR__ . '/../../includes/admin-v2-helpers.php';
+}
 
 requireInventoryManager();
 
@@ -694,6 +697,57 @@ $fmtInvSrc = static function (?string $src): string {
                 </tbody>
             </table>
         </div>
+    </section>
+
+    <?php
+    // [BC176 / OBS-BC175-DIR-02] Display-time localized inventory audit history (preserves immutable LICH_SU_TON_PHONG DB rows)
+    $admInvHistory = function_exists('getRecentInventoryHistory') ? getRecentInventoryHistory($db, [$selectedRoomId], 15) : [];
+    ?>
+    <section class="ha-card">
+        <div class="ha-card-head">
+            <div>
+                <h2 class="ha-card-title"><i class="fa-solid fa-clock-rotate-left" style="color:#0284c7;margin-right:6px"></i> Nhật ký Thay đổi Tồn phòng Gần nhất (<?= count($admInvHistory) ?>)</h2>
+                <p class="ha-card-sub">Hiển thị lịch sử thay đổi tồn phòng đã chuẩn hóa tiếng Việt (giữ nguyên 100% dữ liệu kiểm toán gốc trong cơ sở dữ liệu).</p>
+            </div>
+        </div>
+        <?php if (empty($admInvHistory)): ?>
+        <div style="font-size:12.8px;color:#64748b">Chưa có biến động tồn phòng nào được ghi nhận cho hạng phòng này.</div>
+        <?php else: ?>
+        <div class="ha-table-wrap">
+            <table class="adm-table adm-table--dense">
+                <thead>
+                    <tr>
+                        <th>Thời điểm</th>
+                        <th>Ngày lưu trú</th>
+                        <th style="text-align:center">Tổng phòng</th>
+                        <th style="text-align:center">Còn trống</th>
+                        <th>Người thực hiện</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($admInvHistory as $histRow): ?>
+                    <tr>
+                        <td class="adm-nowrap"><?= e(function_exists('admFormatDateTime') ? admFormatDateTime((string)($histRow['Thoi_Diem_Thay_Doi'] ?? '')) : (string)($histRow['Thoi_Diem_Thay_Doi'] ?? '—')) ?></td>
+                        <td class="adm-nowrap"><strong><?= e($fmtDate((string)($histRow['Ngay_Luu_Tru'] ?? ''))) ?></strong></td>
+                        <td style="text-align:center" class="adm-nowrap">
+                            <?= $histRow['Tong_So_Phong_Truoc'] !== null ? (int)$histRow['Tong_So_Phong_Truoc'] : 'Mới' ?> → <strong><?= (int)($histRow['Tong_So_Phong_Sau'] ?? 0) ?></strong>
+                        </td>
+                        <td style="text-align:center" class="adm-nowrap">
+                            <?= $histRow['So_Phong_Trong_Truoc'] !== null ? (int)$histRow['So_Phong_Trong_Truoc'] : '—' ?> → <strong><?= (int)($histRow['So_Phong_Trong_Sau'] ?? 0) ?></strong>
+                        </td>
+                        <td style="font-size:12px">
+                            <?= e((string)($histRow['Ten_Nguoi_Thuc_Hien'] ?? 'Hệ thống')) ?>
+                        </td>
+                        <td style="font-size:12px;color:#475569;white-space:normal;word-break:break-word">
+                            <?= e(function_exists('admFormatAuditNote') ? admFormatAuditNote($histRow['Ghi_Chu'] ?? null) : (string)($histRow['Ghi_Chu'] ?? '—')) ?>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
     </section>
     <?php endif; ?>
     <?php endif; ?>

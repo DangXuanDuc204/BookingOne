@@ -108,15 +108,38 @@ $cleanAddress = !empty($ks['Dia_Chi']) ? boTruncateWords((string)$ks['Dia_Chi'],
 $pubReason    = !empty($ks['_hybrid_reason'])
     ? boSanitizeCustomerHybridReason((string)$ks['_hybrid_reason'], $hasRoomPlan)
     : '';
+$isAltComboReason = false;
+if ($pubReason !== '') {
+    $cardNightsForAi = max(1, (int)($ks['So_Dem_Tim'] ?? ($demand['nights'] ?? 1)));
+    if (function_exists('boReconcileCardHybridReason')) {
+        $reconciledAi     = boReconcileCardHybridReason($pubReason, $dEval, $cardNightsForAi);
+        $pubReason        = (string)$reconciledAi['text'];
+        $isAltComboReason = !empty($reconciledAi['is_alternative']);
+    } elseif (function_exists('boNormalizeComboLabelVi')) {
+        $pubReason = boNormalizeComboLabelVi($pubReason);
+    }
+}
+$planLabelDisplay = $hasRoomPlan
+    ? (function_exists('boNormalizeComboLabelVi') ? boNormalizeComboLabelVi((string)$dEval['best_plan']['label']) : (string)$dEval['best_plan']['label'])
+    : '';
+$cardCoverIllusNote = (isset($boCardImageRoles) && is_array($boCardImageRoles) && function_exists('boLookupImageRoleNote'))
+    ? boLookupImageRoleNote($ks['Anh_Chinh'] ?? null, $boCardImageRoles)
+    : '';
+$planBedSummary = trim((string)($dEval['best_plan']['bed_summary_vi'] ?? ''));
 ?>
 <article class="tvl-hcard" data-hotel-id="<?= $cardHotelId ?>" data-lat="<?= e((string)($ks['Vi_Do'] ?? '')) ?>" data-lng="<?= e((string)($ks['Kinh_Do'] ?? '')) ?>" data-card-href="<?= e($roomsHref) ?>">
     <!-- Cột 1: Khung ảnh khóa tỷ lệ 4:3 sạch badge -->
-    <a href="<?= e($roomsHref) ?>" class="tvl-hcard__media" aria-label="Xem <?= e($ks['Ten_Khach_San']) ?>">
-        <img src="<?= $anhKS ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
-        <?php if (!empty($ks['Loai_Hinh'])): ?>
-        <span class="tvl-hcard__type"><?= e($ks['Loai_Hinh']) ?></span>
+    <div class="tvl-hcard__media-col">
+        <a href="<?= e($roomsHref) ?>" class="tvl-hcard__media" aria-label="Xem <?= e($ks['Ten_Khach_San']) ?>">
+            <img src="<?= $anhKS ?>" alt="<?= e($ks['Ten_Khach_San']) ?>" loading="lazy" decoding="async">
+            <?php if (!empty($ks['Loai_Hinh'])): ?>
+            <span class="tvl-hcard__type"><?= e($ks['Loai_Hinh']) ?></span>
+            <?php endif; ?>
+        </a>
+        <?php if ($cardCoverIllusNote !== ''): ?>
+        <span class="bo-media-illus-note"><?= e($cardCoverIllusNote) ?></span>
         <?php endif; ?>
-    </a>
+    </div>
 
     <!-- Cột 2: Thông tin cốt lõi -->
     <div class="tvl-hcard__mid">
@@ -163,7 +186,7 @@ $pubReason    = !empty($ks['_hybrid_reason'])
             </span>
         </div>
         <?php elseif ($distKmVal !== null && $distStatus === 'valid'): ?>
-        <div class="tvl-hcard__dist" title="Khoảng cách đường thẳng ước tính đến điểm đến đã chọn">
+        <div class="tvl-hcard__dist" title="Khoảng cách đường chim bay (Haversine) đến điểm đến đã chọn">
             <i class="fa-solid fa-route" aria-hidden="true"></i>
             <span>Cách điểm đến <?= e($ks['Nhan_Khoang_Cach'] ?? (number_format((float)$distKmVal, 1, ',', '.') . ' km')) ?></span>
         </div>
@@ -177,9 +200,12 @@ $pubReason    = !empty($ks['_hybrid_reason'])
             </span>
             <?php endif; ?>
             <?php if ($hasRoomPlan): ?>
-            <span style="font-size:12.5px;color:var(--bo-text-secondary,#475569);line-height:1.4">
-                <i class="fa-solid fa-bed fa-xs" aria-hidden="true" style="color:var(--bo-text-muted,#64748B);margin-right:4px"></i>
-                Gợi ý phòng: <strong style="color:var(--bo-text,#0F172A)"><?= e((string)$dEval['best_plan']['label']) ?></strong>
+            <span style="font-size:12.5px;color:var(--bo-text-secondary,#475569);line-height:1.45">
+                <i class="fa-solid fa-bed fa-xs" aria-hidden="true" style="color:var(--bo-primary,#0064D2);margin-right:4px"></i>
+                Gợi ý phòng: <strong style="color:var(--bo-text,#0F172A)"><?= e($planLabelDisplay) ?></strong>
+                <?php if ($planBedSummary !== ''): ?>
+                · <span><?= e($planBedSummary) ?></span>
+                <?php endif; ?>
                 <?php if (!empty($dEval['best_plan']['allocation']) && count($dEval['best_plan']['allocation']) > 1):
                     $distParts = array_map(static fn($a) => ($a['adults'] + $a['children']) . ' khách', $dEval['best_plan']['allocation']);
                 ?>
@@ -191,8 +217,9 @@ $pubReason    = !empty($ks['_hybrid_reason'])
         <?php endif; ?>
 
         <?php if ($pubReason !== ''): ?>
-        <div class="tvl-hcard__ai">
-            <i class="fa-solid fa-sparkles" aria-hidden="true"></i> <?= e($pubReason) ?>
+        <div class="tvl-hcard__ai<?= $isAltComboReason ? ' tvl-hcard__ai--alt' : '' ?>">
+            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+            <span><?= e($pubReason) ?></span>
         </div>
         <?php endif; ?>
     </div>
@@ -224,10 +251,10 @@ $pubReason    = !empty($ks['_hybrid_reason'])
                 <span class="tvl-hcard__price-val"><?= formatPrice((float)$ks['Gia_Thap_Nhat']) ?></span>
                 <span class="tvl-hcard__price-sub">/ đêm</span>
             <?php elseif ($isNoRoomHotel): ?>
-                <span class="tvl-hcard__price-pending">Liên hệ để biết giá</span>
-                <span class="tvl-hcard__price-sub">Xem thông tin chi tiết</span>
+                <span class="tvl-hcard__price-pending" style="font-size:13px;color:var(--bo-text-secondary,#475569)">Chưa mở đặt trực tuyến · Liên hệ đối tác</span>
+                <span class="tvl-hcard__price-sub">Xem thông tin chi tiết chỗ nghỉ</span>
             <?php else: ?>
-                <span class="tvl-hcard__price-pending"><?= $hasChosenDates ? 'Chưa có giá cho ngày đã chọn' : 'Liên hệ để biết giá' ?></span>
+                <span class="tvl-hcard__price-pending" style="font-size:13px;color:var(--bo-text-secondary,#475569)"><?= $hasChosenDates ? 'Chưa có giá cho ngày đã chọn' : 'Chưa mở đặt trực tuyến · Liên hệ đối tác' ?></span>
                 <span class="tvl-hcard__price-sub">Gửi yêu cầu kiểm tra phòng</span>
             <?php endif; ?>
         </div>

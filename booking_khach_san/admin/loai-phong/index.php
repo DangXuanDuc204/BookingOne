@@ -53,6 +53,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($act === 'save_room_type') {
             $res = saveManagedRoomType($db, $userId, $userRole, $_POST);
+        } elseif ($act === 'attach_room_library_image') {
+            $res = boAttachRoomLibraryImage(
+                $db,
+                $userId,
+                $userRole,
+                (int)($_POST['ma_khach_san'] ?? 0),
+                (int)($_POST['ma_loai_phong'] ?? 0),
+                trim((string)($_POST['room_library_path'] ?? '')),
+                !empty($_POST['la_anh_chinh'])
+            );
         } elseif ($act === 'toggle_room_status') {
             $res = toggleManagedRoomTypeStatus($db, $userId, $userRole, (int)($_POST['ma_khach_san'] ?? 0), (int)($_POST['ma_loai_phong'] ?? 0), trim((string)($_POST['new_status'] ?? '')));
         } elseif ($act === 'delete_room_type') {
@@ -152,6 +162,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                             $db->prepare('INSERT INTO ANH_LOAI_PHONG (Ma_Loai_Phong, Duong_Dan_Anh, La_Anh_Chinh, Thu_Tu_Hien_Thi) VALUES (:rid, :p, :prim, 0)')
                                                ->execute([':rid' => $rid, ':p' => $relUrl, ':prim' => $setPrim]);
                                             $db->commit();
+                                            if (function_exists('boRegisterUploadedImageInGovernance')) {
+                                                boRegisterUploadedImageInGovernance($db, $relUrl, $destPath, 'room_portal_upload_lp_' . $rid, 'real_room_photo');
+                                            }
+                                            if (function_exists('boInvalidateAiCache')) {
+                                                boInvalidateAiCache('catalog');
+                                            }
                                             $res = ['success' => true, 'http_status' => 200, 'message' => 'Đã kiểm duyệt định dạng, mã hóa lại an toàn (xóa EXIF) và tải lên ảnh mới cho loại phòng #' . $rid . '.'];
                                         } catch (Throwable $e) {
                                             if ($db->inTransaction()) {
@@ -194,6 +210,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $db->prepare('UPDATE ANH_LOAI_PHONG SET La_Anh_Chinh = 0 WHERE Ma_Loai_Phong = :rid')->execute([':rid' => $rid]);
                             $db->prepare('UPDATE ANH_LOAI_PHONG SET La_Anh_Chinh = 1 WHERE Ma_Anh = :aid AND Ma_Loai_Phong = :rid')->execute([':aid' => $imgId, ':rid' => $rid]);
                             $db->commit();
+                            if (function_exists('boInvalidateAiCache')) {
+                                boInvalidateAiCache('catalog');
+                            }
                             $res = ['success' => true, 'http_status' => 200, 'message' => 'Đã cập nhật ảnh đại diện chính cho loại phòng #' . $rid . '.'];
                         } catch (Throwable $e) {
                             if ($db->inTransaction()) {
@@ -247,6 +266,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     $abs = __DIR__ . '/../../' . ltrim($relPath, '/');
                                     if (is_file($abs)) @unlink($abs);
                                 }
+                                if (function_exists('boInvalidateAiCache')) {
+                                    boInvalidateAiCache('catalog');
+                                }
                                 $res = ['success' => true, 'http_status' => 200, 'message' => 'Đã xóa ảnh #' . $imgId . ' khỏi loại phòng.'];
                             } catch (Throwable $e) {
                                 if ($db->inTransaction()) {
@@ -281,8 +303,24 @@ $targetHids   = $rawHotelId > 0 ? [$rawHotelId] : array_keys($hotelsById);
 $allRooms     = [];
 $roomImagesMap = [];
 $roomAmenitiesMap = [];
+$roomAmenityIdsMap = [];
+$roomBedConfigsMap = [];
 $roomRefPriceMap  = [];
 $hotelCoverMap = !empty($targetHids) ? getHotelCoverImageMap($db, $targetHids) : [];
+
+$canonicalRoomCats = boGetCanonicalRoomCategories();
+$canonicalBedTypes = boGetCanonicalBedTypes($db);
+$sharedRoomLibrary = boGetSharedRoomLibraryCatalog($db);
+$allRoomAmenitiesCatalog = [];
+try {
+    $allRoomAmenitiesCatalog = $db->query("
+        SELECT Ma_Tien_Nghi, Ten_Tien_Nghi
+        FROM TIENNGHI
+        WHERE Trang_Thai = 'active' AND COALESCE(Loai_Tien_Nghi, 'room') = 'room'
+        ORDER BY Ten_Tien_Nghi ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {
+}
 
 if (!empty($targetHids)) {
     foreach ($targetHids as $hid) {
@@ -296,30 +334,34 @@ if (!empty($targetHids)) {
     $ridList = array_map(static fn($r) => (int)$r['Ma_Loai_Phong'], $allRooms);
     if (!empty($ridList)) {
         $ridSql = implode(',', $ridList);
+        $roomBedConfigsMap = boGetRoomTypeBedConfigs($db, $ridList);
 
-        // Images from ANH_LOAI_PHONG (with local file hash for duplicate detection)
+        // Images from ANH_LOAI_PHONG (with local file hash for duplicate detection; shared room_library is valid reuse)
         $stImgs = $db->query("SELECT * FROM ANH_LOAI_PHONG WHERE Ma_Loai_Phong IN ($ridSql) ORDER BY La_Anh_Chinh DESC, Thu_Tu_Hien_Thi ASC, Ma_Anh ASC");
         foreach ($stImgs->fetchAll(PDO::FETCH_ASSOC) as $im) {
             $rid = (int)$im['Ma_Loai_Phong'];
             $rel = ltrim((string)$im['Duong_Dan_Anh'], '/');
             $abs = __DIR__ . '/../../' . $rel;
             $exists = is_file($abs);
-            $im['_url']    = BASE_URL . $rel;
-            $im['_exists'] = $exists;
-            $im['_hash']   = $exists ? (@md5_file($abs) ?: '') : '';
+            $im['_url']               = BASE_URL . $rel;
+            $im['_exists']            = $exists;
+            $im['_is_shared_library'] = str_starts_with($rel, 'assets/images/room_library/');
+            $im['_hash']              = $exists ? (@md5_file($abs) ?: '') : '';
             $roomImagesMap[$rid][] = $im;
         }
 
         // Amenities from LOAI_PHONG_TIENNGHI
         $stTn = $db->query("
-            SELECT lpt.Ma_Loai_Phong, tn.Ten_Tien_Nghi
+            SELECT lpt.Ma_Loai_Phong, lpt.Ma_Tien_Nghi, tn.Ten_Tien_Nghi
             FROM LOAI_PHONG_TIENNGHI lpt
             JOIN TIENNGHI tn ON tn.Ma_Tien_Nghi = lpt.Ma_Tien_Nghi
             WHERE lpt.Ma_Loai_Phong IN ($ridSql)
             ORDER BY tn.Ten_Tien_Nghi ASC
         ");
         foreach ($stTn->fetchAll(PDO::FETCH_ASSOC) as $tr) {
-            $roomAmenitiesMap[(int)$tr['Ma_Loai_Phong']][] = (string)$tr['Ten_Tien_Nghi'];
+            $trRid = (int)$tr['Ma_Loai_Phong'];
+            $roomAmenitiesMap[$trRid][]    = (string)$tr['Ten_Tien_Nghi'];
+            $roomAmenityIdsMap[$trRid][]   = (int)$tr['Ma_Tien_Nghi'];
         }
 
         // Effective price snapshot synced with Pricing engine (Agent 01 hook or safe 3-state fallback)
@@ -367,7 +409,7 @@ foreach ($allRooms as $_rChk) {
     }
     if (!$_prim) {
         $roomsMissingOwnPhoto[] = (string)$_rChk['Ten_Loai_Phong'];
-    } elseif (!empty($_prim['_hash'])) {
+    } elseif (!empty($_prim['_hash']) && empty($_prim['_is_shared_library'])) {
         $primaryHashGroups[$_prim['_hash']][] = [
             'rid'   => $_rid,
             'hid'   => (int)$_rChk['Ma_Khach_San'],
@@ -678,6 +720,13 @@ body.adm-v2 .ha-rt-thumb {
                         if (!empty($_im['_exists'])) { $primImg = $_im; break; }
                     }
                     $tns     = $roomAmenitiesMap[$rid] ?? [];
+                    $bedRows = $roomBedConfigsMap[$rid] ?? [];
+                    $bedSumDisplay = !empty($bedRows) ? boFormatBedConfigRowsVi($bedRows) : (string)($rt['Loai_Giuong'] ?: 'Chưa rõ giường');
+                    $roomCatStd = trim((string)($rt['Hang_Phong_Chuan'] ?? ''));
+                    $totCapVal  = isset($rt['Tong_Suc_Chua_Toi_Da']) && $rt['Tong_Suc_Chua_Toi_Da'] !== null
+                        ? (int)$rt['Tong_Suc_Chua_Toi_Da']
+                        : ((int)$rt['So_Nguoi_Lon_Toi_Da'] + (int)($rt['So_Tre_Em_Toi_Da'] ?? 0));
+                    $sellSt     = (string)($rt['Trang_Thai_Mo_Ban'] ?? '');
                     $refPr   = $roomRefPriceMap[$rid] ?? null;
                     $dupPeers = $duplicateRoomPeerMap[$rid] ?? [];
                     $codeTag = 'LP' . str_pad((string)$rid, 3, '0', STR_PAD_LEFT);
@@ -694,11 +743,15 @@ body.adm-v2 .ha-rt-thumb {
                     }
                 ?>
                 <article class="ha-rt-card">
-                    <!-- Real Room Photo Thumbnail (NEVER disguise hotel lobby photo as room photo) -->
+                    <!-- Real Room Photo Thumbnail or Valid Shared Room Library Illustration -->
                     <div class="ha-rt-thumb" style="<?= $primImg ? '' : 'background:transparent;border:0;padding:0' ?>">
                         <?php if ($primImg): ?>
                             <img src="<?= e($primImg['_url']) ?>" alt="<?= e($rt['Ten_Loai_Phong']) ?>">
-                            <?php if (!empty($dupPeers)): ?>
+                            <?php if (!empty($primImg['_is_shared_library'])): ?>
+                            <span class="ha-badge ha-badge--cyan" style="position:absolute;top:6px;left:6px;font-size:9.8px;padding:2px 6px" title="Ảnh minh họa từ thư viện dùng chung BookingOne (chưa xác thực thương mại)">
+                                <i class="fa-solid fa-layer-group"></i> Thư viện mẫu
+                            </span>
+                            <?php elseif (!empty($dupPeers)): ?>
                             <span class="ha-rt-dup-tag" title="Ảnh đại diện đang trùng với: <?= e(implode(', ', $dupPeers)) ?> — nên tải ảnh riêng">
                                 <i class="fa-solid fa-clone"></i> Trùng ảnh
                             </span>
@@ -714,16 +767,37 @@ body.adm-v2 .ha-rt-thumb {
                         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
                             <h3 style="margin:0;font-size:16.5px;font-weight:800;color:#0f172a"><?= e($rt['Ten_Loai_Phong']) ?></h3>
                             <?= haRenderEntityStatusBadge($rtSt, 'room') ?>
+                            <?php if ($roomCatStd !== ''): ?>
+                                <span class="ha-badge ha-badge--blue" style="font-size:10.8px"><?= e($roomCatStd) ?></span>
+                            <?php endif; ?>
+                            <?php if ($sellSt === 'cho_xac_minh'): ?>
+                                <span class="ha-badge ha-badge--amber" style="font-size:10.5px"><i class="fa-solid fa-clipboard-check"></i> Cần xác minh QC</span>
+                            <?php endif; ?>
                             <span class="ha-badge ha-badge--slate">#<?= $hid ?> · <?= e($rt['_hotel_name']) ?></span>
                         </div>
 
                         <div class="ha-spec-chips">
-                            <span class="ha-spec-chip"><i class="fa-solid fa-bed" style="color:#2563eb"></i> <?= e((string)($rt['Loai_Giuong'] ?: 'Chưa rõ giường')) ?></span>
+                            <span class="ha-spec-chip"><i class="fa-solid fa-bed" style="color:#2563eb"></i> <?= e($bedSumDisplay) ?></span>
                             <span class="ha-spec-chip"><i class="fa-solid fa-user" style="color:#0284c7"></i> <?= (int)$rt['So_Nguoi_Lon_Toi_Da'] ?> người lớn</span>
                             <span class="ha-spec-chip"><i class="fa-solid fa-child" style="color:#06b6d4"></i> <?= ($rt['So_Tre_Em_Toi_Da'] === null) ? 'TE chưa xác minh' : ((int)$rt['So_Tre_Em_Toi_Da'] . ' trẻ em') ?></span>
+                            <span class="ha-spec-chip"><i class="fa-solid fa-users" style="color:#0f766e"></i> Tối đa <?= $totCapVal ?> khách</span>
                             <span class="ha-spec-chip"><i class="fa-solid fa-ruler-combined" style="color:#7c3aed"></i> <?= number_format((float)$rt['Dien_Tich_M2'], 0) ?> m²</span>
                             <span class="ha-spec-chip"><i class="fa-solid fa-door-closed" style="color:#059669"></i> <?= ((int)$rt['So_Luong_Phong'] > 0) ? ((int)$rt['So_Luong_Phong'] . ' phòng') : 'SL chưa xác minh' ?></span>
+                            <?php if (!empty($rt['Cho_Phep_Giuong_Phu'])): ?>
+                            <span class="ha-spec-chip"><i class="fa-solid fa-plus" style="color:#d97706"></i> Giường phụ<?= isset($rt['Phi_Giuong_Phu']) && $rt['Phi_Giuong_Phu'] !== null ? (' (+' . formatPrice((float)$rt['Phi_Giuong_Phu']) . ')') : '' ?></span>
+                            <?php endif; ?>
                         </div>
+                        <?php if (!empty($bedRows)): ?>
+                        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">
+                            <?php foreach ($bedRows as $br): ?>
+                            <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;background:#f8fafc;border:1px solid #e2e8f0;font-size:11px;color:#334155">
+                                <strong style="color:#0f172a">N<?= (int)$br['Nhom_Cau_Hinh'] ?>:</strong>
+                                <?= (int)$br['So_Luong_Giuong'] ?>× <?= e((string)$br['Ten_Tieng_Viet']) ?>
+                                <?= trim((string)($br['Vi_Tri_Phong_Ngu'] ?? '')) !== '' ? ('· ' . e((string)$br['Vi_Tri_Phong_Ngu'])) : '' ?>
+                            </span>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php endif; ?>
 
                         <div class="ha-rt-stats">
                             <div class="ha-rt-stat">
@@ -807,24 +881,50 @@ body.adm-v2 .ha-rt-thumb {
         </div>
     </div>
 
-    <!-- Modal: Add / Edit Room Type -->
+    <!-- Modal: Add / Edit Room Type (BC176 Multi-Bed Editor + Live Customer Card Preview) -->
     <?php
         $fRoom = $editingRoom ?: [];
         $curRoomSt = (string)($editingRoom['Trang_Thai'] ?? 'pending');
         $rawChild = $fRoom['So_Tre_Em_Toi_Da'] ?? null;
         $childPol = ($rawChild === null || $rawChild === '') ? 'unverified' : ((int)$rawChild === 0 ? 'not_allowed' : 'verified');
+        $fBedRows = $editingRoom ? ($roomBedConfigsMap[(int)$editingRoom['Ma_Loai_Phong']] ?? []) : [];
+        if (empty($fBedRows)) {
+            $fBedRows = [[
+                'Nhom_Cau_Hinh'    => 1,
+                'Ma_Loai_Giuong'   => 2,
+                'So_Luong_Giuong'  => 1,
+                'Vi_Tri_Phong_Ngu' => '',
+            ]];
+        }
+        $fAmenityIds = $editingRoom ? ($roomAmenityIdsMap[(int)$editingRoom['Ma_Loai_Phong']] ?? []) : [];
+        $fAmenitySet = array_flip($fAmenityIds);
+        $fTotalCap   = isset($fRoom['Tong_Suc_Chua_Toi_Da']) && $fRoom['Tong_Suc_Chua_Toi_Da'] !== null
+            ? (int)$fRoom['Tong_Suc_Chua_Toi_Da']
+            : ((int)($fRoom['So_Nguoi_Lon_Toi_Da'] ?? 2) + (int)($fRoom['So_Tre_Em_Toi_Da'] ?? 0));
+        $editingFutureBookingInfo = $editingRoom
+            ? boCheckRoomTypeConfirmedFutureBookingConflict($db, (int)$editingRoom['Ma_Loai_Phong'], (int)($fRoom['So_Nguoi_Lon_Toi_Da'] ?? 2), $rawChild !== null ? (int)$rawChild : null, max(1, $fTotalCap), !empty($fRoom['So_Luong_Phong']) ? (int)$fRoom['So_Luong_Phong'] : null)
+            : ['has_active_future_bookings' => false, 'active_bookings_count' => 0];
     ?>
-    <div class="ha-modal-backdrop <?= $editingRoom ? 'is-open' : '' ?>" id="haRoomFormModal" role="dialog" aria-modal="true">
-        <div class="ha-modal ha-modal--lg">
+    <div class="ha-modal-backdrop <?= $editingRoom ? 'is-open' : '' ?>" id="haRoomFormModal" role="dialog" aria-modal="true" aria-labelledby="haRoomModalTitle">
+        <div class="ha-modal ha-modal--lg" style="max-width:860px">
             <div class="ha-modal-head">
-                <h3><?= $editingRoom ? ('Chỉnh sửa loại phòng #' . (int)$editingRoom['Ma_Loai_Phong']) : 'Thêm loại phòng mới' ?></h3>
-                <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>" class="ha-modal-close" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" data-ha-modal-close="haRoomFormModal">&times;</a>
+                <h3 id="haRoomModalTitle"><?= $editingRoom ? ('Chỉnh sửa hạng phòng & cấu hình giường #' . (int)$editingRoom['Ma_Loai_Phong']) : 'Thêm hạng phòng & cấu hình đa giường' ?></h3>
+                <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>" class="ha-modal-close" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" data-ha-modal-close="haRoomFormModal" aria-label="Đóng hộp thoại">&times;</a>
             </div>
-            <form method="POST" action="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>">
-                <div class="ha-modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
+            <form method="POST" action="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>" id="haRoomEditorForm">
+                <div class="ha-modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
                     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                     <input type="hidden" name="action" value="save_room_type">
                     <input type="hidden" name="ma_loai_phong" value="<?= (int)($editingRoom['Ma_Loai_Phong'] ?? 0) ?>">
+                    <input type="hidden" name="bed_editor_submitted" value="1">
+                    <input type="hidden" name="room_amenities_submitted" value="1">
+
+                    <?php if (!empty($editingFutureBookingInfo['has_active_future_bookings'])): ?>
+                    <div style="grid-column:1/-1;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:10px 12px;font-size:12.4px;color:#92400E">
+                        <i class="fa-solid fa-shield-halved" style="color:#D97706"></i>
+                        <strong>Bảo vệ đơn đặt phòng tương lai:</strong> Hạng phòng này đang có <strong><?= (int)$editingFutureBookingInfo['active_bookings_count'] ?></strong> đơn tương lai đã/đang xác nhận. Hệ thống sẽ chặn (HTTP 409) nếu bạn hạ sức chứa hoặc số lượng phòng vật lý thấp hơn các đơn đã xác nhận (tuyệt đối không làm thay đổi đơn cũ).
+                    </div>
+                    <?php endif; ?>
 
                     <div>
                         <label class="ha-label" for="lpModHotel">Khách sạn áp dụng *</label>
@@ -841,13 +941,105 @@ body.adm-v2 .ha-rt-thumb {
                         <input id="lpModName" type="text" name="ten_loai_phong" class="ha-input" required maxlength="150" value="<?= e((string)($fRoom['Ten_Loai_Phong'] ?? '')) ?>">
                     </div>
                     <div>
-                        <label class="ha-label" for="lpModBed">Loại giường *</label>
-                        <input id="lpModBed" type="text" name="loai_giuong" class="ha-input" required maxlength="150" value="<?= e((string)($fRoom['Loai_Giuong'] ?? '1 giường đôi')) ?>">
+                        <label class="ha-label" for="lpModCat">Hạng phòng chuẩn</label>
+                        <select id="lpModCat" name="hang_phong_chuan" class="ha-select">
+                            <option value="">-- Chọn hạng phòng chuẩn --</option>
+                            <?php foreach ($canonicalRoomCats as $catKey => $catLbl): ?>
+                            <option value="<?= e($catKey) ?>" <?= ((string)($fRoom['Hang_Phong_Chuan'] ?? '')) === $catKey ? 'selected' : '' ?>><?= e($catLbl) ?></option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
                     <div>
                         <label class="ha-label" for="lpModArea">Diện tích (m²) *</label>
                         <input id="lpModArea" type="number" name="dien_tich_m2" class="ha-input" step="0.5" min="1" max="2000" required value="<?= e((string)($fRoom['Dien_Tich_M2'] ?? '28')) ?>">
                     </div>
+
+                    <!-- Multi-Bed Repeater -->
+                    <style>
+                        body.adm-v2 .lp-bed-row {
+                            display: grid;
+                            grid-template-columns: minmax(152px, 165px) minmax(150px, 1.2fr) 82px minmax(120px, 1fr) 38px;
+                            gap: 8px;
+                            align-items: end;
+                            background: #fff;
+                            border: 1px solid #e2e8f0;
+                            border-radius: 8px;
+                            padding: 8px;
+                        }
+                        body.adm-v2 .lp-bed-row > div {
+                            min-width: 0;
+                        }
+                        body.adm-v2 .lp-bed-row .lp-bed-grp {
+                            min-width: 152px;
+                            width: 100%;
+                            box-sizing: border-box;
+                        }
+                        @media (max-width: 640px) {
+                            body.adm-v2 .lp-bed-row {
+                                grid-template-columns: 1fr;
+                            }
+                            body.adm-v2 .lp-bed-row .lp-bed-grp {
+                                min-width: 0;
+                            }
+                        }
+                    </style>
+                    <div style="grid-column:1/-1;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                            <div>
+                                <div style="font-size:13px;font-weight:800;color:#0f172a">
+                                    <i class="fa-solid fa-bed" style="color:#2563eb"></i> Cấu hình đa giường chuẩn *
+                                </div>
+                                <div style="font-size:11.5px;color:#64748b">Thêm nhiều dòng cho phòng nhiều giường/nhiều phòng ngủ, hoặc đặt Nhóm 2 để tạo lựa chọn linh hoạt ("hoặc").</div>
+                            </div>
+                            <button type="button" id="btnAddBedRow" class="ha-btn ha-btn--sm ha-btn--soft-blue">
+                                <i class="fa-solid fa-plus"></i> Thêm dòng giường
+                            </button>
+                        </div>
+                        <div id="lpBedRowsContainer" style="display:flex;flex-direction:column;gap:8px">
+                            <?php foreach ($fBedRows as $bIdx => $bRow): ?>
+                            <div class="lp-bed-row">
+                                <div>
+                                    <label class="ha-label" for="bedGrp_<?= $bIdx ?>" style="font-size:11px">Nhóm cấu hình</label>
+                                    <select id="bedGrp_<?= $bIdx ?>" name="bed_group[]" class="ha-select lp-bed-grp" style="font-size:12.2px;padding:6px 8px">
+                                        <option value="1" <?= (int)($bRow['Nhom_Cau_Hinh'] ?? 1) === 1 ? 'selected' : '' ?>>Nhóm 1 (Chính)</option>
+                                        <option value="2" <?= (int)($bRow['Nhom_Cau_Hinh'] ?? 1) === 2 ? 'selected' : '' ?>>Nhóm 2 (Hoặc)</option>
+                                        <option value="3" <?= (int)($bRow['Nhom_Cau_Hinh'] ?? 1) === 3 ? 'selected' : '' ?>>Nhóm 3 (Hoặc)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="ha-label" for="bedType_<?= $bIdx ?>" style="font-size:11px">Loại giường (7 chuẩn)</label>
+                                    <select id="bedType_<?= $bIdx ?>" name="bed_type_id[]" class="ha-select lp-bed-type" style="font-size:12.2px;padding:6px 8px" required>
+                                        <?php foreach ($canonicalBedTypes as $bt): ?>
+                                        <option value="<?= (int)$bt['Ma_Loai_Giuong'] ?>"
+                                                data-cap="<?= (int)$bt['Suc_Chua_Mac_Dinh'] ?>"
+                                                data-label="<?= e((string)$bt['Ten_Tieng_Viet']) ?>"
+                                                <?= (int)($bRow['Ma_Loai_Giuong'] ?? 2) === (int)$bt['Ma_Loai_Giuong'] ? 'selected' : '' ?>>
+                                            <?= e((string)$bt['Ten_Tieng_Viet']) ?> (<?= (int)$bt['Suc_Chua_Mac_Dinh'] ?> khách)
+                                        </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="ha-label" for="bedQty_<?= $bIdx ?>" style="font-size:11px">Số lượng</label>
+                                    <input id="bedQty_<?= $bIdx ?>" type="number" name="bed_qty[]" class="ha-input lp-bed-qty" min="1" max="20" required value="<?= max(1, (int)($bRow['So_Luong_Giuong'] ?? 1)) ?>" style="font-size:12.2px;padding:6px 8px">
+                                </div>
+                                <div>
+                                    <label class="ha-label" for="bedZone_<?= $bIdx ?>" style="font-size:11px">Khu vực / Phòng ngủ</label>
+                                    <input id="bedZone_<?= $bIdx ?>" type="text" name="bed_zone[]" class="ha-input lp-bed-zone" maxlength="80" value="<?= e((string)($bRow['Vi_Tri_Phong_Ngu'] ?? '')) ?>" placeholder="VD: Phòng ngủ 1" style="font-size:12.2px;padding:6px 8px">
+                                </div>
+                                <button type="button" class="ha-btn ha-btn--sm ha-btn--soft-danger lp-remove-bed-btn" aria-label="Xóa dòng giường này" title="Xóa dòng giường" style="padding:7px 0;justify-content:center">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <div style="margin-top:8px">
+                            <label class="ha-label" for="lpModBed" style="font-size:11.2px">Tóm tắt cấu hình giường hiển thị cho khách (tự động đồng bộ)</label>
+                            <input id="lpModBed" type="text" name="loai_giuong" class="ha-input" readonly maxlength="150" value="<?= e((string)($fRoom['Loai_Giuong'] ?? '1 giường đôi')) ?>" style="background:#f1f5f9;font-size:12.2px">
+                        </div>
+                    </div>
+
+                    <!-- Occupancy & Extra Bed -->
                     <div>
                         <label class="ha-label" for="lpModAdults">Người lớn tối đa *</label>
                         <input id="lpModAdults" type="number" name="so_nguoi_lon_toi_da" class="ha-input" min="1" max="20" required value="<?= e((string)($fRoom['So_Nguoi_Lon_Toi_Da'] ?? '2')) ?>">
@@ -865,9 +1057,74 @@ body.adm-v2 .ha-rt-thumb {
                         <input type="number" id="haModChild" name="so_tre_em_toi_da" class="ha-input" min="1" max="15" value="<?= $childPol === 'verified' ? (int)$rawChild : '' ?>" <?= $childPol !== 'verified' ? 'disabled' : '' ?>>
                     </div>
                     <div>
+                        <label class="ha-label" for="lpModTotalCap">Tổng sức chứa tối đa (NL+TE) *</label>
+                        <input id="lpModTotalCap" type="number" name="tong_suc_chua_toi_da" class="ha-input" min="1" max="30" required value="<?= max(1, $fTotalCap) ?>">
+                    </div>
+                    <div>
                         <label class="ha-label" for="lpModQty">Số phòng vật lý</label>
                         <input id="lpModQty" type="number" name="so_luong_phong" class="ha-input" min="1" max="500" value="<?= ((int)($fRoom['So_Luong_Phong'] ?? 0) > 0) ? (int)$fRoom['So_Luong_Phong'] : '' ?>" placeholder="Để trống nếu chưa xác minh">
                     </div>
+                    <div>
+                        <label class="ha-label" for="lpModChildAge">Chính sách độ tuổi trẻ em</label>
+                        <input id="lpModChildAge" type="text" name="chinh_sach_tuoi_tre_em" class="ha-input" maxlength="255" value="<?= e((string)($fRoom['Chinh_Sach_Tuoi_Tre_Em'] ?? '')) ?>" placeholder="VD: Miễn phí trẻ dưới 6 tuổi ngủ chung">
+                    </div>
+                    <div>
+                        <label class="ha-label" for="lpModExtraBed">Cho phép kê giường phụ</label>
+                        <select id="lpModExtraBed" name="cho_phep_giuong_phu" class="ha-select">
+                            <option value="0" <?= empty($fRoom['Cho_Phep_Giuong_Phu']) ? 'selected' : '' ?>>Không hỗ trợ giường phụ</option>
+                            <option value="1" <?= !empty($fRoom['Cho_Phep_Giuong_Phu']) ? 'selected' : '' ?>>Có hỗ trợ kê giường phụ</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="ha-label" for="lpModExtraFee">Phụ thu giường phụ (VNĐ/đêm)</label>
+                        <input id="lpModExtraFee" type="number" name="phi_giuong_phu" class="ha-input" min="0" max="50000000" step="10000" value="<?= isset($fRoom['Phi_Giuong_Phu']) && $fRoom['Phi_Giuong_Phu'] !== null ? (int)$fRoom['Phi_Giuong_Phu'] : '' ?>" placeholder="VD: 350000">
+                    </div>
+
+                    <!-- Live Customer Card Preview + Mismatch Detector -->
+                    <div id="lpLivePreviewCard" style="grid-column:1/-1;background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                            <span style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#0284c7">
+                                <i class="fa-solid fa-eye"></i> Xem trước thẻ phòng phía Khách hàng (Live Preview)
+                            </span>
+                            <span id="lpPreviewCatBadge" class="ha-badge ha-badge--blue" style="font-size:10.5px"><?= e((string)($fRoom['Hang_Phong_Chuan'] ?? 'Chưa chọn hạng chuẩn')) ?></span>
+                        </div>
+                        <div id="lpPreviewTitle" style="font-size:15px;font-weight:800;color:#0f172a"><?= e((string)($fRoom['Ten_Loai_Phong'] ?? 'Tên loại phòng')) ?></div>
+                        <div id="lpPreviewSummary" style="font-size:13px;font-weight:700;color:#334155;margin-top:4px">1 giường đôi · 2 người lớn · 28 m²</div>
+                        <div id="lpPreviewSub" style="font-size:11.8px;color:#64748b;margin-top:3px"></div>
+                        <div id="lpLivePreviewWarn" style="display:none;margin-top:8px;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:700"></div>
+                    </div>
+
+                    <!-- Room Amenities -->
+                    <?php if (!empty($allRoomAmenitiesCatalog)): ?>
+                    <div style="grid-column:1/-1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+                        <div style="font-size:12.2px;font-weight:800;color:#0f172a;margin-bottom:6px">
+                            <i class="fa-solid fa-sliders" style="color:#2563eb"></i> Tiện nghi trong phòng (<?= count($allRoomAmenitiesCatalog) ?>)
+                        </div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:6px">
+                            <?php foreach ($allRoomAmenitiesCatalog as $ram):
+                                $ramId = (int)$ram['Ma_Tien_Nghi'];
+                            ?>
+                            <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#334155;cursor:pointer">
+                                <input type="checkbox" name="room_amenity_ids[]" value="<?= $ramId ?>" <?= isset($fAmenitySet[$ramId]) ? 'checked' : '' ?>>
+                                <span><?= e((string)$ram['Ten_Tien_Nghi']) ?></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <!-- Optional Curated Shared Room Library Illustration -->
+                    <div style="grid-column:1/-1">
+                        <label class="ha-label" for="lpModRoomLib">Chọn ảnh minh họa từ thư viện dùng chung (tùy chọn · ảnh minh họa mẫu, chưa xác thực thương mại)</label>
+                        <select id="lpModRoomLib" name="room_library_path" class="ha-select">
+                            <option value="">-- Không đổi ảnh (hoặc tải ảnh chụp thật riêng bằng nút Ảnh) --</option>
+                            <?php foreach ($sharedRoomLibrary as $libOpt): ?>
+                            <option value="<?= e($libOpt['path']) ?>"><?= e($libOpt['label']) ?> (<?= e($libOpt['filename']) ?>)</option>
+                            <?php endforeach; ?>
+                        </select>
+                        <input type="hidden" id="lpModImgMode" name="che_do_hinh_anh" value="default_system">
+                    </div>
+
                     <div style="grid-column:1/-1">
                         <label class="ha-label" for="lpModSource">Nguồn đối chiếu dữ liệu *</label>
                         <input id="lpModSource" type="text" name="nguon_du_lieu" class="ha-input" <?= !$editingRoom ? 'required' : '' ?> maxlength="500" value="<?= e((string)($fRoom['Nguon_Du_Lieu'] ?? 'Hồ sơ đối tác khách sạn BookingOne')) ?>">
@@ -876,7 +1133,6 @@ body.adm-v2 .ha-rt-thumb {
                         <label class="ha-label" for="lpModDesc">Mô tả ngắn</label>
                         <input id="lpModDesc" type="text" name="mo_ta_ngan" class="ha-input" maxlength="500" value="<?= e((string)($fRoom['Mo_Ta_Ngan'] ?? '')) ?>">
                     </div>
-                    <input type="hidden" name="che_do_hinh_anh" value="default_system">
                     <?php if (!$isAdminReviewer && (!$editingRoom || $curRoomSt === 'pending')): ?>
                     <input type="hidden" name="trang_thai" value="pending">
                     <?php else: ?>
@@ -885,7 +1141,7 @@ body.adm-v2 .ha-rt-thumb {
                     <div style="grid-column:1/-1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
                         <label style="display:flex;align-items:flex-start;gap:8px;font-size:12.6px;color:#334155;cursor:pointer">
                             <input type="checkbox" name="xac_nhan_thong_so" value="1" <?= (!$editingRoom || $curRoomSt === 'pending') ? 'required' : 'checked' ?> style="margin-top:3px">
-                            <span>Tôi xác nhận thông số Tên loại phòng, Diện tích, Loại giường và Sức chứa khớp thực tế khách sạn.</span>
+                            <span>Tôi xác nhận thông số Tên loại phòng, Hạng phòng chuẩn, Cấu hình đa giường, Diện tích và Sức chứa khớp thực tế khách sạn.</span>
                         </label>
                     </div>
                 </div>
@@ -897,34 +1153,55 @@ body.adm-v2 .ha-rt-thumb {
         </div>
     </div>
 
-    <!-- Modal: Room Image Management (ANH_LOAI_PHONG) -->
+    <!-- Modal: Room Image Management (ANH_LOAI_PHONG + Shared Room Library Picker) -->
     <?php if ($imgRoom):
         $mRid = (int)$imgRoom['Ma_Loai_Phong'];
         $mHid = (int)$imgRoom['Ma_Khach_San'];
         $mImgs = $roomImagesMap[$mRid] ?? [];
     ?>
-    <div class="ha-modal-backdrop is-open" id="haRoomImgModal" role="dialog" aria-modal="true">
+    <div class="ha-modal-backdrop is-open" id="haRoomImgModal" role="dialog" aria-modal="true" aria-labelledby="haRoomImgModalTitle">
         <div class="ha-modal ha-modal--lg">
             <div class="ha-modal-head">
-                <h3>Hình ảnh loại phòng: <?= e($imgRoom['Ten_Loai_Phong']) ?> (#<?= $mRid ?>)</h3>
-                <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>" class="ha-modal-close" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">&times;</a>
+                <h3 id="haRoomImgModalTitle">Hình ảnh loại phòng: <?= e($imgRoom['Ten_Loai_Phong']) ?> (#<?= $mRid ?>)</h3>
+                <a href="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>" class="ha-modal-close" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Đóng hộp thoại ảnh">&times;</a>
             </div>
             <div class="ha-modal-body">
                 <form method="POST" enctype="multipart/form-data" action="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>&img_room_id=<?= $mRid ?>"
-                      style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px">
+                      style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px">
                     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
                     <input type="hidden" name="action" value="upload_room_image">
                     <input type="hidden" name="ma_khach_san" value="<?= $mHid ?>">
                     <input type="hidden" name="ma_loai_phong" value="<?= $mRid ?>">
-                    <label class="sr-only" for="haRoomUploadInput">Chọn tệp hình ảnh loại phòng</label>
+                    <label class="sr-only" for="haRoomUploadInput">Chọn tệp hình ảnh thật loại phòng</label>
                     <input id="haRoomUploadInput" type="file" name="room_image_file" accept=".jpg,.jpeg,.png,.webp" required style="font-size:12.5px">
                     <label style="font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px"><input type="checkbox" name="la_anh_chinh" value="1"> Đặt ảnh chính</label>
-                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary"><i class="fa-solid fa-upload"></i> Tải ảnh lên</button>
+                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--primary"><i class="fa-solid fa-upload"></i> Tải ảnh chụp thật</button>
                     <div id="roomUploadPreview" style="display:none;width:100%;align-items:center;gap:10px;padding:8px;background:#fff;border:1.5px dashed #2563eb;border-radius:8px">
                         <img id="roomUploadPreviewImg" src="<?= e(haGetTransparentImagePlaceholderUri()) ?>" alt="Xem trước ảnh phòng" style="width:96px;height:64px;object-fit:cover;border-radius:6px">
                         <div id="roomUploadPreviewMeta" style="font-size:12px;color:#334155"></div>
                     </div>
                 </form>
+
+                <?php if (!empty($sharedRoomLibrary)): ?>
+                <form method="POST" action="<?= BASE_URL ?>admin/loai-phong/?hotel_id=<?= $rawHotelId ?>&img_room_id=<?= $mRid ?>"
+                      style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:12px;margin-bottom:14px">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+                    <input type="hidden" name="action" value="attach_room_library_image">
+                    <input type="hidden" name="ma_khach_san" value="<?= $mHid ?>">
+                    <input type="hidden" name="ma_loai_phong" value="<?= $mRid ?>">
+                    <div style="flex:1;min-width:240px">
+                        <label class="ha-label" for="haRoomLibSelect" style="color:#0369a1">Hoặc chọn ảnh minh họa từ thư viện dùng chung BookingOne (ảnh minh họa mẫu · chưa xác thực thương mại)</label>
+                        <select id="haRoomLibSelect" name="room_library_path" class="ha-select" required>
+                            <option value="">-- Chọn mẫu ảnh minh họa hạng phòng --</option>
+                            <?php foreach ($sharedRoomLibrary as $libOpt): ?>
+                            <option value="<?= e($libOpt['path']) ?>"><?= e($libOpt['label']) ?> (<?= e($libOpt['filename']) ?>)</option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <label style="font-size:12.2px;font-weight:700;display:inline-flex;align-items:center;gap:5px;padding-bottom:8px"><input type="checkbox" name="la_anh_chinh" value="1" checked> Đặt ảnh chính</label>
+                    <button type="submit" class="ha-btn ha-btn--sm ha-btn--soft-blue"><i class="fa-solid fa-layer-group"></i> Gắn ảnh thư viện</button>
+                </form>
+                <?php endif; ?>
                 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px">
                     <?php foreach ($mImgs as $mi):
                         $isP = ((int)$mi['La_Anh_Chinh'] === 1);
@@ -937,6 +1214,7 @@ body.adm-v2 .ha-rt-thumb {
                                 <?= haRenderMissingImagePlaceholder('Tệp ảnh không tồn tại', '', 'sm') ?>
                             <?php endif; ?>
                             <?php if ($isP): ?><span class="ha-badge ha-badge--blue" style="position:absolute;top:6px;left:6px">Ảnh chính</span><?php endif; ?>
+                            <?php if (!empty($mi['_is_shared_library'])): ?><span class="ha-badge ha-badge--cyan" style="position:absolute;bottom:6px;left:6px;font-size:9.8px">Thư viện mẫu (0)</span><?php endif; ?>
                         </div>
                         <div style="padding:8px;display:flex;gap:6px;flex-wrap:wrap">
                             <?php if (!$isP): ?>
@@ -973,12 +1251,191 @@ body.adm-v2 .ha-rt-thumb {
 document.addEventListener('DOMContentLoaded', function () {
     var cpSel = document.getElementById('haModChildPolicy');
     var cpInp = document.getElementById('haModChild');
+    var adultsInp = document.getElementById('lpModAdults');
+    var totCapInp = document.getElementById('lpModTotalCap');
+    var nameInp = document.getElementById('lpModName');
+    var catSel = document.getElementById('lpModCat');
+    var areaInp = document.getElementById('lpModArea');
+    var bedSumInp = document.getElementById('lpModBed');
+    var extraSel = document.getElementById('lpModExtraBed');
+    var extraFeeInp = document.getElementById('lpModExtraFee');
+    var childAgeInp = document.getElementById('lpModChildAge');
+    var roomLibSel = document.getElementById('lpModRoomLib');
+    var imgModeInp = document.getElementById('lpModImgMode');
+    var bedContainer = document.getElementById('lpBedRowsContainer');
+    var addBedBtn = document.getElementById('btnAddBedRow');
+    var bedRowSeq = bedContainer ? bedContainer.querySelectorAll('.lp-bed-row').length : 1;
+
+    var bedTypeCatalog = <?= json_encode(array_map(static fn($bt) => [
+        'id'    => (int)$bt['Ma_Loai_Giuong'],
+        'label' => (string)$bt['Ten_Tieng_Viet'],
+        'cap'   => (int)$bt['Suc_Chua_Mac_Dinh'],
+    ], $canonicalBedTypes), JSON_UNESCAPED_UNICODE) ?>;
+
+    function lcBedLabel(lbl) {
+        if (!lbl) return 'giường';
+        return lbl.indexOf('Giường') === 0 ? ('giường' + lbl.slice(6)) : lbl;
+    }
+
+    function updateRoomLivePreview() {
+        var rows = bedContainer ? bedContainer.querySelectorAll('.lp-bed-row') : [];
+        var groups = {};
+        var groupCaps = {};
+        var totalBedsCount = 0;
+        var invalidQty = false;
+
+        rows.forEach(function (row) {
+            var grpSel = row.querySelector('.lp-bed-grp');
+            var typSel = row.querySelector('.lp-bed-type');
+            var qtyInp = row.querySelector('.lp-bed-qty');
+            var zoneInp = row.querySelector('.lp-bed-zone');
+            var grp = parseInt(grpSel ? grpSel.value : '1', 10) || 1;
+            var qty = parseInt(qtyInp ? qtyInp.value : '0', 10);
+            var opt = typSel && typSel.options[typSel.selectedIndex] ? typSel.options[typSel.selectedIndex] : null;
+            var bLbl = opt ? (opt.getAttribute('data-label') || opt.textContent) : 'Giường đôi';
+            var bCap = opt ? (parseInt(opt.getAttribute('data-cap') || '2', 10) || 2) : 2;
+            var zone = zoneInp ? zoneInp.value.trim() : '';
+
+            if (isNaN(qty) || qty <= 0) {
+                invalidQty = true;
+                return;
+            }
+            totalBedsCount += qty;
+            if (!groups[grp]) groups[grp] = [];
+            if (!groupCaps[grp]) groupCaps[grp] = 0;
+            groupCaps[grp] += qty * bCap;
+            groups[grp].push(qty + ' ' + lcBedLabel(bLbl) + (zone ? (' (' + zone + ')') : ''));
+        });
+
+        var grpKeys = Object.keys(groups).sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10); });
+        var bedText = grpKeys.map(function (k) { return groups[k].join(' + '); }).join(' hoặc ');
+        if (!bedText) bedText = 'Chưa có cấu hình giường hợp lệ';
+        if (bedSumInp) bedSumInp.value = bedText;
+
+        var adults = parseInt(adultsInp ? adultsInp.value : '2', 10) || 0;
+        var childPolicy = cpSel ? cpSel.value : 'unverified';
+        var children = (childPolicy === 'verified') ? (parseInt(cpInp ? cpInp.value : '0', 10) || 0) : (childPolicy === 'not_allowed' ? 0 : null);
+        var totCap = parseInt(totCapInp ? totCapInp.value : '0', 10) || 0;
+        var area = areaInp ? areaInp.value : '28';
+        var rName = (nameInp && nameInp.value.trim()) ? nameInp.value.trim() : 'Tên hạng phòng';
+        var rCat = (catSel && catSel.value) ? catSel.value : 'Chưa chọn hạng chuẩn';
+
+        var guestStr = adults + ' người lớn';
+        if (children !== null && children > 0) guestStr += ', ' + children + ' trẻ em';
+        else if (children === 0) guestStr += ' (không nhận trẻ em)';
+        else guestStr += ' (trẻ em chưa xác minh)';
+
+        var pTitle = document.getElementById('lpPreviewTitle');
+        var pCat = document.getElementById('lpPreviewCatBadge');
+        var pSum = document.getElementById('lpPreviewSummary');
+        var pSub = document.getElementById('lpPreviewSub');
+        var pWarn = document.getElementById('lpLivePreviewWarn');
+
+        if (pTitle) pTitle.textContent = rName;
+        if (pCat) pCat.textContent = rCat;
+        if (pSum) pSum.textContent = bedText + ' · ' + guestStr + ' · Tối đa ' + totCap + ' khách · ' + area + ' m²';
+
+        var subParts = [];
+        if (extraSel && extraSel.value === '1') {
+            var fee = extraFeeInp && extraFeeInp.value !== '' ? Number(extraFeeInp.value).toLocaleString('vi-VN') + '₫/đêm' : 'theo chính sách KS';
+            subParts.push('Hỗ trợ giường phụ (' + fee + ')');
+        }
+        if (childAgeInp && childAgeInp.value.trim()) {
+            subParts.push('Tuổi TE: ' + childAgeInp.value.trim());
+        }
+        if (pSub) pSub.textContent = subParts.join(' · ');
+
+        var maxBedCap = 0;
+        grpKeys.forEach(function (k) { if (groupCaps[k] > maxBedCap) maxBedCap = groupCaps[k]; });
+        var extraAllowance = (extraSel && extraSel.value === '1') ? 1 : 0;
+
+        var warns = [];
+        var isHardErr = false;
+        if (invalidQty || totalBedsCount <= 0) {
+            warns.push('Phải có ít nhất 1 giường với số lượng nguyên dương (> 0).');
+            isHardErr = true;
+        }
+        if (totCap < adults) {
+            warns.push('Lỗi sức chứa: Tổng sức chứa tối đa (' + totCap + ') nhỏ hơn số người lớn tối đa (' + adults + '). Máy chủ sẽ từ chối lưu.');
+            isHardErr = true;
+        }
+        if (maxBedCap > 0 && adults > (maxBedCap + extraAllowance)) {
+            warns.push('Cảnh báo lệch cấu hình giường: ' + adults + ' người lớn vượt quá sức chứa tiêu chuẩn của cấu hình giường hiện tại (' + maxBedCap + ' chỗ nằm' + (extraAllowance ? ' + 1 giường phụ' : '') + '). Vui lòng kiểm tra lại số giường hoặc sức chứa!');
+        }
+
+        if (pWarn) {
+            if (warns.length > 0) {
+                pWarn.style.display = 'block';
+                pWarn.style.background = isHardErr ? '#FEF2F2' : '#FFFBEB';
+                pWarn.style.border = '1px solid ' + (isHardErr ? '#FECACA' : '#FDE68A');
+                pWarn.style.color = isHardErr ? '#B91C1C' : '#92400E';
+                pWarn.textContent = warns.join(' ');
+            } else {
+                pWarn.style.display = 'none';
+            }
+        }
+    }
+
+    function createBedRowElement() {
+        var idx = bedRowSeq++;
+        var div = document.createElement('div');
+        div.className = 'lp-bed-row';
+
+        var optsHtml = bedTypeCatalog.map(function (b) {
+            return '<option value="' + b.id + '" data-cap="' + b.cap + '" data-label="' + b.label.replace(/"/g, '&quot;') + '">' + b.label + ' (' + b.cap + ' khách)</option>';
+        }).join('');
+
+        div.innerHTML =
+            '<div><label class="ha-label" for="bedGrp_' + idx + '" style="font-size:11px">Nhóm cấu hình</label>' +
+            '<select id="bedGrp_' + idx + '" name="bed_group[]" class="ha-select lp-bed-grp" style="font-size:12.2px;padding:6px 8px">' +
+            '<option value="1">Nhóm 1 (Chính)</option><option value="2">Nhóm 2 (Hoặc)</option><option value="3">Nhóm 3 (Hoặc)</option></select></div>' +
+            '<div><label class="ha-label" for="bedType_' + idx + '" style="font-size:11px">Loại giường (7 chuẩn)</label>' +
+            '<select id="bedType_' + idx + '" name="bed_type_id[]" class="ha-select lp-bed-type" style="font-size:12.2px;padding:6px 8px" required>' + optsHtml + '</select></div>' +
+            '<div><label class="ha-label" for="bedQty_' + idx + '" style="font-size:11px">Số lượng</label>' +
+            '<input id="bedQty_' + idx + '" type="number" name="bed_qty[]" class="ha-input lp-bed-qty" min="1" max="20" required value="1" style="font-size:12.2px;padding:6px 8px"></div>' +
+            '<div><label class="ha-label" for="bedZone_' + idx + '" style="font-size:11px">Khu vực / Phòng ngủ</label>' +
+            '<input id="bedZone_' + idx + '" type="text" name="bed_zone[]" class="ha-input lp-bed-zone" maxlength="80" placeholder="VD: Phòng ngủ 2" style="font-size:12.2px;padding:6px 8px"></div>' +
+            '<button type="button" class="ha-btn ha-btn--sm ha-btn--soft-danger lp-remove-bed-btn" aria-label="Xóa dòng giường này" title="Xóa dòng giường" style="padding:7px 0;justify-content:center"><i class="fa-solid fa-trash-can"></i></button>';
+        return div;
+    }
+
+    if (addBedBtn && bedContainer) {
+        addBedBtn.addEventListener('click', function () {
+            bedContainer.appendChild(createBedRowElement());
+            updateRoomLivePreview();
+        });
+        bedContainer.addEventListener('click', function (ev) {
+            var rmBtn = ev.target.closest('.lp-remove-bed-btn');
+            if (!rmBtn) return;
+            var allRows = bedContainer.querySelectorAll('.lp-bed-row');
+            if (allRows.length <= 1) return;
+            var rowEl = rmBtn.closest('.lp-bed-row');
+            if (rowEl) rowEl.remove();
+            updateRoomLivePreview();
+        });
+        bedContainer.addEventListener('input', updateRoomLivePreview);
+        bedContainer.addEventListener('change', updateRoomLivePreview);
+    }
+
     if (cpSel && cpInp) {
         cpSel.addEventListener('change', function () {
             cpInp.disabled = (cpSel.value !== 'verified');
             if (cpInp.disabled) cpInp.value = '';
+            updateRoomLivePreview();
         });
     }
+    if (roomLibSel && imgModeInp) {
+        roomLibSel.addEventListener('change', function () {
+            imgModeInp.value = roomLibSel.value ? 'room_library' : 'default_system';
+        });
+    }
+    [adultsInp, cpInp, totCapInp, nameInp, catSel, areaInp, extraSel, extraFeeInp, childAgeInp].forEach(function (el) {
+        if (!el) return;
+        el.addEventListener('input', updateRoomLivePreview);
+        el.addEventListener('change', updateRoomLivePreview);
+    });
+    updateRoomLivePreview();
+
     var upInp = document.getElementById('haRoomUploadInput');
     if (upInp) {
         upInp.addEventListener('change', function () {

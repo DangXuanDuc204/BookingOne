@@ -2,6 +2,7 @@
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/booking-request-functions.php';
+require_once __DIR__ . '/includes/listing-ui-helpers.php';
 
 $db        = (new Database())->getConnection();
 $isLogged  = isLoggedIn();
@@ -34,7 +35,17 @@ $propertyTypeOptions = [
     'Homestay'  => ['label' => 'Homestay',   'icon' => 'fa-house-chimney'],
     'Biệt thự'  => ['label' => 'Biệt thự',   'icon' => 'fa-house-flag'],
     'Căn hộ'    => ['label' => 'Căn hộ',     'icon' => 'fa-building'],
+    'Hostel'    => ['label' => 'Hostel',     'icon' => 'fa-bed'],
 ];
+
+// [BC176] Tải 41 địa danh du lịch xác minh từ DIA_DANH_DU_LICH (nhóm theo khu vực)
+$aiAllLandmarks = function_exists('boLoadActiveLandmarks') ? boLoadActiveLandmarks($db) : [];
+$aiLandmarksByRegion = [];
+foreach ($aiAllLandmarks as $lmRow) {
+    $reg = (string)($lmRow['Khu_Vuc_Du_Lich'] ?: ($lmRow['Ten_Tinh_Thanh'] ?? 'Khác'));
+    $aiLandmarksByRegion[$reg][] = $lmRow;
+}
+$aiBedCatalog = function_exists('boGetBedFilterCatalog') ? boGetBedFilterCatalog() : [];
 
 // ── Nhận tiêu chí từ form / URL GET ──────────────────────────────────────────
 $defaultCheckin  = date('Y-m-d', strtotime('+1 day'));
@@ -56,9 +67,40 @@ $manualGuestsFlag     = isset($_GET['manual_guests']) && (string)$_GET['manual_g
 
 $checkin   = $hasExplicitCheckin  ? trim((string)$_GET['checkin'])  : $defaultCheckin;
 $checkout  = $hasExplicitCheckout ? trim((string)$_GET['checkout']) : $defaultCheckout;
-$adults    = max(1, min(20, $hasExplicitAdults ? (int)$_GET['adults'] : (isset($_GET['guests']) ? (int)$_GET['guests'] : 2)));
-$children  = max(0, min(10, $hasExplicitChildren ? (int)$_GET['children'] : 0));
-$rooms     = max(1, min(20, isset($_GET['rooms']) ? (int)$_GET['rooms'] : 1));
+$adults    = max(1, min(50, $hasExplicitAdults ? (int)$_GET['adults'] : (isset($_GET['guests']) ? (int)$_GET['guests'] : 2)));
+$children  = max(0, min(20, $hasExplicitChildren ? (int)$_GET['children'] : 0));
+
+// [BC176] Phân biệt rõ room_mode='auto' (rooms=null) vs room_mode='manual' (rooms=N)
+$rawRoomModeGet = strtolower(trim((string)($_GET['room_mode'] ?? ($_GET['rooms_mode'] ?? ''))));
+$rawRoomsGet    = isset($_GET['rooms']) && is_scalar($_GET['rooms']) ? trim((string)$_GET['rooms']) : '';
+if ($rawRoomModeGet === 'auto' || strtolower($rawRoomsGet) === 'auto') {
+    $roomMode = 'auto';
+    $rooms    = null;
+} elseif ($rawRoomsGet !== '' && is_numeric($rawRoomsGet)) {
+    $roomMode = 'manual';
+    $rooms    = max(1, min(20, (int)$rawRoomsGet));
+} elseif ($rawRoomModeGet === 'manual') {
+    $roomMode = 'manual';
+    $rooms    = 1;
+} else {
+    $roomMode = 'auto';
+    $rooms    = null;
+}
+$roomsDisplay = $rooms !== null ? (int)$rooms : 1;
+
+// [BC176] Bộ lọc loại giường & chế độ required / preferred
+$rawBedGet = $_GET['bed_types'] ?? ($_GET['bed_type'] ?? ($_GET['bed_preference'] ?? []));
+$bedTypes  = function_exists('boNormalizeBedTypes') ? boNormalizeBedTypes($rawBedGet) : [];
+$rawBedModeGet = strtolower(trim((string)($_GET['bed_mode'] ?? '')));
+$bedMode = in_array($rawBedModeGet, ['required', 'preferred'], true) ? $rawBedModeGet : 'required';
+
+// [BC176] Địa danh du lịch từ landmark_slug / landmark_id
+$aiLandmarkId   = isset($_GET['landmark_id']) && is_numeric($_GET['landmark_id']) ? max(0, (int)$_GET['landmark_id']) : 0;
+$aiLandmarkSlug = isset($_GET['landmark_slug']) && is_scalar($_GET['landmark_slug']) ? trim((string)$_GET['landmark_slug']) : '';
+$aiResolvedLandmark = ($aiLandmarkId > 0 || $aiLandmarkSlug !== '') && function_exists('boGetLandmarkByIdOrSlug')
+    ? boGetLandmarkByIdOrSlug($db, $aiLandmarkId, $aiLandmarkSlug)
+    : null;
+
 $rawBudget = isset($_GET['budget']) && trim((string)$_GET['budget']) !== ''
     ? trim((string)$_GET['budget'])
     : (isset($_GET['budget_max']) ? trim((string)$_GET['budget_max']) : '');
@@ -199,10 +241,63 @@ if ($tripDescription !== '') {
     elseif (preg_match('/nghỉ dưỡng|nghi duong|resort/u', $normalizedTrip)) $parsedTripType = 'nghi_duong';
     elseif (preg_match('/nhóm bạn|nhom ban/u', $normalizedTrip)) $parsedTripType = 'nhom_ban';
     elseif (preg_match('/một mình|mot minh|solo/u', $normalizedTrip)) $parsedTripType = 'mot_minh';
+
+    // [BC176] Nhận diện địa danh & loại giường từ mô tả nhanh chuyến đi
+    if ($aiResolvedLandmark === null && function_exists('boResolveLandmarkFromQuery')) {
+        $tripLm = boResolveLandmarkFromQuery($db, $tripDescription, false);
+        if ($tripLm !== null) {
+            $aiResolvedLandmark = $tripLm;
+            $parsedNeeds[] = 'Gần ' . (string)$tripLm['Ten_Dia_Danh'];
+        }
+    }
+    if (empty($bedTypes)) {
+        if (preg_match('/2\s*giuong don|hai giuong don|giuong don tach|twin|giuong rieng/', $asciiTrip)) {
+            $bedTypes[] = 'twin';
+            $parsedNeeds[] = 'Hai giường đơn';
+        }
+        if (preg_match('/giuong king|\bking\b/', $asciiTrip)) {
+            $bedTypes[] = 'king';
+            $parsedNeeds[] = 'Giường King';
+        }
+        if (preg_match('/giuong doi|double/', $asciiTrip)) {
+            $bedTypes[] = 'double';
+            $parsedNeeds[] = 'Giường đôi';
+        }
+        if (preg_match('/phong gia dinh|family/', $asciiTrip)) {
+            $bedTypes[] = 'family';
+            $parsedNeeds[] = 'Phòng gia đình';
+        }
+        if (preg_match('/thong nhau|connecting/', $asciiTrip)) {
+            $bedTypes[] = 'connecting';
+            $parsedNeeds[] = 'Phòng thông nhau';
+        }
+        $bedTypes = array_values(array_unique($bedTypes));
+    }
+}
+
+if ($aiResolvedLandmark !== null) {
+    $aiLandmarkId   = (int)$aiResolvedLandmark['Ma_Dia_Danh'];
+    $aiLandmarkSlug = (string)$aiResolvedLandmark['Slug'];
+    $destState = [
+        'has_destination' => true,
+        'valid'           => true,
+        'is_null'         => false,
+        'dest_lat'        => (float)$aiResolvedLandmark['Vi_Do'],
+        'dest_lng'        => (float)$aiResolvedLandmark['Kinh_Do'],
+        'dest_place'      => (string)$aiResolvedLandmark['Ten_Dia_Danh'],
+        'dest_source'     => 'db_landmark',
+        'landmark_id'     => $aiLandmarkId,
+        'landmark_slug'   => $aiLandmarkSlug,
+        'error_reason'    => 'ok',
+        'error_message'   => '',
+    ];
+    if ($radiusKm === null && (float)($aiResolvedLandmark['Ban_Kinh_Mac_Dinh_Km'] ?? 0) > 0) {
+        $radiusKm = (float)$aiResolvedLandmark['Ban_Kinh_Mac_Dinh_Km'];
+    }
 }
 
 $city = trim((string)($_GET['city'] ?? ''));
-if ($city === '' && $parsedCity !== '') $city = $parsedCity;
+if ($city === '' && $parsedCity !== '' && $aiResolvedLandmark === null) $city = $parsedCity;
 
 // ── Tiêu chí gợi ý dịch vụ đi kèm (tùy chọn) ────────────────────────────────
 $rawServiceBudget = isset($_GET['service_budget']) ? trim((string)$_GET['service_budget']) : '';
@@ -290,7 +385,15 @@ $apiPayload = [
     'checkout'              => $checkout,
     'adults'                => $adults,
     'children'              => $children,
-    'rooms'                 => $rooms,
+    'rooms'                 => ($roomMode === 'auto') ? null : $rooms,
+    'room_mode'             => $roomMode,
+    'rooms_mode'            => ($roomMode === 'auto') ? 'auto' : 'exact',
+    'bed_types'             => $bedTypes,
+    'bed_preference'        => $bedTypes,
+    'bed_mode'              => !empty($bedTypes) ? $bedMode : null,
+    'landmark_id'           => $aiLandmarkId > 0 ? $aiLandmarkId : null,
+    'landmark_slug'         => $aiLandmarkSlug !== '' ? $aiLandmarkSlug : null,
+    'landmark_query'        => ($aiResolvedLandmark === null && $tripDescription !== '') ? $tripDescription : null,
     'budget'                => $budget,
     'strict_budget'         => ($budget !== null && $strictBudget),
     'property_type'         => $propertyType !== '' ? $propertyType : null,
@@ -314,6 +417,11 @@ $apiPayload = [
 ];
 
 $apiResult       = callFlaskRecommendationApi($apiPayload);
+if (!$apiResult['ok'] && $roomMode === 'auto' && ($apiResult['error_code'] ?? '') === 'invalid_rooms') {
+    $retryAiPayload = $apiPayload;
+    $retryAiPayload['rooms'] = max(1, min(20, (int)ceil($adults / 2)));
+    $apiResult = callFlaskRecommendationApi($retryAiPayload);
+}
 $apiData         = $apiResult['data'] ?? null;
 $recommendations = ($apiResult['ok'] && is_array($apiData['recommendations'] ?? null))
     ? $apiData['recommendations']
@@ -329,11 +437,18 @@ $currentQueryParams = [
     'checkout'      => $checkout,
     'adults'        => $adults,
     'children'      => $children,
-    'rooms'         => $rooms,
+    'room_mode'     => $roomMode,
     'bookable_only' => $bookableOnly ? '1' : '0',
     'strict_budget' => $strictBudget ? '1' : '0',
     'top_n'         => $topN,
 ];
+if ($roomMode === 'manual' && $rooms !== null) $currentQueryParams['rooms'] = (int)$rooms;
+if (!empty($bedTypes)) {
+    $currentQueryParams['bed_types'] = $bedTypes;
+    $currentQueryParams['bed_mode']  = $bedMode;
+}
+if ($aiLandmarkSlug !== '') $currentQueryParams['landmark_slug'] = $aiLandmarkSlug;
+if ($aiLandmarkId > 0) $currentQueryParams['landmark_id'] = $aiLandmarkId;
 if (!$bookableOnly && $effectiveMode !== 'bookable') $currentQueryParams['mode'] = $effectiveMode;
 if ($city !== '') $currentQueryParams['city'] = $city;
 if ($propertyType !== '') $currentQueryParams['loai_hinh'] = $propertyType;
@@ -346,15 +461,22 @@ if (!empty($reqAmenityTokens)) $currentQueryParams['required_amenities'] = $reqA
 if (!empty($prefAmenityTokens)) $currentQueryParams['preferred_amenities'] = $prefAmenityTokens;
 $currentQueryParams = appendDestinationParamsToArray($currentQueryParams, $destState);
 
-// [BC173/BC175 WR-AI-007] Dựng link fallback tim-kiem.php bảo toàn ĐẦY ĐỦ tiêu chí đã chọn
+// [BC173/BC175/BC176 WR-AI-007] Dựng link fallback tim-kiem.php bảo toàn ĐẦY ĐỦ tiêu chí đã chọn
 $fallbackSearchParams = [
-    'checkin'  => $checkin,
-    'checkout' => $checkout,
-    'adults'   => $adults,
-    'guests'   => $adults,
-    'children' => $children,
-    'rooms'    => $rooms,
+    'checkin'   => $checkin,
+    'checkout'  => $checkout,
+    'adults'    => $adults,
+    'guests'    => $adults,
+    'children'  => $children,
+    'room_mode' => $roomMode,
 ];
+if ($roomMode === 'manual' && $rooms !== null) $fallbackSearchParams['rooms'] = (int)$rooms;
+if (!empty($bedTypes)) {
+    $fallbackSearchParams['bed_types'] = $bedTypes;
+    $fallbackSearchParams['bed_mode']  = $bedMode;
+}
+if ($aiLandmarkSlug !== '') $fallbackSearchParams['landmark_slug'] = $aiLandmarkSlug;
+if ($aiLandmarkId > 0) $fallbackSearchParams['landmark_id'] = $aiLandmarkId;
 if ($city !== '') $fallbackSearchParams['keyword'] = $city;
 if ($propertyType !== '') $fallbackSearchParams['loai_hinh'] = $propertyType;
 if ($budget !== null && $budget > 0) $fallbackSearchParams['max_price'] = (int)$budget;
@@ -422,7 +544,7 @@ if (!empty($recommendations)) {
                 $topKServices,
                 $serviceBudget,
                 $checkout,
-                $rooms
+                $roomsDisplay
             );
             if (!empty($svcEnrich['all_ranked'])) {
                 $mappedSvcs = [];
@@ -451,12 +573,22 @@ if (!empty($recommendations)) {
     unset($recRef);
 }
 
-// Lấy ảnh phòng & khách sạn thực tế từ CSDL
+// Lấy ảnh phòng & khách sạn thực tế + cấu hình giường + vai trò ảnh từ CSDL (bulk, 0 N+1)
 $hotelImages = [];
 $roomImages  = [];
+$aiRoomBedsMap = [];
+$aiImgRolesMap = [];
 if (!empty($recommendations)) {
     $hIds = array_values(array_unique(array_map(static fn($x) => (int)$x['hotel_id'], $recommendations)));
     $rIds = array_values(array_unique(array_map(static fn($x) => (int)$x['room_type_id'], $recommendations)));
+    foreach ($recommendations as $recTmp) {
+        foreach ((array)($recTmp['rooms_allocated'] ?? $recTmp['bed_details'] ?? []) as $raTmp) {
+            if (!empty($raTmp['room_type_id'])) {
+                $rIds[] = (int)$raTmp['room_type_id'];
+            }
+        }
+    }
+    $rIds = array_values(array_unique(array_filter($rIds)));
     if (!empty($hIds)) {
         $phH = implode(',', array_fill(0, count($hIds), '?'));
         $stH = $db->prepare("SELECT Ma_Khach_San, Duong_Dan_Anh FROM ANH_KHACHSAN WHERE Ma_Khach_San IN ($phH) AND La_Anh_Chinh = 1");
@@ -472,6 +604,12 @@ if (!empty($recommendations)) {
         foreach ($stR->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $roomImages[(int)$row['Ma_Loai_Phong']] = $row['Duong_Dan_Anh'];
         }
+        if (function_exists('boGetRoomBedConfigsBatch')) {
+            $aiRoomBedsMap = boGetRoomBedConfigsBatch($db, $rIds);
+        }
+    }
+    if (function_exists('boGetImageRolesBatch')) {
+        $aiImgRolesMap = boGetImageRolesBatch($db, array_merge(array_values($hotelImages), array_values($roomImages)));
     }
 }
 
@@ -493,8 +631,10 @@ include 'includes/navbar.php';
 .bo-ai-step-title{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--bo-text,#0F172A);margin-bottom:12px}
 .bo-ai-step-num{width:24px;height:24px;border-radius:9999px;background:var(--bo-primary-soft,#EFF6FF);border:1px solid var(--bo-primary-border,#BFDBFE);color:var(--bo-primary,#0064D2);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 
-.bo-ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.bo-ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.bo-ai-grid > *{min-width:0}
 .bo-ai-grid--dates{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+#aiBtnUseGps{width:100%;max-width:100%;white-space:normal;text-align:center;line-height:1.3;padding:8px 12px;height:auto;min-height:40px}
 .bo-ai-field label{display:block;font-size:12.5px;font-weight:600;color:var(--bo-text-secondary,#475569);margin-bottom:5px}
 .bo-ai-field input[type="text"],
 .bo-ai-field input[type="number"],
@@ -560,6 +700,10 @@ include 'includes/navbar.php';
 
 .bo-ai-card__footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;padding-top:8px;border-top:1px solid var(--bo-border,#E2E8F0)}
 
+@media (max-width: 960px) {
+    .bo-ai-grid:not(.bo-ai-grid--dates){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 @media (max-width: 768px) {
     .bo-ai-card{grid-template-columns:1fr;gap:12px;padding:12px}
     .bo-ai-card__media{width:100%;max-height:none !important;aspect-ratio:4 / 3;height:auto !important}
@@ -569,6 +713,10 @@ include 'includes/navbar.php';
     .bo-ai-card__footer{flex-direction:column;align-items:stretch}
     .bo-ai-card__footer .bo-btn{width:100%;min-height:44px}
     .bo-ai-relax-pill{min-height:44px}
+}
+
+@media (max-width: 560px) {
+    .bo-ai-grid:not(.bo-ai-grid--dates){grid-template-columns:1fr}
 }
 </style>
 
@@ -636,11 +784,30 @@ include 'includes/navbar.php';
                         </select>
                     </div>
                     <div class="bo-ai-field">
-                        <label for="ai_radius_km"><i class="fa-solid fa-bullseye" aria-hidden="true"></i> Bán kính quanh vị trí đã ghim</label>
+                        <label for="ai_landmark_slug"><i class="fa-solid fa-landmark" aria-hidden="true"></i> Địa danh du lịch (41 điểm xác minh)</label>
+                        <select id="ai_landmark_slug" name="landmark_slug">
+                            <option value="" <?= $aiLandmarkSlug === '' ? 'selected' : '' ?>>-- Không chọn địa danh --</option>
+                            <?php foreach ($aiLandmarksByRegion as $regName => $regLandmarks): ?>
+                            <optgroup label="<?= e($regName) ?>">
+                                <?php foreach ($regLandmarks as $lmOpt): ?>
+                                <option value="<?= e((string)$lmOpt['Slug']) ?>"
+                                        data-lat="<?= e((string)$lmOpt['Vi_Do']) ?>"
+                                        data-lng="<?= e((string)$lmOpt['Kinh_Do']) ?>"
+                                        data-radius="<?= e((string)$lmOpt['Ban_Kinh_Mac_Dinh_Km']) ?>"
+                                        <?= $aiLandmarkSlug === (string)$lmOpt['Slug'] ? 'selected' : '' ?>>
+                                    <?= e((string)$lmOpt['Ten_Dia_Danh']) ?>
+                                </option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="bo-ai-field">
+                        <label for="ai_radius_km" title="Khoảng cách đường chim bay (Haversine)"><i class="fa-solid fa-bullseye" aria-hidden="true"></i> Bán kính đường chim bay</label>
                         <select id="ai_radius_km" name="radius_km" <?= empty($destState['has_destination']) ? 'aria-describedby="aiRadiusHint"' : '' ?>>
                             <option value="" <?= $radiusKm === null ? 'selected' : '' ?>>Không giới hạn bán kính</option>
-                            <?php foreach ([2, 5, 10, 20] as $rOpt): ?>
-                            <option value="<?= $rOpt ?>" <?= ($radiusKm !== null && abs($radiusKm - (float)$rOpt) < 0.01) ? 'selected' : '' ?>>Trong vòng <?= $rOpt ?> km</option>
+                            <?php foreach ([2, 3, 5, 8, 10, 20] as $rOpt): ?>
+                            <option value="<?= $rOpt ?>" <?= ($radiusKm !== null && abs($radiusKm - (float)$rOpt) < 0.05) ? 'selected' : '' ?>>Trong vòng <?= $rOpt ?> km</option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -653,9 +820,9 @@ include 'includes/navbar.php';
                 <div id="aiRadiusHint" style="font-size:12px;color:var(--bo-text-muted,#64748B);margin-top:6px">
                     <?php if (!empty($destState['has_destination'])): ?>
                         <i class="fa-solid fa-circle-check" style="color:var(--bo-success,#15803D)" aria-hidden="true"></i>
-                        Đang dùng điểm ghim: <strong><?= e((string)($destState['dest_place'] ?: 'Vị trí đã chọn')) ?></strong><?= $radiusKm !== null ? ' · Bán kính ' . e((string)$radiusKm) . ' km' : '' ?>.
+                        Đang dùng điểm chọn: <strong><?= e((string)($destState['dest_place'] ?: 'Vị trí đã chọn')) ?></strong><?= $radiusKm !== null ? ' · Bán kính ' . e((string)$radiusKm) . ' km' : '' ?> (Khoảng cách đường chim bay — không phải quãng đường đường bộ).
                     <?php else: ?>
-                        Ghim địa điểm trên bản đồ bên dưới hoặc bật GPS để lọc chỗ nghỉ trong bán kính chính xác.
+                        Chọn 1 trong 41 địa danh du lịch, ghim trên bản đồ bên dưới hoặc bật GPS để lọc theo khoảng cách đường chim bay.
                     <?php endif; ?>
                 </div>
                 <div id="aiGpsStatus" role="status" aria-live="polite" style="display:none;margin-top:6px;font-size:12.5px;color:var(--bo-primary,#0064D2);font-weight:600"></div>
@@ -674,7 +841,7 @@ include 'includes/navbar.php';
                     </small>
                     <?php if ($parsedNeeds || $parsedCity !== ''): ?>
                     <div style="margin-top:6px;font-size:12.5px;color:var(--bo-primary,#0064D2);font-weight:600">
-                        <i class="fa-solid fa-sparkles" aria-hidden="true"></i> Đã nhận diện: <?= e(implode(' · ', array_unique(array_merge($parsedNeeds, $parsedCity !== '' ? ['Điểm đến: ' . $parsedCity] : [])))) ?>
+                        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Đã nhận diện: <?= e(implode(' · ', array_unique(array_merge($parsedNeeds, $parsedCity !== '' ? ['Điểm đến: ' . $parsedCity] : [])))) ?>
                     </div>
                     <?php endif; ?>
                 </div>
@@ -717,8 +884,17 @@ include 'includes/navbar.php';
                         <input type="number" id="ai_children" name="children" min="0" max="10" value="<?= (int)$children ?>">
                     </div>
                     <div class="bo-ai-field">
-                        <label for="ai_rooms"><i class="fa-solid fa-door-closed" aria-hidden="true"></i> Số phòng *</label>
-                        <input type="number" id="ai_rooms" name="rooms" min="1" max="10" value="<?= (int)$rooms ?>" required aria-required="true">
+                        <label for="ai_room_mode"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Chế độ phòng</label>
+                        <select id="ai_room_mode" name="room_mode">
+                            <option value="auto" <?= $roomMode === 'auto' ? 'selected' : '' ?>>Tự đề xuất tổ hợp phòng</option>
+                            <option value="manual" <?= $roomMode === 'manual' ? 'selected' : '' ?>>Tự chọn số phòng</option>
+                        </select>
+                    </div>
+                    <div class="bo-ai-field">
+                        <label for="ai_rooms"><i class="fa-solid fa-door-closed" aria-hidden="true"></i> Số phòng</label>
+                        <input type="number" id="ai_rooms" name="rooms" min="1" max="20" placeholder="Tự động"
+                               value="<?= $roomMode === 'manual' ? (int)$roomsDisplay : '' ?>"
+                               <?= $roomMode === 'auto' ? 'disabled' : 'required aria-required="true"' ?>>
                     </div>
                 </div>
             </div>
@@ -744,6 +920,57 @@ include 'includes/navbar.php';
                         <?php endforeach; ?>
                     </div>
                 </div>
+
+                <!-- Chọn loại giường & phòng gia đình (BC176) -->
+                <?php if (!empty($aiBedCatalog)):
+                    $aiPrimaryBeds  = array_filter($aiBedCatalog, static fn($b) => $b['placement'] === 'primary');
+                    $aiAdvancedBeds = array_filter($aiBedCatalog, static fn($b) => $b['placement'] === 'advanced');
+                    $aiHasAdvBed    = !empty(array_intersect($bedTypes, array_keys($aiAdvancedBeds)));
+                ?>
+                <div style="margin-bottom:14px">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px">
+                        <span style="font-size:12.5px;font-weight:600;color:var(--bo-text-secondary,#475569)">
+                            Cấu hình giường &amp; phòng gia đình (dữ liệu giường thực tế)
+                        </span>
+                        <div style="display:inline-flex;align-items:center;gap:6px;font-size:12px">
+                            <span style="color:var(--bo-text-muted,#64748B);font-weight:600">Chế độ:</span>
+                            <label class="bo-ai-pill-radio">
+                                <input type="radio" name="bed_mode" value="required" <?= $bedMode !== 'preferred' ? 'checked' : '' ?>>
+                                <span style="min-height:28px;padding:0 10px;font-size:12px">Bắt buộc</span>
+                            </label>
+                            <label class="bo-ai-pill-radio">
+                                <input type="radio" name="bed_mode" value="preferred" <?= $bedMode === 'preferred' ? 'checked' : '' ?>>
+                                <span style="min-height:28px;padding:0 10px;font-size:12px">Ưu tiên</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="bo-ai-pill-group" role="group" aria-label="Loại giường và phòng gia đình">
+                        <?php foreach ($aiPrimaryBeds as $bTok => $bMeta):
+                            $isBedSel = in_array($bTok, $bedTypes, true);
+                        ?>
+                        <label class="bo-ai-pill-radio">
+                            <input type="checkbox" name="bed_types[]" value="<?= e($bTok) ?>" <?= $isBedSel ? 'checked' : '' ?>>
+                            <span><i class="<?= e($bMeta['icon']) ?>" aria-hidden="true"></i> <?= e($bMeta['label_vi']) ?></span>
+                        </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <details style="margin-top:8px" <?= $aiHasAdvBed ? 'open' : '' ?>>
+                        <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--bo-primary,#0064D2);list-style:none">
+                            <i class="fa-solid fa-sliders fa-xs" aria-hidden="true"></i> Thêm tùy chọn giường &amp; phòng nâng cao
+                        </summary>
+                        <div class="bo-ai-pill-group" style="margin-top:8px">
+                            <?php foreach ($aiAdvancedBeds as $bTok => $bMeta):
+                                $isBedSel = in_array($bTok, $bedTypes, true);
+                            ?>
+                            <label class="bo-ai-pill-radio">
+                                <input type="checkbox" name="bed_types[]" value="<?= e($bTok) ?>" <?= $isBedSel ? 'checked' : '' ?>>
+                                <span><i class="<?= e($bMeta['icon']) ?>" aria-hidden="true"></i> <?= e($bMeta['label_vi']) ?></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
+                </div>
+                <?php endif; ?>
 
                 <!-- Ngân sách tối đa + Preset nhanh + Kênh đặt phòng -->
                 <div class="bo-ai-grid" style="align-items:start">
@@ -908,8 +1135,24 @@ include 'includes/navbar.php';
                 <i class="fa-regular fa-calendar" aria-hidden="true"></i> <?= e(date('d/m', strtotime($checkin) ?: time())) ?> – <?= e(date('d/m', strtotime($checkout) ?: time())) ?> (<?= (int)$stayNightsCount ?> đêm)
             </span>
             <span class="bo-ai-chip">
-                <i class="fa-solid fa-users" aria-hidden="true"></i> <?= (int)$adults ?> người lớn<?= $children > 0 ? ', ' . (int)$children . ' trẻ em' : '' ?> · <?= (int)$rooms ?> phòng
+                <i class="fa-solid fa-users" aria-hidden="true"></i> <?= (int)$adults ?> người lớn<?= $children > 0 ? ', ' . (int)$children . ' trẻ em' : '' ?> · <?= $roomMode === 'auto' ? 'Tự đề xuất phòng' : ((int)$roomsDisplay . ' phòng') ?>
             </span>
+            <?php if ($aiResolvedLandmark !== null): ?>
+            <span class="bo-ai-chip">
+                <i class="fa-solid fa-landmark" aria-hidden="true"></i> Gần <?= e((string)$aiResolvedLandmark['Ten_Dia_Danh']) ?>
+                <a href="<?= e(boBuildAiRelaxationUrl(BASE_URL . 'goi-y-khach-san.php', $currentQueryParams, ['landmark_slug' => null, 'landmark_id' => null, 'radius_km' => null])) ?>" aria-label="Bỏ lọc địa danh">×</a>
+            </span>
+            <?php endif; ?>
+            <?php if (!empty($bedTypes)):
+                foreach ($bedTypes as $btChip):
+                    $btLabel = $aiBedCatalog[$btChip]['label_vi'] ?? $btChip;
+                    $remainBeds = array_values(array_filter($bedTypes, static fn($x) => $x !== $btChip));
+            ?>
+            <span class="bo-ai-chip">
+                <i class="fa-solid fa-bed" aria-hidden="true"></i> <?= e($btLabel) ?><?= $bedMode === 'preferred' ? ' (Ưu tiên)' : ' (Bắt buộc)' ?>
+                <a href="<?= e(boBuildAiRelaxationUrl(BASE_URL . 'goi-y-khach-san.php', $currentQueryParams, ['bed_types' => $remainBeds])) ?>" aria-label="Bỏ lọc giường <?= e($btLabel) ?>">×</a>
+            </span>
+            <?php endforeach; endif; ?>
             <?php if ($budget !== null): ?>
             <span class="bo-ai-chip">
                 <i class="fa-solid fa-wallet" aria-hidden="true"></i> ≤ <?= formatPrice($budget) ?>/đêm
@@ -1072,9 +1315,41 @@ include 'includes/navbar.php';
                 $minAvail        = isset($item['min_available_rooms']) && $item['min_available_rooms'] !== null ? (int)$item['min_available_rooms'] : null;
                 $imgPath         = $roomImages[$roomId] ?? ($hotelImages[$hotelId] ?? null);
                 $imgUrl          = imageUrlKhachSan($imgPath, (string)$item['hotel_name'], (string)$item['city'], $propLabel);
+                $cardImgRoleNote = function_exists('boLookupImageRoleNote')
+                    ? boLookupImageRoleNote($imgPath, $aiImgRolesMap)
+                    : '';
+                if ($cardImgRoleNote === '' && !empty($item['image_role'])) {
+                    if (in_array((string)$item['image_role'], ['shared_room_illustration', 'shared_bed_illustration'], true)) {
+                        $cardImgRoleNote = 'Ảnh minh họa loại phòng';
+                    } elseif ((string)$item['image_role'] === 'illustrative_hotel_cover') {
+                        $cardImgRoleNote = 'Ảnh minh họa chỗ nghỉ';
+                    }
+                }
                 $isOverBudget    = !empty($item['over_budget']);
                 $overBudgetAmt   = isset($item['over_budget_amount_vnd']) && $item['over_budget_amount_vnd'] !== null ? (float)$item['over_budget_amount_vnd'] : null;
                 $publicReasons   = function_exists('boFormatAiPublicReasons') ? boFormatAiPublicReasons($item) : [];
+                if (function_exists('boNormalizeComboLabelVi')) {
+                    $publicReasons = array_map('boNormalizeComboLabelVi', $publicReasons);
+                }
+
+                // [BC176] Tổ hợp nhiều phòng & cấu hình giường từ Flask AI / LOAI_PHONG_GIUONG
+                $allocMode       = (string)($item['allocation_mode'] ?? 'single_room');
+                $roomsAllocated  = is_array($item['rooms_allocated'] ?? null)
+                    ? $item['rooms_allocated']
+                    : (is_array($item['bed_details'] ?? null) ? $item['bed_details'] : []);
+                $checkoutItems   = is_array($item['checkout_items'] ?? null) ? $item['checkout_items'] : [];
+                $itemRoomsCount  = (int)($item['rooms_count'] ?? (!empty($checkoutItems) ? array_sum($checkoutItems) : $roomsDisplay));
+                if ($itemRoomsCount < 1) $itemRoomsCount = $roomsDisplay;
+                $isMultiCombo    = !empty($item['is_multi_room_combo'])
+                    || ($allocMode !== 'single_room')
+                    || (count($checkoutItems) > 1)
+                    || ($itemRoomsCount > 1);
+                $bedSummaryVi    = trim((string)($item['bed_summary_vi'] ?? ($aiRoomBedsMap[$roomId]['summary_vi'] ?? '')));
+                $roomTitleDisp   = (string)($item['room_type_name'] ?? '');
+                if (function_exists('boNormalizeComboLabelVi')) {
+                    $bedSummaryVi  = boNormalizeComboLabelVi($bedSummaryVi);
+                    $roomTitleDisp = boNormalizeComboLabelVi($roomTitleDisp);
+                }
 
                 $recServices      = is_array($item['recommended_services'] ?? null) ? $item['recommended_services'] : [];
                 $includedServices = is_array($item['included_services'] ?? null) ? $item['included_services'] : [];
@@ -1085,14 +1360,19 @@ include 'includes/navbar.php';
                 $defaultCheckedSvcIds = [];
 
                 $detailBaseParams = [
-                    'id'       => $hotelId,
-                    'checkin'  => $checkin,
-                    'checkout' => $checkout,
-                    'adults'   => $adults,
-                    'guests'   => $adults,
-                    'children' => $children,
-                    'rooms'    => $rooms,
+                    'id'        => $hotelId,
+                    'checkin'   => $checkin,
+                    'checkout'  => $checkout,
+                    'adults'    => $adults,
+                    'guests'    => $adults,
+                    'children'  => $children,
+                    'room_mode' => $roomMode,
                 ];
+                if ($roomMode === 'manual' && $rooms !== null) $detailBaseParams['rooms'] = (int)$rooms;
+                if (!empty($bedTypes)) {
+                    $detailBaseParams['bed_types'] = $bedTypes;
+                    $detailBaseParams['bed_mode']  = $bedMode;
+                }
                 if ($tripType !== '') $detailBaseParams['trip_type'] = $tripType;
                 if ($serviceBudget !== null) $detailBaseParams['service_budget'] = (int)$serviceBudget;
                 if ($serviceNeedsText !== '') $detailBaseParams['service_needs'] = $serviceNeedsText;
@@ -1100,19 +1380,35 @@ include 'includes/navbar.php';
                 $detailBaseUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query($detailBaseParams);
                 $detailUrl = $detailBaseUrl . '#services';
 
+                // [BC176] Link trực tiếp dat-phong.php?hotel_id=H&items[rt1]=q1&items[rt2]=q2... cho mọi tổ hợp phòng!
                 $bookBaseParams = [
                     'hotel_id' => $hotelId,
-                    'room_id'  => $roomId,
                     'checkin'  => $checkin,
                     'checkout' => $checkout,
                     'adults'   => $adults,
+                    'guests'   => $adults,
                     'children' => $children,
-                    'rooms'    => $rooms,
+                    'rooms'    => $itemRoomsCount,
                 ];
                 if ($tripType !== '') $bookBaseParams['trip_type'] = $tripType;
                 if ($serviceBudget !== null) $bookBaseParams['service_budget'] = (int)$serviceBudget;
                 $bookBaseParams = appendDestinationParamsToArray($bookBaseParams, $destState);
-                $bookBaseUrl = BASE_URL . 'dat-phong.php?' . http_build_query($bookBaseParams);
+                $bookItemParts = [];
+                if (!empty($checkoutItems)) {
+                    foreach ($checkoutItems as $cRid => $cQty) {
+                        $cRidInt = (int)$cRid;
+                        $cQtyInt = (int)$cQty;
+                        if ($cRidInt > 0 && $cQtyInt > 0) {
+                            $bookItemParts[] = 'items[' . $cRidInt . ']=' . $cQtyInt;
+                        }
+                    }
+                }
+                if (!empty($bookItemParts)) {
+                    $bookBaseUrl = BASE_URL . 'dat-phong.php?' . http_build_query($bookBaseParams) . '&' . implode('&', $bookItemParts);
+                } else {
+                    $bookBaseParams['items'] = [$roomId => $itemRoomsCount];
+                    $bookBaseUrl = BASE_URL . 'dat-phong.php?' . http_build_query($bookBaseParams);
+                }
                 $bookUrl = $bookBaseUrl;
 
                 $consultBaseParams = [
@@ -1121,7 +1417,7 @@ include 'includes/navbar.php';
                     'checkout' => $checkout,
                     'adults'   => $adults,
                     'children' => $children,
-                    'rooms'    => $rooms,
+                    'rooms'    => $itemRoomsCount,
                 ];
                 if ($tripType !== '') $consultBaseParams['trip_type'] = $tripType;
                 if ($serviceBudget !== null) $consultBaseParams['service_budget'] = (int)$serviceBudget;
@@ -1129,12 +1425,17 @@ include 'includes/navbar.php';
                 $consultUrl = $consultBaseUrl;
             ?>
             <article class="ai-rec-card bo-ai-card <?= $isOverBudget ? 'bo-ai-card--warn' : '' ?>" data-ai-card="<?= (int)$cardIdx ?>">
-                <!-- Khung ảnh khóa cứng tỷ lệ 4:3 (loại bỏ hoàn toàn kéo giãn dọc 230x697) -->
-                <div class="bo-ai-card__media">
-                    <img src="<?= $imgUrl ?>" alt="<?= e((string)$item['hotel_name'] . ' – ' . (string)$item['room_type_name']) ?>" loading="lazy">
-                    <span class="bo-ai-card__rank">
-                        <?= $rankNum === 1 ? '#1 Đề xuất hàng đầu' : ('Lựa chọn #' . $rankNum) ?>
-                    </span>
+                <!-- Khung ảnh khóa cứng tỷ lệ 4:3 + ghi chú minh họa tinh tế bên dưới (không đè lên ảnh, không bị clip) -->
+                <div class="bo-ai-card__media-col">
+                    <div class="bo-ai-card__media">
+                        <img src="<?= $imgUrl ?>" alt="<?= e((string)$item['hotel_name'] . ' – ' . $roomTitleDisp) ?>" loading="lazy">
+                        <span class="bo-ai-card__rank">
+                            <?= $rankNum === 1 ? '#1 Đề xuất hàng đầu' : ('Lựa chọn #' . $rankNum) ?>
+                        </span>
+                    </div>
+                    <?php if ($cardImgRoleNote !== ''): ?>
+                    <span class="bo-media-illus-note"><?= e($cardImgRoleNote) ?></span>
+                    <?php endif; ?>
                 </div>
 
                 <div class="bo-ai-card__body">
@@ -1151,7 +1452,7 @@ include 'includes/navbar.php';
                             </div>
                             <h3 class="bo-ai-card__title">
                                 <a href="<?= e($detailUrl) ?>" class="ai-card-detail-link" data-base="<?= e($detailBaseUrl) ?>" data-hash="#services">
-                                    <?= e((string)$item['hotel_name']) ?> – <?= e((string)$item['room_type_name']) ?>
+                                    <?= e((string)$item['hotel_name']) ?> – <?= e($roomTitleDisp) ?>
                                 </a>
                             </h3>
                         </div>
@@ -1162,7 +1463,7 @@ include 'includes/navbar.php';
                                 <?= formatPrice((float)$item['estimated_total_vnd']) ?>
                             </div>
                             <span class="bo-ai-card__price-sub">
-                                Tổng giá phòng (<?= (int)($apiData['nights'] ?? $stayNightsCount) ?> đêm × <?= (int)$rooms ?> phòng)
+                                Tổng giá phòng (<?= (int)($apiData['nights'] ?? $stayNightsCount) ?> đêm · <?= (int)$itemRoomsCount ?> phòng)
                             </span>
                             <span class="bo-ai-card__price-sub">
                                 Trung bình <strong><?= formatPrice((float)$item['actual_price_vnd']) ?>/đêm</strong>
@@ -1185,11 +1486,24 @@ include 'includes/navbar.php';
                         </div>
                     </div>
 
-                    <!-- Thông số lưu trú thực tế (KHÔNG hiển thị điểm kỹ thuật Hybrid/Content/Price/Amenity/Distance) -->
+                    <!-- Thông số lưu trú & cấu hình giường thực tế (KHÔNG hiển thị điểm kỹ thuật Hybrid/Content/Price/Amenity/Distance) -->
                     <div class="bo-ai-facts">
+                        <?php if ($isMultiCombo): ?>
+                        <span class="bo-ai-fact bo-ai-fact--info">
+                            <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                            <?= $allocMode === 'multi_room_heterogeneous' ? 'Tổ hợp ghép nhiều hạng phòng' : ('Tổ hợp ' . $itemRoomsCount . ' phòng') ?>
+                        </span>
+                        <?php endif; ?>
+
+                        <?php if ($bedSummaryVi !== ''): ?>
+                        <span class="bo-ai-fact bo-ai-fact--info">
+                            <i class="fa-solid fa-bed" aria-hidden="true"></i> <?= e($bedSummaryVi) ?>
+                        </span>
+                        <?php endif; ?>
+
                         <?php if ($item['distance_km'] !== null && empty($item['is_estimated_coordinates'])): ?>
-                        <span class="bo-ai-fact bo-ai-fact--ok">
-                            <i class="fa-solid fa-route" aria-hidden="true"></i> Cách điểm chọn <?= e(number_format((float)$item['distance_km'], 1, ',', '.')) ?> km
+                        <span class="bo-ai-fact bo-ai-fact--ok" title="Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ">
+                            <i class="fa-solid fa-route" aria-hidden="true"></i> Cách điểm chọn <?= e(number_format((float)$item['distance_km'], 1, ',', '.')) ?> km (đường chim bay)
                         </span>
                         <?php elseif (!empty($item['is_estimated_coordinates'])): ?>
                         <span class="bo-ai-fact bo-ai-fact--warn">
@@ -1197,13 +1511,17 @@ include 'includes/navbar.php';
                         </span>
                         <?php endif; ?>
 
-                        <?php if ($maxAd !== null): ?>
+                        <?php
+                        $dispMaxAd = isset($item['total_max_adults']) && $item['total_max_adults'] !== null ? (int)$item['total_max_adults'] : $maxAd;
+                        $dispMaxCh = isset($item['total_max_children']) && $item['total_max_children'] !== null ? (int)$item['total_max_children'] : $maxCh;
+                        if ($dispMaxAd !== null):
+                        ?>
                         <span class="bo-ai-fact">
-                            <i class="fa-solid fa-user-group" aria-hidden="true"></i> Tối đa <?= $maxAd ?> người lớn<?= ($maxCh !== null && $maxCh > 0) ? ', ' . $maxCh . ' trẻ em' : '' ?>
+                            <i class="fa-solid fa-user-group" aria-hidden="true"></i> Sức chứa tối đa <?= $dispMaxAd ?> người lớn<?= ($dispMaxCh !== null && $dispMaxCh > 0) ? ', ' . $dispMaxCh . ' trẻ em' : '' ?>
                         </span>
                         <?php endif; ?>
 
-                        <?php if ($areaM2 !== null && $areaM2 > 0): ?>
+                        <?php if ($areaM2 !== null && $areaM2 > 0 && !$isMultiCombo): ?>
                         <span class="bo-ai-fact">
                             <i class="fa-solid fa-maximize" aria-hidden="true"></i> <?= (int)round($areaM2) ?> m²
                         </span>
@@ -1215,6 +1533,41 @@ include 'includes/navbar.php';
                         </span>
                         <?php endif; ?>
                     </div>
+
+                    <!-- Chi tiết phân bổ tổ hợp nhiều phòng (nếu có rooms_allocated / bed_details) -->
+                    <?php if (!empty($roomsAllocated) && ($isMultiCombo || count($roomsAllocated) > 1)): ?>
+                    <div style="background:var(--bo-primary-soft,#EFF6FF);border:1px solid var(--bo-primary-border,#BFDBFE);border-radius:8px;padding:10px 12px;font-size:12.5px">
+                        <div style="font-weight:700;color:var(--bo-primary,#0064D2);margin-bottom:6px;display:flex;align-items:center;gap:6px">
+                            <i class="fa-solid fa-cubes" aria-hidden="true"></i>
+                            <span>Chi tiết tổ hợp <?= (int)$itemRoomsCount ?> phòng đề xuất</span>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:5px">
+                            <?php foreach ($roomsAllocated as $raLine):
+                                $raName = (string)($raLine['room_name'] ?? $raLine['room_type_name'] ?? '');
+                                $raQty  = max(1, (int)($raLine['qty'] ?? 1));
+                                $raBed  = trim((string)($raLine['bed_summary_vi'] ?? ''));
+                                $raA    = isset($raLine['max_adults']) ? (int)$raLine['max_adults'] : null;
+                                $raC    = isset($raLine['max_children']) ? (int)$raLine['max_children'] : null;
+                                $raSub  = $raLine['subtotal_price'] ?? ($raLine['stay_total_vnd'] ?? null);
+                            ?>
+                            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;background:#fff;border:1px solid #DBEAFE;border-radius:6px;padding:6px 9px">
+                                <div>
+                                    <strong><?= $raQty ?> × <?= e($raName) ?></strong>
+                                    <?php if ($raBed !== ''): ?>
+                                    <span style="color:#475569"> · <?= e($raBed) ?></span>
+                                    <?php endif; ?>
+                                    <?php if ($raA !== null): ?>
+                                    <span style="color:var(--bo-text-muted,#475569)"> (<?= $raA ?> NL<?= ($raC !== null && $raC > 0) ? (', ' . $raC . ' TE') : '' ?>/phòng)</span>
+                                    <?php endif; ?>
+                                </div>
+                                <?php if ($raSub !== null && is_numeric($raSub) && (float)$raSub > 0): ?>
+                                <strong class="bo-tabular" style="color:var(--bo-cta-text,#C2410C)"><?= formatPrice((float)$raSub) ?></strong>
+                                <?php endif; ?>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
 
                     <!-- Tiện nghi khớp -->
                     <?php if (!empty($item['matched_amenities'])): ?>
@@ -1356,9 +1709,12 @@ include 'includes/navbar.php';
                         <a href="<?= e($detailUrl) ?>" class="bo-btn bo-btn--secondary ai-card-detail-link" data-base="<?= e($detailBaseUrl) ?>" data-hash="#services">
                             <i class="fa-solid fa-door-open" aria-hidden="true"></i> Xem chi tiết phòng
                         </a>
-                        <?php if (!empty($item['bookable']) && $item['actual_price_vnd'] !== null): ?>
-                        <a href="<?= e($bookUrl) ?>" class="bo-btn bo-btn--cta ai-card-book-link" data-base="<?= e($bookBaseUrl) ?>" data-label-empty="Chọn phòng ngay" data-label-selected="Chọn phòng &amp; {n} dịch vụ đã chọn">
-                            <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> <span class="ai-book-cta-text">Chọn phòng ngay</span>
+                        <?php if (!empty($item['bookable']) && $item['actual_price_vnd'] !== null):
+                            $ctaEmptyLbl = $isMultiCombo ? 'Đặt tổ hợp phòng này' : 'Chọn phòng ngay';
+                            $ctaSelLbl   = $isMultiCombo ? 'Đặt tổ hợp & {n} dịch vụ đã chọn' : 'Chọn phòng & {n} dịch vụ đã chọn';
+                        ?>
+                        <a href="<?= e($bookUrl) ?>" class="bo-btn bo-btn--cta ai-card-book-link" data-base="<?= e($bookBaseUrl) ?>" data-label-empty="<?= e($ctaEmptyLbl) ?>" data-label-selected="<?= e($ctaSelLbl) ?>">
+                            <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> <span class="ai-book-cta-text"><?= e($ctaEmptyLbl) ?></span>
                         </a>
                         <?php else: ?>
                         <a href="<?= e($consultUrl) ?>" class="bo-btn bo-btn--primary ai-card-book-link" data-base="<?= e($consultBaseUrl) ?>" data-label-empty="Gửi yêu cầu đặt phòng" data-label-selected="Gửi yêu cầu &amp; {n} dịch vụ đã chọn">
@@ -1465,6 +1821,51 @@ include 'includes/navbar.php';
             });
         }
         updateNightsDisplay();
+
+        // 2b. Đồng bộ Chế độ phòng (auto vs manual) & Địa danh (landmark_slug -> lat/lng/radius)
+        var rmModeSel = document.getElementById('ai_room_mode');
+        var rmInp     = document.getElementById('ai_rooms');
+        if (rmModeSel && rmInp) {
+            rmModeSel.addEventListener('change', function () {
+                var isAuto = (rmModeSel.value === 'auto');
+                rmInp.disabled = isAuto;
+                if (isAuto) {
+                    rmInp.removeAttribute('required');
+                    rmInp.value = '';
+                } else {
+                    rmInp.setAttribute('required', 'required');
+                    if (!rmInp.value) rmInp.value = '1';
+                }
+            });
+        }
+        var lmSel = document.getElementById('ai_landmark_slug');
+        if (lmSel) {
+            lmSel.addEventListener('change', function () {
+                var opt = lmSel.options[lmSel.selectedIndex];
+                var elLat = document.getElementById('ai_dest_lat');
+                var elLng = document.getElementById('ai_dest_lng');
+                var elPlc = document.getElementById('ai_dest_place');
+                var elSrc = document.getElementById('ai_dest_source');
+                var radS  = document.getElementById('ai_radius_km');
+                if (opt && opt.value) {
+                    if (elLat) elLat.value = opt.getAttribute('data-lat') || '';
+                    if (elLng) elLng.value = opt.getAttribute('data-lng') || '';
+                    if (elPlc) elPlc.value = opt.textContent.trim();
+                    if (elSrc) elSrc.value = 'db_landmark';
+                    if (radS && !radS.value && opt.getAttribute('data-radius')) {
+                        var defR = Math.round(parseFloat(opt.getAttribute('data-radius')));
+                        radS.value = String(defR);
+                    }
+                } else {
+                    if (elSrc && elSrc.value === 'db_landmark') {
+                        if (elLat) elLat.value = '';
+                        if (elLng) elLng.value = '';
+                        if (elPlc) elPlc.value = '';
+                        elSrc.value = '';
+                    }
+                }
+            });
+        }
 
         // 3. Preset ngân sách nhanh + đồng bộ hidden strict_budget / bookable_only
         var budgetInput = document.getElementById('ai_budget');

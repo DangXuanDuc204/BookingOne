@@ -149,7 +149,7 @@ include __DIR__ . '/includes/navbar.php';
 ?>
 <div style="min-height:60vh;display:flex;align-items:center;justify-content:center;background:#f6f8fb;padding:24px;">
   <div style="background:#fff;padding:36px;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.08);max-width:500px;text-align:center;">
-    <i class="fa-solid fa-shield-exclamation" style="font-size:44px;color:#dc2626;margin-bottom:14px;display:block;"></i>
+    <i class="fa-solid fa-triangle-exclamation" style="font-size:44px;color:var(--bo-danger,#B91C1C);margin-bottom:14px;display:block;" aria-hidden="true"></i>
     <h2 style="margin:0 0 10px;color:#0f172a;">Không thể xác minh phản hồi VNPay</h2>
     <p style="color:#475569;margin-bottom:22px;line-height:1.55;">
       Chữ ký bảo mật (HMAC-SHA512) không hợp lệ hoặc không tìm thấy mã giao dịch tương ứng trên hệ thống. Trạng thái đơn đặt phòng không thay đổi.

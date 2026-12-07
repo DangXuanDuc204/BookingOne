@@ -1,0 +1,278 @@
+{
+  "matrix_id": "UX_ACCEPTANCE_MATRIX_BC176",
+  "checkpoint": "BC176",
+  "generated_at": "2026-12-07T13:51:53+07:00",
+  "assessed_by": "bc176-qa-director (Independent QA Agent #5 of 5)",
+  "canonical_id_title_lock_note": "Section XXVIII #6 enforced: all 15 UX-01..UX-15 IDs and titles are 100% locked verbatim to UX_ACCEPTANCE_MATRIX_BC175.json.",
+  "independence_declaration": {
+    "product_code_edited": false,
+    "business_db_mutated": false,
+    "all_11_retest_and_8_before_pngs_visually_inspected": true,
+    "zero_pii_or_secrets": true
+  },
+  "summary": {
+    "total_criteria": 15,
+    "PASS": 13,
+    "PARTIAL": 2,
+    "FAIL": 0,
+    "before_bc175_mean_score_out_of_10": 5.35,
+    "bc175_mean_score_out_of_10": 9.51,
+    "after_mean_score_out_of_10": 9.63,
+    "delta_vs_bc175": 0.12,
+    "delta_vs_pre_bc175_baseline": 4.28,
+    "partial_ids": [
+      "UX-07",
+      "UX-12"
+    ],
+    "wave3b_fixes_independently_retested": "22/22 PASS (8/8 Customer + 15/15 Admin defect IDs covering all 14 distinct fixes; 11 post-fix PNGs visually inspected; 0 CSP violations; 0 unexpected JS errors)",
+    "bc175_p3_cosmetic_observations_closed": "2/2 CLOSED (OBS-BC175-DIR-01 & OBS-BC175-DIR-02)"
+  },
+  "criteria": [
+    {
+      "id": "UX-01",
+      "name": "Design System & Visual Consistency",
+      "before_bc175_score": 5.5,
+      "bc175_score": 9.6,
+      "after_score": 9.7,
+      "delta_vs_bc175": 0.1,
+      "status": "PASS",
+      "bc176_evidence": [
+        "Closed OBS-BC175-DIR-01 & DEF-CUST-BC176-05: 0 #ef4444 remaining in .req asterisks (style.css) or #btnOpenCancelModal (chi-tiet-don-dat-phong.php); verified live computed rgb(185,28,28) (#B91C1C) = 6.47:1 WCAG AA+",
+        "Closed DEF-BC176-INT-01: 0 missing/Pro-only FA6 icons across all 277 used icons (vnpay-return.php renders fa-triangle-exclamation, dat-phong-thanh-cong.php uses fa-shield-halved)",
+        "Preserved unified --bo-* token SSOT & calm neutral 3-portal Admin canvas with 0 visual regressions",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/director_retest_bc176.json"
+      ],
+      "honest_limitations": "Zero open P0/P1/P2/P3 visual contrast observations; commercial partner photography remains external."
+    },
+    {
+      "id": "UX-02",
+      "name": "Brand & Copy Hygiene",
+      "before_bc175_score": 4.5,
+      "bc175_score": 9.6,
+      "after_score": 9.8,
+      "delta_vs_bc175": 0.2,
+      "status": "PASS",
+      "bc176_evidence": [
+        "Closed OBS-BC175-DIR-02: admFormatAuditNote() localizes bare So_Luong_Phong display text on admin/ton-phong/ without mutating 203 immutable DB audit rows",
+        "Closed DEF-CUST-BC176-04: 0 visible 'Haversine' jargon on landmark search (replaced with plain Vietnamese 'đường chim bay — không phải quãng đường đường bộ')",
+        "Closed DEF-CUST-BC176-06, DEF-BC176-HA-02, DEF-BC176-OP-05, DEF-SADM-BC176-07: 0 'phòng Phòng', 0 raw schema tokens in Hotel Admin modal & 13-step checklists, 'Chưa phân hạng' replaces '0 sao'",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_04_landmark_dainam_1440.png",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_05_ha_loai_phong_modal_1440.png"
+      ],
+      "honest_limitations": "Illustrative photo captions honestly retained until commercially licensed partner photos replace reference media."
+    },
+    {
+      "id": "UX-03",
+      "name": "Category & Taxonomy Integrity",
+      "before_bc175_score": 4.0,
+      "bc175_score": 9.7,
+      "after_score": 9.8,
+      "delta_vs_bc175": 0.1,
+      "status": "PASS",
+      "bc176_evidence": [
+        "Public catalog expanded 129 -> 296 verified properties (+167 OSM/Wikidata) spanning ALL 6 canonical property types with real non-zero listings: Khách sạn (220), Resort (45), Homestay (9), Căn hộ (9), Biệt thự (9), Hostel (4)",
+        "Added Bình Dương (#77, 20 public hotels) across 6 priority regions (TP.HCM 48, Bình Dương 20, Vũng Tàu/Hồ Tràm 34, Hà Nội 38, Đà Lạt 32, Đà Nẵng 41, Others 83)",
+        "46 hidden active demos strictly isolated (An_Danh_Muc_Chinh=1, verified 0 leaks on customer & Admin Bình Dương filter)",
+        "evidence/bc176/03_hotel_expansion/HOTEL_EXPANSION_SOURCE_MANIFEST_BC176.json",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_09_sadm_khach_san_bd_1440.png"
+      ],
+      "honest_limitations": "292/296 public listings are verified reference profiles (non-bookable online) pending signed commercial partner onboarding."
+    },
+    {
+      "id": "UX-04",
+      "name": "Search & Filter Ergonomics",
+      "before_bc175_score": 4.8,
+      "bc175_score": 9.6,
+      "after_score": 9.7,
+      "delta_vs_bc175": 0.1,
+      "status": "PASS",
+      "bc176_evidence": [
+        "Upgraded tim-kiem.php with multi-guest/multi-room params (adults/children/rooms/room_mode) + 8 structured bed/family filters (required/preferred)",
+        "Closed DEF-CUST-BC176-02 & DEF-CUST-BC176-06: Saigon Central 4A/2R clearly distinguishes headline 2x Superior Twin (858.060 ₫) from alternative flexible combo (1.479.030 ₫); impossible 2A+10C/1R shows honest empty state & 'Xóa bộ lọc' drops children=10&rooms=1 restoring 20 cards",
+        "Natural landmark search 'Khách sạn gần Đại Nam' returns 8 verified Bình Dương hotels cleanly",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_03_search_4a2r_1440.png",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_04_landmark_dainam_1440.png"
+      ],
+      "honest_limitations": "Below-the-fold hotel cards retain native loading='lazy' (all 3,441 local DB image refs verified intact)."
+    },
+    {
+      "id": "UX-05",
+      "name": "Card & Image 4:3 Consistency",
+      "before_bc175_score": 4.2,
+      "bc175_score": 9.4,
+      "after_score": 9.6,
+      "delta_vs_bc175": 0.2,
+      "status": "PASS",
+      "bc176_evidence": [
+        "Image Governance v2.2: 374/374 unique hotel covers (0 SHA-256 & 0 dHash/pHash<=6 collisions; min_dhash=12, min_phash=14); 16 curated 4:3 (1200x900) room_library/ assets (0 wireframe/brand-logo leaks)",
+        "Closed DEF-CUST-BC176-03 & DEF-BC176-INT-02: AI result cards locked exact 4:3 (256x192, 1.333) with crisp unclipped 'Ảnh minh họa loại phòng' strip at 6.92:1 contrast",
+        "1,772/1,772 disk == QUAN_TRI_BAN_QUYEN_ANH == IMAGE_LICENSES.json v2.2-bc176 (0 broken paths)",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_02_ai_4guests_1440.png",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_07_sadm_kiem_duyet_anh_1440.png"
+      ],
+      "honest_limitations": "Commercial partner photo licensing remains BLOCKED_EXTERNAL (0/1,772 commercial_verified; HTTP 422 Guard 1E active)."
+    },
+    {
+      "id": "UX-06",
+      "name": "Detail & Lightbox Experience",
+      "before_bc175_score": 6.0,
+      "bc175_score": 9.6,
+      "after_score": 9.7,
+      "delta_vs_bc175": 0.1,
+      "status": "PASS",
+      "bc176_evidence": [
+        "560/563 rooms structured in loai_phong_giuong (696 rows); #1..#4 expanded 6 -> 12 mo_ban rooms covering Single/Double/Twin/Triple/Quad/Family/Suite/Bunk/SofaBed displayed cleanly on chi-tiet-khach-san.php",
+        "Preserved 5-photo OTA mosaic, WCAG keyboard Lightbox, Wikimedia CC credits, locked 4:3 room cards, and multi-room cart bar",
+        "evidence/bc176/09_roleplay_qa/01_customer/qa_customer_bc176_report.json"
+      ],
+      "honest_limitations": "3 legacy bedroom-only reference rooms (#563/#582/#585) honestly labeled cho_xac_minh; illustrative captions remain until commercial partner photography."
+    },
+    {
+      "id": "UX-07",
+      "name": "Map & Geo Honesty",
+      "before_bc175_score": 6.2,
+      "bc175_score": 8.8,
+      "after_score": 9.0,
+      "delta_vs_bc175": 0.2,
+      "status": "PARTIAL",
+      "bc176_evidence": [
+        "Added 41 verified landmarks (dia_danh_du_lich) across 6 priority regions synced with MapLibre + natural landmark search ('Khách sạn gần Đại Nam' -> 8 verified hotels)",
+        "Upgraded #236 Mường Thanh Grand Điện Biên Phủ to verified OSM node/4369429494 (Toa_Do_Uoc_Luong=1 reduced 21 -> 20); all 167 new hotels carry verified OSM/Wikidata coords (276/296 public exact)",
+        "Closed DEF-CUST-BC176-04: plain Vietnamese 'Khoảng cách đường chim bay — không phải quãng đường đường bộ' (0 visible 'Haversine')",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_04_landmark_dainam_1440.png"
+      ],
+      "honest_limitations": "Honestly kept PARTIAL because 20 legacy reference hotels remain province-centroid estimated (Toa_Do_Uoc_Luong=1, excluded from strict radius) and commercial Map/Routing API (WR-SRCH-008) awaits Owner decision."
+    },
+    {
+      "id": "UX-08",
+      "name": "Checkout & Post-Booking Clarity",
+      "before_bc175_score": 6.8,
+      "bc175_score": 9.5,
+      "after_score": 9.7,
+      "delta_vs_bc175": 0.2,
+      "status": "PASS",
+      "bc176_evidence": [
+        "Enforced server-side Q11/Q12 occupancy parity, structured bed configuration snapshot & strictly opt-in extra-bed surcharge on dat-phong.php / xu-ly-dat-phong.php",
+        "Closed OBS-BC175-DIR-01 & DEF-CUST-BC176-05 (#B91C1C 6.47:1 on .req & #btnOpenCancelModal) and DEF-BC176-INT-01 (FA6 Free icons on vnpay-return.php & dat-phong-thanh-cong.php)",
+        "Live Chrome E2E Booking #716 (BK20261207232EFE) + VNPAY Sandbox live redirect + date-change #28 + UI cancel cleanly restoring stock & #613 500 pts",
+        "evidence/bc176/06_search_customer/W2_BOOKING_SAFE_PROOF_BC176.json",
+        "evidence/bc176/09_roleplay_qa/01_customer/qa_customer_bc176_report.json"
+      ],
+      "honest_limitations": "Live VNPAY S2S IPN/QueryDR/Production settlement remains BLOCKED_EXTERNAL (GATE 24/25/26)."
+    },
+    {
+      "id": "UX-09",
+      "name": "Account & Utility Consistency",
+      "before_bc175_score": 6.4,
+      "bc175_score": 9.5,
+      "after_score": 9.5,
+      "delta_vs_bc175": 0.0,
+      "status": "PASS",
+      "bc176_evidence": [
+        "Zero regressions across auth, Google OAuth PKCE/nonce/RS256, coupons (0 active DEMO10/15/20), favorites, profile, voucher & loyalty ledger (#613 500 pts intact)",
+        "evidence/bc176/09_roleplay_qa/05_int_sec_a11y/BC176_INT_SEC_A11Y_REGRESSION.json"
+      ],
+      "honest_limitations": "Interactive 1-step Owner localhost Google OAuth login & commercial SMTP domain remain BLOCKED_EXTERNAL (GATE 28)."
+    },
+    {
+      "id": "UX-10",
+      "name": "Responsive 7-Viewport & 200% Zoom",
+      "before_bc175_score": 6.0,
+      "bc175_score": 9.6,
+      "after_score": 9.7,
+      "delta_vs_bc175": 0.1,
+      "status": "PASS",
+      "bc176_evidence": [
+        "Closed DEF-CUST-BC176-01: goi-y-khach-san.php GPS button fits cleanly at 768x1024 (341/341px, 0px overlap/overflow) and 390x844 (318/318px, 0px overflow)",
+        "Closed DEF-BC176-OP-02, DEF-SADM-BC176-04, DEF-SADM-BC176-05: 0px horizontal overflow at 390x844 across Operator (ho-tro-don, kiem-duyet-anh, kiem-ke-du-lieu) and Admin Tổng (kiem-duyet-anh, khach-san?ma_khach_san=355 at 768 & 390)",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_01_ai_768.png",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_08_sadm_kiem_duyet_anh_390.png",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_10_sadm_ks355_390.png"
+      ],
+      "honest_limitations": "Full 7-viewport Customer & 390/768/1440 Admin reflow verified; narrow 360px enterprise multi-column data editing remains desktop/tablet-primary."
+    },
+    {
+      "id": "UX-11",
+      "name": "6-Step OTA AI Assistant",
+      "before_bc175_score": 3.5,
+      "bc175_score": 9.7,
+      "after_score": 9.8,
+      "delta_vs_bc175": 0.1,
+      "status": "PASS",
+      "bc176_evidence": [
+        "Upgraded to multi-room combinatorial solver honestly labeled 'Thuật toán tối ưu tổ hợp phòng' (is_ml_prediction=false) handling 4A/1R, 4A/2R, 6A+2C, landmarks & 8 bed filters",
+        "Independent AI Eval (AI_QUALITY_EVAL_BC176.json): 17/17 scenarios PASS, 0.0% hard-constraint violations, 79/79 live GIA_PHONG parity, 17/17 3x deterministic, Precision@3=0.875, NDCG@3=0.9371, NDCG@5=0.9519, MRR=1.000, 91/91 pytest, p50=14.7ms",
+        "Closed DEF-CUST-BC176-01/03 & DEF-BC176-INT-02: 768px GPS fits, locked 4:3 cards (256x192) & unclipped 6.92:1 caption",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_01_ai_768.png",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_02_ai_4guests_1440.png"
+      ],
+      "honest_limitations": "VND ML price prediction model remains honestly CHUA_DU_DU_LIEU (model_ready=false, 0/200 commercial paid rows — BLOCKED_EXTERNAL)."
+    },
+    {
+      "id": "UX-12",
+      "name": "WCAG 2.2 AA Tested Criteria",
+      "before_bc175_score": 5.0,
+      "bc175_score": 9.2,
+      "after_score": 9.3,
+      "delta_vs_bc175": 0.1,
+      "status": "PARTIAL",
+      "bc176_evidence": [
+        "Closed OBS-BC175-DIR-01 & DEF-CUST-BC176-05: #B91C1C (6.47:1 WCAG AA+) across all .req asterisks & #btnOpenCancelModal",
+        "Closed DEF-BC176-INT-02: AI room illustration caption upgraded to 6.92:1 contrast (rgb(71,85,105) on rgb(241,245,249))",
+        "102/102 strict script-src-attr 'none' CSP (0 runtime violations), 0 unlabeled controls, 0 FA6 Pro blanks across 277 icons",
+        "evidence/bc176/09_roleplay_qa/05_int_sec_a11y/BC176_INT_SEC_A11Y_REGRESSION.json"
+      ],
+      "honest_limitations": "Honestly kept PARTIAL (NEVER claiming formal third-party WCAG 2.2 AA legal certification): automated & interactive Chrome checks do not replace full manual NVDA/JAWS/VoiceOver certification."
+    },
+    {
+      "id": "UX-13",
+      "name": "Hotel Admin Calm Daily-Ops UX",
+      "before_bc175_score": 5.8,
+      "bc175_score": 9.6,
+      "after_score": 9.7,
+      "delta_vs_bc175": 0.1,
+      "status": "PASS",
+      "bc176_evidence": [
+        "Multi-bed room CRUD modal with live customer card preview, unclipped 'Nhóm 1 (Chính)' (163px, min-width 152px — DEF-BC176-HA-03), 0 raw schema tokens (DEF-BC176-HA-02), and 13-step sellability checklist",
+        "Closed P1 DEF-BC176-HA-01: server-side HTTP 409 confirmed-booking protection guard & yellow Edit modal warning banner verified live on KS #2 Room #3 (Booking #427 untouched)",
+        "Genuine write-path E2E Create #612 + 2 loai_phong_giuong rows + AI cache invalidation + Delete #612 PASS; OBS-BC175-DIR-02 closed on ton-phong",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_05_ha_loai_phong_modal_1440.png",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_05b_ha_room3_protection_1440.png"
+      ],
+      "honest_limitations": "Baseline PHONG=0 and commercial_verified=0 VND by design until commercial go-live."
+    },
+    {
+      "id": "UX-14",
+      "name": "Operator Priority-Queue UX",
+      "before_bc175_score": 6.2,
+      "bc175_score": 9.6,
+      "after_score": 9.7,
+      "delta_vs_bc175": 0.1,
+      "status": "PASS",
+      "bc176_evidence": [
+        "Upgraded Operator Combo Finder (admin/ho-tro-don/) with all 129 roomed public hotels (DEF-BC176-OP-03) + transparent no-match bed & missing-bed advisory pills (DEF-BC176-OP-04)",
+        "Fixed Operator kiem-duyet-anh/ read-only cover audit (374 KS, 0 collisions — DEF-BC176-OP-01) & kiem-ke-du-lieu.php 'Chưa phân hạng' (DEF-BC176-OP-05)",
+        "0px overflow at 390x844 across all 3 upgraded Operator pages (DEF-BC176-OP-02); Reject modal & 13/13 RBAC verified",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_06_ops_combo_1440.png"
+      ],
+      "honest_limitations": "5 pending partner moderation items & historical archive notices remain pending Owner sign-off (OA-04..17)."
+    },
+    {
+      "id": "UX-15",
+      "name": "Admin Tổng Executive/Charts/Governance UX",
+      "before_bc175_score": 5.4,
+      "bc175_score": 9.7,
+      "after_score": 9.8,
+      "delta_vs_bc175": 0.1,
+      "status": "PASS",
+      "bc176_evidence": [
+        "Fixed Governance v2.2 audit across all 374 KS (0 SHA & 0 pHash collisions — DEF-SADM-BC176-01), accurate Hotel_Ref_Count on all 16 room_library/ cards (king_room.jpg: 16 KS — DEF-SADM-BC176-02), live HTTP 422 Guard 1E & 403 CSRF",
+        "Closed DEF-SADM-BC176-03: Executive Alert Center emits 0 false-positive room_library/ duplicate alerts",
+        "Closed DEF-SADM-BC176-04/05/06/07: Bình Dương filter immediately shows all 20 public hotels (0 hidden demos), #355 clean Vietnamese 13-step checklist, 0px overflow at 390x844 & 768x1024",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_07_sadm_kiem_duyet_anh_1440.png",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_09_sadm_khach_san_bd_1440.png"
+      ],
+      "honest_limitations": "Commercial governance locks remain intentionally active (0 VND verified commercial GMV, 0/4 tiers active, 0/1,772 commercial_verified photos, HOP_DONG_DOI_TAC=0, CAU_HINH_HOA_HONG=0)."
+    }
+  ]
+}

@@ -23,8 +23,14 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from src.bo_giai_to_hop_phong import (
+    HAVERSINE_DISTANCE_LABEL_VI,
+    SOLVER_NAME_VI,
+    select_diverse_hotel_combos,
+)
 from src.goi_y_theo_noi_dung import (
     ContentBasedRoomRecommender,
+    _normalize_text,
     _to_float_or_none,
     _to_int_or_none,
     load_bookingone_catalog_from_mysql,
@@ -151,9 +157,12 @@ class HybridRoomRecommender:
         self.distance_calculator = HaversineDistanceCalculator(precision=4)
         self.distance_scale_km = float(distance_scale_km)
 
-        # Ánh xạ nhanh tọa độ & tập ID tiện nghi theo Ma_Loai_Phong từ ContentBasedRoomRecommender
+        # Ánh xạ nhanh tọa độ & tập ID tiện nghi theo Ma_Loai_Phong / Ma_Khach_San từ ContentBasedRoomRecommender
         self._room_index: Dict[int, Dict[str, Any]] = {
             r["_ma_loai_phong"]: r for r in self.content_recommender.rooms
+        }
+        self._dir_hotel_index: Dict[int, Dict[str, Any]] = {
+            h["_ma_khach_san"]: h for h in self.content_recommender.directory_reference_hotels
         }
 
     def recommend(
@@ -177,11 +186,20 @@ class HybridRoomRecommender:
         strict_budget: bool = False,
         ban_kinh_km: Optional[float] = None,
         bookable_only: Optional[bool] = None,
+        bed_types: Optional[Any] = None,
+        bed_mode: Optional[str] = None,
+        rooms_mode: str = "exact",
+        budget_scope: str = "per_room_night",
+        landmark_id: Optional[Any] = None,
+        landmark_slug: Optional[str] = None,
+        landmark_query: Optional[str] = None,
+        trip_description: Optional[str] = None,
+        include_directory_hotels: bool = False,
     ) -> Dict[str, Any]:
         """
-        Gợi ý Top-N loại phòng theo điểm tổng hợp Hybrid giảm dần,
-        đảm bảo mọi điều kiện cứng (loại hình, ngân sách cứng, sức chứa, tồn phòng, tiện nghi bắt buộc, bán kính)
-        được áp dụng TRƯỚC khi chuẩn hóa đặc trưng và xếp hạng.
+        Gợi ý Top-N phương án phòng / tổ hợp phòng theo điểm tổng hợp Hybrid giảm dần,
+        tích hợp Thuật toán tối ưu tổ hợp phòng (không phải ML), lọc cấu hình giường
+        và địa danh du lịch xác minh TRƯỚC khi xếp hạng.
         """
         w_ok, base_weights, w_err = validate_and_normalize_weights(trong_so)
         if not w_ok:
@@ -208,8 +226,8 @@ class HybridRoomRecommender:
             else:
                 dest_valid = True
 
-        # Bước 1 & 2: Tái sử dụng ContentBasedRoomRecommender để lọc điều kiện cứng TRƯỚC xếp hạng & lấy Cosine Similarity
-        total_rooms = max(1, len(self.content_recommender.rooms))
+        # Bước 1 & 2: Tái sử dụng ContentBasedRoomRecommender để lọc điều kiện cứng + giải tổ hợp + phân giải địa danh TRƯỚC xếp hạng
+        total_rooms_cap = max(1000, len(self.content_recommender.rooms) * 4)
         cb_res = self.content_recommender.recommend(
             ngay_nhan=ngay_nhan,
             ngay_tra=ngay_tra,
@@ -220,19 +238,43 @@ class HybridRoomRecommender:
             tien_nghi_mong_muon=tien_nghi_mong_muon,
             tien_nghi_bat_buoc=tien_nghi_bat_buoc,
             tinh_thanh=tinh_thanh,
-            top_k=total_rooms,
+            top_k=total_rooms_cap,
             che_do=che_do,
             reference_today=reference_today,
             loai_hinh=loai_hinh,
             strict_budget=strict_budget,
             vi_do_diem_den=vi_do_diem_den if dest_valid else None,
             kinh_do_diem_den=kinh_do_diem_den if dest_valid else None,
-            ban_kinh_km=ban_kinh_km if dest_valid else None,
+            ban_kinh_km=ban_kinh_km,
             bookable_only=bookable_only,
+            bed_types=bed_types,
+            bed_mode=bed_mode,
+            rooms_mode=rooms_mode,
+            budget_scope=budget_scope,
+            landmark_id=landmark_id,
+            landmark_slug=landmark_slug,
+            landmark_query=landmark_query,
+            trip_description=trip_description,
+            include_directory_hotels=include_directory_hotels,
         )
 
         if not cb_res.get("hop_le"):
             return cb_res
+
+        landmark_resolved = cb_res.get("landmark_resolved")
+        eff_dest_lat = vi_do_diem_den if dest_valid else cb_res.get("effective_dest_lat")
+        eff_dest_lng = kinh_do_diem_den if dest_valid else cb_res.get("effective_dest_lng")
+        if not dest_valid and eff_dest_lat is not None and eff_dest_lng is not None:
+            lm_chk = kiem_tra_toa_do(eff_dest_lat, eff_dest_lng)
+            if lm_chk["hop_le"]:
+                dest_valid = True
+
+        solver_info = cb_res.get("solver_info") or {
+            "name_vi": SOLVER_NAME_VI,
+            "is_ml_prediction": False,
+            "rooms_mode": rooms_mode,
+            "multi_room_combos_evaluated": 0,
+        }
 
         cb_items = cb_res.get("goi_y", [])
         if not cb_items:
@@ -244,6 +286,11 @@ class HybridRoomRecommender:
                 "pre_radius_candidate_count": int(cb_res.get("pre_radius_candidate_count", 0) or 0),
                 "thong_bao": cb_res.get("thong_bao", "Không có phòng phù hợp."),
                 "thuat_toan": "Hybrid Recommendation (Content-Based + Price + Haversine Distance + Amenity)",
+                "solver_info": solver_info,
+                "landmark_resolved": landmark_resolved,
+                "effective_dest_lat": eff_dest_lat,
+                "effective_dest_lng": eff_dest_lng,
+                "effective_radius_km": cb_res.get("effective_radius_km"),
                 "trong_so_cau_hinh": base_weights,
                 "co_diem_den_hop_le": dest_valid,
                 "canh_bao_toa_do": dest_warning,
@@ -257,8 +304,7 @@ class HybridRoomRecommender:
 
         budget_val = _to_float_or_none(ngan_sach) if ngan_sach is not None and str(ngan_sach).strip() != "" else None
         so_dem_stay = max(1, _to_int_or_none(cb_res.get("so_dem")) or 1)
-        so_phong_stay = max(1, _to_int_or_none(so_phong) or 1)
-        full_stay_budget = (budget_val * so_dem_stay * so_phong_stay) if (budget_val is not None and budget_val > 0) else None
+        scope_norm = _normalize_text(budget_scope or "per_room_night")
 
         stay_totals = [float(it.get("tong_tien_du_kien_vnd") or it["gia_thuc_te_vnd"]) for it in cb_items if it.get("gia_thuc_te_vnd") is not None]
         min_stay_price = min(stay_totals) if stay_totals else 0.0
@@ -273,40 +319,69 @@ class HybridRoomRecommender:
 
         hybrid_items: List[Dict[str, Any]] = []
         for it in cb_items:
-            lp_id = int(it["ma_loai_phong"])
-            room_raw = self._room_index.get(lp_id, {})
+            lp_id = _to_int_or_none(it.get("ma_loai_phong"))
+            ks_id = int(it["ma_khach_san"])
+            if lp_id is not None and lp_id in self._room_index:
+                room_raw = self._room_index[lp_id]
+            else:
+                room_raw = self._dir_hotel_index.get(ks_id, {})
 
             content_score = round(min(1.0, max(0.0, float(it["diem_tuong_dong"]))), 4)
+            item_rooms_cnt = max(1, _to_int_or_none(it.get("rooms_count")) or (_to_int_or_none(so_phong) or 1))
+            if budget_val is not None and budget_val > 0:
+                if scope_norm in ("total stay", "total_stay"):
+                    item_stay_budget = budget_val
+                elif scope_norm in ("per night total", "per_night_total"):
+                    item_stay_budget = budget_val * so_dem_stay
+                else:
+                    item_stay_budget = budget_val * so_dem_stay * item_rooms_cnt
+            else:
+                item_stay_budget = None
+
             if it.get("gia_thuc_te_vnd") is None:
                 price_score = None
             else:
                 gia_vnd = float(it["gia_thuc_te_vnd"])
                 tong_tien_phong = float(it.get("tong_tien_du_kien_vnd") or gia_vnd)
-                price_score = _compute_price_score(tong_tien_phong, full_stay_budget, min_stay_price, max_stay_price)
+                price_score = _compute_price_score(tong_tien_phong, item_stay_budget, min_stay_price, max_stay_price)
 
-            room_am_ids = room_raw.get("_amenity_ids", set())
+            # Đối với tổ hợp nhiều phòng, tập tiện nghi được tính từ union phòng trong tổ hợp (hoặc phòng đơn)
+            if it.get("rooms_allocated") and len(it["rooms_allocated"]) > 1:
+                combo_am_ids = set()
+                for alloc in it["rooms_allocated"]:
+                    a_rid = _to_int_or_none(alloc.get("room_type_id"))
+                    if a_rid is not None and a_rid in self._room_index:
+                        combo_am_ids |= self._room_index[a_rid].get("_amenity_ids", set())
+                room_am_ids = combo_am_ids if combo_am_ids else room_raw.get("_amenity_ids", set())
+            else:
+                room_am_ids = room_raw.get("_amenity_ids", set())
             amenity_score = _compute_amenity_score(room_am_ids, target_am_ids, total_active_am)
 
             # [BC173 Priority 6 Geo Honesty] Không tính khoảng cách Haversine giả 0.0 km cho khách sạn có tọa độ ước lượng tâm tỉnh/thành (Toa_Do_Uoc_Luong = 1)
             is_estimated_coords = bool(
-                room_raw.get("_toa_do_uoc_luong")
+                it.get("_toa_do_uoc_luong")
+                or room_raw.get("_toa_do_uoc_luong")
                 or int(room_raw.get("Toa_Do_Uoc_Luong") or 0) == 1
             )
             coord_accuracy = str(
-                room_raw.get("_muc_do_chinh_xac_toa_do")
+                it.get("_muc_do_chinh_xac_toa_do")
+                or room_raw.get("_muc_do_chinh_xac_toa_do")
                 or room_raw.get("Muc_Do_Chinh_Xac_Toa_Do")
                 or ("tinh_thanh" if is_estimated_coords else "chua_xac_minh")
             ).strip()
+
+            hotel_lat = it.get("_vi_do") if it.get("_vi_do") is not None else room_raw.get("Vi_Do")
+            hotel_lng = it.get("_kinh_do") if it.get("_kinh_do") is not None else room_raw.get("Kinh_Do")
 
             # Tính khoảng cách Haversine từ module tinh_khoang_cach.py (chỉ khi đủ tọa độ xác minh và KHÔNG phải tọa độ ước lượng)
             dist_km: Optional[float] = None
             distance_score: Optional[float] = None
             if dest_valid and not is_estimated_coords:
                 dist_km = self.distance_calculator.calculate_distance(
-                    vi_do_diem_den=vi_do_diem_den,
-                    kinh_do_diem_den=kinh_do_diem_den,
-                    vi_do_khach_san=room_raw.get("Vi_Do"),
-                    kinh_do_khach_san=room_raw.get("Kinh_Do"),
+                    vi_do_diem_den=eff_dest_lat,
+                    kinh_do_diem_den=eff_dest_lng,
+                    vi_do_khach_san=hotel_lat,
+                    kinh_do_khach_san=hotel_lng,
                     raise_on_error=False,
                 )
                 if dist_km is not None:
@@ -331,7 +406,6 @@ class HybridRoomRecommender:
                 else:
                     dist_note = "Khách sạn chưa có tọa độ tham chiếu (không tính điểm khoảng cách giả, đã phân bổ lại trọng số)"
             else:
-                # Chế độ tham khảo (không có giá): phân bổ trọng số Price (và Distance nếu thiếu)
                 avail_sum = sum(base_weights[k] for k in scores_avail)
                 eff_weights = {k: (round(base_weights[k] / avail_sum, 6) if (k in scores_avail and avail_sum > 0) else 0.0) for k in base_weights}
                 if distance_score is not None:
@@ -358,9 +432,10 @@ class HybridRoomRecommender:
             public_reasons: List[str] = list(it.get("public_reasons") or [])
             if dist_km is not None and not is_estimated_coords:
                 km_round = round(float(dist_km), 1)
-                km_txt = "Ngay gần điểm đã chọn" if km_round <= 0.1 else f"Cách điểm chọn {f'{km_round:.1f}'.replace('.', ',')} km"
+                lm_name = str(landmark_resolved.get("name") or "") if isinstance(landmark_resolved, dict) else ""
+                dest_lbl = lm_name if lm_name else "điểm chọn"
+                km_txt = f"Ngay gần {dest_lbl}" if km_round <= 0.1 else f"Cách {dest_lbl} {f'{km_round:.1f}'.replace('.', ',')} km"
                 public_reasons.append(km_txt)
-            # Giữ tối đa 5 lý do ngắn gọn, không trùng lặp
             dedup_reasons: List[str] = []
             for r_txt in public_reasons:
                 r_clean = str(r_txt).strip().rstrip(".")
@@ -370,6 +445,9 @@ class HybridRoomRecommender:
             ly_do_khach_hang = " · ".join(dedup_reasons) if dedup_reasons else str(it.get("ly_do_goi_y") or "")
 
             enriched = dict(it)
+            # Dọn khóa nội bộ không cần xuất ra JSON
+            for internal_k in ("_vi_do", "_kinh_do", "_toa_do_uoc_luong", "_muc_do_chinh_xac_toa_do"):
+                enriched.pop(internal_k, None)
             enriched.update({
                 "diem_tong_hop": final_score,
                 "diem_thanh_phan": {
@@ -381,7 +459,7 @@ class HybridRoomRecommender:
                 "trong_so_ap_dung": eff_weights,
                 "khoang_cach_km": round(dist_km, 2) if dist_km is not None else None,
                 "loai_khoang_cach": "haversine_straight_line" if dist_km is not None else None,
-                "nhan_loai_khoang_cach": "Khoảng cách đường thẳng ước tính" if dist_km is not None else None,
+                "nhan_loai_khoang_cach": HAVERSINE_DISTANCE_LABEL_VI if dist_km is not None else None,
                 "co_toa_do_xac_minh": (distance_score is not None) and (not is_estimated_coords),
                 "toa_do_uoc_luong": is_estimated_coords,
                 "muc_do_chinh_xac_toa_do": coord_accuracy,
@@ -392,9 +470,35 @@ class HybridRoomRecommender:
             })
             hybrid_items.append(enriched)
 
-        # Xếp hạng giảm dần theo điểm tổng hợp; nếu bằng điểm ưu tiên giá thấp hơn
+        # Xếp hạng giảm dần theo điểm tổng hợp; nếu bằng điểm ưu tiên giá thấp hơn, khoảng cách gần hơn, mã ổn định
         hybrid_items.sort(
-            key=lambda x: (-x["diem_tong_hop"], x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"), x["ma_loai_phong"])
+            key=lambda x: (
+                -x["diem_tong_hop"],
+                x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"),
+                x["khoang_cach_km"] if x["khoang_cach_km"] is not None else float("inf"),
+                int(x["ma_khach_san"]),
+                int(x["ma_loai_phong"] or 0),
+                str(x.get("allocation_mode") or ""),
+            )
+        )
+
+        eff_rooms_mode = str(solver_info.get("rooms_mode") or rooms_mode or "exact")
+        req_rooms_int = _to_int_or_none(so_phong) if eff_rooms_mode == "exact" else None
+        hybrid_items = select_diverse_hotel_combos(
+            hybrid_items,
+            max_per_hotel=3,
+            rooms_mode=eff_rooms_mode,
+            requested_rooms=req_rooms_int,
+        )
+        hybrid_items.sort(
+            key=lambda x: (
+                -x["diem_tong_hop"],
+                x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"),
+                x["khoang_cach_km"] if x["khoang_cach_km"] is not None else float("inf"),
+                int(x["ma_khach_san"]),
+                int(x["ma_loai_phong"] or 0),
+                str(x.get("allocation_mode") or ""),
+            )
         )
 
         limit = max(1, int(top_k)) if top_k else len(hybrid_items)
@@ -408,8 +512,13 @@ class HybridRoomRecommender:
             "che_do_goi_y": cb_res.get("che_do_goi_y", che_do),
             "silent_fallback_applied": bool(cb_res.get("silent_fallback_applied", False)),
             "pre_radius_candidate_count": int(cb_res.get("pre_radius_candidate_count", len(hybrid_items)) or len(hybrid_items)),
-            "thong_bao": f"Đã gợi ý {len(top_items)}/{len(hybrid_items)} loại phòng phù hợp nhất cho lịch trình của bạn.",
+            "thong_bao": f"Đã gợi ý {len(top_items)}/{len(hybrid_items)} phương án phòng phù hợp nhất cho lịch trình của bạn.",
             "thuat_toan": "Hybrid Recommendation (Content-Based + Price + Haversine Distance + Amenity)",
+            "solver_info": solver_info,
+            "landmark_resolved": landmark_resolved,
+            "effective_dest_lat": eff_dest_lat,
+            "effective_dest_lng": eff_dest_lng,
+            "effective_radius_km": cb_res.get("effective_radius_km"),
             "trong_so_cau_hinh": base_weights,
             "co_diem_den_hop_le": dest_valid,
             "canh_bao_toa_do": dest_warning,
@@ -442,6 +551,15 @@ def goi_y_phong_ket_hop(
     strict_budget: bool = False,
     ban_kinh_km: Optional[float] = None,
     bookable_only: Optional[bool] = None,
+    bed_types: Optional[Any] = None,
+    bed_mode: Optional[str] = None,
+    rooms_mode: str = "exact",
+    budget_scope: str = "per_room_night",
+    landmark_id: Optional[Any] = None,
+    landmark_slug: Optional[str] = None,
+    landmark_query: Optional[str] = None,
+    trip_description: Optional[str] = None,
+    include_directory_hotels: bool = False,
 ) -> Dict[str, Any]:
     """Hàm tiện ích gọi nhanh HybridRoomRecommender."""
     recommender = HybridRoomRecommender(catalog_data=catalog_data)
@@ -464,6 +582,15 @@ def goi_y_phong_ket_hop(
         strict_budget=strict_budget,
         ban_kinh_km=ban_kinh_km,
         bookable_only=bookable_only,
+        bed_types=bed_types,
+        bed_mode=bed_mode,
+        rooms_mode=rooms_mode,
+        budget_scope=budget_scope,
+        landmark_id=landmark_id,
+        landmark_slug=landmark_slug,
+        landmark_query=landmark_query,
+        trip_description=trip_description,
+        include_directory_hotels=include_directory_hotels,
     )
 
 

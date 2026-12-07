@@ -1,0 +1,819 @@
+{
+  "schema_version": "1.0.0",
+  "batch": "BC176",
+  "wave": "Wave 1",
+  "generated_by": "bc176-w1-word-ai-spec",
+  "generated_at": "2026-12-07T10:25:00+07:00",
+  "baseline_git_head": "27b2356 / 67119cb (post-BC175 manifest sync)",
+  "strict_rules_compliance": {
+    "read_only_on_live_db_and_code": true,
+    "zero_fake_hotels_prices_reviews_inventory": true,
+    "zero_silent_fallback_policy": true,
+    "combo_solver_honest_label": "Thuật toán tối ưu tổ hợp phòng (Deterministic Bounded Branch-and-Bound / DP — NOT Machine Learning)",
+    "ml_vnd_readiness_honesty": "CHUA_DU_DU_LIEU (model_ready=false; zero synthetic VND rows; Checkout always reads live MariaDB GIA_PHONG)",
+    "image_rights_guard_preserved": "HTTP 422 hard block & commercial_verified=0 remain 100% locked"
+  },
+  "codebase_audit_findings": {
+    "database_live_snapshot": {
+      "schema": "ql_datphongkhachsan",
+      "tinh_thanh_count": 44,
+      "don_vi_hanh_chinh_count": 34,
+      "missing_priority_tourist_region_in_tinh_thanh": {
+        "region": "Bình Dương",
+        "finding": "Bình Dương is NOT currently present as a row in TINH_THANH (unlike Vũng Tàu Ma_Tinh_Thanh=6 -> Ma_DVHC=2). Under Nghị quyết 202/2025/QH15, DON_VI_HANH_CHINH Ma_DVHC=2 ('TP. Hồ Chí Minh') has Gom_Tu='TP. Hồ Chí Minh, Bình Dương, Bà Rịa - Vũng Tàu'.",
+        "required_fix": "Insert 'Bình Dương' into TINH_THANH with Slug='binh-duong', Ma_DVHC=2, Loai_Diem_Den='diem_du_lich', Trang_Thai='active' and add its entry to booking_khach_san/assets/data/vietnam-provinces.json so searches for 'Bình Dương', 'Thủ Dầu Một', 'Thuận An', 'Dĩ An', 'Đại Nam' resolve seamlessly."
+      },
+      "loai_phong_existing_columns": [
+        "Ma_Loai_Phong",
+        "Ma_Khach_San",
+        "Ten_Loai_Phong",
+        "Slug",
+        "Mo_Ta_Ngan",
+        "Mo_Ta_Chi_Tiet",
+        "Dien_Tich_M2",
+        "So_Nguoi_Lon_Toi_Da",
+        "So_Tre_Em_Toi_Da",
+        "Loai_Giuong",
+        "So_Luong_Phong",
+        "Trang_Thai",
+        "Nguon_Du_Lieu",
+        "Xac_Nhan_Thong_So",
+        "Xac_Nhan_Quyen_Hinh_Anh",
+        "Nguoi_Cap_Nhat",
+        "Nguoi_Duyet",
+        "Ngay_Duyet",
+        "Ngay_Tao",
+        "Ngay_Cap_Nhat"
+      ],
+      "loai_phong_total_active": 557,
+      "active_bookable_public_hotels": [
+        {
+          "hotel_id": 1,
+          "name": "Saigon Central Hotel",
+          "city": "TP. Hồ Chí Minh",
+          "rooms": [
+            { "id": 1, "name": "Phòng Superior Twin", "max_a": 2, "max_c": 1, "bed": "2 giường đơn", "qty": 8 },
+            { "id": 2, "name": "Phòng Deluxe Double", "max_a": 2, "max_c": 1, "bed": "1 giường đôi lớn", "qty": 5 }
+          ]
+        },
+        {
+          "hotel_id": 2,
+          "name": "Saigon Luxury Palace",
+          "city": "TP. Hồ Chí Minh",
+          "rooms": [
+            { "id": 3, "name": "Luxury Suite", "max_a": 3, "max_c": 1, "bed": "1 giường king", "qty": 4 }
+          ]
+        },
+        {
+          "hotel_id": 3,
+          "name": "Hanoi Lake View Hotel",
+          "city": "Hà Nội",
+          "rooms": [
+            { "id": 4, "name": "Lake View Room", "max_a": 2, "max_c": 1, "bed": "1 giường lớn", "qty": 6 }
+          ]
+        },
+        {
+          "hotel_id": 4,
+          "name": "Danang Beach Resort",
+          "city": "Đà Nẵng",
+          "rooms": [
+            { "id": 5, "name": "Ocean Deluxe", "max_a": 2, "max_c": 1, "bed": "1 giường king", "qty": 6 },
+            { "id": 6, "name": "Beach Suite", "max_a": 3, "max_c": 1, "bed": "1 giường king", "qty": 3 }
+          ]
+        }
+      ],
+      "ml_market_price_table_existing": {
+        "table": "LICH_SU_GIA_THI_TRUONG_DOI_TAC",
+        "current_rows": 0,
+        "status": "Already created in BC174; currently empty (0 rows) and NOT yet queried by BookingOne_AI/src/xay_dung_du_lieu_gia_vnd.py"
+      }
+    },
+    "critical_bugs_discovered_in_live_code": [
+      {
+        "id": "BUG-SEARCH-01",
+        "severity": "P1",
+        "file": "booking_khach_san/includes/listing-ui-helpers.php",
+        "lines": "346-393",
+        "function": "buildBookableNowSqlFilter()",
+        "root_cause": "SQL pre-filter forces a SINGLE LOAI_PHONG row to satisfy both So_Nguoi_Lon_Toi_Da >= ceil(adults/rooms) AND PHONG_TON.So_Phong_Con_Trong >= rooms. This wrongly eliminates hotels that fulfill 4A/2R via heterogeneous combos (1xDouble + 1xTwin) AND breaks room_mode='auto' when tim-kiem.php passes $rooms = $demand['rooms'] ?? 1 (forcing 4A into 1 room!)."
+      },
+      {
+        "id": "BUG-SEARCH-02",
+        "severity": "P1",
+        "file": "booking_khach_san/includes/search-demand-functions.php",
+        "lines": "552-649",
+        "function": "evaluateHotelForDemand()",
+        "root_cause": "1) Manual mode fallback (lines 638-648) never mixes room types — it blindly allocates R copies of $biggest without checking live PHONG_TON. 2) Auto mode multi_mixed only takes 1 of each room type sequentially rather than solving bounded combinations. 3) Live PHONG_TON inventory is NOT pre-checked before selecting plans (only static So_Luong_Phong is checked), so an unavailable room type can shadow an available combo. 4) Zero bed-type / room-feature filtering or LOAI_PHONG_GIUONG join."
+      },
+      {
+        "id": "BUG-SEARCH-03",
+        "severity": "P2",
+        "file": "booking_khach_san/tim-kiem.php",
+        "lines": "635-641",
+        "root_cause": "$resetParams omits children, child_ages, room_mode, bed_types, bed_mode, and passes null rooms in auto mode. Destination map picker preserveCategoryAndFilters() also does not preserve bed_types/bed_mode/landmark_id."
+      },
+      {
+        "id": "BUG-AI-01",
+        "severity": "P1",
+        "file": "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+        "lines": "624, 1565-1820",
+        "root_cause": "1) _filter_candidates() only supports homogeneous K x single room_type_id (cannot synthesize heterogeneous multi-room combos like 1xDouble + 1xTwin across available PHONG_TON). 2) Loai_Giuong is fetched in SQL line 624 but completely ignored in indexing, filtering, feature vectors, explanations, and JSON response. 3) No LOAI_PHONG_GIUONG or DIA_DANH_DU_LICH catalog loading."
+      },
+      {
+        "id": "BUG-AI-02",
+        "severity": "P1",
+        "file": "booking_khach_san/goi-y-khach-san.php",
+        "lines": "1103-1116",
+        "root_cause": "Checkout link on AI recommendation cards only sends single-room legacy params (room_id + rooms) instead of BC173's multi-room cart items[rt1]=q1&items[rt2]=q2, and has no bed preference UI or landmark extraction in trip_description."
+      },
+      {
+        "id": "BUG-ADMIN-01",
+        "severity": "P2",
+        "file": "booking_khach_san/includes/image-governance-functions.php & admin/loai-phong/index.php",
+        "lines": "146-206, 560-582, 701-706",
+        "root_cause": "Current duplicate detector treats ANH_KHACHSAN (hotel covers) and ANH_LOAI_PHONG (room photos) identically via SHA-256 only, without Vai_Tro_Anh distinction or perceptual hash (dHash) cover check, conflicting with the new BC176 Owner policy (strict unique hotel covers via SHA+pHash; allowed shared room/bed illustration reuse)."
+      },
+      {
+        "id": "OBS-BC175-DIR-01",
+        "severity": "P3-Cosmetic",
+        "file": "booking_khach_san/assets/css/style.css",
+        "lines": "1315, 2127",
+        "root_cause": ".bf-field .req and .review-label .req use #ef4444 on #FFFFFF (3.76:1 < 4.5:1 WCAG 1.4.3). Line 1639 (.auth-field .req) already uses var(--bo-danger, #B91C1C) (6.47:1)."
+      },
+      {
+        "id": "OBS-BC175-DIR-02",
+        "severity": "P3-Cosmetic",
+        "file": "booking_khach_san/includes/admin-v2-helpers.php",
+        "lines": "158-163",
+        "root_cause": "admFormatAuditNote() replaces 'LOAI_PHONG.So_Luong_Phong' but misses bare 'So_Luong_Phong' (e.g. 'So_Luong_Phong=5') in immutable historical LICH_SU_TON_PHONG audit records."
+      }
+    ]
+  },
+  "section_ix_occupancy_and_multiroom_search_spec": {
+    "canonical_url_and_state_contract": {
+      "parameters": {
+        "adults": "int 1..200 (canonical; synced with legacy alias 'guests' on outgoing links)",
+        "children": "int 0..50 (always preserved separately from adults across URL, pagination, sort, chips, map, detail, checkout)",
+        "child_ages": "comma-separated int list 0..17 (e.g. '4,8')",
+        "room_mode": "'auto' | 'manual' (default 'auto' when 'rooms' omitted; 'manual' whenever 'rooms' explicitly set)",
+        "rooms": "int 1..50 (enforced strictly in manual mode; omitted/disabled in auto mode)",
+        "room_alloc": "optional JSON array [{adults, children, child_ages}] for per-room manual split",
+        "bed_types": "array or comma-separated canonical tokens: double, twin, king, queen, single, bunk, sofa_bed, family, multi_bed, connecting, extra_bed, large_group",
+        "bed_mode": "'required' | 'preferred' (default 'required' when bed_types selected on search/listing; user-toggleable on search & AI)",
+        "landmark_id": "optional int FK to DIA_DANH_DU_LICH.Ma_Dia_Danh",
+        "dest_lat": "optional float 8.0..24.0",
+        "dest_lng": "optional float 102.0..110.0",
+        "radius": "optional float km (2, 5, 10, 20, 50 or 'all')"
+      },
+      "propagation_chain": [
+        "URL GET params -> includes/search-demand-functions.php::parseSearchDemand()",
+        "-> tim-kiem.php / khach-san.php (SQL pre-filter -> bulk bed/inventory/price fetch -> boSolveHotelRoomCombinations -> exact $tongKetQua count -> array_slice pagination -> Map JSON payload)",
+        "-> includes/hotel-card.php (grounded room plan + bed summary + full query params to chi-tiet-khach-san.php)",
+        "-> chi-tiet-khach-san.php (load LOAI_PHONG_GIUONG -> highlight recommended combo -> 1-click multi-room cart prefill -> dat-phong.php?hotel_id=H&items[rt1]=q1&items[rt2]=q2...)",
+        "-> dat-phong.php & xu-ly-dat-phong.php (boValidateAndPriceMultiRoomItems -> live MariaDB GIA_PHONG + sorted FOR UPDATE PHONG_TON lock)"
+      ]
+    },
+    "sql_prefilter_fix": {
+      "function": "buildBookableNowSqlFilter() in booking_khach_san/includes/listing-ui-helpers.php",
+      "behavior": [
+        "Filter only hotel-level bookability: k.Trang_Thai='active' AND verified CHINHSACH_KHACHSAN AND verified DOITAC.",
+        "For room availability pre-filter: use a hotel-level aggregate subquery summing per-room-type MIN(effective_avail) across active room types having active GIA_PHONG for all stay nights (or >=1 room type available if room_mode='auto'), verifying hotel_total_avail_rooms >= (room_mode==='manual' ? rooms : 1) AND hotel_total_adult_capacity >= adults.",
+        "Never require a single LOAI_PHONG row to hold all K rooms or ceil(adults/K) adults in SQL; delegate exact homogeneous/heterogeneous K-room + bed feasibility to boSolveHotelRoomCombinations() in PHP so 1xDouble + 1xTwin is NEVER dropped!"
+      ]
+    },
+    "mandatory_occupancy_scenarios_matrix": [
+      {
+        "scenario": "1A / 1R",
+        "rule": "Single room with max_adults >= 1. Prefer compact 1-2 adult rooms (Single/Standard/Double) over oversized Family/Villa when price/score comparable."
+      },
+      {
+        "scenario": "2A / 1R",
+        "rule": "Single room with max_adults >= 2 (Double, Twin, Queen, King, Suite). Single-bed 1-adult rooms strictly excluded."
+      },
+      {
+        "scenario": "3A / 1R",
+        "rule": "Single room with max_adults >= 3 (Triple, Family, Suite, or Double+Single). Rooms with max_adults <= 2 strictly excluded."
+      },
+      {
+        "scenario": "4A / 1R (CRITICAL P1 GUARD)",
+        "rule": "When rooms=1 (manual), MUST strictly require a SINGLE LOAI_PHONG with So_Nguoi_Lon_Toi_Da >= 4 (Family Room, Quadruple, 2-BR Suite, Villa, Apartment). NEVER return 2-adult rooms, NEVER return single-bed rooms, NEVER silently split into 2 rooms! If 0 hotels match in current filter/mode, return 0 main results + separate 1-click suggestion: 'Thử đổi sang 2 phòng (N khách sạn phù hợp)'."
+      },
+      {
+        "scenario": "4A / 2R",
+        "rule": "When rooms=2 (manual), MUST allow ALL valid 2-room combinations summing to >= 4 adults across live PHONG_TON availability for EVERY stay night: homogeneous (2xDeluxe Double, 2xSuperior Twin) AND heterogeneous (1xDeluxe Double + 1xSuperior Twin). Respects #96 late-checkout 2-way deduction."
+      },
+      {
+        "scenario": "2A + 2C (1R vs auto)",
+        "rule": "Single room must satisfy max_adults >= 2 AND max_total >= 4 AND NOT adult-only (verified So_Tre_Em_Toi_Da = 0 strictly excluded!). If So_Tre_Em_Toi_Da >= 2 (or So_Tre_Em_Toi_Da >= 1 and adult beds absorb overflow with child_policy_notice when total_cap >= 4), eligible; in bookable mode, rooms with NULL unverified child policy are excluded for children > 0 (kept only in reference mode with explicit confirmation notice)."
+      },
+      {
+        "scenario": "4A + 2C (1R vs 2R)",
+        "rule": "In 1R: requires single room max_adults >= 4, max_total >= 6, children allowed (e.g. Family Suite / 2-BR Apartment / Villa). In 2R: allows 2x(2A+1C) homogeneous or heterogeneous combos (e.g. 2xDouble, 2xTwin, 1xDouble+1xTwin, 1xSuite(3A+1C)+1xDouble(2A+1C)) with balanced guest_allocation."
+      },
+      {
+        "scenario": "6A / 2-3R",
+        "rule": "Bounded branch-and-bound finds exact 2-room combos (e.g. 2xTriple(3A), 1xFamily(4A)+1xDouble(2A)) or 3-room combos (3xDouble, 2xDouble+1xTwin, 3xTwin) constrained by exact per-room-type PHONG_TON across all nights."
+      },
+      {
+        "scenario": "Large groups (>=10 guests or >=5 rooms)",
+        "rule": "Exact branch-and-bound for K<=6; deterministic greedy-optimal fill by capacity-per-VND for K=7..20. Sets is_group_request=true and displays prominent Group Consultation CTA (yeu-cau-dat-phong.php) if inventory is insufficient for instant online booking."
+      }
+    ],
+    "zero_silent_fallback_contract": {
+      "rule": "When 0 hotels satisfy ALL hard constraints, main listing array MUST be empty ($tongKetQua = 0), map markers MUST be 0, and UI renders an honest empty-state card PLUS a visually distinct separate panel ('Gợi ý điều chỉnh để xem thêm lựa chọn') containing 1-click links with precomputed counterfactual match counts:",
+      "allowed_explicit_click_adjustments": [
+        "Switch rooms=1 -> rooms=K_suggested (e.g. 'Thử đổi sang 2 phòng (N chỗ nghỉ)') when single-room capacity failed",
+        "Switch bed_mode=required -> bed_mode=preferred or clear bed_types ('Nới lỏng tiêu chí giường (N chỗ nghỉ)')",
+        "Expand radius_km -> next step (10/20/50 km) or clear radius",
+        "Clear max_price or step up to lowest available nightly rate",
+        "Uncheck dat_ngay ('Xem thêm cơ sở nhận gửi yêu cầu tư vấn')",
+        "Keep same-type vs other-type separation from BC175 (other property types stay in a separate explicit-click block)"
+      ]
+    }
+  },
+  "section_x_bed_and_family_filter_spec": {
+    "ui_layout_principles": "BC175 calm OTA sidebar: zero nested scrollbars, max 4 compact primary checkboxes always visible + 1 collapsed <details> disclosure ('Tùy chọn giường & phòng nâng cao') for rare filters + compact 2-pill toggle ('Bắt buộc' vs 'Ưu tiên') shown whenever >=1 bed option is checked.",
+    "filter_options": [
+      {
+        "token": "double",
+        "label_vi": "Giường đôi",
+        "placement": "primary_visible",
+        "icon": "fa-solid fa-bed",
+        "sql_and_python_match_rule": "EXISTS LOAI_PHONG_GIUONG with Ma_Loai_Giuong IN ('double','queen','king') AND So_Luong_Giuong >= 1 (or fallback normalized Loai_Giuong containing 'giuong doi','queen','king','giuong lon')"
+      },
+      {
+        "token": "twin",
+        "label_vi": "Hai giường đơn",
+        "placement": "primary_visible",
+        "icon": "fa-solid fa-bed",
+        "sql_and_python_match_rule": "EXISTS LOAI_PHONG_GIUONG with Ma_Loai_Giuong='single' AND So_Luong_Giuong >= 2 (or Hang_Phong_Chuan='Twin' or fallback '2 giuong don' / 'twin')"
+      },
+      {
+        "token": "king",
+        "label_vi": "Giường King",
+        "placement": "primary_visible",
+        "icon": "fa-solid fa-crown",
+        "sql_and_python_match_rule": "EXISTS LOAI_PHONG_GIUONG with Ma_Loai_Giuong='king' AND So_Luong_Giuong >= 1"
+      },
+      {
+        "token": "family",
+        "label_vi": "Phòng gia đình",
+        "placement": "primary_visible",
+        "icon": "fa-solid fa-people-roof",
+        "sql_and_python_match_rule": "Hang_Phong_Chuan IN ('Family Room','Family Suite','Quadruple','Villa','Apartment') OR So_Nguoi_Lon_Toi_Da >= 4 OR (So_Nguoi_Lon_Toi_Da >= 2 AND COALESCE(So_Tre_Em_Toi_Da,0) >= 2)"
+      },
+      {
+        "token": "multi_bed",
+        "label_vi": "Phòng nhiều giường",
+        "placement": "advanced_collapsible",
+        "icon": "fa-solid fa-layer-group",
+        "sql_and_python_match_rule": "(SELECT COALESCE(SUM(So_Luong_Giuong),0) FROM LOAI_PHONG_GIUONG WHERE Ma_Loai_Phong=lp.Ma_Loai_Phong) >= 2"
+      },
+      {
+        "token": "connecting",
+        "label_vi": "Phòng thông nhau",
+        "placement": "advanced_collapsible",
+        "icon": "fa-solid fa-door-open",
+        "sql_and_python_match_rule": "COALESCE(lp.Co_Phong_Thong_Nhau, 0) = 1 OR lp.Hang_Phong_Chuan = 'Connecting Room'"
+      },
+      {
+        "token": "extra_bed",
+        "label_vi": "Có giường phụ",
+        "placement": "advanced_collapsible",
+        "icon": "fa-solid fa-plus-circle",
+        "sql_and_python_match_rule": "COALESCE(lp.Cho_Phep_Giuong_Phu, 0) = 1 OR EXISTS LOAI_PHONG_GIUONG with Ma_Loai_Giuong='extra_bed'"
+      },
+      {
+        "token": "large_group",
+        "label_vi": "Nhóm đông khách",
+        "placement": "advanced_collapsible",
+        "icon": "fa-solid fa-users",
+        "sql_and_python_match_rule": "COALESCE(lp.Tong_Suc_Chua_Toi_Da, lp.So_Nguoi_Lon_Toi_Da + COALESCE(lp.So_Tre_Em_Toi_Da,0)) >= 5 OR hotel supports >= 6 guests via available multi-room combo"
+      }
+    ],
+    "bed_mode_semantics": {
+      "required": "Hard filter BEFORE ranking. Single room must match all requested tags (or for K>=2 rooms with multiple bed tags like ['double','twin'], every requested tag must be covered by >=1 room in the combo and every room must match >=1 tag). Zero silent fallback if 0 matches.",
+      "preferred": "Soft preference. Never drops capacity-valid rooms/combos; adds bounded bed_match_ratio bonus (max +0.12 within Content/Hybrid [0,1]) and displays 'Đúng cấu hình giường ưu tiên' reason."
+    },
+    "end_to_end_wiring": [
+      "URL (bed_types[], bed_mode)",
+      "PHP parseSearchDemand() & bulkFetchHotelRoomTypes() (LEFT JOIN / bulk SELECT LOAI_PHONG_GIUONG + LOAI_GIUONG_CHUAN)",
+      "Count ($tongKetQua) & Pagination & Active Filter Chips (buildActiveFilterChips)",
+      "Cache Invalidation (saveManagedRoomType -> boInvalidateAiCache('catalog'))",
+      "Flask AI /api/recommendations (bed_types, bed_mode)",
+      "Map Markers & Popups (exact same filtered $ketQua)",
+      "Detail Page (chi-tiet-khach-san.php highlights bed-matching rooms & combo)",
+      "Checkout Cart (dat-phong.php displays grounded bed breakdown per room line)"
+    ]
+  },
+  "section_xi_ai_combo_engine_spec": {
+    "module_path": "BookingOne_AI/src/bo_giai_to_hop_phong.py",
+    "official_algorithm_label": "Thuật toán tối ưu tổ hợp phòng (Combinatorial Room-Allocation Solver)",
+    "preserves_existing_models": {
+      "hybrid_weights": { "content": 0.40, "price": 0.25, "distance": 0.20, "amenity": 0.15 },
+      "content_based": "Scikit-learn cosine_similarity (extended with normalized bed-fit & room-category alignment features when bed_types requested)",
+      "haversine_distance": "Haversine R=6371 km strictly on Toa_Do_Uoc_Luong=0 verified coordinates; proportional weight redistribution when distance or price absent",
+      "bidirectional_96_late_checkout": "100% preserved via evaluate_room_availability() per room type across EVERY stay night"
+    },
+    "catalog_loader_extensions": {
+      "file": "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+      "new_tables_with_information_schema_guards": [
+        "LOAI_GIUONG_CHUAN (Ma_Loai_Giuong, Ten_Tieng_Viet, Ten_Tieng_Anh, Nhom_Giuong, Suc_Chua_Tham_Khao)",
+        "LOAI_PHONG_GIUONG (Ma_Loai_Phong, Ma_Loai_Giuong, So_Luong_Giuong, Ghi_Chu)",
+        "DIA_DANH_DU_LICH (Ma_Dia_Danh, Ma_Tinh_Thanh, Ma_DVHC, Ten_Dia_Danh, Slug, Ten_Khong_Dau, Tu_Khoa_Tim_Kiem, Loai_Dia_Danh, Vi_Do, Kinh_Do, Ban_Kinh_Mac_Dinh_Km)",
+        "Additive LOAI_PHONG columns (Hang_Phong_Chuan, Tong_Suc_Chua_Toi_Da, Cho_Phep_Giuong_Phu, Phi_Giuong_Phu, Co_Phong_Thong_Nhau, Nguon_Xac_Minh_Du_Lieu)"
+      ],
+      "backward_compatibility": "INFORMATION_SCHEMA checks ensure all 77 existing pytest tests using mock_bookable_catalog continue passing without modification."
+    },
+    "solver_algorithm": {
+      "inputs": {
+        "hotel_rooms": "List of active, hotel-filtered room types for hotel H, each carrying max_adults, max_children, max_total, min_avail_all_nights (with #96 deducted), stay_price_1room, beds[], bed_tags, room_content_score, room_amenity_ids",
+        "demand": "adults, children, rooms (K), rooms_mode ('exact'|'auto'), budget, budget_scope ('per_room_night'|'per_night_total'|'total_stay'), strict_budget, bed_types[], bed_mode ('required'|'preferred'), required_amenities"
+      },
+      "search_strategy": {
+        "K_eq_1": "Direct single-room evaluation: checks max_adults >= adults, child policy & max_total >= adults+children, min_avail >= 1, bed_mode constraint, strict_budget, required_amenities.",
+        "K_in_2_to_6": "Bounded Branch-and-Bound over multiset counts (q_1, ..., q_m) with 0 <= q_i <= min(K, min_avail_i) and sum(q_i) == K. Prunes branches where remaining_slots * max_rem_adults < rem_adults, remaining_slots * max_rem_total < rem_total, or running_cost > strict_total_budget. Hard cap max_states_per_hotel=2000 (<0.5ms/hotel).",
+        "K_in_7_to_20": "Deterministic greedy-DP packing maximizing capacity fit & bed match under PHONG_TON caps, returning feasible K-room allocation in O(m * K).",
+        "rooms_mode_auto": "Evaluates K=1 first; if 0 single-room matches (or user wants multi-room options), computes min_K = ceil(adults / max_room_adults) and evaluates K in [min_K, min(6, min_K + 1)]."
+      },
+      "guest_distribution_invariant": {
+        "function": "assign_guests_to_combo(adults, children, room_slots)",
+        "guarantees": [
+          "SUM(slot.adults) == adults and SUM(slot.children) == children",
+          "Every slot obeys 0 <= slot.adults <= slot.max_adults and (slot.adults + slot.children) <= slot.max_total",
+          "No slot receives children if slot.max_children == 0 (verified no-children policy) or (bookable mode & slot.max_children is None)",
+          "Every slot receives >= 1 adult whenever adults >= K (zero child-only rooms!)"
+        ]
+      },
+      "combo_scoring_and_selection": {
+        "combo_content_score": "Weighted average of member rooms' Cosine Similarity, multiplied by capacity_tightness_factor = 1 / (1 + 0.12 * max(0, total_max_adults - adults)), plus soft bed_bonus (+0.10 * bed_match_ratio when bed_mode='preferred'), clamped to [0.0, 1.0].",
+        "combo_price_score": "_compute_price_score(combo_total_vnd, total_stay_budget, min_combo_total, max_combo_total).",
+        "combo_distance_score": "Exact Haversine from hotel verified coords (Toa_Do_Uoc_Luong=0) to dest_lat/lng or resolved landmark coords.",
+        "combo_amenity_score": "Fraction of target amenities satisfied by EVERY room in the combo (required) / union (preferred).",
+        "combo_hybrid_score": "Exact Hybrid 0.40/0.25/0.20/0.15 with proportional redistribution when Distance or Price is None.",
+        "per_hotel_output_cap": "Up to 2 distinct combos per hotel (e.g. best homogeneous + best heterogeneous if bed config or price differs) to prevent one hotel from flooding Top-5."
+      },
+      "vietnamese_grounded_explanation_templates": [
+        "Single room: '1 phòng {room_name} ({bed_summary_vi}) · phù hợp {adults} người lớn{child_part}'",
+        "Homogeneous multi-room: '{K} phòng {room_name} (mỗi phòng {per_room_bed_vi}) · tổng sức chứa {total_cap} khách'",
+        "Homogeneous twin group: '{K} phòng {room_name} (tổng {total_single_beds} giường đơn) · phù hợp nhóm bạn'",
+        "Heterogeneous multi-room: '{q1} phòng {name1} ({bed1}) + {q2} phòng {name2} ({bed2}) · tổng sức chứa {total_cap} khách'"
+      ],
+      "api_request_extensions": {
+        "endpoint": "POST /api/recommendations",
+        "new_optional_fields": {
+          "bed_types": "list[str] | str (canonical bed/family tokens)",
+          "bed_preference": "alias for bed_types",
+          "bed_mode": "'required' | 'preferred' (default 'required' if bed_types passed, else None)",
+          "rooms_mode": "'exact' | 'auto' (default 'exact' for 100% BC175 backward compatibility)",
+          "budget_scope": "'per_room_night' | 'per_night_total' | 'total_stay' (default 'per_room_night')",
+          "landmark_id": "optional int Ma_Dia_Danh",
+          "landmark_query": "optional str (e.g. 'gần Đại Nam', 'gần chợ Đà Lạt')"
+        }
+      },
+      "api_response_item_extensions": {
+        "backward_compatible_existing_fields": "ALL existing keys preserved verbatim (rank, hotel_id, room_type_id, room_type_name, actual_price_vnd, estimated_total_vnd, hybrid_score, public_reasons, zero_match_diagnostics, etc.). For multi-room heterogeneous combos, room_type_id is primary (lowest ID) room type and room_type_name is formatted combo label.",
+        "new_item_fields": [
+          "allocation_mode ('single_room' | 'multi_room_homogeneous' | 'multi_room_heterogeneous')",
+          "is_multi_room_combo (bool)",
+          "rooms_count (int)",
+          "total_max_adults (int)",
+          "total_max_children (int | null)",
+          "total_max_capacity (int)",
+          "bed_summary_vi (str, 100% grounded in LOAI_PHONG_GIUONG)",
+          "bed_tags (list[str])",
+          "bed_match_score (float 0..1)",
+          "bed_details (list[{room_type_id, room_type_name, qty, beds, bed_summary_vi, max_adults, max_children, min_available, nightly_price_vnd, stay_total_vnd}])",
+          "guest_allocation (list[{room_index, room_type_id, room_type_name, adults, children}])",
+          "checkout_items (dict[str, int] mapping Ma_Loai_Phong -> qty for direct dat-phong.php?items[rt]=qty handoff)",
+          "checkout_query_string (str)"
+        ],
+        "new_top_level_fields": [
+          "solver_info ({name_vi: 'Thuật toán tối ưu tổ hợp phòng', is_ml_prediction: false, rooms_mode, multi_room_combos_evaluated})",
+          "landmark_resolved ({landmark_id, name, city, lat, lng, default_radius_km, distance_method: 'Khoảng cách đường chim bay (Haversine)'} | null)"
+        ]
+      },
+      "checkout_handoff_contract": "dat-phong.php?hotel_id={hotel_id}&items[{rt1}]={q1}&items[{rt2}]={q2}&checkin={ci}&checkout={co}&adults={adults}&children={children} — directly parsed by BC173's includes/multiroom-booking-functions.php::boParseBookingRoomItems() with zero new checkout schema needed!"
+    }
+  },
+  "section_xix_landmark_search_and_map_sync_spec": {
+    "database_table": {
+      "table_name": "DIA_DANH_DU_LICH",
+      "rationale": "TINH_THANH (44 rows) represents cities/tourist destinations without coordinates or landmark aliases; DON_VI_HANH_CHINH (34 rows) represents NQ 202/2025/QH15 provinces. Adding a lightweight normalized DIA_DANH_DU_LICH table linked via FK to TINH_THANH & DON_VI_HANH_CHINH gives clean landmark coordinates, accent-insensitive alias matching, and default radius without bloating TINH_THANH.",
+      "columns": [
+        { "name": "Ma_Dia_Danh", "type": "INT(11) NOT NULL AUTO_INCREMENT", "key": "PRIMARY KEY" },
+        { "name": "Ma_Tinh_Thanh", "type": "INT(11) NOT NULL", "key": "FK -> TINH_THANH(Ma_Tinh_Thanh)" },
+        { "name": "Ma_DVHC", "type": "INT(11) NULL", "key": "FK -> DON_VI_HANH_CHINH(Ma_DVHC)" },
+        { "name": "Ten_Dia_Danh", "type": "VARCHAR(160) NOT NULL" },
+        { "name": "Slug", "type": "VARCHAR(180) NOT NULL", "key": "UNIQUE KEY uniq_dddl_slug" },
+        { "name": "Ten_Khong_Dau", "type": "VARCHAR(180) NOT NULL", "key": "INDEX idx_dddl_ten_khong_dau" },
+        { "name": "Tu_Khoa_Tim_Kiem", "type": "TEXT NULL", "note": "Comma-separated accent-free aliases" },
+        { "name": "Loai_Dia_Danh", "type": "ENUM('bai_bien','cho_dem','trung_tam','khu_du_lich','di_tich','san_bay','khu_cong_nghiep','trung_tam_thuong_mai','ho_cong_vien','khac') NOT NULL DEFAULT 'khu_du_lich'" },
+        { "name": "Vi_Do", "type": "DECIMAL(10,7) NOT NULL" },
+        { "name": "Kinh_Do", "type": "DECIMAL(10,7) NOT NULL" },
+        { "name": "Ban_Kinh_Mac_Dinh_Km", "type": "DECIMAL(5,2) NOT NULL DEFAULT 10.00" },
+        { "name": "Nguon_Toa_Do", "type": "VARCHAR(160) NOT NULL DEFAULT 'OpenStreetMap / Wikidata'" },
+        { "name": "Osm_Id", "type": "VARCHAR(40) NULL" },
+        { "name": "Wikidata_Id", "type": "VARCHAR(32) NULL" },
+        { "name": "Uu_Tien_Hien_Thi", "type": "INT(11) NOT NULL DEFAULT 100" },
+        { "name": "Trang_Thai", "type": "ENUM('active','inactive') NOT NULL DEFAULT 'active'" },
+        { "name": "Ngay_Tao", "type": "DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP" },
+        { "name": "Ngay_Cap_Nhat", "type": "DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" }
+      ],
+      "indexes": [
+        "PRIMARY KEY (Ma_Dia_Danh)",
+        "UNIQUE KEY uniq_dddl_slug (Slug)",
+        "KEY idx_dddl_tinh_status (Ma_Tinh_Thanh, Trang_Thai, Uu_Tien_Hien_Thi)",
+        "KEY idx_dddl_dvhc (Ma_DVHC)",
+        "KEY idx_dddl_ten_khong_dau (Ten_Khong_Dau)"
+      ],
+      "seed_source": "Strictly populated from verified OSM/Wikidata coordinates delivered by Wave 1 workers bc176-w1-hotel-south (>=18 South landmarks) and bc176-w1-hotel-nc (>=18 North/Central landmarks) = >=36 verified landmarks across all 6 priority regions (TP.HCM, Bình Dương, Vũng Tàu, Hà Nội, Đà Lạt, Đà Nẵng)."
+    },
+    "query_resolution_pipeline": {
+      "example_queries": [
+        "Khách sạn gần Đại Nam -> resolves Khu du lịch Đại Nam (Bình Dương), dest_lat/lng, radius=10km, sort=khoang_cach, optional loai_hinh='Khách sạn'",
+        "gần chợ Đà Lạt -> resolves Chợ Đà Lạt (Đà Lạt), dest_lat/lng, radius=5km, sort=khoang_cach",
+        "gần Bãi Sau Vũng Tàu -> resolves Bãi Sau (Thùy Vân, Vũng Tàu), dest_lat/lng, radius=5km, sort=khoang_cach",
+        "gần biển Mỹ Khê -> resolves Biển Mỹ Khê (Đà Nẵng), dest_lat/lng, radius=5km, sort=khoang_cach",
+        "gần Hồ Hoàn Kiếm -> resolves Hồ Hoàn Kiếm (Hà Nội), dest_lat/lng, radius=5km, sort=khoang_cach",
+        "gần Bến Thành -> resolves Chợ Bến Thành (TP.HCM), dest_lat/lng, radius=5km, sort=khoang_cach"
+      ],
+      "prefix_stripping_regex": "^(?:khach san|resort|homestay|biet thu|villa|can ho|phong|cho nghi)?\\s*(?:gan|quanh|khu vuc|gan khu vuc|near|close to)\\s+",
+      "matching_order": [
+        "1. Explicit landmark_id param -> direct lookup in DIA_DANH_DU_LICH",
+        "2. Exact or longest-alias match on stripped accent-free query against DIA_DANH_DU_LICH (Ten_Khong_Dau & Tu_Khoa_Tim_Kiem)",
+        "3. Fallback to TINH_THANH / DON_VI_HANH_CHINH / KHACHSAN name & address search"
+      ],
+      "distance_honesty_label": "ALWAYS display explicitly: 'Khoảng cách đường chim bay (Haversine) — không phải quãng đường di chuyển đường bộ' in landmark banner, map tooltip, and AI card tooltip; ALWAYS exclude Toa_Do_Uoc_Luong=1 hotels from strict radius filtering (showing 'Vị trí ước lượng theo khu vực')."
+    },
+    "cross_surface_synchronization": [
+      "ajax/search-destinations.php & api-autocomplete.php: return 'landmarks' group with type='landmark', badge='Địa danh', verified lat/lng, default_radius_km, tinh_thanh_id",
+      "assets/js/destination-picker.js: renders 'Địa danh du lịch' section, sets landmark_id + dest_lat + dest_lng + dest_source='db_landmark' + radius + sort='khoang_cach'",
+      "tim-kiem.php & khach-san.php: auto-resolves landmark from keyword even if user presses Enter directly without clicking dropdown; synchronizes list cards, total count, pagination, and Map JSON payload",
+      "assets/js/bookingone-map.js: renders distinct Landmark Star Marker (gold/primary pin with landmark title) alongside hotel markers, auto-fits bounds around landmark + matching hotels",
+      "BookingOne_AI (/api/recommendations) & goi-y-khach-san.php: resolves landmark from landmark_id, landmark_query, OR trip_description (e.g. '2 người lớn gần chợ Đà Lạt') and feeds verified coordinates directly into Haversine Distance Score & pre-ranking radius filter"
+    ]
+  },
+  "section_xxv_ai_quality_evaluation_spec": {
+    "script_path": "BookingOne_AI/tests/eval_bc176_ai_quality.py",
+    "rubric_path": "BookingOne_AI/tests/bc176_human_relevance_rubric.json",
+    "output_report_path": "evidence/bc176/08_ai_eval/AI_QUALITY_EVAL_BC176.json",
+    "anti_circularity_protocol": {
+      "independent_human_rubric": "Graded relevance labels (0=Invalid/Irrelevant, 1=Acceptable, 2=Good, 3=Ideal) are authored BEFORE evaluation from explicit OTA domain rules (room/bed suitability, budget tier compliance, landmark Haversine proximity band, amenity fit) — NEVER derived from Hybrid score outputs.",
+      "academic_honesty_disclaimer": "Explicitly states that Precision@K and NDCG@K are computed against an independent human-authored OTA domain rubric on the live MariaDB catalog (not production click logs), paired with 100% objective hard-constraint violation rates."
+    },
+    "hard_constraint_metrics_target_zero_pct": [
+      "capacity_violation_rate (target: 0.0%)",
+      "room_count_violation_rate (target: 0.0%)",
+      "bed_constraint_violation_rate_required_mode (target: 0.0%)",
+      "strict_budget_violation_rate (target: 0.0%)",
+      "inventory_and_late_checkout_96_violation_rate (target: 0.0%)",
+      "property_type_violation_rate (target: 0.0%)",
+      "radius_and_estimated_coord_violation_rate (target: 0.0%)",
+      "hidden_demo_leak_rate (target: 0.0%)",
+      "technical_jargon_leak_rate (target: 0.0%)"
+    ],
+    "ranking_and_performance_metrics": [
+      "Precision@3, Precision@5 (both fixed-K and min(K, returned) denominator)",
+      "NDCG@3, NDCG@5 vs 3 baselines: (1) Price-Only Sort, (2) Distance-Only Sort, (3) Legacy BC175 Single-Room-Type Hybrid, (4) BC176 Bed-Aware Multi-Room Hybrid+Combo",
+      "MRR (Mean Reciprocal Rank)",
+      "Latency p50 / p95 / p99 / max (ms) over 100 calls + determinism stability check (100% identical ordering across repeated runs)"
+    ],
+    "all_17_mandatory_scenarios": [
+      { "id": "S01", "name": "1A / 1R solo business traveler", "params": { "adults": 1, "children": 0, "rooms": 1, "city": "TP. Hồ Chí Minh" }, "key_assertions": ["max_adults>=1", "0 violations", "compact room preferred over oversized suite"] },
+      { "id": "S02", "name": "2A / 1R couple Double/King required", "params": { "adults": 2, "children": 0, "rooms": 1, "bed_types": ["double"], "bed_mode": "required" }, "key_assertions": ["100% items have double/queen/king bed in LOAI_PHONG_GIUONG", "0 Twin-only leaks"] },
+      { "id": "S03", "name": "2A / 1R friends Twin required", "params": { "adults": 2, "children": 0, "rooms": 1, "bed_types": ["twin"], "bed_mode": "required" }, "key_assertions": ["100% items have >=2 single beds", "0 Double-only leaks"] },
+      { "id": "S04", "name": "3A / 1R trio single room", "params": { "adults": 3, "children": 0, "rooms": 1 }, "key_assertions": ["100% items have single-room max_adults>=3", "0 2-adult leaks"] },
+      { "id": "S05", "name": "4A / 1R CRITICAL single-room quad/family guard", "params": { "adults": 4, "children": 0, "rooms": 1 }, "key_assertions": ["ONLY single rooms with max_adults>=4 (Family/Quad/2-BR Suite)", "ZERO 1-single-bed or 2-adult rooms", "if 0 bookable matches -> honest empty + '2 phòng' relaxation suggestion"] },
+      { "id": "S06", "name": "4A / 2R homogeneous + heterogeneous combo", "params": { "adults": 4, "children": 0, "rooms": 2, "city": "TP. Hồ Chí Minh" }, "key_assertions": ["Finds 2xDouble, 2xTwin AND 1xDouble+1xTwin at Hotel #1", "checkout_items sums to 2 rooms", "min_avail>=qty over all nights"] },
+      { "id": "S07", "name": "4A / 2R Twin required (4 single beds)", "params": { "adults": 4, "children": 0, "rooms": 2, "bed_types": ["twin"], "bed_mode": "required" }, "key_assertions": ["Returns 2xTwin (4 single beds total)", "0 non-Twin leaks", "Vietnamese reason mentions 2 phòng Twin / 4 giường đơn"] },
+      { "id": "S08", "name": "2A + 2C / 1R Family room with children", "params": { "adults": 2, "children": 2, "rooms": 1, "bed_types": ["family"], "bed_mode": "required" }, "key_assertions": ["total_max_capacity>=4", "excludes max_children==0 rooms", "excludes unverified NULL child rooms in bookable mode"] },
+      { "id": "S09", "name": "4A + 2C / 2R extended family combo", "params": { "adults": 4, "children": 2, "rooms": 2 }, "key_assertions": ["guest_allocation sums to 4 adults + 2 children", "no child-only room", "each room obeys max_adults & max_children"] },
+      { "id": "S10", "name": "6A / 2-3R medium group heterogeneous combo", "params": { "adults": 6, "children": 0, "rooms": 3 }, "key_assertions": ["Finds valid 3-room combos (homogeneous & heterogeneous)", "PHONG_TON sufficient across every stay night"] },
+      { "id": "S11", "name": "Large group 10A / 4-5R boundary & group request", "params": { "adults": 10, "children": 0, "rooms": 5 }, "key_assertions": ["0 over-inventory rooms", "if insufficient stock -> honest 0 match + group consultation guidance"] },
+      { "id": "S12", "name": "4A / 2R strict budget cutoff & relaxation", "params": { "adults": 4, "children": 0, "rooms": 2, "budget": 900000, "strict_budget": true }, "key_assertions": ["0 over-budget combos", "counterfactual relaxation suggests accurate next budget step"] },
+      { "id": "S13", "name": "Strict property type separation (Resort vs Hotel vs Homestay vs Villa)", "params": { "adults": 2, "rooms": 1, "property_type": "Resort / Homestay / Biệt thự" }, "key_assertions": ["0 cross-category leaks", "0 An_Danh_Muc_Chinh=1 demo leaks"] },
+      { "id": "S14", "name": "Landmark-aware 6-region proximity & verified radius", "params": { "landmark_queries": ["gần Đại Nam", "gần Chợ Bến Thành", "gần Bãi Sau Vũng Tàu", "gần Biển Mỹ Khê", "gần Chợ Đà Lạt", "gần Hồ Hoàn Kiếm"], "radius_km": 10 }, "key_assertions": ["Exact DIA_DANH_DU_LICH resolution", "all returned distance_km<=10", "0 Toa_Do_Uoc_Luong=1 leaks", "distance_method labeled Haversine straight-line"] },
+      { "id": "S15", "name": "Inventory exhaustion & #96 late-checkout 2-way combo switch", "params": { "adults": 4, "rooms": 2, "simulated_96_reduces_rt1_to_1": true }, "key_assertions": ["2xRT1 excluded due to #96 deduction", "solver automatically surfaces valid 1xRT1+1xRT2 heterogeneous combo"] },
+      { "id": "S16", "name": "Zero-match multi-constraint honesty (bed required + impossible)", "params": { "adults": 4, "rooms": 1, "bed_types": ["connecting"], "bed_mode": "required", "bookable_only": true }, "key_assertions": ["0 silent fallback", "failed_constraints lists bed_type/capacity", "verified counterfactual relaxation pills"] },
+      { "id": "S17", "name": "Soft bed_mode=preferred + 100-call latency & determinism stress", "params": { "adults": 2, "rooms": 1, "bed_types": ["king"], "bed_mode": "preferred", "iterations": 100 }, "key_assertions": ["King room boosted above non-King at equal price/cap", "p95 latency < 100ms", "100% deterministic rank repeatability"] }
+    ]
+  },
+  "section_xxvi_xxvii_word_gaps_p3_obs_and_ml_spec": {
+    "four_partial_word_requirements": [
+      {
+        "requirement_id": "WR-SRCH-006",
+        "current_status": "PARTIAL_IMPLEMENTATION",
+        "bc176_engineering_improvements": [
+          "Create DIA_DANH_DU_LICH table with >=36 verified OSM/Wikidata landmarks across 6 priority regions (TP.HCM, Bình Dương, Vũng Tàu, Hà Nội, Đà Lạt, Đà Nẵng).",
+          "Wire landmark-aware search ('gần Đại Nam', 'gần chợ Đà Lạt', etc.) end-to-end across Autocomplete, Search, Listing, Map Marker, and Flask AI.",
+          "Add 100+ verified OSM/Wikidata 6-region hotels with exact Toa_Do_Uoc_Luong=0 coordinates and upgrade any of the 21 remaining estimated-coord hotels ONLY if OSM/Wikidata confirms exact location."
+        ],
+        "honest_expected_post_bc176_status": "PARTIAL_IMPLEMENTATION (progress strengthened substantially; remains honestly PARTIAL while any Toa_Do_Uoc_Luong=1 reference hotels remain and WR-SRCH-008 commercial Maps API awaits Owner decision)."
+      },
+      {
+        "requirement_id": "WR-NFR-001",
+        "current_status": "PARTIAL_IMPLEMENTATION",
+        "bc176_engineering_improvements": [
+          "Add composite indexes on LOAI_PHONG_GIUONG(Ma_Loai_Phong, Ma_Loai_Giuong), LOAI_PHONG_GIUONG(Ma_Loai_Giuong, Ma_Loai_Phong), LOAI_PHONG(Ma_Khach_San, Trang_Thai, Hang_Phong_Chuan, So_Nguoi_Lon_Toi_Da), and DIA_DANH_DU_LICH(Ma_Tinh_Thanh, Trang_Thai, Uu_Tien_Hien_Thi).",
+          "Bulk-fetch beds, inventory, and stay prices in constant 3 SQL queries per search page (0 N+1) and bound combinatorial solver to max 2000 states/hotel (<0.5ms/hotel).",
+          "Verify EXPLAIN index usage & warm p50 latency across expanded 300+ hotel catalog."
+        ],
+        "honest_expected_post_bc176_status": "PARTIAL_IMPLEMENTATION (local laptop verification cannot replace 50-200 CCU soak test on dedicated staging/production hardware — GATE 34)."
+      },
+      {
+        "requirement_id": "WR-NFR-002",
+        "current_status": "PARTIAL_IMPLEMENTATION",
+        "bc176_engineering_improvements": [
+          "Maintain 100% strict CSP script-src-attr 'none' across all routes (0 inline on*=, 128-bit nonce on all scripts), CSRF on all new Admin POST actions (multi-bed editor, room library attach), and HTTP 422 image rights guard.",
+          "Close OBS-BC175-DIR-01 (dat-phong.php & danh-gia.php span.req #EF4444 -> #B91C1C 6.47:1 WCAG 1.4.3 PASS)."
+        ],
+        "honest_expected_post_bc176_status": "PARTIAL_IMPLEMENTATION (local XAMPP PHP 8.0.30 / MariaDB 10.4.32 EOL, target-host TLS/HSTS, and external 3rd-party pentest + WCAG certification remain external — GATE 30)."
+      },
+      {
+        "requirement_id": "WR-NFR-004",
+        "current_status": "PARTIAL_IMPLEMENTATION",
+        "bc176_engineering_improvements": [
+          "Lock complete pre-BC176 backup (SQL dump + SHA-256 + git bundle) in backups/bc176_before_hotel_room_bed_expansion/.",
+          "Verify 4/4 Windows Scheduled Tasks Ready/LastTaskResult=0 and confirm AES-256-GCM encrypted daily backup covers all new BC176 tables cleanly."
+        ],
+        "honest_expected_post_bc176_status": "PARTIAL_IMPLEMENTATION (Windows Interactive task mode, offsite backup replication, and off-host restore drill require production host — GATE 35/36/37)."
+      }
+    ],
+    "bc175_p3_observations_closure": [
+      {
+        "id": "OBS-BC175-DIR-01",
+        "route": "dat-phong.php (and danh-gia.php)",
+        "file": "booking_khach_san/assets/css/style.css",
+        "exact_lines": [1315, 2127],
+        "before": ".bf-field .req { color: #ef4444; } /* 3.76:1 on #FFFFFF */ and .review-label .req { color: #ef4444; }",
+        "after": ".bf-field .req { color: var(--bo-danger, #B91C1C); } /* 6.47:1 WCAG AA PASS */ and .review-label .req { color: var(--bo-danger, #B91C1C); }",
+        "owner_worker": "w2-booking-safe"
+      },
+      {
+        "id": "OBS-BC175-DIR-02",
+        "route": "admin/ton-phong/?hotel_id=1",
+        "file": "booking_khach_san/includes/admin-v2-helpers.php",
+        "exact_lines": [158, 163],
+        "before": "str_ireplace(['LOAI_PHONG.So_Luong_Phong', 'GIA_PHONG', 'PHONG_TON'], ...) missed bare 'So_Luong_Phong=5'",
+        "after": "Add regex replacement /(?<![A-Za-z0-9_.])So_Luong_Phong(?=\\s*=|\\b)/i -> 'tổng số phòng hoạt động' inside admFormatAuditNote() for clean display while keeping historical LICH_SU_TON_PHONG DB rows 100% immutable.",
+        "owner_worker": "w2-admin-3portals"
+      }
+    ],
+    "ml_vnd_price_history_ingestion_readiness_spec": {
+      "existing_table": "LICH_SU_GIA_THI_TRUONG_DOI_TAC (0 rows currently)",
+      "existing_thresholds": {
+        "min_samples": 200,
+        "min_hotels": 20,
+        "min_dates_with_variation": 12,
+        "min_real_paid_bookings": 10
+      },
+      "strict_honesty_rule": "ZERO synthetic/fake VND prices may ever be inserted. Readiness MUST remain 'CHUA_DU_DU_LIEU' and model_ready=false until real consented partner rate cards (with Ma_Ho_So_Dong_Y proof in storage_secure_partner_docs/) and >=10 verified commercial production bookings accumulate.",
+      "wave2_additions": [
+        "BookingOne_AI/src/xay_dung_du_lieu_gia_vnd.py: query LICH_SU_GIA_THI_TRUONG_DOI_TAC WHERE Trang_Thai_Xac_Minh='da_xac_minh' AND Ma_Ho_So_Dong_Y <> '' (read-only) and include a schema-validating dry-run partner CSV importer (validates Ma_Khach_San, Ma_Loai_Phong, Ngay_Ap_Dung, Mua_Vu, Gia_Niem_Yet_VND>0, Gia_Thuc_Te_VND>0, Nguon_Du_Lieu, Ma_Ho_So_Dong_Y).",
+        "BookingOne_AI/src/api_goi_y.py (/api/price-model-status): surface consented_partner_market_rows (currently 0) in live_runtime_stats alongside verified_commercial_paid_rows (0), keeping readiness='CHUA_DU_DU_LIEU' and model_ready=false.",
+        "booking_khach_san/admin/dashboard/phan-loai-du-lieu.php: add a clean read-only 'Sẵn sàng dữ liệu ML giá VNĐ' progress card displaying exact live counts against all 4 thresholds (0/200 market samples, 4/20 public priced hotels [0 with seasonal variation], 0/12 seasonal dates, 0/10 verified commercial paid bookings)."
+      ]
+    }
+  },
+  "frozen_cross_worker_contracts": {
+    "db_new_tables": {
+      "LOAI_GIUONG_CHUAN": {
+        "pk": "Ma_Loai_Giuong VARCHAR(30)",
+        "canonical_rows": ["single", "double", "queen", "king", "bunk", "sofa_bed", "extra_bed"]
+      },
+      "LOAI_PHONG_GIUONG": {
+        "columns": ["Ma_LP_Giuong INT PK", "Ma_Loai_Phong INT FK", "Ma_Loai_Giuong VARCHAR(30) FK", "So_Luong_Giuong TINYINT UNSIGNED NOT NULL", "Ghi_Chu VARCHAR(200) NULL"],
+        "unique": "(Ma_Loai_Phong, Ma_Loai_Giuong)"
+      },
+      "DIA_DANH_DU_LICH": {
+        "pk": "Ma_Dia_Danh INT",
+        "key_columns": ["Ma_Tinh_Thanh", "Ma_DVHC", "Ten_Dia_Danh", "Slug", "Ten_Khong_Dau", "Tu_Khoa_Tim_Kiem", "Loai_Dia_Danh", "Vi_Do", "Kinh_Do", "Ban_Kinh_Mac_Dinh_Km", "Trang_Thai"]
+      }
+    },
+    "db_additive_columns": {
+      "LOAI_PHONG": [
+        "Hang_Phong_Chuan VARCHAR(60) NULL",
+        "Tong_Suc_Chua_Toi_Da INT(11) NULL",
+        "Cho_Phep_Giuong_Phu TINYINT(1) NOT NULL DEFAULT 0",
+        "Phi_Giuong_Phu DECIMAL(12,2) NULL",
+        "Co_Phong_Thong_Nhau TINYINT(1) NOT NULL DEFAULT 0",
+        "Nguon_Xac_Minh_Du_Lieu ENUM('verified_official','partner_submitted','qa_scenario','illustrative_research','legacy_unverified') NOT NULL DEFAULT 'legacy_unverified'",
+        "Trang_Thai_Mo_Ban ENUM('mo_ban_truc_tuyen','chi_tham_khao','tam_ngung') NOT NULL DEFAULT 'chi_tham_khao'"
+      ],
+      "QUAN_TRI_BAN_QUYEN_ANH": [
+        "Vai_Tro_Anh ENUM('hotel_cover','real_room_photo','shared_room_illustration','shared_bed_illustration','other') NOT NULL DEFAULT 'other'",
+        "Perceptual_Hash CHAR(16) NULL",
+        "Nhom_Phong_Thu_Vien VARCHAR(60) NULL"
+      ]
+    },
+    "shared_room_library_14_groups": [
+      "single_room",
+      "double_room",
+      "twin_room",
+      "triple_room",
+      "quadruple_room",
+      "family_room",
+      "family_suite",
+      "deluxe_room",
+      "king_room",
+      "queen_room",
+      "connecting_room",
+      "apartment",
+      "villa",
+      "bungalow"
+    ],
+    "canonical_bed_filter_tokens": [
+      "double",
+      "twin",
+      "king",
+      "family",
+      "multi_bed",
+      "connecting",
+      "extra_bed",
+      "large_group",
+      "single",
+      "queen",
+      "bunk",
+      "sofa_bed"
+    ],
+    "multi_room_checkout_url_format": "dat-phong.php?hotel_id={H}&items[{rt1}]={q1}&items[{rt2}]={q2}&checkin={YYYY-MM-DD}&checkout={YYYY-MM-DD}&adults={A}&children={C}"
+  },
+  "wave2_zero_collision_file_ownership_partition": {
+    "execution_topology": {
+      "stage_2a_sequential": [
+        "1. w2-db-catalog (schema migrations + 6-region verified hotels + landmarks + bed backfill)",
+        "2. w2-img-library (14-group room_library + unique hotel covers SHA/pHash + IMAGE_LICENSES.json v2.2 + DB image sync)"
+      ],
+      "stage_2b_parallel_4way": [
+        "w2-ai-combo (BookingOne_AI Python only)",
+        "w2-search-cust (Customer Search, Listing, Map, Detail, AI UI PHP/JS/CSS)",
+        "w2-booking-safe (Checkout, Booking Processing, Request Form, style.css OBS-01)",
+        "w2-admin-3portals (Hotel Admin, Operator, Admin Tong, admin-v2-helpers OBS-02)"
+      ]
+    },
+    "pairwise_overlap_count": 0,
+    "workers": {
+      "w2-db-catalog": {
+        "role": "Database Schema Migrations, Bed Backfill, 6-Region Verified Hotels & Landmarks Seeder",
+        "stage": "2A-1",
+        "owned_files_new": [
+          "database/bc176_01_room_bed_occupancy_schema.sql",
+          "database/bc176_02_landmarks_and_6region_hotels.sql",
+          "database/bc176_03_image_policy_schema.sql",
+          "database/run_bc176_migrations.php",
+          "evidence/bc176/06_wave2_impl/w2_db_catalog_proof.json"
+        ],
+        "owned_files_edit": [
+          "booking_khach_san/assets/data/vietnam-provinces.json"
+        ],
+        "forbidden_paths": [
+          "booking_khach_san/*.php",
+          "booking_khach_san/includes/*",
+          "booking_khach_san/admin/*",
+          "booking_khach_san/assets/images/*",
+          "booking_khach_san/assets/css/*",
+          "booking_khach_san/assets/js/*",
+          "BookingOne_AI/*"
+        ]
+      },
+      "w2-img-library": {
+        "role": "14-Group Shared Room/Bed Library, Unique Hotel Covers (SHA+pHash=0) & IMAGE_LICENSES v2.2",
+        "stage": "2A-2",
+        "owned_files_new": [
+          "booking_khach_san/assets/images/room_library/*",
+          "booking_khach_san/assets/images/hotels/bc176_*",
+          "database/bc176_04_sync_images_and_library.py",
+          "evidence/bc176/06_wave2_impl/w2_img_library_proof.json"
+        ],
+        "owned_files_edit": [
+          "booking_khach_san/assets/images/IMAGE_LICENSES.json"
+        ],
+        "forbidden_paths": [
+          "database/bc176_01*",
+          "database/bc176_02*",
+          "database/bc176_03*",
+          "database/run_bc176_migrations.php",
+          "booking_khach_san/*.php",
+          "booking_khach_san/includes/*",
+          "booking_khach_san/admin/*",
+          "BookingOne_AI/*"
+        ]
+      },
+      "w2-ai-combo": {
+        "role": "Flask AI Multi-Room Combinatorial Solver, Bed-Aware Ranking, Landmarks, ML Readiness & 17-Scenario Eval",
+        "stage": "2B",
+        "owned_files_new": [
+          "BookingOne_AI/src/bo_giai_to_hop_phong.py",
+          "BookingOne_AI/tests/test_bc176_combo_bed_landmark.py",
+          "BookingOne_AI/tests/bc176_human_relevance_rubric.json",
+          "BookingOne_AI/tests/eval_bc176_ai_quality.py",
+          "evidence/bc176/08_ai_eval/AI_QUALITY_EVAL_BC176.json",
+          "evidence/bc176/06_wave2_impl/w2_ai_combo_proof.json"
+        ],
+        "owned_files_edit": [
+          "BookingOne_AI/src/goi_y_theo_noi_dung.py",
+          "BookingOne_AI/src/goi_y_ket_hop.py",
+          "BookingOne_AI/src/api_goi_y.py",
+          "BookingOne_AI/src/xay_dung_du_lieu_gia_vnd.py"
+        ],
+        "forbidden_paths": [
+          "booking_khach_san/*",
+          "database/*"
+        ]
+      },
+      "w2-search-cust": {
+        "role": "Customer Search, Occupancy/Bed Filters, Landmark Autocomplete, Map Sync, Detail & AI UI",
+        "stage": "2B",
+        "owned_files_new": [
+          "evidence/bc176/06_wave2_impl/w2_search_cust_proof.json"
+        ],
+        "owned_files_edit": [
+          "booking_khach_san/includes/search-demand-functions.php",
+          "booking_khach_san/includes/listing-ui-helpers.php",
+          "booking_khach_san/includes/functions.php",
+          "booking_khach_san/includes/ai-recommendation-functions.php",
+          "booking_khach_san/includes/hotel-card.php",
+          "booking_khach_san/includes/room-card-8215.php",
+          "booking_khach_san/includes/near-me-bar.php",
+          "booking_khach_san/includes/destination-map-picker.php",
+          "booking_khach_san/ajax/search-destinations.php",
+          "booking_khach_san/api-autocomplete.php",
+          "booking_khach_san/assets/js/destination-picker.js",
+          "booking_khach_san/assets/js/bookingone-map.js",
+          "booking_khach_san/tim-kiem.php",
+          "booking_khach_san/khach-san.php",
+          "booking_khach_san/chi-tiet-khach-san.php",
+          "booking_khach_san/goi-y-khach-san.php",
+          "booking_khach_san/assets/css/listing-tvlk.css"
+        ],
+        "forbidden_paths": [
+          "booking_khach_san/dat-phong.php",
+          "booking_khach_san/xu-ly-dat-phong.php",
+          "booking_khach_san/yeu-cau-dat-phong.php",
+          "booking_khach_san/includes/multiroom-booking-functions.php",
+          "booking_khach_san/assets/css/style.css",
+          "booking_khach_san/admin/*",
+          "BookingOne_AI/*",
+          "database/*"
+        ]
+      },
+      "w2-booking-safe": {
+        "role": "Checkout Multi-Room Bed Display, Booking Safety Hardening & OBS-BC175-DIR-01 Contrast Fix",
+        "stage": "2B",
+        "owned_files_new": [
+          "evidence/bc176/06_wave2_impl/w2_booking_safe_proof.json"
+        ],
+        "owned_files_edit": [
+          "booking_khach_san/includes/multiroom-booking-functions.php",
+          "booking_khach_san/dat-phong.php",
+          "booking_khach_san/xu-ly-dat-phong.php",
+          "booking_khach_san/yeu-cau-dat-phong.php",
+          "booking_khach_san/assets/css/style.css"
+        ],
+        "forbidden_paths": [
+          "booking_khach_san/tim-kiem.php",
+          "booking_khach_san/khach-san.php",
+          "booking_khach_san/chi-tiet-khach-san.php",
+          "booking_khach_san/goi-y-khach-san.php",
+          "booking_khach_san/admin/*",
+          "BookingOne_AI/*",
+          "database/*"
+        ]
+      },
+      "w2-admin-3portals": {
+        "role": "3 Admin Portals: Multi-Bed Editor, Room Library Picker, Cover-Only Uniqueness Guard, 13-Step Sellability, ML Readiness & OBS-BC175-DIR-02",
+        "stage": "2B",
+        "owned_files_new": [
+          "evidence/bc176/06_wave2_impl/w2_admin_3portals_proof.json"
+        ],
+        "owned_files_edit": [
+          "booking_khach_san/includes/hotel-management-functions.php",
+          "booking_khach_san/includes/image-governance-functions.php",
+          "booking_khach_san/includes/admin-v2-helpers.php",
+          "booking_khach_san/admin/loai-phong/index.php",
+          "booking_khach_san/admin/khach-san/index.php",
+          "booking_khach_san/admin/includes/ha-views/khach-san.php",
+          "booking_khach_san/admin/kiem-duyet-anh/index.php",
+          "booking_khach_san/admin/dat-phong/index.php",
+          "booking_khach_san/admin/includes/ha-views/booking.php",
+          "booking_khach_san/admin/ho-tro-don/index.php",
+          "booking_khach_san/admin/dashboard/phan-loai-du-lieu.php",
+          "booking_khach_san/admin/includes/adm-views/dashboard.php",
+          "booking_khach_san/admin/includes/ops-views/dashboard.php"
+        ],
+        "forbidden_paths": [
+          "booking_khach_san/tim-kiem.php",
+          "booking_khach_san/khach-san.php",
+          "booking_khach_san/chi-tiet-khach-san.php",
+          "booking_khach_san/goi-y-khach-san.php",
+          "booking_khach_san/dat-phong.php",
+          "booking_khach_san/xu-ly-dat-phong.php",
+          "booking_khach_san/assets/css/style.css",
+          "BookingOne_AI/*",
+          "database/*"
+        ]
+      }
+    }
+  }
+}

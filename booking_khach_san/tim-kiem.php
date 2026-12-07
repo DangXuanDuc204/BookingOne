@@ -62,7 +62,9 @@ $displayCheckout = (boParseIsoDate($checkout) && $checkout > $displayCheckin)
 $minCheckoutIso  = (string)boAddDays($displayCheckin >= $todayIso ? $displayCheckin : $todayIso, 1);
 $guests          = $demand['adults'];
 $children        = $demand['children'];
-$rooms           = $demand['rooms'] ?? 1;
+$rooms           = $demand['rooms']; // NULL khi room_mode=auto (TUYỆT ĐỐI không ép về 1!)
+$bedTypes        = $demand['bed_types'] ?? [];
+$bedMode         = $demand['bed_mode'] ?? 'required';
 $tinhThanhId     = (int)($_GET['tinh_thanh_id'] ?? 0);
 $cityParam       = trim((string)($_GET['city'] ?? ''));
 if ($tinhThanhId <= 0 && $cityParam !== '' && !in_array(mb_strtolower($cityParam, 'UTF-8'), ['all', 'toan quoc', 'toàn quốc'], true)) {
@@ -74,7 +76,35 @@ if ($tinhThanhId <= 0 && $cityParam !== '' && !in_array(mb_strtolower($cityParam
     }
 }
 
+// [BC176] Nhận diện 41 địa danh du lịch từ landmark_id / landmark_slug hoặc truy vấn tự nhiên ("Khách sạn gần Đại Nam", "gần chợ Đà Lạt", ...)
+$resolvedLandmark = null;
+$reqLandmarkId   = isset($_GET['landmark_id']) && is_numeric($_GET['landmark_id']) ? max(0, (int)$_GET['landmark_id']) : 0;
+$reqLandmarkSlug = isset($_GET['landmark_slug']) && is_scalar($_GET['landmark_slug']) ? trim((string)$_GET['landmark_slug']) : '';
+if ($reqLandmarkId > 0 || $reqLandmarkSlug !== '') {
+    $resolvedLandmark = boGetLandmarkByIdOrSlug($db, $reqLandmarkId, $reqLandmarkSlug);
+} elseif ($keyword !== '' && empty($_GET['clear_dest'])) {
+    $resolvedLandmark = boResolveLandmarkFromQuery($db, $keyword, true);
+}
+if ($resolvedLandmark !== null) {
+    $destState = [
+        'has_destination' => true,
+        'valid'           => true,
+        'is_null'         => false,
+        'dest_lat'        => (float)$resolvedLandmark['Vi_Do'],
+        'dest_lng'        => (float)$resolvedLandmark['Kinh_Do'],
+        'dest_place'      => (string)$resolvedLandmark['Ten_Dia_Danh'],
+        'dest_source'     => 'db_landmark',
+        'landmark_id'     => (int)$resolvedLandmark['Ma_Dia_Danh'],
+        'landmark_slug'   => (string)$resolvedLandmark['Slug'],
+        'error_reason'    => 'ok',
+        'error_message'   => '',
+    ];
+}
+
 $rawLoaiParam    = is_scalar($_GET['loai_hinh'] ?? null) ? trim((string)$_GET['loai_hinh']) : '';
+if ($rawLoaiParam === '' && $resolvedLandmark !== null && !empty($resolvedLandmark['inferred_property_type'])) {
+    $rawLoaiParam = (string)$resolvedLandmark['inferred_property_type'];
+}
 $catCtx          = boNormalizePropertyTypeFilter($rawLoaiParam, false);
 $loaiHinh        = $catCtx['loai_hinh'];
 $isAllCategories = $catCtx['is_all'];
@@ -92,11 +122,14 @@ $isNearMe        = !empty($_GET['near_me']) || (($destState['dest_source'] ?? ''
 $hasExplicitSort = isset($_GET['sort']) && trim((string)$_GET['sort']) !== '';
 $sortBy          = $hasExplicitSort
     ? trim((string)$_GET['sort'])
-    : (($isNearMe || (!empty($destState['has_destination']) && !empty($destState['valid']))) ? 'khoang_cach' : 'de_xuat');
+    : (($resolvedLandmark !== null || $isNearMe || (!empty($destState['has_destination']) && !empty($destState['valid']))) ? 'khoang_cach' : 'de_xuat');
 if (!in_array($sortBy, ['de_xuat', 'khoang_cach', 'gia_tang', 'gia_giam', 'danh_gia', 'sao_giam'], true)) {
     $sortBy = 'de_xuat';
 }
-$activeRadiusKm  = resolveRadiusParam($_GET, $isNearMe);
+$landmarkDefaultRadius = ($resolvedLandmark !== null && (float)($resolvedLandmark['Ban_Kinh_Mac_Dinh_Km'] ?? 0) > 0)
+    ? (float)$resolvedLandmark['Ban_Kinh_Mac_Dinh_Km']
+    : null;
+$activeRadiusKm  = resolveRadiusParam($_GET, $isNearMe, $landmarkDefaultRadius);
 
 $hasDateFilter   = $demand['date_valid'];
 $soDem           = max(1, (int)($demand['nights'] ?? 1));
@@ -221,18 +254,35 @@ $danhSachTinh = $stmtTinh->fetchAll();
 
 // ── Build query tìm kiếm ─────────────────────────────────────────────────────
 $where  = ["k.Trang_Thai IN ('active', 'reference')"];
+$strictRoomSql = $datNgayOnly
+    || !empty($demand['has_strict_room_demand'])
+    || ($minPrice > 0)
+    || ($maxPrice > 0)
+    || (!empty($bedTypes) && $bedMode === 'required');
+
 if (empty($_GET['include_hidden_demo']) || !function_exists('canAccessOperations') || !canAccessOperations()) {
     $where[] = "COALESCE(k.An_Danh_Muc_Chinh, 0) = 0";
-    $where[] = "EXISTS (SELECT 1 FROM LOAI_PHONG lp0 WHERE lp0.Ma_Khach_San = k.Ma_Khach_San AND lp0.Trang_Thai = 'active')";
+    if ($strictRoomSql) {
+        $where[] = "EXISTS (SELECT 1 FROM LOAI_PHONG lp0 WHERE lp0.Ma_Khach_San = k.Ma_Khach_San AND lp0.Trang_Thai = 'active')";
+    } else {
+        // [BC176] Giữ đầy đủ 296 cơ sở công khai (bao gồm 167 cơ sở reference xác minh chưa có phòng giả) khi duyệt thường
+        $where[] = "(k.Trang_Thai = 'reference' OR EXISTS (SELECT 1 FROM LOAI_PHONG lp0 WHERE lp0.Ma_Khach_San = k.Ma_Khach_San AND lp0.Trang_Thai = 'active'))";
+    }
 }
 $params = [];
 if ($datNgayOnly) {
     $where[] = buildBookableNowSqlFilter($demand, $rooms, $guests, $children, $params);
 }
+if (!empty($bedTypes) && $bedMode === 'required') {
+    $bedSql = buildBedFilterSqlClause($bedTypes, $bedMode, $rooms, (string)$demand['room_mode']);
+    if ($bedSql !== '') {
+        $where[] = $bedSql;
+    }
+}
 
-$kwScope = resolveDestinationKeywordScope($db, $keyword);
+$kwScope = $resolvedLandmark === null ? resolveDestinationKeywordScope($db, $keyword) : ['matched_tinh_id' => 0, 'matched_tinh_name' => '', 'matched_dvhc_id' => 0, 'ascii_keyword' => ''];
 $expandDvhc = ($_GET['expand_dvhc'] ?? '') === '1';
-if ($keyword !== '') {
+if ($keyword !== '' && $resolvedLandmark === null) {
     if ($expandDvhc && (int)$kwScope['matched_dvhc_id'] > 0) {
         $where[]            = "tt.Ma_DVHC = :kw_dvhc";
         $params[':kw_dvhc'] = (int)$kwScope['matched_dvhc_id'];
@@ -240,10 +290,11 @@ if ($keyword !== '') {
         $where[]            = "k.Ma_Tinh_Thanh = :kw_tinh";
         $params[':kw_tinh'] = (int)$kwScope['matched_tinh_id'];
     } else {
-        $where[]        = "(k.Ten_Khach_San LIKE :kw OR k.Dia_Chi LIKE :kw2 OR tt.Ten_Tinh_Thanh LIKE :kw3)";
+        $where[]        = "(k.Ten_Khach_San LIKE :kw OR k.Dia_Chi LIKE :kw2 OR tt.Ten_Tinh_Thanh LIKE :kw3 OR COALESCE(k.Khu_Vuc_Du_Lich,'') LIKE :kw4)";
         $params[':kw']  = '%' . $keyword . '%';
         $params[':kw2'] = '%' . $keyword . '%';
         $params[':kw3'] = '%' . $keyword . '%';
+        $params[':kw4'] = '%' . $keyword . '%';
     }
 }
 
@@ -413,7 +464,11 @@ if (!empty($ketQua)) {
         usort($matchedHotels, static function ($a, $b) use ($tierOrder) {
             $ta = $tierOrder[$a['_demand_eval']['tier'] ?? 'C'] ?? 9;
             $tb = $tierOrder[$b['_demand_eval']['tier'] ?? 'C'] ?? 9;
-            return $ta <=> $tb;
+            if ($ta !== $tb) return $ta <=> $tb;
+            $ba = (float)($a['_demand_eval']['best_plan']['bed_match_ratio'] ?? 0);
+            $bb = (float)($b['_demand_eval']['best_plan']['bed_match_ratio'] ?? 0);
+            if (abs($ba - $bb) > 0.001) return $bb <=> $ba;
+            return 0;
         });
     } elseif ($sortBy === 'gia_tang') {
         usort($matchedHotels, static function ($a, $b) use ($getEffectiveSortPrice) {
@@ -502,6 +557,11 @@ $aiEnrichRes = enrichSearchResultsWithFlaskAi($ketQua, [
     'adults'             => $guests,
     'children'           => $children,
     'rooms'              => $rooms,
+    'room_mode'          => $demand['room_mode'],
+    'bed_types'          => $bedTypes,
+    'bed_mode'           => $bedMode,
+    'landmark_id'        => $resolvedLandmark ? (int)$resolvedLandmark['Ma_Dia_Danh'] : null,
+    'landmark_slug'      => $resolvedLandmark ? (string)$resolvedLandmark['Slug'] : null,
     'max_price'          => $maxPrice,
     'loai_hinh'          => $loaiHinh,
     'property_type'      => $loaiHinh,
@@ -613,6 +673,9 @@ $searchTotalPages = max(1, (int)ceil($tongKetQua / $searchPerPage));
 $searchPageNum    = max(1, min($searchTotalPages, (int)($_GET['page'] ?? 1)));
 $searchOffset     = ($searchPageNum - 1) * $searchPerPage;
 $ketQuaTrang      = array_slice($ketQua, $searchOffset, $searchPerPage);
+$boCardImageRoles = (!empty($ketQuaTrang) && function_exists('boGetImageRolesBatch'))
+    ? boGetImageRolesBatch($db, array_column($ketQuaTrang, 'Anh_Chinh'))
+    : [];
 
 $selectedTinhName = '';
 if ($tinhThanhId > 0) {
@@ -633,15 +696,33 @@ include 'includes/header.php';
 include 'includes/navbar.php';
 
 $resetParams = [
-    'checkin'  => $checkin,
-    'checkout' => $checkout,
-    'guests'   => $guests,
-    'rooms'    => $rooms,
+    'checkin'   => $checkin,
+    'checkout'  => $checkout,
+    'adults'    => $guests,
+    'guests'    => $guests,
+    'children'  => $children,
+    'room_mode' => $demand['room_mode'],
 ];
-$resetUrl    = BASE_URL . 'tim-kiem.php?' . http_build_query($resetParams);
+if (!empty($demand['child_ages'])) {
+    $resetParams['child_ages'] = implode(',', $demand['child_ages']);
+}
+if ($demand['room_mode'] === 'manual' && $rooms !== null) {
+    $resetParams['rooms'] = (int)$rooms;
+}
+$emptyResetUrl = $boUsingDefaultDates
+    ? (BASE_URL . 'tim-kiem.php')
+    : (BASE_URL . 'tim-kiem.php?' . http_build_query([
+        'checkin'   => $checkin,
+        'checkout'  => $checkout,
+        'room_mode' => 'auto',
+    ]));
+$resetUrl = ($tongKetQua === 0 && !empty($excludedGroupD))
+    ? $emptyResetUrl
+    : (BASE_URL . 'tim-kiem.php?' . http_build_query($resetParams));
 
 $activeChips = buildActiveFilterChips('tim-kiem.php', $_GET, [
-    'keyword'             => $keyword,
+    'keyword'             => $resolvedLandmark === null ? $keyword : '',
+    'landmark_name'       => $resolvedLandmark ? (string)$resolvedLandmark['Ten_Dia_Danh'] : '',
     'tinh_thanh_id'       => $tinhThanhId,
     'tinh_name'           => $selectedTinhName,
     'stars'               => $soSaoFilter,
@@ -650,6 +731,8 @@ $activeChips = buildActiveFilterChips('tim-kiem.php', $_GET, [
     'min_rating'          => $minRating,
     'dat_ngay'            => $datNgayOnly,
     'radius_km'           => $activeRadiusKm,
+    'bed_types'           => $bedTypes,
+    'bed_mode'            => $bedMode,
     'loai_hinh'           => $loaiHinh,
     'show_loai_hinh_chip' => (!$isAllCategories && $loaiHinh !== ''),
     'amenity_ids'         => $selectedAmenityIds,
@@ -733,8 +816,12 @@ $sortOptions = [
                 <?php if ($maxPrice > 0): ?><input type="hidden" name="max_price" value="<?= (int)$maxPrice ?>"><?php endif; ?>
                 <?php if ($minRating > 0): ?><input type="hidden" name="min_rating" value="<?= e((string)$minRating) ?>"><?php endif; ?>
                 <?php if ($datNgayOnly): ?><input type="hidden" name="dat_ngay" value="1"><?php endif; ?>
-                <?php if ($activeRadiusKm !== null): ?><input type="hidden" name="radius" value="<?= (int)$activeRadiusKm ?>"><?php endif; ?>
+                <?php if ($activeRadiusKm !== null): ?><input type="hidden" name="radius" value="<?= e((string)$activeRadiusKm) ?>"><?php endif; ?>
                 <?php if ($isNearMe): ?><input type="hidden" name="near_me" value="1"><?php endif; ?>
+                <?php foreach ($bedTypes as $hidBedTok): ?>
+                <input type="hidden" name="bed_types[]" value="<?= e($hidBedTok) ?>">
+                <?php endforeach; ?>
+                <?php if (!empty($bedTypes)): ?><input type="hidden" name="bed_mode" value="<?= e($bedMode) ?>"><?php endif; ?>
                 <?php foreach ($selectedAmenityIds as $hidTnId): if ($hidTnId > 0): ?>
                 <input type="hidden" name="amenities[]" value="<?= (int)$hidTnId ?>">
                 <?php endif; endforeach; ?>
@@ -787,6 +874,8 @@ $sortOptions = [
                 <input type="hidden" name="dest_lng"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lng']) : '' ?>">
                 <input type="hidden" name="dest_place"  value="<?= $destState['has_destination'] ? e((string)$destState['dest_place']) : '' ?>">
                 <input type="hidden" name="dest_source" value="<?= $destState['has_destination'] ? e((string)$destState['dest_source']) : '' ?>">
+                <input type="hidden" name="landmark_id"   value="<?= !empty($destState['landmark_id']) ? (int)$destState['landmark_id'] : '' ?>">
+                <input type="hidden" name="landmark_slug" value="<?= !empty($destState['landmark_slug']) ? e((string)$destState['landmark_slug']) : '' ?>">
                 <?php
                 $pickerDemand = $demand;
                 $pickerIdSuffix = 'LS';
@@ -828,13 +917,11 @@ $sortOptions = [
             <input type="hidden" name="keyword"     value="<?= e($keyword) ?>">
             <input type="hidden" name="checkin"     value="<?= e($checkin) ?>">
             <input type="hidden" name="checkout"    value="<?= e($checkout) ?>">
-            <input type="hidden" name="children"    value="<?= (int)$children ?>">
             <?php if (!empty($_GET['child_ages']) && is_scalar($_GET['child_ages'])): ?>
             <input type="hidden" name="child_ages"  value="<?= e((string)$_GET['child_ages']) ?>">
             <?php endif; ?>
-            <input type="hidden" name="room_mode"   value="<?= e((string)$demand['room_mode']) ?>">
             <input type="hidden" name="sort"        value="<?= e($sortBy) ?>">
-            <?php if ($activeRadiusKm !== null): ?><input type="hidden" name="radius" value="<?= (int)$activeRadiusKm ?>"><?php endif; ?>
+            <?php if ($activeRadiusKm !== null): ?><input type="hidden" name="radius" value="<?= e((string)$activeRadiusKm) ?>"><?php endif; ?>
             <?php if ($isNearMe): ?><input type="hidden" name="near_me" value="1"><?php endif; ?>
             <?php if (!empty($_GET['open_map'])): ?><input type="hidden" name="open_map" value="1"><?php endif; ?>
             <?php if ($expandDvhc): ?><input type="hidden" name="expand_dvhc" value="1"><?php endif; ?>
@@ -842,6 +929,8 @@ $sortOptions = [
             <input type="hidden" name="dest_lng"    value="<?= $destState['has_destination'] ? e((string)$destState['dest_lng']) : '' ?>">
             <input type="hidden" name="dest_place"  value="<?= $destState['has_destination'] ? e((string)$destState['dest_place']) : '' ?>">
             <input type="hidden" name="dest_source" value="<?= $destState['has_destination'] ? e((string)$destState['dest_source']) : '' ?>">
+            <input type="hidden" name="landmark_id"   value="<?= !empty($destState['landmark_id']) ? (int)$destState['landmark_id'] : '' ?>">
+            <input type="hidden" name="landmark_slug" value="<?= !empty($destState['landmark_slug']) ? e((string)$destState['landmark_slug']) : '' ?>">
 
             <div class="filter-header">
                 <p class="filter-sidebar-title"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Bộ lọc</p>
@@ -981,20 +1070,98 @@ $sortOptions = [
                 </div>
             </details>
 
+            <!-- Loại giường & Phòng gia đình (BC176: 4 chính + 4 nâng cao thu gọn + Bắt buộc/Ưu tiên) -->
+            <?php
+            $bedCatalog = boGetBedFilterCatalog();
+            $primaryBeds  = array_filter($bedCatalog, static fn($b) => $b['placement'] === 'primary');
+            $advancedBeds = array_filter($bedCatalog, static fn($b) => $b['placement'] === 'advanced');
+            $hasAdvancedBedChecked = !empty(array_intersect($bedTypes, array_keys($advancedBeds)));
+            ?>
+            <details class="tvl-acc" open>
+                <summary class="tvl-acc__sum">
+                    <span><i class="fa-solid fa-bed" aria-hidden="true" style="color:var(--bo-primary,#0064D2);margin-right:6px"></i>Loại giường &amp; Gia đình</span>
+                    <i class="fa-solid fa-chevron-down tvl-acc-chev" aria-hidden="true"></i>
+                </summary>
+                <div class="tvl-acc__body">
+                    <div class="bo-bed-filter-list">
+                        <?php foreach ($primaryBeds as $bTok => $bMeta):
+                            $bChecked = in_array($bTok, $bedTypes, true);
+                        ?>
+                        <label class="bo-bed-check <?= $bChecked ? 'bo-bed-check--active' : '' ?>" for="filterBed_<?= e($bTok) ?>">
+                            <input type="checkbox" id="filterBed_<?= e($bTok) ?>" name="bed_types[]" value="<?= e($bTok) ?>"
+                                   <?= $bChecked ? 'checked' : '' ?>
+                                   data-toggle-parent-sel=".bo-bed-check"
+                                   data-toggle-parent-class="bo-bed-check--active">
+                            <i class="<?= e($bMeta['icon']) ?>" aria-hidden="true"></i>
+                            <span><?= e($bMeta['label_vi']) ?></span>
+                        </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <details class="bo-bed-adv" <?= $hasAdvancedBedChecked ? 'open' : '' ?>>
+                        <summary>
+                            <span>Tùy chọn giường &amp; phòng nâng cao</span>
+                            <i class="fa-solid fa-chevron-down fa-xs bo-bed-adv-chev" aria-hidden="true"></i>
+                        </summary>
+                        <div class="bo-bed-adv__body">
+                            <?php foreach ($advancedBeds as $bTok => $bMeta):
+                                $bChecked = in_array($bTok, $bedTypes, true);
+                            ?>
+                            <label class="bo-bed-check <?= $bChecked ? 'bo-bed-check--active' : '' ?>" for="filterBed_<?= e($bTok) ?>">
+                                <input type="checkbox" id="filterBed_<?= e($bTok) ?>" name="bed_types[]" value="<?= e($bTok) ?>"
+                                       <?= $bChecked ? 'checked' : '' ?>
+                                       data-toggle-parent-sel=".bo-bed-check"
+                                       data-toggle-parent-class="bo-bed-check--active">
+                                <i class="<?= e($bMeta['icon']) ?>" aria-hidden="true"></i>
+                                <span><?= e($bMeta['label_vi']) ?></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
+                    <div class="bo-bed-mode-box">
+                        <div class="bo-bed-mode-label">Chế độ lọc giường:</div>
+                        <div class="bo-bed-mode-pills" role="radiogroup" aria-label="Chế độ lọc giường">
+                            <label class="bo-bed-mode-pill" for="filterBedModeReq">
+                                <input type="radio" id="filterBedModeReq" name="bed_mode" value="required" <?= $bedMode !== 'preferred' ? 'checked' : '' ?>>
+                                <span>Bắt buộc</span>
+                            </label>
+                            <label class="bo-bed-mode-pill" for="filterBedModePref">
+                                <input type="radio" id="filterBedModePref" name="bed_mode" value="preferred" <?= $bedMode === 'preferred' ? 'checked' : '' ?>>
+                                <span>Ưu tiên</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
             <!-- Sức chứa & Số phòng -->
             <details class="tvl-acc" open>
                 <summary class="tvl-acc__sum">
                     <span><i class="fa-solid fa-user-group" aria-hidden="true" style="color:var(--bo-primary,#0064D2);margin-right:6px"></i>Sức chứa &amp; Số phòng</span>
                     <i class="fa-solid fa-chevron-down tvl-acc-chev" aria-hidden="true"></i>
                 </summary>
-                <div class="tvl-acc__body filter-cap-grid">
-                    <div class="filter-cap-field">
-                        <label for="filterGuests" style="display:block;font-size:12px;font-weight:600;color:var(--bo-text-secondary,#475569);margin-bottom:4px">Người lớn</label>
-                        <input type="number" id="filterGuests" name="guests" class="bo-input" value="<?= (int)$guests ?>" min="1" max="20">
+                <div class="tvl-acc__body">
+                    <div class="filter-cap-grid">
+                        <div class="filter-cap-field">
+                            <label for="filterGuests" style="display:block;font-size:12px;font-weight:600;color:var(--bo-text-secondary,#475569);margin-bottom:4px">Người lớn</label>
+                            <input type="number" id="filterGuests" name="adults" class="bo-input" value="<?= (int)$guests ?>" min="1" max="50">
+                        </div>
+                        <div class="filter-cap-field">
+                            <label for="filterChildren" style="display:block;font-size:12px;font-weight:600;color:var(--bo-text-secondary,#475569);margin-bottom:4px">Trẻ em</label>
+                            <input type="number" id="filterChildren" name="children" class="bo-input" value="<?= (int)$children ?>" min="0" max="20">
+                        </div>
                     </div>
-                    <div class="filter-cap-field">
-                        <label for="filterRooms" style="display:block;font-size:12px;font-weight:600;color:var(--bo-text-secondary,#475569);margin-bottom:4px">Số phòng</label>
-                        <input type="number" id="filterRooms" name="rooms" class="bo-input" value="<?= (int)$rooms ?>" min="1" max="10">
+                    <div class="filter-cap-grid" style="margin-top:8px">
+                        <div class="filter-cap-field">
+                            <label for="filterRoomMode" style="display:block;font-size:12px;font-weight:600;color:var(--bo-text-secondary,#475569);margin-bottom:4px">Chọn phòng</label>
+                            <select id="filterRoomMode" name="room_mode" class="bo-input" style="width:100%;min-height:38px;padding:6px 8px;border:1.5px solid var(--bo-border-strong,#CBD5E1);border-radius:6px;font-size:12.5px;background:#fff">
+                                <option value="auto" <?= $demand['room_mode'] === 'auto' ? 'selected' : '' ?>>Tự đề xuất</option>
+                                <option value="manual" <?= $demand['room_mode'] === 'manual' ? 'selected' : '' ?>>Tự chọn</option>
+                            </select>
+                        </div>
+                        <div class="filter-cap-field">
+                            <label for="filterRooms" style="display:block;font-size:12px;font-weight:600;color:var(--bo-text-secondary,#475569);margin-bottom:4px">Số phòng</label>
+                            <input type="number" id="filterRooms" name="rooms" class="bo-input" value="<?= $rooms !== null ? (int)$rooms : '' ?>" placeholder="Tự động" min="1" max="20" <?= $demand['room_mode'] === 'auto' ? 'disabled' : '' ?>>
+                        </div>
                     </div>
                 </div>
             </details>
@@ -1136,13 +1303,34 @@ $sortOptions = [
         </div>
         <?php endif; ?>
 
+        <?php if ($resolvedLandmark !== null): ?>
+        <div class="bo-landmark-banner" id="boLandmarkBanner" data-landmark-slug="<?= e((string)$resolvedLandmark['Slug']) ?>">
+            <div class="bo-landmark-banner__main">
+                <span class="bo-landmark-banner__icon"><i class="fa-solid fa-landmark" aria-hidden="true"></i></span>
+                <div>
+                    <div style="font-weight:800;color:#0F172A">
+                        Địa danh: <?= e((string)$resolvedLandmark['Ten_Dia_Danh']) ?>
+                        <span style="font-weight:600;color:#B45309">· <?= e((string)($resolvedLandmark['Khu_Vuc_Du_Lich'] ?: $resolvedLandmark['Ten_Tinh_Thanh'])) ?></span>
+                    </div>
+                    <div class="bo-landmark-banner__note" title="Khoảng cách đường chim bay (Haversine) — không phải quãng đường đường bộ">
+                        Khoảng cách đường chim bay — không phải quãng đường đường bộ. Chỉ lọc các cơ sở có tọa độ xác minh trên bản đồ.
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <?php if (!empty($destState['has_destination']) && !empty($destState['valid'])): ?>
         <div class="bo-radius-bar" id="boRadiusBar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;background:var(--bo-surface,#FFFFFF);border:1px solid var(--bo-border,#E2E8F0);border-radius:10px;font-size:12.5px">
-            <span style="font-weight:700;color:var(--bo-text,#0F172A)"><i class="fa-solid fa-bullseye" aria-hidden="true" style="color:var(--bo-primary,#0064D2)"></i> Bán kính tìm kiếm:</span>
+            <span style="font-weight:700;color:var(--bo-text,#0F172A)" title="Khoảng cách đường chim bay (Haversine) — không phải quãng đường đường bộ"><i class="fa-solid fa-bullseye" aria-hidden="true" style="color:var(--bo-primary,#0064D2)"></i> Bán kính (đường chim bay — không phải quãng đường đường bộ):</span>
             <?php
-            $radiusChoices = [5 => '5 km', 10 => '10 km', 20 => '20 km', 50 => '50 km', 'all' => 'Toàn quốc'];
+            $radiusChoices = [2 => '2 km', 5 => '5 km', 10 => '10 km', 20 => '20 km', 50 => '50 km', 'all' => 'Toàn quốc'];
+            if ($landmarkDefaultRadius !== null && !isset($radiusChoices[(int)$landmarkDefaultRadius]) && !in_array($landmarkDefaultRadius, [2.0, 5.0, 10.0, 20.0, 50.0], true)) {
+                $rKeyCustom = rtrim(rtrim(number_format($landmarkDefaultRadius, 1, '.', ''), '0'), '.');
+                $radiusChoices = [$rKeyCustom => $rKeyCustom . ' km'] + $radiusChoices;
+            }
             foreach ($radiusChoices as $rVal => $rLbl):
-                $isAct = ($rVal === 'all' && $activeRadiusKm === null) || ($rVal !== 'all' && $activeRadiusKm !== null && (int)$activeRadiusKm === (int)$rVal);
+                $isAct = ($rVal === 'all' && $activeRadiusKm === null) || ($rVal !== 'all' && $activeRadiusKm !== null && abs((float)$activeRadiusKm - (float)$rVal) < 0.05);
                 $rParams = $_GET;
                 unset($rParams['page']);
                 $rParams['radius'] = $rVal;
@@ -1255,7 +1443,19 @@ $sortOptions = [
                             <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Chuyển sang Tự đề xuất phòng
                         </a>
                         <a href="<?= e(BASE_URL . 'tim-kiem.php?' . http_build_query($splitRoomParams)) ?>" class="bo-btn bo-btn--secondary">
-                            Thử chia thành <?= $suggestedRooms ?> phòng
+                            Thử đổi sang <?= $suggestedRooms ?> phòng
+                        </a>
+                        <?php endif; ?>
+                        <?php if (!empty($bedTypes) && $bedMode === 'required'):
+                            $relaxBedPrefTK = array_merge($_GET, ['bed_mode' => 'preferred', 'page' => 1]);
+                            $clearBedTK = array_merge($_GET, ['page' => 1]);
+                            unset($clearBedTK['bed_types'], $clearBedTK['bed_type'], $clearBedTK['bed_mode']);
+                        ?>
+                        <a href="<?= e(BASE_URL . 'tim-kiem.php?' . http_build_query($relaxBedPrefTK)) ?>" class="bo-btn bo-btn--primary">
+                            <i class="fa-solid fa-bed" aria-hidden="true"></i> Chuyển giường sang Ưu tiên
+                        </a>
+                        <a href="<?= e(BASE_URL . 'tim-kiem.php?' . http_build_query($clearBedTK)) ?>" class="bo-btn bo-btn--secondary">
+                            Nới lỏng bộ lọc giường
                         </a>
                         <?php endif; ?>
                         <?php if ($demand['is_group_request']): ?>
@@ -1263,7 +1463,7 @@ $sortOptions = [
                             <i class="fa-solid fa-people-group" aria-hidden="true"></i> Gửi yêu cầu đặt phòng đoàn (<?= (int)$demand['total_guests'] ?> khách)
                         </a>
                         <?php endif; ?>
-                        <a href="<?= e($resetUrl) ?>" class="bo-btn bo-btn--secondary">
+                        <a href="<?= e($emptyResetUrl) ?>" class="bo-btn bo-btn--secondary">
                             <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Xóa bộ lọc
                         </a>
                         <?php if (!$isAllCategories): ?>
@@ -1278,7 +1478,7 @@ $sortOptions = [
             <?php if (!empty($searchSameTypeAlternatives)): ?>
             <div id="boSearchAlternativesBox" style="margin-top:18px;padding-top:16px;border-top:1px dashed var(--bo-border-strong,#CBD5E1)">
                 <div style="font-size:14px;font-weight:800;color:var(--bo-text,#0F172A);margin-bottom:10px;display:flex;align-items:center;gap:7px">
-                    <i class="fa-solid fa-sparkles" aria-hidden="true" style="color:var(--bo-primary,#0064D2)"></i>
+                    <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true" style="color:var(--bo-primary,#0064D2)"></i>
                     <span>Gợi ý <?= e($catNoun) ?> còn phòng trống (<?= e(boFormatVnDate($checkin)) ?> – <?= e(boFormatVnDate($checkout)) ?>)</span>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">
@@ -1341,7 +1541,7 @@ foreach ($ketQua as $mk) {
     $mPriceVerified = (($mk['Trang_Thai'] ?? '') === 'active') && $mPrice > 0;
     $mCoordsEstimated = ((int)($mk['Toa_Do_Uoc_Luong'] ?? 0) === 1);
     $mDistText = (!$mCoordsEstimated && ($mk['Trang_Thai_Khoang_Cach'] ?? '') === 'valid' && !empty($mk['Nhan_Khoang_Cach']))
-        ? ('Cách điểm đến ' . (string)$mk['Nhan_Khoang_Cach'] . ' (ước tính đường thẳng)')
+        ? ('Cách điểm đến ' . (string)$mk['Nhan_Khoang_Cach'] . ' (đường chim bay — không phải quãng đường đường bộ)')
         : '';
     $mapHotelsPayload[] = [
         'id'              => (int)$mk['Ma_Khach_San'],
@@ -1418,15 +1618,32 @@ foreach ($ketQua as $mk) {
         });
     }
 
+    var fRoomMode = document.getElementById('filterRoomMode');
+    var fRoomsInp = document.getElementById('filterRooms');
+    if (fRoomMode && fRoomsInp) {
+        fRoomMode.addEventListener('change', function(){
+            var isAuto = (fRoomMode.value === 'auto');
+            fRoomsInp.disabled = isAuto;
+            if (isAuto) {
+                fRoomsInp.value = '';
+            } else if (!fRoomsInp.value) {
+                fRoomsInp.value = '1';
+            }
+        });
+    }
+
     if (window.BookingOneMap) {
         window.BookingOneMap.initListingMap({
             hotels: <?= json_encode($mapHotelsPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>,
             categoryLabel: <?= json_encode($catNoun, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>,
             openOnLoad: <?= (!empty($_GET['open_map']) || !empty($_GET['near_me'])) ? 'true' : 'false' ?>,
             userLocation: <?= (!empty($destState['has_destination']) && !empty($destState['valid'])) ? json_encode([
-                'lat'   => (float)$destState['dest_lat'],
-                'lng'   => (float)$destState['dest_lng'],
-                'label' => (string)($destState['dest_place'] ?: 'Vị trí của tôi'),
+                'lat'        => (float)$destState['dest_lat'],
+                'lng'        => (float)$destState['dest_lng'],
+                'label'      => (string)($destState['dest_place'] ?: 'Vị trí của tôi'),
+                'isLandmark' => ($resolvedLandmark !== null || ($destState['dest_source'] ?? '') === 'db_landmark'),
+                'city'       => $resolvedLandmark ? (string)($resolvedLandmark['Khu_Vuc_Du_Lich'] ?: $resolvedLandmark['Ten_Tinh_Thanh']) : '',
+                'radiusKm'   => $activeRadiusKm,
             ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) : 'null' ?>
         });
     }

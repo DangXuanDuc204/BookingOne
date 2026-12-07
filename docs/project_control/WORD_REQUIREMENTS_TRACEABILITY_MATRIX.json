@@ -2,7 +2,7 @@
   "schema_version": "BC173_WORD_REQUIREMENTS_TRACEABILITY_MATRIX_v2.0",
   "generated_at": "2026-12-06T10:17:53.250551+07:00",
   "generated_by": "ba-word-analyst",
-  "batch": "BC175",
+  "batch": "BC176",
   "authoritative_master_file": "docs/project_control/WORD_REQUIREMENTS_MASTER.json",
   "raw_word_extraction_audit": "evidence/bc172/01_word_audit/word_extraction_raw_audit.json",
   "required_21_fields_schema": [
@@ -2298,13 +2298,10 @@
         "Nút Xóa ghim (btnClear) truyền clear_dest=1 xóa sạch session không tự phục sinh (MAP-02 PASS); Haversine PHP thuần 0.13 ms",
         "[BC174] Nâng cấp 33/54 (-61,1%) khách sạn tâm tỉnh lên tọa độ chính xác đã xác minh qua OpenStreetMap Nominatim (ODbL) (database/bc174_03_geo_image_ml_schema.sql, Toa_Do_Uoc_Luong=0, Nguon_Toa_Do=\"OpenStreetMap Nominatim (ODbL)\"), kiểm chứng trực tiếp trên Chrome (KS #227) & AI /api/recommendations (33/33 has_verified_coordinates=true; 64/64 pytest sau DEF-BC174-QA-01)"
       ],
-      "missing_parts": [
-        "Còn 21/207 khách sạn tham khảo chưa có POI/địa chỉ khớp chính xác trên OSM nên tiếp tục gắn cờ trung thực Toa_Do_Uoc_Luong=1 (loại khỏi lọc bán kính chặt, distance_km=null) chờ tọa độ xác minh từ đối tác hoặc dịch vụ geocoding thương mại",
-        "Filter giá & tiện ích trực tiếp trên overlay bản đồ nâng cao và nâng cấp API bản đồ thương mại chờ quyết định Chủ sở hữu (WR-SRCH-008)"
-      ],
+      "missing_parts": "20 legacy reference hotels still have estimated province-centroid coordinates (Toa_Do_Uoc_Luong=1, honestly flagged & excluded from strict radius).",
       "test_id": "TC-WR-SRCH-006",
       "expected_result": "Khách chọn/đổi/xóa ghim trên bản đồ chính xác, popup hiển thị đủ giá & khoảng cách, không tự phục sinh ghim sau khi xóa.",
-      "actual_result": "BC174 PARTIAL_IMPLEMENTATION (tiến bộ mạnh -61,1% số KS tọa độ ước lượng): 33/54 khách sạn tâm tỉnh đã được xác minh tọa độ chính xác theo OSM Nominatim ODbL và hiển thị khoảng cách thực trên web/AI; giữ trung thực PARTIAL_IMPLEMENTATION vì còn 21/207 KS tham khảo ước lượng và WR-SRCH-008 chờ quyết định Owner.",
+      "actual_result": "BC176 upgraded: MapLibre + OpenFreeMap + Nominatim + 41 verified landmarks (dia_danh_du_lich) across 6 priority regions, natural landmark search ('Khách sạn gần Đại Nam' -> 8 verified hotels, 0 visible 'Haversine' jargon), and Toa_Do_Uoc_Luong=1 reduced 21 -> 20 (#236 upgraded to OSM node/4369429494; 276/296 public hotels exact). Honestly remains PARTIAL_IMPLEMENTATION because 20 legacy reference hotels still carry province-centroid estimated coords.",
       "evidence": [
         "booking_khach_san/includes/destination-map-picker.php",
         "booking_khach_san/tim-kiem.php",
@@ -2317,7 +2314,8 @@
         "evidence/bc174/04_ml_map_catalog/verified_coordinates_candidates.json",
         "evidence/bc174/06_wave2_impl/stage2a_db_migration_proof.json",
         "evidence/bc174/07_perf_sec_ai_qa/BC174_PERF_SEC_AI_QA.json",
-        "evidence/bc174/08_roleplay_qa/01_customer/05_map_osm_verified_227_bacgiang_desktop_1440.png"
+        "evidence/bc174/08_roleplay_qa/01_customer/05_map_osm_verified_227_bacgiang_desktop_1440.png",
+        "evidence/bc176/09_roleplay_qa/06_director_retest/retest_04_landmark_dainam_1440.png"
       ],
       "independent_qa_verdict": "PARTIAL_IMPLEMENTATION",
       "last_reconciled_at": "2026-12-07T00:00:38+07:00",
@@ -8964,7 +8962,7 @@
       "verification_tier": "NEED_OWNER_DECISION"
     }
   ],
-  "updated_at": "2026-12-07T00:00:38+07:00",
+  "updated_at": "2026-12-07T13:51:53+07:00",
   "bc172_wave4_sync_note": "Synchronized 100% programmatically by qa-director-173 post-BC173 Wave 3 (summary == sum(by_domain) == sum(items) == 145; MASTER == TRACEABILITY_MATRIX 100% bit-for-bit).",
   "status_summary_post_wave4": {
     "PASS_E2E_VERIFIED": 102,
@@ -8986,8 +8984,8 @@
     "NEED_OWNER_DECISION": 4,
     "FAIL": 0
   },
-  "reconciled_by": "bc175-qa-director",
-  "baseline_git_commit": "ce2a948+bc175_wave2_wave3b",
+  "reconciled_by": "bc176-qa-director",
+  "baseline_git_commit": "67119cb+bc176_wave2_wave3b",
   "bc173_reconciled_counts": {
     "PASS_E2E_VERIFIED": 102,
     "FIXED_AND_RETESTED": 29,
@@ -9063,5 +9061,33 @@
     "master_equals_traceability_100pct": true,
     "reconciled_at": "2026-12-07T00:00:38+07:00",
     "reconciled_by": "bc175-qa-director"
+  },
+  "bc176_reconciled_counts": {
+    "total": 145,
+    "status_breakdown": {
+      "PASS_E2E_VERIFIED": 102,
+      "FIXED_AND_RETESTED": 31,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "IMPLEMENTED_NOT_VERIFIED": 0,
+      "NOT_IMPLEMENTED": 0,
+      "BLOCKED_EXTERNAL": 4,
+      "NEED_OWNER_DECISION": 4,
+      "FAIL": 0
+    },
+    "pass_and_retested_combined": 133,
+    "pass_and_retested_pct": 91.72,
+    "verification_tier_breakdown": {
+      "LIVE_E2E_VERIFIED": 123,
+      "BLOCKED_EXTERNAL": 4,
+      "INTERNAL_TEST_ROLLBACK": 7,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "NEED_OWNER_DECISION": 4,
+      "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E": 3
+    },
+    "master_equals_traceability_100pct": true,
+    "gate_04_fresh_reverification_date": "2026-12-07T13:51:53+07:00",
+    "reconciled_at": "2026-12-07T13:51:53+07:00",
+    "reconciled_by": "bc176-qa-director",
+    "bc176_delta_note": "GATE 04 freshly reopened & re-verified (closing Sec XXVIII #10): WR-SRCH-006 updated with +41 verified landmarks (dia_danh_du_lich) and Toa_Do_Uoc_Luong=1 reduced 21 -> 20 (#236 OSM node/4369429494; honestly still PARTIAL due to 20 remaining legacy reference coords); 201/201 php -l, 91/91 pytest, 102/102 strict CSP, 66 BC176 Chrome PNGs, 22/22 Wave 3B fixes PASS."
   }
 }

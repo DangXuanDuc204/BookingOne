@@ -241,6 +241,104 @@ try {
     $admStats['provinces_active'] = (int)$db->query("SELECT COUNT(*) FROM TINH_THANH WHERE Trang_Thai = 'active'")->fetchColumn();
     $admStats['room_types_active'] = (int)$db->query("SELECT COUNT(*) FROM LOAI_PHONG WHERE Trang_Thai = 'active'")->fetchColumn();
 
+    // [BC176 Sections XVI–XVIII, XXII, XXVI] Regional catalog distribution (6 priority regions incl. Bình Dương),
+    // structured bed/room breakdown & honest ML VNĐ training readiness (ZERO fake KPIs)
+    $bc176RegionOrder = ['TP. Hồ Chí Minh', 'Đà Nẵng', 'Hà Nội', 'Vũng Tàu', 'Đà Lạt', 'Bình Dương'];
+    $admCatalogRegions = array_fill_keys($bc176RegionOrder, 0);
+    $admCatalogRegions['Các khu vực khác'] = 0;
+    $admCatalogPublicTotal = 0;
+    try {
+        $regRows = $db->query("
+            SELECT COALESCE(NULLIF(tt.Ten_Tinh_Thanh, ''), NULLIF(k.Khu_Vuc_Du_Lich, ''), 'Khác') AS Region_Name,
+                   COUNT(*) AS cnt
+            FROM KHACHSAN k
+            LEFT JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
+            WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND k.Trang_Thai IN ('active', 'reference')
+            GROUP BY Region_Name
+        ")->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($regRows as $rr) {
+            $rn = (string)$rr['Region_Name'];
+            $rc = (int)$rr['cnt'];
+            $admCatalogPublicTotal += $rc;
+            if (isset($admCatalogRegions[$rn])) {
+                $admCatalogRegions[$rn] += $rc;
+            } else {
+                $admCatalogRegions['Các khu vực khác'] += $rc;
+            }
+        }
+    } catch (Throwable $e) {
+    }
+
+    $admRoomBedBreakdown = [
+        'total_rooms'      => 0,
+        'structured_rooms' => 0,
+        'total_bed_rows'   => 0,
+        'top_categories'   => [],
+    ];
+    try {
+        $admRoomBedBreakdown['total_rooms']      = (int)$db->query('SELECT COUNT(*) FROM LOAI_PHONG')->fetchColumn();
+        $admRoomBedBreakdown['structured_rooms'] = (int)$db->query('SELECT COUNT(DISTINCT Ma_Loai_Phong) FROM loai_phong_giuong')->fetchColumn();
+        $admRoomBedBreakdown['total_bed_rows']   = (int)$db->query('SELECT COUNT(*) FROM loai_phong_giuong')->fetchColumn();
+        $admRoomBedBreakdown['top_categories']   = $db->query("
+            SELECT COALESCE(NULLIF(Hang_Phong_Chuan, ''), 'Chưa gắn hạng') AS Cat_Name, COUNT(*) AS cnt
+            FROM LOAI_PHONG
+            GROUP BY Cat_Name
+            ORDER BY cnt DESC
+            LIMIT 6
+        ")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+    }
+
+    $admMlReadiness = [
+        'status_code'       => 'CHUA_DU_DU_LIEU',
+        'model_ready'       => false,
+        'paid_rows'         => 0,
+        'paid_rows_min'     => 200,
+        'hotels_cnt'        => 0,
+        'hotels_min'        => 20,
+        'months_cnt'        => 0,
+        'months_min'        => 12,
+        'partner_imports'   => 0,
+        'partner_imports_min' => 10,
+    ];
+    try {
+        $mlBkRow = $db->query("
+            SELECT COUNT(*) AS paid_rows,
+                   COUNT(DISTINCT dp.Ma_Khach_San) AS hotels_cnt,
+                   COUNT(DISTINCT DATE_FORMAT(dp.Ngay_Nhan_Phong, '%Y-%m')) AS months_cnt
+            FROM DATPHONG dp
+            JOIN KHACHSAN k ON k.Ma_Khach_San = dp.Ma_Khach_San
+            WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND COALESCE(dp.Moi_Truong_Du_Lieu, '') = 'production'
+              AND COALESCE(dp.Trang_Thai_Xac_Minh_Du_Lieu, '') = 'da_xac_minh'
+              AND dp.Trang_Thai_Thanh_Toan = 'da_thanh_toan'
+              AND dp.Trang_Thai_Dat_Phong <> 'da_huy'
+        ")->fetch(PDO::FETCH_ASSOC) ?: [];
+        $admMlReadiness['paid_rows']  = (int)($mlBkRow['paid_rows'] ?? 0);
+        $admMlReadiness['hotels_cnt'] = (int)($mlBkRow['hotels_cnt'] ?? 0);
+        $admMlReadiness['months_cnt'] = (int)($mlBkRow['months_cnt'] ?? 0);
+    } catch (Throwable $e) {
+    }
+    try {
+        $admMlReadiness['partner_imports'] = (int)$db->query("
+            SELECT COUNT(DISTINCT Ma_Khach_San)
+            FROM LICH_SU_GIA_THI_TRUONG_DOI_TAC
+            WHERE Trang_Thai_Xac_Minh = 'da_xac_minh'
+              AND Ma_Ho_So_Dong_Y IS NOT NULL
+        ")->fetchColumn();
+    } catch (Throwable $e) {
+    }
+    if (
+        $admMlReadiness['paid_rows'] >= $admMlReadiness['paid_rows_min']
+        && $admMlReadiness['hotels_cnt'] >= $admMlReadiness['hotels_min']
+        && $admMlReadiness['months_cnt'] >= $admMlReadiness['months_min']
+        && $admMlReadiness['partner_imports'] >= $admMlReadiness['partner_imports_min']
+    ) {
+        $admMlReadiness['status_code'] = 'SAN_SANG_HUAN_LUYEN';
+        $admMlReadiness['model_ready'] = true;
+    }
+
     // 6. Filter dropdown options for Alerts
     $admHotelsFilterList = $db->query("
         SELECT Ma_Khach_San, Ten_Khach_San, Trang_Thai
@@ -780,6 +878,91 @@ $buildPeriodUrl = static function (string $p) use ($periodQueryBase): string {
                     <i class="fa-solid fa-folder-tree"></i>
                     <span>Danh mục &amp; KM</span>
                 </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══ [BC176] PHÂN BỐ DANH MỤC 6 VÙNG TRỌNG ĐIỂM & SẴN SÀNG HUẤN LUYỆN ML GIÁ VNĐ ═══ -->
+    <section class="ha-grid-2" aria-label="Phân bố danh mục 6 vùng và Sẵn sàng ML giá VNĐ">
+        <div class="ha-card">
+            <div class="ha-card-head">
+                <div>
+                    <span class="ha-eyebrow"><i class="fa-solid fa-map-location-dot"></i> DANH MỤC CÔNG KHAI (<?= $fmtNum($admCatalogPublicTotal ?? 0) ?> CƠ SỞ)</span>
+                    <h2 class="ha-card-title">Phân bố 6 vùng trọng điểm &amp; Hạng phòng / Giường</h2>
+                    <p class="ha-card-sub">Tính trên danh mục công khai (loại trừ 46 mẫu lịch sử ẩn) · Bao gồm khu vực mới <strong>Bình Dương</strong>.</p>
+                </div>
+                <a href="<?= BASE_URL ?>admin/khach-san/?scope=all&amp;visibility=public" class="ha-btn ha-btn--sm ha-btn--outline">Mở danh mục</a>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px">
+                <?php foreach (($admCatalogRegions ?? []) as $regName => $regCnt):
+                    $regHref = $regName === 'Các khu vực khác'
+                        ? (BASE_URL . 'admin/khach-san/?scope=all&visibility=public&region=other')
+                        : (BASE_URL . 'admin/khach-san/?scope=all&visibility=public&region=' . urlencode($regName));
+                ?>
+                <a href="<?= e($regHref) ?>" style="text-decoration:none;border:1px solid #e2e8f0;border-radius:10px;padding:9px 10px;background:#f8fafc;color:inherit;display:block">
+                    <div style="font-size:11.4px;font-weight:700;color:#475569"><?= e($regName) ?></div>
+                    <div style="font-size:20px;font-weight:900;color:#0f172a;margin-top:2px"><?= $fmtNum($regCnt) ?></div>
+                </a>
+                <?php endforeach; ?>
+            </div>
+            <div style="border-top:1px solid #edf2f7;padding-top:10px">
+                <div style="font-size:12px;font-weight:800;color:#334155;margin-bottom:6px">
+                    <i class="fa-solid fa-bed" style="color:#0284c7"></i>
+                    Độ phủ cấu trúc giường: <strong><?= $fmtNum($admRoomBedBreakdown['structured_rooms'] ?? 0) ?>/<?= $fmtNum($admRoomBedBreakdown['total_rooms'] ?? 0) ?></strong> hạng phòng
+                    (<?= $fmtNum($admRoomBedBreakdown['total_bed_rows'] ?? 0) ?> dòng <code>loai_phong_giuong</code>)
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                    <?php foreach (($admRoomBedBreakdown['top_categories'] ?? []) as $catRow): ?>
+                    <span class="ha-badge ha-badge--slate" style="font-size:11px">
+                        <?= e((string)$catRow['Cat_Name']) ?>: <strong><?= $fmtNum($catRow['cnt']) ?></strong>
+                    </span>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+
+        <div class="ha-card">
+            <div class="ha-card-head">
+                <div>
+                    <span class="ha-eyebrow"><i class="fa-solid fa-database"></i> QUẢN TRỊ DỮ LIỆU HUẤN LUYỆN ML GIÁ VNĐ</span>
+                    <h2 class="ha-card-title">Trạng thái sẵn sàng dữ liệu mô hình giá</h2>
+                    <p class="ha-card-sub">Báo cáo trung thực trực tiếp từ CSDL thương mại — tuyệt đối không tạo chỉ số dự báo hay RMSE giả.</p>
+                </div>
+                <?php $mlReady = !empty($admMlReadiness['model_ready']); ?>
+                <span class="ha-badge <?= $mlReady ? 'ha-badge--green' : 'ha-badge--amber' ?>">
+                    <?= e((string)($admMlReadiness['status_code'] ?? 'CHUA_DU_DU_LIEU')) ?>
+                </span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:12px">
+                <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc">
+                    <div style="font-size:11.4px;color:#64748b;font-weight:700">Đơn thương mại đã thanh toán</div>
+                    <div style="font-size:19px;font-weight:900;color:#0f172a;margin-top:2px">
+                        <?= $fmtNum($admMlReadiness['paid_rows'] ?? 0) ?> <span style="font-size:12px;color:#64748b;font-weight:700">/ <?= (int)($admMlReadiness['paid_rows_min'] ?? 200) ?></span>
+                    </div>
+                </div>
+                <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc">
+                    <div style="font-size:11.4px;color:#64748b;font-weight:700">Khách sạn thương mại có giao dịch</div>
+                    <div style="font-size:19px;font-weight:900;color:#0f172a;margin-top:2px">
+                        <?= $fmtNum($admMlReadiness['hotels_cnt'] ?? 0) ?> <span style="font-size:12px;color:#64748b;font-weight:700">/ <?= (int)($admMlReadiness['hotels_min'] ?? 20) ?></span>
+                    </div>
+                </div>
+                <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc">
+                    <div style="font-size:11.4px;color:#64748b;font-weight:700">Độ phủ chuỗi thời gian (tháng)</div>
+                    <div style="font-size:19px;font-weight:900;color:#0f172a;margin-top:2px">
+                        <?= $fmtNum($admMlReadiness['months_cnt'] ?? 0) ?> <span style="font-size:12px;color:#64748b;font-weight:700">/ <?= (int)($admMlReadiness['months_min'] ?? 12) ?></span>
+                    </div>
+                </div>
+                <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc">
+                    <div style="font-size:11.4px;color:#64748b;font-weight:700">Đối tác đồng thuận chia sẻ giá</div>
+                    <div style="font-size:19px;font-weight:900;color:#0f172a;margin-top:2px">
+                        <?= $fmtNum($admMlReadiness['partner_imports'] ?? 0) ?> <span style="font-size:12px;color:#64748b;font-weight:700">/ <?= (int)($admMlReadiness['partner_imports_min'] ?? 10) ?></span>
+                    </div>
+                </div>
+            </div>
+            <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:9px 11px;font-size:12px;color:#92400E;line-height:1.5">
+                <i class="fa-solid fa-circle-info" style="color:#B45309"></i>
+                <strong>Nguyên tắc trung thực dữ liệu:</strong> Khi <code>model_ready = false</code> (<code>CHUA_DU_DU_LIEU</code>), hệ thống không huấn luyện dự báo giá VNĐ từ dữ liệu giả lập. Mọi báo giá &amp; thanh toán luôn đọc trực tiếp từ bảng <code>GIA_PHONG</code>.
+                <a href="<?= BASE_URL ?>admin/dashboard/phan-loai-du-lieu.php#ml-readiness-panel" style="color:#0284c7;font-weight:700;text-decoration:none;margin-left:4px">Xem chi tiết phân loại &rarr;</a>
             </div>
         </div>
     </section>

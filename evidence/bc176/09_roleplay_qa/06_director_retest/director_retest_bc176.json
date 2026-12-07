@@ -1,0 +1,876 @@
+{
+  "report_id": "BC176_QA_DIRECTOR_INDEPENDENT_RETEST",
+  "checkpoint": "BC176",
+  "auditor": "bc176-qa-director (Independent QA Agent #5 of 5)",
+  "executed_at": "2026-12-07T13:42:12+07:00",
+  "live_web_url": "http://localhost/BookingOne/",
+  "database": "ql_datphongkhachsan",
+  "browser": "Google Chrome Headless (Selenium + CDP exact viewport)",
+  "independence_attestation": {
+    "product_code_edited": false,
+    "business_db_rows_mutated": false,
+    "docs_thesis_final_diff": 0,
+    "pii_or_secrets_in_report": false
+  },
+  "screenshots": {
+    "retest_01_ai_768": {
+      "file": "retest_01_ai_768.png",
+      "rel_path": "evidence/bc176/09_roleplay_qa/06_director_retest/retest_01_ai_768.png",
+      "expected_viewport": "768x1024",
+      "actual_size": "768x1024",
+      "exact_viewport_match": true,
+      "bytes": 127293,
+      "sha256": "59d87a12b538018bf159ad4ec6c8f5ac1406eb115b07d800ead81cf03fe587a6"
+    },
+    "retest_02_ai_4guests_1440": {
+      "file": "retest_02_ai_4guests_1440.png",
+      "rel_path": "evidence/bc176/09_roleplay_qa/06_director_retest/retest_02_ai_4guests_1440.png",
+      "expected_viewport": "1440x900",
+      "actual_size": "1440x900",
+      "exact_viewport_match": true,
+      "bytes": 187337,
+      "sha256": "edd73de98f7a344fb0c5362fee12c5bd6af1a900413eda1d95b66621eef19f11"
+    },
+    "retest_03_search_4a2r_1440": {
+      "file": "retest_03_search_4a2r_1440.png",
+      "rel_path": "evidence/bc176/09_roleplay_qa/06_director_retest/retest_03_search_4a2r_1440.png",
+      "expected_viewport": "1440x900",
+      "actual_size": "1440x900",
+      "exact_viewport_match": true,
+      "bytes": 322021,
+      "sha256": "5bae79c8885805010536e9583682f1f1e30e25a5cd60cbdb8f050aa0de919183"
+    },
+    "retest_04_landmark_dainam_1440": {
+      "file": "retest_04_landmark_dainam_1440.png",
+      "rel_path": "evidence/bc176/09_roleplay_qa/06_director_retest/retest_04_landmark_dainam_1440.png",
+      "expected_viewport": "1440x900",
+      "actual_size": "1440x900",
+      "exact_viewport_match": true,
+      "bytes": 234408,
+      "sha256": "0c951efea70e44085d774847048332a231cea0cfce8277aad3083d28cae67143"
+    },
+    "retest_05_ha_loai_phong_modal_1440": {
+      "file": "retest_05_ha_loai_phong_modal_1440.png",
+      "rel_path": "evidence/bc176/09_roleplay_qa/06_director_retest/retest_05_ha_loai_phong_modal_1440.png",
+      "expected_viewport": "1440x900",
+      "actual_size": "1440x900",
+      "exact_viewport_match": true,
+      "bytes": 235655,
+      "sha256": "df9b76e742c6fb968f81e087bc930b923db380599e5868fd4fa89abc8a5487d5"
+    },
+    "retest_05b_ha_room3_protection_1440": {
+      "file": "retest_05b_ha_room3_protection_1440.png",
+      "rel_path": "evidence/bc176/09_roleplay_qa/06_director_retest/retest_05b_ha_room3_protection_1440.png",
+      "expected_viewport": "1440x900",
+      "actual_size": "1440x900",
+      "exact_viewport_match": true,
+      "bytes": 247848,
+      "sha256": "6e277bac32f0d10fbceec4cf0da8dc8e934378684f4047b81e7867cab5e08f1a"
+    },
+    "retest_06_ops_combo_1440": {
+      "file": "retest_06_ops_combo_1440.png",
+      "rel_path": "evidence/bc176/09_roleplay_qa/06_director_retest/retest_06_ops_combo_1440.png",
+      "expected_viewport": "1440x900",
+      "actual_size": "1440x900",
+      "exact_viewport_match": true,
+      "bytes": 191975,
+      "sha256": "7687662cb820f38c4a0d36dce0e170e0346568fd686ee8b8f7217d5cf0170e71"
+    },
+    "retest_07_sadm_kiem_duyet_anh_1440": {
+      "file": "retest_07_sadm_kiem_duyet_anh_1440.png",
+      "rel_path": "evidence/bc176/09_roleplay_qa/06_director_retest/retest_07_sadm_kiem_duyet_anh_1440.png",
+      "expected_viewport": "1440x900",
+      "actual_size": "1440x900",
+      "exact_viewport_match": true,
+      "bytes": 240254,
+      "sha256": "e3338bfc4448883f4f1584e3362b00cb22042c9d1ec753a1c29cfbfc7129e34f"
+    },
+    "retest_08_sadm_kiem_duyet_anh_390": {
+      "file": "retest_08_sadm_kiem_duyet_anh_390.png",
+      "rel_path": "evidence/bc176/09_roleplay_qa/06_director_retest/retest_08_sadm_kiem_duyet_anh_390.png",
+      "expected_viewport": "390x844",
+      "actual_size": "390x844",
+      "exact_viewport_match": true,
+      "bytes": 77078,
+      "sha256": "a9f89382576c396162b5dc8b07f03ecfbf273f2ace50b99604979baeef634cf4"
+    },
+    "retest_09_sadm_khach_san_bd_1440": {
+      "file": "retest_09_sadm_khach_san_bd_1440.png",
+      "rel_path": "evidence/bc176/09_roleplay_qa/06_director_retest/retest_09_sadm_khach_san_bd_1440.png",
+      "expected_viewport": "1440x900",
+      "actual_size": "1440x900",
+      "exact_viewport_match": true,
+      "bytes": 205893,
+      "sha256": "5e959e54992e873eee0f56b732af1b7f0e09cf973aca544034c9599600420707"
+    },
+    "retest_10_sadm_ks355_390": {
+      "file": "retest_10_sadm_ks355_390.png",
+      "rel_path": "evidence/bc176/09_roleplay_qa/06_director_retest/retest_10_sadm_ks355_390.png",
+      "expected_viewport": "390x844",
+      "actual_size": "390x844",
+      "exact_viewport_match": true,
+      "bytes": 84277,
+      "sha256": "8f83184adf354de94e9da9bc52e6d7b6c1998ba3a5897d7322c126dfb5d95399"
+    }
+  },
+  "customer_8_fixes": {
+    "DEF-CUST-BC176-01": {
+      "severity": "P2",
+      "route": "goi-y-khach-san.php (768x1024 & 390x844)",
+      "gps_768": {
+        "clientWidth": 341,
+        "found": true,
+        "overlapsRadius": false,
+        "rect": {
+          "h": 40,
+          "w": 343,
+          "x": 390,
+          "y": 420
+        },
+        "scrollWidth": 341,
+        "text": "Gần vị trí hiện tại (GPS)",
+        "textFits": true
+      },
+      "overflow_768_px": 0,
+      "gps_390": {
+        "clientWidth": 318,
+        "scrollWidth": 318,
+        "textFits": true
+      },
+      "overflow_390_px": 0,
+      "screenshot": "retest_01_ai_768.png",
+      "pass": true
+    },
+    "DEF-CUST-BC176-03": {
+      "severity": "P2",
+      "route": "goi-y-khach-san.php?adults=4&room_mode=manual&rooms=1&dat_ngay=1",
+      "cards_audited": 4,
+      "noted_cards_count": 4,
+      "all_4_3_locked": true,
+      "all_captions_unclipped": true,
+      "cards": [
+        {
+          "has_note": true,
+          "img_h": 192,
+          "img_ratio": 1.333,
+          "img_w": 256,
+          "note_bg": "rgb(241, 245, 249)",
+          "note_clipped": false,
+          "note_fg": "rgb(71, 85, 105)",
+          "note_h": 21,
+          "note_text": "Ảnh minh họa loại phòng",
+          "note_w": 256,
+          "title": "Saigon Central Hotel – Family Quad Room",
+          "contrast_ratio": 6.92
+        },
+        {
+          "has_note": true,
+          "img_h": 192,
+          "img_ratio": 1.333,
+          "img_w": 256,
+          "note_bg": "rgb(241, 245, 249)",
+          "note_clipped": false,
+          "note_fg": "rgb(71, 85, 105)",
+          "note_h": 21,
+          "note_text": "Ảnh minh họa loại phòng",
+          "note_w": 256,
+          "title": "Hanoi Lake View Hotel – Family Bunk & King Room",
+          "contrast_ratio": 6.92
+        },
+        {
+          "has_note": true,
+          "img_h": 192,
+          "img_ratio": 1.333,
+          "img_w": 256,
+          "note_bg": "rgb(241, 245, 249)",
+          "note_clipped": false,
+          "note_fg": "rgb(71, 85, 105)",
+          "note_h": 21,
+          "note_text": "Ảnh minh họa loại phòng",
+          "note_w": 256,
+          "title": "Saigon Luxury Palace – Executive Family Suite",
+          "contrast_ratio": 6.92
+        },
+        {
+          "has_note": true,
+          "img_h": 192,
+          "img_ratio": 1.333,
+          "img_w": 256,
+          "note_bg": "rgb(241, 245, 249)",
+          "note_clipped": false,
+          "note_fg": "rgb(71, 85, 105)",
+          "note_h": 21,
+          "note_text": "Ảnh minh họa loại phòng",
+          "note_w": 256,
+          "title": "Danang Beach Resort – Two-Bedroom Beach Family Suite",
+          "contrast_ratio": 6.92
+        }
+      ],
+      "screenshot": "retest_02_ai_4guests_1440.png",
+      "pass": true
+    },
+    "DEF-BC176-INT-02": {
+      "severity": "P3",
+      "route": "goi-y-khach-san.php (submitted 4A/1R)",
+      "min_caption_contrast_ratio": 6.92,
+      "threshold_wcag_aa": 4.5,
+      "target_min": 6.5,
+      "sample_fg_bg": [
+        [
+          "rgb(71, 85, 105)",
+          "rgb(241, 245, 249)",
+          6.92
+        ],
+        [
+          "rgb(71, 85, 105)",
+          "rgb(241, 245, 249)",
+          6.92
+        ],
+        [
+          "rgb(71, 85, 105)",
+          "rgb(241, 245, 249)",
+          6.92
+        ]
+      ],
+      "pass": true
+    },
+    "DEF-CUST-BC176-02": {
+      "severity": "P2",
+      "route": "tim-kiem.php?adults=4&rooms=2",
+      "saigon_central_card": {
+        "cardExcerpt": [
+          "Khách sạn",
+          "Ảnh minh họa chỗ nghỉ",
+          "Saigon Central Hotel",
+          "4 sao",
+          "TP. Hồ Chí Minh · Quận 1, TP. Hồ Chí Minh",
+          "Đặt ngay trực tuyến",
+          "Gợi ý phòng: 2 × Phòng Superior Twin · 2 phòng × 2 giường đơn (2 khách · 2 khách)",
+          "Gợi ý tổ hợp linh hoạt khác: 1 × Phòng Superior Twin (2 giường đơn) + 1 × Phòng Deluxe Double (1 giường đôi hoặc 2 giường đơn) · tổng sức chứa 6 khách · Giá tổ hợp này: 1.479.030 ₫/đêm (tổng 1.479.030 ₫ / 1 đêm · 2 phòng)",
+          "Chưa có đánh giá",
+          "Tổng giá phòng",
+          "858.060 ₫",
+          "/ 1 đêm · 2 phòng",
+          "Xem phòng"
+        ],
+        "dupPhongHits": 0,
+        "found": true,
+        "hasAlternativeDistinction": true,
+        "hasHeadlinePrice": true,
+        "pillText": "Gợi ý tổ hợp linh hoạt khác: 1 × Phòng Superior Twin (2 giường đơn) + 1 × Phòng Deluxe Double (1 giường đôi hoặc 2 giường đơn) · tổng sức chứa 6 khách · Giá tổ hợp này: 1.479.030 ₫/đêm (tổng 1.479.030 ₫ / 1 đêm · 2 phòng)"
+      },
+      "overflow_1440_px": 0,
+      "screenshot": "retest_03_search_4a2r_1440.png",
+      "pass": true
+    },
+    "DEF-CUST-BC176-04": {
+      "severity": "P3",
+      "route": "tim-kiem.php?keyword=Khách+sạn+gần+Đại+Nam",
+      "dainam_info": {
+        "cardsRendered": 8,
+        "hasChimBay": true,
+        "hasDaiNam": true,
+        "mapJsonHaversine": 0,
+        "summaryCount": 8,
+        "tooltipsWithHaversine": 10,
+        "visibleHaversine": 0
+      },
+      "overflow_1440_px": 0,
+      "screenshot": "retest_04_landmark_dainam_1440.png",
+      "pass": true
+    },
+    "DEF-CUST-BC176-06": {
+      "severity": "P3",
+      "search_4a2r_dup_phong_count": 0,
+      "ai_4a2r_dup_phong_count": 0,
+      "empty_state_2a10c1r_before": {
+        "cardsBefore": 0,
+        "resetFound": true,
+        "resetHref": "http://localhost/BookingOne/tim-kiem.php"
+      },
+      "after_click_xoa_bo_loc": {
+        "url": "http://localhost/BookingOne/tim-kiem.php",
+        "has_children_10": false,
+        "has_rooms_1": false,
+        "cards_after_reset": 20
+      },
+      "pass": true
+    },
+    "DEF-BC176-INT-01": {
+      "severity": "P3",
+      "sitewide_fa_shield_exclamation_hits": [],
+      "vnpay_return_live_icon": {
+        "errorIconClass": "fa-solid fa-triangle-exclamation",
+        "errorIconFound": true,
+        "glyphRendered": true,
+        "shieldExclDomCount": 0
+      },
+      "dat_phong_thanh_cong_uses_fa_shield_halved": true,
+      "pass": true
+    },
+    "DEF-CUST-BC176-05": {
+      "severity": "P3",
+      "route": "chi-tiet-don-dat-phong.php (#btnOpenCancelModal)",
+      "ef4444_remaining_in_file": 0,
+      "cancel_btn_uses_bo_danger_b91c1c": true,
+      "live_computed_bg_fg": {
+        "bg": "rgb(185, 28, 28)",
+        "fg": "rgb(255, 255, 255)"
+      },
+      "contrast_ratio": 6.47,
+      "pass": true
+    }
+  },
+  "admin_14_fixes": {
+    "DEF-BC176-HA-01": {
+      "severity": "P1",
+      "route": "admin/loai-phong/?hotel_id=2&edit_room_id=3 (KS #2 Room #3 Luxury Suite, Booking #427 BK202611282FFF00)",
+      "php_cli_blocking_probe": {
+        "has_active_future_bookings": true,
+        "active_bookings_count": 1,
+        "conflicting_booking_count": 1,
+        "blocking": true,
+        "conflicts": [
+          "BK202611282FFF00 (2026-12-15 → 2026-12-17: người lớn/phòng yêu cầu 2 > mới 1; tổng khách/phòng yêu cầu 2 > mới 1)"
+        ],
+        "message": "Từ chối giảm sức chứa / số phòng vật lý (HTTP 409) để bảo vệ 1 đơn đặt phòng tương lai đang hiệu lực: BK202611282FFF00 (2026-12-15 → 2026-12-17: người lớn/phòng yêu cầu 2 > mới 1; tổng khách/phòng yêu cầu 2 > mới 1). Các đơn đã xác nhận tuyệt đối không bị sửa đổi."
+      },
+      "php_cli_safe_probe": {
+        "has_active_future_bookings": true,
+        "active_bookings_count": 1,
+        "conflicting_booking_count": 0,
+        "blocking": false,
+        "conflicts": [],
+        "message": ""
+      },
+      "live_chrome_edit_modal_banner": {
+        "banner_excerpt": "Bảo vệ đơn đặt phòng tương lai: Hạng phòng này đang có 1 đơn tương lai đã/đang xác nhận. Hệ thống sẽ chặn (HTTP 409) nếu bạn hạ sức chứa hoặc số lượng phòng vật lý thấp hơn các đơn đã xác nhận (tuyệt đối không làm thay đổi đơn cũ).",
+        "mentions_active_count_1": true,
+        "mentions_http_409": true,
+        "modal_open": true,
+        "protection_banner_rendered": true
+      },
+      "screenshot": "retest_05b_ha_room3_protection_1440.png",
+      "zero_mutation_to_booking_427_or_room_3": true,
+      "pass": true,
+      "super_admin_edit_modal_banner": {
+        "modal_open": true,
+        "protection_banner_rendered": true
+      }
+    },
+    "DEF-BC176-HA-02": {
+      "severity": "P3",
+      "modal_raw_schema_token_hits": [],
+      "ha_ks_13step_raw_schema_token_hits": [],
+      "screenshot": "retest_05_ha_loai_phong_modal_1440.png",
+      "pass": true
+    },
+    "DEF-BC176-HA-03": {
+      "severity": "P3",
+      "bed_group_select": {
+        "modal_open": true,
+        "raw_schema_token_hits": [],
+        "select_clientWidth": 163,
+        "select_found": true,
+        "select_min_width_css": "152px",
+        "select_scrollWidth": 163,
+        "select_width_px": 165,
+        "selected_option_text": "Nhóm 1 (Chính)"
+      },
+      "screenshot": "retest_05_ha_loai_phong_modal_1440.png",
+      "pass": true
+    },
+    "DEF-BC176-OP-01": {
+      "severity": "P1",
+      "route": "admin/kiem-duyet-anh/ (Operator read-only)",
+      "ops_kda_info": {
+        "has_0_ks_bug": false,
+        "has_374_ks": true,
+        "has_readonly_notice": true,
+        "matches_374": [
+          "374 khách sạn",
+          "374 KS",
+          "374 KS",
+          "374 khách sạn",
+          "374 KS"
+        ]
+      },
+      "pass": true
+    },
+    "DEF-BC176-OP-02": {
+      "severity": "P2",
+      "overflow_390_px_by_route": {
+        "ho_tro_don": 0,
+        "kiem_duyet_anh": 0,
+        "kiem_ke_du_lieu": 0
+      },
+      "pass": true
+    },
+    "DEF-BC176-OP-03": {
+      "severity": "P3",
+      "combo_hotel_dropdown_count": 129,
+      "expected": 129,
+      "screenshot": "retest_06_ops_combo_1440.png",
+      "pass": true
+    },
+    "DEF-BC176-OP-04": {
+      "severity": "P3",
+      "no_match_bed_advisory": {
+        "advisory_lines": [
+          "Hỗ trợ tìm tổ hợp đa phòng & cấu hình giường thay thế",
+          "Tra cứu nhanh cho nhân viên vận hành khi khách đoàn / gia đình cần ghép nhiều phòng hoặc đổi sang loại giường thay thế trên danh mục công khai (chỉ đọc).",
+          "Giường tầng (2 khách)",
+          "Khách sạn này hiện không có hạng phòng cấu hình Giường tầng — hệ thống đang hiển thị các phương án giường thay thế đáp ứng sức chứa để nhân viên tư vấn cho khách."
+        ],
+        "has_no_match_bed_advisory": true,
+        "hotel_dropdown_count": 129
+      },
+      "missing_bed_advisory_hotel_152": {
+        "excerpt": [
+          "Three-Bedroom Villa",
+          "Thiếu cấu hình giường chuẩn",
+          "1× Three-Bedroom Villa + 1× Deluxe Room",
+          "Thiếu cấu hình giường chuẩn"
+        ],
+        "has_missing_bed_pill": true
+      },
+      "screenshot": "retest_06_ops_combo_1440.png",
+      "pass": true
+    },
+    "DEF-BC176-OP-05": {
+      "severity": "P3",
+      "kiem_ke_info": {
+        "has_20_bd": true,
+        "has_chua_phan_hang": true,
+        "zero_sao_hits": 0
+      },
+      "pass": true
+    },
+    "DEF-SADM-BC176-01": {
+      "severity": "P1",
+      "route": "admin/kiem-duyet-anh/",
+      "kda_info": {
+        "csrf_present": true,
+        "family_suite_ks": 7,
+        "has_0_ks_bug": false,
+        "has_374_ks": true,
+        "king_room_ks": 16,
+        "matches_374": [
+          "374 khách sạn",
+          "374 KS",
+          "374 KS",
+          "374 khách sạn",
+          "374 KS"
+        ],
+        "twin_room_ks": 8,
+        "villa_ks": 6
+      },
+      "guard_1e_http_422_probe": {
+        "has_guard_1e_msg": true,
+        "http_status": 422
+      },
+      "screenshot": "retest_07_sadm_kiem_duyet_anh_1440.png",
+      "pass": true
+    },
+    "DEF-SADM-BC176-02": {
+      "severity": "P2",
+      "route": "admin/kiem-duyet-anh/ (16 room_library/ cards)",
+      "king_room_ks": 16,
+      "twin_room_ks": 8,
+      "family_suite_ks": 7,
+      "villa_ks": 6,
+      "php_16_assets_summary": [
+        {
+          "file": "apartment.jpg",
+          "Room_Ref_Count": 1,
+          "Hotel_Ref_Count": 1,
+          "Hotel_Count": 1
+        },
+        {
+          "file": "bathroom_standard.jpg",
+          "Room_Ref_Count": 0,
+          "Hotel_Ref_Count": 0,
+          "Hotel_Count": 0
+        },
+        {
+          "file": "bungalow.jpg",
+          "Room_Ref_Count": 1,
+          "Hotel_Ref_Count": 1,
+          "Hotel_Count": 1
+        },
+        {
+          "file": "connecting_room.jpg",
+          "Room_Ref_Count": 1,
+          "Hotel_Ref_Count": 1,
+          "Hotel_Count": 1
+        },
+        {
+          "file": "deluxe_room.jpg",
+          "Room_Ref_Count": 0,
+          "Hotel_Ref_Count": 0,
+          "Hotel_Count": 0
+        },
+        {
+          "file": "double_room.jpg",
+          "Room_Ref_Count": 2,
+          "Hotel_Ref_Count": 2,
+          "Hotel_Count": 2
+        },
+        {
+          "file": "extra_bed.jpg",
+          "Room_Ref_Count": 0,
+          "Hotel_Ref_Count": 0,
+          "Hotel_Count": 0
+        },
+        {
+          "file": "family_room.jpg",
+          "Room_Ref_Count": 2,
+          "Hotel_Ref_Count": 2,
+          "Hotel_Count": 2
+        },
+        {
+          "file": "family_suite.jpg",
+          "Room_Ref_Count": 7,
+          "Hotel_Ref_Count": 7,
+          "Hotel_Count": 7
+        },
+        {
+          "file": "king_room.jpg",
+          "Room_Ref_Count": 43,
+          "Hotel_Ref_Count": 16,
+          "Hotel_Count": 16
+        },
+        {
+          "file": "quadruple_room.jpg",
+          "Room_Ref_Count": 0,
+          "Hotel_Ref_Count": 0,
+          "Hotel_Count": 0
+        },
+        {
+          "file": "queen_room.jpg",
+          "Room_Ref_Count": 3,
+          "Hotel_Ref_Count": 2,
+          "Hotel_Count": 2
+        },
+        {
+          "file": "single_room.jpg",
+          "Room_Ref_Count": 1,
+          "Hotel_Ref_Count": 1,
+          "Hotel_Count": 1
+        },
+        {
+          "file": "triple_room.jpg",
+          "Room_Ref_Count": 3,
+          "Hotel_Ref_Count": 3,
+          "Hotel_Count": 3
+        },
+        {
+          "file": "twin_room.jpg",
+          "Room_Ref_Count": 9,
+          "Hotel_Ref_Count": 8,
+          "Hotel_Count": 8
+        },
+        {
+          "file": "villa.jpg",
+          "Room_Ref_Count": 11,
+          "Hotel_Ref_Count": 6,
+          "Hotel_Count": 6
+        }
+      ],
+      "screenshot": "retest_07_sadm_kiem_duyet_anh_1440.png",
+      "pass": true
+    },
+    "DEF-SADM-BC176-03": {
+      "severity": "P2",
+      "route": "admin/index.php (Executive Alert Center)",
+      "live_chrome_dash_alert_info": {
+        "has_0_vnd_commercial": true,
+        "has_296_public": true,
+        "has_false_positive_room_dup_alert": false,
+        "overflow_1440_px": 0
+      },
+      "php_dup_room_alerts_1_to_4": {
+        "affected_room_types": 0,
+        "duplicate_groups": 0,
+        "hotel_ids": [],
+        "room_type_ids": []
+      },
+      "php_sys_dup_alerts_count": 0,
+      "pass": true
+    },
+    "DEF-SADM-BC176-04": {
+      "severity": "P2",
+      "route": "admin/kiem-duyet-anh/ (390x844)",
+      "overflow_390_px": 0,
+      "screenshot": "retest_08_sadm_kiem_duyet_anh_390.png",
+      "pass": true
+    },
+    "DEF-SADM-BC176-05": {
+      "severity": "P2",
+      "route": "admin/khach-san/?ma_khach_san=355 (768x1024 & 390x844)",
+      "overflow_768_px": 0,
+      "overflow_390_px": 0,
+      "screenshot": "retest_10_sadm_ks355_390.png",
+      "pass": true
+    },
+    "DEF-SADM-BC176-06": {
+      "severity": "P3",
+      "route": "admin/khach-san/ (interactive Bình Dương submit)",
+      "bd_info": {
+        "has_becamex": true,
+        "has_binh_duong": true,
+        "hidden_demo_badges_in_list": 0,
+        "result_count": 20,
+        "url": "http://localhost/BookingOne/admin/khach-san/?q=&status=&tinh_id=0&region=B%C3%ACnh+D%C6%B0%C6%A1ng&visibility=&partner="
+      },
+      "screenshot": "retest_09_sadm_khach_san_bd_1440.png",
+      "pass": true
+    },
+    "DEF-SADM-BC176-07": {
+      "severity": "P3",
+      "route": "admin/khach-san/?ma_khach_san=355 (13-step checklist copy)",
+      "ks355_tokens": {
+        "has_osm": true,
+        "has_sunrise": true,
+        "raw_schema_token_hits": []
+      },
+      "pass": true
+    }
+  },
+  "php_readonly_verification": {
+    "def_bc176_ha_01_blocking_probe": {
+      "has_active_future_bookings": true,
+      "active_bookings_count": 1,
+      "conflicting_booking_count": 1,
+      "blocking": true,
+      "conflicts": [
+        "BK202611282FFF00 (2026-12-15 → 2026-12-17: người lớn/phòng yêu cầu 2 > mới 1; tổng khách/phòng yêu cầu 2 > mới 1)"
+      ],
+      "message": "Từ chối giảm sức chứa / số phòng vật lý (HTTP 409) để bảo vệ 1 đơn đặt phòng tương lai đang hiệu lực: BK202611282FFF00 (2026-12-15 → 2026-12-17: người lớn/phòng yêu cầu 2 > mới 1; tổng khách/phòng yêu cầu 2 > mới 1). Các đơn đã xác nhận tuyệt đối không bị sửa đổi."
+    },
+    "def_bc176_ha_01_safe_probe": {
+      "has_active_future_bookings": true,
+      "active_bookings_count": 1,
+      "conflicting_booking_count": 0,
+      "blocking": false,
+      "conflicts": [],
+      "message": ""
+    },
+    "gov_cover_audit": {
+      "total_hotels": 374,
+      "total_hotels_audited": 374,
+      "total_covers_audited": 374,
+      "public_hotels": 296,
+      "non_public_hotels": 78,
+      "hotels_missing_cover": 0,
+      "sha256_duplicate_groups": 0,
+      "sha_dup_cover_groups": 0,
+      "dhash_near_dup_pairs": 0,
+      "phash_near_dup_pairs": 0,
+      "combined_near_dup_pairs": 0,
+      "perceptual_near_dup_pairs": 0,
+      "is_clean": true
+    },
+    "shared_room_library_16": [
+      {
+        "file": "apartment.jpg",
+        "Room_Ref_Count": 1,
+        "Hotel_Ref_Count": 1,
+        "Hotel_Count": 1
+      },
+      {
+        "file": "bathroom_standard.jpg",
+        "Room_Ref_Count": 0,
+        "Hotel_Ref_Count": 0,
+        "Hotel_Count": 0
+      },
+      {
+        "file": "bungalow.jpg",
+        "Room_Ref_Count": 1,
+        "Hotel_Ref_Count": 1,
+        "Hotel_Count": 1
+      },
+      {
+        "file": "connecting_room.jpg",
+        "Room_Ref_Count": 1,
+        "Hotel_Ref_Count": 1,
+        "Hotel_Count": 1
+      },
+      {
+        "file": "deluxe_room.jpg",
+        "Room_Ref_Count": 0,
+        "Hotel_Ref_Count": 0,
+        "Hotel_Count": 0
+      },
+      {
+        "file": "double_room.jpg",
+        "Room_Ref_Count": 2,
+        "Hotel_Ref_Count": 2,
+        "Hotel_Count": 2
+      },
+      {
+        "file": "extra_bed.jpg",
+        "Room_Ref_Count": 0,
+        "Hotel_Ref_Count": 0,
+        "Hotel_Count": 0
+      },
+      {
+        "file": "family_room.jpg",
+        "Room_Ref_Count": 2,
+        "Hotel_Ref_Count": 2,
+        "Hotel_Count": 2
+      },
+      {
+        "file": "family_suite.jpg",
+        "Room_Ref_Count": 7,
+        "Hotel_Ref_Count": 7,
+        "Hotel_Count": 7
+      },
+      {
+        "file": "king_room.jpg",
+        "Room_Ref_Count": 43,
+        "Hotel_Ref_Count": 16,
+        "Hotel_Count": 16
+      },
+      {
+        "file": "quadruple_room.jpg",
+        "Room_Ref_Count": 0,
+        "Hotel_Ref_Count": 0,
+        "Hotel_Count": 0
+      },
+      {
+        "file": "queen_room.jpg",
+        "Room_Ref_Count": 3,
+        "Hotel_Ref_Count": 2,
+        "Hotel_Count": 2
+      },
+      {
+        "file": "single_room.jpg",
+        "Room_Ref_Count": 1,
+        "Hotel_Ref_Count": 1,
+        "Hotel_Count": 1
+      },
+      {
+        "file": "triple_room.jpg",
+        "Room_Ref_Count": 3,
+        "Hotel_Ref_Count": 3,
+        "Hotel_Count": 3
+      },
+      {
+        "file": "twin_room.jpg",
+        "Room_Ref_Count": 9,
+        "Hotel_Ref_Count": 8,
+        "Hotel_Count": 8
+      },
+      {
+        "file": "villa.jpg",
+        "Room_Ref_Count": 11,
+        "Hotel_Ref_Count": 6,
+        "Hotel_Count": 6
+      }
+    ],
+    "dup_room_alerts_1_to_4": {
+      "affected_room_types": 0,
+      "duplicate_groups": 0,
+      "hotel_ids": [],
+      "room_type_ids": []
+    },
+    "executive_alert_center_dup_alerts_count": 0
+  },
+  "telemetry_summary": {
+    "total_csp_violations": 0,
+    "unexpected_js_runtime_errors": 0,
+    "expected_negative_probe_http_400": 1,
+    "total_broken_visible_images": 0,
+    "expected_negative_probe_details": [
+      {
+        "url": "http://localhost/BookingOne/vnpay-return.php",
+        "status": "EXPECTED_HTTP_400_ON_UNSIGNED_EMPTY_QUERY",
+        "console_entry": "http://localhost/BookingOne/vnpay-return.php - Failed to load resource: the server responded with a status of 400 (Bad Request)",
+        "explanation": "Unsigned bare GET to vnpay-return.php with zero VNPAY params intentionally returns HTTP 400 Bad Request while rendering FA6 Free fa-triangle-exclamation icon (0 fa-shield-exclamation)."
+      }
+    ]
+  },
+  "account_hash_verification": {
+    "user_1066": {
+      "original_sha256": "2cbfb822844cbeff26b1733588e93898a22a08347acf6b30b7908e5badd13004",
+      "post_retest_sha256": "2cbfb822844cbeff26b1733588e93898a22a08347acf6b30b7908e5badd13004",
+      "bit_for_bit_match": true
+    },
+    "user_1065": {
+      "original_sha256": "2cbfb822844cbeff26b1733588e93898a22a08347acf6b30b7908e5badd13004",
+      "post_retest_sha256": "2cbfb822844cbeff26b1733588e93898a22a08347acf6b30b7908e5badd13004",
+      "bit_for_bit_match": true
+    },
+    "user_614": {
+      "original_sha256": "7c3c92af61b390cc8ef164dbe0e425b28b6f1a705d539ae654666b7ace3cbfb0",
+      "post_retest_sha256": "7c3c92af61b390cc8ef164dbe0e425b28b6f1a705d539ae654666b7ace3cbfb0",
+      "bit_for_bit_match": true
+    },
+    "user_613": {
+      "original_sha256": "7c3c92af61b390cc8ef164dbe0e425b28b6f1a705d539ae654666b7ace3cbfb0",
+      "post_retest_sha256": "7c3c92af61b390cc8ef164dbe0e425b28b6f1a705d539ae654666b7ace3cbfb0",
+      "bit_for_bit_match": true
+    }
+  },
+  "db_invariants": {
+    "commercial_verified_images": 0,
+    "loai_phong_image_rights_approved": 0,
+    "loyalty_tiers_active": 0,
+    "khachsan_total": 374,
+    "khachsan_public": 296,
+    "khachsan_public_active": 4,
+    "khachsan_hidden_active_demo": 46,
+    "loai_phong_total": 563,
+    "loai_phong_giuong_total": 696,
+    "phong_total": 0,
+    "booking_427_untouched": {
+      "Trang_Thai_Dat_Phong": "da_xac_nhan",
+      "Ngay_Nhan_Phong": "2026-12-15",
+      "Ngay_Tra_Phong": "2026-12-17"
+    },
+    "room_3_untouched": {
+      "So_Nguoi_Lon_Toi_Da": 3,
+      "So_Tre_Em_Toi_Da": 2,
+      "Tong_Suc_Chua_Toi_Da": 4,
+      "So_Luong_Phong": 4
+    },
+    "commercial_verified_paid_bookings": 0,
+    "commercial_verified_revenue_vnd": 0.0,
+    "all_invariants_intact": true
+  },
+  "summary": {
+    "customer_fixes_passed": "8/8",
+    "admin_defect_ids_passed": "15/15 (covers all 14 distinct Wave 3B admin fixes; OP-01 & SADM-01 verified independently on both portals)",
+    "wave_3b_22_fixes_verdict": "22/22 PASS",
+    "all_passed": true,
+    "unexpected_js_errors": 0,
+    "csp_violations": 0,
+    "broken_visible_images": 0,
+    "screenshots_captured_count": 11,
+    "all_screenshots_exact_viewport": true,
+    "all_screenshots_visually_inspected": true,
+    "all_4_qa_account_hashes_restored_bit_for_bit": true,
+    "all_db_invariants_intact": true
+  },
+  "visual_inspection_signoff": {
+    "inspected_via_read_file": true,
+    "post_fix_retest_pngs_inspected": 11,
+    "before_baseline_pngs_inspected": 8,
+    "pre_wave3b_defect_pngs_compared": 6,
+    "all_rendered_pixels_match_claims": true,
+    "notes": {
+      "retest_01_ai_768.png": "768x1024 exact: 2-column grid cleanly separates radius dropdown and 'Gần vị trí hiện tại (GPS)' button (scrollWidth=clientWidth=341px, 0px overlap/overflow).",
+      "retest_02_ai_4guests_1440.png": "1440x900 exact: Saigon Central Hotel – Family Quad Room displays locked 4:3 image (256x192, 1.333) with crisp unclipped 'Ảnh minh họa loại phòng' caption strip (rgb(71,85,105) on rgb(241,245,249), contrast 6.92:1).",
+      "retest_03_search_4a2r_1440.png": "1440x900 exact: Saigon Central Hotel shows '2 × Phòng Superior Twin · 2 phòng × 2 giường đơn' (858.060 ₫ / 1 đêm · 2 phòng) plus clear non-contradictory blue box 'Gợi ý tổ hợp linh hoạt khác: 1 × Phòng Superior Twin + 1 × Phòng Deluxe Double ... Giá tổ hợp này: 1.479.030 ₫/đêm'; 0 'phòng Phòng'.",
+      "retest_04_landmark_dainam_1440.png": "1440x900 exact: 'Kết quả cho \"Khách sạn gần Đại Nam\" · Khách sạn' renders 8 verified Bình Dương hotels, amber banner 'Khoảng cách đường chim bay — không phải quãng đường đường bộ', 0 visible 'Haversine' jargon.",
+      "retest_05_ha_loai_phong_modal_1440.png": "1440x900 exact: Hotel Admin Create modal displays unclipped 'Nhóm 1 (Chính)' (163px, min-width 152px), 0 raw schema tokens, crisp live customer card preview.",
+      "retest_05b_ha_room3_protection_1440.png": "1440x900 exact: Hotel Admin Edit modal for KS #2 Room #3 (Luxury Suite) displays prominent yellow protection banner citing 1 active future booking & HTTP 409 guard; original capacity (3A/2C/4max/4phys) untouched.",
+      "retest_06_ops_combo_1440.png": "1440x900 exact: Operator Combo Finder shows '129 KS công khai có hạng phòng' pill, yellow no-match bed advisory banner for 'Giường tầng', 1 single-room & 6 two-room combo suggestions.",
+      "retest_07_sadm_kiem_duyet_anh_1440.png": "1440x900 exact: Admin Tổng Governance v2.2 shows 1,772 files, 0 commercial_verified (Guard 1E), 'Độc nhất Ảnh bìa KS (374 KS): 0 trùng (SHA-256: 0 · dHash/pHash <= 6: 0)', '16 tệp hợp lệ'.",
+      "retest_08_sadm_kiem_duyet_anh_390.png": "390x844 exact: Clean mobile stacked cards, 0px horizontal overflow.",
+      "retest_09_sadm_khach_san_bd_1440.png": "1440x900 exact: Selecting Bình Dương in 6-region filter renders 'Danh mục công khai (gồm tham khảo) (20 kết quả)' starting with #385 Becamex Hotel Thủ Dầu Một, 0 hidden demos.",
+      "retest_10_sadm_ks355_390.png": "390x844 exact: Hotel #355 Sunrise Central renders cleanly at mobile width with 0px horizontal overflow and 0 raw schema tokens."
+    }
+  }
+}

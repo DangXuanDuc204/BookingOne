@@ -151,7 +151,7 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
 
     function preserveCategoryAndFilters() {
         var curParams = new URLSearchParams(window.location.search);
-        ['loai_hinh', 'stars', 'min_price', 'max_price', 'min_rating', 'dat_ngay'].forEach(function (key) {
+        ['loai_hinh', 'stars', 'min_price', 'max_price', 'min_rating', 'dat_ngay', 'bed_mode'].forEach(function (key) {
             var existing = form.querySelector('input[name="' + key + '"]');
             if (existing && existing.value !== '') return;
             var val = curParams.get(key);
@@ -159,6 +159,17 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
                 ensureH(key).value = val;
             }
         });
+        if (!form.querySelector('input[name="bed_types[]"]')) {
+            curParams.getAll('bed_types[]').forEach(function (bt) {
+                if (bt) {
+                    var inp = document.createElement('input');
+                    inp.type = 'hidden';
+                    inp.name = 'bed_types[]';
+                    inp.value = bt;
+                    form.appendChild(inp);
+                }
+            });
+        }
     }
 
     var mapInited = false;
@@ -367,7 +378,7 @@ $displayLabel   = ($initSrcStr === 'geolocation' || $initPlaceStr === 'Vị trí
     if (btnClear) {
         btnClear.addEventListener('click', function () {
             preserveCategoryAndFilters();
-            ['dest_lat', 'dest_lng', 'dest_place', 'dest_source', 'destination_type', 'selected_hotel_id', 'near_me', 'radius', 'open_map'].forEach(function (k) {
+            ['dest_lat', 'dest_lng', 'dest_place', 'dest_source', 'destination_type', 'selected_hotel_id', 'landmark_id', 'landmark_slug', 'near_me', 'radius', 'open_map'].forEach(function (k) {
                 var el = form.querySelector('input[name="' + k + '"]');
                 if (el) el.value = '';
             });

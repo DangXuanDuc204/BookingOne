@@ -900,12 +900,14 @@ function resolveCustomerDestination(array $params, bool $useSession = true): arr
         ];
     }
 
-    $hasLatKey = array_key_exists('dest_lat', $params);
-    $hasLngKey = array_key_exists('dest_lng', $params);
-    $rawLat    = $hasLatKey ? trim((string)$params['dest_lat']) : '';
-    $rawLng    = $hasLngKey ? trim((string)$params['dest_lng']) : '';
-    $rawPlace  = isset($params['dest_place']) ? trim((string)$params['dest_place']) : '';
-    $rawSource = isset($params['dest_source']) ? trim((string)$params['dest_source']) : '';
+    $hasLatKey   = array_key_exists('dest_lat', $params);
+    $hasLngKey   = array_key_exists('dest_lng', $params);
+    $rawLat      = $hasLatKey ? trim((string)$params['dest_lat']) : '';
+    $rawLng      = $hasLngKey ? trim((string)$params['dest_lng']) : '';
+    $rawPlace    = isset($params['dest_place']) ? trim((string)$params['dest_place']) : '';
+    $rawSource   = isset($params['dest_source']) ? trim((string)$params['dest_source']) : '';
+    $landmarkId  = isset($params['landmark_id']) && is_numeric($params['landmark_id']) ? max(0, (int)$params['landmark_id']) : 0;
+    $landmarkSlug = isset($params['landmark_slug']) && is_scalar($params['landmark_slug']) ? trim((string)$params['landmark_slug']) : '';
 
     // Nếu trên URL có truyền ít nhất 1 giá trị khác rỗng cho dest_lat hoặc dest_lng
     if ($rawLat !== '' || $rawLng !== '') {
@@ -922,6 +924,8 @@ function resolveCustomerDestination(array $params, bool $useSession = true): arr
                 'dest_lng'        => null,
                 'dest_place'      => $rawPlace,
                 'dest_source'     => $rawSource,
+                'landmark_id'     => $landmarkId,
+                'landmark_slug'   => $landmarkSlug,
                 'error_reason'    => $check['reason'],
                 'error_message'   => 'Tọa độ điểm đến không hợp lệ: ' . $check['message'],
             ];
@@ -940,16 +944,20 @@ function resolveCustomerDestination(array $params, bool $useSession = true): arr
             'dest_lng'        => (float)$check['kinh_do'],
             'dest_place'      => $placeLabel,
             'dest_source'     => $sourceLabel,
+            'landmark_id'     => $landmarkId,
+            'landmark_slug'   => $landmarkSlug,
             'error_reason'    => 'ok',
             'error_message'   => '',
         ];
 
         if ($useSession) {
             $_SESSION['customer_destination'] = [
-                'dest_lat'    => $destData['dest_lat'],
-                'dest_lng'    => $destData['dest_lng'],
-                'dest_place'  => $destData['dest_place'],
-                'dest_source' => $destData['dest_source'],
+                'dest_lat'      => $destData['dest_lat'],
+                'dest_lng'      => $destData['dest_lng'],
+                'dest_place'    => $destData['dest_place'],
+                'dest_source'   => $destData['dest_source'],
+                'landmark_id'   => $destData['landmark_id'],
+                'landmark_slug' => $destData['landmark_slug'],
             ];
         }
 
@@ -970,6 +978,8 @@ function resolveCustomerDestination(array $params, bool $useSession = true): arr
                 'dest_lng'        => (float)$checkSess['kinh_do'],
                 'dest_place'      => (string)($sess['dest_place'] ?? ''),
                 'dest_source'     => (string)($sess['dest_source'] ?? 'session'),
+                'landmark_id'     => (int)($sess['landmark_id'] ?? 0),
+                'landmark_slug'   => (string)($sess['landmark_slug'] ?? ''),
                 'error_reason'    => 'ok',
                 'error_message'   => '',
             ];
@@ -984,6 +994,8 @@ function resolveCustomerDestination(array $params, bool $useSession = true): arr
         'dest_lng'        => null,
         'dest_place'      => '',
         'dest_source'     => '',
+        'landmark_id'     => $landmarkId,
+        'landmark_slug'   => $landmarkSlug,
         'error_reason'    => 'null_allowed',
         'error_message'   => '',
     ];
@@ -1002,6 +1014,12 @@ function appendDestinationParamsToArray(array $queryParams, ?array $destState): 
         }
         if (!empty($destState['dest_source'])) {
             $queryParams['dest_source'] = (string)$destState['dest_source'];
+        }
+        if (!empty($destState['landmark_id'])) {
+            $queryParams['landmark_id'] = (int)$destState['landmark_id'];
+        }
+        if (!empty($destState['landmark_slug'])) {
+            $queryParams['landmark_slug'] = (string)$destState['landmark_slug'];
         }
     }
     return $queryParams;
@@ -1468,14 +1486,14 @@ function attachAndSortHotelsByDistance(
                 $h['Ghi_Chu_Khoang_Cach']       = 'Khoảng cách đường bộ thực tế (Google Routes API)';
             } else {
                 $noRouteReason = (is_array($road) && ($road['reason'] ?? '') === 'no_route')
-                    ? 'Không có tuyến đường bộ — hiển thị khoảng cách đường thẳng'
-                    : 'Khoảng cách đường thẳng (Haversine)';
+                    ? 'Không có tuyến đường bộ — hiển thị khoảng cách đường chim bay (Haversine)'
+                    : 'Khoảng cách đường chim bay (Haversine)';
                 $h['Khoang_Cach_Km']            = $distKm;
                 $h['Khoang_Cach_Duong_Bo_Km']   = null;
                 $h['Khoang_Cach_Duong_Thang_Km']= $distKm;
                 $h['Thoi_Gian_Di_Chuyen_Phut']  = null;
                 $h['Loai_Khoang_Cach']          = 'straight_line';
-                $h['Nhan_Loai_Khoang_Cach']     = 'Khoảng cách đường thẳng';
+                $h['Nhan_Loai_Khoang_Cach']     = 'Khoảng cách đường chim bay (Haversine)';
                 $h['Thu_Hang_Khoang_Cach']      = (int)($vItem['thu_hang_khoang_cach'] ?? 0);
                 $h['Trang_Thai_Khoang_Cach']    = 'valid';
                 $h['Nhan_Khoang_Cach']          = number_format($distKm, $precision, '.', '') . ' km';
@@ -1699,12 +1717,20 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
     $rawRadius   = $criteria['radius_km'] ?? $criteria['radius'] ?? null;
     $radiusVal   = ($rawRadius !== null && $rawRadius !== '' && (float)$rawRadius > 0) ? (float)$rawRadius : null;
 
+    $rawRoomMode = strtolower(trim((string)($criteria['room_mode'] ?? '')));
+    $rawRoomsVal = $criteria['rooms'] ?? null;
+    $isAutoMode  = ($rawRoomMode === 'auto') || ($rawRoomsVal === null || $rawRoomsVal === '' || strtolower((string)$rawRoomsVal) === 'auto');
+    $bedTypesArr = array_values(array_unique(array_filter(array_map('trim', is_array($criteria['bed_types'] ?? null) ? $criteria['bed_types'] : []))));
+    $bedModeVal  = !empty($bedTypesArr) ? (in_array(strtolower((string)($criteria['bed_mode'] ?? 'required')), ['required', 'preferred'], true) ? strtolower((string)$criteria['bed_mode']) : 'required') : null;
+
     $payload = [
         'checkin'             => (string)(($criteria['checkin'] ?? '') ?: date('Y-m-d', strtotime('+1 day'))),
         'checkout'            => (string)(($criteria['checkout'] ?? '') ?: date('Y-m-d', strtotime('+2 days'))),
         'adults'              => max(1, (int)($criteria['adults'] ?? 2)),
         'children'            => max(0, (int)($criteria['children'] ?? 0)),
-        'rooms'               => max(1, min(20, (int)($criteria['rooms'] ?? 1))),
+        'rooms'               => $isAutoMode ? null : max(1, min(20, (int)$rawRoomsVal)),
+        'room_mode'           => $isAutoMode ? 'auto' : 'manual',
+        'rooms_mode'          => $isAutoMode ? 'auto' : 'exact',
         'city'                => trim((string)($criteria['city'] ?? '')) ?: null,
         'property_type'       => $propType !== '' ? $propType : null,
         'budget'              => $budgetVal,
@@ -1714,6 +1740,11 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
         'radius_km'           => $radiusVal,
         'required_amenities'  => $criteria['required_amenities'] ?? [],
         'preferred_amenities' => $criteria['preferred_amenities'] ?? [],
+        'bed_types'           => $bedTypesArr,
+        'bed_preference'      => $bedTypesArr,
+        'bed_mode'            => $bedModeVal,
+        'landmark_id'         => !empty($criteria['landmark_id']) ? (int)$criteria['landmark_id'] : null,
+        'landmark_slug'       => !empty($criteria['landmark_slug']) ? (string)$criteria['landmark_slug'] : null,
         // Yêu cầu toàn bộ kết quả hợp lệ; top_n chỉ giới hạn output API.
         'top_n'               => 1000,
         'mode'                => (string)($criteria['mode'] ?? 'auto'),
@@ -1722,6 +1753,11 @@ function rankHotelsWithHybrid(array $hotels, array $criteria): array
         $payload['bookable_only'] = !empty($criteria['bookable_only']);
     }
     $res = callFlaskRecommendationApi($payload, null, 15);
+    if (!$res['ok'] && $isAutoMode && ($res['error_code'] ?? '') === 'invalid_rooms') {
+        $retryPayload = $payload;
+        $retryPayload['rooms'] = max(1, min(20, (int)ceil($payload['adults'] / 2)));
+        $res = callFlaskRecommendationApi($retryPayload, null, 15);
+    }
     if (!$res['ok']) return ['active' => false, 'hotels' => $hotels, 'scores' => [], 'error' => $res['error_code']];
     $allowed = [];
     foreach ($hotels as $h) $allowed[(int)$h['Ma_Khach_San']] = $h;
@@ -1930,12 +1966,20 @@ function enrichSearchResultsWithFlaskAi(array $hotels, array $criteria, ?callabl
         ? !empty($criteria['strict_budget'])
         : ($maxPriceVal !== null);
 
+    $rawRoomModeE = strtolower(trim((string)($criteria['room_mode'] ?? '')));
+    $rawRoomsValE = $criteria['rooms'] ?? null;
+    $isAutoModeE  = ($rawRoomModeE === 'auto') || ($rawRoomsValE === null || $rawRoomsValE === '' || strtolower((string)$rawRoomsValE) === 'auto');
+    $bedTypesArrE = array_values(array_unique(array_filter(array_map('trim', is_array($criteria['bed_types'] ?? null) ? $criteria['bed_types'] : []))));
+    $bedModeValE  = !empty($bedTypesArrE) ? (in_array(strtolower((string)($criteria['bed_mode'] ?? 'required')), ['required', 'preferred'], true) ? strtolower((string)$criteria['bed_mode']) : 'required') : null;
+
     $payload = [
         'checkin'            => (string)($criteria['checkin'] ?? date('Y-m-d', strtotime('+1 day'))),
         'checkout'           => (string)($criteria['checkout'] ?? date('Y-m-d', strtotime('+2 days'))),
         'adults'             => max(1, (int)($criteria['adults'] ?? 2)),
         'children'           => max(0, (int)($criteria['children'] ?? 0)),
-        'rooms'              => max(1, min(20, (int)($criteria['rooms'] ?? 1))),
+        'rooms'              => $isAutoModeE ? null : max(1, min(20, (int)$rawRoomsValE)),
+        'room_mode'          => $isAutoModeE ? 'auto' : 'manual',
+        'rooms_mode'         => $isAutoModeE ? 'auto' : 'exact',
         'budget'             => $maxPriceVal,
         'strict_budget'      => $strictBudget,
         'property_type'      => $propType !== '' ? $propType : null,
@@ -1944,6 +1988,11 @@ function enrichSearchResultsWithFlaskAi(array $hotels, array $criteria, ?callabl
         'dest_lng'           => isset($criteria['dest_lng']) ? $criteria['dest_lng'] : null,
         'radius_km'          => (!empty($criteria['radius_km']) && (float)$criteria['radius_km'] > 0) ? (float)$criteria['radius_km'] : null,
         'required_amenities' => !empty($criteria['required_amenities']) && is_array($criteria['required_amenities']) ? array_values($criteria['required_amenities']) : [],
+        'bed_types'          => $bedTypesArrE,
+        'bed_preference'     => $bedTypesArrE,
+        'bed_mode'           => $bedModeValE,
+        'landmark_id'        => !empty($criteria['landmark_id']) ? (int)$criteria['landmark_id'] : null,
+        'landmark_slug'      => !empty($criteria['landmark_slug']) ? (string)$criteria['landmark_slug'] : null,
         'bookable_only'      => array_key_exists('bookable_only', $criteria) ? !empty($criteria['bookable_only']) : true,
         'top_n'              => 50,
     ];
@@ -1951,6 +2000,11 @@ function enrichSearchResultsWithFlaskAi(array $hotels, array $criteria, ?callabl
     $apiRes = $flaskCaller !== null
         ? $flaskCaller($payload)
         : callFlaskRecommendationApi($payload, null, 2);
+    if ($flaskCaller === null && is_array($apiRes) && empty($apiRes['ok']) && $isAutoModeE && ($apiRes['error_code'] ?? '') === 'invalid_rooms') {
+        $retryPayloadE = $payload;
+        $retryPayloadE['rooms'] = max(1, min(20, (int)ceil($payload['adults'] / 2)));
+        $apiRes = callFlaskRecommendationApi($retryPayloadE, null, 2);
+    }
 
     $recs = (is_array($apiRes) && !empty($apiRes['ok']) && is_array($apiRes['data']['recommendations'] ?? null))
         ? $apiRes['data']['recommendations']
@@ -2064,6 +2118,11 @@ function resolveDestinationKeywordScope(PDO $db, string $keyword): array
     $rows = $db->query("SELECT Ma_Tinh_Thanh, Ten_Tinh_Thanh, Ma_DVHC FROM TINH_THANH WHERE Trang_Thai='active'")->fetchAll(PDO::FETCH_ASSOC);
     $aliases = [
         'hcm' => 1, 'tp hcm' => 1, 'tphcm' => 1, 'sai gon' => 1, 'saigon' => 1, 'ho chi minh' => 1, 'tp ho chi minh' => 1, 'thanh pho ho chi minh' => 1,
+        'hn' => 2, 'ha noi' => 2, 'hanoi' => 2, 'thu do ha noi' => 2,
+        'dn' => 3, 'da nang' => 3, 'danang' => 3, 'tp da nang' => 3,
+        'dl' => 4, 'da lat' => 4, 'dalat' => 4, 'tp da lat' => 4,
+        'vt' => 6, 'vung tau' => 6, 'vungtau' => 6, 'ba ria vung tau' => 6, 'ho tram' => 6, 'hotram' => 6, 'long hai' => 6, 'xuyen moc' => 6,
+        'bd' => 77, 'binh duong' => 77, 'binhduong' => 77, 'thu dau mot' => 77, 'thudaumot' => 77, 'thuan an' => 77, 'di an' => 77, 'ben cat' => 77, 'tan uyen' => 77,
     ];
     if (isset($aliases[$norm])) {
         foreach ($rows as $r) {
@@ -2281,6 +2340,485 @@ function validateVietnamHotelLocation(float $lat, float $lng, int $maTinhThanh =
         'warning'        => $warning,
         'message'        => $message,
     ];
+}
+
+/**
+ * [BC176] Tải danh sách 41 địa danh du lịch đã xác minh tọa độ OSM/Wikidata từ bảng DIA_DANH_DU_LICH.
+ */
+if (!function_exists('boLoadActiveLandmarks')) {
+    function boLoadActiveLandmarks(PDO $db): array
+    {
+        static $cache = null;
+        if ($cache !== null) {
+            return $cache;
+        }
+        try {
+            $sql = "
+                SELECT d.Ma_Dia_Danh, d.Ma_Code, d.Ma_Tinh_Thanh, d.Ma_DVHC,
+                       d.Ten_Dia_Danh, d.Ten_Tieng_Anh, d.Slug, d.Ten_Khong_Dau,
+                       d.Tu_Khoa_Tim_Kiem, d.Loai_Dia_Danh, d.Khu_Vuc_Du_Lich,
+                       d.Vi_Do, d.Kinh_Do, d.Ban_Kinh_Mac_Dinh_Km, d.Uu_Tien_Hien_Thi,
+                       COALESCE(tt.Ten_Tinh_Thanh, d.Khu_Vuc_Du_Lich) AS Ten_Tinh_Thanh
+                FROM   dia_danh_du_lich d
+                LEFT JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = d.Ma_Tinh_Thanh
+                WHERE  d.Trang_Thai = 'active'
+                ORDER  BY d.Uu_Tien_Hien_Thi ASC, d.Ma_Dia_Danh ASC
+            ";
+            $cache = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (Throwable $e) {
+            $cache = [];
+        }
+        return $cache;
+    }
+}
+
+/**
+ * [BC176] Tra cứu địa danh theo Ma_Dia_Danh hoặc Slug.
+ */
+if (!function_exists('boGetLandmarkByIdOrSlug')) {
+    function boGetLandmarkByIdOrSlug(PDO $db, int $landmarkId = 0, string $slug = ''): ?array
+    {
+        $slugClean = strtolower(trim($slug));
+        if ($landmarkId <= 0 && $slugClean === '') {
+            return null;
+        }
+        foreach (boLoadActiveLandmarks($db) as $lm) {
+            if ($landmarkId > 0 && (int)$lm['Ma_Dia_Danh'] === $landmarkId) {
+                return $lm;
+            }
+            if ($slugClean !== '' && strtolower((string)$lm['Slug']) === $slugClean) {
+                return $lm;
+            }
+        }
+        return null;
+    }
+}
+
+/**
+ * [BC176] Nhận diện truy vấn tự nhiên có nhắc địa danh (có dấu hoặc không dấu),
+ * ví dụ: "Khách sạn gần Đại Nam", "gần chợ Đà Lạt", "gần Bãi Sau Vũng Tàu", "gần biển Mỹ Khê",
+ * "gần Hồ Hoàn Kiếm", "gần Bến Thành".
+ */
+if (!function_exists('boResolveLandmarkFromQuery')) {
+    function boResolveLandmarkFromQuery(PDO $db, string $rawQuery, bool $requireNearPrefixForBroadAreas = false): ?array
+    {
+        $qNorm = normalizeSearchAscii($rawQuery);
+        if ($qNorm === '' || strlen($qNorm) < 3) {
+            return null;
+        }
+
+        // Bóc tiền tố loại hình tùy chọn + từ chỉ sự gần kề
+        $inferredType = '';
+        $hasNearPrefix = false;
+        $stripped = $qNorm;
+        if (preg_match('/^(khach san|resort|homestay|biet thu|villa|can ho|hostel|phong|cho nghi|nha nghi)\s+(.+)$/', $stripped, $mType)) {
+            $typeToken = $mType[1];
+            $rest = trim($mType[2]);
+            $typeMap = [
+                'khach san' => 'Khách sạn',
+                'resort'    => 'Resort',
+                'homestay'  => 'Homestay',
+                'biet thu'  => 'Biệt thự',
+                'villa'     => 'Biệt thự',
+                'can ho'    => 'Căn hộ',
+                'hostel'    => 'Hostel',
+            ];
+            if (isset($typeMap[$typeToken])) {
+                $inferredType = $typeMap[$typeToken];
+            }
+            $stripped = $rest;
+        }
+        if (preg_match('/^(?:o\s+)?(?:gan khu vuc|gan khu|khu vuc|gan|quanh|near|close to)\s+(.+)$/', $stripped, $mNear)) {
+            $hasNearPrefix = true;
+            $stripped = trim($mNear[1]);
+        }
+
+        if ($stripped === '' || strlen($stripped) < 3) {
+            return null;
+        }
+
+        // Không nuốt tên tỉnh/thành thuần túy như "Bình Dương", "Đà Lạt", "Vũng Tàu", "TP.HCM", "Hà Nội", "Đà Nẵng"
+        $pureCityTokens = [
+            'tp hcm', 'tphcm', 'ho chi minh', 'tp ho chi minh', 'sai gon', 'saigon',
+            'ha noi', 'hanoi', 'da nang', 'danang', 'da lat', 'dalat',
+            'vung tau', 'vungtau', 'binh duong', 'binhduong',
+            'nha trang', 'phu quoc', 'hoi an', 'ha long', 'sa pa', 'sapa', 'hue', 'can tho', 'ninh binh',
+        ];
+        if (!$hasNearPrefix && in_array($stripped, $pureCityTokens, true)) {
+            return null;
+        }
+
+        // Các tên quận/thành phố rộng trong Bình Dương khi không có "gần" nên tìm toàn tỉnh/địa chỉ thay vì khóa bán kính địa danh
+        $broadDistrictTokens = ['thu dau mot', 'thuan an', 'di an'];
+        if ($requireNearPrefixForBroadAreas && !$hasNearPrefix && in_array($stripped, $broadDistrictTokens, true)) {
+            return null;
+        }
+
+        $landmarks = boLoadActiveLandmarks($db);
+        if (empty($landmarks)) {
+            return null;
+        }
+
+        $bestMatch = null;
+        $bestScore = 0;
+
+        foreach ($landmarks as $lm) {
+            $candidates = [];
+            $tenAscii = normalizeSearchAscii((string)($lm['Ten_Khong_Dau'] ?: $lm['Ten_Dia_Danh']));
+            if ($tenAscii !== '') $candidates[] = $tenAscii;
+            $slugSpace = str_replace('-', ' ', strtolower((string)$lm['Slug']));
+            if ($slugSpace !== '') $candidates[] = $slugSpace;
+            $kwRaw = (string)($lm['Tu_Khoa_Tim_Kiem'] ?? '');
+            if ($kwRaw !== '') {
+                foreach (explode(',', $kwRaw) as $kwPiece) {
+                    $kp = normalizeSearchAscii($kwPiece);
+                    if ($kp !== '' && strlen($kp) >= 4) {
+                        // Bỏ tiền tố "gan " trong từ khóa nếu có
+                        $kpClean = preg_replace('/^gan\s+/', '', $kp);
+                        if ($kpClean !== '' && strlen($kpClean) >= 4) {
+                            $candidates[] = $kpClean;
+                        }
+                    }
+                }
+            }
+            $candidates = array_values(array_unique($candidates));
+
+            foreach ($candidates as $cand) {
+                // Tránh trùng tên tỉnh thuần
+                if (in_array($cand, $pureCityTokens, true)) {
+                    continue;
+                }
+                $score = 0;
+                if ($stripped === $cand) {
+                    $score = 1000 + strlen($cand);
+                } elseif (strlen($cand) >= 5 && preg_match('/(?:^|\s)' . preg_quote($cand, '/') . '(?:\s|$)/', $stripped)) {
+                    $score = 700 + strlen($cand);
+                } elseif (strlen($stripped) >= 5 && preg_match('/(?:^|\s)' . preg_quote($stripped, '/') . '(?:\s|$)/', $cand)) {
+                    $score = 600 + strlen($stripped);
+                } elseif ($hasNearPrefix && strlen($cand) >= 6 && strpos($stripped, $cand) !== false) {
+                    $score = 500 + strlen($cand);
+                }
+                if ($score > $bestScore) {
+                    $bestScore = $score;
+                    $bestMatch = $lm;
+                }
+            }
+        }
+
+        if ($bestMatch !== null) {
+            $bestMatch['inferred_property_type'] = $inferredType;
+            $bestMatch['had_near_prefix']        = $hasNearPrefix;
+            $bestMatch['matched_core_query']     = $stripped;
+        }
+        return $bestMatch;
+    }
+}
+
+/**
+ * [BC176] Tải cấu hình giường cấu trúc từ LOAI_PHONG_GIUONG + LOAI_GIUONG_CHUAN cho danh sách Ma_Loai_Phong (1 truy vấn bulk).
+ */
+if (!function_exists('boGetRoomBedConfigsBatch')) {
+    function boGetRoomBedConfigsBatch(PDO $conn, array $roomIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $roomIds), static fn($v) => $v > 0)));
+        if (empty($ids)) {
+            return [];
+        }
+        $out = [];
+        try {
+            $ph = implode(',', array_fill(0, count($ids), '?'));
+            $sql = "
+                SELECT lpg.Ma_Loai_Phong, lpg.Nhom_Cau_Hinh, lpg.So_Luong_Giuong,
+                       lpg.Vi_Tri_Phong_Ngu, lpg.Ghi_Chu,
+                       lgc.Ma_Loai_Giuong, lgc.Ma_Code, lgc.Ten_Tieng_Viet, lgc.Ten_Tieng_Anh,
+                       lgc.Kich_Thuoc_Tham_Khao, lgc.Goi_Y_Suc_Chua_Nguoi, lgc.La_Giuong_Phu, lgc.Thu_Tu_Hien_Thi
+                FROM   loai_phong_giuong lpg
+                JOIN   loai_giuong_chuan lgc ON lgc.Ma_Loai_Giuong = lpg.Ma_Loai_Giuong
+                WHERE  lpg.Ma_Loai_Phong IN ($ph)
+                  AND  lpg.So_Luong_Giuong > 0
+                ORDER  BY lpg.Ma_Loai_Phong ASC, lpg.Nhom_Cau_Hinh ASC, lgc.Thu_Tu_Hien_Thi ASC
+            ";
+            $st = $conn->prepare($sql);
+            $st->execute($ids);
+            $rowsByRoom = [];
+            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $rid = (int)$r['Ma_Loai_Phong'];
+                $grp = max(1, (int)$r['Nhom_Cau_Hinh']);
+                $rowsByRoom[$rid][$grp][] = [
+                    'bed_type_id' => (int)$r['Ma_Loai_Giuong'],
+                    'code'        => (string)$r['Ma_Code'],
+                    'label_vi'    => (string)$r['Ten_Tieng_Viet'],
+                    'label_en'    => (string)$r['Ten_Tieng_Anh'],
+                    'size_hint'   => (string)($r['Kich_Thuoc_Tham_Khao'] ?? ''),
+                    'qty'         => (int)$r['So_Luong_Giuong'],
+                    'cap'         => (int)$r['Goi_Y_Suc_Chua_Nguoi'],
+                    'is_extra'    => ((int)$r['La_Giuong_Phu'] === 1),
+                    'location'    => trim((string)($r['Vi_Tri_Phong_Ngu'] ?? '')),
+                ];
+            }
+
+            foreach ($rowsByRoom as $rid => $groups) {
+                ksort($groups);
+                $groupTexts = [];
+                $maxBedsAny = 0;
+                $primaryBeds = 0;
+                $codes = [];
+                $hasTwinGroup = false;
+                $hasDoubleLike = false;
+                $firstGroupIdx = null;
+                foreach ($groups as $gIdx => $items) {
+                    if ($firstGroupIdx === null) {
+                        $firstGroupIdx = $gIdx;
+                    }
+                    $parts = [];
+                    $gBeds = 0;
+                    $gSingles = 0;
+                    foreach ($items as $bi) {
+                        $lblLower = mb_strtolower($bi['label_vi'], 'UTF-8');
+                        // Giữ hoa cho King / Queen / Sofa
+                        $lblNice = str_replace(['giường king', 'giường queen', 'sofa giường'], ['giường King', 'giường Queen', 'sofa giường'], $lblLower);
+                        $parts[] = $bi['qty'] . ' ' . $lblNice;
+                        $gBeds += $bi['qty'];
+                        $codes[$bi['code']] = true;
+                        if ($bi['code'] === 'single') {
+                            $gSingles += $bi['qty'];
+                        }
+                        if (in_array($bi['code'], ['double', 'queen', 'king'], true)) {
+                            $hasDoubleLike = true;
+                        }
+                    }
+                    if ($gSingles >= 2) {
+                        $hasTwinGroup = true;
+                    }
+                    if ($gIdx === $firstGroupIdx) {
+                        $primaryBeds = $gBeds;
+                    }
+                    if ($gBeds > $maxBedsAny) {
+                        $maxBedsAny = $gBeds;
+                    }
+                    $groupTexts[] = implode(' + ', $parts);
+                }
+
+                $out[$rid] = [
+                    'groups'              => $groups,
+                    'primary_items'       => $groups[$firstGroupIdx] ?? [],
+                    'summary_vi'          => implode(' hoặc ', $groupTexts),
+                    'total_beds_primary'  => $primaryBeds,
+                    'max_beds_any_group'  => $maxBedsAny,
+                    'is_flexible'         => (count($groups) > 1),
+                    'bed_codes'           => array_keys($codes),
+                    'has_twin_group'      => $hasTwinGroup,
+                    'has_double_like'     => $hasDoubleLike,
+                ];
+            }
+        } catch (Throwable $e) {
+            return [];
+        }
+        return $out;
+    }
+}
+
+/**
+ * [BC176] Tính bộ thẻ lọc giường & hạng phòng chuẩn (canonical bed tokens) cho 1 dòng LOAI_PHONG.
+ */
+if (!function_exists('boBuildRoomBedTags')) {
+    function boBuildRoomBedTags(array $roomRow, ?array $bedCfg = null): array
+    {
+        $tags = [];
+        $hang = trim((string)($roomRow['Hang_Phong_Chuan'] ?? ''));
+        $maxA = (int)($roomRow['So_Nguoi_Lon_Toi_Da'] ?? 0);
+        $rawC = $roomRow['So_Tre_Em_Toi_Da'] ?? null;
+        $maxC = ($rawC === null || $rawC === '') ? 0 : max(0, (int)$rawC);
+        $totalCap = (isset($roomRow['Tong_Suc_Chua_Toi_Da']) && $roomRow['Tong_Suc_Chua_Toi_Da'] !== null && (int)$roomRow['Tong_Suc_Chua_Toi_Da'] > 0)
+            ? (int)$roomRow['Tong_Suc_Chua_Toi_Da']
+            : ($maxA + $maxC);
+        $bedTextAsc = normalizeSearchAscii((string)($roomRow['Loai_Giuong'] ?? ''));
+        $nameAsc    = normalizeSearchAscii((string)($roomRow['Ten_Loai_Phong'] ?? ''));
+
+        if ($bedCfg !== null && !empty($bedCfg['bed_codes'])) {
+            $codes = $bedCfg['bed_codes'];
+            if (!empty($bedCfg['has_double_like'])) $tags['double'] = true;
+            if (!empty($bedCfg['has_twin_group']))  $tags['twin'] = true;
+            if (in_array('king', $codes, true))     $tags['king'] = true;
+            if (in_array('queen', $codes, true))    $tags['queen'] = true;
+            if (in_array('single', $codes, true))   $tags['single'] = true;
+            if (in_array('bunk', $codes, true))     $tags['bunk'] = true;
+            if (in_array('sofa_bed', $codes, true)) $tags['sofa_bed'] = true;
+            if (in_array('extra_bed', $codes, true)) $tags['extra_bed'] = true;
+            if ((int)($bedCfg['max_beds_any_group'] ?? 0) >= 2) {
+                $tags['multi_bed'] = true;
+            }
+        } else {
+            // Fallback khi loại phòng chưa có dòng trong loai_phong_giuong
+            if (preg_match('/giuong doi|queen|king|giuong lon|double/', $bedTextAsc)) $tags['double'] = true;
+            if (preg_match('/2\s*giuong don|hai giuong don|twin/', $bedTextAsc) || $hang === 'Twin') $tags['twin'] = true;
+            if (strpos($bedTextAsc, 'king') !== false) $tags['king'] = true;
+            if (strpos($bedTextAsc, 'queen') !== false) $tags['queen'] = true;
+            if (strpos($bedTextAsc, 'giuong don') !== false || strpos($bedTextAsc, 'single') !== false) $tags['single'] = true;
+            if (strpos($bedTextAsc, 'giuong tang') !== false || strpos($bedTextAsc, 'bunk') !== false) $tags['bunk'] = true;
+            if (strpos($bedTextAsc, 'sofa') !== false) $tags['sofa_bed'] = true;
+            if (preg_match('/\b[2-9]\s*giuong|\+/', $bedTextAsc)) $tags['multi_bed'] = true;
+        }
+
+        if ($hang === 'Twin') {
+            $tags['twin'] = true;
+        }
+        if (in_array($hang, ['Family Room', 'Family Suite', 'Quadruple', 'Villa', 'Apartment'], true)
+            || $maxA >= 4
+            || ($maxA >= 2 && $maxC >= 2)
+        ) {
+            $tags['family'] = true;
+        }
+        if ($hang === 'Connecting Room' || strpos($nameAsc, 'connecting') !== false || strpos($nameAsc, 'thong nhau') !== false) {
+            $tags['connecting'] = true;
+        }
+        if ((int)($roomRow['Cho_Phep_Giuong_Phu'] ?? 0) === 1) {
+            $tags['extra_bed'] = true;
+        }
+        if ($totalCap >= 5) {
+            $tags['large_group'] = true;
+        }
+
+        return array_keys($tags);
+    }
+}
+
+/**
+ * [BC176] Định dạng chuỗi mô tả giường + sức chứa tiếng Việt sạch, tự nhiên từ LOAI_PHONG_GIUONG.
+ */
+if (!function_exists('boFormatRoomBedSummaryVi')) {
+    function boFormatRoomBedSummaryVi(array $roomRow, ?array $bedCfg = null, bool $includeGuests = false): string
+    {
+        $bedSummary = '';
+        if ($bedCfg !== null && !empty($bedCfg['summary_vi'])) {
+            $bedSummary = (string)$bedCfg['summary_vi'];
+        } elseif (!empty($roomRow['Loai_Giuong'])) {
+            $bedSummary = trim((string)$roomRow['Loai_Giuong']);
+        }
+        if (!$includeGuests) {
+            return $bedSummary;
+        }
+        $maxA = max(1, (int)($roomRow['So_Nguoi_Lon_Toi_Da'] ?? 2));
+        $rawC = $roomRow['So_Tre_Em_Toi_Da'] ?? null;
+        $maxC = ($rawC === null || $rawC === '') ? null : max(0, (int)$rawC);
+        $guestPart = $maxA . ' người lớn';
+        if ($maxC !== null && $maxC > 0) {
+            $guestPart .= ', ' . $maxC . ' trẻ em';
+        }
+        return $bedSummary !== '' ? ($bedSummary . ' · ' . $guestPart) : $guestPart;
+    }
+}
+
+/**
+ * [BC176] Render icon giường theo đúng ngữ nghĩa số lượng & loại giường (KHÔNG gán cứng 1 icon giường đơn cho phòng Twin/Quad/Family!).
+ */
+if (!function_exists('boRenderRoomBedIconsHtml')) {
+    function boRenderRoomBedIconsHtml(array $roomRow, ?array $bedCfg = null): string
+    {
+        $summary = boFormatRoomBedSummaryVi($roomRow, $bedCfg, false);
+        if ($summary === '') {
+            return '';
+        }
+        $icons = [];
+        if ($bedCfg !== null && !empty($bedCfg['primary_items'])) {
+            foreach ($bedCfg['primary_items'] as $bi) {
+                $code = (string)$bi['code'];
+                $qty  = max(1, min(4, (int)$bi['qty']));
+                if ($code === 'king') {
+                    for ($i = 0; $i < $qty; $i++) {
+                        $icons[] = '<span class="bo-bed-glyph bo-bed-glyph--king" title="Giường King"><i class="fa-solid fa-bed" aria-hidden="true"></i><i class="fa-solid fa-crown bo-bed-glyph__sup" aria-hidden="true"></i></span>';
+                    }
+                } elseif ($code === 'bunk') {
+                    for ($i = 0; $i < $qty; $i++) {
+                        $icons[] = '<i class="fa-solid fa-layer-group bo-bed-glyph" title="Giường tầng" aria-hidden="true"></i>';
+                    }
+                } elseif ($code === 'sofa_bed') {
+                    for ($i = 0; $i < $qty; $i++) {
+                        $icons[] = '<i class="fa-solid fa-couch bo-bed-glyph" title="Sofa giường" aria-hidden="true"></i>';
+                    }
+                } elseif ($code === 'single') {
+                    for ($i = 0; $i < $qty; $i++) {
+                        $icons[] = '<i class="fa-solid fa-bed bo-bed-glyph bo-bed-glyph--single" title="Giường đơn" aria-hidden="true"></i>';
+                    }
+                } else {
+                    for ($i = 0; $i < $qty; $i++) {
+                        $icons[] = '<i class="fa-solid fa-bed bo-bed-glyph bo-bed-glyph--double" title="' . e((string)$bi['label_vi']) . '" aria-hidden="true"></i>';
+                    }
+                }
+            }
+        } else {
+            $icons[] = '<i class="fa-solid fa-bed bo-bed-glyph" aria-hidden="true"></i>';
+        }
+        $iconsHtml = '<span class="bo-bed-icons" aria-hidden="true">' . implode('', array_slice($icons, 0, 4)) . '</span>';
+        return '<span class="bo-bed-spec">' . $iconsHtml . '<span>' . e($summary) . '</span></span>';
+    }
+}
+
+/**
+ * [BC176] Tải vai trò hình ảnh (Vai_Tro_Anh) theo lô từ QUAN_TRI_BAN_QUYEN_ANH (1 truy vấn bulk).
+ * Dùng để hiển thị ghi chú minh họa tinh tế bên dưới/cạnh ảnh khi ảnh là shared_room_illustration / illustrative_hotel_cover.
+ */
+if (!function_exists('boGetImageRolesBatch')) {
+    function boGetImageRolesBatch(PDO $conn, array $paths): array
+    {
+        $cleanPaths = [];
+        foreach ($paths as $raw) {
+            $p = ltrim(str_replace('\\', '/', trim((string)$raw)), '/');
+            if ($p === '') continue;
+            $cleanPaths[$p] = true;
+            if (strpos($p, 'assets/') !== 0) {
+                $cleanPaths['assets/images/hotels/' . $p] = true;
+                $cleanPaths['assets/images/rooms/' . $p]  = true;
+            }
+        }
+        if (empty($cleanPaths)) {
+            return [];
+        }
+        $out = [];
+        try {
+            $list = array_keys($cleanPaths);
+            $ph = implode(',', array_fill(0, count($list), '?'));
+            $st = $conn->prepare("
+                SELECT Duong_Dan_Anh, Vai_Tro_Anh, Nhom_Phong_Thu_Vien, Trang_Thai_Ban_Quyen,
+                       Can_Ghi_Nguon_Tac_Gia, Giay_Phep, Ghi_Chu_Tac_Gia
+                FROM   QUAN_TRI_BAN_QUYEN_ANH
+                WHERE  Duong_Dan_Anh IN ($ph)
+            ");
+            $st->execute($list);
+            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $k = ltrim(str_replace('\\', '/', trim((string)$r['Duong_Dan_Anh'])), '/');
+                if ($k !== '') {
+                    $out[$k] = $r;
+                }
+            }
+        } catch (Throwable $e) {
+            return [];
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('boLookupImageRoleNote')) {
+    /**
+     * Trả về nhãn minh họa dịu, trung thực cho khách hàng theo Vai_Tro_Anh ('' nếu là ảnh thực tế).
+     */
+    function boLookupImageRoleNote(?string $rawPath, array $rolesMap): string
+    {
+        $p = ltrim(str_replace('\\', '/', trim((string)$rawPath)), '/');
+        if ($p === '') return '';
+        $row = $rolesMap[$p]
+            ?? $rolesMap['assets/images/hotels/' . $p]
+            ?? $rolesMap['assets/images/rooms/' . $p]
+            ?? null;
+        $role = (string)($row['Vai_Tro_Anh'] ?? '');
+        if ($role === 'shared_room_illustration' || $role === 'shared_bed_illustration' || strpos($p, 'room_library/') !== false) {
+            return 'Ảnh minh họa loại phòng';
+        }
+        if ($role === 'illustrative_hotel_cover' || strpos($p, 'illustrative_covers/') !== false) {
+            return 'Ảnh minh họa chỗ nghỉ';
+        }
+        return '';
+    }
 }
 
 require_once __DIR__ . '/search-demand-functions.php';

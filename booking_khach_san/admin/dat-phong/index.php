@@ -487,7 +487,8 @@ if (!empty($bookings)) {
             $stDpRms = $db->query("
                 SELECT dpp.Ma_Dat_Phong, dpp.Ma_Dat_Phong_Phong, dpp.Ma_Loai_Phong,
                        dpp.So_Luong_Phong, dpp.So_Nguoi_Lon, dpp.So_Tre_Em,
-                       dpp.Gia_Moi_Dem, dpp.Thanh_Tien, lp.Ten_Loai_Phong
+                       dpp.Gia_Moi_Dem, dpp.Thanh_Tien, lp.Ten_Loai_Phong,
+                       lp.Loai_Giuong, lp.Hang_Phong_Chuan
                 FROM DATPHONG_PHONG dpp
                 JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = dpp.Ma_Loai_Phong
                 WHERE dpp.Ma_Dat_Phong IN ({$dpInSql})
@@ -556,6 +557,38 @@ if (!empty($bookings)) {
         }
     }
 }
+
+// [BC176 Section XXII] Batch-load structured bed configurations (`loai_phong_giuong`) for all booking room lines
+$dpRoomBedConfigsMap = [];
+$_allDpRoomTypeIds   = [];
+foreach ($dpRoomsMap as $_rmList) {
+    foreach ($_rmList as $_rmItem) {
+        if (!empty($_rmItem['Ma_Loai_Phong'])) {
+            $_allDpRoomTypeIds[] = (int)$_rmItem['Ma_Loai_Phong'];
+        }
+    }
+}
+if (!empty($detailData['rooms'])) {
+    foreach ($detailData['rooms'] as $_dRm) {
+        if (!empty($_dRm['Ma_Loai_Phong'])) {
+            $_allDpRoomTypeIds[] = (int)$_dRm['Ma_Loai_Phong'];
+        }
+    }
+}
+if (!empty($_allDpRoomTypeIds) && function_exists('boGetRoomTypeBedConfigs')) {
+    $dpRoomBedConfigsMap = boGetRoomTypeBedConfigs($db, $_allDpRoomTypeIds);
+}
+$dpFormatRoomBedSummary = static function (array $rm) use ($dpRoomBedConfigsMap): string {
+    $rid = (int)($rm['Ma_Loai_Phong'] ?? 0);
+    $beds = $dpRoomBedConfigsMap[$rid] ?? [];
+    if (!empty($beds) && function_exists('boFormatBedConfigRowsVi')) {
+        $s = boFormatBedConfigRowsVi($beds);
+        if ($s !== '') {
+            return $s;
+        }
+    }
+    return trim((string)($rm['Loai_Giuong'] ?? ''));
+};
 
 // [BC174 WR-POST-006] Hàng đợi yêu cầu đổi ngày lưu trú (YEU_CAU_DOI_NGAY) & chính sách chế độ đổi ngày theo khách sạn
 $pendingDateChangeRequests = [];
@@ -1325,13 +1358,21 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
                     foreach ($detRoomsList as $rm):
                         $rmQty = max(1, (int)($rm['So_Luong_Phong'] ?? 1));
                         $detTotalRoomsCnt += $rmQty;
+                        $rmBedStr = $dpFormatRoomBedSummary($rm);
                     ?>
-                    <div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dashed #e2e8f0">
-                        <span>• <strong><?= e($rm['Ten_Loai_Phong']) ?></strong> × <?= $rmQty ?> phòng
-                            <?php if (isset($rm['So_Nguoi_Lon'])): ?>
-                                <span style="color:#64748b;font-size:11.3px">(<?= (int)$rm['So_Nguoi_Lon'] ?> NL<?= (int)($rm['So_Tre_Em'] ?? 0) > 0 ? (', ' . (int)$rm['So_Tre_Em'] . ' TE') : '' ?>)</span>
+                    <div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed #e2e8f0">
+                        <div>
+                            <span>• <strong><?= e($rm['Ten_Loai_Phong']) ?></strong> × <?= $rmQty ?> phòng
+                                <?php if (isset($rm['So_Nguoi_Lon'])): ?>
+                                    <span style="color:#64748b;font-size:11.3px">(<?= (int)$rm['So_Nguoi_Lon'] ?> NL<?= (int)($rm['So_Tre_Em'] ?? 0) > 0 ? (', ' . (int)$rm['So_Tre_Em'] . ' TE') : '' ?>)</span>
+                                <?php endif; ?>
+                            </span>
+                            <?php if ($rmBedStr !== ''): ?>
+                                <div style="font-size:11.2px;color:#0369a1;margin-left:10px">
+                                    <i class="fa-solid fa-bed" style="font-size:10px"></i> Giường/phòng: <?= e($rmBedStr) ?>
+                                </div>
                             <?php endif; ?>
-                        </span>
+                        </div>
                         <?php if (isset($rm['Thanh_Tien'])): ?>
                         <strong style="white-space:nowrap"><?= $fmtMoney((float)$rm['Thanh_Tien']) ?></strong>
                         <?php endif; ?>
@@ -1783,11 +1824,18 @@ $curViewQuerySuffix = '&data_scope=' . urlencode($dataScope) . ($rawHotelId > 0 
                                         }
                                     ?>
                                     <div style="font-size:11.6px;color:#475569;margin-top:1px">
-                                        <?php foreach ($rowRoomLines as $_rlIdx => $_rl): ?>
-                                            <span><?= $_rlIdx > 0 ? ' · ' : '' ?><?= e((string)$_rl['Ten_Loai_Phong']) ?> ×<?= max(1, (int)($_rl['So_Luong_Phong'] ?? 1)) ?></span>
+                                        <?php foreach ($rowRoomLines as $_rlIdx => $_rl):
+                                            $_rlBed = $dpFormatRoomBedSummary($_rl);
+                                        ?>
+                                            <div>
+                                                <?= e((string)$_rl['Ten_Loai_Phong']) ?> ×<?= max(1, (int)($_rl['So_Luong_Phong'] ?? 1)) ?>
+                                                <?php if ($_rlBed !== ''): ?>
+                                                    <span style="color:#0369a1;font-size:10.8px">· <i class="fa-solid fa-bed" style="font-size:9.5px"></i> <?= e($_rlBed) ?></span>
+                                                <?php endif; ?>
+                                            </div>
                                         <?php endforeach; ?>
                                         <?php if (count($rowRoomLines) > 1): ?>
-                                            <span class="ha-badge ha-badge--blue" style="font-size:9.8px;padding:1px 5px;margin-left:3px">Đa phòng · <?= $rowTotalRmQty ?>P</span>
+                                            <span class="ha-badge ha-badge--blue" style="font-size:9.8px;padding:1px 5px;margin-top:2px">Đa phòng · <?= $rowTotalRmQty ?>P</span>
                                         <?php endif; ?>
                                     </div>
                                     <?php else: ?>

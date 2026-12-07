@@ -262,6 +262,8 @@ if (!function_exists('boNormalizeAiPropertyType')) {
             'can ho dich vu'      => 'Căn hộ',
             'serviced apartment'  => 'Căn hộ',
             'condotel'            => 'Căn hộ',
+            'hostel'              => 'Hostel',
+            'nha nghi tap the'    => 'Hostel',
         ];
         return $aliases[$norm] ?? $trimmed;
     }
@@ -328,6 +330,12 @@ if (!function_exists('boFormatAiPublicReasons')) {
         $rawList = [];
         if (is_array($item['public_reasons'] ?? null) && !empty($item['public_reasons'])) {
             $rawList = $item['public_reasons'];
+        } elseif (is_array($item['ly_do_de_xuat'] ?? null) && !empty($item['ly_do_de_xuat'])) {
+            $rawList = $item['ly_do_de_xuat'];
+        } elseif (!empty($item['explanation_vi'])) {
+            $rawList = is_array($item['explanation_vi'])
+                ? $item['explanation_vi']
+                : (preg_split('/\s*(?:·|;)\s*/u', (string)$item['explanation_vi']) ?: []);
         } elseif (!empty($item['reason'])) {
             $rawStr = (string)preg_replace('/\s*Điểm\s+Hybrid\s*=.*$/iu', '', (string)$item['reason']);
             $rawList = preg_split('/\s*(?:·|;)\s*/u', $rawStr) ?: [];
@@ -382,7 +390,43 @@ if (!function_exists('boBuildAiRelaxationUrl')) {
             } elseif ($k === 'strict_budget') {
                 $params['strict_budget'] = !empty($v) ? '1' : '0';
             } elseif ($k === 'rooms') {
-                $params['rooms'] = max(1, min(20, (int)$v));
+                if ($v === null || $v === '' || strtolower((string)$v) === 'auto') {
+                    unset($params['rooms']);
+                    $params['room_mode'] = 'auto';
+                } else {
+                    $params['rooms'] = max(1, min(20, (int)$v));
+                    $params['room_mode'] = 'manual';
+                }
+            } elseif ($k === 'room_mode' || $k === 'rooms_mode') {
+                $rm = strtolower(trim((string)$v));
+                if ($rm === 'auto') {
+                    $params['room_mode'] = 'auto';
+                    unset($params['rooms']);
+                } else {
+                    $params['room_mode'] = 'manual';
+                }
+            } elseif ($k === 'bed_types' || $k === 'bed_preference') {
+                if (empty($v)) {
+                    unset($params['bed_types'], $params['bed_type'], $params['bed_mode']);
+                } else {
+                    $params['bed_types'] = is_array($v) ? array_values($v) : [(string)$v];
+                    unset($params['bed_type']);
+                }
+            } elseif ($k === 'bed_mode') {
+                if ($v === null || $v === '') {
+                    unset($params['bed_mode']);
+                } else {
+                    $bm = strtolower(trim((string)$v));
+                    if (in_array($bm, ['required', 'preferred'], true)) {
+                        $params['bed_mode'] = $bm;
+                    }
+                }
+            } elseif ($k === 'landmark_id' || $k === 'landmark_slug') {
+                if ($v === null || $v === '' || $v === 0) {
+                    unset($params['landmark_id'], $params['landmark_slug'], $params['dest_lat'], $params['dest_lng'], $params['dest_place'], $params['dest_source']);
+                } else {
+                    $params[$k] = (string)$v;
+                }
             } elseif ($k === 'radius_km') {
                 if ($v === null || $v === '' || (float)$v <= 0) {
                     unset($params['radius_km'], $params['radius']);

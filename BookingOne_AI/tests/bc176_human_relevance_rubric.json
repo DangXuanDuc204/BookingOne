@@ -1,0 +1,461 @@
+{
+  "schema_version": "bc176_human_rubric_v1",
+  "authored_date": "2026-12-07",
+  "authoring_protocol": "Independent human-authored OTA domain relevance rubric written from explicit hospitality rules (room/bed suitability, guest-to-capacity fit, strict budget compliance, verified Haversine proximity bands, property-type purity, and zero-fallback honesty) BEFORE executing any recommender algorithm. Grades are NEVER derived from Hybrid/Cosine score outputs.",
+  "academic_honesty_note": "Precision@K, NDCG@K, and MRR computed against this rubric measure alignment with human OTA domain rules on the live MariaDB catalog (not production click/booking logs). They are reported separately from unit-test pass rates and paired with 100% objective hard-constraint violation rates and live GIA_PHONG price parity checks.",
+  "relevance_scale": {
+    "0": "Invalid / Irrelevant (violates hard constraint, wrong bed/property/radius, NULL child-cap risk, or hidden demo leak)",
+    "1": "Acceptable (satisfies all hard constraints but noticeably oversized, higher price tier, or farther distance band)",
+    "2": "Good (satisfies all hard constraints with solid fit, flexible bed match, or mid proximity band)",
+    "3": "Ideal (exact hospitality fit: right room/bed type, right capacity without excessive waste, closest proximity band)"
+  },
+  "scenarios": [
+    {
+      "id": "S01",
+      "name": "Solo traveler (1A / 1R, TP. Hồ Chí Minh)",
+      "category": "single_room_occupancy",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "For 1 solo traveler in HCM, a dedicated Solo Single (#605) or compact economical Twin (#1) is Ideal (3); standard 2A Deluxe (#2) is Good (2); oversized 3A/4A Triple, Suite, or Family rooms (#606, #3, #607, #608) are Acceptable (1).",
+      "request_params": {
+        "adults": 1,
+        "children": 0,
+        "rooms": 1,
+        "city": "TP. Hồ Chí Minh",
+        "mode": "bookable",
+        "top_n": 10
+      },
+      "relevance_by_key": {
+        "lp:605": 3,
+        "lp:1": 3,
+        "lp:2": 2,
+        "lp:606": 1,
+        "lp:3": 1,
+        "lp:607": 1,
+        "lp:608": 1
+      },
+      "default_valid_grade": 1
+    },
+    {
+      "id": "S02",
+      "name": "Couple wanting Double/King bed (2A / 1R, bed_mode=required)",
+      "category": "bed_hard_constraint",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "For a couple requiring a double/king bed, dedicated 2A Double/King rooms (#2, #4, #5) are Ideal (3); 3A King Suites (#3, #6) are Good (2); oversized 3A-5A Triple/Family/Quad rooms that include a double/king bed (#606, #607, #608, #609, #610) are Acceptable (1). Twin-only (#1) and Solo (#605) are Invalid (0).",
+      "request_params": {
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "bed_types": ["double"],
+        "bed_mode": "required",
+        "bookable_only": true,
+        "top_n": 15
+      },
+      "relevance_by_key": {
+        "lp:2": 3,
+        "lp:4": 3,
+        "lp:5": 3,
+        "lp:3": 2,
+        "lp:6": 2,
+        "lp:606": 1,
+        "lp:607": 1,
+        "lp:608": 1,
+        "lp:609": 1,
+        "lp:610": 1
+      },
+      "default_valid_grade": 0
+    },
+    {
+      "id": "S03",
+      "name": "2 friends wanting Twin beds (2A / 1R, bed_mode=required)",
+      "category": "bed_hard_constraint",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "For 2 friends explicitly requiring Twin (2 separate single beds), primary-config Superior Twin (#1) is Ideal (3); flexible Double-or-Twin Deluxe (#2, option group 2) is Good (2); oversized 4A Executive Family Suite with 2 singles + King (#608) is Acceptable (1). Double-only rooms (#3, #4, #5, #6, #607, #609, #610) are Invalid (0).",
+      "request_params": {
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "bed_types": ["twin"],
+        "bed_mode": "required",
+        "bookable_only": true,
+        "top_n": 15
+      },
+      "relevance_by_key": {
+        "lp:1": 3,
+        "lp:2": 2,
+        "lp:608": 1
+      },
+      "default_valid_grade": 0
+    },
+    {
+      "id": "S04",
+      "name": "Family 2A + 2C in 1 room (family bed_mode=required)",
+      "category": "family_occupancy_and_null_child_guard",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "For a family of 2 adults + 2 children in 1 room, dedicated Family Room / Family Suite rooms with max_children>=2 and total_cap>=4 (#607, #608, #609, #610) are Ideal (3); 3A/2C/4T King+Sofa Suites (#3, #6) are Good (2). Any room with max_children<2 or NULL child cap is Invalid (0).",
+      "request_params": {
+        "adults": 2,
+        "children": 2,
+        "rooms": 1,
+        "bed_types": ["family"],
+        "bed_mode": "required",
+        "bookable_only": true,
+        "top_n": 15
+      },
+      "relevance_by_key": {
+        "lp:607": 3,
+        "lp:608": 3,
+        "lp:609": 3,
+        "lp:610": 3,
+        "lp:3": 2,
+        "lp:6": 2
+      },
+      "default_valid_grade": 0
+    },
+    {
+      "id": "S05",
+      "name": "4A / 1R CRITICAL single-room quad/family capacity guard",
+      "category": "single_room_capacity_guard",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "For 4 adults in 1 room, ONLY rooms with max_adults>=4 and total_cap>=4 are valid. Full adult-bed quad/family suites (#607 2 Double, #608 King+2 Single, #610 2-BR Suite) are Ideal (3); #609 (King+Bunk) is Good (2). Every 1A/2A/3A room (#1..#6, #605, #606) MUST be excluded (0).",
+      "request_params": {
+        "adults": 4,
+        "children": 0,
+        "rooms": 1,
+        "bookable_only": true,
+        "top_n": 15
+      },
+      "relevance_by_key": {
+        "lp:607": 3,
+        "lp:608": 3,
+        "lp:610": 3,
+        "lp:609": 2
+      },
+      "default_valid_grade": 0
+    },
+    {
+      "id": "S06",
+      "name": "4A / 2R Double rooms (TP. Hồ Chí Minh, double required)",
+      "category": "multi_room_combo_and_bed",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "For 4 adults requesting 2 Double rooms in HCM, homogeneous 2x Deluxe Double (2:2) is Ideal (3); practical mixed Double combos (2:1+606:1, 3:2, 2:1+607:1) are Good (2); oversized Family/Suite 2-room combos (606:2, 607:2, 3:1+608:1, 608:2) are Acceptable (1). Any combo containing Twin-only #1 or Solo #605 is Invalid (0).",
+      "request_params": {
+        "adults": 4,
+        "children": 0,
+        "rooms": 2,
+        "city": "TP. Hồ Chí Minh",
+        "bed_types": ["double"],
+        "bed_mode": "required",
+        "bookable_only": true,
+        "top_n": 10
+      },
+      "relevance_by_key": {
+        "combo:2=2": 3,
+        "combo:2=1,606=1": 2,
+        "combo:3=2": 2,
+        "combo:2=1,607=1": 2,
+        "combo:606=2": 1,
+        "combo:607=2": 1,
+        "combo:3=1,608=1": 1,
+        "combo:608=2": 1
+      },
+      "default_valid_grade": 1
+    },
+    {
+      "id": "S07",
+      "name": "4 friends wanting separate beds (4A / 2R Twin required)",
+      "category": "multi_room_combo_and_bed",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "For 4 friends explicitly requiring separate beds (Twin) across 2 rooms, 2x Superior Twin (1:2 = 4 single beds primary config) is Ideal (3); 1x Superior Twin + 1x flexible Deluxe Double/Twin (1:1,2:1) is Good (2); 2x flexible Deluxe (2:2) or oversized 2x Executive Family Suite (608:2) are Acceptable (1). Non-Twin combos are Invalid (0).",
+      "request_params": {
+        "adults": 4,
+        "children": 0,
+        "rooms": 2,
+        "bed_types": ["twin"],
+        "bed_mode": "required",
+        "bookable_only": true,
+        "top_n": 10
+      },
+      "relevance_by_key": {
+        "combo:1=2": 3,
+        "combo:1=1,2=1": 2,
+        "combo:2=2": 1,
+        "combo:608=2": 1
+      },
+      "default_valid_grade": 0
+    },
+    {
+      "id": "S08",
+      "name": "6 guests multi-room (6A / 3R bookable + 4A+2C/2R guest allocation check)",
+      "category": "multi_room_medium_group",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "For 6 adults across 3 rooms, well-proportioned 2A-per-room combos (3x#1, 3x#2, 2x#1+1x#2, 1x#1+2x#2, 3x#4, 3x#5) are Ideal (3); combos mixing 1 Triple/Suite room (e.g. 2x#1+1x#606, 2x#4+1x#609, 2x#5+1x#6, 3x#3) are Good (2); heavily oversized 3x Family/Suite combos (3x#607, 3x#608, 3x#610) are Acceptable (1).",
+      "request_params": {
+        "adults": 6,
+        "children": 0,
+        "rooms": 3,
+        "bookable_only": true,
+        "top_n": 10
+      },
+      "relevance_by_key": {
+        "combo:1=3": 3,
+        "combo:2=3": 3,
+        "combo:1=2,2=1": 3,
+        "combo:1=1,2=2": 3,
+        "combo:4=3": 3,
+        "combo:5=3": 3,
+        "combo:1=2,606=1": 2,
+        "combo:1=1,2=1,606=1": 2,
+        "combo:2=2,606=1": 2,
+        "combo:4=2,609=1": 2,
+        "combo:5=2,6=1": 2,
+        "combo:3=3": 2,
+        "combo:3=2,608=1": 2,
+        "combo:1=2,605=1": 1,
+        "combo:2=2,605=1": 1,
+        "combo:607=3": 1,
+        "combo:608=3": 1,
+        "combo:610=3": 1
+      },
+      "default_valid_grade": 2
+    },
+    {
+      "id": "S09",
+      "name": "Business traveler (1A / 1R HCM, cong_tac, King preferred)",
+      "category": "business_and_soft_bed_preference",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "For a solo business traveler in HCM preferring a King bed (soft preference) with Wi-Fi: central business rooms with King bed (#3 Luxury Suite) or dedicated Solo/Deluxe business rooms (#605, #2) are Ideal (3); compact central Twin (#1) and Triple (#606) are Good (2); oversized 4A Family rooms (#607, #608) are Acceptable (1). Non-King rooms MUST NOT be dropped.",
+      "request_params": {
+        "adults": 1,
+        "children": 0,
+        "rooms": 1,
+        "city": "TP. Hồ Chí Minh",
+        "trip_type": "cong_tac",
+        "preferred_amenities": ["Wifi miễn phí", "Bàn làm việc"],
+        "bed_types": ["king"],
+        "bed_mode": "preferred",
+        "bookable_only": true,
+        "top_n": 10
+      },
+      "relevance_by_key": {
+        "lp:3": 3,
+        "lp:2": 3,
+        "lp:605": 3,
+        "lp:1": 2,
+        "lp:606": 2,
+        "lp:608": 1,
+        "lp:607": 1
+      },
+      "default_valid_grade": 1
+    },
+    {
+      "id": "S10",
+      "name": "Strict budget cutoff (4A / 2R HCM, budget=900,000 VND/room/night)",
+      "category": "strict_budget_hard_filter",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "Under a strict 900,000 VND/room/night cap for 4A/2R in HCM, ONLY combos with avg_per_room_night_vnd <= 900,000 are valid: 2x Superior Twin (1:2 = 429,030d/room) and heterogeneous 1x Superior Twin + 1x Deluxe Double (1:1,2:1 = 739,515d/room) are Ideal (3). Every combo exceeding 900,000 VND/room/night is Invalid (0).",
+      "request_params": {
+        "adults": 4,
+        "children": 0,
+        "rooms": 2,
+        "city": "TP. Hồ Chí Minh",
+        "budget": 900000,
+        "strict_budget": true,
+        "bookable_only": true,
+        "top_n": 10
+      },
+      "relevance_by_key": {
+        "combo:1=2": 3,
+        "combo:1=1,2=1": 3
+      },
+      "default_valid_grade": 0
+    },
+    {
+      "id": "S11",
+      "name": "Near tourist landmark (Chợ Bến Thành bookable + 6-region landmark resolution)",
+      "category": "landmark_proximity_haversine",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "For 2A/1R searching 'gần Chợ Bến Thành' within 3 km (bookable): KS#1 Saigon Central Hotel (0.51 km verified Haversine) rooms sized for 2A (#1, #2) are Ideal (3), larger KS#1 rooms (#606, #607) are Good (2); KS#2 Saigon Luxury Palace (1.99 km) rooms (#3, #608) are Good/Acceptable (2/1). Hotels > 3 km or estimated coords are Invalid (0).",
+      "request_params": {
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "landmark_query": "gần Chợ Bến Thành",
+        "radius_km": 3.0,
+        "bookable_only": true,
+        "top_n": 10
+      },
+      "relevance_by_key": {
+        "lp:1": 3,
+        "lp:2": 3,
+        "lp:606": 2,
+        "lp:607": 2,
+        "lp:3": 2,
+        "lp:608": 1
+      },
+      "default_valid_grade": 0
+    },
+    {
+      "id": "S12",
+      "name": "Family room Đà Lạt (2A + 2C, auto room solver near Chợ Đà Lạt, NULL child guard)",
+      "category": "family_dalat_auto_combo_and_null_guard",
+      "mode": "reference",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "In Đà Lạt near Chợ Đà Lạt (<=5 km) for 2A+2C: Ana Mandara (#298) has So_Tre_Em_Toi_Da IS NULL so MUST be excluded (0). No single room fits 2 children, so rooms_mode=auto discovers valid 2-room family combos: KS#250 Mường Thanh Holiday Đà Lạt (0.31 km from Chợ Đà Lạt) = Ideal (3); KS#148 Dalat Palace Heritage (0.74 km) = Good (2); KS#182 Biệt thự Hằng Nga (1.20 km) = Acceptable (1).",
+      "request_params": {
+        "adults": 2,
+        "children": 2,
+        "rooms": null,
+        "rooms_mode": "auto",
+        "landmark_query": "gần chợ Đà Lạt",
+        "radius_km": 5.0,
+        "mode": "reference",
+        "top_n": 10
+      },
+      "relevance_by_hotel_id": {
+        "250": 3,
+        "148": 2,
+        "182": 1,
+        "298": 0
+      },
+      "default_valid_grade": 0
+    },
+    {
+      "id": "S13",
+      "name": "Resort Đà Nẵng (strict property type separation, zero Hotel/demo leaks)",
+      "category": "property_type_hard_filter",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "For 2A/1R requesting Resort in Đà Nẵng (bookable): ONLY KS#4 Danang Beach Resort is valid. Ocean Deluxe (#5, 2A King, 1.6M) is Ideal (3); Beach Suite (#6, 3A King+Sofa, 3.2M) is Good (2); Two-Bedroom Beach Family Suite (#610, 5A, 4.2M) is Acceptable (1). Any non-Resort hotel or hidden demo is Invalid (0).",
+      "request_params": {
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "city": "Đà Nẵng",
+        "property_type": "Resort",
+        "bookable_only": true,
+        "top_n": 10
+      },
+      "relevance_by_key": {
+        "lp:5": 3,
+        "lp:6": 2,
+        "lp:610": 1
+      },
+      "default_valid_grade": 0
+    },
+    {
+      "id": "S14",
+      "name": "Hotel near Đại Nam (Bình Dương, verified OSM <=10km, excludes Căn hộ #392)",
+      "category": "landmark_6region_binh_duong",
+      "mode": "reference",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "For 'Khách sạn gần Đại Nam' (property_type=Khách sạn, radius_km=10.0, reference): verified OSM hotels <6.5 km (#395 5.93km, #397 6.15km, #386 6.17km, #388 6.32km, #390 6.34km) are Ideal (3); 6.5-8.0 km (#396, #394, #387) are Good (2); 8.0-10.0 km (#385, #389, #391, #393) are Acceptable (1). Căn hộ #392, >10km, or estimated-coord hotels are Invalid (0).",
+      "request_params": {
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "landmark_query": "Khách sạn gần Đại Nam",
+        "property_type": "Khách sạn",
+        "radius_km": 10.0,
+        "mode": "reference",
+        "top_n": 15
+      },
+      "relevance_by_hotel_id": {
+        "395": 3,
+        "397": 3,
+        "386": 3,
+        "388": 3,
+        "390": 3,
+        "396": 2,
+        "394": 2,
+        "387": 2,
+        "385": 1,
+        "389": 1,
+        "391": 1,
+        "393": 1,
+        "392": 0
+      },
+      "default_valid_grade": 0
+    },
+    {
+      "id": "S15",
+      "name": "Sold out / no stock & #96 late-checkout 2-way combo switch",
+      "category": "inventory_and_late_checkout_96",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "Part A (sold-out fixture): 0 stock MUST yield [] with 0 silent fallback. Part B (#96 combo switch on KS#1: LP#1 raw=2 minus 1 #96 -> eff=1, LP#2 eff=2, 4A/2R): MUST block 2x#1 (0) and surface heterogeneous 1x#1+1x#2 (Ideal=3, best value) and 2x#2 (Good=2). Part C (live DB 2026-12-17 8A/4R): blocks homogeneous 4x#3, caps LP#3 qty<=3.",
+      "request_params": {
+        "adults": 4,
+        "children": 0,
+        "rooms": 2,
+        "mode": "bookable",
+        "top_n": 10
+      },
+      "relevance_by_key": {
+        "combo:1=1,2=1": 3,
+        "combo:2=2": 2
+      },
+      "default_valid_grade": 0
+    },
+    {
+      "id": "S16",
+      "name": "No matching bed (4A / 1R connecting required -> honest zero-match + counterfactuals)",
+      "category": "zero_match_bed_honesty",
+      "mode": "bookable",
+      "is_zero_match_expected": true,
+      "domain_grading_rationale": "Zero bookable single rooms have connecting doors. System MUST return empty recommendations ([]) with silent_fallback_applied=False, failed_constraints citing bed_type, and verified counterfactual relaxation pills that yield >=4 real rooms when applied.",
+      "request_params": {
+        "adults": 4,
+        "children": 0,
+        "rooms": 1,
+        "bed_types": ["connecting"],
+        "bed_mode": "required",
+        "bookable_only": true,
+        "top_n": 10
+      },
+      "relevance_by_key": {},
+      "default_valid_grade": 0
+    },
+    {
+      "id": "S17",
+      "name": "Price/stock drift after recommendation + soft bed_mode=preferred & determinism",
+      "category": "drift_soft_bed_and_stability",
+      "mode": "bookable",
+      "is_zero_match_expected": false,
+      "domain_grading_rationale": "Part A (drift): after LP#1 sells out & LP#2 drifts from 1.05M -> 1.8M (> 1.2M strict budget), re-query MUST return available=False on LP#1 and [] on 4A/2R strict budget 1.2M. Part B (soft king preferred, 2A/1R nationwide bookable): 2A King room (#5) is Ideal (3); King Suites/Family (#3, #6, #608, #609, #610) are Good (2); non-King valid 2A rooms (#1, #2, #4, #606, #607) are Acceptable (1) and MUST NOT be dropped.",
+      "request_params": {
+        "adults": 2,
+        "children": 0,
+        "rooms": 1,
+        "bed_types": ["king"],
+        "bed_mode": "preferred",
+        "bookable_only": true,
+        "top_n": 15
+      },
+      "relevance_by_key": {
+        "lp:5": 3,
+        "lp:3": 2,
+        "lp:6": 2,
+        "lp:608": 2,
+        "lp:609": 2,
+        "lp:610": 2,
+        "lp:2": 1,
+        "lp:4": 1,
+        "lp:1": 1,
+        "lp:606": 1,
+        "lp:607": 1
+      },
+      "default_valid_grade": 0
+    }
+  ]
+}

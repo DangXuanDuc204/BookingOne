@@ -146,8 +146,11 @@ if (empty($stayGuestsPayload) && $contactName !== '') {
 }
 
 $specialReq       = trim((string)($_POST['special_request'] ?? ''));
-// Chặn khách tự chèn thẻ hệ thống [LOYALTY_REDEEM:...] từ phía client
-$specialReq       = trim((string)preg_replace('/\s*\|\s*\[LOYALTY_REDEEM:[^\]]*\]|\[LOYALTY_REDEEM:[^\]]*\]/i', '', $specialReq));
+// Chặn khách tự chèn thẻ hệ thống [LOYALTY_REDEEM:...], [GIƯỜNG PHỤ], [CẤU HÌNH GIƯỜNG] từ phía client
+$specialReq       = trim((string)preg_replace('/\s*\|\s*\[(?:LOYALTY_REDEEM:[^\]]*|GIƯỜNG PHỤ|CẤU HÌNH GIƯỜNG)\]|\[(?:LOYALTY_REDEEM:[^\]]*|GIƯỜNG PHỤ|CẤU HÌNH GIƯỜNG)\]/iu', '', $specialReq));
+$rawExtraBed      = isset($_POST['extra_bed']) && is_array($_POST['extra_bed']) ? $_POST['extra_bed'] : [];
+$rawExtraBedQty   = isset($_POST['extra_bed_qty']) && is_array($_POST['extra_bed_qty']) ? $_POST['extra_bed_qty'] : [];
+$rawBedPrefs      = isset($_POST['bed_pref']) && is_array($_POST['bed_pref']) ? $_POST['bed_pref'] : [];
 $useLoyaltyPoints = isset($_POST['use_loyalty_points']) && (string)$_POST['use_loyalty_points'] === '1';
 $agreeTerms       = isset($_POST['agree_terms']);
 $paymentMethod  = trim((string)($_POST['payment_method']  ?? 'pay_at_hotel'));
@@ -196,18 +199,31 @@ if (!empty($errors)) {
     $redirectWithError(implode('|', $errors));
 }
 
-// ── [WR-BOOK-002] Kiểm định sức chứa & tính lại giá nhiều đêm cho TẤT CẢ loại phòng từ live MariaDB GIA_PHONG + thuế thật DOITAC ──
+// ── [WR-BOOK-002 + BC176] Kiểm định sức chứa (NL, TE, tổng), giường phụ (opt-in tại server) & tính lại giá nhiều đêm từ live MariaDB GIA_PHONG + thuế thật DOITAC ──
 $soNgay    = (int)$stayDateValidation['nights'];
-$multiEval = boValidateAndPriceMultiRoomItems($db, $hotelId, $roomItems, $checkin, $checkout, $guests, $children);
-if (empty($multiEval['capacity_ok']) || empty($multiEval['pricing_ok'])) {
-    $redirectWithError((string)($multiEval['message'] ?? 'Thông tin phòng hoặc bảng giá không hợp lệ.'));
+$multiEval = boValidateAndPriceMultiRoomItems($db, $hotelId, $roomItems, $checkin, $checkout, $guests, $children, $rawExtraBed, $rawExtraBedQty);
+if (empty($multiEval['capacity_ok']) || empty($multiEval['extra_bed_ok']) || empty($multiEval['pricing_ok'])) {
+    $redirectWithError((string)($multiEval['message'] ?? 'Thông tin phòng, sức chứa hoặc bảng giá không hợp lệ.'));
 }
-$roomLines = (array)$multiEval['lines'];
-$rooms     = (int)$multiEval['total_rooms'];
-$roomId    = (int)($roomLines[0]['ma_loai_phong'] ?? $roomId);
-$tienPhong = (float)$multiEval['room_subtotal'];
-$taxFeePct = (float)$multiEval['tax_fee_pct'];
-$thuePhi   = (float)$multiEval['tax_fee_amount'];
+$roomLines     = (array)$multiEval['lines'];
+$rooms         = (int)$multiEval['total_rooms'];
+$roomId        = (int)($roomLines[0]['ma_loai_phong'] ?? $roomId);
+$tienPhong     = (float)$multiEval['room_subtotal'];
+$tienGiuongPhu = round(max(0.0, (float)($multiEval['extra_bed_subtotal'] ?? 0.0)), 2);
+$tamTinhLuuTru = round($tienPhong + $tienGiuongPhu, 2);
+$taxFeePct     = (float)$multiEval['tax_fee_pct'];
+$thuePhi       = (float)$multiEval['tax_fee_amount'];
+
+// [BC176] Xác thực lựa chọn cấu hình giường linh hoạt & ghi chú giường phụ hoàn toàn từ dữ liệu server
+$bedPrefEval = boParseAndValidateBedPreferences($roomLines, $rawBedPrefs);
+$bedPrefNote = trim((string)($bedPrefEval['note_summary'] ?? ''));
+if ($bedPrefNote !== '') {
+    $specialReq = ($specialReq !== '') ? ($specialReq . ' | ' . $bedPrefNote) : $bedPrefNote;
+}
+$extraBedNote = trim((string)($multiEval['extra_bed_note'] ?? ''));
+if ($extraBedNote !== '') {
+    $specialReq = ($specialReq !== '') ? ($specialReq . ' | ' . $extraBedNote) : $extraBedNote;
+}
 
 // ── Kiểm tra dịch vụ đi kèm tại backend cho 1 hoặc nhiều loại phòng (không tin giá client) ──
 $selectedServiceIds = isset($_POST['selected_services']) && is_array($_POST['selected_services'])
@@ -243,7 +259,7 @@ if (!$hasExplicitLateCheckout && !empty($validatedServices) && function_exists('
     }
 }
 
-$tongTien = $tienPhong + $tienDichVu + $thuePhi;
+$tongTien = round($tamTinhLuuTru + $tienDichVu + $thuePhi, 2);
 
 // ── Xác định trạng thái ban đầu (chỉ dùng VNPAY Sandbox 2.1.0 hoặc trả tại KS khi không yêu cầu cọc) ──
 // Lưu ý: Không tự đánh dấu đã đặt cọc / đã thanh toán khi chưa có IPN VNPAY xác thực hợp lệ.
@@ -443,7 +459,7 @@ try {
     }
 
     // Bước 4: Kiểm tra & tiêu thụ mã giảm giá thủ công (hoặc khuyến mãi tự động WR-BOOK-007) trong transaction (FOR UPDATE chống race condition)
-    $couponRes = boValidateCouponExtended($db, $couponCode, $hotelId, $tienPhong, $tienDichVu, $thuePhi, $checkin, true);
+    $couponRes = boValidateCouponExtended($db, $couponCode, $hotelId, $tamTinhLuuTru, $tienDichVu, $thuePhi, $checkin, true);
     if (empty($couponRes['ok'])) {
         $db->rollBack();
         $redirectWithError((string)($couponRes['message'] ?? 'Mã giảm giá không hợp lệ.'));
@@ -452,7 +468,7 @@ try {
     $maGiamGiaId   = null;
     $maCodeGiamGia = null;
     $soTienGiam    = 0.0;
-    $grossBeforeAllDiscounts = round(max(0.0, $tienPhong + $tienDichVu + $thuePhi), 2);
+    $grossBeforeAllDiscounts = round(max(0.0, $tamTinhLuuTru + $tienDichVu + $thuePhi), 2);
     if (!empty($couponRes['applied'])) {
         $maGiamGiaId   = (int)$couponRes['coupon_id'];
         $maCodeGiamGia = (string)$couponRes['code'];
@@ -607,7 +623,7 @@ try {
         ':checkin'        => $checkin,
         ':checkout'       => $checkout,
         ':so_dem'         => $soNgay,
-        ':tam_tinh'       => $tienPhong,
+        ':tam_tinh'       => $tamTinhLuuTru,
         ':mgg_id'         => $maGiamGiaId,
         ':mgg_code'       => $maCodeGiamGia,
         ':so_tien_giam'   => $soTienGiam,
@@ -907,7 +923,7 @@ try {
     include 'includes/navbar.php';
     echo '<div style="min-height:60vh;display:flex;align-items:center;justify-content:center;background:#f6f8fb">';
     echo '<div style="background:#fff;padding:40px;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.1);max-width:480px;text-align:center">';
-    echo '<i class="fa-solid fa-circle-exclamation" style="font-size:40px;color:#ef4444;margin-bottom:16px;display:block"></i>';
+    echo '<i class="fa-solid fa-circle-exclamation" style="font-size:40px;color:#B91C1C;margin-bottom:16px;display:block"></i>';
     echo '<h2 style="margin-bottom:8px">Đặt phòng thất bại</h2>';
     echo '<p style="color:#64748b;margin-bottom:20px">Đã xảy ra lỗi khi lưu đặt phòng. Vui lòng thử lại.</p>';
     echo '<button type="button" class="btn btn-primary" data-action="history-back" data-fallback-url="' . e(BASE_URL . 'khach-san.php') . '"><i class="fa-solid fa-arrow-left"></i> Quay lại</button>';

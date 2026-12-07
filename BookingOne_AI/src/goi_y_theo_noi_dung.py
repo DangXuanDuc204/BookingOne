@@ -58,6 +58,21 @@ def get_business_today_ymd() -> str:
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
 
+from src.bo_giai_to_hop_phong import (
+    BED_FILTER_LABELS_VI,
+    HAVERSINE_DISTANCE_LABEL_VI,
+    SOLVER_NAME_VI,
+    build_checkout_query_string,
+    build_room_bed_profile,
+    compute_room_capacity,
+    evaluate_combo_bed_match,
+    evaluate_single_room_bed_match,
+    normalize_bed_mode,
+    normalize_bed_tokens,
+    resolve_landmark,
+    select_diverse_hotel_combos,
+    solve_hotel_room_combinations,
+)
 from src.tinh_khoang_cach import kiem_tra_toa_do, tinh_khoang_cach_haversine
 
 _DB_ENV_SOURCE: str = "process_env"
@@ -258,6 +273,7 @@ CANONICAL_PROPERTY_TYPES: Tuple[str, ...] = (
     "Homestay",
     "Biệt thự",
     "Căn hộ",
+    "Hostel",
 )
 
 _PROPERTY_TYPE_ALIASES: Dict[str, Optional[str]] = {
@@ -286,6 +302,8 @@ _PROPERTY_TYPE_ALIASES: Dict[str, Optional[str]] = {
     "can ho dich vu": "Căn hộ",
     "serviced apartment": "Căn hộ",
     "condotel": "Căn hộ",
+    "hostel": "Hostel",
+    "nha nghi": "Hostel",
 }
 
 
@@ -618,6 +636,7 @@ def _fetch_bookingone_catalog_from_mysql(
             lp.Ma_Loai_Phong,
             lp.Ma_Khach_San,
             lp.Ten_Loai_Phong,
+            __LP_BC176_EXPR__
             lp.Dien_Tich_M2,
             lp.So_Nguoi_Lon_Toi_Da,
             lp.So_Tre_Em_Toi_Da,
@@ -626,6 +645,7 @@ def _fetch_bookingone_catalog_from_mysql(
             lp.Trang_Thai AS LP_Trang_Thai,
             k.Ten_Khach_San,
             k.Ma_Tinh_Thanh,
+            __KS_BC176_EXPR__
             tt.Ten_Tinh_Thanh,
             k.Loai_Hinh,
             k.So_Sao,
@@ -733,6 +753,63 @@ def _fetch_bookingone_catalog_from_mysql(
           AND  (COALESCE(k.An_Danh_Muc_Chinh, 0) = 1 OR COALESCE(gp.Nguon_Cap_Nhat, 'legacy_seed') <> 'legacy_seed')
         ORDER  BY gp.Ma_Loai_Phong ASC, gp.Ngay_Ap_Dung ASC
     """
+    sql_bed_types = """
+        SELECT Ma_Loai_Giuong, Ma_Code, Ten_Tieng_Viet, Ten_Tieng_Anh,
+               Kich_Thuoc_Tham_Khao, Goi_Y_Suc_Chua_Nguoi, La_Giuong_Phu, Thu_Tu_Hien_Thi
+        FROM   loai_giuong_chuan
+        WHERE  Trang_Thai = 'active'
+        ORDER  BY Thu_Tu_Hien_Thi ASC, Ma_Loai_Giuong ASC
+    """
+    sql_room_beds = """
+        SELECT lpg.Ma_Cau_Hinh_Giuong, lpg.Ma_Loai_Phong, lpg.Nhom_Cau_Hinh,
+               lpg.Ma_Loai_Giuong, lpg.So_Luong_Giuong, lpg.Vi_Tri_Phong_Ngu, lpg.Ghi_Chu,
+               lgc.Ma_Code, lgc.Ten_Tieng_Viet
+        FROM   loai_phong_giuong lpg
+        JOIN   loai_giuong_chuan lgc ON lgc.Ma_Loai_Giuong = lpg.Ma_Loai_Giuong
+        ORDER  BY lpg.Ma_Loai_Phong ASC, lpg.Nhom_Cau_Hinh ASC, lgc.Thu_Tu_Hien_Thi ASC
+    """
+    sql_landmarks = """
+        SELECT d.Ma_Dia_Danh, d.Ma_Code, d.Ma_Tinh_Thanh, d.Ma_DVHC,
+               d.Ten_Dia_Danh, d.Ten_Tieng_Anh, d.Slug, d.Ten_Khong_Dau,
+               d.Tu_Khoa_Tim_Kiem, d.Loai_Dia_Danh, d.Khu_Vuc_Du_Lich,
+               tt.Ten_Tinh_Thanh, d.Vi_Do, d.Kinh_Do, d.Ban_Kinh_Mac_Dinh_Km,
+               d.Nguon_Du_Lieu, d.Osm_Ref, d.Wikidata_Qid, d.Uu_Tien_Hien_Thi, d.Trang_Thai
+        FROM   dia_danh_du_lich d
+        LEFT JOIN TINH_THANH tt ON tt.Ma_Tinh_Thanh = d.Ma_Tinh_Thanh
+        WHERE  d.Trang_Thai = 'active'
+        ORDER  BY d.Uu_Tien_Hien_Thi ASC, d.Ma_Dia_Danh ASC
+    """
+    sql_room_images = """
+        SELECT alp.Ma_Loai_Phong, alp.Duong_Dan_Anh, __IMG_ROLE_EXPR__
+        FROM   ANH_LOAI_PHONG alp
+        __IMG_JOIN_EXPR__
+        ORDER  BY alp.Ma_Loai_Phong ASC, alp.La_Anh_Chinh DESC, alp.Thu_Tu_Hien_Thi ASC, alp.Ma_Anh ASC
+    """
+    sql_directory_ref_hotels = """
+        SELECT k.Ma_Khach_San, k.Ten_Khach_San, k.Ma_Tinh_Thanh, __KS_BC176_EXPR__
+               tt.Ten_Tinh_Thanh, k.Dia_Chi, k.Loai_Hinh, k.So_Sao,
+               k.Diem_Danh_Gia, k.So_Luong_Danh_Gia, k.Vi_Do, k.Kinh_Do,
+               __GEO_ACC_EXPR__
+               k.Trang_Thai AS KS_Trang_Thai,
+               COALESCE(k.An_Danh_Muc_Chinh, 0) AS An_Danh_Muc_Chinh,
+               (
+                   SELECT aks.Duong_Dan_Anh
+                   FROM   ANH_KHACHSAN aks
+                   WHERE  aks.Ma_Khach_San = k.Ma_Khach_San
+                   ORDER  BY aks.La_Anh_Chinh DESC, aks.Thu_Tu_Hien_Thi ASC, aks.Ma_Anh ASC
+                   LIMIT  1
+               ) AS Cover_Image_Url
+        FROM   KHACHSAN k
+        JOIN   TINH_THANH tt ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
+        WHERE  COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+          AND  k.Trang_Thai = 'reference'
+          AND  NOT EXISTS (
+              SELECT 1 FROM LOAI_PHONG lp
+              WHERE  lp.Ma_Khach_San = k.Ma_Khach_San
+                AND  lp.Trang_Thai = 'active'
+          )
+        ORDER  BY k.Ma_Khach_San ASC
+    """
 
     thang_diem_expr_present = """
             (
@@ -771,15 +848,49 @@ def _fetch_bookingone_catalog_from_mysql(
         SELECT COUNT(*) AS cnt
         FROM   INFORMATION_SCHEMA.COLUMNS
         WHERE  TABLE_SCHEMA = DATABASE()
-          AND  TABLE_NAME = 'DANHGIA'
-          AND  COLUMN_NAME = 'Thang_Diem'
+          AND  LOWER(TABLE_NAME) = 'danhgia'
+          AND  LOWER(COLUMN_NAME) = 'thang_diem'
     """
     sql_check_geo_cols = """
         SELECT COUNT(*) AS cnt
         FROM   INFORMATION_SCHEMA.COLUMNS
         WHERE  TABLE_SCHEMA = DATABASE()
-          AND  TABLE_NAME = 'KHACHSAN'
-          AND  COLUMN_NAME IN ('Toa_Do_Uoc_Luong', 'Muc_Do_Chinh_Xac_Toa_Do')
+          AND  LOWER(TABLE_NAME) = 'khachsan'
+          AND  LOWER(COLUMN_NAME) IN ('toa_do_uoc_luong', 'muc_do_chinh_xac_toa_do')
+    """
+    sql_check_lp_bc176 = """
+        SELECT LOWER(COLUMN_NAME) AS col_name
+        FROM   INFORMATION_SCHEMA.COLUMNS
+        WHERE  TABLE_SCHEMA = DATABASE()
+          AND  LOWER(TABLE_NAME) = 'loai_phong'
+          AND  LOWER(COLUMN_NAME) IN (
+              'hang_phong_chuan', 'tong_suc_chua_toi_da', 'chinh_sach_tuoi_tre_em',
+              'cho_phep_giuong_phu', 'phi_giuong_phu', 'cau_hinh_giuong_linh_hoat',
+              'nguon_xac_minh_du_lieu', 'trang_thai_mo_ban', 'co_phong_thong_nhau'
+          )
+    """
+    sql_check_ks_khu_vuc = """
+        SELECT COUNT(*) AS cnt
+        FROM   INFORMATION_SCHEMA.COLUMNS
+        WHERE  TABLE_SCHEMA = DATABASE()
+          AND  LOWER(TABLE_NAME) = 'khachsan'
+          AND  LOWER(COLUMN_NAME) = 'khu_vuc_du_lich'
+    """
+    sql_check_bc176_tables = """
+        SELECT LOWER(TABLE_NAME) AS tbl_name
+        FROM   INFORMATION_SCHEMA.TABLES
+        WHERE  TABLE_SCHEMA = DATABASE()
+          AND  LOWER(TABLE_NAME) IN (
+              'loai_giuong_chuan', 'loai_phong_giuong', 'dia_danh_du_lich',
+              'anh_loai_phong', 'quan_tri_ban_quyen_anh'
+          )
+    """
+    sql_check_vai_tro_anh = """
+        SELECT COUNT(*) AS cnt
+        FROM   INFORMATION_SCHEMA.COLUMNS
+        WHERE  TABLE_SCHEMA = DATABASE()
+          AND  LOWER(TABLE_NAME) = 'quan_tri_ban_quyen_anh'
+          AND  LOWER(COLUMN_NAME) = 'vai_tro_anh'
     """
     geo_acc_expr_present = """
             COALESCE(k.Toa_Do_Uoc_Luong, 0) AS Toa_Do_Uoc_Luong,
@@ -789,6 +900,20 @@ def _fetch_bookingone_catalog_from_mysql(
             0 AS Toa_Do_Uoc_Luong,
             'chua_xac_minh' AS Muc_Do_Chinh_Xac_Toa_Do,
     """
+
+    def _build_lp_bc176_expr(present_cols: Set[str]) -> str:
+        parts = [
+            "lp.Hang_Phong_Chuan," if "hang_phong_chuan" in present_cols else "NULL AS Hang_Phong_Chuan,",
+            "lp.Tong_Suc_Chua_Toi_Da," if "tong_suc_chua_toi_da" in present_cols else "NULL AS Tong_Suc_Chua_Toi_Da,",
+            "lp.Chinh_Sach_Tuoi_Tre_Em," if "chinh_sach_tuoi_tre_em" in present_cols else "NULL AS Chinh_Sach_Tuoi_Tre_Em,",
+            "COALESCE(lp.Cho_Phep_Giuong_Phu, 0) AS Cho_Phep_Giuong_Phu," if "cho_phep_giuong_phu" in present_cols else "0 AS Cho_Phep_Giuong_Phu,",
+            "lp.Phi_Giuong_Phu," if "phi_giuong_phu" in present_cols else "NULL AS Phi_Giuong_Phu,",
+            "COALESCE(lp.Cau_Hinh_Giuong_Linh_Hoat, 0) AS Cau_Hinh_Giuong_Linh_Hoat," if "cau_hinh_giuong_linh_hoat" in present_cols else "0 AS Cau_Hinh_Giuong_Linh_Hoat,",
+            "lp.Nguon_Xac_Minh_Du_Lieu," if "nguon_xac_minh_du_lieu" in present_cols else "NULL AS Nguon_Xac_Minh_Du_Lieu,",
+            "lp.Trang_Thai_Mo_Ban," if "trang_thai_mo_ban" in present_cols else "NULL AS Trang_Thai_Mo_Ban,",
+            "COALESCE(lp.Co_Phong_Thong_Nhau, 0) AS Co_Phong_Thong_Nhau," if "co_phong_thong_nhau" in present_cols else "0 AS Co_Phong_Thong_Nhau,",
+        ]
+        return "\n            ".join(parts)
 
     try:
         import pymysql  # type: ignore
@@ -822,10 +947,26 @@ def _fetch_bookingone_catalog_from_mysql(
                 has_thang_diem = int((cur.fetchone() or {}).get("cnt") or 0) > 0
                 cur.execute(sql_check_geo_cols)
                 has_geo_cols = int((cur.fetchone() or {}).get("cnt") or 0) >= 2
+                cur.execute(sql_check_lp_bc176)
+                lp_bc176_cols = {str(r["col_name"]).lower() for r in cur.fetchall() if r.get("col_name")}
+                cur.execute(sql_check_ks_khu_vuc)
+                has_ks_khu_vuc = int((cur.fetchone() or {}).get("cnt") or 0) > 0
+                cur.execute(sql_check_bc176_tables)
+                bc176_tables = {str(r["tbl_name"]).lower() for r in cur.fetchall() if r.get("tbl_name")}
+                has_vai_tro_anh = False
+                if "quan_tri_ban_quyen_anh" in bc176_tables:
+                    cur.execute(sql_check_vai_tro_anh)
+                    has_vai_tro_anh = int((cur.fetchone() or {}).get("cnt") or 0) > 0
+
+                lp_expr = _build_lp_bc176_expr(lp_bc176_cols)
+                ks_expr = "k.Khu_Vuc_Du_Lich," if has_ks_khu_vuc else "NULL AS Khu_Vuc_Du_Lich,"
+                geo_expr = geo_acc_expr_present if has_geo_cols else geo_acc_expr_fallback
                 sql_rooms_exec = (
                     sql_rooms
+                    .replace("__LP_BC176_EXPR__", lp_expr)
+                    .replace("__KS_BC176_EXPR__", ks_expr)
                     .replace("__THANG_DIEM_EXPR__", thang_diem_expr_present if has_thang_diem else thang_diem_expr_fallback)
-                    .replace("__GEO_ACC_EXPR__", geo_acc_expr_present if has_geo_cols else geo_acc_expr_fallback)
+                    .replace("__GEO_ACC_EXPR__", geo_expr)
                 )
                 cur.execute(sql_rooms_exec)
                 rooms = list(cur.fetchall())
@@ -841,6 +982,45 @@ def _fetch_bookingone_catalog_from_mysql(
                 room_prices = list(cur.fetchall())
                 cur.execute(SQL_ACTIVE_LATE_CHECKOUT_BOOKINGS)
                 active_late_checkout = list(cur.fetchall())
+
+                bed_types: List[Dict[str, Any]] = []
+                room_beds: List[Dict[str, Any]] = []
+                landmarks: List[Dict[str, Any]] = []
+                room_images: List[Dict[str, Any]] = []
+                directory_ref_hotels: List[Dict[str, Any]] = []
+
+                if "loai_giuong_chuan" in bc176_tables:
+                    cur.execute(sql_bed_types)
+                    bed_types = list(cur.fetchall())
+                if "loai_giuong_chuan" in bc176_tables and "loai_phong_giuong" in bc176_tables:
+                    cur.execute(sql_room_beds)
+                    room_beds = list(cur.fetchall())
+                if "dia_danh_du_lich" in bc176_tables:
+                    cur.execute(sql_landmarks)
+                    landmarks = list(cur.fetchall())
+                if "anh_loai_phong" in bc176_tables:
+                    sql_img_exec = (
+                        sql_room_images
+                        .replace(
+                            "__IMG_ROLE_EXPR__",
+                            "q.Vai_Tro_Anh" if has_vai_tro_anh else "NULL AS Vai_Tro_Anh",
+                        )
+                        .replace(
+                            "__IMG_JOIN_EXPR__",
+                            "LEFT JOIN QUAN_TRI_BAN_QUYEN_ANH q ON q.Duong_Dan_Anh = alp.Duong_Dan_Anh"
+                            if has_vai_tro_anh
+                            else "",
+                        )
+                    )
+                    cur.execute(sql_img_exec)
+                    room_images = list(cur.fetchall())
+                sql_dir_exec = (
+                    sql_directory_ref_hotels
+                    .replace("__KS_BC176_EXPR__", ks_expr)
+                    .replace("__GEO_ACC_EXPR__", geo_expr)
+                )
+                cur.execute(sql_dir_exec)
+                directory_ref_hotels = list(cur.fetchall())
         return {
             "source_type": "mysql",
             "database_name": live_db_name,
@@ -850,6 +1030,8 @@ def _fetch_bookingone_catalog_from_mysql(
             "mysql_utc": mysql_utc,
             "has_danhgia_thang_diem": has_thang_diem,
             "has_khachsan_geo_accuracy": has_geo_cols,
+            "has_bc176_bed_schema": ("loai_giuong_chuan" in bc176_tables and "loai_phong_giuong" in bc176_tables),
+            "has_bc176_landmarks": ("dia_danh_du_lich" in bc176_tables),
             "rooms": rooms,
             "amenities": amenities,
             "hotel_amenities": hotel_am,
@@ -857,14 +1039,22 @@ def _fetch_bookingone_catalog_from_mysql(
             "inventory": inventory,
             "room_prices": room_prices,
             "active_late_checkout_bookings": active_late_checkout,
+            "bed_types": bed_types,
+            "room_beds": room_beds,
+            "landmarks": landmarks,
+            "room_images": room_images,
+            "directory_reference_hotels": directory_ref_hotels,
         }
     except ImportError:
         pass
 
-    sql_rooms_with_td_geo = " ".join(sql_rooms.replace("__THANG_DIEM_EXPR__", thang_diem_expr_present).replace("__GEO_ACC_EXPR__", geo_acc_expr_present).split())
-    sql_rooms_no_td_geo = " ".join(sql_rooms.replace("__THANG_DIEM_EXPR__", thang_diem_expr_fallback).replace("__GEO_ACC_EXPR__", geo_acc_expr_present).split())
-    sql_rooms_with_td_nogeo = " ".join(sql_rooms.replace("__THANG_DIEM_EXPR__", thang_diem_expr_present).replace("__GEO_ACC_EXPR__", geo_acc_expr_fallback).split())
-    sql_rooms_no_td_nogeo = " ".join(sql_rooms.replace("__THANG_DIEM_EXPR__", thang_diem_expr_fallback).replace("__GEO_ACC_EXPR__", geo_acc_expr_fallback).split())
+    lp_fallback_expr = _build_lp_bc176_expr(set())
+    ks_fallback_expr = "NULL AS Khu_Vuc_Du_Lich,"
+    sql_rooms_base = sql_rooms.replace("__LP_BC176_EXPR__", lp_fallback_expr).replace("__KS_BC176_EXPR__", ks_fallback_expr)
+    sql_rooms_with_td_geo = " ".join(sql_rooms_base.replace("__THANG_DIEM_EXPR__", thang_diem_expr_present).replace("__GEO_ACC_EXPR__", geo_acc_expr_present).split())
+    sql_rooms_no_td_geo = " ".join(sql_rooms_base.replace("__THANG_DIEM_EXPR__", thang_diem_expr_fallback).replace("__GEO_ACC_EXPR__", geo_acc_expr_present).split())
+    sql_rooms_with_td_nogeo = " ".join(sql_rooms_base.replace("__THANG_DIEM_EXPR__", thang_diem_expr_present).replace("__GEO_ACC_EXPR__", geo_acc_expr_fallback).split())
+    sql_rooms_no_td_nogeo = " ".join(sql_rooms_base.replace("__THANG_DIEM_EXPR__", thang_diem_expr_fallback).replace("__GEO_ACC_EXPR__", geo_acc_expr_fallback).split())
     php_bin = DEFAULT_PHP_CLI if os.path.exists(DEFAULT_PHP_CLI) else "php"
     php_script = (
         "$dbPass = getenv('AI_DB_PASS'); "
@@ -1124,6 +1314,68 @@ class ContentBasedRoomRecommender:
                 "gia_thuc_te": round(actual, 2),
             }
 
+        # Chỉ mục bảng giường chuẩn (loai_giuong_chuan) & giường từng loại phòng (loai_phong_giuong) [BC176]
+        self.bed_catalog_by_id: Dict[int, Dict[str, Any]] = {}
+        for bt in self.catalog_data.get("bed_types", []):
+            bt_id = _to_int_or_none(bt.get("Ma_Loai_Giuong"))
+            if bt_id is not None:
+                self.bed_catalog_by_id[bt_id] = dict(bt)
+
+        self.room_beds_by_lp: Dict[int, List[Dict[str, Any]]] = {}
+        for rb in self.catalog_data.get("room_beds", []):
+            lp_id = _to_int_or_none(rb.get("Ma_Loai_Phong"))
+            if lp_id is not None:
+                self.room_beds_by_lp.setdefault(lp_id, []).append(dict(rb))
+
+        # Chỉ mục ảnh chính theo loại phòng (ANH_LOAI_PHONG + QUAN_TRI_BAN_QUYEN_ANH.Vai_Tro_Anh)
+        self.room_images_by_lp: Dict[int, Dict[str, Optional[str]]] = {}
+        for img in self.catalog_data.get("room_images", []):
+            lp_id = _to_int_or_none(img.get("Ma_Loai_Phong"))
+            url = str(img.get("Duong_Dan_Anh") or "").strip()
+            if lp_id is not None and url and lp_id not in self.room_images_by_lp:
+                self.room_images_by_lp[lp_id] = {
+                    "image_url": url,
+                    "image_role": str(img.get("Vai_Tro_Anh") or "").strip() or None,
+                }
+
+        # Danh mục địa danh du lịch xác minh (dia_danh_du_lich) [BC176]
+        self.landmarks: List[Dict[str, Any]] = [
+            dict(lm) for lm in self.catalog_data.get("landmarks", [])
+            if isinstance(lm, dict)
+        ]
+
+        # Cơ sở lưu trú tham khảo danh mục OSM xác minh chưa có LOAI_PHONG (167 KS mới BC176, 0 phòng giả)
+        self.directory_reference_hotels: List[Dict[str, Any]] = []
+        for dh in self.catalog_data.get("directory_reference_hotels", []):
+            ks_id = _to_int_or_none(dh.get("Ma_Khach_San"))
+            if ks_id is None:
+                continue
+            dh_norm = dict(dh)
+            dh_norm["_ma_khach_san"] = ks_id
+            dh_norm["_ma_loai_phong"] = None
+            dh_norm["_loai_hinh_raw"] = str(dh.get("Loai_Hinh") or "Khách sạn").strip() or "Khách sạn"
+            dh_norm["_loai_hinh"] = normalize_property_type(dh.get("Loai_Hinh")) or "Khách sạn"
+            dh_norm["_so_sao"] = _to_float_or_none(dh.get("So_Sao"))
+            dh_norm["_diem_danh_gia"] = _to_float_or_none(dh.get("Diem_Danh_Gia"))
+            dh_norm["_catalog_review_count"] = _to_int_or_none(dh.get("So_Luong_Danh_Gia")) or 0
+            dh_norm["_verified_review_count"] = 0
+            dh_norm["_verified_review_avg_5"] = None
+            dh_norm["_verified_review_max_score"] = None
+            dh_norm["_verified_review_scale"] = None
+            dh_norm["_verified_review_norm_avg"] = None
+            dh_norm["_toa_do_uoc_luong"] = bool(int(dh.get("Toa_Do_Uoc_Luong") or 0))
+            dh_norm["_muc_do_chinh_xac_toa_do"] = str(
+                dh.get("Muc_Do_Chinh_Xac_Toa_Do")
+                or ("tinh_thanh" if dh_norm["_toa_do_uoc_luong"] else "chua_xac_minh")
+            ).strip()
+            dh_norm["_khu_vuc_du_lich"] = str(dh.get("Khu_Vuc_Du_Lich") or "").strip() or None
+            dh_norm["_hotel_amenity_ids"] = set(hotel_am_map.get(ks_id, set()))
+            dh_norm["_room_amenity_ids"] = set()
+            dh_norm["_amenity_ids"] = set(hotel_am_map.get(ks_id, set()))
+            dh_norm["_image_url"] = str(dh.get("Cover_Image_Url") or "").strip() or None
+            dh_norm["_image_role"] = "illustrative_hotel_cover"
+            self.directory_reference_hotels.append(dh_norm)
+
         self.rooms: List[Dict[str, Any]] = []
         for r in self.catalog_data.get("rooms", []):
             lp_id = _to_int_or_none(r.get("Ma_Loai_Phong"))
@@ -1147,10 +1399,24 @@ class ContentBasedRoomRecommender:
             room_norm["_ma_khach_san"] = ks_id
             room_norm["_loai_hinh_raw"] = str(r.get("Loai_Hinh") or "Khách sạn").strip() or "Khách sạn"
             room_norm["_loai_hinh"] = normalize_property_type(r.get("Loai_Hinh")) or "Khách sạn"
+            room_norm["_khu_vuc_du_lich"] = str(r.get("Khu_Vuc_Du_Lich") or "").strip() or None
             room_norm["_gia"] = _to_float_or_none(r.get("Gia_Hien_Tai"))
             room_norm["_dien_tich"] = _to_float_or_none(r.get("Dien_Tich_M2"))
-            room_norm["_max_adults"] = _to_int_or_none(r.get("So_Nguoi_Lon_Toi_Da"))
-            room_norm["_max_children"] = _to_int_or_none(r.get("So_Tre_Em_Toi_Da"))
+            cap_info = compute_room_capacity(r)
+            room_norm["_capacity_info"] = cap_info
+            room_norm["_max_adults"] = cap_info["max_adults"]
+            room_norm["_max_children"] = cap_info["raw_max_children"]
+            room_norm["_eff_max_children"] = cap_info["eff_max_children"]
+            room_norm["_max_children_verified"] = cap_info["max_children_verified"]
+            room_norm["_eff_total_cap"] = cap_info["eff_total_cap"]
+            room_norm["_bed_profile"] = build_room_bed_profile(
+                r,
+                bed_rows=self.room_beds_by_lp.get(lp_id),
+                bed_catalog_by_id=self.bed_catalog_by_id,
+            )
+            img_info = self.room_images_by_lp.get(lp_id) or {}
+            room_norm["_image_url"] = img_info.get("image_url") or (str(r.get("Image_Url") or "").strip() or None)
+            room_norm["_image_role"] = img_info.get("image_role") or (str(r.get("Vai_Tro_Anh") or "").strip() or None)
             room_norm["_so_sao"] = _to_float_or_none(r.get("So_Sao"))
             room_norm["_diem_danh_gia"] = _to_float_or_none(r.get("Diem_Danh_Gia"))
             room_norm["_catalog_review_count"] = _to_int_or_none(r.get("So_Luong_Danh_Gia")) or 0
@@ -1196,6 +1462,7 @@ class ContentBasedRoomRecommender:
             room_norm["_room_amenity_ids"] = room_am_ids
             room_norm["_amenity_ids"] = combined_am_ids
             self.rooms.append(room_norm)
+        self._last_solver_states_evaluated: int = 0
 
     @staticmethod
     def _normalize_rating_honest(cand: Dict[str, Any]) -> Tuple[float, str, Optional[float], Optional[str]]:
@@ -1567,7 +1834,7 @@ class ContentBasedRoomRecommender:
         stay_nights: List[str],
         so_nguoi_lon: int,
         so_tre_em: int,
-        so_phong: int,
+        so_phong: Optional[int],
         required_amenity_ids: Set[int],
         unknown_required_amenities: List[str],
         tinh_thanh: Optional[str] = None,
@@ -1580,10 +1847,23 @@ class ContentBasedRoomRecommender:
         vi_do_diem_den: Any = None,
         kinh_do_diem_den: Any = None,
         ban_kinh_km: Optional[float] = None,
+        bed_types: Optional[Sequence[str]] = None,
+        bed_mode: Optional[str] = None,
+        rooms_mode: str = "exact",
+        budget_scope: str = "per_room_night",
+        checkin: Optional[str] = None,
+        checkout: Optional[str] = None,
+        unknown_bed_types: Optional[Sequence[str]] = None,
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-        """Lọc ứng viên đáp ứng đủ điều kiện cứng (trước xếp hạng): hoạt động, loại hình, giá/ngân sách, sức chứa, tồn phòng, tiện nghi bắt buộc và bán kính tọa độ xác minh."""
+        """
+        Lọc ứng viên đáp ứng đủ điều kiện cứng (trước xếp hạng): hoạt động, loại hình,
+        giá/ngân sách, sức chứa (fix AI-03: NULL So_Tre_Em_Toi_Da = 0, tôn trọng Tong_Suc_Chua_Toi_Da),
+        cấu hình giường bắt buộc (`bed_mode='required'`), tồn phòng 2 chiều `#96` trên mọi đêm,
+        tiện nghi bắt buộc, bán kính tọa độ xác minh và giải tổ hợp phòng đồng nhất / không đồng nhất.
+        """
         candidates: List[Dict[str, Any]] = []
         rejected: List[Dict[str, Any]] = []
+        self._last_solver_states_evaluated = 0
 
         if unknown_required_amenities:
             return [], [
@@ -1594,6 +1874,22 @@ class ContentBasedRoomRecommender:
                     "ly_do_loai": f"Tiện nghi bắt buộc không tồn tại trong hệ thống: {', '.join(unknown_required_amenities)}",
                 }
             ]
+
+        req_bed_list = list(bed_types or [])
+        eff_bed_mode = normalize_bed_mode(bed_mode, bool(req_bed_list))
+        if unknown_bed_types and eff_bed_mode == "required":
+            return [], [
+                {
+                    "ma_loai_phong": None,
+                    "filter_key": "bed_type",
+                    "unknown_bed_types": list(unknown_bed_types),
+                    "ly_do_loai": f"Loại giường yêu cầu chưa có trong danh mục chuẩn: {', '.join(unknown_bed_types)}",
+                }
+            ]
+
+        eff_rooms_mode = "auto" if (so_phong is None or _normalize_text(rooms_mode) == "auto") else "exact"
+        eff_rooms_int = max(1, int(so_phong or 1))
+        is_multi_or_auto = (eff_rooms_mode == "auto" or eff_rooms_int > 1)
 
         city_filter = _normalize_text(tinh_thanh)
         prop_filter = normalize_property_type(loai_hinh)
@@ -1623,6 +1919,17 @@ class ContentBasedRoomRecommender:
                 }
             ]
 
+        eff_checkin = checkin or (stay_nights[0] if stay_nights else None)
+        eff_checkout = checkout
+        if not eff_checkout and stay_nights:
+            d_last = _parse_date(stay_nights[-1])
+            if d_last is not None:
+                eff_checkout = (d_last + timedelta(days=1)).strftime("%Y-%m-%d")
+        nights_cnt = max(1, len(stay_nights))
+        bookable_flag = (che_do != "reference")
+
+        # Giai đoạn 1: Lọc ở cấp khách sạn & mức sẵn sàng cơ bản của từng loại phòng
+        hotel_eligible_rooms: Dict[int, List[Dict[str, Any]]] = {}
         for r in self.rooms:
             lp_id = r["_ma_loai_phong"]
             ks_status = _normalize_text(r.get("KS_Trang_Thai") or "active")
@@ -1633,14 +1940,14 @@ class ContentBasedRoomRecommender:
             if ks_status != target_ks_status or lp_status != "active":
                 rejected.append({"ma_loai_phong": lp_id, "filter_key": "mode_status", "ly_do_loai": "Cơ sở lưu trú hoặc loại phòng không thuộc chế độ tìm kiếm hiện tại"})
                 continue
-            if che_do != "reference" and not r.get("_deposit_policy_verified", True):
+            if bookable_flag and not r.get("_deposit_policy_verified", True):
                 rejected.append({
                     "ma_loai_phong": lp_id,
                     "filter_key": "deposit_policy",
                     "ly_do_loai": "Cơ sở lưu trú chưa mở đặt phòng trực tuyến",
                 })
                 continue
-            if che_do != "reference" and r.get("So_Luong_Phong") is not None:
+            if bookable_flag and r.get("So_Luong_Phong") is not None:
                 slp_val = _to_int_or_none(r.get("So_Luong_Phong"))
                 if slp_val is None or slp_val <= 0:
                     rejected.append({
@@ -1652,7 +1959,11 @@ class ContentBasedRoomRecommender:
 
             if city_filter:
                 room_city = _normalize_text(r.get("Ten_Tinh_Thanh"))
-                if city_filter not in room_city and room_city not in city_filter:
+                room_region = _normalize_text(r.get("_khu_vuc_du_lich"))
+                city_ok = (city_filter in room_city or room_city in city_filter) or (
+                    bool(room_region) and (city_filter in room_region or room_region in city_filter)
+                )
+                if not city_ok:
                     rejected.append({"ma_loai_phong": lp_id, "filter_key": "city", "ly_do_loai": "Không thuộc tỉnh/thành phố yêu cầu"})
                     continue
 
@@ -1667,104 +1978,7 @@ class ContentBasedRoomRecommender:
                     })
                     continue
 
-            if che_do == "reference":
-                avg_gia, room_total, nightly_breakdown = None, None, []
-            else:
-                price_ok, avg_gia, room_total, nightly_breakdown, price_msg = self._check_room_prices(
-                    lp_id, stay_nights, so_phong, r["_gia"]
-                )
-                if not price_ok:
-                    rejected.append({"ma_loai_phong": lp_id, "filter_key": "price_missing", "ly_do_loai": price_msg})
-                    continue
-
-            if strict_budget and che_do != "reference" and ngan_sach is not None and ngan_sach > 0:
-                if avg_gia is None or float(avg_gia) > float(ngan_sach):
-                    rejected.append({
-                        "ma_loai_phong": lp_id,
-                        "filter_key": "budget",
-                        "avg_price_vnd": avg_gia,
-                        "ly_do_loai": f"Giá phòng vượt ngân sách tối đa ({_format_vnd_vi(ngan_sach)}/đêm)",
-                    })
-                    continue
-
-            max_adults = r["_max_adults"]
-            max_children = r["_max_children"]
-            if max_adults is None or max_adults <= 0 or (max_children is not None and max_children < 0):
-                rejected.append({"ma_loai_phong": lp_id, "filter_key": "capacity", "ly_do_loai": "Thiếu dữ liệu sức chứa hợp lệ"})
-                continue
-
-            if max_children is None:
-                # Chính sách trẻ em chưa xác minh (NULL): ở chế độ đặt trực tiếp (bookable) chỉ cho phép khi so_tre_em == 0; ở chế độ reference giữ để khách gửi yêu cầu xác nhận
-                if che_do != "reference" and so_tre_em > 0:
-                    rejected.append({
-                        "ma_loai_phong": lp_id,
-                        "filter_key": "capacity",
-                        "max_adults": max_adults,
-                        "max_children": None,
-                        "ly_do_loai": "Chính sách trẻ em cần khách sạn xác nhận trực tiếp",
-                    })
-                    continue
-                if (max_adults * so_phong) < so_nguoi_lon:
-                    rejected.append({
-                        "ma_loai_phong": lp_id,
-                        "filter_key": "capacity",
-                        "max_adults": max_adults,
-                        "max_children": None,
-                        "ly_do_loai": f"Không đủ sức chứa ({max_adults * so_phong} người lớn)",
-                    })
-                    continue
-            else:
-                if (max_adults * so_phong) < so_nguoi_lon or (max_children * so_phong) < so_tre_em:
-                    rejected.append({
-                        "ma_loai_phong": lp_id,
-                        "filter_key": "capacity",
-                        "max_adults": max_adults,
-                        "max_children": max_children,
-                        "ly_do_loai": f"Không đủ sức chứa ({max_adults * so_phong} người lớn, {max_children * so_phong} trẻ em)",
-                    })
-                    continue
-
-            if che_do == "reference":
-                min_avail = None
-                raw_min_avail = None
-                lc_by_date: Dict[str, int] = {}
-                lc_holding_ids: List[int] = []
-            else:
-                inv_eval = self.evaluate_room_availability(
-                    lp_id,
-                    stay_nights,
-                    so_phong,
-                    exclude_booking_id=exclude_booking_id,
-                )
-                if not inv_eval["available"]:
-                    rejected.append({
-                        "ma_loai_phong": lp_id,
-                        "filter_key": "inventory",
-                        "ly_do_loai": inv_eval["message"],
-                        "ma_ly_do": inv_eval["reason"],
-                        "ngay_chan": inv_eval["blocking_date"],
-                        "raw_min_available": inv_eval["raw_min_available"],
-                        "effective_min_available": inv_eval["min_available"],
-                        "late_checkout_reserved_on_blocking_date": inv_eval["late_checkout_reserved_on_blocking_date"],
-                        "late_checkout_blocked": inv_eval["late_checkout_blocked"],
-                        "late_checkout_holding_booking_ids": inv_eval["late_checkout_holding_booking_ids"],
-                    })
-                    continue
-                min_avail = inv_eval["min_available"]
-                raw_min_avail = inv_eval["raw_min_available"]
-                lc_by_date = inv_eval["late_checkout_by_date"]
-                lc_holding_ids = inv_eval["late_checkout_holding_booking_ids"]
-
-            if required_amenity_ids and not required_amenity_ids.issubset(r["_amenity_ids"]):
-                missing = [self.amenities_by_id[aid] for aid in sorted(required_amenity_ids - r["_amenity_ids"])]
-                rejected.append({
-                    "ma_loai_phong": lp_id,
-                    "filter_key": "required_amenities",
-                    "missing_amenities": missing,
-                    "ly_do_loai": f"Thiếu tiện nghi bắt buộc: {', '.join(missing)}",
-                })
-                continue
-
+            # Kiểm tra bán kính tọa độ xác minh (Toa_Do_Uoc_Luong = 0) TRƯỚC xếp hạng & trước giải tổ hợp
             pre_dist_km: Optional[float] = None
             if radius_active and dest_lat_f is not None and dest_lng_f is not None and radius_val is not None:
                 if r.get("_toa_do_uoc_luong"):
@@ -1802,21 +2016,392 @@ class ContentBasedRoomRecommender:
                     })
                     continue
 
-            cand = dict(r)
-            cand["_gia"] = avg_gia
-            cand["_tong_tien_phong"] = room_total
-            cand["_nightly_breakdown"] = nightly_breakdown
-            cand["_ton_phong_toi_thieu"] = min_avail
-            cand["_ton_phong_tho_toi_thieu"] = raw_min_avail
-            cand["_late_checkout_by_date"] = lc_by_date
-            cand["_late_checkout_reserved_max"] = max(lc_by_date.values(), default=0) if lc_by_date else 0
-            cand["_late_checkout_holding_booking_ids"] = lc_holding_ids
-            cand["_trang_thai_ks"] = ks_status
-            cand["_bookable"] = (che_do != "reference")
-            cand["_precomputed_distance_km"] = pre_dist_km
-            candidates.append(cand)
+            # Kiểm tra giá 1 phòng qua mọi đêm lưu trú
+            if not bookable_flag:
+                avg_gia, one_room_stay_total, nightly_breakdown = None, None, []
+            else:
+                price_ok, avg_gia, one_room_stay_total, nightly_breakdown, price_msg = self._check_room_prices(
+                    lp_id, stay_nights, 1, r["_gia"]
+                )
+                if not price_ok:
+                    rejected.append({"ma_loai_phong": lp_id, "filter_key": "price_missing", "ly_do_loai": price_msg})
+                    continue
 
+            # Kiểm tra sức chứa cơ bản hợp lệ (AI-03: NULL So_Tre_Em_Toi_Da = 0, KHÔNG bao giờ vô hạn!)
+            cap_info = r.get("_capacity_info") or compute_room_capacity(r)
+            if not cap_info["valid"]:
+                rejected.append({"ma_loai_phong": lp_id, "filter_key": "capacity", "ly_do_loai": "Thiếu dữ liệu sức chứa hợp lệ"})
+                continue
+
+            # Kiểm tra tiện nghi bắt buộc
+            if required_amenity_ids and not required_amenity_ids.issubset(r["_amenity_ids"]):
+                missing = [self.amenities_by_id[aid] for aid in sorted(required_amenity_ids - r["_amenity_ids"])]
+                rejected.append({
+                    "ma_loai_phong": lp_id,
+                    "filter_key": "required_amenities",
+                    "missing_amenities": missing,
+                    "ly_do_loai": f"Thiếu tiện nghi bắt buộc: {', '.join(missing)}",
+                })
+                continue
+
+            # Kiểm tra tồn phòng cơ bản (>= 1 phòng khả dụng trên MỌI đêm đã trừ #96)
+            if not bookable_flag:
+                min_avail = None
+                raw_min_avail = None
+                lc_by_date: Dict[str, int] = {}
+                lc_holding_ids: List[int] = []
+                inv_eval = None
+            else:
+                inv_eval = self.evaluate_room_availability(
+                    lp_id,
+                    stay_nights,
+                    1,
+                    exclude_booking_id=exclude_booking_id,
+                )
+                if not inv_eval["available"]:
+                    rejected.append({
+                        "ma_loai_phong": lp_id,
+                        "filter_key": "inventory",
+                        "ly_do_loai": inv_eval["message"],
+                        "ma_ly_do": inv_eval["reason"],
+                        "ngay_chan": inv_eval["blocking_date"],
+                        "raw_min_available": inv_eval["raw_min_available"],
+                        "effective_min_available": inv_eval["min_available"],
+                        "late_checkout_reserved_on_blocking_date": inv_eval["late_checkout_reserved_on_blocking_date"],
+                        "late_checkout_blocked": inv_eval["late_checkout_blocked"],
+                        "late_checkout_holding_booking_ids": inv_eval["late_checkout_holding_booking_ids"],
+                    })
+                    continue
+                min_avail = inv_eval["min_available"]
+                raw_min_avail = inv_eval["raw_min_available"]
+                lc_by_date = inv_eval["late_checkout_by_date"]
+                lc_holding_ids = inv_eval["late_checkout_holding_booking_ids"]
+                # Khi stay_nights rỗng (không truyền ngày) -> dùng So_Luong_Phong làm giới hạn tồn phòng hợp lý cho bộ giải tổ hợp
+                if min_avail is None:
+                    slp_cap = _to_int_or_none(r.get("So_Luong_Phong"))
+                    min_avail = max(1, slp_cap) if slp_cap is not None and slp_cap > 0 else 20
+
+            # Nhánh K == 1 tường minh (rooms_mode='exact', so_phong=1): giữ chi tiết từng lý do loại bỏ chính xác 100%
+            if not is_multi_or_auto:
+                if strict_budget and bookable_flag and ngan_sach is not None and ngan_sach > 0:
+                    scope_norm = _normalize_text(budget_scope or "per_room_night")
+                    if scope_norm in ("total stay", "total_stay"):
+                        over_b = (one_room_stay_total is None or float(one_room_stay_total) > float(ngan_sach))
+                    else:
+                        over_b = (avg_gia is None or float(avg_gia) > float(ngan_sach))
+                    if over_b:
+                        rejected.append({
+                            "ma_loai_phong": lp_id,
+                            "filter_key": "budget",
+                            "avg_price_vnd": avg_gia,
+                            "ly_do_loai": f"Giá phòng vượt ngân sách tối đa ({_format_vnd_vi(ngan_sach)}/đêm)",
+                        })
+                        continue
+
+                max_adults = int(cap_info["max_adults"])
+                eff_max_children = int(cap_info["eff_max_children"])
+                eff_total_cap = int(cap_info["eff_total_cap"])
+                if (
+                    max_adults < so_nguoi_lon
+                    or eff_max_children < so_tre_em
+                    or eff_total_cap < (so_nguoi_lon + so_tre_em)
+                ):
+                    rejected.append({
+                        "ma_loai_phong": lp_id,
+                        "filter_key": "capacity",
+                        "max_adults": max_adults,
+                        "max_children": cap_info["raw_max_children"],
+                        "eff_max_children": eff_max_children,
+                        "eff_total_cap": eff_total_cap,
+                        "ly_do_loai": (
+                            f"Không đủ sức chứa ({max_adults} người lớn, {eff_max_children} trẻ em, "
+                            f"tổng tối đa {eff_total_cap} khách)"
+                        ),
+                    })
+                    continue
+
+                bed_ok, bed_score = evaluate_single_room_bed_match(r.get("_bed_profile") or {}, req_bed_list)
+                if req_bed_list and eff_bed_mode == "required" and not bed_ok:
+                    rejected.append({
+                        "ma_loai_phong": lp_id,
+                        "filter_key": "bed_type",
+                        "room_bed_tags": (r.get("_bed_profile") or {}).get("bed_tags", []),
+                        "ly_do_loai": f"Cấu hình giường ({(r.get('_bed_profile') or {}).get('bed_summary_vi') or 'chưa rõ'}) không khớp yêu cầu",
+                    })
+                    continue
+
+            room_ready = dict(r)
+            room_ready["_gia"] = avg_gia
+            room_ready["_one_room_stay_total"] = one_room_stay_total
+            room_ready["_tong_tien_phong"] = one_room_stay_total
+            room_ready["_nightly_breakdown"] = nightly_breakdown
+            room_ready["_ton_phong_toi_thieu"] = min_avail if (stay_nights or not bookable_flag) else (None if not is_multi_or_auto else min_avail)
+            room_ready["_ton_phong_tho_toi_thieu"] = raw_min_avail
+            room_ready["_late_checkout_by_date"] = lc_by_date
+            room_ready["_late_checkout_reserved_max"] = max(lc_by_date.values(), default=0) if lc_by_date else 0
+            room_ready["_late_checkout_holding_booking_ids"] = lc_holding_ids
+            room_ready["_trang_thai_ks"] = ks_status
+            room_ready["_bookable"] = bookable_flag
+            room_ready["_precomputed_distance_km"] = pre_dist_km
+            hotel_eligible_rooms.setdefault(int(r["_ma_khach_san"]), []).append(room_ready)
+
+        # Giai đoạn 2: Chạy Thuật toán tối ưu tổ hợp phòng (K=1, K=2..6 Branch-and-Bound, K=7..20 Greedy-DP, auto)
+        total_solver_states = 0
+        for ks_id in sorted(hotel_eligible_rooms.keys()):
+            h_rooms = hotel_eligible_rooms[ks_id]
+            lc_recorded_lp_ids: Set[int] = set()
+            if bookable_flag and stay_nights and eff_rooms_mode == "exact" and eff_rooms_int >= 2:
+                # Ghi nhận minh bạch từng loại phòng bị chặn bởi #96 khi khách yêu cầu đúng K phòng cùng loại
+                for hr in h_rooms:
+                    hr_lp_id = int(hr["_ma_loai_phong"])
+                    ev_req = self.evaluate_room_availability(
+                        hr_lp_id,
+                        stay_nights,
+                        eff_rooms_int,
+                        exclude_booking_id=exclude_booking_id,
+                    )
+                    if ev_req["late_checkout_blocked"]:
+                        lc_recorded_lp_ids.add(hr_lp_id)
+                        rejected.append({
+                            "ma_loai_phong": hr_lp_id,
+                            "ma_khach_san": ks_id,
+                            "filter_key": "inventory",
+                            "ly_do_loai": ev_req["message"],
+                            "ma_ly_do": ev_req["reason"],
+                            "ngay_chan": ev_req["blocking_date"],
+                            "raw_min_available": ev_req["raw_min_available"],
+                            "effective_min_available": ev_req["min_available"],
+                            "late_checkout_reserved_on_blocking_date": ev_req["late_checkout_reserved_on_blocking_date"],
+                            "late_checkout_blocked": True,
+                            "late_checkout_holding_booking_ids": ev_req["late_checkout_holding_booking_ids"],
+                        })
+
+            combos, states = solve_hotel_room_combinations(
+                hotel_rooms=h_rooms,
+                adults=so_nguoi_lon,
+                children=so_tre_em,
+                rooms=None if eff_rooms_mode == "auto" else eff_rooms_int,
+                rooms_mode=eff_rooms_mode,
+                nights=nights_cnt,
+                requested_bed_types=req_bed_list,
+                bed_mode=eff_bed_mode,
+                strict_budget=bool(strict_budget),
+                budget_val=ngan_sach,
+                budget_scope=budget_scope,
+                checkin=eff_checkin,
+                checkout=eff_checkout,
+                bookable=bookable_flag,
+                max_states_per_hotel=2000,
+            )
+            total_solver_states += states
+
+            if combos:
+                for combo in combos:
+                    prim = combo["primary_room"]
+                    cand = dict(prim)
+                    cand["_combo"] = combo
+                    cand["_allocation_mode"] = combo["allocation_mode"]
+                    cand["_is_multi_room_combo"] = combo["is_multi_room_combo"]
+                    cand["_rooms_count"] = combo["rooms_count"]
+                    cand["_gia"] = combo["avg_per_room_night_vnd"]
+                    cand["_per_night_total_vnd"] = combo["per_night_total_vnd"]
+                    cand["_tong_tien_phong"] = combo["stay_total_vnd"]
+                    cand["_nightly_breakdown"] = combo["nightly_breakdown"]
+                    cand["_ton_phong_toi_thieu"] = combo["min_available"] if (stay_nights or not bookable_flag) else None
+                    cand["_ton_phong_tho_toi_thieu"] = combo["raw_min_available"]
+                    cand["_late_checkout_by_date"] = combo["late_checkout_by_date"]
+                    cand["_late_checkout_reserved_max"] = combo["late_checkout_reserved_max"]
+                    cand["_late_checkout_holding_booking_ids"] = combo["late_checkout_holding_booking_ids"]
+                    cand["_amenity_ids"] = combo["union_amenity_ids"]
+                    cand["_common_amenity_ids"] = combo["common_amenity_ids"]
+                    cand["_hotel_amenity_ids"] = combo["hotel_amenity_ids"]
+                    cand["_room_amenity_ids"] = combo["room_amenity_ids"]
+                    cand["_bed_match_score"] = combo["bed_match_score"]
+                    cand["_dien_tich"] = combo["area_m2"]
+                    cand["_is_directory_reference_only"] = False
+                    candidates.append(cand)
+            elif is_multi_or_auto:
+                # Ghi nhận lý do loại bỏ chính xác ở cấp khách sạn cho tổ hợp đa phòng (phục vụ zero_match_diagnostics)
+                total_h_avail = sum(int(r.get("_ton_phong_toi_thieu") or 0) for r in h_rooms) if bookable_flag else eff_rooms_int
+                if bookable_flag and eff_rooms_mode == "exact" and total_h_avail < eff_rooms_int:
+                    first_lp = int(h_rooms[0]["_ma_loai_phong"])
+                    if first_lp not in lc_recorded_lp_ids:
+                        any_lc_blocked = any(
+                            int(r.get("_late_checkout_reserved_max") or 0) > 0
+                            and int(r.get("_ton_phong_tho_toi_thieu") or 0) > int(r.get("_ton_phong_toi_thieu") or 0)
+                            for r in h_rooms
+                        )
+                        rejected.append({
+                            "ma_loai_phong": first_lp,
+                            "ma_khach_san": ks_id,
+                            "filter_key": "inventory",
+                            "ma_ly_do": "late_checkout_turnover_reserved" if any_lc_blocked else "insufficient_rooms",
+                            "raw_min_available": sum(int(r.get("_ton_phong_tho_toi_thieu") or 0) for r in h_rooms),
+                            "effective_min_available": total_h_avail,
+                            "late_checkout_blocked": any_lc_blocked,
+                            "ly_do_loai": f"Khách sạn chỉ còn tổng {total_h_avail} phòng trống (< {eff_rooms_int} phòng yêu cầu)",
+                        })
+                else:
+                    # Kiểm tra xem có phải do giường bắt buộc hay ngân sách cứng hay sức chứa không
+                    combos_no_budget, _ = (
+                        solve_hotel_room_combinations(
+                            hotel_rooms=h_rooms,
+                            adults=so_nguoi_lon,
+                            children=so_tre_em,
+                            rooms=None if eff_rooms_mode == "auto" else eff_rooms_int,
+                            rooms_mode=eff_rooms_mode,
+                            nights=nights_cnt,
+                            requested_bed_types=req_bed_list,
+                            bed_mode=eff_bed_mode,
+                            strict_budget=False,
+                            budget_val=None,
+                            budget_scope=budget_scope,
+                            checkin=eff_checkin,
+                            checkout=eff_checkout,
+                            bookable=bookable_flag,
+                            max_states_per_hotel=500,
+                        )
+                        if (strict_budget and bookable_flag and ngan_sach is not None and ngan_sach > 0)
+                        else ([], 0)
+                    )
+                    if combos_no_budget:
+                        min_avg = min(
+                            float(c["avg_per_room_night_vnd"])
+                            for c in combos_no_budget
+                            if c.get("avg_per_room_night_vnd") is not None
+                        )
+                        rejected.append({
+                            "ma_loai_phong": int(h_rooms[0]["_ma_loai_phong"]),
+                            "ma_khach_san": ks_id,
+                            "filter_key": "budget",
+                            "avg_price_vnd": min_avg,
+                            "ly_do_loai": f"Tổ hợp phòng phù hợp vượt ngân sách tối đa ({_format_vnd_vi(ngan_sach)}/đêm)",
+                        })
+                    else:
+                        combos_no_bed, _ = (
+                            solve_hotel_room_combinations(
+                                hotel_rooms=h_rooms,
+                                adults=so_nguoi_lon,
+                                children=so_tre_em,
+                                rooms=None if eff_rooms_mode == "auto" else eff_rooms_int,
+                                rooms_mode=eff_rooms_mode,
+                                nights=nights_cnt,
+                                requested_bed_types=[],
+                                bed_mode=None,
+                                strict_budget=bool(strict_budget),
+                                budget_val=ngan_sach,
+                                budget_scope=budget_scope,
+                                checkin=eff_checkin,
+                                checkout=eff_checkout,
+                                bookable=bookable_flag,
+                                max_states_per_hotel=500,
+                            )
+                            if (req_bed_list and eff_bed_mode == "required")
+                            else ([], 0)
+                        )
+                        if combos_no_bed:
+                            rejected.append({
+                                "ma_loai_phong": int(h_rooms[0]["_ma_loai_phong"]),
+                                "ma_khach_san": ks_id,
+                                "filter_key": "bed_type",
+                                "ly_do_loai": "Khách sạn chưa có tổ hợp phòng đáp ứng đúng loại giường bắt buộc",
+                            })
+                        else:
+                            rejected.append({
+                                "ma_loai_phong": int(h_rooms[0]["_ma_loai_phong"]),
+                                "ma_khach_san": ks_id,
+                                "filter_key": "capacity",
+                                "ly_do_loai": f"Tổng sức chứa hoặc tồn phòng của khách sạn chưa đáp ứng {so_nguoi_lon} người lớn, {so_tre_em} trẻ em trong {eff_rooms_int} phòng",
+                            })
+
+        self._last_solver_states_evaluated = total_solver_states
         return candidates, rejected
+
+    def _filter_directory_reference_hotels(
+        self,
+        tinh_thanh: Optional[str] = None,
+        loai_hinh: Optional[str] = None,
+        required_amenity_ids: Optional[Set[int]] = None,
+        vi_do_diem_den: Any = None,
+        kinh_do_diem_den: Any = None,
+        ban_kinh_km: Optional[float] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        Lọc các cơ sở lưu trú tham khảo danh mục OSM đã xác minh (`Trang_Thai='reference'`,
+        `An_Danh_Muc_Chinh=0`, chưa có `LOAI_PHONG` — tuyệt đối 0 phòng giả / 0 giá giả).
+        CHỈ được dùng ở chế độ `reference` khi không có ràng buộc giường bắt buộc (`bed_mode != 'required'`).
+        """
+        if not self.directory_reference_hotels:
+            return []
+        req_am = required_amenity_ids or set()
+        city_filter = _normalize_text(tinh_thanh)
+        prop_filter = normalize_property_type(loai_hinh)
+        prop_filter_norm = _normalize_text(prop_filter) if prop_filter else ""
+        radius_val = _to_float_or_none(ban_kinh_km) if ban_kinh_km is not None and str(ban_kinh_km).strip() != "" else None
+        dest_lat_f: Optional[float] = None
+        dest_lng_f: Optional[float] = None
+        radius_active = False
+        if radius_val is not None and radius_val > 0 and vi_do_diem_den is not None and kinh_do_diem_den is not None:
+            dest_chk = kiem_tra_toa_do(vi_do_diem_den, kinh_do_diem_den)
+            if dest_chk["hop_le"]:
+                dest_lat_f = float(dest_chk["vi_do"])
+                dest_lng_f = float(dest_chk["kinh_do"])
+                radius_active = True
+
+        matched: List[Dict[str, Any]] = []
+        for dh in self.directory_reference_hotels:
+            if int(dh.get("An_Danh_Muc_Chinh") or 0) == 1:
+                continue
+            if _normalize_text(dh.get("KS_Trang_Thai") or "") != "reference":
+                continue
+            if city_filter:
+                h_city = _normalize_text(dh.get("Ten_Tinh_Thanh"))
+                h_reg = _normalize_text(dh.get("_khu_vuc_du_lich"))
+                if not ((city_filter in h_city or h_city in city_filter) or (h_reg and (city_filter in h_reg or h_reg in city_filter))):
+                    continue
+            if prop_filter_norm and _normalize_text(dh.get("_loai_hinh")) != prop_filter_norm:
+                continue
+            if req_am and not req_am.issubset(dh.get("_amenity_ids") or set()):
+                continue
+            pre_dist: Optional[float] = None
+            if radius_active and dest_lat_f is not None and dest_lng_f is not None and radius_val is not None:
+                if dh.get("_toa_do_uoc_luong"):
+                    continue
+                pre_dist = tinh_khoang_cach_haversine(
+                    vi_do_diem_den=dest_lat_f,
+                    kinh_do_diem_den=dest_lng_f,
+                    vi_do_khach_san=dh.get("Vi_Do"),
+                    kinh_do_khach_san=dh.get("Kinh_Do"),
+                    so_chu_so_thap_phan=4,
+                    raise_on_error=False,
+                )
+                if pre_dist is None or pre_dist > radius_val:
+                    continue
+
+            cand = dict(dh)
+            cand["_gia"] = None
+            cand["_tong_tien_phong"] = None
+            cand["_nightly_breakdown"] = []
+            cand["_ton_phong_toi_thieu"] = None
+            cand["_ton_phong_tho_toi_thieu"] = None
+            cand["_late_checkout_by_date"] = {}
+            cand["_late_checkout_reserved_max"] = 0
+            cand["_late_checkout_holding_booking_ids"] = []
+            cand["_trang_thai_ks"] = "reference"
+            cand["_bookable"] = False
+            cand["_precomputed_distance_km"] = pre_dist
+            cand["_is_directory_reference_only"] = True
+            cand["_allocation_mode"] = "directory_reference"
+            cand["_is_multi_room_combo"] = False
+            cand["_rooms_count"] = 0
+            cand["_bed_match_score"] = 0.0
+            cand["_dien_tich"] = None
+            cand["_max_adults"] = None
+            cand["_max_children"] = None
+            cand["_eff_max_children"] = 0
+            cand["_combo"] = None
+            matched.append(cand)
+        return matched
 
     def _build_feature_vectors(
         self,
@@ -1826,33 +2411,35 @@ class ContentBasedRoomRecommender:
         so_phong: int,
         ngan_sach: Optional[float],
         desired_amenity_ids: Set[int],
+        requested_bed_types: Optional[Sequence[str]] = None,
     ) -> Tuple[np.ndarray, np.ndarray]:
         """
         Xây dựng vector đặc trưng cho nhu cầu khách hàng (`user_vector`) và ma trận đặc trưng
-        cho các loại phòng ứng viên (`room_matrix`).
+        cho các phương án phòng / tổ hợp phòng ứng viên (`room_matrix`), tích hợp đặc trưng giường (AI-05).
         """
         prices = [float(c["_gia"]) for c in candidates if c.get("_gia") is not None]
-        areas = [float(c["_dien_tich"]) for c in candidates if c["_dien_tich"] is not None and c["_dien_tich"] > 0]
+        areas = [float(c["_dien_tich"]) for c in candidates if c.get("_dien_tich") is not None and float(c["_dien_tich"]) > 0]
         max_area = max(areas) if areas else 50.0
         median_area = float(np.median(areas)) if areas else 30.0
 
         has_budget = ngan_sach is not None and ngan_sach > 0
         budget_val = float(ngan_sach) if has_budget else (float(np.median(prices)) if prices else 0.0)
-
-        req_adults_per_room = so_nguoi_lon / float(so_phong)
-        req_children_per_room = so_tre_em / float(so_phong)
+        has_bed_pref = bool(requested_bed_types)
 
         # Vector nhu cầu khách hàng:
-        # [price_fit, capacity_fit, area_norm, star_norm, rating_norm, amenity_1..M]
+        # [price_fit, capacity_fit, area_norm, star_norm, rating_norm, bed_fit, amenity_1..M]
         w_price = float(self.weights["price"])
         w_cap = float(self.weights["capacity"])
         w_area = float(self.weights["area"])
         w_qual = float(self.weights["quality"])
         w_amen = float(self.weights["amenity"])
+        w_bed = 1.4 if has_bed_pref else 0.35
 
         if has_budget:
-            # Ngân sách thấp ưu tiên giá sát/dưới ngân sách; ngân sách cao kỳ vọng tiện nghi/diện tích tốt hơn
             target_area_norm = 0.85 if budget_val >= 1800000 else (0.65 if budget_val >= 900000 else 0.45)
+        elif so_nguoi_lon == 1 and so_tre_em == 0:
+            # Khách đi một mình ưu tiên phòng gọn hợp lý thay vì suite quá lớn
+            target_area_norm = 0.45
         else:
             target_area_norm = 0.65
 
@@ -1862,47 +2449,76 @@ class ContentBasedRoomRecommender:
             target_area_norm * w_area,   # kỳ vọng diện tích
             0.9 * w_qual,                # kỳ vọng hạng sao (4.5/5)
             0.9 * w_qual,                # kỳ vọng điểm đánh giá (9.0/10)
+            1.0 * w_bed,                 # kỳ vọng mức khớp cấu hình giường
         ]
 
-        # Nếu khách hàng không chọn tiện nghi mong muốn (người dùng mới), đặt trọng số vector tiện nghi = 0
-        # để tránh làm loãng Cosine Similarity.
         am_scale = (w_amen / math.sqrt(max(1, len(desired_amenity_ids)))) if desired_amenity_ids else 0.0
         user_am = [(1.0 * am_scale if aid in desired_amenity_ids else 0.0) for aid in self.all_amenity_ids]
         user_vec = np.array([user_base + user_am], dtype=np.float64)
 
         room_rows: List[List[float]] = []
         for c in candidates:
+            combo = c.get("_combo")
+            k_cand = max(1, int(combo["rooms_count"]) if combo else max(1, int(so_phong or 1)))
+            req_adults_per_room = so_nguoi_lon / float(k_cand)
+            req_children_per_room = so_tre_em / float(k_cand)
+
             if c.get("_gia") is None:
                 price_fit = 0.5
             else:
                 gia = float(c["_gia"])
                 if has_budget:
                     if gia <= budget_val:
-                        # Đáp ứng tốt ngân sách; phòng quá rẻ so với ngân sách cao giảm nhẹ điểm khớp phân khúc
                         ratio = gia / budget_val
                         price_fit = 0.85 + 0.15 * min(1.0, ratio)
                     else:
-                        # Vượt ngân sách -> giảm mạnh độ phù hợp giá
                         over_ratio = (gia - budget_val) / max(budget_val, 1.0)
                         price_fit = max(0.0, 1.0 - 1.25 * over_ratio)
                 else:
-                    # Người dùng mới chưa nhập ngân sách: giá càng hợp lý càng có điểm ổn định
                     min_p, max_p = min(prices), max(prices)
                     price_fit = 1.0 - 0.35 * ((gia - min_p) / (max_p - min_p)) if max_p > min_p else 1.0
 
-            max_adults_val = float(c["_max_adults"]) if c.get("_max_adults") is not None else float(req_adults_per_room)
-            max_children_val = float(c["_max_children"]) if c.get("_max_children") is not None else 0.0
+            if combo is not None:
+                max_adults_val = float(combo["total_max_adults"]) / float(k_cand)
+                max_children_val = float(combo["guest_allocation"]["total_capacity_children"]) / float(k_cand)
+            else:
+                max_adults_val = float(c["_max_adults"]) if c.get("_max_adults") is not None else float(req_adults_per_room)
+                max_children_val = float(c.get("_eff_max_children") or 0.0)
+
             excess_adults = max(0.0, max_adults_val - req_adults_per_room)
             excess_children = max(0.0, max_children_val - req_children_per_room)
             capacity_fit = 1.0 / (1.0 + 0.2 * (excess_adults + 0.5 * excess_children))
 
-            area_val = float(c["_dien_tich"]) if (c["_dien_tich"] is not None and c["_dien_tich"] > 0) else median_area
+            area_raw = c.get("_dien_tich")
+            if area_raw is not None and float(area_raw) > 0:
+                area_val = float(area_raw) / float(k_cand)
+            else:
+                area_val = median_area
             area_norm = min(1.0, area_val / max_area)
 
-            star_val = float(c["_so_sao"]) if (c["_so_sao"] is not None and c["_so_sao"] > 0) else 3.0
+            star_val = float(c["_so_sao"]) if (c.get("_so_sao") is not None and float(c["_so_sao"]) > 0) else 3.0
             star_norm = min(1.0, star_val / 5.0)
 
             rating_norm, _, _, _ = self._normalize_rating_honest(c)
+
+            if c.get("_is_directory_reference_only"):
+                bed_fit = 0.5
+            elif has_bed_pref:
+                bed_fit = float(c.get("_bed_match_score") if c.get("_bed_match_score") is not None else 0.0)
+            else:
+                # Không có bộ lọc giường: đánh giá mức hợp lý giữa số giường vật lý & số khách
+                if combo is not None:
+                    total_beds = sum(
+                        int(q) * int((r.get("_bed_profile") or {}).get("total_physical_beds") or 1)
+                        for r, q in combo["room_entries"]
+                    )
+                else:
+                    total_beds = int((c.get("_bed_profile") or {}).get("total_physical_beds") or 1)
+                ideal_beds = max(1, math.ceil((so_nguoi_lon + 0.5 * so_tre_em) / 2.0))
+                if total_beds >= ideal_beds:
+                    bed_fit = 1.0 / (1.0 + 0.12 * max(0, total_beds - ideal_beds))
+                else:
+                    bed_fit = max(0.35, float(total_beds) / float(ideal_beds))
 
             r_base = [
                 price_fit * w_price,
@@ -1910,8 +2526,9 @@ class ContentBasedRoomRecommender:
                 area_norm * w_area,
                 star_norm * w_qual,
                 rating_norm * w_qual,
+                bed_fit * w_bed,
             ]
-            r_am = [(1.0 * am_scale if aid in c["_amenity_ids"] else 0.0) for aid in self.all_amenity_ids]
+            r_am = [(1.0 * am_scale if aid in (c.get("_amenity_ids") or set()) else 0.0) for aid in self.all_amenity_ids]
             room_rows.append(r_base + r_am)
 
         room_matrix = np.array(room_rows, dtype=np.float64)
@@ -1927,6 +2544,8 @@ class ContentBasedRoomRecommender:
         so_tre_em: int,
         so_phong: int,
         requested_property_type: Optional[str] = None,
+        requested_bed_types: Optional[Sequence[str]] = None,
+        bed_mode: Optional[str] = None,
     ) -> List[str]:
         """Tạo danh sách 2–5 lý do tiếng Việt tự nhiên, dựa 100% trên dữ liệu thực (không lặp giá, không thuật ngữ kỹ thuật)."""
         reasons: List[str] = []
@@ -1934,13 +2553,34 @@ class ContentBasedRoomRecommender:
         if requested_property_type:
             reasons.append(f"Đáp ứng loại hình {prop_type}")
 
-        guest_str = f"Phù hợp {so_nguoi_lon} người lớn" + (f", {so_tre_em} trẻ em" if so_tre_em > 0 else "")
-        if so_phong > 1:
-            guest_str += f" ({so_phong} phòng)"
-        reasons.append(guest_str)
+        combo = cand.get("_combo")
+        is_dir_only = bool(cand.get("_is_directory_reference_only", False))
+        if is_dir_only:
+            reasons.append("Cơ sở lưu trú xác minh vị trí · liên hệ trực tiếp để kiểm tra phòng trống")
+        elif combo is not None:
+            bed_txt = str(combo.get("bed_summary_vi") or "").strip()
+            k_rm = int(combo.get("rooms_count") or so_phong or 1)
+            if k_rm > 1:
+                reasons.append(str(combo.get("explanation_vi") or f"Tổ hợp {k_rm} phòng phù hợp {so_nguoi_lon} người lớn"))
+            else:
+                guest_str = f"Phù hợp {so_nguoi_lon} người lớn" + (f", {so_tre_em} trẻ em" if so_tre_em > 0 else "")
+                if bed_txt:
+                    guest_str += f" · {bed_txt}"
+                reasons.append(guest_str)
+            if requested_bed_types and bed_mode == "preferred" and float(combo.get("bed_match_score") or 0.0) >= 0.8:
+                reasons.append("Đúng cấu hình giường ưu tiên")
+        else:
+            bed_txt = str((cand.get("_bed_profile") or {}).get("bed_summary_vi") or cand.get("Loai_Giuong") or "").strip()
+            guest_str = f"Phù hợp {so_nguoi_lon} người lớn" + (f", {so_tre_em} trẻ em" if so_tre_em > 0 else "")
+            if so_phong > 1:
+                guest_str += f" ({so_phong} phòng)"
+            if bed_txt:
+                guest_str += f" · {bed_txt}"
+            reasons.append(guest_str)
 
         if cand.get("_gia") is None:
-            reasons.append("Hỗ trợ gửi yêu cầu báo giá và xác nhận phòng trực tiếp")
+            if not is_dir_only:
+                reasons.append("Hỗ trợ gửi yêu cầu báo giá và xác nhận phòng trực tiếp")
         else:
             gia = float(cand["_gia"])
             if ngan_sach is not None and ngan_sach > 0:
@@ -1979,6 +2619,8 @@ class ContentBasedRoomRecommender:
         so_tre_em: int,
         so_phong: int,
         requested_property_type: Optional[str] = None,
+        requested_bed_types: Optional[Sequence[str]] = None,
+        bed_mode: Optional[str] = None,
     ) -> str:
         """Tạo lý do gợi ý tiếng Việt tự nhiên dựa trên dữ liệu thực tế (không lặp Giá thực tế, không rò rỉ #96 / tồn thô)."""
         reasons: List[str] = []
@@ -1986,8 +2628,28 @@ class ContentBasedRoomRecommender:
         if requested_property_type:
             reasons.append(f"Đáp ứng loại hình {prop_type}")
 
+        combo = cand.get("_combo")
+        is_dir_only = bool(cand.get("_is_directory_reference_only", False))
+        if is_dir_only:
+            reasons.append("Cơ sở lưu trú đã xác minh vị trí, chưa mở đặt phòng trực tuyến — vui lòng liên hệ trực tiếp")
+        elif combo is not None and combo.get("explanation_vi"):
+            reasons.append(str(combo["explanation_vi"]))
+            if requested_bed_types and bed_mode == "preferred" and float(combo.get("bed_match_score") or 0.0) >= 0.8:
+                reasons.append("Đúng cấu hình giường ưu tiên")
+        else:
+            bed_txt = str((cand.get("_bed_profile") or {}).get("bed_summary_vi") or cand.get("Loai_Giuong") or "").strip()
+            base_g = (
+                f"Phù hợp {so_nguoi_lon} người lớn"
+                + (f", {so_tre_em} trẻ em" if so_tre_em > 0 else "")
+                + (f" ({so_phong} phòng)" if so_phong > 1 else "")
+            )
+            if bed_txt:
+                base_g += f" ({bed_txt})"
+            reasons.append(base_g)
+
         if cand.get("_gia") is None:
-            reasons.append("Cơ sở lưu trú hỗ trợ gửi yêu cầu báo giá và xác nhận phòng")
+            if not is_dir_only:
+                reasons.append("Cơ sở lưu trú hỗ trợ gửi yêu cầu báo giá và xác nhận phòng")
         else:
             gia = float(cand["_gia"])
             if ngan_sach is not None and ngan_sach > 0:
@@ -2010,12 +2672,6 @@ class ContentBasedRoomRecommender:
                 f"({', '.join(desired_matched)})"
             )
 
-        reasons.append(
-            f"Phù hợp {so_nguoi_lon} người lớn"
-            + (f", {so_tre_em} trẻ em" if so_tre_em > 0 else "")
-            + (f" ({so_phong} phòng)" if so_phong > 1 else "")
-        )
-
         if cand.get("_ton_phong_toi_thieu") is not None:
             eff_min = int(cand["_ton_phong_toi_thieu"])
             reasons.append(f"Còn {eff_min} phòng trống cho suốt kỳ lưu trú")
@@ -2035,7 +2691,7 @@ class ContentBasedRoomRecommender:
         stay_nights: List[str],
         so_nguoi_lon: int,
         so_tre_em: int,
-        so_phong: int,
+        so_phong: Optional[int],
         ngan_sach: Optional[float],
         strict_budget: bool,
         required_amenity_ids: Set[int],
@@ -2050,18 +2706,27 @@ class ContentBasedRoomRecommender:
         reference_today: Optional[str],
         exclude_booking_id: Optional[int],
         rejected: List[Dict[str, Any]],
+        bed_types: Optional[Sequence[str]] = None,
+        bed_mode: Optional[str] = None,
+        rooms_mode: str = "exact",
+        budget_scope: str = "per_room_night",
+        unknown_bed_types: Optional[Sequence[str]] = None,
     ) -> Dict[str, Any]:
         """
         Phân tích minh bạch nguyên nhân 0 kết quả và sinh gợi ý nới lỏng có đối chứng số lượng thật
         (tuyệt đối KHÔNG tự ý bỏ bộ lọc hay rò rỉ khách sạn ẩn An_Danh_Muc_Chinh=1).
         """
         prop_filter = normalize_property_type(loai_hinh)
+        req_bed_list = list(bed_types or [])
+        eff_bed_mode = normalize_bed_mode(bed_mode, bool(req_bed_list))
+        eff_rooms_int = max(1, int(so_phong or 1))
         radius_val = _to_float_or_none(ban_kinh_km) if ban_kinh_km is not None and str(ban_kinh_km).strip() != "" else None
         has_valid_dest = False
         if vi_do_diem_den is not None and kinh_do_diem_den is not None:
             has_valid_dest = bool(kiem_tra_toa_do(vi_do_diem_den, kinh_do_diem_den)["hop_le"])
         radius_active = bool(radius_val is not None and radius_val > 0 and has_valid_dest)
         city_suffix = f" tại {tinh_thanh}" if tinh_thanh else ""
+        is_group_request = bool((so_nguoi_lon + so_tre_em) >= 10 or eff_rooms_int >= 5)
 
         base_kwargs: Dict[str, Any] = {
             "stay_nights": stay_nights,
@@ -2080,6 +2745,11 @@ class ContentBasedRoomRecommender:
             "vi_do_diem_den": vi_do_diem_den,
             "kinh_do_diem_den": kinh_do_diem_den,
             "ban_kinh_km": radius_val if radius_active else None,
+            "bed_types": req_bed_list,
+            "bed_mode": eff_bed_mode,
+            "rooms_mode": rooms_mode,
+            "budget_scope": budget_scope,
+            "unknown_bed_types": list(unknown_bed_types or []),
         }
 
         def _probe(**overrides: Any) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
@@ -2096,6 +2766,41 @@ class ContentBasedRoomRecommender:
             if rid and rid not in seen_relax_ids and int(opt.get("preview_match_count") or 0) > 0:
                 seen_relax_ids.add(rid)
                 relaxations.append(opt)
+
+        # 0. Cấu hình giường bắt buộc (bed_types + bed_mode='required')
+        if (req_bed_list or unknown_bed_types) and eff_bed_mode == "required":
+            c_pref_bed, _ = _probe(bed_mode="preferred", unknown_bed_types=[])
+            c_no_bed, _ = _probe(bed_types=[], bed_mode=None, unknown_bed_types=[])
+            bed_rejs = [r for r in rejected if r.get("filter_key") == "bed_type"]
+            elim_bed = len(c_no_bed) if c_no_bed else len(bed_rejs)
+            if elim_bed > 0 or unknown_bed_types:
+                bed_labels = [BED_FILTER_LABELS_VI.get(t, t) for t in req_bed_list] + list(unknown_bed_types or [])
+                failed_constraints.append({
+                    "filter": "bed_type",
+                    "label": "Cấu hình giường bắt buộc",
+                    "requested_value": req_bed_list or list(unknown_bed_types or []),
+                    "eliminated_count": elim_bed,
+                    "explanation": (
+                        f"Hiện chưa có phương án phòng nào đáp ứng bắt buộc tiêu chí giường ({', '.join(bed_labels)})"
+                        f"{city_suffix}."
+                    ),
+                })
+                if c_pref_bed and req_bed_list:
+                    _add_relax({
+                        "id": "switch_bed_mode_preferred",
+                        "filter": "bed_type",
+                        "label": f"Đổi tiêu chí giường sang Ưu tiên ({len(c_pref_bed)} lựa chọn)",
+                        "adjust_params": {"bed_types": req_bed_list, "bed_mode": "preferred"},
+                        "preview_match_count": len(c_pref_bed),
+                    })
+                if c_no_bed:
+                    _add_relax({
+                        "id": "clear_bed_types",
+                        "filter": "bed_type",
+                        "label": f"Bỏ lọc cấu hình giường ({len(c_no_bed)} lựa chọn)",
+                        "adjust_params": {"bed_types": [], "bed_mode": None},
+                        "preview_match_count": len(c_no_bed),
+                    })
 
         # 1. Tiện nghi bắt buộc không tồn tại hoặc quá chặt
         if unknown_required_amenities:
@@ -2138,7 +2843,7 @@ class ContentBasedRoomRecommender:
                     "eliminated_count": elim_cnt,
                     "min_available_price_vnd": round(min_p, 2) if min_p is not None else None,
                     "explanation": (
-                        f"Có {elim_cnt} hạng phòng phù hợp các tiêu chí khác nhưng cao hơn mức ngân sách "
+                        f"Có {elim_cnt} lựa chọn phù hợp các tiêu chí khác nhưng cao hơn mức ngân sách "
                         f"{_format_vnd_vi(ngan_sach)}/đêm{min_p_txt}."
                     ),
                 })
@@ -2151,14 +2856,14 @@ class ContentBasedRoomRecommender:
                         _add_relax({
                             "id": "relax_budget_min",
                             "filter": "budget",
-                            "label": f"Nới ngân sách lên {_format_vnd_vi(step_budget)}/đêm ({len(c_step)} hạng phòng)",
+                            "label": f"Nới ngân sách lên {_format_vnd_vi(step_budget)}/đêm ({len(c_step)} lựa chọn)",
                             "adjust_params": {"budget": step_budget, "strict_budget": True},
                             "preview_match_count": len(c_step),
                         })
                     _add_relax({
                         "id": "clear_budget",
                         "filter": "budget",
-                        "label": f"Bỏ giới hạn ngân sách ({len(c_no_budget)} hạng phòng)",
+                        "label": f"Bỏ giới hạn ngân sách ({len(c_no_budget)} lựa chọn)",
                         "adjust_params": {"budget": None, "strict_budget": False},
                         "preview_match_count": len(c_no_budget),
                     })
@@ -2211,27 +2916,27 @@ class ContentBasedRoomRecommender:
         cap_rejs = [r for r in rejected if r.get("filter_key") == "capacity"]
         room_relax_found = False
         if cap_rejs:
-            for try_rooms in range(so_phong + 1, min(20, so_phong + 6) + 1):
-                c_more, _ = _probe(so_phong=try_rooms)
+            for try_rooms in range(eff_rooms_int + 1, min(20, eff_rooms_int + 6) + 1):
+                c_more, _ = _probe(so_phong=try_rooms, rooms_mode="exact")
                 if c_more:
                     room_relax_found = True
                     failed_constraints.append({
                         "filter": "capacity",
                         "label": "Sức chứa phòng",
-                        "requested_value": {"adults": so_nguoi_lon, "children": so_tre_em, "rooms": so_phong},
+                        "requested_value": {"adults": so_nguoi_lon, "children": so_tre_em, "rooms": eff_rooms_int},
                         "eliminated_count": len(cap_rejs),
                         "suggested_rooms": try_rooms,
                         "explanation": (
                             f"Không có hạng phòng nào chứa đủ {so_nguoi_lon} người lớn"
                             + (f" và {so_tre_em} trẻ em" if so_tre_em > 0 else "")
-                            + f" trong {so_phong} phòng."
+                            + f" trong {eff_rooms_int} phòng."
                         ),
                     })
                     _add_relax({
                         "id": f"increase_rooms_{try_rooms}",
                         "filter": "capacity",
-                        "label": f"Tăng lên {try_rooms} phòng ({len(c_more)} hạng phòng)",
-                        "adjust_params": {"rooms": try_rooms},
+                        "label": f"Thử đổi sang {try_rooms} phòng ({len(c_more)} phương án phù hợp)",
+                        "adjust_params": {"rooms": try_rooms, "rooms_mode": "exact"},
                         "preview_match_count": len(c_more),
                     })
                     break
@@ -2239,12 +2944,12 @@ class ContentBasedRoomRecommender:
                 failed_constraints.append({
                     "filter": "capacity",
                     "label": "Sức chứa phòng",
-                    "requested_value": {"adults": so_nguoi_lon, "children": so_tre_em, "rooms": so_phong},
+                    "requested_value": {"adults": so_nguoi_lon, "children": so_tre_em, "rooms": eff_rooms_int},
                     "eliminated_count": len(cap_rejs),
                     "explanation": (
                         f"Số lượng khách ({so_nguoi_lon} người lớn"
                         + (f", {so_tre_em} trẻ em" if so_tre_em > 0 else "")
-                        + f") vượt quá sức chứa tối đa của {so_phong} phòng hiện có."
+                        + f") vượt quá sức chứa tối đa của {eff_rooms_int} phòng hiện có."
                     ),
                 })
 
@@ -2321,19 +3026,19 @@ class ContentBasedRoomRecommender:
             failed_constraints.append({
                 "filter": "inventory",
                 "label": "Tình trạng phòng trống theo ngày",
-                "requested_value": {"checkin": stay_nights[0] if stay_nights else None, "rooms": so_phong},
+                "requested_value": {"checkin": stay_nights[0] if stay_nights else None, "rooms": eff_rooms_int},
                 "eliminated_count": len(inv_rejs),
                 "explanation": "Các hạng phòng phù hợp đã hết phòng hoặc tạm đóng bán trong khoảng ngày bạn chọn.",
             })
-            if so_phong > 1:
-                for try_less in range(so_phong - 1, 0, -1):
-                    c_less, _ = _probe(so_phong=try_less)
+            if eff_rooms_int > 1:
+                for try_less in range(eff_rooms_int - 1, 0, -1):
+                    c_less, _ = _probe(so_phong=try_less, rooms_mode="exact")
                     if c_less:
                         _add_relax({
                             "id": f"reduce_rooms_{try_less}",
                             "filter": "inventory",
-                            "label": f"Giảm xuống {try_less} phòng ({len(c_less)} hạng phòng còn trống)",
-                            "adjust_params": {"rooms": try_less},
+                            "label": f"Giảm xuống {try_less} phòng ({len(c_less)} phương án còn trống)",
+                            "adjust_params": {"rooms": try_less, "rooms_mode": "exact"},
                             "preview_match_count": len(c_less),
                         })
                         break
@@ -2379,7 +3084,7 @@ class ContentBasedRoomRecommender:
         # 9. Điểm đến / Tỉnh thành phố (nếu chưa có phương án nới nào khác hoặc khu vực đó trống)
         if tinh_thanh:
             c_no_city, _ = _probe(tinh_thanh=None)
-            if c_no_city and not any(r["filter"] in ("budget", "property_type", "capacity", "radius") for r in relaxations):
+            if c_no_city and not any(r["filter"] in ("budget", "property_type", "capacity", "radius", "bed_type") for r in relaxations):
                 _add_relax({
                     "id": "clear_city",
                     "filter": "city",
@@ -2397,21 +3102,40 @@ class ContentBasedRoomRecommender:
                 "explanation": "Hiện chưa có hạng phòng nào đáp ứng đồng thời tất cả tiêu chí bạn đã chọn.",
             })
 
+        group_guidance = None
+        if is_group_request:
+            group_guidance = {
+                "is_group_request": True,
+                "cta_url": "yeu-cau-dat-phong.php",
+                "message_vi": (
+                    f"Đoàn đông ({so_nguoi_lon} người lớn"
+                    + (f", {so_tre_em} trẻ em" if so_tre_em > 0 else "")
+                    + f", {eff_rooms_int} phòng) vượt quá quỹ phòng mở bán tức thì tại một cơ sở. "
+                    "Quý khách có thể gửi yêu cầu tư vấn đặt phòng theo đoàn để khách sạn sắp xếp tổ hợp phòng phù hợp."
+                ),
+            }
+
         return {
             "active_hard_filters": {
                 "city": tinh_thanh or None,
                 "property_type": prop_filter,
                 "budget_per_night_vnd": round(float(ngan_sach), 2) if (ngan_sach is not None and ngan_sach > 0) else None,
+                "budget_scope": budget_scope,
                 "strict_budget": bool(strict_budget),
                 "adults": so_nguoi_lon,
                 "children": so_tre_em,
-                "rooms": so_phong,
+                "rooms": None if rooms_mode == "auto" else eff_rooms_int,
+                "rooms_mode": rooms_mode,
+                "bed_types": req_bed_list,
+                "bed_mode": eff_bed_mode,
                 "required_amenities": [self.amenities_by_id[a] for a in sorted(required_amenity_ids) if a in self.amenities_by_id],
                 "radius_km": radius_val if radius_active else None,
                 "bookable_only": bool(bookable_only),
                 "checkin": stay_nights[0] if stay_nights else None,
                 "nights": len(stay_nights),
             },
+            "is_group_request": is_group_request,
+            "group_consultation_guidance": group_guidance,
             "failed_constraints": failed_constraints,
             "relaxation_suggestions": relaxations,
             "relaxation_options": relaxations,
@@ -2438,18 +3162,40 @@ class ContentBasedRoomRecommender:
         kinh_do_diem_den: Any = None,
         ban_kinh_km: Optional[float] = None,
         bookable_only: Optional[bool] = None,
+        bed_types: Optional[Any] = None,
+        bed_mode: Optional[str] = None,
+        rooms_mode: str = "exact",
+        budget_scope: str = "per_room_night",
+        landmark_id: Optional[Any] = None,
+        landmark_slug: Optional[str] = None,
+        landmark_query: Optional[str] = None,
+        trip_description: Optional[str] = None,
+        include_directory_hotels: bool = False,
     ) -> Dict[str, Any]:
         """
-        Gợi ý danh sách loại phòng phù hợp nhất bằng Content-Based Filtering & Cosine Similarity,
-        thực thi toàn bộ điều kiện cứng (loại hình, ngân sách cứng, sức chứa, tồn phòng, tiện nghi bắt buộc,
-        bán kính tọa độ xác minh) TRƯỚC khi chấm điểm.
+        Gợi ý danh sách phòng / tổ hợp phòng phù hợp nhất bằng Content-Based Filtering (Cosine Similarity)
+        kết hợp Thuật toán tối ưu tổ hợp phòng (Deterministic Bounded Branch-and-Bound / DP),
+        thực thi toàn bộ điều kiện cứng TRƯỚC khi chấm điểm.
         """
         adults = _to_int_or_none(so_nguoi_lon)
         children = _to_int_or_none(so_tre_em)
-        rooms_req = _to_int_or_none(so_phong)
+        raw_rooms_str = str(so_phong).strip().lower() if so_phong is not None else ""
+        if so_phong is None or raw_rooms_str in ("", "auto") or _normalize_text(rooms_mode) == "auto":
+            eff_rooms_mode = "auto"
+            rooms_req: Optional[int] = None
+        else:
+            eff_rooms_mode = "exact"
+            rooms_req = _to_int_or_none(so_phong)
+
         budget = _to_float_or_none(ngan_sach) if ngan_sach is not None and str(ngan_sach).strip() != "" else None
 
-        if adults is None or adults < 1 or children is None or children < 0 or rooms_req is None or rooms_req < 1:
+        if (
+            adults is None
+            or adults < 1
+            or children is None
+            or children < 0
+            or (eff_rooms_mode == "exact" and (rooms_req is None or rooms_req < 1))
+        ):
             return {
                 "hop_le": False,
                 "ma_loi": "invalid_guest_or_room_params",
@@ -2484,11 +3230,50 @@ class ContentBasedRoomRecommender:
         des_am_ids, _ = self._resolve_amenity_tokens(tien_nghi_mong_muon)
         all_target_am_ids = req_am_ids | des_am_ids
 
+        norm_bed_types, unknown_beds = normalize_bed_tokens(bed_types)
+        eff_bed_mode = normalize_bed_mode(bed_mode, bool(norm_bed_types or unknown_beds))
+
         prop_filter = normalize_property_type(loai_hinh)
         radius_val = _to_float_or_none(ban_kinh_km) if ban_kinh_km is not None and str(ban_kinh_km).strip() != "" else None
+
+        # Phân giải địa danh du lịch xác minh (`dia_danh_du_lich`)
+        landmark_resolved = resolve_landmark(
+            landmarks=self.landmarks,
+            landmark_id=landmark_id,
+            landmark_slug=landmark_slug,
+            landmark_query=landmark_query,
+            trip_description=trip_description,
+            city_text=tinh_thanh,
+            explicit_radius_km=radius_val,
+        )
+        eff_dest_lat = vi_do_diem_den
+        eff_dest_lng = kinh_do_diem_den
+        eff_city = tinh_thanh
+        if landmark_resolved is not None:
+            has_explicit_coords = (
+                eff_dest_lat is not None and str(eff_dest_lat).strip() != ""
+                and eff_dest_lng is not None and str(eff_dest_lng).strip() != ""
+            )
+            if not has_explicit_coords:
+                eff_dest_lat = landmark_resolved["lat"]
+                eff_dest_lng = landmark_resolved["lng"]
+            if radius_val is None:
+                radius_val = float(landmark_resolved.get("default_radius_km") or 5.0)
+                landmark_resolved["applied_radius_km"] = round(radius_val, 2)
+            # Nếu người dùng truyền cụm tìm kiếm địa danh vào ô `city` (VD: "Khách sạn gần Đại Nam"),
+            # không giữ nguyên chuỗi tự nhiên làm bộ lọc tên tỉnh mà dùng tọa độ + bán kính địa danh!
+            if eff_city and _normalize_text(eff_city) != _normalize_text(landmark_resolved.get("city")):
+                lm_hit_from_city = resolve_landmark(
+                    landmarks=self.landmarks,
+                    city_text=eff_city,
+                    explicit_radius_km=radius_val,
+                )
+                if lm_hit_from_city is not None and lm_hit_from_city["landmark_id"] == landmark_resolved["landmark_id"]:
+                    eff_city = None
+
         has_valid_dest = False
-        if vi_do_diem_den is not None and kinh_do_diem_den is not None:
-            has_valid_dest = bool(kiem_tra_toa_do(vi_do_diem_den, kinh_do_diem_den)["hop_le"])
+        if eff_dest_lat is not None and eff_dest_lng is not None:
+            has_valid_dest = bool(kiem_tra_toa_do(eff_dest_lat, eff_dest_lng)["hop_le"])
         radius_active = bool(radius_val is not None and radius_val > 0 and has_valid_dest)
 
         req_mode = _normalize_text(che_do or "bookable")
@@ -2506,17 +3291,26 @@ class ContentBasedRoomRecommender:
             so_phong=rooms_req,
             required_amenity_ids=req_am_ids,
             unknown_required_amenities=unknown_req_am,
-            tinh_thanh=tinh_thanh,
+            tinh_thanh=eff_city,
             che_do=eff_mode,
             reference_today=reference_today,
             exclude_booking_id=exclude_booking_id,
             loai_hinh=prop_filter,
             ngan_sach=budget,
             strict_budget=bool(strict_budget),
-            vi_do_diem_den=vi_do_diem_den,
-            kinh_do_diem_den=kinh_do_diem_den,
+            vi_do_diem_den=eff_dest_lat,
+            kinh_do_diem_den=eff_dest_lng,
             ban_kinh_km=radius_val if radius_active else None,
+            bed_types=norm_bed_types,
+            bed_mode=eff_bed_mode,
+            rooms_mode=eff_rooms_mode,
+            budget_scope=budget_scope,
+            checkin=ngay_nhan,
+            checkout=ngay_tra,
+            unknown_bed_types=unknown_beds,
         )
+        solver_states_evaluated = self._last_solver_states_evaluated
+
         if not candidates and req_mode == "auto" and bookable_only is not True:
             ref_candidates, ref_rejected = self._filter_candidates(
                 stay_nights=stay_nights,
@@ -2525,22 +3319,63 @@ class ContentBasedRoomRecommender:
                 so_phong=rooms_req,
                 required_amenity_ids=req_am_ids,
                 unknown_required_amenities=unknown_req_am,
-                tinh_thanh=tinh_thanh,
+                tinh_thanh=eff_city,
                 che_do="reference",
                 reference_today=reference_today,
                 exclude_booking_id=exclude_booking_id,
                 loai_hinh=prop_filter,
                 ngan_sach=budget,
                 strict_budget=False,
-                vi_do_diem_den=vi_do_diem_den,
-                kinh_do_diem_den=kinh_do_diem_den,
+                vi_do_diem_den=eff_dest_lat,
+                kinh_do_diem_den=eff_dest_lng,
                 ban_kinh_km=radius_val if radius_active else None,
+                bed_types=norm_bed_types,
+                bed_mode=eff_bed_mode,
+                rooms_mode=eff_rooms_mode,
+                budget_scope=budget_scope,
+                checkin=ngay_nhan,
+                checkout=ngay_tra,
+                unknown_bed_types=unknown_beds,
             )
+            solver_states_evaluated += self._last_solver_states_evaluated
             if ref_candidates:
                 eff_mode = "reference"
                 candidates = ref_candidates
                 rejected = ref_rejected
                 silent_fallback_applied = True
+
+        # Bổ sung cơ sở lưu trú tham khảo danh mục OSM xác minh (167 KS mới, VD: Bình Dương gần Đại Nam, Homestay...)
+        # CHỈ ở chế độ reference/auto (không phải bookable_only), KHÔNG có bộ lọc giường bắt buộc,
+        # và KHÔNG bao giờ bỏ qua lỗi sức chứa (VD: trẻ em > 0 hoặc phòng thực tại khu vực bị loại vì capacity)!
+        no_unverified_cap_bypass = (
+            bool(include_directory_hotels)
+            or (children == 0 and not any(r.get("filter_key") == "capacity" for r in rejected))
+        )
+        allow_dir_ref = (
+            bookable_only is not True
+            and eff_bed_mode != "required"
+            and no_unverified_cap_bypass
+            and not unknown_req_am
+            and not unknown_beds
+            and (
+                (eff_mode == "reference" and (landmark_resolved is not None or include_directory_hotels or (len(candidates) == 0 and (eff_city or prop_filter or radius_active))))
+                or (req_mode == "auto" and len(candidates) == 0 and (landmark_resolved is not None or include_directory_hotels or eff_city or prop_filter))
+            )
+        )
+        if allow_dir_ref:
+            dir_cands = self._filter_directory_reference_hotels(
+                tinh_thanh=eff_city,
+                loai_hinh=prop_filter,
+                required_amenity_ids=req_am_ids,
+                vi_do_diem_den=eff_dest_lat,
+                kinh_do_diem_den=eff_dest_lng,
+                ban_kinh_km=radius_val if radius_active else None,
+            )
+            if dir_cands:
+                if eff_mode != "reference":
+                    eff_mode = "reference"
+                    silent_fallback_applied = True
+                candidates.extend(dir_cands)
 
         pre_radius_count = len(candidates) + sum(1 for r in rejected if r.get("filter_key") == "radius")
 
@@ -2554,16 +3389,21 @@ class ContentBasedRoomRecommender:
                 strict_budget=bool(strict_budget),
                 required_amenity_ids=req_am_ids,
                 unknown_required_amenities=unknown_req_am,
-                tinh_thanh=tinh_thanh,
+                tinh_thanh=eff_city,
                 loai_hinh=prop_filter,
-                vi_do_diem_den=vi_do_diem_den,
-                kinh_do_diem_den=kinh_do_diem_den,
+                vi_do_diem_den=eff_dest_lat,
+                kinh_do_diem_den=eff_dest_lng,
                 ban_kinh_km=radius_val if radius_active else None,
                 che_do=eff_mode,
                 bookable_only=(eff_mode == "bookable"),
                 reference_today=reference_today,
                 exclude_booking_id=exclude_booking_id,
                 rejected=rejected,
+                bed_types=norm_bed_types,
+                bed_mode=eff_bed_mode,
+                rooms_mode=eff_rooms_mode,
+                budget_scope=budget_scope,
+                unknown_bed_types=unknown_beds,
             )
             if radius_active and radius_val is not None and pre_radius_count > 0:
                 no_msg = (
@@ -2582,6 +3422,16 @@ class ContentBasedRoomRecommender:
                 "pre_radius_candidate_count": pre_radius_count,
                 "thong_bao": no_msg,
                 "thuat_toan": "Content-Based Filtering (Cosine Similarity - Scikit-learn)",
+                "solver_info": {
+                    "name_vi": SOLVER_NAME_VI,
+                    "is_ml_prediction": False,
+                    "rooms_mode": eff_rooms_mode,
+                    "multi_room_combos_evaluated": solver_states_evaluated,
+                },
+                "landmark_resolved": landmark_resolved,
+                "effective_dest_lat": eff_dest_lat,
+                "effective_dest_lng": eff_dest_lng,
+                "effective_radius_km": radius_val if radius_active else None,
                 "so_dem": len(stay_nights),
                 "tong_ung_vien_ban_dau": len(self.rooms),
                 "so_ung_vien_hop_le": 0,
@@ -2594,9 +3444,10 @@ class ContentBasedRoomRecommender:
             candidates=candidates,
             so_nguoi_lon=adults,
             so_tre_em=children,
-            so_phong=rooms_req,
+            so_phong=rooms_req or 1,
             ngan_sach=budget,
             desired_amenity_ids=all_target_am_ids,
+            requested_bed_types=norm_bed_types,
         )
 
         # Tính Cosine Similarity bằng Scikit-learn
@@ -2605,118 +3456,250 @@ class ContentBasedRoomRecommender:
         scored_items: List[Dict[str, Any]] = []
         so_dem_calc = max(1, len(stay_nights))
         for idx, cand in enumerate(candidates):
-            score = float(sim_scores[idx])
+            raw_score = float(sim_scores[idx])
+            combo = cand.get("_combo")
+            is_dir_only = bool(cand.get("_is_directory_reference_only", False))
+
+            # Áp dụng hệ số vừa vặn sức chứa cho tổ hợp đa phòng & thưởng nhẹ giường ưu tiên (Section XI)
+            adj_score = raw_score
+            if combo is not None and combo["is_multi_room_combo"]:
+                excess_a = max(0, int(combo["total_max_adults"]) - adults)
+                tightness = 1.0 / (1.0 + 0.12 * excess_a)
+                adj_score = raw_score * (0.85 + 0.15 * tightness)
+            if norm_bed_types and eff_bed_mode == "preferred" and not is_dir_only:
+                bed_m = float(cand.get("_bed_match_score") or 0.0)
+                adj_score = min(1.0, adj_score + 0.10 * bed_m)
+            elif is_dir_only:
+                # Cơ sở chỉ có hồ sơ tham khảo chưa có dữ liệu phòng xếp nhẹ sau cơ sở đã có danh mục phòng
+                adj_score = adj_score * 0.92
+            score = round(min(1.0, max(0.0, adj_score)), 4)
+
+            cand_am = cand.get("_amenity_ids") or set()
             matched_am_names = [
                 self.amenities_by_id[aid]
-                for aid in sorted(all_target_am_ids & cand["_amenity_ids"])
+                for aid in sorted(all_target_am_ids & cand_am)
                 if aid in self.amenities_by_id
             ]
             required_matched_names = [
                 self.amenities_by_id[aid]
-                for aid in sorted(req_am_ids & cand["_amenity_ids"])
+                for aid in sorted(req_am_ids & cand_am)
                 if aid in self.amenities_by_id
             ]
             desired_matched_names = [
                 self.amenities_by_id[aid]
-                for aid in sorted(des_am_ids & cand["_amenity_ids"])
+                for aid in sorted(des_am_ids & cand_am)
                 if aid in self.amenities_by_id
             ]
             desired_missing_names = [
                 self.amenities_by_id[aid]
-                for aid in sorted(des_am_ids - cand["_amenity_ids"])
+                for aid in sorted(des_am_ids - cand_am)
                 if aid in self.amenities_by_id
             ]
             hotel_am_names = [
                 self.amenities_by_id[aid]
-                for aid in sorted(cand["_hotel_amenity_ids"])
+                for aid in sorted(cand.get("_hotel_amenity_ids") or set())
                 if aid in self.amenities_by_id
             ]
             room_am_names = [
                 self.amenities_by_id[aid]
-                for aid in sorted(cand["_room_amenity_ids"])
+                for aid in sorted(cand.get("_room_amenity_ids") or set())
                 if aid in self.amenities_by_id
             ]
             all_room_am_names = [
                 self.amenities_by_id[aid]
-                for aid in sorted(cand["_amenity_ids"])
+                for aid in sorted(cand_am)
                 if aid in self.amenities_by_id
             ]
+
+            rooms_used = int(combo["rooms_count"]) if combo is not None else (0 if is_dir_only else (rooms_req or 1))
             gia_vnd = round(float(cand["_gia"]), 2) if cand.get("_gia") is not None else None
             tong_tien_phong = (
-                round(float(cand.get("_tong_tien_phong") or round(gia_vnd * rooms_req * so_dem_calc, 2)), 2)
-                if gia_vnd is not None else None
+                round(float(cand.get("_tong_tien_phong") or round(gia_vnd * max(1, rooms_used) * so_dem_calc, 2)), 2)
+                if gia_vnd is not None
+                else None
             )
             _, rating_scale, display_rating, rating_audit_note = self._normalize_rating_honest(cand)
+
+            if is_dir_only:
+                alloc_mode = "directory_reference"
+                bed_summary = "Chưa có dữ liệu hạng phòng chi tiết — liên hệ cơ sở lưu trú"
+                bed_tags: List[str] = []
+                bed_details: List[Dict[str, Any]] = []
+                rooms_allocated: List[Dict[str, Any]] = []
+                guest_alloc = {
+                    "adults": adults,
+                    "children": children,
+                    "total_guests": adults + children,
+                    "total_capacity_adults": None,
+                    "total_capacity_children": None,
+                    "total_capacity_total": None,
+                    "rooms": [],
+                }
+                checkout_items: Dict[str, int] = {}
+                checkout_qs = ""
+                exp_vi = "Cơ sở lưu trú xác minh vị trí — liên hệ trực tiếp để kiểm tra hạng phòng"
+                room_type_id_out = None
+                room_type_name_out = "Liên hệ cơ sở lưu trú để xác nhận hạng phòng"
+                tot_max_a = None
+                tot_max_c = None
+                tot_max_cap = None
+                bed_match_val = 0.0
+                flex_opts: List[Dict[str, Any]] = []
+                extra_bed_ok = False
+                extra_bed_fee = None
+                hang_chuan = None
+            else:
+                assert combo is not None
+                alloc_mode = combo["allocation_mode"]
+                bed_summary = combo["bed_summary_vi"]
+                bed_tags = combo["bed_tags"]
+                bed_details = combo["bed_details"]
+                rooms_allocated = combo["rooms_allocated"]
+                guest_alloc = combo["guest_allocation"]
+                checkout_items = combo["checkout_items"]
+                checkout_qs = combo["checkout_query_string"]
+                exp_vi = combo["explanation_vi"]
+                room_type_id_out = combo["room_type_id"]
+                room_type_name_out = combo["room_type_name"]
+                tot_max_a = combo["total_max_adults"]
+                tot_max_c = combo["total_max_children"]
+                tot_max_cap = combo["total_max_capacity"]
+                bed_match_val = combo["bed_match_score"]
+                prim_prof = combo["primary_room"].get("_bed_profile") or {}
+                flex_opts = prim_prof.get("option_groups") or []
+                extra_bed_ok = bool(any((r.get("_bed_profile") or {}).get("extra_bed_allowed") for r, _ in combo["room_entries"]))
+                extra_bed_fee = prim_prof.get("extra_bed_fee_vnd")
+                hang_chuan = prim_prof.get("hang_phong_chuan")
+
+            pub_reasons = self._build_public_reasons(
+                cand=cand,
+                ngan_sach=budget,
+                required_matched=required_matched_names,
+                desired_matched=desired_matched_names,
+                so_nguoi_lon=adults,
+                so_tre_em=children,
+                so_phong=max(1, rooms_used),
+                requested_property_type=prop_filter,
+                requested_bed_types=norm_bed_types,
+                bed_mode=eff_bed_mode,
+            )
+            ly_do_text = self._build_explanation(
+                cand=cand,
+                ngan_sach=budget,
+                required_matched=required_matched_names,
+                desired_matched=desired_matched_names,
+                desired_missing=desired_missing_names,
+                so_nguoi_lon=adults,
+                so_tre_em=children,
+                so_phong=max(1, rooms_used),
+                requested_property_type=prop_filter,
+                requested_bed_types=norm_bed_types,
+                bed_mode=eff_bed_mode,
+            )
+
             scored_items.append({
                 "ma_khach_san": cand["_ma_khach_san"],
                 "ten_khach_san": cand.get("Ten_Khach_San", ""),
                 "loai_hinh": cand.get("_loai_hinh", "Khách sạn"),
                 "ten_tinh_thanh": cand.get("Ten_Tinh_Thanh", ""),
-                "ma_loai_phong": cand["_ma_loai_phong"],
-                "ten_loai_phong": cand.get("Ten_Loai_Phong", ""),
+                "ma_loai_phong": room_type_id_out,
+                "ten_loai_phong": room_type_name_out,
                 "trang_thai_ks": cand.get("_trang_thai_ks", "active"),
                 "bookable": bool(cand.get("_bookable", True)),
                 "che_do_goi_y": eff_mode,
                 "kenh_dat_phong": "online_booking" if cand.get("_bookable", True) else "reference_consultation_only",
+                "is_directory_reference_only": is_dir_only,
+                "allocation_mode": alloc_mode,
+                "is_multi_room_combo": bool(rooms_used > 1),
+                "rooms_count": rooms_used,
+                "rooms_allocated": rooms_allocated,
+                "loai_giuong": bed_summary,
+                "bed_summary_vi": bed_summary,
+                "bed_tags": bed_tags,
+                "bed_match_score": bed_match_val,
+                "bed_details": bed_details,
+                "flexible_bed_options": flex_opts,
+                "extra_bed_allowed": extra_bed_ok,
+                "extra_bed_fee_vnd": extra_bed_fee,
+                "hang_phong_chuan": hang_chuan,
+                "image_url": cand.get("_image_url"),
+                "image_role": cand.get("_image_role"),
+                "total_max_adults": tot_max_a,
+                "total_max_children": tot_max_c,
+                "total_max_capacity": tot_max_cap,
+                "guest_allocation": guest_alloc,
+                "checkout_items": checkout_items,
+                "checkout_query_string": checkout_qs,
+                "explanation_vi": exp_vi,
+                "ly_do_de_xuat": exp_vi,
                 "gia_thuc_te_vnd": gia_vnd,
                 "tong_tien_du_kien_vnd": tong_tien_phong,
                 "chi_tiet_gia_tung_dem": cand.get("_nightly_breakdown", []),
-                "diem_tuong_dong": round(score, 4),
-                "so_sao": int(cand["_so_sao"]) if cand["_so_sao"] is not None else None,
+                "diem_tuong_dong": score,
+                "so_sao": int(cand["_so_sao"]) if cand.get("_so_sao") is not None else None,
                 "diem_danh_gia": (
                     None
                     if rating_scale == "unrated"
-                    else (display_rating if display_rating is not None else (float(cand["_diem_danh_gia"]) if cand["_diem_danh_gia"] is not None else None))
+                    else (display_rating if display_rating is not None else (float(cand["_diem_danh_gia"]) if cand.get("_diem_danh_gia") is not None else None))
                 ),
                 "thang_diem_danh_gia": rating_scale,
                 "so_danh_gia_xac_thuc": cand.get("_verified_review_count"),
                 "so_danh_gia_danh_muc": cand.get("_catalog_review_count"),
                 "ghi_chu_danh_gia": rating_audit_note,
-                "dien_tich_m2": cand["_dien_tich"],
-                "suc_chua_nguoi_lon": cand["_max_adults"],
-                "suc_chua_tre_em": cand["_max_children"],
+                "dien_tich_m2": cand.get("_dien_tich"),
+                "suc_chua_nguoi_lon": tot_max_a if (rooms_used > 1) else cand.get("_max_adults"),
+                "suc_chua_tre_em": tot_max_c if (rooms_used > 1) else (cand.get("_eff_max_children") if cand.get("_max_children_verified") else cand.get("_max_children")),
                 "ton_phong_toi_thieu": cand.get("_ton_phong_toi_thieu"),
                 "ton_phong_tho_toi_thieu": cand.get("_ton_phong_tho_toi_thieu"),
                 "phong_giu_tra_muon_96_theo_ngay": cand.get("_late_checkout_by_date", {}),
                 "phong_giu_tra_muon_96_toi_da": cand.get("_late_checkout_reserved_max", 0),
                 "don_giu_tra_muon_96_ids": cand.get("_late_checkout_holding_booking_ids", []),
-                "tien_nghi_bat_buoc_dat": req_am_ids.issubset(cand["_amenity_ids"]),
+                "tien_nghi_bat_buoc_dat": req_am_ids.issubset(cand_am),
                 "tien_nghi_khop": matched_am_names,
                 "tien_nghi_mong_muon_khop": desired_matched_names,
                 "tien_nghi_mong_muon_thieu": desired_missing_names,
                 "tien_nghi_khach_san": hotel_am_names,
                 "tien_nghi_loai_phong": room_am_names,
                 "tat_ca_tien_nghi": all_room_am_names,
-                "public_reasons": self._build_public_reasons(
-                    cand=cand,
-                    ngan_sach=budget,
-                    required_matched=required_matched_names,
-                    desired_matched=desired_matched_names,
-                    so_nguoi_lon=adults,
-                    so_tre_em=children,
-                    so_phong=rooms_req,
-                    requested_property_type=prop_filter,
-                ),
-                "ly_do_goi_y": self._build_explanation(
-                    cand=cand,
-                    ngan_sach=budget,
-                    required_matched=required_matched_names,
-                    desired_matched=desired_matched_names,
-                    desired_missing=desired_missing_names,
-                    so_nguoi_lon=adults,
-                    so_tre_em=children,
-                    so_phong=rooms_req,
-                    requested_property_type=prop_filter,
-                ),
+                "public_reasons": pub_reasons,
+                "ly_do_goi_y": ly_do_text,
+                "_vi_do": cand.get("Vi_Do"),
+                "_kinh_do": cand.get("Kinh_Do"),
+                "_toa_do_uoc_luong": bool(cand.get("_toa_do_uoc_luong", False)),
+                "_muc_do_chinh_xac_toa_do": cand.get("_muc_do_chinh_xac_toa_do"),
             })
 
-        # Xếp hạng giảm dần theo điểm tương đồng; nếu bằng điểm ưu tiên giá thấp hơn
+        # Xếp hạng giảm dần theo điểm tương đồng; nếu bằng điểm ưu tiên giá thấp hơn, rồi mã phòng/KS ổn định
         scored_items.sort(
-            key=lambda x: (-x["diem_tuong_dong"], x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"), x["ma_loai_phong"])
+            key=lambda x: (
+                -x["diem_tuong_dong"],
+                x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"),
+                int(x["ma_khach_san"]),
+                int(x["ma_loai_phong"] or 0),
+                x["allocation_mode"],
+            )
         )
 
-        limit = max(1, int(top_k)) if top_k else len(scored_items)
-        top_items = scored_items[:limit]
+        # Với tổ hợp nhiều phòng / chế độ auto, giữ đa dạng tối đa 3 tổ hợp đại diện / khách sạn
+        # (giữ nguyên toàn bộ với K=1 exact để tương thích ngược 100% test BC161..BC175)
+        diversified = select_diverse_hotel_combos(
+            scored_items,
+            max_per_hotel=3,
+            rooms_mode=eff_rooms_mode,
+            requested_rooms=rooms_req,
+        )
+        diversified.sort(
+            key=lambda x: (
+                -x["diem_tuong_dong"],
+                x["gia_thuc_te_vnd"] if x["gia_thuc_te_vnd"] is not None else float("inf"),
+                int(x["ma_khach_san"]),
+                int(x["ma_loai_phong"] or 0),
+                x["allocation_mode"],
+            )
+        )
+
+        limit = max(1, int(top_k)) if top_k else len(diversified)
+        top_items = diversified[:limit]
         for rank, item in enumerate(top_items, start=1):
             item["thu_hang"] = rank
 
@@ -2726,13 +3709,23 @@ class ContentBasedRoomRecommender:
             "che_do_goi_y": eff_mode,
             "silent_fallback_applied": silent_fallback_applied,
             "pre_radius_candidate_count": pre_radius_count,
-            "thong_bao": f"Đã gợi ý {len(top_items)}/{len(candidates)} loại phòng phù hợp ({'đặt theo yêu cầu' if eff_mode == 'reference' else 'đặt trực tuyến'}).",
+            "thong_bao": f"Đã gợi ý {len(top_items)}/{len(diversified)} phương án phòng phù hợp ({'đặt theo yêu cầu' if eff_mode == 'reference' else 'đặt trực tuyến'}).",
             "thuat_toan": "Content-Based Filtering (Cosine Similarity - Scikit-learn)",
+            "solver_info": {
+                "name_vi": SOLVER_NAME_VI,
+                "is_ml_prediction": False,
+                "rooms_mode": eff_rooms_mode,
+                "multi_room_combos_evaluated": solver_states_evaluated,
+            },
+            "landmark_resolved": landmark_resolved,
+            "effective_dest_lat": eff_dest_lat,
+            "effective_dest_lng": eff_dest_lng,
+            "effective_radius_km": radius_val if radius_active else None,
             "so_dem": len(stay_nights),
             "tien_nghi_bat_buoc": [self.amenities_by_id[aid] for aid in sorted(req_am_ids)],
             "tien_nghi_mong_muon": [self.amenities_by_id[aid] for aid in sorted(des_am_ids)],
             "tong_ung_vien_ban_dau": len(self.rooms),
-            "so_ung_vien_hop_le": len(candidates),
+            "so_ung_vien_hop_le": len(diversified),
             "goi_y": top_items,
             "loai_bo_chi_tiet": rejected,
             "zero_match_diagnostics": None,

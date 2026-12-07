@@ -1,0 +1,170 @@
+{
+  "generated_at": "2026-12-07T13:54:35+07:00",
+  "generated_by": "bc176-qa-director",
+  "scan_scope": [
+    "evidence/bc176/ (all non-binary files)",
+    "docs/project_control/ (all files)",
+    "HANDOFF.md",
+    "docs/DESIGN_SYSTEM.md"
+  ],
+  "scanned_text_files_count": 136,
+  "skipped_binary_files_count": 70,
+  "critical_count": 0,
+  "warning_count": 0,
+  "json_error_count": 0,
+  "bom_file_count": 0,
+  "verdict": "PASS",
+  "critical_findings": [],
+  "warning_findings": [],
+  "json_errors": [],
+  "bom_files": [],
+  "safe_emails_whitelisted": [
+    "academic-thesis-research@bookingone.local",
+    "qa-sink@bookingone.local"
+  ],
+  "masked_vnp_transaction_refs_count": 0,
+  "public_osm_business_directory_audit": {
+    "scope": "evidence/bc176/03_hotel_expansion/ (OpenStreetMap ODbL public hotel/homestay front-desk tags only; 0 BookingOne user/customer/admin PII, 0 secrets, 0 bcrypt hashes, 0 VNPAY refs)",
+    "files_with_public_hotel_contacts_count": 25,
+    "public_hotel_gmail_tags_in_raw_osm": 203,
+    "public_hotel_corporate_emails": 248,
+    "public_hotel_phones": 380,
+    "w4_git_hygiene_note": "All 203 raw OSM public hotel gmail tags exist ONLY in intermediate Overpass cache dumps (north_central/raw_osm_*.json, south/raw/osm_*.json, step3d/3e_enrichment*.json) and 0 exist in curated manifests (HOTEL_EXPANSION_SOURCE_MANIFEST_BC176.json, NORTH_CENTRAL_HOTELS_AND_LANDMARKS_BC176.json, SOUTH_HOTELS_AND_LANDMARKS_BC176.json), docs/project_control/*, HANDOFF.md, or QA reports."
+  },
+  "control_matrix_parity": {
+    "inventory_exact_match": true,
+    "wrm_count": 145,
+    "wrt_count": 145,
+    "wrm_vs_wrt_1_to_1_status_match": true,
+    "wrm_status_counts": {
+      "PASS_E2E_VERIFIED": 102,
+      "FIXED_AND_RETESTED": 31,
+      "BLOCKED_EXTERNAL": 4,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "NEED_OWNER_DECISION": 4
+    },
+    "wrt_status_counts": {
+      "PASS_E2E_VERIFIED": 102,
+      "FIXED_AND_RETESTED": 31,
+      "BLOCKED_EXTERNAL": 4,
+      "PARTIAL_IMPLEMENTATION": 4,
+      "NEED_OWNER_DECISION": 4
+    },
+    "ppa_vs_pp_count": "22 vs 22",
+    "ppa_vs_pp_1_to_1_match": true,
+    "weighted_overall_pct_computed": 97.06,
+    "ppa_overall_pct": 97.06,
+    "pp_overall_pct": 97.06,
+    "zero_subsystem_at_100": true,
+    "owner_acceptance_status": "PENDING_OWNER_REVIEW",
+    "final_pdf_export_eligibility": "PROHIBITED_PER_SECTION_XXXI",
+    "bc176_28_criteria_summary": {
+      "total_criteria": 28,
+      "PASS": 23,
+      "PARTIAL": 5,
+      "FAIL": 0,
+      "pass_pct": 82.14,
+      "partial_ids": [
+        "BC176-07",
+        "BC176-11",
+        "BC176-20",
+        "BC176-25",
+        "BC176-26"
+      ],
+      "honest_scope_note": "Zero criteria inflated: all 5 PARTIAL items (BC176-07 20 est coords, BC176-11 commercial photo licenses, BC176-20 VND ML commercial training data, BC176-25 formal 3rd-party WCAG cert, BC176-26 target-host LTS/offsite/soak) honestly mirror UX-07/UX-12, GATE 16/18/19/30/34-37, and TECH-02/07/08/11."
+    },
+    "ux_summary": {
+      "total_criteria": 15,
+      "PASS": 13,
+      "PARTIAL": 2,
+      "FAIL": 0,
+      "before_bc175_mean_score_out_of_10": 5.35,
+      "bc175_mean_score_out_of_10": 9.51,
+      "after_mean_score_out_of_10": 9.63,
+      "delta_vs_bc175": 0.12,
+      "delta_vs_pre_bc175_baseline": 4.28,
+      "partial_ids": [
+        "UX-07",
+        "UX-12"
+      ],
+      "wave3b_fixes_independently_retested": "22/22 PASS (8/8 Customer + 15/15 Admin defect IDs covering all 14 distinct fixes; 11 post-fix PNGs visually inspected; 0 CSP violations; 0 unexpected JS errors)",
+      "bc175_p3_cosmetic_observations_closed": "2/2 CLOSED (OBS-BC175-DIR-01 & OBS-BC175-DIR-02)"
+    },
+    "gates_42_summary": {
+      "total": 42,
+      "PASS": 28,
+      "PARTIAL_IMPLEMENTATION": 7,
+      "BLOCKED_EXTERNAL": 7,
+      "NEED_OWNER_DECISION": 0,
+      "FAIL": 0,
+      "pass_pct": 66.67,
+      "by_category": {
+        "WORD_REQUIREMENTS": {
+          "PASS": 4,
+          "PARTIAL_IMPLEMENTATION": 1
+        },
+        "FUNCTIONAL_E2E": {
+          "PASS": 8
+        },
+        "AI_MAP_IMG": {
+          "PASS": 3,
+          "BLOCKED_EXTERNAL": 2,
+          "PARTIAL_IMPLEMENTATION": 1
+        },
+        "BOOKING_PAYMENT": {
+          "PASS": 5,
+          "BLOCKED_EXTERNAL": 4
+        },
+        "SECURITY_PERF_OPS": {
+          "PASS": 8,
+          "PARTIAL_IMPLEMENTATION": 5
+        },
+        "COMMERCIAL_GOLIVE": {
+          "BLOCKED_EXTERNAL": 1
+        }
+      },
+      "reopened_in_bc176_count": 24,
+      "reopened_in_bc176_verdicts": {
+        "GATE 04": "PASS",
+        "GATE 05": "PASS",
+        "GATE 06": "PASS",
+        "GATE 07": "PASS",
+        "GATE 08": "PASS",
+        "GATE 09": "PASS",
+        "GATE 11": "PASS",
+        "GATE 12": "PASS",
+        "GATE 13": "PASS",
+        "GATE 14": "PASS",
+        "GATE 15": "PASS",
+        "GATE 17": "PASS",
+        "GATE 18": "PARTIAL_IMPLEMENTATION",
+        "GATE 19": "BLOCKED_EXTERNAL",
+        "GATE 20": "PASS",
+        "GATE 30": "PARTIAL_IMPLEMENTATION",
+        "GATE 31": "PASS",
+        "GATE 32": "PASS",
+        "GATE 33": "PASS",
+        "GATE 35": "PARTIAL_IMPLEMENTATION",
+        "GATE 36": "PARTIAL_IMPLEMENTATION",
+        "GATE 39": "PASS",
+        "GATE 40": "PASS",
+        "GATE 41": "PASS"
+      }
+    },
+    "commercial_readiness_verdicts": {
+      "WORD_REQUIREMENTS_COMPLETION": "133/145_VERIFIED_OR_FIXED_91_72_PCT",
+      "TECHNICALLY_PRODUCTION_READY": "NOT_YET_MET",
+      "COMMERCIAL_GOLIVE_READY": "BLOCKED_EXTERNAL_COMMERCIAL_SCOPE"
+    },
+    "handoff_line_count": 28,
+    "handoff_strictly_under_60": true,
+    "handoff_h2_count": 5,
+    "handoff_h2_headings": [
+      "## 1. Current State & Locked Runtime",
+      "## 2. Authoritative Independent QA Metrics (`bc176-qa-director`)",
+      "## 3. Major BC176 Completed Deliverables (Wave 1 -> Wave 4 + 5-AI QA)",
+      "## 4. Open Engineering, Infra & External Blockers",
+      "## 5. Next Session Entry Point"
+    ]
+  }
+}

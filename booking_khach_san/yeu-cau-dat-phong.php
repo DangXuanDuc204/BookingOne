@@ -2,15 +2,21 @@
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/booking-request-functions.php';
+require_once __DIR__ . '/includes/multiroom-booking-functions.php';
 
-$roomId  = (int)($_GET['room'] ?? $_POST['room'] ?? 0);
-$hotelId = (int)($_GET['hotel'] ?? $_POST['hotel'] ?? 0);
+$reqParsedItems = boParseBookingRoomItems($_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET);
+$roomId  = (int)($_GET['room'] ?? $_POST['room'] ?? $_GET['room_id'] ?? $_POST['room_id'] ?? (!empty($reqParsedItems) ? (int)array_key_first($reqParsedItems) : 0));
+$hotelId = (int)($_GET['hotel'] ?? $_POST['hotel'] ?? $_GET['hotel_id'] ?? $_POST['hotel_id'] ?? 0);
 if (!isLoggedIn()) {
-    $back = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query(array_filter([
+    $backParams = array_filter([
         'room' => $roomId, 'hotel' => $hotelId, 'checkin' => $_GET['checkin'] ?? '', 'checkout' => $_GET['checkout'] ?? '',
-        'adults' => $_GET['adults'] ?? '', 'children' => $_GET['children'] ?? '', 'child_ages' => $_GET['child_ages'] ?? '',
+        'adults' => $_GET['adults'] ?? ($_GET['guests'] ?? ''), 'children' => $_GET['children'] ?? '', 'child_ages' => $_GET['child_ages'] ?? '',
         'room_mode' => $_GET['room_mode'] ?? '', 'rooms' => $_GET['rooms'] ?? '',
-    ], static fn($v) => $v !== '' && $v !== 0));
+    ], static fn($v) => $v !== '' && $v !== 0);
+    if (count($reqParsedItems) > 1) {
+        $backParams['items'] = $reqParsedItems;
+    }
+    $back = BASE_URL . 'yeu-cau-dat-phong.php?' . http_build_query($backParams);
     header('Location: ' . BASE_URL . 'dang-nhap.php?redirect=' . urlencode($back));
     exit;
 }
@@ -18,6 +24,24 @@ if (!isLoggedIn()) {
 $db   = (new Database())->getConnection();
 $room = $roomId > 0 ? brFetchRoom($db, $roomId) : ($hotelId > 0 ? brFetchHotelForConsult($db, $hotelId) : null);
 $isConsultMode = $room && empty($room['Ma_Loai_Phong']);
+if ($room && !$isConsultMode) {
+    $room = boEnrichRoomRowWithOccupancyAndBeds($db, $room);
+}
+$reqMultiRooms = [];
+if ($room && !$isConsultMode && count($reqParsedItems) > 1) {
+    foreach ($reqParsedItems as $mRid => $mQty) {
+        $mRow = ($mRid === (int)$room['Ma_Loai_Phong']) ? $room : brFetchRoom($db, $mRid);
+        if ($mRow && (int)$mRow['Ma_Khach_San'] === (int)$room['Ma_Khach_San']) {
+            if ($mRid !== (int)$room['Ma_Loai_Phong']) {
+                $mRow = boEnrichRoomRowWithOccupancyAndBeds($db, $mRow);
+            }
+            $reqMultiRooms[] = ['room_row' => $mRow, 'qty' => max(1, (int)$mQty)];
+        }
+    }
+}
+$roomCaps = ($room && !$isConsultMode)
+    ? (is_array($room['occupancy_caps'] ?? null) ? $room['occupancy_caps'] : boComputeRoomOccupancyCaps($room, 1))
+    : ['ok' => true, 'max_adults_per_room' => 200, 'max_children_per_room' => 100, 'max_total_per_room' => 200, 'child_policy_unverified' => false];
 $verifiedServices = [];
 if ($room) {
     $svc = $db->prepare("SELECT dv.Ma_Dich_Vu,dv.Ten_Dich_Vu,dv.Mo_Ta,ksd.Gia_Dich_Vu,ksd.Mien_Phi,ksd.Nguon_Xac_Minh_URL
@@ -28,12 +52,13 @@ if ($room) {
 }
 $errors = [];
 $doneCode = '';
+$defaultRoomsCount = !empty($reqParsedItems) ? max(1, array_sum($reqParsedItems)) : max(1, (int)($_GET['rooms'] ?? 1));
 $form = [
     'checkin'  => (string)($_GET['checkin'] ?? date('Y-m-d', strtotime('+7 days'))),
     'checkout' => (string)($_GET['checkout'] ?? date('Y-m-d', strtotime('+8 days'))),
-    'adults'   => (int)($_GET['adults'] ?? 2),
-    'children' => (int)($_GET['children'] ?? 0),
-    'rooms'    => (int)($_GET['rooms'] ?? 1),
+    'adults'   => max(1, (int)($_GET['adults'] ?? ($_GET['guests'] ?? 2))),
+    'children' => max(0, (int)($_GET['children'] ?? 0)),
+    'rooms'    => $defaultRoomsCount,
     'name'     => currentUserName(),
     'email'    => currentUserEmail(),
     'phone'    => '',
@@ -44,14 +69,21 @@ $rawSvcBudgetInit = trim((string)($_GET['service_budget'] ?? $_POST['service_bud
 $serviceBudgetInit = ($rawSvcBudgetInit !== '' && is_numeric($rawSvcBudgetInit) && (float)$rawSvcBudgetInit >= 0) ? (float)$rawSvcBudgetInit : null;
 $needsInitRaw = $_GET['service_needs'] ?? $_POST['service_needs'] ?? [];
 $needsInit = is_array($needsInitRaw) ? array_values(array_filter(array_map('trim', $needsInitRaw))) : array_values(array_filter(array_map('trim', explode(',', (string)$needsInitRaw))));
-$preselectedAiSvc = [];
-if (isset($_GET['ai_svc'])) {
-    $rawAi = is_array($_GET['ai_svc']) ? $_GET['ai_svc'] : explode(',', (string)$_GET['ai_svc']);
-    foreach ($rawAi as $sidRaw) {
-        $sidInt = (int)trim((string)$sidRaw);
-        if ($sidInt > 0) $preselectedAiSvc[] = $sidInt;
+// [BC176] Không bao giờ tự tích sẵn dịch vụ trả phí từ GET ai_svc / services[]; chỉ gắn nhãn gợi ý để khách chủ động tích chọn
+$suggestedSvcIds = [];
+foreach (['ai_svc', 'ai_suggested', 'services'] as $sKey) {
+    if (isset($_GET[$sKey])) {
+        $rawAi = is_array($_GET[$sKey]) ? $_GET[$sKey] : explode(',', (string)$_GET[$sKey]);
+        foreach ($rawAi as $sidRaw) {
+            if (is_array($sidRaw)) continue;
+            foreach (explode(',', (string)$sidRaw) as $piece) {
+                $sidInt = (int)trim($piece);
+                if ($sidInt > 0) $suggestedSvcIds[$sidInt] = true;
+            }
+        }
     }
 }
+$requestExtraBedOptIn = ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_extra_bed']) && (string)$_POST['request_extra_bed'] === '1');
 
 if ($room && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verifyCsrfToken((string)($_POST['csrf_token'] ?? ''))) {
@@ -61,9 +93,50 @@ if ($room && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $v = brValidateInput($_POST, $room);
         $form = $v['data'];
         $errors = $v['errors'];
+
+        // [BC176] Đồng bộ tuyệt đối kiểm định sức chứa với dat-phong.php & xu-ly-dat-phong.php
+        // (loại bỏ lỗi cũ mặc định NULL So_Tre_Em_Toi_Da = 2 và kiểm tra đầy đủ NL, TE, Tong_Suc_Chua_Toi_Da)
+        if (!$isConsultMode) {
+            $errors = array_values(array_filter($errors, static function (string $msg): bool {
+                return mb_strpos($msg, 'Hạng phòng này nhận tối đa') === false
+                    && mb_strpos($msg, 'Hạng phòng này đã xác minh không nhận thêm trẻ em') === false
+                    && mb_strpos($msg, 'Số lượng trẻ em vượt hạn mức tham vấn') === false;
+            }));
+            $occEntries = !empty($reqMultiRooms)
+                ? $reqMultiRooms
+                : [['room_row' => $room, 'qty' => max(1, (int)$form['rooms'])]];
+            $occRes = boValidateAggregateOccupancy($occEntries, (int)$form['adults'], (int)$form['children']);
+            if (empty($occRes['ok'])) {
+                $errors[] = (string)($occRes['message'] ?? 'Số lượng khách vượt sức chứa tối đa của hạng phòng đã chọn.');
+            }
+        }
+
+        if ($requestExtraBedOptIn && !$isConsultMode && (int)($room['Cho_Phep_Giuong_Phu'] ?? 0) !== 1) {
+            $errors[] = 'Hạng phòng này không hỗ trợ kê thêm giường phụ.';
+        }
+
         if (!$errors) {
+            $saveForm = $form;
+            $extraNotes = [];
+            if (count($reqMultiRooms) > 1) {
+                $comboParts = [];
+                foreach ($reqMultiRooms as $rmEntry) {
+                    $comboParts[] = (string)$rmEntry['room_row']['Ten_Loai_Phong'] . ' ×' . (int)$rmEntry['qty'];
+                }
+                $extraNotes[] = 'Tổ hợp phòng: ' . implode(' + ', $comboParts);
+            }
+            if ($requestExtraBedOptIn && !$isConsultMode && (int)($room['Cho_Phep_Giuong_Phu'] ?? 0) === 1) {
+                $ebFee = isset($room['Phi_Giuong_Phu']) && is_numeric($room['Phi_Giuong_Phu']) && (float)$room['Phi_Giuong_Phu'] > 0
+                    ? ('+' . number_format((float)$room['Phi_Giuong_Phu'], 0, ',', '.') . ' ₫/đêm')
+                    : 'phí xác nhận tại khách sạn';
+                $extraNotes[] = 'Yêu cầu thêm giường phụ (' . $ebFee . ')';
+            }
+            if (!empty($extraNotes)) {
+                $joinedExtra = implode('; ', $extraNotes);
+                $saveForm['note'] = mb_substr(trim(($saveForm['note'] !== '' ? ($saveForm['note'] . '; ') : '') . $joinedExtra), 0, 500, 'UTF-8');
+            }
             try {
-                $res = brCreateRequest($db, currentUserId(), $room, $form, $_POST['services'] ?? []);
+                $res = brCreateRequest($db, currentUserId(), $room, $saveForm, $_POST['services'] ?? []);
                 if ($res['ok']) {
                     $doneCode = $res['code'];
                 } else {
@@ -147,6 +220,9 @@ include 'includes/navbar.php';
             <input type="hidden" name="hotel" value="<?= (int)$room['Ma_Khach_San'] ?>">
             <?php else: ?>
             <input type="hidden" name="room" value="<?= (int)$room['Ma_Loai_Phong'] ?>">
+            <?php foreach ($reqMultiRooms as $rmHidden): ?>
+            <input type="hidden" name="items[<?= (int)$rmHidden['room_row']['Ma_Loai_Phong'] ?>]" value="<?= (int)$rmHidden['qty'] ?>">
+            <?php endforeach; ?>
             <?php endif; ?>
 
             <div>
@@ -191,13 +267,40 @@ include 'includes/navbar.php';
                     <button type="button" class="br-chip" data-chip="Phòng tầng cao">+ Phòng tầng cao</button>
                     <button type="button" class="br-chip" data-chip="Phòng không hút thuốc">+ Phòng không hút thuốc</button>
                     <button type="button" class="br-chip" data-chip="Giường phụ / Nôi em bé">+ Giường phụ / Nôi em bé</button>
+                </div>
+                <?php if (!$isConsultMode && (int)($room['Cho_Phep_Giuong_Phu'] ?? 0) === 1):
+                    $brExtraFee = (isset($room['Phi_Giuong_Phu']) && is_numeric($room['Phi_Giuong_Phu']) && (float)$room['Phi_Giuong_Phu'] > 0)
+                        ? (float)$room['Phi_Giuong_Phu'] : 0.0;
+                ?>
+                <div style="margin-top:12px;padding:10px 12px;border:1px dashed #93c5fd;border-radius:10px;background:#f8fbff">
+                    <label for="brExtraBedOptIn" style="display:flex;align-items:flex-start;gap:9px;cursor:pointer;margin:0">
+                        <input type="checkbox"
+                               id="brExtraBedOptIn"
+                               name="request_extra_bed"
+                               value="1"
+                               <?= $requestExtraBedOptIn ? 'checked' : '' ?>
+                               style="margin-top:3px;width:16px;height:16px;accent-color:#0064D2;flex-shrink:0">
+                        <span>
+                            <strong style="font-size:13px;color:#0f172a">
+                                Thêm giường phụ
+                                <?php if ($brExtraFee > 0): ?>
+                                <span style="color:#0064D2">(+<?= number_format($brExtraFee, 0, ',', '.') ?> ₫/đêm)</span>
+                                <?php else: ?>
+                                <span style="color:#475569;font-weight:600">(Phí xác nhận tại khách sạn)</span>
+                                <?php endif; ?>
+                            </strong>
+                            <span style="display:block;font-size:12px;color:#475569;margin-top:2px">Tùy chọn không bắt buộc — đang bỏ chọn mặc định; khách sạn sẽ xác nhận tình trạng và phụ phí cụ thể.</span>
+                        </span>
+                    </label>
+                </div>
+                <?php endif; ?>
             </div>
 
             <?php if (!$isConsultMode && !empty($verifiedServices)):
                 $svcRec = brRecommendServicesForCheckout($db, (int)$room['Ma_Khach_San'], (int)$room['Ma_Loai_Phong'], (int)$form['adults'], (int)$form['children'], $nightsInit, $tripTypeInit, $needsInit, 3, $serviceBudgetInit, $form['checkout'], (int)$form['rooms']);
                 $postedServices = $_SERVER['REQUEST_METHOD'] === 'POST'
                     ? array_map('intval', (array)($_POST['services'] ?? []))
-                    : $preselectedAiSvc;
+                    : [];
             ?>
             <div id="brServiceSection" data-hotel-id="<?= (int)$room['Ma_Khach_San'] ?>" data-room-id="<?= (int)$room['Ma_Loai_Phong'] ?>">
                 <h2 class="tvl-section-title"><i class="fa-solid fa-concierge-bell"></i> 4. Dịch vụ đi kèm tại khách sạn (tùy chọn)</h2>
@@ -328,16 +431,49 @@ include 'includes/navbar.php';
                 <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#e8f5fe;color:#0264c8;font-size:12px;font-weight:700;margin-bottom:6px">Tư vấn lưu trú</span>
                 <p style="margin:0;font-size:13px;color:#475569;line-height:1.5">Nhân viên sẽ hỗ trợ kiểm tra phòng trống và báo giá trực tiếp cho bạn.</p>
             </div>
-            <?php else: ?>
+            <?php else:
+                $sumBedText = trim((string)($room['bed_summary_vi'] ?? $room['Loai_Giuong'] ?? ''));
+                $sumBedZones = trim((string)($room['bed_zones_vi'] ?? ''));
+                $sumMaxA = (int)($roomCaps['max_adults_per_room'] ?? max(1, (int)$room['So_Nguoi_Lon_Toi_Da']));
+                $sumMaxC = (int)($roomCaps['max_children_per_room'] ?? 0);
+                $sumMaxT = (int)($roomCaps['max_total_per_room'] ?? ($sumMaxA + $sumMaxC));
+                $sumChildPolicy = trim((string)($room['Chinh_Sach_Tuoi_Tre_Em'] ?? ''));
+                $sumCapSummary = 'Tối đa ' . $sumMaxA . ' người lớn'
+                    . ($sumMaxC > 0 ? (', ' . $sumMaxC . ' trẻ em') : '')
+                    . ' (tổng tối đa ' . $sumMaxT . ' khách/phòng)';
+            ?>
             <div style="padding:14px 0;border-bottom:1px solid #f1f5f9">
                 <img src="<?= e($roomThumbUrl) ?>" alt="<?= e($room['Ten_Loai_Phong']) ?>" style="width:100%;height:145px;border-radius:10px;object-fit:cover;margin-bottom:10px">
                 <div id="brSummaryRoomQtyTitle" style="font-size:15px;font-weight:800;color:#0f172a;margin-bottom:6px"><?= (int)$form['rooms'] ?> × <?= e($room['Ten_Loai_Phong']) ?></div>
                 <div id="brSummaryGuestLine" style="font-size:12.5px;color:#0264c8;font-weight:700;margin-bottom:6px"><?= (int)$form['adults'] ?> người lớn<?= $form['children'] > 0 ? ', ' . (int)$form['children'] . ' trẻ em' : '' ?> · <?= (int)$form['rooms'] ?> phòng</div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px 12px;font-size:12.5px;color:#475569">
-                    <?php if (!empty($room['Dien_Tich_M2'])): ?><span><i class="fa-solid fa-expand" style="color:#0194f3"></i> <?= (int)$room['Dien_Tich_M2'] ?> m²</span><?php endif; ?>
-                    <?php if (!empty($room['Loai_Giuong'])): ?><span><i class="fa-solid fa-bed" style="color:#0194f3"></i> <?= e($room['Loai_Giuong']) ?></span><?php endif; ?>
-                    <span><i class="fa-solid fa-user-group" style="color:#0194f3"></i> Tối đa <?= (int)$room['So_Nguoi_Lon_Toi_Da'] ?> người lớn/phòng</span>
+                    <?php if (!empty($room['Dien_Tich_M2'])): ?><span><i class="fa-solid fa-expand" style="color:#0194f3" aria-hidden="true"></i> <?= (int)$room['Dien_Tich_M2'] ?> m²</span><?php endif; ?>
+                    <?php if ($sumBedText !== ''): ?><span><i class="fa-solid fa-bed" style="color:#0194f3" aria-hidden="true"></i> <?= e($sumBedText) ?></span><?php endif; ?>
+                    <span><i class="fa-solid fa-users" style="color:#0194f3" aria-hidden="true"></i> <?= e($sumCapSummary) ?></span>
                 </div>
+                <?php if ($sumBedZones !== ''): ?>
+                <div style="margin-top:6px;font-size:12px;color:#334155;line-height:1.45">
+                    <i class="fa-solid fa-layer-group" style="color:#0194f3" aria-hidden="true"></i> <?= e($sumBedZones) ?>
+                </div>
+                <?php endif; ?>
+                <?php if ($sumChildPolicy !== ''): ?>
+                <div style="margin-top:6px;font-size:11.8px;color:#475569;line-height:1.45">
+                    <i class="fa-solid fa-circle-info" style="color:#0284c7" aria-hidden="true"></i> <?= e($sumChildPolicy) ?>
+                </div>
+                <?php endif; ?>
+                <?php if (count($reqMultiRooms) > 1): ?>
+                <div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#334155">
+                    <div style="font-weight:700;margin-bottom:4px">Tổ hợp phòng đã chọn:</div>
+                    <?php foreach ($reqMultiRooms as $rmSum): ?>
+                    <div style="padding:2px 0">
+                        • <?= e((string)$rmSum['room_row']['Ten_Loai_Phong']) ?> ×<?= (int)$rmSum['qty'] ?>
+                        <?php if (!empty($rmSum['room_row']['bed_summary_vi'])): ?>
+                        (<?= e((string)$rmSum['room_row']['bed_summary_vi']) ?>)
+                        <?php endif; ?>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
                 <?php
                 $sumAmStmt = $db->prepare("SELECT t.Ten_Tien_Nghi FROM LOAI_PHONG_TIENNGHI lpt JOIN TIENNGHI t ON t.Ma_Tien_Nghi = lpt.Ma_Tien_Nghi WHERE lpt.Ma_Loai_Phong = :rid AND t.Trang_Thai = 'active' AND t.Loai_Tien_Nghi = 'room' ORDER BY t.Ma_Tien_Nghi ASC");
                 $sumAmStmt->execute([':rid' => (int)$room['Ma_Loai_Phong']]);
@@ -362,7 +498,7 @@ include 'includes/navbar.php';
         </aside>
     </div>
 
-    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+    <script<?= boCspNonceAttr() ?>>
     (function(){
         const sumCard = document.getElementById('tvlSummaryCard');
         const sumBtn = document.getElementById('tvlSummaryToggle');
@@ -376,7 +512,7 @@ include 'includes/navbar.php';
     })();
     </script>
 
-    <script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+    <script<?= boCspNonceAttr() ?>>
     (function(){
         const ci = document.getElementById('brCheckin');
         const co = document.getElementById('brCheckout');
@@ -474,14 +610,16 @@ include 'includes/navbar.php';
         });
         [tripSel, svcBudgetEl, ci, co, adultsEl, childEl, roomsElTop].forEach(function(el){ if (el) el.addEventListener('change', refreshServices); });
 
-        // Live đồng bộ sức chứa & tóm tắt phòng khi đổi số người/số phòng trên biểu mẫu
+        // Live đồng bộ sức chứa & tóm tắt phòng khi đổi số người/số phòng trên biểu mẫu (đồng nhất 100% với dat-phong.php)
         const roomsEl = document.getElementById('brRooms');
         const capWarnEl = document.getElementById('brCapLiveWarn');
         const sumTitleEl = document.getElementById('brSummaryRoomQtyTitle');
         const sumGuestEl = document.getElementById('brSummaryGuestLine');
-        const maxAPerRoom = <?= $isConsultMode ? 200 : max(1, (int)$room['So_Nguoi_Lon_Toi_Da']) ?>;
-        const childUnverified = <?= (!$isConsultMode && ($room['So_Tre_Em_Toi_Da'] ?? null) === null) ? 'true' : 'false' ?>;
-        const maxCPerRoom = <?= $isConsultMode ? 100 : (($room['So_Tre_Em_Toi_Da'] ?? null) === null ? 2 : max(0, (int)$room['So_Tre_Em_Toi_Da'])) ?>;
+        const isConsultMode = <?= $isConsultMode ? 'true' : 'false' ?>;
+        const maxAPerRoom = <?= $isConsultMode ? 200 : (int)$roomCaps['max_adults_per_room'] ?>;
+        const childUnverified = <?= (!$isConsultMode && !empty($roomCaps['child_policy_unverified'])) ? 'true' : 'false' ?>;
+        const maxCPerRoom = <?= $isConsultMode ? 100 : (int)$roomCaps['max_children_per_room'] ?>;
+        const maxTotalPerRoom = <?= $isConsultMode ? 200 : (int)$roomCaps['max_total_per_room'] ?>;
         const roomTypeName = <?= json_encode($isConsultMode ? 'Tư vấn lưu trú' : (string)$room['Ten_Loai_Phong'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
         function syncCapacityLive() {
             if (!adultsEl || !roomsEl) return;
@@ -490,29 +628,38 @@ include 'includes/navbar.php';
             const r = Math.max(1, parseInt(roomsEl.value || '1', 10) || 1);
             if (sumTitleEl) sumTitleEl.textContent = r + ' × ' + roomTypeName;
             if (sumGuestEl) sumGuestEl.textContent = a + ' người lớn' + (c > 0 ? ', ' + c + ' trẻ em' : '') + ' · ' + r + ' phòng';
-            if (!capWarnEl) return;
-            const needA = Math.ceil(a / maxAPerRoom);
-            const needC = (c > 0 && maxCPerRoom > 0) ? Math.ceil(c / maxCPerRoom) : (c > 0 ? 999 : 1);
-            const needR = Math.max(1, needA, needC);
-            if (a > maxAPerRoom * r || (!childUnverified && c > maxCPerRoom * r)) {
+            if (!capWarnEl || isConsultMode) return;
+            const totalGuests = a + c;
+            const exceedA = (a > maxAPerRoom * r);
+            const exceedC = (c > 0 && c > maxCPerRoom * r);
+            const exceedT = (totalGuests > maxTotalPerRoom * r);
+            if (exceedA || exceedC || exceedT) {
+                const needA = Math.ceil(a / Math.max(1, maxAPerRoom));
+                const needC = (c > 0 && maxCPerRoom > 0) ? Math.ceil(c / maxCPerRoom) : (c > 0 ? 999 : 1);
+                const needT = Math.ceil(totalGuests / Math.max(1, maxTotalPerRoom));
+                const needR = Math.max(1, needA, needC, needT);
+                const childCapTxt = childUnverified ? 'chưa xác minh chính sách trẻ em (mức xác minh: 0 trẻ em)' : (maxCPerRoom + ' trẻ em');
                 capWarnEl.style.display = 'block';
-                capWarnEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Số khách hiện tại (' + a + ' người lớn' + (c > 0 ? ', ' + c + ' trẻ em' : '') + ') vượt sức chứa của ' + r + ' phòng ' + escHtml(roomTypeName) + ' (tối đa ' + maxAPerRoom + ' người lớn, ' + (childUnverified ? 'trẻ em cần xác nhận' : (maxCPerRoom + ' trẻ em')) + '/phòng).'
-                    + (needC < 999 ? ' <button type="button" id="brBtnFixRooms" style="margin-left:6px;padding:3px 9px;border:none;border-radius:6px;background:#ff5e1f;color:#fff;font-weight:700;cursor:pointer">Đề xuất ' + needR + ' phòng</button>' : '');
+                capWarnEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Số khách hiện tại (' + a + ' người lớn' + (c > 0 ? ', ' + c + ' trẻ em' : '') + ') vượt sức chứa của ' + r + ' phòng ' + escHtml(roomTypeName) + ' (tối đa ' + maxAPerRoom + ' người lớn, ' + childCapTxt + ', tổng tối đa ' + maxTotalPerRoom + ' khách/phòng). Vui lòng chọn thêm phòng hoặc đổi sang hạng phòng có sức chứa lớn hơn.'
+                    + (needC < 999 && needR <= 50 ? ' <button type="button" id="brBtnFixRooms" style="margin-left:6px;padding:3px 9px;border:none;border-radius:6px;background:#c2410c;color:#fff;font-weight:700;cursor:pointer">Đề xuất ' + needR + ' phòng</button>' : '');
                 const fixBtn = document.getElementById('brBtnFixRooms');
                 if (fixBtn) fixBtn.addEventListener('click', function(){ roomsEl.value = String(needR); syncCapacityLive(); });
-            } else if (childUnverified && c > 0) {
-                capWarnEl.style.display = 'block';
-                capWarnEl.innerHTML = '<i class="fa-solid fa-circle-info"></i> Chính sách phụ thu trẻ em của hạng phòng <strong>' + escHtml(roomTypeName) + '</strong> sẽ được khách sạn kiểm tra và xác nhận theo yêu cầu của bạn.';
             } else {
                 capWarnEl.style.display = 'none';
                 capWarnEl.innerHTML = '';
             }
         }
-        [adultsEl, childEl, roomsEl].forEach(function(el){ if (el) el.addEventListener('change', syncCapacityLive); });
+        [adultsEl, childEl, roomsEl].forEach(function(el){
+            if (el) {
+                el.addEventListener('change', syncCapacityLive);
+                el.addEventListener('input', syncCapacityLive);
+            }
+        });
+        syncCapacityLive();
     })();
     </script>
 <?php endif; ?>
 </div>
 </div>
-<script src="<?= asset('assets/js/booking.js') ?>?v=<?= filemtime(__DIR__ . '/assets/js/booking.js') ?>" nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>"></script>
+<script src="<?= asset('assets/js/booking.js') ?>?v=<?= filemtime(__DIR__ . '/assets/js/booking.js') ?>"<?= boCspNonceAttr() ?>></script>
 <?php include 'includes/footer.php'; ?>

@@ -158,7 +158,7 @@ def test_ai_bc175_01_property_type_hard_filter_hotel_and_resort():
     assert j_res["hard_filter"]["property_type"] is True
     assert j_res["hard_filter"]["property_type_value"] == "Resort"
     assert j_res["hard_filter"]["applied_before_ranking"] is True
-    assert len(j_res["recommendations"]) == 2
+    assert len(j_res["recommendations"]) == 3  # BC176: KS#4 Resort has LP#5, #6, #610
     assert all(it["property_type"] == "Resort" and int(it["hotel_id"]) == 4 for it in j_res["recommendations"])
 
     # Case B: Nationwide Hotel-only -> MUST NEVER rank Danang Beach Resort (KS#4)
@@ -187,7 +187,7 @@ def test_ai_bc175_01_property_type_hard_filter_hotel_and_resort():
     assert any(fc["filter"] == "property_type" for fc in diag["failed_constraints"])
     relax = diag["relaxation_suggestions"]
     assert any(
-        "Khách sạn" in opt["label"] and int(opt["preview_match_count"]) == 3
+        "Khách sạn" in opt["label"] and int(opt["preview_match_count"]) == 6
         and opt["adjust_params"].get("property_type") == "Khách sạn"
         for opt in relax
     )
@@ -255,7 +255,7 @@ def test_ai_bc175_03_strict_budget_below_market_floor_zero_silent_leaks():
     diag = body["zero_match_diagnostics"]
     budget_fc = next((fc for fc in diag["failed_constraints"] if fc["filter"] == "budget"), None)
     assert budget_fc is not None
-    assert budget_fc["eliminated_count"] == 3
+    assert budget_fc["eliminated_count"] == 6  # BC176: 6 HCM rooms fitting 2A (#1,#2,#3,#606,#607,#608)
     assert float(budget_fc["min_available_price_vnd"]) == pytest.approx(429030.0, rel=1e-2)
     relax = diag["relaxation_suggestions"]
     assert any(
@@ -265,7 +265,7 @@ def test_ai_bc175_03_strict_budget_below_market_floor_zero_silent_leaks():
         for opt in relax
     )
     assert any(
-        opt["id"] == "clear_budget" and int(opt["preview_match_count"]) == 3
+        opt["id"] == "clear_budget" and int(opt["preview_match_count"]) == 6
         for opt in relax
     )
 
@@ -304,19 +304,26 @@ def test_ai_bc175_05_family_children_multi_room_capacity_and_room_count_relaxati
         "city": "TP. Hồ Chí Minh", "bookable_only": True, "top_n": 10,
     })
     assert r_fam.status_code == 200
-    assert len(r_fam.get_json()["recommendations"]) == 3
+    assert len(r_fam.get_json()["recommendations"]) == 6  # BC176: 6 HCM rooms allowing >=1 child
     assert all(int(it["max_children"]) >= 1 for it in r_fam.get_json()["recommendations"])
 
-    # Multi-room Case A: 5 adults, 2 children, 2 rooms -> ONLY LP#3 (max 3 adults * 2 = 6, 1 child * 2 = 2)
+    # Multi-room Case A: 5 adults, 2 children, 2 rooms -> BC176 includes homogeneous (#3, #607, #608) & heterogeneous combos
     r_2rm = client.post("/api/recommendations", json={
         "checkin": ci, "checkout": co, "adults": 5, "children": 2, "rooms": 2,
         "city": "TP. Hồ Chí Minh", "mode": "bookable", "top_n": 10,
     })
     assert r_2rm.status_code == 200
     recs_2 = r_2rm.get_json()["recommendations"]
-    assert [int(it["room_type_id"]) for it in recs_2] == [3]
+    assert len(recs_2) >= 1
+    assert any(int(it["room_type_id"]) == 3 for it in recs_2)
+    assert all(
+        int(it["total_max_adults"]) >= 5
+        and int(it["total_max_children"]) >= 2
+        and int(it["total_max_capacity"]) >= 7
+        for it in recs_2
+    )
 
-    # Multi-room Case B: 5 adults, 2 children, 1 room -> 0 matches + relaxation pill "Tăng lên 2 phòng (1 hạng phòng)"
+    # Multi-room Case B: 5 adults, 2 children, 1 room -> 0 matches + relaxation pill to 2 rooms
     r_1rm = client.post("/api/recommendations", json={
         "checkin": ci, "checkout": co, "adults": 5, "children": 2, "rooms": 1,
         "city": "TP. Hồ Chí Minh", "mode": "bookable", "top_n": 10,
@@ -327,7 +334,7 @@ def test_ai_bc175_05_family_children_multi_room_capacity_and_room_count_relaxati
     diag = b_1rm["zero_match_diagnostics"]
     assert any(fc["filter"] == "capacity" for fc in diag["failed_constraints"])
     assert any(
-        opt["adjust_params"].get("rooms") == 2 and int(opt["preview_match_count"]) == 1
+        opt["adjust_params"].get("rooms") == 2 and int(opt["preview_match_count"]) >= 1
         for opt in diag["relaxation_suggestions"]
     )
 
@@ -420,7 +427,7 @@ def test_ai_bc175_07_pre_ranking_verified_radius_and_estimated_coord_exclusion()
     j_rad = r_rad.get_json()
     assert j_rad["hard_filter"]["radius_applied_before_ranking"] is True
     assert j_rad["hard_filter"]["radius_km"] == 1.0
-    assert len(j_rad["recommendations"]) == 2
+    assert len(j_rad["recommendations"]) == 4  # BC176: KS#1 has 4 rooms fitting 2A (#1,#2,#606,#607)
     assert all(int(it["hotel_id"]) == 1 and float(it["distance_km"]) <= 1.0 for it in j_rad["recommendations"])
 
     # Case B: Pin placed directly on an estimated-centroid hotel (Toa_Do_Uoc_Luong=1) with radius_km=5.0 -> MUST exclude all 21 estimated hotels!
@@ -464,7 +471,7 @@ def test_ai_bc175_08_multi_constraint_zero_match_and_required_amenities_relaxati
     diag = j0["zero_match_diagnostics"]
     budget_fc = next((fc for fc in diag["failed_constraints"] if fc["filter"] == "budget"), None)
     assert budget_fc is not None
-    assert budget_fc["eliminated_count"] == 2
+    assert budget_fc["eliminated_count"] == 3  # BC176: KS#4 Resort has 3 rooms (#5,#6,#610)
     assert float(budget_fc["min_available_price_vnd"]) == pytest.approx(1600000.0, rel=1e-2)
 
     step_opt = next((o for o in diag["relaxation_suggestions"] if o["id"] == "relax_budget_min"), None)

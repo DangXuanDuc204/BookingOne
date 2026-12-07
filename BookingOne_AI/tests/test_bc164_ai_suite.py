@@ -372,7 +372,7 @@ def test_bc164_post_stay_review_eligibility_all_public_hotels_unrated():
     })
     assert resp.status_code == 200
     recs = resp.get_json()["recommendations"]
-    assert len(recs) == 6
+    assert len(recs) == 11  # BC176: 12 active public rooms minus #605 Solo Single (max 1A)
     assert {int(r["hotel_id"]) for r in recs} == {1, 2, 3, 4}
     for r in recs:
         assert r["rating_scale"] == "unrated"
@@ -382,7 +382,7 @@ def test_bc164_post_stay_review_eligibility_all_public_hotels_unrated():
     # Verify neutral 0.75 feature weight directly on all 4 public hotels
     cb = ContentBasedRoomRecommender(catalog_data=cat)
     public_rooms = [rm for rm in cb.rooms if int(rm.get("Ma_Khach_San") or 0) in (1, 2, 3, 4)]
-    assert len(public_rooms) == 6
+    assert len(public_rooms) == 12  # BC176: 6 original + 6 new QA room types (#605..#610)
     for rm in public_rooms:
         rn, sc, dp_val, _ = cb._normalize_rating_honest(rm)
         assert rn == 0.75 and sc == "unrated" and dp_val is None

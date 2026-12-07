@@ -675,7 +675,7 @@ include 'includes/navbar.php';
             <i class="fa-solid fa-ban" style="color:#B91C1C" aria-hidden="true"></i>
             Bạn đã hủy giao dịch trên cổng VNPAY (mã giao dịch cũ: <code class="bo-col-code"><?= e($vnpayTxnRef) ?></code>). Đơn giữ nguyên trạng thái <strong><?= e($customerPayLabel) ?></strong> — bạn có thể bấm <strong>Đặt cọc <?= formatPrice($tienCoc) ?> qua VNPAY</strong> bên dưới để thử lại.
         <?php elseif ($vnpayStatus === 'invalid_signature'): ?>
-            <i class="fa-solid fa-shield-exclamation" style="color:#B91C1C" aria-hidden="true"></i>
+            <i class="fa-solid fa-shield-halved" style="color:#B91C1C" aria-hidden="true"></i>
             Phản hồi thanh toán không hợp lệ. Hệ thống giữ nguyên trạng thái chưa đặt cọc.
         <?php elseif ($vnpayStatus === 'rate_limited'): ?>
             <i class="fa-solid fa-gauge-high" style="color:#b45309" aria-hidden="true"></i>

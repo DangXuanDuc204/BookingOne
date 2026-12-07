@@ -64,6 +64,10 @@ if ($selectedHotel) {
     $hotelContract = $stHd->fetch(PDO::FETCH_ASSOC) ?: null;
 }
 
+$sellChecklist = ($selectedHotel && function_exists('boEvaluateHotelSellabilityChecklist'))
+    ? boEvaluateHotelSellabilityChecklist($db, (int)$selectedHotel['Ma_Khach_San'])
+    : null;
+
 $activeTab = trim((string)($_GET['tab'] ?? 'overview'));
 if (!in_array($activeTab, ['overview', 'edit', 'amenities', 'images', 'policy', 'pin', 'readiness'], true)) {
     $activeTab = 'overview';
@@ -148,12 +152,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     <div class="ha-field-box">
                         <div class="ha-field-lbl">Số sao</div>
-                        <div class="ha-field-val" style="color:#d97706"><?= (int)($selectedHotel['So_Sao'] ?? 3) ?> ★</div>
+                        <div class="ha-field-val" style="color:#d97706"><?= ((int)($selectedHotel['So_Sao'] ?? 0) > 0) ? ((int)$selectedHotel['So_Sao'] . ' ★') : 'Chưa phân hạng' ?></div>
                     </div>
                     <div class="ha-field-box">
                         <div class="ha-field-lbl">Trạng thái</div>
-                        <div class="ha-field-val">
+                        <div class="ha-field-val" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center">
                             <?= haRenderEntityStatusBadge((string)$selectedHotel['Trang_Thai'], 'hotel') ?>
+                            <?php if (!empty($sellChecklist['is_internal_operational'])): ?>
+                                <span class="ha-badge ha-badge--blue" style="font-size:10.5px"><i class="fa-solid fa-building-shield"></i> Vận hành nội bộ</span>
+                            <?php endif; ?>
+                            <?php if ($sellChecklist && empty($sellChecklist['is_hidden_demo'])): ?>
+                                <span class="ha-badge <?= e((string)$sellChecklist['overall_badge_cls']) ?>" style="font-size:10.5px">
+                                    <?= (int)$sellChecklist['passed_count'] ?>/13 bước
+                                </span>
+                            <?php endif; ?>
                         </div>
                     </div>
                     <div class="ha-field-box">
@@ -760,8 +772,76 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </div>
 
-        <!-- TAB 6: READINESS & CONTRACT STATUS -->
+        <!-- TAB 6: READINESS & CONTRACT STATUS (BC176 13-Step Partner Sellability Checklist) -->
         <div data-ha-pane="readiness" data-ha-tab-group="hotelProfile" style="<?= $activeTab === 'readiness' ? '' : 'display:none' ?>">
+            <?php if ($sellChecklist && !empty($sellChecklist['found']) && empty($sellChecklist['is_hidden_demo'])): ?>
+            <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:16px;margin-bottom:16px">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+                    <div>
+                        <span class="ha-eyebrow"><i class="fa-solid fa-list-check"></i> CHECKLIST 13 BƯỚC SẴN SÀNG MỞ BÁN ĐỐI TÁC</span>
+                        <h3 style="margin:4px 0 4px;font-size:16px;font-weight:800;color:#0f172a">
+                            Tiến độ sẵn sàng: <?= (int)$sellChecklist['passed_count'] ?>/13 bước đạt
+                        </h3>
+                        <p style="margin:0;font-size:12.4px;color:#475569">
+                            Phân tách thẩm quyền: <strong>Hotel Admin</strong> hoàn thiện Bước 1–11 (<?= (int)$sellChecklist['hotel_admin_steps_done'] ?>/11 đạt) ·
+                            <strong>Admin Tổng</strong> thẩm định &amp; kích hoạt Bước 12–13 (<?= (int)$sellChecklist['admin_steps_done'] ?>/2 đạt).
+                            Hệ thống tuyệt đối không tự động mở bán bất kỳ cơ sở nào.
+                        </p>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                        <?php if (!empty($sellChecklist['is_internal_operational'])): ?>
+                            <span class="ha-badge ha-badge--blue"><i class="fa-solid fa-building-shield"></i> Vận hành nội bộ</span>
+                        <?php endif; ?>
+                        <span class="ha-badge <?= e((string)$sellChecklist['overall_badge_cls']) ?>"><?= e((string)$sellChecklist['overall_label']) ?></span>
+                        <span class="ha-badge <?= (int)$sellChecklist['hard_blocker_count'] > 0 ? 'ha-badge--red' : 'ha-badge--green' ?>">
+                            Chặn cứng: <?= (int)$sellChecklist['hard_blocker_count'] ?>
+                        </span>
+                        <span class="ha-badge <?= (int)$sellChecklist['warning_count'] > 0 ? 'ha-badge--amber' : 'ha-badge--slate' ?>">
+                            Khuyến nghị: <?= (int)$sellChecklist['warning_count'] ?>
+                        </span>
+                    </div>
+                </div>
+
+                <details open style="border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;background:#f8fafc">
+                    <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#0f172a;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;list-style:none">
+                        <span><i class="fa-solid fa-clipboard-check" style="color:#0284c7"></i> Chi tiết từng bước (1–13) — Chặn cứng vs Khuyến nghị</span>
+                        <span style="font-size:11.6px;color:#64748b">Nhấn để thu gọn / mở rộng</span>
+                    </summary>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 265px),1fr));gap:9px;margin-top:10px">
+                        <?php foreach ($sellChecklist['steps'] as $stItem):
+                            $isOk    = !empty($stItem['passed']);
+                            $isBlock = (!$isOk && ($stItem['severity'] ?? '') === 'hard_blocker');
+                            $bdColor = $isOk ? '#bbf7d0' : ($isBlock ? '#fecaca' : '#fde68a');
+                            $bgColor = $isOk ? '#ffffff' : ($isBlock ? '#fef2f2' : '#fffbeb');
+                            $icColor = $isOk ? '#15803d' : ($isBlock ? '#b91c1c' : '#b45309');
+                            $icClass = $isOk ? 'fa-circle-check' : ($isBlock ? 'fa-circle-xmark' : 'fa-triangle-exclamation');
+                        ?>
+                        <div style="padding:10px 12px;border-radius:10px;border:1px solid <?= $bdColor ?>;background:<?= $bgColor ?>">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:4px">
+                                <div style="font-size:12.4px;font-weight:800;color:<?= $icColor ?>">
+                                    <i class="fa-solid <?= $icClass ?>"></i>
+                                    B<?= (int)$stItem['step_no'] ?>. <?= e((string)$stItem['title']) ?>
+                                </div>
+                                <span class="ha-badge <?= ($stItem['owner_role'] ?? '') === 'admin' ? 'ha-badge--slate' : 'ha-badge--blue' ?>" style="font-size:9.8px;padding:1px 5px;white-space:nowrap">
+                                    <?= e((string)$stItem['owner_label']) ?>
+                                </span>
+                            </div>
+                            <div style="font-size:11.8px;color:#334155;line-height:1.45"><?= e((string)$stItem['detail']) ?></div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:6px">
+                                <span style="font-size:10.5px;font-weight:700;color:<?= $icColor ?>">
+                                    <?= $isOk ? 'Đạt chuẩn' : ($isBlock ? 'Chặn cứng mở bán' : 'Cảnh báo khuyến nghị') ?>
+                                </span>
+                                <?php if (!$isOk && ($stItem['owner_role'] ?? '') === 'hotel_admin' && !empty($stItem['action_url'])): ?>
+                                <a href="<?= e((string)$stItem['action_url']) ?>" style="font-size:11px;font-weight:700;color:#0284c7;text-decoration:none">Bổ sung &rarr;</a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                </details>
+            </div>
+            <?php endif; ?>
+
             <?php if ($readiness): ?>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:14px">
                 <?php foreach ($readiness['checks'] as $ck): ?>

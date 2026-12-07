@@ -65,6 +65,10 @@ $opsStats = [
     'period_support_logs'   => 0,
     'period_mod_logs'       => 0,
     'period_cancellations'  => 0,
+    'qc_rooms_need_verify'  => 0,
+    'qc_rooms_missing_beds' => 0,
+    'qc_hotels_missing_rooms' => 0,
+    'qc_rooms_bookable'     => 0,
 ];
 
 $opsOverduePublic   = [];
@@ -111,6 +115,44 @@ try {
 
     if (function_exists('getLatePaymentExceptions')) {
         $opsStats['late_payment_count'] = count(getLatePaymentExceptions($db, 50));
+    }
+
+    // [BC176 Section XXII] Read-only Room/Bed Completeness QC counts on public catalog (excludes 46 hidden demos)
+    try {
+        $opsStats['qc_rooms_need_verify'] = (int)$db->query("
+            SELECT COUNT(*)
+            FROM LOAI_PHONG lp
+            JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San
+            WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND k.Trang_Thai IN ('active', 'reference')
+              AND lp.Trang_Thai_Mo_Ban = 'cho_xac_minh'
+        ")->fetchColumn();
+        $opsStats['qc_rooms_bookable'] = (int)$db->query("
+            SELECT COUNT(*)
+            FROM LOAI_PHONG lp
+            JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San
+            WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND k.Trang_Thai IN ('active', 'reference')
+              AND lp.Trang_Thai = 'active'
+              AND lp.Trang_Thai_Mo_Ban = 'mo_ban'
+        ")->fetchColumn();
+        $opsStats['qc_rooms_missing_beds'] = (int)$db->query("
+            SELECT COUNT(*)
+            FROM LOAI_PHONG lp
+            JOIN KHACHSAN k ON k.Ma_Khach_San = lp.Ma_Khach_San
+            WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND k.Trang_Thai IN ('active', 'reference')
+              AND lp.Trang_Thai = 'active'
+              AND NOT EXISTS (SELECT 1 FROM loai_phong_giuong lpg WHERE lpg.Ma_Loai_Phong = lp.Ma_Loai_Phong)
+        ")->fetchColumn();
+        $opsStats['qc_hotels_missing_rooms'] = (int)$db->query("
+            SELECT COUNT(*)
+            FROM KHACHSAN k
+            WHERE COALESCE(k.An_Danh_Muc_Chinh, 0) = 0
+              AND k.Trang_Thai IN ('active', 'reference')
+              AND NOT EXISTS (SELECT 1 FROM LOAI_PHONG lp WHERE lp.Ma_Khach_San = k.Ma_Khach_San AND lp.Trang_Thai = 'active')
+        ")->fetchColumn();
+    } catch (Throwable $e) {
     }
 
     // Period-scoped activity pulse metrics
@@ -385,6 +427,42 @@ $opsFinOpenTotal    = $opsStats['refunds_open'] + $opsStats['contracts_pending']
             <div class="ha-kpi-accent-val"><?= number_format($opsFinOpenTotal) ?></div>
             <div class="ha-kpi-accent-sub"><?= $opsStats['refunds_open'] ?> hoàn tiền · <?= $opsStats['contracts_pending'] ?> hợp đồng chờ</div>
         </a>
+    </section>
+
+    <!-- ═══ [BC176 Section XXII] QC ĐẦY ĐỦ HẠNG PHÒNG & CẤU HÌNH GIƯỜNG (DANH MỤC CÔNG KHAI) ═══ -->
+    <section class="ha-card ha-card--tight" aria-label="Kiểm soát chất lượng phòng và cấu hình giường">
+        <div class="ha-card-head" style="margin-bottom:10px">
+            <div>
+                <h2 class="ha-card-title"><i class="fa-solid fa-bed" style="color:#0284c7"></i> QC Hạng phòng &amp; Cấu hình Giường (Danh mục công khai)</h2>
+                <p class="ha-card-sub">Theo dõi độ đầy đủ cấu trúc phòng/giường để hỗ trợ khách đoàn, đặt đa phòng và điều phối thẩm định đối tác (chỉ tính danh mục công khai, loại trừ 46 mẫu ẩn).</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <a href="<?= BASE_URL ?>admin/ho-tro-don/#multi-room-combo-helper" class="ha-btn ha-btn--sm ha-btn--soft-blue">
+                    <i class="fa-solid fa-layer-group"></i> Tra cứu tổ hợp đa phòng
+                </a>
+                <a href="<?= BASE_URL ?>admin/kiem-duyet-khach-san/?tab=hotels" class="ha-btn ha-btn--sm ha-btn--outline">
+                    <i class="fa-solid fa-clipboard-check"></i> Hàng đợi kiểm duyệt
+                </a>
+            </div>
+        </div>
+        <div class="adm-pulse-grid">
+            <div class="adm-pulse-tile">
+                <span>Phòng chờ xác minh QC (<code>cho_xac_minh</code>)</span>
+                <strong style="color:<?= $opsStats['qc_rooms_need_verify'] > 0 ? '#b45309' : '#0f172a' ?>"><?= number_format($opsStats['qc_rooms_need_verify']) ?></strong>
+            </div>
+            <div class="adm-pulse-tile">
+                <span>Phòng hoạt động thiếu cấu hình giường</span>
+                <strong style="color:<?= $opsStats['qc_rooms_missing_beds'] > 0 ? '#b91c1c' : '#047857' ?>"><?= number_format($opsStats['qc_rooms_missing_beds']) ?></strong>
+            </div>
+            <div class="adm-pulse-tile">
+                <span>KS công khai chưa thiết lập hạng phòng</span>
+                <strong style="color:#334155"><?= number_format($opsStats['qc_hotels_missing_rooms']) ?></strong>
+            </div>
+            <div class="adm-pulse-tile">
+                <span>Hạng phòng đang mở bán trực tiếp</span>
+                <strong style="color:#047857"><?= number_format($opsStats['qc_rooms_bookable']) ?></strong>
+            </div>
+        </div>
     </section>
 
     <!-- ═══ CẢNH BÁO VẬN HÀNH 4 CẤP ĐỘ PHÂN TÁCH PHẠM VI (CHỈ THUỘC QUYỀN OPERATOR) ═══ -->

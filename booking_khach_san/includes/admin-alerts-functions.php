@@ -568,9 +568,15 @@ if (!function_exists('_admAlertsDetectDuplicateRoomPhotos')) {
                 SELECT alp.Ma_Anh, alp.Ma_Loai_Phong, alp.Duong_Dan_Anh, lp.Ma_Khach_San
                 FROM   ANH_LOAI_PHONG alp
                 JOIN   LOAI_PHONG lp ON lp.Ma_Loai_Phong = alp.Ma_Loai_Phong
+                LEFT JOIN QUAN_TRI_BAN_QUYEN_ANH q
+                       ON q.Duong_Dan_Anh = TRIM(LEADING '/' FROM REPLACE(alp.Duong_Dan_Anh, '\\\\', '/'))
                 WHERE  lp.Ma_Khach_San IN (" . implode(',', $ph) . ")
                   AND  lp.Trang_Thai = 'active'
                   AND  alp.La_Anh_Chinh = 1
+                  AND  COALESCE(q.Trang_Thai_Trung_Lap, '') <> 'thu_vien_dung_chung_hop_le'
+                  AND  COALESCE(q.Cho_Phep_Tai_Su_Dung_Lien_KS, 0) = 0
+                  AND  COALESCE(q.Vai_Tro_Anh, 'real_room_photo') NOT IN ('shared_room_illustration', 'shared_bed_illustration')
+                  AND  TRIM(LEADING '/' FROM REPLACE(alp.Duong_Dan_Anh, '\\\\', '/')) NOT LIKE 'assets/images/room_library/%'
                 ORDER  BY lp.Ma_Khach_San ASC, alp.Ma_Loai_Phong ASC, alp.Ma_Anh ASC
             ");
             $st->execute($params);
@@ -617,6 +623,92 @@ if (!function_exists('_admAlertsDetectDuplicateRoomPhotos')) {
             $out['duplicate_groups']    = $dupGroups;
             $out['room_type_ids']       = $dupRoomIds;
             $out['hotel_ids']           = $dupHotelIds;
+        } catch (Throwable $e) {
+            // Keep resilient
+        }
+
+        return $out;
+    }
+}
+
+if (!function_exists('_admAlertsDetectDuplicateHotelCovers')) {
+    /**
+     * [BC176 Governance v2.2] Detects invalid duplicate hotel cover images across hotels
+     * (exact SHA-256 duplicate covers or covers flagged as duplicate/pHash collision in QUAN_TRI_BAN_QUYEN_ANH).
+     * Hotel covers are NEVER exempt as shared room library assets. Read-only.
+     */
+    function _admAlertsDetectDuplicateHotelCovers(PDO $db, ?array $scopedHotelIds = null): array
+    {
+        $out = ['affected_hotels' => 0, 'duplicate_groups' => 0, 'hotel_ids' => []];
+        try {
+            $scopeWhere = '';
+            $params     = [];
+            if (is_array($scopedHotelIds)) {
+                $clean = array_values(array_unique(array_filter(array_map('intval', $scopedHotelIds), static fn(int $v): bool => $v > 0)));
+                if (empty($clean)) {
+                    return $out;
+                }
+                $ph = [];
+                foreach ($clean as $i => $hid) {
+                    $k = ':ch_' . $i;
+                    $ph[] = $k;
+                    $params[$k] = $hid;
+                }
+                $scopeWhere = 'WHERE k.Ma_Khach_San IN (' . implode(',', $ph) . ')';
+            }
+
+            $st = $db->prepare("
+                SELECT k.Ma_Khach_San,
+                       q.Sha256_Hash,
+                       q.Trang_Thai_Trung_Lap,
+                       q.Nhom_Trung_Phash
+                FROM   KHACHSAN k
+                JOIN   ANH_KHACHSAN ak
+                       ON ak.Ma_Anh = (
+                           SELECT ak2.Ma_Anh
+                           FROM   ANH_KHACHSAN ak2
+                           WHERE  ak2.Ma_Khach_San = k.Ma_Khach_San
+                           ORDER  BY COALESCE(ak2.La_Anh_Chinh, 0) DESC, ak2.Thu_Tu_Hien_Thi ASC, ak2.Ma_Anh ASC
+                           LIMIT  1
+                       )
+                JOIN   QUAN_TRI_BAN_QUYEN_ANH q
+                       ON q.Duong_Dan_Anh = TRIM(LEADING '/' FROM REPLACE(ak.Duong_Dan_Anh, '\\\\', '/'))
+                {$scopeWhere}
+            ");
+            $st->execute($params);
+            $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+
+            $bySha   = [];
+            $flagged = [];
+            foreach ($rows as $r) {
+                $hid = (int)$r['Ma_Khach_San'];
+                $sha = strtolower(trim((string)($r['Sha256_Hash'] ?? '')));
+                if ($sha !== '') {
+                    $bySha[$sha][] = $hid;
+                }
+                if (($r['Trang_Thai_Trung_Lap'] ?? '') === 'trung_lap_can_thay' || trim((string)($r['Nhom_Trung_Phash'] ?? '')) !== '') {
+                    $flagged[] = $hid;
+                }
+            }
+
+            $dupHotelIds = $flagged;
+            $dupGroups   = 0;
+            foreach ($bySha as $hids) {
+                $uniq = array_values(array_unique($hids));
+                if (count($uniq) > 1) {
+                    $dupGroups++;
+                    foreach ($uniq as $uh) {
+                        $dupHotelIds[] = $uh;
+                    }
+                }
+            }
+            $dupHotelIds = array_values(array_unique($dupHotelIds));
+            if ($dupGroups === 0 && !empty($dupHotelIds)) {
+                $dupGroups = 1;
+            }
+            $out['affected_hotels']  = count($dupHotelIds);
+            $out['duplicate_groups'] = $dupGroups;
+            $out['hotel_ids']        = $dupHotelIds;
         } catch (Throwable $e) {
             // Keep resilient
         }
@@ -1825,7 +1917,7 @@ if (!function_exists('getSuperAdminSystemAlerts')) {
             } catch (Throwable $e) {
             }
 
-            // 8c. ANH_LOAI_PHONG duplicate-MD5 main photos across active public room types
+            // 8c. ANH_LOAI_PHONG duplicate-MD5 main photos across active public room types (respecting Governance v2.2 shared room_library exemptions)
             if (!empty($scopedActivePublicHotelIds)) {
                 $dupPhotos = _admAlertsDetectDuplicateRoomPhotos($db, $scopedActivePublicHotelIds);
                 if ($dupPhotos['affected_room_types'] > 0) {
@@ -1836,7 +1928,7 @@ if (!function_exists('getSuperAdminSystemAlerts')) {
                         'category'         => 'catalog_data',
                         'category_label'   => $catLbls['catalog_data'],
                         'title'            => 'Có ' . $dupPhotos['affected_room_types'] . ' hạng phòng đang mở bán dùng chung tệp ảnh đại diện trùng lặp (' . $dupPhotos['duplicate_groups'] . ' nhóm trùng)',
-                        'cause'            => 'Các hạng phòng công khai (' . _admAlertsFormatIdPreview('LP', $dupPhotos['room_type_ids']) . ') có tệp ảnh chính giống nhau hoàn toàn về nội dung; cần đối tác cung cấp ảnh phòng thực tế riêng biệt.',
+                        'cause'            => 'Các hạng phòng công khai (' . _admAlertsFormatIdPreview('LP', $dupPhotos['room_type_ids']) . ') có tệp ảnh chính giống nhau ngoài thư viện dùng chung hợp lệ; cần đối tác cung cấp ảnh phòng thực tế riêng biệt.',
                         'record_summary'   => _admAlertsFormatIdPreview('Hạng phòng', $dupPhotos['room_type_ids']),
                         'record_ids'       => $dupPhotos['room_type_ids'],
                         'role_permission'  => 'Admin Tổng · Quản trị KS',
@@ -1847,6 +1939,28 @@ if (!function_exists('getSuperAdminSystemAlerts')) {
                         'hotel_ids'        => $dupPhotos['hotel_ids'],
                     ];
                 }
+            }
+
+            // 8c-2. [BC176 Governance v2.2] Invalid duplicate hotel cover photos (hotel covers are NEVER exempt)
+            $dupCovers = _admAlertsDetectDuplicateHotelCovers($db, $isScoped ? $scopedHotelIds : null);
+            if ($dupCovers['affected_hotels'] > 0) {
+                $alerts[] = [
+                    'key'              => 'sys.catalog.duplicate_hotel_covers',
+                    'severity'         => 'missing_data',
+                    'alert_scope'      => 'operational',
+                    'category'         => 'catalog_data',
+                    'category_label'   => $catLbls['catalog_data'],
+                    'title'            => 'Có ' . $dupCovers['affected_hotels'] . ' khách sạn bị trùng ảnh bìa vi phạm chính sách độc nhất (' . $dupCovers['duplicate_groups'] . ' nhóm)',
+                    'cause'            => 'Ảnh bìa đại diện khách sạn bắt buộc duy nhất tuyệt đối theo SHA-256 và perceptual hash (' . _admAlertsFormatIdPreview('KS', $dupCovers['hotel_ids']) . ').',
+                    'record_summary'   => _admAlertsFormatIdPreview('Khách sạn', $dupCovers['hotel_ids']),
+                    'record_ids'       => $dupCovers['hotel_ids'],
+                    'role_permission'  => 'Admin Tổng · Quản trị KS',
+                    'expected_outcome' => 'Thay thế ảnh bìa độc nhất cho từng khách sạn sẽ tự động gỡ cảnh báo.',
+                    'count'            => $dupCovers['affected_hotels'],
+                    'action_label'     => 'Mở kiểm duyệt bản quyền ảnh',
+                    'action_url'       => $baseUrl . 'admin/kiem-duyet-anh/?tab=governance',
+                    'hotel_ids'        => $dupCovers['hotel_ids'],
+                ];
             }
 
             // 8d. [BC164] Unlinked active (Demo) DICHVU catalog entries (auto-clears cleanly once mig_bc164_01 archives the 12 orphan demo rows!)

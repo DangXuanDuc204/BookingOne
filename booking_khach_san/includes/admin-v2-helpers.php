@@ -157,8 +157,14 @@ if (!function_exists('admFormatAuditNote')) {
         }
         $clean = str_ireplace(
             ['LOAI_PHONG.So_Luong_Phong', 'GIA_PHONG', 'PHONG_TON'],
-            ['số phòng vật lý của hạng phòng', 'lịch giá phòng', 'lịch tồn phòng'],
+            ['số lượng phòng hoạt động', 'lịch giá phòng', 'lịch tồn phòng'],
             $raw
+        );
+        // [BC176 / OBS-BC175-DIR-02] Format bare historical So_Luong_Phong identifiers at display time without mutating immutable DB rows
+        $clean = (string)preg_replace(
+            '/(?<![A-Za-z0-9_.])So_Luong_Phong(?=\s*=|\b)/i',
+            'số lượng phòng hoạt động',
+            $clean
         );
         return admFormatEmbeddedIsoDates($clean);
     }
@@ -375,8 +381,8 @@ if (!function_exists('admGetStatusMeta')) {
                 'rejected'      => ['label' => 'Từ chối',            'badge_class' => 'ha-badge--red',    'icon' => 'fa-circle-xmark'],
             ],
             'partner_verify' => [
-                'verified'       => ['label' => 'Đã xác minh',   'badge_class' => 'ha-badge--green', 'icon' => 'fa-shield-check'],
-                'da_xac_minh'    => ['label' => 'Đã xác minh',   'badge_class' => 'ha-badge--green', 'icon' => 'fa-shield-check'],
+                'verified'       => ['label' => 'Đã xác minh',   'badge_class' => 'ha-badge--green', 'icon' => 'fa-shield-halved'],
+                'da_xac_minh'    => ['label' => 'Đã xác minh',   'badge_class' => 'ha-badge--green', 'icon' => 'fa-shield-halved'],
                 'pending'        => ['label' => 'Chờ xác minh',  'badge_class' => 'ha-badge--amber', 'icon' => 'fa-clock'],
                 'cho_xac_minh'   => ['label' => 'Chờ xác minh',  'badge_class' => 'ha-badge--amber', 'icon' => 'fa-clock'],
                 'unverified'     => ['label' => 'Chưa xác minh', 'badge_class' => 'ha-badge--slate', 'icon' => 'fa-circle-question'],
@@ -392,7 +398,7 @@ if (!function_exists('admGetStatusMeta')) {
                 'tu_choi'            => ['label' => 'Từ chối',                  'badge_class' => 'ha-badge--red',    'icon' => 'fa-circle-xmark'],
             ],
             'refund_channel' => [
-                'vnpay_da_xac_nhan'   => ['label' => 'VNPay đã xác nhận',      'badge_class' => 'ha-badge--green', 'icon' => 'fa-shield-check'],
+                'vnpay_da_xac_nhan'   => ['label' => 'VNPay đã xác nhận',      'badge_class' => 'ha-badge--green', 'icon' => 'fa-shield-halved'],
                 'vnpay_chua_xac_nhan' => ['label' => 'VNPay chưa xác nhận',    'badge_class' => 'ha-badge--amber', 'icon' => 'fa-clock'],
                 'hoan_noi_bo'         => ['label' => 'Hoàn nội bộ (Thủ công)', 'badge_class' => 'ha-badge--cyan',  'icon' => 'fa-hand-holding-dollar'],
             ],
@@ -425,9 +431,9 @@ if (!function_exists('admGetStatusMeta')) {
                 'cho_doi_tac_ky'        => ['label' => 'Chờ đối tác ký',       'badge_class' => 'ha-badge--amber', 'icon' => 'fa-file-signature'],
                 'doi_tac_da_chap_thuan' => ['label' => 'Đối tác đã ký (Chờ XM)', 'badge_class' => 'ha-badge--blue', 'icon' => 'fa-file-circle-check'],
                 'da_ky'                 => ['label' => 'Đối tác đã ký',        'badge_class' => 'ha-badge--blue',  'icon' => 'fa-file-circle-check'],
-                'da_xac_minh'           => ['label' => 'Đã xác minh hiệu lực', 'badge_class' => 'ha-badge--green', 'icon' => 'fa-shield-check'],
-                'hieu_luc'              => ['label' => 'Đang hiệu lực',        'badge_class' => 'ha-badge--green', 'icon' => 'fa-shield-check'],
-                'active'                => ['label' => 'Đang hiệu lực',        'badge_class' => 'ha-badge--green', 'icon' => 'fa-shield-check'],
+                'da_xac_minh'           => ['label' => 'Đã xác minh hiệu lực', 'badge_class' => 'ha-badge--green', 'icon' => 'fa-shield-halved'],
+                'hieu_luc'              => ['label' => 'Đang hiệu lực',        'badge_class' => 'ha-badge--green', 'icon' => 'fa-shield-halved'],
+                'active'                => ['label' => 'Đang hiệu lực',        'badge_class' => 'ha-badge--green', 'icon' => 'fa-shield-halved'],
                 'tu_choi'               => ['label' => 'Từ chối',              'badge_class' => 'ha-badge--red',   'icon' => 'fa-circle-xmark'],
                 'het_hieu_luc'          => ['label' => 'Hết hiệu lực',         'badge_class' => 'ha-badge--slate', 'icon' => 'fa-calendar-xmark'],
                 'het_han'               => ['label' => 'Hết hiệu lực',         'badge_class' => 'ha-badge--slate', 'icon' => 'fa-calendar-xmark'],
@@ -470,8 +476,8 @@ if (!function_exists('admGetStatusMeta')) {
                 'exhausted' => ['label' => 'Đã hết lượt',  'badge_class' => 'ha-badge--orange', 'icon' => 'fa-ticket'],
             ],
             'data_env' => [
-                'production'     => ['label' => 'Thương mại thực tế',    'badge_class' => 'ha-badge--green',  'icon' => 'fa-shield-check'],
-                'prod'           => ['label' => 'Thương mại thực tế',    'badge_class' => 'ha-badge--green',  'icon' => 'fa-shield-check'],
+                'production'     => ['label' => 'Thương mại thực tế',    'badge_class' => 'ha-badge--green',  'icon' => 'fa-shield-halved'],
+                'prod'           => ['label' => 'Thương mại thực tế',    'badge_class' => 'ha-badge--green',  'icon' => 'fa-shield-halved'],
                 'staging'        => ['label' => 'Môi trường thử nghiệm', 'badge_class' => 'ha-badge--purple', 'icon' => 'fa-flask'],
                 'demo'           => ['label' => 'Dữ liệu mẫu',           'badge_class' => 'ha-badge--slate',  'icon' => 'fa-cube'],
                 'seed'           => ['label' => 'Dữ liệu mẫu',           'badge_class' => 'ha-badge--slate',  'icon' => 'fa-cube'],

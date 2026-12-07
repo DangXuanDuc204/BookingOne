@@ -93,16 +93,16 @@ def test_bc163_11_1_zero_hidden_demo_hotels_and_strict_reference_separation():
 
     rec = HybridRoomRecommender(catalog_data=cat)
 
-    # Bookable mode: ONLY public operational KS #1..#4 (LP #1..#6), 0 hidden, 0 reference
+    # Bookable mode: ONLY public operational KS #1..#4 (11 rooms fitting 2A; #605 solo 1A excluded), 0 hidden, 0 reference
     res_bk = rec.recommend(
         ngay_nhan=ci, ngay_tra=co, so_nguoi_lon=2, so_tre_em=0, so_phong=1,
         top_k=500, che_do="bookable",
     )
     assert res_bk["hop_le"] is True
     bk_items = res_bk["goi_y"]
-    assert len(bk_items) == 6
+    assert len(bk_items) == 11
     assert {int(x["ma_khach_san"]) for x in bk_items} == {1, 2, 3, 4}
-    assert {int(x["ma_loai_phong"]) for x in bk_items} == {1, 2, 3, 4, 5, 6}
+    assert {int(x["ma_loai_phong"]) for x in bk_items} == {1, 2, 3, 4, 5, 6, 606, 607, 608, 609, 610}
     assert all(int(x["ma_khach_san"]) not in hidden_hotel_ids for x in bk_items)
     assert all(x["bookable"] is True and x["kenh_dat_phong"] == "online_booking" for x in bk_items)
 

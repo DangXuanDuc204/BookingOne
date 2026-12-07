@@ -181,7 +181,7 @@ def test_bc162_anti_inflation_guard_handles_365_day_flat_schedule():
     seen_lp = {}
     for r in base_public:
         seen_lp[int(r["Ma_Loai_Phong"])] = r
-    assert len(seen_lp) == 6
+    assert len(seen_lp) == 12  # BC176: 12 active public room types on KS #1..#4
 
     # Replace public catalog prices with a full 365-day flat schedule (365 x 6 = 2,190 rows)
     non_public_rows = [
@@ -205,13 +205,13 @@ def test_bc162_anti_inflation_guard_handles_365_day_flat_schedule():
     df_sim, audit_sim = build_vnd_price_dataset(sim_raw)
 
     assert audit_sim["anti_inflation_guard_active"] is True
-    assert audit_sim["real_catalog_price_rows"] == 2190
+    assert audit_sim["real_catalog_price_rows"] == 4380  # 365 days x 12 active public room types
     assert audit_sim["real_distinct_catalog_dates"] == 365
-    assert audit_sim["real_distinct_price_points"] == 6
+    assert audit_sim["real_distinct_price_points"] == 12
     assert audit_sim["real_dates_with_price_variation"] == 0
-    assert audit_sim["internal_flat_schedule_duplicate_rows"] == 2184
+    assert audit_sim["internal_flat_schedule_duplicate_rows"] == 4368
     assert audit_sim["flat_schedule_inflation_ratio"] == 365.0
-    assert audit_sim["readiness"] == "CHUA_DU_DU_LIEU", "365x6=2,190 flat internal rows MUST NOT fake VND ML readiness!"
+    assert audit_sim["readiness"] == "CHUA_DU_DU_LIEU", "365x12=4,380 flat internal rows MUST NOT fake VND ML readiness!"
 
     # Verify Fri/Sat unified weekend rule parity with PHP isWeekendStayDate()
     # 2026-12-04 = Fri (1), 2026-12-05 = Sat (1), 2026-12-06 = Sun (0), 2026-12-07 = Mon (0)

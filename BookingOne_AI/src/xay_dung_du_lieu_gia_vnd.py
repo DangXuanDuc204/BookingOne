@@ -15,12 +15,13 @@ Nguyên tắc bắt buộc:
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import subprocess
 import sys
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -94,6 +95,154 @@ def classify_booking_payment_scope(row: Dict[str, Any]) -> str:
     return "internal_thesis"
 
 
+def _safe_int(value: Any, default: int = 0) -> int:
+    """Chuyển đổi an toàn giá trị có thể NULL/Decimal/str thành int (fix AI-08 NULL int cast crash)."""
+    if value is None or isinstance(value, bool):
+        return default
+    if isinstance(value, str) and value.strip() == "":
+        return default
+    try:
+        f = float(value)
+        if np.isnan(f) or np.isinf(f):
+            return default
+        return int(f)
+    except (TypeError, ValueError):
+        return default
+
+
+def _safe_float(value: Any, default: Optional[float] = 0.0) -> Optional[float]:
+    if value is None or isinstance(value, bool):
+        return default
+    if isinstance(value, str) and value.strip() == "":
+        return default
+    try:
+        f = float(value)
+        if np.isnan(f) or np.isinf(f):
+            return default
+        return f
+    except (TypeError, ValueError):
+        return default
+
+
+VALID_MARKET_SEASONS = {"thap_diem", "binh_thuong", "cao_diem_he", "le_tet"}
+VALID_MARKET_SOURCES = {
+    "partner_rate_card_consented",
+    "production_gia_phong",
+    "production_booking_settled",
+}
+REQUIRED_PARTNER_CSV_COLUMNS = (
+    "Ma_Khach_San",
+    "Ma_Loai_Phong",
+    "Ngay_Ap_Dung",
+    "Mua_Vu",
+    "Gia_Niem_Yet_VND",
+    "Gia_Thuc_Te_VND",
+    "Nguon_Du_Lieu",
+    "Ma_Ho_So_Dong_Y",
+)
+
+
+def validate_consented_partner_price_csv(
+    csv_source: Union[str, Iterable[Dict[str, Any]]],
+) -> Dict[str, Any]:
+    """
+    Trình kiểm tra dry-run (KHÔNG ghi CSDL) cho tệp CSV bảng giá lịch sử đối tác đã đồng ý
+    trước khi nạp vào `LICH_SU_GIA_THI_TRUONG_DOI_TAC`.
+    Kiểm tra nghiêm ngặt: Ma_Khach_San > 0, Ma_Loai_Phong > 0 (hoặc NULL), Ngay_Ap_Dung YYYY-MM-DD,
+    Mua_Vu hợp lệ, Gia_Niem_Yet_VND > 0, Gia_Thuc_Te_VND > 0, Nguon_Du_Lieu hợp lệ, Ma_Ho_So_Dong_Y khác rỗng.
+    """
+    rows_iter: List[Dict[str, Any]] = []
+    missing_cols: List[str] = []
+    if isinstance(csv_source, str):
+        if not os.path.isfile(csv_source):
+            return {
+                "valid": False,
+                "dry_run": True,
+                "is_ml_prediction": False,
+                "total_rows": 0,
+                "valid_rows": 0,
+                "invalid_rows": 0,
+                "missing_columns": [],
+                "errors": [f"Không tìm thấy tệp CSV: {csv_source}"],
+            }
+        with open(csv_source, "r", encoding="utf-8-sig", newline="") as fh:
+            reader = csv.DictReader(fh)
+            fieldnames = list(reader.fieldnames or [])
+            missing_cols = [c for c in REQUIRED_PARTNER_CSV_COLUMNS if c not in fieldnames]
+            rows_iter = list(reader)
+    else:
+        rows_iter = [dict(r) for r in csv_source]
+        if rows_iter:
+            first_keys = set(rows_iter[0].keys())
+            missing_cols = [c for c in REQUIRED_PARTNER_CSV_COLUMNS if c not in first_keys]
+
+    if missing_cols:
+        return {
+            "valid": False,
+            "dry_run": True,
+            "is_ml_prediction": False,
+            "total_rows": len(rows_iter),
+            "valid_rows": 0,
+            "invalid_rows": len(rows_iter),
+            "missing_columns": missing_cols,
+            "errors": [f"Thiếu cột bắt buộc: {', '.join(missing_cols)}"],
+        }
+
+    errors: List[str] = []
+    valid_count = 0
+    for idx, row in enumerate(rows_iter, start=1):
+        row_errs: List[str] = []
+        ks_id = _safe_int(row.get("Ma_Khach_San"), default=0)
+        if ks_id <= 0:
+            row_errs.append("Ma_Khach_San phải là số nguyên dương")
+
+        raw_lp = row.get("Ma_Loai_Phong")
+        if raw_lp is not None and str(raw_lp).strip() != "":
+            if _safe_int(raw_lp, default=0) <= 0:
+                row_errs.append("Ma_Loai_Phong phải là số nguyên dương hoặc để trống")
+
+        ngay = str(row.get("Ngay_Ap_Dung") or "").strip()
+        try:
+            datetime.strptime(ngay, "%Y-%m-%d")
+        except ValueError:
+            row_errs.append("Ngay_Ap_Dung phải có định dạng YYYY-MM-DD hợp lệ")
+
+        mua_vu = str(row.get("Mua_Vu") or "").strip().lower()
+        if mua_vu not in VALID_MARKET_SEASONS:
+            row_errs.append(f"Mua_Vu không hợp lệ ({mua_vu})")
+
+        gia_ny = _safe_float(row.get("Gia_Niem_Yet_VND"), default=None)
+        gia_tt = _safe_float(row.get("Gia_Thuc_Te_VND"), default=None)
+        if gia_ny is None or gia_ny <= 0:
+            row_errs.append("Gia_Niem_Yet_VND phải > 0")
+        if gia_tt is None or gia_tt <= 0:
+            row_errs.append("Gia_Thuc_Te_VND phải > 0")
+
+        nguon = str(row.get("Nguon_Du_Lieu") or "").strip().lower()
+        if nguon not in VALID_MARKET_SOURCES:
+            row_errs.append(f"Nguon_Du_Lieu không hợp lệ ({nguon})")
+
+        consent_id = str(row.get("Ma_Ho_So_Dong_Y") or "").strip()
+        if not consent_id:
+            row_errs.append("Ma_Ho_So_Dong_Y bắt buộc khác rỗng (chứng từ đồng ý của đối tác)")
+
+        if row_errs:
+            errors.append(f"Dòng {idx}: " + "; ".join(row_errs))
+        else:
+            valid_count += 1
+
+    return {
+        "valid": (len(errors) == 0 and valid_count > 0),
+        "dry_run": True,
+        "is_ml_prediction": False,
+        "total_rows": len(rows_iter),
+        "valid_rows": valid_count,
+        "invalid_rows": len(rows_iter) - valid_count,
+        "missing_columns": [],
+        "errors": errors,
+    }
+
+
 def _season_from_month(month: int) -> str:
     if month in (5, 6, 7, 8):
         return "cao_diem_he"
@@ -121,6 +270,8 @@ def fetch_raw_price_sources_from_mysql(
                COALESCE(gp.Nguon_Cap_Nhat, 'legacy_seed') AS Nguon_Cap_Nhat,
                lp.Ma_Khach_San,
                lp.Ten_Loai_Phong,
+               lp.Loai_Giuong,
+               __LP_TIER_EXPR__
                lp.Dien_Tich_M2,
                lp.So_Nguoi_Lon_Toi_Da,
                lp.So_Tre_Em_Toi_Da,
@@ -194,6 +345,8 @@ def fetch_raw_price_sources_from_mysql(
                dpp.Gia_Moi_Dem       AS Gia_Phong_1Dem_VND,
                dpp.Thanh_Tien        AS Thanh_Tien_Phong_VND,
                lp.Ten_Loai_Phong,
+               lp.Loai_Giuong,
+               __LP_TIER_EXPR__
                lp.Dien_Tich_M2,
                lp.So_Nguoi_Lon_Toi_Da,
                lp.So_Tre_Em_Toi_Da,
@@ -215,6 +368,28 @@ def fetch_raw_price_sources_from_mysql(
         JOIN   TINH_THANH tt      ON tt.Ma_Tinh_Thanh = k.Ma_Tinh_Thanh
         ORDER  BY dp.Ma_Dat_Phong ASC
     """
+    sql_market_prices = """
+        SELECT m.Ma_Ban_Ghi, m.Ma_Khach_San, m.Ma_Loai_Phong, m.Ma_Tinh_Thanh,
+               m.Ngay_Ap_Dung, m.La_Cuoi_Tuan, m.Mua_Vu,
+               m.Gia_Niem_Yet_VND, m.Gia_Thuc_Te_VND,
+               m.Nguon_Du_Lieu, m.Ma_Ho_So_Dong_Y, m.Trang_Thai_Xac_Minh
+        FROM   LICH_SU_GIA_THI_TRUONG_DOI_TAC m
+        WHERE  m.Trang_Thai_Xac_Minh = 'da_xac_minh'
+          AND  TRIM(COALESCE(m.Ma_Ho_So_Dong_Y, '')) <> ''
+          AND  m.Gia_Thuc_Te_VND > 0
+        ORDER  BY m.Ma_Ban_Ghi ASC
+    """
+    sql_check_lp_tier = """
+        SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND LOWER(TABLE_NAME) = 'loai_phong'
+          AND LOWER(COLUMN_NAME) IN ('hang_phong_chuan', 'tong_suc_chua_toi_da')
+    """
+    sql_check_market_tbl = """
+        SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND LOWER(TABLE_NAME) = 'lich_su_gia_thi_truong_doi_tac'
+    """
+    lp_tier_present = "lp.Hang_Phong_Chuan, lp.Tong_Suc_Chua_Toi_Da,"
+    lp_tier_fallback = "NULL AS Hang_Phong_Chuan, NULL AS Tong_Suc_Chua_Toi_Da,"
 
     try:
         import pymysql  # type: ignore
@@ -233,27 +408,42 @@ def fetch_raw_price_sources_from_mysql(
                 cur.execute("SELECT @@session.time_zone AS session_tz")
                 tz_row = cur.fetchone() or {}
                 mysql_session_tz = tz_row.get("session_tz")
-                cur.execute(sql_catalog)
+                cur.execute(sql_check_lp_tier)
+                has_tier = int((cur.fetchone() or {}).get("cnt") or 0) >= 2
+                tier_expr = lp_tier_present if has_tier else lp_tier_fallback
+                cur.execute(sql_catalog.replace("__LP_TIER_EXPR__", tier_expr))
                 catalog_rows = list(cur.fetchall())
-                cur.execute(sql_bookings)
+                cur.execute(sql_bookings.replace("__LP_TIER_EXPR__", tier_expr))
                 booking_rows = list(cur.fetchall())
+                cur.execute(sql_check_market_tbl)
+                has_mkt = int((cur.fetchone() or {}).get("cnt") or 0) > 0
+                if has_mkt:
+                    cur.execute(sql_market_prices)
+                    market_rows = list(cur.fetchall())
+                else:
+                    market_rows = []
         return {
             "mysql_session_tz": mysql_session_tz,
             "catalog_prices": catalog_rows,
             "booking_prices": booking_rows,
+            "consented_partner_market_prices": market_rows,
         }
     except ImportError:
         pass
 
+    sql_cat_fb = " ".join(sql_catalog.replace("__LP_TIER_EXPR__", lp_tier_fallback).split())
+    sql_bk_fb = " ".join(sql_bookings.replace("__LP_TIER_EXPR__", lp_tier_fallback).split())
     php_bin = DEFAULT_PHP_CLI if os.path.exists(DEFAULT_PHP_CLI) else "php"
     php_script = (
         "$pdo = new PDO('mysql:host=' . $argv[1] . ';dbname=' . $argv[2] . ';charset=utf8mb4', $argv[3], $argv[4], "
         "[PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);"
         "$pdo->exec(\"SET time_zone = '+07:00'\");"
+        "$hasMkt = ((int)$pdo->query(" + json.dumps(" ".join(sql_check_market_tbl.split())) + ")->fetchColumn()) > 0;"
         "$out = ["
         "'mysql_session_tz' => $pdo->query('SELECT @@session.time_zone')->fetchColumn(),"
-        "'catalog_prices' => $pdo->query(" + json.dumps(" ".join(sql_catalog.split())) + ")->fetchAll(PDO::FETCH_ASSOC),"
-        "'booking_prices' => $pdo->query(" + json.dumps(" ".join(sql_bookings.split())) + ")->fetchAll(PDO::FETCH_ASSOC)"
+        "'catalog_prices' => $pdo->query(" + json.dumps(sql_cat_fb) + ")->fetchAll(PDO::FETCH_ASSOC),"
+        "'booking_prices' => $pdo->query(" + json.dumps(sql_bk_fb) + ")->fetchAll(PDO::FETCH_ASSOC),"
+        "'consented_partner_market_prices' => $hasMkt ? $pdo->query(" + json.dumps(" ".join(sql_market_prices.split())) + ")->fetchAll(PDO::FETCH_ASSOC) : []"
         "];"
         "echo json_encode($out, JSON_UNESCAPED_UNICODE);"
     )
@@ -295,29 +485,35 @@ def build_vnd_price_dataset(raw_sources: Dict[str, List[Dict[str, Any]]]) -> Tup
         ten_ks = str(row.get("Ten_Khach_San") or "")
         is_demo_row = 1 if (an_danh_muc == 1 or ten_ks.startswith("[Demo]") or nguon_cn == "legacy_seed") else 0
 
+        max_adults_c = _safe_int(row.get("So_Nguoi_Lon_Toi_Da"), default=2)
+        max_children_c = _safe_int(row.get("So_Tre_Em_Toi_Da"), default=0)
+        total_cap_c = _safe_int(row.get("Tong_Suc_Chua_Toi_Da"), default=max_adults_c + max_children_c)
         records.append({
             "nguon_du_lieu": "GIA_PHONG",
-            "ma_ban_ghi_nguon": int(row["Ma_Gia_Phong"]),
-            "ma_khach_san": int(row["Ma_Khach_San"]),
-            "ma_loai_phong": int(row["Ma_Loai_Phong"]),
-            "ma_tinh_thanh": int(row["Ma_Tinh_Thanh"]),
-            "ten_tinh_thanh": str(row["Ten_Tinh_Thanh"]),
+            "ma_ban_ghi_nguon": _safe_int(row.get("Ma_Gia_Phong")),
+            "ma_khach_san": _safe_int(row.get("Ma_Khach_San")),
+            "ma_loai_phong": _safe_int(row.get("Ma_Loai_Phong")),
+            "ma_tinh_thanh": _safe_int(row.get("Ma_Tinh_Thanh")),
+            "ten_tinh_thanh": str(row.get("Ten_Tinh_Thanh") or ""),
             "loai_hinh": str(row.get("Loai_Hinh") or "Khách sạn"),
-            "so_sao": int(row["So_Sao"]),
-            "diem_danh_gia": float(row["Diem_Danh_Gia"] or 0.0),
-            "so_luong_danh_gia": int(row["So_Luong_Danh_Gia"] or 0),
+            "hang_phong_chuan": str(row.get("Hang_Phong_Chuan") or "").strip() or None,
+            "loai_giuong": str(row.get("Loai_Giuong") or "").strip() or None,
+            "so_sao": _safe_int(row.get("So_Sao"), default=0),
+            "diem_danh_gia": float(_safe_float(row.get("Diem_Danh_Gia"), default=0.0) or 0.0),
+            "so_luong_danh_gia": _safe_int(row.get("So_Luong_Danh_Gia"), default=0),
             "dien_tich_m2": float(row["Dien_Tich_M2"]) if row.get("Dien_Tich_M2") is not None else np.nan,
-            "so_nguoi_lon_toi_da": int(row["So_Nguoi_Lon_Toi_Da"]),
-            "so_tre_em_toi_da": int(row["So_Tre_Em_Toi_Da"]),
-            "so_luong_phong_loai": int(row["So_Luong_Phong"]),
-            "so_tien_nghi_ks": int(row["So_Tien_Nghi_KS"]),
-            "so_tien_nghi_lp": int(row["So_Tien_Nghi_LP"]),
+            "so_nguoi_lon_toi_da": max_adults_c,
+            "so_tre_em_toi_da": max_children_c,
+            "tong_suc_chua_toi_da": total_cap_c,
+            "so_luong_phong_loai": _safe_int(row.get("So_Luong_Phong"), default=0),
+            "so_tien_nghi_ks": _safe_int(row.get("So_Tien_Nghi_KS"), default=0),
+            "so_tien_nghi_lp": _safe_int(row.get("So_Tien_Nghi_LP"), default=0),
             "ngay_ap_dung": ngay_str,
             "thang_luu_tru": dt.month,
             "la_cuoi_tuan": 1 if dt.weekday() in (4, 5) else 0,
             "mua_vu": _season_from_month(dt.month),
             "so_dem_dat": 1,
-            "so_khach_tim": int(row["So_Nguoi_Lon_Toi_Da"]),
+            "so_khach_tim": max_adults_c,
             "gia_niem_yet_vnd": round(gia_niem_yet, 2),
             "gia_khuyen_mai_vnd": round(gia_km, 2) if gia_km is not None else np.nan,
             "gia_1dem_thuc_te_vnd": round(gia_ban_thuc_te, 2),
@@ -370,29 +566,35 @@ def build_vnd_price_dataset(raw_sources: Dict[str, List[Dict[str, Any]]]) -> Tup
             has_verified_comm_tx = 1 if (booking_scope == "commercial_verified" and st_tt in ("da_thanh_toan", "dat_coc")) else 0
         collected_vnd = round(float(row.get("Tong_Tien_Da_Thu_VND") or 0.0), 2)
 
+        max_adults_b = _safe_int(row.get("So_Nguoi_Lon_Toi_Da"), default=2)
+        max_children_b = _safe_int(row.get("So_Tre_Em_Toi_Da"), default=0)
+        total_cap_b = _safe_int(row.get("Tong_Suc_Chua_Toi_Da"), default=max_adults_b + max_children_b)
         records.append({
             "nguon_du_lieu": "DATPHONG_PHONG",
-            "ma_ban_ghi_nguon": int(row["Ma_Dat_Phong"]),
-            "ma_khach_san": int(row["Ma_Khach_San"]),
-            "ma_loai_phong": int(row["Ma_Loai_Phong"]),
-            "ma_tinh_thanh": int(row["Ma_Tinh_Thanh"]),
-            "ten_tinh_thanh": str(row["Ten_Tinh_Thanh"]),
+            "ma_ban_ghi_nguon": _safe_int(row.get("Ma_Dat_Phong")),
+            "ma_khach_san": _safe_int(row.get("Ma_Khach_San")),
+            "ma_loai_phong": _safe_int(row.get("Ma_Loai_Phong")),
+            "ma_tinh_thanh": _safe_int(row.get("Ma_Tinh_Thanh")),
+            "ten_tinh_thanh": str(row.get("Ten_Tinh_Thanh") or ""),
             "loai_hinh": str(row.get("Loai_Hinh") or "Khách sạn"),
-            "so_sao": int(row["So_Sao"]),
-            "diem_danh_gia": float(row["Diem_Danh_Gia"] or 0.0),
-            "so_luong_danh_gia": int(row["So_Luong_Danh_Gia"] or 0),
+            "hang_phong_chuan": str(row.get("Hang_Phong_Chuan") or "").strip() or None,
+            "loai_giuong": str(row.get("Loai_Giuong") or "").strip() or None,
+            "so_sao": _safe_int(row.get("So_Sao"), default=0),
+            "diem_danh_gia": float(_safe_float(row.get("Diem_Danh_Gia"), default=0.0) or 0.0),
+            "so_luong_danh_gia": _safe_int(row.get("So_Luong_Danh_Gia"), default=0),
             "dien_tich_m2": float(row["Dien_Tich_M2"]) if row.get("Dien_Tich_M2") is not None else np.nan,
-            "so_nguoi_lon_toi_da": int(row["So_Nguoi_Lon_Toi_Da"]),
-            "so_tre_em_toi_da": int(row["So_Tre_Em_Toi_Da"]),
-            "so_luong_phong_loai": int(row["Tong_Phong_Loai"]),
-            "so_tien_nghi_ks": int(row["So_Tien_Nghi_KS"]),
-            "so_tien_nghi_lp": int(row["So_Tien_Nghi_LP"]),
+            "so_nguoi_lon_toi_da": max_adults_b,
+            "so_tre_em_toi_da": max_children_b,
+            "tong_suc_chua_toi_da": total_cap_b,
+            "so_luong_phong_loai": _safe_int(row.get("Tong_Phong_Loai"), default=0),
+            "so_tien_nghi_ks": _safe_int(row.get("So_Tien_Nghi_KS"), default=0),
+            "so_tien_nghi_lp": _safe_int(row.get("So_Tien_Nghi_LP"), default=0),
             "ngay_ap_dung": ngay_str,
             "thang_luu_tru": dt.month,
             "la_cuoi_tuan": 1 if dt.weekday() in (4, 5) else 0,
             "mua_vu": _season_from_month(dt.month),
-            "so_dem_dat": int(row["So_Dem"]),
-            "so_khach_tim": int(row["So_Nguoi_Lon"]) + int(row["So_Tre_Em"]),
+            "so_dem_dat": max(1, _safe_int(row.get("So_Dem"), default=1)),
+            "so_khach_tim": _safe_int(row.get("So_Nguoi_Lon"), default=1) + _safe_int(row.get("So_Tre_Em"), default=0),
             "gia_niem_yet_vnd": np.nan,
             "gia_khuyen_mai_vnd": np.nan,
             "gia_1dem_thuc_te_vnd": round(gia_1dem, 2),
@@ -411,8 +613,18 @@ def build_vnd_price_dataset(raw_sources: Dict[str, List[Dict[str, Any]]]) -> Tup
             "tong_tien_da_thu_vnd": collected_vnd,
         })
 
+    consented_market_rows = [
+        r for r in raw_sources.get("consented_partner_market_prices", [])
+        if isinstance(r, dict)
+        and str(r.get("Trang_Thai_Xac_Minh") or "").strip().lower() == "da_xac_minh"
+        and str(r.get("Ma_Ho_So_Dong_Y") or "").strip() != ""
+        and (_safe_float(r.get("Gia_Thuc_Te_VND"), default=0.0) or 0.0) > 0
+    ]
+
     df = pd.DataFrame(records)
     audit = audit_dataset_quality(df, skipped_rows)
+    audit["consented_partner_market_rows"] = int(len(consented_market_rows))
+    audit["is_ml_prediction"] = False
     if raw_sources.get("mysql_session_tz") is not None:
         audit["mysql_session_tz"] = raw_sources.get("mysql_session_tz")
     return df, audit

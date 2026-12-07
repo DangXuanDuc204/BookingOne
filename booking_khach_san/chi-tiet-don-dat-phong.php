@@ -810,7 +810,7 @@ include 'includes/navbar.php';
                         <input type="hidden" name="booking_id" value="<?= $id ?>">
                         <input type="hidden" name="request_id" value="<?= $dcId ?>">
                         <input type="hidden" name="from" value="detail">
-                        <button type="submit" class="btn btn-sm" style="background:#dc2626;color:#fff;border:none;font-weight:600">
+                        <button type="submit" class="btn btn-sm" style="background:var(--bo-danger,#B91C1C);color:#fff;border:none;font-weight:600">
                             <i class="fa-solid fa-ban"></i> Hủy yêu cầu đổi ngày
                         </button>
                     </form>
@@ -943,7 +943,7 @@ include 'includes/navbar.php';
         </span>
         <?php endif; ?>
         <?php if ($canCancel): ?>
-        <button type="button" id="btnOpenCancelModal" data-cancel-modal-action="open" class="btn" style="background:#ef4444;color:#fff;border:none">
+        <button type="button" id="btnOpenCancelModal" data-cancel-modal-action="open" class="btn" style="background:var(--bo-danger,#B91C1C);color:#fff;border:none">
             <i class="fa-solid fa-ban"></i> Hủy đặt phòng
         </button>
         <?php endif; ?>
@@ -1065,7 +1065,7 @@ include 'includes/navbar.php';
                         Giữ đặt phòng
                     </button>
                     <button type="submit"
-                            style="flex:1;padding:11px;border:none;background:#dc2626;border-radius:8px;font-size:14px;font-weight:600;color:#fff;cursor:pointer">
+                            style="flex:1;padding:11px;border:none;background:var(--bo-danger,#B91C1C);border-radius:8px;font-size:14px;font-weight:600;color:#fff;cursor:pointer">
                         <i class="fa-solid fa-ban"></i> Xác nhận hủy
                     </button>
                 </div>

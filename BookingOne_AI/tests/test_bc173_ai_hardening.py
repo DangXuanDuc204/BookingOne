@@ -307,8 +307,8 @@ def test_bc173_live_mysql_54_centroid_hotels_have_null_distance_and_unverified_c
         if int(r.get("Toa_Do_Uoc_Luong") or 0) == 0
         and str(r.get("Muc_Do_Chinh_Xac_Toa_Do") or "").strip().lower() == "chinh_xac"
     }
-    assert len(flagged_hotels) == 21
-    assert len(osm_verified_hotels) == 33
+    assert len(flagged_hotels) == 20  # BC176: #236 upgraded to exact OSM node (21 -> 20)
+    assert len(osm_verified_hotels) == 34  # BC176: 33 -> 34 roomed exact OSM-verified hotels
     assert flagged_hotels.isdisjoint(osm_verified_hotels)
     for r in cat["rooms"]:
         if int(r["Ma_Khach_San"]) in osm_verified_hotels:

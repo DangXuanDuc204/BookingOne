@@ -463,13 +463,21 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                     foreach ($haDetRooms as $rm):
                         $rmQty = max(1, (int)($rm['So_Luong_Phong'] ?? 1));
                         $haDetTotalRooms += $rmQty;
+                        $haRmBedStr = isset($dpFormatRoomBedSummary) && is_callable($dpFormatRoomBedSummary) ? $dpFormatRoomBedSummary($rm) : trim((string)($rm['Loai_Giuong'] ?? ''));
                     ?>
-                        <div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dashed #e2e8f0">
-                            <span>• <?= e($rm['Ten_Loai_Phong']) ?> × <strong><?= $rmQty ?> phòng</strong>
-                                <?php if (isset($rm['So_Nguoi_Lon'])): ?>
-                                    <span style="color:#64748b;font-size:11.2px">(<?= (int)$rm['So_Nguoi_Lon'] ?> NL<?= (int)($rm['So_Tre_Em'] ?? 0) > 0 ? (', ' . (int)$rm['So_Tre_Em'] . ' TE') : '' ?>)</span>
+                        <div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed #e2e8f0">
+                            <div>
+                                <span>• <?= e($rm['Ten_Loai_Phong']) ?> × <strong><?= $rmQty ?> phòng</strong>
+                                    <?php if (isset($rm['So_Nguoi_Lon'])): ?>
+                                        <span style="color:#64748b;font-size:11.2px">(<?= (int)$rm['So_Nguoi_Lon'] ?> NL<?= (int)($rm['So_Tre_Em'] ?? 0) > 0 ? (', ' . (int)$rm['So_Tre_Em'] . ' TE') : '' ?>)</span>
+                                    <?php endif; ?>
+                                </span>
+                                <?php if ($haRmBedStr !== ''): ?>
+                                    <div style="font-size:11px;color:#0369a1;margin-left:10px">
+                                        <i class="fa-solid fa-bed" style="font-size:9.8px"></i> Giường/phòng: <?= e($haRmBedStr) ?>
+                                    </div>
                                 <?php endif; ?>
-                            </span>
+                            </div>
                             <?php if (isset($rm['Thanh_Tien'])): ?>
                             <strong style="white-space:nowrap"><?= formatPrice((float)$rm['Thanh_Tien']) ?></strong>
                             <?php endif; ?>
@@ -957,8 +965,15 @@ $scopeQuerySuffix = $rawHotelId > 0 ? ('?hotel_id=' . $rawHotelId) : '';
                                 }
                             ?>
                             <div style="font-weight:700;color:#0f172a;font-size:11.8px;line-height:1.35">
-                                <?php foreach ($haRowRooms as $_hrIdx => $_hr): ?>
-                                    <div><?= e((string)$_hr['Ten_Loai_Phong']) ?> × <?= max(1, (int)($_hr['So_Luong_Phong'] ?? 1)) ?></div>
+                                <?php foreach ($haRowRooms as $_hrIdx => $_hr):
+                                    $_hrBed = isset($dpFormatRoomBedSummary) && is_callable($dpFormatRoomBedSummary) ? $dpFormatRoomBedSummary($_hr) : trim((string)($_hr['Loai_Giuong'] ?? ''));
+                                ?>
+                                    <div>
+                                        <?= e((string)$_hr['Ten_Loai_Phong']) ?> × <?= max(1, (int)($_hr['So_Luong_Phong'] ?? 1)) ?>
+                                        <?php if ($_hrBed !== ''): ?>
+                                            <div style="font-size:10.5px;font-weight:600;color:#0369a1"><i class="fa-solid fa-bed" style="font-size:9.2px"></i> <?= e($_hrBed) ?></div>
+                                        <?php endif; ?>
+                                    </div>
                                 <?php endforeach; ?>
                                 <?php if (count($haRowRooms) > 1): ?>
                                     <span class="ha-badge ha-badge--blue" style="font-size:9.8px;padding:1px 5px;margin-top:2px">Đa phòng · <?= $haRowTotalQty ?>P</span>

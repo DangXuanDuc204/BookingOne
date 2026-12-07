@@ -641,15 +641,28 @@ body {
 
 .tvl-hcard__ai {
     display: inline-flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 6px;
     align-self: flex-start;
     background: var(--bo-primary-soft, #EFF6FF);
     color: var(--bo-primary, #0064D2);
     border-radius: var(--bo-radius-sm, 6px);
-    padding: 4px 9px;
+    padding: 5px 9px;
     font-size: 12px;
     font-weight: 600;
+    line-height: 1.45;
+}
+.tvl-hcard__ai i {
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+.tvl-hcard__ai--alt {
+    background: var(--bo-bg, #F8FAFC);
+    border: 1px solid var(--bo-primary-border, #BFDBFE);
+    color: var(--bo-text, #0F172A);
+}
+.tvl-hcard__ai--alt i {
+    color: var(--bo-primary, #0064D2);
 }
 
 .tvl-hcard__right {
@@ -918,4 +931,209 @@ body {
     .hotel-list-section {
         padding: 14px 0 88px;
     }
+}
+
+/* ── [BC176] Bed & Family Sidebar Filter (Zero Nested Scrollbars) ── */
+.bo-bed-filter-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.bo-bed-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: var(--bo-radius-md, 8px);
+    border: 1px solid var(--bo-border, #E2E8F0);
+    background: var(--bo-surface, #FFFFFF);
+    font-size: 13px;
+    color: var(--bo-text-secondary, #475569);
+    cursor: pointer;
+    transition: border-color var(--bo-transition, 160ms ease), background var(--bo-transition, 160ms ease), color var(--bo-transition, 160ms ease);
+}
+.bo-bed-check:hover {
+    border-color: var(--bo-primary-border, #BFDBFE);
+    background: var(--bo-primary-soft, #EFF6FF);
+    color: var(--bo-primary, #0064D2);
+}
+.bo-bed-check--active {
+    background: var(--bo-primary-soft, #EFF6FF);
+    border-color: var(--bo-primary, #0064D2);
+    color: var(--bo-primary, #0064D2);
+    font-weight: 700;
+}
+.bo-bed-check input[type="checkbox"] {
+    accent-color: var(--bo-primary, #0064D2);
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    flex-shrink: 0;
+}
+.bo-bed-check i {
+    width: 15px;
+    text-align: center;
+    color: var(--bo-primary, #0064D2);
+    flex-shrink: 0;
+}
+.bo-bed-adv {
+    margin-top: 8px;
+    border-top: 1px dashed var(--bo-border, #E2E8F0);
+    padding-top: 6px;
+}
+.bo-bed-adv > summary {
+    list-style: none;
+    cursor: pointer;
+    font-size: 12.2px;
+    font-weight: 700;
+    color: var(--bo-primary, #0064D2);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 2px;
+    user-select: none;
+}
+.bo-bed-adv > summary::-webkit-details-marker { display: none; }
+.bo-bed-adv[open] > summary i.bo-bed-adv-chev { transform: rotate(180deg); }
+.bo-bed-adv__body {
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.bo-bed-mode-box {
+    margin-top: 10px;
+    padding: 8px;
+    border-radius: var(--bo-radius-md, 8px);
+    background: var(--bo-bg, #F8FAFC);
+    border: 1px solid var(--bo-border, #E2E8F0);
+}
+.bo-bed-mode-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--bo-text-secondary, #475569);
+    margin-bottom: 6px;
+}
+.bo-bed-mode-pills {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+.bo-bed-mode-pill {
+    position: relative;
+    display: flex;
+    cursor: pointer;
+}
+.bo-bed-mode-pill input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+.bo-bed-mode-pill span {
+    width: 100%;
+    text-align: center;
+    padding: 5px 8px;
+    border-radius: var(--bo-radius-sm, 6px);
+    border: 1px solid var(--bo-border-strong, #CBD5E1);
+    background: #FFFFFF;
+    color: var(--bo-text-secondary, #475569);
+    font-size: 12px;
+    font-weight: 600;
+    transition: all var(--bo-transition, 160ms ease);
+}
+.bo-bed-mode-pill input:checked + span {
+    background: var(--bo-primary, #0064D2);
+    border-color: var(--bo-primary, #0064D2);
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+/* ── [BC176] Landmark Banner & Haversine Transparency ── */
+.bo-landmark-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 11px 14px;
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-left: 3px solid #B45309;
+    border-radius: 10px;
+    font-size: 13px;
+    color: #0F172A;
+}
+.bo-landmark-banner__main {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 280px;
+}
+.bo-landmark-banner__icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #FEF3C7;
+    color: #B45309;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.bo-landmark-banner__note {
+    font-size: 12px;
+    color: #475569;
+    margin-top: 2px;
+    line-height: 1.45;
+}
+
+/* ── [BC176] Semantic Bed Icons & Discreet Illustrative Image Caption ── */
+.bo-bed-spec {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+.bo-bed-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--bo-primary, #0064D2);
+}
+.bo-bed-glyph {
+    font-size: 12px;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+.bo-bed-glyph--single { font-size: 11px; }
+.bo-bed-glyph--king .bo-bed-glyph__sup {
+    font-size: 7.5px;
+    color: #D97706;
+    margin-left: -3px;
+    margin-top: -7px;
+}
+.bo-media-illus-note {
+    display: block;
+    margin-top: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--bo-text-muted, #475569);
+    line-height: 1.35;
+    text-align: left;
+}
+.tvl-hcard__media-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+@media (max-width: 680px) {
+    .bo-bed-check { min-height: 44px; padding: 8px 10px; }
+    .bo-bed-mode-pill span { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+    .bo-media-illus-note { padding: 4px 12px 0; }
 }

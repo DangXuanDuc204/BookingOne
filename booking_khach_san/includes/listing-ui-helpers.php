@@ -7,7 +7,193 @@
 if (!function_exists('boGetCanonicalPropertyTypes')) {
     function boGetCanonicalPropertyTypes(): array
     {
-        return ['Khách sạn', 'Resort', 'Homestay', 'Biệt thự', 'Căn hộ'];
+        return ['Khách sạn', 'Resort', 'Homestay', 'Biệt thự', 'Căn hộ', 'Hostel'];
+    }
+}
+
+if (!function_exists('boGetBedFilterCatalog')) {
+    /**
+     * [BC176] Danh mục 4 tùy chọn giường/phòng chính + 4 tùy chọn nâng cao thu gọn.
+     */
+    function boGetBedFilterCatalog(): array
+    {
+        return [
+            'double'      => ['token' => 'double',      'label_vi' => 'Giường đôi',        'placement' => 'primary',  'icon' => 'fa-solid fa-bed'],
+            'twin'        => ['token' => 'twin',        'label_vi' => 'Hai giường đơn',    'placement' => 'primary',  'icon' => 'fa-solid fa-bed'],
+            'king'        => ['token' => 'king',        'label_vi' => 'Giường King',       'placement' => 'primary',  'icon' => 'fa-solid fa-crown'],
+            'family'      => ['token' => 'family',      'label_vi' => 'Phòng gia đình',    'placement' => 'primary',  'icon' => 'fa-solid fa-people-roof'],
+            'multi_bed'   => ['token' => 'multi_bed',   'label_vi' => 'Phòng nhiều giường','placement' => 'advanced', 'icon' => 'fa-solid fa-layer-group'],
+            'connecting'  => ['token' => 'connecting',  'label_vi' => 'Phòng thông nhau',  'placement' => 'advanced', 'icon' => 'fa-solid fa-door-open'],
+            'extra_bed'   => ['token' => 'extra_bed',   'label_vi' => 'Có giường phụ',     'placement' => 'advanced', 'icon' => 'fa-solid fa-circle-plus'],
+            'large_group' => ['token' => 'large_group', 'label_vi' => 'Phù hợp nhóm đông', 'placement' => 'advanced', 'icon' => 'fa-solid fa-users'],
+        ];
+    }
+}
+
+if (!function_exists('boNormalizeBedTypes')) {
+    /**
+     * [BC176] Chuẩn hóa tham số bed_types[] / bed_type về danh sách token chuẩn.
+     */
+    function boNormalizeBedTypes($raw): array
+    {
+        $allowed = ['double', 'twin', 'king', 'family', 'multi_bed', 'connecting', 'extra_bed', 'large_group', 'single', 'queen', 'bunk', 'sofa_bed'];
+        $aliases = [
+            'giuong_doi'       => 'double',
+            '2_giuong_don'     => 'twin',
+            'hai_giuong_don'   => 'twin',
+            'giuong_king'      => 'king',
+            'giuong_queen'     => 'queen',
+            'giuong_don'       => 'single',
+            'giuong_tang'      => 'bunk',
+            'sofa'             => 'sofa_bed',
+            'phong_gia_dinh'   => 'family',
+            'nhieu_giuong'     => 'multi_bed',
+            'phong_thong_nhau' => 'connecting',
+            'giuong_phu'       => 'extra_bed',
+            'nhom_dong'        => 'large_group',
+        ];
+        if (is_string($raw)) {
+            $raw = $raw !== '' ? explode(',', $raw) : [];
+        }
+        if (!is_array($raw)) {
+            return [];
+        }
+        $out = [];
+        foreach ($raw as $v) {
+            if (!is_scalar($v)) continue;
+            $tok = strtolower(trim((string)$v));
+            $tok = str_replace(['-', ' '], '_', $tok);
+            if (isset($aliases[$tok])) {
+                $tok = $aliases[$tok];
+            }
+            if (in_array($tok, $allowed, true) && !in_array($tok, $out, true)) {
+                $out[] = $tok;
+            }
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('buildBedFilterSqlClause')) {
+    /**
+     * [BC176] Điều kiện SQL pre-filter giường/hạng phòng theo LOAI_PHONG_GIUONG + LOAI_GIUONG_CHUAN + LOAI_PHONG.
+     * Chỉ lọc cứng trong SQL khi bed_mode = 'required' và có >= 1 token giường.
+     */
+    function buildBedFilterSqlClause(array $bedTypes, string $bedMode, ?int $rooms, string $roomMode): string
+    {
+        if (empty($bedTypes) || $bedMode !== 'required') {
+            return '';
+        }
+
+        $tokenPredicate = static function (string $tok): string {
+            return match ($tok) {
+                'double' => "EXISTS (
+                    SELECT 1 FROM loai_phong_giuong lpg_b
+                    JOIN loai_giuong_chuan lgc_b ON lgc_b.Ma_Loai_Giuong = lpg_b.Ma_Loai_Giuong
+                    WHERE lpg_b.Ma_Loai_Phong = lp_bf.Ma_Loai_Phong
+                      AND lgc_b.Ma_Code IN ('double','queen','king')
+                      AND lpg_b.So_Luong_Giuong >= 1
+                )",
+                'twin' => "(EXISTS (
+                    SELECT 1 FROM loai_phong_giuong lpg_b
+                    JOIN loai_giuong_chuan lgc_b ON lgc_b.Ma_Loai_Giuong = lpg_b.Ma_Loai_Giuong
+                    WHERE lpg_b.Ma_Loai_Phong = lp_bf.Ma_Loai_Phong
+                      AND lgc_b.Ma_Code = 'single'
+                      AND lpg_b.So_Luong_Giuong >= 2
+                ) OR lp_bf.Hang_Phong_Chuan = 'Twin')",
+                'king' => "EXISTS (
+                    SELECT 1 FROM loai_phong_giuong lpg_b
+                    JOIN loai_giuong_chuan lgc_b ON lgc_b.Ma_Loai_Giuong = lpg_b.Ma_Loai_Giuong
+                    WHERE lpg_b.Ma_Loai_Phong = lp_bf.Ma_Loai_Phong
+                      AND lgc_b.Ma_Code = 'king'
+                      AND lpg_b.So_Luong_Giuong >= 1
+                )",
+                'queen' => "EXISTS (
+                    SELECT 1 FROM loai_phong_giuong lpg_b
+                    JOIN loai_giuong_chuan lgc_b ON lgc_b.Ma_Loai_Giuong = lpg_b.Ma_Loai_Giuong
+                    WHERE lpg_b.Ma_Loai_Phong = lp_bf.Ma_Loai_Phong
+                      AND lgc_b.Ma_Code = 'queen'
+                      AND lpg_b.So_Luong_Giuong >= 1
+                )",
+                'single' => "EXISTS (
+                    SELECT 1 FROM loai_phong_giuong lpg_b
+                    JOIN loai_giuong_chuan lgc_b ON lgc_b.Ma_Loai_Giuong = lpg_b.Ma_Loai_Giuong
+                    WHERE lpg_b.Ma_Loai_Phong = lp_bf.Ma_Loai_Phong
+                      AND lgc_b.Ma_Code = 'single'
+                      AND lpg_b.So_Luong_Giuong >= 1
+                )",
+                'bunk' => "EXISTS (
+                    SELECT 1 FROM loai_phong_giuong lpg_b
+                    JOIN loai_giuong_chuan lgc_b ON lgc_b.Ma_Loai_Giuong = lpg_b.Ma_Loai_Giuong
+                    WHERE lpg_b.Ma_Loai_Phong = lp_bf.Ma_Loai_Phong
+                      AND lgc_b.Ma_Code = 'bunk'
+                      AND lpg_b.So_Luong_Giuong >= 1
+                )",
+                'sofa_bed' => "EXISTS (
+                    SELECT 1 FROM loai_phong_giuong lpg_b
+                    JOIN loai_giuong_chuan lgc_b ON lgc_b.Ma_Loai_Giuong = lpg_b.Ma_Loai_Giuong
+                    WHERE lpg_b.Ma_Loai_Phong = lp_bf.Ma_Loai_Phong
+                      AND lgc_b.Ma_Code = 'sofa_bed'
+                      AND lpg_b.So_Luong_Giuong >= 1
+                )",
+                'family' => "(lp_bf.Hang_Phong_Chuan IN ('Family Room','Family Suite','Quadruple','Villa','Apartment')
+                    OR COALESCE(lp_bf.So_Nguoi_Lon_Toi_Da, 0) >= 4
+                    OR (COALESCE(lp_bf.So_Nguoi_Lon_Toi_Da, 0) >= 2 AND COALESCE(lp_bf.So_Tre_Em_Toi_Da, 0) >= 2))",
+                'multi_bed' => "EXISTS (
+                    SELECT 1 FROM loai_phong_giuong lpg_b
+                    WHERE lpg_b.Ma_Loai_Phong = lp_bf.Ma_Loai_Phong
+                    GROUP BY lpg_b.Ma_Loai_Phong, lpg_b.Nhom_Cau_Hinh
+                    HAVING SUM(lpg_b.So_Luong_Giuong) >= 2
+                )",
+                'connecting' => "(lp_bf.Hang_Phong_Chuan = 'Connecting Room' OR lp_bf.Ten_Loai_Phong LIKE '%Connecting%' OR lp_bf.Ten_Loai_Phong LIKE '%thông nhau%')",
+                'extra_bed' => "(COALESCE(lp_bf.Cho_Phep_Giuong_Phu, 0) = 1 OR EXISTS (
+                    SELECT 1 FROM loai_phong_giuong lpg_b
+                    JOIN loai_giuong_chuan lgc_b ON lgc_b.Ma_Loai_Giuong = lpg_b.Ma_Loai_Giuong
+                    WHERE lpg_b.Ma_Loai_Phong = lp_bf.Ma_Loai_Phong
+                      AND lgc_b.Ma_Code = 'extra_bed'
+                ))",
+                'large_group' => "(COALESCE(lp_bf.Tong_Suc_Chua_Toi_Da, lp_bf.So_Nguoi_Lon_Toi_Da + COALESCE(lp_bf.So_Tre_Em_Toi_Da, 0)) >= 5)",
+                default => '',
+            };
+        };
+
+        $isSingleRoomReq = ($roomMode === 'manual' && $rooms === 1);
+        if ($isSingleRoomReq) {
+            $conds = [];
+            foreach ($bedTypes as $tok) {
+                $p = $tokenPredicate($tok);
+                if ($p !== '') {
+                    $conds[] = $p;
+                }
+            }
+            if (empty($conds)) {
+                return '';
+            }
+            return "EXISTS (
+                SELECT 1 FROM LOAI_PHONG lp_bf
+                WHERE lp_bf.Ma_Khach_San = k.Ma_Khach_San
+                  AND lp_bf.Trang_Thai = 'active'
+                  AND " . implode(' AND ', $conds) . "
+            )";
+        }
+
+        // Nhiều phòng hoặc chế độ auto: mỗi token (trừ large_group có thể thỏa bằng tổ hợp phòng trong PHP) phải có ít nhất 1 phòng khớp
+        $clauses = ["EXISTS (SELECT 1 FROM LOAI_PHONG lp_bf0 WHERE lp_bf0.Ma_Khach_San = k.Ma_Khach_San AND lp_bf0.Trang_Thai = 'active')"];
+        foreach ($bedTypes as $tok) {
+            if ($tok === 'large_group') {
+                continue;
+            }
+            $p = $tokenPredicate($tok);
+            if ($p !== '') {
+                $clauses[] = "EXISTS (
+                    SELECT 1 FROM LOAI_PHONG lp_bf
+                    WHERE lp_bf.Ma_Khach_San = k.Ma_Khach_San
+                      AND lp_bf.Trang_Thai = 'active'
+                      AND {$p}
+                )";
+            }
+        }
+        return '(' . implode(' AND ', $clauses) . ')';
     }
 }
 
@@ -74,6 +260,8 @@ if (!function_exists('boNormalizePropertyTypeFilter')) {
             'can ho'             => 'Căn hộ',
             'căn hộ dịch vụ'     => 'Căn hộ',
             'apartment'          => 'Căn hộ',
+            'hostel'             => 'Hostel',
+            'nhà nghỉ tập thể'   => 'Hostel',
         ];
 
         $canonical = $synonymMap[$lower] ?? $trimmed;
@@ -84,6 +272,7 @@ if (!function_exists('boNormalizePropertyTypeFilter')) {
             'Homestay'  => 'homestay',
             'Biệt thự'  => 'biệt thự',
             'Căn hộ'    => 'căn hộ',
+            'Hostel'    => 'hostel',
         ];
 
         return [
@@ -200,7 +389,7 @@ function buildActiveFilterChips(string $baseFile, array $currentGet, array $opts
         'am_voi_tam'        => 14,
     ];
 
-    $makeRemoveUrl = static function (array $keysToUnset, ?int $removeAmenityId = null, array $overrides = []) use ($baseUrl, $currentGet, $legacyAmenityMap): string {
+    $makeRemoveUrl = static function (array $keysToUnset, ?int $removeAmenityId = null, array $overrides = [], ?string $removeBedToken = null) use ($baseUrl, $currentGet, $legacyAmenityMap): string {
         $q = $currentGet;
         $q['page'] = 1;
         foreach ($keysToUnset as $k) {
@@ -229,6 +418,16 @@ function buildActiveFilterChips(string $baseFile, array $currentGet, array $opts
                 }
             }
             unset($q['am_' . $removeAmenityId]);
+        }
+        if ($removeBedToken !== null) {
+            $curBeds = boNormalizeBedTypes($q['bed_types'] ?? ($q['bed_type'] ?? []));
+            $curBeds = array_values(array_filter($curBeds, static fn($b) => $b !== $removeBedToken));
+            unset($q['bed_type']);
+            if (empty($curBeds)) {
+                unset($q['bed_types'], $q['bed_mode']);
+            } else {
+                $q['bed_types'] = $curBeds;
+            }
         }
         return $baseUrl . (!empty($q) ? '?' . http_build_query($q) : '');
     };
@@ -290,11 +489,29 @@ function buildActiveFilterChips(string $baseFile, array $currentGet, array $opts
                 : $makeRemoveUrl(['loai_hinh']),
         ];
     }
-    if (!empty($opts['radius_km']) && (float)$opts['radius_km'] > 0) {
+    if (!empty($opts['landmark_name'])) {
         $chips[] = [
-            'label'      => 'Trong ' . (int)$opts['radius_km'] . ' km',
+            'label'      => 'Địa danh: ' . $opts['landmark_name'],
+            'remove_url' => $makeRemoveUrl(['landmark_id', 'landmark_slug', 'dest_lat', 'dest_lng', 'dest_place', 'dest_source', 'radius', 'keyword'], null, ['clear_dest' => '1']),
+        ];
+    }
+    if (!empty($opts['radius_km']) && (float)$opts['radius_km'] > 0) {
+        $rFmt = rtrim(rtrim(number_format((float)$opts['radius_km'], 1, '.', ''), '0'), '.');
+        $chips[] = [
+            'label'      => 'Trong ' . $rFmt . ' km',
             'remove_url' => $makeRemoveUrl([], null, ['radius' => 'all']),
         ];
+    }
+    if (!empty($opts['bed_types']) && is_array($opts['bed_types'])) {
+        $bedCat = boGetBedFilterCatalog();
+        $bedModeTxt = (($opts['bed_mode'] ?? 'required') === 'preferred') ? ' (Ưu tiên)' : '';
+        foreach ($opts['bed_types'] as $bTok) {
+            $bLbl = $bedCat[$bTok]['label_vi'] ?? $bTok;
+            $chips[] = [
+                'label'      => 'Giường: ' . $bLbl . $bedModeTxt,
+                'remove_url' => $makeRemoveUrl([], null, [], (string)$bTok),
+            ];
+        }
     }
     if (!empty($opts['amenity_ids']) && !empty($opts['tien_nghi_by_id'])) {
         foreach ($opts['amenity_ids'] as $tnId) {
@@ -339,38 +556,49 @@ function prioritizeExactHotelNameMatches(array $rows, string $keyword): array
 }
 
 /**
- * [BC94.3] Điều kiện SQL chuẩn cho bộ lọc "Có thể đặt ngay":
- * kiểm tra đồng thời quyền kinh doanh (k.Trang_Thai='active'), chính sách xác minh,
- * loại phòng active, sức chứa khách/phòng, giá active và tồn phòng đủ cho TOÀN BỘ số đêm.
+ * [BC94.3 / BC176] Điều kiện SQL chuẩn cho bộ lọc "Có thể đặt ngay":
+ * - Kiểm tra quyền kinh doanh (k.Trang_Thai='active'), DOITAC xác minh, CHINHSACH_KHACHSAN xác minh,
+ *   và tồn tại ít nhất 1 loại phòng active có GIA_PHONG active + PHONG_TON còn trống toàn bộ các đêm lưu trú.
+ * - KHÔNG ép 1 dòng LOAI_PHONG đơn lẻ phải gánh toàn bộ K phòng khi rooms >= 2 hoặc room_mode = 'auto',
+ *   để KHÔNG loại nhầm tổ hợp nhiều hạng phòng khác nhau (VD: 1×Double + 1×Twin cho 4 người lớn / 2 phòng).
+ * - Khi room_mode = 'manual' và rooms = 1: lọc chặt sức chứa 1 phòng đơn lẻ (So_Nguoi_Lon_Toi_Da, So_Tre_Em_Toi_Da, Tong_Suc_Chua_Toi_Da).
  */
-function buildBookableNowSqlFilter(array $demand, int $rooms, int $adults, int $children, array &$params): string
+function buildBookableNowSqlFilter(array $demand, ?int $rooms, int $adults, int $children, array &$params): string
 {
-    $reqRooms = max(1, $rooms);
-    $minAdultsPerRoom = max(1, (int)ceil(max(1, $adults) / $reqRooms));
-    $minChildrenPerRoom = $children > 0 ? (int)ceil($children / $reqRooms) : 0;
+    $roomMode = (string)($demand['room_mode'] ?? ($rooms === null ? 'auto' : 'manual'));
+    $isSingleManual = ($roomMode === 'manual' && $rooms === 1);
 
-    $params[':bn_rooms']  = $reqRooms;
-    $params[':bn_adults'] = $minAdultsPerRoom;
-
-    $childClause = $minChildrenPerRoom > 0
-        ? " AND COALESCE(lp_bk.So_Tre_Em_Toi_Da, 0) >= :bn_children"
-        : "";
-    if ($minChildrenPerRoom > 0) {
-        $params[':bn_children'] = $minChildrenPerRoom;
+    $capClauses = '';
+    if ($isSingleManual) {
+        $params[':bn_adults'] = max(1, $adults);
+        $capClauses .= ' AND COALESCE(lp_bk.So_Nguoi_Lon_Toi_Da, 0) >= :bn_adults';
+        if ($children > 0) {
+            $params[':bn_children'] = $children;
+            $params[':bn_total']    = max(1, $adults) + $children;
+            $capClauses .= ' AND COALESCE(lp_bk.So_Tre_Em_Toi_Da, 0) >= :bn_children'
+                . ' AND COALESCE(lp_bk.Tong_Suc_Chua_Toi_Da, lp_bk.So_Nguoi_Lon_Toi_Da + COALESCE(lp_bk.So_Tre_Em_Toi_Da, 0)) >= :bn_total';
+        }
     }
 
-    $stockDateClause = "pt_bk.Ngay_Luu_Tru >= CURDATE() AND pt_bk.So_Phong_Con_Trong >= :bn_rooms AND COALESCE(pt_bk.Dung_Ban, 0) = 0";
+    $stockDateClause = "pt_bk.Ngay_Luu_Tru >= CURDATE() AND pt_bk.So_Phong_Con_Trong >= 1 AND COALESCE(pt_bk.Dung_Ban, 0) = 0";
     $havingNights    = "";
     if (!empty($demand['date_valid']) && !empty($demand['checkin']) && !empty($demand['checkout']) && (int)($demand['nights'] ?? 0) > 0) {
         $params[':bn_ci']     = (string)$demand['checkin'];
         $params[':bn_co']     = (string)$demand['checkout'];
         $params[':bn_nights'] = (int)$demand['nights'];
-        $stockDateClause = "pt_bk.Ngay_Luu_Tru >= :bn_ci AND pt_bk.Ngay_Luu_Tru < :bn_co AND pt_bk.So_Phong_Con_Trong >= :bn_rooms AND COALESCE(pt_bk.Dung_Ban, 0) = 0";
+        $stockDateClause = "pt_bk.Ngay_Luu_Tru >= :bn_ci AND pt_bk.Ngay_Luu_Tru < :bn_co AND pt_bk.So_Phong_Con_Trong >= 1 AND COALESCE(pt_bk.Dung_Ban, 0) = 0";
         $havingNights    = " GROUP BY lp_bk.Ma_Loai_Phong HAVING COUNT(DISTINCT pt_bk.Ngay_Luu_Tru) >= :bn_nights";
     }
 
     return "(
         k.Trang_Thai = 'active'
+        AND EXISTS (
+            SELECT 1
+            FROM   DOITAC dt_bk
+            WHERE  dt_bk.Ma_Doi_Tac = k.Ma_Doi_Tac
+              AND  dt_bk.Trang_Thai_Xac_Minh = 'da_xac_minh'
+              AND  dt_bk.Duoc_Phep_Nhan_Booking = 1
+        )
         AND EXISTS (
             SELECT 1
             FROM   CHINHSACH_KHACHSAN cs_bk
@@ -385,8 +613,8 @@ function buildBookableNowSqlFilter(array $demand, int $rooms, int $adults, int $
             WHERE  lp_bk.Ma_Khach_San = k.Ma_Khach_San
               AND  lp_bk.Trang_Thai   = 'active'
               AND  gp_bk.Trang_Thai   = 'active'
-              AND  COALESCE(lp_bk.So_Nguoi_Lon_Toi_Da, 0) >= :bn_adults
-              {$childClause}
+              AND  (COALESCE(k.An_Danh_Muc_Chinh, 0) = 1 OR COALESCE(pt_bk.Nguon_Cap_Nhat, 'legacy_seed') <> 'legacy_seed')
+              {$capClauses}
               AND  {$stockDateClause}
             {$havingNights}
         )

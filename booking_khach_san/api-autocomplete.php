@@ -41,6 +41,9 @@ if ($q === '') {
     };
 
     $needle = $fold(mb_substr($q, 0, 80, 'UTF-8'));
+    $strippedNeedle = (string)preg_replace('/^(?:khach san|resort|homestay|biet thu|villa|can ho|hostel|phong|cho nghi)?\s*(?:o\s+)?(?:gan khu vuc|gan khu|khu vuc|gan|quanh|near|close to)\s+/i', '', $needle);
+    $strippedNeedle = trim($strippedNeedle) !== '' ? trim($strippedNeedle) : $needle;
+
     $aliases = [
         'hcm' => 'ho chi minh',
         'tp hcm' => 'ho chi minh',
@@ -59,6 +62,15 @@ if ($q === '') {
         'phuquoc' => 'phu quoc',
         'vt' => 'vung tau',
         'vungtau' => 'vung tau',
+        'ho tram' => 'vung tau',
+        'hotram' => 'vung tau',
+        'bd' => 'binh duong',
+        'binh duong' => 'binh duong',
+        'binhduong' => 'binh duong',
+        'thu dau mot' => 'binh duong',
+        'thudaumot' => 'binh duong',
+        'thuan an' => 'binh duong',
+        'di an' => 'binh duong',
         'dl' => 'da lat',
         'dalat' => 'da lat',
         'hoian' => 'hoi an',
@@ -68,9 +80,53 @@ if ($q === '') {
         'tp hue' => 'hue',
         'thua thien hue' => 'hue',
     ];
-    $canonical = $aliases[$needle] ?? $needle;
-    $needles = array_values(array_unique(array_filter([$canonical, $needle], static fn($v) => $v !== '')));
+    $canonical = $aliases[$strippedNeedle] ?? ($aliases[$needle] ?? $strippedNeedle);
+    $needles = array_values(array_unique(array_filter([$canonical, $strippedNeedle, $needle], static fn($v) => $v !== '')));
     $needleCompact = str_replace(' ', '', $canonical);
+
+    // 0. Verified Landmarks (41 địa danh từ DIA_DANH_DU_LICH)
+    $allLandmarks = function_exists('boLoadActiveLandmarks') ? boLoadActiveLandmarks($db) : [];
+    $matchedLandmarks = [];
+    $sCompact = str_replace(' ', '', $strippedNeedle);
+    foreach ($allLandmarks as $idx => $lm) {
+        $lmNameNorm = $fold((string)($lm['Ten_Khong_Dau'] ?: $lm['Ten_Dia_Danh']));
+        $lmKwNorm   = $fold((string)($lm['Tu_Khoa_Tim_Kiem'] ?? ''));
+        $lmAreaNorm = $fold((string)($lm['Khu_Vuc_Du_Lich'] ?? $lm['Ten_Tinh_Thanh'] ?? ''));
+        $lmCompact  = str_replace(' ', '', $lmNameNorm);
+        $tier = 0;
+        if ($lmNameNorm === $strippedNeedle || ($sCompact !== '' && $lmCompact === $sCompact)) {
+            $tier = 1;
+        } elseif ($hasWordMatch($lmNameNorm, $strippedNeedle) || (strlen($strippedNeedle) >= 4 && str_contains($lmNameNorm, $strippedNeedle))) {
+            $tier = 2;
+        } elseif ($hasWordMatch($lmKwNorm, $strippedNeedle) || (strlen($strippedNeedle) >= 4 && str_contains($lmKwNorm, $strippedNeedle))) {
+            $tier = 3;
+        } elseif ($lmAreaNorm === $canonical || $hasWordMatch($lmAreaNorm, $canonical)) {
+            $tier = 4;
+        }
+        if ($tier > 0) {
+            $matchedLandmarks[] = [
+                'tier' => $tier,
+                'idx'  => $idx,
+                'row'  => [
+                    'id'                => (int)$lm['Ma_Dia_Danh'],
+                    'slug'              => (string)$lm['Slug'],
+                    'label'             => (string)$lm['Ten_Dia_Danh'],
+                    'city'              => (string)($lm['Khu_Vuc_Du_Lich'] ?: $lm['Ten_Tinh_Thanh']),
+                    'type'              => 'landmark',
+                    'badge'             => 'Địa danh',
+                    'lat'               => round((float)$lm['Vi_Do'], 7),
+                    'lng'               => round((float)$lm['Kinh_Do'], 7),
+                    'default_radius_km' => (float)$lm['Ban_Kinh_Mac_Dinh_Km'],
+                    'tinh_thanh_id'     => (int)$lm['Ma_Tinh_Thanh'],
+                    'hotel_count'       => null,
+                ],
+            ];
+        }
+    }
+    usort($matchedLandmarks, static fn($a, $b) => ($a['tier'] !== $b['tier']) ? ($a['tier'] <=> $b['tier']) : ($a['idx'] <=> $b['idx']));
+    foreach (array_slice($matchedLandmarks, 0, 4) as $mlm) {
+        $items[] = $mlm['row'];
+    }
 
     // 1. Destinations (provinces/cities) ranked first
     $cityRows = $db->query("

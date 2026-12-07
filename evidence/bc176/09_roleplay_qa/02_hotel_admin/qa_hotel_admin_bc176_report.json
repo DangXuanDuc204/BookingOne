@@ -1,0 +1,561 @@
+{
+  "report_id": "QA-BC176-HOTEL-ADMIN-02",
+  "agent": "bc176-qa-hotel-admin",
+  "role_perspective": "Hotel Admin & Front Desk Receptionist (Independent Acceptance QA #2 of 5 — GATE 07 Write-Path E2E)",
+  "generated_at_utc": "2026-12-07T05:46:00Z",
+  "environment": {
+    "live_web_url": "http://localhost/BookingOne/",
+    "flask_ai_url": "http://127.0.0.1:5000",
+    "database_name": "ql_datphongkhachsan",
+    "browser": "Google Chrome (headless=new via CDP)",
+    "viewports_tested": ["1440x900", "768x1024", "390x844"],
+    "qa_account_id": 1066,
+    "qa_role": "hotel_admin",
+    "hotel_scope_tested": 1,
+    "hotel_name": "Saigon Central Hotel",
+    "read_only_guard_check_hotel_id": 2,
+    "read_only_guard_check_room_type_id": 3,
+    "product_code_edited": false,
+    "pii_or_secrets_in_report": false
+  },
+  "verdict_summary": {
+    "overall_status": "FAIL_BLOCKED_BY_P1_DEFECT",
+    "gate_07_write_path_crud_verdict": "PARTIAL_PASS_GUARD_DEFECT",
+    "gate_07_subchecks": {
+      "multi_bed_modal_ui_and_live_preview": "PASS",
+      "mismatch_warning_4_adults_1_single_bed": "PASS",
+      "negative_and_invalid_post_server_400_403_guards": "PASS",
+      "real_create_loai_phong_and_2_bed_rows_and_shared_lib_image": "PASS",
+      "flask_ai_cache_invalidation": "PASS",
+      "real_ui_delete_and_full_db_cleanup": "PASS",
+      "confirmed_future_booking_protection_guard_409": "FAIL_P1"
+    },
+    "sellability_13_step_checklist_verdict": "PASS",
+    "multi_room_booking_bed_breakdown_verdict": "PASS",
+    "obs_bc175_dir_02_ton_phong_audit_localization": "CLOSED_PASS",
+    "bc175_prior_defects_closed": {
+      "DEF-BC175-HA-01_chart_animation_false": "CLOSED",
+      "DEF-BC175-HA-02_loai_phong_filter_labels": "CLOSED",
+      "DEF-BC175-HA-03_gia_ton_phong_raw_column_copy": "CLOSED",
+      "DEF-BC175-HA-04_loai_phong_768_thumb_overlap": "CLOSED",
+      "DEF-BC175-HA-05_fa6_pro_sparkles_icon": "CLOSED",
+      "DEF-BC175-HA-06_gia_phong_ghi_chu_col_width": "CLOSED",
+      "OBS-BC175-DIR-02_ton_phong_audit_notes_vi": "CLOSED"
+    },
+    "screenshots_captured_count": 10,
+    "screenshots_visually_inspected_via_read_file": 10,
+    "csp_script_src_attr_none_all_routes": true,
+    "csp_violations_total": 0,
+    "inline_event_handlers_total": 0,
+    "js_console_errors_total": 0,
+    "php_app_errors_total": 0,
+    "broken_images_total": 0,
+    "blank_fa6_pro_icons_total": 0,
+    "unlabeled_visible_controls_total": 0,
+    "rainbow_gradient_kpis_total": 0,
+    "horizontal_overflow_1440_max_px": 0,
+    "horizontal_overflow_768_max_px": 0,
+    "horizontal_overflow_390_max_px": 0,
+    "rbac_403_admin_super_and_idor_pass": true,
+    "post_csrf_logout_pass": true,
+    "defects_total": 4,
+    "defects_by_severity": {
+      "P0": 0,
+      "P1": 1,
+      "P2": 0,
+      "P3": 3
+    },
+    "defect_ids": [
+      "DEF-BC176-HA-01",
+      "DEF-BC176-HA-02",
+      "DEF-BC176-HA-03",
+      "DEF-BC176-HA-04"
+    ]
+  },
+  "account_and_db_hygiene_verification": {
+    "qa_account_id_touched": 1066,
+    "accounts_613_614_1065_untouched": true,
+    "qa_user_1066_bcrypt_hash_restored_bit_for_bit": true,
+    "qa_user_1066_original_hash_sha256": "2cbfb822844cbeff26b1733588e93898a22a08347acf6b30b7908e5badd13004",
+    "qa_user_1066_restored_hash_sha256": "2cbfb822844cbeff26b1733588e93898a22a08347acf6b30b7908e5badd13004",
+    "qa_user_1066_sha256_match": true,
+    "temp_backup_file_deleted": true,
+    "baseline_counts": {
+      "LOAI_PHONG": 563,
+      "loai_phong_giuong": 696,
+      "PHONG": 0,
+      "ANH_LOAI_PHONG": 925,
+      "LOAI_PHONG_TIENNGHI": 1338,
+      "LICH_SU_KIEM_DUYET_LOAI_PHONG": 124,
+      "QUAN_TRI_BAN_QUYEN_ANH": 1772,
+      "commercial_verified_count": 0,
+      "lp_rights_1_count": 0,
+      "hotels_1_to_4_pin_sum": 0
+    },
+    "post_cleanup_counts": {
+      "LOAI_PHONG": 563,
+      "loai_phong_giuong": 696,
+      "PHONG": 0,
+      "ANH_LOAI_PHONG": 925,
+      "LOAI_PHONG_TIENNGHI": 1338,
+      "LICH_SU_KIEM_DUYET_LOAI_PHONG": 124,
+      "QUAN_TRI_BAN_QUYEN_ANH": 1772,
+      "commercial_verified_count": 0,
+      "lp_rights_1_count": 0,
+      "orphan_lpg_rows": 0,
+      "orphan_anh_lp_rows": 0,
+      "residual_temp_rooms": 0,
+      "residual_temp_mod_logs": 0,
+      "hotels_1_to_4_pin_sum": 0
+    },
+    "all_invariants_restored_100_percent": true
+  },
+  "gate_07_multi_bed_room_crud_e2e": {
+    "route": "admin/loai-phong/?hotel_id=1",
+    "screenshots": [
+      "01_ha_loai_phong_list_1440.png",
+      "02_ha_loai_phong_modal_1440.png",
+      "02b_ha_loai_phong_modal_mismatch_1440.png",
+      "03_ha_loai_phong_mobile_390.png",
+      "09_ha_loai_phong_768.png"
+    ],
+    "list_view_verification": {
+      "hotel_1_active_room_types_rendered": 5,
+      "canonical_categories_rendered": ["Twin", "Deluxe", "Single", "Triple", "Family Room"],
+      "structured_bed_chips_rendered": true,
+      "shared_library_badge_rendered": true,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "overflow_390_px": 0,
+      "tablet_768_thumb_title_overlap_cards": 0,
+      "unlabeled_controls": 0,
+      "csp_violations": 0,
+      "broken_images": 0
+    },
+    "modal_interactive_verification": {
+      "modal_opened_cleanly_via_button": true,
+      "canonical_hang_phong_chuan_count": 17,
+      "canonical_hang_phong_chuan_values": [
+        "Standard", "Superior", "Deluxe", "Executive", "Suite",
+        "Single", "Double", "Twin", "Triple", "Quadruple",
+        "Family Room", "Family Suite", "Connecting Room",
+        "Studio", "Apartment", "Bungalow", "Villa"
+      ],
+      "canonical_bed_types_count": 7,
+      "canonical_bed_types": [
+        "Giường đơn (1)", "Giường đôi (2)", "Giường Queen (2)",
+        "Giường King (2)", "Giường tầng (2)", "Sofa giường (1)", "Giường phụ (1)"
+      ],
+      "curated_room_library_options_count": 16,
+      "has_family_suite_jpg": true,
+      "mismatch_warning_test": {
+        "setup": "1x Giường đơn (cap=1) with 4 adults, total=4",
+        "warning_banner_visible": true,
+        "warning_text": "Cảnh báo lệch cấu hình giường: 4 người lớn vượt quá sức chứa tiêu chuẩn của cấu hình giường hiện tại (1 chỗ nằm). Vui lòng kiểm tra lại số giường hoặc sức chứa!",
+        "csp_violations": 0,
+        "pass": true
+      },
+      "multi_bed_repeater_and_live_preview_test": {
+        "added_second_bed_row_via_btnAddBedRow": true,
+        "bed_rows_count": 2,
+        "bed_config_entered": "1 King (Phòng ngủ chính) + 2 Single (Phòng ngủ phụ)",
+        "synced_loai_giuong_input": "1 giường King (Phòng ngủ chính) + 2 giường đơn (Phòng ngủ phụ)",
+        "live_preview_title": "[QA-BC176-TEMP] Family 1K+2S",
+        "live_preview_category": "Family Suite",
+        "live_preview_summary": "1 giường King (Phòng ngủ chính) + 2 giường đơn (Phòng ngủ phụ) · 4 người lớn, 2 trẻ em · Tối đa 6 khách · 48 m²",
+        "live_preview_sub": "Tuổi TE: Miễn phí trẻ dưới 6 tuổi ngủ chung",
+        "room_library_selected": "assets/images/room_library/family_suite.jpg",
+        "img_mode_hidden_auto_updated": "room_library",
+        "mismatch_warning_cleared_when_valid": true,
+        "csp_violations": 0,
+        "pass": true
+      }
+    },
+    "negative_server_guard_probes": {
+      "negative_bed_qty_minus_1": {
+        "http_status": 400,
+        "error_message": "Số lượng giường ở mỗi dòng phải là số nguyên dương từ 1 đến 20 (không chấp nhận số 0 hoặc số âm).",
+        "pass": true
+      },
+      "zero_bed_qty_0": {
+        "http_status": 400,
+        "error_message": "Số lượng giường ở mỗi dòng phải là số nguyên dương từ 1 đến 20 (không chấp nhận số 0 hoặc số âm).",
+        "pass": true
+      },
+      "total_cap_lt_adults": {
+        "input": "adults=4, total_cap=2",
+        "http_status": 400,
+        "error_message": "Tổng sức chứa tối đa (2 khách) không được nhỏ hơn số người lớn tối đa (4 người lớn).",
+        "pass": true
+      },
+      "invalid_csrf_save": {
+        "http_status": 403,
+        "error_message": "Phiên làm việc hoặc mã bảo mật CSRF không hợp lệ.",
+        "pass": true
+      },
+      "loai_phong_count_after_all_rejected_probes": 563,
+      "zero_db_corruption": true
+    },
+    "transactional_create_verify_delete": {
+      "created_room_type_id": 612,
+      "create_ui_http_status": 200,
+      "create_ui_success_alert": "Đã thêm loại phòng mới #612 thành công (đang ở trạng thái Chờ kiểm duyệt — chưa hiển thị công khai cho tới khi Quản trị viên phê duyệt).",
+      "create_ui_card_visible_in_dom": true,
+      "create_csp_violations": 0,
+      "db_verified_during_create": {
+        "loai_phong_row": {
+          "Ma_Loai_Phong": 612,
+          "Ma_Khach_San": 1,
+          "Ten_Loai_Phong": "[QA-BC176-TEMP] Family 1K+2S",
+          "Hang_Phong_Chuan": "Family Suite",
+          "So_Nguoi_Lon_Toi_Da": 4,
+          "So_Tre_Em_Toi_Da": 2,
+          "Tong_Suc_Chua_Toi_Da": 6,
+          "Loai_Giuong": "1 giường King (Phòng ngủ chính) + 2 giường đơn (Phòng ngủ phụ)",
+          "Trang_Thai": "pending",
+          "Xac_Nhan_Thong_So": 1,
+          "Xac_Nhan_Quyen_Hinh_Anh": 0
+        },
+        "loai_phong_giuong_rows_count": 2,
+        "loai_phong_giuong_rows": [
+          {"Nhom_Cau_Hinh": 1, "Ma_Code": "king", "So_Luong_Giuong": 1, "Vi_Tri_Phong_Ngu": "Phòng ngủ chính"},
+          {"Nhom_Cau_Hinh": 1, "Ma_Code": "single", "So_Luong_Giuong": 2, "Vi_Tri_Phong_Ngu": "Phòng ngủ phụ"}
+        ],
+        "anh_loai_phong_row": {
+          "Duong_Dan_Anh": "assets/images/room_library/family_suite.jpg",
+          "La_Anh_Chinh": 1
+        },
+        "governance_row": {
+          "Duong_Dan_Anh": "assets/images/room_library/family_suite.jpg",
+          "Vai_Tro_Anh": "shared_room_illustration",
+          "Trang_Thai_Ban_Quyen": "demo_seed",
+          "Da_Xac_Minh_Thuong_Mai": 0,
+          "Trang_Thai_Trung_Lap": "thu_vien_dung_chung_hop_le",
+          "Cho_Phep_Tai_Su_Dung_Lien_KS": 1
+        },
+        "global_commercial_verified_count": 0,
+        "flask_ai_cache_invalidation_ok": true,
+        "ai_outage_log_errors_during_create_delete": 0
+      },
+      "delete_ui_http_status": 200,
+      "delete_ui_success_alert": "Đã xóa loại phòng #612 chưa phát sinh dữ liệu.",
+      "delete_ui_card_removed_from_dom": true,
+      "delete_csp_violations": 0,
+      "cascade_cleaned_loai_phong_and_lpg_and_anh": true,
+      "temp_moderation_log_removed_cleanly": true,
+      "pass": true
+    },
+    "confirmed_future_booking_protection_guard": {
+      "status": "FAIL",
+      "defect_id": "DEF-BC176-HA-01",
+      "target_hotel_id": 2,
+      "target_room_type_id": 3,
+      "target_room_name": "Luxury Suite",
+      "real_confirmed_future_booking": {
+        "Ma_Dat_Phong": 427,
+        "Ma_Don_Dat_Phong": "BK202611282FFF00",
+        "Trang_Thai_Dat_Phong": "da_xac_nhan",
+        "Ngay_Nhan_Phong": "2026-12-15",
+        "Ngay_Tra_Phong": "2026-12-17",
+        "So_Luong_Phong": 1,
+        "So_Nguoi_Lon": 2,
+        "So_Tre_Em": 0
+      },
+      "live_chrome_edit_modal_protection_banner_rendered": false,
+      "backend_guard_probe_lowering_adults_to_1": {
+        "has_active_future_bookings": false,
+        "active_bookings_count": 0,
+        "blocking": false
+      },
+      "root_cause_sql_error": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'dp.Ma_Booking' in 'field list'",
+      "no_real_booking_or_room_mutated": true
+    }
+  },
+  "partner_13_step_sellability_checklist": {
+    "route": "admin/khach-san/?hotel_id=1&tab=readiness",
+    "screenshot": "04_ha_khach_san_sellability_1440.png",
+    "hotel_id": 1,
+    "hotel_name": "Saigon Central Hotel",
+    "all_13_steps_rendered_cleanly": true,
+    "internal_operational_tag_rendered": true,
+    "internal_tag_text": "Vận hành nội bộ",
+    "passed_steps_ratio": "11/13",
+    "hotel_admin_steps_done": "10/11",
+    "admin_super_steps_done": "1/2",
+    "hard_blockers": ["B11 (Hotel Admin): chưa nộp hồ sơ thương mại bên thứ ba", "B12 (Admin Tổng): không có hợp đồng đối tác thương mại bên ngoài"],
+    "steps_12_13_strictly_gated_to_admin_super": true,
+    "can_auto_open": false,
+    "no_auto_open_button_exposed": true,
+    "overflow_1440_px": 0,
+    "overflow_768_px": 0,
+    "overflow_390_px": 0,
+    "blank_fa_icons_on_overview_and_readiness": 0,
+    "csp_violations": 0,
+    "pass": true
+  },
+  "routes_audit": [
+    {
+      "id": "01_loai_phong",
+      "url": "admin/loai-phong/?hotel_id=1",
+      "http_status": 200,
+      "csp_script_src_attr_none": true,
+      "csp_violations": 0,
+      "inline_on_handlers": 0,
+      "js_errors": 0,
+      "php_errors": 0,
+      "broken_images": 0,
+      "blank_fa_icons": 0,
+      "unlabeled_controls": 0,
+      "h1_before_h2": true,
+      "rainbow_kpis": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "overflow_390_px": 0,
+      "screenshots": [
+        "01_ha_loai_phong_list_1440.png",
+        "02_ha_loai_phong_modal_1440.png",
+        "02b_ha_loai_phong_modal_mismatch_1440.png",
+        "03_ha_loai_phong_mobile_390.png",
+        "09_ha_loai_phong_768.png"
+      ]
+    },
+    {
+      "id": "02_khach_san_readiness",
+      "url": "admin/khach-san/?hotel_id=1&tab=readiness",
+      "http_status": 200,
+      "csp_script_src_attr_none": true,
+      "csp_violations": 0,
+      "inline_on_handlers": 0,
+      "js_errors": 0,
+      "php_errors": 0,
+      "broken_images": 0,
+      "blank_fa_icons": 0,
+      "unlabeled_controls": 0,
+      "h1_before_h2": true,
+      "rainbow_kpis": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "overflow_390_px": 0,
+      "screenshots": ["04_ha_khach_san_sellability_1440.png"]
+    },
+    {
+      "id": "03_dat_phong",
+      "url": "admin/dat-phong/?hotel_id=1",
+      "http_status": 200,
+      "csp_script_src_attr_none": true,
+      "csp_violations": 0,
+      "inline_on_handlers": 0,
+      "js_errors": 0,
+      "php_errors": 0,
+      "broken_images": 0,
+      "blank_fa_icons": 0,
+      "unlabeled_controls": 0,
+      "h1_before_h2": true,
+      "rainbow_kpis": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "overflow_390_px": 0,
+      "per_room_line_bed_breakdown_count": 15,
+      "multi_room_bookings_with_ge2_bed_lines": 4,
+      "adm_money_right_aligned": "12/12",
+      "raw_sql_tokens_visible": 0,
+      "screenshots": ["05_ha_dat_phong_1440.png"]
+    },
+    {
+      "id": "04_check_in_out",
+      "url": "admin/dat-phong/check-in-out.php?hotel_id=1",
+      "http_status": 200,
+      "csp_script_src_attr_none": true,
+      "csp_violations": 0,
+      "inline_on_handlers": 0,
+      "js_errors": 0,
+      "php_errors": 0,
+      "broken_images": 0,
+      "blank_fa_icons": 0,
+      "unlabeled_controls": 0,
+      "h1_before_h2": true,
+      "rainbow_kpis": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "overflow_390_px": 0,
+      "raw_sql_tokens_visible": 0
+    },
+    {
+      "id": "05_gia_phong",
+      "url": "admin/gia-phong/?hotel_id=1",
+      "http_status": 200,
+      "csp_script_src_attr_none": true,
+      "csp_violations": 0,
+      "inline_on_handlers": 0,
+      "js_errors": 0,
+      "php_errors": 0,
+      "broken_images": 0,
+      "blank_fa_icons": 0,
+      "unlabeled_controls": 0,
+      "h1_before_h2": true,
+      "rainbow_kpis": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "overflow_390_px": 0,
+      "bare_so_luong_phong_hits": 0,
+      "ghi_chu_column_width_px": 220,
+      "raw_sql_tokens_visible": 0
+    },
+    {
+      "id": "06_ton_phong",
+      "url": "admin/ton-phong/?hotel_id=1",
+      "http_status": 200,
+      "csp_script_src_attr_none": true,
+      "csp_violations": 0,
+      "inline_on_handlers": 0,
+      "js_errors": 0,
+      "php_errors": 0,
+      "broken_images": 0,
+      "blank_fa_icons": 0,
+      "unlabeled_controls": 0,
+      "h1_before_h2": true,
+      "rainbow_kpis": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "overflow_390_px": 0,
+      "obs_bc175_dir_02_verified_closed": true,
+      "localized_vi_audit_hits": 17,
+      "bare_so_luong_phong_hits": 0,
+      "bare_phong_ton_hits": 0,
+      "screenshots": ["06_ha_ton_phong_1440.png"]
+    },
+    {
+      "id": "07_dashboard",
+      "url": "admin/index.php?switch_hotel_id=1",
+      "http_status": 200,
+      "csp_script_src_attr_none": true,
+      "csp_violations": 0,
+      "inline_on_handlers": 0,
+      "js_errors": 0,
+      "php_errors": 0,
+      "broken_images": 0,
+      "blank_fa_icons": 0,
+      "unlabeled_controls": 0,
+      "h1_before_h2": true,
+      "rainbow_kpis": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "overflow_390_px": 0,
+      "charts": [
+        {
+          "canvas_id": "haDashComboChart",
+          "animation": false,
+          "width_px": 1079,
+          "height_px": 285,
+          "yRev_ticks": ["0 đ", "250.000 đ", "500.000 đ", "750.000 đ", "1.000.000 đ"],
+          "yBk_ticks": ["0", "1", "2", "3", "4", "5", "6", "7", "8"],
+          "fractional_ticks_count": 0
+        }
+      ],
+      "screenshots": ["07_ha_dashboard_1440.png"]
+    },
+    {
+      "id": "08_bao_cao",
+      "url": "admin/khach-san/bao-cao.php?hotel_id=1",
+      "http_status": 200,
+      "csp_script_src_attr_none": true,
+      "csp_violations": 0,
+      "inline_on_handlers": 0,
+      "js_errors": 0,
+      "php_errors": 0,
+      "broken_images": 0,
+      "blank_fa_icons": 0,
+      "unlabeled_controls": 0,
+      "h1_before_h2": true,
+      "rainbow_kpis": 0,
+      "overflow_1440_px": 0,
+      "overflow_768_px": 0,
+      "overflow_390_px": 0,
+      "charts": [
+        {
+          "canvas_id": "haRevComboChart",
+          "animation": false,
+          "width_px": 692,
+          "height_px": 280,
+          "y_ticks": ["0 đ", "250.000 đ", "500.000 đ", "750.000 đ", "1.000.000 đ"],
+          "fractional_ticks_count": 0
+        }
+      ],
+      "screenshots": ["08_ha_bao_cao_1440.png"]
+    }
+  ],
+  "rbac_and_logout_verification": {
+    "admin_super_routes_403": [
+      {"route": "admin/dashboard/index.php", "http_status": 403, "pass": true},
+      {"route": "admin/dashboard/phan-loai-du-lieu.php", "http_status": 403, "pass": true},
+      {"route": "admin/kiem-duyet-anh/index.php", "http_status": 403, "pass": true},
+      {"route": "admin/he-thong/index.php", "http_status": 403, "pass": true},
+      {"route": "admin/cau-hinh-thanh-vien/index.php", "http_status": 403, "pass": true},
+      {"route": "admin/nguoi-dung/index.php", "http_status": 403, "pass": true}
+    ],
+    "cross_hotel_idor_403": [
+      {"route": "admin/loai-phong/?hotel_id=5", "http_status": 403, "pass": true},
+      {"route": "admin/loai-phong/?hotel_id=355", "http_status": 403, "pass": true}
+    ],
+    "post_csrf_logout": {
+      "invalid_csrf_logout_http_status": 403,
+      "session_preserved_after_invalid_csrf_http_status": 200,
+      "sidebar_form_method": "POST",
+      "sidebar_csrf_token_len": 64,
+      "redirected_to_dang_nhap_php": true,
+      "subsequent_admin_access_redirected_to_login": true,
+      "pass": true
+    }
+  },
+  "defects": [
+    {
+      "id": "DEF-BC176-HA-01",
+      "severity": "P1",
+      "category": "Transactional Data Protection / Confirmed Future Booking Guard Fail-Open",
+      "routes": ["admin/loai-phong/?hotel_id=2&edit_room_id=3", "admin/loai-phong/ (POST action=save_room_type)"],
+      "code_locations": [
+        "booking_khach_san/includes/hotel-management-functions.php:3750-3825",
+        "booking_khach_san/admin/loai-phong/index.php:904-906,922-927"
+      ],
+      "summary": "boCheckRoomTypeConfirmedFutureBookingConflict() fails open due to 4 non-existent SQL column names on DATPHONG swallowed silently in catch(Throwable), completely disabling HTTP 409 future-booking protection and modal warning banner.",
+      "details": "The SQL query at hotel-management-functions.php:3769-3780 selects dp.Ma_Booking (actual column: dp.Ma_Don_Dat_Phong), dp.Trang_Thai (actual column: dp.Trang_Thai_Dat_Phong), and dp.So_Nguoi_Lon / dp.So_Tre_Em (which live on DATPHONG_PHONG as dpp.So_Nguoi_Lon / dpp.So_Tre_Em, not DATPHONG). MariaDB throws 'SQLSTATE[42S22]: Column not found: 1054 Unknown column dp.Ma_Booking in field list', which is silently caught and ignored by the empty catch block at line 3822. Live proof on Hotel #2 Room #3 (Luxury Suite), which has confirmed future booking #427 (BK202611282FFF00, da_xac_nhan, 2026-12-15 -> 2026-12-17, 2 adults, 1 room): (1) edit modal renders protection_banner_rendered=false; (2) boCheckRoomTypeConfirmedFutureBookingConflict($db, 3, 1, 0, 1, 1) returns has_active_future_bookings=false, blocking=false instead of HTTP 409.",
+      "recommendation": "Fix SQL in boCheckRoomTypeConfirmedFutureBookingConflict() to select dp.Ma_Don_Dat_Phong, dp.Trang_Thai_Dat_Phong, dpp.So_Nguoi_Lon, COALESCE(dpp.So_Tre_Em, 0) (and filter WHERE dp.Trang_Thai_Dat_Phong IN ('cho_xac_nhan','da_xac_nhan','da_nhan_phong')), compute per-room guest requirement using dpp.So_Nguoi_Lon / GREATEST(1, dpp.So_Luong_Phong), and log/fail-closed on DB errors rather than silently swallowing exceptions."
+    },
+    {
+      "id": "DEF-BC176-HA-02",
+      "severity": "P3",
+      "category": "Copy / Domain Terminology Hygiene",
+      "routes": [
+        "admin/loai-phong/?hotel_id=1 (Create/Edit Room Modal)",
+        "admin/khach-san/?hotel_id=1&tab=readiness (13-Step Sellability Checklist)"
+      ],
+      "code_locations": [
+        "booking_khach_san/admin/loai-phong/index.php:962,1009,1090,1165",
+        "booking_khach_san/includes/hotel-management-functions.php:3972-4150"
+      ],
+      "summary": "New BC176 Room Editor modal labels and 13-Step Sellability Checklist step details display raw SQL/enum identifiers to Hotel Admin users.",
+      "details": "While admin/ton-phong/, admin/gia-phong/, and admin/dat-phong/ now have 0 raw SQL tokens (OBS-BC175-DIR-02 closed), the open Room Editor modal shows `loai_phong_giuong`, `LOAI_PHONG.Loai_Giuong`, `shared_room_illustration`, `commercial_verified=0`, and the 13-step checklist details show `Hang_Phong_Chuan`, `loai_phong_giuong`, `Tong_Suc_Chua_Toi_Da`, `GIA_PHONG`, `PHONG_TON`, `da_xac_minh`, `commercial_verified`.",
+      "recommendation": "Replace technical table/column/enum identifiers in Hotel Admin partner-facing labels and checklist descriptions with plain Vietnamese terminology."
+    },
+    {
+      "id": "DEF-BC176-HA-03",
+      "severity": "P3",
+      "category": "Modal Form Polish",
+      "routes": ["admin/loai-phong/?hotel_id=1 (Create/Edit Room Modal)"],
+      "code_locations": ["booking_khach_san/admin/loai-phong/index.php:972,1355"],
+      "summary": "Fixed 115px first grid column in multi-bed repeater clips 'Nhóm 1 (Chính)' select text to 'Nhóm 1 (Chín'.",
+      "details": "Visually verified in 02_ha_loai_phong_modal_1440.png: the native select dropdown chevron slightly clips the closing characters of 'Nhóm 1 (Chính)' inside the 115px track.",
+      "recommendation": "Increase the first grid column track of .lp-bed-row from 115px to 132px or use shorter option labels ('Nhóm 1 · Chính')."
+    },
+    {
+      "id": "DEF-BC176-HA-04",
+      "severity": "P3",
+      "category": "Data Hygiene Observation",
+      "routes": ["admin/loai-phong/ (POST action=delete_room_type)"],
+      "code_locations": ["booking_khach_san/includes/hotel-management-functions.php:1243-1286"],
+      "summary": "deleteManagedRoomTypeSafe() cascades loai_phong_giuong/ANH_LOAI_PHONG/LOAI_PHONG_TIENNGHI cleanly (0 orphans), while LICH_SU_KIEM_DUYET_LOAI_PHONG retains creation log without FK.",
+      "details": "Expected for immutable audit logs in production; noted for completeness. During QA cleanup, the temporary QA test log row for deleted room #612 was explicitly removed so 0 residual test rows exist across all tables.",
+      "recommendation": "Optional: record a 'xoa_loai_phong' audit entry inside deleteManagedRoomTypeSafe() if audit trail completeness is desired."
+    }
+  ]
+}

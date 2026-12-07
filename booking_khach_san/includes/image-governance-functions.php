@@ -30,6 +30,224 @@ if (!defined('BO_IMG_GOV_DUP_DISCLAIMER')) {
     );
 }
 
+if (!defined('BO_IMG_GOV_POLICY_VERSION')) {
+    define('BO_IMG_GOV_POLICY_VERSION', '2.2-bc176');
+}
+
+/**
+ * [BC176 Governance v2.2] Nhãn tiếng Việt cho 8 vai trò ảnh (`QUAN_TRI_BAN_QUYEN_ANH.Vai_Tro_Anh`).
+ */
+function boGetImageAssetRoleLabels(): array
+{
+    return [
+        'hotel_cover'              => ['label' => 'Ảnh bìa khách sạn (duy nhất)',        'cls' => 'ha-badge--blue',   'commercial_blocked_role' => false],
+        'illustrative_hotel_cover' => ['label' => 'Ảnh bìa minh họa (phi thương mại)',   'cls' => 'ha-badge--amber',  'commercial_blocked_role' => true],
+        'hotel_gallery'            => ['label' => 'Ảnh không gian khách sạn',            'cls' => 'ha-badge--slate',  'commercial_blocked_role' => false],
+        'real_room_photo'          => ['label' => 'Ảnh phòng thực tế',                   'cls' => 'ha-badge--green',  'commercial_blocked_role' => false],
+        'shared_room_illustration' => ['label' => 'Minh họa phòng dùng chung',           'cls' => 'ha-badge--cyan',   'commercial_blocked_role' => true],
+        'shared_bed_illustration'  => ['label' => 'Minh họa giường dùng chung',          'cls' => 'ha-badge--cyan',   'commercial_blocked_role' => true],
+        'destination_banner'       => ['label' => 'Ảnh banner điểm đến',                 'cls' => 'ha-badge--purple', 'commercial_blocked_role' => false],
+        'ui_asset'                 => ['label' => 'Tài nguyên giao diện',                'cls' => 'ha-badge--slate',  'commercial_blocked_role' => false],
+    ];
+}
+
+/**
+ * [BC176 Governance v2.2] Tính khoảng cách Hamming giữa hai mã băm cảm nhận 64-bit dạng hex 16 ký tự (dHash/pHash).
+ * Trả về 65 nếu một trong hai chuỗi không hợp lệ.
+ */
+function boHexHammingDistance64(?string $hex1, ?string $hex2): int
+{
+    $a = strtolower(trim((string)$hex1));
+    $b = strtolower(trim((string)$hex2));
+    if (strlen($a) !== 16 || strlen($b) !== 16 || !ctype_xdigit($a) || !ctype_xdigit($b)) {
+        return 65;
+    }
+    static $pop4 = [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4];
+    $dist = 0;
+    for ($i = 0; $i < 16; $i++) {
+        $xor = hexdec($a[$i]) ^ hexdec($b[$i]);
+        $dist += $pop4[$xor];
+    }
+    return $dist;
+}
+
+/**
+ * [BC176 Governance v2.2] Kiểm toán tính duy nhất 100% ảnh bìa khách sạn trên toàn bộ danh mục (SHA-256 + dHash/pHash <= 6).
+ */
+function boGetHotelCoverUniquenessAudit(PDO $db, int $hammingThreshold = 6): array
+{
+    $hammingThreshold = max(0, min(16, $hammingThreshold));
+    $out = [
+        'policy_version'          => BO_IMG_GOV_POLICY_VERSION,
+        'hamming_threshold'       => $hammingThreshold,
+        'total_hotels'            => 0,
+        'public_hotels'           => 0,
+        'non_public_hotels'       => 0,
+        'total_covers_audited'    => 0,
+        'hotels_missing_cover'    => 0,
+        'sha256_duplicate_groups' => 0,
+        'sha256_duplicate_list'   => [],
+        'dhash_near_dup_pairs'    => 0,
+        'phash_near_dup_pairs'    => 0,
+        'combined_near_dup_pairs' => 0,
+        'near_dup_pairs_sample'   => [],
+        'is_clean'                => true,
+    ];
+
+    try {
+        $sql = "
+            SELECT k.Ma_Khach_San,
+                   k.Ten_Khach_San,
+                   k.Trang_Thai,
+                   COALESCE(k.An_Danh_Muc_Chinh, 0) AS An_Danh_Muc_Chinh,
+                   ak.Ma_Anh,
+                   ak.Duong_Dan_Anh,
+                   q.Ma_Ban_Quyen,
+                   q.Vai_Tro_Anh,
+                   q.Sha256_Hash,
+                   q.Dhash_64,
+                   q.Phash_64
+            FROM KHACHSAN k
+            LEFT JOIN ANH_KHACHSAN ak
+                   ON ak.Ma_Anh = (
+                       SELECT ak2.Ma_Anh
+                       FROM ANH_KHACHSAN ak2
+                       WHERE ak2.Ma_Khach_San = k.Ma_Khach_San
+                       ORDER BY COALESCE(ak2.La_Anh_Chinh, 0) DESC, ak2.Thu_Tu_Hien_Thi ASC, ak2.Ma_Anh ASC
+                       LIMIT 1
+                   )
+            LEFT JOIN QUAN_TRI_BAN_QUYEN_ANH q
+                   ON q.Duong_Dan_Anh = TRIM(LEADING '/' FROM REPLACE(ak.Duong_Dan_Anh, '\\\\', '/'))
+            ORDER BY k.Ma_Khach_San ASC
+        ";
+        $rows = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        $out['total_hotels'] = count($rows);
+
+        $covers = [];
+        $bySha  = [];
+        foreach ($rows as $r) {
+            $isPub = ((int)$r['An_Danh_Muc_Chinh'] === 0 && in_array((string)$r['Trang_Thai'], ['active', 'reference'], true));
+            if ($isPub) {
+                $out['public_hotels']++;
+            } else {
+                $out['non_public_hotels']++;
+            }
+            $path = trim((string)($r['Duong_Dan_Anh'] ?? ''));
+            if ($path === '') {
+                $out['hotels_missing_cover']++;
+                continue;
+            }
+            $sha = strtolower(trim((string)($r['Sha256_Hash'] ?? '')));
+            $item = [
+                'hotel_id'   => (int)$r['Ma_Khach_San'],
+                'hotel_name' => (string)$r['Ten_Khach_San'],
+                'is_public'  => $isPub,
+                'path'       => $path,
+                'role'       => (string)($r['Vai_Tro_Anh'] ?? 'hotel_cover'),
+                'sha256'     => $sha,
+                'dhash'      => strtolower(trim((string)($r['Dhash_64'] ?? ''))),
+                'phash'      => strtolower(trim((string)($r['Phash_64'] ?? ''))),
+            ];
+            $covers[] = $item;
+            if ($sha !== '') {
+                $bySha[$sha][] = $item;
+            }
+        }
+        $out['total_covers_audited'] = count($covers);
+
+        foreach ($bySha as $sha => $grp) {
+            if (count($grp) > 1) {
+                $out['sha256_duplicate_groups']++;
+                if (count($out['sha256_duplicate_list']) < 20) {
+                    $out['sha256_duplicate_list'][] = [
+                        'sha256_prefix' => substr($sha, 0, 16),
+                        'hotel_ids'     => array_map(static fn(array $x): int => $x['hotel_id'], $grp),
+                        'hotel_names'   => array_map(static fn(array $x): string => $x['hotel_name'], $grp),
+                    ];
+                }
+            }
+        }
+
+        $n = count($covers);
+        for ($i = 0; $i < $n; $i++) {
+            $ci = $covers[$i];
+            $di = $ci['dhash'];
+            $pi = $ci['phash'];
+            if (strlen($di) !== 16 && strlen($pi) !== 16) {
+                continue;
+            }
+            for ($j = $i + 1; $j < $n; $j++) {
+                $cj = $covers[$j];
+                $dDist = (strlen($di) === 16 && strlen($cj['dhash']) === 16) ? boHexHammingDistance64($di, $cj['dhash']) : 65;
+                $pDist = (strlen($pi) === 16 && strlen($cj['phash']) === 16) ? boHexHammingDistance64($pi, $cj['phash']) : 65;
+                $hitD = ($dDist <= $hammingThreshold);
+                $hitP = ($pDist <= $hammingThreshold);
+                if ($hitD) {
+                    $out['dhash_near_dup_pairs']++;
+                }
+                if ($hitP) {
+                    $out['phash_near_dup_pairs']++;
+                }
+                if ($hitD || $hitP) {
+                    $out['combined_near_dup_pairs']++;
+                    if (count($out['near_dup_pairs_sample']) < 20) {
+                        $out['near_dup_pairs_sample'][] = [
+                            'hotel_a' => $ci['hotel_id'],
+                            'name_a'  => $ci['hotel_name'],
+                            'hotel_b' => $cj['hotel_id'],
+                            'name_b'  => $cj['hotel_name'],
+                            'dhash_distance' => $dDist <= 64 ? $dDist : null,
+                            'phash_distance' => $pDist <= 64 ? $pDist : null,
+                        ];
+                    }
+                }
+            }
+        }
+
+        $out['is_clean'] = ($out['sha256_duplicate_groups'] === 0 && $out['combined_near_dup_pairs'] === 0 && $out['hotels_missing_cover'] === 0);
+    } catch (Throwable $e) {
+    }
+
+    $out['total_hotels_audited']      = (int)$out['total_hotels'];
+    $out['perceptual_near_dup_pairs'] = (int)$out['combined_near_dup_pairs'];
+    $out['sha_dup_cover_groups']      = (int)$out['sha256_duplicate_groups'];
+
+    return $out;
+}
+
+/**
+ * [BC176 Governance v2.2] Thống kê kho ảnh thư viện phòng/giường dùng chung hợp lệ (`thu_vien_dung_chung_hop_le`).
+ */
+function boGetSharedRoomLibraryUsageSummary(PDO $db): array
+{
+    try {
+        $sql = "
+            SELECT q.Ma_Ban_Quyen,
+                   q.Duong_Dan_Anh,
+                   q.Vai_Tro_Anh,
+                   q.Nhom_Phong_Thu_Vien,
+                   q.Trang_Thai_Ban_Quyen,
+                   q.Trang_Thai_Trung_Lap,
+                   q.Chieu_Rong,
+                   q.Chieu_Cao,
+                   COUNT(DISTINCT a.Ma_Loai_Phong) AS Room_Ref_Count,
+                   COUNT(DISTINCT lp.Ma_Khach_San) AS Hotel_Ref_Count,
+                   COUNT(DISTINCT lp.Ma_Khach_San) AS Hotel_Count
+            FROM QUAN_TRI_BAN_QUYEN_ANH q
+            LEFT JOIN ANH_LOAI_PHONG a
+                   ON TRIM(LEADING '/' FROM REPLACE(a.Duong_Dan_Anh, '\\\\', '/')) = q.Duong_Dan_Anh
+            LEFT JOIN LOAI_PHONG lp ON lp.Ma_Loai_Phong = a.Ma_Loai_Phong
+            WHERE q.Trang_Thai_Trung_Lap = 'thu_vien_dung_chung_hop_le'
+               OR q.Duong_Dan_Anh LIKE 'assets/images/room_library/%'
+            GROUP BY q.Ma_Ban_Quyen
+            ORDER BY q.Nhom_Phong_Thu_Vien ASC, q.Duong_Dan_Anh ASC
+        ";
+        return $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        return [];
+    }
+}
+
 /**
  * Chuẩn hóa đường dẫn ảnh nội bộ (relative webroot path, forward slashes, chặn traversal / external URL).
  */
@@ -253,10 +471,22 @@ function boCanMarkImageCommercialVerified(PDO $db, string $imagePath, array $opt
     $usageScope       = (string)($row['Pham_Vi_Su_Dung'] ?? '');
     $dupStatus        = (string)($row['Trang_Thai_Trung_Lap'] ?? 'duy_nhat');
     $dupGroup         = trim((string)($row['Nhom_Trung_Sha256'] ?? ''));
+    $phashDupGroup    = trim((string)($row['Nhom_Trung_Phash'] ?? ''));
+    $assetRole        = strtolower(trim((string)($row['Vai_Tro_Anh'] ?? '')));
+    $allowCrossReuse  = ((int)($row['Cho_Phep_Tai_Su_Dung_Lien_KS'] ?? 0) === 1);
     $sha256           = strtolower(trim((string)($row['Sha256_Hash'] ?? '')));
 
     $contractCode = trim((string)($options['ma_hop_dong_doi_tac'] ?? ($row['Ma_Hop_Dong_Doi_Tac'] ?? '')));
     $proofDocPath = trim((string)($options['duong_dan_chung_tu'] ?? ($row['Duong_Dan_Chung_Tu'] ?? '')));
+
+    // [BC176 Governance v2.2] GUARD 1E: Tuyệt đối cấm nâng ảnh minh họa dùng chung hoặc ảnh bìa minh họa lên commercial_verified (HTTP 422)
+    $blockedCommercialRoles = ['shared_room_illustration', 'shared_bed_illustration', 'illustrative_hotel_cover'];
+    if (in_array($assetRole, $blockedCommercialRoles, true)) {
+        $primaryErrorCode = 'guard_1e_illustrative_or_shared_role_blocked';
+        $roleLabelsMap = boGetImageAssetRoleLabels();
+        $roleLabelVi   = $roleLabelsMap[$assetRole]['label'] ?? $assetRole;
+        $reasons[] = "GUARD 1E: Vai trò ảnh '{$roleLabelVi}' ({$assetRole}) thuộc nhóm minh họa/thư viện dùng chung — tuyệt đối cấm chuyển sang commercial_verified (HTTP 422).";
+    }
 
     // GUARD 1A: Tuyệt đối cấm chuyển nhãn ảnh tham khảo đồ án / ảnh demo seed / ảnh bị từ chối sang thương mại
     if ($licenseStatus === 'academic_reference_unlicensed' || $usageScope === 'academic_reference_unlicensed_for_commercial') {
@@ -290,8 +520,12 @@ function boCanMarkImageCommercialVerified(PDO $db, string $imagePath, array $opt
         $reasons[] = 'Thiếu chứng từ cấp phép hình ảnh hợp lệ tồn tại trong thư mục bảo mật storage_secure_partner_docs/.';
     }
 
-    // GUARD 2: Chặn mọi ảnh thuộc nhóm trùng lặp SHA-256 liên khách sạn chưa xử lý
-    $sharedUsages      = $sha256 !== '' ? boFindHotelsSharingImageSha256($db, $sha256) : [];
+    // GUARD 2: Chặn ảnh trùng lặp SHA-256 / pHash liên khách sạn chưa xử lý
+    // (Riêng thu_vien_dung_chung_hop_le được công nhận tái sử dụng hợp lệ ở vai trò minh họa và đã bị GUARD 1E khóa thương mại)
+    $isAuthorizedSharedLibrary = ($dupStatus === 'thu_vien_dung_chung_hop_le')
+        || ($allowCrossReuse && in_array($assetRole, ['shared_room_illustration', 'shared_bed_illustration'], true));
+
+    $sharedUsages      = (!$isAuthorizedSharedLibrary && $sha256 !== '') ? boFindHotelsSharingImageSha256($db, $sha256) : [];
     $distinctHotelIds  = [];
     $distinctPartners  = [];
     $hasNullPartner    = false;
@@ -306,13 +540,18 @@ function boCanMarkImageCommercialVerified(PDO $db, string $imagePath, array $opt
     $dupHotelIdList = array_keys($distinctHotelIds);
     sort($dupHotelIdList);
 
-    $hasCrossHotelConflict = count($dupHotelIdList) > 1
+    $hasCrossHotelConflict = !$isAuthorizedSharedLibrary
+        && count($dupHotelIdList) > 1
         && ($hasNullPartner || count($distinctPartners) > 1 || $dupStatus !== 'ngoai_le_chuoi_cung_chu');
 
-    if ($dupStatus === 'trung_lap_can_thay' || ($dupGroup !== '' && $dupStatus !== 'ngoai_le_chuoi_cung_chu') || $hasCrossHotelConflict) {
+    if (!$isAuthorizedSharedLibrary && ($dupStatus === 'trung_lap_can_thay' || ($dupGroup !== '' && $dupStatus !== 'ngoai_le_chuoi_cung_chu') || $hasCrossHotelConflict)) {
         $primaryErrorCode = $primaryErrorCode ?: 'unresolved_sha256_duplicate_group';
         $hotelListStr = !empty($dupHotelIdList) ? (' (KS #' . implode(', #', $dupHotelIdList) . ')') : '';
         $reasons[] = 'Ảnh thuộc nhóm trùng lặp SHA-256 liên khách sạn chưa xử lý' . $hotelListStr . ' — không thể xác nhận bản quyền thương mại.';
+    }
+    if (!$isAuthorizedSharedLibrary && $phashDupGroup !== '' && in_array($assetRole, ['hotel_cover', 'illustrative_hotel_cover'], true)) {
+        $primaryErrorCode = $primaryErrorCode ?: 'unresolved_cover_phash_collision';
+        $reasons[] = 'Ảnh bìa khách sạn nằm trong nhóm cận trùng perceptual hash (' . $phashDupGroup . ') — cần thay ảnh bìa duy nhất.';
     }
 
     if (!empty($reasons)) {
@@ -320,6 +559,8 @@ function boCanMarkImageCommercialVerified(PDO $db, string $imagePath, array $opt
             'allowed'             => false,
             'http_status'         => 422,
             'error_code'          => $primaryErrorCode ?: 'commercial_verification_denied',
+            'guard_1e_triggered'  => in_array($assetRole, $blockedCommercialRoles, true),
+            'vai_tro_anh'         => $assetRole,
             'reasons'             => $reasons,
             'message'             => 'Từ chối xác nhận bản quyền thương mại (HTTP 422): ' . implode(' ', $reasons),
             'image_path'          => $normPath,
@@ -333,6 +574,8 @@ function boCanMarkImageCommercialVerified(PDO $db, string $imagePath, array $opt
         'allowed'             => true,
         'http_status'         => 200,
         'error_code'          => 'ok',
+        'guard_1e_triggered'  => false,
+        'vai_tro_anh'         => $assetRole,
         'reasons'             => [],
         'message'             => 'Ảnh đáp ứng đầy đủ điều kiện bản quyền thương mại đối tác.',
         'image_path'          => $normPath,
@@ -605,20 +848,33 @@ function boApproveRoomTypeImageRights(
 function boGetImageGovernanceSummary(PDO $db): array
 {
     $summary = [
-        'total'                         => 0,
-        'commercial_verified'           => 0,
-        'academic_reference_unlicensed' => 0,
-        'demo_seed'                     => 0,
-        'cc_attribution_required'       => 0,
-        'cc0_public_domain'             => 0,
-        'pending_review'                => 0,
-        'rejected'                      => 0,
-        'da_xac_minh_thuong_mai_count'  => 0,
-        'duplicate_tagged_rows'         => 0,
-        'public_cross_hotel_dup_groups' => 0,
-        'room_rights_flagged_count'     => 0,
-        'room_rights_false_positive'    => 0,
-        'missing_dup_disclaimer_rows'   => 0,
+        'policy_version'                  => BO_IMG_GOV_POLICY_VERSION,
+        'total'                           => 0,
+        'commercial_verified'             => 0,
+        'academic_reference_unlicensed'   => 0,
+        'demo_seed'                       => 0,
+        'cc_attribution_required'         => 0,
+        'cc0_public_domain'               => 0,
+        'pending_review'                  => 0,
+        'rejected'                        => 0,
+        'da_xac_minh_thuong_mai_count'    => 0,
+        'duplicate_tagged_rows'           => 0,
+        'shared_library_valid_rows'       => 0,
+        'shared_room_library_assets_count'=> 0,
+        'public_cross_hotel_dup_groups'   => 0,
+        'room_rights_flagged_count'       => 0,
+        'room_rights_false_positive'      => 0,
+        'missing_dup_disclaimer_rows'     => 0,
+        'role_counts'                     => [],
+        'cover_audit'                     => [
+            'total_hotels'            => 0,
+            'total_covers_audited'    => 0,
+            'sha256_duplicate_groups' => 0,
+            'dhash_near_dup_pairs'    => 0,
+            'phash_near_dup_pairs'    => 0,
+            'combined_near_dup_pairs' => 0,
+            'is_clean'                => true,
+        ],
     ];
 
     try {
@@ -626,7 +882,8 @@ function boGetImageGovernanceSummary(PDO $db): array
             SELECT Trang_Thai_Ban_Quyen,
                    COUNT(*) AS cnt,
                    SUM(CASE WHEN Da_Xac_Minh_Thuong_Mai = 1 THEN 1 ELSE 0 END) AS comm_cnt,
-                   SUM(CASE WHEN Trang_Thai_Trung_Lap = \'trung_lap_can_thay\' THEN 1 ELSE 0 END) AS dup_cnt
+                   SUM(CASE WHEN Trang_Thai_Trung_Lap = \'trung_lap_can_thay\' THEN 1 ELSE 0 END) AS dup_cnt,
+                   SUM(CASE WHEN Trang_Thai_Trung_Lap = \'thu_vien_dung_chung_hop_le\' THEN 1 ELSE 0 END) AS shared_valid_cnt
             FROM QUAN_TRI_BAN_QUYEN_ANH
             GROUP BY Trang_Thai_Ban_Quyen
         ')->fetchAll(PDO::FETCH_ASSOC);
@@ -636,9 +893,19 @@ function boGetImageGovernanceSummary(PDO $db): array
             $summary['total'] += $cnt;
             $summary['da_xac_minh_thuong_mai_count'] += (int)$r['comm_cnt'];
             $summary['duplicate_tagged_rows'] += (int)$r['dup_cnt'];
+            $summary['shared_library_valid_rows'] += (int)$r['shared_valid_cnt'];
             if (array_key_exists($st, $summary)) {
                 $summary[$st] = $cnt;
             }
+        }
+
+        try {
+            $roleRows = $db->query('SELECT Vai_Tro_Anh, COUNT(*) AS cnt FROM QUAN_TRI_BAN_QUYEN_ANH GROUP BY Vai_Tro_Anh')->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($roleRows as $rr) {
+                $summary['role_counts'][(string)$rr['Vai_Tro_Anh']] = (int)$rr['cnt'];
+            }
+            $summary['shared_room_library_assets_count'] = (int)$db->query("SELECT COUNT(*) FROM QUAN_TRI_BAN_QUYEN_ANH WHERE Duong_Dan_Anh LIKE 'assets/images/room_library/%'")->fetchColumn();
+        } catch (Throwable $e) {
         }
 
         $summary['room_rights_flagged_count'] = (int)$db->query('SELECT COUNT(*) FROM LOAI_PHONG WHERE Xac_Nhan_Quyen_Hinh_Anh = 1')->fetchColumn();
@@ -670,6 +937,23 @@ function boGetImageGovernanceSummary(PDO $db): array
             }
         }
         $summary['missing_dup_disclaimer_rows'] = $missingDesc;
+
+        $coverAudit = boGetHotelCoverUniquenessAudit($db, 6);
+        $summary['cover_audit'] = [
+            'total_hotels'              => (int)$coverAudit['total_hotels'],
+            'total_hotels_audited'      => (int)($coverAudit['total_hotels_audited'] ?? $coverAudit['total_hotels']),
+            'total_covers_audited'      => (int)$coverAudit['total_covers_audited'],
+            'public_hotels'             => (int)($coverAudit['public_hotels'] ?? 0),
+            'non_public_hotels'         => (int)($coverAudit['non_public_hotels'] ?? 0),
+            'hotels_missing_cover'      => (int)$coverAudit['hotels_missing_cover'],
+            'sha256_duplicate_groups'   => (int)$coverAudit['sha256_duplicate_groups'],
+            'sha_dup_cover_groups'      => (int)($coverAudit['sha_dup_cover_groups'] ?? $coverAudit['sha256_duplicate_groups']),
+            'dhash_near_dup_pairs'      => (int)$coverAudit['dhash_near_dup_pairs'],
+            'phash_near_dup_pairs'      => (int)$coverAudit['phash_near_dup_pairs'],
+            'combined_near_dup_pairs'   => (int)$coverAudit['combined_near_dup_pairs'],
+            'perceptual_near_dup_pairs' => (int)($coverAudit['perceptual_near_dup_pairs'] ?? $coverAudit['combined_near_dup_pairs']),
+            'is_clean'                  => !empty($coverAudit['is_clean']),
+        ];
     } catch (Throwable $e) {
     }
 
@@ -677,8 +961,9 @@ function boGetImageGovernanceSummary(PDO $db): array
 }
 
 /**
- * Trả về toàn bộ các nhóm ảnh trùng lặp SHA-256 liên khách sạn trên danh mục công khai
- * (`An_Danh_Muc_Chinh = 0 AND Trang_Thai IN ('active','reference')`) — đúng 13 nhóm theo kiểm toán BC174.
+ * [BC176 Governance v2.2] Trả về các nhóm ảnh phòng trùng lặp SHA-256 vi phạm liên khách sạn trên danh mục công khai.
+ * Tự động loại trừ kho thư viện ảnh minh họa dùng chung hợp lệ (`thu_vien_dung_chung_hop_le` /
+ * `shared_room_illustration` / `shared_bed_illustration` với `Cho_Phep_Tai_Su_Dung_Lien_KS = 1`).
  */
 function boGetPublicCrossHotelDuplicateGroups(PDO $db): array
 {
@@ -686,6 +971,7 @@ function boGetPublicCrossHotelDuplicateGroups(PDO $db): array
         SELECT q.Sha256_Hash,
                q.Ma_Ban_Quyen,
                q.Duong_Dan_Anh AS Gov_Path,
+               q.Vai_Tro_Anh,
                q.Trang_Thai_Ban_Quyen,
                q.Pham_Vi_Su_Dung,
                q.Da_Xac_Minh_Thuong_Mai,
@@ -709,6 +995,9 @@ function boGetPublicCrossHotelDuplicateGroups(PDO $db): array
                ON q.Duong_Dan_Anh = TRIM(LEADING '/' FROM REPLACE(a.Duong_Dan_Anh, '\\\\', '/'))
         WHERE  COALESCE(ks.An_Danh_Muc_Chinh, 0) = 0
           AND  ks.Trang_Thai IN ('active', 'reference')
+          AND  q.Trang_Thai_Trung_Lap <> 'thu_vien_dung_chung_hop_le'
+          AND  COALESCE(q.Cho_Phep_Tai_Su_Dung_Lien_KS, 0) = 0
+          AND  COALESCE(q.Vai_Tro_Anh, 'real_room_photo') NOT IN ('shared_room_illustration', 'shared_bed_illustration')
           AND  q.Sha256_Hash IN (
                SELECT q2.Sha256_Hash
                FROM   ANH_LOAI_PHONG a2
@@ -718,6 +1007,9 @@ function boGetPublicCrossHotelDuplicateGroups(PDO $db): array
                       ON q2.Duong_Dan_Anh = TRIM(LEADING '/' FROM REPLACE(a2.Duong_Dan_Anh, '\\\\', '/'))
                WHERE  COALESCE(ks2.An_Danh_Muc_Chinh, 0) = 0
                  AND  ks2.Trang_Thai IN ('active', 'reference')
+                 AND  q2.Trang_Thai_Trung_Lap <> 'thu_vien_dung_chung_hop_le'
+                 AND  COALESCE(q2.Cho_Phep_Tai_Su_Dung_Lien_KS, 0) = 0
+                 AND  COALESCE(q2.Vai_Tro_Anh, 'real_room_photo') NOT IN ('shared_room_illustration', 'shared_bed_illustration')
                GROUP  BY q2.Sha256_Hash
                HAVING COUNT(DISTINCT ks2.Ma_Khach_San) > 1
           )
@@ -818,9 +1110,16 @@ function boListImageGovernanceRows(PDO $db, array $filters = [], int $page = 1, 
     }
 
     $dupFilter = trim((string)($filters['dup_status'] ?? 'all'));
-    if (in_array($dupFilter, ['duy_nhat', 'trung_lap_can_thay', 'ngoai_le_chuoi_cung_chu'], true)) {
+    if (in_array($dupFilter, ['duy_nhat', 'trung_lap_can_thay', 'ngoai_le_chuoi_cung_chu', 'thu_vien_dung_chung_hop_le'], true)) {
         $where[]        = 'q.Trang_Thai_Trung_Lap = :dup';
         $params[':dup'] = $dupFilter;
+    }
+
+    $roleFilter = trim((string)($filters['asset_role'] ?? 'all'));
+    $validRoles = array_keys(boGetImageAssetRoleLabels());
+    if (in_array($roleFilter, $validRoles, true)) {
+        $where[]         = 'q.Vai_Tro_Anh = :role';
+        $params[':role'] = $roleFilter;
     }
 
     $q = trim((string)($filters['q'] ?? ''));
@@ -1074,7 +1373,8 @@ function boRegisterUploadedImageInGovernance(
     PDO $db,
     string $relativePath,
     string $absolutePath,
-    string $sourceNote = 'hotel_portal_upload'
+    string $sourceNote = 'hotel_portal_upload',
+    string $assetRole = 'real_room_photo'
 ): bool {
     $normPath = boNormalizeImageGovernancePath($relativePath);
     if ($normPath === '' || !is_file($absolutePath)) {
@@ -1084,6 +1384,14 @@ function boRegisterUploadedImageInGovernance(
     if (!is_string($hash) || strlen($hash) !== 64) {
         return false;
     }
+    $validRoles = array_keys(boGetImageAssetRoleLabels());
+    if (!in_array($assetRole, $validRoles, true)) {
+        $assetRole = 'real_room_photo';
+    }
+    $imgSize = @getimagesize($absolutePath);
+    $imgW    = ($imgSize && !empty($imgSize[0])) ? (int)$imgSize[0] : null;
+    $imgH    = ($imgSize && !empty($imgSize[1])) ? (int)$imgSize[1] : null;
+    $imgAr   = ($imgW !== null && $imgH !== null && $imgH > 0) ? round($imgW / $imgH, 4) : null;
 
     try {
         $stDup = $db->prepare('SELECT COUNT(*) FROM QUAN_TRI_BAN_QUYEN_ANH WHERE Sha256_Hash = :h AND Duong_Dan_Anh <> :p');
@@ -1094,25 +1402,36 @@ function boRegisterUploadedImageInGovernance(
 
         $stmt = $db->prepare("
             INSERT INTO QUAN_TRI_BAN_QUYEN_ANH (
-                Duong_Dan_Anh, Sha256_Hash, Trang_Thai_Ban_Quyen, Pham_Vi_Su_Dung,
+                Duong_Dan_Anh, Vai_Tro_Anh, Cho_Phep_Tai_Su_Dung_Lien_KS,
+                Sha256_Hash, Chieu_Rong, Chieu_Cao, Ty_Le_Khung_Hinh,
+                Trang_Thai_Ban_Quyen, Pham_Vi_Su_Dung,
                 Da_Xac_Minh_Thuong_Mai, Can_Ghi_Nguon_Tac_Gia, Nguon_Goc,
                 Nhom_Trung_Sha256, Trang_Thai_Trung_Lap
             ) VALUES (
-                :p, :h, 'pending_review', 'internal_illustrative_demo',
+                :p, :role, 0,
+                :h, :w, :ht, :ar,
+                'pending_review', 'internal_illustrative_demo',
                 0, 0, :src,
                 :dg, :ds
             )
             ON DUPLICATE KEY UPDATE
                 Sha256_Hash          = VALUES(Sha256_Hash),
+                Chieu_Rong           = VALUES(Chieu_Rong),
+                Chieu_Cao            = VALUES(Chieu_Cao),
+                Ty_Le_Khung_Hinh     = VALUES(Ty_Le_Khung_Hinh),
                 Nhom_Trung_Sha256    = VALUES(Nhom_Trung_Sha256),
                 Trang_Thai_Trung_Lap = VALUES(Trang_Thai_Trung_Lap)
         ");
         $stmt->execute([
-            ':p'   => $normPath,
-            ':h'   => $hash,
-            ':src' => mb_substr($sourceNote, 0, 500, 'UTF-8'),
-            ':dg'  => $dupGroup,
-            ':ds'  => $dupState,
+            ':p'    => $normPath,
+            ':role' => $assetRole,
+            ':h'    => $hash,
+            ':w'    => $imgW,
+            ':ht'   => $imgH,
+            ':ar'   => $imgAr,
+            ':src'  => mb_substr($sourceNote, 0, 500, 'UTF-8'),
+            ':dg'   => $dupGroup,
+            ':ds'   => $dupState,
         ]);
         return true;
     } catch (Throwable $e) {

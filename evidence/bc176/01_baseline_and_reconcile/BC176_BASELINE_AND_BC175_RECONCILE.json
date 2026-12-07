@@ -1,0 +1,824 @@
+{
+  "document_id": "BC176_BASELINE_AND_BC175_RECONCILE",
+  "generated_at": "2026-12-07T10:34:01.141017+07:00",
+  "generated_by": "bc176-w1-backup-base",
+  "strict_rules_compliance": {
+    "zero_product_code_edits": true,
+    "zero_live_db_writes": true,
+    "zero_docs_edits": true,
+    "zero_secrets_copied_or_logged": true,
+    "all_numbers_queried_live_not_hardcoded": true
+  },
+  "task1_pre_bc176_backup": {
+    "backup_dir": "backups/bc176_before_hotel_room_bed_expansion/",
+    "manifest_path": "backups/bc176_before_hotel_room_bed_expansion/BACKUP_MANIFEST.json",
+    "git_head_full": "67119cb58d6b19cb730ea678b42d29f971b48c96",
+    "git_head_short": "67119cb",
+    "git_status_clean": false,
+    "sql_dump_file": "ql_datphongkhachsan_pre_bc176.sql",
+    "sql_dump_bytes": 5507967,
+    "sql_dump_sha256": "86c1453c862249309e53a2c12b7ca6608b52feb81edd92d5ab90d556866d03b4",
+    "sql_dump_create_table_count": 76,
+    "sql_dump_clean_header_and_completed_verified": true,
+    "sql_dump_icacls_readonly_locked": true,
+    "git_bundle_file": "bookingone_pre_bc176.bundle",
+    "git_bundle_bytes": 1100120220,
+    "git_bundle_sha256": "05e7581f9f5cb2ed822bf064fa93f4c89b87531ba716c478a0c05af6a30d14ec",
+    "total_backup_artifacts_hashed": 14,
+    "targeted_json_snapshots": {
+      "KHACHSAN": {
+        "file": "snapshot_KHACHSAN.json",
+        "rows": 207
+      },
+      "LOAI_PHONG": {
+        "file": "snapshot_LOAI_PHONG.json",
+        "rows": 557
+      },
+      "PHONG": {
+        "file": "snapshot_PHONG.json",
+        "rows": 0
+      },
+      "PHONG_TON": {
+        "file": "snapshot_PHONG_TON_summary.json",
+        "rows": 25724,
+        "mode": "summary_per_loai_phong_and_50_sample"
+      },
+      "GIA_PHONG": {
+        "file": "snapshot_GIA_PHONG_summary.json",
+        "rows": 2344,
+        "mode": "summary_per_loai_phong_and_50_sample"
+      },
+      "ANH_LOAI_PHONG": {
+        "file": "snapshot_ANH_LOAI_PHONG.json",
+        "rows": 919
+      },
+      "QUAN_TRI_BAN_QUYEN_ANH": {
+        "file": "snapshot_QUAN_TRI_BAN_QUYEN_ANH.json",
+        "rows": 1552
+      }
+    },
+    "metadata_and_config_copies": {
+      "image_licenses": "IMAGE_LICENSES.json",
+      "ai_models_inventory": "ai_models_inventory.json",
+      "database_migrations_inventory": "database_migrations_inventory.json",
+      "config_php_snapshot": "config.php",
+      "zero_secrets_copied_from_config_secrets": true
+    }
+  },
+  "task2_live_baseline_verification": {
+    "verified_at": "2026-12-07T10:21:59.316035+07:00",
+    "git_and_thesis_guard": {
+      "head_commit": "67119cb58d6b19cb730ea678b42d29f971b48c96",
+      "head_short": "67119cb",
+      "git_status_clean": true,
+      "docs_thesis_final_diff_count": 0,
+      "docs_thesis_final_clean": true
+    },
+    "mariadb_live": {
+      "host_port": "127.0.0.1:3306",
+      "schema": "ql_datphongkhachsan",
+      "server_version": "10.4.32-MariaDB-log",
+      "innodb_buffer_pool_size_bytes": 268435456,
+      "local_infile": 0,
+      "base_tables": 76,
+      "views": 3,
+      "foreign_keys": 98,
+      "distinct_indexes": 261,
+      "routines": 0,
+      "triggers": 2,
+      "events": 0,
+      "khachsan": {
+        "total": 207,
+        "public_visible_total": 129,
+        "public_active_sellable": 4,
+        "public_reference": 125,
+        "hidden_an_danh_muc_chinh_1": 67,
+        "hidden_active_sellable": 46,
+        "hidden_reference": 21,
+        "inactive": 6,
+        "pending": 5,
+        "all_sellable_with_future_stock": 50,
+        "est_coords_total": 21,
+        "est_coords_public": 21,
+        "verified_coords_public": 108,
+        "null_coords_total": 5,
+        "by_loai_hinh": [
+          {
+            "loai_hinh": "Khách sạn",
+            "public": 108,
+            "public_sellable": 3,
+            "public_reference": 105,
+            "hidden": 35,
+            "inactive_or_pending": 9,
+            "total": 152
+          },
+          {
+            "loai_hinh": "Resort",
+            "public": 20,
+            "public_sellable": 1,
+            "public_reference": 19,
+            "hidden": 20,
+            "inactive_or_pending": 1,
+            "total": 41
+          },
+          {
+            "loai_hinh": "Biệt thự",
+            "public": 1,
+            "public_sellable": 0,
+            "public_reference": 1,
+            "hidden": 5,
+            "inactive_or_pending": 0,
+            "total": 6
+          },
+          {
+            "loai_hinh": "Homestay",
+            "public": 0,
+            "public_sellable": 0,
+            "public_reference": 0,
+            "hidden": 7,
+            "inactive_or_pending": 0,
+            "total": 7
+          },
+          {
+            "loai_hinh": "Hostel",
+            "public": 0,
+            "public_sellable": 0,
+            "public_reference": 0,
+            "hidden": 0,
+            "inactive_or_pending": 1,
+            "total": 1
+          }
+        ],
+        "public_sellable_4_hotels": [
+          {
+            "id": 1,
+            "name": "Saigon Central Hotel",
+            "loai_hinh": "Khách sạn",
+            "room_types": 2
+          },
+          {
+            "id": 2,
+            "name": "Saigon Luxury Palace",
+            "loai_hinh": "Khách sạn",
+            "room_types": 1
+          },
+          {
+            "id": 3,
+            "name": "Hanoi Lake View Hotel",
+            "loai_hinh": "Khách sạn",
+            "room_types": 1
+          },
+          {
+            "id": 4,
+            "name": "Danang Beach Resort",
+            "loai_hinh": "Resort",
+            "room_types": 2
+          }
+        ]
+      },
+      "loai_phong": {
+        "total": 557,
+        "active_total": 557,
+        "public_total": 427,
+        "public_sellable_hotel_rooms": 6,
+        "public_reference_hotel_rooms": 421,
+        "hidden_hotel_rooms": 130,
+        "capacity_by_max_adults": [
+          {
+            "max_adults": 2,
+            "total": 495,
+            "public": 406,
+            "public_sellable": 4,
+            "all_active_sellable": 93
+          },
+          {
+            "max_adults": 3,
+            "total": 7,
+            "public": 7,
+            "public_sellable": 2,
+            "all_active_sellable": 2
+          },
+          {
+            "max_adults": 4,
+            "total": 51,
+            "public": 10,
+            "public_sellable": 0,
+            "all_active_sellable": 41
+          },
+          {
+            "max_adults": 6,
+            "total": 4,
+            "public": 4,
+            "public_sellable": 0,
+            "all_active_sellable": 0
+          }
+        ],
+        "baseline_bc176_gap_note": "Across all 4 public sellable hotels (6 room types), 0 room types fit 4+ adults in 1 room (0 Family/Quad/Suite), directly motivating BC176 hotel, room-type, and bed expansion."
+      },
+      "phong": {
+        "total_rows": 0
+      },
+      "phong_ton": {
+        "total_rows": 25724,
+        "past_rows": 2474,
+        "future_or_today_rows": 23250,
+        "min_date": "2026-05-11",
+        "max_date": "2027-12-06"
+      },
+      "gia_phong": {
+        "total_rows": 2344
+      },
+      "quan_tri_ban_quyen_anh": {
+        "total": 1552,
+        "commercial_verified_1": 0,
+        "commercial_verified_0": 1552,
+        "requires_attribution": 124,
+        "disk_files_under_assets_images": 1552,
+        "bc175_generated_placeholders": 18,
+        "anh_khachsan_rows": 538,
+        "anh_loai_phong_rows": 919
+      },
+      "email_log": {
+        "total": 56,
+        "by_status": [
+          {
+            "Trang_Thai": "sent",
+            "cnt": 44
+          },
+          {
+            "Trang_Thai": "skipped",
+            "cnt": 12
+          }
+        ],
+        "failed_count": 0
+      },
+      "commercial_revenue": {
+        "commercial_verified_revenue_vnd": 0,
+        "commercial_verified_paid_bookings_count": 0,
+        "total_datphong_rows_non_commercial": 138,
+        "verification_note": "0 rows with Moi_Truong_Du_Lieu='production' AND Trang_Thai_Xac_Minh_Du_Lieu='verified' AND Trang_Thai_Thanh_Toan='da_thanh_toan'."
+      }
+    },
+    "services_live": {
+      "apache_port_80": {
+        "health_php_status": 200,
+        "health_php_body": {
+          "status": "ok",
+          "db_ok": true,
+          "flask_ai_ok": true,
+          "scheduler_last_run": {
+            "release_expired_holds": "2026-12-07 10:18:02",
+            "rolling_calendar": "2026-12-07T02:15:02+07:00"
+          },
+          "app_tz": "Asia/Ho_Chi_Minh",
+          "timestamp": "2026-12-07T10:21:59+07:00"
+        },
+        "index_php_status": 200,
+        "tim_kiem_php_status": 200,
+        "goi_y_php_status": 200,
+        "security_headers_live": {
+          "x_frame_options": "SAMEORIGIN",
+          "x_content_type_options": "nosniff",
+          "csp_enforces_script_src_attr_none": true,
+          "csp_has_per_request_nonce": true
+        }
+      },
+      "waitress_port_5000": {
+        "api_health_status": 200,
+        "api_health_body": {
+          "authenticated": false,
+          "service": "BookingOne Hybrid Recommendation API",
+          "status": "healthy",
+          "version": "bc173"
+        }
+      }
+    },
+    "security_csp_and_tests_live": {
+      "strict_csp_routable_pages": "102/102",
+      "config_legacy_routes_array": "[]",
+      "sitewide_html_inline_on_attr_hits": 0,
+      "pytest_ai_live_run": {
+        "passed": 77,
+        "total": 77,
+        "failed": 0,
+        "duration_seconds": 43.93,
+        "exit_code": 0
+      }
+    },
+    "windows_scheduled_tasks_live": {
+      "total_tasks": 4,
+      "all_ready": true,
+      "all_last_task_result_zero": true,
+      "captured_at": "2026-12-07T10:20:15+07:00",
+      "tasks": [
+        {
+          "task_name": "BookingOne_DailyBackup",
+          "state": "Ready",
+          "schedule_cadence": "Daily at 03:00 (+07:00)",
+          "last_run_time": "2026-12-07T03:00:01+07:00",
+          "next_run_time": "2026-12-08T03:00:00+07:00",
+          "last_task_result": 0,
+          "missed_runs": 0
+        },
+        {
+          "task_name": "BookingOne_ExtendRollingCalendar",
+          "state": "Ready",
+          "schedule_cadence": "Daily at 02:15 (+07:00)",
+          "last_run_time": "2026-12-07T02:15:01+07:00",
+          "next_run_time": "2026-12-08T02:15:00+07:00",
+          "last_task_result": 0,
+          "missed_runs": 0
+        },
+        {
+          "task_name": "BookingOne_ProcessEmailQueue",
+          "state": "Ready",
+          "schedule_cadence": "Every 5 minutes",
+          "last_run_time": "2026-12-07T10:16:01+07:00",
+          "next_run_time": "2026-12-07T10:21:00+07:00",
+          "last_task_result": 0,
+          "missed_runs": 0
+        },
+        {
+          "task_name": "BookingOne_ReleaseExpiredHolds",
+          "state": "Ready",
+          "schedule_cadence": "Every 5 minutes",
+          "last_run_time": "2026-12-07T10:18:01+07:00",
+          "next_run_time": "2026-12-07T10:23:00+07:00",
+          "last_task_result": 0,
+          "missed_runs": 0
+        }
+      ]
+    },
+    "latest_aes256_gcm_backup_live": {
+      "backup_id": "automated_daily_20261207_030002",
+      "created_at": "2026-12-07T03:00:02+07:00",
+      "enc_rel_path": "backups/automated_daily/ql_datphongkhachsan_20261207_030002.sql.enc",
+      "enc_bytes": 5491608,
+      "enc_sha256": "4d8c4ab5ea1c7e20b9e41f41500934af379d6cbf008a79010ab0f542eaaf66ce",
+      "plaintext_sha256": "9e00e84f32bc65a749c8799b47d54147c9beb68047ef5f9ceaeaf6d7d66199ca",
+      "algorithm": "AES-256-GCM",
+      "key_id": "3b7036ba",
+      "gcm_tag_verified": true,
+      "roundtrip_decrypt_verified": true,
+      "bit_for_bit_match": true
+    },
+    "original_word_documents": [
+      {
+        "path": "D:\\Do_An_Tot_Nghiep\\4_DangXuanDuc.docx",
+        "filename": "4_DangXuanDuc.docx",
+        "exists": true,
+        "size_bytes": 4133187,
+        "mtime": "2026-08-04T15:22:33.839820+07:00",
+        "live_sha256": "6791a6c9c678cac388584c715e6408799bcebdc47bf418415e77c153123cdda5",
+        "wrm_recorded_sha256": "6791a6c9c678cac388584c715e6408799bcebdc47bf418415e77c153123cdda5",
+        "matches_wrm_bit_for_bit": true
+      },
+      {
+        "path": "D:\\Do_An_Tot_Nghiep\\4_DangXuanDuc.pdf",
+        "filename": "4_DangXuanDuc.pdf",
+        "exists": true,
+        "size_bytes": 184621,
+        "mtime": "2026-08-04T09:25:33.157158+07:00",
+        "live_sha256": "d8631ec36770aecdc7c9ad036c0d831c529452f7e78d86940549d7483b3bac40",
+        "wrm_recorded_sha256": "d8631ec36770aecdc7c9ad036c0d831c529452f7e78d86940549d7483b3bac40",
+        "matches_wrm_bit_for_bit": true
+      },
+      {
+        "path": "D:\\Do_An_Tot_Nghiep\\01_Chuc_Nang_He_Thong.docx",
+        "filename": "01_Chuc_Nang_He_Thong.docx",
+        "exists": true,
+        "size_bytes": 20449,
+        "mtime": "2026-05-14T14:12:49.681934+07:00",
+        "live_sha256": "ad0ab871ded819c127ab732c5a4562b5178fa66b51aca936a6c40bae74ce7e6c",
+        "wrm_recorded_sha256": "ad0ab871ded819c127ab732c5a4562b5178fa66b51aca936a6c40bae74ce7e6c",
+        "matches_wrm_bit_for_bit": true
+      },
+      {
+        "path": "D:\\Do_An_Tot_Nghiep\\Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+        "filename": "Nhom9_Xây dựng hệ thống booking và quản lý chuỗi khách sạn (1) - Copy.docx",
+        "exists": true,
+        "size_bytes": 17976376,
+        "mtime": "2026-05-14T21:36:52.694453+07:00",
+        "live_sha256": "84b04063490a210fe17c4b272c8aefe848376faae03d1c47c0ad768bb111aa40",
+        "wrm_recorded_sha256": "84b04063490a210fe17c4b272c8aefe848376faae03d1c47c0ad768bb111aa40",
+        "matches_wrm_bit_for_bit": true
+      }
+    ],
+    "project_control_matrices_live": {
+      "report_reading_manifest": {
+        "total_files_found": 284,
+        "total_files_read": 284,
+        "coverage_pct": 100.0,
+        "bc_range": [
+          1,
+          175
+        ],
+        "total_pdf_pages_read": 990,
+        "unreadable_files_count": 0
+      },
+      "word_requirements_master": {
+        "total_atomic_requirements": 145,
+        "bc175_reconciled_counts": {
+          "total": 145,
+          "status_breakdown": {
+            "PASS_E2E_VERIFIED": 102,
+            "FIXED_AND_RETESTED": 31,
+            "PARTIAL_IMPLEMENTATION": 4,
+            "IMPLEMENTED_NOT_VERIFIED": 0,
+            "NOT_IMPLEMENTED": 0,
+            "BLOCKED_EXTERNAL": 4,
+            "NEED_OWNER_DECISION": 4,
+            "FAIL": 0
+          },
+          "pass_and_retested_combined": 133,
+          "pass_and_retested_pct": 91.72,
+          "verification_tier_breakdown": {
+            "LIVE_E2E_VERIFIED": 123,
+            "BLOCKED_EXTERNAL": 4,
+            "INTERNAL_TEST_ROLLBACK": 7,
+            "PARTIAL_IMPLEMENTATION": 4,
+            "NEED_OWNER_DECISION": 4,
+            "CONTROLLED_NO_DEPOSIT_QA_BROWSER_E2E": 3
+          },
+          "master_equals_traceability_100pct": true,
+          "reconciled_at": "2026-12-07T00:00:38+07:00",
+          "reconciled_by": "bc175-qa-director"
+        },
+        "remaining_4_partial_ids": [
+          "WR-SRCH-006",
+          "WR-NFR-001",
+          "WR-NFR-002",
+          "WR-NFR-004"
+        ]
+      },
+      "project_progress_assessment": {
+        "current_software_pct": 97.06,
+        "groups_count": 22,
+        "bc175_ux_15_summary": {
+          "PASS": 13,
+          "PARTIAL": 2,
+          "FAIL": 0,
+          "before_mean": 5.35,
+          "after_mean": 9.51,
+          "delta": 4.16
+        },
+        "bc175_gates_42_counts": {
+          "PASS": 28,
+          "PARTIAL_IMPLEMENTATION": 7,
+          "BLOCKED_EXTERNAL": 7,
+          "NEED_OWNER_DECISION": 0,
+          "FAIL": 0
+        }
+      },
+      "full_page_route_inventory": {
+        "total_combined_core_php_files": 199,
+        "total_routable_web_pages_csp_strict": 102,
+        "total_flask_endpoints": 6
+      }
+    }
+  },
+  "task3_before_screenshots_summary": {
+    "directory": "evidence/bc176/01_before_screenshots/",
+    "manifest_path": "evidence/bc176/01_before_screenshots/BEFORE_SCREENSHOTS_MANIFEST.json",
+    "total_captured": 8,
+    "all_exact_viewport_match": true,
+    "visually_inspected_count": 8,
+    "viewports_captured": [
+      "1440x900 (6 shots)",
+      "768x1024 (1 shot)",
+      "390x844 (1 shot)"
+    ],
+    "files": [
+      {
+        "file": "01_before_search_4guests_1room_1440.png",
+        "viewport": "1440x900",
+        "bytes": 352765,
+        "sha256": "b327a04b64c71f2a2d805efd62a51450766075e5a7d2af1495195e54c4c27ad3"
+      },
+      {
+        "file": "02_before_search_4guests_2rooms_1440.png",
+        "viewport": "1440x900",
+        "bytes": 346552,
+        "sha256": "a184835a127cf39e241f6e4b978c269171e055cc5dafcbc4ba0f397cd9b4d3dc"
+      },
+      {
+        "file": "03_before_khach_san_1440.png",
+        "viewport": "1440x900",
+        "bytes": 355107,
+        "sha256": "28cada9c4c35ddb21b986315134ea9954da4bcf52402b1dd698326d7d69edeea"
+      },
+      {
+        "file": "04_before_chi_tiet_hotel1_1440.png",
+        "viewport": "1440x900",
+        "bytes": 267748,
+        "sha256": "df0932b39609633dbf220be4ecea559ffa071c2c18715f05a40b42113fef7af6"
+      },
+      {
+        "file": "05_before_ai_4guests_1440.png",
+        "viewport": "1440x900",
+        "bytes": 107227,
+        "sha256": "83cdcfedd29fb32795b13341199e4bc8809b7e71eb34a3542fb2d202d7010fdc"
+      },
+      {
+        "file": "06_before_ai_768.png",
+        "viewport": "768x1024",
+        "bytes": 135173,
+        "sha256": "b42f68c8c067a6aec3b2ea989ad7dca4c633dbbc495324fee0e755aee8b44bb5"
+      },
+      {
+        "file": "07_before_ai_390.png",
+        "viewport": "390x844",
+        "bytes": 83521,
+        "sha256": "8fda7d0ddf7c575263a7066ef8e5a2ef40b3abfd149b9bd0a9ccedc123a39f98"
+      },
+      {
+        "file": "08_before_map_1440.png",
+        "viewport": "1440x900",
+        "bytes": 434462,
+        "sha256": "61f2dddc25d784bed58543e904282e1e8ccf413e80c71ef76b32dd829f2cabf6"
+      }
+    ]
+  },
+  "task4_bc175_section_xxviii_reconciliation": {
+    "total_discrepancies_audited": 10,
+    "source_report_audited": "175_Autonomous_Swarm_Hoan_Thien_UI_UX_Chuyen_Nghiep_4_Cong_Chuan_Hoa_Hinh_Anh_Tim_Kiem_AI_Va_Nghiem_Thu_BookingOne.pdf (24 pages, 4,469,627 bytes, 2026-12-07T00:20:58+07:00)",
+    "discrepancies": [
+      {
+        "item_no": 1,
+        "discrepancy_id": "BC175-XXVIII-01",
+        "title": "20 BEFORE/AFTER pairs where some pairs only had AFTER screenshots",
+        "bc175_evidence_citation": "BC175 PDF Section IV (Pages 4-10): Pair 08 (Page 6: 'SAU: Lightbox WCAG' + 'SAU: Ghi nguồn CC (#140)') and Pair 19 (Page 10: 'SAU: Hạng TV 2×2' + 'SAU: Tab Ảnh trùng') contained AFTER+AFTER with 0 BEFORE shots; additionally Pair 15 (Page 8) paired BEFORE Hoàn tiền against AFTER Operator Dashboard Queue.",
+        "forensic_root_cause": "BC175 Wave 1 captured 36 BEFORE PNGs but lacked dedicated BEFORE captures for Lightbox/CC attribution, Member Tiers 2x2, Duplicate Image tab, and Operator Dashboard Queue; the PDF generator forced those into the '20 Cặp TRƯỚC vs SAU' section instead of placing them in a separate showcase section.",
+        "bc176_reconciliation_plan": "MANDATE strict 1:1 pairing in BC176 PDF: every BEFORE/AFTER pair MUST link a genuine pre-BC176 PNG from evidence/bc176/01_before_screenshots/ to a genuine post-BC176 PNG of the EXACT SAME route and EXACT SAME viewport. Any net-new BC176 screen (e.g., new room-bed config editor or landmark search showcase without a pre-existing equivalent) MUST go into a clearly separated 'New BC176 Feature Showcase' section, NEVER labeled BEFORE/AFTER.",
+        "target_wave": "Wave 1 (BEFORE set locked) + Wave 4 (BC176 PDF Generator)",
+        "wave1_status": "AUDITED_AND_BASELINE_LOCKED"
+      },
+      {
+        "item_no": 2,
+        "discrepancy_id": "BC175-XXVIII-02",
+        "title": "AI 390px BEFORE vs 768px AFTER mismatched viewport pair",
+        "bc175_evidence_citation": "BC175 PDF Page 7 Pair 10 ('Khóa ảnh 4:3 Thẻ AI trên Mobile/Tablet'): left image was TRƯỚC BC175 (390px) from evidence/bc175/01_before_screenshots/05b_cust_goi_y_ai_390.png while right image was SAU BC175 (768px Retest) from retest_01_ai_768.png.",
+        "forensic_root_cause": "evidence/bc175/01_before_screenshots/ only captured 1440px (05_cust_goi_y_ai_1440.png) and 390px (05b_cust_goi_y_ai_390.png) for goi-y-khach-san.php — NO 768px BEFORE capture existed, yet Wave 3B retest specifically fixed a 768px tablet aspect-ratio defect (DEF-BC175-W3-01).",
+        "bc176_reconciliation_plan": "CLOSED AT BASELINE IN WAVE 1: Captured ALL 3 deterministic BEFORE viewports for goi-y-khach-san.php using CDP exact viewport emulation: 05_before_ai_4guests_1440.png (1440x900), 06_before_ai_768.png (768x1024), and 07_before_ai_390.png (390x844), enabling exact 1440<->1440, 768<->768, and 390<->390 visual pairing in BC176.",
+        "target_wave": "Wave 1 (COMPLETED) + Wave 3/4 (1:1 AFTER matching)",
+        "wave1_status": "FIXED_IN_WAVE1_BEFORE_SET"
+      },
+      {
+        "item_no": 3,
+        "discrepancy_id": "BC175-XXVIII-03",
+        "title": "1,534 vs 1,552 image count discrepancy inside BC175 report",
+        "bc175_evidence_citation": "BC175 PDF Pages 1, 3, 9, 11, 13, 15, 17, 18, 19, 21, 23 reported 1,552 tracked images, while Page 20 still contained a stale BC174 phrase '0/1,534 commercially licensed'.",
+        "forensic_root_cause": "Exact verified delta: 1,534 pre-BC175 tracked image files + 18 newly authored 1200x900 4:3 BC175 placeholder images (to eliminate 13 cross-hotel public room SHA-256 duplicate groups and 2 zero-photo public hotels #344/#345) = 1,552 physical image files on disk == 1,552 rows in QUAN_TRI_BAN_QUYEN_ANH == 1,552 entries in IMAGE_LICENSES.json. One summary cell on Page 20 was copied from BC174 without updating 1,534 -> 1,552.",
+        "live_verified_numbers": {
+          "pre_bc175_images": 1534,
+          "bc175_generated_placeholders": 18,
+          "post_bc175_live_total": 1552,
+          "disk_assets_images_count": 1552,
+          "qtbq_rows": 1552,
+          "commercial_verified": 0
+        },
+        "bc176_reconciliation_plan": "Generate ALL BC176 PDF image metrics from a single authoritative post-Wave-3 JSON truth file (never hand-copied narrative strings) and explicitly show pre-BC176 (1,552) + BC176 net additions = post-BC176 total everywhere consistently.",
+        "target_wave": "Wave 1 (Reconciled) + Wave 2/4 (Single-Source JSON templating)",
+        "wave1_status": "RECONCILED_WITH_EXACT_DELTA"
+      },
+      {
+        "item_no": 4,
+        "discrepancy_id": "BC175-XXVIII-04",
+        "title": "3,009 DB image paths vs per-table reference counts",
+        "bc175_evidence_citation": "BC175 PDF Page 13 (UX-04) claimed 'all 3,009 DB image paths verified intact on disk with 0 broken', while Page 11 only enumerated ANH_KHACHSAN (538), ANH_LOAI_PHONG (919), TINH_THANH (23), CAM_NANG (4), NGUOIDUNG (2) = 1,486.",
+        "forensic_root_cause": "Live SQL forensic audit proves 3,009 is the EXACT sum of the 3 core catalog & copyright image path tables: ANH_KHACHSAN.Duong_Dan_Anh (538) + ANH_LOAI_PHONG.Duong_Dan_Anh (919) + QUAN_TRI_BAN_QUYEN_ANH.Duong_Dan_Anh (1,552) = 3,009! Note that KHACHSAN and LOAI_PHONG have NO direct image path column (normalized into ANH_KHACHSAN & ANH_LOAI_PHONG). Meanwhile auxiliary tables hold 32 additional non-hotel/room paths: TINH_THANH.Hinh_Anh (23) + CAM_NANG_DU_LICH.Anh_Dai_Dien (4) + NGUOIDUNG.Anh_Dai_Dien (5) = 32 (grand total across all 6 image-bearing tables = 3,041 path references).",
+        "live_verified_numbers": {
+          "ANH_KHACHSAN_Duong_Dan_Anh": 538,
+          "ANH_LOAI_PHONG_Duong_Dan_Anh": 919,
+          "QUAN_TRI_BAN_QUYEN_ANH_Duong_Dan_Anh": 1552,
+          "sum_3_core_tables_exact": 3009,
+          "auxiliary_TINH_THANH_Hinh_Anh": 23,
+          "auxiliary_CAM_NANG_DU_LICH_Anh_Dai_Dien": 4,
+          "auxiliary_NGUOIDUNG_Anh_Dai_Dien": 5,
+          "grand_total_all_6_tables": 3041,
+          "KHACHSAN_direct_image_cols": 0,
+          "LOAI_PHONG_direct_image_cols": 0
+        },
+        "bc176_reconciliation_plan": "In BC176 reports and audits, ALWAYS display the explicit table-by-table reference table separating (a) physical unique image files on disk, (b) QUAN_TRI_BAN_QUYEN_ANH registry rows, (c) catalog reference rows (ANH_KHACHSAN + ANH_LOAI_PHONG), and (d) auxiliary tables (TINH_THANH + CAM_NANG_DU_LICH + NGUOIDUNG) — never cite an unexplained sum.",
+        "target_wave": "Wave 1 (Forensically Reconciled) + Wave 4 (PDF Table Schema)",
+        "wave1_status": "RECONCILED_EXACT_TO_SINGLE_ROW"
+      },
+      {
+        "item_no": 5,
+        "discrepancy_id": "BC175-XXVIII-05",
+        "title": "Windows Scheduled Task LastRunTime older than BC175 PDF export timestamp",
+        "bc175_evidence_citation": "BC175 PDF was exported at 2026-12-07T00:20:58+07:00, while Page 12 printed LastRunTime values from Wave 3/4 probe at ~23:38 (ProcessEmailQueue 23:36:01, ReleaseExpiredHolds 23:38:01) and earlier daily triggers (DailyBackup 17:53:24, ExtendRollingCalendar 13:22:21).",
+        "forensic_root_cause": "Two honest factors: (1) runtime snapshot was gathered ~43 minutes before final PDF render while 5-minute tasks kept running afterward; (2) DailyBackup (03:00 daily) and ExtendRollingCalendar (02:15 daily) naturally run once per day rather than every 5 minutes. Live verification on 2026-12-07 confirms ALL 4/4 tasks ran automatically on schedule with LastTaskResult=0 (ExtendRollingCalendar 02:15:01, DailyBackup 03:00:01 creating ql_datphongkhachsan_20261207_030002.sql.enc, ProcessEmailQueue 10:16:01, ReleaseExpiredHolds 10:18:01).",
+        "live_verified_numbers": {
+          "snapshot_captured_at": "2026-12-07T10:20:15+07:00",
+          "tasks_ready_and_zero_exit": "4/4",
+          "BookingOne_DailyBackup_last_run": "2026-12-07T03:00:01+07:00",
+          "BookingOne_ExtendRollingCalendar_last_run": "2026-12-07T02:15:01+07:00",
+          "BookingOne_ProcessEmailQueue_last_run": "2026-12-07T10:16:01+07:00",
+          "BookingOne_ReleaseExpiredHolds_last_run": "2026-12-07T10:18:01+07:00"
+        },
+        "bc176_reconciliation_plan": "In BC176 Wave 4, capture Get-ScheduledTaskInfo right before final PDF export AND display CaptureTimestamp alongside each task's exact ScheduleCadence (Daily 02:15 / Daily 03:00 / Every 5 min) so any gap between LastRunTime and PDF export is 100% transparent.",
+        "target_wave": "Wave 1 (Live Verified) + Wave 4 (Fresh Pre-Export Capture)",
+        "wave1_status": "LIVE_VERIFIED_4_OF_4_FRESH"
+      },
+      {
+        "item_no": 6,
+        "discrepancy_id": "BC175-XXVIII-06",
+        "title": "UX-01..UX-15 code/title consistency across reports",
+        "bc175_evidence_citation": "BC175 authoritative UX_ACCEPTANCE_MATRIX_BC175.json defined canonical UX-01..UX-15 (13 PASS, 2 PARTIAL [UX-07, UX-12], 0 FAIL; mean 5.35 -> 9.51/10), whereas earlier draft prompts used slightly different phrasing for some UX criterion titles.",
+        "forensic_root_cause": "UX-01..UX-15 titles were refined during BC175 Wave 3 QA Director consolidation without locking an immutable canonical ID-to-title registry ahead of time.",
+        "canonical_ux_01_to_15_registry": [
+          {
+            "id": "UX-01",
+            "canonical_name": "Design System & Visual Consistency",
+            "bc175_before": 5.5,
+            "bc175_after": 9.6,
+            "bc175_status": "PASS"
+          },
+          {
+            "id": "UX-02",
+            "canonical_name": "Brand & Copy Hygiene",
+            "bc175_before": 4.5,
+            "bc175_after": 9.6,
+            "bc175_status": "PASS"
+          },
+          {
+            "id": "UX-03",
+            "canonical_name": "Category & Taxonomy Integrity",
+            "bc175_before": 4.0,
+            "bc175_after": 9.7,
+            "bc175_status": "PASS"
+          },
+          {
+            "id": "UX-04",
+            "canonical_name": "Search & Filter Ergonomics",
+            "bc175_before": 4.8,
+            "bc175_after": 9.6,
+            "bc175_status": "PASS"
+          },
+          {
+            "id": "UX-05",
+            "canonical_name": "Card & Image 4:3 Consistency",
+            "bc175_before": 4.2,
+            "bc175_after": 9.4,
+            "bc175_status": "PASS"
+          },
+          {
+            "id": "UX-06",
+            "canonical_name": "Detail & Lightbox Experience",
+            "bc175_before": 6.0,
+            "bc175_after": 9.6,
+            "bc175_status": "PASS"
+          },
+          {
+            "id": "UX-07",
+            "canonical_name": "Map & Geo Honesty",
+            "bc175_before": 6.2,
+            "bc175_after": 8.8,
+            "bc175_status": "PARTIAL"
+          },
+          {
+            "id": "UX-08",
+            "canonical_name": "Checkout & Post-Booking Clarity",
+            "bc175_before": 6.8,
+            "bc175_after": 9.5,
+            "bc175_status": "PASS"
+          },
+          {
+            "id": "UX-09",
+            "canonical_name": "Account & Utility Consistency",
+            "bc175_before": 6.4,
+            "bc175_after": 9.5,
+            "bc175_status": "PASS"
+          },
+          {
+            "id": "UX-10",
+            "canonical_name": "Responsive 7-Viewport & 200% Zoom",
+            "bc175_before": 6.0,
+            "bc175_after": 9.6,
+            "bc175_status": "PASS"
+          },
+          {
+            "id": "UX-11",
+            "canonical_name": "6-Step OTA AI Assistant",
+            "bc175_before": 3.5,
+            "bc175_after": 9.7,
+            "bc175_status": "PASS"
+          },
+          {
+            "id": "UX-12",
+            "canonical_name": "WCAG 2.2 AA Tested Criteria",
+            "bc175_before": 5.0,
+            "bc175_after": 9.2,
+            "bc175_status": "PARTIAL"
+          },
+          {
+            "id": "UX-13",
+            "canonical_name": "Hotel Admin Calm Daily-Ops UX",
+            "bc175_before": 5.8,
+            "bc175_after": 9.6,
+            "bc175_status": "PASS"
+          },
+          {
+            "id": "UX-14",
+            "canonical_name": "Operator Priority-Queue UX",
+            "bc175_before": 6.2,
+            "bc175_after": 9.6,
+            "bc175_status": "PASS"
+          },
+          {
+            "id": "UX-15",
+            "canonical_name": "Admin Tổng Executive/Charts/Governance UX",
+            "bc175_before": 5.4,
+            "bc175_after": 9.7,
+            "bc175_status": "PASS"
+          }
+        ],
+        "bc176_reconciliation_plan": "LOCK canonical UX-01..UX-15 IDs and titles identically to UX_ACCEPTANCE_MATRIX_BC175.json across ALL BC176 Wave 3 QA reports, project_control matrices, and the BC176 PDF. Any new BC176-specific criteria (e.g., Bed/Room Expansion & AI Multi-Room Combo) MUST be added as separate BC176 rubrics (e.g., AI-EVAL-01..17 / EXP-01..N) rather than renaming UX-01..UX-15.",
+        "target_wave": "Wave 1 (Registry Locked) + Wave 3/4 (Mandatory Reuse)",
+        "wave1_status": "CANONICAL_REGISTRY_LOCKED"
+      },
+      {
+        "item_no": 7,
+        "discrepancy_id": "BC175-XXVIII-07",
+        "title": "UI progress scores before & after BC175 both reported as 99% (SG-01 / SG-02 / SG-10)",
+        "bc175_evidence_citation": "PROJECT_PROGRESS_ASSESSMENT.json & BC175 PDF Page 21: SG-01 Customer UX/UI (6.0%) = 99% -> 99%, SG-02 Admin 3 Portals UI (5.0%) = 99% -> 99%, SG-10 Map & Geo (5.0%) = 98% -> 98%; overall software score moved only 97.01% -> 97.06% (+0.05% solely from SG-11 97% -> 98%), while UX-01..UX-15 jumped 5.35 -> 9.51/10 (+4.16).",
+        "forensic_root_cause": "In BC173, SG-01 and SG-02 had already been scored at 99% — the hard anti-inflation ceiling (nothing may be 100% before third-party WCAG/pentest certification & commercial go-live). Consequently, when BC175 executed a massive UI/UX overhaul, SG-01/SG-02 had 0% headroom remaining under the 99% cap, creating the optical contradiction of '99% -> 99%' alongside a +4.16/10 qualitative UX jump.",
+        "live_verified_numbers": {
+          "SG_01_weight_pct": 6.0,
+          "SG_01_bc173_bc174_bc175": [
+            99,
+            99,
+            99
+          ],
+          "SG_02_weight_pct": 5.0,
+          "SG_02_bc173_bc174_bc175": [
+            99,
+            99,
+            99
+          ],
+          "SG_10_weight_pct": 5.0,
+          "SG_10_bc173_bc174_bc175": [
+            97,
+            98,
+            98
+          ],
+          "SG_11_weight_pct": 5.0,
+          "SG_11_bc173_bc174_bc175": [
+            96,
+            97,
+            98
+          ],
+          "overall_bc174_to_bc175_pct": [
+            97.01,
+            97.06
+          ]
+        },
+        "bc176_reconciliation_plan": "Preserve the fixed 22-group SG-01..SG-22 anti-inflation ceiling honestly (never inflating capped groups to 100%!) AND explicitly explain the 99% ceiling rule in the report, while measuring BC176 functional/AI/catalog progress through orthogonal, un-capped objective metrics: (a) Catalog & Room-Type Depth (sellable hotels, Family/Quad/Twin/Double room types, structured bed rows), (b) Independent 17-Scenario AI Benchmark (0% constraint violation, Precision@K, NDCG@K), (c) UX-01..UX-15 (/10), and (d) Word 145 & 42-Gate completion.",
+        "target_wave": "Wave 1 (Audited) + Wave 3/4 (Honest Dual-Track Reporting)",
+        "wave1_status": "AUDITED_WITH_HONEST_RUBRIC_RULE"
+      },
+      {
+        "item_no": 8,
+        "discrepancy_id": "BC175-XXVIII-08",
+        "title": "GATE 07-09 (Hotel Admin, Operator, Admin Tổng E2E) relied mostly on page-access/visual evidence in BC175",
+        "bc175_evidence_citation": "evidence/bc175/09_roleplay_qa/qa_director_bc175_42_gates.json & BC175 PDF Page 17: GATE 07 (15/15 sidebar HTTP 200, charts, 768px layout, RBAC 403, logout), GATE 08 (13/13 sidebar HTTP 200, queue cards, icons, RBAC 403, logout), GATE 09 (27/27 sidebar HTTP 200, KPI cards, charts, HTTP 422 guard, CSP).",
+        "forensic_root_cause": "BC175 was primarily a UI/UX refinement sprint, so the reopened GATE 07-09 verification focused heavily on route rendering (HTTP 200), layout/chart inspection, RBAC 403, and logout, rather than exercising full write-path transactional CRUD & approval lifecycles across all 3 portals.",
+        "bc176_reconciliation_plan": "MANDATE genuine live E2E transactional verification in BC176 Wave 3 for GATE 07, GATE 08, and GATE 09 (with full DB/state cleanup afterward): e.g., (GATE 07 Hotel Admin) create/edit room-type bed configuration & update PHONG_TON/GIA_PHONG and verify live propagation to customer search & AI; (GATE 08 Operator) process real moderation/support/date-change workflow transition in browser; (GATE 09 Admin Tổng) verify catalog/bed governance, image copyright HTTP 422 hard block + valid approval flow, and system monitor.",
+        "target_wave": "Wave 3 (Independent 5-AI QA Roleplay E2E)",
+        "wave1_status": "MANDATED_FOR_WAVE3_E2E"
+      },
+      {
+        "item_no": 9,
+        "discrepancy_id": "BC175-XXVIII-09",
+        "title": "Two remaining non-blocking P3 cosmetic observations from BC175 (OBS-BC175-DIR-01 & OBS-BC175-DIR-02)",
+        "bc175_evidence_citation": "BC175 PDF Pages 3, 12, 13, 14, 16, 17 & UX_ACCEPTANCE_MATRIX_BC175.json (UX-01, UX-02, UX-08, UX-12, UX-13).",
+        "forensic_root_cause": "Both observations were honestly documented at the end of BC175 Wave 3B rather than swept under the rug: (1) OBS-BC175-DIR-01: booking_khach_san/assets/css/style.css:1315 (.bf-field .req { color: #ef4444; }) renders 3 '*' required asterisks on dat-phong.php (lines 722, 728, 734) at 3.76:1 contrast on white (<4.5:1 WCAG AA; same #ef4444 also at style.css:1519 .auth-field .req and style.css:2127 .review-label .req); (2) OBS-BC175-DIR-02: immutable historical audit rows in LICH_SU_TON_PHONG (e.g., Ma_Lich_Su_Ton >= 10108 containing 'LOAI_PHONG.So_Luong_Phong' / 'So_Luong_Phong=5') are rendered verbatim in admin/ton-phong/index.php without a human-readable display formatter.",
+        "exact_code_locations": {
+          "OBS_BC175_DIR_01": [
+            "booking_khach_san/assets/css/style.css:1315 (.bf-field .req -> #b91c1c, 6.47:1 WCAG AA)",
+            "booking_khach_san/assets/css/style.css:1519 (.auth-field .req -> #b91c1c, 6.47:1 WCAG AA)",
+            "booking_khach_san/assets/css/style.css:2127 (.review-label .req -> #b91c1c, 6.47:1 WCAG AA)",
+            "booking_khach_san/dat-phong.php:722,728,734 (3 <span class='req'>*</span>)"
+          ],
+          "OBS_BC175_DIR_02": [
+            "booking_khach_san/admin/ton-phong/index.php (display formatting of historical LICH_SU_TON_PHONG.Ghi_Chu rows without mutating immutable DB audit history)"
+          ]
+        },
+        "bc176_reconciliation_plan": "LOGGED FOR WAVE 2 CLOSURE + WAVE 3 RETEST: (1) Update .bf-field .req, .auth-field .req, and .review-label .req in style.css from #ef4444 (3.76:1) to #b91c1c (6.47:1) and verify WCAG AA >=4.5:1 in Chrome on dat-phong.php; (2) Add a clean Vietnamese presentation formatter in admin/ton-phong/index.php so historical LICH_SU_TON_PHONG log notes display cleanly without altering immutable DB records.",
+        "target_wave": "Wave 2 (Code Closure) + Wave 3 (Live Chrome Verification)",
+        "wave1_status": "LOGGED_WITH_EXACT_LOCATIONS_FOR_WAVE2"
+      },
+      {
+        "item_no": 10,
+        "discrepancy_id": "BC175-XXVIII-10",
+        "title": "GATE 04 (Word Requirements Evidence Verification) relied on historical BC174 evidence in BC175",
+        "bc175_evidence_citation": "evidence/bc175/09_roleplay_qa/qa_director_bc175_42_gates.json: GATE 04 had 'reopened_in_bc175': false and cited '95 BC174 Chrome PNGs, 64/64 pytest, 198/198 php -l' and 'evidence/bc174/09_runtime_and_sql/sql_and_perf_reconciliation_bc174.json'.",
+        "forensic_root_cause": "Because BC175 did not change the 133/145 Word status totals (remaining 4 PARTIAL unchanged), QA Director left GATE 04 closed with BC174's evidence pointers instead of refreshing GATE 04 with BC175's live test counts (77/77 pytest, 199/199 core php -l, 155 Chrome PNGs) and re-verifying impacted Word requirements.",
+        "bc176_reconciliation_plan": "FLAGGED FOR MANDATORY REOPEN & FRESH LIVE E2E RE-VERIFICATION IN BC176 WAVE 3: Reopen GATE 04 in BC176 Wave 3, re-verify all BC176-impacted Word requirements (especially search, occupancy, room/bed filters, multi-room AI combo, landmark map, and any closed items among the 4 PARTIAL: WR-SRCH-006, WR-NFR-001, WR-NFR-002, WR-NFR-004) with fresh BC176 Chrome/CLI/SQL/pytest evidence, and refresh 100% MASTER == TRACEABILITY sync.",
+        "target_wave": "Wave 3 (Mandatory Fresh GATE 04 Reopen & Live E2E)",
+        "wave1_status": "FLAGGED_FOR_WAVE3_FRESH_E2E"
+      }
+    ]
+  }
+}

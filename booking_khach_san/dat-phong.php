@@ -138,10 +138,10 @@ $bookableServices = empty($errors)
     ? getBookableServicesForRooms($db, $hotelId, $roomItems, $guests + $children, $checkout)
     : ['selectable' => [], 'included' => [], 'unavailable_for_dates' => []];
 
-// [AI-OPTIN-P1-01] Tách bạch dịch vụ gợi ý AI thụ động (ai_svc[] / ai_suggested[]) khỏi dịch vụ khách CHỦ ĐỘNG XÁC NHẬN CHỌN (ai_svc_confirmed=1 / svc_optin=1 / user_svc[]).
-// TUYỆT ĐỐI KHÔNG tự tick sẵn dịch vụ trả phí nếu khách hàng chưa chủ động tick xác nhận trước đó!
+// [AI-OPTIN-P1-01] Tách bạch dịch vụ gợi ý thụ động (ai_svc[] / ai_suggested[] / services[]) khỏi dịch vụ khách CHỦ ĐỘNG XÁC NHẬN CHỌN (ai_svc_confirmed=1 / svc_optin=1 / user_svc[]).
+// TUYỆT ĐỐI KHÔNG tự tick sẵn dịch vụ trả phí hoặc giường phụ nếu khách hàng chưa chủ động tích chọn!
 $aiSuggestedIds = [];
-foreach (['ai_svc', 'ai_suggested'] as $sugKey) {
+foreach (['ai_svc', 'ai_suggested', 'services'] as $sugKey) {
     if (isset($_GET[$sugKey])) {
         $rawList = is_array($_GET[$sugKey]) ? $_GET[$sugKey] : explode(',', (string)$_GET[$sugKey]);
         foreach ($rawList as $rawSid) {
@@ -532,14 +532,30 @@ include 'includes/navbar.php';
 <?php if (!empty($errors)): ?>
 <!-- Lỗi validate -->
 <div class="booking-error-card">
-    <i class="fa-solid fa-circle-exclamation"></i>
+    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
     <div>
         <h3>Thông tin đặt phòng không hợp lệ</h3>
         <ul><?php foreach ($errors as $err): ?><li><?= e($err) ?></li><?php endforeach; ?></ul>
     </div>
-    <a href="<?= BASE_URL ?>khach-san.php" class="btn btn-primary">
-        <i class="fa-solid fa-arrow-left"></i> Quay lại danh sách
-    </a>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <?php if ($hotelId > 0):
+            $errBackHotelUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array_filter([
+                'id'       => $hotelId,
+                'checkin'  => $checkin,
+                'checkout' => $checkout,
+                'adults'   => $guests,
+                'guests'   => $guests,
+                'children' => $children > 0 ? $children : '',
+            ], static fn($v) => $v !== '')) . '#rooms';
+        ?>
+        <a href="<?= e($errBackHotelUrl) ?>" class="btn btn-primary">
+            <i class="fa-solid fa-door-open" aria-hidden="true"></i> Chọn lại phòng tại khách sạn
+        </a>
+        <?php endif; ?>
+        <a href="<?= BASE_URL ?>khach-san.php" class="btn <?= $hotelId > 0 ? 'btn-outline' : 'btn-primary' ?>">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại danh sách
+        </a>
+    </div>
 </div>
 <?php else: ?>
 
@@ -550,6 +566,7 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
     'id'       => $hotelId,
     'checkin'  => $checkin,
     'checkout' => $checkout,
+    'adults'   => $guests,
     'guests'   => $guests,
     'children' => $children > 0 ? $children : '',
     'rooms'    => $rooms,
@@ -595,6 +612,7 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
 <?php endforeach; ?>
 <input type="hidden" name="checkin"        value="<?= e($checkin) ?>">
 <input type="hidden" name="checkout"       value="<?= e($checkout) ?>">
+<input type="hidden" name="adults"         value="<?= $guests ?>">
 <input type="hidden" name="guests"         value="<?= $guests ?>">
 <input type="hidden" name="children"       value="<?= $children ?>">
 <input type="hidden" name="rooms"          value="<?= $rooms ?>">
@@ -647,31 +665,130 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
             </div>
             <div style="display:flex;flex-direction:column;gap:12px">
                 <?php foreach ($roomLines as $rLine):
-                    $rlRoomRow = $rLine['room_row'] ?? [];
+                    $rlRoomRow      = $rLine['room_row'] ?? [];
+                    $rlRid          = (int)$rLine['ma_loai_phong'];
+                    $rlQty          = (int)$rLine['so_luong_phong'];
+                    $rlBedSummary   = trim((string)($rLine['bed_summary_vi'] ?? $rLine['loai_giuong'] ?? ''));
+                    $rlBedZones     = trim((string)($rLine['bed_zones_vi'] ?? ''));
+                    $rlBedGroups    = is_array($rLine['bed_groups'] ?? null) ? $rLine['bed_groups'] : [];
+                    $rlIsFlexBed    = !empty($rLine['cau_hinh_giuong_linh_hoat']) && count($rlBedGroups) >= 2;
+                    $rlAllowExtra   = !empty($rLine['cho_phep_giuong_phu']);
+                    $rlExtraFee     = ($rLine['phi_giuong_phu'] !== null && (float)$rLine['phi_giuong_phu'] > 0) ? (float)$rLine['phi_giuong_phu'] : 0.0;
+                    $rlMaxA         = (int)$rLine['max_adults_per_room'];
+                    $rlMaxC         = (int)$rLine['max_children_per_room'];
+                    $rlMaxTotal     = (int)($rLine['max_total_per_room'] ?? ($rlMaxA + $rlMaxC));
+                    $rlChildPolicy  = trim((string)($rLine['chinh_sach_tuoi_tre_em'] ?? ''));
+                    $rlHangChuan    = trim((string)($rLine['hang_phong_chuan'] ?? ''));
+                    $rlCapLabel     = 'Tối đa ' . $rlMaxA . ' người lớn'
+                        . ($rlMaxC > 0 ? (', ' . $rlMaxC . ' trẻ em') : '')
+                        . ($rlMaxTotal > 0 ? (' · tổng tối đa ' . $rlMaxTotal . ' khách/phòng') : '/phòng');
                 ?>
-                <div class="booking-room-info" style="<?= $isMultiRoomType ? 'padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc' : '' ?>">
+                <div class="booking-room-info" style="<?= $isMultiRoomType ? 'padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc' : '' ?>">
                     <img src="<?= imageUrlPhong($rLine['anh_phong'] ?? null, (string)$rLine['ten_loai_phong'], '') ?>"
                          alt="<?= e((string)$rLine['ten_loai_phong']) ?>" class="booking-room-img">
-                    <div class="booking-room-detail" style="flex:1">
+                    <div class="booking-room-detail" style="flex:1;min-width:0">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                            <h3 style="margin:0"><?= e((string)$rLine['ten_loai_phong']) ?></h3>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                                <h3 style="margin:0"><?= e((string)$rLine['ten_loai_phong']) ?></h3>
+                                <?php if ($rlHangChuan !== ''): ?>
+                                <span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;font-size:11px;font-weight:700"><?= e($rlHangChuan) ?></span>
+                                <?php endif; ?>
+                            </div>
                             <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:12px;font-weight:800">
-                                ×<?= (int)$rLine['so_luong_phong'] ?> phòng
+                                ×<?= $rlQty ?> phòng
                             </span>
                         </div>
                         <div class="booking-room-features" style="margin-top:6px">
-                            <?php if (!empty($rLine['loai_giuong'])): ?>
-                            <span><i class="fa-solid fa-bed"></i> <?= e((string)$rLine['loai_giuong']) ?></span>
+                            <?php if ($rlBedSummary !== ''): ?>
+                            <span class="bo-bed-pill"><i class="fa-solid fa-bed" aria-hidden="true"></i> <?= e($rlBedSummary) ?></span>
                             <?php endif; ?>
                             <?php if (!empty($rLine['dien_tich_m2'])): ?>
-                            <span><i class="fa-solid fa-expand"></i> <?= (int)$rLine['dien_tich_m2'] ?>m²</span>
+                            <span><i class="fa-solid fa-expand" aria-hidden="true"></i> <?= (int)$rLine['dien_tich_m2'] ?>m²</span>
                             <?php endif; ?>
-                            <span><i class="fa-solid fa-user"></i> Tối đa <?= (int)$rLine['max_adults_per_room'] ?> NL<?= (int)$rLine['max_children_per_room'] > 0 ? (', ' . (int)$rLine['max_children_per_room'] . ' TE') : '' ?> / phòng</span>
-                            <span><i class="fa-solid fa-users"></i> Phân bổ: <?= (int)$rLine['so_nguoi_lon'] ?> NL<?= (int)$rLine['so_tre_em'] > 0 ? (', ' . (int)$rLine['so_tre_em'] . ' TE') : '' ?></span>
+                            <span><i class="fa-solid fa-user" aria-hidden="true"></i> <?= e($rlCapLabel) ?></span>
+                            <span><i class="fa-solid fa-users" aria-hidden="true"></i> Phân bổ: <?= (int)$rLine['so_nguoi_lon'] ?> người lớn<?= (int)$rLine['so_tre_em'] > 0 ? (', ' . (int)$rLine['so_tre_em'] . ' trẻ em') : '' ?></span>
                         </div>
+                        <?php if ($rlBedZones !== ''): ?>
+                        <div style="margin-top:4px;font-size:12px;color:#334155;line-height:1.45">
+                            <i class="fa-solid fa-layer-group" style="color:var(--bo-primary,#0064D2);font-size:11px" aria-hidden="true"></i>
+                            <strong>Bố trí phòng ngủ:</strong> <?= e($rlBedZones) ?>
+                        </div>
+                        <?php endif; ?>
+                        <?php if ($rlChildPolicy !== ''): ?>
+                        <div style="margin-top:4px;font-size:11.8px;color:#475569;line-height:1.45">
+                            <i class="fa-solid fa-circle-info" style="color:#0284c7;font-size:11px" aria-hidden="true"></i> <?= e($rlChildPolicy) ?>
+                        </div>
+                        <?php endif; ?>
+
+                        <?php if ($rlIsFlexBed): ?>
+                        <div class="bo-bed-pref-box" style="margin-top:8px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                            <label for="bed_pref_<?= $rlRid ?>" style="font-size:12.5px;font-weight:700;color:#0f172a;margin:0;display:inline-flex;align-items:center;gap:6px">
+                                <i class="fa-solid fa-sliders" style="color:var(--bo-primary,#0064D2)" aria-hidden="true"></i> Chọn cấu hình giường ưu tiên (miễn phí):
+                            </label>
+                            <select id="bed_pref_<?= $rlRid ?>" name="bed_pref[<?= $rlRid ?>]" style="padding:5px 10px;border:1.5px solid #cbd5e1;border-radius:7px;font-size:12.5px;color:#0f172a;background:#fff">
+                                <?php foreach ($rlBedGroups as $gIdx => $gInfo): ?>
+                                <option value="<?= (int)$gIdx ?>"><?= e((string)($gInfo['label'] ?? ('Lựa chọn ' . $gIdx))) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <?php endif; ?>
+
+                        <?php if ($rlAllowExtra): ?>
+                        <div class="bo-extra-bed-box" style="margin-top:8px;padding:9px 11px;border:1px dashed #93c5fd;border-radius:9px;background:#f8fbff;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                            <label for="extra_bed_cb_<?= $rlRid ?>" style="display:flex;align-items:flex-start;gap:9px;flex:1;min-width:200px;cursor:pointer;margin:0">
+                                <input type="checkbox"
+                                       id="extra_bed_cb_<?= $rlRid ?>"
+                                       class="bo-extra-bed-cb"
+                                       name="extra_bed[<?= $rlRid ?>]"
+                                       value="1"
+                                       data-rid="<?= $rlRid ?>"
+                                       data-fee-night="<?= $rlExtraFee ?>"
+                                       data-nights="<?= $soNgay ?>"
+                                       data-max-qty="<?= $rlQty ?>"
+                                       style="margin-top:3px;width:16px;height:16px;accent-color:#0064D2;flex-shrink:0">
+                                <span>
+                                    <strong style="font-size:13px;color:#0f172a">
+                                        Thêm giường phụ
+                                        <?php if ($rlExtraFee > 0): ?>
+                                        <span class="bo-tabular" style="color:var(--bo-primary,#0064D2)">(+<?= formatPrice($rlExtraFee) ?>/đêm)</span>
+                                        <?php else: ?>
+                                        <span style="color:#475569;font-weight:600">(Phí xác nhận tại khách sạn)</span>
+                                        <?php endif; ?>
+                                    </strong>
+                                    <span style="display:block;font-size:11.8px;color:#475569;margin-top:2px">
+                                        <?php if ($rlExtraFee > 0): ?>
+                                        Tùy chọn không bắt buộc · Chỉ cộng vào tổng tiền khi bạn tích chọn (tối đa <?= $rlQty ?> giường phụ cho <?= $rlQty ?> phòng).
+                                        <?php else: ?>
+                                        Tùy chọn gửi yêu cầu kê thêm giường phụ khi nhận phòng (0 ₫ thanh toán trực tuyến).
+                                        <?php endif; ?>
+                                    </span>
+                                </span>
+                            </label>
+                            <div style="display:flex;align-items:center;gap:8px">
+                                <?php if ($rlQty > 1): ?>
+                                <div style="display:flex;align-items:center;gap:4px">
+                                    <label for="extra_bed_qty_<?= $rlRid ?>" style="font-size:12px;color:#475569;margin:0">SL:</label>
+                                    <input type="number"
+                                           id="extra_bed_qty_<?= $rlRid ?>"
+                                           class="bo-extra-bed-qty"
+                                           name="extra_bed_qty[<?= $rlRid ?>]"
+                                           value="1" min="1" max="<?= $rlQty ?>"
+                                           data-rid="<?= $rlRid ?>"
+                                           disabled
+                                           aria-label="Số giường phụ cho <?= e((string)$rLine['ten_loai_phong']) ?>"
+                                           style="width:54px;padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:6px;font-size:12.5px;text-align:center">
+                                </div>
+                                <?php endif; ?>
+                                <div class="bo-tabular" id="extra_bed_sub_<?= $rlRid ?>" style="min-width:86px;text-align:right;font-size:12.5px;font-weight:700;color:#475569">
+                                    0 ₫
+                                </div>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+
                         <?php if ($isMultiRoomType && !empty($rLine['price_ok'])): ?>
-                        <div style="margin-top:6px;font-size:12.5px;color:#0f172a;font-weight:700">
-                            Tạm tính hạng phòng này (<?= $soNgay ?> đêm × <?= (int)$rLine['so_luong_phong'] ?> phòng): <span style="color:var(--bo-cta-text,#C2410C)"><?= formatPrice((float)$rLine['thanh_tien']) ?></span>
+                        <div style="margin-top:7px;font-size:12.5px;color:#0f172a;font-weight:700">
+                            Tạm tính hạng phòng này (<?= $soNgay ?> đêm × <?= $rlQty ?> phòng): <span class="bo-tabular" style="color:var(--bo-cta-text,#C2410C)"><?= formatPrice((float)$rLine['thanh_tien']) ?></span>
                         </div>
                         <?php endif; ?>
                     </div>
@@ -915,7 +1032,7 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
                             </div>
                             <?php if ($isAiSuggested && $aiReasonText !== ''): ?>
                             <div class="ai-svc-rationale" style="font-size:11.8px;color:var(--bo-primary,#0064D2);margin-top:3px;font-weight:500">
-                                <i class="fa-solid fa-sparkles" aria-hidden="true"></i> <?= e($aiReasonText) ?>
+                                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> <?= e($aiReasonText) ?>
                             </div>
                             <?php endif; ?>
                             <div style="font-size:12px;color:#475569;margin-top:2px">
@@ -1157,6 +1274,10 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
                     <span>Tiền phòng (<?= $soNgay ?> đêm × <?= $rooms ?> phòng)</span>
                     <span><?= formatPrice($tienPhong) ?></span>
                 </div>
+                <div class="bs-price-row" id="bsExtraBedRow" style="display:none">
+                    <span>Giường phụ (<span id="bsExtraBedCount">0</span> giường × <?= $soNgay ?> đêm)</span>
+                    <span id="bsExtraBedAmt">0 ₫</span>
+                </div>
                 <div class="bs-price-row" id="bsServiceRow">
                     <span>Dịch vụ đi kèm</span>
                     <span id="bsServiceAmt"><?= formatPrice($initialSvcSubtotal) ?></span>
@@ -1186,7 +1307,7 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
                 </label>
                 <?php if ($autoCampaignPromo !== null): ?>
                 <div id="autoCampaignBanner" style="margin-bottom:7px;padding:6px 8px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:11.5px;color:#065f46;line-height:1.4">
-                    <i class="fa-solid fa-sparkles"></i>
+                    <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
                     <strong>Tự động áp dụng:</strong> <?= e((string)$autoCampaignPromo['label']) ?> (-<?= formatPrice($initialAutoCampaignDiscount) ?>).
                     <span style="display:block;color:#047857;font-size:11px">Nếu bạn nhập mã thủ công, hệ thống sẽ ưu tiên mã thủ công (không cộng dồn).</span>
                 </div>
@@ -1330,7 +1451,7 @@ $ckBackDetailUrl = BASE_URL . 'chi-tiet-khach-san.php?' . http_build_query(array
 </div><!-- /.booking-container -->
 </main><!-- /.booking-page -->
 
-<script nonce="<?= htmlspecialchars(boCspNonce(), ENT_QUOTES, 'UTF-8') ?>">
+<script<?= boCspNonceAttr() ?>>
 var BASE_ROOM_TOTAL = <?= json_encode((float)($tienPhong ?? 0)) ?>;
 var BASE_ROOM_PLUS_TAX = <?= json_encode((float)(($tienPhong + $thuePhi) ?? 0)) ?>;
 var AUTO_CAMPAIGN_ACTIVE = <?= $autoCampaignPromo !== null ? 'true' : 'false' ?>;
@@ -1340,6 +1461,8 @@ var AUTO_CAMPAIGN_VALUE  = <?= json_encode((float)($autoCampaignPromo['gia_tri_g
 var AUTO_CAMPAIGN_MIN    = <?= json_encode((float)($autoCampaignPromo['min_order'] ?? 0)) ?>;
 var MANUAL_COUPON_APPLIED = false;
 var MANUAL_COUPON_LABEL   = '';
+var MANUAL_COUPON_TYPE    = '';
+var MANUAL_COUPON_VALUE   = 0;
 var CURRENT_DISCOUNT = <?= json_encode((float)$initialAutoCampaignDiscount) ?>;
 var TIER_DISCOUNT_ACTIVE = <?= !empty($tierDiscountInfo['applied']) ? 'true' : 'false' ?>;
 var TIER_DISCOUNT_PCT    = <?= json_encode((float)($tierDiscountInfo['discount_pct'] ?? 0.0)) ?>;
@@ -1368,6 +1491,47 @@ function computePreviewDeposit(total) {
 }
 
 function recalculateBookingTotal() {
+    var extraBedSubtotal = 0;
+    var extraBedCount = 0;
+    document.querySelectorAll('.bo-extra-bed-cb').forEach(function(cb) {
+        var rid = cb.getAttribute('data-rid');
+        var feeNight = parseFloat(cb.getAttribute('data-fee-night') || '0') || 0;
+        var nights = Math.max(1, parseInt(cb.getAttribute('data-nights') || '1', 10) || 1);
+        var maxQty = Math.max(1, parseInt(cb.getAttribute('data-max-qty') || '1', 10) || 1);
+        var qtyInput = document.getElementById('extra_bed_qty_' + rid);
+        var qty = 1;
+        if (qtyInput) {
+            qtyInput.disabled = !cb.checked;
+            qty = Math.max(1, Math.min(maxQty, parseInt(qtyInput.value || '1', 10) || 1));
+            qtyInput.value = qty;
+        }
+        var lineAmt = cb.checked ? (feeNight * qty * nights) : 0;
+        var subEl = document.getElementById('extra_bed_sub_' + rid);
+        if (subEl) {
+            subEl.textContent = cb.checked ? (feeNight > 0 ? ('+' + fmtVND(lineAmt)) : 'Xác nhận tại KS') : '0 ₫';
+            subEl.style.color = cb.checked ? 'var(--bo-primary, #0064D2)' : '#475569';
+        }
+        if (cb.checked) {
+            extraBedCount += qty;
+            extraBedSubtotal += lineAmt;
+        }
+    });
+
+    var bsExtraBedRow = document.getElementById('bsExtraBedRow');
+    var bsExtraBedCnt = document.getElementById('bsExtraBedCount');
+    var bsExtraBedAmt = document.getElementById('bsExtraBedAmt');
+    if (bsExtraBedRow && bsExtraBedAmt) {
+        if (extraBedCount > 0) {
+            bsExtraBedRow.style.display = 'flex';
+            if (bsExtraBedCnt) bsExtraBedCnt.textContent = String(extraBedCount);
+            bsExtraBedAmt.textContent = extraBedSubtotal > 0 ? fmtVND(extraBedSubtotal) : 'Xác nhận tại KS';
+        } else {
+            bsExtraBedRow.style.display = 'none';
+            if (bsExtraBedCnt) bsExtraBedCnt.textContent = '0';
+            bsExtraBedAmt.textContent = '0 ₫';
+        }
+    }
+
     var svcSubtotal = 0;
     document.querySelectorAll('.svc-checkbox').forEach(function(cb) {
         var sid = cb.getAttribute('data-sid');
@@ -1383,7 +1547,7 @@ function recalculateBookingTotal() {
         }
     });
 
-    var grossTotal = Math.max(0, BASE_ROOM_PLUS_TAX + svcSubtotal);
+    var grossTotal = Math.max(0, BASE_ROOM_PLUS_TAX + extraBedSubtotal + svcSubtotal);
 
     // Cập nhật trạng thái đủ điều kiện tối thiểu cho các chip khuyến mãi công khai
     var curCodeVal = ((document.getElementById('couponCodeInput') || {}).value || '').trim().toUpperCase();
@@ -1402,7 +1566,11 @@ function recalculateBookingTotal() {
     var effectivePromoDiscount = 0;
     var promoLabel = '';
     if (MANUAL_COUPON_APPLIED) {
-        effectivePromoDiscount = Math.min(grossTotal, Math.max(0, CURRENT_DISCOUNT));
+        if ((MANUAL_COUPON_TYPE === 'phan_tram' || MANUAL_COUPON_TYPE === 'percent') && MANUAL_COUPON_VALUE > 0) {
+            effectivePromoDiscount = Math.min(grossTotal, Math.max(0, Math.round(grossTotal * (Math.min(100, MANUAL_COUPON_VALUE) / 100.0))));
+        } else {
+            effectivePromoDiscount = Math.min(grossTotal, Math.max(0, CURRENT_DISCOUNT));
+        }
         promoLabel = MANUAL_COUPON_LABEL;
     } else if (AUTO_CAMPAIGN_ACTIVE && grossTotal + 0.01 >= AUTO_CAMPAIGN_MIN) {
         var rawAuto = (AUTO_CAMPAIGN_TYPE === 'phan_tram')
@@ -1582,6 +1750,8 @@ function applyCouponCheck() {
     if (!code) {
         MANUAL_COUPON_APPLIED = false;
         MANUAL_COUPON_LABEL = '';
+        MANUAL_COUPON_TYPE = '';
+        MANUAL_COUPON_VALUE = 0;
         CURRENT_DISCOUNT = 0;
         msgEl.style.display = 'none';
         recalculateBookingTotal();
@@ -1599,12 +1769,16 @@ function applyCouponCheck() {
             if (data && data.ok && data.applied) {
                 MANUAL_COUPON_APPLIED = true;
                 MANUAL_COUPON_LABEL = data.code || code.toUpperCase();
+                MANUAL_COUPON_TYPE = String(data.loai_giam || '');
+                MANUAL_COUPON_VALUE = parseFloat(data.gia_tri_giam || 0) || 0;
                 CURRENT_DISCOUNT = parseFloat(data.discount || 0) || 0;
                 msgEl.style.color = '#15803D';
                 msgEl.textContent = data.message || 'Áp dụng mã thành công.';
             } else {
                 MANUAL_COUPON_APPLIED = false;
                 MANUAL_COUPON_LABEL = '';
+                MANUAL_COUPON_TYPE = '';
+                MANUAL_COUPON_VALUE = 0;
                 CURRENT_DISCOUNT = 0;
                 msgEl.style.color = '#dc2626';
                 msgEl.textContent = (data && data.message) ? data.message : 'Mã giảm giá không hợp lệ.';
@@ -1614,6 +1788,8 @@ function applyCouponCheck() {
         .catch(function() {
             MANUAL_COUPON_APPLIED = false;
             MANUAL_COUPON_LABEL = '';
+            MANUAL_COUPON_TYPE = '';
+            MANUAL_COUPON_VALUE = 0;
             CURRENT_DISCOUNT = 0;
             msgEl.style.display = 'block';
             msgEl.style.color = '#dc2626';
@@ -1724,7 +1900,26 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // [BC174 WR-NFR-002] CSP-safe service & payment method listeners (0 inline on*=)
+    // [BC174 WR-NFR-002 + BC176] CSP-safe extra-bed, service & payment method listeners (0 inline on*=)
+    document.querySelectorAll('.bo-extra-bed-cb').forEach(function(cb) {
+        cb.addEventListener('change', function() {
+            recalculateBookingTotal();
+            var codeInput = document.getElementById('couponCodeInput');
+            if (codeInput && codeInput.value.trim() !== '') {
+                applyCouponCheck();
+            }
+        });
+    });
+    document.querySelectorAll('.bo-extra-bed-qty').forEach(function(inp) {
+        inp.addEventListener('change', function() {
+            recalculateBookingTotal();
+            var codeInput = document.getElementById('couponCodeInput');
+            if (codeInput && codeInput.value.trim() !== '') {
+                applyCouponCheck();
+            }
+        });
+        inp.addEventListener('input', recalculateBookingTotal);
+    });
     document.querySelectorAll('.svc-checkbox').forEach(function(cb) {
         cb.addEventListener('change', recalculateBookingTotal);
     });
@@ -1738,5 +1933,5 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-<script src="<?= asset('assets/js/booking.js') ?>?v=<?= filemtime(__DIR__ . '/assets/js/booking.js') ?>"></script>
+<script src="<?= asset('assets/js/booking.js') ?>?v=<?= filemtime(__DIR__ . '/assets/js/booking.js') ?>"<?= boCspNonceAttr() ?>></script>
 <?php include 'includes/footer.php'; ?>

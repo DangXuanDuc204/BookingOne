@@ -33,13 +33,14 @@ $nearMeTargetBase = ($nearMeCurPage === 'khach-san.php') ? (BASE_URL . 'khach-sa
         <select id="nearMeFallbackCity" class="bo-nearme-select">
             <option value="">-- Chọn khu vực / tỉnh thành --</option>
             <option value="10.7769,106.7009|TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
+            <option value="10.9805,106.6543|Bình Dương">Bình Dương (Thủ Dầu Một)</option>
+            <option value="10.3460,107.0843|Vũng Tàu">Vũng Tàu</option>
             <option value="21.0285,105.8542|Hà Nội">Hà Nội</option>
             <option value="16.0610,108.2270|Đà Nẵng">Đà Nẵng</option>
             <option value="20.9558,107.0445|Hạ Long (Quảng Ninh)">Hạ Long (Quảng Ninh)</option>
             <option value="11.9404,108.4583|Đà Lạt (Lâm Đồng)">Đà Lạt (Lâm Đồng)</option>
             <option value="12.2388,109.1967|Nha Trang (Khánh Hòa)">Nha Trang (Khánh Hòa)</option>
             <option value="10.2270,103.9630|Phú Quốc (An Giang)">Phú Quốc (An Giang)</option>
-            <option value="10.3460,107.0843|Vũng Tàu">Vũng Tàu</option>
         </select>
         <button type="button" class="bo-nearme-go" id="btnNearMeFallbackGo">Xem chỗ nghỉ</button>
     </div>
@@ -102,6 +103,8 @@ $nearMeTargetBase = ($nearMeCurPage === 'khach-san.php') ? (BASE_URL . 'khach-sa
         if (ca && ca.value) params.set('child_ages', ca.value);
         if (rmMode && rmMode.value) params.set('room_mode', rmMode.value);
         if (rm && !rm.disabled && rm.value) params.set('rooms', rm.value);
+        urlParams.getAll('bed_types[]').forEach(function (bt) { if (bt) params.append('bed_types[]', bt); });
+        if (urlParams.get('bed_mode')) params.set('bed_mode', urlParams.get('bed_mode'));
         return defaultBaseUrl + '?' + params.toString();
     }
 

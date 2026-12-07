@@ -128,7 +128,51 @@ include __DIR__ . '/../includes/admin-shell-top.php';
 $fmtNum = static fn($v): string => function_exists('admFormatNumber') ? admFormatNumber($v) : number_format((float)$v, 0, ',', '.');
 ?>
 
-<div class="ha-page">
+<div class="ha-page kk-page">
+    <style>
+        body.adm-v2 .kk-page,
+        body.adm-v2 .kk-page > .ha-card,
+        body.adm-v2 .kk-page > section {
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        body.adm-v2 .kk-page .kk-search-field {
+            grid-column: span 2;
+            min-width: 0;
+        }
+        body.adm-v2 .kk-page .adm-filter-bar > *,
+        body.adm-v2 .kk-page .ha-input {
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        body.adm-v2 .kk-page .ha-table-wrap {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        body.adm-v2 .kk-page .kk-prop-head {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        @media (max-width: 768px) {
+            body.adm-v2 .kk-page .kk-search-field {
+                grid-column: 1 / -1;
+            }
+        }
+        @media (max-width: 520px) {
+            body.adm-v2 .kk-page .ha-badge {
+                white-space: normal;
+                overflow-wrap: anywhere;
+                max-width: 100%;
+                height: auto;
+                line-height: 1.35;
+            }
+        }
+    </style>
     <section class="ha-page-hero">
         <div>
             <span class="ha-eyebrow"><i class="fa-solid fa-clipboard-list"></i> KIỂM KÊ CHẤT LƯỢNG DỮ LIỆU · BOOKINGONE</span>
@@ -171,7 +215,7 @@ $fmtNum = static fn($v): string => function_exists('admFormatNumber') ? admForma
     <section class="ha-card ha-card--tight">
         <form method="GET" action="<?= BASE_URL ?>admin/khach-san/kiem-ke-du-lieu.php" class="adm-filter-bar adm-filter-bar--3">
             <input type="hidden" name="group" value="<?= e($groupFilter) ?>">
-            <div class="adm-filter-field" style="grid-column:span 2">
+            <div class="adm-filter-field kk-search-field">
                 <label class="ha-label" for="kkSearchQ">Tìm theo mã ID, tên khách sạn hoặc tỉnh/thành</label>
                 <input id="kkSearchQ" type="text" name="q" value="<?= e($searchQ) ?>" placeholder="VD: Saigon, Đà Nẵng, Park Hyatt..." class="ha-input">
             </div>
@@ -223,7 +267,7 @@ $fmtNum = static fn($v): string => function_exists('admFormatNumber') ? admForma
                         <td>
                             <strong>#<?= $hid ?> · <?= e((string)$row['Ten_Khach_San']) ?></strong>
                             <div style="font-size:11.8px;color:#64748b;margin-top:2px">
-                                <?= e((string)$row['Ten_Tinh_Thanh']) ?> · <?= (int)$row['So_Sao'] ?> sao
+                                <?= e((string)$row['Ten_Tinh_Thanh']) ?> · <?= ((int)($row['So_Sao'] ?? 0) > 0) ? ((int)$row['So_Sao'] . ' sao') : 'Chưa phân hạng' ?>
                                 <?php if (!empty($row['Website_Nguon'])): ?>
                                     · <a href="<?= e($row['Website_Nguon']) ?>" target="_blank" rel="noopener" style="color:#0284c7">Nguồn chính thức</a>
                                 <?php endif; ?>
@@ -291,11 +335,11 @@ $fmtNum = static fn($v): string => function_exists('admFormatNumber') ? admForma
         </div>
 
         <?php foreach ($officialRoomProposals as $prop): ?>
-        <div style="border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:12px;background:#f8fafc">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-                <div>
+        <div style="border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:12px;background:#f8fafc;min-width:0;max-width:100%;box-sizing:border-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;min-width:0">
+                <div class="kk-prop-head">
                     <strong>#<?= (int)$prop['hotel_id'] ?> · <?= e($prop['hotel_name']) ?></strong> (<?= e($prop['city']) ?>)
-                    · Nguồn: <a href="<?= e($prop['source_url']) ?>" target="_blank" rel="noopener" style="color:#0284c7"><?= e($prop['source_url']) ?></a>
+                    · Nguồn: <a href="<?= e($prop['source_url']) ?>" target="_blank" rel="noopener" style="color:#0284c7;overflow-wrap:anywhere;word-break:break-word"><?= e($prop['source_url']) ?></a>
                 </div>
                 <?php if ($canManageRooms): ?>
                 <a href="<?= BASE_URL ?>admin/khach-san/?ma_khach_san=<?= (int)$prop['hotel_id'] ?>#roomForm" class="ha-btn ha-btn--outline ha-btn--sm">

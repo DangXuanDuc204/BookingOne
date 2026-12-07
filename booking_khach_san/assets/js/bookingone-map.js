@@ -54,6 +54,8 @@ window.BookingOneMap = (function () {
             + '.tvl-map-popup-price.is-unverified{color:#64748B;font-weight:600}'
             + '.tvl-map-pin,.tvl-map-cluster{background:#0064D2}'
             + '.tvl-map-cluster:hover{background:#0052AD}'
+            + '.tvl-map-landmark-pin{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#B45309;color:#FFFFFF;border:2px solid #FFFFFF;box-shadow:0 4px 12px rgba(15,23,42,.28);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}'
+            + '.tvl-map-landmark-pin i{color:#FEF08A}'
             + '@media (max-width:992px){.tvl-split-wrap.is-map-open .tvl-map-pane{height:100vh;height:100dvh;width:100%;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}}';
         document.head.appendChild(st);
     }
@@ -382,14 +384,21 @@ window.BookingOneMap = (function () {
         }
 
         var userLoc = opts.userLocation && isValidVietnamCoord(parseFloat(opts.userLocation.lat), parseFloat(opts.userLocation.lng))
-            ? { lat: parseFloat(opts.userLocation.lat), lng: parseFloat(opts.userLocation.lng), label: opts.userLocation.label || 'Vị trí của bạn' }
+            ? {
+                lat: parseFloat(opts.userLocation.lat),
+                lng: parseFloat(opts.userLocation.lng),
+                label: opts.userLocation.label || 'Vị trí của bạn',
+                isLandmark: !!opts.userLocation.isLandmark,
+                city: opts.userLocation.city || '',
+                radiusKm: opts.userLocation.radiusKm || null
+            }
             : null;
 
         function fitMapToResults() {
             if (!map) return;
             if (userLoc) {
                 var nearBounds = new maplibregl.LngLatBounds([userLoc.lng, userLoc.lat], [userLoc.lng, userLoc.lat]);
-                validHotels.slice(0, 12).forEach(function (h) {
+                validHotels.slice(0, 18).forEach(function (h) {
                     nearBounds.extend([parseFloat(h.lng), parseFloat(h.lat)]);
                 });
                 map.fitBounds(nearBounds, { padding: 54, maxZoom: 14, duration: 0 });
@@ -448,12 +457,23 @@ window.BookingOneMap = (function () {
 
             if (userLoc) {
                 var uEl = document.createElement('div');
-                uEl.className = 'tvl-map-marker-origin';
-                uEl.title = userLoc.label;
-                var uPopup = new maplibregl.Popup({ offset: 14 }).setHTML(
+                if (userLoc.isLandmark) {
+                    uEl.className = 'tvl-map-landmark-pin';
+                    uEl.setAttribute('data-landmark-pin', '1');
+                    uEl.title = userLoc.label;
+                    uEl.innerHTML = '<i class="fa-solid fa-landmark" aria-hidden="true"></i><span>' + esc(userLoc.label) + '</span>';
+                } else {
+                    uEl.className = 'tvl-map-marker-origin';
+                    uEl.title = userLoc.label;
+                }
+                var uPopup = new maplibregl.Popup({ offset: 16 }).setHTML(
                     '<div class="tvl-map-popup"><div class="tvl-map-popup-body">'
                     + '<h4 class="tvl-map-popup-title">' + esc(userLoc.label) + '</h4>'
-                    + '<p class="tvl-map-popup-addr">Vị trí tìm kiếm hiện tại</p>'
+                    + '<p class="tvl-map-popup-addr">'
+                    + (userLoc.isLandmark
+                        ? ('Địa danh du lịch' + (userLoc.city ? (' · ' + esc(userLoc.city)) : '') + (userLoc.radiusKm ? (' · Bán kính ' + esc(String(userLoc.radiusKm)) + ' km') : '') + ' · Khoảng cách đường chim bay (Haversine)')
+                        : 'Vị trí tìm kiếm hiện tại · Khoảng cách đường chim bay (Haversine)')
+                    + '</p>'
                     + '</div></div>'
                 );
                 new maplibregl.Marker({ element: uEl })

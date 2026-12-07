@@ -454,8 +454,8 @@ def test_vnd_price_dataset_demo_detection_and_anti_540_flat_inflation():
     hidden_rows = df[df["an_danh_muc_chinh"] == 1]
     assert len(hidden_rows) > 0 and (hidden_rows["is_demo"] == 1).all()
     assert audit["real_distinct_hotels"] == 4
-    assert audit["real_distinct_room_types"] == 6
-    assert audit["real_distinct_price_points"] == 6
+    assert audit["real_distinct_room_types"] == 12  # BC176: 6 original + 6 new QA room types (#605..#610)
+    assert audit["real_distinct_price_points"] == 12
     assert audit["readiness"] == "CHUA_DU_DU_LIEU"
 
     # Simulate Phase E adding 540 flat internal 90-day rows (6 room types x 90 days at same base rates):
@@ -481,7 +481,7 @@ def test_vnd_price_dataset_demo_detection_and_anti_540_flat_inflation():
 
     _, sim_audit = build_vnd_price_dataset(sim_raw)
     assert sim_audit["real_catalog_price_rows"] >= 540
-    assert sim_audit["real_distinct_price_points"] == 6
+    assert sim_audit["real_distinct_price_points"] == 12
     assert sim_audit["real_distinct_hotels"] == 4
     assert sim_audit["real_dates_with_price_variation"] == 0
     assert sim_audit["readiness"] == "CHUA_DU_DU_LIEU", "540 flat internal schedule rows must NEVER fake training readiness!"

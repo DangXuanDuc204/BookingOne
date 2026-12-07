@@ -427,7 +427,15 @@ def test_bc165_live_mysql_bidirectional_96_parity_lp3_2026_12_17():
     )
     assert r_rec4.status_code == 200
     j_rec4 = r_rec4.get_json()
-    assert 3 not in [int(x["room_type_id"]) for x in j_rec4["recommendations"]]
+    # BC176 multi-room: homogeneous 4x LP#3 MUST remain blocked by #96, AND any heterogeneous combo MUST allocate <= 3 rooms of LP#3
+    assert not any(
+        int(x["room_type_id"]) == 3 and x.get("allocation_mode") != "multi_room_heterogeneous"
+        for x in j_rec4["recommendations"]
+    )
+    assert all(
+        int((x.get("checkout_items") or {}).get("3", 0)) <= 3
+        for x in j_rec4["recommendations"]
+    )
     blk3 = [x for x in j_rec4["late_checkout_blocked_rooms"] if int(x["ma_loai_phong"]) == 3]
     assert len(blk3) == 1
     assert blk3[0]["ma_ly_do"] == "late_checkout_turnover_reserved"
@@ -494,7 +502,7 @@ def test_bc165_rating_neutralization_075_on_all_public_hotels_ks1_4():
     cat = load_bookingone_catalog_from_mysql()
     cb = ContentBasedRoomRecommender(catalog_data=cat)
     pub_rooms = [r for r in cb.rooms if int(r.get("Ma_Khach_San") or 0) in (1, 2, 3, 4)]
-    assert len(pub_rooms) == 6
+    assert len(pub_rooms) == 12  # BC176: 6 original + 6 new QA room types (#605..#610)
     for rm in pub_rooms:
         rn, sc, disp, note = cb._normalize_rating_honest(rm)
         assert rn == 0.75
@@ -589,7 +597,7 @@ def test_bc165_ml_benchmark_readonly_reproduction_and_vnd_chua_du_du_lieu():
     assert vnd_audit["anti_inflation_guard_active"] is True
     assert vnd_audit["verified_commercial_paid_rows"] == 0
     assert vnd_audit["real_dates_with_price_variation"] == 0
-    assert vnd_audit["real_distinct_price_points"] == 6
+    assert vnd_audit["real_distinct_price_points"] == 12  # BC176: 12 active public room types on KS #1..#4
     assert vnd_audit["sandbox_paid_rows"] == 2
     assert vnd_audit["legacy_unverified_public_paid_rows"] == 1
     assert vnd_audit["historical_demo_any_paid_rows"] == 77

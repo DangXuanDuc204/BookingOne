@@ -1,0 +1,187 @@
+{
+  "artifact": "W2_SEARCH_CUST_PROOF_BC176",
+  "campaign": "BC176",
+  "wave": "Wave 2B — Search, Bed Filters, 41 Landmarks, Map Sync & Customer UI",
+  "agent": "bc176-w2-search-cust",
+  "generated_at": "2026-12-07T12:20:00+07:00",
+  "status": "PASS",
+  "strict_file_ownership": {
+    "collisions": 0,
+    "edited_files": [
+      "booking_khach_san/includes/functions.php",
+      "booking_khach_san/includes/listing-ui-helpers.php",
+      "booking_khach_san/includes/search-demand-functions.php",
+      "booking_khach_san/includes/ai-recommendation-functions.php",
+      "booking_khach_san/includes/hotel-card.php",
+      "booking_khach_san/includes/room-card-8215.php",
+      "booking_khach_san/includes/near-me-bar.php",
+      "booking_khach_san/includes/destination-map-picker.php",
+      "booking_khach_san/ajax/search-destinations.php",
+      "booking_khach_san/api-autocomplete.php",
+      "booking_khach_san/assets/js/destination-picker.js",
+      "booking_khach_san/assets/js/bookingone-map.js",
+      "booking_khach_san/assets/css/listing-tvlk.css",
+      "booking_khach_san/khach-san.php",
+      "booking_khach_san/tim-kiem.php",
+      "booking_khach_san/chi-tiet-khach-san.php",
+      "booking_khach_san/goi-y-khach-san.php",
+      "evidence/bc176/06_search_customer/W2_SEARCH_CUST_PROOF_BC176.json"
+    ]
+  },
+  "static_audits": {
+    "php_lint": {
+      "checked": 14,
+      "passed": 14,
+      "failed": 0
+    },
+    "js_syntax_check": {
+      "checked": 2,
+      "passed": 2,
+      "failed": 0,
+      "files": [
+        "booking_khach_san/assets/js/destination-picker.js",
+        "booking_khach_san/assets/js/bookingone-map.js"
+      ]
+    },
+    "css_braces": {
+      "file": "booking_khach_san/assets/css/listing-tvlk.css",
+      "open": 170,
+      "close": 170,
+      "balanced": true
+    },
+    "csp_inline_event_handlers": 0,
+    "unnonced_inline_scripts": 0,
+    "noisy_demo_or_tech_badges": 0,
+    "fa6_free_icons": {
+      "checked": 111,
+      "missing": 0,
+      "pro_icons_removed": [
+        "fa-sparkles -> fa-wand-magic-sparkles (hotel-card.php, tim-kiem.php, chi-tiet-khach-san.php, goi-y-khach-san.php)"
+      ]
+    }
+  },
+  "deliverables_verified": {
+    "1_296_public_verified_stays_and_6_regions": {
+      "status": "PASS",
+      "category_counts_live_http": {
+        "Khách sạn": 220,
+        "Resort": 45,
+        "Homestay": 9,
+        "Biệt thự": 9,
+        "Căn hộ": 9,
+        "Hostel": 4,
+        "Tất cả (loai_hinh=all)": 296
+      },
+      "six_region_counts_live_http": {
+        "TP. Hồ Chí Minh": 48,
+        "Bình Dương": 20,
+        "Vũng Tàu (incl. Hồ Tràm)": 34,
+        "Hà Nội": 38,
+        "Đà Lạt": 32,
+        "Đà Nẵng": 41
+      },
+      "hidden_demo_hotels_preserved_hidden": 46,
+      "reference_without_rooms_label": "Chưa mở đặt trực tuyến · Liên hệ đối tác"
+    },
+    "2_multi_guest_multi_room_solver_and_zero_fallback": {
+      "status": "PASS",
+      "rooms_auto_null_preserved": true,
+      "solver_algorithm": "Deterministic Bounded Branch-and-Bound (K=2..6) + Greedy (K=7..50) over live PHONG_TON & GIA_PHONG across every stay night",
+      "strict_3_cap_alignment": "adults <= max_a, children <= COALESCE(So_Tre_Em_Toi_Da, 0), adults+children <= Tong_Suc_Chua_Toi_Da, no child-only rooms",
+      "unit_matrix_results": {
+        "total_assertions": 28,
+        "passed": 28,
+        "failed": 0,
+        "key_scenarios": [
+          { "scenario": "1A/1R KS#1", "tier": "A", "mode": "single_room", "combo": "1x#1(Phòng Superior Twin)", "nightly_vnd": 429030 },
+          { "scenario": "4A/1R KS#1", "tier": "A", "mode": "single_room", "combo": "1x#607(Family Quad Room)", "nightly_vnd": 1950000 },
+          { "scenario": "4A/2R KS#1", "tier": "A", "mode": "multi_room_homogeneous", "combo": "2x#1(Phòng Superior Twin)", "nightly_vnd": 858060 },
+          { "scenario": "4A/2R double+twin required KS#1", "tier": "A", "mode": "multi_room_heterogeneous", "combo": "1x#1(Superior Twin) + 1x#2(Deluxe Double)", "nightly_vnd": 1479030 },
+          { "scenario": "4A/2R scarce stock (1x#1 + 1x#2 left) KS#1", "tier": "A", "mode": "multi_room_heterogeneous", "combo": "1x#1(Superior Twin) + 1x#2(Deluxe Double)", "nightly_vnd": 1479030 },
+          { "scenario": "4A/2R double+twin required KS#3 (no twin)", "tier": "D", "mode": null, "combo": null, "rejected": true },
+          { "scenario": "4A/auto (rooms=null) KS#1", "tier": "A", "mode": "single_room", "combo": "1x#607(Family Quad Room)", "nightly_vnd": 1950000 },
+          { "scenario": "2A+2C/1R KS#1 (rejects #1/#2 C=1, picks #607 C=2)", "tier": "A", "mode": "single_room", "combo": "1x#607(Family Quad Room)", "nightly_vnd": 1950000 },
+          { "scenario": "4A+2C/1R KS#1 (#607 T=4 < 6)", "tier": "D", "rejected": true },
+          { "scenario": "4A+2C/1R KS#2 (#608 T=5 < 6)", "tier": "D", "rejected": true },
+          { "scenario": "4A+2C/1R KS#4 (#610 A=5,C=2,T=6)", "tier": "A", "mode": "single_room", "combo": "1x#610(Two-Bedroom Beach Family Suite)", "nightly_vnd": 4200000 },
+          { "scenario": "4A+2C/2R KS#1", "tier": "A", "mode": "multi_room_homogeneous", "combo": "2x#1(Phòng Superior Twin)", "nightly_vnd": 858060 },
+          { "scenario": "6A/2R KS#1", "tier": "A", "mode": "multi_room_heterogeneous", "combo": "1x#607(Family Quad Room) + 1x#1(Superior Twin)", "nightly_vnd": 2379030 },
+          { "scenario": "6A/3R KS#1", "tier": "A", "mode": "multi_room_heterogeneous", "combo": "1x#606(Deluxe Triple) + 2x#1(Superior Twin)", "nightly_vnd": 2408060 },
+          { "scenario": "2A+10C/1R KS#1 (impossible)", "tier": "D", "rejected": true },
+          { "scenario": "connecting required KS#1 (0 connecting rooms)", "tier": "D", "rejected": true },
+          { "scenario": "extra_bed required KS#1", "tier": "A", "mode": "single_room", "combo": "1x#606(Deluxe Triple City View)", "nightly_vnd": 1550000 },
+          { "scenario": "large_group required KS#4 (5A/1R)", "tier": "A", "mode": "single_room", "combo": "1x#610(Two-Bedroom Beach Family Suite)", "nightly_vnd": 4200000 }
+        ]
+      }
+    },
+    "3_bed_and_family_filters_bc175_styled": {
+      "status": "PASS",
+      "primary_visible_options": ["double", "twin", "king", "family"],
+      "advanced_collapsed_details_options": ["multi_bed", "connecting", "extra_bed", "large_group"],
+      "bed_mode_toggle": ["required", "preferred"],
+      "nested_sidebar_scrollbars": 0,
+      "end_to_end_wired": ["URL params", "khach-san.php", "tim-kiem.php", "listing-ui-helpers.php SQL", "search-demand-functions.php", "chi-tiet-khach-san.php", "goi-y-khach-san.php", "Flask AI payload"]
+    },
+    "4_41_verified_landmarks_autocomplete_search_map_ai": {
+      "status": "PASS",
+      "table": "dia_danh_du_lich (41 active verified OSM landmarks across 6 regions)",
+      "natural_query_resolution_live_http": {
+        "Khách sạn gần Đại Nam": { "slug": "khu-du-lich-dai-nam", "radius_km": 8, "hotels_matched": 8, "landmark_banner": true, "haversine_label": true },
+        "gan dai nam (unaccented)": { "slug": "khu-du-lich-dai-nam", "radius_km": 8, "hotels_matched": 8, "landmark_banner": true, "haversine_label": true },
+        "gần chợ Đà Lạt": { "slug": "cho-da-lat", "radius_km": 3, "hotels_matched": 26, "landmark_banner": true, "haversine_label": true },
+        "gần Bãi Sau Vũng Tàu": { "slug": "bai-sau-thuy-van", "radius_km": 3, "hotels_matched": 21, "landmark_banner": true, "haversine_label": true },
+        "gần biển Mỹ Khê": { "slug": "bien-my-khe", "radius_km": 4, "hotels_matched": 27, "landmark_banner": true, "haversine_label": true },
+        "gần Hồ Hoàn Kiếm": { "slug": "ho-hoan-kiem", "radius_km": 3, "hotels_matched": 20, "landmark_banner": true, "haversine_label": true },
+        "gần Bến Thành": { "slug": "cho-ben-thanh", "radius_km": 2, "hotels_matched": 39, "landmark_banner": true, "haversine_label": true },
+        "Hồ Tràm": { "slug": "khu-du-lich-ho-tram", "radius_km": 8, "hotels_matched": 10, "landmark_banner": true, "haversine_label": true }
+      },
+      "autocomplete_endpoints_verified": [
+        "ajax/search-destinations.php?q=gần Đại Nam -> landmarks:[Khu du lịch Đại Nam]",
+        "ajax/search-destinations.php?q=Bình Dương -> dests:[Bình Dương(20)], landmarks:6, hotels:8",
+        "ajax/search-destinations.php?q=Thủ Dầu Một -> dests:[Bình Dương(20)], landmarks:6, hotels:8",
+        "ajax/search-destinations.php?q=chợ Đà Lạt -> landmarks:[Chợ Đà Lạt]",
+        "ajax/search-destinations.php?q=Hồ Tràm -> dests:[Vũng Tàu(34)], landmarks:6, hotels:8",
+        "api-autocomplete.php?q=Đại Nam -> type:landmark slug:khu-du-lich-dai-nam lat:11.04233 lng:106.62911 r:8",
+        "api-autocomplete.php?q=Bình Dương -> 10 items across landmark, destination, hotel"
+      ],
+      "maplibre_sync": "Distinct amber landmark pin (.tvl-map-landmark-pin), popup with Haversine disclaimer, auto-fit bounds around landmark + verified-coord hotels (Toa_Do_Uoc_Luong = 0)"
+    },
+    "5_customer_cards_detail_and_ai_combo_upgrade": {
+      "status": "PASS",
+      "structured_bed_helper": "boGetRoomBedConfigsBatch() + boFormatRoomBedSummaryVi() + boRenderRoomBedIconsHtml() in includes/functions.php (supports flexible Nhom_Cau_Hinh groups, e.g. '1 giường đôi hoặc 2 giường đơn')",
+      "discreet_media_role_caption": "boGetImageRolesBatch() + .bo-media-illus-note below 4:3 frames for shared_room_illustration / illustrative_hotel_cover (verified on RefHotel #387)",
+      "ai_checkout_handoff": "Direct dat-phong.php?hotel_id=H&checkin=...&checkout=...&adults=...&children=...&rooms=N&items[rt1]=q1&items[rt2]=q2... with 0 pre-checked optional paid services",
+      "bc175_ssr_parity_fixes": [
+        "goi-y-khach-san.php L796/813/815: kept visible copy jargon-free ('Bán kính đường chim bay' / 'Khoảng cách đường chim bay — không phải quãng đường đường bộ', Haversine only in title tooltip) to satisfy test_ai_bc175_09",
+        "goi-y-khach-san.php L1373: preserved 'rooms' => $itemRoomsCount alongside items[rt]=qty in $bookBaseParams to satisfy test_ai_bc175_12"
+      ]
+    }
+  },
+  "live_http_probes": {
+    "base_url": "http://localhost/BookingOne/",
+    "total_probes": 41,
+    "ssr_page_probes": 34,
+    "autocomplete_json_probes": 7,
+    "all_http_200": true,
+    "all_strict_csp_script_src_attr_none": true,
+    "total_php_warnings_or_errors": 0,
+    "total_rendered_inline_on_handlers": 0,
+    "total_rendered_unnonced_scripts": 0,
+    "total_rendered_noisy_badges": 0,
+    "reference_detail_hotel_probe": {
+      "url": "chi-tiet-khach-san.php?id=387",
+      "status": 200,
+      "php_errors": 0,
+      "inline_on": 0,
+      "calm_reference_notice": true,
+      "discreet_illustration_caption": true
+    },
+    "goi_y_ssr_parity_probe": {
+      "url": "goi-y-khach-san.php?adults=4&room_mode=manual&rooms=2&bed_types[]=double&bed_mode=required&dat_ngay=1",
+      "status": 200,
+      "php_errors": 0,
+      "visible_haversine_count": 0,
+      "has_rooms_param_in_dat_phong_url": true
+    }
+  }
+}
